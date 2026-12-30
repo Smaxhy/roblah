@@ -28,6 +28,7 @@ local Plays = require(script.Parent:WaitForChild("ChildhoodPlays")) :: any
 
 local C = {}
 C.AGES = { street = 5, siren = 8, race = 11 }
+C.BUDGET = 1
 C.ORDER = { "street", "siren", "race" }
 C.TOKENS = { chWho = 1, chHunter = 1, chDid = 1, chRace = 1 }
 
@@ -35,6 +36,10 @@ local function hash(s: string): number
 	local h = 5381
 	for i = 1, #s do
 		h = (h * 33 + string.byte(s, i)) % 2147483629
+	end
+	-- (words that differ by one letter have to land far apart)
+	for _ = 1, 3 do
+		h = (h * 48271 + 11) % 2147483629
 	end
 	return h
 end
@@ -91,10 +96,19 @@ function C.install(pack: any): any
 		end
 		return best
 	end
+	-- is this the year of that moment? The siren needs Gates: somebody born before them waits for the first
+	-- year that has any, up to ten; born earlier still, their childhood had none
+	local function due(life: any, moment: string): boolean
+		local age = C.AGES[moment]
+		if moment == "siren" then
+			return life.age >= age and life.age <= age + 2 and (life.year or 0) >= 0
+		end
+		return life.age == age
+	end
 	-- the year has been decided (LifeStory.direct): a year with a moment is that moment's
 	function api.year(sim: any, life: any)
-		for moment, age in C.AGES do
-			if life.age == age and life.alive and not api.did(life, moment) then
+		for _, moment in C.ORDER do
+			if life.alive and due(life, moment) and not api.did(life, moment) then
 				local id = api.deal(life, moment)
 				if id then
 					for _, who in Plays.byId[id].people do
@@ -136,7 +150,7 @@ function C.install(pack: any): any
 			people[key] = person(sim, life, spec)
 		end
 		return { moment = play.moment, v = play.v, age = life.age, again = k.again == true or nil, people = people, hunter = play.hunter,
-			away = if play.far then api.gotAway(sim, life) else nil }
+			away = if play.far and (life.year or 0) >= 0 then api.gotAway(sim, life) else nil }
 	end
 
 	-- ── what came of it ──
@@ -159,10 +173,10 @@ function C.install(pack: any): any
 			-- (whoever came at the last moment carried you out of it: they're in one of your Gates, one day)
 			local H = Plays.HUNTERS[play.hunter]
 			local x = memory.add(sim, life, { k = "debt", who = H.name, what = "the night of the siren", where = "the street, on the day of the siren", by = event.id })
-			x.cls, x.says = H.class, "You were eight. You ran like the wind. Let's see it again."
+			x.cls, x.says = H.class, "I know you. You were this high, and you ran like the wind. Let's see it again."
 			life.flags["ch_siren_" .. n] = true
 		end
-		if play.far then
+		if play.far and (life.year or 0) >= 0 then
 			-- (the big shape with the mark on it: it has seen you too. GotAway asks for this: api.marked(life))
 			k.mark = life.age
 		end
@@ -176,6 +190,11 @@ function C.install(pack: any): any
 	}
 	local function filled(d: any, text: string): string
 		return (string.gsub(text, "{who}", d.who or "somebody"))
+	end
+	-- does that fit what happened? { "siren", 1, "pal" }: the ending, and who it was with (LifeStreet's lines)
+	function api.fits(life: any, q: any): boolean
+		local d = api.did(life, q[1])
+		return d ~= nil and (q[2] == nil or d.n == q[2]) and (q[3] == nil or d.role == q[3]) and (q.v == nil or d.v == q.v)
 	end
 	-- a line under a Rank Day card (the orb's own, not the second readings')
 	function api.note(life: any, card: any): string?
@@ -194,11 +213,13 @@ function C.install(pack: any): any
 		local H = d and Plays.HUNTERS[d.hunter]
 		ctx.chHunter = if H then H.name else "the Hunter"
 		ctx.chWho = if d and d.who then d.who else "nobody"
+		local r = api.did(life, "race")
+		ctx.chRace = if not r then "it differently" elseif r.n == 1 then "that you stopped, and it was a draw" elseif r.n == 2 then "that it was you" else "saying it out loud"
 		ctx.chDid = if d then filled(d, DID.siren[d.n]) else "the kid from the shelter"
 	end
 
 	-- WHAT THE ONE THAT GOT AWAY LOOKS LIKE (docs/EARLY_MID.md part 2). Its own module says, when it is there:
-	-- pack.gotAway.look(sim, life) -> { kind, scale?, color?, mark?, name? }. Until then: something of our own.
+	-- pack.gotAway.look(sim, life) -> { kind, id?, scale?, color = { r, g, b } or Color3, name? }. Until then: something of our own.
 	-- The big shape you see far off at eleven is this one, so it is the same one that finds you later
 	local SHAPES = { "orc_warchief", "troll_elder", "ice_bear_alpha", "lycan_packmaster", "hill_giant" }
 	function api.gotAway(sim: any, life: any): any
@@ -209,7 +230,7 @@ function C.install(pack: any): any
 				return { kind = look.kind, id = look.id, scale = look.scale, color = look.color, name = look.name } -- (only what can be sent)
 			end
 		end
-		return { kind = SHAPES[hash(tostring(life.id) .. ":away") % #SHAPES + 1], color = Color3.fromRGB(120, 210, 255), mark = "eye" }
+		return { kind = SHAPES[hash(tostring(life.id) .. ":away") % #SHAPES + 1], color = { 120, 210, 255 } }
 	end
 
 	-- did they see it, that night at eleven? The age, or nil (an old life, or one that began later)
@@ -220,6 +241,13 @@ function C.install(pack: any): any
 
 	-- ── tied in ──
 	if story then
+		-- FEWER CARDS TO READ BEFORE TWELVE: a year of a childhood asks for one thing at most, on top of what has to
+		-- be told that very year (LifeStory's MUST). What doesn't fit waits for the next, as it always did
+		local budget = story.budget
+		story.budget = function(life: any): number
+			local n = budget(life)
+			return if life.age >= 4 and life.age <= 11 then math.min(n, C.BUDGET) else n
+		end
 		local direct, after, fill = story.direct, story.afterChoice, story.fillTokens
 		story.direct = function(sim: any, life: any)
 			direct(sim, life)

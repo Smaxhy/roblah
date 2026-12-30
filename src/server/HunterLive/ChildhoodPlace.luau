@@ -425,6 +425,10 @@ local function build(spec: any, at: CFrame, model: Model)
 		end
 	end
 	for _, t in spec.things or {} do
+		if type(t.color) == "table" then
+			t = table.clone(t)
+			t.color = rgb(t.color[1], t.color[2], t.color[3])
+		end
 		THING[t[1]](b, t)
 	end
 end

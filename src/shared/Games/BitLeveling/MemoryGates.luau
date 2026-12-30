@@ -44,7 +44,7 @@ G.SAYS = {
 	["a student with all of her books"] = { "You carried my books out. I've read them all since.", "mage" },
 	["a busker who saved the guitar first"] = { "I had the guitar, and you had me. I still owe you a song.", "healer" },
 	["a Hunter with frost in their eyebrows"] = { "I can still feel that cold. You go left, I'll go right.", "fighter" },
-	["Bo from the noodle shop"] = { "You were eight, and you carried me. Climb on. I'm joking. Mostly.", "tanker" },
+	["Bo from the noodle shop"] = { "You were this high, and you carried me. Climb on. I'm joking. Mostly.", "tanker" },
 	["the boy at the bus stop"] = { "I was Pip. I'm still Pip. You said it was the 12. It wasn't the 12.", "ranger" },
 	["a Hunter in a cage"] = { "You opened the cage. I said I'd owe you one.", nil },
 }

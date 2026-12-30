@@ -4,6 +4,7 @@
 	server/HunterLive/Childhood checks where the child has been against `marks`, and client/ChildhoodPlays plays it.
 	The words of the cards these take the place of are Events/Childhood_Cards; the rules are Childhood.luau.
 
+	(A color is { red, green, blue }: these tables are read where there is no Roblox, too.)
 	A SPOT is { x, s, y? } in studs: x to the right of the middle of the road, s down the street from where you start.
 
 	A PLAY
@@ -31,9 +32,9 @@ P.street = {
 		street = {
 			seed = 5, length = 92, looks = { "brick", "apartment", "shops" }, heights = { 20, 32 }, lamps = { 24, 66 },
 			things = {
-				{ "door", x = -1, s = 12 }, { "door", x = 1, s = 26, color = Color3.fromRGB(58, 120, 190) },
+				{ "door", x = -1, s = 12 }, { "door", x = 1, s = 26, color = { 58, 120, 190 } },
 				{ "tree", x = -17, s = 34, k = 1.3 }, { "tree", x = 13, s = 62, k = 1.5 }, { "tree", x = -17, s = 80, k = 1.2 }, { "bench", x = 19, s = 44 }, { "planter", x = 18, s = 14 }, { "hydrant", x = 14.8, s = 36 },
-				{ "car", x = -9.4, s = 52, yaw = 0, style = "hatch", color = Color3.fromRGB(230, 190, 80) }, { "crates", x = 7, s = 40, w = 6 }, { "crates", x = -2, s = 72, w = 9 }, { "stall", x = 17.4, s = 80, n = 2 }, { "flags", s = 50, y = 15 },
+				{ "car", x = -9.4, s = 52, yaw = 0, style = "hatch", color = { 230, 190, 80 } }, { "crates", x = 7, s = 40, w = 6 }, { "crates", x = -2, s = 72, w = 9 }, { "stall", x = 17.4, s = 80, n = 2 }, { "flags", s = 50, y = 15 },
 			},
 		},
 		start = { -8, 10 },
@@ -57,8 +58,8 @@ P.street = {
 		street = {
 			seed = 14, length = 96, looks = { "apartment", "brick" }, heights = { 24, 38 }, lamps = { 30, 74 },
 			things = {
-				{ "door", x = -1, s = 14, color = Color3.fromRGB(70, 130, 90) }, { "tree", x = -17, s = 30, k = 1.4 }, { "bench", x = -19, s = 46 }, { "tree", x = 17, s = 26, k = 1.2 }, { "planter", x = 18, s = 44 },
-				{ "car", x = 9, s = 50, yaw = 0, style = "van", color = Color3.fromRGB(210, 220, 226) }, { "vending", x = -21, s = 60 }, { "hydrant", x = -14.8, s = 20 },
+				{ "door", x = -1, s = 14, color = { 70, 130, 90 } }, { "tree", x = -17, s = 30, k = 1.4 }, { "bench", x = -19, s = 46 }, { "tree", x = 17, s = 26, k = 1.2 }, { "planter", x = 18, s = 44 },
+				{ "car", x = 9, s = 50, yaw = 0, style = "van", color = { 210, 220, 226 } }, { "vending", x = -21, s = 60 }, { "hydrant", x = -14.8, s = 20 },
 				-- (up here is where it goes, of course)
 				{ "steps", list = { { 6, 66, 2.6, 6, 5 }, { 12.6, 68, 5.2, 6, 6 }, { 17, 74.5, 7.8, 9, 6 } } }, { "crates", x = -8, s = 80, w = 10 }, { "flags", s = 60, y = 15 },
 			},
@@ -84,9 +85,9 @@ P.street = {
 		street = {
 			seed = 29, length = 100, looks = { "brick", "shops", "apartment" }, heights = { 20, 34 }, lamps = { 40, 84 },
 			things = {
-				{ "door", x = -1, s = 12, color = Color3.fromRGB(200, 120, 50) }, { "tree", x = -18, s = 32, k = 1.3 }, { "tree", x = 18, s = 60, k = 1.4 }, { "planter", x = -19, s = 58 }, { "flags", s = 34, y = 15 }, { "flags", s = 78, y = 15 },
+				{ "door", x = -1, s = 12, color = { 200, 120, 50 } }, { "tree", x = -18, s = 32, k = 1.3 }, { "tree", x = 18, s = 60, k = 1.4 }, { "planter", x = -19, s = 58 }, { "flags", s = 34, y = 15 }, { "flags", s = 78, y = 15 },
 				{ "steps", list = { { -3, 24, 2.2, 7, 6 }, { 3, 34, 2.6, 7, 6 }, { -3, 44, 3.2, 7, 6 }, { 4, 54, 3.8, 7, 6 }, { -3, 64.5, 3.2, 7, 6 }, { 2, 75, 2.6, 7, 6 }, { 0, 88, 2.2, 13, 7 } } },
-				{ "car", x = 9.4, s = 16, yaw = 180, style = "sedan", color = Color3.fromRGB(90, 140, 190) }, { "bench", x = 19, s = 84 },
+				{ "car", x = 9.4, s = 16, yaw = 180, style = "sedan", color = { 90, 140, 190 } }, { "bench", x = 19, s = 84 },
 			},
 		},
 		start = { -3, 12 },
@@ -208,7 +209,7 @@ P.siren = {
 				{ "planter", x = -18, s = 56 }, { "hydrant", x = 14.6, s = 46 },
 				-- (the moving men left it all in the road)
 				{ "crates", x = -10, s = 74, w = 24 }, { "crates", x = 13, s = 75, w = 20 },
-				{ "car", x = 8.6, s = 60, yaw = 6, style = "van", color = Color3.fromRGB(222, 226, 230) },
+				{ "car", x = 8.6, s = 60, yaw = 6, style = "van", color = { 222, 226, 230 } },
 				{ "car", x = -9, s = 96, yaw = -30, style = "hatch" }, { "cone", x = 22, s = 100 }, { "cone", x = 21, s = 124 },
 				{ "barrier", x = 0, s = 136, w = 46, h = 2.6 },
 				{ "scaffold", decks = {
@@ -285,7 +286,7 @@ P.race = {
 		street = {
 			seed = 53, length = 104, looks = { "brick", "apartment", "shops" }, heights = { 24, 34 }, lamps = { 16, 50 },
 			things = {
-				{ "barrier", x = -16, s = 34, w = 14, h = 2.6 }, { "barrier", x = 16, s = 34, w = 14, h = 2.6 }, { "cone", x = -7, s = 34 }, { "cone", x = 7, s = 34 }, { "crates", x = 16, s = 22, w = 8, y = 0.6 }, { "tree", x = -18, s = 14 }, { "car", x = 9, s = 14, yaw = 180, style = "van", color = Color3.fromRGB(220, 170, 60) },
+				{ "barrier", x = -16, s = 34, w = 14, h = 2.6 }, { "barrier", x = 16, s = 34, w = 14, h = 2.6 }, { "cone", x = -7, s = 34 }, { "cone", x = 7, s = 34 }, { "crates", x = 16, s = 22, w = 8, y = 0.6 }, { "tree", x = -18, s = 14 }, { "car", x = 9, s = 14, yaw = 180, style = "van", color = { 220, 170, 60 } },
 				-- (up: a turn round the site for each floor)
 				{ "scaffold", decks = {
 					{ 0, 46, 2.6, 10, 7 }, { 11, 50, 5.2, 9, 7 }, { 17, 58, 7.8, 9, 8 }, { 12, 67, 10.4, 9, 8 }, { 2, 70, 13, 9, 8 }, { -8, 67, 15.6, 9, 8 }, { -15, 59, 18.2, 9, 8 }, { -8, 51, 20.8, 9, 8 }, { 0, 57, 23.4, 9.4, 8 },
@@ -342,11 +343,11 @@ P.race = {
 -- who comes at the last moment. They are this life's own from then on: they stand at the back on Rank Day, and
 -- one of them is in a Gate with you, one day
 P.HUNTERS = {
-	halden = { name = "Ada Halden", short = "Halden", preset = "sable", class = "fighter", weapon = "ogre_greatsword", look = { hair = "k_braid", hairDye = "ash", skin = "tan", face = "daring", figure = "feminine" }, color = Color3.fromRGB(255, 196, 96),
+	halden = { name = "Ada Halden", short = "Halden", preset = "sable", class = "fighter", weapon = "ogre_greatsword", look = { hair = "k_braid", hairDye = "ash", skin = "tan", face = "daring", figure = "feminine" }, color = { 255, 196, 96 },
 		says = "Nice running, kid. I've got this one." },
-	quist = { name = "Nara Quist", short = "Quist", preset = "vesper", class = "assassin", weapon = "shadowglass", look = { hair = "k_bob", hairDye = "navy", skin = "light", face = "focused", figure = "feminine" }, color = Color3.fromRGB(120, 220, 255),
+	quist = { name = "Nara Quist", short = "Quist", preset = "vesper", class = "assassin", weapon = "shadowglass", look = { hair = "k_bob", hairDye = "navy", skin = "light", face = "focused", figure = "feminine" }, color = { 120, 220, 255 },
 		says = "Eyes shut, all of you. Done. Open." },
-	orr = { name = "Bastian Orr", short = "Orr", preset = "tor", class = "tanker", weapon = "bulwark", look = { hair = 0, hairDye = "jet", skin = "umber", face = "resolute", beard = "full" }, color = Color3.fromRGB(150, 200, 255),
+	orr = { name = "Bastian Orr", short = "Orr", preset = "tor", class = "tanker", weapon = "bulwark", look = { hair = 0, hairDye = "jet", skin = "umber", face = "resolute", beard = "full" }, color = { 150, 200, 255 },
 		says = "Stand behind me. That's all you have to do." },
 }
 

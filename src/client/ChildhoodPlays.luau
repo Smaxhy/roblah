@@ -18,6 +18,11 @@ local function sizeOf(age: number?): number
 	return clamp(0.5 + (age or 30) * 0.03, 0.5, 1)
 end
 
+-- (the data's colors are { red, green, blue })
+local function toned(c: any, none: Color3): Color3
+	return if typeof(c) == "Color3" then c elseif type(c) == "table" then Color3.fromRGB(c[1], c[2], c[3]) else none
+end
+
 -- ── who is there ────────────────────────────────────────────────────────────
 local function cast(X: any)
 	X.who = {}
@@ -346,7 +351,8 @@ end
 function Plays.rescue(X: any, beast: any, helped: string?)
 	local play, W = X.play, X.who
 	local L = play.street.length
-	local H = X.Data.HUNTERS[play.hunter]
+	local H = table.clone(X.Data.HUNTERS[play.hunter])
+	H.color = toned(H.color, WHITE)
 	X.fade(1, 0.25)
 	X.sleep(0.4) -- (the server looks where you are six times a second: it has seen you at the door)
 	X.film(function()
@@ -1259,7 +1265,7 @@ function Plays.bell(X: any, n: number)
 				beast:step(dt)
 				return true
 			end })
-			local tone = big.color or Color3.fromRGB(120, 210, 255) -- art: the mark, when nobody has said
+			local tone = toned(big.color, Color3.fromRGB(120, 210, 255)) -- art: the mark, when nobody has said
 			for _, d in beast.model:GetDescendants() do
 				if d:IsA("BasePart") then
 					d.Color = d.Color:Lerp(Color3.fromRGB(30, 30, 46), 0.72) -- art: far off, against the light
