@@ -47,7 +47,7 @@ for _, w in Who.LIST do
 	local t, place = Tales[w.id], Cards.PLACE[w.id]
 	local function go(label: string, hint: string, story: string, rank: number, monster: any): (any, any)
 		return { label, false, hint }, {
-			go = true, halls = { if rank == 3 then "halls_c" else "halls_b" }, battle = FOE[rank], stageName = "What lives round here", clash = monster(rank), story = story,
+			go = true, halls = if rank == 3 then { "halls_c", "halls_c" } else { "halls_b" }, battle = FOE[rank], stageName = "What lives round here", clash = monster(rank), story = story,
 			win = { log = "You got to the end of it.", setFlags = { "ga_" .. (if rank == 3 then "c" else "b") .. "_won" } },
 			lose = { log = if rank == 3 then w.name .. " was too much for you today." else w.name .. " let you go. It wants you to come back.", setFlags = { "ga_" .. (if rank == 3 then "c" else "b") .. "_lost" } },
 			fled = { log = "You turned round and ran, and nothing ran after you.", setFlags = { "ga_" .. (if rank == 3 then "c" else "b") .. "_lost" } },
@@ -239,6 +239,17 @@ function Cards.install(pack: any, GA: any)
 					if ok == false then
 						-- (no room in the bag: it waits, with the year)
 						ga.owed = id
+					end
+				end
+				-- (no hand for it? Somebody else's lies in the same heap: an ordinary one of your class and this rank)
+				local Weapons = require(script.Parent.Parent.Parent:WaitForChild("Hunter"):WaitForChild("Weapons")) :: any
+				local class = (require(script.Parent:WaitForChild("Crafting")) :: any).classOf(life)
+				if class and Weapons.byId[t.weapon.id].class ~= class then
+					local base = Weapons.roll(4, function(n: number): number
+						return math.random(1, n)
+					end, math.random, { class = class, exact = true })
+					if base then
+						sim:giveGear(life, Weapons.gearId(base, 1, false), extra)
 					end
 				end
 			end

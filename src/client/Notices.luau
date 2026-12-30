@@ -94,6 +94,7 @@ Notices.note = nil :: any
 Notices.sink = nil :: any
 Notices.money = nil :: any -- (how money is written: UI/Format.money)
 Notices.manual = false -- (a test steps it by hand)
+Notices.atTitle = nil :: (() -> boolean)? -- is the title screen up? (App)
 
 -- ── what's going on ──
 function Notices.fightWhen(name: string, fn: () -> boolean)
@@ -604,6 +605,10 @@ local function sum()
 	end
 	local t = clock()
 	if Notices.fighting() or any(busy) or cur or t < freeAt then
+		return
+	end
+	-- (the title is up: what a life brought waits for the life. It lay over the game's name there)
+	if Notices.atTitle and Notices.atTitle() then
 		return
 	end
 	if t - b.last < 1.5 and t - b.first < 6 then

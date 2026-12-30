@@ -749,7 +749,9 @@ function Dungeon.install(L: any)
             if not inst.game then
                 boss.pressure,boss.guardState=require(script.Parent.GuardBreak).read(inst.boss,os.clock())
             end
-			boss.ask = if inst.ga then D.gotAway.ask(inst) else nil -- (under its bar: what will make it go)
+			if inst.ga then -- (under its bar: what will make it go. And client/GotAwayFight keeps it in the picture)
+				boss.ask, boss.away, boss.on = D.gotAway.ask(inst), inst.ga.row.id, inst.ga.step == "on"
+			end
 		end
 		local objective = "Clear the room"
 		local timer = nil
@@ -1155,6 +1157,7 @@ function Dungeon.install(L: any)
 			m.hum.Health = m.hum.MaxHealth
 		end
         m.dungeon = inst.id
+        m.gateRank = inst.rank -- (what it is worth is the Gate's: HunterLive/Progress)
         if not room.formation then
             room.formation=setmetatable({},{__mode="k"})
             -- (a hall's pack has a mind, server/HunterLive/PackMind; practice, a class trial and the street a break
@@ -4626,6 +4629,8 @@ function Dungeon.install(L: any)
 				local word = ring:FindFirstChildOfClass("BillboardGui")
 				if word then
 					word.Size, word.StudsOffset = UDim2.fromScale(10, 3.6), Vector3.new(0, 7.8, 0)
+					word.DistanceLowerLimit = 26
+					word:AddTag("NearBoard")
 				end
 				return true
 			end
