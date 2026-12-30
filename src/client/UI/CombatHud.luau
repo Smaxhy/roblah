@@ -1143,9 +1143,10 @@ function CombatHud:paintTracker()
 		end
 		-- (a phone with a boss up: the boss's bar says what to do, so the Gate keeps one line)
 		-- (nor does it lie half under the results)
-		local thin = not self.wide and (self.summaryFrame ~= nil or (inside and (d.boss ~= nil or d.opponent ~= nil)))
+		-- (a fallen boss has no bar any more: the plate says again what is left to do)
+		local bossUp = d.boss ~= nil and (self.s.uncounted ~= nil or (tonumber(d.boss.hp) or 1) > 0)
+		local thin = not self.wide and (self.summaryFrame ~= nil or (inside and (bossUp or d.opponent ~= nil)))
 		self.trackTitle.Visible = not thin
-		self.trackWords.Position = UDim2.fromOffset(self.trackWords.Position.X.Offset, if thin then 6 else 0)
 		if thin then
 			if self.trackMid then
 				self.trackMid.Visible = false
@@ -1209,7 +1210,8 @@ function CombatHud:paintTracker()
 		self.tracker.Visible = n ~= nil
 	end
 	if d then
-		self.trackWords.Position = UDim2.fromOffset(headH + 6, 0)
+		-- (one line alone stands level with its badge)
+		self.trackWords.Position = UDim2.fromOffset(headH + 6, if self.trackTitle.Visible then 0 else 5)
 		self.trackWords.Size = UDim2.new(1, -headH - 6, 0, 0)
 	end
 	local keys = CombatHud.BINDS[self.input] or {}
@@ -1219,7 +1221,7 @@ function CombatHud:paintTracker()
 	if self.covered then
 		self.tracker.Visible = false -- (a phone's results lie here)
 	end
-	self.respondBtn.Text = "RESPOND"
+	self.respondBtn.Text = if self.s.nearby and self.s.nearby.danger then "RESPOND" else "ENTER GATE"
 	self.helpBtn.Text = bind("HELP", keys.help)
 	self.mountBtn.Text = bind("RIDE", keys.mount)
 	self.loadoutBtn.Text = bind("SKILLS", keys.loadout)
@@ -1306,8 +1308,8 @@ end
 function CombatHud:paintBoss()
 	local d = self.s.dungeon
 	local b = d and (d.boss or d.opponent)
-	-- (won: a fallen boss's bar stood on at 0%, telling you to break its guard)
-	if type(b) ~= "table" or (d.state == "won" and d.kind ~= "duel") then
+	-- (a fallen boss's bar stood on at 0%, telling you to break its guard)
+	if type(b) ~= "table" or (d.kind ~= "duel" and (d.state == "won" or not self.s.uncounted and (tonumber(b.hp) or 1) <= 0)) then
 		self.boss.Visible = false
 		self.bossKey = nil
 		self:placeTarget()
@@ -1317,8 +1319,7 @@ function CombatHud:paintBoss()
 	self.boss.Visible = true
 	self.bossName.Text = string.upper(tostring(b.name or "?"))
 	self.bossTitle.Text = if duel then "DUEL" .. (if b.title then "  ·  " .. tostring(b.title) else "") else tostring(b.title or "")
-	local fallen = not duel and not self.s.uncounted and (tonumber(b.hp) or 1) <= 0
-	self.breakTrack.Visible=b.pressure~=nil and not duel and not fallen
+	self.breakTrack.Visible=b.pressure~=nil and not duel
     if self.breakTrack.Visible then
         local open=b.guardState=="open"
         self.breakFill.BackgroundColor3=if open then K.heal else K.warn
@@ -2584,11 +2585,24 @@ end
 CombatHud.STALE = { line = 3.5, voice = 12, most = 4 }
 local function voice(d: any): boolean
 	local who = tostring(d.who or "")
-	return who ~= "" and string.sub(who, 1, 5) ~= "Wave "
+	return who ~= "" and d.tone ~= "info" and string.sub(who, 1, 5) ~= "Wave "
+end
+-- (while the first fight's lesson is up, UI/FirstTips, a tip of the Gate's own waits: one thing to learn at a time)
+local function lessonWaits(self: any, d: any): boolean
+	return self.lessonTop ~= nil and self.lessonTop() ~= nil and not voice(d) and d.tone ~= "danger" and d.tone ~= "boss"
 end
 function CombatHud:say(d: any)
 	local sp, text = self.spoken, tostring(d.line or "")
 	self.saying = self.saying or {}
+	if not sp and lessonWaits(self, d) then
+		if not d.minor then
+			table.insert(self.saying, { d = d, at = self.clock })
+			if #self.saying > CombatHud.STALE.most then
+				table.remove(self.saying, 1)
+			end
+		end
+		return
+	end
 	if sp then
 		if d.minor or sp.text == text then
 			return
@@ -2615,9 +2629,21 @@ function CombatHud:say(d: any)
 	end
 	self:speak(d)
 end
--- (nothing more is said: you left, or it is over)
-function CombatHud:hush()
-	self.saying = nil
+-- (nothing more is said: you left, or it is over. fight: only what was said about the fight goes, "It is stuck. Hit it
+-- now!" stood there over an empty hall; somebody's own words are said to the end)
+function CombatHud:hush(fight: boolean?)
+	if fight then
+		for i = #(self.saying or {}), 1, -1 do
+			if not voice(self.saying[i].d) then
+				table.remove(self.saying, i)
+			end
+		end
+		if self.spoken and (self.spoken.voice or self.spoken.age < 1.2) then
+			return
+		end
+	else
+		self.saying = nil
+	end
 	if self.spoken then
 		self.spoken.frame:Destroy()
 		self.spoken = nil
@@ -2632,6 +2658,10 @@ function CombatHud:sayNext()
 	local best = nil
 	for i = #list, 1, -1 do
 		local q = list[i]
+		if lessonWaits(self, q.d) then
+			q.at = self.clock
+			continue
+		end
 		local old = self.clock - q.at
 		if old > (if voice(q.d) then CombatHud.STALE.voice else CombatHud.STALE.line) then
 			table.remove(list, i)
@@ -2672,6 +2702,7 @@ function CombatHud:speak(d: any)
 	self.spoken = { frame = f, who = who, line = line, age = 0, hold = hold, at = f.Position, anchor = f.AnchorPoint, over = hang.X == 0, info = tone == "info" and (d.who or "") ~= "", text = tostring(d.line or ""),
 		-- (nobody's words in a quiet tone are a lesson, said once in a life and in the middle of a fight: they were gone
 		-- with the next blow)
+		voice = voice(d),
 		read = if d.minor then 0 elseif tone ~= "info" then math.clamp(0.5 + #tostring(d.line or "") / 32, 1.2, 2.6) elseif (d.who or "") ~= "" then 1.2 else math.clamp(0.6 + #tostring(d.line or "") / 26, 1.8, 3.8) }
 	self:placeSaid()
 end
@@ -2691,7 +2722,8 @@ function CombatHud:placeSaid()
 	end
 	local ok, at, anchor = pcall(self.sayAt or function() end)
 	if self.downPlate and self.downPlate.Visible and not self.wide then
-		ok, at, anchor = true, UDim2.new(0.5, 0, 0.34, 116), Vector2.new(0.5, 0)
+		-- (under the plate, which is taller with GIVE UP on it: the line lay across that button)
+		ok, at, anchor = true, UDim2.new(0.5, 0, 0.34, if self.downGive.Visible then 164 else 116), Vector2.new(0.5, 0)
 	end
 	at, anchor = if ok and at then at else sp.at, if ok and at then anchor else sp.anchor
 	-- (an upright phone's corner is full: a long line under a boss, a target and a party starts below them)
@@ -2703,6 +2735,14 @@ function CombatHud:placeSaid()
 			end
 		end
 		at = UDim2.new(at.X.Scale, at.X.Offset, 0, math.max(top + math.max(40, sp.frame.AbsoluteSize.Y), math.floor(self.h * at.Y.Scale)))
+	end
+	-- (over the first fight's lesson, which stands over the keys)
+	local lesson = self.wide and self.lessonTop and self.lessonTop()
+	if lesson then
+		local y = lesson - self.root.AbsolutePosition.Y - 8
+		if y < self.root.AbsoluteSize.Y - 180 then
+			at, anchor = UDim2.new(0.5, 0, 0, y), Vector2.new(0.5, 1)
+		end
 	end
 	if sp.frame.Position ~= at then
 		sp.frame.Position, sp.frame.AnchorPoint = at, anchor
@@ -3096,6 +3136,11 @@ function CombatHud:setLying(d: any)
 	self.s.lying = d
 	self:paintDown()
 end
+-- foes still standing in the hall you're in (a view of the server's: server/HunterLive/Dungeon viewOf)
+function CombatHud.foesLeft(d: any): boolean
+	local room = type(d) == "table" and (d.state == "fight" or d.state == "boss") and d.room
+	return type(room) == "table" and (tonumber(room.left) or 0) > 0
+end
 function CombatHud:paintDown()
 	if not self.downPlate then
 		return
@@ -3452,6 +3497,11 @@ function CombatHud:step(dt: number)
 		-- phone's three power cards leave no room but on the thumb's buttons: it waits for them too)
 		sp.held = (sp.held or 0) + dt
 		sp.frame.Visible = false
+		if sp.age >= sp.read then
+			-- (it was read before the scene: "It's bleeding already" came back once the boss was dead)
+			sp.frame:Destroy()
+			self.spoken = nil
+		end
 	elseif sp then
 		sp.frame.Visible = true
 		self:placeSaid()

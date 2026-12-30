@@ -419,7 +419,7 @@ function MonsterAnim.rig(model: Model): any?
 	}
 end
 -- set up anew (its look came, it was made bigger, its last joints came): what it was doing goes on
-local KEEP = { "phase", "seed", "atkVal", "outVal", "hp", "seen", "veiled", "veilTill", "veilParts", "veilOld" }
+local KEEP = { "phase", "seed", "atkVal", "outVal", "hp", "seen", "veiled", "veilTill", "veilParts", "veilOld", "veilOf" }
 local function anew(r: any): any
 	local ok, again = pcall(MonsterAnim.rig, r.model)
 	if not ok or not again then
@@ -2710,6 +2710,47 @@ local function between(p: BasePart, eye: Vector3, head: Vector3, to: number, nea
 	end
 	return true
 end
+-- (one as tall as a tower fills the picture wherever you stand: seen through as a whole he was a ghost for as long as you
+-- hit him. Of him only the piece goes that is before you: an arm, a fist)
+MonsterAnim.TOWER = 6
+local function veilTower(r: any, eye: Vector3, head: Vector3?, dt: number, t: number)
+	if head and (not r.veilParts or t > r.veilOld) then
+		r.veilParts, r.veilOld = {}, t + 3
+		for _, d in r.model:GetDescendants() do
+			if d:IsA("BasePart") then
+				table.insert(r.veilParts, d)
+			end
+		end
+	end
+	local look = t >= (r.veilAt or 0)
+	if look then
+		r.veilAt = t + 0.1
+	end
+	local of = r.veilOf or {}
+	r.veilOf = of
+	local any = 0
+	for _, d in r.veilParts or {} do
+		local q = of[d]
+		if look and head and d.Transparency < 0.9 and between(d, eye, head, 0.8) then
+			q = q or { k = 0, till = 0 }
+			of[d] = q
+			q.till = t + 0.3
+		end
+		if q then
+			local want = if head and t < q.till then VEIL else 0
+			local now = if want > q.k then math.min(want, q.k + dt * 5) else math.max(want, q.k - dt * 3)
+			if now ~= q.k and (d :: any).LocalTransparencyModifier < 0.99 then
+				(d :: any).LocalTransparencyModifier = now
+			end
+			q.k = now
+			any = math.max(any, now)
+			if now <= 0 and want <= 0 then
+				of[d] = nil
+			end
+		end
+	end
+	r.veiled = any
+end
 MonsterAnim.between = between -- (what a move lets stand asks it too: client/PlayFx)
 function MonsterAnim.veil(r: any, eye: Vector3, head: Vector3?, dt: number, t: number)
 	if r.deathT or r.gone then
@@ -2722,6 +2763,10 @@ function MonsterAnim.veil(r: any, eye: Vector3, head: Vector3?, dt: number, t: n
 				end
 			end
 		end
+		return
+	end
+	if (r.size or 1) >= MonsterAnim.TOWER then
+		veilTower(r, eye, head, dt, t)
 		return
 	end
 	if t >= (r.veilAt or 0) then
@@ -2743,7 +2788,8 @@ function MonsterAnim.veil(r: any, eye: Vector3, head: Vector3?, dt: number, t: n
 				-- (a big one before your Hunter leans over them: only what is well on the lens's side counts)
 				local to = if r.size > 1.8 then 0.8 else 0.9
 				for _, d in r.veilParts do
-					if d:IsA("BasePart") and d.Transparency < 0.9 and between(d, eye, head, to) then
+					-- (your chest counts as much as your head: one shoulder high hid all of you but the hair)
+					if d:IsA("BasePart") and d.Transparency < 0.9 and (between(d, eye, head, to) or between(d, eye, head - Vector3.new(0, 2.2, 0), to)) then
 						hit = true
 						break
 					end

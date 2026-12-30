@@ -1,0 +1,61 @@
+# The early and middle game: from birth to B-rank
+
+The owner, 30 December: "focuss more on better and more engaging early / mid game because now we have alot of
+end game". No new endgame until this is good.
+
+## What is wrong today (measured: `tests/first_hour_check`, 30 December)
+
+| When | What a new player gets | The trouble |
+|---|---|---|
+| 0 to 7 min | about 44 cards | you read for seven minutes before you move |
+| 7 to 15 min | level 1 to 12 in two Gates | every move slot opens almost at once, none of them has a moment of its own |
+| 15 to 35 min | a Gate, then a Gate | each has a goal and turns, but nothing ties one to the next |
+| 35 to 60 min | level 40 to 47, still C-rank | three stretches of five minutes with nothing or almost nothing new |
+
+There is plenty in it already: exams for D, C and B, twelve main stories, a rival, missions, street scenes. What is
+missing is something that comes back for you, something to choose, and something to do early.
+
+## 1. A childhood you play
+
+You move within 90 seconds of being born. Three short walked moments (40 to 90 seconds each) take the place of cards
+before twelve; no weapon, no rank, no power, no Gate to enter: only running, hiding, climbing, helping.
+
+| Age | The moment | What your hands learn | What it leaves |
+|---|---|---|---|
+| 5 | a game in your own street, with the child who becomes your friend | walk, look, jump | the friend |
+| 8 | the siren: a Gate breaks two streets away, get to the shelter | sprint, slide out of the way | who you went back for, who came for you |
+| 11 | the night before: a race or a dare with the child who becomes your rival | climb, time a jump | the rival, and one look at the One That Got Away |
+
+Each has at least three versions, so the next life isn't the same. A player who has lived before can press READ IT
+INSTEAD. Plain cards before twelve: 28 at most.
+
+## 2. The One That Got Away
+
+Every Hunter's life has one monster of its own. It is the first thing you can't beat: at the end of your second or third
+Gate it breaks in, marks you, takes something of yours and leaves. From then on it is somewhere out there.
+
+| Rank | What happens |
+|---|---|
+| E | the first meeting. Hold on for forty seconds; it leaves with your mark on it and its mark on you |
+| D | signs of it in your Gates (claw marks, a torn banner, somebody it left). It strikes once in a hall, and goes at half |
+| C | it reaches your life: somebody you know. A choice on a card, and a chase through a Gate |
+| B | its den. A film, a real boss fight, and an end you choose. A weapon, a trophy for home, a title, a story told |
+
+It remembers: how you beat it back last time is what it has learned to answer. It talks if it can. It is never stronger
+because you are; it has its own strength for each meeting. If it beats you, it takes something you can win back.
+
+## 3. After a Gate you choose
+
+A cleared Gate shows two ways on beside EXIT, each with a sign that says what it is and what it pays, for example:
+a rich vein, elites with a weapon of your class, somebody trapped in there who knows you, your rival went in two minutes ago, a hall
+nobody has mapped. What you pick is a real Gate with that in it. Never the same pair twice in a row.
+
+## 4. A pace where each thing has its moment
+
+Gate 1 opens the Move slot, Gate 2 the Power slot, Gate 4 the Guard slot, Gate 6 the Ultimate, each with one line, one try on something that
+stands still, and a hall made for it. About level 32 after an hour. Never more than four minutes with nothing new up to B-rank.
+
+## Checks
+
+`tests/first_hour_check` (cards to the license, the slots' Gates, the longest wait), `tests/childhood_check`,
+`tests/got_away_check`, `tests/ways_on_check`.

@@ -56,7 +56,10 @@ function Opening.install(S: any)
 		end
 		local level = Progression.levelOf(st.xp or 0)
 		local p = Ladder.progress(st, key, Progression, Sub)
-		return { level = level, free = math.max(0, Progression.available(st, key)), missing = p.missing, total = p.total, why = p.why }
+		-- (the move the next Gate opens: HunterLive/DungeonLesson)
+		local prog = S.HunterLive and S.HunterLive.progress
+		local slot = prog and prog.slotDue and prog.slotDue(session)
+		return { slot = if slot then prog.slotName(slot) else nil, level = level, free = math.max(0, Progression.available(st, key)), missing = p.missing, total = p.total, why = p.why }
 	end
 	Opening.extraOf = extraOf
 

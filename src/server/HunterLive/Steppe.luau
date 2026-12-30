@@ -223,7 +223,7 @@ function Steppe.install(L: any, tools: any): any
 		return true, nil
 	end
 	function X.line(): string
-		return "Open grassland, 6,000 studs of it. Go by beast."
+		return "Always open. 6,000 studs of wild grass: go by beast."
 	end
 	function X.board(p: any): any
 		if not walking[p] then
@@ -403,8 +403,8 @@ function Steppe.install(L: any, tools: any): any
 			end
 			return islandWhy(id)
 		end
-		A.islandLine = function(id: string): string
-			return if id == ID then X.line() else islandLine(id)
+		A.islandLine = function(id: string, player: any?): string
+			return if id == ID then X.line() else islandLine(id, player)
 		end
 		A.board = function(p: any, id: string): any
 			return if id == ID then X.board(p) else board(p, id)

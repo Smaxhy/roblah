@@ -119,15 +119,18 @@ end
 
 -- what earns it (the server reads these; ranks are 1 E .. 6 S)
 Progression.XP = {
-	kill = { 18, 30, 52, 90, 160, 300 }, -- a monster put down, by its rank
+	-- (E, D and C pay little and ask little: a new Hunter comes to about level 8 in their three E-rank Gates,
+	-- 18 in D, 32 after an hour, and each of those levels brings something: Hunter/Milestones, measured by
+	-- tests/play_pace_check and held by tests/first_hour_check)
+	kill = { 4, 7, 18, 90, 160, 300 }, -- a monster put down, by its rank
 	assist = 0.4, -- of a kill's, for a Hunter who hurt it badly enough and didn't land the last blow
 	assistShare = 0.08, -- "badly enough": this share of its health
 	summon = 0.2, -- of a kill's, for something a monster called up (they don't end)
-	crystal = { 5, 7, 10, 14, 20, 30 }, -- a mana crystal collected
+	crystal = { 2, 3, 5, 14, 20, 30 }, -- a mana crystal collected
 	cache = 30, -- a weapon cache opened
 	help = 30, -- a frozen bystander got moving
 	respond = 35, -- an incident answered (it became a card in the life)
-	gate = { 120, 170, 240, 340, 480, 700 }, -- a Gate walked into and cleared from the inside (server/HunterLive/Dungeon)
+	gate = { 50, 80, 160, 340, 480, 700 }, -- a Gate walked into and cleared from the inside (server/HunterLive/Dungeon)
 	gateFled = 0.25, -- of that, for pulling out alive
 	gateLost = 0.35, -- of that, for a raid that went down fighting
 	practice = 0.5, -- x, for the Association's practice Gate (safe: nobody dies in practice)
@@ -138,17 +141,22 @@ Progression.XP = {
 	laterWave = 0.7,
 	boss = 3, -- x a kill's, for a Gate's boss
 	elite = 2, -- x a kill's, for an elite (a monster with an affix: armored, vampiric, volatile...)
-	watch = { 50, 65, 85, 115, 160, 220 }, -- stood by a Gate until the raid closed it
-	held = { 110, 150, 210, 300, 420, 600 }, -- fought in a Dungeon Break that was put down
+	watch = { 20, 30, 50, 115, 160, 220 }, -- stood by a Gate until the raid closed it
+	held = { 60, 90, 150, 300, 420, 600 }, -- fought in a Dungeon Break that was put down
 	red = 1.5, -- x for a Red Gate seen through
 	cast = { Q = 2, E = 2, R = 4, T = 4, G = 9 }, -- a move used in a fight (twice that if it landed)
+	-- what has no rank of its own (a move used, a cache, a bystander, an answered call) is worth this share of
+	-- itself, by the Hunter's rank
+	share = { 0.15, 0.25, 0.4, 1, 1, 1 },
 	watchRadius = 110, -- how near "stood by" is (studs)
 	fightRadius = 90, -- a monster this near makes it "a fight"
 }
 -- a year of a licensed Hunter's life, whatever they did with it: somebody who lives mostly on the life
 -- screens gets their moves too, a little at a time. Only up to a level: the rest is for the Gates.
-Progression.XP.year = { 70, 100, 140, 200, 280, 400 }
+Progression.XP.year = { 30, 50, 90, 200, 280, 400 }
 Progression.XP.yearTo = 30
+-- a bounty's XP (HunterLive/Progress BOUNTY_PAY: 400, 700 or 1,100), times this by rank
+Progression.XP.bounty = { 0.08, 0.15, 0.4, 1, 1, 1 }
 -- mana shards: what a crystal leaves in the Hunter's own record (the price of redrawing a chart)
 Progression.SHARDS = { crystal = { 1, 2, 3, 4, 5, 6 }, cache = 5 }
 
@@ -981,6 +989,7 @@ function Progression.classKey(class: string?): string
 end
 
 -- ── a player's record ──
+Progression.Abilities = Abilities
 Progression.Powers = require(script.Parent:WaitForChild("GatePowers")) :: any
 Progression.Graves = require(script.Parent:WaitForChild("Graves")) :: any
 function Progression.newState(): any
@@ -988,11 +997,13 @@ function Progression.newState(): any
 		v = 1, xp = 0, shards = 0, alloc = {}, asc = {}, mastery = {}, titles = {}, title = nil, bonus = 0, stats = {}, seen = {}, up = {}, pts = {},
 		-- (powers kept for life, by class, and the three on offer: Hunter/GatePowers, HunterLive/KeepPower)
 		keep = {}, keepOpen = {},
+		-- (and `open`, once it has been through `clean`: the slots that are open, { E = true, ... }: Hunter/Abilities.slotGate)
 	}
 end
 -- whatever was saved, made safe: plain data, known ids only, sane numbers (old saves, edited saves)
 function Progression.clean(raw: any): any
 	local s = Progression.newState()
+	s.open = {}
 	if type(raw) ~= "table" then
 		return s
 	end
@@ -1059,6 +1070,15 @@ function Progression.clean(raw: any): any
 					end
 				end
 				s[field][key] = if #own > 0 then own else nil
+			end
+		end
+	end
+	-- (the slots: a record from before they opened in Gates had them by its level, and keeps every one)
+	do
+		local had, level = type(raw.open) == "table", Progression.levelOf(s.xp)
+		for slot, at in Abilities.slotWas do
+			if (had and raw.open[slot] == true) or (not had and level >= at) or level >= Abilities.slotLevel[slot] then
+				s.open[slot] = true
 			end
 		end
 	end

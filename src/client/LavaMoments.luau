@@ -577,7 +577,9 @@ local function slabs(g: any, t: number)
 		if one.lava then
 			one.lava.put(F(one.at + UP * (0.5 * one.k - 0.35)) * A(0, k, 0), V(27, 1.1, 27))
 			one.lava.part.Color = rgb(70, 48, 46):Lerp(HOT, w) -- art: a stone that begins to glow
-			one.lava.part.Transparency = 1 - math.min(1, one.k * 2)
+			-- (its stone stands between you and the camera: what lies on it is seen through with it)
+			local through = 1 - ((g.hexes and g.hexes[k] and g.hexes[k].clear) or 0)
+			one.lava.part.Transparency = 1 - math.min(1, one.k * 2) * through
 		end
 		if one.glow then
 			one.glow(one.at + UP * 3, 34, 0.6 * w, 0)
