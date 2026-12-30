@@ -101,7 +101,7 @@ local FAMILY = {
 	forest_elves = "tactician", lizardfolk = "tactician", gremlins = "tactician", aquatic = "caster",
 	-- (these had no line here, so a lich, a wraith and a hollow king all fought like a giant)
 	undead = "caster", totems = "caster", orreries = "caster", driftjellies = "caster", anglers = "caster", glassborn = "caster", glimmersnails = "caster",
-	rollbacks = "brute", gourdlings = "brute", cinderfolk = "brute", kettlekin = "brute", hermits = "brute", gloomhorns = "beast", woolhorns = "beast",
+	rollbacks = "brute", gourdlings = "brute", cinderfolk = "brute", kettlekin = "brute", kettle_lords = "brute", steppe_cast = "brute", lowharbor = "tactician", hermits = "brute", gloomhorns = "beast", woolhorns = "beast",
 	skyrays = "flier", foldwings = "flier", rimemoths = "flier", wasps = "swarm", masques = "tactician", marionettes = "tactician", carnival = "tactician", carnival_cast = "tactician",
 }
 BossMind.FAMILY = FAMILY
