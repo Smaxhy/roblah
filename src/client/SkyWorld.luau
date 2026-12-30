@@ -669,6 +669,9 @@ function World.fx(d: any)
 	if type(d.chests) == "table" then
 		-- (which of them were yours today)
 		World.opened = {}
+		if Deeds then
+			Deeds.light = d.light == true
+		end
 		for _, id in d.chests do
 			World.opened[tostring(id)] = true
 		end

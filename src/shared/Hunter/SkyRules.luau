@@ -128,7 +128,7 @@ Rules.QUESTS = {
 Rules.GUARDS = {
 	breakwater = {
 		isle = "I30", kind = "breakwater", rank = 3, name = "Breakwater", title = "The Dry Gauge", scale = 1,
-		near = 125, stands = 72, from = { -46, -165 }, -- (this near the middle it gets up, so far on the other side; the menu sets you down there)
+		near = 96, stands = 54, from = { -24, -92 }, -- (this near the middle it gets up, so far on the other side; the menu sets you down there)
 		well = 22, notches = 3, dent = 0.14, open = 5, -- (the well in the middle; each time it runs into it: that share of its Health, seconds it lies open)
 		film = "gauge", filmTime = 11.6, scene = 4.6, calm = 240, soon = 15, alone = 12,
 		how = "When it rushes, stand behind the well", empty = "The gauge reads EMPTY. Breakwater lies down.",

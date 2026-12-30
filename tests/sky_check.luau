@@ -442,10 +442,10 @@ Rig.run("sky_check", { hunters = { { "Hana", 501, 1, "fighter" }, { "Bo", 504, 2
 		local Z = Guard.of.breakwater
 		local D = Z.def
 		strong()
-		put(hana, "I30", D.from[1], D.from[2])
+		put(hana, "I30", -46, -165)
 		run(1)
 		check(Z.state == "still", "far from the well nothing moves", Z.state)
-		put(hana, "I30", -30, -90)
+		put(hana, "I30", D.from[1], D.from[2])
 		run(0.5)
 		check(Z.state == "come" and Z.m ~= nil, "nearer, and it gets up", Z.state)
 		local m = Z.m

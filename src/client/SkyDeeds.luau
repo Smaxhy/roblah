@@ -117,7 +117,9 @@ function SHOW.mirrors(d: any)
 			if not fresh and math.abs(m.want - m.yaw) > 0.05 then
 				sound("earth.scrape", at, { volume = 0.6, pitch = 1.3 })
 			end
-			if q.lit and not m.lit then
+			if not q.lit then
+				m.lit = nil
+			elseif not m.lit then
 				m.lit, m.litAt = true, st.t
 				if not fresh then
 					sound("holy.ding", at, { volume = 1 })
@@ -363,7 +365,10 @@ function Deeds.tell(d: any)
 	local name = d.deed
 	local at = v3(d.at)
 	if name == "none" then
-		Deeds.stop()
+		Deeds.light = d.light == true
+		if not (state and state.idle) then
+			Deeds.stop()
+		end
 	elseif name == "ring" then
 		-- (a bell somebody rang, whatever for)
 		sound("bell.ring", nil, { volume = 0.9, pitch = 1.15 })
@@ -381,6 +386,11 @@ function Deeds.tell(d: any)
 			state.k, state.show = 0, nil
 		end
 	elseif type(name) == "string" and SHOW[name] then
+		if state and state.idle and state.kind ~= name then
+			Deeds.stop()
+		elseif state then
+			state.idle = nil
+		end
 		SHOW[name](d)
 	end
 end
@@ -416,7 +426,41 @@ function Deeds.guard(d: any)
 		sound("aquatic.whale", at, { volume = 1.1, pitch = 0.7 })
 	end
 end
-function Deeds.step(now: number, dt: number, _me: Vector3?)
+-- the mirrors stand on Reef Door for everybody; whose light it already is sees it run
+local look = 0
+local function idle(now: number, me: Vector3?)
+	if now < look or (state and not state.idle) then
+		return
+	end
+	look = now + 0.7
+	local Rules, Land = require(Hunter:WaitForChild("SkyRules")) :: any, require(Hunter:WaitForChild("SkyLand")) :: any
+	local s = nil
+	for _, q in Rules.QUESTS do
+		s = if q.steps[1].go == "mirrors" then q.steps[1] else s
+	end
+	local I = s and Land.BY[s.isle]
+	if not I then
+		return
+	end
+	local far = if me then (me - Land.world(I.x, I.y, I.z)).Magnitude else math.huge
+	if state and far > 900 then
+		Deeds.stop()
+	elseif not state and far < 750 then
+		local home = Land.BY[s.last]
+		local done = Deeds.light == true
+		local list = {}
+		for i, m in s.at do
+			local nxt = s.at[i + 1]
+			local to = if nxt then Land.world(I.x + nxt[1], I.y, I.z + nxt[2]) else Land.world(home.x, home.y, home.z)
+			local at = Land.world(I.x + m[1], I.y, I.z + m[2])
+			list[i] = { at = { at.X, at.Y, at.Z }, to = { to.X, to.Y, to.Z }, turn = if done then 0 else s.start[i], lit = done }
+		end
+		SHOW.mirrors({ list = list })
+		state.idle = true
+	end
+end
+function Deeds.step(now: number, dt: number, me: Vector3?)
+	pcall(idle, now, me)
 	local st = state
 	if st then
 		st.t += dt

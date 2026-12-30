@@ -291,15 +291,26 @@ function Deeds.install(X: any): any
 		end
 		return false
 	end
+	-- (is the light over Reef Door this one's work already?)
+	function D.light(p: any): boolean
+		local q, k = X.play.quest(p)
+		for i, d in Rules.QUESTS do
+			if d.steps[1].go == "mirrors" then
+				local n = q and table.find(Rules.QUESTS, q) or #Rules.QUESTS + 1
+				return n > i or (n == i and k > 1)
+			end
+		end
+		return false
+	end
 	function D.clear(p: any)
 		if D.at[p] then
 			D.at[p] = nil
-			X.tell(p, { deed = "none" })
+			X.tell(p, { deed = "none", light = D.light(p) })
 		end
 	end
 
 	-- ── with the ground: what can be turned and rung stands there for everybody ──
-	local function hand(t: any, name: string, at: Vector3, action: string, object: string, use: (any) -> ())
+	local function hand(t: any, name: string, at: Vector3, action: string, object: string, use: (any) -> ()): any
 		local box = Instance.new("Part")
 		box.Name = name
 		box.Anchored, box.CanCollide, box.CanTouch, box.CanQuery, box.Transparency = true, false, false, false, 1
@@ -313,6 +324,20 @@ function Deeds.install(X: any): any
 		pcall(function()
 			pp.Triggered:Connect(use)
 		end)
+		return pp
+	end
+	-- (the cover can be shut only while there is a cart with fruit over it)
+	local cover: any = nil
+	function D.step()
+		if cover then
+			local on = false
+			for _, a in D.at do
+				on = on or a.state == "cover"
+			end
+			if cover.Enabled ~= on then
+				cover.Enabled = on
+			end
+		end
 	end
 	function D.onIsle(t: any)
 		for _, q in Rules.QUESTS do
@@ -330,14 +355,18 @@ function Deeds.install(X: any): any
 						end)
 					end
 					local e = s.at[#s.at]
-					hand(t, "SkyCover", place(s.isle, e[1], e[2], 3.4), "Shut the cover", "Miri's cart", function(p)
+					cover = hand(t, "SkyCover", place(s.isle, e[1], e[2], 3.4), "Shut the cover", "Miri's cart", function(p)
 						D.use(p, "cart", 1)
 					end)
 				end
 			end
 		end
 	end
-	function D.offIsle(_: any) end
+	function D.offIsle(t: any)
+		if cover and cover:IsDescendantOf(t.model) then
+			cover = nil
+		end
+	end
 	function D.left(p: any)
 		D.at[p] = nil
 	end

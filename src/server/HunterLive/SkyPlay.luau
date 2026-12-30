@@ -364,7 +364,7 @@ function Play.install(X: any): any
 				table.insert(list, I.id)
 			end
 		end
-		X.tell(p, { chests = list })
+		X.tell(p, { chests = list, light = X.deeds ~= nil and X.deeds.light(p) })
 	end
 	local function chest(t: any, I: any)
 		local q = Land.chest(I.id)
