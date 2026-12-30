@@ -93,11 +93,11 @@ function sea() {
         o+=vec3(.6)*(uOut+uSun*.4)*smoothstep(1.32,1.6,a)*.35*fade*k;gl_FragColor=vec4(fogged(o,far),mix(1.-vA,1.,fr));}` });
 }
 // the sky
-const sky = new THREE.Mesh(new THREE.SphereGeometry(4000, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { top: G.uTop, hor: G.uHor, fog: G.uFog, sd: G.uSunD, sc: G.uSun, st: { value: 0 }, haze: { value: .3 }, tm: G.uTime },
+const sky = new THREE.Mesh(new THREE.SphereGeometry(4000, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { top: G.uTop, hor: G.uHor, fog: G.uFog, sd: G.uSunD, sc: G.uSun, st: { value: 0 }, haze: { value: .3 }, dim: { value: 0 }, tm: G.uTime },
   vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w*.99999;}',
-  fragmentShader: `varying vec3 d;uniform vec3 top,hor,fog,sd,sc;uniform float st,haze,tm;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}float fb(vec2 p){float a=0.,w=.5;for(int i=0;i<5;i++){a+=w*n(p);p=p*2.03+7.;w*=.5;}return a;}
+  fragmentShader: `varying vec3 d;uniform vec3 top,hor,fog,sd,sc;uniform float st,haze,dim,tm;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}float fb(vec2 p){float a=0.,w=.5;for(int i=0;i<5;i++){a+=w*n(p);p=p*2.03+7.;w*=.5;}return a;}
   void main(){vec3 v=normalize(d);float y=v.y;vec3 c=mix(hor,top,pow(smoothstep(0.,.8,max(0.,y)),.6));float s=max(0.,dot(v,sd));c+=sc*(pow(s,8.)*.1+pow(s,80.)*.3+smoothstep(.9992,.9997,s)*4.);
-   if(y>.02){vec2 q=v.xz/(y+.12)*1.4+tm*.004;float k=smoothstep(.62,1.05,fb(q)*1.35)*smoothstep(.02,.25,y);c=mix(c,(hor*.4+vec3(dot(hor+sc,vec3(.33)))*.8),k*.7);if(st>0.){vec2 g=floor(v.xz/(y+.4)*160.);c+=step(.9968,h(g))*st*smoothstep(.1,.5,y);}}
+   if(y>.02){vec2 q=v.xz/(y+.12)*1.4+tm*.004;float k=smoothstep(.62,1.05,fb(q)*1.35)*smoothstep(.02,.25,y);c=mix(c,(hor*.4+vec3(dot(hor+sc,vec3(.33)))*.8*(1.-dim)),k*.7);if(st>0.){vec2 g=floor(v.xz/(y+.4)*160.);c+=step(.9968,h(g))*st*smoothstep(.1,.5,y);}}
    c=mix(c,fog,max(haze,1.-smoothstep(-.02,.2,y))*smoothstep(1.2,.0,y));gl_FragColor=vec4(c,1.);}` })); sky.renderOrder = .5; scene.add(sky); // (last of what is solid: only where nothing stands before it)
 
 // ── shapes ──
@@ -209,7 +209,10 @@ function air(e) {
   const day = Math.min(1, Math.max(0, Math.min(e.clock - 5.2, 19.2 - e.clock) / 1.7)), warm = Math.max(0, 1 - Math.abs(Math.min(Math.abs(e.clock - 6.6), Math.abs(e.clock - 17.6))) / 1.6);
   const ex = Math.pow(2, e.exposure); G.uAmb.value.copy(L3(e.ambient)).multiplyScalar(ex); const od = L3(e.outdoor); G.uOut.value.set(Math.max(od.x, lin(e.ambient[0])), Math.max(od.y, lin(e.ambient[1])), Math.max(od.z, lin(e.ambient[2]))).multiplyScalar(ex);
   const sc = night ? [.55, .66, .95] : [1, 1 - warm * .32, 1 - warm * .62 + (1 - warm) * -.06]; G.uSun.value.set(...sc).multiplyScalar(e.brightness * ex * (night ? .16 : .42));
-  const z = [.025 + day * .10, .035 + day * .27, .13 + day * .56], hc = e.atmo ? L3(e.atmo.color) : L3([.75, .82, .9]); G.uTop.value.set(...z).multiplyScalar(ex); G.uHor.value.copy(hc).multiplyScalar((.08 + .72 * day) * ex);
+  const z = [.025 + day * .10, .035 + day * .27, .13 + day * .56], hc = e.atmo ? L3(e.atmo.color) : L3([.75, .82, .9]); G.uTop.value.set(...z).multiplyScalar(ex);
+  // (dark air dims the whole sky, not its edge alone: a storm)
+  const dim = e.atmo ? Math.min(1, Math.max(0, (.6 - (e.atmo.color[0] + e.atmo.color[1] + e.atmo.color[2]) / 3) / .3)) * .8 : 0; sky.material.uniforms.dim.value = dim;
+  if (dim) G.uTop.value.lerp(L3(e.atmo.decay).add(hc).multiplyScalar(.5 * ex), dim); G.uHor.value.copy(hc).multiplyScalar((.08 + .72 * day) * ex);
   // (an Atmosphere takes the fog's place; none: the old fog)
   if (e.atmo) { const k = e.atmo.density; G.uFog.value.copy(hc).multiplyScalar((.10 + .6 * day) * ex); G.uFogA.value.set(e.fogStart, Math.max(e.fogEnd, 200), .0004 + k * k * .009 + e.atmo.haze * .00025, e.fogEnd < 2500 ? .9 : 0); } else { G.uFog.value.copy(L3(e.fog)).multiplyScalar(ex * .9); G.uFogA.value.set(e.fogStart, e.fogEnd, 0, 1); }
   sky.material.uniforms.st.value = night ? 1 : 0; sky.material.uniforms.haze.value = e.atmo ? Math.min(.85, e.atmo.density * 1.1 + e.atmo.haze * .1) : .1;

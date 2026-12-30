@@ -16,11 +16,11 @@ local function quiet(K: any)
 	p = (if hit then hit.Position else p) + V3.new(0, 3.2, 0)
 	K.me.Character:PivotTo(CF.lookAt(p, p + V3.new(0, 0, 1)))
 	-- (and what it told you has gone from the screen)
-	for i = 1, 6 do
+	for i = 1, 10 do
 		K.h.wait(1.5)
 		K.h.call("hwPower", { pick = (i - 1) % 3 + 1 })
 	end
-	K.h.wait(2)
+	K.h.wait(4)
 	C.forget()
 end
 return {

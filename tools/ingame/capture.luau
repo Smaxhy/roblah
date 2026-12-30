@@ -479,7 +479,8 @@ function Capture.new(World: any, dir: string): any
 		local em, size, mid = mesh.em, mesh.size, mesh.mid
 		local ix, iy, iz = 1 / math.max(1e-6, size.X), 1 / math.max(1e-6, size.Y), 1 / math.max(1e-6, size.Z)
 		local function corner(x: number, y: number, z: number, nx: number, ny: number, nz: number, r: number, g: number, bl: number)
-			nx, ny, nz = nx * size.X, ny * size.Y, nz * size.Z
+			-- (a flat sheet has no height: its corners still lean somewhere)
+			nx, ny, nz = nx * math.max(1e-5, size.X), ny * math.max(1e-5, size.Y), nz * math.max(1e-5, size.Z)
 			local l = math.sqrt(nx * nx + ny * ny + nz * nz)
 			l = if l > 1e-9 then 1 / l else 0
 			for i, v in { (x - mid.X) * ix, (y - mid.Y) * iy, (z - mid.Z) * iz, nx * l, ny * l, nz * l, r, g, bl } do
