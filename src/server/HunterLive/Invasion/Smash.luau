@@ -85,6 +85,7 @@ function Smash.install(I: any): any
 	end
 
 	-- ── CARS LEFT STANDING: whoever sat in one ran ──
+	local scan: (any) -> { any }
 	function Sm.park(ev: any)
 		ev.cars = {}
 		local roads = {}
@@ -125,10 +126,13 @@ function Smash.install(I: any): any
 				table.insert(ev.cars, { kind = "car", things = { car }, at = at, cf = car.Body.CFrame, color = car.Body.Color })
 			end
 		end
+		-- (and what stands there is written down now, while nothing goes on yet: it looks through the whole city)
+		Sm.props = nil
+		scan(ev)
 	end
 
 	-- ── WHAT STANDS IN THE STREET, once for each invasion ──
-	local function scan(ev: any): { any }
+	function scan(ev: any): { any }
 		if Sm.props then
 			return Sm.props
 		end
