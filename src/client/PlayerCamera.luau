@@ -17,6 +17,7 @@
 	                   whoever you hit was hidden behind your own back (PlayerCamera.FIGHT)
 	  big bosses       a boss taller than you by far: the view tilts up and draws back a little
 	                   while you're near it, so its head and its blows stay in frame
+	                   (its head out of the picture: it goes back till it is in, PlayerCamera.BOSS)
 	  out of walls     the shoulder and the draw back are checked with a ray from your head, and
 	                   pulled in front of anything in the way (Roblox's popper only knows its own
 	                   distance)
@@ -57,6 +58,10 @@ PlayerCamera.OVER = { from = 6.6, to = 3.6, up = 2.1 } -- (a wall at your back: 
 -- (near: studs to the foe; tall: one taller than this shows over you anyway; tip: degrees down for each stud up, so that
 -- your Hunter doesn't sink into the keys; hold: seconds after the last one, so it never bobs between two foes)
 PlayerCamera.FIGHT = { up = 2.1, near = 20, tall = 9, tip = 1.5, hold = 2.5, rate = 2.4, low = -45, from = -28 }
+-- (a boss cut off at the neck was every fight with one: the camera goes back till its head is in the picture. most: studs;
+-- edge: how much of the way up to the top of the picture its head may be; from, high: degrees down, seen from there all
+-- of it is in anyway. The view itself is never turned)
+PlayerCamera.BOSS = { least = 8, most = 9, edge = 0.72, from = -32, high = -50 }
 PlayerCamera.MIN = 4.5 -- the nearest it comes while you walk (third person, always)
 PlayerCamera.ROOM_MIN, PlayerCamera.ROOM_MAX = 12, 30 -- a dungeon room's limit, tight to open
 PlayerCamera.SHOULDER = 1.7
@@ -409,6 +414,19 @@ function PlayerCamera.post(dt: number)
 	local pitch = math.asin(math.clamp(c.CFrame.LookVector.Y, -1, 1))
 	wantTilt = math.min(wantTilt, math.max(0, math.rad(75) - pitch))
     if pitch<math.rad(-12) then wantTilt=0 wantPull=0 end
+	if boss then
+		local G = PlayerCamera.BOSS
+		local h, mid = heightOf(boss)
+		if mid and h >= G.least then
+			local d = (Vector3.new(mid.X, 0, mid.Z) - Vector3.new(root.CFrame.Position.X, 0, root.CFrame.Position.Z)).Magnitude
+			local rel = c.CFrame:PointToObjectSpace(Vector3.new(mid.X, sizes[boss].top, mid.Z))
+			if d < h * 1.6 + 8 and rel.Z < 0 then
+				local need = rel.Y / math.tan(math.rad(c.FieldOfView / 2) * G.edge) + rel.Z
+				local steep = math.clamp((math.deg(pitch) - G.high) / (G.from - G.high), 0, 1)
+				wantPull = math.max(wantPull, math.clamp(need, 0, G.most) * steep)
+			end
+		end
+	end
 	st.shoulder = approach(st.shoulder, wantShoulder, 5, dt)
 	st.lift = approach(st.lift, if troot or shiftShoulder > 0 then 0.35 else 0, 5, dt)
 	st.tilt = approach(st.tilt, wantTilt, 2.5, dt)

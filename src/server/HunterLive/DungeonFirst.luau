@@ -39,7 +39,7 @@ function First.is(HW: any, life: any, rank: number, kind: string): boolean
 	return type(counts) == "table" and (tonumber(counts.raids) or 0) == 0
 end
 -- (the Gate each is new in; the second also opens R, the third has no new move)
-First.FROM = { powers = 2, strings = 2, leader = 3, feign = 3, moment = 3, words = 3 }
+First.FROM = { powers = 2, strings = 2, floor = 2, leader = 3, horn = 3, feign = 3, moment = 3, words = 3 }
 function First.no(HW: any, life: any, rank: number): number?
 	local counts = life and rank == 1 and HW.state(life).counts
 	if not life or rank ~= 1 then

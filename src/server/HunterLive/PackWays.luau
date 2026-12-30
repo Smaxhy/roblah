@@ -554,6 +554,10 @@ return function(Pack: any)
 			g.hornDone = "a boss's" -- (it has calls of its own)
 			return nil
 		end
+		if g.simple then
+			g.hornDone = "a new Hunter's" -- (one new thing at a time: DungeonFirst.FROM)
+			return nil
+		end
 		-- (half of them are down, and two or more are left)
 		if (g.left or 0) < 2 or (g.left or 0) > #g.list * 0.5 then
 			return nil

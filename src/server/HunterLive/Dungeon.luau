@@ -2377,7 +2377,7 @@ function Dungeon.install(L: any)
 	function D.arenaTurn(inst: any, room: any, boss: any)
 		local layout = room.layout
 		local hz = Builder and Builder.HAZARDS and Builder.HAZARDS[inst.theme]
-		if not boss.floorAwake and layout.sleeping and #layout.sleeping > 0 then
+		if not boss.floorAwake and layout.sleeping and #layout.sleeping > 0 and Dungeon.First.has(inst, "floor") then
 			local glow = (hz and hz.color) or Color3.fromRGB(255, 120, 70)
 			for _, s in layout.sleeping do
 				for k, p in s.core or s.parts do

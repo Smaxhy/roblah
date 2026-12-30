@@ -212,7 +212,7 @@ for _, class in { "fighter", "healer" } do
 	check(took >= 0.1 and took <= 0.3, string.format("E on it takes %d%% of the boss with it", took * 100), took)
 	local again = press()
 	check(again < took - 0.08, "once: the next is an E like any other", again)
-	check(boss.m.hum.Health < was and not said("Your sixth Gate makes your Ultimate yours to keep."), "and nothing is given that is taken away again")
+	check(not boss.floorAwake and boss.m.hum.Health < was and not said("Your sixth Gate makes your Ultimate yours to keep."), "and nothing is given that is taken away again")
 	-- (the boss, and whoever came in with it)
 	for _ = 1, 100 do
 		for _, m in table.clone(inst.rooms[inst.at].monsters) do

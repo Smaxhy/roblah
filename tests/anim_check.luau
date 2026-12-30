@@ -706,6 +706,46 @@ do
 		check(speed < 6 and math.abs(held - now1) < 0.02 and math.abs(after - was) < 0.02, "gently, not between two foes, and down again when it is over", string.format("%.1f studs a second", speed))
 		foe:Destroy()
 	end
+	-- (a boss three times your size, right before you: it was a pair of legs)
+	do
+		local boss = I.new("Model")
+		local trunk = I.new("Part")
+		trunk.Size, trunk.CFrame = V3.new(5, 13, 5), CF.new(root.CFrame.Position + V3.new(0, 5, -6))
+		trunk.Parent = boss
+		boss.PrimaryPart = trunk
+		boss.Parent = body
+		PlayerCamera.start({ clock = function()
+			return now
+		end, cast = function()
+			return nil
+		end, boss = function()
+			return boss
+		end })
+		PlayerCamera.st.active = true
+		local base = CF.new(root.CFrame.Position + V3.new(0, 5.8, 13.3)) * CF.Angles(math.rad(-18), 0, 0)
+		local function at(cf: any): number
+			local rel = cf:PointToObjectSpace(trunk.CFrame.Position + V3.new(0, 6.5, 0))
+			return math.deg(math.atan2(rel.Y, -rel.Z)) / 35 -- (1: the top edge of the picture)
+		end
+		for _ = 1, 240 do
+			now += DT
+			PlayerCamera.pre()
+			root.AssemblyLinearVelocity = vel
+			camera.CFrame = base
+			camera.Focus = CF.new(root.CFrame.Position + V3.new(0, 1.5, 0))
+			PlayerCamera.post(DT)
+		end
+		local was, is = at(base), at(camera.CFrame)
+		local turned = math.deg(math.acos(math.clamp(base.LookVector:Dot(camera.CFrame.LookVector), -1, 1)))
+		check(was > 0.95 and is < 0.85 and turned < 0.5, "a boss before you: the camera goes back till its head is in the picture, and never turns", string.format("%.2f, it was %.2f; %.1f degrees", is, was, turned))
+		boss:Destroy()
+		PlayerCamera.start({ clock = function()
+			return now
+		end, cast = function()
+			return nil
+		end })
+		PlayerCamera.st.active = true
+	end
 	-- the shift lock: the shoulder, the mouse, the facing
 	ShiftLock.start({})
 	check(player.DevEnableMouseLock == false, "Roblox's own shift lock is switched off (its key is the dash)")
