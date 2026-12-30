@@ -1219,8 +1219,14 @@ local function unfreeze()
 	end
 end
 local skipConn: any = nil
+-- (the keys you walk with say nothing about the film: they end none)
+local WALK = { W = true, A = true, S = true, D = true, Up = true, Down = true, Left = true, Right = true, Space = true, LeftShift = true, RightShift = true, LeftControl = true }
 local function isSkip(input: any, gp: boolean): boolean
 	local t = input.UserInputType
+	local kc = input.KeyCode
+	if typeof(kc) == "EnumItem" and WALK[kc.Name] then
+		return false
+	end
 	if t == Enum.UserInputType.Keyboard or t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.MouseButton2 or t == Enum.UserInputType.Touch then
 		return not gp
 	end

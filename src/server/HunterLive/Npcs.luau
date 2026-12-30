@@ -215,6 +215,21 @@ Npcs.animate = animate
 -- ON THEIR FEET (the owner: "npcs also often trip and bug"). A Hunter's own body has had this for long
 -- (Hunter/Steady), the people never did: a kerb or a shoulder put them in Roblox's FallingDown, and the torso
 -- their walk leans and turns was what they bumped into things with. Now an upright box is.
+-- (Roblox gives a loose body to the nearest player's computer, which knows nothing of all this and trips it
+-- again. The server keeps them, also after a scene held them still: anchored, a body can't be given to anybody)
+function Npcs.keep(root: any)
+	local function mine()
+		if not root.Anchored then
+			pcall(function()
+				root:SetNetworkOwner(nil)
+			end)
+		end
+	end
+	pcall(function()
+		root:GetPropertyChangedSignal("Anchored"):Connect(mine)
+	end)
+	mine()
+end
 function Npcs.steady(model: any)
 	pcall(function()
 		local Steady = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Steady")) :: any
@@ -222,6 +237,7 @@ function Npcs.steady(model: any)
 		local box = Steady.body(model)
 		if box then
 			box:SetAttribute("BaseT", 1) -- (never seen, also after they fade and come back)
+			box.CollisionGroup = Steady.PEOPLE -- (two who meet on a pavement go past each other: they pushed and jammed)
 		end
 	end)
 end
@@ -234,10 +250,7 @@ local function spawnRig(look: any, at: Vector3, name: string, civilian: boolean,
     model:SetAttribute("StreetRig",true)
 	streamWhole(model)
 	model.Parent = folder
-	local root = model:FindFirstChild("HumanoidRootPart") :: BasePart
-	pcall(function()
-		root:SetNetworkOwner(nil)
-	end)
+	Npcs.keep(model:FindFirstChild("HumanoidRootPart"))
 	return model
 end
 
@@ -1360,9 +1373,7 @@ function Npcs.spawnMonster(rank: number, at: Vector3, incidentId: number, kind: 
 	streamWhole(model)
 	model:SetAttribute("Incident", incidentId)
 	model.Parent = folder
-	pcall(function()
-		(model.PrimaryPart :: BasePart):SetNetworkOwner(nil)
-	end)
+	Npcs.keep(model.PrimaryPart)
 	-- (its own copy of the numbers: a special scales its blow through def.dmg for a moment)
 	local m = { model = model, hum = hum, rank = def.rank, kind = kind, def = table.clone(def), incident = incidentId, cool = 0, target = nil, home = at }
 	MonsterAI.prepare(m, os.clock())
