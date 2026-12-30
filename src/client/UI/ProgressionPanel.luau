@@ -190,8 +190,15 @@ function ProgressionPanel.demoRecord(level: number?, class: string?, sub: any?):
 	end
 	-- (an endgame record, past level 100: more of the sky, and the ascendant climb begun)
 	local deep = (level or 24) >= P.ASC_FROM
-	chart("general", if deep then 26 else 9)
-	if key ~= "none" then
+	-- (a new Hunter: a Gate or two behind them, nothing learned yet, the points still to spend)
+	local early = lv < 10
+	if early then
+		st.shards, st.title, st.titles, st.mastery = 0, nil, {}, {}
+		st.stats = { kills = 14, k1 = 14, crystals = 5, gates = 1, casts = 22 }
+	else
+		chart("general", if deep then 26 else 9)
+	end
+	if key ~= "none" and not early then
 		chart(key, if deep then 24 else 8)
 		if sub then
 			local Sub = mods().Subclasses
@@ -238,20 +245,21 @@ function ProgressionPanel.demoCall(level: number?, class: string?, sub: any?): (
 				respec[id] = P.respecCost(st, id)
 			end
 		end
+		local early = lv < 10
 		local facts = P.facts(st, key)
-		facts.lifeRank = 3
-		facts.lifeAge = 27
+		facts.lifeRank = if early then 1 else 3
+		facts.lifeAge = if early then 12 else 27
 		local bar = {}
 		for slot, id in barIds do
 			bar[slot] = id
 		end
 		return {
 			level = lv, xp = st.xp, into = into, need = need, max = P.MAX_LEVEL, points = P.points(st),
-			available = P.available(st, key), shards = st.shards, classKey = key, rank = 3,
+			available = P.available(st, key), shards = st.shards, classKey = key, rank = if early then 1 else 3,
 			spent = spent, respec = respec, facts = facts, money = 42, bar = bar,
 			sub = P.subOf(st, key), up = (st.up and st.up[key]) or 0,
 			state = { xp = st.xp, shards = st.shards, alloc = st.alloc, asc = st.asc, mastery = st.mastery, titles = st.titles, title = st.title, stats = st.stats },
-			ceiling = P.ceilingOf(3, false),
+			ceiling = P.ceilingOf(if early then 1 else 3, false),
 		}
 	end
 	return function(action: string, payload: any?): any

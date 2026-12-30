@@ -184,6 +184,8 @@ function HaulCard.new(parent: Instance, clear: any, o: any): any
 			-- (what only this place has takes a row of its own: half of one cut its name and its line)
 			local alone = i <= first or (list[i].id ~= nil and kept(list[i].id) == true)
 			if alone and col == 1 then
+				-- (and the one before it, left alone in its row, takes all of it: no hole beside it)
+				places[i - 1].whole = true
 				row, col = row + 1, 0
 				if row >= math.ceil(most / 2) then
 					break

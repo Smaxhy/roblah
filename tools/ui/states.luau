@@ -1203,7 +1203,11 @@ local function progress(h, tab: string, input: string?, keepHint: boolean?, leve
 		end
 	end)
 	if not ok then
-		call = Panel.demoCall(level or 24, class or "fighter", sub)
+		-- (the sky from the demo; what else the panel asks, the stats, still comes from the server)
+		local demo = Panel.demoCall(level or 24, class or "fighter", sub)
+		call = function(action, payload)
+			return if string.sub(action, 1, 6) == "hwProg" then demo(action, payload) else h.call(action, payload)
+		end
 	end
 	local dev = h.device
 	local layer = overlay(h)
@@ -3609,6 +3613,36 @@ local STATES = {
 		after = States.progressOff,
 		run = function(h)
 			progress(h, "mastery")
+		end,
+	},
+	{
+		name = "progress-early",
+		note = "The skill tree of a new Hunter at level 3: the first points to spend, nothing learned yet, and what to press first.",
+		pack = "BitLeveling",
+		after = States.progressOff,
+		run = function(h)
+			progress(h, "sky", nil, nil, 3)
+			h.assert(h.findText("Hunter level 3") ~= nil or h.findText("Level 3") ~= nil, "not a level 3 Hunter's")
+		end,
+	},
+	{
+		name = "progress-early-stats",
+		note = "The same Hunter's stats: the first stat points and what each gives.",
+		pack = "BitLeveling",
+		after = States.progressOff,
+		run = function(h)
+			progress(h, "build", nil, nil, 3)
+			h.wait(0.4)
+			h.assert(h.has("BuildList"), "no stats page")
+		end,
+	},
+	{
+		name = "progress-early-moves",
+		note = "The same Hunter's moves: one or two known, the rest say when they come.",
+		pack = "BitLeveling",
+		after = States.progressOff,
+		run = function(h)
+			progress(h, "mastery", nil, nil, 3)
 		end,
 	},
 	{

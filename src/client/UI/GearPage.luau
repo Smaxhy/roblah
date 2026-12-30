@@ -363,7 +363,7 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 		local gap = if wide then 8 else 6
 		-- (who you are stands over the picture, what you are made of under it: nothing lies on you)
 		local plateH, stripH = 50, 48
-		local px = if wide then math.floor(math.min(84, (H - plateH - gap * 5) / 6)) else math.floor(math.clamp((width - 8) / 6.6, 44, 56))
+		local px = if wide then math.floor(math.min(84, (H - plateH - gap * 5) / 6)) else math.floor(math.clamp((width - 8) / 6.3, 50, 56))
 		local tall = px * 6 + gap * 5
 		local midW = leftW - 2 * (px + 14)
 		-- (a phone: the last row gets the whole width, so its places are as big as the others and
