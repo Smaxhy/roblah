@@ -659,6 +659,87 @@ World.Rig.run(h, function()
 	h.wait(1)
 	-- (somebody who has played before: no first-time tips)
 	h.call("setSetting", { key = "tips", value = false })
+	-- A CHILDHOOD MOMENT (scene.child = { age, id, again? }): at home, with that card up, which is walked
+	-- (client/Childhood). The film begins as the picture comes up; the hands go where the play wants them
+	if scene.child then
+		local c = scene.child
+		K.HL, K.Live, K.life = S.HunterLive, Live, life
+		HL = S.HunterLive
+		life.age, life.year, life.form, life.flags = c.age, c.age + 5, nil, {}
+		life.pending, life.queue, life.scheduled = nil, {}, {}
+		for _, role in { "pal", "rival" } do
+			S.sim.pack.lifeStory.ensure(S.sim, life, role)
+		end
+		life.kid = { again = c.again }
+		if c.setup then
+			c.setup(K)
+		end
+		life.pending = c.id
+		World.live = true
+		h.pushLife()
+		local Childhood = h.require(C.Childhood)
+		local limit = World.now() + 40
+		while World.now() < limit and not (Childhood.now and (Childhood.now.people or c.again)) do
+			h.wait(0.05)
+		end
+		local X = Childhood.now
+		if not X then
+			error("the walk never began: " .. tostring(life.pending))
+		end
+		say("the walk has begun: " .. c.id)
+		local stuck, hopAt = 0, 0
+		hand.move = { stop = 1.2, to = function()
+			if X.target and X.at and not X.keysOff then
+				local x, s_, y = X.target()
+				return X.world(x, s_, y)
+			end
+			return nil
+		end }
+		local function hop()
+			local hum = me.Character and me.Character:FindFirstChildOfClass("Humanoid")
+			if hum and World.now() > hopAt then
+				hopAt = World.now() + 0.5
+				hum.Jump = true
+			end
+		end
+		local start = World.now() + (scene.warm or 0)
+		K.began, rec0 = start, start
+		local lastAt = nil
+		h.service("RunService"):BindToRenderStep("IngameHands", 100, function(dt)
+			local t = World.now() - start
+			hands(dt)
+			local r = body()
+			if r and World.wish.Magnitude > 0.1 then
+				-- (a hand on the mouse: the look goes where you go, unhurried)
+				local w = World.wish
+				local yaw = camYaw()
+				World.cam.turn = math.clamp(turnTo(yaw, math.atan2(-w.X, -w.Z)) * 2.2, -3, 3)
+				local at = r.CFrame.Position
+				local went = if lastAt then V3.new(at.X - lastAt.X, 0, at.Z - lastAt.Z).Magnitude else 1
+				stuck = if went < 4 * dt then stuck + dt else 0
+				if stuck > 0.12 then
+					hop()
+				end
+				lastAt = at
+			end
+			if scene.step then
+				scene.step(K, t, dt, X, hop)
+			end
+		end)
+		while World.now() < start + seconds and (Childhood.now or World.now() < (K.overAt or math.huge)) do
+			if not Childhood.now and not K.overAt then
+				K.overAt = World.now() + (scene.tail or 4)
+				say("the walk is over; the life keeps: " .. serde.encode("json", life.kid or {}))
+			end
+			h.wait(0.1)
+			if not Childhood.now and not K.overAt then
+				K.overAt = World.now() + (scene.tail or 4)
+				say("the walk is over; the life keeps: " .. serde.encode("json", life.kid or {}))
+			end
+		end
+		seconds = math.min(seconds, World.now() - start)
+		return
+	end
 	h.call("hwWalk", { on = true })
 	h.wait(1)
 	HL = S.HunterLive

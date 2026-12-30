@@ -244,6 +244,43 @@ function THING.shelter(b, t)
 	b.wall(0, s + 0.4, W, 1, 15, 60)
 end
 
+function THING.bell(b, t)
+	-- a big old bell in its frame (x, s; y: what it stands on)
+	local m = b.group("Bell")
+	local y = t.y or 0
+	for _, sx in { -1, 1 } do
+		b.put(m, true, "BellPost", V(0.8, 8.6, 0.8), b.at(t.x + sx * 3, t.s, y + 4.3), rgb(150, 44, 44), M.Wood, "post_arcade")
+	end
+	b.put(m, false, "BellBeam", V(8, 0.8, 1), b.at(t.x, t.s, y + 8.6), rgb(150, 44, 44), M.Wood)
+	b.put(m, false, "RaceBell", V(3.4, 4, 3.4), b.at(t.x, t.s, y + 6), rgb(214, 170, 74), M.Metal, "bell_great")
+end
+function THING.steps(b, t)
+	-- crates and boards to climb: { x, s, top, w, l }, each one a stack with a board on it
+	local m = b.group("Steps")
+	for i, d in t.list do
+		local x, s, y, w, l = d[1], d[2], d[3], d[4], d[5]
+		b.put(m, true, "Board", V(w, 0.5, l), b.at(x, s, y - 0.25), rgb(176, 136, 90), M.WoodPlanks, "plank_deck")
+		if y > 1 then
+			local n = math.max(1, math.floor((y - 0.5) / 3 + 0.5))
+			local h = (y - 0.5) / n
+			for k = 1, n do
+				b.put(m, true, "Stack", V(w - 0.7, h, l - 0.7), b.at(x, s, (k - 0.5) * h), if (i + k) % 2 == 0 then rgb(150, 112, 70) else rgb(132, 96, 60), M.Wood, "crate")
+			end
+		end
+	end
+end
+function THING.door(b, t)
+	-- somebody's front door, on the front of a house (x < 0: the left side), lit
+	local m = b.group("Door")
+	local sx = if t.x < 0 then -1 else 1
+	local x = sx * (b.half - 0.3)
+	b.put(m, false, "DoorFrame", V(0.5, 8.4, 5.6), b.at(x, t.s, 0.6 + 4.2), rgb(236, 226, 206), M.Wood)
+	b.put(m, false, "FrontDoor", V(0.6, 7.6, 4.4), b.at(x - sx * 0.1, t.s, 0.6 + 3.8), t.color or rgb(178, 52, 48), M.Wood, "door_slab")
+	b.put(m, false, "DoorStep", V(2.6, 0.4, 6), b.at(x - sx * 1.4, t.s, 0.8), CONCRETE, M.Concrete)
+	local lamp = b.put(m, false, "DoorLamp", V(0.8, 1, 0.8), b.at(x - sx * 0.8, t.s, 0.6 + 9.2), rgb(255, 206, 130), M.Neon, "paper_lantern")
+	b.light(lamp, rgb(255, 200, 124), 22, 1.6)
+end
+
 -- ── the street itself ───────────────────────────────────────────────────────
 local function build(spec: any, at: CFrame, model: Model)
 	local kit = Map.kit
@@ -345,6 +382,17 @@ local function build(spec: any, at: CFrame, model: Model)
 	-- the house behind you, and the towers over the roofs
 	kit.building(model, b.at(0, -26 - 15, 0).Position, HALF * 2 + 8, 26, math.floor((lo + hi) / 2) + 8, { look = "brick", front = "n", color = WALLS[(spec.seed or 1) % #WALLS + 1] })
 	b.wall(0, -25, HALF * 2, 1)
+	if not spec.open then
+		-- (and the one at the far end, where nothing else closes it: a shelter does)
+		local shut = false
+		for _, t in spec.things or {} do
+			shut = shut or t[1] == "shelter"
+		end
+		if not shut then
+			kit.building(model, b.at(0, L + 17, 0).Position, HALF * 2 + 8, 26, hi, { look = looks[1], front = "s", color = WALLS[((spec.seed or 1) + 3) % #WALLS + 1] })
+			b.wall(0, L + 3, HALF * 2, 1)
+		end
+	end
 	for i, s in { 10, L * 0.45, L * 0.9 } do
 		for _, sx in { -1, 1 } do
 			if side and side.x == sx and math.abs(s - side.s) < 46 then

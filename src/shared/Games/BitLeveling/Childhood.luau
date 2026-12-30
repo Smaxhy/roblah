@@ -135,7 +135,8 @@ function C.install(pack: any): any
 		for key, spec in play.people do
 			people[key] = person(sim, life, spec)
 		end
-		return { moment = play.moment, v = play.v, age = life.age, again = k.again == true or nil, people = people, hunter = play.hunter }
+		return { moment = play.moment, v = play.v, age = life.age, again = k.again == true or nil, people = people, hunter = play.hunter,
+			away = if play.far then api.gotAway(sim, life) else nil }
 	end
 
 	-- ── what came of it ──
@@ -161,8 +162,9 @@ function C.install(pack: any): any
 			x.cls, x.says = H.class, "You were eight. You ran like the wind. Let's see it again."
 			life.flags["ch_siren_" .. n] = true
 		end
-		if play.after then
-			play.after(sim, life, n, d, report)
+		if play.far then
+			-- (the big shape with the mark on it: it has seen you too. GotAway asks for this: api.marked(life))
+			k.mark = life.age
 		end
 	end
 
@@ -204,10 +206,16 @@ function C.install(pack: any): any
 		if type(own) == "table" and type(own.look) == "function" then
 			local ok, look = pcall(own.look, sim, life)
 			if ok and type(look) == "table" and type(look.kind) == "string" then
-				return look
+				return { kind = look.kind, id = look.id, scale = look.scale, color = look.color, name = look.name } -- (only what can be sent)
 			end
 		end
 		return { kind = SHAPES[hash(tostring(life.id) .. ":away") % #SHAPES + 1], color = Color3.fromRGB(120, 210, 255), mark = "eye" }
+	end
+
+	-- did they see it, that night at eleven? The age, or nil (an old life, or one that began later)
+	function api.marked(life: any): number?
+		local k = type(life) == "table" and life.kid
+		return if type(k) == "table" and type(k.mark) == "number" then k.mark else nil
 	end
 
 	-- ── tied in ──

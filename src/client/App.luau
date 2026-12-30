@@ -1194,6 +1194,26 @@ function App.start()
 				return
 			end
 		end
+		-- (BitLeveling) a moment of a childhood that is walked, not read (client/Childhood). Skipped, or if it
+		-- can't be: the card, as any other
+		if life.pending.walk and not state.cinema then
+			state.cinema = true
+			local okWalk, played = pcall(function()
+				return (require(script.Parent:WaitForChild("Childhood")) :: any).play(ctx, cinemaGui, life.pending, call)
+			end)
+			state.cinema = false
+			if not okWalk then
+				warn("[LifeSim] a walk: " .. tostring(played))
+			elseif played then
+				applyResponse(played)
+				return
+			end
+			life.pending.walk = nil
+			life = state.life
+			if closeEvent or not life or not life.pending then
+				return
+			end
+		end
 		-- (v0.14) a card with a scene: you walk up to whoever it's about, then the card
 		local pending = life.pending
 		state.lastArt = pending.art or (pending.scene and pending.scene.set) or state.lastArt

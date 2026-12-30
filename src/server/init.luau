@@ -1365,6 +1365,9 @@ startHunterRecord(data)
 			Store.applyPending(data, report)
 		end
 		data.lastLook = table.clone(life.look)
+		if Content.childhood and (data.livesPlayed or 0) > 0 then
+			Content.childhood.again(life) -- (they've lived before: what is walked may be read instead)
+		end
 		data.livesPlayed = (data.livesPlayed or 0) + 1
 		syncLinks(session)
 		sim:takeNews(life)
@@ -1853,6 +1856,9 @@ startHunterRecord(data)
 		if Content.legacy then
 			Content.legacy.onLifeStart(sim, life, data, report)
 		end
+		if Content.childhood then
+			Content.childhood.again(life)
+		end
 		lifeStarted(player, session, life, nil)
 		data.livesPlayed = (data.livesPlayed or 0) + 1
 		syncLinks(session)
@@ -2152,6 +2158,8 @@ startHunterRecord(data)
 	-- (like every other system: were it to fail, the lives and every screen still answer. What answers the
 	-- players is set up further down, and an error here kept everybody on the loading screen)
 	install("live city", function() HunterLive.install(S) end)
+	-- (BitLeveling) the three moments of a childhood that are walked (server/HunterLive/Childhood)
+	install("childhood", function() require(script.HunterLive.Childhood).install({ S = S, sim = sim, handlers = handlers, lifeAction = lifeAction }) end)
 	if game:GetService("RunService"):IsStudio() then
  local b=Instance.new("BindableFunction",script)
  b.Name="Probe"
@@ -2226,7 +2234,7 @@ end
 		if (action == "hello" or action == "openingDone") and type(payload) == "table" and payload.openingFinished == true then
 			session.openingFinished = true
 		end
-		if not session.openingFinished and (action == "hwWalk" or action == "meetFriend" or action == "dungeonEnter" or action == "publicRaid" or action == "choose" or action == "ageUp" or action == "skipChildhood" or action == "newLife") then
+		if not session.openingFinished and (action == "hwWalk" or action == "meetFriend" or action == "dungeonEnter" or action == "publicRaid" or action == "choose" or action == "ageUp" or action == "skipChildhood" or action == "chStart" or action == "newLife") then
 			return {ok=false,error="Finish or skip the opening first."}
 		end
 		local now = os.clock()

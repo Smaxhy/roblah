@@ -15,10 +15,94 @@
 		         (name, look = a preset, scale)
 		marks    spots the server watches: { x, s, r }: have you been there?
 		ends     what each ending asks for: marks you must have been at. The last one asks for nothing
+		says     the line under AGE 8, before the picture comes up. {pal}, {a}: somebody's name
+		words    what they say, and the goals (client/ChildhoodPlays asks for them by name)
 		hops     where somebody running the middle of the street has to jump, or duck: { s, half, high }
 ]]
 
-local P = {}
+local P: any = {}
+
+-- ── five: a game in your own street ────────────────────────────────────────
+P.street = {
+	{
+		id = "ch_street_1", game = "tag",
+		sky = "morning",
+		says = "Somebody new has moved in across the road.",
+		street = {
+			seed = 5, length = 92, looks = { "brick", "apartment", "shops" }, heights = { 20, 32 }, lamps = { 24, 66 },
+			things = {
+				{ "door", x = -1, s = 12 }, { "door", x = 1, s = 26, color = Color3.fromRGB(58, 120, 190) },
+				{ "tree", x = -17, s = 34, k = 1.3 }, { "tree", x = 13, s = 62, k = 1.5 }, { "tree", x = -17, s = 80, k = 1.2 }, { "bench", x = 19, s = 44 }, { "planter", x = 18, s = 14 }, { "hydrant", x = 14.8, s = 36 },
+				{ "car", x = -9.4, s = 52, yaw = 0, style = "hatch", color = Color3.fromRGB(230, 190, 80) }, { "crates", x = 7, s = 40, w = 6 }, { "crates", x = -2, s = 72, w = 9 }, { "stall", x = 17.4, s = 80, n = 2 }, { "flags", s = 50, y = 15 },
+			},
+		},
+		start = { -8, 10 },
+		people = { a = { role = "pal" }, b = { role = "kin", name = "Mom", look = "office", slow = true } },
+		spots = { a = { 8, 56 }, b = { -18.6, 12, 0.6 }, first = { 6, 25 } },
+		marks = { a = { 8, 56, 10 }, b = { -18, 12, 10 } },
+		ends = { { "a" }, {} },
+		route = { { 9, 30 }, { -4, 44 }, { -2, 62 }, { 6, 76 }, { -9, 78 }, { -13, 60 }, { -14, 42 }, { -3, 30 }, { 12, 50 }, { 2, 56 }, { 10, 70 }, { -6, 66 } },
+		hops = {},
+		words = {
+			go = "Go and say hello", hello = { "This is my street. Is it your street?", "Then you're IT!" },
+			play = "CATCH {pal}", caught = { "That one didn't count!", "How are your legs so FAST?", "Okay. Okay! You win." }, tease = { "Can't catch me!", "Over here, slowpoke!", "Ha! Missed!" },
+			call = "Dinner! In you come!", ask = "ONE MORE GAME, OR GO IN?", stay = "ONE MORE GAME", home = "GO IN", again = "Pleeease! One more!",
+			endA = { "Same time tomorrow?", "Same time every day." }, endB = { "I'm across the road! The blue door!", "See you tomorrow!" },
+		},
+	},
+	{
+		id = "ch_street_2", game = "ball",
+		sky = "dusk",
+		says = "A ball comes over the wall. Then somebody comes after it.",
+		street = {
+			seed = 14, length = 96, looks = { "apartment", "brick" }, heights = { 24, 38 }, lamps = { 30, 74 },
+			things = {
+				{ "door", x = -1, s = 14, color = Color3.fromRGB(70, 130, 90) }, { "tree", x = -17, s = 30, k = 1.4 }, { "bench", x = -19, s = 46 }, { "tree", x = 17, s = 26, k = 1.2 }, { "planter", x = 18, s = 44 },
+				{ "car", x = 9, s = 50, yaw = 0, style = "van", color = Color3.fromRGB(210, 220, 226) }, { "vending", x = -21, s = 60 }, { "hydrant", x = -14.8, s = 20 },
+				-- (up here is where it goes, of course)
+				{ "steps", list = { { 6, 66, 2.6, 6, 5 }, { 12.6, 68, 5.2, 6, 6 }, { 17, 74.5, 7.8, 9, 6 } } }, { "crates", x = -8, s = 80, w = 10 }, { "flags", s = 60, y = 15 },
+			},
+		},
+		start = { -7, 10 },
+		people = { a = { role = "pal" }, b = { role = "kin", name = "Mom", look = "office", slow = true } },
+		spots = { a = { 0, 60 }, b = { -18.6, 14, 0.6 }, first = { 2, 26 }, top = { 17, 74.5, 7.8 } },
+		marks = { a = { 0, 60, 10 }, b = { -18, 14, 10 } },
+		ends = { { "a" }, {} },
+		hops = {},
+		words = {
+			go = "Run into the ball to kick it back", hello = { "That's my ball! ...You can kick it.", "WHOA. Do it again!" },
+			play = "KICK IT TO {pal}", caught = { "Mine!", "Higher! Kick it higher!", "Uh oh." }, tease = { "To me! To me!" },
+			up = "It's on top of the boxes!", climb = "CLIMB UP AND GET THE BALL", got = "I've got it!",
+			call = "Dinner! In you come!", ask = "GIVE IT BACK, OR KEEP IT?", stay = "GIVE IT BACK", home = "TAKE IT HOME", again = "Bring it here! It's my only one!",
+			endA = { "You climbed ALL that? For my ball?", "It's half yours now. That's the rule." }, endB = { "Hey! That's my... Okay. Bring it tomorrow!", "PROMISE?" },
+		},
+	},
+	{
+		id = "ch_street_3", game = "lava",
+		sky = "morning",
+		says = "{pal} says the floor is lava. {pal} is never wrong about this.",
+		street = {
+			seed = 29, length = 100, looks = { "brick", "shops", "apartment" }, heights = { 20, 34 }, lamps = { 40, 84 },
+			things = {
+				{ "door", x = -1, s = 12, color = Color3.fromRGB(200, 120, 50) }, { "tree", x = -18, s = 32, k = 1.3 }, { "tree", x = 18, s = 60, k = 1.4 }, { "planter", x = -19, s = 58 }, { "flags", s = 34, y = 15 }, { "flags", s = 78, y = 15 },
+				{ "steps", list = { { -3, 24, 2.2, 7, 6 }, { 3, 34, 2.6, 7, 6 }, { -3, 44, 3.2, 7, 6 }, { 4, 54, 3.8, 7, 6 }, { -3, 64.5, 3.2, 7, 6 }, { 2, 75, 2.6, 7, 6 }, { 0, 88, 2.2, 13, 7 } } },
+				{ "car", x = 9.4, s = 16, yaw = 180, style = "sedan", color = Color3.fromRGB(90, 140, 190) }, { "bench", x = 19, s = 84 },
+			},
+		},
+		start = { -3, 12 },
+		people = { a = { role = "pal" }, b = { role = "kin", name = "Mom", look = "office", slow = true } },
+		spots = { a = { -3, 64.5, 3.2 }, b = { 0, 88, 2.2 }, first = { -3, 24, 2.2 } },
+		marks = { a = { -3, 64.5, 6, 4 }, b = { 0, 88, 8 } },
+		ends = { { "a" }, {} },
+		hops = {},
+		words = {
+			go = "Jump up next to {pal}", hello = { "Get up here! Quick! Your shoes!", "The floor is LAVA." },
+			play = "DON'T TOUCH THE LAVA", caught = { "Yes! Next one!", "Don't look down!", "Two more!" }, tease = { "OW! That's one foot gone.", "Now you've got no feet.", "How are you still walking?" },
+			call = "I can't! It's too far!", ask = "GO BACK FOR {pal}, OR WIN?", stay = "TAKE MY HAND", home = "THE LAST ROCK", again = "Don't leave me! I'll be SOUP!",
+			endA = { "You came back. Into LAVA.", "I'd have been soup." }, endB = { "You win. I'm soup now.", "I'm haunting you. I'm a soup ghost." },
+		},
+	},
+}
 
 -- ── eight: the siren ────────────────────────────────────────────────────────
 P.siren = {
@@ -53,6 +137,19 @@ P.siren = {
 		hops = { { 82, 5, 3.4 }, { 158, 4, -1 } },
 		gate = { 140, 126 }, beast = { "ashen_lycan", 1.7 }, fromRoof = { -20, 150 },
 		hunter = "halden",
+		says = "Nearly home. {pal} is hungry.",
+		words = {
+			walk = "Walk home with {pal}",
+			calm = { "Race you to the dumplings!", "Look! She made one shaped like a fish." },
+			siren = "That's not a drill. RUN!",
+			run = "RUN TO THE GREEN LIGHT",
+			jump = "Jump it! Jump!", under = "Go under! We're small enough!",
+			stuckA = "WAIT! My bag! It's stuck!", stuckB = "Kid! Over here! It's my foot!",
+			pull = "PULL!", pullA = "Hold on! I've got you!", pullB = "Lean on me!",
+			freeA = "It tore! Leave it, leave it!", freeB = "Ow. Ow. You're strong! Ow.",
+			alone = "I'm out! Go, go!", back = "TO THE SHELTER, BOTH OF YOU",
+			says = { "You went back for your friend. I saw. Good.", "You carried a man twice your size. I saw. Good.", "Good shouting, kid. They heard you. So did I." },
+		},
 	},
 	{
 		id = "ch_siren_2",
@@ -87,6 +184,19 @@ P.siren = {
 		hops = { { 78, 5, 3.4 }, { 169, 8, 6.4 } },
 		gate = { -140, 146 }, beast = { "lizardman_crocguard", 1.45 }, fromRoof = { 20, 164 },
 		hunter = "quist",
+		says = "It's raining. The bus has stopped. So has everybody else.",
+		words = {
+			walk = "Get to the bus stop with {pal}",
+			calm = { "Last one there gets the wet seat!", "Why is the bus standing sideways?" },
+			siren = "Gate! There's a Gate! RUN!",
+			run = "RUN TO THE GREEN LIGHT",
+			jump = "Over the boxes! Come on!", under = "Up on the boards! Then down!",
+			stuckA = "Your bag! I went back for your bag!", stuckB = "Is this where the 12 stops?",
+			pull = "TAKE THEIR HAND", pullA = "Leave the bag! Come ON!", pullB = "Yes. It's the 12. Hold on tight.",
+			freeA = "I got it, though! I got it!", freeB = "You're a very fast bus.",
+			alone = "I'm coming! I'm coming!", back = "TO THE SHELTER, BOTH OF YOU",
+			says = { "Two of you, one bag. Good trade.", "Is that your brother? No? Then well done.", "You told them where to look. That was the right thing." },
+		},
 	},
 	{
 		id = "ch_siren_3",
@@ -121,6 +231,111 @@ P.siren = {
 		hops = { { 74.5, 5, 3.4 }, { 136, 4, 3.2 }, { 152, 6, 3.6 } },
 		gate = { 140, 112 }, beast = { "ogre", 1.15 }, fromRoof = { -20, 140 },
 		hunter = "orr",
+		says = "Saturday. Somebody is moving house, and it's better than television.",
+		words = {
+			walk = "Catch up with {with}",
+			calm = { "They've got a piano! Come and see!", "They dropped a chair. It was amazing." },
+			siren = "Is that... Run. RUN!",
+			run = "RUN TO THE GREEN LIGHT",
+			jump = "Over the boxes!", under = "Jump up! Along the boards!",
+			stuckA = "I'm not stuck! Go away! ...I'm stuck.", stuckB = "Where are you? Where ARE you?",
+			pull = "PULL!", pullA = "Push with your other foot!", pullB = "I'm here! I'm right here!",
+			freeA = "I'd have got out. Probably.", freeB = "There you are. Don't you ever... There you are.",
+			alone = "I'm out! Move!", back = "TO THE SHELTER, BOTH OF YOU",
+			says = { "You don't even like each other, do you? Good. Keep that.", "You found your grown-up. Hold on to that hand.", "You held the door for forty people. I counted too." },
+		},
+	},
+} :: { any }
+
+-- ── eleven: a race, the night before ────────────────────────────────────────
+P.race = {
+	{
+		id = "ch_race_1", game = "run",
+		sky = "evening",
+		says = "Tomorrow, or soon, you'll be twelve. Tonight {rival} says you're slow.",
+		street = {
+			seed = 41, length = 236, looks = { "shops", "brick", "shops", "apartment" }, heights = { 22, 36 },
+			things = {
+				{ "flags", s = 20, y = 15 }, { "flags", s = 110, y = 15 }, { "stall", x = -17.4, s = 24, n = 3 }, { "stall", x = 17.4, s = 42, n = 1 }, { "stall", x = -17.4, s = 96, n = 4 }, { "tree", x = 18, s = 70 }, { "bench", x = -19, s = 60 },
+				{ "crates", x = 0, s = 54, w = 44 }, { "barrier", x = 0, s = 86, w = 46, h = 2.6 }, { "car", x = 8, s = 112, yaw = 14, style = "van" }, { "car", x = -9, s = 122, yaw = -8, style = "hatch" },
+				{ "scaffold", decks = { { -17, 146, 2.8, 11.4, 6 }, { -5.6, 146, 2.8, 11.2, 6 }, { 5.8, 146, 2.8, 11.2, 6 }, { 17.2, 146, 2.8, 11.4, 6 } } },
+				{ "crates", x = 0, s = 176, w = 44 }, { "stall", x = 17.4, s = 196, n = 2 }, { "tree", x = -18, s = 206 }, { "vending", x = 21, s = 220 },
+				{ "bell", x = 0, s = 226 },
+			},
+		},
+		start = { 4, 4 },
+		people = { a = { role = "rival" }, b = { role = "pal" } },
+		spots = { a = { -6, 188 }, b = { 0, 221 }, first = { -4, 5 }, wait = { 12, 222 } },
+		marks = { a = { -6, 188, 9 }, b = { 0, 222, 9 } },
+		ends = { { "a" }, { "b" }, {} },
+		hops = { { 54, 5, 3.4 }, { 86, 4, 3.2 }, { 146, 6, 3.6 }, { 176, 5, 3.4 } },
+		far = 1,
+		words = {
+			ready = { "To the bell. Whoever loses says so, out loud.", "Three. Two. GO!" },
+			play = "RACE {rival} TO THE BELL", jump = "Is that all you've got?", under = "I'm not even trying!",
+			fall = "AGH! My ankle!", ask = "HELP {rival} UP, OR RUN ON?", stay = "HELP THEM UP", home = "THE BELL",
+			helpA = "Why did you STOP? You were winning!", endA = { "We both rang it. That's a draw.", "Don't tell anybody I said thank you." }, endB = { "You won. There. I said it.", "Next time I'm wearing better shoes." }, endC = { "I won. With ONE leg.", "Say it. Out loud. Say it!" },
+			shape = { "...What is that?", "It's looking this way.", "Don't move. Don't move." },
+		},
+	},
+	{
+		id = "ch_race_2", game = "climb",
+		sky = "evening",
+		says = "The new tower has no walls yet. It has a bell at the top. {rival} knows a way in.",
+		street = {
+			seed = 53, length = 104, looks = { "brick", "apartment", "shops" }, heights = { 24, 34 }, lamps = { 16, 50 },
+			things = {
+				{ "barrier", x = -16, s = 34, w = 14, h = 2.6 }, { "barrier", x = 16, s = 34, w = 14, h = 2.6 }, { "cone", x = -7, s = 34 }, { "cone", x = 7, s = 34 }, { "crates", x = 16, s = 22, w = 8, y = 0.6 }, { "tree", x = -18, s = 14 }, { "car", x = 9, s = 14, yaw = 180, style = "van", color = Color3.fromRGB(220, 170, 60) },
+				-- (up: a turn round the site for each floor)
+				{ "scaffold", decks = {
+					{ 0, 46, 2.6, 10, 7 }, { 11, 50, 5.2, 9, 7 }, { 17, 58, 7.8, 9, 8 }, { 12, 67, 10.4, 9, 8 }, { 2, 70, 13, 9, 8 }, { -8, 67, 15.6, 9, 8 }, { -15, 59, 18.2, 9, 8 }, { -8, 51, 20.8, 9, 8 }, { 0, 57, 23.4, 9.4, 8 },
+				} },
+				{ "bell", x = 0, s = 57, y = 23.4 }, { "rubble", x = 0, s = 84, w = 30, n = 8 },
+			},
+		},
+		start = { 3, 8 },
+		people = { a = { role = "rival" }, b = { role = "pal" } },
+		spots = { a = { -8, 67, 15.6 }, b = { 0, 55, 23.4 }, first = { -4, 9 }, wait = { -12, 38 } },
+		climb = { { 0, 38 }, { 0, 46, 2.6 }, { 11, 50, 5.2 }, { 17, 58, 7.8 }, { 12, 67, 10.4 }, { 2, 70, 13 }, { -8, 67, 15.6 }, { -15, 59, 18.2 }, { -8, 51, 20.8 }, { 0, 55, 23.4 } },
+		marks = { a = { -8, 67, 8, 19 }, b = { 0, 56, 8, 27 } },
+		ends = { { "a" }, { "b" }, {} },
+		hops = {},
+		far = 1,
+		words = {
+			ready = { "To the bell. If you get scared, that's normal. For you.", "Three. Two. GO!" },
+			play = "CLIMB TO THE BELL BEFORE {rival}", jump = "It's only a bit high.", under = "Don't look down. Why did I look down?",
+			fall = "I... I can't. I can't move.", ask = "GO BACK FOR {rival}, OR GO ON UP?", stay = "HOLD THEIR HAND", home = "THE BELL",
+			helpA = "Don't you tell ANYBODY. ...Don't let go.", endA = { "I wasn't scared. I was thinking.", "Thanks. If you tell, you're dead." }, endB = { "You won. Get me DOWN.", "I said you won! Come back!" }, endC = { "I got there. I was first. I'm never coming down.", "Say it! Say I won!" },
+			shape = { "...What is that?", "It's looking this way.", "Don't move. Don't move." },
+		},
+	},
+	{
+		id = "ch_race_3", game = "lanterns",
+		sky = "lanterns",
+		says = "Lantern Night. Five paper lanterns to light. {rival} has already started.",
+		street = {
+			seed = 67, length = 150, looks = { "shops", "shops", "brick" }, heights = { 20, 32 }, lamps = {},
+			things = {
+				{ "hall", s = 8, to = 140 }, { "stall", x = -17.4, s = 18, n = 1 }, { "stall", x = 17.4, s = 34, n = 2 }, { "stall", x = -17.4, s = 58, n = 3 }, { "stall", x = 17.4, s = 84, n = 4 }, { "stall", x = -17.4, s = 104, n = 5 },
+				{ "steps", list = { { 9, 30, 2.6, 6, 5 }, { -9, 46, 2.6, 6, 5 }, { -9, 52.6, 5.2, 6, 6 }, { 8, 70, 2.6, 6, 5 }, { 0, 92, 2.6, 6, 5 }, { 6.4, 94, 5.2, 6, 6 }, { -8, 116, 2.6, 7, 6 } } },
+				{ "bench", x = 19, s = 60 }, { "bench", x = -19, s = 84 }, { "planter", x = 18, s = 118 }, { "bell", x = 0, s = 141 },
+			},
+		},
+		start = { 3, 6 },
+		people = { a = { role = "rival" }, b = { role = "pal" } },
+		lanterns = { { 9, 30, 2.6 }, { -9, 52.6, 5.2 }, { 8, 70, 2.6 }, { 6.4, 94, 5.2 }, { -8, 116, 2.6 } },
+		spots = { a = { 9, 122 }, b = { 0, 134 }, first = { -4, 7 }, wait = { 13, 134 } },
+		marks = { a = { 9, 122, 9 }, b = { 0, 135, 9 } },
+		ends = { { "a" }, { "b" }, {} },
+		hops = {},
+		far = 1,
+		words = {
+			ready = { "Whoever lights five first rings the bell. It's always me.", "Three. Two. GO!" },
+			play = "LIGHT THE LANTERNS", jump = "Two already! Two!", under = "Slow! Slow! Slow!",
+			fall = "No, no, no! My matches are wet!", ask = "SHARE YOUR FIRE, OR RING THE BELL?", stay = "SHARE YOUR FIRE", home = "THE BELL",
+			helpA = "What? Why? ...Okay. Hold it still.", endA = { "Ten lanterns. Nobody ever lit ten.", "I'd still have won, with dry matches." }, endB = { "You win. My matches were WET, though.", "Next year. Next year!" }, endC = { "Five! I win! Did you see?", "Say it. Out loud. Say it!" },
+			shape = { "...What is that?", "It's looking this way.", "Don't move. Don't move." },
+		},
 	},
 } :: { any }
 
