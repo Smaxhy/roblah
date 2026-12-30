@@ -28,7 +28,9 @@ local Plays = require(script.Parent:WaitForChild("ChildhoodPlays")) :: any
 
 local C = {}
 C.AGES = { street = 5, siren = 8, race = 11 }
-C.BUDGET = 1
+-- (how many cards a year of childhood asks for, on top of what must be told that year. Two where a life's first
+-- dream, first Gate in the family and notebook have their years; else one)
+C.BUDGET = { [4] = 1, [5] = 1, [6] = 2, [7] = 1, [8] = 1, [9] = 2, [10] = 2, [11] = 1 }
 C.ORDER = { "street", "siren", "race" }
 C.TOKENS = { chWho = 1, chHunter = 1, chDid = 1, chRace = 1 }
 
@@ -246,12 +248,12 @@ function C.install(pack: any): any
 
 	-- ── tied in ──
 	if story then
-		-- FEWER CARDS TO READ BEFORE TWELVE: a year of a childhood asks for one thing at most, on top of what has to
-		-- be told that very year (LifeStory's MUST). What doesn't fit waits for the next, as it always did
+		-- FEWER CARDS TO READ BEFORE TWELVE: most years of a childhood ask for one thing, on top of what has to be
+		-- told that very year (LifeStory's MUST). What doesn't fit waits for the next, as it always did
 		local budget = story.budget
 		story.budget = function(life: any): number
 			local n = budget(life)
-			return if life.age >= 4 and life.age <= 11 then math.min(n, C.BUDGET) else n
+			return math.min(n, C.BUDGET[life.age] or n)
 		end
 		local direct, after, fill = story.direct, story.afterChoice, story.fillTokens
 		story.direct = function(sim: any, life: any)

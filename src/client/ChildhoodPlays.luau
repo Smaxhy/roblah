@@ -441,7 +441,7 @@ function Plays.rescue(X: any, beast: any, helped: string?)
 		X.fx("slashArc", cut, { radius = 9, span = 210, width = 3, color = H.color, core = WHITE, dur = 0.42, sweep = 0.06 })
 		X.fx("slashArc", cut * CFrame.new(0, 0, -3), { radius = 12, span = 170, width = 1.6, color = H.color, core = WHITE, dur = 0.5, sweep = 0.08 })
 		X.sound("weapon", hunter.a.family, "swing", mid, { volume = 1.5 })
-		X.sound("play", "slash.heavy", mid, { volume = 1.4 })
+		X.sound("play", "ab.hit.heavy", mid, { volume = 1.4 })
 		X.shake(2)
 		if beast then
 			beast:walk(X.world(-2, L - 40, 0), 0.5, { ease = "out" })

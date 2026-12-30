@@ -3,6 +3,7 @@
 	the keys, for as long as the scene says, and every picture written down.
 
 		RIG_REAL=1 lune run tools/ingame/play SCENE OUTDIR [seconds]
+		FPS=1 ...             a picture a second: ten times as quick, for a first look
 		DEVICE=phone ...      on another screen (tools/ui/rig: pc1280, phone, tablet...): a touch screen's
 		                      keys are thumbs, each on the fight screen's own button for it
 
@@ -21,7 +22,7 @@ local CF, V3, V2, Enum = roblox.CFrame, roblox.Vector3, roblox.Vector2, roblox.E
 local name, out, only = process.args[1], process.args[2], tonumber(process.args[3])
 assert(name, "which scene?")
 local scene: any = require("./scenes/" .. name)
-local FPS = 24
+local FPS = tonumber(process.env.FPS) or 24 -- (FPS=1: a picture a second, ten times as quick, for a first look)
 Capture.FAR = scene.far or Capture.FAR -- (a wide land is seen further)
 Capture.FX_FAR = scene.farFx or Capture.FX_FAR -- (and what burns and smokes on a mountain)
 local seconds = only or scene.seconds or 15

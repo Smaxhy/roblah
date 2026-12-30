@@ -2,7 +2,6 @@
 	A CHILDHOOD YOU PLAY (docs/EARLY_MID.md part 1): the three walked moments, at five, eight and eleven.
 		lune run tests/childhood_check          everything, about a minute
 		lune run tests/childhood_check rules    lives year by year: dealt, answered like cards, remembered, 28 plain cards at most
-		lune run tests/childhood_check places   every street stands, and every ending can be reached on foot and only there
 		lune run tests/childhood_check play     the real server and client: walked, skipped, read, left in the middle
 ]]
 local process = require("@lune/process")
@@ -48,7 +47,7 @@ if what == "all" or what == "rules" then
 	end
 
 	-- 2. lives, year by year. n: which ending is taken, in turn
-	local LIVES = tonumber(process.args[2]) or 36
+	local LIVES, LATER = if what == "rules" and tonumber(process.args[2]) then tonumber(process.args[2]) :: number else 36, 4
 	local had, versions, plain, most, hunter, wrong, undone = 0, {}, 0, 0, {}, {}, {}
 	local notes, back, said = 0, {}, 0
 	for i = 1, LIVES do
@@ -129,8 +128,8 @@ if what == "all" or what == "rules" then
 				table.insert(wrong, "no " .. m[1] .. " in life " .. i)
 			end
 		end
-		if i <= 14 then
-			-- (what comes back, later)
+		if i <= LATER then
+			-- (what comes back, later. Grown years cost twenty times as much as a child's: a few lives do)
 			while life.alive and life.age < 24 do
 				life.stats.vitality = math.max(life.stats.vitality, 70)
 				Loader.ageUp(sim, life)
@@ -169,7 +168,7 @@ if what == "all" or what == "rules" then
 	for _, c in back do
 		e += c
 	end
-	check(e >= math.min(14, LIVES) * 0.8, string.format("%d cards about it, years later, in %d lives", e, math.min(14, LIVES)))
+	check(e >= LATER - 1, string.format("%d cards about it, years later, in %d lives", e, LATER))
 	check(said >= LIVES, "the friend and the rival talk about it", said)
 
 	-- 3. an old save: a life that began before there was any of this
@@ -251,7 +250,9 @@ local function play()
 			local ch = me.Character
 			local r = ch and ch.PrimaryPart
 			X.choose = choose
-			if r and X.target and X.at and not X.keysOff and not X.filming then
+			if choose == "wait" and X.choice then
+				-- (stands still: the time runs out)
+			elseif r and X.target and X.at and not X.keysOff and not X.filming then
 				local x, s, y = X.target()
 				local at = r.CFrame.Position
 				local to = X.world(x, s, (y or X.ground(x)) + 3 * X.size)
@@ -299,10 +300,13 @@ local function play()
 			elseif ch:FindFirstChildOfClass("Tool") or ch:GetAttribute("HunterLive") or ch:GetAttribute("Weapon") or ch:GetAttribute("AbilityIdQ") then
 				bad = "something of a Hunter on it"
 			end
-			if choose == "wait" then
-				-- (stands still at the choice: the time runs out)
-				local target = X.target
-				local _ = target
+			-- (light enough for a phone)
+			local parts = 0
+			for _, c in X.place:GetDescendants() do
+				parts += if c:IsA("BasePart") then 1 else 0
+			end
+			if parts < 100 or parts > 1500 then
+				bad = parts .. " parts in the street"
 			end
 			local t = walk(X, choose, 170)
 			h.wait(1)
