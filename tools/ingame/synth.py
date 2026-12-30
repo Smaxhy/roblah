@@ -581,7 +581,7 @@ def cymbal(r, s=2.2):
     return norm(band(noise(s, r), 3500, 15000) * env(s, .003, curve=4.5) + .4 * metal(r, s, 2600, 1, 14))
 
 
-LONG = 4. # (World.LONG: how long every recording is by the game's clock here)
+LONG = 3. # (World.LONG: how long every recording is by the game's clock here)
 # the game's cues that have a music of their own here (shared/Hunter/Score: which track is whose)
 CUES = {"unlimited": "wings", "skybreaker": "wings", "wayForward": "won", "toPurpose": "won", "toThePeople": "won", "infinite": "won"}
 # chords (a low note, a root, three above), the strings' figure, the tune over it
