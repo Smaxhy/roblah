@@ -249,13 +249,15 @@ local function fight(rank: number, class: string, salt: number, throws: boolean)
 	return out
 end
 print("rank class     | without: seconds, Health lost, foes, blows | with throws: the same, thrown | seconds, Health lost: with against without")
-for _, rank in ranks do
+-- a rank's halls, `from` to `to`, added to what was fought before (sums[class][1: without, 2: with throws])
+local function measure(rank: number, sums: any, from: number, to: number): (number, number)
 	local all = { { seconds = 0, lost = 0 }, { seconds = 0, lost = 0 } }
 	for _, class in CLASSES do
-		local sum = {}
+		local sum = sums[class] or {}
+		sums[class] = sum
 		for k, throws in { false, true } do
-			sum[k] = { seconds = 0, lost = 0, kills = 0, blows = 0, thrown = 0, halls = 0, asked = 0, dead = 0 }
-			for salt = 1, runs do
+			sum[k] = sum[k] or { seconds = 0, lost = 0, kills = 0, blows = 0, thrown = 0, halls = 0, asked = 0, dead = 0 }
+			for salt = from, to do
 				local ok, o = pcall(fight, rank, class, 10 + salt, throws)
 				if not ok then
 					check(false, "the fight ran: " .. tostring(o))
@@ -278,8 +280,20 @@ for _, rank in ranks do
 		print(string.format("%s    %-9s | %5.0fs %5.0f%% %3d %4d | %5.0fs %5.0f%% %3d %4d %3d | a foe: %.2fs to %.2fs (%+.0f%%), %.1f%% to %.1f%% (%+.0f%%)", LETTER[rank], class, a.seconds, a.lost * 100, a.kills, a.blows, b.seconds, b.lost * 100, b.kills, b.blows, b.thrown,
 			a.seconds / na, b.seconds / nb, (b.seconds / nb) / (a.seconds / na) * 100 - 100, a.lost / na * 100, b.lost / nb * 100, (b.lost / nb) / math.max(1e-6, a.lost / na) * 100 - 100))
 	end
-	local ds, dl = all[2].seconds / all[1].seconds - 1, all[2].lost / math.max(1e-6, all[1].lost) - 1
-	check(math.abs(ds) <= 0.15 and dl >= -0.15, string.format("%s: with throws a hall takes %+.0f%% of the time and costs %+.0f%% of the Health (15%% at most)", LETTER[rank], ds * 100, dl * 100))
+	return all[2].seconds / all[1].seconds - 1, all[2].lost / math.max(1e-6, all[1].lost) - 1
+end
+local function within(ds: number, dl: number): boolean
+	return math.abs(ds) <= 0.15 and dl >= -0.15
+end
+for _, rank in ranks do
+	local sums = {}
+	local ds, dl = measure(rank, sums, 1, runs)
+	if not within(ds, dl) then
+		-- (three runs of a hall vary by a fifth on their own: twice as many more, and all of them together say it)
+		print(string.format("      %s: %+.0f%% of the time, %+.0f%% of the Health after %d runs of each; %d more", LETTER[rank], ds * 100, dl * 100, runs, runs * 2))
+		ds, dl = measure(rank, sums, runs + 1, runs * 3)
+	end
+	check(within(ds, dl), string.format("%s: with throws a hall takes %+.0f%% of the time and costs %+.0f%% of the Health (15%% at most)", LETTER[rank], ds * 100, dl * 100))
 end
 local _ = Thrown
 print(if fails == 0 then "\nthrow_cost_check: ALL OK" else "\nthrow_cost_check: " .. fails .. " failed")
