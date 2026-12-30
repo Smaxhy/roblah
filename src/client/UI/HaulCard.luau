@@ -208,7 +208,8 @@ function HaulCard.new(parent: Instance, clear: any, o: any): any
 				Position = UDim2.new(place.col * 0.5, place.col * 3, 0, place.row * (high + 6)),
 				Size = UDim2.new(if whole then 1 else 0.5, if cut then -5 elseif whole then 0 else -3, 0, high),
 			}, { Kit.corner(8), new("UIStroke", { Color = col, Transparency = 0.55, Thickness = 1 }) })
-			local face = new("Frame", { Name = "Face", BackgroundTransparency = 1, Position = UDim2.fromOffset(3, 3), Size = UDim2.fromOffset(high - 6, high - 6), ZIndex = z + 1, Parent = slot })
+			-- (a lit plate behind its picture: a dark vest on a dark page was a smudge)
+			local face = new("Frame", { Name = "Face", BackgroundColor3 = C.sub:Lerp(col, 0.35), BackgroundTransparency = if rest then 1 else 0.5, BorderSizePixel = 0, Position = UDim2.fromOffset(3, 3), Size = UDim2.fromOffset(high - 6, high - 6), ZIndex = z + 1, Parent = slot }, { Kit.corner(8) })
 			if rest then
 				text({ Name = "Name", Text = string.format("and %d more, in your bag", #list - shown), Position = UDim2.fromOffset(10, 0), Size = UDim2.new(1, -14, 1, 0), TextWrapped = true, TextColor3 = C.sub, ZIndex = z + 1, Parent = slot })
 			else
