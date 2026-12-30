@@ -242,7 +242,14 @@ function GatePowers.install(H: any, X: any, S: any): any
 				-- (a life's very first Gate gives one, once its first hall is behind them)
 				local enough = inst.maiden and #r.have >= 1
 				if not enough and P.due(inst.rank, inst.powersCleared, #r.have + (if r.open then 1 else 0)) and #inst.rooms > (inst.at or 1) then
-					offer(player, r)
+					-- (a move has just opened and a stone one stands there to try it on, DungeonLesson: first that,
+					-- then the cards. Both at once were two things to read in the same breath)
+					local les = inst.lesson
+					if les and les.stone and les.who and les.who[player] then
+						r.wait = os.clock()
+					else
+						offer(player, r)
+					end
 				end
 			end
 		end
@@ -364,6 +371,16 @@ function GatePowers.install(H: any, X: any, S: any): any
 			local r = runs[player]
 			if not r or r.inst ~= inst or not runOf(player) then
 				continue
+			end
+			if r.wait and not (inst.lesson and inst.lesson.stone) then
+				-- (the stone fell a moment ago: a breath to see it)
+				r.gone = r.gone or now
+				if now - r.gone > 1.1 then
+					r.wait, r.gone = nil, nil
+					if not r.open and not inst.done then
+						offer(player, r)
+					end
+				end
 			end
 			-- (left lying: the first of the three)
 			if r.open and now - r.openAt > T.LATE then

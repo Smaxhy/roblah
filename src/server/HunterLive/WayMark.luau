@@ -35,6 +35,11 @@ function WayMark.of(D: any, inst: any, player: any, room: any): any
 		local at = task.moundAt or ((task.id == "seal" or task.id == "source") and task.at) or nil
 		return if at then put(at, if task.moundAt then "DIG HERE" else nil) else nil
 	end
+	-- (a new move, and a stone one to try it on, DungeonLesson: there first. It has its own words over it)
+	local les = inst.lesson
+	if les and les.stone and les.who and les.who[player] then
+		return put(les.stone.at)
+	end
 	-- the way on: the next hall waits with its door open
 	if inst.state == "cleared" and room.state == "wait" and inst.at > 1 then
 		if D.groupLine(inst, room) or D.forkLine(room) then

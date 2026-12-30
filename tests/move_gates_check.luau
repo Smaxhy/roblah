@@ -235,6 +235,8 @@ local function driver()
 					S.HunterLive.hurt(s.m, 200, life, nil, true)
 					wait(0.3)
 					r.chipped = s.m.hum.Health > 0
+					local cards = S.HunterLive.power.powers
+					r.cardsWait = not (cards and (cards.view(p) or {}).open)
 					local off = root.Position - s.at
 					if process.args[1] == "tell" then
 						print("stone off by", off.X, off.Z)
@@ -266,6 +268,7 @@ local function driver()
 		if want[n] and r.opened then
 			check(not r.before[want[n]] and r.move ~= nil, "        shut on the way in, open with a move in it: " .. tostring(r.move))
 			check(r.stone and r.chipped and r.stillThere and r.fell and r.back, "        a stone one to try it on: blows don't break it, the move does", string.format("stone %s, chipped %s, still %s, fell %s, back %s", tostring(r.stone), tostring(r.chipped), tostring(r.stillThere), tostring(r.fell), tostring(r.back)))
+			check(r.cardsWait, "        and a hall's three power cards wait until it has been tried: one thing at a time")
 			owed[want[n]] = true
 		end
 		for slot, m in r.made do

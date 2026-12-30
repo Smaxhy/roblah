@@ -994,7 +994,7 @@ function CombatHud:setDungeon(d: any, silent: boolean?)
 	end
 	if state ~= was then
 		if state == "enter" then
-			self:moment({ title = d.title or (rankWord .. "GATE"), sub = rankWord .. (KIND_WORD[d.kind or "raid"] or "RAID") .. (if d.danger then "  ·  HIGH-DANGER" else "") .. (if d.objective then "  ·  " .. d.objective else ""), color = if d.kind == "red" or d.danger then K.danger else C.accentHi, hold = 2.4 })
+			self:moment({ title = d.title or (rankWord .. "GATE"), sub = rankWord .. (KIND_WORD[d.kind or "raid"] or "RAID") .. (if d.danger then "  ·  HIGH-DANGER" else "") .. (if d.objective then "  ·  " .. self:keyed(d.objective) else ""), color = if d.kind == "red" or d.danger then K.danger else C.accentHi, hold = 2.4 })
 		elseif state == "cleared" then
 			local room = d.room
 			self:moment({ title = "ROOM CLEARED", sub = if room and room.count and room.index and room.index < room.count then string.format("%d of %d. The way on is open.", room.index, room.count) else "The way on is open.", color = K.heal, hold = 1.8 })
@@ -1084,7 +1084,7 @@ function CombatHud:paintTracker()
 		end
 		-- (this run's twist, under the objective while the Gate is being walked)
 		local twistLine = if type(d.twists) == "string" and d.twists ~= "" and d.state ~= "won" and d.state ~= "lost" then d.twists else nil
-		self.objective.Text = tostring(d.objective or "") .. (if twistLine then "\n" .. twistLine else "")
+		self.objective.Text = self:keyed(tostring(d.objective or "")) .. (if twistLine then "\n" .. twistLine else "")
 		self.objective.Visible = (d.objective ~= nil and d.objective ~= "") or twistLine ~= nil
 		local inside = d.state ~= "won" and d.state ~= "lost" and d.state ~= "fled"
 		local wood = type(d.forest) == "table" and inside and d.forest or nil
@@ -2585,11 +2585,19 @@ end
 CombatHud.STALE = { line = 3.5, voice = 12, most = 4 }
 local function voice(d: any): boolean
 	local who = tostring(d.who or "")
-	return who ~= "" and d.tone ~= "info" and string.sub(who, 1, 5) ~= "Wave "
+	return d.keep == true or (who ~= "" and d.tone ~= "info" and string.sub(who, 1, 5) ~= "Wave ")
 end
 -- (while the first fight's lesson is up, UI/FirstTips, a tip of the Gate's own waits: one thing to learn at a time)
 local function lessonWaits(self: any, d: any): boolean
 	return self.lessonTop ~= nil and self.lessonTop() ~= nil and not voice(d) and d.tone ~= "danger" and d.tone ~= "boss"
+end
+-- ({E} in a line: the player's own key for that slot; on a phone, where no button has a letter, the button's name)
+CombatHud.SLOT_NAME = { E = "MOVE", R = "POWER", T = "GUARD", G = "ULTIMATE" }
+function CombatHud:keyed(text: string): string
+	return (string.gsub(text, "{([ERTG])}", function(slot: string): string
+		local key = (CombatHud.BINDS[self.input] or {})[slot]
+		return if self.touch or type(key) ~= "string" or key == "" then CombatHud.SLOT_NAME[slot] else key
+	end))
 end
 function CombatHud:say(d: any)
 	local sp, text = self.spoken, tostring(d.line or "")
@@ -2697,7 +2705,7 @@ function CombatHud:speak(d: any)
 	})
 	local who = label({ Name = "Who", Text = string.upper(tostring(d.who or "")), Size = UDim2.new(1, 0, 0, 14), FontFace = F.title, TextSize = 12, TextColor3 = color:Lerp(WHITE, 0.2), TextStrokeTransparency = 0.6, TextTruncate = Enum.TextTruncate.AtEnd, LayoutOrder = 1, ZIndex = 16, Parent = f })
 	who.Visible = (d.who or "") ~= ""
-	local line = label({ Name = "Line", Text = tostring(d.line or ""), Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, FontFace = F.uiMedium, TextSize = if self.wide then 17 else 14, TextColor3 = WHITE, TextStrokeTransparency = 0.6, LayoutOrder = 2, ZIndex = 16, Parent = f })
+	local line = label({ Name = "Line", Text = self:keyed(tostring(d.line or "")), Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, FontFace = F.uiMedium, TextSize = if self.wide then 17 else 14, TextColor3 = WHITE, TextStrokeTransparency = 0.6, LayoutOrder = 2, ZIndex = 16, Parent = f })
 	local hold = math.clamp(#tostring(d.line or "") / 18, 2.2, 6)
 	self.spoken = { frame = f, who = who, line = line, age = 0, hold = hold, at = f.Position, anchor = f.AnchorPoint, over = hang.X == 0, info = tone == "info" and (d.who or "") ~= "", text = tostring(d.line or ""),
 		-- (nobody's words in a quiet tone are a lesson, said once in a life and in the middle of a fight: they were gone
@@ -2705,6 +2713,9 @@ function CombatHud:speak(d: any)
 		voice = voice(d),
 		read = if d.minor then 0 elseif tone ~= "info" then math.clamp(0.5 + #tostring(d.line or "") / 32, 1.2, 2.6) elseif (d.who or "") ~= "" then 1.2 else math.clamp(0.6 + #tostring(d.line or "") / 26, 1.8, 3.8) }
 	self:placeSaid()
+	if self.onSay then
+		self.onSay() -- (a tip beside it steps aside at once: UI/FirstTips)
+	end
 end
 function CombatHud:cardsUp(): boolean
 	if self.wide or not self.sayAt then

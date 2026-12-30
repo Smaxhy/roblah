@@ -249,7 +249,7 @@ function Gates.new(env: any): any
 		cat.goals, cat.layouts, cat.turns = {}, {}, {}
 		local Turns = liveMod("DungeonTurns")
 		for _, id in (Turns and Turns.order) or {} do
-			table.insert(cat.turns, { id = id, name = Turns.DEFS[id].name, sub = Turns.DEFS[id].line })
+			table.insert(cat.turns, { id = id, name = Turns.DEFS[id].name, sub = (string.gsub(Turns.DEFS[id].line, "[{}]", "")) })
 		end
 		if Turns and Turns.Own then
 			table.insert(cat.turns, { id = "own", name = "The place's own", sub = "What only this kind of place does." })

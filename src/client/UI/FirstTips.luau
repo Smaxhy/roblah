@@ -3,7 +3,8 @@
 	it. One at a time, never in the way of a press, seen once per account, off in Settings > Tips.
 
 		FirstTips.start({
-			facts = () -> { life?, city, gate, near, level, points, window?, busy }   now, a few times a second
+			facts = () -> { life?, city, gate, near, level, points, window?, busy, said, taken }   now, a few times a second
+			                                  said: a line is being spoken, taken: another lesson has the hall
 			find = (name) -> GuiObject?       the thing on the screen with that name
 			seenAt = (GuiObject) -> boolean   it is still on the screen
 			key = (action) -> string?         the player's own key for it (nil: a touch screen)
@@ -12,6 +13,8 @@
 			on = () -> boolean                Settings
 		})
 		FirstTips.step()                      (its own loop calls it; tests call it by hand)
+
+	ONE VOICE AT A TIME: a tip waits while a line is spoken, and steps aside while one is (its time stands still).
 
 	A line goes when what it asks for is done, by its X, or after a while. The skill tree's own hint
 	(ProgressionPanel) is the one for a first point inside the tree.
@@ -245,6 +248,22 @@ function FirstTips.step()
 	f.uses = f.uses or {}
 	local s = shown
 	if s then
+		-- (somebody speaks: it is out of the way until they are done)
+		if (f.said == true) ~= (s.aside ~= nil) then
+			if f.said then
+				s.aside = os.clock()
+			else
+				s.at += os.clock() - s.aside
+				s.aside = nil
+			end
+			s.plate.Visible, s.ring.Visible, s.arrow.Visible = not s.aside, not s.aside and (s.n == nil or s.tip.steps[s.n] ~= nil), not s.aside
+		end
+		if s.aside then
+			if f.taken or f.busy or (s.n and not f.gate) then
+				away(false)
+			end
+			return
+		end
 		local up = os.clock() - s.at
 		local fits = not f.busy and (f.window == nil or f.window == s.tip.inWindow)
 		if s.n then
@@ -270,7 +289,7 @@ function FirstTips.step()
 			end
 			local t = env.find(step.at)
 			s.target = t or s.target
-			if not f.gate or f.busy or f.window ~= nil or not s.target.Parent then
+			if not f.gate or f.busy or f.taken or f.window ~= nil or not s.target.Parent then
 				away(false) -- (not learned yet: it goes on in the next fight)
 			elseif up > FirstTips.HOLD then
 				away(true)
@@ -290,7 +309,7 @@ function FirstTips.step()
 		end
 		return
 	end
-	if f.busy or os.clock() < freeAt then
+	if f.busy or f.said or f.taken or os.clock() < freeAt then
 		return
 	end
 	for _, tip in FirstTips.LIST do

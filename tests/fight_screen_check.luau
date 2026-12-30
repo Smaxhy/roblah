@@ -860,6 +860,7 @@ local function body()
 		end
 		wait(0.1)
 		local uses, fight, saved = {}, true, {}
+		local said, taken = false, false
 		Tips.stop()
 		Tips.start({ seen = {}, seenAt = function()
 			return true
@@ -872,7 +873,7 @@ local function body()
 		end, key = function(what: string)
 			return if what == "dash" then "SHIFT" else "K"
 		end, facts = function()
-			return { city = true, gate = true, fight = fight, uses = uses, life = { age = 12, licensed = true } }
+			return { city = true, gate = true, fight = fight, said = said, taken = taken, uses = uses, life = { age = 12, licensed = true } }
 		end })
 		local function line(): string
 			wait(0.6)
@@ -881,12 +882,26 @@ local function body()
 		end
 		check(string.find(line(), "1/3  Left click", 1, true) ~= nil, "first: hit it", line())
 		check(Tips.lessonTop() ~= nil, "and it says where it stands, so spoken lines stay off it")
+		said = true
+		wait(0.4)
+		local tip = find("Tip")
+		check(tip ~= nil and not tip.Visible, "somebody speaks: it steps aside, one voice at a time")
+		said = false
+		wait(0.4)
+		check(tip ~= nil and tip.Visible and tip.Parent ~= nil, "and is back when they are done")
 		uses.attack = 2
 		check(string.find(line(), "2/3  Now right click", 1, true) ~= nil, "done: the next thing, at once", line())
 		fight = false
 		check(string.find(line(), "2/3", 1, true) ~= nil and not saved.tipFight, "between two waves it stays", line())
 		uses.heavy = 1
 		check(string.find(line(), "SHIFT", 1, true) ~= nil, "the dash, by the key that is on the screen", line())
+		-- (the Gate opens a new move, DungeonLesson: that has the hall, and this goes on in the next fight)
+		taken = true
+		wait(0.6)
+		check(find("Tip") == nil and not saved.tipFight, "a new move to try has the hall to itself")
+		taken, fight = false, true
+		wait(6.5)
+		check(string.find(line(), "3/3", 1, true) ~= nil, "then it goes on where it was", line())
 		uses.dodge = 1
 		check(string.find(line(), "That's it", 1, true) ~= nil, "all three: a word of praise", line())
 		wait(3)
@@ -898,10 +913,21 @@ local function body()
 		hud.lessonTop = function()
 			return top
 		end
-		hud:say({ who = "", line = "Empty the hall and the way on opens." })
+		hud:say({ who = "", line = "Something in here carries the key." })
 		check(hud.spoken == nil, "one thing to learn at a time")
 		hud:say({ who = "Mina", line = "Behind you!", tone = "party" })
 		check(hud.spoken ~= nil, "what somebody says is said")
+		-- ({E}: your own key; a phone's buttons have no letters, and an E there is a rank)
+		local was = CombatHud.BINDS.keys.E
+		CombatHud.BINDS.keys.E = "V"
+		local touch, input = hud.touch, hud.input
+		hud.touch, hud.input = false, "keys"
+		local keys = hud:keyed("{E} breaks their aim")
+		hud.touch, hud.input = true, "touch"
+		local thumb = hud:keyed("{E} breaks their aim")
+		hud.touch, hud.input = touch, input
+		CombatHud.BINDS.keys.E = was
+		check(keys == "V breaks their aim" and thumb == "MOVE breaks their aim", "a line names the key you chose, or the phone's button", keys .. " / " .. thumb)
 		top = nil
 		hud:hush(true)
 		check(hud.spoken ~= nil, "the hall is clear: somebody's words are said to the end")

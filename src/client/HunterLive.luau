@@ -612,7 +612,7 @@ function HunterLive.start(opts: any?)
         local n=tonumber(ch and ch:GetAttribute("Flow")) or 0
         if n~=flowSeen then flowSeen=n StringsHud.flow(n) end
         -- (a Gate's three cards are picked first: the lesson would lie over them)
-        StringsHud.step(not (HunterLive.powers~=nil and HunterLive.powers:asking()==true) and HunterLive.foeNear~=nil and (tonumber(ch and ch:GetAttribute("Rank")) or 0)>0 and HunterLive.foeNear())
+        StringsHud.step(SlotOpen.trying()==nil and not (HunterLive.powers~=nil and HunterLive.powers:asking()==true) and HunterLive.foeNear~=nil and (tonumber(ch and ch:GetAttribute("Rank")) or 0)>0 and HunterLive.foeNear())
     end
     HunterLive.seeFlow=seeFlow
 	-- (a full server is 16 Hunters: a blow, a move, a number or a proc far across the city from
@@ -1531,7 +1531,12 @@ function HunterLive.start(opts: any?)
 	hud.sayAt = function()
 		return HunterLive.powers:clear()
 	end
-	hud.lessonTop = (require(script.Parent.UI:WaitForChild("FirstTips")) :: any).lessonTop
+	do
+		local FirstTips = require(script.Parent.UI:WaitForChild("FirstTips")) :: any
+		hud.lessonTop, hud.onSay = FirstTips.lessonTop, function()
+			task.spawn(pcall, FirstTips.step)
+		end
+	end
 	-- DOWN IN A GATE: who can get to you and how far they are, or that somebody is at it now, a few times
 	-- a second (the plate: UI/CombatHud setHelp). Where you lie is the Gate's word: your own body is no guide
 	local helping: any = nil -- { name, at, hold }: the prompt over you is being held
@@ -2609,6 +2614,11 @@ function HunterLive.start(opts: any?)
 		-- (ends: the results plate says it itself, on NEXT GATE)
 		if hud and hud.say and not (d.plate and dungeon) and not (d.ends and hud.nextGate and hud.s.summary) then
 			hud:say(d)
+			-- (a hall made for one of your moves says its key: the button itself lights up too. DungeonLesson)
+			local slot = string.match(tostring(d.line), "{([ERTG])}")
+			if slot then
+				SlotOpen.show(hud, slot, 7, true)
+			end
 		end
 	end
 	-- an island's story: the sea round the relief boat, a ring thrown, black for the step ashore
@@ -3067,7 +3077,10 @@ function HunterLive.start(opts: any?)
 		local slot = tostring(d.slot)
 		local ab = Abilities.byId[d.id or ""]
 		SlotOpen.show(hud, slot)
-		hud:say({ who = "", tone = "good", line = SlotOpen.line(slot, ab and ab.name, hud.touch, d.stone == true) })
+		SlotOpen.stand(if d.stone == true then slot else nil)
+		-- (one voice at a time: what was said about the fight goes, and every other lesson waits: UI/FirstTips)
+		hud:hush(true)
+		hud:say({ who = "", tone = "good", keep = true, line = SlotOpen.line(slot, ab and ab.name, hud.touch, d.stone == true) })
 		sound("bell.chime", nil, 0.9, 1.2)
 	end
 	function COMBAT_FX.turn(d: any)
@@ -3749,6 +3762,9 @@ function HunterLive.start(opts: any?)
 			choose = type(prog) == "table" and prog.classKey ~= nil and prog.sub == nil and (tonumber(prog.level) or 0) >= 12 and (tonumber(prog.available) or 0) >= 4,
 			trial = (require(script.Parent:WaitForChild("Movement")) :: any).ready == true,
 			busy = Cinematics.active() == true or ch == nil or (type(dungeon) == "table" and dungeon.down == true),
+			-- (somebody or something is speaking; and another lesson has the hall: a new move, three cards to pick from)
+			said = hud.spoken ~= nil and hud.spoken.frame.Visible == true,
+			taken = SlotOpen.trying() ~= nil or (HunterLive.powers ~= nil and HunterLive.powers:asking() == true and not (type(room) == "table" and (tonumber(room.left) or 0) > 0)),
 		}
 	end
 
