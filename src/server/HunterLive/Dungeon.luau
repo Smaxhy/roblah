@@ -6746,8 +6746,7 @@ function Dungeon.install(L: any)
 					m.def.dmg *= if m.ease then m.ease.rage else ENRAGE.dmg
 					m.hum.WalkSpeed *= ENRAGE.speed
 					m.model:SetAttribute("Enraged", true)
-					fxTo(inst, "bossPhase", { phase = boss.phase, name = boss.name, line = boss.name .. " is ENRAGED. Its blows come faster and hit harder.", enraged = true })
-					fxTo(inst, "story", { who = "", line = boss.name .. " is ENRAGED!", tone = "danger" })
+					fxTo(inst, "bossPhase", { phase = boss.phase, name = boss.name, line = "Its blows come faster and hit harder.", enraged = true })
 					boss.nextPattern = math.min(boss.nextPattern, now + 0.8)
 				end
 				if want > boss.phase then

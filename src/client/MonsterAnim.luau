@@ -2737,6 +2737,35 @@ function MonsterAnim.veilPerson(model: any, eye: Vector3, head: Vector3?, dt: nu
 	end
 	MonsterAnim.veil(r, eye, if near then head else nil, dt, t)
 end
+-- YOUR OWN BACK. With a wall behind you the camera comes in to a few feet, and on a phone held upright your Hunter was
+-- the whole picture: from about their own height away they are seen through a little, more the nearer it is. (Under
+-- two studs it is Roblox's own camera that lets them go.)
+local own: any = { by = 0 }
+MonsterAnim.OWN = { from = 6.4, to = 3.4, most = 0.72 }
+function MonsterAnim.own(model: any, eye: Vector3, head: Vector3?, dt: number)
+	if own.model ~= model then
+		own = { model = model, by = 0 }
+	end
+	local O = MonsterAnim.OWN
+	local far = if head then (head - eye).Magnitude else math.huge
+	-- (a scene had them: what it gave back is what it found, and that may have been half seen)
+	local swept = head ~= nil and own.away == true
+	own.away = head == nil
+	if far < 2 then
+		return
+	end
+	local want = O.most * math.clamp((O.from - far) / (O.from - O.to), 0, 1)
+	local now = own.by + math.clamp(want - own.by, -dt * 3, dt * 4)
+	if math.abs(now - own.by) < 0.004 and not swept then
+		return
+	end
+	own.by = now
+	for _, d in model:GetDescendants() do
+		if (d:IsA("BasePart") or d:IsA("Decal")) and (d :: any).LocalTransparencyModifier < 0.99 then
+			(d :: any).LocalTransparencyModifier = now
+		end
+	end
+end
 function MonsterAnim.start(folderName: string?)
     if MonsterAnim.running then return end
     MonsterAnim.running=true
@@ -2801,6 +2830,10 @@ function MonsterAnim.start(folderName: string?)
 		local mine: any = Players.LocalPlayer
 		mine = mine and mine.Character and mine.Character:FindFirstChild("HumanoidRootPart")
 		local head = if mine and cam and cam.CameraType ~= Enum.CameraType.Scriptable then mine.CFrame.Position + Vector3.new(0, 1.2, 0) else nil
+		local me = Players.LocalPlayer
+		if me and me.Character then
+			pcall(MonsterAnim.own, me.Character, eye, head, dt)
+		end
 		for _, p in Players:GetPlayers() do
 			if p ~= Players.LocalPlayer and p.Character then
 				pcall(MonsterAnim.veilPerson, p.Character, eye, head, dt, t)

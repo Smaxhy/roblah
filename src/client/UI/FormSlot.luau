@@ -23,6 +23,7 @@ local new = Kit.new
 
 local FormSlot = {}
 FormSlot.__index = FormSlot
+FormSlot.SAID = 6 -- seconds its line stands there once the form is on
 
 -- a level in a round glass: shown under it, hidden over it
 local function level(share: number): NumberSequence
@@ -165,7 +166,9 @@ function FormSlot:paint(v: any)
 		self.fill.BackgroundTransparency = if state == "filling" or state == "asleep" then 0.45 else 0.12
 		self.word.TextColor3 = if state == "filling" then C.sub else C.text
 	end
-	local line = if v.on and v.line then v.line elseif quest and not v.call then quest.line else v.call or ""
+	-- (what the form does is said as it comes; after that it stood there over the fight for a whole minute)
+	self.onAt = if v.on then self.onAt or os.clock() else nil
+	local line = if v.on and v.line then (if os.clock() - self.onAt < FormSlot.SAID then v.line else "") elseif quest and not v.call then quest.line else v.call or ""
 	if self.line.Text ~= line then
 		self.line.Text = line
 		self.line.Visible = line ~= ""

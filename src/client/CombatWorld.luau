@@ -450,6 +450,14 @@ function CombatWorld.damage(d: any)
 	if theirs and (#numbers > 12 or d.tick) then
 		return
 	end
+	-- (it can't be hurt just now: a row of zeros said it was broken. One word for all of them)
+	if amount == 0 then
+		if not theirs and os.clock() - (CombatWorld.zeroAt or -9) > 1.4 then
+			CombatWorld.zeroAt = os.clock()
+			floater(at, "NO DAMAGE", UNCOUNTED, 17, 0.9, 1.45, { arc = false, climb = 1 })
+		end
+		return
+	end
 	local big = math.log10(math.max(1, amount))
 	if usual == 0 then
 		usual = big
