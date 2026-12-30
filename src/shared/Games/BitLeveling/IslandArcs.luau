@@ -44,7 +44,7 @@ I.CLOCK = {
 	hush = 12 * 60,
 	-- a server that starts in the middle of an arc joins it unless less than this is left of it
 	least = 12 * 60,
-	-- ONE ARC EVERY SIX HOURS OR SO, the two islands in turn (each about every twelve). The quarter
+	-- ONE ARC EVERY SIX HOURS OR SO, the three islands in turn (each about every nineteen). The quarter
 	-- hour over makes four arcs take a day and an hour, so the times move on an hour a day: in 25
 	-- days each has come at every hour, and no time zone always gets the bad ones
 	period = 6 * 3600 + 15 * 60,
@@ -166,9 +166,9 @@ function I.whenWords(t0: number, now: number): string
 	return I.dayWords(t0) .. ", in " .. I.leftWords(t0 - now)
 end
 
--- ── the two arcs ──────────────────────────────────────────────────────────────
+-- ── the arcs ──────────────────────────────────────────────────────────────
 -- goals: the operation's tasks, done in any order. `effect` is what each changes at the end.
-I.ORDER = { "saltwind", "jeju" } -- (the public clock's turn)
+I.ORDER = { "saltwind", "jeju", "kettlehorn" } -- (the public clock's turn)
 -- every island there is, on the clock or not: what can be built, sailed to and started by hand
 I.ALL = { "saltwind", "jeju", "kettlehorn" }
 I.ARC = {

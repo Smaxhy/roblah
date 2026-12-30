@@ -618,6 +618,17 @@ function Bellows.install(c: any, A: any, h: any): any
 					hum.Health = math.min(hum.MaxHealth, hum.Health + hum.MaxHealth * T.fresh * dt)
 				end
 			end
+			-- up there the lake is deeper than a jump: whoever sank in it is washed back onto a stone, and it costs them
+			if W.lift > 0 and r.Position.Y - 3 - run.origin.Y < LAKE.low + W.lift - 9 and not A.filming(now) and now - (burnt[p] or -9) > 1 then
+				burnt[p] = now
+				local hum = humOf(p)
+				local stays = hum and hum.Health > hum.MaxHealth * T.sunk + 1
+				A.lava.hurt(p, T.sunk, { fx = "isle", burn = { up = 8 } })
+				if stays then
+					W.back(p)
+				end
+				continue
+			end
 			-- a high one that burns
 			if k and W.hot[k] == "burns" and W.now == "out" and now - W.at > T.rise * 0.6 and up > -2 and up < 6 and now - (burnt[p] or -9) > 0.9 then
 				burnt[p] = now

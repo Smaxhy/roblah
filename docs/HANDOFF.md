@@ -1806,7 +1806,11 @@ to go to on any quiet day. Its data: `Games/BitLeveling/KettlehornArc` (tasks, b
   out: the lake comes up, get on a high stone (each glows before it moves). Three valves run him out of breath. Part two: stones sink for good. Three: he stands up, stones crack
   under you. Four: he climbs out over the rim, and the lake comes up after him. One breath can cost him only so much (`most`), so nobody burns him down between two breaths.
   How strong: `Scaling.BELLOWS` on a quiet day, `Scaling.ISLAND` and the boss row's `times` in the arc. `tests/bellows_check [show] [only=name] [seeds=n]` plays the whole fight
-  with bots of every rank on the live server; what came of it is in `docs/BALANCE.md`.
+  with bots of every rank on the live server; what came of it is in `docs/BALANCE.md`. Whoever he puts out while a friend still stands is let back in once (`bellows.back`);
+  whoever sinks in the lake up at the rim is thrown onto a stone, for 18% of their Health (`bellows.sunk`). A stone between you and the camera is seen through
+  (`LavaWorld.before`). His last two minutes as a player sees them: `tools/ingame/scenes/bellows.luau`.
+- **Its turn**: the public clock (`IslandArcs.ORDER`) turns all three islands, one every six and a quarter hours, each about every nineteen. **Any time else**: the taxi (or the
+  ferry desk), "Relief boat / Kettlehorn", or the second berth at the harbor, for every Hunter from E-rank on. Not while an island's arc runs, nor in the last minutes before one.
 - **A quiet day** (`IslandDay`, `IslandWild`): whoever comes the first time sees the volcano's film and wakes on the small rock it ends on, right before the frozen wave (**the Boilover**,
   `Hunter/Boilover`: solid, a way through under it). Packs by place (beach weak, rim strong), black glass to break, and the drum in the crater: hold E, it says who is there, and he wakes.
   The arena closes, then the drum rests. The first win of a day pays best. `tests/island_wild_check`, `tests/island_day_check`, `tests/boilover_check`.
