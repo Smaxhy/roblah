@@ -2625,6 +2625,10 @@ function HunterLive.start(opts: any?)
 	function COMBAT_FX.steppe(d: any)
 		(require(script.Parent:WaitForChild("SteppeWorld")) :: any).fx(d)
 	end
+	-- the Shattered Sky: its islands, its leaps, the whale
+	function COMBAT_FX.shattered(d: any)
+		(require(script.Parent:WaitForChild("SkyWorld")) :: any).fx(d)
+	end
 	-- a cutscene: { kind, at, look, title, sub, rank, red, hold, ... } (client/Cinematics)
 	function COMBAT_FX.cine(d: any)
 		-- (a Gate's way in and a boss are short and can't keep the camera: client/Cinematics.

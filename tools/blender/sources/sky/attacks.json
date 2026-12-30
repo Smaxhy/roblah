@@ -1,0 +1,1038 @@
+{
+  "title": "THE SHATTERED SKY",
+  "notes": "Phase 1 is the full repertoire for single-phase enemies. Time starts at the first visible tell. All lengths use studs, cone angles are full angles. A wave travels from its caster across the floor.",
+  "attacks": [
+    {
+      "id": "burrowbud_01",
+      "monsterId": "burrowbud",
+      "name": "Pollen Roll",
+      "phase": 1,
+      "shape": "line",
+      "sizeStuds": {
+        "length": 13.0,
+        "width": 3.0
+      },
+      "warningSeconds": 1.0,
+      "visual": "The sprout folds flat. A broken yellow line joins its nose to the end of the lane.",
+      "playerAction": "Step across the line when the leaves touch."
+    },
+    {
+      "id": "burrowbud_02",
+      "monsterId": "burrowbud",
+      "name": "Seed Drop",
+      "phase": 1,
+      "shape": "circle",
+      "sizeStuds": {
+        "radius": 4.0
+      },
+      "warningSeconds": 1.2,
+      "visual": "A round shadow sprouts four leaves where it will land.",
+      "playerAction": "Clear the leaves before the stem turns gold."
+    },
+    {
+      "id": "burrowbud_03",
+      "monsterId": "burrowbud",
+      "name": "Husk Spray",
+      "phase": 1,
+      "shape": "cone",
+      "sizeStuds": {
+        "reach": 7.0
+      },
+      "warningSeconds": 0.8,
+      "visual": "Back scales rise in a fan aimed behind the body.",
+      "playerAction": "Circle past one front paw.",
+      "angleDegrees": 76.0
+    },
+    {
+      "id": "burrowbud_04",
+      "monsterId": "burrowbud",
+      "name": "Root Cuff",
+      "phase": 1,
+      "shape": "ring",
+      "sizeStuds": {
+        "innerRadius": 3.0,
+        "outerRadius": 8.0
+      },
+      "warningSeconds": 1.4,
+      "visual": "Two circles of roots break the soil around it.",
+      "playerAction": "Stand between the front feet or beyond the outer roots."
+    },
+    {
+      "id": "millseed_01",
+      "monsterId": "millseed",
+      "name": "Straight Stem",
+      "phase": 1,
+      "shape": "line",
+      "sizeStuds": {
+        "length": 18.0,
+        "width": 2.0
+      },
+      "warningSeconds": 1.1,
+      "visual": "Its pupil narrows and a straight stem of light grows along the ground.",
+      "playerAction": "Sidestep on the last blink."
+    },
+    {
+      "id": "millseed_02",
+      "monsterId": "millseed",
+      "name": "Straw Fan",
+      "phase": 1,
+      "shape": "cone",
+      "sizeStuds": {
+        "reach": 11.0
+      },
+      "warningSeconds": 1.3,
+      "visual": "The gold petals hum and loose straw hangs in a wedge.",
+      "playerAction": "Move around the stalk before the petals reverse.",
+      "angleDegrees": 90.0
+    },
+    {
+      "id": "millseed_03",
+      "monsterId": "millseed",
+      "name": "Plant Again",
+      "phase": 1,
+      "shape": "circle",
+      "sizeStuds": {
+        "radius": 5.0
+      },
+      "warningSeconds": 0.95,
+      "visual": "Small roots outline a circle at your last step.",
+      "playerAction": "Leave the root tips behind you."
+    },
+    {
+      "id": "millseed_04",
+      "monsterId": "millseed",
+      "name": "Chaff Front",
+      "phase": 1,
+      "shape": "wave",
+      "sizeStuds": {
+        "travel": 16.0,
+        "frontWidth": 11.0,
+        "depth": 2.0
+      },
+      "warningSeconds": 1.5,
+      "visual": "A straight ridge of chaff rises and travels with the wind.",
+      "playerAction": "Jump the ridge or run past either end."
+    },
+    {
+      "id": "kilnclaw_01",
+      "monsterId": "kilnclaw",
+      "name": "Tongs",
+      "phase": 1,
+      "shape": "cone",
+      "sizeStuds": {
+        "reach": 10.0
+      },
+      "warningSeconds": 0.95,
+      "visual": "One claw opens over an orange wedge of metal teeth.",
+      "playerAction": "Slip around that elbow as the pincers spread.",
+      "angleDegrees": 82.0
+    },
+    {
+      "id": "kilnclaw_02",
+      "monsterId": "kilnclaw",
+      "name": "Plug Blow",
+      "phase": 1,
+      "shape": "circle",
+      "sizeStuds": {
+        "radius": 6.0
+      },
+      "warningSeconds": 1.6,
+      "visual": "A stack spits a glowing stopper at a stamped circle.",
+      "playerAction": "Leave the stamp before it fills."
+    },
+    {
+      "id": "kilnclaw_03",
+      "monsterId": "kilnclaw",
+      "name": "Crab Rail",
+      "phase": 1,
+      "shape": "line",
+      "sizeStuds": {
+        "length": 21.0,
+        "width": 6.0
+      },
+      "warningSeconds": 1.35,
+      "visual": "Its feet scratch two rails straight out to one side.",
+      "playerAction": "Move toward its nose and across both rails."
+    },
+    {
+      "id": "kilnclaw_04",
+      "monsterId": "kilnclaw",
+      "name": "Cooling Coil",
+      "phase": 1,
+      "shape": "ring",
+      "sizeStuds": {
+        "innerRadius": 5.0,
+        "outerRadius": 13.0
+      },
+      "warningSeconds": 1.7,
+      "visual": "Red cracks spread across the band between two bright seams.",
+      "playerAction": "Get tight to the shell and wait for the steam to clear."
+    },
+    {
+      "id": "coalskip_01",
+      "monsterId": "coalskip",
+      "name": "Coal Train",
+      "phase": 1,
+      "shape": "line",
+      "sizeStuds": {
+        "length": 27.0,
+        "width": 4.0
+      },
+      "warningSeconds": 1.3,
+      "visual": "One ember runs from tail to brow. A strip of track lights ahead.",
+      "playerAction": "Cross the track when the brow lights."
+    },
+    {
+      "id": "coalskip_02",
+      "monsterId": "coalskip",
+      "name": "Hot Knot",
+      "phase": 1,
+      "shape": "circle",
+      "sizeStuds": {
+        "radius": 6.0
+      },
+      "warningSeconds": 1.1,
+      "visual": "The first tail joint curls around a chalk disk.",
+      "playerAction": "Back out beyond the coil."
+    },
+    {
+      "id": "coalskip_03",
+      "monsterId": "coalskip",
+      "name": "Cinder Skim",
+      "phase": 1,
+      "shape": "wave",
+      "sizeStuds": {
+        "travel": 24.0,
+        "frontWidth": 12.0,
+        "depth": 3.0
+      },
+      "warningSeconds": 1.5,
+      "visual": "Its antennae spark. A wall of grit slides from the tip of the tail.",
+      "playerAction": "Leap as the leading red edge touches your shadow."
+    },
+    {
+      "id": "coalskip_04",
+      "monsterId": "coalskip",
+      "name": "Tinder Bite",
+      "phase": 1,
+      "shape": "cone",
+      "sizeStuds": {
+        "reach": 9.0
+      },
+      "warningSeconds": 0.85,
+      "visual": "Two hooked jaws frame a narrow patch of glowing gravel.",
+      "playerAction": "Run toward the outside of the nearest jaw.",
+      "angleDegrees": 64.0
+    },
+    {
+      "id": "prismray_01",
+      "monsterId": "prismray",
+      "name": "Salt Sheet",
+      "phase": 1,
+      "shape": "wave",
+      "sizeStuds": {
+        "travel": 30.0,
+        "frontWidth": 23.0,
+        "depth": 3.0
+      },
+      "warningSeconds": 1.65,
+      "visual": "A sheet of spray lifts along both fins, then rolls forward.",
+      "playerAction": "Run beyond a wing tip or jump the low edge."
+    },
+    {
+      "id": "prismray_02",
+      "monsterId": "prismray",
+      "name": "Mirror Dive",
+      "phase": 1,
+      "shape": "line",
+      "sizeStuds": {
+        "length": 35.0,
+        "width": 4.0
+      },
+      "warningSeconds": 1.35,
+      "visual": "A white lane appears beneath the hovering ray.",
+      "playerAction": "Cross it when the ray rolls flat."
+    },
+    {
+      "id": "prismray_03",
+      "monsterId": "prismray",
+      "name": "Tail Glitter",
+      "phase": 1,
+      "shape": "cone",
+      "sizeStuds": {
+        "reach": 16.0
+      },
+      "warningSeconds": 1.2,
+      "visual": "Pink chips spread in a rear fan as the tail bends.",
+      "playerAction": "Move underneath the chin before the tail snaps.",
+      "angleDegrees": 105.0
+    },
+    {
+      "id": "prismray_04",
+      "monsterId": "prismray",
+      "name": "Focus Pool",
+      "phase": 1,
+      "shape": "circle",
+      "sizeStuds": {
+        "radius": 7.0
+      },
+      "warningSeconds": 1.5,
+      "visual": "A pool of light shrinks onto a single spot and flares out to its original rim.",
+      "playerAction": "Leave the original boundary and wait through the flare."
+    },
+    {
+      "id": "coilfin_01",
+      "monsterId": "coilfin",
+      "name": "Brine Loop",
+      "phase": 1,
+      "shape": "ring",
+      "sizeStuds": {
+        "innerRadius": 6.0,
+        "outerRadius": 14.0
+      },
+      "warningSeconds": 1.35,
+      "visual": "The coiled tail draws a white band around its base.",
+      "playerAction": "Enter the center before the spiral seals."
+    },
+    {
+      "id": "coilfin_02",
+      "monsterId": "coilfin",
+      "name": "Pipette",
+      "phase": 1,
+      "shape": "line",
+      "sizeStuds": {
+        "length": 32.0,
+        "width": 3.0
+      },
+      "warningSeconds": 1.15,
+      "visual": "The snout points along a thin blue thread and draws in air.",
+      "playerAction": "Strafe across the thread once the cheeks swell."
+    },
+    {
+      "id": "coilfin_03",
+      "monsterId": "coilfin",
+      "name": "Pearl Rain",
+      "phase": 1,
+      "shape": "circle",
+      "sizeStuds": {
+        "radius": 8.0
+      },
+      "warningSeconds": 1.8,
+      "visual": "A cluster of white beads casts a round shadow overhead.",
+      "playerAction": "Run beyond the shadow until the last bead falls."
+    },
+    {
+      "id": "coilfin_04",
+      "monsterId": "coilfin",
+      "name": "Spine Cast",
+      "phase": 1,
+      "shape": "cone",
+      "sizeStuds": {
+        "reach": 14.0
+      },
+      "warningSeconds": 1.3,
+      "visual": "The back fins snap upright and outline a fan behind it.",
+      "playerAction": "Step alongside the long snout.",
+      "angleDegrees": 100.0
+    },
+    {
+      "id": "nightpome_01",
+      "monsterId": "nightpome",
+      "name": "Windfall",
+      "phase": 1,
+      "shape": "circle",
+      "sizeStuds": {
+        "radius": 8.0
+      },
+      "warningSeconds": 1.6,
+      "visual": "A purple apple shape grows on the floor before both talons land.",
+      "playerAction": "Step clear when the stem finishes drawing."
+    },
+    {
+      "id": "nightpome_02",
+      "monsterId": "nightpome",
+      "name": "Drowsy Call",
+      "phase": 1,
+      "shape": "cone",
+      "sizeStuds": {
+        "reach": 20.0
+      },
+      "warningSeconds": 1.4,
+      "visual": "Both eyes widen and a fan of pale feathers billows from the beak.",
+      "playerAction": "Move behind the shoulder before the eyes shut.",
+      "angleDegrees": 95.0
+    },
+    {
+      "id": "nightpome_03",
+      "monsterId": "nightpome",
+      "name": "Orchard Bell",
+      "phase": 1,
+      "shape": "ring",
+      "sizeStuds": {
+        "innerRadius": 7.0,
+        "outerRadius": 17.0
+      },
+      "warningSeconds": 1.7,
+      "visual": "The breast scales pulse outward and a dotted band of petals rises.",
+      "playerAction": "Stay close at the feet or outside the dotted rim."
+    },
+    {
+      "id": "nightpome_04",
+      "monsterId": "nightpome",
+      "name": "Low Branch",
+      "phase": 1,
+      "shape": "line",
+      "sizeStuds": {
+        "length": 29.0,
+        "width": 6.0
+      },
+      "warningSeconds": 1.25,
+      "visual": "A dark stripe connects the owl to a distant perch.",
+      "playerAction": "Move across the stripe as the wings fold."
+    },
+    {
+      "id": "sicklestem_01",
+      "monsterId": "sicklestem",
+      "name": "Harvest Sweep",
+      "phase": 1,
+      "shape": "cone",
+      "sizeStuds": {
+        "reach": 17.0
+      },
+      "warningSeconds": 1.2,
+      "visual": "One wrist turns white and grass leans over a wide wedge.",
+      "playerAction": "Pass the lit wrist toward the shoulder.",
+      "angleDegrees": 126.0
+    },
+    {
+      "id": "sicklestem_02",
+      "monsterId": "sicklestem",
+      "name": "Stem Split",
+      "phase": 1,
+      "shape": "line",
+      "sizeStuds": {
+        "length": 26.0,
+        "width": 4.0
+      },
+      "warningSeconds": 0.95,
+      "visual": "Both blades meet over a straight cut in the soil.",
+      "playerAction": "Move perpendicular to the cut as the blades touch."
+    },
+    {
+      "id": "sicklestem_03",
+      "monsterId": "sicklestem",
+      "name": "Cap Spores",
+      "phase": 1,
+      "shape": "circle",
+      "sizeStuds": {
+        "radius": 7.0
+      },
+      "warningSeconds": 1.45,
+      "visual": "The cap vents a round carpet of pink spores at your feet.",
+      "playerAction": "Keep walking until you clear the outer dots."
+    },
+    {
+      "id": "sicklestem_04",
+      "monsterId": "sicklestem",
+      "name": "Cut Sheaf",
+      "phase": 1,
+      "shape": "wave",
+      "sizeStuds": {
+        "travel": 25.0,
+        "frontWidth": 21.0,
+        "depth": 4.0
+      },
+      "warningSeconds": 1.65,
+      "visual": "Two scythes pull a ridge of leaves forward from the roots.",
+      "playerAction": "Leap over the brown stalks at the base of the wave."
+    },
+    {
+      "id": "sleetback_01",
+      "monsterId": "sleetback",
+      "name": "Plow Run",
+      "phase": 1,
+      "shape": "line",
+      "sizeStuds": {
+        "length": 40.0,
+        "width": 8.0
+      },
+      "warningSeconds": 1.7,
+      "visual": "Both horns cut blue rails on the snow.",
+      "playerAction": "Cross either rail when the front knees lock."
+    },
+    {
+      "id": "sleetback_02",
+      "monsterId": "sleetback",
+      "name": "Hook Turn",
+      "phase": 1,
+      "shape": "cone",
+      "sizeStuds": {
+        "reach": 19.0
+      },
+      "warningSeconds": 1.35,
+      "visual": "A horn scrapes a half fan of chips on its turning side.",
+      "playerAction": "Run along the opposite flank.",
+      "angleDegrees": 120.0
+    },
+    {
+      "id": "sleetback_03",
+      "monsterId": "sleetback",
+      "name": "Frozen Mantle",
+      "phase": 1,
+      "shape": "ring",
+      "sizeStuds": {
+        "innerRadius": 9.0,
+        "outerRadius": 20.0
+      },
+      "warningSeconds": 1.9,
+      "visual": "Its white plates lift and a band of shards stands on end.",
+      "playerAction": "Stay inside the near edge until the plates fall."
+    },
+    {
+      "id": "sleetback_04",
+      "monsterId": "sleetback",
+      "name": "Hard Landing",
+      "phase": 1,
+      "shape": "wave",
+      "sizeStuds": {
+        "travel": 32.0,
+        "frontWidth": 24.0,
+        "depth": 4.0
+      },
+      "warningSeconds": 1.85,
+      "visual": "Both front feet rise above a straight snow bank that slides outward.",
+      "playerAction": "Jump the low wall as the feet hit."
+    },
+    {
+      "id": "chimeveil_01",
+      "monsterId": "chimeveil",
+      "name": "Falling Chord",
+      "phase": 1,
+      "shape": "circle",
+      "sizeStuds": {
+        "radius": 10.0
+      },
+      "warningSeconds": 1.8,
+      "visual": "Seven points of light gather inside one large round shadow.",
+      "playerAction": "Move beyond the round edge before the last point lights."
+    },
+    {
+      "id": "chimeveil_02",
+      "monsterId": "chimeveil",
+      "name": "Ice Skirt",
+      "phase": 1,
+      "shape": "ring",
+      "sizeStuds": {
+        "innerRadius": 8.0,
+        "outerRadius": 22.0
+      },
+      "warningSeconds": 1.75,
+      "visual": "The streamers straighten above a double line of frost.",
+      "playerAction": "Run under the bell or out past the second line."
+    },
+    {
+      "id": "chimeveil_03",
+      "monsterId": "chimeveil",
+      "name": "Blue String",
+      "phase": 1,
+      "shape": "line",
+      "sizeStuds": {
+        "length": 42.0,
+        "width": 5.0
+      },
+      "warningSeconds": 1.25,
+      "visual": "The eye draws a cold blue ray along a narrow slit.",
+      "playerAction": "Cross the slit when the pupil turns dark."
+    },
+    {
+      "id": "chimeveil_04",
+      "monsterId": "chimeveil",
+      "name": "Loose Tassels",
+      "phase": 1,
+      "shape": "cone",
+      "sizeStuds": {
+        "reach": 24.0
+      },
+      "warningSeconds": 1.5,
+      "visual": "Crystal tips fan out from the side with the shortest ribbon.",
+      "playerAction": "Step toward the opposite side before the tips swing.",
+      "angleDegrees": 88.0
+    },
+    {
+      "id": "oathcoil_01",
+      "monsterId": "oathcoil",
+      "name": "Divided Oath",
+      "phase": 1,
+      "shape": "cone",
+      "sizeStuds": {
+        "reach": 25.0
+      },
+      "warningSeconds": 1.25,
+      "visual": "One hood flashes while a dark jaw-shaped fan appears on the other side.",
+      "playerAction": "Trust the floor mark and cut around its nearest edge.",
+      "angleDegrees": 78.0
+    },
+    {
+      "id": "oathcoil_02",
+      "monsterId": "oathcoil",
+      "name": "Coil Lock",
+      "phase": 1,
+      "shape": "ring",
+      "sizeStuds": {
+        "innerRadius": 9.0,
+        "outerRadius": 26.0
+      },
+      "warningSeconds": 1.8,
+      "visual": "The tail curls and a marked band rises around an open center.",
+      "playerAction": "Enter the center before the last scale turns gold."
+    },
+    {
+      "id": "oathcoil_03",
+      "monsterId": "oathcoil",
+      "name": "White Fang",
+      "phase": 1,
+      "shape": "line",
+      "sizeStuds": {
+        "length": 46.0,
+        "width": 6.0
+      },
+      "warningSeconds": 1.4,
+      "visual": "The crown points along a pale groove and the neck pulls back.",
+      "playerAction": "Move sideways after the crown stops moving."
+    },
+    {
+      "id": "oathcoil_04",
+      "monsterId": "oathcoil",
+      "name": "Royal Wake",
+      "phase": 1,
+      "shape": "wave",
+      "sizeStuds": {
+        "travel": 34.0,
+        "frontWidth": 27.0,
+        "depth": 5.0
+      },
+      "warningSeconds": 1.9,
+      "visual": "Both hood plates clap to launch a bright moving curtain.",
+      "playerAction": "Pass the short edge or jump through the low bright band."
+    },
+    {
+      "id": "sunvice_01",
+      "monsterId": "sunvice",
+      "name": "Counterweight",
+      "phase": 1,
+      "shape": "circle",
+      "sizeStuds": {
+        "radius": 11.0
+      },
+      "warningSeconds": 1.65,
+      "visual": "One hand rises above a round imprint of its knuckles.",
+      "playerAction": "Clear the whole print before the elbow drops."
+    },
+    {
+      "id": "sunvice_02",
+      "monsterId": "sunvice",
+      "name": "Balance Beam",
+      "phase": 1,
+      "shape": "line",
+      "sizeStuds": {
+        "length": 44.0,
+        "width": 9.0
+      },
+      "warningSeconds": 1.35,
+      "visual": "A bright bar locks between the fists and the edge of the court.",
+      "playerAction": "Cross the bar after it stops following."
+    },
+    {
+      "id": "sunvice_03",
+      "monsterId": "sunvice",
+      "name": "Dial Fall",
+      "phase": 1,
+      "shape": "ring",
+      "sizeStuds": {
+        "innerRadius": 11.0,
+        "outerRadius": 29.0
+      },
+      "warningSeconds": 2.0,
+      "visual": "Twelve needles mark a band around the suspended keel.",
+      "playerAction": "Enter the needle-free center before the hands meet."
+    },
+    {
+      "id": "sunvice_04",
+      "monsterId": "sunvice",
+      "name": "Pendulum",
+      "phase": 1,
+      "shape": "wave",
+      "sizeStuds": {
+        "travel": 38.0,
+        "frontWidth": 31.0,
+        "depth": 5.0
+      },
+      "warningSeconds": 1.85,
+      "visual": "The arms sweep together and launch a low wall of dust.",
+      "playerAction": "Jump as its shadow reaches the front of your boots."
+    },
+    {
+      "id": "breakwater_01",
+      "monsterId": "breakwater",
+      "name": "Sluice Run",
+      "phase": 1,
+      "shape": "line",
+      "sizeStuds": {
+        "length": 48.0,
+        "width": 12.0
+      },
+      "warningSeconds": 2.0,
+      "visual": "Two coral gateposts light along a ram lane.",
+      "playerAction": "Line up the well between you and its chest, then cross the rail."
+    },
+    {
+      "id": "breakwater_02",
+      "monsterId": "breakwater",
+      "name": "Well Stopper",
+      "phase": 1,
+      "shape": "circle",
+      "sizeStuds": {
+        "radius": 13.0
+      },
+      "warningSeconds": 1.9,
+      "visual": "A plug of salt rises above a circular shadow on the ground.",
+      "playerAction": "Leave the disk before its center darkens."
+    },
+    {
+      "id": "breakwater_03",
+      "monsterId": "breakwater",
+      "name": "Breakers",
+      "phase": 1,
+      "shape": "cone",
+      "sizeStuds": {
+        "reach": 28.0
+      },
+      "warningSeconds": 1.6,
+      "visual": "Water gathers between the cheek horns in a bright wedge.",
+      "playerAction": "Get alongside the forefoot before the jaws open.",
+      "angleDegrees": 110.0
+    },
+    {
+      "id": "breakwater_04",
+      "monsterId": "breakwater",
+      "name": "Water Mark",
+      "phase": 1,
+      "shape": "ring",
+      "sizeStuds": {
+        "innerRadius": 12.0,
+        "outerRadius": 33.0
+      },
+      "warningSeconds": 2.1,
+      "visual": "A blue tide mark rises between two concentric white tracks.",
+      "playerAction": "Stay near the shell or retreat beyond both marks."
+    },
+    {
+      "id": "breakwater_05",
+      "monsterId": "breakwater",
+      "name": "Old Sea",
+      "phase": 1,
+      "shape": "wave",
+      "sizeStuds": {
+        "travel": 46.0,
+        "frontWidth": 34.0,
+        "depth": 5.0
+      },
+      "warningSeconds": 2.0,
+      "visual": "The hanging gauge swings forward and launches a long foamy crest.",
+      "playerAction": "Leap over the foam when the gauge passes vertical."
+    },
+    {
+      "id": "breakwater_06",
+      "monsterId": "breakwater",
+      "name": "Backwash",
+      "phase": 1,
+      "shape": "cone",
+      "sizeStuds": {
+        "reach": 25.0
+      },
+      "warningSeconds": 1.7,
+      "visual": "The tail points up and a rear wedge fills with white pebbles.",
+      "playerAction": "Move even with the front legs until the tail drops.",
+      "angleDegrees": 144.0
+    },
+    {
+      "id": "snowquill_01",
+      "monsterId": "snowquill",
+      "name": "Straight Stitch",
+      "phase": 1,
+      "shape": "line",
+      "sizeStuds": {
+        "length": 51.0,
+        "width": 6.0
+      },
+      "warningSeconds": 1.35,
+      "visual": "A white seam runs ahead of the raised crescent.",
+      "playerAction": "Wait for its shadow to meet the seam and cross it."
+    },
+    {
+      "id": "snowquill_02",
+      "monsterId": "snowquill",
+      "name": "Sail Shear",
+      "phase": 1,
+      "shape": "cone",
+      "sizeStuds": {
+        "reach": 35.0
+      },
+      "warningSeconds": 1.9,
+      "visual": "The upper wings snap open above a blue fan.",
+      "playerAction": "Pass a wing root before the feathers point down.",
+      "angleDegrees": 100.0
+    },
+    {
+      "id": "snowquill_03",
+      "monsterId": "snowquill",
+      "name": "Hem of Snow",
+      "phase": 1,
+      "shape": "ring",
+      "sizeStuds": {
+        "innerRadius": 14.0,
+        "outerRadius": 35.0
+      },
+      "warningSeconds": 2.1,
+      "visual": "A silver ribbon wraps a wide annulus around the skater.",
+      "playerAction": "Move inside the open center or outside the ribbon."
+    },
+    {
+      "id": "snowquill_04",
+      "monsterId": "snowquill",
+      "name": "Pin Fall",
+      "phase": 1,
+      "shape": "circle",
+      "sizeStuds": {
+        "radius": 12.0
+      },
+      "warningSeconds": 1.6,
+      "visual": "A gold dot casts an expanding circle beneath a blade tip.",
+      "playerAction": "Leave the circle as soon as the dot stops drifting."
+    },
+    {
+      "id": "snowquill_05",
+      "monsterId": "snowquill",
+      "name": "Folded Front",
+      "phase": 1,
+      "shape": "wave",
+      "sizeStuds": {
+        "travel": 48.0,
+        "frontWidth": 39.0,
+        "depth": 5.0
+      },
+      "warningSeconds": 2.0,
+      "visual": "Both low wings fold and push a row of snow toward the ledge.",
+      "playerAction": "Jump the dark lower edge or step behind a fir."
+    },
+    {
+      "id": "snowquill_06",
+      "monsterId": "snowquill",
+      "name": "Return Stitch",
+      "phase": 1,
+      "shape": "line",
+      "sizeStuds": {
+        "length": 44.0,
+        "width": 10.0
+      },
+      "warningSeconds": 1.65,
+      "visual": "The keeper looks back. A second lane appears along the path just traveled.",
+      "playerAction": "Stay off that lane until the lower blade finishes its return."
+    },
+    {
+      "id": "loadbearer_01",
+      "monsterId": "loadbearer",
+      "name": "Foundation Test",
+      "phase": 1,
+      "shape": "circle",
+      "sizeStuds": {
+        "radius": 17.0
+      },
+      "warningSeconds": 2.0,
+      "visual": "A heavy palm rises as a round handprint fills with red dust.",
+      "playerAction": "Leave the entire print, including the fingers."
+    },
+    {
+      "id": "loadbearer_02",
+      "monsterId": "loadbearer",
+      "name": "Plumb Drop",
+      "phase": 1,
+      "shape": "line",
+      "sizeStuds": {
+        "length": 92.0,
+        "width": 14.0
+      },
+      "warningSeconds": 1.9,
+      "visual": "A gold thread snaps taut down a straight scoring lane.",
+      "playerAction": "Cross the score mark as soon as the thread locks."
+    },
+    {
+      "id": "loadbearer_03",
+      "monsterId": "loadbearer",
+      "name": "Weight of Roofs",
+      "phase": 1,
+      "shape": "cone",
+      "sizeStuds": {
+        "reach": 62.0
+      },
+      "warningSeconds": 2.0,
+      "visual": "The forearms lift a wedge of stone shadows.",
+      "playerAction": "Pass the elbow nearest the short edge of the wedge.",
+      "angleDegrees": 105.0
+    },
+    {
+      "id": "loadbearer_04",
+      "monsterId": "loadbearer",
+      "name": "First Flood",
+      "phase": 1,
+      "shape": "ring",
+      "sizeStuds": {
+        "innerRadius": 24.0,
+        "outerRadius": 58.0
+      },
+      "warningSeconds": 2.3,
+      "visual": "Water lines climb both sides of a marked band.",
+      "playerAction": "Stand inside the near mark or beyond the wet paving."
+    },
+    {
+      "id": "loadbearer_05",
+      "monsterId": "loadbearer",
+      "name": "East Sail",
+      "phase": 2,
+      "shape": "wave",
+      "sizeStuds": {
+        "travel": 108.0,
+        "frontWidth": 69.0,
+        "depth": 7.0
+      },
+      "warningSeconds": 2.25,
+      "visual": "The right upper sail straightens above a rolling white front.",
+      "playerAction": "Jump the front as its low edge turns solid."
+    },
+    {
+      "id": "loadbearer_06",
+      "monsterId": "loadbearer",
+      "name": "Open Shutters",
+      "phase": 2,
+      "shape": "cone",
+      "sizeStuds": {
+        "reach": 78.0
+      },
+      "warningSeconds": 2.1,
+      "visual": "The lower sails sweep a broad red sector toward the nearest pad.",
+      "playerAction": "Run under the hinge toward the unlit sector.",
+      "angleDegrees": 130.0
+    },
+    {
+      "id": "loadbearer_07",
+      "monsterId": "loadbearer",
+      "name": "Spoke Cast",
+      "phase": 2,
+      "shape": "line",
+      "sizeStuds": {
+        "length": 116.0,
+        "width": 13.0
+      },
+      "warningSeconds": 1.8,
+      "visual": "One brass radius glows and projects a single long cutting lane.",
+      "playerAction": "Step into the gap beside the radius when the crown stops."
+    },
+    {
+      "id": "loadbearer_08",
+      "monsterId": "loadbearer",
+      "name": "False Landing",
+      "phase": 2,
+      "shape": "circle",
+      "sizeStuds": {
+        "radius": 21.0
+      },
+      "warningSeconds": 2.4,
+      "visual": "A red pad appears under a high crown shadow and cracks outward.",
+      "playerAction": "Stay beyond the cracked disk until the dust settles."
+    },
+    {
+      "id": "loadbearer_09",
+      "monsterId": "loadbearer",
+      "name": "Rising Blocks",
+      "phase": 2,
+      "shape": "ring",
+      "sizeStuds": {
+        "innerRadius": 35.0,
+        "outerRadius": 82.0
+      },
+      "warningSeconds": 2.5,
+      "visual": "Stone outlines stand upright in the marked belt as the arms spread.",
+      "playerAction": "Move to the plain center or the outside walk."
+    },
+    {
+      "id": "loadbearer_10",
+      "monsterId": "loadbearer",
+      "name": "Open Eye",
+      "phase": 3,
+      "shape": "line",
+      "sizeStuds": {
+        "length": 136.0,
+        "width": 17.0
+      },
+      "warningSeconds": 2.0,
+      "visual": "The chest doors part and the eye narrows onto a white stripe.",
+      "playerAction": "Cross the stripe once the iris holds still."
+    },
+    {
+      "id": "loadbearer_11",
+      "monsterId": "loadbearer",
+      "name": "Last Updraft",
+      "phase": 3,
+      "shape": "wave",
+      "sizeStuds": {
+        "travel": 122.0,
+        "frontWidth": 87.0,
+        "depth": 8.0
+      },
+      "warningSeconds": 2.45,
+      "visual": "The four sails tilt up and a low bright wall crosses the rings.",
+      "playerAction": "Leap the front just after the floor arrows light."
+    },
+    {
+      "id": "loadbearer_12",
+      "monsterId": "loadbearer",
+      "name": "Crown Shadow",
+      "phase": 3,
+      "shape": "cone",
+      "sizeStuds": {
+        "reach": 88.0
+      },
+      "warningSeconds": 2.15,
+      "visual": "The head dips and three shadows join into one dark fan.",
+      "playerAction": "Follow the shorter side out toward the lit floor.",
+      "angleDegrees": 94.0
+    },
+    {
+      "id": "loadbearer_13",
+      "monsterId": "loadbearer",
+      "name": "Carry Everything",
+      "phase": 3,
+      "shape": "ring",
+      "sizeStuds": {
+        "innerRadius": 16.0,
+        "outerRadius": 73.0
+      },
+      "warningSeconds": 2.65,
+      "visual": "The eye closes. A band of gold bolts starts to rise.",
+      "playerAction": "Sprint inside the little center or take the far side of the belt."
+    },
+    {
+      "id": "loadbearer_14",
+      "monsterId": "loadbearer",
+      "name": "The Quiet Beat",
+      "phase": 3,
+      "shape": "circle",
+      "sizeStuds": {
+        "radius": 19.0
+      },
+      "warningSeconds": 2.2,
+      "visual": "A round pulse gathers under the core. After it lands all four sails go slack.",
+      "playerAction": "Clear the disk, then run back and hit the latch before the eye blinks."
+    }
+  ]
+}

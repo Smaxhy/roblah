@@ -51,6 +51,7 @@ for _, two in Rides.CLASS do
 end
 -- (nobody's own and not for sale: won once, Rides.STABLE `won`. Its body is one of the kettlekin's: Hunter/LavaPack)
 Rides.BEASTS.ram = "mount_ram"
+Rides.BEASTS.longwake = "mount_longwake" -- (lent in the Shattered Sky, and won there: Hunter/SkyPack)
 -- kind: what moves (wheels, rotor, hooves). y: how much higher (or lower) the body is drawn than
 -- standing; lift: how much higher the rider really is. hover: how far off the ground it flies. x, z: where in the design the rider sits.
 -- mid, long: where the design's middle is; park: its size in a garage (what is longer than one).
@@ -78,6 +79,8 @@ Rides.SEAT = {
 	mount_moonwolf = { kind = "hooves", y = 0, z = 0.20, lift = 5.33, legs = { 18, 50 }, arms = { 42, -6 }, bow = 8, stride = 10 },
 	mount_hart = { kind = "hooves", y = 0, z = 0.17, lift = 4.48, legs = { 16, 50 }, arms = { 40, -6 }, bow = 5, stride = 9 },
 	mount_dawnhart = { kind = "hooves", y = 0, z = 0.19, lift = 5.53, legs = { 16, 50 }, arms = { 40, -6 }, bow = 5, stride = 10 },
+	-- (the Shattered Sky's: Hunter/SkyPack)
+	mount_longwake = { kind = "hooves", y = 0, z = 0.1, lift = 5.75, legs = { 10, 56 }, arms = { 40, -6 }, bow = 8, stride = 11 },
 	mount_ram = { kind = "hooves", y = 0, z = 0.17, lift = 4.57, legs = { 16, 50 }, arms = { 40, -6 }, bow = 5, stride = 8.5, heavy = 0.6 },
 }
 
@@ -168,6 +171,7 @@ Rides.STABLE = {
 	{ id = "warbear", name = "Iron War Bear", price = 1200, great = true, line = "Plated, and as wide as a car." },
 	-- (won: any of these flags, and it is yours; how: what the button says until then)
 	{ id = "ram", name = "Kettle Ram", price = 0, great = true, won = { "bellows_asleep", "isle_kh_won" }, how = "Beat Old Bellows", line = "Its fleece is still warm in the middle." },
+	{ id = "longwake", name = "Longwake", price = 0, won = { "sky_longwake" }, how = "Ride for Kessa in the Shattered Sky", line = "Folds its ears, and then it is somewhere else." },
 }
 local stable: { [string]: any } = {}
 for i, b in Rides.STABLE do

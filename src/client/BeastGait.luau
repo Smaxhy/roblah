@@ -45,7 +45,7 @@ function Gait.of(design: any, groups: any?, tail: string?): any
 	for _, j in design.joints do
 		at[j.name] = j.at
 	end
-	if not (at.Body and at.LegR1 and at.LegR2 and at.ShinR1 and at.ShinR2 and at.PawR1 and at.HockR2 and at.PawR2) then
+	if not (at.Body and at.LegR1 and at.LegR2 and at.ShinR1 and at.ShinR2 and at.PawR1 and at.PawR2) then
 		return nil
 	end
 	local sk: any = { at = at, body = at.Body, rear = at.Rear or at.Body, legs = {} }
