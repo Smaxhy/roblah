@@ -26,8 +26,8 @@ Stands.PARTS = 56 -- the most one room's take
 Stands.APART = 40 -- from one to the next
 
 -- ── the places' own ─────────────────────────────────────────────────────────
--- each: { half its length, half its depth, parts, how tall, draw(c, cf) }; cf on the floor under its middle. All of
--- it is made bigger with the hall it stands in (Stands.SIZE)
+-- each: { half its length, half its depth, parts, how tall, draw(c, cf), most }; cf on the floor under its middle. All
+-- of it is made bigger with the hall it stands in (Stands.SIZE), `most` times at the most
 local KIND: { [string]: { any } } = {}
 
 -- the fair
@@ -84,18 +84,24 @@ end
 -- the school
 do
 	local WOOD, GREEN, ORANGE, CHALK = rgb(128, 82, 48), rgb(30, 72, 58), rgb(184, 98, 30), rgb(182, 186, 174)
+	local NAVY, BLUE, STEEL = rgb(32, 48, 78), rgb(44, 88, 146), rgb(96, 102, 112)
 	KIND.nightschool = {
-		-- desks in two rows, as they were left, one chair pushed back
-		{ 10, 7, 17, 7, function(c, cf)
+		-- desks in two rows, as they were left, one chair pushed back. (never bigger than a pupil's: as tall as the hall
+		-- made them, the backs of their chairs hid you and all you fought)
+		{ 10, 7, 25, 6, function(c, cf)
 			for k = 0, 3 do
 				local at = cf * F(if k % 2 == 0 then -4.8 else 4.8, 0, if k < 2 then -3.4 else 3.8) * A(0, (k - 1.5) * 0.06, 0)
-				c.solid(V3(6, 3.2, 3), at * F(0, 1.6, 0), GREEN, M.SmoothPlastic, "Desk")
-				c.deco(V3(7.4, 0.7, 4), at * F(0, 3.5, 0), WOOD, M.WoodPlanks, "DeskTop", nil, true)
-				c.deco(V3(3.4, 3.6, 0.7), at * F(0.6, 4, if k == 2 then 5 else 3.6) * A(-0.12, if k == 2 then 0.6 else 0, 0), ORANGE, M.SmoothPlastic, "Chair")
-				c.deco(V3(3.4, 2.4, 2.6), at * F(0.6, 1.2, if k == 2 then 4 else 2.8), ORANGE, M.SmoothPlastic, "Chair")
+				c.solid(V3(5.8, 3.1, 2.6), at * F(0, 1.55, 0), NAVY, M.SmoothPlastic, "Desk")
+				c.deco(V3(7, 0.45, 3.6), at * F(0, 3.3, 0), WOOD, M.WoodPlanks, "DeskTop", nil, true)
+				local chair = at * F(0.6, 0, if k == 2 then 4 else 2.9) * A(0, if k == 2 then 0.6 else 0, 0)
+				c.deco(V3(3, 0.35, 2.7), chair * F(0, 2.1, 0), BLUE, M.SmoothPlastic, "Chair", nil, true)
+				c.deco(V3(3, 1.6, 0.35), chair * F(0, 3.9, 1.4) * A(0.14, 0, 0), BLUE, M.SmoothPlastic, "Chair", nil, true)
+				for side = -1, 1, 2 do
+					c.deco(V3(0.3, 3.6, 0.3), chair * F(side * 1.3, 1.8, 1.25), STEEL, M.Metal, "ChairLeg")
+				end
 			end
-			c.deco(V3(2.4, 0.5, 1.8), cf * F(-4, 4.1, -3.4) * A(0, 0.5, 0), CHALK, M.SmoothPlastic, "Book")
-		end },
+			c.deco(V3(2.4, 0.5, 1.8), cf * F(-4, 3.75, -3.4) * A(0, 0.5, 0), CHALK, M.SmoothPlastic, "Book")
+		end, 1 },
 		-- a bookcase gone over against another, what was on it all over the floor
 		{ 11, 5, 16, 14, function(c, cf)
 			c.solid(V3(20, 13, 3), cf * F(0, 6.4, 2), WOOD, M.WoodPlanks, "Bookcase", nil, nil, true)
@@ -482,7 +488,7 @@ function Stands.build(b: any, room: any, mark: any): number
 	local along: { number } = if boss then { 0.44, 0.3, 0.54, 0.38, 0.5, 0.34, 0.26 } else { 0.36, 0.64, 0.5, 0.25, 0.75, 0.43, 0.57, 0.3, 0.7, 0.2, 0.8, 0.395, 0.605, 0.465, 0.535 }
 	-- a place for one of them: where it stands, its turn and how big; as big as the hall asks first, smaller where that won't fit
 	local function place(kind: any, middle: boolean?): (number?, number?, number?, number?)
-		local k = math.min(size0, (room.H - 5) / kind[4])
+		local k = math.min(size0, (room.H - 5) / kind[4], kind[6] or math.huge)
 		if kind[1] * k > W * 0.1 + 3 and not boss then
 			k = math.max(1, (W * 0.1 + 3) / kind[1])
 		end

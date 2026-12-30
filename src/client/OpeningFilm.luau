@@ -861,7 +861,7 @@ function Film:pieces()
 		pe.SpreadAngle = Vector2.new(24, 24)
 		pe.Acceleration = V(0, -70, 0)
 		pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.6), NumberSequenceKeypoint.new(1, 5) })
-		pe.Squash = NumberSequence.new(-1.6)
+		pe.Squash = NumberSequence.new(1.6)
 		pe.Orientation = Enum.ParticleOrientation.VelocityParallel
 		pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(1, 1) })
 		pe.Parent = host

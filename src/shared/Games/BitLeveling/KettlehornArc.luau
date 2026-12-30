@@ -34,7 +34,7 @@ K.ARC = {
 	boss = {
 		kind = "kk_bellows", name = "Old Bellows", score = "bellows", hp = 78, perHunter = 0.74, dmg = 1.9, times = 1.2, scale = 1, phases = 4, adds = 4, guards = 2, own = "bellows",
 		line = "When he breathes in, his ribs open: hit him. When he breathes out, get up on a high stone.",
-		split = { name = "BELLOWS VALVES", object = "valve", color = { 255, 150, 72 }, say = "Three valves are open. Stand by each until its ring is full." }, close = "The rim is falling in. Stay near the middle.",
+		split = { name = "BELLOWS VALVES", object = "valve", color = { 255, 150, 72 }, say = "They are open. Stand by each until its ring is full." }, close = "The rim is falling in. Stay near the middle.",
 	},
 	lava = true,
 	-- the last drummer of the Deepwrights: he wakes when so many tasks are done, or after so long

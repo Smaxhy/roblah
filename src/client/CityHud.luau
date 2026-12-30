@@ -91,7 +91,7 @@ local function setRain(on: boolean)
 			make("ParticleEmitter", {
 				Name = "Rain", Texture = "rbxasset://textures/particles/sparkles_main.dds", Rate = 700, Lifetime = NumberRange.new(0.7, 0.9),
 				Speed = NumberRange.new(110, 130), EmissionDirection = Enum.NormalId.Bottom, SpreadAngle = Vector2.new(4, 4),
-				Size = NumberSequence.new(0.18), Squash = NumberSequence.new(-3), Orientation = Enum.ParticleOrientation.VelocityParallel,
+				Size = NumberSequence.new(0.18), Squash = NumberSequence.new(3), Orientation = Enum.ParticleOrientation.VelocityParallel,
 				Color = ColorSequence.new(Color3.fromRGB(190, 206, 230)), Transparency = NumberSequence.new(0.35), LightEmission = 0, LightInfluence = 1,
 			}, p)
 			p.Parent = Workspace.CurrentCamera or Workspace

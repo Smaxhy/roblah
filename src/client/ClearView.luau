@@ -8,6 +8,9 @@
 		ClearView.film({ Vector3 })                       a film has the camera (BossSet, every frame of it): these heads
 		                                                  instead, and solid things as well. After a cut at once
 		ClearView.clear()
+		ClearView.own(model or nil)                       a place of its own (a childhood's street: client/ChildhoodLook):
+		                                                  filed once, its solid things as well, and only step({ own = true })
+		                                                  looks through it. nil: the halls again
 
 	A shelf is a frame, planks and rows of books: what stands inside something seen through goes with it.
 
@@ -160,7 +163,18 @@ function ClearView.film(heads: { Vector3 })
 	st.heads, st.heads_t = heads, os.clock()
 end
 
+function ClearView.own(model: Instance?)
+	ClearView.clear()
+	st.own = model
+	if model then
+		st.halls = { [model] = file(model:GetDescendants()) }
+	end
+end
+
 function ClearView.step(dt: number, o: any)
+	if (st.own ~= nil) ~= (o.own == true) then
+		return
+	end
 	local cam = Workspace.CurrentCamera
 	if not o.on or not cam then
 		if next(st.seen) or next(st.halls) then
@@ -169,7 +183,7 @@ function ClearView.step(dt: number, o: any)
 		return
 	end
 	st.find -= dt
-	if st.find <= 0 then
+	if st.find <= 0 and not st.own then
 		st.find = if find(cam.CFrame.Position) then 0.05 else 1
 	end
 	st.t += dt
@@ -179,7 +193,7 @@ function ClearView.step(dt: number, o: any)
 	st.eye = eye
 	if st.t >= ClearView.LOOK or cut then
 		st.t = 0
-		look(eye, if film then st.heads else o.to, film)
+		look(eye, if film then st.heads else o.to, film or st.own ~= nil)
 	end
 	local up = if cut then 100 else 7
 	for p in st.want do

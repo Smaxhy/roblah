@@ -1,5 +1,5 @@
 -- Home, high over the city: the evening comes while you stand in the hall, then on the terrace, then in the bedroom.
--- HOME_ID=home_apartment (or home_officetel) for another one; HOUR=12 to begin at noon
+-- OUT=1: only the way out of its door, eight seconds. HOME_ID=home_apartment (or home_officetel) for another one; HOUR=12 to begin at noon
 local process = require("@lune/process")
 local home = process.env.HOME_ID or "home_penthouse"
 local from = tonumber(process.env.HOUR or "17.4")
@@ -10,7 +10,7 @@ local function stand(K: any, x: number, y: number, z: number)
 	local at = K.S.HunterLive.homes.inside[K.me].room.at
 	K.body().CFrame = K.h.roblox.CFrame.new(at.X + x, at.Y + y, at.Z + z)
 end
-return {
+local film: any = {
 	seconds = 23, warm = 1.5, seed = 5, far = 640,
 	hunter = { first = "Rowan", class = "fighter", gender = "m", age = 27, preset = "typicalB" },
 	place = { setup = function(K)
@@ -54,3 +54,17 @@ return {
 		end },
 	},
 }
+if process.env.OUT then
+	film.seconds = 8
+	film.timeline = {
+		{ t = 0.1, look = { yaw = 0, pitch = -8, pace = 9 } },
+		-- (the film of the rank is over; the camera looks out of the bedroom, to the west)
+		{ t = 3.4, look = { yaw = 90, pitch = -8, pace = 9 } },
+		{ t = 4.4, call = function(K)
+			K.S.HunterLive.homes.leave(K.me)
+		end },
+		-- (then straight out of the house: its door holds the camera before it)
+		{ t = 6.4, look = { yaw = 90, pitch = -8, pace = 9 } },
+	}
+end
+return film

@@ -477,6 +477,7 @@ Rig.run("island_lava_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 		check(m.guard(m, 100, false, nil) == 0, "nothing hurts him while it runs")
 		filmed(run)
 		local seen, low, high, hurtIn, hurtOut = {}, 99, -99, 0, 0
+		local uneven, five, out, word = 0, 0, false, nil :: any
 		local K = Rules.BY.kettle
 		for _ = 1, 400 do
 			t.wait(0.1)
@@ -485,6 +486,21 @@ Rig.run("island_lava_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 				local y = Rules.level(K, L.time(), 0, -170, L.own.kettle)
 				low, high = math.min(low, y), math.max(high, y)
 				local got = m.guard(m, 100, false, nil) * (if m.exposedUntil > vnow() then m.exposeMult else 1)
+				-- (what the floor does: level while his ribs are open; five of it up out of the lake when that is up)
+				local top = W.floorOf().top
+				if W.now == "in" and vnow() - W.at > 2 then
+					for k, q in Rules.HEXES do
+						if q.kind ~= "deep" and q.kind ~= "bridge" then -- (the way in lies under the lake while he is awake)
+							uneven = math.max(uneven, math.abs(top(k) - Rules.HEX.floor))
+						end
+					end
+				elseif W.now == "out" and vnow() - W.at > 1.5 then
+					five, out, word = 0, true, run.root:GetAttribute("Hex_10")
+					for k in W.high do
+						five += 1
+						out = out and top(k) > Rules.BY.kettle.high + 0.5 and Rules.within(K, Rules.HEXES[k].x, Rules.HEXES[k].z) > 0
+					end
+				end
 				if W.now == "in" then
 					hurtIn = math.max(hurtIn, got)
 				elseif W.now == "out" then
@@ -497,16 +513,13 @@ Rig.run("island_lava_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 		end
 		check(seen["in"] and seen.hold and seen.out and seen.rest, "in, hold, out, rest")
 		check(low < 246.5 and high > 254, "and the lava goes with it", string.format("%.1f to %.1f", low, high))
-		check(hurtIn > hurtOut * 2, "far more gets through when he breathes in", string.format("%.0f and %.0f", hurtIn, hurtOut))
+		check(hurtIn > hurtOut * 1.2, "most gets through when he breathes in", string.format("%.0f and %.0f", hurtIn, hurtOut))
+		check(hurtOut > hurtIn * 0.5, "and his fist can be struck while the lake is up: nobody only waits", string.format("%.0f and %.0f", hurtIn, hurtOut))
+		check(uneven < 0.1, "while his ribs are open the floor is level: nothing between you and him", uneven)
 		check(W.casts >= 3, "he strikes", W.casts)
 		local floor = W.floorOf()
-		local five, out = 0, true
-		for k in W.high do
-			five += 1
-			out = out and floor.top(k) > Rules.BY.kettle.high + 0.5 and Rules.within(K, Rules.HEXES[k].x, Rules.HEXES[k].z) > 0
-		end
 		check(five == 5 and out, "five pillars stand out of it", five)
-		check(string.find(run.root:GetAttribute("Hex_10") or "", "^%S+ %S+ %S+ %S+$") ~= nil, "every screen is told where they go", run.root:GetAttribute("Hex_10"))
+		check(string.find(word or "", "^%S+ %S+ %S+ %S+$") ~= nil, "every screen is told where they go", word)
 		-- up on a high one or not
 		for _ = 1, 400 do
 			if W.now == "out" and vnow() - W.at > 3.2 then
@@ -565,11 +578,41 @@ Rig.run("island_lava_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 		end
 		check(ops.fight.split == nil and m.exposedUntil > vnow() and (W.gasp or 0) > vnow(), "all three shut: he has no breath and hangs open")
 		check(run.root:GetAttribute("Valves") == nil, "and they are put away")
-		-- what one breath can cost him
+		-- what each part of a breath can cost him; and once it has, that part is over: nobody strikes at a stone
 		do
-			W.left = acts.story.bellows.most
+			local most = acts.story.bellows.valve.most
+			W.left, W.spent = most, nil
 			local cost = m.guard(m, m.hum.MaxHealth * 0.5, false, nil)
-			check(cost <= m.hum.MaxHealth * acts.story.bellows.most * 1.001 and (m.shown or 0) > cost, "one breath costs him so much and no more, and the number shows the whole blow", cost / m.hum.MaxHealth)
+			check(cost <= m.hum.MaxHealth * most * 1.001 and (m.shown or 0) > cost, "each part of a breath costs him so much and no more, and the number shows the whole blow", cost / m.hum.MaxHealth)
+			check(W.gasp < vnow() + 1, "struck for all of it he has his breath back at once", W.gasp - vnow())
+			local seen: any = {}
+			local slipped = nil
+			for _ = 1, 700 do
+				local now = W.now
+				heal()
+				if seen[now] == nil and (now == "in" or now == "out" and W.lean and not slipped) and vnow() - W.at > 1.2 then
+					if now == "out" then
+						local FoeBody = t.h.require(t.h.sharedRoot.Hunter.FoeBody)
+						local gap, over = FoeBody.off(m, W.lean.at + Vector3.new(0, 3, 0))
+						check(gap < 1 and over < 4, "his fist lies on a high stone, and it can be struck there", string.format("%.1f %.1f", gap, over))
+						local k = floor.near(W.lean.at)
+						check(k ~= nil and W.high[k] == true and not W.hot[k], "a stone that stands out of the lake, and not one that burns", k)
+						check(run.root:GetAttribute("Fist") ~= nil and m.model:GetAttribute("Arms") ~= nil, "every screen is told where")
+					end
+					local left = W.til - vnow()
+					m.guard(m, m.hum.MaxHealth * 0.5, false, nil)
+					seen[now] = W.til - vnow() < 0.7 and left > 1
+					if now == "out" then
+						slipped = true
+					end
+				elseif slipped and now ~= "out" then
+					check(now == "in" and not W.lean and m.model:GetAttribute("Arms") == nil, "his fist slips off, and he falls forward with his ribs open", now)
+					break
+				end
+				t.wait(0.1)
+			end
+			check(seen["in"] == true, "his ribs snap shut there and then", seen["in"])
+			check(seen.out == true, "and so does his fist let go", seen.out)
 		end
 		mark = t.mark()
 		m.hum.Health = m.hum.MaxHealth * 0.45

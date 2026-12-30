@@ -28,14 +28,14 @@ function Gauge.words(phase: string, left: number): (string, string)
 end
 
 -- the same in the crater, where he does the breathing
-function Gauge.his(part: string, left: number): (string, string, boolean)
+function Gauge.his(part: string, left: number, fist: boolean?): (string, string, boolean)
 	local s = tostring(math.max(1, math.ceil(left))) .. " s"
 	if part == "in" then
 		return "His ribs are open", s, false
 	elseif part == "hold" then
-		return "Get up on a high stone", s, true
+		return "Onto a blue ring", s, true
 	elseif part == "out" then
-		return "Stay on the high stones", s, true
+		return if fist then "Hit his fist" else "Stay on the high stones", s, not fist
 	end
 	return "Lava sinks", s, false
 end
@@ -126,7 +126,7 @@ function Gauge.step(root: any, rules: any, time: number, asleep: boolean)
 	elseif type(part) == "string" then
 		local long = tonumber(root:GetAttribute("BreathFor")) or 1
 		local gone = now - (tonumber(root:GetAttribute("BreathT0")) or now)
-		title, value, bad = Gauge.his(part, long - gone)
+		title, value, bad = Gauge.his(part, long - gone, root:GetAttribute("Fist") ~= nil)
 		local k = math.clamp(gone / math.max(0.1, long), 0, 1)
 		s = (if part == "in" then 0 elseif part == "hold" then k elseif part == "out" then 1 else 1 - k) * 2 - 1
 	end

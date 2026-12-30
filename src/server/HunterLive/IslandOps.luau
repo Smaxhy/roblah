@@ -1130,7 +1130,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 		-- (on a quiet day, by who dared: Hunter/Scaling.BELLOWS)
 		local lone = if ops.wild then Scaling.BELLOWS else nil
 		Kit.fit(L, q, { rank = rank, near = near(hall, if lone then 130 else 260), floor = if lone then lone.floor else HARD.floor, times = if lone then lone.hp else ops.effect("hp", 1) * HARD.hp * (o.times or 1) * (1 + HARD.toll[1] * X.lost), extra = function()
-			return helpers
+			return helpers - (if lone then (1 - lone.each) * math.max(0, #near(hall, 130) - 1) else 0)
 		end })
 		q.home = from
 		q.group = g

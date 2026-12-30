@@ -324,8 +324,70 @@ KINDS.kk_thrum = {
 }
 
 -- ── Old Bellows (server/HunterLive/IslandBellows): he can't walk; the whole of him breathes ──
+-- his arm to a place: where his joints are in his body (tools/blender/lava_kin.py), in the sizes it was made in. The upper
+-- arm and the forearm are turned so that the fist is AT that place, whatever his chest is doing meanwhile
+local V, CF = Vector3.new, CFrame.new
+local TORSO, CHEST, ARM, ELBOW, FIST = V(0, 0.6, 0.2), V(0, 2.6, 0.3), V(2.62, 5.35, 0.1), V(3.95, 3.3, -0.1), V(2.873, 0.967, -2.253)
+local UPPER, LOWER = ELBOW - ARM, FIST - ELBOW
+-- how he leans on one: where the fist lies, and where it is before it comes down (his own right side)
+local PLANT, RAISED = V(2.8, 2.3, -5.5), V(3.3, 9.4, -3.2)
+local OVER, DOWN = V(1.4, 10.6, -1.6), V(1.05, 1.5, -5.4) -- (both together: `kv_weight`)
+local function frame(a: Vector3, n: Vector3): CFrame
+	local x = a.Unit
+	local z = n.Unit
+	return CFrame.fromMatrix(V(0, 0, 0), x, z:Cross(x), z)
+end
+local function armTo(pose: { [string]: CFrame }, side: number, at: Vector3): (CFrame, CFrame)
+	-- (worked out for the right arm; the left one is its mirror: x turned round before, y and z of the turn after)
+	local function flip(cf: CFrame): CFrame
+		if side > 0 then
+			return cf.Rotation
+		end
+		local x, y, z = cf.RightVector, cf.UpVector, -cf.LookVector
+		return CFrame.fromMatrix(V(0, 0, 0), V(x.X, -x.Y, -x.Z), V(-y.X, y.Y, y.Z), V(-z.X, z.Y, z.Z))
+	end
+	local torso, chest = flip(pose.Torso or CF()), flip(pose.Chest or CF())
+	local whole = torso * chest
+	local shoulder = TORSO + torso * (CHEST - TORSO) + whole * (ARM - CHEST)
+	local v = whole:Inverse() * (at - shoulder)
+	local la, lb = UPPER.Magnitude, LOWER.Magnitude
+	local d = clamp(v.Magnitude, abs(la - lb) + 0.05, la + lb - 0.04)
+	v = v.Unit * d
+	local along = (la * la - lb * lb + d * d) / (2 * d)
+	local pole = whole:Inverse() * V(0.55, 1, 0.1) -- (his elbow: up, and out to the side)
+	pole -= v.Unit * pole:Dot(v.Unit)
+	local e = v.Unit * along + pole.Unit * math.sqrt(max(0, la * la - along * along))
+	local arm = frame(e, e:Cross(v - e)) * frame(UPPER, UPPER:Cross(LOWER)):Inverse()
+	local n = UPPER:Cross(LOWER).Unit
+	local to = arm:Inverse() * (v - e)
+	local turn = math.atan2(n:Dot(LOWER:Cross(to)), LOWER:Dot(to))
+	return flip(arm), flip(CFrame.fromAxisAngle(n, turn))
+end
+Anim.armTo = armTo -- (tests)
 KINDS.kk_bellows = {
 	s = 7.5, roots = { "Torso" }, stands = true,
+	-- (over everything else he does: a fist that lies on a stone lies there)
+	last = function(r: any, pose: { [string]: CFrame }, on: any?)
+		if on and on.id == "kv_weight" then
+			-- (both arms, right up over his head and down before him)
+			local k = max(on.w, on.k)
+			for side, S in { [1] = "R", [-1] = "L" } do
+				local arm, fore = armTo(pose, side, OVER:Lerp(DOWN, on.k ^ 2))
+				pose["Arm" .. S] = (pose["Arm" .. S] or CF()):Lerp(arm, k)
+				pose["Fore" .. S] = (pose["Fore" .. S] or CF()):Lerp(fore, k)
+			end
+			return
+		end
+		local k = r.leanK or 0
+		if k < 0.01 then
+			return
+		end
+		local side = r.leanSide
+		local arm, fore = armTo(pose, side, RAISED:Lerp(PLANT, (r.leanDown or 0) ^ 2))
+		local S = if side > 0 then "R" else "L"
+		pose["Arm" .. S] = (pose["Arm" .. S] or CF()):Lerp(arm, k)
+		pose["Fore" .. S] = (pose["Fore" .. S] or CF()):Lerp(fore, k)
+	end,
 	go = function(A: any, X: any)
 		local r = A.r
 		local m = r.model
@@ -344,9 +406,57 @@ KINDS.kk_bellows = {
 		local gasp = ease(r, "gaspK", if (m:GetAttribute("Gasp") or 0) > now() then 1 else 0, 4, X.dt)
 		open = math.max(open, gasp)
 		full *= 1 - 0.8 * gasp
+		-- (which fist, and when it comes down on a high stone; and he is struck so hard that he lets go of his breath)
+		local word = m:GetAttribute("Lean")
+		local side, lands = string.match(if type(word) == "string" then word else "", "^(%u) (%S+)$")
+		if side then
+			r.leanSide, r.leanAt = if side == "R" then 1 else -1, tonumber(lands) or 0
+		end
+		r.leanK = if side then smooth((now() - r.leanAt + 1.7) / 1) elseif (r.leanK or 0) > 0.01 then ease(r, "leanK", 0, 5, X.dt) else 0
+		local lean = if side then smooth((now() - r.leanAt + 0.22) / 0.22) else r.leanK
+		r.leanDown = lean
+		local n = m:GetAttribute("Flinch")
+		if n ~= r.flinchN then
+			r.flinchN, r.flinchT, r.flinchBy = n, if n then X.t else nil, if (r.leanK or 0) > 0.5 then -1 else 1
+		end
+		local fl = if r.flinchT then up((X.t - r.flinchT) / 1.1) ^ 0.7 else 0
+		local roarN = m:GetAttribute("Roar")
+		if roarN ~= r.roarN then
+			r.roarN, r.roarT = roarN, if roarN then X.t else nil
+		end
+		-- (he bends over what he has in him, 0.35 s; then it comes out, his arms wide and his ribs flung open, 1.5 s)
+		local rt = if r.roarT then X.t - r.roarT else 9
+		local wind = if rt < 0.35 then smooth(rt / 0.35) else 1 - smooth((rt - 0.35) / 0.16)
+		local cry = if rt < 0.35 then 0 else smooth((rt - 0.35) / 0.18) * (1 - smooth((rt - 1.7) / 0.5))
 		local cold = ease(r, "coldK", if m:GetAttribute("Cold") or r.deathT then 1 else 0, 0.8, X.dt)
 		local live = 1 - cold
 		A("Chest", (4 * full - 2) * live, 0, 1.2 * wave(X, 0.5) * live, 0, 0.16 * full * live, 0.05 * full)
+		if lean > 0.01 then
+			-- (his whole weight on that arm: he hangs over the floor, and he strains)
+			A("Torso", -8 * lean)
+			A("Chest", -20 * lean + 1.4 * sin(X.t * 9) * lean, 8 * r.leanSide * lean)
+			A("Head", 14 * lean, -10 * r.leanSide * lean)
+		end
+		if wind > 0.01 or cry > 0.01 then
+			local z = sin(X.t * 47) * 1.6 * cry
+			open = math.max(open, cry)
+			A("Torso", -12 * wind + 9 * cry)
+			A("Chest", -18 * wind + 17 * cry, 0, z)
+			A("Head", -20 * wind + 34 * cry, z)
+			A("Jaw", -34 * cry)
+			A("ArmR", 20 * wind + 26 * cry, 0, -8 * wind + 58 * cry)
+			A("ArmL", 20 * wind + 26 * cry, 0, 8 * wind - 58 * cry)
+			A("ForeR", 20 * wind + 16 * cry)
+			A("ForeL", 20 * wind + 16 * cry)
+		end
+		if fl > 0.01 then
+			local z = sin(X.t * 38) * 2.4 * fl
+			A("Torso", (if r.flinchBy > 0 then 9 else -7) * fl, 0, z * 0.5)
+			A("Chest", (if r.flinchBy > 0 then 16 else -12) * fl, 0, z)
+			A("Head", (if r.flinchBy > 0 then 26 else -16) * fl)
+			A("Jaw", -26 * fl)
+			open *= 1 - 0.8 * fl * (if r.flinchBy > 0 then 1 else 0)
+		end
 		for i = 1, 3 do
 			-- (a rib's hinge is at his side: it swings forward and out)
 			local a = (8 + 34 * open + 10 * full) * live
@@ -388,6 +498,9 @@ KINDS.kk_bellows = {
 		kv_fists = { W = { Chest = { 14 }, ArmR = { 138, 0, 14 }, ArmL = { 138, 0, -14 }, ForeR = { 24 }, ForeL = { 24 }, Head = { 16 } }, S = { Chest = { -26 }, ArmR = { 42 }, ArmL = { 42 }, ForeR = { -14 }, ForeL = { -14 }, Head = { 20 } }, hold = 0.4 },
 		kv_sweep = { W = { Chest = { -4, 54 }, ArmL = { 34, 0, -66 }, ForeL = { -10 }, Head = { 0, -40 } }, S = { Chest = { -12, -50 }, ArmL = { 60, 0, 10 }, ForeL = { -14 }, Head = { 0, 40 } }, hold = 0.3 },
 		kv_breath = { W = { Chest = { 16 }, Head = { 20 }, ArmR = { -10, 0, 20 }, ArmL = { -10, 0, -20 } }, S = { Chest = { -20 }, Head = { -6, 0, 0, 0, 0, -0.4 }, Jaw = { -34 }, ArmR = { 10, 0, 16 }, ArmL = { 10, 0, -16 } }, hold = 1.1, shake = 1.5 },
+		kv_left = { W = { Chest = { 8, 26 }, ArmL = { 128, 0, -20 }, ForeL = { 20 }, Head = { 4, -22 } }, S = { Chest = { -20, -20 }, ArmL = { 40 }, ForeL = { -14 }, Head = { 12, 14 } }, hold = 0.35 },
+		kv_weight = { W = { Torso = { 10, 0, 0, 0, 0.1, 0.15 }, Chest = { 20 }, Head = { 22 }, Jaw = { -20 } }, S = { Torso = { -14, 0, 0, 0, -0.2, 0 }, Chest = { -28 }, Head = { 20 }, Jaw = { -30 } }, hold = 0.9, shake = 1.2 },
+		kv_lean = { W = { Chest = { 10 }, Head = { 8 } }, S = {}, hold = 0.1 }, -- (his arm: `armTo`)
 		kv_seam = { W = { Chest = { 12 }, ArmR = { 120, 0, -10 }, ArmL = { 120, 0, 10 }, ForeR = { 30 }, ForeL = { 30 }, Head = { 10 } }, S = { Chest = { -30 }, ArmR = { 34, 0, -8 }, ArmL = { 34, 0, 8 }, Head = { 22 } }, hold = 0.35 },
 		kv_boil = { W = { Chest = { 18, 0, 0, 0, 0.2, 0.1 }, ArmR = { 60, 0, 70 }, ArmL = { 60, 0, -70 }, Head = { 30 } }, S = { Chest = { -14, 0, 0, 0, -0.2, 0 }, ArmR = { 20, 0, 30 }, ArmL = { 20, 0, -30 }, Head = { -8 }, Jaw = { -30 } }, hold = 0.3, shake = 2 },
 	},
@@ -419,6 +532,9 @@ function Anim.over(r: any, pose: { [string]: CFrame }, X: any)
 	end
 	local on = if K.acts and not r.deathT then acting(r, K, X.t) else nil
 	if not on then
+		if K.last then
+			K.last(r, pose, nil)
+		end
 		return
 	end
 	local act, w, k = on.act, on.w, on.k
@@ -445,6 +561,9 @@ function Anim.over(r: any, pose: { [string]: CFrame }, X: any)
 			pose[name] = high * (pose[name] or CFrame.identity)
 		end
 		key(A, K, act.air, up(u))
+	end
+	if K.last then
+		K.last(r, pose, on)
 	end
 end
 

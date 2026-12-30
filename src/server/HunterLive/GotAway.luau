@@ -547,6 +547,10 @@ function GotAway.install(H: any): any
 				at = Vector3.new(at.X, r.Position.Y, at.Z)
 			end
 			ga.m.model:PivotTo(CFrame.lookAt(at, to))
+			-- (and it stays there: it was on its way to somewhere, and would walk out of its own film)
+			r.AssemblyLinearVelocity = Vector3.zero
+			r.Anchored = true
+			pull(ga.m)
 		end)
 	end
 

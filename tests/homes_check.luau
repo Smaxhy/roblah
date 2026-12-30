@@ -197,11 +197,94 @@ for i, id in HomeLook.ORDER do
 	local to = out.Position - door.CFrame.Position
 	check(mass.CanCollide and Vector3.new(to.X, 0, to.Z).Magnitude < 9 and math.abs(to.Y) < 3, id .. ": out of the door you stand right before it", tostring(to))
 	check(out.LookVector:Dot(Vector3.new(to.X, 0, to.Z).Unit) > 0.9, id .. ": facing the road")
+	-- (the server's block is unseen, and Roblox's camera looks through what is unseen: the drawn wall has to stop it,
+	-- or you come out of your door and see the inside of your own wall. It never stands further out than a step)
+	for _, detail in { "full", "lite" } do
+		local far, seen_, beyond = 0, 0, 0
+		for _, p in HomeLook.outside(nil, at, id, 1, { detail = detail, name = "House" }).model:GetDescendants() do
+			if p:IsA("BasePart") and p.CanCollide then
+				seen_ += if p.Transparency < 0.1 and p.CanQuery then 1 else 0
+				far += 1
+				local l, w = at:PointToObjectSpace(p.CFrame.Position), p.Size / 2
+				if l.Y - w.Y < 9 then
+					local best = math.huge
+					for _, q in HomeLook.SIZE[id].solid do
+						best = math.min(best, math.max(q[1] - q[3] / 2 - (l.X - w.X), l.X + w.X - q[1] - q[3] / 2, q[2] - q[5] / 2 - (l.Z - w.Z), l.Z + w.Z - q[2] - q[5] / 2))
+					end
+					beyond = math.max(beyond, best)
+				end
+			end
+		end
+		-- (from where you stand, straight back at the height of the camera: it stops before the door, not in it)
+		local set = HomeLook.outside(nil, at, id, 1, { detail = detail, name = "House" }).model:GetDescendants()
+		local function meets(pt: any, solid: boolean): boolean
+			for _, p in set do
+				if p:IsA("BasePart") and (p.CanCollide or not solid) and p.Transparency < 0.1 then
+					local l = p.CFrame:PointToObjectSpace(pt)
+					if math.abs(l.X) < p.Size.X / 2 and math.abs(l.Y) < p.Size.Y / 2 and math.abs(l.Z) < p.Size.Z / 2 then
+						return true
+					end
+				end
+			end
+			return false
+		end
+		local head = out.Position + Vector3.new(0, 1.5, 0)
+		local stop, first = nil, nil
+		for k = 1, 160 do
+			local pt = head - out.LookVector * (k * 0.1)
+			first = first or (meets(pt, false) and k * 0.1 or nil)
+			stop = stop or (meets(pt, true) and k * 0.1 or nil)
+		end
+		-- (the gate of the estate is low: from there the camera looks over it, at the house far back)
+		check(id == "home_estate" or (stop ~= nil and first ~= nil and stop - first < 0.75), id .. ", " .. detail .. ": straight back it stops at the first thing you see", string.format("%s, seen from %s", tostring(stop), tostring(first)))
+		check(far > 0 and seen_ == far, id .. ", " .. detail .. ": its walls stop your camera", string.format("%d of %d", seen_, far))
+		check(beyond <= 3.05, id .. ", " .. detail .. ": and stand where the server's block does", string.format("%.1f", beyond))
+	end
 	for _, d in folder:GetChildren() do
 		if d.Name == "Mass" then
 			local l = d.CFrame:PointToObjectSpace(out.Position)
 			check(math.abs(l.X) > d.Size.X / 2 + 1 or math.abs(l.Z) > d.Size.Z / 2 + 1, id .. ": in the open")
 		end
+	end
+end
+
+-- the camera, coming out (client/PlaceSets.lookOut): room behind you, whichever way the door looks and the street runs
+do
+	local game_ = Loader.globals.game
+	Loader.globals.game = { GetService = function(_, name)
+		return if name == "ReplicatedStorage" then { WaitForChild = function()
+			return shared
+		end } else {}
+	end }
+	local PlaceSets = Loader.require(Loader.preload(Loader.node("src/client", "Client", nil)).PlaceSets)
+	Loader.globals.game = game_
+	for i, id in HomeLook.ORDER do
+		local at = CFrame.new(40, 0.6, 20) * CFrame.Angles(0, i * math.pi / 2, 0)
+		local folder = I.new("Folder")
+		HomeLook.solid(folder, at, id)
+		local cf = HomeLook.street(at, id)
+		-- (a wall across the street on one side: the camera looks to the other)
+		local block = I.new("Part")
+		block.Name = "Mass"
+		block.Size = Vector3.new(2, 20, 60)
+		block.CFrame = cf * CFrame.new(18, 0, 0)
+		block.Parent = folder
+		local function cast(from: any, go: any): number?
+			for k = 1, 240 do
+				local pt = from + go * (k / 240)
+				for _, d in folder:GetChildren() do
+					local l = d.CFrame:PointToObjectSpace(pt)
+					if d.CanCollide and math.abs(l.X) < d.Size.X / 2 and math.abs(l.Y) < d.Size.Y / 2 and math.abs(l.Z) < d.Size.Z / 2 then
+						return go.Magnitude * k / 240
+					end
+				end
+			end
+			return nil
+		end
+		local way = PlaceSets.lookOut(cf, cast)
+		local head = cf.Position + Vector3.new(0, 1.5, 0)
+		check((cast(head, way * -14) or 14) > 11, id .. ": out of the door the camera has room behind you", tostring(cast(head, way * -14)))
+		check(way:Dot(cf.LookVector) > 0.4 and way:Dot(cf.RightVector) < 0, id .. ": and looks off along the open side of the street")
 	end
 end
 if failures > 0 then

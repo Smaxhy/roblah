@@ -814,7 +814,7 @@ function OpeningSet:nightFolder()
 	rain.EmissionDirection = Enum.NormalId.Bottom
 	rain.SpreadAngle = Vector2.new(3, 3)
 	rain.Size = NumberSequence.new(0.24)
-	rain.Squash = NumberSequence.new(-3)
+	rain.Squash = NumberSequence.new(3)
 	rain.Orientation = Enum.ParticleOrientation.VelocityParallel
 	rain.Color = ColorSequence.new(rgb(176, 206, 244))
 	rain.Transparency = NumberSequence.new(0.4)
