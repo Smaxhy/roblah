@@ -102,6 +102,11 @@ Residences = function(parent, call, route, toast, first: string?)
 		})
 	end
 	draw = function(d: any)
+		-- (with no guild of your own, the last tab lists the ones you could join)
+		local last = w.frame:FindFirstChild("Tab_Roster", true)
+		if last then
+			last.Text = if d.name then "MEMBERS" else "GUILDS"
+		end
 		w.clear()
 		order = 0
 		if page == "Home" then

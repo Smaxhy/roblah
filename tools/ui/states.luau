@@ -5946,6 +5946,15 @@ local STATES = {
 			h.admin({ op = "event", id = "gd_recruit" })
 			h.pushLife()
 			h.wait(1.6)
+			-- (the new rank has the screen first: a tap to settle it, one to close it)
+			for _ = 1, 6 do
+				local m = h.find("MomentStage")
+				if not m then
+					break
+				end
+				h.press(m)
+				h.wait(0.4)
+			end
 			h.assert(h.find("Letter") ~= nil, "no letter")
 			noRawTokens(h, { "Letter", "EventCard" })
 		end,
