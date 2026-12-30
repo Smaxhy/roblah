@@ -670,6 +670,15 @@ do
 		local gone = b.Visible == false
 		ShiftLock.step(0.1, nil, nil, false, false)
 		check(gone and b.Visible == true, "a phone's SHIFT LOCK isn't over a scene, and is back after it")
+		local plate = true
+		ShiftLock.start({ away = function()
+			return plate
+		end })
+		ShiftLock.step(0.1, nil, nil, false, false)
+		gone = b.Visible == false
+		plate = false
+		ShiftLock.step(0.1, nil, nil, false, false)
+		check(gone and b.Visible == true, "nor over what a Gate gave you")
 		ShiftLock.st.button = had
 	end
 	-- (feel) locked on: a foe walking round you stays well inside the view, a phone's narrow one too

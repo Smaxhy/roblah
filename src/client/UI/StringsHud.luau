@@ -484,10 +484,13 @@ function StringsHud.step(near: boolean?)
 			end
 		end
 	end
-	if st.side.Visible and t > st.shownUntil then
+	-- (you lie there and wait for a hand: no blow comes next)
+	local fight = st.opts.hud and st.opts.hud()
+	local down = fight ~= nil and fight.downPlate ~= nil and fight.downPlate.Visible == true
+	if st.side.Visible and (down or t > st.shownUntil) then
 		st.side.Visible = false
 	end
-	if st.tip.Visible and t > (st.tipUntil or 0) then
+	if st.tip.Visible and (down or t > (st.tipUntil or 0)) then
 		st.tip.Visible = false
 	end
 end
