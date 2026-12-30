@@ -601,15 +601,17 @@ local function fight(team: { any }, hand: any, seed: number, o: any?): any
 end
 
 local function many(name: string, pick: (number) -> { any }, hand: string, o: any?): any
-	local out = { won = 0, n = SEEDS, minutes = 0, falls = 0, left = 0, long = 0, breaths = 0 }
+	-- (times: more fights than the others. Whoever loses one time in twelve hardly shows in eight)
+	local fights = SEEDS * ((o and o.times) or 1)
+	local out = { won = 0, n = fights, minutes = 0, falls = 0, left = 0, long = 0, breaths = 0 }
 	if ONLY and not string.find(string.gsub(name, " ", "_"), ONLY, 1, true) then
 		return out
 	end
-	for seed = 1, SEEDS do
+	for seed = 1, fights do
 		local r = fight(pick(seed), HANDS[hand], seed, o)
-		out.long += r.t / SEEDS
-		out.falls += (r.falls or 0) / SEEDS
-		out.breaths += r.breaths / SEEDS
+		out.long += r.t / fights
+		out.falls += (r.falls or 0) / fights
+		out.breaths += r.breaths / fights
 		if r.won then
 			out.won += 1
 			out.minutes += r.t
@@ -630,8 +632,8 @@ local function many(name: string, pick: (number) -> { any }, hand: string, o: an
 		end
 	end
 	out.minutes = if out.won > 0 then out.minutes / out.won else 0
-	out.left = if out.won < SEEDS then out.left / (SEEDS - out.won) else 0
-	print(string.format("        %-44s won %2d of %d%s, %.1f falls%s", name, out.won, SEEDS, if out.won > 0 then string.format(" in %.1f minutes (%.0f breaths)", out.minutes, out.breaths) else string.format(", over after %.1f", out.long), out.falls, if out.won < SEEDS then string.format("; %d%% of him left when it goes wrong", out.left * 100) else ""))
+	out.left = if out.won < fights then out.left / (fights - out.won) else 0
+	print(string.format("        %-44s won %2d of %d%s, %.1f falls%s", name, out.won, fights, if out.won > 0 then string.format(" in %.1f minutes (%.0f breaths)", out.minutes, out.breaths) else string.format(", over after %.1f", out.long), out.falls, if out.won < fights then string.format("; %d%% of him left when it goes wrong", out.left * 100) else ""))
 	return out
 end
 local function one(key: string): (number) -> { any }
@@ -651,7 +653,7 @@ local function all(key: string, n: number): (number) -> { any }
 end
 
 print("his fight")
-local good = many("a good S-rank alone, in S gear", one("good6"), "good")
+local good = many("a good S-rank alone, in S gear", one("good6"), "good", { times = 3 })
 local usual = many("a typical S-rank alone", one("typical6"), "fair")
 local monarch = many("a Monarch alone", one("monarch6"), "good")
 local four = many("four good A-ranks who read his breath", all("good5", 4), "good")
@@ -665,7 +667,7 @@ local exM = many("a Monarch alone, on Extreme", one("monarch6"), "good", { extre
 local eight = many("eight good S-ranks", all("good6", 8), "fair")
 
 local N = SEEDS
-check(good.won >= N * 0.4 and good.minutes >= 6 and good.minutes <= 8, "a good S-rank alone needs six to eight minutes, and it can be done", string.format("%d of %d, %.1f", good.won, N, good.minutes))
+check(good.won >= good.n * 0.4 and good.minutes >= 6 and good.minutes <= 8, "a good S-rank alone needs six to eight minutes, and it can be done", string.format("%d of %d, %.1f", good.won, good.n, good.minutes))
 check(good.falls > 0, "and doesn't always live to see it", good.falls)
 check(monarch.won >= N * 0.7 and monarch.minutes >= 3 and monarch.minutes <= 4.2, "a Monarch three to four", string.format("%d of %d, %.1f", monarch.won, N, monarch.minutes))
 check(four.won >= N * 0.4, "four A-ranks who play the breath right can", four.won)
@@ -675,7 +677,7 @@ check(b1.won <= N * 0.25, "a B-rank alone hardly ever", b1.won)
 check(c1.won == 0, "nobody below B alone", c1.won)
 check(still.won == 0 and still.long < 1, "whoever stands in it is down within a minute", still.long)
 check(poor.won <= N * 0.25, "one mark in five missed is too many", poor.won)
-check(ex.won < good.won or ex.minutes > good.minutes, "Extreme is harder", string.format("%d, %.1f", ex.won, ex.minutes))
+check(ex.won / ex.n < good.won / good.n or ex.minutes > good.minutes, "Extreme is harder", string.format("%d, %.1f", ex.won, ex.minutes))
 check(exM.minutes > monarch.minutes or exM.won < monarch.won, "for a Monarch too", exM.minutes)
 if env.fails() > 0 then
 	print("bellows_check: " .. env.fails() .. " FAILED")
