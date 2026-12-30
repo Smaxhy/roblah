@@ -19,6 +19,8 @@
 		says     the line under AGE 8, before the picture comes up. {pal}, {a}: somebody's name
 		words    what they say, and the goals (client/ChildhoodPlays asks for them by name)
 		hops     where somebody running the middle of the street has to jump, or duck: { s, half, high }
+		way      { x, s, high }: where the way on is, when something stands across the road (an arrow stays there
+		         until you're over); lane: the way round it, for everybody else
 ]]
 
 local P: any = {}
@@ -209,6 +211,7 @@ P.siren = {
 		marks = { a = { -14, 158, 9 }, b = { 17.4, 205, 9 }, door = { 0, 236, 9 } },
 		ends = { { "a" }, { "b" }, {} },
 		hops = { { 78, 5, 3.4 }, { 169, 8, 6.4 } },
+		way = { 18, 78, 4 }, lane = { { 4, 60 }, { 16.4, 68 }, { 16.4, 88 }, { 4, 98 } },
 		gate = { -140, 146 }, beast = { "lizardman_crocguard", 1.45 }, fromRoof = { 20, 164 },
 		hunter = "quist",
 		says = "It's raining. The bus has stopped. So has everybody else.",

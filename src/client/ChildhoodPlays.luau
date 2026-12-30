@@ -102,11 +102,24 @@ function Plays.sirenReady(X: any)
 	local _ = calm
 end
 
+-- (something stands across the whole road: everybody goes round it, the same way you do)
+local function round(X: any, from: number, road: { any })
+	for _, p in X.play.lane or {} do
+		if p[2] > from then
+			table.insert(road, p)
+		end
+	end
+end
 local function brave(X: any, w: any, stop: number, pace: any, after: any?)
 	-- down the street and in at the shelter's door
 	local L = X.play.street.length
 	local x = clamp(w.x, -9, 9)
-	w:go({ { x, w.s + 5 }, { x * 0.8, L - 26 }, { stop, L - 4 }, { stop, L + 9 } }, pace, function(me)
+	local road = { { x, w.s + 5 } }
+	round(X, w.s + 5, road)
+	for _, p in { { x * 0.8, L - 26 }, { stop, L - 4 }, { stop, L + 9 } } do
+		table.insert(road, p)
+	end
+	w:go(road, pace, function(me)
 		me.pose = "huddle"
 		me:turn(0, L - 40)
 		if after then
@@ -207,14 +220,29 @@ function Plays.siren(X: any)
 		return X.world(0, L + 1, 11)
 	end
 	X.point("door", green, "SHELTER", T.green)
+	-- (where the way on isn't plain to see, an arrow stands on it until you're over)
+	local way = play.way
+	if way then
+		X.point("way", function()
+			return X.world(way[1], way[2], (way[3] or 4) + 3)
+		end, "THIS WAY", T.gold)
+	end
 	X.target = function()
+		local x, s = X.me()
+		if way and s < way[2] + 4 then
+			return way[1], (if math.abs(x - way[1]) > 3 then way[2] - 9 else way[2] + 6)
+		end
 		return 0, turnBack + 3
 	end
 	local mate = pal == W.a
 	local px = -5
 	if mate then
 		-- (with you until the place it happens; there they stay)
-		pal:go({ { px, calm[2] + 12 }, { px, spots.a[2] - 14 }, { spots.a[1], spots.a[2], spots.a[3] } }, beside(X, 20, 5), function(w)
+		local road = { { px, calm[2] + 12 } }
+		round(X, calm[2] + 12, road)
+		table.insert(road, { px, spots.a[2] - 14 })
+		table.insert(road, { spots.a[1], spots.a[2], spots.a[3] })
+		pal:go(road, beside(X, 20, 5), function(w)
 			w.caught = true
 			w.pose = "flinch"
 			w:turn(0, -40)
@@ -226,6 +254,10 @@ function Plays.siren(X: any)
 	local cues = { { play.hops[1][1] - 12, "jump" }, { play.hops[2][1] - 14, "under" } }
 	X.till(function()
 		local _, s = X.me()
+		if way and s > way[2] + 3 then
+			X.point("way", nil)
+			way = nil
+		end
 		if cues[1] and s > cues[1][1] then
 			local text = words(X, table.remove(cues, 1)[2])
 			if text then

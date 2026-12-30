@@ -2754,9 +2754,9 @@ menu's row "The Hollow Steppe" (last under NEW). Files of its own: `server/Hunte
 
 ## 37. A childhood you play (30 December)
 
-Three moments before twelve are walked, not read: a game in the street at five (tag, the ball, the floor is lava), the siren at
-eight (market street, school bus, roof), a race at eleven (the bell, the tower, Lantern Night). Which of the three comes is
-dealt by the life. docs/EARLY_MID.md part 1.
+Three moments before twelve are walked, not read: a game in the street at five (tag, the ball, the floor is lava, the monster),
+the siren at eight (market street, school bus, moving day, the pool), a race at eleven (the bell, the tower, Lantern Night, the
+last day of school). Which of the four comes is dealt by the life, and none a player had in their last three lives. docs/EARLY_MID.md part 1.
 
 - **A card first**: each is an ordinary card (`Events/Childhood_Cards`), and what the walk decides is only which of its choices
   happens. So a skipped walk, READ IT INSTEAD (whoever has lived before is asked), a street that couldn't be built, somebody who
@@ -2774,10 +2774,14 @@ dealt by the life. docs/EARLY_MID.md part 1.
 - **It comes back**: the Hunter of the siren speaks on Rank Day and is a `MemoryGates` debt (one Gate, from 14), friend and rival
   talk about it in the street (`LifeStreet`, `kid = { moment, ending, role }`), and two cards years later (`ch_echo_*`).
 - **The big shape** at eleven: `life.kid.mark` is the age they saw it, `pack.childhood.marked(life)` asks for it, and
-  `pack.childhood.gotAway(sim, life)` says what it looks like: `pack.gotAway.look(sim, life)` when that module is there.
+  `pack.childhood.gotAway(sim, life)` says what it looks like: `pack.gotAway.look(life)` (GotAway.luau), or a shape of our own
+  if that isn't there. The name isn't sent: a child sees a wolf with one white eye, not Latchkey. The page of that year says it too.
+- **How big a child is**: `Hunter/ChildBody` (two thirds of a grown body at eight, the head less so), for the body you walk and
+  every child beside it.
 - **Fewer cards to read**: a year from four to eleven asks for one card on top of what must be told that year
-  (`Childhood.BUDGET`); what doesn't fit waits. About 20 plain cards to the license, 28 at most.
-- **A fourth version** is a table in `ChildhoodPlays.luau` and a card with as many choices as it has `ends`; the last ending
+  (`Childhood.BUDGET`), a walked year for none; one played tale instead of two (`Tales.SLOTS`), and one of the small cards of
+  `LifeLoops` every four years instead of two. About 18 plain cards to the license; `first_hour_check` allows 28.
+- **Another version** is a table in `ChildhoodPlays.luau` and a card with as many choices as it has `ends`; the last ending
   asks for no mark. A play with a new kind of game needs a function in `client/ChildhoodPlays.luau` (`GAME`, `Plays.race`).
-- **To look at it**: mod menu, NEW, "A childhood you play"; `tools/ingame/play child_siren` (V=1..3, BACK=a|b|door),
-  `child_street`, `child_race`. **Test**: `tests/childhood_check` (rules, and all nine walked in the real game).
+- **To look at it**: mod menu, NEW, "A childhood you play"; `tools/ingame/play child_siren` (V=1..4, BACK=a|b|door),
+  `child_street`, `child_race`. **Test**: `tests/childhood_check` (rules, and every version walked in the real game).
