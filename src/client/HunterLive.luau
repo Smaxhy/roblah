@@ -1693,7 +1693,7 @@ function HunterLive.start(opts: any?)
 		local ab = slotMove(slot)
 		if not ab then
 			local opens = barState.opens and barState.opens[slot]
-			nudge("empty" .. slot, if opens then Abilities.opensLine(slot, opens) else string.format("Nothing on %s yet. Press K (or SKILLS) to pick a move for it.", slot))
+			nudge("empty" .. slot, if opens then (if hud.touch then (string.gsub(Abilities.opensLine(slot, opens), " %(%u%)", "")) else Abilities.opensLine(slot, opens)) else string.format("Nothing on %s yet. Press K (or SKILLS) to pick a move for it.", slot))
 			return
 		end
 		-- (its key again while the move waits for one: nothing to pay, nothing to wait for)
@@ -2204,7 +2204,7 @@ function HunterLive.start(opts: any?)
 	local tabUi: { [string]: any } = {}
 	local chipUi: { [string]: any } = {}
 	local rebuild: () -> ()
-	-- (a phone has no Q: there the five places are 1 to 5, as they sit round the attack button)
+	-- (a phone has no Q: there the five places go by their names, as the lines that open them say)
 	local keyed = true
 	pcall(function()
 		local input = game:GetService("UserInputService")
@@ -2216,8 +2216,13 @@ function HunterLive.start(opts: any?)
 		local light = make("UIGradient", { Rotation = 90, Color = ColorSequence.new(C.panelHi, C.panelHi) }, t)
 		local st = make("UIStroke", { Color = C.stroke, Thickness = 1 }, t)
 		local mark = make("Frame", { Name = "Mark", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -7, 0, 7), Size = UDim2.fromOffset(26, 26), BackgroundTransparency = 1, ZIndex = 26 }, t)
-		local top = make("TextLabel", { Name = "Key", Position = UDim2.fromOffset(9, 5), Size = UDim2.new(1, -40, 0, 28), BackgroundTransparency = 1, Text = if keyed then slot else tostring(i), TextColor3 = C.text, FontFace = F.title, TextSize = 22, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 26 }, t)
+		local top = make("TextLabel", { Name = "Key", Position = UDim2.fromOffset(9, 5), Size = UDim2.new(1, -40, 0, 28), BackgroundTransparency = 1, Text = if keyed then slot else string.upper(Abilities.SLOT_INFO[slot].name), TextColor3 = C.text, FontFace = F.title, TextSize = 22, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 26 }, t)
 		local cur = make("TextLabel", { Name = "Now", Position = UDim2.fromOffset(9, 34), Size = UDim2.new(1, -14, 0, 32), BackgroundTransparency = 1, Text = "", TextColor3 = C.sub, FontFace = F.uiBold, TextSize = 12, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 26 }, t)
+		if not keyed then
+			mark.Visible = false
+			top.FontFace, top.TextSize, top.Position, top.Size = F.display, 12, UDim2.fromOffset(6, 6), UDim2.new(1, -8, 0, 15)
+			cur.Position, cur.Size = UDim2.fromOffset(6, 23), UDim2.new(1, -8, 1, -26)
+		end
 		require(script.Parent.UI.Motion).attach(t)
 		t.Activated:Connect(function()
 			pickSlot = slot
@@ -2308,7 +2313,9 @@ function HunterLive.start(opts: any?)
 			local ab = barState.slots and barState.slots[slot] and Abilities.byId[barState.slots[slot]]
 			local on = slot == pickSlot
 			local col = if ab then elColor(ab.element, "core") else C.faint
-			t.cur.Text = if ab then ab.name else "Empty"
+			-- (a place that isn't open yet says what opens it)
+			local opens = not ab and barState.opens and barState.opens[slot]
+			t.cur.Text = if ab then ab.name elseif opens == "NEXT GATE" then "Opens in your next Gate" elseif opens then "Opens at " .. string.gsub(string.lower(opens), "gate", "Gate") else "Empty"
 			t.cur.TextColor3 = if on then C.text else C.sub
 			t.stroke.Color = if on then col:Lerp(C.text, 0.2) else C.strokeHi
 			t.stroke.Transparency = if on then 0.1 else 0.84
@@ -2365,7 +2372,11 @@ function HunterLive.start(opts: any?)
 			end
 			return a.ab.name < b.ab.name
 		end)
-        footer.Text=string.format("%d moves for %s. Compare power, reach and MP.",#rows,if keyed then pickSlot else "place "..tostring(table.find(Abilities.SLOTS,pickSlot) or 1))
+        footer.Text=string.format("%d moves for %s. Compare power, reach and MP.",#rows,if keyed then pickSlot else Abilities.SLOT_INFO[pickSlot].name)
+		local shut = barState.opens and barState.opens[pickSlot]
+		if shut then
+			footer.Text = if keyed then Abilities.opensLine(pickSlot, shut) else (string.gsub(Abilities.opensLine(pickSlot, shut), " %(%u%)", ""))
+		end
 		-- (never a blank list: on its way, didn't come, or nothing fits)
 		if #rows == 0 then
 			local any = next(barState.unlocked or {}) ~= nil or next(barState.locked or {}) ~= nil
