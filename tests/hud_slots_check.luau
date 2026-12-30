@@ -149,6 +149,8 @@ local function body()
 			end
 		end
 		check(n == 0, sz[1] .. ": only the fight's own HUD shows (no pill, no war score, no job tracker, no city event card)")
+		local F = HudSlots.layout(sz[2], sz[3], { has = ALL, fight = true })
+		check(F.upgrade == nil and F.crystals == nil, sz[1] .. ": and in a fight anywhere else no pill lies over the boss")
 	end
 
 	print("3. the live part")

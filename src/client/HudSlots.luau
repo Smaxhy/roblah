@@ -20,7 +20,8 @@
 	  a small phone   what has no room there is put away: it never moves to the left
 
 	INSIDE A GATE only the fight's own HUD shows: the pills and the one line are put away (moved off the screen; each still thinks it is showing),
-	and come back when you walk out.
+	and come back when you walk out. IN A FIGHT anywhere else (a break, an island's boss) the pills are away too: they lay
+	over the head of the boss.
 
 		HudSlots.layout(W, H, o) -> { [name] = { x, y, w, h }, alertsTop = y }
 		    o: { inGate, touch, has = { upgrade, crystals, rally, defend, war, job, events }, size = { [name] = { w, h } },
@@ -124,7 +125,7 @@ function HudSlots.layout(W: number, H: number, o: any?): { [string]: any }
 	local R = HudSlots.reserved(W, H, inGate, opts.touch == true)
 	local pills, total, tall = {}, -G, 0
 	for _, name in { "upgrade", "crystals" } do
-		if has[name] == true and not inGate then
+		if has[name] == true and not inGate and not opts.fight then
 			local w, h = sz(name)
 			table.insert(pills, name)
 			total += w + G
