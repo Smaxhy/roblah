@@ -2818,6 +2818,11 @@ last day of school). Which of the four comes is dealt by the life, and none a pl
 - **Fewer cards to read**: a year from four to eleven asks for one card on top of what must be told that year
   (`Childhood.BUDGET`), a walked year for none; one played tale instead of two (`Tales.SLOTS`), and one of the small cards of
   `LifeLoops` in a whole childhood instead of one every other year. About 17 cards to the license; `first_hour_check` allows 28.
+- **What's still read is about home**: before eleven, a year with nothing of the family's in it gives its smallest card's
+  place to one of theirs that was in line (`home` in `Childhood.luau`; at three or four one of `Act_Family`'s `fam_tiny_*`, so
+  nobody walks out before they've met somebody at home). `tests/tales_check` counts the family's years.
+- **Pages**: a life keeps sixty (`LifeStory` `api.page`). Over that, the chapter with the most loses its oldest small one; it
+  used to be the oldest page of all, and a long life forgot its childhood.
 - **Another version** is a table in `ChildhoodPlays.luau` and a card with as many choices as it has `ends`; the last ending
   asks for no mark. A play with a new kind of game needs a function in `client/ChildhoodPlays.luau` (`GAME`, `Plays.race`).
 - **To look at it**: mod menu, NEW, "A childhood you play"; `tools/ingame/play child_siren` (V=1..4, BACK=a|b|door),
