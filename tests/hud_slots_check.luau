@@ -141,6 +141,20 @@ local function body()
 
 	print("2. inside a Gate")
 	for _, sz in SIZES do
+		-- (a fight in the open, and a scene: no pill over a boss, nothing at all over a film)
+		local F = HudSlots.layout(sz[2], sz[3], { has = ALL, fight = true, touch = sz[4] == true })
+		local calm = HudSlots.layout(sz[2], sz[3], { has = ALL, touch = sz[4] == true })
+		local same = true
+		for _, name in HudSlots.LINES do
+			same = same and (F[name] ~= nil) == (calm[name] ~= nil)
+		end
+		local C = HudSlots.layout(sz[2], sz[3], { has = ALL, film = true, touch = sz[4] == true })
+		local shown = 0
+		for name in HudSlots.PIECES do
+			shown += if C[name] then 1 else 0
+		end
+		check(F.upgrade == nil and F.crystals == nil and same, sz[1] .. ": in a fight the pills wait, the one line is what it was")
+		check(shown == 0, sz[1] .. ": nothing of it over a scene", shown)
 		local L = HudSlots.layout(sz[2], sz[3], { has = ALL, inGate = true })
 		local n = 0
 		for _, r in L do
