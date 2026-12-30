@@ -1,7 +1,7 @@
 --[[
 	THE FIRST GATE (server/HunterLive/Dungeon): the E-rank Gate of a Hunter who has never cleared one,
 	and the first dungeon most players see. Short, clear and kind:
-	  hall 1  a few monsters, then fewer: how a hall works. They have seen you, stand near the way in and come at a run
+	  hall 1  a few monsters, three times: how a hall works. They have seen you, stand near the way in and come at a run
 	          (asleep at the far end of a big hall, the first blow of a life took nine seconds of walking)
 	  hall 2  the tame pup (DungeonGoals "pup"): follow it, dig up what it smells, a chest at the end
 	  boss    the place's own, two fifths of its Health (a minute, not two or three), two phases, and what red on the floor means
@@ -33,7 +33,6 @@ First.TASTE = {
 	after = "Your sixth Gate makes your Ultimate yours to keep.",
 }
 First.LINES = {
-	"Empty the hall and the way on opens.",
 	"Red on the floor is where it will hit. Step off, then hit back.",
 }
 
@@ -49,7 +48,7 @@ function First.waves(room: any, players: number): { number }?
 	if room.kind == "boss" then
 		return { 2 + more }
 	elseif room.index == 1 then
-		return { 3 + more, 2 + more }
+		return { 3 + more, 3 + more, 3 + more } -- (they come at a run: two lots were gone in three seconds)
 	end
 	return nil
 end
@@ -78,8 +77,8 @@ function First.near(room: any, count: number, here: { Vector3 }): { Vector3 }?
 	return out
 end
 function First.line(room: any): string?
-	-- (the pup's hall has the pup's own line)
-	return if room.kind == "boss" then First.LINES[2] elseif room.index == 1 then First.LINES[1] else nil
+	-- (the first hall has your hands' own lesson, client UI/FirstTips; the pup's hall the pup's own line)
+	return if room.kind == "boss" then First.LINES[1] else nil
 end
 -- THE TWO AFTER IT, by the Gates cleared before: a hall that pays (DungeonTurns), and a boss found at a
 -- disadvantage. The best sights come first, while a Hunter is still deciding whether this is fun

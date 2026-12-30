@@ -5499,7 +5499,8 @@ function Dungeon.install(L: any)
 			local toward = if first then first.center + Vector3.new(0, 6, 0) else e + Vector3.new(0, 0, -40)
 			-- (the folded exam centre, the first time: client/MeasureScenes)
 			local film = D.classTrial.measure.arrive(inst, life, w, e, first)
-			L.event:FireClient(player, film or { fx = "cine", kind = "gateEnter", at = v3t(e), look = v3t(toward), title = inst.title, sub = inst.place, rank = inst.rank, red = nil, danger = inst.danger or nil })
+			-- (a life's first Gate: what is in it, on the card. Said a moment later it came in the middle of the first blows)
+			L.event:FireClient(player, film or { fx = "cine", kind = "gateEnter", line = if inst.maiden then Dungeon.First.TWIST.line else nil, at = v3t(e), look = v3t(toward), title = inst.title, sub = inst.place, rank = inst.rank, red = nil, danger = inst.danger or nil })
             if inst.forest and life then
                 Red.stamp(inst, life)
             end
@@ -5518,7 +5519,7 @@ function Dungeon.install(L: any)
 			L.event:FireClient(player, { fx = "story", who = "", line = "HIGH-DANGER: what lives in here is stronger, there are more elites, and you carry one potion.", tone = "danger" })
 		end
 		-- (this run's twist, said once the way in has been shown)
-		if inst.twists and #inst.twists > 0 then
+		if inst.twists and #inst.twists > 0 and not inst.maiden then
 			local lines = {}
 			for _, t in inst.twists do
 				table.insert(lines, t.name .. ": " .. t.line)

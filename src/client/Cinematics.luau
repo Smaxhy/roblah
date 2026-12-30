@@ -2601,7 +2601,7 @@ DIRECT.gateEnter = function(d, S, P)
 	local shut = if S.again then 0.65 else 1.35
 	-- (the place's own name is what a player remembers: it stands large, the street under it)
 	local named = if d.sub and d.sub ~= "" then whereOf(d.title) else nil
-	local spec = { style = if quick then "soft" else "door", gate = true, rank = rank, red = red, kicker = gateLabel(d, rank), title = if named then d.sub else d.title or "Gate", sub = named or d.sub, hold = if quick then 1 else shut - 0.1 }
+	local spec = { style = if quick then "soft" else "door", gate = true, rank = rank, red = red, kicker = gateLabel(d, rank), title = if named then d.sub else d.title or "Gate", sub = d.line or named or d.sub, hold = if quick then 1 else shut - 0.1 }
 	P.cardSpec = spec
 	P.followsMe = false
 	P:screen(if quick then 1.6 elseif S.again then 1.5 else 2.3)

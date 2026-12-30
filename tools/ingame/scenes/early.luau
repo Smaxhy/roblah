@@ -169,7 +169,10 @@ local function bot(o: any): (any, number, number) -> ()
 				to, stop = Vector3.new(way.at[1], way.at[2], way.at[3]), 3
 				log(K, "follows the mark: " .. tostring(way.word))
 			end
-			if flat(to - at).Magnitude > stop then
+			if K.round and t < K.roundTill then
+				-- (round what stands in the way, a desk, a pillar: as anybody would)
+				K.act.move({ move = { to = K.round, stop = 0.5 } })
+			elseif flat(to - at).Magnitude > stop then
 				K.act.move({ move = { to = to, stop = stop } })
 				K.act.look({ look = { at = to, pitch = -16, pace = 3 } })
 			else
@@ -181,8 +184,16 @@ local function bot(o: any): (any, number, number) -> ()
 				if K.stuck > 0.7 then
 					K.stuck = 0
 					K.press("Space")
+					local way = flat(to - at).Unit
+					K.hand = -(K.hand or 1)
+					K.tries = (K.tries or 0) + 1
+					K.round = at + Vector3.new(-way.Z, 0, way.X) * K.hand * (7 + 3 * K.tries) + way * -2
+					K.roundTill = t + 0.5 + 0.25 * math.min(6, K.tries)
 				end
 			end
+		end
+		if K.last and flat(at - K.last).Magnitude > 0.05 and not (K.roundTill and t < K.roundTill + 1) then
+			K.tries = 0
 		end
 		K.last = at
 	end
