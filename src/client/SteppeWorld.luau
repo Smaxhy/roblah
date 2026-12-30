@@ -843,7 +843,9 @@ local function step(now: number, dt: number)
 		local where = Land.region(Land.of(me))
 		if where ~= place then
 			place = where
-			if not seen[where] then
+			-- (a place with nothing in it yet keeps its name to itself)
+			local Rules = require(HunterShared:WaitForChild("SteppeRules")) :: any
+			if not seen[where] and Rules.OPEN[where] then
 				seen[where] = true
 				pcall(function()
 					client("CityHud").banner(Land.PLACES[where].name, Land.PLACES[where].line)

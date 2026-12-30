@@ -6,7 +6,8 @@
 	  3. all four burn: something comes, told first; it eats a lantern now and then; ended, it pays and the job is done
 	  4. it eats them all: it goes, and nobody is paid
 	  5. down there: moths on the shelf, the chest once a day, and the wind lifts you out
-	  6. nothing of it stays
+	  6. the way back to the city stands right there
+	  7. nothing of it stays
 ]]
 local Rig = require("./work_rig")
 local Loader = require("./loader")
@@ -195,7 +196,23 @@ Rig.run("steppe_canyon_check", { hunters = { { "Hana", 501, 5, "fighter" } }, ma
 	local x, z, y = Land.of(t.rootPos(hana.p))
 	check(Land.solid(x, z) and y > Land.y(x, z) - 2, "the wind lifts her out", string.format("%.0f, %.0f", x, z))
 
-	print("6. nothing stays")
+	print("6. the way back")
+	at(N.home.x, N.home.z + 8)
+	run(1)
+	local post = nil
+	for _, m in X.tiles.root:GetDescendants() do
+		if m.Name == "CanyonHome" then
+			post = m
+		end
+	end
+	check(post ~= nil and Land.offTrail(N.home.x, N.home.z) > 4, "a wind gate's board stands by the trail")
+	local prompt = post and post:FindFirstChildWhichIsA("ProximityPrompt", true)
+	check(prompt ~= nil and prompt.ActionText == "Go back", "it offers the way back")
+	check(X.home(hana.p) and not X.on(t.rootPos(hana.p)), "and she is back in the city")
+	run(1)
+	check(X.here[hana.p] == nil, "the steppe knows she is gone")
+
+	print("7. nothing stays")
 	C.idle(now())
 	local left = 0
 	for _, m in S.HunterLive.npcs.monsters do

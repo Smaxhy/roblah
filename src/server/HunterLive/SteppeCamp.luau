@@ -150,8 +150,24 @@ local function rack(B: any, x: number, z: number, wide: number)
 	for s = -1, 1, 2 do
 		B.put("BoardPost", at(x + s * wide / 2, z, 5.4), V(1.2, 12, 1.2), DARK, M.Wood, true, nil, { role = "timber_post" })
 	end
+	-- (a long one is held up between its notes too)
+	if wide > 45 then
+		for s = -1, 1, 2 do
+			B.put("BoardPost", at(x + s * 12.6, z - 0.8, 5.4), V(0.9, 12, 0.9), DARK, M.Wood, true, nil, { role = "timber_post" })
+		end
+	end
 	B.put("BoardRoof", at(x, z, 11.4), V(wide + 5, 0.8, 4), DEEP, M.Fabric, false, A(0.12, 0, 0), { role = "stall_canopy", shadow = true })
 	B.put("BoardBeam", at(x, z, 10.4), V(wide + 2, 1, 1), DARK, M.Wood, false, nil, { role = "timber_beam" })
+end
+
+-- two posts for one board out in the open
+function Camp.posts(parent: Instance, x: number, z: number, wide: number)
+	local B = Kit.builder(parent, Land.ORIGIN)
+	B.into = parent
+	for s = -1, 1, 2 do
+		B.put("BoardPost", at(x + s * wide / 2, z, 3.8), V(0.9, 9, 0.9), DARK, M.Wood, true, nil, { role = "timber_post" })
+	end
+	B.put("BoardBeam", at(x, z, 8), V(wide + 1.6, 0.8, 0.8), DARK, M.Wood, false, nil, { role = "timber_beam" })
 end
 
 function Camp.raise(parent: Instance, pace: (() -> ())?): any

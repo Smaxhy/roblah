@@ -547,6 +547,7 @@ do
 		table.insert(N.things, t)
 		return t
 	end
+	N.home = { x = -352, z = 1364 } -- (the wind gate's board, where the trail meets the first leap)
 	-- the way down: from the crack's west end, stone after stone along its middle
 	local x = -1240
 	while Land.solid(x, (Land.crackAt(x))) do

@@ -72,14 +72,14 @@ function Steppe.install(L: any, tools: any): any
 	-- ── the ground ──
 	local tiles = Tiles.new(Workspace, {
 		onTile = function(t: any)
-			for _, k in { "play", "canyon", "herd" } do
+			for _, k in { "play", "canyon" } do
 				if X[k] then
 					X[k].onTile(t)
 				end
 			end
 		end,
 		offTile = function(t: any)
-			for _, k in { "play", "canyon", "herd" } do
+			for _, k in { "play", "canyon" } do
 				if X[k] then
 					X[k].offTile(t)
 				end
@@ -464,7 +464,7 @@ function Steppe.install(L: any, tools: any): any
 	function X.view(p: any, root: any): any
 		local x, z = Land.of(root.Position)
 		local where = Land.region(x, z)
-		local out: any = { id = 99002, kind = "steppe", title = Land.PLACES[where].name, sub = Land.NAME, at = Kit.v3t(entry), mine = {} }
+		local out: any = { id = 99002, kind = "steppe", title = if Rules.OPEN[where] then Land.PLACES[where].name else Land.NAME, sub = Land.NAME, at = Kit.v3t(entry), mine = {} }
 		if X.canyon and X.canyon.eater and X.canyon.view(p, out, root) then
 			return out -- (first what is at your throat)
 		end
@@ -519,7 +519,7 @@ function Steppe.install(L: any, tools: any): any
 			if X.storm then
 				X.storm.idle(now)
 			end
-			for _, k in { "bones", "canyon", "herd" } do
+			for _, k in { "bones", "canyon" } do
 				if X[k] then
 					X[k].idle(now)
 				end
@@ -569,14 +569,14 @@ function Steppe.install(L: any, tools: any): any
 		if X.storm then
 			X.storm.step(now, dt)
 		end
-		for _, k in { "bones", "canyon", "herd" } do
+		for _, k in { "bones", "canyon" } do
 			if X[k] then
 				X[k].step(now, dt)
 			end
 		end
 	end
 
-	for _, q in { { "play", "SteppePlay" }, { "rider", "SteppeRider" }, { "storm", "SteppeStorm" }, { "bones", "SteppeBones" }, { "canyon", "SteppeCanyon" }, { "herd", "SteppeHerd" } } do
+	for _, q in { { "play", "SteppePlay" }, { "rider", "SteppeRider" }, { "storm", "SteppeStorm" }, { "bones", "SteppeBones" }, { "canyon", "SteppeCanyon" } } do
 		local mod = script.Parent:FindFirstChild(q[2])
 		if mod then
 			local ok, res = pcall(function()

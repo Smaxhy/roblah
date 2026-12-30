@@ -237,7 +237,11 @@ function Canyon.install(X: any): any
 				color(l, l.till > os.clock())
 			end
 		end
-		local ti, tj = Land.tileOf(N.deep.x, N.deep.z)
+		local ti, tj = Land.tileOf(N.home.x, N.home.z)
+		if ti == t.ti and tj == t.tj then
+			C.gate(t.model)
+		end
+		ti, tj = Land.tileOf(N.deep.x, N.deep.z)
 		if ti == t.ti and tj == t.tj and X.play then
 			X.play.chest(t.model, "deep", { N.deep.x, N.deep.z, N.deep.y, def = D.chest })
 		end
@@ -245,6 +249,17 @@ function Canyon.install(X: any): any
 		if ti == t.ti and tj == t.tj then
 			Camp.lift(t.model, N.lift.x, N.floor, N.lift.z)
 		end
+	end
+	-- the way back, where the trail meets the canyon: nobody has to ride to the camp first
+	function C.gate(parent: Instance)
+		local q = N.home
+		Camp.posts(parent, q.x, q.z, 8.4)
+		Kit.board(parent, {
+			name = "CanyonHome", at = CFrame.new(Land.at(q.x, q.z, 5.2)) * CFrame.Angles(0, math.pi, 0), size = Vector3.new(7.4, 4.2, 0.4), fixed = true, text = "WIND GATE\nBack to the city",
+			color = Color3.fromRGB(80, 156, 255), action = "Go back", object = "The city", hold = 0.4, reach = 11, onUse = function(p: any)
+				X.home(p, "The wind gate brings you back to the city.")
+			end,
+		})
 	end
 	function C.offTile(t: any)
 		for _, l in C.lamps do
