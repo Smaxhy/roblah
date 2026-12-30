@@ -850,6 +850,10 @@ function Dungeon.install(L: any)
 		end
 		if inst.forest and D.red then
 			D.red.view(inst, player, out)
+		else
+			D.wayMark = D.wayMark or require(script.Parent:WaitForChild("WayMark"))
+			local okW, way = pcall(D.wayMark.of, D, inst, player, room)
+			out.way = okW and way or nil -- (where to go now: client/WayMark)
 		end
 		return out
 	end
@@ -1136,6 +1140,7 @@ function Dungeon.install(L: any)
             -- (a hall's pack has a mind, server/HunterLive/PackMind; practice, a class trial and the street a break
             -- pours into have rules of their own)
             room.formation.plain=if inst.practice or inst.kind=="practice" or inst.kind=="break" or inst.storyDef or inst.trial then true else nil
+            room.formation.hot=room.hot
             room.formation.tell=function(id: string)
                 if D.PACK[id] and not room.packTold then
                     room.packTold=id
@@ -1326,6 +1331,10 @@ function Dungeon.install(L: any)
 			return
 		end
 		local order = {}
+		if inst.maiden and not spots then
+			spots = Dungeon.First.near(room, count, standingAt(inst))
+			room.hot = spots ~= nil or nil -- (they have seen you: PackMind)
+		end
 		if spots then
 			order = spots
 		elseif w == 1 then

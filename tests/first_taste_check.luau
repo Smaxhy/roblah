@@ -17,7 +17,7 @@ end
 local rig = Rig.new()
 local env = rig.env
 local S, sim, HW, P = env.S, env.sim, env.Engine.HunterWorld, rig.P
-local CF = env.roblox.CFrame
+local CF, Vector3 = env.roblox.CFrame, env.roblox.Vector3
 local player, session = rig.player, rig.session
 local D = S.HunterLive.dungeons
 local First = env.Loader.require(env.server.HunterLive.DungeonFirst)
@@ -126,9 +126,22 @@ for _, class in { "fighter", "healer" } do
 	check(inst.maiden, class .. ": their first Gate")
 	local root = player.Character:FindFirstChild("HumanoidRootPart")
 	local hum = player.Character:FindFirstChildOfClass("Humanoid")
+	local seen = false
 	for _ = 1, 600 do
 		hum.Health = hum.MaxHealth
 		local room = inst.rooms[inst.at]
+		if not seen and inst.at == 1 and room.state == "active" and #room.monsters > 0 then
+			-- (the first blow of a life: they are seen at once and come at a run, not asleep at the far wall)
+			seen = true
+			local near, far, asleep = math.huge, 0, 0
+			local from = inst.layout.entry.Position
+			for _, m in room.monsters do
+				local d = (Vector3.new(m.home.X, from.Y, m.home.Z) - from).Magnitude
+				near, far = math.min(near, d), math.max(far, d)
+				asleep += if m.unaware then 1 else 0
+			end
+			check(near >= 14 and near <= 50 and far <= 65 and asleep == 0, "the first ones stand near the way in, awake", string.format("%.0f to %.0f studs, %d asleep", near, far, asleep))
+		end
 		if room.kind == "boss" and inst.boss and room.state == "active" and not room.holdUntil then
 			break
 		end
@@ -141,10 +154,11 @@ for _, class in { "fighter", "healer" } do
 				room.task.over = true
 			end
 		end
-		root.CFrame = CF.new(room.layout.center.X, (room.layout.floorY or root.CFrame.Position.Y - 3) + 3, room.layout.center.Z)
+		root.CFrame = if not seen then inst.layout.entry else CF.new(room.layout.center.X, (room.layout.floorY or root.CFrame.Position.Y - 3) + 3, room.layout.center.Z)
 		env.tick(0.1)
 	end
 	local boss = inst.boss
+	check(seen, "the first hall was seen")
 	check(boss ~= nil, "the boss is up", inst.at)
 	if not boss then
 		D.leave(player)

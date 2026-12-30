@@ -135,6 +135,36 @@ local function body()
 			end
 			check(x >= 0 and x + wide <= lock, "at the left edge, clear of the thumb's buttons", x .. " to " .. x + wide .. ", LOCK begins at " .. lock)
 		end
+		-- (the first fight teaches one thing at a time, and the three buttons are never drawn twice)
+		local first: number?, tiles = 500, "none"
+		local fake = { clock = 0, comboName = { Text = "" }, lessonTop = function()
+			return first
+		end, setString = function(_, d: any)
+			tiles = if d then #d.steps else "none"
+		end }
+		Hud.start({ gui = sg, hud = function()
+			return fake
+		end, input = function()
+			return "keys"
+		end, known = function()
+			return false
+		end })
+		Hud.use(h.require(h.sharedRoot.Hunter.ComboStrings))
+		local function near(): boolean
+			for _ = 1, 4 do
+				wait(0.05)
+				Hud.step(true)
+			end
+			local f = sg.Strings:FindFirstChild("Lesson")
+			return f ~= nil and f.Visible
+		end
+		check(not near(), "it waits for the first fight's own lesson")
+		Hud.blow("LL", "sword", {}, 1, 0.1)
+		check(tiles == 2, "without it what you pressed stands under the count", tiles)
+		first = nil
+		check(near(), "and comes after it")
+		Hud.blow("LL", "sword", {}, 1, 0.1)
+		check(tiles == "none", "then only the lesson shows the buttons", tiles)
 		Hud.start({ gui = sg, hud = function() end, input = function()
 			return "keys"
 		end })
@@ -762,6 +792,126 @@ local function body()
 			hud:step(0.1)
 		end
 		check(string.find(hud.note.Text, "Falling Star", 1, true) ~= nil and hud.note.Visible, "and your bonus comes back after it", hud.note.Text)
+		sg:Destroy()
+	end
+	print("9. somebody new: where to go, and what their hands learn")
+	do
+		local Of = h.require(h.serverRoot.HunterLive.WayMark).of
+		local none = function()
+			return nil
+		end
+		local D = { groupLine = none, forkLine = none }
+		local V3 = R.Vector3
+		local hall = { state = "wait", kind = "halls", layout = { center = V3.new(0, 1, -80), near = V3.new(0, 1, -40), floorY = 0 } }
+		local inst: any = { at = 2, state = "cleared", rooms = { {}, hall } }
+		local way = Of(D, inst, "me", hall)
+		check(way and way.word == "NEXT HALL" and way.at[3] == -40, "a cleared hall: the way in to the next one", way and way.word)
+		check(Of({ groupLine = none, forkLine = function()
+			return "Two ways"
+		end }, inst, "me", hall) == nil, "two ways on: nothing points at one of them")
+		hall.state, inst.state = "active", "room"
+		check(Of(D, inst, "me", hall) == nil, "a hall with something to fight: nothing")
+		hall.task = { id = "pup", moundAt = V3.new(12, 0, -90) }
+		check((Of(D, inst, "me", hall) or {}).word == "DIG HERE", "the pup's hall: the mound it smells")
+		hall.task.over = true
+		check(Of(D, inst, "me", hall) == nil, "dug up: nothing")
+		inst.done, inst.state = true, "won"
+		inst.exitGate = { Position = V3.new(0, 6, -120) }
+		inst.chests = { { big = true, opened = {}, model = { Parent = true }, body = { Position = V3.new(8, 2, -100) } } }
+		check((Of(D, inst, "me", hall) or {}).word == "CHEST", "won: the boss's chest first")
+		inst.chests[1].opened.me = true
+		check(Of(D, inst, "me", hall).at[3] == -120, "then the way out")
+		-- drawn: at your feet and at the place, a moment after there is nothing here, and gone when you are nearly there
+		local W = h.require(h.clientRoot.WayMark)
+		local me = h.wrap(R.Instance.new("Part"))
+		me.CFrame = R.CFrame.new(0, 3, 0)
+		local function go(s: number, o: any)
+			o.root = me
+			for _ = 1, math.ceil(s / 0.05) do
+				W.step(0.05, o)
+			end
+		end
+		go(0.5, { on = true, way = way })
+		check(W.st.folder == nil, "a moment to look round first")
+		go(1.6, { on = true, way = way })
+		check(W.st.folder ~= nil and W.st.board.Enabled and W.st.word.Text == "NEXT HALL  40 m", "then arrowheads at your feet and a mark at the place", W.st.word and W.st.word.Text)
+		me.CFrame = R.CFrame.new(0, 3, -28)
+		go(1, { on = true, way = way })
+		check(W.st.folder == nil, "nearly there: gone")
+		me.CFrame = R.CFrame.new(0, 3, 0)
+		go(2.5, { on = true, foe = V3.new(60, 3, 0) })
+		check(W.st.folder ~= nil and not W.st.board.Enabled, "the last foes are far: only the way to them")
+		go(1, { on = false, foe = V3.new(60, 3, 0) })
+		check(W.st.folder == nil, "a scene, or down: gone")
+		-- the first fight's lesson: three things, each ticked off by doing it
+		local Tips = h.require(h.clientRoot.UI.FirstTips)
+		local pg = h.service("Players").LocalPlayer:WaitForChild("PlayerGui")
+		local function find(name: string): any
+			return pg:FindFirstChild(name, true)
+		end
+		local sg = h.wrap(R.Instance.new("ScreenGui"))
+		sg.Parent = h.service("Players").LocalPlayer:WaitForChild("PlayerGui")
+		local keys = {}
+		for i, name in { "Do_attack", "Do_heavy", "Do_dodge" } do
+			local b = h.wrap(R.Instance.new("TextButton"))
+			b.Name, b.Size, b.Position = name, R.UDim2.fromOffset(70, 28), R.UDim2.fromOffset(80 + 80 * i, 600)
+			b.Parent = sg
+			keys[name] = b
+		end
+		wait(0.1)
+		local uses, fight, saved = {}, true, {}
+		Tips.stop()
+		Tips.start({ seen = {}, seenAt = function()
+			return true
+		end, on = function()
+			return true
+		end, save = function(id: string)
+			saved[id] = true
+		end, find = function(name: string)
+			return keys[name]
+		end, key = function(what: string)
+			return if what == "dash" then "SHIFT" else "K"
+		end, facts = function()
+			return { city = true, gate = true, fight = fight, uses = uses, life = { age = 12, licensed = true } }
+		end })
+		local function line(): string
+			wait(0.6)
+			local p = find("Tip")
+			return p and p.Line.Text or "-"
+		end
+		check(string.find(line(), "1/3  Left click", 1, true) ~= nil, "first: hit it", line())
+		check(Tips.lessonTop() ~= nil, "and it says where it stands, so spoken lines stay off it")
+		uses.attack = 2
+		check(string.find(line(), "2/3  Now right click", 1, true) ~= nil, "done: the next thing, at once", line())
+		fight = false
+		check(string.find(line(), "2/3", 1, true) ~= nil and not saved.tipFight, "between two waves it stays", line())
+		uses.heavy = 1
+		check(string.find(line(), "SHIFT", 1, true) ~= nil, "the dash, by the key that is on the screen", line())
+		uses.dodge = 1
+		check(string.find(line(), "That's it", 1, true) ~= nil, "all three: a word of praise", line())
+		wait(3)
+		check(find("Tip") == nil and saved.tipFight == true, "and it never comes again")
+		Tips.stop()
+		-- (a lesson of the Gate's own waits meanwhile, somebody's words don't)
+		local hud = CombatHud.new(sg, {})
+		local top: number? = 500
+		hud.lessonTop = function()
+			return top
+		end
+		hud:say({ who = "", line = "Empty the hall and the way on opens." })
+		check(hud.spoken == nil, "one thing to learn at a time")
+		hud:say({ who = "Mina", line = "Behind you!", tone = "party" })
+		check(hud.spoken ~= nil, "what somebody says is said")
+		top = nil
+		hud:hush(true)
+		check(hud.spoken ~= nil, "the hall is clear: somebody's words are said to the end")
+		hud:hush()
+		hud:say({ who = "", line = "It ran into the wall and is stuck. Hit it now!", tone = "good" })
+		for _ = 1, 16 do
+			hud:step(0.1)
+		end
+		hud:hush(true)
+		check(hud.spoken == nil, "and what was said about the fight goes with it")
 		sg:Destroy()
 	end
 end

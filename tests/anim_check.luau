@@ -646,6 +646,21 @@ do
 	PlayerCamera.landed(1, true)
 	check(PlayerCamera.st.lastLand == nil, "and that can be turned off too")
 	PlayerCamera.fx.landShake = true
+	-- (a wall right behind you: Roblox puts the camera at the back of your head. It rises and looks over you)
+	vel = V3.new(0, 0, 0)
+	local function behind(far: number): number
+		for _ = 1, 60 do
+			now += DT
+			PlayerCamera.pre()
+			root.AssemblyLinearVelocity = vel
+			camera.CFrame = CF.new(root.CFrame.Position + V3.new(0, 1.5, far))
+			camera.Focus = CF.new(root.CFrame.Position + V3.new(0, 1.5, 0))
+			PlayerCamera.post(DT)
+		end
+		return camera.CFrame.Position.Y - root.CFrame.Position.Y - 1.5
+	end
+	local close, wide = behind(3), behind(12)
+	check(close > 1.8 and close < 2.6 and math.abs(wide) < 0.05, "a wall at your back: the camera looks over your head, not at it", string.format("%.2f up, %.2f in the open", close, wide))
 	-- the shift lock: the shoulder, the mouse, the facing
 	ShiftLock.start({})
 	check(player.DevEnableMouseLock == false, "Roblox's own shift lock is switched off (its key is the dash)")
