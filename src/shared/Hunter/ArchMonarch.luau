@@ -68,7 +68,7 @@ Arch.FORM = { mark = "ARCH", word = "ARCH MONARCH", time = 48, power = 1.5, cool
 	-- (a class with a small bar earns MP with its strings, not by standing off: at one price for all, nine presses in
 	-- ten were refused and the form was worth less than their own crown's. Set so that each class does 1.5 to 1.8
 	-- times its crown's a second: tests/arch_check 5, every class)
-	costBy = { fighter = 0.28, assassin = 0.37, tanker = 0.28, ranger = 0.46, healer = 0.55 },
+	costBy = { fighter = 0.6, assassin = 0.6, tanker = 0.28, ranger = 0.46, healer = 0.55 },
 	by = { fighter = 1.7, tanker = 1.65, mage = 1.5, assassin = 1.45, ranger = 1.35, healer = 1.5 } }
 Arch.SAFE = 1.9 -- (its coming takes a little longer than a crown's: 1.2 to the burst)
 Arch.BURST = 1.2
