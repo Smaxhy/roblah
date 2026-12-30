@@ -52,6 +52,31 @@ do
 		print(string.format("  FAIL  games/BitLeveling.project.json: Players.MaxPlayers should be 16 (it is %s)", tostring(props.MaxPlayers)))
 	end
 end
+-- (the place file is XML with every script in a CDATA block: "]]" and ">" together end the block, and Studio
+-- can't open the file at all. In a packed text write "]\093>")
+do
+	local bad, n = {}, 0
+	local function walk(dir: string)
+		for _, entry in fs.readDir(dir) do
+			local path = dir .. "/" .. entry
+			if fs.isDir(path) then
+				walk(path)
+			elseif string.find(entry, "%.luau?$") or string.find(entry, "%.json$") or string.find(entry, "%.txt$") then
+				n += 1
+				if string.find(fs.readFile(path), "]]>", 1, true) then
+					table.insert(bad, path)
+				end
+			end
+		end
+	end
+	walk("src")
+	if #bad == 0 then
+		print(string.format("  ok    %d source files: nothing in them ends the place file's script block early", n))
+	else
+		failures += 1
+		print("  FAIL  \"]]\" and \">\" together, Studio couldn't open the place: " .. table.concat(bad, ", "))
+	end
+end
 if failures > 0 then
 	process.exit(1)
 end
