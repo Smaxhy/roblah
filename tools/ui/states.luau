@@ -959,6 +959,22 @@ function States.notice(h, n)
 	Alerts.setTop(L.alertsTop)
 	Notices.send(n)
 	h.wait(0.6)
+	-- (with the city's own line up: everything in the place it has in the game)
+	if h.liveEventsGui then
+		local old = HudSlots.characterHook
+		HudSlots.characterHook = old or function()
+			return {
+				GetAttribute = function(_, key)
+					return key == "HunterLive" or nil
+				end,
+			}
+		end
+		HudSlots.step()
+		h.wait(0.3)
+		HudSlots.step()
+		h.wait(0.2)
+		HudSlots.characterHook = old
+	end
 end
 function States.noticeOff(h)
 	h.require(h.clientRoot.Notices).clear()

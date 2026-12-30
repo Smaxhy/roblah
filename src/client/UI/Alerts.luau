@@ -515,6 +515,20 @@ function Alerts.setTop(y: number?)
 	end
 end
 
+-- how much of the screen the card that is up takes, in pixels (client/HudSlots keeps the small pieces off it)
+function Alerts.box(): { w: number, h: number }?
+	local host: any = stack
+	if #live == 0 or seat or not host or not host.Parent then
+		return nil
+	end
+	local w, h = 0, 0
+	for _, c in host:GetChildren() do
+		if c:IsA("GuiObject") and c.Visible then
+			w, h = math.max(w, c.AbsoluteSize.X), h + c.AbsoluteSize.Y
+		end
+	end
+	return if h > 1 then { w = w, h = h } else nil
+end
 function Alerts.count(): number
 	return if Notices.current() then 1 else 0
 end
