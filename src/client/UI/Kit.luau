@@ -1452,7 +1452,7 @@ function Kit.again(parent: Instance?, text: string?, order: number?, onClick: ()
 	local t = Kit.empty(parent, text or "No answer from the server.", order)
 	local f: any = t.Parent
 	f.Name = "NoAnswer"
-	return (Kit.button({ name = "TryAgain", text = "Try again", style = "secondary", size = UDim2.new(1, 0, 0, 44), order = (order or 0) + 1, zIndex = t.ZIndex, parent = parent, onClick = onClick }))
+	return (Kit.button({ name = "TryAgain", text = "Try again", style = "primary", size = UDim2.new(1, 0, 0, 44), order = (order or 0) + 1, zIndex = t.ZIndex, parent = parent, onClick = onClick }))
 end
 
 -- AN ITEM'S TILE: a square with the item's picture on its rarity's colour. The caller draws the
@@ -2068,7 +2068,7 @@ Kit.PLACE = {
 	WorkBoards = "hunter_site", FriendsPlay = "cafe", Taxi = "train", GuildMaker = "hall", LadderPanel = "hunter_training", ProgressionPanel = "rooftop",
 	Journal = "library", LegacyBook = "library", HunterBoard = "studio", AuctionBoard = "hall", Market = "market",
 	PartySheet = "hunter_plaza", NpcProfile = "cafe", Association = "hall", GuildSheet = "hunter_training", HunterApp = "office",
-	RaidOptions = "hunter_site", Wardrobe = "hunter_training",
+	RaidOptions = "hunter_site", Wardrobe = "hunter_training", Stable = "hunter_riverside", OldCrowns = "hunter_plaza", WarDesk = "hunter_site",
 	-- (the life's own pages, by the word over them: UI/Sheets)
 	Job = "office", Gear = "hunter_training", Quests = "hunter_plaza", Friends = "cafe", Records = "library", Team = "hunter_site",
 	["Do this year"] = "street", Goals = "rooftop", Rankings = "studio", Store = "market", Shop = "market", Jeweller = "market", Duels = "hunter_training",
@@ -2442,6 +2442,11 @@ Kit.still = false -- (a window being made takes another's place: no second entra
 Kit.tapOut = Layers.tapOut
 -- (six pixels under the middle: MY LIFE stays free over it, an answer's line under it)
 Kit.MIDDLE = UDim2.new(0.5, 0, 0.5, 6)
+-- how big a page is in there. (A small phone's page starts under the top row's buttons, not behind them)
+function Kit.pageSize(parent: Instance): UDim2
+	local s = Kit.sizeOf(parent)
+	return UDim2.new(0.94, 0, 0.88, if s.X < 700 and s.Y < 760 then -16 else 0)
+end
 function Kit.back(card: boolean?): number
 	return if card then 0.4 elseif Kit.inCity then 0.34 else 0.06
 end
@@ -2479,7 +2484,7 @@ function Kit.window(o: any): any
 		Name = o.name or "Window",
 		AnchorPoint = if low then Vector2.new(0.5, 1) else Vector2.new(0.5, 0.5),
 		Position = if low then UDim2.new(0.5, 0, 1, -44) else Kit.MIDDLE,
-		Size = if low then UDim2.new(1, -12, 1, -102) elseif o.fit then UDim2.new(0.94, 0, 0, 0) else UDim2.fromScale(0.94, 0.88),
+		Size = if low then UDim2.new(1, -12, 1, -102) elseif o.fit then UDim2.new(0.94, 0, 0, 0) else Kit.pageSize(o.parent),
 		AutomaticSize = if o.fit then Enum.AutomaticSize.Y else Enum.AutomaticSize.None,
 		BackgroundColor3 = C.panel,
 		BorderSizePixel = 0,
@@ -2916,7 +2921,7 @@ Kit.SLOW_AFTER, Kit.LOST_AFTER = 6, 17
 function Kit.slow(parent: Instance, order: number, z: number, again: () -> (), label: string?): Frame
 	local f = new("Frame", { Name = "Slow", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = order, ZIndex = z, Parent = parent }, { Kit.list(8, nil, Enum.HorizontalAlignment.Center), Kit.padding(6, 0, 6, 0) })
 	Kit.text({ Name = "Words", Text = "The server is taking its time.", FontFace = F.uiMedium, TextSize = 14, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Center, LayoutOrder = 1, ZIndex = z, Parent = f })
-	Kit.button({ name = "TryAgain", text = label or "Try again", plain = true, style = "secondary", size = UDim2.fromOffset(150, 44), textSize = 14, order = 2, zIndex = z + 1, parent = f, onClick = again })
+	Kit.button({ name = "TryAgain", text = label or "Try again", plain = true, style = "primary", size = UDim2.fromOffset(150, 44), textSize = 14, order = 2, zIndex = z + 1, parent = f, onClick = again })
 	return f
 end
 function Kit.guard(holder: any, opts: any?): any
@@ -3085,7 +3090,7 @@ function Kit.failed(parent: Instance, order: number, words: string?, again: (() 
 	Kit.text({ Name = "Words", Text = "This didn't load.", FontFace = F.uiBold, TextSize = 14, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Center, LayoutOrder = 1, ZIndex = z, Parent = f })
 	Kit.text({ Name = "Why", Text = words or "The server was busy.", FontFace = F.ui, TextSize = 13, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Center, LayoutOrder = 2, ZIndex = z, Parent = f })
 	if again then
-		Kit.button({ name = "TryAgain", text = label or "Try again", plain = true, style = "secondary", size = UDim2.fromOffset(150, 44), textSize = 14, order = 3, zIndex = z + 1, parent = f, onClick = again })
+		Kit.button({ name = "TryAgain", text = label or "Try again", plain = true, style = "primary", size = UDim2.fromOffset(150, 44), textSize = 14, order = 3, zIndex = z + 1, parent = f, onClick = again })
 	end
 	return f
 end

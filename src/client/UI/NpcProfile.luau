@@ -130,11 +130,13 @@ function Kit.heading(parent: Instance, text: string, order: number, right: strin
 	end
 	return h
 end
--- the rank badge: the letter in its colour (S in red with a gold rim); "-" without a rank
+-- the rank badge: the letter in its colour (S in red with a gold rim); not shown without a rank: the words
+-- beside it say "no rank"
 function Kit.rankBadge(parent: Instance, rank: number?, size: number, props: any?): any
 	local r = math.clamp(math.floor(rank or 0), 0, 6)
 	local col = Kit.rankColor(r)
 	local b = make("Frame", { Name = "RankBadge", Size = UDim2.fromOffset(size, size), BackgroundColor3 = col:Lerp(C.shade, 0.62), ZIndex = 4 }, parent)
+	b.Visible = r > 0
 	for k, v in props or {} do
 		(b :: any)[k] = v
 	end
