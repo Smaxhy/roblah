@@ -2442,6 +2442,11 @@ Kit.still = false -- (a window being made takes another's place: no second entra
 Kit.tapOut = Layers.tapOut
 -- (six pixels under the middle: MY LIFE stays free over it, an answer's line under it)
 Kit.MIDDLE = UDim2.new(0.5, 0, 0.5, 6)
+-- how big a page is in there. (A small phone's page starts under the top row's buttons, not behind them)
+function Kit.pageSize(parent: Instance): UDim2
+	local s = Kit.sizeOf(parent)
+	return UDim2.new(0.94, 0, 0.88, if s.X < 700 and s.Y < 760 then -16 else 0)
+end
 function Kit.back(card: boolean?): number
 	return if card then 0.4 elseif Kit.inCity then 0.34 else 0.06
 end
@@ -2479,7 +2484,7 @@ function Kit.window(o: any): any
 		Name = o.name or "Window",
 		AnchorPoint = if low then Vector2.new(0.5, 1) else Vector2.new(0.5, 0.5),
 		Position = if low then UDim2.new(0.5, 0, 1, -44) else Kit.MIDDLE,
-		Size = if low then UDim2.new(1, -12, 1, -102) elseif o.fit then UDim2.new(0.94, 0, 0, 0) else UDim2.fromScale(0.94, 0.88),
+		Size = if low then UDim2.new(1, -12, 1, -102) elseif o.fit then UDim2.new(0.94, 0, 0, 0) else Kit.pageSize(o.parent),
 		AutomaticSize = if o.fit then Enum.AutomaticSize.Y else Enum.AutomaticSize.None,
 		BackgroundColor3 = C.panel,
 		BorderSizePixel = 0,
