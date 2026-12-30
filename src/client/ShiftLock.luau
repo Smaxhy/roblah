@@ -102,8 +102,10 @@ end
 -- sit to the right
 function ShiftLock.step(dt: number, camera: Camera?, character: Model?, blocked: boolean?, hasTarget: boolean?): number
 	st.walking = true
-	if st.button and not st.button.Visible and st.enabled then
-		st.button.Visible = true
+	-- (not over a scene's picture: it stood in the middle of the last blow)
+	local show = st.enabled and blocked ~= true
+	if st.button and st.button.Visible ~= show then
+		st.button.Visible = show
 	end
 	if not (st.on and st.enabled) then
 		letGo(character)

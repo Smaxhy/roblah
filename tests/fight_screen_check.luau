@@ -386,6 +386,11 @@ local function body()
 		hud:setDungeon(fell)
 		check(not hud.boss.Visible, name .. "a fallen boss's bar is gone when the Gate is won")
 		hud:setDungeon(on)
+		fell = table.clone(fell)
+		fell.state = "boss"
+		hud:setDungeon(fell)
+		check(not hud.boss.Visible, name .. "and while its pack fights on")
+		hud:setDungeon(on)
 		hud:moment({ title = "Guard broken", sub = "Something to do about it, in one line", hold = 1 })
 		hud:moment({ title = "Last constellation", sub = "Leave the line between hunters", hold = 1 })
 		local top, foot = hud.moments.Position.Y.Offset, hud.boss.Position.Y.Offset + hud.boss.Size.Y.Offset
@@ -427,6 +432,16 @@ local function body()
 				end
 				check(foot <= keys, name .. "and stands over the keys, not on them", math.floor(foot) .. " of " .. math.floor(keys))
 			end
+			-- (SKIP: its corner at the bottom is Roblox's own JUMP button on a phone)
+			local function lbl(): any
+				local l = h.wrap(R.Instance.new("TextButton"))
+				l.Size = R.UDim2.fromOffset(130, 44)
+				return l
+			end
+			local u = { skip = lbl(), hint = lbl() }
+			Cine.sayHow(u, sc[3])
+			local y = u.skip.Position.Y.Scale * full + u.skip.Position.Y.Offset - 44 * u.skip.AnchorPoint.Y
+			check(if sc[3] == "touch" then y + 44 <= full * 0.1 and u.hint.Text == "tap" else y >= full - 60, name .. "SKIP keeps off the JUMP button", y)
 			cam.ViewportSize = was
 			wait(1)
 		end
