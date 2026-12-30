@@ -620,11 +620,80 @@ local function whose()
 		end)
 	end
 end
+-- CAN YOU SEE WHO YOU ARE HITTING? In every picture of a fight: of the nearest foe (within a blow's reach), how much is
+-- on the picture and not behind your own Hunter, a wall or a pillar. Told at the end; its worst moments by their second
+local view = { n = 0, sum = 0, good = 0, gone = 0, worst = {}, at = 0 }
+local function watch()
+	if not rec0 or shots == view.at then
+		return
+	end
+	view.at = shots
+	local f, ch = foes()[1], me.Character
+	if not f or f.far > 15 or not ch or h.require(h.clientRoot.Cinematics).active() == true then
+		return
+	end
+	local camera = World.api.camera()
+	local cam = camera.CFrame
+	local ok, _, size = pcall(function()
+		return f.m.model:GetBoundingBox()
+	end)
+	local tall = if ok and size then math.min(size.Y, 30) else 5
+	local wide = if ok and size then math.min(math.max(size.X, size.Z), 20) * 0.6 else 3
+	local root = f.m.model.PrimaryPart
+	local low = f.at.Y - root.Size.Y / 2 - (World.read(World.realOf[f.m.hum] or f.m.hum, "HipHeight", 0) or 0)
+	local own = {}
+	for _, r in World.parts do
+		local real = r.real
+		if real:IsDescendantOf(World.realOf[ch] or ch) and World.read(real, "Transparency", 0) + World.read(real, "LocalTransparencyModifier", 0) < 0.5 then
+			table.insert(own, r)
+		end
+	end
+	local tanY = math.tan(math.rad(camera.FieldOfView) / 2)
+	local tanX = tanY * h.device.width / h.device.height
+	local seen, all = 0, 0
+	for i = 0, 4 do
+		for k = 0, 4 do
+			local at = V3.new(f.at.X, low + tall * (0.12 + 0.19 * i), f.at.Z) + cam.RightVector * (wide * (k - 2) / 4)
+			local dir = at - cam.Position
+			local q = cam:PointToObjectSpace(at)
+			all += 1
+			if q.Z < 0 and math.abs(q.X) < -q.Z * tanX and math.abs(q.Y) < -q.Z * tanY then
+				local hid = false
+				for _, r in own do
+					local t = World.boxHit(r, cam.Position.X, cam.Position.Y, cam.Position.Z, dir.X, dir.Y, dir.Z)
+					if t and t < 1 then
+						hid = true
+						break
+					end
+				end
+				if not hid and World.cast(cam.Position, dir * 0.94, nil, true) then
+					hid = true
+				end
+				seen += if hid then 0 else 1
+			end
+		end
+	end
+	local part = seen / all
+	view.n += 1
+	view.sum += part
+	view.good += if part >= 0.5 then 1 else 0
+	if part < 0.2 then
+		view.gone += 1
+		if #view.worst < 12 then
+			table.insert(view.worst, string.format("%.1f", World.now() - rec0))
+		end
+	end
+end
 local pictures = World.onPicture
 World.onPicture = function(dt: number)
 	pictures(dt)
 	whose()
 	tell()
+	local ok, err = pcall(watch)
+	if not ok and not view.err then
+		view.err = true
+		print("  (who can be seen: " .. tostring(err) .. ")")
+	end
 end
 World.said = if process.env.EVENTS then {} else nil
 
@@ -965,6 +1034,9 @@ if cap and not scene.tour then
 	say(string.format("%d pictures, %.1f MB of parts, %d shapes (%d triangles), %d screens, %d sounds", shots, r.bytes / 1e6, r.shapes, r.tris, #huds, #sounds))
 	for k, v in cap.missed do
 		print("  not drawn:", k, v)
+	end
+	if view.n > 0 then
+		say(string.format("the one you hit: %d%% of it to see on average; half of it or more in %d of %d pictures, next to nothing in %d%s", 100 * view.sum / view.n, view.good, view.n, view.gone, if view.worst[1] then " (at " .. table.concat(view.worst, ", ") .. " s)" else ""))
 	end
 end
 if process.env.PROFILE then
