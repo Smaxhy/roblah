@@ -474,7 +474,8 @@ local function driver()
 		local st = Prog.stateOf(ari.session)
 		local xp0 = st.xp
 		local got = Prog.grant(ari.p, ari.session, 40, "kill")
-		check(got == math.floor(40 * Carry.share(1, 4) + 0.5) and st.xp == xp0 + got, string.format("a carried Hunter's XP is their share (%d of 40)", got))
+		-- (never as much as at their own rank: a B-rank Gate's kill is worth seventeen of an E-rank's)
+		check(got == math.floor(40 * Progression.carried(1, 4, Carry.share(1, 4), "kill") + 0.5) and got >= 1 and st.xp == xp0 + got, string.format("a carried Hunter's XP is their share (%d of 40)", got))
 		-- (right under the next Hunter Level: nothing they get in here takes them over it)
 		st.xp = Progression.totalFor(Progression.levelOf(st.xp) + 1) - 3
 	end)()

@@ -47,6 +47,7 @@ return {
 	camera = { zoom = 15, pitch = -13 },
 	timeline = {
 		{ t = 0.2, look = { at = "foes", pitch = -12, pace = 3 } },
+		{ t = 0.6, press = "One" }, -- (the power they are asked for on the way in)
 		{ t = 3.2, call = function(K)
 			local s = stone(K)
 			if s then

@@ -131,9 +131,9 @@ end
 -- what earns it (the server reads these; ranks are 1 E .. 6 S)
 Progression.XP = {
 	-- (E, D and C pay little and ask little: a new Hunter comes to about level 8 in their three E-rank Gates,
-	-- 16 in D, 32 to 34 after an hour, and each of those levels brings something: Hunter/Milestones, measured by
+	-- 16 in D, 33 to 35 after an hour, and each of those levels brings something: Hunter/Milestones, measured by
 	-- tests/play_pace_check and held by tests/first_hour_check)
-	kill = { 3, 4, 50, 90, 160, 300 }, -- a monster put down, by its rank
+	kill = { 3, 4, 42, 90, 160, 300 }, -- a monster put down, by its rank
 	assist = 0.4, -- of a kill's, for a Hunter who hurt it badly enough and didn't land the last blow
 	assistShare = 0.08, -- "badly enough": this share of its health
 	summon = 0.2, -- of a kill's, for something a monster called up (they don't end)

@@ -5184,7 +5184,7 @@ function Dungeon.install(L: any)
 		picked = if picked and D.ways and raid and kind == "raid" and not maiden and not b.practice and not plus and (picked.key == nil or picked.key == (record and record.key)) then picked else nil
 		wayPlan = picked and D.ways.plan(picked, rank) or {}
 		-- (a short Gate that opens a move, or owes a hall for one, has room for nothing else)
-		local plain = raid and D.turns and L.lesson and not maiden and kind == "raid" and not (b.practice or story or D.forceTurn or D.forceGoal) and Dungeon.Turns.Lesson.busy(rank, { due = L.lesson.due(life), owed = HW.state(life).slotHall }) or nil
+		local plain = raid and D.turns and L.lesson and not maiden and kind == "raid" and not (b.practice or story or D.forceTurn) and (D.forceGoal or "clear") == "clear" and Dungeon.Turns.Lesson.busy(rank, { due = L.lesson.due(life), owed = HW.state(life).slotHall }) or nil
 		if raid and Builder and type(Builder.plan) == "function" then
 			local ok, planned = pcall(Builder.plan, { first = if maiden then Dungeon.First.HALLS else nil, layout = if maiden then Dungeon.First.LAYOUT else D.forceLayout or wayPlan.layout, event = wayPlan.event, plain = plain, rank = rank, kind = kind, seed = spec.seed, stages = stages, theme = spec.theme, mode = if danger then "crisis" else "normal",
 				-- (a practice Gate has neither: they are as they always were)

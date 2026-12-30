@@ -210,11 +210,16 @@ Rig.run(h, function()
 	local inst = play(1)
 	check(inst and inst.done and inst.state == "won", "the Gate is cleared", inst and inst.state)
 	h.wait(1)
-	local shut = 0
+	-- (one of its own; an enchanted boss, which this Gate can roll, leaves a rarer one beside it)
+	local shut, own, more = 0, 0, ""
 	for _, c in inst and inst.chests or {} do
-		shut += if c.big and not c.opened[me] then 1 else 0
+		if c.big and not c.opened[me] then
+			shut += 1
+			own += if c.rare then 0 else 1
+			more ..= " " .. tostring(c.rare)
+		end
 	end
-	check(shut == 1 and D.hoardsLeft(inst, me) == 1, "the boss leaves its chest", shut)
+	check(own == 1 and D.hoardsLeft(inst, me) == shut, "the boss leaves its chest", more)
 	local after = inst and hoard(inst)
 	check(after ~= nil and after >= 1, "nothing lies over the boss's chest; the plate comes once it's open", after)
 	check(D.hoardsLeft(inst, me) == 0, "and it's yours")
