@@ -817,9 +817,12 @@ function Progress.install(L: any): any
 		local killer, session = playerOfLife(life)
 		m.felledBy = killer -- (whose last blow it was: HunterLive/Dungeon films it)
 		local rank = math.clamp(math.floor(tonumber(m.rank) or 1), 1, 6)
-		local worth = XP.kill[rank] * (if m.summoned then XP.summon else 1) * (if m.boss then XP.boss elseif m.elite then XP.elite else 1)
+		-- (in a Gate it is as strong as its Gate, whoever it is: an A-rank's name at the end of an E-rank Gate was worth
+		-- five levels at once)
+		local at = math.clamp(math.min(rank, tonumber(m.gateRank) or rank), 1, 6)
+		local worth = XP.kill[at] * (if m.summoned then XP.summon else 1) * (if m.boss then XP.boss elseif m.elite then XP.elite else 1)
 		if m.dungeon and not m.boss and not m.elite and XP.dungeonKill then
-			worth *= (XP.dungeonKill[rank] or 1) * (if (tonumber(m.wave) or 1) > 1 then XP.laterWave or 1 else 1)
+			worth *= (XP.dungeonKill[at] or 1) * (if (tonumber(m.wave) or 1) > 1 then XP.laterWave or 1 else 1)
 		end
 		if killer and session then
 			local st = stateOf(session)

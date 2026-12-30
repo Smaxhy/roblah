@@ -2189,7 +2189,7 @@ What a player waits for, walks through or presses for nothing, and the tests tha
   2 R, Gate 4 T, Gate 6 G (`Abilities.slotGate`): one line as the first hall falls, a stone one to try it on, and a hall
   made for that move in the same Gate (`HunterLive/DungeonLesson.luau`). Or by level, for whoever lives on the life
   screens (`slotLevel`: 6, 10, 15, 20). What a Hunter had open stays open (`Progress.openSlot`). XP is slower to level
-  30 (`Progression.XP`), so an hour is about level 32, and levels 2 to 60 each bring something (`Milestones.GEAR`).
+  30 (`Progression.XP`), so an hour is about level 32, and levels 2 to 70 each bring something (`Milestones.GEAR`).
   A new Hunter's first two results show the grade, what they got and the two ways on, and nothing else.
 - **In a Gate**: 3 seconds before the first hall (`Dungeon.TUNING.ENTRY_WAIT`), a quarter of one as you walk
   into the next (`APPROACH_WAIT`; none at a boss's door, whose entrance follows), and a 1.6 times run (`RUSH`) for up
@@ -2197,7 +2197,7 @@ What a player waits for, walks through or presses for nothing, and the tests tha
 - **A run of kills** (`HunterLive/KillRun.luau`): one after another within 6 seconds and you run faster; 20 in a
   row leave one crystal, once in a Gate for each Hunter. The count is on the character ("KillRun").
 - **The first hour**: D-rank after 3 Gates won, C after 9, B after 22 (`Spec.luau` `reassess`; A and S stay a
-  matter of luck), always said ahead by NEXT GOAL. Every one of levels 2 to 60 brings something (`Milestones.luau`).
+  matter of luck), always said ahead by NEXT GOAL. Every one of levels 2 to 70 brings something (`Milestones.luau`).
 - **The middle of the road** (28 December; the owner: "betyee midgame experiences"). A new rank is new monsters:
   `DungeonBuilder.monstersFor` fills a place with the rank's own kinds and one from the rank below for every
   three of them (`OLD_KIN`; at S one for one), and `Scaling.HALL` keeps a hall as long and as hard as it was;
@@ -2712,6 +2712,8 @@ server (`tools/bench/subclasses`), then the weakest and dullest points were put 
 **A dash stops with whoever it hits.** A move's length grows with tier, form, mastery and stars, so a dash of 16 studs had become 78 and about forty moves left their Hunter 20 to 150 studs past the foe. Every forward dash now goes through `P.through` (server/HunterLive/Plays): 8 studs past the last foe on its way, its whole length when nobody is there. A new carrying move uses it too; `tests/carry_check` presses every move of every path and of the forms and says which one doesn't. | `Abilities.resolveBar`, `Abilities.pathPower` |
 | Monarch steps | A step pointed at one's own feet (or at a foe one stands in) stays there; it used to go its whole length. | `Reigns/init.luau`: `T.dash` |
 
+**Your path first, but never for less.** A bar nobody has touched puts the moves of the Hunter's path before their class's (`SkillKit.PATH`), and that had gone wrong more than once: a trail for a boss that stands, ultimates that did 0 (a Venom Dancer's at C and B, a Beastcaller's at C, a Tempest Weaver's at B), a Pathfinder's Q and R that ended short of where a bow is fired from, and all Healer paths without Second Chance at B. There is one rule for it now instead of a list of exceptions, `SkillKit.keeps`: on Q, R and G what strikes a boss that stands gives way only to what strikes one too, from as far off as that class fights (`SkillKit.STAND`); an ultimate strikes; a Healer's R heals; whoever can bring the fallen back still can (an upgrade's own ultimate excepted); and where the class has a heal on its bar, so has the path (the guard gives it back). A crown's own moves are left alone, and so is every key a player set themselves. `tests/bar_worth_check` presses Q, R and G of every bar on the live server (`all`: S+ and up too). Four plays missed whoever they were aimed at, and those are repaired in `server/HunterLive/Plays`: a fence goes up through the foe you aim at (a guard's still stands before you), the first of three skipping landings is on them, six scattered landings overlap in the middle, and two crossing blades cross on them.
+
 `tests/class_ways_check` has a check for each. The pictures of the charged ground and of an Assassin who was there:
 `tools/vfx/flash_sheet ground`.
 
@@ -2752,7 +2754,31 @@ menu's row "The Hollow Steppe" (last under NEW). Files of its own: `server/Hunte
   `steppe_herd_check`, `steppe_drover_check`. How hard the Drover is: `drover_bout_check` (as `bellows_check`).
 - **Not built yet**: the walker (it only stands on the horizon).
 
-## 37. A childhood you play (30 December)
+## 37. The One That Got Away (a monster of your own, E to B, 30 December)
+
+Part 2 of `docs/EARLY_MID.md`. Every life is dealt one of twelve (`GotAwayWho.LIST`), never one of the last five lives'. It comes four
+times: it breaks in after a boss (E), leaves its marks and strikes (D), takes somebody of yours (C), and waits in its den (B).
+
+- **Who it is and when** (`Games/BitLeveling/GotAway.luau`, pure): `of(life)`, `look(life)` (writes nothing: for a child of eleven who sees
+  it far away), `due(life, gates, rank, plain)`. Never in the first two Gates, never in a Gate that gives a move (`inst.lesson.made`), one
+  thing about it in three Gates at the most (`EVERY`). All it knows is `life.ga` and `life.gaPast`; `clean` mends both.
+- **Its words, moves and body**: `GotAwayWho` (moves, answers, what is said), `GotAwayTales` (cards, chase, den, ends, weapon, trophy),
+  `Hunter/GotAwayKin`, `GotAwayPack`, `GotAwaySolids` (`tools/blender/mk_gotaway.py`; four looks each, one for each meeting).
+- **The fight** (`server/HunterLive/GotAway.luau`): moved by hand, one move of its row at a time, every blow marked first. The order is
+  fixed, so it can be learned. It counts how you beat it back (far, dodge, guard, friends) and the next meeting has the row's answer to that
+  in it. `TUNE` has its Health and blow for each meeting and difficulty: nothing from the Hunter, the kind of Gate or its twist.
+- **Its card, its chase and its den** (`GotAwayCards`, `Events/GotAway_Cards`, `server/HunterLive/GotAwayChase.luau`): story Gates
+  `ga_run_`, `ga_team_`, `ga_trade_`, `ga_den_<id>`. Alone and too late, or beaten: that person is lost for good. With help: only if you are
+  too late. The trade: they walk free, and it is a little stronger in its den. Nobody is lost at E or D. Leave or fall in its den: come back.
+- **What it pays** (`GA.over`): a B-rank weapon with its name (`Hunter/GotAwayItems`, designs from `tools/blender/gotaway_arms.py`), an
+  ordinary one of the life's own class if that one isn't, a thing for home (`Hunter/GotAwayThings`), a title for each of the three ends, a page.
+- **On the screen**: films in `client/GotAwayScenes.luau`; `client/GotAwayFight.luau` locks on to it on a phone and sees through what stands
+  between; the power cards wait (`PowerPick`, `away`). `boss.ask` is the line under its bar.
+- **Tests**: `got_away_check` (half a minute; `rules` for the first part alone). How hard it is: `tools/got_away_table <e|d|c|b> <who|all>
+  <difficulties|all> <classes|all> <hands> [level]`. To look at it: scenes `getaway_e`, `getaway_sign`, `getaway_d`, `getaway_c`, `getaway_b` with
+  `ID=nib` for `tools/ingame/play`; `ga_nib@in:ga_e` for `tools/front/cine`; states `gotaway-card`, `gotaway-den`, `gotaway-end`.
+
+## 38. A childhood you play (30 December)
 
 Three moments before twelve are walked, not read: a game in the street at five (tag, the ball, the floor is lava, the monster),
 the siren at eight (market street, school bus, moving day, the pool), a race at eleven (the bell, the tower, Lantern Night, the
@@ -2780,7 +2806,7 @@ last day of school). Which of the four comes is dealt by the life, and none a pl
   every child beside it.
 - **Fewer cards to read**: a year from four to eleven asks for one card on top of what must be told that year
   (`Childhood.BUDGET`), a walked year for none; one played tale instead of two (`Tales.SLOTS`), and one of the small cards of
-  `LifeLoops` every four years instead of two. About 18 plain cards to the license; `first_hour_check` allows 28.
+  `LifeLoops` in a whole childhood instead of one every other year. About 17 cards to the license; `first_hour_check` allows 28.
 - **Another version** is a table in `ChildhoodPlays.luau` and a card with as many choices as it has `ends`; the last ending
   asks for no mark. A play with a new kind of game needs a function in `client/ChildhoodPlays.luau` (`GAME`, `Plays.race`).
 - **To look at it**: mod menu, NEW, "A childhood you play"; `tools/ingame/play child_siren` (V=1..4, BACK=a|b|door),

@@ -1514,6 +1514,7 @@ function HunterLive.start(opts: any?)
 			-- jumped open over all of it. A press on them opens them all the same)
 			fight = ch ~= nil and ((tonumber(ch:GetAttribute("CombatUntil")) or 0) > Workspace:GetServerTimeNow() or HunterLive.helpNeeded == true or CombatHud.foesLeft(hud.s.dungeon)),
 			show = HunterLive.walking == true and hud.visible ~= false and hud.s.summary == nil and hud.s.lying == nil and not Cinematics.showing() and not (hud.s.dungeon and hud.s.dungeon.down),
+			away = type(hud.s.dungeon) == "table" and type(hud.s.dungeon.boss) == "table" and hud.s.dungeon.boss.away ~= nil, -- (GotAway)
 			count = function(id: string): number?
 				return ch and tonumber(ch:GetAttribute("Pow_" .. id))
 			end,
@@ -3713,6 +3714,7 @@ function HunterLive.start(opts: any?)
 		end
 	end
 	local function refreshTarget()
+		(require(script.Parent:WaitForChild("GotAwayFight")) :: any).step(hud.s.dungeon, monsters, target, setTarget, CombatInput.kind()) -- (this life's own monster stays in the picture)
 		if target and target.locked then
 			local _, rootPart = alive(target.model)
 			local ch = player.Character

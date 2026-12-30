@@ -380,10 +380,12 @@ function Gates.new(env: any): any
 				return err or "No Gate opened."
 			end
 			G.toRoom(who.target, "boss")
-			task.wait(0.4)
-			for _, m in table.clone(inst.rooms[#inst.rooms].monsters or {}) do
-				pcall(D.zero, m.hum)
+			local room = inst.rooms[#inst.rooms]
+			local t0 = os.clock()
+			while room.state == "wait" and not inst.done and os.clock() - t0 < 8 do
+				task.wait(0.25)
 			end
+			clearRoom(inst)
 			return nil, "A cleared Gate, with its two ways on"
 		end
 		local id = tostring(a.way)

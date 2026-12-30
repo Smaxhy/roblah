@@ -125,6 +125,20 @@ do
 	N.opened({})
 	check(card ~= nil and card.text ~= "", "one whose list never came still says something")
 
+	-- (the title screen is up: what a life brought waits for the life)
+	fresh()
+	local up = true
+	N.atTitle = function()
+		return up
+	end
+	N.gain({ text = "3 new outfit sets, up to C-rank: Vanguard Half-Plate (Wardrobe)" })
+	run(30)
+	local before = card
+	up = false
+	run(2)
+	check(before == nil and card ~= nil and string.find(card.text, "Vanguard Half-Plate", 1, true) ~= nil, "what a life brought isn't laid over the title; it comes with the life")
+	N.atTitle = nil
+
 	fresh()
 	fighting, plate = true, true
 	N.gain({ item = { name = "Frostwall Pavise", gearId = "x" }, money = 5 })

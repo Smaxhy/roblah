@@ -749,7 +749,9 @@ function Dungeon.install(L: any)
             if not inst.game then
                 boss.pressure,boss.guardState=require(script.Parent.GuardBreak).read(inst.boss,os.clock())
             end
-			boss.ask = if inst.ga then D.gotAway.ask(inst) else nil -- (under its bar: what will make it go)
+			if inst.ga then -- (under its bar: what will make it go. And client/GotAwayFight keeps it in the picture)
+				boss.ask, boss.away, boss.on = D.gotAway.ask(inst), inst.ga.row.id, inst.ga.step == "on"
+			end
 		end
 		local objective = "Clear the room"
 		local timer = nil
@@ -846,7 +848,7 @@ function Dungeon.install(L: any)
 				event = room.event, mid = room.mid, timer = timer,
 			} else nil,
 			place = inst.place,
-			way = if inst.way and D.ways then D.ways.view(inst) else nil, -- (what it was picked for: DungeonWays)
+			picked = if inst.way and D.ways then D.ways.view(inst) else nil, -- (what it was picked for: DungeonWays; `way` is where to go now)
 			objective = objective,
 			goal = if inst.goal and inst.goal.id ~= "clear" then { id = inst.goal.id, name = inst.goal.name, line = inst.goal.card, done = inst.goal.done, of = inst.goal.of } else nil,
 			boss = boss,
@@ -1155,6 +1157,7 @@ function Dungeon.install(L: any)
 			m.hum.Health = m.hum.MaxHealth
 		end
         m.dungeon = inst.id
+        m.gateRank = inst.rank -- (what it is worth is the Gate's: HunterLive/Progress)
         if not room.formation then
             room.formation=setmetatable({},{__mode="k"})
             -- (a hall's pack has a mind, server/HunterLive/PackMind; practice, a class trial and the street a break
@@ -4619,6 +4622,16 @@ function Dungeon.install(L: any)
 				end
 			end)
 			if okD then
+				if inst.exitPrompt then
+					inst.exitPrompt.MaxActivationDistance = 10 -- (EXIT asks at EXIT, a door at its door: never both)
+				end
+				-- (and its word is as big as their boards from anywhere in the hall: it lay over them from afar)
+				local word = ring:FindFirstChildOfClass("BillboardGui")
+				if word then
+					word.Size, word.StudsOffset = UDim2.fromScale(10, 3.6), Vector3.new(0, 7.8, 0)
+					word.DistanceLowerLimit = 26
+					word:AddTag("NearBoard")
+				end
 				return true
 			end
 			warn("[Dungeon] the doors of the ways on: " .. tostring(errD))
@@ -4882,6 +4895,9 @@ function Dungeon.install(L: any)
 		end
 		if S.fightOver and inst.host then
 			S.fightOver(inst.host.UserId) -- (all of them can be asked along again: server/Battles)
+		end
+		if inst.powers and L.powers.over then
+			L.powers.over(inst) -- (three cards nobody picked from don't stay over a Gate that is done)
 		end
 		if outcome == "won" and not inst.storyDef then
 			G.upAtEnd(inst)
@@ -5337,7 +5353,8 @@ function Dungeon.install(L: any)
 			local ok, err = pcall(function()
 				local gw = HW.state(life)
 				gw.gateTurns = if type(gw.gateTurns) == "table" then gw.gateTurns else {}
-				for _, id in Dungeon.Turns.assign(inst, spec.seed, gw.gateTurns, D.forceTurn) do
+				-- (a quiet Gate is quiet: no crowd shouting in it, no riddle)
+				for _, id in if inst.still and not D.forceTurn then {} else Dungeon.Turns.assign(inst, spec.seed, gw.gateTurns, D.forceTurn) do
 					table.insert(gw.gateTurns, id)
 				end
 				while #gw.gateTurns > 5 do
