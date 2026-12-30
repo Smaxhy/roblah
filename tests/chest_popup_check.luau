@@ -600,6 +600,36 @@ local function main()
 	check(screen() and screen():IsA("Frame") and string.find(words(), Format.moneyShort(3), 1, true), "a fight that comes to you makes it small")
 	Pop.close()
 	me.Character:SetAttribute("CombatUntil", 0)
+	-- a Gate's results are up: they are read first, and nothing lies on them
+	do
+		local function results(): any
+			local sg = h.wrap(h.roblox.Instance.new("ScreenGui"))
+			sg.Parent = pg
+			local plate = h.wrap(h.roblox.Instance.new("Frame"))
+			plate.Parent = sg
+			Layers.open(plate, { kind = "results" })
+			return function()
+				plate:Destroy()
+				sg:Destroy()
+				h.wait(0.8)
+			end
+		end
+		local close = results()
+		give(card({ money = 3 }))
+		local bare = screen()
+		give(card({ money = 3, list = { thing("Old Knife", nil, 1) } }))
+		local held = screen()
+		close()
+		check(bare == nil and held == nil and string.find(words(), "Old Knife", 1, true) ~= nil, "nothing lies on a Gate's results: a thing is shown once they are closed", words())
+		Pop.close()
+		give(card({ money = 3 }))
+		local up = screen() ~= nil
+		close = results()
+		h.wait(0.4)
+		check(up and screen() == nil, "and one that is up goes as they open")
+		close()
+		Pop.close()
+	end
 	-- it can't be drawn
 	local draw = Notices.pop
 	Notices.pop = function()

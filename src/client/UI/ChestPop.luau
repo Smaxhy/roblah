@@ -12,6 +12,8 @@
 	when it beats what you wear; the rest and the numbers counting up under it. Until you press it, or a few
 	seconds. IN A FIGHT, with monsters near, over a scene or a plate: one small line high on the screen
 	(HudSlots.prize: clear of every bar, button and warning), 2.5 seconds, and only EQUIP takes a press.
+	A GATE'S RESULTS ARE UP: nothing lies on them. They count the money and the crystals themselves; a thing to
+	wear or keep is shown once they are closed.
 ]]
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
@@ -397,7 +399,37 @@ local function count()
 	end
 end
 
+-- (behind a Gate's results: they are read first)
+local waits: any = nil
+local function results(): boolean
+	local top = Layers.top()
+	return top ~= nil and top.kind == "results"
+end
+local function after(card: any)
+	if #(card.list or {}) == 0 then
+		return -- (numbers alone: the results have them)
+	elseif waits then
+		Opened.join(waits, card)
+		return
+	end
+	waits = table.clone(card)
+	waits.list = table.clone(card.list)
+	task.spawn(function()
+		local t0 = os.clock()
+		while results() and os.clock() - t0 < 180 do
+			task.wait(0.25)
+		end
+		local held = waits
+		waits = nil
+		Pop.show(held)
+	end)
+end
+
 function Pop.show(card: any)
+	if results() then
+		after(card)
+		return
+	end
 	local fresh = P == nil or P.gui.Parent == nil
 	if fresh then
 		stop()
@@ -444,6 +476,12 @@ function Pop.show(card: any)
 					stop()
 				elseif now >= (me.lookAt or 0) then
 					me.lookAt = now + 0.1
+					if results() then
+						local held = me.card
+						stop()
+						after(held)
+						break
+					end
 					local W, H = screen()
 					-- (a fight came to you while it was up: it gets out of the way; a warning takes its place)
 					local moved = me.small and me.at ~= nil and me.at.line ~= warned()
