@@ -1205,6 +1205,10 @@ function Plays.race(X: any)
 		X.sound("play", "bell.ring", X.world(spots.b[1], spots.b[2], 6), { volume = 1.6 })
 		X.sleep(0.5)
 	end
+	if n == 3 then
+		X.say("me", words(X, "lose"), 1.9)
+		X.sleep(1.7)
+	end
 	X.decided(n, if n == 2 then "won" elseif n == 3 then "lost" else "quick")
 	X.fade(1, 0.25)
 	X.sleep(0.4)
@@ -1217,7 +1221,9 @@ function Plays.bell(X: any, n: number)
 	local spots, rival, pal = play.spots, W.a, W.b
 	local L = play.street.length
 	X.film(function()
-		local b = spots.b
+		-- (nobody rang it, up there: the two of you are still where they stopped)
+		local quiet = n == 3 and play.game == "climb"
+		local b = if quiet then spots.a else spots.b
 		local y = b[3]
 		local me = X.double(b[1] - 1.8, b[2] - 0.4)
 		if me then
@@ -1235,7 +1241,9 @@ function Plays.bell(X: any, n: number)
 		X.music("childhood", 40)
 		X.shot({ from = { b[1] + 1, b[2] - 12, h + 4 }, to = { b[1] + 0.6, b[2] - 10, h + 3.6 }, at = { b[1], b[2], h + 3 }, seconds = 5, fov = 46 })
 		X.fade(0, 0.35)
-		X.sound("play", "bell.ring", X.world(b[1], b[2], h + 6), { volume = 1.4 })
+		if not quiet then
+			X.sound("play", "bell.ring", X.world(b[1], b[2], h + 6), { volume = 1.4 })
+		end
 		X.sleep(0.5)
 		local ends = if n == 1 then "endA" elseif n == 2 then "endB" else "endC"
 		rival:say(words(X, ends, 1), 2.1)
