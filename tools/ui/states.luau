@@ -651,6 +651,22 @@ function States.work(h, tab: string, answer: any)
 	end, tab)
 	h.wait(0.8)
 end
+-- CITY STORIES, answered from here
+function States.stories(h, start: number?)
+	States.still(h)
+	local CS = h.require(h.clientRoot.CityStories)
+	CS.open(overlay(h), function(_, data)
+		if data and data.id then
+			return { ok = true, name = "The last table", who = "Mrs. Gil", n = 3, total = 6, here = true, place = "Market", text = "She sets two bowls down. One of them is for somebody who hasn't come in for nine years. 'Sit,' she says. 'It gets cold.'", choices = { "Sit down and eat with her", "Ask who the second bowl is for", "Say you can't stay, and leave the money for both" } }
+		end
+		return { ok = true, list = { { name = "The last table", place = "Market", n = 3, total = 6 }, { name = "Side B", place = "Plaza", n = 1, total = 6 } } }
+	end, function() end, function() end, start)
+	h.wait(0.8)
+end
+function States.storiesOff(h)
+	h.require(h.clientRoot.CityStories).close()
+	h.wait(0.3)
+end
 function States.workOff(h)
 	h.press("Close")
 	h.wait(0.3)
@@ -4495,6 +4511,59 @@ local STATES = {
 		end,
 	},
 	{
+		name = "rankings",
+		note = "Rankings: the best lives, with a long name, a huge number and you among them.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.closeSheets()
+			clearCards(h)
+			local entries = {}
+			for i, e in {
+				{ "Maximiliane Hohenfels-Oberkirch", "A Monarch's last heir, aged 118", 9999999999999, "999.9 quadrillion" },
+				{ "Seo-yun Cheon", "S-rank Hunter, aged 96", 48200000, "48.2 million" },
+				{ "Tester", "Fighter, aged 41", 1250000, "1.25 million", true },
+				{ "Bo", "Baker, aged 87", 940, "940" },
+			} do
+				entries[i] = { rank = i, name = e[1], life = e[2], title = if i == 1 then "The One Who Stayed" else nil, value = e[3], display = e[4], you = e[5], patron = i == 2 }
+			end
+			local real = h.actions.loadLeaderboard
+			h.actions.loadLeaderboard = function(id, done)
+				done({ id = id, desc = "The lives that scored highest, of everybody who plays.", unit = "points", entries = entries })
+			end
+			h.actions.openRankings()
+			h.wait(0.8)
+			h.actions.loadLeaderboard = real
+			h.assert(h.findText("SEO-YUN CHEON") ~= nil, "no names on the board")
+		end,
+		after = function(h)
+			h.closeSheets()
+		end,
+	},
+	{
+		name = "duels",
+		note = "Duels: a friend you can fight, one who plays rough, one who can't now, a long name.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.closeSheets()
+			clearCards(h)
+			local real = h.actions.loadDuelTargets
+			h.actions.loadDuelTargets = function(done)
+				done({
+					{ userId = 1, name = "Maximiliane Hohenfels-Oberkirch", character = "Seo-yun Cheon, B-rank Berserker, aged 34" },
+					{ userId = 2, name = "Kestrel", character = "Doyun Baek, aged 22", rough = true },
+					{ userId = 3, name = "Bo", blocked = "They are in a Gate right now." },
+				})
+			end
+			h.actions.openDuels()
+			h.wait(0.8)
+			h.actions.loadDuelTargets = real
+			h.assert(h.has("Challenge"), "nobody to challenge")
+		end,
+		after = function(h)
+			h.closeSheets()
+		end,
+	},
+	{
 		name = "store",
 		note = "The store (only where it's open).",
 		run = function(h)
@@ -6458,6 +6527,27 @@ local STATES = {
 			h.wait(0.4)
 			h.assert(h.findText("Change its name or logo") ~= nil and L ~= nil, "a leader can't change the logo")
 			h.assert(h.findText("Guild level 2") ~= nil and h.findText("26 more deeds") ~= nil, "it doesn't say how far the guild is")
+		end,
+	},
+	-- CITY STORIES (client/CityStories): the list, and a part of one with its choices
+	{
+		name = "stories",
+		note = "City stories: one you are in, one not begun.",
+		pack = "BitLeveling",
+		after = States.storiesOff,
+		run = function(h)
+			States.stories(h)
+			h.assert(h.findText("Go on") ~= nil, "no story to go on with")
+		end,
+	},
+	{
+		name = "stories-part",
+		note = "City stories: a part of one, with three choices.",
+		pack = "BitLeveling",
+		after = States.storiesOff,
+		run = function(h)
+			States.stories(h, 1)
+			h.assert(h.has("Option3"), "no choices")
 		end,
 	},
 	-- HUNTER WORK (client/WorkBoards), its five pages, with the longest reasons, big numbers and long

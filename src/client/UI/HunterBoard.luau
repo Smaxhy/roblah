@@ -311,7 +311,7 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 		clear()
 		local list = liveList or {}
 		if #list == 0 then
-			Kit.empty(body, "Gates open in the city right now go here. It is quiet at the moment.", 1, "gate", "live")
+			Kit.empty(body, "It is quiet in the city. The next Gate that opens shows up here.", 1, "gate", "live")
 			return
 		end
 		for i, s in list do
