@@ -13,10 +13,11 @@ local Workspace = game:GetService("Workspace")
 local ClearView = require(script.Parent:WaitForChild("ClearView")) :: any
 
 local Look = {}
-Look.RAIN = 900 -- (drops a second round the lens; a phone gets half)
+Look.RAIN = 800 -- (drops a second round the lens, twice: client/Graphics gives a phone four in ten of them)
 
 local V = Vector3.new
 local PALE = Color3.fromRGB(206, 224, 244) -- art: water thrown up
+local RING = Color3.fromRGB(104, 128, 158) -- art: a ring on dark water, no brighter than the sky in it
 local DROP = Color3.fromRGB(196, 212, 234) -- art: a drop of rain
 
 local function make(className: string, props: any, parent: Instance?): any
@@ -77,14 +78,16 @@ function Look.start(X: any)
 	pcall(ClearView.own, X.place)
 	if X.play.sky == "rain" then
 		pcall(function()
-			local p = make("Part", { Name = "Rain", Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, Transparency = 1, Size = V(60, 1, 60) }, X.folder)
+			local p = make("Part", { Name = "Rain", Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, Transparency = 1, Size = V(42, 1, 42) }, X.folder)
 			-- (long thin lines, falling a little aslant: Squash above 0 is thin and tall)
-			make("ParticleEmitter", {
-				Name = "Drops", Texture = "rbxasset://textures/particles/sparkles_main.dds", Rate = if X.touch then Look.RAIN / 2 else Look.RAIN,
-				Lifetime = NumberRange.new(0.42, 0.55), Speed = NumberRange.new(96, 118), EmissionDirection = Enum.NormalId.Bottom, SpreadAngle = Vector2.new(3, 3),
-				Acceleration = V(6, 0, 0), Size = NumberSequence.new(0.4), Squash = NumberSequence.new(3.2), Orientation = Enum.ParticleOrientation.VelocityParallel,
-				Color = ColorSequence.new(DROP), Transparency = NumberSequence.new(0.45), LightEmission = 0.2, LightInfluence = 0.8,
-			}, p)
+			for k = 1, 2 do
+				make("ParticleEmitter", {
+					Name = "Drops" .. k, Texture = "rbxasset://textures/particles/sparkles_main.dds", Rate = Look.RAIN,
+					Lifetime = NumberRange.new(0.42, 0.55), Speed = NumberRange.new(96, 118), EmissionDirection = Enum.NormalId.Bottom, SpreadAngle = Vector2.new(3, 3),
+					Acceleration = V(6, 0, 0), Size = NumberSequence.new(if k == 1 then 1 else 0.7), Squash = NumberSequence.new(5), Orientation = Enum.ParticleOrientation.VelocityParallel,
+					Color = ColorSequence.new(DROP), Transparency = NumberSequence.new(0.4), LightEmission = 0.2, LightInfluence = 0.4,
+				}, p)
+			end
 			L.rain = p
 		end)
 		L.bed = X.sound("bed", "amb.rain", { volume = 1, fadeIn = 0.8 })
@@ -93,7 +96,7 @@ end
 
 -- one foot in a puddle: a ring that runs out over the water, drops, a splash
 local function splash(X: any, at: Vector3, big: number)
-	X.fx("shockRing", V(at.X, X.at.Position.Y + 0.12, at.Z), PALE, 2.6 * big, { r0 = 0.5, dur = 0.55, width = 0.16, thick = 0.04 })
+	X.fx("shockRing", V(at.X, X.at.Position.Y + 0.12, at.Z), RING, 2.2 * big, { r0 = 0.5, dur = 0.55, width = 0.16, thick = 0.04 })
 	X.fx("dust", V(at.X, X.at.Position.Y + 0.3, at.Z), 0.7 * big, 5, PALE)
 	X.sound("play", "water.splash", at, { volume = 0.35 * big, pitch = 1.35 })
 end
@@ -145,7 +148,7 @@ function Look.step(X: any, dt: number)
 			local p = L.puddles[math.random(1, #L.puddles)]
 			if (p.at - cam.CFrame.Position).Magnitude < 70 then
 				local a, d = math.random() * math.pi * 2, math.random() * p.r * 0.8
-				X.fx("shockRing", V(p.at.X + math.cos(a) * d, X.at.Position.Y + 0.1, p.at.Z + math.sin(a) * d), PALE, 0.9, { r0 = 0.1, dur = 0.4, width = 0.07, thick = 0.03 })
+				X.fx("shockRing", V(p.at.X + math.cos(a) * d, X.at.Position.Y + 0.1, p.at.Z + math.sin(a) * d), RING, 0.9, { r0 = 0.1, dur = 0.4, width = 0.07, thick = 0.03 })
 			end
 		end
 	end

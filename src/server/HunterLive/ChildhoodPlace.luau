@@ -58,7 +58,7 @@ function THING.stall(b, t)
 		b.put(m, false, "Tray", V(2.7, 0.9, 3), f * CFrame.new(-3.6 + i * 2.9, 3.85, -0.7), ware[i + 1], M.SmoothPlastic, "stall_tray")
 	end
 	b.put(m, false, "Cloth", V(10.2, 2.2, 0.2), f * CFrame.new(0, 2.1, -2.6), tone:Lerp(rgb(240, 232, 214), 0.4), M.Fabric)
-	local lamp = b.put(m, false, "StallLamp", V(0.9, 1.3, 0.9), f * CFrame.new(-3.6, 7.2, -2.4), rgb(255, 196, 120), M.Neon)
+	local lamp = b.put(m, false, "StallLamp", V(0.9, 1.3, 0.9), f * CFrame.new(-3.6, 7.2, -2.4), rgb(255, 196, 120), M.Neon, "paper_lantern")
 	b.light(lamp, rgb(255, 196, 124), 18, 1.1)
 	for _, px in { -5.6, 5.6 } do
 		for _, pz in { -2.7, 2.7 } do
