@@ -253,7 +253,7 @@ function HighCity.raise(parent: Instance, spec: any, o: any?): any
 		return -T + T * 0.62 * math.clamp((r - SLOPE) / (FAR - SLOPE), 0, 1.12)
 	end
 	local at = { n = -(hz + 20), quay = -(hz + 80), river = -(hz + 110), bank = -(hz + 141), e = hx + 20, w = -(hx + 20), s = hz + 20, ax = 10, wz = -20, ez = 14 }
-	city.river = -at.river + 6
+	city.river, city.air = -at.river + 6, 46 + lift
 
 	-- ── the sky, all the way round ──
 	local n = Q.sides
@@ -544,6 +544,10 @@ function HighCity.raise(parent: Instance, spec: any, o: any?): any
 	tower(wx - 2, 96, 36, 36, rise(12), { steps = 2, wall = C(200, 186, 168), crown = C(255, 206, 140), mast = 12 })
 	tower(wx - 50, 92, 32, 34, rise(-40), { plain = true, green = true })
 	tower(wx - 6, -47, 36, 26, rise(-72), { wall = C(178, 142, 122), green = true })
+	-- (across the park, with the sky between them: what the bedroom looks at)
+	tower(wx - 100, 12, 25, 27, rise(14), { wall = C(206, 194, 176), glass = GLASS[1], steps = 2, crown = C(255, 214, 150), mast = 10 })
+	tower(wx - 92, -56, 27, 27, rise(24), { wall = C(140, 152, 170), glass = GLASS[2], sheer = true, crown = C(190, 222, 255), mast = 9 })
+	tower(wx - 104, 52, 24, 26, rise(-6), { wall = C(196, 158, 134), green = true })
 	tower(-34, at.s + 34, 40, 38, rise(26), { plain = true, mast = 14 })
 	tower(34, at.s + 36, 38, 40, rise(-8), { plain = true, steps = 2 })
 	tower(ex, 112, 36, 36, rise(-30), { plain = true, pad = true })
@@ -1059,7 +1063,7 @@ function HighCity.step(city: any, now: number, move: any?)
 			else
 				-- (slowly round the whole city, from the west to the east past your windows)
 				local a = now * 0.0105 - 0.6
-				at = CF(math.sin(a) * 196, 44 + 3 * math.sin(now * 0.11), -math.cos(a) * 196) * CFrame.Angles(0, -a, 0)
+				at = CF(math.sin(a) * 196, city.air + 3 * math.sin(now * 0.11), -math.cos(a) * 196) * CFrame.Angles(0, -a, 0)
 			end
 			for _, e in m.body do
 				local cf = at * e.off

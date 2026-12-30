@@ -1,5 +1,5 @@
 -- Home, high over the city: the evening comes while you stand in the hall, then on the terrace, then in the bedroom.
--- HOME=home_apartment (or home_officetel) for another one; HOUR=12 to begin at noon
+-- HOME_ID=home_apartment (or home_officetel) for another one; HOUR=12 to begin at noon
 local process = require("@lune/process")
 local home = process.env.HOME_ID or "home_penthouse"
 local from = tonumber(process.env.HOUR or "17.4")
@@ -11,7 +11,7 @@ local function stand(K: any, x: number, y: number, z: number)
 	K.body().CFrame = K.h.roblox.CFrame.new(at.X + x, at.Y + y, at.Z + z)
 end
 return {
-	seconds = 21, warm = 1.5, seed = 5, far = 640,
+	seconds = 23, warm = 1.5, seed = 5, far = 640,
 	hunter = { first = "Rowan", class = "fighter", gender = "m", age = 27, preset = "typicalB" },
 	place = { setup = function(K)
 		K.life.home = { id = home }
@@ -45,15 +45,12 @@ return {
 		end },
 		{ t = 15.6, look = { yaw = 90, pitch = -8, pace = 9 } },
 		{ t = 19, call = function(K)
-			local HV = K.h.require(K.h.clientRoot.HighView)
 			K.S.HunterLive.homes.leave(K.me)
-			K.h.dm:GetService("RunService")
 			print("  LEFT")
-			local _ = HV
 		end },
-		{ t = 20.6, call = function(K)
-			local HV = K.h.require(K.h.clientRoot.HighView)
-			print("  OUTSIDE", HV.city())
+		{ t = 20.4, look = { yaw = 180, pitch = -6, pace = 9 } },
+		{ t = 21.6, call = function(K)
+			print("  OUTSIDE (nil: the city of the window is gone)", K.h.require(K.h.clientRoot.HighView).city())
 		end },
 	},
 }
