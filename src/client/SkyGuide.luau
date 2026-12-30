@@ -247,7 +247,8 @@ function Guide.step(now: number, eye: Vector3, look: Vector3, me: Vector3?)
 	for k, a in arrows do
 		local d = (k - 1) * GAP + 8 + (now * 7) % GAP
 		local at = V(me.X, 0, me.Z) + dir * d
-		local show = d < st.far - 3 and (ground ~= nil and Land.at(Land.of(at)) == I)
+		local ax, _, az = Land.of(at)
+		local show = d < st.far - 3 and (ground ~= nil and Land.at(ax, az) == I)
 		if not ground and k == 1 and to then
 			at = V(me.X, 0, me.Z) + dir * 5
 			show = true
