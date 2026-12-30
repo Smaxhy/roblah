@@ -4457,6 +4457,8 @@ function HunterLive.start(opts: any?)
 	ShiftLock.start({ menuOpen = menuOpen, away = function(): boolean
 		return hud.summaryFrame ~= nil or (hud.downPlate ~= nil and hud.downPlate.Visible) or (require(script.Parent.UI:WaitForChild("ChestPop")) :: any).up()
 			or (require(script.Parent:WaitForChild("WorkBoards")) :: any).cardUp()
+			-- (a phone held upright: a notice is as wide as the screen and lay across half of the button)
+			or (hud.screen ~= nil and hud.screen.X < 700 and Alerts.count() > 0)
 	end })
 	local function controlsChanged()
 		PlayerCamera.fx.fov = Binds.opt("fovFx") ~= false
