@@ -850,6 +850,10 @@ function Dungeon.install(L: any)
 		end
 		if inst.forest and D.red then
 			D.red.view(inst, player, out)
+		else
+			D.wayMark = D.wayMark or require(script.Parent:WaitForChild("WayMark"))
+			local okW, way = pcall(D.wayMark.of, D, inst, player, room)
+			out.way = okW and way or nil -- (where to go now: client/WayMark)
 		end
 		return out
 	end

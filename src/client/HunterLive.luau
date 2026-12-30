@@ -94,6 +94,11 @@ local RED = Theme.tint.red
 local PING = "rbxasset://sounds/electronicpingshort.wav"
 local SLASH = "rbxasset://sounds/swordslash.wav"
 
+-- (a Gate's street as a sentence of its own: "the 2nd Ave crossing" -> "At the 2nd Ave crossing. ")
+local function whereIs(label: any): string
+	local at = tostring(label or "")
+	return if at == "" then "" else "At " .. at .. ". "
+end
 local function v3(t: any): Vector3
 	return Vector3.new(t[1], t[2], t[3])
 end
@@ -1482,6 +1487,23 @@ function HunterLive.start(opts: any?)
 	end
 	-- (every frame: small while something swings at you, gone in a scene, under a Gate's results and
 	-- while you're down)
+	-- (where to go now, when there is nothing to fight right here: client/WayMark)
+	local wayFoe: any = { at = nil, look = 0 }
+	function HunterLive.stepWay(dt: number)
+		local ch = player.Character
+		local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local gate = hud.s.dungeon
+		wayFoe.look += dt
+		if wayFoe.look > 0.3 then
+			wayFoe.look = 0
+			local left = gate and type(gate.room) == "table" and tonumber(gate.room.left) or 0
+			wayFoe.at = if root and left > 0 then HunterLive.farFoe(root.Position, 44) else nil
+		end
+		(require(script.Parent:WaitForChild("WayMark")) :: any).step(dt, {
+			root = root, way = gate and gate.way, foe = wayFoe.at,
+			on = gate ~= nil and HunterLive.walking == true and root ~= nil and hud.s.summary == nil and hud.s.lying == nil and not gate.down and not Cinematics.showing(),
+		})
+	end
 	function HunterLive.stepPowers(dt: number)
 		local ch = player.Character
 		HunterLive.powers:step(dt, {
@@ -1498,6 +1520,7 @@ function HunterLive.start(opts: any?)
 		PowerFx.step();
 		(require(script.Parent.GearFx) :: any).step()
 		HunterLive.stepDown(dt)
+		HunterLive.stepWay(dt)
 	end
 	-- a number keeps clear of a title across the screen
 	CombatWorld.titles = function()
@@ -1507,6 +1530,7 @@ function HunterLive.start(opts: any?)
 	hud.sayAt = function()
 		return HunterLive.powers:clear()
 	end
+	hud.lessonTop = (require(script.Parent.UI:WaitForChild("FirstTips")) :: any).lessonTop
 	-- DOWN IN A GATE: who can get to you and how far they are, or that somebody is at it now, a few times
 	-- a second (the plate: UI/CombatHud setHelp). Where you lie is the Gate's word: your own body is no guide
 	local helping: any = nil -- { name, at, hold }: the prompt over you is being held
@@ -3152,6 +3176,7 @@ function HunterLive.start(opts: any?)
 		-- (the dungeon message says it too: one line, whichever comes first)
 		if os.clock() - lastClear > 2 then
 			lastClear = os.clock()
+			hud:hush(true)
 			Notices.fight({ rank = 1, title = "ROOM CLEARED", sub = "The way on is open.", color = K.heal, hold = 1.8 })
 			-- (vfx) a golden wave out from you
 			local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
@@ -3561,6 +3586,20 @@ function HunterLive.start(opts: any?)
 		end
 		return false
 	end
+	-- (the nearest foe's place when it is further off than `studs`; nil: one is right here, or there is none)
+	function HunterLive.farFoe(from: Vector3, studs: number): Vector3?
+		local best, far = nil, 400
+		for model in monsters do
+			local _, at = alive(model)
+			if at and model ~= player.Character and model:GetAttribute("Tame") ~= true then
+				local d = (at.Position - from).Magnitude
+				if d < far then
+					best, far = at.Position, d
+				end
+			end
+		end
+		return if far > studs then best else nil
+	end
 	-- the nearest thing in front of you (`skip`: not this one)
 	local function pickTarget(skip: any?): any
 		local ch = player.Character
@@ -3692,6 +3731,7 @@ function HunterLive.start(opts: any?)
 			gate = inside,
 			near = nearest ~= nil,
 			fight = inside and type(room) == "table" and (tonumber(room.left) or 0) > 0,
+			uses = hud.uses, -- (which keys your hands already know)
 			points = type(prog) == "table" and tonumber(prog.available) or 0,
 			-- (a subclass can be chosen: Hunter Level 12 and 4 points; the UPGRADE pill is up)
 			choose = type(prog) == "table" and prog.classKey ~= nil and prog.sub == nil and (tonumber(prog.level) or 0) >= 12 and (tonumber(prog.available) or 0) >= 4,
@@ -4225,7 +4265,8 @@ function HunterLive.start(opts: any?)
 							red = best.red == true,
 							danger = best.broke == true or best.red == true,
 							canRespond = true,
-							text = string.format("%s%s", tostring(best.label or ""), if best.headline then ". " .. tostring(best.headline) else ""),
+							-- (where, once, and what to do: the news line names the place again and told a Hunter to keep away)
+							text = whereIs(best.label) .. (if best.broke then "Monsters are out in the street." elseif best.red then tostring(best.headline or "") else "Walk up to it to go in."),
 						})
 					else
 						-- none near: the tracker points the way to the nearest one open anywhere in
