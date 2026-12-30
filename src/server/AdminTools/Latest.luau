@@ -17,6 +17,7 @@
 	carnival the Night Carnival's story: the card it stands at, or the card of one of its two Gates (Games/BitLeveling/Carnival)
 	childhood  one of the three walked moments of a childhood, for a life of any age (Games/BitLeveling/Childhood,
 	         HunterLive/Childhood)
+	gotAway  the one that got away: its first coming, its signs, its strike, its card and its den (HunterLive/GotAway)
 	down     you go down, or whoever stands nearest does: the clock, the ring, and being helped up (HunterLive/Downed)
 	The stories you play and the glowing cards are ordinary cards: `catalog` lists them, and the menu
 	starts them with the op every card is started with (event).
@@ -378,6 +379,46 @@ function Latest.new(env: any): any
 			return err
 		end
 		return nil, "It begins on your life screen" .. (if live(who) then ": press LIFE." else ".")
+	end
+
+	-- the one that got away (HunterLive/GotAway): a Gate where it comes at once, or its cards. id: which of the
+	-- twelve ("next": the one after this life's), else the one this life has
+	L.tests.gotAway = true
+	function ops.gotAway(who: any, a: any): (string?, string?)
+		local GA, HL, life = sim.pack.gotAway, S.HunterLive, who.data.life
+		local D = HL and HL.dungeons
+		if not (GA and D and D.gotAway) then
+			return "The city isn't running."
+		elseif (life.age or 0) < 12 then
+			return "It comes to a Hunter with a license. Be twelve or older first."
+		end
+		env.tools.gates.leaveOld(who.target)
+		env.clearBusy(life)
+		life.queue = {}
+		local to = if GA.MENU[a.to] then a.to else "e"
+		local row = GA.menu(life, to, a.id, D.gotAway.gatesOf(life))
+		local rank = GA.MENU[to].rank
+		if (env.rankOf(life) or 0) < rank then
+			env.Admin.lifeOps.rank(life, { rank = rank }, { player = who.target, session = who.session, data = who.data })
+			env.clearBusy(life)
+			life.queue = {}
+		end
+		if to == "c" or to == "den" then
+			GA.person(sim, life)
+			local report, err = sim:forceEvent(life, GA.cardId(life, if to == "c" then "c" else "b"))
+			if not report then
+				return err
+			end
+			return nil, row.name .. ": the card is waiting in your life."
+		end
+		local err = select(1, env.tools.gates.ops.gateIn(who, { rank = rank, goal = "clear", layout = "linear", turn = nil }))
+		local inst = D.of(who.target)
+		if err or not inst then
+			return err or "The Gate won't open."
+		end
+		inst.gaPlan = { player = who.target, life = life, what = if to == "d" then "strike" else to }
+		env.tools.gates.toRoom(who.target, if to == "e" then "boss" else 2)
+		return nil, row.name .. (if to == "e" then ": it comes when this Gate's boss is down." elseif to == "sign" then ": its marks are in this hall once it is clear." else ": it strikes when half of this hall is down.")
 	end
 
 	-- the Measure, act one: from its first card, from the way in, at the Weigher himself, or as the raid

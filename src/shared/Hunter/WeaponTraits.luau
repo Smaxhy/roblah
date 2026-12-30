@@ -139,6 +139,15 @@ T.WEAPON = {
 	morning_bell = "secondbell", halo_crescent = "banner", morning_dew_wand = "answer", sunbird_feather_fan = "armslength",
 	snow_lotus_staff = "rime", blossom_parasol = "drinker", sanctum_rod = "overflow", stillwater_scepter = "clearmind",
 	jr_lamplight_vessel = "mercy",
+	-- won on Kettlehorn (Hunter/WeaponsMore)
+	long_beat = "threefold", pane_captains_glaive = "lastlight", lowharbor_hooks = "redthread", eel_spine_bow = "ricochet",
+	last_breath = "patience", last_lamp = "lastlight",
+	-- and from the Measure (Hunter/Measure/Arms)
+	mz_longbeam = "opengate", mz_even_ground = "answer", mz_two_grains = "redthread", mz_plumbline = "farsight",
+	mz_awake_orb = "afterimage", mz_true_bell = "banner", ml_last_word = "carry", ml_closed_book = "lastlight",
+	ml_two_nibs = "carry", ml_strike_out = "armslength", ml_open_page = "clearmind", ml_reading_lamp = "clearmind",
+	mk_dead_weight = "ironroot", mk_white_ground = "armslength", mk_two_cuts = "blindside", mk_straight_down = "secondbell",
+	mk_crown_shard = "moons", mk_cut_loose = "overflow",
 }
 
 for id, trait in Gate.TRAIT_OF do

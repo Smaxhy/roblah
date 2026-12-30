@@ -127,16 +127,19 @@ function Secrets.install(X: any): any
 			ring.Transparency = 0.75
 			s.lights[k] = { p = ball, ring = ring, at = p.Position, t = 0, def = def, words = words(ball, def.name, def.color, 60) }
 		end
-		X.say(inst, "There's a hollow under it, and two lights. They won't both last: take one.", "party")
+		X.say(inst, if inst.secretBoth then "There's a hollow under it, and two lights. Nobody has written down that you can only take one." else "There's a hollow under it, and two lights. They won't both last: take one.", "party")
 		room.secretSeen = true
 	end
 	local function take(inst: any, s: any, room: any, k: number)
-		s.state = "gone"
+		-- (inst.secretBoth: in a hall on no map both are yours, one after the other: DungeonWays)
+		local l1 = s.lights[k]
+		s.state = if inst.secretBoth and not s.took then "open" else "gone"
 		s.took = if k == 1 then "gold" else s.b
 		local L = room.layout
-		for _, l in s.lights do
+		for _, l in if s.state == "open" then { l1 } else s.lights do
 			l.p:Destroy()
 			l.ring:Destroy()
+			l.off = true
 		end
 		X.say(inst, s.lights[k].def.line, "party")
 		if k == 1 then
@@ -194,7 +197,7 @@ function Secrets.install(X: any): any
 			for _, p in here do
 				d = math.min(d, flat(p, l.at))
 			end
-			l.t = if d <= 3 then l.t + dt else 0
+			l.t = if d <= 3 and not l.off then l.t + dt else 0
 			if l.t >= Secrets.TAKE then
 				take(inst, s, room, k)
 				return

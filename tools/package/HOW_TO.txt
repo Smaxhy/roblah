@@ -38,6 +38,8 @@ HOW TO TEST IT, FROM START TO END (about 30 minutes)
      the Move (E), your second the Power (R), your fourth the Guard (T), your sixth the Ultimate (G).
      Then press GET MY LICENSE.
   3. Press ENTER CITY. Walk into a Gate of your rank, clear it, and look at what you got.
+     A cleared Gate has two ways on: two doors beside EXIT, and the same two as cards on the results.
+     Each says what is in there and what it pays. Press one and you are in it.
      MY LIFE brings you back to your life at any time.
   4. Press the ` key (under Esc) or the MOD button: the mod menu. Its page "New" starts the
      newest things with one press, so you don't have to wait for the right age or for luck:
@@ -49,6 +51,8 @@ HOW TO TEST IT, FROM START TO END (about 30 minutes)
                                       stair" walks you to it, "The boss" puts you in front of it. "Broken", "Seated" and "Let go" show the year after each, "Next life" the wall with your name
                                       on a stone in the plaza. After "Let go" a Monarch comes once a day: hold FORM
                                       at a boss ("Call again" lets another one come)
+        A Gate opens a move           the first hall gives E, R, T or G, with a stone one to try it on
+        The ways on                   the two doors of a cleared Gate, or straight into one of the fifteen kinds
         The rank exams                the walked tests for D, C and B rank, each against a Hunter of its own
         Stories you play              you talk, look around, hold on, choose in time
         Somebody in the street        walk up to the person with the blue "!"

@@ -140,7 +140,7 @@ local function hero(id: string, o: any?)
 		end
 	end
 	assert(w, "nobody has " .. id)
-	rig.dress({ class = w.class, rank = 6, kind = "best", up = 0, weapon = Weapons.gearId(w.id, 1, false), stats = o and o.stats, unspent = o and o.stats ~= nil })
+	rig.dress({ class = w.class, rank = 6, kind = "best", up = 0, weapon = Weapons.gearId(w.id, 1, false), stats = o and o.stats, unspent = o and o.stats ~= nil, green = o and o.bare })
 	for _ = 1, 3 do
 		env.tick(0.5)
 	end
@@ -490,7 +490,8 @@ for _, tr in Traits.LIST do
 	check(ok and a == true, string.format("%-15s %s (%s)", tr.name, if ok then b else tostring(a), w.name), if ok then a else "error")
 end
 do
-	local w = hero("grudge", { stats = 0.12 })
+	-- (nothing worn: the eleven sets out of the Gates carry enough of a stat by now to meet a weapon on their own)
+	local w = hero("grudge", { stats = 0.12, bare = true })
 	local sheet = PW.sheet(rig.life)
 	check(sheet.weapon.short > 0 and sheet.weapon.traitRank == 0 and X.of(player, rig.life) == nil, "short of what the weapon asks, its passive sleeps (" .. w.name .. ")")
 end
