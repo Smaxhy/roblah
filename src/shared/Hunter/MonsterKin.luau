@@ -529,9 +529,8 @@ for _, Carnival in { require(script.Parent:WaitForChild("CarnivalKin")) :: any, 
 	end
 end
 
--- THE HOLLOW STEPPE'S (Hunter/SteppeKin), the same way
-do
-	local Steppe = require(script.Parent:WaitForChild("SteppeKin")) :: any
+-- THE HOLLOW STEPPE'S (Hunter/SteppeKin) and THE ONES THAT GOT AWAY (Hunter/GotAwayKin), the same way
+for _, Steppe in { require(script.Parent:WaitForChild("SteppeKin")) :: any, require(script.Parent:WaitForChild("GotAwayKin")) :: any } do
 	for _, name in { "STYLE", "FAMILIES", "KINDS", "FOES", "HOME", "TROPHY" } do
 		for k, v in Steppe[name] do
 			MonsterKin[name][k] = v

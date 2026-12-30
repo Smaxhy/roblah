@@ -2040,6 +2040,9 @@ WorldSfx.BESTIARY_FAMILY = {
 	marionettes = "golem", anglers = "aquatic", skyrays = "flier", masques = "undead", rimemoths = "insect",
 	orreries = "golem", gourdlings = "plant", driftjellies = "slime", totems = "golem", woolhorns = "beast",
 	foldwings = "flier", glimmersnails = "slime", gremlins = "goblinoid", carnival = "golem", carnival_cast = "golem", steppe_cast = "undead",
+	-- (the ones that got away, Hunter/GotAwayKin)
+	ga_latchkey = "beast", ga_threecount = "giant", ga_thankyou = "giant", ga_shears = "insect", ga_sayagain = "flier", ga_doorstep = "golem", ga_sevenlights = "beast",
+	ga_raincoat = "reptile", ga_nobody = "golem", ga_tumbledown = "plant", ga_nib = "goblinoid", ga_sunday = "beast",
 }
 local FAMILY_WORDS = {
 	{ "goblin", "goblinoid" }, { "kobold", "goblinoid" }, { "gremlin", "goblinoid" }, { "orc", "orc" }, { "elf", "elf" },
