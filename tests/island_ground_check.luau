@@ -420,14 +420,34 @@ for _, spec in { { "saltwind", "SaltwindIsland" }, { "jeju", "Jeju" }, { "kettle
 	-- the arena is flat for its fight
 	local base = land.floor(boss[1], boss[2])
 	local flat, all = 0, 0
-	for a = 0, 23 do
+	-- (Old Bellows is fought on stones that stand in a lake of lava, not on a round floor: every point of every one
+	-- of them must lie on one level, not only most; how they move is tests/island_lava_check)
+	local Lava = if id == "kettlehorn" then require("../src/shared/Games/BitLeveling/LavaRules") else nil
+	if Lava then
+		local stones, off = 0, 0
+		for _, q in Lava.HEXES do
+			if q.kind == "floor" then
+				stones += 1
+				for a = 0, 5 do
+					for _, r in { 0, 6, 11 } do
+						local y = land.floor(q.x + math.cos(a / 6 * math.pi * 2) * r, q.z + math.sin(a / 6 * math.pi * 2) * r)
+						off += if math.abs(y - base) <= 0.5 then 0 else 1
+					end
+				end
+			end
+		end
+		check(stones >= 16 and off == 0, string.format("the %d stones of the boss's arena lie on one level", stones), off)
+	end
+	for a = 0, if Lava then -1 else 23 do
 		for r = 10, if id == "saltwind" then 92 else 84, 12 do
 			all += 1
 			local y = land.floor(boss[1] + math.cos(a / 24 * math.pi * 2) * r, boss[2] + math.sin(a / 24 * math.pi * 2) * r)
 			flat += if math.abs(y - base) <= 2.5 then 1 else 0
 		end
 	end
-	check(flat / all > 0.85, string.format("the boss's arena is flat (%d%%)", flat / all * 100))
+	if not Lava then
+		check(flat / all > 0.85, string.format("the boss's arena is flat (%d%%)", flat / all * 100))
+	end
 	-- how much of the island you can get to before the finale
 	local n = 0
 	for _ in shut do

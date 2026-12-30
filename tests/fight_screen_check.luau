@@ -91,6 +91,7 @@ local function body()
 		local bottom = s.Position.Y.Scale * hud.h + s.Position.Y.Offset
 		check(s.AnchorPoint == V2(0, 1) and s.Position.X.Offset + s.Size.X.Offset <= hud.w - 66, name .. "a spoken line stays clear of the count of hits", s.Position.X.Offset + s.Size.X.Offset)
 		check(bottom <= math.max(hud.h * 0.42, hud.party.Position.Y.Offset + 70 + 100) and bottom - 60 >= hud.party.Position.Y.Offset + 40, name .. "over your Hunter's head, under your party", bottom)
+		hud:hush()
 		hud:say({ who = "This Gate", line = "Rich veins: Monsters drop mana crystals far more often. And a good deal more is said here than anybody reads.", tone = "info" })
 		for _ = 1, 10 do
 			hud:step(0.1)
@@ -336,6 +337,8 @@ local function body()
 			check(stone.LocalTransparencyModifier == 0 and lump.LocalTransparencyModifier == 0, "and whole again from the side")
 		end
 		-- (the boss you are locked on, its skin against your Hunter; and one that falls while it is seen through)
+		local low = one(V3(0, 2, 8), V3(4, 4, 3))
+		check(look(low, 1, 2, head) > 0.7, "one that hides all of your Hunter but the head is seen through too")
 		local boss = one(V3(0, 7, -3), V3(10, 14, 8))
 		boss.size = 3
 		check(look(boss, 1, 3, head) == 0, "a big boss right before your Hunter never is")
@@ -379,11 +382,17 @@ local function body()
 		check(lines() == 0 and hud.boss.Visible, name .. "the boss's bar says who it is, no title does too")
 		check(hud.target.Visible, name .. "your target's plate stands under the bar")
 		local on = hud.s.dungeon
+		check(hud.trackTitle.Visible or hud.trackWords.Position.Y.Offset >= 4, name .. "one line alone on the Gate's plate is level with its badge")
 		local fell = table.clone(on)
-		fell.state, fell.boss = "won", table.clone(on.boss)
+		fell.boss, fell.objective = table.clone(on.boss), "Winter's Envoy is down. Finish the rest!"
 		fell.boss.hp, fell.boss.pressure = 0, 47
 		hud:setDungeon(fell)
-		check(not hud.boss.Visible, name .. "a fallen boss's bar is gone when the Gate is won")
+		check(not hud.boss.Visible, name .. "a fallen boss's bar is gone while its pack fights on")
+		check(hud.objective.Visible and hud.objective.Text ~= "" and hud.trackLeft.Visible, name .. "then the Gate's plate says who is left")
+		fell = table.clone(fell)
+		fell.state = "won"
+		hud:setDungeon(fell)
+		check(not hud.boss.Visible, name .. "and when the Gate is won")
 		hud:setDungeon(on)
 		hud:moment({ title = "Guard broken", sub = "Something to do about it, in one line", hold = 1 })
 		hud:moment({ title = "Last constellation", sub = "Leave the line between hunters", hold = 1 })
@@ -426,6 +435,16 @@ local function body()
 				end
 				check(foot <= keys, name .. "and stands over the keys, not on them", math.floor(foot) .. " of " .. math.floor(keys))
 			end
+			-- (SKIP: its corner at the bottom is Roblox's own JUMP button on a phone)
+			local function lbl(): any
+				local l = h.wrap(R.Instance.new("TextButton"))
+				l.Size = R.UDim2.fromOffset(130, 44)
+				return l
+			end
+			local u = { skip = lbl(), hint = lbl() }
+			Cine.sayHow(u, sc[3])
+			local y = u.skip.Position.Y.Scale * full + u.skip.Position.Y.Offset - 44 * u.skip.AnchorPoint.Y
+			check(if sc[3] == "touch" then y + 44 <= full * 0.1 and u.hint.Text == "tap" else y >= full - 60, name .. "SKIP keeps off the JUMP button", y)
 			cam.ViewportSize = was
 			wait(1)
 		end
@@ -624,6 +643,66 @@ local function body()
 		hud:step(0.1)
 		hud:step(0.1)
 		check(hud.spoken ~= nil and hud.spoken.frame.Visible, "and is said once you have picked")
+		-- (what is said has the time to be read: a hall cleared fast said four things in two seconds)
+		do
+			hud:hush()
+			local function pass(s: number)
+				for _ = 1, math.floor(s / 0.05 + 0.5) do
+					hud:step(0.05)
+				end
+			end
+			local function now(): string
+				return if hud.spoken then hud.spoken.line.Text else ""
+			end
+			hud:say({ who = "", line = "5 in a row! You run faster while it lasts.", minor = true })
+			pass(0.2)
+			local LEADER = "Their leader is down: now the rest take more damage. Look for the crown."
+			hud:say({ who = "", line = LEADER, tone = "good" })
+			pass(0.2)
+			check(now() == LEADER, "a small word gives way to one that matters", now())
+			hud:say({ who = "Wave 2 of 2", line = "More of them pour in!", tone = "danger" })
+			hud:say({ who = "", line = "7 in a row! You run faster while it lasts.", minor = true })
+			pass(1)
+			hud:say({ who = "", line = "All of them draw at once: step between the rings.", tone = "danger" })
+			pass(0.6)
+			check(now() == LEADER, "a line stays up as long as it takes to read", now())
+			pass(1.4)
+			check(string.find(now(), "draw at once", 1, true) ~= nil, "then the newest of what waited, for that is what to do now", now())
+			pass(2.4)
+			check(now() == "" or string.find(now(), "draw at once", 1, true) ~= nil, "and what is over by then is not said late", now())
+			hud:hush()
+			hud:say({ who = "", line = "A raised shield takes half of a light blow. Use a heavy one, or hit it from behind.", tone = "info" })
+			for _ = 1, 12 do
+				hud:hit(1)
+				pass(0.2)
+			end
+			check(string.find(now(), "raised shield", 1, true) ~= nil, "a lesson said once in a life stays through the blows", now())
+			hud:hush()
+			hud:say({ who = "Mina", line = "Did you hear that?" })
+			hud:say({ who = "Tobin", line = "Behind the wall. Two of them." })
+			hud:say({ who = "Mina", line = "Then we go in quietly." })
+			pass(1.4)
+			local second = now()
+			pass(1.6)
+			check(string.find(second, "Behind", 1, true) ~= nil and string.find(now(), "quietly", 1, true) ~= nil, "what people say to each other keeps its order", second .. " / " .. now())
+			local isScene, on = hud.scene, false
+			hud.scene = function()
+				return on
+			end
+			for i, early in { true, false } do
+				hud:hush()
+				hud:say({ who = "", line = "It's bleeding already.", tone = "danger" })
+				pass(if early then 0.3 else 1.8)
+				on = true
+				pass(0.5)
+				local hid = hud.spoken == nil or not hud.spoken.frame.Visible
+				on = false
+				pass(0.2)
+				check(hid and (hud.spoken ~= nil) == early, if early then "a line a scene cut off is said after it" else "one that was read by then doesn't come back", now())
+			end
+			hud.scene = isScene
+			hud:hush()
+		end
 		-- (a move that waits for its second press: its word on its own rim, clear of the buttons beside it)
 		hud:setAgain("E", 2, "RETURN")
 		local u = hud.slotUi.E

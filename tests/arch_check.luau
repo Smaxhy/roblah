@@ -349,15 +349,35 @@ if want(5) then
 		z()
 		local from = mark()
 		local t = 0
+		local mr = m.model.PrimaryPart
+		-- (whoever a move has carried off walks back, as anybody would, at their own pace: without this a Fighter hit the
+		-- air from a hundred studs away for most of the form, in both halves. AIM's own fifteen studs, through the foe)
+		local function walk(step: number): { number }
+			local ch = player.Character
+			local root = ch.HumanoidRootPart
+			local off = env.roblox.Vector3.new(mr.Position.X - root.Position.X, 0, mr.Position.Z - root.Position.Z)
+			local far = off.Magnitude
+			if far < 0.5 then
+				return AIM
+			end
+			local dir = off.Unit
+			if far > 6 then
+				local at = root.Position + dir * math.min(far - 5, hum.WalkSpeed * step)
+				ch:PivotTo(env.roblox.CFrame.new(at)) -- (the aim turns them, as everywhere in here)
+			end
+			local to = root.Position + dir * 15
+			return { to.X, 4, to.Z }
+		end
 		while t < 60 and (F.of(session) or t < 2) do
 			local got = false
+			local aim = walk(0.4)
 			for _, slot in { "G", "R", "E", "Q", "T" } do
 				if not got and (PW.playHelpers.cools[player][slot] or 0) <= env.now() and t > 1.3 then
-					send(player, "skill", { slot = slot, aim = AIM })
+					send(player, "skill", { slot = slot, aim = aim })
 					got = true
 				end
 			end
-			send(player, "attack", { aim = AIM })
+			send(player, "attack", { aim = aim })
 			hum.Health = hum.MaxHealth
 			tick(0.4)
 			t += 0.4

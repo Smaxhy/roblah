@@ -1064,6 +1064,12 @@ local function stepBody(b: any, dt: number)
 	local cf = root.CFrame
 	local pos = cf.Position
 	local dead = (read(b.real, "Health", 100) or 100) <= 0
+	if dead and not b.died then
+		b.died = true
+		sig(b.hum, "Died") -- (Roblox says so once: a Hunter at 0 Health stood on its feet, and nobody came to help)
+	elseif not dead then
+		b.died = nil
+	end
 	local speed = read(b.real, "WalkSpeed", 16)
 	local limp = read(b.real, "PlatformStand", false) == true
 	-- which way it wants to go
@@ -2182,7 +2188,8 @@ local function camera(dt: number)
 	local rot = CF.Angles(0, yaw, 0) * CF.Angles(pitch, 0, 0)
 	local back = -rot.LookVector * c.now
 	local r, t = World.cast(focus, back + back.Unit * 0.8, castParams, true)
-	if r and read(r.real, "Transparency", 0) < 0.5 then
+	-- (as Roblox's own: what this client doesn't show is no wall for it)
+	if r and 1 - (1 - read(r.real, "Transparency", 0)) * (1 - read(r.real, "LocalTransparencyModifier", 0)) < 0.5 then
 		local free = math.max(1, (back.Magnitude + 0.8) * t - 0.8)
 		if free < c.now then
 			if process.env.CAMERA and free < c.now - 3 then

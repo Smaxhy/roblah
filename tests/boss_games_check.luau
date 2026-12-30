@@ -1404,13 +1404,26 @@ do
 		local room = inst.rooms[inst.at]
 		boss.m.felledBy = players[2]
 		players[2].DisplayName = "Hunter Two"
+		local rest = nil
 		for _, x in aliveIn(room) do
-			if x ~= boss.m then
+			if x ~= boss.m and not rest then
+				rest = x -- (one of its pack fights on)
+			elseif x ~= boss.m then
 				x.hum.Health = 0
 			end
 		end
 		boss.m.hum.Health = 0
 		step(1)
+		if rest then
+			local view = nil
+			for i = n + 1, #Wd.sent do
+				local v = type(Wd.sent[i].d) == "table" and Wd.sent[i].d.dungeon
+				view = if type(v) == "table" then v else view
+			end
+			check(view and view.boss and view.boss.hp == 0 and string.find(tostring(view.objective), "Finish the rest", 1, true) ~= nil, "its pack fights on: the screen says it is down, and what is left to do", view and view.objective)
+		else
+			print("  note  nobody of its pack was left to fight on")
+		end
 		c = cines(n, "lastBlow")
 		d = c[1] and c[1].d
 		check(#c == 3 and d.who == "Hunter Two" and d.killer == players[2].UserId and d.hold == Ent.FALL, "the last blow: everyone left sees who did it", d and d.who)

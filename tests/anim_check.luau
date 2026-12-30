@@ -662,6 +662,16 @@ do
 	step(2)
 	check(not ShiftLock.isOn() and uis.MouseBehavior == roblox.Enum.MouseBehavior.Default, "switched off in the Controls: the key does nothing")
 	ShiftLock.setEnabled(true)
+	do -- (a phone's button goes for a scene, and comes back)
+		local had = ShiftLock.st.button
+		local b: any = { Visible = true }
+		ShiftLock.st.button = b
+		ShiftLock.step(0.1, nil, nil, true, false)
+		local gone = b.Visible == false
+		ShiftLock.step(0.1, nil, nil, false, false)
+		check(gone and b.Visible == true, "a phone's SHIFT LOCK isn't over a scene, and is back after it")
+		ShiftLock.st.button = had
+	end
 	-- (feel) locked on: a foe walking round you stays well inside the view, a phone's narrow one too
 	do
 		local foe = I.new("Model")
