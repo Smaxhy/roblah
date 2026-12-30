@@ -23,12 +23,12 @@ local GotAway = {}
 GotAway.TUNE = {
 	-- hp, dmg: its Health and its plainest blow on Medium, for one Hunter (tools/got_away_table measures them). floor: it
 	-- goes when this much is left. rest: seconds between two moves. secs: the clock. least: it stays this long at the least
-	e = { hp = 3900, dmg = 17, floor = 0.45, rest = 1.5, secs = 40, least = 20, wind = 1.12, film = 6, take = 4.6 },
-	d = { hp = 6600, dmg = 23, floor = 0.5, rest = 1.2, secs = 110, least = 8, wind = 1, film = 3.6, take = 3.2 },
-	c = { hp = 35000, dmg = 52, floor = 0.4, rest = 1.1, secs = 150, least = 8, wind = 1, film = 3.85, take = 3.6 },
+	e = { hp = 3900, dmg = 17, floor = 0.45, rest = 1.5, secs = 40, least = 20, wind = 1.12, film = 6, take = 5.6 },
+	d = { hp = 6600, dmg = 23, floor = 0.5, rest = 1.2, secs = 110, least = 8, wind = 1, film = 3.6, take = 4 },
+	c = { hp = 35000, dmg = 52, floor = 0.4, rest = 1.1, secs = 150, least = 8, wind = 1, film = 3.85, take = 4.2 },
 	b = { hp = 330000, dmg = 85, floor = 0, rest = 1.25, wind = 1, film = 6.65, take = 0 },
 	-- (and what a difficulty makes of them)
-	level = { Easy = { hp = 0.72, dmg = 0.7 }, Medium = { hp = 1, dmg = 1 }, Hard = { hp = 1.25, dmg = 1.25 }, Extreme = { hp = 1.55, dmg = 1.6 } },
+	level = { Easy = { hp = 0.72, dmg = 0.7 }, Medium = { hp = 1, dmg = 1 }, Hard = { hp = 1.25, dmg = 1.25 }, Extreme = { hp = 1.5, dmg = 1.45 } },
 	calm = 1.4, -- (after the boss's fall, before anything comes)
 	hush = 1.7, -- (its first words, before you see it)
 	near = 15, -- studs: how close it stands between two moves
@@ -563,6 +563,12 @@ function GotAway.install(H: any): any
 			local free = run and run.person and run.how ~= "trade"
 			title, sub = if free then "It let go of " .. run.who else "It ran for its den", "Next time there's nowhere left to run."
 		end
+		-- (it goes the way it came in: there is room there, and nothing of the hall between it and you)
+		pcall(function()
+			local to = H.lookAt(ga.room)
+			local r = m.model.PrimaryPart
+			m.model:PivotTo(CFrame.lookAt(Vector3.new(ga.at.X, r.Position.Y, ga.at.Z), Vector3.new(to[1] or to.X, r.Position.Y, to[3] or to.Z)))
+		end)
 		keep.how = GA.how(ga.tally)
 		if ga.stage == "c" then
 			keep.next = 0
@@ -572,7 +578,7 @@ function GotAway.install(H: any): any
 		pcall(G.saved, ga)
 		H.cineTo(inst, {
 			kind = "bossIntro", boss = ga.row.kind, theme = inst.theme, staging = "ga_take", seen = false, at = H.v3t(posOf(ga)), look = H.lookAt(ga.room),
-			title = title, sub = sub, kicker = ga.row.name, rank = inst.rank, monster = ga.row.kind, scale = ga.row.size[GA.STAGE[ga.stage]], hold = tune.take, ga = ga.row.id, why = why, plain = true,
+			title = title, sub = sub, kicker = ga.row.name, rank = inst.rank, monster = ga.row.kind, scale = ga.row.size[GA.STAGE[ga.stage]], hold = tune.take, ga = ga.row.id, why = why, took = ga.stage == "e" or nil, plain = true,
 		})
 		speak(ga, if ga.stage == "e" then ga.row.see.take else ga.row.see.away)
 		H.tell(inst)

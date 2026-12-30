@@ -222,7 +222,7 @@ local function deep(o: any): (any, number, number) -> ()
 end
 -- the chase, from its first hall to the last door and what comes of it
 O.getaway_c = {
-	seconds = 130, fps = 4, seed = 5, warm = 0.5,
+	seconds = 80, fps = 4, seed = 5, warm = 0.5,
 	hunter = { first = "Remy", class = process.env.CLASS or "fighter", preset = "typicalC", age = 19 },
 	place = { setup = card("c", false) },
 	camera = { zoom = 14, pitch = -11 },

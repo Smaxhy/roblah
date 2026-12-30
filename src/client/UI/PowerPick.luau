@@ -136,7 +136,7 @@ function Pick:layout(screen: Vector2?, input: string?)
 end
 
 function Pick:asking(): boolean
-	return self.view ~= nil and self.view.open ~= nil and not self.sent
+	return self.view ~= nil and self.view.open ~= nil and not self.sent and not self.away
 end
 function Pick:set(view: any)
 	local was = self.view
@@ -264,7 +264,7 @@ function Pick:paint()
 		return
 	end
 	self:paintRow(v)
-	if not v.open then
+	if not v.open or self.away then
 		return
 	end
 	local small = self.fight and not self.opened
@@ -422,6 +422,11 @@ function Pick:step(dt: number, s: any)
 	end
 	if self.root.Visible ~= (s.show ~= false) then
 		self.root.Visible = s.show ~= false
+	end
+	-- (the one that got away is in the hall: the cards wait until it is gone)
+	if (s.away == true) ~= (self.away == true) then
+		self.away = s.away == true
+		self:paint()
 	end
 	-- (a fight starts: small at once. It ends: only after a breath, so they don't jump in and out)
 	local fight = s.fight == true

@@ -71,6 +71,53 @@ local function walks(C: any, t0: number, t1: number, steps: number, swing: numbe
 	end
 	C:pose(t1, t1 + 0.22, {})
 end
+-- a piece of the hall that comes between the lens and its head is seen through as long as it is there (a paper crane, a
+-- beam: what doesn't stop a camera, so no shot goes round it)
+local function clearWay(C: any)
+	local was = C.each
+	local gone: { [any]: number } = {}
+	local ignore = { C.model }
+	pcall(function()
+		for _, p in game:GetService("Players"):GetPlayers() do
+			table.insert(ignore, p.Character)
+		end
+	end)
+	C.each = function(t: number, dt: number)
+		if was then
+			was(t, dt)
+		end
+		pcall(function()
+			local eye, head = workspace.CurrentCamera.CFrame.Position, C:where("Head")
+			local list = table.clone(ignore)
+			for _ = 1, 4 do
+				local p = RaycastParams.new()
+				p.FilterType = Enum.RaycastFilterType.Exclude
+				p.FilterDescendantsInstances = list
+				local hit = workspace:Raycast(eye, head - eye, p)
+				if not hit then
+					break
+				end
+				table.insert(list, hit.Instance)
+				local size = hit.Instance.Size
+				if math.max(size.X, size.Y, size.Z) < 60 then
+					gone[hit.Instance] = t + 0.3
+					hit.Instance.LocalTransparencyModifier = 0.88
+				end
+			end
+		end)
+		for q, till in gone do
+			if t > till then
+				gone[q] = nil
+				q.LocalTransparencyModifier = 0
+			end
+		end
+	end
+	table.insert(C.P.cleanup, function()
+		for q in gone do
+			q.LocalTransparencyModifier = 0
+		end
+	end)
+end
 local function lands(C: any, t: number, hard: number, water: boolean?)
 	C:at(t, function()
 		C:sound("heavy.hit", C.foot)
@@ -369,7 +416,7 @@ return function(S: any, help: any)
 			end
 			local k = clamp01((t - t0) / (t1 - t0))
 			local soft = k * k * (3 - 2 * k)
-			local to = C:where("Head") - UP * (C.H * 0.12) + C.front * (C.H * 0.14)
+			local to = C:where("Head") - UP * (C.H * 0.12) + (if C.mouth then C.mouth(t) else C.front) * (C.H * 0.14)
 			local at = from:Lerp(to, soft) + UP * (sin(k * math.pi) * C.H * 0.22)
 			local cf = F(at) * ry(t * 260) * rz(sin(t * 7) * 12)
 			for _, b in bits do
@@ -385,7 +432,7 @@ return function(S: any, help: any)
 	S.ga_take = function(C)
 		local w = wayOf(C)
 		local H, hold = C.H, (tonumber(C.d.hold) or 4.6) - 0.3
-		local took = C.d.why ~= nil and C.d.rank ~= nil and hold > 3.6 -- (the first meeting: it takes something)
+		local took = C.d.took == true -- (the first meeting: it takes something)
 		local lean = if took then 1.7 else 0.9
 		local back = 0.8
 		local gone = hold - back
@@ -412,29 +459,53 @@ return function(S: any, help: any)
 			end)
 			C:frame(lean, { what = "face", yaw = 26, up = 0, fill = 0.6 }, { what = "face", yaw = 20, up = 0.02, fill = 0.74 }, { ease = "out", fov = { 46, 42 } })
 		end
-		-- it goes, and looks back once
-		local far = C:p(-2.7, 0.7, 0)
-		C:move(lean, lean + 0.35, C:stand(if took then C.foot else C:p(-0.25, 0, 0), C.front * -1), "smooth")
-		C:move(lean + 0.35, gone + 0.2, C:stand(far, C.front * -1), "smooth")
-		walks(C, lean + 0.2, gone, 5, 24, nil, w.sounds, 0.7)
-		C:pose(gone - 0.55, gone - 0.25, { Head = ry(72) }, "inOut")
-		C:shot(gone - lean, C:out(1.55, -0.3, 0.12), C:out(1.35, -0.2, 0.16), C:p(-0.4, 0, 0.5), C:p(-2, 0.5, 0.42), { ease = "smooth", fov = { 52, 46 } })
+		-- it goes a few steps, stops, and looks back once, with what it took. Then the dark has it
+		local turned, stop, away = lean + 0.35, C:p(if took then -1.15 else -0.95, 0.25, 0), hold - back - 0.55
+		local look = turned + (if took then 0.95 else 0.6)
+		local hf, hy = (C:where("Head") - C.foot):Dot(C.front), C:where("Head").Y - C.foot.Y
+		local there = stop - C.front * (hf * 0.85) + UP * hy
+		-- (over whichever shoulder has the clearer view)
+		local function dir(deg: number): Vector3
+			return ry(180 + deg):VectorToWorldSpace(C.front)
+		end
+		local tall = math.max(H * 0.36, C:skull().Y * 1.4)
+		local far = tall * 2.3
+		local sideOf = if C:room(there, dir(104), far + 4) >= C:room(there, dir(-104), far + 4) then 1 else -1
+		C:move(lean, turned, C:stand(if took then C.foot else C:p(-0.25, 0, 0), C.front * -1), "smooth")
+		C:move(turned, look, C:stand(stop, C.front * -1), "smooth")
+		walks(C, lean + 0.2, look, if took then 4 else 3, 24, nil, w.sounds, 0.7)
+		C:pose(look + 0.1, look + 0.5, { Head = ry(sideOf * 68), Torso = ry(sideOf * 12) }, "inOut")
+		C:shot(look - lean, C:out(1.2, sideOf * -0.55, 0.16), C:out(0.75, sideOf * -0.5, 0.2), C:p(-0.1, 0, 0.6), C:p(-1, 0.25, 0.56), { ease = "smooth", fov = { 54, 50 } })
+		local eye = there + dir(sideOf * 104) * far
+		C:shot(hold - back - look, eye + UP * (H * 0.02), there + dir(sideOf * 98) * (far * 0.8) + UP * (H * 0.05), there - UP * (H * 0.05), there - UP * (H * 0.03), { ease = "out", fov = { 46, 42 } })
+		if took then
+			C.mouth = function(t: number): Vector3
+				local body = 180 * clamp01((t - lean) / 0.35)
+				local head = sideOf * 80 * clamp01((t - look - 0.1) / 0.4)
+				return ry(body + head):VectorToWorldSpace(C.front)
+			end
+		end
+		C:at(look + 0.45, function()
+			C:sound(w.sounds, C:where("Head"), { volume = 0.9, pitch = 1.15 })
+		end)
 		local before = C.each
 		C.each = function(t: number)
 			if before then
 				before(t)
 			end
 			-- (into the dark it came from)
-			local k = clamp01((t - gone + 0.35) / 0.4)
+			local k = clamp01((t - away) / 0.5)
 			if k > 0 then
 				C:hide(function()
 					return 1 - k
 				end)
 			end
-			C:lights(1 - 0.6 * clamp01((t - lean) / 0.5) + 0.6 * clamp01((t - gone) / 0.5))
+			C:lights(1 - 0.5 * clamp01((t - lean) / 0.5) + 0.5 * clamp01((t - away - 0.3) / 0.5))
 		end
-		C:finish(if took then 1.15 else 0.75, { plain = true, back = back })
+		C.key = C:lamp(there + dir(sideOf * 80) * (tall * 1.4) + UP * (H * 0.3), w.tint, H * 2, 1.8)
+		C:finish(look + 0.2, { plain = true, back = back })
 		grade(C, { { 0, 0, -0.12, 0.12, w.tint, 0.3 }, { lean, -0.05, -0.3, 0.14, w.tint, 0.5 }, { hold, 0, 0, 0.1, WHITE, 0.15 } })
+		clearWay(C)
 	end
 	-- how it ends, the way you said (d.fin: ended, freed, third)
 	S.ga_end = function(C)

@@ -2753,3 +2753,27 @@ menu's row "The Hollow Steppe" (last under NEW). Files of its own: `server/Hunte
   server `steppe_visit_check`, `steppe_rider_check`, `steppe_storm_check`, `steppe_bones_check`, `steppe_canyon_check`,
   `steppe_herd_check`, `steppe_drover_check`. How hard the Drover is: `drover_bout_check` (as `bellows_check`).
 - **Not built yet**: the walker (it only stands on the horizon).
+
+## 37. The One That Got Away (a monster of your own, E to B, 30 December)
+
+Part 2 of `docs/EARLY_MID.md`. Every life is dealt one of twelve (`GotAwayWho.LIST`), never one of the last five lives'. It comes four
+times: it breaks in after a boss (E), leaves its marks and strikes (D), takes somebody of yours (C), and waits in its den (B).
+
+- **Who it is and when** (`Games/BitLeveling/GotAway.luau`, pure): `of(life)`, `look(life)` (writes nothing: for a child of eleven who sees
+  it far away), `due(life, gates, rank, plain)`. Never in the first two Gates, never in a Gate that gives a move (`inst.lesson.made`), one
+  thing about it in three Gates at the most (`EVERY`). All it knows is `life.ga` and `life.gaPast`; `clean` mends both.
+- **Its words, moves and body**: `GotAwayWho` (moves, answers, what is said), `GotAwayTales` (cards, chase, den, ends, weapon, trophy),
+  `Hunter/GotAwayKin`, `GotAwayPack`, `GotAwaySolids` (`tools/blender/mk_gotaway.py`; four looks each, one for each meeting).
+- **The fight** (`server/HunterLive/GotAway.luau`): moved by hand, one move of its row at a time, every blow marked first. The order is
+  fixed, so it can be learned. It counts how you beat it back (far, dodge, guard, friends) and the next meeting has the row's answer to that
+  in it. `TUNE` has its Health and blow for each meeting and difficulty: nothing from the Hunter, the kind of Gate or its twist.
+- **Its card, its chase and its den** (`GotAwayCards`, `Events/GotAway_Cards`, `server/HunterLive/GotAwayChase.luau`): story Gates
+  `ga_run_`, `ga_team_`, `ga_trade_`, `ga_den_<id>`. Alone and too late, or beaten: that person is lost for good. With help: only if you are
+  too late. The trade: they walk free, and it is a little stronger in its den. Nobody is lost at E or D. Leave or fall in its den: come back.
+- **What it pays** (`GA.over`): a B-rank weapon with its name (`Hunter/GotAwayItems`, designs from `tools/blender/gotaway_arms.py`), an
+  ordinary one of the life's own class if that one isn't, a thing for home (`Hunter/GotAwayThings`), a title for each of the three ends, a page.
+- **On the screen**: films in `client/GotAwayScenes.luau`; `client/GotAwayFight.luau` locks on to it on a phone and sees through what stands
+  between; the power cards wait (`PowerPick`, `away`). `boss.ask` is the line under its bar.
+- **Tests**: `got_away_check` (half a minute; `rules` for the first part alone). How hard it is: `tools/got_away_table <e|d|c|b> <who|all>
+  <difficulties|all> <classes|all> <hands> [level]`. To look at it: scenes `getaway_e`, `getaway_sign`, `getaway_d`, `getaway_c`, `getaway_b` with
+  `ID=nib` for `tools/ingame/play`; `ga_nib@in:ga_e` for `tools/front/cine`; states `gotaway-card`, `gotaway-den`, `gotaway-end`.
