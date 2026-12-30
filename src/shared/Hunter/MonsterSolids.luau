@@ -38,7 +38,7 @@ local V3 = Vector3.new
 
 -- ── the pack ─────────────────────────────────────────────────────────────────
 -- (the monsters', and those that came later in a pack of their own: tools/blender/mk_carnival.py)
-MonsterSolids.PACKS = { "MonsterSolidPack", "CarnivalSolids" }
+MonsterSolids.PACKS = { "MonsterSolidPack", "CarnivalSolids", "LavaSolids" }
 local books: { [string]: any } = {}
 local askAt = 0
 local function open()

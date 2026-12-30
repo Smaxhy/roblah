@@ -67,6 +67,18 @@ More.ISLAND = {
 	{ id = "grandfathers_hand", arc = "jeju", name = "The Grandfather's Hand", family = "hammer", grade = 6, element = "earth", c = { rgb(112, 116, 122), rgb(64, 60, 62), rgb(255, 190, 110), EARTH }, p = {}, desc = "Black basalt on a pine haft. It is always a little warm, and it never lands twice in anger." },
 	{ id = "crater_heart_orb", arc = "jeju", name = "Heart of the Crater", family = "orb", grade = 6, element = "fire", c = { rgb(255, 150, 70), rgb(60, 56, 70), rgb(200, 210, 220), rgb(255, 110, 50) }, p = { size = 0.95 }, desc = "A heartstone that chose to stay lit. Snow melts in a ring round it." },
 }
+-- (Kettlehorn's: one for each class; Games/BitLeveling/KettlehornArc)
+local GLASS, COPPER = rgb(54, 48, 60), rgb(190, 108, 62) -- art: black glass, copper that lay in the sea
+for _, w in {
+	{ id = "long_beat", arc = "kettlehorn", name = "The Long Beat", family = "warhammer", grade = 6, element = "fire", c = { rgb(196, 158, 122), rgb(72, 46, 38), COPPER, rgb(255, 138, 52) }, p = {}, desc = "What was left of the last drummer's drum, on his own beater. Hit slowly. It knows the rest." },
+	{ id = "pane_captains_glaive", arc = "kettlehorn", name = "The Pane Captain's Glaive", family = "glaive", grade = 6, element = "fire", c = { GLASS, rgb(60, 40, 40), COPPER, rgb(255, 138, 52) }, p = {}, desc = "One window of a drowned hall, broken into a blade. Somebody left the light on in there." },
+	{ id = "lowharbor_hooks", arc = "kettlehorn", name = "The Lowharbor Hooks", family = "sickles", grade = 6, element = "fire", c = { GLASS, rgb(72, 46, 38), COPPER, rgb(255, 120, 44) }, p = {}, desc = "Two boat hooks the sea grew glass on. The long one brings it to you. The short one keeps it." },
+	{ id = "eel_spine_bow", arc = "kettlehorn", name = "Eelspine", family = "longbow", grade = 6, element = "fire", c = { rgb(214, 196, 172), rgb(72, 46, 38), COPPER, rgb(255, 138, 52) }, p = { len = 5.4 }, desc = "The backbone of something that swam in the lava. Bend it, and what ran through it runs again." },
+	{ id = "last_breath", arc = "kettlehorn", name = "Last Breath", family = "warfan", grade = 6, element = "fire", c = { rgb(196, 158, 122), rgb(72, 46, 38), COPPER, rgb(255, 138, 52) }, p = {}, desc = "A pair of bellows somebody made a fan of. There is one breath left in it. There always is." },
+	{ id = "last_lamp", arc = "kettlehorn", name = "The Last Lamp of Lowharbor", family = "thurible", grade = 6, element = "holy", c = { rgb(150, 214, 200), rgb(72, 46, 38), COPPER, rgb(255, 190, 110) }, p = {}, desc = "It burned at the gate of a town under the sea for three hundred years. Carry it up. It likes people." },
+} do
+	table.insert(More.ISLAND, w)
+end
 for _, w in More.ISLAND do
 	w.unique = true
 	table.insert(More.LIST, w)
@@ -80,6 +92,12 @@ More.BUFFS = {
 	cinder_drake_fang = { "Splitting Ground", "finisher" },
 	grandfathers_hand = { "Old Shelter", "ward" },
 	crater_heart_orb = { "Slow Eruption", "nova", { every = 3 } },
+	long_beat = { "One, Two, Three, Four", "nova", { every = 4 } },
+	pane_captains_glaive = { "Held Window", "ward" },
+	lowharbor_hooks = { "Come Here", "mark" },
+	eel_spine_bow = { "Out of the River", "chain", { arcs = 3 } },
+	last_breath = { "Breathe Out", "finisher" },
+	last_lamp = { "Somebody's Home", "lifesteal" },
 	gatebreaker_claymore = { "Door Kicker", "execute", { below = 0.2 } },
 	ashen_oath_katana = { "The Oath Kept", "finisher" },
 	harbor_wall_shield = { "Held Line", "ward" },

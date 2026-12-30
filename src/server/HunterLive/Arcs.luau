@@ -740,6 +740,14 @@ function Arcs.install(L: any): any
 		end
 		return A.board(player, arc)
 	end
+	-- (an island's long film is over on this player's screen: server/HunterLive/IslandActs)
+	function S.handlers.hwArcSeen(player: any, _session: any, payload: any)
+		local film = type(payload) == "table" and payload.film
+		if isles and isles.seen and type(film) == "string" then
+			isles.seen(player, film)
+		end
+		return { ok = true }
+	end
 	-- (the calendar: a client that wants the whole of it, in words)
 	function S.handlers.hwIslands(_player: any)
 		return { ok = true, islands = isles and isles.view() or nil }
@@ -764,7 +772,7 @@ function Arcs.install(L: any): any
 		end
 		local busy = false
 		for _, ev in E.list do
-			if ev.kind == "streetWar" or ev.kind == "worldBoss" or ev.kind == "saltwind" or ev.kind == "jeju" or ev.kind == "invasion" or ev.kind == "bigHunt" then
+			if ev.kind == "streetWar" or ev.kind == "worldBoss" or ev.kind == "saltwind" or ev.kind == "jeju" or ev.kind == "kettlehorn" or ev.kind == "invasion" or ev.kind == "bigHunt" then
 				busy = true
 			end
 		end

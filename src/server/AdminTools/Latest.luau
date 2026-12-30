@@ -443,9 +443,9 @@ function Latest.new(env: any): any
 
 	-- (the stage of the operation an act begins with; 0: on the boat. And the act each film belongs to)
 	local STAGE = { 0, 1, 3, 4 }
-	local FILM = { crossing = 1, tide = 2, grey = 2, wings = 3, stair = 3, home = 4, away = 4 }
+	local FILM = { crossing = 1, tide = 2, grey = 2, wings = 3, stair = 3, eruption = 3, wakes = 4, home = 4, away = 4 }
 	-- (which island: Saltwind if nothing is said; and the ferry each has)
-	local ISLE = { saltwind = "Tern", jeju = "Mandarin" }
+	local ISLE = { saltwind = "Tern", jeju = "Mandarin", kettlehorn = "Long Patience" }
 	L.tests.isle = true
 	function ops.isle(who: any, a: any): (string?, string?)
 		local HL = live(who)
@@ -539,6 +539,62 @@ function Latest.new(env: any): any
 			end
 		end)
 		return nil, if act == 1 then string.format("The %s casts off as soon as the island stands: about half a minute.", ISLE[arc]) else "You're taken there: about half a minute."
+	end
+
+	-- Kettlehorn on a quiet day (server/HunterLive/IslandDay, IslandWild). to: film (as somebody who has never been
+	-- there: the great film, then the rock) | walk | bellows (up in the crater, and the drum is beaten)
+	L.tests.kettle = true
+	function ops.kettle(who: any, a: any): (string?, string?)
+		local HL = live(who)
+		local R = HL and HL.arcs and HL.arcs.islands
+		local D = R and R.day
+		if not D then
+			return OUT
+		elseif R.run then
+			return "An island's story is running. End it first."
+		end
+		local player, id, turn = who.target, "kettlehorn", {}
+		local to = if a.to == "film" or a.to == "bellows" then a.to else "walk"
+		L.isle = turn
+		if to == "film" then
+			if who.data.islandDay then
+				who.data.islandDay[id .. "_born"] = nil
+			end
+			if D.of(player) then
+				R.home(player)
+			end
+		else
+			D.bear(player, id)
+		end
+		if not (D.visits[id] and D.of(player) == D.visits[id]) then
+			local r = R.board(player, id)
+			if not (r and r.ok) then
+				return r and r.error or "The boat couldn't take you."
+			end
+		end
+		if to == "bellows" then
+			task.spawn(function()
+				for _ = 1, 300 do
+					local v = D.visits[id]
+					if L.isle ~= turn or not player.Parent then
+						return
+					elseif v and v.wild and v.ashore[player] then
+						if v.wild.state ~= "fight" then
+							v.wild.up(player)
+							task.wait(1)
+							local why = v.wild.wake(player)
+							if why then
+								pcall(S.pushTo, player, { toast = why })
+							end
+						end
+						return
+					end
+					task.wait(0.4)
+				end
+			end)
+		end
+		local there = D.visits[id] and D.visits[id].dressed
+		return nil, (if to == "film" then "First the film, then the rock before the wave." elseif to == "bellows" then "Up to the crater. He wakes." else "Kettlehorn, on a quiet day.") .. (if there then "" else " About half a minute.")
 	end
 
 	function ops.dailySeven(who: any): (string?, string?)

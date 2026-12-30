@@ -517,9 +517,8 @@ MonsterKin.TROPHY = {
 	glimmersnails = { name = "glimmer shell", pay = 1.35 },
 }
 
--- THE NIGHT CARNIVAL'S (Hunter/CarnivalKin): the same tables, its own file
-do
-	local Carnival = require(script.Parent:WaitForChild("CarnivalKin")) :: any
+-- THE NIGHT CARNIVAL'S (Hunter/CarnivalKin) and THE KETTLEKIN (Hunter/LavaKin): the same tables, files of their own
+for _, Carnival in { require(script.Parent:WaitForChild("CarnivalKin")) :: any, require(script.Parent:WaitForChild("LavaKin")) :: any } do
 	for _, name in { "STYLE", "FAMILIES", "KINDS", "FOES", "HOME", "TROPHY" } do
 		for k, v in Carnival[name] do
 			MonsterKin[name][k] = v

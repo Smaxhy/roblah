@@ -579,6 +579,7 @@ function Land.new(spec: any, pace: (() -> ())?): any
 			B.root:SetAttribute("SkinCell", cell)
 			B.root:SetAttribute("SkinShore", shore)
 			B.root:SetAttribute("SkinStep", step)
+			B.root:SetAttribute("SkinScored", spec.scored) -- (cracked, layered, ashy: Hunter/LandSkin)
 			B.root:SetAttribute("SkinAt", B.origin)
 		end
 		local kinds = spec.kinds
@@ -684,7 +685,10 @@ function Land.new(spec: any, pace: (() -> ())?): any
 		B.group("Paths")
 		for _, p in land.paths do
 			if p.bridge then
-				Land.bridge(B, p)
+				-- (own: the island lays it itself, in a group of its own, because it can fall)
+				if not p.own then
+					Land.bridge(B, p)
+				end
 				continue
 			end
 			local col, mat = p.look or Color3.fromRGB(150, 126, 92), p.mat or M.Ground

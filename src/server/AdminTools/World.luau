@@ -70,7 +70,7 @@ function World.new(env: any): any
 		end
 		local n = 0
 		for _, ev in table.clone(E.list) do
-			if ev.kind ~= "island" and ev.kind ~= "saltwind" and ev.kind ~= "jeju" then
+			if ev.kind ~= "island" and ev.kind ~= "saltwind" and ev.kind ~= "jeju" and ev.kind ~= "kettlehorn" then
 				local ok = pcall(E.finish, ev, "over", "Called off.")
 				n += if ok then 1 else 0
 			end

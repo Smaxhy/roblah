@@ -59,7 +59,7 @@ local function sibling(name: string): any
 	return if ok then m else nil
 end
 -- the packs: the game's own monsters, and what came later in files of its own (tools/blender/mk_carnival.py)
-MonsterKit.PACKS = { "MonsterPack", "CarnivalPack" }
+MonsterKit.PACKS = { "MonsterPack", "CarnivalPack", "LavaPack" }
 local function packFolder(name: string?): any
 	local ok, f = pcall(function()
 		return script.Parent:FindFirstChild(name or "MonsterPack")

@@ -129,7 +129,7 @@ check(asked > 100 and #list == 0, "every picture asked for has a stand-in", tabl
 -- somewhere and IS a lamp, a sign or a lit window is scenery, and a body's own pieces are a body.)
 local SCENERY = {
 	["BossPhases"] = "pieces of the boss's own body", ["BackdropCity"] = "the city behind the menus", ["CombatWorld"] = "the effects room's own walls", ["DungeonMood"] = "reads parts, makes none", ["GateProps"] = "the police line: lamps",
-	["LifeMarks"] = "a lamp in the street", ["CarnivalFx"] = "the three round lamps over the Last Guest, each with its cap and its light: they go out one by one", ["SaltwindWorld"] = "the lighthouse's own lamp, lit or out (what it makes itself is never seen: light hangs on it)", ["JejuWorld"] = "the lamp in a hand, and small gold lights on the steps and between two hands: each a round egg, none a block", ["SaltwindHelps"] = "a round paper lamp that hangs in the hall, with its candle", ["FormFx"] = "a body's two eyes", ["PlaceSets"] = "rooms", ["RiverTraffic"] = "boats", ["KingScenes"] = "the roof over the city: lit windows, a lit door and the moon", ["OpeningSet"] = "the opening film's bridge: its street lamps, lit windows, headlights and beacons", ["DungeonShow"] = "a hall's own set: a lift and its lamps, the cracks of a stone that rolls", ["NpcPoses"] = "the lit screen of a phone in a hand", ["PlayerFx"] = "asks CombatFx.asLight", ["CombatFx"] = "the pool itself", ["FxPieces"] = "the pool's", ["FxShipped"] = "the light itself",
+	["LifeMarks"] = "a lamp in the street", ["CarnivalFx"] = "the three round lamps over the Last Guest, each with its cap and its light: they go out one by one", ["SaltwindWorld"] = "the lighthouse's own lamp, lit or out (what it makes itself is never seen: light hangs on it)", ["JejuWorld"] = "the lamp in a hand, and small gold lights on the steps and between two hands: each a round egg, none a block", ["LavaWorld"] = "the lava of Kettlehorn itself: drops and lumps of it, bombs of rock with a fire in them, hot ash, and lightning far up in the smoke: all of it round, none a block", ["SaltwindHelps"] = "a round paper lamp that hangs in the hall, with its candle", ["FormFx"] = "a body's two eyes", ["PlaceSets"] = "rooms", ["RiverTraffic"] = "boats", ["KingScenes"] = "the roof over the city: lit windows, a lit door and the moon", ["OpeningSet"] = "the opening film's bridge: its street lamps, lit windows, headlights and beacons", ["DungeonShow"] = "a hall's own set: a lift and its lamps, the cracks of a stone that rolls", ["NpcPoses"] = "the lit screen of a phone in a hand", ["PlayerFx"] = "asks CombatFx.asLight", ["CombatFx"] = "the pool itself", ["FxPieces"] = "the pool's", ["FxShipped"] = "the light itself",
 }
 local raw = {}
 for _, file in fs.readDir("src/client") do
@@ -407,14 +407,18 @@ section("monsters", function()
 	MA.noFx(false)
 	-- (the Night Carnival's 56, each with its warning and what lands: client/CarnivalFx)
 	local Show = require("./loader").require(h.shared.Hunter.CarnivalAttacks)
+	-- (and the kettlekin's, by the same rules: Hunter/LavaAttacks, client/LavaFx)
+	local Kettle = require("./loader").require(h.shared.Hunter.LavaAttacks)
 	local ids = {}
-	for id in Show.LIST do
-		table.insert(ids, id)
+	for _, list in { Show.LIST, Kettle.LIST } do
+		for id in list do
+			table.insert(ids, id)
+		end
 	end
 	table.sort(ids)
 	for k, id in ids do
-		local a = Show.LIST[id]
-		pulse("the carnival's " .. a.name, 1.5, function()
+		local a = Show.find(id)
+		pulse((if Kettle.LIST[id] then "the kettlekin's " else "the carnival's ") .. a.name, 1.5, function()
 			local d = { key = k, id = id, at = { 0, 0, -6 }, dir = { 0, 0, -1 }, by = { 0, 0, 0 }, size = 2, t = 0.4 }
 			d.what = "cv_tele"
 			MA.fx(d)

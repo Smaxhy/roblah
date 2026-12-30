@@ -113,6 +113,7 @@ W.TRAVEL = {
 	special = {
 		saltwind = { name = "Saltwind Island", country = "sea", line = "The relief boats are taking crews. The swarm holds the island." },
 		jeju = { name = "Jeju", country = "sea", line = "The relief boats are taking crews. The mountain is breathing ash." },
+		kettlehorn = { name = "Kettlehorn", country = "sea", line = "The relief boats are taking crews. The mountain is awake, and it is breathing." },
 	},
 }
 W.TRAVEL.special.steppe = { name = "The Hollow Steppe", country = "sea", line = "Open grassland, 6,000 studs of it. Go by beast." } -- (server/HunterLive/Steppe)

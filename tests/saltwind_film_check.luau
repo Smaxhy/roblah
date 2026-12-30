@@ -13,6 +13,8 @@
 		lune run tests/saltwind_film_check [film | few | helps | ride]   (ISLE=jeju: film | world)
 	  JEJU'S FILMS (client/JejuFilm) by the same rules (1 to 5), on Jeju:
 		ISLE=jeju lune run tests/saltwind_film_check [film]
+	  KETTLEHORN'S (client/KettlehornFilm: the crossing, the drum, the eruption, Old Bellows' four, the two ends):
+		ISLE=kettlehorn lune run tests/saltwind_film_check [film]
 	Exit code 1 on any failure.
 ]]
 local process = require("@lune/process")
@@ -56,7 +58,7 @@ local server = Loader.preload(Loader.node("src/server", "Server", nil))
 local Land = Loader.require(server.HunterLive.IslandLand)
 local Boat = Loader.require(env.shared.Hunter.IslandBoat)
 local ISLE = process.env.ISLE or "saltwind"
-local JEJU = ISLE == "jeju"
+local JEJU, KETTLE = ISLE == "jeju", ISLE == "kettlehorn"
 local T = Loader.require(env.shared.Games.BitLeveling.IslandStory).ARC[ISLE]
 local Actors, Cine, Light, Graphics = env.load("Actors"), env.load("Cinematics"), env.load("WorldLight"), env.load("Graphics")
 local Ride = env.load("SaltwindRide")
@@ -77,7 +79,7 @@ local function launch()
 	B.group("RideBoat")
 	Boat.build(B, keel, { hull = roblox.Color3.fromRGB(58, 104, 150), trim = roblox.Color3.fromRGB(240, 238, 230), name = ride.boat, deck = ride.deck })
 	boat = root:FindFirstChild("RideBoat")
-	for _, q in ride.boxes or {} do
+	for _, q in ipairs(ride.boxes or {}) do
 		Boat.box(boat, keel * CF.new(q[1], ride.deck, q[2]) * CF.Angles(0, q[4], 0), q[3])
 	end
 end
@@ -202,9 +204,17 @@ if JEJU then
 	where.home, where.away = CF.new(0, 8, 762), CF.new(0, 8, 762)
 	lived = { who = { "baek", "boram", "ko", "oh", "pil", "sun", "yuna" }, more = 5, light = true, cloud = true, sixth = true, n = 18 }
 end
+if KETTLE then
+	NEAR = { crossing = { Peak = true, Shore = true }, drum = { Lowharbor = true, Deep = true }, eruption = { Land = true, Shore = true, Peak = true, Camp = true }, wakes = { Crater = true }, rises = { Crater = true }, climbs = { Crater = true }, sleeps = { Crater = true }, home = { Landing = true, Camp = true, Peak = true }, away = { Landing = true, Land = true } }
+	where.drum, where.eruption, where.home, where.away = CF.new(0, 4, -700), CF.new(0, 12, 590), CF.new(0, 8, 730), CF.new(0, 8, 730)
+	for _, id in { "wakes", "rises", "climbs", "sleeps" } do
+		where[id] = CF.new(-4, 253, -80)
+	end
+	lived = { who = { "marn", "hank", "sabine" }, more = 5, light = true, n = 18 }
+end
 if not only or NEAR[only] then
 	local B = Land.builder(root, V(0, 0, 0))
-	Loader.require(server.HunterLive[if JEJU then "Jeju" else "SaltwindIsland"]).build(B, function() end)
+	Loader.require(server.HunterLive[if JEJU then "Jeju" elseif KETTLE then "Kettlehorn" else "SaltwindIsland"]).build(B, function() end)
 	for _, m in root:GetChildren() do
 		local keep = m == boat
 		for name, list in NEAR do
@@ -230,8 +240,9 @@ for name, F in T.films do
 	check(ok, "it plays", why)
 	local cur = Cine.current()
 	local people = #made
-	check(cur and cur.length and cur.length <= F.seconds and cur.length > 5, "inside its seconds", cur and cur.length)
-	check(people >= 4, "with people in it", people)
+	check(cur and cur.length and cur.length <= F.seconds and cur.length > math.min(5, F.seconds - 0.5), "inside its seconds", cur and cur.length)
+	-- (Kettlehorn's in the middle of a fight have whoever is in it: you, your friend, and what you're up against)
+	check(people >= (if KETTLE and (F.seconds < 7 or where[name].Position.Y > 200 or name == "drum") then (if F.seconds < 7 then 2 else 3) else 4), "with people in it", people)
 	local built = parts(env.workspace) - before
 	local t, head, held, sky, hid, lens = 0, 0, 0, false, false, {}
 	while Cine.showing() and t < 10 do
@@ -267,7 +278,7 @@ for name, F in T.films do
 	env.run(4)
 	local after = parts(env.workspace)
 	check(after <= before + 2, "nothing it brought is left", string.format("%d before, %d after, %d built", before, after, built))
-	for _, cut in { { "skipped", 0.4 }, { "skipped", 3 }, { "skipped", 5.6 }, { "hurt", 2 }, { "fallen", 4 } } do
+	for _, cut in { { "skipped", 0.4 }, { "skipped", 3 }, { "skipped", math.min(5.6, F.seconds - 1) }, { "hurt", 2 }, { "fallen", 4 } } do
 		Cine.forget()
 		stand(where[name] or where.crossing)
 		Cine.play(film(name))
@@ -304,7 +315,9 @@ for name, F in T.films do
 	check(given() == nil, "and gives all back", given())
 end
 
-print("the gray, on your own screen")
+if JEJU then
+	print("the gray, on your own screen")
+end
 if JEJU and (not only or only == "world") then
 	local World = env.load("JejuWorld")
 	Cine.forget()
@@ -474,8 +487,31 @@ if JEJU and (not only or only == "home" or only == "away") then
 		end
 	end
 end
-if JEJU then
-	print(if fails == 0 then "Jeju's films: all ok" else fails .. " FAILED")
+if KETTLE and (not only or only == "home" or only == "away") then
+	print("the ends, with hardly anybody")
+	for _, who in { {}, { "sabine" } } do
+		lived = { who = who, more = 0, light = false, n = #who }
+		for _, name in { "home", "away" } do
+			if not only or only == name then
+				Cine.forget()
+				stand(where[name])
+				table.clear(made)
+				local before = parts(env.workspace)
+				local ok, why = Cine.play(film(name))
+				local people, t = #made, 0
+				while Cine.showing() and t < 10 do
+					env.step(1 / 30)
+					t += 1 / 30
+				end
+				check(ok and t > 5 and people >= 2 and people <= 7, name .. ": it plays with the few there are", string.format("%s, %d people, %.1f s", tostring(why), people, t))
+				env.run(3)
+				check(given() == nil and parts(env.workspace) <= before + 2, "  and gives all back", given() or parts(env.workspace) - before)
+			end
+		end
+	end
+end
+if JEJU or KETTLE then
+	print(if fails == 0 then (if JEJU then "Jeju's" else "Kettlehorn's") .. " films: all ok" else fails .. " FAILED")
 	process.exit(if fails == 0 then 0 else 1)
 end
 

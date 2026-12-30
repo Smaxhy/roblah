@@ -168,11 +168,18 @@ end
 
 -- ── the two arcs ──────────────────────────────────────────────────────────────
 -- goals: the operation's tasks, done in any order. `effect` is what each changes at the end.
-I.ORDER = { "saltwind", "jeju" }
+I.ORDER = { "saltwind", "jeju" } -- (the public clock's turn)
+-- every island there is, on the clock or not: what can be built, sailed to and started by hand
+I.ALL = { "saltwind", "jeju", "kettlehorn" }
 I.ARC = {
 	saltwind = {
 		id = "saltwind", event = "saltwind", module = "SaltwindIsland", route = "Saltwind",
 		name = "Saltwind Island", title = "SALTWIND: THE GLASS SWARM", color = { 129, 233, 225 },
+		tagline = "A hollow mountain, a hive of glass, an empty town",
+		-- what the operation itself calls things there (server/HunterLive/IslandOps)
+		elites = "Glass Knight",
+		seal = { color = { 150, 236, 214 }, mat = "Glass", clear = 0.18, shard = { { 150, 236, 214 }, { 40, 104, 110 } } },
+		words = { call = "They come from the ravine and the jungle.", finale = "The nest couldn't wait: the Glass Gate is breaking from the inside.", phases = { "She calls the swarm to her." }, over = "The mountain went quiet by itself. The boats are coming back." },
 		-- why nobody sails there on an ordinary day
 		closed = "Saltwind is inside the exclusion zone. No boat crosses until the relief force goes in.",
 		how = "Hold the landing, then take the island back in any order you like: broods, eggs, the radio, the Marigold, the people still out there. What you finish changes the queen's fight.",
@@ -219,6 +226,10 @@ I.ARC = {
 	jeju = {
 		id = "jeju", event = "jeju", module = "Jeju", route = "Jeju",
 		name = "Jeju", title = "JEJU: THE MOUNTAIN WAKES", color = { 255, 170, 96 },
+		tagline = "Black sand, tangerine terraces and a mountain that breathes",
+		elites = "Walking Kiln",
+		seal = { color = { 255, 120, 60 }, mat = "CrackedLava", clear = 0, shard = { { 58, 52, 58 }, { 96, 74, 66 }, "Basalt" } },
+		words = { call = "The village is burning.", finale = "The mountain couldn't wait: the seal on the crater stair has burned through.", phases = { "The lake boils. The mountain answers." }, over = "The mountain went quiet by itself. The boats are coming back." },
 		closed = "Jeju is under an ash warning. The ferries don't cross while the mountain sleeps badly.",
 		how = "The mountain breathes ash over the whole island. Carry heartstones to the stone grandfathers to wake them: each one shelters you, and cools the mountain. Then climb the stair.",
 		stages = {
@@ -266,6 +277,10 @@ I.ARC = {
 	},
 }
 
+-- (the third, in a file of its own: Games/BitLeveling/KettlehornArc)
+local Kettlehorn = require(script.Parent:WaitForChild("KettlehornArc")) :: any
+I.ARC.kettlehorn = Kettlehorn.ARC
+
 -- ── what it pays (on top of the event's own XP, money and shards) ─────────────────
 I.POINTS = { wave = 2, goal = 5, part = 1.5, stage = 4, person = 1.5, stone = 2, chest = 1, hold = 0.05 }
 -- (how much, how often, and how rare: Hunter/Drops ISLAND, with every other odd)
@@ -273,6 +288,7 @@ I.LOOT = Drops.ISLAND
 I.REWARD = {
 	saltwind = { xp = { 900, 1250, 1800, 2500, 3500, 5000 }, money = 7, shards = 26 },
 	jeju = { xp = { 950, 1300, 1900, 2650, 3700, 5300 }, money = 7, shards = 26 },
+	kettlehorn = Kettlehorn.REWARD,
 }
 
 -- ── HARBOUR DUTY ── for every rank, while the operation runs: the wounded come off the boats and the
@@ -344,6 +360,8 @@ I.DAY = {
 	},
 }
 
+I.DAY.kettlehorn = Kettlehorn.DAY
+
 -- the light of each part (Hunter/WorldMoods, through its own stage(): the server picks one for
 -- everyone there, server/HunterLive/IslandArcs R.light). Called on the server and on the client.
 function I.light(Moods: any)
@@ -377,6 +395,7 @@ function I.light(Moods: any)
 	Moods.stage("saltwind", "away", { hour = 20.7, weather = "clear", brightness = 1.9, ambient = rgb(78, 86, 124), outdoor = rgb(92, 104, 152), air = { density = 0.25, haze = 1, glare = 0, color = rgb(76, 94, 136), decay = rgb(42, 52, 88) }, grade = { tint = rgb(234, 241, 255), saturation = 0, contrast = 0.08 }, exposure = 0.22, cover = 0.5, cloud = rgb(84, 94, 128) })
 	-- Saltwind: the queen awake: a green storm light over the mountain, amber in the hall
 	Moods.stage("saltwind", "finale", { like = "dread", hour = 19.1, air = { density = 0.27, haze = 1.2, color = rgb(96, 150, 142) }, grade = { tint = rgb(240, 255, 246) }, exposure = 0.12 })
+	Kettlehorn.light(Moods)
 end
 
 return I
