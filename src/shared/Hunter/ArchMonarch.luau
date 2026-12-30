@@ -111,7 +111,7 @@ Arch.PLAY = {
 }
 -- (each measured on one S Gate's boss, tests/arch_check 4: five or six of a hundred for a key, eleven for the
 -- comet, thirty for the lands)
-Arch.POWER = { sand = 0.7, stone = 0.48, ice = 0.56, water = 0.86, fire = 0.2, leaf = 0.5, dive = 0.47, lands = 0.68 } -- (all of them x1.35 on top: Abilities.pathPower)
+Arch.POWER = { sand = 0.7, stone = 0.48, ice = 0.56, water = 0.86, fire = 0.19, leaf = 0.5, dive = 0.42, lands = 0.68 } -- (all of them x1.35 on top: Abilities.pathPower)
 
 function Arch.movesOf(ult: string?): { [string]: string }
 	local out: { [string]: string } = { T = Arch.DIVE }
