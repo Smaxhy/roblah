@@ -2501,11 +2501,15 @@ function CombatHud:titles(): { any }
 		local p, s = self.target.Position, self.target.Size
 		add(p.X.Scale * self.w + p.X.Offset, p.Y.Offset, s.X.Offset, s.Y.Offset)
 	end
-	if self.spoken and self.spoken.frame.Visible then
-		local f = self.spoken.frame
-		local w, h = f.AbsoluteSize.X / self.scale, f.AbsoluteSize.Y / self.scale
-		add(f.Position.X.Scale * self.w + f.Position.X.Offset + (0.5 - f.AnchorPoint.X) * w, f.Position.Y.Scale * self.h + f.Position.Y.Offset - f.AnchorPoint.Y * h, w, h)
+	local function plateAt(f: any)
+		if f and f.Visible then
+			local w, h = f.AbsoluteSize.X / self.scale, f.AbsoluteSize.Y / self.scale
+			if w > 1 and h > 1 then
+				add(f.Position.X.Scale * self.w + f.Position.X.Offset + (0.5 - f.AnchorPoint.X) * w, f.Position.Y.Scale * self.h + f.Position.Y.Offset - f.AnchorPoint.Y * h, w, h)
+			end
+		end
 	end
+	plateAt(self.spoken and self.spoken.frame)
 	-- (your own plate, and the count of hits: "82" was a blow's 821 behind a 2)
 	if self.vitals.Visible then
 		add(self.vitals.Position.X.Offset + self.vitals.Size.X.Offset / 2, self.vitals.Position.Y.Offset, self.vitals.Size.X.Offset, self.vitals.Size.Y.Offset)
@@ -2514,6 +2518,10 @@ function CombatHud:titles(): { any }
 		local p = self.combo.Position
 		add(p.X.Scale * self.w + p.X.Offset - 32, p.Y.Scale * self.h + p.Y.Offset - 30, 64, 60)
 	end
+	-- (the Gate's plate, your party and what you just picked up: on a phone they are the upper third of the picture)
+	plateAt(self.tracker)
+	plateAt(self.party)
+	plateAt(self.picks and self.picks.root)
 	return out
 end
 function CombatHud:dropMoment()
