@@ -1465,7 +1465,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 				else (if why and why ~= "" then "Needs: " .. why else "")
 			card.status.TextColor3 = if state == "charted" then C.good elseif state == "open" then C.accentHi else C.sub
 			-- (the star picked for you: LEARN is on the box above already, one button for one thing)
-			card.chart.Visible = state == "open" and not (card.nextGo.Visible and card.step ~= "choose" and id == best)
+			card.chart.Visible = state == "open" and not (card.nextGo.Visible and card.step ~= "choose" and id == card.best)
 			card.chart.Text = if armed == id then "TAP AGAIN TO CONFIRM  ·  " .. n.cost .. " POINTS" else string.format("LEARN  ·  %d POINT%s", n.cost, if n.cost == 1 then "" else "S")
 			card.chart.BackgroundColor3 = if armed == id then C.good else C.mana
 		else
