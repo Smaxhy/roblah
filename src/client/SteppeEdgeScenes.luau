@@ -158,7 +158,7 @@ function Scenes.phases(W: any, help: any)
 		local flames = {}
 		for i = 1, if C.low then 6 else 18 do
 			local s = (i % 3 - 1) * 0.15
-			flames[i] = { s = s, u = 0.27 + (i / 18) * 0.13, d = 0.12 + (i / 18) * 0.16, b = C:block(V(H * 0.012, H * 0.05, H * 0.012), F(f), GHOST, Enum.Material.Neon, "Part") }
+			flames[i] = { s = s, u = 0.27 + (i / 18) * 0.13, d = 0.12 + (i / 18) * 0.16, b = C:thing(F(f), { { "egg", V(H * 0.016, H * 0.06, H * 0.016), IDENT, GHOST, Enum.Material.Neon } }) }
 			C:see(flames[i].b, 0)
 		end
 		local prev = C.each
@@ -257,7 +257,7 @@ function Scenes.falls(D: any)
 		end)
 		local motes = {}
 		for i = 1, if C.low then 8 else 26 do
-			motes[i] = { a = i * 2.4, u = i / 26, b = C:block(V(H * 0.012, H * 0.012, H * 0.05), F(f), if i % 3 == 0 then AMBER else GHOST, Enum.Material.Neon, "Part") }
+			motes[i] = { a = i * 2.4, u = i / 26, b = C:thing(F(f), { { "egg", V(H * 0.012, H * 0.012, H * 0.055), IDENT, if i % 3 == 0 then AMBER else GHOST, Enum.Material.Neon } }) }
 			C:see(motes[i].b, 0)
 		end
 		local prev = C.each

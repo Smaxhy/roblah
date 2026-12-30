@@ -2691,7 +2691,7 @@ menu's row "The Hollow Steppe" (last under NEW). Files of its own: `server/Hunte
 - **Places so far**: Gate Camp (seven jobs, the Wind Run), the Whispering Grass (packs you see coming in the grass, sail wagons,
   chests, wind stones), the Salt Mirror (`SteppeRider`, the Hollow Rider), the storm wall (`SteppeStorm`), the Rib Road
   (`SteppeBones`), Lantern Canyon (`SteppeCanyon`: leaps, four lanterns, what eats the light, a way down, its own wind gate).
-  The canyon's gang and the birds share `SteppeGangs`. The Standing Herd (`SteppeHerd`: 83 stone horses, one breathes; wake it, ride
+  The canyon's gang and the birds share `SteppeGangs`. The Standing Herd (`SteppeHerd`: 70 stone horses, one breathes; wake it, ride
   beside it).
 - **The Edge and its last boss** (`SteppeDrover`; `SteppeLand.EDGE`, `SteppeRules.DROVER`, shapes `SteppeEdge`): a round rock beyond the
   rim, a bell in its middle. Whoever rings it calls the Last Drover. Three parts: he keeps his ground; he rides, and a charge from the

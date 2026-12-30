@@ -169,7 +169,7 @@ Rules.RIDER = {
 }
 
 -- ── the Standing Herd ─────────────────────────────────────────────────────────
--- Ninety horses of stone. One of them breathes: you see it, and near it you hear its heart. Wake it, and ride with it.
+-- Seventy horses of stone. One of them breathes: you see it, and near it you hear its heart. Wake it, and ride with it.
 Rules.HERD = {
 	near = 640, every = 2.6, -- (within so many studs of the herd it breathes for you; seconds between two breaths)
 	wake = 15, -- (studs: near enough to lay a hand on it)

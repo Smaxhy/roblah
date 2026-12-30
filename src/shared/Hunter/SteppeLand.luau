@@ -663,7 +663,7 @@ function Land.offPlate(x: number, z: number): number
 	return sqrt((x - Land.EDGE.x) ^ 2 + (z - Land.EDGE.z) ^ 2)
 end
 
---[[ THE STANDING HERD: ninety horses of stone, every one of them on its way to the Edge. One of them still breathes
+--[[ THE STANDING HERD: seventy horses of stone, every one of them on its way to the Edge. One of them still breathes
 (server/HunterLive/SteppeHerd). `alive`: those it can be, by their number in `things`; `run`: the way it takes once it is
 awake, round them all. ]]
 Land.HERD = { x = 1960, z = -1150, things = {}, alive = {}, long = 0, run = {} } :: any
@@ -693,7 +693,7 @@ do
 	for i = 0, 119 do
 		local a = i / 120 * math.pi * 2
 		local r = 1 + 0.09 * sin(a * 3 + 0.6)
-		local ahead, off = cos(a) * 372 * r - 8, sin(a) * 236 * r
+		local ahead, off = cos(a) * 372 * r - 14, sin(a) * (252 - 66 * cos(a)) * r
 		local x, z = H.x + dir.X * ahead + side.X * off, H.z + dir.Z * ahead + side.Z * off
 		if last then
 			H.long += sqrt((x - last[1]) ^ 2 + (z - last[2]) ^ 2)

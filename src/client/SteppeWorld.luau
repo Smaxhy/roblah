@@ -725,9 +725,28 @@ function World.shape(kind: string): any
 		return nil
 	end
 	if G.craft[kind] == nil then
+		-- (it takes some pictures' time: whoever asks meanwhile gets nothing, not a second one)
+		G.making = G.making or {}
+		if G.making[kind] then
+			return nil
+		end
+		G.making[kind] = true
 		G.craft[kind] = mesh(Craft.SHAPES[kind](), (Enum.Material :: any)[Craft.MAT[kind]], false) or false
+		G.making[kind] = nil
 	end
 	return if g == G and G.craft[kind] then G.craft[kind] else nil
+end
+-- only if it is made already: for whoever may not wait (a scene, each picture)
+function World.ready(kind: string): any
+	return g and g.craft[kind] or nil
+end
+-- shapes that will be needed soon: made one after the other, beside everything else
+function World.want(kinds: { string })
+	task.spawn(function()
+		for _, kind in kinds do
+			World.shape(kind)
+		end
+	end)
 end
 
 -- ── it runs by itself while somebody is there ─────────────────────────────────

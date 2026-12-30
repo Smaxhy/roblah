@@ -69,7 +69,7 @@ local function folder(): any
 end
 local function shape(kind: string, s: number?): (any, Vector3)
 	local W = client("SteppeWorld")
-	local from = W and W.shape and W.shape(kind)
+	local from = W and W.ready and W.ready(kind)
 	if not from then
 		return nil, Vector3.zero
 	end
@@ -441,6 +441,14 @@ function View.step(now: number, _dt: number, eye: Vector3)
 		return
 	end
 	View.state.on = true
+	if not View.state.wanted then
+		-- (everything that will come out here is made while you ride up to it)
+		local W = client("SteppeWorld")
+		if W and W.want then
+			View.state.wanted = true
+			W.want({ "ghost1", "ghost2", "ghost4", "noose", "lightgap" })
+		end
+	end
 	stepHerds(now)
 	stepRopes(now)
 	stepSlabs(now)
@@ -455,7 +463,7 @@ function View.step(now: number, _dt: number, eye: Vector3)
 	end
 end
 function View.away()
-	View.state.on = false
+	View.state.on, View.state.wanted = false, nil
 	for _, h in herds do
 		for _, p in h.parts do
 			p:Destroy()

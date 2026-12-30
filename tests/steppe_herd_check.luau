@@ -28,7 +28,7 @@ Rig.run("steppe_herd_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Bo"
 		end
 	end
 
-	print("1. ninety of them")
+	print("1. seventy of them")
 	local close, looks = 0, 0
 	for i, a in N.things do
 		for k = i + 1, #N.things do

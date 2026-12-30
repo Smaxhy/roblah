@@ -61,6 +61,12 @@ function View.fx(d: any)
 		local t = thing(d.breath)
 		if t then
 			breath = { t = t, t0 = now, next = now, beat = 0 }
+			-- (what it runs as, once it is awake)
+			local W = client("SteppeWorld")
+			if W and W.want and not View.state.wanted then
+				View.state.wanted = true
+				W.want({ "ghost2" })
+			end
 		end
 	elseif d.wake then
 		local t = thing(d.wake)
@@ -70,7 +76,7 @@ function View.fx(d: any)
 		drop()
 		breath = nil
 		local W = client("SteppeWorld")
-		local from = W and W.shape and W.shape("ghost2")
+		local from = W and W.ready and W.ready("ghost2")
 		run = { t0 = now + (tonumber(d.start) or 1.6), from = tonumber(d.from) or 0, stone = t, born = now, puff = 0, step = 0 }
 		if from then
 			local p = from:Clone()
@@ -158,6 +164,7 @@ function View.step(now: number, _dt: number, eye: Vector3)
 end
 function View.away()
 	drop()
+	View.state.wanted = nil
 	breath = nil
 end
 return View

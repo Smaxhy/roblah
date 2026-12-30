@@ -1,5 +1,5 @@
 --[[
-	THE STANDING HERD OF THE HOLLOW STEPPE (BitLeveling, server). Ninety horses of stone (Hunter/SteppeLand.HERD), and one of
+	THE STANDING HERD OF THE HOLLOW STEPPE (BitLeveling, server). Seventy horses of stone (Hunter/SteppeLand.HERD), and one of
 	them breathes: which one changes every time. Lay a hand on it and it wakes, made of light, and runs round the others.
 	Stay beside it long enough and it trusts you. Numbers: Hunter/SteppeRules.HERD; what is seen: client/SteppeHerdView.
 
