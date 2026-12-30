@@ -2065,6 +2065,14 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 				v.boss = { name = lord.name, hp = math.max(0, math.floor(lord.m.hum.Health)), maxHp = math.floor(math.max(1, lord.m.hum.MaxHealth)), phase = lord.phase, phases = lord.phases }
 			end
 		end
+		-- (the one line on the screen, before the card is opened: who you fight and how far on it is, or the nearest thing
+		-- to do and the way there; not how far the landing is by now. client/LiveEvents)
+		local first = v.markNames and v.markNames[1]
+		if v.boss then
+			v.line, v.lineAt = string.format("%s %d/%d", v.boss.name, v.boss.phase or 1, v.boss.phases or 1), v.marks and v.marks[1]
+		elseif type(first) == "string" and #first <= 20 and v.marks and v.marks[1] then
+			v.line, v.lineAt = first, v.marks[1]
+		end
 		if def.ash and ash.state ~= "clear" then
 			v.ash = { state = ash.state, left = math.max(0, math.floor(ash.untilT - os.clock())), safe = root ~= nil and sheltered(player, root.Position) or nil }
 		end

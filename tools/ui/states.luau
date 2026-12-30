@@ -2865,6 +2865,50 @@ local STATES = {
 			h.wait(0.6)
 		end,
 	},
+	{
+		name = "combat-quietday",
+		note = "A quiet day on Kettlehorn (server/HunterLive/IslandWild): what there is to do on the volcano, how far each is, and a light over the drum and over a pack you can take.",
+		pack = "BitLeveling",
+		after = function(h)
+			h.require(h.clientRoot.LiveEvents).reset()
+			h.liveEventsGui = nil
+			States.combatOff(h)
+		end,
+		run = function(h)
+			combat(h, "city")
+			local LiveEvents = h.require(h.clientRoot.LiveEvents)
+			-- (a Hunter walking the city, a little way from both events)
+			local walker = {
+				GetAttribute = function(_, key)
+					return key == "HunterLive" or nil
+				end,
+				FindFirstChild = function(_, name)
+					return if name == "HumanoidRootPart" then { Position = Vector3.new(0, 3, 0) } else nil
+				end,
+			}
+			local st = LiveEvents.init({ gui = h.gui, me = 1, screen = Vector2.new(h.device.width, h.device.height - h.device.inset), character = function()
+				return walker
+			end })
+			h.liveEventsGui = st and st.screen
+			LiveEvents.on({ liveEvents = {
+				{
+					id = 99001, kind = "isleday", title = "Kettlehorn", sub = "B-rank kettlekin near you", at = { 40, 0, -120 }, mine = {},
+					objective = "Put out 3 more packs. The light shows one you can take.",
+					how = "Climb as high as you dare. Take three friends to the drum.",
+					progress = { have = 2, need = 9, label = "Stamps" },
+					goals = {
+						{ name = "Packs", task = "Four put out in a day pay once.", have = 1, need = 4, far = 160 },
+						{ name = "Black glass", task = "Break it off beside the lava. The craft bench uses it.", have = 2, need = 8, far = 88 },
+						{ name = "Old Bellows", task = "Beat the drum in the crater twice, and he wakes.", have = 0, need = 1, far = 612 },
+					},
+					marks = { { -40, 20, -420 }, { 90, 6, -140 } }, markNames = { "The drum", "B-rank pack" },
+					line = "Packs today 1 of 4", lineAt = { 90, 6, -140 },
+				},
+			} })
+			st.open = true -- (pressed: the line's whole card)
+			h.wait(0.6)
+		end,
+	},
 	-- THE MONARCH INVASION over the walking HUD (client/Invasion): the warning, a wave, the fight with an attack
 	-- on its way, what you got
 	{
