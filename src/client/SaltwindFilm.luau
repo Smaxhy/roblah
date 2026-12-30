@@ -769,7 +769,7 @@ local function rain(K: any, cam: any, few: boolean?)
 	e.Texture, e.Rate = "rbxasset://textures/particles/sparkles_main.dds", if K.low then 180 elseif few then 380 else 640
 	e.Lifetime, e.Speed, e.SpreadAngle = NumberRange.new(0.5, 0.7), NumberRange.new(110, 130), Vector2.new(5, 5)
 	e.EmissionDirection, e.Orientation = Enum.NormalId.Bottom, Enum.ParticleOrientation.VelocityParallel
-	e.Size, e.Squash = NumberSequence.new(0.2), NumberSequence.new(-3)
+	e.Size, e.Squash = NumberSequence.new(0.2), NumberSequence.new(3)
 	e.Color, e.Transparency = ColorSequence.new(rgb(202, 216, 230)), NumberSequence.new(0.4) -- art: silver rain
 	e.Parent = host
 	K.every(function()
