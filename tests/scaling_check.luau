@@ -1435,19 +1435,22 @@ do
 	-- Extreme, at their own rank: on Hard two together already win nearly every time)
 	do
 		local worth, least, line = {}, 9, {}
+		local few = N
+		N = 400 -- (they are a point or two apart, and forty fights a rank are off by more than that)
 		for _, class in Rig.CLASSES do
 			local sum = 0
 			for r = 2, 5 do
 				sum += many({ rows.fighter[r].typical, rows.ranger[r].typical, rows[class][r].typical }, r, onDifficulty("extreme", r)) / 4
 			end
 			worth[class] = sum
-			table.insert(line, string.format("%s %.0f%%", class, sum * 100))
+			table.insert(line, string.format("%s %.1f%%", class, sum * 100))
 		end
+		N = few
 		for _, class in { "fighter", "mage", "assassin", "ranger" } do
 			least = math.min(least, worth.tanker - worth[class], worth.healer - worth[class])
 		end
 		print("        a Fighter, a Ranger and a third, on Extreme: " .. table.concat(line, ", "))
-		check(least >= 0, string.format("a Tanker or a Healer is the third to bring (%.0f points better than any other at least)", least * 100))
+		check(least >= 0, string.format("a Tanker or a Healer is the third to bring (%.1f points better than any other at least)", least * 100))
 		check(math.min(worth.tanker, worth.healer) >= 0.55 and math.abs(worth.tanker - worth.healer) <= 0.2, string.format("the one as much as the other (%.0f%% and %.0f%%)", worth.tanker * 100, worth.healer * 100))
 	end
 	check(avg(two) >= 0.5, string.format("two typical Hunters a rank under win more often than not (%.0f%%)", avg(two) * 100))
