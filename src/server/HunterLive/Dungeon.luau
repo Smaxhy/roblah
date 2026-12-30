@@ -2003,7 +2003,7 @@ function Dungeon.install(L: any)
 	-- telegraph's, at the same moment. Parts: "RockShadow", "FallingRock" (never solid: the rubble
 	-- can't block a way through or a spawn).
 	local ROCK_FALL = 0.45 -- (seconds from the roof to the floor)
-	local ROCK_STAYS = 5 -- (seconds the rubble lies there before it fades)
+	local ROCK_STAYS = 3 -- (seconds the rubble lies there before it fades)
 	D.ROCK_FALL, D.ROCK_STAYS = ROCK_FALL, ROCK_STAYS
 	local function tweenTo(part: Instance, time: number, props: { [string]: any }, accel: boolean?)
 		local ok = pcall(function()
@@ -2044,11 +2044,35 @@ function Dungeon.install(L: any)
 		local land = CFrame.new(at + Vector3.new(0, size * 0.3, 0)) * spin
 		rock.CFrame = CFrame.new(at.X, top - size / 2, at.Z) * spin
 		rock.Transparency = 1
+		-- (one box of slate was a plain block: broken pieces stand out of it at every side)
+		local lumps = {}
+		for i, l in { { 0.3, 0.16, 0.12, 0.78, 0.84, 0.72 }, { -0.28, -0.1, 0.24, 0.7, 0.9, 0.66 }, { 0.06, 0.2, -0.3, 0.84, 0.7, 0.62 }, { -0.12, -0.24, -0.2, 0.8, 0.66, 0.8 } } do
+			local p = rock:Clone()
+			p.Name = "RockLump"
+			p.Color = rock.Color:Lerp(if i % 2 == 0 then Color3.fromRGB(62, 57, 54) else Color3.fromRGB(128, 118, 106), 0.4)
+			p.Size = Vector3.new(size * l[4], size * 0.8 * l[5], size * 1.1 * l[6])
+			local off = CFrame.new(size * l[1], size * l[2], size * l[3]) * CFrame.Angles(i * 1.9, i * 2.7, i * 1.3)
+			p.CFrame = rock.CFrame * off
+			p.Parent = rock
+			lumps[p] = off
+		end
+		local function each(fn: (BasePart, CFrame) -> ())
+			fn(rock, CFrame.identity)
+			for p, off in lumps do
+				fn(p, off)
+			end
+		end
+		-- (it lies right where you stood: it is seen through while it is before your eyes, client/MonsterAnim)
+		pcall(function()
+			game:GetService("CollectionService"):AddTag(rock, "SeeThrough")
+		end)
 		rock.Parent = model
 		task.delay(math.max(0, after - ROCK_FALL), function()
 			if rock.Parent then
-				rock.Transparency = 0
-				tweenTo(rock, math.min(ROCK_FALL, after), { CFrame = land }, true)
+				each(function(p, off)
+					p.Transparency = 0
+					tweenTo(p, math.min(ROCK_FALL, after), { CFrame = land * off }, true)
+				end)
 			end
 		end)
 		task.delay(after, function()
@@ -2056,10 +2080,14 @@ function Dungeon.install(L: any)
 				shadow:Destroy()
 			end
 			if rock.Parent then
-				rock.CFrame = land
+				each(function(p, off)
+					p.CFrame = land * off
+				end)
 				task.delay(ROCK_STAYS, function()
 					if rock.Parent then
-						tweenTo(rock, 0.8, { Transparency = 1 })
+						each(function(p)
+							tweenTo(p, 0.8, { Transparency = 1 })
+						end)
 						task.delay(0.9, function()
 							if rock.Parent then
 								rock:Destroy()

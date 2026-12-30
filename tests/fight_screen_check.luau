@@ -311,6 +311,21 @@ local function body()
 		check(look(back, 2, 3.2, head) == 0, "and it is whole again when it has moved off", back.body.LocalTransparencyModifier)
 		look(lens, 2, 3.2, nil)
 		check(lens.body.LocalTransparencyModifier == 0, "or when a scene takes the camera")
+		-- (a stone out of the roof lies where you stood, as tall as you)
+		do
+			local stone = h.wrap(R.Instance.new("Part"))
+			stone.Size, stone.CFrame, stone.Transparency, stone.LocalTransparencyModifier = V3(7, 6, 8), R.CFrame.new(0, 3, 6), 0, 0
+			local lump = h.wrap(R.Instance.new("Part"))
+			lump.Size, lump.CFrame, lump.Transparency, lump.LocalTransparencyModifier, lump.Parent = V3(5, 5, 5), R.CFrame.new(2, 3, 6), 0, 0, stone
+			for _ = 1, 40 do
+				MonsterAnim.stones({ stone }, eye, head, 1 / 60)
+			end
+			check(stone.LocalTransparencyModifier > 0.7 and lump.LocalTransparencyModifier > 0.7, "a fallen stone before your eyes is seen through")
+			for _ = 1, 60 do
+				MonsterAnim.stones({ stone }, V3(16, 6, 0), head, 1 / 60)
+			end
+			check(stone.LocalTransparencyModifier == 0 and lump.LocalTransparencyModifier == 0, "and whole again from the side")
+		end
 		-- (the boss you are locked on, its skin against your Hunter; and one that falls while it is seen through)
 		local boss = one(V3(0, 7, -3), V3(10, 14, 8))
 		boss.size = 3

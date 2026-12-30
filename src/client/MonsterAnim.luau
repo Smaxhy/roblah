@@ -2766,6 +2766,34 @@ function MonsterAnim.veilPerson(model: any, eye: Vector3, head: Vector3?, dt: nu
 	end
 	MonsterAnim.veil(r, eye, if near then head else nil, dt, t)
 end
+-- WHAT LIES RIGHT BEFORE YOUR EYES: a stone out of the roof comes down where you stand, as tall as you, and nothing of
+-- Roblox's own keeps the camera out of what you can walk through. (tagged "SeeThrough" where it is made)
+MonsterAnim.stoneBy = setmetatable({}, { __mode = "k" }) :: any
+function MonsterAnim.stones(list: { any }, eye: Vector3, head: Vector3?, dt: number)
+	for _, stone in list do
+		local was = MonsterAnim.stoneBy[stone] or 0
+		local set = { stone }
+		for _, c in stone:GetChildren() do
+			if c:IsA("BasePart") then
+				table.insert(set, c)
+			end
+		end
+		local want = 0
+		for _, p in set do
+			if head and stone.Transparency < 0.9 and between(p, eye, head, 1) then
+				want = VEIL
+				break
+			end
+		end
+		local now = if want > was then math.min(want, was + dt * 6) else math.max(want, was - dt * 3)
+		if now ~= was then
+			MonsterAnim.stoneBy[stone] = now
+			for _, p in set do
+				p.LocalTransparencyModifier = now
+			end
+		end
+	end
+end
 -- YOUR OWN BACK. With a wall behind you the camera comes in to a few feet, and on a phone held upright your Hunter was
 -- the whole picture: from about their own height away they are seen through a little, more the nearer it is. (Under
 -- two studs it is Roblox's own camera that lets them go.)
@@ -2863,6 +2891,9 @@ function MonsterAnim.start(folderName: string?)
 		if me and me.Character then
 			pcall(MonsterAnim.own, me.Character, eye, head, dt)
 		end
+		pcall(function()
+			MonsterAnim.stones(game:GetService("CollectionService"):GetTagged("SeeThrough"), eye, head, dt)
+		end)
 		for _, p in Players:GetPlayers() do
 			if p ~= Players.LocalPlayer and p.Character then
 				pcall(MonsterAnim.veilPerson, p.Character, eye, head, dt, t)
