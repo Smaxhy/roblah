@@ -211,6 +211,39 @@ local function play(name: string, o: any)
 		table.sort(said)
 		return if #said > 0 then table.concat(said, ", ", 1, math.min(8, #said)) else nil
 	end
+	-- a street that can be broken: a car, a lamp, a tree, the top of a tower
+	local street = roblox.Instance.new("Folder")
+	street.Name = "Street"
+	street.Parent = world
+	local things: { [string]: any } = {}
+	for i, k in { "car", "lamp", "tree", "top" } do
+		local m = roblox.Instance.new("Model")
+		m.Name = k
+		for j = 1, 3 do
+			local q = roblox.Instance.new("Part")
+			q.Anchored = true
+			q.Size = if k == "top" then V(20, 8, 20) else V(3, 3, 3)
+			q.CFrame = CF.new(at.X + 20 + i * 12, tape.floor + j * 3 + (if k == "top" then 60 else 0), at.Z + 20)
+			q.Parent = m
+			m.PrimaryPart = q
+		end
+		m.Parent = street
+		things[k] = { m = m, cf = m:GetPivot() }
+	end
+	local function smash(now: number, i: number): any
+		local a, floor = { at.X + 20 + (i % 4) * 12, tape.floor, at.Z + 20 }, tape.floor
+		local kinds = {
+			{ k = "car", things = { things.car.m }, at = a, way = { 1, 0, 0 }, t0 = now, lands = now + 0.9, high = 12, rest = { CF.new(a[1] + 20, floor, a[3] + 6):GetComponents() } },
+			{ k = "lamp", things = { things.lamp.m }, at = a, way = { 0, 0, 1 }, t0 = now, lands = now + 0.7, tall = 15 },
+			{ k = "tree", things = { things.tree.m }, at = a, way = { 0, 0, -1 }, t0 = now, lands = now + 1, tall = 18 },
+			{ k = "wall", at = { a[1], floor + 9, a[3] }, out = { 1, 0, 0 }, w = 11, h = 10, foot = floor, color = { 0.6, 0.5, 0.45 }, long = 34, tall = 40, base = { a[1] - 15, floor, a[3] }, t0 = now },
+			{ k = "rift", at = a, to = { a[1] - 60, floor, a[3] - 20 }, w = 7, t0 = now },
+			{ k = "top", thing = things.top.m, at = { a[1], floor + 60, a[3] }, way = { 1, 0, 0 }, w = 24, d = 24, h = 24, floor = floor, reach = 20, t0 = now, lands = now + 2.4, color = { 0.6, 0.6, 0.65 } },
+			{ k = "hydrant", at = a, t0 = now },
+			{ k = "whole", at = a, t0 = now },
+		}
+		return { kinds[i % #kinds + 1], kinds[(i + 3) % #kinds + 1] }
+	end
 	for _ = 1, 20 do
 		env.step(1 / 10)
 	end
@@ -247,8 +280,35 @@ local function play(name: string, o: any)
 			end
 			return v
 		end
+		local broke, nextBreak, left = 0, 0, nil
 		while t < ends do
 			t = env.now - start
+			local part = (Invasion.state() or {}).name
+			if (part == "stage1" or part == "stage2") and t >= nextBreak then
+				nextBreak = t + 1.3
+				broke += 1
+				Invasion.on(screen, fxRoot, function()
+					return { ok = true }
+				end, function() end, sound, { smash = smash(tape.t0 + t, broke) })
+				-- (and what the server leaves there: more wrecks than may burn at once)
+				if not left then
+					left = roblox.Instance.new("Folder")
+					left.Name = "MonarchInvasion"
+					for n = 1, 16 do
+						local m = roblox.Instance.new("Model")
+						m.Name = ({ "Wreck", "Wound", "Crown", "Spout" })[n % 4 + 1]
+						local q = roblox.Instance.new("Part")
+						q.Anchored = true
+						q.CFrame = CF.new(at.X + n * 7, tape.floor + 1, at.Z - 30)
+						q.Parent = m
+						m.Parent = left
+					end
+					left.Parent = env.workspace
+				end
+			elseif part == "ending" and left then
+				left:Destroy()
+				left = nil
+			end
 			while tape.said[i] and tape.said[i].t <= t do
 				local d = back(tape.said[i].d)
 				i += 1
@@ -328,12 +388,16 @@ local function play(name: string, o: any)
 			check(saw.words, "the warning says what it is")
 			check(saw.bar, "the wide bar has the Monarch's name on it")
 			check(saw.scene, "the scene plays on this screen")
+			check(broke >= 8, "the street breaks on this screen", broke)
 			check(saw.cues.streetBreak and saw.cues.worldBoss and saw.cues.bossLast, "and every part has its music", tostring(saw.cues.streetBreak) .. " " .. tostring(saw.cues.worldBoss) .. " " .. tostring(saw.cues.bossLast))
 		end
 		body.model:Destroy()
 		-- (the plate waits until it has been read: whoever plays on for a while never has to press it)
 		for _ = 1, 600 do
 			env.step(1 / 10)
+		end
+		for k, q in things do
+			check(k == "top" or q.m.Parent == street and (q.m:GetPivot().Position - q.cf.Position).Magnitude < 0.01, round .. ": the " .. k .. " stands where it stood", q.m:GetPivot().Position)
 		end
 		local after = census()
 		check(atRest() == nil, round .. ": no blur and no color is left over the picture", atRest())

@@ -137,17 +137,22 @@ function GotAway.thing(ga: any): string
 	return (string.gsub(t.name, "{who}", tostring(ga.took and ga.took.who or "your friend")))
 end
 function GotAway.fill(text: string, ga: any, more: any?): string
-	return (string.gsub(text, "{(%w+)}", function(k: string)
+	return (string.gsub(text, "(){(%w+)}", function(at: number, k: string)
+		local word = nil
 		if more and more[k] then
-			return more[k]
+			word = more[k]
 		elseif k == "it" then
-			return GotAway.byId[ga.id].name
+			word = GotAway.byId[ga.id].name
 		elseif k == "thing" then
-			return GotAway.thing(ga)
+			word = GotAway.thing(ga)
 		elseif k == "who" then
-			return tostring(ga.took and ga.took.who or "your friend")
+			word = tostring(ga.took and ga.took.who or "your friend")
 		end
-		return nil :: any
+		-- (first in its sentence: a capital)
+		if word and (at == 1 or string.find(string.sub(text, 1, at - 1), "[%.!%?\n]\"?%s*\"?$")) then
+			word = string.upper(string.sub(word, 1, 1)) .. string.sub(word, 2)
+		end
+		return word :: any
 	end))
 end
 
