@@ -20,7 +20,17 @@ Rig.MAIN = { fighter = "strength", mage = "intelligence", assassin = "agility", 
 Rig.SECOND = { fighter = "vitality", mage = "willpower", assassin = "strength", tanker = "strength", ranger = "intelligence", healer = "intelligence" }
 -- a weapon family a class is likely to hold
 Rig.FAMILY = { fighter = "sword", mage = "staff", assassin = "daggers", tanker = "hammer", ranger = "bow", healer = "rod" }
-Rig.LEVEL = { typical = { 14, 35, 70, 130, 230, 380 }, best = { 150, 250, 400, 550, 750, 1000 } }
+-- (E, D and C: the middle of what a new Hunter has there, tests/first_hour_check. They were 14, 35 and 70 while a
+-- Gate at E paid for ten levels; RIG_LEVELS="14,35,70" measures those again)
+Rig.LEVEL = { typical = { 6, 15, 35, 130, 230, 380 }, best = { 150, 250, 400, 550, 750, 1000 } }
+
+do
+	local at = 0
+	for n in string.gmatch(process.env.RIG_LEVELS or "", "%d+") do
+		at += 1
+		Rig.LEVEL.typical[at] = tonumber(n)
+	end
+end
 
 function Rig.new(opts: any?): any
 	process.env.LIFESIM_PACK = "BitLeveling"
@@ -243,6 +253,8 @@ function Rig.new(opts: any?): any
 		local key = P.classKey(class)
 		local level = o.level or (if best then Rig.LEVEL.best[rank] else Rig.LEVEL.typical[rank])
 		local st = chart(level, key, up, best)
+		-- (their six Gates are behind them: every slot is open, whatever the level. o.open: only these)
+		st.open = o.open or { E = true, R = true, T = true, G = true }
 		local mastery = if best then 7500 else ({ 20, 60, 140, 200, 300, 300 })[rank]
 		for _, ab in Abilities.list do
 			st.mastery[ab.id] = mastery

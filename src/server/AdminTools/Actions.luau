@@ -118,6 +118,9 @@ function Actions.build(cat: any, env: any): any
 
 	-- ── New: what came lately and shows itself only now and then ──
 	if hunter then
+		add({ id = "newMove", g = "new", n = "A Gate opens a move", s = "Puts them back to a new Hunter's level first: then the first hall gives it.", w = "slot move power guard ultimate first gate early lesson stone new", me = true, p = { op = "moveGate" }, shut = true, city = true, chips = {
+			{ "Move (E)", { slot = "E" }, "The Gate that opens the Move" }, { "Power (R)", { slot = "R" }, "The Gate that opens the Power" }, { "Guard (T)", { slot = "T" }, "The Gate that opens the Guard" }, { "Ultimate (G)", { slot = "G" }, "The Gate that opens the Ultimate" },
+		} })
 		add({ id = "newExam", g = "new", n = "The rank exams", s = "A walked exam with an opponent of its own. Puts you one rank under it first.", w = "rank up exam letter rival proctor new", me = true, p = { op = "exam" }, shut = true, city = true, chips = { { "D", { letter = "D" }, "The D-rank exam" }, { "C", { letter = "C" }, "The C-rank exam" }, { "B", { letter = "B" }, "The B-rank exam" } } })
 		add({ id = "newPlay", g = "new", n = "Stories you play", s = "You talk, look around, hold on, choose in time.", w = "interactive story tale card new", list = "tales", each = "Played story: %s", me = true, p = { op = "event", force = true }, shut = true })
 		add({ id = "newStreet", g = "new", n = "Somebody in the street has a story", s = "Walk the city. A blue \"!\" is over them.", w = "interactive story tale street new", me = true, p = { op = "street" }, shut = true, city = true })
