@@ -2863,8 +2863,12 @@ last day of school). Which of the four comes is dealt by the life, and none a pl
   childhood card and of MORE. After one question it goes straight to Rank Day: `Sim:skipChildhood()` lives the years without cards (family,
   school, houses and money as in any life; what was open is let go), `handlers.skipChildhood`, `App.actions.skipToTwelve`. No reward for it.
   Test: `tests/skip_childhood_check`; screens: states `kid-card`, `kid-skip`.
+- **What it looks like**: `ChildhoodPlace.dress` gives every house what a child sees from close by (pipe, doorstep, lamp, what a
+  shop puts out). `street.wet = true` makes the road dark and shiny; a sky of "rain" rains. `client/ChildhoodLook` has the rain,
+  the puddles that splash, and `ClearView.own`: what stands between the lens and the child is seen through, solid or not.
 - **To look at it**: mod menu, NEW, "A childhood you play"; `tools/ingame/play child_siren` (V=1..4, BACK=a|b|door),
-  `child_street`, `child_race`. **Test**: `tests/childhood_check` (rules, and every version walked in the real game).
+  `child_street`, `child_race`. The tool builds the mesh kits before the walk, as a player's own reading does; `KITS=0` shows
+  the plain parts (houses with bare stripes for windows, a beast of boxes). **Test**: `tests/childhood_check` (rules, and every version walked in the real game).
 
 ## 39. The Shattered Sky (islands in the air, a region for each rank, 30 December)
 
