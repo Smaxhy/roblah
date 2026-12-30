@@ -690,27 +690,27 @@ function Ways.install(K: any): any
 		local stone, dark = rgb(92, 96, 116), rgb(54, 58, 76)
 		for _, sx in { -1, 1 } do
 			part(m, "Foot", V3(2.6, 1.2, 2.6), floor * CFrame.new(sx * 5, 0.6, 0), dark, M.Slate)
-			part(m, "Post", V3(1.7, 10.4, 1.7), floor * CFrame.new(sx * 5, 6.2, 0), stone, M.Slate)
-			part(m, "Line", V3(0.3, 8.6, 0.2), floor * CFrame.new(sx * 5, 6.1, 0.92), color, M.Neon)
-			part(m, "Cap", V3(2.3, 0.9, 2.3), floor * CFrame.new(sx * 5, 11.7, 0), dark, M.Slate)
+			part(m, "Post", V3(1.7, 8.6, 1.7), floor * CFrame.new(sx * 5, 5.3, 0), stone, M.Slate)
+			part(m, "Line", V3(0.3, 7.2, 0.2), floor * CFrame.new(sx * 5, 5.2, 0.92), color, M.Neon)
+			part(m, "Cap", V3(2.3, 0.9, 2.3), floor * CFrame.new(sx * 5, 9.9, 0), dark, M.Slate)
 		end
-		part(m, "Beam", V3(12.6, 1.5, 2), floor * CFrame.new(0, 12.8, 0), stone, M.Slate)
-		part(m, "BeamLine", V3(11, 0.3, 0.2), floor * CFrame.new(0, 12.4, 1.06), color, M.Neon)
+		part(m, "Beam", V3(12.6, 1.4, 2), floor * CFrame.new(0, 10.9, 0), stone, M.Slate)
+		part(m, "BeamLine", V3(11, 0.3, 0.2), floor * CFrame.new(0, 10.6, 1.06), color, M.Neon)
 		part(m, "Sill", V3(9, 0.3, 3.2), floor * CFrame.new(0, 0.16, 0), dark, M.Slate)
 		-- (what is behind it: a sheet of its own light, darker to the middle)
-		local veil = part(m, "Veil", V3(8.2, 11.6, 0.25), floor * CFrame.new(0, 6.1, -0.2), color:Lerp(rgb(12, 14, 26), 0.55), M.SmoothPlastic)
+		local veil = part(m, "Veil", V3(8.2, 9.8, 0.25), floor * CFrame.new(0, 5.2, -0.2), color:Lerp(rgb(12, 14, 26), 0.55), M.SmoothPlastic)
 		veil.Transparency = 0.22
-		local deep = part(m, "Deep", V3(0.2, 7.4, 7.4), floor * CFrame.new(0, 5.6, 0) * CFrame.Angles(0, math.rad(90), 0), color:Lerp(rgb(8, 10, 20), 0.72), M.SmoothPlastic, CYL)
+		local deep = part(m, "Deep", V3(0.2, 7, 7), floor * CFrame.new(0, 4.9, 0) * CFrame.Angles(0, math.rad(90), 0), color:Lerp(rgb(8, 10, 20), 0.72), M.SmoothPlastic, CYL)
 		deep.Transparency = 0.25
-		local s = WayShapes.build(o.id, color, 1.15)
-		s:PivotTo(floor * CFrame.new(0, 5.9, 0.6))
+		local s = WayShapes.build(o.id, color, 1.05)
+		s:PivotTo(floor * CFrame.new(0, 5.1, 0.6))
 		s.Parent = m
-		local bulb = part(m, "Glow", V3(0.7, 0.7, 0.7), floor * CFrame.new(0, 11.6, 1), color, M.Neon, BALL)
+		local bulb = part(m, "Glow", V3(0.7, 0.7, 0.7), floor * CFrame.new(0, 9.8, 1), color, M.Neon, BALL)
 		lamp(bulb, color, 26, 1.5)
 		-- (the board over it, seen from anywhere in the hall)
 		local g = Instance.new("BillboardGui")
 		g.Name = "WayBoard"
-		g.Size, g.StudsOffsetWorldSpace = UDim2.fromScale(15, 6.4), V3(0, 5.4, 0)
+		g.Size, g.StudsOffsetWorldSpace = UDim2.fromScale(15, 6.4), V3(0, 5.2, 0)
 		g.MaxDistance, g.AlwaysOnTop, g.LightInfluence = 170, true, 0
 		local bg = Instance.new("Frame")
 		bg.Name, bg.Size, bg.BackgroundColor3, bg.BackgroundTransparency, bg.BorderSizePixel = "Board", UDim2.fromScale(1, 1), rgb(14, 18, 34), 0.12, 0

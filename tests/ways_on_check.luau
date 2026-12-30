@@ -114,6 +114,28 @@ Rig.run("ways_on_check", { hunters = { { "Hana", 501, 3, "fighter" } }, maxSecon
 	new.stones = 0
 	plain, wants = share({}, all, "stones"), share({}, new, "stones")
 	check(wants > plain * 1.5, string.format("a kind they have never seen comes sooner (%d%%, %d%% else)", wants * 100, plain * 100))
+	-- (a hall the board promised is one everybody walks through: no fork, no wing of its own, whatever the place)
+	local Builder = h.require(h.serverRoot.HunterLive.DungeonBuilder)
+	local lost, plans = "", 0
+	for _, event in { "rescue", "vault" } do
+		for r = 1, 6 do
+			for k, theme in Builder.themes do
+				for try = 1, 3 do
+					local ok, rooms = pcall(Builder.plan, { event = event, rank = r, kind = "raid", seed = r * 971 + k * 37 + try * 7919, theme = theme, stages = { { kind = "halls", boss = "halls_c" }, { kind = "boss", boss = "minotaur" } } })
+					local there, all = 0, ""
+					for _, st in ok and rooms or {} do
+						all ..= " " .. tostring(st.event or (if st.mid then "mid" elseif st.branch then "fork" else "-"))
+						there += if st.event == event and not st.branch and st.kind == "halls" then 1 else 0
+					end
+					plans += 1
+					if there == 0 and #lost < 160 then
+						lost ..= string.format(" %s in %s at rank %d (%s:%s);", event, theme, r, if ok and rooms[1] then tostring(rooms[1].layout) else tostring(rooms), all)
+					end
+				end
+			end
+		end
+	end
+	check(lost == "", string.format("the cage and the hall on no map are on everybody's way in %d Gates", plans), lost)
 	if args[1] == "pure" then
 		return
 	end

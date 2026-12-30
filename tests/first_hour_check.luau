@@ -24,6 +24,9 @@ local READ, PRESS, SLOW = 4.5, 1.2, 1.6
 -- (E, D and C as play_pace_check's tours counted them on 30 December: 74 to 121 s, 94 to 130, 263 to 274)
 local GATE = { 97, 112, 268, 280, 320, 360 }
 local TRIP = tonumber(process.args[2]) or 25
+-- (straight on by one of the two doors: the results read, one of the two picked, and in. Every third Gate they go home
+-- for a year and come back by the city)
+local ON = 14
 local KILLS = { 44, 68, 90, 110, 150, 200 }
 -- (what tests/play_pace_check counts besides: a boss and an elite in kills; what the moves used are worth before
 -- XP.share, landed ones twice; crystals. By rank)
@@ -189,7 +192,7 @@ local function play(i: number): any
 			out.gate[gates] -= if out.new[i].kind == "card" then 1 else 0
 		end
 		last = t
-		t += TRIP
+		t += if gates % 3 == 0 then TRIP else ON
 	end
 	out.last, out.lastLevel = last, level
 	table.sort(out.new, function(a, b)

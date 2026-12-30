@@ -4622,6 +4622,11 @@ function Dungeon.install(L: any)
 				if inst.exitPrompt then
 					inst.exitPrompt.MaxActivationDistance = 10 -- (EXIT asks at EXIT, a door at its door: never both)
 				end
+				-- (and its word is as big as their boards from anywhere in the hall: it lay over them from afar)
+				local word = ring:FindFirstChildOfClass("BillboardGui")
+				if word then
+					word.Size, word.StudsOffset = UDim2.fromScale(10, 3.6), Vector3.new(0, 7.8, 0)
+				end
 				return true
 			end
 			warn("[Dungeon] the doors of the ways on: " .. tostring(errD))
