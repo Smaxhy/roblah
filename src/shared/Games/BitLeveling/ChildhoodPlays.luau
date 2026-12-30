@@ -465,6 +465,7 @@ P.byId = {} :: { [string]: any }
 for _, moment in { "street", "siren", "race" } do
 	for v, play in P[moment] or {} do
 		play.moment, play.v = moment, v
+		play.street.dark = play.sky ~= "morning" -- (the lamps over the doors are on: server/HunterLive/ChildhoodPlace)
 		P.byId[play.id] = play
 	end
 end

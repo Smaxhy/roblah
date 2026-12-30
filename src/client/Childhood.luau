@@ -963,6 +963,8 @@ function Childhood.play(ctx: any, layer: Instance, pending: any, call: any): any
 		end
 		started = true
 		X.at, X.size = res.at, res.size
+		X.lookOf = require(script.Parent:WaitForChild("ChildhoodLook")) :: any
+		X.lookOf.hurry(true)
 		-- the street arrives
 		local waited = os.clock()
 		local place: any = nil
@@ -994,7 +996,6 @@ function Childhood.play(ctx: any, layer: Instance, pending: any, call: any): any
 		hideLife(X)
 		toolkit(X)
 		X.sky(play.sky)
-		X.lookOf = require(script.Parent:WaitForChild("ChildhoodLook")) :: any
 		X.lookOf.start(X)
 		local since = 0
 		conn = RunService.Heartbeat:Connect(function(dt)
@@ -1017,10 +1018,14 @@ function Childhood.play(ctx: any, layer: Instance, pending: any, call: any): any
 		X.behind()
 		local run = Plays[walk.moment]
 		Plays.ready(X)
-		-- (long enough to be read, no longer)
+		-- (long enough to be read; a little longer where the street's models are still being built)
 		while os.clock() - shownAt < 2 and not X.skipped do
 			task.wait()
 		end
+		while os.clock() - shownAt < 5 and not X.skipped and not X.lookOf.dressed(X) do
+			task.wait(0.2)
+		end
+		X.lookOf.hurry(false)
 		Kit.tween(X.age, 0.3, { TextTransparency = 1 })
 		Kit.tween(X.what, 0.3, { TextTransparency = 1 })
 		X.fade(0, 0.7)
@@ -1047,6 +1052,7 @@ function Childhood.play(ctx: any, layer: Instance, pending: any, call: any): any
 	end
 	pcall(function()
 		if X.lookOf then
+			X.lookOf.hurry(false)
 			X.lookOf.stop(X)
 		end
 		for _, h in X.loops or {} do

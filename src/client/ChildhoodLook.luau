@@ -4,6 +4,8 @@
 
 		ChildhoodLook.start(X)     once the street is there (X: client/Childhood's toolkit); it runs until X is over
 		ChildhoodLook.stop(X)
+		ChildhoodLook.hurry(on)    while the screen is black the models are built three times as fast (Hunter/KitFromData)
+		ChildhoodLook.dressed(X)   -> has the street round the start got its models? (true where there are none to wait for)
 
 	The puddles are the server's (ChildhoodPlace: models named "Puddle" with their width in the attribute W).
 ]]
@@ -26,6 +28,44 @@ local function make(className: string, props: any, parent: Instance?): any
 	return inst
 end
 
+-- A new player walks within ninety seconds of joining; on a slow device the city's models are still being built then
+local KFD: any, was: number? = nil, nil
+local function kits(): any
+	if KFD == nil then
+		local ok, m = pcall(function()
+			return require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("KitFromData")) :: any
+		end)
+		KFD = if ok then m else false
+	end
+	return KFD
+end
+function Look.hurry(on: boolean)
+	local K = kits()
+	if not K then
+		return
+	end
+	if on and not was then
+		was = K.BUDGET
+		K.BUDGET = math.max(K.BUDGET, 0.012)
+	elseif not on and was then
+		K.BUDGET, was = was :: number, nil
+	end
+end
+function Look.dressed(X: any): boolean
+	local K = kits()
+	if not K or K.state("world") ~= "building" then
+		return true
+	end
+	local all, done = 0, 0
+	for _, d in X.place:GetDescendants() do
+		if d:IsA("BasePart") and d:GetAttribute("WorldRole") and (d.Position - X.at.Position).Magnitude < 70 then
+			all += 1
+			done += if d:GetAttribute("WorldDressed") then 1 else 0
+		end
+	end
+	return done >= all * 0.85
+end
+
 function Look.start(X: any)
 	local L: any = { puddles = {}, wet = {}, t = 0, nextDrop = 0 }
 	X.looks = L
@@ -37,13 +77,13 @@ function Look.start(X: any)
 	pcall(ClearView.own, X.place)
 	if X.play.sky == "rain" then
 		pcall(function()
-			local p = make("Part", { Name = "Rain", Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, Transparency = 1, Size = V(90, 1, 90) }, X.folder)
-			-- (long thin lines, falling a little aslant)
+			local p = make("Part", { Name = "Rain", Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, Transparency = 1, Size = V(60, 1, 60) }, X.folder)
+			-- (long thin lines, falling a little aslant: Squash above 0 is thin and tall)
 			make("ParticleEmitter", {
 				Name = "Drops", Texture = "rbxasset://textures/particles/sparkles_main.dds", Rate = if X.touch then Look.RAIN / 2 else Look.RAIN,
 				Lifetime = NumberRange.new(0.42, 0.55), Speed = NumberRange.new(96, 118), EmissionDirection = Enum.NormalId.Bottom, SpreadAngle = Vector2.new(3, 3),
-				Acceleration = V(6, 0, 0), Size = NumberSequence.new(0.16), Squash = NumberSequence.new(-3), Orientation = Enum.ParticleOrientation.VelocityParallel,
-				Color = ColorSequence.new(DROP), Transparency = NumberSequence.new(0.3), LightEmission = 0.15, LightInfluence = 0.8,
+				Acceleration = V(6, 0, 0), Size = NumberSequence.new(0.4), Squash = NumberSequence.new(3.2), Orientation = Enum.ParticleOrientation.VelocityParallel,
+				Color = ColorSequence.new(DROP), Transparency = NumberSequence.new(0.45), LightEmission = 0.2, LightInfluence = 0.8,
 			}, p)
 			L.rain = p
 		end)
@@ -68,7 +108,7 @@ function Look.step(X: any, dt: number)
 	if L.rain and cam then
 		-- (ahead of the lens as well as over it: what falls behind you nobody sees)
 		local look = cam.CFrame.LookVector
-		L.rain.CFrame = CFrame.new(cam.CFrame.Position + V(look.X, 0, look.Z) * 26 + V(0, 30, 0))
+		L.rain.CFrame = CFrame.new(cam.CFrame.Position + V(look.X, 0, look.Z) * 20 + V(0, 30, 0))
 	end
 	local r = X.root()
 	-- who is in the water?
