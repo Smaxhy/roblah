@@ -87,7 +87,7 @@ local function clearWay(C: any)
 			was(t, dt)
 		end
 		pcall(function()
-			local eye, head = workspace.CurrentCamera.CFrame.Position, C:where("Head")
+			local eye, head = workspace.CurrentCamera.CFrame.Position, C.lookOn or C:where("Head")
 			local list = table.clone(ignore)
 			for _ = 1, 4 do
 				local p = RaycastParams.new()
@@ -432,7 +432,10 @@ return function(S: any, help: any)
 	end
 	S.ga_take = function(C)
 		local w = wayOf(C)
-		local H, hold = C.H, (tonumber(C.d.hold) or 4.6) - 0.3
+		-- (near: who it let go of. The last look is at them)
+		local near = if type(C.d.near) == "table" then V(C.d.near[1], C.d.near[2], C.d.near[3]) else nil
+		local tail = if near then 1.9 else 0
+		local H, hold = C.H, (tonumber(C.d.hold) or 4.6) - 0.3 - tail
 		local took = C.d.took == true -- (the first meeting: it takes something)
 		local lean = if took then 1.7 else 0.9
 		local back = 0.8
@@ -505,7 +508,23 @@ return function(S: any, help: any)
 			C:lights(1 - 0.5 * clamp01((t - lean) / 0.5) + 0.5 * clamp01((t - away - 0.3) / 0.5))
 		end
 		C.key = C:lamp(there + dir(sideOf * 80) * (tall * 1.4) + UP * (H * 0.3), w.tint, H * 2, 1.8)
-		C:finish(look + 0.2, { plain = true, back = back })
+		if near then
+			local to = V(C.S.me.X - near.X, 0, C.S.me.Z - near.Z)
+			to = if to.Magnitude > 1 then to.Unit else C.front
+			local side = V(-to.Z, 0, to.X)
+			-- (from the side with room; near enough that a face is a face)
+			local s = if C:room(near + UP, (to + side * 0.45).Unit, 14) >= C:room(near + UP, (to - side * 0.45).Unit, 14) then 1 else -1
+			local way = (to + side * (s * 0.45)).Unit
+			local cut = hold - back
+			C:shot(tail, near + way * 9.5 + UP * 1.6, near + way * 7.2 + UP * 1.5, near + UP * 0.7, near + UP * 0.9, { ease = "out", fov = { 42, 38 } })
+			C:at(cut, function()
+				C.lookOn = near + way * 1.6 + UP * 0.9
+				C:lamp(near + way * 5 + UP * 3.5, WARM, 20, 1.8)
+			end)
+			C:finish(cut + 0.1, { plain = true, back = back })
+		else
+			C:finish(look + 0.2, { plain = true, back = back })
+		end
 		grade(C, { { 0, 0, -0.12, 0.12, w.tint, 0.3 }, { lean, -0.05, -0.3, 0.14, w.tint, 0.5 }, { hold, 0, 0, 0.1, WHITE, 0.15 } })
 		clearWay(C)
 	end

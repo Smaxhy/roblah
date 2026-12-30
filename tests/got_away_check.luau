@@ -324,6 +324,17 @@ end
 
 print("6  the chase")
 do
+	-- (what its buttons say of it: the walked fight, not the card's own numbers. Help makes it easier, a better rank too)
+	local function says(stage: string, rank: number, diff: string): { number }
+		local life = R.card(stage, { id = "latchkey", rank = rank, difficulty = diff, class = "healer" })
+		local out = {}
+		for _, c in sim:cardView(life).pending.choices do
+			table.insert(out, c.clash and c.clash.threat.level or 0)
+		end
+		return out
+	end
+	local c, b, c5, ex = says("c", 3, "normal"), says("b", 4, "normal"), says("c", 4, "normal"), says("c", 3, "extreme")
+	check(c[1] == 3 and c[2] == 2 and c[3] == 3 and b[1] == 3 and c5[1] == 2 and ex[1] == 4, "its buttons: a fair fight of that rank is never hopeless, and help is one step easier", table.concat(c, " ") .. " / " .. table.concat(b, " ") .. " / " .. table.concat(c5, " ") .. " / " .. table.concat(ex, " "))
 	local seen = {}
 	for i, case in { { pick = 1, id = "nib", want = "saved" }, { pick = 1, id = "raincoat", late = true, want = "lost" }, { pick = 2, id = "doorstep", want = "saved" }, { pick = 3, id = "sayagain", want = "saved" }, { pick = 1, id = "sunday", fall = true, want = "lost" }, { pick = 2, id = "thankyou", fall = true, want = "saved" } } do
 		local ok, err = pcall(function()
