@@ -401,12 +401,18 @@ local function grass(G: any, me: Vector3)
 		end
 	end
 	local L = Land.lanes(I)
+	local dock = if Land.REGIONS[I.region].hub == I.id then Land.wharf(I.id) else nil
 	for i = ci - reach, ci + reach do
 		for k = ck - reach, ck + reach do
 			local key = i * 4096 + k
 			if not set.on[key] and hash(i, k, 9) > 0.18 then
 				local px, pz = (i + (hash(i, k, 1) - 0.5) * 0.8) * CELL - I.x, (k + (hash(i, k, 2) - 0.5) * 0.8) * CELL - I.z
 				local bare = I.id == "I01" and (px - Land.QUAY.yard.x) ^ 2 + (pz - Land.QUAY.yard.z) ^ 2 < 46 ^ 2
+				if dock then
+					-- (nothing grows through the boards of a wharf)
+					local ox, oz = px - dock.x, pz - dock.z
+					bare = bare or (ox * dock.out.X + oz * dock.out.Z > -29 and math.abs(ox * dock.out.Z - oz * dock.out.X) < 24)
+				end
 				if not bare and Land.within(I, px, pz) > 6 and Land.offLane(I, px, pz, L) > 9 + hash(i, k, 3) * 7 then
 					local kind = set.from[1 + math.floor(hash(i, k, 4) * #set.from)]
 					local p = nil
