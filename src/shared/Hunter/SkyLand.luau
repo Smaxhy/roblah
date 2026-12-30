@@ -116,6 +116,102 @@ for i, q in Map.roads do
 	end
 	Land.ROADS[i] = R
 end
+-- a road's places, one leap after another: onto the island it comes from, every stone, onto the island it goes to
+Land.IN = 13 -- (how far from the edge a leap sets you down)
+function Land.steps(R: any): { Vector3 }
+	if not R.steps then
+		local list = {}
+		local function shore(I: any, p: Vector3): Vector3
+			local x, z = p.X - I.x, p.Z - I.z
+			for _ = 1, 40 do
+				if Land.within(I, x, z) >= Land.IN then
+					break
+				end
+				local r = sqrt(x * x + z * z)
+				x, z = x * (r - 2) / r, z * (r - 2) / r
+			end
+			return V(I.x + x, I.y, I.z + z)
+		end
+		table.insert(list, shore(Land.BY[R.from], R.a))
+		for _, s in R.stones do
+			table.insert(list, s.p)
+		end
+		table.insert(list, shore(Land.BY[R.to], R.b))
+		R.steps = list
+	end
+	return R.steps
+end
+-- THE LEAP: where it goes from here. foot: where the beast stands (the land's own place); dir: which way somebody pushes,
+-- or looks. o: Hunter/SkyRules.LEAP. -> { at, road, k, isle? }
+function Land.hop(foot: Vector3, dir: Vector3, o: any): any
+	local best, score = nil, o.turn
+	local flat = V(dir.X, 0, dir.Z)
+	if flat.Magnitude < 1e-3 then
+		return nil
+	end
+	flat = flat.Unit
+	for _, R in Land.ROADS do
+		local n = #R.stones + 2
+		local mx, mz = (R.a.X + R.b.X) / 2, (R.a.Z + R.b.Z) / 2
+		local half = (R.b - R.a).Magnitude / 2 + 60
+		if (foot.X - mx) ^ 2 + (foot.Z - mz) ^ 2 < half * half then
+			local list = Land.steps(R)
+			for k = 1, n do
+				local p = if k == 1 then R.a elseif k == n then R.b else list[k]
+				local reach = if k == 1 or k == n then o.edge else o.reach
+				if (foot.X - p.X) ^ 2 + (foot.Z - p.Z) ^ 2 < reach * reach and abs(foot.Y - p.Y) < 16 then
+					for _, to in { k - 1, k + 1 } do
+						local q = list[to]
+						if q then
+							local d = V(q.X - foot.X, 0, q.Z - foot.Z)
+							local dot = if d.Magnitude > 1 then d.Unit:Dot(flat) else -1
+							if dot > score then
+								best, score = { at = q, road = R, k = to, isle = if to == 1 then R.from elseif to == n then R.to else nil }, dot
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+	return best
+end
+-- the shortest way over the roads: which road to take from this island, and which end of it is ours. -> road, its stones in order?
+function Land.way(from: string, to: string): (any, boolean)
+	if from == to then
+		return nil, false
+	end
+	-- (from the end backwards, so that every island knows its first step)
+	local far: { [string]: number } = { [to] = 0 }
+	local by: { [string]: any } = {}
+	local open = { to }
+	while #open > 0 do
+		local at = 1
+		for i = 2, #open do
+			if far[open[i]] < far[open[at]] then
+				at = i
+			end
+		end
+		local id = table.remove(open, at) :: string
+		if id == from then
+			break
+		end
+		for _, R in Land.ROADS do
+			local other = if R.from == id then R.to elseif R.to == id then R.from else nil
+			if other then
+				local d = far[id] + #R.stones + 1.5
+				if not far[other] or d < far[other] - 1e-6 then
+					if not far[other] then
+						table.insert(open, other)
+					end
+					far[other], by[other] = d, R
+				end
+			end
+		end
+	end
+	local R = by[from]
+	return R, R ~= nil and R.from == from
+end
 -- (which way a stone's arrow points: the models' face is -Z)
 function Land.turn(d: Vector3): number
 	return math.atan2(-d.X, -d.Z)
@@ -162,21 +258,67 @@ function Land.offLane(I: any, x: number, z: number, L: { any }?): number
 	return best
 end
 
+-- where the whale comes to an island: its wharf, on the side that looks into the ring. -> { x, z (from the island's middle),
+-- out = which way is off the island, turn }
+local wharves: { [string]: any } = {}
+function Land.wharf(id: string): any
+	local W = wharves[id]
+	if W then
+		return W
+	end
+	local I = Land.BY[id]
+	local L = lanes(I)
+	local best = 1e9
+	for step = -10, 10 do
+		-- (a ship lies along it: no corner of the island may stand further out than the wharf, and no road begin there)
+		local a = math.atan2(-I.z, -I.x) + step * 0.06
+		local ox, oz = cos(a), sin(a)
+		local d = 0
+		while Land.within(I, ox * d, oz * d) > 0 and d < 600 do
+			d += 1
+		end
+		local reach = d
+		for k, p in I.rim do
+			local q = I.rim[k % #I.rim + 1]
+			for t = 0, 1, 0.1 do
+				local x, z = p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t
+				if abs(x * -oz + z * ox) < 58 then
+					reach = max(reach, x * ox + z * oz)
+				end
+			end
+		end
+		local lane = Land.offLane(I, ox * d, oz * d, L)
+		local score = (reach - d) * 2 + abs(step) * 0.7 + max(0, 30 - lane) * 3
+		if score < best then
+			best = score
+			W = { x = ox * (d - 4), z = oz * (d - 4), out = V(ox, 0, oz), turn = math.atan2(-ox, -oz), over = reach - d, lane = lane }
+		end
+	end
+	wharves[id] = W
+	return W
+end
+
 -- THE FIRST QUAY. You come in on the grass and look west, over the wharf, into the ring: every region hangs there, each a
 -- step higher than the last. The whale comes to the wharf. Behind you, to the east, the first road begins
 Land.QUAY = {
 	entry = { -96, 10 }, look = { -223, 0 },
 	yard = { x = -40, z = -74, r = 52 }, -- (the camp's trodden ground)
-	wharf = { x = -229, z = 0, turn = pi / 2 },
+	kessa = { -113, 3 }, varo = { -190, 13 }, -- (who waits for you here)
 }
 local HAND: { [string]: { any } } = {
 	I01 = {
-		{ k = "wharf", x = -229, z = 0, y = -5.1, turn = pi / 2, s = 1.35 },
 		{ k = "couriercamp", x = -36, z = -86, turn = pi, s = 1.2 }, { k = "chartchest", x = -4, z = -72, turn = 2.6, s = 0.95 },
 		{ k = "waylamp", x = -196, z = 24, turn = pi / 2 }, { k = "waylamp", x = -196, z = -24, turn = -pi / 2 }, { k = "waylamp", x = -84, z = -40, turn = 0.5 }, { k = "waylamp", x = 60, z = 32, turn = 2.9 }, { k = "waylamp", x = 150, z = 60, turn = 2.9 },
-		{ k = "leanwood", x = -132, z = -96, turn = 0.4, s = 1.75 }, { k = "leanwood", x = -92, z = -138, turn = 2.1, s = 1.35 }, { k = "leanwood", x = 36, z = -132, turn = 1.2, s = 1.6 },
-		{ k = "leanwood", x = -128, z = 92, turn = 3.0, s = 1.45 }, { k = "leanwood", x = -26, z = 104, turn = 4.1, s = 1.7 }, { k = "leanwood", x = 140, z = -50, turn = 5.2, s = 1.5 }, { k = "leanwood", x = 92, z = 104, turn = 0.9, s = 1.35 },
-		{ k = "leanwood", x = 98, z = -100, turn = 3.6, s = 1.3 },
+		{ k = "leanwood", x = -132, z = -96, turn = 0.4, s = 1.75 }, { k = "leanwood", x = -92, z = -138, turn = 2.1, s = 1.35 }, { k = "leanwood", x = 2, z = -140, turn = 1.2, s = 1.6 },
+		{ k = "leanwood", x = -124, z = 62, turn = 3.0, s = 1.45 }, { k = "leanwood", x = -26, z = 104, turn = 4.1, s = 1.7 }, { k = "leanwood", x = 140, z = -50, turn = 5.2, s = 1.5 }, { k = "leanwood", x = 78, z = 140, turn = 0.9, s = 1.35 },
+		{ k = "leanwood", x = 134, z = -92, turn = 3.6, s = 1.3 }, { k = "waylamp", x = -120, z = -5, turn = 0.2 },
+	},
+	-- the market round the hot flues: eight roads and the whale's wharf all begin here, so the middle is clear
+	I11 = {
+		{ k = "couriercamp", x = 48, z = 41, turn = 0.86, s = 0.8 }, { k = "chartchest", x = -76, z = 26, turn = -1.2, s = 0.95 },
+		{ k = "beacon", x = 14, z = 90, turn = 0, s = 1.1 }, { k = "beacon", x = -31, z = 54, turn = 1, s = 1 }, { k = "beacon", x = 34, z = -28, turn = 2, s = 1 }, { k = "beacon", x = 9, z = -76, turn = 3, s = 1.1 },
+		{ k = "beacon", x = -84, z = -28, turn = 4, s = 1.1 }, { k = "charwall", x = 90, z = 3, turn = pi / 2, s = 0.8 },
+		{ k = "waylamp", x = -25, z = -76, turn = -0.5 }, { k = "waylamp", x = -53, z = -60, turn = 2.6 },
 	},
 }
 local HABIT: { [string]: any } = {
@@ -200,7 +342,13 @@ function Land.things(id: string): { any }
 		for _, t in HAND[id] do
 			table.insert(out, { k = t.k, x = t.x, z = t.z, y = t.y or 0, turn = t.turn or 0, s = t.s or 1 })
 		end
-	else
+	end
+	-- (every hub has a wharf for the whale)
+	if Land.REGIONS[I.region].hub == id then
+		local w = Land.wharf(id)
+		table.insert(out, 1, { k = "wharf", x = w.x, z = w.z, y = 0.35 - 5.245 * 1.2, turn = w.turn, s = 1.2 })
+	end
+	if not HAND[id] then
 		local H = HABIT[I.region]
 		local L = lanes(I)
 		local sum = 0
@@ -238,8 +386,63 @@ function Land.things(id: string): { any }
 			end
 		end
 	end
+	-- (and every island has its chest, where nobody lands on it)
+	local has = false
+	for _, t in out do
+		has = has or t.k == "chartchest"
+	end
+	if not has then
+		laid[id] = out
+		local x, z = Land.spot(id, 90, 8)
+		table.insert(out, { k = "chartchest", x = x, z = z, y = 0, turn = hash(I.n, 77, 5) * 2 * pi, s = 0.95 })
+	end
 	laid[id] = out
 	return out
+end
+
+-- a free place on an island, away from its roads and from what stands there. n: which one; edge: how far from the rim
+local spots: { [string]: any } = {}
+function Land.spot(id: string, n: number, edge: number?): (number, number)
+	local key = id .. "/" .. n .. "/" .. (edge or 0)
+	if not spots[key] then
+		local I = Land.BY[id]
+		local L = lanes(I)
+		local list = Land.things(id)
+		local best, bx, bz = -1e9, 0, 0
+		for try = 1, 60 do
+			local a, d = hash(I.n + n * 17, try, 31) * 2 * pi, sqrt(hash(I.n + n * 17, try, 32)) * I.r * 0.92
+			local x, z = cos(a) * d, sin(a) * d
+			local room = Land.within(I, x, z) - (edge or 12)
+			local score = min(room, 14) + min(Land.offLane(I, x, z, L) - 14, 10)
+			for _, t in list do
+				score = min(score, sqrt((t.x - x) ^ 2 + (t.z - z) ^ 2) - (ROOM[t.k] or 10) * t.s * 0.6)
+			end
+			-- (and not two of them on one spot)
+			for m = 1, n - 1 do
+				local q = spots[id .. "/" .. m .. "/" .. (edge or 0)]
+				if q then
+					score = min(score, sqrt((q[1] - x) ^ 2 + (q[2] - z) ^ 2) - 16)
+				end
+			end
+			if score > best then
+				best, bx, bz = score, x, z
+			end
+			if score > 9 then
+				break
+			end
+		end
+		spots[key] = { bx, bz }
+	end
+	return spots[key][1], spots[key][2]
+end
+-- every island has its chest, away from where you land
+function Land.chest(id: string): any
+	for _, t in Land.things(id) do
+		if t.k == "chartchest" then
+			return t
+		end
+	end
+	return nil
 end
 
 return Land

@@ -443,12 +443,14 @@ function Sky.install(L: any, tools: any): any
 			for _, r in X.here do
 				table.insert(who, { pos = r.Position })
 			end
+			-- (and where the whale comes in, the ground is there before it)
 			if #who > 0 or next(ground.by) ~= nil then
 				ground.look(now, who)
 			end
 		end
 		for p, root in X.here do
-			if root.Parent then
+			-- (whoever rides on the whale is over every region, and nowhere)
+			if root.Parent and not (X.whale and X.whale.rides(p)) then
 				local x, y, z = Land.of(root.Position)
 				local I, d = Land.near(x, y, z)
 				if I and d < 60 and y > I.y - 6 and y < I.y + 60 and X.isle[p] ~= I.id then
@@ -489,6 +491,9 @@ function Sky.install(L: any, tools: any): any
 				warn("[Sky] " .. q[2] .. ": " .. tostring(res))
 			end
 		end
+	end
+	if X.play and X.whale then
+		X.play.whale(X.whale)
 	end
 	pcall(function()
 		game:GetService("Players").PlayerRemoving:Connect(function(p)

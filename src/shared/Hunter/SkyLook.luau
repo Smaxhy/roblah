@@ -7,6 +7,8 @@
 		Look.piece(name, region?, rest?) -> { { n, up, at, body = shape, light = shape? } }
 			a piece of the kit (Hunter/SkyKit01...), its joints one by one; an island wears its region's colors
 		Look.turf(I, region, rest?)   what grows on an island's flat face: color, and paths where the roads begin
+		Look.rim(I)                   what hangs over its edge: grass, roots, loose rocks (or clinker, icicles, vines)
+		Look.arrow(c) Look.ring(c, r) a sign flat on the ground; the ring over the stone a leap would take you to
 		Look.tufts(region, n)         a patch of grass, shards or petals, for near by
 		Look.woods(I)                 what stands on an island, from far away: every tree and wall in its place, a few faces each
 		Look.cloud(n)                 the banks of cloud far under it all
@@ -212,6 +214,274 @@ function Look.tufts(region: string, n: number): any
 			face(m, i, i + k % 4 + 1, i + k)
 			face(m, i, i + k, i + k % 4 + 1)
 		end
+	end
+	return m
+end
+
+-- ── what hangs over its edge ──────────────────────────────────────────────────
+-- art: what hangs there: grass over the edge, long roots, stones that came loose
+local HANGS = { low = { "accent", "path", "body" }, cinder = { "accent", "brass", "ink" }, reef = { "bone", "accent", "body" }, fruit = { "accent", "brass", "body" }, frost = { "bone", "accent", "body" }, sun = { "accent", "brass", "bone" } }
+function Look.rim(I: any, rest: (() -> ())?): any
+	local P = Look.PAINT[I.region]
+	local H = HANGS[I.region]
+	local m = new()
+	local n = #I.rim
+	local big = if I.w >= 480 then 1.5 elseif I.w >= 240 then 1.15 else 0.8
+	local at, q = 0, 0
+	for k = 1, n do
+		local a, b = I.rim[k], I.rim[k % n + 1]
+		local dx, dz = b[1] - a[1], b[2] - a[2]
+		local long = sqrt(dx * dx + dz * dz)
+		local ux, uz = dx / long, dz / long
+		local ox, oz = uz, -ux
+		if ox * a[1] + oz * a[2] < 0 then
+			ox, oz = -ox, -oz
+		end
+		while at < long do
+			q += 1
+			local r1, r2, r3 = hash(I.n, q, 21), hash(I.n, q, 22), hash(I.n, q, 23)
+			local x, z = a[1] + ux * at, a[2] + uz * at
+			-- three blades of what grows on top, bent over the edge
+			local c1, c2 = P[H[1]], P[H[1]]:Lerp(P.top2, 0.6)
+			for j = -1, 1 do
+				local w = (1.3 + r1) * big
+				local s = j * 1.9 * big
+				local out = (1.2 + 1.4 * hash(q, j, I.n)) * big
+				local down = -(2.4 + 5.5 * hash(q, j, I.n + 5)) * big
+				local i = add(m, V(x + ux * (s - w) - ox * 1.2, 0.35, z + uz * (s - w) - oz * 1.2), c2)
+				add(m, V(x + ux * (s + w) - ox * 1.2, 0.35, z + uz * (s + w) - oz * 1.2), c2)
+				add(m, V(x + ux * (s + w * 0.7) + ox * out, -0.8 * big, z + uz * (s + w * 0.7) + oz * out), c1)
+				add(m, V(x + ux * (s - w * 0.7) + ox * out, -0.8 * big, z + uz * (s - w * 0.7) + oz * out), c1)
+				add(m, V(x + ux * s + ox * out * 1.05, down, z + uz * s + oz * out * 1.05), c1:Lerp(P.body, 0.5))
+				local up = V(ux, 0, uz):Cross(V(ox, 0, oz)).Y
+				if up < 0 then
+					face(m, i, i + 1, i + 2)
+					face(m, i, i + 2, i + 3)
+					face(m, i + 3, i + 2, i + 4)
+				else
+					face(m, i, i + 2, i + 1)
+					face(m, i, i + 3, i + 2)
+					face(m, i + 3, i + 4, i + 2)
+				end
+			end
+			-- a long root (a vine, an icicle), in three bends
+			if r2 < 0.42 then
+				local c = P[H[2]]:Lerp(P.ink, 0.25)
+				local len = (9 + 20 * r3) * big
+				local wide = (0.55 + 0.5 * r1) * big
+				local before: { number }? = nil
+				for s = 0, 3 do
+					local t = s / 3
+					local y = -1.5 - len * t
+					local lean = 0.6 + sin(t * 2.6 + r1 * 6) * 1.3 * big
+					local rr = wide * (1 - t * 0.92)
+					local px, pz = x + ox * lean + ux * sin(t * 3 + r3 * 6) * 1.2, z + oz * lean + uz * sin(t * 3 + r3 * 6) * 1.2
+					local ring = {}
+					for h = 1, 3 do
+						local g_ = h / 3 * 2 * pi
+						ring[h] = add(m, V(px + cos(g_) * rr, y, pz + sin(g_) * rr), c:Lerp(P[H[2]], 1 - t))
+					end
+					if before then
+						for h = 1, 3 do
+							local e = h % 3 + 1
+							face(m, before[h], before[e], ring[h])
+							face(m, before[e], ring[e], ring[h])
+						end
+					end
+					before = ring
+				end
+			elseif r2 > 0.8 then
+				-- (a rock half out of the edge)
+				local s = (2.2 + 2.8 * r3) * big
+				local p = V(x + ox * s * 0.25, -s * 0.9, z + oz * s * 0.25)
+				local c, lit = P[H[3]], P[H[3]]:Lerp(P.bone, 0.35)
+				local tip, low = add(m, p + V(0, s * 0.8, 0), lit), add(m, p - V(0, s * 1.5, 0), c)
+				local ring = {}
+				for h = 1, 5 do
+					local g_ = h / 5 * 2 * pi + r1
+					ring[h] = add(m, p + V(cos(g_) * s, (hash(q, h, 3) - 0.5) * s * 0.5, sin(g_) * s), if h % 2 == 0 then lit else c)
+				end
+				for h = 1, 5 do
+					local e = h % 5 + 1
+					face(m, tip, ring[e], ring[h])
+					face(m, low, ring[h], ring[e])
+				end
+			end
+			at += (7 + 4 * r1) * big
+			if rest and q % 12 == 0 then
+				rest()
+			end
+		end
+		at -= long
+	end
+	return m
+end
+
+-- ── signs ─────────────────────────────────────────────────────────────────────
+function Look.arrow(c: Color3): any
+	local m = new()
+	-- (two bars that meet in a point ahead, -Z)
+	for s = -1, 1, 2 do
+		local i = add(m, V(0, 0, -2.4), c)
+		add(m, V(0, 0, -0.9), c)
+		add(m, V(s * 2.6, 0, 1.7), c)
+		add(m, V(s * 2.6, 0, 0.2), c)
+		if s > 0 then
+			face(m, i, i + 1, i + 2)
+			face(m, i, i + 2, i + 3)
+		else
+			face(m, i, i + 2, i + 1)
+			face(m, i, i + 3, i + 2)
+		end
+	end
+	return m
+end
+-- ── what is carried ───────────────────────────────────────────────────────────
+-- a ring of corners round X, joined to the one before
+local function hoop(m: any, x: number, r: number, n: number, c: Color3, before: { number }?, y0: number?): { number }
+	local out = {}
+	for k = 1, n do
+		local a = k / n * 2 * pi
+		out[k] = add(m, V(x, (y0 or 0) + cos(a) * r, sin(a) * r), c)
+	end
+	if before then
+		for k = 1, n do
+			local e = k % n + 1
+			face(m, before[k], out[k], before[e])
+			face(m, before[e], out[k], out[e])
+			face(m, before[k], before[e], out[k])
+			face(m, before[e], out[e], out[k])
+		end
+	end
+	return out
+end
+-- (art: a rolled blanket with two straps)
+function Look.bundle(): any
+	local m = new()
+	local P = Look.PAINT.low
+	local cloth, stripe, strap, core = rgb(74, 128, 214), rgb(240, 228, 196), rgb(122, 78, 48), P.bone -- art: blue wool, pale stripes, leather
+	local row: { number }? = nil
+	local last = cloth
+	for i = 0, 16 do
+		local x = -1.6 + i * 0.2
+		local band = i == 4 or i == 5 or i == 11 or i == 12
+		local c = if band then strap elseif i % 4 == 2 then stripe else cloth
+		if c ~= last then
+			row = hoop(m, x, if band then 0.92 else 0.84, 10, c, nil)
+		else
+			row = hoop(m, x, if band then 0.92 else 0.84 - (if i == 0 or i == 16 then 0.12 else 0), 10, c, row)
+		end
+		last = c
+		if i < 16 then
+			-- (the next piece starts where this one ends)
+			row = hoop(m, x + 0.2, if band then 0.92 else 0.84 - (if i == 15 then 0.12 else 0), 10, c, row)
+		end
+	end
+	for s = -1, 1, 2 do
+		-- (the rolled ends)
+		local a = hoop(m, s * 1.6, 0.72, 10, cloth, nil)
+		local b = hoop(m, s * 1.52, 0.4, 10, core, a)
+		local mid = add(m, V(s * 1.62, 0, 0), stripe)
+		for k = 1, 10 do
+			local e = k % 10 + 1
+			face(m, b[k], b[e], mid)
+			face(m, b[e], b[k], mid)
+		end
+	end
+	return m
+end
+local function slab(m: any, lo: Vector3, hi: Vector3, cut: number, c: Color3)
+	-- (a box with its corners taken off, eight-sided from the front)
+	local pts = { { lo.X + cut, lo.Y }, { hi.X - cut, lo.Y }, { hi.X, lo.Y + cut }, { hi.X, hi.Y - cut }, { hi.X - cut, hi.Y }, { lo.X + cut, hi.Y }, { lo.X, hi.Y - cut }, { lo.X, lo.Y + cut } }
+	local f, b = {}, {}
+	for k, p in pts do
+		f[k], b[k] = add(m, V(p[1], p[2], lo.Z), c), add(m, V(p[1], p[2], hi.Z), c)
+	end
+	for k = 1, 8 do
+		local e = k % 8 + 1
+		face(m, f[k], b[k], f[e])
+		face(m, f[e], b[k], b[e])
+	end
+	for k = 2, 7 do
+		face(m, f[1], f[k], f[k + 1])
+		face(m, b[1], b[k + 1], b[k])
+	end
+end
+-- (art: a brass case with dark bands and a handle)
+function Look.case(): any
+	local m = new()
+	local brass, dark, pale = rgb(236, 176, 84), rgb(66, 48, 66), rgb(255, 232, 170) -- art: brass, iron, a polished plate
+	slab(m, V(-1.3, -0.85, -0.5), V(1.3, 0.85, 0.5), 0.22, brass)
+	for s = -1, 1, 2 do
+		slab(m, V(s * 0.75 - 0.16, -0.9, -0.56), V(s * 0.75 + 0.16, 0.9, 0.56), 0.05, dark)
+	end
+	slab(m, V(-0.32, -0.28, -0.6), V(0.32, 0.3, -0.48), 0.1, pale)
+	slab(m, V(-0.5, 0.85, -0.12), V(-0.32, 1.25, 0.12), 0.04, dark)
+	slab(m, V(0.32, 0.85, -0.12), V(0.5, 1.25, 0.12), 0.04, dark)
+	slab(m, V(-0.5, 1.15, -0.12), V(0.5, 1.34, 0.12), 0.06, dark)
+	return m
+end
+-- (art: a square frame with a dial in it)
+function Look.frame(): any
+	local m = new()
+	local brass, cold, dark = rgb(236, 176, 84), rgb(150, 214, 255), rgb(52, 60, 86) -- art: brass, frost on it, iron
+	for s = -1, 1, 2 do
+		slab(m, V(-1.4, s * 1.2 - 0.17, -0.17), V(1.4, s * 1.2 + 0.17, 0.17), 0.07, brass)
+		slab(m, V(s * 1.2 - 0.17, -1.2, -0.15), V(s * 1.2 + 0.17, 1.2, 0.15), 0.07, brass)
+	end
+	-- the dial: two rings seen from the front
+	local n = 16
+	for _, z in { -0.12, 0.12 } do
+		for k = 0, n - 1 do
+			local a, e = k / n * 2 * pi, (k + 1) / n * 2 * pi
+			local i = add(m, V(cos(a) * 0.95, sin(a) * 0.95, z), cold)
+			add(m, V(cos(e) * 0.95, sin(e) * 0.95, z), cold)
+			add(m, V(cos(e) * 0.7, sin(e) * 0.7, z), dark)
+			add(m, V(cos(a) * 0.7, sin(a) * 0.7, z), dark)
+			face(m, i, i + 1, i + 2)
+			face(m, i, i + 2, i + 3)
+			face(m, i, i + 2, i + 1)
+			face(m, i, i + 3, i + 2)
+		end
+	end
+	slab(m, V(-0.08, -0.1, -0.2), V(0.08, 0.8, -0.14), 0.03, brass)
+	return m
+end
+
+-- a light that stands over a place: thin at the foot, and it goes up and up
+function Look.beam(c: Color3, r: number, high: number): any
+	local m = new()
+	local n = 6
+	for h = 0, 1 do
+		for k = 0, n - 1 do
+			local a = k / n * 2 * pi
+			local q = if h == 0 then r else r * 0.25
+			add(m, V(cos(a) * q, h * high, sin(a) * q), c)
+		end
+	end
+	for k = 0, n - 1 do
+		local e = (k + 1) % n
+		face(m, k + 1, k + n + 1, e + 1)
+		face(m, e + 1, k + n + 1, e + n + 1)
+	end
+	return m
+end
+function Look.ring(c: Color3, r: number): any
+	local m = new()
+	local n = 40
+	for k = 0, n - 1 do
+		local a = k / n * 2 * pi
+		-- (cut in four, so you see it turn)
+		local d = if k % 10 < 2 then 0.05 else 1
+		add(m, V(cos(a) * r, 0, sin(a) * r), c)
+		add(m, V(cos(a) * (r - 1.1 * d), 0, sin(a) * (r - 1.1 * d)), c)
+	end
+	for k = 0, n - 1 do
+		local i, e = k * 2 + 1, (k + 1) % n * 2 + 1
+		face(m, i, i + 1, e)
+		face(m, e, i + 1, e + 1)
+		face(m, i, e, i + 1)
+		face(m, e, e + 1, i + 1)
 	end
 	return m
 end

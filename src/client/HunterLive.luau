@@ -2627,7 +2627,9 @@ function HunterLive.start(opts: any?)
 	end
 	-- the Shattered Sky: its islands, its leaps, the whale
 	function COMBAT_FX.shattered(d: any)
-		(require(script.Parent:WaitForChild("SkyWorld")) :: any).fx(d)
+		local Sky = require(script.Parent:WaitForChild("SkyWorld")) :: any
+		Sky.call = call
+		Sky.fx(d)
 	end
 	-- a cutscene: { kind, at, look, title, sub, rank, red, hold, ... } (client/Cinematics)
 	function COMBAT_FX.cine(d: any)

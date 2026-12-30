@@ -203,6 +203,10 @@ function Actions.build(cat: any, env: any): any
 			{ "The bones", { to = "bones" }, "The Hollow Steppe: the Rib Road" }, { "The canyon", { to = "canyon" }, "The Hollow Steppe: Lantern Canyon" }, { "The storm", { to = "storm" }, "The Hollow Steppe: the storm wall in five seconds" },
 			{ "The herd", { to = "herd" }, "The Hollow Steppe: the Standing Herd" }, { "The Edge", { to = "edge" }, "The Hollow Steppe: where the land ends" }, { "Last boss", { to = "drover" }, "The Hollow Steppe: the Last Drover comes" },
 		} })
+		add({ id = "newShattered", g = "new", n = "The Shattered Sky", s = "Sixty islands, a region for each rank. Call your beast with V, hold jump and it leaps from stone to stone.", w = "shattered sky islands whale tidehome longwake hare mount leap stones downnest clinker rise kessa varo tovan rivet market quest chest new", me = true, p = { op = "shattered", to = "low" }, shut = true, city = true, chips = {
+			{ "Downnest", { to = "low" }, "The Shattered Sky: Soft Quay" }, { "Clinker Rise", { to = "cinder" }, "The Shattered Sky: Rivet Market" }, { "The whale", { to = "whale" }, "The Shattered Sky: the whale comes to the first wharf" },
+			{ "Monsters", { to = "nest" }, "The Shattered Sky: an island they live on" }, { "Quest 1", { to = "q1" }, "The Shattered Sky: A borrowed harness" }, { "Quest 2", { to = "q2" }, "The Shattered Sky: Read the wake" }, { "Quest 3", { to = "q3" }, "The Shattered Sky: The heat ladder" },
+		} })
 	end
 
 	-- ── Me ──

@@ -29,6 +29,7 @@ local V, A, M = Vector3.new, CFrame.Angles, Enum.Material
 local rgb = Color3.fromRGB
 local hash = Land.hash
 World.low = Maker.low
+World.opened = {} :: { [string]: boolean } -- (the chests this player had today)
 
 -- a mesh of a shape, or nil where none can be made (tools and checks put their own in)
 World.make = function(s: any, mat: Enum.Material): any
@@ -45,6 +46,23 @@ local function mesh(s: any, mat: Enum.Material, shadow: boolean?): any
 		p.Color = Color3.new(1, 1, 1)
 		p.Material = mat
 		World.state.meshes += 1
+	end
+	return p
+end
+
+-- a sign of ours: it shines, and nothing of it can be touched. (Full: its own size)
+function World.sign(s: any): any
+	local p = mesh(s, M.Neon)
+	if p then
+		p:SetAttribute("Full", p.Size)
+	end
+	return p
+end
+
+function World.solid(s: any): any
+	local p = mesh(s, M.SmoothPlastic, true)
+	if p then
+		p:SetAttribute("Full", p.Size)
 	end
 	return p
 end
@@ -134,10 +152,26 @@ local function region(G: any, id: string)
 			t.CFrame = CFrame.new(at + V(0, 0.12, 0) + t:GetAttribute("Mid"))
 			t.Parent = folder
 		end
+		-- (what hangs over the edge)
+		if not G.poor or I.w >= 480 then
+			local e = mesh(Look.rim(I, Maker.rest), M.SmoothPlastic)
+			if gone() then
+				return
+			end
+			if e then
+				e.Name = "Rim"
+				e.CFrame = CFrame.new(at + e:GetAttribute("Mid"))
+				e.Parent = folder
+			end
+		end
 		for _, q in Land.things(I.id) do
 			local set = lay(kit(q.k), CFrame.new(at + V(q.x, q.y, q.z)) * A(0, q.turn, 0), q.s, folder)
 			if gone() then
 				return
+			end
+			if q.k == "chartchest" then
+				R.chests = R.chests or {}
+				R.chests[I.id] = { set = set, open = 0, want = 0 }
 			end
 			if set.Lantern or set.Bell then
 				table.insert(R.swing, { set = set, joint = if set.Lantern then "Lantern" else "Bell", t = hash(q.x, q.z, 3) * 6 })
@@ -444,6 +478,20 @@ function World.step(eye: Vector3, now: number, dt: number, _me: Vector3?)
 		grass(G, _me)
 	end
 	for _, R in G.near do
+		-- (a chest's lid: open once you had what was in it)
+		for id, c in R.chests or {} do
+			c.want = if World.opened[id] then 1 else 0
+			if c.open ~= c.want and c.set.Lid then
+				c.open += math.clamp(c.want - c.open, -dt * 2.5, dt * 1.8)
+				local j = c.set.Lid
+				local k = c.open * c.open * (3 - 2 * c.open)
+				for _, q in { "body", "light" } do
+					if j[q] then
+						j[q].CFrame = j.rest * A(-1.25 * k, 0, 0) * j[q .. "Mid"]
+					end
+				end
+			end
+		end
 		for _, q in R.swing do
 			q.t += dt
 			local j = q.set[q.joint]
@@ -473,6 +521,18 @@ end
 World.rootOf = rootOf
 local place: string? = nil
 local seen: { [string]: boolean } = {}
+-- which region's light is over you: each player's own
+local KEY = "LightStage_" .. Land.ID
+local function light(region_: string?)
+	local f = ReplicatedStorage:FindFirstChild("BitLevelingCity")
+	local Mood = require(HunterShared:WaitForChild("SkyMood")) :: any
+	if f then
+		local to = if region_ and Mood.STAGES[region_] then region_ else "low"
+		if f:GetAttribute(KEY) ~= to then
+			f:SetAttribute(KEY, to)
+		end
+	end
+end
 local function step(now: number, dt: number)
 	local cam = Workspace.CurrentCamera
 	local root = rootOf()
@@ -481,10 +541,22 @@ local function step(now: number, dt: number)
 	end
 	local me = root and root.Position
 	World.step(cam.CFrame.Position, now, dt, me)
+	local Leap, Guide, Whale = client("SkyLeap"), client("SkyGuide"), client("SkyWhaleView")
+	if Whale then
+		Whale.step(now, dt, cam.CFrame.Position)
+	end
+	if Leap then
+		Leap.start()
+		Leap.step(now, dt)
+	end
+	if Guide then
+		Guide.step(now, cam.CFrame.Position, cam.CFrame.LookVector, me)
+	end
 	if me then
 		local I = Land.near(Land.of(me))
 		if I and I.region ~= place then
 			place = I.region
+			light(place)
 			if not seen[I.region] then
 				seen[I.region] = true
 				local R = Land.REGIONS[I.region]
@@ -523,6 +595,13 @@ function World.start(soon: boolean?)
 			con:Disconnect()
 			World.state.live = false
 			World.undress()
+			for _, name in { "SkyLeap", "SkyGuide", "SkyWhaleView" } do
+				local W = client(name)
+				if W then
+					pcall(W.stop)
+				end
+			end
+			light(nil)
 			return
 		end
 		local ok, err = pcall(step, os.clock(), dt)
@@ -533,12 +612,67 @@ function World.start(soon: boolean?)
 	end)
 end
 -- the server's word about this land
+local function v3(t: any): Vector3?
+	return if type(t) == "table" and tonumber(t[1]) and tonumber(t[2]) and tonumber(t[3]) then V(t[1], t[2], t[3]) else nil
+end
+local function sound(name: string, at: any, o: any?)
+	pcall(function()
+		client("WorldSfx").play(name, at, o or {})
+	end)
+end
 function World.fx(d: any)
 	if type(d) ~= "table" then
 		return
 	end
+	local Guide = client("SkyGuide")
 	if d.come then
 		World.start(true)
+	elseif d.gone then
+		if Guide then
+			Guide.goal(nil)
+			Guide.item(nil)
+		end
+	elseif d.goal ~= nil then
+		local at = type(d.goal) == "table" and v3(d.goal.at)
+		if Guide then
+			Guide.goal(at or nil, at and tostring(d.goal.name) or nil, at and d.goal.isle or nil)
+		end
+	elseif d.item ~= nil then
+		if Guide then
+			local q = type(d.item) == "table" and d.item or {}
+			Guide.item(if type(q.what) == "string" then q.what else nil, v3(q.at))
+		end
+	elseif d.caught then
+		sound("wind.big", nil, { volume = 0.9 })
+	end
+	if type(d.chests) == "table" then
+		-- (which of them were yours today)
+		World.opened = {}
+		for _, id in d.chests do
+			World.opened[tostring(id)] = true
+		end
+	end
+	local at = v3(d.at)
+	if d.got and at then
+		sound("equip.gear", at, { volume = 1 })
+		pcall(function()
+			client("CombatFx").flash(at, rgb(96, 178, 255), 6) -- art: the blue of our signs
+		end)
+	elseif d.stamp and at then
+		sound("bell.ring", at, { volume = 1.1, pitch = 1 })
+		pcall(function()
+			client("CombatFx").groundRing(at, rgb(96, 178, 255), 24) -- art: the same
+		end)
+	elseif d.horn and at then
+		sound("aquatic.whale", at, { volume = 1.6, pitch = 0.8 })
+	end
+	if type(d.film) == "string" then
+		local Film = client("SkyFilm")
+		if Film then
+			task.spawn(function()
+				pcall(Film.play, d.film, d)
+			end)
+		end
 	end
 end
 

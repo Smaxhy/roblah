@@ -173,9 +173,10 @@ function Ground.new(parent: Instance, o: any?): any
 		for _, R in Land.ROADS do
 			local a, b = G.by[R.from], G.by[R.to]
 			if (a and a.till > now) and (b and b.till > now) then
+				-- (a road goes with the first of its two islands)
 				up(R, function()
 					return Ground.road(root, R)
-				end, now)
+				end, now).till = math.min(a.till, b.till)
 			end
 		end
 		for key, t in G.by do
