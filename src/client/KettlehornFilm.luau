@@ -1127,7 +1127,7 @@ function Film.sleeps(P: any, S: any, d: any, api: any): boolean
 		C.down = 26 * k
 		C.lean = 0.2 * k
 		local beat = 0.5 + 0.5 * sin(t * 4.4)
-		C.glow(on(0, 32 - 20 * k, -210), 84, (0.62 + 0.14 * beat) * (1 - k), 0)
+		C.glow(on(0, 32 - 20 * k, -210), 76, (0.26 + 0.08 * beat) * (1 - k), 0)
 		if C.fire then
 			C.fire.Brightness = 2.2 * (1 - k) * (0.9 + 0.1 * beat)
 		end
@@ -1166,7 +1166,7 @@ function Film.sleeps(P: any, S: any, d: any, api: any): boolean
 		end)
 	end
 	-- 1. she kneels where everybody else would run
-	P:shot(CUT1, api.MOVES.dolly((ground * F(-4.4, 3.4, -6.6)).Position, (ground * F(-6.8, 4.6, -3.4)).Position, (ground * F(0, 2.6, -1.4)).Position, (ground * F(0.6, 6, -14)).Position), { ease = "inOut", fov = { 46, 54 }, roll = { 2, -1 }, collide = false })
+	P:shot(CUT1, api.MOVES.dolly((ground * F(-4.4, 3.4, -6.6)).Position, (ground * F(-6.8, 4.6, -3.4)).Position, (ground * F(0, 2.6, -1.4)).Position, (ground * F(-1, 12, -46)).Position), { ease = "inOut", fov = { 46, 54 }, roll = { 2, -1 }, collide = false })
 	-- 2. his face, and it stops being one
 	P:shot(CUT2 - CUT1, api.MOVES.dolly(on(24, 40, -150), on(15, 30, -158), on(0, 42, -226), on(0, 28, -224)), { ease = "inOut", fov = { 52, 46 }, roll = { -2, 0 }, collide = false })
 	P:at(CUT1 + 0.4, function()
@@ -1176,7 +1176,7 @@ function Film.sleeps(P: any, S: any, d: any, api: any): boolean
 		api.sound("golem.grind", C.seat, { volume = 0.7, range = 600, pitch = 0.6 })
 	end)
 	-- 3. from the rim, in the first light: a lake of black rock, and a hill in it that wasn't there
-	P:shot(Film.SLEEPS - CUT2, api.MOVES.dolly(on(62, 62, -40), on(78, 86, -14), on(-4, 8, -204), on(-6, 14, -230)), { ease = "inOut", fov = { 54, 60 }, roll = { 1, 0 }, collide = false })
+	P:shot(Film.SLEEPS - CUT2, api.MOVES.dolly(on(-32, 44, -104), on(-58, 62, -112), on(2, 20, -226), on(4, 16, -214)), { ease = "inOut", fov = { 54, 60 }, roll = { 1, 0 }, collide = false })
 	P:at(CUT2 + 0.2, function()
 		api.sound("amb.wind", nil, { volume = 0.5, pitch = 1.1 })
 		api.sound("holy.swell", nil, { volume = 0.35, pitch = 0.8 })
