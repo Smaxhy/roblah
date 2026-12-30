@@ -1072,7 +1072,7 @@ function Progress.install(L: any): any
 		end
 		local n = Progression.respec(st, tree)
 		after(player, session)
-		return answer(session, { toast = string.format("%s released: %d point%s back.", Progression.trees[tree].name, n, if n == 1 then "" else "s") })
+		return answer(session, { toast = string.format("%s is reset: %d point%s back.", Progression.trees[tree].name, n, if n == 1 then "" else "s") })
 	end
 	function handlers.hwProgTitle(player, session, payload)
 		local id = type(payload) == "table" and payload.id or nil
