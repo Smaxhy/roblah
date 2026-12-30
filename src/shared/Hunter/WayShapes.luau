@@ -4,7 +4,7 @@
 	(server/HunterLive/DungeonWays), and on its card on the results (client/UI/WayCards), so a Hunter who picked the
 	two swords walks past the two swords.
 
-		WayShapes.build(id, color?) -> Model     about 5 studs wide and high, its middle at 0, its face to +Z
+		WayShapes.build(id, color?, scale?) -> Model     about 5 studs wide and high (times scale), its middle at 0, its face to +Z
 		WayShapes.LIST[id]                       its parts: { shape, size, place, turn?, color, glow? }
 
 	Nothing in it can be walked into or clicked. 16 parts at the most.
@@ -122,13 +122,14 @@ local FIXED = {
 }
 local SHAPE = { s = Enum.PartType.Ball, c = Enum.PartType.Cylinder, b = Enum.PartType.Block }
 
-function WayShapes.build(id: string, color: Color3?): Model
+function WayShapes.build(id: string, color: Color3?, scale: number?): Model
+	local k = scale or 1
 	local own = color or rgb(120, 190, 255)
 	local pale = own:Lerp(rgb(255, 250, 240), 0.72)
 	local m = Instance.new("Model")
 	m.Name = "WaySign_" .. id
 	for i, e in LIST[id] or LIST.vein do
-		local shape, size, at, turn, c, glow = e[1], e[2], e[3], e[4], e[5], e[6]
+		local shape, size, at, turn, c, glow = e[1], e[2] * k, e[3] * k, e[4], e[5], e[6]
 		local p: any
 		if shape == "w" then
 			p = Instance.new("WedgePart")

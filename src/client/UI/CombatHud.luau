@@ -74,6 +74,7 @@ local Kit = require(script.Parent.Kit)
 local PressSign = require(script.Parent.PressSign)
 local HunterUi = require(script.Parent.HunterUi)
 local GroupResults = require(script.Parent.GroupResults)
+local WayCards = require(script.Parent.WayCards) :: any
 local HaulCard = require(script.Parent.HaulCard)
 local GateCard = require(script.Parent:WaitForChild("GateCard")) :: any
 local Pickups = require(script.Parent:WaitForChild("Pickups")) :: any
@@ -780,6 +781,8 @@ function CombatHud:buildTracker()
 	self.gotRow = Pickups.total(if wide then left else self.trackMid, wide)
 	-- (going in together) carried: the tag, and the share you keep; a fork left open or split
 	self.carryTag = label({ Name = "Carried", Size = UDim2.new(1, 0, 0, 15), FontFace = F.title, TextSize = if self.wide then 13 else 12, TextColor3 = K.gold, TextTruncate = Enum.TextTruncate.AtEnd, LayoutOrder = 1, Visible = false, Parent = f })
+	-- (a way on you picked: how its own thing stands, server/HunterLive/DungeonWays.view)
+	self.wayRow = label({ Name = "Way", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.title, TextSize = if self.wide then 14 else 13, TextColor3 = C.accentHi, TextWrapped = true, LayoutOrder = 4, Visible = false, Parent = f })
 	self.forkRow = label({ Name = "Fork", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.title, TextSize = if self.wide then 13 else 12, TextColor3 = C.accentHi, TextWrapped = true, LayoutOrder = 4, Visible = false, Parent = f })
 	self.objective = label({ Name = "Objective", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.uiMedium, TextSize = if wide then 13 else 12, TextColor3 = C.sub, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, LayoutOrder = 5, Parent = f })
 	-- THE RED GATE'S TWO WAYS OUT (server/HunterLive/RedForest view: d.forest): the clock and the
@@ -1017,6 +1020,31 @@ function CombatHud:setNearby(n: any)
 	end
 end
 
+-- (the row under the kind of Gate: "Hana is in hall 2 of 4", or a clock that runs here between two words of the server's)
+function CombatHud:paintWayOn(way: any)
+	local row = self.wayRow
+	self.wayEnds = if way and way.left then self.clock + way.left else nil
+	self.wayNow = if way and way.now then tostring(way.now) else nil
+	row.Visible = self.wayNow ~= nil
+	if way and type(way.color) == "table" then
+		self.wayColor = Color3.fromRGB(way.color[1], way.color[2], way.color[3]):Lerp(WHITE, 0.25)
+	end
+	row.TextColor3 = if way and way.late then K.warn else self.wayColor or C.accentHi
+	self:stepWayOn()
+end
+function CombatHud:stepWayOn()
+	if not self.wayNow then
+		return
+	end
+	local s = self.wayEnds and math.max(0, math.ceil(self.wayEnds - self.clock))
+	local words = if s then string.format("%s  %d:%02d", self.wayNow, s // 60, s % 60) else self.wayNow
+	if self.wayRow.Text ~= words then
+		self.wayRow.Text = words
+		if s and s <= 30 then
+			self.wayRow.TextColor3 = C.crimsonHi
+		end
+	end
+end
 function CombatHud:paintTracker()
 	local d = self.s.dungeon
 	-- (told again and again while nothing changes: only a change is drawn)
@@ -1025,7 +1053,7 @@ function CombatHud:paintTracker()
 	if d then
 		local room = d.room or {}
 		local carried, fork = type(d.carried) == "table" and d.carried or {}, type(d.fork) == "table" and d.fork or {}
-		key = table.concat({ "d", tostring(d.id), tostring(d.state), tostring(d.kind), tostring(d.rank), tostring(d.title), tostring(room.index), tostring(room.count), tostring(room.kind), tostring(room.left), tostring(room.total), tostring(d.objective), tostring(d.danger), tostring(d.twists), tostring(armedNow), tostring(d.boss ~= nil or d.opponent ~= nil), tostring(carried.share), tostring(fork.open), tostring(fork.left), tostring(fork.split), tostring(fork.mine), tostring(fork.otherLeft) }, "|")
+		key = table.concat({ "d", tostring(d.id), tostring(d.state), tostring(d.kind), tostring(d.rank), tostring(d.title), tostring(room.index), tostring(room.count), tostring(room.kind), tostring(room.left), tostring(room.total), tostring(d.objective), tostring(d.danger), tostring(d.twists), tostring(armedNow), tostring(d.boss ~= nil or d.opponent ~= nil), tostring(carried.share), tostring(fork.open), tostring(fork.left), tostring(fork.split), tostring(fork.mine), tostring(fork.otherLeft), type(d.way) == "table" and tostring(d.way.id) .. tostring(d.way.now) .. tostring(d.way.left) or "" }, "|")
 	else
 		local n = self.s.nearby
 		key = table.concat({ "n", tostring(n and n.title), tostring(n and n.kind), tostring(n and n.rank), tostring(n and n.red), tostring(n and n.danger), tostring(n and n.canRespond), tostring(n and n.far), tostring(n and n.text), tostring(self.s.identity.class) }, "|")
@@ -1054,6 +1082,12 @@ function CombatHud:paintTracker()
 		local kindWord = KIND_WORD[d.kind or "raid"] or string.upper(tostring(d.kind))
 		-- (a phone's plate is narrow: the short word)
 		self.trackKind.Text = if self.wide then string.format("%s-RANK  ·  %s", RANKS[rank], kindWord) else string.format("%s-RANK · %s", RANKS[rank], if d.kind == "break" then "BREAK" else kindWord)
+		-- (one of the two ways on: what they picked instead of the plain word)
+		local way = type(d.way) == "table" and d.way or nil
+		if way then
+			self.trackKind.Text = string.format(if self.wide then "%s-RANK  ·  %s" else "%s-RANK · %s", RANKS[rank], string.upper(tostring(way.name)))
+		end
+		self:paintWayOn(way)
 		-- (a High-Danger life's Gate: the tag, short on a phone)
 		if d.danger then
 			self.trackKind.Text = if self.wide then self.trackKind.Text .. "  ·  HIGH-DANGER" else string.format("%s-RANK · HIGH-DANGER", RANKS[rank])
@@ -1181,6 +1215,7 @@ function CombatHud:paintTracker()
 		self.trackLeft.Visible = false
 		self.carryTag.Visible = false
 		self.forkRow.Visible = false
+		self:paintWayOn(nil)
 		local rank = n and Theme.rankIndex(n.rank)
 		if n and rank then
 			local badge = HunterUi.gateBadge(rank, if n.red then "red" else nil, headH)
@@ -2779,7 +2814,10 @@ function CombatHud:summary(d: any)
 	local low = self.h < 520 -- (a phone on its side)
 	-- (NEXT GATE: straight on, with whoever comes along. server/HunterLive/NextGate view)
 	local nx = d.kind ~= "duel" and not d.early and type(d.next) == "table"
-	local w = math.min(if (group and self.wide) or (nx and low) then 640 else 420, self.w - 2 * self.m)
+	-- (two ways on, and yours to pick: two cards over the other two buttons. client/UI/WayCards)
+	local cards = nx and WayCards.shows(d.next)
+	local w = math.min(if cards then 800 elseif (group and self.wide) or (nx and low) then 640 else 420, self.w - 2 * self.m)
+	local shape = if cards then WayCards.shape(self.wide, w, self.h) else nil
 	-- (a phone's group results are tall: from the top, and the health bar and the Gate's corner step aside for
 	-- them: nothing there is worth reading any more)
 	local top = group and not self.wide and not low
@@ -2788,7 +2826,7 @@ function CombatHud:summary(d: any)
 	local rows = nx and w < 560 -- (narrow: it has a row of its own over the other two)
 	-- (never past the edge of the screen: six Hunters and what you found are taller than a phone. What
 	-- doesn't fit is scrolled, and the two ways on stay in sight under it)
-	local HEAD, FOOT = if low then 66 else 84, if rows then 126 elseif nx then 74 else 68
+	local HEAD, FOOT = if low then (if cards then 58 else 66) else 84, if shape then shape.foot + 24 elseif rows then 126 elseif nx then 74 else 68
 	local most = math.floor(if top then self.h - 8 - 16 elseif low then self.h - 16 else self.h * 0.84 - 16)
 	local whole = plate({
 		Name = "Summary",
@@ -2909,7 +2947,10 @@ function CombatHud:summary(d: any)
 			self:act("life")
 		end })
 		go.Size = UDim2.new(0.5, -4, 1, 0)
-		if rows then
+		if shape and shape.row then
+			go.AnchorPoint, go.Position, go.Size = Vector2.new(1, 1), UDim2.new(1, -106, 1, 0), UDim2.fromOffset(98, shape.high)
+			life.AnchorPoint, life.Position, life.Size = Vector2.new(1, 1), UDim2.fromScale(1, 1), UDim2.fromOffset(98, shape.high)
+		elseif rows or shape then
 			go.AnchorPoint, go.Position, go.Size = Vector2.new(0, 1), UDim2.fromScale(0, 1), UDim2.new(0.5, -4, 0, 44)
 			life.AnchorPoint, life.Position, life.Size = Vector2.new(1, 1), UDim2.fromScale(1, 1), UDim2.new(0.5, -4, 0, 44)
 		elseif nx then
@@ -2919,7 +2960,10 @@ function CombatHud:summary(d: any)
 	end
 	local pressed = self.nextGate and self.nextGate.wait -- (drawn again while the press is on its way)
 	self.nextGate = nil
-	if nx then
+	if shape then
+		self:nextCards(foot, d.next.ways, shape)
+		self.nextGate.wait = pressed
+	elseif nx then
 		self:nextButton(foot, if rows then UDim2.new(1, 0, 0, 50) else UDim2.new(0.46, -4, 1, 0))
 		self.nextGate.wait = pressed
 	end
@@ -3000,6 +3044,22 @@ function CombatHud:nextButton(foot: any, size: UDim2)
 	local who = label({ Name = "Who", Size = UDim2.new(1, -16, 0, 16), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.onAccent, TextXAlignment = Enum.TextXAlignment.Center, TextTruncate = Enum.TextTruncate.AtEnd, LayoutOrder = 2, ZIndex = 22, Parent = lines })
 	self.nextGate = { button = b, what = what, who = who, enable = setEnabled }
 end
+-- the two ways on: a press on a card is a press on its door
+function CombatHud:nextCards(foot: any, ways: any, shape: any)
+	local cards = WayCards.new(foot, ways, { shape = shape, z = 21, pick = function(k: number)
+		local n, d = self.nextGate, self.s.summary
+		if not n or not d or not d.next or n.wait then
+			return
+		end
+		n.why, n.wait, n.way = nil, self.clock, k
+		if self.seen then
+			self.seen.pressed = true
+		end
+		self:paintNext()
+		self:act("next", { way = k })
+	end })
+	self.nextGate = { button = cards.frame, cards = cards }
+end
 local function names(list: { any }): string
 	local n = #list
 	return if n == 0 then "" elseif n == 1 then tostring(list[1]) elseif n == 2 then list[1] .. " and " .. list[2] else string.format("%s and %d more", tostring(list[1]), n - 1)
@@ -3011,8 +3071,26 @@ function CombatHud:paintNext()
 	if not n or not n.button.Parent or type(x) ~= "table" then
 		return
 	end
+	-- (their leader stepped up, or somebody has gone on ahead: one button instead of the two cards, or the other way round)
+	if (n.cards ~= nil) ~= WayCards.shows(x) then
+		self:summary(d)
+		return
+	end
 	local rank = tostring(x.rank or "E") .. "-rank"
 	local yes, others = x.yes or {}, x.others or {}
+	if n.cards then
+		n.cards:going(if n.wait then n.way or 1 else nil)
+		if n.why then
+			n.cards:say(n.why, K.warn)
+		elseif #yes > 0 then
+			n.cards:say(string.format("Two ways on. %s come%s with you.", names(yes), if #yes == 1 then "s" else ""), K.heal)
+		elseif #others > 0 then
+			n.cards:say(string.format("Two ways on. %s can follow you.", names(others)))
+		else
+			n.cards:say("Two ways on. Pick one, and you go straight in.")
+		end
+		return
+	end
 	local what, who
 	if x.gone then
 		what, who = "JOIN " .. x.gone, x.gone .. " is in the next Gate"
@@ -3328,6 +3406,7 @@ function CombatHud:step(dt: number)
 		n.wait, n.why = nil, nil -- (an answer that got lost, or one that has been read)
 		self:paintNext()
 	end
+	self:stepWayOn()
 	stepMeter(self.hp, dt)
 	stepMeter(self.mp, dt)
 	stepMeter(self.bossBar, dt)

@@ -485,8 +485,7 @@ function Ways.install(K: any): any
 			prompt.ObjectText = chest.wayName
 		end
 		-- (its sculpture over the lid: which of the two chests is which)
-		local s = WayShapes.build(way.id, colorOf(way.id))
-		s:ScaleTo(0.55)
+		local s = WayShapes.build(way.id, colorOf(way.id), 0.55)
 		s:PivotTo(CFrame.new(chest.body.CFrame.Position + V3(0, 6, 0)) * chest.body.CFrame.Rotation)
 		s.Parent = chest.model
 	end
@@ -655,8 +654,7 @@ function Ways.install(K: any): any
 		veil.Transparency = 0.22
 		local deep = part(m, "Deep", V3(0.2, 7.4, 7.4), floor * CFrame.new(0, 5.6, 0) * CFrame.Angles(0, math.rad(90), 0), color:Lerp(rgb(8, 10, 20), 0.72), M.SmoothPlastic, CYL)
 		deep.Transparency = 0.25
-		local s = WayShapes.build(o.id, color)
-		s:ScaleTo(1.15)
+		local s = WayShapes.build(o.id, color, 1.15)
 		s:PivotTo(floor * CFrame.new(0, 5.9, 0.6))
 		s.Parent = m
 		local bulb = part(m, "Glow", V3(0.7, 0.7, 0.7), floor * CFrame.new(0, 11.6, 1), color, M.Neon, BALL)
@@ -684,7 +682,10 @@ function Ways.install(K: any): any
 		m.Parent = parent
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.Name = "NextGate"
-		prompt.ActionText, prompt.ObjectText = "Go in", o.name
+		prompt.ActionText, prompt.ObjectText = "Go straight in", string.format("%s  ·  %s-RANK", o.name, o.rank)
+		-- (a key of its own: E is EXIT's and the chests')
+		prompt.KeyboardKeyCode, prompt.GamepadKeyCode = Enum.KeyCode.J, Enum.KeyCode.DPadRight
+		prompt.Exclusivity = Enum.ProximityPromptExclusivity.OnePerButton
 		prompt.HoldDuration, prompt.MaxActivationDistance, prompt.RequiresLineOfSight = 0, 11, false
 		prompt.Parent = part(m, "Prompt", V3(1, 1, 1), floor * CFrame.new(0, 4, 1.4), color, M.SmoothPlastic)
 		;(prompt.Parent :: BasePart).Transparency = 1

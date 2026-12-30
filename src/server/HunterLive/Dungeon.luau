@@ -469,6 +469,7 @@ function Dungeon.install(L: any)
 		return #list
 	end
 	-- (and whoever the way on said is waiting in there: Hunter/WaysOn "owed")
+	local OWED_CLASS = { "fighter", "mage", "tanker", "ranger" }
 	function D.bringOwed(inst: any, b: any)
 		local who = inst.way and inst.way.id == "owed" and inst.way.who
 		local have = if type(b.allies) == "table" then b.allies else {}
@@ -477,7 +478,7 @@ function Dungeon.install(L: any)
 		end
 		b.allies = have
 		table.insert(have, {
-			key = "ally:way", name = who.name, class = who.class or CLASSES[(inst.id % #CLASSES) + 1], rank = inst.rank, power = 0, rel = who.rel,
+			key = "ally:way", name = who.name, class = who.class or OWED_CLASS[(inst.id % #OWED_CLASS) + 1], rank = inst.rank, power = 0, rel = who.rel,
 			hp = 100, maxHp = 100, down = false, dealt = 0, healed = 0, blocked = 0, recruit = true, look = who.look,
 		})
 	end
@@ -4627,12 +4628,12 @@ function Dungeon.install(L: any)
 	function D.goOn(player: Player, stay: boolean?, join: boolean?, which: any?)
 		local inst = byPlayer[player]
 		local Next = S.HunterLive.gates and S.HunterLive.gates.next
-		if not inst or not inst.done or not Next then
+		if not inst or not inst.done or not Next or (which ~= nil and which ~= 1 and which ~= 2) then
 			return
 		elseif stay then
 			Next.stay(player)
 		elseif inst.goOn then
-			inst.goOn(player, true, join, if which == 1 or which == 2 then which else nil)
+			inst.goOn(player, true, join, which)
 		end
 	end
 	-- on to the next one, home by the plate's button, out by the exit, the Gate closing, a lost connection: a boss's
@@ -8293,7 +8294,10 @@ function Dungeon.install(L: any)
 			for i, spot in D.hoardSpots(room, room.layout.bossSpot or at, #hoards) do
 				local okC, chest = pcall(spawnChest, inst, spot, floorY, true, if hoards[i] ~= "way" then hoards[i] or nil else nil)
 				if okC and hoards[i] == "way" then
-					D.ways.chest(inst, chest)
+					local okW, errW = pcall(D.ways.chest, inst, chest)
+					if not okW then
+						warn("[Dungeon] the way's own chest: " .. tostring(errW)) -- (it still opens: only its look is missing)
+					end
 				end
 			end
 			-- (an enchanted boss, a raid boss, the Double Dungeon's last floor: the long game counts them)

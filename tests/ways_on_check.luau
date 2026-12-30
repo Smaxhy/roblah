@@ -64,7 +64,7 @@ Rig.run("ways_on_check", { hunters = { { "Hana", 501, 3, "fighter" } }, maxSecon
 	for r = 1, 6 do
 		local n = 0
 		for _, id in WaysOn.order do
-			n += if WaysOn.fits(id, { rank = r, rival = {}, known = {}, owed = {} }) then 1 else 0
+			n += if WaysOn.fits(id, { rank = r, rival = {}, known = {} }) then 1 else 0
 		end
 		if n < 12 then
 			check(false, "twelve kinds at every rank", r .. ": " .. n)
@@ -134,20 +134,39 @@ Rig.run("ways_on_check", { hunters = { { "Hana", 501, 3, "fighter" } }, maxSecon
 	local CG = t.HW.state(life)
 	CG.counts.raids, CG.counts.won = 9, 9
 	t.walk(hana)
+	-- (out of the last one, and in the city again: not while the way home is still being walked)
+	local function walk()
+		for _ = 1, 20 do
+			local r = t.walk(hana)
+			if r and r.ok ~= false then
+				break
+			end
+			wait(1)
+		end
+	end
 	local function clean()
 		life.pending, life.queue = nil, {}
 	end
 	-- straight to the last hall, and what is in it falls
 	local function finish(inst: any)
-		for i, room in inst.rooms do
-			if i < #inst.rooms then
+		-- (as the mod menu goes to a boss: what stood in the halls between goes. server/AdminTools/Gates toRoom)
+		for i = 1, #inst.rooms - 1 do
+			local room = inst.rooms[i]
+			if room.state ~= "cleared" then
 				room.state = "cleared"
 				for _, m in table.clone(room.monsters or {}) do
-					m.hum.Health = 0
+					pcall(S.HunterLive.npcs.removeMonster, m)
 				end
+				room.monsters = {}
+			end
+			if room.door then
+				pcall(function()
+					room.door:Destroy()
+				end)
+				room.door = nil
 			end
 		end
-		inst.at, inst.state = #inst.rooms - 1, "cleared"
+		inst.at, inst.entryReadyAt = #inst.rooms, 0
 		local room = inst.rooms[#inst.rooms]
 		for _ = 1, 120 do
 			if inst.done then
@@ -273,16 +292,33 @@ Rig.run("ways_on_check", { hunters = { { "Hana", 501, 3, "fighter" } }, maxSecon
 			continue
 		end
 		wait(1)
+		walk()
 		local w = W.make(sim, life, id, people)
 		hana.session.wayOn = w
 		t.put(p, inc.pos + V3.new(22, 3, 0))
 		wait(0.2)
 		local since = t.mark()
-		hana.call("hwRespond", { id = inc.id })
-		wait(1.2)
-		local inst = D.of(p)
+		local inst, r = nil, nil
+		for _ = 1, 8 do -- (a Gate just left: its door asks nothing for a few seconds)
+			r = hana.call("hwRespond", { id = inc.id })
+			wait(1.2)
+			if not D.of(p) then -- (one that asks first, a fee or who comes along)
+				r = hana.call("raidChoice", { mode = "solo" })
+				wait(1.2)
+			end
+			inst = D.of(p)
+			if inst then
+				break
+			end
+			wait(1.5)
+			hana.session.wayOn = w
+		end
 		if not inst or inst.way == nil then
-			check(false, id .. ": in the Gate it was picked for", inst and "no way in it" or "not inside")
+			local why = { tostring(r and (r.error or r.ok)), tostring(life.pending), tostring(#life.queue) }
+			for _, d in t.fxTo(p, "toast", since) do
+				table.insert(why, tostring(d.toast))
+			end
+			check(false, id .. ": in the Gate it was picked for", inst and "no way in it" or table.concat(why, " / "))
 			continue
 		end
 		check(hana.session.wayOn == nil and #t.named("WayMark") >= 1, string.format("%s (%s): its sign stands inside the way in", id, WaysOn.words(id, w.who and w.who.name)))
@@ -404,6 +440,7 @@ Rig.run("ways_on_check", { hunters = { { "Hana", 501, 3, "fighter" } }, maxSecon
 		clean()
 		local inc = S.HunterLive.spawn({ site = S.HunterLive.sites[2], rank = 3, kind = "gate" })
 		if inc then
+			walk()
 			t.put(p, inc.pos + V3.new(22, 3, 0))
 			hana.call("hwRespond", { id = inc.id })
 			wait(1)
