@@ -556,7 +556,7 @@ function Progress.install(L: any): any
 			local got = {}
 			for _, slot in Slots.LESSONS do
 				if msg.level >= Slots.slotLevel[slot] and P.openSlot(player, session, slot) then
-					table.insert(got, string.format("Your %s move (%s) is open.", Slots.SLOT_INFO[slot].name, slot))
+					table.insert(got, string.format("Your %s (%s) is open.", Slots.SLOT_INFO[slot].name, slot))
 				end
 			end
 			for l = before + 1, msg.level do

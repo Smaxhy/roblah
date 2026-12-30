@@ -45,7 +45,7 @@ Lesson.SLOTS = {
 		more = 4, reach = 26, share = 0.45, big = 0.2, after = 0.9,
 	},
 }
-Lesson.TUNE = { stays = 45, reach = 36, falls = 0.45, off = 15, crystals = 2 }
+Lesson.TUNE = { stays = 45, reach = 36, falls = 0.45, off = 15, side = 9, crystals = 2 }
 -- (whoever presses a key reads its letter; on a phone the client says the button's name)
 local ORDER = { "E", "R", "T", "G" }
 Lesson.ORDER = ORDER
@@ -437,7 +437,9 @@ function Lesson.install(K: any): any
 		local out = if nxt and nxt.layout and nxt.layout.near then nxt.layout.near else (L0.exitCF and L0.exitCF.Position) or L0.center
 		local way = V3(L0.center.X - out.X, 0, L0.center.Z - out.Z)
 		-- (a step into the hall from the way on, on ground somebody can stand on, and not on top of anybody)
-		local want = out + (if way.Magnitude > 1 then way.Unit else V3(0, 0, 1)) * T.off
+		-- (and beside the line they run along: right on it, their own back hid it)
+		way = if way.Magnitude > 1 then way.Unit else V3(0, 0, 1)
+		local want = out + way * T.off + V3(-way.Z, 0, way.X) * T.side
 		local at, best = nil, math.huge
 		for _, s in L0.spawns or {} do
 			local _, d = nearest(people(inst), s)
