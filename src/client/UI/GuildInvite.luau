@@ -352,24 +352,27 @@ local function build(gui: ScreenGui, offer: any, opts: any): Frame
 	local answered = false
 	local armed: TextButton? = nil
 	local armedAt = 0
-	local STYLE = { { "Accept", GOLD, "confirm" }, { "Decline", C.panelHi, "back" }, { "AskMore", Theme.tint.blue, "confirm" } }
+	-- (one main button, the menu's blue; a phone gives it a row of its own and the two others half each)
+	local STYLE = { { "Accept", C.accent, "confirm" }, { "Decline", C.panelHi, "back" }, { "AskMore", C.panelHi, "confirm" } }
+	local others = #(pending.choices or {}) - 1
 	for i, ch in pending.choices or {} do
 		local st = STYLE[i] or { "Choice" .. i, C.panelHi, "confirm" }
 		local light = i == 1 or i == 3
 		local b = new("TextButton", {
 			Name = st[1],
 			AutoButtonColor = false,
-			Size = UDim2.fromOffset(0, if narrow then 38 else 42),
-			AutomaticSize = Enum.AutomaticSize.X,
+			Size = if not narrow then UDim2.fromOffset(0, 44) elseif i == 1 or others < 2 then UDim2.new(1, 0, 0, 44) else UDim2.new(0.5, -4, 0, 44),
+			AutomaticSize = if narrow then Enum.AutomaticSize.None else Enum.AutomaticSize.X,
+			TextWrapped = narrow,
 			BackgroundColor3 = st[2],
 			Text = string.upper(choiceLabel(i, ch)),
-			TextColor3 = if light then C.onAccent else C.text,
+			TextColor3 = if i == 1 then C.onAccent else C.text,
 			FontFace = F.display,
 			TextSize = if i == 1 then 14 else 13,
-			LayoutOrder = if i == 1 then 3 elseif i == 2 then 1 else 2,
+			LayoutOrder = if i == 1 then (if narrow then 0 else 3) elseif i == 2 then 1 else 2,
 			ZIndex = Z + 1,
 			Parent = row,
-		}, { Kit.round(), Kit.padding(0, 16, 0, 16), Kit.stroke(if light then st[2]:Lerp(WHITE, 0.3) else C.stroke, 1, 0.2) })
+		}, { Kit.corner(8), Kit.padding(0, if narrow then 6 else 20, 0, if narrow then 6 else 20), Kit.stroke(if i == 1 then st[2]:Lerp(WHITE, 0.3) else C.stroke, 1, 0.2) })
 		if ch.enabled == false then
 			Motion.attach(b, { sound = st[3] })
 			Motion.setEnabled(b, false)

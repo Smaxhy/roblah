@@ -432,6 +432,16 @@ local function hunterLife(h, rankForm: string?, class: string?)
 	end
 	h.pushLife()
 	h.clearPending()
+	-- (a new rank has the screen until it is tapped, and every window opened then waits behind it)
+	h.wait(0.3)
+	for _ = 1, 6 do
+		local m = h.find("MomentStage")
+		if not m then
+			break
+		end
+		h.press(m)
+		h.wait(0.4)
+	end
 end
 
 -- THE GUILDS (Games/BitLeveling/Guilds.luau, server/HunterLive/GateAccess): a B-rank Skyforge
@@ -5504,6 +5514,20 @@ local STATES = {
 		note = "The Journal, SIDE: CLAIM ALL pressed, what all of them gave together.",
 		pack = "BitLeveling",
 		run = function(h)
+			if not h.has("ClaimAll") then
+				-- (a life with fewer than two done: two more of its side quests are)
+				local jr, n = h.S.Content.journey.state(h.serverLife()), 0
+				for id, st in jr.st do
+					if st == "a" and string.sub(id, 1, 2) == "s_" and n < 2 then
+						jr.st[id] = "r"
+						n += 1
+					end
+				end
+				h.ui("Journal").open(overlay(h), function(action, payload)
+					return h.call(action, payload)
+				end, { tab = "side" })
+				h.wait(0.8)
+			end
 			h.assert(h.press("ClaimAll"), "no CLAIM ALL")
 			h.wait(1)
 			h.assert(h.has("ClaimMoment"), "no claim moment")
@@ -5946,15 +5970,6 @@ local STATES = {
 			h.admin({ op = "event", id = "gd_recruit" })
 			h.pushLife()
 			h.wait(1.6)
-			-- (the new rank has the screen first: a tap to settle it, one to close it)
-			for _ = 1, 6 do
-				local m = h.find("MomentStage")
-				if not m then
-					break
-				end
-				h.press(m)
-				h.wait(0.4)
-			end
 			h.assert(h.find("Letter") ~= nil, "no letter")
 			noRawTokens(h, { "Letter", "EventCard" })
 		end,
