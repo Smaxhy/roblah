@@ -889,6 +889,9 @@ function App.start()
 		Visible = false,
 		Parent = mainColumn,
 	})
+	Notices.atTitle = function(): boolean
+		return menuHolder.Visible == true
+	end
 	-- the lobby (starting lives together): a whole screen, laid out like the menu
 	local lobbyHolder = new("Frame", {
 		Name = "LobbyScreen",
@@ -1600,7 +1603,17 @@ function App.start()
 	-- (BitLeveling) what a life just unlocked for your character: a short moment (Hunter/Unlocks)
 	local function unlockedMoment(u: any)
 		local RANKS = { "E", "D", "C", "B", "A", "S" }
-		for _, st in u.sets or {} do
+		-- (several at once: a number and the best one, not a paragraph)
+		local sets = u.sets or {}
+		if #sets > 1 then
+			local best = sets[1]
+			for _, st in sets do
+				best = if (tonumber(st.rank) or 0) > (tonumber(best.rank) or 0) then st else best
+			end
+			Notices.gain({ text = string.format("%d new outfit sets, up to %s-rank: %s (Wardrobe)", #sets, RANKS[best.rank] or "?", tostring(best.name)) })
+			return
+		end
+		for _, st in sets do
 			local more = (tonumber(st.count) or 1) - 1
 			Notices.gain({ text = (RANKS[st.rank] or "") .. "-rank set: " .. st.name .. (if more > 0 then " and " .. more .. " more" else "") .. " (Wardrobe)" })
 		end

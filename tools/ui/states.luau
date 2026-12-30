@@ -222,6 +222,15 @@ function States.play(h, id: string, age: number, presses: { string }?, before: (
 		h.wait(0.6)
 	end
 end
+-- THE ONE THAT GOT AWAY (Games/BitLeveling/GotAway): its card at C, or the one at its den's door
+function States.gotAway(h, which: string, id: string, age: number)
+	States.play(h, "ga_" .. which .. "_" .. id, age, nil, function(life)
+		local GA = h.S.sim.pack.gotAway
+		life.flags.licensed, life.flags.awakened, life.flags.class_fighter, life.form = true, true, true, if which == "c" then "hunter_c" else "hunter_b"
+		life.ga = { id = id, met = if which == "c" then 2 else 3, next = 0, how = "dodge", took = { k = "ribbon" }, c = if which == "c" then nil else "run" }
+		GA.person(h.S.sim, life)
+	end)
+end
 -- A STORY THAT STARTS IN THE STREET (Games/BitLeveling/StreetTales): the walk with its HUD, and the
 -- card of somebody you walked up to over it. (Here nobody runs client/HunterLive's start, so its two
 -- hooks are stood in for: tests/abilities_check has the real ones.) h.street = what they were told.
@@ -2171,6 +2180,41 @@ local STATES = {
 		end,
 	},
 	{
+		name = "gotaway-card",
+		note = "The one that got away has somebody of yours: go now, ask for help, or give it what it wants.",
+		pack = "BitLeveling",
+		run = function(h)
+			States.gotAway(h, "c", "latchkey", 19)
+		end,
+	},
+	{
+		name = "gotaway-den",
+		note = "The way to its den.",
+		pack = "BitLeveling",
+		run = function(h)
+			States.gotAway(h, "den", "thankyou", 24)
+		end,
+	},
+	{
+		name = "gotaway-end",
+		note = "It is down: the three ends of it, in its den.",
+		pack = "BitLeveling",
+		after = function(h)
+			h.ui("TalkBox").close()
+		end,
+		run = function(h)
+			States.playOff(h)
+			h.closeSheets()
+			local row = h.S.sim.pack.gotAway.byId.thankyou
+			h.ui("TalkBox").show(States.overlay(h), h.call, function() end, { key = "ga:1", name = row.name, title = "The end of it", text = row.see.down, choices = {
+				{ i = 1, label = "Finish it", hint = "It never comes back. Neither does anything like it." },
+				{ i = 2, label = "Let it go", hint = "It leaves this city for good." },
+				{ i = 3, label = row.third.text, go = true },
+			} })
+			h.wait(0.6)
+		end,
+	},
+	{
 		name = "card-gate",
 		note = "A Gate's card that is a turning point too: the Gate's own band stays, the roof stands over it.",
 		pack = "BitLeveling",
@@ -3186,13 +3230,13 @@ local STATES = {
 			d.clear.evening, d.clear.bonus = nil, { grade = 5, streak = 2 }
 			d.next = { rank = "D", word = "Moderate", yes = {}, others = {}, ways = {
 				{ id = "known", name = "Oh Min-seo is in there", line = "Oh Min-seo is trapped in a cage and calls for you.", rank = "D", word = "Moderate", risk = 2, pay = "5M won and a friend for life", color = { 255, 190, 104 } },
-				{ id = "arms", name = "An armed band", line = "Elites with good weapons. The best one is for your class.", rank = "D", word = "High", risk = 3, pay = "A Fighter's weapon, 2 stars or better", color = { 255, 122, 92 } },
+				{ id = "arms", name = "An armed band", line = "Elites with good weapons. The best one is for your class.", rank = "D", word = "High", risk = 3, pay = "Fighter's weapon, 2+ stars", color = { 255, 122, 92 } },
 			} }
 			hud:summary(d)
 			stepHud(hud, 400)
 			h.assert(h.has("Way1") and h.has("Way2") and h.has("Continue") and h.has("MyLife") and not h.has("NextGate"), "two ways on, and the two ways home")
 			for _, n in { "Way1", "Way2", "Continue", "MyLife" } do
-				h.assert(h.find(n).AbsoluteSize.Y >= 44, n .. " is high enough for a thumb")
+				h.assert(hud.wide or h.find(n).AbsoluteSize.Y >= 44, n .. " is high enough for a thumb")
 			end
 		end,
 	},

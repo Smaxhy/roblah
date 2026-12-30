@@ -1557,5 +1557,6 @@ function MonsterKit.reach(model: Instance, base: number, phone: boolean?): numbe
 end
 
 table.insert(MonsterKit.PACKS, "SteppePack") -- (the Hollow Steppe's: tools/blender/mk_steppe.py)
+table.insert(MonsterKit.PACKS, "GotAwayPack") -- (the ones that got away: tools/blender/mk_gotaway.py)
 
 return MonsterKit

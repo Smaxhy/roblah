@@ -1218,6 +1218,18 @@ function Turns.install(X: any): any
 		end
 		turn.woke = true
 	end
+	local function asleepSign(model: Model): Model?
+		local ok, sign = pcall(function()
+			local shapes = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("WayShapes")) :: any
+			local cf, size = model:GetBoundingBox()
+			local s = shapes.build("quiet", Color3.fromRGB(150, 206, 172), 1.3)
+			s:PivotTo(CFrame.new(cf.Position + V3(0, size.Y / 2 + 3, 0)) * cf.Rotation)
+			s.Name = "SleepSign"
+			s.Parent = model.Parent
+			return s
+		end)
+		return if ok then sign else nil
+	end
 	-- the boss has just been stood up (its introduction ends at `free`)
 	function H.boss(inst: any, room: any, boss: any, free: number)
 		local mood = inst.mood
@@ -1240,6 +1252,20 @@ function Turns.install(X: any): any
 			m.busyUntil = math.max(m.busyUntil or 0, free + mood.sleeps)
 			m.cool = math.max(m.cool or 0, free + mood.sleeps)
 			boss.nextPattern = math.max(boss.nextPattern or 0, free + mood.sleeps + 1)
+			-- (it can be seen: it stands bent over its own arms, and a moon and three z's hang over it)
+			local model = m.model
+			if model and model.Parent then
+				model:SetAttribute("Asleep", true)
+				local sign = asleepSign(model)
+				task.delay(math.max(0, free - os.clock()) + mood.sleeps, function()
+					if model.Parent then
+						model:SetAttribute("Asleep", nil)
+					end
+					if sign then
+						sign:Destroy()
+					end
+				end)
+			end
 		end
 		task.delay(math.max(0, free - os.clock()) + 0.3, function()
 			if not inst.done and inst.boss == boss then

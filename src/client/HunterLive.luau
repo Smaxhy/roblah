@@ -1513,6 +1513,7 @@ function HunterLive.start(opts: any?)
 			-- jumped open over all of it. A press on them opens them all the same)
 			fight = ch ~= nil and ((tonumber(ch:GetAttribute("CombatUntil")) or 0) > Workspace:GetServerTimeNow() or HunterLive.helpNeeded == true or CombatHud.foesLeft(hud.s.dungeon)),
 			show = HunterLive.walking == true and hud.visible ~= false and hud.s.summary == nil and hud.s.lying == nil and not Cinematics.showing() and not (hud.s.dungeon and hud.s.dungeon.down),
+			away = type(hud.s.dungeon) == "table" and type(hud.s.dungeon.boss) == "table" and hud.s.dungeon.boss.away ~= nil, -- (GotAway)
 			count = function(id: string): number?
 				return ch and tonumber(ch:GetAttribute("Pow_" .. id))
 			end,
@@ -2827,6 +2828,27 @@ function HunterLive.start(opts: any?)
 			HunterLive.measure.ledger.page(d)
 		end
 	end
+	-- (the one that got away: something heavy, close by, before you see it; and the dust it leaves behind)
+	function COMBAT_FX.gaCome(d: any)
+		local at = v3(d.at)
+		if not near(d.at, 260) then
+			return
+		end
+		local own = { latchkey = "chain.clink", threecount = "heavy.hit", shears = "metal.clang", sayagain = "flier.flap", sevenlights = "bell.ring", raincoat = "water.bubble", nobody = "metal.clang", tumbledown = "plant.creak", nib = "goblin.stutter" }
+		for i = 0, 2 do
+			task.delay(i * 0.5, function()
+				sound(own[d.id] or "heavy.hit", at, 0.9 + i * 0.15)
+				CombatFx.safe("shake", 0.12 + i * 0.1)
+			end)
+		end
+	end
+	function COMBAT_FX.gaGone(d: any)
+		if near(d.at, 200) then
+			local at = v3(d.at)
+			sound("wind.suck", at, 0.8)
+			CombatFx.shockRing(Vector3.new(at.X, CombatFx.floorAt(at) + 0.12, at.Z), Color3.fromRGB(190, 200, 220), 13, { dur = 0.5, width = 0.3 })
+		end
+	end
     function COMBAT_FX.bossGuard(d)
         local secs = math.clamp(tonumber(d.time) or 0, 0, 6)
         if hud then
@@ -3691,6 +3713,7 @@ function HunterLive.start(opts: any?)
 		end
 	end
 	local function refreshTarget()
+		(require(script.Parent:WaitForChild("GotAwayFight")) :: any).step(hud.s.dungeon, monsters, target, setTarget, CombatInput.kind()) -- (this life's own monster stays in the picture)
 		if target and target.locked then
 			local _, rootPart = alive(target.model)
 			local ch = player.Character

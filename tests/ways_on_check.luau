@@ -114,6 +114,28 @@ Rig.run("ways_on_check", { hunters = { { "Hana", 501, 3, "fighter" } }, maxSecon
 	new.stones = 0
 	plain, wants = share({}, all, "stones"), share({}, new, "stones")
 	check(wants > plain * 1.5, string.format("a kind they have never seen comes sooner (%d%%, %d%% else)", wants * 100, plain * 100))
+	-- (a hall the board promised is one everybody walks through: no fork, no wing of its own, whatever the place)
+	local Builder = h.require(h.serverRoot.HunterLive.DungeonBuilder)
+	local lost, plans = "", 0
+	for _, event in { "rescue", "vault" } do
+		for r = 1, 6 do
+			for k, theme in Builder.themes do
+				for try = 1, 3 do
+					local ok, rooms = pcall(Builder.plan, { event = event, rank = r, kind = "raid", seed = r * 971 + k * 37 + try * 7919, theme = theme, stages = { { kind = "halls", boss = "halls_c" }, { kind = "boss", boss = "minotaur" } } })
+					local there, all = 0, ""
+					for _, st in ok and rooms or {} do
+						all ..= " " .. tostring(st.event or (if st.mid then "mid" elseif st.branch then "fork" else "-"))
+						there += if st.event == event and not st.branch and st.kind == "halls" then 1 else 0
+					end
+					plans += 1
+					if there == 0 and #lost < 160 then
+						lost ..= string.format(" %s in %s at rank %d (%s:%s);", event, theme, r, if ok and rooms[1] then tostring(rooms[1].layout) else tostring(rooms), all)
+					end
+				end
+			end
+		end
+	end
+	check(lost == "", string.format("the cage and the hall on no map are on everybody's way in %d Gates", plans), lost)
 	if args[1] == "pure" then
 		return
 	end
@@ -124,6 +146,13 @@ Rig.run("ways_on_check", { hunters = { { "Hana", 501, 3, "fighter" } }, maxSecon
 	local D, G = S.HunterLive.dungeons, S.HunterLive.gates
 	local W = D.ways
 	check(W ~= nil, "the ways' hands are in")
+	-- (this life's own monster comes after a boss when it likes, and stays its time: got_away_check has it. Here it
+	-- would stand between fifteen Gates and their chests)
+	if D.gotAway then
+		D.gotAway.plan = function()
+			return { what = "none" }
+		end
+	end
 	-- (somebody of their own: a friend, a rival, somebody they got out once)
 	local pal = sim:addRelation(life, { kind = "friend", first = "Min-seo", bond = 60, age = 25 })
 	pal.first = "Min-seo"
@@ -148,6 +177,14 @@ Rig.run("ways_on_check", { hunters = { { "Hana", 501, 3, "fighter" } }, maxSecon
 		life.pending, life.queue = nil, {}
 	end
 	-- straight to the last hall, and what is in it falls
+	-- (what a hall has going on besides, but for one made for a new move)
+	local function loud(inst: any): string
+		local out = ""
+		for _, id in inst.turns or {} do
+			out ..= if string.sub(id, 1, 5) == "made_" then "" else " " .. id
+		end
+		return out
+	end
 	local function finish(inst: any)
 		-- (as the mod menu goes to a boss: what stood in the halls between goes. server/AdminTools/Gates toRoom)
 		for i = 1, #inst.rooms - 1 do
@@ -173,11 +210,15 @@ Rig.run("ways_on_check", { hunters = { { "Hana", 501, 3, "fighter" } }, maxSecon
 				break
 			end
 			t.put(p, V3.new(room.layout.center.X, (room.layout.floorY or room.layout.center.Y) + 3, room.layout.center.Z))
-			local hum = p.Character:FindFirstChildOfClass("Humanoid")
-			hum.Health = hum.MaxHealth
+			pcall(function() -- (between two bodies there is none to mend)
+				local hum = p.Character:FindFirstChildOfClass("Humanoid")
+				hum.Health = hum.MaxHealth
+			end)
 			if room.state == "active" and not room.holdUntil then
 				for _, m in table.clone(room.monsters) do
-					m.hum.Health = 0
+					if m.hum.Parent then -- (the boss's fall takes the last of them with it)
+						m.hum.Health = 0
+					end
 				end
 			end
 			wait(0.3)
@@ -258,7 +299,7 @@ Rig.run("ways_on_check", { hunters = { { "Hana", 501, 3, "fighter" } }, maxSecon
 			return v and v.left and v.left > 120 and v.left < 500, "the clock runs: " .. tostring(v and v.left) .. " s"
 		end,
 		quiet = function(inst)
-			return #t.named("OreHeap") >= 1 and inst.mood and inst.mood.id == "asleep" and (inst.rooms[1].total or 99) <= 8, "ore on the floor, few of them (" .. tostring(inst.rooms[1].total) .. "), and the boss is asleep"
+			return #t.named("OreHeap") >= 1 and inst.mood and inst.mood.id == "asleep" and (inst.rooms[1].total or 99) <= 8 and loud(inst) == "", "ore on the floor, few of them (" .. tostring(inst.rooms[1].total) .. "), nobody shouting" .. loud(inst) .. ", and the boss is asleep"
 		end,
 		hunt = function(inst)
 			return inst.goal and inst.goal.id == "hunt", "its goal is the hunt"
@@ -343,6 +384,11 @@ Rig.run("ways_on_check", { hunters = { { "Hana", 501, 3, "fighter" } }, maxSecon
 		check(ok, "    " .. said)
 		wait(5)
 		hum.Health = hum.MaxHealth
+		local shown = false
+		for _, d in t.fxTo(p, "dungeon", since) do
+			shown = shown or type(d.dungeon) == "table" and type(d.dungeon.picked) == "table" and d.dungeon.picked.name == inst.way.name
+		end
+		check(shown, "    the corner of their screen is told what it is")
 		check(t.said(p, since, WaysOn.say(WaysOn.DEFS[id].start[2], w.who and w.who.name)), "    and it says so as they come in")
 		check(finish(inst) and inst.state == "won", "    the boss falls", inst.state)
 		local c = chestOf(inst)
@@ -404,6 +450,9 @@ Rig.run("ways_on_check", { hunters = { { "Hana", 501, 3, "fighter" } }, maxSecon
 						apart = math.max(apart, 7 - V3.new(q.X - d.at.X, 0, q.Z - d.at.Z).Magnitude)
 					end
 				end
+				local a1, a2 = inst.wayDoors[1].at, inst.wayDoors[2].at
+				local d1, d2 = V3.new(a1.X - e.X, 0, a1.Z - e.Z).Magnitude, V3.new(a2.X - e.X, 0, a2.Z - e.Z).Magnitude
+				check(math.abs(d1 - d2) < 0.5 and inst.exitPrompt.MaxActivationDistance + inst.wayDoors[1].prompt.MaxActivationDistance < d1, "as far from EXIT as each other, and only one of them asks at a time", string.format("%.1f, %.1f", d1, d2))
 				check(far >= 12 and apart <= 0, "neither of them on EXIT or on a chest", string.format("%.0f, %.0f", far, apart))
 				local board = doors[1]:FindFirstChild("Name", true)
 				local view = G.next.view(p, inst)

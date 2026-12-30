@@ -221,6 +221,9 @@ function Progress.install(L: any): any
 			f.firstUp = math.max(f.firstUp or 0, if flags.title_first_up then 1 else 0)
 			f.offTheLine = math.max(f.offTheLine or 0, if flags.title_off_the_line then 1 else 0)
 			f.paidInFull = math.max(f.paidInFull or 0, if flags.title_paid_in_full then 1 else 0)
+			f.gaEnded = math.max(f.gaEnded or 0, if flags.title_ga_ended then 1 else 0)
+			f.gaFreed = math.max(f.gaFreed or 0, if flags.title_ga_freed then 1 else 0)
+			f.gaThird = math.max(f.gaThird or 0, if flags.title_ga_third then 1 else 0)
 			f.warWins = math.max(f.warWins or 0, (type(life.gw) == "table" and tonumber(life.gw.wins)) or 0)
 			f.redClears = math.max(f.redClears or 0, tonumber(counts.redWalked) or 0)
 			f.doubleClears = math.max(f.doubleClears or 0, tonumber(counts.doubleWalked) or 0)
@@ -814,9 +817,12 @@ function Progress.install(L: any): any
 		local killer, session = playerOfLife(life)
 		m.felledBy = killer -- (whose last blow it was: HunterLive/Dungeon films it)
 		local rank = math.clamp(math.floor(tonumber(m.rank) or 1), 1, 6)
-		local worth = XP.kill[rank] * (if m.summoned then XP.summon else 1) * (if m.boss then XP.boss elseif m.elite then XP.elite else 1)
+		-- (in a Gate it is as strong as its Gate, whoever it is: an A-rank's name at the end of an E-rank Gate was worth
+		-- five levels at once)
+		local at = math.clamp(math.min(rank, tonumber(m.gateRank) or rank), 1, 6)
+		local worth = XP.kill[at] * (if m.summoned then XP.summon else 1) * (if m.boss then XP.boss elseif m.elite then XP.elite else 1)
 		if m.dungeon and not m.boss and not m.elite and XP.dungeonKill then
-			worth *= (XP.dungeonKill[rank] or 1) * (if (tonumber(m.wave) or 1) > 1 then XP.laterWave or 1 else 1)
+			worth *= (XP.dungeonKill[at] or 1) * (if (tonumber(m.wave) or 1) > 1 then XP.laterWave or 1 else 1)
 		end
 		if killer and session then
 			local st = stateOf(session)
