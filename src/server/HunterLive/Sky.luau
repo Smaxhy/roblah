@@ -227,6 +227,11 @@ function Sky.install(L: any, tools: any): any
 		if life and life.flags then
 			life.flags.sky_seen = true
 		end
+		if first then
+			-- (the first look at it: client/SkyFilm. Nothing touches you while it runs)
+			X.safeFor(p, 18)
+			task.delay(0.8, X.tell, p, { film = "arrival" })
+		end
 		return {
 			ok = true, moved = true, city = Land.NAME,
 			toast = if X.flies(session) then "Fly with V. The islands get higher with every rank." elseif first then "Kessa lends you a Longwake. Call it with V." else "Call your beast with V. Jump on a stone to leap to the next.",

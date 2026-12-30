@@ -670,7 +670,7 @@ function World.fx(d: any)
 		local Film = client("SkyFilm")
 		if Film then
 			task.spawn(function()
-				pcall(Film.play, d.film, d)
+				pcall(Film.show, d.film)
 			end)
 		end
 	end

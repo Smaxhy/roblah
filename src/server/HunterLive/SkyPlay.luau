@@ -66,15 +66,16 @@ function Play.install(X: any): any
 		local had = S.opened and S.opened.have(life)
 		E.give(p, session, { xp = math.floor(Rules.XP[r] * o.xp + 0.5), money = 0, shards = o.shards or 0, why = "event", stats = {} })
 		if o.item then
-			pcall(P.item, p, session, life, o.item)
+			pcall(P.item, p, life, o.item)
 		end
 		Kit.grant(L, p, { money = cash, loot = if o.chance then { rank = r, chance = o.chance, minStars = o.stars } else nil, log = o.log }, o.line .. ": " .. Kit.cash(S, cash), nil, { title = o.title, what = "hoard", rank = r }, had)
 	end
-	-- (a thing of this land, for sure: once in a life. HunterLive/SkyLoot, when it is there)
-	function P.item(p: any, session: any, life: any, id: string)
-		local mod = script.Parent:FindFirstChild("SkyLoot")
-		if mod then
-			(require(mod) :: any).give(X, p, session, life, id)
+	-- (a thing of this land, for sure: the way a beast drops it, HunterLive/CarnivalLoot)
+	function P.item(p: any, life: any, id: string)
+		local loot = S.HunterLive and S.HunterLive.carnivalLoot
+		local line = loot and loot.give(life, id)
+		if line then
+			X.toast(p, line)
 		end
 	end
 

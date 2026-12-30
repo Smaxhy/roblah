@@ -6,6 +6,7 @@
 		Whale.step(now, dt, eye)
 		Whale.stop()
 		Whale.now() -> CFrame (the world's), phase
+		Whale.held = clock?          a film shows it at another moment
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
@@ -36,7 +37,10 @@ function Whale.clock(): number
 	if f then
 		early = tonumber(f:GetAttribute("WhaleEarly")) or 0
 	end
-	return Path.clock(Workspace:GetServerTimeNow(), early)
+	return Whale.held or Path.clock(Workspace:GetServerTimeNow(), early) -- (held: the first visit's film has it, client/SkyFilm)
+end
+function Whale.ready(): boolean
+	return g ~= nil and g.folder ~= nil
 end
 function Whale.now(): (CFrame, any)
 	local cf, ph = Path.at(Whale.clock())

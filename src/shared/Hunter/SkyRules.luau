@@ -49,7 +49,7 @@ Rules.QUESTS = {
 			{ go = "talk", who = "Kessa", name = "Kessa", line = "Bring the bundle to Kessa" },
 		},
 		done = "That's a tidy knot. Here: your first route slip, and a blade.",
-		pay = 1.4, xp = 0.6, item = "reed_edge",
+		pay = 1.4, xp = 0.6, item = "reededge",
 	},
 	{
 		id = "Q02", rank = 2, name = "Read the wake", giver = "Varo",
@@ -61,7 +61,7 @@ Rules.QUESTS = {
 			{ go = "talk", who = "Tovan", what = "case", name = "Tovan", line = "Bring the case to Tovan" },
 		},
 		done = "The old river runs right under our furnace. So the pump is real. Take this cloak.",
-		pay = 1.4, xp = 0.6, item = "leafsplit",
+		pay = 1.4, xp = 0.6, item = "wr_leafsplit",
 	},
 	{
 		id = "Q03", rank = 2, name = "The heat ladder", giver = "Tovan",
