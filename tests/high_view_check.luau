@@ -275,6 +275,15 @@ do
 	end
 	check(bare == 0, "client/LightGuard leaves every Neon part of it alone", bare)
 	check(burns <= 0.71, "no Neon is brighter than the game's own rule for it", burns)
+	-- (it has names of its own: client/WorldGlow dresses what is called a Gate, a Cloud or a Lamp)
+	local Glow = Loader.require(client.WorldGlow)
+	local dressed = nil
+	for _, e in city.list do
+		if Glow.kindOf(e.p) then
+			dressed = e.p.Name
+		end
+	end
+	check(dressed == nil and Glow.kindOf({ Name = "Gate" }) ~= nil, "client/WorldGlow dresses none of it", dressed)
 	-- the same day twice is the same city
 	local again = High.raise(I.new("Folder"), penthouse.m.spec, { quality = "high", clock = 12 })
 	check(again.count == city.count and again.list[900].p.CFrame.Position == city.list[900].p.CFrame.Position, "it is the same city each time you come home")
