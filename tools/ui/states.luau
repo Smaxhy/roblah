@@ -5988,7 +5988,8 @@ local STATES = {
 					shut += if d:GetAttribute("Locked") == true then 1 else 0
 				end
 			end
-			h.assert(n == 18 and shut == 17, string.format("eighteen Monarchs, the one held open: %d shown, %d locked", n, shut))
+			local all = #h.require(h.sharedRoot.Hunter.CrownSets).order
+			h.assert(all >= 18 and n == all and shut == n - 1, string.format("all %d Monarchs, the one held open: %d shown, %d locked", all, n, shut))
 			h.assert(h.findText("You wear it. Tap for your own clothes.") ~= nil, "the crown held isn't worn")
 		end,
 	},
