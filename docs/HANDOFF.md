@@ -2722,6 +2722,18 @@ server (`tools/bench/subclasses`), then the weakest and dullest points were put 
 
 **Your path first, but never for less.** A bar nobody has touched puts the moves of the Hunter's path before their class's (`SkillKit.PATH`), and that had gone wrong more than once: a trail for a boss that stands, ultimates that did 0 (a Venom Dancer's at C and B, a Beastcaller's at C, a Tempest Weaver's at B), a Pathfinder's Q and R that ended short of where a bow is fired from, and all Healer paths without Second Chance at B. There is one rule for it now instead of a list of exceptions, `SkillKit.keeps`: on Q, R and G what strikes a boss that stands gives way only to what strikes one too, from as far off as that class fights (`SkillKit.STAND`); an ultimate strikes; a Healer's R heals; whoever can bring the fallen back still can (an upgrade's own ultimate excepted); and where the class has a heal on its bar, so has the path (the guard gives it back). A crown's own moves are left alone, and so is every key a player set themselves. `tests/bar_worth_check` presses Q, R and G of every bar on the live server (`all`: S+ and up too). Four plays missed whoever they were aimed at, and those are repaired in `server/HunterLive/Plays`: a fence goes up through the foe you aim at (a guard's still stands before you), the first of three skipping landings is on them, six scattered landings overlap in the middle, and two crossing blades cross on them.
 
+**A class upgrade is never a step back on a lone boss.** `tests/form_check 11 [path] 1 5` fights one at S+, SS+ and SSS+ for
+every path. The Arcanist's and the Marksman's SS+ came out slower: Page Turn had taken the key of a step move that did more, and
+both SS+ ultimates paid only for perfect use (the Orrery's lines fired late, Last Light from far off). Now they pay for ordinary
+use too. A move that has a play takes its strength from the play (`forms`' numbers and the shares in `Plays*.luau`) and from
+`Abilities.PATH_POWER`: its row's `power` is dropped (`MovePlay.apply`), so changing that does nothing. Other SS+ ultimates land less
+on one foe than the S one as well (Banner of Hosts, Living Forge, Raised Keep, Sea Wall): they pay in other ways, and those
+paths are quicker at SS+ all the same.
+
+**A boss is as long as it should be at every rank.** `Scaling.EASE` has its Health and its blows by rank for Easy, Medium and
+Hard; Extreme has none of it. `lune run tests/scaling_check early` measures E, D and C alone in about three minutes. An elite's
+Health goes by `Scaling.elite(rank)` (`BOSS.eliteBy`: a tenth less at C).
+
 `tests/class_ways_check` has a check for each. The pictures of the charged ground and of an Assassin who was there:
 `tools/vfx/flash_sheet ground`.
 
