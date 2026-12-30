@@ -612,11 +612,19 @@ function CityMenu.new(gui: Instance, o: any): any
 			scrim.Modal = true
 		end)
 		Layers.tapOut(scrim, menu.close)
+		-- (as tall as its buttons, when the screen has the room: a last row cut in half looked broken)
+		local small = 0
+		for _, item in menu.order do
+			if item.group == "city" and item.id ~= "bag" and item.id ~= "skills" and shown(item) then
+				small += 1
+			end
+		end
+		local need = if wide then 134 + 28 + 100 + math.ceil(small / 4) * 94 else 102 + 30 + 84 + math.ceil(small / 2) * 54
 		local frame = new("Frame", {
 			Name = "CityMenu",
 			AnchorPoint = if wide then Vector2.new(0.5, 0.5) else Vector2.new(0.5, 1),
 			Position = if wide then UDim2.fromScale(0.5, 0.52) else UDim2.new(0.5, 0, 1, -8),
-			Size = if wide then UDim2.fromOffset(780, math.min(size.Y - 100, 452)) else UDim2.new(1, -16, 0, math.min(size.Y - 72, 496)),
+			Size = if wide then UDim2.fromOffset(780, math.min(size.Y - 100, need)) else UDim2.new(1, -16, 0, math.min(size.Y - 72, need)),
 			BackgroundColor3 = C.panel,
 			BorderSizePixel = 0,
 			Active = true,
@@ -625,7 +633,7 @@ function CityMenu.new(gui: Instance, o: any): any
 		}, { Kit.corner(12) })
 		Kit.pane(frame)
 		if not wide then
-			new("UISizeConstraint", { MaxSize = Vector2.new(560, 500), Parent = frame })
+			new("UISizeConstraint", { MaxSize = Vector2.new(560, 560), Parent = frame })
 		end
 		local headH = if wide then 134 else 102
 		local tint, class, life = headOf(frame, Z + 1, wide, headH)

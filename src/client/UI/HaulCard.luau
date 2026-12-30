@@ -181,8 +181,8 @@ function HaulCard.new(parent: Instance, clear: any, o: any): any
 			if row >= math.ceil(most / 2) then
 				break
 			end
-			-- (on a phone what only this place has takes a row of its own: half of one cut its name and its line)
-			local alone = i <= first or (not wide and list[i].id ~= nil and kept(list[i].id) == true)
+			-- (what only this place has takes a row of its own: half of one cut its name and its line)
+			local alone = i <= first or (list[i].id ~= nil and kept(list[i].id) == true)
 			if alone and col == 1 then
 				row, col = row + 1, 0
 				if row >= math.ceil(most / 2) then
