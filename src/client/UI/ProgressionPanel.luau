@@ -502,7 +502,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		local ceil = tonumber(view.ceiling)
 		if view.leveler then
 			ceilLabel.Text = "No level limit"
-		elseif ceil and ceil < (view.max or P.MAX_LEVEL) then
+		elseif ceil and ceil < (view.max or P.MAX_LEVEL) and lv >= ceil - 60 then -- (a level 3 Hunter has no use for "150" yet)
 			ceilLabel.Text = string.format("%s %d%s", if narrow then "Level limit" else "Full XP to level", ceil, if lv >= ceil then (if narrow then ", 1/10 XP" else ", then a tenth") else "")
 		else
 			ceilLabel.Text = ""
@@ -512,6 +512,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		pointsLabel.Text = string.format("%d %s", avail, if narrow then (if avail == 1 then "point" else "points") elseif avail == 1 then "skill point" else "skill points")
 		pointsLabel.TextColor3 = if avail > 0 then C.accentHi else C.sub
 		shardsLabel.Text = string.format("%s %s", fmt(view.shards or (view.state and view.state.shards) or 0), if narrow then "shards" else "mana shards")
+		shardsLabel.Visible = string.sub(shardsLabel.Text, 1, 2) ~= "0 " -- (none yet: BOUNTIES tells what they are)
 		local t = view.state and view.state.title and P.titleById[view.state.title]
 		titleLabel.Text = if t then (if narrow and #t.name > 12 then "" else "Title: ") .. t.name else "" -- ("Century" alone said nothing)
 		local earned = 0
@@ -1490,7 +1491,9 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		end
 		local spent = P.spent(r, showTree)
 		card.tree.Text = string.format("<font color=\"#%s\">%s</font>  ·  %d of %d learned  ·  %d point%s spent", Kit.hex(treeColor(showTree)), string.upper(tree.name), charted, mine, spent, if spent == 1 then "" else "s")
-		card.blurb.Text = tree.blurb
+		-- (what the drawing in the sky looks like is there to see; only what is still to come is worth a line)
+		card.blurb.Text = if ctx.sub and showTree == ctx.class then "Each class upgrade (the S+, SS+ and SSS+ trials) adds new stars to your subclass." else ""
+		card.blurb.Visible = card.blurb.Text ~= ""
 		local cost = (view.respec and view.respec[showTree]) or (if spent > 0 then P.respecCost(r, showTree) else nil)
 		card.release.Visible = cost ~= nil and spent > 0
 		-- everything charted for this life (the Gate and its class) and the title worn, summed
