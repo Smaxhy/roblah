@@ -144,6 +144,7 @@ function LadderPanel.open(gui: Instance, opts: any?): any
 	}, frame)
 	Kit.list(body, 8)
 	Kit.padding(body, 4, 8, 8, 2)
+	Shared.foot(body)
 	-- (a heading has air over it: it belongs to what comes after)
 	local function heading(parent: Instance, text: string, order: number, right: string?)
 		local h = Kit.heading(parent, text, order, right)
