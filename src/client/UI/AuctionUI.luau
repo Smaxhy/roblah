@@ -688,7 +688,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			local _ = pv
 			local words = vlist(head, "Words", 4, 1, UDim2.new(1, -112, 0, 0))
 			words.Position = UDim2.fromOffset(106, 8)
-			label(words, "GetWord", opts.itemWord or "YOU GET", 11, C.faint, F.display, 1).ZIndex = Z + 8
+			label(words, "GetWord", opts.itemWord or "YOU GET", 12, C.faint, F.display, 1).ZIndex = Z + 8
 			label(words, "ItemName", cardName(v), 15, colorOf(v):Lerp(Color3.new(1, 1, 1), 0.2), F.uiBold, 2, { TextYAlignment = Enum.TextYAlignment.Top }).ZIndex = Z + 8
 			label(words, "Facts", factsOf(v), 12, C.sub, F.ui, 3).ZIndex = Z + 8
 			if type(v.enchants) == "table" and #v.enchants > 0 then
@@ -709,7 +709,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 				Kit.padding(10, 12, 10, 12),
 				new("UIListLayout", { Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder }),
 			})
-			label(payBox, "PayWord", opts.pay.word or "YOU PAY", 11, C.faint, F.display, 1).ZIndex = Z + 8
+			label(payBox, "PayWord", opts.pay.word or "YOU PAY", 12, C.faint, F.display, 1).ZIndex = Z + 8
 			label(payBox, "PayAmount", string.format('<font color="#%s">%s</font>', hex(color), cash(opts.pay.amount)), 26, color, F.display, 2).ZIndex = Z + 8
 			for i, l in opts.pay.lines or {} do
 				label(payBox, "PayLine", l, 12, C.sub, F.uiMedium, 2 + i).ZIndex = Z + 8
@@ -1881,8 +1881,8 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		-- the start price, as a line
 		local sh = math.clamp((start - lo) / math.max(1, hi - lo), 0, 1)
 		new("Frame", { Name = "StartLine", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 0, 1 - sh, 0), Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = C.faint, BorderSizePixel = 0, ZIndex = Z + 2, Parent = plot })
-		label(wrap, "Top", string.format("LAST %d BIDS · HIGH %s", n, cash(hist[n])), 11, C.sub, F.display, 0, { Position = UDim2.fromOffset(12, 5), Size = UDim2.new(1, -24, 0, 14), AutomaticSize = Enum.AutomaticSize.None })
-		label(wrap, "Bottom", string.format("started at %s · %s over the start", cash(start), pct((hist[n] - start) / math.max(1, start))), 11, C.faint, F.uiMedium, 0, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 12, 1, -5), Size = UDim2.new(1, -24, 0, 14), AutomaticSize = Enum.AutomaticSize.None })
+		label(wrap, "Top", string.format("LAST %d BIDS · HIGH %s", n, cash(hist[n])), 12, C.sub, F.display, 0, { Position = UDim2.fromOffset(12, 5), Size = UDim2.new(1, -24, 0, 14), AutomaticSize = Enum.AutomaticSize.None })
+		label(wrap, "Bottom", string.format("started at %s · %s over the start", cash(start), pct((hist[n] - start) / math.max(1, start))), 12, C.faint, F.uiMedium, 0, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 12, 1, -5), Size = UDim2.new(1, -24, 0, 14), AutomaticSize = Enum.AutomaticSize.None })
 		return wrap
 	end
 	-- SOMEBODY WITH A STORY: what they tell you, what they ask, what you say to it (server: Tales)
@@ -1977,7 +1977,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		local pvSize = if narrow then UDim2.new(1, 0, 0, stageH) else UDim2.fromOffset(340, stageH)
 		local stage = new("Frame", { Name = "Stage", BackgroundTransparency = 1, Size = pvSize, ZIndex = Z, Parent = wrap })
 		ItemPreview.item(stage, previewItem(v), { size = UDim2.fromScale(1, 1), zIndex = Z + 1, corner = 12, drag = true, speed = 0.4 })
-		label(stage, "DragHint", "drag to turn it", 11, C.faint, F.uiMedium, 0, { AutomaticSize = Enum.AutomaticSize.None, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -6), Size = UDim2.new(1, 0, 0, 14), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = Z + 3 })
+		label(stage, "DragHint", "drag to turn it", 12, C.faint, F.uiMedium, 0, { AutomaticSize = Enum.AutomaticSize.None, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -6), Size = UDim2.new(1, 0, 0, 14), TextXAlignment = Enum.TextXAlignment.Center, ZIndex = Z + 3 })
 		local info = vlist(wrap, "Info", 6, 0, if narrow then UDim2.new(1, 0, 0, 0) else UDim2.new(1, -356, 0, 0))
 		if narrow then
 			info.Position = UDim2.fromOffset(0, stageH + 10)
@@ -2161,8 +2161,8 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			local mine = wornV
 			local mdef = if mine then wearDef(mine) else nil
 			local head = new("Frame", { Name = "CompareHead", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 16), LayoutOrder = 0, ZIndex = Z, Parent = cmp }, { Kit.padding(0, 10, 0, 10) })
-			label(head, "This", "THIS ONE", 11, color, F.display, 0, { AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromScale(COLS[1], 0), Size = UDim2.new(COLS[2] - COLS[1], 0, 1, 0), TextWrapped = false })
-			label(head, "Yours", if mine then "YOU WEAR" else "NOTHING WORN", 11, C.faint, F.display, 0, { AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromScale(COLS[2], 0), Size = UDim2.new(COLS[3] - COLS[2], 0, 1, 0), TextWrapped = false })
+			label(head, "This", "THIS ONE", 12, color, F.display, 0, { AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromScale(COLS[1], 0), Size = UDim2.new(COLS[2] - COLS[1], 0, 1, 0), TextWrapped = false })
+			label(head, "Yours", if mine then "YOU WEAR" else "NOTHING WORN", 12, C.faint, F.display, 0, { AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromScale(COLS[2], 0), Size = UDim2.new(COLS[3] - COLS[2], 0, 1, 0), TextWrapped = false })
 			local a, b = wearNumbers(wdef), wearNumbers(mdef)
 			local n, better, worse = 0, 0, 0
 			for _, row in WEAR_ROWS do
@@ -2239,8 +2239,8 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			local mine = equippedOf(market)
 			local mineLine = if mine then (mine.label or mine.name or "your weapon") else nil
 			local head = new("Frame", { Name = "CompareHead", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 16), LayoutOrder = 0, ZIndex = Z, Parent = cmp }, { Kit.padding(0, 10, 0, 10) })
-			label(head, "This", "THIS ONE", 11, color, F.display, 0, { AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromScale(COLS[1], 0), Size = UDim2.new(COLS[2] - COLS[1], 0, 1, 0), TextWrapped = false })
-			label(head, "Yours", if mine then "IN HAND" else "BARE HANDS", 11, C.faint, F.display, 0, { AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromScale(COLS[2], 0), Size = UDim2.new(COLS[3] - COLS[2], 0, 1, 0), TextWrapped = false })
+			label(head, "This", "THIS ONE", 12, color, F.display, 0, { AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromScale(COLS[1], 0), Size = UDim2.new(COLS[2] - COLS[1], 0, 1, 0), TextWrapped = false })
+			label(head, "Yours", if mine then "IN HAND" else "BARE HANDS", 12, C.faint, F.display, 0, { AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromScale(COLS[2], 0), Size = UDim2.new(COLS[3] - COLS[2], 0, 1, 0), TextWrapped = false })
 			local mp = if mine then (mine.power or 0) else 0
 			statRow(cmp, "Power", "Power", string.format("%d", v.power or 0), string.format("%d", mp), (v.power or 0) - mp, 1)
 			local gi, mgi = gradeIndex(v.grade), if mine then gradeIndex(mine.grade) else 0
