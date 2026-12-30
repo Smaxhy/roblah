@@ -368,8 +368,9 @@ function Stage:outside(shot: any)
 			-- away from there it ended behind an arm)
 			local fine = true
 			for i = 0, 12 do
-				local e, a = place(i / 12, 0, 1)
-				fine = fine and self:within(e, a, 0.3, 3.2) == 0
+				-- (and not pulled in by something solid: so close it sees nothing but a chest)
+				local e, a, pulled = place(i / 12, 0, 1)
+				fine = fine and pulled < 0.35 and self:within(e, a, 0.3, 3.2) == 0
 			end
 			local least = if fine then 0 else bad(0, 1)
 			if least >= 4 then
