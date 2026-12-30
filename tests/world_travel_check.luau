@@ -44,14 +44,16 @@ Rig.run("world_travel_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Ju
 			isles += 1
 			local shut = c.mode == "closed" and string.find(c.line, "UTC", 1, true) ~= nil
 			local day = c.mode == "local" and string.find(string.lower(c.line), "day boat", 1, true) ~= nil
+			-- (the big lands have no arc to wait for: server/HunterLive/Steppe)
+			local open = c.id == "steppe" and c.mode == "local" and string.find(c.line, "Always open", 1, true) ~= nil
 			if day then
 				table.insert(dayBoats, c.id)
-			elseif not shut then
+			elseif not shut and not open then
 				table.insert(wrong, c.id .. " (" .. c.mode .. "): " .. tostring(c.line))
 			end
 		end
 	end
-	check(isles >= 2 and #wrong == 0, "outside its arc an island is closed and says when it opens, or it says that day boats sail", table.concat(wrong, "; "))
+	check(isles >= 2 and #wrong == 0, "outside its arc an island is closed and says when it opens, or it says that day boats sail, or that it is always open", table.concat(wrong, "; "))
 	local strange = 0
 	for _, id in dayBoats do
 		strange += if id == "jeju" or id == "kettlehorn" then 0 else 1
