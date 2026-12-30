@@ -517,15 +517,28 @@ MonsterKin.TROPHY = {
 	glimmersnails = { name = "glimmer shell", pay = 1.35 },
 }
 
--- THE NIGHT CARNIVAL'S (Hunter/CarnivalKin) and THE HOLLOW STEPPE'S (Hunter/SteppeKin): the same tables, files of their own
-for _, own in { "CarnivalKin", "SteppeKin" } do
-	local Carnival = require(script.Parent:WaitForChild(own)) :: any
+-- THE NIGHT CARNIVAL'S (Hunter/CarnivalKin): the same tables, its own file
+do
+	local Carnival = require(script.Parent:WaitForChild("CarnivalKin")) :: any
 	for _, name in { "STYLE", "FAMILIES", "KINDS", "FOES", "HOME", "TROPHY" } do
 		for k, v in Carnival[name] do
 			MonsterKin[name][k] = v
 		end
 	end
 	for _, row in Carnival.ROWS do
+		table.insert(MonsterKin.ROWS, row)
+	end
+end
+
+-- THE HOLLOW STEPPE'S (Hunter/SteppeKin), the same way
+do
+	local Steppe = require(script.Parent:WaitForChild("SteppeKin")) :: any
+	for _, name in { "STYLE", "FAMILIES", "KINDS", "FOES", "HOME", "TROPHY" } do
+		for k, v in Steppe[name] do
+			MonsterKin[name][k] = v
+		end
+	end
+	for _, row in Steppe.ROWS do
 		table.insert(MonsterKin.ROWS, row)
 	end
 end

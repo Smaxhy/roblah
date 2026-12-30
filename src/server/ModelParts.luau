@@ -21,7 +21,7 @@
 	because the kit (a folder dropped into ServerScriptService) can't put anything in ServerStorage.
 ]]
 local ModelParts = {}
-ModelParts.PACKS = { "GarbPack", "MonsterPack", "CarnivalPack", "SteppePack", "FxTexturePack" }
+ModelParts.PACKS = { "GarbPack", "MonsterPack", "CarnivalPack", "FxTexturePack" }
 ModelParts.ROWS = 64
 ModelParts.MOST = 256_000 -- bytes in one answer (the first row always goes)
 ModelParts.BURST, ModelParts.RATE = 60, 8 -- requests: at once, and then a second
@@ -130,5 +130,7 @@ function ModelParts.start(shared: Instance)
 		had[player] = nil
 	end)
 end
+
+table.insert(ModelParts.PACKS, "SteppePack")
 
 return ModelParts

@@ -38,7 +38,7 @@ local V3 = Vector3.new
 
 -- ── the pack ─────────────────────────────────────────────────────────────────
 -- (the monsters', and those that came later in a pack of their own: tools/blender/mk_carnival.py)
-MonsterSolids.PACKS = { "MonsterSolidPack", "CarnivalSolids", "SteppeSolids" }
+MonsterSolids.PACKS = { "MonsterSolidPack", "CarnivalSolids" }
 local books: { [string]: any } = {}
 local askAt = 0
 local function open()
@@ -287,5 +287,7 @@ function MonsterSolids.lay(model: Model, d: any, way: string, o: any?): { any }
 	end
 	return out
 end
+
+table.insert(MonsterSolids.PACKS, "SteppeSolids") -- (the Hollow Steppe's: tools/blender/mk_steppe.py)
 
 return MonsterSolids

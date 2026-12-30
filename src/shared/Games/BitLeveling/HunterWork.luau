@@ -113,9 +113,9 @@ W.TRAVEL = {
 	special = {
 		saltwind = { name = "Saltwind Island", country = "sea", line = "The relief boats are taking crews. The swarm holds the island." },
 		jeju = { name = "Jeju", country = "sea", line = "The relief boats are taking crews. The mountain is breathing ash." },
-		steppe = { name = "The Hollow Steppe", country = "sea", line = "Open grassland, 6,000 studs of it. Go by beast." }, -- (server/HunterLive/Steppe)
 	},
 }
+W.TRAVEL.special.steppe = { name = "The Hollow Steppe", country = "sea", line = "Open grassland, 6,000 studs of it. Go by beast." } -- (server/HunterLive/Steppe)
 
 -- the cities a life can travel to, from the pack's districts: { { id, name, country, line } },
 -- one for each city, sorted by country then name

@@ -59,7 +59,7 @@ local function sibling(name: string): any
 	return if ok then m else nil
 end
 -- the packs: the game's own monsters, and what came later in files of its own (tools/blender/mk_carnival.py)
-MonsterKit.PACKS = { "MonsterPack", "CarnivalPack", "SteppePack" }
+MonsterKit.PACKS = { "MonsterPack", "CarnivalPack" }
 local function packFolder(name: string?): any
 	local ok, f = pcall(function()
 		return script.Parent:FindFirstChild(name or "MonsterPack")
@@ -1528,5 +1528,7 @@ function MonsterKit.reach(model: Instance, base: number, phone: boolean?): numbe
 	end
 	return math.min(base, if phone then MonsterKit.REACH_PHONE else MonsterKit.REACH)
 end
+
+table.insert(MonsterKit.PACKS, "SteppePack") -- (the Hollow Steppe's: tools/blender/mk_steppe.py)
 
 return MonsterKit
