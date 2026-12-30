@@ -7,7 +7,7 @@
 local Rules = {}
 
 -- (the places there is something in: the others are there to look at, for now)
-Rules.OPEN = { camp = true, grass = true, mirror = true, ribs = true, canyon = true }
+Rules.OPEN = { camp = true, grass = true, mirror = true, ribs = true, canyon = true, herd = true, edge = true }
 Rules.AGAIN = 0.35
 Rules.XP = { 900, 1250, 1800, 2500, 3500, 5000 } -- (by the Hunter's rank, the same as an island's: a job is a third of it)
 Rules.JOB_XP = 0.32
@@ -166,6 +166,52 @@ Rules.RIDER = {
 		cross = { after = 1.55, width = 13, past = 65, share = 0.24, rest = 2.6, open = 4.5 },
 	},
 	ONE = { "lance", "ring", "lance", "fall", "shards" }, TWO = { "cross", "fall", "shards", "lance", "ring" }, -- (round and round: learn it)
+}
+
+-- ── the Standing Herd ─────────────────────────────────────────────────────────
+-- Ninety horses of stone. One of them breathes: you see it, and near it you hear its heart. Wake it, and ride with it.
+Rules.HERD = {
+	near = 640, every = 2.6, -- (within so many studs of the herd it breathes for you; seconds between two breaths)
+	wake = 15, -- (studs: near enough to lay a hand on it)
+	speed = 44, start = 1.6, -- (it runs so fast round the others; seconds until it does)
+	beside = 30, need = 11, lasts = 55, -- (so near to it, for so many seconds in all; after `lasts` it is stone again)
+	calm = 45, pay = 1.4, xp = 0.24, chance = 0.55, stars = 2,
+	name = "The one that breathes",
+}
+
+-- ── the last one, at the Edge ─────────────────────────────────────────────────
+-- A bell hangs on a round piece of land beyond the rim. Whoever rings it calls who it belongs to. Three parts: he keeps
+-- his ground; he rides, and you can meet him; the ground goes, and everything he ever drove comes at once.
+-- after: seconds from the first sign to the blow; share: of your Health, before armor.
+Rules.DROVER = {
+	kind = "last_drover", rank = 6, name = "The Last Drover", title = "Who Drives Them Over", scale = 1.15,
+	scene = 5.7, turn = 3.2, last = 4.1, -- (seconds of his scenes: he comes, he changes, he falls. Nobody is hurt)
+	calm = 420, soon = 8, alone = 10, -- seconds until the bell hangs there again: beaten, left alone; nobody left so long: he goes
+	reach = 175, out = 18, -- (this far from the middle you are in it; seconds he throws you off for, more each time)
+	hp = 3.2, most = 0.018, open = 0.04, -- (his Health over an open boss's; what one turn of his can cost him at most, and while he is open)
+	parts = { 0.67, 0.34 }, -- (of his Health: he changes)
+	pace = { walk = 22, run = 135, round = 92 },
+	first = { pay = 7, xp = 1.1, chance = 1, stars = 3, shards = 26 },
+	MOVES = {
+		-- the crook goes round in front of him, wide: get behind him or far off
+		sweep = { after = 1.35, angle = 170, radius = 62, share = 0.3, rest = 1.7 },
+		-- the bell: first under him, then all round outside that. Out, and in again
+		bell = { after = 1.5, next = 1.15, inner = 38, radius = 96, share = 0.275, rest = 1.6 },
+		-- the herd runs over the plate in lanes: stand between them
+		herd = { after = 1.8, n = 3, width = 20, gap = 46, share = 0.29, rest = 1.4, run = 120 },
+		-- ropes drop where you stand and where you are going
+		ropes = { after = 1.3, n = 4, every = 0.5, radius = 13, share = 0.23, rest = 1.2 },
+		-- straight through the middle, all three horses. Meet him with your own charge and he is thrown open
+		drive = { after = 1.6, width = 22, share = 0.35, rest = 2.4, open = 5 },
+		-- once round on the slabs: be in the middle, or meet him
+		round = { after = 1.9, width = 48, turn = 1, share = 0.33, rest = 2.2, open = 5 },
+		-- everything he ever drove, side by side. Two gaps, and they are lit
+		over = { after = 2.7, gaps = 2, gap = 27, share = 0.35, rest = 2, run = 105 },
+	},
+	ONE = { "sweep", "herd", "bell", "ropes" },
+	TWO = { "round", "herd", "drive", "bell", "drive", "ropes" },
+	THREE = { "over", "sweep", "bell", "over", "ropes", "herd" },
+	fall = { after = 2.4, every = 1.1, back = 60, first = 4 }, -- (the slabs: seconds they glow, one after the other; how many go)
 }
 
 return Rules

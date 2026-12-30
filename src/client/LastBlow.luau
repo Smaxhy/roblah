@@ -893,7 +893,7 @@ local FALL_OF: { [string]: string } = {
 	elder_treant = "root", treant = "root", forest_elf_druid = "root", spore_shambler = "root",
 	measure_weigher = "numbers", measure_auditor = "pages", measure_plumb = "point",
 	measure_long = "shatter", measure_short = "shatter", measure_crown = "stand", measure_gatewright = "unbuilt", measure_end = "uncounted",
-	last_guest = "encore",
+	last_guest = "encore", last_drover = "herd",
 }
 do
 	local measure = client("MeasureScenes")
@@ -919,6 +919,10 @@ do
 	local carnival = client("CarnivalScenes") -- (the Night Carnival's host)
 	if carnival then
 		carnival.falls(D)
+	end
+	local edge = client("SteppeEdgeScenes") -- (the Hollow Steppe's last)
+	if edge then
+		edge.falls(D)
 	end
 end
 function LastBlow.fallOf(kind: string?): string

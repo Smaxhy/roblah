@@ -1,6 +1,6 @@
 --[[
 	THE HOLLOW RIDER ON THE SALT MIRROR (BitLeveling, server). Hunter/SteppeRules.RIDER has every number, his body is
-	Hunter/SteppePack, his arrival client/SteppeScene, the one in the water client/SteppeRiderView.
+	Hunter/SteppePack, how a boss out here fights SteppeFight, his arrival client/SteppeScene, the one in the water client/SteppeRiderView.
 
 	Nobody is on the lake but a reflection, riding rings under the water. Come near the middle and he steps up. He is
 	fought from the saddle or on foot: between his moves he rides round you, and after each he stands and turns his
@@ -22,13 +22,11 @@ function SteppeRider.install(X: any): any
 	local Npcs = L.Npcs
 	local D = X.rules.RIDER
 	local lake = Land.LAKE
-	local rng = Random.new()
-	local Z: any = { state = "still", ready = 0, by = {}, serial = 0 }
+	local Z: any = { state = "still", ready = 0, by = {} }
 	local mid = Land.at(lake.x, lake.z, 0)
 
-	local function flat(a: Vector3, b: Vector3): number
-		return math.sqrt((a.X - b.X) ^ 2 + (a.Z - b.Z) ^ 2)
-	end
+	local Fight = require(script.Parent:WaitForChild("SteppeFight")) :: any
+	local flat = Fight.flat
 	-- a place kept on the lake: his horse stands on nothing else
 	local function onLake(at: Vector3, margin: number?): Vector3
 		local x, z = Land.of(at)
@@ -56,135 +54,13 @@ function SteppeRider.install(X: any): any
 		return out
 	end
 	Z.there = there
-	local function tell(d: any)
-		for p, root in X.here do
-			if root.Parent and flat(root.Position, mid) < 1400 then
-				X.tell(p, { rider = d })
-			end
-		end
-	end
-	local function body(): (any, any)
-		local m = Z.m
-		local root = m and m.model and m.model.PrimaryPart
-		if root and root.Parent and not m.removed and m.hum.Health > 0 then
-			return m, root
-		end
-		return nil, nil
-	end
-	local function attr(name: string, v: any)
-		pcall(function()
-			Z.m.model:SetAttribute(name, v)
-		end)
-	end
+	local F = Fight.new(X, Z, { key = "rider", mid = mid, there = there, tell = 1400, run = D.pace.run })
+	Z.inside = F.inside
+	local tell, body, attr, mark, face, go, stand, near, aimAt = F.tell, F.body, F.attr, F.mark, F.face, F.go, F.stand, F.near, F.aim
 
-	-- ── what he marks and what it does ──
-	local function inside(shape: string, at: Vector3, o: any, pos: Vector3): boolean
-		local dx, dz = pos.X - at.X, pos.Z - at.Z
-		local d = math.sqrt(dx * dx + dz * dz)
-		if shape == "circle" then
-			return d <= o.radius + 1
-		elseif shape == "ring" then
-			return d >= o.inner and d <= o.radius
-		elseif shape == "cone" then
-			return d <= o.radius and d > 3 and (dx * o.dir.X + dz * o.dir.Z) / math.max(d, 1e-3) >= math.cos(math.rad(o.angle / 2))
-		end
-		local along = dx * o.dir.X + dz * o.dir.Z
-		local side = math.abs(-dx * o.dir.Z + dz * o.dir.X)
-		return along >= -3 and along <= o.length and side <= o.width / 2 + 1
-	end
-	Z.inside = inside
-	local function strike(p: any, share: number): boolean
-		local m = body()
-		local h = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
-		if not m or not h or h.Health <= 0 then
-			return false
-		end
-		return (L.strikePlayer(m, p, h.MaxHealth * share * (if Z.two then 1.15 else 1) * (if m.open then m.open.ease else 1)) or 0) > 0
-	end
-	local function mark(shape: string, at: Vector3, o: any, after: number, share: number?, run: boolean?): number
-		Z.serial += 1
-		local id = 7100000 + Z.serial
-		local ground = V(at.X, mid.Y, at.Z)
-		local msg: any = { fx = "telegraph", id = id, shape = shape, at = Kit.v3t(ground), time = after, source = "boss", radius = o.radius, length = o.length, width = o.width, angle = o.angle, inner = o.inner }
-		if o.dir then
-			msg.dir = { o.dir.X, 0, o.dir.Z }
-		end
-		for _, p in there() do
-			E.send(p, msg)
-		end
-		pcall(function()
-			table.insert(Npcs.MonsterAI.zones, { shape = if shape == "cone" or shape == "line" then shape else "circle", at = ground, r = if shape == "line" then o.width / 2 else o.radius, dir = o.dir, len = o.length or o.radius, angle = (o.angle or 90) / 2, untilT = os.clock() + after + 0.1 })
-		end)
-		local fight = Z.fight
-		task.delay(after, function()
-			local hit = false
-			if share and Z.fight == fight and Z.state == "fight" and body() then
-				for _, p in there() do
-					local r = X.here[p]
-					if r and inside(shape, ground, o, r.Position) and strike(p, share) then
-						hit = true
-					end
-				end
-			end
-			for _, p in there() do
-				E.send(p, { fx = "telegraphEnd", id = id, hit = hit, shape = shape, at = msg.at, dir = msg.dir, length = o.length, width = o.width, radius = o.radius, inner = o.inner, angle = o.angle })
-			end
-		end)
-		local _ = run
-		return id
-	end
-
-	-- ── he rides ──
-	local function face(to: Vector3)
-		local _, root = body()
-		if root then
-			local d = V(to.X - root.Position.X, 0, to.Z - root.Position.Z)
-			if d.Magnitude > 1 then
-				root.CFrame = CFrame.lookAt(root.Position, root.Position + d)
-			end
-		end
-	end
-	local function go(to: Vector3, speed: number)
-		local m = body()
-		if m then
-			m.hum.WalkSpeed = speed
-			m.hum:MoveTo(V(to.X, mid.Y, to.Z))
-		end
-	end
-	local function stand()
-		local _, root = body()
-		if root then
-			go(root.Position, 0)
-		end
-	end
-	local function near(): (any, number)
-		local _, root = body()
-		local best, bd = nil, 1e9
-		if root then
-			for _, p in there() do
-				local d = flat(X.here[p].Position, root.Position)
-				if d < bd then
-					best, bd = p, d
-				end
-			end
-		end
-		return best, bd
-	end
-	-- (each move at another of them, when there are several)
-	local function aimAt(): any
-		local list = there()
-		if #list == 0 then
-			return nil
-		end
-		Z.turn = (Z.turn or 0) + 1
-		return list[1 + Z.turn % #list]
-	end
-
-	-- a run along a line: whoever is beside him as he comes through is struck once. `other`: not he, the one from
-	-- the water; it has no body here, only a place
+	-- (`other`: not he, the one from the water; it has no body here, only a place)
 	local function run(from: Vector3, dir: Vector3, length: number, o: any, other: boolean?)
-		Z.runs = Z.runs or {}
-		table.insert(Z.runs, { from = from, dir = dir, length = length, o = o, other = other, t0 = os.clock(), struck = {}, long = length / D.pace.run })
+		F.run({ from = from, dir = dir, length = length, width = o.width, share = o.share, open = o.open, other = other })
 	end
 	local function line(o: any, from: Vector3, to: Vector3): (Vector3, number)
 		local d = V(to.X - from.X, 0, to.Z - from.Z)
@@ -304,7 +180,7 @@ function SteppeRider.install(X: any): any
 			return
 		end
 		local now = os.clock()
-		Z.runs = {}
+		F.runs = {}
 		m.exposedUntil, m.exposeMult = now + o.open, math.max(m.exposeMult or 1, 1.5)
 		Z.busy, Z.rest = now + 0.2, now + o.open
 		stand()
@@ -316,53 +192,6 @@ function SteppeRider.install(X: any): any
 		end
 	end
 	Z.thrown = thrown
-	local function stepRuns(now: number)
-		local keep = {}
-		for _, r in Z.runs or {} do
-			local gone = (now - r.t0) * D.pace.run
-			local k = math.min(gone, r.length)
-			local m, root = body()
-			if not m then
-				break
-			end
-			if not r.other then
-				go(r.from + r.dir * (r.length + 6), D.pace.run)
-			end
-			local open = false
-			for _, p in there() do
-				local pr = X.here[p]
-				local dx, dz = pr.Position.X - r.from.X, pr.Position.Z - r.from.Z
-				local along = dx * r.dir.X + dz * r.dir.Z
-				local side = math.abs(-dx * r.dir.Z + dz * r.dir.X)
-				if not r.struck[p] and side <= r.o.width / 2 + 1 and along >= (r.k or -4) - 6 and along <= k + 6 then
-					local w = L.walking[p]
-					-- your own charge, at him, a moment ago
-					local v = pr.AssemblyLinearVelocity
-					if not r.other and w and now - (w.chargedAt or -99) < 1.1 and v.X * r.dir.X + v.Z * r.dir.Z < 5 then
-						open = true
-						r.struck[p] = true
-						thrown(p, r.o)
-						break
-					end
-					r.struck[p] = true
-					strike(p, r.o.share)
-				end
-			end
-			if open then
-				return
-			end
-			r.k = k
-			if gone < r.length then
-				table.insert(keep, r)
-			elseif not r.other then
-				stand()
-				attr("Charging", nil)
-				local _ = root
-			end
-		end
-		Z.runs = keep
-	end
-
 	-- ── he comes ──
 	function Z.wake(p: any?): string?
 		if Z.state ~= "still" then
@@ -412,7 +241,7 @@ function SteppeRider.install(X: any): any
 		m.baseSpeed = D.pace.circle
 		m.home = at
 		Kit.fit(L, m, { rank = D.rank, near = who })
-		Z.m, Z.by, Z.two, Z.runs, Z.fight = m, {}, false, {}, (Z.fight or 0) + 1
+		Z.m, Z.by, Z.two, Z.hard, F.runs, Z.fight = m, {}, false, nil, {}, (Z.fight or 0) + 1
 		Z.state, Z.fightAt = "come", os.clock() + D.scene + 0.3
 		Z.turn, Z.beat, Z.seen, Z.busy, Z.rest = 0, 0, os.clock(), Z.fightAt, Z.fightAt + 0.8
 		X.light("mirror")
@@ -436,7 +265,7 @@ function SteppeRider.install(X: any): any
 		pcall(function()
 			at = m.model.PrimaryPart.Position
 		end)
-		Z.state, Z.m, Z.runs = "still", nil, {}
+		Z.state, Z.m, F.runs = "still", nil, {}
 		Z.fight += 1
 		Z.ready = os.clock() + (if won then D.calm else D.soon)
 		X.light(nil)
@@ -481,7 +310,7 @@ function SteppeRider.install(X: any): any
 		if not Z.has(p) then
 			return false
 		end
-		out.goal = if Z.state == "come" then "Somebody comes up out of the water" elseif Z.two then "Two of them ride now. Never stand where their lines cross" else "The one in the water moves first. Watch it"
+		out.objective = if Z.state == "come" then "Somebody comes up out of the water" elseif Z.two then "Two of them ride now. Never stand where their lines cross" else "The one in the water moves first. Watch it"
 		return true
 	end
 	function Z.step(now: number, dt: number)
@@ -525,7 +354,7 @@ function SteppeRider.install(X: any): any
 			root.AssemblyLinearVelocity = Vector3.zero
 		end
 		if not Z.two and m.hum.Health <= m.hum.MaxHealth * D.half then
-			Z.two = true
+			Z.two, Z.hard = true, 1.15
 			Z.beat = 0
 			Z.rest = math.max(Z.rest, now + 1.6)
 			tell({ two = true })
@@ -534,7 +363,7 @@ function SteppeRider.install(X: any): any
 				X.toast(p, "The one in the water rides too.")
 			end
 		end
-		stepRuns(now)
+		F.stepRuns(now, thrown)
 		if now < Z.busy then
 			return
 		end

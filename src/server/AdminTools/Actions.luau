@@ -183,10 +183,11 @@ function Actions.build(cat: any, env: any): any
 			{ "First", { great = false }, "Level 20. A Mage has none" }, { "Great one", { great = true }, "Level 250. A Mage flies" },
 		} })
 		add({ id = "newDaily", g = "new", n = "Day seven of the daily reward", s = "Leave and come back to see it.", w = "daily reward streak outfit new", me = true, p = { op = "dailySeven" } })
-		add({ id = "newSteppe", g = "new", n = "The Hollow Steppe", s = "The first land too big to walk. You come out where you pick; call your beast with V.", w = "steppe grass land big open world mount beast ride gallop race wagons caravan salt mirror rider hunt storm bones rib road canyon lantern new", me = true, p = { op = "steppe", to = "camp" }, shut = true, city = true, chips = {
+		add({ id = "newSteppe", g = "new", n = "The Hollow Steppe", s = "The first land too big to walk. You come out where you pick; call your beast with V.", w = "steppe grass land big open world mount beast ride gallop race wagons caravan salt mirror rider hunt storm bones rib road canyon lantern herd horse stone edge drover boss new", me = true, p = { op = "steppe", to = "camp" }, shut = true, city = true, chips = {
 			{ "The camp", { to = "camp" }, "The Hollow Steppe: the Gate Camp" }, { "Hunted", { to = "hunt" }, "The Hollow Steppe: a pack in the deep grass" }, { "The race", { to = "race" }, "The Hollow Steppe: the Wind Run starts" },
 			{ "The wagons", { to = "wagons" }, "The Hollow Steppe: the sail wagons" }, { "The lake", { to = "mirror" }, "The Hollow Steppe: the shore of the Salt Mirror" }, { "The rider", { to = "rider" }, "The Hollow Steppe: the Hollow Rider comes" },
 			{ "The bones", { to = "bones" }, "The Hollow Steppe: the Rib Road" }, { "The canyon", { to = "canyon" }, "The Hollow Steppe: Lantern Canyon" }, { "The storm", { to = "storm" }, "The Hollow Steppe: the storm wall in five seconds" },
+			{ "The herd", { to = "herd" }, "The Hollow Steppe: the Standing Herd" }, { "The Edge", { to = "edge" }, "The Hollow Steppe: where the land ends" }, { "Last boss", { to = "drover" }, "The Hollow Steppe: the Last Drover comes" },
 		} })
 	end
 

@@ -216,6 +216,9 @@ local WAY = {
 	string = function(L, t)
 		return { { L("string"), 0, A(0, t.turn, 0), t.s }, { L("stringlight"), 0, A(0, t.turn, 0), t.s, World.LAMP.gold } }
 	end,
+	horse = function(L, t)
+		return { { L("horse" .. t.n), -0.3, A(0, t.turn, 0), t.s } }
+	end,
 } :: { [string]: (any, any, number?) -> { any } }
 World.WAY = WAY
 
@@ -354,10 +357,15 @@ function World.dress(eye: Vector3, haste: boolean?)
 		rib = { Look.rib, M.Limestone }, vertebra = { Look.vertebra, M.Limestone }, skull = { Look.skull, M.Limestone },
 		post = { Look.post, M.Slate }, postlight = { Look.postlight, M.Neon }, arm = { Look.arm, M.Slate }, string = { Look.string, M.Metal }, stringlight = { Look.stringlight, M.Neon },
 	} :: any
-	for n, t in Land.CANYON.things do
-		if t.k == "ledge" then
-			MAKE["ledge" .. t.long .. "x" .. t.wide] = MAKE["ledge" .. t.long .. "x" .. t.wide] or { function() return Look.ledge(t.long, t.wide, n) end, M.Slate }
+	for _, all in { Land.CANYON.things, Land.EDGE.things } do
+		for n, t in all do
+			if t.k == "ledge" then
+				MAKE["ledge" .. t.long .. "x" .. t.wide] = MAKE["ledge" .. t.long .. "x" .. t.wide] or { function() return Look.ledge(t.long, t.wide, n) end, M.Slate }
+			end
 		end
+	end
+	for n = 1, 4 do
+		MAKE["horse" .. n] = { function() return Look.carved("horse" .. n) end, M.Slate }
 	end
 	local function lib(k: string): any
 		if G.lib[k] == nil then
@@ -831,6 +839,12 @@ local function step(now: number, dt: number)
 	if Bones then
 		Bones.step(now, dt, eye)
 	end
+	for _, name in { "SteppeDroverView", "SteppeHerdView" } do
+		local W = client(name)
+		if W then
+			W.step(now, dt, eye)
+		end
+	end
 	local Canyon = client("SteppeCanyonView")
 	if Canyon then
 		Canyon.step(now, dt, eye)
@@ -904,6 +918,12 @@ function World.start(soon: boolean?)
 			local Bones = client("SteppeBonesView")
 			if Bones then
 				Bones.away()
+			end
+			for _, name in { "SteppeDroverView", "SteppeHerdView" } do
+				local W = client(name)
+				if W then
+					W.away()
+				end
 			end
 			local Canyon = client("SteppeCanyonView")
 			if Canyon then
@@ -1026,6 +1046,18 @@ function World.fx(d: any)
 		local R = client("SteppeRiderView")
 		if R then
 			R.fx(d.rider)
+		end
+	end
+	if type(d.herd) == "table" then
+		local R = client("SteppeHerdView")
+		if R then
+			R.fx(d.herd)
+		end
+	end
+	if type(d.drover) == "table" then
+		local R = client("SteppeDroverView")
+		if R then
+			R.fx(d.drover)
 		end
 	end
 end

@@ -72,14 +72,14 @@ function Steppe.install(L: any, tools: any): any
 	-- ── the ground ──
 	local tiles = Tiles.new(Workspace, {
 		onTile = function(t: any)
-			for _, k in { "play", "canyon" } do
+			for _, k in { "play", "canyon", "drover", "herd" } do
 				if X[k] then
 					X[k].onTile(t)
 				end
 			end
 		end,
 		offTile = function(t: any)
-			for _, k in { "play", "canyon" } do
+			for _, k in { "play", "canyon", "drover", "herd" } do
 				if X[k] then
 					X[k].offTile(t)
 				end
@@ -178,7 +178,7 @@ function Steppe.install(L: any, tools: any): any
 		return money
 	end
 
-	-- money, XP and a chance of loot for something big. o: { pay, xp, chance, stars } of a mission's money, an island's XP
+	-- money, XP and a chance of loot for something big. o: { pay, xp, chance, stars, shards } of a mission's money, an island's XP
 	function X.prize(p: any, key: string, o: any, log: string, line: string, title: string): number
 		local session, life = sessionOf(p)
 		if not session or not life then
@@ -187,7 +187,7 @@ function Steppe.install(L: any, tools: any): any
 		local own, worth = X.rank(p), X.worth(p, key)
 		local cash = math.max(1, math.floor(Kit.data().MISSION_PAY[own] * o.pay * worth + 0.5))
 		local had = S.opened and S.opened.have(life)
-		E.give(p, session, { xp = math.floor(Rules.XP[own] * o.xp * worth + 0.5), money = 0, shards = 0, why = "event", stats = {} })
+		E.give(p, session, { xp = math.floor(Rules.XP[own] * o.xp * worth + 0.5), money = 0, shards = math.floor((o.shards or 0) * worth), why = "event", stats = {} })
 		Kit.grant(L, p, { money = cash, loot = { rank = own, chance = o.chance * worth, minStars = o.stars }, log = log }, line .. ": " .. Kit.cash(S, cash), nil, { title = title, what = "hoard", rank = own }, had)
 		return cash
 	end
@@ -321,6 +321,20 @@ function Steppe.install(L: any, tools: any): any
 		elseif to == "canyon" then
 			go(-330, 1330, -330, 1560)
 			return nil, "Lantern Canyon. Light the four great lanterns."
+		elseif to == "herd" then
+			local H = Land.HERD
+			go(H.x - 330, H.z - 60, H.x, H.z)
+			return nil, "The Standing Herd. One of them still breathes. Find it."
+		elseif to == "edge" or to == "drover" then
+			local N = Land.EDGE
+			go(N.come.x, N.come.z, N.x, N.z)
+			if to == "drover" and X.drover then
+				X.drover.ready = 0
+				X.drover.set(p, Land.ORIGIN + V(N.x - 24, N.y + 4.5, N.z), Land.ORIGIN + V(N.x, N.y, N.z))
+				local why = X.drover.wake(p)
+				return why, if why then nil else "He heard the bell."
+			end
+			return nil, "The Edge. A bell hangs on the broken rock."
 		elseif to == "storm" then
 			go(-1960, -230, -2700, -230)
 			if X.storm and X.storm.t0 then
@@ -360,6 +374,12 @@ function Steppe.install(L: any, tools: any): any
 			X.canyon.moved(p)
 			X.canyon.best[p] = nil
 		end
+		if X.drover then
+			X.drover.gone(p)
+		end
+		if X.herd then
+			X.herd.gone(p)
+		end
 		X.tell(p, { gone = true })
 	end
 	-- a killing blow, or a fall off the land. hurt: how much of their Health they keep
@@ -367,6 +387,9 @@ function Steppe.install(L: any, tools: any): any
 		local root = Kit.rootOf(p)
 		if not root or not Land.over(root.Position) then
 			return false
+		end
+		if X.drover and X.drover.fell(p, hum) then
+			return true -- (on the broken rock at the Edge: set back onto it, or off it)
 		end
 		if hum then
 			hum.Health = math.max(1, hum.MaxHealth * 0.6)
@@ -472,7 +495,10 @@ function Steppe.install(L: any, tools: any): any
 		if X.canyon and X.canyon.eater and X.canyon.view(p, out, root) then
 			return out -- (first what is at your throat)
 		end
-		if not (X.rider and X.rider.view(p, out)) and not (X.play and X.play.view(p, out, root)) and not (X.canyon and X.canyon.view(p, out, root)) and X.storm then
+		if X.drover and X.drover.view(p, out, root) then
+			return out
+		end
+		if not (X.rider and X.rider.view(p, out)) and not (X.play and X.play.view(p, out, root)) and not (X.canyon and X.canyon.view(p, out, root)) and not (X.herd and X.herd.view(p, out, root)) and X.storm then
 			X.storm.view(p, out)
 		end
 		return out
@@ -523,7 +549,7 @@ function Steppe.install(L: any, tools: any): any
 			if X.storm then
 				X.storm.idle(now)
 			end
-			for _, k in { "bones", "canyon" } do
+			for _, k in { "bones", "canyon", "drover", "herd" } do
 				if X[k] then
 					X[k].idle(now)
 				end
@@ -573,14 +599,14 @@ function Steppe.install(L: any, tools: any): any
 		if X.storm then
 			X.storm.step(now, dt)
 		end
-		for _, k in { "bones", "canyon" } do
+		for _, k in { "bones", "canyon", "drover", "herd" } do
 			if X[k] then
 				X[k].step(now, dt)
 			end
 		end
 	end
 
-	for _, q in { { "play", "SteppePlay" }, { "rider", "SteppeRider" }, { "storm", "SteppeStorm" }, { "bones", "SteppeBones" }, { "canyon", "SteppeCanyon" } } do
+	for _, q in { { "play", "SteppePlay" }, { "rider", "SteppeRider" }, { "storm", "SteppeStorm" }, { "bones", "SteppeBones" }, { "canyon", "SteppeCanyon" }, { "drover", "SteppeDrover" }, { "herd", "SteppeHerd" } } do
 		local mod = script.Parent:FindFirstChild(q[2])
 		if mod then
 			local ok, res = pcall(function()

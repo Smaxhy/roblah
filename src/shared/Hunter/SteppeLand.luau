@@ -61,7 +61,7 @@ Land.PLACES = {
 	ribs = { name = "The Rib Road", line = "The road runs between the bones", x = 1250, z = 520, r = 900 },
 	canyon = { name = "Lantern Canyon", line = "Lights, far down", x = -250, z = 1450, r = 700 },
 	herd = { name = "The Standing Herd", line = "They all look the same way", x = 2000, z = -1180, r = 620 },
-	edge = { name = "The Edge", line = "Here the land ends", x = 2780, z = 180, r = 420 },
+	edge = { name = "The Edge", line = "Here the land ends", x = 2744, z = 250, r = 420 },
 }
 Land.ORDER = { "camp", "grass", "mirror", "ribs", "canyon", "herd", "edge" }
 
@@ -539,7 +539,8 @@ end
 --[[ THE CANYON'S OWN: what hangs in it and what lights it. Things with a `y` hang there, whatever the ground does.
 	ledge   a piece of rock with a flat top: its size (long, wide), `pitch` how it leans along its own Z
 	post    a small lantern on a bent pole (blue: where it is leapt)     arm    a great lantern on a horn of stone
-	string  small lanterns on a rope from rim to rim ]]
+	string  small lanterns on a rope from rim to rim
+	horse   one of the Standing Herd: stone, `n` which of the four it is ]]
 Land.CANYON = { things = {}, lamps = {}, way = {} } :: any
 do
 	local N = Land.CANYON
@@ -642,6 +643,99 @@ do
 	end
 end
 
+--[[ THE EDGE'S OWN: a round piece of the land that has broken off beyond the rim and hangs there on nothing. A bell
+hangs in the middle of it. Round its firm middle (`inner`) lie eight slabs, and those don't hold for ever
+(server/HunterLive/SteppeDrover). y: how high its top is; one rock leads over to it. ]]
+Land.EDGE = {
+	x = 2976, z = 280, y = 0, inner = 66, outer = 118, n = 8,
+	home = { x = 2738, z = 236 }, -- (the wind gate's board, where the trail ends)
+	come = { x = 2726, z = 268 }, -- (where you are set back to while the plate is no place to stand)
+	things = {
+		{ k = "ledge", x = 2828, z = 280, y = -2.3, turn = math.pi / 2, long = 76, wide = 38, pitch = -math.atan2(5.2, 68), s = 1 },
+		-- (some of the herd got this far)
+		{ k = "horse", n = 2, x = 2768, z = 208, turn = -1.35, s = 1, big = true }, { k = "horse", n = 4, x = 2752, z = 330, turn = -1.7, s = 1.05, big = true },
+		{ k = "horse", n = 1, x = 2700, z = 206, turn = -1.45, s = 0.95, big = true }, { k = "horse", n = 3, x = 2776, z = 356, turn = -1.6, s = 1, big = true },
+		{ k = "horse", n = 4, x = 2660, z = 316, turn = -1.5, s = 1.1, big = true },
+	},
+} :: any
+-- how far from the middle of the broken piece a place is
+function Land.offPlate(x: number, z: number): number
+	return sqrt((x - Land.EDGE.x) ^ 2 + (z - Land.EDGE.z) ^ 2)
+end
+
+--[[ THE STANDING HERD: ninety horses of stone, every one of them on its way to the Edge. One of them still breathes
+(server/HunterLive/SteppeHerd). `alive`: those it can be, by their number in `things`; `run`: the way it takes once it is
+awake, round them all. ]]
+Land.HERD = { x = 1960, z = -1150, things = {}, alive = {}, long = 0, run = {} } :: any
+do
+	local H = Land.HERD
+	local dir = V(Land.EDGE.x - H.x, 0, Land.EDGE.z - H.z).Unit
+	local side = V(-dir.Z, 0, dir.X)
+	local turn = math.atan2(-dir.X, -dir.Z)
+	-- (a herd on the run: narrow in front, wide behind, nobody on another's heels)
+	for row = 0, 14 do
+		local n = min(8, 2 + floor(row * 0.62))
+		for k = 1, n do
+			local a, b, c = hash(row, k, 41), hash(row, k, 42), hash(row, k, 43)
+			local ahead = 250 - row * 36 + (a - 0.5) * 20
+			local off = (k - (n + 1) / 2) * (31 + row * 1.6) + (b - 0.5) * 15
+			local x, z = H.x + dir.X * ahead + side.X * off, H.z + dir.Z * ahead + side.Z * off
+			if Land.solid(x, z) and Land.inside(x, z) > 20 and Land.offTrail(x, z) > 13 then
+				table.insert(H.things, { k = "horse", n = if c < 0.12 then 3 elseif c < 0.3 then 1 elseif c < 0.65 then 2 else 4, x = x, z = z, turn = turn + (a - 0.5) * 0.35, s = 0.86 + b * 0.3, big = true, herd = true })
+				if row >= 3 and row <= 12 and k > 1 and k < n then
+					table.insert(H.alive, #H.things)
+				end
+			end
+		end
+	end
+	-- the way round them: a long bent ring, closed, a node every few studs
+	local last = nil
+	for i = 0, 119 do
+		local a = i / 120 * math.pi * 2
+		local r = 1 + 0.09 * sin(a * 3 + 0.6)
+		local ahead, off = cos(a) * 372 * r - 8, sin(a) * 236 * r
+		local x, z = H.x + dir.X * ahead + side.X * off, H.z + dir.Z * ahead + side.Z * off
+		if last then
+			H.long += sqrt((x - last[1]) ^ 2 + (z - last[2]) ^ 2)
+		end
+		last = { x, z, H.long }
+		H.run[i + 1] = last
+	end
+	H.long += sqrt((H.run[1][1] - last[1]) ^ 2 + (H.run[1][2] - last[2]) ^ 2)
+end
+-- where it is after so many studs of that way: x, z, and which way it goes there
+function Land.herdAt(far: number): (number, number, number, number)
+	local H = Land.HERD
+	far %= H.long
+	local n = #H.run
+	local lo, hi = 1, n
+	while lo < hi do
+		local m = floor((lo + hi + 1) / 2)
+		if H.run[m][3] <= far then
+			lo = m
+		else
+			hi = m - 1
+		end
+	end
+	local a, b = H.run[lo], H.run[lo % n + 1]
+	local long = (if lo == n then H.long else b[3]) - a[3]
+	local k = (far - a[3]) / math.max(long, 1e-3)
+	local dx, dz = b[1] - a[1], b[2] - a[2]
+	local l = math.max(sqrt(dx * dx + dz * dz), 1e-3)
+	return a[1] + dx * k, a[2] + dz * k, dx / l, dz / l
+end
+-- the nearest place of that way to somebody
+function Land.herdNear(x: number, z: number): number
+	local best, bd = 0, math.huge
+	for _, q in Land.HERD.run do
+		local d = (q[1] - x) ^ 2 + (q[2] - z) ^ 2
+		if d < bd then
+			best, bd = q[3], d
+		end
+	end
+	return best
+end
+
 function Land.things(ti: number, tj: number): { any }
 	local key = ti * 100 + tj
 	if THINGS[key] then
@@ -688,7 +782,7 @@ function Land.things(ti: number, tj: number): { any }
 			end
 		end
 	end
-	for _, all in { Land.BONES, Land.CANYON.things } do
+	for _, all in { Land.BONES, Land.CANYON.things, Land.EDGE.things, Land.HERD.things } do
 		for _, q in all do
 			if q.x >= x0 and q.x < x1 and q.z >= z0 and q.z < z1 then
 				table.insert(out, q)
