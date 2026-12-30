@@ -109,7 +109,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, S: any)
 		local pos, look = c.root.Position, c.look
 		local over = false
 		if form == "path" then
-			local dest = go(c, pos + look * ab.range, look)
+			local dest = go(c, pos + look * T.P.through(pos, look, ab.range, ab.width), look)
 			local list = H.along(pos, look, (dest - pos).Magnitude + 3, ab.width)
 			S.untouchable(c, 0.25)
 			c.say("draw", { at = pos, to = dest, dir = look, targets = T.spotsOf(list), left = 1.3, k = #list })
