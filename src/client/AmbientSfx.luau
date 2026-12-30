@@ -5,6 +5,8 @@
 		AmbientSfx.cityBeds(district, clock, night, weather, afterRain?) -> { { bed, volume } }
 		AmbientSfx.dungeonBeds(theme) -> { { bed, volume } }, { one-shot }
 		AmbientSfx.setOf(theme)           -- the bed set a dungeon theme uses (THEME below)
+		AmbientSfx.cardBeds(art, words?) -> { { bed, volume } }
+		AmbientSfx.card(art, words?) -> close()   -- a story card is up in that place (UI/EventCard)
 		AmbientSfx.duck(level, seconds)   -- turn the beds down for a while (a cutscene, a boss's roar)
 		AmbientSfx.strideOf(speed)        -- studs between two steps at a speed
 
@@ -20,6 +22,8 @@
 	               arena's crowd, the void between stars. Now and then a one-shot drifts in from
 	               somewhere around you (a rock cracking, a far wing, a gear, a whisper), every
 	               SWEETEN seconds or so, never the same twice in a row
+	  a story card the place its picture shows, quietly, while the card is up (AmbientSfx.card: a
+	               clinic hums, a train rolls, the night has its crickets, rain when its words say so)
 	  elsewhere    (the title, the menus, a life's screens) the beds fade away
 	THE STEPS. Your character's steps and those of the STEP_PEERS nearest other characters within
 	STEP_RANGE studs, by what is underfoot (Humanoid.FloorMaterial -> WorldSfx.step: hard, metal,
@@ -217,6 +221,94 @@ function AmbientSfx.dungeonBeds(theme: string?): ({ any }, { string })
 	return capped(out), set.sweet
 end
 
+-- ── a story card's place ───────────────────────────────────────
+-- by the picture on the card (client/SceneArt's names): what you'd hear there, turned low. A card is read,
+-- so it's never more than three beds, and a picture that isn't here is quiet
+AmbientSfx.CARD = {
+	home = { { "amb.city.day", 0.12 } },
+	apartment = { { "amb.city.day", 0.14 }, { "amb.traffic.far", 0.1 } },
+	school = { { "amb.crowd", 0.24 }, { "amb.birds", 0.16 } },
+	office = { { "amb.hum", 0.12 }, { "amb.crowd", 0.1 } },
+	hunter_office = "office", guild_office = "office", studio = "office",
+	hall = { { "amb.crowd", 0.26 } },
+	library = { { "amb.hum", 0.08 } },
+	clinic = { { "amb.hum", 0.16 } },
+	workshop = { { "amb.machine", 0.16 }, { "amb.fire", 0.12 } },
+	clock_shop = { { "amb.machine", 0.12 }, { "amb.hum", 0.1 } },
+	clock_tower = { { "amb.machine", 0.22 }, { "amb.wind", 0.2 } },
+	training_hall = { { "amb.crowd", 0.12 }, { "amb.hum", 0.08 } },
+	hunter_training = "training_hall",
+	cafe = { { "amb.crowd", 0.26 } },
+	diner = "cafe",
+	theater = { { "amb.crowd", 0.2 } },
+	street = { { "amb.city.day", 0.26 }, { "amb.traffic.far", 0.2 }, { "amb.crowd", 0.12 } },
+	hunter_street = "street", hunter_plaza = "street", assoc_plaza = "street",
+	market = { { "amb.crowd.busy", 0.28 }, { "amb.city.day", 0.16 } },
+	hunter_market = "market",
+	park = { { "amb.birds", 0.32 }, { "amb.wind", 0.14 } },
+	river = { { "amb.water.lap", 0.32 }, { "amb.wind", 0.16 } },
+	hunter_riverside = "river",
+	rooftop = { { "amb.wind", 0.3 }, { "amb.traffic.far", 0.2 } },
+	sky_rail = "rooftop",
+	alley = { { "amb.traffic.far", 0.2 }, { "amb.drips", 0.16 } },
+	empty_lot = { { "amb.wind", 0.24 }, { "amb.traffic.far", 0.16 } },
+	underpass = { { "amb.traffic.near", 0.2 }, { "amb.drips", 0.2 } },
+	subway = { { "amb.hum", 0.18 }, { "amb.crowd", 0.2 } },
+	train = { { "amb.machine", 0.2 }, { "amb.crowd", 0.1 } },
+	bus = { { "amb.traffic.near", 0.24 }, { "amb.hum", 0.1 } },
+	night_bus = { { "amb.traffic.near", 0.18 }, { "amb.city.night", 0.18 } },
+	night = { { "amb.city.night", 0.28 }, { "amb.crickets", 0.16 } },
+	gate = { { "amb.eerie", 0.24 }, { "amb.wind", 0.2 } },
+	gate_street = { { "amb.eerie", 0.22 }, { "amb.traffic.far", 0.16 } },
+	gate_site = "gate", hunter_site = "gate_street",
+	gate_cave = { { "amb.cave", 0.34 }, { "amb.drips", 0.26 } },
+	red_gate = { { "amb.wind.cold", 0.34 }, { "amb.evil", 0.2 } },
+	carnival = { { "amb.crowd", 0.2 }, { "amb.eerie", 0.2 }, { "amb.city.night", 0.14 } },
+	carnival_tent = "carnival", carnival_lot = "carnival", carnival_gate = "carnival", carnival_bus = "night_bus",
+	carnival_maze = { { "amb.eerie", 0.28 }, { "amb.wind", 0.14 } },
+	mask_shop = { { "amb.eerie", 0.16 }, { "amb.hum", 0.08 } },
+} :: { [string]: any }
+local AFTER_DARK = { ["amb.city.day"] = "amb.city.night", ["amb.birds"] = "amb.crickets" }
+local INDOORS = { home = true, apartment = true, office = true, hall = true, library = true, clinic = true, workshop = true, cafe = true, school = true, theater = true, training_hall = true, clock_shop = true }
+
+function AmbientSfx.cardBeds(art: string?, words: string?): { any }
+	local id = art or ""
+	local set = AmbientSfx.CARD[id]
+	if type(set) == "string" then
+		id = set
+		set = AmbientSfx.CARD[id]
+	end
+	if not set then
+		return {}
+	end
+	local said = " " .. string.lower(words or "") .. " "
+	local dark = string.find(said, "%f[%a]night%f[%A]") ~= nil or string.find(said, "midnight", 1, true) ~= nil
+	local wet = string.find(said, "%f[%a]rain") ~= nil and not string.find(said, "rainbow", 1, true)
+	local out, had = {}, {}
+	for _, b in set do
+		local name = dark and AFTER_DARK[b[1]] or b[1]
+		if not had[name] then
+			had[name] = true
+			table.insert(out, { name, b[2] })
+		end
+	end
+	if wet and id ~= "gate_cave" then
+		table.insert(out, { "amb.rain", if INDOORS[id] then 0.14 else 0.3 })
+	end
+	return capped(out)
+end
+
+local cardUp: any = nil
+function AmbientSfx.card(art: string?, words: string?): () -> ()
+	local mine = { beds = AmbientSfx.cardBeds(art, words) }
+	cardUp = mine
+	return function()
+		if cardUp == mine then
+			cardUp = nil
+		end
+	end
+end
+
 -- ── footsteps ───────────────────────────────────────────────────────────────
 -- steps a second at a speed (studs/s): an amble about 1.4, a walk (16) about 2.7, a sprint 4
 function AmbientSfx.strideOf(speed: number): number
@@ -333,7 +425,11 @@ function AmbientSfx.start(isWalking: (() -> boolean)?)
 		local sweet: { string }? = nil
 		local echo: string? = nil
 		local inDungeon = ch ~= nil and ch:GetAttribute("Dungeon") ~= nil
-		if not AmbientSfx.enabled or pos == nil then
+		if not AmbientSfx.enabled then
+			list = {}
+		elseif cardUp and not inDungeon and not walkingNow() then
+			list = cardUp.beds
+		elseif pos == nil then
 			list = {}
 		elseif inDungeon then
 			local theme = themeAt(pos)

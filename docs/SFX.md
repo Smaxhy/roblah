@@ -1384,6 +1384,11 @@ Generated from the bank and the Creator Store (name, creator and length in secon
   for each kind: `UiSounds` `cardStory`, `cardTurn`, `cardFamily`, `cardLoss` (one low bell), `cardWonder`,
   `cardCrown`. Sounds the game already had. The same card put back is silent. `tests/special_card_check`.
 
+## A story card's place
+`AmbientSfx.card(art, words)` (called by `UI/EventCard`) plays what you'd hear in the place the card's picture shows,
+turned low (never over 0.4), as long as the card is up: `AmbientSfx.CARD` has a row per picture name. "night" and
+"rain" in the card's own words change it. A new picture needs a row there: `tests/sfx_check` fails without one.
+
 ## Cutscenes (`client/SceneSfx`)
 
 Every scene of `client/Cinematics` goes through one sound layer, so none of them can be silent:
