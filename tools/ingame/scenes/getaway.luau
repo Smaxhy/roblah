@@ -125,7 +125,7 @@ O.getaway_sign = {
 	step = bot({}),
 }
 O.getaway_d = {
-	seconds = 80, fps = 4, seed = 5, warm = 0.5,
+	seconds = 62, fps = 4, seed = 5, warm = 0.5,
 	hunter = { first = "Remy", class = "fighter", preset = "start", age = 14 },
 	place = { setup = to("d") },
 	camera = { zoom = 14, pitch = -11 },

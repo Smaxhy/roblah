@@ -643,12 +643,13 @@ function GotAway.install(H: any): any
 	-- (the hall it uses: the second or later, a plain fight. What else would have gone on in there makes way for it,
 	-- as it does for a lesson: one thing at a time)
 	local GIVES = { ambush = true, surge = true, hazard = true }
-	local function hallFor(inst: any): number
-		if inst.gaHall then
+	-- (want: this one, whatever it is: the mod menu)
+	local function hallFor(inst: any, want: number?): number
+		if inst.gaHall and not want then
 			return inst.gaHall
 		end
-		local best, score = 0, -1
-		for _, room in inst.rooms do
+		local best, score = want or 0, -1
+		for _, room in if want then {} else inst.rooms do
 			local made = room.turn and string.sub(room.turn.id, 1, 5) == "made_"
 			if room.kind == "halls" and room.index >= inst.at and room.state ~= "active" and room.state ~= "cleared" and not room.mid and not room.task and not room.captive and not room.isSide and not room.alt and not room.champion and not made
 				and (room.event == nil or GIVES[room.event]) and room.layout.islands == nil and not room.layout.grove and #(room.layout.spawns or {}) >= 4 then
