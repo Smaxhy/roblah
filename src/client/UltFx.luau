@@ -956,6 +956,33 @@ function MOTIF.sound(S, at, _d, h, w, life, t0, i)
 	end
 end
 MOTIF.blood = MOTIF.void
+-- a rib out of the earth: pale, bent over like a finger, a shade under it, and a small light at every
+-- third one's tip
+local BONE = Color3.fromRGB(232, 220, 190)
+UltFx.BONE = BONE
+function MOTIF.grave(S, at, d, h, w, life, t0, i)
+	local P = S.P
+	local lean = 0.34 + S.r() * 0.22
+	local wide = clamp(w * 0.62, 0.4, 3.2)
+	local function rib(shade: boolean)
+		return function(k: number, t: number)
+			local g = out3(t / 0.15) * (1 - clamp((k - 0.82) / 0.18, 0, 1) ^ 2)
+			local top = at + UP * h * g - d * h * lean * g
+			return at - UP * h * 0.12, top, wide * (if shade then 1.5 else 1), 0.05, UP + d * 0.55, -d * 0.9 + UP * 0.2, h * 0.42 * g
+		end
+	end
+	if S.tier ~= "low" then
+		line(S, { t0 = t0, life = life, le = 0, b = 1, c0 = P.dark:Lerp(BLACK, 0.55), a = { { 0, 0 }, { 0.06, 0.9 }, { 0.85, 0.9 }, { 1, 0 } }, f = rib(true) })
+	end
+	line(S, { t0 = t0, life = life, le = 0.02, b = 1.05, c0 = BONE, c1 = BONE:Lerp(P.dark, 0.25), a = { { 0, 0 }, { 0.05, 1 }, { 0.86, 1 }, { 1, 0 } }, f = rib(false) })
+	if i % 3 == 0 then
+		line(S, { t0 = t0 + 0.12, life = max(0.2, life - 0.15), soft = true, le = 0.5, b = 2.6, c0 = P.hue, c1 = P.hot, a = RISE, f = function(k, t)
+			local g = 1 - clamp((k - 0.82) / 0.18, 0, 1) ^ 2
+			local p = at + UP * h * g - d * h * lean * g
+			return p - UP * 0.3, p + UP * (0.7 + 0.2 * sin(t * 11 + i)), 0.75, 0.1
+		end })
+	end
+end
 
 -- ══ what stands in the middle ══
 -- HEART[el](S, at, R, T, life): one big shape. T: how high it may be. S.hollow: somebody stands there
@@ -1326,6 +1353,25 @@ function HEART.sound(S, at, R, T, life)
 	fill(S, "motes", at, R * 0.7, 22, P.accent, clamp(R * 0.08, 1.2, 2.8), { y = 1.5 })
 end
 HEART.blood = HEART.void
+-- a rib cage closing over the middle, a lantern's light inside it
+function HEART.grave(S, at, R, T, life)
+	local r = middle(S, R)
+	local n = num(S, 8, 4)
+	local wide = max(r + 2, R * 0.34)
+	for i = 1, n do
+		local d = round(i / n * 2 * pi)
+		MOTIF.grave(S, at + d * wide, d, T * (0.72 + 0.2 * (i % 2)), clamp(R * 0.09, 1.2, 4), life * 0.94, 0.04 + i * 0.025, i)
+	end
+	if r == 0 then
+		column(S, at, T * 0.8, R * 0.14, life * 0.85)
+	end
+	for i = 0, 1 do
+		hoop(S, { at = at + UP * 0.14, r = function(k, t)
+			return R * (0.4 + i * 0.26) * out3(t / 0.25)
+		end, w = 0.5, n = 6, thin = true, span = 0.62, spin = if i == 0 then 0.35 else -0.35, life = life, a = RISE, c0 = S.P.hue, c1 = S.P.hot, le = 0.3, b = 2 })
+	end
+	fill(S, "motes", at, R * 0.7, 26, S.P.hue, clamp(R * 0.08, 1.1, 2.6), { t0 = 0.1, y = 1 })
+end
 
 -- ══ where they stand ══
 -- LAY[name](S, R, n) -> { { place (from the middle), way out, how high 0..1, when } }
@@ -1495,6 +1541,12 @@ function LEFT.sound(S, at, R, t0, life)
 	fill(S, "motes", at, R * 0.8, 18, S.P.accent, clamp(R * 0.07, 1.1, 2.4), { t0 = t0 + 0.3 })
 end
 LEFT.blood = LEFT.void
+function LEFT.grave(S, at, R, t0, life)
+	stain(S, at, R * 0.85, S.P.deep:Lerp(BLACK, 0.72), 0.24, t0, life)
+	cracks(S, at, R * 0.8, 5, t0, life, 0.6)
+	some(S, "grave", at, R, 5, clamp(R * 0.11, 1.6, 4.6), clamp(R * 0.05, 0.8, 1.8), t0 + 0.1, life - 0.2)
+	fill(S, "motes", at, R * 0.7, 18, S.P.hue, clamp(R * 0.08, 1, 2.4), { t0 = t0 + 0.4, y = 0.8 })
+end
 
 -- ══ its sigil ══
 -- FIG[el](n) -> strokes on a disc one wide: { a0, r0, a1, r1, bow }, the ones that matter first
@@ -1652,6 +1704,20 @@ function FIG.sound(n)
 	return out
 end
 FIG.blood = FIG.void
+-- (a spine, and its ribs to both sides)
+function FIG.grave(n)
+	local out = { { pi / 2, 0.92, -pi / 2, 0.92, 0 } }
+	for i = -2, 2 do
+		local y = i * 0.3
+		local a, r = math.atan2(y, 0.02), abs(y) + 0.02
+		for s = -1, 1, 2 do
+			local x1, y1 = s * sqrt(max(0.05, 0.86 - y * y)), y - 0.16
+			table.insert(out, { a, r, math.atan2(y1, x1), sqrt(x1 * x1 + y1 * y1), s * 0.2 })
+		end
+	end
+	local _ = n
+	return out
+end
 UltFx.FIG = FIG
 
 local function sigil(S: any, at: Vector3, R: number, t: number, stay: number)
@@ -1980,7 +2046,7 @@ end
 -- ── a lane: a column with an edge, and the element all along it ──
 local LANE: { [string]: string } = {
 	fire = "rows", frost = "rows", earth = "rows", physical = "rows", venom = "rows", holy = "rows",
-	lightning = "coil", wind = "coil", life = "coil", water = "coil", void = "gates", sound = "gates", mana = "gates",
+	grave = "rows", lightning = "coil", wind = "coil", life = "coil", water = "coil", void = "gates", sound = "gates", mana = "gates",
 }
 local function lane(I: any, from: Vector3, d: Vector3, L: number, W: number, o: any?): any
 	o = o or {}

@@ -1,6 +1,6 @@
 --[[
-	TWELVE CROWNS' ULTIMATES THAT ONLY EXIST IN THE FORM, DRAWN (BitLeveling, ORIGINAL; server/HunterLive/
-	Reigns/FormCrowns does them; the other six are in client/FormUltFx, whose tools these are). One big
+	THE OTHER CROWNS' ULTIMATES THAT ONLY EXIST IN THE FORM, DRAWN (BitLeveling, ORIGINAL; server/HunterLive/
+	Reigns/FormCrowns and Reigns/Grave do them; the first six are in client/FormUltFx, whose tools these are). One big
 	thing you can name from across the street, then the ground's answer at its true reach.
 		require(FormCrownFx)(tools) -> { [Monarch id] = { [ev] = f(d, I) } }
 ]]
@@ -691,6 +691,82 @@ return function(K: any): any
 			shake(I, 0.4, -4)
 			G.sound("march", a, 1, 1.15)
 			G.sound("earth.rumble", a, 0.8, 1.2)
+		end,
+	}
+
+	-- ── GRAVE ──
+	-- (two hands as big as houses, palm to palm across the place, and what is between them)
+	local Bone: any = require(script.Parent:WaitForChild("BoneKit"))
+	E.grave = {
+		hands = function(d, I)
+			local P = look(I, Bone.JADE, Bone.BONE)
+			local g = under(I, I.at)
+			local time = d.time or 4
+			local high = math.clamp((I.radius or 12) * 0.85, 18, 40)
+			local dir = V(I.dir.X, 0, I.dir.Z)
+			dir = if dir.Magnitude > 0.05 then dir.Unit else V(0, 0, -1)
+			local side = V(-dir.Z, 0, dir.X)
+			local far = high * 0.62
+			local B = Bone.new(G.K.part, P.few)
+			local set = { B.hand(time + 2, high), B.hand(time + 2, high) }
+			local w: any = { t = 0, tear = -9 }
+			kept[key(d, "hands")] = w
+			run(time + 1.5, function(t)
+				w.t = t
+				local up = ease(t / 0.55)
+				up += 0.06 * sin(math.clamp(t / 0.55, 0, 1) * pi)
+				local shut = if w.shut then ease((t - w.shut) / w.time) else 0
+				shut *= shut
+				local gone = if w.shut then ease((t - w.shut - w.time - 0.45) / 0.5) else ease((t - time - 0.6) / 0.6)
+				local grip = math.clamp(1 - (t - w.tear) * 2.6, 0, 1)
+				for i, s in set do
+					local k = if i == 1 then 1 else -1
+					local at = g + side * k * (far * (1 - shut) + high * 0.07 * shut)
+					at += V(0, high * (-1.05 + 0.85 * up + 0.24 * shut - 1.1 * gone), 0)
+					s.set(CFrame.lookAt(at, at - side * k) * A(rad(10 - 24 * grip * (1 - shut) - 6 * shut + 2 * sin(t * 1.7 + i)), 0, rad(3 * k)), 0.1 + 0.4 * grip * (1 - shut) + 0.03 * sin(t * 2.3 + i), 1.1 - 0.5 * shut)
+				end
+			end)
+			for _, k in { 1, -1 } do
+				local at = g + side * k * far
+				X.dust(P, at, high * 0.4, { n = 8, t0 = 0.12 })
+				X.ground(P, at, high * 0.34)
+			end
+			X.gather(P, I.at, 0.5, { R = far, big = 1.4 })
+			shake(I, 0.5, -3)
+			G.sound("earth.quake", g, 0.9, 0.8)
+			G.sound("ghost.exhale", g, 0.9, 0.6)
+		end,
+		tear = function(d, I)
+			local w = kept[key(d, "hands")]
+			if w and not w.shut then
+				w.tear = w.t
+			end
+			local P = look(I, Bone.JADE, Bone.BONE)
+			local most = if P.few then 2 else 5
+			for i, at in I.targets do
+				if i <= most then
+					X.sparks(P, at, 4)
+					X.spikes(P, at, 3, "bone", { n = 0.5, rings = { { 1, 6, 0.8 } }, life = 0.5 })
+				end
+			end
+			if (d.k or 1) % 2 == 0 then
+				G.sound("earth.crack", I.at, 0.4, 1.1)
+			end
+		end,
+		shut = function(d, I)
+			local w = kept[key(d, "hands")]
+			if w then
+				w.shut, w.time = w.t, d.time or 0.35
+			end
+			X.gather(look(I, Bone.JADE, Bone.BONE), I.at, d.time or 0.35, { R = I.radius })
+			G.sound("heavy.whoosh", I.at, 1, 0.6)
+		end,
+		clap = function(d, I)
+			local P = look(I, Bone.JADE, Bone.BONE)
+			boom(P, I, under(I, I.at) + V(0, 2, 0), I.radius, 6, { black = true, spikes = "bone" })
+			X.ring(P, under(I, I.at) + V(0, 14, 0), I.radius * 0.5, { t0 = 0.02 })
+			G.sound("earth.quake", I.at, 1, 1)
+			kept[key(d, "hands")] = nil
 		end,
 	}
 

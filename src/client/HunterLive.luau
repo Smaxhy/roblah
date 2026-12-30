@@ -674,6 +674,10 @@ function HunterLive.start(opts: any?)
 			-- (what a Monarch leaves standing: client/ReignFx)
 			(require(script.Parent.ReignFx) :: any).on(d)
 			return
+		elseif kind == "risen" then
+			-- (somebody's fallen gets up, or lies down again: client/Raised)
+			(require(script.Parent.Raised) :: any).fx(d)
+			return
 		elseif kind == "again" then
 			-- (a move that waits for its key again, or to be let go: CombatHud says so on its slot)
 			local h = HunterLive.hud
@@ -993,7 +997,7 @@ function HunterLive.start(opts: any?)
             else
                 a+=unit*math.min(2,(b-a).Magnitude*.4)
             end
-            local tint=({frost=Color3.fromRGB(142,241,255),wind=Color3.fromRGB(105,249,177),lightning=Color3.fromRGB(246,239,92),fire=Color3.fromRGB(255,154,70),void=Color3.fromRGB(183,124,255),holy=Color3.fromRGB(255,227,144),venom=Color3.fromRGB(149,236,99)})[d.element] or Color3.fromRGB(89,210,255)
+            local tint=({grave=Color3.fromRGB(98,230,190),frost=Color3.fromRGB(142,241,255),wind=Color3.fromRGB(105,249,177),lightning=Color3.fromRGB(246,239,92),fire=Color3.fromRGB(255,154,70),void=Color3.fromRGB(183,124,255),holy=Color3.fromRGB(255,227,144),venom=Color3.fromRGB(149,236,99)})[d.element] or Color3.fromRGB(89,210,255)
             -- (strings) an ending that is fired: the pillar, the well, the rain (client/PurposeFx)
             if d.string then
                 local shooter=Players:GetPlayerByUserId(d.player)
@@ -1143,6 +1147,10 @@ function HunterLive.start(opts: any?)
 		if d.reign ~= nil then
 			step("reign", (require(script.Parent.UI.ReignHud) :: any).set, HunterLive.hud, d.reign)
 		end
+		-- what has fallen near a Gravecaller, and who walks with them
+		if d.echo or d.echoGone or d.raised or d.risen ~= nil or d.risenDown then
+			step("raised", (require(script.Parent.Raised) :: any).on, d, HunterLive.hud)
+		end
 		-- a move, a blow or a potion the server refused, and why
 		if d.walk==false or d.dungeon==false or d.surge then
 			-- (a move that landed leaves a bonus for the next: said by the count of hits)
@@ -1150,7 +1158,7 @@ function HunterLive.start(opts: any?)
 			local t=if type(d.surge)=="table" and (d.surge.spent or d.surge.name or d.surge.first) then d.surge else nil
 			if HunterLive.hud and (t or d.walk==false or d.dungeon==false) then
 				if t and HunterLive.walking then
-					HunterLive.hud:setNote(t.spent or (if t.name then "Bonus: "..t.name else t.first.." landed. Next move: bonus"), t.seconds or 2, if t.first then C.text else Theme.tint.gold)
+					HunterLive.hud:setNote(t.spent or (if t.name then "Bonus: "..t.name elseif HunterLive.hud.touch then "Next move: bonus" else t.first.." landed. Next move: bonus"), t.seconds or 2, if t.first then C.text else Theme.tint.gold)
 				else
 					HunterLive.hud:setNote(nil)
 				end
@@ -1974,6 +1982,8 @@ function HunterLive.start(opts: any?)
 			if form then
 				form()
 			end
+		elseif action == "raise" then
+			(require(script.Parent.Raised) :: any).raise() -- (a Gravecaller's key: what fell here gets up)
 		elseif action == "mount" then
 			-- (the Mount key: on the best ride you own, or off it; Hunter/Rides)
 			local res = call("hwMount")
@@ -3169,9 +3179,9 @@ function HunterLive.start(opts: any?)
     end
     function COMBAT_FX.bossPhase(d: any)
 		local phase = tonumber(d.phase) or 0
-		if lastPhase.phase ~= phase or os.clock() - lastPhase.at > 2 then
+		if d.enraged or lastPhase.phase ~= phase or os.clock() - lastPhase.at > 2 then
 			lastPhase.phase, lastPhase.at = phase, os.clock()
-			Notices.fight({ rank = 3, title = string.format("PHASE %d", phase), sub = d.line or d.name, color = K.danger, hold = 2 })
+			Notices.fight({ rank = 3, title = if d.enraged then "ENRAGED!" else string.format("PHASE %d", phase), sub = d.line or d.name, color = K.danger, hold = 2 })
 			-- (vfx) an impact frame, a red burst and pillar at the boss, a wave across the floor
 			local boss = CombatFx.findModel("Boss")
 			local broot = boss and (boss :: any).PrimaryPart
@@ -3524,8 +3534,8 @@ function HunterLive.start(opts: any?)
 		end)
 	end
 	local function alive(model: any): (Humanoid?, BasePart?)
-		if not model or not model.Parent then
-			return nil, nil
+		if not model or not model.Parent or model:GetAttribute("RisenBy") then
+			return nil, nil -- (a Gravecaller's own: nobody aims at it)
 		end
 		local hum = model:FindFirstChildOfClass("Humanoid")
 		local rootPart = model.PrimaryPart or model:FindFirstChild("HumanoidRootPart")
@@ -4975,6 +4985,12 @@ function HunterLive.start(opts: any?)
 		(require(script.Parent.UI:WaitForChild("StableUI")) :: any).open({ gui = gui, call = call, toast = toast })
 	end
 	place("ride", HunterLive.openStable)
+	-- (a Gravecaller's: who walks with them; client/UI/Barrow)
+	local Raised = require(script.Parent:WaitForChild("Raised")) :: any
+	Raised.wire({ gui = gui, call = call, toast = toast, hud = function()
+		return HunterLive.hud
+	end })
+	place("barrow", Raised.open, { showInMenu = Raised.mine, dot = Raised.waiting })
 	place("work", function()
 		require(script.Parent.WorkBoards).open(call)
 	end)

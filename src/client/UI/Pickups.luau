@@ -7,7 +7,7 @@
 		local picks = Pickups.new(hudRoot, { wide, touch, w })
 		picks:add({ money, crystals, potions, list })     server/HunterLive/ClearHaul.tick (fx "got")
 		picks:mate({ name, item })                        "Kai: Galley Cleaver", what a friend found (fx "mateGot")
-		picks:step(dt, partyFrame)                        every frame
+		picks:step(dt, partyFrame, waits)                 every frame
 		picks:clear()
 		Pickups.total(parent, wide) -> frame              Pickups.paint(frame, { money, crystals, items }?)
 ]]
@@ -21,6 +21,7 @@ local Pickups = {}
 Pickups.__index = Pickups
 Pickups.HOLD = 3.4 -- seconds a line stays after the last of it came
 Pickups.FADE = 0.5
+Pickups.WAIT = 10
 Pickups.MOST = 4
 Pickups.HIGH = 27
 
@@ -98,10 +99,21 @@ function Pickups:mate(d: any)
 		self:one("mate|" .. tostring(d.name) .. "|" .. tostring(it.id), "thing", tostring(d.name) .. ": " .. tostring(it.name), 1, Theme.rankColors[math.clamp(math.floor(tonumber(it.rank) or 1), 1, 6)], it, true)
 	end
 end
-function Pickups:step(dt: number, party: any?)
+-- (waits: something else is said where it stands. It comes after that, with all that came meanwhile in it)
+function Pickups:step(dt: number, party: any?, waits: boolean?)
 	if #self.lines == 0 then
+		self.waited = 0
 		return
 	end
+	self.root.Visible = not waits
+	if waits then
+		self.waited = (self.waited or 0) + dt
+		if self.waited > Pickups.WAIT then
+			self:clear() -- (old news: the Gate's plate and its last card have the sum)
+		end
+		return
+	end
+	self.waited = 0
 	-- (under the party, or in its place when you're alone)
 	local y = 120
 	if party then

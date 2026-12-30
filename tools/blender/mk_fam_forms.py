@@ -63,6 +63,7 @@ FORMS = dict(
     form_bloom=("Bloom", "34562e", "c8a26a", "ff9ec4"),
     form_dawn=("Dawn", "f2e4c4", "f0bc4a", "ffd87a"),
     form_choir=("Choir", "5a3c5c", "e6c06a", "ffb0e0"),
+    form_grave=("Grave", "24373a", "d9cba6", "46e6b8"),
 )
 for i_, (nm, c_, a_, e_) in FORMS.items():
     mk.BOSSES[i_] = dict(id=i_, group="form", kind="goblin", name=nm, pal=dict(c="#" + c_, a="#" + a_, e="#" + e_), pieces=[], rank=0)

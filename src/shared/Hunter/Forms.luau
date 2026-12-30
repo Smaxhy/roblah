@@ -42,6 +42,11 @@ function Forms.powerOf(tier: number, class: string?): number
 	local t = Forms.TIERS[tier]
 	return t.by and t.by[class or ""] or t.power
 end
+-- (what a move asks of its MP while it lasts; costBy: a class for whom it is something else)
+function Forms.costOf(tier: number, class: string?): number
+	local t = Forms.TIERS[tier]
+	return t.costBy and t.costBy[class or ""] or t.cost or 1
+end
 -- what fills it (of 100). A blow is counted once however many it lands on; moves at most twice a second
 Forms.FILL = { blow = 0.35, ender = 1.6, move = 1.3, slip = 6, parry = 6, kill = 0.6, big = 6 }
 -- the coming of it: seconds nothing can hurt you, when the ground answers, how far it throws them
@@ -128,6 +133,7 @@ Forms.REIGN = {
 	tide = { name = "The Sea Comes Back", ult = V .. "tide" },
 	horizon = { name = "Five From the Edge", ult = V .. "horizon" },
 	host = { name = "All Who March", ult = V .. "host" },
+	grave = { name = "Nobody Rests", ult = V .. "grave" },
 	bloom = { name = "The Tree", ult = V .. "bloom" },
 	choir = { name = "The Last Verse", ult = V .. "choir" },
 }
@@ -204,6 +210,7 @@ local PLAYS: { [string]: any } = {
 			tide = { like = "wave", ask = "aim", def = { range = 28, width = 6.5, delay = 1.2 }, words = "The sea goes out and takes their footing with it. Then it comes back down the whole street, and once more on its way home." },
 			horizon = { timing = "again", ask = "aim", def = { range = 34, radius = 4, presses = 5, window = 1.1 }, words = "Five arrows, shot from past the edge of sight. Aim and press for each. The last one hits hardest." },
 			host = { like = "wave", ask = "aim", def = { range = 28, width = 6.5 }, words = "The whole host rides from behind you, through everything in front, turns round at the end of the street and rides back." },
+			grave = { timing = "again", ask = "place", def = { range = 28, radius = 10, duration = 4 }, words = "Two hands as big as houses come up on both sides of the place you aim at, and everyone you raised climbs out between them and strikes for four seconds. Press again, or wait: the hands clap shut." },
 			bloom = { timing = "lasts", ask = "place", def = { radius = 11, duration = 6, tick = 0.5 }, words = "A tree as tall as a tower grows where you stand. Its shade mends your people, its roots hold your foes, and at the end all its fruit falls." },
 			choir = { timing = "again", ask = "beat", def = { radius = 12, beats = 4, beat = 0.7 }, words = "Four beats, each wider than the last. Press on the beat: that one is sung by everyone, hits harder and mends." },
 			dawn = { timing = "lasts", ask = "place", def = { radius = 10, duration = 6, tick = 0.5 }, words = "The sun stands still over you for six seconds. In its light your people can't fall, and their wounds close. Foes in it burn, and the last second burns most." },
@@ -227,7 +234,7 @@ end
 local POWER = {
 	skyline = 0.58, skydown = 0.6, doors = 0.52, stand = 1.15, arrow = 1.05, light = 0.54,
 	edges = 0.8, furnace = 0.44, winter = 0.52, mountain = 0.41, sky = 0.43, dawn = 0.44,
-	anvil = 0.38, wilds = 0.4, codex = 0.45, storm = 0.36, veil = 0.48, venoms = 0.32, bastion = 0.42, tide = 0.4, horizon = 0.38, host = 0.45, bloom = 0.6, choir = 0.55,
+	anvil = 0.38, wilds = 0.4, codex = 0.45, storm = 0.36, veil = 0.48, venoms = 0.345, bastion = 0.42, tide = 0.4, horizon = 0.38, host = 0.45, grave = 0.45, bloom = 0.6, choir = 0.55,
 }
 -- (and what only the Arch Monarch has: Hunter/ArchMonarch)
 PLAYS.arch = Arch.PLAY
@@ -267,7 +274,7 @@ for class, c in Forms.CLASS do
 	end
 end
 local ELEMENT = { edges = "physical", furnace = "fire", winter = "frost", mountain = "earth", sky = "wind", dawn = "holy",
-	anvil = "earth", wilds = "physical", codex = "mana", storm = "lightning", veil = "void", venoms = "venom", bastion = "holy", tide = "water", horizon = "physical", host = "mana", bloom = "life", choir = "sound" }
+	anvil = "earth", wilds = "physical", codex = "mana", storm = "lightning", veil = "void", venoms = "venom", bastion = "holy", tide = "water", horizon = "physical", host = "mana", grave = "grave", bloom = "life", choir = "sound" }
 for id, r in Forms.REIGN do
 	row(r.ult, r.name, nil, 3, ELEMENT[id])
 end

@@ -72,6 +72,7 @@ MageBeams.ELEMENT = {
 	earth = { color = { 196, 150, 92 }, core = { 255, 226, 178 }, sheath = "Slate", accent = "grit", jitter = 0.1 },
 	water = { color = { 70, 160, 255 }, core = { 214, 240, 255 }, sheath = "Glass", accent = "drops", jitter = 0.2 },
 	holy = { color = { 255, 222, 140 }, core = { 255, 248, 226 }, sheath = "Neon", accent = "halo", jitter = 0 },
+	grave = { color = { 62, 222, 176 }, core = { 222, 255, 238 }, sheath = "SmoothPlastic", accent = "motes", jitter = 0.12 },
 	void = { color = { 150, 84, 236 }, core = { 40, 16, 70 }, sheath = "SmoothPlastic", accent = "pull", jitter = 0.15 },
 	venom = { color = { 140, 226, 92 }, core = { 226, 255, 196 }, sheath = "Glass", accent = "bubbles", jitter = 0.2 },
 	life = { color = { 120, 230, 130 }, core = { 234, 255, 214 }, sheath = "Grass", accent = "leaves", jitter = 0.1 },

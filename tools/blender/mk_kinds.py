@@ -95,6 +95,8 @@ for f in sorted(os.listdir(HERE)):
     if f.startswith("mk_fam_") and f.endswith(".py"):
         importlib.import_module(f[:-3])
 
+LATE = ["form_grave"]
+
 if __name__ == "__main__":
     what = sys.argv[1] if len(sys.argv) > 1 else "list"
     if what == "list":
@@ -104,4 +106,5 @@ if __name__ == "__main__":
     elif what == "pack":
         import mk_pack
 
-        mk_pack.main([i for i in KINDS if i in DESIGNS] + sorted(i for i in DESIGNS if i not in KINDS), make)
+        # (LATE: added after the rest was packed. They go last, so the pages before them stay as they are)
+        mk_pack.main([i for i in KINDS if i in DESIGNS] + sorted(i for i in DESIGNS if i not in KINDS and i not in LATE) + [i for i in LATE if i in DESIGNS], make)

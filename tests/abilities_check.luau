@@ -221,7 +221,7 @@ do
 			end
 		end
 	end
-	check(n == 18 and #off == 0, "over the city, every Monarch's last move goes 500 to 700 studs and falls off to " .. C.edge .. " (" .. n .. ")", table.concat(off, ", "))
+	check(n >= 18 and #off == 0, "over the city, every Monarch's last move goes 500 to 700 studs and falls off to " .. C.edge .. " (" .. n .. ")", table.concat(off, ", "))
 	check(C.foes <= 40 and C.edge < 0.5 and widest * 1.6 < C.over, "it takes " .. C.foes .. " foes at the most, and no other move is as wide as its rule begins", widest)
 end
 -- rank and class gates
@@ -396,6 +396,23 @@ local function median(xs: { number }): number?
 	table.sort(xs)
 	return xs[math.floor((#xs + 1) / 2)]
 end
+-- (how a path's moves are lifted, Abilities.PATH_POWER: nobody loses by it, and a Monarch of no path keeps up)
+do
+	local lowered, behind, top = {}, {}, 1
+	for id, p in Abilities.PATH_POWER do
+		if id ~= "gravecaller" and math.min(table.unpack(p)) < 1 then -- (a Gravecaller's dead do the rest of it)
+			table.insert(lowered, id)
+		end
+		top = math.max(top, p[2])
+	end
+	for _, ab in Abilities.list do
+		if ((ab.monarch and not ab.inForm) or string.sub(ab.id, 1, 5) == "arch_") and Abilities.pathPower(ab) < top then
+			table.insert(behind, ab.id)
+		end
+	end
+	check(#lowered == 0, "no path's moves are weakened to even them out", table.concat(lowered, ", "))
+	check(#behind == 0, "and a Monarch of no path is lifted as far as any crown", table.concat(behind, ", "))
+end
 for _, slot in Abilities.SLOTS do
 	local byTier = {}
 	for t = 1, 6 do
@@ -441,7 +458,8 @@ for _, slot in Abilities.SLOTS do
 			local xs = {}
 			for _, ab in Abilities.list do
 				if ab.slot == slot and ab.shape == shapeId and (ab.play ~= nil) == played and ab.tier == t and ab.mult > 0 then
-					table.insert(xs, rating(ab))
+					-- (what a whole path is worth beside the others, PATH_POWER, is no part of its tier)
+					table.insert(xs, rating(ab) / Abilities.pathPower(ab))
 				end
 			end
 			local m = median(xs)

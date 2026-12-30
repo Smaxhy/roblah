@@ -305,7 +305,7 @@ local function build(gui: ScreenGui, offer: any, opts: any): Frame
 		Kit.padding(9, 12, 9, 12),
 		new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }),
 	})
-	text(gatesBox, "GatesLabel", "GATE ACCESS", 11, C.faint, F.display, 1)
+	text(gatesBox, "GatesLabel", "GATE ACCESS", 12, C.faint, F.display, 1)
 	text(gatesBox, "GatesText", tostring(offer.gates or ""), 13, C.text, F.uiMedium, 2)
 	local perksBox = new("Frame", { Name = "Perks", BackgroundColor3 = C.panelHi, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = o(), ZIndex = Z, Parent = scroll }, {
 		Kit.corner(8),
@@ -313,7 +313,7 @@ local function build(gui: ScreenGui, offer: any, opts: any): Frame
 		Kit.padding(9, 12, 9, 12),
 		new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }),
 	})
-	text(perksBox, "PerksLabel", "PERKS", 11, C.faint, F.display, 1)
+	text(perksBox, "PerksLabel", "PERKS", 12, C.faint, F.display, 1)
 	for i, p in offer.perks or {} do
 		text(perksBox, "Perk", string.format('<font color="#7ad696">+</font> %s', tostring(p)), 13, C.text, F.uiMedium, 1 + i)
 	end

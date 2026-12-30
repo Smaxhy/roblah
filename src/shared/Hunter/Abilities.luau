@@ -29,8 +29,8 @@
 	server resolves it (its kind) and how SkillFx draws it; the element gives it colour,
 	particles and material. Signature moves also have a hand-made effect (fx = their id).
 
-	Never the System's skills, never the Shadow Monarch's, never the dead raised: constructs are
-	mana given a shape.
+	Never the System's skills, never the Shadow Monarch's: constructs are mana given a shape, and the
+	dead rise for one path of our own only (the Gravecaller: Hunter/Graves).
 ]]
 
 -- (what a Hunter sees and may use: one rule for the server and every list, Hunter/SkillFilter)
@@ -179,6 +179,8 @@ Abilities.ELEMENTS = {
 	life = { name = "Life", core = { 110, 230, 120 }, glow = { 230, 255, 190 }, dark = { 60, 120, 50 } },
 	mana = { name = "Mana", core = { 90, 160, 255 }, glow = { 186, 224, 255 }, dark = { 30, 60, 160 } },
 	sound = { name = "Sound", core = { 200, 170, 255 }, glow = { 250, 240, 255 }, dark = { 90, 70, 150 } },
+	-- (the Gravecaller's own: the light of a grave lantern on old bone. No school teaches it)
+	grave = { name = "Grave", core = { 62, 222, 176 }, glow = { 226, 255, 240 }, dark = { 14, 58, 58 } },
 }
 
 -- an AWAKENED move's palette (mastery V: Hunter/Progression.evolved, its new mode). The same
@@ -198,6 +200,7 @@ Abilities.AWAKENED = {
 	life = { name = "Golden Bloom", core = { 255, 210, 80 }, glow = { 255, 250, 202 }, dark = { 150, 110, 20 } },
 	mana = { name = "Starlight", core = { 255, 110, 240 }, glow = { 255, 222, 255 }, dark = { 110, 20, 130 } },
 	sound = { name = "Bright Echo", core = { 80, 240, 255 }, glow = { 232, 255, 255 }, dark = { 20, 100, 140 } },
+	grave = { name = "Old Bone", core = { 240, 222, 176 }, glow = { 255, 250, 228 }, dark = { 96, 78, 48 } },
 }
 
 -- the magic schools: their element, and the four school spells (Skills.luau) that open their
@@ -763,6 +766,38 @@ end
 -- (and how much sooner a caster's moves come back: they live by them)
 local COOL_PACE = { mage = 0.82, healer = 0.88 }
 local CAST_PACE = { assassin = 0.74, ranger = 0.8, fighter = 0.85, mage = 0.88, healer = 0.82, tanker = 0.92 }
+-- HOW HARD EACH PATH'S OWN MOVES LAND, so no subclass is a worse choice than its neighbors (measured on the
+-- live server: tools/bench/subclasses; docs/BALANCE.md, "Each path"): { the subclass's, its Monarch's, those S+
+-- brings, those SS+ brings } (the last two: as the first where nothing is said). A Gravecaller's do less: their
+-- dead do the rest. No Monarch that was there before is ever weakened by it, and whoever is a Monarch on no path
+-- (Hunter/MonarchMoves, the Arch Monarch's) gets the most any crown does: they stand where they stood.
+Abilities.PATH_POWER = {
+	blade_master = { 1.2, 1.25, 1.2, 1.4 },
+	arcanist = { 1, 1.25 }, tempest_weaver = { 1.5, 1.35 }, emberwright = { 1.5, 1.35 }, gravecaller = { 0.86, 0.8 },
+	phantom = { 1, 1, 1.25, 1.25 }, venom_dancer = { 1, 1, 1.2, 1.2 }, rimeblade = { 1.2, 1.2, 1.35, 1.35 },
+	sentinel = { 1.2, 1.35, 1.4, 1.4 }, bulwark = { 1.25, 1.25, 1.4, 1.4 }, tidewall = { 1.15, 1.15, 1.35, 1.35 },
+	pathfinder = { 1, 1, 1.15, 1.15 },
+	lifebinder = { 1.2, 1.35 }, choirwarden = { 1.3, 1.3 },
+} :: { [string]: { number } }
+-- (and what comes back sooner instead of landing harder still: a storm and a fire never let up)
+Abilities.PATH_REST = { tempest_weaver = 0.8, emberwright = 0.82 } :: { [string]: number }
+local CROWN_TOP = 1
+for _, p in Abilities.PATH_POWER do
+	CROWN_TOP = math.max(CROWN_TOP, p[2])
+end
+function Abilities.pathPower(ab: any): number
+	if (ab.monarch and not ab.inForm) or string.sub(ab.id, 1, 5) == "arch_" then
+		return CROWN_TOP
+	end
+	local p = Abilities.PATH_POWER[ab.subclass or ""]
+	if not p then
+		return 1
+	elseif string.sub(ab.id, 1, 3) == "mo_" then
+		return p[2]
+	end
+	local up = math.min(2, ab.upTier or 0)
+	return (up > 0 and p[2 + up]) or p[1]
+end
 local function finish(ab: any, i: number)
 	if Abilities.MovePlays[ab.id] then
 		local old = Abilities.SHAPES[ab.shape]
@@ -836,9 +871,11 @@ local function finish(ab: any, i: number)
     end
 	-- (dearer, on top: Abilities.COST_UP; one step a line, as above)
 	local cdUp = Abilities.COST_UP.cd[ab.slot] or 1.1
-	local slower = r2(ab.cd * cdUp * (COOL_PACE[ab.class] or 1))
+	local rest = (COOL_PACE[ab.class] or 1) * (Abilities.PATH_REST[ab.subclass or ""] or 1)
+	local slower = r2(ab.cd * cdUp * rest)
 	ab.cd = slower
 	local total = S.mult * T.power[t] * hitFactor * (ab.power or 1) * (if ult then ult.mult else 1)
+	total *= Abilities.pathPower(ab)
 	if ab.play then
 		ab.mult = r2(total) -- (all of it: server/HunterLive/Plays shares it out)
 	elseif ab.kind == "zone" then
@@ -1065,10 +1102,13 @@ local function better(a: any, b: any?, class: string): boolean
 	if not b then
 		return true
 	end
-	local x = a.tier * 2 + Abilities.SkillKit.fit(a, class)
-	local y = b.tier * 2 + Abilities.SkillKit.fit(b, class)
+	local x = a.tier * 2 + Abilities.SkillKit.fit(a, class) + Abilities.SkillKit.path(a)
+	local y = b.tier * 2 + Abilities.SkillKit.fit(b, class) + Abilities.SkillKit.path(b)
 	if x ~= y then
 		return x > y
+	end
+	if (a.subclass ~= nil) ~= (b.subclass ~= nil) then
+		return a.subclass ~= nil
 	end
 	local aOwn, bOwn = a.class == class, b.class == class
 	if aOwn ~= bOwn then

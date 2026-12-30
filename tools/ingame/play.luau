@@ -346,7 +346,14 @@ function ACT.zoom(a)
 	World.cam.zoom = a.zoom
 end
 function ACT.admin(a)
-	h.admin(a.admin)
+	-- (h.admin waits for the screens to settle, which nothing in a timeline may: the run ended there without a word)
+	local p = table.clone(a.admin)
+	p.sure, p.target = true, p.target or 4242
+	h.actions.adminCall(p, function(r)
+		if not (r and r.ok) then
+			print("      menu: " .. tostring(p.op) .. " failed: " .. tostring(r and r.error))
+		end
+	end)
 end
 function ACT.say(a)
 	-- (a message as the server sends it to this client)

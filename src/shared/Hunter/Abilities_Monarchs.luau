@@ -127,6 +127,16 @@ reign("emberwright", {
 	{ "furnace_opens", "The Crimson Furnace Opens", "G", "cataclysm", "The whole district glows red. Then it all catches at once.", { burn = 0.14, power = 1 } },
 	{ "second_sun", "A Second Sun", "G", "meteor", "Forge a sun and drop it.", { radius = 34, burn = 0.12, power = 1.3 } },
 })
+reign("gravecaller", {
+	{ "lantern_swing", "Lantern Swing", "Q", "slash", "Swing the lantern. Its light burns, and yours strike along with it.", { range = 18, power = 1.35 } },
+	{ "sextons_road", "The Sexton's Road", "E", "blink", "Down into the ground, and up again in the middle of them with everyone you raised.", { range = 50, radius = 13, power = 1.1 } },
+	{ "procession", "The Procession", "R", "wave", "Two rows of your dead walk where you point, over everything.", { range = 60, width = 10, power = 1.25 } },
+	{ "knell", "Knell", "R", "nova", "A bell of bone rings for each candle. It rings from you, and from each one you raised.", { radius = 16, power = 1.3 } },
+	{ "the_shroud", "The Shroud", "T", "ward", "Blows meant for you land on those you raised.", { duration = 9, guardMul = 1.3 } },
+	{ "ghost_walk", "Walk the Rows", "E", "blink", "Walk out of the world, through walls of teeth and claws.", { range = 40, power = 1.2 } },
+	{ "field_stands_up", "The Field Stands Up", "G", "cataclysm", "Every grave under the district opens at once.", { power = 1 } },
+	{ "unburied_king", "The King Nobody Buried", "G", "construct", "A king of bones as tall as a house stands up behind you and strikes what you strike.", { power = 1.4 } },
+})
 
 -- ══ ASSASSIN ═════════════════════════════════════════════════════════════════
 reign("phantom", {
@@ -292,6 +302,10 @@ also("tempest_weaver", {
 also("emberwright", {
 	{ "furnace_door", "The Furnace Door", "T", "dome", "A door of white heat shuts in front of your team.", { duration = 9, guardMul = 1.3 } },
 	{ "crimson_rain", "Crimson Rain", "R", "rain", "Fire falls like rain and keeps burning.", { radius = 22, burn = 0.12, power = 1.35 } },
+})
+also("gravecaller", {
+	{ "will_o_wisp", "Wisp", "Q", "projectile", "A green light that flies where you look, and grows.", { power = 1.3 } },
+	{ "vow_of_dust", "Vow of Dust", "T", "ward", "Stand on your own grave. While you do, nobody can put you in it.", { duration = 8, guardMul = 1.3 } },
 })
 also("phantom", {
 	{ "silent_cloak", "The Silent Cloak", "T", "haste", "Unseen, unheard, untouched.", { duration = 10, guards = true } },

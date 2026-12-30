@@ -37,7 +37,7 @@ function Talk.bubble(model: any, line: string, seconds: number?): boolean
 	end
 	local g = Instance.new("BillboardGui")
 	g.Name = "Saying"
-	g.Size, g.StudsOffset, g.SizeOffset = UDim2.fromOffset(220, 58), Vector3.new(0, 1.7, 0), Vector2.new(0, 0.5)
+	g.Size, g.StudsOffset, g.SizeOffset = UDim2.fromOffset(180, 58), Vector3.new(0, 1.7, 0), Vector2.new(0, 0.5)
 	g.MaxDistance, g.LightInfluence, g.AlwaysOnTop = 60, 0, false
 	local t = Instance.new("TextLabel")
 	t.Name, t.Text, t.Font, t.TextSize = "Line", line, Enum.Font.GothamMedium, 15

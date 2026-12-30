@@ -199,14 +199,46 @@ step1("fighter", 1, function()
 	clock(v.window + 0.2)
 	local c2 = X.cost(player, rig.life, AB, "R")
 	X.moved(player, rig.life, m, { ab = AB, amount = 1, slot = "R" })
-	return near(c1, c0 * (1 - v.cheaper), 1) and near(m1 - m0, v.moment) and c2 == c0 and X.hitEdge(player, rig.life, m, { last = true }) == 0, "a move after a string's end is cheaper and harder, for two seconds; nothing more yet"
+	return near(c1, c0 * (1 - v.cheaper), 1) and near(m1 - m0, v.moment) and c2 == c0 and near(X.hitEdge(player, rig.life, m, { last = true }), v.fury), "a move after a string's end is cheaper and harder, for two seconds; nothing more yet but its Fury"
+end)
+-- (FURY: built by strings, guards broken and blows taken; harder and less hurt; gone when the fight stops)
+step1("fighter", 1, function()
+	local m, v = foe(), C.of.fighter.v
+	clock(v.furyFor + 1)
+	local function edge(): number
+		return X.hitEdge(player, rig.life, m, { move = true })
+	end
+	local calm, first = edge(), X.struck(player, rig.life, m, 100)
+	last(m)
+	W.guardBroken(player, m)
+	local three = edge()
+	for _ = 1, 9 do
+		last(m)
+	end
+	local full, less = edge(), X.struck(player, rig.life, m, 100)
+	clock(v.furyFor + 0.2)
+	local gone, again = edge(), X.struck(player, rig.life, m, 100)
+	return calm == 0 and first == 100 and near(three, v.fury * 3) and near(full, v.fury * v.furyMost) and near(less, 100 * (1 - v.furyGuard * v.furyMost)) and gone == 0 and again == 100,
+		string.format("Fury: %d%% harder and %d%% less hurt at its fullest, and gone %d seconds after the last", v.fury * v.furyMost * 100, v.furyGuard * v.furyMost * 100, v.furyFor)
+end)
+step1("fighter", 1, function()
+	local m, v = foe(), C.of.fighter.v
+	clock(v.furyFor + 1)
+	local ch = player.Character
+	last(m)
+	local ready = ch:GetAttribute("WayName") == C.of.fighter.name and ch:GetAttribute("WayStacks") == 1
+	env.tick(v.window + 0.3)
+	local shown = ch:GetAttribute("WayName") == "Fury" and ch:GetAttribute("WayStacks") == 1 and ch:GetAttribute("WayMost") == v.furyMost
+	env.tick(v.furyFor)
+	return ready and shown and ch:GetAttribute("WayStacks") == 0, "the screen says when a Follow Through is ready, else how much Fury there is"
 end)
 step1("fighter", 2, function()
 	local m, v = foe(), C.of.fighter.v
+	clock(v.furyFor + 1) -- (calm: no Fury left from before)
 	X.moved(player, rig.life, m, { ab = AB, amount = 1, slot = "R" })
 	local a = X.hitEdge(player, rig.life, m, { last = true })
 	last(m)
-	return a == v.ender and X.hitEdge(player, rig.life, m, { last = true }) == 0, "after a move, one string's end hits harder"
+	return near(a, v.ender) and near(X.hitEdge(player, rig.life, m, { last = true }), v.fury), "after a move, one string's end hits harder"
 end)
 step1("fighter", 4, function()
 	local m, v = foe(), C.of.fighter.v
@@ -237,6 +269,23 @@ step1("assassin", 1, function()
 	local g = gain(function() last(m, { last = false, back = true }) end)
 	clock(v.last + 0.2)
 	return calm == 0 and on == v.haste and s.backCrit == v.crit and g >= v.behindMp * 0.8 and W.haste(player, rig.life) == 0, "an E starts a rush: quicker, surer from behind; blows from behind give MP"
+end)
+step1("assassin", 1, function()
+	local v = C.of.assassin.v
+	local m = foe(6)
+	local boss, far = rig.dummy(1, 9, "orc", true), rig.dummy(1, v.goneNear + 12, "orc", true)
+	local other = rig.dummy(1, 10, "orc", true)
+	boss.boss = true
+	other.target = {} -- (after somebody else)
+	local at = player.Character.PrimaryPart and player.Character.PrimaryPart.Position or V3.new(3000, 4, 3000)
+	X.cast(player, rig.life, AB, "E", nil)
+	local function lost_(q: any): boolean
+		return (q.lureUntil or 0) > env.now() + 0.5
+	end
+	local gone = lost_(m) and (m.lureAt - at).Magnitude < 2
+	local rest = lost_(boss) or lost_(far) or lost_(other)
+	clock(v.gone + 0.2)
+	return gone and not rest and (m.lureUntil or 0) <= env.now(), "an E, and what was after them goes for where they stood; a boss doesn't, nor who is after somebody else"
 end)
 step1("assassin", 2, function()
 	H.cools[player] = H.cools[player] or {}
@@ -322,6 +371,26 @@ step1("mage", 2, function()
 	end
 	return X.cost(player, rig.life, AB, "R") == math.floor(100 * (1 - v.cheaper) + 0.5) and X.cost(player, rig.life, AB, "Q") == 100, "three threads make an R or an ultimate cheaper"
 end)
+step1("mage", 2, function()
+	local m, v = foe(), C.of.mage.v
+	for i, ab in { AB, AB2, AB3 } do
+		X.cast(player, rig.life, ab, ({ "Q", "E", "T" })[i], nil)
+	end
+	local big = { id = "x4", mana = 100, mult = 2, element = "frost", radius = 9 }
+	X.cast(player, rig.life, big, "R", nil)
+	X.moved(player, rig.life, m, { ab = big, amount = 1, slot = "R" })
+	local was = lost(m)
+	clock(v.fieldFor + 0.5)
+	local got = (lost(m) - was) / unit() / 1.3
+	local after = lost(m)
+	clock(2)
+	X.cast(player, rig.life, AB, "Q", nil)
+	X.cast(player, rig.life, AB, "R", nil)
+	X.moved(player, rig.life, m, { ab = AB, amount = 1, slot = "R" })
+	local slow = (m.slowUntil or 0) > env.now() - 4
+	clock(2)
+	return near(got, v.field * v.fieldFor, v.field * v.fieldFor * 0.35) and slow and lost(m) - after < unit(), string.format("at three threads a big spell leaves its ground charged: %.1f blows over %d seconds on what stands there, slowed; a spell without the threads doesn't", got, v.fieldFor)
+end)
 step1("mage", 4, function()
 	local m, v = foe(), C.of.mage.v
 	m.exposedUntil, m.slowUntil, m.frozenUntil = 0, 0, 0
@@ -354,6 +423,27 @@ step1("tanker", 1, function()
 	clock(1)
 	last(m, { light = false, heavy = true })
 	return g > v.blockMp * 0.8 and first > unit() * v.most * 0.7 and lost(m) - was < first * 1.05, string.format("a stopped blow fills the Grudge, a heavy finish lets it go (%.1f blows)", first / unit())
+end)
+step1("tanker", 1, function()
+	local m, v = foe(), C.of.tanker.v
+	last(m, { last = false })
+	local by, left = H.provokedBy(m)
+	local other = {}
+	local n = foe(8)
+	H.provoke(n, other, 9) -- (another Tanker's)
+	last(n, { last = false })
+	local kept = H.provokedBy(n) == other
+	hero("fighter", 1)
+	local f = foe()
+	last(f, { last = false })
+	return by == player and near(left, v.hold, 0.2) and kept and H.provokedBy(f) == nil, "what a Tanker strikes comes for them, not what another holds; nobody else's blow does that"
+end)
+step1("tanker", 1, function()
+	local BossMind = L.require(env.server.HunterLive.BossMind)
+	local boss, v = foe(), C.of.tanker.v
+	boss.mind, boss.mid = BossMind.new(nil, "orcs", 1), true
+	last(boss, { last = false, amount = 100 })
+	return near(BossMind.threatOf(boss.mind, player, env.now()), 100 * (v.threat - 1), 1) and H.provokedBy(boss) == nil, "a guardian minds them more, and isn't dragged about"
 end)
 step1("tanker", 4, function()
 	local m, v = foe(8), C.of.tanker.v
@@ -496,7 +586,7 @@ do
 	hero("tanker", 2)
 	local m = foe(5)
 	local function took(amount: number, d: number, guard: boolean): number
-		clock(0.7) -- (a pack's blows don't all land at once)
+		clock(C.of.fighter.v.furyFor + 0.3) -- (a pack's blows don't all land at once; and the friend, a Fighter, is calm again)
 		local h = beside(d)
 		w2.invulnUntil = 0
 		H.walking[player].blocking = guard

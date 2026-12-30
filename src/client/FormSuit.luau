@@ -59,6 +59,7 @@ local MOVE: { [string]: Move } = {
 	form_codex = { yaw = 7, roll = 4, beat = 0.24, run = 20, spin = 0.07, heave = 0.1 },
 	form_storm = { yaw = 5, roll = 5, beat = 0.5, run = 26, spin = 0.16 },
 	form_furnace = { yaw = 6, roll = 5, beat = 0.6, run = 20 },
+	form_grave = { yaw = 3, roll = 3, beat = 0.2, run = 14, swing = 6, heave = 0.12 },
 	form_veil = { yaw = 8, roll = 6, beat = 0.26, run = 34, swing = 5, heave = 0.14 },
 	form_venoms = { yaw = 13, roll = 8, beat = 0.22, run = 18, out = true },
 	form_winter = { yaw = 3, roll = 3, beat = 0.18, run = 28 },

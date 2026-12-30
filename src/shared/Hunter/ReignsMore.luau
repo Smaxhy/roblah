@@ -361,6 +361,43 @@ all.beastcaller = {
 	crownPlay = crown("Every banner raised", "banners", { delay = 1.4, knock = 40 }, "Banners rise all over the district, and the whole host charges through it from every side. When it's done your ranks are full."),
 }
 
+-- ══ MAGE, grave: the vigil ═══════════════════════════════════════════════════
+-- (those they raised are the subclass's own, from the first day: server/HunterLive/Risen. What only the
+-- crown does with them is here)
+all.gravecaller = {
+	id = "grave",
+	name = "The Vigil",
+	steps = {
+		"Every foe that falls near you, and the end of every light string, lights a candle. The end of a heavy string blows them all out: for each one, somebody you raised strikes your foe at once.",
+		"Five candles. While two of them burn, whoever you raised can't be put down: it is up again in three seconds.",
+		"Eight candles, two more places in your army, and six orders only you can give.",
+	},
+	cost = "Candles burn down. After ten quiet seconds the first one goes out, then the next.",
+	how = { "Falls light candles.", "Heavy strings blow them out.", "Two lit: your raised get up again." },
+	hud = { kind = "pips", label = "VIGIL", color = { 62, 222, 176 } },
+	max = { 3, 5, 8 },
+	moves = {
+		mo_grave_lantern_swing = "swing",
+		mo_grave_sextons_road = "road",
+		mo_grave_procession = "procession",
+		mo_grave_knell = "knell",
+		mo_grave_the_shroud = "shroud",
+	},
+	crown = { mo_grave_field_stands_up = "field" },
+	play = {
+		name = "The vigil", like = "nova", dmg = 1.2, timing = "wait", ask = "with yours",
+		def = {},
+		forms = {
+			swing = { like = "slash", ask = "near", def = { range = 17, arc = -0.1 }, words = "Swing the lantern wide. Whoever its light touches burns, each of yours beside you strikes along, and a candle is lit." },
+			road = { like = "blink", ask = "aim", def = { range = 44, radius = 12 }, words = "You sink into the ground, and come up where you aim with everyone you raised round you. Whoever stood there is thrown in the air." },
+			procession = { like = "wave", timing = "lasts", ask = "turn", def = { range = 46, width = 9, duration = 2.4 }, words = "Everyone you raised falls in, two by two, with the nameless behind them, and walks where you point. Nothing in the way stays on its feet." },
+			knell = { timing = "lasts", ask = "spend", def = { radius = 15, duration = 3 }, words = "A bell of bone rings once, and once more for each candle, and they go out one by one. It rings round you and round each of yours." },
+			shroud = { like = "ward", timing = "lasts", ask = "read", def = { duration = 8, radius = 12 }, words = "Blows meant for you land on those you raised, and hurt them half as much. With nobody raised, your candles take them." },
+		},
+	},
+	crownPlay = crown("The field stands up", "field", { delay = 1.6, stun = 2 }, "Hands come up all over the district and hold every foe. Then everything that ever fell here stands up and strikes, three times. When it is done all your candles burn, and your army is whole."),
+}
+
 -- ══ FIGHTER, iron: the heat ══════════════════════════════════════════════════
 all.iron_breaker = {
 	id = "anvil",

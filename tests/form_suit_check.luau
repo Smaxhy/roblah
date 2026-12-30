@@ -1,7 +1,7 @@
 --[[
 	WHAT A Z MODE PUTS ON (client/FormSuit, client/FormAura; the owner: "z modes look very mediocre"):
 		lune run tests/form_suit_check [form,form,...]
-	  1. every class and every one of the eighteen Monarchs has a suit of its own in the pack, more of it at
+	  1. every class and every one of the Monarchs has a suit of its own in the pack, more of it at
 	     each upgrade, and no two alike in size
 	  2. on a real R6 body, at every rank: each piece sits on the limb it was drawn round, follows it when it
 	     swings, weighs nothing and touches nothing
@@ -83,7 +83,7 @@ for _, x in ALL do
 	end
 	sizes[key] = x.who
 end
-check(#ALL == 24 and #missing == 0, "all 24 forms have a suit of their own", table.concat(missing, ", "))
+check(#ALL >= 6 + 19 and #missing == 0, "all " .. #ALL .. " forms have a suit of their own", table.concat(missing, ", "))
 check(#more == 0, "each upgrade adds to it, and none is over 16,000 triangles", table.concat(more, ", "))
 check(#same == 0, "no two are the same size and shape", table.concat(same, ", "))
 

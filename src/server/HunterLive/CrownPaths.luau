@@ -43,14 +43,14 @@ return function(L,U,Sub,Abilities)
             local s=Sub.byId[sub]
             local m=s.monarch
             local ult=Abilities.byId[slots.G]
-            local name=if sub=="beastcaller" then "Summoner" elseif sub=="emberwright" then "Fire" elseif sub=="wildheart" then "Beast" else m.short
+            local name=if sub=="beastcaller" then "Summoner" elseif sub=="emberwright" then "Fire" elseif sub=="wildheart" then "Beast" elseif sub=="gravecaller" then "Necromancer" else m.short
             table.insert(out.paths,{id=sub,name=name,title=m.title,element=s.element,ultimate=ult and ult.name or "",hint=m.blurb})
             if sub==id then
                 out.title=m.title
                 out.monarch={title=m.title,blurb=m.blurb}
             end
         end
-        local first={beastcaller=1,emberwright=2,wildheart=3}
+        local first={beastcaller=1,gravecaller=2,emberwright=3,wildheart=4}
         table.sort(out.paths,function(a,b)
             local x,y=first[a.id] or 10,first[b.id] or 10
             return if x==y then a.name<b.name else x<y

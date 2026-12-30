@@ -168,6 +168,14 @@ EXTRA.sound = function(P, a, b, w, life, o)
 		line(P, a:Lerp(b, 0.1 * i) + s * w * 0.75 * i, a:Lerp(b, 1 - 0.1 * i) + s * w * 0.75 * i, 0.14 / i, 0.14 / i, life * 0.8, { t0 = (o.t0 or 0) + 0.045 * i, bend = o.bend, soft = true, color = P.hot, bright = 4 })
 	end
 end
+-- (bones along it, like the ribs along a spine)
+EXTRA.grave = function(P, a, b, w, life, o)
+	local d, s = (b - a).Unit, side(a, b, o)
+	for i = 1, 3 do
+		local p = a:Lerp(b, i / 4) + (o.bend or Vector3.zero) * 0.85
+		line(P, p, p + s * (0.9 + w * 0.5) + d * 0.5, w * 0.3, 0.03, life * 1.1, { t0 = (o.t0 or 0) + 0.02 * i, bend = d * 0.3, brush = true, grow = true, color = P.accent, color1 = P.accent:Lerp(P.deep, 0.3), bright = 1.3, tr = 0.06 })
+	end
+end
 -- (the edge of the steel going on past it, thin and white)
 EXTRA.physical = function(P, a, b, w, life, o)
 	local d = (b - a).Unit
@@ -591,6 +599,9 @@ function FxFigure.left(P: any, at: Vector3)
 	elseif el == "venom" then
 		line(P, g + V(-1.6, 0, 0.1), g + V(1.7, 0, -0.1), 1.5, 1.2, 0.7, { t0 = 0.08, soft = true, linger = true, bend = V(0, 0, 0.3), color = P.hue, color1 = P.deep, bright = 1.4, tr = 0.3 })
 		up3(0.9, 0.35, 0.5, { move = UP * 0.7 })
+	elseif el == "grave" then
+		ring(1.4, 0.6, 0.07, 0.2)
+		up3(1.1, 0.3, 0.6, { lean = -0.7, b = 0.4 })
 	elseif el == "holy" then
 		ring(1.8, 0.65, 0.06, 0.18, 1.6)
 	elseif el == "life" then
@@ -775,6 +786,8 @@ FxFigure.PICK = {
 	storm_relay = "net forks", void_needle = "pincer drill", weight_magic_press = "hammer steps", winter_fan = "fan blades", woven_bolts = "rune beads",
 	arcane_step = "whirl ribbon", astral_walk = "halo ribbon", comet_step = "comet drill", crystal_magic_crystal_step = "shards heads", crystal_magic_prison = "cage bars", ley_step = "glass rails", line_magic_step = "cage rails",
 	mo_codex_page_turn = "wings ribbon", mo_codex_sky_thread = "chevrons rails", mo_furnace_furnace_wings = "wings blades", mo_furnace_molten_lines = "claws bars", mo_storm_bolt_road = "delta forks", mo_storm_lightning_rain = "comet forks", mo_storm_storm_road = "gear forks",
+	mo_grave_will_o_wisp = "drop beads", mo_grave_ghost_walk = "ripples ribbon", sc_gravecaller_bone_splinter = "thorns heads", sc_gravecaller_point_the_way = "pincer steps", sc_gravecaller_trade_places = "twin ribbon",
+	sc_gravecaller_two_graves = "cage beads", sc_gravecaller_crook_swing = "hook blades", sc_gravecaller_knucklebones = "shards steps", sc_gravecaller_bone_tide = "curl heads", sc_gravecaller_lantern_ray = "sun ribbon",
 	sc_arcanist_fold_space = "knot beads", sc_arcanist_null_seal = "ripples bars", sc_arcanist_short_fold = "diamond rails", sc_arcanist_star_chart = "star rails", sc_emberwright_ember_hop = "lotus drill", sc_emberwright_ember_wings = "crown blades",
 	sc_emberwright_fire_lines = "moon heads", sc_emberwright_flame_skate = "serpent ribbon", sc_tempest_weaver_nine_bolts = "shards forks", sc_tempest_weaver_static_hop = "spike forks", sc_tempest_weaver_storm_step = "thorns forks", sc_tempest_weaver_thunder_dash = "claws forks",
 	sky_fault = "steps heavy", spell_skip = "ripples beads", spellstride = "scythe forks", weight_magic_heavy_step = "drop bars", weight_magic_lift = "chevrons steps", winter_dial = "gear blades",

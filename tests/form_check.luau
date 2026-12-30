@@ -22,6 +22,7 @@ local rig = Rig.new({ cframe = true })
 local env, A = rig.env, rig.Abilities
 local Forms = env.Loader.require(env.shared.Hunter.Forms)
 local Subs = env.Loader.require(env.shared.Hunter.Subclasses)
+local COUNTER = env.Loader.require(env.shared.Hunter.ComboStrings).COUNTER -- (how long a perfect dodge holds it open, by the game's own clock)
 local Reign = A.Reign
 local player = rig.player
 local send = env.serverLog.onServer
@@ -196,7 +197,7 @@ if want(2) then
 			send(player, "skill", { slot = "Q", aim = AIM })
 		end
 		if math.floor(t) % 12 == 0 and t % 1 < 0.5 then
-			w.counterStr = os.clock() + 0.01 -- (a dodge at the last moment)
+			w.counterStr = env.now() + COUNTER -- (a dodge at the last moment)
 		end
 		tick(0.5)
 		t += 0.5
@@ -288,7 +289,7 @@ if want(4) then
 		table.insert(ids, id)
 	end
 	table.sort(ids)
-	check(#ids == 18, "all eighteen have an ultimate only the form has", #ids)
+	check(#ids == #Subs.list, "every Monarch has an ultimate only the form has", #ids)
 	for _, id in ids do
 		if process.args[2] and process.args[2] ~= "all" and process.args[2] ~= id then
 			continue
@@ -644,7 +645,7 @@ if want(9) then
 		n += 1
 		check(City.PERKS[c.perk] ~= nil and #c.say >= 2, id .. " has words and a perk")
 	end
-	check(n == 18, "all eighteen", n)
+	check(n == #Subs.list, "every Monarch", n)
 	local c = Npcs.civilians[1]
 	check(c ~= nil, "somebody lives here")
 	local function stand(at: any)
@@ -738,7 +739,7 @@ if want(10) then
 				end
 				if t >= slip then
 					slip += 12
-					w.counterStr = os.clock() + 0.01
+					w.counterStr = env.now() + COUNTER
 				end
 				send(player, "attack", { aim = aim })
 				for slot, at in next do
@@ -763,7 +764,7 @@ print("11. no rung of the ladder is slower than the one under it (no form)")
 if want(11) then
 	-- the same boss, the same hands, no form: an upgrade that makes them slower is none
 	local ONLY, FROM, TIMES = process.args[2], tonumber(process.args[3]) or 0, tonumber(process.args[4]) or 3
-	-- ("subs": all eighteen paths, not one a class, from S+, since an S-rank has none; or one path's name)
+	-- ("subs": all paths, not one a class, from S+, since an S-rank has none; or one path's name)
 	local paths: { { string } } = {}
 	for _, class in CLASSES do
 		if ONLY == "subs" then

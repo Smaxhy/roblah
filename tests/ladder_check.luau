@@ -61,11 +61,11 @@ do
 	end
 	local ok = true
 	for _, c in CLASSES do
-		if per[c] < 2 or per[c] > 3 then
+		if per[c] < 3 then
 			ok = false
 		end
 	end
-	check(ok and #Sub.list >= 12, string.format("two or three subclasses for every class (%d in all)", #Sub.list))
+	check(ok and #Sub.list >= 18, string.format("three subclasses or more for every class (%d in all)", #Sub.list))
 	local canon = {}
 	for _, s in Sub.list do
 		-- (the titles a Hunter goes by: canon's Monarch titles must never be one; a subclass's own

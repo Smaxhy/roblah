@@ -137,6 +137,10 @@ local MARKS: { [string]: { string } } = {
 	["reign_codex.volley"] = { "rain", "frames", "star" }, ["reign_codex.seal"] = { "lattice", "frames", "twin" }, ["reign_codex.margin"] = { "dome", "frames", "beads" },
 	["reign_dawn.beams"] = { "columns", "drops", "star" }, ["reign_dawn.chains"] = { "cage", "chain", "twin" }, ["reign_dawn.halo"] = { "crown", "steps", "star" },
 	["reign_edges.prison"] = { "cage", "drops", "star" }, ["reign_edges.bow"] = { "crown", "drops", "teeth" },
+	["reign_grave.procession"] = { "pack", "steps", "thorns" }, ["reign_grave.bell"] = { "rings", "frames", "ring" }, ["reign_grave.shroud"] = { "swirl", "coil", "broken" },
+	["point.one"] = { "thrusts web", "chain", "thorns beads" }, ["point.rush"] = { "pack jaws", "steps", "teeth" }, ["corpse.burst"] = { "splash bolts", "furrow", "thorns broken" }, ["corpse.drink"] = { "pull web", "coil", "beads" },
+	["bones.wall"] = { "posts", "fence", "thorns" }, ["bones.hands"] = { "jaws lattice", "chain", "teeth" }, ["bones.cage"] = { "cage jaws", "fence", "thorns" }, ["bones.coat"] = { "plates crown", "coil", "thorns" },
+	["bones.hand"] = { "splash slabs", "furrow", "teeth broken" }, ["bones.gate"] = { "portal pack", "furrow", "thorns" }, ["wake.all"] = { "posts columns", "furrow", "thorns" }, ["wake.stand"] = { "posts pack", "furrow", "thorns teeth" },
 	["reign_furnace.embers"] = { "bolts", "drops", "star" }, ["reign_furnace.cage"] = { "cage", "fence", "star" }, ["reign_furnace.heart"] = { "tower", "furrow", "thorns" },
 	["reign_horizon.rain"] = { "rain", "drops", "teeth" }, ["reign_horizon.pin"] = { "bolts", "thrusts", "teeth" }, ["reign_horizon.eye"] = { "eye", "beam", "twin" },
 	["reign_host.horn"] = { "horn", "crest", "teeth" }, ["reign_host.line"] = { "pack", "fence", "teeth" }, ["reign_host.banner"] = { "flag", "steps", "thorns" },
@@ -1453,6 +1457,9 @@ return function(K: any): any
 				end, 0.4, { n = 5, t0 = (i - 1) * 0.14, life = life - (i - 1) * 0.14, a = HOLD, c0 = P.hot, c1 = P.hue })
 			end
 			fill(S, "drips", at, R * 0.6, 14, P.hot, s * 0.8, { spots = 3, y = 3 })
+		elseif el == "grave" then
+			small(4, s * 1.5, 0.8)
+			fill(S, "motes", at, R * 0.7, 12, P.hue, s, { spots = 3 })
 		elseif el == "life" then
 			small(3, s * 1.4, 0.6)
 			fill(S, "leaves", at, R * 0.7, 12, P.accent, s, { spots = 3, y = 1.6 })

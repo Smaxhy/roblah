@@ -196,7 +196,34 @@ local function rgbOf(h: string): { number }
 	local n = tonumber(h, 16) or 0
 	return { n // 65536, n // 256 % 256, n % 256 }
 end
+-- ── ONE THAT GOT UP AGAIN ── (server/HunterLive/Risen: its MonsterTint is "risen")
+-- Whatever it was, it is dark as wet slate now, with a trace of its own color left; its bones, horns and
+-- teeth stay pale; and what looked or shone has the light of a grave lantern in it (Hunter/Graves.COLOR).
+local LIT = { eye = true, eyes = true, glow = true, flame = true, flame2 = true, rune = true, shine = true, lamp = true, moon = true, sun = true, gem_ = true, ruby = true, bolt = true }
+local PALE = { bone = true, claw = true, horn = true, horn2 = true, beak = true, hoof = true, mask = true, pearl = true, white = true }
+MonsterKit.GRAVE = { 62, 222, 176 }
+function MonsterKit.risen(c: { number }, name: string?): { number }
+	if name and LIT[name] then
+		return MonsterKit.GRAVE
+	end
+	local l = math.clamp((c[1] * 0.3 + c[2] * 0.55 + c[3] * 0.15) / 255, 0, 1)
+	local to = if name and PALE[name] then { 104 + 118 * l, 108 + 106 * l, 96 + 90 * l } else { 24 + 60 * l, 36 + 88 * l, 40 + 84 * l }
+	local own = if name and PALE[name] then 0.2 else 0.12
+	local out = {}
+	for k = 1, 3 do
+		out[k] = math.floor(to[k] * (1 - own) + c[k] * own + 0.5)
+	end
+	return out
+end
 local function tinted(d: any, id: string, tint: string, names: { string }): any
+	if tint == "risen" then
+		local up = table.clone(d)
+		up.id, up.groups, up.colours, up.risen = id, nil, {}, MonsterKit.risen
+		for s, c in d.colours do
+			up.colours[s] = MonsterKit.risen(c, names[s + 1])
+		end
+		return up
+	end
 	local maps = {}
 	for from, to in string.gmatch(tint, "(%x+)>(%x+)") do
 		table.insert(maps, { rgbOf(from), rgbOf(to), 0 })

@@ -50,12 +50,12 @@ function StringsHud.use(mod: any)
 	Strings = mod
 end
 
-local function label(props: any): TextLabel
+local function label(props: any, inside: { Instance }?): TextLabel
 	local d: any = { BackgroundTransparency = 1, BorderSizePixel = 0, FontFace = F.display, TextColor3 = C.text, TextSize = 13, Text = "", AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 20) }
 	for k, v in props do
 		d[k] = v
 	end
-	return new("TextLabel", d)
+	return new("TextLabel", d, inside)
 end
 local function row(props: any, gap: number): Frame
 	local d: any = { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 22) }
@@ -111,8 +111,12 @@ local function arrange()
 	st.tall = size.X < 700 -- (a phone held upright: the lower half is the thumb's)
 	st.small = size.Y < 480 -- (a phone on its side: the thumb's buttons are there)
 	-- (the last row of the count's edge, in the fight HUD's own scale: CombatHud.buildCombo)
-	local scale = if size.X >= 700 then math.clamp(size.Y / 810, 0.84, 1.2) else math.clamp(size.X / 390, 0.78, 1.08)
-	st.side.Position = if st.small then UDim2.new(0.64, 0, 0.33, 66) else UDim2.new(1, -16, if size.X >= 700 then 0.42 else 0.36, math.ceil(112 * scale))
+	-- (that HUD begins under the game's top bar, this gui at the screen's edge: by its own height, or this row
+	-- lay on "Q landed. Next move: bonus")
+	local fight = st.opts.hud and st.opts.hud()
+	local high = if fight and typeof(fight.screen) == "Vector2" and fight.screen.Y > 50 and fight.screen.Y <= size.Y then fight.screen.Y else size.Y
+	local scale = if size.X >= 700 then math.clamp(high / 810, 0.84, 1.2) else math.clamp(size.X / 390, 0.78, 1.08)
+	st.side.Position = if st.small then UDim2.new(0.64, 0, 0.33, 66) else UDim2.new(1, -16, 0, math.ceil(size.Y - high + high * (if size.X >= 700 then 0.42 else 0.36) + 112 * scale))
 	st.tip.Position = UDim2.fromScale(0.5, if st.tall then 0.54 else 0.7)
 	if st.lesson then
 		-- (beside your Hunter, never over their legs; on a phone at the left edge, clear of the thumb's buttons)
@@ -139,7 +143,7 @@ function StringsHud.start(opts: any)
 	for i = 1, 5 do
 		st.bars[i] = new("Frame", { Name = "Bar" .. i, BackgroundColor3 = C.accentHi, BackgroundTransparency = 0.8, BorderSizePixel = 0, Size = UDim2.fromOffset(16, 3), LayoutOrder = i, Parent = bars })
 	end
-	st.tip = label({ Name = "Tip", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.7), AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, -24, 0, 20), TextSize = 14, FontFace = F.uiMedium, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = C.text, TextStrokeTransparency = 0.5, Visible = false, Parent = root })
+	st.tip = label({ Name = "Tip", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.7), AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 24), BackgroundColor3 = C.shade, BackgroundTransparency = 0.35, TextSize = 14, FontFace = F.uiBold, TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = C.text, TextStrokeTransparency = 0.5, Visible = false, Parent = root }, { Kit.corner(5), Kit.padding(0, 10) })
 	arrange() -- (its gui may be a moment old: again as soon as its size is known)
 	local mine = st
 	pcall(function()
@@ -158,6 +162,18 @@ local function say(text: string, color: Color3?, seconds: number)
 	st.tip.Visible = true
 	watch()
 	st.tipUntil = os.clock() + seconds
+end
+
+-- why it went wrong: on the fight's own quiet line at the edge (red letters over your Hunter's back, on the red of
+-- the fight, could not be read), or here when that has no room
+local function quiet(text: string, seconds: number)
+	local hud = st.opts.hud and st.opts.hud()
+	local ok, told = pcall(function()
+		return hud ~= nil and hud:tell(text, "warning")
+	end)
+	if not (ok and told) then
+		say(text, RED, seconds)
+	end
 end
 
 -- ── THE LESSON: left, left, right ─────────────────────────────────────────────────────────
@@ -287,6 +303,7 @@ function StringsHud.blow(node: string, family: string?, options: any?, left: num
 	st.family = family
 	st.shownUntil = os.clock() + (left or 1.4)
 	clear(st.next)
+	arrange()
 	local hud = st.opts.hud and st.opts.hud()
 	local move = SM and SM.of(family)[node]
 	if hud then
@@ -339,7 +356,11 @@ function StringsHud.word(d: any)
 		return
 	end
 	if type(d.again) == "number" and d.again >= 3 then
-		say("It has seen that one. Try another ending.", RED, 1.8)
+		-- (a blow in five says so in a long fight: told once in a while is enough)
+		if os.clock() - (st.againAt or -20) > 9 then
+			st.againAt = os.clock()
+			quiet("It has seen that one. Try another ending.", 1.8)
+		end
 	end
 end
 function StringsHud.flow(n: number)
@@ -356,7 +377,7 @@ end
 function StringsHud.mash()
 	if st and os.clock() - (st.mashAt or -10) > 5 then
 		st.mashAt = os.clock()
-		say("Too fast: press as the blow lands.", RED, 1.6)
+		quiet("Too fast: press as the blow lands.", 1.6)
 	end
 end
 function StringsHud.counter()

@@ -90,7 +90,7 @@ Rig.run(h, function()
 		for _ in kinds do
 			k += 1
 		end
-		check(#list == 3 and n == 3 and k == 3 and short, class .. ": three Monarchs, each with a thing of its own, a way of playing, one sentence and an ultimate", string.format("%d, %d, %d", #list, n, k))
+		check(#list >= 3 and n == #list and k == #list and short, class .. ": " .. #list .. " Monarchs, each with a thing of its own, a way of playing, one sentence and an ultimate", string.format("%d, %d, %d", #list, n, k))
 	end
 
 	local gui = h.wrap(h.roblox.Instance.new("ScreenGui"))
@@ -116,8 +116,8 @@ Rig.run(h, function()
 			end
 		end
 		-- (side by side on a wide screen, one under another on a phone)
-		local list = n == 3 and h.find(prefix .. S_SUBS[1]).Parent:FindFirstChildOfClass("UIListLayout")
-		if n == 3 and (list == nil or (list.FillDirection == h.roblox.Enum.FillDirection.Horizontal) == phone) then
+		local list = n == #S_SUBS and h.find(prefix .. S_SUBS[1]).Parent:FindFirstChildOfClass("UIListLayout")
+		if n == #S_SUBS and (list == nil or (list.FillDirection == h.roblox.Enum.FillDirection.Horizontal) == phone) then
 			wrong = "not side by side"
 		end
 		return n, wrong
@@ -152,7 +152,7 @@ Rig.run(h, function()
 		end })
 		h.wait(0.4)
 		local n, wrong = cards("Crown_")
-		check(n == 3 and wrong == nil, "  its three are there: emblem, sentence, ultimate, needs", tostring(n) .. " " .. tostring(wrong))
+		check(n == #S_SUBS and wrong == nil, "  every one of them is there: emblem, sentence, ultimate, needs", tostring(n) .. " " .. tostring(wrong))
 		local need = h.find("CrownNeed")
 		local text = need and need.Text or ""
 		check(string.find(text, "Hard or Extreme", 1, true) ~= nil and (want[life.difficulty] or string.find(text, "can't reach a Monarch", 1, true) ~= nil), "  Hard or Extreme, in plain words", text)
@@ -171,7 +171,7 @@ Rig.run(h, function()
 	end
 
 	print("choose your subclass")
-	for _, class in { "healer", "fighter" } do
+	for _, class in { "healer", "fighter", "mage" } do -- (the mages have one more)
 		S_SUBS = {}
 		for _, s in Sub.byClass[class] do
 			table.insert(S_SUBS, s.id)
@@ -196,7 +196,7 @@ Rig.run(h, function()
 		check(h.press("Tree_sub"), class .. ": the SUBCLASS chip answers")
 		h.wait(0.5)
 		local n, wrong = cards("Sub_")
-		check(n == 3 and wrong == nil, "  the same three, before choosing", tostring(n) .. " " .. tostring(wrong))
+		check(n == #S_SUBS and wrong == nil, "  the same ones, before choosing", tostring(n) .. " " .. tostring(wrong))
 		local need = h.find("CrownNeed")
 		check(need and string.find(need.Text, "This life is on Medium", 1, true) ~= nil, "  and what this life can't reach", need and need.Text)
 		local all = 0
@@ -206,7 +206,7 @@ Rig.run(h, function()
 				all += 1
 			end
 		end
-		check(all == 3, "  each with its own button", all)
+		check(all == #S_SUBS, "  each with its own button", all)
 		shot("choose_" .. class)
 		Progress.close()
 		h.wait(0.2)

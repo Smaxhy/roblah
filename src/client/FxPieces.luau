@@ -104,6 +104,7 @@ local LOOKS: { [string]: { Color3 } } = {
 	venom = { rgb(150, 220, 40), rgb(226, 255, 140), rgb(214, 130, 255), rgb(44, 72, 8) },
 	physical = { rgb(255, 142, 56), rgb(255, 218, 160), rgb(255, 220, 140), rgb(128, 26, 8) },
 	blood = { rgb(232, 26, 44), rgb(255, 150, 120), rgb(255, 214, 160), rgb(88, 4, 14) },
+	grave = { rgb(52, 206, 164), rgb(214, 255, 238), rgb(240, 224, 186), rgb(8, 56, 54) },
 }
 FxPieces.LOOKS = LOOKS
 function FxPieces.look(o: any): any
@@ -1317,7 +1318,7 @@ local SPIKE = {
 	ice = { gem = "spire", shape = "CornerWedge", w = 0.26, lean = 22, mat = "Ice", tint = 0.45, tr = 0.22, heart = true },
 	stone = { gem = nil, shape = "CornerWedge", w = 0.34, lean = 28, own = true },
 	blade = { gem = nil, shape = "Wedge", w = 0.13, lean = 38, mat = "Metal", tint = 0.25, thin = true },
-	bone = { gem = "fang", shape = "CornerWedge", w = 0.34, lean = 24, turn = true, mat = "SmoothPlastic", color = rgb(226, 214, 190) },
+	bone = { gem = "fang", shape = "CornerWedge", w = 0.34, lean = 24, turn = true, mat = "Limestone", color = rgb(226, 214, 190) },
 	plate = { gem = nil, shape = nil, w = 0.62, lean = 14, mat = "Metal", color = rgb(96, 104, 122), edge = true },
 	thorn = { gem = "fang", shape = "CornerWedge", w = 0.36, lean = 22, mat = "SmoothPlastic", tint = 1, dark = true, turn = true },
 	petal = { gem = "petal", shape = "CornerWedge", w = 0.5, lean = 38, mat = "Neon", tint = 0.6, flat = true, tr = 0.35 },
