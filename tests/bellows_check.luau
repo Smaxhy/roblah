@@ -331,7 +331,9 @@ local function fight(team: { any }, hand: any, seed: number, o: any?): any
 			return true
 		end },
 	}
-	local W = Bellows.install(c, A, { toast = function() end })
+	local W = Bellows.install(c, A, { toast = function() end, everyone = function() end, v3 = function(p: any)
+		return { p.X, p.Y, p.Z }
+	end })
 	local bout: any = { m = m, hall = V3.new(Rules.HALL[1], Rules.HEX.floor, Rules.HALL[2]), phase = 1 }
 	bout.hall = V3.new(Rules.HALL[1], Rules.HEX.floor, Rules.HALL[2])
 	assert(W.begin(clock, bout), "he wakes")
@@ -379,6 +381,7 @@ local function fight(team: { any }, hand: any, seed: number, o: any?): any
 		local boss = m.model.PrimaryPart.CFrame.Position
 		local reach = REACH[p.u.class] + T.bulk * 2
 		local high = wantsHigh()
+		local fist = W.lean or W.leans -- (his fist on a high stone, or the mark it comes down on)
 		local best, score = nil, math.huge
 		local job, r = nil, 0
 		if W.mark and W.mark.kind == "gather" then
@@ -430,7 +433,11 @@ local function fight(team: { any }, hand: any, seed: number, o: any?): any
 			if job then
 				cost += math.max(0, flat(at, job) - r) * 2.5
 			else
-				cost += math.max(0, flat(at, boss) - reach + 1) * 1.2
+				local far = flat(at, boss) - reach + 1
+				if fist then
+					far = math.min(far, flat(at, fist.at) - REACH[p.u.class] - T.lean.r + 1)
+				end
+				cost += math.max(0, far) * 1.2
 			end
 			-- (not all of them on one stone: a mark on one is a mark on all)
 			for _, w in crew do
@@ -558,7 +565,7 @@ local function fight(team: { any }, hand: any, seed: number, o: any?): any
 				end
 			end
 			-- what they do to him
-			local near = flat(p.root.Position, boss) < REACH[p.u.class] + T.bulk * 2
+			local near = flat(p.root.Position, boss) < REACH[p.u.class] + T.bulk * 2 or W.lean ~= nil and flat(p.root.Position, W.lean.at) < REACH[p.u.class] + T.lean.r
 			local far = REACH[p.u.class] > 20
 			if near and p.stun < clock and not (W.valves and not far) then
 				local much = if moving then (if far then 0.45 else 0.1) else 1

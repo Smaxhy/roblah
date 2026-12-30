@@ -412,7 +412,26 @@ local function swellOf(f: any): number?
 end
 -- how high a pillar of the crater stands now, from the sea
 function World.hexTop(k: number): number
-	return g.rules.hexTop(k, g.root:GetAttribute("Hex_" .. k), clock())
+	return g.rules.hexTop(k, g.root:GetAttribute("Hex_" .. k), clock()) + World.jump(k)
+end
+-- one of his blows goes through the floor (the island's "Wave", "x z when how high"): every stone jumps as it passes,
+-- the farther off the less. The stones are where they are drawn, so whoever stands on one goes up with it
+World.WAVE = { pace = 85, far = 170, long = 0.5 }
+function World.jump(k: number): number
+	local word = g.root:GetAttribute("Wave")
+	if word ~= g.waveWord then
+		g.waveWord = word
+		local x, z, at, s = string.match(if type(word) == "string" then word else "", "^(%S+) (%S+) (%S+) (%S+)$")
+		g.wave = if x then { x = tonumber(x) or 0, z = tonumber(z) or 0, at = tonumber(at) or 0, s = tonumber(s) or 0 } else nil
+	end
+	local w = g.wave
+	if not w or clock() - w.at > 3 or g.quiet then
+		return 0
+	end
+	local q, O = g.rules.HEXES[k], World.WAVE
+	local far = math.sqrt((q.x - w.x) ^ 2 + (q.z - w.z) ^ 2)
+	local u = (clock() - w.at - far / O.pace) / O.long
+	return if u <= 0 or u >= 1 or far > O.far then 0 else w.s * (1 - far / O.far) * sin(u * math.pi) * (1 - 0.35 * u)
 end
 World.swellOf = swellOf
 -- (a film on the crater's floor: the lake lies low and the stones stand as they do on a quiet day, as far as one sees.

@@ -6,6 +6,7 @@
 
 		FoeBody.half(m) -> half its width, height and depth (its root's box, as scaled)
 		FoeBody.off(m, from) -> from `from` to the nearest point of the body: along the floor, up or down
+		FoeBody.arm(m), FoeBody.toward(m, from) -> a hand of it that lies on the ground; the way to its nearest part
 		FoeBody.across(m, dir) -> how far the body reaches to a side of its middle, along `dir`
 		FoeBody.beside(list, at, back, way) -> `at`, or the nearest free place next to the body that is there:
 		                          a leap at a boss ended with the Hunter standing inside it
@@ -26,7 +27,34 @@ function FoeBody.off(m: any, from: Vector3): (number, number)
 	local h = FoeBody.half(m)
 	local p = root.CFrame:PointToObjectSpace(from)
 	local x, z = math.max(0, math.abs(p.X) - h.X), math.max(0, math.abs(p.Z) - h.Z)
-	return math.sqrt(x * x + z * z), math.max(0, math.abs(from.Y - root.Position.Y) - h.Y)
+	local gap, over = math.sqrt(x * x + z * z), math.max(0, math.abs(from.Y - root.Position.Y) - h.Y)
+	-- (a giant's fist that lies on the ground before you is him too)
+	local arm = FoeBody.arm(m)
+	if arm then
+		local q = math.max(0, math.sqrt((from.X - arm.X) ^ 2 + (from.Z - arm.Z) ^ 2) - arm.r)
+		if q < gap then
+			return q, math.max(0, math.abs(from.Y - arm.Y - 6) - 10)
+		end
+	end
+	return gap, over
+end
+-- the attribute "Arms" on a model, "x y z r": a hand of it that can be struck where it lies (IslandBellows)
+function FoeBody.arm(m: any): any?
+	local word = m.model:GetAttribute("Arms")
+	if type(word) ~= "string" then
+		return nil
+	end
+	local x, y, z, r = string.match(word, "^(%S+) (%S+) (%S+) (%S+)$")
+	return if x then { X = tonumber(x) or 0, Y = tonumber(y) or 0, Z = tonumber(z) or 0, r = tonumber(r) or 0 } else nil
+end
+-- which way its nearest part lies from here (to face it: a fist beside you, not the middle of him far off)
+function FoeBody.toward(m: any, from: Vector3): Vector3
+	local root = m.model.PrimaryPart
+	local arm = FoeBody.arm(m)
+	if arm and (from.X - arm.X) ^ 2 + (from.Z - arm.Z) ^ 2 < (from.X - root.Position.X) ^ 2 + (from.Z - root.Position.Z) ^ 2 then
+		return Vector3.new(arm.X - from.X, 0, arm.Z - from.Z)
+	end
+	return Vector3.new(root.Position.X - from.X, 0, root.Position.Z - from.Z)
 end
 
 function FoeBody.across(m: any, dir: Vector3): number

@@ -5992,7 +5992,7 @@ function HunterLive.install(S)
 					end
 					-- (right up against its side, facing it: its middle may be far off and to one side)
 					if not reaches and (not ranged or close) and not plunge then
-						reaches = bodyGap < hbReach and bodyOver < 4 and (bodyGap < 1.5 or look:Dot(flat(off)) > 0.35)
+						reaches = bodyGap < hbReach and bodyOver < 4 and (bodyGap < 1.5 or look:Dot(flat(FoeBody.toward(m, root.Position))) > 0.35)
 					end
 					-- (an air blow only finds what is up there, or right in front)
 					if reaches then

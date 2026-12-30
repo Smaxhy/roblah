@@ -3,6 +3,9 @@
 	LavaWorld steps this. It reads the island's own words:
 
 		Valves      "x y z done|x y z done|x y z done|radius"   three valves on the pillars: stand by each until its ring is full
+		HighSlabs   "13,14,15"                                  the stones that rise when he breathes out: a blue ring on each
+		Fist        "x y z"                                     his fist lies there, on a high stone: a ring round it, hit it
+		Flinch      a number that goes up                       a part of his breath is over because you struck him so hard
 		Together    "x y z radius at"                           a blow for all of you: into the blue ring until the server's clock says `at`
 
 		Kettle.step(g, eye, t, dt), Kettle.clear(g)
@@ -135,6 +138,61 @@ function Kettle.step(g: any, _eye: Vector3, t: number, dt: number)
 			puff(set.at + V(sin(i * 2 + t) * 1.4 * u, 5 + 17 * u, cos(i * 3 + t) * 1.4 * u), (3 + 9 * u) * (0.4 + 0.6 * big), 0.62 * big * sin(u * math.pi), i + t * 0.4)
 		end
 	end
+	-- the stones that will stand out of the lake
+	local high = g.root:GetAttribute("HighSlabs")
+	if high ~= g.highWord then
+		g.highWord = high
+		local want = {}
+		for id in string.gmatch(if type(high) == "string" then high else "", "%d+") do
+			want[tonumber(id) :: number] = true
+		end
+		g.high = g.high or {}
+		for k, ring in g.high do
+			if not want[k] then
+				ring.destroy()
+				g.high[k] = nil
+			end
+		end
+		for k in want do
+			g.high[k] = g.high[k] or mark(g, g.origin, 11, BLUE)
+		end
+	end
+	if g.high and next(g.high) then
+		local part = g.root:GetAttribute("Breath")
+		for k, ring in g.high do
+			local q = g.rules.HEXES[k]
+			ring.move(g.origin + V(q.x, g.rules.hexTop(k, g.root:GetAttribute("Hex_" .. k), g.time()) + 0.16, q.z))
+			-- (quiet while there is time; it beats when there isn't)
+			ring.beat(if part == "hold" then 0.6 + 0.4 * sin(t * 12) else 0.55, if part == "hold" then 0.35 else 0)
+			ring.fade(if part == "in" then 0.35 elseif part == "out" then 0.5 else 0)
+		end
+	end
+	-- his fist on a stone: where to strike while the lake is up
+	local fist = g.root:GetAttribute("Fist")
+	if fist ~= g.fistWord then
+		g.fistWord = fist
+		if g.fist then
+			g.fist.destroy()
+			g.fist = nil
+		end
+		local x, y, z = string.match(if type(fist) == "string" then fist else "", "^(%S+) (%S+) (%S+)$")
+		if x then
+			g.fist = mark(g, V(tonumber(x) or 0, tonumber(y) or 0, tonumber(z) or 0), 13, BLUE)
+			sound("boss.quake", V(tonumber(x) or 0, tonumber(y) or 0, tonumber(z) or 0), { volume = 1, range = 320, pitch = 0.8 })
+		end
+	end
+	if g.fist then
+		g.fist.grow(1)
+		g.fist.beat(0.65 + 0.35 * sin(t * 7), 0)
+	end
+	local n = g.root:GetAttribute("Flinch")
+	if n ~= g.flinchN then
+		g.flinchN = n
+		local o = g.root:GetAttribute("Origin")
+		if n and typeof(o) == "Vector3" then
+			sound("golem.crack", o + V(0, 284, -232), { volume = 1.4, range = 420, pitch = 0.6 })
+		end
+	end
 	-- the ring for all of you
 	local one = g.root:GetAttribute("Together")
 	if one ~= g.togetherWord then
@@ -166,6 +224,13 @@ function Kettle.clear(g: any)
 	if g.together then
 		g.together.destroy()
 	end
+	if g.fist then
+		g.fist.destroy()
+	end
+	for _, ring in g.high or {} do
+		ring.destroy()
+	end
+	g.fist, g.fistWord, g.flinchN, g.high, g.highWord = nil, nil, nil, nil, nil
 	g.valves, g.together, g.valveWord, g.togetherWord = nil, nil, nil, nil
 end
 
