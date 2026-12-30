@@ -71,11 +71,11 @@ Config.monarch = {
 	-- its Health (Hunter/Scaling.OPEN: how long a crowd of its rank needs): part of a whole crowd's fight,
 	-- and the fewest Hunters it is ever set for. Never a wall: what makes it hard is what it does.
 	part = 0.92,
-	least = 1.5,
+	least = 1.4,
 	-- HOW FAST IT CAN BE BURNED DOWN, the same for everybody and for every crowd: this share of its Health in a
 	-- second goes through, with `room` for one good burst; whatever comes on top of that counts `over` of itself.
 	-- Not while it is out of breath: after its greatest attack everything counts
-	burn = { per = 0.005, room = 0.035, over = 0.3 },
+	burn = { per = 0.0042, room = 0.035, over = 0.22 },
 	half = 0.5, -- the scene comes at this share of its Health
 	-- its blows: x its rank's share of the Health of whoever it hits, first form and second
 	blows = { 1.3, 1.6 },

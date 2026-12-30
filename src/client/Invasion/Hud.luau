@@ -403,7 +403,7 @@ function Hud.new(env: any): any
 		end
 		local t = env.now()
 		cue = { t0 = t, strike = t + seconds, born = os.clock(), good = true }
-		G.cueName.Text, G.cueTip.Text = "OUT OF BREATH", "Your turn: everything you do hits a third harder."
+		G.cueName.Text, G.cueTip.Text = "OUT OF BREATH", "Your turn: give it all you have. Now every blow counts in full."
 		G.cueName.TextColor3, G.cueLine.BackgroundColor3 = T.blue, T.blue
 		kit.sound(nil, "ab.ui.ready", nil, 0.7, 1)
 	end

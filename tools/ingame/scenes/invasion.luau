@@ -15,14 +15,14 @@ local function where(K: any): any
 	return ev and (ev.root and ev.root.Parent and ev.root.CFrame.Position or ev.home)
 end
 local did: { [number]: boolean } = {}
-local PLAN: { any } = if PART == 1 then { { 1, "rush" }, { 4.5, "swing" }, { 8, "rush" }, { 12, "stamp" } } else { { 14, "rush" }, { 19, "swing" }, { 24, "rush" } }
+local PLAN: { any } = if PART == 1 then { { 0.5, "rush" }, { 3.5, "swing" }, { 6.5, "rush" }, { 9.5, "stamp" } } else { { 14, "rush" }, { 19, "swing" }, { 24, "rush" } }
 return {
-	seconds = if PART == 1 then 17 else 30, fps = tonumber(env.FPS) or 4, warm = 1.5, seed = 31, far = 1200, farFx = 700,
+	seconds = if PART == 1 then 12 else 30, fps = tonumber(env.FPS) or 4, warm = 1.5, seed = 31, far = 1200, farFx = 700,
 	hunter = { first = "Isha", class = env.CLASS or "ranger", preset = "typicalA", gender = "f", age = 22 },
 	place = { setup = function(K: any)
 		local I, h = its(K), K.h
 		local V3, CF = h.roblox.Vector3, h.roblox.CFrame
-		I.start({ lord = LORD, rank = 6 })
+		I.start({ lord = LORD, rank = 6, at = V3.new(tonumber(env.X) or 370, 0.6, tonumber(env.Z) or -222) }) -- (a crossing with brick houses, offices and a yard)
 		h.wait(1)
 		I.jump("arrival")
 		h.wait(0.4)
@@ -34,7 +34,7 @@ return {
 		local hum = K.me.Character:FindFirstChildOfClass("Humanoid")
 		hum.MaxHealth *= 60
 		hum.Health = hum.MaxHealth
-		h.wait(10)
+		h.wait(8.4)
 		if PART == 2 then
 			I.jump("scene")
 		end
