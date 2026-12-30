@@ -38,12 +38,13 @@ PACKS = {
     "": (0, "Weapons", "Designs", "init", ""),
     "more": (MORE_FROM, "WeaponsMore", "MoreDesigns", "More", "_more"),
     "carnival": (9000, "WeaponsCarnival", "CarnivalDesigns", "Carnival", "_carnival"),
+    "sky": (9500, "WeaponsSky", "SkyDesigns", "Sky", "_sky"),  # (the Shattered Sky's: sky_items.py)
 }
 
 
 def pack_of(f):
     """whose file that is"""
-    return "carnival" if "Carnival" in f else "more" if f.startswith(("More", "WeaponsMore")) else ""
+    return "sky" if "Sky" in f else "carnival" if "Carnival" in f else "more" if f.startswith(("More", "WeaponsMore")) else ""
 
 
 def flat_mesh(g):
@@ -330,7 +331,7 @@ def main(designs, more=False, families=None):
     os.makedirs(DEST, exist_ok=True)
     meshes, order, by_hash = {}, [], {}
     base, tag, top_name, idx, tail = PACKS[which]
-    head = HEAD.replace("MAKER", "carnival_items.py" if which == "carnival" else "weapons_kit.py")
+    head = HEAD.replace("MAKER", "sky_items.py" if which == "sky" else "carnival_items.py" if which == "carnival" else "weapons_kit.py")
     ours = lambda f: f.endswith(".luau") and pack_of(f) == which
     lines, stats, pics = [], {}, {}
     for id, fn in designs.items():

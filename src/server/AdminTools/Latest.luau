@@ -516,6 +516,18 @@ function Latest.new(env: any): any
 		return err, words
 	end
 
+	-- the Shattered Sky, at the place picked (server/HunterLive/Sky)
+	L.tests.shattered = true
+	function ops.shattered(who: any, a: any): (string?, string?)
+		local HL = live(who)
+		local X = HL and HL.arcs and HL.arcs.sky
+		if not X then
+			return OUT
+		end
+		local err, words = X.menu(who.target, a.to)
+		return err, words
+	end
+
 	-- (the stage of the operation an act begins with; 0: on the boat. And the act each film belongs to)
 	local STAGE = { 0, 1, 3, 4 }
 	local FILM = { crossing = 1, tide = 2, grey = 2, wings = 3, stair = 3, eruption = 3, wakes = 4, home = 4, away = 4 }

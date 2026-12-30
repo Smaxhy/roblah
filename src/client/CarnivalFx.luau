@@ -1034,6 +1034,13 @@ do
 	if not ok then
 		warn("[CarnivalFx] no lava looks: " .. tostring(err))
 	end
+	-- (the Shattered Sky's: client/SkyFx, Hunter/SkyAttacks)
+	ok, err = pcall(function()
+		(require(script.Parent:WaitForChild("SkyFx")) :: any).join(Fx)
+	end)
+	if not ok then
+		warn("[CarnivalFx] no sky looks: " .. tostring(err))
+	end
 end
 
 return Fx

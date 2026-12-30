@@ -48,8 +48,9 @@ end
 
 function FilmPlace.ready(d: any, now: number?): (boolean, string?)
 	local t = now or os.clock()
-	local story = if FilmPlace.NEEDS[d.story] then d.story else "saltwind"
-	local need = FilmPlace.NEEDS[story][d.film]
+	-- (another land's film, client/SkyFilm: it asks for nothing here)
+	local story = d.story or "saltwind"
+	local need = (FilmPlace.NEEDS[story] or {})[d.film]
 	if not need then
 		return true, nil
 	end

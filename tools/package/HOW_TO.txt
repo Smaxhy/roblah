@@ -102,6 +102,11 @@ HOW TO TEST IT, FROM START TO END (about 30 minutes)
         The Hollow Steppe            a land too big to walk: call your beast with V. "The camp" is the start, "The
                                       rider" and "The canyon" are its bosses, "The race", "The wagons" and "The storm"
                                       what happens on the way. Without the menu: a taxi or a travel desk
+        The Shattered Sky             sixty islands in the sky, one region for each rank from E to S. Call your beast
+                                      with V and hold jump: it leaps from stone to stone. "Downnest" is the start,
+                                      "Clinker Rise" the second region, "The whale" brings the sky whale to the first
+                                      wharf, "Monsters" an island they live on, "Quest 1" to "Quest 3" the story.
+                                      Without the menu: a taxi or a travel desk, from your Hunter badge on
         Saltwind, from the air        fly or ride all over the island: no wind pulls you away any more
         Jeju on a quiet day           Hunters of every rank: a taxi or a travel desk > Jeju Island, or the boat at
                                       the Ferry Harbor. By the harbor there: a race round the island for mounts,

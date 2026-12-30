@@ -237,6 +237,7 @@ function Npcs.steady(model: any)
 		local box = Steady.body(model)
 		if box then
 			box:SetAttribute("BaseT", 1) -- (never seen, also after they fade and come back)
+			box.CollisionGroup = Steady.PEOPLE -- (two who meet on a pavement go past each other: they pushed and jammed)
 		end
 	end)
 end

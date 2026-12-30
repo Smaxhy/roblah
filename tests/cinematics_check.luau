@@ -16,7 +16,7 @@
 	  2. afterwards: the camera is Roblox's again (Custom, on your Humanoid, the field of view it
 	     had), facing what it was about; the HUD and the controls are back; the screen, the lens
 	     and the cutscene's world pieces are gone
-	  3. skipping: any key, a click, a tap, B or Start (not A, not typing in chat, not in the
+	  3. skipping: any key but the ones you walk with, a click, a tap, B or Start (not A, not typing in chat, not in the
 	     first moment); the key that skipped doesn't also act
 	  4. the setting: Off plays nothing; Fights only plays the Gates' beats and not the city's;
 	     Short plays each one faster (still 2 s or more)
@@ -873,6 +873,10 @@ do
 	check(Cinematics.active(), "typing in chat doesn't skip")
 	key("ButtonA", "Gamepad1")
 	check(Cinematics.active(), "a controller's A doesn't skip")
+	for _, k in { "W", "A", "S", "D", "Space", "LeftShift" } do
+		key(k)
+	end
+	check(Cinematics.active(), "the keys you walk with don't skip")
 	key("Q")
 	check(not Cinematics.active() and Cinematics.blocking(), "any key skips it, and that key does nothing else for a moment")
 	run(0.6)
