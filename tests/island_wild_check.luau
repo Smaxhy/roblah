@@ -50,6 +50,8 @@ Rig.run("island_wild_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 	end
 	for _, w in t.who do
 		t.walk(w)
+		-- (what Captain Holloway asks of a first visit has a test of its own: island_first_check)
+		w.life.flags["first_" .. ID] = true
 	end
 
 	print("1. the way there")
@@ -203,6 +205,29 @@ Rig.run("island_wild_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 	end
 	check(t.said(hana.p, mark, "PACKS PUT OUT") or paid > 0, "and four of them pay, once")
 	local _ = before
+
+	-- the card: what there is to do up here, how far it is, and where; an E-rank isn't sent to the rim
+	at(jun, 0, 640)
+	t.wait(1)
+	local low, high = D.view(jun.p), D.view(hana.p)
+	local function has(list: { string }, what: string): boolean
+		for _, n in list do
+			if string.find(n, what, 1, true) then
+				return true
+			end
+		end
+		return false
+	end
+	check(#low.goals == 3 and low.goals[1].have == 0 and low.goals[1].far ~= nil and low.goals[3].far > 500, "an E-rank's card: packs, glass and him, and how far", #low.goals)
+	check(#low.marks == 2 and has(low.markNames, "The drum") and has(low.markNames, "E-rank pack"), "one light over the drum, one over a pack she can take", table.concat(low.markNames, ", "))
+	check(low.line == "Packs today 0 of 4" and low.lineAt[1] == low.marks[2][1], "the one line on her screen says what is next, and the way", low.line)
+	check(string.find(low.how, "beach", 1, true) ~= nil, "she is told to stay low", low.how)
+	check(high.goals[1].done and has(high.markNames, "The drum") and not has(high.markNames, "pack"), "whoever has put out four is sent on", table.concat(high.markNames, ", "))
+	at(jun, -84 + 20, 186)
+	t.wait(1.2)
+	low = D.view(jun.p)
+	check(string.find(low.objective, "Too strong", 1, true) ~= nil, "near what is too strong the card says so", low.objective)
+	at(jun, 0, 640)
 
 	print("4. glass, chests, people, stamps")
 	local life = S.HunterLive.people.lifeOf and S.HunterLive.people.lifeOf(S.sessions[jun.p]) or data(jun).life
@@ -363,6 +388,8 @@ Rig.run("island_wild_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 	check(glassOf(hana) >= Scaling.BELLOWS.pay.first.glass, "with glass", glassOf(hana))
 	check(W.state == "rest", "the drum rests", W.state)
 	check(#t.named("RimSeal") == 0, "the way out is open")
+	at(hana, 0, 640)
+	check(D.view(hana.p).goals[3].done, "her card says he has been put to sleep today")
 	local _ = money
 	t.wait(cfg.drum.calm + 3)
 	check(W.state == "still", "and after twenty minutes it is ready", W.state)

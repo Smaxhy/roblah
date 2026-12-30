@@ -415,6 +415,18 @@ function World.hexTop(k: number): number
 	return g.rules.hexTop(k, g.root:GetAttribute("Hex_" .. k), clock())
 end
 World.swellOf = swellOf
+-- (a film on the crater's floor: the lake lies low and the stones stand as they do on a quiet day, as far as one sees.
+-- Where they really are, up at the rim or on the way down, nothing changes: who stands on one goes on standing)
+-- (off: once the lake has really come down, or after four seconds. Whoever skips the film isn't under it)
+function World.quiet(on: boolean)
+	if g then
+		g.quiet = if on then true else g.quiet
+		g.quietTill = if on then nil else clock() + 4
+	end
+end
+local function drawn(f: any): number?
+	return if g.quiet and f.own then f.idle or -1 else swellOf(f)
+end
 function World.time(): number
 	return if g then g.rules.time(g.root, clock()) else clock()
 end
@@ -444,16 +456,22 @@ local function stepLava(eye: Vector3, t: number)
 	local s = R.swell(time) * (1 - g.cool)
 	g.swell = s
 	local glow = HOT:Lerp(WARM, 0.62 - 0.38 * s):Lerp(CRUST, g.cool * 0.92)
+	if g.quiet and g.quietTill then
+		local kettle = R.BY.kettle
+		if clock() > g.quietTill or (swellOf(kettle) or 0) <= (kettle.idle or 0) + 0.02 then
+			g.quiet, g.quietTill = nil, nil
+		end
+	end
 	for p, q in g.sheets do
 		if q.f and (p.CFrame.Position - eye).Magnitude < World.NEAR + p.Size.X / 2 then
-			local up = R.offset(q.f, time, if q.f.own then swellOf(q.f) else s) - q.f.rest
+			local up = R.offset(q.f, time, if q.f.own then drawn(q.f) else s) - q.f.rest
 			p.CFrame = q.cf + V(0, up, 0)
 			p.Color = q.color:Lerp(glow, 0.5)
 		end
 	end
 	for _, c in g.crusts do
 		-- (two sheets of crust, against each other: it never lies still)
-		local up = R.offset(c.f, time, if c.f.own then swellOf(c.f) else s) + 0.02 * c.k
+		local up = R.offset(c.f, time, if c.f.own then drawn(c.f) else s) + 0.02 * c.k
 		local dir = if c.k % 2 == 0 then 1 else -1
 		local a = t * 0.05 * dir + c.k * 2
 		c.o.put(F(g.origin + V(sin(a) * 2.6, up + 0.12 * sin(t * 0.9 + c.k * 2), cos(a * 0.8) * 2.2)), V(1, 1, 1))
@@ -476,11 +494,11 @@ local function stepLava(eye: Vector3, t: number)
 			end
 			local y = World.hexTop(k)
 			local shake = if hot[k] then 0.09 * sin(t * 41 + k) else 0
-			if y ~= h.y or shake ~= 0 or h.shook then
-				h.y, h.shook = y, shake ~= 0
+			if y ~= h.y or shake ~= 0 or h.shook or g.quiet ~= h.quiet then
+				h.y, h.shook, h.quiet = y, shake ~= 0, g.quiet
 				local q = R.HEXES[k]
 				if h.o then
-					h.o.put(F(g.origin + V(q.x + shake, y, q.z - shake)) * h.turn, V(1, 1, 1))
+					h.o.put(F(g.origin + V(q.x + shake, if g.quiet then R.hexRest(k) else y, q.z - shake)) * h.turn, V(1, 1, 1))
 					-- (the high ones are pale: that is where you want to be)
 					local high = math.clamp((y - R.HEX.floor) / (R.HEX.up - R.HEX.floor), 0, 1)
 					h.o.part.Color = rgb(206, 202, 208):Lerp(rgb(255, 255, 255), high) -- art: a pillar as it is, and one that stands high

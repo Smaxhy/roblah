@@ -135,6 +135,36 @@ local function body()
 			end
 			check(x >= 0 and x + wide <= lock, "at the left edge, clear of the thumb's buttons", x .. " to " .. x + wide .. ", LOCK begins at " .. lock)
 		end
+		-- (the first fight teaches one thing at a time, and the three buttons are never drawn twice)
+		local first: number?, tiles = 500, "none"
+		local fake = { clock = 0, comboName = { Text = "" }, lessonTop = function()
+			return first
+		end, setString = function(_, d: any)
+			tiles = if d then #d.steps else "none"
+		end }
+		Hud.start({ gui = sg, hud = function()
+			return fake
+		end, input = function()
+			return "keys"
+		end, known = function()
+			return false
+		end })
+		Hud.use(h.require(h.sharedRoot.Hunter.ComboStrings))
+		local function near(): boolean
+			for _ = 1, 4 do
+				wait(0.05)
+				Hud.step(true)
+			end
+			local f = sg.Strings:FindFirstChild("Lesson")
+			return f ~= nil and f.Visible
+		end
+		check(not near(), "it waits for the first fight's own lesson")
+		Hud.blow("LL", "sword", {}, 1, 0.1)
+		check(tiles == 2, "without it what you pressed stands under the count", tiles)
+		first = nil
+		check(near(), "and comes after it")
+		Hud.blow("LL", "sword", {}, 1, 0.1)
+		check(tiles == "none", "then only the lesson shows the buttons", tiles)
 		Hud.start({ gui = sg, hud = function() end, input = function()
 			return "keys"
 		end })
@@ -337,9 +367,20 @@ local function body()
 			check(stone.LocalTransparencyModifier == 0 and lump.LocalTransparencyModifier == 0, "and whole again from the side")
 		end
 		-- (the boss you are locked on, its skin against your Hunter; and one that falls while it is seen through)
+		local low = one(V3(0, 2, 8), V3(4, 4, 3))
+		check(look(low, 1, 2, head) > 0.7, "one that hides all of your Hunter but the head is seen through too")
 		local boss = one(V3(0, 7, -3), V3(10, 14, 8))
 		boss.size = 3
 		check(look(boss, 1, 3, head) == 0, "a big boss right before your Hunter never is")
+		-- (one as tall as a tower: its arm hangs between you and the lens, and only the arm goes)
+		local tower = one(V3(0, 20, -20), V3(20, 40, 16))
+		local arm = h.wrap(R.Instance.new("Part"))
+		arm.Name, arm.Size, arm.CFrame, arm.LocalTransparencyModifier, arm.Parent = "Arm", V3(5, 12, 5), R.CFrame.new(0, 6, 8), 0, tower.model
+		tower.size = 7.5
+		check(look(tower, 1, 2, head) == 0 and arm.LocalTransparencyModifier > 0.7, "a tower's arm before you is seen through, the tower isn't", tower.body.LocalTransparencyModifier)
+		arm.CFrame = R.CFrame.new(20, 6, 8)
+		look(tower, 2, 3.2, head)
+		check(arm.LocalTransparencyModifier == 0, "and is whole again when it has gone by")
 		local dies = one(V3(0, 4, 8))
 		look(dies, 1, 2, head)
 		dies.deathT = 2
@@ -380,11 +421,17 @@ local function body()
 		check(lines() == 0 and hud.boss.Visible, name .. "the boss's bar says who it is, no title does too")
 		check(hud.target.Visible, name .. "your target's plate stands under the bar")
 		local on = hud.s.dungeon
+		check(hud.trackTitle.Visible or hud.trackWords.Position.Y.Offset >= 4, name .. "one line alone on the Gate's plate is level with its badge")
 		local fell = table.clone(on)
-		fell.state, fell.boss = "won", table.clone(on.boss)
+		fell.boss, fell.objective = table.clone(on.boss), "Winter's Envoy is down. Finish the rest!"
 		fell.boss.hp, fell.boss.pressure = 0, 47
 		hud:setDungeon(fell)
-		check(not hud.boss.Visible, name .. "a fallen boss's bar is gone when the Gate is won")
+		check(not hud.boss.Visible, name .. "a fallen boss's bar is gone while its pack fights on")
+		check(hud.objective.Visible and hud.objective.Text ~= "" and hud.trackLeft.Visible, name .. "then the Gate's plate says who is left")
+		fell = table.clone(fell)
+		fell.state = "won"
+		hud:setDungeon(fell)
+		check(not hud.boss.Visible, name .. "and when the Gate is won")
 		hud:setDungeon(on)
 		hud:moment({ title = "Guard broken", sub = "Something to do about it, in one line", hold = 1 })
 		hud:moment({ title = "Last constellation", sub = "Leave the line between hunters", hold = 1 })
@@ -427,6 +474,16 @@ local function body()
 				end
 				check(foot <= keys, name .. "and stands over the keys, not on them", math.floor(foot) .. " of " .. math.floor(keys))
 			end
+			-- (SKIP: its corner at the bottom is Roblox's own JUMP button on a phone)
+			local function lbl(): any
+				local l = h.wrap(R.Instance.new("TextButton"))
+				l.Size = R.UDim2.fromOffset(130, 44)
+				return l
+			end
+			local u = { skip = lbl(), hint = lbl() }
+			Cine.sayHow(u, sc[3])
+			local y = u.skip.Position.Y.Scale * full + u.skip.Position.Y.Offset - 44 * u.skip.AnchorPoint.Y
+			check(if sc[3] == "touch" then y + 44 <= full * 0.1 and u.hint.Text == "tap" else y >= full - 60, name .. "SKIP keeps off the JUMP button", y)
 			cam.ViewportSize = was
 			wait(1)
 		end
@@ -625,6 +682,35 @@ local function body()
 		hud:step(0.1)
 		hud:step(0.1)
 		check(hud.spoken ~= nil and hud.spoken.frame.Visible, "and is said once you have picked")
+		-- (down: the plate has the middle of the screen for itself)
+		do
+			local was = hud.s.dungeon
+			local d = table.clone(was)
+			d.state, d.down, d.downLeft = "fight", true, 40
+			hud:setDungeon(d)
+			hud:setLying({ left = 40, total = 40, hope = true })
+			hud:hush()
+			hud:say({ who = "", line = "The roof is coming down where you stand. It isn't choosy about who it lands on.", tone = "danger" })
+			hud:step(0.1)
+			wait(0.05)
+			local plate, said = hud.downPlate, hud.spoken.frame
+			local tall = plate.AbsoluteSize.Y / math.max(0.01, hud.scale or 1)
+			check(plate.Visible and hud.downGive.Visible and said.AnchorPoint.Y == 0 and said.Position.Y.Scale == plate.Position.Y.Scale and said.Position.Y.Offset >= plate.Position.Y.Offset + math.max(150, tall), "what is said while you're down is under the plate, not on GIVE UP", said.Position.Y.Offset .. " for " .. tall)
+			check(CombatHud.foesLeft(d) and not CombatHud.foesLeft(nil), "a hall with foes in it keeps the power cards small")
+			d = table.clone(d)
+			d.state = "cleared"
+			check(not CombatHud.foesLeft(d), "a cleared one doesn't")
+			hud:setLying(nil)
+			hud:hush()
+			hud:setDungeon(was)
+			local Rings = h.require(client.DownRings)
+			local mine, theirs = h.wrap(R.Instance.new("Part")), h.wrap(R.Instance.new("Part"))
+			mine:SetAttribute("Downed", h.service("Players").LocalPlayer.UserId)
+			theirs:SetAttribute("Downed", 77)
+			local a, b = Rings.add(mine), Rings.add(theirs)
+			check(a.gui.Enabled == false and b.gui.Enabled ~= false, "no clock over yourself, one over a friend")
+			Rings.rings[mine], Rings.rings[theirs] = nil, nil
+		end
 		-- (what is said has the time to be read: a hall cleared fast said four things in two seconds)
 		do
 			hud:hush()
@@ -667,6 +753,22 @@ local function body()
 			local second = now()
 			pass(1.6)
 			check(string.find(second, "Behind", 1, true) ~= nil and string.find(now(), "quietly", 1, true) ~= nil, "what people say to each other keeps its order", second .. " / " .. now())
+			local isScene, on = hud.scene, false
+			hud.scene = function()
+				return on
+			end
+			for i, early in { true, false } do
+				hud:hush()
+				hud:say({ who = "", line = "It's bleeding already.", tone = "danger" })
+				pass(if early then 0.3 else 1.8)
+				on = true
+				pass(0.5)
+				local hid = hud.spoken == nil or not hud.spoken.frame.Visible
+				on = false
+				pass(0.2)
+				check(hid and (hud.spoken ~= nil) == early, if early then "a line a scene cut off is said after it" else "one that was read by then doesn't come back", now())
+			end
+			hud.scene = isScene
 			hud:hush()
 		end
 		-- (a move that waits for its second press: its word on its own rim, clear of the buttons beside it)
@@ -690,6 +792,126 @@ local function body()
 			hud:step(0.1)
 		end
 		check(string.find(hud.note.Text, "Falling Star", 1, true) ~= nil and hud.note.Visible, "and your bonus comes back after it", hud.note.Text)
+		sg:Destroy()
+	end
+	print("9. somebody new: where to go, and what their hands learn")
+	do
+		local Of = h.require(h.serverRoot.HunterLive.WayMark).of
+		local none = function()
+			return nil
+		end
+		local D = { groupLine = none, forkLine = none }
+		local V3 = R.Vector3
+		local hall = { state = "wait", kind = "halls", layout = { center = V3.new(0, 1, -80), near = V3.new(0, 1, -40), floorY = 0 } }
+		local inst: any = { at = 2, state = "cleared", rooms = { {}, hall } }
+		local way = Of(D, inst, "me", hall)
+		check(way and way.word == "NEXT HALL" and way.at[3] == -40, "a cleared hall: the way in to the next one", way and way.word)
+		check(Of({ groupLine = none, forkLine = function()
+			return "Two ways"
+		end }, inst, "me", hall) == nil, "two ways on: nothing points at one of them")
+		hall.state, inst.state = "active", "room"
+		check(Of(D, inst, "me", hall) == nil, "a hall with something to fight: nothing")
+		hall.task = { id = "pup", moundAt = V3.new(12, 0, -90) }
+		check((Of(D, inst, "me", hall) or {}).word == "DIG HERE", "the pup's hall: the mound it smells")
+		hall.task.over = true
+		check(Of(D, inst, "me", hall) == nil, "dug up: nothing")
+		inst.done, inst.state = true, "won"
+		inst.exitGate = { Position = V3.new(0, 6, -120) }
+		inst.chests = { { big = true, opened = {}, model = { Parent = true }, body = { Position = V3.new(8, 2, -100) } } }
+		check((Of(D, inst, "me", hall) or {}).word == "CHEST", "won: the boss's chest first")
+		inst.chests[1].opened.me = true
+		check(Of(D, inst, "me", hall).at[3] == -120, "then the way out")
+		-- drawn: at your feet and at the place, a moment after there is nothing here, and gone when you are nearly there
+		local W = h.require(h.clientRoot.WayMark)
+		local me = h.wrap(R.Instance.new("Part"))
+		me.CFrame = R.CFrame.new(0, 3, 0)
+		local function go(s: number, o: any)
+			o.root = me
+			for _ = 1, math.ceil(s / 0.05) do
+				W.step(0.05, o)
+			end
+		end
+		go(0.5, { on = true, way = way })
+		check(W.st.folder == nil, "a moment to look round first")
+		go(1.6, { on = true, way = way })
+		check(W.st.folder ~= nil and W.st.board.Enabled and W.st.word.Text == "NEXT HALL  40 m", "then arrowheads at your feet and a mark at the place", W.st.word and W.st.word.Text)
+		me.CFrame = R.CFrame.new(0, 3, -28)
+		go(1, { on = true, way = way })
+		check(W.st.folder == nil, "nearly there: gone")
+		me.CFrame = R.CFrame.new(0, 3, 0)
+		go(2.5, { on = true, foe = V3.new(60, 3, 0) })
+		check(W.st.folder ~= nil and not W.st.board.Enabled, "the last foes are far: only the way to them")
+		go(1, { on = false, foe = V3.new(60, 3, 0) })
+		check(W.st.folder == nil, "a scene, or down: gone")
+		-- the first fight's lesson: three things, each ticked off by doing it
+		local Tips = h.require(h.clientRoot.UI.FirstTips)
+		local pg = h.service("Players").LocalPlayer:WaitForChild("PlayerGui")
+		local function find(name: string): any
+			return pg:FindFirstChild(name, true)
+		end
+		local sg = h.wrap(R.Instance.new("ScreenGui"))
+		sg.Parent = h.service("Players").LocalPlayer:WaitForChild("PlayerGui")
+		local keys = {}
+		for i, name in { "Do_attack", "Do_heavy", "Do_dodge" } do
+			local b = h.wrap(R.Instance.new("TextButton"))
+			b.Name, b.Size, b.Position = name, R.UDim2.fromOffset(70, 28), R.UDim2.fromOffset(80 + 80 * i, 600)
+			b.Parent = sg
+			keys[name] = b
+		end
+		wait(0.1)
+		local uses, fight, saved = {}, true, {}
+		Tips.stop()
+		Tips.start({ seen = {}, seenAt = function()
+			return true
+		end, on = function()
+			return true
+		end, save = function(id: string)
+			saved[id] = true
+		end, find = function(name: string)
+			return keys[name]
+		end, key = function(what: string)
+			return if what == "dash" then "SHIFT" else "K"
+		end, facts = function()
+			return { city = true, gate = true, fight = fight, uses = uses, life = { age = 12, licensed = true } }
+		end })
+		local function line(): string
+			wait(0.6)
+			local p = find("Tip")
+			return p and p.Line.Text or "-"
+		end
+		check(string.find(line(), "1/3  Left click", 1, true) ~= nil, "first: hit it", line())
+		check(Tips.lessonTop() ~= nil, "and it says where it stands, so spoken lines stay off it")
+		uses.attack = 2
+		check(string.find(line(), "2/3  Now right click", 1, true) ~= nil, "done: the next thing, at once", line())
+		fight = false
+		check(string.find(line(), "2/3", 1, true) ~= nil and not saved.tipFight, "between two waves it stays", line())
+		uses.heavy = 1
+		check(string.find(line(), "SHIFT", 1, true) ~= nil, "the dash, by the key that is on the screen", line())
+		uses.dodge = 1
+		check(string.find(line(), "That's it", 1, true) ~= nil, "all three: a word of praise", line())
+		wait(3)
+		check(find("Tip") == nil and saved.tipFight == true, "and it never comes again")
+		Tips.stop()
+		-- (a lesson of the Gate's own waits meanwhile, somebody's words don't)
+		local hud = CombatHud.new(sg, {})
+		local top: number? = 500
+		hud.lessonTop = function()
+			return top
+		end
+		hud:say({ who = "", line = "Empty the hall and the way on opens." })
+		check(hud.spoken == nil, "one thing to learn at a time")
+		hud:say({ who = "Mina", line = "Behind you!", tone = "party" })
+		check(hud.spoken ~= nil, "what somebody says is said")
+		top = nil
+		hud:hush(true)
+		check(hud.spoken ~= nil, "the hall is clear: somebody's words are said to the end")
+		hud:hush()
+		hud:say({ who = "", line = "It ran into the wall and is stuck. Hit it now!", tone = "good" })
+		for _ = 1, 16 do
+			hud:step(0.1)
+		end
+		hud:hush(true)
+		check(hud.spoken == nil, "and what was said about the fight goes with it")
 		sg:Destroy()
 	end
 end

@@ -108,6 +108,9 @@ SkillKit.LEAD = {
 	sc_gravecaller_point_the_way = 5, sc_gravecaller_open_graves = 7, sc_gravecaller_nobody_stays_down = 1,
 	-- (a storm's bar is all storm, a phantom's all veil)
 	sc_tempest_weaver_thunder_dash = 2, sc_tempest_weaver_rain_of_sparks = 2, sc_phantom_veil_knives = 2,
+	-- (a trail strikes who walks over it, and a boss that stands doesn't: a Pathfinder's R stays the shot, or S+ was
+	-- slower than S. tests/form_check 11)
+	sc_pathfinder_snare_field = -3,
 } :: { [string]: number }
 function SkillKit.path(ab: any, class: string?): number
 	-- (a Healer's R heals, whatever their path: an Exorcist's own took its place, and whoever never touched their bar

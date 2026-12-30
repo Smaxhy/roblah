@@ -193,8 +193,8 @@ function Arcs.install(L: any): any
 		return why
 	end
 	-- (what a list says of an island whose boats sail now: a relief boat, or the day boat)
-	function A.islandLine(id: string): string
-		return if isles and not isles.run and isles.day then isles.day.line(id) else "Boats are taking crews now. Tap to go."
+	function A.islandLine(id: string, player: any?): string
+		return if isles and not isles.run and isles.day then isles.day.line(id, player) else "Boats are taking crews now. Tap to go."
 	end
 	function A.board(player: any, id: string): any
 		return if isles then isles.board(player, id) else { ok = false, error = "No boats sail there." }
