@@ -214,6 +214,9 @@ function Steppe.install(L: any, tools: any): any
 			root.AssemblyLinearVelocity = Vector3.zero
 		end)
 		X.safe[p] = { x = ax, z = az, t = os.clock() }
+		if X.canyon then
+			X.canyon.moved(p)
+		end
 		return true
 	end
 	function X.open(): (boolean, string?)
@@ -462,6 +465,9 @@ function Steppe.install(L: any, tools: any): any
 		local x, z = Land.of(root.Position)
 		local where = Land.region(x, z)
 		local out: any = { id = 99002, kind = "steppe", title = Land.PLACES[where].name, sub = Land.NAME, at = Kit.v3t(entry), mine = {} }
+		if X.canyon and X.canyon.eater and X.canyon.view(p, out, root) then
+			return out -- (first what is at your throat)
+		end
 		if not (X.rider and X.rider.view(p, out)) and not (X.play and X.play.view(p, out, root)) and not (X.canyon and X.canyon.view(p, out, root)) and X.storm then
 			X.storm.view(p, out)
 		end

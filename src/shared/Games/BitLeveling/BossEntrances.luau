@@ -33,7 +33,7 @@ E.list = {
 	seat = { len = 6.95 },
 	chrysalis = { len = 6.95 },
 	crater = { len = 7.00 },
-	hollow = { len = 5.40 },
+	hollow = { len = 5.70 },
 	snowdrift = { len = 6.20 },
 	ceiling = { len = 6.10 },
 	feast = { len = 6.35 },

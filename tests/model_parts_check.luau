@@ -26,7 +26,7 @@ local function check(ok: any, what: string, more: any?)
 		failures += 1
 	end
 end
-local PACKS = { "GarbPack", "KitPack", "WeaponPack", "MonsterPack", "CarnivalPack", "FxTexturePack" }
+local PACKS = { "GarbPack", "KitPack", "WeaponPack", "MonsterPack", "CarnivalPack", "FxTexturePack", "SteppePack" }
 local H = "src/shared/Hunter/"
 
 -- a small stand-in for the instances ModelParts moves about

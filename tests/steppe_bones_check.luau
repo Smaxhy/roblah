@@ -20,7 +20,7 @@ Rig.run("steppe_bones_check", { hunters = { { "Hana", 501, 5, "fighter" } }, max
 	end
 	local Land, D, walking = X.land, X.rules.BONES, X.L.walking
 	local function now(): number
-		return Loader.globals.os.clock()
+		return t.h.now()
 	end
 	local function run(seconds: number, each: (() -> ())?)
 		local left = seconds

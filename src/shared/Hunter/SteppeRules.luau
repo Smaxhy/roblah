@@ -145,7 +145,7 @@ Rules.RIDER = {
 	kind = "hollow_rider", rank = 5, name = "The Hollow Rider", title = "Who Rides Under The Water",
 	scale = 1.12, -- (his body is made as big as he is: a little over that)
 	wake = 150, -- (this near the middle of the lake he comes)
-	scene = 5.4, -- (seconds of it: nobody is hurt while it runs)
+	scene = 5.7, -- (seconds of it: nobody is hurt while it runs)
 	calm = 300, soon = 25, -- seconds until he rides again: beaten, or left alone
 	edge = 70, alone = 9, -- (this far off the shore the fight is over for you; nobody left for so long: he goes)
 	half = 0.5, -- (of his Health: the one in the water rides too)

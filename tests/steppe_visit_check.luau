@@ -26,7 +26,7 @@ Rig.run("steppe_visit_check", { hunters = { { "Hana", 501, 1, "fighter" }, { "Ar
 	P.stiff = true
 	local U = S.HunterLive.upgrades
 	local function now(): number
-		return Loader.globals.os.clock()
+		return t.h.now()
 	end
 	local function run(seconds: number)
 		local left = seconds

@@ -146,10 +146,15 @@ function Canyon.install(X: any): any
 				X.toast(p, "It ate every light. Light them again and it comes back.")
 			end
 			C.calm = now + 20
+			C.darkTill = now + 8 -- (whoever stands by one lights it again, but not at once: you see that it won)
 		end
 	end
 
 	-- ── the leaps ──
+	-- (they were carried somewhere: that was no leap)
+	function C.moved(p: any)
+		C.jumps[p] = nil
+	end
 	local function over(now: number)
 		for p, root in X.here do
 			if not root.Parent then

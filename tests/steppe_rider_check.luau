@@ -24,7 +24,7 @@ Rig.run("steppe_rider_check", { hunters = { { "Hana", 501, 5, "fighter" }, { "Bo
 	local Land, D = X.land, X.rules.RIDER
 	local lake = Land.LAKE
 	local function now(): number
-		return Loader.globals.os.clock()
+		return t.h.now()
 	end
 	local function run(seconds: number)
 		local left = seconds
@@ -114,7 +114,7 @@ Rig.run("steppe_rider_check", { hunters = { { "Hana", 501, 5, "fighter" }, { "Bo
 		m.model.PrimaryPart.CFrame = t.CFrame.new(Land.at(lake.x, lake.z, 8))
 		well()
 		put(hana, -70, 0)
-		put(bo, 0, lake.rz + 60) -- (on the shore: some moves look for everybody who is on the lake)
+		put(bo, 0, lake.rz + 120) -- (on the shore: some moves look for everybody who is on the lake)
 		run(0.2)
 		local since = t.mark()
 		local took = Z.play(id, hana.p)

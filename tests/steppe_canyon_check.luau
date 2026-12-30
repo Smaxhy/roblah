@@ -23,7 +23,7 @@ Rig.run("steppe_canyon_check", { hunters = { { "Hana", 501, 5, "fighter" } }, ma
 	local Land, D, walking = X.land, X.rules.CANYON, X.L.walking
 	local N = Land.CANYON
 	local function now(): number
-		return Loader.globals.os.clock()
+		return t.h.now()
 	end
 	local function run(seconds: number, each: (() -> ())?)
 		local left = seconds
@@ -88,6 +88,7 @@ Rig.run("steppe_canyon_check", { hunters = { { "Hana", 501, 5, "fighter" } }, ma
 	local q = Land.LEAPS[2]
 	local function across(seconds: number)
 		at(q.x, q.z - 54)
+		C.moved(hana.p)
 		run(0.4)
 		t.put(hana.p, Land.at(q.x, q.z, 16))
 		run(seconds)

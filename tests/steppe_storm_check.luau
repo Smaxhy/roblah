@@ -22,7 +22,7 @@ Rig.run("steppe_storm_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Bo
 	end
 	local Land, D = X.land, X.rules.STORM
 	local function now(): number
-		return Loader.globals.os.clock()
+		return t.h.now()
 	end
 	local function run(seconds: number, each: (() -> ())?)
 		local left = seconds
