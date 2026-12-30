@@ -19,6 +19,9 @@ local READ, PRESS, SLOW = 4.5, 1.2, 1.6
 -- (a Gate's seconds by its rank, and the way to it: out of the city and in again)
 local GATE = { 64, 100, 149, 210, 270, 330 }
 local TRIP = tonumber(process.args[2]) or 25
+-- (the three moments of a childhood that are walked, not read: seconds from the birthday to the next one, as
+-- tools/ingame plays them. docs/EARLY_MID.md part 1)
+local WALK = { street = 60, siren = 80, race = 75 }
 local KILLS = { 46, 55, 62, 90, 150, 200 }
 
 local fails = 0
@@ -52,9 +55,15 @@ local function play(i: number): any
 				n = n or c.index
 			end
 		end
-		t += w / READ + PRESS
-		out.presses += 1
-		out.cards += 1
+		if p and p.walk then
+			new("walk", "the walk at " .. life.age)
+			out.at.walk = out.at.walk or t
+			t += WALK[p.walk.moment]
+		else
+			t += w / READ + PRESS
+			out.presses += 1
+			out.cards += 1
+		end
 		if not n or not sim:choose(life, n) then
 			life.pending = nil
 		end
@@ -151,6 +160,7 @@ local function play(i: number): any
 end
 
 local licence, fight, d, c, n, worst = 0, 0, 0, 0, 0, 0
+local firstWalk, most = 0, 0
 for i = 1, LIVES do
 	local o = play(i)
 	n += 1
@@ -158,7 +168,8 @@ for i = 1, LIVES do
 	fight += o.at.fight
 	d += o.at.D or 3600
 	c += o.at.C or 3600
-	print(string.format("life %d: license %.1f min, first Gate %.1f min, D %s, C %s; after an hour: level %d, %s-rank, %d Gates", i, o.at.licence / 60, o.at.fight / 60, if o.at.D then string.format("%.0f min (%d Gates)", o.at.D / 60, o.at.Dgates) else "never", if o.at.C then string.format("%.0f min (%d Gates)", o.at.C / 60, o.at.Cgates) else "never", o.level, LETTER[o.endRank], o.gates))
+	firstWalk, most = math.max(firstWalk, o.at.walk or 3600), math.max(most, o.cards)
+	print(string.format("life %d: walking at %.0f s, license %.1f min, first Gate %.1f min, D %s, C %s; after an hour: level %d, %s-rank, %d Gates", i, o.at.walk or 0, o.at.licence / 60, o.at.fight / 60, if o.at.D then string.format("%.0f min (%d Gates)", o.at.D / 60, o.at.Dgates) else "never", if o.at.C then string.format("%.0f min (%d Gates)", o.at.C / 60, o.at.Cgates) else "never", o.level, LETTER[o.endRank], o.gates))
 	if i == 1 then
 		for five = 0, 11 do
 			local list = {}
@@ -201,6 +212,9 @@ for l, g in Miles.GEAR do
 	end
 end
 print(string.format("mean: license %.1f min, first Gate %.1f min, D %.0f min, C %.0f min", licence / n / 60, fight / n / 60, d / n / 60, c / n / 60))
+check(firstWalk <= 90, string.format("on their own feet %.0f seconds after being born, at the latest", firstWalk))
+check(most <= 28, string.format("%d plain cards to the license, at most", most))
+check(licence / n >= 5 * 60 and licence / n <= 8 * 60, "and the license is still about seven minutes away")
 check(fight / n <= 8 * 60, "the first Gate inside eight minutes, childhood played and read")
 check(d / n <= 16 * 60 and c / n > d / n + 10 * 60 and c / n <= 40 * 60, "D-rank by a quarter of an hour, C a real step later")
 check(worst <= 7.5 * 60, string.format("never more than %.1f minutes with nothing new", worst / 60))

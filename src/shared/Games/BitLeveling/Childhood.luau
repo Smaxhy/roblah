@@ -149,8 +149,13 @@ function C.install(pack: any): any
 		for key, spec in play.people do
 			people[key] = person(sim, life, spec)
 		end
-		return { moment = play.moment, v = play.v, age = life.age, again = k.again == true or nil, people = people, hunter = play.hunter,
+		return { moment = play.moment, v = play.v, age = api.ageOf(life, play.moment), again = k.again == true or nil, people = people, hunter = play.hunter,
 			away = if play.far and (life.year or 0) >= 0 then api.gotAway(sim, life) else nil }
+	end
+
+	-- how old they are in it: as old as they are; whoever looks back at it (the mod menu) is as old as it was
+	function api.ageOf(life: any, moment: string): number
+		return if life.age < 12 then life.age else C.AGES[moment]
 	end
 
 	-- ── what came of it ──
@@ -166,7 +171,7 @@ function C.install(pack: any): any
 		local k = state(life)
 		local key = play.ends and play.ends[n] and play.ends[n][1]
 		local who = key and play.people[key]
-		local d = { n = n, v = play.v, age = life.age, who = if who then castName(sim, life, who) else nil, role = if who then who.role else nil, how = k.how, hunter = play.hunter }
+		local d = { n = n, v = play.v, age = api.ageOf(life, play.moment), who = if who then castName(sim, life, who) else nil, role = if who then who.role else nil, how = k.how, hunter = play.hunter }
 		k.did[play.moment] = d
 		k.how, k.seen = nil, nil
 		if play.moment == "siren" then
@@ -178,7 +183,7 @@ function C.install(pack: any): any
 		end
 		if play.far and (life.year or 0) >= 0 then
 			-- (the big shape with the mark on it: it has seen you too. GotAway asks for this: api.marked(life))
-			k.mark = life.age
+			k.mark = api.ageOf(life, play.moment)
 		end
 	end
 

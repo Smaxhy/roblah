@@ -57,8 +57,8 @@ function Childhood.install(o: any)
 	Childhood.drop = drop
 
 	-- the player's own body, a child's size: no weapon, no rank, nothing of a Hunter on it
-	local function bodyOf(player: any, session: any, life: any, at: CFrame): (any, number)
-		local size = Childhood.sizeOf(life.age)
+	local function bodyOf(player: any, session: any, age: number, at: CFrame): (any, number)
+		local size = Childhood.sizeOf(age)
 		local look, opts = S.HunterLive.power.figureOf(session)
 		local R6Rig = require(Hunter:WaitForChild("R6Rig")) :: any
 		local model = R6Rig.build(look, { name = player.Name, weapon = false, rank = 0, civilian = true, accessories = opts.accessories, hair = opts.hair })
@@ -70,7 +70,7 @@ function Childhood.install(o: any)
 			hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 		end)
 		model:ScaleTo(size)
-		model:SetAttribute("Child", life.age)
+		model:SetAttribute("Child", age)
 		model:PivotTo(at * CFrame.new(0, 3 * size + 0.1, 0))
 		return model, size
 	end
@@ -84,6 +84,11 @@ function Childhood.install(o: any)
 		if not play then
 			return { ok = false, error = "There's nothing to walk to now." }
 		end
+		-- (just home from the city: a moment, until that body has gone)
+		local since = os.clock()
+		while player.Character and player.Character:GetAttribute("HunterLive") and os.clock() - since < 2 do
+			task.wait(0.1)
+		end
 		local walking = player.Character
 		if walking and walking:GetAttribute("HunterLive") then
 			return { ok = false, error = "Come home first." }
@@ -96,7 +101,7 @@ function Childhood.install(o: any)
 		end
 		local start = play.start or { 0, 2 }
 		local at = CFrame.new(Place.point(place.at, start)) * place.at.Rotation
-		local okB, body, size = pcall(bodyOf, player, session, life, at)
+		local okB, body, size = pcall(bodyOf, player, session, view.age, at)
 		if not okB then
 			warn("[Childhood] the child: " .. tostring(body))
 			Place.drop(place)

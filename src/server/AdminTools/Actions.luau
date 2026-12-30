@@ -153,6 +153,12 @@ function Actions.build(cat: any, env: any): any
 			{ "Halls, E", { op = "gateIn", dungeon = "carnival", rank = 1 }, "Inside the Night Carnival, E rank" }, { "Halls, B", { op = "gateIn", dungeon = "carnival", rank = 4 }, "Inside the Night Carnival, B rank" }, { "Halls, S", { op = "gateIn", dungeon = "carnival", rank = 6 }, "Inside the Night Carnival, S rank" },
 			{ "Last show", { op = "gateIn", dungeon = "lastshow", rank = 6 }, "Inside the Last Show" }, { "Last Guest", { op = "gateIn", dungeon = "lastshow", rank = 6, boss = true }, "The Last Guest" },
 		} })
+		add({ id = "newChildhood", g = "new", n = "A childhood you play", s = "Your own small self: a game at five, the siren at eight, a race at eleven. Any life can look back at them.", w = "child kid childhood siren shelter friend rival race tag ball lava lantern walk street young new", me = true, p = { op = "childhood" }, shut = true, chips = {
+			{ "5 Tag", { moment = "street", v = 1 }, "Age 5: tag" }, { "5 The ball", { moment = "street", v = 2 }, "Age 5: the ball" }, { "5 Lava", { moment = "street", v = 3 }, "Age 5: the floor is lava" },
+			{ "8 Market", { moment = "siren", v = 1 }, "Age 8: the siren in the market street" }, { "8 School bus", { moment = "siren", v = 2 }, "Age 8: the siren by the school bus" }, { "8 Roof", { moment = "siren", v = 3 }, "Age 8: the siren on the roof" },
+			{ "11 The bell", { moment = "race", v = 1 }, "Age 11: the race to the bell" }, { "11 The climb", { moment = "race", v = 2 }, "Age 11: the climb" }, { "11 Lanterns", { moment = "race", v = 3 }, "Age 11: Lantern Night" },
+			{ "Lived before", { moment = "siren", v = 1, ask = true }, "Age 8, for somebody who has lived before: PLAY IT or READ IT INSTEAD" },
+		} })
 		add({ id = "newIsle", g = "new", n = "Saltwind, a story in four acts", s = "From the act you pick. About half a minute until you're there.", w = "island arc act crossing tide wings queen boat story new", me = true, p = { op = "isle" }, shut = true, city = true, chips = {
 			{ "1 The boat", { act = 1 }, "Saltwind, act one: the crossing" }, { "2 The tide", { act = 2 }, "Saltwind, act two: the landing" }, { "3 The wings", { act = 3 }, "Saltwind, act three: the way down" }, { "4 The queen", { act = 4 }, "Saltwind, act four: the queen" }, { "4, all saved", { act = 4, all = true }, "Saltwind, act four: everybody comes to help" },
 		} })

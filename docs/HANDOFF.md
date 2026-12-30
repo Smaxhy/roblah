@@ -2722,3 +2722,33 @@ menu's row "The Hollow Steppe" (last under NEW). Files of its own: `server/Hunte
 - **Tests**: `steppe_ground_check` (no gap, trails free, parts within the phone's budget), `steppe_rules_check`, and through a real
   server `steppe_visit_check`, `steppe_rider_check`, `steppe_storm_check`, `steppe_bones_check`, `steppe_canyon_check`.
 - **Not built yet**: the Standing Herd (stone horses, `SteppeCarved` has four), the Edge with the last boss, the walker.
+
+## 37. A childhood you play (30 December)
+
+Three moments before twelve are walked, not read: a game in the street at five (tag, the ball, the floor is lava), the siren at
+eight (market street, school bus, roof), a race at eleven (the bell, the tower, Lantern Night). Which of the three comes is
+dealt by the life. docs/EARLY_MID.md part 1.
+
+- **A card first**: each is an ordinary card (`Events/Childhood_Cards`), and what the walk decides is only which of its choices
+  happens. So a skipped walk, READ IT INSTEAD (whoever has lived before is asked), a street that couldn't be built, somebody who
+  left in the middle, and every offline test all get the card. `View` puts `pending.walk` on it; `App.openEvent` hands that to
+  `client/Childhood`, which answers through `chEnd`, or gives the card back.
+- **Rules**: `Games/BitLeveling/Childhood.luau` (`sim.pack.childhood`): which year, which version, who is in it, what is kept
+  (`life.kid.did[moment] = { n, v, age, role, who, how, hunter }`), what it says later. **The streets, people, words, endings**
+  are data: `ChildhoodPlays.luau`. **The street**: `server/HunterLive/ChildhoodPlace.luau` builds a piece of the city's own
+  street (`Map.kit`) far off, walled in by its own houses. **What happens in it**: `client/ChildhoodPlays.luau`, written with
+  the toolkit of `client/Childhood.luau` (say, go, point, goal, film, shot, sky, double).
+- **The server watches where they stand** (`server/HunterLive/Childhood.luau`): an ending counts only if the child was at its
+  marks; else it is the last ending, which asks for nothing. There is nothing to win by lying: the card offers the same.
+- **Nothing of a Hunter**: a body of its own (attribute `Child`, no `HunterLive`), no weapon, no moves, no fight screens. The film's
+  bars and SKIP are the walk's own (top corner, in the phone's top bar), because it is one scene from beginning to end.
+- **It comes back**: the Hunter of the siren speaks on Rank Day and is a `MemoryGates` debt (one Gate, from 14), friend and rival
+  talk about it in the street (`LifeStreet`, `kid = { moment, ending, role }`), and two cards years later (`ch_echo_*`).
+- **The big shape** at eleven: `life.kid.mark` is the age they saw it, `pack.childhood.marked(life)` asks for it, and
+  `pack.childhood.gotAway(sim, life)` says what it looks like: `pack.gotAway.look(sim, life)` when that module is there.
+- **Fewer cards to read**: a year from four to eleven asks for one card on top of what must be told that year
+  (`Childhood.BUDGET`); what doesn't fit waits. About 20 plain cards to the license, 28 at most.
+- **A fourth version** is a table in `ChildhoodPlays.luau` and a card with as many choices as it has `ends`; the last ending
+  asks for no mark. A play with a new kind of game needs a function in `client/ChildhoodPlays.luau` (`GAME`, `Plays.race`).
+- **To look at it**: mod menu, NEW, "A childhood you play"; `tools/ingame/play child_siren` (V=1..3, BACK=a|b|door),
+  `child_street`, `child_race`. **Test**: `tests/childhood_check` (rules, and all nine walked in the real game).
