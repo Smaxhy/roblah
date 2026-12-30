@@ -301,7 +301,7 @@ local function show(o: any, done: () -> ()): any
 	end
 	local W = width()
 	local ICON = if o.gearId then 56 else 32 -- (a thing you got is shown big enough to know it)
-	local pad = if strip and not o.gearId and not o.actions then Theme.space.s else Theme.space.m
+	local pad = if strip and not o.actions then Theme.space.s else Theme.space.m
 	local f = new("TextButton", {
 		Name = "Alert",
 		AutoButtonColor = false,
@@ -394,7 +394,7 @@ local function show(o: any, done: () -> ()): any
 		LayoutOrder = 2,
 		ZIndex = 22,
 		Parent = words,
-	}, { new("UISizeConstraint", { MinSize = Vector2.new(0, ICON) }) })
+	}, { new("UISizeConstraint", { MinSize = Vector2.new(0, if o.title and o.title ~= "" then ICON - 19 else ICON) }) }) -- (the heading's line is part of the picture's height)
 	body.TextYAlignment = if o.title then Enum.TextYAlignment.Top else Enum.TextYAlignment.Center
 	-- the count when it's merged ("x3")
 	local countLabel = new("TextLabel", {

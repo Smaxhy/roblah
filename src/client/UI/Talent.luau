@@ -50,7 +50,8 @@ local function tierColor(ctx, tierId: string?): Color3
 	return C.sub
 end
 
-function Talent.card(ctx, parent: Instance, order: number)
+-- quiet: another button of the page is its main one (BE BORN), so REROLL isn't blue
+function Talent.card(ctx, parent: Instance, order: number, quiet: boolean?)
 	local frame = new("Frame", {
 		Name = "Talent",
 		BackgroundColor3 = C.panelHi,
@@ -232,7 +233,7 @@ function Talent.card(ctx, parent: Instance, order: number)
 		Kit.button({
 			name = "Reroll",
 			text = freeLabel,
-			style = if free > 0 then "primary" else "secondary",
+			style = if free > 0 and not quiet then "primary" else "secondary",
 			size = UDim2.new(0, 170, 1, 0),
 			order = 1,
 			textSize = 13,
