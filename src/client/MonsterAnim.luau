@@ -734,7 +734,8 @@ local function readState(r: any, t: number)
 			local D = require(script.Parent.BossDance)
 			r.endAt = r.endAt or t + 0.7
 			waits = D.staged(m) ~= nil or m:GetAttribute("Fallen") == true or t < r.endAt
-			if m:GetAttribute("Fallen") == true and D.staged(m) == nil then
+			-- (not a moment later than its set lets go: for a quarter of a second the whole boss stood there again)
+			if m:GetAttribute("Fallen") == true and D.leaving(m) then
 				MonsterAnim.fallen(m, r, t)
 			end
 		end
@@ -2682,9 +2683,10 @@ end
 -- stood inside it. Whatever stands between the camera and your Hunter is seen through until it doesn't: the
 -- whole body, never half of it. (head: your Hunter's; nil while a scene has the camera)
 local VEIL, NEAR_LENS = 0.84, 1.1
-local function between(p: BasePart, eye: Vector3, head: Vector3, to: number, nearBy: number?, wide: number?): boolean
+local function between(p: BasePart, eye: Vector3, head: Vector3, to: number, nearBy: number?, wide: number?, thin: boolean?): boolean
 	local half = p.Size / 2
-	if math.min(half.X, half.Y, half.Z) < 0.2 or math.max(half.X, half.Y, half.Z) < 0.6 then
+	if thin then -- (a board or a banner counts as well: client/ClearView)
+	elseif math.min(half.X, half.Y, half.Z) < 0.2 or math.max(half.X, half.Y, half.Z) < 0.6 then
 		return false -- (a blade, a tusk, a strap)
 	end
 	local cf = p.CFrame

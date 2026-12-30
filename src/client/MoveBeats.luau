@@ -485,11 +485,13 @@ function MoveBeats.turn(pos: Vector3, floorY: number, color: Color3, size: numbe
 			local a = i / 6 * 2 * pi
 			MoveBeats.body(f, V(pos.X + cos(a) * R * 1.5, floorY + 1, pos.Z + sin(a) * R * 1.5), R * 0.5, i * 0.03)
 		end
-		B().ground(V(pos.X, floorY, pos.Z), { radius = R * 2.4, color = color, life = 3, rocks = 12 })
+		-- (never red: red on the floor is where it will hit, and this net of cracks, as wide as the hall, hits nobody)
+		B().ground(V(pos.X, floorY, pos.Z), { radius = R * 2.4, color = MoveBeats.CRACKS, life = 2, rocks = 12 })
 		Fx.light(pos, color, 14, 12, 46, 1)
 	end)
 	return true
 end
+MoveBeats.CRACKS = Color3.fromRGB(176, 204, 255)
 -- WHAT A MONSTER LANDS (client/MonsterAnim's bursts, breaths, quakes): the element's own body where
 -- it hit and the floor broken to the size it reached. The impact itself is CombatFx's.
 function MoveBeats.monster(at: Vector3, floorY: number, color: Color3, element: string?, r: number, breakFloor: boolean?): boolean

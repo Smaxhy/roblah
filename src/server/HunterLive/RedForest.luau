@@ -63,8 +63,9 @@ Red.LOST = {
 	{ "Cha Min-seok", "fighter", "brave", "About time. I've been counting them. There are a lot.", "Steel in the ruins, for a while. Then not." },
 }
 -- (said once in a life, on its first night in here)
-Red.RULES = { "1.  Stay alive until the clock at the top runs out.", "2.  Kill both bosses, the war-leader and the old bear. This pays the Red Hoard.", "The cold hurts away from a fire. Dead campfires can be lit." }
-Red.MENDS = "The cold hurts away from a fire. A fire mends you, and a dead campfire gives Health back when it is lit."
+-- (short: they are read standing in the snow, with wolves about. How to get out is said a moment before)
+Red.RULES = { "Killing both bosses pays the Red Hoard.", "Away from a fire, the cold hurts you.", "You can light a dead campfire." }
+Red.EASY = { "Killing both bosses pays the Red Hoard.", "Away from a fire, the cold hurts you.", "Light a dead campfire: it gives Health back." }
 local ELVES = { "ice_elf_scout", "ice_elf_hunter", "ice_elf_archer", "ice_elf_scout", "ice_elf_sentinel", "ice_elf_frostmage" }
 local BEARS = { "ice_bear", "hoarfrost_bear", "ice_bear" }
 
@@ -970,7 +971,7 @@ function Red.install(C: any): any
 			task.delay(2.5, function()
 				for player, life in inst.lifeRefs or {} do
 					if not inst.done and inst.players[player] == "in" and life.flags and not life.flags.redforest then
-						L.event:FireClient(player, { redGate = { title = "RED GATE", rules = { "Killing both bosses pays the Red Hoard.", if F.ease().mend then Red.MENDS else Red.RULES[3] } } })
+						L.event:FireClient(player, { redGate = { title = "RED GATE", rules = if F.ease().mend then Red.EASY else Red.RULES } })
 					end
 				end
 			end)

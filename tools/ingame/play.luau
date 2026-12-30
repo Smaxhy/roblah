@@ -3,6 +3,7 @@
 	the keys, for as long as the scene says, and every picture written down.
 
 		RIG_REAL=1 lune run tools/ingame/play SCENE OUTDIR [seconds]
+		FPS=1 ...             a picture a second: ten times as quick, for a first look
 		DEVICE=phone ...      on another screen (tools/ui/rig: pc1280, phone, tablet...): a touch screen's
 		                      keys are thumbs, each on the fight screen's own button for it
 
@@ -21,7 +22,8 @@ local CF, V3, V2, Enum = roblox.CFrame, roblox.Vector3, roblox.Vector2, roblox.E
 local name, out, only = process.args[1], process.args[2], tonumber(process.args[3])
 assert(name, "which scene?")
 local scene: any = require("./scenes/" .. name)
-local FPS = scene.fps or 24 -- (a long walk is looked at, not filmed: fps = 4)
+fs.writeDir(out)
+local FPS = tonumber(process.env.FPS) or scene.fps or 24 -- (a long walk is looked at, not filmed: fps = 4. FPS=1: a picture a second, for a first look)
 Capture.FAR = scene.far or Capture.FAR -- (a wide land is seen further)
 Capture.FX_FAR = scene.farFx or Capture.FX_FAR -- (and what burns and smokes on a mountain)
 local seconds = only or scene.seconds or 15
@@ -546,6 +548,24 @@ local function tell()
 	end
 	local f, ch, r = foes(), me.Character, body()
 	local top = boss()
+	-- (none in reach, and the hall still counts some: which, and where. One under the floor is this tool's fault, one
+	-- behind a wall the game's)
+	if #f == 0 then
+		local out = {}
+		pcall(function()
+			local inst = HL.dungeons.of(me)
+			local room = inst and inst.rooms[inst.at]
+			for _, m in if room and room.state == "active" then room.monsters else {} do
+				if m.hum.Health > 0 then
+					local p = m.model.PrimaryPart.CFrame.Position
+					table.insert(out, string.format("%s %.0f of %.0f at %.0f %.0f %.0f", m.hum.DisplayName or m.model.Name, m.hum.Health, m.hum.MaxHealth, p.X, p.Y, p.Z))
+				end
+			end
+		end)
+		if out[1] then
+			print("      still counted: " .. table.concat(out, "; ", 1, math.min(#out, 4)))
+		end
+	end
 	say(string.format("%d s (%.1f s shots, %.1f s screens): foes %d%s; Hunter %s at %d %d %d%s", told, spent.shot, spent.hud, #f,
 		if top then string.format(", %s %d%%, %d away", top.m.def and top.m.def.name or "?", 100 * top.m.hum.Health / top.m.hum.MaxHealth, top.far) else "",
 		if ch then tostring(math.floor(ch:FindFirstChildOfClass("Humanoid").Health)) else "gone", if r then r.CFrame.X else 0, if r then r.CFrame.Y else 0, if r then r.CFrame.Z else 0,
@@ -620,16 +640,85 @@ local function whose()
 		end)
 	end
 end
+-- CAN YOU SEE WHO YOU ARE HITTING? In every picture of a fight: of the nearest foe (within a blow's reach), how much is
+-- on the picture and not behind your own Hunter, a wall or a pillar. Told at the end; its worst moments by their second
+local view = { n = 0, sum = 0, good = 0, gone = 0, worst = {}, at = 0 }
+local function watch()
+	if not rec0 or shots == view.at then
+		return
+	end
+	view.at = shots
+	local f, ch = foes()[1], me.Character
+	if not f or f.far > 15 or not ch or h.require(h.clientRoot.Cinematics).active() == true then
+		return
+	end
+	local camera = World.api.camera()
+	local cam = camera.CFrame
+	local ok, _, size = pcall(function()
+		return f.m.model:GetBoundingBox()
+	end)
+	local tall = if ok and size then math.min(size.Y, 30) else 5
+	local wide = if ok and size then math.min(math.max(size.X, size.Z), 20) * 0.6 else 3
+	local root = f.m.model.PrimaryPart
+	local low = f.at.Y - root.Size.Y / 2 - (World.read(World.realOf[f.m.hum] or f.m.hum, "HipHeight", 0) or 0)
+	local own = {}
+	for _, r in World.parts do
+		local real = r.real
+		if real:IsDescendantOf(World.realOf[ch] or ch) and World.read(real, "Transparency", 0) + World.read(real, "LocalTransparencyModifier", 0) < 0.5 then
+			table.insert(own, r)
+		end
+	end
+	local tanY = math.tan(math.rad(camera.FieldOfView) / 2)
+	local tanX = tanY * h.device.width / h.device.height
+	local seen, all = 0, 0
+	for i = 0, 4 do
+		for k = 0, 4 do
+			local at = V3.new(f.at.X, low + tall * (0.12 + 0.19 * i), f.at.Z) + cam.RightVector * (wide * (k - 2) / 4)
+			local dir = at - cam.Position
+			local q = cam:PointToObjectSpace(at)
+			all += 1
+			if q.Z < 0 and math.abs(q.X) < -q.Z * tanX and math.abs(q.Y) < -q.Z * tanY then
+				local hid = false
+				for _, r in own do
+					local t = World.boxHit(r, cam.Position.X, cam.Position.Y, cam.Position.Z, dir.X, dir.Y, dir.Z)
+					if t and t < 1 then
+						hid = true
+						break
+					end
+				end
+				if not hid and World.cast(cam.Position, dir * 0.94, nil, true) then
+					hid = true
+				end
+				seen += if hid then 0 else 1
+			end
+		end
+	end
+	local part = seen / all
+	view.n += 1
+	view.sum += part
+	view.good += if part >= 0.5 then 1 else 0
+	if part < 0.2 then
+		view.gone += 1
+		if #view.worst < 12 then
+			table.insert(view.worst, string.format("%.1f", World.now() - rec0))
+		end
+	end
+end
 local pictures = World.onPicture
 World.onPicture = function(dt: number)
 	pictures(dt)
 	whose()
 	tell()
+	local ok, err = pcall(watch)
+	if not ok and not view.err then
+		view.err = true
+		print("  (who can be seen: " .. tostring(err) .. ")")
+	end
 end
 World.said = if process.env.EVENTS then {} else nil
 
 World.Rig.run(h, function()
-	h.keepCutscenes, h.keep3d = true, true
+	h.keepCutscenes, h.keep3d, h.keepWalks = true, true, true
 	local C = h.clientRoot
 	U = h.service("UserInputService")
 	-- the client's own start (src/client/init.client.luau), without its loading screen and its opening
@@ -672,6 +761,7 @@ World.Rig.run(h, function()
 	pcall(function()
 		me.Name = life.first -- (what the game's own cards call them)
 	end)
+	local bornAs = life.form
 	life.age, life.year, life.form = who.age or 27, 9, "hunter_c"
 	life.flags.awakened, life.flags.licensed = true, true
 	life.flags["class_" .. (who.class or "fighter")] = true
@@ -691,6 +781,96 @@ World.Rig.run(h, function()
 	-- (somebody who has played before: no first-time tips)
 	if not who.tips then
 		h.call("setSetting", { key = "tips", value = false })
+	end
+	-- A CHILDHOOD MOMENT (scene.child = { age, id, again? }): at home, with that card up, which is walked
+	-- (client/Childhood). The film begins as the picture comes up; the hands go where the play wants them
+	if scene.child then
+		local c = scene.child
+		K.HL, K.Live, K.life = S.HunterLive, Live, life
+		HL = S.HunterLive
+		life.age, life.year, life.form, life.flags = c.age, c.age + 5, bornAs, {}
+		life.pending, life.queue, life.scheduled = nil, {}, {}
+		for _, role in { "pal", "rival" } do
+			S.sim.pack.lifeStory.ensure(S.sim, life, role)
+		end
+		life.kid = { again = c.again }
+		if c.setup then
+			c.setup(K)
+		end
+		life.pending = c.id
+		World.live = true
+		h.vtask.spawn(h.pushLife) -- (it waits until the screen is still, and this one won't be)
+		local Childhood = h.require(C.Childhood)
+		local limit = World.now() + 40
+		while World.now() < limit and not (Childhood.now and (Childhood.now.people or c.again)) do
+			h.wait(0.05)
+		end
+		local X = Childhood.now
+		if not X then
+			error("the walk never began: " .. tostring(life.pending))
+		end
+		say("the walk has begun: " .. c.id)
+		local stuck, hopAt = 0, 0
+		local pulledAt, walked, filmed = -9, 0, 0
+		hand.move = { stop = 1.2, to = function()
+			if X.target and X.at and not X.keysOff then
+				local x, s_, y = X.target()
+				return X.world(x, s_, y)
+			end
+			return nil
+		end }
+		local function hop()
+			local hum = me.Character and me.Character:FindFirstChildOfClass("Humanoid")
+			if hum and World.now() > hopAt then
+				hopAt = World.now() + 0.5
+				hum.Jump = true
+			end
+		end
+		local start = World.now() + (scene.warm or 0)
+		K.began, rec0 = start, start
+		local lastAt = nil
+		h.service("RunService"):BindToRenderStep("IngameHands", 100, function(dt)
+			local t = World.now() - start
+			hands(dt)
+			local r = body()
+			if r and World.wish.Magnitude > 0.1 then
+				-- (a hand on the mouse: the look goes where you go, unhurried)
+				local w = World.wish
+				local yaw = camYaw()
+				World.cam.turn = math.clamp(turnTo(yaw, math.atan2(-w.X, -w.Z)) * 2.2, -3, 3)
+				local at = r.CFrame.Position
+				local went = if lastAt then V3.new(at.X - lastAt.X, 0, at.Z - lastAt.Z).Magnitude else 1
+				stuck = if went < 4 * dt then stuck + dt else 0
+				if stuck > 0.12 then
+					hop()
+				end
+				lastAt = at
+			end
+			if X.presser and World.now() - pulledAt > 0.55 then
+				pulledAt = World.now()
+				h.vtask.spawn(h.press, "Press")
+			end
+			if Childhood.now then
+				walked += dt
+				filmed += if X.filming then dt else 0
+			end
+			if scene.step then
+				scene.step(K, t, dt, X, hop)
+			end
+		end)
+		while World.now() < start + seconds and (Childhood.now or World.now() < (K.overAt or math.huge)) do
+			if not Childhood.now and not K.overAt then
+				K.overAt = World.now() + (scene.tail or 4)
+				say(string.format("the walk is over after %.1f s, %.1f of them filmed; the life keeps: ", walked, filmed) .. serde.encode("json", life.kid or {}))
+			end
+			h.wait(0.1)
+			if not Childhood.now and not K.overAt then
+				K.overAt = World.now() + (scene.tail or 4)
+				say(string.format("the walk is over after %.1f s, %.1f of them filmed; the life keeps: ", walked, filmed) .. serde.encode("json", life.kid or {}))
+			end
+		end
+		seconds = math.min(seconds, World.now() - start)
+		return
 	end
 	h.call("hwWalk", { on = true })
 	h.wait(1)
@@ -952,6 +1132,12 @@ World.Rig.run(h, function()
 		h.wait(0.25)
 	end
 end, nil, 900)
+if not rec0 then
+	for _, e in h.errors do
+		print("  error: " .. string.sub(tostring(e), 1, 900))
+	end
+	error("the scene never began", 0)
+end
 
 if cap and not scene.tour then
 	local sounds = {}
@@ -971,6 +1157,9 @@ if cap and not scene.tour then
 	say(string.format("%d pictures, %.1f MB of parts, %d shapes (%d triangles), %d screens, %d sounds", shots, r.bytes / 1e6, r.shapes, r.tris, #huds, #sounds))
 	for k, v in cap.missed do
 		print("  not drawn:", k, v)
+	end
+	if view.n > 0 then
+		say(string.format("the one you hit: %d%% of it to see on average; half of it or more in %d of %d pictures, next to nothing in %d%s", 100 * view.sum / view.n, view.good, view.n, view.gone, if view.worst[1] then " (at " .. table.concat(view.worst, ", ") .. " s)" else ""))
 	end
 end
 if process.env.PROFILE then

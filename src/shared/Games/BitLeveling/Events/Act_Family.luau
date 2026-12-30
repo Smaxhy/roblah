@@ -3,7 +3,7 @@
 
 	THE DO TAB'S FAMILY CARDS (weight 0, opened by Activities_Life.luau): the family restaurant,
 	a family trip, sibling game night, a grandparent's house, the holidays, a reunion.
-	FAMILY EVENTS BY AGE (the year's own cards): meeting a grandparent (or being raised by one),
+	FAMILY EVENTS BY AGE (the year's own cards): six small ones for the years before you walk (fam_tiny_), meeting a grandparent (or being raised by one),
 	sibling rivalry, the summer trip, a grandparent's lesson and their first-Gate story, asking
 	for a pet, moving out, parents retiring.
 	SCENES WITH SOMEONE (`social`, weight 0): what "Spend the day together" opens in the people
@@ -63,6 +63,43 @@ return {
 	{ id = "fam_gran_home", title = "Grandmother's House", text = "Your grandmother's apartment is small, warm, and full of photos.", weight = 1, always = true, once = true,
 		when = { flags = { "origin_gran" }, noRelation = "grandparent", maxAge = 4 },
 		result = { [MP] = 1, addRelation = { kind = "grandparent", bond = 80, age = { 56, 64 } }, log = "Your grandmother sang you to sleep every night." } },
+	-- (the years before you walk anywhere: who's at home. One place a year, so it's as often one of these as a puddle)
+	{ id = "fam_tiny_shoulders", title = "On {father}'s Shoulders", text = "From up here you can see everything: the market, the tram, and a small blue light at the end of the street that nobody goes near.", weight = 20, once = true,
+		when = { hasRelation = "father", minAge = 2, maxAge = 4 },
+		choices = {
+			{ label = "Point at the light", result = { [MP] = 1, relationBond = { kind = "father", amount = 5 }, log = "'That's a Gate,' says {father}. 'We go the other way.' You looked back at it until the corner." } },
+			{ label = "Steer by the ears", result = { charisma = 1, relationBond = { kind = "father", amount = 6 }, log = "Left ear, left. Right ear, right. {father} walked into a lamp post." } },
+		} },
+	{ id = "fam_tiny_song", title = "The Siren Song", text = "Some nights a siren goes, far away. {mother} always sings the same song over it, a bit louder than the siren.", weight = 20, once = true,
+		when = { hasRelation = "mother", minAge = 2, maxAge = 4 },
+		choices = {
+			{ label = "Sing it too", result = { charisma = 1, relationBond = { kind = "mother", amount = 6 }, log = "You only know one word of it. You sang that one very loud." } },
+			{ label = "Ask what the siren wants", result = { intelligence = 1, relationBond = { kind = "mother", amount = 5 }, log = "'It wants everybody to go inside,' says {mother}. 'And look. We're inside.'" } },
+		} },
+	{ id = "fam_tiny_bed", title = "Under the Bed", text = "There's a monster under your bed. {father} has gone in after it with a slipper.", weight = 20, once = true,
+		when = { hasRelation = "father", minAge = 3, maxAge = 4 },
+		choices = {
+			{ label = "Go in and help", result = { strength = 1, relationBond = { kind = "father", amount = 6 }, log = "It was a sock. You both agreed that it was a big one." } },
+			{ label = "Hold the light", result = { [MP] = 1, relationBond = { kind = "father", amount = 5 }, log = "You held it with both hands and didn't drop it once. {father} says every team needs one of you." } },
+		} },
+	{ id = "fam_tiny_window", title = "The Last Tram", text = "{mother} works late. You're allowed to stay up until the last tram, if you stand at the window and don't blink.", weight = 20, once = true,
+		when = { hasRelation = "mother", minAge = 3, maxAge = 4 },
+		choices = {
+			{ label = "Wave until she sees", result = { [MP] = 1, relationBond = { kind = "mother", amount = 6 }, log = "She waved back with her whole bag. Somebody's dinner fell out." } },
+			{ label = "Hide behind the door", result = { agility = 1, relationBond = { kind = "mother", amount = 5 }, log = "You jumped out. She screamed. You were both very happy with that." } },
+		} },
+	{ id = "fam_tiny_tower", title = "The Tallest Tower", text = "{sibling} has built a tower of everything in the kitchen. 'Don't touch it,' says {sibling}. 'Don't even breathe.'", weight = 20, once = true,
+		when = { hasRelation = "sibling", minAge = 2, maxAge = 4 },
+		choices = {
+			{ label = "Touch it", result = { luck = 1, relationBond = { kind = "sibling", amount = 2 }, log = "It took four seconds to fall and an hour to pick up. {sibling} still talks about it." } },
+			{ label = "Hand up a cup", result = { agility = 1, relationBond = { kind = "sibling", amount = 6 }, log = "'...All right,' says {sibling}. 'You can be the crane.' It reached the lamp." } },
+		} },
+	{ id = "fam_tiny_soup", title = "Stir It Slowly", text = "{grandparent} puts you on a chair by the stove and gives you the long spoon. This is an important job.", weight = 20, once = true,
+		when = { hasRelation = "grandparent", minAge = 2, maxAge = 4 },
+		choices = {
+			{ label = "Stir it slowly", result = { [MP] = 1, relationBond = { kind = "grandparent", amount = 6 }, log = "You stirred until your arm went to sleep. {grandparent} told everybody that you made it." } },
+			{ label = "Put something in it", result = { luck = 1, relationBond = { kind = "grandparent", amount = 5 }, log = "It was a button. {grandparent} ate around it and said it needed salt." } },
+		} },
 	{ id = "fam_gran_meet", title = "Grandparent Moves Nearby", text = "A taxi stops two streets away and your grandparent gets out with one suitcase, a rice cooker and a bag of sweets with your name on it. 'I'm not here to be looked after,' they tell your parents. 'I'm here to keep an eye on this one.' They point at you.", weight = 1, always = true, once = true,
 		when = { minAge = 3, maxAge = 10, noRelation = "grandparent", notFlags = { "origin_gran", "vx_nogran" }, chance = 0.3 },
 		result = { charisma = 1, addRelation = { kind = "grandparent", bond = 60, age = { 56, 66 } }, log = "Sundays are theirs now: sweets in the left pocket, questions about school in the right. You've learned to answer the questions first." } },

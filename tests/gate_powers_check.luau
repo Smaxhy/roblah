@@ -466,7 +466,11 @@ power("glass", function(v)
 	local was, took = X.moment(player, rig.life), X.struck(player, rig.life, m, 100)
 	G.start(inst, player)
 	give("glass")
-	return near(X.moment(player, rig.life) - was, v, 0.001) and near(X.struck(player, rig.life, m, 100), took * 1.25, 1.5), "" -- (their weapon may harden a hundredth with every blow they take)
+	local more, now = X.moment(player, rig.life) - was, X.struck(player, rig.life, m, 100)
+	-- (a Fighter's Fury takes a hundredth off with every blow they are dealt: without the power, one before and one after)
+	G.stop(player)
+	took = (took + X.struck(player, rig.life, m, 100)) / 2
+	return near(more, v, 0.001) and near(now, took * 1.25, 0.5), string.format("%.3f harder; %.1f taken, %.1f without it", more, now, took)
 end)
 power("fast", function(v)
 	local w = H.walking[player]
@@ -517,25 +521,25 @@ do
 	begin(5)
 	clock(9.2)
 	check(not G.waiting(inst) and G.view(player).open ~= nil, "the first hall waits nine seconds at most")
-	-- a first Gate
+	-- a life's second Gate, the first with powers in it (DungeonFirst.FROM)
 	G.stop(player)
 	inst = gate(1)
-	inst.maiden = true
+	inst.fresh = 2
 	G.start(inst, player)
 	local none = G.view(player).open
 	G.cleared(inst, inst.rooms[1], { player })
 	local first = G.view(player).open
 	G.pick(player, 1)
-	G.cleared(inst, inst.rooms[2], { player })
-	check(none == nil and first ~= nil and G.view(player).open == nil, "a life's first Gate: one, after its first hall")
+	check(none == nil and first ~= nil and G.view(player).open == nil, "a life's second Gate asks nothing on the way in: its first power comes with a hall behind them")
 	G.stop(player)
 	inst = gate(1)
-	inst.maiden, inst.lesson = true, { at = 1 }
+	inst.fresh, inst.lesson = 2, { at = 1, stone = {}, who = { [player] = true } }
 	G.start(inst, player)
 	G.cleared(inst, inst.rooms[1], { player })
 	local busy = G.view(player).open
-	G.cleared(inst, inst.rooms[2], { player })
-	check(busy == nil and G.view(player).open ~= nil, "and where that hall opens a move: after the next one, not on top of it")
+	inst.lesson.stone = nil
+	clock(2.4)
+	check(busy == nil and G.view(player).open ~= nil, "and where that hall opens a move: once it has been tried on the stone one, not on top of it")
 	-- the boss's answer
 	local hp = {}
 	for _, id in { "easy", "medium", "hard", "extreme" } do

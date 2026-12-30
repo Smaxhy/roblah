@@ -197,8 +197,8 @@ local function deep(o: any): (any, number, number) -> ()
 				K.downAt = K.downAt or t
 				if t > K.downAt + 5 and not K.chose then
 					K.chose = true
-					local r = K.h.call("lifeTalk", { key = "ga:" .. inst.id, n = FIN })
-					print(string.format("  %5.1f s  the end: %s", t, tostring(r and r.ok)))
+					-- (the button itself, as a hand would)
+					print(string.format("  %5.1f s  the end: %s", t, tostring(K.h.press("Answer" .. (1 + FIN)))))
 				end
 				return
 			end
@@ -244,12 +244,13 @@ O.getaway_c = {
 	step = deep({ hall = 5, weak = 0.03 }),
 }
 -- its den, from the last door
+-- (WEAK=0.12 SECS=60: over in no time, to look at how it ends)
 O.getaway_b = {
-	seconds = 110, fps = 4, seed = 5, warm = 0.5,
+	seconds = tonumber(process.env.SECS) or 110, fps = 4, seed = 5, warm = 0.5,
 	hunter = { first = "Remy", class = process.env.CLASS or "fighter", preset = "typicalB", age = 24 },
 	place = { setup = card("den", true) },
 	camera = { zoom = 14, pitch = -11 },
 	timeline = {},
-	step = deep({ weak = 0.02 }),
+	step = deep({ weak = tonumber(process.env.WEAK) or 0.02 }),
 }
 return O

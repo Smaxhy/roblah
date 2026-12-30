@@ -687,6 +687,16 @@ function CombatWorld.clear()
 	end
 end
 
+-- is a blow marked on the floor where you stand, or a few steps from it? (UI/FirstTips: said while there is one to see)
+function CombatWorld.markNear(at: Vector3, steps: number?): boolean
+	for _, t in telegraphs do
+		if not t.done and t.source ~= "ally" and (Vector3.new(t.center.X, at.Y, t.center.Z) - at).Magnitude < t.reach + (steps or 6) then
+			return true
+		end
+	end
+	return false
+end
+
 -- how many of each it is showing (tests)
 function CombatWorld.count(): (number, number, boolean)
 	local t = 0

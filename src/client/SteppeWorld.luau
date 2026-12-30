@@ -142,6 +142,7 @@ function World.make(s: any, mat: Enum.Material): any
 		return nil
 	end
 	worked += 1
+	MeshTry.both(part)
 	part:SetAttribute("Mid", mid)
 	part.Material = mat
 	return part

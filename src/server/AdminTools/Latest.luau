@@ -15,6 +15,8 @@
 	         (act = 2: The Debt, the same four)
 	         (Games/BitLeveling/MeasureArc, HunterLive/Measure)
 	carnival the Night Carnival's story: the card it stands at, or the card of one of its two Gates (Games/BitLeveling/Carnival)
+	childhood  one of the three walked moments of a childhood, for a life of any age (Games/BitLeveling/Childhood,
+	         HunterLive/Childhood)
 	gotAway  the one that got away: its first coming, its signs, its strike, its card and its den (HunterLive/GotAway)
 	down     you go down, or whoever stands nearest does: the clock, the ring, and being helped up (HunterLive/Downed)
 	The stories you play and the glowing cards are ordinary cards: `catalog` lists them, and the menu
@@ -351,6 +353,32 @@ function Latest.new(env: any): any
 			return err
 		end
 		return nil, "The card is waiting in your life: " .. card.title .. "."
+	end
+
+	-- a moment of a childhood, walked: at five, eight or eleven, whichever street. A grown life remembers it
+	L.tests.childhood = true
+	function ops.childhood(who: any, a: any): (string?, string?)
+		local kid, life = sim.pack.childhood, who.data.life
+		if not kid then
+			return "This game has no childhood to walk."
+		elseif life.run then
+			return "They're on an expedition."
+		end
+		local list = kid.plays[tostring(a.moment or "siren")] or kid.plays.siren
+		local play = list[math.clamp(math.floor(tonumber(a.v) or 1), 1, #list)]
+		env.clearBusy(life)
+		life.queue = {}
+		local k = kid.state(life)
+		k.seen, k.did[play.moment] = nil, nil
+		k.again = a.ask == true or nil
+		if life.history then
+			life.history[play.id] = nil
+		end
+		local report, err = sim:forceEvent(life, play.id)
+		if not report then
+			return err
+		end
+		return nil, "It begins on your life screen" .. (if live(who) then ": press LIFE." else ".")
 	end
 
 	-- the one that got away (HunterLive/GotAway): a Gate where it comes at once, or its cards. id: which of the

@@ -2369,6 +2369,12 @@ function Battle.threat(odds: number): any
 	return { level = 5, word = "Hopeless", line = THREAT[5][3], odds = odds }
 end
 
+-- (a level said straight out: a fight somebody measured, not one that is reckoned from the card's own numbers)
+function Battle.threatAt(level: number): any
+	local n = math.clamp(math.floor(level + 0.5), 1, #THREAT)
+	return { level = n, word = THREAT[n][2], line = THREAT[n][3] }
+end
+
 function Battle.checkpointLine(b: any, def: any): string
 	if b.checkpoint == "start" then
 		return if b.stages and b.stages[b.stage].kind ~= "boss" then "The Gate is open in front of you." else (def.name .. " is waiting.")

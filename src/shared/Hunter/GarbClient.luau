@@ -175,7 +175,7 @@ local function toPart(em: any): any
 		C.why = tostring(part)
 		return nil
 	end
-	return part
+	return MeshTry.both(part)
 end
 local built, lost = 0, 0
 local fullAt = -math.huge -- (when there was last no room for one more, after every try)
@@ -289,7 +289,7 @@ local function template(mesh: string, tint: string?, base: Color3?, level: numbe
 	else
 		local m = missed[key] or { n = 0, at = 0 }
 		m.n += 1
-		m.at = os.clock() + (C.AGAIN[m.n] or math.huge)
+		m.at = os.clock() + (C.AGAIN[m.n] or C.AGAIN[#C.AGAIN]) -- (never given up on: a sleeve stayed away for good)
 		missed[key] = m
 	end
 	return part
@@ -679,8 +679,8 @@ end
 
 --[[ what somebody still lacks once every piece was tried:
 	late     data that's on its way: they wait for all of it
-	spent    no room for more meshes just now, and it would show (a limb, the hair, the face, or more
-	         than one piece in twelve. A buckle alone keeps nobody in the simple shape)
+	spent    no room for more meshes just now, and it would show (a limb, the hair, the face, a sleeve
+	         or a plate, or more than one piece in twelve. A buckle alone keeps nobody in the simple shape)
 	again    when the first of it is tried once more ]]
 local function lacks(fig: any): (boolean, boolean, number?)
 	local all, gone, shows, late, again = 0, 0, false, false, nil :: number?
@@ -696,6 +696,10 @@ local function lacks(fig: any): (boolean, boolean, number?)
 				late = true
 			elseif p:GetAttribute("GarbBody") or p:GetAttribute("Face") or p.Name == "HairShell" then
 				shows = true
+			else
+				-- (nor a sleeve or a plate: anything as big as a hand's breadth of a limb leaves a hole you see)
+				local s = p.Size
+				if s.X * s.Y * s.Z / math.max(1e-6, math.min(s.X, s.Y, s.Z)) >= 1 then shows = true end
 			end
 			if m and m.at < math.huge then
 				again = math.min(again or math.huge, m.at)

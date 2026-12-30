@@ -368,6 +368,14 @@ Rig.run("ways_on_check", { hunters = { { "Hana", 501, 3, "fighter" } }, maxSecon
 			continue
 		end
 		check(hana.session.wayOn == nil and #t.named("WayMark") >= 1, string.format("%s (%s): its sign stands inside the way in", id, WaysOn.words(id, w.who and w.who.name)))
+		-- (what the plate at the top right goes by. The mark for the way through the halls wrote over it once, and it said NIL)
+		wait(1)
+		local views = t.fxTo(p, "dungeon", since)
+		local told = nil
+		for _, v in views do
+			told = if type(v.dungeon) == "table" then v.dungeon else told
+		end
+		check(told and type(told.way) == "table" and type(told.way.name) == "string", "    the plate knows what it was picked for", told and tostring(told.way and told.way.name))
 		-- (the first hall wakes)
 		local r1 = inst.rooms[1]
 		for _ = 1, 40 do

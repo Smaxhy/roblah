@@ -140,7 +140,7 @@ local function mesh(b: any): (any, Vector3?)
 	pcall(function()
 		em:Destroy()
 	end)
-	return part, mid
+	return MeshTry.both(part), mid
 end
 
 -- ── a tile ────────────────────────────────────────────────────────────────────

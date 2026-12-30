@@ -297,6 +297,9 @@ local function build(assets: any, name: string): MeshPart?
 	-- (the editable mesh stays: it is what the part draws, and all of them together are under 700 triangles)
 	table.insert(alive, em)
 	local p = assets:CreateMeshPartAsync((Content :: any).fromObject(em), { CollisionFidelity = Enum.CollisionFidelity.Box, RenderFidelity = Enum.RenderFidelity.Performance })
+	pcall(function()
+		(p :: any).DoubleSided = true -- (Hunter/MeshTry.both)
+	end)
 	p.Name = "FxPart"
 	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
 	p.Material = Enum.Material.SmoothPlastic

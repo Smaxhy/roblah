@@ -997,7 +997,7 @@ function CombatHud:setDungeon(d: any, silent: boolean?)
 	end
 	if state ~= was then
 		if state == "enter" then
-			self:moment({ title = d.title or (rankWord .. "GATE"), sub = rankWord .. (KIND_WORD[d.kind or "raid"] or "RAID") .. (if d.danger then "  ·  HIGH-DANGER" else "") .. (if d.objective then "  ·  " .. d.objective else ""), color = if d.kind == "red" or d.danger then K.danger else C.accentHi, hold = 2.4 })
+			self:moment({ title = d.title or (rankWord .. "GATE"), sub = rankWord .. (KIND_WORD[d.kind or "raid"] or "RAID") .. (if d.danger then "  ·  HIGH-DANGER" else "") .. (if d.objective then "  ·  " .. self:keyed(d.objective) else ""), color = if d.kind == "red" or d.danger then K.danger else C.accentHi, hold = 2.4 })
 		elseif state == "cleared" then
 			local room = d.room
 			self:moment({ title = "ROOM CLEARED", sub = if room and room.count and room.index and room.index < room.count then string.format("%d of %d. The way on is open.", room.index, room.count) else "The way on is open.", color = K.heal, hold = 1.8 })
@@ -1118,7 +1118,7 @@ function CombatHud:paintTracker()
 		end
 		-- (this run's twist, under the objective while the Gate is being walked)
 		local twistLine = if type(d.twists) == "string" and d.twists ~= "" and d.state ~= "won" and d.state ~= "lost" then d.twists else nil
-		self.objective.Text = tostring(d.objective or "") .. (if twistLine then "\n" .. twistLine else "")
+		self.objective.Text = self:keyed(tostring(d.objective or "")) .. (if twistLine then "\n" .. twistLine else "")
 		self.objective.Visible = (d.objective ~= nil and d.objective ~= "") or twistLine ~= nil
 		local inside = d.state ~= "won" and d.state ~= "lost" and d.state ~= "fled"
 		local wood = type(d.forest) == "table" and inside and d.forest or nil
@@ -1272,7 +1272,8 @@ function CombatHud:buildBoss()
 	local y = if wide then self.m - 4 else self.m + 112
 	local f = new("Frame", { Name = "Boss", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, y), Size = UDim2.fromOffset(w, 56), Visible = false, Parent = self.root })
 	new("Frame", { Name = "Shade", BackgroundColor3 = C.shade, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, -6), Size = UDim2.new(1.2, 0, 1, 12), ZIndex = 0, Parent = f }, {
-		new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.22, 0.6), NumberSequenceKeypoint.new(0.78, 0.6), NumberSequenceKeypoint.new(1, 1) }) }),
+		-- (as dark at the two ends of the bar as in its middle: what to do about it stands at the left end, and was gray on a lit floor)
+		new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.08, 0.45), NumberSequenceKeypoint.new(0.92, 0.45), NumberSequenceKeypoint.new(1, 1) }) }),
 	})
 	self.bossName = label({ Name = "Name", Position = UDim2.fromOffset(0, 0), Size = UDim2.new(0.66, 0, 0, 19), FontFace = F.title, TextSize = if wide then 17 else 14, TextStrokeTransparency = 0.55, TextTruncate = Enum.TextTruncate.AtEnd, Parent = f })
 	self.bossHp = label({ Name = "Value", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 1), Size = UDim2.new(0.3, 0, 0, 18), FontFace = F.title, TextSize = 14, TextColor3 = C.text, TextStrokeTransparency = 0.55, TextXAlignment = Enum.TextXAlignment.Right, Parent = f })
@@ -1280,9 +1281,9 @@ function CombatHud:buildBoss()
 	self.breakTrack = new("Frame", { Name = "Guard", BorderSizePixel = 0, BackgroundColor3 = C.shade, BackgroundTransparency = 0.35, Size = UDim2.new(1, 0, 0, 4), Position = UDim2.fromOffset(0, 35), Visible = false, Parent = f }, { Kit.round() })
 	self.breakFill = new("Frame", { Name = "Progress", BorderSizePixel = 0, BackgroundColor3 = K.warn, Size = UDim2.fromScale(0, 1), Parent = self.breakTrack }, { Kit.round() })
 	self.bossTicks = new("Frame", { Name = "Ticks", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 4, Parent = self.bossBar.line })
-	self.bossTitle = label({ Name = "Title", Position = UDim2.fromOffset(0, 41), Size = UDim2.new(0.66, 0, 0, 16), FontFace = F.uiMedium, TextSize = if self.wide then 13 else 12, TextColor3 = C.sub, TextStrokeTransparency = 0.6, TextTruncate = Enum.TextTruncate.AtEnd, Parent = f })
+	self.bossTitle = label({ Name = "Title", Position = UDim2.fromOffset(0, 41), Size = UDim2.new(0.66, 0, 0, 16), FontFace = F.uiBold, TextSize = if self.wide then 14 else 13, TextColor3 = C.text, TextStrokeTransparency = 0.45, TextTruncate = Enum.TextTruncate.AtEnd, Parent = f })
 	local phases = new("Frame", { Name = "Phases", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 41), Size = UDim2.new(0.4, 0, 0, 16), BackgroundTransparency = 1, Parent = f }, { Kit.list(1, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Center) })
-	self.bossPhaseLabel = label({ Name = "PhaseLabel", Size = UDim2.fromOffset(0, 16), AutomaticSize = Enum.AutomaticSize.X, FontFace = F.displayMed, TextSize = if self.wide then 13 else 12, TextColor3 = C.sub, TextStrokeTransparency = 0.6, LayoutOrder = 0, Parent = phases })
+	self.bossPhaseLabel = label({ Name = "PhaseLabel", Size = UDim2.fromOffset(0, 16), AutomaticSize = Enum.AutomaticSize.X, FontFace = F.displayMed, TextSize = if self.wide then 13 else 12, TextColor3 = C.text, TextStrokeTransparency = 0.45, LayoutOrder = 0, Parent = phases })
 	self.bossPhases = phases
 	-- THE SHOUT (the Measure's last stage): in the place of its bar, what ends it. Its own bar is a gray line then
 	local shout = new("Frame", { Name = "Shout", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 29), Size = UDim2.new(1, 0, 0, 35), Visible = false, Parent = f })
@@ -2620,17 +2621,28 @@ end
 CombatHud.STALE = { line = 3.5, voice = 12, most = 4 }
 local function voice(d: any): boolean
 	local who = tostring(d.who or "")
-	return who ~= "" and d.tone ~= "info" and string.sub(who, 1, 5) ~= "Wave "
+	return d.keep == true or (who ~= "" and d.tone ~= "info" and string.sub(who, 1, 5) ~= "Wave ")
 end
 -- (while the first fight's lesson is up, UI/FirstTips, a tip of the Gate's own waits: one thing to learn at a time)
 local function lessonWaits(self: any, d: any): boolean
 	return self.lessonTop ~= nil and self.lessonTop() ~= nil and not voice(d) and d.tone ~= "danger" and d.tone ~= "boss"
 end
+-- ({E} in a line: the player's own key for that slot; on a phone, where no button has a letter, the button's name)
+CombatHud.SLOT_NAME = { E = "MOVE", R = "POWER", T = "GUARD", G = "ULTIMATE" }
+function CombatHud:keyed(text: string): string
+	return (string.gsub(text, "{([ERTG])}", function(slot: string): string
+		local key = (CombatHud.BINDS[self.input] or {})[slot]
+		return if self.touch or type(key) ~= "string" or key == "" then CombatHud.SLOT_NAME[slot] else key
+	end))
+end
 function CombatHud:say(d: any)
 	local sp, text = self.spoken, tostring(d.line or "")
 	self.saying = self.saying or {}
-	if not sp and lessonWaits(self, d) then
-		if not d.minor then
+	-- (the results are up: a line stood behind their plate with only its two ends to see. What the Gate itself has to say
+	-- is on the plate; somebody's own words wait until it is closed)
+	local results = self.s.summary ~= nil
+	if results or (not sp and lessonWaits(self, d)) then
+		if not d.minor and (not results or voice(d)) then
 			table.insert(self.saying, { d = d, at = self.clock })
 			if #self.saying > CombatHud.STALE.most then
 				table.remove(self.saying, 1)
@@ -2687,7 +2699,7 @@ end
 -- (the next of what waits, when the one showing has been read)
 function CombatHud:sayNext()
 	local list, sp = self.saying, self.spoken
-	if not list or #list == 0 or (sp and (sp.age < sp.read or not sp.frame.Visible)) then
+	if not list or #list == 0 or self.s.summary ~= nil or (sp and (sp.age < sp.read or not sp.frame.Visible)) then
 		return
 	end
 	local best = nil
@@ -2732,7 +2744,7 @@ function CombatHud:speak(d: any)
 	})
 	local who = label({ Name = "Who", Text = string.upper(tostring(d.who or "")), Size = UDim2.new(1, 0, 0, 14), FontFace = F.title, TextSize = 12, TextColor3 = color:Lerp(WHITE, 0.2), TextStrokeTransparency = 0.6, TextTruncate = Enum.TextTruncate.AtEnd, LayoutOrder = 1, ZIndex = 16, Parent = f })
 	who.Visible = (d.who or "") ~= ""
-	local line = label({ Name = "Line", Text = tostring(d.line or ""), Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, FontFace = F.uiMedium, TextSize = if self.wide then 17 else 14, TextColor3 = WHITE, TextStrokeTransparency = 0.6, LayoutOrder = 2, ZIndex = 16, Parent = f })
+	local line = label({ Name = "Line", Text = self:keyed(tostring(d.line or "")), Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, FontFace = F.uiMedium, TextSize = if self.wide then 17 else 14, TextColor3 = WHITE, TextStrokeTransparency = 0.6, LayoutOrder = 2, ZIndex = 16, Parent = f })
 	local hold = math.clamp(#tostring(d.line or "") / 18, 2.2, 6)
 	self.spoken = { frame = f, who = who, line = line, age = 0, hold = hold, at = f.Position, anchor = f.AnchorPoint, over = hang.X == 0, info = tone == "info" and (d.who or "") ~= "", text = tostring(d.line or ""),
 		-- (nobody's words in a quiet tone are a lesson, said once in a life and in the middle of a fight: they were gone
@@ -2740,6 +2752,9 @@ function CombatHud:speak(d: any)
 		voice = voice(d),
 		read = if d.minor then 0 elseif tone ~= "info" then math.clamp(0.5 + #tostring(d.line or "") / 32, 1.2, 2.6) elseif (d.who or "") ~= "" then 1.2 else math.clamp(0.6 + #tostring(d.line or "") / 26, 1.8, 3.8) }
 	self:placeSaid()
+	if self.onSay then
+		self.onSay() -- (a tip beside it steps aside at once: UI/FirstTips)
+	end
 end
 function CombatHud:cardsUp(): boolean
 	if self.wide or not self.sayAt then
@@ -2748,6 +2763,7 @@ function CombatHud:cardsUp(): boolean
 	local ok, at = pcall(self.sayAt)
 	return ok and at ~= nil
 end
+CombatHud.EDGE = 146 -- (an upright phone: what the string of blows and the bonus's line take of the right edge)
 -- (never under a Gate's three power cards: they say where there is room, UI/PowerPick clear; and on an
 -- upright phone under the plate of somebody who is down, not across it)
 function CombatHud:placeSaid()
@@ -2769,7 +2785,19 @@ function CombatHud:placeSaid()
 				top = math.max(top, f.Position.Y.Offset + math.max(f.Size.Y.Offset, f.AbsoluteSize.Y) + 6)
 			end
 		end
-		at = UDim2.new(at.X.Scale, at.X.Offset, 0, math.max(top + math.max(40, sp.frame.AbsoluteSize.Y), math.floor(self.h * at.Y.Scale)))
+		local foot = math.max(top + math.max(40, sp.frame.AbsoluteSize.Y), math.floor(self.h * at.Y.Scale))
+		at = UDim2.new(at.X.Scale, at.X.Offset, 0, foot)
+		-- (that low, the right edge is the string's and the bonus's, buildCombo: it is narrower, not across them)
+		local w = math.min(self.w - self.m - 72, self.w - 2 * self.m)
+		if foot > self.h * 0.36 + 30 and foot > self.h * 0.4 + 1 and ((self.string and self.string.Visible) or (self.note and self.note.Visible)) then
+			sp.slim = true -- (and stays so while it is read)
+		end
+		if sp.slim then
+			w = self.w - 2 * self.m - CombatHud.EDGE
+		end
+		if sp.frame.Size.X.Offset ~= w then
+			sp.frame.Size = UDim2.fromOffset(w, 0)
+		end
 	end
 	-- (over the first fight's lesson, which stands over the keys)
 	local lesson = self.wide and self.lessonTop and self.lessonTop()
@@ -2798,6 +2826,7 @@ function CombatHud:hadTime(id: any): boolean
 end
 function CombatHud:summary(d: any)
 	self.s.summary = d
+	self:hush()
 	if not self.seen or self.seen.id ~= d.id then
 		self.seen = { id = d.id, at = os.clock() }
 	end
@@ -2864,7 +2893,7 @@ function CombatHud:summary(d: any)
 	local foot = new("Frame", { Name = "Foot", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 18, 1, -14), Size = UDim2.new(1, -36, 0, FOOT - 24), ZIndex = 21, Parent = whole })
 	local rank = Theme.rankIndex(d.rank)
 	label({ Name = "Title", Text = if d.kind == "duel" then (if d.state == "won" then "DUEL WON" elseif d.state == "lost" then "DUEL LOST" else "DUEL ENDED") else e[1], Position = UDim2.fromOffset(18, HEAD - 64), Size = UDim2.new(1, -36, 0, 32), FontFace = F.title, TextSize = if self.wide then 28 else 28, TextColor3 = if d.state == "won" then C.text else color:Lerp(WHITE, 0.2), LayoutOrder = 1, ZIndex = 23, Parent = whole })
-	label({ Name = "Where", Text = string.format("%s%s", if rank then RANKS[rank] .. "-RANK  ·  " else "", string.upper(HunterUi.gateName(d.title or (KIND_WORD[d.kind or "raid"] or "GATE")))), Position = UDim2.fromOffset(18, HEAD - 30), Size = UDim2.new(1, -36, 0, 16), FontFace = F.title, TextSize = 12, TextColor3 = if rank then Theme.rankColors[rank]:Lerp(WHITE, 0.3) else C.sub, LayoutOrder = 2, ZIndex = 23, Parent = whole })
+	label({ Name = "Where", Text = string.format("%s%s", if rank then RANKS[rank] .. "-RANK  ·  " else "", string.upper(HunterUi.gateName(d.title or (KIND_WORD[d.kind or "raid"] or "GATE")))), Position = UDim2.fromOffset(18, HEAD - 30), Size = UDim2.new(1, -36, 0, 16), FontFace = F.title, TextSize = 12, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = if rank then Theme.rankColors[rank]:Lerp(WHITE, 0.3) else C.sub, LayoutOrder = 2, ZIndex = 23, Parent = whole })
 	local line = if d.kind == "duel" then "" else e[2]
 	local sum = d.summary
 	if group and d.early then
@@ -2904,7 +2933,7 @@ function CombatHud:summary(d: any)
 		if not group and d.clear then
 			f.Line.Visible = false -- (GATE CLEARED says it)
 		end
-		self.haul = HaulCard.make(f, d.clear or { haul = d.got }, { wide = self.wide, z = 21, order = 4, most = if self.h < 520 then 4 else 6 })
+		self.haul = HaulCard.make(f, d.clear or { haul = d.got }, { wide = self.wide, z = 21, order = 4, most = if self.h < 520 or (type(d.clear) == "table" and d.clear.few) then 4 else 6 })
 		if self.s.haulShown == d.id then
 			self.haul:finish() -- (drawn again for a new window size: not played twice)
 		end
@@ -3322,6 +3351,8 @@ function CombatHud:found(bag: any, words: { string }): boolean
 		for _, t in bag.texts or {} do
 			table.insert(s.words, t.text)
 		end
+		-- (what they put on you comes first; that there is more to try on, last)
+		table.insert(s.words, bag.wear)
 		if #s.words == 0 then
 			return true
 		end
@@ -3351,6 +3382,23 @@ function CombatHud:paintFound()
 	end
 	local box = new("Frame", { Name = "Found", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 5, ZIndex = 21, Parent = f }, { Kit.list(6) })
 	label({ Name = "Head", Visible = self.haul == nil, Text = "You found", Size = UDim2.new(1, 0, 0, 16), FontFace = F.uiBold, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 1, ZIndex = 21, Parent = box })
+	-- (the haul lists the rest over it: what a level put on you is one low row, its picture and its words beside it. As a
+	-- big tile it was cut in two by the two ways on)
+	if self.haul then
+		local row = new("Frame", { Name = "Gift", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 44), LayoutOrder = 2, ZIndex = 21, Parent = box })
+		local x = 0
+		for i = 1, math.min(#s.items, 2) do
+			local it = s.items[i]
+			local slot = new("Frame", { Name = "Item", BackgroundColor3 = C.panelHi, BorderSizePixel = 0, Position = UDim2.fromOffset(x, 0), Size = UDim2.fromOffset(44, 44), ZIndex = 21, Parent = row }, { Kit.corner(8) })
+			local drawn = it.gearId and pcall(function()
+				require(script.Parent.ItemPreview).item(slot, it.gearId, { size = UDim2.fromScale(1, 1), zIndex = 22, frame = false, tag = false })
+			end)
+			slot.Visible = drawn == true
+			x += if drawn then 52 else 0
+		end
+		label({ Name = "Words", Text = table.concat(s.words, "  ·  "), Position = UDim2.fromOffset(x, 0), Size = UDim2.new(1, -x, 1, 0), TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd, TextYAlignment = Enum.TextYAlignment.Center, FontFace = F.uiBold, TextSize = 14, TextColor3 = C.money, ZIndex = 21, Parent = row })
+		return
+	end
 	-- (the best of it as pictures, four at most)
 	if #s.items > 0 then
 		local row = new("Frame", { Name = "Items", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 72), LayoutOrder = 2, ZIndex = 21, Parent = box }, { Kit.list(8, Enum.FillDirection.Horizontal) })

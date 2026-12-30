@@ -152,7 +152,8 @@ KINDS.kk_ashcoat = {
 		if veil ~= (r.veil or false) then
 			r.veil = veil
 			for _, p in r.model:GetDescendants() do
-				if p:IsA("BasePart") and p.Material ~= Enum.Material.Neon then
+				-- (a block that wears its model stays hidden: given back at 0 it stood there over it for good)
+				if p:IsA("BasePart") and p.Material ~= Enum.Material.Neon and not p:GetAttribute("KitHidden") then
 					p.LocalTransparencyModifier = if veil then 0.88 else 0
 				end
 			end

@@ -3,7 +3,8 @@
 	it. One at a time, never in the way of a press, seen once per account, off in Settings > Tips.
 
 		FirstTips.start({
-			facts = () -> { life?, city, gate, near, level, points, window?, busy }   now, a few times a second
+			facts = () -> { life?, city, gate, near, level, points, window?, busy, said, taken }   now, a few times a second
+			                                  said: a line is being spoken, taken: another lesson has the hall
 			find = (name) -> GuiObject?       the thing on the screen with that name
 			seenAt = (GuiObject) -> boolean   it is still on the screen
 			key = (action) -> string?         the player's own key for it (nil: a touch screen)
@@ -12,6 +13,8 @@
 			on = () -> boolean                Settings
 		})
 		FirstTips.step()                      (its own loop calls it; tests call it by hand)
+
+	ONE VOICE AT A TIME: a tip waits while a line is spoken, and steps aside while one is (its time stands still).
 
 	A line goes when what it asks for is done, by its X, or after a while. The skill tree's own hint
 	(ProgressionPanel) is the one for a first point inside the tree.
@@ -29,6 +32,7 @@ local FirstTips = {}
 FirstTips.HOLD = 22 -- seconds on the screen at most
 FirstTips.LEAST = 3 -- shown this long, it counts as seen
 FirstTips.GAP = 6 -- between two of them
+FirstTips.AFTER = 5 -- a step that waits for its moment (red on the floor) is up this long after it, to be read
 
 -- when: now's facts say it is the moment. done: what it asked for has happened.
 FirstTips.LIST = {
@@ -75,7 +79,10 @@ FirstTips.LIST = {
 		end, text = function(_, touch)
 			return if touch then "Now HEAVY: slower, and it hits much harder." else "Now right click: slower, and it hits much harder."
 		end },
-		{ at = "Do_dodge", done = function(f)
+		-- (said when there is one to see: it stood there over a floor with nothing red on it)
+		{ at = "Do_dodge", when = function(f)
+			return f.red == true
+		end, done = function(f)
 			return (f.uses.dodge or 0) >= 1
 		end, text = function(key, touch)
 			return if touch then "Red mark on the floor? DASH out of it." else string.format("Red mark on the floor? Dash out of it%s.", key("dash"))
@@ -181,7 +188,7 @@ local function put(tip: any, target: any, facts: any)
 		away(true)
 	end)
 	local arrow = new("Frame", { Name = "Arrow", BackgroundColor3 = C.text, BorderSizePixel = 0, Rotation = 45, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(12, 12), ZIndex = 3, Parent = g })
-	shown = { tip = tip, target = target, plate = plate, ring = ring, arrow = arrow, at = os.clock(), was = facts, n = n, words = words }
+	shown = { tip = tip, target = target, plate = plate, ring = ring, arrow = arrow, at = os.clock(), was = facts, n = n, words = words, waits = false }
 	FirstTips.current = tip.id
 	Motion.enter(plate, 0.94)
 	Motion.sound("alertInfo")
@@ -190,7 +197,12 @@ end
 -- (where the first fight's lesson starts, in pixels from the top: what is spoken stands over it, UI/CombatHud)
 function FirstTips.lessonTop(): number?
 	local s = shown
-	return if s and s.n and s.plate.Parent then s.plate.AbsolutePosition.Y else nil
+	return if s and s.n and s.plate.Parent and not s.waits then s.plate.AbsolutePosition.Y else nil
+end
+
+local function show(s: any)
+	local on = not s.aside and not s.waits
+	s.plate.Visible, s.ring.Visible, s.arrow.Visible = on, on and (s.n == nil or s.tip.steps[s.n] ~= nil), on
 end
 
 -- beside its target: under it, or over it when there's no room
@@ -198,10 +210,16 @@ local function sit()
 	local s = shown
 	local g = layer()
 	local screen, base = g.AbsoluteSize, g.AbsolutePosition
-	if screen.X < 120 or screen.Y < 120 then
-		return -- (the layer has no size yet, in its first frame)
-	end
 	local p, z = s.target.AbsolutePosition - base, s.target.AbsoluteSize
+	if screen.X < 120 or screen.Y < 120 or z.X < 4 then
+		-- (the layer has no size yet, in its first frame, or its button hasn't: nothing shows in the corner till then)
+		s.unset = true
+		s.plate.Visible, s.ring.Visible, s.arrow.Visible = false, false, false
+		return
+	elseif s.unset then
+		s.unset = nil
+		show(s)
+	end
 	local w = math.min(if s.n then 400 else 420, screen.X - 24)
 	local h = if w < 400 then 54 else 38
 	local under = p.Y + z.Y + 14 + h < screen.Y - 8 and p.Y < screen.Y * 0.5
@@ -224,7 +242,7 @@ local function sit()
 			near = p.Y - y < 24
 		end
 	end
-	s.arrow.Visible = near
+	s.arrow.Visible = near and not s.waits
 	s.plate.AnchorPoint = Vector2.new(0, if under then 0 else 1)
 	s.plate.Position = UDim2.fromOffset(x, y)
 	s.plate.Size = UDim2.fromOffset(w, 0)
@@ -245,6 +263,22 @@ function FirstTips.step()
 	f.uses = f.uses or {}
 	local s = shown
 	if s then
+		-- (somebody speaks: it is out of the way until they are done)
+		if (f.said == true) ~= (s.aside ~= nil) then
+			if f.said then
+				s.aside = os.clock()
+			else
+				s.at += os.clock() - s.aside
+				s.aside = nil
+			end
+			show(s)
+		end
+		if s.aside then
+			if f.taken or f.busy or (s.n and not f.gate) then
+				away(false)
+			end
+			return
+		end
 		local up = os.clock() - s.at
 		local fits = not f.busy and (f.window == nil or f.window == s.tip.inWindow)
 		if s.n then
@@ -262,6 +296,21 @@ function FirstTips.step()
 				Motion.enter(s.plate, 0.94)
 				s.ring.Visible = step ~= nil
 			end
+			-- (one that waits for its moment: hidden until it comes, and a few seconds more, to be read)
+			if step and step.when and step.when(f) then
+				s.whenAt = os.clock()
+			end
+			local waits = step ~= nil and step.when ~= nil and os.clock() - (s.whenAt or -100) > FirstTips.AFTER
+			if waits ~= s.waits then
+				s.waits = waits
+				show(s)
+				if not waits then
+					Motion.enter(s.plate, 0.94)
+				end
+			end
+			if waits then
+				s.at = os.clock()
+			end
 			if not step then
 				if up > 1.8 and not ran then
 					away(true)
@@ -270,7 +319,7 @@ function FirstTips.step()
 			end
 			local t = env.find(step.at)
 			s.target = t or s.target
-			if not f.gate or f.busy or f.window ~= nil or not s.target.Parent then
+			if not f.gate or f.busy or f.taken or f.window ~= nil or not s.target.Parent then
 				away(false) -- (not learned yet: it goes on in the next fight)
 			elseif up > FirstTips.HOLD then
 				away(true)
@@ -290,7 +339,7 @@ function FirstTips.step()
 		end
 		return
 	end
-	if f.busy or os.clock() < freeAt then
+	if f.busy or f.said or f.taken or os.clock() < freeAt then
 		return
 	end
 	for _, tip in FirstTips.LIST do

@@ -469,7 +469,7 @@ function Notices.waiting(): number
 end
 
 -- ── gains: gathered, said once ──
--- { money? (won), xp?, shards?, crystals?, potion?, item? = { name, gearId, sold }, level?, points?, text? }
+-- { money? (won), xp?, shards?, crystals?, potion?, item? = { name, gearId, sold }, level?, points?, outfits?, pieces?, text? }
 local NUMBERS = { "money", "xp", "shards", "crystals", "potion" }
 function Notices.gain(g: any)
 	local b: any = bag or { first = clock(), items = {}, texts = {}, fought = false }
@@ -490,6 +490,8 @@ function Notices.gain(g: any)
 	if type(g.item) == "table" then
 		table.insert(b.items, g.item)
 	end
+	-- (new outfits, and single pieces for one: counted together, one short line however many times it is said)
+	b.outfits, b.pieces = (b.outfits or 0) + (g.outfits or 0), (b.pieces or 0) + (g.pieces or 0)
 	if g.text and g.text ~= "" then
 		local found = nil
 		for _, t in b.texts do
@@ -504,6 +506,12 @@ function Notices.gain(g: any)
 		end
 	end
 	ensure()
+end
+-- (what each one is and gives is read there: it named them all, three dense lines over a first Gate's results)
+function Notices.wardrobe(b: any): string?
+	local n, p = b.outfits or 0, b.pieces or 0
+	return if n > 1 then string.format("%d new outfits in your Wardrobe", n) elseif n == 1 then "A new outfit in your Wardrobe"
+		elseif p > 1 then string.format("%d new things to wear in your Wardrobe", p) elseif p == 1 then "Something new to wear in your Wardrobe" else nil
 end
 function Notices.words(b: any): { string }
 	local out: { string } = {}
@@ -528,6 +536,7 @@ function Notices.words(b: any): { string }
 		end
 		table.insert(out, tostring(it.name) .. (if it.sold then " (sold)" else ""))
 	end
+	table.insert(out, Notices.wardrobe(b))
 	for _, t in b.texts do
 		table.insert(out, t.text .. (if t.count > 1 then " x" .. t.count else ""))
 	end
@@ -595,6 +604,7 @@ end
 local function sum()
 	local b = bag
 	-- (the results plate is up: they belong on it)
+	b.wear = Notices.wardrobe(b)
 	if Notices.sink then
 		local ok, took = pcall(Notices.sink, b)
 		if ok and took then
