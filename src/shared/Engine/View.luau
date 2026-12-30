@@ -240,6 +240,8 @@ function View.pending(self: any, life: any): any?
 		if plays then
 			Scenes.dress(self, life, event, v.pending)
 		end
+		-- (a moment of a childhood that is walked: Games/BitLeveling/Childhood)
+		v.pending.walk = if pack.childhood then pack.childhood.view(self, life, event) else nil
 	end
 	return v.pending
 end

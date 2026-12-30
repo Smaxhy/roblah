@@ -220,6 +220,7 @@ function LS.install(pack: any): any
 		end
 		return best
 	end
+	api.ensure = ensure -- (Childhood: the friend at five, the rival at eleven)
 
 	-- ── the deal at birth ──
 	local function relOfKind(life: any, kinds: { string }): any

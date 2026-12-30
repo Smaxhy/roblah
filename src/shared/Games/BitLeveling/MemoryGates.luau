@@ -44,6 +44,8 @@ G.SAYS = {
 	["a student with all of her books"] = { "You carried my books out. I've read them all since.", "mage" },
 	["a busker who saved the guitar first"] = { "I had the guitar, and you had me. I still owe you a song.", "healer" },
 	["a Hunter with frost in their eyebrows"] = { "I can still feel that cold. You go left, I'll go right.", "fighter" },
+	["Bo from the noodle shop"] = { "You were eight, and you carried me. Climb on. I'm joking. Mostly.", "tanker" },
+	["the boy at the bus stop"] = { "I was Pip. I'm still Pip. You said it was the 12. It wasn't the 12.", "ranger" },
 	["a Hunter in a cage"] = { "You opened the cage. I said I'd owe you one.", nil },
 }
 G.DEBT = { "I carried you out once. Let's both walk, today.", "You're heavier than you look. Stay on your feet this time.", "Somebody should keep an eye on you. I've had practice." }
@@ -172,7 +174,7 @@ function G.install(pack: any): any
 			local rel = relOf(life, x.rel)
 			local known = x.what and G.SAYS[x.what]
 			local rows = if x.came then G.AGAINS elseif x.k == "debt" then G.DEBT elseif rel or x.why then G.KNOWN else G.PLAIN
-			out.line = if known and x.k == "saved" and not x.came then known[1] else rows[x.n % #rows + 1]
+			out.line = if x.says and not x.came then x.says elseif known and x.k == "saved" and not x.came then known[1] else rows[x.n % #rows + 1]
 			out.because = if x.why then cap(x.why) .. "."
 				elseif x.k == "debt" then string.format("They carried you out of %s, %s.", x.where or "a Gate", ago)
 				else string.format("You got %s out of %s, %s.", if known and string.find(known[1], "granddad", 1, true) then "their granddad" else "them", x.where or "a Gate", ago)
