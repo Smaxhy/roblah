@@ -52,7 +52,7 @@ Kin.KINDS = {
 	coalskip = { text = "A long bug made of hot coals. Its rings light up one by one, and then all of it comes at you." },
 }
 Kin.FOES = { sky_low = "foe_plants", sky_cinder = "foe_insects" }
-Kin.HOME = { sky_low = "wild", sky_cinder = "forge" }
+Kin.HOME = { sky_low = "grove", sky_cinder = "forge" }
 Kin.TROPHY = { sky_low = { name = "gold pollen", pay = 1.2 }, sky_cinder = { name = "warm clinker", pay = 1.25 } }
 
 return Kin

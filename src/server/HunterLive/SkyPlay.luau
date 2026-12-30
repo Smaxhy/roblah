@@ -463,6 +463,16 @@ function Play.install(X: any): any
 		end
 		nest.list = {}
 	end
+	-- where the k-th of them stands: three to a group, so that you meet a few at once and not one far off
+	local function lair(I: any, k: number): (number, number)
+		local x, z = Land.spot(I.id, math.ceil(k / 3), 24)
+		local a = (I.n * 1.7 + k * 2.4) % 6.28
+		local ox, oz = x + math.cos(a) * 12, z + math.sin(a) * 12
+		if Land.within(I, ox, oz) > 9 then
+			return ox, oz
+		end
+		return x + (if k % 2 == 0 then 3 else -3), z
+	end
 	local function hatch(nest: any)
 		local I = nest.isle
 		local N = Rules.NEST
@@ -471,7 +481,7 @@ function Play.install(X: any): any
 		nest.incident = nest.incident or E.ownIncident()
 		local rank = Land.REGIONS[I.region].rank
 		for k = 1, N.n[I.top] do
-			local x, z = Land.spot(I.id, k, 14)
+			local x, z = lair(I, k)
 			local at = place(I.id, x, z, 3)
 			local ok, m = pcall(Npcs.spawnMonster, rank, at, nest.incident, kinds[(I.n + k) % #kinds + 1], true)
 			if ok and m then
@@ -734,7 +744,9 @@ function Play.install(X: any): any
 			return true, nil, Rules.QUESTS[n].name .. ": talk to " .. m.name .. "."
 		elseif to == "nest" then
 			local I = Land.BY.I06
-			X.put(p, "I06", 0, 0)
+			local x, z = Land.spot("I06", 1, 24)
+			local d = math.max(1, math.sqrt(x * x + z * z))
+			X.put(p, "I06", x - x / d * 44, z - z / d * 44, place("I06", x, z, 0))
 			local nest = P.nests.I06
 			if nest then
 				nest.back = 0

@@ -7,10 +7,10 @@ return {
 	end },
 	camera = { zoom = 21, pitch = -16 },
 	timeline = {
-		{ t = -3, look = { yaw = 100, pitch = -15, pace = 9 } },
-		{ t = 0, move = { ahead = 1, side = 0 }, long = 2.4 },
+		{ t = -3, look = { at = "foes", pitch = -15, pace = 9 } },
+		{ t = 0, move = { to = "foe", stop = 5 } },
 		{ t = 2.6, blows = 60, every = 0.38 },
-		{ t = 9, press = "Q" }, { t = 14, press = "E" }, { t = 20, press = "Q" },
+		{ t = 9, press = "Q" }, { t = 20, press = "Q" },
 	},
 	music = false,
 }
