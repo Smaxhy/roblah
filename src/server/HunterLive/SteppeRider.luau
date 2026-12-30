@@ -237,6 +237,7 @@ function SteppeRider.install(X: any): any
 		end
 		-- (what he does is all here: nothing of the common mind)
 		m.busyUntil = math.huge
+		F.set(m, at)
 		m.def.speed = D.pace.circle
 		m.baseSpeed = D.pace.circle
 		m.home = at
@@ -309,6 +310,9 @@ function SteppeRider.install(X: any): any
 	function Z.view(p: any, out: any): boolean
 		if not Z.has(p) then
 			return false
+		end
+		if Z.state == "fight" then
+			out.at = nil -- (no mark over a goal that stands before you)
 		end
 		out.objective = if Z.state == "come" then "Somebody comes up out of the water" elseif Z.two then "Two of them ride now. Never stand where their lines cross" else "The one in the water moves first. Watch it"
 		return true

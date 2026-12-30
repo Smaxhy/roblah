@@ -895,6 +895,10 @@ function World.cast(o: any, d: any, params: any, placeOnly: boolean?): (any, num
 			return
 		end
 		r.ray = stampRay
+		-- (the post under a big body, server/HunterLive/Footing, is that body's own foot: it can't stand on it)
+		if placeOnly and r.real.Name == "Footing" then
+			return
+		end
 		if not (r.query or (params and params.RespectCanCollide and r.collide)) then
 			return
 		end

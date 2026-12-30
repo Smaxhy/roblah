@@ -26,7 +26,7 @@ return {
 	place = { setup = function(K)
 		K.h.admin({ op = "steppe", to = "edge" })
 		local Z = K.HL.arcs.steppe.drover
-		Z.set(K.me, Z.mid + Vector3.new(-13, 4.5, 3), Z.mid)
+		Z.set(K.me, Z.mid + K.h.roblox.Vector3.new(-13, 4.5, 3), Z.mid)
 	end },
 	camera = { zoom = 24, pitch = -8 },
 	timeline = timeline,

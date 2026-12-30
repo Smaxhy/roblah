@@ -7,7 +7,7 @@
 		F.mark(shape, at, o, after, share?)   circle, ring, cone, line: told, then share of your Health (o.once: a
 		                                      table several marks share: it strikes nobody a second time)
 		F.strike(p, share)             F.inside(shape, at, o, pos)
-		F.face(pos) F.go(pos, speed) F.stand()     F.near() -> p?, studs       F.aim() -> p?   (each move at another)
+		F.set(m, pos) F.face(pos) F.go(pos, speed) F.stand()     F.near() -> p?, studs       F.aim() -> p?   (each move at another)
 		F.run({ from, dir, length, width, share, other? })      along a line; other: not he, something without a body
 		F.arc({ from = angle, turn = angle, radius, width, share })     round the middle
 		F.stepRuns(now, met)           met(p): he was met by a charge
@@ -123,6 +123,13 @@ function Fight.new(X: any, Z: any, P: any): any
 				root.CFrame = CFrame.lookAt(root.Position, root.Position + d)
 			end
 		end
+	end
+	-- his feet on the ground at a place: he is made standing in it up to his middle, and he is tall
+	function F.set(m: any, at: Vector3)
+		pcall(function()
+			local root = m.model.PrimaryPart
+			m.model:PivotTo(root.CFrame.Rotation + V(at.X, mid.Y + (m.hum.HipHeight or 0) + root.Size.Y / 2 + 0.05, at.Z))
+		end)
 	end
 	function F.go(to: Vector3, speed: number)
 		local m = body()

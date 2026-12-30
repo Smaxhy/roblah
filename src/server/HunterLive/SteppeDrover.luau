@@ -346,6 +346,7 @@ function SteppeDrover.install(X: any): any
 			return X.fell(q, hum)
 		end
 		m.busyUntil = math.huge
+		F.set(m, at)
 		m.def.speed, m.baseSpeed, m.home = D.pace.walk, D.pace.walk, at
 		Kit.fit(L, m, { rank = D.rank, near = who, floor = 1, times = D.hp })
 		Z.budget(m)
@@ -615,6 +616,8 @@ function SteppeDrover.install(X: any): any
 			return true
 		end
 		local out = (Z.out[p] or 0) - now
+		-- (no mark over a goal that stands before you)
+		card.at = if out > 0 then card.at else nil
 		card.sub = string.format("%s  ·  part %d of 3", D.name, Z.part)
 		if Z.state == "come" then
 			card.sub, card.objective = Land.PLACES.edge.line, "Somebody heard the bell"

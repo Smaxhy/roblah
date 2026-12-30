@@ -127,7 +127,7 @@ function View.herd(o: any): any
 	table.insert(herds, h)
 	return h
 end
-local function stepHerds(now: number)
+local function stepHerds(now: number, eye: Vector3)
 	for i = #herds, 1, -1 do
 		local h = herds[i]
 		local o = h.o
@@ -155,7 +155,9 @@ local function stepHerds(now: number)
 			y += past * 0.35 - past * past * 0.011
 			local pitch = math.sin(phase * 2) * 0.1 * (0.4 + run) - math.clamp(past * 0.012, 0, 0.7)
 			q.p.CFrame = CFrame.lookAt(at + V(0, y + (o.up or 0), 0), at + V(0, y + (o.up or 0), 0) + o.dir) * A(pitch, 0, math.sin(phase) * 0.05) * F(q.mid)
-			q.p.Transparency = 1 - (0.82 * born * (1 - math.clamp(past / 60, 0, 1)))
+			-- (one that comes right past your eyes is seen through)
+			local near = math.clamp(((eye - at).Magnitude - 9) / 26, 0.22, 1)
+			q.p.Transparency = 1 - (0.78 * born * near * (1 - math.clamp(past / 60, 0, 1)))
 			if run == 1 and past == 0 and now > (q.puff or 0) then
 				q.puff = now + 0.24 + math.random() * 0.1
 				if q.back < 10 then
@@ -449,7 +451,7 @@ function View.step(now: number, _dt: number, eye: Vector3)
 			W.want({ "ghost1", "ghost2", "ghost4", "noose", "lightgap" })
 		end
 	end
-	stepHerds(now)
+	stepHerds(now, eye)
 	stepRopes(now)
 	stepSlabs(now)
 	stepRun(now)
