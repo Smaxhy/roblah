@@ -130,14 +130,14 @@ function geometry(shape) {
 }
 // ── the parts as they are now, and the piles they are drawn in ──
 const now = new Map(); const piles = new Map(); const MAT = {};
-function pileOf(shape, kind, cast) {
-  const key = shape + kind + (cast ? 1 : 0); let p = piles.get(key); if (p) return p;
-  const g = geometry(shape).clone(); p = { n: 0, max: 0, kind, cast, shape, geo: g, mesh: null }; piles.set(key, p); return p;
+function pileOf(shape, kind, cast, round) {
+  const key = shape + kind + (cast ? 1 : 0) + (round ? 'r' : ''); let p = piles.get(key); if (p) return p;
+  const g = geometry(shape).clone(); p = { n: 0, max: 0, kind, cast, round, shape, geo: g, mesh: null }; piles.set(key, p); return p;
 }
 function grow(p, n) {
   if (p.mesh) { scene.remove(p.mesh); p.mesh.dispose(); } p.max = Math.ceil(n * 1.4) + 4; const m = p.mesh = new THREE.InstancedMesh(p.geo, MAT[p.kind] || (MAT[p.kind] = surface(p.kind)), p.max);
   for (const [k, s] of [['aCol', 3], ['aLook', 4], ['aSkin', 4], ['aMore', 4]]) { const a = new THREE.InstancedBufferAttribute(new Float32Array(p.max * s), s); a.setUsage(THREE.DynamicDrawUsage); p.geo.setAttribute(k, a); p[k] = a.array; }
-  m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); p.im = m.instanceMatrix.array; m.frustumCulled = false; m.castShadow = p.cast; m.receiveShadow = p.kind !== 'neon' && p.kind !== 'field'; m.renderOrder = p.kind === 'solid' ? 0 : p.kind === 'neon' ? 1 : 2; scene.add(m);
+  m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); p.im = m.instanceMatrix.array; m.frustumCulled = false; m.castShadow = p.cast; m.receiveShadow = p.kind !== 'neon' && p.kind !== 'field'; m.renderOrder = p.kind === 'solid' ? 0 : p.round ? .6 : p.kind === 'neon' ? 1 : 2; scene.add(m);
 }
 function replay(i) {
   const [o, n, gone] = HEAD.frames[i]; let a = o / 4; for (let k = 0; k < n; k++, a += 23) now.set(PARTS[a], a); for (let k = 0; k < gone; k++) now.delete(PARTS[a + k]);
@@ -150,7 +150,8 @@ function layParts(eye, focus) {
     const r = Math.hypot(B[a + 16], B[a + 17], B[a + 18]) / 2; ball.center.set(B[a + 4], B[a + 5], B[a + 6]); ball.radius = r;
     const seen = frustum.intersectsSphere(ball), near = Math.hypot(B[a + 4] - focus.x, B[a + 5] - focus.y, B[a + 6] - focus.z) < sunBox * 1.5 + r; if (!seen && !near) continue;
     let k = KIND[B[a + 2]]; const cl = B[a + 22]; if (k === 'solid' && cl > .02) k = 'clear'; const cast = B[a + 3] > 0 && near && k === 'solid'; if (!seen && !cast) continue;
-    const p = pileOf(B[a + 1], k, cast); (p.list || (p.list = [])).push(a);
+    const round = k !== 'solid' && r > 150; // (a place's own sky: before anything else you see through)
+    const p = pileOf(B[a + 1], k, cast, round); (p.list || (p.list = [])).push(a);
   }
   for (const p of piles.values()) {
     const l = p.list; if (!l) { if (p.mesh) p.mesh.visible = false; continue; } if (!p.mesh || l.length > p.max) grow(p, l.length);
