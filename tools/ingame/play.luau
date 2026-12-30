@@ -693,6 +693,7 @@ World.Rig.run(h, function()
 	-- (somebody who has played before: no first-time tips)
 	if not who.tips then
 		h.call("setSetting", { key = "tips", value = false })
+	end
 	-- A CHILDHOOD MOMENT (scene.child = { age, id, again? }): at home, with that card up, which is walked
 	-- (client/Childhood). The film begins as the picture comes up; the hands go where the play wants them
 	if scene.child then
