@@ -100,7 +100,7 @@ Over a tenth, those ten also reached the weapon's next step or met what it asks 
 | A class trial, an earned build in skilled hands | about half | 37 to 61%, in 4 to 5.7 minutes |
 | An island: twelve prepared, eight, seven or fewer | super hard | won 44%, 27%, 0% |
 | An island: twelve typical S-ranks | almost never | won 0% |
-| Old Bellows on a quiet day: one S-rank with a forged weapon, a Monarch, four such A-ranks | hardest of them all | won 22 of 24 in 6.6 minutes, 8 of 8 in 3.8, 8 of 8 in 4.7 |
+| Old Bellows on a quiet day: one S-rank with a forged weapon, a Monarch, four such A-ranks | hardest of them all | won 43 of 48 in 6.7 minutes, 16 of 16 in 3.7, 16 of 16 in 4.8 |
 | The Last Drover at the Edge of the Hollow Steppe: the same three | as hard | won 5 of 8 in 5.5 minutes, 8 of 8 in 4.0, 8 of 8 in 5.3 |
 
 ## A Gate is as strong as it is
@@ -229,13 +229,13 @@ A world boss, the lord of an island, an invasion's generals and the voice behind
 
 | Who | Won | Minutes | Falls |
 |---|---|---|---|
-| a good S-rank alone, forged S weapon | 7 to 8 (22 of 24) | 6.6 | 0.1 |
-| the same on Extreme | 3 | 6.8 | 0.6 |
-| a Monarch in their form (on Extreme) | 8 (6) | 3.8 (4.0) | 0 (0.2) |
-| four good A-ranks who go with his breath | 8 | 4.7 | 0.2 |
-| eight good S-ranks who play so-so | 7 | 5.1 | 7.8 |
+| a good S-rank alone, forged S weapon | 7 (21 and 22 of 24, two rounds) | 6.7 | 0.1 |
+| the same on Extreme | 3 to 4 | 6.8 to 7.8 | 0.5 |
+| a Monarch in their form (on Extreme) | 8 (6 to 8) | 3.7 (4.0) | 0 (0.1) |
+| four good A-ranks who go with his breath | 8 | 4.8 | 0.1 |
+| eight good S-ranks who play so-so | 7 to 8 | 5.5 | 7.9 |
 | a typical S-rank alone; a good B-rank; a good C-rank | 0 | (63%, 71%, 91% of him left) | 1, 0.6, 0.2 |
-| four typical A-ranks | 0 | (29% of him left after 16.7) | 7.1 |
+| four typical A-ranks | 0 to 1 | (28% of him left after 17 to 24) | 7 |
 | a good S-rank who misses one mark in five | 0 | down after 2.9 | 1 |
 | whoever stands still | 0 | down after 0.3 | 1 |
 

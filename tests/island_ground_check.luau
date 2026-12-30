@@ -437,6 +437,71 @@ for _, spec in { { "saltwind", "SaltwindIsland" }, { "jeju", "Jeju" }, { "kettle
 			end
 		end
 		check(stones >= 16 and off == 0, string.format("the %d stones of the boss's arena lie on one level", stones), off)
+		-- (between two that touch there is no gap to fall into: across every seam you walk on)
+		local seams, open = 0, {}
+		for a, q in Lava.HEXES do
+			for b, o in Lava.HEXES do
+				if b > a and q.kind == "floor" and o.kind == "floor" and math.abs(math.sqrt((q.x - o.x) ^ 2 + (q.z - o.z) ^ 2) - Lava.HEX.w) < 1 then
+					seams += 1
+					for u = 0.3, 0.7, 0.02 do
+						for w = -6, 6, 3 do
+							local x, z = q.x + (o.x - q.x) * u + (o.z - q.z) / Lava.HEX.w * w, q.z + (o.z - q.z) * u - (o.x - q.x) / Lava.HEX.w * w
+							if math.abs(land.floor(x, z) - base) > 0.5 then
+								open[a .. "-" .. b] = true
+							end
+						end
+					end
+				end
+			end
+		end
+		check(seams >= 30 and next(open) == nil, string.format("nobody falls between them: %d seams, all closed", seams), next(open))
+		-- (and whoever steps off into the lake gets out again on their own feet once he sleeps and nothing burns: from
+		-- anywhere on its bed to a broken piece, from there onto the stone it leans on)
+		local stuck, wet = {}, 0
+		for x = -152, 152, 16 do
+			for z = -280, -52, 16 do
+				local y = land.ledge(x, z)
+				if y < 246 and Lava.within(Lava.BY.kettle, x, z) > 0 then
+					wet += 1
+					local seen, out = walk({ x, z }, y), false
+					for _, q in Lava.STEPS do
+						local beside = false
+						for di = -1, 1 do
+							for dj = -1, 1 do
+								local i, j = math.round(q[1] / G) + di, math.round(q[2] / G) + dj
+								for _, h in at(i, j) do
+									beside = beside or (h < 246 and seen[i .. ":" .. j .. ":" .. math.round(h)] == true)
+								end
+							end
+						end
+						out = out or beside
+					end
+					if not out then
+						table.insert(stuck, x .. "," .. z)
+					end
+				end
+			end
+		end
+		local bad = {}
+		for k, q in Lava.STEPS do
+			local part, touch = nil, false
+			for _, p in root:GetDescendants() do
+				if p.Name == "KettleStep" and math.abs(p.CFrame.Position.X - q[1]) < 1 and math.abs(p.CFrame.Position.Z - q[2]) < 1 then
+					part = p
+				end
+			end
+			local top = part and part.CFrame.Position.Y + part.Size.Y / 2
+			-- (its middle is on no stone, and four studs further in there is one)
+			for _, o in Lava.HEXES do
+				local d = math.sqrt((o.x - q[1]) ^ 2 + (o.z - q[2]) ^ 2)
+				touch = touch or (o.kind == "floor" and d > 15 and d < 15 + math.min(part and part.Size.X or 0, part and part.Size.Z or 0) / 2)
+			end
+			if not part or not part.CanCollide or top - Lava.BY.kettle.bed > STEP or base - top > STEP or not touch then
+				table.insert(bad, tostring(k))
+			end
+		end
+		check(#bad == 0, "and six broken pieces, each half the way up to the stone it leans on", table.concat(bad, " "))
+		check(wet > 10 and #stuck == 0, string.format("the lake's bed has a way out from everywhere (%d places)", wet), #stuck .. ": " .. table.concat(stuck, " ", 1, math.min(8, #stuck)))
 	end
 	for a = 0, if Lava then -1 else 23 do
 		for r = 10, if id == "saltwind" then 92 else 84, 12 do

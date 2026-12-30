@@ -1070,14 +1070,14 @@ function Film.climbs(P: any, S: any, d: any, api: any): boolean
 	return true
 end
 
-Film.SLEEPS = 6.9
+Film.SLEEPS = 7.95
 function Film.sleeps(P: any, S: any, d: any, api: any): boolean
 	local C = crater(P, S, d, api)
 	if not C then
 		return false
 	end
 	local K, on, him = C.K, C.on, C.him
-	local CUT1, CUT2 = 2.4, 4.9
+	local CUT1, OVER, CUT2 = 2.4, 3.9, 6
 	-- (the lake may still stand at the rim, where he was fought: down here it has gone)
 	local okL, World = pcall(function()
 		return require(script.Parent:WaitForChild("LavaWorld")) :: any
@@ -1134,7 +1134,7 @@ function Film.sleeps(P: any, S: any, d: any, api: any): boolean
 	-- HIM: he hears it. What burns in him goes down, his head goes down, and then he is a hill
 	say(him, "Breath", "rest")
 	K.every(function(t: number)
-		local k = smooth(clamp01((t - 1.6) / 3.2))
+		local k = smooth(clamp01((t - 2.6) / 3.2))
 		C.down = 26 * k
 		C.lean = 0.2 * k
 		local beat = 0.5 + 0.5 * sin(t * 4.4)
@@ -1143,16 +1143,16 @@ function Film.sleeps(P: any, S: any, d: any, api: any): boolean
 			C.fire.Brightness = 2.2 * (1 - k) * (0.9 + 0.1 * beat)
 		end
 	end)
-	P:at(1.5, function()
+	P:at(2.6, function()
 		him:hold({ Head = A(rad(-30), 0, rad(6)), ArmR = A(rad(66), 0, rad(-22)), ForeR = A(rad(64), 0, 0), ArmL = A(rad(66), 0, rad(22)), ForeL = A(rad(64), 0, 0) }, 1.5)
 	end)
-	P:at(2.6, function()
+	P:at(3.8, function()
 		say(him, "Cold", true)
 	end)
 	-- (his last breath: one, small, and white)
 	for i = 1, K.many(14, 7) do
 		local set = puff(K, STEAM:Lerp(SHADE, 0.4 * hash(i, 901)), 2)
-		K.over(3.5 + 0.1 * i, 6.9, function(k)
+		K.over(4.6 + 0.1 * i, 7.95, function(k)
 			set(on(3 * sin(i * 2) + 9 * k, 40 + 34 * k + 2 * i, -204 + 10 * k), 9 + 26 * k, 0.55 * min(1, k * 5) * (1 - k), i + k)
 		end)
 	end
@@ -1166,7 +1166,7 @@ function Film.sleeps(P: any, S: any, d: any, api: any): boolean
 		end
 		local q = K.egg(V(s, 1.6, s * 0.8), F(0, -900, 0), BASALT:Lerp(rgb(44, 40, 46), hash(i, 912)), M.Basalt) -- art: crust that has only just gone cold
 		K.every(function(t: number)
-			local k = smooth(clamp01((t - 2.6 - (1 - r / 130) * 1.4) / 0.9))
+			local k = smooth(clamp01((t - 3.7 - (1 - r / 130) * 1.4) / 0.9))
 			q.CFrame = if k <= 0 then F(0, -900, 0) else F(on(cos(a) * r, LAKE - 1.2 + 1.3 * k, -190 + sin(a) * r * 0.8)) * A(0, a, 0)
 		end)
 	end
@@ -1176,27 +1176,30 @@ function Film.sleeps(P: any, S: any, d: any, api: any): boolean
 			set(at_("home"))
 		end)
 	end
-	-- 1. she kneels where everybody else would run
-	P:shot(CUT1, api.MOVES.dolly((ground * F(-4.4, 3.4, -6.6)).Position, (ground * F(-6.8, 4.6, -3.4)).Position, (ground * F(0, 2.6, -1.4)).Position, (ground * F(-1, 12, -46)).Position), { ease = "inOut", fov = { 46, 54 }, roll = { 2, -1 }, collide = false })
-	-- 2. his face, and it stops being one
-	P:shot(CUT2 - CUT1, api.MOVES.dolly(on(24, 40, -150), on(15, 30, -158), on(0, 42, -226), on(0, 28, -224)), { ease = "inOut", fov = { 52, 46 }, roll = { -2, 0 }, collide = false })
-	P:at(CUT1 + 0.4, function()
+	-- 1. she kneels where everybody else would run: the two of them, the stone, the spoons
+	P:shot(CUT1, api.MOVES.dolly((ground * F(-4.6, 3.3, -7)).Position, (ground * F(-6, 3.5, -5.6)).Position, (ground * F(1.3, 2.7, -0.4)).Position, (ground * F(1.9, 3, 0.4)).Position), { ease = "inOut", fov = { 50, 46 }, collide = false })
+	-- 2. over their shoulders: what they are playing for
+	P:shot(OVER - CUT1, api.MOVES.dolly((ground * F(1.6, 6, 15)).Position, (ground * F(0.6, 7.6, 19)).Position, on(0, 25, -230), on(0, 21, -230)), { ease = "inOut", fov = { 50, 47 }, collide = false })
+	-- 3. his face, and it stops being one
+	P:shot(CUT2 - OVER, api.MOVES.dolly(on(24, 40, -150), on(15, 30, -158), on(0, 40, -226), on(0, 24, -224)), { ease = "inOut", fov = { 52, 46 }, roll = { -2, 0 }, collide = false })
+	P:at(OVER - 0.3, function()
 		api.sound("giant.voice", C.seat, { volume = 0.7, range = 600, pitch = 0.5 })
 	end)
 	P:at(CUT2 - 0.7, function()
 		api.sound("golem.grind", C.seat, { volume = 0.7, range = 600, pitch = 0.6 })
 	end)
-	-- 3. from the rim, in the first light: a lake of black rock, and a hill in it that wasn't there
+	-- 4. from the rim, in the first light: a lake of black rock, and a hill in it that wasn't there
 	P:shot(Film.SLEEPS - CUT2, api.MOVES.dolly(on(-32, 44, -104), on(-58, 62, -112), on(2, 20, -226), on(4, 16, -214)), { ease = "inOut", fov = { 54, 60 }, roll = { 1, 0 }, collide = false })
 	P:at(CUT2 + 0.2, function()
 		api.sound("amb.wind", nil, { volume = 0.5, pitch = 1.1 })
 		api.sound("holy.swell", nil, { volume = 0.35, pitch = 0.8 })
 	end)
-	P:at(CUT2 + 0.5, function()
+	-- (over its last breath: gone before what he leaves is shown)
+	P:at(Film.SLEEPS - 2.75, function()
 		api.card(P.words)
 	end)
 	P.grade = function(t: number)
-		local k = smooth(clamp01((t - 2.4) / 2.6))
+		local k = smooth(clamp01((t - 3.7) / 2.6))
 		return { sat = 0.06 - 0.02 * k, con = 0.08 - 0.03 * k, bri = 0.02 * k, tint = rgb(255, 238, 226):Lerp(rgb(248, 250, 255), k) } -- art: fire, and then a morning
 	end
 	P.handBack = { face = on(0, 16, -230) }
