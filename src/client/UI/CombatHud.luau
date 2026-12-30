@@ -1147,7 +1147,6 @@ function CombatHud:paintTracker()
 		local bossUp = d.boss ~= nil and (self.s.uncounted ~= nil or (tonumber(d.boss.hp) or 1) > 0)
 		local thin = not self.wide and (self.summaryFrame ~= nil or (inside and (bossUp or d.opponent ~= nil)))
 		self.trackTitle.Visible = not thin
-		self.trackWords.Position = UDim2.fromOffset(self.trackWords.Position.X.Offset, if thin then 6 else 0)
 		if thin then
 			if self.trackMid then
 				self.trackMid.Visible = false
@@ -1211,7 +1210,8 @@ function CombatHud:paintTracker()
 		self.tracker.Visible = n ~= nil
 	end
 	if d then
-		self.trackWords.Position = UDim2.fromOffset(headH + 6, 0)
+		-- (one line alone stands level with its badge)
+		self.trackWords.Position = UDim2.fromOffset(headH + 6, if self.trackTitle.Visible then 0 else 5)
 		self.trackWords.Size = UDim2.new(1, -headH - 6, 0, 0)
 	end
 	local keys = CombatHud.BINDS[self.input] or {}

@@ -382,6 +382,7 @@ local function body()
 		check(lines() == 0 and hud.boss.Visible, name .. "the boss's bar says who it is, no title does too")
 		check(hud.target.Visible, name .. "your target's plate stands under the bar")
 		local on = hud.s.dungeon
+		check(hud.trackTitle.Visible or hud.trackWords.Position.Y.Offset >= 4, name .. "one line alone on the Gate's plate is level with its badge")
 		local fell = table.clone(on)
 		fell.boss, fell.objective = table.clone(on.boss), "Winter's Envoy is down. Finish the rest!"
 		fell.boss.hp, fell.boss.pressure = 0, 47
