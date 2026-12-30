@@ -1,0 +1,3628 @@
+{
+  "title": "THE SHATTERED SKY",
+  "startCard": "T01",
+  "startAge": 14,
+  "description": "A dock worker earns a Hunter badge, finds the cause of a broken world and helps sixty wards decide what comes next.",
+  "readingGuide": [
+    "Start with no flags. Each needs list requires every flag shown. Missing lists are empty. Flags stay set. Offer only choices whose needs are met.",
+    "Read matching callbacks in order, then the card text. Apply the result, sets, signed stat changes and bond changes. Unlisted bonds stay the same. Add yearsLater to your age and go to nextCard. Zero means the same year.",
+    "A null nextCard ends play. Read one matching outcome for each character. One year later read the matching legacy from the ending. The five ending cards are part of the 45.",
+    "The flow chart is Mermaid text. Numbers are original choice positions. Flags after a dot are extra conditions. The validation section contains spoilers.",
+    "The twelve field quests tell the expedition story. These cards cover a whole life, including alternate choices of route and the years between trips."
+  ],
+  "characters": [
+    {
+      "id": "kessa",
+      "name": "Kessa Rill",
+      "looks": "Your age. A yellow glove on one hand and a green one on the other.",
+      "personality": "Quick to laugh, slow to forgive a broken promise.",
+      "secret": "She cannot see the pale landing marks. She counts beats between the stones.",
+      "endings": [
+        {
+          "needs": [
+            "k_school"
+          ],
+          "text": "Kessa opens a riding school. The first lesson takes place in the dark, with both feet on the floor."
+        },
+        {
+          "needs": [
+            "k_left"
+          ],
+          "text": "Kessa takes her saddles to the far farms. She never writes to you again."
+        },
+        {
+          "needs": [
+            "k_back"
+          ],
+          "text": "Kessa comes home with two new saddles. You are old enough to need the wider one. She never says so."
+        }
+      ]
+    },
+    {
+      "id": "varo",
+      "name": "Varo Nill",
+      "looks": "A whale pilot with white brows and a rope belt.",
+      "personality": "Speaks in short bursts. Keeps every passenger list.",
+      "secret": "He once took the whale off its route to carry a sick rival. The lost minutes cost him his license.",
+      "endings": [
+        {
+          "needs": [
+            "v_home"
+          ],
+          "text": "Varo gives up the helm on his own terms. His old rope belt becomes the rail on the first training boat."
+        },
+        {
+          "needs": [
+            "v_lost"
+          ],
+          "text": "Varo died at the berth. The pilots still tap the rail twice before a crossing, just as he did."
+        }
+      ]
+    },
+    {
+      "id": "miri",
+      "name": "Miri Sedge",
+      "looks": "An orchard medic with red braids, a green case and pollen on her boots.",
+      "personality": "Kind to people, impatient with meetings.",
+      "secret": "She has used half her own orchard to grow medicine for homes the ward list left out.",
+      "endings": [
+        {
+          "needs": [
+            "m_clinic"
+          ],
+          "text": "Miri takes down her garden fence. Beds of healing flowers spread along a new public path."
+        },
+        {
+          "needs": [
+            "m_road"
+          ],
+          "text": "Miri sells her orchard and takes a room on the ferry. No one waits more than one circuit for a visit."
+        }
+      ]
+    },
+    {
+      "id": "tovan",
+      "name": "Tovan Ash",
+      "looks": "A broad smith with soot on one cheek and brass caps on both thumbs.",
+      "personality": "Tests every tool twice. Will take blame to keep a learner at the forge.",
+      "secret": "He made the last set of false pins to keep his ward from losing its grain store.",
+      "endings": [
+        {
+          "needs": [
+            "t_repairs"
+          ],
+          "text": "Tovan calls every bad pin back to the forge. His last job is fitting a handle even tired hands can turn."
+        },
+        {
+          "needs": [
+            "t_ban"
+          ],
+          "text": "The smiths bar Tovan from the forge. He spends his days carving little wooden copies of the tools he misses."
+        }
+      ]
+    },
+    {
+      "id": "nel",
+      "name": "Nel Daro",
+      "looks": "A flying mage with a blue scarf tied to one wrist and a shaved head.",
+      "personality": "Brave in open air and deeply shy in a room.",
+      "secret": "Flight hurts her hands now. She has been landing on roof tops between jobs so no one will know.",
+      "endings": [
+        {
+          "needs": [
+            "n_ground"
+          ],
+          "text": "Nel gives up long flights and teaches wind reading to riders. Her hands grow steady enough to sew."
+        },
+        {
+          "needs": [
+            "n_flight"
+          ],
+          "text": "Nel forms a relay of mages. Each flies one short leg. On good days she takes the last one herself."
+        }
+      ]
+    },
+    {
+      "id": "rusk",
+      "name": "Rusk Edda",
+      "looks": "A ward clerk with ink on both cuffs and a short wooden leg.",
+      "personality": "Loves exact words. Fears a public mistake more than a hard climb.",
+      "secret": "He found the order that sealed the vent and hid the second page to protect the office that raised him.",
+      "endings": [
+        {
+          "needs": [
+            "r_open"
+          ],
+          "text": "Rusk opens the records to anyone with a question. He gives the low shelf to the shortest readers."
+        },
+        {
+          "needs": [
+            "r_out"
+          ],
+          "text": "Rusk loses his post. His letters still reach the wards, signed with his name alone."
+        }
+      ]
+    }
+  ],
+  "cards": [
+    {
+      "id": "T01",
+      "title": "A glove comes back",
+      "minAge": 14,
+      "maxAge": 14,
+      "needs": [],
+      "text": "You sort ropes for a living. A glove slips off Soft Quay. The wind lifts it to your feet. Kessa asks if you would trust that wind with a person.",
+      "special": true,
+      "choices": [
+        {
+          "label": "Ask the catch crew",
+          "result": "They show you the net where the wind sets people down.",
+          "sets": [
+            "net_knot"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 2,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "kessa": 1
+          },
+          "nextCard": "T02",
+          "yearsLater": 0
+        },
+        {
+          "label": "Try a paper boat",
+          "result": "Your boat circles once and comes back full of white dust.",
+          "sets": [
+            "paper_boat"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 1,
+            "intelligence": 1,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "kessa": 2
+          },
+          "nextCard": "T02",
+          "yearsLater": 0
+        }
+      ]
+    },
+    {
+      "id": "T02",
+      "title": "Ten on deck",
+      "minAge": 14,
+      "maxAge": 14,
+      "needs": [],
+      "text": "The whale comes every five minutes. Varo counts ten places on its back. A cook wants to take a box of buns where a sick worker could stand.",
+      "special": false,
+      "choices": [
+        {
+          "label": "Wait with the cook",
+          "result": "The worker boards. You share a warm bun on the next trip.",
+          "sets": [
+            "waited"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 0,
+            "charisma": 1,
+            "health": 1
+          },
+          "bondChanges": {
+            "varo": 2
+          },
+          "nextCard": "T03",
+          "yearsLater": 1
+        },
+        {
+          "label": "Tie the box under the rail",
+          "result": "Varo checks your loops. Everyone fits.",
+          "sets": [
+            "rail_loop"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 2,
+            "intelligence": 0,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "varo": 3
+          },
+          "nextCard": "T03",
+          "yearsLater": 1
+        }
+      ]
+    },
+    {
+      "id": "T03",
+      "title": "Odd gloves",
+      "minAge": 15,
+      "maxAge": 15,
+      "needs": [],
+      "text": "Kessa misses the pale mark on a practice stone. She asks you to tap the rail so she can jump by sound. The other riders want to know why.",
+      "special": false,
+      "choices": [
+        {
+          "label": "Keep her secret",
+          "result": "You tap once to start and twice to land.",
+          "sets": [
+            "beat"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 2,
+            "intelligence": 0,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "kessa": 3
+          },
+          "nextCard": "T04",
+          "yearsLater": 0
+        },
+        {
+          "label": "Ask to change the marks",
+          "result": "She nods. The stable adds a dark edge to every practice stone.",
+          "sets": [
+            "edge"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 0,
+            "charisma": 2,
+            "health": 0
+          },
+          "bondChanges": {
+            "kessa": 2
+          },
+          "nextCard": "T04",
+          "yearsLater": 0
+        }
+      ]
+    },
+    {
+      "id": "T04",
+      "title": "First wages",
+      "minAge": 15,
+      "maxAge": 15,
+      "needs": [],
+      "text": "Your pay buys one short course. Tovan has a spare bench at the forge. Miri needs hands in the hanging groves.",
+      "special": false,
+      "choices": [
+        {
+          "label": "Take the forge bench",
+          "result": "You trade a clean shirt for a pair of brass tongs.",
+          "sets": [
+            "forge"
+          ],
+          "statChanges": {
+            "strength": 2,
+            "agility": 0,
+            "intelligence": 0,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "tovan": 2
+          },
+          "nextCard": "T05",
+          "yearsLater": 1
+        },
+        {
+          "label": "Study orchard work",
+          "result": "You learn to pack flower dust without losing a grain.",
+          "sets": [
+            "farm"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 2,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "miri": 2
+          },
+          "nextCard": "T06",
+          "yearsLater": 1
+        }
+      ]
+    },
+    {
+      "id": "T05",
+      "title": "A pin with two dates",
+      "minAge": 16,
+      "maxAge": 16,
+      "needs": [
+        "forge"
+      ],
+      "text": "Tovan drops a thin brass pin into a tray. One date sits on top of another. He says an apprentice should learn when to look away.",
+      "special": false,
+      "choices": [
+        {
+          "label": "Take a rubbing",
+          "result": "Both dates show up in charcoal.",
+          "sets": [
+            "rub"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 2,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "tovan": -1
+          },
+          "nextCard": "T07",
+          "yearsLater": 0
+        },
+        {
+          "label": "Ask for a lesson",
+          "result": "He shows you the soft seam under the new mark.",
+          "sets": [
+            "seam"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 2,
+            "intelligence": 0,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "tovan": 2
+          },
+          "nextCard": "T07",
+          "yearsLater": 0
+        }
+      ]
+    },
+    {
+      "id": "T06",
+      "title": "Pollen in the hinge",
+      "minAge": 16,
+      "maxAge": 16,
+      "needs": [
+        "farm"
+      ],
+      "text": "Miri grows flowers behind a fence. Fine dust clings to a pin on the gate. Two dates show through it.",
+      "special": false,
+      "choices": [
+        {
+          "label": "Keep some dust",
+          "result": "Miri folds a pinch into wax paper.",
+          "sets": [
+            "dust"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 2,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "miri": 2
+          },
+          "nextCard": "T07",
+          "yearsLater": 0
+        },
+        {
+          "label": "Sketch the gate",
+          "result": "You draw both dates and the maker’s small hammer.",
+          "sets": [
+            "sketch"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 2,
+            "intelligence": 0,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "miri": 1
+          },
+          "nextCard": "T07",
+          "yearsLater": 0
+        }
+      ]
+    },
+    {
+      "id": "T07",
+      "title": "A mage on the roof",
+      "minAge": 16,
+      "maxAge": 16,
+      "needs": [],
+      "text": "Nel lands on the roof beside your lunch bench. Her fingers shake. She asks how often a person can rest before people stop calling them brave.",
+      "special": false,
+      "choices": [
+        {
+          "label": "Share the bench",
+          "result": "You finish lunch in silence. She leaves her scarf as a promise to return.",
+          "sets": [
+            "bench"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 0,
+            "charisma": 0,
+            "health": 2
+          },
+          "bondChanges": {
+            "nel": 3
+          },
+          "nextCard": "T08",
+          "yearsLater": 1
+        },
+        {
+          "label": "Offer to time short flights",
+          "result": "She learns how far she can fly without pain.",
+          "sets": [
+            "timer"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 2,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "nel": 2
+          },
+          "nextCard": "T08",
+          "yearsLater": 1
+        }
+      ]
+    },
+    {
+      "id": "T08",
+      "title": "One place on the roster",
+      "minAge": 17,
+      "maxAge": 17,
+      "needs": [],
+      "text": "The Hunter office hires by work test. You have no famous name. You have mended six miles of rope. Choose how to earn a badge.",
+      "special": true,
+      "choices": [
+        {
+          "label": "Haul the rescue sled",
+          "result": "You finish last with every strap still tied.",
+          "sets": [
+            "sled"
+          ],
+          "statChanges": {
+            "strength": 3,
+            "agility": 0,
+            "intelligence": 0,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "kessa": 1
+          },
+          "nextCard": "A01",
+          "yearsLater": 1
+        },
+        {
+          "label": "Lead a blind crossing",
+          "result": "Your partner lands by listening to your boots.",
+          "sets": [
+            "lead"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 2,
+            "intelligence": 0,
+            "charisma": 1,
+            "health": 0
+          },
+          "bondChanges": {
+            "kessa": 2
+          },
+          "nextCard": "A01",
+          "yearsLater": 1
+        }
+      ]
+    },
+    {
+      "id": "A01",
+      "title": "A brass badge",
+      "minAge": 18,
+      "maxAge": 18,
+      "needs": [],
+      "text": "You are a Hunter now. Your first job is to get a tied bundle back from Button Field. Kessa has a saddle ready.",
+      "special": true,
+      "choices": [
+        {
+          "label": "Borrow her Longwake",
+          "result": "The broad rear feet lift you over the first gap.",
+          "sets": [
+            "borrowed"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 2,
+            "intelligence": 0,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "kessa": 3
+          },
+          "nextCard": "A02",
+          "yearsLater": 0
+        },
+        {
+          "label": "Mend a retired saddle",
+          "result": "You fit it to a steady old mount. Kessa checks the straps.",
+          "sets": [
+            "patched"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 2,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "kessa": 1
+          },
+          "nextCard": "A02",
+          "yearsLater": 0
+        }
+      ],
+      "callbacks": [
+        {
+          "needs": [
+            "sled"
+          ],
+          "text": "The judges write SAFE LOAD beside your name."
+        },
+        {
+          "needs": [
+            "lead"
+          ],
+          "text": "Your partner asks for you by name at the hall."
+        }
+      ]
+    },
+    {
+      "id": "A02",
+      "title": "The bend in the wake",
+      "minAge": 18,
+      "maxAge": 18,
+      "needs": [],
+      "text": "From Tidehome’s back you see an old river bend in the clouds. Varo asks you to mark it. Rusk wants an exact count of homes below.",
+      "special": false,
+      "choices": [
+        {
+          "label": "Mark the river",
+          "result": "A line in your book runs straight through a furnace.",
+          "sets": [
+            "river"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 2,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "varo": 3
+          },
+          "nextCard": "A03",
+          "yearsLater": 1
+        },
+        {
+          "label": "Count the homes",
+          "result": "You see a roof that has no number.",
+          "sets": [
+            "census"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 2,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "rusk": 2
+          },
+          "nextCard": "A04",
+          "yearsLater": 1
+        }
+      ]
+    },
+    {
+      "id": "A03",
+      "title": "A short detour",
+      "minAge": 19,
+      "maxAge": 19,
+      "needs": [
+        "river"
+      ],
+      "text": "Varo tells you he once left the route to carry a sick rival. The rules cost him his license. Now he works under another pilot at the rail.",
+      "special": false,
+      "choices": [
+        {
+          "label": "File his true route",
+          "result": "The office must read the patient’s name as well as the lost minutes.",
+          "sets": [
+            "filed"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 0,
+            "charisma": 2,
+            "health": 0
+          },
+          "bondChanges": {
+            "varo": 3
+          },
+          "nextCard": "A05",
+          "yearsLater": 1
+        },
+        {
+          "label": "Keep it between you",
+          "result": "He gives you a brass whistle with a dent near the end.",
+          "sets": [
+            "whistle"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 0,
+            "charisma": 0,
+            "health": 1
+          },
+          "bondChanges": {
+            "varo": 2
+          },
+          "nextCard": "A05",
+          "yearsLater": 1
+        }
+      ]
+    },
+    {
+      "id": "A04",
+      "title": "One unmarked roof",
+      "minAge": 19,
+      "maxAge": 19,
+      "needs": [
+        "census"
+      ],
+      "text": "Rusk admits the ward list misses people who moved after the last storm. A roof without a number gets no ferry stop.",
+      "special": false,
+      "choices": [
+        {
+          "label": "Give him the address",
+          "result": "He adds the home in pencil.",
+          "sets": [
+            "address"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 0,
+            "charisma": 2,
+            "health": 0
+          },
+          "bondChanges": {
+            "rusk": 2
+          },
+          "nextCard": "A05",
+          "yearsLater": 1
+        },
+        {
+          "label": "Print a second map",
+          "result": "The pilots add a mark of their own.",
+          "sets": [
+            "chart"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 2,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "rusk": -1,
+            "varo": 2
+          },
+          "nextCard": "A05",
+          "yearsLater": 1
+        }
+      ]
+    },
+    {
+      "id": "A05",
+      "title": "The empty frame",
+      "minAge": 20,
+      "maxAge": 20,
+      "needs": [],
+      "text": "Tovan needs a gauge frame from the heat ladder. A Kilnclaw sleeps across the last flue. One chimney is dark.",
+      "special": false,
+      "choices": [
+        {
+          "label": "Climb the cool side",
+          "result": "Your sleeves smell of soot. The frame hangs just ahead.",
+          "sets": [
+            "cool"
+          ],
+          "statChanges": {
+            "strength": 2,
+            "agility": 0,
+            "intelligence": 0,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "tovan": 1
+          },
+          "nextCard": "A06",
+          "yearsLater": 1
+        },
+        {
+          "label": "Wait for the vent",
+          "result": "The beast moves. You take a hot chip in your tongs.",
+          "sets": [
+            "vent"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 2,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "tovan": 2
+          },
+          "nextCard": "A06",
+          "yearsLater": 1
+        }
+      ],
+      "callbacks": [
+        {
+          "needs": [
+            "forge"
+          ],
+          "text": "Tovan recognizes your old stamp."
+        },
+        {
+          "needs": [
+            "farm"
+          ],
+          "text": "Your soft packing keeps the gauge glass whole."
+        }
+      ]
+    },
+    {
+      "id": "A06",
+      "title": "Past the last plank",
+      "minAge": 21,
+      "maxAge": 21,
+      "needs": [],
+      "text": "The frame has two sockets. A note says to carry it to the sea. You have never seen a sea.",
+      "special": false,
+      "choices": [
+        {
+          "label": "Take the stone chain",
+          "result": "You count every step from Hot Ladder to Reef Door.",
+          "sets": [
+            "stone_count"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 2,
+            "intelligence": 0,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "kessa": 1
+          },
+          "nextCard": "A07",
+          "yearsLater": 1
+        },
+        {
+          "label": "Ride the whale",
+          "result": "You turn three mirrors so the whale can read the route below.",
+          "sets": [
+            "mirrors"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 0,
+            "charisma": 2,
+            "health": 0
+          },
+          "bondChanges": {
+            "varo": 1
+          },
+          "nextCard": "A07",
+          "yearsLater": 1
+        }
+      ],
+      "callbacks": [
+        {
+          "needs": [
+            "borrowed"
+          ],
+          "text": "A familiar saddle lets you leap the broken road."
+        },
+        {
+          "needs": [
+            "patched"
+          ],
+          "text": "The extra strap holds as you clear the broken road."
+        }
+      ]
+    },
+    {
+      "id": "A07",
+      "title": "A fish with a pearl",
+      "minAge": 22,
+      "maxAge": 22,
+      "needs": [],
+      "text": "A Coilfin takes the glass sight from your frame. Its bubbles lead to a pool at Empty Sound.",
+      "special": false,
+      "choices": [
+        {
+          "label": "Offer a polished shell",
+          "result": "It swaps the sight for something brighter.",
+          "sets": [
+            "shell"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 0,
+            "charisma": 2,
+            "health": 0
+          },
+          "bondChanges": {
+            "miri": 1
+          },
+          "nextCard": "A08",
+          "yearsLater": 1
+        },
+        {
+          "label": "Hold a mirror still",
+          "result": "The fish drops the sight to greet its own face.",
+          "sets": [
+            "still"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 2,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "nel": 1
+          },
+          "nextCard": "A08",
+          "yearsLater": 1
+        }
+      ],
+      "callbacks": [
+        {
+          "needs": [
+            "paper_boat"
+          ],
+          "text": "The dust from your boat matches the old shore."
+        },
+        {
+          "needs": [
+            "river"
+          ],
+          "text": "Your river line ends in a dry well."
+        },
+        {
+          "needs": [
+            "census"
+          ],
+          "text": "The extra roof sits below the old shore."
+        }
+      ]
+    },
+    {
+      "id": "A08",
+      "title": "The slipping berth",
+      "minAge": 23,
+      "maxAge": 23,
+      "needs": [],
+      "text": "A pin snaps. Varo hangs from a broken rail. The wind catches a fall, but the dock is swinging toward him.",
+      "special": true,
+      "choices": [
+        {
+          "label": "Cut the dock cable",
+          "result": "The stage swings clear. The wind carries Varo safely to Soft Quay.",
+          "sets": [
+            "v_home",
+            "crutches"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 2,
+            "intelligence": 0,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "varo": 4,
+            "rusk": -2
+          },
+          "nextCard": "A09",
+          "yearsLater": 1
+        },
+        {
+          "label": "Hold the dock in place",
+          "result": "The crossing stays open. Varo dies when the loose rail swings back.",
+          "sets": [
+            "v_lost"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 0,
+            "charisma": 0,
+            "health": -3
+          },
+          "bondChanges": {
+            "varo": -5
+          },
+          "nextCard": "A09",
+          "yearsLater": 1
+        },
+        {
+          "label": "Throw the catch knot",
+          "result": "Your loop takes his weight. He climbs aboard and the dock holds.",
+          "sets": [
+            "v_home",
+            "knot_save"
+          ],
+          "statChanges": {
+            "strength": 2,
+            "agility": 2,
+            "intelligence": 0,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "varo": 5
+          },
+          "nextCard": "A09",
+          "needs": [
+            "net_knot"
+          ],
+          "yearsLater": 1
+        }
+      ],
+      "callbacks": [
+        {
+          "needs": [
+            "net_knot"
+          ],
+          "text": "You still know the knot used by the catch crew."
+        },
+        {
+          "needs": [
+            "waited"
+          ],
+          "text": "The cook remembers you and brings a spare rope."
+        },
+        {
+          "needs": [
+            "rail_loop"
+          ],
+          "text": "Your loop is still under the rail."
+        }
+      ]
+    },
+    {
+      "id": "A09",
+      "title": "The pilot hearing",
+      "minAge": 24,
+      "maxAge": 24,
+      "needs": [],
+      "text": "The board asks who checked the berth pin. Tovan’s mark is on it.",
+      "special": false,
+      "choices": [
+        {
+          "label": "Name the maker",
+          "result": "The board sends for Tovan. He hears your name before he hears the charge.",
+          "sets": [
+            "named"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 0,
+            "charisma": 2,
+            "health": 0
+          },
+          "bondChanges": {
+            "tovan": -2
+          },
+          "nextCard": "A10",
+          "yearsLater": 1
+        },
+        {
+          "label": "Request an open test",
+          "result": "Workers from every ward watch the pin come apart.",
+          "sets": [
+            "test"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 2,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "tovan": 1
+          },
+          "nextCard": "A10",
+          "yearsLater": 1
+        }
+      ],
+      "callbacks": [
+        {
+          "needs": [
+            "filed"
+          ],
+          "text": "Varo’s old route clears his name in the record."
+        },
+        {
+          "needs": [
+            "whistle"
+          ],
+          "text": "A dented whistle buys you a hearing with the pilots."
+        },
+        {
+          "needs": [
+            "address"
+          ],
+          "text": "A family from the new stop speaks for your crew."
+        },
+        {
+          "needs": [
+            "chart"
+          ],
+          "text": "The pilots bring your map to the hearing."
+        },
+        {
+          "needs": [
+            "crutches"
+          ],
+          "text": "Varo arrives on crutches to speak."
+        },
+        {
+          "needs": [
+            "v_lost"
+          ],
+          "text": "His rope belt lies across an empty chair."
+        },
+        {
+          "needs": [
+            "knot_save"
+          ],
+          "text": "Varo stands beside you."
+        }
+      ]
+    },
+    {
+      "id": "A10",
+      "title": "Soft brass",
+      "minAge": 25,
+      "maxAge": 25,
+      "needs": [],
+      "text": "Tovan made false pins to keep a grain store open. He says a bad choice kept a hundred homes fed. He gives you his hammer.",
+      "special": true,
+      "choices": [
+        {
+          "label": "Offer repairs under watch",
+          "result": "He stays at the bench and signs every recall.",
+          "sets": [
+            "t_repairs"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 0,
+            "charisma": 3,
+            "health": 0
+          },
+          "bondChanges": {
+            "tovan": 4
+          },
+          "nextCard": "A11",
+          "yearsLater": 1
+        },
+        {
+          "label": "Turn over the hammer",
+          "result": "The smiths ban him. The wards send for new workers.",
+          "sets": [
+            "t_ban"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 1,
+            "charisma": 0,
+            "health": -1
+          },
+          "bondChanges": {
+            "tovan": -5
+          },
+          "nextCard": "A11",
+          "yearsLater": 1
+        }
+      ],
+      "callbacks": [
+        {
+          "needs": [
+            "rub"
+          ],
+          "text": "Your rubbing proves someone stamped the pin twice."
+        },
+        {
+          "needs": [
+            "seam"
+          ],
+          "text": "The soft seam gives the false pin away."
+        },
+        {
+          "needs": [
+            "dust"
+          ],
+          "text": "Your dust brings up a second stamp on the pin."
+        },
+        {
+          "needs": [
+            "sketch"
+          ],
+          "text": "The little hammer in your sketch matches the false pin."
+        }
+      ]
+    },
+    {
+      "id": "A11",
+      "title": "The second seal",
+      "minAge": 26,
+      "maxAge": 26,
+      "needs": [],
+      "text": "Under the bad stamp is the mark of the ward office. Rusk asks for the pin.",
+      "special": false,
+      "choices": [
+        {
+          "label": "Keep it in public view",
+          "result": "You put the pin in a clear case at the well.",
+          "sets": [
+            "glass_case"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 0,
+            "charisma": 2,
+            "health": 0
+          },
+          "bondChanges": {
+            "rusk": -1
+          },
+          "nextCard": "A12",
+          "yearsLater": 1
+        },
+        {
+          "label": "Trust Rusk with it",
+          "result": "He wraps the pin in a spare page from his book.",
+          "sets": [
+            "spare_page"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 2,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "rusk": 3
+          },
+          "nextCard": "A12",
+          "yearsLater": 1
+        }
+      ],
+      "callbacks": [
+        {
+          "needs": [
+            "cool"
+          ],
+          "text": "Your cold sample shows the forge was idle that day."
+        },
+        {
+          "needs": [
+            "vent"
+          ],
+          "text": "The chip proves a second furnace made the seal."
+        },
+        {
+          "needs": [
+            "named"
+          ],
+          "text": "Tovan asks why you spoke before asking him."
+        },
+        {
+          "needs": [
+            "test"
+          ],
+          "text": "A room of workers backs your test."
+        }
+      ]
+    },
+    {
+      "id": "A12",
+      "title": "Blind landing",
+      "minAge": 27,
+      "maxAge": 27,
+      "needs": [],
+      "text": "A rider misses a pale stone. Kessa wants to tell the ward how she has always crossed by sound. A clerk says it might cost her job.",
+      "special": true,
+      "choices": [
+        {
+          "label": "Stand beside her",
+          "result": "She speaks. The riders ask her to teach them.",
+          "sets": [
+            "k_school"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 0,
+            "charisma": 3,
+            "health": 0
+          },
+          "bondChanges": {
+            "kessa": 4
+          },
+          "nextCard": "A13",
+          "yearsLater": 1
+        },
+        {
+          "label": "Call her unfit",
+          "result": "She loses the job and leaves both gloves on your desk.",
+          "sets": [
+            "rift"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 1,
+            "charisma": 0,
+            "health": -1
+          },
+          "bondChanges": {
+            "kessa": -5
+          },
+          "nextCard": "A13",
+          "yearsLater": 1
+        }
+      ],
+      "callbacks": [
+        {
+          "needs": [
+            "beat"
+          ],
+          "text": "Your two taps bring Kessa out of the mist."
+        },
+        {
+          "needs": [
+            "edge"
+          ],
+          "text": "Kessa follows the dark edges through the mist."
+        }
+      ]
+    },
+    {
+      "id": "A13",
+      "title": "Under the walking arch",
+      "minAge": 28,
+      "maxAge": 28,
+      "needs": [],
+      "text": "Breakwater rises over the empty well. Its gauge still points to deep water. You need its feet to cross the well three times.",
+      "special": false,
+      "choices": [
+        {
+          "label": "Lead it across yourself",
+          "result": "You dodge the horns on the last step. The gauge falls to empty.",
+          "sets": [
+            "feet"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 3,
+            "intelligence": 0,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "nel": 1
+          },
+          "nextCard": "A14",
+          "yearsLater": 1
+        },
+        {
+          "label": "Use a trail of salt",
+          "result": "The guardian follows the scent of its old shore. The gauge settles.",
+          "sets": [
+            "salt"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 3,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "miri": 1
+          },
+          "nextCard": "A14",
+          "yearsLater": 1
+        }
+      ],
+      "callbacks": [
+        {
+          "needs": [
+            "shell"
+          ],
+          "text": "The fish returns with a shell from the dry well."
+        },
+        {
+          "needs": [
+            "still"
+          ],
+          "text": "A still reflection reveals the old well floor."
+        }
+      ]
+    },
+    {
+      "id": "A14",
+      "title": "The dry pin",
+      "minAge": 29,
+      "maxAge": 29,
+      "needs": [],
+      "text": "You lift the first pin. A small dry click rings out. On the other side of the arch, Miri waits with a cart of medicine.",
+      "special": false,
+      "choices": [
+        {
+          "label": "Carry her case",
+          "result": "She trusts you with an address missing from the list.",
+          "sets": [
+            "case"
+          ],
+          "statChanges": {
+            "strength": 2,
+            "agility": 0,
+            "intelligence": 0,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "miri": 2
+          },
+          "nextCard": "A15",
+          "yearsLater": 1
+        },
+        {
+          "label": "Make room on the cart",
+          "result": "The frame rides on top. The extra space holds fresh jars.",
+          "sets": [
+            "jars"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 2,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "miri": 1
+          },
+          "nextCard": "A15",
+          "yearsLater": 1
+        }
+      ],
+      "callbacks": [
+        {
+          "needs": [
+            "knot_save"
+          ],
+          "text": "The crew teaches your rescue knot to every rider."
+        }
+      ]
+    },
+    {
+      "id": "A15",
+      "title": "A roof of fruit",
+      "minAge": 30,
+      "maxAge": 30,
+      "needs": [],
+      "text": "Nightpomes drop from the branches. A bell rope reaches your hand. Miri needs a clear road to the next awning.",
+      "special": false,
+      "choices": [
+        {
+          "label": "Ring the far bell",
+          "result": "The birds dive at the sound. The cart rolls through.",
+          "sets": [
+            "far_bell"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 2,
+            "intelligence": 0,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "miri": 2
+          },
+          "nextCard": "A16",
+          "yearsLater": 1
+        },
+        {
+          "label": "Walk under the cart cover",
+          "result": "You shield the jars with both arms until the birds pass.",
+          "sets": [
+            "cover"
+          ],
+          "statChanges": {
+            "strength": 3,
+            "agility": 0,
+            "intelligence": 0,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "miri": 2
+          },
+          "nextCard": "A16",
+          "yearsLater": 1
+        }
+      ],
+      "callbacks": [
+        {
+          "needs": [
+            "stone_count"
+          ],
+          "text": "Your stone count gives the cart a shorter route."
+        },
+        {
+          "needs": [
+            "mirrors"
+          ],
+          "text": "Three mirrors guide the cart through the dark."
+        }
+      ]
+    },
+    {
+      "id": "A16",
+      "title": "Black dust on a flower",
+      "minAge": 31,
+      "maxAge": 31,
+      "needs": [],
+      "text": "Miri shows you her private beds. Half her land feeds homes the list forgot. Today a flower from the snow line has soot on it.",
+      "special": true,
+      "choices": [
+        {
+          "label": "Ask the ward to open a clinic",
+          "result": "Miri gives the beds to the public path.",
+          "sets": [
+            "m_clinic"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 0,
+            "charisma": 3,
+            "health": 0
+          },
+          "bondChanges": {
+            "miri": 4
+          },
+          "nextCard": "A17",
+          "yearsLater": 1
+        },
+        {
+          "label": "Fund a traveling clinic",
+          "result": "She sells the orchard to buy a room on the whale.",
+          "sets": [
+            "m_road"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 2,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "miri": 3
+          },
+          "nextCard": "A17",
+          "yearsLater": 1
+        }
+      ],
+      "callbacks": [
+        {
+          "needs": [
+            "t_repairs"
+          ],
+          "text": "The new pins hold through the first gale."
+        },
+        {
+          "needs": [
+            "t_ban"
+          ],
+          "text": "The new smiths fit the pins a week late."
+        }
+      ]
+    },
+    {
+      "id": "A17",
+      "title": "The scarf comes off",
+      "minAge": 32,
+      "maxAge": 32,
+      "needs": [],
+      "text": "Nel says flying hurts her hands. The mage office wants her to carry the soot to Frost Landing before the wind turns.",
+      "special": false,
+      "choices": [
+        {
+          "label": "Take it by mount",
+          "result": "Nel walks to the school and asks for a teaching desk.",
+          "sets": [
+            "n_ground"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 3,
+            "intelligence": 0,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "nel": 4
+          },
+          "nextCard": "A18",
+          "yearsLater": 1
+        },
+        {
+          "label": "Split the flight into shifts",
+          "result": "Six mages each take a short leg. Nel flies the last one.",
+          "sets": [
+            "n_flight"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 0,
+            "charisma": 3,
+            "health": 0
+          },
+          "bondChanges": {
+            "nel": 3
+          },
+          "nextCard": "A18",
+          "yearsLater": 1
+        }
+      ],
+      "callbacks": [
+        {
+          "needs": [
+            "bench"
+          ],
+          "text": "Nel finds your bench again and tells you the truth."
+        },
+        {
+          "needs": [
+            "timer"
+          ],
+          "text": "Nel brings back the flight times you measured."
+        }
+      ]
+    },
+    {
+      "id": "A18",
+      "title": "What the soot means",
+      "minAge": 33,
+      "maxAge": 33,
+      "needs": [],
+      "text": "The soot moved up through a vent that should blow down. A scrap of old cloth clings to the inside.",
+      "special": false,
+      "choices": [
+        {
+          "label": "Trace the weave",
+          "result": "You match the cloth to grain sacks.",
+          "sets": [
+            "weave"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 2,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "miri": 1
+          },
+          "nextCard": "A19",
+          "yearsLater": 1
+        },
+        {
+          "label": "Follow the draft",
+          "result": "It leads through a crack behind the ice.",
+          "sets": [
+            "draft"
+          ],
+          "statChanges": {
+            "strength": 2,
+            "agility": 0,
+            "intelligence": 0,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "nel": 2
+          },
+          "nextCard": "A19",
+          "yearsLater": 1
+        }
+      ],
+      "callbacks": [
+        {
+          "needs": [
+            "case"
+          ],
+          "text": "The missing home receives its first full case."
+        },
+        {
+          "needs": [
+            "jars"
+          ],
+          "text": "Spare jars cover a week of missed visits."
+        }
+      ]
+    },
+    {
+      "id": "A19",
+      "title": "A flood on paper",
+      "minAge": 34,
+      "maxAge": 34,
+      "needs": [],
+      "text": "The old charts still show water above every roof. The pump thinks each new shadow means a higher sea.",
+      "special": true,
+      "choices": [
+        {
+          "label": "Count today’s shadows",
+          "result": "You record the change when a cloth roof opens.",
+          "sets": [
+            "shadow"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 3,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "rusk": 2
+          },
+          "nextCard": "A20",
+          "yearsLater": 1
+        },
+        {
+          "label": "Bring a bowl of dry soil",
+          "result": "The old chart calls your dry sample a lake.",
+          "sets": [
+            "soil"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 0,
+            "charisma": 2,
+            "health": 0
+          },
+          "bondChanges": {
+            "rusk": -1
+          },
+          "nextCard": "A20",
+          "yearsLater": 1
+        }
+      ],
+      "callbacks": [
+        {
+          "needs": [
+            "feet"
+          ],
+          "text": "The tracks you left prove the sea is gone."
+        },
+        {
+          "needs": [
+            "salt"
+          ],
+          "text": "A salt line shows exactly where the water ended."
+        }
+      ]
+    },
+    {
+      "id": "A20",
+      "title": "A blank space",
+      "minAge": 35,
+      "maxAge": 35,
+      "needs": [],
+      "text": "Rusk shows you the book of orders. A page is gone. Somebody sealed the downwind vent and took the proof.",
+      "special": false,
+      "choices": [
+        {
+          "label": "Take the message to class",
+          "result": "Kessa sends her best runners ahead.",
+          "sets": [
+            "runners"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 0,
+            "charisma": 2,
+            "health": 0
+          },
+          "bondChanges": {
+            "kessa": 2
+          },
+          "nextCard": "A22",
+          "needs": [
+            "k_school"
+          ],
+          "yearsLater": 2
+        },
+        {
+          "label": "Write to the stable",
+          "result": "Kessa’s students carry your note to every stop.",
+          "sets": [
+            "post"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 2,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "kessa": 1
+          },
+          "nextCard": "A22",
+          "needs": [
+            "k_school"
+          ],
+          "yearsLater": 2
+        },
+        {
+          "label": "Send an apology",
+          "result": "You tell Kessa you were wrong.",
+          "sets": [
+            "first_letter"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 0,
+            "charisma": 3,
+            "health": 0
+          },
+          "bondChanges": {
+            "kessa": 2
+          },
+          "nextCard": "A21",
+          "needs": [
+            "rift"
+          ],
+          "yearsLater": 1
+        },
+        {
+          "label": "Ask after the missing page",
+          "result": "You write to Kessa about work alone.",
+          "sets": [
+            "work_letter"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 2,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "kessa": -1
+          },
+          "nextCard": "A21",
+          "needs": [
+            "rift"
+          ],
+          "yearsLater": 1
+        }
+      ],
+      "callbacks": [
+        {
+          "needs": [
+            "glass_case"
+          ],
+          "text": "A visitor spots a vent number through the glass."
+        },
+        {
+          "needs": [
+            "spare_page"
+          ],
+          "text": "The wrapper shows the number of a hidden page."
+        }
+      ]
+    },
+    {
+      "id": "A21",
+      "title": "The other glove",
+      "minAge": 36,
+      "maxAge": 36,
+      "needs": [
+        "rift"
+      ],
+      "text": "Kessa writes one line. Will you tell the riders what you did? The green glove is still in your desk.",
+      "special": true,
+      "choices": [
+        {
+          "label": "Tell the whole hall",
+          "result": "Your voice shakes. Kessa reads the report at a farm far away.",
+          "sets": [
+            "k_back"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 0,
+            "charisma": 3,
+            "health": 0
+          },
+          "bondChanges": {
+            "kessa": 4
+          },
+          "nextCard": "A22",
+          "yearsLater": 1
+        },
+        {
+          "label": "Say the record is closed",
+          "result": "She sends your last letter back unopened.",
+          "sets": [
+            "k_left"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 0,
+            "charisma": 0,
+            "health": -1
+          },
+          "bondChanges": {
+            "kessa": -4
+          },
+          "nextCard": "A22",
+          "yearsLater": 1
+        }
+      ],
+      "callbacks": [
+        {
+          "needs": [
+            "rift"
+          ],
+          "text": "A parcel arrives with no name and a single yellow glove."
+        }
+      ]
+    },
+    {
+      "id": "A22",
+      "title": "The quiet strip",
+      "minAge": 37,
+      "maxAge": 37,
+      "needs": [],
+      "text": "A strip of dark snow stays still behind a fir. Snowquill’s blades turn toward the noise.",
+      "special": false,
+      "choices": [
+        {
+          "label": "Mark the strip with thread",
+          "result": "You can follow the line in a white storm.",
+          "sets": [
+            "thread"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 2,
+            "intelligence": 0,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "nel": 2
+          },
+          "nextCard": "A23",
+          "yearsLater": 1
+        },
+        {
+          "label": "Count the silent beats",
+          "result": "You learn when the wind will stop.",
+          "sets": [
+            "counted"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 3,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "nel": 2
+          },
+          "nextCard": "A23",
+          "yearsLater": 1
+        }
+      ],
+      "callbacks": [
+        {
+          "needs": [
+            "far_bell"
+          ],
+          "text": "Your far bell becomes a storm signal."
+        },
+        {
+          "needs": [
+            "cover"
+          ],
+          "text": "Cart covers become the first rescue sails."
+        },
+        {
+          "needs": [
+            "k_school"
+          ],
+          "text": "Kessa brings a class of riders to the snow line."
+        }
+      ]
+    },
+    {
+      "id": "A23",
+      "title": "Under the wing",
+      "minAge": 38,
+      "maxAge": 38,
+      "needs": [],
+      "text": "One blade sticks in the bank. The wind pin hangs just above your head. The low wing has a torn strap.",
+      "special": true,
+      "choices": [
+        {
+          "label": "Mend the strap first",
+          "result": "Snowquill holds still while you work, then lowers the pin.",
+          "sets": [
+            "mend"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 3,
+            "intelligence": 0,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "nel": 2
+          },
+          "nextCard": "A24",
+          "yearsLater": 1
+        },
+        {
+          "label": "Pull the clip",
+          "result": "The pin drops into your glove. The keeper limps into shelter.",
+          "sets": [
+            "clip"
+          ],
+          "statChanges": {
+            "strength": 2,
+            "agility": 0,
+            "intelligence": 0,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "nel": -2
+          },
+          "nextCard": "A24",
+          "yearsLater": 1
+        }
+      ],
+      "callbacks": [
+        {
+          "needs": [
+            "n_ground"
+          ],
+          "text": "Nel’s students draw a map of the quiet snow."
+        },
+        {
+          "needs": [
+            "n_flight"
+          ],
+          "text": "Nel’s relay marks the strip of still air."
+        }
+      ]
+    },
+    {
+      "id": "A24",
+      "title": "A long climb",
+      "minAge": 39,
+      "maxAge": 39,
+      "needs": [],
+      "text": "Two pins fit the frame. The last road leads to Index Wharf.",
+      "special": false,
+      "choices": [
+        {
+          "label": "Climb the clerk steps",
+          "result": "You copy each ward name cut into the stone.",
+          "sets": [
+            "stairs"
+          ],
+          "statChanges": {
+            "strength": 2,
+            "agility": 0,
+            "intelligence": 0,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "rusk": 1
+          },
+          "nextCard": "A25",
+          "yearsLater": 1
+        },
+        {
+          "label": "Wait for the ferry",
+          "result": "You hear how pilots share the five-minute run.",
+          "sets": [
+            "roster"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 0,
+            "charisma": 0,
+            "health": 2
+          },
+          "bondChanges": {
+            "nel": 1
+          },
+          "nextCard": "A25",
+          "yearsLater": 1
+        }
+      ],
+      "callbacks": [
+        {
+          "needs": [
+            "m_clinic"
+          ],
+          "text": "The clinic brings trained hands to the high road."
+        },
+        {
+          "needs": [
+            "m_road"
+          ],
+          "text": "The moving clinic brings help to both ends of the road."
+        },
+        {
+          "needs": [
+            "k_back"
+          ],
+          "text": "Kessa walks in wearing yellow and asks for green."
+        },
+        {
+          "needs": [
+            "k_left"
+          ],
+          "text": "Kessa’s saddle is sold. No one saves her place."
+        }
+      ]
+    },
+    {
+      "id": "A25",
+      "title": "Two dates",
+      "minAge": 40,
+      "maxAge": 40,
+      "needs": [],
+      "text": "The chest opens for a slip with two dates. Inside is the lost order. Rusk hid the copy that says who sealed the vent.",
+      "special": true,
+      "choices": [
+        {
+          "label": "Have Rusk read it in public",
+          "result": "He names his own office. They must open the books.",
+          "sets": [
+            "r_open"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 0,
+            "charisma": 3,
+            "health": 0
+          },
+          "bondChanges": {
+            "rusk": 3
+          },
+          "nextCard": "A26",
+          "yearsLater": 1
+        },
+        {
+          "label": "Take the book to court",
+          "result": "The court removes Rusk. A new clerk reads the order.",
+          "sets": [
+            "r_out"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 2,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "rusk": -5
+          },
+          "nextCard": "A26",
+          "yearsLater": 1
+        }
+      ],
+      "callbacks": [
+        {
+          "needs": [
+            "weave"
+          ],
+          "text": "A grain sack matches the plug under the court."
+        },
+        {
+          "needs": [
+            "draft"
+          ],
+          "text": "You know which crack feeds the hidden pipe."
+        }
+      ]
+    },
+    {
+      "id": "A26",
+      "title": "Keep every roof dry",
+      "minAge": 41,
+      "maxAge": 41,
+      "needs": [],
+      "text": "The old crew sealed the vent to save grain. Pressure split the plain into sixty pieces. The pump has worked ever since.",
+      "special": false,
+      "choices": [
+        {
+          "label": "Cut a small test vent",
+          "result": "A soft wind finds its way down to the first field.",
+          "sets": [
+            "pilot_vent"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 2,
+            "intelligence": 0,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "nel": 1
+          },
+          "nextCard": "A27",
+          "yearsLater": 2
+        },
+        {
+          "label": "Brace the old pipe",
+          "result": "New bands hold the full weight of the return wind.",
+          "sets": [
+            "brace"
+          ],
+          "statChanges": {
+            "strength": 3,
+            "agility": 0,
+            "intelligence": 0,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "miri": 1
+          },
+          "nextCard": "A27",
+          "yearsLater": 2
+        }
+      ],
+      "callbacks": [
+        {
+          "needs": [
+            "runners"
+          ],
+          "text": "The runners bring witnesses from the low wards."
+        },
+        {
+          "needs": [
+            "post"
+          ],
+          "text": "Every stop sends a written vote."
+        },
+        {
+          "needs": [
+            "first_letter"
+          ],
+          "text": "A copy of your apology reaches the board."
+        },
+        {
+          "needs": [
+            "work_letter"
+          ],
+          "text": "The old stable sends a list of sealed orders."
+        }
+      ]
+    },
+    {
+      "id": "A27",
+      "title": "The Loadbearer",
+      "minAge": 43,
+      "maxAge": 43,
+      "needs": [],
+      "text": "The pump stands up. A stone hand blocks the first ring. You have two readings and a tool roll.",
+      "special": true,
+      "choices": [
+        {
+          "label": "Seat the dry pin first",
+          "result": "The hand lowers. You set the wind pin before it lifts again.",
+          "sets": [
+            "dry_first"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 3,
+            "intelligence": 0,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "nel": 1
+          },
+          "nextCard": "A28",
+          "yearsLater": 1
+        },
+        {
+          "label": "Seat the wind pin first",
+          "result": "The fingers open. You reach through and fit the dry pin.",
+          "sets": [
+            "wind_first"
+          ],
+          "statChanges": {
+            "strength": 2,
+            "agility": 0,
+            "intelligence": 1,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "miri": 1
+          },
+          "nextCard": "A28",
+          "yearsLater": 1
+        }
+      ],
+      "callbacks": [
+        {
+          "needs": [
+            "shadow"
+          ],
+          "text": "A cloth roof moves the great needle on command."
+        },
+        {
+          "needs": [
+            "soil"
+          ],
+          "text": "A bowl of dust makes the pump issue a flood call."
+        },
+        {
+          "needs": [
+            "mend"
+          ],
+          "text": "A white wing shields you from the first blast."
+        },
+        {
+          "needs": [
+            "clip"
+          ],
+          "text": "The keeper stays away. You brace against the blast alone."
+        }
+      ]
+    },
+    {
+      "id": "A28",
+      "title": "Four red steps",
+      "minAge": 44,
+      "maxAge": 44,
+      "needs": [],
+      "text": "Four sails open. Four pads rise. The crew has one chance to set them together.",
+      "special": false,
+      "choices": [
+        {
+          "label": "Share the count",
+          "result": "You each take a pad. All four click at once.",
+          "sets": [
+            "shared"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 0,
+            "charisma": 3,
+            "health": 0
+          },
+          "bondChanges": {
+            "nel": 2
+          },
+          "nextCard": "A29",
+          "yearsLater": 1
+        },
+        {
+          "label": "Take a running lap",
+          "result": "You pin each pad down and sprint to the next. The crew keeps watch.",
+          "sets": [
+            "lap"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 3,
+            "intelligence": 0,
+            "charisma": 0,
+            "health": -1
+          },
+          "bondChanges": {
+            "miri": 1
+          },
+          "nextCard": "A29",
+          "yearsLater": 1
+        }
+      ],
+      "callbacks": [
+        {
+          "needs": [
+            "thread"
+          ],
+          "text": "Your thread guides the crew through the last gust."
+        },
+        {
+          "needs": [
+            "counted"
+          ],
+          "text": "Your count gives the crew time to breathe."
+        },
+        {
+          "needs": [
+            "r_open"
+          ],
+          "text": "Rusk holds the order where every worker can see."
+        },
+        {
+          "needs": [
+            "r_out"
+          ],
+          "text": "A new clerk calls the count from the open book."
+        }
+      ]
+    },
+    {
+      "id": "A29",
+      "title": "One common tool",
+      "minAge": 45,
+      "maxAge": 45,
+      "needs": [],
+      "text": "On the quiet beat you strike the latch. The rise ends. Where should the spare wind go?",
+      "special": true,
+      "choices": [
+        {
+          "label": "Back into the land",
+          "result": "You mark the old levels. The low field keeps its gentle wind.",
+          "sets": [
+            "land_plan"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 2,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "miri": 1
+          },
+          "nextCard": "L01",
+          "yearsLater": 1
+        },
+        {
+          "label": "Into the roads",
+          "result": "The pilots offer the spare current to anyone who needs a crossing.",
+          "sets": [
+            "road_plan"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 0,
+            "charisma": 2,
+            "health": 0
+          },
+          "bondChanges": {
+            "nel": 1
+          },
+          "nextCard": "L02",
+          "yearsLater": 2
+        },
+        {
+          "label": "Ask the whale to pick a path",
+          "result": "The old bend, the still count and the test vent fit together. Tidehome turns upstream.",
+          "sets": [
+            "river_plan"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 3,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "nel": 2
+          },
+          "nextCard": "L03",
+          "needs": [
+            "river",
+            "counted",
+            "pilot_vent",
+            "shared"
+          ],
+          "yearsLater": 3
+        }
+      ],
+      "callbacks": [
+        {
+          "needs": [
+            "stairs"
+          ],
+          "text": "You can name every ward that must vote."
+        },
+        {
+          "needs": [
+            "roster"
+          ],
+          "text": "You have a crew ready to take turns."
+        },
+        {
+          "needs": [
+            "pilot_vent"
+          ],
+          "text": "One small pipe can keep the catch field alive."
+        },
+        {
+          "needs": [
+            "brace"
+          ],
+          "text": "The return pipe is strong enough for a second job."
+        }
+      ]
+    },
+    {
+      "id": "L01",
+      "title": "The height of home",
+      "minAge": 46,
+      "maxAge": 46,
+      "needs": [
+        "land_plan"
+      ],
+      "text": "A vote can lower the wards together or hold them apart.",
+      "special": true,
+      "choices": [
+        {
+          "label": "Lower the fields",
+          "result": "Families draw a common edge on their maps. The descent takes years.",
+          "sets": [
+            "plain"
+          ],
+          "statChanges": {
+            "strength": 1,
+            "agility": 0,
+            "intelligence": 2,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "miri": 2
+          },
+          "nextCard": "L04",
+          "yearsLater": 6
+        },
+        {
+          "label": "Keep the heights",
+          "result": "The high farms need snow. Each ward sets its own safe height.",
+          "sets": [
+            "heights"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 0,
+            "charisma": 2,
+            "health": 0
+          },
+          "bondChanges": {
+            "nel": 1
+          },
+          "nextCard": "L05",
+          "yearsLater": 7
+        }
+      ],
+      "callbacks": [
+        {
+          "needs": [
+            "dry_first"
+          ],
+          "text": "The dry pin leaves you a clear mark for a safe height."
+        },
+        {
+          "needs": [
+            "wind_first"
+          ],
+          "text": "The wind pin shows a clear path below the homes."
+        },
+        {
+          "needs": [
+            "land_plan"
+          ],
+          "text": "The wards offer two plans."
+        },
+        {
+          "needs": [
+            "shared"
+          ],
+          "text": "Four crews still share the count."
+        },
+        {
+          "needs": [
+            "lap"
+          ],
+          "text": "The marked lap is now a path."
+        }
+      ]
+    },
+    {
+      "id": "L02",
+      "title": "A public way",
+      "minAge": 47,
+      "maxAge": 47,
+      "needs": [
+        "road_plan"
+      ],
+      "text": "The road can carry a moving platform or a line of great wind stones.",
+      "special": true,
+      "choices": [
+        {
+          "label": "Build a traveling floor",
+          "result": "The first passenger takes a chair and a pot of flowers.",
+          "sets": [
+            "floor",
+            "via_public"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 3,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "miri": 1
+          },
+          "nextCard": "L06",
+          "yearsLater": 7
+        },
+        {
+          "label": "Build a chain of stones",
+          "result": "Each home gets a stone close enough to reach on foot.",
+          "sets": [
+            "stones"
+          ],
+          "statChanges": {
+            "strength": 2,
+            "agility": 0,
+            "intelligence": 0,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "nel": 2
+          },
+          "nextCard": "L07",
+          "yearsLater": 8
+        }
+      ],
+      "callbacks": [
+        {
+          "needs": [
+            "shared"
+          ],
+          "text": "Each ward remembers the sound of a shared decision."
+        },
+        {
+          "needs": [
+            "lap"
+          ],
+          "text": "Your lap leaves a marked path anyone can follow."
+        },
+        {
+          "needs": [
+            "road_plan"
+          ],
+          "text": "The first public test road opens at dawn."
+        },
+        {
+          "needs": [
+            "dry_first"
+          ],
+          "text": "Your dry reading sets the new floor."
+        },
+        {
+          "needs": [
+            "wind_first"
+          ],
+          "text": "Your wind reading keeps the homes clear."
+        }
+      ]
+    },
+    {
+      "id": "L03",
+      "title": "A river of air",
+      "minAge": 48,
+      "maxAge": 48,
+      "needs": [
+        "river_plan"
+      ],
+      "text": "Tidehome waits. The old river could flow again, high above the ground.",
+      "special": true,
+      "choices": [
+        {
+          "label": "Open the test vent wide",
+          "result": "The whale swims into a bright stream. Its call comes back from beyond the sky.",
+          "sets": [
+            "river_free"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 3,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "nel": 3
+          },
+          "nextCard": "L08",
+          "yearsLater": 8
+        },
+        {
+          "label": "Lay a floor on the current",
+          "result": "Tidehome nudges the first platform into place. Work begins.",
+          "sets": [
+            "floor",
+            "via_whale"
+          ],
+          "statChanges": {
+            "strength": 2,
+            "agility": 0,
+            "intelligence": 0,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "miri": 1
+          },
+          "nextCard": "L06",
+          "yearsLater": 6
+        }
+      ],
+      "callbacks": [
+        {
+          "needs": [
+            "river_plan"
+          ],
+          "text": "The whale returns each year to the very same bend."
+        },
+        {
+          "needs": [
+            "dry_first"
+          ],
+          "text": "Your dry reading sets the new floor."
+        },
+        {
+          "needs": [
+            "wind_first"
+          ],
+          "text": "Your wind reading keeps the homes clear."
+        },
+        {
+          "needs": [
+            "shared"
+          ],
+          "text": "Four crews still share the count."
+        }
+      ]
+    },
+    {
+      "id": "L04",
+      "title": "The seam",
+      "minAge": 52,
+      "maxAge": 52,
+      "needs": [
+        "plain"
+      ],
+      "text": "The sixty wards rest side by side. A child walks from the old snow line to your front door with a bag of wet grass. No one has done that in centuries.",
+      "special": true,
+      "choices": [
+        {
+          "label": "Plant along the seam",
+          "result": "You sow a hedge where two cliffs used to meet.",
+          "sets": [
+            "hedge"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 0,
+            "charisma": 0,
+            "health": 2
+          },
+          "bondChanges": {
+            "miri": 1
+          },
+          "nextCard": null,
+          "yearsLater": 1
+        },
+        {
+          "label": "Mark the old edge",
+          "result": "You set the first brass pin in a path of stone.",
+          "sets": [
+            "path"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 2,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "nel": 1
+          },
+          "nextCard": null,
+          "yearsLater": 1
+        }
+      ],
+      "callbacks": [
+        {
+          "needs": [
+            "plain"
+          ],
+          "text": "The last two edges touch in the rain."
+        }
+      ],
+      "endingId": "seam"
+    },
+    {
+      "id": "L05",
+      "title": "Different weather",
+      "minAge": 53,
+      "maxAge": 53,
+      "needs": [
+        "heights"
+      ],
+      "text": "The wards float at their chosen heights. A snow grower sends ice down to the fruit farms. A basket of warm plums comes up.",
+      "special": true,
+      "choices": [
+        {
+          "label": "Keep a weather book",
+          "result": "Every stop gets a page, even the smallest farm.",
+          "sets": [
+            "weather"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 2,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "nel": 1
+          },
+          "nextCard": null,
+          "yearsLater": 1
+        },
+        {
+          "label": "Retire to the catch field",
+          "result": "You return to the place where you first sorted ropes.",
+          "sets": [
+            "soft"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 0,
+            "charisma": 0,
+            "health": 3
+          },
+          "bondChanges": {
+            "miri": 1
+          },
+          "nextCard": null,
+          "yearsLater": 1
+        }
+      ],
+      "callbacks": [
+        {
+          "needs": [
+            "heights"
+          ],
+          "text": "No roof has moved in seven years."
+        }
+      ],
+      "endingId": "weather"
+    },
+    {
+      "id": "L06",
+      "title": "A street that moves",
+      "minAge": 54,
+      "maxAge": 54,
+      "needs": [
+        "floor"
+      ],
+      "text": "The floor crosses the whole sky. Anyone can ride. At noon a small crowd carries your old rope bench onto the deck.",
+      "special": true,
+      "choices": [
+        {
+          "label": "Take the first shift",
+          "result": "You sit beside a new worker and help count the rails.",
+          "sets": [
+            "first_shift"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 0,
+            "charisma": 2,
+            "health": 0
+          },
+          "bondChanges": {
+            "miri": 1
+          },
+          "nextCard": null,
+          "yearsLater": 1
+        },
+        {
+          "label": "Give the bench away",
+          "result": "You ask for it to go to the stop with the longest wait.",
+          "sets": [
+            "gave_bench"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 0,
+            "charisma": 0,
+            "health": 1
+          },
+          "bondChanges": {
+            "nel": 1
+          },
+          "nextCard": null,
+          "yearsLater": 1
+        }
+      ],
+      "callbacks": [
+        {
+          "needs": [
+            "via_public"
+          ],
+          "text": "Flowers grow wild along the rail of the moving floor."
+        },
+        {
+          "needs": [
+            "via_whale"
+          ],
+          "text": "The first floor still has the mark of a whale’s nose."
+        }
+      ],
+      "endingId": "street"
+    },
+    {
+      "id": "L07",
+      "title": "The long walk",
+      "minAge": 55,
+      "maxAge": 55,
+      "needs": [
+        "stones"
+      ],
+      "text": "The floating paths hold still under ordinary shoes. A retired rider asks you to walk to the high court together. It will take all summer.",
+      "special": true,
+      "choices": [
+        {
+          "label": "Pack two bags",
+          "result": "You go slowly enough to hear every bell on the way.",
+          "sets": [
+            "journey"
+          ],
+          "statChanges": {
+            "strength": 2,
+            "agility": 0,
+            "intelligence": 0,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "nel": 1
+          },
+          "nextCard": null,
+          "yearsLater": 1
+        },
+        {
+          "label": "Host the first stop",
+          "result": "You open your yard to walkers with sore feet.",
+          "sets": [
+            "rest_yard"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 0,
+            "charisma": 2,
+            "health": 0
+          },
+          "bondChanges": {
+            "miri": 2
+          },
+          "nextCard": null,
+          "yearsLater": 1
+        }
+      ],
+      "callbacks": [
+        {
+          "needs": [
+            "stones"
+          ],
+          "text": "The last stepping stone settles outside a lonely door."
+        }
+      ],
+      "endingId": "walk"
+    },
+    {
+      "id": "L08",
+      "title": "Beyond the bend",
+      "minAge": 56,
+      "maxAge": 56,
+      "needs": [
+        "river_free"
+      ],
+      "text": "A young sky whale answers Tidehome. Then another. The river of air is a road home for a whole lost herd. Your little office window fills with fins.",
+      "special": true,
+      "choices": [
+        {
+          "label": "Turn down the lamps",
+          "result": "The herd passes in peace. Tidehome comes back for the morning run.",
+          "sets": [
+            "herd"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 0,
+            "charisma": 0,
+            "health": 3
+          },
+          "bondChanges": {
+            "nel": 2
+          },
+          "nextCard": null,
+          "yearsLater": 1
+        },
+        {
+          "label": "Draw the new river",
+          "result": "You mark the quiet places where the young whales sleep.",
+          "sets": [
+            "nursery"
+          ],
+          "statChanges": {
+            "strength": 0,
+            "agility": 0,
+            "intelligence": 3,
+            "charisma": 0,
+            "health": 0
+          },
+          "bondChanges": {
+            "miri": 2
+          },
+          "nextCard": null,
+          "yearsLater": 1
+        }
+      ],
+      "callbacks": [
+        {
+          "needs": [
+            "river_free"
+          ],
+          "text": "One day the stream brings a reply."
+        }
+      ],
+      "endingId": "herd_home"
+    }
+  ],
+  "endings": [
+    {
+      "id": "seam",
+      "card": "L04",
+      "title": "The seam",
+      "hidden": false,
+      "summary": "The wards come back together on one plain.",
+      "legacies": [
+        {
+          "needs": [
+            "hedge"
+          ],
+          "text": "In spring even the oldest pilots need a map to find the seam."
+        },
+        {
+          "needs": [
+            "path"
+          ],
+          "text": "People stop to read how far apart their kitchens used to be."
+        }
+      ]
+    },
+    {
+      "id": "weather",
+      "card": "L05",
+      "title": "Different weather",
+      "hidden": false,
+      "summary": "Each ward keeps its own height and shares its harvest.",
+      "legacies": [
+        {
+          "needs": [
+            "weather"
+          ],
+          "text": "A new rider learns to pack both a scarf and a sun hat."
+        },
+        {
+          "needs": [
+            "soft"
+          ],
+          "text": "You spend quiet days handing lost gloves back to their owners."
+        }
+      ]
+    },
+    {
+      "id": "street",
+      "card": "L06",
+      "title": "A street that moves",
+      "hidden": false,
+      "summary": "A traveling floor carries everyone between the islands.",
+      "legacies": [
+        {
+          "needs": [
+            "first_shift"
+          ],
+          "text": "Every morning someone saves the bench for a worker on their first day."
+        },
+        {
+          "needs": [
+            "gave_bench"
+          ],
+          "text": "A place to sit becomes part of every new stop."
+        }
+      ]
+    },
+    {
+      "id": "walk",
+      "card": "L07",
+      "title": "The long walk",
+      "hidden": false,
+      "summary": "A network of wind stones puts the whole sky within walking distance.",
+      "legacies": [
+        {
+          "needs": [
+            "journey"
+          ],
+          "text": "People start leaving little books at each stone for walkers to sign."
+        },
+        {
+          "needs": [
+            "rest_yard"
+          ],
+          "text": "Your old water bucket wears through. The next walker brings a new one."
+        }
+      ]
+    },
+    {
+      "id": "herd_home",
+      "card": "L08",
+      "title": "Beyond the bend",
+      "hidden": true,
+      "summary": "A lost herd follows the new river of air home.",
+      "legacies": [
+        {
+          "needs": [
+            "herd"
+          ],
+          "text": "The calves learn to wait five minutes for their turn at the dock."
+        },
+        {
+          "needs": [
+            "nursery"
+          ],
+          "text": "The last blank spot on the ward map earns a name, the Cradle Bend."
+        }
+      ]
+    }
+  ],
+  "flowChart": {
+    "format": "Mermaid",
+    "source": "flowchart TD\n  T01[\"14 · A glove comes back\"]\n  T01 -->|\"1. Ask the catch crew\"| T02\n  T01 -->|\"2. Try a paper boat\"| T02\n  T02[\"14 · Ten on deck\"]\n  T02 -->|\"1. Wait with the cook\"| T03\n  T02 -->|\"2. Tie the box under the rail\"| T03\n  T03[\"15 · Odd gloves\"]\n  T03 -->|\"1. Keep her secret\"| T04\n  T03 -->|\"2. Ask to change the marks\"| T04\n  T04[\"15 · First wages\"]\n  T04 -->|\"1. Take the forge bench\"| T05\n  T04 -->|\"2. Study orchard work\"| T06\n  T05[\"16 · A pin with two dates\"]\n  T05 -->|\"1. Take a rubbing\"| T07\n  T05 -->|\"2. Ask for a lesson\"| T07\n  T06[\"16 · Pollen in the hinge\"]\n  T06 -->|\"1. Keep some dust\"| T07\n  T06 -->|\"2. Sketch the gate\"| T07\n  T07[\"16 · A mage on the roof\"]\n  T07 -->|\"1. Share the bench\"| T08\n  T07 -->|\"2. Offer to time short flights\"| T08\n  T08[\"17 · One place on the roster\"]\n  T08 -->|\"1. Haul the rescue sled\"| A01\n  T08 -->|\"2. Lead a blind crossing\"| A01\n  A01[\"18 · A brass badge\"]\n  A01 -->|\"1. Borrow her Longwake\"| A02\n  A01 -->|\"2. Mend a retired saddle\"| A02\n  A02[\"18 · The bend in the wake\"]\n  A02 -->|\"1. Mark the river\"| A03\n  A02 -->|\"2. Count the homes\"| A04\n  A03[\"19 · A short detour\"]\n  A03 -->|\"1. File his true route\"| A05\n  A03 -->|\"2. Keep it between you\"| A05\n  A04[\"19 · One unmarked roof\"]\n  A04 -->|\"1. Give him the address\"| A05\n  A04 -->|\"2. Print a second map\"| A05\n  A05[\"20 · The empty frame\"]\n  A05 -->|\"1. Climb the cool side\"| A06\n  A05 -->|\"2. Wait for the vent\"| A06\n  A06[\"21 · Past the last plank\"]\n  A06 -->|\"1. Take the stone chain\"| A07\n  A06 -->|\"2. Ride the whale\"| A07\n  A07[\"22 · A fish with a pearl\"]\n  A07 -->|\"1. Offer a polished shell\"| A08\n  A07 -->|\"2. Hold a mirror still\"| A08\n  A08[\"23 · The slipping berth\"]\n  A08 -->|\"1. Cut the dock cable\"| A09\n  A08 -->|\"2. Hold the dock in place\"| A09\n  A08 -->|\"3. Throw the catch knot · net_knot\"| A09\n  A09[\"24 · The pilot hearing\"]\n  A09 -->|\"1. Name the maker\"| A10\n  A09 -->|\"2. Request an open test\"| A10\n  A10[\"25 · Soft brass\"]\n  A10 -->|\"1. Offer repairs under watch\"| A11\n  A10 -->|\"2. Turn over the hammer\"| A11\n  A11[\"26 · The second seal\"]\n  A11 -->|\"1. Keep it in public view\"| A12\n  A11 -->|\"2. Trust Rusk with it\"| A12\n  A12[\"27 · Blind landing\"]\n  A12 -->|\"1. Stand beside her\"| A13\n  A12 -->|\"2. Call her unfit\"| A13\n  A13[\"28 · Under the walking arch\"]\n  A13 -->|\"1. Lead it across yourself\"| A14\n  A13 -->|\"2. Use a trail of salt\"| A14\n  A14[\"29 · The dry pin\"]\n  A14 -->|\"1. Carry her case\"| A15\n  A14 -->|\"2. Make room on the cart\"| A15\n  A15[\"30 · A roof of fruit\"]\n  A15 -->|\"1. Ring the far bell\"| A16\n  A15 -->|\"2. Walk under the cart cover\"| A16\n  A16[\"31 · Black dust on a flower\"]\n  A16 -->|\"1. Ask the ward to open a clinic\"| A17\n  A16 -->|\"2. Fund a traveling clinic\"| A17\n  A17[\"32 · The scarf comes off\"]\n  A17 -->|\"1. Take it by mount\"| A18\n  A17 -->|\"2. Split the flight into shifts\"| A18\n  A18[\"33 · What the soot means\"]\n  A18 -->|\"1. Trace the weave\"| A19\n  A18 -->|\"2. Follow the draft\"| A19\n  A19[\"34 · A flood on paper\"]\n  A19 -->|\"1. Count today’s shadows\"| A20\n  A19 -->|\"2. Bring a bowl of dry soil\"| A20\n  A20[\"35 · A blank space\"]\n  A20 -->|\"1. Take the message to class · k_school\"| A22\n  A20 -->|\"2. Write to the stable · k_school\"| A22\n  A20 -->|\"3. Send an apology · rift\"| A21\n  A20 -->|\"4. Ask after the missing page · rift\"| A21\n  A21[\"36 · The other glove\"]\n  A21 -->|\"1. Tell the whole hall\"| A22\n  A21 -->|\"2. Say the record is closed\"| A22\n  A22[\"37 · The quiet strip\"]\n  A22 -->|\"1. Mark the strip with thread\"| A23\n  A22 -->|\"2. Count the silent beats\"| A23\n  A23[\"38 · Under the wing\"]\n  A23 -->|\"1. Mend the strap first\"| A24\n  A23 -->|\"2. Pull the clip\"| A24\n  A24[\"39 · A long climb\"]\n  A24 -->|\"1. Climb the clerk steps\"| A25\n  A24 -->|\"2. Wait for the ferry\"| A25\n  A25[\"40 · Two dates\"]\n  A25 -->|\"1. Have Rusk read it in public\"| A26\n  A25 -->|\"2. Take the book to court\"| A26\n  A26[\"41 · Keep every roof dry\"]\n  A26 -->|\"1. Cut a small test vent\"| A27\n  A26 -->|\"2. Brace the old pipe\"| A27\n  A27[\"43 · The Loadbearer\"]\n  A27 -->|\"1. Seat the dry pin first\"| A28\n  A27 -->|\"2. Seat the wind pin first\"| A28\n  A28[\"44 · Four red steps\"]\n  A28 -->|\"1. Share the count\"| A29\n  A28 -->|\"2. Take a running lap\"| A29\n  A29[\"45 · One common tool\"]\n  A29 -->|\"1. Back into the land\"| L01\n  A29 -->|\"2. Into the roads\"| L02\n  A29 -->|\"3. Ask the whale to pick a path · river + counted + pilot_vent + shared\"| L03\n  L01[\"46 · The height of home\"]\n  L01 -->|\"1. Lower the fields\"| L04\n  L01 -->|\"2. Keep the heights\"| L05\n  L02[\"47 · A public way\"]\n  L02 -->|\"1. Build a traveling floor\"| L06\n  L02 -->|\"2. Build a chain of stones\"| L07\n  L03[\"48 · A river of air\"]\n  L03 -->|\"1. Open the test vent wide\"| L08\n  L03 -->|\"2. Lay a floor on the current\"| L06\n  L04[\"52 · The seam\"]\n  L04 -->|\"1. Plant along the seam\"| hedge([\"seam · hedge\"])\n  L04 -->|\"2. Mark the old edge\"| path([\"seam · path\"])\n  L05[\"53 · Different weather\"]\n  L05 -->|\"1. Keep a weather book\"| weather([\"weather · weather\"])\n  L05 -->|\"2. Retire to the catch field\"| soft([\"weather · soft\"])\n  L06[\"54 · A street that moves\"]\n  L06 -->|\"1. Take the first shift\"| first_shift([\"street · first shift\"])\n  L06 -->|\"2. Give the bench away\"| gave_bench([\"street · gave bench\"])\n  L07[\"55 · The long walk\"]\n  L07 -->|\"1. Pack two bags\"| journey([\"walk · journey\"])\n  L07 -->|\"2. Host the first stop\"| rest_yard([\"walk · rest yard\"])\n  L08[\"56 · Beyond the bend\"]\n  L08 -->|\"1. Turn down the lamps\"| herd([\"herd_home · herd\"])\n  L08 -->|\"2. Draw the new river\"| nursery([\"herd_home · nursery\"])"
+  },
+  "validation": {
+    "status": "pass",
+    "ageCounts": {
+      "14-17": 8,
+      "18-45": 29,
+      "46+": 8
+    },
+    "reachableCards": 45,
+    "unreachableCards": [],
+    "reachableChoices": 94,
+    "unreachableChoices": [],
+    "flagsSet": [
+      "address",
+      "beat",
+      "bench",
+      "borrowed",
+      "brace",
+      "case",
+      "census",
+      "chart",
+      "clip",
+      "cool",
+      "counted",
+      "cover",
+      "crutches",
+      "draft",
+      "dry_first",
+      "dust",
+      "edge",
+      "far_bell",
+      "farm",
+      "feet",
+      "filed",
+      "first_letter",
+      "first_shift",
+      "floor",
+      "forge",
+      "gave_bench",
+      "glass_case",
+      "hedge",
+      "heights",
+      "herd",
+      "jars",
+      "journey",
+      "k_back",
+      "k_left",
+      "k_school",
+      "knot_save",
+      "land_plan",
+      "lap",
+      "lead",
+      "m_clinic",
+      "m_road",
+      "mend",
+      "mirrors",
+      "n_flight",
+      "n_ground",
+      "named",
+      "net_knot",
+      "nursery",
+      "paper_boat",
+      "patched",
+      "path",
+      "pilot_vent",
+      "plain",
+      "post",
+      "r_open",
+      "r_out",
+      "rail_loop",
+      "rest_yard",
+      "rift",
+      "river",
+      "river_free",
+      "river_plan",
+      "road_plan",
+      "roster",
+      "rub",
+      "runners",
+      "salt",
+      "seam",
+      "shadow",
+      "shared",
+      "shell",
+      "sketch",
+      "sled",
+      "soft",
+      "soil",
+      "spare_page",
+      "stairs",
+      "still",
+      "stone_count",
+      "stones",
+      "t_ban",
+      "t_repairs",
+      "test",
+      "thread",
+      "timer",
+      "v_home",
+      "v_lost",
+      "vent",
+      "via_public",
+      "via_whale",
+      "waited",
+      "weather",
+      "weave",
+      "whistle",
+      "wind_first",
+      "work_letter"
+    ],
+    "requiredFlags": [
+      "address",
+      "beat",
+      "bench",
+      "borrowed",
+      "brace",
+      "case",
+      "census",
+      "chart",
+      "clip",
+      "cool",
+      "counted",
+      "cover",
+      "crutches",
+      "draft",
+      "dry_first",
+      "dust",
+      "edge",
+      "far_bell",
+      "farm",
+      "feet",
+      "filed",
+      "first_letter",
+      "first_shift",
+      "floor",
+      "forge",
+      "gave_bench",
+      "glass_case",
+      "hedge",
+      "heights",
+      "herd",
+      "jars",
+      "journey",
+      "k_back",
+      "k_left",
+      "k_school",
+      "knot_save",
+      "land_plan",
+      "lap",
+      "lead",
+      "m_clinic",
+      "m_road",
+      "mend",
+      "mirrors",
+      "n_flight",
+      "n_ground",
+      "named",
+      "net_knot",
+      "nursery",
+      "paper_boat",
+      "patched",
+      "path",
+      "pilot_vent",
+      "plain",
+      "post",
+      "r_open",
+      "r_out",
+      "rail_loop",
+      "rest_yard",
+      "rift",
+      "river",
+      "river_free",
+      "river_plan",
+      "road_plan",
+      "roster",
+      "rub",
+      "runners",
+      "salt",
+      "seam",
+      "shadow",
+      "shared",
+      "shell",
+      "sketch",
+      "sled",
+      "soft",
+      "soil",
+      "spare_page",
+      "stairs",
+      "still",
+      "stone_count",
+      "stones",
+      "t_ban",
+      "t_repairs",
+      "test",
+      "thread",
+      "timer",
+      "v_home",
+      "v_lost",
+      "vent",
+      "via_public",
+      "via_whale",
+      "waited",
+      "weather",
+      "weave",
+      "whistle",
+      "wind_first",
+      "work_letter"
+    ],
+    "missingFlagSetters": [],
+    "deadEnds": [],
+    "reachableEndings": 5,
+    "reachableCharacterOutcomes": 13,
+    "longestCardText": 150,
+    "longestWithCallbacks": 203,
+    "callbacksChecked": 92,
+    "method": "A card with its active callbacks is at most 40 words. Start at T01 at age 14. Follow each enabled choice, adding its flags and time. Merge states only if age, card and every flag relevant to remaining gates match. Repeat retaining each callback group and each character’s outcome flags. All legal states have two or more choices. All terminal routes select one ending, one legacy and exactly one outcome per character.",
+    "examplePaths": {
+      "seam": [
+        "T01.1",
+        "T02.1",
+        "T03.1",
+        "T04.1",
+        "T05.1",
+        "T07.1",
+        "T08.1",
+        "A01.1",
+        "A02.1",
+        "A03.1",
+        "A05.1",
+        "A06.1",
+        "A07.1",
+        "A08.1",
+        "A09.1",
+        "A10.1",
+        "A11.1",
+        "A12.1",
+        "A13.1",
+        "A14.1",
+        "A15.1",
+        "A16.1",
+        "A17.1",
+        "A18.1",
+        "A19.1",
+        "A20.1",
+        "A22.1",
+        "A23.1",
+        "A24.1",
+        "A25.1",
+        "A26.1",
+        "A27.1",
+        "A28.1",
+        "A29.1",
+        "L01.1",
+        "L04.1"
+      ],
+      "weather": [
+        "T01.1",
+        "T02.1",
+        "T03.1",
+        "T04.1",
+        "T05.1",
+        "T07.1",
+        "T08.1",
+        "A01.1",
+        "A02.1",
+        "A03.1",
+        "A05.1",
+        "A06.1",
+        "A07.1",
+        "A08.1",
+        "A09.1",
+        "A10.1",
+        "A11.1",
+        "A12.1",
+        "A13.1",
+        "A14.1",
+        "A15.1",
+        "A16.1",
+        "A17.1",
+        "A18.1",
+        "A19.1",
+        "A20.1",
+        "A22.1",
+        "A23.1",
+        "A24.1",
+        "A25.1",
+        "A26.1",
+        "A27.1",
+        "A28.1",
+        "A29.1",
+        "L01.2",
+        "L05.1"
+      ],
+      "street": [
+        "T01.1",
+        "T02.1",
+        "T03.1",
+        "T04.1",
+        "T05.1",
+        "T07.1",
+        "T08.1",
+        "A01.1",
+        "A02.1",
+        "A03.1",
+        "A05.1",
+        "A06.1",
+        "A07.1",
+        "A08.1",
+        "A09.1",
+        "A10.1",
+        "A11.1",
+        "A12.1",
+        "A13.1",
+        "A14.1",
+        "A15.1",
+        "A16.1",
+        "A17.1",
+        "A18.1",
+        "A19.1",
+        "A20.1",
+        "A22.1",
+        "A23.1",
+        "A24.1",
+        "A25.1",
+        "A26.1",
+        "A27.1",
+        "A28.1",
+        "A29.2",
+        "L02.1",
+        "L06.1"
+      ],
+      "walk": [
+        "T01.1",
+        "T02.1",
+        "T03.1",
+        "T04.1",
+        "T05.1",
+        "T07.1",
+        "T08.1",
+        "A01.1",
+        "A02.1",
+        "A03.1",
+        "A05.1",
+        "A06.1",
+        "A07.1",
+        "A08.1",
+        "A09.1",
+        "A10.1",
+        "A11.1",
+        "A12.1",
+        "A13.1",
+        "A14.1",
+        "A15.1",
+        "A16.1",
+        "A17.1",
+        "A18.1",
+        "A19.1",
+        "A20.1",
+        "A22.1",
+        "A23.1",
+        "A24.1",
+        "A25.1",
+        "A26.1",
+        "A27.1",
+        "A28.1",
+        "A29.2",
+        "L02.2",
+        "L07.1"
+      ],
+      "herd_home": [
+        "T01.1",
+        "T02.1",
+        "T03.1",
+        "T04.1",
+        "T05.1",
+        "T07.1",
+        "T08.1",
+        "A01.1",
+        "A02.1",
+        "A03.1",
+        "A05.1",
+        "A06.1",
+        "A07.1",
+        "A08.1",
+        "A09.1",
+        "A10.1",
+        "A11.1",
+        "A12.1",
+        "A13.1",
+        "A14.1",
+        "A15.1",
+        "A16.1",
+        "A17.1",
+        "A18.1",
+        "A19.1",
+        "A20.1",
+        "A22.2",
+        "A23.1",
+        "A24.1",
+        "A25.1",
+        "A26.1",
+        "A27.1",
+        "A28.1",
+        "A29.3",
+        "L03.1",
+        "L08.1"
+      ]
+    },
+    "exampleKey": "Card ID followed by a dot and the one-based choice number in the original choices array."
+  }
+}
