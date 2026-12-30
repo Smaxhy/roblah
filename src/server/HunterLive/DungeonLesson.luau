@@ -98,12 +98,36 @@ local function ask(inst: any, after: number): any
 	end
 	return nil
 end
+-- (a Gate of two halls: one of them is the goal's. The goal takes the other one, or, with none left, there is none this
+-- time: whoever has a new move wants to use it more than to light lamps. A first Gate's pup stays, and so does what a
+-- door promised)
+local function make_room(inst: any, after: number): any
+	local goal = inst.goal
+	if not goal or goal.of ~= 1 or inst.fresh == 1 then
+		return nil
+	end
+	for _, room in inst.rooms do
+		if room.task and room.index > after and #((room.layout or {}).spawns or {}) >= 5 then
+			local other = free(inst, 0)[1]
+			if other then
+				other.event, other.task, room.task = nil, room.task, nil
+			elseif inst.way then
+				return nil
+			else
+				room.task = nil
+				inst.goal = { id = "clear", name = "Clear it", card = "Clear the halls, then the boss.", done = 0, of = 0, lost = 0 }
+			end
+			return room
+		end
+	end
+	return nil
+end
 function Lesson.assign(inst: any, info: any): string?
 	local due, owed = info.due, info.owed
 	owed = if owed == due then nil else owed -- (they left that Gate before it opened)
 	local at = 0
 	if owed then
-		local room = free(inst, 0)[1]
+		local room = free(inst, 0)[1] or make_room(inst, 0)
 		if room and room.index < #inst.rooms then
 			make(inst, room, owed)
 			at, owed = room.index, nil
@@ -118,7 +142,7 @@ function Lesson.assign(inst: any, info: any): string?
 		end
 	end
 	if due and inst.lesson then
-		local room = free(inst, inst.lesson.at)[1] or ask(inst, inst.lesson.at)
+		local room = free(inst, inst.lesson.at)[1] or ask(inst, inst.lesson.at) or make_room(inst, inst.lesson.at)
 		if room then
 			make(inst, room, due)
 			inst.lesson.made = due

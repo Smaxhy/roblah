@@ -205,9 +205,23 @@ local function bot(o: any): (any, number, number) -> ()
 				end
 			end
 			local way = room.state == "active" and D.wayMark and D.wayMark.of(D, inst, K.me, room)
-			if way then
+			if way and way.at then
 				to, stop = Vector3.new(way.at[1], way.at[2], way.at[3]), 3
 				log(K, "follows the mark: " .. tostring(way.word))
+			end
+			local task = room.state == "active" and room.task
+			if task and not task.over and not way then
+				if task.stones and task.order then
+					-- (the stones in the order they lit)
+					local s = task.stones[task.order[task.at + 1]]
+					if s then
+						to, stop = Vector3.new(s.at.X, s.at.Y, s.at.Z), 2
+						log(K, "steps on stone " .. (task.at + 1))
+					end
+				elseif task.piles and task.taken > 0 then
+					to, stop = Vector3.new(task.to.X, task.to.Y, task.to.Z), 3
+					log(K, "leaves with what they took")
+				end
 			end
 			if K.round and t < K.roundTill then
 				-- (round what stands in the way, a desk, a pillar: as anybody would)
@@ -277,6 +291,16 @@ for n = 2, 3 do
 				local HW = K.h.require(K.h.sharedRoot.Engine.HunterWorld)
 				local c = HW.state(K.life).counts
 				c.raids, c.won = n - 1, n - 1
+				-- (what those Gates gave: the moves they opened, a few levels, the hall made for the last move still owed)
+				local prog = K.S.HunterLive.progress
+				local st = prog.stateOf(K.session)
+				st.stats = st.stats or {}
+				st.stats.gates = n - 1
+				prog.grant(K.me, K.session, K.h.require(K.h.sharedRoot.Hunter.Progression).totalFor(n + 1), "kill")
+				for k = 1, n - 1 do
+					prog.openSlot(K.me, K.session, ({ "E", "R" })[k])
+				end
+				HW.state(K.life).slotHall = ({ "E", "R" })[n - 1]
 				K.life.flags["hw_e_win"] = true
 				street(K)
 			end,
