@@ -78,7 +78,7 @@ if only ~= "gate" then
 			for _, c in list do
 				local box, torso = c.model:FindFirstChild("Solid"), c.model:FindFirstChild("Torso")
 				all += 1
-				up += if box and box.CanCollide and box.CollisionGroup == "HunterSolid" and torso and torso.CollisionGroup == "HunterBody" then 1 else 0
+				up += if box and box.CanCollide and box.CollisionGroup == "PeopleSolid" and torso and torso.CollisionGroup == "HunterBody" then 1 else 0
 			end
 		end
 		fails += if all > 20 and up == all then 0 else 1
