@@ -262,7 +262,7 @@ Residences = function(parent, call, route, toast, first: string?)
 			end
 		end
 		if shown == 0 and page == "Guild" then
-			note("Nobody has founded one here yet.")
+			note("Yours could be the first on this server.")
 		elseif shown == 0 then
 			Kit.empty(list, if d.name then "Your guild's members go here." else "No guild here yet. Yours could be the first.", nextOrder(), if d.name then "invite" else { "Start a guild", function() setTab("Guild") end })
 		end
