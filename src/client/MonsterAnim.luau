@@ -2788,7 +2788,8 @@ function MonsterAnim.veil(r: any, eye: Vector3, head: Vector3?, dt: number, t: n
 				-- (a big one before your Hunter leans over them: only what is well on the lens's side counts)
 				local to = if r.size > 1.8 then 0.8 else 0.9
 				for _, d in r.veilParts do
-					if d:IsA("BasePart") and d.Transparency < 0.9 and between(d, eye, head, to) then
+					-- (your chest counts as much as your head: one shoulder high hid all of you but the hair)
+					if d:IsA("BasePart") and d.Transparency < 0.9 and (between(d, eye, head, to) or between(d, eye, head - Vector3.new(0, 2.2, 0), to)) then
 						hit = true
 						break
 					end

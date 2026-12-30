@@ -2289,23 +2289,26 @@ local STATES = {
 	},
 	{
 		name = "combat-new",
-		note = "A new Hunter's first fight: two moves on the bar, the closed places say what opens them.",
+		note = "A new Hunter in their first Gate: the Move has just opened (its button says NEW, one line says it), the closed places say which Gate opens them.",
 		pack = "BitLeveling",
 		run = function(h)
 			local hud = combat(h, "city")
 			local A = h.require(h.sharedRoot.Hunter.Abilities)
-			local has = { ["@levelGate"] = true, ["@level1"] = true, ["@reached1"] = true, ["@level3"] = true, ["@reached3"] = true, ["@reached5"] = true }
+			local has = { ["@levelGate"] = true, ["@level1"] = true, ["@reached1"] = true, ["@slotGate"] = true, ["@slotE"] = true }
 			local opens = {}
 			for _, slot in A.SLOTS or { "Q", "E", "R", "T", "G" } do
 				opens[slot] = A.slotOpens(slot, has)
 			end
-			local q = nil
+			local slots: any = {}
 			for _, ab in A.list do
-				if ab.slot == "Q" and ab.class == "mage" then
-					q = q or ab.id
+				if (ab.slot == "Q" or ab.slot == "E") and ab.class == "mage" and ab.tier == 1 then
+					slots[ab.slot] = slots[ab.slot] or ab.id
 				end
 			end
-			hud:setBar({ slots = { Q = q }, opens = opens })
+			hud:setBar({ slots = slots, opens = opens })
+			local SlotOpen = h.require(h.clientRoot.UI.SlotOpen)
+			SlotOpen.show(hud, "E")
+			hud:say({ who = "", tone = "good", line = SlotOpen.line("E", A.byId[slots.E].name, h.device.touch, true) })
 		end,
 	},
 	{

@@ -28,9 +28,11 @@ local BALL, CYL = Enum.PartType.Ball, Enum.PartType.Cylinder
 
 local TweenService = game:GetService("TweenService")
 local Own = require(script.Parent.DungeonOwn)
+local Lesson = require(script.Parent.DungeonLesson)
 
 local Turns = {}
 Turns.Own = Own
+Turns.Lesson = Lesson
 Turns.DEFS = {
 	kegs = { name = "Mana kegs", line = "Somebody left kegs of raw mana in here. Run into one and it rolls.", hint = "run into the kegs", ranks = { 1, 6 }, least = 3 },
 	runaways = { name = "Runaways", line = "Little lights, dozens of them, all running the other way. Catch some!", hint = "catch the little lights", ranks = { 1, 3 }, least = 3 },
@@ -47,6 +49,10 @@ Turns.DEFS = {
 	beast = { name = "A chained beast", line = "They keep one of their own on a chain, and it hates them. Break the chain.", hint = "break the beast's chain", ranks = { 3, 6 }, least = 4 },
 }
 Turns.order = { "kegs", "runaways", "statues", "gilded", "momentum", "gong", "duel", "bounty", "mimic", "rockfall", "twins", "sweep", "beast" }
+-- (the four halls made for a move that has just opened: DungeonLesson. No Gate draws one by chance)
+for slot, d in Lesson.SLOTS do
+	Turns.DEFS[Lesson.id(slot)] = { name = d.name, line = d.line, hint = d.hint, ranks = { 1, 6 }, least = 2 }
+end
 Turns.BOSS = { "kegs", "gong" }
 Turns.TUNE = {
 	most = 4, -- (halls with one, in a Gate)
@@ -123,10 +129,12 @@ local OK_EVENT = { hazard = true }
 -- (and those that give theirs up for one, in this order, when a Gate has fewer free halls than Turns.TUNE.least)
 local GIVES = { ambush = 1, surge = 1, collapse = 2, corridor = 3 }
 function Turns.assign(inst: any, seed: number, recent: { string }?, force: string?): { string }
-	local can, gives, boss = {}, {}, nil
+	local can, gives, boss, made = {}, {}, nil, false
 	for _, room in inst.rooms do
 		if room.kind == "boss" then
 			boss = room
+		elseif room.turn then
+			made = true -- (it has one already: a hall made for a new move, DungeonLesson)
 		elseif room.kind == "halls" and not room.task and not room.mid and not room.alt and not room.champion and not (room.layout or {}).grove
 			and #((room.layout or {}).spawns or {}) >= 4 then
 			if room.event == nil or OK_EVENT[room.event] then
@@ -148,7 +156,7 @@ function Turns.assign(inst: any, seed: number, recent: { string }?, force: strin
 	end
 	-- (none at all: the goal lets its last hall go, if it has another)
 	local goal = inst.goal
-	if #can == 0 and goal and (goal.of or 0) > 1 then
+	if #can == 0 and not made and goal and (goal.of or 0) > 1 then
 		for _, room in inst.rooms do
 			if room.task and room.task.k == goal.of and #((room.layout or {}).spawns or {}) >= 4 then
 				room.task = nil
@@ -183,7 +191,7 @@ function Turns.assign(inst: any, seed: number, recent: { string }?, force: strin
 			end
 		end
 	end
-	inst.turns = {}
+	inst.turns = inst.turns or {}
 	local others = {}
 	for k, id in ids do
 		-- (spread out, when there are more halls than turns)
@@ -1147,6 +1155,12 @@ function Turns.install(X: any): any
 		end,
 	}
 
+	-- (each move has its Gate: one that opens, one try, a hall made for it)
+	H.lesson = Lesson.install({
+		X = X, turns = G, flat = flat, people = people, nearest = nearest, alive = alive, plain = plain, posOf = posOf, label = label,
+		named = named, unname = unname, boom = boom, blast = blast, hush = hush, middle = middle, richest = richest, toughen = toughen,
+	})
+
 	-- ── the hooks ──
 	local function run(inst: any, room: any, what: string, ...)
 		local turn = room.turn
@@ -1267,6 +1281,7 @@ function Turns.install(X: any): any
 	end
 	-- (the Gate ends with a hall still awake)
 	function H.stop(inst: any)
+		H.lesson.stop(inst)
 		for _, room in inst.rooms do
 			H.cleared(inst, room)
 		end

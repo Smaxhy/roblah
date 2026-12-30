@@ -462,7 +462,7 @@ fight takes (all ranks), and how often they win one rank over.
 | Assassin | 94 -> 100 | 64 -> 100 | 86 -> 90 | 65 -> 95 | 56 -> 75 | 72 -> 78 | 109 -> 94 s | 36 -> 52 |
 | Tanker | 94 -> 100 | 100 -> 100 | 100 -> 100 | 100 -> 100 | 100 -> 100 | 100 -> 100 | 131 -> 124 s | 82 -> 84 |
 | Ranger | 92 -> 100 | 94 -> 100 | 98 -> 92 | 98 -> 95 | 72 -> 82 | 83 -> 85 | 109 -> 106 s | 40 -> 43 |
-| Healer | 90 -> 88 | 90 -> 75 | 99 -> 92 | 100 -> 100 | 95 -> 92 | 97 -> 98 | 111 -> 116 s | 45 -> 41 |
+| Healer | 90 -> 88 | 90 -> 88 | 99 -> 92 | 100 -> 100 | 95 -> 92 | 97 -> 98 | 111 -> 116 s | 45 -> 41 |
 
 One rank over, all classes together: 45 to 50% before, **52%** now (55% is the most the check allows).
 A first version of the Fighter and the Assassin had brought it to 55%: Fury went from five steps to four
@@ -476,7 +476,7 @@ What moved:
 - **Tanker**: of six foes with a friend closer to them, all go for the Tanker (it was none).
 - **Healer**: heals on the same Hunter fade by 40% each time, not 50%, and the R of a bar nobody touched
   always heals. They and the Tanker bring the most to a party (as the third on Extreme: 100% each; a
-  second Fighter in their place: 98%). Alone they win a little less than before, most of all at D.
+  second Fighter in their place: 98%). Alone they win about what they did.
 - **Mage**: a full pattern charges the ground for six seconds.
 - **Gravecaller** (the Mage's fourth path): about a third of what they do to one foe is done by those they
   raised. Three tiers up: about 640 foes felled a minute, 65,000 a second on a guardian, 69,000 on a boss,

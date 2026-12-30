@@ -148,9 +148,9 @@ do
 	local why, need = nil, nil
 	for _, d in msgs do
 		for _, x in d do
-			if type(x) == "string" and string.find(x, "Finish strings", 1, true) then
+			if type(x) == "string" and string.find(x, "last blow of a string", 1, true) then
 				why = x
-			elseif type(x) == "table" and type(x.text or x.why or x[2]) == "string" and string.find(tostring(x.text or x.why or x[2]), "Finish strings", 1, true) then
+			elseif type(x) == "table" and type(x.text or x.why or x[2]) == "string" and string.find(tostring(x.text or x.why or x[2]), "last blow of a string", 1, true) then
 				why = x.text or x.why or x[2]
 			end
 		end

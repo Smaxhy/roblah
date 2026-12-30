@@ -849,7 +849,17 @@ function Missions.install(L: any): any
 				pcall(function()
 					if c.Name == "ManaCrystal" then
 						local rank = math.clamp(tonumber(c:GetAttribute("Rank")) or 1, 1, 6)
-						label(c, W.LETTERS[rank] .. " MANA CRYSTAL", Color3.fromRGB(150, 220, 255))
+						-- (a heap of them says it once: three names over one another were no name at all)
+						local alone = true
+						for _, other in folder:GetChildren() do
+							if other ~= c and other.Name == "ManaCrystal" and other:FindFirstChild("DropLabel") and (other.Position - c.Position).Magnitude < 9 then
+								alone = false
+								break
+							end
+						end
+						if alone then
+							label(c, W.LETTERS[rank] .. " MANA CRYSTAL", Color3.fromRGB(150, 220, 255))
+						end
 						local p = c:FindFirstChildOfClass("ProximityPrompt")
 						if p then
 							p.ActionText = "Pick up"

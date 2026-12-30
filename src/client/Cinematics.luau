@@ -1318,7 +1318,7 @@ local function own()
 		local vp = viewport()
 		local h = if vp.Y > vp.X * 0.9 then 0.06 elseif vp.X < 760 then 0.08 else 0.11
 		barsTo(h, 0.35)
-		ui.hint.Text = ({ keys = "any key", pad = "B or Start", touch = "tap" })[inputKind()] or "any key"
+		Cinematics.sayHow(ui)
 		anim(0.6, function(k)
 			local a = if k < 0.5 then 1 else 1 - (k - 0.5) * 2 * 0.65
 			ui.skip.TextTransparency = a
@@ -1329,6 +1329,15 @@ local function own()
 		lens.grade.Enabled = true
 	end
 	pcall(function() require(script.Parent:FindFirstChild("PostFx") :: any).cutscene(true) end) -- (v-boost) the PC tier's picture
+end
+-- the skip hint, and where: on a phone up in the top bar, for the bottom corner is Roblox's own JUMP button
+function Cinematics.sayHow(u: any, kind: string?)
+	kind = kind or inputKind()
+	local up = kind == "touch"
+	u.hint.Text = ({ keys = "any key", pad = "B or Start", touch = "tap" })[kind] or "any key"
+	u.skip.AnchorPoint, u.hint.AnchorPoint = Vector2.new(1, if up then 0 else 1), Vector2.new(1, if up then 0 else 1)
+	u.skip.Position = if up then UDim2.new(1, -18, 0, 3) else UDim2.new(1, -18, 1, -6)
+	u.hint.Position = if up then UDim2.new(1, -92, 0, 14) else UDim2.new(1, -92, 1, -17)
 end
 -- give them back
 local function release()
@@ -2196,7 +2205,7 @@ function Cinematics.film(name: string): boolean
 				Sound.open(name, 20)
 				if ensureUi() then
 					ui.gui.Enabled = true
-					ui.hint.Text = ({ keys = "any key", pad = "B or Start", touch = "tap" })[inputKind()] or "any key"
+					Cinematics.sayHow(ui)
 					ui.skip.TextTransparency, ui.hint.TextTransparency = 0.35, 0.35
 					task.delay(5, function()
 						if filming then
@@ -2572,6 +2581,14 @@ local function gateLabel(d: any, rank: number): string
 	return LETTERS[rank] .. "-RANK GATE" .. tag
 end
 
+-- (the board writes "Association Raid: E-rank Gate at the 2nd Ave and 4th St crossing": two lines of forms, with the
+-- rank once more. Said on a card: where it is)
+local function whereOf(title: any): string?
+	local at = string.match(tostring(title or ""), "^%a+ Raid: %a+%-rank Gate at (.+)$")
+	return at and string.upper(string.sub(at, 1, 1)) .. string.sub(at, 2)
+end
+Cinematics.whereOf = whereOf
+
 -- YOU ARE IN THE GATE. The server has already put you at the way in. Words on the screen only:
 --   full   the screen is black as you arrive, a slit of light with the Gate's name under it, and the
 --          dark parts on the entrance (2.3 s; 1.5 once you have been through one)
@@ -2582,7 +2599,9 @@ DIRECT.gateEnter = function(d, S, P)
 	local red = d.red == true
 	local quick = Cinematics.mode() ~= "full" or S.short
 	local shut = if S.again then 0.65 else 1.35
-	local spec = { style = if quick then "soft" else "door", gate = true, rank = rank, red = red, kicker = gateLabel(d, rank), title = d.title or "Gate", sub = d.sub, hold = if quick then 1 else shut - 0.1 }
+	-- (the place's own name is what a player remembers: it stands large, the street under it)
+	local named = if d.sub and d.sub ~= "" then whereOf(d.title) else nil
+	local spec = { style = if quick then "soft" else "door", gate = true, rank = rank, red = red, kicker = gateLabel(d, rank), title = if named then d.sub else d.title or "Gate", sub = named or d.sub, hold = if quick then 1 else shut - 0.1 }
 	P.cardSpec = spec
 	P.followsMe = false
 	P:screen(if quick then 1.6 elseif S.again then 1.5 else 2.3)
@@ -3004,7 +3023,7 @@ DIRECT.gateCleared = function(d, S, P)
 	if (S.again and not S.short) or d.quiet == true then
 		-- (the tenth Gate, or one whose last blow you have only just watched: its words, and you are already walking to the spoils)
 		local r = rankOf(d.rank)
-		local spec = { style = "slam", gate = true, rank = r, color = GOLD, kicker = gateLabel(d, r), title = "GATE CLEARED", sub = d.title, over = true, hold = 1.3 }
+		local spec = { style = "slam", gate = true, rank = r, color = GOLD, kicker = gateLabel(d, r), title = "GATE CLEARED", sub = whereOf(d.title) or d.title, over = true, hold = 1.3 }
 		P.cardSpec = spec
 		P:screen(1.9)
 		P:at(0, function()
@@ -3021,7 +3040,7 @@ DIRECT.gateCleared = function(d, S, P)
 	local from = flat(S.cam.Position - S.me) or -S.facing
 	local a0 = math.atan2(from.Z, from.X)
 	local rank = rankOf(d.rank)
-	if acted("cleared", d, S, P, { style = "slam", gate = true, rank = rank, color = GOLD, kicker = gateLabel(d, rank), title = "GATE CLEARED", sub = d.title }) then
+	if acted("cleared", d, S, P, { style = "slam", gate = true, rank = rank, color = GOLD, kicker = gateLabel(d, rank), title = "GATE CLEARED", sub = whereOf(d.title) or d.title }) then
 		return
 	end
 	P.ignore = S.ignore
@@ -3064,7 +3083,7 @@ DIRECT.gateCleared = function(d, S, P)
 		call("UiSounds", "play", "unlock")
 	end)
 	P:at(0.7, function()
-		card({ style = "slam", gate = true, rank = rank, color = GOLD, kicker = gateLabel(d, rank), title = "GATE CLEARED", sub = d.title, over = true, hold = 1.4 })
+		card({ style = "slam", gate = true, rank = rank, color = GOLD, kicker = gateLabel(d, rank), title = "GATE CLEARED", sub = whereOf(d.title) or d.title, over = true, hold = 1.4 })
 	end)
 	P.grade = function(t: number)
 		local k = 1 - math.clamp((t - 0.6) / 0.6, 0, 1)
@@ -3074,7 +3093,7 @@ DIRECT.gateCleared = function(d, S, P)
 		slow(false)
 	end }
 	P.handBack = { keep = true }
-	P.cardSpec = { style = "slam", gate = true, rank = rank, color = GOLD, kicker = gateLabel(d, rank), title = "GATE CLEARED", sub = d.title }
+	P.cardSpec = { style = "slam", gate = true, rank = rank, color = GOLD, kicker = gateLabel(d, rank), title = "GATE CLEARED", sub = whereOf(d.title) or d.title }
 end
 
 -- THE RAID FELL: the colour drains, the camera draws away, black
@@ -3083,7 +3102,7 @@ DIRECT.gateFailed = function(d, S, P)
 	local dir = flat(S.cam.Position - focus) or -S.facing
 	local side = dir:Cross(UP).Unit
 	local rank = rankOf(d.rank)
-	if acted("failed", d, S, P, { style = "soft", gate = true, rank = rank, color = GREY, kicker = gateLabel(d, rank), title = "RAID FAILED", sub = d.title }) then
+	if acted("failed", d, S, P, { style = "soft", gate = true, rank = rank, color = GREY, kicker = gateLabel(d, rank), title = "RAID FAILED", sub = whereOf(d.title) or d.title }) then
 		return
 	end
 	P.ignore = S.ignore
@@ -3102,7 +3121,7 @@ DIRECT.gateFailed = function(d, S, P)
 		end)
 	end
 	P:at(0.4, function()
-		card({ style = "soft", gate = true, rank = rank, color = GREY, kicker = gateLabel(d, rank), title = "RAID FAILED", sub = d.title, hold = 1.4 })
+		card({ style = "soft", gate = true, rank = rank, color = GREY, kicker = gateLabel(d, rank), title = "RAID FAILED", sub = whereOf(d.title) or d.title, hold = 1.4 })
 	end)
 	P:at(2, function()
 		fadeTo(BLACK, 0.55)
@@ -3115,7 +3134,7 @@ DIRECT.gateFailed = function(d, S, P)
 		return 0.45 * ease("smooth", t / 1)
 	end
 	P.handBack = { keep = true }
-	P.cardSpec = { style = "soft", gate = true, rank = rank, color = GREY, kicker = gateLabel(d, rank), title = "RAID FAILED", sub = d.title }
+	P.cardSpec = { style = "soft", gate = true, rank = rank, color = GREY, kicker = gateLabel(d, rank), title = "RAID FAILED", sub = whereOf(d.title) or d.title }
 end
 
 -- A GATE TEARS OPEN IN THE STREET

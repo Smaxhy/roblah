@@ -2153,7 +2153,7 @@ function HW.loot(sim: any, life: any, spec: any, extra: any)
 		end
 	end
 	-- (builds) maybe a wearable, on dice of its own (pack.wearables; the odds are on the gear page)
-	if sim.pack.wearables then
+	if sim.pack.wearables and not spec.bare then -- (bare: the weapon that was promised, and only that)
 		for _ = 1, sim:lootRolls(life, function()
 			return Rng.next(life)
 		end) do

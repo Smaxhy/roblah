@@ -306,7 +306,7 @@ function ProgressionPanel.showHint(parent: Instance, z: number, input: string, n
 	local lines = {
 		"1. Beat monsters and collect crystals for XP. Level up to earn skill points.",
    "2. "..tapWord.." a blue ring to see its bonus. Choose Learn to spend your points.",
-   "3. Move slots open at levels 3, 5, 8 and 12. Some moves also need a rank or skill.",
+   "3. Move slots open in your first, second, fourth and sixth Gate. Some moves also need a level, a rank or a skill.",
 	}
 	for i, t in lines do
 		Kit.label(box, { Name = "HintLine" .. i, Text = t, FontFace = F.uiMedium, TextSize = 14, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 18), TextColor3 = C.text, LayoutOrder = 1 + i, ZIndex = z + 1 })

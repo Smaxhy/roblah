@@ -225,6 +225,12 @@ local function run(rank: number, class: string): any
 		return used(who, ses, ab)
 	end
 	out.boss = boss
+	-- (its Hunter XP, by what it came from: tests/first_hour_check's model is set from this)
+	local note, xpBy = D.noteXp, {}
+	D.noteXp = function(who: any, gain: number, why: string, ...: any)
+		xpBy[why] = (xpBy[why] or 0) + (gain or 0)
+		return note(who, gain, why, ...)
+	end
 	local dealt = D.dealt
 	D.dealt = function(who: any, amount: number, killed: boolean, m: any)
 		if m and m.boss then
@@ -548,7 +554,17 @@ local function run(rank: number, class: string): any
 	local Prog, P = S.HunterLive.progress, rig.P
 	out.levels = P.levelOf(Prog.xpOf(session)) - P.levelOf(xp0)
 	out.chests = #(inst.chests or {})
-	D.dealt = dealt
+	D.dealt, D.noteXp = dealt, note
+	do
+		local list, sum = {}, 0
+		for why, n in xpBy do
+			sum += n
+			table.insert(list, string.format("%s %d", why, n))
+		end
+		table.sort(list)
+		out.xp = string.format("%s-rank, %d kills, %.0f s: %d XP in all (%s)", LETTER[rank], out.kills, out.total, sum, table.concat(list, ", "))
+		print("  Hunter XP: " .. out.xp)
+	end
 	S.HunterLive.progress.used = used
 	out.stuck = if inst.done then nil else inst.at
 	tour.kind, tour.theme, tour.mood = inst.layout.kind, inst.theme, inst.mood and inst.mood.id

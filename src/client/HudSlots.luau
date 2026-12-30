@@ -19,6 +19,9 @@
 	                  On a phone the pills are under that line.
 	  a small phone   what has no room there is put away: it never moves to the left
 
+	IN A FIGHT, wherever it is, the pills wait: UPGRADE stood across an island boss. While a scene has the camera
+	nothing of this shows at all.
+
 	INSIDE A GATE only the fight's own HUD shows: the pills and the one line are put away (moved off the screen; each still thinks it is showing),
 	and come back when you walk out.
 
@@ -124,7 +127,7 @@ function HudSlots.layout(W: number, H: number, o: any?): { [string]: any }
 	local R = HudSlots.reserved(W, H, inGate, opts.touch == true)
 	local pills, total, tall = {}, -G, 0
 	for _, name in { "upgrade", "crystals" } do
-		if has[name] == true and not inGate then
+		if has[name] == true and not inGate and not opts.fight and not opts.film then
 			local w, h = sz(name)
 			table.insert(pills, name)
 			total += w + G
@@ -146,7 +149,7 @@ function HudSlots.layout(W: number, H: number, o: any?): { [string]: any }
 	-- the one line, under the Gate's card as tall as it is now
 	local card = opts.card or R.tracker
 	local y = if card.h > 0 then card.y + card.h + G else R.tracker.y
-	local line = if inGate then nil else HudSlots.pick(has, opts.fresh)
+	local line = if inGate or opts.film then nil else HudSlots.pick(has, opts.fresh)
 	if line then
 		local h = select(2, sz(line))
 		local want = (if compact then DEFAULT_COMPACT else DEFAULT)[line]
@@ -290,6 +293,14 @@ local function insetOf(piece: GuiObject): number
 	return 0
 end
 
+-- (a scene has the camera: client/Cinematics)
+local function filmed(): boolean
+	local ok, yes = pcall(function()
+		return (require(script.Parent:WaitForChild("Cinematics")) :: any).active()
+	end)
+	return ok and yes == true
+end
+
 function HudSlots.step()
 	local lp = Players.LocalPlayer
 	local pg = lp and lp:FindFirstChildOfClass("PlayerGui")
@@ -341,7 +352,7 @@ function HudSlots.step()
 		local UIS = game:GetService("UserInputService")
 		touch = UIS.TouchEnabled and not UIS.KeyboardEnabled
 	end)
-	local L = HudSlots.layout(vp.X, vp.Y, { inGate = inGate, has = has, size = size, touch = touch, fresh = fresh, card = card, fight = ((ch and ch:GetAttribute("CombatUntil")) or 0) > workspace:GetServerTimeNow() })
+	local L = HudSlots.layout(vp.X, vp.Y, { inGate = inGate, has = has, size = size, touch = touch, fresh = fresh, card = card, film = filmed(), fight = ((ch and ch:GetAttribute("CombatUntil")) or 0) > workspace:GetServerTimeNow() })
 	for name, piece in found do
 		local r = L[name]
 		if r then
