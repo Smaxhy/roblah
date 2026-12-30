@@ -490,7 +490,7 @@ Rig.run("island_lava_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 				local top = W.floorOf().top
 				if W.now == "in" and vnow() - W.at > 2 then
 					for k, q in Rules.HEXES do
-						if q.kind ~= "deep" then
+						if q.kind ~= "deep" and q.kind ~= "bridge" then -- (the way in lies under the lake while he is awake)
 							uneven = math.max(uneven, math.abs(top(k) - Rules.HEX.floor))
 						end
 					end
