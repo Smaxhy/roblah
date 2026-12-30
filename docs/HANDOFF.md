@@ -2867,8 +2867,15 @@ Open from the first badge (12 and older). Travel desk, or the mod menu's row "Th
 - **Play** (`SkyPlay`, every number and word in `SkyRules`): Q01 to Q03 one after another (`flags.sky_quest`, `flags.sky_step`), letters and hunts
   from the board, nests, a chest on every island once a day, the island book. `SkyGuide` shows one goal at a time: a blue light over it, arrows
   on the ground, its name at the top.
-- **Its things** (`SkyItems`, taken in by `WeaponsGate`, `WearablesGate` and `CarnivalLoot`): Reed Edge, Hearth Slab, Pip Thorn, Leafsplit; `tools/blender/sky_items.py`.
+- **Its things** (`SkyItems`, taken in by `WeaponsGate`, `WearablesGate` and `CarnivalLoot`): Reed Edge, Hearth Slab, Pip Thorn, Leafsplit, Sluice Fork, Port Guard, Mending Bloom, One Drop Owed, Pocket Mill; `tools/blender/sky_items.py`.
 - **The first visit's film**: `client/SkyFilm.arrival`, played as an island's film (`ISLE_FILMS.sky`), once in a life (`flags.sky_seen`).
 - **Tests**: `sky_check` (half a minute: the land, the way there, ranks, falls, the story, what lives there, home again), `ride_seat_check longwake`.
-  Scenes for `tools/ingame/play`: `sky_quay`, `sky_ride`, `sky_arrive`, `sky_whale`, `sky_nest`.
-- **Not built yet**: what there is to do in Glasswater Reach, Vesper Groves, Rimewake and the Noon Works (they stand there to be seen).
+  Scenes for `tools/ingame/play`: `sky_quay`, `sky_ride`, `sky_arrive`, `sky_whale`, `sky_nest`, `sky_gauge`, `sky_reef`, `sky_cart`.
+- **The reef (C) and the groves (B)**: Q04 to Q07 have steps of their own, played by `SkyDeeds` (server) and drawn by `client/SkyDeeds`: three mirrors
+  that pass a beam on, a ray to follow without scaring it, a wind cart to walk beside (at a bell it needs you behind its cover). A step's `go` in
+  `SkyRules.QUESTS` names it: `mirrors`, `trail`, `guard`, `cart`.
+- **Guardians** (`SkyGuard`, numbers in `SkyRules.GUARDS`): one stands on its island until somebody of its rank has come so far in the story, gets up in a
+  film (`SkyFilm.gauge`), fights in three parts and lies down again. The place helps: Breakwater's long rush into the well costs it a piece of shell
+  (`m.onRush`, the only hook in `CarnivalMoves`). One guardian a server, for everybody on the island; beaten, it is back after a while.
+- **Ranks**: `Sky.rank(p)` opens the regions; whoever the mod menu brings sees all of them (`Sky.shown`), and is still paid by the true rank.
+- **Not built yet**: what there is to do in Rimewake and the Noon Works (they stand there to be seen).

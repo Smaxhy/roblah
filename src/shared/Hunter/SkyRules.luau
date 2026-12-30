@@ -106,7 +106,7 @@ Rules.QUESTS = {
 		ask = "On the Sluice sleeps Breakwater. Its gauge knows how high the sea stands. Go and read it. When it rushes, stand behind the well.",
 		steps = {
 			{ go = "guard", kind = "breakwater", isle = "I30", at = { { -34, -120 } }, what = false, name = "Breakwater", line = "Beat Breakwater on the Sluice", got = "The gauge reads EMPTY. You take the dry pin." },
-			{ go = "talk", who = "Sella", what = "pin", name = "Sella", line = "Bring the dry pin to Sella" },
+			{ go = "talk", who = "Sella", what = "drypin", name = "Sella", line = "Bring the dry pin to Sella" },
 		},
 		done = "Empty. So the sea is gone for good, and the old pump still runs from it. Take this. It opened the gates.",
 		pay = 2.4, xp = 1, item = "reeflance",
