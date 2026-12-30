@@ -76,6 +76,7 @@ function Look.start(X: any)
 		end
 	end
 	pcall(ClearView.own, X.place)
+	L.eye = V(0, 0, 0)
 	if X.play.sky == "rain" then
 		pcall(function()
 			local p = make("Part", { Name = "Rain", Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, Transparency = 1, Size = V(42, 1, 42) }, X.folder)
@@ -101,6 +102,15 @@ local function splash(X: any, at: Vector3, big: number)
 	X.sound("play", "water.splash", at, { volume = 0.35 * big, pitch = 1.35 })
 end
 
+-- is there a roof over it?
+local function roof(at: Vector3): boolean
+	local ok, hit = pcall(function()
+		return Workspace:Raycast(at, V(0, 26, 0))
+	end)
+	-- (a roof: wide both ways. Not an awning, a branch or a bus stop's)
+	return ok and hit ~= nil and math.min(hit.Instance.Size.X, hit.Instance.Size.Z) >= 14
+end
+
 function Look.step(X: any, dt: number)
 	local L = X.looks
 	if not L then
@@ -112,6 +122,22 @@ function Look.step(X: any, dt: number)
 		-- (ahead of the lens as well as over it: what falls behind you nobody sees)
 		local look = cam.CFrame.LookVector
 		L.rain.CFrame = CFrame.new(cam.CFrame.Position + V(look.X, 0, look.Z) * 20 + V(0, 30, 0))
+		-- (none under a roof: the shelter, a covered market)
+		local eye = cam.CFrame.Position
+		if L.t >= (L.roofAt or 0) or (eye - L.eye).Magnitude > 6 then
+			L.roofAt = L.t + 0.2
+			local over = roof(eye) or roof(eye + V(look.X, 0, look.Z) * 8)
+			if over ~= L.dry then
+				L.dry = over
+				for _, e in L.rain:GetChildren() do
+					e.Enabled = not over
+					if over then
+						e:Clear()
+					end
+				end
+			end
+		end
+		L.eye = eye
 	end
 	local r = X.root()
 	-- who is in the water?
