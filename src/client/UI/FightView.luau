@@ -807,6 +807,9 @@ end
 
 -- waiting on the server, or on the others
 function FightView:showWaiting(text: string, canGo: boolean?)
+	if not self.root then
+		return -- (the fight has closed while a blow was still on its way)
+	end
 	clear(self.moves)
 	self.keyFns = {}
 	self.waiting.Text = text
