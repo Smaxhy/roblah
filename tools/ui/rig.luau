@@ -48,6 +48,8 @@ Rig.DEVICES = {
 	pc1712 = { name = "pc1712", width = 1712, height = 838, inset = 58, touch = false, keyboard = true, mouse = true },
 	pc2560 = { name = "pc2560", width = 2560, height = 1440, inset = 58, touch = false, keyboard = true, mouse = true },
 	phonesmall = { name = "phonesmall", width = 360, height = 640, inset = 58, touch = true, keyboard = false, mouse = false },
+	-- (the smallest phone people still play on; client/App keeps every phone upright)
+	phone667 = { name = "phone667", width = 375, height = 667, inset = 58, touch = true, keyboard = false, mouse = false },
 	phoneland = { name = "phoneland", width = 844, height = 390, inset = 58, touch = true, keyboard = false, mouse = false },
 }
 

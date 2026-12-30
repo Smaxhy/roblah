@@ -1064,6 +1064,12 @@ local function stepBody(b: any, dt: number)
 	local cf = root.CFrame
 	local pos = cf.Position
 	local dead = (read(b.real, "Health", 100) or 100) <= 0
+	if dead and not b.died then
+		b.died = true
+		sig(b.hum, "Died") -- (Roblox says so once: a Hunter at 0 Health stood on its feet, and nobody came to help)
+	elseif not dead then
+		b.died = nil
+	end
 	local speed = read(b.real, "WalkSpeed", 16)
 	local limp = read(b.real, "PlatformStand", false) == true
 	-- which way it wants to go
@@ -1379,6 +1385,7 @@ end
 World.onPicture = nil :: any
 G.picture = function(dt: number)
 	if World.live then
+		World.land()
 		settle()
 		World.refresh()
 	end
@@ -1732,6 +1739,14 @@ G.methods = function(M: any, api: any)
 			M.Play(s)
 		end
 	end
+	function M.WriteVoxels(_, region, _res, mats, occ)
+		land.write(region, mats, occ)
+	end
+	function M.FillRegion(_, region, _res, mat)
+		if mat == Enum.Material.Air then
+			land.clear(region)
+		end
+	end
 	-- meshes: what is built stays readable
 	function M.CreateEditableMesh()
 		return World.editable()
@@ -1780,21 +1795,38 @@ local function placeOf(real: any): any
 	end
 	return nil -- (heard everywhere)
 end
+World.LONG = 3 -- (what tests/harness says of every Sound: TimeLength)
+-- the module that asked for it (not the ones every sound goes through)
+local THROUGH = { WorldSfx = true, Sfx = true, world = true, loader = true, rig = true, stage_env = true }
+function World.whose(): string?
+	for line in string.gmatch(debug.traceback(), "[^\n]+") do
+		local name = string.match(line, "([%w_]+)%.luau") or string.match(line, "([%w_]+)[\"%]]*:%d+") or string.match(line, "([%w_]+)[\"%]]* function")
+		if name and not THROUGH[name] then
+			return name
+		end
+	end
+	return nil
+end
 function World.heard(p: any, real: any)
 	local k = keyOf(real)
 	World.silence(k)
 	local at = placeOf(real)
+	local song = real.SoundGroup ~= nil and real.SoundGroup.Name == "LifeSimMusic"
+	-- (nothing is loaded here: every sound is LONG by the clock, a song as long as it is in the library)
+	if not song then
+		put(p, "TimeLength", World.LONG)
+	end
 	local s = {
-		t = World.now(), id = tostring(read(real, "SoundId", "")), name = real.Name, speed = read(real, "PlaybackSpeed", 1), looped = read(real, "Looped", false) == true,
+		song = song, by = World.whose(), t = World.now(), id = tostring(read(real, "SoundId", "")), name = real.Name, speed = read(real, "PlaybackSpeed", 1), looped = read(real, "Looped", false) == true,
 		min = read(real, "RollOffMinDistance", 10), max = read(real, "RollOffMaxDistance", 10000), from = read(real, "TimePosition", 0),
 		vol = { { World.now(), level(real) } }, at = if at then { { World.now(), at.X, at.Y, at.Z } } else nil, group = if real.SoundGroup then real.SoundGroup.Name else nil,
 	}
 	table.insert(World.sounds, s)
 	playing[k] = s
-	s.real = real
-	if not s.looped then
+	s.real, s.p = real, p
+	if not s.looped and not song then
 		World.api.task.delay(3 / math.max(0.1, s.speed), function()
-			if playing[k] == s then
+			if playing[k] == s and not (s.from > 0) then
 				playing[k] = nil
 				put(p, "IsPlaying", false)
 				put(p, "Playing", false)
@@ -1803,13 +1835,26 @@ function World.heard(p: any, real: any)
 		end)
 	end
 end
+local listened = 0
 function World.listen()
 	local now = World.now()
+	local step = math.clamp(now - listened, 0, 0.1)
+	listened = now
 	for k, s in playing do
 		local ok = pcall(function()
+			-- (what is set in the breath it starts in: entered at a place of its own, played once)
+			if now - s.t < 0.05 and not s.song then
+				s.from, s.looped = read(s.real, "TimePosition", 0), read(s.real, "Looped", false) == true
+			elseif s.song then
+				put(s.p, "TimePosition", read(s.real, "TimePosition", 0) + step * s.speed)
+			end
 			local v = level(s.real)
 			local last = s.vol[#s.vol]
-			if math.abs(v - last[2]) > 0.01 + last[2] * 0.03 then
+			if math.abs(v - last[2]) > 0.004 + last[2] * 0.03 then
+				-- (it stood still until now: no slow slide from the last word to this one)
+				if now - last[1] > step * 1.5 then
+					table.insert(s.vol, { now - step, last[2] })
+				end
 				table.insert(s.vol, { now, v })
 			end
 			if s.at then
@@ -1822,6 +1867,9 @@ function World.listen()
 			local sp = read(s.real, "PlaybackSpeed", 1)
 			if math.abs(sp - s.speed) > 0.02 then
 				s.speeds = s.speeds or { { s.t, s.speed } }
+				if now - s.speeds[#s.speeds][1] > step * 1.5 then
+					table.insert(s.speeds, { now - step, s.speed })
+				end
 				s.speed = sp
 				table.insert(s.speeds, { now, sp })
 			end
@@ -1938,6 +1986,161 @@ function World.keep(em: any): number
 	return em.id
 end
 
+-- ── the ground written as terrain (WriteVoxels: cells of four studs) ─────────────────────────
+-- each column's height and its water are kept; the pictures get them as meshes, 256 studs a piece
+local LAND = 4
+local TONE = { -- (Roblox's own color of each)
+	Sand = { 143, 126, 95 }, Sandstone = { 137, 90, 71 }, Slate = { 63, 127, 107 }, Rock = { 102, 108, 111 }, Basalt = { 30, 30, 37 }, Grass = { 106, 127, 63 }, LeafyGrass = { 115, 132, 74 },
+	Ground = { 102, 92, 59 }, CrackedLava = { 232, 156, 74 }, Mud = { 58, 46, 36 }, Limestone = { 206, 173, 148 }, Snow = { 195, 199, 218 }, Ice = { 129, 194, 224 }, Glacier = { 101, 176, 234 },
+	Concrete = { 127, 102, 63 }, Asphalt = { 115, 123, 107 }, Pavement = { 148, 148, 140 }, Brick = { 138, 86, 62 }, Cobblestone = { 132, 123, 90 }, Salt = { 198, 189, 181 }, WoodPlanks = { 139, 109, 79 },
+}
+local land = { cells = {} :: { [number]: any }, dirty = false, parts = {} :: { any }, sea = {} :: { any }, wrote = 0 }
+local function cellKey(x: number, z: number): number
+	return (x + 8192) * 16384 + (z + 8192)
+end
+function land.write(region: any, mats: any, occ: any)
+	local lo = region.lo
+	local x0, z0 = math.floor(lo.X / LAND + 0.5), math.floor(lo.Z / LAND + 0.5)
+	for i = 1, #mats do
+		for l = 1, #mats[1][1] do
+			local top, sea, name = 0, nil, nil
+			for j = 1, #mats[1] do
+				local o = occ[i][j][l]
+				if o > 0 then
+					local m = mats[i][j][l].Name
+					if m == "Water" then
+						sea = lo.Y + (j - 1 + o) * LAND
+					elseif m ~= "Air" then
+						top, name = (j - 1 + o) * LAND, m
+					end
+				end
+			end
+			land.cells[cellKey(x0 + i - 1, z0 + l - 1)] = if name or sea then { x = x0 + i - 1, z = z0 + l - 1, y = lo.Y + top, sea = sea, m = name or "Sand" } else nil
+		end
+	end
+	land.dirty, land.wrote = true, World.now()
+end
+function land.clear(region: any)
+	for k, c in land.cells do
+		local x, z = c.x * LAND, c.z * LAND
+		if x >= region.lo.X - 0.1 and x < region.hi.X - 0.1 and z >= region.lo.Z - 0.1 and z < region.hi.Z - 0.1 then
+			land.cells[k] = nil
+			land.dirty = true
+		end
+	end
+end
+local function sheet(verts: any, tris: any, tones: any, name: string, mat: any): any
+	local em = World.editable()
+	em.V, em.T = verts, tris
+	if tones then
+		em.C = tones
+		for f, t in tris do
+			em.TC[f] = t
+		end
+	end
+	local id = World.keep(em)
+	local mesh = World.meshes[id]
+	local real = World.h.roblox.Instance.new("MeshPart")
+	real.Name = name
+	real:SetAttribute("IngameMesh", id)
+	real.Anchored, real.CanCollide, real.CanQuery, real.CanTouch, real.CastShadow = true, false, false, false, false
+	real.Material = mat
+	real.Size = V3.new(math.max(0.001, mesh.size.X), math.max(0.001, mesh.size.Y), math.max(0.001, mesh.size.Z))
+	local part = World.wrap(real)
+	part.CFrame = World.h.roblox.CFrame.new(mesh.mid)
+	part.Parent = World.wrap(World.h.dm:GetService("Workspace"))
+	return part
+end
+-- before a picture: what was written is made, once nobody writes any more; the water looks as the place says
+function World.land()
+	if land.dirty and World.now() > land.wrote + 0.05 then
+		land.dirty = false
+		for _, list in { land.parts, land.sea } do
+			for _, p in list do
+				p:Destroy()
+			end
+			table.clear(list)
+		end
+		local STEP, WIDE = 2, 64 -- (cells between corners, cells a piece)
+		local blocks = {}
+		for _, c in land.cells do
+			local bx, bz = math.floor(c.x / WIDE), math.floor(c.z / WIDE)
+			blocks[cellKey(bx, bz)] = { bx * WIDE, bz * WIDE }
+		end
+		local function corner(x: number, z: number): (any, number?)
+			-- (the middle of the four cells round it)
+			local y, n, sea, name = 0, 0, nil, nil
+			for dx = -1, 0 do
+				for dz = -1, 0 do
+					local c = land.cells[cellKey(x + dx, z + dz)]
+					if c then
+						y += c.y
+						n += 1
+						sea, name = sea or c.sea, c.m
+					end
+				end
+			end
+			return if n > 0 then { V3.new(x * LAND, y / n, z * LAND), TONE[name :: any] or TONE.Rock, name } else nil, sea
+		end
+		for _, b in blocks do
+			local V, T, C, SV, ST = {}, {}, {}, {}, {}
+			local at, sat, count = {}, {}, {}
+			local n = WIDE / STEP
+			for i = 0, n do
+				for k = 0, n do
+					local c, sea = corner(b[1] + i * STEP, b[2] + k * STEP)
+					if c then
+						table.insert(V, c[1])
+						table.insert(C, { c[2][1] / 255, c[2][2] / 255, c[2][3] / 255, 1 })
+						at[i * 100 + k] = #V
+						count[c[3]] = (count[c[3]] or 0) + 1
+						if sea then
+							table.insert(SV, V3.new(c[1].X, sea, c[1].Z))
+							sat[i * 100 + k] = #SV
+						end
+					end
+				end
+			end
+			for i = 0, n - 1 do
+				for k = 0, n - 1 do
+					for g, to in { { at, T }, { sat, ST } } do
+						local p, q, r, s = to[1][i * 100 + k], to[1][i * 100 + k + 1], to[1][(i + 1) * 100 + k], to[1][(i + 1) * 100 + k + 1]
+						if p and q and r and s then
+							table.insert(to[2], { p, q, r })
+							table.insert(to[2], { r, q, s })
+						end
+					end
+				end
+			end
+			local most, much = "Sand", 0
+			for m, k in count do
+				if k > much then
+					most, much = m, k
+				end
+			end
+			if #T > 0 then
+				table.insert(land.parts, sheet(V, T, C, "GroundLand", (Enum.Material :: any)[most]))
+			end
+			if #ST > 0 then
+				table.insert(land.sea, sheet(SV, ST, nil, "GroundWater", Enum.Material.Water))
+			end
+		end
+		print(string.format("  the ground: %d pieces, %d with water", #land.parts, #land.sea))
+	end
+	if #land.sea > 0 then
+		local t = World.h.dm:GetService("Workspace"):FindFirstChildOfClass("Terrain")
+		local color, clear, size = read(t, "WaterColor", nil), read(t, "WaterTransparency", 0.3), read(t, "WaterWaveSize", 0.15)
+		for _, p in land.sea do
+			if color then
+				p.Color = color
+			end
+			p.Transparency = math.clamp(clear, 0, 0.97)
+			-- (its waves: as high as the piece is thick)
+			p.Size = V3.new(p.Size.X, math.max(0.02, size * 8), p.Size.Z)
+		end
+	end
+end
+
 -- ── the camera Roblox itself moves (its own scripts aren't in the place) ─────────────────────
 -- behind your Hunter, turned by the mouse, out to the wheel's distance, never through a wall
 World.cam = { yaw = 0, pitch = -14, zoom = 14, now = 14, turn = 0, tilt = 0 }
@@ -2024,6 +2227,9 @@ function World.boot(opts: any?): any
 		return { FilterType = Enum.RaycastFilterType.Exclude, FilterDescendantsInstances = {}, MaxParts = 0, RespectCanCollide = false, CollisionGroup = "Default", BruteForceAllSlow = false }
 	end }
 	g.TestRaycast = raycast
+	g.Region3 = { new = function(lo, hi)
+		return { lo = lo, hi = hi, Size = hi - lo, CFrame = roblox.CFrame.new((lo + hi) / 2) }
+	end }
 	g.Content = { fromObject = function(em)
 		return { em = em }
 	end, fromUri = roblox.Content.fromUri, fromAssetId = function(id)

@@ -889,6 +889,9 @@ end
 -- THE TITLE CARD, in the Hunter look. spec: { style = "slam" | "soft" | "banner" | "badge" |
 -- "versus", kicker, title, sub, rank, red, color, hold, gate (a Gate's badge, not the rank's),
 -- left / right (versus: { name, rank }) }
+-- Where a card stands while the keys are on the screen (its lower edge, of the height): GATE CLEARED lay across
+-- the move bar, on a phone across the thumb's buttons
+Cinematics.OVER = { wide = 0.72, narrow = 0.47 }
 local function card(spec: any)
 	if not ensureUi() then
 		return
@@ -908,11 +911,14 @@ local function card(spec: any)
 	local color = spec.color or rankColor(rank, spec.red)
 	local hold = spec.hold or 2.2
 	local vp = viewport()
-	local s = math.clamp(vp.X / 1150, 0.62, 1.05)
+	-- (an upright phone: 820 wide hung over both edges, its badge outside the picture and its small line ten high)
+	local narrow = vp.X < 700
+	local s = if narrow then math.clamp(vp.X / 480, 0.7, 0.9) else math.clamp(vp.X / 1150, 0.62, 1.05)
+	local span = math.min(820, math.floor((vp.X - 24) / s))
 	local bars = math.max(ui.bars, 0.06)
 	local fades = {}
 	local root = new("Frame", { Name = "Card", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 5 }, ui.gui)
-	ui.card = root
+	ui.card, ui.cardLift = root, nil
 	ui.cardState = { style = style, kicker = spec.kicker, title = spec.title, sub = spec.sub, color = color, rank = rank, red = spec.red == true, alpha = 0, scale = 1, top = spec.top == true, danger = spec.danger == true, aside = spec.right == true }
 	local state = ui.cardState
 	local body = new("Frame", { Name = "Body", BackgroundTransparency = 1, ZIndex = 5 }, root)
@@ -933,8 +939,16 @@ local function card(spec: any)
 	if style == "slam" or style == "soft" then
 		-- a badge, the kicker in the rank's colour, the title, a rule drawn under it, the sub
 		body.AnchorPoint = Vector2.new(0.5, if spec.top then 0 elseif spec.center then 0.5 else 1)
-		body.Position = if spec.top then UDim2.new(0.5, 0, 0.1, 0) elseif spec.center then UDim2.fromScale(0.5, 0.5) elseif spec.over then UDim2.new(0.5, 0, 0.72, 0) else UDim2.new(0.5, 0, 1 - bars - 0.035, 0)
-		body.Size = UDim2.fromOffset(820, 128)
+		body.Position = if spec.top then UDim2.new(0.5, 0, 0.1, 0) elseif spec.center then UDim2.fromScale(0.5, 0.5) elseif (spec.over or not owned) then UDim2.fromScale(0.5, Cinematics.OVER[if narrow then "narrow" else "wide"]) else UDim2.new(0.5, 0, 1 - bars - 0.035, 0)
+		body.Size = UDim2.fromOffset(span, if narrow then 148 else 128)
+		if not (spec.top or spec.center or spec.over) then
+			ui.cardLift = function()
+				local from, to = body.Position.Y.Scale, Cinematics.OVER[if narrow then "narrow" else "wide"]
+				anim(0.25, function(k)
+					body.Position = UDim2.fromScale(0.5, lerp(from, to, ease("out", k)))
+				end)
+			end
+		end
 		-- (a soft dark behind the words: ice, daylight and a hall full of fire are all behind a card)
 		local veil = new("Frame", { Name = "Veil", Position = UDim2.fromOffset(-60, -26), Size = UDim2.new(1, 60, 1, 52), BackgroundColor3 = TC.shade or BLACK, BorderSizePixel = 0, ZIndex = 4 }, body)
 		new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.12, 0.15), NumberSequenceKeypoint.new(0.45, 0.35), NumberSequenceKeypoint.new(1, 1) }) }, veil)
@@ -953,7 +967,7 @@ local function card(spec: any)
 		table.insert(fades, { stroke, "Transparency", 0.2 })
 		local rule = new("Frame", { Name = "Rule", Position = UDim2.fromOffset(x, 88), Size = UDim2.fromOffset(0, 3), BackgroundColor3 = color, BorderSizePixel = 0, ZIndex = 6 }, body)
 		table.insert(fades, { rule, "BackgroundTransparency", 0 })
-		label({ Name = "Sub", Position = UDim2.fromOffset(x, 96), Size = UDim2.new(1, -x, 0, 24), Text = spec.sub or "", TextColor3 = SUB, FontFace = uiMed, TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 6 }, body, fades)
+		label({ Name = "Sub", Position = UDim2.fromOffset(x, 96), Size = UDim2.new(1, -x, 0, if narrow then 44 else 24), Text = spec.sub or "", TextColor3 = SUB, FontFace = uiMed, TextSize = 17, TextWrapped = narrow, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = if narrow then Enum.TextYAlignment.Top else Enum.TextYAlignment.Center, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 6 }, body, fades)
 		fader(fades, 0)
 		if style == "slam" then
 			-- the slam: in from big, a white hit behind the title, the screen jolts
@@ -988,7 +1002,7 @@ local function card(spec: any)
 		-- the words of a Gate you are stepping into: under the slit of light, in the middle
 		body.AnchorPoint = Vector2.new(0.5, 0)
 		body.Position = UDim2.fromScale(0.5, 0.58)
-		body.Size = UDim2.fromOffset(820, 124)
+		body.Size = UDim2.fromOffset(span, 124)
 		label({ Name = "Kicker", Size = UDim2.new(1, 0, 0, 24), Text = string.upper(spec.kicker or ""), TextColor3 = color:Lerp(WHITE, 0.25), FontFace = displayMed, TextSize = 22, ZIndex = 6 }, body, fades)
 		local title = label({ Name = "Title", Position = UDim2.fromOffset(0, 28), Size = UDim2.new(1, 0, 0, 60), Text = string.upper(spec.title or ""), TextColor3 = WORDS, FontFace = display, TextSize = 48, TextScaled = true, ZIndex = 7 }, body, fades)
 		new("UITextSizeConstraint", { MaxTextSize = 48, MinTextSize = 17 }, title)
@@ -1070,6 +1084,7 @@ local function card(spec: any)
 	elseif style == "versus" then
 		-- two name plates: theirs from the right, yours from the left, then VS
 		body.Size = UDim2.fromScale(1, 1)
+		scale.Scale = 1 -- (the whole screen: only the plates themselves are smaller on a small one)
 		local function plate(side: string, who: any, y: number, delay: number)
 			if type(who) ~= "table" then
 				return
@@ -1078,6 +1093,7 @@ local function card(spec: any)
 			local c = rankColor(r)
 			local left = side == "left"
 			local p = new("Frame", { Name = if left then "You" else "Them", AnchorPoint = Vector2.new(if left then 0 else 1, 0.5), Position = UDim2.fromScale(if left then -0.5 else 1.5, y), Size = UDim2.fromOffset(440, 84), BackgroundColor3 = PLATE, BackgroundTransparency = 0.2, BorderSizePixel = 0, ZIndex = 5 }, body)
+			new("UIScale", { Scale = math.min(s, vp.X * 0.9 / 440) }, p)
 			table.insert(fades, { p, "BackgroundTransparency", 0.2 })
 			new("Frame", { AnchorPoint = Vector2.new(if left then 0 else 1, 0), Position = UDim2.fromScale(if left then 0 else 1, 0), Size = UDim2.new(0, 5, 1, 0), BackgroundColor3 = c, BorderSizePixel = 0, ZIndex = 6 }, p)
 			local okB, bdg = pcall(function()
@@ -1323,6 +1339,9 @@ local function release()
 	owned = nil
 	if o.hud then
 		pcall(o.hud)
+	end
+	if ui and ui.card and ui.cardLift then
+		ui.cardLift() -- (the keys are back: a card still up goes over them)
 	end
 	unfreeze()
 	unlisten()
@@ -2159,17 +2178,22 @@ function Cinematics.film(name: string): boolean
 		local folder = script.Parent:WaitForChild("Films")
 		local Films, Sound = require(folder) :: any, require(folder:WaitForChild("Sound")) :: any
 		freeze()
-		local t0: number? = nil
+		local t0: number?, skipped = nil, false
 		conn = UserInputService.InputBegan:Connect(function(input, gp)
 			if t0 and clock() - t0 > 2 and isSkip(input, gp == true) then
 				blockUntil = clock() + 0.3
+				skipped = true
 				Films.stop()
 			end
 		end)
 		good = Films.play(name, {
+			onDone = function()
+				Sound.close(name, skipped)
+			end,
 			hud = function()
 				local back = if cfg.hud then cfg.hud() else nil
 				t0 = clock()
+				Sound.open(name, 20)
 				if ensureUi() then
 					ui.gui.Enabled = true
 					ui.hint.Text = ({ keys = "any key", pad = "B or Start", touch = "tap" })[inputKind()] or "any key"
@@ -2980,7 +3004,7 @@ DIRECT.gateCleared = function(d, S, P)
 	if (S.again and not S.short) or d.quiet == true then
 		-- (the tenth Gate, or one whose last blow you have only just watched: its words, and you are already walking to the spoils)
 		local r = rankOf(d.rank)
-		local spec = { style = "slam", gate = true, rank = r, color = GOLD, kicker = gateLabel(d, r), title = "GATE CLEARED", sub = d.title, hold = 1.3 }
+		local spec = { style = "slam", gate = true, rank = r, color = GOLD, kicker = gateLabel(d, r), title = "GATE CLEARED", sub = d.title, over = true, hold = 1.3 }
 		P.cardSpec = spec
 		P:screen(1.9)
 		P:at(0, function()
@@ -3040,7 +3064,7 @@ DIRECT.gateCleared = function(d, S, P)
 		call("UiSounds", "play", "unlock")
 	end)
 	P:at(0.7, function()
-		card({ style = "slam", gate = true, rank = rank, color = GOLD, kicker = gateLabel(d, rank), title = "GATE CLEARED", sub = d.title, hold = 1.4 })
+		card({ style = "slam", gate = true, rank = rank, color = GOLD, kicker = gateLabel(d, rank), title = "GATE CLEARED", sub = d.title, over = true, hold = 1.4 })
 	end)
 	P.grade = function(t: number)
 		local k = 1 - math.clamp((t - 0.6) / 0.6, 0, 1)

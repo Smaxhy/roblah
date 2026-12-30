@@ -110,10 +110,11 @@ function BossSet.new(d: any, S: any, P: any, api: any, model: Model, info: any):
 	self.R = math.clamp(math.max(B.size.X, B.size.Z) * 0.5, 1.5, self.H * 1.1)
 	self.foot = V(here.X, floor, here.Z)
 	self.rise = here.Y - floor
-	-- (which way it faces: its own front, unless you came from its side; in a fight, always its own)
+	-- (which way it faces: its own front, for everybody in the party, unless its back is to you; in a fight, always
+	-- its own. The server turns it to whoever comes in: Npcs.face)
 	local toYou = flat(S.me - here) or V(0, 0, 1)
 	local own = flat(root.CFrame.LookVector) or toYou
-	self.front = if info.live or own:Dot(toYou) > 0.55 then own else toYou
+	self.front = if info.live or own:Dot(toYou) > -0.3 then own else toYou
 	self.toYou = toYou
 	self.side = self.front:Cross(UP).Unit * (info.hand or 1)
 	self.hue = info.hue
@@ -368,8 +369,9 @@ function Stage:outside(shot: any)
 			-- away from there it ended behind an arm)
 			local fine = true
 			for i = 0, 12 do
-				local e, a = place(i / 12, 0, 1)
-				fine = fine and self:within(e, a, 0.3, 3.2) == 0
+				-- (and not pulled in by something solid: so close it sees nothing but a chest)
+				local e, a, pulled = place(i / 12, 0, 1)
+				fine = fine and pulled < 0.35 and self:within(e, a, 0.3, 3.2) == 0
 			end
 			local least = if fine then 0 else bad(0, 1)
 			if least >= 4 then

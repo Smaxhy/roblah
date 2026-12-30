@@ -67,7 +67,7 @@ function surface(kind) {
         vec3 li=amb*(.80+.20*M.y)+uSun*nl*sh;
         vec3 Hh=normalize(V+uSunD);float pw=exp2(2.+shine*8.);float spec=pow(max(0.,dot(M,Hh)),pw)*shine*sh*(.4+pw*.02);vec3 sp=uSun*spec;
         for(int i=0;i<${LAMPS};i++){vec4 l=uLamp[i];if(l.w<=0.)break;vec3 d=l.xyz-vW;float r=length(d);if(r>=l.w)continue;d/=r;float k=1.-r/l.w;k*=k;vec4 q=uLampD[i];if(q.w>-1.)k*=smoothstep(q.w,q.w+.22,dot(-d,q.xyz));
-          float w=max(0.,dot(M,d))*.75+.25;li+=uLampC[i].rgb*k*w;sp+=uLampC[i].rgb*k*pow(max(0.,dot(M,normalize(V+d))),pw)*shine*(.4+pw*.02);}
+          float w=max(0.,dot(M,d))*.75+.25;li+=uLampC[i].rgb*k*w;sp+=uLampC[i].rgb*k*pow(max(0.,dot(M,normalize(V+d))),pw)*shine*(.3+pw*.003);}
         float fr=pow(1.-max(0.,dot(M,V)),4.);vec3 env=around(reflect(-V,M),1.-shine)*uEnv;
         vec3 c=base*li*(1.-metal*.55)+sp*mix(vec3(1.),base*2.,metal)*.8+env*mix(vec3(.04+.5*fr*shine),base*1.4,metal)*shine+env*vLook.w*.7;
         c+=vC*vMore.z;
@@ -76,6 +76,21 @@ function surface(kind) {
         #endif
       }`,
   });
+}
+// the sea: a piece of it is as thick as its waves are high (world.luau, the ground)
+function sea() {
+  return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: G,
+    vertexShader: `attribute vec3 aCol;attribute vec4 aLook;varying vec3 vW,vC;varying float vA,vS;uniform float uTime;void main(){float a=length(instanceMatrix[1].xyz);vec4 p=instanceMatrix*vec4(position.x,0.,position.z,1.);
+      p.y+=a*.5*(sin(p.x*.05+uTime*1.3)*.5+sin(p.z*.043+uTime*1.1+p.x*.02)*.6+sin((p.x+p.z)*.11+uTime*2.)*.25);vW=p.xyz;vC=aCol;vA=aLook.x;vS=a;gl_Position=projectionMatrix*viewMatrix*p;}`,
+    fragmentShader: `varying vec3 vW,vC;varying float vA,vS;uniform vec3 uAmb,uOut,uSun,uSunD,uTop,uHor;uniform vec4 uLamp[${LAMPS}],uLampC[${LAMPS}];uniform float uTime;${FOG}
+      float h(vec3 p){p=fract(p*.3183099+vec3(.1,.17,.13));p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+      float n(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
+      float g(vec2 q){return n(vec3(q*.22,uTime*.6))*1.4+n(vec3(q*.8,uTime*1.1))*.5+n(vec3(q*2.3,uTime*1.6))*.18;}
+      void main(){vec3 V=cameraPosition-vW;float far=length(V);V/=far;float fade=1./(1.+far*.006),k=.12+min(1.,vS)*.9;float a=g(vW.xz),b=g(vW.xz+vec2(.35,0.)),c=g(vW.xz+vec2(0.,.35));
+        vec3 N=normalize(vec3((a-b)*.55*fade*k,.35,(a-c)*.55*fade*k));if(V.y<0.)N=-N;float fr=.03+.97*pow(1.-max(0.,dot(N,V)),5.);vec3 li=uOut*.9+uSun*max(0.,dot(N,uSunD))*.8;
+        vec3 r=reflect(-V,N);vec3 up=mix(uHor,uTop,pow(max(0.,r.y),.6));vec3 o=mix(vC*li,up,fr*.8);o+=uSun*pow(max(0.,dot(N,normalize(V+uSunD))),220.)*2.*step(0.,uSunD.y);
+        for(int i=0;i<${LAMPS};i++){vec4 l=uLamp[i];if(l.w<=0.)break;vec3 d=l.xyz-vW;float q=length(d);if(q>=l.w)continue;float w=1.-q/l.w;w*=w;o+=uLampC[i].rgb*w*(.25*vC+.9*pow(max(0.,dot(N,normalize(V+d/q))),60.));}
+        o+=vec3(.6)*(uOut+uSun*.4)*smoothstep(1.32,1.6,a)*.35*fade*k;gl_FragColor=vec4(fogged(o,far),mix(1.-vA,1.,fr));}` });
 }
 // the sky
 const sky = new THREE.Mesh(new THREE.SphereGeometry(4000, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { top: G.uTop, hor: G.uHor, fog: G.uFog, sd: G.uSunD, sc: G.uSun, st: { value: 0 }, haze: { value: .3 }, tm: G.uTime },
@@ -109,7 +124,7 @@ window.setup = async () => {
   LINES = (await (await fetch('/d/fx.jsonl')).text()).split('\n');
   const lb = await fetch('/d/lives.bin'); if (lb.ok) LIVES = new Float32Array(await lb.arrayBuffer()); if (Array.isArray(HEAD.lives)) for (const [s, flat] of HEAD.lives) LIVE.set(s, { flat, at: -1, n: 0 });
   const T = Tiles.make(HEAD.mats), A = new THREE.DataArrayTexture(T.data, T.size, T.size, T.count); A.format = THREE.RGBAFormat; A.wrapS = A.wrapT = THREE.RepeatWrapping; A.minFilter = THREE.LinearMipmapLinearFilter; A.magFilter = THREE.LinearFilter; A.generateMipmaps = true; A.anisotropy = 4; A.needsUpdate = true; G.uTiles.value = A;
-  MATS = HEAD.mats.map(m => T.of[m]); KIND = HEAD.mats.map(m => m === 'Neon' ? 'neon' : m === 'ForceField' ? 'field' : m === 'Glass' || m === 'Ice' ? 'glass' : 'solid');
+  MATS = HEAD.mats.map(m => T.of[m]); KIND = HEAD.mats.map(m => m === 'Neon' ? 'neon' : m === 'ForceField' ? 'field' : m === 'Glass' || m === 'Ice' ? 'glass' : m === 'Water' ? 'water' : 'solid');
   const all = new Set(); for (const l of LINES) if (l.includes('"defs"')) for (const [, d] of JSON.parse(l).defs || []) all.add(d.tex || ''); for (const a of all) texOf[a] = await picture(a);
   return HEAD.frames.length;
 };
@@ -130,14 +145,14 @@ function geometry(shape) {
 }
 // ── the parts as they are now, and the piles they are drawn in ──
 const now = new Map(); const piles = new Map(); const MAT = {};
-function pileOf(shape, kind, cast) {
-  const key = shape + kind + (cast ? 1 : 0); let p = piles.get(key); if (p) return p;
-  const g = geometry(shape).clone(); p = { n: 0, max: 0, kind, cast, shape, geo: g, mesh: null }; piles.set(key, p); return p;
+function pileOf(shape, kind, cast, round) {
+  const key = shape + kind + (cast ? 1 : 0) + (round ? 'r' : ''); let p = piles.get(key); if (p) return p;
+  const g = geometry(shape).clone(); p = { n: 0, max: 0, kind, cast, round, shape, geo: g, mesh: null }; piles.set(key, p); return p;
 }
 function grow(p, n) {
-  if (p.mesh) { scene.remove(p.mesh); p.mesh.dispose(); } p.max = Math.ceil(n * 1.4) + 4; const m = p.mesh = new THREE.InstancedMesh(p.geo, MAT[p.kind] || (MAT[p.kind] = surface(p.kind)), p.max);
+  if (p.mesh) { scene.remove(p.mesh); p.mesh.dispose(); } p.max = Math.ceil(n * 1.4) + 4; const m = p.mesh = new THREE.InstancedMesh(p.geo, MAT[p.kind] || (MAT[p.kind] = p.kind === 'water' ? sea() : surface(p.kind)), p.max);
   for (const [k, s] of [['aCol', 3], ['aLook', 4], ['aSkin', 4], ['aMore', 4]]) { const a = new THREE.InstancedBufferAttribute(new Float32Array(p.max * s), s); a.setUsage(THREE.DynamicDrawUsage); p.geo.setAttribute(k, a); p[k] = a.array; }
-  m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); p.im = m.instanceMatrix.array; m.frustumCulled = false; m.castShadow = p.cast; m.receiveShadow = p.kind !== 'neon' && p.kind !== 'field'; m.renderOrder = p.kind === 'solid' ? 0 : p.kind === 'neon' ? 1 : 2; scene.add(m);
+  m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); p.im = m.instanceMatrix.array; m.frustumCulled = false; m.castShadow = p.cast; m.receiveShadow = p.kind !== 'neon' && p.kind !== 'field'; m.renderOrder = p.kind === 'solid' ? 0 : p.round ? .6 : p.kind === 'water' ? .8 : p.kind === 'neon' ? 1 : 2; scene.add(m);
 }
 function replay(i) {
   const [o, n, gone] = HEAD.frames[i]; let a = o / 4; for (let k = 0; k < n; k++, a += 23) now.set(PARTS[a], a); for (let k = 0; k < gone; k++) now.delete(PARTS[a + k]);
@@ -150,7 +165,8 @@ function layParts(eye, focus) {
     const r = Math.hypot(B[a + 16], B[a + 17], B[a + 18]) / 2; ball.center.set(B[a + 4], B[a + 5], B[a + 6]); ball.radius = r;
     const seen = frustum.intersectsSphere(ball), near = Math.hypot(B[a + 4] - focus.x, B[a + 5] - focus.y, B[a + 6] - focus.z) < sunBox * 1.5 + r; if (!seen && !near) continue;
     let k = KIND[B[a + 2]]; const cl = B[a + 22]; if (k === 'solid' && cl > .02) k = 'clear'; const cast = B[a + 3] > 0 && near && k === 'solid'; if (!seen && !cast) continue;
-    const p = pileOf(B[a + 1], k, cast); (p.list || (p.list = [])).push(a);
+    const round = k !== 'solid' && k !== 'water' && r > 150; // (a place's own sky: before anything else you see through)
+    const p = pileOf(B[a + 1], k, cast, round); (p.list || (p.list = [])).push(a);
   }
   for (const p of piles.values()) {
     const l = p.list; if (!l) { if (p.mesh) p.mesh.visible = false; continue; } if (!p.mesh || l.length > p.max) grow(p, l.length);
@@ -225,9 +241,9 @@ window.draw = i => {
   return { tris: R.info.render.triangles, calls: R.info.render.calls, parts: now.size, quads: fx.P.length };
 };
 // what covers the picture: each kind of quad, and each see-through part, taken out once: how much changes
-window.blame = i => {
+window.blame = (i, box) => {
   window.draw(i); const c2 = document.createElement('canvas'); c2.width = 160; c2.height = 90; const g = c2.getContext('2d', { willReadFrequently: true });
-  const look = () => { comp.render(); g.drawImage(R.domElement, 0, 0, 160, 90); return g.getImageData(0, 0, 160, 90).data.slice(); }, off = (a, b) => { let n = 0; for (let k = 0; k < a.length; k += 4) n += Math.abs(a[k] - b[k]) + Math.abs(a[k + 1] - b[k + 1]) + Math.abs(a[k + 2] - b[k + 2]); return n / a.length / 2.55 * 4 / 3; };
+  const look = () => { comp.render(); g.drawImage(R.domElement, ...(box || []), 0, 0, 160, 90); return g.getImageData(0, 0, 160, 90).data.slice(); }, off = (a, b) => { let n = 0; for (let k = 0; k < a.length; k += 4) n += Math.abs(a[k] - b[k]) + Math.abs(a[k + 1] - b[k + 1]) + Math.abs(a[k + 2] - b[k + 2]); return n / a.length / 2.55 * 4 / 3; };
   const X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(); cam.matrixWorld.extractBasis(X, Y, Z); const a = cam.position.toArray(), all = fx.quads(X.toArray(), Y.toArray(), Z.toArray(), a, 1), full = look(), out = [];
   for (const w of new Set(all.map(q => q.who))) { layQuads(all.filter(q => q.who !== w)); out.push([off(full, look()), fx.defs[w] ? 'def ' + w + ' ' + JSON.stringify(fx.defs[w]) : w]); } layQuads(all);
   for (const p of piles.values()) if (p.kind !== 'solid' && p.mesh && p.mesh.visible && p.list) p.list.forEach((at, k) => { const m = p.im.slice(k * 16, k * 16 + 16); p.im.fill(0, k * 16, k * 16 + 16); p.mesh.instanceMatrix.needsUpdate = true; if (Math.hypot(...m.slice(0, 3)) * Math.hypot(...m.slice(4, 7)) > 3 || Math.hypot(...m.slice(8, 11)) > 3) out.push([off(full, look()), 'part ' + PARTS[at] + ' ' + p.kind + ' shape ' + p.shape + ' ' + HEAD.mats[PARTS[at + 2]] + ' size ' + [...PARTS.slice(at + 16, at + 19)].map(x => x.toFixed(1)) + ' color ' + [...PARTS.slice(at + 19, at + 23)].map(x => x.toFixed(2)) + ' at ' + [...PARTS.slice(at + 4, at + 7)].map(x => x.toFixed(1))]); p.im.set(m, k * 16); p.mesh.instanceMatrix.needsUpdate = true; });

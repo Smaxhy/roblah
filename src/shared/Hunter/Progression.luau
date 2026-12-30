@@ -1227,7 +1227,7 @@ function Progression.canAllocate(state: any, classKey: string, nodeId: any): (bo
         if Progression.levelOf(state.xp or 0)<12 then return false,"Subclasses unlock at level 12." end
         for _,id in (state.alloc and state.alloc[classKey]) or {} do
             if Progression.nodes[id] and Progression.nodes[id].subclass then
-                return false,"Release this class tree before changing subclass."
+                return false,"Reset this class tree before changing subclass."
             end
         end
     end

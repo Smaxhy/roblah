@@ -1228,6 +1228,13 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 			banner:Destroy()
 		else
 			sceneBanner = banner
+			-- (what you'd hear in that place, turned low, for as long as the card is up)
+			pcall(function()
+				local ambient = script.Parent.Parent:FindFirstChild("AmbientSfx")
+				if ambient and pending.art then
+					banner.Destroying:Once((require(ambient) :: any).card(pending.art, (pending.title or "") .. " " .. (pending.text or "")))
+				end
+			end)
 		end
 	end
 

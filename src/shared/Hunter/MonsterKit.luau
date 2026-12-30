@@ -1556,4 +1556,6 @@ function MonsterKit.reach(model: Instance, base: number, phone: boolean?): numbe
 	return math.min(base, if phone then MonsterKit.REACH_PHONE else MonsterKit.REACH)
 end
 
+table.insert(MonsterKit.PACKS, "SteppePack") -- (the Hollow Steppe's: tools/blender/mk_steppe.py)
+
 return MonsterKit

@@ -274,7 +274,7 @@ function Acts.install(c: any): any
 		return true
 	end
 	-- the film is over for them: on the rock, not on the boat. The boat comes in behind them
-	function A.stand(player: any)
+	function A.fromRock(player: any)
 		local rock = run.rock
 		if not rock or not boat or boat.landed or not boat.fresh or not boat.fresh[player] then
 			return
@@ -298,7 +298,7 @@ function Acts.install(c: any): any
 			return
 		end
 		w.seen[player] = true
-		A.stand(player)
+		A.fromRock(player)
 		for _, p in ashore() do
 			if not w.seen[p] then
 				return
@@ -741,7 +741,7 @@ function Acts.install(c: any): any
 		local onRock = 0
 		for _, p in here do
 			if boat.fresh and boat.fresh[p] then
-				A.stand(p) -- (a screen that never said it was through)
+				A.fromRock(p) -- (a screen that never said it was through)
 			end
 			if boat.stood and boat.stood[p] then
 				onRock += 1

@@ -598,6 +598,26 @@ local function sentPose(r: any, u: number): CFrame
 	return pos(l.X * go, high + low, l.Z * go) * pos(0, -h + 0.4 * s * k, 0) * CFrame.fromAxisAngle(axis, tip * ease(math.min(1, u / 0.16))) * ry(spun) * pos(0, h, 0)
 end
 
+-- IT FELL ON CAMERA, and is gone for good. Its set gives back what it had hidden or lit a moment after that, and with
+-- it the whole boss stood there again under GATE CLEARED: so it is looked at until the server takes the body away
+function MonsterAnim.fallen(m: any, r: any, t: number)
+	if t < (r.goneAt or 0) then
+		return
+	end
+	local first = not r.gone
+	r.gone, r.goneAt = true, t + 0.05
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") then
+			if (d :: any).LocalTransparencyModifier < 1 then
+				(d :: any).LocalTransparencyModifier = 1
+			end
+		elseif first and (d:IsA("ParticleEmitter") or d:IsA("Beam") or d:IsA("Trail") or d:IsA("Light") or d:IsA("Fire") or d:IsA("Smoke")) then
+			pcall(function()
+				(d :: any).Enabled = false
+			end)
+		end
+	end
+end
 local function readState(r: any, t: number)
 	local m = r.model
 	-- A BLOW, ONE MOTION. The server draws it back (Charging = "blow", for BlowTime seconds) and looses
@@ -707,13 +727,8 @@ local function readState(r: any, t: number)
 			local D = require(script.Parent.BossDance)
 			r.endAt = r.endAt or t + 0.7
 			waits = D.staged(m) ~= nil or m:GetAttribute("Fallen") == true or t < r.endAt
-			if m:GetAttribute("Fallen") == true and D.staged(m) == nil and not r.gone then
-				r.gone = true
-				for _, d in m:GetDescendants() do
-					if d:IsA("BasePart") then
-						(d :: any).LocalTransparencyModifier = 1
-					end
-				end
+			if m:GetAttribute("Fallen") == true and D.staged(m) == nil then
+				MonsterAnim.fallen(m, r, t)
 			end
 		end
 		if hp <= 0 and not r.deathT and not waits then
@@ -2660,7 +2675,7 @@ end
 -- stood inside it. Whatever stands between the camera and your Hunter is seen through until it doesn't: the
 -- whole body, never half of it. (head: your Hunter's; nil while a scene has the camera)
 local VEIL, NEAR_LENS = 0.84, 1.1
-local function between(p: BasePart, eye: Vector3, head: Vector3, to: number): boolean
+local function between(p: BasePart, eye: Vector3, head: Vector3, to: number, nearBy: number?, wide: number?): boolean
 	local half = p.Size / 2
 	if math.min(half.X, half.Y, half.Z) < 0.2 or math.max(half.X, half.Y, half.Z) < 0.6 then
 		return false -- (a blade, a tusk, a strap)
@@ -2668,10 +2683,11 @@ local function between(p: BasePart, eye: Vector3, head: Vector3, to: number): bo
 	local cf = p.CFrame
 	local a, b = cf:PointToObjectSpace(eye), cf:PointToObjectSpace(head)
 	local out = Vector3.new(math.max(0, math.abs(a.X) - half.X), math.max(0, math.abs(a.Y) - half.Y), math.max(0, math.abs(a.Z) - half.Z))
-	if out.Magnitude < NEAR_LENS then
+	if out.Magnitude < (nearBy or NEAR_LENS) then
 		return true
 	end
-	-- (does the line from the lens to the head go through it)
+	-- (does the line from the lens to the head go through it; wide: so far beside it counts too)
+	half += Vector3.new(1, 1, 1) * (wide or 0)
 	local d, t0, t1 = b - a, 0, to
 	for _, k in { "X", "Y", "Z" } do
 		local from, by, h = (a :: any)[k], (d :: any)[k], (half :: any)[k]
@@ -2689,6 +2705,7 @@ local function between(p: BasePart, eye: Vector3, head: Vector3, to: number): bo
 	end
 	return true
 end
+MonsterAnim.between = between -- (what a move lets stand asks it too: client/PlayFx)
 function MonsterAnim.veil(r: any, eye: Vector3, head: Vector3?, dt: number, t: number)
 	if r.deathT or r.gone then
 		-- (it falls as a whole body: what fades it from here on is its end)
@@ -2765,6 +2782,34 @@ function MonsterAnim.veilPerson(model: any, eye: Vector3, head: Vector3?, dt: nu
 		people[model] = r
 	end
 	MonsterAnim.veil(r, eye, if near then head else nil, dt, t)
+end
+-- WHAT LIES RIGHT BEFORE YOUR EYES: a stone out of the roof comes down where you stand, as tall as you, and nothing of
+-- Roblox's own keeps the camera out of what you can walk through. (tagged "SeeThrough" where it is made)
+MonsterAnim.stoneBy = setmetatable({}, { __mode = "k" }) :: any
+function MonsterAnim.stones(list: { any }, eye: Vector3, head: Vector3?, dt: number)
+	for _, stone in list do
+		local was = MonsterAnim.stoneBy[stone] or 0
+		local set = { stone }
+		for _, c in stone:GetChildren() do
+			if c:IsA("BasePart") then
+				table.insert(set, c)
+			end
+		end
+		local want = 0
+		for _, p in set do
+			if head and stone.Transparency < 0.9 and between(p, eye, head, 1) then
+				want = VEIL
+				break
+			end
+		end
+		local now = if want > was then math.min(want, was + dt * 6) else math.max(want, was - dt * 3)
+		if now ~= was then
+			MonsterAnim.stoneBy[stone] = now
+			for _, p in set do
+				p.LocalTransparencyModifier = now
+			end
+		end
+	end
 end
 -- YOUR OWN BACK. With a wall behind you the camera comes in to a few feet, and on a phone held upright your Hunter was
 -- the whole picture: from about their own height away they are seen through a little, more the nearer it is. (Under
@@ -2863,6 +2908,9 @@ function MonsterAnim.start(folderName: string?)
 		if me and me.Character then
 			pcall(MonsterAnim.own, me.Character, eye, head, dt)
 		end
+		pcall(function()
+			MonsterAnim.stones(game:GetService("CollectionService"):GetTagged("SeeThrough"), eye, head, dt)
+		end)
 		for _, p in Players:GetPlayers() do
 			if p ~= Players.LocalPlayer and p.Character then
 				pcall(MonsterAnim.veilPerson, p.Character, eye, head, dt, t)

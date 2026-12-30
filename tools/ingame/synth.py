@@ -336,6 +336,15 @@ def back(x):
 LOOP = 6. # (seconds a looped one lasts before it goes round)
 
 
+def fold(x, s):
+    """a bed without a beginning: what is longer than s goes on over its start"""
+    n = n_of(s)
+    out = x[:n].copy()
+    rest = x[n:2 * n]
+    out[:len(rest)] += rest
+    return out
+
+
 def make(name, looped, r):
     """a sound for this name -> (samples, how loud its kind is, how much hall)"""
     n = name.lower().split(":")[-1] if ":" in name else name.lower()
@@ -344,6 +353,17 @@ def make(name, looped, r):
     inn = lambda *w: any(x in n for x in w)
     big = has("big", "heavy", "giant", "boss", "ult") or inn("deepboom", "bigboom")
     u = r.uniform
+    # what builds up to its own last moment
+    if has("whiteout"):
+        k = 2.8
+        up = np.linspace(0, 1, n_of(k)) ** 2.2
+        return mix((norm(moving(k, lambda x: 260 + 5200 * x ** 2.5, .7, r)) * up, .8), (rise(r, k, 73, 294, .8), .8), (norm(back(choir(r, k, (293.7, 440, 587.3), "ah", 1.6))), .5), (norm(back(cymbal(r, k))) * up, .4)), .8, .5
+    if inn("suck", "reverse"):
+        k = 1.3
+        up = np.linspace(0, 1, n_of(k)) ** 1.8
+        return mix((norm(moving(k, lambda x: 180 + 2400 * x ** 2, .8, r)) * up, 1), (norm(back(rumble(r, k))), .4), (glide(48, 118, k, -1) * up, .4)), 1., .45
+    if has("march"):
+        return mix(*[(step(r, "stone"), .5 + .5 * (i % 2), i * .3 + u(0, .02)) for i in range(int((LOOP if looped else 3) / .3) - 1) for _ in range(3)]), .6, .3
     # places: a bed that goes on
     if has("amb") or (looped and not has("ab", "gate", "beam")):
         s = LOOP
@@ -353,8 +373,15 @@ def make(name, looped, r):
         if has("cave", "drips", "eerie", "evil", "space", "underwater"):
             return mix((wind, .5), (drone(r, s, 49, 260), .4), *[(bell_(r, u(1300, 2600), .5, .2), .1, u(0, s - .6)) for _ in range(4)]), .45, .6
         if has("choir"):
-            return choir(r, s, a=1.5), .45, .7
-        if has("rain", "water", "harbor", "lap"):
+            return fold(mix((choir(r, s, a=1.5), 1), (choir(r, s, a=1.5), 1, s / 2)), s), .45, .7
+        if has("thunder"):
+            return mix((wind, .4), (norm(band(noise(s, r), 25, 140) * slow(s, 1.2, r, .15, 1)), .8), *[(rumble(r, 1.8, 40, 420), u(.3, .6), u(0, s - 1.9)) for _ in range(3)]), .6, .6
+        if has("forest"):
+            return mix((norm(band(noise(s, r), 1800, 7000) * slow(s, 1.5, r, .15, 1)), .5), (wind, .4), *[(glide(u(2400, 3400), u(2600, 4200), .09) * env(.09, .01), .06, u(0, s - .3)) for _ in range(9)]), .4, .35
+        if has("lap"):
+            # (waves coming in, one over the other)
+            return fold(mix((wind, .15), *[(norm(band(noise(2.2, r), 220, 3200 + 900 * k)) * np.sin(np.linspace(0, np.pi, n_of(2.2))) ** 2, u(.4, .7), k * 1.05 + u(0, .3)) for k in range(6)]), s), .5, .3
+        if has("rain", "water", "harbor"):
             return norm(band(noise(s, r), 700, 9000) * slow(s, 2, r, .7, 1)), .35, .2
         if has("ice", "cold"):
             return mix((norm(moving(s, lambda x: 900 + 500 * np.sin(6.283 * x), .5, r)), .5), (wind, .5), (chimes(r, s, 5, 1567), .08)), .45, .5
@@ -554,9 +581,65 @@ def cymbal(r, s=2.2):
     return norm(band(noise(s, r), 3500, 15000) * env(s, .003, curve=4.5) + .4 * metal(r, s, 2600, 1, 14))
 
 
-def music(seconds, plan):
+LONG = 3. # (World.LONG: how long every recording is by the game's clock here)
+# the game's cues that have a music of their own here (shared/Hunter/Score: which track is whose)
+CUES = {"unlimited": "wings", "skybreaker": "wings", "wayForward": "won", "toPurpose": "won", "toThePeople": "won", "infinite": "won"}
+# chords (a low note, a root, three above), the strings' figure, the tune over it
+MUSIC = {
+    "fight": ([(38, 50, 57, 62, 65), (34, 46, 53, 58, 62), (31, 43, 55, 58, 62), (33, 45, 52, 57, 61)], # Dm, Bb, Gm, A
+              [0, 0, 7, 0, 3, 0, 7, 5, 0, 0, 7, 0, 8, 7, 3, 2], [74, 77, 76, 72, 74, 70, 69, 73]),
+    # (open and high: fifths, a wall of horns, voices all the way through)
+    "wings": ([(35, 47, 59, 62, 66), (43, 55, 59, 62, 67), (38, 50, 57, 62, 66), (33, 45, 57, 61, 64)], # Bm, G, D, A
+              [0, 7, 12, 7, 0, 7, 12, 14, 0, 7, 12, 7, 15, 14, 12, 7], [78, 74, 79, 78, 81, 78, 76, 73]),
+}
+
+
+def to_its_top(x):
+    """a build-up without what rings on after it"""
+    w = n_of(.02)
+    e = np.sqrt((x[:len(x) // w * w].reshape(-1, w) ** 2).mean(1))
+    k = np.nonzero(e > e.max() * .7)[0][-1] + 1
+    return x[:k * w]
+
+
+def cues(songs, n):
+    """which of ours plays when and how loud, out of what the game did with its own songs: { cue: a curve }"""
+    t = np.arange(0, n, 441) / SR
+    got = {}
+    for s in songs:
+        v = s["vol"]
+        top = max(1e-6, np.percentile([q[1] for q in v], 90))
+        c = np.interp(t, [q[0] for q in v], [min(1.15, q[1] / top) for q in v])
+        c[t < s["t"]] = 0
+        if s.get("stop") is not None:
+            c[t > s["stop"]] = 0
+        cue = CUES.get(s["name"].replace("Track_", ""), "fight")
+        got[cue] = np.maximum(got.get(cue, 0), c)
+    if not got:
+        got = {"fight": np.ones(len(t))}
+    k = np.ones(5) / 5
+    # (one of its own goes over the fight's)
+    return {c: np.interp(np.arange(n), t * SR, np.convolve(np.pad(v, 2, "edge"), k, "valid")) for c, v in got.items()}
+
+
+def won(seconds, at):
+    """the fight is won: three broad chords, each longer than the last, voices in the third"""
+    r = np.random.default_rng(6)
+    out = np.zeros((2, n_of(seconds + 6)))
+    for t, s, c in ((0, 1.1, (43, 55, 59, 62, 67)), (1., 1.1, (45, 57, 61, 64, 69)), (2., 4.5, (38, 50, 57, 62, 66, 69, 74))):
+        x = mix(*[(horns(hz(q), s, r, 1.1) * env(s, .03, curve=1.2), .2) for q in c[:5]], *[(strings(hz(q + 12), s, r, 1.2) * env(s, .06, curve=1.), .09) for q in c[2:]],
+                (taiko(r, 62, 1.6, .9), .5), (cymbal(r), .1), *([(voice(hz(q), s, "ah", r, people=3) * env(s, .15, curve=1.), .1) for q in c[3:]] if s > 2 else []))
+        i = n_of(max(0, at + t))
+        k = min(len(x), out.shape[1] - i)
+        if k > 0:
+            out[:, i:i + k] += x[:k]
+    return out
+
+
+def music(seconds, plan, cue="fight"):
     """plan: { bpm, hit (a bar begins there), parts = { { t, level 0..3 } } } -> stereo"""
     r = np.random.default_rng(5)
+    wings = cue == "wings"
     bpm, hit = plan.get("bpm", 148), plan.get("hit", 0)
     parts = plan.get("parts") or [{"t": 0, "level": 2}]
     beat, bar = 60 / bpm, 240 / bpm
@@ -582,14 +665,12 @@ def music(seconds, plan):
         return v
 
     first = hit - np.ceil((hit + .01) / bar) * bar
-    chords = [(38, 50, 57, 62, 65), (34, 46, 53, 58, 62), (31, 43, 55, 58, 62), (33, 45, 52, 57, 61)] # Dm, Bb, Gm, A
-    figure = [0, 0, 7, 0, 3, 0, 7, 5, 0, 0, 7, 0, 8, 7, 3, 2]
-    top = [74, 77, 76, 72, 74, 70, 69, 73]
+    chords, figure, top = MUSIC[cue]
     drums = {k: taiko(r, f, s, h) for k, f, s, h in (("low", 68, 1.2, .8), ("mid", 105, .7, 1), ("hi", 165, .4, 1.2))}
     k = int(round((first - hit) / bar))
     t = first
     while t < seconds:
-        l, c = level(max(0, t + .02)), chords[k % 4]
+        l, c = max(level(max(0, t + .02)), 3 if wings else 0), chords[k % 4]
         root = c[1]
         if l >= 1:
             for i in range(16):
@@ -608,6 +689,11 @@ def music(seconds, plan):
             for q in c[1:4]:
                 put(horns(hz(q), bar * .96, r, .7 + .2 * l), t, .15, .2)
             put(horns(hz(c[0]), bar * .96, r, .6), t, .24, -.1)
+            if wings:
+                # (the horns' wall: two calls a bar, an octave up)
+                for q in c[2:]:
+                    put(horns(hz(q), beat * 1.4, r, 1.5) * env(beat * 1.4, .015, curve=1.6), t, .16, -.25)
+                    put(horns(hz(q + (0 if k % 2 else 5 if q == c[2] else 0)), beat * 1.4, r, 1.4) * env(beat * 1.4, .015, curve=1.6), t + beat * 2.5, .13, .25)
             put(drums["hi"], t + beat * 3.5, .22, .5), put(drums["hi"], t + beat * 3.75, .28, -.5)
         if l >= 3:
             for j, q in enumerate(c[2:]):
@@ -709,12 +795,12 @@ def main(folder, out):
     cams = [json.loads(l)["cam"] for l in open(folder + "/fx.jsonl")]
     n = n_of(seconds + 1)
     dry, wet = np.zeros((2, n)), np.zeros((2, n))
-    made = {}
-    count = {}
+    made, count, songs = {}, {}, []
     for s in head["sounds"] if isinstance(head["sounds"], list) else []:
         name = s["name"]
         if s.get("group") == "LifeSimMusic" or name.startswith("Track_"):
-            continue # (the game's own songs: the music below plays instead)
+            songs.append(s) # (the game's own songs: the music below plays instead, where and as loud as they did)
+            continue
         take = count.get(name, 0) % (1 if s["looped"] else 4)
         count[name] = count.get(name, 0) + 1
         key = (name, take, s["looped"])
@@ -722,20 +808,36 @@ def main(folder, out):
             x, kind, room = make(name, s["looped"], np.random.default_rng(zlib.crc32(f"{name}{take}".encode())))
             made[key] = (norm(x), kind, room)
         x, kind, room = made[key]
-        # its speed
-        sp = max(.15, s["speed"])
-        idx = np.arange(0, len(x) - 1, sp)
-        x = np.interp(idx, np.arange(len(x)), x)
         t0 = s["t"]
         end = min(seconds + 1, s["stop"] + .03 if s.get("stop") is not None else 1e9)
+        # its speed, also one that changes while it plays; one entered at a place of its own (a build-up that has
+        # to end on the blow: `from`, by a clock on which every recording is LONG) keeps its own last moment
+        speeds = s.get("speeds") or [[t0, s["speed"]]]
         if s["looped"]:
-            long = max(0, end - max(t0, -LOOP))
-            f = n_of(.3)
+            f, x = n_of(.3), x.copy()
             x[:f] = x[:f] * np.linspace(0, 1, f) + x[-f:] * np.linspace(1, 0, f)
             x = x[:-f]
-            x = np.tile(x, int(np.ceil(long * SR / len(x))) + 1)
-            if t0 < 0:
-                x, t0 = x[int((-t0 % LOOP) * SR):], 0.
+        life = n_of(max(.1, min(end, seconds + 1) - t0)) if s["looped"] else int(len(x) / .15)
+        if len(speeds) > 1:
+            sp = np.interp(t0 + np.arange(min(life, n_of(seconds + 1 - min(t0, 0)))) / SR, [q[0] for q in speeds], [max(.15, q[1]) for q in speeds])
+            idx = np.concatenate([[0], np.cumsum(sp)[:-1]])
+        else:
+            idx = np.arange(0, life if s["looped"] else len(x), 1.) * max(.15, speeds[0][1])
+        if (s.get("from") or 0) > .01 and not s["looped"]:
+            x = to_its_top(x)
+            idx += len(x) - 1 - max(.05, LONG - s["from"]) * SR
+            quiet = idx < 0
+            idx = np.maximum(idx, 0)
+        else:
+            quiet = None
+        if s["looped"]:
+            idx %= len(x) - 1
+        else:
+            idx = idx[idx <= len(x) - 1]
+        y = np.interp(idx, np.arange(len(x)), x)
+        if quiet is not None:
+            y[quiet[:len(y)]] = 0
+        x = y
         i0 = int(t0 * SR)
         if i0 < 0:
             x, i0 = x[-i0:], 0
@@ -776,8 +878,10 @@ def main(folder, out):
     plan = head.get("music")
     song = np.zeros_like(sfx)
     if plan is not False:
-        m = music(seconds, plan or {"parts": [{"t": 0, "level": 1}, {"t": seconds * .4, "level": 2}]})[:, :n]
-        song[:, :m.shape[1]] = m + hall(m, 2.6)[:, :m.shape[1]] * .3
+        plan = plan or {"parts": [{"t": 0, "level": 1}, {"t": seconds * .4, "level": 2}]}
+        for cue, curve in cues(songs, n).items():
+            m = (won(seconds, float(np.argmax(curve > 0)) / SR) if cue == "won" else music(seconds, plan, cue))[:, :n]
+            song[:, :m.shape[1]] += (m + hall(m, 2.6)[:, :m.shape[1]] * .3) * curve[:m.shape[1]]
     sfx, song = voiced(sfx), voiced(song)
     # each at its own loudness; the music makes way for what is big
     a, b = lufs(sfx), lufs(song)

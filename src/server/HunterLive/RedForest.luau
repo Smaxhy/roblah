@@ -63,7 +63,7 @@ Red.LOST = {
 	{ "Cha Min-seok", "fighter", "brave", "About time. I've been counting them. There are a lot.", "Steel in the ruins, for a while. Then not." },
 }
 -- (said once in a life, on its first night in here)
-Red.RULES = { "There are two ways out.", "1.  Stay alive until the clock at the top runs out.", "2.  Kill both bosses, the war-leader and the old bear. This pays the Red Hoard.", "The cold hurts away from a fire. Dead campfires can be lit." }
+Red.RULES = { "1.  Stay alive until the clock at the top runs out.", "2.  Kill both bosses, the war-leader and the old bear. This pays the Red Hoard.", "The cold hurts away from a fire. Dead campfires can be lit." }
 Red.MENDS = "The cold hurts away from a fire. A fire mends you, and a dead campfire gives Health back when it is lit."
 local ELVES = { "ice_elf_scout", "ice_elf_hunter", "ice_elf_archer", "ice_elf_scout", "ice_elf_sentinel", "ice_elf_frostmage" }
 local BEARS = { "ice_bear", "hoarfrost_bear", "ice_bear" }
@@ -965,12 +965,12 @@ function Red.install(C: any): any
 				group("stand" .. i, "elf", at(x, z), 1, { fixed = true, spots = { at(x, z, 28) }, kinds = { "ice_elf_archer" } })
 			end
 			placeLost()
-			-- (what to do is on the plate at the right, and on the card of whoever is new here: not a third time)
-			say("The door slams shut behind you.", "danger")
+			-- (the card of whoever is new here tells the rest of it, not this again)
+			say("The door is shut. Two ways out: live until the clock runs out, or kill both bosses.", "danger")
 			task.delay(2.5, function()
 				for player, life in inst.lifeRefs or {} do
 					if not inst.done and inst.players[player] == "in" and life.flags and not life.flags.redforest then
-						L.event:FireClient(player, { redGate = { title = "RED GATE", rules = if F.ease().mend then { Red.RULES[1], Red.RULES[2], Red.RULES[3], Red.MENDS } else Red.RULES } })
+						L.event:FireClient(player, { redGate = { title = "RED GATE", rules = if F.ease().mend then { Red.RULES[1], Red.RULES[2], Red.MENDS } else Red.RULES } })
 					end
 				end
 			end)

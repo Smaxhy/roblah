@@ -350,7 +350,7 @@ function Arch.install(P: any, H: any, L: any, T: any, F: any): any
 		c.say("cone", { at = at, radius = ab.radius, time = ab.duration + 0.5 })
 		c.after(0.4, function()
 			for _, m in H.monstersIn(at, ab.radius) do
-				c.hit(m, 0.28, at)
+				c.hit(m, 0.18, at)
 				if small(m) then
 					H.push(m, at, { knock = 26, launch = true })
 				end
@@ -366,7 +366,7 @@ function Arch.install(P: any, H: any, L: any, T: any, F: any): any
 				c.say("meteor", { at = at, to = to, time = 0.5, k = k, radius = 6 })
 				c.after(0.5, function()
 					for _, x in H.monstersIn(to, 6) do
-						c.hit(x, 0.72 / n, to, k < n)
+						c.hit(x, 0.46 / n, to, k < n)
 					end
 				end)
 				return k < n

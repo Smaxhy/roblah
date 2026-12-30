@@ -33,6 +33,7 @@ E.list = {
 	seat = { len = 6.95 },
 	chrysalis = { len = 6.95 },
 	crater = { len = 7.00 },
+	hollow = { len = 5.70 },
 	snowdrift = { len = 6.20 },
 	ceiling = { len = 6.10 },
 	feast = { len = 6.35 },
@@ -88,7 +89,7 @@ E.ownPhase = { measure_weigher = { "pan", "nought" }, measure_auditor = { "pens"
 -- a class trial's keeper, by its tier (`trial` on the scene; held for E.seconds of it)
 E.trials = { "dark", "souls", "fall" }
 -- the two island bosses, by their island (server/HunterLive/IslandOps holds them for ISLAND seconds)
-E.islands = { saltwind = "chrysalis", jeju = "crater" }
+E.islands = { saltwind = "chrysalis", jeju = "crater", steppe = "hollow" }
 E.ISLAND = 5.4
 -- A WORLD BOSS COMES UP THROUGH THE STREET (server/HunterLive/WorldBoss lifts it, client/BossStagingsOwn
 -- films it, both by this): how much of it is out, 0 to 1, at `k` of the way. The road heaves; its head and

@@ -1274,6 +1274,17 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 		asking.set(first)
 	else
 		asking.go()
+		-- (a slow answer: the page has its name and the smith is at her anvil, not a black hole over the words)
+		purse.Text = string.format('<font color="%s">The Forge</font>', hex(C.text))
+		task.delay(0.8, function()
+			if view == nil and open and open.root == root then
+				pcall(function()
+					stage.setPlace(2, FPlace and FPlace.SMITH.look, true)
+					stage.scene("forge")
+					stage.weapon(SAMPLE)
+				end)
+			end
+		end)
 	end
 	-- (the names this screen's parts had before still open the right page)
 	local OLD = { weapon = { "forge", "weapon" }, armor = { "forge", "armour" }, list = { "forge", "weapon" }, workshop = { "craft", "work" }, buy = { "shop", "buy" }, sell = { "shop", "sell" }, rules = { "help" } }

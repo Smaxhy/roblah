@@ -555,6 +555,17 @@ dungeon = false
 run(20)
 check(done().cue == "cityDay" and done().sting == nil, "home", done().cue)
 run(1)
+-- a film: its music climbs, and the biggest part lies on its biggest moment
+do
+	Music.prepare("worldBoss")
+	run(2)
+	Music.build("worldBoss", 5.5, 9)
+	run(5.5)
+	local rise = Score.TRACKS[key()] and Score.TRACKS[key()].rise
+	check(done().cue == "worldBoss" and rise and math.abs(pos() - rise) < 0.6, "a film's biggest moment and the track's fall together", string.format("%s at %.1f, its biggest part at %s", tostring(key()), pos(), tostring(rise)))
+	run(8)
+	check(done().cue == "cityDay", "and then the city again", done().cue)
+end
 
 print("\n6. a loss")
 g = theGate({ rank = 6, theme = "forge" })
