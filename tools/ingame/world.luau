@@ -2057,7 +2057,7 @@ local function sheet(verts: any, tris: any, tones: any, name: string, mat: any):
 end
 -- before a picture: what was written is made, once nobody writes any more; the water looks as the place says
 function World.land()
-	if land.dirty and World.now() > land.wrote + 0.2 then
+	if land.dirty and World.now() > land.wrote + 0.05 then
 		land.dirty = false
 		for _, list in { land.parts, land.sea } do
 			for _, p in list do
