@@ -1100,6 +1100,10 @@ local function stepBody(b: any, dt: number)
 	local stand = root.Size.Y / 2 + (read(b.real, "HipHeight", 0) or 0) + b.legs
 	local lift = math.min(stand, 3)
 	local floor, mat = floorUnder(pos - V3.new(0, stand - lift, 0), lift + 4)
+	-- (up on a beast in one step: its legs are longer now, and the look down began under the floor: it fell through)
+	if not floor and stand > lift then
+		floor, mat = floorUnder(pos, stand + 4)
+	end
 	local gap = if floor then pos.Y - stand - floor else math.huge
 	local up = v.Y
 	local grounded = gap < 0.35 and up < 8

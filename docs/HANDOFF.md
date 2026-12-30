@@ -2717,7 +2717,7 @@ menu's row "The Hollow Steppe" (last under NEW). Files of its own: `server/Hunte
   beside it).
 - **The Edge and its last boss** (`SteppeDrover`; `SteppeLand.EDGE`, `SteppeRules.DROVER`, shapes `SteppeEdge`): a round rock beyond the
   rim, a bell in its middle. Whoever rings it calls the Last Drover. Three parts: he keeps his ground; he rides, and a charge from the
-  saddle that meets him opens him; four of the eight slabs fall and the whole herd comes, two gaps lit. One turn of his costs him only
+  saddle that meets him opens him; four of the eight slabs fall and the whole herd comes, two gaps lit. He changes on the firm middle (`change`), and the slab behind him falls in his own scene (`warns`). One turn of his costs him only
   `most` of his Health (`open` while he is open), so no rank rushes him. A fall sets you back on the rock; brought down you are off it for
   18 seconds, longer each time; nobody left for ten seconds and he goes. His scenes are `client/SteppeEdgeScenes` (way in `drover`,
   changes `team` and `breaks`, last blow `herd`) through the same tables as every boss; the fight is drawn by `client/SteppeDroverView`.
