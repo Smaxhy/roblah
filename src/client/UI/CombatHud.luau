@@ -931,6 +931,7 @@ function CombatHud:setDungeon(d: any, silent: boolean?)
 	if type(d) ~= "table" then
 		self.s.dungeon = nil
 		self.s.got = nil
+		self.saying = nil
 		self.ending = nil
 		self.picks:clear()
 		self.leaveArmed = nil
@@ -1305,7 +1306,8 @@ end
 function CombatHud:paintBoss()
 	local d = self.s.dungeon
 	local b = d and (d.boss or d.opponent)
-	if type(b) ~= "table" then
+	-- (won: a fallen boss's bar stood on at 0%, telling you to break its guard)
+	if type(b) ~= "table" or (d.state == "won" and d.kind ~= "duel") then
 		self.boss.Visible = false
 		self.bossKey = nil
 		self:placeTarget()
@@ -1315,7 +1317,8 @@ function CombatHud:paintBoss()
 	self.boss.Visible = true
 	self.bossName.Text = string.upper(tostring(b.name or "?"))
 	self.bossTitle.Text = if duel then "DUEL" .. (if b.title then "  ·  " .. tostring(b.title) else "") else tostring(b.title or "")
-	self.breakTrack.Visible=b.pressure~=nil and not duel
+	local fallen = not duel and not self.s.uncounted and (tonumber(b.hp) or 1) <= 0
+	self.breakTrack.Visible=b.pressure~=nil and not duel and not fallen
     if self.breakTrack.Visible then
         local open=b.guardState=="open"
         self.breakFill.BackgroundColor3=if open then K.heal else K.warn
@@ -1583,6 +1586,9 @@ function CombatHud:paintTarget()
 		end
 	end
 	self.targetName.Text = string.upper(tostring(t.name or "?"))
+	-- ("LEADER: ORC BOAR RIDER" is longer than the plate: a size smaller, not cut off)
+	local long = utf8.len(self.targetName.Text) or 0
+	self.targetName.TextSize = if self.wide then (if long > 26 then 12 elseif long > 20 then 14 else 17) elseif long > 19 then 12 else 14
 	self.targetState.Text = if t.locked then "LOCKED" else "TARGET"
 	self.targetState.TextColor3 = if t.locked then K.warn else C.sub
 	self.targetName.TextColor3 = if t.locked and not self.wide then K.warn else C.text -- (a phone has no room for the word: the name says it)
@@ -1710,7 +1716,9 @@ function CombatHud:paintParty()
 		local stateW = if left then 62 elseif down or mark then 44 elseif long then 80 else 14
 		label({ Name = "Name", Position = UDim2.fromOffset(19, 0), Size = UDim2.new(1, -23 - stateW, 0, 16), AutomaticSize = Enum.AutomaticSize.Y, Text = tostring(m.name or "?"), FontFace = F.uiBold, TextSize = if self.wide then 13 else 12, TextColor3 = if down then C.faint else C.text, TextTruncate = Enum.TextTruncate.AtEnd, Parent = top })
 		label({ Name = "State", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromOffset(stateW, 16), Text = stateText, FontFace = F.title, TextSize = if self.wide then 13 else 12, TextColor3 = if down then C.crimsonHi elseif mark then C.accent elseif carried then K.gold elseif rank then Theme.rankColors[rank] else C.sub, TextXAlignment = Enum.TextXAlignment.Right, Parent = top })
-		local bar = meter(row, { name = "Health", color = if down or gray then C.faint else K.heal, height = 3, order = 2 })
+		-- (a hair of green said nothing from across the room: thick enough to read, gold under half, red under a quarter)
+		local share = (tonumber(m.hp) or 0) / math.max(1, tonumber(m.maxHp) or 1)
+		local bar = meter(row, { name = "Health", color = if down or gray then C.faint elseif share < 0.25 then K.danger elseif share < 0.5 then K.warn else K.heal, height = 5, order = 2 })
 		setMeter(bar, if down then 0 else (tonumber(m.hp) or 0), math.max(1, tonumber(m.maxHp) or 1))
 		bar.ghost.Visible = false
 	end
@@ -1960,6 +1968,11 @@ local function slotParts(self: any, b: TextButton, slot: string, round: boolean,
 	-- what pressing it again would do now ("SET OFF", "2 / 3", "HOLD"): over the slot while it waits
 	local again = label({ Name = "Again", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, -10), Size = UDim2.fromOffset(86, 17), FontFace = F.title, TextSize = 12, TextColor3 = C.onAccent, TextXAlignment = Enum.TextXAlignment.Center, BackgroundColor3 = K.gold, BackgroundTransparency = 0.05, Visible = false, ZIndex = 9, Parent = b })
 	new("UICorner", { CornerRadius = Theme.round(5), Parent = again })
+	if self.touch then
+		-- (the thumb's buttons stand close: over one it was half under the next. On its own lower rim, where its
+		-- cost is, which the second press doesn't have)
+		again.AnchorPoint, again.Position, again.Size = Vector2.new(0.5, 0.5), UDim2.new(0.5, 0, 1, -8), UDim2.fromOffset(math.max(size + 6, 58), 16)
+	end
 	return { button = b, stroke = stroke, glow = glow, glyph = glyph, size = size, round = round, sweep = sweep, cut = cut, count = count, tier = tier, cost = cost, again = again, lit = 0, shown = -1 }
 end
 
@@ -2264,6 +2277,7 @@ function CombatHud:setAgain(slot: string, left: number, word: string?, hold: boo
 	if u and u.again then
 		u.again.Text = word or "AGAIN"
 		u.again.Visible = left > 0
+		u.cost.Visible = not (self.touch and left > 0)
 		local under = u.again:FindFirstChild("Under")
 		if under then
 			under:Destroy()
@@ -2274,7 +2288,7 @@ function CombatHud:setAgain(slot: string, left: number, word: string?, hold: boo
 				if self.again[slot] == mine then
 					self.again[slot] = nil
 					if u.again.Parent then
-						u.again.Visible = false
+						u.again.Visible, u.cost.Visible = false, true
 					end
 				end
 			end)
@@ -2488,6 +2502,15 @@ function CombatHud:titles(): { any }
 		local p, s = self.target.Position, self.target.Size
 		add(p.X.Scale * self.w + p.X.Offset, p.Y.Offset, s.X.Offset, s.Y.Offset)
 	end
+	local function plateAt(f: any)
+		if f and f.Visible then
+			local w, h = f.AbsoluteSize.X / self.scale, f.AbsoluteSize.Y / self.scale
+			if w > 1 and h > 1 then
+				add(f.Position.X.Scale * self.w + f.Position.X.Offset + (0.5 - f.AnchorPoint.X) * w, f.Position.Y.Scale * self.h + f.Position.Y.Offset - f.AnchorPoint.Y * h, w, h)
+			end
+		end
+	end
+	plateAt(self.spoken and self.spoken.frame)
 	-- (your own plate, and the count of hits: "82" was a blow's 821 behind a 2)
 	if self.vitals.Visible then
 		add(self.vitals.Position.X.Offset + self.vitals.Size.X.Offset / 2, self.vitals.Position.Y.Offset, self.vitals.Size.X.Offset, self.vitals.Size.Y.Offset)
@@ -2496,6 +2519,15 @@ function CombatHud:titles(): { any }
 		local p = self.combo.Position
 		add(p.X.Scale * self.w + p.X.Offset - 32, p.Y.Scale * self.h + p.Y.Offset - 30, 64, 60)
 	end
+	-- (the Gate's plate, your party and what you just picked up: on a phone they are the upper third of the picture)
+	if self.note and self.note.Visible and self.note.Text ~= "" then
+		-- (its words end at the right edge; the box they are in is wider than they are)
+		local p, w = self.note.Position, math.min(self.note.Size.X.Offset, (utf8.len(self.note.Text) or 0) * 7.4)
+		add(p.X.Scale * self.w + p.X.Offset - w / 2, p.Y.Scale * self.h + p.Y.Offset, w, math.max(16, self.note.AbsoluteSize.Y / self.scale))
+	end
+	plateAt(self.tracker)
+	plateAt(self.party)
+	plateAt(self.picks and self.picks.root)
 	return out
 end
 function CombatHud:dropMoment()
@@ -2546,7 +2578,73 @@ end
 
 -- A LINE SPOKEN (a story Gate's beats: your party, the boss): a subtitle low in the middle,
 -- the speaker's name over it, one at a time; a new line replaces the one showing
+-- One at a time, and each as long as it takes to read: a hall cleared fast said four things in two seconds, and nobody
+-- read one. What comes meanwhile waits: what somebody says keeps its order, of the rest the newest is next and what
+-- is over by then is never said. (d.minor: only when nothing else is being said, and anything takes its place)
+CombatHud.STALE = { line = 3.5, voice = 12, most = 4 }
+local function voice(d: any): boolean
+	local who = tostring(d.who or "")
+	return who ~= "" and string.sub(who, 1, 5) ~= "Wave "
+end
 function CombatHud:say(d: any)
+	local sp, text = self.spoken, tostring(d.line or "")
+	self.saying = self.saying or {}
+	if sp then
+		if d.minor or sp.text == text then
+			return
+		end
+		for _, q in self.saying do
+			if tostring(q.d.line or "") == text then
+				return
+			end
+		end
+		if sp.age < sp.read then
+			table.insert(self.saying, { d = d, at = self.clock })
+			if #self.saying > CombatHud.STALE.most then
+				local out = 1
+				for i, q in self.saying do
+					if not voice(q.d) then
+						out = i
+						break
+					end
+				end
+				table.remove(self.saying, out)
+			end
+			return
+		end
+	end
+	self:speak(d)
+end
+-- (nothing more is said: you left, or it is over)
+function CombatHud:hush()
+	self.saying = nil
+	if self.spoken then
+		self.spoken.frame:Destroy()
+		self.spoken = nil
+	end
+end
+-- (the next of what waits, when the one showing has been read)
+function CombatHud:sayNext()
+	local list, sp = self.saying, self.spoken
+	if not list or #list == 0 or (sp and (sp.age < sp.read or not sp.frame.Visible)) then
+		return
+	end
+	local best = nil
+	for i = #list, 1, -1 do
+		local q = list[i]
+		local old = self.clock - q.at
+		if old > (if voice(q.d) then CombatHud.STALE.voice else CombatHud.STALE.line) then
+			table.remove(list, i)
+			best = if best then best - 1 else nil
+		elseif not best or (voice(q.d) and voice(list[best].d)) then
+			best = i -- (from the newest back: the first is next, unless both are somebody's words)
+		end
+	end
+	if best then
+		self:speak(table.remove(list, best).d)
+	end
+end
+function CombatHud:speak(d: any)
 	if self.spoken then
 		self.spoken.frame:Destroy()
 		self.spoken = nil
@@ -2571,7 +2669,10 @@ function CombatHud:say(d: any)
 	who.Visible = (d.who or "") ~= ""
 	local line = label({ Name = "Line", Text = tostring(d.line or ""), Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, FontFace = F.uiMedium, TextSize = if self.wide then 17 else 14, TextColor3 = WHITE, TextStrokeTransparency = 0.6, LayoutOrder = 2, ZIndex = 16, Parent = f })
 	local hold = math.clamp(#tostring(d.line or "") / 18, 2.2, 6)
-	self.spoken = { frame = f, who = who, line = line, age = 0, hold = hold, at = f.Position, anchor = f.AnchorPoint, over = hang.X == 0, info = tone == "info" }
+	self.spoken = { frame = f, who = who, line = line, age = 0, hold = hold, at = f.Position, anchor = f.AnchorPoint, over = hang.X == 0, info = tone == "info" and (d.who or "") ~= "", text = tostring(d.line or ""),
+		-- (nobody's words in a quiet tone are a lesson, said once in a life and in the middle of a fight: they were gone
+		-- with the next blow)
+		read = if d.minor then 0 elseif tone ~= "info" then math.clamp(0.5 + #tostring(d.line or "") / 32, 1.2, 2.6) elseif (d.who or "") ~= "" then 1.2 else math.clamp(0.6 + #tostring(d.line or "") / 26, 1.8, 3.8) }
 	self:placeSaid()
 end
 function CombatHud:cardsUp(): boolean
@@ -3369,6 +3470,7 @@ function CombatHud:step(dt: number)
 			self.spoken = nil
 		end
 	end
+	self:sayNext()
 	-- what you found shows a moment, then fades
 	-- the line across the middle comes in, holds, goes
 	local m = self.live

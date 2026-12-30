@@ -17,6 +17,16 @@ local fs = require("@lune/fs")
 process.env.RIG_REAL = "1" -- (as in Roblox: a new gui has no size before the next frame)
 local Harness = require("./harness")
 local failures = 0
+-- the body of the title card that is up now (client/Cinematics)
+local function game_card(h: any): { any }
+	local out = {}
+	for _, g in h.gui:GetDescendants() do
+		if g.Name == "Body" and g.Parent and g.Parent.Name == "Card" then
+			table.insert(out, g)
+		end
+	end
+	return out
+end
 local function check(ok: any, what: string, got: any?)
 	print((if ok then "  ok    " else "  FAIL  ") .. what .. (if got ~= nil and not ok then ": " .. tostring(got) else ""))
 	failures += if ok then 0 else 1
@@ -81,6 +91,7 @@ local function body()
 		local bottom = s.Position.Y.Scale * hud.h + s.Position.Y.Offset
 		check(s.AnchorPoint == V2(0, 1) and s.Position.X.Offset + s.Size.X.Offset <= hud.w - 66, name .. "a spoken line stays clear of the count of hits", s.Position.X.Offset + s.Size.X.Offset)
 		check(bottom <= math.max(hud.h * 0.42, hud.party.Position.Y.Offset + 70 + 100) and bottom - 60 >= hud.party.Position.Y.Offset + 40, name .. "over your Hunter's head, under your party", bottom)
+		hud:hush()
 		hud:say({ who = "This Gate", line = "Rich veins: Monsters drop mana crystals far more often. And a good deal more is said here than anybody reads.", tone = "info" })
 		for _ = 1, 10 do
 			hud:step(0.1)
@@ -301,6 +312,30 @@ local function body()
 		check(look(back, 2, 3.2, head) == 0, "and it is whole again when it has moved off", back.body.LocalTransparencyModifier)
 		look(lens, 2, 3.2, nil)
 		check(lens.body.LocalTransparencyModifier == 0, "or when a scene takes the camera")
+		-- (a boss that fell on camera: its set gives back what it had hidden a moment later)
+		do
+			local gone = one(V3(0, 4, -20))
+			MonsterAnim.fallen(gone.model, gone, 1)
+			local hidden = gone.body.LocalTransparencyModifier == 1
+			gone.body.LocalTransparencyModifier = 0
+			MonsterAnim.fallen(gone.model, gone, 1.1)
+			check(hidden and gone.body.LocalTransparencyModifier == 1, "a boss that fell doesn't stand there again under GATE CLEARED")
+		end
+		-- (a stone out of the roof lies where you stood, as tall as you)
+		do
+			local stone = h.wrap(R.Instance.new("Part"))
+			stone.Size, stone.CFrame, stone.Transparency, stone.LocalTransparencyModifier = V3(7, 6, 8), R.CFrame.new(0, 3, 6), 0, 0
+			local lump = h.wrap(R.Instance.new("Part"))
+			lump.Size, lump.CFrame, lump.Transparency, lump.LocalTransparencyModifier, lump.Parent = V3(5, 5, 5), R.CFrame.new(2, 3, 6), 0, 0, stone
+			for _ = 1, 40 do
+				MonsterAnim.stones({ stone }, eye, head, 1 / 60)
+			end
+			check(stone.LocalTransparencyModifier > 0.7 and lump.LocalTransparencyModifier > 0.7, "a fallen stone before your eyes is seen through")
+			for _ = 1, 60 do
+				MonsterAnim.stones({ stone }, V3(16, 6, 0), head, 1 / 60)
+			end
+			check(stone.LocalTransparencyModifier == 0 and lump.LocalTransparencyModifier == 0, "and whole again from the side")
+		end
 		-- (the boss you are locked on, its skin against your Hunter; and one that falls while it is seen through)
 		local boss = one(V3(0, 7, -3), V3(10, 14, 8))
 		boss.size = 3
@@ -344,6 +379,13 @@ local function body()
 		end
 		check(lines() == 0 and hud.boss.Visible, name .. "the boss's bar says who it is, no title does too")
 		check(hud.target.Visible, name .. "your target's plate stands under the bar")
+		local on = hud.s.dungeon
+		local fell = table.clone(on)
+		fell.state, fell.boss = "won", table.clone(on.boss)
+		fell.boss.hp, fell.boss.pressure = 0, 47
+		hud:setDungeon(fell)
+		check(not hud.boss.Visible, name .. "a fallen boss's bar is gone when the Gate is won")
+		hud:setDungeon(on)
 		hud:moment({ title = "Guard broken", sub = "Something to do about it, in one line", hold = 1 })
 		hud:moment({ title = "Last constellation", sub = "Leave the line between hunters", hold = 1 })
 		local top, foot = hud.moments.Position.Y.Offset, hud.boss.Position.Y.Offset + hud.boss.Size.Y.Offset
@@ -359,6 +401,35 @@ local function body()
 			hud:step(0.1)
 		end
 		check(lines() == 0 and hud.target.Visible, name .. "then the plate is back")
+
+		-- a card while the keys are up (GATE CLEARED lay across the move bar, and hung over both edges of a phone)
+		do
+			local Cine = h.require(client.Cinematics)
+			local cam = h.service("Workspace").CurrentCamera
+			local was = cam.ViewportSize
+			local full = sc[2] + (if sc[3] == "touch" then 58 else 0)
+			cam.ViewportSize = V2(sc[1], full)
+			Cine._card({ style = "slam", gate = true, rank = 5, kicker = "S-RANK GATE", title = "GATE CLEARED", sub = "Association Raid: S-rank Gate at Teheran-ro", over = true, hold = 0.2 })
+			local body
+			for _, d in game_card(h) do
+				body = d
+			end
+			check(body ~= nil, name .. "a card is up")
+			if body then
+				local s = body:FindFirstChildOfClass("UIScale")
+				local k = if sc[1] < 700 then math.clamp(sc[1] / 480, 0.7, 0.9) else math.clamp(sc[1] / 1150, 0.62, 1.05)
+				check(s ~= nil and body.Size.X.Offset * k <= sc[1], name .. "a card fits between the edges", body.Size.X.Offset * k)
+				local foot = body.Position.Y.Scale * full + body.Position.Y.Offset - (full - sc[2])
+				local keys = sc[2] - hud.m - 132
+				if sc[3] == "touch" then
+					local _, mid = CombatHud.jumpButton(V2(sc[1], sc[2]))
+					keys = sc[2] + mid.Y + CombatHud.TOUCH.lock.tall[2] - CombatHud.TOUCH.lock.tall[3] / 2
+				end
+				check(foot <= keys, name .. "and stands over the keys, not on them", math.floor(foot) .. " of " .. math.floor(keys))
+			end
+			cam.ViewportSize = was
+			wait(1)
+		end
 
 		-- the right edge, all of it at once
 		local Strings = h.require(client.UI.StringsHud)
@@ -478,6 +549,35 @@ local function body()
 			end
 		end
 		check(n == 1 and said == "NO DAMAGE", "one that can't be hurt says so once, no row of zeros", tostring(n) .. " " .. tostring(said))
+		-- (its name over it, and on its plate while it is your target: said once)
+		do
+			local foes = {}
+			for i = 1, 2 do
+				local m = h.wrap(R.Instance.new("Model"))
+				local hrp = h.wrap(R.Instance.new("Part"))
+				hrp.Name, hrp.CFrame, hrp.Parent = "HumanoidRootPart", R.CFrame.new(i * 5, 3, 0), m
+				local g = h.wrap(R.Instance.new("BillboardGui"))
+				g.Name, g.Enabled, g.Parent = "GoalLabel", true, hrp
+				foes[i] = { m = m, g = g }
+			end
+			World.mark(foes[1].m, false)
+			local first = foes[1].g.Enabled == false and foes[2].g.Enabled == true
+			World.mark(foes[2].m, true)
+			local second = foes[1].g.Enabled == true and foes[2].g.Enabled == false
+			World.mark(nil)
+			check(first and second and foes[2].g.Enabled == true, "a target's name is on its plate, not over it too, and back when you look away")
+		end
+		World.clear()
+		for _ = 1, 4 do
+			World.mine(V3(0, 3, 0), "DODGED")
+			World.step(1 / 30)
+		end
+		local dodged = 0
+		for _, a_ in root:GetChildren() do
+			local g = a_:FindFirstChildOfClass("BillboardGui")
+			dodged += if g and g.Enabled then 1 else 0
+		end
+		check(dodged == 1, "one roll through four arrows says DODGED once", dodged)
 		World.clear()
 
 		local sg = h.wrap(R.Instance.new("ScreenGui"))
@@ -493,6 +593,15 @@ local function body()
 		hud:got({ money = 5, crystals = 2, total = { money = 5, crystals = 2 } })
 		hud:step(0.1)
 		check(hud.picks.root.Visible and #hud.picks.lines == 2, "what you pick up shows")
+		wait(0.05)
+		local before = #hud:titles()
+		hud:setParty({ { name = "Mina", rank = 3, class = "tanker", hp = 20, maxHp = 100 }, { name = "Tobin", rank = 3, class = "healer", hp = 90, maxHp = 100 } })
+		wait(0.05)
+		local plates = hud:titles()
+		check(#plates == before + 1, "no blow's number is born on your party's plates or the Gate's", #plates .. " for " .. before)
+		local first = hud.party:FindFirstChild("Member")
+		local bar = first and first:FindFirstChild("Health")
+		check(bar ~= nil and bar.Size.Y.Offset >= 5, "a friend's health is thick enough to read", bar and bar.Size.Y.Offset)
 		hud:say({ who = "", line = "It calls six of its own out of the walls." })
 		hud:step(0.1)
 		hud:step(0.1)
@@ -516,6 +625,61 @@ local function body()
 		hud:step(0.1)
 		hud:step(0.1)
 		check(hud.spoken ~= nil and hud.spoken.frame.Visible, "and is said once you have picked")
+		-- (what is said has the time to be read: a hall cleared fast said four things in two seconds)
+		do
+			hud:hush()
+			local function pass(s: number)
+				for _ = 1, math.floor(s / 0.05 + 0.5) do
+					hud:step(0.05)
+				end
+			end
+			local function now(): string
+				return if hud.spoken then hud.spoken.line.Text else ""
+			end
+			hud:say({ who = "", line = "5 in a row! You run faster while it lasts.", minor = true })
+			pass(0.2)
+			local LEADER = "Their leader is down: now the rest take more damage. Look for the crown."
+			hud:say({ who = "", line = LEADER, tone = "good" })
+			pass(0.2)
+			check(now() == LEADER, "a small word gives way to one that matters", now())
+			hud:say({ who = "Wave 2 of 2", line = "More of them pour in!", tone = "danger" })
+			hud:say({ who = "", line = "7 in a row! You run faster while it lasts.", minor = true })
+			pass(1)
+			hud:say({ who = "", line = "All of them draw at once: step between the rings.", tone = "danger" })
+			pass(0.6)
+			check(now() == LEADER, "a line stays up as long as it takes to read", now())
+			pass(1.4)
+			check(string.find(now(), "draw at once", 1, true) ~= nil, "then the newest of what waited, for that is what to do now", now())
+			pass(2.4)
+			check(now() == "" or string.find(now(), "draw at once", 1, true) ~= nil, "and what is over by then is not said late", now())
+			hud:hush()
+			hud:say({ who = "", line = "A raised shield takes half of a light blow. Use a heavy one, or hit it from behind.", tone = "info" })
+			for _ = 1, 12 do
+				hud:hit(1)
+				pass(0.2)
+			end
+			check(string.find(now(), "raised shield", 1, true) ~= nil, "a lesson said once in a life stays through the blows", now())
+			hud:hush()
+			hud:say({ who = "Mina", line = "Did you hear that?" })
+			hud:say({ who = "Tobin", line = "Behind the wall. Two of them." })
+			hud:say({ who = "Mina", line = "Then we go in quietly." })
+			pass(1.4)
+			local second = now()
+			pass(1.6)
+			check(string.find(second, "Behind", 1, true) ~= nil and string.find(now(), "quietly", 1, true) ~= nil, "what people say to each other keeps its order", second .. " / " .. now())
+			hud:hush()
+		end
+		-- (a move that waits for its second press: its word on its own rim, clear of the buttons beside it)
+		hud:setAgain("E", 2, "RETURN")
+		local u = hud.slotUi.E
+		check(u.again.Visible and not u.cost.Visible, "a move that waits says so where its cost was")
+		local up = u.again.Position.Y.Scale * u.size + u.again.Position.Y.Offset - u.again.Size.Y.Offset / 2
+		check(up > u.size / 2 and u.again.Size.X.Offset <= u.size + 12, "on its own button, not under the next one", up .. " of " .. u.size)
+		hud:setAgain("E", 0)
+		check(u.cost.Visible, "and its cost is back after")
+		hud:setTarget({ name = "Armored Lizardman Shaman", hp = 40, maxHp = 100, rank = 3 })
+		check(#hud.targetName.Text * hud.targetName.TextSize * 0.58 <= hud.target.Size.X.Offset - 22 + 6, "a long name fits a phone's plate", hud.targetName.TextSize)
+		hud:setTarget(nil)
 		-- (the bonus you hold and an answer to a press: one line, one at a time, and the bonus comes back)
 		hud:hit(1)
 		hud:setNote("Bonus: Falling Star", 20)

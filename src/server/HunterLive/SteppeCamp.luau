@@ -79,9 +79,36 @@ local function gate(B: any)
 	end)
 end
 
+-- a second shape in the same place as the last one: what glows in it
+local function glows(B: any, kind: string, f: Vector3, turn: number, s: number)
+	local p = B.put("SteppeShape", f, V(1, 1, 1), C(255, 255, 255), M.Neon, false, A(0, turn, 0), { clear = 1 })
+	p:SetAttribute("SteppeShape", kind)
+	p:SetAttribute("SteppeScale", s)
+end
+local function lantern(B: any, x: number, z: number, light: number?)
+	local f = at(x, z)
+	local turn = x * 0.7 + z
+	host(B, "lantern", f, turn, 1, function()
+		Props.lantern(B, f, C(255, 206, 140), light)
+	end)
+	glows(B, "lanternlight", f, turn, 1)
+end
+-- a fence between two points, a hewn bay every nine studs
+local function fence(B: any, a: Vector3, b: Vector3)
+	local d = b - a
+	local n = math.max(1, math.floor(d.Magnitude / 9 + 0.5))
+	local turn = math.atan2(-d.Z, d.X)
+	for k = 1, n do
+		local p, q = a:Lerp(b, (k - 1) / n), a:Lerp(b, k / n)
+		host(B, "bay", (p + q) / 2, turn, d.Magnitude / n / 9, function()
+			Props.fence(B, p, q, WOOD, k == n)
+		end)
+	end
+end
+
 local function fire(B: any, x: number, z: number)
 	local f = at(x, z)
-	B.within("CampFire", function()
+	host(B, "campfire", f, 0, 1, function()
 		for k = 0, 8 do
 			local a = k / 9 * pi * 2
 			B.put("FireStone", f + V(math.cos(a) * 4.6, 0.5, math.sin(a) * 4.6), V(2.6, 2, 2.2), Land.C.rock, M.Slate, k % 3 == 0, A(0.1, a, 0), { role = "rock_mass" })
@@ -96,6 +123,9 @@ local function fire(B: any, x: number, z: number)
 			e.Size, e.Heat, e.Color, e.SecondaryColor = 9, 12, FIRE, C(255, 96, 60)
 			e.Parent = core
 		end)
+	end)
+	glows(B, "flames", f, 0, 1)
+	B.within("Seats", function()
 		-- (logs to sit on)
 		for k = 0, 3 do
 			local a = 0.5 + k / 4 * pi * 2
@@ -113,17 +143,21 @@ local function pen(B: any, x: number, z: number, model: Instance)
 		local pa, pb = at(x + a[1], z + a[2]), at(x + b[1], z + b[2])
 		if k == 1 then
 			-- (open toward the fire)
-			Props.fence(B, pa, pa:Lerp(pb, 0.34), WOOD, true)
-			Props.fence(B, pa:Lerp(pb, 0.66), pb, WOOD, true)
+			fence(B, pa, pa:Lerp(pb, 0.34))
+			fence(B, pa:Lerp(pb, 0.66), pb)
 		else
-			Props.fence(B, pa, pb, WOOD, true)
+			fence(B, pa, pb)
 		end
 	end
-	B.put("Trough", at(x + 6, z + 14, 1.2), V(12, 2.4, 3.4), WOOD, M.WoodPlanks, true)
-	B.put("TroughWater", at(x + 6, z + 14, 2.2), V(11, 0.5, 2.5), C(120, 170, 214), M.SmoothPlastic, false)
-	for k = 0, 2 do
-		B.put("Hay", at(x - 18 + k * 3.4, z + 13, 1.6 + (k % 2) * 0.2), V(3.6, 3.2, 5), C(214, 184, 104), M.Grass, true, A(0, k * 0.3, 0))
-	end
+	host(B, "trough", at(x + 6, z + 14), 0, 1, function()
+		B.put("Trough", at(x + 6, z + 14, 1.2), V(12, 2.4, 3.4), WOOD, M.WoodPlanks, true)
+		B.put("TroughWater", at(x + 6, z + 14, 2.2), V(11, 0.5, 2.5), C(120, 170, 214), M.SmoothPlastic, false)
+	end)
+	host(B, "hay", at(x - 15, z + 13), 0.2, 1, function()
+		for k = 0, 2 do
+			B.put("Hay", at(x - 18 + k * 3.4, z + 13, 1.6 + (k % 2) * 0.2), V(3.6, 3.2, 5), C(214, 184, 104), M.Grass, true, A(0, k * 0.3, 0))
+		end
+	end)
 	-- three of the camp's beasts at rest
 	local Rides = require(Hunter:WaitForChild("Rides")) :: any
 	local Bodies = require(Hunter:WaitForChild("MonsterKit")) :: any
@@ -146,28 +180,36 @@ local function pen(B: any, x: number, z: number, model: Instance)
 end
 
 -- what the job board's notes hang on, and the race's board
-local function rack(B: any, x: number, z: number, wide: number)
+local function posts(B: any, x: number, z: number, wide: number)
 	for s = -1, 1, 2 do
 		B.put("BoardPost", at(x + s * wide / 2, z, 5.4), V(1.2, 12, 1.2), DARK, M.Wood, true, nil, { role = "timber_post" })
 	end
 	-- (a long one is held up between its notes too)
 	if wide > 45 then
 		for s = -1, 1, 2 do
-			B.put("BoardPost", at(x + s * 12.6, z - 0.8, 5.4), V(0.9, 12, 0.9), DARK, M.Wood, true, nil, { role = "timber_post" })
+			B.put("BoardPost", at(x + s * 12.6, z, 5.4), V(0.9, 12, 0.9), DARK, M.Wood, true, nil, { role = "timber_post" })
 		end
 	end
 	B.put("BoardRoof", at(x, z, 11.4), V(wide + 5, 0.8, 4), DEEP, M.Fabric, false, A(0.12, 0, 0), { role = "stall_canopy", shadow = true })
 	B.put("BoardBeam", at(x, z, 10.4), V(wide + 2, 1, 1), DARK, M.Wood, false, nil, { role = "timber_beam" })
+end
+local function rack(B: any, x: number, z: number, wide: number)
+	-- (the shape of the long one is 60 wide: seven notes)
+	host(B, if wide > 45 then "racklong" else "rackrace", at(x, z), 0, wide / (if wide > 45 then 60.2 else 12), function()
+		posts(B, x, z, wide)
+	end)
 end
 
 -- two posts for one board out in the open
 function Camp.posts(parent: Instance, x: number, z: number, wide: number)
 	local B = Kit.builder(parent, Land.ORIGIN)
 	B.into = parent
-	for s = -1, 1, 2 do
-		B.put("BoardPost", at(x + s * wide / 2, z, 3.8), V(0.9, 9, 0.9), DARK, M.Wood, true, nil, { role = "timber_post" })
-	end
-	B.put("BoardBeam", at(x, z, 8), V(wide + 1.6, 0.8, 0.8), DARK, M.Wood, false, nil, { role = "timber_beam" })
+	host(B, "rackhome", at(x, z), 0, wide / 8.4, function()
+		for s = -1, 1, 2 do
+			B.put("BoardPost", at(x + s * wide / 2, z, 3.8), V(0.9, 9, 0.9), DARK, M.Wood, true, nil, { role = "timber_post" })
+		end
+		B.put("BoardBeam", at(x, z, 8), V(wide + 1.6, 0.8, 0.8), DARK, M.Wood, false, nil, { role = "timber_beam" })
+	end)
 end
 
 function Camp.raise(parent: Instance, pace: (() -> ())?): any
@@ -184,22 +226,37 @@ function Camp.raise(parent: Instance, pace: (() -> ())?): any
 	round(B, -2600, 116, 1.3, 0.2)
 	round(B, -2452, -84, 0.95, pi + 0.8, true)
 	Props.tent(B, at(-2464, 100), pi + 0.5, BLUE)
-	Props.stall(B, at(-2606, -40), pi / 2, BLUE, { C(214, 120, 84), C(226, 196, 120), C(120, 160, 220) })
+	host(B, "stall", at(-2606, -40), -pi / 2, 1, function()
+		Props.stall(B, at(-2606, -40), pi / 2, BLUE, { C(214, 120, 84), C(226, 196, 120), C(120, 160, 220) })
+	end)
 	B.group("Yard")
 	fire(B, R.fire[1], R.fire[2])
 	for k, q in { { -2666, -34, 0.2 }, { -2666, 34, -0.2 }, { -2600, -22, 0.3 }, { -2600, 24, -0.1 }, { -2520, -26, 0.1 }, { -2516, 30, 0.2 }, { -2444, -34, 0.3 }, { -2440, 26, 0 } } do
 		banner(B, q[1], q[2], 0.85 + (k % 3) * 0.14, q[3], k % 3 == 0)
 	end
 	for k, q in { { -2584, -30 }, { -2584, 30 }, { -2490, -34 }, { -2484, 36 }, { -2560, -72 } } do
-		Props.lantern(B, at(q[1], q[2]), C(255, 206, 140), if k <= 3 then 26 else nil)
+		lantern(B, q[1], q[2], if k <= 3 then 26 else nil)
 	end
-	Props.crates(B, at(-2600, -58), 0.4, 3)
-	Props.crates(B, at(-2476, -52), -0.6, 2)
-	Props.barrel(B, at(-2592, -66), WOOD)
-	Props.barrel(B, at(-2588, -70), DARK)
-	Props.handcart(B, at(-2520, 98), 0.8)
-	B.put("WeaponRack", at(-2540, -84, 3.2), V(10, 6, 1.4), WOOD, M.Wood, false, A(0, 0.2, 0), { role = "weapon_rack" })
-	B.put("WarDrum", at(-2576, 40, 3), V(6, 6, 6), C(150, 64, 52), M.Wood, true, nil, { role = "war_drum" })
+	host(B, "crates", at(-2600, -58), 0.4, 1, function()
+		Props.crates(B, at(-2600, -58), 0.4, 3)
+	end)
+	host(B, "cratesfew", at(-2476, -52), -0.6, 1, function()
+		Props.crates(B, at(-2476, -52), -0.6, 2)
+	end)
+	for k, q in { { -2592, -66 }, { -2588, -70 } } do
+		host(B, "barrel", at(q[1], q[2]), k * 1.3, 1, function()
+			Props.barrel(B, at(q[1], q[2]), if k == 1 then WOOD else DARK)
+		end)
+	end
+	host(B, "handcart", at(-2520, 98), 0.8, 1, function()
+		Props.handcart(B, at(-2520, 98), 0.8)
+	end)
+	host(B, "weaponrack", at(-2540, -84), pi + 0.2, 1, function()
+		B.put("WeaponRack", at(-2540, -84, 3.2), V(10, 6, 1.4), WOOD, M.Wood, false, A(0, 0.2, 0), { role = "weapon_rack" })
+	end)
+	host(B, "wardrum", at(-2576, 40), 0.9, 1, function()
+		B.put("WarDrum", at(-2576, 40, 3), V(6, 6, 6), C(150, 64, 52), M.Wood, true, nil, { role = "war_drum" })
+	end)
 	-- (the skull of something that ran here once, over the way out)
 	B.put("CampSkull", at(-2420, -44, 5), V(11, 9, 13), BONE, M.Limestone, true, A(0, pi / 2 + 0.5, 0.06), { role = "skull", shadow = true })
 	pen(B, R.beasts[1], R.beasts[2] + 22, model)
@@ -367,7 +424,15 @@ function Camp.wagon(parent: Instance, cf: CFrame, n: number, loose: boolean?): a
 	put("Sail", V(0.3, 17, 12.6), CFrame.new(0.4, 19.8, 6) * A(0, pi, 0), if n % 2 == 0 then PALE else BLUE, M.Fabric, { wedge = true, shadow = true })
 	put("Jib", V(0.3, 14, 10), CFrame.new(-0.2, 18, -7), PALE, M.Fabric, { wedge = true })
 	model = all
+	for _, kind in { "cage", "cagelight" } do
+		local p = put("SteppeShape", V(1, 1, 1), CFrame.new(0, 9.2, 11.2), C(255, 206, 140), M.Neon)
+		p.Transparency = 1
+		p:SetAttribute("SteppeShape", kind)
+		p:SetAttribute("SteppeScale", 0.72)
+	end
+	model = all:FindFirstChild("Stand") :: any
 	put("Lamp", V(1.2, 1.5, 1.2), CFrame.new(0, 9.6, 11.2), C(255, 206, 140), M.Neon, { role = "lantern_cage" })
+	model = all
 	if loose then
 		for _, p in model:GetDescendants() do
 			if p:IsA("BasePart") and p ~= root then

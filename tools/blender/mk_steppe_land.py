@@ -342,7 +342,8 @@ local Carved = {} :: { [string]: any }
         f.write(head)
         for name in SHAPES:
             if name in old:
-                f.write("Carved.%s = %s\n" % (name, old[name]))
+                # ("]]" and ">" together would end the place file's script block: tests/project_check)
+                f.write("Carved.%s = %s\n" % (name, old[name].replace("]]" + ">", "]\\093>")))
         f.write("return Carved\n")
     print(OUT, os.path.getsize(OUT) // 1024, "KB")
 

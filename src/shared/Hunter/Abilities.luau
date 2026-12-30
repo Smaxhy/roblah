@@ -1102,8 +1102,8 @@ local function better(a: any, b: any?, class: string): boolean
 	if not b then
 		return true
 	end
-	local x = a.tier * 2 + Abilities.SkillKit.fit(a, class) + Abilities.SkillKit.path(a)
-	local y = b.tier * 2 + Abilities.SkillKit.fit(b, class) + Abilities.SkillKit.path(b)
+	local x = a.tier * 2 + Abilities.SkillKit.fit(a, class) + Abilities.SkillKit.path(a, class)
+	local y = b.tier * 2 + Abilities.SkillKit.fit(b, class) + Abilities.SkillKit.path(b, class)
 	if x ~= y then
 		return x > y
 	end

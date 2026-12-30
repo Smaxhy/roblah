@@ -13,6 +13,13 @@ mkdir -p "$OUT"
 cd "$W"
 bash tools/build_game.sh BitLeveling --no-test
 bash tools/build_plugin.sh
+# (Studio has to be able to read it: every line of the place, as XML)
+python3 -I - build/BitLeveling.rbxlx <<'PY'
+import sys, xml.parsers.expat
+p = xml.parsers.expat.ParserCreate()
+p.Parse(open(sys.argv[1], "rb").read(), True)
+print("the place file reads from its first line to its last")
+PY
 D="BitLeveling_$H"
 python3 -I - "$OUT/$D" "$D" <<'PY'
 import sys, zipfile, pathlib

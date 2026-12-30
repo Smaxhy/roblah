@@ -1284,9 +1284,7 @@ Npcs.packs = {} :: { [number]: { seq: { string }, i: number } }
 local PACK_LEN = 16
 local summonsLive = 0
 
-local function place(model: Model, at: Vector3, size: number)
-	-- (its pivot is its root: lift it so it starts above the street, never under it)
-	local cf = CFrame.new(at + Vector3.new(rng:NextNumber(-3, 3), 4 * size + 1, rng:NextNumber(-3, 3)))
+local function putAt(model: Model, cf: CFrame)
 	local ok = pcall(function()
 		model:PivotTo(cf)
 	end)
@@ -1299,6 +1297,25 @@ local function place(model: Model, at: Vector3, size: number)
 			end
 		end
 	end
+end
+local function place(model: Model, at: Vector3, size: number)
+	-- (its pivot is its root: lift it so it starts above the street, never under it)
+	putAt(model, CFrame.new(at + Vector3.new(rng:NextNumber(-3, 3), 4 * size + 1, rng:NextNumber(-3, 3))))
+end
+-- IT LOOKS AT YOU AS YOU COME IN. Everything is made looking down -Z, and a Gate is walked down -Z: every pack, every
+-- guardian and every boss stood with its back to the door, and a boss's whole arrival was filmed from behind it
+function Npcs.face(model: any, to: Vector3): boolean
+	local root = model and model.PrimaryPart
+	if not root then
+		return false
+	end
+	local at = root.Position
+	local way = Vector3.new(to.X - at.X, 0, to.Z - at.Z)
+	if way.Magnitude < 1 then
+		return false
+	end
+	putAt(model, CFrame.lookAt(at, at + way))
+	return true
 end
 
 -- spawn one monster of a break. `kind` is what the caller would like; for an incident it is

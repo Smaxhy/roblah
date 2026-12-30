@@ -969,9 +969,29 @@ end
 -- how: "cracks" (a rock that stays one, lit), "orb" (round), "leaf" (broad at its foot, a point on top),
 -- "pool" (it lies there and stays: water, goo, molten rock; its edge and its drift are drawn on it), "disc" (a
 -- standing one; only its light), else a lens. c = { hue, hot, deep }
+-- (what stands between your lens and you: its light goes thinner, client/PlayFx.VEIL. k: 0 as it was made .. 1 gone)
+local thinner: { [BasePart]: (number) -> () } = setmetatable({}, { __mode = "k" }) :: any
+-- (what takes the light off that it has on now: a piece is lit ONCE. Whoever makes one lights it, and a box that comes
+-- through client/FxShipped.cut is lit there too: both at once was every wall and blade of a move twice as bright, and
+-- twice as heavy, as it was drawn to be)
+local worn: { [BasePart]: () -> () } = setmetatable({}, { __mode = "k" }) :: any
+local function strip(p: BasePart)
+	local off = worn[p]
+	if off then
+		worn[p] = nil
+		off()
+	end
+end
+function FxFigure.veil(p: BasePart, k: number)
+	local f = thinner[p]
+	if f then
+		f(k)
+	end
+end
 function FxFigure.dress(p: BasePart, how: string?, c: any, low: boolean): () -> ()
+	strip(p)
 	local clear, conns = p.Transparency, {}
-	local thin = 1
+	local thin, veiled = 1, 1
 	if how ~= "cracks" and how ~= "pool" then
 		pcall(function()
 			(p :: any).LocalTransparencyModifier = 1
@@ -1009,7 +1029,7 @@ function FxFigure.dress(p: BasePart, how: string?, c: any, low: boolean): () -> 
 				b.a.CFrame = CFrame.lookAt(from + lift, from + lift + m0, up) * CFrame.Angles(0, pi / 2, 0)
 				b.b.CFrame = CFrame.lookAt(to + lift, to + lift + m1, up) * CFrame.Angles(0, pi / 2, 0)
 				b.beam.CurveSize0, b.beam.CurveSize1 = k, k
-				local wide = clamp(R * b.w, 0.14, 0.9) * thin
+				local wide = clamp(R * b.w, 0.14, 0.9) * thin * veiled
 				b.beam.Width0, b.beam.Width1 = wide, wide * b.tip
 				continue
 			end
@@ -1022,7 +1042,7 @@ function FxFigure.dress(p: BasePart, how: string?, c: any, low: boolean): () -> 
 			b.a.CFrame = CFrame.lookAt(from, from + m0 + V(0, 0, 1e-3), V(0.3, 0.2, 1)) * CFrame.Angles(0, pi / 2, 0)
 			b.b.CFrame = CFrame.lookAt(to, to + m1 + V(0, 0, 1e-3), V(0.3, 0.2, 1)) * CFrame.Angles(0, pi / 2, 0)
 			b.beam.CurveSize0, b.beam.CurveSize1 = m0.Magnitude, m1.Magnitude
-			b.beam.Width0, b.beam.Width1 = w * thin, w * b.tip * thin
+			b.beam.Width0, b.beam.Width1 = w * thin * veiled, w * b.tip * thin * veiled
 		end
 	end
 	local function add(c0: Color3, c1: Color3, bright: number, tr: number, o: any)
@@ -1100,6 +1120,10 @@ function FxFigure.dress(p: BasePart, how: string?, c: any, low: boolean): () -> 
 		end
 	end
 	set()
+	thinner[p] = function(k: number)
+		veiled = 1 - clamp(k, 0, 1)
+		pcall(set)
+	end
 	pcall(function()
 		conns[1] = p:GetPropertyChangedSignal("Size"):Connect(function()
 			pcall(set)
@@ -1116,7 +1140,8 @@ function FxFigure.dress(p: BasePart, how: string?, c: any, low: boolean): () -> 
 			end
 		end)
 	end)
-	return function()
+	worn[p] = function()
+		thinner[p] = nil
 		pcall(function()
 			for _, c2 in conns do
 				c2:Disconnect()
@@ -1129,6 +1154,9 @@ function FxFigure.dress(p: BasePart, how: string?, c: any, low: boolean): () -> 
 			(p :: any).LocalTransparencyModifier = 0
 			p:SetAttribute("OfLight", nil)
 		end)
+	end
+	return function()
+		strip(p)
 	end
 end
 

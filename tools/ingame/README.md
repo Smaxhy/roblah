@@ -39,7 +39,7 @@ return {
 		preset = "typicalB",                 -- or one of the testers' ready Hunters (AdminTools/Presets): "start", "typicalC", "bestA"
 	},
 	place = {
-		gate = { rank = 6, dungeon = "celestial", layout = "climb", boss = true },   -- op gateIn
+		gate = { rank = 6, dungeon = "celestial", layout = "climb", boss = true },   -- op gateIn (goal = "clear": plain halls)
 		room = 2,                            -- (without boss) which hall; "mid": the one its mid-boss holds
 		party = { { class = "healer", rank = 5 } },   -- who comes along
 		tough = 2,                           -- the boss's Health, times this
@@ -51,6 +51,7 @@ return {
 	monsters = { only = true, { id = "grave_knight", rank = 6, at = { { -6, 20 }, { 6, 22 } }, tough = 2, hard = 1 } },
 	                                         -- more of them: { right, ahead } of the Hunter. only: none of the room's own
 	far = 3000,                              -- how far from the lens things are still written down (620)
+	farFx = 3000,                            -- the same for fire, smoke and beams (260)
 	camera = { zoom = 21, pitch = -8 },      -- the player's own camera: how far out, how high it looks
 	timeline = { ... },
 	music = { bpm = 132, hit = 5.5, ["end"] = 41, parts = { { t = 0, level = 1 }, { t = 5.5, level = 3 } } },
@@ -90,8 +91,9 @@ clothes, weapons and monsters with their meshes.
 Standing in for Roblox (`world.luau`): physics (walking, falling, being thrown, walls; no ragdolls or joints with
 springs), the camera's follow, raycasts, the clock, EditableMesh. For its renderer (`view.html`, `tiles.js`, `fx.js`):
 three.js with a sun and its shadow, the 14 strongest lamps, fog and Atmosphere, bloom, color correction; materials
-are patterns made here, not Roblox's textures; particle pictures are ours (`tools/vfx/out`). Not drawn: a Highlight's
-outline (its fill is), Decals, SurfaceGuis, Terrain, meshes and pictures that only exist as asset ids.
+are patterns made here, not Roblox's textures; particle pictures are ours (`tools/vfx/out`). Ground written as terrain
+(`WriteVoxels`) is a mesh of its heights, its water a sheet with our waves; clouds are the sky's own. Not drawn: a Highlight's
+outline (its fill is), Decals, SurfaceGuis, meshes and pictures that only exist as asset ids.
 For its sounds (`synth.py`): the game's sounds are ids in Roblox's library. Each is made here by its name (a whoosh, a
 slam, thunder) and laid where, when, how loud and how fast the game played it. The music is ours, not the game's.
 A loop that changes speed or volume is followed; a recording entered late (`TimePosition`) ends where the game wants its

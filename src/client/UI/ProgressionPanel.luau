@@ -579,8 +579,11 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 			make("TextLabel", { Name = "BoardName", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(bx, by), Size = UDim2.fromOffset(340, 24), BackgroundTransparency = 1, Text = string.upper(s.name) .. " TREE", TextColor3 = subColor:Lerp(WHITE, 0.3), FontFace = F.display, TextSize = 22, TextStrokeTransparency = 0.6, ZIndex = Z + 5 }, canvas)
 			for b, br in s.branches do
 				local x, y = at(board.columns[b], board.y + 0.35)
+				-- (never wider than its column; a phone looks from further off: its name only, and larger)
+				local other = at(board.columns[if b == 1 then 2 else b - 1], 0)
+				local room = math.min(if narrow then 128 else 118, math.floor(math.abs(x - other)) - (if narrow then 2 else 6))
 				local col = TYPE_COLOR[br.role] or C.mana
-				local tag = make("TextLabel", { Name = "Branch_" .. b, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(118, 40), BackgroundColor3 = C.panelHi, BackgroundTransparency = 0.1, RichText = true, Text = string.format("<b>%s</b>\n%s", string.upper(br.name), string.lower(TYPE_WORD[br.role] or "")), TextColor3 = col:Lerp(WHITE, 0.35), FontFace = F.uiBold, TextSize = 14, ZIndex = Z + 5 }, canvas)
+				local tag = make("TextLabel", { Name = "Branch_" .. b, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(room, if narrow then 34 else 40), BackgroundColor3 = C.panelHi, BackgroundTransparency = 0.1, RichText = true, Text = if narrow then string.upper(br.name) else string.format("<b>%s</b>\n%s", string.upper(br.name), string.lower(TYPE_WORD[br.role] or "")), TextColor3 = col:Lerp(WHITE, 0.35), FontFace = if narrow then F.display else F.uiBold, TextSize = if narrow then 22 else 14, ZIndex = Z + 5 }, canvas)
 				Kit.corner(tag, 6)
 				Kit.stroke(tag, col, 1, 0.4)
 			end
@@ -589,7 +592,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 				if n.crown and n.board == ctx.sub then
 					local x, y = at(board.x - board.w / 2 - 2.6, n.y - 2.9)
 					local open = n.upTier <= held
-					local tag = make("TextLabel", { Name = "Tier_" .. n.upTier, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(120, 44), BackgroundColor3 = C.panelHi, BackgroundTransparency = 0.1, RichText = true, Text = string.format("<b>%s</b>\n%s", TIER_MARK[n.upTier] or "", if open then "open" else "after its trial"), TextColor3 = if open then C.accentHi else C.sub, FontFace = F.uiBold, TextSize = 14, TextWrapped = true, ZIndex = Z + 5 }, canvas)
+					local tag = make("TextLabel", { Name = "Tier_" .. n.upTier, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(120, if narrow then 34 else 44), BackgroundColor3 = C.panelHi, BackgroundTransparency = 0.1, RichText = true, Text = if narrow then (TIER_MARK[n.upTier] or "") .. (if open then "" else " TRIAL") else string.format("<b>%s</b>\n%s", TIER_MARK[n.upTier] or "", if open then "open" else "after its trial"), TextColor3 = if open then C.accentHi else C.sub, FontFace = if narrow then F.display else F.uiBold, TextSize = if narrow then 22 else 14, TextWrapped = true, ZIndex = Z + 5 }, canvas)
 					Kit.corner(tag, 6)
 					Kit.stroke(tag, C.mana, 1, if open then 0.2 else 0.6)
 				end
@@ -1660,7 +1663,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 				make("Frame", { Name = "Element", Size = UDim2.new(0, 4, 1, -10), Position = UDim2.fromOffset(5, 5), BackgroundColor3 = col, BorderSizePixel = 0, ZIndex = Z + 5 }, rowF)
 				local name = if awakened then (P.evolvedName(id) or ab.name) else ab.name
 				local slot = onBar[id]
-				local tag = string.format("%s%s  ·  %s-TIER  ·  %s", if slot then "ON YOUR BAR [" .. slot .. "]  ·  " else "", TYPE_WORD[row.kind] or "", Abilities.TIER_LETTER[ab.tier] or "?", (Abilities.SLOT_INFO[ab.slot] and string.upper(Abilities.SLOT_INFO[ab.slot].name)) or ab.slot)
+				local tag = string.format("%s%s  ·  %s-TIER  ·  %s", if slot then (if narrow then "ON YOUR BAR  ·  " else "ON YOUR BAR [" .. slot .. "]  ·  ") else "", TYPE_WORD[row.kind] or "", Abilities.TIER_LETTER[ab.tier] or "?", (Abilities.SLOT_INFO[ab.slot] and string.upper(Abilities.SLOT_INFO[ab.slot].name)) or ab.slot)
 				Kit.label(rowF, { Name = "Name", Text = name, FontFace = F.display, TextSize = if narrow then 14 else 17, TextColor3 = if awakened then C.accentHi elseif locked then C.sub else C.text, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(16, 6), Size = UDim2.new(1, if narrow then -24 else -250, 0, 20), ZIndex = Z + 5 })
 				Kit.label(rowF, { Name = "Tag", Text = tag, FontFace = F.uiBold, TextSize = 12, TextColor3 = (TYPE_COLOR[row.kind] or col):Lerp(WHITE, 0.4), TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(16, 26), Size = UDim2.new(1, if narrow then -24 else -250, 0, 15), ZIndex = Z + 5 })
 				local next = if locked then "Locked: " .. tostring(row.why or "not yet") .. "."
@@ -1828,7 +1831,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		if view.leveler then
 			note("Ceiling", "You are the Leveler. You have no ceiling: every XP counts, all the way to Level " .. fmt(view.max or P.MAX_LEVEL) .. ".", C.good)
 		else
-			note("Ceiling", string.format("Your rank's ceiling is Level %d. Past it, only a tenth of the XP counts. A higher rank lifts it (E 150, D 250, C 400, B 550, A 750, S 900).", ceil), if lv >= ceil then C.mana else C.sub)
+			note("Ceiling", string.format("Your rank levels up to %d. Past that you get only a tenth of the XP. A higher rank goes further: E 150, D 250, C 400, B 550, A 750, S 900.", ceil), if lv >= ceil then C.accentHi else C.sub)
 		end
 		-- the moves the next rank opens
 		local classKey = view.classKey
@@ -1852,7 +1855,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		end
 		-- the ascendant stars
 		head("AscHead", "ASCENDANT STARS")
-		note("AscAbout", string.format("From Level %d, raise these stars rank by rank, I to X (%d points a rank). Each rank needs a higher level. First chart %d stars of that sky.", P.ASC_FROM, P.ASC_COST, P.ASC_SKY), C.sub)
+		note("AscAbout", string.format("From Level %d you can raise these, ten ranks each (%d points a rank). First learn %d skills of the same tree.", P.ASC_FROM, P.ASC_COST, P.ASC_SKY), C.sub)
 		local function section(treeId: string)
 			local tree = P.trees[treeId]
 			if not tree then

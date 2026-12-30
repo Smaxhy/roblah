@@ -259,7 +259,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 			end
 		end
 		S.untouchable(c, 0.4)
-		local was = T.go(c, pos + look * ab.range, look)
+		local was = T.go(c, pos + look * T.P.through(pos, look, ab.range, ab.width), look)
 		c.say("out", { at = pos, to = was, dir = look, left = ab.duration, radius = ab.radius })
 		through(pos, was, 0.5)
 		H.addBuff(c.player, { speed = 1.5 }, ab.duration)

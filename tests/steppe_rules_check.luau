@@ -209,6 +209,50 @@ do
 		return true
 	end)())
 end
+-- ── what people made there has a shape: nothing in the camp is a bare block ──
+do
+	local Craft = Loader.require(shared.Hunter.SteppeCraft)
+	local held = I.new("Folder")
+	local Camp = Loader.require(server.HunterLive.SteppeCamp)
+	Camp.raise(held)
+	Camp.posts(held, -352, 1364, 8.4)
+	local missing, bare, uses = {}, {}, {}
+	for _, p in held:GetDescendants() do
+		if p.Name == "SteppeShape" then
+			local kind = p:GetAttribute("SteppeShape")
+			uses[kind] = true
+			if not Craft.SHAPES[kind] or not Craft.MAT[kind] then
+				table.insert(missing, kind)
+			end
+		elseif p:IsA("BasePart") and p.Parent.Name ~= "Stand" and string.find(p.Name, "Post") or string.find(p.Name, "Crate") or p.Name == "Lantern" or p.Name == "Lamp" or p.Name == "Canopy" then
+			if p.Parent.Name ~= "Stand" then
+				table.insert(bare, p.Name)
+			end
+		end
+	end
+	check("every shape the camp asks for is drawn", #missing == 0, table.concat(missing, " "))
+	check("no post, crate, roof or lantern stands there as a block alone", #bare == 0, table.concat(bare, " "))
+	check("the job board, the stall and the lanterns are among them", uses.racklong and uses.stall and uses.lantern and uses.lanternlight and uses.cagelight and uses.rackhome)
+	local broken, most, name = {}, 0, ""
+	for kind in uses do
+		local m = Craft.SHAPES[kind]()
+		local n, ok = #m.pos, #m.tri % 3 == 0 and #m.col == #m.pos and #m.nrm == #m.pos
+		for _, i in m.tri do
+			ok = ok and i >= 1 and i <= n
+		end
+		for _, q in m.nrm do
+			ok = ok and q == q and math.abs(q.Magnitude - 1) < 0.01
+		end
+		if not ok then
+			table.insert(broken, kind)
+		end
+		if #m.tri / 3 > most then
+			most, name = #m.tri / 3, kind
+		end
+	end
+	check("each is whole", #broken == 0, table.concat(broken, " "))
+	check("and light enough for a phone", most < 6000, string.format("%s: %d faces", name, most))
+end
 print(string.format("%d ok, %d failed", good, bad))
 if bad > 0 then
 	process.exit(1)
