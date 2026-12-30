@@ -363,6 +363,16 @@ def make(name, looped, r):
         if has("machine", "gears", "hum"):
             return mix((drone(r, s, 58, 700), .8), *[(clang(r, .3, u(500, 900)), .12, k * .5) for k in range(int(s * 2) - 1)]), .4, .4
         return wind, .4, .3
+    if has("warp"):
+        return mix((norm(back(rumble(r, 1., 60, 900))), .7), (norm(glide(90, 620, 1.1, 1.6) * bell(1.1, .7)), .35), (boom(r, 1.1), .7, .95)), 1.2, .6
+    if inn("crabroar"):
+        return mix((growl(r, 1.3, 64, 1.7, 1.1, .3), 1), (debris(r, 1.1, 40, 700, 4000), .45), (sub(1.3, 70, 32), .4)), 1.2, .45
+    if n == "gt_open":
+        return mix((norm(back(rumble(r, 1.2))), .5), (boom(r, 1.5), .9, .5), (choir(r, 2.6, (73.4, 110, 146.8), "oh", .2), .35, .5)), 1.4, .6
+    if has("sonic"):
+        return mix((crack(r, .08, 900, 12000), .8), (whoosh(r, .8, 3200, 240, 1.), 1), (boom(r, 1.3), .8, .03)), 1.3, .5
+    if has("beam") and has("start"):
+        return mix((crack(r, .06, 1200, 11000), .6), (rise(r, .7, 130, 520, .5), .8), (thud(r, .4, 150, 42), .7)), 1.1, .4
     if has("gate"):
         if has("hum"):
             return drone(r, LOOP, 52, 600), .7, .4
@@ -661,6 +671,22 @@ def lufs(x):
     return -.691 + 10 * np.log10(p[k].mean())
 
 
+def voiced(x):
+    """for a laptop or a phone too: less mud below, more bite above, and the deep strokes' overtones where small
+    speakers can still play them"""
+    size = x.shape[1]
+    f = np.maximum(np.fft.rfftfreq(size, 1 / SR), 1)
+    pts = [(20, -26), (30, -14), (45, -9), (80, -8), (130, -6), (220, -3), (400, 0), (1000, 2), (2200, 5), (5000, 8), (9000, 8), (16000, 6)]
+    g = 10 ** (np.interp(np.log(f), [np.log(p[0]) for p in pts], [p[1] for p in pts]) / 20)
+    out = []
+    for c in x:
+        low = band(c, 28, 120)
+        top = np.percentile(np.abs(low), 99.5) + 1e-6
+        over = band(np.tanh(low / top * 2.2) ** 2 * np.sign(low), 130, 900, .6) * top * .5
+        out.append(np.fft.irfft(np.fft.rfft(c) * g, size) + over)
+    return np.array(out)
+
+
 def limit(x, top=.89):
     """nothing over top: turned down a moment before, let go slowly"""
     peak = np.abs(x).max(0)
@@ -752,6 +778,7 @@ def main(folder, out):
     if plan is not False:
         m = music(seconds, plan or {"parts": [{"t": 0, "level": 1}, {"t": seconds * .4, "level": 2}]})[:, :n]
         song[:, :m.shape[1]] = m + hall(m, 2.6)[:, :m.shape[1]] * .3
+    sfx, song = voiced(sfx), voiced(song)
     # each at its own loudness; the music makes way for what is big
     a, b = lufs(sfx), lufs(song)
     print(f"effects {a:.1f} LUFS, music {b:.1f} LUFS, {len(made)} kinds of sound, {sum(count.values())} played")

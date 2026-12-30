@@ -62,7 +62,7 @@ function FormUlts.install(P: any, H: any, T: any, _R: any, F: any)
 					local off = V(at.X - c.root.Position.X, 0, at.Z - c.root.Position.Z)
 					if off.Magnitude > 4 then
 						local dest = c.root.Position + off.Unit * H.clearDistance(c.root.Position, off.Unit, off.Magnitude - 3)
-						c.ch:PivotTo(CFrame.lookAt(dest, dest + off.Unit))
+						T.land(c, dest, off.Unit)
 					end
 					c.all(H.monstersIn(at, ab.radius * 1.15), 0.37, at)
 					c.say("crash", { at = at, dir = look, radius = ab.radius * 1.15 })
@@ -155,7 +155,7 @@ function FormUlts.install(P: any, H: any, T: any, _R: any, F: any)
 				if off.Magnitude > 4 then
 					dir = off.Unit
 					local dest = here + dir * H.clearDistance(here, dir, off.Magnitude + 4)
-					c.ch:PivotTo(CFrame.lookAt(dest, dest - dir))
+					T.land(c, dest, -dir)
 				end
 				c.hit(m, 0.28, here)
 				for _, x in H.monstersIn(mp, ab.radius) do

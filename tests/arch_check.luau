@@ -270,7 +270,34 @@ if want(3) or want(4) then
 	check(att("AbilityIdG") == Arch.LANDS, "all six: G is Six Living Lands", att("AbilityIdG"))
 	worth.dive = cast("T", 2, 0.9) / HEALTH * 100
 	check(worth.dive > 0, "the comet lands")
-	check((PW.playHelpers.cools[player].G or 0) <= os.clock(), "and the lands are ready at once")
+	-- (and whoever came down stands beside the boss, on every side of it and at a wall too, never inside it)
+	local FB = env.Loader.require(env.shared.Hunter.FoeBody)
+	-- (a small one is thrown aside by it: a big one, that stays where it stands)
+	local size, box = m.def.size, m.model.PrimaryPart.Size
+	m.def.size, m.model.PrimaryPart.Size = 4, env.roblox.Vector3.new(7, 9, 6)
+	cast("T", 2, 0.9)
+	local me = player.Character.PrimaryPart.Position
+	local gap = FB.off(m, me)
+	check(gap >= 1.2 and gap < 6, "and its Hunter stands right beside the boss, not inside it", gap)
+	local V3 = env.roblox.Vector3.new
+	local mid, back = m.model.PrimaryPart.Position, V3(0, 0, 1)
+	local free = function(_a: any, _d: any, far: number): number
+		return far
+	end
+	for _, off in { V3(0, -2, 0), V3(1, -2, 0), V3(0, -2, -1), V3(-1, -2, 1) } do
+		local at = FB.beside({ m }, mid + off, back, free)
+		local g = FB.off(m, at)
+		check(g >= FB.ROOM - 0.01 and g < FB.ROOM + 1.2 and at.Y == (mid + off).Y, "a landing at " .. tostring(off) .. " is set beside it", g)
+	end
+	local east = FB.beside({ m }, mid, back, function(_a: any, d: any, far: number): number
+		return if d.X > 0.6 then far else 0
+	end)
+	check(FB.off(m, east) >= FB.ROOM - 0.01 and east.X > mid.X, "with walls all round but one side, on that side", east)
+	local far = mid + V3(40, 0, 0)
+	check(FB.beside({ m }, far, back, free) == far, "and where nobody stands nothing is moved")
+	m.def.size, m.model.PrimaryPart.Size = size, box
+	player.Character:PivotTo(env.roblox.CFrame.new(3000, 4, 3000))
+	check((PW.playHelpers.cools[player].G or 0) <= env.now(), "and the lands are ready at once")
 	local from = mark()
 	worth.lands = cast("G", 6) / HEALTH * 100
 	local n = 0
@@ -325,7 +352,7 @@ if want(5) then
 		while t < 60 and (F.of(session) or t < 2) do
 			local got = false
 			for _, slot in { "G", "R", "E", "Q", "T" } do
-				if not got and (PW.playHelpers.cools[player][slot] or 0) <= os.clock() and t > 1.3 then
+				if not got and (PW.playHelpers.cools[player][slot] or 0) <= env.now() and t > 1.3 then
 					send(player, "skill", { slot = slot, aim = AIM })
 					got = true
 				end

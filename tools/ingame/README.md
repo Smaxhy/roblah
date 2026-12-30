@@ -14,7 +14,11 @@ and every sound the game asks for is made and mixed.
                                                        is cut off, with its place and when (every 4th different screen)
 
 The work (parts, screens, pictures, sound) goes to `work_SCENE` beside OUT.mp4. `SKIP=play` draws again what was
-already played; with `KEEP=1` only what is missing. `PARTS=2` draws with two browsers.
+already played; with `KEEP=1` only what is missing. `PARTS=2` draws with two browsers. `SIZE=640x360` is three times as
+fast: a first look.
+
+What is that on the picture? Played with `WHO=8.3,15:570:40` the long beams before the camera at 8.3 s are named, and the
+parts under the spot 570, 40 of the picture (1280 x 720) at 15 s. `CAMERA=1` says when the camera is pulled in, and by what.
 
 ## A scene
 
@@ -63,11 +67,12 @@ A line of the timeline is `{ t = seconds, <what> }`:
 | `hold = "F"`, `letgo = "F"` | down, and up again |
 | `blow = "click"` or `"heavy"` | a mouse button |
 | `blows = 5, every = 0.34` | a string of clicks |
-| `move = { to = "boss", stop = 13 }, long = 1` | walk: to `"foe"`, `"boss"`, a place or a function; or `{ ahead = 1, side = -1 }` |
+| `move = { to = "boss", stop = 13 }, long = 1` | walk: to `"foe"`, `"boss"`, a place or a function; or `{ ahead = 1, side = -1 }`; `{ to = "boss", away = 26 }`: to a place that far from it, the nearest with room for the camera behind you |
 | `stop = true` | stand |
-| `look = { at = "boss", pitch = -7, pace = 3 }` | turn the camera there, as a hand on the mouse does; `at` as for move, or `yaw` |
+| `look = { at = "boss", pitch = -7, pace = 3 }` | turn the camera there, as a hand on the mouse does; `at` as for move, or `yaw`; `off = 20`: held that many degrees to the left of it (it stands to the right of you in the picture, also while locked) |
 | `lock = true` | Tab, until the lock is on the strongest |
 | `zoom = 26` | the mouse wheel |
+| `boss = { least = 0.08 }`, `boss = { health = 0.05 }`, `boss = { own = false }` | staging: its Health doesn't fall under this share for now; is set to it; the attack of its own (every third turn) gives way to another one |
 | `admin = { op = "archLit" }` | the testers' menu |
 | `say = { payload }` | a message to the client as the server sends it |
 | `call = function(K) end` | anything: `K.h` (the harness), `K.me`, `K.S`, `K.HL`, `K.body()`, `K.foes()`, `K.boss()`, `K.press`, `K.gauge(100)` |
@@ -84,8 +89,8 @@ clothes, weapons and monsters with their meshes.
 Standing in for Roblox (`world.luau`): physics (walking, falling, being thrown, walls; no ragdolls or joints with
 springs), the camera's follow, raycasts, the clock, EditableMesh. For its renderer (`view.html`, `tiles.js`, `fx.js`):
 three.js with a sun and its shadow, the 14 strongest lamps, fog and Atmosphere, bloom, color correction; materials
-are patterns made here, not Roblox's textures; particle pictures are ours (`tools/vfx/out`). Not drawn: Highlight
-outlines, Decals, SurfaceGuis, Terrain, meshes and pictures that only exist as asset ids.
+are patterns made here, not Roblox's textures; particle pictures are ours (`tools/vfx/out`). Not drawn: a Highlight's
+outline (its fill is), Decals, SurfaceGuis, Terrain, meshes and pictures that only exist as asset ids.
 For its sounds (`synth.py`): the game's sounds are ids in Roblox's library. Each is made here by its name (a whoosh, a
 slam, thunder) and laid where, when, how loud and how fast the game played it. The music is ours, not the game's.
 

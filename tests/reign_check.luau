@@ -837,7 +837,7 @@ if want(21) then
 		for i, g in gaps do
 			local m = Npcs.spawnMonster(6, V3.new(where.X, 1, where.Z - g), 1, "orc", true)
 			m.hum.MaxHealth, m.hum.Health = 2 ^ 27, 2 ^ 27
-			m.nextAttack, m.exposedUntil, m.weakUntil = os.clock() + 999, 0, 0
+			m.nextAttack, m.exposedUntil, m.weakUntil = env.now() + 999, 0, 0
 			if dress then
 				dress(m, i)
 			end
