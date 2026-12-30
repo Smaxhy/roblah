@@ -339,12 +339,21 @@ return function(S: any, help: any)
 		end,
 	}
 
+	-- its face, as it does its own thing. A bow is seen whole: close to, it is only the top of a hat
+	local function greets(C: any, w: any, over: number)
+		if w.act == "bow" then
+			C:frame(over, { what = "whole", yaw = 26, up = -0.2, fill = 0.94 }, { what = "chest", yaw = 16, up = -0.08, fill = 0.8 }, { ease = "out", fov = { 46, 42 } })
+		else
+			C:frame(over, { what = "face", yaw = 24, up = -0.03, fill = 0.72 }, { what = "face", yaw = 16, up = 0, fill = 0.86 }, { ease = "out", fov = { 42, 38 } })
+		end
+	end
+
 	S.ga_e = function(C)
 		local w = wayOf(C)
 		local over, act = 1.75, 3.05
 		COME[w.way](C, w, over)
 		ACT[w.act](C, over + 0.1)
-		C:frame(act - over, { what = "face", yaw = 24, up = -0.03, fill = 0.72 }, { what = "face", yaw = 16, up = 0, fill = 0.86 }, { ease = "out", fov = { 42, 38 } })
+		greets(C, w, act - over)
 		C:at(over + 0.15, function()
 			C:sound(w.sounds, C:where("Head"), { volume = 0.8, pitch = 1.1 })
 		end)
@@ -386,7 +395,7 @@ return function(S: any, help: any)
 		C:at(1.2, function()
 			C:sound(w.sounds, C.foot, { volume = 0.9, pitch = 0.9 })
 		end)
-		C:frame(1, { what = "face", yaw = 22, up = -0.03, fill = 0.74 }, { what = "face", yaw = 14, up = 0, fill = 0.88 }, { ease = "out", fov = { 42, 38 } })
+		greets(C, w, 1)
 		ACT[w.act](C, 2.62)
 		C:at(2.5, function()
 			C:shake(0.35)
@@ -538,9 +547,10 @@ return function(S: any, help: any)
 		if fin == "ended" then
 			-- it looks at you once. Then it is only lights, going up
 			C:pose(0, 0.02, low)
-			C:pose(0.5, 1.1, { Torso = rx(-16), Head = rx(8) }, "inOut")
+			C:pose(0.5, 0.95, { Torso = rx(-12), Head = rx(8) }, "inOut")
 			C:pose(1.7, 2.6, low, "inOut")
-			C:frame(1.7, { what = "face", yaw = 24, up = 0.04, fill = 0.66 }, { what = "face", yaw = 16, up = 0.02, fill = 0.8 }, { ease = "out", fov = { 44, 40 } })
+			C:frame(0.8, { what = "whole", yaw = 30, up = -0.1, fill = 0.8 }, { what = "whole", yaw = 26, up = -0.12, fill = 0.88 }, { ease = "out", fov = { 48, 46 } })
+			C:frame(0.9, { what = "face", yaw = 22, up = -0.1, fill = 0.62 }, { what = "face", yaw = 16, up = -0.06, fill = 0.72 }, { ease = "out", fov = { 44, 40 } })
 			C:shot(hold - 1.7 - 0.8, C:out(1.3, 0.5, 0.2), C:out(1.9, 0.4, 0.7), C:p(0, 0, 0.35), C:p(0, 0, 0.9), { ease = "smooth", fov = { 48, 54 } })
 			for i = 0, if C.low then 5 else 11 do
 				C:at(2.1 + i * 0.12, function()
@@ -563,7 +573,8 @@ return function(S: any, help: any)
 			local up, turn = 1, if fin == "third" then 2.35 else 1.5
 			C:pose(0, 0.02, low)
 			C:pose(0.35, up, {}, "inOut")
-			C:frame(turn, { what = "face", yaw = 24, up = 0.02, fill = 0.62 }, { what = "face", yaw = 14, up = 0, fill = 0.8 }, { ease = "out", fov = { 46, 40 } })
+			-- (it was down: seen whole as it gets up, and whatever it does then)
+			C:frame(turn, { what = "whole", yaw = 28, up = -0.14, fill = 0.84 }, { what = if w.act == "bow" then "whole" else "chest", yaw = 16, up = -0.1, fill = if w.act == "bow" then 0.94 else 0.8 }, { ease = "smooth", fov = { 48, 44 } })
 			if fin == "third" then
 				ACT[w.act](C, up + 0.05)
 				C:at(up + 0.1, function()
@@ -593,5 +604,6 @@ return function(S: any, help: any)
 		end
 		C:finish(hold - 0.8 - 0.75, { plain = true, back = 0.8 })
 		grade(C, { { 0, 0, -0.1, 0.12, WARM, 0.3 }, { 2, 0.02, -0.12, 0.14, WARM, 0.4 }, { hold, 0, 0, 0.1, WHITE, 0.15 } })
+		clearWay(C)
 	end
 end

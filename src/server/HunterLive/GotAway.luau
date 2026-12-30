@@ -530,6 +530,26 @@ function GotAway.install(H: any): any
 		return if ga.stage == "e" then "SOMETHING ELSE IS IN HERE" elseif ga.stage == "d" then "IT FOUND YOU AGAIN" elseif ga.stage == "c" then (if ga.run and ga.run.how == "trade" then "IT KEPT ITS WORD" elseif ga.run and ga.run.late then "TOO LATE" else "IT HAS " .. string.upper(ga.run and ga.run.who or "somebody of yours")) else "THE LAST TIME"
 	end
 
+	-- (for a film: back to its own spot, where there is room round it. Whoever stands on that spot has it a few steps farther off)
+	local function goesHome(ga: any)
+		pcall(function()
+			local lay, r = ga.room.layout, ga.m.model.PrimaryPart
+			local me = rootOf(ga.host)
+			local at = Vector3.new(ga.at.X, r.Position.Y, ga.at.Z)
+			local stand = if me then nil else H.lookAt(ga.room)
+			local to = if me then Vector3.new(me.Position.X, at.Y, me.Position.Z) else Vector3.new(stand[1], at.Y, stand[3])
+			local size = ga.row.size[GA.STAGE[ga.stage]] or 1
+			local need = 10 + 6 * size
+			if (at - to).Magnitude < need then
+				local way = flat(lay.center - to)
+				way = if way.Magnitude > 4 then way.Unit else (flat((lay.far or lay.center) - (lay.near or to)) + Vector3.new(0, 0, -0.01)).Unit
+				at = to + way * need
+				at = Vector3.new(at.X, r.Position.Y, at.Z)
+			end
+			ga.m.model:PivotTo(CFrame.lookAt(at, to))
+		end)
+	end
+
 	-- ── it goes ──
 	local function leave(ga: any, why: string, now: number)
 		local inst, m, tune = ga.inst, ga.m, T[ga.stage]
@@ -566,11 +586,7 @@ function GotAway.install(H: any): any
 			title, sub = if free then "It let go of " .. run.who else "It ran for its den", "Next time there's nowhere left to run."
 		end
 		-- (it goes the way it came in: there is room there, and nothing of the hall between it and you)
-		pcall(function()
-			local to = H.lookAt(ga.room)
-			local r = m.model.PrimaryPart
-			m.model:PivotTo(CFrame.lookAt(Vector3.new(ga.at.X, r.Position.Y, ga.at.Z), Vector3.new(to[1] or to.X, r.Position.Y, to[3] or to.Z)))
-		end)
+		goesHome(ga)
 		local near = nil
 		pcall(function()
 			local r = free and free.model.PrimaryPart
@@ -907,7 +923,7 @@ function GotAway.install(H: any): any
 		end
 		return if ga.stage == "d" then "It runs when half is left" elseif ga.stage == "c" then "Hurt it until it lets go" else nil
 	end
-	require(script.Parent:WaitForChild("GotAwayChase")).install(H, G, { body = body, say = say, speak = speak, rootOf = rootOf, flat = flat, pull = pull })
+	require(script.Parent:WaitForChild("GotAwayChase")).install(H, G, { body = body, say = say, speak = speak, rootOf = rootOf, flat = flat, pull = pull, goesHome = goesHome })
 	return G
 end
 

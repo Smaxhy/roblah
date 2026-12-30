@@ -321,6 +321,7 @@ function Chase.install(H: any, G: any, K: any)
 		end
 		ga.keep.took = ga.keep.took or { k = "ribbon" }
 		H.hold(inst, ga.room, T.done, true)
+		K.goesHome(ga)
 		local root = ga.m.model.PrimaryPart
 		H.cineTo(inst, {
 			kind = "bossIntro", boss = ga.row.kind, theme = inst.theme, staging = "ga_end", seen = false, at = H.v3t(root and root.Position or ga.at), look = H.lookAt(ga.room),
