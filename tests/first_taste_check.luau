@@ -120,10 +120,30 @@ do
 		check(Turns.DEFS[plan.turn] and Turns.DEFS[plan.turn].ranks[1] == 1 and mood, "and both are real: " .. plan.turn .. ", " .. plan.mood)
 	end
 end
+-- (one new thing at a time: which Gate each idea is new in, DungeonFirst.FROM)
+do
+	local HW = { state = function(life: any): any
+		return life
+	end }
+	local function gate(raids: number, rank: number?): any
+		return { fresh = First.no(HW, { counts = { raids = raids } }, rank or 1) }
+	end
+	local new = {}
+	for idea in First.FROM do
+		for n = 0, 3 do
+			if First.has(gate(n), idea) then
+				new[n + 1] = (new[n + 1] or 0) + 1
+			end
+		end
+	end
+	check(new[1] == nil and First.has(gate(1), "powers") and not First.has(gate(1), "leader") and new[3] == new[4], "a first Gate has none of the later ideas, the second the powers, the third all of them", new[1])
+	check(First.has(gate(0, 4), "moment") and First.has({}, "leader"), "a Hunter of a higher rank, and any other Gate, has them all")
+end
 for _, class in { "fighter", "healer" } do
 	table.clear(env.serverLog.one)
 	local inst = goIn(class)
 	check(inst.maiden, class .. ": their first Gate")
+	check(inst.fresh == 1 and not inst.powers and player.Character:GetAttribute("NewHunter") == 1, "nothing in it that is new in a later one, and their screen knows", player.Character:GetAttribute("NewHunter"))
 	local root = player.Character:FindFirstChild("HumanoidRootPart")
 	local hum = player.Character:FindFirstChildOfClass("Humanoid")
 	local seen = false
@@ -173,6 +193,11 @@ for _, class in { "fighter", "healer" } do
 	end
 	check(on("G") == First.TASTE.moves[class], string.format("at half their Ultimate is there (%.1f s)", env.now() - t0), on("G"))
 	check(said(First.TASTE.line), "and it is said")
+	local moment, crown = inst.game ~= nil or inst.gameAt ~= nil, false
+	for _, room in inst.rooms do
+		crown = crown or room.formation ~= nil and (room.formation.crowned == true or not room.formation.simple)
+	end
+	check(not moment and not crown, "no circle of runes at half, no crown in any hall")
 	local bp = boss.m.model.PrimaryPart.CFrame.Position
 	root.CFrame = CF.new(bp.X, root.CFrame.Position.Y, bp.Z + 6)
 	env.tick(0.1)

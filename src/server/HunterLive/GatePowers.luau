@@ -215,14 +215,14 @@ function GatePowers.install(H: any, X: any, S: any): any
 			G.stop(player)
 			r = { inst = inst, have = {}, kept = {}, lv = {}, order = {}, st = {}, hurtAt = os.clock() }
 			runs[player] = r
-			-- (HunterLive/KeepPower: theirs in every Gate. A life's first one asks one thing at a time)
-			if not inst.maiden and S and S.kept then
+			-- (HunterLive/KeepPower: theirs in every Gate)
+			if S and S.kept then
 				r.kept = S.kept(player) or {}
 			end
 			relevel(r)
 		end
-		-- (a first Gate asks one thing at a time: its pick comes with its first cleared hall)
-		if not inst.maiden and P.due(inst.rank, 0, #r.have) then
+		-- (a life's first Gate has none, and its second asks one thing at a time: a pick comes with a cleared hall)
+		if not inst.fresh and P.due(inst.rank, 0, #r.have) then
 			offer(player, r)
 		end
 		tell(player)
@@ -239,9 +239,7 @@ function GatePowers.install(H: any, X: any, S: any): any
 					r.st.hunger.n = 0
 					count(player, "hunger", 0)
 				end
-				-- (a life's very first Gate gives one, once its first hall is behind them)
-				local enough = inst.maiden and #r.have >= 1
-				if not enough and P.due(inst.rank, inst.powersCleared, #r.have + (if r.open then 1 else 0)) and #inst.rooms > (inst.at or 1) then
+				if P.due(inst.rank, inst.powersCleared, #r.have + (if r.open then 1 else 0)) and #inst.rooms > (inst.at or 1) then
 					-- (a move has just opened and a stone one stands there to try it on, DungeonLesson: first that,
 					-- then the cards. Both at once were two things to read in the same breath)
 					local les = inst.lesson

@@ -3,7 +3,7 @@
 	Ultimate (server/HunterLive/DungeonLesson). Its button wears NEW and rings go out from it until it is
 	pressed once, or the time is up. The button itself never moves.
 
-		SlotOpen.line(slot, name, touch, stone) -> string    the one line that is said
+		SlotOpen.line(slot, name, stone) -> string           the one line that is said
 		                                                     ({E}: UI/CombatHud keyed writes the player's own key)
 		SlotOpen.show(hud, slot, secs?, plain?)              hud: UI/CombatHud (its slotUi); plain: rings, no NEW
 		SlotOpen.used(slot)                                  it was pressed
@@ -17,13 +17,11 @@ local new = Kit.new
 local TweenService = game:GetService("TweenService")
 
 local SlotOpen = {}
-local NAME = { E = "MOVE", R = "POWER", T = "GUARD", G = "ULTIMATE" }
 local live: { [string]: Frame } = {}
 
-function SlotOpen.line(slot: string, name: string?, touch: boolean?, stone: boolean?): string
-	local what = NAME[slot] or slot
-	return (if touch then string.format("Your %s button is open", what) else string.format("{%s} is yours now, your %s move", slot, what))
-		.. (if name then ": " .. name .. "." else ".") .. (if stone then " Try it on the stone one!" else "")
+function SlotOpen.line(slot: string, name: string?, stone: boolean?): string
+	-- ({E}: your own key, or the button's name on a phone: UI/CombatHud keyed)
+	return string.format("{%s} is yours", slot) .. (if name then ": " .. name .. "." else ".") .. (if stone then " Try it on the stone one!" else "")
 end
 local stone: any = nil
 function SlotOpen.trying(): string?

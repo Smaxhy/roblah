@@ -1157,6 +1157,7 @@ function Dungeon.install(L: any)
             -- pours into have rules of their own)
             room.formation.plain=if inst.practice or inst.kind=="practice" or inst.kind=="break" or inst.storyDef or inst.trial then true else nil
             room.formation.hot=room.hot
+            room.formation.simple=not Dungeon.First.has(inst,"leader") or nil -- (no crown in it yet, and none plays dead)
             room.formation.tell=function(id: string)
                 if D.PACK[id] and not room.packTold then
                     room.packTold=id
@@ -5237,6 +5238,7 @@ function Dungeon.install(L: any)
 			-- (a walked raid: its rank's numbers, waves and rooms; a story Gate keeps its own)
 			raid = raid,
 			maiden = maiden or nil,
+			fresh = if raid and kind == "raid" and not (story or b.practice) then Dungeon.First.no(HW, life, rank) else nil, -- (their first or second: DungeonFirst.FROM)
 			way = picked or nil,
 			mode = mode,
 			danger = danger or nil,
@@ -5427,7 +5429,7 @@ function Dungeon.install(L: any)
 		b.checkpoint = nil
 		-- (a power each, for whoever comes in: server/HunterLive/GatePowers. A Red Gate, a trial and a
 		-- drill are their own)
-		inst.powers = L.powers ~= nil and raid and kind ~= "red" and not (b.practice or inst.practice) and not (story and story.trial)
+		inst.powers = L.powers ~= nil and Dungeon.First.has(inst, "powers") and raid and kind ~= "red" and not (b.practice or inst.practice) and not (story and story.trial)
 		-- (the codex's page on the place: opened by walking into one, LoreExtra lx_dg_<place>)
 		if spec.theme and sim.unlockCodex then
 			pcall(sim.unlockCodex, sim, life, { "lx_dg_" .. tostring(spec.theme) })
@@ -5732,6 +5734,13 @@ function Dungeon.install(L: any)
 		end
 		if inst.powers then
 			L.powers.start(inst, player)
+		end
+		do -- (from one Gate straight into the next no new body is made)
+			local session = S.sessions[player]
+			local life = session and session.profile and session.profile.Data and session.profile.Data.life
+			if life then
+				Dungeon.First.mark(HW, life, if L.rankOf then L.rankOf(session) else inst.rank, player.Character)
+			end
 		end
 		tell(inst)
 	end
@@ -6486,7 +6495,7 @@ function Dungeon.install(L: any)
 	local function startGame(inst: any, room: any, boss: any, phase: number, now: number, quick: boolean?)
 		local m = boss.m
 		local root = m.model.PrimaryPart
-		if not BossGames or not root or hpOf(m) <= 0 then
+		if not BossGames or not root or hpOf(m) <= 0 or not Dungeon.First.has(inst, "moment") then
 			return
 		end
 		local layout = room.layout
@@ -6963,7 +6972,7 @@ function Dungeon.install(L: any)
 					boss.nextPattern = now + 1.5 + held
 					-- [BossGames] an end boss's new phase: a moment for everyone in the room, a
 					-- breath after the banner (after the one still running, if there is one)
-					if BossGames and not boss.mid and not boss.own then
+					if BossGames and not boss.mid and not boss.own and Dungeon.First.has(inst, "moment") then
 						inst.gamePhase = want
 						inst.gameAt = math.max(now + (if held > 0 then held + 0.8 else 1.5), if inst.game then inst.game.endAt + 2 else 0)
 						boss.nextPattern = math.max(boss.nextPattern, inst.gameAt + 0.5)

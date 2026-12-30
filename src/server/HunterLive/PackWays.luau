@@ -375,7 +375,7 @@ return function(Pack: any)
 			Pack.act(m, "start") -- (up again)
 			return nil
 		end
-		if m.feigned or m.lead or m.elite or m.summoned or m.hum.Health > m.hum.MaxHealth * FEIGN.at or m.shakenUntil then
+		if m.feigned or (m.formation and m.formation.simple) or m.lead or m.elite or m.summoned or m.hum.Health > m.hum.MaxHealth * FEIGN.at or m.shakenUntil then
 			return nil
 		end
 		m.feigned = true

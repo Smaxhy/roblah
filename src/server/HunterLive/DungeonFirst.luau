@@ -5,10 +5,16 @@
 	          (asleep at the far end of a big hall, the first blow of a life took nine seconds of walking)
 	  hall 2  the tame pup (DungeonGoals "pup"): follow it, dig up what it smells, a chest at the end
 	  boss    the place's own, two fifths of its Health (a minute, not two or three), two phases, and what red on the floor means
+	ONE NEW THING AT A TIME (First.FROM): a first Gate is hit, step off the red, E, the pup and the boss. In two minutes it
+	also had three powers, a leader with a crown, some that play dead, a circle of runes, the names of strings and
+	three lines of small numbers. Each of those now has a later Gate to be new in.
 	Always a plain line of rooms, no traps, no twist of the day, no enchanted or raid boss. One line is said as each room wakes.
 	Lost, it is offered the same way again; cleared (the life's raids counted), Gates are what they are.
 
 		First.is(HW, life, rank, kind) -> is this one it?
+		First.no(HW, life, rank)       1 or 2: their first or second Gate; nil: they have seen it all
+		First.has(inst, idea)          is that idea in this Gate? (inst.fresh is First.no's number)
+		First.mark(HW, life, rank, ch) the same number on their body, for the screen ("NewHunter"): what it leaves out
 		First.HALLS, .LAYOUT, .GOAL, .PHASES, .BOSS_HP (times TWIST.hp)
 		First.TWIST                    the run's one twist: what eases it, said on the way in
 		First.waves(room, players)     how many come, and when (nil: as ever)
@@ -42,6 +48,24 @@ function First.is(HW: any, life: any, rank: number, kind: string): boolean
 	end
 	local counts = HW.state(life).counts
 	return type(counts) == "table" and (tonumber(counts.raids) or 0) == 0
+end
+-- (the Gate each is new in; the second also opens R, the third has no new move)
+First.FROM = { powers = 2, strings = 2, leader = 3, feign = 3, moment = 3, words = 3 }
+function First.no(HW: any, life: any, rank: number): number?
+	local counts = life and rank == 1 and HW.state(life).counts
+	if not life or rank ~= 1 then
+		return nil
+	end
+	local n = 1 + (if type(counts) == "table" then tonumber(counts.raids) or 0 else 0)
+	return if n < 3 then n else nil
+end
+function First.has(inst: any, idea: string): boolean
+	return inst.fresh == nil or inst.fresh >= (First.FROM[idea] or 1)
+end
+function First.mark(HW: any, life: any, rank: number, ch: any)
+	if ch then
+		ch:SetAttribute("NewHunter", First.no(HW, life, rank))
+	end
 end
 function First.waves(room: any, players: number): { number }?
 	local more = math.max(0, players - 1)

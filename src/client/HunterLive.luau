@@ -606,7 +606,14 @@ function HunterLive.start(opts: any?)
     StringsHud.start({gui=gui,hud=function() return HunterLive.hud end,input=function() return (require(script.Parent:WaitForChild("CombatInput")) :: any).kind() end,
         -- (left, left, right: shown until it has been done twice; the account remembers)
         known=function() return player:GetAttribute("StringsKnown")~=false end,
-        learn=function() player:SetAttribute("StringsKnown",true) task.spawn(call,"setFlag",{key="stringsKnown",value=true}) end})
+        learn=function() player:SetAttribute("StringsKnown",true) task.spawn(call,"setFlag",{key="stringsKnown",value=true}) end,
+        off=function() return HunterLive.newHunter()==1 end})
+    -- (1 or 2: they are in their first Gate, or between it and the end of their second: what the server's DungeonFirst.FROM
+    -- keeps for a later one isn't on the screen yet, and nil: all of it is)
+    function HunterLive.newHunter(): number?
+        local ch=player.Character
+        return tonumber(ch and ch:GetAttribute("NewHunter"))
+    end
     local flowSeen=0
     local function seeFlow(ch:any)
         local n=tonumber(ch and ch:GetAttribute("Flow")) or 0
@@ -1162,7 +1169,7 @@ function HunterLive.start(opts: any?)
 			-- (its own message only: a cast carries its bonus as a word, an island's sea its rise under the same name)
 			local t=if type(d.surge)=="table" and (d.surge.spent or d.surge.name or d.surge.first) then d.surge else nil
 			if HunterLive.hud and (t or d.walk==false or d.dungeon==false) then
-				if t and HunterLive.walking then
+				if t and HunterLive.walking and not HunterLive.newHunter() then
 					HunterLive.hud:setNote(t.spent or (if t.name then "Bonus: "..t.name elseif HunterLive.hud.touch then "Next move: bonus" else t.first.." landed. Next move: bonus"), t.seconds or 2, if t.first then C.text else Theme.tint.gold)
 				else
 					HunterLive.hud:setNote(nil)
@@ -1613,9 +1620,11 @@ function HunterLive.start(opts: any?)
 		local count = tonumber(ch and ch:GetAttribute("ComboCount")) or 0
 		local name = if count > comboSeen then tostring(ch:GetAttribute("ComboName") or "") else nil
 		comboSeen = count
-		hud:setFocus(tonumber(ch and ch:GetAttribute("Focus")) or 0, tonumber(ch and ch:GetAttribute("FocusMax")) or 0, name)
+		local new = HunterLive.newHunter()
+		hud:setFocus(tonumber(ch and ch:GetAttribute("Focus")) or 0, tonumber(ch and ch:GetAttribute("FocusMax")) or 0, if new == 1 then nil else name)
 		if hud.setWay then
-			hud:setWay(ch and ch:GetAttribute("WayName"), tonumber(ch and ch:GetAttribute("WayStacks")) or 0, tonumber(ch and ch:GetAttribute("WayMost")) or 0, ch and ch:GetAttribute("ManaLow") == true)
+			-- (a class's own count, and what gave MP: from the third Gate on)
+			hud:setWay(if new then nil else ch and ch:GetAttribute("WayName"), tonumber(ch and ch:GetAttribute("WayStacks")) or 0, tonumber(ch and ch:GetAttribute("WayMost")) or 0, ch and ch:GetAttribute("ManaLow") == true)
 		end
 	end
 
@@ -2455,7 +2464,7 @@ function HunterLive.start(opts: any?)
 		if type(d.mana) == "table" then
 			seeMana(d.mana.cur, d.mana.max, d.mana.regen)
 		end
-		if type(d.mp) == "table" and type(d.mp.n) == "number" and hud.gainMp then
+		if type(d.mp) == "table" and type(d.mp.n) == "number" and hud.gainMp and not HunterLive.newHunter() then
 			hud:gainMp(d.mp.n, d.mp.why, d.mp.low)
 		end
 		if type(d.noMana) == "table" then
@@ -3080,7 +3089,7 @@ function HunterLive.start(opts: any?)
 		SlotOpen.stand(if d.stone == true then slot else nil)
 		-- (one voice at a time: what was said about the fight goes, and every other lesson waits: UI/FirstTips)
 		hud:hush(true)
-		hud:say({ who = "", tone = "good", keep = true, line = SlotOpen.line(slot, ab and ab.name, hud.touch, d.stone == true) })
+		hud:say({ who = "", tone = "good", keep = true, line = SlotOpen.line(slot, ab and ab.name, d.stone == true) })
 		sound("bell.chime", nil, 0.9, 1.2)
 	end
 	function COMBAT_FX.turn(d: any)

@@ -2088,6 +2088,7 @@ function HunterLive.install(S)
 			dress = dress } -- (what it wears: PW.redress)
 		model:SetAttribute("Dodges", dodgeMax)
 		model:SetAttribute("DodgeMax", dodgeMax)
+		;(require(script.DungeonFirst) :: any).mark(HW, life, rankOf(session), model) -- (their first Gates: a screen with less on it)
 		-- (a class upgrade: a faster sprint)
 		if Up then
 			walking[player].sprintMul = 1.48 + 0.08 * Up.tierOf(session)
