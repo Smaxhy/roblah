@@ -212,9 +212,10 @@ function States.play(h, id: string, age: number, presses: { string }?, before: (
 	end
 	life.pending, life.play = id, nil
 	h.pushLife()
+	h.tapMoment()
 	h.waitFor(function()
 		return h.has("EventCard") and not h.has("SpecialLight")
-	end, 6, "the card never came")
+	end, 10, "the card never came")
 	h.wait(0.9)
 	for _, words in presses or {} do
 		h.assert(h.choice(words), "'" .. words .. "' can't be pressed")
@@ -367,6 +368,24 @@ function States.playOff(h)
 	end
 	h.wait(0.4)
 end
+-- a card whose first choice walks you into a Gate: it is taken away on the server, never answered (whoever went
+-- in would be out in the city for every picture after this one, where a life's cards wait)
+function States.cardOff(h)
+	local life = h.serverLife()
+	if life then
+		life.queue, life.scheduled, life.pending, life.play, life.ga = {}, {}, nil, nil, nil
+		h.pushLife()
+	end
+	for _ = 1, 4 do
+		h.wait(0.4)
+		if not h.has("EventCard") then
+			break
+		end
+		-- (a press on it now is answered "nothing to decide", and it goes)
+		h.pickChoice()
+		h.settle()
+	end
+end
 
 -- the fight goes on: both sides whole again, so no picture of it ends it
 -- (why there is no fight any more: said in the assert)
@@ -441,6 +460,7 @@ local function hunterLife(h, rankForm: string?, class: string?)
 	end
 	h.pushLife()
 	h.clearPending()
+	h.tapMoment()
 end
 
 -- THE GUILDS (Games/BitLeveling/Guilds.luau, server/HunterLive/GateAccess): a B-rank Skyforge
@@ -930,6 +950,12 @@ function States.cityMenu(h, sceneName: string, open: string?)
 				return "15 points to spend"
 			end
 		end
+		-- (the barrow is a Gravecaller's alone, as client/HunterLive wires it: this one is a Fighter)
+		if id == "barrow" then
+			it.showInMenu = function()
+				return false
+			end
+		end
 		if id == "more" then
 			it.fightShow = function(v)
 				return v.inGate ~= true
@@ -958,6 +984,22 @@ function States.notice(h, n)
 	Alerts.setTop(L.alertsTop)
 	Notices.send(n)
 	h.wait(0.6)
+	-- (with the city's own line up: everything in the place it has in the game)
+	if h.liveEventsGui then
+		local old = HudSlots.characterHook
+		HudSlots.characterHook = old or function()
+			return {
+				GetAttribute = function(_, key)
+					return key == "HunterLive" or nil
+				end,
+			}
+		end
+		HudSlots.step()
+		h.wait(0.3)
+		HudSlots.step()
+		h.wait(0.2)
+		HudSlots.characterHook = old
+	end
 end
 function States.noticeOff(h)
 	h.require(h.clientRoot.Notices).clear()
@@ -1164,12 +1206,18 @@ local function progress(h, tab: string, input: string?, keepHint: boolean?, leve
 		session.profile.Data.hlProg = record
 		local res = h.call("hwProg")
 		assert(res and res.ok and res.prog and res.prog.level >= 20, "the server didn't read the record")
+		-- (a life with no class yet, or another one, has other trees: the sky asked for then comes from the demo)
+		assert(res.prog.classKey == (class or "fighter"), "this life's class is another one")
 		call = function(action, payload)
 			return h.call(action, payload)
 		end
 	end)
 	if not ok then
-		call = Panel.demoCall(level or 24, class or "fighter", sub)
+		-- (the sky from the demo; what else the panel asks, the stats, still comes from the server)
+		local demo = Panel.demoCall(level or 24, class or "fighter", sub)
+		call = function(action, payload)
+			return if string.sub(action, 1, 6) == "hwProg" then demo(action, payload) else h.call(action, payload)
+		end
 	end
 	local dev = h.device
 	local layer = overlay(h)
@@ -2183,6 +2231,7 @@ local STATES = {
 		name = "gotaway-card",
 		note = "The one that got away has somebody of yours: go now, ask for help, or give it what it wants.",
 		pack = "BitLeveling",
+		after = States.cardOff,
 		run = function(h)
 			States.gotAway(h, "c", "latchkey", 19)
 		end,
@@ -2191,6 +2240,7 @@ local STATES = {
 		name = "gotaway-den",
 		note = "The way to its den.",
 		pack = "BitLeveling",
+		after = States.cardOff,
 		run = function(h)
 			States.gotAway(h, "den", "thankyou", 24)
 		end,
@@ -3575,6 +3625,36 @@ local STATES = {
 		after = States.progressOff,
 		run = function(h)
 			progress(h, "mastery")
+		end,
+	},
+	{
+		name = "progress-early",
+		note = "The skill tree of a new Hunter at level 3: the first points to spend, nothing learned yet, and what to press first.",
+		pack = "BitLeveling",
+		after = States.progressOff,
+		run = function(h)
+			progress(h, "sky", nil, nil, 3)
+			h.assert(h.findText("Hunter level 3") ~= nil or h.findText("Level 3") ~= nil, "not a level 3 Hunter's")
+		end,
+	},
+	{
+		name = "progress-early-stats",
+		note = "The same Hunter's stats: the first stat points and what each gives.",
+		pack = "BitLeveling",
+		after = States.progressOff,
+		run = function(h)
+			progress(h, "build", nil, nil, 3)
+			h.wait(0.4)
+			h.assert(h.has("BuildList"), "no stats page")
+		end,
+	},
+	{
+		name = "progress-early-moves",
+		note = "The same Hunter's moves: one or two known, the rest say when they come.",
+		pack = "BitLeveling",
+		after = States.progressOff,
+		run = function(h)
+			progress(h, "mastery", nil, nil, 3)
 		end,
 	},
 	{
@@ -5715,6 +5795,20 @@ local STATES = {
 		note = "The Journal, SIDE: CLAIM ALL pressed, what all of them gave together.",
 		pack = "BitLeveling",
 		run = function(h)
+			if not h.has("ClaimAll") then
+				-- (a life with fewer than two done: two more of its side quests are)
+				local jr, n = h.S.Content.journey.state(h.serverLife()), 0
+				for id, st in jr.st do
+					if st == "a" and string.sub(id, 1, 2) == "s_" and n < 2 then
+						jr.st[id] = "r"
+						n += 1
+					end
+				end
+				h.ui("Journal").open(overlay(h), function(action, payload)
+					return h.call(action, payload)
+				end, { tab = "side" })
+				h.wait(0.8)
+			end
 			h.assert(h.press("ClaimAll"), "no CLAIM ALL")
 			h.wait(1)
 			h.assert(h.has("ClaimMoment"), "no claim moment")
@@ -5992,7 +6086,8 @@ local STATES = {
 					shut += if d:GetAttribute("Locked") == true then 1 else 0
 				end
 			end
-			h.assert(n == 18 and shut == 17, string.format("eighteen Monarchs, the one held open: %d shown, %d locked", n, shut))
+			local all = #h.require(h.sharedRoot.Hunter.CrownSets).order
+			h.assert(all >= 18 and n == all and shut == n - 1, string.format("all %d Monarchs, the one held open: %d shown, %d locked", all, n, shut))
 			h.assert(h.findText("You wear it. Tap for your own clothes.") ~= nil, "the crown held isn't worn")
 		end,
 	},

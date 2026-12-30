@@ -682,12 +682,17 @@ function Kit.button(opts)
 	-- (a face with two cut corners, the menu's: a plate that follows the button's colour. The one main
 	-- button of a screen always has it; opts.cut gives it to another, opts.cut = false to none)
 	local cut = Theme.flags.graphite and (opts.cut or (opts.cut == nil and (opts.style or "secondary") == "primary" and not opts.corner and (if opts.size and opts.size.Y.Scale == 0 and opts.size.Y.Offset < 36 then 7 else 10)))
+	-- (a button as wide as its page is never lower than a thumb needs)
+	local size = opts.size or UDim2.new(1, 0, 0, 44)
+	if size.X.Scale == 1 and size.Y.Scale == 0 and size.Y.Offset >= 32 and size.Y.Offset < 44 and not opts.position and not opts.anchor and Kit.thumb() == 44 then
+		size = UDim2.new(size.X.Scale, size.X.Offset, 0, 44)
+	end
 	local btn = new("TextButton", {
 		Name = opts.name or "Button",
 		AutoButtonColor = false,
 		BackgroundColor3 = style.bg,
 		BorderSizePixel = 0,
-		Size = opts.size or UDim2.new(1, 0, 0, 44),
+		Size = size,
 		Position = opts.position,
 		AnchorPoint = opts.anchor,
 		Text = if opts.plain then (opts.text or "") else string.upper(opts.text or ""),
@@ -2073,6 +2078,7 @@ Kit.PLACE = {
 	Job = "office", Gear = "hunter_training", Quests = "hunter_plaza", Friends = "cafe", Records = "library", Team = "hunter_site",
 	["Do this year"] = "street", Goals = "rooftop", Rankings = "studio", Store = "market", Shop = "market", Jeweller = "market", Duels = "hunter_training",
 	Ambitions = "rooftop", ["Your life"] = "home", ["Your Office"] = "office", ["How to play"] = "hunter_training", Guide = "hunter_training", Guidebook = "hunter_training", ["Family name"] = "home",
+	Jeweler = "market", ["Your family"] = "home", ["What your choices did"] = "street",
 	Settings = "office", Controls = "office", WeaponStrings = "hunter_training",
 }
 local SIGN: { [string]: any } = {
@@ -3178,7 +3184,7 @@ function Kit.ask(o: any): any
 			-- (what was there stays, with a line over it that says how old it is)
 			box = new("Frame", { Name = "Old", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 44), LayoutOrder = (o.order or 1) - 1, ZIndex = z, Parent = parent })
 			new("TextLabel", { Name = "Words", BackgroundTransparency = 1, Size = UDim2.new(1, -124, 1, 0), Text = "The newest didn't load. This is from before.", FontFace = F.ui, TextSize = 13, TextColor3 = C.sub, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = z, Parent = box })
-			Kit.button({ name = "TryAgain", text = "Try again", plain = true, style = "secondary", size = UDim2.fromOffset(116, 36), anchor = Vector2.new(1, 0.5), position = UDim2.new(1, 0, 0.5, 0), textSize = 13, zIndex = z + 1, parent = box, onClick = function()
+			Kit.button({ name = "TryAgain", text = "Try again", plain = true, style = "secondary", size = UDim2.fromOffset(116, if Kit.thumb() == 44 then 44 else 36), anchor = Vector2.new(1, 0.5), position = UDim2.new(1, 0, 0.5, 0), textSize = 13, zIndex = z + 1, parent = box, onClick = function()
 				a.go()
 			end })
 			return

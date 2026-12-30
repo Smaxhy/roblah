@@ -92,6 +92,7 @@ function BuildPanel.page(parent: Instance, o: any): any
 
 	local draw: () -> ()
 	local busy = false
+	local wayOpen = false -- (your class's own way: all of its words)
 	local did: string? = nil -- (what the last point did: one line over the stats)
 	-- (soft shapes the first time, the last numbers at once after that: Kit.ask)
 	local asking = Kit.ask({
@@ -159,9 +160,16 @@ function BuildPanel.page(parent: Instance, o: any): any
 			local f = card("ClassWay", false)
 			line(f, "Name", v.way.name, 1, C.accentHi, 15)
 			line(f, "Line", v.way.line, 2)
-			line(f, "Moves", v.moveLine or "", 3, C.sub)
-			line(f, "Mp", v.way.mp, 4, C.sub)
-			for i, s in v.way.steps or {} do
+			-- (one line says what it is; the rest is a press away, or the stats start under a wall of words)
+			Kit.button({ name = "WayMore", text = if wayOpen then "Less" else "How it works", plain = true, style = "secondary", size = UDim2.fromOffset(150, if narrow then 44 else 34), order = 20, textSize = 14, zIndex = Z + 3, parent = f, onClick = function()
+				wayOpen = not wayOpen
+				draw()
+			end })
+			if wayOpen then
+				line(f, "Moves", v.moveLine or "", 3, C.sub)
+				line(f, "Mp", v.way.mp, 4, C.sub)
+			end
+			for i, s in if wayOpen then v.way.steps or {} else {} do
 				line(f, "Step" .. i, s.name .. ". " .. (if s.on then s.line else "Comes at " .. (string.sub("EDCBAS", s.rank, s.rank)) .. " rank. " .. s.line), 4 + i, if s.on then C.text else C.faint, 12)
 			end
 		end
@@ -176,11 +184,11 @@ function BuildPanel.page(parent: Instance, o: any): any
 		-- the stats
 		for _, s in v.stats or {} do
 			local f = card("Stat_" .. s.id)
-			local head = new("Frame", { Name = "Head", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 36), LayoutOrder = 1, ZIndex = Z + 2, Parent = f })
+			local head = new("Frame", { Name = "Head", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, if narrow then 44 else 36), LayoutOrder = 1, ZIndex = Z + 2, Parent = f })
 			local x = 0
 			if s.letter then
 				local m = letterMark(head, s.letter, Z + 3)
-				m.Position = UDim2.fromOffset(0, 7)
+				m.Position = UDim2.fromOffset(0, if narrow then 11 else 7)
 				x = 32
 			end
 			local canAdd = left > 0 and (s.points or 0) < (p.cap or 0)
@@ -188,7 +196,7 @@ function BuildPanel.page(parent: Instance, o: any): any
 			new("TextLabel", { Name = "Value", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, if canAdd then -118 else 0, 0, 0), Size = UDim2.new(0, 60, 1, 0), Text = tostring(s.value), FontFace = F.title, TextSize = 22, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = Z + 3, Parent = head })
 			if canAdd then
 				for i, n in { 1, 5 } do
-					Kit.button({ name = (if n == 1 then "Add_" else "Add5_") .. s.id, text = "+" .. n, style = if n == 1 then "primary" else "secondary", size = UDim2.fromOffset(50, 36), position = UDim2.new(1, if i == 1 then -56 else 0, 0, 0), anchor = Vector2.new(1, 0), textSize = 14, zIndex = Z + 3, parent = head, onClick = function()
+					Kit.button({ name = (if n == 1 then "Add_" else "Add5_") .. s.id, text = "+" .. n, style = if n == 1 then "primary" else "secondary", size = UDim2.fromOffset(50, if narrow then 44 else 36), position = UDim2.new(1, if i == 1 then -56 else 0, 0, 0), anchor = Vector2.new(1, 0), textSize = 14, zIndex = Z + 3, parent = head, onClick = function()
 						ask("hwBuildSpend", { stat = s.id, n = n })
 					end })
 				end
@@ -254,7 +262,7 @@ function BuildPanel.page(parent: Instance, o: any): any
 			end
 			line(f, "Bonus", "Complete: " .. b.bonus .. ".", 20, C.text)
 			if b.done and not b.on then
-				Kit.button({ name = "Pick_" .. b.id, text = "Use this one", style = "primary", size = UDim2.fromOffset(150, 38), order = 21, textSize = 14, zIndex = Z + 3, parent = f, onClick = function()
+				Kit.button({ name = "Pick_" .. b.id, text = "Use this one", style = "primary", size = UDim2.fromOffset(150, if narrow then 44 else 38), order = 21, textSize = 14, zIndex = Z + 3, parent = f, onClick = function()
 					ask("hwBuildPick", { id = b.id })
 				end })
 			end

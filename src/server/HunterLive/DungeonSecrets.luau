@@ -1,5 +1,5 @@
 --[[
-	WHAT IS UNDER THE LOOSE STONE (every raid Gate of three halls and more: server/HunterLive/Dungeon)
+	WHAT IS UNDER THE LOOSE STONE (every raid Gate but a life's first one: server/HunterLive/Dungeon)
 
 	One hall of every Gate has a loose slab in its floor, off the way through, a thread of light in its
 	cracks. Nothing on the HUD says so. Stand on it when the hall is quiet and it slides off a small
@@ -78,7 +78,7 @@ end
 function Secrets.install(X: any): any
 	local H: any = {}
 	function H.place(inst: any)
-		if not inst.raid or inst.secret or #inst.rooms < 4 then
+		if not inst.raid or inst.secret or inst.maiden or #inst.rooms < 3 then
 			return
 		end
 		local room = Secrets.hall(inst)

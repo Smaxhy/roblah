@@ -389,6 +389,9 @@ function Latest.new(env: any): any
 			return err or "The Gate won't open."
 		end
 		inst.gaPlan = { player = who.target, life = life, what = if to == "d" then "strike" else to }
+		if to ~= "e" then
+			D.gotAway.hallFor(inst, 2)
+		end
 		env.tools.gates.toRoom(who.target, if to == "e" then "boss" else 2)
 		return nil, row.name .. (if to == "e" then ": it comes when this Gate's boss is down." elseif to == "sign" then ": its marks are in this hall once it is clear." else ": it strikes when half of this hall is down.")
 	end

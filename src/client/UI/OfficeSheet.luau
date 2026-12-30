@@ -74,7 +74,7 @@ local function actionRow(parent: Instance, order: number, name: string, title: s
 	Kit.text({ Text = title, RichText = true, FontFace = F.uiBold, TextSize = 14, TextColor3 = C.text, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, textW, 0, 0), ZIndex = 3, Parent = row })
 	Kit.text({ Text = note, RichText = true, FontFace = F.ui, TextSize = 12, TextColor3 = C.faint, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, Position = UDim2.fromOffset(0, 20), Size = UDim2.new(1, textW, 0, 0), ZIndex = 3, Parent = row })
 	if button then
-		Kit.button({ name = name .. "Button", text = button, style = style or "secondary", size = UDim2.new(0, 138, 0, 32), position = UDim2.new(1, 0, 0, 2), anchor = Vector2.new(1, 0), textSize = 13, zIndex = 4, enabled = enabled, parent = row, onClick = onClick })
+		Kit.button({ name = name .. "Button", text = button, style = style or "secondary", size = UDim2.new(0, 138, 0, Kit.thumb()), position = UDim2.new(1, 0, 0, 2), anchor = Vector2.new(1, 0), textSize = 13, zIndex = 4, enabled = enabled, parent = row, onClick = onClick })
 	end
 	-- (the row is as tall as its note, and never shorter than its button)
 	new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(0, 1, 0, 40), ZIndex = 1, Parent = row })
@@ -190,7 +190,7 @@ function OfficeSheet.open(ctx, layer: Instance, opts: any?)
 					draw()
 				end)
 			end
-			Kit.button({ name = "SaveSign", text = if o.named then "Save the sign" else "Hang the sign", style = "primary", size = UDim2.new(0, 170, 0, 36), order = 5, textSize = 14, zIndex = 4, parent = box, onClick = function()
+			Kit.button({ name = "SaveSign", text = if o.named then "Save the sign" else "Hang the sign", style = "primary", size = UDim2.new(0, 170, 0, Kit.thumb()), order = 5, textSize = 14, zIndex = 4, parent = box, onClick = function()
 				if busy then
 					return
 				end
@@ -207,7 +207,7 @@ function OfficeSheet.open(ctx, layer: Instance, opts: any?)
 				end)
 			end })
 		else
-			Kit.button({ name = "EditSign", text = "Change the sign", style = "ghost", size = UDim2.new(0, 160, 0, 30), order = 5, textSize = 12, zIndex = 4, parent = signCard, onClick = function()
+			Kit.button({ name = "EditSign", text = "Change the sign", style = "ghost", size = UDim2.new(0, 160, 0, Kit.thumb()), order = 5, textSize = 12, zIndex = 4, parent = signCard, onClick = function()
 				form.open = true
 				draw()
 			end })

@@ -54,10 +54,12 @@ print("1. the carry rules, rank by rank")
 				falling = false
 			end
 			last = share
-			-- what being carried pays is always less than the same work at your own rank
-			local gateXp = XP.gate[gate] * share
-			local killXp = XP.kill[gate] * XP.dungeonKill[gate] * share
-			if gateXp >= XP.gate[own] or killXp >= XP.kill[own] * XP.dungeonKill[own] then
+			-- what being carried pays is always less than the same work at your own rank. (What they keep of XP is
+			-- Progression.carried since D- and C-rank Gates pay so differently: the share alone was too much there)
+			local gateXp = XP.gate[gate] * Progression.carried(own, gate, share, "gate")
+			local bossXp = XP.kill[gate] * Progression.carried(own, gate, share, "boss")
+			local killXp = XP.kill[gate] * XP.dungeonKill[gate] * Progression.carried(own, gate, share, "kill")
+			if gateXp >= XP.gate[own] or bossXp >= XP.kill[own] or killXp >= XP.kill[own] * XP.dungeonKill[own] then
 				cheaper = false
 			end
 			if Carry.lootRank(own, gate) ~= own or Carry.LOOT >= 1 then
@@ -472,7 +474,8 @@ local function driver()
 		local st = Prog.stateOf(ari.session)
 		local xp0 = st.xp
 		local got = Prog.grant(ari.p, ari.session, 40, "kill")
-		check(got == math.floor(40 * Carry.share(1, 4) + 0.5) and st.xp == xp0 + got, string.format("a carried Hunter's XP is their share (%d of 40)", got))
+		-- (never as much as at their own rank: a B-rank Gate's kill is worth seventeen of an E-rank's)
+		check(got == math.floor(40 * Progression.carried(1, 4, Carry.share(1, 4), "kill") + 0.5) and got >= 1 and st.xp == xp0 + got, string.format("a carried Hunter's XP is their share (%d of 40)", got))
 		-- (right under the next Hunter Level: nothing they get in here takes them over it)
 		st.xp = Progression.totalFor(Progression.levelOf(st.xp) + 1) - 3
 	end)()

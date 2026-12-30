@@ -171,6 +171,8 @@ function View.pending(self: any, life: any): any?
 				index = i,
 				label = self:render(life, c.label),
 				hint = hint,
+				-- (say: what comes of it is written on the button, not only on its tip. A phone has no hover)
+				say = if c.say and c.hint then self:render(life, c.hint) else nil,
 				enabled = ok,
 				reason = why,
 				clash = if c.clash and ok then self:clashPreview(life, c.clash) else nil,

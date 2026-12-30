@@ -380,6 +380,8 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		local dist = (if focus == "face" then 6.4 else 17) * zoom
 		local lift = if focus == "face" then 0.25 else 2.2
 		cam.CFrame = lookAt(target + Vector3.new(math.sin(angle) * dist, lift, math.cos(angle) * dist), target)
+		-- (the light stands behind your shoulder and turns with you: from the wall it left the face dark)
+		view.LightDirection = Vector3.new(-math.sin(angle - 0.55), -0.85, -math.cos(angle - 0.55))
 		-- (the rank's motes circle and rise)
 		local t = os.clock()
 		for k, mo in motes do

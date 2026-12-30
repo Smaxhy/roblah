@@ -1777,9 +1777,11 @@ function QuickStart.new(ctx, parent: Instance)
 			chooser.Size = UDim2.new(0.58, -10, 1, 0)
 		else
 			stage.Position = UDim2.fromOffset(0, 0)
-			stage.Size = UDim2.new(1, 0, 0, 230)
-			chooser.Position = UDim2.fromOffset(0, 238)
-			chooser.Size = UDim2.new(1, 0, 1, -238)
+			-- (a small phone: you a little smaller, so SPIN and the first choices are on the screen)
+			local high = if panel.AbsoluteSize.Y > 1 and panel.AbsoluteSize.Y < 620 then 160 else 230
+			stage.Size = UDim2.new(1, 0, 0, high)
+			chooser.Position = UDim2.fromOffset(0, high + 8)
+			chooser.Size = UDim2.new(1, 0, 1, -high - 8)
 		end
 	end
 	panel:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()

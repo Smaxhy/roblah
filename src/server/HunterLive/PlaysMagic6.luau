@@ -472,7 +472,9 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 			since = 0
 			local len = H.clearDistance(me, way, ab.range)
 			local list = H.along(me, way, len, ab.width)
-			c.all(list, 0.17 + 0.19 * full, me) -- (a line's share is also its share of the move's ceiling: Scaling.hitWeight)
+			-- (a line's share is also its share of the move's ceiling: Scaling.hitWeight. Fired early it still pays: three stars,
+			-- not one perfect moment)
+			c.all(list, 0.27 + 0.09 * full, me)
 			c.say("line", { at = me, dir = way, range = len, width = ab.width, k = shots, of = full, targets = T.spotsOf(list) })
 			if shots >= 3 then
 				over = true

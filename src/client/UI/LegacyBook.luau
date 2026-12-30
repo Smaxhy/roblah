@@ -122,7 +122,7 @@ function LegacyBook.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 			return new("TextLabel", d)
 		end
 		words({ Name = "House", Text = string.format("The %s house", h.name or "unnamed"), FontFace = F.title, TextSize = if narrow then (if #(h.name or "unnamed") > 6 then 17 else 22) else 28, TextColor3 = C.text, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(16, 10), Size = UDim2.new(1, if narrow then -104 else -140, 0, 32) })
-		words({ Name = "Lives", Text = string.format("%d %s  ·  %d lives in all, %d quests", h.lives or 0, if h.lives == 1 then "life" else "lives", view.lives or 0, view.quests or 0), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(16, 42), Size = UDim2.new(1, -140, 0, 16) })
+		words({ Name = "Lives", Text = string.format("%d %s%s  ·  %d %s", h.lives or 0, if h.lives == 1 then "life" else "lives", if (view.lives or 0) > (h.lives or 0) then string.format(" here, %d in all", view.lives) else "", view.quests or 0, if view.quests == 1 then "quest" else "quests"), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(16, 42), Size = UDim2.new(1, -140, 0, 16) })
 		words({ Name = "Renown", Text = tostring(h.renown or 0), FontFace = F.title, TextSize = 34, TextColor3 = GOLD, TextXAlignment = Enum.TextXAlignment.Right, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, 6), Size = UDim2.fromOffset(120, 36) })
 		words({ Name = "RenownWord", Text = "renown", FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Right, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, 42), Size = UDim2.fromOffset(120, 16) })
 
@@ -354,10 +354,10 @@ function LegacyBook.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 				collectionPage()
 				return
 			end
-			local backRow = new("Frame", { Name = "Back", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 34), LayoutOrder = nextOrder(), Parent = body }, {
+			local backRow = new("Frame", { Name = "Back", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, Kit.thumb()), LayoutOrder = nextOrder(), Parent = body }, {
 				new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder }),
 			})
-			Kit.button({ name = "BackToBook", text = "ALL SECTIONS", plain = true, textSize = 13, size = UDim2.fromOffset(140, 36), zIndex = 4, parent = backRow, onClick = function()
+			Kit.button({ name = "BackToBook", text = "ALL SECTIONS", plain = true, textSize = 13, size = UDim2.fromOffset(140, Kit.thumb()), zIndex = 4, parent = backRow, onClick = function()
 				section = nil
 				render()
 			end })

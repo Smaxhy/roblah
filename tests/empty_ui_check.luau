@@ -5,6 +5,7 @@
 		lune run tests/empty_ui_check                       the words in the source, then the real game
 		lune run tests/empty_ui_check -- --device phone     one device (pc1366 | phone)
 		                              [--where new | licence | city | dead]   one part of it
+		                              [--share 1/3]                           every third window of it
 		                              [--dump folder]       what each window looks like, for tools/gui_render
 	On the real server and client: a life that was just born, one with its licence (12, nothing owned,
 	no party, no guild), the same one in the city, and all of it with a server that doesn't answer.
@@ -153,7 +154,7 @@ if not args.device then
 	local bad = fails > 0
 	for _, d in { "pc1366", "phone" } do
 		local a = { "run", "tests/empty_ui_check", "--", "--device", d }
-		for _, k in { "where", "dump" } do
+		for _, k in { "where", "dump", "share" } do
 			if args[k] then
 				table.insert(a, "--" .. k)
 				table.insert(a, args[k])
@@ -174,6 +175,9 @@ States.pack = "BitLeveling"
 local h = Rig.boot(args.device, { pack = "BitLeveling" })
 local TOUCH = Rig.DEVICES[args.device].touch == true
 local PARTS = if args.where then string.split(args.where, ",") else { "new", "licence", "city", "dead" }
+-- (--share 1/3: every third window, so a busy computer ends in time; the last share presses the buttons too)
+local SHARE, SHARES = string.match(args.share or "1/1", "^(%d+)/(%d+)$")
+SHARE, SHARES = tonumber(SHARE) or 1, tonumber(SHARES) or 1
 local finished = false
 local OUT = (args.dump or "tools/ui/shots/empty_fill") .. "/" .. args.device
 pcall(fs.removeDir, OUT)
@@ -473,7 +477,10 @@ local ok0, err0 = pcall(Rig.run, h, function()
 	}
 	local function windows(at: string, list: any, dead: boolean?)
 		print("\n" .. at)
-		for _, s in list do
+		for i, s in list do
+			if (i - 1) % SHARES ~= SHARE - 1 then
+				continue
+			end
 			clean()
 			local ok, err = pcall(s[2])
 			h.wait(if dead then 3 else 1.4)
@@ -490,6 +497,9 @@ local ok0, err0 = pcall(Rig.run, h, function()
 	end
 	-- the buttons do something
 	local function ways(at: string)
+		if SHARE < SHARES then
+			return
+		end
 		print("\n" .. at .. ": what an empty window's button does")
 		for _, id in { "invite", "shop", "market", "guild", "party", "do", "gate", "year" } do
 			clean()

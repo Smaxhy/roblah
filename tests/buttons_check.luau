@@ -447,6 +447,11 @@ local function drive()
 		end
 		check(if DEVICE == "phone" then strips + 28 >= 44 and hit == 2 else strips == 0, "a low button takes a thumb's height of presses on a phone, and only there", strips .. " more, " .. hit .. " presses")
 		low:Destroy()
+		-- one as wide as its page is 44 high on a phone, whatever height it was given
+		local wideOne = Kit.button({ name = "Wide", text = "Wide", size = UDim2.new(1, 0, 0, 38), parent = frame, onClick = function() end })
+		h.wait(0.1)
+		check(wideOne.AbsoluteSize.Y == (if DEVICE == "phone" then 44 else 38), "a button as wide as its page is 44 high on a phone", tostring(wideOne.AbsoluteSize.Y))
+		wideOne:Destroy()
 		-- three tiles in two columns: the last one takes its whole row
 		local tiles = Kit.tiles(frame, 3, { { "act.heal", "1", "one" }, { "act.heal", "2", "two" }, { "act.heal", "3", "three" } }, 2)
 		h.wait(0.1)

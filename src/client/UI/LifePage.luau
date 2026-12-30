@@ -60,7 +60,7 @@ local function barRow(parent: Instance, b: any, order: number)
 		a.AnchorPoint, a.Position = Vector2.new(1, 0), UDim2.new(1, 0, 0, 3)
 	end
 	Kit.bar({ parent = f, value = (b.value or 0) / 100, color = color, height = 5, position = UDim2.fromOffset(0, 24), zIndex = z })
-	new("TextLabel", { Name = "Line", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 32), Size = UDim2.new(1, 0, 0, 16), Text = b.line or "", FontFace = F.ui, TextSize = 12, TextColor3 = C.faint, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z, Parent = f })
+	new("TextLabel", { Name = "Line", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 32), Size = UDim2.new(1, 0, 0, 16), Text = Format.story(b.line), FontFace = F.ui, TextSize = 12, TextColor3 = C.faint, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z, Parent = f })
 end
 
 -- a fact: what it is on the left, how much on the right
