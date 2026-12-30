@@ -783,7 +783,7 @@ local function beat(name, who, over, prepare, fallen)
 	if fallen then
 		local seen = 0
 		for _, q in boss.model:GetDescendants() do
-			if q:IsA("BasePart") then
+			if q:IsA("BasePart") and q.Transparency < 0.98 then
 				local has, v = pcall(function()
 					return q.LocalTransparencyModifier
 				end)
@@ -885,6 +885,12 @@ if not next(only) or only.last then
 			me.model:SetAttribute("Subclass", q[2])
 			me.model:SetAttribute("CrownPath", q[2])
 			boss.model:SetAttribute("FilmedEnd", true)
+			-- (its shape's meshes aren't loaded here: its blocks stand for them, so there is something to see go)
+			for _, q in boss.model:GetDescendants() do
+				if q:IsA("BasePart") and q.Name ~= "HumanoidRootPart" then
+					q.Transparency = 0
+				end
+			end
 		end, true)
 	end
 	beat("last blow by somebody who isn't here", "hollow_king", { kind = "lastBlow", killer = 77, who = "Somebody", hold = Ent.FALL }, nil, true)

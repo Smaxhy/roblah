@@ -1246,7 +1246,10 @@ end
 function Stage:skin(): { BasePart }
 	if not self.skinParts then
 		self.skinParts = {}
-		for _, q in self.model:GetDescendants() do
+		local all = self.model:GetDescendants()
+		-- (its shape can come between this and the film's first frame: Stage:late compares with what was here now)
+		self.many = #all
+		for _, q in all do
 			if q:IsA("BasePart") and q.Transparency < 0.98 then
 				table.insert(self.skinParts, q)
 			end
