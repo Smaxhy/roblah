@@ -2287,6 +2287,9 @@ end
 					warn("[BitLeveling] cleaning a save: " .. tostring(errC))
 				end
 			end
+			if data.life and Content.gotAway then
+				pcall(Content.gotAway.clean, data.life) -- (this life's own monster)
+			end
 			-- a crew run doesn't survive the server it was on
 			if data.life and data.life.run and data.life.run.crew then
 				data.life.run = nil

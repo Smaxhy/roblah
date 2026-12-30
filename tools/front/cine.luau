@@ -69,6 +69,15 @@ if SCENE:sub(1, 3) == "wb_" then
 	BossScenes.bosses[SCENE] = { kind = WORLD.kind, scale = WORLD.scale, tall = 30, hover = 0, theme = "throne", rank = 5 }
 	BEAT, WAY = BEAT or "in", WAY or "street"
 end
+-- ("ga_<id>@in:ga_e|ga_d|ga_c|ga_b|ga_take": the one that got away, dressed for that meeting, client/GotAwayScenes)
+local AWAY: any = nil
+if SCENE:sub(1, 3) == "ga_" then
+	local Who = Loader.require(env.shared.Games.BitLeveling.GotAwayWho)
+	BEAT, WAY = BEAT or "in", WAY or "ga_e"
+	AWAY = Who.byKind[SCENE]
+	AWAY.step = tonumber(process.env.STEP) or ({ ga_d = 2, ga_c = 3, ga_b = 4 })[WAY] or 1
+	BossScenes.bosses[SCENE] = { kind = SCENE, scale = AWAY.size[AWAY.step], tall = 14, hover = 0, theme = process.env.THEME or "cavern", rank = AWAY.step }
+end
 -- (what the city sees: a street, no boss)
 local STREET = SCENE == "gateOpen" or SCENE == "crownRise" or SCENE == "duel"
 local id = if BossScenes.bosses[SCENE] then SCENE else "orc_warlord"
@@ -177,6 +186,9 @@ local bossy = BossScenes.bosses[SCENE] ~= nil
 local away = 30
 if bossy then
 	boss = Actors.monster(env.workspace, scene.kind)
+	if AWAY then
+		env.hunter("MonsterKit").rebody(boss.model, scene.kind, AWAY.step)
+	end
 	boss.model:ScaleTo(scene.scale)
 	boss.rise *= scene.scale
 	boss.lift = scene.hover
@@ -328,7 +340,20 @@ if bossy then
 			rise = { t0 = env.now - 0.25, tall = boss.tall, up = boss.up } }
 	elseif BEAT == "in" then
 		data.staging = WAY
-		data.hold = Loader.require(env.shared.Games.BitLeveling.BossEntrances).seconds(WAY)
+		if AWAY then
+			local GA = Loader.require(env.shared.Games.BitLeveling.GotAway)
+			local take = WAY == "ga_take"
+			data.ga, data.title, data.sub, data.scale, data.score, data.seen = AWAY.id, AWAY.name, AWAY.title, scene.scale, nil, false
+			data.kicker = "SOMETHING CAME IN AFTER YOU"
+			data.hold = if take then (if AWAY.step == 1 then 4.6 else 3.2) else Loader.require(env.shared.Games.BitLeveling.BossEntrances).seconds(WAY)
+			if WAY == "ga_end" then
+				data.fin, data.hold, data.plain, data.kicker, data.title, data.sub = process.env.FIN or "freed", 4.8, true, AWAY.name, "You let it go", "The ribbon from your first Gate is back where it belongs"
+			elseif take then
+				data.why, data.kicker, data.title, data.sub = "held", AWAY.name, "It took " .. GA.thing({ took = { k = "ribbon" } }), "Now it has your mark. And you have its."
+			end
+			BossScenes.bosses[SCENE] = nil
+		end
+		data.hold = if AWAY then data.hold else Loader.require(env.shared.Games.BitLeveling.BossEntrances).seconds(WAY)
 	elseif BEAT == "last" then
 		me.model:SetAttribute("Class", WAY)
 		me.model:SetAttribute("Subclass", CROWN)

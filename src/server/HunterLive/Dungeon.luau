@@ -749,6 +749,7 @@ function Dungeon.install(L: any)
             if not inst.game then
                 boss.pressure,boss.guardState=require(script.Parent.GuardBreak).read(inst.boss,os.clock())
             end
+			boss.ask = if inst.ga then D.gotAway.ask(inst) else nil -- (under its bar: what will make it go)
 		end
 		local objective = "Clear the room"
 		local timer = nil
@@ -811,6 +812,9 @@ function Dungeon.install(L: any)
 			if boss and boss.hp <= 0 and left > 0 then
 				objective = boss.name .. " is down. Finish the rest!"
 			end
+		end
+		if inst.ga or inst.gaRun then
+			objective = D.gotAway.line(inst) or objective
 		end
 		local w = player and L.walking[player]
 		local out = {
@@ -2009,7 +2013,7 @@ function Dungeon.install(L: any)
 		if room.mid then
 			spawnMid(inst, room)
 		end
-		if room.kind == "boss" and room.bossId then
+		if room.kind == "boss" and room.bossId and not D.gotAway.takes(inst, room) then
 			spawnBoss(inst, room)
 			D.rules.begin(inst, room) -- (what it has that no other boss does: BossRules)
 			if inst.storyDef then
@@ -2020,7 +2024,7 @@ function Dungeon.install(L: any)
 				pcall(L.rush, player, Dungeon.TUNING.RUSH, math.max(0, (room.holdUntil or 0) - os.clock()) + Dungeon.TUNING.CHARGE)
 			end
 		else
-			inst.state = "fight"
+			inst.state = if inst.ga then "boss" else "fight"
 		end
 		-- (a drop that is meant is said the first time a life meets one)
 		do
@@ -4689,6 +4693,7 @@ function Dungeon.install(L: any)
 			return
 		end
 		local apart = if G.pass then G.pass.apart(inst) else {} -- (whoever left it early has had their part)
+		pcall(D.gotAway.over, inst, outcome) -- (the one that got away: its chase, its den)
 		if (inst.boss and inst.boss.own) or inst.measureHands then
 			pcall(D.classTrial.measure.free, inst) -- (nobody stays up in a pan, or without a move)
 		end
@@ -5628,6 +5633,9 @@ function Dungeon.install(L: any)
 		-- (the host's raid party comes in behind them)
 		if player == inst.host then
 			local hb = inst.hostLife and inst.hostLife.battle
+			if hb and inst.story then
+				pcall(D.gotAway.party, inst, hb)
+			end
 			-- (and the Hunters of your own guild you asked along: Games/BitLeveling/GuildPeople)
 			if hb and not inst.alliesIn then
 				pcall(D.bringRecruits, inst, hb)
@@ -6861,7 +6869,9 @@ function Dungeon.install(L: any)
 			tell(inst)
 		end
 		local boss = if room.isSide then nil else inst.boss
-		if boss and boss.room == room.index then
+		if boss and boss.ga then
+			D.gotAway.fight(inst, room, boss, now) -- (this life's own monster: server/HunterLive/GotAway)
+		elseif boss and boss.room == room.index then
 			local m = boss.m
 			local bossHp = hpOf(m)
 			D.rules.step(inst, room, now, dt)
@@ -8744,6 +8754,7 @@ function Dungeon.install(L: any)
 			if inst.goal and D.goals then
 				D.goals.tick(inst, now, dt)
 			end
+			pcall(D.gotAway.tick, inst, now)
 			if inst.show then
 				D.show.tick(inst, now, dt)
 			end
@@ -8865,7 +8876,7 @@ function Dungeon.install(L: any)
 				-- (a fork a split party took both ways of: the other side is fought too, and the
 				-- room isn't done till both sides are: GOING IN TOGETHER)
 				G.stepFork(inst, room, now, dt)
-				if stepActive(inst, room, now, dt) and not G.holdFork(inst, room, now) then
+				if stepActive(inst, room, now, dt) and not G.holdFork(inst, room, now) and not D.gotAway.holds(inst, room, now) then
 					roomDone(inst, room, now)
 				end
 			end
@@ -8893,6 +8904,10 @@ function Dungeon.install(L: any)
 		L = L, D = D, S = S, sim = sim, byPlayer = byPlayer, standing = standing, nameOf = nameOf, tell = tell, dress = G.dress, wasWalking = wasWalking, fall = D.fall,
 	})
 	D.roomDone = roomDone -- (the mod menu: server/AdminTools/Gates)
+	D.gotAway = require(script.Parent:WaitForChild("GotAway")).install({
+		D = D, L = L, S = S, sim = sim, HW = HW, Npcs = Npcs, Monsters = Monsters, Scaling = Scaling, BOSS_HP = BOSS_HP, BOSS_DMG = BOSS_DMG, spawnInto = spawnInto, standing = standing, hpOf = hpOf, tell = tell,
+		fxTo = fxTo, cineTo = cineTo, v3t = v3t, hold = hold, lookAt = lookAt, insideTele = insideTele, lookFor = lookFor, chest = spawnChest, crystals = rewardCrystals,
+	})
 	D.folder = folder
 	do
 		local ok, res = pcall(function()
