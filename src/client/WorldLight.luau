@@ -238,7 +238,21 @@ function WorldLight.smokeAt(folder: Instance?, pos: Vector3?): number
 	return most
 end
 
+-- (your own six wings are out: the light leans to dusk for as long; in a Gate only a breath of it. client/ArchFx)
+WorldLight.WINGS = { out = 0.85, inside = 0.3 }
+local winged = false
+function WorldLight.wings(on: boolean)
+	winged = on
+end
+local place: () -> any
 local function wanted(): any
+	local m = place()
+	if winged and m and not setHue and not setSky then
+		return Moods.wings(m, if dungeon or where == "home" or where == "hall" then WorldLight.WINGS.inside else WorldLight.WINGS.out)
+	end
+	return m
+end
+function place(): any
 	if setHue or setSky then
 		where = "dungeon:set"
 		return WorldLight.sceneMood()

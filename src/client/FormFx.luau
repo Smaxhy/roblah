@@ -844,6 +844,15 @@ end
 function ON.volley(d, ch, _root)
 	arch().volley(ch, d)
 end
+function ON.cut(d, ch, _root)
+	arch().cut(ch, d)
+end
+function ON.bud(d, ch, _root)
+	arch().bud(ch, d)
+	if mine(ch) then
+		fightLine({ title = "THE WINGS HOLD", sub = "Once in each form", color = Color3.fromRGB(255, 226, 150), hold = 1.8, rank = 2 })
+	end
+end
 -- they have just grown into one: a small coming of it, and the eyes open for a moment
 function ON.woke(d, ch, root)
 	local tier = math.clamp(tonumber(d.tier) or 0, 0, 3)
