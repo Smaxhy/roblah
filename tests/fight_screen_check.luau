@@ -135,6 +135,36 @@ local function body()
 			end
 			check(x >= 0 and x + wide <= lock, "at the left edge, clear of the thumb's buttons", x .. " to " .. x + wide .. ", LOCK begins at " .. lock)
 		end
+		-- (the first fight teaches one thing at a time, and the three buttons are never drawn twice)
+		local first: number?, tiles = 500, "none"
+		local fake = { clock = 0, comboName = { Text = "" }, lessonTop = function()
+			return first
+		end, setString = function(_, d: any)
+			tiles = if d then #d.steps else "none"
+		end }
+		Hud.start({ gui = sg, hud = function()
+			return fake
+		end, input = function()
+			return "keys"
+		end, known = function()
+			return false
+		end })
+		Hud.use(h.require(h.sharedRoot.Hunter.ComboStrings))
+		local function near(): boolean
+			for _ = 1, 4 do
+				wait(0.05)
+				Hud.step(true)
+			end
+			local f = sg.Strings:FindFirstChild("Lesson")
+			return f ~= nil and f.Visible
+		end
+		check(not near(), "it waits for the first fight's own lesson")
+		Hud.blow("LL", "sword", {}, 1, 0.1)
+		check(tiles == 2, "without it what you pressed stands under the count", tiles)
+		first = nil
+		check(near(), "and comes after it")
+		Hud.blow("LL", "sword", {}, 1, 0.1)
+		check(tiles == "none", "then only the lesson shows the buttons", tiles)
 		Hud.start({ gui = sg, hud = function() end, input = function()
 			return "keys"
 		end })

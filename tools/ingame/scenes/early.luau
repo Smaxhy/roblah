@@ -163,6 +163,12 @@ local function bot(o: any): (any, number, number) -> ()
 			end
 		else
 			local to, stop = goal(K, D, inst, at)
+			-- (what the game itself points at in this hall: the pup's mound, a ring to stand in)
+			local way = room.state == "active" and D.wayMark and D.wayMark.of(D, inst, K.me, room)
+			if way then
+				to, stop = Vector3.new(way.at[1], way.at[2], way.at[3]), 3
+				log(K, "follows the mark: " .. tostring(way.word))
+			end
 			if flat(to - at).Magnitude > stop then
 				K.act.move({ move = { to = to, stop = stop } })
 				K.act.look({ look = { at = to, pitch = -10, pace = 3 } })

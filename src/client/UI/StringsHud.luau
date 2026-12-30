@@ -306,7 +306,15 @@ function StringsHud.blow(node: string, family: string?, options: any?, left: num
 	arrange()
 	local hud = st.opts.hud and st.opts.hud()
 	local move = SM and SM.of(family)[node]
-	if hud then
+	if hud and st.lesson and st.lesson.Visible then
+		-- (the lesson beside you shows the same three buttons, larger: only what they made is named)
+		pcall(hud.setString, hud, nil)
+		if move and move.name and move.fin then
+			pcall(function()
+				hud.comboName.Text, hud.comboAt = string.upper(move.name), hud.clock
+			end)
+		end
+	elseif hud then
 		local head, list = parts(node)
 		local steps = {}
 		for _, input in list do
@@ -472,7 +480,13 @@ function StringsHud.step(near: boolean?)
 		if st.near then
 			st.nearAt = t
 		end
-		local on = not st.list and t - (st.nearAt or -10) < 2.5
+		-- (the first fight's own lesson comes first, UI/FirstTips: click, right click, dash. One thing at a time)
+		local fight = st.opts.hud and st.opts.hud()
+		local first = false
+		pcall(function()
+			first = fight ~= nil and fight.lessonTop ~= nil and fight.lessonTop() ~= nil
+		end)
+		local on = not st.list and not first and t - (st.nearAt or -10) < 2.5
 		lesson(on)
 		if on then
 			st.lessonFor = (st.lessonFor or 0) + since
