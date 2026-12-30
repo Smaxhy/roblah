@@ -27,8 +27,8 @@ local Carry = {}
 local LETTERS = { "E", "D", "C", "B", "A", "S" }
 
 -- your share of what the Gate pays (Hunter XP; the life's money from the raid), by how many ranks
--- over you it is. Always less than the same thing at your own rank would pay you
--- (tests/group_dungeon_check holds that, rank by rank).
+-- over you it is. Of Hunter XP always less than the same thing at your own rank would pay you
+-- (Hunter/Progression.carried; tests/group_dungeon_check holds that, rank by rank).
 Carry.SHARE = { 0.5, 0.35, 0.25, 0.2, 0.15 }
 -- your loot (chests, crystals, weapon caches) is worth what it would be at your own rank, times this
 Carry.LOOT = 0.75
@@ -114,7 +114,7 @@ end
 function Carry.words(own: any, gate: any, by: string?): string
 	local o, g = math.clamp(r(own), 1, 6), math.clamp(r(gate), 1, 6)
 	return string.format(
-		"You'll be carried%s: reduced rewards. A %s-rank Gate is over your %s-rank; you keep %d%% of what it pays, loot at your own rank's worth, and no Hunter Level up from it.",
+		"You'll be carried%s: reduced rewards. A %s-rank Gate is over your %s-rank; you keep %d%% of what it pays, less Hunter XP than at your own rank, loot at your own rank's worth, and no Hunter Level up from it.",
 		if by then " by " .. by else "",
 		LETTERS[g],
 		LETTERS[o],

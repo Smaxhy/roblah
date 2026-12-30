@@ -221,7 +221,7 @@ function GatePowers.install(H: any, X: any, S: any): any
 			end
 			relevel(r)
 		end
-		-- (a first Gate asks one thing at a time: its pick comes with its first cleared hall)
+		-- (a first Gate asks one thing at a time: its pick comes with a cleared hall)
 		if not inst.maiden and P.due(inst.rank, 0, #r.have) then
 			offer(player, r)
 		end
@@ -240,7 +240,8 @@ function GatePowers.install(H: any, X: any, S: any): any
 					count(player, "hunger", 0)
 				end
 				-- (a life's very first Gate gives one, once its first hall is behind them)
-				local enough = inst.maiden and #r.have >= 1
+				-- (where that hall opens a move and there is a stone one to try it on, the pick comes with the next)
+				local enough = inst.maiden and (#r.have >= 1 or inst.lesson and inst.powersCleared < 2)
 				if not enough and P.due(inst.rank, inst.powersCleared, #r.have + (if r.open then 1 else 0)) and #inst.rooms > (inst.at or 1) then
 					offer(player, r)
 				end
