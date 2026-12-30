@@ -2176,13 +2176,19 @@ function HunterLive.start(opts: any?)
 	local tabUi: { [string]: any } = {}
 	local chipUi: { [string]: any } = {}
 	local rebuild: () -> ()
+	-- (a phone has no Q: there the five places are 1 to 5, as they sit round the attack button)
+	local keyed = true
+	pcall(function()
+		local input = game:GetService("UserInputService")
+		keyed = input.KeyboardEnabled or not input.TouchEnabled
+	end)
 	for i, slot in Abilities.SLOTS do
 		local t = make("TextButton", { Name = "Slot_" .. slot, LayoutOrder = i, Size = UDim2.new(0.2, -7, 1, 0), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ClipsDescendants = true, Text = "", AutoButtonColor = false, ZIndex = 25 }, tabs)
 		make("UICorner", { CornerRadius = Theme.round(8) }, t)
 		local light = make("UIGradient", { Rotation = 90, Color = ColorSequence.new(C.panelHi, C.panelHi) }, t)
 		local st = make("UIStroke", { Color = C.stroke, Thickness = 1 }, t)
 		local mark = make("Frame", { Name = "Mark", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -7, 0, 7), Size = UDim2.fromOffset(26, 26), BackgroundTransparency = 1, ZIndex = 26 }, t)
-		local top = make("TextLabel", { Name = "Key", Position = UDim2.fromOffset(9, 5), Size = UDim2.new(1, -40, 0, 28), BackgroundTransparency = 1, Text = slot, TextColor3 = C.text, FontFace = F.title, TextSize = 22, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 26 }, t)
+		local top = make("TextLabel", { Name = "Key", Position = UDim2.fromOffset(9, 5), Size = UDim2.new(1, -40, 0, 28), BackgroundTransparency = 1, Text = if keyed then slot else tostring(i), TextColor3 = C.text, FontFace = F.title, TextSize = 22, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 26 }, t)
 		local cur = make("TextLabel", { Name = "Now", Position = UDim2.fromOffset(9, 34), Size = UDim2.new(1, -14, 0, 32), BackgroundTransparency = 1, Text = "", TextColor3 = C.sub, FontFace = F.uiBold, TextSize = 12, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 26 }, t)
 		require(script.Parent.UI.Motion).attach(t)
 		t.Activated:Connect(function()
@@ -2331,12 +2337,12 @@ function HunterLive.start(opts: any?)
 			end
 			return a.ab.name < b.ab.name
 		end)
-        footer.Text=string.format("%d moves for %s. Compare power, reach and MP.",#rows,pickSlot)
+        footer.Text=string.format("%d moves for %s. Compare power, reach and MP.",#rows,if keyed then pickSlot else "place "..tostring(table.find(Abilities.SLOTS,pickSlot) or 1))
 		-- (never a blank list: on its way, didn't come, or nothing fits)
 		if #rows == 0 then
 			local any = next(barState.unlocked or {}) ~= nil or next(barState.locked or {}) ~= nil
 			if any then
-				GuiKit.empty(list, if q ~= "" then "No move is called that." else "No moves of this kind for " .. pickSlot .. ".", 1, { "Show every move", function()
+				GuiKit.empty(list, if q ~= "" then "No move is called that." else if keyed then "No moves of this kind for " .. pickSlot .. "." else "No moves of this kind here.", 1, { "Show every move", function()
 					pickGroup = "all"
 					search.Text = ""
 					rebuild()
@@ -2360,7 +2366,7 @@ function HunterLive.start(opts: any?)
 			local equipped = barState.slots and barState.slots[pickSlot] == ab.id
 			local col = elColor(ab.element, "core")
 			require(script.Parent.UI.MoveRow).new({
-				parent = list, ab = ab, col = col, unlocked = r.unlocked, equipped = equipped, slot = pickSlot, why = r.why, order = i,
+				parent = list, ab = ab, col = col, unlocked = r.unlocked, equipped = equipped, slot = if keyed then pickSlot else nil, why = r.why, order = i,
 				letter = Abilities.TIER_LETTER[ab.tier], numbers = statLine(effMove(ab.id) or ab),
 				onUse = function()
 					if not equipped then

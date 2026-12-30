@@ -92,6 +92,7 @@ function BuildPanel.page(parent: Instance, o: any): any
 
 	local draw: () -> ()
 	local busy = false
+	local wayOpen = false -- (your class's own way: all of its words)
 	local did: string? = nil -- (what the last point did: one line over the stats)
 	-- (soft shapes the first time, the last numbers at once after that: Kit.ask)
 	local asking = Kit.ask({
@@ -159,9 +160,16 @@ function BuildPanel.page(parent: Instance, o: any): any
 			local f = card("ClassWay", false)
 			line(f, "Name", v.way.name, 1, C.accentHi, 15)
 			line(f, "Line", v.way.line, 2)
-			line(f, "Moves", v.moveLine or "", 3, C.sub)
-			line(f, "Mp", v.way.mp, 4, C.sub)
-			for i, s in v.way.steps or {} do
+			-- (one line says what it is; the rest is a press away, or the stats start under a wall of words)
+			Kit.button({ name = "WayMore", text = if wayOpen then "Less" else "How it works", plain = true, style = "secondary", size = UDim2.fromOffset(150, if narrow then 44 else 34), order = 20, textSize = 14, zIndex = Z + 3, parent = f, onClick = function()
+				wayOpen = not wayOpen
+				draw()
+			end })
+			if wayOpen then
+				line(f, "Moves", v.moveLine or "", 3, C.sub)
+				line(f, "Mp", v.way.mp, 4, C.sub)
+			end
+			for i, s in if wayOpen then v.way.steps or {} else {} do
 				line(f, "Step" .. i, s.name .. ". " .. (if s.on then s.line else "Comes at " .. (string.sub("EDCBAS", s.rank, s.rank)) .. " rank. " .. s.line), 4 + i, if s.on then C.text else C.faint, 12)
 			end
 		end
