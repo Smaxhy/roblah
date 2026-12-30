@@ -553,6 +553,7 @@ function KitFromData.build(kitName: string, opts: any?): (any, any)
 		report.failures[entry[1]] = why
 	end
 	local function place(entry: any, part: any, tris: number)
+		MeshTry.both(part)
 		part.Name = entry[1]
 		part.Anchored = true
 		part.CanCollide = false

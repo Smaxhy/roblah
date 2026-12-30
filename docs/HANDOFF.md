@@ -193,6 +193,7 @@ python3 tests/safety_scan.py src/shared/Games/BitLeveling   # must be 0 hits
 lune run tests/theme_check                                   # every colour, size and corner comes from UI/Theme
 python3 tests/kit_names_check.py                             # every model asked for by name is there
 python3 tests/wait_paths_check.py                            # no WaitForChild waits for something that never comes
+lune run tests/names_check                                   # no line asks for a name nobody made (a local used above the line that makes it)
 python3 tests/handler_names_check.py                         # no request and no mod menu row is made twice
 ```
 
@@ -2783,6 +2784,11 @@ times: it breaks in after a boss (E), leaves its marks and strikes (D), takes so
   too late. The trade: they walk free, and it is a little stronger in its den. Nobody is lost at E or D. Leave or fall in its den: come back.
 - **What it pays** (`GA.over`): a B-rank weapon with its name (`Hunter/GotAwayItems`, designs from `tools/blender/gotaway_arms.py`), an
   ordinary one of the life's own class if that one isn't, a thing for home (`Hunter/GotAwayThings`), a title for each of the three ends, a page.
+- **How dangerous it is, on the button**: `GA.threat` (GotAwayCards), by what was measured, not by the card battle's odds: a fair fight of that
+  rank reads HIGH, with help EVEN; one step for Easy or Extreme, for each rank over or under, for a weapon two grades under it.
+- **Measured on Medium**, a typical Hunter of that rank who gets out of a mark one time in three / two in three, in Health bars and
+  without a potion (all six classes): E at level 6 0.40 to 1.05 / 0.20 to 0.69 in its 40 seconds; D 0.24 to 0.57 / 0.09 to 0.34 in 20 to 34
+  seconds; C 0.80 to 1.44 / 0.47 to 1.20 in 48 to 103 seconds; its den (Fighter) 1.3 to 1.55 bars in about 170 seconds.
 - **On the screen**: films in `client/GotAwayScenes.luau`; `client/GotAwayFight.luau` locks on to it on a phone and sees through what stands
   between; the power cards wait (`PowerPick`, `away`). `boss.ask` is the line under its bar.
 - **Tests**: `got_away_check` (half a minute; `rules` for the first part alone). How hard it is: `tools/got_away_table <e|d|c|b> <who|all>

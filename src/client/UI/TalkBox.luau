@@ -3,7 +3,7 @@
 	next person of the life's main story, met where they stand: their name, their words, and the
 	answers a card would have, as buttons. Then what came of it, and one way on.
 
-		TalkBox.show(gui, call, toast, { key, name, title, text, face?, choices = { { i, label, hint, go } } })
+		TalkBox.show(gui, call, toast, { key, name, title, text, face?, choices = { { i, label, hint, go, shut } }, again?, shut? })
 			face = { look = a Hunter/Looks look } | { appearance = a relation's }: who is talking, beside
 			their words (what they wear out here is what they wear in the picture)
 		TalkBox.tell(gui, title, text)      what came of a story whose card came up out here (client/App)
@@ -73,7 +73,18 @@ local function faceOf(parent: Instance, who: any, z: number): Frame?
 end
 
 function TalkBox.show(gui: Instance, call: any, toast: any, d: any)
+	-- (shut: that talk is over, whoever ended it. Asked again while it is still up: it stays as it is)
+	local same = open ~= nil and d.key ~= nil and open.talk == d.key
+	if d.shut then
+		if same then
+			TalkBox.close()
+		end
+		return
+	elseif same and d.again then
+		return
+	end
 	local w = window(gui, d.name)
+	w.talk = d.key
 	local list = w.body
 	local z = list.ZIndex + 1
 	local function say(text: string, order: number)
@@ -92,9 +103,16 @@ function TalkBox.show(gui: Instance, call: any, toast: any, d: any)
 			return
 		end
 		busy = true
+		-- (a film comes of this one: the way is clear before it starts)
+		if c.shut then
+			TalkBox.close()
+		end
 		local r = call("lifeTalk", { key = d.key, n = c.i })
 		busy = false
 		if open ~= w then
+			if c.shut and type(r) == "table" and not r.ok and r.error then
+				toast(r.error, C.crimsonHi)
+			end
 			return
 		end
 		if type(r) ~= "table" or not r.ok then

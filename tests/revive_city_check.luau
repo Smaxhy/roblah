@@ -324,7 +324,22 @@ Rig.run("revive_city_check", { maxSeconds = 3000, civilians = 3, hunters = { { "
 		falls(noa)
 		t.wait(0.3)
 		check(r.knocked ~= nil and Downed.marks[noa.p] ~= nil, way .. ": Noa and Baek are down")
-		mina.session.taste = { id = id, more = 1, untilT = os.clock() + 60 }
+		-- (any move, as the mod menu gives one: AdminTools/Fight)
+		local testing = S.testing
+		S.testing = setmetatable({ try = function(p: any): any
+			return if p == mina.p then ab else testing and testing.try(p) or nil
+		end, mana = function(p: any): boolean
+			return p == mina.p
+		end }, { __index = testing or {
+			struck = function(_: any, amount: number): number
+				return amount
+			end,
+			cd = function(_: any, seconds: number): number
+				return seconds
+			end,
+			area = function() end,
+			dealt = function() end,
+		} })
 		local errors = #h.errors
 		event_:Fire(mina.p, "skill", { slot = "G" })
 		for i = 1, 40 do
@@ -339,7 +354,7 @@ Rig.run("revive_city_check", { maxSeconds = 3000, civilians = 3, hunters = { { "
 		check(hum(noa).Health > 0 and noa.life.alive, way .. ": " .. ab.name .. " gets Noa up")
 		check(r.knocked == nil and r.hum.Health > 1, way .. ": and Baek")
 		check(#h.errors == errors, way .. ": and nothing breaks", h.errors[#h.errors])
-		mina.session.taste = nil
+		S.testing = testing
 		t.wait((ab.cooldown or 60) + 5) -- (till its key is ready again)
 	end
 	ab.play = play

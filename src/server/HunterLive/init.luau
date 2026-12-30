@@ -698,12 +698,7 @@ function HunterLive.install(S)
 	local function barOf(session: any, life: any, class: string?): { [string]: string }
 		local saved = session and type(session.profile.Data.hlBar) == "table" and session.profile.Data.hlBar or nil
 		if Up and Up.crowns then saved=Up.crowns.bar(session,life) or saved end
-        local out = Abilities.resolveBar(class, saved, traitSet(life, session), rankOf(session), familyOf(life))
-		-- (the first Gate's boss: their Ultimate, once, before its level: DungeonFirst.TASTE)
-		if session and session.taste and session.taste.untilT > os.clock() then
-			out.G = session.taste.id
-		end
-		return out
+        return Abilities.resolveBar(class, saved, traitSet(life, session), rankOf(session), familyOf(life))
 	end
 	-- may this class ever see a move (its own; an art of its class; a school or craft move whose skill it can learn)?
 	local function visibleTo(ab: any, class: string, set: { [string]: boolean }): boolean
@@ -1649,7 +1644,7 @@ function HunterLive.install(S)
 	local function gearKeyOf(session: any): string
 		local life = lifeOf(session)
 		local gear = life and life.gear
-		return table.concat({ tostring(gear and gear.weapon), tostring(classOf(life)), tostring(rankOf(session)), tostring(life and life.age), tostring(session.taste and session.taste.untilT > os.clock()), tostring(Progression.levelOf((session.profile.Data.hlProg or {}).xp or 0)), Abilities.openKey((session.profile.Data.hlProg or {}).open) }, "|")
+		return table.concat({ tostring(gear and gear.weapon), tostring(classOf(life)), tostring(rankOf(session)), tostring(life and life.age), tostring(Progression.levelOf((session.profile.Data.hlProg or {}).xp or 0)), Abilities.openKey((session.profile.Data.hlProg or {}).open) }, "|")
 	end
 	-- (a ride: how much faster the life's bike, car or helicopter takes it round the walked city,
 	-- Games/BitLeveling/Gear citySpeed; never in a Gate or the sparring hall)
@@ -2088,6 +2083,7 @@ function HunterLive.install(S)
 			dress = dress } -- (what it wears: PW.redress)
 		model:SetAttribute("Dodges", dodgeMax)
 		model:SetAttribute("DodgeMax", dodgeMax)
+		;(require(script.DungeonFirst) :: any).mark(HW, life, rankOf(session), model) -- (their first Gates: a screen with less on it)
 		-- (a class upgrade: a faster sprint)
 		if Up then
 			walking[player].sprintMul = 1.48 + 0.08 * Up.tierOf(session)
@@ -3946,8 +3942,7 @@ function HunterLive.install(S)
 		local set = traitSet(life, session)
 		local equipped=barOf(session,life,class)
 		local id=equipped[slot]
-		local taste = if slot == "G" and session.taste and session.taste.untilT > now0 then session.taste else nil
-		local tried = S.testing and S.testing.try(player) or taste and Abilities.byId[taste.id] -- (the mod menu: any move, once)
+		local tried = S.testing and S.testing.try(player) -- (the mod menu: any move, once)
 		local ab = tried or id and Abilities.byId[id]
 		-- (buffs) a weapon art needs its family in hand
 		if not ab then
@@ -4011,11 +4006,6 @@ function HunterLive.install(S)
 				end
 			end
 		end
-		if taste then
-			ab = table.clone(ab)
-			ab.mana, ab.mult = 0, (ab.mult or 0) * taste.more
-			ab.raw = ab.raw and ab.raw * taste.more -- (what a hit is reckoned from, where the move has it)
-		end
 		-- (a full bar always casts it, however dear: nothing asks more than most of a bar)
 		if ab.mana > mana.max * Abilities.MANA.bar then
 			ab = table.clone(ab)
@@ -4037,14 +4027,6 @@ function HunterLive.install(S)
 				deny(player, "mp", string.format("That needs %d MP. The last blow of a string gives MP.", ab.mana))
 				return
 			end
-		end
-		if taste then
-			session.taste = nil -- (used: the slot closes again till its Gate)
-			task.delay(3, function()
-				if player.Parent then
-					event:FireClient(player, { fx = "story", who = "", line = taste.after, tone = "info" })
-				end
-			end)
 		end
 		mana.cur -= ab.mana
 		showMana(player, session)
@@ -4982,28 +4964,6 @@ function HunterLive.install(S)
 						end
 					end,
 				},
-				-- (an Ultimate before its Gate, once: DungeonFirst.TASTE. nil: it's over. true: they have it)
-				taste = function(player: Player, by: any?): boolean
-					local session = S.sessions[player]
-					local life = session and lifeOf(session)
-					if not session or not by then
-						if session then
-							session.taste = nil
-						end
-						return false
-					end
-					local class = classOf(life)
-					local id = class and by.moves[class]
-					if not id or not Abilities.byId[id] or barOf(session, life, class).G then
-						return false -- (they have their own already)
-					end
-					session.taste = { id = id, untilT = os.clock() + by.secs, more = by.more, after = by.after }
-					if cools[player] then
-						cools[player].G = nil
-					end
-					refreshGear(player, session)
-					return true
-				end,
 				-- (a hall is cleared: a quicker run to the next, over as something wakes: 0 seconds)
 				rush = function(player: Player, mult: number, secs: number)
 					local w = walking[player]

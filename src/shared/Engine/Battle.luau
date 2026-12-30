@@ -426,6 +426,19 @@ local function enterStage(sim: any, b: any, rng: any, first: boolean?)
 	end
 end
 
+-- a door nobody dies behind (`safe` on the story Gate's or the practice Gate's own row)
+function Battle.isSafe(sim: any, story: any): boolean
+	if type(story) ~= "string" then
+		return false
+	end
+	for _, doors in { sim.pack.storyDungeons or {}, sim.pack.practiceGates or {} } do
+		if doors[story] and doors[story].safe == true then
+			return true
+		end
+	end
+	return false
+end
+
 function Battle.begin(sim: any, life: any, bossId: string, origin: any): (any, string?)
 	local def = Battle.def(sim, bossId)
 	if not def then
@@ -441,6 +454,7 @@ function Battle.begin(sim: any, life: any, bossId: string, origin: any): (any, s
 		title = origin.title,
 		-- (a story Gate: pack.storyDungeons[story] says what the walked dungeon is, and what's said in it)
 		story = origin.story,
+		safe = Battle.isSafe(sim, origin.story) or nil,
 		hp = def.hp,
 		maxHp = def.hp,
 		phase = 1,
@@ -554,7 +568,9 @@ local function blow(life, statKey: string, won: boolean, unopposed: boolean, ste
 	return math.max(0, d)
 end
 
-local function hurt(sim, life, report, amount: number, cause: string, condition: string?, rng)
+-- (b.safe: a rank exam, a class trial, a practice Gate, a story's own door. Whoever would fall in there is pulled out
+-- alive, as in the walked one: they are out of the fight, and that's all)
+local function hurt(sim, life, report, amount: number, cause: string, condition: string?, rng, b: any?, f: any?)
 	if amount <= 0 or not life.alive then
 		return 0
 	end
@@ -564,7 +580,12 @@ local function hurt(sim, life, report, amount: number, cause: string, condition:
 	if condition and sim.pack.conditions and sim.pack.conditions[condition] and Rng.chance(rng, 0.35) then
 		result.condition = condition
 	end
+	local safe = b ~= nil and b.safe == true
+	result.mercy = safe or nil
 	Effects.apply(sim, life, result, report)
+	if safe and f and life.alive and (life.stats[sim.vital] or 0) <= 1 then
+		f.down = true
+	end
 	return math.max(0, before - (life.stats[sim.vital] or 0))
 end
 
@@ -734,7 +755,7 @@ function Battle.resolve(sim: any, hostLife: any, lives: any, into: any?): (any, 
 			struck[f.key] = true
 			if aimed and not act.clean then
 				local dealt = math.floor((move.power + phasePower) * 0.5)
-				entry.taken = hurt(sim, life, report, dealt, def.cause or ("Killed by " .. def.name), nil, rng)
+				entry.taken = hurt(sim, life, report, dealt, def.cause or ("Killed by " .. def.name), nil, rng, b, f)
 			end
 			addLog(b, f.name .. " gets out.", "muted")
 		elseif act.action == "recover" then
@@ -880,7 +901,7 @@ function Battle.resolve(sim: any, hostLife: any, lives: any, into: any?): (any, 
 			if f.guard then
 				dmg = math.ceil(dmg * 0.4)
 			end
-			local taken = hurt(sim, life, reportOf(f.key), dmg, def.cause or ("Killed by " .. def.name), move.condition, rng)
+			local taken = hurt(sim, life, reportOf(f.key), dmg, def.cause or ("Killed by " .. def.name), move.condition, rng, b, f)
 			f.taken += taken
 			for _, e in turn.entries do
 				if e.key == f.key then
@@ -888,9 +909,9 @@ function Battle.resolve(sim: any, hostLife: any, lives: any, into: any?): (any, 
 				end
 			end
 			addLog(b, def.name .. ": " .. (move.text or move.name) .. " (" .. taken .. " to " .. f.name .. ").", "danger")
-			if not life.alive then
+			if not life.alive or f.down then
 				f.down = true
-				addLog(b, f.name .. " goes down.", "danger")
+				addLog(b, f.name .. (if life.alive then " is pulled out." else " goes down."), "danger")
 			end
 		end
 	end
@@ -1325,7 +1346,7 @@ function Battle.settleGame(sim: any, hostLife: any, lives: any, reports: any): a
 					local hp = life.stats[sim.vital] or 0
 					local amount = math.min(math.floor(sim:maxHealthOf(life) * fail.hurt + 0.5), hp - 1)
 					reports[f.key] = reports[f.key] or sim.newReport()
-					f.taken += hurt(sim, life, reports[f.key], amount, def.cause or ("Killed by " .. def.name), nil, hostLife)
+					f.taken += hurt(sim, life, reports[f.key], amount, def.cause or ("Killed by " .. def.name), nil, hostLife, b)
 				end
 			end
 		elseif fail.fury then
@@ -1422,7 +1443,7 @@ local function resolveTurns(sim: any, hostLife: any, lives: any, into: any?): (a
 			struck[f.key] = true
 			if aimed and not act.clean then
 				local dealt = math.floor(((move.power or 8) + phasePower) * 0.5)
-				entry.taken = hurt(sim, life, report, dealt, def.cause or ("Killed by " .. def.name), nil, rng)
+				entry.taken = hurt(sim, life, report, dealt, def.cause or ("Killed by " .. def.name), nil, rng, b, f)
 			end
 			addLog(b, f.name .. " pulls out.", "muted")
 		elseif act.action == "potion" then
@@ -1678,7 +1699,7 @@ local function resolveTurns(sim: any, hostLife: any, lives: any, into: any?): (a
 				if f.shield then
 					dmg = math.ceil(dmg * f.shield)
 				end
-				local taken = hurt(sim, life, reportOf(f.key), dmg, def.cause or ("Killed by " .. def.name), move.condition, rng)
+				local taken = hurt(sim, life, reportOf(f.key), dmg, def.cause or ("Killed by " .. def.name), move.condition, rng, b, f)
 				f.taken += taken
 				for _, e in turn.entries do
 					if e.key == f.key then
@@ -1686,9 +1707,9 @@ local function resolveTurns(sim: any, hostLife: any, lives: any, into: any?): (a
 					end
 				end
 				addLog(b, def.name .. ": " .. (move.name or "a blow") .. " (" .. taken .. " to " .. f.name .. ").", "danger")
-				if not life.alive then
+				if not life.alive or f.down then
 					f.down = true
-					addLog(b, f.name .. " goes down.", "danger")
+					addLog(b, f.name .. (if life.alive then " is pulled out." else " goes down."), "danger")
 				end
 			end
 		end
@@ -1968,6 +1989,11 @@ function Battle.finish(sim: any, hostLife: any, lives: any, outcome: string, rep
 	-- (whoever left it early has had their part: Battle.part)
 	lives = table.clone(lives)
 	for _, f in b.fighters do
+		-- (pulled out of a safe Gate: the healers see to them before they walk home)
+		local pulled = b.safe and f.down and lives[f.key]
+		if pulled and pulled.alive and type(pulled.stats[sim.vital]) == "number" then
+			pulled.stats[sim.vital] = math.max(pulled.stats[sim.vital], math.floor(sim:maxHealthOf(pulled) * 0.15))
+		end
 		if f.settled then
 			lives[f.key] = nil
 		end
@@ -2367,6 +2393,12 @@ function Battle.threat(odds: number): any
 		end
 	end
 	return { level = 5, word = "Hopeless", line = THREAT[5][3], odds = odds }
+end
+
+-- (a level said straight out: a fight somebody measured, not one that is reckoned from the card's own numbers)
+function Battle.threatAt(level: number): any
+	local n = math.clamp(math.floor(level + 0.5), 1, #THREAT)
+	return { level = n, word = THREAT[n][2], line = THREAT[n][3] }
 end
 
 function Battle.checkpointLine(b: any, def: any): string

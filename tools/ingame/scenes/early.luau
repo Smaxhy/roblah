@@ -2,7 +2,7 @@
 	THE FIRST TWENTY MINUTES, played by somebody who has never seen the game: put down where NEXT GOAL puts them, up to
 	the Gate, in, every hall to the boss, its chest, the plate at the end. Pictures four a second (fps): it is looked at,
 	not filmed. The one who plays walks, swings, uses a move when it is there, drinks when hurt, and does what the
-	screen says; it dodges nothing.
+	screen says; it steps off the red about every third time.
 
 		DEVICE=phone EVENTS=1 RIG_REAL=1 lune run tools/ingame/play early_gate1 OUTDIR
 ]]
@@ -94,7 +94,7 @@ local function bot(o: any): (any, number, number) -> ()
 				if far > 11 then
 					log(K, "walks to the Gate")
 					K.act.move({ move = { to = best, stop = 9 } })
-					K.act.look({ look = { at = best, pitch = -11, pace = 3 } })
+					K.act.look({ look = { at = best, pitch = -16, pace = 3 } })
 				elseif t > (K.knock or 0) then
 					K.knock = t + 9
 					log(K, "holds E at the Gate")
@@ -114,7 +114,7 @@ local function bot(o: any): (any, number, number) -> ()
 				if flat(p - at).Magnitude > 8 then
 					log(K, "to the boss's chest")
 					K.act.move({ move = { to = p, stop = 6 } })
-					K.act.look({ look = { at = p, pitch = -12, pace = 3 } })
+					K.act.look({ look = { at = p, pitch = -18, pace = 3 } })
 				else
 					log(K, "opens the chest")
 					K.act.stop()
@@ -131,6 +131,16 @@ local function bot(o: any): (any, number, number) -> ()
 			K.wasState, K.wasAt = room.state, inst.at
 			log(K, string.format("hall %d of %d (%s%s): %s", inst.at, #inst.rooms, room.kind, if room.event then ", " .. room.event else "", tostring(room.state)))
 		end
+		-- three cards to pick from: read, then the first
+		local powers = K.HL.power and K.HL.power.powers
+		if look and powers and (powers.view(K.me) or {}).open then
+			K.cardsAt = K.cardsAt or t
+			if t - K.cardsAt > 3 then
+				K.cardsAt = nil
+				log(K, "picks a power")
+				powers.pick(K.me, 1)
+			end
+		end
 		local hum = K.me.Character:FindFirstChildOfClass("Humanoid")
 		if hum.Health > 0 and hum.Health < hum.MaxHealth * 0.4 and t > (K.drank or 0) then
 			K.drank = t + 6
@@ -145,7 +155,26 @@ local function bot(o: any): (any, number, number) -> ()
 		end
 		if foe then
 			local reach = (if o.far then 20 else 5) + (foe.m.def and foe.m.def.size or 1)
-			K.act.look({ look = { at = foe.at, pitch = -12, pace = 4 } })
+			K.act.look({ look = { at = foe.at, pitch = -18, pace = 4 } })
+			-- (the boss stumbles, and the screen says E: a moment to read it. Red at their feet: they dash off it now and then)
+			local st = inst.stumble
+			if st and not st.took[K.me] and t < (K.stood or t) + 6 then
+				K.stood = K.stood or t
+				if t > K.stood + 1.2 and t > (K.tryAt or 0) then
+					K.tryAt = t + 1.5
+					log(K, "it stumbles: presses E")
+					K.press("E")
+				end
+			end
+			local red = K.h.require(K.h.clientRoot.CombatWorld).markNear(at, 0)
+			if red and not K.red then
+				K.reds = (K.reds or 0) + 1
+				if K.reds % 3 == 2 then
+					log(K, "red at their feet: dashes")
+					K.press("LeftShift")
+				end
+			end
+			K.red = red
 			if foe.far > reach then
 				K.act.move({ move = { to = foe.at, stop = reach - 1.5 } })
 			else
@@ -163,15 +192,43 @@ local function bot(o: any): (any, number, number) -> ()
 			end
 		else
 			local to, stop = goal(K, D, inst, at)
-			-- (what the game itself points at in this hall: the pup's mound, a ring to stand in)
+			-- (what the game itself points at: a stone one to try a new move on, the pup's mound, a ring to stand in)
+			local les = inst.lesson
+			local stone = les and les.stone and les.who[K.me] and les.stone
+			if stone and room.state ~= "active" then
+				to, stop = Vector3.new(stone.at.X, stone.at.Y, stone.at.Z), 7
+				log(K, "goes to the stone one for " .. les.who[K.me])
+				if flat(to - at).Magnitude < 9 and t > (K.tryAt or 0) then
+					K.tryAt = t + 2.5
+					log(K, "presses " .. les.who[K.me])
+					K.press(les.who[K.me])
+				end
+			end
 			local way = room.state == "active" and D.wayMark and D.wayMark.of(D, inst, K.me, room)
-			if way then
+			if way and way.at then
 				to, stop = Vector3.new(way.at[1], way.at[2], way.at[3]), 3
 				log(K, "follows the mark: " .. tostring(way.word))
 			end
-			if flat(to - at).Magnitude > stop then
+			local task = room.state == "active" and room.task
+			if task and not task.over and not way then
+				if task.stones and task.order then
+					-- (the stones in the order they lit)
+					local s = task.stones[task.order[task.at + 1]]
+					if s then
+						to, stop = Vector3.new(s.at.X, s.at.Y, s.at.Z), 2
+						log(K, "steps on stone " .. (task.at + 1))
+					end
+				elseif task.piles and task.taken > 0 then
+					to, stop = Vector3.new(task.to.X, task.to.Y, task.to.Z), 3
+					log(K, "leaves with what they took")
+				end
+			end
+			if K.round and t < K.roundTill then
+				-- (round what stands in the way, a desk, a pillar: as anybody would)
+				K.act.move({ move = { to = K.round, stop = 0.5 } })
+			elseif flat(to - at).Magnitude > stop then
 				K.act.move({ move = { to = to, stop = stop } })
-				K.act.look({ look = { at = to, pitch = -10, pace = 3 } })
+				K.act.look({ look = { at = to, pitch = -16, pace = 3 } })
 			else
 				K.act.stop()
 			end
@@ -181,8 +238,16 @@ local function bot(o: any): (any, number, number) -> ()
 				if K.stuck > 0.7 then
 					K.stuck = 0
 					K.press("Space")
+					local way = flat(to - at).Unit
+					K.hand = -(K.hand or 1)
+					K.tries = (K.tries or 0) + 1
+					K.round = at + Vector3.new(-way.Z, 0, way.X) * K.hand * (7 + 3 * K.tries) + way * -2
+					K.roundTill = t + 0.5 + 0.25 * math.min(6, K.tries)
 				end
 			end
+		end
+		if K.last and flat(at - K.last).Magnitude > 0.05 and not (K.roundTill and t < K.roundTill + 1) then
+			K.tries = 0
 		end
 		K.last = at
 	end
@@ -200,10 +265,10 @@ end
 
 -- the first Gate, all of it, from the street
 O.early_gate1 = {
-	seconds = 170, fps = 4, seed = 4, warm = 0.5,
+	seconds = 115, fps = 4, seed = 4, warm = 0.5,
 	hunter = { first = "Remy", class = "fighter", preset = "start", age = 12, tips = true },
 	place = { setup = street },
-	camera = { zoom = 14, pitch = -11 },
+	camera = { zoom = 14, pitch = -16 },
 	timeline = {},
 	step = bot({}),
 }
@@ -212,7 +277,7 @@ O.early_mage = {
 	seconds = 170, fps = 4, seed = 9, warm = 0.5,
 	hunter = { first = "Isha", class = "mage", preset = "start", gender = "f", age = 13, tips = true },
 	place = { setup = street },
-	camera = { zoom = 14, pitch = -11 },
+	camera = { zoom = 14, pitch = -16 },
 	timeline = {},
 	step = bot({ far = true }),
 }
@@ -226,11 +291,21 @@ for n = 2, 3 do
 				local HW = K.h.require(K.h.sharedRoot.Engine.HunterWorld)
 				local c = HW.state(K.life).counts
 				c.raids, c.won = n - 1, n - 1
+				-- (what those Gates gave: the moves they opened, a few levels, the hall made for the last move still owed)
+				local prog = K.S.HunterLive.progress
+				local st = prog.stateOf(K.session)
+				st.stats = st.stats or {}
+				st.stats.gates = n - 1
+				prog.grant(K.me, K.session, K.h.require(K.h.sharedRoot.Hunter.Progression).totalFor(n + 1), "kill")
+				for k = 1, n - 1 do
+					prog.openSlot(K.me, K.session, ({ "E", "R" })[k])
+				end
+				HW.state(K.life).slotHall = ({ "E", "R" })[n - 1]
 				K.life.flags["hw_e_win"] = true
 				street(K)
 			end,
 		},
-		camera = { zoom = 14, pitch = -11 },
+		camera = { zoom = 14, pitch = -16 },
 		timeline = {},
 		step = bot({ far = n == 3 }),
 	}
@@ -256,37 +331,32 @@ O.early_exam = {
 			h.wait(1)
 		end,
 	},
-	camera = { zoom = 14, pitch = -11 },
+	camera = { zoom = 14, pitch = -16 },
 	timeline = {},
 	step = bot({ press = { "GO IN", "START" } }),
 }
--- from the life's own screen: NEXT GOAL is pressed, and what comes of it
+-- the street, by somebody who doesn't go in: put down where NEXT GOAL puts them, a look round, a walk away and back
 O.early_walk = {
-	seconds = 40, fps = 4, seed = 4, warm = 0.5,
+	seconds = 44, fps = 4, seed = 4, warm = 0.5,
 	hunter = { first = "Remy", class = "fighter", preset = "start", age = 12, tips = true },
-	camera = { zoom = 14, pitch = -11 },
+	place = { setup = street },
+	camera = { zoom = 14, pitch = -16 },
 	timeline = {},
 	step = function(K: any, t: number)
 		K.now = t
-		if t > 0.3 and not K.home then
-			K.home = true
-			K.h.vtask.spawn(function()
-				local r = K.h.call("hwWalk", { on = false })
-				print("  back to the life:", r and r.ok, r and r.error)
-			end)
+		local r = K.body()
+		if t < 0 or not r then
+			return
 		end
-		if t > 3 and not K.asked and t > (K.tryAt or 0) then
-			K.tryAt = t + 1
-			local b = K.button("Clear your first Gate") or K.button("NEXT GOAL")
-			log(K, if b then "presses NEXT GOAL" else "finds no NEXT GOAL")
-			if b then
-				K.asked = true
-				K.tap(b)
-			end
-		end
-		-- (then it stands there and looks around: what is told, and what happens around it)
-		if K.asked and t > 12 and t < 12.3 then
-			K.act.look({ look = { yaw = 90, pace = 1 } })
+		K.from = K.from or r.CFrame.Position
+		K.ahead = K.ahead or flat(r.CFrame.LookVector).Unit
+		if t < 8 then
+			K.act.look({ look = { yaw = t * 45, pitch = -10, pace = 3 } })
+		else
+			local to = K.from - K.ahead * (if t < 26 then 130 else 0)
+			K.act.move({ move = { to = to, stop = 3 } })
+			K.act.look({ look = { at = to, pitch = -14, pace = 3 } })
+			log(K, if t < 26 then "walks away down the street" else "walks back")
 		end
 	end,
 }

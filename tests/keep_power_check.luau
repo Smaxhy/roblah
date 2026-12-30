@@ -199,10 +199,10 @@ do
 	check(got > 0, string.format("Long Arm works at half: the foe beside takes %d of a blow of 1,000", got))
 	-- a life's first Gate asks one thing at a time
 	local first = gate()
-	first.maiden = true
+	first.maiden, first.fresh, first.powers = true, 1, nil -- (as Dungeon makes it: DungeonFirst.FROM)
 	G.stop(player)
 	G.start(first, player)
-	check(#G.view(player).have == 0, "a life's very first Gate starts plain")
+	check(G.view(player) == nil, "a life's very first Gate has no powers in it at all")
 	G.stop(player)
 	local list = K.list(session)
 	check(#list.have == 2 and list.have[1].name == P.byId.wide.name and type(list.have[1].words) == "string", "the stats page names them")

@@ -510,6 +510,9 @@ end
 -- (RIG_REAL: what grows with its content is as tall as that, `needs` below; it was as tall as its Size says,
 -- so a window made to fit had no height at all here)
 local grown: any = nil
+-- (and what stands in a list stands where the list puts it, `lined` below: every child of a row was at the
+-- row's own corner, so a sign that points at one key pointed at the bottom left of the screen)
+local lined: any = nil
 local function absRect(real, depth: number?)
 	depth = (depth or 0) + 1
 	if depth > 64 then
@@ -561,6 +564,12 @@ local function absRect(real, depth: number?)
 	local ax = px + pos.X.Scale * pw + pos.X.Offset * ps
 	local ay = py + pos.Y.Scale * ph + pos.Y.Offset * ps
 	local w, h = bw * own, bh * own
+	if Harness.net.real and lined then
+		local lx, ly = lined(real, parent, pw, ph, ps)
+		if lx then
+			return px + lx, py + ly :: number, w, h, ps * own
+		end
+	end
 	return ax - anchor.X * w, ay - anchor.Y * h, w, h, ps * own
 end
 
@@ -717,6 +726,67 @@ grown = function(real, w: number, h: number, pw: number, ph: number, ps: number)
 		end
 	end
 	return math.max(w, r[1] * ps), math.max(h, r[2] * ps)
+end
+-- (where a list puts each of what it holds: in order, with its gaps, from the side it is lined up to. One that
+-- wraps, or that scrolls, is left as it was)
+local lines: { [any]: any }, linesAt = {}, -1
+lined = function(real, parent, pw: number, ph: number, ps: number): (number?, number?)
+	if ps <= 0 or not real.Visible or parent:IsA("ScrollingFrame") then
+		return nil, nil
+	end
+	local list = parent:FindFirstChildOfClass("UIListLayout")
+	if not list then
+		return nil, nil
+	end
+	if linesAt ~= frameNo then
+		lines, linesAt = {}, frameNo
+	end
+	local k = keyOf(parent)
+	local line = lines[k]
+	if line == nil then
+		local along = string.find(tostring(list.FillDirection), "Horizontal") ~= nil
+		if along and readOr(list, "Wraps", false) then
+			lines[k] = false
+			return nil, nil
+		end
+		line = {}
+		lines[k] = line
+		local kids = {}
+		for i, c in parent:GetChildren() do
+			if c:IsA("GuiObject") and c.Visible then
+				local ok, cw, ch = pcall(needs, c, pw / ps, ph / ps, 1)
+				table.insert(kids, { key = keyOf(c), name = c.Name, order = c.LayoutOrder, i = i, w = if ok then cw else 0, h = if ok then ch else 0 })
+			end
+		end
+		local byName = string.find(tostring(list.SortOrder), "Name") ~= nil
+		table.sort(kids, function(a, b)
+			if byName and a.name ~= b.name then
+				return a.name < b.name
+			elseif not byName and a.order ~= b.order then
+				return a.order < b.order
+			end
+			return a.i < b.i
+		end)
+		local gap = list.Padding.Offset + list.Padding.Scale * (if along then pw else ph) / ps
+		local sum = math.max(0, #kids - 1) * gap
+		for _, c in kids do
+			sum += if along then c.w else c.h
+		end
+		local function share(alignment: string, room: number, own: number): number
+			return if string.find(alignment, "Center") then (room - own) / 2 elseif string.find(alignment, "Right") or string.find(alignment, "Bottom") then room - own else 0
+		end
+		local across, down = tostring(list.HorizontalAlignment), tostring(list.VerticalAlignment)
+		local at = if along then share(across, pw / ps, sum) else share(down, ph / ps, sum)
+		for _, c in kids do
+			line[c.key] = if along then { at, share(down, ph / ps, c.h) } else { share(across, pw / ps, c.w), at }
+			at += gap + (if along then c.w else c.h)
+		end
+	end
+	local own = line and line[keyOf(real)]
+	if not own then
+		return nil, nil
+	end
+	return own[1] * ps, own[2] * ps
 end
 -- (a layout's content, or a scrolling page's canvas, in real pixels)
 local function contentSize(real, canvas: boolean?): (number, number)
