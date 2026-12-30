@@ -29,7 +29,7 @@ W.HANDS = {
 	ranger = { blow = { 0.92, 1, 1, 1, 1, 1 }, move = { 1.15, 1.2, 1, 1.15, 0.9, 0.95 } },
 	tanker = { blow = { 1.01, 1.12, 1.05, 1.01, 1.1, 1.01 }, move = { 1.6, 1.85, 1.85, 1.75, 1.55, 1.4 } },
 	mage = { blow = 0.82, move = { 1.5, 1.15, 0.87, 0.78, 0.71, 0.68 } },
-	healer = { blow = { 1, 1, 1.1, 1.3, 1.1, 1.1 }, move = { 1.05, 1.4, 1.3, 1.15, 1.65, 1 } },
+	healer = { blow = { 1, 1, 1.1, 1.3, 1.1, 1.1 }, move = { 1.05, 1.55, 1.3, 1.15, 1.65, 1 } },
 } :: { [string]: any }
 function W.hands(class: string?, kind: string, rank: number?): number
 	local h: any = class and W.HANDS[class]
