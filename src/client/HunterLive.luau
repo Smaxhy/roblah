@@ -1716,7 +1716,7 @@ function HunterLive.start(opts: any?)
 		end
 		local ab = slotMove(slot)
 		if not ab then
-			local opens = barState.opens and barState.opens[slot]
+			local opens = hud:opensAt(slot)
 			nudge("empty" .. slot, if opens then (if hud.touch then (string.gsub(Abilities.opensLine(slot, opens), " %(%u%)", "")) else Abilities.opensLine(slot, opens)) else string.format("Nothing on %s yet. Press K (or SKILLS) to pick a move for it.", slot))
 			return
 		end

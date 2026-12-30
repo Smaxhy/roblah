@@ -1148,9 +1148,11 @@ World.Rig.run(h, function()
 		end
 	end)
 	rec0 = start
-	while World.now() < start + seconds do
+	-- (K.enough: the scene has nothing more to show, or whoever plays it got stuck)
+	while World.now() < start + seconds and not K.enough do
 		h.wait(0.25)
 	end
+	seconds = math.min(seconds, World.now() - start)
 end, nil, 900)
 if not rec0 then
 	for _, e in h.errors do
