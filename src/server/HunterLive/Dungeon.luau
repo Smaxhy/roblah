@@ -5221,6 +5221,17 @@ function Dungeon.install(L: any)
 				end
 			end
 		end
+		-- (a move that opens in this Gate, and the hall made for it: server/HunterLive/DungeonLesson. A drill, a trial
+		-- and a Double Dungeon open none: the next Gate does)
+		if raid and D.turns and L.lesson and kind ~= "red" and kind ~= "double" and not (b.practice or inst.practice) and not (story and story.trial) and not D.forceTurn then
+			local ok, err = pcall(function()
+				local gw = HW.state(life)
+				gw.slotHall = Dungeon.Turns.Lesson.assign(inst, { due = L.lesson.due(life), owed = gw.slotHall })
+			end)
+			if not ok then
+				warn("[Dungeon] no move to learn in this Gate: " .. tostring(err))
+			end
+		end
 		-- WHAT ELSE HAPPENS IN THERE (server/HunterLive/DungeonTurns): the halls the goal left alone
 		-- each get something of their own, never one of the last few this Hunter had
 		if raid and D.turns and kind ~= "red" and kind ~= "double" and not maiden and not (b.practice or inst.practice) and not (story and story.trial) then
@@ -6024,6 +6035,12 @@ function Dungeon.install(L: any)
 		end
 		if inst and ab and ab.slot == "G" then
 			together(inst, player)
+		end
+		if inst and D.turns then
+			local ok, err = pcall(D.turns.lesson.cast, inst, player, ab)
+			if not ok then
+				warn("[Dungeon] a move learned: " .. tostring(err))
+			end
 		end
 		if inst and D.classTrial.measure and D.classTrial.measure.cast then
 			D.classTrial.measure.cast(inst, player, ab) -- (one that writes down what you do: Measure/Auditor)
@@ -8113,6 +8130,9 @@ function Dungeon.install(L: any)
 		if room.turn and D.turns then
 			D.turns.cleared(inst, room)
 		end
+		if inst.lesson and D.turns then
+			pcall(D.turns.lesson.cleared, inst, room)
+		end
 		if D.friends then
 			pcall(D.friends.cleared, inst, room)
 		end
@@ -8438,8 +8458,36 @@ function Dungeon.install(L: any)
 			knock = function(_inst: any, player: Player, share: number)
 				pcall(L.strikePlayer, nil, player, D.atMost(player, math.huge, share))
 			end,
+			-- (another lot of them at once, one with something about it)
+			more = function(inst: any, room: any, n: number)
+				local had = #(room.monsters or {})
+				startWave(inst, room, #room.waves, n)
+				local list = AFFIXES[inst.rank]
+				local m = room.monsters[had + 1]
+				if m and list and #list > 0 then
+					makeElite(inst, m, list[(inst.id % #list) + 1])
+				end
+			end,
 			send = function(inst: any, fx: string, d: any)
 				fxTo(inst, fx, d)
+			end,
+			-- (a slot opens: server/HunterLive/DungeonLesson. Who has which is the server's own: init.luau L.lesson)
+			openSlot = function(player: Player, want: string?): string?
+				return L.lesson and L.lesson.open(player, want)
+			end,
+			oweHall = function(player: Player, slot: string)
+				local life = lifeOfPlayer(player)
+				if life then
+					HW.state(life).slotHall = slot
+				end
+			end,
+			fresh = function(player: Player, slot: string)
+				if L.lesson then
+					L.lesson.fresh(player, slot)
+				end
+			end,
+			slotSaid = function(_inst: any, player: Player, slot: string, stone: boolean)
+				L.event:FireClient(player, { fx = "slotOpen", slot = slot, stone = stone, id = L.lesson and L.lesson.move(player, slot) })
 			end,
 			-- (a share of a Hunter's Health back, and their mana at many times its pace for a moment)
 			mend = function(inst: any, player: Player, share: number, mana: number?)
@@ -8504,16 +8552,6 @@ function Dungeon.install(L: any)
 					if to then
 						r.model:PivotTo(CFrame.new(to))
 					end
-				end
-			end,
-			-- (another lot of them at once, one with something about it)
-			more = function(inst: any, room: any, n: number)
-				local had = #(room.monsters or {})
-				startWave(inst, room, #room.waves, n)
-				local list = AFFIXES[inst.rank]
-				local m = room.monsters[had + 1]
-				if m and list and #list > 0 then
-					makeElite(inst, m, list[(inst.id % #list) + 1])
 				end
 			end,
 		}, { __index = hands }))
@@ -8587,6 +8625,9 @@ function Dungeon.install(L: any)
 			end
 			if inst.show then
 				D.show.tick(inst, now, dt)
+			end
+			if inst.lesson then
+				D.turns.lesson.step(inst, now)
 			end
 			if inst.secret then
 				local ok, err = pcall(D.secrets.step, inst, now, dt)
