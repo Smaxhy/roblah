@@ -2962,6 +2962,9 @@ WeaponModels.handJoint = handJoint
 function WeaponModels.armOf(p: Instance): BasePart?
 	local wc = p:FindFirstChildOfClass("WeldConstraint")
 	local host = wc and wc.Part0
+	if p:GetAttribute("WeaponPivot") then
+		host = p -- (what floats or grows: its own joint says it)
+	end
 	if host and host:GetAttribute("WeaponPivot") then
 		local f = host:FindFirstChildOfClass("Motor6D")
 		host = f and f.Part0
