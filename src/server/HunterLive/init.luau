@@ -4014,8 +4014,8 @@ function HunterLive.install(S)
 				end
 			else
 				event:FireClient(player, { noMana = { slot = slot, need = ab.mana, have = math.floor(mana.cur) } })
-				local way = ClassWays.of[class or ""]
-				deny(player, "mp", string.format("%s needs %d MP. Finish strings to earn it.%s", tostring(ab.name), ab.mana, if way then " " .. way.mp else ""))
+				-- (one short line: it is read between two blows. How a class earns its MP is on its own page)
+				deny(player, "mp", string.format("That needs %d MP. The last blow of a string gives MP.", ab.mana))
 				return
 			end
 		end

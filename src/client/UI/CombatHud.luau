@@ -2692,7 +2692,8 @@ function CombatHud:placeSaid()
 	end
 	local ok, at, anchor = pcall(self.sayAt or function() end)
 	if self.downPlate and self.downPlate.Visible and not self.wide then
-		ok, at, anchor = true, UDim2.new(0.5, 0, 0.34, 116), Vector2.new(0.5, 0)
+		-- (under the plate, which is taller with GIVE UP on it: the line lay across that button)
+		ok, at, anchor = true, UDim2.new(0.5, 0, 0.34, if self.downGive.Visible then 164 else 116), Vector2.new(0.5, 0)
 	end
 	at, anchor = if ok and at then at else sp.at, if ok and at then anchor else sp.anchor
 	-- (an upright phone's corner is full: a long line under a boss, a target and a party starts below them)
@@ -3096,6 +3097,11 @@ end
 function CombatHud:setLying(d: any)
 	self.s.lying = d
 	self:paintDown()
+end
+-- foes still standing in the hall you're in (a view of the server's: server/HunterLive/Dungeon viewOf)
+function CombatHud.foesLeft(d: any): boolean
+	local room = type(d) == "table" and (d.state == "fight" or d.state == "boss") and d.room
+	return type(room) == "table" and (tonumber(room.left) or 0) > 0
 end
 function CombatHud:paintDown()
 	if not self.downPlate then
