@@ -458,6 +458,35 @@ do
 	check(life.ga.met == 3 and life.ga.fin == nil and (life.ga.tries or 0) == 1 and life.alive, "whoever leaves its den can go back to it", life.ga.met)
 end
 
+-- what stands before the lens is seen through, and then as it was: a block that wears a shaped skin stays hidden
+do
+	local Fight = R.L.require(R.L.node("src/client/GotAwayFight.luau", "GotAwayFight", nil))
+	local function part(was: number, marks: any, kids: any?): any
+		return { LocalTransparencyModifier = was, GetChildren = function()
+			return kids or {}
+		end, IsA = function()
+			return true
+		end, GetAttribute = function(_, name)
+			return marks[name]
+		end }
+	end
+	local piece = part(0, { WorldPiece = "solid" })
+	local block, plain, faint = part(1, { KitHidden = true }, { piece }), part(0, {}), part(0.3, {})
+	local held = true
+	for _ = 1, 2 do
+		for _, q in { block, plain, faint } do
+			Fight.veil(q, 0.8)
+			Fight.veil(q, 0.8)
+		end
+		held = held and block.LocalTransparencyModifier == 1 and piece.LocalTransparencyModifier == 0.8 and plain.LocalTransparencyModifier == 0.8 and faint.LocalTransparencyModifier == 0.8
+		for _, q in { block, plain, faint } do
+			Fight.unveil(q)
+		end
+		held = held and block.LocalTransparencyModifier == 1 and piece.LocalTransparencyModifier == 0 and plain.LocalTransparencyModifier == 0 and faint.LocalTransparencyModifier == 0.3
+	end
+	check(held, "a hidden block stays hidden behind its own model, its pieces come back, and everything else gets back what it had")
+end
+
 print("8  with a friend")
 do
 	local out = R.play("e", { id = "threecount", with = 2, hand = 0.7, difficulty = "normal" })

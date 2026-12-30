@@ -11,6 +11,7 @@
 
 	d.ga says which of the twelve (Games/BitLeveling/GotAwayWho).
 ]]
+local Veil = require(script.Parent:WaitForChild("GotAwayFight")) :: any
 local V, F, A = Vector3.new, CFrame.new, CFrame.Angles
 local UP = V(0, 1, 0)
 local rad, sin = math.rad, math.sin
@@ -101,20 +102,20 @@ local function clearWay(C: any)
 				local size = hit.Instance.Size
 				if math.max(size.X, size.Y, size.Z) < 60 then
 					gone[hit.Instance] = t + 0.3
-					hit.Instance.LocalTransparencyModifier = 0.88
+					Veil.veil(hit.Instance, 0.88)
 				end
 			end
 		end)
 		for q, till in gone do
 			if t > till then
 				gone[q] = nil
-				q.LocalTransparencyModifier = 0
+				Veil.unveil(q)
 			end
 		end
 	end
 	table.insert(C.P.cleanup, function()
 		for q in gone do
-			q.LocalTransparencyModifier = 0
+			Veil.unveil(q)
 		end
 	end)
 end
