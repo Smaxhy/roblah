@@ -416,12 +416,13 @@ return function(S: any, help: any)
 			end
 			local k = clamp01((t - t0) / (t1 - t0))
 			local soft = k * k * (3 - 2 * k)
-			local to = C:where("Head") - UP * (C.H * 0.12) + (if C.mouth then C.mouth(t) else C.front) * (C.H * 0.14)
+			-- (its two ends in the mouth, the locket under it)
+			local to = C:where("Head") - UP * (C.H * 0.07 + s * 1.7) + (if C.mouth then C.mouth(t) else C.front) * math.max(C.H * 0.14, C:skull().Z * 0.5)
 			local at = from:Lerp(to, soft) + UP * (sin(k * math.pi) * C.H * 0.22)
 			local cf = F(at) * ry(t * 260) * rz(sin(t * 7) * 12)
 			for _, b in bits do
 				if b[1] then
-					b[1].CFrame = if t < t0 - 0.02 then F(0, -400, 0) else cf * b[2]
+					b[1].CFrame = if t < t0 - 0.02 or (C.goneAt and t > C.goneAt) then F(0, -400, 0) else cf * b[2]
 				end
 			end
 			if lamp and lamp.Parent then
@@ -460,7 +461,7 @@ return function(S: any, help: any)
 			C:frame(lean, { what = "face", yaw = 26, up = 0, fill = 0.6 }, { what = "face", yaw = 20, up = 0.02, fill = 0.74 }, { ease = "out", fov = { 46, 42 } })
 		end
 		-- it goes a few steps, stops, and looks back once, with what it took. Then the dark has it
-		local turned, stop, away = lean + 0.35, C:p(if took then -1.15 else -0.95, 0.25, 0), hold - back - 0.55
+		local turned, stop, away = lean + 0.35, C:p(if took then -1.15 else -0.95, 0.25, 0), hold - back - 0.45
 		local look = turned + (if took then 0.95 else 0.6)
 		local hf, hy = (C:where("Head") - C.foot):Dot(C.front), C:where("Head").Y - C.foot.Y
 		local there = stop - C.front * (hf * 0.85) + UP * hy
@@ -474,14 +475,15 @@ return function(S: any, help: any)
 		C:move(lean, turned, C:stand(if took then C.foot else C:p(-0.25, 0, 0), C.front * -1), "smooth")
 		C:move(turned, look, C:stand(stop, C.front * -1), "smooth")
 		walks(C, lean + 0.2, look, if took then 4 else 3, 24, nil, w.sounds, 0.7)
-		C:pose(look + 0.1, look + 0.5, { Head = ry(sideOf * 68), Torso = ry(sideOf * 12) }, "inOut")
+		C:pose(look + 0.1, look + 0.5, { Head = ry(sideOf * 92), Torso = ry(sideOf * 20) }, "inOut")
 		C:shot(look - lean, C:out(1.2, sideOf * -0.55, 0.16), C:out(0.75, sideOf * -0.5, 0.2), C:p(-0.1, 0, 0.6), C:p(-1, 0.25, 0.56), { ease = "smooth", fov = { 54, 50 } })
 		local eye = there + dir(sideOf * 104) * far
 		C:shot(hold - back - look, eye + UP * (H * 0.02), there + dir(sideOf * 98) * (far * 0.8) + UP * (H * 0.05), there - UP * (H * 0.05), there - UP * (H * 0.03), { ease = "out", fov = { 46, 42 } })
+		C.goneAt = away + 0.2
 		if took then
 			C.mouth = function(t: number): Vector3
 				local body = 180 * clamp01((t - lean) / 0.35)
-				local head = sideOf * 80 * clamp01((t - look - 0.1) / 0.4)
+				local head = sideOf * 96 * clamp01((t - look - 0.1) / 0.4)
 				return ry(body + head):VectorToWorldSpace(C.front)
 			end
 		end

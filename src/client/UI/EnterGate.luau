@@ -237,7 +237,13 @@ function EnterGate.open(gui: any, d: any, call: (string, any) -> any, say: (stri
 		p.Name = "FromHome"
 		Kit.list(4).Parent = p
 		Kit.text({ Name = "Head", Text = "WHAT YOUR LIFE GIVES YOU IN THERE", FontFace = Theme.fonts.display, TextSize = 12, TextColor3 = C.good, LayoutOrder = 1, ZIndex = p.ZIndex + 1, Parent = p })
-		Kit.text({ Name = "Text", Text = lends, FontFace = Theme.fonts.ui, TextSize = 14, TextColor3 = C.text, LayoutOrder = 2, ZIndex = p.ZIndex + 1, Parent = p })
+		-- (one thing a line, with its own dot: four of them run together read as one long sentence on a phone)
+		for i, one in string.split(lends, "\n") do
+			local r = Instance.new("Frame")
+			r.Name, r.BackgroundTransparency, r.Size, r.AutomaticSize, r.LayoutOrder, r.ZIndex, r.Parent = "Line", 1, UDim2.fromScale(1, 0), Enum.AutomaticSize.Y, 1 + i, p.ZIndex + 1, p
+			Kit.text({ Name = "Dot", Text = "·", FontFace = Theme.fonts.uiBold, TextSize = 14, TextColor3 = C.good, Size = UDim2.fromOffset(10, 16), AutomaticSize = Enum.AutomaticSize.None, ZIndex = p.ZIndex + 1, Parent = r })
+			Kit.text({ Name = "Text", Text = one, FontFace = Theme.fonts.ui, TextSize = 14, TextColor3 = C.text, Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -12, 0, 0), ZIndex = p.ZIndex + 1, Parent = r })
+		end
 	end
 	local foot = w.foot(72)
 	-- (left to others: beside GO IN, and quieter)

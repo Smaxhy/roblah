@@ -2736,10 +2736,14 @@ local function veilTower(r: any, eye: Vector3, head: Vector3?, dt: number, t: nu
 			of[d] = q
 			q.till = t + 0.3
 		end
-		if q then
+		-- (a film that keeps him out of sight gives each piece back as it was, half seen through too: only then does it go on,
+		-- or he would stand there as a ghost for the rest of the fight)
+		if q and (d :: any).LocalTransparencyModifier >= 0.99 then
+			any = math.max(any, q.k)
+		elseif q then
 			local want = if head and t < q.till then VEIL else 0
 			local now = if want > q.k then math.min(want, q.k + dt * 5) else math.max(want, q.k - dt * 3)
-			if now ~= q.k and (d :: any).LocalTransparencyModifier < 0.99 then
+			if now ~= q.k then
 				(d :: any).LocalTransparencyModifier = now
 			end
 			q.k = now
@@ -2804,6 +2808,8 @@ function MonsterAnim.veil(r: any, eye: Vector3, head: Vector3?, dt: number, t: n
 	local was = r.veiled or 0
 	if was == want then
 		return
+	elseif was > 0 and r.veilOne and r.veilOne.LocalTransparencyModifier >= 0.99 then
+		return -- (a film keeps it out of sight, and gives it back as it was: it goes on then)
 	end
 	local now = if want > was then math.min(want, was + dt * 5) else math.max(want, was - dt * 3)
 	r.veiled = now
@@ -2811,6 +2817,7 @@ function MonsterAnim.veil(r: any, eye: Vector3, head: Vector3?, dt: number, t: n
 		-- (what something else keeps out of sight stays so)
 		if (d :: any).LocalTransparencyModifier < 0.99 then
 			(d :: any).LocalTransparencyModifier = now
+			r.veilOne = d
 		end
 	end
 end

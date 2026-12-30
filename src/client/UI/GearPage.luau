@@ -363,7 +363,7 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 		local gap = if wide then 8 else 6
 		-- (who you are stands over the picture, what you are made of under it: nothing lies on you)
 		local plateH, stripH = 50, 48
-		local px = if wide then math.floor(math.min(84, (H - plateH - gap * 5) / 6)) else math.floor(math.clamp((width - 8) / 6.6, 44, 56))
+		local px = if wide then math.floor(math.min(84, (H - plateH - gap * 5) / 6)) else math.floor(math.clamp((width - 8) / 6.3, 50, 56))
 		local tall = px * 6 + gap * 5
 		local midW = leftW - 2 * (px + 14)
 		-- (a phone: the last row gets the whole width, so its places are as big as the others and
@@ -431,7 +431,7 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 			if not p then
 				return
 			end
-			tiles[id] = tile({ parent = slots, name = "Slot_" .. id, px = size, position = UDim2.new(from or 0, x, 0, y), item = p.item, icon = p.icon, label = if px >= 52 and fpx >= 52 then SHORT[id] or p.name else nil, selected = at.slot == id, onClick = function()
+			tiles[id] = tile({ parent = slots, name = "Slot_" .. id, px = size, position = UDim2.new(from or 0, x, 0, y), item = p.item, icon = p.icon, label = if px >= 50 and fpx >= 50 then SHORT[id] or p.name else nil, selected = at.slot == id, onClick = function()
 				local was = tiles[at.slot]
 				if was then
 					Kit.pickTile(was, false, Arsenal.rarity(places[at.slot].item and places[at.slot].item.rarity).color)
@@ -790,10 +790,10 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 				local row = new("Frame", { Name = "Loadout" .. tostring(lo.n), BackgroundColor3 = C.panelHi, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 56), LayoutOrder = 70 + lo.n, ZIndex = 3, Parent = page }, { Kit.corner(8), if on then Kit.stroke(C.accent, 1.2, 0.25) else nil :: any })
 				new("TextLabel", { Name = "Name", BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 9), Size = UDim2.new(1, -230, 0, 20), Text = if lo.pieces == 0 then "Loadout " .. lo.n else Format.escape(lo.weapon or "No weapon"), FontFace = F.uiBold, TextSize = 14, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 4, Parent = row })
 				new("TextLabel", { Name = "Sub", BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 29), Size = UDim2.new(1, -230, 0, 16), Text = if lo.pieces == 0 then "Empty" else string.format("%d piece%s", lo.pieces, if lo.pieces == 1 then "" else "s"), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 4, Parent = row })
-				Kit.button({ name = "Use", text = if on then "On you" else "Put on", plain = true, style = "primary", textSize = 13, size = UDim2.fromOffset(92, 38), position = UDim2.new(1, -9, 0.5, 0), anchor = Vector2.new(1, 0.5), zIndex = 4, enabled = lo.pieces > 0 and not lo.worn, onClick = function()
+				Kit.button({ name = "Use", text = if on then "On you" else "Put on", plain = true, style = "primary", textSize = 13, size = UDim2.fromOffset(92, Kit.thumb()), position = UDim2.new(1, -9, 0.5, 0), anchor = Vector2.new(1, 0.5), zIndex = 4, enabled = lo.pieces > 0 and not lo.worn, onClick = function()
 					ctx.actions.useLoadout(lo.n, tell)
 				end }).Parent = row
-				Kit.button({ name = "Save", text = "Save here", plain = true, style = "secondary", textSize = 13, size = UDim2.fromOffset(100, 38), position = UDim2.new(1, -109, 0.5, 0), anchor = Vector2.new(1, 0.5), zIndex = 4, onClick = function()
+				Kit.button({ name = "Save", text = "Save here", plain = true, style = "secondary", textSize = 13, size = UDim2.fromOffset(100, Kit.thumb()), position = UDim2.new(1, -109, 0.5, 0), anchor = Vector2.new(1, 0.5), zIndex = 4, onClick = function()
 					ctx.actions.saveLoadout(lo.n, refresh)
 				end }).Parent = row
 			end

@@ -4172,7 +4172,7 @@ end
 			if entry.secret then
 				Kit.caps({ Text = "Secret", FontFace = F.type, TextSize = 13, TextColor3 = C.strange, LayoutOrder = 1, ZIndex = 2, Parent = sheet.content })
 			end
-			Kit.text({ Text = Format.escape(entry.text), FontFace = F.serif, TextSize = 14, TextColor3 = C.text, LayoutOrder = 2, ZIndex = 2, Parent = sheet.content })
+			Kit.text({ Text = Format.exact(entry.text), FontFace = F.serif, TextSize = 14, TextColor3 = C.text, LayoutOrder = 2, ZIndex = 2, Parent = sheet.content })
 			ctx.music("lore")
 			task.spawn(function()
 				while not sheet.isClosed() do
