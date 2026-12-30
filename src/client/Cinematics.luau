@@ -1593,8 +1593,19 @@ local function finish(skipped: boolean)
 	end
 	-- the next one waiting goes straight on (the camera stays taken)
 	local item = takeNext()
+	local left = ui and ui.flashState
 	while item do
 		if start(item) then
+			-- (the last one faded to black and nothing took it away: the whole of the next one played behind it)
+			if left and left.alpha > 0.01 and ui.flashState == left then
+				local from = left.alpha
+				anim(0.3, function(k)
+					if ui.flashState == left then
+						left.alpha = from * (1 - k)
+						ui.flash.BackgroundTransparency = 1 - left.alpha
+					end
+				end)
+			end
 			return
 		end
 		item = takeNext()

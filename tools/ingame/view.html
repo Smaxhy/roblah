@@ -139,7 +139,7 @@ function stir(p, l) {
 function geometry(shape) {
   if (SH_[shape]) return SH_[shape]; let g;
   if (shape < 10) g = shell((PRIM[shape] || PRIM[0])());
-  else { const [o, n] = HEAD.shapes[shape - 10], v = n * 3, p = new Float32Array(v * 3), q = new Float32Array(v * 3), c = new Float32Array(v * 3); let i = o * 27; for (let k = 0; k < v; k++, i += 9) for (let j = 0; j < 3; j++) { p[k * 3 + j] = SHAPES[i + j]; q[k * 3 + j] = SHAPES[i + 3 + j]; c[k * 3 + j] = lin(SHAPES[i + 6 + j]); }
+  else { const [o, n] = HEAD.shapes[shape - 10], v = n * 3, p = new Float32Array(v * 3), q = new Float32Array(v * 3), c = new Float32Array(v * 3); let i = o * 27; for (let k = 0; k < v; k++, i += 9) for (let j = 0; j < 3; j++) { p[k * 3 + j] = SHAPES[i + j]; q[k * 3 + j] = SHAPES[i + 3 + j]; c[k * 3 + j] = lin(SHAPES[i + 6 + j]); if (!(Math.abs(q[k * 3]) + Math.abs(q[k * 3 + 1]) + Math.abs(q[k * 3 + 2]) > 1e-6)) { q[k * 3] = q[k * 3 + 2] = 0; q[k * 3 + 1] = 1; } }
     g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(q, 3)); g.setAttribute('tint', new THREE.BufferAttribute(c, 3)); }
   return SH_[shape] = g;
 }
@@ -174,7 +174,7 @@ function layParts(eye, focus) {
     if (p.kind !== 'solid') l.sort((x, y) => Math.hypot(B[y + 4] - eye.x, B[y + 5] - eye.y, B[y + 6] - eye.z) - Math.hypot(B[x + 4] - eye.x, B[x + 5] - eye.y, B[x + 6] - eye.z));
     p.mesh.visible = true; p.mesh.count = l.length; const im = p.im, C = p.aCol, K = p.aLook, S = p.aSkin, X = p.aMore;
     l.forEach((a, i) => {
-      const sx = B[a + 16], sy = B[a + 17], sz = B[a + 18], j = i * 16, m = MATS[B[a + 2]]; im[j] = B[a + 7] * sx; im[j + 1] = B[a + 10] * sx; im[j + 2] = B[a + 13] * sx; im[j + 3] = 0; im[j + 4] = B[a + 8] * sy; im[j + 5] = B[a + 11] * sy; im[j + 6] = B[a + 14] * sy; im[j + 7] = 0; im[j + 8] = B[a + 9] * sz; im[j + 9] = B[a + 12] * sz; im[j + 10] = B[a + 15] * sz; im[j + 11] = 0; im[j + 12] = B[a + 4]; im[j + 13] = B[a + 5]; im[j + 14] = B[a + 6]; im[j + 15] = 1;
+      const sx = B[a + 16] || .01, sy = B[a + 17] || .01, sz = B[a + 18] || .01, j = i * 16, /* (a shape as flat as paper: without a height it has no normal, and one such black point blackens the whole picture) */ m = MATS[B[a + 2]]; im[j] = B[a + 7] * sx; im[j + 1] = B[a + 10] * sx; im[j + 2] = B[a + 13] * sx; im[j + 3] = 0; im[j + 4] = B[a + 8] * sy; im[j + 5] = B[a + 11] * sy; im[j + 6] = B[a + 14] * sy; im[j + 7] = 0; im[j + 8] = B[a + 9] * sz; im[j + 9] = B[a + 12] * sz; im[j + 10] = B[a + 15] * sz; im[j + 11] = 0; im[j + 12] = B[a + 4]; im[j + 13] = B[a + 5]; im[j + 14] = B[a + 6]; im[j + 15] = 1;
       C[i * 3] = lin(B[a + 19]); C[i * 3 + 1] = lin(B[a + 20]); C[i * 3 + 2] = lin(B[a + 21]); K[i * 4] = B[a + 22]; K[i * 4 + 1] = m.shine; K[i * 4 + 2] = m.metal; K[i * 4 + 3] = 0; S[i * 4] = m.layer; S[i * 4 + 1] = m.tile; S[i * 4 + 2] = m.bump; S[i * 4 + 3] = m.tone; const id = B[a]; X[i * 4] = (id * .37) % 1; X[i * 4 + 1] = (id * .71) % 1; X[i * 4 + 2] = 0;
       const hi = HI.get(id); if (hi) { for (let k = 0; k < 3; k++) C[i * 3 + k] += (lin(hi[k]) - C[i * 3 + k]) * hi[3]; X[i * 4 + 2] = hi[3] * .9; }
     });

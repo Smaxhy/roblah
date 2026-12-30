@@ -131,6 +131,9 @@ function Wild.new(L: any, tools: any, R: any, D: any, help: any, v: any): any
 			local was = b[v.arc .. "_packs"]
 			local n = if type(was) == "table" and was.day == today() then (tonumber(was.n) or 0) + 1 else 1
 			b[v.arc .. "_packs"] = { day = today(), n = n }
+			if v.first then
+				v.first.did(p, "pack")
+			end
 			local H = cfg.hunt
 			if n == H.need then
 				local own = rankOf(p)
@@ -235,6 +238,9 @@ function Wild.new(L: any, tools: any, R: any, D: any, help: any, v: any): any
 				if got then
 					b[key] = today()
 					toast(player, "You have " .. got .. " more. The craft bench knows what to do with it.")
+					if v.first then
+						v.first.did(player, "vein")
+					end
 				end
 				return got ~= nil
 			end,
@@ -540,6 +546,22 @@ function Wild.new(L: any, tools: any, R: any, D: any, help: any, v: any): any
 		out.lineAt = if pack then marks[2] else marks[1]
 		out.how = if own >= 6 then "Beat the drum in the crater. Old Bellows is worth the climb." elseif own >= 4 then "Climb as high as you dare. Take three friends to the drum." else "Stay near the beach. The higher you climb, the stronger they get."
 	end
+	-- (for IslandFirst: where the next pack and the next glass are)
+	function W.packAt(p: any, from: Vector3): Vector3?
+		local pack = packFor(p, from)
+		return pack and pack.g.at
+	end
+	function W.veinAt(p: any, from: Vector3): Vector3?
+		local best, far, b = nil, math.huge, book(p)
+		for k, q in cfg.veins do
+			local at = v.at(q[1], q[2], 2)
+			local d = Kit.flat(from, at)
+			if b[v.arc .. "_vein" .. k] ~= today() and d < far then
+				best, far = at, d
+			end
+		end
+		return best
+	end
 	function W.view(player: any, out: any)
 		local root = Kit.rootOf(player)
 		if not root then
@@ -565,6 +587,7 @@ function Wild.new(L: any, tools: any, R: any, D: any, help: any, v: any): any
 		end
 		if W.state == "fight" and inHall(player, 130) then
 			out.objective = "The crater is shut. Wait until it's over."
+			out.near = true
 			out.line, out.lineAt = "The crater is shut", nil
 			return
 		end
@@ -582,10 +605,12 @@ function Wild.new(L: any, tools: any, R: any, D: any, help: any, v: any): any
 			if best.def.rank > rankOf(player) + 1 then
 				out.objective = string.format("%s-rank kettlekin near you. Too strong for you alone.", LETTERS[best.def.rank])
 				out.how = out.objective
+				out.warn = true
 				out.line, out.lineAt = LETTERS[best.def.rank] .. "-rank pack near", Kit.v3t(best.g.at)
 			end
 		end
 		if inHall(player) then
+			out.near = true -- (in the crater nothing else is on their card)
 			out.objective = if W.state == "rest" then "He sleeps. The drum still hums." else "The drum by the way in wakes Old Bellows."
 			out.marks, out.markNames = { Kit.v3t(v.at(cfg.drum.at[1], cfg.drum.at[2], 6)) }, { "The drum" }
 			out.line, out.lineAt = if W.state == "rest" then "He sleeps" else "Beat the drum", out.marks[1]

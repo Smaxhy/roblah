@@ -233,14 +233,23 @@ do
 	check("every shape the camp asks for is drawn", #missing == 0, table.concat(missing, " "))
 	check("no post, crate, roof or lantern stands there as a block alone", #bare == 0, table.concat(bare, " "))
 	check("the job board, the stall and the lanterns are among them", uses.racklong and uses.stall and uses.lantern and uses.lanternlight and uses.cagelight and uses.rackhome)
+	-- (and what stands at the Edge: client/SteppeWorld, SteppeDroverView)
+	for _, kind in { "plate", "plateslab", "crook", "crookglow", "ghost1", "ghost2", "ghost3", "ghost4", "noose", "lightgap" } do
+		uses[kind] = true
+		if not Craft.SHAPES[kind] or not Craft.MAT[kind] then
+			table.insert(missing, kind)
+		end
+	end
+	check("every shape of the Edge is drawn", #missing == 0, table.concat(missing, " "))
 	local broken, most, name = {}, 0, ""
 	for kind in uses do
 		local m = Craft.SHAPES[kind]()
-		local n, ok = #m.pos, #m.tri % 3 == 0 and #m.col == #m.pos and #m.nrm == #m.pos
+		local n, ok = #m.pos, #m.tri % 3 == 0 and #m.col == #m.pos and (m.nrm == nil or #m.nrm == #m.pos)
 		for _, i in m.tri do
 			ok = ok and i >= 1 and i <= n
 		end
-		for _, q in m.nrm do
+		-- (a shape without them has flat faces)
+		for _, q in m.nrm or {} do
 			ok = ok and q == q and math.abs(q.Magnitude - 1) < 0.01
 		end
 		if not ok then
@@ -252,6 +261,41 @@ do
 	end
 	check("each is whole", #broken == 0, table.concat(broken, " "))
 	check("and light enough for a phone", most < 6000, string.format("%s: %d faces", name, most))
+end
+-- ── the last boss: every move of his is told long enough before it lands ──
+do
+	local D = Rules.DROVER
+	local short, far = {}, {}
+	local E = Land.EDGE
+	for id, o in D.MOVES do
+		if o.after < 1.3 then
+			table.insert(short, id)
+		end
+		-- (nobody dies of one of them: a typical S-rank takes 0.46 to 0.56 of a blow)
+		if o.share * 1.12 * 0.75 > 0.5 then
+			table.insert(far, id)
+		end
+	end
+	check("the Drover: every mark is there for 1.3 seconds or more", #short == 0, table.concat(short, " "))
+	check("and no move of his takes half of a Hunter", #far == 0, table.concat(far, " "))
+	local used, unknown = {}, 0
+	for _, list in { D.ONE, D.TWO, D.THREE } do
+		for _, id in list do
+			used[id] = true
+			unknown += if D.MOVES[id] then 0 else 1
+		end
+	end
+	local idle = 0
+	for id in D.MOVES do
+		idle += if used[id] then 0 else 1
+	end
+	check("each move has its place in the fight", unknown == 0 and idle == 0)
+	check("out of the bell there is a way, and in again", E.outer - D.MOVES.bell.inner > 30 and D.MOVES.bell.inner / D.MOVES.bell.after < 30)
+	check("half of the slabs stay", D.fall.first <= E.n / 2)
+	-- (whoever is thrown off comes back on ground)
+	for _, q in { E.home, E.come } do
+		check("back on firm ground", Land.solid(q.x, q.z) and Land.inside(q.x, q.z) > 4, string.format("%d, %d", q.x, q.z))
+	end
 end
 print(string.format("%d ok, %d failed", good, bad))
 if bad > 0 then
