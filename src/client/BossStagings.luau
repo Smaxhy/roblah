@@ -1917,6 +1917,10 @@ do
 	if carnival then
 		(require(carnival :: any) :: any).stagings(S, { grade = grade, show = show })
 	end
+	local edge = script.Parent:FindFirstChild("SteppeEdgeScenes") -- (and the Hollow Steppe's last)
+	if edge then
+		(require(edge :: any) :: any).stagings(S, { grade = grade, show = show })
+	end
 end
 
 return S

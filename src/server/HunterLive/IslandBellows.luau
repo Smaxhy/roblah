@@ -418,12 +418,12 @@ function Bellows.install(c: any, A: any, h: any): any
 	end
 
 	-- ── what he is ──
-	local function onStones(list: { number })
+	local function onStones(list: { number }, y: number?)
 		-- (everybody of the fight onto a pillar: a film has just gone over the picture)
 		for i, p in fighters() do
 			local k = list[(i - 1) % #list + 1]
 			local q = Rules.HEXES[k]
-			local at = run.origin + V(q.x + (i % 3 - 1) * 5, place(k) + 3.2, q.z + (i // 3 % 3 - 1) * 5)
+			local at = run.origin + V(q.x + (i % 3 - 1) * 5, (y or place(k)) + 3.2, q.z + (i // 3 % 3 - 1) * 5)
 			c.R.lead(p, at, W.m.model.PrimaryPart.CFrame.Position)
 		end
 	end
@@ -780,15 +780,19 @@ function Bellows.install(c: any, A: any, h: any): any
 			pcall(function()
 				W.m.model:SetAttribute("Cold", true)
 			end)
-			-- (up there the lake lets you down as slowly as it came)
-			local down = if W.lift > 0 then 6 else 3
 			local film = A.film("sleeps", { body = W.m.model })
-			if W.lift > 0 then
-				onStones(T.stand)
-			end
+			local up = W.lift > 0
 			W.lift = 0
-			A.lava.move("kettle", Rules.lake(LAKE.low), down)
-			floor.back(math.min(2.4, down))
+			A.lava.move("kettle", Rules.lake(LAKE.low), 3)
+			if up then
+				-- (he was fought up at the rim: while the film runs everybody comes down to the crater's own floor, and those
+				-- stones are there first. Who sees their Hunter again sees them standing, not up to the neck in the lake)
+				for _, k in T.stand do
+					floor.to(k, H.floor, 0.1)
+				end
+				onStones(T.stand, H.floor)
+			end
+			floor.back(2.4)
 			A.lava.sleep()
 			if not ops.wild then
 				A.kin.clear()

@@ -50,7 +50,7 @@ M.UNLOCKS = {
 	{ level = 250, text = "A Mage can fly over the city; every other class gets its great beast. The SS+ trial can open for you." },
 	{ level = 450, text = "The SSS+ trial can open for you: a Monarch's." },
 }
--- THE ROAD TO 50: every level has something to hold, wear or use. (The four slots are not here: your Gates open
+-- THE ROAD TO 60: every level has something to hold, wear or use. (The four slots are not here: your Gates open
 -- them, HunterLive/DungeonLesson.) Once an account, on the life that reached it.
 --   star: the weapon in hand gets its second (or third) star, free     grow: it gains that many weapon levels
 --   wear: a piece that goes on by itself (Hunter/Wearables; over a smaller gift, never over something you chose)
@@ -80,7 +80,7 @@ M.GEAR = {
 	[27] = { wear = "wr_stallkeeper_s_jade_ring", text = "Stallkeeper's Jade Ring: the set is whole. Every Gate pays you more." },
 	[28] = { grow = 1, text = "Your weapon grows a level, free." },
 	[29] = { wear = "wr_the_traveling_hive", text = "The Traveling Hive: it's on your back, and it hums. Two of the set." },
-	-- (18 to 55: a C-rank's Gates and a B-rank's first. Four of them the class's own, then the weapon's last star)
+	-- (31 to 49: a C-rank's Gates and a B-rank's first. Four of them the class's own, then the weapon's last star)
 	[31] = { wear = "wr_night_carrier_s_paper_wings", text = "Night Carrier's Paper Wings: small wings on your boots." },
 	[32] = { class = 1, text = "The first piece of your class's own set." },
 	[33] = { brew = true, text = "One more potion for your next Gate." },
@@ -97,7 +97,16 @@ M.GEAR = {
 	[47] = { class = 4, text = "Your class's set: the fourth piece." },
 	[48] = { weapon = true, text = "A weapon of your class and your rank. It's in your bag." },
 	[49] = { brew = true, text = "One more potion for your next Gate." },
+	-- (a B-rank's first Gates: the rest of the Night Carrier's set, whose wings came at 31)
+	[51] = { grow = 1, text = "Your weapon grows a level, free." },
+	[52] = { wear = "wr_night_carrier_s_cap", text = "Night Carrier's Cap: it goes with the paper wings. Two of the set." },
+	[53] = { brew = true, text = "One more potion for your next Gate." },
+	[54] = { wear = "wr_night_carrier_s_letter_bag", text = "Night Carrier's Letter Bag: quick feet, full bag. Three of the set." },
 	[55] = { star = 3, text = "Your weapon gets its third star, free." },
+	[56] = { grow = 1, text = "Your weapon grows a level, free." },
+	[57] = { wear = "wr_night_carrier_s_post_horn", text = "Night Carrier's Post Horn: four of the set. One more to go." },
+	[58] = { weapon = true, text = "A weapon of your class and your rank. It's in your bag." },
+	[59] = { wear = "wr_night_carrier_s_date_cuff", text = "Night Carrier's Date Cuff: the whole set is on you." },
 }
 M.CLASS_SET = {
 	fighter = { "wr_ironbound_vambraces", "wr_ironbound_brow_guard", "wr_ironbound_gauntlets", "wr_ironbound_war_belt" },

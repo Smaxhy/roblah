@@ -359,6 +359,49 @@ function Gates.new(env: any): any
 		return ops.gateIn(who, { rank = 1, kind = "raid", layout = a.layout or "linear", goal = if n > 1 then "clear" else nil, dungeon = a.dungeon })
 	end
 
+	-- the ways on (Hunter/WaysOn, HunterLive/DungeonWays): straight into a Gate of one kind, or a cleared one with its
+	-- two doors standing (doors: true)
+	function ops.wayGate(who: any, a: any): (string?, string?)
+		local WaysOn = env.mod("WaysOn")
+		local D = dungeons()
+		if not (WaysOn and D and D.ways) then
+			return "The city isn't running."
+		end
+		local life = who.data.life
+		if type(life.gw) == "table" then
+			life.gw.counts = life.gw.counts or {}
+			life.gw.counts.raids = math.max(1, tonumber(life.gw.counts.raids) or 0) -- (a life's first Gate is its own)
+		end
+		local rank = math.max(1, env.rankOf(life) or 1)
+		if a.doors == true then
+			local err = ops.gateIn(who, { rank = rank, kind = "raid", layout = "linear", goal = "clear" })
+			local inst = if err then nil else D.of(who.target)
+			if not inst then
+				return err or "No Gate opened."
+			end
+			G.toRoom(who.target, "boss")
+			task.wait(0.4)
+			for _, m in table.clone(inst.rooms[#inst.rooms].monsters or {}) do
+				pcall(D.zero, m.hum)
+			end
+			return nil, "A cleared Gate, with its two ways on"
+		end
+		local id = tostring(a.way)
+		local def = WaysOn.DEFS[id]
+		if not def then
+			return "Pick a kind of way."
+		end
+		rank = math.clamp(rank, def.ranks[1], def.ranks[2])
+		local people = D.ways.people(sim, life)
+		for _, k in { "known", "rival", "owed" } do
+			people[k] = people[k] or { name = "Mina" } -- (nobody in this life yet: somebody all the same)
+		end
+		who.session.wayOn = D.ways.make(sim, life, id, people)
+		local err, said = ops.gateIn(who, { rank = rank, kind = "raid" })
+		who.session.wayOn = nil
+		return err, if err then nil else said .. ", " .. (WaysOn.words(id, "Mina"))
+	end
+
 	-- a class trial: the class, one step under the trial's upgrade, the sky charted, the sealed Gate
 	function ops.trial(who: any, a: any): (string?, string?)
 		local n = math.clamp(math.floor(tonumber(a.tier) or 1), 1, 3)

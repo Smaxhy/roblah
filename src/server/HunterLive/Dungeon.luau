@@ -223,6 +223,7 @@ local function twistsFor(seed: number, rank: number): { any }
 end
 Dungeon.twistsFor = twistsFor
 Dungeon.Turns = require(script.Parent:WaitForChild("DungeonTurns")) :: any
+Dungeon.Ways = require(script.Parent:WaitForChild("DungeonWays")) :: any -- (what the next Gate was picked for)
 Dungeon.Fall = require(script.Parent:WaitForChild("DungeonFall")) :: any
 Dungeon.Ready = require(script.Parent:WaitForChild("GateReady")) :: any
 Dungeon.First = require(script.Parent:WaitForChild("DungeonFirst")) :: any
@@ -466,6 +467,20 @@ function Dungeon.install(L: any)
 		end
 		inst.recruitLead = list[1].name
 		return #list
+	end
+	-- (and whoever the way on said is waiting in there: Hunter/WaysOn "owed")
+	local OWED_CLASS = { "fighter", "mage", "tanker", "ranger" }
+	function D.bringOwed(inst: any, b: any)
+		local who = inst.way and inst.way.id == "owed" and inst.way.who
+		local have = if type(b.allies) == "table" then b.allies else {}
+		if not who or #have >= MAX_ALLIES then
+			return
+		end
+		b.allies = have
+		table.insert(have, {
+			key = "ally:way", name = who.name, class = who.class or OWED_CLASS[(inst.id % #OWED_CLASS) + 1], rank = inst.rank, power = 0, rel = who.rel,
+			hp = 100, maxHp = 100, down = false, dealt = 0, healed = 0, blocked = 0, recruit = true, look = who.look,
+		})
 	end
 	local function bringAllies(inst: any)
 		local b = inst.hostLife and inst.hostLife.battle
@@ -831,6 +846,7 @@ function Dungeon.install(L: any)
 				event = room.event, mid = room.mid, timer = timer,
 			} else nil,
 			place = inst.place,
+			way = if inst.way and D.ways then D.ways.view(inst) else nil, -- (what it was picked for: DungeonWays)
 			objective = objective,
 			goal = if inst.goal and inst.goal.id ~= "clear" then { id = inst.goal.id, name = inst.goal.name, line = inst.goal.card, done = inst.goal.done, of = inst.goal.of } else nil,
 			boss = boss,
@@ -1933,6 +1949,9 @@ function Dungeon.install(L: any)
 				room.waves[i] = math.max(2, math.floor(w * Builder.Forks.FEWER + 0.5))
 			end
 		end
+		if inst.way and D.ways then
+			D.ways.few(inst, room)
+		end
 		if room.fewer and room.waves and room.waves[1] then
 			room.waves[1] = math.max(2, math.floor(room.waves[1] * room.fewer + 0.5)) -- (DungeonSecrets: the drawing)
 		end
@@ -1960,6 +1979,12 @@ function Dungeon.install(L: any)
 		end
 		if D.coins then
 			pcall(D.coins.wake, inst, room)
+		end
+		if inst.way and D.ways then
+			local okW, errW = pcall(D.ways.wake, inst, room, os.clock())
+			if not okW then
+				warn("[Dungeon] the way on, in a hall: " .. tostring(errW))
+			end
 		end
 		if D.last then
 			local okL, errL = pcall(D.last.wake, inst, room, os.clock())
@@ -4032,7 +4057,7 @@ function Dungeon.install(L: any)
 			local spot = room.layout.cageSpot
 			if spot and Npcs.responder then
 				local k = (inst.id * 7 + room.index) % #RESCUED + 1
-				local who = { name = RESCUED[k], key = "rescued:" .. inst.id .. ":" .. room.index, class = CLASSES[(inst.id + room.index) % #CLASSES + 1], rank = inst.rank }
+				local who = inst.way and D.ways and D.ways.captive(inst) or { name = RESCUED[k], key = "rescued:" .. inst.id .. ":" .. room.index, class = CLASSES[(inst.id + room.index) % #CLASSES + 1], rank = inst.rank }
 				local ok, r = pcall(Npcs.responder, "hunter", spot + Vector3.new(0, 3, 0), c, lookFor(who))
 				if ok and r then
 					r.kind = "captive"
@@ -4043,7 +4068,7 @@ function Dungeon.install(L: any)
 					room.captive = { r = r, who = who }
 					inst.extras = inst.extras or {}
 					table.insert(inst.extras, r)
-					fxTo(inst, "story", { who = who.name, line = "Over here! Get rid of them and get me out of this!", tone = "party" })
+					fxTo(inst, "story", { who = who.name, line = who.calls or "Over here! Get rid of them and get me out of this!", tone = "party" })
 				end
 			end
 		end
@@ -4303,7 +4328,17 @@ function Dungeon.install(L: any)
 		mult *= sim:lootMult(life) -- (the difficulty's loot)
 		local pay = math.max(1, math.floor(CHEST_PAY[math.clamp(lootRank, 1, 6)] * (if big then 3 else 1) * mult * (inst.haul or 1) + 0.5))
 		local result: any = { money = pay, log = if big then string.format("You opened the boss's hoard: %s in mana stones.", cash(pay)) else string.format("You found a chest in the Gate: %s in mana stones.", cash(pay)) }
-		if chest.rare == "enchanted" then
+		local wayMore = nil
+		if chest.way then
+			-- THE WAY'S OWN CHEST: what was on the board, and nothing else (server/HunterLive/DungeonWays)
+			local okW, wayPay, more = pcall(D.ways.open, chest, player, session, life, result)
+			if not okW then
+				chest.opened[player] = nil
+				warn("[Dungeon] the way's chest: " .. tostring(wayPay))
+				return false
+			end
+			pay, wayMore = result.money, more
+		elseif chest.rare == "enchanted" then
 			-- THE ENCHANTED HOARD (an enchanted boss put down): a weapon a rank up, three stars or
 			-- more, a better chance of a shiny one, and more stones (ENCHANTED.reward)
 			local R = ENCHANTED.reward
@@ -4355,7 +4390,7 @@ function Dungeon.install(L: any)
 			warn("[BitLeveling] a chest could not be opened: " .. tostring(whyNot))
 			return false
 		end
-		if L.onChest then
+		if L.onChest and not chest.way then
 			local okC, errC = pcall(L.onChest, player, session, report)
 			if not okC then
 				warn("[BitLeveling] a chest's crystals: " .. tostring(errC))
@@ -4372,7 +4407,8 @@ function Dungeon.install(L: any)
 		local res = S.lifeResponse(session, report)
 		-- WHAT WAS IN IT, in the moment the lid goes: every thing the bag really got, on one pop-up
 		S.opened.tell(player, life, had, {
-			title = if chest.rare then string.upper(prompt and prompt.ObjectText or "A rare cache") elseif big then "THE BOSS'S HOARD" else "CHEST OPENED",
+			more = wayMore,
+			title = if chest.way then string.upper(chest.wayName) elseif chest.rare then string.upper(prompt and prompt.ObjectText or "A rare cache") elseif big then "THE BOSS'S HOARD" else "CHEST OPENED",
 			what = if big or chest.rare then "hoard" else "chest", rank = if result.loot then result.loot.rank else lootRank, report = report, potions = if gotPotion then 1 else 0,
 			chest = ChestStand.id(chest.model), -- (which one: it opens on their screen, and then says it)
 		})
@@ -4474,6 +4510,12 @@ function Dungeon.install(L: any)
 		local led = inst.host and S.sessions[inst.host]
 		inst.outSpot = led and led.gateSpot or nil
 		D.nextOffer(inst, ring)
+		if inst.way and D.ways then
+			local okW, errW = pcall(D.ways.over, inst, at, floorY)
+			if not okW then
+				warn("[Dungeon] the way on, at its end: " .. tostring(errW))
+			end
+		end
 		-- (one way out, not two: the door they came in by goes)
 		if inst.portal then
 			inst.portal:Destroy()
@@ -4490,7 +4532,7 @@ function Dungeon.install(L: any)
 		for _, chest in inst.chests or {} do
 			hoard = hoard or chest.big == true
 		end
-		fxTo(inst, "story", { who = "", line = if hoard then "The Gate is cleared. The boss's chest is yours. EXIT takes you out." else "The Gate is cleared. EXIT takes you out.", tone = "good" })
+		fxTo(inst, "story", { who = "", line = (if hoard then "The Gate is cleared. The boss's chest is yours. " else "The Gate is cleared. ") .. (if inst.ways then "Two ways on, or EXIT." else "EXIT takes you out."), tone = "good" })
 	end
 	D.exitGate = exitGate
 
@@ -4519,6 +4561,12 @@ function Dungeon.install(L: any)
 			return false
 		end
 		inst.nextGate = inc
+		-- (two of them, each with its board: DungeonWays.doors; the ring keeps EXIT alone)
+		local okW, ways = pcall(Next.ways, host, inst, inc)
+		if not okW then
+			warn("[Dungeon] the ways on: " .. tostring(ways))
+		end
+		inst.ways = if okW then ways else nil
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.Name = "NextGate"
 		prompt.ActionText, prompt.ObjectText = "Go straight in", "Next Gate  ·  " .. Next.word(inc)
@@ -4530,13 +4578,14 @@ function Dungeon.install(L: any)
 		prompt.RequiresLineOfSight = false
 		local going: { [Player]: boolean } = {}
 		-- (plate: pressed on the results, where the answer is read too)
-		local function on(player: Player?, plate: any, join: boolean?)
+		-- (which: one of the two ways on, 1 or 2; a yes to the leader's way needs none)
+		local function on(player: Player?, plate: any, join: boolean?, which: number?)
 			if not player or byPlayer[player] ~= inst or not inst.done or going[player] then
 				return
 			end
 			going[player] = true
 			task.spawn(function()
-				local okG, went, why, waits = pcall(Next.go, player, inst.nextGate, join)
+				local okG, went, why, waits = pcall(Next.go, player, inst.nextGate, join, which)
 				if not okG or not went then
 					going[player] = nil
 					if byPlayer[player] == inst and not (plate == true and waits) then
@@ -4552,21 +4601,43 @@ function Dungeon.install(L: any)
 		prompt.Triggered:Connect(function(player: Player)
 			on(player)
 		end)
-		prompt.Parent = ring
 		inst.nextPrompt = prompt
+		if inst.ways and D.ways then
+			local okD, errD = pcall(function()
+				local exit = Vector3.new(ring.Position.X, ring.Position.Y - 6, ring.Position.Z)
+				local center = inst.rooms[#inst.rooms].layout.center
+				inst.wayDoors = {}
+				for k, spot in D.ways.spots(inst, exit) do
+					local door = D.ways.door(ring.Parent, spot, center, inst.ways[k])
+					inst.wayDoors[k] = door
+					door.prompt.Triggered:Connect(function(player: Player)
+						on(player, nil, nil, k)
+					end)
+					table.insert(inst.lights, { at = door.at, off = {}, go = function(player: Player)
+						on(player, nil, nil, k)
+					end })
+				end
+			end)
+			if okD then
+				return true
+			end
+			warn("[Dungeon] the doors of the ways on: " .. tostring(errD))
+			inst.ways = nil
+		end
+		prompt.Parent = ring
 		return true
 	end
 	-- NEXT GATE on the results plate (init's action "nextGate"). stay: they had said yes, and stay after all.
 	-- join: the button said JOIN, so nothing else will do
-	function D.goOn(player: Player, stay: boolean?, join: boolean?)
+	function D.goOn(player: Player, stay: boolean?, join: boolean?, which: any?)
 		local inst = byPlayer[player]
 		local Next = S.HunterLive.gates and S.HunterLive.gates.next
-		if not inst or not inst.done or not Next then
+		if not inst or not inst.done or not Next or (which ~= nil and which ~= 1 and which ~= 2) then
 			return
 		elseif stay then
 			Next.stay(player)
 		elseif inst.goOn then
-			inst.goOn(player, true, join)
+			inst.goOn(player, true, join, which)
 		end
 	end
 	-- on to the next one, home by the plate's button, out by the exit, the Gate closing, a lost connection: a boss's
@@ -5089,8 +5160,15 @@ function Dungeon.install(L: any)
 		-- stands for (room.card), for the life's raid.
 		-- (a Hunter's first: short, a plain line, the same goal every time: DungeonFirst)
 		local maiden = raid and not (b.practice or D.forceGoal or D.forceLayout) and Dungeon.First.is(HW, life, rank, kind)
+		-- (the way on they picked: only for the Gate it was picked for, and only once: NextGate, DungeonWays)
+		local picked, wayPlan = session and session.wayOn, nil :: any
+		if session then
+			session.wayOn = nil
+		end
+		picked = if picked and D.ways and raid and kind == "raid" and not maiden and not b.practice and not plus and (picked.key == nil or picked.key == (record and record.key)) then picked else nil
+		wayPlan = picked and D.ways.plan(picked, rank) or {}
 		if raid and Builder and type(Builder.plan) == "function" then
-			local ok, planned = pcall(Builder.plan, { first = if maiden then Dungeon.First.HALLS else nil, layout = if maiden then Dungeon.First.LAYOUT else D.forceLayout, rank = rank, kind = kind, seed = spec.seed, stages = stages, theme = spec.theme, mode = if danger then "crisis" else "normal",
+			local ok, planned = pcall(Builder.plan, { first = if maiden then Dungeon.First.HALLS else nil, layout = if maiden then Dungeon.First.LAYOUT else D.forceLayout or wayPlan.layout, event = wayPlan.event, rank = rank, kind = kind, seed = spec.seed, stages = stages, theme = spec.theme, mode = if danger then "crisis" else "normal",
 				-- (a practice Gate has neither: they are as they always were)
 				ride = if b.practice then false else D.forceRide, drop = if b.practice then false else Builder.Drops.may(HW.state(life).counts, D.forceDrop), steps = if b.practice then false else nil })
 			if ok and type(planned) == "table" and #planned >= #stages then
@@ -5161,6 +5239,7 @@ function Dungeon.install(L: any)
 			-- (a walked raid: its rank's numbers, waves and rooms; a story Gate keeps its own)
 			raid = raid,
 			maiden = maiden or nil,
+			way = picked or nil,
 			mode = mode,
 			danger = danger or nil,
 			foe = (sim:difficultyDef(life) or {}).foe, -- (its monsters' Health and blows; G.harden raises it)
@@ -5215,7 +5294,7 @@ function Dungeon.install(L: any)
 			local ok, err = pcall(function()
 				local gw = HW.state(life)
 				gw.gateGoals = if type(gw.gateGoals) == "table" then gw.gateGoals else {}
-				local id = D.forceGoal or maiden and Dungeon.First.GOAL or DungeonGoals.choose({ rank = rank, layout = inst.layoutKind, seed = spec.seed, recent = gw.gateGoals })
+				local id = D.forceGoal or maiden and Dungeon.First.GOAL or picked and D.ways.goal(picked, rank, inst.layoutKind) or DungeonGoals.choose({ rank = rank, layout = inst.layoutKind, seed = spec.seed, recent = gw.gateGoals })
 				local g = DungeonGoals.assign(inst, id)
 				table.insert(gw.gateGoals, g.id)
 				while #gw.gateGoals > 4 do
@@ -5246,6 +5325,12 @@ function Dungeon.install(L: any)
 				warn("[Dungeon] no move to learn in this Gate: " .. tostring(err))
 			end
 		end
+		if picked then
+			local ok, err = pcall(D.ways.shape, inst)
+			if not ok then
+				warn("[Dungeon] the way on: " .. tostring(err))
+			end
+		end
 		-- WHAT ELSE HAPPENS IN THERE (server/HunterLive/DungeonTurns): the halls the goal left alone
 		-- each get something of their own, never one of the last few this Hunter had
 		if raid and D.turns and kind ~= "red" and kind ~= "double" and not maiden and not (b.practice or inst.practice) and not (story and story.trial) then
@@ -5258,9 +5343,10 @@ function Dungeon.install(L: any)
 				while #gw.gateTurns > 5 do
 					table.remove(gw.gateTurns, 1)
 				end
-				inst.mood = Dungeon.Turns.mood(rank, spec.seed, gw.gateMood)
+				local found = inst.mood -- (as the board said it would be: DungeonWays)
+				inst.mood = found or Dungeon.Turns.mood(rank, spec.seed, gw.gateMood)
 				-- (a Hunter's second and third Gate: the two best sights first: DungeonFirst.THEN)
-				if not D.forceTurn then
+				if not D.forceTurn and not found then
 					local mood = Dungeon.First.after(inst, HW.state(life).counts)
 					for _, m in Dungeon.Turns.MOODS do
 						inst.mood = if m.id == mood then m else inst.mood
@@ -5538,6 +5624,12 @@ function Dungeon.install(L: any)
 		if D.memory then
 			pcall(D.memory.enters, inst, player)
 		end
+		if inst.way and D.ways then
+			local okW, errW = pcall(D.ways.enters, inst, player)
+			if not okW then
+				warn("[Dungeon] the way on, at its door: " .. tostring(errW))
+			end
+		end
 		-- (the host's raid party comes in behind them)
 		if player == inst.host then
 			local hb = inst.hostLife and inst.hostLife.battle
@@ -5547,6 +5639,7 @@ function Dungeon.install(L: any)
 			-- (and the Hunters of your own guild you asked along: Games/BitLeveling/GuildPeople)
 			if hb and not inst.alliesIn then
 				pcall(D.bringRecruits, inst, hb)
+				pcall(D.bringOwed, inst, hb)
 				if inst.recruitLead and not inst.recruitSaid then
 					inst.recruitSaid = true
 					fxTo(inst, "story", { who = inst.recruitLead, line = "You asked, so here I am. Lead the way.", tone = "info" })
@@ -7001,7 +7094,7 @@ function Dungeon.install(L: any)
 					end
 				end
 				fxTo(inst, "rescued", { name = who.name, at = v3t(r.model.PrimaryPart and r.model.PrimaryPart.Position or r.model:GetPivot().Position) })
-				fxTo(inst, "story", { who = who.name, line = "Thank you. Take my potion, you need it more. I know the way out.", tone = "party" })
+				fxTo(inst, "story", { who = who.name, line = who.says or "Thank you. Take my potion, you need it more. I know the way out.", tone = "party" })
 				pcall(function()
 					r.hum.WalkSpeed = 15
 					r.hum:MoveTo(inst.layout.entry.Position)
@@ -8205,8 +8298,17 @@ function Dungeon.install(L: any)
 			if inst.powers and L.powers.has(inst, "game") then
 				table.insert(hoards, false)
 			end
+			if inst.way and D.ways then
+				table.insert(hoards, "way") -- (what the board said it pays, in a chest of its own)
+			end
 			for i, spot in D.hoardSpots(room, room.layout.bossSpot or at, #hoards) do
-				pcall(spawnChest, inst, spot, floorY, true, hoards[i] or nil)
+				local okC, chest = pcall(spawnChest, inst, spot, floorY, true, if hoards[i] ~= "way" then hoards[i] or nil else nil)
+				if okC and hoards[i] == "way" then
+					local okW, errW = pcall(D.ways.chest, inst, chest)
+					if not okW then
+						warn("[Dungeon] the way's own chest: " .. tostring(errW)) -- (it still opens: only its look is missing)
+					end
+				end
 			end
 			-- (an enchanted boss, a raid boss, the Double Dungeon's last floor: the long game counts them)
 			if endBoss and not endBoss.mid then
@@ -8536,6 +8638,16 @@ function Dungeon.install(L: any)
 		D.goals = DungeonGoals.install(hands)
 		D.edgeHurt = hands.hurt
 		D.turns = Dungeon.Turns.install(hands)
+		D.ways = Dungeon.Ways.install(setmetatable({
+			L = L, D = D, goals = DungeonGoals, turns = Dungeon.Turns, cash = cash,
+			scrolls = (function()
+				local names = {}
+				for id, d in (require(ReplicatedStorage:WaitForChild("LifeSim").Games.BitLeveling.Crafting) :: any).SCROLLS do
+					names[id] = d.name
+				end
+				return names
+			end)(),
+		}, { __index = hands }))
 		D.last = Dungeon.Last.install(setmetatable({
 			outdoors = function(inst: any, room: any?): boolean
 				return Builder ~= nil and Builder.describe((room and room.layout.place) or inst.theme).outdoors == true
@@ -8654,6 +8766,13 @@ function Dungeon.install(L: any)
 				if not ok then
 					warn("[Dungeon] the loose stone: " .. tostring(err))
 					inst.secret = nil
+				end
+			end
+			if inst.way and D.ways then
+				local okW, errW = pcall(D.ways.tick, inst, now)
+				if not okW and not inst.waySaid then
+					inst.waySaid = true
+					warn("[Dungeon] the way on: " .. tostring(errW))
 				end
 			end
 			if inst.coins then

@@ -39,6 +39,12 @@ local function host(B: any, kind: string, f: Vector3, turn: number, s: number, s
 	end)
 	return model
 end
+Camp.host = host
+function Camp.builder(parent: Instance): any
+	local B = Kit.builder(parent, Land.ORIGIN)
+	B.into = parent
+	return B
+end
 -- a round tent of hides on a low wall, a blue band round it
 local function round(B: any, x: number, z: number, s: number, turn: number, pale: boolean?)
 	local f = at(x, z)

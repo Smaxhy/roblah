@@ -216,6 +216,9 @@ local WAY = {
 	string = function(L, t)
 		return { { L("string"), 0, A(0, t.turn, 0), t.s }, { L("stringlight"), 0, A(0, t.turn, 0), t.s, World.LAMP.gold } }
 	end,
+	horse = function(L, t)
+		return { { L("horse" .. t.n), -0.3, A(0, t.turn, 0), t.s } }
+	end,
 } :: { [string]: (any, any, number?) -> { any } }
 World.WAY = WAY
 
@@ -354,10 +357,15 @@ function World.dress(eye: Vector3, haste: boolean?)
 		rib = { Look.rib, M.Limestone }, vertebra = { Look.vertebra, M.Limestone }, skull = { Look.skull, M.Limestone },
 		post = { Look.post, M.Slate }, postlight = { Look.postlight, M.Neon }, arm = { Look.arm, M.Slate }, string = { Look.string, M.Metal }, stringlight = { Look.stringlight, M.Neon },
 	} :: any
-	for n, t in Land.CANYON.things do
-		if t.k == "ledge" then
-			MAKE["ledge" .. t.long .. "x" .. t.wide] = MAKE["ledge" .. t.long .. "x" .. t.wide] or { function() return Look.ledge(t.long, t.wide, n) end, M.Slate }
+	for _, all in { Land.CANYON.things, Land.EDGE.things } do
+		for n, t in all do
+			if t.k == "ledge" then
+				MAKE["ledge" .. t.long .. "x" .. t.wide] = MAKE["ledge" .. t.long .. "x" .. t.wide] or { function() return Look.ledge(t.long, t.wide, n) end, M.Slate }
+			end
 		end
+	end
+	for n = 1, 4 do
+		MAKE["horse" .. n] = { function() return Look.carved("horse" .. n) end, M.Slate }
 	end
 	local function lib(k: string): any
 		if G.lib[k] == nil then
@@ -717,9 +725,28 @@ function World.shape(kind: string): any
 		return nil
 	end
 	if G.craft[kind] == nil then
+		-- (it takes some pictures' time: whoever asks meanwhile gets nothing, not a second one)
+		G.making = G.making or {}
+		if G.making[kind] then
+			return nil
+		end
+		G.making[kind] = true
 		G.craft[kind] = mesh(Craft.SHAPES[kind](), (Enum.Material :: any)[Craft.MAT[kind]], false) or false
+		G.making[kind] = nil
 	end
 	return if g == G and G.craft[kind] then G.craft[kind] else nil
+end
+-- only if it is made already: for whoever may not wait (a scene, each picture)
+function World.ready(kind: string): any
+	return g and g.craft[kind] or nil
+end
+-- shapes that will be needed soon: made one after the other, beside everything else
+function World.want(kinds: { string })
+	task.spawn(function()
+		for _, kind in kinds do
+			World.shape(kind)
+		end
+	end)
 end
 
 -- ── it runs by itself while somebody is there ─────────────────────────────────
@@ -831,6 +858,12 @@ local function step(now: number, dt: number)
 	if Bones then
 		Bones.step(now, dt, eye)
 	end
+	for _, name in { "SteppeDroverView", "SteppeHerdView" } do
+		local W = client(name)
+		if W then
+			W.step(now, dt, eye)
+		end
+	end
 	local Canyon = client("SteppeCanyonView")
 	if Canyon then
 		Canyon.step(now, dt, eye)
@@ -904,6 +937,12 @@ function World.start(soon: boolean?)
 			local Bones = client("SteppeBonesView")
 			if Bones then
 				Bones.away()
+			end
+			for _, name in { "SteppeDroverView", "SteppeHerdView" } do
+				local W = client(name)
+				if W then
+					W.away()
+				end
 			end
 			local Canyon = client("SteppeCanyonView")
 			if Canyon then
@@ -1026,6 +1065,18 @@ function World.fx(d: any)
 		local R = client("SteppeRiderView")
 		if R then
 			R.fx(d.rider)
+		end
+	end
+	if type(d.herd) == "table" then
+		local R = client("SteppeHerdView")
+		if R then
+			R.fx(d.herd)
+		end
+	end
+	if type(d.drover) == "table" then
+		local R = client("SteppeDroverView")
+		if R then
+			R.fx(d.drover)
 		end
 	end
 end

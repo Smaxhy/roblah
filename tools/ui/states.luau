@@ -2956,6 +2956,49 @@ local STATES = {
 			h.wait(0.6)
 		end,
 	},
+	{
+		name = "combat-firstday",
+		note = "The first quiet visit of a life (server/HunterLive/IslandFirst): Captain Holloway has said what she needs, the card lists the four things, the light stands over the next one",
+		pack = "BitLeveling",
+		after = function(h)
+			h.require(h.clientRoot.LiveEvents).reset()
+			h.liveEventsGui = nil
+			States.noticeOff(h)
+			States.combatOff(h)
+		end,
+		run = function(h)
+			States.cityMenu(h, "city", nil)
+			h.combatHud:setQuiet(false)
+			local LiveEvents = h.require(h.clientRoot.LiveEvents)
+			local first = h.require(h.sharedRoot.Games.BitLeveling.IslandArcs).DAY.kettlehorn.first
+			local walker = {
+				GetAttribute = function(_, key)
+					return key == "HunterLive" or nil
+				end,
+				FindFirstChild = function(_, name)
+					return if name == "HumanoidRootPart" then { Position = Vector3.new(0, 3, 0) } else nil
+				end,
+			}
+			local st = LiveEvents.init({ gui = h.gui, me = 1, screen = Vector2.new(h.device.width, h.device.height - h.device.inset), character = function()
+				return walker
+			end })
+			h.liveEventsGui = st and st.screen
+			local goals = {}
+			for k, s in first.steps do
+				table.insert(goals, { name = s.name, have = 0, need = 1, done = k < 2, far = if k == 2 then 161 else nil })
+			end
+			LiveEvents.on({ liveEvents = {
+				{
+					id = 99001, kind = "isleday", title = "Kettlehorn", sub = "C-rank kettlekin near you", at = { 40, 0, -120 }, mine = {},
+					objective = first.why, how = first.steps[2].say, progress = { have = 1, need = 4, label = "First visit" }, goals = goals,
+					marks = { { 90, 6, -140 } }, markNames = { first.steps[2].name }, line = first.steps[2].line, lineAt = { 90, 6, -140 },
+				},
+			} })
+			st.open = h.device.width > 700 -- (a phone shows the line until it is pressed)
+			States.notice(h, { key = "isleday:first", level = "important", title = string.upper(first.from), text = first.hello, tone = "info" })
+			h.wait(0.8)
+		end,
+	},
 	-- THE MONARCH INVASION over the walking HUD (client/Invasion): the warning, a wave, the fight with an attack
 	-- on its way, what you got
 	{
@@ -3172,6 +3215,83 @@ local STATES = {
 			hud:summary(d)
 			stepHud(hud, 400)
 			h.assert(h.findText("NEXT GATE") ~= nil and h.has("Continue") and h.has("MyLife"), "the three ways on")
+		end,
+	},
+	{
+		name = "combat-ways",
+		note = "GATE CLEARED, alone: the two ways on as cards, each its sign, its name, its danger and what it pays; the other two buttons under or beside them.",
+		pack = "BitLeveling",
+		after = States.combatOff,
+		run = function(h)
+			local hud = combat(h, "won")
+			hud:powers(GATE_POWERS)
+			local d = table.clone(hud.s.summary or hud.s.dungeon)
+			d.clear = table.clone(GROUP_CLEAR)
+			d.clear.evening, d.clear.bonus = nil, { grade = 5, streak = 2 }
+			d.next = { rank = "D", word = "Moderate", yes = {}, others = {}, ways = {
+				{ id = "known", name = "Oh Min-seo is in there", line = "Oh Min-seo is trapped in a cage and calls for you.", rank = "D", word = "Moderate", risk = 2, pay = "5M won and a friend for life", color = { 255, 190, 104 } },
+				{ id = "arms", name = "An armed band", line = "Elites with good weapons. The best one is for your class.", rank = "D", word = "High", risk = 3, pay = "A Fighter's weapon, 2 stars or better", color = { 255, 122, 92 } },
+			} }
+			hud:summary(d)
+			stepHud(hud, 400)
+			h.assert(h.has("Way1") and h.has("Way2") and h.has("Continue") and h.has("MyLife") and not h.has("NextGate"), "two ways on, and the two ways home")
+			for _, n in { "Way1", "Way2", "Continue", "MyLife" } do
+				h.assert(h.find(n).AbsoluteSize.Y >= 44, n .. " is high enough for a thumb")
+			end
+		end,
+	},
+	{
+		name = "combat-ways-first",
+		note = "A new Hunter's first cleared Gate: the grade, what they got and the two ways on, and nothing else to read.",
+		pack = "BitLeveling",
+		after = States.combatOff,
+		run = function(h)
+			local hud = combat(h, "won")
+			hud:powers(GATE_POWERS)
+			local d = table.clone(hud.s.summary or hud.s.dungeon)
+			d.clear = table.clone(GROUP_CLEAR)
+			d.clear.evening, d.clear.bonus, d.clear.few, d.clear.streak = nil, { grade = 2, first = 3 }, true, 1
+			d.rank = "E"
+			d.next = { rank = "E", word = "Low", yes = {}, others = {}, ways = {
+				{ id = "pup", name = "A lost pup", line = "Something small is crying in there. Bring it out.", rank = "E", word = "Low", risk = 1, pay = "Something good to wear", color = { 255, 186, 146 } },
+				{ id = "quiet", name = "A quiet one", line = "Few monsters, one big sleeper, and ore for the Forge.", rank = "E", word = "Low", risk = 1, pay = "1 ingot and 1 thread", color = { 160, 186, 255 } },
+			} }
+			hud:summary(d)
+			stepHud(hud, 400)
+			h.assert(h.has("Way1") and h.has("Way2") and h.findText("Your powers in this Gate") == nil and h.findText("First of this rank", true) == nil, "only what they need")
+		end,
+	},
+	{
+		name = "combat-ways-go",
+		note = "One of the two pressed: it says GOING IN, the other goes dark; and a friend comes along.",
+		pack = "BitLeveling",
+		after = States.combatOff,
+		run = function(h)
+			local hud = combat(h, "won")
+			local d = table.clone(hud.s.summary or hud.s.dungeon)
+			d.clear = table.clone(GROUP_CLEAR)
+			d.next = { rank = "E", word = "Low", yes = { "Seo Ye-rin" }, others = {}, ways = {
+				{ id = "vein", name = "A rich vein", line = "Crystals grow out of the floor in every hall. Run into them.", rank = "E", word = "Low", risk = 1, pay = "7 crystals", color = { 96, 214, 255 } },
+				{ id = "rival", name = "Race Yoo Tae-min", line = "Yoo Tae-min went in two minutes ago. Beat them to the boss.", rank = "E", word = "Moderate", risk = 2, pay = "4 crystals and 4M won", color = { 196, 132, 255 } },
+			} }
+			hud:summary(d)
+			stepHud(hud, 400)
+			hud.act = function() end
+			hud.nextGate.wait, hud.nextGate.way = hud.clock, 2
+			hud:paintNext()
+			stepHud(hud, 20)
+			h.assert(h.findText("GOING IN") ~= nil and h.findText("Seo Ye-rin comes with you", true) ~= nil, "the pressed one says so")
+			-- (their friend goes on ahead: one button, to join them)
+			local n = table.clone(d.next)
+			n.gone = "Seo Ye-rin"
+			d.next, hud.nextGate.wait = n, nil
+			hud:paintNext()
+			h.assert(h.has("NextGate") and not h.has("Way1") and h.findText("JOIN SEO YE-RIN") ~= nil, "somebody in the next Gate: one button")
+			n.gone = nil
+			hud:paintNext()
+			hud.nextGate.wait, hud.nextGate.way = hud.clock, 2
+			hud:paintNext()
+			stepHud(hud, 20)
 		end,
 	},
 	{

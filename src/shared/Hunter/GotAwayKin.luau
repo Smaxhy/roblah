@@ -44,7 +44,7 @@ Kin.FAMILIES = {
 	},
 }
 Kin.KINDS = {
-	ga_latchkey = { text = "A grey wolf with one white eye and a door chain round its neck. You hear the chain before you see the wolf." },
+	ga_latchkey = { text = "A gray wolf with one white eye and a door chain round its neck. You hear the chain before you see the wolf." },
 	ga_threecount = { text = "A bull in a blue coat, one horn broken, three white stripes down his face. He counts to three, out loud, and on three he comes." },
 	ga_thankyou = { text = "A troll in a top hat with a sack full of other people's things. He says thank you for all of them." },
 	ga_shears = { text = "A pale mantis in round glasses, with needles in her hair. She hums while she measures you." },
