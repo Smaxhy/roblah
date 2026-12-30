@@ -131,6 +131,16 @@ local function bot(o: any): (any, number, number) -> ()
 			K.wasState, K.wasAt = room.state, inst.at
 			log(K, string.format("hall %d of %d (%s%s): %s", inst.at, #inst.rooms, room.kind, if room.event then ", " .. room.event else "", tostring(room.state)))
 		end
+		-- three cards to pick from: read, then the first
+		local powers = K.HL.power and K.HL.power.powers
+		if look and powers and (powers.view(K.me) or {}).open then
+			K.cardsAt = K.cardsAt or t
+			if t - K.cardsAt > 3 then
+				K.cardsAt = nil
+				log(K, "picks a power")
+				powers.pick(K.me, 1)
+			end
+		end
 		local hum = K.me.Character:FindFirstChildOfClass("Humanoid")
 		if hum.Health > 0 and hum.Health < hum.MaxHealth * 0.4 and t > (K.drank or 0) then
 			K.drank = t + 6
@@ -163,7 +173,18 @@ local function bot(o: any): (any, number, number) -> ()
 			end
 		else
 			local to, stop = goal(K, D, inst, at)
-			-- (what the game itself points at in this hall: the pup's mound, a ring to stand in)
+			-- (what the game itself points at: a stone one to try a new move on, the pup's mound, a ring to stand in)
+			local les = inst.lesson
+			local stone = les and les.stone and les.who[K.me] and les.stone
+			if stone and room.state ~= "active" then
+				to, stop = Vector3.new(stone.at.X, stone.at.Y, stone.at.Z), 7
+				log(K, "goes to the stone one for " .. les.who[K.me])
+				if flat(to - at).Magnitude < 9 and t > (K.tryAt or 0) then
+					K.tryAt = t + 2.5
+					log(K, "presses " .. les.who[K.me])
+					K.press(les.who[K.me])
+				end
+			end
 			local way = room.state == "active" and D.wayMark and D.wayMark.of(D, inst, K.me, room)
 			if way then
 				to, stop = Vector3.new(way.at[1], way.at[2], way.at[3]), 3
@@ -271,33 +292,28 @@ O.early_exam = {
 	timeline = {},
 	step = bot({ press = { "GO IN", "START" } }),
 }
--- from the life's own screen: NEXT GOAL is pressed, and what comes of it
+-- the street, by somebody who doesn't go in: put down where NEXT GOAL puts them, a look round, a walk away and back
 O.early_walk = {
-	seconds = 40, fps = 4, seed = 4, warm = 0.5,
+	seconds = 44, fps = 4, seed = 4, warm = 0.5,
 	hunter = { first = "Remy", class = "fighter", preset = "start", age = 12, tips = true },
+	place = { setup = street },
 	camera = { zoom = 14, pitch = -16 },
 	timeline = {},
 	step = function(K: any, t: number)
 		K.now = t
-		if t > 0.3 and not K.home then
-			K.home = true
-			K.h.vtask.spawn(function()
-				local r = K.h.call("hwWalk", { on = false })
-				print("  back to the life:", r and r.ok, r and r.error)
-			end)
+		local r = K.body()
+		if t < 0 or not r then
+			return
 		end
-		if t > 3 and not K.asked and t > (K.tryAt or 0) then
-			K.tryAt = t + 1
-			local b = K.button("Clear your first Gate") or K.button("NEXT GOAL")
-			log(K, if b then "presses NEXT GOAL" else "finds no NEXT GOAL")
-			if b then
-				K.asked = true
-				K.tap(b)
-			end
-		end
-		-- (then it stands there and looks around: what is told, and what happens around it)
-		if K.asked and t > 12 and t < 12.3 then
-			K.act.look({ look = { yaw = 90, pace = 1 } })
+		K.from = K.from or r.CFrame.Position
+		K.ahead = K.ahead or flat(r.CFrame.LookVector).Unit
+		if t < 8 then
+			K.act.look({ look = { yaw = t * 45, pitch = -10, pace = 3 } })
+		else
+			local to = K.from - K.ahead * (if t < 26 then 130 else 0)
+			K.act.move({ move = { to = to, stop = 3 } })
+			K.act.look({ look = { at = to, pitch = -14, pace = 3 } })
+			log(K, if t < 26 then "walks away down the street" else "walks back")
 		end
 	end,
 }
