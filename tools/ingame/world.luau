@@ -1740,11 +1740,11 @@ G.methods = function(M: any, api: any)
 		end
 	end
 	function M.WriteVoxels(_, region, _res, mats, occ)
-		land.write(region, mats, occ)
+		World.ground.write(region, mats, occ)
 	end
 	function M.FillRegion(_, region, _res, mat)
 		if mat == Enum.Material.Air then
-			land.clear(region)
+			World.ground.clear(region)
 		end
 	end
 	-- meshes: what is built stays readable
@@ -1995,6 +1995,7 @@ local TONE = { -- (Roblox's own color of each)
 	Concrete = { 127, 102, 63 }, Asphalt = { 115, 123, 107 }, Pavement = { 148, 148, 140 }, Brick = { 138, 86, 62 }, Cobblestone = { 132, 123, 90 }, Salt = { 198, 189, 181 }, WoodPlanks = { 139, 109, 79 },
 }
 local land = { cells = {} :: { [number]: any }, dirty = false, parts = {} :: { any }, sea = {} :: { any }, wrote = 0 }
+World.ground = land :: any
 local function cellKey(x: number, z: number): number
 	return (x + 8192) * 16384 + (z + 8192)
 end
@@ -2021,13 +2022,13 @@ function land.write(region: any, mats: any, occ: any)
 	land.dirty, land.wrote = true, World.now()
 end
 function land.clear(region: any)
-	for k, c in land.cells do
-		local x, z = c.x * LAND, c.z * LAND
-		if x >= region.lo.X - 0.1 and x < region.hi.X - 0.1 and z >= region.lo.Z - 0.1 and z < region.hi.Z - 0.1 then
-			land.cells[k] = nil
-			land.dirty = true
+	local lo, hi = region.lo, region.hi
+	for x = math.floor(lo.X / LAND + 0.5), math.floor(hi.X / LAND + 0.5) - 1 do
+		for z = math.floor(lo.Z / LAND + 0.5), math.floor(hi.Z / LAND + 0.5) - 1 do
+			land.cells[cellKey(x, z)] = nil
 		end
 	end
+	land.dirty, land.wrote = true, World.now()
 end
 local function sheet(verts: any, tris: any, tones: any, name: string, mat: any): any
 	local em = World.editable()
@@ -2045,6 +2046,7 @@ local function sheet(verts: any, tris: any, tones: any, name: string, mat: any):
 	real:SetAttribute("IngameMesh", id)
 	real.Anchored, real.CanCollide, real.CanQuery, real.CanTouch, real.CastShadow = true, false, false, false, false
 	real.Material = mat
+	real.Color = World.h.roblox.Color3.new(1, 1, 1)
 	real.Size = V3.new(math.max(0.001, mesh.size.X), math.max(0.001, mesh.size.Y), math.max(0.001, mesh.size.Z))
 	local part = World.wrap(real)
 	part.CFrame = World.h.roblox.CFrame.new(mesh.mid)
@@ -2053,7 +2055,7 @@ local function sheet(verts: any, tris: any, tones: any, name: string, mat: any):
 end
 -- before a picture: what was written is made, once nobody writes any more; the water looks as the place says
 function World.land()
-	if land.dirty and World.now() > land.wrote + 0.05 then
+	if land.dirty and World.now() > land.wrote + 0.2 then
 		land.dirty = false
 		for _, list in { land.parts, land.sea } do
 			for _, p in list do
