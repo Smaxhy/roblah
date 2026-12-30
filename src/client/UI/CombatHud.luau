@@ -2602,8 +2602,11 @@ end
 function CombatHud:say(d: any)
 	local sp, text = self.spoken, tostring(d.line or "")
 	self.saying = self.saying or {}
-	if not sp and lessonWaits(self, d) then
-		if not d.minor then
+	-- (the results are up: a line stood behind their plate with only its two ends to see. What the Gate itself has to say
+	-- is on the plate; somebody's own words wait until it is closed)
+	local results = self.s.summary ~= nil
+	if results or (not sp and lessonWaits(self, d)) then
+		if not d.minor and (not results or voice(d)) then
 			table.insert(self.saying, { d = d, at = self.clock })
 			if #self.saying > CombatHud.STALE.most then
 				table.remove(self.saying, 1)
@@ -2660,7 +2663,7 @@ end
 -- (the next of what waits, when the one showing has been read)
 function CombatHud:sayNext()
 	local list, sp = self.saying, self.spoken
-	if not list or #list == 0 or (sp and (sp.age < sp.read or not sp.frame.Visible)) then
+	if not list or #list == 0 or self.s.summary ~= nil or (sp and (sp.age < sp.read or not sp.frame.Visible)) then
 		return
 	end
 	local best = nil
@@ -2774,6 +2777,7 @@ function CombatHud:hadTime(id: any): boolean
 end
 function CombatHud:summary(d: any)
 	self.s.summary = d
+	self:hush()
 	if not self.seen or self.seen.id ~= d.id then
 		self.seen = { id = d.id, at = os.clock() }
 	end

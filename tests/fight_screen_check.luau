@@ -527,7 +527,8 @@ local function body()
 		side = screen.Strings:FindFirstChild("Side")
 		check(math.abs(side.Position.Y.Scale * (sc[2] + 58) + side.Position.Y.Offset - 58 - before) < 2, name .. "under the top bar too", side.Position.Y.Offset .. ", was " .. before)
 
-		-- a line somebody says
+		-- a line somebody says (with no results over it: behind those nothing is said, see below)
+		hud:closeSummary()
 		hud:say({ who = "", line = "The Gate is cleared. The boss's chest is yours. EXIT takes you out.", tone = "good" })
 		filming = true
 		hud:step(0.1)
@@ -769,6 +770,18 @@ local function body()
 				check(hid and (hud.spoken ~= nil) == early, if early then "a line a scene cut off is said after it" else "one that was read by then doesn't come back", now())
 			end
 			hud.scene = isScene
+			-- (the results are up: nothing is said behind their plate)
+			hud:hush()
+			hud:say({ who = "", line = "The Gate is cleared. EXIT takes you out.", tone = "good" })
+			hud:summary({ id = "said", state = "won", title = "E-rank Gate", rank = 1 })
+			local behind = hud.spoken ~= nil
+			hud:say({ who = "", line = "The boss's chest is yours.", tone = "good" })
+			hud:say({ who = "Mina", line = "We did it!", tone = "party" })
+			pass(0.6)
+			behind = behind or hud.spoken ~= nil
+			hud:closeSummary()
+			pass(0.3)
+			check(not behind and string.find(now(), "We did it", 1, true) ~= nil, "no line behind the results; somebody's own words come after them", now())
 			hud:hush()
 		end
 		-- (a move that waits for its second press: its word on its own rim, clear of the buttons beside it)
