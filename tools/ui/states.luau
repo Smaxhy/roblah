@@ -2909,6 +2909,49 @@ local STATES = {
 			h.wait(0.6)
 		end,
 	},
+	{
+		name = "combat-firstday",
+		note = "The first quiet visit of a life (server/HunterLive/IslandFirst): Captain Holloway has said what she needs, the card lists the four things, the light stands over the next one",
+		pack = "BitLeveling",
+		after = function(h)
+			h.require(h.clientRoot.LiveEvents).reset()
+			h.liveEventsGui = nil
+			States.noticeOff(h)
+			States.combatOff(h)
+		end,
+		run = function(h)
+			States.cityMenu(h, "city", nil)
+			h.combatHud:setQuiet(false)
+			local LiveEvents = h.require(h.clientRoot.LiveEvents)
+			local first = h.require(h.sharedRoot.Games.BitLeveling.IslandArcs).DAY.kettlehorn.first
+			local walker = {
+				GetAttribute = function(_, key)
+					return key == "HunterLive" or nil
+				end,
+				FindFirstChild = function(_, name)
+					return if name == "HumanoidRootPart" then { Position = Vector3.new(0, 3, 0) } else nil
+				end,
+			}
+			local st = LiveEvents.init({ gui = h.gui, me = 1, screen = Vector2.new(h.device.width, h.device.height - h.device.inset), character = function()
+				return walker
+			end })
+			h.liveEventsGui = st and st.screen
+			local goals = {}
+			for k, s in first.steps do
+				table.insert(goals, { name = s.name, have = 0, need = 1, done = k < 2, far = if k == 2 then 161 else nil })
+			end
+			LiveEvents.on({ liveEvents = {
+				{
+					id = 99001, kind = "isleday", title = "Kettlehorn", sub = "C-rank kettlekin near you", at = { 40, 0, -120 }, mine = {},
+					objective = first.why, how = first.steps[2].say, progress = { have = 1, need = 4, label = "First visit" }, goals = goals,
+					marks = { { 90, 6, -140 } }, markNames = { first.steps[2].name }, line = first.steps[2].line, lineAt = { 90, 6, -140 },
+				},
+			} })
+			st.open = h.device.width > 700 -- (a phone shows the line until it is pressed)
+			States.notice(h, { key = "isleday:first", level = "important", title = string.upper(first.from), text = first.hello, tone = "info" })
+			h.wait(0.8)
+		end,
+	},
 	-- THE MONARCH INVASION over the walking HUD (client/Invasion): the warning, a wave, the fight with an attack
 	-- on its way, what you got
 	{

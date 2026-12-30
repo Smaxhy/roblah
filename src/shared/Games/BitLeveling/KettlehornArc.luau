@@ -85,6 +85,19 @@ K.DAY = {
 	-- the first time somebody comes: the great film, and then the rock it ends on
 	film = { id = "birth", kicker = "KETTLEHORN", title = "THE BOILOVER", sub = "You put up one hand, and it stopped. It is still standing there." },
 	hello = "Kettlehorn, on a quiet day. The higher you climb, the stronger they get. The drum at the top wakes Old Bellows.",
+	-- the first visit of a life (server/HunterLive/IslandFirst): what am I here for, one thing at once, something to bring home
+	first = {
+		from = "Captain Holloway", hello = "You stopped that wave. Now help us hold the beach. It's quick, and Doctor Crewe has a weapon for you at the end of it.",
+		steps = {
+			{ name = "Under the wave", say = "Walk under the wave you stopped. The light shows the way through.", line = "Under the wave", at = { -383, 640 }, r = 26 },
+			{ name = "One pack", say = "Put out one pack of kettlekin. The light shows one you can take.", line = "Put out one pack", pack = true },
+			{ name = "Black glass", say = "Break off some black glass beside the lava.", line = "Break black glass", vein = true },
+			{ name = "Doctor Crewe", say = "Show it to Doctor Crewe by the pier.", line = "To Doctor Crewe", folk = "Doctor Crewe", talk = "Still warm, and a red thread in it. Keep that one. And take this from the crate. First pick is yours." },
+		},
+		why = "At the end of it: a weapon from Doctor Crewe's crate.",
+		pay = { money = 2, xp = 0.3, stars = 3 }, title = "FIRST DAY ON KETTLEHORN",
+		log = "You walked under a wave of stone on Kettlehorn, put out what crawled on its beach, and showed Doctor Crewe black glass that was still warm. She gave you first pick from her crate.",
+	},
 	full = { money = 5, xp = 0.6, stars = 2 }, stampXp = 0.05,
 	kept = "Doctor Crewe's people kept a weapon for whoever would do that.",
 	filled = "Your stamp book is full. The drum is in the crater.",

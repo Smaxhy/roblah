@@ -223,7 +223,10 @@ function Day.install(L: any, tools: any, R: any, help: any): any
 		end
 		return { ok = true, moved = true, city = v.def.name, toast = D.hello(player, v) }
 	end
-	function D.hello(player: any, v: any): string
+	function D.hello(player: any, v: any): string?
+		if v.first and not v.first.done(player) then
+			return nil -- (somebody there speaks to them right away: IslandFirst)
+		end
 		if v.day.hello then
 			return string.format(v.day.hello, D.stamps(player, v), v.of)
 		end
@@ -294,6 +297,9 @@ function Day.install(L: any, tools: any, R: any, help: any): any
 				warn("[IslandDay] what lives there: " .. tostring(w))
 			end
 		end
+		if v.day.first then
+			v.first = (require(script.Parent:WaitForChild("IslandFirst")) :: any).new(L, tools, R, D, help, v)
+		end
 		local Talk = require(script.Parent:WaitForChild("NpcTalk")) :: any
 		-- (somebody of the island's own story, by their name there: as they look in it)
 		local cast = {}
@@ -324,12 +330,16 @@ function Day.install(L: any, tools: any, R: any, help: any): any
 					pp.Name, pp.ActionText, pp.ObjectText = "DayTalk", "Talk", f[1]
 					pp.HoldDuration, pp.MaxActivationDistance, pp.RequiresLineOfSight = 0.15, 9, false
 					pp.Parent = r.model.PrimaryPart
-					pp.Triggered:Connect(function()
-						Talk.bubble(r.model, f[3], 5)
+					pp.Triggered:Connect(function(player)
+						Talk.bubble(r.model, D.talk(player, v, f), 5)
 					end)
 				end)
 			end
 		end
+	end
+	-- what one of them says to this Hunter (IslandFirst: an answer to what they were sent for)
+	function D.talk(player: any, v: any, f: any): string
+		return v.first and v.first.talk(player, f[1]) or f[3]
 	end
 	-- (id: that one; none: every one that is up)
 	function D.close(why: string?, id: string?)
@@ -398,6 +408,9 @@ function Day.install(L: any, tools: any, R: any, help: any): any
 			notice = { key = "isleday:stamp", level = "small", title = string.format("STAMP %d OF %d: %s", n, v.of, string.upper(name)), text = v.day.stamps[name], tone = "good" },
 		})
 		tell(player, { day = { stamp = n } })
+		if v.first then
+			v.first.did(player, "stamp", name)
+		end
 		if n >= v.of then
 			local full = v.day.full
 			local money = math.max(1, math.floor(Work.MISSION_PAY[own] * full.money + 0.5))
@@ -594,7 +607,10 @@ function Day.install(L: any, tools: any, R: any, help: any): any
 		for player, since in v.asked do
 			v.asked[player] = nil
 			if os.clock() - since < 90 and player.Parent and L.walking[player] and not (L.busy and L.busy(player)) and go(player, v) then
-				toast(player, D.hello(player, v))
+				local hello = D.hello(player, v)
+				if hello then
+					toast(player, hello)
+				end
 			end
 		end
 		if D.left < 90 and not v.warned then
@@ -624,6 +640,9 @@ function Day.install(L: any, tools: any, R: any, help: any): any
 			if pos and pos.Y < v.origin.Y - 40 then
 				help.place(p, v.entry, v.camp)
 				continue
+			end
+			if v.first and pos then
+				v.first.step(p, t)
 			end
 			for _, name in if pos and not v.day.film or pos and D.born(p, v.arc) then v.stampNames else {} do
 				local d = pos - v.places[name]
@@ -675,6 +694,9 @@ function Day.install(L: any, tools: any, R: any, help: any): any
 		if v.wild then
 			v.wild.view(player, out)
 		end
+		if v.first and not out.boss and not out.near then
+			v.first.view(player, root.Position, out)
+		end
 		return out
 	end
 	function E.extra(player: any): any?
@@ -683,6 +705,11 @@ function Day.install(L: any, tools: any, R: any, help: any): any
 	pcall(function()
 		game:GetService("Players").PlayerRemoving:Connect(function(p)
 			D.racers[p] = nil
+			for _, v in D.visits do
+				if v.first then
+					v.first.left(p)
+				end
+			end
 		end)
 	end)
 	return D

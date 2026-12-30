@@ -311,6 +311,7 @@ I.NEEDS = "The relief force takes S-rank Hunters. At your rank you're needed her
 --           second that make gold, silver, bronze (the time follows from the length)
 --   stamps  the island's named places (its module's `places`), each with a word about it. All of them: the book is full
 --   folk    who lives there: { name, where, what they say }
+--   first   what somebody asks of you on the first visit of a life (server/HunterLive/IslandFirst)
 I.DAY = {
 	least = 240, -- seconds the sea must still be open for a boat to leave
 	alone = 300, -- seconds with nobody ashore before the island is taken down again
@@ -333,6 +334,20 @@ I.DAY = {
 					{ 30, 318, 20 }, { 20, 190, 240 }, { 0, 90, 470 }, { 0, 52, 600 },
 				},
 			},
+		},
+		first = {
+			from = "Harbormaster Ko", hello = "First time out here? Auntie Song has a basket for me in the orchard. Fetch it, and I'll open the weapon locker for you.",
+			steps = {
+				{ name = "Auntie Song", say = "Find Auntie Song in the orchard. A mount makes it short.", line = "To Auntie Song", folk = "Auntie Song", talk = "That one is Ko's. Eat two on the way, he counts badly. And go round by the Dawn Crown, it's a crime not to." },
+				{ name = "Dawn Crown", say = "Look at the Dawn Crown on your way.", line = "See the Dawn Crown", stamp = "Dawn Crown" },
+				{
+					name = "Harbormaster Ko", say = "Bring Ko his basket while it's fresh.", line = "Basket to Ko", folk = "Harbormaster Ko", within = 75,
+					talk = "Cold as the morning, and only two missing. The locker is open. Take the good one.", lateTalk = "A bit warm by now. I've had worse. The locker is open, take one.",
+				},
+			},
+			why = "At the end of it: a weapon from Ko's locker.",
+			pay = { money = 2, xp = 0.3, stars = 3 }, title = "FIRST DAY ON JEJU",
+			log = "You carried a basket of tangerines round Jeju for Harbormaster Ko, with two missing. He opened the weapon locker for you.",
 		},
 		-- (what a medal is worth, in missions of your own rank: once a day each, the better one pays the difference)
 		pay = { gold = 2.6, silver = 1.7, bronze = 1, done = 0.4 }, xp = 0.3,

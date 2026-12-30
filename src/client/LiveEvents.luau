@@ -290,7 +290,7 @@ local function paint(c: any, v: any)
 			elseif left > 0 then
 				left -= 1
 				table.insert(lines, string.format("%s <b>%s</b>%s%s", if g.busy then "▶" else "○", tostring(g.name), if tonumber(g.far) then string.format("  %dm", tonumber(g.far) :: number) else "", if (tonumber(g.need) or 1) > 1 then string.format("  %d/%d", tonumber(g.have) or 0, tonumber(g.need) or 1) else ""))
-				if #lines == 1 and not st.compact then
+				if #lines == 1 and not st.compact and (g.task or "") ~= "" then
 					table.insert(lines, "    " .. tostring(g.task))
 				end
 			end
