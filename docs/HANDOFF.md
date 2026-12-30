@@ -1829,6 +1829,10 @@ to go to on any quiet day. Its data: `Games/BitLeveling/KettlehornArc` (tasks, b
 - **A quiet day** (`IslandDay`, `IslandWild`): whoever comes the first time sees the volcano's film and wakes on the small rock it ends on, right before the frozen wave (**the Boilover**,
   `Hunter/Boilover`: solid, a way through under it). Packs by place (beach weak, rim strong), black glass to break, and the drum in the crater: hold E, it says who is there, and he wakes.
   The arena closes, then the drum rests. The first win of a day pays best. `tests/island_wild_check`, `tests/island_day_check`, `tests/boilover_check`.
+- **The first visit of a life** (`IslandFirst`; the data: `IslandArcs.DAY.<island>.first`, for Jeju and Kettlehorn): middle game, for a D- or C-rank above all. The taxi's list says there is a
+  weapon to be had; whoever lives there says what they need; the events' line shows the next thing and the way to it. Kettlehorn: under the wave, one pack of your own strength, black glass,
+  Doctor Crewe (about 870 studs). Jeju: Auntie Song's basket, the Dawn Crown, back to Ko within 75 seconds for the better weapon. Once a life (`first_<island>`), about three minutes. A new
+  island needs only the table. `tests/island_first_check`; the screen: `tools/ui` state `combat-firstday`.
 - **What it leaves**: `isle_kh` flags, a card a year later (`Events/Tale_Kettle`: every kettle in the street taps), a page in the Archive, the title Lullaby, the
   **Lid Ring** (a small kettle with legs walks along and taps, `client/SmallPup`), six weapons, the Lowharbor Black Glass set, kettle glass for the Forge.
 - **Films**: `client/KettlehornFilm` (crossing, drum, eruption, wakes, rises, climbs, sleeps, home, away). `ISLE=kettlehorn lune run tests/saltwind_film_check [film]`;

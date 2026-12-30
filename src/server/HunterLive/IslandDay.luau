@@ -13,7 +13,7 @@
 
 		D = IslandDay.install(L, tools, R, help)      help: { raise, lower, place, safeFor, half }
 			D.open(id) -> bool        do the day boats sail there now
-			D.line(id) -> string      what a list says of it
+			D.line(id, player?) -> string      what a list says of it (whoever has never been there: what waits for them)
 			D.board(player, id) -> res        D.close(why)        D.step(t, at)        D.tick(now)  (races: every frame)
 			D.view(player) -> card?   for the events' HUD (Events E.extra, client/LiveEvents)
 			D.visits[id]              the islands as they stand now: { arc, built, root, entry, camp, places, ashore, ... }
@@ -106,8 +106,11 @@ function Day.install(L: any, tools: any, R: any, help: any): any
 	function D.open(id: any): boolean
 		return type(CFG[id]) == "table" and CFG[id].races ~= nil and not R.run and D.left > CFG.least
 	end
-	function D.line(id: string): string
-		return CFG[id].word .. (if D.left < 7200 then " The sea closes in " .. Data.leftWords(D.left) .. "." else "")
+	function D.line(id: string, player: any?): string
+		local first = CFG[id].first
+		local _, life = sessionOf(player or false)
+		local new = first ~= nil and life ~= nil and life.flags ~= nil and life.flags["first_" .. id] == nil
+		return (if new then first.call else CFG[id].word) .. (if D.left < 7200 then " The sea closes in " .. Data.leftWords(D.left) .. "." else "")
 	end
 	local function ashore(v: any): { any }
 		return R.players(v.arc)

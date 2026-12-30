@@ -75,6 +75,18 @@ Rig.run("island_first_check", { hunters = { { "Dan", 501, 2, "fighter" }, { "Cle
 		t.walk(w)
 	end
 
+	local function listed(w: any, id: string): string
+		for _, s in w.call("hwTravel", { list = true }).stops do
+			if s.id == id then
+				return s.line
+			end
+		end
+		return ""
+	end
+	for _, id in { "jeju", "kettlehorn" } do
+		check(string.find(listed(dan, id), Data.DAY[id].first.call, 1, true) == 1, "the taxi's list tells who has never been to " .. id .. " what waits there", listed(dan, id))
+	end
+
 	print("2. Jeju, a D-rank")
 	do
 		local mark = t.mark()
@@ -126,6 +138,7 @@ Rig.run("island_first_check", { hunters = { { "Dan", 501, 2, "fighter" }, { "Cle
 		R.home(dan.p)
 		R.home(cleo.p)
 		t.wait(2)
+		check(string.find(listed(dan, "jeju"), Data.DAY.jeju.word, 1, true) == 1, "and the list says its usual word to him now", listed(dan, "jeju"))
 	end
 
 	print("3. Kettlehorn, a C-rank")

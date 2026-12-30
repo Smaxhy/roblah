@@ -87,6 +87,7 @@ K.DAY = {
 	hello = "Kettlehorn, on a quiet day. The higher you climb, the stronger they get. The drum at the top wakes Old Bellows.",
 	-- the first visit of a life (server/HunterLive/IslandFirst): what am I here for, one thing at once, something to bring home
 	first = {
+		call = "New to you. Any rank may go: a volcano, a short job, and a weapon to take home.",
 		from = "Captain Holloway", hello = "You stopped that wave. Now help us hold the beach. It's quick, and Doctor Crewe has a weapon for you at the end of it.",
 		steps = {
 			{ name = "Under the wave", say = "Walk under the wave you stopped. The light shows the way through.", line = "Under the wave", at = { -383, 640 }, r = 26 },

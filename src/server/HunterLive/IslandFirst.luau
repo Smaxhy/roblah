@@ -5,6 +5,7 @@
 	as before. What there is to do is Games/BitLeveling/IslandArcs.DAY.<id>.first:
 
 		first = {
+			call             what the boat lists say of the island to whoever has never been there
 			from, hello      who says it, and what (once, when they stand on the island)
 			steps            { name, say, line, <what>, talk? }: the card shows the first one that is still open; what somebody
 			                 has done ahead of it counts (only who is talked to comes after all that stand before them)

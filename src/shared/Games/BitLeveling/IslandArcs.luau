@@ -336,6 +336,7 @@ I.DAY = {
 			},
 		},
 		first = {
+			call = "New to you. Any rank may go: a green island, a short errand, and a weapon to take home.",
 			from = "Harbormaster Ko", hello = "First time out here? Auntie Song has a basket for me in the orchard. Fetch it, and I'll open the weapon locker for you.",
 			steps = {
 				{ name = "Auntie Song", say = "Find Auntie Song in the orchard. A mount makes it short.", line = "To Auntie Song", folk = "Auntie Song", talk = "That one is Ko's. Eat two on the way, he counts badly. And go round by the Dawn Crown, it's a crime not to." },
