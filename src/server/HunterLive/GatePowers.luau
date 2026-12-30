@@ -327,6 +327,15 @@ function GatePowers.install(H: any, X: any, S: any): any
 		local each = (T.ANSWER :: any)[mode or ""] or 0
 		return (1 + each * n / math.max(1, people)) * (if G.has(inst, "game") then 1.25 else 1)
 	end
+	-- (the Gate is done: a pick nobody made goes from the screen)
+	function G.over(inst: any)
+		for player, r in runs do
+			if r.inst == inst and r.open then
+				r.open, r.openAt = nil, nil
+				tell(player)
+			end
+		end
+	end
 	function G.stop(player: any)
 		local r = runs[player]
 		if not r then

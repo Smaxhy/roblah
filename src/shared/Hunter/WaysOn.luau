@@ -73,9 +73,9 @@ WaysOn.DEFS = {
 		last = "It gave you a good run. Its core is still warm.",
 	},
 	captives = {
-		name = "People inside", line = "Two people caged in each hall, and not much time.",
+		name = "People inside", line = "They sit in cages in there, and there is not much time.",
 		color = { 255, 214, 120 }, pays = "money", ranks = { 1, 6 }, more = 0, chest = "The families' thanks", goal = "captives",
-		start = { "Radio", "We count six voices in there. Bring out as many as you can." },
+		start = { "Radio", "We can hear them in there. Bring out as many as you can." },
 		last = "There is a queue of people outside who want to shake your hand.",
 	},
 	hoard = {
@@ -167,7 +167,7 @@ function WaysOn.payWords(pay: any, cash: (number) -> string, scrolls: { [string]
 	local out: { string } = {}
 	if pay.weapon then
 		local name = CLASS[pay.weapon] or "Hunter"
-		table.insert(out, (if string.find(name, "^[AEIOU]") then "an " else "a ") .. name .. "'s weapon, 2 stars or better")
+		table.insert(out, name .. "'s weapon, 2+ stars") -- (short: it has one line on a phone's card)
 	end
 	if pay.wear then
 		table.insert(out, "something good to wear")

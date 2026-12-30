@@ -18,19 +18,25 @@ local HW = sim.HW or Loader.require(root.Engine.HunterWorld)
 local Prog = Loader.require(root.Hunter.Progression)
 local Miles = Loader.require(root.Hunter.Milestones)
 local Slots = Loader.require(root.Hunter.Abilities)
+local Ways = Loader.require(root.Hunter.WaysOn)
 local LIVES = tonumber(process.args[1]) or 4
 local READ, PRESS, SLOW = 4.5, 1.2, 1.6
 -- (a Gate's seconds by its rank, and the way to it: out of the city and in again)
-local GATE = { 64, 100, 149, 210, 270, 330 }
+-- (E, D and C as play_pace_check's tours counted them on 30 December: 71 to 99 s with E's two halls, 79 to 110, 251
+-- to 294)
+local GATE = { 84, 104, 270, 280, 320, 360 }
 local TRIP = tonumber(process.args[2]) or 25
-local KILLS = { 46, 55, 62, 90, 150, 200 }
+-- (straight on by one of the two doors: the results read, one of the two picked, and in. Every third Gate they go home
+-- for a year and come back by the city)
+local ON = 14
+local KILLS = { 33, 64, 70, 110, 150, 200 }
 -- (what tests/play_pace_check counts besides: a boss and an elite in kills; what the moves used are worth before
 -- XP.share, landed ones twice; crystals. By rank)
-local BIG, CASTS, CRYSTALS = 5, { 155, 200, 300, 420, 520, 640 }, { 7, 9, 10, 12, 14, 16 }
+local BIG, CASTS, CRYSTALS = { 3, 3, 7, 10, 15, 15 }, { 160, 135, 405, 480, 520, 640 }, { 7, 3, 7, 12, 14, 16 }
 local LATER = 0.77 -- (of a kill's: some come in a later wave)
 local function gateXp(X: any, rank: number, maiden: boolean): number
 	local kills = if maiden then 14 else KILLS[rank]
-	return X.kill[rank] * (kills * X.dungeonKill[rank] * LATER + (if maiden then 3 else BIG)) + CASTS[rank] * X.share[rank] * (if maiden then 0.4 else 1) + CRYSTALS[rank] * X.crystal[rank]
+	return X.kill[rank] * (kills * X.dungeonKill[rank] * LATER + (if maiden then 3 else BIG[rank])) + CASTS[rank] * X.share[rank] * (if maiden then 0.4 else 1) + CRYSTALS[rank] * X.crystal[rank]
 end
 -- (the Association's three bounties of the day come in by themselves: a new Hunter's in their first Gates)
 local BOUNTY = { [1] = 400, [2] = 700, [4] = 1100 }
@@ -128,20 +134,41 @@ local function play(i: number): any
 		end
 		level = now
 	end
+	-- (the two doors at a Gate's end, as the server draws them: a kind they have never seen is something new. Who goes
+	-- on takes the one they don't know, as anybody would)
+	local seen: { [string]: number }, pairWas, wayWas = {}, nil, nil
+	local wx = i * 7919 + 13
+	local wayDice = { NextNumber = function()
+		wx = (wx * 48271) % 2147483647
+		return wx / 2147483647
+	end }
+	local function goOn()
+		local two = Ways.pair({ rank = rank, rival = {}, known = {}, last = pairWas, was = wayWas, seen = seen }, wayDice)
+		pairWas = two
+		local id = if (seen[two[1]] or 0) <= (seen[two[2]] or 0) then two[1] else two[2]
+		wayWas = id
+		seen[id] = (seen[id] or 0) + 1
+		if seen[id] == 1 then
+			new("way", "a way on: " .. Ways.words(id, "Theo"))
+		end
+	end
 	-- an hour, and on to the Gate the gifts are promised to
 	while t < 3600 or gates < 25 do
 		local maiden = gates == 0
 		gates += 1
 		local had = #out.new
+		if gates % 3 ~= 1 then
+			goOn()
+		end
 		out.shut = out.shut or nil
 		local secs = (if maiden then 95 else GATE[rank]) * (if gates <= 6 then SLOW else 1.25)
 		local pay = gateXp(Prog.XP, rank, maiden)
-		-- (it comes in as it is earned: a hall at a time, the boss last)
-		for part = 1, 5 do
-			t += secs / 5
-			gain(pay / 5)
+		-- (it comes in as it is earned: with every one that falls, HunterLive/Progress)
+		for part = 1, 30 do
+			t += secs / 30
+			gain(pay / 30)
 			for slot, n in Slots.slotGate do
-				if part == 1 and n == gates then
+				if part == 8 and n == gates then
 					new("slot", string.format("the %s move (%s), and a stone one to try it on", Slots.SLOT_INFO[slot].name, slot))
 					if level >= Slots.slotLevel[slot] then
 						out.early = slot
@@ -188,7 +215,7 @@ local function play(i: number): any
 			out.gate[gates] -= if out.new[i].kind == "card" then 1 else 0
 		end
 		last = t
-		t += TRIP
+		t += if gates % 3 == 0 then TRIP else ON
 	end
 	out.last, out.lastLevel = last, level
 	table.sort(out.new, function(a, b)
@@ -226,12 +253,12 @@ for i = 1, LIVES do
 			print(string.format("  %2d-%2d min  %d cards; %s", five * 5, five * 5 + 5, cards, if #rest > 0 then table.concat(rest, " | ") else "nothing new"))
 		end
 	end
-	local gap, last, at = 0, 0, 0
+	local gap, last, at, from, prev = 0, 0, 0, "", ""
 	for _, e in o.new do
 		if e.t <= (o.at.B or o.last) and e.t - last > gap then
-			gap, at = e.t - last, last
+			gap, at, from = e.t - last, last, prev .. " > " .. e.what
 		end
-		last = e.t
+		last, prev = e.t, e.what
 	end
 	o.gap = gap
 	worst = math.max(worst, o.gap)
@@ -242,14 +269,14 @@ for i = 1, LIVES do
 	empty ..= if none ~= "" then string.format(" life %d: Gate%s;", i, none) else ""
 	early ..= o.early or ""
 	low, high = math.min(low, o.level), math.max(high, o.level)
-	print(string.format("  the longest stretch with nothing new: %.1f min (from minute %.0f); level %d at Gate 25, minute %.0f; %d presses and %d cards to the license", o.gap / 60, at / 60, o.lastLevel, o.last / 60, o.presses, o.cards))
+	print(string.format("  the longest stretch with nothing new: %.1f min (from minute %.0f: %s); level %d at Gate 25, minute %.0f; %d presses and %d cards to the license", o.gap / 60, at / 60, from, o.lastLevel, o.last / 60, o.presses, o.cards))
 end
--- the road to 60, and where a new life stands: what this check is for
+-- the road to 70, and where a new life stands: what this check is for
 local bare = ""
-for l = 2, 60 do
+for l = 2, 70 do
 	bare ..= if #Miles.at(l) > 0 then "" else " " .. l
 end
-check(bare == "", "every level from 2 to 60 brings something", bare)
+check(bare == "", "every level from 2 to 70 brings something", bare)
 local WW = pack.wearables.Wearables
 local wrong, pieces = "", 0
 for l, g in Miles.GEAR do
