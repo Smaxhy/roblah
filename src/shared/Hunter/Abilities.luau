@@ -950,23 +950,61 @@ local function hasOf(has: any): (string) -> boolean
 end
 -- can this Hunter use it? (has: a set, or a function, of the life's trait ids; rank: 1..6;
 -- family: the weapon family in hand (Hunter/Weapons.FAMILIES), for a weapon art)
-Abilities.slotLevel = {Q=1,E=3,R=5,T=8,G=12}
+-- THE FOUR SLOTS OPEN IN YOUR GATES, one at a time, each with a moment of its own (server/HunterLive/
+-- DungeonLesson): your 1st Gate, your 2nd, your 4th and your 6th. Somebody who gets their levels without
+-- walking into one has them at a level instead (slotLevel). A record says which are open (Progression.clean:
+-- `open`); one from before had them by level (slotWas) and keeps every one.
+Abilities.slotGate = {E=1,R=2,T=4,G=6}
+Abilities.slotLevel = {Q=1,E=5,R=8,T=12,G=16}
+Abilities.slotWas = {E=3,R=5,T=8,G=12}
+Abilities.LESSONS = {"E","R","T","G"} -- (in this order)
+local TIER_LEVEL = {1,3,5,8,12,16}
+local NTH = {"first","second","third","fourth","fifth","sixth"}
+-- the level a move asks for by its tier (the slot is a Gate's to open)
 function Abilities.levelNeeded(ab)
- return math.max(Abilities.slotLevel[ab.slot] or 1, ({1,3,5,8,12,16})[ab.tier] or 1)
+ return TIER_LEVEL[ab.tier] or 1
 end
--- a slot that isn't open yet: what opens it ("LEVEL 5", "AGE 14"), nil once it is. (A life grows into its
--- slots: server/HunterLive traitSet has "@level<n>" for a slot that is open, "@reached<n>" for a level had)
+-- (a trait set of the server's says "@slotGate" and "@slot<E>" for each open one; one that only has
+-- levels in it, a test's or an old one, is read by the levels it was made for)
+local function slotOpen(check, slot)
+ if not check("@levelGate") or not Abilities.slotGate[slot] then
+  return true
+ elseif check("@slotGate") then
+  return check("@slot"..slot)
+ end
+ return check("@level"..Abilities.slotWas[slot])
+end
+-- a slot that isn't open yet: what opens it ("GATE 2", "NEXT GATE", "AGE 14"), nil once it is. (A new life
+-- grows into the slots its Hunter already had: "@had<E>")
 local SLOT_AGE = {E=13,R=14,T=15,G=16}
 function Abilities.slotOpens(slot, has)
- local check, n = hasOf(has), Abilities.slotLevel[slot] or 1
- if not check("@levelGate") or check("@level"..n) then
+ local check = hasOf(has)
+ if slotOpen(check, slot) then
   return nil
+ elseif not check("@slotGate") then
+  return if check("@reached"..Abilities.slotWas[slot]) then "AGE "..SLOT_AGE[slot] else "LEVEL "..Abilities.slotWas[slot]
  end
- return if check("@reached"..n) and SLOT_AGE[slot] then "AGE "..SLOT_AGE[slot] else "LEVEL "..n
+ return if check("@had"..slot) then "AGE "..SLOT_AGE[slot] elseif check("@due"..slot) then "NEXT GATE" else "GATE "..Abilities.slotGate[slot]
+end
+-- (which are open, in a word: a bar is told again when this changes)
+function Abilities.openKey(open)
+ local out = ""
+ for _, slot in Abilities.LESSONS do
+  out ..= if type(open) == "table" and open[slot] then slot else "-"
+ end
+ return out
+end
+-- the same, said to somebody who pressed it
+function Abilities.opensLine(slot, opens)
+ local what = (Abilities.SLOT_INFO[slot] or {}).name or slot
+ local gate = string.match(opens, "^GATE (%d)$")
+ return if opens == "NEXT GATE" then string.format("Your %s move (%s) opens in your next Gate.", what, slot)
+  elseif gate then string.format("Your %s move (%s) opens in your %s Gate.", what, slot, NTH[tonumber(gate)] or gate)
+  else string.format("%s opens at %s.", slot, string.lower(opens))
 end
 local function trained(ab,has)
  local check=hasOf(has)
- return not check("@levelGate") or check("@level"..Abilities.levelNeeded(ab))
+ return not check("@levelGate") or slotOpen(check,ab.slot) and check("@level"..Abilities.levelNeeded(ab))
 end
 local function requiredRank(ab)
 	-- (an upgrade's or a Monarch's move: the upgrade is the gate, and only B-rank and up ever
@@ -1062,9 +1100,12 @@ function Abilities.lockReason(ab: any, class: string?, has: any, rank: number?, 
 		return "Not a school your class casts"
 	end
 	if not trained(ab,has) then
-  -- (years only hold back the levels a life came with: server/HunterLive traitSet)
-  local year=if hasOf(has)("@grow") then ({E=13,R=14,T=15,G=16})[ab.slot] else nil
-  return (if year then "Age "..year.." + " else "").."Hunter level "..Abilities.levelNeeded(ab)
+  local opens=Abilities.slotOpens(ab.slot,has)
+  if opens then
+   -- (years only hold back what a life came with: server/HunterLive traitSet)
+   return string.sub(opens,1,1)..string.lower(string.sub(opens,2))
+  end
+  return "Hunter level "..Abilities.levelNeeded(ab)
  end
 	if rank ~= nil and requiredRank(ab) > rank then
 		return Abilities.TIER_LETTER[requiredRank(ab)] .. "-rank"

@@ -149,6 +149,8 @@ Progression.XP = {
 -- screens gets their moves too, a little at a time. Only up to a level: the rest is for the Gates.
 Progression.XP.year = { 70, 100, 140, 200, 280, 400 }
 Progression.XP.yearTo = 30
+-- a bounty's XP (HunterLive/Progress BOUNTY_PAY: 400, 700 or 1,100), times this by rank
+Progression.XP.bounty = { 0.15, 0.3, 0.6, 1, 1, 1 }
 -- mana shards: what a crystal leaves in the Hunter's own record (the price of redrawing a chart)
 Progression.SHARDS = { crystal = { 1, 2, 3, 4, 5, 6 }, cache = 5 }
 
@@ -981,6 +983,7 @@ function Progression.classKey(class: string?): string
 end
 
 -- ── a player's record ──
+Progression.Abilities = Abilities
 Progression.Powers = require(script.Parent:WaitForChild("GatePowers")) :: any
 Progression.Graves = require(script.Parent:WaitForChild("Graves")) :: any
 function Progression.newState(): any
@@ -988,11 +991,13 @@ function Progression.newState(): any
 		v = 1, xp = 0, shards = 0, alloc = {}, asc = {}, mastery = {}, titles = {}, title = nil, bonus = 0, stats = {}, seen = {}, up = {}, pts = {},
 		-- (powers kept for life, by class, and the three on offer: Hunter/GatePowers, HunterLive/KeepPower)
 		keep = {}, keepOpen = {},
+		-- (and `open`, once it has been through `clean`: the slots that are open, { E = true, ... }: Hunter/Abilities.slotGate)
 	}
 end
 -- whatever was saved, made safe: plain data, known ids only, sane numbers (old saves, edited saves)
 function Progression.clean(raw: any): any
 	local s = Progression.newState()
+	s.open = {}
 	if type(raw) ~= "table" then
 		return s
 	end
@@ -1059,6 +1064,15 @@ function Progression.clean(raw: any): any
 					end
 				end
 				s[field][key] = if #own > 0 then own else nil
+			end
+		end
+	end
+	-- (the slots: a record from before they opened in Gates had them by its level, and keeps every one)
+	do
+		local had, level = type(raw.open) == "table", Progression.levelOf(s.xp)
+		for slot, at in Abilities.slotWas do
+			if (had and raw.open[slot] == true) or (not had and level >= at) or level >= Abilities.slotLevel[slot] then
+				s.open[slot] = true
 			end
 		end
 	end

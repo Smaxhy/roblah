@@ -644,14 +644,33 @@ function HunterLive.install(S)
   local age=tonumber(life and life.age) or 0
   local grown=if age<13 then 1 elseif age<14 then 3 elseif age<15 then 5 elseif age<16 then 8 else 99
   local came=level
+  local gw=if life then HW.state(life) else {}
+  local first=gw.lv0==nil
   if life then
-   local gw=HW.state(life)
    gw.lv0=tonumber(gw.lv0) or level
    came=gw.lv0
   end
   set["@age"..age]=true
   set["@grow"]=grown<99 and came>1
   for _,n in {1,3,5,8,12,16} do set["@level"..n],set["@reached"..n]=level>=n and (grown>=n or n>came),level>=n end
+  -- THE SLOTS open in Gates (HunterLive/DungeonLesson): the record has which (`open`; one that has never been through
+  -- Progression.clean goes by its level, as they all did). gw.op0: those this life was born with, which wait for its years
+  local had,due={},false
+  for slot,was in Abilities.slotWas do had[slot]=if st and st.open then st.open[slot]==true or level>=Abilities.slotLevel[slot] else level>=was end
+  if type(gw.op0)~="table" then
+   gw.op0={}
+   for slot,was in Abilities.slotWas do gw.op0[slot]=(if first then had[slot] else came>=was) or nil end
+  end
+  set["@slotGate"]=true
+  for _,slot in Abilities.LESSONS do
+   local was=Abilities.slotWas[slot]
+   set["@had"..slot]=had[slot]
+   set["@slot"..slot]=had[slot] and (grown>=was or not gw.op0[slot])
+   if not had[slot] and not due then
+    due=true
+    set["@due"..slot]=math.max(tonumber(gw.counts and gw.counts.raids) or 0,tonumber(st and st.stats and st.stats.gates) or 0)+1>=Abilities.slotGate[slot]
+   end
+  end
   -- (weapon techniques, Hunter/Abilities_Techniques) the level of the weapon in hand
   set["@wlvGate"]=true
   local okWL,wl=pcall(function() return Forge.Levels and life and life.gear and life.gear.weapon and Forge.Levels.level(life,life.gear.weapon) or 1 end)
@@ -1630,7 +1649,7 @@ function HunterLive.install(S)
 	local function gearKeyOf(session: any): string
 		local life = lifeOf(session)
 		local gear = life and life.gear
-		return table.concat({ tostring(gear and gear.weapon), tostring(classOf(life)), tostring(rankOf(session)), tostring(life and life.age), tostring(session.taste and session.taste.untilT > os.clock()), tostring(Progression.levelOf((session.profile.Data.hlProg or {}).xp or 0)) }, "|")
+		return table.concat({ tostring(gear and gear.weapon), tostring(classOf(life)), tostring(rankOf(session)), tostring(life and life.age), tostring(session.taste and session.taste.untilT > os.clock()), tostring(Progression.levelOf((session.profile.Data.hlProg or {}).xp or 0)), Abilities.openKey((session.profile.Data.hlProg or {}).open) }, "|")
 	end
 	-- (a ride: how much faster the life's bike, car or helicopter takes it round the walked city,
 	-- Games/BitLeveling/Gear citySpeed; never in a Gate or the sparring hall)
@@ -3934,7 +3953,7 @@ function HunterLive.install(S)
 		if not ab then
 			Held.back(player, slot)
 			local opens = Abilities.slotOpens(slot, set)
-			deny(player, "empty" .. slot, if opens then string.format("%s opens at %s.", slot, string.lower(opens)) else string.format("Nothing on %s yet. Press K (or SKILLS) to pick a move for it.", slot))
+			deny(player, "empty" .. slot, if opens then Abilities.opensLine(slot, opens) else string.format("Nothing on %s yet. Press K (or SKILLS) to pick a move for it.", slot))
 			return
 		end
 		if not tried and not Abilities.usable(ab, class, set, prank, familyOf(life)) then
@@ -4020,7 +4039,7 @@ function HunterLive.install(S)
 			end
 		end
 		if taste then
-			session.taste = nil -- (used: the slot closes again till its level)
+			session.taste = nil -- (used: the slot closes again till its Gate)
 			task.delay(3, function()
 				if player.Parent then
 					event:FireClient(player, { fx = "story", who = "", line = taste.after, tone = "info" })
@@ -4931,7 +4950,39 @@ function HunterLive.install(S)
 				dropCrystal = dropCrystal,
 				hurt = hurt, -- (DungeonTurns: a keg's burst is a blow of whoever kicked it)
 				fx = fx,
-				-- (an Ultimate before its level, once: DungeonFirst.TASTE. nil: it's over. true: they have it)
+				-- (a Gate opens a slot: DungeonLesson. due(life): which one this Hunter's next Gate opens)
+				lesson = {
+					due = function(life: any): string?
+						for _, session in S.sessions do
+							if lifeOf(session) == life and Prog then
+								return Prog.slotDue(session)
+							end
+						end
+						return nil
+					end,
+					open = function(player: Player, _want: string?): string?
+						local session = S.sessions[player]
+						local slot = session and Prog and Prog.slotDue(session)
+						return if slot and Prog.openSlot(player, session, slot) then slot else nil
+					end,
+					move = function(player: Player, slot: string): string?
+						local session = S.sessions[player]
+						local life = session and lifeOf(session)
+						return life and barOf(session, life, classOf(life))[slot]
+					end,
+					-- (the first press was a try: the move and its MP are back for the hall that is next)
+					fresh = function(player: Player, slot: string)
+						local session, cool = S.sessions[player], cools[player]
+						if session and cool and cool[slot] then
+							cool[slot] = 0
+							local mana = manaOf(player, session)
+							mana.cur = mana.max
+							showMana(player, session)
+							event:FireClient(player, { cooldown = { slot = slot, left = 0 } })
+						end
+					end,
+				},
+				-- (an Ultimate before its Gate, once: DungeonFirst.TASTE. nil: it's over. true: they have it)
 				taste = function(player: Player, by: any?): boolean
 					local session = S.sessions[player]
 					local life = session and lifeOf(session)
@@ -5141,30 +5192,48 @@ function HunterLive.install(S)
 				classOf = classOf,
 				barOf = barOf,
 				familyOf = familyOf,
+				barNow = refreshGear, -- (a slot has opened: the bar, on the character and on the screen, now)
 				manaOf = manaOf,
 				RANK_HP = RANK_HP,
 				RANK_SPEED = RANK_SPEED,
 				gift = function(life: any, crystals: number, r: number, cores: number)
 					Forge.gain(life, crystals, r, cores)
 				end,
-				-- (the first levels' own: a star on the weapon in hand, a piece that goes on. What can't
-				-- be used is paid in crystals)
+				-- (what a level brings, Hunter/Milestones GEAR: a star or a level on the weapon in hand, a piece that
+				-- goes on, a weapon of the class, a potion packed. What can't be used is paid in crystals)
 				gear = function(_player: Player, session: any, g: any)
 					local life = lifeOf(session)
 					if not life or not life.alive then
 						return
 					end
 					local done = false
+					local Miles = require(hunter:WaitForChild("Milestones")) :: any
+					local held = life.gear and life.gear.weapon
 					if g.star then
-						local id = life.gear and life.gear.weapon
-						local base, stars, shiny, list = HW.weapons().parse(id)
+						local base, stars, shiny, list = HW.weapons().parse(held)
 						if base and (stars or 1) < g.star and not shiny then
-							done = Forge.replace(life, id, HW.weapons().gearId(base, g.star, false, list))
+							done = Forge.replace(life, held, HW.weapons().gearId(base, g.star, false, list))
 						end
+					elseif g.grow then
+						local WL = Forge.Levels
+						for _ = 1, if held and WL then g.grow else 0 do
+							local lv, into, need = WL.levelOf(WL.xp(life, held))
+							done = lv < WL.MAX and WL.add(life, held, need - into) ~= nil or done
+						end
+					elseif g.brew then
+						done = not life.flags.raidBrew
+						life.flags.raidBrew = true -- (Dungeon.place: one more in the next one)
+					elseif g.weapon then
+						local n = #(life.stash or {})
+						pcall(HW.loot, sim, life, { rank = math.clamp(rankOf(session), 1, 6), chance = 1, minStars = 2, class = classOf(life), exact = true, bare = true, noMats = true }, {})
+						done = #(life.stash or {}) > n
 					elseif Wear then
 						-- (a piece of your class's own set is your class's: Milestones.CLASS_SET)
-						local piece = (require(hunter:WaitForChild("Milestones")) :: any).wearFor(g, classOf(life))
+						local piece = Miles.wearFor(g, classOf(life))
 						done = piece ~= nil and Wear.isWearable(piece) and sim:giveGear(life, piece, {})
+						if done then
+							pcall(Miles.over, sim, life, piece, Wear)
+						end
 					end
 					if not done then
 						Forge.gain(life, 5, 1, 0)

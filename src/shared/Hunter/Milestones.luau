@@ -6,8 +6,8 @@
 
 		PERKS    a change in how a fight goes, for good: { level, id, name, line }
 		GIFTS    between them: mana crystals for the Forge, shards, and a core now and then
-		GEAR     something to hold or wear: on the first levels that open nothing else, and all the way
-		         through C and B (a set of trinkets, then your own class's set, piece by piece)
+		GEAR     something to hold or wear: from the first levels all the way to 50, so that no Gate up to
+		         a B-rank's first comes back with nothing to look at (tests/first_hour_check)
 		UNLOCKS  what other files open at a level, so the road shows all of it in one place
 
 		M.has(level, id) -> boolean       does this level hold a perk?
@@ -39,10 +39,7 @@ M.PERKS = {
 	{ level = 1000, id = "thousand", name = "The Thousandth Level", line = "There is no further. Focus never fades." },
 }
 M.UNLOCKS = {
-	{ level = 3, text = "Your Move slot (E) opens." },
-	{ level = 5, text = "Your Power slot (R) opens." },
-	{ level = 8, text = "Your Guard slot (T) opens, and B-tier moves." },
-	{ level = 12, text = "Your Ultimate (G) opens. With a license you can choose a subclass." },
+	{ level = 12, text = "With a license you can choose a subclass." },
 	{ level = 15, text = "A power to keep for life: pick one of three." },
 	{ level = 16, text = "S-tier moves open, for those whose rank allows them." },
 	{ level = 20, text = "A beast of your own to ride in the city: press V, or MOUNT on a phone. (A Mage flies instead, from Level 250.)" },
@@ -53,25 +50,53 @@ M.UNLOCKS = {
 	{ level = 250, text = "A Mage can fly over the city; every other class gets its great beast. The SS+ trial can open for you." },
 	{ level = 450, text = "The SSS+ trial can open for you: a Monarch's." },
 }
--- THE FIRST TEN LEVELS: the ones no slot opens on bring something to hold or wear, so each of them
--- can be seen or used. star: the weapon in hand gets its second star, free. wear: a piece that goes
--- on by itself (Hunter/Wearables): a cape, then the recruit's set, whole at level 9. Once an
--- account, on the life that reached it.
+-- THE ROAD TO 50: every level has something to hold, wear or use. (The four slots are not here: your Gates open
+-- them, HunterLive/DungeonLesson.) Once an account, on the life that reached it.
+--   star: the weapon in hand gets its second (or third) star, free     grow: it gains that many weapon levels
+--   wear: a piece that goes on by itself (Hunter/Wearables; over a smaller gift, never over something you chose)
+--   class: a piece of your class's own set (M.CLASS_SET)     brew: one more potion in your next Gate
+--   weapon: a weapon of your class, of your rank, with two stars or more, in your bag
 M.GEAR = {
 	[2] = { star = 2, text = "Your weapon gets its second star, free." },
+	[3] = { wear = "wr_dockyard_shoulder_pads", text = "Dockyard Shoulder Pads: you hit a little harder." },
 	[4] = { wear = "wr_rookie_rain_cape", text = "Rookie's Rain Cape: it's on your back now." },
+	[5] = { brew = true, text = "One more potion for your next Gate." },
 	[6] = { wear = "wr_recruit_s_utility_belt", text = "Recruit's Utility Belt: more Health. First of a set of three." },
 	[7] = { wear = "wr_recruit_s_wristband", text = "Recruit's Wristband: two of the set, so its first bonus is on." },
+	[8] = { wear = "wr_dockyard_harness", text = "Dockyard Harness: strapped over your chest." },
 	[9] = { wear = "wr_recruit_s_steel_band", text = "Recruit's Steel Band: the set is whole. Blows hurt you less." },
-	-- THE MIDDLE OF THE ROAD (18 to 55: a C-rank's Gates and a B-rank's first): a set for luck and coin,
-	-- then four pieces of the class's own (class = which of them; M.CLASS_SET), then the weapon's last star
+	[11] = { wear = "wr_dockyard_arm_strap", text = "Dockyard Arm Strap: three of the set." },
+	[13] = { wear = "wr_dockyard_tool_holster", text = "Dockyard Tool Holster: the whole set is on you." },
+	[14] = { grow = 1, text = "Your weapon grows a level, free." },
+	[16] = { wear = "wr_gate_runner_s_sprint_shoes", text = "Gate Runner's Sprint Shoes: quicker on your feet." },
+	[17] = { weapon = true, text = "A weapon of your class and your rank. It's in your bag." },
 	[18] = { wear = "wr_lantern_paper_earring", text = "Lantern-Paper Earring: luck. First of a set of three." },
+	[19] = { wear = "wr_gate_runner_s_short_cape", text = "Gate Runner's Short Cape: two of the set." },
+	[21] = { wear = "wr_forge_hand_gloves", text = "Forge Hand Gloves: harder hits, and fire hurts less." },
+	[22] = { grow = 1, text = "Your weapon grows a level, free." },
 	[23] = { wear = "wr_lucky_cat_pendant", text = "Lucky Cat Pendant: two of the set, so its first bonus is on." },
+	[24] = { brew = true, text = "One more potion for your next Gate." },
+	[26] = { wear = "wr_night_carrier_s_cap", text = "Night Carrier's Cap: it's on your head now." },
 	[27] = { wear = "wr_stallkeeper_s_jade_ring", text = "Stallkeeper's Jade Ring: the set is whole. Every Gate pays you more." },
+	[28] = { grow = 1, text = "Your weapon grows a level, free." },
+	[29] = { wear = "wr_night_carrier_s_letter_bag", text = "Night Carrier's Letter Bag: it's on your back now." },
+	-- (18 to 55: a C-rank's Gates and a B-rank's first. Four of them the class's own, then the weapon's last star)
+	[31] = { wear = "wr_night_carrier_s_paper_wings", text = "Night Carrier's Paper Wings: small wings on your boots." },
 	[32] = { class = 1, text = "The first piece of your class's own set." },
+	[33] = { brew = true, text = "One more potion for your next Gate." },
+	[34] = { weapon = true, text = "A weapon of your class and your rank. It's in your bag." },
+	[36] = { grow = 1, text = "Your weapon grows a level, free." },
 	[37] = { class = 2, text = "Your class's set: two pieces, so its first bonus is on." },
+	[38] = { wear = "wr_guildhall_earring", text = "Guildhall Earring: people listen to you." },
+	[39] = { wear = "wr_field_officer_cape", text = "Field Officer's Cape: officers wear it on a big raid." },
+	[41] = { grow = 1, text = "Your weapon grows a level, free." },
 	[42] = { class = 3, text = "Your class's set: three pieces. It starts to change how you fight." },
+	[43] = { brew = true, text = "One more potion for your next Gate." },
+	[44] = { wear = "wr_branch_signet", text = "Branch Signet: a ring for sharper moves." },
+	[46] = { grow = 1, text = "Your weapon grows a level, free." },
 	[47] = { class = 4, text = "Your class's set: the fourth piece." },
+	[48] = { weapon = true, text = "A weapon of your class and your rank. It's in your bag." },
+	[49] = { brew = true, text = "One more potion for your next Gate." },
 	[55] = { star = 3, text = "Your weapon gets its third star, free." },
 }
 M.CLASS_SET = {
@@ -88,6 +113,35 @@ function M.wearFor(gear: any, class: string?): string?
 		return nil
 	end
 	return gear.wear or (gear.class and (M.CLASS_SET[class or ""] or M.CLASS_SET.fighter)[gear.class]) or nil
+end
+-- a gift that landed in the wardrobe goes on if what is in its place is a smaller gift of this road's
+-- (nothing you bought, found or chose is ever taken off for it)
+function M.over(sim: any, life: any, id: string, Wear: any): boolean
+	local w = Wear.find(id)
+	if not w or not life.gear or not table.find(life.wardrobe or {}, id) then
+		return false
+	end
+	for slot, on in life.gear do
+		local o = type(on) == "string" and slot ~= "weapon" and Wear.isWearable(on) and Wear.find(on) or nil
+		if o and o.slot == w.slot and o.grade < w.grade and M.gifts()[on] then
+			local ok, done = pcall(Wear.equip, sim, life, id, slot)
+			return ok and done == true
+		end
+	end
+	return false
+end
+local gifts: { [string]: boolean }? = nil
+function M.gifts(): { [string]: boolean }
+	if not gifts then
+		local out: { [string]: boolean } = {}
+		for _, g in M.GEAR :: { any } do
+			if g.wear then
+				out[g.wear] = true
+			end
+		end
+		gifts = out
+	end
+	return gifts :: any
 end
 local perkAt, perkById = {}, {}
 for _, p in M.PERKS do
