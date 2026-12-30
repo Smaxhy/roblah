@@ -87,6 +87,9 @@ function SPICE.void(P, at, R)
 	X.spikes(P, at, R * 0.8, "thorn", { n = 0.6, inward = true })
 end
 SPICE.blood = SPICE.void
+function SPICE.grave(P, at, R)
+	X.spikes(P, at, R * 0.8, "bone", { n = 0.6 })
+end
 function SPICE.venom(P, at, R)
 	X.cool(P, at, R * 0.9, 1.6, { flat = true })
 	X.spikes(P, at, R * 0.6, "thorn", { n = 0.4 })

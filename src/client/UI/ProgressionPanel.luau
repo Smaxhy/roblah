@@ -991,7 +991,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		place()
 	end
 
-	-- may a subclass be chosen now? (ok, why not): any of the three keystones answers the same
+	-- may a subclass be chosen now? (ok, why not): any of the keystones answers the same
 	local function canChoose(): (boolean, string?)
 		local class = classOfView()
 		if not class then
@@ -1005,7 +1005,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		return ok, why
 	end
 
-	-- ── CHOOSE YOUR SUBCLASS: the three, side by side, with what each one opens ──
+	-- ── CHOOSE YOUR SUBCLASS: all of them, side by side, with what each one opens ──
 	openChooser = function()
 		local class = classOfView()
 		if not class or not page or tab ~= "sky" or not sky.vp then
@@ -1022,7 +1022,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		Kit.list(box, 8)
 		Kit.label(box, { Name = "ChooseHead", Text = "CHOOSE YOUR SUBCLASS", FontFace = F.display, TextSize = if narrow then 17 else 22, TextColor3 = C.mana, Size = UDim2.new(1, 0, 0, 26), LayoutOrder = 1, ZIndex = Z + 15 })
 		local okNow, whyNot = canChoose()
-		Kit.label(box, { Name = "ChooseAbout", Text = "Pick one of three. It gives you new moves, and it decides which Monarch you can become. To pick again, release your class tree.", FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.text, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 18), LayoutOrder = 2, ZIndex = Z + 15 })
+		Kit.label(box, { Name = "ChooseAbout", Text = "Pick one of " .. select(2, (require(script.Parent:WaitForChild("CrownCards")) :: any).count(class)) .. ". It gives you new moves, and it decides which Monarch you can become. To pick again, release your class tree.", FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.text, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 18), LayoutOrder = 2, ZIndex = Z + 15 })
 		if not okNow and whyNot then
 			Kit.label(box, { Name = "ChooseWhy", Text = "Not yet: " .. whyNot, FontFace = F.uiBold, TextSize = 13, TextColor3 = C.warn, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 18), LayoutOrder = 3, ZIndex = Z + 15 })
 		end
@@ -1349,9 +1349,9 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 			okChoose = canChoose()
 		end
 		if okChoose then
-			-- THE STEP: choose a subclass (three to look at, one to keep)
+			-- THE STEP: choose a subclass (all to look at, one to keep)
 			card.step = "choose"
-			card.nextLine.Text = string.format("<font color=\"#%s\">Choose your subclass.</font> Look at all three first. It gives you new moves and a tree of your own.", Kit.hex(C.mana))
+			card.nextLine.Text = string.format("<font color=\"#%s\">Choose your subclass.</font> Look at all of them first. It gives you new moves and a tree of your own.", Kit.hex(C.mana))
 			card.nextGo.Visible = true
 			card.nextGo.Text = "CHOOSE YOUR SUBCLASS"
 		elseif best then

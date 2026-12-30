@@ -1322,7 +1322,7 @@ for _, cls in CLASS_ORDER do
 		end
 	end
 end
--- THE EIGHTEEN MONARCHS' OUTFITS (Hunter/CrownSets): above the S ranks, one for each crown. Its helm or
+-- THE MONARCHS' OUTFITS (Hunter/CrownSets): above the S ranks, one for each crown. Its helm or
 -- crown, its armour and its back piece are options of their own; `crown` says whose they are (nobody
 -- is dealt one at random, and only who has held the crown owns them: Hunter/Unlocks)
 for _, id in CrownSets.order do

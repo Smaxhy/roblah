@@ -148,6 +148,7 @@ CombatHud.TOUCH = {
 	Q = { -184, -64, 54 },
 	potion = { tall = { 24, -233, 48 }, short = { -228, -14, 48 } },
 	lock = { tall = { -40, -239, 48 }, short = { -242, -66, 48 } },
+	raise = { -187, -126, 52 }, -- (a Gravecaller's, while something lies here to raise)
 }
 
 -- ── small builders ────────────────────────────────────────────────────────────
@@ -2048,7 +2049,7 @@ function CombatHud:buildTouch()
 		local p = if spec.tall then (if short then spec.short else spec.tall) else spec
 		return UDim2.new(1, mid.X + p[1] * k, 1, mid.Y + p[2] * k), math.min(p[3] * k,if short then 76 else 115)
 	end
-	local ICONS = { Do_attack = "slot.weapon", Do_heavy = "temper.brute", Do_dodge = "act.run", Do_block = "act.shield", Do_potion = "act.heal", Do_lock = "tab.goals", Do_run = "temper.quick" }
+	local ICONS = { Do_attack = "slot.weapon", Do_heavy = "temper.brute", Do_dodge = "act.run", Do_block = "act.shield", Do_potion = "act.heal", Do_lock = "tab.goals", Do_raise = "act.up", Do_run = "temper.quick" }
 	local function round(name: string, spec: any, color: Color3, word: string, textSize: number?): TextButton
 		local pos, size = at(spec)
 		local b = new("TextButton", { Name = name, AutoButtonColor = false, AnchorPoint = Vector2.new(0.5, 0.5), Position = pos, Size = UDim2.fromOffset(size, size), BackgroundColor3 = C.panel, BackgroundTransparency = 0.18, BorderSizePixel = 0, Text = word, FontFace = F.title, TextSize = textSize or 12, TextColor3 = C.text, Parent = layer }, {
@@ -2116,6 +2117,12 @@ function CombatHud:buildTouch()
 		self:act("lock")
 	end)
 	self.chips.lock = { button = lock, stroke = lock:FindFirstChildOfClass("UIStroke"), color = K.warn }
+	local raise = round("Do_raise", CombatHud.TOUCH.raise, K.guard, "RAISE", 11)
+	raise.Activated:Connect(function()
+		self:act("raise")
+	end)
+	self.raiseButton = raise
+	self:setRaise(self.raising or 0)
 	-- the moves, in an arc over them
 	local bar = new("Frame", { Name = "SkillBar", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Parent = layer })
 	self.slotUi = {}
@@ -2125,6 +2132,16 @@ function CombatHud:buildTouch()
 		self.slotUi[slot] = slotParts(self, b, slot, true, size)
 	end
 	self.bar = bar
+end
+
+-- how many of the fallen lie in reach (client/Raised): the thumb's button is there while any do
+function CombatHud:setRaise(n: number)
+	self.raising = n
+	local b = self.raiseButton
+	if b and b.Parent then
+		b.Visible = n > 0
+		b.Text = if n > 1 then "RAISE " .. n else "RAISE"
+	end
 end
 
 function CombatHud:setBar(bar: any)

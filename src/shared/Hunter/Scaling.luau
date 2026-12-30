@@ -534,7 +534,7 @@ end
 -- never set for fewer than `floor`, so alone it outlasts anyone. rate: how many units (Scaling.unit)
 -- a typical Hunter puts into a boss a second over a whole fight, dodging and all; dmg: its blows, over
 -- what its event gives it.
-Scaling.OPEN = { rate = { 3.35, 3.5, 4.75, 5, 6.6, 6.8 }, dmg = 1.4, few = 390, many = 240, from = 5, to = 10, floor = 4 }
+Scaling.OPEN = { rate = { 3.35, 3.85, 4.75, 5.4, 6.65, 6.95 }, dmg = 1.4, few = 390, many = 240, from = 5, to = 10, floor = 4 }
 function Scaling.openTime(n: number): number
 	local O = Scaling.OPEN
 	return O.few + (O.many - O.few) * math.clamp((n - O.from) / (O.to - O.from), 0, 1)

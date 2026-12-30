@@ -84,6 +84,7 @@ local LOOK: { [string]: any } = {
 	host = { hue = rgb(206, 82, 62), accent = rgb(255, 232, 170), move = "sway", pose = "tall", rise = "blades", voice = "steps.march" },
 	bloom = { hue = rgb(112, 200, 98), accent = rgb(255, 196, 214), move = "sway", pose = "glide", rise = "stone", voice = "plant.creak" },
 	dawn = { hue = rgb(255, 196, 92), accent = rgb(255, 250, 226), move = "wheel", pose = "glide", rise = "light", voice = "holy.choir" },
+	grave = { hue = rgb(62, 222, 176), accent = rgb(230, 218, 188), move = "whole", pose = "glide", rise = "stone", voice = "ghost.exhale" },
 	choir = { hue = rgb(236, 170, 212), accent = rgb(255, 240, 200), move = "whole", pose = "glide", rise = "light", voice = "bell.ring" },
 }
 local CLASS: { [string]: any } = {

@@ -369,7 +369,7 @@ if want(5) then
 	print(string.format("          the crown's form: %.0f of a hundred in %.0f s; the Arch Monarch's: %.0f in %.0f s", a, ta, b, tb))
 	check(b > a * 1.6, "worth far more than a crown's", b / a)
 	check(b / tb > a / ta * 1.05, "and more each second", (b / tb) / (a / ta))
-	check(b < 330, "a boss is still a fight", b)
+	check(b / tb < a / ta * 2, "but not twice as much: a boss is still a fight", (b / tb) / (a / ta))
 end
 
 print(if failed == 0 then "ALL OK" else failed .. " FAILED")

@@ -1,6 +1,6 @@
 --[[
 	A MONARCH'S OUTFIT GOES ON BY ITSELF (Hunter/CrownSets, server/HunterLive/CrownWear), on the live
-	server. For each of the eighteen crowns:
+	server. For each of the crowns:
 	  1. the outfit is whole and its own: a crown, an armour and a mantle, every piece modelled, no two
 	     Monarchs (and no S rank) wearing the same
 	  2. crowned: the body in the street wears every piece, with its weapon still in hand
@@ -36,7 +36,7 @@ local function check(ok: any, name: string, extra: any?)
 	end
 end
 
-print("1. eighteen outfits, each its own")
+print("1. an outfit a crown, each its own")
 do
 	local holes, twice, seen = {}, {}, {}
 	local n = 0
@@ -73,7 +73,7 @@ do
 			seen[key] = id
 		end
 	end
-	check(n == 18 and #CrownSets.order == 18, "eighteen crowns, eighteen outfits", n .. "/" .. #CrownSets.order)
+	check(n >= 18 and #CrownSets.order == n, "as many outfits as crowns", n .. "/" .. #CrownSets.order)
 	check(#holes == 0, "every outfit is whole", table.concat(holes, "; "))
 	check(#twice == 0, "no two share a crown or a mantle", table.concat(twice, "; "))
 end

@@ -27,7 +27,7 @@ local Reigns = {}
 
 local STEP = 0.25
 local FILES = { edges = "Edges", bloom = "Bloom", winter = "Winter", furnace = "Furnace", bastion = "Bastion", veil = "Veil", storm = "Storm", mountain = "Mountain", horizon = "Horizon", wilds = "Wilds", dawn = "Dawn", host = "Host",
-	anvil = "Anvil", codex = "Codex", venoms = "Venoms", tide = "Tide", sky = "Sky", choir = "Choir" }
+	anvil = "Anvil", codex = "Codex", venoms = "Venoms", tide = "Tide", sky = "Sky", choir = "Choir", grave = "Grave" }
 
 function Reigns.install(PW: any, H: any, L: any): any
 	local P = H.plays or PW.plays
@@ -131,6 +131,9 @@ function Reigns.install(PW: any, H: any, L: any): any
 			local off = Vector3.new(p.X - pos.X, 0, p.Z - pos.Z)
 			if off.Magnitude > 3 then
 				far, look = math.min(range, off.Magnitude), off.Unit
+			else
+				-- (pointed at one's own feet, or at a foe one stands in: here, not a street away)
+				far = off.Magnitude
 			end
 		end
 		-- (it leaves you by them, not a street away from the fight and not inside one: through everyone in
@@ -504,6 +507,17 @@ function Reigns.install(PW: any, H: any, L: any): any
 	function P.clear(player: any)
 		clear(player)
 		drop(player)
+	end
+	-- (whoever a Gravecaller raised: theirs from the day they are one, the crown only adds to it)
+	do
+		local ok, U = pcall(function()
+			return (require(script.Parent:WaitForChild("Risen")) :: any).install(PW, H, L, T, R)
+		end)
+		if ok then
+			PW.risen, T.risen, H.risen = U, U, U
+		else
+			warn("[Reigns] the raised: " .. tostring(U))
+		end
 	end
 	-- (Z, and all it changes: server/HunterLive/Forms)
 	local ok, F = pcall(function()

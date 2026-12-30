@@ -25,7 +25,7 @@ local W = {}
 -- share would leave the others behind at the top and the Mage behind at the start)
 W.HANDS = {
 	fighter = { blow = 1, move = { 1.25, 1.1, 1.2, 1.15, 1, 1 } },
-	assassin = { blow = { 0.85, 0.88, 0.95, 0.97, 0.97, 0.97 }, move = { 1.4, 1.05, 1.1, 1, 0.82, 1.08 } },
+	assassin = { blow = { 0.77, 0.79, 0.86, 0.88, 0.88, 0.88 }, move = { 1.26, 1.05, 1.1, 1, 0.82, 1.08 } },
 	ranger = { blow = { 0.92, 1, 1, 1, 1, 1 }, move = { 1.15, 1.2, 1, 1.15, 0.9, 0.95 } },
 	tanker = { blow = { 1.01, 1.12, 1.05, 1.01, 1.1, 1.01 }, move = { 1.6, 1.85, 1.85, 1.75, 1.55, 1.5 } },
 	mage = { blow = 0.82, move = { 1.5, 1.15, 0.87, 0.78, 0.71, 0.68 } },
@@ -76,11 +76,13 @@ W.STEPS = { 1, 2, 4, 6 } -- the Hunter rank each step comes at
 W.LIST = {
 	{
 		class = "fighter", id = "follow", name = "Follow Through", stat = "strength",
-		line = "Strings and moves feed each other: finish a string, then press a move.",
+		line = "Strings and moves feed each other, and the longer the fight, the greater your Fury.",
 		mp = "A string's end gives half again as much MP; a Follow Through gives back 2% Health.",
-		v = { window = 2, moment = 0.22, cheaper = 0.25, ender = 0.25, enderFor = 3.5, sooner = 3, mana = 0.12, echoEvery = 3, echo = 0.4, enderMp = 1.5, keep = 0.021 },
+		-- (fury: how much harder each of furyMost hits, furyGuard: how much less each lets hurt; gone furyFor
+		-- seconds after the last one)
+		v = { fury = 0.04, furyGuard = 0.02, furyMost = 5, furyFor = 6, window = 2, moment = 0.22, cheaper = 0.25, ender = 0.25, enderFor = 3.5, sooner = 3, mana = 0.12, echoEvery = 3, echo = 0.4, enderMp = 1.5, keep = 0.021 },
 		steps = {
-			{ "Follow Through", "A move pressed within 2 seconds of a string's last blow hits 22% harder and costs a quarter less MP." },
+			{ "Follow Through", "A move pressed within 2 seconds of a string's last blow hits 22% harder and costs a quarter less MP. A finished string, a broken guard and every blow you take build your Fury, 5 at most: each makes you hit 4% harder, and what hits you hurts 2% less. It is gone 6 seconds after the last." },
 			{ "Both Ways", "After a move lands, your next string's last blow hits 25% harder." },
 			{ "Wide Open", "Breaking a guard brings your R back 3 seconds sooner and gives 12% more MP." },
 			{ "Second Wave", "Every third move that follows a string strikes again, for 40%." },
@@ -88,11 +90,11 @@ W.LIST = {
 	},
 	{
 		class = "assassin", id = "rush", name = "Rush", stat = "agility",
-		line = "In, behind them, gone. Speed first.",
+		line = "In, behind them, gone. A blow from behind hits 60% harder.",
 		mp = "A blow from behind gives 0.8% MP and 0.4% Health; a perfect dodge 5%.",
-		v = { last = 3, haste = 0.12, crit = 0.15, behindMp = 0.008, back = 1, shadowEvery = 4, shadow = 0.6, keep = 0.004, slip = 0.05 },
+		v = { last = 3, haste = 0.12, crit = 0.15, behindMp = 0.008, back = 1, shadowEvery = 4, shadow = 0.6, keep = 0.004, slip = 0.05, gone = 1.2, goneNear = 26, goneAgain = 2.5 },
 		steps = {
-			{ "Rush", "Your E, or a dash through a foe's blow, starts a rush: for 3 seconds your blows come 12% quicker and find the back 15% more often." },
+			{ "Rush", "Your E, or a dash through a foe's blow, starts a rush: for 3 seconds your blows come 12% quicker and crit 15% more from behind. And you vanish: for a moment common foes go for where you were." },
 			{ "Nobody There", "A perfect dodge or a kill brings your E back at once." },
 			{ "Cold Hands", "While rushing, a move from behind hits 20% harder." },
 			{ "Two of You", "While rushing, every fourth blow from behind is struck twice, the second for 60%." },
@@ -113,24 +115,25 @@ W.LIST = {
 	},
 	{
 		class = "mage", id = "weave", name = "Weave", stat = "intelligence",
-		line = "Don't repeat yourself: each different spell makes the next one stronger.",
+		line = "Never the same spell twice: each new one hits harder, and a big one charges the ground.",
 		mp = "Your staff's blows give 0.4% MP and 0.1% Health; an R or ultimate at three threads wards you for 8%.",
-		v = { most = 3, each = 0.09, blowMp = 0.004, cheaper = 0.3, caught = 3, back = 0.2, echo = 0.35, lasts = 12, keep = 0.08, keepFor = 8, drink = 0.0012 },
+		v = { most = 3, each = 0.09, blowMp = 0.004, cheaper = 0.3, caught = 3, back = 0.2, echo = 0.35, lasts = 12, keep = 0.08, keepFor = 8, drink = 0.0012,
+			field = 0.8, fieldFor = 6, fieldSlow = 0.6, fieldMost = 2, fieldR = { 11, 20 } }, -- (field: plain blows a second)
 		steps = {
 			{ "Weave", "Each move that isn't the one before adds a thread (3 at most). Each thread makes your moves hit 9% harder; the same move twice drops them." },
-			{ "Full Pattern", "At three threads your next R or ultimate costs 30% less MP." },
+			{ "Full Pattern", "At three threads your next R or ultimate costs 30% less MP and charges the ground it strikes: for 6 seconds whatever stands there is hurt and slowed." },
 			{ "Fed Back", "A move that catches three foes, or one already burning, frozen or marked, gives a fifth of its MP back." },
 			{ "Afterimage of a Spell", "At three threads an R or an ultimate goes off again on whatever it struck, for 35%." },
 		},
 	},
 	{
 		class = "tanker", id = "grudge", name = "Grudge", stat = "vitality",
-		line = "What they throw at you is yours to give back.",
+		line = "What you strike comes for you, and what it throws is yours to give back.",
 		mp = "A blow stopped on your guard gives 4% MP, a parry 6% more.",
-		v = { full = 0.26, most = 5, radius = 13, blockMp = 0.04, parryMp = 0.06, start = 0.25, own = 0.35, cover = 14, coverCut = 0.17, pull = 18, barrier = 0.1, barrierFor = 6, mend = 0.01, big = 5.2 },
+		v = { full = 0.26, most = 5, radius = 13, blockMp = 0.04, parryMp = 0.06, start = 0.25, own = 0.35, cover = 14, coverCut = 0.28, pull = 18, barrier = 0.1, barrierFor = 6, mend = 0.01, big = 5.2, hold = 4, threat = 2.5 },
 		steps = {
-			{ "Grudge", "Every blow you stop or take fills it, by how hard it was. A string's heavy finish or an R lets it go: a shock worth up to 5 blows on everything around you." },
-			{ "Stand Behind Me", "While you guard, friends within 14 studs take a sixth less, and it fills your Grudge." },
+			{ "Grudge", "What you strike comes for you for 4 seconds, and a boss minds you far more. Every blow you stop or take fills your Grudge. A string's heavy finish or an R lets it go: a shock worth up to 5 blows on everything around you." },
+			{ "Stand Behind Me", "While you guard, friends within 14 studs take over a quarter less, and it fills your Grudge." },
 			{ "Come Here", "Let go at full, it drags them in, turns them to you, and leaves a barrier of 10% Health on you and everyone near." },
 			{ "Never Mind the Pain", "It holds up to 5.2 blows, and letting it go gives back a little Health." },
 		},
@@ -139,9 +142,9 @@ W.LIST = {
 		class = "healer", id = "light", name = "Overflow", stat = "willpower",
 		line = "Your healing hurts them: what isn't needed becomes light.",
 		mp = "Each mark a heal bursts gives 1.5% MP.",
-		v = { own = 0.4, perShare = 14, most = 3, mostUlt = 9, least = 0.5, weary = 0.5, wearyMost = 0.8, wearyFor = 14, range = 34, marks = 3, marks4 = 5, burst = 1.3, burstMp = 0.015, markFor = 14, low = 0.3, more = 0.5, guard = 0.5, guardFor = 2.5, save = 0.2, saveRange = 28, saveCd = 90, saveOwn = 240, chain = 3 },
+		v = { own = 0.4, perShare = 14, most = 3, mostUlt = 9, least = 0.5, weary = 0.4, wearyMost = 0.8, wearyFor = 14, range = 34, marks = 3, marks4 = 5, burst = 1.3, burstMp = 0.015, markFor = 14, low = 0.3, more = 0.5, guard = 0.5, guardFor = 2.5, save = 0.2, saveRange = 28, saveCd = 90, saveOwn = 240, chain = 3 },
 		steps = {
-			{ "Overflow", "Healing past full Health becomes light and strikes the nearest foe. Heals on the same Hunter within 14 seconds mend half as much less each time, and on yourself two fifths (a fifth against Extreme); what is lost turns to light too. The last blow of your strings leaves a mark on what it hits (3 at most); any heal of yours bursts them." },
+			{ "Overflow", "Healing past full Health becomes light and strikes the nearest foe. Heals on the same Hunter within 14 seconds mend 40% less each time. On yourself they mend 40% (20% against Extreme). What is lost turns to light too. The last blow of your strings leaves a mark on what it hits (3 at most); any heal of yours bursts them." },
 			{ "Caught You", "Healing someone under 30% Health does half as much again and halves what hits them for 2.5 seconds." },
 			{ "Not Today", "Once every 90 seconds, a blow that would fell a friend near you leaves them standing at 20%. You, once every 4 minutes." },
 			{ "Morning", "The light strikes three foes at once, and a foe can carry 5 marks." },

@@ -1,7 +1,8 @@
 --!optimize 2
 --[[
 	WHAT A HUNTER CALLS UP HAS A BODY (BitLeveling, client). A wolf, a bear, a stag, a hawk, a knight, a
-	guardian of stone: mana given the shape of a beast or a warrior (never the dead, never a soul). Each is
+	guardian of stone: mana given the shape of a beast or a warrior (the fallen a Gravecaller raises are
+	bodies of the server's own: client/Raised). Each is
 	one of the monsters' own models, as Roblox's own shapes on its joints (Hunter/MonsterKit's bones,
 	Hunter/MonsterSolids' shapes: no mesh and no picture is needed), in the colours of the move, and it
 	walks, strikes and beats its wings by the same motions as they do (client/MonsterAnim).

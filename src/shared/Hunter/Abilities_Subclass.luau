@@ -3,7 +3,7 @@
 	into Hunter/Abilities (rows in its own form: { id, name, slot, tier, shape, desc, extras }),
 	through the same formula as every other move.
 
-	Each of the eighteen subclasses (Hunter/Subclasses) has:
+	Each of the subclasses (Hunter/Subclasses) has:
 	  - TWELVE moves of its own, at least one at every rank from E to S, open once the subclass
 	    is charted (ab.subclass; the server's trait set says "@sub_<id>")
 	  - SIX more with the S+ upgrade (upTier = 1) and SIX with the SS+ (upTier = 2): the class
@@ -136,6 +136,22 @@ moves("emberwright", {
 	{ "furnace_heart", "Furnace Heart", "T", 5, "aura", "Your heart burns hot. Every spell burns harder.", up(2, { duration = 10, buffMul = 1.3 }) },
 	{ "firestorm", "Firestorm", "R", 5, "storm", "Burning wind tears round the area.", up(2, { radius = 22, burn = 0.08 }) },
 	{ "red_dawn", "Red Dawn", "G", 5, "cataclysm", "The district glows red, like the sky before a storm. Then it all catches.", up(2, { power = 1, burn = 0.12 }) },
+})
+moves("gravecaller", {
+	{ "bone_splinter", "Bone Splinter", "Q", 1, "projectile", "Throw a splinter of bone. Whoever you raised goes where it sticks.", { power = 1.1 } },
+	{ "short_burial", "Short Burial", "E", 2, "blink", "Sink into the ground and come up behind them.", { radius = 7, power = 0.8 } },
+	{ "bone_wall", "Bone Wall", "R", 2, "wall", "A fence of ribs comes up and holds them back.", {} },
+	{ "bone_coat", "Bone Coat", "T", 3, "ward", "Plates of bone hang on you and take the next blows.", { duration = 9 } },
+	{ "open_graves", "Open Graves", "G", 3, "legion", "Every grave near you opens. What fell here gets up.", { power = 1.2 } },
+	{ "burst_bones", "Burst the Bones", "R", 4, "eruption", "One you raised runs in and bursts among them.", { power = 1.25 } },
+	{ "crook_swing", "Shepherd's Hook", "Q", 4, "slash", "A long crook of bone swings wide and gathers them in.", up(1, { power = 1.25 }) },
+	{ "bone_tide", "Bone Tide", "E", 4, "dash", "Ride a wave of old bones through the crowd.", up(1, { power = 1.2 }) },
+	{ "point_the_way", "Point the Way", "R", 4, "smite", "Point at one. All of yours come up round it and strike.", up(1, { power = 1.35 }) },
+	{ "gate_of_bones", "Gate of Bones", "G", 4, "legion", "A gate of ribs opens, and your old enemies run out of it.", up(1, { power = 1.4 }) },
+	{ "two_graves", "Two Graves", "E", 5, "blink", "Step into one grave and out of the other.", up(2, { power = 1.1 }) },
+	{ "hungry_ground", "Hungry Ground", "R", 5, "field", "The floor opens its mouth and pulls them down.", up(2, { radius = 16, power = 1.4 }) },
+	{ "marrow_feast", "Marrow Feast", "T", 5, "aura", "Every blow you land feeds you. The last one feeds you most.", up(2, { duration = 10 }) },
+	{ "buried_city", "The Buried City", "G", 5, "cataclysm", "Roofs and towers of bone push up through the whole district. Then they come down.", up(2, { power = 1, stun = 1.2 }) },
 })
 
 -- ══ ASSASSIN ═════════════════════════════════════════════════════════════════
@@ -426,6 +442,18 @@ more("emberwright", {
 	{ "kiln_burst", "Kiln Burst", "R", 5, "eruption", "The ground bursts open in fire.", up(1, { radius = 14, power = 1.35, burn = 0.08 }) },
 	{ "furnace_bolt", "Furnace Bolt", "Q", 5, "projectile", "A white-hot bolt that bursts wide.", up(2, { splash = 12, power = 1.35, burn = 0.08 }) },
 	{ "living_forge", "The Living Forge", "G", 6, "field", "The street becomes a forge floor. Everything on it burns.", up(2, { radius = 24, duration = 7, burn = 0.12, power = 1.3 }) },
+})
+more("gravecaller", {
+	{ "trade_places", "Trade Places", "E", 1, "blink", "Swap places with one you raised.", { range = 34, radius = 8, power = 0.7 } },
+	{ "knucklebones", "Knucklebones", "Q", 2, "volley", "Throw three knucklebones. They skip and burst.", { count = 3 } },
+	{ "cold_hands", "Cold Hands", "R", 3, "field", "Hands reach out of the ground and hold them by the feet.", { radius = 11 } },
+	{ "last_breath", "Last Breath", "T", 4, "nova", "Drink from those you raised. You and your team mend.", {} },
+	{ "rib_cage", "Rib Cage", "R", 5, "implode", "Ribs close round a whole group.", { radius = 9, power = 1.25 } },
+	{ "buried_hand", "The Buried Hand", "G", 6, "meteor", "A hand as big as a bus comes up under them.", { radius = 15, power = 1.4 } },
+	{ "coffin_lid", "Coffin Lid", "T", 4, "ward", "A lid of old wood shuts over you, and bursts open at those who hit it.", up(1, { duration = 8, guardMul = 1.2 }) },
+	{ "rain_of_ribs", "Rain of Ribs", "R", 5, "rain", "Ribs as long as a car fall out of the dark.", up(1, { radius = 18, power = 1.3 }) },
+	{ "lantern_ray", "Lantern Ray", "Q", 5, "lance", "One long ray from the lantern, swept over all of them.", up(2, { range = 110, power = 1.35 }) },
+	{ "nobody_stays_down", "Nobody Stays Down", "G", 6, "legion", "All you ever raised here stands again, whole and quick.", up(2, { power = 1.35 }) },
 })
 
 -- ── ASSASSIN ──

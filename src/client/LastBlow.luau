@@ -46,7 +46,7 @@ local function client(name: string): any
 end
 local function hunter(name: string): any
 	local ok, m = pcall(function()
-		return require((ReplicatedStorage :: any).LifeSim.Hunter:FindFirstChild(name))
+		return require((ReplicatedStorage:WaitForChild("LifeSim") :: any).Hunter:FindFirstChild(name))
 	end)
 	return if ok then m else nil
 end
@@ -457,6 +457,56 @@ X.furnace = function(K) -- the floor under it opens like an oven door
 		K.fx("beam", K.foot, K.foot + UP * (K.H * 1.7), math.clamp(K.C.R * 0.7, 2, 6), { hold = 0.5 })
 		K.C:shards(K.foot + UP * 2, 16, K.H * 0.04, K.P.hot, M.Neon, UP * 46, K.C.R)
 		K.C:sound("fire.explode", K.foot)
+	end)
+end
+X.grave = function(K) -- what is under the floor has been waiting for it
+	local C = K.C
+	local Bones = client("BoneKit")
+	if not Bones then
+		return
+	end
+	local kit = Bones.new(function(props: any)
+		local p = C:block(V(1, 1, 1), F(K.foot - UP * 400), Bones.BONE, M.Limestone)
+		if p then
+			for k, v in props do
+				p[k] = v
+			end
+		end
+		return p
+	end, C.low)
+	-- (a cage: ribs all round it, one after another, bent over it; at HIT they shut like a hand)
+	local n = if C.low then 6 else 9
+	local wide = K.C.R + math.clamp(K.H * 0.22, 2.5, 9)
+	local ribs = {}
+	for i = 1, n do
+		local ang = (i - 0.5) / n * pi * 2
+		local d = K.way * cos(ang) + K.side * sin(ang)
+		ribs[i] = { s = kit.rib(LastBlow.LEN, K.H * (1.02 + 0.16 * (i % 3)), 0.62), d = d, t = 0.22 + ((i * 4) % n) / n * 0.36 }
+	end
+	K.every(function(t)
+		local shut = clamp01((t - HIT + 0.1) / 0.1)
+		local down = clamp01((t - HIT - 0.35) / 0.55)
+		for _, q in ribs do
+			local up = clamp01((t - q.t) / 0.22)
+			up = 1 - (1 - up) ^ 3
+			local at = K.foot + q.d * (wide * (1 - 0.24 * shut * shut))
+			q.s.set(CFrame.lookAt(at, at - q.d) * rx(-12 * shut * shut), up * (1 - down * down))
+		end
+	end)
+	for i, q in ribs do
+		C:at(q.t, function()
+			K.fx("dust", K.foot + q.d * wide, K.H * 0.16)
+			if i % 2 == 1 then
+				C:sound("earth.crack", K.foot, { rank = 1, volume = 0.5 })
+			end
+		end)
+	end
+	C:at(0.22, function()
+		C:sound("earth.rumble", K.foot)
+		C:shake(0.25)
+	end)
+	C:at(HIT - 0.02, function()
+		C:sound("bell.ring", K.heart)
 	end)
 end
 X.veil = function(K) -- the lights go out, and there is one line

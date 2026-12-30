@@ -1,7 +1,7 @@
 --[[
 	WHAT A CLASS IS, AT A GLANCE (BitLeveling, client): under the six class cards of the life creator,
 	for the one you have picked: what it lives by, the moves it starts with (their marks and one line
-	each, as Hunter/Abilities puts them on a new Hunter's keys) and the three Monarchs it can end as.
+	each, as Hunter/Abilities puts them on a new Hunter's keys) and the Monarchs it can end as.
 
 		ClassGlance.draw(parent, class, { order, zIndex, narrow }) -> Frame?
 
@@ -81,7 +81,7 @@ function ClassGlance.draw(parent: Instance, class: string?, o: any): Frame?
 		end
 		Kit.section(card, "Who it can become", 20)
 		local row = new("Frame", { Name = "Crowns", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 21, ZIndex = z + 1, Parent = card }, {
-			new("UIGridLayout", { CellSize = UDim2.new(if o.narrow then 1 else 1 / 3, if o.narrow then 0 else -6, 0, 40), CellPadding = UDim2.fromOffset(6, 4), SortOrder = Enum.SortOrder.LayoutOrder }),
+			new("UIGridLayout", { CellSize = UDim2.new(if o.narrow then 1 elseif #list > 3 then 1 / 2 else 1 / 3, if o.narrow then 0 else -6, 0, 40), CellPadding = UDim2.fromOffset(6, 4), SortOrder = Enum.SortOrder.LayoutOrder }),
 		})
 		for i, c in list do
 			local one = new("Frame", { Name = "Crown_" .. tostring(c.id), BackgroundTransparency = 1, LayoutOrder = i, ZIndex = z + 1, Parent = row })

@@ -47,7 +47,7 @@ local function rowOf(shape: string, rest: (() -> ())?): any
 		local ok, p = pcall(function() return (require :: any)(home) end)
 		pack = if ok and type(p) == "table" then p else {}
 		-- (and the second pack's and the carnival's: tools/avatar/garb_wedges.py more, carnival)
-		for _, beside in { "More", "Carnival" } do
+		for _, beside in { "More", "Late", "Carnival" } do
 			local ok2, more = pcall(function() return (require :: any)((home :: Instance):FindFirstChild(beside)) end)
 			if ok2 and type(more) == "table" then
 				pack = table.clone(pack)

@@ -495,7 +495,7 @@ local function modelNear(at: Vector3, attr: string?, reach: number): Instance?
 	local best, bd = nil, reach
 	local function consider(m: any)
 		local r = rootOf(m)
-		if r and (not attr or m:GetAttribute(attr)) then
+		if r and (not attr or m:GetAttribute(attr)) and not m:GetAttribute("RisenBy") then
 			local d = (r.CFrame.Position - at).Magnitude
 			if d < bd then
 				best, bd = m, d

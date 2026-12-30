@@ -56,7 +56,7 @@ do
 	end
 	table.sort(ids)
 end
-check(#ids == 18, "eighteen looks", #ids)
+check(#ids == #h.Subclasses.list, "a look a crown (" .. #ids .. ")", #ids)
 local most, who, loose = 0, "?", {}
 for _, id in if ONLY then {} else ids do
 	for tier = 1, 3 do

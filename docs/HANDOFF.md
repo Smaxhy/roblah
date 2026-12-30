@@ -25,7 +25,7 @@ A short map of what exists now. The sections below go deeper. What the owner ask
 | System | What it is | Where | Check |
 |---|---|---|---|
 | Ways a move plays | over a hundred kinds of behaviour, each with its forms, its own look and its own sounds; no two moves of a kit alike | `Hunter/MovePlay.luau`, `MovePlays.luau`, `Plays*.luau`, `server/HunterLive/Plays*.luau`, `client/PlayFx*.luau`, `PlayVoices.luau` | `move_play_check`, `play_fx_check` |
-| Monarchs | three for each class, with moves, forms, auras and outfits | `Hunter/Reigns*.luau`, `server/HunterLive/Reigns/` | `monarch_check`, `monarch_outfit_check` |
+| Monarchs | three for each class and a fourth for the Mage (section 34), with moves, forms, auras and outfits | `Hunter/Reigns*.luau`, `server/HunterLive/Reigns/` | `monarch_check`, `monarch_outfit_check` |
 | Monarch Invasion | a world event: warning, torn sky, waves, a towering Monarch, the ten seconds. Once an hour on every server; also from the mod menu (City) | `Hunter/Invasion/`, `server/HunterLive/Invasion/`, `client/Invasion/`, `docs/MONARCH_INVASION.md` | `invasion_check` |
 | Bosses at the top | they learn, each has a trick of its own, an attack of its own, a last tenth (section 31) | `server/HunterLive/BossRules.luau`, `BossRuleBook.luau`, `BossMoves.luau` | `boss_rules_check` |
 | The endgame's story | the Monarchs against the Measure; act 1 of 5 is in (section 32, plan: `docs/ENDGAME_ARCS.md`) | `Games/BitLeveling/MeasureArc.luau`, `server/HunterLive/Measure/` | `measure_act1_check` |
@@ -1410,7 +1410,7 @@ two with SS+) and two more for each Monarch: 12 of its own, 6 S+, 6 SS+, 10 SSS+
 **The tree screen** (`client/UI/ProgressionPanel.luau`): only the Gate's sky, your class's and
 your subclass's tree are drawn. Points to spend, big. PICK NEXT (one line, one button). Three
 chips: GATE, your class, your SUBCLASS. Before a subclass is chosen, SUBCLASS (and PICK NEXT at
-Level 12 with 4 points) opens CHOOSE YOUR SUBCLASS: the three side by side with their branches,
+Level 12 with 4 points) opens CHOOSE YOUR SUBCLASS: the three (a Mage: four, two and two) side by side with their branches,
 first moves and where they end; CHOOSE asks twice. A gold line shows the way to the next
 keystone (`SkillFilter.pathTo`), and the card says how many stars and points it is. Type chips
 (ALL, ATTACK, DEFENCE, MOVE, ULTI) and a search box dim what doesn't match and list what's left
@@ -2274,7 +2274,7 @@ The owner: "Also z mode make it unlockable with a small quest".
 ### The Z modes: a suit and an aura for every form (29 December)
 
 The owner: "improve the modes right now z modes look bery mediocre".
-- **24 suits** (`form_<class>` for S to S++, `form_<monarch>` for the eighteen Monarchs), drawn in
+- **A suit each, 25 of them** (`form_<class>` for S to S++, `form_<monarch>` for each Monarch), drawn in
   `tools/blender/mk_fam_forms.py`, `mk_fam_forms2.py` and `mk_fam_forms3.py`, packed with the monsters
   (`MonsterPack`, `MonsterSolidPack`). Each upgrade adds pieces (`rank`), and MonsterKit's `body(..., rank)`
   builds only those. `MK_FORM_BODY=1` puts a dummy inside while you look at a design; never set it when packing.
@@ -2613,3 +2613,63 @@ To look at it: `mk_carnival.py sheet`, `tools/blender/carnival_poses.luau`, `too
 `tools/front/cine` with `last_guest`, `last_guest@phase:fans`, `last_guest@last:warrior`.
 Tests: `carnival_check` (bodies, attacks, items), `carnival_live_check` (drops on the live server), `carnival_boss_check`
 (`dungeon`, `mids`, `guest`).
+
+## 34. What you beat fights for you (the Gravecaller, the Mage's fourth subclass, 29 December)
+
+The owner: "work on other classes more canon like necromancy and it actually being useful and strong". So the
+old rule that nobody raises the dead is off for **one path of our own**. It is nobody else's: no name, title or
+line from any work, no black-and-purple soldiers. Theirs is bone, jade light (62, 222, 176) and a grave lantern.
+
+- **An echo.** A monster that falls within 75 studs of a Gravecaller leaves its echo where it fell: a cold
+  column of light, its own shape in it (14 s; a guardian's or a boss's 26 s). One key raises every echo within 62
+  studs, strongest first: **Y**, LT + left stick, or RAISE on a phone. Full? The weakest gives way to a clearly
+  better one, else the echo mends them.
+- **The army.** Each is that very monster: its body, its way of fighting, its own attacks (`Monsters`,
+  `MonsterAI.step`), darkened, with lit eyes. They go for what you strike, spread over the rest, hold what they
+  strike (3 s; a boss only by a great one, now and then), run at foes further off, take 30% of a blow meant for you while one is within 14
+  studs, and swing at up to two more foes (a great one four). They pass through you, each other and your friends (a
+  collision group of their own), follow through doors, come up beside you when they are left behind, and go into the
+  ground in the streets when there is no fight. At home, on a ride and in a duel they are not there.
+- **How many**: `Graves.CAP` by rank (2 to 6), +1, +2, +4 with S+, SS+, SSS+, +2 with the crown; 48 on a server.
+- **Great ones** (guardians, bosses): one beside you at a time. A raised one is **kept for good** in the BARROW
+  (3 to 6 places; the city menu, Gravecallers only): its name, what it was, how many have fallen to it (20, 80 and 250
+  make it Seasoned, Proven, Unforgotten: 6% better each). It falls: back in 45 s. No room: the new one walks with
+  you and each card says GIVE PLACE. Saved in the life's `hlProg.graves`, cleaned by `Graves.clean`.
+- **Never raised**: rivals, NPC Hunters, whatever was summoned, watchers, colossi, the endgame's own.
+- **Moves**: `Abilities_Subclass`, plays `Hunter/PlaysGrave` (rules) and `server/HunterLive/PlaysGrave`; drawn by
+  `client/PlayFxGrave` with `client/BoneKit` (ribs, hands, lanterns). With nobody to raise they call up nameless ones.
+- **The Monarch of the Restless Grave**: `Hunter/ReignsMore`, `Reigns/Grave` (THE VIGIL: a candle for each foe that
+  falls and each string's end; a heavy end blows them out and each is a blow by one of yours; while two burn nobody
+  stays down), `client/ReignLooks/Grave`. Form (Z) `form_grave`, its ultimate two great hands (`FormCrownFx`),
+  outfit `CrownSets` (its pieces: the late garment book, below), last blow `LastBlow.CROWNS.grave`. As a second crown
+  (`CrownPaths`) it is called Necromancer, and whoever wears it raises too.
+
+**A class can have any number of subclasses now**: everything loops over `Subclasses.byClass[class]`; the picking
+screen, the ladder and the class page lay out by `CrownCards.count`. Tests compare with the list, not with a number.
+
+**The late garment book**: `tools/blender/garb/p_late.py`, packed alone (`make.py --late`: `GarbPack/Late*`, then
+`tools/avatar/garb_wedges.py late` and `missing`), so one new outfit doesn't touch the 60 old pages.
+
+Tests: `necro_check` (rules, echoes, raising, the army, the great ones, the Vigil, every move, cost), on
+`tests/sub_rig` (a Hunter of any subclass on the live server, and bodies that walk). Pictures:
+`tools/vfx/raised_sheet` (echoes and the raised), `tools/vfx/grave_takes FILE [all] [crown]` then
+`tools/vfx/play_sheet`, states `barrow-full`, `combat-raised`, `progress-choose-four`. Numbers:
+`tools/bench/subclasses` (docs/BALANCE.md, "Each path").
+
+## 35. Each class does what it promises (29 December)
+
+The owner: "work on other classes more canon ... actually being useful and strong". Every path was measured on the live
+server (`tools/bench/subclasses`), then the weakest and dullest points were put right. Numbers: docs/BALANCE.md,
+"Each path".
+
+| Class | What it does now | Where |
+|---|---|---|
+| Fighter | **Fury**: each finished string, broken guard and blow taken is one more of it (5 at most, gone 6 s after the last): 4% harder and 2% less hurt for each. The line under the bars counts it, and says when a Follow Through is ready. | `ClassWays.of.fighter.v`: `fury...`; `Ways.luau`: `rouse`; both models in `scaling_check` and `class_trial_odds` |
+| Tanker | **What they strike comes for them** (4 s; a common foe leaves a friend who stands closer, unless another player holds it) and a guardian or a boss counts their blows two and a half times. Their raised guard takes 28% off what hits friends within 14 studs (was 17%). | `ClassWays.of.tanker.v`: `hold`, `threat`, `coverCut`; `Ways.luau`: `hold` |
+| Assassin | **They vanish**: an E or a dash through a blow, and the common foes after them go for where they stood for 1.2 s, backs turned. From behind a blow lands 60% harder (was 30%); their plain blows from the front do a tenth less. | `gone`; `Ways.luau`: `vanish`; `ROLE.backstab` in `HunterLive/init.luau` |
+| Mage | **A big spell changes the room**: at three threads the ground an R or an ultimate strikes stays charged for 6 s, in the spell's element: whoever stands on it is hurt each second and slowed. Two at most. | `field...`; `Ways.luau`: `charge`; `CombatFx.PROC.ground` |
+| Every path | Own moves come first on a bar nobody has set (`SkillKit.PATH`, `LEAD`), and are lifted so none is the worse choice (`Abilities.PATH_POWER`: the subclass's moves, its Monarch's; `PATH_REST`: a storm's and a fire's come back sooner). **No Monarch is weakened by it**, and one of no path (`MonarchMoves`, the Arch Monarch) is lifted as far as any crown, so they stand where they stood (`abilities_check`, `monarch_check`, `arch_check`). In the Arch Monarch's form a class with a small bar pays less MP (`Arch.FORM.costBy`): it is worth 1.5 to 1.8 times each class's own crown's a second. | `Abilities.resolveBar`, `Abilities.pathPower` |
+| Monarch steps | A step pointed at one's own feet (or at a foe one stands in) stays there; it used to go its whole length. | `Reigns/init.luau`: `T.dash` |
+
+`tests/class_ways_check` has a check for each. The pictures of the charged ground and of an Assassin who was there:
+`tools/vfx/flash_sheet ground`.

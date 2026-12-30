@@ -13,6 +13,7 @@
 		packs              what several of a pack do together: the line, the volley, the rank, the breath
 		procs              the eight weapon-buff procs (burst, chain, slash, mark, heal, shield,
 		                   execute, echo), each in an element
+		ground             the ground a Mage's big spell leaves charged, in four elements
 		ultimate           your own S-rank ultimates through their beats, with the PC tier's
 		                   post-processing (client/PostFx) as it stands at each instant
 	Options (v-boost):
@@ -692,6 +693,22 @@ for _, pr in { { "burst", "fire" }, { "chain", "lightning" }, { "slash", "wind" 
 		end
 	end, { { 10, 8, 10 }, { 0, 2, 0 } } })
 end
+-- (the ground a Mage's big spell leaves charged: Hunter/ClassWays, Full Pattern)
+PAGES.ground = { cols = 2, w = 640, h = 420, scenes = {} }
+for i, el in { "frost", "fire", "lightning", "mana" } do
+	table.insert(PAGES.ground.scenes, { "Charged ground: " .. el, 0.4 + i * 0.35, function()
+		if not CombatFx.proc({ fx = "proc", kind = "ground", element = el, rank = 5, player = 1, at = { 0, 3, -6 }, floor = 0, radius = 13, hold = 6 }) then
+			error("no proc")
+		end
+	end, { { 6, 15, 18 }, { 0, 0, -6 } } })
+end
+
+table.insert(PAGES.ground.scenes, { "Gone: an Assassin was here", 0.12, function()
+	CombatFx.proc({ fx = "proc", kind = "gone", element = "void", rank = 5, player = 1, at = { 0, 3, 0 }, floor = 0 })
+end, { { 6, 7, 10 }, { 0, 2, 0 } } })
+table.insert(PAGES.ground.scenes, { "Gone: a third of a second on", 0.35, function()
+	CombatFx.proc({ fx = "proc", kind = "gone", element = "void", rank = 5, player = 1, at = { 0, 3, 0 }, floor = 0 })
+end, { { 6, 7, 10 }, { 0, 2, 0 } } })
 
 -- (v-boost) your own S-rank ultimates through their beats: the post-processing as it stands
 local function ult(id: string, label: string): any
@@ -723,7 +740,7 @@ PAGES.ultimate = { cols = 4, w = 420, h = 280, scenes = {
 	ult("collapse", "Collapse"),
 } }
 local want = wantPages
-local ORDER = { "moves_a", "moves_b", "shapes", "weapons", "hits", "packs", "procs", "ultimate" }
+local ORDER = { "moves_a", "moves_b", "shapes", "weapons", "hits", "packs", "procs", "ground", "ultimate" }
 for _, pageName in ORDER do
 	if next(want) ~= nil and not want[pageName] then
 		continue
