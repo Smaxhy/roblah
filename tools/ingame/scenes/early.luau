@@ -94,7 +94,7 @@ local function bot(o: any): (any, number, number) -> ()
 				if far > 11 then
 					log(K, "walks to the Gate")
 					K.act.move({ move = { to = best, stop = 9 } })
-					K.act.look({ look = { at = best, pitch = -11, pace = 3 } })
+					K.act.look({ look = { at = best, pitch = -16, pace = 3 } })
 				elseif t > (K.knock or 0) then
 					K.knock = t + 9
 					log(K, "holds E at the Gate")
@@ -114,7 +114,7 @@ local function bot(o: any): (any, number, number) -> ()
 				if flat(p - at).Magnitude > 8 then
 					log(K, "to the boss's chest")
 					K.act.move({ move = { to = p, stop = 6 } })
-					K.act.look({ look = { at = p, pitch = -12, pace = 3 } })
+					K.act.look({ look = { at = p, pitch = -18, pace = 3 } })
 				else
 					log(K, "opens the chest")
 					K.act.stop()
@@ -145,7 +145,7 @@ local function bot(o: any): (any, number, number) -> ()
 		end
 		if foe then
 			local reach = (if o.far then 20 else 5) + (foe.m.def and foe.m.def.size or 1)
-			K.act.look({ look = { at = foe.at, pitch = -12, pace = 4 } })
+			K.act.look({ look = { at = foe.at, pitch = -18, pace = 4 } })
 			if foe.far > reach then
 				K.act.move({ move = { to = foe.at, stop = reach - 1.5 } })
 			else
@@ -171,7 +171,7 @@ local function bot(o: any): (any, number, number) -> ()
 			end
 			if flat(to - at).Magnitude > stop then
 				K.act.move({ move = { to = to, stop = stop } })
-				K.act.look({ look = { at = to, pitch = -10, pace = 3 } })
+				K.act.look({ look = { at = to, pitch = -16, pace = 3 } })
 			else
 				K.act.stop()
 			end
@@ -203,7 +203,7 @@ O.early_gate1 = {
 	seconds = 170, fps = 4, seed = 4, warm = 0.5,
 	hunter = { first = "Remy", class = "fighter", preset = "start", age = 12, tips = true },
 	place = { setup = street },
-	camera = { zoom = 14, pitch = -11 },
+	camera = { zoom = 14, pitch = -16 },
 	timeline = {},
 	step = bot({}),
 }
@@ -212,7 +212,7 @@ O.early_mage = {
 	seconds = 170, fps = 4, seed = 9, warm = 0.5,
 	hunter = { first = "Isha", class = "mage", preset = "start", gender = "f", age = 13, tips = true },
 	place = { setup = street },
-	camera = { zoom = 14, pitch = -11 },
+	camera = { zoom = 14, pitch = -16 },
 	timeline = {},
 	step = bot({ far = true }),
 }
@@ -230,7 +230,7 @@ for n = 2, 3 do
 				street(K)
 			end,
 		},
-		camera = { zoom = 14, pitch = -11 },
+		camera = { zoom = 14, pitch = -16 },
 		timeline = {},
 		step = bot({ far = n == 3 }),
 	}
@@ -256,7 +256,7 @@ O.early_exam = {
 			h.wait(1)
 		end,
 	},
-	camera = { zoom = 14, pitch = -11 },
+	camera = { zoom = 14, pitch = -16 },
 	timeline = {},
 	step = bot({ press = { "GO IN", "START" } }),
 }
@@ -264,7 +264,7 @@ O.early_exam = {
 O.early_walk = {
 	seconds = 40, fps = 4, seed = 4, warm = 0.5,
 	hunter = { first = "Remy", class = "fighter", preset = "start", age = 12, tips = true },
-	camera = { zoom = 14, pitch = -11 },
+	camera = { zoom = 14, pitch = -16 },
 	timeline = {},
 	step = function(K: any, t: number)
 		K.now = t
