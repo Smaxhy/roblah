@@ -2958,7 +2958,7 @@ function HunterLive.start(opts: any?)
 	function COMBAT_FX.wave(d: any)
 		if d.at and near(d.at, 400) then
 			local at = v3(d.at)
-			CombatWorld.word(at + Vector3.new(0, 6, 0), string.format("WAVE %d / %d", tonumber(d.wave) or 2, tonumber(d.waves) or 2), K.danger)
+			-- (which wave it is: said with the line about it, once. In the air it lay over "JUMP!")
 			CombatFx.safe("slam", at, 14, Color3.fromRGB(255, 90, 80), true)
 		end
 	end

@@ -196,6 +196,15 @@ local function body()
 		local count = hud:titles()[2]
 		check(count ~= nil and count.x + count.w / 2 > 1280 / 2 - 40 and count.x + count.w / 2 <= 1280 / 2, "and the count of hits: no blow's number lies in it", count and count.x)
 		hud.combo.Visible = false
+		hud:setTarget({ name = "Helm Hermit", hp = 40, maxHp = 100, rank = 3 })
+		hud:step(0.05)
+		local plate
+		for _, q in hud:titles() do
+			plate = if math.abs(q.x) < 2 and q.w > 200 then q else plate
+		end
+		check(hud.target.Visible and plate ~= nil, "nor on the name of who you're fighting")
+		hud:setTarget(nil)
+		hud:step(0.05)
 		hud:moment({ title = "All six are lit", sub = "Six Living Lands is ready", hold = 3 })
 		local t = hud:titles()[1]
 		check(t ~= nil and t.w > 150 and t.h >= 30, "then a title is, and where it stands is known")
