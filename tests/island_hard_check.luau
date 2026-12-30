@@ -583,7 +583,7 @@ if #tries > 0 and not ONLY then
 	end
 	return
 end
-print("whole operations, " .. RUNS * 2 .. " each (" .. RUNS12 * 2 .. " for twelve), fixed seeds")
+print("whole operations, " .. RUNS * #Data.ORDER .. " each (" .. RUNS12 * #Data.ORDER .. " for twelve), fixed seeds")
 local out: any = { typical = {}, prepared = {} }
 if not ONLY then
 for _, kind in { "typical", "prepared" } do

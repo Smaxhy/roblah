@@ -24,10 +24,10 @@ local W = {}
 -- (a move's share is by rank, E to S: a Mage's spells grow so much from tier to tier that the same
 -- share would leave the others behind at the top and the Mage behind at the start)
 W.HANDS = {
-	fighter = { blow = 1, move = { 1.25, 1.1, 1.2, 1.15, 1, 1 } },
-	assassin = { blow = { 0.77, 0.79, 0.86, 0.88, 0.88, 0.88 }, move = { 1.26, 1.05, 1.1, 1, 0.82, 1.08 } },
+	fighter = { blow = 1, move = { 1.25, 1.05, 1.2, 1.08, 1, 1 } },
+	assassin = { blow = { 0.75, 0.73, 0.78, 0.83, 0.88, 0.88 }, move = { 1.2, 0.95, 0.98, 0.93, 0.82, 1.08 } },
 	ranger = { blow = { 0.92, 1, 1, 1, 1, 1 }, move = { 1.15, 1.2, 1, 1.15, 0.9, 0.95 } },
-	tanker = { blow = { 1.01, 1.12, 1.05, 1.01, 1.1, 1.01 }, move = { 1.6, 1.85, 1.85, 1.75, 1.55, 1.5 } },
+	tanker = { blow = { 1.01, 1.12, 1.05, 1.01, 1.1, 1.01 }, move = { 1.6, 1.85, 1.85, 1.75, 1.55, 1.4 } },
 	mage = { blow = 0.82, move = { 1.5, 1.15, 0.87, 0.78, 0.71, 0.68 } },
 	healer = { blow = { 1, 1, 1.1, 1.3, 1.1, 1.1 }, move = { 1.05, 1.4, 1.3, 1.15, 1.65, 1 } },
 } :: { [string]: any }
@@ -80,9 +80,9 @@ W.LIST = {
 		mp = "A string's end gives half again as much MP; a Follow Through gives back 2% Health.",
 		-- (fury: how much harder each of furyMost hits, furyGuard: how much less each lets hurt; gone furyFor
 		-- seconds after the last one)
-		v = { fury = 0.04, furyGuard = 0.02, furyMost = 5, furyFor = 6, window = 2, moment = 0.22, cheaper = 0.25, ender = 0.25, enderFor = 3.5, sooner = 3, mana = 0.12, echoEvery = 3, echo = 0.4, enderMp = 1.5, keep = 0.021 },
+		v = { fury = 0.04, furyGuard = 0.01, furyMost = 4, furyFor = 6, window = 2, moment = 0.22, cheaper = 0.25, ender = 0.25, enderFor = 3.5, sooner = 3, mana = 0.12, echoEvery = 3, echo = 0.4, enderMp = 1.5, keep = 0.021 },
 		steps = {
-			{ "Follow Through", "A move pressed within 2 seconds of a string's last blow hits 22% harder and costs a quarter less MP. A finished string, a broken guard and every blow you take build your Fury, 5 at most: each makes you hit 4% harder, and what hits you hurts 2% less. It is gone 6 seconds after the last." },
+			{ "Follow Through", "A move pressed within 2 seconds of a string's last blow hits 22% harder and costs a quarter less MP. A finished string, a broken guard and every blow you take build your Fury, 4 at most: each makes you hit 4% harder, and what hits you hurts 1% less. It is gone 6 seconds after the last." },
 			{ "Both Ways", "After a move lands, your next string's last blow hits 25% harder." },
 			{ "Wide Open", "Breaking a guard brings your R back 3 seconds sooner and gives 12% more MP." },
 			{ "Second Wave", "Every third move that follows a string strikes again, for 40%." },

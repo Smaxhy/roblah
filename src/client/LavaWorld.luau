@@ -418,6 +418,24 @@ World.swellOf = swellOf
 function World.time(): number
 	return if g then g.rules.time(g.root, clock()) else clock()
 end
+-- the pillars of the crater that stand between the camera and whoever it looks at: { [their number]: true }
+function World.before(eye: Vector3): { [number]: boolean }
+	local out = {}
+	local root = me()
+	local at = root and root.CFrame.Position
+	if not at or (at - eye).Magnitude > 70 then
+		return out
+	end
+	local from = at + V(0, 1.5, 0)
+	for i = 1, 12 do
+		local p = from:Lerp(eye, i / 12) - g.origin
+		local k = g.rules.hexAt(p.X, p.Z)
+		if k and p.Y < World.hexTop(k) + 1.6 then
+			out[k] = true
+		end
+	end
+	return out
+end
 local function stepLava(eye: Vector3, t: number)
 	local R = g.rules
 	local time = World.time()
@@ -448,7 +466,14 @@ local function stepLava(eye: Vector3, t: number)
 	-- the way they go here, blocks and all, so that who stands on one is carried smoothly
 	if (eye - g.origin - V(0, R.HEX.floor, R.HEX.z)).Magnitude < World.NEAR + 200 then
 		local hot = g.hexHot or {}
+		local before = World.before(eye)
 		for k, h in g.hexes do
+			-- (one that stands between you and the camera is seen through)
+			local clear = math.clamp((h.clear or 0) + (if before[k] then 0.12 else -0.12), 0, 0.82)
+			if h.o and clear ~= (h.clear or 0) then
+				h.clear = clear
+				h.o.part.LocalTransparencyModifier = clear
+			end
 			local y = World.hexTop(k)
 			local shake = if hot[k] then 0.09 * sin(t * 41 + k) else 0
 			if y ~= h.y or shake ~= 0 or h.shook then

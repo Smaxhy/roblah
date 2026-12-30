@@ -80,7 +80,7 @@ K.REWARD = { xp = { 1000, 1350, 1950, 2750, 3850, 5500 }, money = 7, shards = 26
 --   wild.hunt    so many packs put out in a day pay once. wild.veins: black glass, once a day each
 --   wild.drum    where it stands, and what it takes to wake him. Pay and strength: Hunter/Scaling.BELLOWS
 K.DAY = {
-	word = "Kettlehorn, asleep. Weak kettlekin on the beach, strong ones at the rim, and a drum in the crater.",
+	word = "Kettlehorn, asleep. Day boats sail. Weak kettlekin on the beach, strong ones at the rim, and a drum in the crater.",
 	races = {},
 	-- the first time somebody comes: the great film, and then the rock it ends on
 	film = { id = "birth", kicker = "KETTLEHORN", title = "THE BOILOVER", sub = "You put up one hand, and it stopped. It is still standing there." },

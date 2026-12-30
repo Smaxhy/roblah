@@ -146,7 +146,7 @@ function AuctionBoard.open(gui: Instance, call: (string, any?) -> any, opts: any
 			sub.Text = "Start a life to bid."
 			return
 		end
-		sub.Text = string.format("On hand: <b>%s</b> · a bid is held in full as a deposit, and comes back if you're outbid%s", cash(view.money), if view.rank then "" else " · only licensed Hunters bid")
+		sub.Text = string.format("You have <b>%s</b>. A bid is paid at once and comes back if you're outbid.%s", cash(view.money), if view.rank then "" else " Only licensed Hunters bid.")
 	end
 	local function apply(res: any)
 		if not res then

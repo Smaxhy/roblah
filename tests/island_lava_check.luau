@@ -607,6 +607,15 @@ Rig.run("island_lava_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 			end
 			check(y > 285, "the lake is up under the rim", y)
 			check(on == #t.who, "and everybody was put on a stone that rode up with it", on)
+			local before = hana.p.Character:FindFirstChildOfClass("Humanoid").Health
+			open(hana, true)
+			t.put(hana.p, run.origin + Vector3.new(0, 262, -170))
+			t.wait(0.8)
+			open(hana, false)
+			local k, up = floor.near(t.rootPos(hana.p))
+			check(k ~= nil and up > -1 and up < 5 and floor.top(k) > y, "whoever sinks in the deep lake is thrown back onto a stone", string.format("%s %.1f", tostring(k), up or 0))
+			check(hana.p.Character:FindFirstChildOfClass("Humanoid").Health < before, "and it costs them")
+			heal()
 			check(math.abs(m.model.PrimaryPart.CFrame.Position.X - run.origin.X - acts.story.bellows.rim[1]) < 1, "he leans over the rim", m.model.PrimaryPart.CFrame.Position.X - run.origin.X)
 		end
 		local helped = {}

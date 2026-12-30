@@ -244,7 +244,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 		c.again(ab.duration - 0.1, "LEAP", function(aim)
 			local a = c.root.Position
 			local dir = T.toward(c, aim)
-			local dest = T.go(c, a + dir * ab.range, dir)
+			local dest = T.go(c, a + dir * P.through(a, dir, ab.range, ab.radius * 0.8), dir)
 			local way = dest - a
 			local L = V(way.X, 0, way.Z).Magnitude
 			local list = H.along(a, dir, math.max(4, L), ab.radius * 0.8)

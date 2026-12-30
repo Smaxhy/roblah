@@ -1596,6 +1596,21 @@ done twice; the account remembers (`stringsKnown`).
 (stops, reactions, ways out, camera, sound, skills in strings), `tests/blow_steer_check`,
 `tests/weapon_sweep_check` (`-- --all` for every weapon: arcs, leftovers, wrong places, white).
 
+### Nothing a move makes may hide you (30 December)
+
+- What a move lets stand (a wall of ice, a dome, a pillar) is seen through where it stands between the lens and you, a
+  friend's also between the lens and your target: `PlayFx.VEIL`, measured by `MonsterAnim.between`.
+- A stroke of light is never broader than a share of its distance to the lens: `FxPieces.NEAR` (a friend's 0.16, your
+  own 0.5; a filmed scene is left as it was made).
+- A piece is lit once. `FxFigure.dress` takes off a light the piece already has before it puts one on.
+- `tests/effect_veil_check` checks all of it. To see a fight as a player does: `tools/ingame` (README there).
+
+### Packed text and the place file
+
+The place file keeps each script in a CDATA block, and the three characters `]`, `]`, `>` in a row end that block:
+Studio then can't open the game at all. Packed shapes are where they turn up. Write `]\093>` instead.
+`tests/project_check` looks for it in every source file, and `tools/package.sh` reads the finished file as XML.
+
 ## 16. The world pass: light, the mountains, the city and the dungeons' pieces
 
 ### One place decides the light
@@ -1806,7 +1821,11 @@ to go to on any quiet day. Its data: `Games/BitLeveling/KettlehornArc` (tasks, b
   out: the lake comes up, get on a high stone (each glows before it moves). Three valves run him out of breath. Part two: stones sink for good. Three: he stands up, stones crack
   under you. Four: he climbs out over the rim, and the lake comes up after him. One breath can cost him only so much (`most`), so nobody burns him down between two breaths.
   How strong: `Scaling.BELLOWS` on a quiet day, `Scaling.ISLAND` and the boss row's `times` in the arc. `tests/bellows_check [show] [only=name] [seeds=n]` plays the whole fight
-  with bots of every rank on the live server; what came of it is in `docs/BALANCE.md`.
+  with bots of every rank on the live server; what came of it is in `docs/BALANCE.md`. Whoever he puts out while a friend still stands is let back in once (`bellows.back`);
+  whoever sinks in the lake up at the rim is thrown onto a stone, for 18% of their Health (`bellows.sunk`). A stone between you and the camera is seen through
+  (`LavaWorld.before`). His last two minutes as a player sees them: `tools/ingame/scenes/bellows.luau`.
+- **Its turn**: the public clock (`IslandArcs.ORDER`) turns all three islands, one every six and a quarter hours, each about every nineteen. **Any time else**: the taxi (or the
+  ferry desk), "Relief boat / Kettlehorn", or the second berth at the harbor, for every Hunter from E-rank on. Not while an island's arc runs, nor in the last minutes before one.
 - **A quiet day** (`IslandDay`, `IslandWild`): whoever comes the first time sees the volcano's film and wakes on the small rock it ends on, right before the frozen wave (**the Boilover**,
   `Hunter/Boilover`: solid, a way through under it). Packs by place (beach weak, rim strong), black glass to break, and the drum in the crater: hold E, it says who is there, and he wakes.
   The arena closes, then the drum rests. The first win of a day pays best. `tests/island_wild_check`, `tests/island_day_check`, `tests/boilover_check`.
@@ -1945,6 +1964,7 @@ without them loads. Tests: `life_choice_check`, `life_people_check`, `main_story
 | Which boss comes in which way, and every hold time | `Games/BitLeveling/BossEntrances.luau` (server and client read the same table) |
 | The set a scene is built with | `client/BossSet.luau` (its header lists every tool) |
 | The ways in: shared, and one boss's own | `client/BossStagings.luau`, `client/BossStagingsOwn.luau` |
+| Which way a boss, a guardian or a monster stands: toward whoever comes in | `server/HunterLive/Npcs.luau`: `Npcs.face` (bodies are built looking down -Z, and Gates are walked down -Z), called in `Dungeon.luau` and `Events.luau`; `tests/boss_faces_check` |
 | Phase changes; last blows and ways to fall | `client/BossPhases.luau`; `client/LastBlow.luau` |
 | Playing, skipping, giving the camera back | `client/Cinematics.luau` (`bossIntro`, `midBoss`, `bossPhase`, `lastBlow`, `worldBoss`) |
 | Scenes with you in them: a Gate cleared, failed, its doors closing, a rank and a class gained | `client/GateScenes.luau` |
@@ -2664,11 +2684,13 @@ server (`tools/bench/subclasses`), then the weakest and dullest points were put 
 
 | Class | What it does now | Where |
 |---|---|---|
-| Fighter | **Fury**: each finished string, broken guard and blow taken is one more of it (5 at most, gone 6 s after the last): 4% harder and 2% less hurt for each. The line under the bars counts it, and says when a Follow Through is ready. | `ClassWays.of.fighter.v`: `fury...`; `Ways.luau`: `rouse`; both models in `scaling_check` and `class_trial_odds` |
+| Fighter | **Fury**: each finished string, broken guard and blow taken is one more of it (4 at most, gone 6 s after the last): 4% harder and 1% less hurt for each. The line under the bars counts it, and says when a Follow Through is ready. | `ClassWays.of.fighter.v`: `fury...`; `Ways.luau`: `rouse`; both models in `scaling_check` and `class_trial_odds` |
 | Tanker | **What they strike comes for them** (4 s; a common foe leaves a friend who stands closer, unless another player holds it) and a guardian or a boss counts their blows two and a half times. Their raised guard takes 28% off what hits friends within 14 studs (was 17%). | `ClassWays.of.tanker.v`: `hold`, `threat`, `coverCut`; `Ways.luau`: `hold` |
 | Assassin | **They vanish**: an E or a dash through a blow, and the common foes after them go for where they stood for 1.2 s, backs turned. From behind a blow lands 60% harder (was 30%); their plain blows from the front do a tenth less. | `gone`; `Ways.luau`: `vanish`; `ROLE.backstab` in `HunterLive/init.luau` |
 | Mage | **A big spell changes the room**: at three threads the ground an R or an ultimate strikes stays charged for 6 s, in the spell's element: whoever stands on it is hurt each second and slowed. Two at most. | `field...`; `Ways.luau`: `charge`; `CombatFx.PROC.ground` |
-| Every path | Own moves come first on a bar nobody has set (`SkillKit.PATH`, `LEAD`), and are lifted so none is the worse choice (`Abilities.PATH_POWER`: the subclass's moves, its Monarch's; `PATH_REST`: a storm's and a fire's come back sooner). **No Monarch is weakened by it**, and one of no path (`MonarchMoves`, the Arch Monarch) is lifted as far as any crown, so they stand where they stood (`abilities_check`, `monarch_check`, `arch_check`). In the Arch Monarch's form a class with a small bar pays less MP (`Arch.FORM.costBy`): it is worth 1.5 to 1.8 times each class's own crown's a second. | `Abilities.resolveBar`, `Abilities.pathPower` |
+| Every path | Own moves come first on a bar nobody has set (`SkillKit.PATH`, `LEAD`), and are lifted so none is the worse choice (`Abilities.PATH_POWER`: the subclass's moves, its Monarch's; `PATH_REST`: a storm's and a fire's come back sooner). **No Monarch is weakened by it**, and one of no path (`MonarchMoves`, the Arch Monarch) is lifted as far as any crown, so they stand where they stood (`abilities_check`, `monarch_check`, `arch_check`). The Arch Monarch's form is worth 1.5 to 1.8 times each class's own crown's a second; four classes pay less MP in it for that (`Arch.FORM.costBy`). Measured with a Hunter who walks back to the foe: standing where a move had left them, a Fighter hit the air for most of the form and looked far weaker than they are.
+
+**A dash stops with whoever it hits.** A move's length grows with tier, form, mastery and stars, so a dash of 16 studs had become 78 and about forty moves left their Hunter 20 to 150 studs past the foe. Every forward dash now goes through `P.through` (server/HunterLive/Plays): 8 studs past the last foe on its way, its whole length when nobody is there. A new carrying move uses it too; `tests/carry_check` presses every move of every path and of the forms and says which one doesn't. | `Abilities.resolveBar`, `Abilities.pathPower` |
 | Monarch steps | A step pointed at one's own feet (or at a foe one stands in) stays there; it used to go its whole length. | `Reigns/init.luau`: `T.dash` |
 
 `tests/class_ways_check` has a check for each. The pictures of the charged ground and of an Assassin who was there:

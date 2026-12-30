@@ -786,8 +786,8 @@ function Island.build(B: any, sign: any)
 	-- where he sits, at the back: teeth of rock round the place where the lake is hottest
 	for k = 0, 10 do
 		local a = k / 11 * pi * 2 + 0.2
-		-- (open to the front)
-		if math.abs(math.cos(a)) > 0.45 or math.sin(a) < 0 then
+		-- (open to the front and the sides: whoever fights him close up has the camera there)
+		if math.sin(a) < 0.12 then
 			local up = 13 + hash(k, 4) * 15
 			B.put("KettleTooth", V(math.cos(a) * 35, Rules.BY.kettle.rest + up * 0.3, -240 + math.sin(a) * 28), V(10 + hash(k, 6) * 5, up, 8), BLACKROCK:Lerp(C(96, 60, 52), hash(k, 5) * 0.6), M.Basalt, false, A(0.3 * math.sin(a), -a, 0.3 * math.cos(a)), { role = "rock_mass" })
 		end

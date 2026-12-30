@@ -100,7 +100,8 @@ function Layout.scaleFor(abs: Vector2): number
 	if abs.X >= 900 and abs.X > abs.Y * 1.2 then
         return math.clamp(math.min(abs.Y/820,abs.X/1320)*user,.48,1.08)
 	end
-	local s = math.clamp(math.min(abs.Y / 720, abs.X / 390), 0.6, 1) * user
+	-- (upright: a small phone, 375 x 667, keeps words of 11 pixels and buttons a thumb finds)
+	local s = math.clamp(math.min(abs.Y / 660, abs.X / 390), 0.6, 1) * user
     return math.min(s,1.06,abs.X/350,abs.Y/540)
 end
 

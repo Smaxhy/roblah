@@ -1144,6 +1144,16 @@ function Dungeon.install(L: any)
             end
         end
         m.formation=room.formation
+        -- (it looks at whoever comes in, not at the far wall: Npcs.face)
+        if Npcs.face and m.model then
+            local from, best = room.layout.near or (room.layout.center + Vector3.new(0, 0, room.layout.size.Y / 2)), 260
+            for _, player in standing(inst) do
+                local r = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+                local d = r and (r.Position - at).Magnitude or math.huge
+                if d < best then from, best = r.Position, d end
+            end
+            pcall(Npcs.face, m.model, from)
+        end
         m.doubleRaid=inst.kind=="double"
         m.home = at
 		m.leash = { center = room.layout.center, size = room.layout.size }
