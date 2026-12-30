@@ -2484,6 +2484,10 @@ function CombatHud:titles(): { any }
 	if l and self.moments.Visible then
 		add(if self.wide then self.w / 2 else self.m + l.w / 2, self.moments.Position.Y.Offset, l.w, l.h)
 	end
+	if self.target and self.target.Visible then
+		local p, s = self.target.Position, self.target.Size
+		add(p.X.Scale * self.w + p.X.Offset, p.Y.Offset, s.X.Offset, s.Y.Offset)
+	end
 	-- (your own plate, and the count of hits: "82" was a blow's 821 behind a 2)
 	if self.vitals.Visible then
 		add(self.vitals.Position.X.Offset + self.vitals.Size.X.Offset / 2, self.vitals.Position.Y.Offset, self.vitals.Size.X.Offset, self.vitals.Size.Y.Offset)

@@ -53,6 +53,29 @@ O.pack_c = {
 	camera = { zoom = 14, pitch = -12 },
 	timeline = fight("foe", REACH.assassin, 14, { "Q", "E", "R", "T" }),
 }
+-- a C-rank healer and a C-rank tanker in an ordinary hall, alone
+O.hall_healer = {
+	seconds = 15, seed = 12,
+	hunter = { first = "Juno", class = "healer", preset = "typicalC", gender = "f", age = 20 },
+	place = { gate = { rank = 3, dungeon = "jungle", layout = "linear" }, room = 2 },
+	camera = { zoom = 15, pitch = -12 },
+	timeline = fight("foe", REACH.healer, 15, { "Q", "E", "R", "T" }),
+}
+O.hall_tanker = {
+	seconds = 15, seed = 8,
+	hunter = { first = "Odell", class = "tanker", preset = "typicalC", age = 22 },
+	place = { gate = { rank = 3, dungeon = "warcamp", layout = "linear" }, room = 2 },
+	camera = { zoom = 15, pitch = -12 },
+	timeline = fight("foe", REACH.tanker, 15, { "Q", "E", "R", "T" }),
+}
+-- three of them in a hall: which one is you, and whose number is that
+O.party_three = {
+	seconds = 15, seed = 14,
+	hunter = { first = "Isha", class = "fighter", preset = "typicalC", gender = "f", age = 21 },
+	place = { gate = { rank = 3, dungeon = "crypt", layout = "linear" }, room = 3, party = { { class = "tanker", rank = 3 }, { class = "mage", rank = 3 } } },
+	camera = { zoom = 16, pitch = -13 },
+	timeline = fight("foe", REACH.fighter, 15, { "Q", "E", "R", "T" }),
+}
 -- a B-rank at the Gate's mid-boss
 O.mid_b = {
 	seconds = 15, seed = 5,
