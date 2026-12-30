@@ -1369,6 +1369,7 @@ function HunterLive.start(opts: any?)
 	-- it is laid out the way it is. Every field the server may not send yet is optional.
 	local Abilities = require(Hunter:WaitForChild("Abilities"))
 	local CombatHud = require(script.Parent:WaitForChild("UI"):WaitForChild("CombatHud"))
+	local SlotOpen = require(script.Parent:WaitForChild("UI"):WaitForChild("SlotOpen"))
 	local CombatWorld = require(script.Parent:WaitForChild("CombatWorld"))
 	local CombatInput = require(script.Parent:WaitForChild("CombatInput"))
 	CombatWorld.init({ root = fxRoot })
@@ -1692,7 +1693,7 @@ function HunterLive.start(opts: any?)
 		local ab = slotMove(slot)
 		if not ab then
 			local opens = barState.opens and barState.opens[slot]
-			nudge("empty" .. slot, if opens then string.format("%s opens at %s.", slot, string.lower(opens)) else string.format("Nothing on %s yet. Press K (or SKILLS) to pick a move for it.", slot))
+			nudge("empty" .. slot, if opens then Abilities.opensLine(slot, opens) else string.format("Nothing on %s yet. Press K (or SKILLS) to pick a move for it.", slot))
 			return
 		end
 		-- (its key again while the move waits for one: nothing to pay, nothing to wait for)
@@ -2441,6 +2442,9 @@ function HunterLive.start(opts: any?)
 			local left = tonumber(d.cooldown.left) or 0
 			readyAt[d.cooldown.slot] = os.clock() + left
 			hud:setCooldown(d.cooldown.slot, left, math.max(0.1, left))
+			if left > 0 then
+				SlotOpen.used(d.cooldown.slot) -- (its NEW comes off: it was pressed)
+			end
 			abilitySfx("cooldown", d.cooldown.slot, left) -- (sfx) its ready blip when it's over
 		end
 		if type(d.mana) == "table" then
@@ -3057,6 +3061,14 @@ function HunterLive.start(opts: any?)
 				DungeonRide.play(d, { root = fxRoot })
 			end
 		end
+	end
+	-- a Gate has opened one of your slots: { slot, id: the move in it, stone: something to try it on }
+	function COMBAT_FX.slotOpen(d: any)
+		local slot = tostring(d.slot)
+		local ab = Abilities.byId[d.id or ""]
+		SlotOpen.show(hud, slot)
+		hud:say({ who = "", tone = "good", line = SlotOpen.line(slot, ab and ab.name, hud.touch, d.stone == true) })
+		sound("bell.chime", nil, 0.9, 1.2)
 	end
 	function COMBAT_FX.turn(d: any)
 		if not d.at or not near(d.at, 220) then

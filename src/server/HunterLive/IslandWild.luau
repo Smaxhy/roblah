@@ -477,6 +477,69 @@ function Wild.new(L: any, tools: any, R: any, D: any, help: any, v: any): any
 	end
 
 	-- ── the card ──
+	-- how many packs this Hunter has put out today
+	local function hunted(p: any): number
+		local was = book(p)[v.arc .. "_packs"]
+		return if type(was) == "table" and was.day == today() then tonumber(was.n) or 0 else 0
+	end
+	-- the nearest pack they can take: near their own rank if there is one, else a weaker one.
+	-- One that has just been beaten counts as further off: it comes back in a minute and a half
+	local function packFor(p: any, at: Vector3): (any, number)
+		local own, now = rankOf(p), os.clock()
+		local best, far, weak, weakFar = nil, math.huge, nil, math.huge
+		for _, pack in W.packs do
+			local r = pack.def.rank
+			if r > own then
+				continue
+			end
+			local d = Kit.flat(at, pack.g.at) + (if not pack.out and pack.back - now > 5 then 3000 else 0)
+			if r >= own - 2 and d < far then
+				best, far = pack, d
+			elseif d < weakFar then
+				weak, weakFar = pack, d
+			end
+		end
+		best = if best and (far < 3000 or weakFar >= 3000) then best else weak or best
+		return best, if best then Kit.flat(at, best.g.at) else 0
+	end
+	-- WHAT THERE IS TO DO UP HERE TODAY, each with how far: packs that pay, glass to break, and him
+	local function todo(p: any, at: Vector3, out: any)
+		local b, own = book(p), rankOf(p)
+		local need, n = cfg.hunt.need, hunted(p)
+		local goals = {}
+		local pack, far = nil, 0
+		if n < need then
+			pack, far = packFor(p, at)
+		end
+		table.insert(goals, { name = "Packs", task = "Four put out in a day pay once.", have = math.min(n, need), need = need, far = if pack then math.floor(far + 0.5) else nil, done = n >= need })
+		local got, glassFar = 0, math.huge
+		for k, q in cfg.veins do
+			if b[v.arc .. "_vein" .. k] == today() then
+				got += 1
+			else
+				glassFar = math.min(glassFar, Kit.flat(at, v.at(q[1], q[2], 0)))
+			end
+		end
+		table.insert(goals, { name = "Black glass", task = "Break it off beside the lava. The craft bench uses it.", have = got, need = #cfg.veins, far = if glassFar < math.huge then math.floor(glassFar + 0.5) else nil, done = got >= #cfg.veins })
+		local drumAt = v.at(cfg.drum.at[1], cfg.drum.at[2], 6)
+		table.insert(goals, { name = "Old Bellows", task = "Beat the drum in the crater twice, and he wakes.", have = 0, need = 1, far = math.floor(Kit.flat(at, drumAt) + 0.5), done = b[v.arc .. "_bellows"] == today() })
+		out.goals = goals
+		-- (two lights: the drum, always; and the nearest pack until four have paid, then the stamp book's next place)
+		local marks, names = { Kit.v3t(drumAt) }, { "The drum" }
+		if pack then
+			out.objective = string.format("Put out %d more pack%s. The light shows one you can take.", need - n, if need - n == 1 then "" else "s")
+			table.insert(marks, Kit.v3t(pack.g.at + V(0, 5, 0)))
+			table.insert(names, LETTERS[pack.def.rank] .. "-rank pack")
+		elseif out.progress and out.progress.have < out.progress.need and out.marks then
+			table.insert(marks, out.marks[1])
+			table.insert(names, out.markNames[1])
+		end
+		out.marks, out.markNames = marks, names
+		-- (the one line on the screen: what is next, and the way there)
+		out.line = if pack then string.format("Packs today %d of %d", n, need) else "The drum"
+		out.lineAt = if pack then marks[2] else marks[1]
+		out.how = if own >= 6 then "Beat the drum in the crater. Old Bellows is worth the climb." elseif own >= 4 then "Climb as high as you dare. Take three friends to the drum." else "Stay near the beach. The higher you climb, the stronger they get."
+	end
 	function W.view(player: any, out: any)
 		local root = Kit.rootOf(player)
 		if not root then
@@ -490,6 +553,7 @@ function Wild.new(L: any, tools: any, R: any, D: any, help: any, v: any): any
 			out.boss = { name = v.def.boss.name, hp = math.max(0, math.floor(f.m.hum.Health)), maxHp = math.floor(math.max(1, f.max)), phase = f.phase, phases = v.def.boss.phases }
 			out.progress = nil
 			out.marks, out.markNames = { Kit.v3t(body.Position) }, { v.def.boss.name }
+			out.line, out.lineAt = string.format("%s %d/%d", v.def.boss.name, f.phase or 1, v.def.boss.phases or 1), out.marks[1]
 			if f.split then
 				out.progress = { have = f.split.held or 0, need = 3, label = f.split.label or "Held at once" }
 				out.objective = v.def.boss.split.say
@@ -501,8 +565,10 @@ function Wild.new(L: any, tools: any, R: any, D: any, help: any, v: any): any
 		end
 		if W.state == "fight" and inHall(player, 130) then
 			out.objective = "The crater is shut. Wait until it's over."
+			out.line, out.lineAt = "The crater is shut", nil
 			return
 		end
+		todo(player, root.Position, out)
 		-- (how strong what lives here is: the place says it before the first blow does)
 		local best, d = nil, 260
 		for _, pack in W.packs do
@@ -513,10 +579,16 @@ function Wild.new(L: any, tools: any, R: any, D: any, help: any, v: any): any
 		end
 		if best then
 			out.sub = string.format("%s-rank kettlekin near you", LETTERS[best.def.rank])
+			if best.def.rank > rankOf(player) + 1 then
+				out.objective = string.format("%s-rank kettlekin near you. Too strong for you alone.", LETTERS[best.def.rank])
+				out.how = out.objective
+				out.line, out.lineAt = LETTERS[best.def.rank] .. "-rank pack near", Kit.v3t(best.g.at)
+			end
 		end
 		if inHall(player) then
 			out.objective = if W.state == "rest" then "He sleeps. The drum still hums." else "The drum by the way in wakes Old Bellows."
 			out.marks, out.markNames = { Kit.v3t(v.at(cfg.drum.at[1], cfg.drum.at[2], 6)) }, { "The drum" }
+			out.line, out.lineAt = if W.state == "rest" then "He sleeps" else "Beat the drum", out.marks[1]
 		end
 	end
 

@@ -1,7 +1,7 @@
 --[[
 	THE FIRST GATE GIVES SOMETHING BIG, and a level means what it says (the real server, one Hunter of
 	twelve with a licence and nothing else):
-	  1. a slot a level opens, opens then and there; only the levels an earlier life left wait for years
+	  1. a slot a level opens, opens then and there; only what an earlier life left waits for years
 	  2. the first Gate's boss at half: the class's Ultimate wakes, once (server/HunterLive/DungeonFirst.TASTE),
 	     free, whoever they are; used, the slot closes again and says when it is theirs
 		lune run tests/first_taste_check
@@ -28,7 +28,7 @@ D.forceGoal, D.salt = nil, 11
 local function twelve(class: string, came: number): any
 	local life = rig.dress({ class = class, rank = 1, kind = "typical", level = 1 })
 	life.age, life.traits = 12, {}
-	HW.state(life).lv0 = came
+	HW.state(life).lv0, HW.state(life).op0 = came, nil -- (what this life was born with: server/HunterLive traitSet)
 	return life
 end
 local function level(n: number)
@@ -45,10 +45,11 @@ do
 	twelve("fighter", 1)
 	level(1)
 	check(on("Q") and not on("E") and not on("R"), "twelve, level 1: one move")
-	level(3)
-	check(not on("R"), "level 3: not the Power slot yet", on("R"))
-	level(5)
-	check(on("R"), "level 5: the Power slot, at twelve", on("R"))
+	-- (a Gate opens a slot now, tests/move_gates_check; these are for somebody who has the levels without the Gates)
+	level(6)
+	check(on("E") and not on("R"), "level 6 without a Gate: the Move slot, not the Power yet", on("R"))
+	level(10)
+	check(on("R"), "level 10: the Power slot, at twelve", on("R"))
 	check(not on("G"), "and no Ultimate", on("G"))
 	twelve("fighter", 40)
 	level(40)

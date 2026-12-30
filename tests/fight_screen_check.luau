@@ -372,6 +372,15 @@ local function body()
 		local boss = one(V3(0, 7, -3), V3(10, 14, 8))
 		boss.size = 3
 		check(look(boss, 1, 3, head) == 0, "a big boss right before your Hunter never is")
+		-- (one as tall as a tower: its arm hangs between you and the lens, and only the arm goes)
+		local tower = one(V3(0, 20, -20), V3(20, 40, 16))
+		local arm = h.wrap(R.Instance.new("Part"))
+		arm.Name, arm.Size, arm.CFrame, arm.LocalTransparencyModifier, arm.Parent = "Arm", V3(5, 12, 5), R.CFrame.new(0, 6, 8), 0, tower.model
+		tower.size = 7.5
+		check(look(tower, 1, 2, head) == 0 and arm.LocalTransparencyModifier > 0.7, "a tower's arm before you is seen through, the tower isn't", tower.body.LocalTransparencyModifier)
+		arm.CFrame = R.CFrame.new(20, 6, 8)
+		look(tower, 2, 3.2, head)
+		check(arm.LocalTransparencyModifier == 0, "and is whole again when it has gone by")
 		local dies = one(V3(0, 4, 8))
 		look(dies, 1, 2, head)
 		dies.deathT = 2

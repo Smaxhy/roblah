@@ -30,7 +30,7 @@ First.TASTE = {
 	},
 	more = 5, secs = 60, first = 9, -- (its hits, times this: about a quarter of the boss in one press; how long it waits for the press; how long the boss's moment waits)
 	line = "Your ULTIMATE is awake, just this once. Press G, the big round button!",
-	after = "At level 12 your Ultimate is yours to keep.",
+	after = "Your sixth Gate makes your Ultimate yours to keep.",
 }
 First.LINES = {
 	"Empty the hall and the way on opens.",
@@ -94,7 +94,7 @@ function First.after(inst: any, counts: any): string?
 	end
 	local free = nil
 	for _, room in inst.rooms do
-		if room.turn and not room.turn.boss then
+		if room.turn and not room.turn.boss and not room.turn.slot then
 			if room.turn.id == plan.turn then
 				return plan.mood
 			end
