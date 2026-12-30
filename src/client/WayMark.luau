@@ -11,6 +11,7 @@
 			foe    Vector3?                             the nearest foe, when none is close
 			on     boolean                              nothing else has the screen
 ]]
+local CollectionService = game:GetService("CollectionService")
 local Workspace = game:GetService("Workspace")
 local UI = script.Parent:WaitForChild("UI")
 local Theme = require(UI:WaitForChild("Theme")) :: any
@@ -67,8 +68,26 @@ local function clear()
 end
 WayMark.clear = clear
 
+-- the boards over a cleared Gate's doors and its EXIT (server/HunterLive/DungeonWays): from afar they say what is what.
+-- This near they would slide under the bars at the top of the screen, and the prompt says it by then
+WayMark.CLOSE = 14
+local function boards(here: Vector3?)
+	for _, g in CollectionService:GetTagged("NearBoard") do
+		local at = g.Parent
+		if here and g:IsA("BillboardGui") and at and at:IsA("BasePart") then
+			local p = at.Position
+			local d = V3(p.X - here.X, 0, p.Z - here.Z).Magnitude
+			g.Enabled = d > WayMark.CLOSE + (if g.Enabled then 0 else 1.5)
+		end
+	end
+end
+
 function WayMark.step(dt: number, o: any)
 	st.clock += dt
+	if st.clock - (st.boards or 0) > 0.1 then
+		st.boards = st.clock
+		pcall(boards, o.root and o.root.Position)
+	end
 	local at, word, key = nil, nil, nil
 	if o.on and o.root then
 		if o.way then

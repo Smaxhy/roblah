@@ -114,7 +114,8 @@ DungeonBuilder.BAND = BAND
 -- room 2.5 times the size isn't 2.5 times the parts.
 DungeonBuilder.SCALE = { 1.6, 1.72, 1.86, 2.02, 2.24, 2.5 }
 DungeonBuilder.BOSS_SCALE = { 1.26, 1.32, 1.4, 1.5, 1.6, 1.72 } -- (closer walls: something great near you on every side)
-DungeonBuilder.HALLS = { 3, 4, 5, 6, 8, 10 }
+-- (E: two and a boss, like a life's very first. It was three; the first ranks are where somebody new is bored first)
+DungeonBuilder.HALLS = { 2, 4, 5, 6, 8, 10 }
 DungeonBuilder.MID_C = 0.4 -- (how many of the C-rank Gates have a mid-boss)
 local SPREAD = 0.4 -- of the scale over 1: how much further apart the same things stand
 -- what a hall can be (stage.shape): w, d before the rank's scale

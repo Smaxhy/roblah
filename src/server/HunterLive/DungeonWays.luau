@@ -713,6 +713,7 @@ function Ways.install(K: any): any
 		g.Size, g.StudsOffsetWorldSpace = UDim2.fromScale(15, 6.4), V3(0, 5.2, 0)
 		g.MaxDistance, g.AlwaysOnTop, g.LightInfluence = 170, true, 0
 		g.DistanceLowerLimit = 26 -- (it doesn't grow over the screen as you walk up to it)
+		g:AddTag("NearBoard") -- (and close to it goes: the prompt has its name and its pay. client/WayMark)
 		local bg = Instance.new("Frame")
 		bg.Name, bg.Size, bg.BackgroundColor3, bg.BackgroundTransparency, bg.BorderSizePixel = "Board", UDim2.fromScale(1, 1), rgb(14, 18, 34), 0.12, 0
 		bg.Parent = g
@@ -731,7 +732,7 @@ function Ways.install(K: any): any
 		m.Parent = parent
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.Name = "NextGate"
-		prompt.ActionText, prompt.ObjectText = "Go straight in", string.format("%s  ·  %s-RANK", o.name, o.rank)
+		prompt.ActionText, prompt.ObjectText = "Go straight in", string.format("%s  ·  %s-RANK  ·  %s", o.name, o.rank, o.pay)
 		-- (a key of its own: E is EXIT's and the chests')
 		prompt.KeyboardKeyCode, prompt.GamepadKeyCode = Enum.KeyCode.J, Enum.KeyCode.DPadRight
 		prompt.Exclusivity = Enum.ProximityPromptExclusivity.OnePerButton

@@ -146,6 +146,13 @@ Rig.run("ways_on_check", { hunters = { { "Hana", 501, 3, "fighter" } }, maxSecon
 	local D, G = S.HunterLive.dungeons, S.HunterLive.gates
 	local W = D.ways
 	check(W ~= nil, "the ways' hands are in")
+	-- (this life's own monster comes after a boss when it likes, and stays its time: got_away_check has it. Here it
+	-- would stand between fifteen Gates and their chests)
+	if D.gotAway then
+		D.gotAway.plan = function()
+			return { what = "none" }
+		end
+	end
 	-- (somebody of their own: a friend, a rival, somebody they got out once)
 	local pal = sim:addRelation(life, { kind = "friend", first = "Min-seo", bond = 60, age = 25 })
 	pal.first = "Min-seo"
