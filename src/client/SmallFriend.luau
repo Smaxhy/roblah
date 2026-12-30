@@ -3,7 +3,8 @@
 	Pebble Ring from Jeju and a small stone grandfather gets up and waddles after you. Everybody sees him. Take the
 	ring off (or press Hide it in the gear page) and he is gone. He is only there to look at: nothing touches him, nothing
 	hits him, he gives nothing the ring doesn't. The Tern's Ring from Saltwind brings a small white tern: she flies along
-	over your shoulder, sits down on it when you stand, and circles over you when you draw.
+	over your shoulder, sits down on it when you stand, and circles over you when you draw. The Lid Ring from Kettlehorn
+	brings the kettle pup (client/SmallPup): it trots after you, and when you stand it taps.
 
 	THE STONE GRANDFATHER
 	  you walk      he comes along behind you, from one edge of his foot to the other; you run, he hops
@@ -25,7 +26,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local SmallFriend = {}
-SmallFriend.KIND = { wr_little_grandfather = "stone", wr_little_tern = "tern" }
+SmallFriend.KIND = { wr_little_grandfather = "stone", wr_little_tern = "tern", wr_kettle_pup = "pup" }
 SmallFriend.MOST, SmallFriend.MOST_LOW = 6, 2 -- (at once, on one screen)
 SmallFriend.NEAR, SmallFriend.NEAR_LOW = 120, 70 -- (studs from the camera)
 SmallFriend.TALL = 2.4
@@ -173,12 +174,14 @@ local function come(ch: any, root: any, kind: string, into: any): any
 		into[ch] = f
 		return f
 	end
-	local JF = client("JejuFilm")
-	if not JF then
+	local Maker = client(if kind == "pup" then "SmallPup" else "JejuFilm")
+	if not Maker then
 		return nil
 	end
-	local at = (root.CFrame * F(-2.8, -3, 2.6)).Position
-	local f = { kind = kind, me = JF.sixth(kit(), SmallFriend.TALL, true), at = at, floor = at.Y, y = at.Y, face = root.CFrame.Rotation, step = 0, pace = 0, hold = 0, hop = 0, bow = 0, look = 0,
+	-- (the second one of two walks on your other side)
+	local side = if into == second then -1 else 1
+	local at = (root.CFrame * F(-2.8 * side, -3, 2.6)).Position
+	local f = { kind = kind, side = side, me = if kind == "pup" then Maker.new(kit()) else Maker.sixth(kit(), SmallFriend.TALL, true), at = at, floor = at.Y, y = at.Y, face = root.CFrame.Rotation, step = 0, pace = 0, hold = 0, hop = 0, bow = 0, look = 0,
 		rose = clock, still = 0, seed = (string.len(ch.Name) * 1.7 + (string.byte(ch.Name) or 0)) % 7 }
 	into[ch] = f
 	f.y = ground(f, ch, root, at)
@@ -207,7 +210,7 @@ local function move(ch: any, f: any, root: any, dt: number)
 	local speed = ((here - was) * FLAT).Magnitude / math.max(dt, 1 / 240)
 	f.fast = (f.fast or 0) + (speed - (f.fast or 0)) * (1 - math.exp(-dt * 6))
 	f.still = if f.fast > 1.5 then 0 else f.still + dt
-	local goal = here + side * 2.7 + ahead * (if f.still > 0.35 then -0.4 else -3)
+	local goal = here + side * 2.7 * (f.side or 1) + ahead * (if f.still > 0.35 then -0.4 else -3)
 	local way = (goal - f.at) * FLAT
 	local d = way.Magnitude
 	if d > 42 or abs(f.y - (here.Y - 3)) > 26 then
@@ -271,7 +274,7 @@ local function move(ch: any, f: any, root: any, dt: number)
 	local up = math.clamp((clock - f.rose) / 0.55, 0, 1)
 	up = 1 - (1 - up) * (1 - up)
 	local lift = (up - 1) * SmallFriend.TALL * 1.05 + abs(sin(f.step)) * 0.7 * f.hop
-	f.me.place(F(f.at.X, f.y + lift, f.at.Z) * f.face * A(-0.42 * f.bow + 0.24 * f.look, 0, 0), { t = clock, step = f.step, pace = f.pace, hold = f.hold, awake = 1, wake = 1 })
+	f.me.place(F(f.at.X, f.y + lift, f.at.Z) * f.face * A(-0.42 * f.bow + 0.24 * f.look, 0, 0), { t = clock, step = f.step, pace = f.pace, hold = f.hold, awake = 1, wake = 1, still = f.still })
 	f.shown = true
 end
 

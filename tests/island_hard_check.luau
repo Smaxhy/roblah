@@ -21,7 +21,7 @@ local Data = L.require(shared.Games.BitLeveling.IslandArcs)
 local Monsters = L.require(shared.Hunter.Monsters)
 local PW = env.S.HunterLive.power
 local N = Scaling.ISLAND
-local LORD = { saltwind = Data.ARC.saltwind, jeju = Data.ARC.jeju }
+local LORD = Data.ARC
 
 -- an ordinary S-rank monster out in the open
 local mob = { hp = 0, dmg = 0, cd = 0 }
@@ -323,11 +323,27 @@ local function operation(kind: string, count: number, arc: string, seed: number,
 	for _, x in clocks do
 		t = math.max(t, if x == math.huge then 0 else x)
 	end
+	-- (Kettlehorn: the sea draws back, and the last drummer is a fight for everybody, in the middle of it all)
+	if tale and tale.drum and not pack(crew, 5 + count // 2, true) then
+		log.stage, log.t = "drum", t
+		return false, log
+	end
 	-- THE NEST
 	log.stage = "nest"
 	rest(crew)
 	t += 60
 	gust = tale and tale.wings
+	-- (Kettlehorn: rocks come down the new way up, and two old ones hold it: each like an elite with more to it)
+	local blow = tale and tale.blow
+	if blow then
+		gust = { every = blow.every, cling = 0, open = 1, blow = 1.2, burn = blow.crush, careless = 1.2, next = t + blow.first }
+		for _ = 1, #blow.keepers do
+			if not pack(crew, 2 + count // 4, true) then
+				log.t = t
+				return false, log
+			end
+		end
+	end
 	-- (Jeju: the vote at the foot of the stair. Awake he walks before them and holds the fire, and one of the
 	-- others gives his heart for it; asleep, everybody keeps to the edge)
 	local sixth = tale and tale.sixth
@@ -363,6 +379,9 @@ local function operation(kind: string, count: number, arc: string, seed: number,
 				log.t = t
 				return false, log
 			end
+		elseif blow then
+			-- (acts one and two: who they fished out, the captain's ice, and whether the last drummer got his song right)
+			saved.water, saved.ice, saved.drum = R2() < 0.75, R2() < 0.7, R2() < 0.6
 		elseif R2() < 0.5 then
 			saved.maud = true
 			if not pack(crew, W.pack + math.floor(W.per * count + 0.5), false) then
@@ -404,7 +423,7 @@ local function operation(kind: string, count: number, arc: string, seed: number,
 			return false, log
 		end
 		local n = #here
-		local most = Scaling.openBoss(6, n, nil, N.floor) * N.hp * SOFT * (1 + N.toll[1] * toll) * (1 - eff)
+		local most = Scaling.openBoss(6, n, nil, N.floor) * N.hp * (def.boss.times or 1) * SOFT * (1 + N.toll[1] * toll) * (1 - eff)
 		local take = Scaling.islandTake(n)
 		local hit = 0
 		for _, u in here do
@@ -434,22 +453,23 @@ local function operation(kind: string, count: number, arc: string, seed: number,
 		end
 		for i = #helps, 1, -1 do
 			local h = helps[i]
-			if times[h.part] and t >= times[h.part] + (if h.part == 1 then 7 else 0) + h.after + (h.walk or 0) and not (split and (h.kind == "light" or h.kind == "crack" or h.kind == "hold")) then
+			if times[h.part] and t >= times[h.part] + (if h.part == 1 then 7 else 0) + h.after + (h.walk or 0) and not (split and (h.kind == "light" or h.kind == "crack" or h.kind == "hold" or h.kind == "beat")) then
 				table.remove(helps, i)
 				log.helped = (log.helped or 0) + 1
-				if h.kind == "light" then
-					blind = t + h.seconds
+				if h.kind == "light" or h.kind == "casks" then
+					blind = t + (if h.kind == "casks" then h.seconds / 3 else h.seconds)
 				elseif h.kind == "heal" then
 					for _, u in here do
 						u.hp = math.min(1, u.hp + h.share)
 					end
-				elseif h.kind == "crack" or h.kind == "hold" then
+				elseif h.kind == "crack" or h.kind == "hold" or h.kind == "beat" then
 					blind = t + h.seconds
 					exposed = math.max(exposed, t + h.seconds)
 					openBy = h.open or 1.35 -- (how open: the data's to say, IslandLast gives it to exposeMult)
 				elseif h.kind == "bell" then
 					adds = math.max(0, adds - math.min(h.most, adds * h.share))
 				end
+				-- (casks: the lava is rock for a while; his fists aren't)
 				-- (charges and buckets are for a guard of their own, and the lamps are for room to stand: IslandLast)
 			end
 		end

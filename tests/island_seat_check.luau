@@ -23,11 +23,11 @@ Loader.globals.game = { GetService = function(_, name)
 end }
 local server = Loader.preload(Loader.node("src/server", "Server", nil))
 local Land = Loader.require(server.HunterLive.IslandLand)
-local GROUND = { Rock = true, Ground = true, CaveFloor = true, SeaBed = true, Water = true } -- (boats and buoys float: the water holds them)
+local GROUND = { Rock = true, Ground = true, CaveFloor = true, SeaBed = true, Water = true, LavaSheet = true } -- (boats and buoys float: the water holds them; crust on lava)
 local LOOSE = { Surf = true, FarRock = true, FarHill = true, Daylight = true, Vent = true, CaveRoof = true } -- (a cave's roof is a skin on the rock over it)
 local WALL = { HoneyRun = true, Vine = true, WellCell = true, WellMouth = true, GlassFang = true, FangLight = true, CrownGlass = true }
 local failures = 0
-for _, spec in { { "saltwind", "SaltwindIsland" }, { "jeju", "Jeju" } } do
+for _, spec in { { "saltwind", "SaltwindIsland" }, { "jeju", "Jeju" }, { "kettlehorn", "Kettlehorn" } } do
 	local M = Loader.require(server.HunterLive[spec[2]])
 	M.east = 1500
 	local root = I.new("Model")

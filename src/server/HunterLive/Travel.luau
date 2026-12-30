@@ -91,7 +91,7 @@ end
 
 -- the arc islands: at the head of the list while an arc takes crews (the relief boat), else at its
 -- foot, closed, with why and when next (server/HunterLive/IslandArcs). A taxi never goes there.
-Travel.ISLANDS = { { id = "saltwind", name = "Relief boat   /   Saltwind" }, { id = "jeju", name = "Relief boat   /   Jeju" } }
+Travel.ISLANDS = { { id = "saltwind", name = "Relief boat   /   Saltwind" }, { id = "jeju", name = "Relief boat   /   Jeju" }, { id = "kettlehorn", name = "Relief boat   /   Kettlehorn" } }
 function Travel.list(Map: any, home: CFrame?, arcs: any?): { any }
 	local out, shut = {}, {}
 	for _, s in if arcs and arcs.islandWhy then Travel.ISLANDS else {} do

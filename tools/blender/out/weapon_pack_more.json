@@ -528,5 +528,35 @@
 "tris": 2724,
 "parts": 10,
 "boxes": 14
+},
+"pane_captains_glaive": {
+"tris": 1652,
+"parts": 8,
+"boxes": 14
+},
+"long_beat": {
+"tris": 2661,
+"parts": 9,
+"boxes": 14
+},
+"lowharbor_hooks": {
+"tris": 1932,
+"parts": 7,
+"boxes": 14
+},
+"eel_spine_bow": {
+"tris": 4300,
+"parts": 11,
+"boxes": 14
+},
+"last_breath": {
+"tris": 2424,
+"parts": 8,
+"boxes": 14
+},
+"last_lamp": {
+"tris": 2200,
+"parts": 10,
+"boxes": 13
 }
 }

@@ -227,7 +227,7 @@ do
 	for _, r in view.rides do
 		row[r.id] = r
 	end
-	check(#view.beasts == 12 and #view.rides >= 8, "every beast and ride is in it", #view.beasts .. " " .. #view.rides)
+	check(#view.beasts == 13 and #view.rides >= 8, "every beast and ride is in it", #view.beasts .. " " .. #view.rides)
 	check(row.stag and row.stag.why == nil and not row.stag.mine and row.royal_stag.why ~= nil and row.wolf.gift ~= nil, "the small ones are for sale, the great ones say when, their own says it will be free", row.wolf.gift)
 	rig.life.money = row.stag.price - 1
 	tick(0.8)
@@ -252,6 +252,18 @@ do
 	local great = ask("buy", "royal_stag")
 	check(great.ok == false and rig.life.money == 1e6, "a great one isn't sold to a beginner", great.error)
 	tick(0.8)
+	-- (what is won is for no money: Kettlehorn's ram, for whoever put Old Bellows to sleep)
+	local ram = ask("buy", "ram")
+	check(row.ram.why == Rides.beast("ram").how and row.ram.won and ram.ok == false and rig.life.money == 1e6 and at("Mounted") == nil, "the Kettle Ram isn't for sale, and says how to win it", ram.error)
+	tick(0.8)
+	rig.life.flags.bellows_asleep = true
+	local rode = ask("call", "ram")
+	check(rode.ok and at("Mounted") == "ram" and rode.stable.beasts[13].mine and rig.life.money == 1e6, "won: it comes when it is called", tostring(rode.error or rode.toast) .. " " .. tostring(at("Mounted")))
+	check(Rides.wonBy("bellows_asleep", "fighter", {}) == Rides.beast("ram") and Rides.wonBy("isle_kh_won", "fighter", { bellows_asleep = true }) == nil and Rides.wonBy("bellows_asleep", "mage", {}) == nil, "it is told of once, and never to a Mage")
+	tick(0.8)
+	press()
+	tick(0.8)
+	rig.life.flags.bellows_asleep, rig.life.flags.beastPick = nil, "stag"
 	local junk = { ask("buy", "gw_nothing"), ask("call", "tiger"), ask("buy", nil), ask("steal", "stag") }
 	local bad = 0
 	for _, r in junk do

@@ -248,12 +248,12 @@ Rig.run("island_day_check", { hunters = { { "Hana", 501, 1, "fighter" }, { "Ari"
 	check(last[1] and last[1].medal == "silver", "70 studs a second in the air is silver", last[1] and last[1].medal)
 
 	print("4. the stamp book")
-	check(D.of == 10, "ten places", D.of)
+	check(v.of == 10, "ten places", v.of)
 	m = t.mark()
 	local xp0 = hana.life.money
 	local stash = #(hana.life.stash or {})
 	local had = D.stamps(hana.p)
-	for _, name in D.stampNames do
+	for _, name in v.stampNames do
 		t.put(hana.p, v.places[name] + V3.new(8, 2, 0))
 		t.wait(1.3)
 	end

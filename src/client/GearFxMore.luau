@@ -1059,6 +1059,37 @@ return function(ON: any, EL: any, SOUND: any, K: any)
 	SOUND.sparks = { { "ab.hit.heavy", 0.5, 1.1 }, { "fire.whoosh", 0.35, 1.2 } }
 
 	-- (ice stands up round it, clear, with a white edge)
+	-- (the floor taps back: a ring for each beat, wider every time, and splinters of black glass that jump up on it)
+	EL.tap = "fire"
+	ON.tap = function(d, P, at)
+		local r = tonumber(d.radius) or 10
+		local i = math.clamp(tonumber(d.n) or 1, 1, 4)
+		local last = i == 4
+		local g = onFloor(P, at, 0)
+		local far = r * (if last then 0.92 else 0.28 + 0.18 * i)
+		X.ring(P, onFloor(P, at), far, { up = false })
+		if last then
+			X.ring(P, onFloor(P, at), far * 0.55, { t0 = 0.05 })
+			X.core(P, at, 1.3, { rays = 0.6 })
+		end
+		local n = few(P, if last then 6 else 4, if last then 13 else 5 + i)
+		local life = if last then 0.62 else 0.36
+		for k = 1, n do
+			local w = ring(k, n, i * 0.7)
+			local tall = (if last then 3.4 else 1.5 + 0.35 * i) * (0.75 + (k * 5 % 4) * 0.17)
+			local root = g + w * far * (0.86 + (k % 3) * 0.08)
+			X.part(P, nil, { Name = "Glass", Gem = "icicle", Size = V(0.9, tall, 0.9), CFrame = F(root), Color = rgb(50, 42, 54), Material = Enum.Material.Glass, Transparency = 0.05 }, life, function(p, u) -- art: black glass
+				local up = math.min(1, u / 0.16) * (1 - math.clamp((u - 0.7) / 0.3, 0, 0.98))
+				p.Size = V(0.9, tall * math.max(0.04, up), 0.9)
+				p.CFrame = CFrame.lookAt(root, root + w) * A(rad(-20), 0, 0) * F(0, tall * up / 2, 0)
+			end)
+			if k % 2 == 0 then
+				X.line(P, root, root + UP * tall * 0.8 + w * 0.5, 0.16, 0.03, life - 0.06, { t0 = 0.03, grow = true, linger = true, color = P.hot, bright = 3 })
+			end
+		end
+		X.dust(P, onFloor(P, at), far * 0.8, { n = if last then 6 else 3 })
+	end
+	SOUND.tap = { { "ab.hit.heavy", 0.4, 0.8 } }
 	EL.freeze = "frost"
 	ON.freeze = function(d, P, at)
 		local size = tonumber(d.size) or 3

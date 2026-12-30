@@ -57,7 +57,7 @@ end
 
 local function boatOf(at: Vector3): any
 	for _, c in Workspace:GetChildren() do
-		for _, id in { "saltwind", "jeju" } do
+		for _, id in { "saltwind", "jeju", "kettlehorn" } do
 			local root = c:FindFirstChild("Island_" .. id)
 			local b = root and root:FindFirstChild("RideBoat")
 			if b then
@@ -132,7 +132,7 @@ end
 
 local function start(d: any)
 	Ride.stop()
-	local Film = client(if d.arc == "jeju" then "JejuFilm" else "SaltwindFilm")
+	local Film = client(({ jeju = "JejuFilm", kettlehorn = "KettlehornFilm" } :: any)[d.arc or ""] or "SaltwindFilm")
 	local at = d.boat
 	if not (Film and type(at) == "table") then
 		return
@@ -395,8 +395,8 @@ function Ride.fx(d: any)
 		curtain(d)
 	end
 	-- (the storm, the cape light, somebody on somebody's back: client/SaltwindWorld. The ash, the lamps, the pony:
-	-- client/JejuWorld. Each starts only where its own island stands)
-	for _, name in if d.sea then {} else { "SaltwindWorld", "JejuWorld" } do
+	-- client/JejuWorld. The lava: client/LavaWorld. Each starts only where its own island stands)
+	for _, name in if d.sea then {} else { "SaltwindWorld", "JejuWorld", "LavaWorld" } do
 		local W = client(name)
 		if W then
 			W.fx(d)

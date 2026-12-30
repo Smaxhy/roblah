@@ -177,7 +177,7 @@ local function build(t: any, fine: boolean): any
 		end
 		part.Name = mat
 		part.Anchored, part.CanCollide, part.CanTouch, part.CanQuery = true, false, false, false
-		part.CastShadow = fine and not low()
+		part.CastShadow = fine and not low() and mat ~= "Neon"
 		part.Color = Color3.new(1, 1, 1)
 		part.Material = (Enum.Material :: any)[mat]
 		part.CFrame = CFrame.new(G.origin + mid)
@@ -325,6 +325,7 @@ function Skin.dress(root: any): boolean
 	local G = g
 	slice = os.clock()
 	local land = lib.read(parts, origin, root:GetAttribute("SkinCell"), root:GetAttribute("SkinShore"), root:GetAttribute("SkinStep"), rest)
+	land.scored = root:GetAttribute("SkinScored")
 	lib.grow(land, lib.unpack(text.Value))
 	if g ~= G then
 		return false
@@ -387,17 +388,27 @@ function Skin.state(): any
 	return s
 end
 
+-- the island the camera is on: two can be up at once on a quiet day (server/HunterLive/IslandDay)
+local function away(root: any): number
+	local cam, o = Workspace.CurrentCamera, root:GetAttribute("Origin")
+	if not cam or typeof(o) ~= "Vector3" then
+		return 0
+	end
+	local p = cam.CFrame.Position
+	return math.max(math.abs(p.X - o.X), math.abs(p.Z - o.Z))
+end
 local function find(): any
+	local best, far = nil, math.huge
 	for _, c in Workspace:GetChildren() do
 		if c:IsA("Model") or c:IsA("Folder") then
 			for _, r in c:GetChildren() do
-				if r:GetAttribute("SkinCount") then
-					return r
+				if r:GetAttribute("SkinCount") and away(r) < far then
+					best, far = r, away(r)
 				end
 			end
 		end
 	end
-	return nil
+	return best
 end
 local started = false
 function Skin.start()
@@ -411,6 +422,11 @@ function Skin.start()
 			local ok, err = pcall(function()
 				if g and not g.root:IsDescendantOf(Workspace) then
 					Skin.stop()
+				elseif g and away(g.root) > 2600 then
+					local other = find()
+					if other and other ~= g.root and away(other) < 2000 then
+						Skin.stop()
+					end
 				end
 				if worked == 0 and refused >= Skin.TRIES then
 					-- (meshes can't be made here: the blocks it is)
@@ -443,4 +459,8 @@ function Skin.start()
 	end)
 end
 
+function Skin.running(): any -- (what it has read of the island: root, land)
+	return g
+end
+Skin.mesh = mesh -- (one mesh from { pos, col, tri }: client/LavaWorld builds its lava with it)
 return Skin
