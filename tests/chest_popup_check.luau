@@ -352,7 +352,7 @@ local function main()
 	if not inst then
 		return check(false, "into a Gate")
 	end
-	local function quiet()
+	local function still()
 		me.Character:SetAttribute("CombatUntil", 0)
 		for _, r in inst.rooms do
 			for _, mm in r.monsters or {} do
@@ -361,6 +361,9 @@ local function main()
 				end
 			end
 		end
+	end
+	local function quiet()
+		still()
 		h.wait(0.6)
 	end
 	local lay = inst.rooms[1].layout
@@ -461,6 +464,7 @@ local function main()
 	end
 	-- (on a phone a line being spoken is reason enough for the small one: until nobody speaks)
 	h.waitFor(function()
+		still() -- (a first hall sends three lots, and the next one came up behind you)
 		return not Pop.danger()
 	end, 20, "it never gets quiet in the first hall")
 	give(card({ money = 3 }))
@@ -473,6 +477,7 @@ local function main()
 	h.wait(3)
 	check(screen() == nil, "then goes by itself")
 	h.waitFor(function()
+		still() -- (a first hall sends three lots, and the next one came up behind you)
 		return not Pop.danger()
 	end, 20, "somebody goes on speaking")
 	give(card({ crystals = 4, money = 12 }))
@@ -591,6 +596,7 @@ local function main()
 	check(ok2, "never over the fight's bars, buttons or warnings, on any screen")
 	me.Character:SetAttribute("CombatUntil", 0)
 	h.waitFor(function()
+		still() -- (a first hall sends three lots, and the next one came up behind you)
 		return not Pop.danger()
 	end, 20, "it never gets quiet again")
 	give(card({ money = 3 }))

@@ -93,6 +93,23 @@ local function said(line: string): boolean
 	end
 	return false
 end
+-- (the client writes it under the boss's bar: client/HunterLive bossOpen)
+local function opens(): boolean
+	for _, e in env.serverLog.one do
+		if type(e.data) == "table" and e.data.fx == "bossOpen" and e.data.press == STUMBLE.slot and not e.data.quiet then
+			return true
+		end
+	end
+	return false
+end
+local function calls(): boolean
+	for _, e in env.serverLog.one do
+		if type(e.data) == "table" and e.data.fx == "story" and string.find(tostring(e.data.line), "out of the walls", 1, true) then
+			return true
+		end
+	end
+	return false
+end
 -- (the two after it are planned: DungeonFirst.THEN)
 do
 	local function gate(ids: { string }): any
@@ -184,11 +201,12 @@ for _, class in { "fighter", "healer" } do
 	check(not on("G"), "no Ultimate as it starts", on("G"))
 	boss.m.hum.Health = boss.m.hum.MaxHealth * 0.29 -- (its second phase: the boss's own mark, 0.5 to 0.3)
 	local t0 = env.now()
-	while not said(STUMBLE.line) and env.now() - t0 < 15 do
+	while not opens() and env.now() - t0 < 15 do
 		hum.Health = hum.MaxHealth
 		env.tick(0.1)
 	end
-	check(said(STUMBLE.line) and (boss.m.exposedUntil or 0) - env.now() > STUMBLE.secs - 0.5, string.format("at half it stumbles, stands open and that is said (%.1f s)", env.now() - t0))
+	check(opens() and (boss.m.exposedUntil or 0) - env.now() > STUMBLE.secs - 0.5, string.format("at half it stumbles, stands open and that is said (%.1f s)", env.now() - t0))
+	check(not calls(), "and nothing else is said in that moment: which button it is came two seconds late")
 	check(on("E") ~= nil and not on("G"), "with the move of this Gate in hand, and no Ultimate lent", on("G"))
 	local moment, crown = inst.game ~= nil or inst.gameAt ~= nil, false
 	for _, room in inst.rooms do

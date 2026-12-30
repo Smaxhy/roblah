@@ -2821,7 +2821,12 @@ function HunterLive.start(opts: any?)
     end
     function COMBAT_FX.bossOpen(d)
         if d.at and near(d.at,160) and hud and not d.quiet then
-            Notices.fight({ rank = 2,title="Strike now!",sub="The boss takes extra damage.",color=K.gold,hold=1.1})
+            -- (press: a life's first boss stumbles, and one button is the answer. Longer: it is read for the first time)
+            if type(d.press) == "string" then
+                Notices.fight({ rank = 3,title="It stumbles!",sub=hud:keyed("Now! Press {" .. d.press .. "}!"),color=K.gold,hold=2.4})
+            else
+                Notices.fight({ rank = 2,title="Strike now!",sub="The boss takes extra damage.",color=K.gold,hold=1.1})
+            end
         end
     end
     -- it changes phase: nothing reaches it while its scene runs (a light round its body, its bar dimmed)

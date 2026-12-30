@@ -265,7 +265,7 @@ end
 
 -- the first Gate, all of it, from the street
 O.early_gate1 = {
-	seconds = 135, fps = 4, seed = 4, warm = 0.5,
+	seconds = 115, fps = 4, seed = 4, warm = 0.5,
 	hunter = { first = "Remy", class = "fighter", preset = "start", age = 12, tips = true },
 	place = { setup = street },
 	camera = { zoom = 14, pitch = -16 },

@@ -47,7 +47,7 @@ Lesson.SLOTS = {
 }
 -- (THE FIRST BOSS STUMBLES: at half it stands open, and the move they have just been given is the answer. One great
 -- blow, and the move is back at once. Whoever doesn't press it hits an open boss: nothing is lost)
-Lesson.STUMBLE = { secs = 5, slot = "E", reach = 60, share = 0.12, line = "It stumbles! Now, {E}!", late = 0.6 }
+Lesson.STUMBLE = { secs = 5, slot = "E", reach = 60, share = 0.12, late = 0.6 } -- (its words, under the bar: client/HunterLive bossOpen)
 Lesson.TUNE = { stays = 45, reach = 36, falls = 0.45, off = 15, crystals = 2 }
 -- ({E}: the client writes the player's own key there, on a phone the button's name: UI/CombatHud keyed)
 local ORDER = { "E", "R", "T", "G" }
@@ -529,7 +529,6 @@ function Lesson.install(K: any): any
 		end
 		hush(boss.m, os.clock() + secs - 0.3)
 		inst.stumble = { m = boss.m, till = os.clock() + secs + W.late, took = {} }
-		X.say(inst, W.line, "good")
 	end
 	function L.cast(inst: any, player: any, ab: any)
 		if inst.done or type(ab) ~= "table" then

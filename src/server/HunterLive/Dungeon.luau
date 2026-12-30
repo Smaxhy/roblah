@@ -2561,7 +2561,7 @@ function Dungeon.install(L: any)
 	end
 	-- a boss stands open for a while: more of every blow gets through (and, on all but Extreme, it
 	-- stands still for it). quiet: shown on its body and its bar alone
-	function D.openBoss(inst: any, boss: any, secs: number, quiet: boolean?)
+	function D.openBoss(inst: any, boss: any, secs: number, quiet: boolean?, press: string?)
 		local m = boss.m
 		local r = m.model.PrimaryPart
 		if inst.done or inst.boss ~= boss or hpOf(m) <= 0 or not r then
@@ -2573,7 +2573,7 @@ function Dungeon.install(L: any)
 			m.busyUntil, m.cool = math.max(m.busyUntil or 0, untilT - 0.4), math.max(m.cool or 0, untilT)
 			m.hum:MoveTo(r.Position)
 		end
-		fxTo(inst, "bossOpen", { at = { r.Position.X, r.Position.Y, r.Position.Z }, time = secs, quiet = quiet })
+		fxTo(inst, "bossOpen", { at = { r.Position.X, r.Position.Y, r.Position.Z }, time = secs, quiet = quiet, press = press })
 	end
 	-- (they rolled out of it: a quick blow where they came down)
 	function D.answerRoll(inst: any, boss: any, cast: number, wait: number)
@@ -3091,7 +3091,10 @@ function Dungeon.install(L: any)
 			local r = boss.m and boss.m.model and boss.m.model.PrimaryPart
 			local here = if r then r.Position else room.layout.center
 			fxTo(inst, "bossSummon", { n = made, at = { here.X, here.Y, here.Z } })
-			fxTo(inst, "story", { who = "", line = string.format("%s calls %d of its own out of the walls.", tostring(boss.name), made), tone = "danger" })
+			-- (in a life's first Gate it stumbles in the same moment, and what to do then waited two seconds behind these words)
+			if not inst.maiden then
+				fxTo(inst, "story", { who = "", line = string.format("%s calls %d of its own out of the walls.", tostring(boss.name), made), tone = "danger" })
+			end
 			tell(inst)
 		end
 		return made
@@ -6986,7 +6989,7 @@ function Dungeon.install(L: any)
 						local first = inst.maiden and D.turns
 						if gentle or first then
 							local open = if first then Dungeon.Turns.Lesson.STUMBLE.secs else Scaling.PHASE.open
-							task.delay(held, D.openBoss, inst, boss, open, true)
+							task.delay(held, D.openBoss, inst, boss, open, not first, first and Dungeon.Turns.Lesson.STUMBLE.slot or nil)
 							if first then
 								task.delay(held, D.turns.lesson.stumble, inst, boss, open)
 							end
