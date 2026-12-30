@@ -24,7 +24,7 @@ local LETTER = { "E", "D", "C", "B", "A", "S" }
 local MAIN = { fighter = "strength", mage = "intelligence", assassin = "agility", tanker = "vitality", ranger = "agility", healer = "willpower" }
 local SECOND = { fighter = "vitality", mage = "willpower", assassin = "strength", tanker = "strength", ranger = "intelligence", healer = "intelligence" }
 local FAMILY = { fighter = "sword", mage = "staff", assassin = "daggers", tanker = "hammer", ranger = "bow", healer = "rod" }
-local LEVEL = { typical = { 14, 35, 70, 130, 230, 380 }, best = { 150, 250, 400, 550, 750, 1000 } }
+local LEVEL = { typical = { 6, 15, 35, 130, 230, 380 }, best = { 150, 250, 400, 550, 750, 1000 } }
 local MASTERY = { 20, 60, 140, 200, 300, 300 }
 local STATS = { "strength", "agility", "intelligence", "vitality", "willpower", "charisma", "luck" }
 local Climb = require(script.Parent:WaitForChild("Climb")) :: any
@@ -234,6 +234,8 @@ function Presets.new(env: any): any
 			local a = math.min(most, math.floor(n * 0.67 + 0.5))
 			st.pts = { [key] = { [main] = a, [second] = math.min(most, n - a) } }
 		end
+		-- (their first six Gates are behind them: every move slot is open. A beginner's open one a Gate)
+		st.open = if green then {} else { E = true, R = true, T = true, G = true }
 		data.hlProg = st
 		data.hlBar = nil
 		life.stats[sim.vital] = sim:maxHealthOf(life)
