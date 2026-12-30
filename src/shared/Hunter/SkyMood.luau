@@ -11,7 +11,7 @@ local Mood = {}
 Mood.STAGES = {
 	low = {
 		hour = 8.1, weather = "clear", brightness = 3, exposure = 0.06, ambient = rgb(126, 138, 168), outdoor = rgb(160, 178, 208), cover = 0.42, cloud = rgb(255, 250, 240),
-		air = { density = 0.1, haze = 0.1, glare = 0.2, offset = 0.12, color = rgb(176, 208, 248), decay = rgb(236, 190, 150) },
+		air = { density = 0.03, haze = 0, glare = 0.1, offset = 0.03, color = rgb(168, 206, 250), decay = rgb(236, 190, 150) },
 		grade = { tint = rgb(255, 250, 240), brightness = 0, contrast = 0.1, saturation = 0.18 },
 	},
 	cinder = {

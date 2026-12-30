@@ -8,7 +8,8 @@
 			a piece of the kit (Hunter/SkyKit01...), its joints one by one; an island wears its region's colors
 		Look.turf(I, region, rest?)   what grows on an island's flat face: color, and paths where the roads begin
 		Look.tufts(region, n)         a patch of grass, shards or petals, for near by
-		Look.cloud(n) Look.floor()    the banks of cloud far under it all, and the dry bed of the sea
+		Look.woods(I)                 what stands on an island, from far away: every tree and wall in its place, a few faces each
+		Look.cloud(n)                 the banks of cloud far under it all
 ]]
 local Land = require(script.Parent:WaitForChild("SkyLand")) :: any
 local Look = {}
@@ -21,7 +22,7 @@ local rgb = Color3.fromRGB
 -- art: what each region's islands wear. top: the walking face; accent: the turf over the edge; body, ink: the rock
 -- under it; brass: the band in the rock; bone: the points on the rim
 Look.PAINT = {
-	low = { top = rgb(126, 206, 106), top2 = rgb(166, 226, 118), path = rgb(232, 206, 150), accent = rgb(86, 178, 98), body = rgb(34, 112, 98), ink = rgb(20, 44, 66), brass = rgb(255, 170, 66), bone = rgb(250, 240, 208), mat = "Grass" },
+	low = { top = rgb(104, 196, 104), top2 = rgb(150, 220, 112), path = rgb(222, 208, 140), accent = rgb(86, 178, 98), body = rgb(34, 112, 98), ink = rgb(20, 44, 66), brass = rgb(255, 170, 66), bone = rgb(250, 240, 208), mat = "Grass" },
 	cinder = { top = rgb(104, 62, 74), top2 = rgb(134, 74, 74), path = rgb(196, 112, 74), accent = rgb(222, 92, 48), body = rgb(84, 42, 58), ink = rgb(34, 26, 46), brass = rgb(255, 150, 54), bone = rgb(244, 196, 152), mat = "Basalt" },
 	reef = { top = rgb(60, 204, 212), top2 = rgb(150, 232, 230), path = rgb(240, 248, 250), accent = rgb(70, 190, 208), body = rgb(48, 88, 168), ink = rgb(26, 36, 76), brass = rgb(250, 126, 128), bone = rgb(238, 247, 252), mat = "Sand" },
 	fruit = { top = rgb(140, 92, 170), top2 = rgb(214, 104, 164), path = rgb(244, 190, 212), accent = rgb(222, 82, 150), body = rgb(86, 52, 124), ink = rgb(36, 26, 62), brass = rgb(246, 164, 74), bone = rgb(244, 220, 226), mat = "LeafyGrass" },
@@ -140,7 +141,7 @@ function Look.turf(I: any, rest: (() -> ())?): any
 		local a, b, t = I.rim[i % n + 1], I.rim[(i + 1) % n + 1], q - i
 		return a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t
 	end
-	local rubs = I.w * 0.055 + 5
+	local rubs = min(I.w * 0.05, 13) + 4
 	local function tint(x: number, z: number, out: number): Color3
 		local k = 0.5 + 0.5 * roll(x, z, 38, I.n) + 0.3 * roll(x, z, 13, I.n + 3)
 		local c = P.top:Lerp(P.top2, math.clamp(k, 0, 1) * 0.75)
@@ -148,9 +149,9 @@ function Look.turf(I: any, rest: (() -> ())?): any
 		local w = math.clamp(1 - (d - rubs * 0.35) / (rubs * 0.5), 0, 1)
 		if I.id == "I01" then -- (the yard of the camp is trodden bare)
 			local q = Land.QUAY.yard
-			w = max(w, math.clamp(1.6 - sqrt((x - q.x) ^ 2 + (z - q.z) ^ 2) / q.r - roll(x, z, 14, 2) * 0.2, 0, 1))
+			w = max(w, math.clamp(1.5 - sqrt((x - q.x) ^ 2 + (z - q.z) ^ 2) / q.r - roll(x, z, 14, 2) * 0.2, 0, 1))
 		end
-		c = c:Lerp(P.path, w * 0.85)
+		c = c:Lerp(P.path, w * 0.6)
 		return c:Lerp(P.accent, math.clamp((out - 0.9) / 0.1, 0, 1) * 0.55)
 	end
 	local mid = add(m, V(0, 0, 0), tint(0, 0, 0), up)
@@ -196,6 +197,81 @@ function Look.tufts(region: string, n: number): any
 		add(m, V(x + lx, h, z + lz), tip)
 		face(m, i, i + 1, i + 2)
 		face(m, i, i + 2, i + 1)
+	end
+	-- (and a few flowers, or what this region has in their place)
+	for q = 1, if n % 3 == 0 then 5 else 0 do
+		local a, d = hash(n, q, 11) * 2 * pi, sqrt(hash(n, q, 12)) * 6.4
+		local at, h, r = V(cos(a) * d, 0, sin(a) * d), tall * (0.7 + 0.5 * hash(n, q, 13)), 0.42
+		local c = if q % 2 == 0 then P.brass else P.bone
+		local i = add(m, at + V(0, h + r * 0.5, 0), c)
+		for k = 0, 3 do
+			local b = k / 4 * 2 * pi + q
+			add(m, at + V(cos(b) * r, h, sin(b) * r), c)
+		end
+		for k = 1, 4 do
+			face(m, i, i + k % 4 + 1, i + k)
+			face(m, i, i + k, i + k % 4 + 1)
+		end
+	end
+	return m
+end
+
+-- ── what stands on it, from far away ──────────────────────────────────────────
+local function gem(m: any, at: Vector3, r: Vector3, c: Color3, lit: Color3)
+	local top = add(m, at + V(0, r.Y, 0), lit)
+	local ring = {}
+	for k = 1, 4 do
+		local a = k / 4 * 2 * pi + at.X
+		ring[k] = add(m, at + V(cos(a) * r.X, 0, sin(a) * r.Z), c)
+	end
+	local low = add(m, at - V(0, r.Y * 0.7, 0), c)
+	for k = 1, 4 do
+		local e = k % 4 + 1
+		face(m, top, ring[e], ring[k])
+		face(m, low, ring[k], ring[e])
+	end
+end
+local function block(m: any, at: Vector3, turn: number, size: Vector3, c: Color3, lit: Color3)
+	local s, k = sin(turn), cos(turn)
+	local function p(x: number, y: number, z: number): Vector3
+		x, z = x * size.X / 2, z * size.Z / 2
+		return at + V(x * k + z * s, y * size.Y, z * k - x * s)
+	end
+	local a = { p(-1, 0, -1), p(1, 0, -1), p(1, 0, 1), p(-1, 0, 1) }
+	local b = { p(-1, 1, -1), p(1, 1, -1), p(1, 1, 1), p(-1, 1, 1) }
+	for i = 1, 4 do
+		local e = i % 4 + 1
+		local q = { add(m, a[i], c), add(m, a[e], c), add(m, b[e], lit), add(m, b[i], lit) }
+		face(m, q[1], q[3], q[2])
+		face(m, q[1], q[4], q[3])
+	end
+	local q = { add(m, b[1], lit), add(m, b[2], lit), add(m, b[3], lit), add(m, b[4], lit) }
+	face(m, q[1], q[3], q[2])
+	face(m, q[1], q[4], q[3])
+end
+function Look.woods(I: any): any
+	local P = Look.PAINT[I.region]
+	local m = new()
+	for _, t in Land.things(I.id) do
+		local at, s = V(t.x, t.y, t.z), t.s
+		if t.k == "leanwood" or t.k == "ribbonplum" then
+			block(m, at, t.turn, V(2.4, 13, 2.4) * s, P.ink, P.ink)
+			gem(m, at + V(0, 16 * s, 0), V(10, 7, 10) * s, P.accent, P.accent:Lerp(P.top2, 0.5))
+		elseif t.k == "rimepine" then
+			gem(m, at + V(0, 9 * s, 0), V(7, 15, 7) * s, P.body, P.top)
+		elseif t.k == "charwall" or t.k == "icewall" then
+			block(m, at, t.turn, V(29, 21, 9) * s, P.body, P.accent)
+		elseif t.k == "saltarch" or t.k == "dawnarch" then
+			local w = if t.k == "dawnarch" then 15 else 9.4
+			local side = V(cos(t.turn), 0, -sin(t.turn)) * w * s
+			block(m, at + side, t.turn, V(5, w * 1.9, 5) * s, P.bone, P.top)
+			block(m, at - side, t.turn, V(5, w * 1.9, 5) * s, P.bone, P.top)
+			block(m, at + V(0, w * 1.7, 0) * s, t.turn, V(w * 2.4, 4, 5) * s, P.brass, P.brass)
+		elseif t.k == "beacon" then
+			block(m, at, t.turn, V(3, 13, 3) * s, P.ink, P.brass)
+		elseif t.k == "skybell" or t.k == "wellruin" then
+			block(m, at, t.turn, V(17, 5, 15) * s, P.bone, P.brass)
+		end
 	end
 	return m
 end

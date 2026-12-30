@@ -4310,8 +4310,8 @@ function HunterLive.start(opts: any?)
 					end
 					nearest = best
                     local region=if hrp.Position.X<-2750 and hrp.Position.Z>1100 then (if hrp.Position.Z>6500 then "Kettlehorn" elseif hrp.Position.Z>3640 then "Jeju" else "Saltwind") elseif hrp.Position.X>3300 and hrp.Position.Z< -3300 then "Taipei" elseif hrp.Position.X < -3300 and hrp.Position.Z < -3300 then "Reykjavik" elseif hrp.Position.X>3300 and hrp.Position.Z>3300 then "Dubai" elseif hrp.Position.Z< -3300 then "Singapore" elseif hrp.Position.X>3300 then "Busan" elseif hrp.Position.X< -3300 then "Tokyo" elseif hrp.Position.Z>3300 then "New York" else nil
-                    if hrp.Position.X>7000 and not dungeon then
-                        hud:setNearby(nil) -- (the Hollow Steppe, Hunter/SteppeLand.ORIGIN: its own card says all there is to say)
+                    if (hrp.Position.X>7000 or hrp.Position.Z< -7600) and not dungeon then
+                        hud:setNearby(nil) -- (the Hollow Steppe, Hunter/SteppeLand.ORIGIN, and the Shattered Sky, SkyLand.ORIGIN: their own cards say all there is to say)
                     elseif (region=="Jeju" or region=="Saltwind" or region=="Kettlehorn") and not dungeon then
                         hud:setNearby({far=true,title=if region=="Saltwind" then "Saltwind Island" else region,kind="Island arc",canRespond=false,text="Open Map to mark a way to any task. The relief boat at the pier takes you home."})
                     elseif region and not dungeon then

@@ -159,6 +159,12 @@ local function region(G: any, id: string)
 		end
 	end
 	R.done = true
+	for _, I in list do
+		local w = G.woods[I.id]
+		if w then
+			w.Transparency = 1 -- (what stood there from far away is the real thing now)
+		end
+	end
 end
 World.region = region
 
@@ -182,7 +188,7 @@ function World.dress(eye: Vector3, haste: boolean?)
 	local folder = Instance.new("Folder")
 	folder.Name = "SkyWorld"
 	folder.Parent = Workspace
-	g = { folder = folder, cons = {}, lib = {}, near = {}, clouds = {}, tufts = {}, covers = false, poor = World.low(), eye = eye - Land.ORIGIN }
+	g = { folder = folder, cons = {}, lib = {}, near = {}, clouds = {}, woods = {}, grass = {}, covers = false, poor = World.low(), eye = eye - Land.ORIGIN }
 	local G = g
 	World.state.on, World.state.isles, World.state.meshes, World.state.why = true, 0, 0, nil
 	Maker.haste(haste)
@@ -216,6 +222,21 @@ function World.dress(eye: Vector3, haste: boolean?)
 				return
 			end
 		end
+	end
+	-- what stands on them, from far away
+	for _, I in list do
+		local w = mesh(Look.woods(I), M.SmoothPlastic)
+		if g ~= G then
+			return
+		end
+		if w then
+			w.Name = "Woods"
+			w.CFrame = CFrame.new(Land.world(I.x, I.y, I.z) + w:GetAttribute("Mid"))
+			w.Transparency = if G.near[I.region] and G.near[I.region].done then 1 else 0
+			w.Parent = folder
+			G.woods[I.id] = w
+		end
+		rest()
 	end
 	World.deep(G, Look)
 	Maker.haste(false)
@@ -282,6 +303,14 @@ function World.undress()
 			end
 		end
 	end
+	for _, set in G.grass do
+		for _, p in set.free do
+			p:Destroy()
+		end
+		for _, p in set.from do
+			p:Destroy()
+		end
+	end
 	for _, list in G.lib do
 		for _, q in list do
 			for _, k in { "body", "light" } do
@@ -297,6 +326,77 @@ end
 function World.parts(): any
 	return g
 end
+
+-- the grass round you: patches from a pool, each always in its own place on the ground
+local CELL = 11
+local function grass(G: any, me: Vector3)
+	local x, y, z = Land.of(me)
+	local I = Land.at(x, z)
+	if not I or math.abs(y - I.y) > 60 then
+		return
+	end
+	local set = G.grass[I.region]
+	if not set then
+		local Look = require(HunterShared:WaitForChild("SkyLook")) :: any
+		set = { from = {}, free = {}, on = {} }
+		G.grass[I.region] = set
+		for n = 1, 3 do
+			local p = mesh(Look.tufts(I.region, n), M.SmoothPlastic)
+			if p then
+				p.Name = "Grass"
+				p:SetAttribute("Kind", n)
+				table.insert(set.from, p)
+			end
+		end
+	end
+	if #set.from == 0 then
+		return
+	end
+	local reach = math.floor((if G.poor then 60 else 105) / CELL)
+	local ci, ck = math.floor(x / CELL + 0.5), math.floor(z / CELL + 0.5)
+	if G.cell == I.id .. ci .. "/" .. ck then
+		return
+	end
+	G.cell = I.id .. ci .. "/" .. ck
+	for key, p in set.on do
+		local i, k = p:GetAttribute("I"), p:GetAttribute("K")
+		if math.abs(i - ci) > reach or math.abs(k - ck) > reach or p:GetAttribute("Isle") ~= I.id then
+			set.on[key] = nil
+			p.Parent = nil
+			table.insert(set.free, p)
+		end
+	end
+	local L = Land.lanes(I)
+	for i = ci - reach, ci + reach do
+		for k = ck - reach, ck + reach do
+			local key = i * 4096 + k
+			if not set.on[key] and hash(i, k, 9) > 0.18 then
+				local px, pz = (i + (hash(i, k, 1) - 0.5) * 0.8) * CELL - I.x, (k + (hash(i, k, 2) - 0.5) * 0.8) * CELL - I.z
+				local bare = I.id == "I01" and (px - Land.QUAY.yard.x) ^ 2 + (pz - Land.QUAY.yard.z) ^ 2 < 46 ^ 2
+				if not bare and Land.within(I, px, pz) > 6 and Land.offLane(I, px, pz, L) > 9 + hash(i, k, 3) * 7 then
+					local kind = set.from[1 + math.floor(hash(i, k, 4) * #set.from)]
+					local p = nil
+					for n, q in set.free do
+						if q:GetAttribute("Kind") == kind:GetAttribute("Kind") then
+							p = table.remove(set.free, n)
+							break
+						end
+					end
+					if not p then
+						p = kind:Clone()
+					end
+					p:SetAttribute("I", i)
+					p:SetAttribute("K", k)
+					p:SetAttribute("Isle", I.id)
+					p.CFrame = CFrame.new(Land.world(px + I.x, I.y + 0.1, pz + I.z)) * A(0, hash(i, k, 5) * 6.28, 0) * CFrame.new(kind:GetAttribute("Mid"))
+					p.Parent = G.folder
+					set.on[key] = p
+				end
+			end
+		end
+	end
+end
+World.grass = grass
 
 -- each picture
 function World.step(eye: Vector3, now: number, dt: number, _me: Vector3?)
@@ -331,8 +431,17 @@ function World.step(eye: Vector3, now: number, dt: number, _me: Vector3?)
 			elseif d > World.FAR and R and R.done then
 				G.near[id] = nil
 				R.folder:Destroy()
+				for name, w in G.woods do
+					if Land.BY[name].region == id then
+						w.Transparency = 0
+					end
+				end
 			end
 		end
+	end
+	if _me and World.state.done and now > (G.grassAt or 0) then
+		G.grassAt = now + 0.2
+		grass(G, _me)
 	end
 	for _, R in G.near do
 		for _, q in R.swing do

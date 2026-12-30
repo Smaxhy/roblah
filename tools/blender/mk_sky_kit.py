@@ -39,11 +39,42 @@ def safe(s):
     return s.replace("]]" + ">", "]\\093>")
 
 
-def piece(path):
+def spikes(v, f, high):
+    """the pack's islands wear a ring of plain cones: what stands over the flat face is ours to lay, so they go.
+    -> which faces stay (a cone is one loose piece whose tip is over the face)"""
+    key, ids = {}, []
+    for q in v:
+        ids.append(key.setdefault(tuple(np.round(q, 2)), len(key)))
+    up = list(range(len(key)))
+
+    def root(a):
+        while up[a] != a:
+            up[a] = up[up[a]]
+            a = up[a]
+        return a
+    for a, b, c in f:
+        a, b, c = root(ids[a]), root(ids[b]), root(ids[c])
+        up[a] = b
+        up[root(b)] = root(c)
+    tip = {}
+    for i, q in enumerate(v):
+        r = root(ids[i])
+        tip[r] = max(tip.get(r, -1e9), q[1])
+    return [i for i, t in enumerate(f) if tip[root(ids[t[0]])] <= high + 3]
+
+
+def piece(path, high=None):
     P, colors = G.parts(path)
-    out = []
+    out, many = [], 0
     for name, p in P.items():
         v, f, s = p["v"] - p["at"], p["f"], [NAMES[x] for x in p["s"]]
+        if high:
+            keep = spikes(p["v"], f, high)
+            f, s = [f[i] for i in keep], [s[i] for i in keep]
+            used = sorted({i for t in f for i in t})
+            new = {o: n for n, o in enumerate(used)}
+            v, f = v[used], [[new[i] for i in t] for t in f]
+        many += len(f)
         lo, hi = v.min(0), v.max(0)
         q = np.round((v - lo) / np.maximum(hi - lo, 1e-6) * 4095).astype(int)
         lots = []
@@ -55,7 +86,7 @@ def piece(path):
             name, '"%s"' % p["parent"] if p["parent"] else "nil", ", ".join("%.3f" % x for x in p["at"]), ", ".join("%.3f" % x for x in lo), ", ".join("%.3f" % x for x in hi), text(q.reshape(-1).tolist()), ", ".join(lots)))
     paint = {NAMES[k]: tuple(int(round(x)) for x in c) for k, c in colors.items()}
     head = "paint = { %s }" % ", ".join("%s = { %d, %d, %d }" % ((k,) + paint[k]) for k in SLOTS if k in paint)
-    return "{ %s, %s }" % (head, ", ".join(out)), sum(len(p["f"]) for p in P.values())
+    return "{ %s, %s }" % (head, ", ".join(out)), many
 
 
 def outline(path, high):
@@ -78,7 +109,7 @@ def main():
     files["tidehome"] = os.path.join(SRC, "whale", "tidehome.glb")
     books, book, size, tris = [], [], 0, 0
     for n, p in files.items():
-        t, k = piece(p)
+        t, k = piece(p, TOPS.get(n))
         tris += k
         t = "K.%s = %s" % (n, safe(t))
         if size + len(t) > MOST:

@@ -121,8 +121,10 @@ local function carnival(): any
 end
 -- (what a kettlekin does that no gait does: client/LavaAnim, over whatever its gait makes)
 local Kettle: any = nil
+-- (and the beasts of the Shattered Sky, client/SkyAnim: by name)
+local SKY = { burrowbud = true, millseed = true, kilnclaw = true, coalskip = true }
 local function kettle(kind: any): any?
-	if type(kind) ~= "string" or string.sub(kind, 1, 3) ~= "kk_" then
+	if type(kind) ~= "string" or string.sub(kind, 1, 3) ~= "kk_" and not SKY[kind] then
 		return nil
 	end
 	if Kettle == nil then
