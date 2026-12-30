@@ -271,15 +271,26 @@ do
 end
 -- the crater
 do
+	-- (a lake round the pillars of its floor: it lies low, and stands over them when he breathes out)
 	around(0, 270, -80)
 	run(1)
-	check(g.kettle == nil, "the crater's floor is dry")
+	local K = Rules.BY.kettle
+	local function lake(): number
+		local y, n = 0, 0
+		for p, q in g.sheets do
+			if q.f == K then
+				y, n = y + p.CFrame.Position.Y - origin.Y - (q.cf.Position.Y - origin.Y), n + 1
+			end
+		end
+		return if n > 0 then K.rest + y / n else -1
+	end
+	check(math.abs(lake() - K.rest) < 0.4, "the lake lies round the crater's floor", lake())
 	root:SetAttribute("Moved_kettle", string.format("%.3f %.3f %.3f %.2f", -1, 1, now, 3))
 	run(4)
-	check(g.kettle ~= nil and math.abs(g.kettle.disc.CFrame.Position.Y + 1 - Rules.BY.kettle.high) < 0.1, "it floods when he breathes out", g.kettle and g.kettle.disc.CFrame.Position.Y)
+	check(math.abs(lake() - K.high) < 0.4, "it floods when he breathes out", lake())
 	root:SetAttribute("Moved_kettle", string.format("%.3f %.3f %.3f %.2f", 1, -1, now, 2))
 	run(3)
-	check(g.kettle == nil, "and is dry again")
+	check(lake() < K.rest + 0.4 and lake() >= K.low - 0.1, "and sinks away again", lake())
 end
 -- what happens to you, and to everybody
 do
@@ -287,13 +298,20 @@ do
 	lp.Character = { FindFirstChild = function()
 		return r
 	end }
-	local n0 = #g.folder:GetDescendants()
 	around(812, 70, -190)
+	run(2)
+	local seen = {}
 	World.fx({ bomb = { at = { origin.X + 800, 60, origin.Z - 180 }, time = 2, r = 9, n = 1 } })
 	World.fx({ burn = { up = 78 } })
 	World.fx({ cask = { from = { origin.X + 800, 60, origin.Z - 180 }, to = { origin.X + 790, 58, origin.Z - 170 } } })
-	run(1)
-	check(#g.folder:GetDescendants() > n0, "a bomb, a burn and a cask are seen")
+	for _ = 1, 10 do
+		run(0.1)
+		for _, p in g.folder:GetDescendants() do
+			seen[p.Name] = true
+		end
+	end
+	check(seen.BombHeat and seen.ColdWater, "a bomb and a cask are seen")
+	check(r.AssemblyLinearVelocity.Y > 60, "and lava throws you up out of it", r.AssemblyLinearVelocity)
 	local j = Rules.JETS[1][3]
 	World.fx({ jet = { to = { origin.X + j[1], j[3] + 3, origin.Z + j[2] } } })
 	local v = r.AssemblyLinearVelocity

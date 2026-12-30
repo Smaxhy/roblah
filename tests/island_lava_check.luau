@@ -537,9 +537,21 @@ Rig.run("island_lava_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 		end
 		check(ops.fight.split ~= nil and W.now == "rest", "three valves open, and his breath waits", W.now)
 		check(#string.split(run.root:GetAttribute("Valves") or "", "|") == 4, "they are drawn where they stand", run.root:GetAttribute("Valves"))
-		local sunk = 0
-		for _, k in acts.story.bellows.parts[2].goes do
-			sunk += if W.gone[k] and floor.top(k) < Rules.BY.kettle.low then 1 else 0
+		-- (they glow first: time to leave)
+		local goes, sunk, glowed = acts.story.bellows.parts[2].goes, 0, 0
+		for _, k in goes do
+			glowed += if W.hot[k] == "sinks" or W.gone[k] then 1 else 0
+		end
+		check(glowed == 6, "six pillars at the rim glow before they go", glowed)
+		for _ = 1, 60 do
+			sunk = 0
+			for _, k in goes do
+				sunk += if W.gone[k] and floor.top(k) < Rules.BY.kettle.low then 1 else 0
+			end
+			if sunk == 6 then
+				break
+			end
+			t.wait(0.1)
 		end
 		check(sunk == 6, "the rim has fallen in: six pillars are gone", sunk)
 		for k, site in ops.fight.split and ops.fight.split.sites or {} do

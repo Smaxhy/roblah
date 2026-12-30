@@ -210,6 +210,10 @@ function Acts.install(c: any): any
 	end
 	A.talkTo = talkTo
 
+	-- (act one, THE CROSSING below: what it is, and the boat while there is one)
+	local ride, landing = T.ride, T.landing
+	local boat: any = nil
+
 	-- ── the films ───────────────────────────────────────────────────────────────
 	-- everyone on the island sees it together. Nobody is hurt while it runs, nothing of the swarm moves or
 	-- can be hurt (IslandHard's guard asks run.hushUntil), and A.hush holds the operation's own clocks
@@ -357,9 +361,7 @@ function Acts.install(c: any): any
 	-- ── ACT ONE: THE CROSSING ─────────────────────────────────────────────────────
 	-- the boat lies still in the fairway, south of the island: the water runs past her (client/SaltwindFilm
 	-- gives her the wake), so nobody slides on her deck. The people in the water drift by for the same reason
-	local ride, landing = T.ride, T.landing
 	local FIRST = ride and ride.choice[1].id -- (where people wait: what a draw means, and who is left behind otherwise)
-	local boat: any = nil
 	local function builder(name: string): (any, Model)
 		local Land = require(script.Parent:WaitForChild("IslandLand")) :: any
 		local B = Land.builder(run.root, run.origin)

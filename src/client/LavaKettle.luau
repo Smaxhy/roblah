@@ -71,7 +71,7 @@ local function valve(g: any, q: any, r: number): any
 		local K = g.kit()
 		set.steam = {}
 		for i = 1, if g.low then 3 else 6 do
-			set.steam[i] = Film.puff(K, STEAM, 1, "steam")
+			set.steam[i] = Film.puff(K, STEAM, 1)
 		end
 		local all = g.folder:GetChildren()
 		for i = before + 1, #all do

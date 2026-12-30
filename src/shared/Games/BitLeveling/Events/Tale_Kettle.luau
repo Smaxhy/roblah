@@ -23,20 +23,20 @@ for _, k in { "_b", "_n" } do
 		{ "'Mostly you.'", to = "b" .. k, warm = 1 },
 		{ "(Look at the kettle.)", to = "b" .. k },
 	} }
-	TALK["who" .. k] = { say = "HIM. Old Bellows. He's under a whole mountain, and he's having a dream, and it comes out in the kettles. Grandpa looked it up. He didn't, really. He said it in the voice that he uses for things he's looked up.", mood = "smile", replies = {
+	TALK["who" .. k] = { say = "HIM. Old Bellows. He's under a whole mountain, and he's dreaming, and it comes out in the kettles. Grandpa looked it up. Well. He said it in the voice he uses for things he's looked up.", mood = "smile", replies = {
 		{ "'What does a mountain dream about?'", to = "b" .. k, warm = 1 },
 		{ "'Can he stop?'", to = "b" .. k },
 	} }
 end
-TALK.b_b = { say = "Marn does pancakes in the Dorothy now. She's a boat, on a hill. Sabine hung up all the lamps. When he snores, the cups walk along the table by themselves, and you have to catch yours before it gets to the end. ...He's getting louder.", mood = "smile", replies = {
+TALK.b_b = { say = "Marn does pancakes in the Dorothy now. She's a boat, on a hill. When he snores, the cups walk along the table, and you have to catch yours before it gets to the end. ...He's getting louder.", mood = "smile", replies = {
 	{ "'Has anybody asked him what's wrong?'", to = "c", warm = 1 },
 	{ "'It's on the fourth one that the lid jumps.'", to = "c" },
 } }
-TALK.b_n = { say = "The Dorothy's still up on the cape. There isn't anybody in her. I put a lamp in the window. It's silly. But if you came home late, and it was dark, and there was one lamp, you'd be glad. ...He's getting louder.", mood = "soft", replies = {
+TALK.b_n = { say = "The Dorothy's still up on the cape. Nobody's in her. I put a lamp in the window. It's silly. But if you came home late, and there was one lamp, you'd be glad. ...He's getting louder.", mood = "soft", replies = {
 	{ "'It isn't silly.'", to = "c", warm = 1 },
 	{ "(Give her something hot to drink. Not from the kettle.)", to = "c", warm = 1 },
 } }
-TALK.c = { say = "I think he had a bad bit. You know, in the middle, where you don't know that it's a dream. When I do that, Grandpa comes and sits on the bed. But who's going to go and sit on HIS bed? ...So. What do we tell him?", mood = "soft", replies = {
+TALK.c = { say = "I think he had a bad bit. In the middle, where you don't know it's a dream. When I do that, Grandpa sits on my bed. But who's going to sit on HIS? ...So. What do we tell him?", mood = "soft", replies = {
 	{ "'Good morning.'", ends = 1, warm = 1 },
 	{ "(Take one of the spoons.)", ends = 2, warm = 1 },
 	{ "'Nothing. Let him talk.'", ends = 3 },
