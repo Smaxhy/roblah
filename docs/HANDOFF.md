@@ -2184,13 +2184,21 @@ What a player waits for, walks through or presses for nothing, and the tests tha
   the way in (`Hunter/WayShapes.luau`), one line opens it, the corner of the screen keeps count, and its pay lies in a
   chest of its own beside the boss's. Too late (the race, the clock) pays a third. A new kind: a row in `DEFS` and
   `TABLE`, a shape, and its branch in `DungeonWays`; `tests/ways_on_check` then asks for the rest. The cards are
-  `client/UI/WayCards.luau`: only for whoever picks (a follower has the one button). A Gate walked up to
+  `client/UI/WayCards.luau`: only for whoever picks (a follower has the one button). The two doors stand equally far
+  from EXIT on clear floor, whatever the hall holds, so only one of them asks at a time (`W.spots`); within 14 studs a
+  board and the word EXIT go (`NearBoard`, `client/WayMark.luau`), as the prompt says the name, the rank and the pay.
+  A cage, a vault or a sleeper is promised, so no fork, ride, rest hall or short layout may take its hall
+  (`DungeonBuilder.LOSES`; the plan half of `ways_on_check` counts 2,808 plans). A Gate walked up to
   in the city is as it was. Only one Gate to be had: one light at the EXIT, as before.
 - **Each move has its Gate** (30 December; the owner's players had all five moves after two Gates). Gate 1 opens E, Gate
   2 R, Gate 4 T, Gate 6 G (`Abilities.slotGate`): one line as the first hall falls, a stone one to try it on, and a hall
   made for that move in the same Gate (`HunterLive/DungeonLesson.luau`). Or by level, for whoever lives on the life
-  screens (`slotLevel`: 6, 10, 15, 20). What a Hunter had open stays open (`Progress.openSlot`). XP is slower to level
-  30 (`Progression.XP`), so an hour is about level 32, and levels 2 to 70 each bring something (`Milestones.GEAR`).
+  screens (`slotLevel`: 6, 10, 15, 20). What a Hunter had open stays open (`Progress.openSlot`). XP is slower at
+  E, D and C (`Progression.XP`): what falls pays most of it, so levels come as you fight. An hour is about level 34, and
+  levels 2 to 70 each bring something (`Milestones.GEAR`). In a Gate a monster pays by the Gate's rank at the most
+  (`m.gateRank`): an A-rank name at the end of an E Gate once gave five levels. An E-rank Gate is two halls and a boss
+  (`DungeonBuilder.HALLS`), so D-rank comes at minute 15 to 16. Whoever makes a C-rank Gate shorter or longer moves all
+  of this: run `play_pace_check tour 3 11 13`, put the seconds into `first_hour_check` and look again.
   A new Hunter's first two results show the grade, what they got and the two ways on, and nothing else.
 - **In a Gate**: 3 seconds before the first hall (`Dungeon.TUNING.ENTRY_WAIT`), a quarter of one as you walk
   into the next (`APPROACH_WAIT`; none at a boss's door, whose entrance follows), and a 1.6 times run (`RUSH`) for up

@@ -531,6 +531,15 @@ do
 	local first = G.view(player).open
 	G.pick(player, 1)
 	check(none == nil and first ~= nil and G.view(player).open == nil, "a life's second Gate asks nothing on the way in: its first power comes with a hall behind them")
+	G.stop(player)
+	inst = gate(1)
+	inst.fresh, inst.lesson = 2, { at = 1, stone = {}, who = { [player] = true } }
+	G.start(inst, player)
+	G.cleared(inst, inst.rooms[1], { player })
+	local busy = G.view(player).open
+	inst.lesson.stone = nil
+	clock(2.4)
+	check(busy == nil and G.view(player).open ~= nil, "and where that hall opens a move: once it has been tried on the stone one, not on top of it")
 	-- the boss's answer
 	local hp = {}
 	for _, id in { "easy", "medium", "hard", "extreme" } do

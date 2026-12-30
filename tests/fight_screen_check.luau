@@ -391,6 +391,23 @@ local function body()
 		arm.CFrame = R.CFrame.new(20, 6, 8)
 		look(tower, 2, 3.2, head)
 		check(arm.LocalTransparencyModifier == 0, "and is whole again when it has gone by")
+		-- (a film hides it while it is seen through, and gives it back as it found it: CityScenes' K.unseen)
+		do
+			local boss2 = one(V3(0, 4, 8))
+			arm.CFrame = R.CFrame.new(0, 6, 8)
+			for _, x in { { tower, arm, "a tower" }, { boss2, boss2.body, "a foe" } } do
+				look(x[1], 4, 5, head)
+				local had = x[2].LocalTransparencyModifier
+				x[2].LocalTransparencyModifier = 1
+				look(x[1], 5, 7, nil)
+				local hid = x[2].LocalTransparencyModifier == 1
+				x[2].LocalTransparencyModifier = had
+				x[2].CFrame = R.CFrame.new(20, 6, 8)
+				x[1].root.CFrame = R.CFrame.new(20, 6, 8)
+				look(x[1], 7, 9, head)
+				check(had > 0.7 and hid and x[2].LocalTransparencyModifier == 0, x[3] .. " that was filmed while it was seen through isn't a ghost afterwards", x[2].LocalTransparencyModifier)
+			end
+		end
 		local dies = one(V3(0, 4, 8))
 		look(dies, 1, 2, head)
 		dies.deathT = 2

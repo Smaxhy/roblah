@@ -2308,6 +2308,11 @@ function CombatFx.bossFall(pos: Vector3, color: Color3?, floorY: number?, size: 
 		CombatFx.slowmo(0.5, 0.22)
 		CombatFx.punch(8)
 		later(0.86, function()
+			-- (somebody films how it ends: no white frame in the middle of it)
+			local Cin = sibling("Cinematics")
+			if Cin and Cin.active and Cin.active() then
+				return
+			end
 			CombatFx.shake(0.6)
 			CombatFx.impactFrame("white")
 		end)

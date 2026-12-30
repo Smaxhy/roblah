@@ -450,7 +450,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any)
 				local m, mp = one(here, way)
 				local f = if mp then distant(level(mp, here) - m.def.size, ab.range) else 0
 				if m then
-					c.hit(m, 0.55 + 0.7 * f, here)
+					c.hit(m, 0.85 + 0.4 * f, here) -- (an ultimate from near too: it isn't always yours to stand far off)
 					if f > 0.6 then
 						H.push(m, here, { knock = 40 })
 						open(m, 1.1, 3)

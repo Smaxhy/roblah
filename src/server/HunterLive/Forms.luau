@@ -360,7 +360,7 @@ function Forms.install(PW: any, H: any, L: any, T: any, R: any): any
 		local cost, more, sooner = cost0(player, life, ab, slot)
 		local on = F.of(L.sessions[player])
 		if on then
-			sooner = 1 - (1 - (sooner or 0)) * (1 - Data.TIERS[on.tier].cool)
+			sooner = 1 - (1 - (sooner or 0)) * (1 - Data.coolOf(on.tier, on.class))
 			if ab.inForm and slot == "G" then
 				cost = (cost or 0) * Data.ULT_COST
 			else

@@ -22,9 +22,9 @@ local Ways = Loader.require(root.Hunter.WaysOn)
 local LIVES = tonumber(process.args[1]) or 4
 local READ, PRESS, SLOW = 4.5, 1.2, 1.6
 -- (a Gate's seconds by its rank, and the way to it: out of the city and in again)
--- (E, D and C as play_pace_check's tours counted them on 30 December: 71 to 99 s with E's two halls, 79 to 110, 251
--- to 294)
-local GATE = { 84, 104, 270, 280, 320, 360 }
+-- (E, D and C as play_pace_check's tours counted them on 30 December, after the bosses of E and C got shorter: 68 to 92 s
+-- with E's two halls, 79 to 110, 161 to 277)
+local GATE = { 77, 104, 225, 280, 320, 360 }
 local TRIP = tonumber(process.args[2]) or 25
 -- (straight on by one of the two doors: the results read, one of the two picked, and in. Every third Gate they go home
 -- for a year and come back by the city)
@@ -32,7 +32,7 @@ local ON = 14
 local KILLS = { 33, 64, 70, 110, 150, 200 }
 -- (what tests/play_pace_check counts besides: a boss and an elite in kills; what the moves used are worth before
 -- XP.share, landed ones twice; crystals. By rank)
-local BIG, CASTS, CRYSTALS = { 3, 3, 7, 10, 15, 15 }, { 160, 135, 405, 480, 520, 640 }, { 7, 3, 7, 12, 14, 16 }
+local BIG, CASTS, CRYSTALS = { 3, 3, 7, 10, 15, 15 }, { 137, 135, 380, 480, 520, 640 }, { 4, 3, 7, 12, 14, 16 }
 local LATER = 0.77 -- (of a kill's: some come in a later wave)
 local function gateXp(X: any, rank: number, maiden: boolean): number
 	local kills = if maiden then 14 else KILLS[rank]

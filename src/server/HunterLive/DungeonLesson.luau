@@ -16,7 +16,8 @@
 	Gate) opens in the next Gate that can.
 
 		Lesson.SLOTS[slot]            words, and the numbers of its hall
-		Lesson.assign(inst, info)     info = { due, owed }: the slot this Gate opens, the one whose hall is still owed
+		Lesson.assign(inst, info)     info = { due, owed }: the slot this Gate opens, those whose halls are still owed ("ER")
+		Lesson.busy(rank, info)       a Gate of two halls that needs them both for this: no goal, no hoard, no ride in it
 		                              -> the slot whose hall is owed to the next Gate, or nil
 		Lesson.install(K) -> L        K: Turns' own hands (X, alive, plain, posOf, ...)
 		  L.cleared(inst, room)       a hall is down
@@ -48,7 +49,7 @@ Lesson.SLOTS = {
 -- (THE FIRST BOSS STUMBLES: at half it stands open, and the move they have just been given is the answer. One great
 -- blow, and the move is back at once. Whoever doesn't press it hits an open boss: nothing is lost)
 Lesson.STUMBLE = { secs = 5, slot = "E", reach = 60, share = 0.12, late = 0.6 } -- (its words, under the bar: client/HunterLive bossOpen)
-Lesson.TUNE = { stays = 45, reach = 36, falls = 0.45, off = 15, crystals = 2 }
+Lesson.TUNE = { stays = 45, reach = 36, falls = 0.45, off = 15, side = 9, crystals = 2 }
 -- ({E}: the client writes the player's own key there, on a phone the button's name: UI/CombatHud keyed)
 local ORDER = { "E", "R", "T", "G" }
 Lesson.ORDER = ORDER
@@ -98,39 +99,27 @@ local function ask(inst: any, after: number): any
 	end
 	return nil
 end
--- (a Gate of two halls: one of them is the goal's. The goal takes the other one, or, with none left, there is none this
--- time: whoever has a new move wants to use it more than to light lamps. A first Gate's pup stays, and so does what a
--- door promised)
-local function make_room(inst: any, after: number): any
-	local goal = inst.goal
-	if not goal or goal.of ~= 1 or inst.fresh == 1 then
-		return nil
+-- (letters, the oldest first. One hall each, and the Gate that opens a move keeps one for that)
+function Lesson.owed(had: string?, slot: string?): string?
+	local out = ""
+	for s in string.gmatch((had or "") .. (slot or ""), "[ERTG]") do
+		out ..= if string.find(out, s, 1, true) then "" else s
 	end
-	for _, room in inst.rooms do
-		if room.task and room.index > after and #((room.layout or {}).spawns or {}) >= 5 then
-			local other = free(inst, 0)[1]
-			if other then
-				other.event, other.task, room.task = nil, room.task, nil
-			elseif inst.way then
-				return nil
-			else
-				room.task = nil
-				inst.goal = { id = "clear", name = "Clear it", card = "Clear the halls, then the boss.", done = 0, of = 0, lost = 0 }
-			end
-			return room
-		end
-	end
-	return nil
+	return if out == "" then nil else out
+end
+function Lesson.busy(rank: number, info: any): boolean
+	return rank <= 1 and (info.due ~= nil or info.owed ~= nil)
 end
 function Lesson.assign(inst: any, info: any): string?
-	local due, owed = info.due, info.owed
-	owed = if owed == due then nil else owed -- (they left that Gate before it opened)
+	local due = info.due
+	local owed = string.gsub(info.owed or "", due or " ", "") -- (they left that Gate before it opened)
 	local at = 0
-	if owed then
-		local room = free(inst, 0)[1] or make_room(inst, 0)
+	local most = #free(inst, 0) - (if due then 1 else 0)
+	for _ = 1, math.min(#owed, math.max(1, most)) do
+		local room = free(inst, at)[1]
 		if room and room.index < #inst.rooms then
-			make(inst, room, owed)
-			at, owed = room.index, nil
+			make(inst, room, string.sub(owed, 1, 1))
+			at, owed = room.index, string.sub(owed, 2)
 		end
 	end
 	-- after the first hall that is a fight, or the one made for the move before it. (Whoever is with them may have
@@ -142,15 +131,15 @@ function Lesson.assign(inst: any, info: any): string?
 		end
 	end
 	if due and inst.lesson then
-		local room = free(inst, inst.lesson.at)[1] or ask(inst, inst.lesson.at) or make_room(inst, inst.lesson.at)
+		local room = free(inst, inst.lesson.at)[1] or ask(inst, inst.lesson.at)
 		if room then
 			make(inst, room, due)
 			inst.lesson.made = due
 		else
-			owed = owed or due
+			owed ..= due
 		end
 	end
-	return owed
+	return Lesson.owed(owed)
 end
 
 function Lesson.install(K: any): any
@@ -452,7 +441,9 @@ function Lesson.install(K: any): any
 		local out = if nxt and nxt.layout and nxt.layout.near then nxt.layout.near else (L0.exitCF and L0.exitCF.Position) or L0.center
 		local way = V3(L0.center.X - out.X, 0, L0.center.Z - out.Z)
 		-- (a step into the hall from the way on, on ground somebody can stand on, and not on top of anybody)
-		local want = out + (if way.Magnitude > 1 then way.Unit else V3(0, 0, 1)) * T.off
+		-- (and beside the line they run along: right on it, their own back hid it)
+		way = if way.Magnitude > 1 then way.Unit else V3(0, 0, 1)
+		local want = out + way * T.off + V3(-way.Z, 0, way.X) * T.side
 		local at, best = nil, math.huge
 		for _, s in L0.spawns or {} do
 			local _, d = nearest(people(inst), s)

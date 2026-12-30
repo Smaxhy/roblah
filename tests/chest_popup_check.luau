@@ -352,19 +352,30 @@ local function main()
 	if not inst then
 		return check(false, "into a Gate")
 	end
-	local function still()
+	local function still(): boolean
+		local any = false
 		me.Character:SetAttribute("CombatUntil", 0)
 		for _, r in inst.rooms do
 			for _, mm in r.monsters or {} do
 				if D.hpOf(mm) > 0 and mm.model.PrimaryPart and me.Character.PrimaryPart and (mm.model.PrimaryPart.Position - me.Character.PrimaryPart.Position).Magnitude < 400 then
 					mm.hum.Health = 0
+					any = true
 				end
 			end
 		end
+		return any
 	end
 	local function quiet()
-		still()
-		h.wait(0.6)
+		-- (until the hall is won: once is one wave, and the next one walked in while the big card was up)
+		local calm = 0
+		for _ = 1, 50 do
+			local any = still()
+			h.wait(0.6)
+			calm = if any or inst.rooms[1].state == "active" then 0 else calm + 1
+			if calm >= 2 then
+				break
+			end
+		end
 	end
 	local lay = inst.rooms[1].layout
 	local function chest(big: boolean, rare: string?)

@@ -3227,7 +3227,7 @@ function Dungeon.install(L: any)
 		end
 		m.elite = affix
 		m.affixes = { affix, second }
-		m.hum.MaxHealth *= Scaling.BOSS.elite * D.raised(m, "elite")
+		m.hum.MaxHealth *= Scaling.elite(inst.rank) * D.raised(m, "elite")
 		m.hum.Health = m.hum.MaxHealth
 		m.def.dmg *= Scaling.BOSS.eliteDmg
 		local now = os.clock()
@@ -5185,10 +5185,12 @@ function Dungeon.install(L: any)
 		end
 		picked = if picked and D.ways and raid and kind == "raid" and not maiden and not b.practice and not plus and (picked.key == nil or picked.key == (record and record.key)) then picked else nil
 		wayPlan = picked and D.ways.plan(picked, rank) or {}
+		-- (a short Gate that opens a move, or owes a hall for one, has room for nothing else)
+		local plain = raid and D.turns and L.lesson and not maiden and kind == "raid" and not (b.practice or story or D.forceTurn) and (D.forceGoal or "clear") == "clear" and Dungeon.Turns.Lesson.busy(rank, { due = L.lesson.due(life), owed = HW.state(life).slotHall }) or nil
 		if raid and Builder and type(Builder.plan) == "function" then
-			local ok, planned = pcall(Builder.plan, { first = if maiden then Dungeon.First.HALLS else nil, layout = if maiden then Dungeon.First.LAYOUT else D.forceLayout or wayPlan.layout, event = wayPlan.event, rank = rank, kind = kind, seed = spec.seed, stages = stages, theme = spec.theme, mode = if danger then "crisis" else "normal",
+			local ok, planned = pcall(Builder.plan, { first = if maiden then Dungeon.First.HALLS else nil, layout = if maiden then Dungeon.First.LAYOUT else D.forceLayout or wayPlan.layout, event = wayPlan.event, plain = plain, rank = rank, kind = kind, seed = spec.seed, stages = stages, theme = spec.theme, mode = if danger then "crisis" else "normal",
 				-- (a practice Gate has neither: they are as they always were)
-				ride = if b.practice then false else D.forceRide, drop = if b.practice then false else Builder.Drops.may(HW.state(life).counts, D.forceDrop), steps = if b.practice then false else nil })
+				ride = if b.practice or plain then false else D.forceRide, drop = if b.practice then false else Builder.Drops.may(HW.state(life).counts, D.forceDrop), steps = if b.practice then false else nil })
 			if ok and type(planned) == "table" and #planned >= #stages then
 				stages = planned
 				spec.stages = stages
@@ -5313,7 +5315,7 @@ function Dungeon.install(L: any)
 			local ok, err = pcall(function()
 				local gw = HW.state(life)
 				gw.gateGoals = if type(gw.gateGoals) == "table" then gw.gateGoals else {}
-				local id = D.forceGoal or maiden and Dungeon.First.GOAL or picked and D.ways.goal(picked, rank, inst.layoutKind) or DungeonGoals.choose({ rank = rank, layout = inst.layoutKind, seed = spec.seed, recent = gw.gateGoals })
+				local id = D.forceGoal or maiden and Dungeon.First.GOAL or picked and D.ways.goal(picked, rank, inst.layoutKind) or plain and "clear" or DungeonGoals.choose({ rank = rank, layout = inst.layoutKind, seed = spec.seed, recent = gw.gateGoals })
 				local g = DungeonGoals.assign(inst, id)
 				table.insert(gw.gateGoals, g.id)
 				while #gw.gateGoals > 4 do
@@ -8619,7 +8621,7 @@ function Dungeon.install(L: any)
 			oweHall = function(player: Player, slot: string)
 				local life = lifeOfPlayer(player)
 				if life then
-					HW.state(life).slotHall = slot
+					HW.state(life).slotHall = Dungeon.Turns.Lesson.owed(HW.state(life).slotHall, slot)
 				end
 			end,
 			fresh = function(player: Player, slot: string)
