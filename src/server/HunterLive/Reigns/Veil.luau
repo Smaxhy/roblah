@@ -122,7 +122,7 @@ return function(T: any): any
 		local behind = mp + dir * ((m.def.size or 1) * 2 + 2)
 		local len = H.clearDistance(pos, dir, (behind - pos).Magnitude)
 		local dest = pos + dir * len
-		c.ch:PivotTo(CFrame.lookAt(dest, dest - dir))
+		T.land(c, dest, -dir)
 		T.safe(c, 0.35)
 		c.say("cut", { at = pos, to = dest, dir = dir, full = was })
 		c.after(0.12, function()

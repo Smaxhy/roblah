@@ -61,6 +61,19 @@ local SHOT: { [string]: any } = {
 	build = { lite = true, keep = { "Head", "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg" }, uses = HAIRED, at = V3(0, 2.75, 0), dist = 11.4, yaw = 0, pitch = 2, with = { top = "tee", topColor = "steel", bottom = "slacks" } },
 	figure = { lite = true, keep = { "Head", "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg" }, uses = { "skin", "eyes", "eyes2", "hair", "hairDye", "hairTint", "hairDye2", "build" }, at = V3(0, 2.75, 0), dist = 11.4, yaw = 0, pitch = 2, with = { top = "tee", topColor = "steel", bottom = "slacks" } },
 }
+-- (a whole outfit, a rank's set "fighter:3:1" or a Monarch's "crown:<id>", as clothes are shown: the
+-- chest and the arms. With the head and the legs a page of twelve was too much for a slow phone)
+SHOT.set = {
+	lite = true, keep = { "Torso", "Left Arm", "Right Arm" }, uses = TOP, at = V3(0, 3.0, 0), dist = 7.6, yaw = 24, pitch = 6, with = { bottom = "slacks" },
+	apply = function(Looks: any, look: any, id: string): any
+		local parts = string.split(id, ":")
+		if parts[1] == "crown" then
+			return Looks.crowned(look, parts[2])
+		end
+		local set = Looks.gearSet(parts[1], tonumber(parts[2]), tonumber(parts[3]))
+		return if set then Looks.wearSet(look, set) else look
+	end,
+}
 LookPics.SHOT = SHOT
 function LookPics.has(field: string): boolean
 	return SHOT[field] ~= nil
@@ -97,9 +110,9 @@ function LookPics.figure(field: string, id: any, look: any): Model?
 	for f, v in shot.with or {} do
 		l[f] = v
 	end
-	l = M.Looks.with(l, field, id)
+	l = if shot.apply then shot.apply(M.Looks, l, id) else M.Looks.with(l, field, id)
 	-- (a piece made for one haircut is shown on it)
-	local o = M.Looks.find(M.Looks.listOf(field), id)
+	local o = if shot.apply then nil else M.Looks.find(M.Looks.listOf(field), id)
 	if o and o.onHair then
 		l.hair = o.onHair
 	end

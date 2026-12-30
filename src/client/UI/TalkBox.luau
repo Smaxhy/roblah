@@ -3,7 +3,9 @@
 	next person of the life's main story, met where they stand: their name, their words, and the
 	answers a card would have, as buttons. Then what came of it, and one way on.
 
-		TalkBox.show(gui, call, toast, { key, name, title, text, choices = { { i, label, hint, go } } })
+		TalkBox.show(gui, call, toast, { key, name, title, text, face?, choices = { { i, label, hint, go } } })
+			face = { look = a Hunter/Looks look } | { appearance = a relation's }: who is talking, beside
+			their words (what they wear out here is what they wear in the picture)
 		TalkBox.tell(gui, title, text)      what came of a story whose card came up out here (client/App)
 		TalkBox.close()        TalkBox.isOpen()
 
@@ -13,6 +15,7 @@
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Theme = require(script.Parent:WaitForChild("Theme"))
 local Format = require(script.Parent:WaitForChild("Format"))
+local AvatarView = require(script.Parent:WaitForChild("AvatarView")) :: any
 local C, F = Theme.colors, Theme.fonts
 
 local TalkBox = {}
@@ -49,12 +52,34 @@ function TalkBox.tell(gui: Instance, title: string, text: string)
 	Kit.button({ name = "Answer1", text = "Go on", plain = true, textSize = 14, style = "primary", size = UDim2.new(1, 0, 0, 48), order = 2, zIndex = z, parent = w.body, onClick = TalkBox.close })
 end
 
+-- their face, with its ring; nil when there's nobody to draw (then the words have the whole width)
+local FACE = Vector2.new(84, 98)
+local function faceOf(parent: Instance, who: any, z: number): Frame?
+	local ap = type(who) == "table" and (if type(who.look) == "table" then { r6 = who.look, age = who.age or 30 } else who.appearance) or nil
+	if type(ap) ~= "table" then
+		return nil
+	end
+	local holder = Kit.new("Frame", { Name = "Face", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Size = UDim2.fromOffset(FACE.X, FACE.Y), ClipsDescendants = true, ZIndex = z, Parent = parent }, { Kit.corner(8), Kit.stroke(C.strokeHi, 1, 0.55) })
+	local ok = pcall(function()
+		local view = AvatarView.new(nil, { size = UDim2.fromScale(1, 1), framing = "portrait", zIndex = z, background = C.panelLo })
+		view.frame.Parent = holder
+		view:set(ap)
+	end)
+	if not ok then
+		holder:Destroy()
+		return nil
+	end
+	return holder
+end
+
 function TalkBox.show(gui: Instance, call: any, toast: any, d: any)
 	local w = window(gui, d.name)
 	local list = w.body
 	local z = list.ZIndex + 1
 	local function say(text: string, order: number)
-		local words = Kit.text({ Name = "Words", Text = Format.escape(text), FontFace = F.serif, TextSize = 17, LineHeight = 1.15, TextColor3 = C.text, LayoutOrder = order, ZIndex = z, Parent = list })
+		local row = Kit.new("Frame", { Name = "Says", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = order, ZIndex = z, Parent = list })
+		local x = if faceOf(row, d.face, z) then FACE.X + 14 else 0
+		local words = Kit.text({ Name = "Words", Text = Format.escape(text), FontFace = F.serif, TextSize = 17, LineHeight = 1.15, TextColor3 = C.text, Position = UDim2.fromOffset(x, 0), Size = UDim2.new(1, -x, 0, 0), ZIndex = z, Parent = row })
 		Kit.padding(0, 0, 6, 0).Parent = words
 	end
 	-- (an answer grows with its words: on a phone one with a hint is three lines)

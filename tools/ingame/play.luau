@@ -3,6 +3,8 @@
 	the keys, for as long as the scene says, and every picture written down.
 
 		RIG_REAL=1 lune run tools/ingame/play SCENE OUTDIR [seconds]
+		DEVICE=phone ...      on another screen (tools/ui/rig: pc1280, phone, tablet...): a touch screen's
+		                      keys are thumbs, each on the fight screen's own button for it
 
 	SCENE is a file in tools/ingame/scenes (README.md: how one is written). OUTDIR gets parts.bin, fx.jsonl,
 	shapes.bin and head.json (capture.luau), and hud.jsonl (the GUI of every picture).
@@ -28,7 +30,7 @@ local function say(...)
 	print(string.format("[%6.1f s]", os.clock() - t0), ...)
 end
 
-local h = World.boot({ seed = scene.seed or 7, civilians = scene.civilians, verbose = false })
+local h = World.boot({ seed = scene.seed or 7, civilians = scene.civilians, verbose = false, device = process.env.DEVICE or scene.device })
 say("booted")
 
 -- ── the hands ───────────────────────────────────────────────────────────────────────────────
@@ -45,7 +47,37 @@ local function input(what: string, on: boolean)
 	}
 	U[if on then "InputBegan" else "InputEnded"]:Fire(i, false)
 end
+-- a thumb: the fight screen's own button for that key (UI/CombatHud.buildTouch). One that isn't there to be
+-- pressed is said, once: a player's thumb wouldn't find it either
+local THUMB = { click = "Do_attack", right = "Do_heavy", LeftShift = "Do_dodge", C = "Do_dodge", F = "Do_block", X = "Do_potion", Tab = "Do_lock", LeftControl = "Do_run", Q = "SlotQ", E = "SlotE", R = "SlotR", T = "SlotT", G = "SlotG", One = "Card1", Two = "Card2", Three = "Card3" }
+local missed: { [string]: boolean } = {}
+local function thumb(what: string, long: number?): boolean
+	if not h.device.touch or not THUMB[what] then
+		return false
+	end
+	local b = nil
+	for _, c in h.findAll(THUMB[what]) do -- (only what can be seen)
+		b = c
+	end
+	if not b then
+		if not missed[what] then
+			missed[what] = true
+			print(string.format("  a thumb finds no %s (%s) at %.1f s", THUMB[what], what, World.now() - (K.began or 0)))
+		end
+		return true
+	end
+	pcall(h.fire, b, "MouseButton1Down")
+	h.vtask.delay(long or 0.09, function()
+		for _, ev in { "MouseButton1Up", "Activated", "MouseButton1Click" } do
+			pcall(h.fire, b, ev)
+		end
+	end)
+	return true
+end
 local function press(what: string, long: number?)
+	if thumb(what, long) then
+		return
+	end
 	input(what, true)
 	h.vtask.delay(long or 0.09, function()
 		input(what, false)
@@ -91,6 +123,29 @@ local function boss(): any
 end
 K.body, K.foes, K.boss = body, foes, boss
 
+-- a place that far from it, the nearest with room there and for the camera behind you (a player who knows the
+-- hall doesn't back into a wall)
+local function openSpot(b: any, at: any, far: number, side: number): any
+	local best, least = nil, math.huge
+	local mid = V3.new(b.X, at.Y + 2, b.Z)
+	local now = math.atan2(at.X - b.X, at.Z - b.Z)
+	local tilt, zoom = math.rad(math.max(6, -World.cam.pitch)), World.cam.zoom + 5
+	local function free(a: number): boolean
+		local dir = V3.new(math.sin(a), 0, math.cos(a))
+		local spot = mid + dir * far
+		local back = V3.new(math.sin(a + side) * math.cos(tilt), math.sin(tilt), math.cos(a + side) * math.cos(tilt))
+		return World.free(mid, dir * (far + 5)) and World.free(spot, back * zoom)
+	end
+	for k = 0, 35 do
+		local a = k / 36 * math.pi * 2
+		local turn = math.abs((a - now + math.pi) % (math.pi * 2) - math.pi)
+		if turn < least and free(a) and free(a - 0.17) and free(a + 0.17) then
+			best, least = mid + V3.new(math.sin(a), 0, math.cos(a)) * far, turn
+		end
+	end
+	return best
+end
+
 -- what the hands are doing: which way they walk, where they look
 local hand: any = { move = nil, look = nil }
 local function camYaw(): (number, number)
@@ -117,13 +172,12 @@ local function hands(dt: number)
 	if mv then
 		local dir = nil
 		if mv.to then
-			local spot = nil
-			if mv.to == "foe" then
-				local f = foes()[1]
+			-- (nobody runs into the belly of a big one: `stop` counts from its skin, not from its middle)
+			local spot, deep = nil, 0
+			if mv.to == "foe" or mv.to == "boss" then
+				local f = if mv.to == "boss" then boss() else foes()[1]
 				spot = f and f.at
-			elseif mv.to == "boss" then
-				local f = boss()
-				spot = f and f.at
+				deep = if f then math.max(0, ((f.m.def and f.m.def.size or 1) - 1) * 2) else 0
 			elseif type(mv.to) == "function" then
 				spot = mv.to(K)
 			else
@@ -131,7 +185,18 @@ local function hands(dt: number)
 			end
 			if spot then
 				local d = V3.new(spot.X - at.X, 0, spot.Z - at.Z)
-				if d.Magnitude > (mv.stop or 6) then
+				if mv.away then
+					-- (back from it, to that far)
+					if not mv.spot then
+						mv.spot = openSpot(spot, at, mv.away, math.rad(hand.look and hand.look.off or 0)) or at - d.Unit * (mv.away - d.Magnitude)
+					end
+					local go = V3.new(mv.spot.X - at.X, 0, mv.spot.Z - at.Z)
+					if go.Magnitude > 2.5 then
+						dir = go.Unit
+					else
+						hand.move = nil
+					end
+				elseif d.Magnitude > (mv.stop or 6) + deep then
 					dir = d.Unit
 				end
 			end
@@ -186,6 +251,10 @@ local function hands(dt: number)
 		local c = World.cam
 		local wantTurn = if toYaw then math.clamp(turnTo(yaw, toYaw) * pace, -7, 7) else 0
 		local wantTilt = if toPitch then math.clamp((toPitch - pitch) * pace, -4, 4) else 0
+		if lk.off and hand.touched then
+			-- (held to one side: a hand on the mouse, so the lock's own help lets go, as in the game)
+			hand.touched()
+		end
 		hand.turn = (hand.turn or 0) + (wantTurn - (hand.turn or 0)) * math.min(1, dt * 9)
 		hand.tilt = (hand.tilt or 0) + (wantTilt - (hand.tilt or 0)) * math.min(1, dt * 9)
 		c.turn, c.tilt = hand.turn, hand.tilt
@@ -229,6 +298,9 @@ function ACT.lock()
 	go()
 end
 function ACT.hold(a)
+	if thumb(a.hold, a.long or 1) then
+		return
+	end
 	input(a.hold, true)
 end
 function ACT.letgo(a)
@@ -256,6 +328,18 @@ function ACT.stop()
 end
 function ACT.look(a)
 	hand.look = a.look or nil
+end
+-- (staging: where the boss's Health stands for the last act. least: it doesn't go under this for now. own = false:
+-- the attack of its own, every third turn, gives way to another; its last one still comes)
+function ACT.boss(a)
+	local b = boss()
+	hand.least = a.boss.least
+	if a.boss.own ~= nil then
+		hand.own = a.boss.own
+	end
+	if b and a.boss.health then
+		b.m.hum.Health = b.m.hum.MaxHealth * a.boss.health
+	end
 end
 function ACT.zoom(a)
 	World.cam.zoom = a.zoom
@@ -383,7 +467,7 @@ local function look(i: number)
 	c.shot(0)
 	huds, hudAt = {}, {}
 	hud(0)
-	c.finish({ seconds = 0, fps = FPS, screen = { h.device.width, h.device.height }, inset = h.device.inset, hud = { 1, 1 }, hudDefaults = defaults, sounds = {} })
+	c.finish({ seconds = 0, fps = FPS, screen = { h.device.width, h.device.height }, inset = h.device.inset, touch = h.device.touch, hud = { 1, 1 }, hudDefaults = defaults, sounds = {} })
 	fs.writeFile(dir .. "/hud.jsonl", table.concat(huds, "\n"))
 end
 World.onPicture = function(_dt: number)
@@ -423,14 +507,14 @@ local function tell()
 	told += 1
 	if process.env.EVENTS then
 		local list, n = {}, 0
-		for _, e in World.heard or {} do
+		for _, e in World.said or {} do
 			local p = e[2]
 			local k = string.format("%s%s%s%s", tostring(p.fx or p.type or p.kind or "?"), if p.ev then ":" .. tostring(p.ev) else "", if p.how then ":" .. tostring(p.how) else "", if type(p.id) == "string" then ":" .. p.id else "")
 			if p.fx ~= "dmg" and p.fx ~= "mpos" then
 				list[k] = (list[k] or 0) + 1
 			end
 		end
-		World.heard = {}
+		World.said = {}
 		local out_ = {}
 		for k, c in list do
 			n += 1
@@ -442,12 +526,61 @@ local function tell()
 		end
 	end
 end
+-- WHO=8.3,15:570:40: whose is this? At 8.3 s the names of the long beams before the camera; at 15 s the parts under
+-- the spot 570, 40 of the picture (1280 x 720), nearest first
+local asked: { { number } } = {}
+for t, x, y in string.gmatch((process.env.WHO or "") .. ",", "([%d%.]+):?(%d*):?(%d*),") do
+	table.insert(asked, { tonumber(t) :: number, tonumber(x) :: any, tonumber(y) :: any })
+end
+local function whose()
+	if not rec0 or not asked[1] or World.now() - rec0 < asked[1][1] then
+		return
+	end
+	local ask = table.remove(asked, 1) :: { number }
+	local camera = World.api.camera()
+	local cam = camera.CFrame
+	if ask[2] then
+		local f = math.tan(math.rad(camera.FieldOfView) / 2)
+		local x, y = (ask[2] / 640 - 1) * f * 16 / 9, (1 - ask[3] / 360) * f
+		local from, dir = cam.Position, cam:VectorToWorldSpace(h.roblox.Vector3.new(x, y, -1)) * 600
+		print(string.format("  under %d, %d at %.2f s:", ask[2], ask[3], ask[1]))
+		local list = {}
+		for _, r in World.parts do
+			local t = World.boxHit(r, from.X, from.Y, from.Z, dir.X, dir.Y, dir.Z)
+			if t and World.read(r.real, "Transparency", 0) < 0.99 then
+				table.insert(list, { t, r.real:GetFullName() })
+			end
+		end
+		table.sort(list, function(a, b)
+			return a[1] < b[1]
+		end)
+		for i = 1, math.min(8, #list) do
+			print(string.format("    %.0f studs: %s", list[i][1] * dir.Magnitude, list[i][2]))
+		end
+		return
+	end
+	print(string.format("  the long beams at %.2f s:", ask[1]))
+	for _, o in World.others.Beam do
+		pcall(function()
+			local b = o.real
+			local a0, a1 = b.Attachment0, b.Attachment1
+			if a0 and a1 and World.read(b, "Enabled", true) then
+				local p, q = World.worldOf(a0).Position, World.worldOf(a1).Position
+				local m = cam:PointToObjectSpace((p + q) / 2)
+				if (p - q).Magnitude > 6 and m.Z < 0 and m.Z > -70 and math.abs(m.X) < 20 and math.abs(m.Y) < 12 then
+					print(string.format("    %s: %.1f long, %.0f before the camera, %.1f up", b:GetFullName() .. " of " .. a0:GetFullName(), (p - q).Magnitude, -m.Z, m.Y))
+				end
+			end
+		end)
+	end
+end
 local pictures = World.onPicture
 World.onPicture = function(dt: number)
 	pictures(dt)
+	whose()
 	tell()
 end
-World.heard = if process.env.EVENTS then {} else nil
+World.said = if process.env.EVENTS then {} else nil
 
 World.Rig.run(h, function()
 	h.keepCutscenes, h.keep3d = true, true
@@ -490,6 +623,9 @@ World.Rig.run(h, function()
 	local who = scene.hunter or {}
 	local life = S.sim:newLife({ seed = who.seed or scene.seed or 77, difficulty = "normal", gender = who.gender })
 	life.first, life.last = who.first or "Rowan", who.last or life.last
+	pcall(function()
+		me.Name = life.first -- (what the game's own cards call them)
+	end)
 	life.age, life.year, life.form = who.age or 27, 9, "hunter_c"
 	life.flags.awakened, life.flags.licensed = true, true
 	life.flags["class_" .. (who.class or "fighter")] = true
@@ -498,6 +634,7 @@ World.Rig.run(h, function()
 	session.openingFinished = true
 	h.pushLife()
 	local Live = h.require(C.HunterLive)
+	hand.touched = h.require(C.PlayerCamera).touched
 	h.vtask.spawn(function()
 		Live.start({ backdrops = {} })
 	end)
@@ -512,6 +649,13 @@ World.Rig.run(h, function()
 	HL = S.HunterLive
 	K.HL, K.Live, K.life = HL, Live, life
 	say("in the city")
+	-- (preset: a Hunter as the testers' menu dresses one: "start" is an E-rank who just woke up, "typicalC")
+	if who.preset then
+		h.admin({ op = "preset", id = who.preset, class = who.class or "fighter" })
+		if who.age then
+			life.age = who.age
+		end
+	end
 	if who.monarch then
 		h.admin({ op = "monarch", id = who.monarch, tier = who.tier or 3 })
 		h.admin({ op = "wake" })
@@ -583,6 +727,22 @@ World.Rig.run(h, function()
 		g.boss = nil
 		h.admin(g)
 		h.wait(1.2)
+		-- (who comes along: { { name, class, rank } }, as a guild's people do)
+		if place.party then
+			local D = HL.dungeons
+			local inst = D.of(me)
+			local list = {}
+			for i, a in place.party do
+				table.insert(list, { key = "mate" .. i, name = a.name or ({ "Mina", "Tobin", "Sera", "Dax" })[i], class = a.class, rank = a.rank or place.gate.rank or 1, hp = 1, maxHp = 1 })
+			end
+			inst.alliesIn = nil
+			inst.hostLife.battle.allies = list
+			local ok, err = pcall(D.bringAllies, inst)
+			if not ok then
+				print("  the party: " .. tostring(err))
+			end
+			h.wait(0.3)
+		end
 		if boss_ then
 			if place.ordinary then
 				h.admin({ op = "gateEnchant", on = false })
@@ -598,11 +758,31 @@ World.Rig.run(h, function()
 			end
 		end
 		if place.room then
+			local inst = HL.dungeons.of(me)
+			-- (room = "mid": the hall its mid-boss holds)
+			local n = place.room
+			for i, room in if n == "mid" and inst then inst.rooms else {} do
+				if room.mid and n == "mid" then
+					n = i
+				end
+			end
+			if type(n) ~= "number" then
+				print("  no mid-boss in this Gate")
+				n = 2
+			end
 			h.admin({ op = "gateNext" })
-			for _ = 2, place.room - 1 do
+			for _ = 2, n - 1 do
 				h.wait(0.1)
 				h.admin({ op = "gateNext" })
 			end
+		end
+		-- (the party comes to the hall we were put in)
+		local inst = HL.dungeons.of(me)
+		local at = body().CFrame
+		for i, r in inst and place.party and inst.allies or {} do
+			pcall(function()
+				r.model:PivotTo(at * CF.new((if i % 2 == 0 then 1 else -1) * (3 + i), 0, 2 + i))
+			end)
 		end
 	elseif place.go then
 		h.admin({ op = "goTo", id = place.go })
@@ -670,6 +850,7 @@ World.Rig.run(h, function()
 	end
 	-- the timeline, and the pictures
 	local start = World.now() + warm
+	K.began = start
 	local line = table.clone(scene.timeline or {})
 	table.sort(line, function(a, b)
 		return a.t < b.t
@@ -690,6 +871,19 @@ World.Rig.run(h, function()
 			end
 		end
 		hands(dt)
+		if hand.own == false then
+			local inst = HL.dungeons.of(me)
+			local b = inst and inst.boss
+			if b and (b.beat or 0) % 3 == 1 then
+				b.beat += 1
+			end
+		end
+		if hand.least then
+			local b = boss()
+			if b and b.m.hum.Health > 0 and b.m.hum.Health < b.m.hum.MaxHealth * hand.least then
+				b.m.hum.Health = b.m.hum.MaxHealth * hand.least
+			end
+		end
 		if scene.step then
 			scene.step(K, t, dt)
 		end
@@ -713,7 +907,7 @@ if cap and not scene.tour then
 			table.insert(sounds, { t = s.t - rec0, id = s.id, name = s.name, speed = s.speed, speeds = rel(s.speeds), looped = s.looped, vol = rel(s.vol), at = rel(s.at), stop = s.stop and s.stop - rec0, min = s.min, max = math.min(1e5, s.max), group = s.group, from = s.from })
 		end
 	end
-	local r = cap.finish({ seconds = seconds, fps = FPS, screen = { h.device.width, h.device.height }, inset = h.device.inset, hud = hudAt, hudDefaults = defaults, sounds = sounds, name = name, music = scene.music })
+	local r = cap.finish({ seconds = seconds, fps = FPS, screen = { h.device.width, h.device.height }, inset = h.device.inset, touch = h.device.touch, hud = hudAt, hudDefaults = defaults, sounds = sounds, name = name, music = scene.music })
 	fs.writeFile(out .. "/hud.jsonl", table.concat(huds, "\n"))
 	say(string.format("%d pictures, %.1f MB of parts, %d shapes (%d triangles), %d screens, %d sounds", shots, r.bytes / 1e6, r.shapes, r.tris, #huds, #sounds))
 	for k, v in cap.missed do

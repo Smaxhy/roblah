@@ -6,6 +6,7 @@
 	Handlers (Request remote), each answers { ok, journal?, legacy?, toast? | error }:
 		jnOpen     {}                       the Journal (and the Legacy book behind its third tab)
 		jnClaim    { id, pick? }            claim a ready quest (pick: which of its choices)
+		           { all = "main" | "side" } every ready one of that page that asks nothing (claimed: their ids)
 		jnSeen     {}                       the Journal's new rows have been seen
 		lgOpen     {}                       the Legacy book
 		lgChoose   { perks?, heirloom?, birthplace? }
@@ -79,13 +80,31 @@ function HunterJourney.install(S)
 		if not life then
 			return { ok = false, error = "You need a living life to claim a quest." }
 		end
-		if type(payload) ~= "table" or type(payload.id) ~= "string" then
+		local all = if type(payload) == "table" and (payload.all == "main" or payload.all == "side") then payload.all else nil
+		if type(payload) ~= "table" or (not all and type(payload.id) ~= "string") then
 			return { ok = false, error = "Bad request." }
 		end
 		if life.pending or life.run or life.battle then
 			return { ok = false, error = "Not now: finish what's in front of you first.", journal = journalOf(life) }
 		end
 		local report = sim.newReport()
+		if all then
+			-- (twenty done quests were forty presses. One that asks you to choose stays for you)
+			local claimed, view = {}, journalOf(life)
+			for _, r in (view and view[all]) or {} do
+				if r.state == "ready" and not r.choice and #claimed < 60 and not (life.pending or life.run or life.battle) then
+					if (Journey.claim(sim, life, r.id, nil, report)) then
+						table.insert(claimed, r.id)
+					end
+				end
+			end
+			if #claimed == 0 then
+				return { ok = false, error = "Nothing to claim here now.", journal = journalOf(life) }
+			end
+			Journey.check(sim, life, report)
+			S.pushTo(player, S.lifeResponse(session, report))
+			return { ok = true, journal = journalOf(life), claimed = claimed, celebrate = true }
+		end
 		local ok, lines = Journey.claim(sim, life, payload.id, tonumber(payload.pick), report)
 		if not ok then
 			return { ok = false, error = lines, journal = journalOf(life) }

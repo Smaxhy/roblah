@@ -418,7 +418,7 @@ function Arch.install(P: any, H: any, L: any, T: any, F: any): any
 			c.say("dive", { at = V(here.X, pos.Y, here.Z), to = V(dest.X, c.floorY, dest.Z), time = 0.3, radius = ab.radius })
 			T.safe(c, 1.1)
 			c.after(0.3, function()
-				c.ch:PivotTo(CFrame.lookAt(dest, dest + dir))
+				T.land(c, dest, dir)
 				local more = 0.7 + 0.05 * (on and on.count or 6)
 				for _, m in H.monstersIn(dest, ab.radius) do
 					c.hit(m, more, dest)

@@ -492,9 +492,10 @@ end
 
 -- light falling from above: a real spotlight in a pale opening in the roof (it was a see-through
 -- column, which stood in the hall like a glass tube). `lean` tips it a little.
+-- (under a sky there is no roof to open: only the light, or the opening hangs in the air as a plate)
 function Builder:shaft(at: Vector3, height: number, width: number, color: Color3, lean: number?): BasePart
 	local tip = lean or 0
-	local p = self:deco(V3(math.max(2, width * 0.55), 0.5, math.max(2, width * 0.55)), CFrame.new(at + V3(0, height - 0.3, 0)) * CFrame.Angles(tip, 0.4, tip * 0.6), pale(color, 0.35), M.SmoothPlastic, { name = "Shaft", role = false })
+	local p = self:deco(V3(math.max(2, width * 0.55), 0.5, math.max(2, width * 0.55)), CFrame.new(at + V3(0, height - 0.3, 0)) * CFrame.Angles(tip, 0.4, tip * 0.6), pale(color, 0.35), M.SmoothPlastic, { name = "Shaft", role = false, transparency = if self.sky then 1 else nil })
 	local l = Instance.new("SpotLight")
 	l.Face = Enum.NormalId.Bottom
 	l.Color = pale(color, 0.2)
@@ -5700,7 +5701,7 @@ function DungeonBuilder.build(spec: any): any
 	model:SetAttribute("Rank", rank)
 	model:SetAttribute("Red", red) -- (client/DungeonMood: a Red Gate's own light)
 	model:SetAttribute("Layout", kindOf)
-	local b = setmetatable({ rand = rand, count = 0, lights = 0, accent = accent, red = red, rank = rank, theme = id, into = model }, Builder)
+	local b = setmetatable({ rand = rand, count = 0, lights = 0, accent = accent, red = red, rank = rank, theme = id, into = model, sky = S.sky == true }, Builder)
 	local spread = 1 + (DungeonBuilder.SCALE[rank] - 1) * SPREAD
 	local function sceneOf(st: any): (any, number?)
 		local scene = BossScenes and st.boss and BossScenes.bosses and BossScenes.bosses[st.boss]

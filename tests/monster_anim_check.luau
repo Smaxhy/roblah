@@ -110,7 +110,7 @@ end
 
 -- (a body that is one round thing by design: a slime, a wisp, a spider's or an ant's abdomen)
 local ROUND = { swim = true, tentacled = true, blob = true, orbit = true, float = true, hop = true, spider = true, hexapod = true, crawler = true }
-local bad = { loose = {}, pivot = {}, slid = {}, still = {}, steps = {}, rest = {}, facing = {}, blow = {}, wild = {}, live = {}, block = {}, slab = {}, bar = {}, built = {} }
+local bad = { loose = {}, pivot = {}, slid = {}, still = {}, steps = {}, rest = {}, facing = {}, blow = {}, wild = {}, live = {}, block = {}, slab = {}, bar = {}, built = {}, dug = {} }
 local rows = {}
 for _, id in Monsters.ORDER do
 	local d = Monsters.DEFS[id]
@@ -262,7 +262,12 @@ for _, id in Monsters.ORDER do
 		local t = 0
 		local maxSlide, maxTurn, nan = 0, 0, false
 		local maxName = ""
+		local dug = 0
 		local function see()
+			-- (its feet stand on the floor, not in it: standing, walking and striking)
+			if r.soles[1] and not r.sunk and not r.high and not r.deathT and d.gait ~= "flyer" and (r.aloftK or 0) < 0.02 then
+				dug = math.max(dug, MonsterAnim.through(r) / s)
+			end
 			for name, j in r.joints do
 				local tf = j.Transform
 				local p = tf.Position
@@ -430,6 +435,9 @@ for _, id in Monsters.ORDER do
 		if maxSlide > 1.3 then
 			table.insert(bad.slid, string.format("%s %.2f", id, maxSlide))
 		end
+		if dug > 0.06 then
+			table.insert(bad.dug, string.format("%s %.2f", id, dug))
+		end
 		if nan or maxTurn > 3.05 then
 			table.insert(bad.wild, string.format("%s %s %.2f%s", id, maxName, maxTurn, if nan then " NaN" else ""))
 		end
@@ -453,6 +461,7 @@ check(#bad.slid == 0, "no limb is slid off while it stands, walks or strikes" ..
 check(#bad.still == 0, "none walks in a T-pose: walking moves its joints" .. (if #bad.still > 0 then ": " .. some(bad.still) else ""))
 check(#bad.steps == 0, "walkers step (no sliding), and step faster when they go faster" .. (if #bad.steps > 0 then ": " .. some(bad.steps) else ""))
 check(#bad.rest == 0, "standing still, the legs come to rest" .. (if #bad.rest > 0 then ": " .. some(bad.rest) else ""))
+check(#bad.dug == 0, "no foot goes through the floor, standing, walking or striking" .. (if #bad.dug > 0 then ": " .. some(bad.dug) else ""))
 check(#bad.facing == 0, "every head and its eyes face the way it walks" .. (if #bad.facing > 0 then ": " .. some(bad.facing) else ""))
 check(#bad.blow == 0, "a blow shows on every kind" .. (if #bad.blow > 0 then ": " .. some(bad.blow) else ""))
 check(#bad.live == 0, "a live blow is drawn back over its own time and struck as it lands" .. (if #bad.live > 0 then ": " .. some(bad.live) else ""))

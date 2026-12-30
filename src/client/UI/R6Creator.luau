@@ -57,7 +57,7 @@ local conns: { any } = {}
 -- (the interface's own colours, docs/GUI.md: graphite, silver, and the class's one accent, which
 -- can change between two openings, so they are read again each time: skin)
 local ACCENT, CARD_HI = C.accent, C.panelHi
-local INK, CARD, GOLDISH = C.shade, C.panelHi, C.money or C.gold
+local INK, CARD, GOLDISH = C.shade, C.panelHi, C.money
 local function skin()
 	ACCENT = C.accent
 	INK, CARD, CARD_HI = C.shade, C.panelHi, C.panelHi:Lerp(Color3.new(1, 1, 1), 0.08)
@@ -888,6 +888,15 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 
 	-- ── the rank sets: each class's six, E to S; yours to wear, the rest to try on ──
 	renderSets = function()
+		-- (a set's card: you in it, its letter on the picture's corner; the words beside)
+		local SET_CELL = UDim2.fromOffset(236, 84)
+		local function setPicture(b: TextButton, id: string, letter: string, ground: Color3, ink: Color3)
+			local box = make("Frame", { Name = "PictureBox", Position = UDim2.fromOffset(5, 5), Size = UDim2.fromOffset(60, 74), BackgroundColor3 = C.panelHi:Lerp(ground, 0.35), BorderSizePixel = 0, ClipsDescendants = true, ZIndex = b.ZIndex }, b)
+			corner(box, 6)
+			LookPics.mount(box, "set", id, snapshot)
+			local badge = make("TextLabel", { Name = "Letter", Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(20, 20), BackgroundColor3 = ground, Text = letter, TextColor3 = ink, FontFace = F.display, TextSize = 13, ZIndex = b.ZIndex + 3 }, b)
+			corner(badge, 5)
+		end
 		local classes = {}
 		if myClass then
 			table.insert(classes, myClass)
@@ -918,7 +927,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 					make("TextLabel", { Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = string.upper(lineName), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.sub, FontFace = F.uiBold, TextSize = 12 }, lab)
 				end
 				order += 1
-				local g = grid(body, order, UDim2.fromOffset(236, 62), 6)
+				local g = grid(body, order, SET_CELL, 6)
 				for i = 1, 6 do
 					local letter = Looks.RANK_LETTERS[i]
 					local set = Looks.gearSet(cls, i, style)
@@ -929,12 +938,11 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 						b:SetAttribute("Locked", not mine)
 						corner(b, 8)
 						stroke(b, C.stroke, if mine then 0.2 else 0.75, 1)
-						local badge = make("TextLabel", { Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(26, 26), BackgroundColor3 = rankColor(letter):Lerp(Color3.new(0, 0, 0), 0.45), Text = letter, TextColor3 = rankColor(letter):Lerp(Color3.new(1, 1, 1), 0.4), FontFace = F.display, TextSize = 14 }, b)
-						corner(badge, 5)
+						setPicture(b, cls .. ":" .. i .. ":" .. style, letter, rankColor(letter):Lerp(Color3.new(0, 0, 0), 0.45), rankColor(letter):Lerp(Color3.new(1, 1, 1), 0.4))
 						-- (a long name gives a point or two of size on a phone)
-						local setName = make("TextLabel", { Position = UDim2.fromOffset(42, 6), Size = UDim2.new(1, -48, 0, 18), BackgroundTransparency = 1, Text = set.name, TextXAlignment = Enum.TextXAlignment.Left, TextScaled = true, TextColor3 = C.text, FontFace = F.uiBold, TextSize = 13 }, b)
+						local setName = make("TextLabel", { Position = UDim2.fromOffset(74, 9), Size = UDim2.new(1, -80, 0, 18), BackgroundTransparency = 1, Text = set.name, TextXAlignment = Enum.TextXAlignment.Left, TextScaled = true, TextColor3 = C.text, FontFace = F.uiBold, TextSize = 13 }, b)
 						make("UITextSizeConstraint", { MaxTextSize = 13, MinTextSize = 12 }, setName)
-						make("TextLabel", { Position = UDim2.fromOffset(42, 29), Size = UDim2.new(1, -48, 0, 28), BackgroundTransparency = 1, Text = if mine then "Yours. Tap to try it on." else "Reach " .. letter .. "-rank as a " .. (cdef and cdef.name or cls) .. ".", TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = if mine then C.sub else GOLDISH, FontFace = F.ui, TextSize = 12 }, b)
+						make("TextLabel", { Position = UDim2.fromOffset(74, 31), Size = UDim2.new(1, -80, 0, 46), BackgroundTransparency = 1, Text = if mine then "Yours. Tap to try it on." else "Reach " .. letter .. "-rank as a " .. (cdef and cdef.name or cls) .. ".", TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = if mine then C.sub else GOLDISH, FontFace = F.ui, TextSize = 12 }, b)
 						b.Activated:Connect(function()
 							-- (each piece goes on as a pick of its own; the stage shows the set's rank)
 							remember()
@@ -965,7 +973,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 			end
 			local lab = make("Frame", { Name = "SetLine", LayoutOrder = crownAt, Size = UDim2.new(1, 0, 0, 16), BackgroundTransparency = 1 }, body)
 			make("TextLabel", { Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = "MONARCHS · ABOVE S", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.sub, FontFace = F.uiBold, TextSize = 12 }, lab)
-			local g = grid(body, crownAt + 1, UDim2.fromOffset(236, 62), 6)
+			local g = grid(body, crownAt + 1, SET_CELL, 6)
 			for i, set in Looks.crownSets(cls) do
 				local held = crownId == set.id
 				local mine = held or (Unlocks ~= nil and owned[Unlocks.crownKey(set.id)] == true)
@@ -975,12 +983,11 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 				b:SetAttribute("Locked", not mine)
 				corner(b, 8)
 				stroke(b, if held and crownOn then hue else C.stroke, if mine then 0.2 else 0.75, if held and crownOn then 2 else 1)
-				local badge = make("TextLabel", { Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(26, 26), BackgroundColor3 = hue:Lerp(Color3.new(0, 0, 0), 0.6), Text = "M", TextColor3 = hue, FontFace = F.uiBold, TextSize = 13 }, b)
-				corner(badge, 5)
-				local setName = make("TextLabel", { Position = UDim2.fromOffset(42, 6), Size = UDim2.new(1, -48, 0, 18), BackgroundTransparency = 1, Text = set.name, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = if mine then C.text else C.sub, FontFace = F.uiBold, TextSize = 13, TextScaled = true }, b)
+				setPicture(b, "crown:" .. set.id, "M", hue:Lerp(Color3.new(0, 0, 0), 0.6), hue)
+				local setName = make("TextLabel", { Position = UDim2.fromOffset(74, 9), Size = UDim2.new(1, -80, 0, 18), BackgroundTransparency = 1, Text = set.name, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = if mine then C.text else C.sub, FontFace = F.uiBold, TextSize = 13, TextScaled = true }, b)
 				make("UITextSizeConstraint", { MaxTextSize = 13, MinTextSize = 12 }, setName)
 				local say = if held and crownOn then "You wear it. Tap for your own clothes." elseif held then "Yours. Tap to wear your crown." elseif mine then "Yours. Tap to wear it as clothes." else "Become the " .. set.name .. " to get it."
-				make("TextLabel", { Position = UDim2.fromOffset(42, 29), Size = UDim2.new(1, -48, 0, 28), BackgroundTransparency = 1, Text = say, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = C.faint, FontFace = F.ui, TextSize = 12 }, b)
+				make("TextLabel", { Position = UDim2.fromOffset(74, 31), Size = UDim2.new(1, -80, 0, 46), BackgroundTransparency = 1, Text = say, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = C.faint, FontFace = F.ui, TextSize = 12 }, b)
 				b.Activated:Connect(function()
 					if held then
 						-- (on or off, over the clothes as they are)

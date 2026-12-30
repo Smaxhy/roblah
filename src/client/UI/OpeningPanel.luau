@@ -55,35 +55,32 @@ function OpeningPanel.goals(ctx: any, content: Instance, nextOrder: () -> number
 	if not life then
 		return
 	end
-	-- NEXT GOAL
+	-- NEXT GOAL: the one card with a line round it
 	local goal = life.nextGoal
 	if type(goal) == "table" and goal.text then
-		local c = card(content, nextOrder(), GOLD, "NextGoalCard")
-		kicker(c, "Next goal", GOLD, 1)
-		line(c, goal.text, 2, 17, C.text, F.uiBold)
-		if goal.why then
-			line(c, goal.why, 3, 13, C.sub)
-		end
-		if type(goal.progress) == "number" then
-			bar(c, goal.progress, C.accent, 4)
-		end
-		if goal.reward then
-			line(c, "Reward: " .. goal.reward, 5, 12, C.good)
-		end
+		Kit.section(content, "Next goal", nextOrder())
+		Kit.deals(content, nextOrder(), { {
+			id = "next", title = goal.text, line = goal.why, icon = "act.flag", tint = C.accent, ring = C.accent,
+			bar = if type(goal.progress) == "number" then { goal.progress, nil, C.accent } else nil,
+			facts = if goal.reward then { { goal.reward, C.good } } else nil,
+		} }, { name = "NextGoalCard", cols = 1 })
 	end
-	-- TODAY'S GOALS (reset every day)
+	-- TODAY'S GOALS (reset every day): each with how far it is, a done one with its mark
 	local daily = ctx.state.dailyGoals
 	if type(daily) == "table" and type(daily.goals) == "table" and #daily.goals > 0 then
-		local c = card(content, nextOrder(), C.accentHi, "DailyGoals")
-		kicker(c, "Today's goals", C.accentHi, 1)
+		Kit.section(content, "Today's goals", nextOrder(), if daily.resetIn then "New ones in " .. tostring(daily.resetIn) else nil)
+		local cards = {}
 		for i, g in daily.goals do
-			local mark = if g.done then "[done]  " else string.format("%d/%d  ", math.min(g.have or 0, g.need or 1), g.need or 1)
-			line(c, mark .. tostring(g.text) .. "   " .. tostring(g.rewardWord or ""), 1 + i, 13, if g.done then C.good else C.text)
+			local need = math.max(1, g.need or 1)
+			local have = if g.done then need else math.min(g.have or 0, need)
+			table.insert(cards, {
+				id = "Daily_" .. i, title = tostring(g.text), icon = if g.done then "misc.check" else "act.star", tint = if g.done then C.good else C.accent,
+				bar = { have / need, string.format("%d of %d", have, need), if g.done then C.good else C.accent },
+				tag = if g.rewardWord then { tostring(g.rewardWord), C.good } else nil,
+			})
 		end
-		line(c, daily.bonusWord or "Finish all three for a bonus.", 10, 12, C.sub)
-		if daily.resetIn then
-			line(c, "New goals in " .. tostring(daily.resetIn) .. ".", 11, 11, C.faint)
-		end
+		Kit.deals(content, nextOrder(), cards, { name = "DailyGoals", cols = 1, pic = 40 })
+		Kit.note(content, daily.bonusWord or "Finish all three for a bonus.", nextOrder())
 	end
 	-- YOUR MYSTERY
 	local op = life.opening

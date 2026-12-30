@@ -83,6 +83,15 @@ local Soon: { [string]: { any } } = {
 		{ title = "Bigger Gates", line = "Your guild bids for them, and calls you.", scene = "gate_street" },
 		{ title = "A way up", line = "From trainee to the ones who lead.", scene = "hunter_training" },
 	},
+	hunt = {
+		{ title = "Fight together", line = "Every Hunter in the city, at the same time.", scene = "hunter_plaza" },
+		{ title = "Clear Gates fast", line = "Each one counts for the whole city.", scene = "gate_street" },
+		{ title = "Everybody is paid", line = "The more you clear, the more you get.", scene = "market" },
+	},
+	online = {
+		{ title = "Go to them", line = "One press and you stand beside them.", scene = "street" },
+		{ title = "Clear a Gate together", line = "Friends make every fight easier.", scene = "gate_street" },
+	},
 	party = {
 		{ title = "Family", line = "People who love you say yes more easily.", icon = "act.house" },
 		{ title = "Friends", line = "Spend time together: a yes gets likelier.", icon = "tab.people" },
