@@ -43,6 +43,7 @@ local SKIN: { [string]: any } = {
 	life = { rgb(150, 122, 84), rgb(102, 80, 54), rgb(70, 54, 36), rgb(132, 176, 92), "Wood" },
 	mana = { rgb(168, 190, 232), rgb(96, 116, 172), rgb(48, 56, 92), rgb(200, 220, 255), "Metal" },
 	sound = { rgb(214, 202, 236), rgb(150, 134, 184), rgb(82, 68, 110), rgb(236, 226, 252), "Marble" },
+	grave = { rgb(228, 216, 186), rgb(160, 146, 116), rgb(46, 56, 54), rgb(70, 178, 146), "Limestone" },
 }
 
 -- one piece: what it is, its size, where it lies, whose colour. o(at, look, up): turned so that a wedge

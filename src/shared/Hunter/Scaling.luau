@@ -534,7 +534,7 @@ end
 -- never set for fewer than `floor`, so alone it outlasts anyone. rate: how many units (Scaling.unit)
 -- a typical Hunter puts into a boss a second over a whole fight, dodging and all; dmg: its blows, over
 -- what its event gives it.
-Scaling.OPEN = { rate = { 3.35, 3.5, 4.75, 5, 6.6, 6.8 }, dmg = 1.4, few = 390, many = 240, from = 5, to = 10, floor = 4 }
+Scaling.OPEN = { rate = { 3.35, 3.85, 4.75, 5.4, 6.65, 6.95 }, dmg = 1.4, few = 390, many = 240, from = 5, to = 10, floor = 4 }
 function Scaling.openTime(n: number): number
 	local O = Scaling.OPEN
 	return O.few + (O.many - O.few) * math.clamp((n - O.from) / (O.to - O.from), 0, 1)
@@ -566,6 +566,13 @@ function Scaling.islandTake(n: number): number
 	local I = Scaling.ISLAND
 	return math.min(1, 0.2 + 0.8 * (math.max(0, n) / I.floor) ^ 1.5)
 end
+
+-- KETTLEHORN ON A QUIET DAY (server/HunterLive/IslandWild; tests/island_wild_check, tests/bellows_check). wild: what walks
+-- there, over an ordinary monster of its place's rank (Health, blows), by rank: the beach is for anybody, the rim
+-- isn't. bellows: Old Bellows woken by whoever beat the drum. floor: his Health is set for at least so many typical
+-- S-ranks; hp: times that (Scaling.OPEN's time); adds: his sparks
+Scaling.KETTLE = { hp = { 1.1, 1.3, 1.6, 2, 2.6, 3.6 }, bite = { 0.9, 1, 1.15, 1.3, 1.5, 1.9 } }
+Scaling.BELLOWS = { floor = 1, hp = 2.8, adds = { hp = 1.6, bite = 1.3 }, pay = { first = { xp = 0.9, money = 7, glass = 4, stars = 3 }, again = { xp = 0.3, money = 2.2, glass = 1, stars = 2 } } }
 
 -- THE RED GATE'S FOREST (server/HunterLive/RedForest; tests/red_hard_check plays it out). The Gate is
 -- already a rank worse inside than it read (HunterLive/Hunts); one that read as what it is, an S-rank,

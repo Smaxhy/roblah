@@ -238,11 +238,12 @@ C.PARTS = {
 	-- (what the island arcs leave: only there, Games/BitLeveling/IslandArcs)
 	sea_glass = { name = "Glasswing shard", line = "Hive glass from under Saltwind's mountain. Only an island arc has it.", from = "They come home with whoever fights in Saltwind's arc. The Ferry Harbor's board says when." },
 	heartstone = { name = "Heartstone chip", line = "A warm chip of Jeju's mountain. Only an island arc has it.", from = "They come home with whoever fights in Jeju's arc. The Ferry Harbor's board says when." },
+	kettle_glass = { name = "Kettle glass", line = "Black glass with one red thread in it, from Kettlehorn. The thread is still warm.", from = "It grows by the lava on Kettlehorn. Any quiet day will do: take the day boat." },
 	-- (the owner's workshop parts: Forge.blueprints use them)
 	frames = { name = "Frames", line = "Weapon frames, for the Forge's blueprints." },
 	lenses = { name = "Lenses", line = "Polished lenses, for the Forge's blueprints." },
 }
-C.PART_ORDER = { "ingot", "thread", "ink", "paper", "focus", "sea_glass", "heartstone", "frames", "lenses" }
+C.PART_ORDER = { "ingot", "thread", "ink", "paper", "focus", "sea_glass", "heartstone", "kettle_glass", "frames", "lenses" }
 local function partsOf(life: any): any
 	C.bag(life)
 	return life.mats.parts
@@ -602,7 +603,12 @@ end
 -- THE ISLANDS' OWN: each arc's three arms and its mantle, from what that arc leaves (IslandArcs)
 do
 	local MORE = require(hunter:WaitForChild("WeaponsMore")) :: any
-	local PART = { saltwind = "sea_glass", jeju = "heartstone" }
+	local PART = { saltwind = "sea_glass", jeju = "heartstone", kettlehorn = "kettle_glass" }
+	-- (which island a thing to wear is from; the rest are Jeju's)
+	local OF = {
+		wr_glasswing_mantle = "saltwind", wr_tern_whistle = "saltwind", wr_keeper_lantern = "saltwind", wr_glass_feather = "saltwind", wr_little_tern = "saltwind",
+		wr_kettle_pebble = "kettlehorn", wr_drummer_band = "kettlehorn", wr_two_spoons = "kettlehorn", wr_kettle_pup = "kettlehorn",
+	}
 	for _, w in MORE.ISLAND or {} do
 		local cls = Weapons.byId[w.id].class
 		table.insert(C.RECIPES, R("iw_" .. w.id, "weapon", w.name, { gear = Weapons.gearId(w.id, 2, false) }, {
@@ -612,9 +618,10 @@ do
 	local okW, Wearables = pcall(function()
 		return require(hunter:WaitForChild("Wearables")) :: any
 	end)
-	for k, id in (okW and Wearables.FROM.arc) or {} do
+	for _, id in (okW and Wearables.FROM.arc) or {} do
+		local isle = if Wearables.byId[id].set == "lowharbor" then "kettlehorn" else OF[id] or "jeju"
 		table.insert(C.RECIPES, R("ic_" .. string.sub(id, 4), "charm", Wearables.byId[id].name, { gear = id }, {
-			parts = { [if k == 1 then "sea_glass" else "heartstone"] = 10, thread = 8, focus = 1 }, crystals = { { "any", 5, 6 } }, money = math.max(1, math.floor(Wearables.worth(id) * 0.3 + 0.5)),
+			parts = { [PART[isle]] = 10, thread = 8, focus = 1 }, crystals = { { "any", 5, 6 } }, money = math.max(1, math.floor(Wearables.worth(id) * 0.3 + 0.5)),
 		}, {}))
 	end
 end

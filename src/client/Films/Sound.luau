@@ -1,8 +1,12 @@
 --[[
 	WHAT THE FILMS SOUND LIKE IN THE GAME (client/Films): the game's own sounds (client/WorldSfx, AbilitySfx) on the
 	films' own beats. client/Cinematics.film plays them. The films in a place of their own are silent.
+		Sound.open(film, length)    it begins: what lies under it, the music made ready
 		Sound.beat(film, beat)      one beat, where the camera is
-	A beat: a list of { name, volume, pitch, later? }.
+		Sound.close(film, skipped)
+	A beat: a list of { name, volume, pitch, later? }. UNDER: from that beat on these ambiences lie under the film.
+	RISE: a recording that ends exactly so many seconds after the beat. SONG: the music starts with that beat and
+	its biggest part begins so many seconds later.
 ]]
 local Workspace = game:GetService("Workspace")
 local Sound = {}
@@ -49,8 +53,90 @@ Sound.OF = {
 		calm = { { "water.flow", 0.35, 0.9 }, { "wind.big", 0.3, 0.9 } },
 	},
 }
+Sound.UNDER = {
+	sixwings = {
+		start = { { "amb.wind", 0.55, 0.9 } },
+		jump = { { "amb.wind", 0.9, 1.1 } },
+		sprout = { { "amb.wind", 0.9, 1.1 }, { "amb.choir", 0.45, 1 } },
+		crash = { { "amb.wind", 0.35, 0.85 } },
+		sand = { { "amb.wind", 0.35, 0.85 }, { "amb.desert", 1, 1 } },
+		water = { { "amb.wind", 0.35, 0.85 }, { "amb.water.lap", 1.2, 0.85 } },
+		ice = { { "amb.wind.cold", 0.7, 1 }, { "amb.ice", 1.2, 1 } },
+		fire = { { "amb.lava", 1, 1 }, { "amb.fire", 0.9, 0.9 } },
+		leaf = { { "amb.wind", 0.35, 1 }, { "amb.forest", 1.1, 1 } },
+		stone = { { "amb.wind", 0.35, 0.85 }, { "amb.cave", 1, 0.85 } },
+		close = { { "amb.hum", 0.9, 0.7 }, { "amb.choir", 0.8, 0.9 } },
+		burst = { { "amb.choir", 1.2, 1 }, { "amb.space", 0.7, 1 } },
+		sweep = { { "amb.choir", 1, 1 }, { "amb.wind", 0.9, 1 } },
+		land = { { "amb.wind", 0.6, 0.9 } },
+	},
+	volcano = {
+		start = { { "amb.water.lap", 0.7, 0.95 }, { "amb.wind", 0.3, 0.9 } },
+		crack = { { "amb.water.lap", 0.7, 0.8 }, { "amb.hum", 0.8, 0.6 } },
+		boil = { { "amb.water.lap", 1, 0.7 }, { "amb.lava", 0.7, 0.8 } },
+		burst = { { "amb.lava", 1, 0.85 }, { "amb.water.lap", 1, 0.7 } },
+		hush = { { "amb.lava", 0.3, 0.7 }, { "amb.wind", 0.25, 0.7 } },
+		erupt = { { "amb.lava", 1.2, 0.9 }, { "amb.thunder", 1, 0.9 }, { "amb.fire", 0.9, 0.8 } },
+		stone = { { "amb.wind", 0.8, 0.8 }, { "amb.fire", 0.4, 0.8 } },
+		calm = { { "amb.water.lap", 0.8, 0.95 }, { "amb.wind", 0.4, 0.9 } },
+	},
+}
+Sound.RISE = {
+	sixwings = { dive = { 0.85, volume = 0.6 }, close = { 1.2, volume = 0.8 } },
+	volcano = { boil = { 0.8, volume = 0.6 }, hush = { 1, volume = 0.8 } },
+}
+Sound.SONG = {
+	sixwings = { cue = "archMode", at = "sprout", lands = 11.2 }, -- (the burst: the mode plays on with it)
+	volcano = { cue = "worldBoss", at = "crack", lands = 5.5 }, -- (the eruption)
+}
 local G: any = nil
+local function near(name: string): any
+	local ok, m = pcall(function()
+		return require(script.Parent.Parent:WaitForChild(name)) :: any
+	end)
+	return if ok then m else nil
+end
+local begun = false
+function Sound.open(film: string, length: number)
+	local Scene, Music = near("SceneSfx"), near("Music")
+	begun = true
+	if Scene then
+		pcall(Scene.open, { kind = "film", length = length }, { film = film, floor = Sound.UNDER[film].start })
+	end
+	if Music and Sound.SONG[film] then
+		pcall(Music.prepare, Sound.SONG[film].cue)
+	end
+	Sound.beat(film, "start")
+end
+function Sound.close(film: string, skipped: boolean?)
+	if not begun then
+		return -- (it never came up)
+	end
+	local Scene, Music = near("SceneSfx"), near("Music")
+	if Scene then
+		pcall(Scene.close, skipped)
+	end
+	-- (the music goes on for a breath: whatever comes next may take it over)
+	if Music and Sound.SONG[film] then
+		pcall(Music.moment, Sound.SONG[film].cue, 3)
+	end
+	begun = false
+end
 function Sound.beat(film: string, beat: string)
+	local Scene = near("SceneSfx")
+	local under, rise, song = Sound.UNDER[film] and Sound.UNDER[film][beat], Sound.RISE[film] and Sound.RISE[film][beat], Sound.SONG[film]
+	if Scene and under and beat ~= "start" then
+		pcall(Scene.floor, under, if beat == "burst" or beat == "erupt" or beat == "crash" then 0.12 else 0.45)
+	end
+	if Scene and rise then
+		pcall(Scene.rise, rise[1], { volume = rise.volume })
+	end
+	if song and song.at == beat then
+		local Music = near("Music")
+		if Music then
+			pcall(Music.build, song.cue, song.lands, 30)
+		end
+	end
 	local list = Sound.OF[film] and Sound.OF[film][beat]
 	if not list then
 		return

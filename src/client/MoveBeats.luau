@@ -269,7 +269,7 @@ end
 
 -- ── where it lands ──
 -- (the mark a move of each element leaves at the moment it lands: client/BlowFx.SHAPE)
-local MARK = { steel = "cut", fire = "flame", storm = "spark", frost = "shards", crystal = "shards", void = "collapse", light = "ray", earth = "blunt", poison = "splash", water = "splash", wind = "swirl", life = "petals", mana = "star", sound = "rings" }
+local MARK = { grave = "shards", steel = "cut", fire = "flame", storm = "spark", frost = "shards", crystal = "shards", void = "collapse", light = "ray", earth = "blunt", poison = "splash", water = "splash", wind = "swirl", life = "petals", mana = "star", sound = "rings" }
 local SWIFT = { steel = true, storm = true, sound = true }
 local KIND = { steel = "cut", storm = "bolt", void = "bolt", light = "bolt", mana = "bolt", sound = "bolt" }
 function MoveBeats.hit(M: any, at: Vector3, o: any?): boolean
@@ -347,7 +347,7 @@ function MoveBeats.hit(M: any, at: Vector3, o: any?): boolean
 end
 
 -- ── a zone's floor ──
-local FLOOR = { fire = "scorch", frost = "crack", crystal = "crack", storm = "arc", void = "vortex", light = "magic_circle", poison = "ring_soft", earth = "fissure", water = "ring_soft", wind = "swirl", steel = "shockring", life = "glyph_ring", mana = "glyph_ring", sound = "shockring" }
+local FLOOR = { grave = "fissure", fire = "scorch", frost = "crack", crystal = "crack", storm = "arc", void = "vortex", light = "magic_circle", poison = "ring_soft", earth = "fissure", water = "ring_soft", wind = "swirl", steel = "shockring", life = "glyph_ring", mana = "glyph_ring", sound = "shockring" }
 local TURN = { void = 60, light = 14, wind = 160, life = 18, mana = 22 }
 function MoveBeats.floor(M: any, at: Vector3, r0: number, r1: number, t0: number, life: number, alpha: number?): boolean
 	local tex = FLOOR[M.style] or "shockring"
@@ -428,7 +428,7 @@ end
 local function record(color: Color3, floorY: number, style: string, tier: number): any
 	return { pal = { core = color, glow = WHITE:Lerp(color, 0.45), dark = color:Lerp(BLACK, 0.7) }, tier = tier, s = 1.5, q = if low() then 0.45 else 1, floor = floorY, style = style }
 end
-local STYLE_OF = { fire = "fire", frost = "frost", lightning = "storm", wind = "wind", earth = "earth", water = "water", holy = "light", void = "void", venom = "poison", life = "life", mana = "mana", sound = "sound" }
+local STYLE_OF = { grave = "grave", fire = "fire", frost = "frost", lightning = "storm", wind = "wind", earth = "earth", water = "water", holy = "light", void = "void", venom = "poison", life = "life", mana = "mana", sound = "sound" }
 -- A HUNTER RISES (a rank, an awakening, a class upgrade): everything round their feet drawn in
 -- for `wait` seconds, then out: a star over them, lines of light each their own height, two rings,
 -- the floor split. feet: on the floor. o: { color, element, tier (1..6), wait }

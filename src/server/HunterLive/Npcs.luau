@@ -1160,6 +1160,14 @@ function Npcs.responder(kind: string, at: Vector3, face: Vector3, look: any?, cl
 	root.CFrame = CFrame.lookAt(here, Vector3.new(face.X, here.Y, face.Z))
 	local hum = model:FindFirstChildOfClass("Humanoid") :: Humanoid
 	hum.WalkSpeed = if kind == "hunter" then 20 else 12
+	if kind == "hunter" and Npcs.solid then
+		-- (those a Gravecaller raised walk through them, as through a player: Hunter/Steady, Risen)
+		for _, d in model:GetChildren() do
+			if d:IsA("BasePart") and d.CanCollide then
+				d.CollisionGroup = Npcs.solid
+			end
+		end
+	end
 	hum.MaxHealth = if kind == "hunter" then 600 else 100
 	hum.Health = hum.MaxHealth
 	animate(model, "idle")
@@ -1404,6 +1412,19 @@ function Npcs.removeMonster(m: any)
 	end
 end
 
+-- whoever fights beside the Hunters in a Gate: its NPC party, and those a Gravecaller raised (`leads`: only
+-- the one of each that a boss would turn to)
+function Npcs.beside(inst: any, leads: boolean?): { any }
+	local more = if Npcs.risen then Npcs.risen.inside(inst.id, leads) else nil
+	if not more or #more == 0 then
+		return inst.allies or {}
+	end
+	for _, r in inst.allies or {} do
+		table.insert(more, r)
+	end
+	return more
+end
+
 -- the live FX channel (Remotes.HunterLive, created by the director before the city is built)
 local fxEvent: RemoteEvent? = nil
 local function fireFx(data: any)
@@ -1450,6 +1471,12 @@ function Npcs.targetsNear(pos: Vector3, radius: number): { any }
 		local cr = c.model and c.model.PrimaryPart
 		if cr and c.state ~= "down" and c.state ~= "shelter" and (cr.CFrame.Position - pos).Magnitude <= radius then
 			table.insert(out, { kind = "civilian", victim = c, pos = cr.CFrame.Position })
+		end
+	end
+	-- (and whoever a Gravecaller raised: server/HunterLive/Risen)
+	if Npcs.risen then
+		for _, v in Npcs.risen.near(pos, radius) do
+			table.insert(out, v)
 		end
 	end
 	return out

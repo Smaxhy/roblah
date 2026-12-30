@@ -130,8 +130,9 @@ def clib():
     here = os.path.dirname(os.path.abspath(__file__))
     so, src = os.path.join(here, "..", "out", "raster.so"), os.path.join(here, "raster.c")
     if not os.path.exists(so) or os.path.getmtime(so) < os.path.getmtime(src):
-        subprocess.check_call(["gcc", "-O3", "-march=native", "-ffast-math", "-shared", "-fPIC", "-o", so + ".new", src, "-lm"])
-        os.replace(so + ".new", so)
+        mine = ".new%d" % os.getpid()  # (each worker its own: they all come here at once)
+        subprocess.check_call(["gcc", "-O3", "-march=native", "-ffast-math", "-shared", "-fPIC", "-o", so + mine, src, "-lm"])
+        os.replace(so + mine, so)
     return ctypes.CDLL(so)
 
 

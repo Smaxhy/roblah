@@ -1389,8 +1389,8 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
 	if not root then
 		return
 	end
-	if now < (m.busyUntil or 0) then
-		return -- mid-special: let it play out
+	if now < (m.busyUntil or 0) or m.byHand then
+		return -- mid-special: let it play out (byHand: everything it does is started by its own fight, HunterLive/IslandDrum)
 	end
 	if m.footing and pos then
 		-- (its middle hangs high over the floor: how far off you are is measured along it)

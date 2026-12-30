@@ -8,6 +8,7 @@
 	C:p(f, s, u)       a point: f toward you, s to the side, u up, all in heights of the boss
 	C:spot(name)       a named spot of its room (server/HunterLive: Landmarks.stage), or nil
 	C:shot(seconds, from, to, at, at2, o)         the camera, in order (o: ease, fov, roll, blur, dof, keep)
+	C:outside(shot)                               that shot is never taken from inside its body (client/LastBlow asks for each)
 	C:move(t0, t1, CFrame, ease)                  its whole body goes there (from where it stands; feet down)
 	C:pose(t0, t1, { Torso = CFrame, ... }, ease) its limbs go there, over its own idling
 	C:still(t0, t1)                               its own idling stops (a statue, a sleeper)
@@ -209,6 +210,9 @@ function Stage:shot(dur: number, from: Vector3, to: Vector3, at: Vector3, at2: V
 	-- (a step up in the floor: a low lens stands on it, never in it)
 	eye0, eye1 = self:above(eye0), self:above(eye1)
 	self.P:shot(dur, self.api.MOVES.dolly(eye0, eye1, at, at2 or at), { ease = o.ease or "smooth", fov = o.fov, roll = o.roll, blur = o.blur, dof = o.dof, collide = false })
+	-- (where it was meant to be, before any wall: see Stage:outside)
+	local made = self.P.shots[#self.P.shots]
+	made.want = { move = made.move, from = from, to = to, at = at, at2 = at2 or at }
 	self.t += dur
 	self.lastEye, self.lastAt, self.lastFov = eye1, at2 or at, o.fov and (o.fov[2] or o.fov[1]) or 60
 	return self
@@ -252,6 +256,165 @@ function Stage:between(eye: Vector3, at: Vector3, near: number): number
 		end
 	end
 	return score
+end
+-- all there is of it, for measuring only. (MKShown: a block out of sight while its shape comes, Hunter/MonsterKit: it is
+-- there all the same)
+function Stage:bulk(): { BasePart }
+	if not self.bulkParts then
+		self.bulkParts = {}
+		for _, q in self.model:GetDescendants() do
+			if q:IsA("BasePart") and math.min(q.Transparency, tonumber(q:GetAttribute("MKShown")) or 1) < 0.95 then
+				table.insert(self.bulkParts, q)
+			end
+		end
+	end
+	return self.bulkParts
+end
+-- is a lens there inside a piece of it (2), or is one right before the glass (1)? `grown`: how near is too near
+function Stage:within(eye: Vector3, at: Vector3?, grown: number, reach: number?): (number, number)
+	local way = if at then at - eye else Vector3.zero
+	local near = math.min(reach or 5, way.Magnitude * 0.4)
+	local ahead = if at and near > 0.1 then way.Unit * near else nil
+	local least, worst, out = self.H * 0.05, 0, 0
+	-- (the way out of it: away from its own middle, on the level)
+	local off = (eye - self.foot) * V(1, 0, 1)
+	local away = if off.Magnitude > 0.5 then off.Unit else self.front
+	for _, q in self:bulk() do
+		local size = q.Size
+		local long = size.Magnitude
+		if long > least and (q.CFrame.Position - eye).Magnitude < long * 0.5 + near + grown * 2 then
+			local o = q.CFrame:PointToObjectSpace(eye)
+			local hx, hy, hz = size.X * 0.5 + grown, size.Y * 0.5 + grown, size.Z * 0.5 + grown
+			if math.abs(o.X) < hx and math.abs(o.Y) < hy and math.abs(o.Z) < hz then
+				local w = q.CFrame:VectorToObjectSpace(away)
+				local k = math.huge
+				for _, ax in { { o.X, w.X, hx }, { o.Y, w.Y, hy }, { o.Z, w.Z, hz } } do
+					if math.abs(ax[2]) > 1e-4 then
+						k = math.min(k, ((if ax[2] > 0 then ax[3] else -ax[3]) - ax[1]) / ax[2])
+					end
+				end
+				worst, out = 2, math.max(out, k)
+			elseif ahead and worst == 0 then
+				local w = q.CFrame:VectorToObjectSpace(ahead)
+				local lo, hi = 0, 1
+				for _, ax in { { o.X, w.X, hx }, { o.Y, w.Y, hy }, { o.Z, w.Z, hz } } do
+					if math.abs(ax[2]) < 1e-5 then
+						hi = if math.abs(ax[1]) > ax[3] then -1 else hi
+					else
+						local t1, t2 = (-ax[3] - ax[1]) / ax[2], (ax[3] - ax[1]) / ax[2]
+						lo, hi = math.max(lo, math.min(t1, t2)), math.min(hi, math.max(t1, t2))
+					end
+				end
+				if hi > lo then
+					worst = 1
+				end
+			end
+		end
+	end
+	return worst, out
+end
+-- how far its body reaches from its middle, that way
+function Stage:span(way: Vector3): number
+	local far, least = 0, self.H * 0.05
+	for _, q in self:bulk() do
+		local size, cf = q.Size, q.CFrame
+		if size.Magnitude > least then
+			local half = math.abs(cf.RightVector:Dot(way)) * size.X + math.abs(cf.UpVector:Dot(way)) * size.Y + math.abs(cf.LookVector:Dot(way)) * size.Z
+			far = math.max(far, (cf.Position - self.foot):Dot(way) + half * 0.5)
+		end
+	end
+	return far
+end
+-- NO PICTURE FROM INSIDE IT. A shot is worked out from how tall and how wide a boss is; a wing thrown wide, a shield
+-- like a door or a pillar at its back (it pulls the lens in) can still leave the lens in the middle of it. As the shot
+-- begins, with the body as it stands then: if either end or its middle is in a piece of it, the whole shot is turned
+-- round what it looks at, or taken from farther off, till it is clear. Then, whatever it does, the lens is let out
+local TURNS = { 20, -20, 40, -40, 62, -62, 88, -88, 116, -116, 150, -150 }
+function Stage:outside(shot: any)
+	local was, want = shot.move, shot.want
+	want = if want and want.move == was then want else nil
+	local deg, far = 0, 1
+	local chosen, let, over = false, 0, nil :: number?
+	local function place(k: number, turn: number, more: number): (Vector3, Vector3, number)
+		if turn == 0 and more == 1 then
+			local e, a = was(k)
+			local meant = if want then (want.from:Lerp(want.to, k) - a).Magnitude else (e - a).Magnitude
+			return e, a, 1 - math.clamp((e - a).Magnitude / math.max(1, meant), 0, 1)
+		end
+		local e, a
+		if want then
+			e, a = want.from:Lerp(want.to, k), want.at:Lerp(want.at2, k)
+		else
+			e, a = was(k)
+		end
+		local d = CFrame.fromAxisAngle(UP, math.rad(turn)):VectorToWorldSpace(e - a) * more
+		local to = V(a.X + d.X, math.max(a.Y + d.Y, self.floor + 0.8), a.Z + d.Z)
+		local got = self:above(self.api.clearEye(a, to, self.P.ignore))
+		return got, a, 1 - math.clamp((got - a).Magnitude / math.max(1, d.Magnitude), 0, 1)
+	end
+	local function bad(turn: number, more: number): number
+		local n = 0
+		for _, k in { 0, 0.3, 0.55, 0.8, 1 } do
+			local e, a, pulled = place(k, turn, more)
+			local w = self:within(e, a, 0.9)
+			n += (if w == 2 then 10 elseif w == 1 then 4 else 0) + pulled * 2
+		end
+		return n
+	end
+	shot.move = function(k: number)
+		if not chosen then
+			chosen = true
+			-- (one that is fine as it was meant stays so: riding the arrow in ends close to its chest, and turned
+			-- away from there it ended behind an arm)
+			local fine = true
+			for i = 0, 12 do
+				-- (and not pulled in by something solid: so close it sees nothing but a chest)
+				local e, a, pulled = place(i / 12, 0, 1)
+				fine = fine and pulled < 0.35 and self:within(e, a, 0.3, 3.2) == 0
+			end
+			local least = if fine then 0 else bad(0, 1)
+			if least >= 4 then
+				for _, more in { 1, 1.35 } do
+					for i, turn in TURNS do
+						local n = bad(turn, more) + i * 0.08 + (more - 1)
+						if n < least then
+							deg, far, least = turn, more, n
+						end
+					end
+					if least < 3 then
+						break
+					end
+				end
+			end
+		end
+		local e, a = place(k, deg, far)
+		-- (and if it leans into the lens, or an arm comes by)
+		local need, at = 0, e
+		local off = (e - self.foot) * V(1, 0, 1)
+		local away = if off.Magnitude > 0.5 then off.Unit else self.front
+		for _ = 1, 4 do
+			local w, out = self:within(at, nil, 0.5)
+			if w < 2 then
+				break
+			end
+			need += out + 0.05
+			at = e + away * need
+		end
+		-- (or falls right before it: over it, then)
+		local rise = if self:within(at, a, 0.7) > 0 then self.H * 0.4 else 0
+		-- (its first picture is up there at once: an arm was right before the glass in it)
+		local had = over or rise
+		local up = had + (rise - had) * (if rise > had then 0.45 else 0.2)
+		over = up
+		let = if need > let then need else let + (need - let) * 0.12
+		if let > 0.05 then
+			e = self:above(e + away * math.max(0, math.min(let, self.api.probe(e, away, let + 1, self.P.ignore) - 1)))
+		end
+		if up > 0.05 then
+			e += UP * math.max(0, math.min(up, self.api.probe(e, UP, up + 1, self.P.ignore) - 1))
+		end
+		return e, a
+	end
 end
 -- where to stand to see `at` from `dist` away and `up` over it: of these angles off its front (degrees,
 -- + to its side), the first with nothing in the way, or the one with the least
@@ -855,6 +1018,7 @@ end
 -- (a blow's broken floor and its spikes stay round its feet: at a skill's full reach they stood up
 -- between a low camera and the boss, big dark blocks and nothing else)
 function Stage:fx(name: string, ...: any): any
+	self.api.call("SceneSfx", "fx", name, ...)
 	if Pieces and self.look then
 		if name == "blow" then
 			local at, weight, o = ...
@@ -911,6 +1075,7 @@ function Stage:roar(k: number?)
 		m:SetAttribute("Casting", "roar")
 	end)
 	self.api.call("MonsterAnim", "voice", m, "roar", { volume = k or 1.4 })
+	self.api.call("SceneSfx", "heard")
 	task.delay(1.1, function()
 		self:hush()
 	end)
@@ -1042,6 +1207,7 @@ function Stage:late(dt: number)
 	end
 	local first = self.many == nil
 	self.many = many
+	self.bulkParts = nil
 	if first or not self.skinParts then
 		return
 	end
@@ -1421,6 +1587,7 @@ function Stage:finish(t: number, o: any?)
 		end)
 		self:frame(name, { what = "whole", yaw = 32, up = -0.34 - lift / self.H * 0.5, fill = 0.8, off = 0.42 }, { what = "whole", up = -0.3 - lift / self.H * 0.5, fill = 0.88, off = 0.4 }, { ease = "outExpo", fov = { 52, 48 }, roll = { 3, 0 } })
 	end
+	P.hit = named
 	P:at(named, function()
 		api.card(self.info.card)
 		api.call("UiSounds", "play", "bossStart")

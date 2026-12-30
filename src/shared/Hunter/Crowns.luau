@@ -1,11 +1,11 @@
 --[[
-	THE THREE MONARCHS OF A CLASS, side by side (UI/CrownCards draws them; the class page and the
+	THE MONARCHS OF A CLASS, side by side (UI/CrownCards draws them; the class page and the
 	"choose your subclass" step show them): what each one is played like, in one sentence.
 
-		Crowns.of(class) -> { { id, name, title, way, plays, ultimate, does, needs, color, node } x3 }
+		Crowns.of(class) -> { { id, name, title, way, plays, ultimate, does, needs, color, node } } (one a subclass)
 		Crowns.rows[subclass id] = { way, plays }
 
-	The three of a class never play alike: each holds a thing of its own (Hunter/Reign), and no two
+	Those of a class never play alike: each holds a thing of its own (Hunter/Reign), and no two
 	ask the same of your hands. The words here say which.
 ]]
 local Crowns = {}
@@ -15,10 +15,11 @@ local rows: { [string]: { way: string, plays: string } } = {
 	blade_master = { way = "Set a trap", plays = "Leave swords standing around a foe, then call them all home through it." },
 	iron_breaker = { way = "Hold the heat", plays = "Every blow heats you up: stay hot for hammer blows, and never let it boil over." },
 	wildheart = { way = "Stay fed", plays = "Blows feed you until you pounce, and at the top you turn into a beast that must keep eating." },
-	-- mage: draw, join, herd
+	-- mage: draw, join, herd, raise
 	arcanist = { way = "Draw a shape", plays = "Set stars on the ground, get your foes inside the shape, then close it." },
 	tempest_weaver = { way = "Join two charges", plays = "Put a plus on one foe and a minus on another, then let lightning run between them." },
 	emberwright = { way = "Herd your fires", plays = "Your fires walk by themselves: let them meet and grow, and don't stand in them." },
+	gravecaller = { way = "Raise what you beat", plays = "Every foe you put down gets up and fights for you: fill your army, point it at one of them, and spend your candles." },
 	-- assassin: silence, order, patience
 	phantom = { way = "Strike, then hush", plays = "Go quiet between blows, and the first one out of the silence cuts twice." },
 	venom_dancer = { way = "Mix the vials", plays = "Each string leaves another venom: mix two different ones, and never pour the same one twice." },

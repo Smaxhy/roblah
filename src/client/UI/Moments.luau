@@ -298,6 +298,7 @@ run = function(m: any)
 		nextUp()
 		return
 	end
+	Notices.aside() -- (a card that is up lay right over the badge: it comes back after)
 	local stage = Moments.build(m.layer, m.o)
 	m.stage = stage
 	showing = m

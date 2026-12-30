@@ -25,7 +25,7 @@ A short map of what exists now. The sections below go deeper. What the owner ask
 | System | What it is | Where | Check |
 |---|---|---|---|
 | Ways a move plays | over a hundred kinds of behaviour, each with its forms, its own look and its own sounds; no two moves of a kit alike | `Hunter/MovePlay.luau`, `MovePlays.luau`, `Plays*.luau`, `server/HunterLive/Plays*.luau`, `client/PlayFx*.luau`, `PlayVoices.luau` | `move_play_check`, `play_fx_check` |
-| Monarchs | three for each class, with moves, forms, auras and outfits | `Hunter/Reigns*.luau`, `server/HunterLive/Reigns/` | `monarch_check`, `monarch_outfit_check` |
+| Monarchs | three for each class and a fourth for the Mage (section 34), with moves, forms, auras and outfits | `Hunter/Reigns*.luau`, `server/HunterLive/Reigns/` | `monarch_check`, `monarch_outfit_check` |
 | Monarch Invasion | a world event: warning, torn sky, waves, a towering Monarch, the ten seconds. Once an hour on every server; also from the mod menu (City) | `Hunter/Invasion/`, `server/HunterLive/Invasion/`, `client/Invasion/`, `docs/MONARCH_INVASION.md` | `invasion_check` |
 | Bosses at the top | they learn, each has a trick of its own, an attack of its own, a last tenth (section 31) | `server/HunterLive/BossRules.luau`, `BossRuleBook.luau`, `BossMoves.luau` | `boss_rules_check` |
 | The endgame's story | the Monarchs against the Measure; act 1 of 5 is in (section 32, plan: `docs/ENDGAME_ARCS.md`) | `Games/BitLeveling/MeasureArc.luau`, `server/HunterLive/Measure/` | `measure_act1_check` |
@@ -49,7 +49,7 @@ A short map of what exists now. The sections below go deeper. What the owner ask
 | Hunts and work | the Association's missions and exams, sponsors, a hired Hunter, the Big Hunt, Red Gates (about 1 live Gate in 50) | `Games/BitLeveling/HunterWork.luau`, `server/HunterLive/Hunts.luau`, `Missions.luau`, `WorkKit.luau`, `client/WorkBoards.luau` | `big_hunt_check`, `red_gate_check`, `missions_check` |
 | Travel | the taxi, the City Line and the Ferry Harbour in the city; other cities by the travel desk; the arc islands only by relief boat | `server/HunterLive/Travel.luau`, `WorldTravel.luau`, `IslandHarbor.luau` | `travel_check`, `world_travel_check` |
 | With friends | WITH FRIENDS on the title, or Friends in the city: ask, they say yes, PLAY TOGETHER moves everyone to a server of their own (`server/FriendServers`, a reserved server; the save is let go first and opened again if it fails, `server/SaveMoves`). Alone you are on a public server. Rankings, guild wars' week, island records, the auction and big news are the same on every server (`server/Worldwide`, failed writes in `server/Outbox`). Teleports only work in the published game: what to turn on and a five-step test are in [`FRIENDS.md`](FRIENDS.md). `tests/friends_server_check`, `tests/friends_live_check` |
-| Arcs | the two island arcs (Saltwind, Jeju: section "The island arcs") and the Old Crowns invasion | `server/HunterLive/IslandArcs.luau`, `IslandOps.luau`, `SaltwindIsland.luau`, `Jeju.luau`, data in `Games/BitLeveling/IslandArcs.luau`; `Arcs.luau`, `HunterWork.luau` | `island_arcs_check`, `island_ground_check`, `island_seat_check`, `arcs_check`, `arcs_live_check`, `arc_stages_check` |
+| Arcs | the three island arcs (Saltwind, Jeju, Kettlehorn: section "The island arcs") and the Old Crowns invasion | `server/HunterLive/IslandArcs.luau`, `IslandOps.luau`, `SaltwindIsland.luau`, `Jeju.luau`, data in `Games/BitLeveling/IslandArcs.luau`; `Arcs.luau`, `HunterWork.luau` | `island_arcs_check`, `island_ground_check`, `island_seat_check`, `arcs_check`, `arcs_live_check`, `arc_stages_check` |
 | Guild wars | a player guild against an NPC guild or another player guild: three points, waves, the master, peace terms. **A recruit won in a war is a real NPC ally** (`life.gw.roster`, two walk into your raids: `Dungeon.bringRecruits`). **A defending player guild's points are guarded by NPC Hunters** (`GW.guardPlan`). An NPC guild fights with its real people, in uniform and by name, its master last | `Games/BitLeveling/GuildWars.luau`, `GuildPeople.luau`, `server/HunterLive/GuildWars.luau`, `GuildFolk.luau`, `client/UI/GuildWar.luau` | `guild_war_check`, `who_comes_check` |
 | Skill filter | one rule for every list of moves and stars: only what fits your class, subclass, weapon and schools. **Every Fighter and Tanker weapon has an art group now** (Axe Arts, Hammer Arts beside Sword, Spear, Fist, Shield) | `Hunter/SkillFilter.luau`, `Hunter/Abilities.luau` (`Abilities.ARTS`) | `skill_filter_check` |
 | Damage and balance | **one damage model**: six groups that add inside and meet once, soft caps, a ceiling a blow by rank, armour as points, monsters set against a typical Hunter and fixed by the Gate's rank, kind, difficulty and how many opened the room, never by how strong they are. Never multiply damage elsewhere: add to a group | `Hunter/Scaling.luau`, `server/HunterLive/Power.luau`, `HunterPressure.luau`; every table in [`BALANCE.md`](BALANCE.md) | `scaling_check` |
@@ -1410,7 +1410,7 @@ two with SS+) and two more for each Monarch: 12 of its own, 6 S+, 6 SS+, 10 SSS+
 **The tree screen** (`client/UI/ProgressionPanel.luau`): only the Gate's sky, your class's and
 your subclass's tree are drawn. Points to spend, big. PICK NEXT (one line, one button). Three
 chips: GATE, your class, your SUBCLASS. Before a subclass is chosen, SUBCLASS (and PICK NEXT at
-Level 12 with 4 points) opens CHOOSE YOUR SUBCLASS: the three side by side with their branches,
+Level 12 with 4 points) opens CHOOSE YOUR SUBCLASS: the three (a Mage: four, two and two) side by side with their branches,
 first moves and where they end; CHOOSE asks twice. A gold line shows the way to the next
 keystone (`SkillFilter.pathTo`), and the card says how many stars and points it is. Type chips
 (ALL, ATTACK, DEFENCE, MOVE, ULTI) and a search box dim what doesn't match and list what's left
@@ -1649,18 +1649,18 @@ night and in a crypt (`WorldMoods` `exposure`, `ambient`), haze on the mountains
 the near ring should be clear, the far one pale), bloom on signs (`bloom`), lamp pools on Low graphics
 (`lamp`, `lampRange`), and that Lighting.Technology is ShadowMap or Future.
 
-## 17. The island arcs (Saltwind and Jeju)
+## 17. The island arcs (Saltwind, Jeju and Kettlehorn)
 
 The islands are **not** places to travel to. They exist only while their arc runs.
 
-- **When**: `Games/BitLeveling/IslandArcs.luau`, `CLOCK.period`: one arc every 6 h 15 min, the two islands in
-  turn (each every 12 h 30 min). Counted from the UTC time, so every server says the same; nothing rolled. The
+- **When**: `Games/BitLeveling/IslandArcs.luau`, `CLOCK.period`: one arc every 6 h 15 min, the three islands in
+  turn (each every 18 h 45 min). Counted from the UTC time, so every server says the same; nothing rolled. The
   start moves on an hour a day, so in 25 days each island has come at every hour. An hour before (`CLOCK.signs`)
   every travel desk's board and the harbour's count it down, and the relief force's stores pile up on the deck.
   The city hears of an arc twice: the news half an hour before, and one offer when the boats leave (`R.offer`; it
   waits for the end of a fight, and a no stands for the whole arc). `D.at(now)` says which phase it is; `D.nextOf`, `D.whenWords` give the
   next one in words. Config: `hunterLive.arcs.clock` (period, lengths, or `slots`, a weekly list), `hunterLive.arcs.islands = false` to
-  keep both shut.
+  keep them shut.
 - **The hour**: 30 min before, the Ferry Harbour fills (`IslandHarbor.luau`, on the river at the west end of
   Harbor Yards), the news says why, a countdown runs (`client/ArcCalendar.luau`), and the island starts going up out at sea:
   `pacer` in `IslandArcs` gives it about a millisecond of work, then a rest of 0.12 s (4 ms every frame when a
@@ -1788,6 +1788,33 @@ JEJU has the same four parts with its own middle (an island's `story` says which
 - **Tests**: `island_jeju_check`, `island_grey_check`, `island_sixth_check [crew]`, `island_drake_check`, `ISLE=jeju lune run tests/saltwind_film_check [film | world]`.
   **Pictures**: `ISLE=jeju lune run tools/bench/isle_film -- <outdir> crossing|grey|stair|home|away [seconds]`. The test server's own host counts as
   one of the 16 a server holds, so a test can bring 15 more.
+
+KETTLEHORN, the lava arc (24 to 29 December; the plan with every name: `docs/LAVA_ARC.md`), is a third island with the same four parts, and a place
+to go to on any quiet day. Its data: `Games/BitLeveling/KettlehornArc` (tasks, bosses, loot, `K.DAY`), `KettlehornStory` (people, acts, words, `bellows`),
+`LavaRules` (the clock of the lava, one table for server and client).
+
+- **The land**: `HunterLive/Kettlehorn` (blocks to stand on; crater, seals, places), and over it on each device the shaped skin of basalt and crust
+  (`Hunter/KettleSkin`, `LavaSkin`) and the lava itself (`client/LavaWorld`, `LavaKettle`): meshes in three depths of heat with a dark crust that drifts, never one glowing sheet.
+- **The lava breathes** (`IslandLava`, `client/LavaGauge`): a clock of 60 seconds from the root's `LavaT0` and `LavaPace`; both sides work out the same level, so nothing is sent.
+  Bombs with a mark, the Skillet's plates, the jets of the Whistles, ash clouds that hide what is in them, and cold moves that turn lava to rock for a while.
+- **The kettlekin** (`Hunter/LavaKin`, bodies from `tools/blender/mk_lava.py` in `Hunter/LavaPack`): twelve kinds, two guardians, two bosses. How they fight is in
+  `HunterLive/LavaKinWays`, their moves in `Hunter/LavaAttacks`, how they move in `client/LavaAnim`. `tests/kettle_check`, and they are in the monster checks.
+- **1 It rises** (IslandActs, `ride`): the relief boat on warm fog, then the great film ("volcano", `Film.GREAT`; without it the short scene). **2 The Long Beat** (`IslandDrum`):
+  after two tasks the sea draws back from Lowharbor, and the last drummer, Thrum, strikes to the song you hear; get his song right and he puts the sticks down.
+  **3 The eruption** (`IslandBlow`): the south face opens, two old ones hold the new way up, and rocks come down it. **4 Old Bellows** (`IslandBellows`).
+- **OLD BELLOWS** sits in a lake of lava, and the stones of his floor stand in it (`KettleFloor`; numbers in `LavaRules.HEXES`). He breathes in: ribs open, hit him. He breathes
+  out: the lake comes up, get on a high stone (each glows before it moves). Three valves run him out of breath. Part two: stones sink for good. Three: he stands up, stones crack
+  under you. Four: he climbs out over the rim, and the lake comes up after him. One breath can cost him only so much (`most`), so nobody burns him down between two breaths.
+  How strong: `Scaling.BELLOWS` on a quiet day, `Scaling.ISLAND` and the boss row's `times` in the arc. `tests/bellows_check [show] [only=name] [seeds=n]` plays the whole fight
+  with bots of every rank on the live server; what came of it is in `docs/BALANCE.md`.
+- **A quiet day** (`IslandDay`, `IslandWild`): whoever comes the first time sees the volcano's film and wakes on the small rock it ends on, right before the frozen wave (**the Boilover**,
+  `Hunter/Boilover`: solid, a way through under it). Packs by place (beach weak, rim strong), black glass to break, and the drum in the crater: hold E, it says who is there, and he wakes.
+  The arena closes, then the drum rests. The first win of a day pays best. `tests/island_wild_check`, `tests/island_day_check`, `tests/boilover_check`.
+- **What it leaves**: `isle_kh` flags, a card a year later (`Events/Tale_Kettle`: every kettle in the street taps), a page in the Archive, the title Lullaby, the
+  **Lid Ring** (a small kettle with legs walks along and taps, `client/SmallPup`), six weapons, the Lowharbor Black Glass set, kettle glass for the Forge.
+- **Films**: `client/KettlehornFilm` (crossing, drum, eruption, wakes, rises, climbs, sleeps, home, away). `ISLE=kettlehorn lune run tests/saltwind_film_check [film]`;
+  pictures: `ISLE=kettlehorn lune run tools/bench/isle_film -- <outdir> <film> [seconds]`. The island: `tools/blender/island_shots.luau`, then `world_shots.py`.
+- **Mod menu**: "Kettlehorn" (the film, then the island / a quiet day / straight to Old Bellows / each act). `tests/island_menu_check kettlehorn`.
 
 ### How often the city speaks (24 December)
 
@@ -2247,7 +2274,7 @@ The owner: "Also z mode make it unlockable with a small quest".
 ### The Z modes: a suit and an aura for every form (29 December)
 
 The owner: "improve the modes right now z modes look bery mediocre".
-- **24 suits** (`form_<class>` for S to S++, `form_<monarch>` for the eighteen Monarchs), drawn in
+- **A suit each, 25 of them** (`form_<class>` for S to S++, `form_<monarch>` for each Monarch), drawn in
   `tools/blender/mk_fam_forms.py`, `mk_fam_forms2.py` and `mk_fam_forms3.py`, packed with the monsters
   (`MonsterPack`, `MonsterSolidPack`). Each upgrade adds pieces (`rank`), and MonsterKit's `body(..., rank)`
   builds only those. `MK_FORM_BODY=1` puts a dummy inside while you look at a design; never set it when packing.
@@ -2586,3 +2613,63 @@ To look at it: `mk_carnival.py sheet`, `tools/blender/carnival_poses.luau`, `too
 `tools/front/cine` with `last_guest`, `last_guest@phase:fans`, `last_guest@last:warrior`.
 Tests: `carnival_check` (bodies, attacks, items), `carnival_live_check` (drops on the live server), `carnival_boss_check`
 (`dungeon`, `mids`, `guest`).
+
+## 34. What you beat fights for you (the Gravecaller, the Mage's fourth subclass, 29 December)
+
+The owner: "work on other classes more canon like necromancy and it actually being useful and strong". So the
+old rule that nobody raises the dead is off for **one path of our own**. It is nobody else's: no name, title or
+line from any work, no black-and-purple soldiers. Theirs is bone, jade light (62, 222, 176) and a grave lantern.
+
+- **An echo.** A monster that falls within 75 studs of a Gravecaller leaves its echo where it fell: a cold
+  column of light, its own shape in it (14 s; a guardian's or a boss's 26 s). One key raises every echo within 62
+  studs, strongest first: **Y**, LT + left stick, or RAISE on a phone. Full? The weakest gives way to a clearly
+  better one, else the echo mends them.
+- **The army.** Each is that very monster: its body, its way of fighting, its own attacks (`Monsters`,
+  `MonsterAI.step`), darkened, with lit eyes. They go for what you strike, spread over the rest, hold what they
+  strike (3 s; a boss only by a great one, now and then), run at foes further off, take 30% of a blow meant for you while one is within 14
+  studs, and swing at up to two more foes (a great one four). They pass through you, each other and your friends (a
+  collision group of their own), follow through doors, come up beside you when they are left behind, and go into the
+  ground in the streets when there is no fight. At home, on a ride and in a duel they are not there.
+- **How many**: `Graves.CAP` by rank (2 to 6), +1, +2, +4 with S+, SS+, SSS+, +2 with the crown; 48 on a server.
+- **Great ones** (guardians, bosses): one beside you at a time. A raised one is **kept for good** in the BARROW
+  (3 to 6 places; the city menu, Gravecallers only): its name, what it was, how many have fallen to it (20, 80 and 250
+  make it Seasoned, Proven, Unforgotten: 6% better each). It falls: back in 45 s. No room: the new one walks with
+  you and each card says GIVE PLACE. Saved in the life's `hlProg.graves`, cleaned by `Graves.clean`.
+- **Never raised**: rivals, NPC Hunters, whatever was summoned, watchers, colossi, the endgame's own.
+- **Moves**: `Abilities_Subclass`, plays `Hunter/PlaysGrave` (rules) and `server/HunterLive/PlaysGrave`; drawn by
+  `client/PlayFxGrave` with `client/BoneKit` (ribs, hands, lanterns). With nobody to raise they call up nameless ones.
+- **The Monarch of the Restless Grave**: `Hunter/ReignsMore`, `Reigns/Grave` (THE VIGIL: a candle for each foe that
+  falls and each string's end; a heavy end blows them out and each is a blow by one of yours; while two burn nobody
+  stays down), `client/ReignLooks/Grave`. Form (Z) `form_grave`, its ultimate two great hands (`FormCrownFx`),
+  outfit `CrownSets` (its pieces: the late garment book, below), last blow `LastBlow.CROWNS.grave`. As a second crown
+  (`CrownPaths`) it is called Necromancer, and whoever wears it raises too.
+
+**A class can have any number of subclasses now**: everything loops over `Subclasses.byClass[class]`; the picking
+screen, the ladder and the class page lay out by `CrownCards.count`. Tests compare with the list, not with a number.
+
+**The late garment book**: `tools/blender/garb/p_late.py`, packed alone (`make.py --late`: `GarbPack/Late*`, then
+`tools/avatar/garb_wedges.py late` and `missing`), so one new outfit doesn't touch the 60 old pages.
+
+Tests: `necro_check` (rules, echoes, raising, the army, the great ones, the Vigil, every move, cost), on
+`tests/sub_rig` (a Hunter of any subclass on the live server, and bodies that walk). Pictures:
+`tools/vfx/raised_sheet` (echoes and the raised), `tools/vfx/grave_takes FILE [all] [crown]` then
+`tools/vfx/play_sheet`, states `barrow-full`, `combat-raised`, `progress-choose-four`. Numbers:
+`tools/bench/subclasses` (docs/BALANCE.md, "Each path").
+
+## 35. Each class does what it promises (29 December)
+
+The owner: "work on other classes more canon ... actually being useful and strong". Every path was measured on the live
+server (`tools/bench/subclasses`), then the weakest and dullest points were put right. Numbers: docs/BALANCE.md,
+"Each path".
+
+| Class | What it does now | Where |
+|---|---|---|
+| Fighter | **Fury**: each finished string, broken guard and blow taken is one more of it (5 at most, gone 6 s after the last): 4% harder and 2% less hurt for each. The line under the bars counts it, and says when a Follow Through is ready. | `ClassWays.of.fighter.v`: `fury...`; `Ways.luau`: `rouse`; both models in `scaling_check` and `class_trial_odds` |
+| Tanker | **What they strike comes for them** (4 s; a common foe leaves a friend who stands closer, unless another player holds it) and a guardian or a boss counts their blows two and a half times. Their raised guard takes 28% off what hits friends within 14 studs (was 17%). | `ClassWays.of.tanker.v`: `hold`, `threat`, `coverCut`; `Ways.luau`: `hold` |
+| Assassin | **They vanish**: an E or a dash through a blow, and the common foes after them go for where they stood for 1.2 s, backs turned. From behind a blow lands 60% harder (was 30%); their plain blows from the front do a tenth less. | `gone`; `Ways.luau`: `vanish`; `ROLE.backstab` in `HunterLive/init.luau` |
+| Mage | **A big spell changes the room**: at three threads the ground an R or an ultimate strikes stays charged for 6 s, in the spell's element: whoever stands on it is hurt each second and slowed. Two at most. | `field...`; `Ways.luau`: `charge`; `CombatFx.PROC.ground` |
+| Every path | Own moves come first on a bar nobody has set (`SkillKit.PATH`, `LEAD`), and are lifted so none is the worse choice (`Abilities.PATH_POWER`: the subclass's moves, its Monarch's; `PATH_REST`: a storm's and a fire's come back sooner). **No Monarch is weakened by it**, and one of no path (`MonarchMoves`, the Arch Monarch) is lifted as far as any crown, so they stand where they stood (`abilities_check`, `monarch_check`, `arch_check`). In the Arch Monarch's form a class with a small bar pays less MP (`Arch.FORM.costBy`): it is worth 1.5 to 1.8 times each class's own crown's a second. | `Abilities.resolveBar`, `Abilities.pathPower` |
+| Monarch steps | A step pointed at one's own feet (or at a foe one stands in) stays there; it used to go its whole length. | `Reigns/init.luau`: `T.dash` |
+
+`tests/class_ways_check` has a check for each. The pictures of the charged ground and of an Assassin who was there:
+`tools/vfx/flash_sheet ground`.

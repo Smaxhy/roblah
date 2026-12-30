@@ -572,7 +572,15 @@ local function namedPictures(h)
 	h.assert(drawn > 5, "the options' pictures aren't drawn: " .. drawn .. " of " .. n)
 end
 -- a full-screen layer of its own (the live city opens the news board and the market on one)
+local function clearCards(h)
+	-- (a gain or a find that a picture before left up: in the game those wait for a scene's end)
+	pcall(function()
+		h.ui("ChestPop").close()
+		h.require(h.clientRoot.Notices).clear()
+	end)
+end
 local function overlay(h)
+	clearCards(h)
 	local real = h.realPlayerGui:FindFirstChild("UiShotOverlay")
 	if real then
 		real:Destroy()
@@ -1198,6 +1206,33 @@ function States.stable(h, tab: string)
 	end)
 	h.wait(1.2)
 	h.assert(h.has("Mount_" .. (if tab == "rides" then "gw_ride_bike" else "wolf")), "the mounts aren't there")
+end
+-- THE BARROW (client/UI/Barrow): a Gravecaller's kept ones
+function States.barrow(h, full: boolean)
+	States.progressOff(h)
+	h.closeSheets()
+	local layer = overlay(h)
+	local list = {
+		{ id = 1, kind = "grave_knight", name = "Sir Orren of the Third Hall", rank = 4, great = 1, kills = 31, grade = 2, walks = true },
+		{ id = 2, kind = "stone_giant", name = "Old Cairn", rank = 5, great = 2, kills = 92, grade = 3 },
+		{ id = 3, kind = "ant_royal_guard", name = "The Queen's Left Hand", rank = 5, great = 1, kills = 4, grade = 1, rests = 31 },
+		{ id = 4, kind = "high_orc", name = "Karug the Loud", rank = 4, great = 1, kills = 0, grade = 1 },
+	}
+	local view: any = { list = if full then list else { list[1], list[2] }, slots = 4, most = 6, n = 3, cap = 6, fresh = if full then { kind = "treant", name = "Grandfather Bark", rank = 5, great = 2 } else nil }
+	h.vtask.spawn(function()
+		h.ui("Barrow").open({ gui = layer, toast = function() end, call = function()
+			return { ok = true, graves = view }
+		end })
+	end)
+	h.wait(1.2)
+	h.assert(h.has("Raised_1"), "nobody is in the barrow")
+	h.assert(h.has("Empty5"), "the shut places aren't there")
+end
+function States.barrowOff(h)
+	pcall(function()
+		h.ui("Barrow").close()
+	end)
+	States.progressOff(h)
 end
 function States.stableOff(h)
 	pcall(function()
@@ -2457,6 +2492,23 @@ local STATES = {
 		end,
 	},
 	{
+		name = "combat-raised",
+		note = "A Gravecaller in a fight: four of six raised and a great one, three echoes in reach (on touch the thumb has RAISE), the Monarch's own lanterns under it.",
+		pack = "BitLeveling",
+		after = States.combatOff,
+		run = function(h)
+			local hud = combat(h, "boss")
+			local W = h.ui("ReignHud")
+			W.use(h.require(h.sharedRoot.Hunter.Reign))
+			W.taught = { grave = true }
+			W.set(hud, { id = "grave", tier = 1, n = 4, max = 6 })
+			h.ui("RaisedHud").set(hud, { n = 4, max = 6, near = 3, great = { name = "Sir Orren of the Third Hall", hp = 0.65 } })
+			hud:setRaise(3)
+			stepHud(hud, 20)
+			h.assert(h.findText("RAISED") ~= nil, "the line of the raised isn't there")
+		end,
+	},
+	{
 		name = "combat-roots",
 		note = "The other one: how thick the bark is.",
 		pack = "BitLeveling",
@@ -2647,6 +2699,24 @@ local STATES = {
 				subs = { { id = "a", name = "Fire Mage", blurb = "Flames that spread from one monster to the next." }, { id = "b", name = "Frost Mage", blurb = "Slow them, stop them, break them." }, { id = "c", name = "Storm Caller", blurb = "Lightning that jumps, from across the street." } }, canFly = false, flyWhy = "Flight comes at Hunter Level 250, or with the SS+ upgrade.",
 			} })
 			h.wait(0.3)
+		end,
+	},
+	{
+		name = "barrow",
+		note = "The great ones a Gravecaller keeps (client/UI/Barrow): two of five places taken, one walks along.",
+		pack = "BitLeveling",
+		after = States.barrowOff,
+		run = function(h)
+			States.barrow(h, false)
+		end,
+	},
+	{
+		name = "barrow-full",
+		note = "The same with every place taken and a new one that wants one.",
+		pack = "BitLeveling",
+		after = States.barrowOff,
+		run = function(h)
+			States.barrow(h, true)
 		end,
 	},
 	{
@@ -3236,6 +3306,18 @@ local STATES = {
 			h.assert(h.press("Tree_sub"), "no SUBCLASS chip on the card")
 			h.wait(0.3)
 			h.assert(h.has("SubclassChooser"), "the subclass choice didn't open")
+		end,
+	},
+	{
+		name = "progress-choose-four",
+		note = "The same for a Mage, who has four paths: two and two.",
+		pack = "BitLeveling",
+		after = States.progressOff,
+		run = function(h)
+			progress(h, "sky", nil, nil, nil, "mage")
+			h.assert(h.press("Tree_sub"), "no SUBCLASS chip on the card")
+			h.wait(0.3)
+			h.assert(h.has("SubclassChooser") and h.has("Sub_gravecaller"), "the Mage's fourth path isn't on the page")
 		end,
 	},
 	{
@@ -4100,6 +4182,7 @@ local STATES = {
 		note = "The store (only where it's open).",
 		run = function(h)
 			h.closeSheets()
+			clearCards(h)
 			h.actions.openStore()
 			h.wait(1)
 		end,
@@ -4113,6 +4196,7 @@ local STATES = {
 		pack = "BitLeveling",
 		run = function(h)
 			buildLife(h)
+			States.still(h)
 			h.actions.openYouPanel()
 			h.wait(0.6)
 			h.quiet()

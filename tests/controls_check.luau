@@ -188,10 +188,11 @@ local function drive()
 	tap("E")
 	check(free == "skill:E skillUp:E" and took() == "skillUp:E", "E is Skill 2, but with a prompt up the press is the prompt's", free)
 	prompt = false
-	Binds.bind("skillE", "Y")
+	Binds.bind("skillE", "L") -- (a key nothing else has: Y raises the fallen)
 	prompt = true
-	tap("Y")
-	check(took() == "skill:E skillUp:E", "a skill moved off the interact key always casts")
+	tap("L")
+	local moved = took()
+	check(moved == "skill:E skillUp:E", "a skill moved off the interact key always casts", moved)
 	prompt = false
 	Binds.bind("dash", "X")
 	tap("X")

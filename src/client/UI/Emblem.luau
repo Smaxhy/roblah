@@ -1465,6 +1465,9 @@ do
 		return { t = "R", x = x, y = y, w = w, h = h, i = i, o = if round then 1 else nil, s = if outline then "n" else nil, r = r }
 	end
 	local ACT: { [string]: Def } = {
+		-- (a Gravecaller's: up out of the ground; and a grave lantern)
+		["act.up"] = { c = { 112, 210, 152 }, ops = { L(12, 17, 12, 4, "a", "b"), L(6.5, 9.5, 12, 4, "a", "b"), L(17.5, 9.5, 12, 4, "a", "b"), L(3, 20.5, 21, 20.5, "l", "b") } },
+		["act.lantern"] = { c = { 112, 210, 152 }, ops = { L(12, 2, 12, 6), L(7, 7, 17, 7, "l", "b"), B(12, 13.5, 11, 12, "l", false, true, 3), B(12, 13.5, 5, 6.5, "a", true), L(7, 20.5, 17, 20.5, "l", "b") } },
 		["act.gate"] = { c = { 120, 140, 255 }, ops = { B(12, 12, 8, 13, "d", true), B(12, 12, 3, 6, "a", true), B(12, 12, 13, 17, "l", true, true), L(4, 21.5, 20, 21.5) } },
 		["act.trophy"] = { c = { 232, 186, 74 }, ops = { B(6.5, 8.5, 4, 5, "l", true, true), B(17.5, 8.5, 4, 5, "l", true, true), B(12, 7.5, 10, 7, "a"), B(12, 10.5, 10, 7, "a", true), L(12, 14, 12, 18), L(8, 19.5, 16, 19.5, "l", "b") } },
 		["act.medal"] = { c = { 232, 186, 74 }, ops = { L(8, 3, 11, 11, "m", "b"), L(16, 3, 13, 11, "m", "b"), B(12, 15.5, 9, 9, "a", true), B(12, 15.5, 4, 4, "h", true) } },

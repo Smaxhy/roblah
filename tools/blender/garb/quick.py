@@ -42,6 +42,8 @@ cells = json.load(open(args[0]))
 garb = pickle.load(open(os.path.join(HERE, "..", "out", "garb.pkl"), "rb"))
 if os.path.exists(os.path.join(HERE, "..", "out", "garb_more.pkl")):  # (the second pack: make.py --more)
     garb.update(pickle.load(open(os.path.join(HERE, "..", "out", "garb_more.pkl"), "rb")))
+if os.path.exists(os.path.join(HERE, "..", "out", "garb_late.pkl")):  # (the late book: make.py --late)
+    garb.update(pickle.load(open(os.path.join(HERE, "..", "out", "garb_late.pkl"), "rb")))
 sys.path.insert(0, HERE)
 import hairpic  # noqa: E402
 

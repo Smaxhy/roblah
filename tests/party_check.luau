@@ -84,7 +84,7 @@ end)
 roblox.implementMethod("ParticleEmitter", "Emit", function() end)
 local buttonHandlers = {}
 for _, cls in { "TextButton", "ImageButton" } do
-	for _, ev in { "Activated", "MouseEnter", "MouseLeave", "MouseButton1Click", "MouseButton1Down", "MouseButton1Up", "InputBegan", "InputEnded", "SelectionGained", "SelectionLost" } do
+	for _, ev in { "Activated", "MouseEnter", "MouseLeave", "MouseButton1Click", "MouseButton1Down", "MouseButton1Up", "InputBegan", "InputEnded", "SelectionGained", "SelectionLost", "ChildAdded" } do
 		roblox.implementProperty(cls, ev, function(self)
 			return { Connect = function(_, fn)
 				local tag = self:GetAttribute("_h")
@@ -98,6 +98,14 @@ for _, cls in { "TextButton", "ImageButton" } do
 			end }
 		end)
 	end
+end
+-- (what a main button's plate listens to)
+for _, m in { "GetPropertyChangedSignal", "GetAttributeChangedSignal" } do
+	roblox.implementMethod("TextButton", m, function()
+		return { Connect = function()
+			return { Disconnect = function() end }
+		end }
+	end)
 end
 local function press(btn: any): number
 	local n = 0

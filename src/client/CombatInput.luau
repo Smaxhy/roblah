@@ -77,7 +77,7 @@ local sprintHeld = false
 local SKILL_ID = { Q = "skillQ", E = "skillE", R = "skillR", T = "skillT", G = "skillG" }
 local PAD_SLOT = { ButtonX = "Q", ButtonY = "E", ButtonB = "R", ButtonR1 = "T", ButtonR2 = "G" }
 -- ...and what else a controller has no button left for
-local PAD_ACT = { ButtonA = "dodge", DPadUp = "form", DPadLeft = "mount", DPadDown = "strings", DPadRight = "life" }
+local PAD_ACT = { ButtonA = "dodge", DPadUp = "form", DPadLeft = "mount", DPadDown = "strings", DPadRight = "life", ButtonL3 = "raise" }
 
 -- which of three cards a key means (a Gate's powers: UI/PowerPick)
 local PICK = { One = 1, Two = 2, Three = 3, KeypadOne = 1, KeypadTwo = 2, KeypadThree = 3, DPadLeft = 1, DPadUp = 2, DPadRight = 3 }
@@ -180,14 +180,14 @@ function KEY_ACTION.block()
 	act("block", { on = true })
 end
 -- (fly, the awakened form and the class upgrade listen for their own keys: client/Movement)
-for _, id in { "potion", "lock", "help", "menu", "map", "loadout", "bag", "progress", "shiftlock", "mount", "strings", "life" } do
+for _, id in { "potion", "lock", "help", "menu", "map", "loadout", "bag", "progress", "shiftlock", "mount", "strings", "life", "raise" } do
 	KEY_ACTION[id] = function()
 		act(id, if id == "life" then { key = true } else nil)
 	end
 end
 
 -- what fights, and what opens a panel over the fight
-local FIGHT_KEYS = { dash = true, dodge = true, block = true, lock = true, potion = true, form = true, skillQ = true, skillE = true, skillR = true, skillT = true, skillG = true }
+local FIGHT_KEYS = { dash = true, dodge = true, block = true, lock = true, potion = true, form = true, raise = true, skillQ = true, skillE = true, skillR = true, skillT = true, skillG = true }
 local PANEL_KEYS = { strings = true, loadout = true, progress = true, bag = true, map = true, help = true }
 CombatInput.PANEL_KEYS = PANEL_KEYS
 local function mouseLocked(): boolean

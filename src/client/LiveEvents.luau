@@ -48,6 +48,7 @@ LiveEvents.KINDS = {
 	bigHunt = { word = "BIG HUNT", color = Color3.fromRGB(255, 120, 96) },
 	saltwind = { word = "ISLAND ARC", color = Color3.fromRGB(129, 233, 225) },
 	jeju = { word = "ISLAND ARC", color = Color3.fromRGB(255, 170, 96) },
+	kettlehorn = { word = "ISLAND ARC", color = Color3.fromRGB(255, 138, 70) },
 	invasion = { word = "INVASION", color = Color3.fromRGB(196, 150, 255) },
 	isleday = { word = "QUIET DAY", color = Color3.fromRGB(150, 206, 255) }, -- (server/HunterLive/IslandDay)
 }
@@ -362,7 +363,7 @@ end
 
 -- when something starts it goes on the News page (client/Notices). What is worth a card the server
 -- sends as a notice of its own, to the Hunters it fits (server/HunterLive/CityVoice).
-local TONE = { worldBoss = "danger", ["break"] = "danger", redAlarm = "danger", saltwind = "warning", jeju = "warning" }
+local TONE = { worldBoss = "danger", ["break"] = "danger", redAlarm = "danger", saltwind = "warning", jeju = "warning", kettlehorn = "warning" }
 local function bannerFor(v: any)
 	if st.seen[v.id] then
 		return
@@ -624,6 +625,10 @@ function LiveEvents.oneCard(here: Vector3?)
 		local words = c.title.Text
 		if st.compact and #words > 18 and type(v.boss) == "table" and v.boss.name then
 			words = tostring(v.boss.name) -- (a phone's line has room for a colossus's name, not for its title too)
+		end
+		-- ("SALTWIND: THE GLASS SWARM" and how far it is don't both fit: the place's name, never half a word)
+		if #words > 20 and (left ~= "" or way and not st.compact) then
+			words = string.match(words, "^([^:]+):") or words
 		end
 		local text = words .. (if more > 0 and not st.open then string.format(' <font color="#%s">+%d</font>', C.sub:ToHex(), more) else "")
 		st.line.set(text, (if way and not st.compact then way .. "  " else "") .. left, c.color)

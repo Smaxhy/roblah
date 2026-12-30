@@ -1079,6 +1079,7 @@ local LANG: { [string]: any } = {
 	life = { tex = SPARKLE, solid = Enum.Material.Grass, flourish = "leaves", sound = PING, pitch = 1.2 },
 	mana = { tex = SPARKLE, solid = Enum.Material.Glass, flourish = "runes", sound = PING, pitch = 1.4 },
 	sound = { tex = SHOCK, solid = Enum.Material.Glass, flourish = "ripples", sound = THUD, pitch = 1.8 },
+	grave = { tex = GLOW, solid = Enum.Material.Limestone, flourish = "motes", sound = THUD, pitch = 1.1 },
 }
 SkillFx.LANG = LANG
 local function langOf(I: any): any
@@ -1131,7 +1132,7 @@ local function landing(d: any, I: any): ({ Vector3 }, number)
 end
 
 -- the element's flourish at a point
-local FLOURISH_EXTRA = { fire = "flame", frost = "flakes", lightning = "streaks", void = "inward", venom = "drips", wind = "swirl", mana = "runes", life = "leaves", holy = "motes", water = "drips", earth = "dust", physical = "sparks" }
+local FLOURISH_EXTRA = { grave = "motes", fire = "flame", frost = "flakes", lightning = "streaks", void = "inward", venom = "drips", wind = "swirl", mana = "runes", life = "leaves", holy = "motes", water = "drips", earth = "dust", physical = "sparks" }
 local function flourish(I: any, at: Vector3, strength: number?)
 	local L = langOf(I)
 	local pal = I.pal
@@ -1214,6 +1215,8 @@ local function body(I: any, size: number): any
 		return { material = Enum.Material.Glass, color = I.pal.core, transparency = 0.25 }
 	elseif el == "void" then
 		return { material = Enum.Material.SmoothPlastic, color = I.pal.dark }
+	elseif el == "grave" then -- (a splinter of old bone)
+		return { shape = Vector3.new(size * 0.34, size * 0.34, size * 1.7), material = Enum.Material.Limestone, color = Color3.fromRGB(226, 214, 184) }
 	elseif el == "physical" then
 		return { shape = Vector3.new(0.18, 0.18, size * 2.4), material = Enum.Material.Metal, color = Color3.fromRGB(220, 225, 235) }
 	end

@@ -162,12 +162,12 @@ function DebtScenes.clerk(P: any, S: any, d: any, api: any): boolean
 	-- 1. the hall: towers of books, and one small light coming down between them
 	P:shot(2.4, api.MOVES.dolly(hall(0.2, -W / 2 + 26, 3), hall(0.25, -W / 2 + 34, 4.2), hall(0.4, -W / 2, high * 0.5), hall(0.6, 0, 6)), { ease = "inOut", fov = { 74, 44 }, roll = { 6, 0 }, collide = false })
 	P:at(0, function()
-		api.sound("wind.suck", mid, { rank = 1, volume = 0.3 })
+		api.sound("wind.suck", mid, { rank = 1, volume = 0.55 })
 		clerk:walk(meet, 4.6, {})
 	end)
 	for i = 0, 8 do
 		P:at(0.3 + i * 0.5, function()
-			api.sound("heavy.hit", clerk.ground and clerk.ground.Position or from, { rank = 1, volume = 0.05 + i * 0.012 })
+			api.sound("heavy.hit", clerk.ground and clerk.ground.Position or from, { rank = 1, volume = 0.18 + i * 0.03, pitch = 0.75 })
 			api.call("UiSounds", "play", "tick")
 		end)
 	end
@@ -253,7 +253,7 @@ function DebtScenes.clerk(P: any, S: any, d: any, api: any): boolean
 					return s.cf and s.cf.Position - UP * (size * 0.5) - way * 0.2
 				end })
 			end)
-			api.sound("arcane.shimmer", board, { rank = 1, volume = 0.18 })
+			api.sound("arcane.shimmer", board, { rank = 1, volume = 0.35 })
 			api.call("UiSounds", "play", "tick")
 		end)
 	end

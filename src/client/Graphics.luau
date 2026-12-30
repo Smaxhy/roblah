@@ -202,7 +202,7 @@ local function isCrowd(m: Instance): boolean
 	end
 	-- (a citizen: never a monster, a Hunter with a part to play, a boss or a player)
 	return m:FindFirstChildOfClass("Humanoid") ~= nil and m:GetAttribute("Kind") == nil and m:GetAttribute("Incident") == nil
-		and m:GetAttribute("NpcHunter") == nil and m:GetAttribute("Boss") == nil and m:GetAttribute("Ally") == nil
+		and m:GetAttribute("NpcHunter") == nil and m:GetAttribute("Boss") == nil and m:GetAttribute("Ally") == nil and m:GetAttribute("RisenBy") == nil
 		and m:GetAttribute("Rank") == nil and m:GetAttribute("NeedsEscort") == nil and Players:GetPlayerFromCharacter(m) == nil
 		and m:FindFirstChildWhichIsA("ProximityPrompt", true) == nil
 end

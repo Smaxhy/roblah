@@ -300,6 +300,7 @@ local function plume(K: any, C: Vector3, burst: number?, pale_: ((number) -> num
 		end)
 	end
 end
+Film.plume = plume -- (the other mountain has one too: client/KettlehornFilm)
 -- and what runs down its sides once it is open: from the rim, in three streams, bright at the head
 local function streams(K: any, api: any, origin: Vector3, from: number, faint: number)
 	local ways = { { { -14, -34 }, { -22, 8 }, { -44, 52 }, { -62, 96 }, { -96, 140 } }, { { 46, -40 }, { 70, 2 }, { 84, 50 }, { 122, 92 } }, { { -88, -52 }, { -124, -12 }, { -150, 34 }, { -196, 70 } } }

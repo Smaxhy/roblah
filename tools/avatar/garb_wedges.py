@@ -9,6 +9,7 @@ it takes some minutes.
 
     python tools/avatar/garb_wedges.py [all | patterns with commas between] [the pack's folder]
     python tools/avatar/garb_wedges.py more                       the second pack's (GarbPack/More), in files of their own
+    python tools/avatar/garb_wedges.py late                       the late book's (GarbPack/Late: garb/make.py --late)
     python tools/avatar/garb_wedges.py carnival                   the carnival's (GarbPack/Carnival), the same way
     python tools/avatar/garb_wedges.py names,... sheet.png      only draws them: real, near, low, far
     python tools/avatar/garb_wedges.py missing                    only what has no shape yet, in both packs: beads, rivets,
@@ -802,12 +803,12 @@ def shard(x):
 
 # (the packs beside the first: the page each starts at, their index: More.luau's pieces are garb/make.py --more's,
 # Carnival.luau's tools/blender/carnival_items.py's)
-BOOKS = {"": 1, "More": 51, "Carnival": 81}
+BOOKS = {"": 1, "More": 51, "Late": 71, "Carnival": 81}
 
 
 def book(f):
     n = int(os.path.basename(f)[1:3])
-    return "Carnival" if n >= BOOKS["Carnival"] else "More" if n >= BOOKS["More"] else ""
+    return "Carnival" if n >= BOOKS["Carnival"] else "Late" if n >= BOOKS["Late"] else "More" if n >= BOOKS["More"] else ""
 
 
 def rows_in(path, more=""):
@@ -878,7 +879,7 @@ def bake(what, path, more=""):
     SHEET[0] = path.endswith(".png")
     extra = {} if SHEET[0] else {k: b for b in BOOKS if b for k in beside(path, b)}
     head, _, only = what.partition(":")
-    if head in ("more", "carnival"):  # (more:pattern,...: only those of them)
+    if head in ("more", "late", "carnival"):  # (more:pattern,...: only those of them)
         more = head.capitalize()
         ask = [re.compile(q) for q in only.split(",")] if only else None
         what = ",".join("^%s%%." % k for k in sorted(extra) if extra[k] == more and (not ask or any(q.search(k) for q in ask)))

@@ -519,6 +519,25 @@ run(1.6)
 check(key() == "monoliths" and pos() >= 149, "its last phase jumps to the track's biggest part", pos())
 run(10)
 check(pos() < 149 + 14, "once")
+-- a mode with a track of its own opens in the middle of it, and closes again
+do
+	local was, at = key(), pos()
+	Music.prepare("archMode")
+	run(2)
+	Music.power("archMode")
+	run(1.5)
+	check(done().cue == "archMode" and (key() == "unlimited" or key() == "skybreaker"), "six wings: a track of their own, over the boss's", key())
+	run(20)
+	Music.power(nil)
+	run(3)
+	check(key() == was and math.abs(pos() - at) < 14, "and then the boss's own again, from where it was", string.format("%s at %.0f, was %s at %.0f", tostring(key()), pos(), was, at))
+	Music.power("archMode", 5)
+	run(12)
+	check(done().cue == "bossLow", "never called off: it ends by itself")
+	Music.surge()
+	run(2)
+	check(key() == was, "a crown's mode after the biggest part: the track simply goes on")
+end
 -- you die, and come back
 me.Character = nil
 run(8)
@@ -536,6 +555,17 @@ dungeon = false
 run(20)
 check(done().cue == "cityDay" and done().sting == nil, "home", done().cue)
 run(1)
+-- a film: its music climbs, and the biggest part lies on its biggest moment
+do
+	Music.prepare("worldBoss")
+	run(2)
+	Music.build("worldBoss", 5.5, 9)
+	run(5.5)
+	local rise = Score.TRACKS[key()] and Score.TRACKS[key()].rise
+	check(done().cue == "worldBoss" and rise and math.abs(pos() - rise) < 0.6, "a film's biggest moment and the track's fall together", string.format("%s at %.1f, its biggest part at %s", tostring(key()), pos(), tostring(rise)))
+	run(8)
+	check(done().cue == "cityDay", "and then the city again", done().cue)
+end
 
 print("\n6. a loss")
 g = theGate({ rank = 6, theme = "forge" })

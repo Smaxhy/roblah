@@ -214,6 +214,29 @@ Voices.VOICES = {
 		tree = { { "plant.creak", 0.9, 0.7 }, { "earth.rumble", 0.6 } }, chop = { { "wood.smack", 1 }, { "plant.snap", 0.4, 1.1, 0.04 } },
 		fall = { { "plant.creak", 1, 0.62 }, { "wind.suck", 0.5, 1, 0.2 } }, crash = { { "plant.splinter", 1 }, { "earth.quake", 0.7 }, { "@explosion", 0.8 } },
 	},
+	-- the dead that get up again (Hunter/PlaysGrave; one by one: client/Raised)
+	point = {
+		throw = { { "thrown.whoosh", 0.6, 1.2 } }, stick = { { "thrust.hit", 0.7, 0.9 }, { "armor.rattle", 0.35, 1.4, 0.06 } },
+		call = { { "earth.scrape", 0.5, 0.8 }, { "ghost.exhale", 0.5 } }, strike = { { "ab.debris", 0.6 }, { "@impact", 0.8 }, { "#hit", 0.6, 1, 0.05 } },
+	},
+	corpse = {
+		swap = { { "ab.teleport", 0.6, 0.85 }, { "ghost.exhale", 0.5, 1.2 } }, bones = { { "earth.crack", 0.6, 1.2 }, { "#hit", 0.5, 1, 0.03 } },
+		run = { { "armor.rattle", 0.7, 1.2 }, { "@charge", 0.5 } }, burst = { { "@explosion", 0.9 }, { "ab.debris", 0.6, 1.2, 0.05 } }, rain = { { "ab.debris", 0.4, 1.4 } },
+		drink = { { "void.suck", 0.55, 1.2 }, { "@heal", 0.6, 1, 0.15 } }, give = { { "ghost.exhale", 0.8, 0.85 }, { "@nova", 0.6 } },
+	},
+	bones = {
+		up = { { "earth.crack", 0.8 }, { "armor.rattle", 0.4, 0.8, 0.08 } }, fly = { { "ab.whoosh.big", 0.7 }, { "ab.crack", 0.6 } }, land = { { "#hit", 0.7 }, { "ab.debris", 0.5, 1.2, 0.04 } },
+		reach = { { "earth.scrape", 0.6, 0.75 }, { "ghost.exhale", 0.5, 0.8, 0.1 } }, squeeze = { { "armor.rattle", 0.4, 1.3 }, { "ab.crack", 0.3, 1.2, 0.03 } }, let = { { "earth.scrape", LIGHT, 0.9 } },
+		close = { { "earth.crack", 0.7, 0.9 }, { "earth.scrape", 0.4, 0.7, 0.1 } }, shut = { { "@explosion", 0.7 }, { "armor.rattle", 0.5, 0.75, 0.04 } },
+		on = { { "armor.rattle", 0.7 }, { "@buff", 0.4 } }, crack = { { "ab.crack", 0.6, 1.15 }, { "thrown.whoosh", 0.4, 1.3, 0.05 } }, shed = { { "ab.debris", 0.7 }, { "@nova", 0.6 } },
+		off = { { "ab.debris", LIGHT, 1.3 } }, rise = { { "earth.rumble", 0.9 }, { "earth.crack", 0.7, 0.8, 0.25 } }, lift = { { "ab.launch", 0.6, 0.85 }, { "#hit", 0.5 } },
+		turn = { { "ab.whoosh.big", 0.8, 0.8 } }, slam = { { "#boom", 1 }, { "@explosion", 0.9, 0.85 }, { "ab.debris", 0.6, 0.9, 0.08 } },
+		open = { { "earth.rumble", 0.9, 0.85 }, { "void.whisper", 0.7 }, { "chain.rattle", 0.4, 0.8, 0.2 } }, runs = { { "ab.whoosh.big", 0.6, 0.85 }, { "@explosion", 0.7 } }, closed = { { "earth.crack", 0.5, 0.8 } },
+	},
+	wake = {
+		open = { { "void.suck", 0.7, 0.8 }, { "earth.rumble", 0.7 } }, up = { { "#boom", 0.8 }, { "@explosion", 0.8 }, { "ghost.exhale", 0.8, 0.8, 0.1 } },
+		rush = { { "ghost.exhale", 0.7, 1.15 }, { "ab.whoosh.big", 0.5 } }, hit = { { "@explosion", 0.9 }, { "#hit", 0.7 } },
+	},
 	signature = {
 		three = { { "@charge", 0.8 }, { "arcane.shimmer", 0.6 } }, shape = { { "ab.dash", 0.6 }, { "#hit", 0.7, 1, 0.24 } }, gather = { { "void.suck", 0.8 } }, all = { { "#boom", 1 }, { "@explosion", 1 } },
 	},

@@ -39,6 +39,10 @@ Open the Creator Store in Studio (Toolbox, Audio, Music), paste the number in th
 - **It never stops in a Gate, on an island or in a fight** (the cues marked `through`, and every fight). If nothing sounds there for 5 seconds, whatever the reason, a track that has already played on that device starts. `tests/music_check` part 10 walks whole Gates and measures the silence.
 - **Settings** shows the name and artist of what is playing. Nothing about it is shown anywhere else.
 
+A mode of yours can have music of its own (`Music.power`): the Arch Monarch's plays over the fight's, and the fight's
+goes on where it was. The other crowns' modes jump to the biggest part of the track that plays (`Music.surge`).
+A film's music is entered so that its biggest part falls on the film's biggest moment (`Music.build`).
+
 ## Your own tracks
 
 If you upload your own, put the number on the script `Client.Music` as an attribute, and it plays instead of the library's:

@@ -35,9 +35,9 @@ function Anim.of(kind: any): any?
 end
 
 -- ── a pose being built: A(joint, x, y, z, mx, my, mz) ────────────────────────────
-local function builder(r: any): any
-	local P = {}
-	local q = r.showK or 1
+local function builder(r: any, over: any?, size: number?): any
+	local P = over or {}
+	local q = size or r.showK or 1
 	local A = { P = P, r = r, q = q }
 	setmetatable(A, {
 		__call = function(_, name: string, x: number?, y: number?, z: number?, mx: number?, my: number?, mz: number?)
@@ -829,7 +829,7 @@ local function acting(r: any, show: any, t: number): any?
 	end
 	if id then
 		if not on or on.id ~= id or on.from ~= from then
-			on = { id = id, from = from, a = Attacks.LIST[id], act = show.acts[id] }
+			on = { id = id, from = from, a = Attacks.find(id), act = show.acts[id] }
 			r.act = on
 		end
 	elseif not on then
@@ -876,6 +876,9 @@ local function acting(r: any, show: any, t: number): any?
 	end
 	return on
 end
+
+-- (client/LavaAnim lays its own poses over a gait with these)
+Anim.tools = { builder = builder, key = key, acting = acting }
 
 function Anim.pose(r: any, show: any, X: any): { [string]: CFrame }
 	local t = X.t

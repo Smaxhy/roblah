@@ -74,7 +74,7 @@ for role, r in NpcHunter.ROLES do
 end
 
 -- the subclasses that fight through what they call up
-local SUMMONERS = { beastcaller = true }
+local SUMMONERS = { beastcaller = true, gravecaller = true }
 
 -- (a hash of a string or a number: the same every time)
 local function hashOf(x: any): number

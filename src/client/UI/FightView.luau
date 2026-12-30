@@ -367,7 +367,7 @@ function FightView.open(ctx, layer: Instance, handlers: any, kind: string?)
 	self.keyFns = {}
 	local root = new("Frame", {
 		Name = "FightView",
-		BackgroundColor3 = C.shade,
+		BackgroundColor3 = Color3.new(1, 1, 1), -- (a gradient multiplies: navy on navy was plain black)
 		BorderSizePixel = 0,
 		Size = UDim2.fromScale(1, 1),
 		ZIndex = Z,
@@ -807,6 +807,9 @@ end
 
 -- waiting on the server, or on the others
 function FightView:showWaiting(text: string, canGo: boolean?)
+	if not self.root then
+		return -- (the fight has closed while a blow was still on its way)
+	end
 	clear(self.moves)
 	self.keyFns = {}
 	self.waiting.Text = text
@@ -1353,6 +1356,9 @@ end
 
 -- ── THE QUICK MOMENTS ───────────────────────────────────────────────────────
 function FightView:endMoment()
+	if not self.root then
+		return -- (closed in the half second a moment's word stands)
+	end
 	self.tapFn = nil
 	self.releaseFn = nil
 	if self.momentFrame then

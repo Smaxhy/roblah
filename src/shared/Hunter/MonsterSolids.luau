@@ -38,7 +38,7 @@ local V3 = Vector3.new
 
 -- ── the pack ─────────────────────────────────────────────────────────────────
 -- (the monsters', and those that came later in a pack of their own: tools/blender/mk_carnival.py)
-MonsterSolids.PACKS = { "MonsterSolidPack", "CarnivalSolids" }
+MonsterSolids.PACKS = { "MonsterSolidPack", "CarnivalSolids", "LavaSolids" }
 local books: { [string]: any } = {}
 local askAt = 0
 local function open()
@@ -218,6 +218,9 @@ local function inksOf(set: any, d: any, base: any): { Color3 }
 			end
 		end
 		local t = best and d.colours[best]
+		if d.risen then -- (one that got up again: what shone has another light in it, and all of it is dark)
+			t = if set.looks[k] == "glow" then d.risen({ r, g, b }, "glow") else t or d.risen({ r, g, b })
+		end
 		got[k] = if t then Color3.fromRGB(t[1], t[2], t[3]) else c
 	end
 	set.tints[d] = got

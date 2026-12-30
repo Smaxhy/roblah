@@ -674,6 +674,10 @@ function HunterLive.start(opts: any?)
 			-- (what a Monarch leaves standing: client/ReignFx)
 			(require(script.Parent.ReignFx) :: any).on(d)
 			return
+		elseif kind == "risen" then
+			-- (somebody's fallen gets up, or lies down again: client/Raised)
+			(require(script.Parent.Raised) :: any).fx(d)
+			return
 		elseif kind == "again" then
 			-- (a move that waits for its key again, or to be let go: CombatHud says so on its slot)
 			local h = HunterLive.hud
@@ -993,7 +997,7 @@ function HunterLive.start(opts: any?)
             else
                 a+=unit*math.min(2,(b-a).Magnitude*.4)
             end
-            local tint=({frost=Color3.fromRGB(142,241,255),wind=Color3.fromRGB(105,249,177),lightning=Color3.fromRGB(246,239,92),fire=Color3.fromRGB(255,154,70),void=Color3.fromRGB(183,124,255),holy=Color3.fromRGB(255,227,144),venom=Color3.fromRGB(149,236,99)})[d.element] or Color3.fromRGB(89,210,255)
+            local tint=({grave=Color3.fromRGB(98,230,190),frost=Color3.fromRGB(142,241,255),wind=Color3.fromRGB(105,249,177),lightning=Color3.fromRGB(246,239,92),fire=Color3.fromRGB(255,154,70),void=Color3.fromRGB(183,124,255),holy=Color3.fromRGB(255,227,144),venom=Color3.fromRGB(149,236,99)})[d.element] or Color3.fromRGB(89,210,255)
             -- (strings) an ending that is fired: the pillar, the well, the rain (client/PurposeFx)
             if d.string then
                 local shooter=Players:GetPlayerByUserId(d.player)
@@ -1091,10 +1095,10 @@ function HunterLive.start(opts: any?)
     if old then old:Destroy() end
     local w=GuiKit.window({parent=gui,name="CityLine",title="City Line",sub="You are at "..tostring(d.transit),size=Vector2.new(440,520),zIndex=91})
     local frame=w.body
-    local descriptions={Saltwind="Relief boat, only while its arc runs",Jeju="Relief boat, only while its arc runs",Busan="Harbor wheel and suspension bridge",Tokyo="Festival lanterns and elevated rail",["New York"]="Brick avenues and rooftop run",Singapore="Sky gardens and solar plaza",Reykjavik="Basalt spires and aurora",Dubai="Sun market and golden arcade",Taipei="Orchid garden and reflecting pool"}
-    for i,name in {"Saltwind","Jeju","Busan","Tokyo","New York","Singapore","Reykjavik","Dubai","Taipei","Association","Market","Residence","Park","Plaza"} do
+    local descriptions={Saltwind="Relief boat, only while its arc runs",Jeju="Relief boat, or a day boat",Kettlehorn="Relief boat, or a day boat",Busan="Harbor wheel and suspension bridge",Tokyo="Festival lanterns and elevated rail",["New York"]="Brick avenues and rooftop run",Singapore="Sky gardens and solar plaza",Reykjavik="Basalt spires and aurora",Dubai="Sun market and golden arcade",Taipei="Orchid garden and reflecting pool"}
+    for i,name in {"Saltwind","Jeju","Kettlehorn","Busan","Tokyo","New York","Singapore","Reykjavik","Dubai","Taipei","Association","Market","Residence","Park","Plaza"} do
      if name==d.transit then continue end
-     if i==1 then GuiKit.section(frame,"By sea",0) elseif i==3 then GuiKit.section(frame,"By rail",3) elseif i==10 then GuiKit.section(frame,"In Seoul",10) end
+     if i==1 then GuiKit.section(frame,"By sea",0) elseif i==4 then GuiKit.section(frame,"By rail",4) elseif i==11 then GuiKit.section(frame,"In Seoul",11) end
      GuiKit.row({parent=frame,order=i,title=name,sub=descriptions[name],open=true,onClick=function()
       w.close()
       if HunterLive.walking then
@@ -1143,6 +1147,10 @@ function HunterLive.start(opts: any?)
 		if d.reign ~= nil then
 			step("reign", (require(script.Parent.UI.ReignHud) :: any).set, HunterLive.hud, d.reign)
 		end
+		-- what has fallen near a Gravecaller, and who walks with them
+		if d.echo or d.echoGone or d.raised or d.risen ~= nil or d.risenDown then
+			step("raised", (require(script.Parent.Raised) :: any).on, d, HunterLive.hud)
+		end
 		-- a move, a blow or a potion the server refused, and why
 		if d.walk==false or d.dungeon==false or d.surge then
 			-- (a move that landed leaves a bonus for the next: said by the count of hits)
@@ -1150,7 +1158,7 @@ function HunterLive.start(opts: any?)
 			local t=if type(d.surge)=="table" and (d.surge.spent or d.surge.name or d.surge.first) then d.surge else nil
 			if HunterLive.hud and (t or d.walk==false or d.dungeon==false) then
 				if t and HunterLive.walking then
-					HunterLive.hud:setNote(t.spent or (if t.name then "Bonus: "..t.name else t.first.." landed. Next move: bonus"), t.seconds or 2, if t.first then C.text else Theme.tint.gold)
+					HunterLive.hud:setNote(t.spent or (if t.name then "Bonus: "..t.name elseif HunterLive.hud.touch then "Next move: bonus" else t.first.." landed. Next move: bonus"), t.seconds or 2, if t.first then C.text else Theme.tint.gold)
 				else
 					HunterLive.hud:setNote(nil)
 				end
@@ -1974,6 +1982,8 @@ function HunterLive.start(opts: any?)
 			if form then
 				form()
 			end
+		elseif action == "raise" then
+			(require(script.Parent.Raised) :: any).raise() -- (a Gravecaller's key: what fell here gets up)
 		elseif action == "mount" then
 			-- (the Mount key: on the best ride you own, or off it; Hunter/Rides)
 			local res = call("hwMount")
@@ -3165,9 +3175,9 @@ function HunterLive.start(opts: any?)
     end
     function COMBAT_FX.bossPhase(d: any)
 		local phase = tonumber(d.phase) or 0
-		if lastPhase.phase ~= phase or os.clock() - lastPhase.at > 2 then
+		if d.enraged or lastPhase.phase ~= phase or os.clock() - lastPhase.at > 2 then
 			lastPhase.phase, lastPhase.at = phase, os.clock()
-			Notices.fight({ rank = 3, title = string.format("PHASE %d", phase), sub = d.line or d.name, color = K.danger, hold = 2 })
+			Notices.fight({ rank = 3, title = if d.enraged then "ENRAGED!" else string.format("PHASE %d", phase), sub = d.line or d.name, color = K.danger, hold = 2 })
 			-- (vfx) an impact frame, a red burst and pillar at the boss, a wave across the floor
 			local boss = CombatFx.findModel("Boss")
 			local broot = boss and (boss :: any).PrimaryPart
@@ -3520,8 +3530,8 @@ function HunterLive.start(opts: any?)
 		end)
 	end
 	local function alive(model: any): (Humanoid?, BasePart?)
-		if not model or not model.Parent then
-			return nil, nil
+		if not model or not model.Parent or model:GetAttribute("RisenBy") then
+			return nil, nil -- (a Gravecaller's own: nobody aims at it)
 		end
 		local hum = model:FindFirstChildOfClass("Humanoid")
 		local rootPart = model.PrimaryPart or model:FindFirstChild("HumanoidRootPart")
@@ -3687,6 +3697,10 @@ function HunterLive.start(opts: any?)
 		-- (a boss's entrance skipped: the server lets it go when most of the party asks)
 		vote = function(encounter)
 			Event:FireServer("cineSkip", { encounter = encounter })
+		end,
+		-- (an island's long film is over here: the boat waits for everybody's)
+		seen = function(film)
+			call("hwArcSeen", { film = film })
 		end,
 		menu = function()
 			return HunterLive.menuOpen ~= nil and HunterLive.menuOpen() == true
@@ -4188,9 +4202,9 @@ function HunterLive.start(opts: any?)
 						end
 					end
 					nearest = best
-                    local region=if hrp.Position.X<-2750 and hrp.Position.Z>1100 then (if hrp.Position.Z>3640 then "Jeju" else "Saltwind") elseif hrp.Position.X>3300 and hrp.Position.Z< -3300 then "Taipei" elseif hrp.Position.X < -3300 and hrp.Position.Z < -3300 then "Reykjavik" elseif hrp.Position.X>3300 and hrp.Position.Z>3300 then "Dubai" elseif hrp.Position.Z< -3300 then "Singapore" elseif hrp.Position.X>3300 then "Busan" elseif hrp.Position.X< -3300 then "Tokyo" elseif hrp.Position.Z>3300 then "New York" else nil
-                    if (region=="Jeju" or region=="Saltwind") and not dungeon then
-                        hud:setNearby({far=true,title=if region=="Jeju" then "Jeju" else "Saltwind Island",kind="Island arc",canRespond=false,text="Open Map to mark a way to any task. The relief boat at the pier takes you home."})
+                    local region=if hrp.Position.X<-2750 and hrp.Position.Z>1100 then (if hrp.Position.Z>6500 then "Kettlehorn" elseif hrp.Position.Z>3640 then "Jeju" else "Saltwind") elseif hrp.Position.X>3300 and hrp.Position.Z< -3300 then "Taipei" elseif hrp.Position.X < -3300 and hrp.Position.Z < -3300 then "Reykjavik" elseif hrp.Position.X>3300 and hrp.Position.Z>3300 then "Dubai" elseif hrp.Position.Z< -3300 then "Singapore" elseif hrp.Position.X>3300 then "Busan" elseif hrp.Position.X< -3300 then "Tokyo" elseif hrp.Position.Z>3300 then "New York" else nil
+                    if (region=="Jeju" or region=="Saltwind" or region=="Kettlehorn") and not dungeon then
+                        hud:setNearby({far=true,title=if region=="Saltwind" then "Saltwind Island" else region,kind="Island arc",canRespond=false,text="Open Map to mark a way to any task. The relief boat at the pier takes you home."})
                     elseif region and not dungeon then
                         hud:setNearby({far=true,title=region,kind="Sky run and city stamps",canRespond=false,text="Map → Landmark for a stamp. Try the 10-step sky run."})
                     elseif best then
@@ -4546,6 +4560,16 @@ function HunterLive.start(opts: any?)
         {"Gorge","The gorge","North from the drowned town, along the stream, to the foot of the cliffs."},
         {"Hive cliffs","The hive cliffs","North-west. One ledge goes up the face, over a rope bridge."},
         {"Peak","The rim","All the way round the mountain and up. The old watch left something there."}
+    } elseif res.city=="Kettlehorn" then {
+        {"Black Sand","The black sand","The camp above the pier. The doctor and the squads are here."},
+        {"The Boilover","The Boilover","West of the pier. A wave of lava you stopped with one hand. Walk under it."},
+        {"The Skillet","The Skillet","A crust over the lava. The second step breaks it, so keep moving."},
+        {"The Organ","The Organ","Stone columns, tall and short. When the mountain breathes in, get on a tall one."},
+        {"The Glasswood","The Glasswood","A forest that burned to glass. The ash hides what walks in it."},
+        {"The Whistles","The Whistles","Hot springs. Stand on one when it hisses, and it throws you up."},
+        {"The Long Pour","The Long Pour","The river of lava. Ice turns it to rock for a while."},
+        {"Lowharbor","Lowharbor","A stone town in the north that lay under the sea."},
+        {"The Kettle","The Kettle","The crater, at the end of the way up. There's a drum in it."}
     } elseif res.city then {
      {"Home","Visit your home or guild","Find the banners by the guild entrance and use the door."},
      {"Landmark","Explore "..res.city,"Follow the road past the plaza to collect a city stamp."},
@@ -4610,7 +4634,7 @@ function HunterLive.start(opts: any?)
         return r
     end,function(res)
     places=res.places
-    local order=if res.city=="Saltwind Island" then {"Station","Camp","Glass Gate","Glasswood","Lighthouse","Salt flats","Gull Hill","The Marigold","Gorge","Hive cliffs","Fallen crown","Peak"} elseif res.city=="Jeju" then {"Station","Village","Orchard","Dawn Crown","Crescent beach","Pony pasture","Falls","Lava tube","Cape light","Divers' cave","Crater"} elseif res.city then {"Station","Landmark","Overlook","Promenade","Forge","Plaza","Course","Finish"} else order
+    local order=if res.city=="Saltwind Island" then {"Station","Camp","Glass Gate","Glasswood","Lighthouse","Salt flats","Gull Hill","The Marigold","Gorge","Hive cliffs","Fallen crown","Peak"} elseif res.city=="Jeju" then {"Station","Village","Orchard","Dawn Crown","Crescent beach","Pony pasture","Falls","Lava tube","Cape light","Divers' cave","Crater"} elseif res.city=="Kettlehorn" then {"Station","Black Sand","The Boilover","The Skillet","The Organ","The Glasswood","The Whistles","The Long Pour","Lowharbor","The Kettle"} elseif res.city then {"Station","Landmark","Overlook","Promenade","Forge","Plaza","Course","Finish"} else order
     if target and not places[target] then target=nil end
     local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
     if not root or not dock.Visible then return end
@@ -4957,6 +4981,12 @@ function HunterLive.start(opts: any?)
 		(require(script.Parent.UI:WaitForChild("StableUI")) :: any).open({ gui = gui, call = call, toast = toast })
 	end
 	place("ride", HunterLive.openStable)
+	-- (a Gravecaller's: who walks with them; client/UI/Barrow)
+	local Raised = require(script.Parent:WaitForChild("Raised")) :: any
+	Raised.wire({ gui = gui, call = call, toast = toast, hud = function()
+		return HunterLive.hud
+	end })
+	place("barrow", Raised.open, { showInMenu = Raised.mine, dot = Raised.waiting })
 	place("work", function()
 		require(script.Parent.WorkBoards).open(call)
 	end)

@@ -1780,21 +1780,38 @@ local function placeOf(real: any): any
 	end
 	return nil -- (heard everywhere)
 end
+World.LONG = 4
+-- the module that asked for it (not the ones every sound goes through)
+local THROUGH = { WorldSfx = true, Sfx = true, world = true, loader = true, rig = true, stage_env = true }
+function World.whose(): string?
+	for line in string.gmatch(debug.traceback(), "[^\n]+") do
+		local name = string.match(line, "([%w_]+)%.luau") or string.match(line, "([%w_]+)[\"%]]*:%d+") or string.match(line, "([%w_]+)[\"%]]* function")
+		if name and not THROUGH[name] then
+			return name
+		end
+	end
+	return nil
+end
 function World.heard(p: any, real: any)
 	local k = keyOf(real)
 	World.silence(k)
 	local at = placeOf(real)
+	local song = real.SoundGroup ~= nil and real.SoundGroup.Name == "LifeSimMusic"
+	-- (nothing is loaded here: every sound is LONG by the clock, a song as long as it is in the library)
+	if not song then
+		put(p, "TimeLength", World.LONG)
+	end
 	local s = {
-		t = World.now(), id = tostring(read(real, "SoundId", "")), name = real.Name, speed = read(real, "PlaybackSpeed", 1), looped = read(real, "Looped", false) == true,
+		song = song, by = World.whose(), t = World.now(), id = tostring(read(real, "SoundId", "")), name = real.Name, speed = read(real, "PlaybackSpeed", 1), looped = read(real, "Looped", false) == true,
 		min = read(real, "RollOffMinDistance", 10), max = read(real, "RollOffMaxDistance", 10000), from = read(real, "TimePosition", 0),
 		vol = { { World.now(), level(real) } }, at = if at then { { World.now(), at.X, at.Y, at.Z } } else nil, group = if real.SoundGroup then real.SoundGroup.Name else nil,
 	}
 	table.insert(World.sounds, s)
 	playing[k] = s
-	s.real = real
-	if not s.looped then
+	s.real, s.p = real, p
+	if not s.looped and not song then
 		World.api.task.delay(3 / math.max(0.1, s.speed), function()
-			if playing[k] == s then
+			if playing[k] == s and not (s.from > 0) then
 				playing[k] = nil
 				put(p, "IsPlaying", false)
 				put(p, "Playing", false)
@@ -1803,13 +1820,26 @@ function World.heard(p: any, real: any)
 		end)
 	end
 end
+local listened = 0
 function World.listen()
 	local now = World.now()
+	local step = math.clamp(now - listened, 0, 0.1)
+	listened = now
 	for k, s in playing do
 		local ok = pcall(function()
+			-- (what is set in the breath it starts in: entered at a place of its own, played once)
+			if now - s.t < 0.05 and not s.song then
+				s.from, s.looped = read(s.real, "TimePosition", 0), read(s.real, "Looped", false) == true
+			elseif s.song then
+				put(s.p, "TimePosition", read(s.real, "TimePosition", 0) + step * s.speed)
+			end
 			local v = level(s.real)
 			local last = s.vol[#s.vol]
-			if math.abs(v - last[2]) > 0.01 + last[2] * 0.03 then
+			if math.abs(v - last[2]) > 0.004 + last[2] * 0.03 then
+				-- (it stood still until now: no slow slide from the last word to this one)
+				if now - last[1] > step * 1.5 then
+					table.insert(s.vol, { now - step, last[2] })
+				end
 				table.insert(s.vol, { now, v })
 			end
 			if s.at then
@@ -1822,6 +1852,9 @@ function World.listen()
 			local sp = read(s.real, "PlaybackSpeed", 1)
 			if math.abs(sp - s.speed) > 0.02 then
 				s.speeds = s.speeds or { { s.t, s.speed } }
+				if now - s.speeds[#s.speeds][1] > step * 1.5 then
+					table.insert(s.speeds, { now - step, s.speed })
+				end
 				s.speed = sp
 				table.insert(s.speeds, { now, sp })
 			end

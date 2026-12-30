@@ -828,6 +828,27 @@ function More.install(K: any): (any, any)
 			end
 		end,
 	}
+	-- Lowharbor's black glass: twelve blows, and the floor taps back. Three quick, one late
+	CLOTHES.tap = {
+		landed = function(e: any, _m: any, o: any, mp: Vector3)
+			if not o.first then
+				return
+			end
+			local c = e.c
+			c.taps = (c.taps or 0) + 1
+			if c.taps >= ACTS.tap.count then
+				c.taps = 0
+				for i, after in { 0, 0.3, 0.6, 1.2 } do
+					later(e.player, after, function()
+						draw("tap", e.player, { at = mp, n = i, radius = 10 })
+						for _, x in near(mp, 10, 8) do
+							strike(e.life, x, ACTS.tap.v, "fire")
+						end
+					end)
+				end
+			end
+		end,
+	}
 	-- the long winter: every eighth blow and it stands still
 	CLOTHES.winter = {
 		landed = function(e: any, m: any, o: any, mp: Vector3)

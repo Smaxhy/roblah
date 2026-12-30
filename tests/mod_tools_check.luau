@@ -479,7 +479,7 @@ if only ~= "presets" then
 					table.insert(wrong, s.id .. ": " .. tostring(a1.error or a2.error) .. " " .. tostring(got) .. " " .. tostring(got2) .. " " .. tier2 .. " " .. ring2)
 				end
 			end
-			check(#wrong == 0 and #Sub.list == 18, "all 18 subclasses and all 18 Monarchs, each with its own sky", table.concat(wrong, "\n          "))
+			check(#wrong == 0 and #Sub.list >= 18, "all " .. #Sub.list .. " subclasses and their Monarchs, each with its own sky", table.concat(wrong, "\n          "))
 			check(call({ op = "monarch", id = "shadow" }).ok == false and call({ op = "subclass", id = "order" }).ok == false, "no such Monarch, no such subclass")
 			yes({ op = "difficulty", id = "crisis" }, "the High-Danger World")
 			check(data.life.difficulty == "crisis" and call({ op = "difficulty", id = "order" }).ok == false, "the life is in it; a wrong one is refused")

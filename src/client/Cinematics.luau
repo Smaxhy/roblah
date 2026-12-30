@@ -170,6 +170,12 @@ local function call(path: string, fn: string, ...): any
 		return nil
 	end
 	local ok, res = pcall(f, ...)
+	if ok and path == "CombatFx" then
+		local Snd = mod("SceneSfx") -- (what is drawn is heard)
+		if Snd then
+			pcall(Snd.fx, fn, ...)
+		end
+	end
 	if not ok then
 		-- (a scene goes on without it, but says what it went without: the mod menu's Checks)
 		local w = mod("FxWatch")
@@ -495,7 +501,7 @@ local function modelNear(at: Vector3, attr: string?, reach: number): Instance?
 	local best, bd = nil, reach
 	local function consider(m: any)
 		local r = rootOf(m)
-		if r and (not attr or m:GetAttribute(attr)) then
+		if r and (not attr or m:GetAttribute(attr)) and not m:GetAttribute("RisenBy") then
 			local d = (r.CFrame.Position - at).Magnitude
 			if d < bd then
 				best, bd = m, d
@@ -888,6 +894,7 @@ local function card(spec: any)
 		return
 	end
 	clearCard()
+	call("SceneSfx", "named", spec)
 	local Theme = mod("UI/Theme")
 	local HunterUi = mod("UI/HunterUi")
 	local F = (Theme and Theme.fonts) or {}
@@ -1371,6 +1378,10 @@ local function cleanup(c: any)
 	if not c then
 		return
 	end
+	local Snd = mod("SceneSfx")
+	if Snd then
+		pcall(Snd.close, c.t < c.plan.length - 0.05)
+	end
 	for _, f in c.plan.cleanup or {} do
 		pcall(f)
 	end
@@ -1442,6 +1453,12 @@ local function start(item: any): boolean
 	end
 	met[metKey(d)] = true
 	cur = { plan = plan, data = d, kind = kind, hp = if S.hum then S.hum.Health else nil, t = 0, nextCue = 1, folder = folder, char = S.char, camStart = S.cam, started = clock() }
+	if not plan.screenOnly then
+		local Snd = mod("SceneSfx")
+		if Snd then
+			pcall(Snd.open, plan, d)
+		end
+	end
 	watch()
 	return true
 end
@@ -1649,6 +1666,10 @@ function Cinematics.step(dt: number)
 				c.CameraType = Enum.CameraType.Scriptable
 			end
 			c.CFrame = aim(eye, at, roll) * sway
+			local Snd = mod("SceneSfx")
+			if Snd then
+				pcall(Snd.step, cur.t, dt, c.CFrame, sh)
+			end
 			c.FieldOfView = math.clamp(fov, 20, 110)
 		end
 		cur.eye, cur.at, cur.fov = eye, at, fov
@@ -1786,6 +1807,7 @@ end
 
 local Voted: (any) -> (boolean, string)
 -- THE ENTRY: a cutscene the server (or this client) calls for
+local ISLE_FILMS: { [string]: string } = { jeju = "JejuFilm", kettlehorn = "KettlehornFilm" } -- (the first island's: SaltwindFilm)
 function Cinematics.play(data: any): (boolean, string)
 	if type(data) ~= "table" then
 		return false, "bad"
@@ -1800,6 +1822,9 @@ function Cinematics.play(data: any): (boolean, string)
 	local mode = if filming then "off" else Cinematics.mode() -- (a film has the screen)
 	if mode == "off" then
 		-- (nobody waits for a scene they have turned off)
+		if d.kind == "islandFilm" and d.long and cfg.seen then
+			pcall(cfg.seen, d.film)
+		end
 		if d.encounter and cfg.vote then
 			task.delay(1.2, function()
 				pcall(cfg.vote, d.encounter)
@@ -1844,6 +1869,33 @@ function Cinematics.play(data: any): (boolean, string)
 	-- (living the life, not walking: the camera is the app's backdrop, not ours to take)
 	if cfg.walking and not cfg.walking() then
 		return false, "not walking"
+	end
+	-- (d.long: the server waits until everybody has seen theirs. d.great: who has never seen how this island came to be
+	-- sees the great film of it, client/Films, before its words; where that can't be played it is the short one)
+	if d.kind == "islandFilm" and d.long and not d._own then
+		d._own = true
+		local function seen(after: number)
+			task.delay(after, function()
+				if cfg.seen then
+					pcall(cfg.seen, d.film)
+				end
+			end)
+		end
+		local Own = d.great and mode == "full" and not cur and mod(ISLE_FILMS[d.story] or "SaltwindFilm")
+		local great = Own and Own.GREAT and Own.GREAT[d.film]
+		if great then
+			task.spawn(function()
+				d._card = Cinematics.film(great)
+				if not d._card and d.alone then
+					seen(0) -- (nothing else goes with it)
+					return
+				end
+				Cinematics.play(d)
+				seen(if d._card then 0.2 else 8.4)
+			end)
+			return true, "a film of its own"
+		end
+		seen(if mode == "full" then 8.4 else 2)
 	end
 	-- the city's spectacles: nothing inside a Gate; in a fight, on Short, or once you have seen one,
 	-- its words alone. Your own rank or class in a fight: words too.
@@ -2107,17 +2159,22 @@ function Cinematics.film(name: string): boolean
 		local folder = script.Parent:WaitForChild("Films")
 		local Films, Sound = require(folder) :: any, require(folder:WaitForChild("Sound")) :: any
 		freeze()
-		local t0: number? = nil
+		local t0: number?, skipped = nil, false
 		conn = UserInputService.InputBegan:Connect(function(input, gp)
 			if t0 and clock() - t0 > 2 and isSkip(input, gp == true) then
 				blockUntil = clock() + 0.3
+				skipped = true
 				Films.stop()
 			end
 		end)
 		good = Films.play(name, {
+			onDone = function()
+				Sound.close(name, skipped)
+			end,
 			hud = function()
 				local back = if cfg.hud then cfg.hud() else nil
 				t0 = clock()
+				Sound.open(name, 20)
 				if ensureUi() then
 					ui.gui.Enabled = true
 					ui.hint.Text = ({ keys = "any key", pad = "B or Start", touch = "tap" })[inputKind()] or "any key"
@@ -2152,7 +2209,7 @@ function Cinematics.active(): boolean
 end
 -- anything at all is on (a card-only one too)
 function Cinematics.showing(): boolean
-	return cur ~= nil
+	return filming or cur ~= nil
 end
 -- the fight's controls are held while one plays (and for a moment after a key skipped it)
 function Cinematics.blocking(): boolean
@@ -2308,7 +2365,10 @@ local function part(props: any, parent: Instance?): BasePart?
 	return if ok then p else nil
 end
 local function sound(name: string, at: any, opts: any?)
-	local W = mod("WorldSfx")
+	local W, Snd = mod("WorldSfx"), mod("SceneSfx")
+	if Snd then
+		pcall(Snd.heard)
+	end
 	if W then
 		pcall(W.play, name, at, opts)
 	end
@@ -2321,6 +2381,7 @@ local function roar(model: Instance?, at: Vector3, color: Color3, size: number)
 			model:SetAttribute("Casting", "roar")
 		end)
 		call("MonsterAnim", "voice", model, "roar", { volume = 1.4 })
+		call("SceneSfx", "heard")
 		task.delay(1.1, function()
 			pcall(function()
 				if model:GetAttribute("Casting") == "roar" then
@@ -2512,7 +2573,14 @@ DIRECT.gateEnter = function(d, S, P)
 		end
 		card(table.clone(spec))
 	end)
-	-- (the sound is the Gate letting you through: on the parting, not on the black)
+	-- (the sound is the Gate letting you through: on the parting, not on the black. Before it the doors
+	-- take hold: stone, low, and what is behind them breathing)
+	if not quick then
+		P:at(0.1, function()
+			sound("earth.scrape", nil, { volume = 0.5, pitch = 0.6 + rank * 0.02 })
+			sound(if red then "void.whisper" else "wind.suck", nil, { volume = 0.45, pitch = 0.6 })
+		end)
+	end
 	P:at(if quick then 0 else math.max(0, shut - 0.1), function()
 		sound("gate.enter", nil, { rank = rank })
 	end)
@@ -2638,10 +2706,12 @@ DIRECT.doorCloses = function(d, S, P)
 			end
 		end)
 	end)
+	P.hit, P.rise = 1.25, { sound = "earth.scrape", volume = 0.9, pitch = 0.7 }
 	P:at(1.25, function()
 		call("CombatFx", "impactFrame", "black")
 		call("CombatFx", "shake", 1)
 		call("CombatFx", "sealed", doorMid, true)
+		sound("boss.crash", doorMid, { volume = 0.9, pitch = 0.75 })
 		flash(BLACK, 0.55, 0.35)
 		card(spec)
 	end)
@@ -2894,6 +2964,7 @@ local function bossLook(d: any, S: any, P: any, mid: boolean)
 			S.root.CFrame = aim(S.root.CFrame.Position, S.root.CFrame.Position + ahead)
 		end)
 	end)
+	P.hit = first + 0.06
 	P:at(first + 0.06, function()
 		cracks(S.folder, foot, tint, math.max(R * 1.6, 6), if score then score.rays else 9)
 		roar(model, foot + UP * 0.3, tint, math.max(R, H * 0.3))
@@ -3004,7 +3075,13 @@ DIRECT.gateFailed = function(d, S, P)
 	P:at(0, function()
 		call("UiSounds", "play", "defeat")
 		call("CombatFx", "shake", 0.25)
+		sound("gate.down", nil, { volume = 1, pitch = 0.7 })
 	end)
+	for i = 0, 2 do -- (a heart, slower each time)
+		P:at(0.55 + i * 0.62 + i * i * 0.06, function()
+			sound("heart", nil, { volume = 0.7 - i * 0.18, pitch = 0.92 - i * 0.06 })
+		end)
+	end
 	P:at(0.4, function()
 		card({ style = "soft", gate = true, rank = rank, color = GREY, kicker = gateLabel(d, rank), title = "RAID FAILED", sub = d.title, hold = 1.4 })
 	end)
@@ -3248,6 +3325,7 @@ DIRECT.rankUp = function(d, S, P)
 		local fwd = flat(at - eye) or Vector3.new(0, 0, -1)
 		return eye, at + fwd:Cross(UP) * (3 * k)
 	end, { ease = "out", fov = { 54, 50 }, dof = { radius = 3, far = 0.45 } })
+	P.hit = 1.2
 	P:at(0, function()
 		-- (drawn in round your feet, your body sunk and shut: client/MoveBeats.rise, PlayerAnim's gather)
 		if call("MoveBeats", "rise", feet, { color = color, tier = rank, wait = 1.2 }) ~= true then
@@ -3296,6 +3374,7 @@ DIRECT.classUp = function(d, S, P)
 	P.ignore = S.ignore
 	P:shot(1, MOVES.orbit(feet, a0, a0 + turn * 0.75, 10, 8.4, 2.6, 0.9, feet + UP * 2.6, feet + UP * 3), { ease = "inOut", fov = { S.camFov, 58 } })
 	P:shot(1.6, MOVES.orbit(feet, a0 + turn * 0.75, a0 + turn * 0.95, 8.4, 11, 0.9, 2.2, feet + UP * 3, feet + UP * 3.4), { ease = "out", fov = { 58, 64 }, roll = { 2, 0 } })
+	P.hit = 0.95
 	P:at(0, function()
 		call("MoveBeats", "rise", feet, { color = color, element = d.element, tier = 3 + tier, wait = 0.95 })
 		call("UiSounds", "play", "shimmer")
@@ -3373,6 +3452,7 @@ DIRECT.crowning = function(d, S, P)
 		local far = if tier == 3 then 15 else 12
 		P:shot(1.9 + (if tier == 3 then 0.5 else 0), MOVES.dolly(eye(far * 0.7, -1.2, 0.9), eye(far, -2.4, 1.6), chest + UP * 0.6, chest + UP * (0.8 + tier * 0.3)), { ease = "outExpo", fov = { 60, 66 }, roll = { 2, 0 } })
 	end
+	P.hit = burst
 	P:at(0, function()
 		call("MoveBeats", "rise", feet, { color = color, element = d.element, tier = rank, wait = burst })
 		call("UiSounds", "play", "shimmer")
@@ -3463,12 +3543,13 @@ DIRECT.duel = function(d, S, P)
 	P.cardSpec = { style = "versus" }
 end
 
--- AN ACT OF AN ISLAND'S STORY BEGINS (server/HunterLive/IslandActs): client/SaltwindFilm or JejuFilm films it.
+-- AN ACT OF AN ISLAND'S STORY BEGINS (server/HunterLive/IslandActs): client/SaltwindFilm, JejuFilm or KettlehornFilm
+-- films it. (d._card: its great film has just been seen, client/Films. Then only the name is left to say)
 -- Where it can't be staged (no body yet, Short, nothing loaded): its name on the screen, nobody waits
 DIRECT.islandFilm = function(d, S, P)
 	local spec = { style = "banner", rank = rankOf(d.rank or 6), color = rankColor(rankOf(d.rank or 6), false), kicker = d.kicker, title = d.title, sub = d.sub, hold = 1.7 }
 	P.cardSpec = spec
-	if acted(d.film, d, S, P, spec, if d.story == "jeju" then "JejuFilm" else "SaltwindFilm") then
+	if not d._card and acted(d.film, d, S, P, spec, ISLE_FILMS[d.story] or "SaltwindFilm") then
 		P.staging = d.film
 		return
 	end

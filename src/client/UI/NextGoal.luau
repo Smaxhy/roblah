@@ -174,6 +174,9 @@ function NextGoal.set(hud: any, goal: any)
 			NextGoal.refit(hud)
 		end)
 	end
+	-- (one line of why takes one line's height; in the middle of the strip, not up against its top)
+	local two = narrow and (width <= 0 or whyWide > width - 10 - X)
+	kicker.Position, reward.Position = UDim2.fromOffset(X, if narrow then 6 else 9), UDim2.new(1, -10, 0, if narrow then 5 else 8)
 	if narrow then
 		kicker.Size = UDim2.new(0, 80, 0, 14)
 		reward.Size = UDim2.new(1, -110, 0, 16)
@@ -188,14 +191,14 @@ function NextGoal.set(hud: any, goal: any)
 		-- (the reward takes the room its words need, and the goal gives way to it)
 		local need = math.clamp(#reward.Text * 7 + 8, 96, 240)
 		reward.Size = UDim2.new(0, need, 0, 16)
-		label.Position = UDim2.fromOffset(X + 78, 4)
+		label.Position = UDim2.fromOffset(X + 78, 7)
 		label.Size = UDim2.new(1, if reward.Text ~= "" then -(X + 86 + need) else -(X + 86), 0, 18)
-		why.Position = UDim2.fromOffset(X, 23)
+		why.Position = UDim2.fromOffset(X, 26)
 		why.Size = UDim2.new(1, -14 - X, 0, 18)
 		why.TextWrapped = false
 		why.TextYAlignment = Enum.TextYAlignment.Center
 	end
-	local height = if narrow then NextGoal.NARROW_HEIGHT else NextGoal.HEIGHT
+	local height = if two then NextGoal.NARROW_HEIGHT elseif narrow then NextGoal.NARROW_HEIGHT - 14 else NextGoal.HEIGHT
 	if strip.Size.Y.Offset ~= height then
 		strip.Size = UDim2.new(1, 0, 0, height)
 		if hud.layout then

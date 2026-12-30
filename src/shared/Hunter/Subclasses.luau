@@ -4,20 +4,21 @@
 	extension, Hunter/Abilities_Subclass, Hunter/MonarchClasses), the server applies it
 	(server/HunterLive/Ladder), the client draws it.
 
-	Every main class has THREE subclasses, picked once a Hunter has their licence (and Hunter
+	Every main class has THREE subclasses or more, picked once a Hunter has their licence (and Hunter
 	Level 12), on the class's own constellation, beside its first star:
 
 	  fighter   Blade Master (the owner's), Iron Breaker (the owner's), Wildheart
-	  mage      Arcanist (the owner's), Tempest Weaver (the owner's), Emberwright
+	  mage      Arcanist (the owner's), Tempest Weaver (the owner's), Emberwright, Gravecaller
 	  assassin  Phantom (the owner's), Venom Dancer (the owner's), Rimeblade
 	  tanker    Sentinel (the owner's), Bulwark (the owner's), Tidewall
 	  ranger    Marksman (the owner's), Pathfinder (the owner's), Beastcaller
 	  healer    Lifebinder (the owner's), Exorcist (the owner's), Choirwarden
 
 	The owner made the first two of each in Studio (Hunter/Progression: the "_spec_1" and
-	"_spec_2" keystones); this file names them and adds the third ("_spec_3"), and for all
-	eighteen: their own moves (Abilities_Subclass), a branch of stars that grows from the
-	subclass's keystone, and the three CLASS UPGRADES (Hunter/Ladder):
+	"_spec_2" keystones); this file names them and adds the rest ("_spec_3" and on), and for all of
+	them: their own moves (Abilities_Subclass), a branch of stars that grows from the
+	subclass's keystone, and the three CLASS UPGRADES (Hunter/Ladder). Nothing may count on how many a
+	class has: go over Subclasses.byClass.
 
 	  tier 1  the S+ trial's prize: a new class name (t1), every move in its first upgraded form
 	  tier 2  the SS+ trial's: a second new name (t2), every move's second form, more moves
@@ -25,8 +26,11 @@
 
 	THE MONARCHS HERE ARE THE GAME'S OWN. None is a canon Monarch, none takes a canon title
 	(never Shadow, Fangs or Beasts, Frost, Plagues, Iron Body, White Flames, Transfiguration,
-	the Beginning or Dragons, Destruction), none is Sung Jinwoo's, nobody raises the dead: a
-	Monarch's host is mana given a shape. Every one is marked non-canon where it is shown.
+	the Beginning or Dragons, Destruction), none is Sung Jinwoo's. A Monarch's host is mana given a
+	shape; the one who raises the dead is the GRAVECALLER (the owner: "more like necromancy"), and that
+	is this game's own too: no soldiers of darkness, but the very monsters you put down, in the pale
+	green light of a grave lantern (server/HunterLive/Risen). Every one is marked non-canon where it is
+	shown.
 ]]
 
 local Subclasses = {}
@@ -116,6 +120,20 @@ Subclasses.list = {
 			{ "Artisan's Spark", "Artisan's Coal", "Artisan's Bellows", "Artisan's Crown" },
 			{ "Furnace Door", "Furnace Heart", "Furnace Draft", "Furnace Law" },
 			{ "Crimson Tide", "Crimson Crown", "Crimson Sky", "Crimson Eternal" },
+		},
+	},
+	{
+		id = "gravecaller", class = "mage", name = "Gravecaller", node = "mg_spec_4", element = "grave",
+		color = { core = { 62, 222, 176 }, glow = { 226, 255, 240 }, dark = { 14, 58, 58 } },
+		blurb = "What you beat gets up again and fights for you. Even bosses.",
+		t1 = "Tomb Shepherd", t2 = "Barrow Sovereign",
+		keystone = { dmgElement = { grave = 0.12 }, mana = 0.06, health = 0.04 },
+		monarch = { id = "grave", title = "Monarch of the Restless Grave", short = "Grave Monarch", blurb = "Nothing they have beaten ever really lies down. When they lift their lantern, a whole field of it stands up." },
+		branch = { { "Cold Fingers", { dmgElement = { grave = 0.04 } } }, { "Lantern Oil", { mana = 0.05 } }, { "Long Memory", { buff = 0.06 } }, { "Grave Dirt", { dmgKind = { zone = 0.05 } } }, { "The Lit Lantern", { dmgElement = { grave = 0.08 }, cd = 0.02 } } },
+		rings = {
+			{ "Shepherd's Crook", "Shepherd's Cloak", "Shepherd's Bell", "Shepherd's Flock" },
+			{ "Barrow Gate", "Barrow Stone", "Barrow Wind", "Barrow Law" },
+			{ "Restless Hand", "Restless Bones", "Restless Night", "Restless Eternal" },
 		},
 	},
 	-- ══ ASSASSIN ══
@@ -338,6 +356,11 @@ Subclasses.BRANCHES = {
 		{ "Ash", "defence", "Cinder", { { "Banked Coals", { tough = 0.02 } }, { "Kiln Skin", { health = 0.04 } }, { "Smoke Screen", { guard = 0.05, guardTime = 0.04 } }, { "Warm Hearth", { heal = 0.05 } }, { "The Ashen Mantle", { tough = 0.03, health = 0.06 } } } },
 		{ "Draft", "movement", "Flue", { { "Open Flue", { regen = 0.05 } }, { "Dry Tinder", { cost = 0.02 } }, { "Quick Spark", { cdSlot = { Q = 0.04 }, cd = 0.01 } }, { "Deep Coalbed", { mana = 0.05 } }, { "The Roaring Draft", { cd = 0.03, regen = 0.06 } } } },
 	},
+	gravecaller = {
+		{ "Lantern", "attack", "Flame" },
+		{ "Barrow", "defence", "Mound", { { "Packed Earth", { tough = 0.02 } }, { "Coffin Wood", { health = 0.04 } }, { "Borrowed Bones", { guard = 0.05 } }, { "Slow Pulse", { toughLow = 0.06, health = 0.02 } }, { "The Shut Lid", { tough = 0.03, guard = 0.06 } } } },
+		{ "Procession", "movement", "Trail", { { "Light Tread", { speed = 0.02 } }, { "Borrowed Breath", { regen = 0.05 } }, { "Quick Digging", { cdSlot = { E = 0.05 }, speed = 0.01 } }, { "Small Candle", { cost = 0.02 } }, { "The Long Procession", { cd = 0.03, speed = 0.03 } } } },
+	},
 	phantom = {
 		{ "Vanish", "movement", "Slip" },
 		{ "Knife", "attack", "Point", { { "Thin Blade", { dmgKind = { strike = 0.04 } } }, { "Back Turned", { crit = 0.03 } }, { "Marked Throat", { dmgSlot = { R = 0.06 } } }, { "Dark Edge", { dmgElement = { void = 0.05 } } }, { "The Quiet Ending", { crit = 0.04, dmgKind = { strike = 0.06 } } } } },
@@ -545,8 +568,8 @@ function Subclasses.problems(): { string }
 		end
 	end
 	for _, c in { "fighter", "mage", "assassin", "tanker", "ranger", "healer" } do
-		if (per[c] or 0) < 2 or (per[c] or 0) > 3 then
-			table.insert(out, c .. ": two or three subclasses")
+		if (per[c] or 0) < 3 then
+			table.insert(out, c .. ": three subclasses or more")
 		end
 	end
 	return out

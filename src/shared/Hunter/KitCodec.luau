@@ -664,7 +664,7 @@ function KitCodec.arms(): { [string]: any }
 		local rows = {}
 		local f = weapons()
 		-- (packs beside each other: the first, More, and the carnival's, whose meshes are named from their `from` on)
-		for _, more in { false, "More", "Carnival" } :: { any } do
+		for _, more in { false, "More", "Late", "Carnival" } :: { any } do
 			local ok, own = pcall(function()
 				local at = if more then f and f:FindFirstChild(more) else f
 				return at and require(at)

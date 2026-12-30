@@ -33,6 +33,7 @@ More.ACTS = {
 	puppet = { name = "The Understudy", v = 1.2, every = 8, text = "Dash in a fight and a puppet stands where you were. Monsters turn on it. Then its strings are cut: %s of a blow round it. Once in eight seconds" },
 	forge = { name = "Ten to the Dozen", v = 1.1, count = 10, text = "Every tenth blow rings like an anvil: sparks fly in a circle round you, %s of a blow each" },
 	winter = { name = "Stand Still", v = 1.3, count = 8, text = "Every eighth blow freezes what it lands on: %s of a blow, and it can't move for a moment" },
+	tap = { name = "Tap, Tap, Tap... Tap", v = 0.3, count = 12, beats = 4, text = "Every twelfth blow is answered from below: four beats in the floor round what you hit, and black glass jumps up at each. %s of a blow to all of them, every beat" },
 	stars = { name = "Seven of Them", v = 0.5, count = 7, text = "Each critical blow lights a star over you. When all seven are lit they fall on what's near you, %s of a blow each" },
 	-- the companions
 	peck = { name = "Peck", v = 0.4, every = 6, who = "x_tin_bird", el = "wind", text = "Every six seconds in a fight it flies out and pecks what you're striking: %s of a blow" },
@@ -48,6 +49,7 @@ function More.actText(id: any): string?
 	return a.name .. ": " .. string.format(a.text, if a.v < 0.03 then string.format("%.1f%%", a.v * 100) else string.format("%d%%", math.floor(a.v * 100 + 0.5)))
 end
 
+-- (from: nobody finds it in a Gate; "arc": an island gives it, or it is made of what the island gives)
 local function set(id: string, name: string, grade: number, rarity: string, class: string, color: { number }, themes: { string }, act: string, desc: string, t2: any, t3: any, pieces: { any }): any
 	-- (a piece's sixth: its look. The fifth, a build it suits, is left out)
 	for _, p in pieces do
@@ -55,8 +57,22 @@ local function set(id: string, name: string, grade: number, rarity: string, clas
 	end
 	return { id = id, name = name, theme = "place", themes = themes, class = class, grade = grade, rarity = rarity, color = color, desc = desc, tiers = { [2] = t2, [3] = t3, [5] = { act = act } }, pieces = pieces }
 end
+local function from(where: string, s: any): any
+	s.from = where
+	return s
+end
 
 More.SETS = {
+	-- (Kettlehorn, the third island: made at the Forge of the black glass it gives; Games/BitLeveling/KettlehornArc)
+	from("arc", set("lowharbor", "Lowharbor Black Glass", 6, "legendary", "any", { 200, 112, 62 }, {}, "tap",
+		"The last shift of Lowharbor went down to the pumps in copper and leather. This is that, after three hundred years in the sea and one morning in the lava.",
+		{ wear = { vitality = 6 }, maxHealth = 40 }, { live = { dmg = 0.07 }, toughness = 0.94 }, {
+			{ "head", "The Drummer's Crest", { "vit", "hp", "crit" }, "A door hinge, bent into a crown. The glass grew on it by itself, tallest in front.", "x_glass_crest" },
+			{ "hands", "Black Glass Gloves", { "str", "critDmg", "hp" }, "Diver's leather. Whatever splashed on it has cooled down since. Mostly.", "x_glass_gloves" },
+			{ "waist", "Pump Keeper's Belt", { "vit", "guard", "hp" }, "A valve wheel, a wrench, and a jar with a little lava in it. It likes the jar.", "x_tap_belt" },
+			{ "cape", "The Cinder Mantle", { "str", "hp", "rFire" }, "Felt, burned black at the hem and never put out. Kettlehorn gave it to the ones who stayed to the end.", "x_cinder_mantle" },
+			{ "feet", "Crust Walkers", { "agi", "vit", "rFire" }, "Wide soles, for ground that breaks at the second step. Step light. Step once.", "x_crust_boots" },
+		})),
 	set("beekeeper", "The Beekeeper's Sunday", 2, "uncommon", "any", { 236, 182, 70 }, { "hive", "orchard", "grove", "burrows" }, "hive",
 		"Somebody kept bees where that Gate opened. The bees stayed on.",
 		{ wear = { vitality = 2, luck = 2 } }, { maxHealth = 14, manaRegen = 0.06 }, {
@@ -142,6 +158,10 @@ More.SETS = {
 
 -- { id, name, slot, grade, rarity, class, mix, desc, from, look, { themes }, act? }
 More.PIECES = {
+	-- (what Kettlehorn's people hand you: KettlehornStory)
+	{ "kettle_pebble", "Old Pell's Warm Pebble", "neck", 4, "rare", "any", { "vit", "rFire" }, "Born this morning, he says, and still warm. It has one crack, and somebody's awake in there.", "arc", "x_kettle_pebble" },
+	{ "drummer_band", "Lowharbor Door Band", "wrists", 5, "epic", "any", { "str", "vit", "rFire" }, "Copper off a door that stood in the sea three hundred years. Four small drums are cut in it. Two are lit.", "arc", "x_drummer_band" },
+	{ "two_spoons", "Juno's Two Spoons", "waist", 5, "epic", "any", { "lck", "vit", "hp" }, "One's for soup, really. The other one woke a mountain once.", "arc", "x_two_spoons" },
 	-- ── E ──
 	{ "paper_crown", "Yesterday's Crown", "head", 1, "common", "any", { "cha", "lck" }, "Yesterday's paper, folded twice. The front page is about you, a little.", "drop", "x_paper_crown", { "papergarden", "library" } },
 	{ "leaf_mask", "One Big Leaf", "face", 1, "common", "ranger", { "agi", "lck" }, "Two holes and a stalk. It fools more monsters than you would think.", "drop", "x_leaf_mask", { "grove", "jungle", "bamboo", "thornmaze" } },
@@ -360,6 +380,15 @@ More.LOOKS = {
 	x_star_stones = { spot = "gloves", color = { 90, 80, 96 }, glow = { 255, 150, 90 }, paint = { stone = "#6b6272", dark = "#453e4e", glow = "#ff9c54~g" } },
 	x_lily_wrist = { spot = "wrist", side = "L", color = { 250, 236, 246 }, glow = { 255, 226, 150 }, paint = { petal = "#fbeef6", inner = "#f3b8d2", glow = "#ffe08c~g", leaf = "#6aa86a" } },
 	x_hawk_hood = { spot = "head", cap = "helm", color = { 150, 104, 66 }, paint = { main = "#9c6c44", dark = "#5a3c28", white = "#f0e6d2", beak = "#e8b040", eye = "#ffcf3c" } },
+	-- (Kettlehorn's: Games/BitLeveling/KettlehornArc)
+	x_glass_crest = { spot = "head", color = { 60, 52, 66 }, glow = { 255, 138, 52 }, paint = { copper = "#b8693c~m", green = "#6f9c86", glass = "#3d3644~m", glow = "#ff8a34~g" } },
+	x_glass_gloves = { spot = "gloves", color = { 60, 52, 66 }, glow = { 255, 138, 52 }, paint = { main = "#4b3b36", copper = "#b8693c~m", glass = "#3d3644~m", glow = "#ff8a34~g" } },
+	x_crust_boots = { spot = "ankle", shoes = "boots", color = { 60, 52, 66 }, glow = { 255, 138, 52 }, paint = { main = "#4b3b36", copper = "#b8693c~m", glass = "#3d3644~m", rock = "#3a353a", glow = "#ff8a34~g" } },
+	x_cinder_mantle = { spot = "back", color = { 70, 58, 62 }, glow = { 255, 138, 52 }, paint = { main = "#40363a", ash = "#8c8288", copper = "#b8693c~m", green = "#6f9c86", glass = "#3d3644~m", glow = "#ff7a2c~g" } },
+	x_tap_belt = { spot = "waist", color = { 184, 105, 60 }, glow = { 255, 138, 52 }, paint = { main = "#4b3b36", copper = "#b8693c~m", steel = STEEL, jar = "#d8e6ea~c", glow = "#ff8a34~g" } },
+	x_kettle_pebble = { spot = "neck", color = { 58, 54, 60 }, glow = { 255, 138, 52 }, paint = { cord = "#6d5a48", rock = "#3b373d", copper = "#b8693c~m", glow = "#ff8a34~g" } },
+	x_drummer_band = { spot = "wrist", side = "R", color = { 184, 105, 60 }, glow = { 255, 138, 52 }, paint = { copper = "#b8693c~m", green = "#6f9c86", skin = "#d8b48c", glow = "#ff9a44~g" } },
+	x_two_spoons = { spot = "waist", color = { 160, 166, 176 }, paint = { leather = HIDE, steel = STEEL, wood = "#b98549", bowl = "#7c8592", copper = COPPER } },
 	-- (body gear)
 	x_cooper_pads = { spot = "pads", color = { 168, 112, 62 }, paint = { wood = "#b67a45", dark = "#955f35", iron = "#5c6470~m", cork = "#d9b384" } },
 	x_cooper_band = { spot = "band", side = "L", color = { 168, 112, 62 }, paint = { wood = "#b67a45", dark = "#955f35", iron = "#5c6470~m" } },

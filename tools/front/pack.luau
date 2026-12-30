@@ -5,7 +5,8 @@
 		lune run tools/front/pack -- <outdir> play <file.json> [seconds...]               what a pack did round
 		                                       you, written down by PACK=<file> lune run tests/npc_audit gate …
 	act: sleep heap sit eat scrap guard still shout start beat jeer sign limp cower bolt, "feint", "none";
-	kind:act:lead is the one with the crown, a head taller than its kind
+	kind:act:lead is the one with the crown, a head taller than its kind; kind:act:risen one a Gravecaller
+	raised (Hunter/MonsterKit's dye)
 ]]
 local process = require("@lune/process")
 local fs = require("@lune/fs")
@@ -89,7 +90,9 @@ if WHAT == "acts" then
 		local x = (k - (#list + 1) / 2) * wide
 		local a = monster(kind, CF.new(x, 0, 0) * CF.Angles(0, (if k % 2 == 0 then 0.5 else -0.5), 0))
 		a.act = act
-		if lead then
+		if lead == "risen" then
+			a.model:SetAttribute("MonsterTint", "risen")
+		elseif lead then
 			pcall(a.model.ScaleTo, a.model, 1.16)
 			a.model:SetAttribute("PackLead", true)
 		end

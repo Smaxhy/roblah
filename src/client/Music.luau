@@ -47,6 +47,7 @@ local mood: string? = nil -- the life screens' cue, as asked for
 local nextMood: string? = nil -- one waiting for the hold to be over
 local scene: string? = nil -- the world's
 local moment: any = nil -- { cue, over }
+local power: any = nil -- { cue, over }: a mode of your own
 local sting: any = nil -- { cue, over, seen, begun }
 
 local cue: string? = nil -- what is being played for
@@ -340,6 +341,10 @@ local function begin(p: any, t: any)
 	if what then
 		good[t.key] = what.kind
 	end
+	-- (entered so that its biggest part comes when it's meant to, however long it took to load)
+	if p.lands and t.track.rise then
+		t.from = math.max(0, t.track.rise - math.max(0, p.lands - os.clock()))
+	end
 	-- (both: Play starts from the last second a script has set)
 	pcall(function()
 		t.sound.TimePosition = t.from
@@ -363,7 +368,7 @@ end
 -- ask for a track of a cue; it takes over when it is loaded (what sounds now goes on until then)
 local function ask(name: string, o: any)
 	forget()
-	local p: any = { cue = name, tries = {}, asked = {}, at = os.clock(), last = os.clock(), out = o.out, into = o.into, sting = o.sting }
+	local p: any = { cue = name, tries = {}, asked = {}, at = os.clock(), last = os.clock(), out = o.out, into = o.into, sting = o.sting, lands = o.lands }
 	pending = p
 	local key = o.key or chosen[name] or pick(name)
 	if key and not usable(key) then
@@ -398,7 +403,8 @@ local function wanted(): string?
 		return Music.QUIET
 	end
 	if scene and isFight(scene) then
-		return scene
+		-- (a mode with a track of its own: Music.power)
+		return if power and os.clock() < power.over then power.cue else scene
 	end
 	return if moment then moment.cue else scene or mood
 end
@@ -406,6 +412,7 @@ end
 local function change(to: string?)
 	local was = cue
 	local wasFight = isFight(was)
+	local wasOver = (defOf(was) or {}).over == true
 	keepPlace()
 	cue = to
 	restUntil = 0
@@ -416,7 +423,7 @@ local function change(to: string?)
 	end
 	local def = defOf(to)
 	-- the same track fits here too: it simply goes on
-	if voice and def and table.find(def.tracks, voice.key) and not (def.boss or wasFight) then
+	if voice and def and table.find(def.tracks, voice.key) and (def.over or wasOver or not (def.boss or wasFight)) then
 		voice.cue = to
 		fade(voice.sound, loudness(voice), 1.5)
 		forget()
@@ -424,8 +431,17 @@ local function change(to: string?)
 	end
 	local back = left[to :: string]
 	local from, key = nil, nil
-	if back and os.clock() - back.at < (if def.kind == "fight" then 40 else Music.RESUME) and usable(back.key) and not def.boss then
+	if back and os.clock() - back.at < (if def.kind == "fight" then 40 else Music.RESUME) and usable(back.key) and (wasOver or not def.boss) then
 		key, from = back.key, back.pos
+	end
+	if def.over then
+		-- (on the burst)
+		ask(to :: string, { out = 0.15, into = 0.08 })
+		return
+	elseif wasOver and isFight(to) then
+		-- (the fight's own track, from where it was)
+		ask(to :: string, { key = key, from = from, out = 1.6, into = 0.9 })
+		return
 	end
 	if def.kind == "bed" then
 		if through(def) then
@@ -744,6 +760,26 @@ end
 function Music.endMoment()
 	moment = nil
 end
+-- a film: the same, and the track is entered so that its biggest part begins `ahead` seconds from now
+function Music.build(name: string, ahead: number, seconds: number)
+	local key = keyOf(name)
+	if not key or not started or not enabled or playerVolume <= 0.01 then
+		return
+	end
+	Music.moment(name, seconds)
+	if sting or wanted() ~= key then
+		return -- (a fight's own goes on)
+	end
+	for _, k in (defOf(key) or { tracks = {} }).tracks do
+		local track = usable(k) and trackOf(k)
+		if track and track.rise then
+			keepPlace()
+			cue, restUntil = key, 0
+			ask(key, { key = k, lands = os.clock() + ahead, out = 0.8, into = 1 })
+			return
+		end
+	end
+end
 
 function Music.sting(name: string)
 	local key = keyOf(name)
@@ -775,6 +811,19 @@ function Music.lift(stronger: string): string
 		end
 	end
 	return keyOf(stronger) or stronger
+end
+
+-- a mode of your own: in a fight, its track is what plays until it is called off (nil), at the latest
+-- after `seconds`
+function Music.power(name: string?, seconds: number?)
+	local key = keyOf(name)
+	power = if started and key then { cue = key, over = os.clock() + (seconds or 60) } else nil
+end
+-- the same without a track of its own: the fight's goes on to its biggest part, if that is still ahead
+function Music.surge()
+	if cue then
+		Music.lift(cue)
+	end
 end
 
 function Music.setEnabled(on: boolean)

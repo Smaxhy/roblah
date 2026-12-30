@@ -148,6 +148,7 @@ local function place(P: any, S: any, api: any, color: Color3, class: string?): a
 		P:at(t, f)
 	end
 	function K.fx(name: string, ...)
+		api.call("SceneSfx", "fx", name, ...)
 		if look and Pieces then
 			pcall(Pieces[name], look, ...)
 		end
@@ -330,6 +331,7 @@ local function place(P: any, S: any, api: any, color: Color3, class: string?): a
 	function K.home(feet: Vector3)
 		local T = P.length
 		K.cue(max(0, T - 0.2), function()
+			api.sound("ab.whoosh.big", nil, { volume = 0.4, pitch = 0.75 })
 			api.fadeTo(BLACK, 0.18)
 		end)
 		K.cue(max(0, T - 0.05), function()
@@ -417,6 +419,15 @@ function RiseScene.rank(P: any, S: any, d: any, api: any): boolean
 	a:snap("stand")
 	local A1, B1, C1 = 1.35, 2.6, 3.4
 	local touch = C1 - 0.42
+	-- (what is heard: your boots on the stair, each stone as it wakes a note higher, your hand on yours, and
+	-- its own voice when it takes: client/SceneSfx has the floor under it, the rise and the weight)
+	P.hit, P.rise = C1, { sound = if rank >= 5 then "cine.whiteout" elseif rank >= 3 then "ab.charge.big" else "holy.rise", pitch = 1.1 - rank * 0.03, volume = 0.55 }
+	for i = 0, 5 do
+		K.cue(0.12 + i * 0.43, function()
+			api.call("WorldSfx", "step", "hard", a.ground.Position, { volume = 2.4, prio = 3, pitch = 0.94 + (i % 2) * 0.08 })
+			api.call("SceneSfx", "heard")
+		end)
+	end
 	a:walk(V(stand.X, start.Y, start.Z), B1 - 0.15, {})
 	K.every(function(t)
 		if t < B1 then
@@ -440,6 +451,9 @@ function RiseScene.rank(P: any, S: any, d: any, api: any): boolean
 			if k > 0.4 then
 				edges[i](api.rankColor(i))
 			end
+		end)
+		K.cue(0.43 + (i - was) * 0.16, function()
+			api.sound("bell.chime", K.at(stepX(i), stepY(i) + 8, -4), { volume = 0.6, pitch = 0.62 + i * 0.09 })
 		end)
 	end
 
@@ -468,6 +482,8 @@ function RiseScene.rank(P: any, S: any, d: any, api: any): boolean
 		K.keyFrom = V(0.4, 5.4, -1.6)
 		K.key.Color, K.key.Brightness = K.hot, 2.4
 		api.call("UiSounds", "play", "unlock")
+		api.sound("shield.hit", stand + V(0, 4, -1), { volume = 0.5, pitch = 0.7 })
+		api.sound("earth.scrape", K.at(x1, stepY(rank) + 5, -4), { volume = 0.55, pitch = 0.75 })
 	end)
 	-- 4. it is yours: turned round to the world, the stone burning over you and the ring behind it
 	local feet = stand + V(0, 0, 1.6)
@@ -481,6 +497,15 @@ function RiseScene.rank(P: any, S: any, d: any, api: any): boolean
 		K.keyFrom, K.key.Color, K.key.Brightness = V(4, 4.6, 6), rgb(255, 240, 222), 1.7
 		edges[rank](color)
 		K.rim.Brightness = 4.5
+		local face = K.at(x1, stepY(rank) + 8, -4)
+		api.sound("bell.chime", face, { volume = 0.9, pitch = 0.62 + rank * 0.09 })
+		api.sound("ab.boom.big", feet, { volume = 0.45 + rank * 0.05, pitch = 1.1 - rank * 0.05 })
+		if rank >= 4 then
+			api.sound("holy.swell", face, { volume = 0.5, pitch = 0.9 })
+		end
+		if rank >= 6 then
+			api.sound("holy.choir", face, { volume = 0.6, pitch = 0.85 })
+		end
 		api.flash(WHITE, 0.4, 0.3)
 		api.call("CombatFx", "impactFrame", "black")
 		api.call("CombatFx", "shake", 0.6)
@@ -492,6 +517,14 @@ function RiseScene.rank(P: any, S: any, d: any, api: any): boolean
 	end)
 	K.over(C1, C1 + 0.7, function(k)
 		K.wakeRing(1 - (1 - k) ^ 2)
+	end)
+	-- (the ring turns behind you, and what broke comes down)
+	K.cue(C1 + 0.4, function()
+		api.sound("gate.whomp", K.at(stepX(rank), 20, -60), { volume = 0.7, pitch = 0.8 })
+		api.sound("ab.debris", feet, { volume = 0.35 })
+	end)
+	K.cue(C1 + 1, function()
+		api.sound("cine.shimmer", feet, { volume = 0.5, pitch = 0.95 })
 	end)
 	K.home(S.me - UP * 3)
 	return true
@@ -728,6 +761,47 @@ function RiseScene.class(P: any, S: any, d: any, api: any): boolean
 	local B1 = A1 + (if quick then 0.7 else 1)
 	local C1 = B1 + (if quick then 0 else 0.55 + tier * 0.08)
 	local D1 = 1.45 + tier * 0.1
+	-- (heard: the thing in the water, the stones, the light going up it, and what your class is made of)
+	local el = if type(d.element) == "string" then d.element else "steel"
+	P.hit, P.rise = C1, { sound = if tier >= 3 then "cine.whiteout" else "ab.charge.big", pitch = 1.08 - tier * 0.05, volume = 0.55 }
+	local far = K.at(0, 8, -14)
+	K.cue(0.02, function()
+		api.sound("water.boom", far, { volume = 0.6, pitch = 0.65 })
+	end)
+	if A1 > 0 then
+		K.cue(A1 * 0.55, function()
+			api.sound("water.flow", far, { volume = 0.7, pitch = 0.8 })
+		end)
+	end
+	K.cue(A1 + 0.06, function()
+		api.call("WorldSfx", "magic", el, "charge", feet, { volume = 0.9, prio = 3 })
+		api.call("SceneSfx", "heard")
+	end)
+	for i = 1, 2 + tier do
+		K.cue(A1 + (B1 - A1) * 0.3 + i * 0.14 + 0.2, function()
+			api.sound("bell.chime", K.at(if i % 2 == 0 then 18 else -18, 12, -12), { volume = 0.5, pitch = 0.7 + i * 0.1 })
+		end)
+	end
+	if C1 > B1 then
+		K.cue(B1 + 0.05, function()
+			api.sound("armor.rattle", feet, { volume = 0.5, pitch = 0.95 })
+			api.sound("earth.rumble", far, { volume = 0.6, pitch = 0.8 })
+		end)
+	end
+	K.cue(C1, function()
+		api.call("WorldSfx", "magic", el, if tier >= 2 then "explosion" else "nova", feet, { volume = 0.9, prio = 3 })
+		api.sound("ab.boom.big", feet, { volume = 0.6 + tier * 0.08, pitch = 1.06 - tier * 0.07 })
+		api.sound("blade.draw", feet + UP * 3, { volume = 0.8, pitch = 0.85 })
+	end)
+	K.cue(C1 + 0.42, function()
+		api.sound("gate.whomp", K.at(0, 25, -60), { volume = 0.7, pitch = 0.85 - tier * 0.04 })
+		if tier >= 2 then
+			api.sound(if tier == 3 then "holy.choir" else "holy.swell", K.at(0, 20, -20), { volume = 0.6, pitch = 0.85 })
+		end
+	end)
+	K.cue(C1 + 1, function()
+		api.sound("cine.shimmer", feet, { volume = 0.5, pitch = 0.9 })
+	end)
 	K.cue(0, function()
 		api.flash(BLACK, 1, 0.4)
 		api.call("UiSounds", "play", "shimmer")

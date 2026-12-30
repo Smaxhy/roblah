@@ -795,6 +795,28 @@ function Events.install(L: any): any
 		return ev
 	end
 	E.begin = begin
+	-- SOMETHING THAT ISN'T THE CITY'S: it keeps scores and owns monsters like an event, but it is on no list, no big thing
+	-- waits for it, and it is told, stepped and paid by whoever made it (server/HunterLive/IslandWild)
+	function E.private(ev: any): any
+		serial += 1
+		ev.id, ev.state, ev.t0 = serial, "running", os.clock()
+		ev.scores, ev.monsters, ev.parts = ev.scores or {}, ev.monsters or {}, ev.parts or {}
+		ev.lastAnswered = ev.t0
+		ev.rank = math.clamp(ev.rank or 1, 1, 6)
+		ev.ownInc = ev.ownInc or ownIncident()
+		byId[ev.id] = ev
+		return ev
+	end
+	function E.dismiss(ev: any)
+		ev.state = "over"
+		byId[ev.id] = nil
+		for _, m in ev.monsters do
+			if not gone(m.model) then
+				Npcs.removeMonster(m)
+			end
+		end
+		ev.monsters = {}
+	end
 
 	-- ════════════════════════════ DUNGEON BREAK ════════════════════════════
 	local B = cfg.breaks

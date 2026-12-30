@@ -210,17 +210,21 @@ function Acts.install(c: any): any
 	end
 	A.talkTo = talkTo
 
+	-- (act one, THE CROSSING below: what it is, and the boat while there is one)
+	local ride, landing = T.ride, T.landing
+	local boat: any = nil
+
 	-- ── the films ───────────────────────────────────────────────────────────────
 	-- everyone on the island sees it together. Nobody is hurt while it runs, nothing of the swarm moves or
 	-- can be hurt (IslandHard's guard asks run.hushUntil), and A.hush holds the operation's own clocks
 	function A.film(id: string, more: any?): boolean
 		local F = T.films and T.films[id]
-		local who = ashore()
+		local who = if ops.crew then ops.crew() else ashore()
 		if not F or #who == 0 then
 			return false
 		end
 		local now = os.clock()
-		local long = math.min(F.seconds, Story.FILM_MOST)
+		local long = if F.long then F.seconds else math.min(F.seconds, Story.FILM_MOST)
 		run.hushUntil = now + long
 		for _, p in who do
 			local w = L.walking[p]
@@ -244,9 +248,64 @@ function Acts.install(c: any): any
 		for k, v in more or {} do
 			d[k] = v
 		end
+		run.watching = nil
+		if F.long then
+			d.long = true
+			run.watching = { film = id, seen = {} }
+		end
 		A.filmed[id] = (A.filmed[id] or 0) + 1
+		-- (who has never been here sees the great film in its place, and stands on the rock it ends on: IslandDay.film)
+		local fresh = {}
+		if run.rock and id == "crossing" and boat then
+			local others = {}
+			for _, p in who do
+				table.insert(if R.day.born(p, run.arc) then others else fresh, p)
+			end
+			who = others
+			boat.fresh = {}
+			for _, p in fresh do
+				boat.fresh[p] = true
+			end
+			local great = table.clone(d)
+			great.great = true
+			E.cine(fresh, great)
+		end
 		E.cine(who, d)
 		return true
+	end
+	-- the film is over for them: on the rock, not on the boat. The boat comes in behind them
+	function A.stand(player: any)
+		local rock = run.rock
+		if not rock or not boat or boat.landed or not boat.fresh or not boat.fresh[player] then
+			return
+		end
+		boat.fresh[player] = nil
+		R.day.bear(player, run.arc)
+		local at = run.origin + rock.Position
+		R.lead(player, at, at + rock.LookVector * 40)
+		boat.stood = boat.stood or {}
+		boat.stood[player] = true
+		local w = L.walking[player]
+		if w then
+			w.invulnUntil = os.clock() + 5
+		end
+		Kit.notice(L, player, { key = "island:rock", level = "fight", title = ride.stood[1], text = ride.stood[2], tone = "good", ends = workspace:GetServerTimeNow() + 8 })
+	end
+	-- (a long one ends sooner when everybody here is through with it: it is shorter on a weak device)
+	function A.seen(player: any, film: string)
+		local w = run.watching
+		if not w or w.film ~= film or not A.filming() then
+			return
+		end
+		w.seen[player] = true
+		A.stand(player)
+		for _, p in ashore() do
+			if not w.seen[p] then
+				return
+			end
+		end
+		run.watching = nil
+		run.hushUntil = math.min(run.hushUntil, os.clock() + 0.3)
 	end
 	function A.filming(now: number?): boolean
 		return (run.hushUntil or 0) > (now or os.clock())
@@ -257,6 +316,8 @@ function Acts.install(c: any): any
 			A.grey.step(now)
 			A.wings.step(now)
 			A.sixth.step(now)
+			A.drum.step(now)
+			A.blow.step(now)
 			if ops.camp and ops.camp.lost and not A.fled then
 				-- (the camp is overrun: whoever stood there is down at the boats now)
 				A.fled = true
@@ -270,6 +331,10 @@ function Acts.install(c: any): any
 		A.grey.hold(dt)
 		A.wings.hold(dt)
 		A.sixth.hold(dt)
+		A.lava.hold(dt)
+		A.drum.hold(dt)
+		A.blow.hold(dt)
+		A.bellows.hold(dt)
 		-- (the clocks of the stage, the camp and the two calls wait for it)
 		local ev = ops.ev
 		if ev.stageAt then
@@ -296,9 +361,7 @@ function Acts.install(c: any): any
 	-- ── ACT ONE: THE CROSSING ─────────────────────────────────────────────────────
 	-- the boat lies still in the fairway, south of the island: the water runs past her (client/SaltwindFilm
 	-- gives her the wake), so nobody slides on her deck. The people in the water drift by for the same reason
-	local ride, landing = T.ride, T.landing
 	local FIRST = ride and ride.choice[1].id -- (where people wait: what a draw means, and who is left behind otherwise)
-	local boat: any = nil
 	local function builder(name: string): (any, Model)
 		local Land = require(script.Parent:WaitForChild("IslandLand")) :: any
 		local B = Land.builder(run.root, run.origin)
@@ -357,9 +420,9 @@ function Acts.install(c: any): any
 		end
 		-- (what the fires are about: white boxes with a cross on them. Whoever is in one of them pushes its lid up)
 		boat.boxes = {}
-		for k, q in ride.boxes or {} do
+		for k, q in ipairs(ride.boxes or {}) do
 			local stands = boat.hull * CFrame.new(q[1], ride.deck, q[2]) * CFrame.Angles(0, q[4], 0)
-			local m, lid = Boat.box(model, stands, q[3])
+			local m, lid = Boat.box(model, stands, q[3], ride.boxes.ice)
 			boat.boxes[k] = { model = m, lid = lid, at = stands.Position, who = q.who, size = q[3] }
 		end
 		local rx = CFrame.new(deck(ride.radio[1], ride.radio[2], 3.6))
@@ -675,8 +738,14 @@ function Acts.install(c: any): any
 		end
 		boat.last = now
 		-- (over the side: the deckhand has you back aboard before you're wet)
+		local onRock = 0
 		for _, p in here do
-			if not aboard(p) then
+			if boat.fresh and boat.fresh[p] then
+				A.stand(p) -- (a screen that never said it was through)
+			end
+			if boat.stood and boat.stood[p] then
+				onRock += 1
+			elseif not aboard(p) then
 				local q = boat.berth and boat.berth[p.UserId] or ride.berths[1]
 				R.lead(p, deck(q[1], q[2], 3.2), deck(q[1], q[2] - 60, 3.2))
 			end
@@ -688,7 +757,7 @@ function Acts.install(c: any): any
 		-- everybody has chosen and nobody is left in the water: no more waiting (the island is still seen first)
 		local chosen = #here > 0
 		for _, p in here do
-			chosen = chosen and boat.votes[p] ~= nil
+			chosen = chosen and (boat.votes[p] ~= nil or boat.stood ~= nil and boat.stood[p] == true)
 		end
 		if chosen and waterClear() and not A.filmed.crossing and t < ride.film then
 			t = ride.film
@@ -700,7 +769,12 @@ function Acts.install(c: any): any
 				return ride.seconds - t
 			end
 		end
-		if chosen and A.filmed.crossing and (#FD == 0 or waterClear()) and t < ride.seconds - 5 then
+		-- (what the film showed is there now: the white morning is over)
+		if ride.after and A.filmed.crossing and not boat.risen then
+			boat.risen = true
+			light(ride.after)
+		end
+		if chosen and A.filmed.crossing and (#FD == 0 or waterClear() or onRock == #here) and t < ride.seconds - 5 then
 			boat.t = now - (ride.seconds - 5)
 			t = ride.seconds - 5
 			-- (the one thing they have to know before they set foot there)
@@ -764,6 +838,9 @@ function Acts.install(c: any): any
 		local spot, look = A.shore()
 		local old = boat
 		for _, p in ashore() do
+			if old.stood and old.stood[p] then
+				continue -- (they are there already)
+			end
 			tell(p, { fx = "isle", curtain = 1.7, line = o.line, title = o.name })
 			task.delay(0.6, function()
 				if R.run == run and not run.over then
@@ -948,16 +1025,27 @@ function Acts.install(c: any): any
 	A.tide = Tide.install(c, A, help)
 	-- (on Jeju: nobody sees further than their own lamp)
 	A.grey = (require(script.Parent:WaitForChild("IslandGrey")) :: any).install(c, A, help)
+	-- (on Kettlehorn: the ground's own rules, from the first step ashore)
+	A.lava = (require(script.Parent:WaitForChild("IslandLava")) :: any).install(c, A, help)
+	A.kin = (require(script.Parent:WaitForChild("LavaKinWays")) :: any).install(c, A, help)
 	-- ── ACT THREE: the wind on the stair, and Miss Maud in the glass (IslandWings) ──
 	A.wings = (require(script.Parent:WaitForChild("IslandWings")) :: any).install(c, A, help)
 	-- ── ACT FOUR: her fight with everybody who was saved, and the end (IslandLast) ──
 	-- (on Jeju: a stone grandfather who never had a heart, and fire on the stair)
 	A.sixth = (require(script.Parent:WaitForChild("IslandSixth")) :: any).install(c, A, help)
 	A.last = (require(script.Parent:WaitForChild("IslandLast")) :: any).install(c, A, help)
+	-- (on Kettlehorn: the drummer in the drowned town, the climb through the eruption, and the one who breathes)
+	A.drum = (require(script.Parent:WaitForChild("IslandDrum")) :: any).install(c, A, help)
+	A.blow = (require(script.Parent:WaitForChild("IslandBlow")) :: any).install(c, A, help)
+	A.bellows = (require(script.Parent:WaitForChild("IslandBellows")) :: any).install(c, A, help)
 	A.fight, A.finish, A.home = A.last.fight, A.last.finish, A.last.home
 	-- (the stair is clear: is there still something to be decided down there?)
 	function A.below(now: number): boolean
 		return A.wings.below(now) or A.sixth.below(now)
+	end
+	-- (the tasks are done: is there still something going on that the climb has to wait for?)
+	function A.waits(now: number): boolean
+		return A.drum.waits(now)
 	end
 
 	-- ── a task done, a task lost ──
@@ -1118,12 +1206,15 @@ function Acts.install(c: any): any
 			A.pay(1)
 		elseif id == "nest" then
 			A.act = 3
+			A.drum.over()
 			A.pay(2)
 		elseif id == "queen" then
 			-- down in the hall: whatever nobody went to is gone
 			A.act = 4
 			A.wings.over()
 			A.sixth.over()
+			A.drum.over()
+			A.blow.over()
 			A.pay(3)
 			for _, g in ops.goals do
 				if g.state ~= "done" then
@@ -1187,7 +1278,8 @@ function Acts.install(c: any): any
 			v.marks, v.markNames = marks, names
 			return true
 		end
-		if A.last.view(player, v) or A.wings.view(player, v) or A.sixth.view(player, v) then
+		A.lava.view(player, v)
+		if A.last.view(player, v) or A.bellows.view(player, v) or A.drum.view(player, v) or A.blow.view(player, v) or A.wings.view(player, v) or A.sixth.view(player, v) then
 			return true
 		end
 		return A.grey.view(player, v) or A.tide.view(player, v)
@@ -1241,6 +1333,11 @@ function Acts.install(c: any): any
 		A.grey.clear()
 		A.wings.clear()
 		A.sixth.clear()
+		A.lava.clear()
+		A.kin.clear()
+		A.drum.clear()
+		A.blow.clear()
+		A.bellows.clear()
 		A.last.clear()
 		for id in table.clone(A.who) do
 			leave(id)

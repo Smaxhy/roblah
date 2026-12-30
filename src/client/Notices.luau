@@ -419,8 +419,10 @@ function Notices.aside()
 	local c = cur
 	if c then
 		shut(c)
-		wait(c.n, c.count, true)
-		ensure()
+		if c.n.level ~= "reply" and c.n.level ~= "place" then -- (an answer is said once, right after its press)
+			wait(c.n, c.count, true)
+			ensure()
+		end
 	end
 end
 

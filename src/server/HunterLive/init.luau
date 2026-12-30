@@ -110,9 +110,9 @@ local COMBO = { air = 1.4, aerial = 1.5, frozen = 3, soaked = 5, shatter = 1.35,
 --   tanker    guard: a wider window to turn a blow (tankerParry), less through a guard (tankerBlock)
 --   healer    support: every heal a little stronger (heal)
 --   ranger    kite: a move that lands from far off hits harder (far, from farFrom studs)
---   assassin  crit and backstab: a blow or move from behind hits harder and crits more
+--   assassin  crit and backstab: a blow or move from behind hits far harder and crits more
 --   mage      area: blasts and fields hit harder (area)
-local ROLE = { finisher = 1.15, tankerParry = 0.36, tankerBlock = 0.22, heal = 1.15, far = 1.15, farFrom = 20, backstab = 1.3, backstabCrit = 0.1, area = 1.1 }
+local ROLE = { finisher = 1.15, tankerParry = 0.36, tankerBlock = 0.22, heal = 1.15, far = 1.15, farFrom = 20, backstab = 1.6, backstabForm = 1.3, backstabCrit = 0.1, area = 1.1 }
 -- STATUSES a monster's special leaves on a Hunter (MonsterAI.STATUS): burning, poisoned and
 -- bleeding take a share of the hit again every second for a while (never the last point of
 -- Health: they wear you down, they don't finish you); chilled and webbed slow you; a stun
@@ -2675,7 +2675,9 @@ function HunterLive.install(S)
 			-- (a guard on an NPC Hunter: a Tanker's dome, a Healer's ward, its own brace; a raid's
 			-- party member is knocked down, not killed: server/HunterLive/Allies)
 			local raw = m.def.dmg * (if (m.weakUntil or 0) > os.clock() then (m.weakMult or 1) else 1)
-			if AlliesMod then
+			if victim.risen then
+				Npcs.risen.struck(victim, raw, m)
+			elseif AlliesMod then
 				AlliesMod.hurt(victim, raw, m)
 			else
 				local g = if (victim.guardUntil or 0) > os.clock() then (victim.guardMult or 1) else 1
@@ -3038,7 +3040,7 @@ function HunterLive.install(S)
 			end
 			fx("dmg", {
 				at = { mr.Position.X, mr.Position.Y + 2 + (m.def.size or 1) * 2, mr.Position.Z },
-				amount = math.floor(amount + 0.5),
+				amount = math.floor((m.shown or amount) + 0.5), -- (shown: more was struck than one breath of it can lose, IslandBellows)
 				kind = "monster",
 				crit = crit or nil,
 				element = if element and element ~= "none" then element else nil,
@@ -3348,7 +3350,13 @@ function HunterLive.install(S)
 			Npcs.reviveAllies = function(pos: Vector3, radius: number, share: number?): number
 				return mod.reviveNear(pos, radius, share)
 			end
-			Npcs.hurtAlly = mod.hurt
+			Npcs.hurtAlly = function(r: any, amount: number, by: any?): any
+				-- (one a Gravecaller raised is no Hunter: server/HunterLive/Risen)
+				if r.risen then
+					return Npcs.risen.struck(r, amount, by)
+				end
+				return mod.hurt(r, amount, by)
+			end
 			Npcs.loses = mod.lose
 			Npcs.jointAlly = mod.joint
 			Npcs.dressAlly = mod.dress
@@ -3451,6 +3459,12 @@ function HunterLive.install(S)
 		H.provoke = function(m: any, player: Player, seconds: number)
 			provoked[m] = { player = player, untilT = os.clock() + seconds }
 		end
+		-- (which player has it now, and for how much longer)
+		H.provokedBy = function(m: any): (any, number)
+			local pv = provoked[m]
+			local left = pv and pv.player and pv.untilT - os.clock() or 0
+			return if left > 0 then pv.player else nil, left
+		end
 		-- over the city's own streets (the Gates' rooms, the halls and the islands are all somewhere else)
 		H.cityAt = function(p: Vector3): boolean
 			return math.abs(p.X) < Map.HALF + 40 and math.abs(p.Z) < Map.HALF + 40 and p.Y > -60 and p.Y < 600
@@ -3517,6 +3531,9 @@ function HunterLive.install(S)
 			end,
 			arena = function(): any
 				return Ar
+			end,
+			prog = function(): any
+				return Prog
 			end,
 		})
 	end
@@ -4149,7 +4166,7 @@ function HunterLive.install(S)
 					end
 					-- (class roles) an Assassin's move from behind; a Ranger's from far off
 					if class == "assassin" and behind(m, pos) then
-						edge += ROLE.backstab - 1
+						edge += (if ab.inForm then ROLE.backstabForm else ROLE.backstab) - 1 -- (a form's own come from all sides)
 					elseif class == "ranger" then
 						local mp = monsterPos(m)
 						if mp and (mp - pos).Magnitude >= ROLE.farFrom then
@@ -4857,6 +4874,9 @@ function HunterLive.install(S)
 			end
 			msg.hits = msg.hits or hits
 			fx("ability", msg)
+			if S.HunterLive.touched then
+				pcall(S.HunterLive.touched, player, msg) -- (where it touched the ground: Kettlehorn's lava freezes, IslandLava)
+			end
 		end
 		-- a cast time: everyone sees it gather, then it goes off
 		if cast > 0 then
@@ -6346,7 +6366,7 @@ function HunterLive.install(S)
     local root=eligible(p)
     local to=type(a)=="table" and Map.stops[a.to]
     -- (the arc islands: only the relief boats go there, and only while an arc takes crews)
-    if type(a)=="table" and (a.to=="Jeju" or a.to=="Saltwind") and S.HunterLive.arcs and S.HunterLive.arcs.board then
+    if type(a)=="table" and (a.to=="Jeju" or a.to=="Saltwind" or a.to=="Kettlehorn") and S.HunterLive.arcs and S.HunterLive.arcs.board then
         if not root then return {ok=false,error="Unavailable."} end
         return S.HunterLive.arcs.board(p,string.lower(a.to))
     end
@@ -7234,7 +7254,7 @@ function HunterLive.install(S)
 	local workSteps: { any } = {}
 	if liveCfg.work ~= false then
 		local WL = {
-            tuneMob=require(script.MobRank),
+            tuneMob=require(script.MobRank),classOf=classOf,
 			S = S, sim = sim, HW = HW, Npcs = Npcs, Map = Map, event = event, walking = walking, world = world,
 			lifeOf = lifeOf, rankOf = rankOf, fx = fx, lifeNews = lifeNews, newsToScreen = newsToScreen,
 			incidents = incidents, spawnIncident = spawnIncident, endIncident = endIncident,

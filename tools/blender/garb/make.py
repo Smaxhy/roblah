@@ -6,6 +6,7 @@ MAKES THE GARMENTS: models every piece (p_*.py), shades it and packs it into the
                                                    are kept from the last run)
     tools/blender/run.sh garb/make.py --more       the second pack: the pieces of p_more*.py alone, into files of
                                                    their own (GarbPack/More.luau, MoreGarb01.., MoreFar01..)
+    tools/blender/run.sh garb/make.py --late       the late book, p_late*.py alone: GarbPack/Late, LateGarb01, LateFar01
 Hunter/GarbPack is an index and data modules in the same form as Hunter/KitPack (Hunter/KitCodec
 reads both), with a colour for each vertex. Generated: never edited or merged by hand.
 """
@@ -30,8 +31,9 @@ OUT = os.path.join(HERE, "..", "out", "garb.pkl")
 DEST = os.path.join(HERE, "..", "..", "..", "src", "shared", "Hunter", "GarbPack")
 MODULE_BYTES = 190_000
 MORE = "--more" in sys.argv
-if MORE:
-    OUT = OUT.replace("garb.pkl", "garb_more.pkl")
+LATE = "--late" in sys.argv
+if MORE or LATE:
+    OUT = OUT.replace("garb.pkl", "garb_late.pkl" if LATE else "garb_more.pkl")
 
 # the feminine figure: how the torso's width (and depth) narrows, by height. Hunter/Garb.luau has
 # the same numbers (FIGURE) and bends the same meshes with them on the client.
@@ -168,11 +170,13 @@ def main(want):
     t0 = time.time()
     if "--pack" in sys.argv:  # (only pack what was last modelled)
         return pack(pickle.load(open(OUT, "rb")))
-    mine = lambda f: os.path.basename(f).startswith("p_more")
+    mine = lambda f: os.path.basename(f).startswith("p_late" if LATE else "p_more")
     fs = sorted(glob.glob(os.path.join(HERE, "p_*.py")))
+    if not LATE:
+        fs = [f for f in fs if not os.path.basename(f).startswith("p_late")]
     for f in [f for f in fs if not mine(f)]:
         importlib.import_module(os.path.basename(f)[:-3])
-    if MORE:  # (their pieces only: what they borrow from the others stays the others')
+    if MORE or LATE:  # (their pieces only: what they borrow from the others stays the others')
         n = len(pc.ORDER)
         for f in [f for f in fs if mine(f)]:
             importlib.import_module(os.path.basename(f)[:-3])
@@ -211,12 +215,12 @@ def main(want):
         print("  %-24s %s" % (n, "  ".join("%s %d" % (s, len(m[3])) for s, m in done[n]["slots"].items())))
 
 
-TAGS = ("More", "Carnival")  # (the packs beside the first, by how their files' names begin: carnival_items.py has the last)
+TAGS = ("More", "Late", "Carnival")  # (the packs beside the first, by how their files' names begin: carnival_items.py has the last)
 
 
 def pack(data, tag=None):
     os.makedirs(DEST, exist_ok=True)
-    tag = ("More" if MORE else "") if tag is None else tag
+    tag = ("More" if MORE else "Late" if LATE else "") if tag is None else tag
     chunks, size = [[]], 0
     index = []
     f = lambda x: ("%.4f" % x).rstrip("0").rstrip(".") if abs(x) > 5e-5 else "0"

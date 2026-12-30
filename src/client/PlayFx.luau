@@ -163,7 +163,7 @@ end
 -- how far it reaches: a thin ring of short bars on the floor
 local function edge(I: any, at: Vector3, r: number, life: number, color: Color3?): { BasePart }
 	local out = {}
-	local n = math.clamp(math.floor(r * 0.9), 8, K.Q(16))
+	local n = math.clamp(math.floor(r * 0.9), 5, math.max(5, K.Q(16)))
 	local g = I.ground(at)
 	for i = 1, n do
 		local a, b = i / n * math.pi * 2, (i + 0.55) / n * math.pi * 2
@@ -1867,7 +1867,7 @@ local function start()
 	-- (each class draws its plays in its own hand: client/FxHands)
 	K = (require(script.Parent:WaitForChild("FxHands")) :: any).kit((require(script.Parent:WaitForChild("SkillFx")) :: any).kit)
 	-- (each Monarch's own moves: client/ReignFx)
-	;(require(script.Parent:WaitForChild("ReignFx")) :: any).join(ON, K, { stand = stand, drop = drop, solid = solid, bar = bar, edge = edge, up = up, land = land, small = small, points = pointsOf })
+	;(require(script.Parent:WaitForChild("ReignFx")) :: any).join(ON, K, { stand = stand, held = held, drop = drop, solid = solid, bar = bar, edge = edge, up = up, land = land, small = small, points = pointsOf })
 	-- (the Arch Monarch's: client/ArchFx)
 	;(require(script.Parent:WaitForChild("ArchFx")) :: any).join(ON, (require(script.Parent:WaitForChild("ReignFx")) :: any).tools())
 	-- (more plays, in packs: Hunter/PlaysMore)

@@ -334,7 +334,7 @@ function SkillFilter.stars(P: any, ctx: any): { any }
 	return out
 end
 
--- the three subclasses of a class, for the "choose your subclass" step: what each is, its first
+-- the subclasses of a class, for the "choose your subclass" step: what each is, its first
 -- moves, its three branches and where it ends
 function SkillFilter.preview(class: string, Abilities: any?): { any }
 	local A = Abilities or require(script.Parent:WaitForChild("Abilities")) :: any

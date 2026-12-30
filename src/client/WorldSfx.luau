@@ -67,7 +67,7 @@ WorldSfx.BUSES = {
 	amb = { name = "Ambience", vol = 0.55, max = 6 },
 	boss = { name = "Boss", vol = 1.1, max = 10 },
 }
-WorldSfx.MAX_BEDS = 6 -- ambience beds at once (client/AmbientSfx keeps to 4)
+WorldSfx.MAX_BEDS = 9 -- ambience beds at once (client/AmbientSfx keeps to 4; a scene brings its own, client/SceneSfx)
 WorldSfx.REPEAT = 0.3 -- the same sound again within this many seconds plays a touch softer and off-pitch
 WorldSfx.BREATH = 0.12 -- how much of it is left while it holds its breath (WorldSfx.breath)
 WorldSfx.GAIN=.38 -- (owner) the world's level against the UI's
@@ -1720,7 +1720,7 @@ local FAMILY_VOICE: { [string]: any } = {
 WorldSfx.FAMILY_VOICE = FAMILY_VOICE
 
 -- ·· magic: every element has the nine shapes (missing ones fall back: see SHAPE_FALLBACK) ··
-WorldSfx.ELEMENTS = { "fire", "frost", "lightning", "wind", "earth", "water", "holy", "void", "venom", "arcane", "healing", "sonic", "physical" }
+WorldSfx.ELEMENTS = { "fire", "frost", "lightning", "wind", "earth", "water", "holy", "void", "venom", "arcane", "healing", "sonic", "physical", "grave" }
 WorldSfx.SHAPES = { "charge", "cast", "projectile", "impact", "explosion", "nova", "beam", "buff", "heal" }
 local ELEMENT_ALIAS = {
 	ice = "frost", cold = "frost", electric = "lightning", thunder = "lightning", storm = "lightning",
@@ -1882,6 +1882,17 @@ local MAGIC: { [string]: { [string]: any } } = {
 		buff = { { "bell.chime" }, { "buff.up", 0.5 } },
 		heal = { { "bell.chime", 0.6, 1.15 }, { "heal.sparkle", 0.7 } },
 	},
+	grave = { -- (earth turned over, old bones in it, somebody breathing out)
+		charge = { { "void.whisper", 0.7, 1.1 }, { "earth.crack", 0.35, 1.2 } },
+		cast = { { "ghost.exhale", 0.7 }, { "armor.rattle", 0.3, 1.35 } },
+		projectile = { { "thrown.whoosh", 0.7 }, { "ghost.exhale", 0.4, 1.2 } },
+		impact = { { "earth.crack", 0.8, 1.25 }, { "armor.rattle", 0.35, 1.4, 0.04 } },
+		explosion = { { "earth.crack", 1, 0.95 }, { "void.boom", 0.4, 1.15 } },
+		nova = { { "earth.crack", 0.9, 1.05 }, { "ghost.exhale", 0.6, 0.85, 0.08 } },
+		beam = { { "void.reverse", 0.7, 1.2 }, { "ghost.exhale", 0.5 } },
+		buff = { { "ghost.exhale", 0.5, 1.15 }, { "buff.up", 0.5, 0.9 } },
+		heal = { { "ghost.exhale", 0.5, 1.3 }, { "heal.sparkle", 0.7, 0.9 } },
+	},
 	physical = { -- (steel: the arts of the blade, spear, fist and shield)
 		charge = { { "blade.draw", 0.6 } },
 		cast = { { "blade.swish" } },
@@ -2004,6 +2015,14 @@ WorldSfx.KIND_FAMILY = {
 	naga = "reptile", ice_bear = "beast", ogre = "giant", wraith = "undead", iron_golem = "golem", warlord = "orc",
 	stone_golem = "golem", wyvern = "dragon", minotaur = "beast", dragonkin = "dragon", colossus = "golem",
 	abyss_serpent = "aquatic", hollow_king = "undead",
+	-- (the Measure's: brass, stone and paper; whoever is only a coat and a book whispers)
+	measure_clerk = "undead", measure_auditor = "undead", measure_crown = "undead", measure_weight = "golem", measure_rod = "golem",
+	measure_weigher = "golem", measure_plumb = "golem", measure_long = "golem", measure_short = "golem", measure_gatewright = "giant",
+	measure_end = "elemental",
+	-- (Kettlehorn's: what the mountain sends, and what became of the town)
+	kk_slagling = "elemental", kk_tumbler = "demon", kk_slaghulk = "golem", kk_cindereel = "aquatic", kk_rivermaw = "aquatic",
+	kk_paneknight = "golem", kk_lamplighter = "undead", kk_hookhand = "undead", kk_thumper = "giant", kk_thrum = "giant",
+	kk_glazier = "giant", kk_bellows = "golem",
 }
 -- the bestiary's families (Hunter/Monsters: a kind's `family`), each to the voice it uses here
 WorldSfx.BESTIARY_FAMILY = {

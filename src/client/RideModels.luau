@@ -375,7 +375,7 @@ end
 local TAILS = {
 	mount_wolf = "wolf", mount_moonwolf = "wolf", mount_bear = "stub", mount_warbear = "stub", mount_sabre = "stub",
 	mount_stag = "deer", mount_hart = "deer", mount_royal_stag = "deer", mount_dawnhart = "deer",
-	mount_tiger = "cat", mount_panther = "cat", mount_shade = "cat",
+	mount_tiger = "cat", mount_panther = "cat", mount_shade = "cat", mount_ram = "stub",
 }
 local function beast(r: Ride, dt: number, speed: number, _ahead: number, turn: number)
 	local G = gait()

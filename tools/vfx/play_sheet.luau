@@ -141,6 +141,11 @@ for _, take in takes do
 	for i in take.track[1].foes do
 		foes[i] = body(if take.big then 3 else 1, C3(74, 62, 84))
 	end
+	-- (who fights for them: dark, their eyes lit: tools/vfx/grave_takes)
+	local own = {}
+	for i in take.track[1].own or {} do
+		own[i] = body(1, C3(36, 74, 72))
+	end
 	if take.track[1].friend then
 		friend = body(1, C3(92, 122, 158))
 	end
@@ -168,6 +173,10 @@ for _, take in takes do
 		for i, put in foes do
 			local f = best.foes[i]
 			put(f and f[1] or nil, f and f[2] or nil, f and f[3] or nil)
+		end
+		for i, put in own do
+			local f = best.own[i]
+			put(f and f[1] or nil, f and f[2] or nil)
 		end
 		if friend then
 			local f = best.friend
@@ -234,6 +243,8 @@ for _, take in takes do
 		h.advance(b.t)
 		if d.fx == "ability" then
 			pcall(h.SkillFx.play, d)
+		elseif d.fx == "reign" then
+			(h.optional("ReignFx") :: any).on(d) -- (what a Monarch leaves standing in the world)
 		else
 			PlayFx.on(d)
 		end
