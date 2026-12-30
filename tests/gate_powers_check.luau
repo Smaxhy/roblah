@@ -528,6 +528,14 @@ do
 	G.pick(player, 1)
 	G.cleared(inst, inst.rooms[2], { player })
 	check(none == nil and first ~= nil and G.view(player).open == nil, "a life's first Gate: one, after its first hall")
+	G.stop(player)
+	inst = gate(1)
+	inst.maiden, inst.lesson = true, { at = 1 }
+	G.start(inst, player)
+	G.cleared(inst, inst.rooms[1], { player })
+	local busy = G.view(player).open
+	G.cleared(inst, inst.rooms[2], { player })
+	check(busy == nil and G.view(player).open ~= nil, "and where that hall opens a move: after the next one, not on top of it")
 	-- the boss's answer
 	local hp = {}
 	for _, id in { "easy", "medium", "hard", "extreme" } do

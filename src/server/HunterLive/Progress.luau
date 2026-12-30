@@ -471,8 +471,9 @@ function Progress.install(L: any): any
 		end
 		return nil, nil
 	end
-	local function carriedGain(session: any, st: any, c: any, gain: number): number
-		gain = math.floor(gain * (tonumber(c.share) or 1) + 0.5)
+	local function carriedGain(session: any, st: any, c: any, gain: number, why: string?): number
+		local own = tonumber(c.own) or 1
+		gain = math.floor(gain * Progression.carried(own, own + (tonumber(c.gap) or 0), tonumber(c.share) or 1, why) + 0.5)
 		local data = session.profile.Data
 		local day = today()
 		local rec = data.hlCarry
@@ -537,7 +538,7 @@ function Progress.install(L: any): any
 			carried, inGate = carryOf(player)
 		end
 		if carried then
-			gain = carriedGain(session, st, carried, gain)
+			gain = carriedGain(session, st, carried, gain, why)
 		end
 		-- (past the life's rank's ceiling only a tenth counts; the Leveler has no ceiling)
 		local raw = gain
@@ -555,7 +556,7 @@ function Progress.install(L: any): any
 			local got = {}
 			for _, slot in Slots.LESSONS do
 				if msg.level >= Slots.slotLevel[slot] and P.openSlot(player, session, slot) then
-					table.insert(got, string.format("Your %s move (%s) is open.", Slots.SLOT_INFO[slot].name, slot))
+					table.insert(got, string.format("Your %s (%s) is open.", Slots.SLOT_INFO[slot].name, slot))
 				end
 			end
 			for l = before + 1, msg.level do

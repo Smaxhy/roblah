@@ -424,8 +424,10 @@ function Social.store(ctx, layer: Instance)
 		if not tabs then
 			aisle = "Everything"
 		end
+		-- (four in a row on a phone, or three where four would leave one alone under them)
+		local across = if #names % 4 == 1 or #names % 3 == 0 then 3 else 4
 		local aisles = new("Frame", { Name = "Aisles", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = -2, Visible = tabs, ZIndex = 2, Parent = content }, {
-			new("UIGridLayout", { CellSize = UDim2.new(if wide then 1 / math.clamp(#names, 5, 7) else 0.25, -6, 0, 60), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
+			new("UIGridLayout", { CellSize = UDim2.new(if wide then 1 / math.clamp(#names, 5, 7) else 1 / across, -6, 0, 60), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
 		})
 		for i, name in if tabs then names else {} do
 			local on = name == aisle

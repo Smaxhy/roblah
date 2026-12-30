@@ -3346,8 +3346,10 @@ function DungeonBuilder.plan(info: any): { any }
 		return out
 	end
 	local rand = stream((tonumber(info.seed) or 1) * 17 + rank * 101 + 3)
-	local extra = if info.kind == "red" or info.kind == "double" then 1 else 0
-	local n = if info.first then info.first else math.max(DungeonBuilder.HALLS[rank] + extra, #halls)
+	-- how the rooms are laid out: as asked, or one of the place's own (DungeonTypes layouts)
+	-- (every stage says which: st.layout; a plan is a plain list)
+	local kind = DungeonBuilder.layoutFor(info, rank)
+	local n = if info.first then info.first else math.max(DungeonBuilder.hallsOf(info, rank), #halls, if info.kind == "double" then 0 else DungeonBuilder.LEAST[kind] or 0)
 	local rooms = {}
 	for p = 1, n do
 		rooms[p] = { kind = "halls" }
@@ -3396,7 +3398,7 @@ function DungeonBuilder.plan(info: any): { any }
 		rooms[n].event = "rest"
 	end
 	-- a vault, now and then (after a mid-boss if there is one; not in a life's first Gate)
-	if not info.first and info.event ~= "vault" and rand() < 0.3 + 0.06 * rank then
+	if not info.first and not info.plain and info.event ~= "vault" and rand() < 0.3 + 0.06 * rank then
 		local after = if #mids > 0 then math.clamp(mids[1] + 1, 2, n) else math.floor(n / 2) + 1
 		local p = freeAt(after, n)
 		if p then
@@ -3417,7 +3419,7 @@ function DungeonBuilder.plan(info: any): { any }
 		local j = math.floor(rand(1, i + 0.999))
 		pool[i], pool[j] = pool[j], pool[i]
 	end
-	local want = if info.first then 0 else EVENTS_N[rank] + (if rank == 1 and rand() < 0.5 then -1 else 0) + (if crisis then 1 else 0)
+	local want = if info.first or info.plain then 0 else EVENTS_N[rank] + (if rank == 1 and rand() < 0.5 then -1 else 0) + (if crisis then 1 else 0)
 	for k = 1, want do
 		local ev = pool[(k - 1) % #pool + 1]
 		local p = freeAt(2, n, ev)
@@ -3472,9 +3474,6 @@ function DungeonBuilder.plan(info: any): { any }
 		end
 		return out
 	end
-	-- how the rooms are laid out: as asked, or one of the place's own (DungeonTypes layouts)
-	-- (every stage says which: st.layout; a plan is a plain list)
-	local kind = DungeonBuilder.layoutFor(info, rank)
 	-- Shape ordinary stretches only. Dedicated events and authored route shapes keep their footprints.
 	local rhythms: {[string]: {string}} = {
 		cavern={"gallery","cavern","alcoves"}, burrows={"alcoves","gallery","cavern"},
@@ -3912,6 +3911,12 @@ DungeonBuilder.RANK_LAYOUT = {
 }
 DungeonBuilder.TWO = { linear = true, branch = true, descent = true, climb = true, maze = true, gauntlet = true, shaft = true }
 DungeonBuilder.LOSES = { branch = true, arena = true, gauntlet = true, field = true, rush = true }
+-- (and what needs so many halls to be what it is: an E-rank Gate has two, so none of these come up there by
+-- themselves. Asked for by name, the Gate gets the halls it takes)
+DungeonBuilder.LEAST = { branch = 3, hub = 3, field = 3, shaft = 3, loop = 4 }
+function DungeonBuilder.hallsOf(info: any, rank: number): number
+	return DungeonBuilder.HALLS[rank] + (if info.kind == "red" or info.kind == "double" then 1 else 0)
+end
 function DungeonBuilder.layoutFor(info: any, rank: number): string
 	if type(info.layout) == "string" and LAYOUT_OK[info.layout] then
 		return if info.layout == "rush" and rank < 5 then "linear" elseif info.layout == "loop" and rank < 2 then "hub" else info.layout
@@ -3926,9 +3931,10 @@ function DungeonBuilder.layoutFor(info: any, rank: number): string
 	if not t or type(t.layouts) ~= "table" then
 		return ({"branch","descent","climb","maze"})[1+math.abs(math.floor(info.seed or 0))%4]
 	end
+	local n = DungeonBuilder.hallsOf(info, rank)
 	local opts, ws, total = {}, {}, 0
 	for k, l in t.layouts do
-		if LAYOUT_OK[l] and not (sure and DungeonBuilder.LOSES[l]) and not (l == "rush" and rank < 5) and not (l == "loop" and rank < 2) then -- (a loop has four halls or more)
+		if LAYOUT_OK[l] and not (sure and DungeonBuilder.LOSES[l]) and not (l == "rush" and rank < 5) and (DungeonBuilder.LEAST[l] or 0) <= n then
 			table.insert(opts, l)
 			-- (the first a place lists is the commonest)
 			local w = (if k == 1 then 2 else 1) * ((DungeonBuilder.RANK_LAYOUT[rank] or {})[l] or 1)

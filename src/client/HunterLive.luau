@@ -1694,7 +1694,7 @@ function HunterLive.start(opts: any?)
 		local ab = slotMove(slot)
 		if not ab then
 			local opens = barState.opens and barState.opens[slot]
-			nudge("empty" .. slot, if opens then Abilities.opensLine(slot, opens) else string.format("Nothing on %s yet. Press K (or SKILLS) to pick a move for it.", slot))
+			nudge("empty" .. slot, if opens then (if hud.touch then (string.gsub(Abilities.opensLine(slot, opens), " %(%u%)", "")) else Abilities.opensLine(slot, opens)) else string.format("Nothing on %s yet. Press K (or SKILLS) to pick a move for it.", slot))
 			return
 		end
 		-- (its key again while the move waits for one: nothing to pay, nothing to wait for)
@@ -2187,15 +2187,16 @@ function HunterLive.start(opts: any?)
 	local tabs = make("Frame", { Name = "Slots", Position = UDim2.fromOffset(14, 74), Size = UDim2.new(1, -28, 0, 72), BackgroundTransparency = 1, ZIndex = 25 }, panel)
 	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, tabs)
 	-- a search box and the group chips
-	local search = make("TextBox", { Name = "Search", Position = UDim2.fromOffset(14, 156), Size = UDim2.new(0.34, -14, 0, 34), BackgroundColor3 = C.panelLo, Text = "", PlaceholderText = "Search moves...", PlaceholderColor3 = C.faint, TextColor3 = C.text, FontFace = F.uiMedium, TextSize = 13, ClearTextOnFocus = false, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 21 }, panel)
+	local thumb = if GuiKit.thumb() == 44 then 10 else 0 -- (a thumb's ten pixels more)
+	local search = make("TextBox", { Name = "Search", Position = UDim2.fromOffset(14, 156), Size = UDim2.new(0.34, -14, 0, 34 + thumb), BackgroundColor3 = C.panelLo, Text = "", PlaceholderText = "Search moves...", PlaceholderColor3 = C.faint, TextColor3 = C.text, FontFace = F.uiMedium, TextSize = 13, ClearTextOnFocus = false, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 21 }, panel)
 	make("UICorner", { CornerRadius = Theme.round(5) }, search)
 	make("UIPadding", { PaddingLeft = UDim.new(0, 8) }, search)
-	local chips = make("ScrollingFrame", { Position = UDim2.new(0.34, 8, 0, 156), Size = UDim2.new(0.66, -22, 0, 34), BorderSizePixel = 0, BackgroundTransparency = 1, ScrollBarThickness = 0, ScrollingDirection = Enum.ScrollingDirection.X, AutomaticCanvasSize = Enum.AutomaticSize.X, CanvasSize = UDim2.new(), ZIndex = 21 }, panel)
+	local chips = make("ScrollingFrame", { Position = UDim2.new(0.34, 8, 0, 156), Size = UDim2.new(0.66, -22, 0, 34 + thumb), BorderSizePixel = 0, BackgroundTransparency = 1, ScrollBarThickness = 0, ScrollingDirection = Enum.ScrollingDirection.X, AutomaticCanvasSize = Enum.AutomaticSize.X, CanvasSize = UDim2.new(), ZIndex = 21 }, panel)
 	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder }, chips)
-	local list = make("ScrollingFrame", { Name = "Moves", Position = UDim2.fromOffset(14, 200), Size = UDim2.new(1, -28, 1, -254), BorderSizePixel = 0, BackgroundTransparency = 1, ScrollBarImageColor3 = C.strokeHi, ScrollBarThickness = 4, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(), ZIndex = 21 }, panel)
+	local list = make("ScrollingFrame", { Name = "Moves", Position = UDim2.fromOffset(14, 200 + thumb), Size = UDim2.new(1, -28, 1, -254 - thumb), BorderSizePixel = 0, BackgroundTransparency = 1, ScrollBarImageColor3 = C.strokeHi, ScrollBarThickness = 4, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(), ZIndex = 21 }, panel)
 	make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, list)
 	make("UIPadding", { PaddingTop = UDim.new(0, 2), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 1), PaddingRight = UDim.new(0, 10) }, list)
-	local bestBtn = GuiKit.button({ name = "Best", text = "Use the best for this slot", plain = true, style = "secondary", textSize = 14, anchor = Vector2.new(0, 1), position = UDim2.new(0, 14, 1, -10), size = UDim2.fromOffset(210, 36), zIndex = 22, onClick = function() end })
+	local bestBtn = GuiKit.button({ name = "Best", text = "Use the best for this slot", plain = true, style = "secondary", textSize = 14, anchor = Vector2.new(0, 1), position = UDim2.new(0, 14, 1, if GuiKit.thumb() == 44 then -6 else -10), size = UDim2.fromOffset(210, if GuiKit.thumb() == 44 then 44 else 36), zIndex = 22, onClick = function() end })
 	bestBtn.Parent = panel
 	local footer = make("TextLabel", { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -16, 1, -10), Size = UDim2.new(1, -250, 0, 36), BackgroundTransparency = 1, Text = "", TextColor3 = C.faint, FontFace = F.uiMedium, TextSize = 12, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 21 }, panel)
 
@@ -2204,14 +2205,25 @@ function HunterLive.start(opts: any?)
 	local tabUi: { [string]: any } = {}
 	local chipUi: { [string]: any } = {}
 	local rebuild: () -> ()
+	-- (a phone has no Q: there the five places go by their names, as the lines that open them say)
+	local keyed = true
+	pcall(function()
+		local input = game:GetService("UserInputService")
+		keyed = input.KeyboardEnabled or not input.TouchEnabled
+	end)
 	for i, slot in Abilities.SLOTS do
 		local t = make("TextButton", { Name = "Slot_" .. slot, LayoutOrder = i, Size = UDim2.new(0.2, -7, 1, 0), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ClipsDescendants = true, Text = "", AutoButtonColor = false, ZIndex = 25 }, tabs)
 		make("UICorner", { CornerRadius = Theme.round(8) }, t)
 		local light = make("UIGradient", { Rotation = 90, Color = ColorSequence.new(C.panelHi, C.panelHi) }, t)
 		local st = make("UIStroke", { Color = C.stroke, Thickness = 1 }, t)
 		local mark = make("Frame", { Name = "Mark", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -7, 0, 7), Size = UDim2.fromOffset(26, 26), BackgroundTransparency = 1, ZIndex = 26 }, t)
-		local top = make("TextLabel", { Name = "Key", Position = UDim2.fromOffset(9, 5), Size = UDim2.new(1, -40, 0, 28), BackgroundTransparency = 1, Text = slot, TextColor3 = C.text, FontFace = F.title, TextSize = 22, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 26 }, t)
+		local top = make("TextLabel", { Name = "Key", Position = UDim2.fromOffset(9, 5), Size = UDim2.new(1, -40, 0, 28), BackgroundTransparency = 1, Text = if keyed then slot else string.upper(Abilities.SLOT_INFO[slot].name), TextColor3 = C.text, FontFace = F.title, TextSize = 22, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 26 }, t)
 		local cur = make("TextLabel", { Name = "Now", Position = UDim2.fromOffset(9, 34), Size = UDim2.new(1, -14, 0, 32), BackgroundTransparency = 1, Text = "", TextColor3 = C.sub, FontFace = F.uiBold, TextSize = 12, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 26 }, t)
+		if not keyed then
+			mark.Visible = false
+			top.FontFace, top.TextSize, top.Position, top.Size = F.display, 12, UDim2.fromOffset(6, 6), UDim2.new(1, -8, 0, 15)
+			cur.Position, cur.Size = UDim2.fromOffset(6, 23), UDim2.new(1, -8, 1, -26)
+		end
 		require(script.Parent.UI.Motion).attach(t)
 		t.Activated:Connect(function()
 			pickSlot = slot
@@ -2302,7 +2314,9 @@ function HunterLive.start(opts: any?)
 			local ab = barState.slots and barState.slots[slot] and Abilities.byId[barState.slots[slot]]
 			local on = slot == pickSlot
 			local col = if ab then elColor(ab.element, "core") else C.faint
-			t.cur.Text = if ab then ab.name else "Empty"
+			-- (a place that isn't open yet says what opens it)
+			local opens = not ab and barState.opens and barState.opens[slot]
+			t.cur.Text = if ab then ab.name elseif opens == "NEXT GATE" then "Opens in your next Gate" elseif opens then "Opens at " .. string.gsub(string.lower(opens), "gate", "Gate") else "Empty"
 			t.cur.TextColor3 = if on then C.text else C.sub
 			t.stroke.Color = if on then col:Lerp(C.text, 0.2) else C.strokeHi
 			t.stroke.Transparency = if on then 0.1 else 0.84
@@ -2359,12 +2373,16 @@ function HunterLive.start(opts: any?)
 			end
 			return a.ab.name < b.ab.name
 		end)
-        footer.Text=string.format("%d moves for %s. Compare power, reach and MP.",#rows,pickSlot)
+        footer.Text=string.format("%d moves for %s. Compare power, reach and MP.",#rows,if keyed then pickSlot else Abilities.SLOT_INFO[pickSlot].name)
+		local shut = barState.opens and barState.opens[pickSlot]
+		if shut then
+			footer.Text = if keyed then Abilities.opensLine(pickSlot, shut) else (string.gsub(Abilities.opensLine(pickSlot, shut), " %(%u%)", ""))
+		end
 		-- (never a blank list: on its way, didn't come, or nothing fits)
 		if #rows == 0 then
 			local any = next(barState.unlocked or {}) ~= nil or next(barState.locked or {}) ~= nil
 			if any then
-				GuiKit.empty(list, if q ~= "" then "No move is called that." else "No moves of this kind for " .. pickSlot .. ".", 1, { "Show every move", function()
+				GuiKit.empty(list, if q ~= "" then "No move is called that." else if keyed then "No moves of this kind for " .. pickSlot .. "." else "No moves of this kind here.", 1, { "Show every move", function()
 					pickGroup = "all"
 					search.Text = ""
 					rebuild()
@@ -2388,7 +2406,7 @@ function HunterLive.start(opts: any?)
 			local equipped = barState.slots and barState.slots[pickSlot] == ab.id
 			local col = elColor(ab.element, "core")
 			require(script.Parent.UI.MoveRow).new({
-				parent = list, ab = ab, col = col, unlocked = r.unlocked, equipped = equipped, slot = pickSlot, why = r.why, order = i,
+				parent = list, ab = ab, col = col, unlocked = r.unlocked, equipped = equipped, slot = if keyed then pickSlot else nil, why = r.why, order = i,
 				letter = Abilities.TIER_LETTER[ab.tier], numbers = statLine(effMove(ab.id) or ab),
 				onUse = function()
 					if not equipped then

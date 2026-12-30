@@ -183,7 +183,7 @@ local K = {
 			out = "The lava is up. Stay on the high stones, out of his breath.", rest = "The lava sinks. His arm clears the floor. Get in close, under it.", cold = "The lava is rock. Go and hit him!",
 			valves = "Shut the three valves: stand by each until its ring is full.", gasp = "He is out of breath. Hit him with everything!",
 		},
-		wakes = 8, rises = 5, climbs = 6, sleeps = 7, -- (his films: how long each holds the fight)
+		wakes = 8, rises = 5, climbs = 6, sleeps = 8, -- (his films: how long each holds the fight)
 	},
 	last = {
 		voice = "juno", radio = { 26, -72 },
@@ -232,7 +232,7 @@ local K = {
 		wakes = { seconds = 8, kicker = "ACT FOUR", title = "OLD BELLOWS", sub = "What the mountain breathes with" },
 		rises = { seconds = 5, kicker = "ACT FOUR", title = "HE GETS UP", sub = "What you stand on too long cracks" },
 		climbs = { seconds = 6, kicker = "ACT FOUR", title = "HE CLIMBS OUT", sub = "And the lake comes up with him" },
-		sleeps = { seconds = 7, kicker = "ACT FOUR", title = "THE LAST BREATH", sub = "And then it is only a hill" },
+		sleeps = { seconds = 8, kicker = "ACT FOUR", title = "THE LAST BREATH", sub = "And then it is only a hill" },
 		home = { seconds = 8, kicker = "THE END", title = "GOOD MORNING", sub = "%d people came home" },
 		away = { seconds = 8, kicker = "THE END", title = "STILL AWAKE", sub = "%d people are on the last boat" },
 	},

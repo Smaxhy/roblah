@@ -45,7 +45,7 @@ local ABOUT: { [string]: string } = {
 	Job = "Work pays you once a year.", Gear = "What you wear and carry.", Quests = "What people have asked you to do.",
 	Friends = "Players who share your life.", Records = "What all your lives have done.", Team = "Go into Gates with other players.",
 	["Do this year"] = "Each one costs an action.", Goals = "What to aim for, and what it gives.", Rankings = "The best lives and Hunters.",
-	Shop = "Weapons, armor and more.", Jeweller = "Rings, necklaces and earrings.", Duels = "Fight another player.",
+	Shop = "Weapons, armor and more.", Jeweller = "Rings, necklaces and earrings.", Jeweler = "Rings, necklaces and earrings.", ["Your family"] = "The people at home, and what home does for you.", Duels = "Fight another player.",
 	Ambitions = "What you want from this life.", ["Your life"] = "Who you are, and what you have done.", ["How to play"] = "Six pictures.", Guide = "What everything does.", Guidebook = "What everything does.",
 }
 
@@ -123,11 +123,13 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 			rest = UDim2.new(0.5, 0, 0.5, math.floor(h / 2 - bar / 2 / k))
 		end
 	end
+	-- (a family's page is named after the family)
+	local topic = if string.match(title, "^The .+ family$") then "Your family" else title
 	-- (its own place in the head: Kit.PLACE, by the word over it; what it is for under that word)
-	local about = Theme.isHunter() and ABOUT[title]
+	local about = Theme.isHunter() and ABOUT[topic]
 	-- (opts.tabs: the page's parts stand in the head, under its line, as in every other window)
 	local tabbed = opts ~= nil and opts.tabs == true and Theme.isHunter()
-	local HEAD = if Theme.isHunter() and Kit.PLACE[title] then (if tabbed then 120 elseif about then 78 else 62) else 58
+	local HEAD = if Theme.isHunter() and Kit.PLACE[topic] then (if tabbed then 120 elseif about then 78 else 62) else 58
 	local hero: any = nil
 	local function setPlace(name: string)
 		if hero then
@@ -162,7 +164,7 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 
 	-- the head: your class's colour, softly (Kit.wash), and a rule under it
 	if HEAD > 58 then
-		setPlace(title)
+		setPlace(topic)
 	else
 		Kit.wash(panel, { zIndex = 2 })
 	end

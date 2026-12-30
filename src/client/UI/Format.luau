@@ -7,7 +7,24 @@ local C = Theme.colors
 
 local Format = {}
 
-function Format.escape(s: string?): string
+-- A LIFE'S WORDS, as a player reads them: the mark "(non-canon)" stays in the texts (and in the tests), and is not
+-- drawn on a card, a result, the log or a page. Where somebody looks a thing up on purpose it stays: the Archive
+-- (Format.exact), a Monarch's class pages, the stamp of an ending
+function Format.story(s: string?): string
+	if s == nil then
+		return ""
+	end
+	if not string.find(s, "(non-canon)", 1, true) then
+		return s
+	end
+	s = string.gsub(s, "^%s*%(non%-canon%) *", "")
+	s = string.gsub(s, "\n%(non%-canon%) *", "\n")
+	s = string.gsub(s, " *%(non%-canon%)", "")
+	return s
+end
+
+-- RichText's own signs, and nothing else touched
+function Format.exact(s: string?): string
 	if s == nil then
 		return ""
 	end
@@ -15,6 +32,10 @@ function Format.escape(s: string?): string
 	s = string.gsub(s, "<", "&lt;")
 	s = string.gsub(s, ">", "&gt;")
 	return s
+end
+
+function Format.escape(s: string?): string
+	return Format.exact(Format.story(s))
 end
 
 function Format.number(n: number): string
