@@ -1771,8 +1771,9 @@ function of it does nothing. Each act has its own thing to do, a choice, one fil
   **Tern's Ring**: a small white tern flies along over your shoulder and sits down on it when you stand (`client/SmallFriend.luau`).
 - **A film** goes to everyone on the island together (`A.film`): at most eight seconds (`FILM_MOST`), nobody can be hurt, nothing of the swarm
   moves, and no clock of the operation runs (`A.hush`). `client/SaltwindFilm.luau` stages it beside where you stand, nobody real is moved, and
-  `Cinematics` gives camera, controls, screen and light back whatever happens. A device that hasn't got the place yet sees its
-  name and keeps its camera. The light of each act is a stage of WorldMoods (`IslandArcs.light`: crossing, landing, tide, wings, dawn, away).
+  `Cinematics` gives camera, controls, screen and light back whatever happens. A device that hasn't got the place yet waits for it
+  behind black (`client/FilmPlace`, 7 s at most; the server sends what is filmed ahead: IslandArcs `run.keep`); only where it never comes is it
+  the name alone. These films end by Enter, SKIP or a pad's B/Start, never by the next step or blow (`plan.calm`). The light of each act is a stage of WorldMoods (`IslandArcs.light`: crossing, landing, tide, wings, dawn, away).
 - **Its price in numbers**: the helps are worth about what the choices cost. `tests/island_hard_check` plays the story in its model: a prepared
   crew wins as often with it as without (45%, within five), a typical one hardly more often.
 - **On your own screen**: `client/SaltwindRide.luau` (the water that runs past the Tern, the ring, the black for the step ashore), `client/SaltwindWorld.luau`
@@ -2725,6 +2726,18 @@ server (`tools/bench/subclasses`), then the weakest and dullest points were put 
 | Monarch steps | A step pointed at one's own feet (or at a foe one stands in) stays there; it used to go its whole length. | `Reigns/init.luau`: `T.dash` |
 
 **Your path first, but never for less.** A bar nobody has touched puts the moves of the Hunter's path before their class's (`SkillKit.PATH`), and that had gone wrong more than once: a trail for a boss that stands, ultimates that did 0 (a Venom Dancer's at C and B, a Beastcaller's at C, a Tempest Weaver's at B), a Pathfinder's Q and R that ended short of where a bow is fired from, and all Healer paths without Second Chance at B. There is one rule for it now instead of a list of exceptions, `SkillKit.keeps`: on Q, R and G what strikes a boss that stands gives way only to what strikes one too, from as far off as that class fights (`SkillKit.STAND`); an ultimate strikes; a Healer's R heals; whoever can bring the fallen back still can (an upgrade's own ultimate excepted); and where the class has a heal on its bar, so has the path (the guard gives it back). A crown's own moves are left alone, and so is every key a player set themselves. `tests/bar_worth_check` presses Q, R and G of every bar on the live server (`all`: S+ and up too). Four plays missed whoever they were aimed at, and those are repaired in `server/HunterLive/Plays`: a fence goes up through the foe you aim at (a guard's still stands before you), the first of three skipping landings is on them, six scattered landings overlap in the middle, and two crossing blades cross on them.
+
+**A class upgrade is never a step back on a lone boss.** `tests/form_check 11 [path] 1 5` fights one at S+, SS+ and SSS+ for
+every path. The Arcanist's and the Marksman's SS+ came out slower: Page Turn had taken the key of a step move that did more, and
+both SS+ ultimates paid only for perfect use (the Orrery's lines fired late, Last Light from far off). Now they pay for ordinary
+use too. A move that has a play takes its strength from the play (`forms`' numbers and the shares in `Plays*.luau`) and from
+`Abilities.PATH_POWER`: its row's `power` is dropped (`MovePlay.apply`), so changing that does nothing. Other SS+ ultimates land less
+on one foe than the S one as well (Banner of Hosts, Living Forge, Raised Keep, Sea Wall): they pay in other ways, and those
+paths are quicker at SS+ all the same.
+
+**A boss is as long as it should be at every rank.** `Scaling.EASE` has its Health and its blows by rank for Easy, Medium and
+Hard; Extreme has none of it. `lune run tests/scaling_check early` measures E, D and C alone in about three minutes. An elite's
+Health goes by `Scaling.elite(rank)` (`BOSS.eliteBy`: a tenth less at C).
 
 `tests/class_ways_check` has a check for each. The pictures of the charged ground and of an Assassin who was there:
 `tools/vfx/flash_sheet ground`.

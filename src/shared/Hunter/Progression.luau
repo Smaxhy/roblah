@@ -318,7 +318,9 @@ local SMALL = {
 		health = { "Broad Shoulders", { health = 0.03 } }, cdQ = { "Quick Wrists", { cdSlot = { Q = 0.03 } } },
 	},
 	mage = {
-		own = { "Mage's Focus", { dmgOwn = 0.025 } }, proj = { "True Bolt", K1("projectile", 0.03) }, beam = { "Straight Line", K1("beam", 0.03) },
+		-- (attack: a Fighter, a Tanker and a Ranger have a star for their blows; without this a Mage and a Healer had nothing
+		-- for theirs until the shared stars at B, and fell behind at C)
+		own = { "Mage's Focus", { dmgOwn = 0.025, attack = 0.05 } }, proj = { "True Bolt", K1("projectile", 0.03) }, beam = { "Straight Line", K1("beam", 0.03) },
 		zone = { "Standing Spell", K1("zone", 0.03) }, aoe = { "Wide Burst", K1("aoe", 0.03) }, mana = { "Deeper Well", { mana = 0.04 } },
 		regen = { "Open Channel", { regen = 0.05 } }, cost = { "Clean Casting", { cost = 0.02 } },
 	},
@@ -338,7 +340,7 @@ local SMALL = {
 		atk = { "Bow Arm", { attack = 0.04 } },
 	},
 	healer = {
-		own = { "Healer's Light", { dmgOwn = 0.025 } }, heal = { "Warm Hands", { heal = 0.04 } }, regen = { "Open Channel", { regen = 0.05 } },
+		own = { "Healer's Light", { dmgOwn = 0.025, attack = 0.05 } }, heal = { "Warm Hands", { heal = 0.04 } }, regen = { "Open Channel", { regen = 0.05 } },
 		mana = { "Deeper Well", { mana = 0.04 } }, guard = { "Firm Guard", { guard = 0.04 } },
 		holy = { "Bright Flame", { dmgElement = { holy = 0.04, life = 0.04 } } }, cost = { "Clean Casting", { cost = 0.02 } },
 	},
