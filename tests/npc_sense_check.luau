@@ -66,6 +66,8 @@ if only ~= "city" then
 	print(string.format("  %s  every family has a habit you can learn %s", if #none == 0 then "ok  " else "FAIL", table.concat(none, ", ")))
 end
 if only ~= "gate" then
+	-- (a server of its own: the first half's was built into the first half's world, and there is no city in this one)
+	require("./loader").clear()
 	local R = Rig.new({ civilians = 60 })
 	local n = Watch.city(R, { seconds = 260 })
 	print("THE CITY")

@@ -233,6 +233,13 @@ function Gates.new(env: any): any
 		end
 		return nil, true
 	end
+	G.goIn, G.leaveOld = goIn, function(player: Player)
+		local D = S.HunterLive and S.HunterLive.dungeons
+		local old = D and D.of(player)
+		if old then
+			pcall(D.abandon, old)
+		end
+	end
 	-- the goals and layouts this build of the game has (HunterLive/DungeonGoals comes with the world's
 	-- own update: no list, no picker)
 	local function liveMod(name: string): any
