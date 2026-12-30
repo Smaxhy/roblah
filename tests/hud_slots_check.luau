@@ -282,6 +282,15 @@ local function body()
 		LiveEvents.frame()
 		local panel = h.gui:FindFirstChild("LiveEvents") and h.gui.LiveEvents:FindFirstChild("Panel")
 		check(panel and panel.Visible == false, "inside a Gate the city's event card is put away")
+		ch:SetAttribute("Dungeon", nil)
+		LiveEvents.reset()
+		LiveEvents.init({ gui = h.gui, world = world, character = function()
+			return ch
+		end, me = 1, screen = h.roblox.Vector2.new(1366, 768) })
+		LiveEvents.on({ liveEvents = { { id = 9, kind = "break", title = "SALTWIND: THE GLASS SWARM", sub = "Somewhere", objective = "Do it", left = 100, at = { 900, 0, 0 } } } })
+		LiveEvents.frame()
+		local line = h.gui.LiveEvents.Panel:FindFirstChild("Line")
+		check(line and line.Title.Text == "SALTWIND", "a long name with a clock beside it: the place, not half a word", line and line.Title.Text)
 		LiveEvents.reset()
 	end
 
