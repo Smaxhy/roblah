@@ -1970,6 +1970,7 @@ without them loads. Tests: `life_choice_check`, `life_people_check`, `main_story
 | Which boss comes in which way, and every hold time | `Games/BitLeveling/BossEntrances.luau` (server and client read the same table) |
 | The set a scene is built with | `client/BossSet.luau` (its header lists every tool) |
 | The ways in: shared, and one boss's own | `client/BossStagings.luau`, `client/BossStagingsOwn.luau` |
+| Nobody in the street trips (the owner: "npcs also often trip and bug") | `server/HunterLive/Npcs.luau`: `Npcs.steady` (Hunter/Steady's states and upright box, for every person, guild member and monster) and `Npcs.keep` (the server moves them, also after a scene held them still: a player's computer would trip them again) |
 | Which way a boss, a guardian or a monster stands: toward whoever comes in | `server/HunterLive/Npcs.luau`: `Npcs.face` (bodies are built looking down -Z, and Gates are walked down -Z), called in `Dungeon.luau` and `Events.luau`; `tests/boss_faces_check` |
 | Phase changes; last blows and ways to fall | `client/BossPhases.luau`; `client/LastBlow.luau` |
 | Playing, skipping, giving the camera back | `client/Cinematics.luau` (`bossIntro`, `midBoss`, `bossPhase`, `lastBlow`, `worldBoss`) |
@@ -2844,5 +2845,9 @@ last day of school). Which of the four comes is dealt by the life, and none a pl
   used to be the oldest page of all, and a long life forgot its childhood.
 - **Another version** is a table in `ChildhoodPlays.luau` and a card with as many choices as it has `ends`; the last ending
   asks for no mark. A play with a new kind of game needs a function in `client/ChildhoodPlays.luau` (`GAME`, `Plays.race`).
+- **SKIP TO 12**: before twelve the CITY button of the life screen says SKIP TO 12 (phone: SKIP), and so does the last row of every
+  childhood card and of MORE. After one question it goes straight to Rank Day: `Sim:skipChildhood()` lives the years without cards (family,
+  school, houses and money as in any life; what was open is let go), `handlers.skipChildhood`, `App.actions.skipToTwelve`. No reward for it.
+  Test: `tests/skip_childhood_check`; screens: states `kid-card`, `kid-skip`.
 - **To look at it**: mod menu, NEW, "A childhood you play"; `tools/ingame/play child_siren` (V=1..4, BACK=a|b|door),
   `child_street`, `child_race`. **Test**: `tests/childhood_check` (rules, and every version walked in the real game).
