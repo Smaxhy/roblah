@@ -3510,6 +3510,7 @@ function HunterLive.install(S)
 				local hum = ch and ch:FindFirstChildOfClass("Humanoid")
 				return hum ~= nil and hum.Health > 0 and H.inStreets(player)
 					and (tonumber(ch:GetAttribute("CombatUntil")) or 0) < workspace:GetServerTimeNow()
+					and not (S.HunterLive.monarch and S.HunterLive.monarch.ev) -- (three cards never cover a Monarch's next blow)
 			end,
 			-- (in a Gate the row belongs to that Gate's own powers)
 			clear = function(player: any): boolean

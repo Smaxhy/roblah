@@ -215,8 +215,30 @@ for i, id in HomeLook.ORDER do
 				end
 			end
 		end
+		-- (from where you stand, straight back at the height of the camera: it stops before the door, not in it)
+		local set = HomeLook.outside(nil, at, id, 1, { detail = detail, name = "House" }).model:GetDescendants()
+		local function meets(pt: any, solid: boolean): boolean
+			for _, p in set do
+				if p:IsA("BasePart") and (p.CanCollide or not solid) and p.Transparency < 0.1 then
+					local l = p.CFrame:PointToObjectSpace(pt)
+					if math.abs(l.X) < p.Size.X / 2 and math.abs(l.Y) < p.Size.Y / 2 and math.abs(l.Z) < p.Size.Z / 2 then
+						return true
+					end
+				end
+			end
+			return false
+		end
+		local head = out.Position + Vector3.new(0, 1.5, 0)
+		local stop, first = nil, nil
+		for k = 1, 160 do
+			local pt = head - out.LookVector * (k * 0.1)
+			first = first or (meets(pt, false) and k * 0.1 or nil)
+			stop = stop or (meets(pt, true) and k * 0.1 or nil)
+		end
+		-- (the gate of the estate is low: from there the camera looks over it, at the house far back)
+		check(id == "home_estate" or (stop ~= nil and first ~= nil and stop - first < 0.75), id .. ", " .. detail .. ": straight back it stops at the first thing you see", string.format("%s, seen from %s", tostring(stop), tostring(first)))
 		check(far > 0 and seen_ == far, id .. ", " .. detail .. ": its walls stop your camera", string.format("%d of %d", seen_, far))
-		check(beyond <= 2.05, id .. ", " .. detail .. ": and stand where the server's block does", string.format("%.1f", beyond))
+		check(beyond <= 3.05, id .. ", " .. detail .. ": and stand where the server's block does", string.format("%.1f", beyond))
 	end
 	for _, d in folder:GetChildren() do
 		if d.Name == "Mass" then

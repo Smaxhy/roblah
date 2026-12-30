@@ -65,7 +65,8 @@ PlayerCamera.FIGHT = { up = 2.1, near = 20, tall = 9, tip = 1.5, hold = 2.5, rat
 -- of it is in anyway. The view itself is never turned)
 PlayerCamera.BOSS = { least = 8, most = 9, edge = 0.72, from = -32, high = -50 }
 PlayerCamera.WALL = 5 -- a hidden block this wide and high is a house's or a wall's, not a lamp's
-PlayerCamera.CLEAR = 1.2 -- and this far off its face the camera stays
+PlayerCamera.CLEAR = 1.2 -- and this far off its face the camera stays, and off its pillars and ledges: they stand out from
+PlayerCamera.TRIM = 0.025 -- the block by this share of how deep it is (never more than 2 studs)
 PlayerCamera.MIN = 4.5 -- the nearest it comes while you walk (third person, always)
 PlayerCamera.ROOM_MIN, PlayerCamera.ROOM_MAX = 12, 30 -- a dungeon room's limit, tight to open
 PlayerCamera.SHOULDER = 1.7
@@ -195,7 +196,10 @@ local function hiddenWall(from: Vector3, dir: Vector3, list: { Instance }): numb
 		if okH and wall then
 			local far = (hit.Position - from).Magnitude
 			local face = math.abs(hit.Normal:Dot(dir.Unit))
-			return math.max(far * 0.4, far - PlayerCamera.CLEAR / math.max(face, 0.2))
+			local n, s = hit.Instance.CFrame:VectorToObjectSpace(hit.Normal), hit.Instance.Size
+			local deep = math.abs(n.X) * s.X + math.abs(n.Y) * s.Y + math.abs(n.Z) * s.Z
+			local clear = PlayerCamera.CLEAR + math.min(2, deep * PlayerCamera.TRIM)
+			return math.max(far * 0.4, far - clear / math.max(face, 0.2))
 		end
 		table.insert(list, hit.Instance)
 	end
@@ -405,7 +409,7 @@ function PlayerCamera.post(dt: number)
 	-- (a house's wall behind you: in at once, out again at a walk, as with any other wall)
 	local out = c.CFrame.Position - focus
 	local far = out.Magnitude
-	local free = if far > 0.6 then hiddenWall(focus, out * ((far + PlayerCamera.CLEAR) / far), ignoreList()) else nil
+	local free = if far > 0.6 then hiddenWall(focus, out * ((far + PlayerCamera.CLEAR + 2) / far), ignoreList()) else nil
 	local keep = math.min(far, free or far)
 	if st.keep and keep > st.keep then
 		keep = math.min(keep, st.keep + 45 * dt)

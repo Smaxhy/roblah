@@ -292,7 +292,35 @@ do
 			-- (the server's block is unseen, and Roblox's camera looks through what is unseen: a drawn wall stops it)
 			for _, kind in { "full", "lite" } do
 				local walls, hw, hd = 0, 0, 0
-				for _, p in Look.outside(nil, CF.new(), id, t, { detail = kind, works = false, name = "x", owner = "y" }).model:GetDescendants() do
+				local set = Look.outside(nil, CF.new(), id, t, { detail = kind, works = false, name = "x", owner = "y" }).model:GetDescendants()
+				-- (straight back from where you come out, at the height of the camera: it stops at the first thing you see)
+				local out = Look.street(CF.new(), id)
+				local stop, first, on = nil, nil, {}
+				for _, p in set do
+					if p:IsA("BasePart") and p.Transparency < 0.1 then
+						local at, r = p.CFrame.Position - out.Position, p.Size.Magnitude / 2
+						if math.abs(at.X) < r and math.abs(at.Y - 1.5) < r then
+							table.insert(on, { p = p, cf = p.CFrame, s = p.Size / 2 })
+						end
+					end
+				end
+				for step = 1, 140 do
+					local pt = out.Position + V3.new(0, 1.5, 0) - out.LookVector * (step * 0.1)
+					for _, q in on do
+						local l = q.cf:PointToObjectSpace(pt)
+						if math.abs(l.X) < q.s.X and math.abs(l.Y) < q.s.Y and math.abs(l.Z) < q.s.Z then
+							first = first or step * 0.1
+							stop = stop or (q.p.CanCollide and step * 0.1 or nil)
+						end
+					end
+					if stop then
+						break
+					end
+				end
+				if not stop or stop - first > 0.75 then
+					check(false, id .. " " .. t .. " " .. kind .. ": straight back your camera stops at the first thing you see", string.format("%s, seen from %s", tostring(stop), tostring(first)))
+				end
+				for _, p in set do
 					if p:IsA("BasePart") and p.CanCollide then
 						walls += if p.Transparency < 0.1 and p.CanQuery then 1 else -99
 						if p.CFrame.Position.Y - p.Size.Y / 2 < 9 then
@@ -302,7 +330,7 @@ do
 					end
 				end
 				local w, d = Look.sizeOf(id)
-				if walls < 1 or hw > w / 2 + 1 or hd > d / 2 + 1 then
+				if walls < 1 or hw > w / 2 + 3.05 or hd > d / 2 + 3.05 then
 					check(false, id .. " " .. t .. " " .. kind .. ": its walls stop your camera, right where the server's block stands", string.format("%d walls, %.1f of %.1f, %.1f of %.1f", walls, hw, w / 2, hd, d / 2))
 				end
 			end

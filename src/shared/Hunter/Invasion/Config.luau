@@ -70,15 +70,27 @@ Config.monarch = {
 	above = 3,
 	-- its Health (Hunter/Scaling.OPEN: how long a crowd of its rank needs): part of a whole crowd's fight,
 	-- and the fewest Hunters it is ever set for. Never a wall: what makes it hard is what it does.
-	part = 0.8,
+	part = 0.86,
 	least = 1.3,
+	-- HOW FAST IT CAN BE BURNED DOWN, the same for everybody and for every crowd: this share of its Health in a
+	-- second goes through, with `room` for one good burst; whatever comes on top of that counts `over` of itself.
+	-- Not while it is out of breath: after its greatest attack everything counts
+	burn = { per = 0.0042, room = 0.035, over = 0.22 },
 	half = 0.5, -- the scene comes at this share of its Health
 	-- its blows: x its rank's share of the Health of whoever it hits, first form and second
-	blows = { 1, 1.22 },
-	-- seconds between two attacks: first form, second form
-	pace = { 2.5, 1.75 },
-	walk = 13,
-	leash = 70,
+	blows = { 1.3, 1.6 },
+	-- (a Hunter two ranks and more below it takes this much of that; the greatest attack may take this much more
+	-- in one blow than anything else in the game may)
+	gentle = 0.75,
+	great = 0.2,
+	-- seconds between two attacks: first form, second form; in the second, this often there is no pause at all
+	pace = { 1.5, 0.85 },
+	chain = 0.4,
+	walk = 17,
+	leash = 85,
+	-- IT COMES FOR WHOEVER RUNS: `far` studs away is running. every: seconds between two charges (first form, second
+	-- form); due: and one comes at the latest after so long. close: this near at its feet gets a stamp
+	rush = { far = 40, every = { 8, 5.5 }, due = { 19, 13 }, long = { 34, 96 }, close = 17, stamp = { 11, 7.5 } },
 	near = 22, -- it walks to somebody further off than this
 }
 
@@ -96,13 +108,25 @@ Config.feel = {
 
 -- ── WHAT FALLS DOWN ──
 Config.ruins = {
-	most = 5, -- buildings at once
+	most = 6, -- buildings at once
 	arrival = 2, -- how many break as it lands
 	second = 2, -- how many more as its second form breaks out
 	great = 1, -- and by each of its greatest attacks
 	reach = 230, -- how far from the middle
 	pieces = 74, -- parts a ruin is built from, at most (the building it stands in for has more)
 	craters = 6, -- holes in the street at once
+}
+
+-- ── WHAT ITS BLOWS BREAK IN THE STREET (server/HunterLive/Invasion/Smash) ──
+Config.smash = {
+	reach = 150, -- how far from the middle something in the street can be broken
+	left = 11, -- cars that people leave standing in the streets round it as the sky cracks
+	cars = 12, props = 26, walls = 11, rifts = 4, -- the most of each in one invasion (of cracks: at once)
+	each = { car = 3, prop = 4, wall = 2 }, -- the most one blow takes with it
+	wallFrom = 0.3, -- a blow of at least this share breaks walls too
+	stands = 2, -- a house stands this many holes; the next blow brings it down
+	tower = 46, -- the least height of a tower that can lose its top
+	mend = { from = 2.6, every = 0.16, crew = 3 }, -- at the end: it is put back piece by piece, by these people
 }
 
 -- ── WHAT YOU GET ──

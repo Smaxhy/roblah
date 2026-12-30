@@ -33,7 +33,7 @@ end
 local LABEL = SCENE .. (if BEAT then "-" .. (CROWN or WAY or BEAT) else "")
 fs.writeDir(OUT)
 Dump.meshes = OUT .. "/mesh"
-local env = Stage.new({ device = "laptop", loud = true })
+local env = Stage.new({ device = process.env.DEVICE or "laptop", loud = true }) -- (tall: a phone held upright)
 Dump.kit(env)
 Loader.globals.OverlapParams = Loader.globals.OverlapParams or { new = function()
 	return {}
@@ -475,7 +475,7 @@ for _, m in moments do
 		end
 	end
 	local name = string.format("%s_%d", LABEL, n)
-	local f = Dump.write(env, string.format("%s/%s.json", OUT, name), { w = 640, h = 360 })
+	local f = Dump.write(env, string.format("%s/%s.json", OUT, name), if process.env.DEVICE == "tall" then { w = 300, h = 640 } else { w = 640, h = 360 })
 	Dump.gui(env, string.format("%s/%s.gui.json", OUT, name), name)
 	print(name, string.format("%.2f", t), #f.parts, #f.rigs, #f.lights, "eye", cam.CFrame.Position)
 end

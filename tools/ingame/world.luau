@@ -2194,6 +2194,10 @@ local function camera(dt: number)
 	local off = read(realOf[me], "CameraOffset", ZERO)
 	local focus = root.CFrame.Position + V3.new(0, 1.5, 0) + off
 	-- (its feet's small steps up and down don't shake it)
+	-- (put down somewhere else, it is there at once, as Roblox's is)
+	if math.abs(focus.Y - (c.focusY or focus.Y)) > 25 then
+		c.focusY = nil
+	end
 	c.focusY = (c.focusY or focus.Y) + (focus.Y - (c.focusY or focus.Y)) * (1 - math.exp(-dt * 18))
 	focus = V3.new(focus.X, c.focusY, focus.Z)
 	local rot = CF.Angles(0, yaw, 0) * CF.Angles(pitch, 0, 0)

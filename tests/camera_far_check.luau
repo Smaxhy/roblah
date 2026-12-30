@@ -196,6 +196,10 @@ do
 	check(far <= 7 and far > 5, "a house 8 studs behind you: the camera stays in the street", string.format("%.1f", far))
 	far = look(50, 2)
 	check(far <= 7.1 and far > 5, "and looking along its wall the picture's edge doesn't cut into it", string.format("%.1f", far))
+	world = { block(V(90, 190, 64), 40, true) } -- (a tower: its pillars stand 1.6 studs out)
+	far = look(0, 1)
+	check(far < 5.4 and far > 4, "and off the pillars of a tower", string.format("%.1f", far))
+	world = { block(V(30, 24, 20), 18, true) }
 	look(0, 1)
 	world = {}
 	look(0, 0.1)
