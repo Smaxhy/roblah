@@ -92,7 +92,8 @@ Standing in for Roblox (`world.luau`): physics (walking, falling, being thrown, 
 springs), the camera's follow, raycasts, the clock, EditableMesh. For its renderer (`view.html`, `tiles.js`, `fx.js`):
 three.js with a sun and its shadow, the 14 strongest lamps, fog and Atmosphere, bloom, color correction; materials
 are patterns made here, not Roblox's textures; particle pictures are ours (`tools/vfx/out`). Ground written as terrain
-(`WriteVoxels`) is a mesh of its heights, its water a sheet with our waves; clouds are the sky's own. Not drawn: a Highlight's
+(`WriteVoxels`) is a mesh of its heights, its water a sheet with our waves; clouds are the sky's own (how much a
+dark Atmosphere dims the sky is our guess). Not drawn: a Highlight's
 outline (its fill is), Decals, SurfaceGuis, meshes and pictures that only exist as asset ids.
 For its sounds (`synth.py`): the game's sounds are ids in Roblox's library. Each is made here by its name (a whoosh, a
 slam, thunder) and laid where, when, how loud and how fast the game played it. The music is ours, not the game's.
