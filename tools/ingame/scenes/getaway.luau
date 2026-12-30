@@ -217,6 +217,20 @@ local function deep(o: any): (any, number, number) -> ()
 		else
 			K.since = nil
 		end
+		-- (up against a chest in the middle of a hall: round it)
+		local r = K.body()
+		local at = r and flat(r.CFrame.Position)
+		if at then
+			if t < (K.roundTill or 0) then
+				return K.act.move({ move = { to = at + Vector3.new(14, 0, 2), stop = 1 } })
+			end
+			K.stood = if K.was and (at - K.was).Magnitude < 0.05 then (K.stood or 0) + dt else 0
+			K.was = at
+			if K.stood > 1.2 and room and room.state ~= "active" then
+				K.stood, K.roundTill = 0, t + 0.7
+				return
+			end
+		end
 		return walk(K, t, dt)
 	end
 end

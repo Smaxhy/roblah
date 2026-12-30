@@ -345,7 +345,7 @@ if bossy then
 			local take = WAY == "ga_take"
 			data.ga, data.title, data.sub, data.scale, data.score, data.seen = AWAY.id, AWAY.name, AWAY.title, scene.scale, nil, false
 			data.kicker = "SOMETHING CAME IN AFTER YOU"
-			data.hold = if take then (if AWAY.step == 1 then 5.6 else 4) else Loader.require(env.shared.Games.BitLeveling.BossEntrances).seconds(WAY)
+			data.hold = if take then (if AWAY.step == 1 then 6.2 else 4.6) else Loader.require(env.shared.Games.BitLeveling.BossEntrances).seconds(WAY)
 			if WAY == "ga_end" then
 				data.fin, data.hold, data.plain, data.kicker, data.title, data.sub = process.env.FIN or "freed", 4.8, true, AWAY.name, "You let it go", "The ribbon from your first Gate is back where it belongs"
 			elseif take then
