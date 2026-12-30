@@ -2880,7 +2880,7 @@ function CombatHud:summary(d: any)
 	local foot = new("Frame", { Name = "Foot", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 18, 1, -14), Size = UDim2.new(1, -36, 0, FOOT - 24), ZIndex = 21, Parent = whole })
 	local rank = Theme.rankIndex(d.rank)
 	label({ Name = "Title", Text = if d.kind == "duel" then (if d.state == "won" then "DUEL WON" elseif d.state == "lost" then "DUEL LOST" else "DUEL ENDED") else e[1], Position = UDim2.fromOffset(18, HEAD - 64), Size = UDim2.new(1, -36, 0, 32), FontFace = F.title, TextSize = if self.wide then 28 else 28, TextColor3 = if d.state == "won" then C.text else color:Lerp(WHITE, 0.2), LayoutOrder = 1, ZIndex = 23, Parent = whole })
-	label({ Name = "Where", Text = string.format("%s%s", if rank then RANKS[rank] .. "-RANK  ·  " else "", string.upper(HunterUi.gateName(d.title or (KIND_WORD[d.kind or "raid"] or "GATE")))), Position = UDim2.fromOffset(18, HEAD - 30), Size = UDim2.new(1, -36, 0, 16), FontFace = F.title, TextSize = 12, TextColor3 = if rank then Theme.rankColors[rank]:Lerp(WHITE, 0.3) else C.sub, LayoutOrder = 2, ZIndex = 23, Parent = whole })
+	label({ Name = "Where", Text = string.format("%s%s", if rank then RANKS[rank] .. "-RANK  ·  " else "", string.upper(HunterUi.gateName(d.title or (KIND_WORD[d.kind or "raid"] or "GATE")))), Position = UDim2.fromOffset(18, HEAD - 30), Size = UDim2.new(1, -36, 0, 16), FontFace = F.title, TextSize = 12, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = if rank then Theme.rankColors[rank]:Lerp(WHITE, 0.3) else C.sub, LayoutOrder = 2, ZIndex = 23, Parent = whole })
 	local line = if d.kind == "duel" then "" else e[2]
 	local sum = d.summary
 	if group and d.early then
@@ -2920,7 +2920,7 @@ function CombatHud:summary(d: any)
 		if not group and d.clear then
 			f.Line.Visible = false -- (GATE CLEARED says it)
 		end
-		self.haul = HaulCard.make(f, d.clear or { haul = d.got }, { wide = self.wide, z = 21, order = 4, most = if self.h < 520 then 4 else 6 })
+		self.haul = HaulCard.make(f, d.clear or { haul = d.got }, { wide = self.wide, z = 21, order = 4, most = if self.h < 520 or (type(d.clear) == "table" and d.clear.few) then 4 else 6 })
 		if self.s.haulShown == d.id then
 			self.haul:finish() -- (drawn again for a new window size: not played twice)
 		end
@@ -3367,6 +3367,23 @@ function CombatHud:paintFound()
 	end
 	local box = new("Frame", { Name = "Found", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 5, ZIndex = 21, Parent = f }, { Kit.list(6) })
 	label({ Name = "Head", Visible = self.haul == nil, Text = "You found", Size = UDim2.new(1, 0, 0, 16), FontFace = F.uiBold, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 1, ZIndex = 21, Parent = box })
+	-- (the haul lists the rest over it: what a level put on you is one low row, its picture and its words beside it. As a
+	-- big tile it was cut in two by the two ways on)
+	if self.haul then
+		local row = new("Frame", { Name = "Gift", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 44), LayoutOrder = 2, ZIndex = 21, Parent = box })
+		local x = 0
+		for i = 1, math.min(#s.items, 2) do
+			local it = s.items[i]
+			local slot = new("Frame", { Name = "Item", BackgroundColor3 = C.panelHi, BorderSizePixel = 0, Position = UDim2.fromOffset(x, 0), Size = UDim2.fromOffset(44, 44), ZIndex = 21, Parent = row }, { Kit.corner(8) })
+			local drawn = it.gearId and pcall(function()
+				require(script.Parent.ItemPreview).item(slot, it.gearId, { size = UDim2.fromScale(1, 1), zIndex = 22, frame = false, tag = false })
+			end)
+			slot.Visible = drawn == true
+			x += if drawn then 52 else 0
+		end
+		label({ Name = "Words", Text = table.concat(s.words, "  ·  "), Position = UDim2.fromOffset(x, 0), Size = UDim2.new(1, -x, 1, 0), TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd, TextYAlignment = Enum.TextYAlignment.Center, FontFace = F.uiBold, TextSize = 14, TextColor3 = C.money, ZIndex = 21, Parent = row })
+		return
+	end
 	-- (the best of it as pictures, four at most)
 	if #s.items > 0 then
 		local row = new("Frame", { Name = "Items", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 72), LayoutOrder = 2, ZIndex = 21, Parent = box }, { Kit.list(8, Enum.FillDirection.Horizontal) })

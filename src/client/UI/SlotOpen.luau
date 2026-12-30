@@ -2,6 +2,7 @@
 	A SLOT OPENS (BitLeveling, client): your Gate has just given you the Move, the Power, the Guard or the
 	Ultimate (server/HunterLive/DungeonLesson). Its button wears NEW and rings go out from it until it is
 	pressed once, or the time is up. The button itself never moves.
+	On a phone it wears its name (MOVE): that is what the line calls it, and nothing on the button said so.
 
 		SlotOpen.line(slot, name, stone) -> string           the one line that is said
 		                                                     ({E}: UI/CombatHud keyed writes the player's own key)
@@ -54,12 +55,13 @@ function SlotOpen.show(hud: any, slot: string, secs: number?, plain: boolean?)
 	local b = u.button
 	local round = u.round == true
 	local f = new("Frame", { Name = "SlotOpen", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 8, Parent = b })
+	local called = hud.touch == true and hud.SLOT_NAME and hud.SLOT_NAME[slot] or nil
 	local tag = new("TextLabel", {
-		Name = "New", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, if round then 2 else -4), Size = UDim2.fromOffset(44, 18),
-		BackgroundColor3 = C.accent, BorderSizePixel = 0, Text = "NEW", FontFace = F.display, TextSize = 13, TextColor3 = Color3.new(1, 1, 1), ZIndex = 9, Parent = f,
+		Name = "New", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, if round then 2 else -4), Size = UDim2.fromOffset(if called and #called > 5 then 78 else 48, 18),
+		BackgroundColor3 = C.accent, BorderSizePixel = 0, Text = called or "NEW", FontFace = F.display, TextSize = 13, TextColor3 = Color3.new(1, 1, 1), ZIndex = 9, Parent = f,
 	})
 	Kit.corner(Theme.radius.tag).Parent = tag
-	tag.Visible = not plain
+	tag.Visible = not plain or called ~= nil
 	live[slot] = f
 	local till = os.clock() + (secs or 40)
 	task.spawn(function()

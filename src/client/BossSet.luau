@@ -108,6 +108,19 @@ function BossSet.new(d: any, S: any, P: any, api: any, model: Model, info: any):
 	self.floor = floor
 	self.H = math.clamp(info.tall or (B.top - B.bottom), 5, 60)
 	self.R = math.clamp(math.max(B.size.X, B.size.Z) * 0.5, 1.5, self.H * 1.1)
+	-- (in a fight, one of a place's own that rides over the floor is looked at where it is: nobody wrote down how high, and
+	-- the lens looked at the floor under it, the picture was its hem)
+	if info.live and not info.hover and B.bottom - floor > 1 then
+		info.hover = math.min(B.bottom - floor, self.H)
+	end
+	-- (how wide the picture is for its height: an upright phone sees half as wide as it is tall)
+	self.aspect = 16 / 9
+	pcall(function()
+		local v = Workspace.CurrentCamera.ViewportSize
+		if v.X > 50 and v.Y > 50 then
+			self.aspect = math.clamp(v.X / v.Y, 0.4, 16 / 9)
+		end
+	end)
 	self.foot = V(here.X, floor, here.Z)
 	self.rise = here.Y - floor
 	-- (which way it faces: its own front, for everybody in the party, unless its back is to you; in a fight, always
@@ -462,6 +475,11 @@ function Stage:frame(dur: number, a: any, b: any?, o: any?)
 			else self.foot + UP * (self.H * 0.5 + lift)
 		-- (one that is wider than it is tall is framed by its width: the picture is 16 by 9)
 		local wide = if what == "whole" then math.min(self.R, self.H) * 2 / 1.7 else 0
+		local narrow = self.aspect < 1
+		if narrow then
+			-- (upright: by its width too, a face and a body, or half of it stood outside)
+			wide = math.min((if what == "face" then skull.X * 1.2 elseif what == "chest" then self.H * 0.4 else math.min(self.R * 1.5, self.H * 0.8)) / self.aspect, tall * 1.8)
+		end
 		local dist = math.max(tall, wide) / (q.fill or 0.8) * 0.5 / math.tan(math.rad(deg) * 0.5)
 		if what ~= "face" then
 			dist += math.min(self.R, self.H * 0.6) * 0.5
@@ -477,7 +495,7 @@ function Stage:frame(dur: number, a: any, b: any?, o: any?)
 			end
 		end
 		local right = (at - eye).Unit:Cross(UP)
-		local aim = at - right * ((q.off or 0) * dist * math.tan(math.rad(deg) * 0.5) * 0.9)
+		local aim = at - right * ((q.off or 0) * (if narrow then 0.25 else 1) * dist * math.tan(math.rad(deg) * 0.5) * 0.9)
 		return eye, aim, yaw
 	end
 	local first = a.yaw
