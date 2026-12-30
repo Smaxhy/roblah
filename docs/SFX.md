@@ -559,7 +559,27 @@ The world bosses' own bodies (`Hunter/Colossi`) speak through `client/ColossusAn
 - **Ultimates:** an ultimate's impact also plays its element's own landing (`AbilitySfx.ULT_ELEMENT`). Fire erupts, lightning cracks the sky, earth quakes, holy sings.
 - **Alerts:** each UI alert level has its own layered cue (`UiSounds`: `alertInfo`, `alertGood`, `alertWarn`, `alertDanger`), with pitch ranges so no two are identical. `UI/Alerts` plays them.
 
+## FormSfx: a mode, from its first moment to its last (Dec 30)
+
+`client/FormSfx.luau`, called by `FormFx` (`coming`, `knock`, `burst`, `on`, `off`, `over`, `finish`, `ready`, `quest`, `woke`)
+and `HitSfx.blow`. One row in `FormSfx.WHO` for each of the nineteen crowns, the six classes and the Arch Monarch.
+
+- **The draw** ends on the burst: the recording is entered as far before its own last moment as the burst is away (`rush`).
+  Only recordings that build up to their end may be used there: `wind.suck`, `ab.charge.big`, `cine.whiteout`. The mode's own
+  element lies over it. From SSS+ on the world holds its breath (`WorldSfx.breath`) for the last tenth of a second.
+- **The burst**: ground and voice, + weight at S+, + its element at SS+, + the stinger at SSS+, + the horn at the Arch Monarch.
+- **The tone**: one quiet loop on the body (bus `foley`), a small sound of what it is made of every 3 to 5 s. It lifts as you
+  run, and sinks in its last 3 s. The Arch Monarch's wings have a second loop that is only there when they carry you.
+- **Your hits** get a light top of its element, one in 0.11 s at most.
+- **The end**: it breathes out (`out`). Spent in one blow, the tone climbs into the blow.
+- **The music** (`Music.surge`, `Music.power`): a crown's mode sends the fight's track to its biggest part, if that is still
+  ahead. Six wings have the cue `archMode` over any fight, and then the fight's own track goes on from where it was.
+- Somebody else's mode is at 0.4, two tones of others at most, none on Low.
+
 ## Tests
+
+`lune run tests/form_sfx_check`: every row's sounds exist, no two tones alike, the draw ends on the burst, nothing is left after.
+
 
 ```
 lune run tests/sfx_check             # UI buttons, every WorldSfx category, plays, ids, failures, the mix, loops,

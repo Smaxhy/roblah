@@ -173,6 +173,13 @@ function HitSfx.blow(pos: Vector3, o: any?): number
 	if w >= 1.5 then
 		layer("air.pound", 0.34 + 0.18 * w, 0.95 - 0.08 * w, 0.005)
 	end
+	-- (a mode is on you: a light top of its own element)
+	if mine and not a.taken then
+		local F = mod("FormSfx")
+		if F and F.blow then
+			F.blow(pos, w)
+		end
+	end
 	if w >= 2.5 and not magic then
 		layer("earth.crack", 0.42, 0.8, 0.02)
 	end

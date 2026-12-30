@@ -519,6 +519,25 @@ run(1.6)
 check(key() == "monoliths" and pos() >= 149, "its last phase jumps to the track's biggest part", pos())
 run(10)
 check(pos() < 149 + 14, "once")
+-- a mode with a track of its own opens in the middle of it, and closes again
+do
+	local was, at = key(), pos()
+	Music.prepare("archMode")
+	run(2)
+	Music.power("archMode")
+	run(1.5)
+	check(done().cue == "archMode" and (key() == "unlimited" or key() == "skybreaker"), "six wings: a track of their own, over the boss's", key())
+	run(20)
+	Music.power(nil)
+	run(3)
+	check(key() == was and math.abs(pos() - at) < 14, "and then the boss's own again, from where it was", string.format("%s at %.0f, was %s at %.0f", tostring(key()), pos(), was, at))
+	Music.power("archMode", 5)
+	run(12)
+	check(done().cue == "bossLow", "never called off: it ends by itself")
+	Music.surge()
+	run(2)
+	check(key() == was, "a crown's mode after the biggest part: the track simply goes on")
+end
 -- you die, and come back
 me.Character = nil
 run(8)
