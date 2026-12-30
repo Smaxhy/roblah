@@ -5,7 +5,11 @@
 	one you fight, or right before the lens, is seen through until it doesn't any more. What is solid is left to the camera.
 
 		ClearView.step(dt, { to = { Vector3 }, on })      to: the heads to keep in sight
+		ClearView.film({ Vector3 })                       a film has the camera (BossSet, every frame of it): these heads
+		                                                  instead, and solid things as well. After a cut at once
 		ClearView.clear()
+
+	A shelf is a frame, planks and rows of books: what stands inside something seen through goes with it.
 
 	The parts are the server's; only LocalTransparencyModifier is touched (a dressed one hands it to its mesh: KitDresser).
 	Each hall is filed once, by where its things stand, and looked through LOOK seconds apart.
@@ -28,11 +32,11 @@ ClearView.st = st
 local function key(x: number, z: number): number
 	return x * 100003 + z
 end
--- one hall's own list, by cells
-local function file(hall: any): any
+-- a list of things, by cells
+local function file(things: { any }): any
 	local grid, n = {}, 0
-	for _, p in hall:GetDescendants() do
-		if p:IsA("BasePart") and not p.CanCollide and p.Transparency < 0.9 then
+	for _, p in things do
+		if p:IsA("BasePart") and p.Transparency < 0.9 then
 			local s = p.Size
 			local big = math.max(s.X, s.Y, s.Z)
 			if big >= 1.2 and big <= ClearView.MOST then
@@ -48,22 +52,35 @@ local function file(hall: any): any
 			end
 		end
 	end
-	return { grid = grid, n = n, all = #hall:GetChildren() }
+	return { grid = grid, n = n }
 end
 -- the halls there are now (a Gate builds some of them late); one filed a look, so no frame carries it all
-local function find()
+local function near(hall: any, eye: Vector3): boolean
+	local p = hall:FindFirstChildWhichIsA("BasePart")
+	return p ~= nil and (p.Position - eye).Magnitude < 300
+end
+local function find(eye: Vector3)
 	local folder = Workspace:FindFirstChild("Dungeons")
 	local here = {}
 	local filed = false
 	for _, gate in if folder then folder:GetChildren() else {} do
+		-- (and what a goal stands in them, a cage, a lamp: few, and they come and go, so filed anew each time)
+		local loose, mine = {}, false
 		for _, hall in gate:GetChildren() do
-			if hall:IsA("Model") and hall:GetAttribute("Kind") ~= nil then
+			if hall:IsA("BasePart") then
+				table.insert(loose, hall)
+			elseif hall:IsA("Model") and hall:GetAttribute("Kind") ~= nil and near(hall, eye) then
+				mine = true
 				local was = st.halls[hall]
 				if not filed and (was == nil or math.abs(#hall:GetChildren() - was.all) > 12) then
-					was, filed = file(hall), true
+					was, filed = file(hall:GetDescendants()), true
+					was.all = #hall:GetChildren()
 				end
 				here[hall] = was
 			end
+		end
+		if mine then -- (another party's Gate stands far off: not looked through)
+			here[gate] = file(loose)
 		end
 	end
 	st.halls = here
@@ -87,9 +104,14 @@ function ClearView.clear()
 	st.seen, st.want, st.halls = {}, {}, {}
 end
 
-local function look(eye: Vector3, to: { Vector3 })
+-- (all of it lower than the lens and the head: a step, a stage, a rug. It hides nothing)
+local function under(p: any, y: number): boolean
+	local cf, s = p.CFrame, p.Size
+	return p.Position.Y + (math.abs(cf.XVector.Y) * s.X + math.abs(cf.YVector.Y) * s.Y + math.abs(cf.ZVector.Y) * s.Z) / 2 < y
+end
+local function look(eye: Vector3, to: { Vector3 }, film: boolean)
 	between = between or (require(script.Parent:WaitForChild("MonsterAnim")) :: any).between
-	local want = {}
+	local want, near_ = {}, {}
 	local C = ClearView.CELL
 	for _, head in to do
 		local d = head - eye
@@ -103,15 +125,39 @@ local function look(eye: Vector3, to: { Vector3 })
 			for z = math.floor((math.min(eye.Z, last.Z) - 2) / C), math.floor((math.max(eye.Z, last.Z) + 2) / C) do
 				for _, h in st.halls do
 					for _, p in h.grid[key(x, z)] or {} do
-						if not want[p] and p.Parent and p.Transparency < 0.9 and between(p, eye, last, upto, ClearView.NEAR, ClearView.WIDE, true) then
-							want[p] = true
+						if not want[p] and p.Parent and p.Transparency < 0.9 and (film or not p.CanCollide) then
+							near_[p] = true
+							if not under(p, math.min(eye.Y, last.Y)) and between(p, eye, last, upto, ClearView.NEAR, ClearView.WIDE, true) then
+								want[p] = true
+							end
 						end
 					end
 				end
 			end
 		end
 	end
+	local whole = {}
+	for p in want do
+		local half = p.Size / 2 + V3(1, 1, 1)
+		if p.Size.Magnitude > 5 then
+			for q in near_ do
+				if not want[q] then
+					local a = p.CFrame:PointToObjectSpace(q.Position)
+					if math.abs(a.X) < half.X and math.abs(a.Y) < half.Y and math.abs(a.Z) < half.Z then
+						whole[q] = true
+					end
+				end
+			end
+		end
+	end
+	for q in whole do
+		want[q] = true
+	end
 	st.want = want
+end
+
+function ClearView.film(heads: { Vector3 })
+	st.heads, st.heads_t = heads, os.clock()
 end
 
 function ClearView.step(dt: number, o: any)
@@ -124,20 +170,25 @@ function ClearView.step(dt: number, o: any)
 	end
 	st.find -= dt
 	if st.find <= 0 then
-		st.find = if find() then 0.05 else 1
+		st.find = if find(cam.CFrame.Position) then 0.05 else 1
 	end
 	st.t += dt
-	if st.t >= ClearView.LOOK then
+	local eye = cam.CFrame.Position
+	local film = st.heads ~= nil and os.clock() - st.heads_t < 0.25
+	local cut = film and (st.eye == nil or (eye - st.eye).Magnitude > 4)
+	st.eye = eye
+	if st.t >= ClearView.LOOK or cut then
 		st.t = 0
-		look(cam.CFrame.Position, o.to)
+		look(eye, if film then st.heads else o.to, film)
 	end
+	local up = if cut then 100 else 7
 	for p in st.want do
 		st.seen[p] = st.seen[p] or 0
 	end
 	for p, x in st.seen do
 		local to = if st.want[p] then ClearView.VEIL else 0
 		if x ~= to then
-			local now = if to > x then math.min(to, x + dt * 7) else math.max(to, x - dt * 3)
+			local now = if to > x then math.min(to, x + dt * up) else math.max(to, x - dt * 3)
 			put(p, now)
 			st.seen[p] = if now > 0 or st.want[p] then now else nil
 		elseif x == 0 and not st.want[p] then

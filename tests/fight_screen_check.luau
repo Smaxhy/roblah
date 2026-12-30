@@ -883,6 +883,8 @@ local function body()
 		local board = thing("Board", V3.new(8, 6, 0.3), V3.new(0, 5, 8))
 		local beside, behind = thing("Crane", V3.new(3, 3, 3), V3.new(9, 4, 8)), thing("Stand", V3.new(3, 3, 3), V3.new(0, 3, -8))
 		local pillar, rug = thing("Pillar", V3.new(3, 12, 3), V3.new(0, 6, 9), true), thing("Rug", V3.new(20, 0.1, 20), V3.new(0, 0.05, 6))
+		local cage = thing("GoalCage", V3.new(6, 0.5, 6), V3.new(0, 6.4, 10))
+		cage.Parent = hall1.Parent -- (a goal's own things stand beside the halls, not in them)
 		local lens = ws.CurrentCamera
 		local was = lens.CFrame
 		lens.CFrame = R.CFrame.new(V3.new(0, 7, 14), V3.new(0, 4.4, 0))
@@ -890,6 +892,7 @@ local function body()
 			Clear.step(0.05, { on = true, to = { V3.new(0, 4.4, 0) } })
 		end
 		check(board.LocalTransparencyModifier > 0.8, "a board between the camera and you is seen through", tostring(board.LocalTransparencyModifier))
+		check(cage.LocalTransparencyModifier > 0.8, "and the roof of a captive's cage")
 		check(beside.LocalTransparencyModifier == 0 and behind.LocalTransparencyModifier == 0 and pillar.LocalTransparencyModifier == 0 and rug.LocalTransparencyModifier == 0,
 			"what stands beside or behind you, a pillar and the floor are as they were")
 		lens.CFrame = R.CFrame.new(V3.new(14, 7, 0), V3.new(0, 4.4, 0))

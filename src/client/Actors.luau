@@ -223,8 +223,10 @@ function Actors.double(parent: Instance, character: Model): any
 	if not ok or not model then
 		return nil
 	end
+	-- (Highlight: struck a moment ago, the red flash came with the copy, and nobody ever took it off again: whoever brought
+	-- a boss down was one flat red shape all through their own film)
 	for _, d in model:GetDescendants() do
-		if d:IsA("LuaSourceContainer") or d:IsA("BillboardGui") or d:IsA("ForceField") or d:IsA("Sound") or d:IsA("BodyMover") or d:IsA("ProximityPrompt") then
+		if d:IsA("LuaSourceContainer") or d:IsA("Highlight") or d:IsA("BillboardGui") or d:IsA("ForceField") or d:IsA("Sound") or d:IsA("BodyMover") or d:IsA("ProximityPrompt") then
 			d:Destroy()
 		elseif d:IsA("BasePart") then
 			-- (what the kit draws in a part's place stays drawn, and the part stays unseen: client/KitDresser)
