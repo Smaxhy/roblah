@@ -229,7 +229,10 @@ function GuildDoors.people(plan: any, level: number, def: any, list: { any }, lo
 			if walk then
 				local Steady = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Steady")) :: any
 				Steady.states(rig:FindFirstChildOfClass("Humanoid"))
-				Steady.body(rig)
+				local box = Steady.body(rig)
+				if box then
+					box.CollisionGroup = Steady.PEOPLE
+				end
 			end
 			local hum = rig:FindFirstChildOfClass("Humanoid")
 			if hum then
