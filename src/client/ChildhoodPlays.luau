@@ -697,23 +697,66 @@ function GAME.tag(X: any)
 		end
 	end
 	X.point("pal", nil)
+	-- and the other way round: now they're after you (it can be got through; and it's as good when it isn't)
+	pal:say(words(X, "swap", 1), 1.8)
+	local mx0, ms0 = X.me()
+	pal:turn(mx0, ms0)
+	X.goal(words(X, "run"), 12)
+	X.target = function()
+		-- (for somebody who only looks on: the spot furthest from them, on this side of them)
+		local mx, ms = X.me()
+		local best, most = route[1], -math.huge
+		for _, p in route do
+			local far = math.sqrt((p[1] - pal.x) ^ 2 + (p[2] - pal.s) ^ 2) - 0.4 * math.sqrt((p[1] - mx) ^ 2 + (p[2] - ms) ^ 2)
+			if far > most then
+				best, most = p, far
+			end
+		end
+		return best[1], best[2]
+	end
+	X.sleep(1.4)
+	pal.pose = "ease"
+	local got, from, aim = false, X.t, 0
+	X.till(function()
+		if X.t > aim then
+			aim = X.t + 0.4
+			local mx, ms = X.me()
+			pal:go({ { mx, ms } }, function()
+				-- (a little slower than you are, and slower still when they're nearly there)
+				return if X.far(pal.x, pal.s) < 7 then 12.5 else 14.5
+			end)
+		end
+		if X.t - teased > 5 then
+			teased = X.t
+			pal:say(words(X, "swap", 2), 1.5)
+		end
+		got = X.t - from > 1 and X.far(pal.x, pal.s) < 3
+		return got or X.left() <= 0
+	end, 14)
 	X.target = nil
+	pal:stop("bend")
+	X.sfx("confirm")
+	X.fx("shockRing", X.world(pal.x, pal.s, 0.5), X.T.gold, 5, { dur = 0.4 })
+	pal:say(words(X, "swap", if got then 3 else 4), 1.8)
+	X.goal(nil)
+	X.sleep(1.5)
+	pal.pose = "ease"
 	pal:go({ { spots.a[1], spots.a[2] } }, 9)
 end
 function GAME.ball(X: any)
 	local play, W, spots = X.play, X.who, X.play.spots
 	local pal, ball = W.a, X.ball
 	local top = spots.top
-	local n = 0
-	X.goal(words(X, "play") .. "   0/3")
+	local places = { { 4, 44 }, { -5, 34 }, { 7, 28 }, { -8, 50 }, { top[1], top[2], top[3] } }
+	local n, all = 0, #places
+	X.goal(words(X, "play") .. string.format("   0/%d", all))
 	X.point("ball", function()
 		return ball.p.CFrame.Position + V(0, 2, 0)
 	end, nil, X.T.gold)
 	X.target = function()
 		return ball.x, ball.s, if ball.y > 3 then ball.y - 1.2 else nil
 	end
-	local places = { { 4, 44 }, { -5, 34 }, { top[1], top[2], top[3] } }
-	while n < 3 do
+	while n < all do
 		X.till(function()
 			return not ball.flying and X.far(ball.x, ball.s) < 3.4
 		end, 25)
@@ -721,16 +764,19 @@ function GAME.ball(X: any)
 		local to = places[n]
 		X.fx("dust", X.world(ball.x, ball.s, 0), 1, 5)
 		X.sound("play", "air.pound", ball.p.CFrame.Position, { volume = 0.5, pitch = 1.6 })
-		X.goal(words(X, "play") .. string.format("   %d/3", n))
-		if n < 3 then
+		X.goal(words(X, "play") .. string.format("   %d/%d", n, all))
+		if n < all then
 			-- (to them, and back to you)
 			Plays.ballTo(X, pal.x + 1, pal.s - 2, 1.2, 5, 0.75, function()
-				pal:say(words(X, "caught", n), 1.5)
+				local line = ({ words(X, "caught", 1), false, words(X, "tease", 1), words(X, "caught", 2) } :: any)[n]
+				if line then
+					pal:say(line, 1.5)
+				end
 				Plays.ballTo(X, to[1], to[2], 1.2, 4, 0.8)
 			end)
 			pal:turn(X.me())
 			X.sleep(1.5)
-			pal:go({ { places[n % 2 + 1][1], places[n % 2 + 1][2] + 12 } }, 11, function(w)
+			pal:go({ { -to[1] * 0.6, to[2] + 13 } }, 11, function(w)
 				w:turn(X.me())
 				w.pose = "ease"
 			end)
@@ -1283,13 +1329,14 @@ function Plays.bell(X: any, n: number)
 		if me then
 			me.y = y
 		end
-		put(rival, b[1] + 1.8, b[2] - 0.2, 90, y)
+		-- (half to each other, half to us: faces, not backs)
+		put(rival, b[1] + 1.8, b[2] - 0.2, 128, y)
 		if not y then
-			put(pal, b[1] + 5, b[2] + 2.4, 120)
+			put(pal, b[1] + 5, b[2] + 2.4, 150)
 		end
 		pal.pose, rival.pose = "ease", if n == 2 then "bend" elseif n == 3 then "proud" else "ease"
 		if me then
-			me.toYaw, me.pose = rad(-90), if n == 2 then "proud" else "ease"
+			me.toYaw, me.pose = rad(-128), if n == 2 then "proud" else "ease"
 		end
 		local h = y or 0
 		X.music("childhood", 40)
@@ -1316,12 +1363,12 @@ function Plays.bell(X: any, n: number)
 		local big = X.walk.away or { kind = "orc_warchief" }
 		local out, tall = L + 190, 68
 		local ok, beast = pcall(function()
-			-- (as tall as the houses and a half, whatever it is: built once to see how big it comes)
-			local try = X.Actors.monster(X.folder, big.kind, { id = big.id })
-			local size = tall / max(1, try.model:GetExtentsSize().Y)
-			try.model:Destroy()
-			return X.Actors.monster(X.folder, big.kind, { scale = size, id = big.id })
+			-- (as tall as the houses and a half, whatever it is)
+			return X.Actors.monster(X.folder, big.kind, { tall = tall, id = big.id })
 		end)
+		if not (ok and beast) then
+			warn("[Childhood] nothing over the roofs: " .. tostring(big.kind) .. " " .. tostring(beast))
+		end
 		if ok and beast then
 			-- (a shape in the haze over the roofs, with one thing on it that you'd know again anywhere)
 			local ground = X.world(-34, out + 8, -4)

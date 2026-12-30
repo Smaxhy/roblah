@@ -23,9 +23,14 @@ local READ, PRESS, SLOW = 4.5, 1.2, 1.6
 -- (a Gate's seconds by its rank, and the way to it: out of the city and in again)
 local GATE = { 64, 100, 149, 210, 270, 330 }
 local TRIP = tonumber(process.args[2]) or 25
--- (the three moments of a childhood that are walked, not read: seconds from the black before to the card after.
--- docs/EARLY_MID.md part 1)
-local WALK = { street = 60, siren = 80, race = 75 }
+-- (the three moments of a childhood that are walked, not read: docs/EARLY_MID.md part 1. As tools/ingame played
+-- them: seconds in the hands and seconds filmed. The hands know the way, so theirs count SLOW times, as in a
+-- Gate; a film is as long for everybody. BLACK: the picture going and coming back)
+local WALKED, BLACK = { street = { 29, 5 }, siren = { 26, 17 }, race = { 20, 16 } }, 4
+local WALK = {}
+for k, w in WALKED do
+	WALK[k] = w[1] * SLOW + w[2] + BLACK
+end
 local KILLS = { 46, 55, 62, 90, 150, 200 }
 -- (what tests/play_pace_check counts besides: a boss and an elite in kills; what the moves used are worth before
 -- XP.share, landed ones twice; crystals. By rank)

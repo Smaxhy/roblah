@@ -13,7 +13,7 @@
 		sky      the light it's played in (client/Childhood: SKIES)
 		start    where you stand first
 		people   who is there: { role = "pal" | "rival" | "kin" } of this life, or somebody of this street
-		         (name, look = a preset, scale)
+		         (name, look = Hunter/Looks' fields: a table, a word is not looked at; scale, age)
 		marks    spots the server watches: { x, s, r }: have you been there?
 		ends     what each ending asks for: marks you must have been at. The last one asks for nothing
 		says     the line under AGE 8, before the picture comes up. {pal}, {a}: somebody's name
@@ -40,7 +40,7 @@ P.street = {
 			},
 		},
 		start = { -8, 10 },
-		people = { a = { role = "pal" }, b = { role = "kin", name = "Mom", look = "office", slow = true } },
+		people = { a = { role = "pal" }, b = { role = "kin", name = "Mom", look = { preset = "office", figure = "feminine", beard = "none", headwear = "none", extra = "none", marks = "none" }, slow = true } },
 		spots = { a = { 8, 56 }, b = { -18.6, 12, 0.6 }, first = { 6, 25 } },
 		marks = { a = { 8, 56, 10 }, b = { -18, 12, 10 } },
 		ends = { { "a" }, {} },
@@ -49,6 +49,7 @@ P.street = {
 		words = {
 			go = "Go and say hello", hello = { "This is my street. Is it your street?", "Then you're IT!" },
 			play = "CATCH {pal}", caught = { "That one didn't count!", "How are your legs so FAST?", "Okay. Okay! You win." }, tease = { "Can't catch me!", "Over here, slowpoke!", "Ha! Missed!" },
+			run = "NOW RUN! {pal} IS IT", swap = { "MY turn! Run!", "I'm coming!", "Got you! You're good at this.", "Okay! Stop! You never get TIRED." },
 			call = "Dinner! In you come!", ask = "ONE MORE GAME, OR GO IN?", stay = "ONE MORE GAME", home = "GO IN", again = "Pleeease! One more!",
 			endA = { "Same time tomorrow?", "Same time every day." }, endB = { "I'm across the road! The blue door!", "See you tomorrow!" },
 		},
@@ -67,14 +68,14 @@ P.street = {
 			},
 		},
 		start = { -7, 10 },
-		people = { a = { role = "pal" }, b = { role = "kin", name = "Mom", look = "office", slow = true } },
+		people = { a = { role = "pal" }, b = { role = "kin", name = "Mom", look = { preset = "office", figure = "feminine", beard = "none", headwear = "none", extra = "none", marks = "none" }, slow = true } },
 		spots = { a = { 0, 60 }, b = { -18.6, 14, 0.6 }, first = { 2, 26 }, top = { 17, 74.5, 7.8 } },
 		marks = { a = { 0, 60, 10 }, b = { -18, 14, 10 } },
 		ends = { { "a" }, {} },
 		hops = {},
 		words = {
 			go = "Run into the ball to kick it back", hello = { "That's my ball! ...You can kick it.", "WHOA. Do it again!" },
-			play = "KICK IT TO {pal}", caught = { "Mine!", "Higher! Kick it higher!", "Uh oh." }, tease = { "To me! To me!" },
+			play = "KICK IT TO {pal}", caught = { "Mine!", "Higher! Kick it HIGHER!", "Uh oh." }, tease = { "To me! To me!" },
 			up = "It's on top of the boxes!", climb = "CLIMB UP AND GET THE BALL", got = "I've got it!",
 			call = "Dinner! In you come!", ask = "GIVE IT BACK, OR KEEP IT?", stay = "GIVE IT BACK", home = "TAKE IT HOME", again = "Bring it here! It's my only one!",
 			endA = { "You climbed ALL that? For my ball?", "It's half yours now. That's the rule." }, endB = { "Hey! That's my... Okay. Bring it tomorrow!", "PROMISE?" },
@@ -93,7 +94,7 @@ P.street = {
 			},
 		},
 		start = { -3, 12 },
-		people = { a = { role = "pal" }, b = { role = "kin", name = "Mom", look = "office", slow = true } },
+		people = { a = { role = "pal" }, b = { role = "kin", name = "Mom", look = { preset = "office", figure = "feminine", beard = "none", headwear = "none", extra = "none", marks = "none" }, slow = true } },
 		spots = { a = { -3, 64.5, 3.2 }, b = { 0, 88, 2.2 }, first = { -3, 24, 2.2 } },
 		marks = { a = { -3, 64.5, 6, 4 }, b = { 0, 88, 8 } },
 		ends = { { "a" }, {} },
@@ -118,7 +119,7 @@ P.street = {
 			},
 		},
 		start = { -8, 10 },
-		people = { a = { role = "pal" }, b = { role = "kin", name = "Mom", look = "office", slow = true } },
+		people = { a = { role = "pal" }, b = { role = "kin", name = "Mom", look = { preset = "office", figure = "feminine", beard = "none", headwear = "none", extra = "none", marks = "none" }, slow = true } },
 		spots = { a = { -2, 58 }, b = { -18.6, 12, 0.6 }, first = { 5, 24 } },
 		marks = { a = { -2, 58, 10 }, b = { -18, 12, 10 } },
 		ends = { { "a" }, {} },
@@ -127,6 +128,7 @@ P.street = {
 		words = {
 			go = "Go up to the monster", hello = { "RAAAR. That means hello.", "Now you have to CATCH me!" },
 			play = "CATCH THE MONSTER", caught = { "That was only my tail!", "That was my OTHER tail!", "Aaargh! You got me. I'm {pal}." }, tease = { "GRRR!", "Monsters don't get tired!", "I'm eating a car! Look!" },
+			run = "RUN! THE MONSTER'S HUNGRY", swap = { "Now I chase YOU! RAAAR!", "RAAAR! Dinner!", "Chomp! That was your arm.", "Monsters... need... a rest." },
 			call = "Dinner! In you come!", ask = "BE THE MONSTER, OR GO IN?", stay = "MY TURN TO ROAR", home = "GO IN", again = "Now YOU'RE the monster! Please!",
 			endA = { "That's a really good roar.", "Tomorrow we'll be TWO monsters." }, endB = { "Good night, Hunter!", "The monster's across the road, if you need it!" },
 		},
@@ -157,7 +159,7 @@ P.siren = {
 		start = { 3, 2 },
 		people = {
 			a = { role = "pal" },
-			b = { name = "Bo", look = "chef", scale = 1, slow = true },
+			b = { name = "Bo", look = { preset = "chef", figure = "masculine", build = "broad", hair = "k_buzz", hairDye = "dark_brown", beard = "none", extra = "none", marks = "none" }, scale = 1, slow = true },
 		},
 		-- (where they are when it matters)
 		spots = { a = { -13, 163 }, b = { 15.5, 199, 0.6 }, calm = { 14.6, 34 } },
@@ -205,7 +207,7 @@ P.siren = {
 		start = { 2, 2 },
 		people = {
 			a = { role = "pal" },
-			b = { name = "Pip", look = "student", scale = 0.5, child = true },
+			b = { name = "Pip", look = { preset = "student", figure = "masculine", hair = "k_messy", hairDye = "chestnut", beard = "none", extra = "none", headwear = "none", marks = "none" }, scale = 0.5, child = true },
 		},
 		spots = { a = { -14, 158, 0.6 }, b = { 17.4, 205, 0.7 }, calm = { 17.2, 23, 0.7 } },
 		marks = { a = { -14, 158, 9 }, b = { 17.4, 205, 9 }, door = { 0, 236, 9 } },
@@ -252,7 +254,7 @@ P.siren = {
 		start = { -3, 2 },
 		people = {
 			a = { role = "rival" },
-			b = { role = "kin", name = "your neighbor", look = "office", slow = true },
+			b = { role = "kin", name = "your neighbor", look = { preset = "office", beard = "none", headwear = "none", extra = "none", marks = "none" }, slow = true },
 			with = { role = "pal" },
 		},
 		spots = { a = { -14, 143, 0.6 }, b = { 17.5, 197, 0.6 }, calm = { 14.8, 40, 0.6 } },
@@ -296,7 +298,7 @@ P.siren = {
 		start = { 3, 2 },
 		people = {
 			a = { role = "pal" },
-			b = { name = "Mrs. Ryu", look = { figure = "feminine", hair = "k_bun_low", hairDye = "ash", skin = "fair", eyes = "dark", eyeShape = "gentle", build = "slim", top = "cardigan", topColor = "garnet", bottom = "long_skirt", extra = "round_glasses" }, age = 78, scale = 0.94, slow = true },
+			b = { name = "Mrs. Ryu", look = { figure = "feminine", hair = "k_bun_low", hairDye = "silver", skin = "fair", eyes = "dark", eyeShape = "gentle", build = "slim", top = "cardigan", topColor = "garnet", bottom = "long_skirt", shoes = "loafers", extra = "round_glasses", headwear = "none", beard = "none", marks = "none", back = "none" }, age = 78, scale = 0.94, slow = true },
 		},
 		spots = { a = { -14, 158, 0.6 }, b = { 16.4, 194, 0.6 }, calm = { 14.8, 26, 0.6 } },
 		marks = { a = { -14, 158, 9 }, b = { 16.4, 194, 9 }, door = { 0, 234, 9 } },
