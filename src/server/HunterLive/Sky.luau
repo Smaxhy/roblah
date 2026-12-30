@@ -36,8 +36,8 @@ function Sky.install(L: any, tools: any): any
 	local S, Map = L.S, L.Map
 	local walking = L.walking
 	local ID = Land.ID
-	local X: any = { land = Land, rules = Rules, L = L, S = S, E = E, Kit = Kit, tools = tools, came = {}, here = {}, isle = {} }
-	local PARTS = { "play", "whale" } -- (what is built on it: server/HunterLive/SkyPlay, SkyWhale)
+	local X: any = { land = Land, rules = Rules, L = L, S = S, E = E, Kit = Kit, tools = tools, came = {}, here = {}, isle = {}, shown = {} }
+	local PARTS = { "deeds", "guard", "play", "whale" } -- (what is built on it: server/HunterLive/SkyDeeds, SkyGuard, SkyPlay, SkyWhale)
 
 	-- ── the place, for the map, the light and the edge of the sky ──
 	pcall(function()
@@ -104,8 +104,9 @@ function Sky.install(L: any, tools: any): any
 	function X.toast(p: any, text: string)
 		pcall(S.pushTo, p, { toast = text })
 	end
-	function X.rank(p: any): number
-		return math.clamp(math.max(1, E.rankOfPlayer(p)), 1, 6)
+	-- (own: their true one. Somebody the mod menu brought may see every region till they leave)
+	function X.rank(p: any, own: boolean?): number
+		return math.clamp(math.max(1, if own then 0 else X.shown[p] or 0, E.rankOfPlayer(p)), 1, 6)
 	end
 	function X.safeFor(p: any, seconds: number)
 		local w = walking[p]
@@ -260,7 +261,7 @@ function Sky.install(L: any, tools: any): any
 	end
 	-- (they are gone from here, whichever way)
 	function X.left(p: any)
-		X.here[p], X.came[p], X.isle[p] = nil, nil, nil
+		X.here[p], X.came[p], X.isle[p], X.shown[p] = nil, nil, nil, nil
 		for _, k in PARTS do
 			if X[k] and X[k].left then
 				X[k].left(p)
@@ -300,7 +301,7 @@ function Sky.install(L: any, tools: any): any
 				return r.error
 			end
 		end
-		X.here[p] = Kit.rootOf(p)
+		X.here[p], X.shown[p] = Kit.rootOf(p), 6
 		X.safeFor(p, 5)
 		if to == "film" then
 			arrive(p, false)
@@ -490,7 +491,7 @@ function Sky.install(L: any, tools: any): any
 		end
 	end
 
-	for _, q in { { "play", "SkyPlay" }, { "whale", "SkyWhale" } } do
+	for _, q in { { "deeds", "SkyDeeds" }, { "guard", "SkyGuard" }, { "play", "SkyPlay" }, { "whale", "SkyWhale" } } do
 		local mod = script.Parent:FindFirstChild(q[2])
 		if mod then
 			local ok, res = pcall(function()

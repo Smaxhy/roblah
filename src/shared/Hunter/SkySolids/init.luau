@@ -2,6 +2,7 @@
 return {
 	format = 1,
 	page = {
-		burrowbud = 1, coalskip = 1, kilnclaw = 1, millseed = 1, mount_longwake = 1,
+		breakwater = 1, burrowbud = 1, coalskip = 1, coilfin = 1, kilnclaw = 1, millseed = 1, mount_longwake = 1, nightpome = 1,
+		prismray = 1, sicklestem = 1,
 	},
 }
