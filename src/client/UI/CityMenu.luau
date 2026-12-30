@@ -616,7 +616,7 @@ function CityMenu.new(gui: Instance, o: any): any
 			Name = "CityMenu",
 			AnchorPoint = if wide then Vector2.new(0.5, 0.5) else Vector2.new(0.5, 1),
 			Position = if wide then UDim2.fromScale(0.5, 0.52) else UDim2.new(0.5, 0, 1, -8),
-			Size = if wide then UDim2.fromOffset(780, math.min(size.Y - 100, 452)) else UDim2.new(1, -16, 0, math.min(size.Y - 72, 448)),
+			Size = if wide then UDim2.fromOffset(780, math.min(size.Y - 100, 452)) else UDim2.new(1, -16, 0, math.min(size.Y - 72, 496)),
 			BackgroundColor3 = C.panel,
 			BorderSizePixel = 0,
 			Active = true,
@@ -625,7 +625,7 @@ function CityMenu.new(gui: Instance, o: any): any
 		}, { Kit.corner(12) })
 		Kit.pane(frame)
 		if not wide then
-			new("UISizeConstraint", { MaxSize = Vector2.new(560, 460), Parent = frame })
+			new("UISizeConstraint", { MaxSize = Vector2.new(560, 500), Parent = frame })
 		end
 		local headH = if wide then 134 else 102
 		local tint, class, life = headOf(frame, Z + 1, wide, headH)
