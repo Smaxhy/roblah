@@ -343,7 +343,14 @@ Rig.run(h, function()
 	local puts = {}
 	for _, d in plate() and plate():GetDescendants() or {} do
 		if d.Name == "Equip" and d:IsA("TextButton") then
-			table.insert(puts, d)
+			-- (a ring that came out of it, better than what you wear, has one of its own: only a weapon says its Power)
+			local weapon = false
+			for _, w in d.Parent:GetDescendants() do
+				weapon = weapon or w:IsA("TextLabel") and string.find(w.Text, "Power ", 1, true) ~= nil
+			end
+			if weapon then
+				table.insert(puts, d)
+			end
 		end
 	end
 	check(#puts == 1, "of three weapons only the best one, better than yours, has EQUIP on the plate", #puts)
