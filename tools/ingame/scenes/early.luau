@@ -246,6 +246,13 @@ local function bot(o: any): (any, number, number) -> ()
 				end
 			end
 		end
+		-- (nobody fights and nothing changes for a quarter of a minute: the rest of the film would be the same picture)
+		if foe or room.state == "active" or not K.lastFoe then
+			K.lastFoe = t
+		elseif t > K.lastFoe + 22 then
+			log(K, string.format("gives up: stands at %s, wants to go to hall %d at %s", tostring(at), inst.at, tostring(room.layout.near or room.layout.center)))
+			K.enough = true
+		end
 		if K.last and flat(at - K.last).Magnitude > 0.05 and not (K.roundTill and t < K.roundTill + 1) then
 			K.tries = 0
 		end
