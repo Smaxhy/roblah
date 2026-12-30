@@ -1272,7 +1272,8 @@ function CombatHud:buildBoss()
 	local y = if wide then self.m - 4 else self.m + 112
 	local f = new("Frame", { Name = "Boss", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, y), Size = UDim2.fromOffset(w, 56), Visible = false, Parent = self.root })
 	new("Frame", { Name = "Shade", BackgroundColor3 = C.shade, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, -6), Size = UDim2.new(1.2, 0, 1, 12), ZIndex = 0, Parent = f }, {
-		new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.22, 0.6), NumberSequenceKeypoint.new(0.78, 0.6), NumberSequenceKeypoint.new(1, 1) }) }),
+		-- (as dark at the two ends of the bar as in its middle: what to do about it stands at the left end, and was gray on a lit floor)
+		new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.08, 0.45), NumberSequenceKeypoint.new(0.92, 0.45), NumberSequenceKeypoint.new(1, 1) }) }),
 	})
 	self.bossName = label({ Name = "Name", Position = UDim2.fromOffset(0, 0), Size = UDim2.new(0.66, 0, 0, 19), FontFace = F.title, TextSize = if wide then 17 else 14, TextStrokeTransparency = 0.55, TextTruncate = Enum.TextTruncate.AtEnd, Parent = f })
 	self.bossHp = label({ Name = "Value", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 1), Size = UDim2.new(0.3, 0, 0, 18), FontFace = F.title, TextSize = 14, TextColor3 = C.text, TextStrokeTransparency = 0.55, TextXAlignment = Enum.TextXAlignment.Right, Parent = f })
@@ -1280,9 +1281,9 @@ function CombatHud:buildBoss()
 	self.breakTrack = new("Frame", { Name = "Guard", BorderSizePixel = 0, BackgroundColor3 = C.shade, BackgroundTransparency = 0.35, Size = UDim2.new(1, 0, 0, 4), Position = UDim2.fromOffset(0, 35), Visible = false, Parent = f }, { Kit.round() })
 	self.breakFill = new("Frame", { Name = "Progress", BorderSizePixel = 0, BackgroundColor3 = K.warn, Size = UDim2.fromScale(0, 1), Parent = self.breakTrack }, { Kit.round() })
 	self.bossTicks = new("Frame", { Name = "Ticks", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 4, Parent = self.bossBar.line })
-	self.bossTitle = label({ Name = "Title", Position = UDim2.fromOffset(0, 41), Size = UDim2.new(0.66, 0, 0, 16), FontFace = F.uiMedium, TextSize = if self.wide then 13 else 12, TextColor3 = C.sub, TextStrokeTransparency = 0.6, TextTruncate = Enum.TextTruncate.AtEnd, Parent = f })
+	self.bossTitle = label({ Name = "Title", Position = UDim2.fromOffset(0, 41), Size = UDim2.new(0.66, 0, 0, 16), FontFace = F.uiBold, TextSize = if self.wide then 14 else 13, TextColor3 = C.text, TextStrokeTransparency = 0.45, TextTruncate = Enum.TextTruncate.AtEnd, Parent = f })
 	local phases = new("Frame", { Name = "Phases", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 41), Size = UDim2.new(0.4, 0, 0, 16), BackgroundTransparency = 1, Parent = f }, { Kit.list(1, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Center) })
-	self.bossPhaseLabel = label({ Name = "PhaseLabel", Size = UDim2.fromOffset(0, 16), AutomaticSize = Enum.AutomaticSize.X, FontFace = F.displayMed, TextSize = if self.wide then 13 else 12, TextColor3 = C.sub, TextStrokeTransparency = 0.6, LayoutOrder = 0, Parent = phases })
+	self.bossPhaseLabel = label({ Name = "PhaseLabel", Size = UDim2.fromOffset(0, 16), AutomaticSize = Enum.AutomaticSize.X, FontFace = F.displayMed, TextSize = if self.wide then 13 else 12, TextColor3 = C.text, TextStrokeTransparency = 0.45, LayoutOrder = 0, Parent = phases })
 	self.bossPhases = phases
 	-- THE SHOUT (the Measure's last stage): in the place of its bar, what ends it. Its own bar is a gray line then
 	local shout = new("Frame", { Name = "Shout", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 29), Size = UDim2.new(1, 0, 0, 35), Visible = false, Parent = f })

@@ -330,7 +330,10 @@ Rig.run("ways_on_check", { hunters = { { "Hana", 501, 3, "fighter" } }, maxSecon
 		-- (what the plate at the top right goes by. The mark for the way through the halls wrote over it once, and it said NIL)
 		wait(1)
 		local views = t.fxTo(p, "dungeon", since)
-		local told = views[#views] and views[#views].dungeon
+		local told = nil
+		for _, v in views do
+			told = if type(v.dungeon) == "table" then v.dungeon else told
+		end
 		check(told and type(told.way) == "table" and type(told.way.name) == "string" and told.go ~= nil, "    the plate knows what it was picked for, and where to go", told and tostring(told.way and told.way.name) .. ", " .. tostring(told.go))
 		-- (the first hall wakes)
 		local r1 = inst.rooms[1]

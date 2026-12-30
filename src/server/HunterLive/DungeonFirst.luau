@@ -61,7 +61,7 @@ function First.waves(room: any, players: number): { number }?
 	if room.kind == "boss" then
 		return { 2 + more }
 	elseif room.index == 1 then
-		return { 3 + more, 3 + more, 3 + more } -- (they come at a run: two lots were gone in three seconds)
+		return { 3 + more, 3 + more, 2 + more } -- (they come at a run: two lots were gone in three seconds)
 	end
 	return nil
 end
