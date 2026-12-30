@@ -873,7 +873,7 @@ local function body()
 		end
 		wait(0.1)
 		local uses, fight, saved = {}, true, {}
-		local said, taken = false, false
+		local said, taken, red = false, false, false
 		Tips.stop()
 		Tips.start({ seen = {}, seenAt = function()
 			return true
@@ -886,7 +886,7 @@ local function body()
 		end, key = function(what: string)
 			return if what == "dash" then "SHIFT" else "K"
 		end, facts = function()
-			return { city = true, gate = true, fight = fight, said = said, taken = taken, uses = uses, life = { age = 12, licensed = true } }
+			return { city = true, gate = true, fight = fight, said = said, taken = taken, red = red, uses = uses, life = { age = 12, licensed = true } }
 		end })
 		local function line(): string
 			wait(0.6)
@@ -907,14 +907,20 @@ local function body()
 		fight = false
 		check(string.find(line(), "2/3", 1, true) ~= nil and not saved.tipFight, "between two waves it stays", line())
 		uses.heavy = 1
-		check(string.find(line(), "SHIFT", 1, true) ~= nil, "the dash, by the key that is on the screen", line())
+		line()
+		check(find("Tip") ~= nil and not find("Tip").Visible and Tips.lessonTop() == nil, "the dash: not a word while nothing on the floor is red")
+		red = true
+		check(string.find(line(), "SHIFT", 1, true) ~= nil and find("Tip").Visible, "a blow is marked at your feet: the dash, by the key that is on the screen", line())
+		red = false
+		check(string.find(line(), "SHIFT", 1, true) ~= nil and find("Tip").Visible, "and it stays long enough to read")
 		-- (the Gate opens a new move, DungeonLesson: that has the hall, and this goes on in the next fight)
 		taken = true
 		wait(0.6)
 		check(find("Tip") == nil and not saved.tipFight, "a new move to try has the hall to itself")
 		taken, fight = false, true
 		wait(6.5)
-		check(string.find(line(), "3/3", 1, true) ~= nil, "then it goes on where it was", line())
+		red = true
+		check(string.find(line(), "3/3", 1, true) ~= nil and find("Tip").Visible, "then it goes on where it was", line())
 		uses.dodge = 1
 		check(string.find(line(), "That's it", 1, true) ~= nil, "all three: a word of praise", line())
 		wait(3)
