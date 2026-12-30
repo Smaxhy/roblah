@@ -172,14 +172,14 @@ function KingScenes.roof(P: any, S: any, d: any, api: any): boolean
 	-- 1. the roof, the city, and somebody at the edge who wasn't there last night
 	P:shot(2.7, api.MOVES.dolly(roof(-19, -7, 13), roof(-13, -4, 7.5), roof(12, 0, 2), roof(13, 0, 5.5)), { ease = "inOut", fov = { 66, 52 }, roll = { 4, 0 }, collide = false })
 	P:at(0, function()
-		api.sound("wind.gust", top, { rank = 1, volume = 0.35 })
+		api.sound("wind.gust", top, { rank = 1, volume = 0.6 })
 		a:walk(you, 2.5, { ease = "out" })
 		a:look(roof(13, 0, 6))
 	end)
 	-- 2. from out over the street: its face, and you small behind it. It turns round
 	P:shot(2.0, api.MOVES.dolly(roof(28, 5, 6), roof(25.5, 5.6, 8.6), edge + UP * 6.4 + side * 1.5, edge + UP * 7.6 + side), { ease = "smooth", fov = { 54, 46 }, roll = { -3, 0 }, collide = false })
 	P:at(3.7, function()
-		api.sound("arcane.shimmer", edge, { rank = 1, volume = 0.25 })
+		api.sound("arcane.shimmer", edge, { rank = 1, volume = 0.4 })
 		king:face(you, 3.4)
 	end)
 	-- 3. you
@@ -189,7 +189,7 @@ function KingScenes.roof(P: any, S: any, d: any, api: any): boolean
 	P:shot(1.7, api.MOVES.dolly(eye, eye + way * 2 - side * 0.7, edge + UP * 5.6, edge + UP * 6.6), { ease = "smooth", fov = { 52, 46 }, roll = { 2, 0 }, collide = false })
 	P:at(6.0, function()
 		king:hold({ ArmR = rx(64) * rz(12), Head = rx(-8) }, 5)
-		api.sound("void.whisper", edge, { rank = 1, volume = 0.3 })
+		api.sound("void.whisper", edge, { rank = 1, volume = 0.5 })
 	end)
 	-- 5. THREE SECONDS OF WHAT ITS WORLD IS NOW: white, in rows, and one line drawn through it
 	local T5, T6 = 7.6, 10.7

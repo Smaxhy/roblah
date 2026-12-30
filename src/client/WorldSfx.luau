@@ -2015,6 +2015,14 @@ WorldSfx.KIND_FAMILY = {
 	naga = "reptile", ice_bear = "beast", ogre = "giant", wraith = "undead", iron_golem = "golem", warlord = "orc",
 	stone_golem = "golem", wyvern = "dragon", minotaur = "beast", dragonkin = "dragon", colossus = "golem",
 	abyss_serpent = "aquatic", hollow_king = "undead",
+	-- (the Measure's: brass, stone and paper; whoever is only a coat and a book whispers)
+	measure_clerk = "undead", measure_auditor = "undead", measure_crown = "undead", measure_weight = "golem", measure_rod = "golem",
+	measure_weigher = "golem", measure_plumb = "golem", measure_long = "golem", measure_short = "golem", measure_gatewright = "giant",
+	measure_end = "elemental",
+	-- (Kettlehorn's: what the mountain sends, and what became of the town)
+	kk_slagling = "elemental", kk_tumbler = "demon", kk_slaghulk = "golem", kk_cindereel = "aquatic", kk_rivermaw = "aquatic",
+	kk_paneknight = "golem", kk_lamplighter = "undead", kk_hookhand = "undead", kk_thumper = "giant", kk_thrum = "giant",
+	kk_glazier = "giant", kk_bellows = "golem",
 }
 -- the bestiary's families (Hunter/Monsters: a kind's `family`), each to the voice it uses here
 WorldSfx.BESTIARY_FAMILY = {

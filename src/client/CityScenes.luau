@@ -61,6 +61,7 @@ local function kit(P: any, S: any, api: any, hue: Color3, element: string?): any
 		end
 	end
 	K.fx = function(name: string, ...)
+		api.call("SceneSfx", "fx", name, ...)
 		if look and Pieces then
 			local ok, why = pcall(Pieces[name], look, ...)
 			if not ok then

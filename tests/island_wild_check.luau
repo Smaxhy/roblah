@@ -303,6 +303,17 @@ Rig.run("island_wild_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 	-- one falls
 	check(R.fell(ari.p, hum(ari)), "she falls, and doesn't die")
 	check(hum(ari).Health > 0 and not W.crew[ari.p] and W.state == "fight", "out of the fight; the other one goes on")
+	local after = W.ops.acts.story.bellows.back.after
+	for _ = 1, after + 6 do
+		heal(hana)
+		safe(hana, true)
+		if W.crew[ari.p] then
+			break
+		end
+		t.wait(1)
+	end
+	check(W.crew[ari.p] == true and off(ari).Y > 240 and off(ari).Z < -46 and off(ari).Z > -300, "the other one holds him: she is let back in, once", tostring(off(ari)))
+	check(R.fell(ari.p, hum(ari)) and W.back[ari.p] == false and not W.crew[ari.p], "the second time she stays out")
 	check(R.fell(hana.p, hum(hana)), "the last one falls")
 	t.wait(1.5)
 	check(W.state == "rest" and W.ops.fight == nil and #t.named("RimSeal") == 0, "he sleeps again, the way is open, the drum rests", W.state)

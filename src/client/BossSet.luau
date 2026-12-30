@@ -271,9 +271,9 @@ function Stage:bulk(): { BasePart }
 	return self.bulkParts
 end
 -- is a lens there inside a piece of it (2), or is one right before the glass (1)? `grown`: how near is too near
-function Stage:within(eye: Vector3, at: Vector3?, grown: number): (number, number)
+function Stage:within(eye: Vector3, at: Vector3?, grown: number, reach: number?): (number, number)
 	local way = if at then at - eye else Vector3.zero
-	local near = math.min(5, way.Magnitude * 0.4)
+	local near = math.min(reach or 5, way.Magnitude * 0.4)
 	local ahead = if at and near > 0.1 then way.Unit * near else nil
 	local least, worst, out = self.H * 0.05, 0, 0
 	-- (the way out of it: away from its own middle, on the level)
@@ -334,7 +334,7 @@ function Stage:outside(shot: any)
 	local was, want = shot.move, shot.want
 	want = if want and want.move == was then want else nil
 	local deg, far = 0, 1
-	local chosen, let, over = false, 0, 0
+	local chosen, let, over = false, 0, nil :: number?
 	local function place(k: number, turn: number, more: number): (Vector3, Vector3, number)
 		if turn == 0 and more == 1 then
 			local e, a = was(k)
@@ -364,7 +364,14 @@ function Stage:outside(shot: any)
 	shot.move = function(k: number)
 		if not chosen then
 			chosen = true
-			local least = bad(0, 1)
+			-- (one that is fine as it was meant stays so: riding the arrow in ends close to its chest, and turned
+			-- away from there it ended behind an arm)
+			local fine = true
+			for i = 0, 12 do
+				local e, a = place(i / 12, 0, 1)
+				fine = fine and self:within(e, a, 0.3, 3.2) == 0
+			end
+			local least = if fine then 0 else bad(0, 1)
 			if least >= 4 then
 				for _, more in { 1, 1.35 } do
 					for i, turn in TURNS do
@@ -393,13 +400,17 @@ function Stage:outside(shot: any)
 			at = e + away * need
 		end
 		-- (or falls right before it: over it, then)
-		over = over + ((if self:within(at, a, 0.5) > 0 then self.H * 0.4 else 0) - over) * 0.25
+		local rise = if self:within(at, a, 0.7) > 0 then self.H * 0.4 else 0
+		-- (its first picture is up there at once: an arm was right before the glass in it)
+		local had = over or rise
+		local up = had + (rise - had) * (if rise > had then 0.45 else 0.2)
+		over = up
 		let = if need > let then need else let + (need - let) * 0.12
 		if let > 0.05 then
 			e = self:above(e + away * math.max(0, math.min(let, self.api.probe(e, away, let + 1, self.P.ignore) - 1)))
 		end
-		if over > 0.05 then
-			e += UP * math.max(0, math.min(over, self.api.probe(e, UP, over + 1, self.P.ignore) - 1))
+		if up > 0.05 then
+			e += UP * math.max(0, math.min(up, self.api.probe(e, UP, up + 1, self.P.ignore) - 1))
 		end
 		return e, a
 	end
@@ -1006,6 +1017,7 @@ end
 -- (a blow's broken floor and its spikes stay round its feet: at a skill's full reach they stood up
 -- between a low camera and the boss, big dark blocks and nothing else)
 function Stage:fx(name: string, ...: any): any
+	self.api.call("SceneSfx", "fx", name, ...)
 	if Pieces and self.look then
 		if name == "blow" then
 			local at, weight, o = ...
@@ -1062,6 +1074,7 @@ function Stage:roar(k: number?)
 		m:SetAttribute("Casting", "roar")
 	end)
 	self.api.call("MonsterAnim", "voice", m, "roar", { volume = k or 1.4 })
+	self.api.call("SceneSfx", "heard")
 	task.delay(1.1, function()
 		self:hush()
 	end)
@@ -1573,6 +1586,7 @@ function Stage:finish(t: number, o: any?)
 		end)
 		self:frame(name, { what = "whole", yaw = 32, up = -0.34 - lift / self.H * 0.5, fill = 0.8, off = 0.42 }, { what = "whole", up = -0.3 - lift / self.H * 0.5, fill = 0.88, off = 0.4 }, { ease = "outExpo", fov = { 52, 48 }, roll = { 3, 0 } })
 	end
+	P.hit = named
 	P:at(named, function()
 		api.card(self.info.card)
 		api.call("UiSounds", "play", "bossStart")

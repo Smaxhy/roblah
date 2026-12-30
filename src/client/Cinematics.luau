@@ -170,6 +170,12 @@ local function call(path: string, fn: string, ...): any
 		return nil
 	end
 	local ok, res = pcall(f, ...)
+	if ok and path == "CombatFx" then
+		local Snd = mod("SceneSfx") -- (what is drawn is heard)
+		if Snd then
+			pcall(Snd.fx, fn, ...)
+		end
+	end
 	if not ok then
 		-- (a scene goes on without it, but says what it went without: the mod menu's Checks)
 		local w = mod("FxWatch")
@@ -888,6 +894,7 @@ local function card(spec: any)
 		return
 	end
 	clearCard()
+	call("SceneSfx", "named", spec)
 	local Theme = mod("UI/Theme")
 	local HunterUi = mod("UI/HunterUi")
 	local F = (Theme and Theme.fonts) or {}
@@ -1371,6 +1378,10 @@ local function cleanup(c: any)
 	if not c then
 		return
 	end
+	local Snd = mod("SceneSfx")
+	if Snd then
+		pcall(Snd.close, c.t < c.plan.length - 0.05)
+	end
 	for _, f in c.plan.cleanup or {} do
 		pcall(f)
 	end
@@ -1442,6 +1453,12 @@ local function start(item: any): boolean
 	end
 	met[metKey(d)] = true
 	cur = { plan = plan, data = d, kind = kind, hp = if S.hum then S.hum.Health else nil, t = 0, nextCue = 1, folder = folder, char = S.char, camStart = S.cam, started = clock() }
+	if not plan.screenOnly then
+		local Snd = mod("SceneSfx")
+		if Snd then
+			pcall(Snd.open, plan, d)
+		end
+	end
 	watch()
 	return true
 end
@@ -1649,6 +1666,10 @@ function Cinematics.step(dt: number)
 				c.CameraType = Enum.CameraType.Scriptable
 			end
 			c.CFrame = aim(eye, at, roll) * sway
+			local Snd = mod("SceneSfx")
+			if Snd then
+				pcall(Snd.step, cur.t, dt, c.CFrame, sh)
+			end
 			c.FieldOfView = math.clamp(fov, 20, 110)
 		end
 		cur.eye, cur.at, cur.fov = eye, at, fov
@@ -2339,7 +2360,10 @@ local function part(props: any, parent: Instance?): BasePart?
 	return if ok then p else nil
 end
 local function sound(name: string, at: any, opts: any?)
-	local W = mod("WorldSfx")
+	local W, Snd = mod("WorldSfx"), mod("SceneSfx")
+	if Snd then
+		pcall(Snd.heard)
+	end
 	if W then
 		pcall(W.play, name, at, opts)
 	end
@@ -2352,6 +2376,7 @@ local function roar(model: Instance?, at: Vector3, color: Color3, size: number)
 			model:SetAttribute("Casting", "roar")
 		end)
 		call("MonsterAnim", "voice", model, "roar", { volume = 1.4 })
+		call("SceneSfx", "heard")
 		task.delay(1.1, function()
 			pcall(function()
 				if model:GetAttribute("Casting") == "roar" then
@@ -2543,7 +2568,14 @@ DIRECT.gateEnter = function(d, S, P)
 		end
 		card(table.clone(spec))
 	end)
-	-- (the sound is the Gate letting you through: on the parting, not on the black)
+	-- (the sound is the Gate letting you through: on the parting, not on the black. Before it the doors
+	-- take hold: stone, low, and what is behind them breathing)
+	if not quick then
+		P:at(0.1, function()
+			sound("earth.scrape", nil, { volume = 0.5, pitch = 0.6 + rank * 0.02 })
+			sound(if red then "void.whisper" else "wind.suck", nil, { volume = 0.45, pitch = 0.6 })
+		end)
+	end
 	P:at(if quick then 0 else math.max(0, shut - 0.1), function()
 		sound("gate.enter", nil, { rank = rank })
 	end)
@@ -2669,10 +2701,12 @@ DIRECT.doorCloses = function(d, S, P)
 			end
 		end)
 	end)
+	P.hit, P.rise = 1.25, { sound = "earth.scrape", volume = 0.9, pitch = 0.7 }
 	P:at(1.25, function()
 		call("CombatFx", "impactFrame", "black")
 		call("CombatFx", "shake", 1)
 		call("CombatFx", "sealed", doorMid, true)
+		sound("boss.crash", doorMid, { volume = 0.9, pitch = 0.75 })
 		flash(BLACK, 0.55, 0.35)
 		card(spec)
 	end)
@@ -2925,6 +2959,7 @@ local function bossLook(d: any, S: any, P: any, mid: boolean)
 			S.root.CFrame = aim(S.root.CFrame.Position, S.root.CFrame.Position + ahead)
 		end)
 	end)
+	P.hit = first + 0.06
 	P:at(first + 0.06, function()
 		cracks(S.folder, foot, tint, math.max(R * 1.6, 6), if score then score.rays else 9)
 		roar(model, foot + UP * 0.3, tint, math.max(R, H * 0.3))
@@ -3035,7 +3070,13 @@ DIRECT.gateFailed = function(d, S, P)
 	P:at(0, function()
 		call("UiSounds", "play", "defeat")
 		call("CombatFx", "shake", 0.25)
+		sound("gate.down", nil, { volume = 1, pitch = 0.7 })
 	end)
+	for i = 0, 2 do -- (a heart, slower each time)
+		P:at(0.55 + i * 0.62 + i * i * 0.06, function()
+			sound("heart", nil, { volume = 0.7 - i * 0.18, pitch = 0.92 - i * 0.06 })
+		end)
+	end
 	P:at(0.4, function()
 		card({ style = "soft", gate = true, rank = rank, color = GREY, kicker = gateLabel(d, rank), title = "RAID FAILED", sub = d.title, hold = 1.4 })
 	end)
@@ -3279,6 +3320,7 @@ DIRECT.rankUp = function(d, S, P)
 		local fwd = flat(at - eye) or Vector3.new(0, 0, -1)
 		return eye, at + fwd:Cross(UP) * (3 * k)
 	end, { ease = "out", fov = { 54, 50 }, dof = { radius = 3, far = 0.45 } })
+	P.hit = 1.2
 	P:at(0, function()
 		-- (drawn in round your feet, your body sunk and shut: client/MoveBeats.rise, PlayerAnim's gather)
 		if call("MoveBeats", "rise", feet, { color = color, tier = rank, wait = 1.2 }) ~= true then
@@ -3327,6 +3369,7 @@ DIRECT.classUp = function(d, S, P)
 	P.ignore = S.ignore
 	P:shot(1, MOVES.orbit(feet, a0, a0 + turn * 0.75, 10, 8.4, 2.6, 0.9, feet + UP * 2.6, feet + UP * 3), { ease = "inOut", fov = { S.camFov, 58 } })
 	P:shot(1.6, MOVES.orbit(feet, a0 + turn * 0.75, a0 + turn * 0.95, 8.4, 11, 0.9, 2.2, feet + UP * 3, feet + UP * 3.4), { ease = "out", fov = { 58, 64 }, roll = { 2, 0 } })
+	P.hit = 0.95
 	P:at(0, function()
 		call("MoveBeats", "rise", feet, { color = color, element = d.element, tier = 3 + tier, wait = 0.95 })
 		call("UiSounds", "play", "shimmer")
@@ -3404,6 +3447,7 @@ DIRECT.crowning = function(d, S, P)
 		local far = if tier == 3 then 15 else 12
 		P:shot(1.9 + (if tier == 3 then 0.5 else 0), MOVES.dolly(eye(far * 0.7, -1.2, 0.9), eye(far, -2.4, 1.6), chest + UP * 0.6, chest + UP * (0.8 + tier * 0.3)), { ease = "outExpo", fov = { 60, 66 }, roll = { 2, 0 } })
 	end
+	P.hit = burst
 	P:at(0, function()
 		call("MoveBeats", "rise", feet, { color = color, element = d.element, tier = rank, wait = burst })
 		call("UiSounds", "play", "shimmer")
