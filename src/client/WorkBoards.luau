@@ -28,6 +28,7 @@ local Players = game:GetService("Players")
 local Theme = require(script.Parent:WaitForChild("UI"):WaitForChild("Theme"))
 local Alerts = require(script.Parent:WaitForChild("UI"):WaitForChild("Alerts"))
 local Kit = require(script.Parent:WaitForChild("UI"):WaitForChild("Kit")) :: any
+local Format = require(script.Parent:WaitForChild("UI"):WaitForChild("Format")) :: any
 local C, F = Theme.colors, Theme.fonts
 
 -- (money in words: "12 million won", "1.25 billion won")
@@ -213,7 +214,7 @@ local function counter(): () -> number
 	end
 end
 local function points(e: any): string
-	return string.format("%s %s", tostring(e.pts or 0), if e.pts == 1 then "point" else "points")
+	return string.format("%s %s", Format.number(tonumber(e.pts) or 0), if e.pts == 1 then "point" else "points")
 end
 local function ranking(list: any, at: () -> number, rows: any)
 	for i, e in rows or {} do
@@ -274,9 +275,10 @@ end, draw = function(list: any, v: any)
 	Kit.deals(list, at(), exams)
 	Kit.section(list, "Sponsors", at(), "One at a time")
 	local brands = {}
+	local SIGN = { brightcup = "act.coffee", ironlace = "act.run", skyline = "act.map", beacon = "act.tv", auric = "act.tool" }
 	for i, sp in v.sponsors or {} do
 		table.insert(brands, {
-			id = "Sponsor" .. i, icon = "tab.store", title = tostring(sp.name), line = tostring(sp.line), tag = if sp.mine then { "Yours", C.good } else nil,
+			id = "Sponsor" .. i, icon = SIGN[sp.id] or "tab.store", title = tostring(sp.name), line = tostring(sp.line), tag = if sp.mine then { "Yours", C.good } else nil,
 			facts = { { string.format("+%d%% on every job", sp.stipend or 0), C.money } },
 			buttons = if sp.ok and not sp.mine then { { "Sign", press("hwWork", { op = "sponsor", id = sp.id }, "workBoard"), "secondary", nil, "Sign" } } else nil,
 			state = if sp.mine or sp.ok then nil else tostring(sp.why or "Not yet"), dim = not sp.mine and not sp.ok,
@@ -300,7 +302,7 @@ end, draw = function(list: any, v: any)
 	local at = counter()
 	if not v.posted then
 		local left = if v.nextIn then string.format(" The next one is about %d min away.", math.max(1, math.ceil(v.nextIn / 60))) else ""
-		Kit.empty(list, "Many Gates open at once, and the whole city fights." .. left, at(), "gate")
+		Kit.empty(list, "Many Gates open at once, and the whole city fights." .. left, at(), "gate", "hunt")
 		if type(v.last) == "table" then
 			Kit.section(list, "The last hunt", at(), if v.last.outcome == "won" then "Won" else "Called off")
 			ranking(list, at, v.last.ranking)
@@ -355,29 +357,47 @@ PAGE.TRAVEL = { field = "travel", shape = "cards", ask = function()
 end, draw = function(list: any, v: any)
 	local at = counter()
 	Kit.note(list, string.format("You are in %s.%s", tostring(v.where), if (v.wait or 0) > 0 then string.format(" The next departure is in %d seconds.", v.wait) else ""), at())
-	local country, cities = nil, {}
-	local function flush()
-		if #cities > 0 then
-			Kit.section(list, tostring(country), at())
-			Kit.deals(list, at(), cities)
-		end
-		cities = {}
-	end
+	-- (where you can go first, each a card; then what isn't open, one card a country. It was forty
+	-- cards that all said "Not open yet", with the one you could take somewhere among them)
+	local go, later, countries = {}, {}, {}
 	for i, c in v.cities or {} do
-		if c.countryName ~= country then
-			flush()
-			country = c.countryName
-		end
 		local open = c.mode == "local" or c.mode == "place"
-		table.insert(cities, {
-			id = "City" .. i, icon = if c.special then "act.flag" else "act.map", tint = if c.special then RED elseif open or c.mode == "here" then C.accent else nil, title = tostring(c.name), line = if c.line and c.line ~= "" then tostring(c.line) else nil,
-			tag = if c.mode == "here" then { "You are here", C.good } else nil, dim = not open and c.mode ~= "here",
-			facts = if open then { { if (c.fare or 0) > 0 then Money.say(c.fare) else "Free", C.money } } else nil,
-			buttons = if open then { { "Go", press("hwWorldTravel", { to = c.id }, nil, shut), "secondary", nil, "Go" } } else nil,
-			state = if open or c.mode == "here" then nil else "Not open yet",
-		})
+		if open or c.mode == "here" or c.special then
+			table.insert(go, {
+				id = "City" .. i, icon = if c.special then "act.flag" else "act.map", tint = if c.special then RED else C.accent, title = tostring(c.name), line = if c.line and c.line ~= "" then tostring(c.line) else tostring(c.countryName),
+				tag = if c.mode == "here" then { "You are here", C.good } else nil, dim = not open and c.mode ~= "here",
+				facts = if open then { { if (c.fare or 0) > 0 then Money.say(c.fare) else "Free", C.money } } else nil,
+				buttons = if open then { { "Go", press("hwWorldTravel", { to = c.id }, nil, shut), "secondary", nil, "Go" } } else nil,
+				state = if open or c.mode == "here" then nil else "Not open yet",
+			})
+		else
+			local k = tostring(c.countryName)
+			if not countries[k] then
+				countries[k] = {}
+				table.insert(later, { id = k, icon = "act.map", title = k, names = countries[k] })
+			end
+			table.insert(countries[k], tostring(c.name))
+		end
 	end
-	flush()
+	-- (open before closed, the server's own order within each)
+	local rank = {}
+	for i, it in go do
+		rank[it] = i + (if it.buttons then 0 elseif it.tag then 1000 else 2000)
+	end
+	table.sort(go, function(a, b)
+		return rank[a] < rank[b]
+	end)
+	if #go > 0 then
+		Kit.section(list, "Where you can go", at())
+		Kit.deals(list, at(), go)
+	end
+	if #later > 0 then
+		for _, it in later do
+			it.line = table.concat(it.names, ", ")
+		end
+		Kit.section(list, "Not open yet", at(), "More cities are coming")
+		Kit.deals(list, at(), later, { quiet = true })
+	end
 end }
 
 PAGE.FRIENDS = { field = "friends", shape = "rows", ask = function()
@@ -403,7 +423,7 @@ end, draw = function(list: any, v: any)
 		Kit.row({ parent = list, name = "Friend_" .. i, order = at(), height = 60, icon = Kit.who({ id = f.userId, name = name, size = 40, ring = if f.here then C.good else nil }), title = name, sub = tostring(f.note or ""), value = if f.canJoin then "Join" else nil, valueColor = C.accentHi, onClick = if f.canJoin then press("hwJoinFriend", { userId = f.userId }, nil, shut) else nil })
 	end
 	if #v == 0 then
-		Kit.empty(list, "Friends and teammates who are playing show here, with a way to them.", at(), "invite")
+		Kit.empty(list, "Friends and teammates who are playing show here, with a way to them.", at(), "invite", "online")
 	end
 end }
 
@@ -411,7 +431,7 @@ PAGE.CRYSTALS = { field = "workBoard", shape = "tiles", ask = PAGE.JOBS.ask, dra
 	local at = counter()
 	local ch = Players.LocalPlayer.Character
 	local n = tonumber(ch and ch:GetAttribute("Crystals")) or tonumber(v.crystals) or 0
-	Kit.tiles(list, at(), { { "cur.lunacy", tostring(n), if n == 1 then "Forge crystal in your bag" else "Forge crystals in your bag", Theme.tint.blue } }, 1)
+	Kit.tiles(list, at(), { { "cur.lunacy", Format.number(n), if n == 1 then "Forge crystal in your bag" else "Forge crystals in your bag", Theme.tint.blue } }, 1)
 	Kit.section(list, "What they are", at())
 	for i, l in v.crystalHelp or {} do
 		Kit.row({ parent = list, name = "Help_" .. i, order = at(), plain = true, icon = Emblem.make(({ "misc.skull", "cur.ahn", "slot.weapon", "act.key" })[i] or "misc.star", 20, C.sub), title = tostring(l) })

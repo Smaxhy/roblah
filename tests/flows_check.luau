@@ -960,6 +960,51 @@ Rig.run(h, function()
 		check(walking() and HL and HL.walking, "and back into the city")
 	end)
 
+	-- ── 10d. the Journal: every done quest of a page with one press, a choice left to you ──
+	section("10d. the Journal's CLAIM ALL")
+	step("claim all", function()
+		local life, J = L(), S.Content.journey
+		life.pending, life.run, life.battle = nil, nil, nil
+		J.check(S.sim, life, nil)
+		local jr = J.state(life)
+		-- (four side quests done: three that only pay, one that asks you to choose)
+		local plain, picky = {}, nil
+		for _, q in J.D.list do
+			if q.kind == "side" and jr.st[q.id] ~= "c" then
+				if q.reward and q.reward.choice then
+					picky = picky or q.id
+				elseif #plain < 3 then
+					table.insert(plain, q.id)
+				end
+			end
+		end
+		for _, id in plain do
+			jr.st[id] = "r"
+		end
+		if picky then
+			jr.st[picky] = "r"
+		end
+		local layer = h.ui("Kit").new("ScreenGui", { Name = "JournalCheck", ResetOnSpawn = false, Parent = h.gui })
+		h.ui("Journal").open(layer, function(a, pl)
+			return h.call(a, pl)
+		end, { tab = "side" })
+		h.wait(0.6)
+		check(h.press("ClaimAll"), "one button for every done quest")
+		h.wait(0.8)
+		local left = 0
+		for _, id in plain do
+			left += if jr.st[id] == "c" then 0 else 1
+		end
+		check(#plain == 3 and left == 0, "all three are claimed", left)
+		check(picky == nil or jr.st[picky] == "r", "the one with a choice waits for you", picky and jr.st[picky])
+		check(h.has("ClaimMoment") and h.findText("quests claimed") ~= nil, "and it says what they gave")
+		local again = S.handlers.jnClaim(p1, S.sessions[p1], { all = "side" })
+		check(again and not again.ok and type(again.error) == "string", "a second press has nothing to claim, and says so")
+		h.ui("Journal").close()
+		layer:Destroy()
+		life.pending = nil
+	end)
+
 	-- ── 11. MAIN MENU from the city, and back in ──
 	section("11. MAIN MENU, and back into the city")
 	step("main menu", function()

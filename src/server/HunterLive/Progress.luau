@@ -340,13 +340,13 @@ function Progress.install(L: any): any
 	-- XP, mana shards and money the moment it's done. Kept in profile.Data.hlBounty.
 	local BOUNTIES = {
 		{ id = "kills", name = "Clear the streets", how = "Put down %d monsters, anywhere.", stat = "kills", need = { 20, 30, 45 } },
-		{ id = "elites", name = "The marked ones", how = "Bring down %d elites in Gates.", stat = "elites", need = { 1, 2, 3 } },
-		{ id = "boss", name = "Boss bounty", how = "Bring down %d Gate bosses.", stat = "bosses", need = { 1, 1, 2 } },
-		{ id = "gates", name = "Close a Gate", how = "Clear %d Gates you walk into.", stat = "gates", need = { 1, 2, 3 } },
+		{ id = "elites", name = "The marked ones", how = "Bring down %d elites in Gates.", one = "Bring down an elite in a Gate.", stat = "elites", need = { 1, 2, 3 } },
+		{ id = "boss", name = "Boss bounty", how = "Bring down %d Gate bosses.", one = "Bring down a Gate boss.", stat = "bosses", need = { 1, 1, 2 } },
+		{ id = "gates", name = "Close a Gate", how = "Clear %d Gates you walk into.", one = "Clear a Gate you walk into.", stat = "gates", need = { 1, 2, 3 } },
 		{ id = "crystals", name = "Collection run", how = "Gather %d mana crystals.", stat = "crystals", need = { 6, 10, 15 } },
 		{ id = "helped", name = "Good citizen", how = "Get %d frozen bystanders moving.", stat = "helped", need = { 2, 3, 5 } },
-		{ id = "chests", name = "Treasure hunter", how = "Open %d chests in Gates.", stat = "chests", need = { 1, 2, 3 } },
-		{ id = "practice", name = "Keep sharp", how = "Clear the practice Gate %d time(s).", stat = "practice", need = { 1, 1, 2 } },
+		{ id = "chests", name = "Treasure hunter", how = "Open %d chests in Gates.", one = "Open a chest in a Gate.", stat = "chests", need = { 1, 2, 3 } },
+		{ id = "practice", name = "Keep sharp", how = "Clear the practice Gate %d times.", one = "Clear the practice Gate once.", stat = "practice", need = { 1, 1, 2 } },
 	}
 	P.BOUNTIES = BOUNTIES
 	local BOUNTY_PAY = { xp = { 400, 700, 1100 }, shards = { 3, 5, 8 }, money = { 1, 3, 8, 20, 50, 140 } }
@@ -396,7 +396,7 @@ function Progress.install(L: any): any
 			end
 			if def then
 				local have = math.clamp((st.stats[def.stat] or 0) - (e.base or 0), 0, e.need)
-				table.insert(out, { id = e.id, name = def.name, how = string.format(def.how, e.need), have = have, need = e.need, done = e.paid == true, tier = e.tier, xp = BOUNTY_PAY.xp[e.tier], shards = BOUNTY_PAY.shards[e.tier] })
+				table.insert(out, { id = e.id, name = def.name, how = if e.need == 1 and def.one then def.one else string.format(def.how, e.need), have = have, need = e.need, done = e.paid == true, tier = e.tier, xp = BOUNTY_PAY.xp[e.tier], shards = BOUNTY_PAY.shards[e.tier] })
 			end
 		end
 		return out

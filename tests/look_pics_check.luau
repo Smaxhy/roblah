@@ -53,10 +53,21 @@ local cells, cost = {}, {}
 local function r5(x) return math.floor(x * 1e5 + 0.5) / 1e5 end
 local only = {}
 for i = 2, #args do only[args[i]] = true end
+-- (whole outfits: every rank's sets, and the Monarchs')
+local SETS = {}
+for _, g in Looks.GEAR_SETS do
+	table.insert(SETS, { id = g.cls .. ":" .. table.find(Looks.RANK_LETTERS, g.rank) .. ":" .. (g.style or 1), name = g.name })
+end
+for _, cls in { "fighter", "mage", "assassin", "tanker", "ranger", "healer" } do
+	for _, g in Looks.crownSets(cls) do
+		table.insert(SETS, { id = "crown:" .. g.id, name = g.name })
+	end
+end
+check(#SETS == #Looks.GEAR_SETS + 18, "the ranks' sets and eighteen crowns are looked at too", #SETS)
 for field, shot in LookPics.SHOT do
 	if next(only) and not only[field] then continue end
 	local seen = {}
-	for _, o in Looks[Looks.listOf(field)] do
+	for _, o in if field == "set" then SETS else Looks[Looks.listOf(field)] do
 		local look = table.clone(Looks.DEFAULT)
 		local pic = LookPics.take(field, o.id, look)
 		if not pic then

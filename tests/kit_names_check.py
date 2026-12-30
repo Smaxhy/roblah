@@ -40,6 +40,29 @@ for f, s in sorted(every.items()):
         for x in re.finditer(r"(?<![\w.\"'])%s[.:](\w+)" % m[1], s):
             if x[1] not in small:
                 bad.append("%s:%d  NpcProfile.kit.%s" % (f, s.count("\n", 0, x.start()) + 1, x[1]))
+# a colour the Theme doesn't have is nil: YOU DIED mixed one in (C.bg) and the whole screen stayed away
+theme = open("src/client/UI/Theme.luau", encoding="utf8").read()
+tables = {}
+for key in ("colors", "tint", "fonts"):
+    block = re.search(r"(?ms)^Theme\.%s = \{\n(.*?)^\}" % key, theme)
+    tables[key] = set(re.findall(r"(?m)^\s*(\w+) =", block[1])) | set(re.findall(r"Theme\.%s\.(\w+) =" % key, theme))
+    assert len(tables[key]) > 3, key
+for f, s in sorted(every.items()):
+    names = {}
+    for m in re.finditer(r"(?m)^local ([\w, ]+?) = ([^\n]*Theme\.(?:colors|tint|fonts)[^\n]*)$", s):
+        for name, value in zip(re.split(r",\s*", m[1]), re.split(r",\s*", m[2])):
+            key = re.fullmatch(r"Theme\.(colors|tint|fonts)\s*", value)
+            if key:
+                names[name] = key[1]
+    for name, key in names.items():
+        if re.search(r"(?m)^\s+local [\w, ]*\b%s\b[\w, ]*=" % name, s):
+            continue  # (the same letter is something else further in)
+        for x in re.finditer(r"(?<![\w.\"'])%s\.(\w+)" % name, s):
+            if x[1] not in tables[key]:
+                bad.append("%s:%d  Theme.%s.%s" % (f, s.count("\n", 0, x.start()) + 1, key, x[1]))
+    for x in re.finditer(r"\bTheme\.(colors|tint|fonts)\.(\w+)", s):
+        if x[2] not in tables[x[1]]:
+            bad.append("%s:%d  Theme.%s.%s" % (f, s.count("\n", 0, x.start()) + 1, x[1], x[2]))
 # a name given twice in one file: the second one silently takes the first one's place (Kit.face was
 # a button's colours; a player's picture took the same name and every Auction House button lost its face)
 twice = []

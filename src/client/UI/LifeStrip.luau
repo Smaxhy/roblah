@@ -21,7 +21,7 @@ local C, F = Theme.colors, Theme.fonts
 local new = Kit.new
 
 local LifeStrip = {}
-LifeStrip.ROW_H = 38 -- a phone's
+LifeStrip.ROW_H = 44 -- a phone's (a thumb high)
 LifeStrip.WIDE_H = 48 -- the left panel's
 
 local PARENTS = { mother = "Mom", father = "Dad", parent = "Parent" }

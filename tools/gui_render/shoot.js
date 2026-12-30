@@ -52,6 +52,7 @@ function parseArgs(argv) {
     else if (k === "--no-png") a.noPng = true;
     else if (k === "--textlint") a.textlint = next();
     else if (k === "--reach") a.reach = true; // (with --textlint: only the buttons something else lies on)
+    else if (k === "--touch") a.touch = true; // (with --textlint: on a phone or a tablet, the buttons under 44 high or wide, too)
     else if (k === "--fill") a.fill = true; // (with --textlint: how full the window marked FillRoot is)
     else if (k === "--over") a.over = true; // (with --textlint: only where one screen lies over another)
     else if (k === "--tolerance") a.tolerance = Number(next());
@@ -251,6 +252,7 @@ async function main() {
         if (args.over) lint.issues = await page.evaluate(() => window.GuiRender.screensOver());
         if (args.fill) { lint.issues = (lint.issues || []).filter((x) => x.kind === "truncated"); lint.fill = await page.evaluate(() => window.GuiRender.windowFill()); }
         if (args.reach) lint.issues = await page.evaluate(() => window.GuiRender.buttonsCovered());
+        if (args.touch && /phone|tablet/.test(String(dump.device))) lint.issues = (lint.issues || []).concat(await page.evaluate(() => window.GuiRender.smallButtons(44)));
         lintResults.push({ device: dump.device || d.device, state: dump.state || d.state, file: d.file, screen: dump.screen, texts: lint.texts, issues: lint.issues, fill: lint.fill });
         lintNote = `  ${lint.issues.length} text issue${lint.issues.length === 1 ? "" : "s"} in ${lint.texts} texts`;
       }

@@ -7,6 +7,9 @@
 	     has no size yet
 	  3. the numbers of one string lay on each other
 	  4. a monster that fights for you was your target
+	  6. a boss's titles lay across its chest, and words lay on words all over its fight
+	  7. DODGED stood over the boss's belly, and a crystal's name hung in the air after you had it
+	  5. a big one at your back filled the picture, or the camera stood inside it
 	Run: lune run tests/fight_screen_check
 ]]
 local process = require("@lune/process")
@@ -78,6 +81,16 @@ local function body()
 		local bottom = s.Position.Y.Scale * hud.h + s.Position.Y.Offset
 		check(s.AnchorPoint == V2(0, 1) and s.Position.X.Offset + s.Size.X.Offset <= hud.w - 66, name .. "a spoken line stays clear of the count of hits", s.Position.X.Offset + s.Size.X.Offset)
 		check(bottom <= math.max(hud.h * 0.42, hud.party.Position.Y.Offset + 70 + 100) and bottom - 60 >= hud.party.Position.Y.Offset + 40, name .. "over your Hunter's head, under your party", bottom)
+		hud:say({ who = "This Gate", line = "Rich veins: Monsters drop mana crystals far more often. And a good deal more is said here than anybody reads.", tone = "info" })
+		for _ = 1, 10 do
+			hud:step(0.1)
+		end
+		check(hud.spoken ~= nil, name .. "what a Gate says of itself stays while you walk in")
+		for _ = 1, 8 do
+			hud:hit(1)
+			hud:step(0.1)
+		end
+		check(hud.spoken == nil, name .. "and goes once blows land")
 		sg:Destroy()
 	end
 
@@ -168,6 +181,67 @@ local function body()
 	end
 	World.clear()
 
+	-- (a boss's move is written across the screen, right where your blows land)
+	do
+		local sg = h.wrap(R.Instance.new("ScreenGui"))
+		sg.Name = "TitleTest"
+		sg.Parent = h.gui
+		local hud = CombatHud.new(sg, { screen = V2(1280, 720), input = "keys" })
+		hud:setVisible(true)
+		check(#hud:titles() == 0, "nothing is written across the screen")
+		hud:moment({ title = "All six are lit", sub = "Six Living Lands is ready", hold = 3 })
+		local t = hud:titles()[1]
+		check(t ~= nil and t.w > 150 and t.h >= 30, "then a title is, and where it stands is known")
+		cam.CFrame = R.CFrame.new(0, 3, 20)
+		local k = cam.ViewportSize.Y / 2 / math.tan(math.rad(cam.FieldOfView) / 2) / 20
+		World.titles = function()
+			return { { x = 0, y = 10, w = t.w, h = t.h } }
+		end
+		local over = 0
+		for i = 1, 6 do
+			World.damage({ at = V3(0, 3, 0), amount = 900 + i, mine = true })
+			for _ = 1, 6 do
+				World.step(1 / 30)
+			end
+			for _, a in root:GetChildren() do
+				local g = a:FindFirstChildOfClass("BillboardGui")
+				local l = g and g:FindFirstChildOfClass("TextLabel")
+				if g and g.Enabled and l and l.TextTransparency < 0.5 then
+					local x, y = (a.Position.X + g.StudsOffset.X) * k, (a.Position.Y - 3 + g.StudsOffset.Y) * k
+					if math.abs(x) < t.w / 2 - 8 and math.abs(y - 10) < t.h / 2 - 8 then
+						over += 1
+					end
+				end
+			end
+		end
+		check(over == 0, "and no number stands on it", over)
+		-- (a big boss is struck high up, right under its bar: the numbers go down its body, not off the picture)
+		World.clear()
+		local half = cam.ViewportSize.Y / 2
+		World.titles = function()
+			return { { x = 0, y = half - 40, w = 460, h = 60 } }
+		end
+		local out = 0
+		for i = 1, 6 do
+			World.damage({ at = V3(0, 3 + (half - 90) / k, 0), amount = 12000 + i * 90, crit = i % 2 == 0, mine = true })
+			for _ = 1, 6 do
+				World.step(1 / 30)
+			end
+			for _, a in root:GetChildren() do
+				local g = a:FindFirstChildOfClass("BillboardGui")
+				local l = g and g:FindFirstChildOfClass("TextLabel")
+				if g and g.Enabled and l and l.TextTransparency < 0.5 then
+					local y = (a.Position.Y - 3 + g.StudsOffset.Y) * k
+					out += if y + 8 > half - 70 and math.abs((a.Position.X + g.StudsOffset.X) * k) < 200 or y > half - 6 then 1 else 0
+				end
+			end
+		end
+		check(out == 0, "nor on a big boss's bar, nor over the picture's edge", out)
+		World.titles = nil
+		World.clear()
+		sg:Destroy()
+	end
+
 	-- (two buttons called LOCK, one for a target and one for the camera)
 	check(string.find(lock, 'b.Text = "SHIFT\\nLOCK"', 1, true) ~= nil and string.find(lock, "UDim2.fromOffset(58, 44)", 1, true) ~= nil, "the camera's lock says SHIFT LOCK, and a thumb can hit it")
 
@@ -176,6 +250,169 @@ local function body()
 	check(string.find(string.sub(turns, from, from + 900), 'SetAttribute("Tame", true)', 1, true) ~= nil, "a monster on your side is marked")
 	local pick = string.find(live, "function pickTarget", 1, true) or 1
 	check(string.find(string.sub(live, pick, pick + 3500), 'GetAttribute("Tame")', 1, true) ~= nil, "and the target's pick leaves it out")
+
+	print("5. who stands between the camera and your Hunter")
+	do
+		local MonsterAnim = h.require(client.MonsterAnim)
+		local eye, head = V3(0, 6, 16), V3(0, 4, 0)
+		local function one(at: any, size: any?): any
+			local model = h.wrap(R.Instance.new("Model"))
+			local root = h.wrap(R.Instance.new("Part"))
+			root.Size, root.CFrame, root.Parent = V3(2, 2, 2), R.CFrame.new(at), model
+			local body = h.wrap(R.Instance.new("Part"))
+			body.Name, body.Size, body.CFrame, body.Parent = "Body", size or V3(5, 8, 5), R.CFrame.new(at), model
+			local hid = h.wrap(R.Instance.new("Part"))
+			hid.Name, hid.Size, hid.CFrame, hid.Parent = "Hid", V3(1, 1, 1), R.CFrame.new(at), model
+			root.LocalTransparencyModifier, body.LocalTransparencyModifier, hid.LocalTransparencyModifier = 0, 0, 1
+			return { model = model, root = root, size = 1.5, body = body, hid = hid }
+		end
+		local function look(r: any, from: number, till: number, to: any?)
+			local t = from
+			while t < till do
+				MonsterAnim.veil(r, eye, to, 1 / 60, t)
+				t += 1 / 60
+			end
+			return r.body.LocalTransparencyModifier
+		end
+		local back, front, aside, blade, lens = one(V3(0, 4, 8)), one(V3(0, 4, -6)), one(V3(9, 4, 8)), one(V3(0, 5, 8), V3(0.2, 6, 0.3)), one(V3(0, 6, 19))
+		check(look(back, 1, 2, head) > 0.7, "one at your back is seen through")
+		check(look(lens, 1, 2, head) > 0.7, "and one the lens is nearly in")
+		check(back.hid.LocalTransparencyModifier == 1, "what was hidden on it stays hidden")
+		check(look(front, 1, 2, head) == 0 and look(aside, 1, 2, head) == 0, "your foe before you isn't, nor one beside the view")
+		blade.root.Size = V3(0.1, 0.1, 0.1)
+		check(look(blade, 1, 2, head) == 0, "nor for a blade that crosses it")
+		back.root.CFrame, back.body.CFrame = R.CFrame.new(12, 4, 8), R.CFrame.new(12, 4, 8)
+		check(look(back, 2, 3.2, head) == 0, "and it is whole again when it has moved off", back.body.LocalTransparencyModifier)
+		look(lens, 2, 3.2, nil)
+		check(lens.body.LocalTransparencyModifier == 0, "or when a scene takes the camera")
+		-- (the boss you are locked on, its skin against your Hunter; and one that falls while it is seen through)
+		local boss = one(V3(0, 7, -3), V3(10, 14, 8))
+		boss.size = 3
+		check(look(boss, 1, 3, head) == 0, "a big boss right before your Hunter never is")
+		local dies = one(V3(0, 4, 8))
+		look(dies, 1, 2, head)
+		dies.deathT = 2
+		check(dies.body.LocalTransparencyModifier > 0.7 and look(dies, 2, 2.1, head) == 0, "one that falls is whole again as it falls")
+		-- (one of your party)
+		local friend, off = one(V3(0, 4, 11), V3(2, 5, 1)), one(V3(0, 4, 4), V3(2, 5, 1))
+		for _, f in { friend, off } do
+			f.model.PrimaryPart = f.root
+			for i = 1, 60 do
+				MonsterAnim.veilPerson(f.model, eye, head, 1 / 60, 5 + i / 60)
+			end
+		end
+		check(friend.body.LocalTransparencyModifier > 0.7 and off.body.LocalTransparencyModifier == 0, "one of your party right before the lens too, one beside your Hunter not")
+	end
+
+	print("6. the words of a boss's fight, each in its own place")
+	for _, sc in { { 1280, 720, "keys" }, { 1920, 1080, "keys" }, { 390, 786, "touch" }, { 360, 582, "touch" } } do
+		local name = string.format("%dx%d: ", sc[1], sc[2])
+		local sg = h.wrap(R.Instance.new("ScreenGui"))
+		sg.Name = "WordsTest"
+		sg.Parent = h.gui
+		local filming = false
+		local hud = CombatHud.new(sg, { screen = V2(sc[1], sc[2]), input = sc[3], scene = function()
+			return filming
+		end })
+		hud:setVisible(true)
+		hud:setIdentity({ rank = 5, class = "mage", name = "Tester" })
+		hud:setVitals({ hp = 80, maxHp = 100, mana = 5, manaMax = 111 })
+		hud:setDungeon({ id = 1, state = "boss", rank = 5, kind = "raid", title = "Gate at a warehouse yard in Gasan", room = { index = 9, count = 9, kind = "boss", name = "Boss", left = 3, total = 6 }, objective = "Bring down it", boss = { name = "The Winter Regent", hp = 50, maxHp = 100, phase = 1, phases = 4, title = "Heavy hits break guard" } }, true)
+		hud:setTarget({ name = "Ice Elf Warchief", rank = 5, hp = 40, maxHp = 90 })
+		local function lines(): number
+			local n = 0
+			for _, c in hud.moments:GetChildren() do
+				n += if c.Name == "Line" then 1 else 0
+			end
+			return n
+		end
+		check(lines() == 0 and hud.boss.Visible, name .. "the boss's bar says who it is, no title does too")
+		check(hud.target.Visible, name .. "your target's plate stands under the bar")
+		hud:moment({ title = "Guard broken", sub = "Something to do about it, in one line", hold = 1 })
+		hud:moment({ title = "Last constellation", sub = "Leave the line between hunters", hold = 1 })
+		local top, foot = hud.moments.Position.Y.Offset, hud.boss.Position.Y.Offset + hud.boss.Size.Y.Offset
+		check(lines() == 1 and top >= foot and top - foot < 10 and top + hud.live.h <= foot + 56, name .. "a title is right under the boss's bar, one at a time, and small", top .. " for " .. hud.live.h .. " under " .. foot)
+		check(not hud.target.Visible, name .. "in the plate's place, not over it")
+		check(#hud.live.title.Text * hud.live.title.TextSize * 0.6 <= hud.live.frame.Size.X.Offset, name .. "and none of it is cut off")
+		if sc[3] == "touch" then
+			-- (client/ShiftLock's button: 12 from the edge, 58 wide)
+			check(hud.m + hud.live.frame.Size.X.Offset <= hud.w - 70, name .. "clear of SHIFT LOCK")
+			check(hud.party.Position.Y.Offset >= top + hud.live.h, name .. "and your party steps down for it")
+		end
+		for _ = 1, 20 do
+			hud:step(0.1)
+		end
+		check(lines() == 0 and hud.target.Visible, name .. "then the plate is back")
+
+		-- the right edge, all of it at once
+		local Strings = h.require(client.UI.StringsHud)
+		local screen = h.wrap(R.Instance.new("Frame")) -- (as large as the screen it stands for)
+		screen.Name, screen.Size, screen.Parent = "Screen", R.UDim2.fromOffset(sc[1], sc[2]), sg
+		wait(0.05)
+		Strings.start({ gui = screen, size = V2(sc[1], sc[2]), hud = function() end, input = function()
+			return sc[3]
+		end })
+		local at = { { "hits", hud.combo, 56 }, { "the string", hud.string, 18 }, { "a combo's name", hud.comboName, 18 }, { "the bonus note", hud.note, if hud.wide then 16 else 32 } }
+		local last, lastName, clear = -1e9, "", true
+		local function row(what: string, y0: number, y1: number)
+			if y0 < last - 1.5 then
+				clear = false
+				check(false, name .. what .. " lies on " .. lastName, y0 .. " < " .. last)
+			end
+			last, lastName = y1, what
+		end
+		for _, r in at do
+			local f = r[2]
+			local mid = f.Position.Y.Scale * hud.h + f.Position.Y.Offset
+			local y0 = mid - r[3] * f.AnchorPoint.Y
+			row(r[1], y0 * hud.scale, (y0 + r[3]) * hud.scale)
+		end
+		local side = screen.Strings.Side
+		row("what comes next", side.Position.Y.Scale * sc[2] + side.Position.Y.Offset, side.Position.Y.Scale * sc[2] + side.Position.Y.Offset + 28)
+		check(clear, name .. "the count, the string, a combo's name, the note and what comes next have a row each")
+
+		-- a line somebody says
+		hud:say({ who = "", line = "The Gate is cleared. The boss's chest is yours. EXIT takes you out.", tone = "good" })
+		filming = true
+		hud:step(0.1)
+		check(not hud.spoken.frame.Visible, name .. "a line waits while GATE CLEARED is up")
+		filming = false
+		hud:step(0.1)
+		check(hud.spoken ~= nil and hud.spoken.frame.Visible, name .. "and comes after it")
+		if hud.wide then
+			local sp = hud.spoken.frame.Position.Y.Offset
+			local keys = hud.strip.Position.Y.Offset - hud.strip.Size.Y.Offset
+			check(sp <= keys - 6 - 18, name .. "above the keys and what a Monarch gathers over them", sp .. " and " .. keys)
+		end
+		sg:Destroy()
+	end
+
+	print("7. what your own Hunter just did, and what lies on the floor")
+	do
+		World.clear()
+		cam.CFrame = R.CFrame.new(0, 6, 18)
+		World.mine(V3(0, 3, 0), "DODGED", R.Color3.new(1, 1, 1))
+		local high, n = 0, 0
+		for i = 1, 27 do
+			World.step(1 / 30)
+			n = 0
+			for _, a in root:GetChildren() do
+				local g = a:FindFirstChildOfClass("BillboardGui")
+				if g and g.Enabled then
+					n += 1
+					high = math.max(high, g.StudsOffset.Y)
+				end
+			end
+			if i == 15 then
+				check(n == 1, "DODGED is there for half a second")
+			end
+		end
+		check(n == 0 and high < 1.6, "at your shoulder, and gone in under a second", high)
+		World.clear()
+		local from_ = string.find(live, "local function hideTaken()", 1, true) or 1
+		local part = string.sub(live, from_, from_ + 2400)
+		check(string.find(part, 'FindFirstChild("DropLabel")', 1, true) ~= nil and string.find(part, 'not took(c, "TakenBy") and (not bossUp', 1, true) ~= nil, "a crystal's name goes when it is yours, and while a boss is up")
+	end
 end
 
 Harness.run(body, h, nil, 400)

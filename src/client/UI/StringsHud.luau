@@ -110,7 +110,9 @@ local function arrange()
 	end)
 	st.tall = size.X < 700 -- (a phone held upright: the lower half is the thumb's)
 	st.small = size.Y < 480 -- (a phone on its side: the thumb's buttons are there)
-	st.side.Position = if st.small then UDim2.new(0.64, 0, 0.33, 66) else UDim2.new(1, -16, if size.X >= 700 then 0.42 else 0.36, 80)
+	-- (the last row of the count's edge, in the fight HUD's own scale: CombatHud.buildCombo)
+	local scale = if size.X >= 700 then math.clamp(size.Y / 810, 0.84, 1.2) else math.clamp(size.X / 390, 0.78, 1.08)
+	st.side.Position = if st.small then UDim2.new(0.64, 0, 0.33, 66) else UDim2.new(1, -16, if size.X >= 700 then 0.42 else 0.36, math.ceil(112 * scale))
 	st.tip.Position = UDim2.fromScale(0.5, if st.tall then 0.54 else 0.7)
 	if st.lesson then
 		-- (beside your Hunter, never over their legs; on a phone at the left edge, clear of the thumb's buttons)
@@ -126,7 +128,7 @@ function StringsHud.start(opts: any)
 	st = { opts = opts, shownUntil = 0, flow = 0, step = 1, listFor = nil }
 	local root = new("Frame", { Name = "Strings", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Parent = opts.gui })
 	st.root = root
-	-- (beside the fight HUD's own string, one line under it: right edge, 0.42 or 0.36 down)
+	-- (under the fight HUD's own count and notes: right edge, 0.42 or 0.36 down, see arrange)
 	local side = new("Frame", { Name = "Side", Visible = false, BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Size = UDim2.fromOffset(220, 28), Parent = root })
 	st.side = side
 	st.next = row({ Name = "Next", Size = UDim2.new(1, 0, 0, 18), Parent = side }, 6)

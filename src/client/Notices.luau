@@ -414,6 +414,16 @@ function Notices.redraw()
 	c.card = if ok then card else nil
 end
 
+-- something that needs the whole screen starts now (the tour): the card that is up goes back in line
+function Notices.aside()
+	local c = cur
+	if c then
+		shut(c)
+		wait(c.n, c.count, true)
+		ensure()
+	end
+end
+
 -- the server's word that something is over
 function Notices.finish(key: any)
 	key = tostring(key)

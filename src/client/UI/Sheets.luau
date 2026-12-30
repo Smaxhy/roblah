@@ -1365,7 +1365,7 @@ function Sheets.friendsContent(ctx, content, friends, refresh)
 		return
 	end
 	Kit.text({
-		Text = "Link lives with players in this server. Linked friends show up in each other's lives: they can help, team up in clashes, and grieve. With Rough Play on (both of you), they can also cross you.",
+		Text = "Tie your life to a friend's: you turn up in each other's lives, and you can help each other.",
 		FontFace = F.serif,
 		TextSize = 13,
 		TextColor3 = C.sub,
@@ -1425,7 +1425,12 @@ function Sheets.friendsContent(ctx, content, friends, refresh)
 
 	sectionTitle(content, "In this server", nextOrder())
 	if #friends.players == 0 then
-		Kit.empty(content, "The other players here go here. You have the server to yourself.", nextOrder(), "invite")
+		-- (the way to bring somebody is right above, under the lives tied to yours)
+		if #friends.links == 0 then
+			Kit.note(content, "Nobody else is on this server right now.", nextOrder())
+		else
+			Kit.empty(content, "The other players here go here. You have the server to yourself.", nextOrder(), "invite")
+		end
 	end
 	for _, p in friends.players do
 		row(content, nextOrder(), {
@@ -1446,6 +1451,10 @@ function Sheets.friendsContent(ctx, content, friends, refresh)
 			ctx.actions.setRough(not friends.rough, refresh)
 		end,
 	})
+	-- (with nobody tied to you yet the page's main button is this one, above)
+	if #friends.links == 0 then
+		return
+	end
 	local invite = Kit.button({
 		text = "Invite Roblox friends to this game",
 		style = "secondary",
@@ -1488,7 +1497,7 @@ function Sheets.ledgerContent(ctx, content, onChanged)
 	end
 	Kit.text({
 		Text = Format.color(tostring(meta.glow), C.accentHi) .. "  " .. info.meta.glowName
-			.. Format.color(string.format("  ·  %d lives  ·  oldest %d", meta.livesPlayed or 0, meta.bestAge or 0), C.faint),
+			.. Format.color(string.format("  ·  %d %s%s", meta.livesPlayed or 0, if meta.livesPlayed == 1 then "life" else "lives", if (meta.bestAge or 0) > 0 then "  ·  oldest " .. meta.bestAge else ""), C.faint),
 		FontFace = F.title,
 		TextSize = 22,
 		LayoutOrder = nextOrder(),

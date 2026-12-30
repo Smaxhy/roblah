@@ -1430,6 +1430,9 @@ function Emblem.make(id: string, size: number, color: Color3?, ink: Color3?): Fr
 	end
 	local frame = render(def, size, inksOf(accent, line), "Emblem")
 	frame:SetAttribute("EmblemId", id)
+	if color ~= nil then
+		frame:SetAttribute("EmblemTint", Color3.fromRGB(accent[1], accent[2], accent[3])) -- (for the plate a row lays under it: UI/Kit)
+	end
 	return frame
 end
 
@@ -1475,6 +1478,10 @@ do
 		["act.map"] = { c = { 120, 200, 160 }, ops = { L(4, 6, 9, 4), L(9, 4, 15, 6), L(15, 6, 20, 4), L(20, 4, 20, 18), L(20, 18, 15, 20), L(15, 20, 9, 18), L(9, 18, 4, 20), L(4, 20, 4, 6), L(9, 4, 9, 18, "m"), L(15, 6, 15, 20, "m"), B(12, 11, 3, 3, "a", true) } },
 		["act.leaf"] = { c = { 110, 200, 120 }, ops = { B(12.5, 11.5, 8, 16, "a", true, false, 45), L(8, 16, 17, 7, "k"), L(5, 19, 8, 16) } },
 		["act.tv"] = { c = { 110, 170, 255 }, ops = { B(12, 13.5, 11, 6.5, "d"), B(12, 13.5, 16, 11, "l", false, true), L(9, 4, 12, 8), L(15, 4, 12, 8), L(8, 20.5, 16, 20.5) } },
+		-- (Settings, everywhere: a cog. It was a television)
+		["act.cog"] = { c = { 110, 170, 255 }, ops = { B(12, 3.7, 3.4, 3.6, "l", false, false, 0), B(17.87, 6.131, 3.4, 3.6, "l", false, false, 45), B(20.3, 12, 3.4, 3.6, "l", false, false, 90), B(17.87, 17.87, 3.4, 3.6, "l", false, false, 135), B(12, 20.3, 3.4, 3.6, "l", false, false, 180), B(6.131, 17.87, 3.4, 3.6, "l", false, false, 225), B(3.7, 12, 3.4, 3.6, "l", false, false, 270), B(6.131, 6.131, 3.4, 3.6, "l", false, false, 315), B(12, 12, 14, 14, "l", true, true), B(12, 12, 5, 5, "a", true) } },
+		-- (the mod menu's tool: a wrench)
+		["act.tool"] = { c = { 110, 170, 255 }, ops = { L(6, 18, 14, 10, "l", "b"), L(14, 10, 14, 5.5, "l", "b"), L(14, 10, 18.5, 10, "l", "b"), B(5.6, 18.4, 4, 4, "l", true) } },
 		["act.mic"] = { c = { 214, 120, 255 }, ops = { B(12, 8.5, 6, 10, "a", true), L(12, 14.5, 12, 19), L(8, 20, 16, 20) } },
 		["act.pen"] = { c = { 110, 170, 255 }, ops = { L(6, 18, 16, 8, "a", "b"), L(16, 8, 19, 5, "l", "b"), L(4.5, 19.5, 6, 18), L(4, 21.5, 12, 21.5, "m") } },
 		["act.dumbbell"] = { c = { 214, 96, 88 }, ops = { L(7, 12, 17, 12, "l", "b"), B(6, 12, 3, 10, "a"), B(18, 12, 3, 10, "a"), B(3.5, 12, 2, 6, "l"), B(20.5, 12, 2, 6, "l") } },

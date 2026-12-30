@@ -5,7 +5,7 @@
 		one place     its picture and address, GO THERE, trouble, who is waiting, and four parts:
 		              THIS YEAR (the one decision), PEOPLE, ON SHOW (set spots), BUILDING
 		              (upgrade, rooms, another home, sell)
-		AUCTION       the Association's grand auction: one relic a year, at its hammer price
+		AUCTION       the Association's grand auction: one relic a year, at its price
 	In-game won only. The server does every check (server/HunterEstate: as..., pl...); this only asks.
 		PlacesUI.open(gui, call, toast?, view?, at?)   at = { id, call? } | { buy = id, home = tier? }
 		PlacesUI.close()      (the dot on HOME: life.estate.waiting)
@@ -300,7 +300,7 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 		Motion.attach(b, { sound = "tick" })
 		local pic = new("Frame", { Name = "Ground", BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, TILE - 46), ClipsDescendants = true, ZIndex = Z, Parent = b }, { Kit.corner(8) })
 		sky(pic)
-		show(pic, id, tier, if low then "far" else "lite", Z + 1, tileWide)
+		show(pic, id, tier, if low then "far" else "lite", Z + 1, if columns == 1 then (across - 8) / (TILE - 46) else tileWide)
 		new("TextLabel", { Name = "Name", BackgroundTransparency = 1, Position = UDim2.new(0, 10, 0, TILE - 42), Size = UDim2.new(1, -20, 0, 18), Text = name, FontFace = F.uiBold, TextSize = 13, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 2, Parent = b })
 		local state = if mine then (if r and r.shut then "Shut this year" elseif r and r.tiers > 1 then string.format("Yours, step %d of %d", r.tier, r.tiers) else "Yours") else cash(price)
 		new("TextLabel", { Name = "State", BackgroundTransparency = 1, Position = UDim2.new(0, 10, 0, TILE - 24), Size = UDim2.new(1, -20, 0, 16), Text = state, FontFace = F.uiMedium, TextSize = 12, TextColor3 = if mine then (if r and r.shut then C.crimsonHi else C.good) elseif (view.money or 0) >= price then C.money else C.faint, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 2, Parent = b })
@@ -335,7 +335,7 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 				if #p.calls > 0 then
 					table.insert(bits, if #p.calls == 1 then p.calls[1].who else #p.calls .. " people are waiting")
 				end
-				row({ name = "Wait_" .. id, title = p.name, sub = table.concat(bits, ". "), open = true, onClick = function()
+				row({ name = "Wait_" .. id, icon = "misc.bell", title = p.name, sub = table.concat(bits, ". "), open = true, onClick = function()
 					choose(id)
 				end })
 			end
@@ -372,9 +372,11 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 				return Property.LOTS[x][2] < Property.LOTS[y][2]
 			end)
 			section(block.street, block.district)
-			local host = new("Frame", { Name = "Lane_" .. b, BackgroundTransparency = 1, Size = UDim2.new(1, 8, 0, math.ceil(#ids / columns) * (TILE + 8) - 8), LayoutOrder = order(), ZIndex = Z, Parent = body })
+			-- (one alone takes the whole row: beside it there was a hole)
+			local n = if #ids == 1 then 1 else columns
+			local host = new("Frame", { Name = "Lane_" .. b, BackgroundTransparency = 1, Size = UDim2.new(1, 8, 0, math.ceil(#ids / n) * (TILE + 8) - 8), LayoutOrder = order(), ZIndex = Z, Parent = body })
 			for i, id in ids do
-				tile(host, id, i, columns)
+				tile(host, id, i, n)
 			end
 		end
 		section("All together")
@@ -466,29 +468,29 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 			local up = p.next and p.next.home
 			living(p.living, up and view.my.homes[up.tier] and view.my.homes[up.tier].living, if narrow then "Next: " else "Next home: ")
 			section("Rooms you can add")
-			for i, x in p.roomList do
-				local have = i <= (p.rooms or 0)
-				local line = row({ name = "Room_" .. i, title = x.name, sub = x.gives })
-				if have then
-					Kit.status(line, "Yours", "good")
-				elseif i == (p.rooms or 0) + 1 then
-					buttons({ { name = "AddRoom", text = "Add it for " .. cash(x.price), ok = (view.money or 0) >= x.price, sound = "confirm", onClick = function()
-						act("plRoom", nil)
-					end } })
+			-- (what your home can still get: a sign, what it gives, its price; the next one has the button)
+			local function steps(kind: string, list: any, have: number, signs: { string }, gives: any, press: any)
+				local cards = {}
+				for i, x in list do
+					local extra = gives and gives[i]
+					local mine, next_ = i <= have, i == have + 1
+					local can = (view.money or 0) >= x.price
+					table.insert(cards, {
+						id = i, icon = signs[i] or "act.house", tint = if mine then C.good elseif next_ then C.accent else nil, title = x.name, line = x.gives .. (if extra then " " .. extra else ""), dim = not mine and not next_,
+						tag = if mine then { "Yours", C.good } else nil, facts = if mine then nil else { { cash(x.price), if can or not next_ then C.money else C.crimsonHi } },
+						buttons = if next_ then { { press[1], press[2], "secondary", can, press[3] } } else nil,
+					})
 				end
+				Kit.deals(body, order(), cards, { name = kind .. "s", prefix = kind .. "_" })
 			end
+			steps("Room", p.roomList, p.rooms or 0, { "act.book", "act.tool", "tab.light" }, nil, { "Add it", function()
+				act("plRoom", nil)
+			end, "AddRoom" })
 			note("Your rooms move house with you.")
 			section("How it is done up")
-			for i, x in p.finishList or {} do
-				local line = row({ name = "Finish_" .. i, title = x.name, sub = x.gives .. " " .. ((p.finishGives or {})[i] or "") })
-				if i <= (p.finish or 0) then
-					Kit.status(line, "Yours", "good")
-				elseif i == (p.finish or 0) + 1 then
-					buttons({ { name = "AddFinish", text = "Do it up for " .. cash(x.price), ok = (view.money or 0) >= x.price, sound = "confirm", onClick = function()
-						act("plFinish", nil)
-					end } })
-				end
-			end
+			steps("Finish", p.finishList or {}, p.finish or 0, { "act.pen", "act.leaf", "act.trophy", "act.star" }, p.finishGives, { "Do it up", function()
+				act("plFinish", nil)
+			end, "AddFinish" })
 			if HomeTouches then
 				section("Its colors", "free")
 				looks(p.look or "own", p.home)
@@ -787,37 +789,42 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 	end
 
 	-- ── the auction ──
+	-- (a relic's sign: what it helps with, UI/Emblem)
+	local RELIC_ICON: { [string]: string } = { first_gate_crown = "act.trophy", kingmaker_seal = "act.medal", deep_heart = "act.heal", last_lantern = "act.star", skyglass_compass = "act.map", founders_ledger = "act.book", smith_king_hammer = "act.tool", sovereign_banner = "act.flag" }
 	local function auction()
-		note("Once a year the Association sells one relic from before the Gates. No bidding and no luck: pay the hammer price and it is yours. A new lot comes next year.")
-		local function lot(x: any, name: string, line: string, action: string, payload: any)
-			section(name, cash(x.price))
-			row({ name = "Lot", title = x.name, sub = x.gives })
-			if x.owned then
-				note("You own it.", C.good)
-				return
-			end
-			note(line)
-			if not x.ok then
-				note(if (view.age or 0) < 18 then "You have to be 18 to bid." else string.format("You have %s.", cash(view.money)), C.crimsonHi)
-			end
-			buttons({ { name = "Hammer", text = "Pay the hammer price", ok = x.ok == true, sound = "confirm", onClick = function()
-				act(action, payload)
-			end } })
+		note("One relic a year, and one piece of gear. No bidding: pay the price and it's yours.")
+		local kid = (view.age or 0) < 18
+		-- a lot as a card: its picture, what it does, its price, and why not when you can't
+		local function lot(x: any, heading: string, relic: boolean, action: string, payload: any)
+			section(heading, if relic then "Your family keeps it" else "Sold nowhere else")
+			local gap = (tonumber(x.price) or 0) - (tonumber(view.money) or 0)
+			local why = if x.owned or x.ok then nil elseif kid then "From age 18" elseif gap > 0 then "You need " .. cash(gap) .. " more" else nil
+			Kit.deals(body, order(), { {
+				id = x.id, title = x.name, line = x.gives, pic = 64, tint = C.money,
+				gear = if relic then nil else x.id, icon = if relic then RELIC_ICON[x.id] or "act.star" else nil,
+				facts = { if x.owned then { "YOURS", C.good } else { cash(x.price), C.money } }, state = why, stateColor = C.crimsonHi, ring = if x.owned then C.good else nil,
+				buttons = if x.owned or why then nil else { { "Buy", function()
+					act(action, payload)
+				end, "primary", x.ok == true, "Hammer" } },
+			} }, { name = "Lot", prefix = "Lot_", pic = 64, cols = 1 })
 		end
 		local a = view.auction
 		if a then
-			lot(a, "This year's relic", "No upkeep, and your heir keeps it.", "asRelic", { id = a.id })
+			lot(a, "This year's relic", true, "asRelic", { id = a.id })
 			if a.gear then
-				lot(a.gear, "This year's equipment", "Sold nowhere else.", "asLot", nil)
+				lot(a.gear, "This year's gear", false, "asLot", nil)
 			end
 		end
 		section("Your relics")
 		if #(view.relics or {}) == 0 then
-			Kit.empty(body, "The relics you win go here. They stay in the family.", order(), if a and not a.owned then { see = "Hammer" } else "gate", "record")
+			Kit.empty(body, "The relics you buy go here. They stay in the family.", order(), if a and a.ok then { see = "Hammer" } else "gate", "record")
+			return
 		end
+		local mine = {}
 		for _, r in view.relics or {} do
-			row({ name = "Relic", title = r.name, sub = r.gives })
+			table.insert(mine, { id = r.id, title = r.name, line = r.gives, icon = RELIC_ICON[r.id] or "act.star", tint = C.money })
 		end
+		Kit.deals(body, order(), mine, { name = "Relics", prefix = "Relic_", pic = 44 })
 	end
 
 	render = function()
@@ -825,7 +832,8 @@ function PlacesUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 			return -- (what is coming stands there)
 		end
 		clear()
-		m.sub.Text = string.format("You have %s. Your places cost %s a year and earn about %s.", cash(view.money), cash(view.upkeep), cash(view.income))
+		-- (nothing of your own yet: "0 million won in, 0 million won out" said nothing)
+		m.sub.Text = if (view.income or 0) == 0 and (view.upkeep or 0) == 0 then string.format("You have %s. A place of your own pays you every year.", cash(view.money)) else string.format("You have %s. Each year: %s in, %s out.", cash(view.money), cash(view.income), cash(view.upkeep))
 		if tab == "auction" then
 			auction()
 		elseif chosen then

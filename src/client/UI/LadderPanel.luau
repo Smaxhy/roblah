@@ -227,10 +227,6 @@ function LadderPanel.open(gui: Instance, opts: any?): any
 			para(body, "Your subclass leads to one of these " .. select(2, Cards.count(class)) .. ". You choose it in the Skill tree, from Hunter Level 12.", at + 2, T.text, 13)
 		end
 		Cards.draw(body, { class = class, chosen = v.sub, crowned = tier >= 3, narrow = narrow, z = Z + 3, order = at + 3 })
-		if not v.subName and v.licensed and o.onTree then
-			local holder = make("Frame", { Name = "ToTree", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 48), LayoutOrder = at + 4 }, body)
-			Kit.button(holder, "CHOOSE IN THE SKILL TREE", C.gold, o.onTree, { name = "ChooseCrown", primary = true, enabled = true, anchor = Vector2.new(0.5, 0.5), position = UDim2.fromScale(0.5, 0.5), size = UDim2.fromOffset(260, 44), z = Z + 4 })
-		end
 	end
 	-- (the thing only this one has: Hunter/Reign)
 	if v.reign and v.reign.now then
@@ -399,23 +395,33 @@ function LadderPanel.open(gui: Instance, opts: any?): any
 	-- the button
 	local foot = make("Frame", { Name = "Foot", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, M, 1, -12), Size = UDim2.new(1, -M * 2, 0, 44), ZIndex = Z + 2 }, frame)
 	local busy = false
-	Kit.button(foot, if v.ready then "UPGRADE TO " .. (v.nextMark or "") elseif not v.next and class then "ALL STEPS DONE" else "NOT READY YET", C.gold, function()
-		if busy or not v.ready then
-			return
-		end
-		busy = true
-		local res = call("hwUpTrial")
-		busy = false
-		if res and res.ok then
-			toast(res.toast or "The trial's card is waiting in your life.", C.gold)
-			LadderPanel.close()
-			if o.onTrial then
-				o.onTrial()
+	-- (always the next thing to do: the upgrade, the choice of a subclass, or the skills that are missing.
+	-- A gray NOT READY YET led nowhere)
+	local tree = if v.ready or not o.onTree or not v.licensed or not class then nil
+		elseif not v.subName then { "CHOOSE YOUR SUBCLASS", "ChooseCrown" }
+		elseif v.next and v.next <= (v.cap or 0) and (v.missing or 0) > 0 then { "LEARN SKILLS", "ToSkills" }
+		else nil
+	if tree then
+		Kit.button(foot, tree[1], C.gold, o.onTree, { name = tree[2], primary = true, enabled = true, anchor = Vector2.new(0.5, 0.5), position = UDim2.fromScale(0.5, 0.5), size = UDim2.fromScale(1, 1), textSize = 17, zIndex = Z + 3 })
+	else
+		Kit.button(foot, if v.ready then "UPGRADE TO " .. (v.nextMark or "") elseif not class then "NO CLASS YET" elseif not v.next then "ALL STEPS DONE" elseif v.next > (v.cap or 0) then "RANK UP FIRST" else "NOT READY YET", C.gold, function()
+			if busy or not v.ready then
+				return
 			end
-		else
-			toast((res and res.error) or "Try again.", C.warn)
-		end
-	end, { name = "Upgrade", primary = v.ready == true, enabled = v.ready == true, anchor = Vector2.new(0.5, 0.5), position = UDim2.fromScale(0.5, 0.5), size = UDim2.fromScale(1, 1), textSize = 17, zIndex = Z + 3 })
+			busy = true
+			local res = call("hwUpTrial")
+			busy = false
+			if res and res.ok then
+				toast(res.toast or "The trial's card is waiting in your life.", C.gold)
+				LadderPanel.close()
+				if o.onTrial then
+					o.onTrial()
+				end
+			else
+				toast((res and res.error) or "Try again.", C.warn)
+			end
+		end, { name = "Upgrade", primary = v.ready == true, enabled = v.ready == true, anchor = Vector2.new(0.5, 0.5), position = UDim2.fromScale(0.5, 0.5), size = UDim2.fromScale(1, 1), textSize = 17, zIndex = Z + 3 })
+	end
 
 	return current
 end
