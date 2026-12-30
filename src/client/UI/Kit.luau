@@ -2068,7 +2068,7 @@ Kit.PLACE = {
 	WorkBoards = "hunter_site", FriendsPlay = "cafe", Taxi = "train", GuildMaker = "hall", LadderPanel = "hunter_training", ProgressionPanel = "rooftop",
 	Journal = "library", LegacyBook = "library", HunterBoard = "studio", AuctionBoard = "hall", Market = "market",
 	PartySheet = "hunter_plaza", NpcProfile = "cafe", Association = "hall", GuildSheet = "hunter_training", HunterApp = "office",
-	RaidOptions = "hunter_site", Wardrobe = "hunter_training",
+	RaidOptions = "hunter_site", Wardrobe = "hunter_training", Stable = "hunter_riverside", OldCrowns = "hunter_plaza", WarDesk = "hunter_site",
 	-- (the life's own pages, by the word over them: UI/Sheets)
 	Job = "office", Gear = "hunter_training", Quests = "hunter_plaza", Friends = "cafe", Records = "library", Team = "hunter_site",
 	["Do this year"] = "street", Goals = "rooftop", Rankings = "studio", Store = "market", Shop = "market", Jeweller = "market", Duels = "hunter_training",

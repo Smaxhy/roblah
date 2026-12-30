@@ -167,7 +167,7 @@ function PartySheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		Kit.bar(bars, "Bond", m.bond or 0, 100, C.good, 2)
 		local terms = string.format("Takes %d%%", m.share or 0)
 		if (m.retainer or 0) > 0 then
-			terms ..= string.format(" and %d a year", m.retainer)
+			terms ..= " and " .. Format.money(m.retainer, { meta = { currency = currency } }) .. " a year"
 		end
 		if (m.unpaid or 0) > 0 then
 			terms ..= "  ·  Unpaid"
