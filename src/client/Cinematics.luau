@@ -1231,6 +1231,12 @@ local function isSkip(input: any, gp: boolean): boolean
 	return false
 end
 Cinematics.isSkip = isSkip
+-- A FILM THAT COMES WHILE YOU ARE WALKING OR FIGHTING (an island's act, the Monarch's duel, the great films) isn't
+-- ended by the next step or blow, which is what happened to all of them: only by Enter, a pad's B or Start, or SKIP
+local function meant(input: any): boolean
+	local kc = input.KeyCode
+	return kc == Enum.KeyCode.Return or kc == Enum.KeyCode.KeypadEnter or kc == Enum.KeyCode.ButtonB or kc == Enum.KeyCode.ButtonStart
+end
 
 -- ── the player ─────────────────────────────────────────────────────────────────────────
 local back: any = nil -- the camera easing back to the player
@@ -1279,11 +1285,8 @@ local function listen()
 		skipConn = UserInputService.InputBegan:Connect(function(input, gp)
 			if cur and cur.t >= (cur.plan.grace or GRACE) and isSkip(input, gp == true) then
 				-- (a card-only one leaves you playing: only Enter, or a pad's B or Start, puts it away)
-				if cur.plan.screenOnly then
-					local kc = input.KeyCode
-					if kc ~= Enum.KeyCode.Return and kc ~= Enum.KeyCode.ButtonB and kc ~= Enum.KeyCode.ButtonStart then
-						return
-					end
+				if (cur.plan.screenOnly or cur.plan.calm) and not meant(input) then
+					return
 				end
 				Cinematics.skip(true)
 			end
@@ -1331,10 +1334,10 @@ local function own()
 	pcall(function() require(script.Parent:FindFirstChild("PostFx") :: any).cutscene(true) end) -- (v-boost) the PC tier's picture
 end
 -- the skip hint, and where: on a phone up in the top bar, for the bottom corner is Roblox's own JUMP button
-function Cinematics.sayHow(u: any, kind: string?)
+function Cinematics.sayHow(u: any, kind: string?, calm: boolean?)
 	kind = kind or inputKind()
 	local up = kind == "touch"
-	u.hint.Text = ({ keys = "any key", pad = "B or Start", touch = "tap" })[kind] or "any key"
+	u.hint.Text = ({ keys = if calm then "Enter" else "any key", pad = "B or Start", touch = if calm then "" else "tap" })[kind] or "Enter"
 	u.skip.AnchorPoint, u.hint.AnchorPoint = Vector2.new(1, if up then 0 else 1), Vector2.new(1, if up then 0 else 1)
 	u.skip.Position = if up then UDim2.new(1, -18, 0, 3) else UDim2.new(1, -18, 1, -6)
 	u.hint.Position = if up then UDim2.new(1, -92, 0, 14) else UDim2.new(1, -92, 1, -17)
@@ -1478,6 +1481,9 @@ local function start(item: any): boolean
 		if back then
 			back = nil
 		end
+	end
+	if plan.calm and ui then
+		Cinematics.sayHow(ui, nil, true)
 	end
 	met[metKey(d)] = true
 	cur = { plan = plan, data = d, kind = kind, hp = if S.hum then S.hum.Health else nil, t = 0, nextCue = 1, folder = folder, char = S.char, camStart = S.cam, started = clock() }
@@ -1659,7 +1665,7 @@ function Cinematics.step(dt: number)
 		if not plan.screenOnly and cur.hp and cur.kind ~= "gateFailed" then
 			local _, _, hum = me()
 			local hp = if hum then hum.Health else cur.hp
-			if hp < cur.hp - 0.5 then
+			if hp < cur.hp - (if plan.calm and hum then hum.MaxHealth * 0.25 else 0.5) then
 				finish(true)
 				return
 			end
@@ -1758,8 +1764,8 @@ function Cinematics.step(dt: number)
 		if back.t >= back.d then
 			back = nil
 		end
-	elseif #anims == 0 then
-		unbind()
+	elseif #anims == 0 and not Cinematics.waiting then
+		unbind() -- (a film that waits for its place goes on with these frames)
 	end
 end
 -- every frame, before Roblox's camera: the ease back is taken off, so Roblox's camera carries on
@@ -1844,6 +1850,58 @@ local function quietly(d: any)
 	pcall(card, quiet)
 end
 
+-- black, with the name of the act on it, till the place of a film is here (client/FilmPlace). Then the film; and
+-- where it never comes, what comes without one: its name
+function Cinematics.waitFor(d: any, Place: any)
+	local t0 = clock()
+	Cinematics.waiting = true
+	own()
+	fadeTo(BLACK, 0.3)
+	local word: any = nil
+	if ui then
+		word = Instance.new("TextLabel")
+		word.Name = "FilmWait"
+		word.AnchorPoint, word.Position, word.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.new(1, -40, 0, 40)
+		word.BackgroundTransparency, word.TextTransparency = 1, 1
+		word.FontFace, word.TextSize, word.TextColor3 = ui.skip.FontFace, 22, GREY
+		word.Text = tostring(d.kicker or d.title or "")
+		word.ZIndex = 12
+		word.Parent = ui.gui
+		anim(0.6, function(k)
+			word.TextTransparency = 1 - k
+		end)
+	end
+	task.spawn(function()
+		local ok, what = false, nil
+		repeat
+			task.wait(0.2)
+			ok, what = Place.ready(d, clock())
+		until ok or clock() - t0 > Place.WAIT or not owned
+		if not ok then
+			warn(string.format("[Cinematics] %s, %s: %s isn't here after %.0f s", tostring(d.story), tostring(d.film), tostring(what), clock() - t0))
+		end
+		if word then
+			word:Destroy()
+		end
+		local veil = ui and ui.flashState
+		Cinematics.waiting = false
+		Cinematics.play(d)
+		-- (a film that opens with a fade of its own takes the black over; else it lifts here)
+		if veil and ui.flashState == veil and veil.alpha > 0.01 then
+			local from = veil.alpha
+			anim(0.35, function(k)
+				if ui.flashState == veil then
+					veil.alpha = from * (1 - k)
+					ui.flash.BackgroundTransparency = 1 - veil.alpha
+				end
+			end)
+		end
+		if owned and not cur then
+			handBackNow()
+		end
+	end)
+end
+
 local Voted: (any) -> (boolean, string)
 -- THE ENTRY: a cutscene the server (or this client) calls for
 local ISLE_FILMS: { [string]: string } = { jeju = "JejuFilm", kettlehorn = "KettlehornFilm" } -- (the first island's: SaltwindFilm)
@@ -1908,6 +1966,15 @@ function Cinematics.play(data: any): (boolean, string)
 	-- (living the life, not walking: the camera is the app's backdrop, not ours to take)
 	if cfg.walking and not cfg.walking() then
 		return false, "not walking"
+	end
+	-- (an island's film: its place may still be on its way to this device. Behind black, till it is here)
+	if d.kind == "islandFilm" and mode == "full" and not d._card and not d._here and not (d.long and d.great and not d._own) then
+		local Place = mod("FilmPlace")
+		if Place and not Place.ready(d, clock()) then
+			d._here = true
+			Cinematics.waitFor(d, Place)
+			return true, "waiting for its place"
+		end
 	end
 	-- (d.long: the server waits until everybody has seen theirs. d.great: who has never seen how this island came to be
 	-- sees the great film of it, client/Films, before its words; where that can't be played it is the short one)
@@ -2132,8 +2199,8 @@ function Cinematics.watchdog(dt: number)
 		return
 	end
 	guard.backAge = 0
-	if filming then
-		return -- (client/Films has the camera, and gives everything back itself)
+	if filming or Cinematics.waiting then
+		return -- (client/Films has the camera, or a film waits for its place: they give everything back themselves)
 	end
 	if owned then
 		saved("nothing was playing but the camera was still taken")
@@ -2200,7 +2267,7 @@ function Cinematics.film(name: string): boolean
 		freeze()
 		local t0: number?, skipped = nil, false
 		conn = UserInputService.InputBegan:Connect(function(input, gp)
-			if t0 and clock() - t0 > 2 and isSkip(input, gp == true) then
+			if t0 and clock() - t0 > 2 and isSkip(input, gp == true) and meant(input) then
 				blockUntil = clock() + 0.3
 				skipped = true
 				Films.stop()
@@ -2216,7 +2283,7 @@ function Cinematics.film(name: string): boolean
 				Sound.open(name, 20)
 				if ensureUi() then
 					ui.gui.Enabled = true
-					Cinematics.sayHow(ui)
+					Cinematics.sayHow(ui, nil, true)
 					ui.skip.TextTransparency, ui.hint.TextTransparency = 0.35, 0.35
 					task.delay(5, function()
 						if filming then
@@ -2244,15 +2311,15 @@ function Cinematics.film(name: string): boolean
 end
 -- one that has the camera is playing (a card-only one leaves the camera and the controls alone)
 function Cinematics.active(): boolean
-	return filming or (cur ~= nil and not cur.plan.screenOnly)
+	return filming or Cinematics.waiting == true or (cur ~= nil and not cur.plan.screenOnly)
 end
 -- anything at all is on (a card-only one too)
 function Cinematics.showing(): boolean
-	return filming or cur ~= nil
+	return filming or Cinematics.waiting == true or cur ~= nil
 end
 -- the fight's controls are held while one plays (and for a moment after a key skipped it)
 function Cinematics.blocking(): boolean
-	return filming or (cur ~= nil and not cur.plan.screenOnly) or clock() < blockUntil
+	return filming or Cinematics.waiting == true or (cur ~= nil and not cur.plan.screenOnly) or clock() < blockUntil
 end
 function Cinematics.current(): any
 	return cur and { kind = cur.kind, t = cur.t, length = cur.plan.length, eye = cur.eye, at = cur.at, fov = cur.fov, data = cur.data, screenOnly = cur.plan.screenOnly == true }
@@ -3598,7 +3665,7 @@ end
 DIRECT.islandFilm = function(d, S, P)
 	local spec = { style = "banner", rank = rankOf(d.rank or 6), color = rankColor(rankOf(d.rank or 6), false), kicker = d.kicker, title = d.title, sub = d.sub, hold = 1.7 }
 	P.cardSpec = spec
-	P.grace = 1.5 -- (some begin in the middle of a fight: whoever is still striking doesn't leave it by that)
+	P.calm = true
 	if not d._card and acted(d.film, d, S, P, spec, ISLE_FILMS[d.story] or "SaltwindFilm") then
 		P.staging = d.film
 		return
@@ -3613,7 +3680,7 @@ end
 DIRECT.monarchDuel = function(d, S, P)
 	local spec = { style = "slam", rank = rankOf(d.rank or 5), color = rankColor(rankOf(d.rank or 5), false), kicker = d.kicker, title = d.title, sub = d.sub, hold = 2 }
 	P.cardSpec = spec
-	P.grace = 1.5 -- (whoever is still striking as it starts doesn't leave it by that)
+	P.calm = true
 	if not acted("film", d, S, P, spec, "Invasion/Duel") then
 		P:screen(2)
 		P:at(0, function()
