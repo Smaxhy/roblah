@@ -20,6 +20,7 @@
 	  9. every boss there is has a way in; twelve or more are used; an S-rank's, a trial's own
 	 10. a party's skip is a vote, and the server's word ends it
 	 11. a boss whose shape comes while its scene runs is gone, or stone, as the rest of it is
+	 12. the last blow's camera is never inside a boss, however wide, whatever stands beside it
 ]]
 local process = require("@lune/process")
 local Stage = require("./stage_env")
@@ -90,6 +91,7 @@ place.Parent = env.workspace
 local SIZE, TALL = 150, 70
 -- (a room with two levels: from this z on the floor is HIGH up, and you stand on it)
 local terrace, HIGH = nil, 6
+local pillars: { { number } } = {}
 local lamps = {}
 for i = 1, 8 do
 	local a = i / 8 * math.pi * 2
@@ -129,6 +131,22 @@ local function cast(from, dir)
 		face(V(0, 0, 1), terrace, function(p)
 			return p.Y <= HIGH
 		end)
+	end
+	-- (pillars: { x, z, half as wide })
+	for _, c in pillars do
+		local lo, hi = 0, 1
+		for _, ax in { { from.X - c[1], dir.X }, { from.Z - c[2], dir.Z } } do
+			local o, w = ax[1], ax[2]
+			if math.abs(w) < 1e-6 then
+				hi = if math.abs(o) > c[3] then -1 else hi
+			else
+				local k1, k2 = (-c[3] - o) / w, (c[3] - o) / w
+				lo, hi = math.max(lo, math.min(k1, k2)), math.min(hi, math.max(k1, k2))
+			end
+		end
+		if hi >= lo and lo > 0 and (not best or lo < best) then
+			best = lo
+		end
 	end
 	plane(V(0, 1, 0), TALL)
 	for _, s in { -1, 1 } do
@@ -831,6 +849,128 @@ if not next(only) or only.last then
 		end, true)
 	end
 	beat("last blow by somebody who isn't here", "hollow_king", { kind = "lastBlow", killer = 77, who = "Somebody", hold = Ent.FALL }, nil, true)
+end
+-- 12: NO LENS INSIDE IT. The last blow's camera is worked out from how wide a boss is; one with six wings, a shield as
+-- tall as a door and a pillar at its back had it start inside the shield. So: the widest there are, each class's own
+-- shots, in the open and with a pillar on either side, and no picture is taken from inside a piece of it, or with a
+-- piece of it right before the glass
+if not next(only) or only.lens then
+	local wide = {}
+	for bossId, s in Scenes.bosses do
+		setUp(bossId)
+		local lo, hi = V(1, 1, 1) * math.huge, V(1, 1, 1) * -math.huge
+		for _, q in boss.model:GetDescendants() do
+			if q:IsA("BasePart") and q.Name ~= "HumanoidRootPart" then
+				local p, r = q.CFrame.Position, q.Size.Magnitude * 0.3
+				lo, hi = lo:Min(p - V(r, r, r)), hi:Max(p + V(r, r, r))
+			end
+		end
+		local size = hi - lo
+		table.insert(wide, { bossId, math.max(size.X, size.Z), size.Y })
+	end
+	table.sort(wide, function(x, y)
+		return if x[2] == y[2] then x[1] < y[1] else x[2] > y[2]
+	end)
+	local w = 0
+	local list = { "trial_boss_1", wide[1][1], wide[2][1], wide[math.floor(#wide / 2)][1] }
+	local function through(q, from, dir): number?
+		local o, w = q.CFrame:PointToObjectSpace(from), q.CFrame:VectorToObjectSpace(dir)
+		local h = q.Size * 0.5
+		local lo, hi = 0, 1
+		for _, ax in { { o.X, w.X, h.X }, { o.Y, w.Y, h.Y }, { o.Z, w.Z, h.Z } } do
+			if math.abs(ax[2]) < 1e-6 then
+				hi = if math.abs(ax[1]) > ax[3] then -1 else hi
+			else
+				local k1, k2 = (-ax[3] - ax[1]) / ax[2], (ax[3] - ax[1]) / ax[2]
+				lo, hi = math.max(lo, math.min(k1, k2)), math.min(hi, math.max(k1, k2))
+			end
+		end
+		return if hi >= lo then lo else nil
+	end
+	for _, who in list do
+		for _, cls in { "fighter", "mage", "assassin", "tanker", "ranger", "healer" } do
+			-- (lens one: only what the film had; lens <boss> <class>: only those)
+			if (only.one and not (who == "trial_boss_1" and cls == "mage")) or (only.boss and not (only[who] and only[cls])) then
+				continue
+			end
+			for _, room in { "open", "a pillar on either side", "a rock through it", "a wall behind you" } do
+				setUp(who)
+				me.model:SetAttribute("Class", cls)
+				table.clear(pillars)
+				if who == "trial_boss_1" then
+					-- (as the great ones stand in a Gate: wings wider than it is tall, and a shield like a door held out before it)
+					local at, up = boss.root.CFrame, scene.tall
+					for _, w in { { V(1.4, up * 0.7, up * 0.36), V(up * 0.24, up * 0.08, -up * 0.3) }, { V(up * 0.8, up * 0.5, 1.2), V(up * 0.6, up * 0.3, up * 0.12) }, { V(up * 0.8, up * 0.5, 1.2), V(-up * 0.6, up * 0.3, up * 0.12) } } do
+						local q = roblox.Instance.new("Part")
+						q.Name, q.Size, q.CFrame, q.Anchored = "Wing", w[1], at * CF.new(w[2]), true
+						q.Parent = boss.model
+					end
+				end
+				w = 0
+				for _, x in wide do
+					w = if x[1] == who then x[2] * 0.5 else w
+				end
+				w = if who == "trial_boss_1" then scene.tall else w
+				-- (right where the low shot comes from: between it and where that lens would stand)
+				local far = math.min(math.max(w, 1), scene.tall * 1.1)
+				if room == "a pillar on either side" then
+					local x, z = (far * 0.4 + 2) * 0.8, -20 + (far + 3.5) * 0.8
+					pillars[1], pillars[2] = { x, z, 2 }, { -x, z, 2 }
+				elseif room == "a rock through it" then
+					-- (a spike of stone somebody's power left standing where it is: the film had this one)
+					pillars[1], pillars[2] = { 2.4, -14.4, 2 }, { -2.4, -14.4, 2 }
+				elseif room == "a wall behind you" then
+					pillars[1] = { 0, me.root.CFrame.Position.Z + 64, 60 }
+				end
+				local ok = Cine.play(data({ kind = "lastBlow", killer = player.UserId, who = "Tester", hold = Ent.FALL }))
+				local t, bad, first, frames, last, jumps = 0, 0, nil, 0, nil, 0
+				-- (its blocks, also while they are out of sight for its shape, which isn't here: that lies where they are)
+				local function there(q): boolean
+					return math.min(q.Transparency, tonumber(q:GetAttribute("MKShown")) or 1) < 0.9
+				end
+				local skin = {}
+				for _, q in boss.model:GetDescendants() do
+					if q:IsA("BasePart") and there(q) and q.Size.Magnitude > 1 then
+						table.insert(skin, q)
+					end
+				end
+				while ok and Cine.showing() and t < Ent.FALL - 0.8 do
+					step(1 / 30)
+					t += 1 / 30
+					frames += 1
+					local c = cam.CFrame
+					local half = math.tan(math.rad(cam.FieldOfView) * 0.5)
+					local worst, name = 0, nil
+					for _, q in skin do
+						if there(q) then
+							if through(q, c.Position, V(0, 0.001, 0)) then
+								worst, name = 9, q.Name
+								break
+							end
+						end
+					end
+					if worst < 9 then
+						for _, at in { { 0, 0 }, { 0.6, 0.5 }, { -0.6, 0.5 }, { 0.6, -0.5 }, { -0.6, -0.5 } } do
+							local dir = (c.LookVector + c.RightVector * (at[1] * half * 1.6) + c.UpVector * (at[2] * half)).Unit * 3
+							for _, q in skin do
+								if there(q) and through(q, c.Position, dir) then
+									-- (the middle of the picture counts double)
+									worst, name = worst + (if at[1] == 0 then 2 else 1), q.Name
+									break
+								end
+							end
+						end
+					end
+					if worst >= 3 then
+						bad += 1
+						first = first or string.format("%.2f s, %s%s", t, if worst >= 9 then "inside " else "right before ", tostring(name))
+					end
+				end
+				check(ok and frames > 20 and bad == 0, string.format("%s's last blow on %s, %s: never from inside it", cls, who, room), string.format("%d of %d pictures, first at %s", bad, frames, tostring(first)))
+			end
+		end
+	end
+	table.clear(pillars)
 end
 -- ── the numbers that stand in the last fight's scenes (client/EndScenes; made by client/MeasureLook) ──
 -- a word in the air is no part of any picture we can draw here, so it is counted: it is there while its scene runs, it says

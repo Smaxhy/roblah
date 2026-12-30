@@ -1158,7 +1158,7 @@ function HunterLive.start(opts: any?)
 			local t=if type(d.surge)=="table" and (d.surge.spent or d.surge.name or d.surge.first) then d.surge else nil
 			if HunterLive.hud and (t or d.walk==false or d.dungeon==false) then
 				if t and HunterLive.walking then
-					HunterLive.hud:setNote(t.spent or (if t.name then "Bonus: "..t.name else t.first.." landed. Next move: bonus"), t.seconds or 2, if t.first then C.text else Theme.tint.gold)
+					HunterLive.hud:setNote(t.spent or (if t.name then "Bonus: "..t.name elseif HunterLive.hud.touch then "Next move: bonus" else t.first.." landed. Next move: bonus"), t.seconds or 2, if t.first then C.text else Theme.tint.gold)
 				else
 					HunterLive.hud:setNote(nil)
 				end
@@ -3175,9 +3175,9 @@ function HunterLive.start(opts: any?)
     end
     function COMBAT_FX.bossPhase(d: any)
 		local phase = tonumber(d.phase) or 0
-		if lastPhase.phase ~= phase or os.clock() - lastPhase.at > 2 then
+		if d.enraged or lastPhase.phase ~= phase or os.clock() - lastPhase.at > 2 then
 			lastPhase.phase, lastPhase.at = phase, os.clock()
-			Notices.fight({ rank = 3, title = string.format("PHASE %d", phase), sub = d.line or d.name, color = K.danger, hold = 2 })
+			Notices.fight({ rank = 3, title = if d.enraged then "ENRAGED!" else string.format("PHASE %d", phase), sub = d.line or d.name, color = K.danger, hold = 2 })
 			-- (vfx) an impact frame, a red burst and pillar at the boss, a wave across the floor
 			local boss = CombatFx.findModel("Boss")
 			local broot = boss and (boss :: any).PrimaryPart
