@@ -257,8 +257,19 @@ do
 	local spend = Abilities.byId[ch:GetAttribute("AbilityIdR") or ""]
 	if spend and Kit.jobOf(spend) == "spend" then
 		ch:SetAttribute("x", nil)
-		local plain = cast("R", function() end)
-		local marked, paid = cast("R", function(m)
+		-- (crits are left out: where every blow of a cast was one, it is cast again)
+		local function plainly(set: (any) -> ()): (number, boolean)
+			local top, combo = cast("R", set)
+			for _ = 1, 5 do
+				if top > 0 then
+					break
+				end
+				top, combo = cast("R", set)
+			end
+			return top, combo
+		end
+		local plain = plainly(function() end)
+		local marked, paid = plainly(function(m)
 			m.exposedUntil, m.exposeMult = env.now() + 30, 1.0001
 		end)
 		check(paid and marked > plain * 1.12, string.format("%s on a marked foe: %d, against %d", spend.name, marked, plain))
