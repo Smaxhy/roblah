@@ -3611,7 +3611,7 @@ local STATES = {
 		run = function(h)
 			if h.device.touch then
 				progress(h, "sky")
-				h.assert(h.press("Chart"), "no CHART on the star's card")
+				h.assert(h.press("ShowNext"), "no LEARN for the star picked for you")
 				h.wait(0.3)
 			else
 				progress(h, "sky", "pad")
