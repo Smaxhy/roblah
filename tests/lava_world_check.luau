@@ -291,6 +291,24 @@ do
 	root:SetAttribute("Moved_kettle", string.format("%.3f %.3f %.3f %.2f", 1, -1, now, 2))
 	run(3)
 	check(lake() < K.rest + 0.4 and lake() >= K.low - 0.1, "and sinks away again", lake())
+	-- a stone that has risen between you and the camera is seen through, and no other one is
+	local spot, eye = Rules.HEXES[14], Rules.HEXES[5]
+	local was = lp.Character
+	lp.Character = { FindFirstChild = function()
+		return { CFrame = roblox.CFrame.new(origin + V3.new(spot.x, Rules.HEX.floor + 3, spot.z)) }
+	end }
+	local behind = origin + V3.new(eye.x, Rules.HEX.floor + 7, eye.z)
+	check(next(World.before(behind)) == nil, "over the low stones the camera sees you")
+	root:SetAttribute("Hex_9", string.format("%.2f %.2f %.3f 1", Rules.HEX.floor, Rules.HEX.up + 4, now - 5))
+	root:SetAttribute("Hex_10", string.format("%.2f %.2f %.3f 1", Rules.HEX.floor, Rules.HEX.up + 4, now - 5))
+	local seen, n = World.before(behind), 0
+	for _ in seen do
+		n += 1
+	end
+	check((seen[9] or seen[10]) and n <= 2, "a stone between you and the camera is seen through, no other one", n)
+	root:SetAttribute("Hex_9", nil)
+	root:SetAttribute("Hex_10", nil)
+	lp.Character = was
 end
 -- what happens to you, and to everybody
 do

@@ -102,8 +102,8 @@ window.Fx = class {
       const near = Math.min(1, (far - .7) / 2.5);
       out.push({ tex: d.tex, uv: p.uv, d: far - z, v, c: [...shade(d, C(d.color, k)), Math.min(1, a) * near], e: d.emission, book: d.book, k, soft: size, who: p.def });
     }
-    const ribbon = (tex, pts, e, who) => { // pts: { a, b (its two sides), u, c }
-      for (let i = 0; i + 1 < pts.length; i++) { const p = pts[i], q = pts[i + 1]; if (q.cut) continue; const m = [0, 1, 2].map(k => (p.a[k] + p.b[k] + q.a[k] + q.b[k]) / 4 - cp[k]); out.push({ tex, d: len(m) - (p.z || 0), v: [...p.a, ...p.b, ...q.b, ...q.a], uv: [p.u, 0, p.u, 1, q.u, 1, q.u, 0], c: p.c, c2: q.c, e, strip: 1, who }); }
+    const ribbon = (tex, pts, e, who, one) => { // pts: { a, b (its two sides), u, c }
+      for (let i = 0; i + 1 < pts.length; i++) { const p = pts[i], q = pts[i + 1]; if (q.cut) continue; const m = [0, 1, 2].map(k => (p.a[k] + p.b[k] + q.a[k] + q.b[k]) / 4 - cp[k]); out.push({ tex, d: len(m) - (p.z || 0), v: [...p.a, ...p.b, ...q.b, ...q.a], uv: one ? [p.u, 0, p.u, 1, q.u, 1, q.u, 0].map((x, k) => k % 2 ? one[1] + (one[5] - one[1]) * x : one[0] + (one[2] - one[0]) * x) : [p.u, 0, p.u, 1, q.u, 1, q.u, 0], c: p.c, c2: q.c, e, strip: 1, who }); }
     };
     for (const [key, def, A, B] of this.beams || []) {
       const d = this.defs[def]; if (!d) continue; const p0 = A.slice(0, 3), p3 = B.slice(0, 3);
@@ -119,7 +119,9 @@ window.Fx = class {
         const o = p.map((x, q) => x + to[q] * zk), u = d.mode === 'Stretch' ? t * d.len - roll : l / Math.max(.01, d.len) - roll;
         pts.push({ a: o.map((x, q) => x - S[q]), b: o.map((x, q) => x + S[q]), u, z: d.z, c: [...shade(d, C(d.color, t)), Math.max(0, 1 - N(d.clear, t, 0))] });
       }
-      ribbon(d.tex, pts, d.emission, def);
+      // (a puff of smoke or fire laid on a beam: one picture of the sheet, each beam its own)
+      const still = d.mode === 'Stretch' && !d.speed && d.len === 1, h = [...String(key)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7) / 9973;
+      ribbon(d.tex, pts, d.emission, def, still && this.constructor.cell(d.tex, h));
     }
     for (const k in this.trails) {
       const s = this.trails[k], d = s.d; if (!d) continue; const pts = [];
