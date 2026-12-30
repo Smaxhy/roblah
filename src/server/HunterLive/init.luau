@@ -5830,6 +5830,7 @@ function HunterLive.install(S)
 			rise = if Up then Up.rise(session) else 0,
 			moment = (dmgBuffOf(player) - 1) + (pas.dmg - 1) + (cs.moment or 0) + (if Up then (Up.formOf(session) or 1) - 1 else 0) + Strings.flow(st, now) * Strings.FLOW.each + (pass.moment or 0) + PW.traits.moment(player, life),
 		}) * weakened.of(player)
+		w.blowBase = base -- (what one of their plain blows is worth right now: HunterLive/Arch's wings)
 		local mult = if plunge then 2.2 else move.mult * (if move.path == "LLLL" then 1+.08*math.max(0,cs.chain-4) else 1)
 		-- the weapon's element and power colour and size its swing and its impacts (client/WeaponFx)
         local ranged,arrow=false,false
