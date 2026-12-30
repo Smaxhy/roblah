@@ -120,6 +120,13 @@ local function bodyOf(part: any): Instance?
 	end
 	return nil
 end
+-- (as Roblox's own camera counts it: what this device doesn't show, a server's block under a shaped skin, is no wall)
+local function through(part: any): boolean
+	local ok, own = pcall(function()
+		return part.LocalTransparencyModifier
+	end)
+	return 1 - (1 - part.Transparency) * (1 - (if ok and type(own) == "number" then own else 0)) >= 0.25
+end
 local function cast(from: Vector3, dir: Vector3, ignore: { Instance }?, seen: boolean?): number?
 	if opts.cast then
 		local ok, d = pcall(opts.cast, from, dir)
@@ -133,7 +140,7 @@ local function cast(from: Vector3, dir: Vector3, ignore: { Instance }?, seen: bo
 		end
 		local okB, past = pcall(function()
 			local part = hit.Instance
-			return bodyOf(part) or (if seen and part.Transparency >= 0.25 then part else nil)
+			return bodyOf(part) or (if seen and through(part) then part else nil)
 		end)
 		if not (okB and past) then
 			return (hit.Position - from).Magnitude

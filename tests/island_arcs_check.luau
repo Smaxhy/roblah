@@ -53,18 +53,18 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 				end
 			end
 		end
-		check(per.saltwind == 48 and per.jeju == 48, "one arc every six and a quarter hours: 48 of each in 25 days", (per.saltwind or 0) .. " / " .. (per.jeju or 0))
+		check(per.saltwind == 32 and per.jeju == 32 and per.kettlehorn == 32, "one arc every six and a quarter hours: 32 of each in 25 days", (per.saltwind or 0) .. " / " .. (per.jeju or 0) .. " / " .. (per.kettlehorn or 0))
 		local turns, hours = true, {}
 		for i, s in list do
-			turns = turns and (i == 1 or s.arc ~= list[i - 1].arc)
+			turns = turns and (i == 1 or s.arc ~= list[i - 1].arc) and (i < 3 or s.arc ~= list[i - 2].arc)
 			hours[s.arc .. math.floor(s.t0 % 86400 / 3600)] = true
 		end
 		local kinds = 0
 		for _ in hours do
 			kinds += 1
 		end
-		check(turns and close == 6.25 * 3600, "the two take turns, each about every twelve hours", close / 3600)
-		check(kinds == 48, "the times move on an hour a day: in 25 days each island has come at every hour of the day", kinds)
+		check(turns and close == 6.25 * 3600, "the three take turns, each about every nineteen hours", close / 3600)
+		check(kinds == 72, "the times move on an hour a day: in 25 days each island has come at every hour of the day", kinds)
 		-- (any day, whatever the hours a player keeps: a six-hour evening has one, and it isn't always the same island)
 		local evenings, which = 0, {}
 		for day = 0, 23 do
@@ -75,8 +75,8 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 				end
 			end
 		end
-		check(evenings == 24 and which.saltwind >= 8 and which.jeju >= 8, "every evening of six hours has one, both islands among them", evenings .. ": " .. (which.saltwind or 0) .. " / " .. (which.jeju or 0))
-		check(tight == 0, string.format("never both at once: at least %.0f hours between two arcs", close / 3600))
+		check(evenings == 24 and which.saltwind >= 6 and which.jeju >= 6 and (which.kettlehorn or 0) >= 6, "every evening of six hours has one, all three islands among them", evenings .. ": " .. (which.saltwind or 0) .. " / " .. (which.jeju or 0) .. " / " .. (which.kettlehorn or 0))
+		check(tight == 0, string.format("never two at once: at least %.0f hours between two arcs", close / 3600))
 		local same = true
 		for k = 0, 400 do
 			local at = from + k * 24007
@@ -101,7 +101,7 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 				far = math.max(far, D.nextOf(id, at) - at)
 			end
 		end
-		check(far <= 12.5 * 3600, "the next crossing to an island is never more than twelve and a half hours off", far / 3600)
+		check(far <= 18.75 * 3600, "the next crossing to an island is never more than nineteen hours off", far / 3600)
 		local own = D.at(from, { slots = { { "Tue", 19, 0, "jeju" } } }).next
 		check(own.arc == "jeju" and string.find(D.dayWords(own.t0), "Tuesday 19:00", 1, true) == 1, "Config can still give a weekly list instead")
 		-- what a week of it comes to: a prepared crew of twelve on ten arcs, 45% of them won
@@ -114,7 +114,7 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 			return n / 12
 		end
 		local found = 4.5 * share(I.weapon)
-		local mats = (4.5 * share(I.material) + 5.5 * (I.lost[1] + I.lost[2]) / 2 + 10 * I.chest) / 2
+		local mats = (4.5 * share(I.material) + 5.5 * (I.lost[1] + I.lost[2]) / 2 + 10 * I.chest) / #D.ORDER
 		check(found > 0.3 and found < 0.7 and mats > 8 and mats < 15, string.format("a week of ten arcs: %.2f island weapons found, %.0f of each island's material (14 make a weapon)", found, mats))
 	end
 
@@ -123,7 +123,7 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 	end
 	local function islandParts(): number
 		local n = 0
-		for _, name in { "Island_saltwind", "Island_jeju" } do
+		for _, name in { "Island_saltwind", "Island_jeju", "Island_kettlehorn" } do
 			for _, m in t.named(name) do
 				n += #m:GetDescendants()
 			end
@@ -134,9 +134,9 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 	print("2. closed, by every route")
 	-- (Jeju's day boats sail between the arcs: tests/island_day_check. Without them it is as shut as Saltwind)
 	local dayBoats = R.day
-	check(dayBoats ~= nil and dayBoats.open("jeju") and not dayBoats.open("saltwind"), "on a quiet day only Jeju has day boats")
+	check(dayBoats ~= nil and dayBoats.open("jeju") and not dayBoats.open("saltwind"), "on a quiet day Jeju has day boats and Saltwind has none")
 	R.day = nil
-	check(islandParts() == 0 and #t.named("CraterLake") == 0 and #t.named("SaltBank") == 0, "neither island exists: not a part of them in the world")
+	check(islandParts() == 0 and #t.named("CraterLake") == 0 and #t.named("SaltBank") == 0, "no island exists: not a part of them in the world")
 	local listed = {}
 	for _, c in hana.call("hwWorldTravel", { list = true }).travel.cities do
 		if c.id == "saltwind" or c.id == "jeju" then

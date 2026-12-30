@@ -88,7 +88,7 @@ Over a tenth, those ten also reached the weapon's next step or met what it asks 
 | Hard | 80 to 130 seconds, 70% | 83 to 129 seconds, 81 to 96% by rank; an E boss 132 |
 | Extreme | ordinary play about 5%, very good hands half | 5 to 8%, 43 to 62% |
 | A perfect build, Medium | felt | 13 to 22 seconds |
-| One rank over, alone, on Hard, in good hands | a struggle | won 44% |
+| One rank over, alone, on Hard, in good hands | a struggle | won 52% (all classes, `tests/scaling_check`) |
 | Two ranks over | lost | won 0% |
 | A rank over the Gate, alone | won | 100%, in 48 seconds at the longest |
 | Two typical Hunters, one rank over, on Hard | won | 95% |
@@ -448,6 +448,43 @@ Q, R and the ultimate are everything that one cast did to one foe, burns and eve
 | 1,000 | 3,983 | 137,942 | 5,504 |
 
 The ultimate opens after level 1. It is one cast's sum on one foe, so how many of its hits crit moves it from row to row.
+
+## The classes, before and after (December 30)
+
+What each class was given to do what it promises (docs/HANDOFF.md, section 35), and what it is worth.
+Before: the mean of seven full runs of `tests/scaling_check` the day before. After: one run, 0 FAIL. A typical
+Hunter alone at a boss of their own rank on **Hard**, won of a hundred, by rank; then the seconds a won
+fight takes (all ranks), and how often they win one rank over.
+
+| Class | E | D | C | B | A | S | A fight | One rank over |
+|---|---|---|---|---|---|---|---|---|
+| Fighter | 72 -> 95 | 65 -> 72 | 74 -> 88 | 99 -> 100 | 62 -> 68 | 62 -> 88 | 126 -> 118 s | 49 -> 59 |
+| Mage | 100 -> 100 | 91 -> 100 | 95 -> 85 | 78 -> 92 | 67 -> 57 | 66 -> 78 | 112 -> 111 s | 33 -> 36 |
+| Assassin | 94 -> 100 | 64 -> 100 | 86 -> 90 | 65 -> 95 | 56 -> 75 | 72 -> 78 | 109 -> 94 s | 36 -> 52 |
+| Tanker | 94 -> 100 | 100 -> 100 | 100 -> 100 | 100 -> 100 | 100 -> 100 | 100 -> 100 | 131 -> 124 s | 82 -> 84 |
+| Ranger | 92 -> 100 | 94 -> 100 | 98 -> 92 | 98 -> 95 | 72 -> 82 | 83 -> 85 | 109 -> 106 s | 40 -> 43 |
+| Healer | 90 -> 88 | 90 -> 75 | 99 -> 92 | 100 -> 100 | 95 -> 92 | 97 -> 98 | 111 -> 116 s | 45 -> 41 |
+
+One rank over, all classes together: 45 to 50% before, **52%** now (55% is the most the check allows).
+A first version of the Fighter and the Assassin had brought it to 55%: Fury went from five steps to four
+and from 2% to 1% less hurt each, and the Assassin's hands came down a little from E to B, where they
+are the quickest class. One run moves a cell by up to ten points; the last column by about three.
+
+What moved:
+
+- **Fighter**: Fury, 4% harder for each finished string, broken guard or blow taken, 4 steps.
+- **Assassin**: a blow from behind hits 60% harder (it was 30%), and they vanish when a rush starts.
+- **Tanker**: of six foes with a friend closer to them, all go for the Tanker (it was none).
+- **Healer**: heals on the same Hunter fade by 40% each time, not 50%, and the R of a bar nobody touched
+  always heals. They and the Tanker bring the most to a party (as the third on Extreme: 100% each; a
+  second Fighter in their place: 98%). Alone they win a little less than before, most of all at D.
+- **Mage**: a full pattern charges the ground for six seconds.
+- **Gravecaller** (the Mage's fourth path): about a third of what they do to one foe is done by those they
+  raised. Three tiers up: about 640 foes felled a minute, 65,000 a second on a guardian, 69,000 on a boss,
+  where the other paths do 40,000 to 80,000. (Measured before the last changes to the other paths.)
+- **The Arch Monarch's form**, against each class's own crown's form, a second: Fighter 1.61, Assassin 1.54, Tanker 1.67, Mage 1.74, Ranger 1.59, Healer 1.59.
+- **Dashes** end 8 studs past the last foe they hit; about forty moves had ended 20 to 150 studs past
+  (`tests/carry_check`).
 
 ## Monsters
 
