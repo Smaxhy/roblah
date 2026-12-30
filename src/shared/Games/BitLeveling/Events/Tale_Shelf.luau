@@ -35,6 +35,7 @@ return {
 				kept("tl_k_fish", "fish", "Something fishy", "fish", "It's an exam paper with the shape of a mackerel on it. It has never stopped smelling. It's the best thing that anybody's ever wrapped a fish in."),
 				kept("tl_k_salt", "salt", "A biscuit tin", "tin", "It's salt. It's only salt. If you put your ear to it you can hear a bell. You can't, of course. Put your ear to it."),
 				kept("tl_k_tangerine", "tangerine", "An orange paper", "note", "It's what a tangerine came wrapped in. There were fifty, and an old woman carried them up a hundred and nine stairs. If you scratch it, it still smells of an island."),
+				kept("tl_k_kettle", "kettle", "A soup spoon", "cup", "It's got a dent in it. That's where the mountain is. If you hang it over the stove it swings a bit in the evenings. He isn't bothering anybody. He only turns over."),
 				kept("tl_k_picks", "picks", "Two bits of wire", "tin", "You can open any door in this building in four seconds. You've only ever done it for other people. Ona made you practice, nine times, on the stairs."),
 				kept("tl_k_flask", "flask", "An old flask", "cup", "It's Mr. Tak's. On the bottom he's scratched a number, with a pin. 263. If anybody ever tells you that it's 262, you're to send them up there."),
 				kept("tl_k_sticks", "sticks", "Two drumsticks", "drum", "WHAT? it says on one of them. WHAT? it says on the other. You played one song, once, and you were terrible. You could have been terrible for a living."),

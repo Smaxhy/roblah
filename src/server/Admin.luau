@@ -38,6 +38,7 @@ local Admin = {}
 local LIVE_KINDS = {
 	{ id = "saltwind", name = "Island arc: Saltwind" },
 	{ id = "jeju", name = "Island arc: Jeju" },
+	{ id = "kettlehorn", name = "Island arc: Kettlehorn" },
 	{ id = "islandNext", name = "Island arc: next part" },
 	{ id = "islandEnd", name = "Island arc: end it" },
 	{ id = "monarch", name = "Monarch invasion" },
@@ -645,14 +646,14 @@ function Admin.install(S)
 			return "It didn't start: " .. tostring(ev)
 		end
 		if ev == nil and inc == nil then
-			return if a.kind == "worldBoss" then "A world boss is already out (or nobody is walking the city)." elseif a.kind == "islandNext" or a.kind == "islandEnd" then "No island arc is running." elseif a.kind == "saltwind" or a.kind == "jeju" then "An island already has its arc. End that one first." else "It couldn't start right now."
+			return if a.kind == "worldBoss" then "A world boss is already out (or nobody is walking the city)." elseif a.kind == "islandNext" or a.kind == "islandEnd" then "No island arc is running." elseif a.kind == "saltwind" or a.kind == "jeju" or a.kind == "kettlehorn" then "An island already has its arc. End that one first." else "It couldn't start right now."
 		end
 		if type(ev) == "table" and ev.said then
 			return nil, ev.said -- (the Monarch invasion says itself what it did)
 		end
 		if a.kind == "islandNext" or a.kind == "islandEnd" then
 			return nil, tostring(ev.title)
-		elseif a.kind == "saltwind" or a.kind == "jeju" then
+		elseif a.kind == "saltwind" or a.kind == "jeju" or a.kind == "kettlehorn" then
 			return nil, name .. ": the island is being built. The boats board in a few seconds; take one from the call, the taxi or the ferry harbor."
 		end
 		return nil, name .. " started" .. (if rank then " (" .. S.Engine.HunterWorld.rankLetter(rank) .. "-rank)." else ".")

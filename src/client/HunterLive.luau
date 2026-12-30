@@ -1091,10 +1091,10 @@ function HunterLive.start(opts: any?)
     if old then old:Destroy() end
     local w=GuiKit.window({parent=gui,name="CityLine",title="City Line",sub="You are at "..tostring(d.transit),size=Vector2.new(440,520),zIndex=91})
     local frame=w.body
-    local descriptions={Saltwind="Relief boat, only while its arc runs",Jeju="Relief boat, only while its arc runs",Busan="Harbor wheel and suspension bridge",Tokyo="Festival lanterns and elevated rail",["New York"]="Brick avenues and rooftop run",Singapore="Sky gardens and solar plaza",Reykjavik="Basalt spires and aurora",Dubai="Sun market and golden arcade",Taipei="Orchid garden and reflecting pool"}
-    for i,name in {"Saltwind","Jeju","Busan","Tokyo","New York","Singapore","Reykjavik","Dubai","Taipei","Association","Market","Residence","Park","Plaza"} do
+    local descriptions={Saltwind="Relief boat, only while its arc runs",Jeju="Relief boat, or a day boat",Kettlehorn="Relief boat, or a day boat",Busan="Harbor wheel and suspension bridge",Tokyo="Festival lanterns and elevated rail",["New York"]="Brick avenues and rooftop run",Singapore="Sky gardens and solar plaza",Reykjavik="Basalt spires and aurora",Dubai="Sun market and golden arcade",Taipei="Orchid garden and reflecting pool"}
+    for i,name in {"Saltwind","Jeju","Kettlehorn","Busan","Tokyo","New York","Singapore","Reykjavik","Dubai","Taipei","Association","Market","Residence","Park","Plaza"} do
      if name==d.transit then continue end
-     if i==1 then GuiKit.section(frame,"By sea",0) elseif i==3 then GuiKit.section(frame,"By rail",3) elseif i==10 then GuiKit.section(frame,"In Seoul",10) end
+     if i==1 then GuiKit.section(frame,"By sea",0) elseif i==4 then GuiKit.section(frame,"By rail",4) elseif i==11 then GuiKit.section(frame,"In Seoul",11) end
      GuiKit.row({parent=frame,order=i,title=name,sub=descriptions[name],open=true,onClick=function()
       w.close()
       if HunterLive.walking then
@@ -3688,6 +3688,10 @@ function HunterLive.start(opts: any?)
 		vote = function(encounter)
 			Event:FireServer("cineSkip", { encounter = encounter })
 		end,
+		-- (an island's long film is over here: the boat waits for everybody's)
+		seen = function(film)
+			call("hwArcSeen", { film = film })
+		end,
 		menu = function()
 			return HunterLive.menuOpen ~= nil and HunterLive.menuOpen() == true
 		end,
@@ -4188,9 +4192,9 @@ function HunterLive.start(opts: any?)
 						end
 					end
 					nearest = best
-                    local region=if hrp.Position.X<-2750 and hrp.Position.Z>1100 then (if hrp.Position.Z>3640 then "Jeju" else "Saltwind") elseif hrp.Position.X>3300 and hrp.Position.Z< -3300 then "Taipei" elseif hrp.Position.X < -3300 and hrp.Position.Z < -3300 then "Reykjavik" elseif hrp.Position.X>3300 and hrp.Position.Z>3300 then "Dubai" elseif hrp.Position.Z< -3300 then "Singapore" elseif hrp.Position.X>3300 then "Busan" elseif hrp.Position.X< -3300 then "Tokyo" elseif hrp.Position.Z>3300 then "New York" else nil
-                    if (region=="Jeju" or region=="Saltwind") and not dungeon then
-                        hud:setNearby({far=true,title=if region=="Jeju" then "Jeju" else "Saltwind Island",kind="Island arc",canRespond=false,text="Open Map to mark a way to any task. The relief boat at the pier takes you home."})
+                    local region=if hrp.Position.X<-2750 and hrp.Position.Z>1100 then (if hrp.Position.Z>6500 then "Kettlehorn" elseif hrp.Position.Z>3640 then "Jeju" else "Saltwind") elseif hrp.Position.X>3300 and hrp.Position.Z< -3300 then "Taipei" elseif hrp.Position.X < -3300 and hrp.Position.Z < -3300 then "Reykjavik" elseif hrp.Position.X>3300 and hrp.Position.Z>3300 then "Dubai" elseif hrp.Position.Z< -3300 then "Singapore" elseif hrp.Position.X>3300 then "Busan" elseif hrp.Position.X< -3300 then "Tokyo" elseif hrp.Position.Z>3300 then "New York" else nil
+                    if (region=="Jeju" or region=="Saltwind" or region=="Kettlehorn") and not dungeon then
+                        hud:setNearby({far=true,title=if region=="Saltwind" then "Saltwind Island" else region,kind="Island arc",canRespond=false,text="Open Map to mark a way to any task. The relief boat at the pier takes you home."})
                     elseif region and not dungeon then
                         hud:setNearby({far=true,title=region,kind="Sky run and city stamps",canRespond=false,text="Map → Landmark for a stamp. Try the 10-step sky run."})
                     elseif best then
@@ -4546,6 +4550,16 @@ function HunterLive.start(opts: any?)
         {"Gorge","The gorge","North from the drowned town, along the stream, to the foot of the cliffs."},
         {"Hive cliffs","The hive cliffs","North-west. One ledge goes up the face, over a rope bridge."},
         {"Peak","The rim","All the way round the mountain and up. The old watch left something there."}
+    } elseif res.city=="Kettlehorn" then {
+        {"Black Sand","The black sand","The camp above the pier. The doctor and the squads are here."},
+        {"The Boilover","The Boilover","West of the pier. A wave of lava you stopped with one hand. Walk under it."},
+        {"The Skillet","The Skillet","A crust over the lava. The second step breaks it, so keep moving."},
+        {"The Organ","The Organ","Stone columns, tall and short. When the mountain breathes in, get on a tall one."},
+        {"The Glasswood","The Glasswood","A forest that burned to glass. The ash hides what walks in it."},
+        {"The Whistles","The Whistles","Hot springs. Stand on one when it hisses, and it throws you up."},
+        {"The Long Pour","The Long Pour","The river of lava. Ice turns it to rock for a while."},
+        {"Lowharbor","Lowharbor","A stone town in the north that lay under the sea."},
+        {"The Kettle","The Kettle","The crater, at the end of the way up. There's a drum in it."}
     } elseif res.city then {
      {"Home","Visit your home or guild","Find the banners by the guild entrance and use the door."},
      {"Landmark","Explore "..res.city,"Follow the road past the plaza to collect a city stamp."},
@@ -4610,7 +4624,7 @@ function HunterLive.start(opts: any?)
         return r
     end,function(res)
     places=res.places
-    local order=if res.city=="Saltwind Island" then {"Station","Camp","Glass Gate","Glasswood","Lighthouse","Salt flats","Gull Hill","The Marigold","Gorge","Hive cliffs","Fallen crown","Peak"} elseif res.city=="Jeju" then {"Station","Village","Orchard","Dawn Crown","Crescent beach","Pony pasture","Falls","Lava tube","Cape light","Divers' cave","Crater"} elseif res.city then {"Station","Landmark","Overlook","Promenade","Forge","Plaza","Course","Finish"} else order
+    local order=if res.city=="Saltwind Island" then {"Station","Camp","Glass Gate","Glasswood","Lighthouse","Salt flats","Gull Hill","The Marigold","Gorge","Hive cliffs","Fallen crown","Peak"} elseif res.city=="Jeju" then {"Station","Village","Orchard","Dawn Crown","Crescent beach","Pony pasture","Falls","Lava tube","Cape light","Divers' cave","Crater"} elseif res.city=="Kettlehorn" then {"Station","Black Sand","The Boilover","The Skillet","The Organ","The Glasswood","The Whistles","The Long Pour","Lowharbor","The Kettle"} elseif res.city then {"Station","Landmark","Overlook","Promenade","Forge","Plaza","Course","Finish"} else order
     if target and not places[target] then target=nil end
     local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
     if not root or not dock.Visible then return end

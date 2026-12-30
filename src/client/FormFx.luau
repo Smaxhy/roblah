@@ -42,6 +42,14 @@ local function arch(): any
 	end
 	return Arch
 end
+-- (all it sounds like: client/FormSfx)
+local Ear: any = nil
+local function ear(): any
+	if not Ear then
+		Ear = require(script.Parent:WaitForChild("FormSfx")) :: any
+	end
+	return Ear
+end
 -- (the armor it puts on them, and what burns round it)
 local Suit: any, Aura: any = nil, nil
 local function parts(): boolean
@@ -557,6 +565,7 @@ local function open(ch: Model, tier: number)
 	end
 	folder.Parent = ch
 	bodies[ch] = b
+	ear().on(ch, root, { reign = reign, class = class, tier = tonumber(ch:GetAttribute("UpForm")) or tier, own = own, low = low, look = look })
 	if not small then
 		edge(ch, b)
 	end
@@ -571,6 +580,7 @@ local function close(ch: Model)
 		return
 	end
 	b.going = true
+	ear().off(ch)
 	if parts() then
 		Suit.off(ch)
 		Aura.off(ch)
@@ -683,8 +693,6 @@ local function characterOf(d: any): Model?
 	return G.K.characterOf(d.player)
 end
 local ON: { [string]: (any, Model, BasePart) -> () } = {}
--- (what a piece sounds like as it closes: plate, stone, ice, or cloth and feathers)
-local LAND = { stone = "shield.bang", wind = "ab.whoosh", ice = "frost.shatter" }
 -- its name, once, in the fight's own line; and under it the one thing your class can do only in it
 local function title(ch: Model, tier: number, d: any, look: any)
 	pcall(function()
@@ -716,6 +724,7 @@ function ON.go(d, ch, root)
 	end
 	local look = lookOf(if tier >= 1 then d.id2 else nil, d.class)
 	local own = mine(ch)
+	local who = { reign = if tier >= 1 then d.id2 else nil, class = d.class, tier = if six then 4 else tier, own = own, burst = burst, look = look }
 	local s = { at = clockNow(), burst = burst, how = "go", tier = tier }
 	scenes[ch] = s
 	local P = lookFor(ch, root, look, if tier == 0 then 4 else 6, true)
@@ -744,11 +753,10 @@ function ON.go(d, ch, root)
 			X.sparks(P, at, 1.7, { n = 5 * P.q })
 			X.core(P, at, 1.3 + n * 0.12, { rays = 0.4 })
 		end
-		say(LAND[look.rise] or "metal.clang", at, 0.24 + n * 0.03, 0.9 + n * 0.07)
+		ear().knock(at, n, who)
 		mineShake(own, 0.07 + n * 0.012, 0)
 	end }) or nil
-	say("wind.suck", root.Position, 0.55, 1 - tier * 0.06)
-	say("ab.charge.big", root.Position, 0.4, 1.1 - tier * 0.1)
+	ear().coming(ch, root, who)
 	task.delay(burst, function()
 		if scenes[ch] ~= s or not ch.Parent or not root.Parent then
 			return
@@ -760,8 +768,7 @@ function ON.go(d, ch, root)
 		-- (the black frame is yours alone, at SSS+, at most once in two seconds: client/FxPieces)
 		X.blow(P, under, if tier >= 3 then 6 else 5, { R = reach * 0.62, quiet = true, ground = look.rise ~= "stone", frame = if tier >= 3 and own then { ch } else nil })
 		X.shockwall(P, under, reach, { t0 = 0.04, dur = 0.42 })
-		say("ab.boom.big", at, 0.75, 1.06 - tier * 0.08)
-		say(look.voice, at, 0.7, 0.95)
+		ear().burst(ch, root, who)
 		mineShake(own, 0.45 + tier * 0.12, -4 - tier)
 		if ch:GetAttribute("UpForm") then
 			open(ch, tier)
@@ -792,7 +799,7 @@ function ON.step(d, ch, root)
 	X.gather(P, function(): Vector3
 		return root.Position
 	end, 0.4, { R = 6, big = 0.7 })
-	say("wind.suck", root.Position, 0.3, 1.3)
+	ear().quest(root, { class = d.class, own = mine(ch) }, tonumber(d.step) or 1)
 	if ch == Players.LocalPlayer.Character and type(d.say) == "string" then
 		local n = tonumber(d.n) or 1
 		fightLine({ title = string.format("YOUR FORM STIRS  %d/%d", tonumber(d.step) or 1, tonumber(d.of) or 3), sub = "Next: " .. string.lower(string.sub(d.say, 1, 1)) .. string.sub(d.say, 2) .. (if n > 1 then string.format(", %d times", n) else ""), hold = 2.4, rank = 1 })
@@ -855,7 +862,7 @@ function ON.woke(d, ch, root)
 	X.gather(P, function(): Vector3
 		return root.Position
 	end, 0.6, { R = 8, big = 1 })
-	say("wind.suck", root.Position, 0.4, 1.15)
+	ear().woke(root, { reign = if tier >= 1 then d.id2 else nil, class = d.class, tier = if d.tier == 4 then 4 else tier, own = mine(ch), look = look }, 0.6)
 	task.delay(0.6, function()
 		if not ch.Parent or not root.Parent then
 			return
@@ -865,7 +872,6 @@ function ON.woke(d, ch, root)
 		P.at = at
 		RISE[look.rise](P, under, 5 + tier, tier, 0)
 		X.blow(P, under, 4, { R = 7, quiet = true, ground = false })
-		say(look.voice, at, 0.6, 1.05)
 		mineShake(mine(ch), 0.3, -2)
 	end)
 end
@@ -879,7 +885,7 @@ function ON.finish(d, ch, root)
 	X.gather(P, function(): Vector3
 		return root.Position + V(0, 4, 0)
 	end, time, { R = 12, big = 1.6, dim = 0.5 })
-	say("ab.charge.big", root.Position, 0.5, 1.3)
+	ear().finish(ch, root, { reign = if tier >= 1 then d.id2 else nil, class = d.class, tier = if d.tier == 4 then 4 else tier, own = mine(ch), look = look }, time)
 	if parts() then
 		Aura.surge(ch, 3, time + 0.2)
 	end
@@ -897,8 +903,6 @@ function ON.finish(d, ch, root)
 		X.blow(P, at, 6, { R = reach * 0.6 * k, quiet = true, frame = if mine(ch) then { ch } else nil })
 		X.shockwall(P, at, reach, { dur = 0.4 })
 		X.ring(P, at, reach * 0.9, { t0 = 0.12 })
-		say("ab.boom.big", at, 0.85, 0.85)
-		say(look.voice, at, 0.6, 0.8)
 		mineShake(mine(ch), 0.6 + 0.3 * k, -6)
 	end)
 end
@@ -908,7 +912,7 @@ ON["end"] = function(d, ch, root)
 		local b = bodies[ch]
 		local P = lookFor(ch, root, b and b.look or lookOf(d.id2, d.class), 3, false)
 		X.ring(P, V(root.Position.X, P.floor, root.Position.Z), 6)
-		say("ab.whoosh", root.Position, 0.4, 0.8)
+		ear().over(ch, root, { reign = if (tonumber(d.tier) or 0) >= 1 then d.id2 else nil, class = d.class, tier = tonumber(d.tier) or b and b.tier or 0, own = mine(ch) })
 	end
 end
 -- ══ what their class does only in it (server/HunterLive/FormRules): small, quick, at its true reach ══
@@ -973,6 +977,8 @@ function RULE.shield(P, d, _ch, root, _own)
 			X.plates(P, r.Position, r.CFrame.LookVector, 3, { life = 0.7, size = 1.3 })
 		end
 	end
+	say("shield.hit", root.Position, 0.45, 0.8)
+	say("bell.chime", root.Position, 0.35, 0.8)
 end
 function RULE.split(P, d, _ch, _root, _own)
 	local at = vec(d.at)
@@ -1003,6 +1009,9 @@ function RULE.mend(P, d, _ch, _root, _own)
 			return at:Lerp(to, k * k) + side * sin(k * pi)
 		end, 0.4, { w = 0.34, lag = 0.14, color = P.accent, color1 = P.hue })
 		X.core(P, to, 1.8, { soft = true, t0 = 0.3 })
+	end
+	if #(d.spots or {}) > 0 then
+		say("heal.fall", at, 0.3, 1.25)
 	end
 end
 function ON.rule(d, ch, root)
@@ -1047,7 +1056,7 @@ function FormFx.ready(ch: Model)
 		local P = lookFor(ch, root, lookOf(ch:GetAttribute("Reign"), classOf(ch)), 3, false)
 		X.ring(P, V(root.Position.X, P.floor, root.Position.Z), 7)
 		X.core(P, root.Position, 3, { soft = true })
-		say("buff.up", root.Position, 0.6, 1.15)
+		ear().ready(root, { reign = ch:GetAttribute("Reign"), class = classOf(ch), tier = tonumber(ch:GetAttribute("FormTier")) or 1, own = mine(ch), look = lookOf(ch:GetAttribute("Reign"), classOf(ch)) })
 		if parts() then
 			Suit.expect(ch) -- (its armor's meshes, before it is asked for)
 		end

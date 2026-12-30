@@ -644,7 +644,7 @@ end
 
 local CUE: { [string]: (any, any) -> () } = {}
 function CUE.cv_tele(d, H)
-	local a = Attacks.LIST[d.id]
+	local a = Attacks.find(d.id)
 	if not a then
 		return
 	end
@@ -746,7 +746,7 @@ function CUE.cv_off(d, _H)
 	end
 end
 function CUE.cv_hit(d, H)
-	local a = Attacks.LIST[d.id]
+	local a = Attacks.find(d.id)
 	local look = a and LOOK[a.look]
 	local F = H.cfx()
 	if not look then
@@ -1024,6 +1024,16 @@ function Fx.fx(d: any, H: any): boolean
 		cue(d, H)
 	end
 	return cue ~= nil
+end
+
+-- (the kettlekin's looks: client/LavaFx, Hunter/LavaAttacks)
+do
+	local ok, err = pcall(function()
+		(require(script.Parent:WaitForChild("LavaFx")) :: any).join(Fx)
+	end)
+	if not ok then
+		warn("[CarnivalFx] no lava looks: " .. tostring(err))
+	end
 end
 
 return Fx

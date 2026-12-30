@@ -877,7 +877,8 @@ end
 -- ── the sea round an island ────────────────────────────────────────────────────
 -- the water to the horizon, a shelf under it you can wade, the reef that rings the shallows
 -- (rocks, with a gap where the boats come in), stacks beyond it and far headlands in the haze.
--- o = { color, shelf, rock, top, gap = { x, z, r }, stacks = n, east = the water's own east edge }
+-- o = { color, shelf, rock, top, gap = { x, z, r }, stacks = n, east = the water's own east edge, free = function(x, z) -> true
+-- where none of it stands }
 function Props.sea(B: any, land: any, o: any)
 	local spec = land.spec
 	local hx, hz = spec.half[1], spec.half[2]
@@ -1004,7 +1005,7 @@ function Props.sea(B: any, land: any, o: any)
 			r -= 12
 		end
 		local x, z = c * r, s * r
-		if o.gap and (x - o.gap.x) ^ 2 + (z - o.gap.z) ^ 2 < o.gap.r ^ 2 or o.east and x > o.east - 40 or o.north and z < o.north + 40 then
+		if o.gap and (x - o.gap.x) ^ 2 + (z - o.gap.z) ^ 2 < o.gap.r ^ 2 or o.free and o.free(x, z) or o.east and x > o.east - 40 or o.north and z < o.north + 40 then
 			continue
 		end
 		local w = 20 + hash(k, 1) ^ 2 * 40
@@ -1024,7 +1025,7 @@ function Props.sea(B: any, land: any, o: any)
 		local a = k / (o.stacks or 16) * pi * 2 + hash(k, 8) * 0.3
 		local r = math.max(hx, hz) + 420 + hash(k, 9) * 700
 		local x, z = math.cos(a) * r, math.sin(a) * r
-		if o.east and x > o.east - 200 or o.north and z < o.north + 160 or o.gap and math.abs(x - o.gap.x) < 150 and z > 0 then
+		if o.east and x > o.east - 200 or o.north and z < o.north + 160 or o.gap and math.abs(x - o.gap.x) < 150 and z > 0 or o.free and o.free(x, z) then
 			continue
 		end
 		local big = k % 4 == 0

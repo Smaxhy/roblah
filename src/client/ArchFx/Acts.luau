@@ -208,7 +208,7 @@ function Acts.new(X: any): any
 		local far = (q.to - q.at).Magnitude
 		local out = q.dir
 		local side = V(out.Z, 0, -out.X)
-		local cols = if low then 3 elseif q.squat then 7 else 5
+		local cols = if low then 3 elseif q.squat and X.n > 0.9 then 7 else 5 -- (a medium device has 106 pillars in all)
 		local pitch = w * 2 / cols
 		local rows = min(floor(far / pitch * 1.05), if low then 9 else 14)
 		for i = 1, rows do

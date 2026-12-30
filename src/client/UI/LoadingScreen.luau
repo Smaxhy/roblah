@@ -53,7 +53,7 @@ local Theme = require(script.Parent:WaitForChild("Theme"))
 local Logo = require(script.Parent:WaitForChild("Logo"))
 local T, F = Theme.colors, Theme.fonts
 local C = {
-	top = T.panel, bottom = T.shade, street = T.shade, panel = T.panel,
+	top = T.panel, bottom = T.shade, panel = T.panel,
 	deep = Color3.fromRGB(58, 92, 150), pale = Color3.fromRGB(200, 226, 255), rim = Color3.fromRGB(120, 176, 240), -- art: the picture's own light
 	eye = T.shade, silhouette = T.shade,
 	text = T.text, sub = T.sub, gold = T.faint, track = T.panelHi, fill = T.accent,
@@ -106,10 +106,11 @@ end
 -- ── the art: a dark ground, one Gate on it, a Hunter in front ────────
 local function art(root: Frame, narrow: boolean): any
 	local horizon = if narrow then 0.5 else 0.6
-	local sky = make("Frame", { Name = "Sky", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.top, BorderSizePixel = 0, ZIndex = 1 }, root)
+	-- (white under a gradient: a gradient multiplies, and navy on navy was plain black)
+	local sky = make("Frame", { Name = "Sky", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = 1 }, root)
 	make("UIGradient", { Color = ColorSequence.new(C.top, C.bottom), Rotation = 90 }, sky)
 
-	local street = make("Frame", { Name = "Street", Position = UDim2.fromScale(0, horizon), Size = UDim2.fromScale(1, 1 - horizon), BackgroundColor3 = C.street, BorderSizePixel = 0, ZIndex = 5 }, root)
+	local street = make("Frame", { Name = "Street", Position = UDim2.fromScale(0, horizon), Size = UDim2.fromScale(1, 1 - horizon), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = 5 }, root)
 	make("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(14, 16, 30), C.bottom), Rotation = 90 }, street) -- art: the picture's own light
 	make("Frame", { Name = "Kerb", Position = UDim2.fromScale(0, horizon), Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = Color3.fromRGB(44, 56, 96), BackgroundTransparency = 0.4, BorderSizePixel = 0, ZIndex = 6 }, root) -- art: the picture's own light
 

@@ -49,6 +49,7 @@ return function(V: any, ME: any, FOE: any): { [string]: any }
 		garden = { at = ME, radius = 8, left = 6, t = { 0.2, 0.5, 1.2, 3, 5.8 } },
 		puppet = { at = V(0, 3, 1), left = 1.2, t = { 0.1, 0.4, 0.9, 1.12, 1.3 } },
 		sparks = { at = ME, radius = 11, t = { 0.06, 0.16, 0.26, 0.42, 0.6 } },
+		tap = { at = ME, n = 4, radius = 10, t = { 0.05, 0.12, 0.25, 0.42, 0.58 } },
 		freeze = { at = FOE, left = 1.3, size = 3, t = { 0.05, 0.15, 0.5, 1.1, 1.32 } },
 		starfall = { from = V(0, 11, 0), ends = { FOE, three[2], three[3], FOE, three[2], three[3], FOE }, t = { 0.12, 0.26, 0.38, 0.56, 0.78 } },
 	}

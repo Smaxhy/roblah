@@ -1,13 +1,14 @@
 --[[
 	SALTWIND FROM THE MOD MENU (server/AdminTools: Latest `isle`, two rows of the page "New"): whoever tests alone
 	is at any of its four acts, and at any of its five films, with one press each.
-		lune run tests/island_menu_check [jeju]     (jeju: only part 5)
+		lune run tests/island_menu_check [jeju | kettlehorn]     (only part 5, only part 6)
 	  1. from act to act, forward: the same island goes on. Each press ends where that act begins, with the
 	     tester standing there
 	  2. each film is shown to them, in its own place in the story
 	  3. an act that is over already: the island starts again
 	  4. a press nobody waits for (they leave, it is called off): nothing goes on by itself, nothing is left
 	  5. Jeju by its own row: from act to act, and its films
+	  6. Kettlehorn by its row: the film and then the rock, a quiet day, Old Bellows at once, and its four acts
 ]]
 local Rig = require("./work_rig")
 local ONLY = require("@lune/process").args[1]
@@ -20,7 +21,7 @@ Rig.run("island_menu_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 	t.walk(hana)
 	t.walk(jun)
 	local function press(w: any, p: any): any
-		p.op = "isle"
+		p.op = p.op or "isle"
 		local r = nil
 		repeat
 			r = S.handlers.admin(w.p, w.session, p)
@@ -72,10 +73,11 @@ Rig.run("island_menu_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 		check(rows.newIsle and #rows.newIsle.chips == 5 and rows.newIsle.g == "new", "four acts in the page New")
 		check(rows.newIsleFilm and #rows.newIsleFilm.chips == 5, "and five films")
 		check(rows.newJeju and rows.newJeju.p.arc == "jeju" and #rows.newJeju.chips == 5 and rows.newJejuFilm and #rows.newJejuFilm.chips == 5, "and Jeju's: its acts and its films")
+		check(rows.newKettle and rows.newKettle.p.op == "kettle" and #rows.newKettle.chips == 8 and rows.newKettleFilm and #rows.newKettleFilm.chips == 5, "and Kettlehorn's: the film, a quiet day, the boss, its acts and its films")
 	end
 
 	local r: any = nil
-	if ONLY ~= "jeju" then
+	if not ONLY then
 	print("2. from act to act")
 	local m0 = t.mark()
 	r = press(hana, { act = 1 })
@@ -143,8 +145,8 @@ Rig.run("island_menu_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 	t.wait(4)
 	end
 
+	if ONLY ~= "kettlehorn" then
 	print("5. Jeju")
-	do
 		local m2 = t.mark()
 		r = press(hana, { arc = "jeju", act = 1 })
 		check(r.ok and string.find(r.toast, "Mandarin", 1, true) ~= nil, "act one: " .. tostring(r.toast or r.error))
@@ -210,6 +212,57 @@ Rig.run("island_menu_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 		end, 260) and R.run.over == "lost", "lost: the last ferry", R.run and R.run.over)
 		R.stop()
 		t.wait(4)
+	end
+	if ONLY ~= "jeju" then
+		print("6. Kettlehorn")
+		local D = R.day
+		local Island = t.h.require(t.h.serverRoot.HunterLive.Kettlehorn)
+		local function there(w: any): any
+			local v = D.visits.kettlehorn
+			return v and v.dressed and v.ashore[w.p] and v or nil
+		end
+		local function great(mark: any): number
+			local n = 0
+			for _, d in t.fxTo(hana.p, "kind", mark) do
+				n += if d.fx == "cine" and d.great then 1 else 0
+			end
+			return n
+		end
+		local m6 = t.mark()
+		r = press(hana, { op = "kettle", to = "walk" })
+		check(r.ok and until_(function()
+			return there(hana)
+		end, 200), "a quiet day: " .. tostring(r.toast or r.error))
+		check(great(m6) == 0, "and no film")
+		local v = D.visits.kettlehorn
+		m6 = t.mark()
+		r = press(hana, { op = "kettle", to = "film" })
+		t.wait(1)
+		check(r.ok and great(m6) == 1 and (t.rootPos(hana.p) - v.origin - Island.rock.Position).Magnitude < 9, "the film, and the rock it ends on", r.error)
+		r = press(hana, { op = "kettle", to = "bellows" })
+		check(r.ok and until_(function()
+			safe()
+			return v.wild.state == "fight" and v.wild.ops.fight ~= nil
+		end, 30), "Old Bellows wakes for whoever pressed", r.error)
+		check(D.visits.kettlehorn == v, "on the same island")
+		for _, q in { { 1, 0 }, { 2, 1 }, { 3, 3 }, { 4, 4 } } do
+			local act, want = q[1], q[2]
+			t.wait(2)
+			r = press(hana, { arc = "kettlehorn", act = act })
+			check(r.ok and until_(function()
+				safe()
+				return stage() == want and ashore(hana)
+			end, 260), "act " .. act, stage())
+		end
+		check(next(D.visits) == nil, "the quiet day is over when the story begins")
+		check(press(hana, { op = "kettle", to = "walk" }).ok ~= true, "and there is none while it runs")
+		check(until_(function()
+			safe()
+			return R.run.ops.fight ~= nil
+		end, 120), "and he is there")
+		R.stop()
+		t.wait(6)
+		check(R.run == nil and #t.named("Island_kettlehorn") == 0, "called off: nothing is left")
 	end
 	check(#t.h.errors == 0, "no errors", t.h.errors[1])
 end)
