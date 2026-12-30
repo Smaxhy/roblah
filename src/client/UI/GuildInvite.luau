@@ -414,11 +414,17 @@ local function build(gui: ScreenGui, offer: any, opts: any): Frame
 	-- put it aside: the card is still under it
 	local aside = new("TextButton", { Name = "ReadAsCard", AutoButtonColor = false, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 10), Size = UDim2.fromOffset(0, 24), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.5, Text = "READ AS A CARD", TextColor3 = WHITE, FontFace = F.display, TextSize = 12, ZIndex = Z + 3, Parent = panel }, { Kit.round(), Kit.padding(0, 10, 0, 10) })
 	Motion.attach(aside, { sound = "back" })
-	aside.Activated:Connect(function()
+	local function putAside()
 		Motion.run(aside, function()
 			GuildInvite.close()
 		end)
-	end)
+	end
+	aside.Activated:Connect(putAside)
+	-- (a small word on a phone: ten pixels over and under it take the press too)
+	for _, up in if narrow then { true, false } else {} do
+		local reach = new("TextButton", { Name = "Reach", Text = "", AutoButtonColor = false, Selectable = false, BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, if up then 1 else 0), Position = UDim2.fromScale(0.5, if up then 0 else 1), Size = UDim2.new(1, 20, 0, 10), ZIndex = Z + 4, Parent = aside })
+		reach.Activated:Connect(putAside)
+	end
 	return scrim
 end
 
