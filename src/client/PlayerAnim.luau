@@ -2159,8 +2159,9 @@ local function alreadyDrawn(model: Model, what: string, combo: any, node: any?):
 			return true
 		end
 		-- (the server's chain is the one that counts: follow it when the two differ)
-		if type(node) == "string" then
-			stringState().path = node
+		local st = if type(node) == "string" then stringState() else nil -- (none until the strings are loaded)
+		if st then
+			st.path = node
 		end
 	elseif what == "windup" then
 		local w = t and t.swing

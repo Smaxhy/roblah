@@ -183,33 +183,30 @@ local function seat(ctx, parent: Instance, order: number, m, crew, opts)
 	return card
 end
 
--- the seats nobody has taken yet, as one row
--- (a wide screen has the room: a row for each place still open, and a press on one asks your friends
--- in; a phone says how many there are)
-local function openSeat(ctx, parent: Instance, order: number, count: number, each: boolean)
-	local card: any = new(if each then "TextButton" else "Frame", {
+-- the seats nobody has taken yet: one card with a round for each, and a press on it asks your
+-- friends in (seven rows that all said the same filled a wide screen)
+local function openSeats(ctx, parent: Instance, order: number, count: number)
+	local card: any = new("TextButton", {
 		Name = "OpenSeat",
+		AutoButtonColor = false,
+		Text = "",
 		BackgroundColor3 = C.panelLo,
 		BackgroundTransparency = 0.35,
 		BorderSizePixel = 0,
-		Size = UDim2.new(1, 0, 0, if each then 34 else 44),
+		Size = UDim2.new(1, 0, 0, 82),
 		LayoutOrder = order,
 		ZIndex = 3,
 		Parent = parent,
 	}, { Kit.corner(5), Kit.stroke(C.stroke, 1, 0.45) })
-	if not each then
-		Kit.caps({ Text = if count == 1 then "1 open seat" else tostring(count) .. " open seats", FontFace = F.displayMed, TextSize = 13, TextColor3 = C.faint, TextXAlignment = Enum.TextXAlignment.Center, Size = UDim2.fromScale(1, 1), ZIndex = 3, Parent = card })
-		return card
-	end
-	card.Text, card.AutoButtonColor = "", false
 	Kit.lit(card, { rest = C.panelLo, clear = 0.35 })
-	local mark = Emblem.make("tab.you", 16, C.faint)
-	mark.AnchorPoint = Vector2.new(0.5, 0.5)
-	mark.Position = UDim2.new(0, 24, 0.5, 0)
-	mark.ZIndex = 4
-	mark.Parent = card
-	Kit.text({ Name = "Say", Text = "Open seat", FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromOffset(46, 0), Size = UDim2.new(1, -120, 1, 0), TextYAlignment = Enum.TextYAlignment.Center, ZIndex = 4, Parent = card })
-	Kit.caps({ Name = "Do", Text = "Invite", FontFace = F.displayMed, TextSize = 12, TextColor3 = C.faint, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 0), Size = UDim2.new(0, 60, 1, 0), TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 4, Parent = card })
+	Kit.text({ Name = "Say", Text = if count == 1 then "1 open seat" else count .. " open seats", FontFace = F.uiBold, TextSize = 13, TextColor3 = C.sub, AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromOffset(14, 10), Size = UDim2.new(1, -110, 0, 18), ZIndex = 4, Parent = card })
+	Kit.caps({ Name = "Do", Text = "Invite", FontFace = F.display, TextSize = 13, TextColor3 = C.accentHi, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 10), Size = UDim2.fromOffset(80, 18), TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 4, Parent = card })
+	for i = 1, count do
+		local round = new("Frame", { Name = "Seat", BackgroundColor3 = C.panel, BorderSizePixel = 0, Position = UDim2.fromOffset(14 + (i - 1) * 40, 38), Size = UDim2.fromOffset(32, 32), ZIndex = 4, Parent = card }, { Kit.round(), Kit.stroke(C.accent, 1, 0.45) })
+		for _, s in { UDim2.fromOffset(12, 2), UDim2.fromOffset(2, 12) } do
+			new("Frame", { Name = "Plus", BackgroundColor3 = C.sub, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = s, ZIndex = 5, Parent = round })
+		end
+	end
 	card.Activated:Connect(function()
 		if ctx.sfx then
 			ctx.sfx("click")
@@ -475,12 +472,8 @@ function Lobby.show(ctx, parent: Instance, opts)
 			seat(ctx, colA, nextA(), m, crew, seatOpts)
 		end
 		local free = (crew.max or 4) - #members
-		if wide then
-			for _ = 1, free do
-				openSeat(ctx, colA, nextA(), 1, true)
-			end
-		elseif free > 0 then
-			openSeat(ctx, colA, nextA(), free, false)
+		if free > 0 then
+			openSeats(ctx, colA, nextA(), free)
 		end
 
 		-- ── ask someone in ──

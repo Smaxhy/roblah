@@ -1014,11 +1014,19 @@ function FxShipped.trail(posOf: () -> Vector3?, o: any): boolean
 	-- (drawn out along its way: its picture's own thinness; never a slab)
 	wide = min(wide * (if so.align then max(0.2, so.aspect or 0.35) else 1), 0.7)
 	pcall(light, l, { color = so.color, bright = so.bright or 1.6 }, 8, so.color or WHITE, so.color1 or so.color or WHITE)
+	-- (its head comes to a point: a beam's end is cut straight, and from near a trail began like a sheet of paper)
+	local nose = if wide > 0.24 then takeBeam(so.own) else nil
+	if nose then
+		pcall(light, nose, { color = so.color, bright = so.bright or 1.6 }, 2, so.color or WHITE, so.color or WHITE)
+	end
 	local lag = clamp((so.life or 0.2) * 0.8, 0.06, 0.3)
 	local dur = o.dur or 0.3
 	local past: { any } = {}
-	local e = { kind = "b", list = { l }, t = 0, delay = 0, life = dur + lag, till = dur + lag }
+	local e = { kind = "b", list = { l, nose }, t = 0, delay = 0, life = dur + lag, till = dur + lag }
 	e.f = function(_, age)
+		if nose then
+			nose.beam.Enabled = false
+		end
 		if age <= dur then
 			local p = posOf()
 			if typeof(p) ~= "Vector3" then
@@ -1048,6 +1056,14 @@ function FxShipped.trail(posOf: () -> Vector3?, o: any): boolean
 		bendTo(l, a.p, ab * 2 - bc, z.p, bc * 2 - ab, L * 0.34)
 		l.beam.Width0, l.beam.Width1 = wide, 0.02
 		l.beam.Transparency = NumberSequence.new(if age > dur then 0.5 else 0.1, 1)
+		local way = a.p * 2 - m - (m - z.p) * 0.3 -- (the way it is going)
+		if nose and (way - a.p).Magnitude > 0.05 then
+			nose.beam.Enabled = true
+			local d = (way - a.p).Unit
+			bendTo(nose, a.p, d, a.p + d * min(wide * 1.8, L * 0.5), d, 0)
+			nose.beam.Width0, nose.beam.Width1 = wide, 0.02
+			nose.beam.Transparency = NumberSequence.new(if age > dur then 0.5 else 0.1)
+		end
 	end
 	add(e)
 	return true

@@ -165,21 +165,26 @@ function Kit.bar(parent: Instance, label: string, value: number, max: number, co
 	Kit.label(row, { Text = tostring(math.floor((value or 0) + 0.5)), FontFace = F.mono, TextSize = 12, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Right, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.new(0, 30, 1, 0) })
 	return row
 end
--- a button: navy with a coloured rim, or filled (primary)
+-- a button: navy with a coloured rim; the main one of a window (primary) is the game's own blue one
+-- (UI/Kit): filled with a class's gold or green its white words couldn't be read
 function Kit.button(parent: Instance, text: string, color: Color3, onClick: () -> (), opts: any?): any
 	opts = opts or {}
 	local enabled = opts.enabled ~= false
-	local primary = opts.primary == true and enabled
+	if opts.primary == true and enabled then
+		local main = Shared.button({ name = opts.name or ("Button_" .. string.gsub(text, "%W", "")), text = text, plain = true, style = "primary", size = opts.size or UDim2.fromOffset(96, 30), position = opts.position, anchor = opts.anchor, order = opts.order or 0, textSize = opts.textSize or 13, zIndex = opts.zIndex or opts.z or 3, onClick = onClick, parent = parent })
+		main:SetAttribute("Enabled", true)
+		return main
+	end
 	local b = make("TextButton", {
 		Name = opts.name or ("Button_" .. string.gsub(text, "%W", "")),
 		Size = opts.size or UDim2.fromOffset(96, 30),
 		Position = opts.position or UDim2.new(),
 		AnchorPoint = opts.anchor or Vector2.new(),
 		LayoutOrder = opts.order or 0,
-		BackgroundColor3 = if primary then color elseif enabled then C.panelHi:Lerp(C.strokeHi, 0.2) else C.panelLo,
+		BackgroundColor3 = if enabled then C.panelHi:Lerp(C.strokeHi, 0.2) else C.panelLo,
 		AutoButtonColor = false,
 		Text = text,
-		TextColor3 = if primary then C.ink elseif enabled then (if color == C.bad then color else C.text) else C.faint,
+		TextColor3 = if enabled then (if color == C.bad then color else C.text) else C.faint,
 		FontFace = F.display,
 		TextSize = opts.textSize or 13,
 		ZIndex = opts.zIndex or 3,
@@ -187,7 +192,7 @@ function Kit.button(parent: Instance, text: string, color: Color3, onClick: () -
 	Kit.corner(b, 8)
 	-- (a face and a keyline of its own: on a row's plate the words stood alone, and nothing said "press")
 	local rest = b.BackgroundColor3
-	Kit.stroke(b, if primary then color else C.strokeHi, 1, 0.72)
+	Kit.stroke(b, C.strokeHi, 1, 0.72)
 	if enabled then
 		Motion.attach(b, { press = 0.95 })
 		Shared.lit(b, { rest = rest, clear = 0 })

@@ -162,19 +162,19 @@ local function press(payload:any,then_:(any)->())
 end
 
 -- nobody attacks: what it is, and one button that starts it
-local function quiet(w:any)
+local function quiet(w:any,can:boolean)
     local list=w.body
     Kit.note(list,"Three Crown monsters break into three districts. Everyone in this city fights together.",1)
     Kit.section(list,"How you win",2)
     for i,step in {{"Go to a district","Beat three waves there, then its Crown"},{"Bring people to safety","It repairs the district's shield"},{"Win two districts","Then the last fight starts at the plaza"}} do
         Kit.row({parent=list,name="Step"..i,order=2+i,title=i..". "..step[1],sub=step[2]})
     end
-    Kit.button({name="CallInvasion",text="Call the invasion",style="primary",size=UDim2.new(1,0,0,56),order=10,zIndex=list.ZIndex+1,parent=list,onClick=function()
+    Kit.note(list,if can then "Friends in this city can join from here." else "To call it, finish The Old Crowns in your life first. You can join one that a friend calls.",9)
+    Kit.button({name="CallInvasion",text="Call the invasion",style="primary",enabled=can,size=UDim2.new(1,0,0,56),order=10,zIndex=list.ZIndex+1,parent=list,onClick=function()
         press({mode="start"},function(res)
             if res.data then F.on(env.gui,env.root,env.call,env.toast,env.sound,res.data) end
         end)
     end})
-    Kit.note(list,"You can call it once you finished The Old Crowns in your life. Friends in this city can join from here.",11)
 end
 
 -- the call on channel 30: what they ask, two answers, or later
@@ -245,7 +245,7 @@ local function draw(d:any)
     up.sign=nil
     w.clear()
     w.title.Text="Defend the city"
-    if d.story then ring(w,d.story) else quiet(w) end
+    if d.story then ring(w,d.story) else quiet(w,d.can~=false) end
 end
 local function openWindow()
     if not gone() then return end
@@ -255,7 +255,7 @@ local function openWindow()
     up.ask=Kit.ask({parent=w.body,shape="rows",count=4,go=false,closed=function() return up~=mine or not w.frame.Parent end,ask=function()
         local res,why=Kit.good(env.call("hwSiege",{mode="view"}))
         if not res then return nil,why end
-        return res.data or {story=res.story}
+        return res.data or {story=res.story,can=res.can~=false}
     end,show=function(d)
         -- (both at once: the fight is on, and somebody is on the line)
         if d.rows then F.on(env.gui,env.root,env.call,env.toast,env.sound,d) else draw(d) end

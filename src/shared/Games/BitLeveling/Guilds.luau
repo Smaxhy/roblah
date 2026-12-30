@@ -470,7 +470,7 @@ function G.claim(sim: any, life: any, inc: any, district: any, far: boolean?)
 		count(gd, "claimed")
 	else
 		setOwner(inc, nil)
-		inc.guild = "Association open roster"
+		inc.guild = "The Association's team"
 		count(gd, "roster")
 	end
 end

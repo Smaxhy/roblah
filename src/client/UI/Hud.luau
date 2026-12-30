@@ -2002,8 +2002,8 @@ function Hud:layoutStats()
 			self.moreStats.Position = UDim2.fromOffset(0, rows * 34 - 6)
 			self.moreStats.Size = UDim2.new(1, 0, 0, 34)
 		else
-			self.moreStats.Position = UDim2.new(0.75, 4, 0, -8)
-			self.moreStats.Size = UDim2.new(0.25, -4, 0, 42)
+			self.moreStats.Position = UDim2.new(0.75, 4, 0, -9)
+			self.moreStats.Size = UDim2.new(0.25, -4, 0, 44)
 		end
 		self.statsPanel.Size = UDim2.new(1, 0, 0, self.statsH)
 		self:layout()

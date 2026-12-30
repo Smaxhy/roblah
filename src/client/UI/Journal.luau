@@ -190,7 +190,7 @@ function Journal.button(parent: Instance, name: string, text: string, color: Col
 	local b = new("TextButton", {
 		Name = name,
 		AutoButtonColor = false,
-		Size = UDim2.fromOffset(0, 36),
+		Size = UDim2.fromOffset(0, Kit.thumb()),
 		AutomaticSize = Enum.AutomaticSize.X,
 		BackgroundColor3 = (Kit.face(color, enabled)),
 		Text = text,
@@ -402,7 +402,7 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 			Kit.padding(18, 18, 18, 18),
 			new("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center }),
 		})
-		Kit.text({ Name = "Kicker", Text = if row.kind == "main" then "MAIN QUEST COMPLETE" else "QUEST COMPLETE", FontFace = F.display, TextSize = 14, TextColor3 = GOLD, TextXAlignment = Enum.TextXAlignment.Center, LayoutOrder = 1, ZIndex = Z + 2, Parent = card })
+		Kit.text({ Name = "Kicker", Text = if row.many then "WELL DONE" elseif row.kind == "main" then "MAIN QUEST COMPLETE" else "QUEST COMPLETE", FontFace = F.display, TextSize = 14, TextColor3 = GOLD, TextXAlignment = Enum.TextXAlignment.Center, LayoutOrder = 1, ZIndex = Z + 2, Parent = card })
 		Kit.text({ Name = "QuestName", Text = row.title or "", FontFace = F.title, TextSize = 22, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Center, LayoutOrder = 2, ZIndex = Z + 2, Parent = card })
 		local t = tileLine(row.reward)
 		if row.choice and row.pickedReward then
@@ -441,7 +441,7 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 			end
 			Kit.text({ Name = "Got", Text = l, FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Center, LayoutOrder = 20 + i, ZIndex = Z + 2, Parent = card })
 		end
-		local foot = new("Frame", { Name = "Foot", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 36), LayoutOrder = 99, ZIndex = Z + 2, Parent = card }, {
+		local foot = new("Frame", { Name = "Foot", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, Kit.thumb()), LayoutOrder = 99, ZIndex = Z + 2, Parent = card }, {
 			new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }),
 		})
 		local function dismiss()
@@ -449,7 +449,7 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 				scrim:Destroy()
 			end
 		end
-		local cont = Journal.button(foot, "Continue", "CONTINUE", GOLD, true, dismiss, 1, "back")
+		local cont = Journal.button(foot, "Continue", "CONTINUE", C.accent, true, dismiss, 1, "back")
 		cont.ZIndex = Z + 3
 		Kit.tapOut(scrim, dismiss)
 		-- (pressed on the card's top corner, clear of the words under it on a narrow card)
@@ -491,6 +491,63 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 				o.toast(res.error, C.crimsonHi)
 			end
 			render()
+		end
+	end
+
+	-- the rewards of many quests in one list: the same thing counted together ("20 mana crystals" twice is 40)
+	local function together(rows: { any }): { any }
+		local out, at = {}, {}
+		for _, r in rows do
+			for _, l in r.reward or {} do
+				local text = string.gsub(l.text or "", "^[%a%-]+[%a ]*: ", "", 1)
+				local plus, n, what = string.match(text, "^(%+?)(%d+) (.+)$")
+				if what and (string.find(what, "illion") or string.find(what, "^thousand")) then
+					n = nil
+				end
+				local key = tostring(l.kind) .. "|" .. (if n then plus .. what else text)
+				local had = at[key]
+				if had and n then
+					had.n += tonumber(n) :: number
+					had.text = plus .. had.n .. " " .. what
+				elseif not had then
+					had = table.clone(l)
+					had.n, had.text = tonumber(n) or 0, text
+					at[key] = had
+					table.insert(out, had)
+				end
+			end
+		end
+		return out
+	end
+	-- every ready one of this page at once (the server claims them; one with a choice stays for you)
+	local function claimAll(kind: string)
+		if busy then
+			return
+		end
+		local before = {}
+		for _, r in (journal and journal[kind]) or {} do
+			before[r.id] = r
+		end
+		busy = true
+		local res = call("jnClaim", { all = kind })
+		busy = false
+		load(res)
+		render()
+		if res and res.ok and type(res.claimed) == "table" then
+			local rows = {}
+			for _, id in res.claimed do
+				if before[id] then
+					table.insert(rows, before[id])
+				end
+			end
+			local got = together(rows)
+			local most = {}
+			for i = 1, math.min(12, #got) do
+				most[i] = got[i]
+			end
+			claimMoment({ kind = kind, many = true, title = string.format("%d quest%s claimed", #res.claimed, if #res.claimed == 1 then "" else "s"), reward = most })
+		elseif o.toast then
+			o.toast((res and res.error) or "No answer. Try again.", C.crimsonHi)
 		end
 	end
 
@@ -548,7 +605,9 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		end
 		local tileSize = if narrow then 58 else 84
 		local claimable = r.state == "ready" and not r.choice
-		local sideW = if claimable then math.max(88, if tl then tileSize else 0) elseif tl then tileSize else 0
+		-- (a phone: CLAIM under the words, as wide as they are, so they aren't squeezed to half the card)
+		local below = claimable and narrow
+		local sideW = if claimable and not below then math.max(88, if tl then tileSize else 0) elseif tl then tileSize else 0
 		local col = new("Frame", { Name = "Lines", BackgroundTransparency = 1, Size = UDim2.new(1, if sideW > 0 then -(sideW + 14) else 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Parent = row })
 		Kit.padding(10, 12, 10, 12).Parent = col
 		new("UIListLayout", { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder, Parent = col })
@@ -572,7 +631,7 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		if r.state ~= "active" and r.state ~= "ready" then
 			Journal.chip(top, st.word, st.color, 3, r.state == "ready")
 		end
-		if r.new then
+		if r.new and r.state ~= "ready" then
 			Journal.chip(top, "NEW", C.crimsonHi, 4, true)
 		end
 		if r.live then
@@ -598,7 +657,10 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		-- what it gives
 		if r.reward and #r.reward > 0 then
 			local rw = Journal.chipRow(col, 30, "Reward")
-			Kit.caps({ Name = "RewardLabel", Text = "Reward", Size = UDim2.new(0, 60, 0, 22), TextColor3 = C.faint, LayoutOrder = 0, Parent = rw })
+			-- (a phone: the chips say it themselves; the word pushed them to a row of their own)
+			if not narrow then
+				Kit.caps({ Name = "RewardLabel", Text = "Reward", Size = UDim2.new(0, 60, 0, 22), TextColor3 = C.faint, LayoutOrder = 0, Parent = rw })
+			end
 			for i, l in r.reward do
 				Journal.rewardChip(rw, l, i)
 			end
@@ -626,18 +688,21 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 					Journal.rewardChip(chips, l, j)
 				end
 				if r.state == "ready" then
-					local act = new("Frame", { Name = "Actions", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 34), LayoutOrder = 3, Parent = opt }, {
+					local act = new("Frame", { Name = "Actions", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, Kit.thumb()), LayoutOrder = 3, Parent = opt }, {
 						new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = if narrow then Enum.HorizontalAlignment.Left else Enum.HorizontalAlignment.Right, SortOrder = Enum.SortOrder.LayoutOrder }),
 					})
-					Journal.button(act, "Choose_" .. i, "CHOOSE THIS", GOLD, not busy, function()
+					Journal.button(act, "Choose_" .. i, "CHOOSE THIS", C.accent, not busy, function()
 						claim(r.id, i)
 					end)
 				end
 			end
 		elseif r.state == "ready" then
-			Journal.button(side :: Frame, "Claim", "CLAIM", GOLD, not busy, function()
+			local b = Journal.button(if below then col else side :: Frame, "Claim", "CLAIM", C.accent, not busy, function()
 				claim(r.id)
-			end)
+			end, if below then 60 else nil)
+			if below then
+				b.AutomaticSize, b.Size = Enum.AutomaticSize.None, UDim2.new(1, 0, 0, Kit.thumb())
+			end
 		end
 	end
 
@@ -661,7 +726,7 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 				Name = "Arcs",
 				BackgroundTransparency = 1,
 				BorderSizePixel = 0,
-				Size = UDim2.new(1, 0, 0, 34),
+				Size = UDim2.new(1, 0, 0, if narrow then 44 else 34),
 				CanvasSize = UDim2.new(),
 				AutomaticCanvasSize = Enum.AutomaticSize.X,
 				ScrollingDirection = Enum.ScrollingDirection.X,
@@ -675,7 +740,7 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 				local b = new("TextButton", {
 					Name = "Arc_" .. (id or "all"),
 					AutoButtonColor = false,
-					Size = UDim2.fromOffset(0, 26),
+					Size = UDim2.fromOffset(0, if narrow then 44 else 26),
 					AutomaticSize = Enum.AutomaticSize.X,
 					BackgroundColor3 = face,
 					Text = text,
@@ -718,7 +783,21 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 			local list = groups[g[1]]
 			if #list > 0 then
 				any = true
-				heading(string.format("%s (%d)", g[2], #list), STATE[g[1]].color)
+				local easy = 0
+				for _, r in if g[1] == "ready" then list else {} do
+					easy += if r.choice then 0 else 1
+				end
+				if easy >= 2 and filter == nil then
+					-- (one press for all of them, beside the words)
+					local head = new("Frame", { Name = "ReadyHead", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, Kit.thumb()), LayoutOrder = nextOrder(), Parent = body })
+					Kit.text({ Name = "Heading", Text = string.format("%s (%d)", g[2], #list), FontFace = F.display, TextSize = 14, TextColor3 = C.text, TextYAlignment = Enum.TextYAlignment.Center, Size = UDim2.new(1, -140, 1, 0), AutomaticSize = Enum.AutomaticSize.None, Parent = head })
+					local b = Journal.button(head, "ClaimAll", "CLAIM ALL", C.accent, not busy, function()
+						claimAll(kind)
+					end)
+					b.AnchorPoint, b.Position = Vector2.new(1, 0), UDim2.fromScale(1, 0)
+				else
+					heading(string.format("%s (%d)", g[2], #list), STATE[g[1]].color)
+				end
 				-- (a few of each, and the next dozen when asked: two hundred cards at once is a wall to
 				-- read and a hitch on a phone)
 				local limit = (FEW[g[1]] or 3) + (more[g[1]] or 0)
@@ -792,13 +871,13 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 				o.openBook(t)
 			end
 		end
-		Journal.button(acts, "OpenHouse", "NEXT LIFE", GOLD, o.openBook ~= nil, function()
+		Journal.button(acts, "OpenHouse", "NEXT LIFE", C.accent, o.openBook ~= nil, function()
 			book("house")
 		end, 1)
-		Journal.button(acts, "OpenBook", "COLLECTION", C.accent, o.openBook ~= nil, function()
+		Journal.button(acts, "OpenBook", "COLLECTION", C.panelHi, o.openBook ~= nil, function()
 			book("collection")
 		end, 2)
-		Journal.button(acts, "OpenRecords", "HUNTER RECORDS", C.accent, o.openBook ~= nil, function()
+		Journal.button(acts, "OpenRecords", "HUNTER RECORDS", C.panelHi, o.openBook ~= nil, function()
 			book("records")
 		end, 3)
 		-- the collection book at a glance

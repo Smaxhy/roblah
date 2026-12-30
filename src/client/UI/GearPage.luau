@@ -577,7 +577,7 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 		end
 		show()
 		if can(ctx, "openWardrobe") then
-			Kit.button({ name = "Look", text = "Change look", plain = true, style = "secondary", textSize = 12, size = UDim2.fromOffset(104, 40), position = UDim2.new(1, 0, 0, 2), anchor = Vector2.new(1, 0), zIndex = 6, onClick = function()
+			Kit.button({ name = "Look", text = "Change look", plain = true, style = "secondary", textSize = 12, size = UDim2.fromOffset(104, Kit.thumb()), position = UDim2.new(1, 0, 0, 2), anchor = Vector2.new(1, 0), zIndex = 6, onClick = function()
 				ctx.actions.openWardrobe()
 			end }).Parent = plate
 		end
@@ -662,8 +662,10 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 		for i = 1, math.min(free, math.max(across * rows - filled, (-filled) % across)) do
 			new("Frame", { Name = "Free" .. i, BackgroundColor3 = C.panelLo, BackgroundTransparency = 0.45, BorderSizePixel = 0, LayoutOrder = 1000 + i, ZIndex = 2, Parent = grid }, { Kit.corner(8), Kit.stroke(C.strokeHi, 1, 0.92) })
 		end
+		-- (nothing in it: said where a piece's own card stands on a wide screen, under the grid on a phone)
 		if #bag == 0 then
-			Kit.empty(left, "What you find, buy or take off waits here.", 3, { "See the shops", function()
+			local box = if wide then detailCard(right, 1) else left
+			Kit.empty(box, "What you find, buy or take off waits here.", 3, { "See the shops", function()
 				at.part, at.item = "shops", nil
 				draw()
 			end })
@@ -699,13 +701,13 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 			end }).Parent = left
 		end
 		show = function()
+			if not picked then
+				return
+			end
 			for _, c in right:GetChildren() do
 				if c:IsA("GuiObject") then
 					c:Destroy()
 				end
-			end
-			if not picked then
-				return
 			end
 			local p = places[picked.place]
 			local card = detailCard(right, 1)

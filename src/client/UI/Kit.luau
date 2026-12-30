@@ -707,6 +707,7 @@ function Kit.button(opts)
 	local stroke = Kit.stroke(style.stroke, if glow then 1.4 else 1, restStroke)
 	stroke.Parent = btn
 	local face = nil
+	local made = false
 	if cut then
 		stroke.Enabled = false
 		face = Kit.cut(btn, { color = style.bg, cut = cut, line = style.stroke, lineAlpha = 0.6, zIndex = 0 })
@@ -728,7 +729,7 @@ function Kit.button(opts)
 			btn:GetPropertyChangedSignal(prop):Connect(same)
 		end
 		local function paint()
-			if not btn.Parent then
+			if made and not btn.Parent then
 				return -- (its page went with the press, its last colour is still on the way)
 			end
 			-- (dimmed: sunk toward the graphite, not see-through)
@@ -818,11 +819,24 @@ function Kit.button(opts)
 	btn.MouseButton1Up:Connect(function()
 		Kit.tween(btn, 0.14, { BackgroundColor3 = if over and enabled then style.bg:Lerp(Color3.new(1, 1, 1), 0.07) else style.bg })
 	end)
-	btn.Activated:Connect(function()
+	local function pressed()
 		if enabled and not loading and opts.onClick then
 			Motion.run(btn, opts.onClick, { cooldown = opts.cooldown })
 		end
-	end)
+	end
+	btn.Activated:Connect(pressed)
+	-- (a phone: a low button takes a press a little above and below itself too, a thumb is wider than it
+	-- looks. In a folder, so a list inside the button doesn't count it as one of its rows)
+	local size = btn.Size
+	if opts.onClick and size.Y.Scale == 0 and size.Y.Offset >= 20 and size.Y.Offset < 44 and opts.autoSize ~= Enum.AutomaticSize.Y and opts.autoSize ~= Enum.AutomaticSize.XY and Kit.thumb() >= 44 then
+		local more = math.min(8, math.ceil((44 - size.Y.Offset) / 2))
+		-- (two strips, above and below: over the button itself they would take the press from its own light)
+		local thumb = new("Folder", { Name = "Thumb", Parent = btn })
+		for _, up in { true, false } do
+			local reach = new("TextButton", { Name = "Reach", Text = "", BackgroundTransparency = 1, AutoButtonColor = false, Selectable = false, AnchorPoint = Vector2.new(0, if up then 1 else 0), Position = UDim2.fromScale(0, if up then 0 else 1), Size = UDim2.new(1, 0, 0, more), ZIndex = 0, Parent = thumb })
+			reach.Activated:Connect(pressed)
+		end
+	end
 
 	local function setEnabled(v: boolean)
 		enabled = v
@@ -855,6 +869,8 @@ function Kit.button(opts)
 	if opts.parent then
 		btn.Parent = opts.parent
 	end
+	-- (until here it has no parent yet: one that can't be pressed was born as bright as one that can)
+	made = true
 	return btn, setEnabled, setLoading
 end
 
@@ -1263,7 +1279,7 @@ function Kit.rowHint(row: ScrollingFrame, bg: Color3)
 			Name = if right then "MoreRight" else "MoreLeft",
 			AnchorPoint = Vector2.new(if right then 1 else 0, 0),
 			Position = if right then UDim2.new(p.X.Scale + s.X.Scale, p.X.Offset + s.X.Offset, p.Y.Scale, p.Y.Offset) else p,
-			Size = UDim2.new(0, 40, s.Y.Scale, s.Y.Offset),
+			Size = UDim2.new(0, 44, s.Y.Scale, s.Y.Offset),
 			BackgroundColor3 = bg,
 			BorderSizePixel = 0,
 			AutoButtonColor = false,
@@ -1506,7 +1522,7 @@ end
 -- at, size, onPick }
 function Kit.segments(o: any): Frame
 	local z = o.zIndex or 3
-	local strip = new("Frame", { Name = o.name or "Parts", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Size = o.size or UDim2.new(1, 0, 0, 40), LayoutOrder = o.order or 0, ZIndex = z, Parent = o.parent }, {
+	local strip = new("Frame", { Name = o.name or "Parts", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Size = o.size or UDim2.new(1, 0, 0, if Kit.thumb() >= 44 then 50 else 40), LayoutOrder = o.order or 0, ZIndex = z, Parent = o.parent }, {
 		new("UICorner", { CornerRadius = Theme.round(8) }),
 		Kit.padding(3, 3, 3, 3),
 	})
@@ -1604,7 +1620,18 @@ function Kit.lit(b: any, o: any?)
 	end)
 end
 
--- A ROW: an icon (any GuiObject), a title, a line under it, a value at the right end. With
+-- A SIGN ON ITS PLATE: a small square in the sign's own colour with the sign in its middle (rows, the
+-- DO cards). `tint` nil: the game's blue
+Kit.PLATE = 34
+function Kit.signPlate(icon: any, tint: Color3?, z: number): Frame
+	local plate = new("Frame", { Name = "Plate", BackgroundColor3 = C.panelLo:Lerp(tint or C.accentHi, 0.2), BorderSizePixel = 0, Size = UDim2.fromOffset(Kit.PLATE, Kit.PLATE), ZIndex = z }, { new("UICorner", { CornerRadius = Theme.round(8) }) })
+	icon.AnchorPoint, icon.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
+	icon.Parent = plate
+	Kit.raise(icon, z + 1)
+	return plate
+end
+
+-- A ROW: an icon (any GuiObject, or a sign's name for UI/Emblem), a title, a line under it, a value at the right end. With
 -- onClick it is a button (hover, press, a chevron when `open` says it leads somewhere).
 function Kit.row(o: any): GuiObject
 	local z = o.zIndex or (if o.parent and o.parent:IsA("GuiObject") then o.parent.ZIndex + 1 else 2)
@@ -1636,12 +1663,25 @@ function Kit.row(o: any): GuiObject
 	end
 	local left = 14
 	if o.icon then
+		-- (a sign by its name, or anything drawn already)
 		local icon = o.icon
-		icon.AnchorPoint = Vector2.new(0, 0.5)
-		icon.Position = UDim2.new(0, 14, 0.5, 0)
-		icon.Parent = row
-		Kit.raise(icon, z + 1)
-		left = 14 + math.max(20, icon.Size.X.Offset) + 12
+		if type(icon) == "string" then
+			icon = (require(script.Parent:WaitForChild("Emblem") :: any) :: any).make(icon, 22, o.color or Theme.part(icon) or C.accentHi)
+		end
+		local sign = icon:GetAttribute("EmblemId")
+		if flat and not o.plain and sign and icon.Size.X.Offset <= 26 then
+			-- (a sign stands on a small plate in its own colour: bare, a page of rows was gray lines of words)
+			local plate = Kit.signPlate(icon, o.tint or o.color or icon:GetAttribute("EmblemTint") or Theme.part(sign), z + 1)
+			plate.AnchorPoint, plate.Position = Vector2.new(0, 0.5), UDim2.new(0, 12, 0.5, 0)
+			plate.Parent = row
+			left = 12 + Kit.PLATE + 12
+		else
+			icon.AnchorPoint = Vector2.new(0, 0.5)
+			icon.Position = UDim2.new(0, 14, 0.5, 0)
+			icon.Parent = row
+			Kit.raise(icon, z + 1)
+			left = 14 + math.max(20, icon.Size.X.Offset) + 12
+		end
 	end
 	local right = 14
 	if o.open and click then
@@ -2125,17 +2165,25 @@ function Kit.deals(parent: Instance, order: number, items: { any }, o: any?): (F
 	local grid = new("Frame", { Name = o.name or "Deals", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), LayoutOrder = order, ZIndex = z, Parent = parent })
 	-- how tall each one is, then each row
 	local plan, rowH = {}, {}
+	local tall = if Kit.thumb() >= 44 then 44 else 38 -- (a button, for a thumb or for a mouse)
 	for i, it in items do
 		local p: any = { lines = 0, foot = 0 }
 		local side = 0
 		if it.value and it.value ~= "" then
 			side = #tostring(it.value) * 7.4 + 14
 		end
-		local tagW = if it.tag then #tostring(it.tag[1]) * 7.4 + 22 else 0
 		local room = cw - tx - 12
+		-- (a tag that would squeeze the name to three lines stands with the facts instead)
+		p.facts = it.facts or {}
+		p.tag = it.tag
+		if it.tag and rowsOf(tostring(it.title), 15.4, room - side - #tostring(it.tag[1]) * 7.4 - 22) > 2 then
+			p.facts = { it.tag, table.unpack(p.facts) }
+			p.tag = nil
+		end
+		local tagW = if p.tag then #tostring(p.tag[1]) * 7.4 + 22 else 0
 		-- (one button and nothing else to say: it stands beside the words, in the middle)
 		p.beside = 0
-		if it.buttons and #it.buttons == 1 and not (it.facts or it.state or it.bar or o.even) then
+		if it.buttons and #it.buttons == 1 and not (#p.facts > 0 or it.facts or it.state or it.bar or o.even) then
 			local bw = math.max(84, #it.buttons[1][1] * 9 + 30) + 10
 			if room - bw >= math.max(110, #tostring(it.title) * 7.9 + side + tagW) then
 				p.beside = bw
@@ -2146,14 +2194,15 @@ function Kit.deals(parent: Instance, order: number, items: { any }, o: any?): (F
 		p.low = side > 0 and o.low == true and (it.line or "") ~= ""
 		p.under = side > 0 and not p.low and #tostring(it.title) * 7.9 + side + tagW > room
 		p.right = (if p.under or p.low then 0 else side) + tagW
-		p.titleRows = math.min(2, rowsOf(tostring(it.title), 14, room - p.right))
+		p.titleRows = math.min(3, rowsOf(tostring(it.title), 15.4, room - p.right)) -- (bold is a tenth wider)
 		if it.line and it.line ~= "" then
-			p.lines = math.min(4, rowsOf(it.line, 13, room - (if p.low then side else 0)))
+			-- (as many as it needs: past four they ran on over the card's foot)
+			p.lines = math.min(9, rowsOf(it.line, 13, room - (if p.low then side else 0)))
 		end
 		p.words = 18 * p.titleRows + 2 + p.lines * 16 + (if p.under then 19 else 0) + (if it.bar then 18 else 0)
 		-- the foot: what it pays on the left, its buttons on the right, on one row or two
 		local facts, btns = 0, 0
-		for _, f in it.facts or {} do
+		for _, f in p.facts do
 			facts += #f[1] * 7.4 + 22
 		end
 		for _, b in if p.beside > 0 then {} else it.buttons or {} do
@@ -2164,7 +2213,14 @@ function Kit.deals(parent: Instance, order: number, items: { any }, o: any?): (F
 		end
 		p.factsW, p.btnsW = facts, btns
 		p.split = facts > 0 and btns > 0 and (o.even == true or facts + btns > cw - 24)
-		p.row = if #(it.buttons or {}) > 0 then 38 else 24
+		p.row = if #(it.buttons or {}) > 0 then tall else 24
+		-- (why not yet, longer than its card: it takes two lines, it doesn't run into the next card)
+		p.wrapState = it.state ~= nil and #it.state * 6.8 + 8 > cw - 20
+		if p.wrapState then
+			btns = math.max(btns, cw)
+			p.btnsW, p.split = btns, facts > 0
+			p.row = math.max(p.row, 34)
+		end
 		p.trim = 12 + p.beside
 		p.side = side
 		p.foot = if facts == 0 and btns == 0 then 0 else (if p.split then 24 + 8 else 0) + p.row + 9
@@ -2232,10 +2288,10 @@ function Kit.deals(parent: Instance, order: number, items: { any }, o: any?): (F
 			yy += if p.under then 19 else 0
 			tagX += if p.under or p.low then 0 else #tostring(it.value) * 7.4 + 8
 		end
-		if it.tag then
-			local tag = Kit.chip(it.tag[1], it.tag[2])
+		if p.tag then
+			local tag = Kit.chip(p.tag[1], p.tag[2])
 			tag.Name = "Tag"
-			tag.AnchorPoint, tag.Position, tag.ZIndex = Vector2.new(1, 0), UDim2.new(1, -tagX, 0, ty - 2), z + 1
+			tag.AnchorPoint, tag.Position, tag.ZIndex = Vector2.new(1, 0), UDim2.new(1, -tagX, 0, ty - 4), z + 1
 			tag.Parent = card
 		end
 		if it.bar then
@@ -2245,23 +2301,26 @@ function Kit.deals(parent: Instance, order: number, items: { any }, o: any?): (F
 			end
 		end
 		local function button(b: any, n: number, into: Instance, size: UDim2): TextButton
-			local btn, enable = Kit.button({ name = b.name or "Act", text = b[1], plain = true, textSize = 13, style = b[3] or "secondary", enabled = b.ok ~= false, onClick = b[2], order = n, zIndex = z + 2, parent = into, size = size })
-			hand.enable[b.name or "Act"] = enable
-			hand[b.name or "Act"] = btn
+			-- (its name and whether it can be pressed: by key, or fourth and fifth in the list)
+			local called = b.name or b[5] or "Act"
+			local can = b.ok ~= false and b[4] ~= false
+			local btn, enable = Kit.button({ name = called, text = b[1], plain = true, textSize = 13, style = b[3] or "secondary", enabled = can, onClick = b[2], order = n, zIndex = z + 2, parent = into, size = size })
+			hand.enable[called] = enable
+			hand[called] = btn
 			return btn
 		end
 		if p.beside > 0 then
-			local btn = button(it.buttons[1], 1, card, UDim2.fromOffset(p.beside - 10, 38))
+			local btn = button(it.buttons[1], 1, card, UDim2.fromOffset(p.beside - 10, tall))
 			btn.AnchorPoint, btn.Position = Vector2.new(1, 0.5), UDim2.new(1, -9, 0.5, 0)
 		end
 		-- its foot, on the card's floor
 		if p.foot > 0 then
 			local many = #(it.buttons or {})
 			local rowPx = p.row
-			if #(it.facts or {}) > 0 then
+			if #p.facts > 0 then
 				local up = if p.split then rowPx + 8 + 9 else 9 + math.floor((rowPx - 24) / 2)
 				local strip = new("Frame", { Name = "Facts", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 9, 1, -up), Size = UDim2.new(1, -18, 0, 24), ZIndex = z + 1, Parent = card }, { Kit.list(6, Enum.FillDirection.Horizontal, nil, Enum.VerticalAlignment.Center) })
-				for n, f in it.facts do
+				for n, f in p.facts do
 					local chip = Kit.chip(f[1], if it.dim then C.faint else f[2], n)
 					chip.Name = "Fact" .. n
 					chip.ZIndex = z + 1
@@ -2269,9 +2328,9 @@ function Kit.deals(parent: Instance, order: number, items: { any }, o: any?): (F
 				end
 			end
 			if many > 0 or it.state then
-				local strip = new("Frame", { Name = "Actions", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -9, 1, -9), Size = UDim2.new(if o.even or p.split then 1 else 0, if o.even or p.split then -18 else p.btnsW, 0, rowPx), ZIndex = z + 1, Parent = card }, { Kit.list(6, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Center) })
+				local strip = new("Frame", { Name = "Actions", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -9, 1, -9), Size = UDim2.new(if o.even or p.split or p.wrapState then 1 else 0, if o.even or p.split or p.wrapState then -18 else p.btnsW, 0, rowPx), ZIndex = z + 1, Parent = card }, { Kit.list(6, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Center) })
 				if it.state then
-					new("TextLabel", { Name = "State", BackgroundTransparency = 1, Size = UDim2.new(0, #it.state * 6.8 + 8, 1, 0), Text = it.state, FontFace = F.uiMedium, TextSize = 12, TextColor3 = it.stateColor or C.faint, TextXAlignment = Enum.TextXAlignment.Right, LayoutOrder = 0, ZIndex = z + 2, Parent = strip })
+					new("TextLabel", { Name = "State", BackgroundTransparency = 1, Size = if p.wrapState then UDim2.fromScale(1, 1) else UDim2.new(0, #it.state * 6.8 + 8, 1, 0), TextWrapped = p.wrapState, Text = it.state, FontFace = F.uiMedium, TextSize = 12, TextColor3 = it.stateColor or C.faint, TextXAlignment = Enum.TextXAlignment.Right, LayoutOrder = 0, ZIndex = z + 2, Parent = strip })
 				end
 				for n, b in it.buttons or {} do
 					button(b, n, strip, if o.even or p.split then UDim2.new(1 / many, -6 * (many - 1) / many, 1, 0) else UDim2.new(0, math.max(84, #b[1] * 9 + 30), 1, 0))
@@ -2306,7 +2365,9 @@ function Kit.tiles(parent: Instance, order: number, items: { any }, cols: number
 	local grid = new("Frame", { Name = "Tiles", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, rows * (h + gap) - gap), LayoutOrder = order, ZIndex = z, Parent = parent })
 	for i, it in items do
 		local c, r = (i - 1) % n, (i - 1) // n
-		local card = new("Frame", { Name = "Tile_" .. i, BackgroundColor3 = C.panelHi, BorderSizePixel = 0, Position = UDim2.new(c / n, math.floor(c * gap / n + 0.5), 0, r * (h + gap)), Size = UDim2.new(1 / n, -math.ceil(gap * (n - 1) / n), 0, h), ZIndex = z, Parent = grid }, { Kit.corner(8) })
+		-- (one alone in the last row takes all of it: there was a hole beside it)
+		local alone = i == #items and c == 0 and n > 1
+		local card = new("Frame", { Name = "Tile_" .. i, BackgroundColor3 = C.panelHi, BorderSizePixel = 0, Position = UDim2.new(c / n, math.floor(c * gap / n + 0.5), 0, r * (h + gap)), Size = if alone then UDim2.new(1, 0, 0, h) else UDim2.new(1 / n, -math.ceil(gap * (n - 1) / n), 0, h), ZIndex = z, Parent = grid }, { Kit.corner(8) })
 		local mark = (require(script.Parent:WaitForChild("Emblem") :: any) :: any).make(it[1], 20, it[4] or C.sub)
 		mark.Position = UDim2.fromOffset(12, 13)
 		mark.Parent = card
@@ -2318,7 +2379,8 @@ function Kit.tiles(parent: Instance, order: number, items: { any }, cols: number
 end
 
 -- WHAT A THING GIVES YOU, AS PICTURES: two or three cards, a place, a title and one line each. In a
--- row where there is room, else under each other. items = { { title, line, scene }, ... }
+-- row where there is room, else under each other. items = { { title, line, scene, go?, name? }, ... }
+-- (`go`: the card is a button and leads there; it lights up, it doesn't move)
 function Kit.pictureCards(parent: Instance, order: number, items: { any }, wide: boolean?): Frame
 	local z = if parent:IsA("GuiObject") then parent.ZIndex + 1 else 2
 	local across = if wide ~= nil then wide else Kit.sizeOf(parent).X >= 620
@@ -2333,8 +2395,37 @@ function Kit.pictureCards(parent: Instance, order: number, items: { any }, wide:
 			size = if across then UDim2.new(1 / n, if i == 1 or i == n then -4 else -8, 0, h) else UDim2.new(1, 0, 0, h),
 		})
 		card.Name = "Picture_" .. i
-		new("TextLabel", { Name = "Title", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 14, 1, -46), Size = UDim2.new(1, -28, 0, 20), Text = it.title, FontFace = F.title, TextSize = 17, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 2, Parent = card })
-		new("TextLabel", { Name = "Line", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 14, 1, -10), Size = UDim2.new(1, -28, 0, 34), Text = it.line, FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true, ZIndex = z + 2, Parent = card })
+		local into: Instance, right = card, 28
+		if it.go then
+			local b = new("TextButton", { Name = it.name or "Go_" .. i, AutoButtonColor = false, Text = "", BackgroundColor3 = C.text, BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = z + 2, Parent = card }, { Kit.corner(8) })
+			local edge = Kit.stroke(tint, 1, 0.6)
+			edge.Parent = b
+			local function light(clear: number, line: number)
+				return function()
+					Kit.tween(b, 0.12, { BackgroundTransparency = clear })
+					Kit.tween(edge, 0.12, { Transparency = line })
+				end
+			end
+			b.MouseEnter:Connect(function()
+				if not Motion.touchOnly() then
+					light(0.92, 0.1)()
+				end
+			end)
+			b.MouseLeave:Connect(light(1, 0.6))
+			b.SelectionGained:Connect(light(0.92, 0.1))
+			b.SelectionLost:Connect(light(1, 0.6))
+			b.MouseButton1Down:Connect(light(0.84, 0))
+			b.MouseButton1Up:Connect(light(1, 0.6))
+			Motion.attach(b, { scale = new("UIScale", { Name = "Press", Parent = b }), press = 0.98 })
+			b.Activated:Connect(function()
+				Motion.run(b, it.go)
+			end)
+			local ch = Kit.chevron(b, 14, C.text, "right", z + 3)
+			ch.AnchorPoint, ch.Position = Vector2.new(1, 0.5), UDim2.new(1, -14, 0.5, 0)
+			into, right = b, 50
+		end
+		new("TextLabel", { Name = "Title", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 14, 1, -46), Size = UDim2.new(1, -right, 0, 20), Text = it.title, FontFace = F.title, TextSize = 17, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 2, Parent = into })
+		new("TextLabel", { Name = "Line", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 14, 1, -10), Size = UDim2.new(1, -right, 0, 34), Text = it.line, FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true, ZIndex = z + 2, Parent = into })
 	end
 	return f
 end
@@ -3231,16 +3322,37 @@ function Kit.count(n: number): string
 	return string.format('<font color="#%s">%d</font>', C.text:ToHex(), n)
 end
 
--- the X of every window and sheet: drawn with two bars, 40 px to press
+-- (a thumb needs 44 px; a mouse does with 40)
+function Kit.thumb(): number
+	local ok, touch = pcall(function()
+		local input = game:GetService("UserInputService")
+		return input.TouchEnabled and not input.KeyboardEnabled
+	end)
+	return if ok and touch then 44 else 40
+end
+-- the X of every window and sheet: drawn with two bars on a small dark plate (over a window's
+-- picture the bare lines were lost among its shelves and lamps), 40 px to press, 44 for a thumb
 function Kit.closeButton(parent: Instance, onClick: () -> (), z: number?): TextButton
-	local b = Kit.button({ name = "Close", text = "", style = "ghost", size = UDim2.fromOffset(40, 40), position = UDim2.new(1, -10, 0, 10), anchor = Vector2.new(1, 0), zIndex = z or 3, sound = "back", onClick = onClick, parent = parent })
+	local side = Kit.thumb()
+	local more = (side - 40) / 2
+	local b = Kit.button({ name = "Close", text = "", style = "ghost", size = UDim2.fromOffset(side, side), position = UDim2.new(1, more - 10, 0, 10 - more), anchor = Vector2.new(1, 0), zIndex = z or 3, sound = "back", onClick = onClick, parent = parent })
 	b.BackgroundTransparency = 1
 	local st = b:FindFirstChildOfClass("UIStroke")
 	if st then
 		st.Transparency = 1
 	end
+	local ground = new("Frame", { Name = "Ground", BackgroundColor3 = C.panelLo, BackgroundTransparency = 0.3, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(32, 32), ZIndex = z or 3, Parent = b }, { Kit.corner(8), Kit.stroke(C.strokeHi, 1, 0.78) })
+	local function lit(on: boolean)
+		return function()
+			Kit.tween(ground, 0.12, { BackgroundColor3 = if on then C.panelHi else C.panelLo, BackgroundTransparency = if on then 0 else 0.3 })
+		end
+	end
+	b.MouseEnter:Connect(lit(true))
+	b.MouseLeave:Connect(lit(false))
+	b.SelectionGained:Connect(lit(true))
+	b.SelectionLost:Connect(lit(false))
 	for _, r in { 45, -45 } do
-		new("Frame", { Name = "Bar", BackgroundColor3 = C.sub, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(18, 2), Rotation = r, ZIndex = (z or 3) + 1, Parent = b }, { Kit.round() })
+		new("Frame", { Name = "Bar", BackgroundColor3 = C.text, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(16, 2), Rotation = r, ZIndex = (z or 3) + 1, Parent = b }, { Kit.round() })
 	end
 	return b
 end

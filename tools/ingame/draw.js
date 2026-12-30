@@ -6,7 +6,9 @@
 const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
 const A = process.argv.slice(2), dir = path.resolve(A[0]), o = (k, d) => { const i = A.indexOf('--' + k); return i < 0 ? d : A[i + 1]; };
-const three = o('three', process.env.THREE_DIR), w = +o('w', 1280), h = +o('h', 720), out = path.resolve(o('out', path.join(dir, 'pic')));
+const three = o('three', process.env.THREE_DIR), out = path.resolve(o('out', path.join(dir, 'pic')));
+// (as big as the screen it was played on: a phone's pictures are drawn twice as fine)
+const scr = JSON.parse(fs.readFileSync(path.join(dir, 'head.json'), 'utf8')).screen || [1280, 720], w = +o('w', scr[0]), h = +o('h', scr[1]), dpr = +o('dpr', w < 900 && scr[0] < 900 ? 2 : 1);
 const vfx = path.join(__dirname, '..', 'vfx', 'out');
 const type = { '.js': 'text/javascript', '.html': 'text/html', '.json': 'application/json', '.png': 'image/png' };
 (async () => {
@@ -18,11 +20,11 @@ const type = { '.js': 'text/javascript', '.html': 'text/html', '.json': 'applica
   }).listen(0, '127.0.0.1');
   await new Promise(r => srv.on('listening', r));
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const p = await b.newPage({ viewport: { width: w, height: h } });
+  const p = await b.newPage({ viewport: { width: w * dpr, height: h * dpr } });
   let bad = 0;
   p.on('console', m => { if (m.type() === 'error' || m.text().includes('THREE')) { if (bad++ < 6) console.log(m.text().slice(0, 1500)); } });
   p.on('pageerror', e => { if (bad++ < 6) console.log('ERR', String(e && e.stack || e).slice(0, 900)); });
-  await p.goto(`http://127.0.0.1:${srv.address().port}/view.html?w=${w}&h=${h}&aa=${o('aa', 4)}&shadow=${o('shadow', 2048)}`);
+  await p.goto(`http://127.0.0.1:${srv.address().port}/view.html?w=${w * dpr}&h=${h * dpr}&aa=${o('aa', 4)}&shadow=${o('shadow', 2048)}`);
   await p.waitForFunction('window.ready');
   const n = await p.evaluate(() => window.setup());
   let list = []; for (let i = +o('from', 0); i < Math.min(n, +o('to', n)); i += +o('step', 1)) list.push(i);

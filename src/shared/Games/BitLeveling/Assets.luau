@@ -207,10 +207,10 @@ function A.buyGearLot(sim: any, life: any, year: number?): (string?, string?)
 	local lot = A.gearLotOf(year or life.year)
 	local def = sim.pack.gear and sim.pack.gear[lot.gear]
 	if not def or not life.alive then
-		return nil, "That lot isn't up this year."
+		return nil, "That one isn't for sale this year."
 	end
 	if (life.age or 0) < 18 then
-		return nil, "You have to be 18 to bid."
+		return nil, "You have to be 18 to buy here."
 	end
 	if (life.gear and life.gear[def.slot] == lot.gear) or table.find(life.stash or {}, lot.gear) or table.find(life.wardrobe or {}, lot.gear) then
 		return nil, "You already own it."
@@ -413,10 +413,10 @@ function A.buyRelic(life: any, id: any, year: number?): (string?, string?)
 		return nil, "You already own it."
 	end
 	if A.lotOf(year or life.year).id ~= r.id then
-		return nil, "That lot isn't up this year. The grand auction sells one relic a year."
+		return nil, "That one isn't for sale this year. The grand auction sells one relic a year."
 	end
 	if (life.age or 0) < 18 then
-		return nil, "You have to be 18 to bid."
+		return nil, "You have to be 18 to buy here."
 	end
 	if (life.money or 0) < r.price then
 		return nil, string.format("The hammer price is %s (you have %s).", cash(r.price), cash(math.floor(life.money or 0)))

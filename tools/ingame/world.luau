@@ -48,6 +48,8 @@ more("			s.BindToRenderStep = function(_, bindName, _prio, fn)\n				s.bound[bind
 more("		for _, fn in runService.bound do\n", "		for _, fn in __rig.inOrder(runService) do\n")
 more("		runService.PreAnimation:Fire(FRAME)\n", "		flushDeferred()\n		__rig.picture(FRAME)\n		runService.PreAnimation:Fire(FRAME)\n")
 more("		runService.PostSimulation:Fire(FRAME)\n", "		__rig.physics(FRAME)\n		runService.PostSimulation:Fire(FRAME)\n")
+-- ReplicatedStorage.LifeSim, asked for by its name alone (the grips, the strings, the last blow do)
+more("	if key == \"LocalPlayer\" and cls == \"Players\" then\n", "	if key == \"LifeSim\" and cls == \"ReplicatedStorage\" then return __rig.shared end\n	if key == \"LocalPlayer\" and cls == \"Players\" then\n")
 -- a question to the server doesn't stop the clock
 more("	now += 0.13\n", "")
 -- every write goes past us
@@ -855,6 +857,7 @@ local function boxHit(r: any, ox: number, oy: number, oz: number, dx: number, dy
 	end
 	return lo, axis, sign
 end
+World.boxHit = boxHit
 -- (which of an Exclude or Include list this one falls under)
 local function allowed(r: any, params: any): boolean
 	if not params then
@@ -1020,15 +1023,24 @@ local function bodyOf(b: any): (any, any)
 		b.root = root
 		if root then
 			b.rk = keyOf(root)
-			local leg = m:FindFirstChild("Left Leg")
-			b.legs = if leg and leg:IsA("BasePart") and m:FindFirstChild("Torso") then leg.Size.Y else 0
+			b.legs, b.seek = 0, 200
 			b.model = m
 			b.wide = math.max(0.8, math.min(root.Size.X, root.Size.Z) / 2 + 0.2)
 		end
 	end
+	-- (a body is put together piece by piece: its legs may come after its root)
+	if root and b.legs == 0 and b.seek > 0 then
+		b.seek -= 1
+		local leg = m:FindFirstChild("Left Leg")
+		b.legs = if leg and leg:IsA("BasePart") and m:FindFirstChild("Torso") then leg.Size.Y else 0
+	end
 	return m, root
 end
 local castParams = { FilterType = Enum.RaycastFilterType.Exclude, FilterDescendantsInstances = {}, RespectCanCollide = true }
+-- (nothing of the place stands on this way)
+function World.free(from: any, way: any): boolean
+	return World.cast(from, way, castParams, true) == nil
+end
 local function floorUnder(at: any, deep: number): (number?, any)
 	-- (the place only: nobody stands on somebody)
 	local r, t = World.cast(at, V3.new(0, -deep, 0), castParams, true)
@@ -1663,15 +1675,15 @@ G.methods = function(M: any, api: any)
 	end
 	-- the server hears a press a moment later
 	-- (what the server says, one line each: EVENTS=1, for whoever writes a scene)
-	World.heard = nil :: { any }?
+	World.said = nil :: { any }?
 	local plainSay = M.FireClient
-	World.casts = 0 -- (moves of yours the server let through)
+	World.casts = 0 -- (moves and dodges of yours the server let through)
 	function M.FireClient(p, player, payload)
-		if type(payload) == "table" and payload.fx == "ability" and payload.player == player.UserId then
+		if type(payload) == "table" and (payload.fx == "ability" or payload.fx == "dodge") and payload.player == player.UserId then
 			World.casts += 1
 		end
-		if World.heard and type(payload) == "table" then
-			table.insert(World.heard, { api.now(), payload })
+		if World.said and type(payload) == "table" then
+			table.insert(World.said, { api.now(), payload })
 		end
 		return plainSay(p, player, payload)
 	end
@@ -1976,6 +1988,9 @@ local function camera(dt: number)
 	if r and read(r.real, "Transparency", 0) < 0.5 then
 		local free = math.max(1, (back.Magnitude + 0.8) * t - 0.8)
 		if free < c.now then
+			if process.env.CAMERA and free < c.now - 3 then
+				print(string.format("  the camera at %.2f: %.1f instead of %.1f, by %s", World.now(), free, c.now, r.real:GetFullName()))
+			end
 			back = back.Unit * free
 			c.now = math.max(free, c.now - 60 * dt)
 		end
@@ -1993,6 +2008,11 @@ function World.boot(opts: any?): any
 	World.h = h
 	ws = h.dm:GetService("Workspace")
 	local g = h.Loader.globals
+	-- (what stands for an Instance here is a table: the game asks type() to tell its own tables from those)
+	g.type = function(v: any): string
+		local t = type(v)
+		return if t == "table" and realOf[v] then "userdata" else t
+	end
 	g.RaycastParams = { new = function()
 		return { FilterType = Enum.RaycastFilterType.Exclude, FilterDescendantsInstances = {}, IgnoreWater = false, RespectCanCollide = false, CollisionGroup = "Default", AddToFilter = function(self, x)
 			for _, i in if type(x) == "table" and not realOf[x] then x else { x } do
@@ -2030,7 +2050,7 @@ function World.boot(opts: any?): any
 	-- the keys and the mouse
 	local U = h.service("UserInputService")
 	World.down = {}
-	World.mouse = roblox.Vector2.new(640, 330)
+	World.mouse = roblox.Vector2.new(h.device.width / 2, h.device.height * 0.46)
 	function U.IsKeyDown(_, code)
 		return World.down[code.Name] == true
 	end
@@ -2060,7 +2080,7 @@ function World.boot(opts: any?): any
 		return h.Harness.Signal.new()
 	end
 	U.GetLastInputType = function()
-		return Enum.UserInputType.Keyboard
+		return if h.device.touch then Enum.UserInputType.Touch else Enum.UserInputType.Keyboard
 	end
 	h.net.delay = 0.05
 	h.service("RunService"):BindToRenderStep("IngameCamera", Enum.RenderPriority.Camera.Value, camera)

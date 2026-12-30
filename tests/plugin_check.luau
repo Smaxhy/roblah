@@ -26,8 +26,12 @@ local function check(ok: boolean, msg: string)
 	end
 end
 
+-- (a copy nobody has built in yet: a sweep of all the tests runs on one)
 if not fs.isFile("build/BitLevelingStudio.rbxmx") then
-	print("build the plugin first: bash tools/build_plugin.sh")
+	process.exec("bash", { "tools/build_plugin.sh" })
+end
+if not fs.isFile("build/BitLevelingStudio.rbxmx") then
+	print("the plugin couldn't be built: bash tools/build_plugin.sh")
 	process.exit(1)
 end
 local pluginRoot = roblox.deserializeModel(fs.readFile("build/BitLevelingStudio.rbxmx"))[1]

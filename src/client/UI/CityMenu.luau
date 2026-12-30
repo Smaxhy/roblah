@@ -64,7 +64,7 @@ CityMenu.PLACES = {
 	whatson = { group = "city", title = "Stories, battles", sub = "People to meet, wars", icon = "tab.story" },
 	ride = { group = "city", title = "Mounts", sub = "Buy one, ride one", icon = "act.bike", key = "mount" },
 	news = { group = "city", title = "News", sub = "What you missed", icon = "misc.bell" },
-	settings = { group = "city", title = "Settings", sub = "Sound, screen, keys", icon = "act.tv", fight = 5 },
+	settings = { group = "city", title = "Settings", sub = "Sound, screen, keys", icon = "act.cog", fight = 5 },
 	title = { group = "city", title = "Main menu", sub = "Back to the title", icon = "tab.menu" },
 	-- (in the fight menu alone)
 	moves = { group = "none", title = "Moves", icon = "misc.fight", key = "loadout", fight = 3 },

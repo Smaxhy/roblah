@@ -412,6 +412,36 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 			say(body, "Level", if lv.level >= lv.max then string.format("Level %d, the highest: +%d%% weapon power", lv.level, lv.bonus) else string.format("Level %d from use: +%d%% weapon power", lv.level, lv.bonus), 13, C.faint)
 		end
 	end
+	-- the power at every star, five posts side by side: where it stands, the next one, and what is still to come
+	local function starPosts(w: any)
+		local W = WeaponCard.weapons()
+		if tight or not W or not Fg then
+			return
+		end
+		local okP, power = pcall(function()
+			local base, _, shiny, list = W.parse(w.gear)
+			local out = {}
+			for st = 1, 5 do
+				out[st] = Fg.stats(W.gearId(base, st, shiny, list), (w.level and w.level.bonus or 0) / 100).power
+			end
+			return out
+		end)
+		if not okP or type(power) ~= "table" or (power[5] or 0) <= 0 then
+			return
+		end
+		Kit.section(body, "Power at every star", order())
+		local f = new("Frame", { Name = "Posts", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 132), LayoutOrder = order(), ZIndex = Z + 13, Parent = body })
+		local now = w.stars or 1
+		for st = 1, 5 do
+			local color = if st <= now then C.accent elseif st == now + 1 then C.good else C.panelHi
+			local words = if st == now then C.text elseif st == now + 1 then C.good else C.sub
+			local h = math.max(8, math.floor(82 * (power[st] or 0) / power[5]))
+			local post = new("Frame", { Name = "Star" .. st, BackgroundTransparency = 1, Position = UDim2.fromScale((st - 1) / 5, 0), Size = UDim2.fromScale(0.2, 1), ZIndex = Z + 13, Parent = f })
+			new("Frame", { Name = "Bar", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -22), Size = UDim2.new(1, -10, 0, h), BackgroundColor3 = color, BackgroundTransparency = if st < now then 0.45 else 0, BorderSizePixel = 0, ZIndex = Z + 13, Parent = post }, { Kit.corner(4) })
+			new("TextLabel", { Name = "Power", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -24 - h), Size = UDim2.new(1, 0, 0, 16), BackgroundTransparency = 1, Text = num(power[st]), FontFace = F.uiBold, TextSize = 13, TextColor3 = words, ZIndex = Z + 14, Parent = post })
+			new("TextLabel", { Name = "Which", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 18), BackgroundTransparency = 1, Text = if st == now then "NOW" elseif st == now + 1 then "NEXT" else st .. " ★", FontFace = F.display, TextSize = 12, TextColor3 = words, ZIndex = Z + 14, Parent = post })
+		end
+	end
 	local toShop = { "Go to the shop", function()
 		mode = "shop"
 		tabs.set("shop")
@@ -507,6 +537,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 		if w.buff then
 			say(body, "Buff", string.format('<font color="%s">%s</font>: %s', hex(C.accentHi), w.buff.name, w.buff.text), 13, C.sub)
 		end
+		starPosts(w)
 	end
 
 	-- ── ENCHANT ──
@@ -615,6 +646,19 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 				end)
 			else
 				say(foot, "Full", "Level V: as strong as an enchant gets.", 14, C.sub)
+			end
+			-- (the other slots of it, each a press away: the page was empty under the one you read)
+			if not tight and slots > 1 then
+				Kit.section(body, "The other slots", order())
+				for i = 1, slots do
+					local q = on[i]
+					if i ~= at and (q or i == #on + 1) then
+						local dot = new("Frame", { Name = "Dot", BackgroundColor3 = if q then WeaponCard.rgb(q.color) else C.panelHi, BorderSizePixel = 0, Rotation = 45, Size = UDim2.fromOffset(14, 14) })
+						row({ name = "Other_" .. i, icon = dot, title = if q then q.name else "Slot " .. i .. " is free", sub = if q then up(q.desc) else "Put an enchant in it", open = true, onClick = function()
+							onSocket(i)
+						end })
+					end
+				end
 			end
 			second(foot, {
 				{ name = "Swap", text = "Put another here", onClick = function()
@@ -1016,7 +1060,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 					local a, b = w and w.stats, Fg and Fg.stats(r.id)
 					if b then
 						if a then
-							say(foot, "Compare", string.format('Power  yours %s   this <font color="%s">%s</font>', num(a.power), hex(if b.power >= a.power then C.good else C.crimsonHi), num(b.power)), 14, C.text, F.uiBold)
+							say(foot, "Compare", string.format('Power <font color="%s">%s</font>, yours %s', hex(if b.power >= a.power then C.good else C.crimsonHi), num(b.power), num(a.power)), 14, C.text, F.uiBold)
 						else
 							say(foot, "Compare", "Power " .. num(b.power), 14, C.text, F.uiBold)
 						end

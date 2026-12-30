@@ -1994,7 +1994,7 @@ function CombatFx.windup(pos: Vector3, color: Color3, time: number, floorY: numb
 		return
 	end
 	local t = math.max(0.15, time)
-	local feet = Vector3.new(pos.X, (floorY or (pos.Y - 2.9)) + 0.12, pos.Z)
+	local feet = Vector3.new(pos.X, (floorY or CombatFx.floorAt(pos, 2.9)) + 0.12, pos.Z)
 	local ticks = math.max(2, math.floor(t / 0.09))
 	for i = 0, ticks - 1 do
 		later(i * t / ticks, function()
@@ -2268,10 +2268,10 @@ function CombatFx.bossPhase(pos: Vector3, color: Color3?, floorY: number?, size:
 	if share(pos) > 0 then
 		local Mb = sibling("MoveBeats")
 		if Mb then
-			pcall(Mb.turn, pos, floorY or pos.Y - 3, c, size)
+			pcall(Mb.turn, pos, floorY or CombatFx.floorAt(pos, 3), c, size)
 		end
 		if not (Mb and Mb.ready()) then
-			local feet = Vector3.new(pos.X, (floorY or pos.Y - 3) + 0.15, pos.Z)
+			local feet = Vector3.new(pos.X, (floorY or CombatFx.floorAt(pos, 3)) + 0.15, pos.Z)
 			puff("flame", pos, 14, c, 2.2, 1)
 			CombatFx.groundRing(feet, c, 18, { dust = true })
 			later(0.12, function()
@@ -2296,7 +2296,7 @@ function CombatFx.bossFall(pos: Vector3, color: Color3?, floorY: number?, size: 
 	end
 	local Mb = sibling("MoveBeats")
 	if Mb then
-		pcall(Mb.fall, pos, floorY or pos.Y - 3, c, size)
+		pcall(Mb.fall, pos, floorY or CombatFx.floorAt(pos, 3), c, size)
 	end
 	local near = camPos()
 	if near and (near - pos).Magnitude < 110 then
@@ -2359,7 +2359,12 @@ function CombatFx.allyDown(pos: Vector3)
 end
 
 -- a monster's blow lands on someone: a red-hot hit, and if it's you, the screen knows
-function CombatFx.playerHit(pos: Vector3, rank: number?, mine: boolean?, color: Color3?, from: Vector3?)
+-- (share: the part of your whole Health a blow took. 0.2 to 1: a scratch and an eighth of it)
+function CombatFx.hurtK(share: any): number
+	return if type(share) == "number" then math.clamp(0.2 + share * 6.4, 0.2, 1) else 1
+end
+function CombatFx.playerHit(pos: Vector3, rank: number?, mine: boolean?, color: Color3?, from: Vector3?, share: number?)
+	local much = CombatFx.hurtK(share)
 	local r = math.clamp(tonumber(rank) or 1, 1, 6)
 	local c = color or Color3.fromRGB(255, 70, 58)
 	-- (on the side it came from, thrown the way it went: its sound is client/HunterLive's)
@@ -2374,11 +2379,11 @@ function CombatFx.playerHit(pos: Vector3, rank: number?, mine: boolean?, color: 
 		CombatFx.nudge(way or Vector3.new(0, -1, 0), 0.8 + r * 0.22)
 		local P = POST()
 		if P then
-			P.kick(if r >= 4 then "heavy" else "hit", c)
+			P.kick(if r >= 4 and much > 0.6 then "heavy" else "hit", c)
 		end
-		CombatFx.shake(0.12 + r * 0.07)
-		CombatFx.punch(-(1.2 + r * 0.4))
-		CombatFx.vignette(Color3.fromRGB(255, 40, 40), 0.42 + r * 0.06)
+		CombatFx.shake((0.12 + r * 0.07) * (0.4 + 0.6 * much))
+		CombatFx.punch(-(1.2 + r * 0.4) * (0.4 + 0.6 * much))
+		CombatFx.vignette(Color3.fromRGB(255, 40, 40), (0.42 + r * 0.06) * much)
 		-- (your own body flinches: client/PlayerAnim's recoil, and a red flash over you)
 		pcall(function()
 			local ch = Players.LocalPlayer.Character
@@ -2390,6 +2395,15 @@ function CombatFx.playerHit(pos: Vector3, rank: number?, mine: boolean?, color: 
 end
 
 -- ── THE CAMERA (this client's own) ─────────────────────────────────────────────────
+-- THE FLOOR UNDER A PLACE: nearly everything is told from the middle of a body, and that is 3 studs up for a person and
+-- 11 for a big boss: its warnings hung in the air at its belly. (a body is no floor: PlayerCamera.cast goes past them)
+function CombatFx.floorAt(at: Vector3, less: number?): number
+	local P = sibling("PlayerCamera")
+	local ok, down = pcall(function()
+		return P.cast(at + Vector3.new(0, 1, 0), Vector3.new(0, -46, 0), {})
+	end)
+	return if ok and type(down) == "number" then at.Y + 1 - down else at.Y - (less or 2.6)
+end
 local cam = { trauma = 0, punch = 0, px = 0, py = 0, vx = 0, vy = 0, cf = nil :: CFrame?, from = nil :: CFrame?, wrote = nil :: CFrame?, fov = 0, fovWrote = nil :: number?, bound = false, seed = math.random() * 100 }
 local function worldStageUp(): boolean
 	local World3D = ui("World3D")
@@ -3669,11 +3683,8 @@ end
 function ON.bossOpen(d)
 	local at = v3t(d.at)
 	if at then
+		-- (the words are STRIKE NOW!, under its bar: client/HunterLive)
 		CombatFx.bossOpen(at, d.time, nearestModel(at, "Boss"))
-		local CW = sibling("CombatWorld")
-		if CW and CW.word then
-			pcall(CW.word, at + Vector3.new(0, 6, 0), "OPEN!", Color3.fromRGB(255, 214, 110))
-		end
 	end
 end
 function ON.sealed(d)
@@ -4161,7 +4172,7 @@ BURST.wind = function(pos, pal, k, o)
 end
 BURST.earth = function(pos, pal, k, o)
 	-- rock spikes break up through the ground, dust, stones thrown
-	local floorY = (o and o.floor) or (pos.Y - 2.6)
+	local floorY = (o and o.floor) or CombatFx.floorAt(pos)
 	for i = 1, lod(4) do
 		local a = i / 4 * math.pi * 2 + math.random() * 0.8
 		local at = Vector3.new(pos.X + math.cos(a) * k * 1.1, floorY, pos.Z + math.sin(a) * k * 1.1)
@@ -4175,7 +4186,7 @@ BURST.earth = function(pos, pal, k, o)
 end
 BURST.water = function(pos, pal, k, o)
 	-- a splash thrown up in arcs, ripples running out on the ground
-	local floorY = (o and o.floor) or (pos.Y - 2.6)
+	local floorY = (o and o.floor) or CombatFx.floorAt(pos)
 	for _ = 1, lod(7) do
 		local a = math.random() * math.pi * 2
 		local reach = (1.5 + math.random() * 2) * k
@@ -4260,7 +4271,7 @@ BURST.sound = function(pos, pal, k, o)
 	for j = 0, 2 do
 		CombatFx.shockRing(pos, if j % 2 == 0 then pal.glow else pal.core, (1.6 + j * 1.1) * k, { dur = 0.3, delay = j * 0.07, width = 0.12, thick = 0.06, normal = nrm, segs = 14 })
 	end
-	local floorY = (o and o.floor) or (pos.Y - 2.6)
+	local floorY = (o and o.floor) or CombatFx.floorAt(pos)
 	CombatFx.shockRing(Vector3.new(pos.X, floorY + 0.12, pos.Z), pal.core, 3.5 * k, { dur = 0.4, width = 0.14, thick = 0.06 })
 end
 BURST.physical = function(pos, pal, k, o)
@@ -4306,7 +4317,7 @@ TEXBURST.wind = function(S, pos, pal, k, o)
 	sparkSpray(pos, pal.glow, sn(6, 1), { speed = 10, len = 1.2, gravity = 2, drag = 3.5 })
 end
 TEXBURST.earth = function(S, pos, pal, k, o)
-	local floorY = o.floor or (pos.Y - 2.6)
+	local floorY = o.floor or CombatFx.floorAt(pos)
 	dustKick(Vector3.new(pos.X, floorY, pos.Z), sn(6, 1), 1.6 * k, Color3.fromRGB(160, 140, 116))
 	S.burst("shard", pos, sn(4, 1), { speed = { 5, 9 }, down = 0.05, accel = Vector3.new(0, -30, 0), floor = floorY + 0.2, size = 0.7 * math.sqrt(k), sizeRange = { 0.6, 1.2 }, aspect = 0.7, rot = "random", spin = { -300, 300 }, lifeRange = { 0.5, 0.8 }, alpha = { { 0, 1 }, { 0.8, 1 }, { 1, 0 } }, color = pal.dark:Lerp(pal.core, 0.4), dark = true })
 end
@@ -4644,7 +4655,7 @@ end
 -- o: { mine, ult, floor, tier }
 function CombatFx.cinematic(pos: Vector3, color: Color3, o: any?)
 	o = o or {}
-	local floorY = (o :: any).floor or (pos.Y - 2.8)
+	local floorY = (o :: any).floor or CombatFx.floorAt(pos, 2.8)
 	local feet = Vector3.new(pos.X, floorY + 0.12, pos.Z)
 	if share(pos) > 0 then
 		-- (what it looks like is the move's own: client/FxMoves. Here the
@@ -4969,7 +4980,7 @@ function CombatFx.proc(d: any): boolean
 	end
 	from = from or selfAt or at
 	to = to or at
-	local floorY = if type(d.floor) == "number" then d.floor else at.Y - 2.6
+	local floorY = if type(d.floor) == "number" then d.floor else CombatFx.floorAt(at)
 	local face = to - from
 	face = Vector3.new(face.X, 0, face.Z)
 	local P = {

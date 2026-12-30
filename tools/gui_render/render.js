@@ -1708,6 +1708,34 @@
     return issues;
   }
 
+  // WHAT A THUMB CAN'T HIT (shoot.js --touch): a button in sight, on a phone or a tablet, under
+  // `least` high or wide. A row that is cut off by the edge of its list isn't one: it scrolls.
+  function smallButtons(least) {
+    const issues = [];
+    if (!lastRender) return issues;
+    const rr = lastRender.root.getBoundingClientRect();
+    const sx = rr.left, sy = rr.top, W = rr.width, H = rr.height;
+    const screen = rect(0, 0, W, H);
+    const isButton = (n) => /^(TextButton|ImageButton|TextBox)$/.test(n.cls) && n.p.Active !== false && n.p.Interactable !== false;
+    const owner = (el) => { for (let e = el; e; e = e.parentElement) if (e._grNode) return e._grNode; return null; };
+    const inside = (n, a) => { for (let x = n; x; x = x.parent) if (x === a) return true; return false; };
+    const walk = (n) => {
+      if (n.el && n.el.isConnected && isButton(n)) {
+        const b = n.el.getBoundingClientRect();
+        const whole = rect(b.left - sx, b.top - sy, b.right - sx, b.bottom - sy);
+        const r = meet(whole, clipOf(n.el, screen, sx, sy).clip);
+        const w = whole.r - whole.l, h = whole.b - whole.t;
+        if (area(whole) > 9 && area(r) > 0.9 * area(whole) && (h < least - 0.5 || w < least - 0.5)) {
+          const hit = document.elementsFromPoint((r.l + r.r) / 2 + sx, (r.t + r.b) / 2 + sy).map(owner).find((k) => k && (isButton(k) || (k.p && k.p.Active === true)));
+          if (!hit || inside(hit, n)) issues.push({ kind: "small", sub: Math.round(w) + "x" + Math.round(h), path: pathOf(n), text: String(n.p.Text || "").slice(0, 40), box: boxOf(whole) });
+        }
+      }
+      n.kids.forEach(walk);
+    };
+    lastRender.guis.forEach((g) => g.kids.forEach(walk));
+    return issues;
+  }
+
   function textlint(lopts) {
     const o = Object.assign({ tolerance: 2, lineOverlap: 1 }, lopts || {});
     const issues = [];
@@ -1963,5 +1991,5 @@
     return { warnings: warnings.slice() };
   }
 
-  window.GuiRender = { render, parseRich, textlint, screensOver, windowFill, buttonsCovered, version: 1 };
+  window.GuiRender = { render, parseRich, textlint, screensOver, windowFill, buttonsCovered, smallButtons, version: 1 };
 })();

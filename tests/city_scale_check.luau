@@ -618,8 +618,8 @@ for _, file in fs.readDir("games") do
 	local okTree, tree = pcall(function()
 		return serde.decode("json", fs.readFile("games/" .. file)).tree
 	end)
-	-- (a place, not a kit or the plugin)
-	if string.find(file, "%.project%.json$") and okTree and tree and tree["$className"] == "DataModel" then
+	-- (a game's place, with a world in it: not a kit, the plugin, or Films.project.json, a bare floor to watch two films on)
+	if string.find(file, "%.project%.json$") and okTree and tree and tree["$className"] == "DataModel" and string.find(fs.readFile("games/" .. file), "src/shared", 1, true) then
 		local p = streamingOf("games/" .. file)
 		if not (p and p.StreamingEnabled == true) then
 			table.insert(others, file)
