@@ -1,0 +1,192 @@
+{
+  "items": [
+    {
+      "id": "reededge",
+      "name": "Reed Edge",
+      "type": "sword",
+      "model": "weapons/reededge.glb",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "note": "Leaf guard and white spine for a light cut."
+    },
+    {
+      "id": "hearthslab",
+      "name": "Hearth Slab",
+      "type": "greatsword",
+      "model": "weapons/hearthslab.glb",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "note": "Use a two-hand stance below the brass crossbar."
+    },
+    {
+      "id": "reeflance",
+      "name": "Sluice Fork",
+      "type": "spear",
+      "model": "weapons/reeflance.glb",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "note": "The long coral tip follows the central tine."
+    },
+    {
+      "id": "pitthorn",
+      "name": "Pip Thorn",
+      "type": "dagger",
+      "model": "weapons/pitthorn.glb",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "note": "Keep the knuckle ring outside the fist."
+    },
+    {
+      "id": "crosswind",
+      "name": "Crosswind Fan",
+      "type": "bow",
+      "model": "weapons/crosswind.glb",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "note": "Aim down local -X. The cord lies on the +X side."
+    },
+    {
+      "id": "dayaxis",
+      "name": "Axis of Noon",
+      "type": "staff",
+      "model": "weapons/dayaxis.glb",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "note": "The ring frames the target while the shaft stands upright."
+    },
+    {
+      "id": "portguard",
+      "name": "Port Guard",
+      "type": "shield",
+      "model": "weapons/portguard.glb",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "note": "Grip the rear bar. The kite faces -Z."
+    },
+    {
+      "id": "mendbloom",
+      "name": "Mending Bloom",
+      "type": "healer",
+      "model": "weapons/mendbloom.glb",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "note": "An open flower marks the center of a healing field."
+    },
+    {
+      "id": "cloudhelm",
+      "name": "High Sail Helm",
+      "type": "helmet",
+      "model": "wearables/cloudhelm.glb",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "note": "Top of the head. Center the rim just above the eyes."
+    },
+    {
+      "id": "rootcloak",
+      "name": "Leafsplit",
+      "type": "cape",
+      "model": "wearables/rootcloak.glb",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "note": "Upper back at the collar. The tails hang down."
+    },
+    {
+      "id": "windrack",
+      "name": "Pocket Mill",
+      "type": "back piece",
+      "model": "wearables/windrack.glb",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "note": "Mount between shoulder blades with the disk facing +Z."
+    },
+    {
+      "id": "raindebt",
+      "name": "One Drop Owed",
+      "type": "necklace",
+      "model": "wearables/raindebt.glb",
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "note": "Neck center. The crystal hangs toward -Z."
+    }
+  ],
+  "mounts": [
+    {
+      "id": "longwake",
+      "name": "Longwake",
+      "model": "mounts/longwake.glb",
+      "backHeight": 10.563,
+      "seat": [
+        0.0,
+        11.173,
+        -0.0
+      ],
+      "reach": 106,
+      "rise": 44,
+      "leap": "Crouch until the ears fold, then spring from both broad heels. Best for steep lines."
+    },
+    {
+      "id": "rushplume",
+      "name": "Rushplume",
+      "model": "mounts/rushplume.glb",
+      "backHeight": 12.516,
+      "seat": [
+        0.0,
+        13.126,
+        0.58
+      ],
+      "reach": 122,
+      "rise": 35,
+      "leap": "Run three strides and fan the tail at the crest for a long, flat glide."
+    },
+    {
+      "id": "driftsaber",
+      "name": "Driftsaber",
+      "model": "mounts/driftsaber.glb",
+      "backHeight": 10.705,
+      "seat": [
+        0.0,
+        11.315,
+        0.86
+      ],
+      "reach": 111,
+      "rise": 39,
+      "leap": "Gather all four feet. Turn with the three tail joints and land front paws first."
+    }
+  ]
+}

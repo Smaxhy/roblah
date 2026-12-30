@@ -467,6 +467,9 @@ function Acts.install(c: any): any
 			end
 		end
 		run.deck = deck(0, 1, 3.2)
+		if run.keep then
+			run.keep(model)
+		end
 		light("crossing")
 	end
 	-- where a boat puts somebody down: on deck while she sails; afterwards where the others are

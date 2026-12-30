@@ -20,7 +20,9 @@
 	                   (its head out of the picture: it goes back till it is in, PlayerCamera.BOSS)
 	  out of walls     the shoulder and the draw back are checked with a ray from your head, and
 	                   pulled in front of anything in the way (Roblox's popper only knows its own
-	                   distance)
+	                   distance, and looks through what this device hides: a house's plain block under
+	                   its shaped model. Zoomed in beside a house the camera stood inside its wall. Such a
+	                   wall is found here: hiddenWall)
 	  kicks            the field of view widens on a dodge, a dash and a plunge, and punches in as
 	                   the plunge lands (client/CombatFx.punch: it follows "Screen shake and flashes")
 	  shift lock       the game's own (client/ShiftLock, on a key the player picks): the camera
@@ -63,6 +65,8 @@ PlayerCamera.FIGHT = { up = 2.1, near = 20, tall = 9, tip = 1.5, hold = 2.5, rat
 -- of it is in anyway. The view itself is never turned)
 -- (giant: as far for one as tall as a house, whose model says so with the attribute Giant: Old Bellows)
 PlayerCamera.BOSS = { least = 8, most = 9, giant = 20, edge = 0.72, from = -32, high = -50 }
+PlayerCamera.WALL = 5 -- a hidden block this wide and high is a house's or a wall's, not a lamp's
+PlayerCamera.CLEAR = 1.2 -- and this far off its face the camera stays
 PlayerCamera.MIN = 4.5 -- the nearest it comes while you walk (third person, always)
 PlayerCamera.ROOM_MIN, PlayerCamera.ROOM_MAX = 12, 30 -- a dungeon room's limit, tight to open
 PlayerCamera.SHOULDER = 1.7
@@ -135,7 +139,18 @@ local function bodyOf(part: any): Instance?
 	return nil
 end
 -- (as Roblox's own camera counts it: what this device doesn't show, a server's block under a shaped skin, is no wall)
+-- (but a house's block, hidden only because its shaped model stands there in its place, is one: not a lamp's or a bench's)
+local function hidden(part: any): boolean
+	if part.Transparency >= 0.25 or not part:GetAttribute("KitHidden") then
+		return false
+	end
+	local s = part.Size
+	return s.X + s.Y + s.Z - math.max(s.X, s.Y, s.Z) - math.min(s.X, s.Y, s.Z) >= PlayerCamera.WALL
+end
 local function through(part: any): boolean
+	if hidden(part) then
+		return false
+	end
 	local ok, own = pcall(function()
 		return part.LocalTransparencyModifier
 	end)
@@ -164,6 +179,30 @@ local function cast(from: Vector3, dir: Vector3, ignore: { Instance }?, seen: bo
 	return nil
 end
 PlayerCamera.cast = cast
+-- how far from `from` the camera may stand before a wall that only Roblox's own camera doesn't see; nil: none in the way.
+-- (CLEAR studs off its face, also when you look along it: nearer, the picture's edge cuts into the wall)
+local function hiddenWall(from: Vector3, dir: Vector3, list: { Instance }): number?
+	if opts.cast then
+		return nil
+	end
+	for _ = 1, 6 do
+		local ok, hit = pcall(PlayerCamera.ray, from, dir, list)
+		if not (ok and hit) then
+			return nil
+		end
+		local okH, wall = pcall(function()
+			return hidden(hit.Instance) and bodyOf(hit.Instance) == nil
+		end)
+		if okH and wall then
+			local far = (hit.Position - from).Magnitude
+			local face = math.abs(hit.Normal:Dot(dir.Unit))
+			return math.max(far * 0.4, far - PlayerCamera.CLEAR / math.max(face, 0.2))
+		end
+		table.insert(list, hit.Instance)
+	end
+	return nil
+end
+PlayerCamera.hiddenWall = hiddenWall
 local function ignoreList(): { Instance }
 	local list = {}
 	pcall(function()
@@ -307,7 +346,7 @@ function PlayerCamera.post(dt: number)
 	local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if blocked or not root then
 		st.shoulder, st.lift, st.tilt, st.pull, st.over, st.fight = 0, 0, 0, 0, 0, 0
-		st.lagAt, st.fovAdd = nil, 0
+		st.lagAt, st.fovAdd, st.keep = nil, 0, nil
 		local SL = shiftLock()
 		if SL then
 			pcall(SL.step, dt, c, ch, true, false)
@@ -364,6 +403,15 @@ function PlayerCamera.post(dt: number)
 	else
 		st.lagAt = nil
 	end
+	-- (a house's wall behind you: in at once, out again at a walk, as with any other wall)
+	local out = c.CFrame.Position - focus
+	local far = out.Magnitude
+	local free = if far > 0.6 then hiddenWall(focus, out * ((far + PlayerCamera.CLEAR) / far), ignoreList()) else nil
+	local keep = math.min(far, free or far)
+	if st.keep and keep > st.keep then
+		keep = math.min(keep, st.keep + 45 * dt)
+	end
+	st.keep = if keep < far then keep else nil
 	-- 1. the lock's assist: turns the heading (the player's own, kept), only while they don't
 	if troot and clock() - st.lastInput > 0.8 then
 		local cf = c.CFrame
@@ -434,7 +482,7 @@ function PlayerCamera.post(dt: number)
 	st.pull = approach(st.pull, wantPull, 2, dt)
 	-- (a wall right behind you brings the camera to the back of your head, and your own back was the whole picture: the
 	-- nearer it is, the higher it stands, and it looks over you at what you fight)
-	local near = (c.CFrame.Position - focus).Magnitude
+	local near = keep
 	local B = PlayerCamera.FIGHT
 	local foe = opts.foe and opts.foe()
 	if foe and foe.Parent and foe.PrimaryPart and (foe.PrimaryPart.CFrame.Position - root.CFrame.Position).Magnitude < B.near and heightOf(foe) < B.tall then
@@ -444,12 +492,13 @@ function PlayerCamera.post(dt: number)
 	local steep = math.clamp((math.deg(pitch) - B.low) / (B.from - B.low), 0, 1)
 	st.fight = approach(st.fight, if clock() - (st.foeAt or -100) < B.hold then B.up * steep else 0, B.rate, dt)
 	st.over = approach(st.over, PlayerCamera.OVER.up * math.clamp((PlayerCamera.OVER.from - near) / (PlayerCamera.OVER.from - PlayerCamera.OVER.to), 0, 1), 7, dt)
-	if st.shoulder < 0.01 and st.tilt < 1e-3 and st.pull < 0.01 and st.over < 0.01 and st.fight < 0.01 and lag.Magnitude < 0.01 then
+	if st.shoulder < 0.01 and st.tilt < 1e-3 and st.pull < 0.01 and st.over < 0.01 and st.fight < 0.01 and lag.Magnitude < 0.01 and keep >= far then
 		return
 	end
 	-- 3. put on (and taken off before Roblox's next update), out of walls
 	local base = c.CFrame
-	local want = base * CFrame.new(st.shoulder, st.lift, st.pull) * CFrame.Angles(st.tilt - math.rad(B.tip) * math.max(0, st.fight - st.over), 0, 0)
+	local at = if keep < far then base - base.LookVector * (keep - far) else base
+	local want = at * CFrame.new(st.shoulder, st.lift, st.pull) * CFrame.Angles(st.tilt - math.rad(B.tip) * math.max(0, st.fight - st.over), 0, 0)
 	want = want + lag + Vector3.yAxis * math.max(st.over, st.fight)
     local d = want.Position - focus
 	if d.Magnitude > 0.5 then
@@ -549,7 +598,7 @@ function PlayerCamera.setActive(on: boolean)
 		PlayerCamera.pre()
 		unbind()
 		st.shoulder, st.lift, st.tilt, st.pull, st.over, st.fight = 0, 0, 0, 0, 0, 0
-		st.lagAt, st.fovAdd = nil, 0
+		st.lagAt, st.fovAdd, st.keep = nil, 0, nil
 		local SL = shiftLock()
 		if SL then
 			pcall(SL.release)

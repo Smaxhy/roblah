@@ -167,6 +167,7 @@ function HunterLive.start(opts: any?)
 	task.defer(function() require(script.Parent.RiverTraffic)() end)
 	-- (the forges of the streets and of your home: their look is drawn here, near and far)
 	task.defer(function() require(script.Parent:WaitForChild("ForgeSets")).start() end)
+	task.defer(function() require(script.Parent:WaitForChild("HighView")).start() end)
 	task.defer(function() require(script.Parent:WaitForChild("WeaponRacks")).start() end)
 	task.defer(function() require(script.Parent:WaitForChild("PlaceSets")).start() end)
 	-- (a guild's logo and name over its members' heads)
@@ -2338,7 +2339,9 @@ function HunterLive.start(opts: any?)
 			local col = if ab then elColor(ab.element, "core") else C.faint
 			-- (a place that isn't open yet says what opens it)
 			local opens = not ab and barState.opens and barState.opens[slot]
-			t.cur.Text = if ab then ab.name elseif opens == "NEXT GATE" then "Opens in your next Gate" elseif opens then "Opens at " .. string.gsub(string.lower(opens), "gate", "Gate") else "Empty"
+			-- (a phone's place is five letters wide: the two words the fight's own button has. The line under says it whole)
+			local at = opens and string.gsub(string.lower(opens), "gate", "Gate")
+			t.cur.Text = if ab then ab.name elseif not opens then "Empty" elseif not keyed then string.upper(string.sub(at, 1, 1)) .. string.sub(at, 2) elseif opens == "NEXT GATE" then "Opens in your next Gate" else "Opens at " .. at
 			t.cur.TextColor3 = if on then C.text else C.sub
 			t.stroke.Color = if on then col:Lerp(C.text, 0.2) else C.strokeHi
 			t.stroke.Transparency = if on then 0.1 else 0.84
@@ -2669,6 +2672,12 @@ function HunterLive.start(opts: any?)
 	-- the Hollow Steppe: its land goes up when you come, its wind, what runs in its grass
 	function COMBAT_FX.steppe(d: any)
 		(require(script.Parent:WaitForChild("SteppeWorld")) :: any).fx(d)
+	end
+	-- the Shattered Sky: its islands, its leaps, the whale
+	function COMBAT_FX.shattered(d: any)
+		local Sky = require(script.Parent:WaitForChild("SkyWorld")) :: any
+		Sky.call = call
+		Sky.fx(d)
 	end
 	-- a cutscene: { kind, at, look, title, sub, rank, red, hold, ... } (client/Cinematics)
 	function COMBAT_FX.cine(d: any)
@@ -4367,8 +4376,8 @@ function HunterLive.start(opts: any?)
 					end
 					nearest = best
                     local region=if hrp.Position.X<-2750 and hrp.Position.Z>1100 then (if hrp.Position.Z>6500 then "Kettlehorn" elseif hrp.Position.Z>3640 then "Jeju" else "Saltwind") elseif hrp.Position.X>3300 and hrp.Position.Z< -3300 then "Taipei" elseif hrp.Position.X < -3300 and hrp.Position.Z < -3300 then "Reykjavik" elseif hrp.Position.X>3300 and hrp.Position.Z>3300 then "Dubai" elseif hrp.Position.Z< -3300 then "Singapore" elseif hrp.Position.X>3300 then "Busan" elseif hrp.Position.X< -3300 then "Tokyo" elseif hrp.Position.Z>3300 then "New York" else nil
-                    if hrp.Position.X>7000 and not dungeon then
-                        hud:setNearby(nil) -- (the Hollow Steppe, Hunter/SteppeLand.ORIGIN: its own card says all there is to say)
+                    if (hrp.Position.X>7000 or hrp.Position.Z< -7600) and not dungeon then
+                        hud:setNearby(nil) -- (the Hollow Steppe, Hunter/SteppeLand.ORIGIN, and the Shattered Sky, SkyLand.ORIGIN: their own cards say all there is to say)
                     elseif (region=="Jeju" or region=="Saltwind" or region=="Kettlehorn") and not dungeon then
                         hud:setNearby({far=true,title=if region=="Saltwind" then "Saltwind Island" else region,kind="Island arc",canRespond=false,text="Open Map to mark a way to any task. The relief boat at the pier takes you home."})
                     elseif region and not dungeon then

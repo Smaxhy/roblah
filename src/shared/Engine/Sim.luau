@@ -5504,6 +5504,9 @@ function Sim:advance(life: any, report: any, now: boolean?)
 	if not now and self.cardsWait and self.cardsWait(life) then
 		return
 	end
+	if life.skimming then -- (the years of a childhood that is skipped: Sim:skipChildhood)
+		return
+	end
 	local processed = 0
 	-- (a solo run in progress holds the queue: its cards come first, the rest after)
 	while life.alive and life.pending == nil and #life.queue > 0 and not (life.run and not life.run.crew) do
@@ -5653,6 +5656,61 @@ function Sim:randomEventCount(life): number
 end
 
 
+
+-- SKIP TO 12 (the owner: "add the option to skip till age 12 too"): the years pass as years do (the family grows
+-- older, the world moves on), only without their cards: whatever they'd have brought is let go, the good as well.
+-- A card that is up doesn't hold it. The first one, your family's story, is answered on the way: later parts of
+-- it build on it. At 12 it stops at Rank Day (or, for whoever was born long before the Gates, just at 12).
+function Sim:skipChildhood(life: any)
+	local pack = self.pack
+	if not life.alive then
+		return nil, "This life is over."
+	elseif life.age >= 12 then
+		return nil, "Your childhood is over already."
+	elseif life.run or life.battle or life.battleWith or life.duel then
+		return nil, "Finish the fight first."
+	end
+	self:settlePending(life)
+	local op = life.op
+	local first = if pack.opening and op and op.thread and not life.flags.ot_open then pack.opening.cardId(op.thread, 0) else nil
+	if first and self.eventsById[first] then
+		life.queue, life.pending = {}, first
+		self:choose(life, 1)
+	end
+	local vital = self.vital
+	life.skimming = true
+	local ok, err = pcall(function()
+		while life.age < 11 do
+			life.queue, life.pending = {}, nil
+			self:ageUp(life)
+			-- (nobody dies of a childhood they didn't get to see)
+			if not life.alive then
+				break
+			end
+			life.stats[vital] = math.max(life.stats[vital], 60)
+		end
+	end)
+	life.skimming = nil
+	life.queue, life.pending = {}, nil
+	if not ok then
+		return nil, tostring(err)
+	elseif not life.alive then
+		return nil, "This life is over."
+	end
+	local rankDay = pack.opening == nil or pack.opening.rankDayAge(life) <= 12
+	if rankDay then -- (the year of the exam alone doesn't age anybody else)
+		for _, rel in life.relations do
+			if rel.alive and rel.age and rel.userId == nil then
+				rel.age += 1
+			end
+		end
+	end
+	local report, no = self:ageUp(life, rankDay)
+	if report then
+		table.insert(report.entries, 1, { kind = "system", age = life.age, text = "You skipped your childhood. You are 12." })
+	end
+	return report, no
+end
 
 function Sim:ageUp(life: any, examOnly: boolean?)
 	if not life.alive then

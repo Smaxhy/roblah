@@ -1,0 +1,414 @@
+{
+  "title": "THE SHATTERED SKY",
+  "units": "stud",
+  "sizeConvention": "Rest bounds in world X, Y, Z. Drops refer to items.json.",
+  "monsters": [
+    {
+      "id": "burrowbud",
+      "name": "Burrowbud",
+      "rank": "E",
+      "region": "low",
+      "role": "monster",
+      "size": {
+        "width": 4.5623,
+        "height": 5.3,
+        "depth": 5.6101
+      },
+      "model": "monsters/burrowbud.glb",
+      "movement": "Hops on four short feet and braces on its rear claws.",
+      "behavior": "Noses through fallen seeds and curls up when a shadow crosses it. The two top leaves point toward its next hop.",
+      "drops": [
+        "reededge"
+      ],
+      "howToBeat": "Bait the roll, then pass its nose and strike while it uncurls."
+    },
+    {
+      "id": "millseed",
+      "name": "Millseed",
+      "rank": "E",
+      "region": "low",
+      "role": "monster",
+      "size": {
+        "width": 5.1082,
+        "height": 6.4,
+        "depth": 2.3569
+      },
+      "model": "monsters/millseed.glb",
+      "movement": "Walks on thin jointed legs and floats for one turn of its head wheel.",
+      "behavior": "Faces the wind to charge up. It turns slowly while the wheel spins and looks away from its own shadow.",
+      "drops": [
+        "rootcloak"
+      ],
+      "howToBeat": "Run with its shadow and interrupt the wheel when a white petal points down."
+    },
+    {
+      "id": "kilnclaw",
+      "name": "Kilnclaw",
+      "rank": "D",
+      "region": "cinder",
+      "role": "monster",
+      "size": {
+        "width": 11.9023,
+        "height": 7.3,
+        "depth": 8.0245
+      },
+      "model": "monsters/kilnclaw.glb",
+      "movement": "Scuttles sideways and hooks stone with six pointed legs.",
+      "behavior": "Guards hot flues. One chimney cools after each vent. The last dark chimney leaves its back open.",
+      "drops": [
+        "hearthslab"
+      ],
+      "howToBeat": "Dodge toward a spent claw and climb behind the cooled stack."
+    },
+    {
+      "id": "coalskip",
+      "name": "Coalskip",
+      "rank": "D",
+      "region": "cinder",
+      "role": "monster",
+      "size": {
+        "width": 8.9304,
+        "height": 5.8,
+        "depth": 19.0556
+      },
+      "model": "monsters/coalskip.glb",
+      "movement": "Passes a ripple down six pairs of legs and turns on a curled tail.",
+      "behavior": "Follows the warmest track. Segments brighten in order, revealing the direction of its next pass.",
+      "drops": [
+        "pitthorn"
+      ],
+      "howToBeat": "Cross its path at the dim segment and let its tail run past."
+    },
+    {
+      "id": "prismray",
+      "name": "Prismray",
+      "rank": "C",
+      "region": "reef",
+      "role": "monster",
+      "size": {
+        "width": 24.0544,
+        "height": 6.8,
+        "depth": 21.6555
+      },
+      "model": "monsters/prismray.glb",
+      "movement": "Banks on long crystal fins. Its tail steers like a rudder.",
+      "behavior": "Circles above wells and dives at reflections. A change in the tail angle gives away a second pass.",
+      "drops": [
+        "portguard"
+      ],
+      "howToBeat": "Wait beside a well for the dive and punish the wide turn."
+    },
+    {
+      "id": "coilfin",
+      "name": "Coilfin",
+      "rank": "C",
+      "region": "reef",
+      "role": "monster",
+      "size": {
+        "width": 6.276,
+        "height": 10.0,
+        "depth": 5.7495
+      },
+      "model": "monsters/coilfin.glb",
+      "movement": "Bobs upright, tucks its tail into a spring and jets backward.",
+      "behavior": "Blows salt rings to fence off narrow routes. It must draw a full breath after the long shot.",
+      "drops": [
+        "reeflance"
+      ],
+      "howToBeat": "Close in after the snout recoils and stay on the side opposite the coil."
+    },
+    {
+      "id": "nightpome",
+      "name": "Nightpome",
+      "rank": "B",
+      "region": "fruit",
+      "role": "monster",
+      "size": {
+        "width": 6.9828,
+        "height": 8.2,
+        "depth": 7.1036
+      },
+      "model": "monsters/nightpome.glb",
+      "movement": "Sails between branches in short arcs, then drops feet first.",
+      "behavior": "Looks like hanging fruit when asleep. Its leaf leans toward the next perch even when the eyes face away.",
+      "drops": [
+        "mendbloom"
+      ],
+      "howToBeat": "Watch the leaf and meet the bird at its next perch just after it lands."
+    },
+    {
+      "id": "sicklestem",
+      "name": "Sicklestem",
+      "rank": "B",
+      "region": "fruit",
+      "role": "monster",
+      "size": {
+        "width": 9.293,
+        "height": 11.5,
+        "depth": 4.5489
+      },
+      "model": "monsters/sicklestem.glb",
+      "movement": "Steps high on hooked shins and swings its blades from separate wrists.",
+      "behavior": "Hides under fruit caps. It crosses its wrists before changing targets and roots itself during a long cut.",
+      "drops": [
+        "pitthorn"
+      ],
+      "howToBeat": "Rush past the first wrist and strike the rooted stem before it can pivot."
+    },
+    {
+      "id": "sleetback",
+      "name": "Sleetback",
+      "rank": "A",
+      "region": "frost",
+      "role": "monster",
+      "size": {
+        "width": 15.5155,
+        "height": 12.4,
+        "depth": 17.3581
+      },
+      "model": "monsters/sleetback.glb",
+      "movement": "Gallops with short rear kicks. Its horns carve two tracks when it lowers its head.",
+      "behavior": "Turns downwind and uses its icy back as cover. A missed charge makes the horns stick in the ground.",
+      "drops": [
+        "cloudhelm"
+      ],
+      "howToBeat": "Let it commit to a charge against a snow bank, then move to the exposed flank."
+    },
+    {
+      "id": "chimeveil",
+      "name": "Chimeveil",
+      "rank": "A",
+      "region": "frost",
+      "role": "monster",
+      "size": {
+        "width": 10.9099,
+        "height": 13.7,
+        "depth": 9.2566
+      },
+      "model": "monsters/chimeveil.glb",
+      "movement": "Floats in slow spirals with seven articulated streamers.",
+      "behavior": "Turns its eye toward the highest traveler and winds the hanging crystals into a single knot.",
+      "drops": [
+        "raindebt"
+      ],
+      "howToBeat": "Follow the shortest ribbon inward and hit the eye as it lowers to unwind."
+    },
+    {
+      "id": "oathcoil",
+      "name": "Oathcoil",
+      "rank": "S",
+      "region": "sun",
+      "role": "monster",
+      "size": {
+        "width": 16.6416,
+        "height": 15.6,
+        "depth": 7.465
+      },
+      "model": "monsters/oathcoil.glb",
+      "movement": "Rises from a coil and uses two hinged hood plates to brake.",
+      "behavior": "Holds the last stair. One hood mark brightens before a feint. Its real bite follows the shadow of its jaw.",
+      "drops": [
+        "dayaxis"
+      ],
+      "howToBeat": "Ignore the bright hood, cross the jaw shadow and strike at the exposed neck."
+    },
+    {
+      "id": "sunvice",
+      "name": "Sunvice",
+      "rank": "S",
+      "region": "sun",
+      "role": "monster",
+      "size": {
+        "width": 19.6652,
+        "height": 17.4,
+        "depth": 7.039
+      },
+      "model": "monsters/sunvice.glb",
+      "movement": "Glides on a pointed keel, counterbalancing its heavy hands with a brass dial.",
+      "behavior": "Centers on a floor ring. At the top of each turn its arms hang loose and the center diamond opens.",
+      "drops": [
+        "windrack"
+      ],
+      "howToBeat": "Make the dial finish a turn, then get between the wrists and hit the diamond."
+    },
+    {
+      "id": "breakwater",
+      "name": "Breakwater, the Walking Sluice",
+      "rank": "A",
+      "region": "reef",
+      "role": "guardian",
+      "size": {
+        "width": 28.1106,
+        "height": 27.0,
+        "depth": 36.4258
+      },
+      "model": "guardians/breakwater.glb",
+      "movement": "Walks on four stone feet. A tide gauge swings under the arch on its shell.",
+      "behavior": "Protects the dry gauge at I30. Each missed rush turns the gauge one notch toward empty.",
+      "drops": [
+        "portguard",
+        "reeflance"
+      ],
+      "howToBeat": "Lure three rushes through the empty well and pull the dry pin as the arch tilts."
+    },
+    {
+      "id": "snowquill",
+      "name": "Snowquill, Keeper of the Draft",
+      "rank": "S",
+      "region": "frost",
+      "role": "guardian",
+      "size": {
+        "width": 47.2282,
+        "height": 31.0,
+        "depth": 17.0286
+      },
+      "model": "guardians/snowquill.glb",
+      "movement": "Skates on gold points and tilts paired wings independently to steer.",
+      "behavior": "Turns two crescents against the wind at I50. Each blade casts a shadow, but only the upwind blade throws ice.",
+      "drops": [
+        "crosswind",
+        "cloudhelm"
+      ],
+      "howToBeat": "Stand in a fir shadow until the active blade sticks, then lift the wind pin from the low wing."
+    },
+    {
+      "id": "loadbearer",
+      "name": "The Loadbearer",
+      "rank": "S",
+      "region": "sun",
+      "role": "boss",
+      "size": {
+        "width": 85.6125,
+        "height": 94.0,
+        "depth": 49.8335
+      },
+      "model": "boss/loadbearer.glb",
+      "movement": "Plants each foot on an old load mark. Four banks of sails lift as the pressure rises.",
+      "behavior": "A flood pump obeying its last order. It tries to raise every roof at once, even if it must tear the roads between them.",
+      "drops": [
+        "dayaxis",
+        "windrack",
+        "raindebt"
+      ],
+      "howToBeat": "Seat both readings, vent the four outer pads, then strike the latch under the open chest eye during the quiet beat.",
+      "phases": [
+        {
+          "phase": 1,
+          "name": "Bearing the load",
+          "localDegreesXYZ": {},
+          "previewTimeSeconds": 0,
+          "height": 94,
+          "goal": "Fit the dry and wind pins to the central hub."
+        },
+        {
+          "phase": 2,
+          "name": "Open sails",
+          "localDegreesXYZ": {
+            "Jaw": [
+              0,
+              0,
+              0
+            ],
+            "SailL": [
+              0,
+              0,
+              -65
+            ],
+            "FinL": [
+              0,
+              0,
+              -22
+            ],
+            "ArmL": [
+              0,
+              0,
+              -11
+            ],
+            "ShutterL": [
+              0,
+              0,
+              0
+            ],
+            "SailR": [
+              0,
+              0,
+              65
+            ],
+            "FinR": [
+              0,
+              0,
+              22
+            ],
+            "ArmR": [
+              0,
+              0,
+              11
+            ],
+            "ShutterR": [
+              0,
+              0,
+              0
+            ]
+          },
+          "previewTimeSeconds": 3,
+          "height": 94,
+          "goal": "Depress the four cardinal relief pads while the sails are flat."
+        },
+        {
+          "phase": 3,
+          "name": "The exposed gauge",
+          "localDegreesXYZ": {
+            "Jaw": [
+              -24,
+              0,
+              0
+            ],
+            "SailL": [
+              0,
+              0,
+              -128
+            ],
+            "FinL": [
+              0,
+              0,
+              -88
+            ],
+            "ArmL": [
+              0,
+              0,
+              -51
+            ],
+            "ShutterL": [
+              0,
+              111,
+              0
+            ],
+            "SailR": [
+              0,
+              0,
+              128
+            ],
+            "FinR": [
+              0,
+              0,
+              88
+            ],
+            "ArmR": [
+              0,
+              0,
+              51
+            ],
+            "ShutterR": [
+              0,
+              -111,
+              0
+            ]
+          },
+          "previewTimeSeconds": 6,
+          "height": 96.284,
+          "goal": "Use the quiet beat to open the last latch."
+        }
+      ]
+    }
+  ]
+}
