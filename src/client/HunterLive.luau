@@ -2339,7 +2339,9 @@ function HunterLive.start(opts: any?)
 			local col = if ab then elColor(ab.element, "core") else C.faint
 			-- (a place that isn't open yet says what opens it)
 			local opens = not ab and barState.opens and barState.opens[slot]
-			t.cur.Text = if ab then ab.name elseif opens == "NEXT GATE" then "Opens in your next Gate" elseif opens then "Opens at " .. string.gsub(string.lower(opens), "gate", "Gate") else "Empty"
+			-- (a phone's place is five letters wide: the two words the fight's own button has. The line under says it whole)
+			local at = opens and string.gsub(string.lower(opens), "gate", "Gate")
+			t.cur.Text = if ab then ab.name elseif not opens then "Empty" elseif not keyed then string.upper(string.sub(at, 1, 1)) .. string.sub(at, 2) elseif opens == "NEXT GATE" then "Opens in your next Gate" else "Opens at " .. at
 			t.cur.TextColor3 = if on then C.text else C.sub
 			t.stroke.Color = if on then col:Lerp(C.text, 0.2) else C.strokeHi
 			t.stroke.Transparency = if on then 0.1 else 0.84
