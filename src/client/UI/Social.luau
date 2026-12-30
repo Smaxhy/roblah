@@ -696,7 +696,7 @@ function Social.duels(ctx, layer: Instance)
 			return
 		end
 		Kit.text({
-			Text = "Fight a friend with everything you have: your stats, your style, gear and talent. First blood wins. If you both play rough, the loser can die.",
+			Text = "Fight a friend with your real stats and gear. First blood wins. If you both play rough, the loser can die.",
 			FontFace = F.serif,
 			TextSize = 13,
 			TextColor3 = C.sub,
@@ -770,7 +770,7 @@ function Social.crew(ctx, layer: Instance)
 		else
 			Kit.text({
 				Text = if hunter
-					then "A team raids together: the leader proposes a Gate, everyone readies up, the leader makes the calls. Every extra Hunter makes the fights easier."
+					then "Raid with your team. The leader picks a Gate and everyone readies up. Every extra Hunter makes the fights easier."
 					else "A crew goes on expeditions together: the captain proposes one, everyone readies up, the captain makes the calls. Every extra crewmate adds a coin to your clashes.",
 				FontFace = F.serif,
 				TextSize = 13,

@@ -780,7 +780,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 				amount = least,
 				lines = {
 					string.format("It stands at %s with %d bid%s, %s left. A bid beats the high bid by 5%%.", cash(v.price), v.bids or 0, if v.bids == 1 then "" else "s", left(v.left)),
-					if v.city then string.format("Your bid is held from your money (%s now). Beaten, it comes straight back; won, it pays for it.", cash(money)) else string.format("Your bid is held from your money (%s now). Beaten, it comes straight back; won, it pays for it. No fee for you: the house's %s comes out of the seller's side.", cash(money), pct(market and market.fee)),
+					if v.city then string.format("Your bid is held from your money (%s now). If someone bids more, it comes straight back.", cash(money)) else string.format("Your bid is held from your money (%s now). If someone bids more, it comes straight back. No fee for you: the seller pays the house %s.", cash(money), pct(market and market.fee)),
 				},
 			},
 			lines = if v.buyout then { string.format("Or buy it out now for %s.", cash(v.buyout)) } else nil,
@@ -814,7 +814,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 				amount = price,
 				lines = {
 					string.format("Your money: %s → <b>%s</b>%s", cash(money), cash(math.max(0, after)), if after < 0 then ' <font color="#f06e64">(not enough)</font>' else ""),
-					if v.city then "The price is all you pay." else string.format("No fee for you: the price is all you pay. The house's %s comes out of the seller's side, and they're paid on their server, or when they next play.", pct(market and market.fee)),
+					if v.city then "The price is all you pay." else string.format("The price is all you pay. The seller pays the house %s.", pct(market and market.fee)),
 				},
 			},
 			lines = { if (v.kind == "weapon" or v.kind == "accessory") and not (type(v.fit) == "table" and v.fit.no) then "It's yours at once, and you can put it on right here." else "It's yours at once, in your bag (or as soon as you have room for it)." },
@@ -1812,7 +1812,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		if type(odds) == "table" and type(odds.stars) == "table" then
 			local sw = odds.stars
 			local total = math.max(1, (sw[1] or 0) + (sw[2] or 0) + (sw[3] or 0))
-			note(string.format("What you see is what you get: every card here is exactly the item you'd buy. (Out of a Gate, a drop's odds are ★ %d%%, ★★ %d%%, ★★★ %d%%, Shiny 1 in %d; nothing here changes them.)", math.floor((sw[1] or 0) / total * 100 + 0.5), math.floor((sw[2] or 0) / total * 100 + 0.5), math.floor((sw[3] or 0) / total * 100 + 0.5), math.floor(1 / (odds.shiny or (1 / 60)) + 0.5)), C.faint)
+			note(string.format("What you see is what you get. (Drops in a Gate: ★ %d%%, ★★ %d%%, ★★★ %d%%, Shiny 1 in %d; nothing here changes them.)", math.floor((sw[1] or 0) / total * 100 + 0.5), math.floor((sw[2] or 0) / total * 100 + 0.5), math.floor((sw[3] or 0) / total * 100 + 0.5), math.floor(1 / (odds.shiny or (1 / 60)) + 0.5)), C.faint)
 		end
 		if (b.pages or 1) > 1 then
 			local pager = chipRow(34)
@@ -2591,7 +2591,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		end
 		table.insert(lines, string.format('Deposit now: <font color="#ffc85a">%s</font>, given back when it sells (kept if it doesn\'t, or if you take it back).', cash(deposit)))
 		if form.mode == "auction" then
-			table.insert(lines, string.format("If it sells at %s: the house keeps %s (%s), you get %s and the deposit back. Bids beat the high bid by 5%%; a bid in the last minute adds a minute.", cash(price), cash(fee), pct(market.fee), cash(price - fee)))
+			table.insert(lines, string.format("Sold at %s: the house keeps %s (%s), you get %s and your deposit back. A bid in the last minute adds a minute.", cash(price), cash(fee), pct(market.fee), cash(price - fee)))
 		else
 			table.insert(lines, string.format("When it sells: the house keeps %s (%s), you get %s and the deposit back.", cash(fee), pct(market.fee), cash(price - fee)))
 		end

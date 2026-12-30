@@ -3948,13 +3948,13 @@ function HunterLive.install(S)
 		if not ab then
 			Held.back(player, slot)
 			local opens = Abilities.slotOpens(slot, set)
-			deny(player, "empty" .. slot, if opens then Abilities.opensLine(slot, opens) else string.format("Nothing on %s yet. Press K (or SKILLS) to pick a move for it.", slot))
+			deny(player, "empty" .. slot, if opens then Abilities.opensLine(slot, opens) else "No move there yet. Pick one under SKILLS in the city.")
 			return
 		end
 		if not tried and not Abilities.usable(ab, class, set, prank, familyOf(life)) then
 			local why = Abilities.lockReason(ab, class, set, prank, nil, familyOf(life)) or "locked"
 			Held.back(player, slot)
-			deny(player, "locked" .. slot, string.format("You can't use %s yet (%s). Press K to change the move on %s.", tostring(ab.name), why, slot))
+			deny(player, "locked" .. slot, string.format("You can't use %s yet (%s). Pick another move under SKILLS.", tostring(ab.name), why))
 			return
 		end
 		-- (the move as this Hunter casts it: charted stars, its mastery, the title worn)
@@ -7095,7 +7095,7 @@ function HunterLive.install(S)
 				model:Destroy()
 			end
 		end)
-		return { ok = true, toast = string.format("A %s-rank chest is in front of you. Hold J to open it.", HW.rankLetter(g)) }
+		return { ok = true, toast = string.format("A %s-rank chest is in front of you. Hold its button to open it.", HW.rankLetter(g)) }
 	end
 	function handlers.hwAdminSpawn(player, session, payload)
 		if not (Admin.isAdmin and Admin.isAdmin(player)) then

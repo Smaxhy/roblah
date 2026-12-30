@@ -1716,7 +1716,7 @@ function HunterLive.start(opts: any?)
 		local ab = slotMove(slot)
 		if not ab then
 			local opens = barState.opens and barState.opens[slot]
-			nudge("empty" .. slot, if opens then (if hud.touch then (string.gsub(Abilities.opensLine(slot, opens), " %(%u%)", "")) else Abilities.opensLine(slot, opens)) else string.format("Nothing on %s yet. Press K (or SKILLS) to pick a move for it.", slot))
+			nudge("empty" .. slot, if opens then (if hud.touch then (string.gsub(Abilities.opensLine(slot, opens), " %(%u%)", "")) else Abilities.opensLine(slot, opens)) else (if hud.touch then "No move here yet. Press SKILLS to pick one." else string.format("Nothing on %s yet. Press K to pick a move for it.", slot)))
 			return
 		end
 		-- (its key again while the move waits for one: nothing to pay, nothing to wait for)
@@ -4697,11 +4697,11 @@ function HunterLive.start(opts: any?)
                 end
             end
         end
-        if not closest then toast("No open gate nearby. Help a frozen civilian within 10 m.",C.sub) return end
+        if not closest then toast("Every Gate near you is shut right now. The next one shows up on your map.",C.sub) return end
         places=places or {}
         target="Gate "..tostring(closest.id)
         places[target]=v3(closest.pos)
-        toast("Route set. Approach the gate and hold E to choose your party.",C.good)
+        toast("Follow the arrow to the Gate, then hold its button to choose your party.",C.good)
    end
    function HunterLive.ferryGuide()
     local prev=gui:FindFirstChild("FirstSteps")

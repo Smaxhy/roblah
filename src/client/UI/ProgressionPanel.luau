@@ -1472,7 +1472,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 			card.name.Text = "Choose a star"
 			card.name.TextColor3 = C.text
 			card.kind.Text = ""
-			card.desc.Text = "Each star makes you a little stronger, tougher or quicker. Learn one by spending points: one a Hunter Level, and more from titles. Start from the first star, then follow the lines."
+			card.desc.Text = "Each star makes you stronger. You get one point each Hunter Level, and more from titles. Start at the first star, then follow the lines."
 			card.status.Text = ""
 			card.chart.Visible = false
 		end
@@ -1676,13 +1676,16 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 				make("Frame", { Name = "Element", Size = UDim2.new(0, 4, 1, -10), Position = UDim2.fromOffset(5, 5), BackgroundColor3 = col, BorderSizePixel = 0, ZIndex = Z + 5 }, rowF)
 				local name = if awakened then (P.evolvedName(id) or ab.name) else ab.name
 				local slot = onBar[id]
-				local tag = string.format("%s%s  ·  %s-TIER  ·  %s", if slot then (if narrow then "ON YOUR BAR  ·  " else "ON YOUR BAR [" .. slot .. "]  ·  ") else "", TYPE_WORD[row.kind] or "", Abilities.TIER_LETTER[ab.tier] or "?", (Abilities.SLOT_INFO[ab.slot] and string.upper(Abilities.SLOT_INFO[ab.slot].name)) or ab.slot)
+				-- (the slot only where it isn't the same word as the kind: ULTIMATE was said twice)
+				local kindWord = TYPE_WORD[row.kind] or ""
+				local slotWord = string.upper((Abilities.SLOT_INFO[ab.slot] and Abilities.SLOT_INFO[ab.slot].name) or tostring(ab.slot))
+				local tag = string.format("%s%s  ·  %s-TIER%s", if slot then (if narrow then "ON YOUR BAR  ·  " else "ON YOUR BAR [" .. slot .. "]  ·  ") else "", kindWord, Abilities.TIER_LETTER[ab.tier] or "?", if slotWord ~= kindWord then "  ·  " .. slotWord else "")
 				Kit.label(rowF, { Name = "Name", Text = name, FontFace = F.display, TextSize = if narrow then 14 else 17, TextColor3 = if awakened then C.accentHi elseif locked then C.sub else C.text, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(16, 6), Size = UDim2.new(1, if narrow then -24 else -250, 0, 20), ZIndex = Z + 5 })
 				Kit.label(rowF, { Name = "Tag", Text = tag, FontFace = F.uiBold, TextSize = 12, TextColor3 = (TYPE_COLOR[row.kind] or col):Lerp(WHITE, 0.4), TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(16, 26), Size = UDim2.new(1, if narrow then -24 else -250, 0, 15), ZIndex = Z + 5 })
 				local next = if locked then "Locked: " .. tostring(row.why or "not yet") .. "."
 					elseif mastered then string.format("Mastered: %s at its best. A combo brings it back a third sooner.", ab.name)
 					elseif awakened then string.format("Awakened from %s: half again as big, stronger. %s", ab.name, if rank >= Abilities.SkillKit.ENCORE_AT then "A combo brings it back a third sooner." else "At VIII a combo brings it back a third sooner.")
-					elseif row.state == "ready" then "Ready. Put it on your bar with K (SKILLS) in the city."
+					elseif row.state == "ready" then (if input == "touch" or narrow then "Ready. Put it on your bar in the city, under SKILLS." else "Ready. Put it on your bar in the city: press K.")
 					else (function(): string
 						-- (what III teaches it: Hunter/SkillKit.TWISTS)
 						local t = Abilities.SkillKit.TWISTS[ab.kind]
@@ -1844,7 +1847,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		if view.leveler then
 			note("Ceiling", "You are the Leveler. You have no ceiling: every XP counts, all the way to Level " .. fmt(view.max or P.MAX_LEVEL) .. ".", C.good)
 		else
-			note("Ceiling", string.format("Your rank levels up to %d. Past that you get only a tenth of the XP. A higher rank goes further: E 150, D 250, C 400, B 550, A 750, S 900.", ceil), if lv >= ceil then C.accentHi else C.sub)
+			note("Ceiling", string.format("Your rank goes up to level %d. After that you get only a tenth of the XP. By rank: E 150, D 250, C 400, B 550, A 750, S 900.", ceil), if lv >= ceil then C.accentHi else C.sub)
 		end
 		-- the moves the next rank opens
 		local classKey = view.classKey
