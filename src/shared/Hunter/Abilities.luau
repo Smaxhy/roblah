@@ -775,7 +775,7 @@ Abilities.PATH_POWER = {
 	blade_master = { 1.2, 1.25, 1.2, 1.4 },
 	arcanist = { 1, 1.25 }, tempest_weaver = { 1.5, 1.35 }, emberwright = { 1.5, 1.35 }, gravecaller = { 0.86, 0.8 },
 	phantom = { 1, 1, 1.25, 1.25 }, venom_dancer = { 1, 1, 1.2, 1.2 }, rimeblade = { 1.2, 1.2, 1.35, 1.35 },
-	sentinel = { 1.2, 1.35, 1.4, 1.4 }, bulwark = { 1.25, 1.25, 1.4, 1.4 }, tidewall = { 1.15, 1.15, 1.35, 1.35 },
+	sentinel = { 1.2, 1.35, 1.4, 1.4 }, bulwark = { 1.2, 1.25, 1.4, 1.4 }, tidewall = { 1.15, 1.15, 1.35, 1.35 },
 	pathfinder = { 1, 1, 1.15, 1.15 },
 	lifebinder = { 1.2, 1.35 }, choirwarden = { 1.3, 1.3 },
 } :: { [string]: { number } }
@@ -1102,8 +1102,8 @@ local function better(a: any, b: any?, class: string): boolean
 	if not b then
 		return true
 	end
-	local x = a.tier * 2 + Abilities.SkillKit.fit(a, class) + Abilities.SkillKit.path(a)
-	local y = b.tier * 2 + Abilities.SkillKit.fit(b, class) + Abilities.SkillKit.path(b)
+	local x = a.tier * 2 + Abilities.SkillKit.fit(a, class) + Abilities.SkillKit.path(a, class)
+	local y = b.tier * 2 + Abilities.SkillKit.fit(b, class) + Abilities.SkillKit.path(b, class)
 	if x ~= y then
 		return x > y
 	end
