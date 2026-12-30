@@ -311,6 +311,15 @@ local function body()
 		check(look(back, 2, 3.2, head) == 0, "and it is whole again when it has moved off", back.body.LocalTransparencyModifier)
 		look(lens, 2, 3.2, nil)
 		check(lens.body.LocalTransparencyModifier == 0, "or when a scene takes the camera")
+		-- (a boss that fell on camera: its set gives back what it had hidden a moment later)
+		do
+			local gone = one(V3(0, 4, -20))
+			MonsterAnim.fallen(gone.model, gone, 1)
+			local hidden = gone.body.LocalTransparencyModifier == 1
+			gone.body.LocalTransparencyModifier = 0
+			MonsterAnim.fallen(gone.model, gone, 1.1)
+			check(hidden and gone.body.LocalTransparencyModifier == 1, "a boss that fell doesn't stand there again under GATE CLEARED")
+		end
 		-- (a stone out of the roof lies where you stood, as tall as you)
 		do
 			local stone = h.wrap(R.Instance.new("Part"))
