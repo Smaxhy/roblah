@@ -152,6 +152,10 @@ do
 	end
 	check(new[1] == nil and First.has(gate(1), "powers") and not First.has(gate(1), "leader") and new[3] == new[4], "a first Gate has none of the later ideas, the second the powers, the third all of them", new[1])
 	check(First.has(gate(0, 4), "moment") and First.has({}, "leader"), "a Hunter of a higher rank, and any other Gate, has them all")
+	local function nth(raids: number): any
+		return { nth = First.nth(HW, { counts = { raids = raids } }, 1) }
+	end
+	check(not First.has(nth(1), "friend") and not First.has(nth(2), "coins") and First.has(nth(3), "friend") and First.has(nth(40), "coins") and First.has({}, "coins"), "coins to find and somebody at rest: from the fourth Gate on")
 end
 for _, class in { "fighter", "healer" } do
 	table.clear(env.serverLog.one)

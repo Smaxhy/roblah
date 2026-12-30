@@ -1118,6 +1118,10 @@ function CombatHud:paintTracker()
 		end
 		-- (this run's twist, under the objective while the Gate is being walked)
 		local twistLine = if type(d.twists) == "string" and d.twists ~= "" and d.state ~= "won" and d.state ~= "lost" then d.twists else nil
+		-- ("Hoard", alone under what is to be done, was a word nobody could place)
+		if twistLine and not string.find(twistLine, "^Your ") then
+			twistLine = "This Gate: " .. twistLine
+		end
 		self.objective.Text = self:keyed(tostring(d.objective or "")) .. (if twistLine then "\n" .. twistLine else "")
 		self.objective.Visible = (d.objective ~= nil and d.objective ~= "") or twistLine ~= nil
 		local inside = d.state ~= "won" and d.state ~= "lost" and d.state ~= "fled"

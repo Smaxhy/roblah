@@ -190,7 +190,7 @@ function Lesson.install(K: any): any
 					put(m, far[k])
 				end
 				m.turned = m.turned or "thrower"
-				named(m, "Throws", BLUE, true, true)
+				named(m, "Thrower", BLUE, true, true)
 				table.insert(turn.throwers, { m = m, next = now + W.first + k * 0.9 })
 			end
 			turn.over = #turn.throwers == 0

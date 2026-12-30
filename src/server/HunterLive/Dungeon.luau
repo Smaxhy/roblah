@@ -5260,6 +5260,7 @@ function Dungeon.install(L: any)
 			raid = raid,
 			maiden = maiden or nil,
 			fresh = if raid and kind == "raid" and not (story or b.practice) then Dungeon.First.no(HW, life, rank) else nil, -- (their first or second: DungeonFirst.FROM)
+			nth = if raid and kind == "raid" and not (story or b.practice) then Dungeon.First.nth(HW, life, rank) else nil,
 			way = picked or nil,
 			mode = mode,
 			danger = danger or nil,
@@ -5328,7 +5329,7 @@ function Dungeon.install(L: any)
 		end
 		if raid and kind ~= "red" and kind ~= "double" and not (b.practice or inst.practice) then
 			pcall(D.secrets.place, inst)
-			if D.coins and not maiden then
+			if D.coins and not maiden and Dungeon.First.has(inst, "coins") then
 				local okC, errC = pcall(D.coins.place, inst)
 				if not okC then
 					warn("[Dungeon] the lucky coins: " .. tostring(errC))
