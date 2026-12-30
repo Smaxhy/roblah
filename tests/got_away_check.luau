@@ -279,7 +279,7 @@ do
 	local out = R.play("e", { id = "latchkey", hand = 0.65 })
 	check((out.why == "held" or out.why == "hurt") and out.falls == 0 and out.life.ga.met == 1 and out.life.ga.took ~= nil and out.life.ga.next >= 5, string.format("held on: %s after %.0f s, %.2f of a bar lost; it took %s", tostring(out.why), out.secs, out.taken, GA.thing(out.life.ga)))
 	check(out.state == "won" or out.inst.done, "and the Gate is won all the same", out.state)
-	out = R.play("e", { id = "nobody", still = true, hand = 0, difficulty = "crisis", most = 60, level = 6 })
+	out = R.play("e", { id = "nobody", still = true, hand = 0, difficulty = "extreme", most = 60, level = 6 })
 	check(out.why == "felled" and out.life.alive and out.life.ga.felled == true and out.life.ga.met == 1, "somebody who only stands there is put on their feet, and it goes", out.why)
 end
 

@@ -98,7 +98,7 @@ function GotAway.install(H: any): any
 	end
 	local function plain(inst: any): boolean
 		return inst.raid == true and not inst.storyDef and not inst.story and not inst.trial and not inst.maiden and not inst.practice and not inst.forest
-			and inst.kind ~= "red" and inst.kind ~= "double" and inst.kind ~= "break" and inst.kind ~= "practice" and not inst.danger and (inst.setFor == nil)
+			and inst.kind ~= "red" and inst.kind ~= "double" and inst.kind ~= "break" and inst.kind ~= "practice" and (inst.setFor == nil)
 	end
 	G.plain = plain
 	function G.plan(inst: any)
@@ -878,6 +878,16 @@ function GotAway.install(H: any): any
 			return "Drive off " .. ga.row.name, nil
 		end
 		return if ga.stage == "c" then "Make " .. ga.row.name .. " let go" else "Bring down " .. ga.row.name, nil
+	end
+	-- under its bar, where a phone shows it too: what makes it go
+	function G.ask(inst: any): string?
+		local ga = inst.ga
+		if ga.step ~= "on" then
+			return nil
+		elseif ga.stage == "e" then
+			return string.format("Hold on: %d s", math.max(0, math.ceil(ga.untilT - os.clock())))
+		end
+		return if ga.stage == "d" then "It runs when half is left" elseif ga.stage == "c" then "Hurt it until it lets go" else nil
 	end
 	require(script.Parent:WaitForChild("GotAwayChase")).install(H, G, { body = body, say = say, speak = speak, rootOf = rootOf, flat = flat, pull = pull })
 	return G

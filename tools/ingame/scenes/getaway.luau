@@ -132,4 +132,110 @@ O.getaway_d = {
 	timeline = {},
 	step = bot({}),
 }
+-- its card and what is behind it. PICK: the choice on the card. FIN: the button at the end of its den.
+-- STOP=card: only the card, on the life's own screen
+local PICK = tonumber(process.env.PICK) or 1
+local FIN = tonumber(process.env.FIN) or 1
+local function card(what: string, last: boolean): (any) -> ()
+	return function(K: any)
+		local h = K.h
+		local r = h.admin({ op = "gotAway", to = what, id = ID })
+		print("  the menu:", r and r.ok, r and (r.toast or r.error))
+		h.wait(0.5)
+		r = h.call("choose", { index = PICK })
+		print("  the card:", r and r.ok, r and r.error)
+		local D, inst = K.HL.dungeons, nil
+		for _ = 1, 40 do
+			h.wait(0.5)
+			inst = D.of(K.me)
+			if inst and inst.at >= 1 then
+				break
+			end
+			local b = K.button("GO IN") or K.button("START")
+			if b then
+				K.tap(b)
+			end
+		end
+		print("  in:", inst ~= nil, inst and inst.story)
+		if inst and last then
+			for i = 1, #inst.rooms - 1 do
+				local room = inst.rooms[i]
+				for _ = 1, 40 do
+					h.wait(0.25)
+					for _, m in if room.state == "active" and not room.holdUntil then table.clone(room.monsters) else {} do
+						m.hum.Health = 0
+					end
+					if room.state == "cleared" then
+						break
+					end
+				end
+				if i < #inst.rooms - 1 then
+					h.admin({ op = "gateNext" })
+				end
+			end
+		end
+	end
+end
+local walk = (require("./early") :: any).bot({ press = { "GO IN", "START" } })
+local fight = bot({})
+local function deep(o: any): (any, number, number) -> ()
+	return function(K: any, t: number, dt: number)
+		K.now = t
+		local inst = K.HL.dungeons.of(K.me)
+		if t < 0 or not inst or not inst.rooms then
+			return walk(K, t, dt)
+		end
+		local ga = inst.ga
+		if ga then
+			if ga.m and ga.step == "on" and o.weak and t > (K.hurtAt or 0) then
+				-- (its Health goes as fast as a whole party would take it: the scene is looked at, not measured)
+				K.hurtAt = t + 0.25
+				ga.m.hum.Health -= ga.m.hum.MaxHealth * o.weak * 0.25
+			end
+			if ga.step == "down" then
+				K.act.stop()
+				K.downAt = K.downAt or t
+				if t > K.downAt + 5 and not K.chose then
+					K.chose = true
+					local r = K.h.call("lifeTalk", { key = "ga:" .. inst.id, n = FIN })
+					print(string.format("  %5.1f s  the end: %s", t, tostring(r and r.ok)))
+				end
+				return
+			end
+			return fight(K, t, dt)
+		end
+		local room = inst.rooms[inst.at]
+		if room and room.state == "active" and not room.holdUntil then
+			K.since = K.since or t
+			if t > K.since + (o.hall or 6) then
+				for _, m in table.clone(room.monsters) do
+					if m.hum then
+						m.hum.Health = 0
+					end
+				end
+			end
+		else
+			K.since = nil
+		end
+		return walk(K, t, dt)
+	end
+end
+-- the chase, from its first hall to the last door and what comes of it
+O.getaway_c = {
+	seconds = 130, fps = 4, seed = 5, warm = 0.5,
+	hunter = { first = "Remy", class = process.env.CLASS or "fighter", preset = "typicalC", age = 19 },
+	place = { setup = card("c", false) },
+	camera = { zoom = 14, pitch = -11 },
+	timeline = {},
+	step = deep({ hall = 5, weak = 0.03 }),
+}
+-- its den, from the last door
+O.getaway_b = {
+	seconds = 110, fps = 4, seed = 5, warm = 0.5,
+	hunter = { first = "Remy", class = process.env.CLASS or "fighter", preset = "typicalB", age = 24 },
+	place = { setup = card("den", true) },
+	camera = { zoom = 14, pitch = -11 },
+	timeline = {},
+	step = deep({ weak = 0.02 }),
+}
 return O

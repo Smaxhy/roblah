@@ -734,6 +734,7 @@ function Dungeon.install(L: any)
             if not inst.game then
                 boss.pressure,boss.guardState=require(script.Parent.GuardBreak).read(inst.boss,os.clock())
             end
+			boss.ask = if inst.ga then D.gotAway.ask(inst) else nil -- (under its bar: what will make it go)
 		end
 		local objective = "Clear the room"
 		local timer = nil

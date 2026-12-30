@@ -1324,7 +1324,7 @@ function CombatHud:paintBoss()
         local open=b.guardState=="open"
         self.breakFill.BackgroundColor3=if open then K.heal else K.warn
         self.breakFill.Size=UDim2.fromScale(math.clamp(b.pressure/100,0,1),1)
-        self.bossTitle.Text=if open then "Attack now! +25% damage" elseif b.guardState=="rest" then "Guard recovering" elseif b.pressure>0 then "Break its guard: "..b.pressure.."%. Heavy hits" else "Heavy hits break guard"
+        self.bossTitle.Text=if open then "Attack now! +25% damage" elseif type(b.ask)=="string" then b.ask elseif b.guardState=="rest" then "Guard recovering" elseif b.pressure>0 then "Break its guard: "..b.pressure.."%. Heavy hits" else "Heavy hits break guard"
     end
 	self.bossBar.fill.BackgroundColor3 = if duel then K.guard else K.danger
 	local maxHp = math.max(1, tonumber(b.maxHp) or 1)
