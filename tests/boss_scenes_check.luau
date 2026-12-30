@@ -781,7 +781,16 @@ local function beat(name, who, over, prepare, fallen)
 	-- (it stood there again for a quarter of a second, whole, under GATE CLEARED: client/MonsterAnim keeps it out of
 	-- sight from the moment its scene lets it go)
 	if fallen then
-		check(boss.model:GetAttribute("Fallen") == true and env.load("BossDance").leaving(boss.model), name .. ": what fell is let go of as the film ends, and stays gone")
+		local seen = 0
+		for _, q in boss.model:GetDescendants() do
+			if q:IsA("BasePart") then
+				local has, v = pcall(function()
+					return q.LocalTransparencyModifier
+				end)
+				seen += if has and (v or 0) > 0.9 then 0 else 1
+			end
+		end
+		check(boss.model:GetAttribute("Fallen") == true and env.load("BossDance").leaving(boss.model) and seen == 0, name .. ": what fell stays gone as the film ends", seen .. " parts of it are back")
 	end
 	local home = cam.CFrame
 	check(L <= d.hold + 0.05 and up and wild == 0 and still, string.format("%s: %.1f s inside the %.1f held, its words up, the camera in the room, you not moved", name, L, d.hold), string.format("%s %s %d %s", tostring(L), tostring(up), wild, tostring(still)))

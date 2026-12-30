@@ -1528,12 +1528,14 @@ function Stage:over()
 	pcall(function()
 		self:unstone(9)
 	end)
+	-- (what fell is gone for good, client/LastBlow: it is not given back whole for client/MonsterAnim to put away again)
+	local fell = self.model ~= nil and self.model:GetAttribute("Fallen") == true
 	pcall(function()
-		if self.hidden then
+		if self.hidden and not fell then
 			self:hide(nil)
 		end
 	end)
-	for _, q in self.brands or {} do
+	for _, q in if fell then {} else self.brands or {} do
 		pcall(function()
 			q.LocalTransparencyModifier = 0
 		end)
@@ -1550,12 +1552,12 @@ function Stage:over()
 			w[1].LocalTransparencyModifier = w[2]
 		end)
 	end
-	for _, q in self.orbits or {} do
+	for _, q in if fell then {} else self.orbits or {} do
 		pcall(function()
 			q.LocalTransparencyModifier = 0
 		end)
 	end
-	for _, q in self.eyeParts or {} do
+	for _, q in if fell then {} else self.eyeParts or {} do
 		pcall(function()
 			q.LocalTransparencyModifier = 0
 		end)
