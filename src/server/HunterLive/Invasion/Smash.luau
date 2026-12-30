@@ -43,6 +43,12 @@ function Smash.install(I: any): any
 	local function live(ev: any): boolean
 		return I.ev == ev and ev.state == "running" and ev.folder ~= nil and ev.folder.Parent ~= nil
 	end
+	-- the river lies lower than the streets: nothing of this goes in there (how near its walls may it come?)
+	local river = Map.RIVER
+	function Sm.dry(p: Vector3, margin: number?): boolean
+		local m = margin or 8
+		return river == nil or p.Z < river.wall0 - m or p.Z > river.wall1 + m
+	end
 	-- a piece the world kit draws (Hunter/WorldKit), as the city's own wrecks are made (Events.wreck)
 	local function piece(parent: any, class: string, name: string, role: string?, size: Vector3, cf: CFrame, color: Color3, material: any): any
 		local p: any = Instance.new(class)
@@ -106,7 +112,7 @@ function Smash.install(I: any): any
 			at = V(at.X, ev.floorY, at.Z)
 			local far = Kit.flat(at, ev.home)
 			local ok, free = pcall(Map.openAt, at, 6)
-			local fits = ok and free and far > 24 and far < 128
+			local fits = ok and free and Sm.dry(at) and far > 24 and far < 128
 			for _, o in ev.cars do
 				fits = fits and (o.at - at).Magnitude > 17
 			end
@@ -199,7 +205,7 @@ function Smash.install(I: any): any
 				local dir = A(0, rad(rng:NextNumber(-38, 38) * (i / 3)), 0):VectorToWorldSpace(way)
 				local spot = flat(prop.at) + dir * rng:NextNumber(12, 20 + 16 * hard)
 				local ok, free = pcall(Map.openAt, V(spot.X, ev.floorY, spot.Z), 5.5)
-				if ok and free then
+				if ok and free and Sm.dry(spot) then
 					to = V(spot.X, ev.floorY, spot.Z)
 					break
 				end
@@ -342,6 +348,14 @@ function Smash.install(I: any): any
 		if not live(ev) or Kit.flat(a, b) < 8 then
 			return
 		end
+		-- (as far as there is road)
+		local dir, long = unit(b - a), Kit.flat(a, b)
+		for d = 8, long, 4 do
+			if not Sm.dry(a + dir * d, 3) then
+				b = a + dir * math.max(8, d - 4)
+				break
+			end
+		end
 		local ok, m = pcall(RuinKit.rift, { at = V(a.X, ev.floorY, a.Z), to = V(b.X, ev.floorY, b.Z), w = w, rng = rng })
 		if not ok or not m then
 			warn("[Invasion] the road: " .. tostring(m))
@@ -369,6 +383,9 @@ function Smash.install(I: any): any
 			end
 			if hitB then
 				return d, hitB
+			end
+			if not Sm.dry(p, 9) then
+				return d, nil
 			end
 			if Kit.flat(p, ev.home) > Config.monarch.leash then
 				return d, nil

@@ -272,6 +272,8 @@ function Invasion.install(L: any): any
 				local walls = #Ruin.near(s.pos, Config.ruins.reach)
 				-- (near counts most; a place where nothing can fall is only used when there is no other)
 				local score = far / math.max(1, #folk) + (s.plus or 0) + (if walls >= 3 then 0 else 900) + rng:NextNumber(0, 260) + (if I.lastPlace == s.label then 500 else 0)
+					-- (and with the river a good way off: it charges, and people are thrown)
+					+ (if I.Smash.dry(s.pos, 105) then 0 else 450)
 				table.insert(spots, { label = s.label, pos = s.pos, score = score })
 			end
 		end

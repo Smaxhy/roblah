@@ -899,6 +899,11 @@ function Monarch.install(I: any): any
 				if far > CFG.near then
 					local off = Vector3.new(best.X - ev.home.X, 0, best.Z - ev.home.Z)
 					local goal = if off.Magnitude > CFG.leash then ev.home + off.Unit * CFG.leash else best
+					-- (never down into the river: it waits on the bank)
+					if not I.Smash.dry(goal, 12) then
+						local R = Map.RIVER
+						goal = Vector3.new(goal.X, goal.Y, if ev.home.Z < (R.wall0 + R.wall1) / 2 then R.wall0 - 12 else R.wall1 + 12)
+					end
 					ev.hum.WalkSpeed = CFG.walk * (if ev.stage >= 2 then 1.35 else 1)
 					pcall(function()
 						ev.hum:MoveTo(Vector3.new(goal.X, ev.floorY, goal.Z))

@@ -169,6 +169,14 @@ Rig.run("invasion_smash_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "
 	check((took[hana.p] or 0) > 0.2 and (took[jun.p] or 0) == 0, "the ground under it first", took[hana.p])
 	wake(1.6)
 	check((took[jun.p] or 0) > 0.1, "then the ground round it", took[jun.p])
+	do
+		-- (a crossing on the river's north bank: a charge toward the water)
+		local R = Map.RIVER
+		local bank = V3.new(Map.crossing(5, R.j0).X, ev.floorY, R.z0 - 20)
+		local far = I.Smash.run({ home = bank }, bank, V3.new(0, 0, 1), 90)
+		check(bank.Z + far <= R.wall0 - 5, "it never charges down into the river", bank.Z + far - R.wall0)
+		check(I.Smash.dry(ev.home, 60), "and it doesn't come down beside it", ev.home)
+	end
 	print("3. how heavy its blows are")
 	wake(2)
 	quiet()
