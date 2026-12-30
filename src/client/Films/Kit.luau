@@ -123,6 +123,9 @@ local function meshPart(m: any, keep: boolean?): (any, any, any)
 		end
 		part = p
 	end
+	pcall(function()
+		part.DoubleSided = true -- (Hunter/MeshTry.both; a film also runs in a place without it)
+	end)
 	return part, em, ids
 end
 -- what stands in for a shape when no mesh can be made: rounded, thin or tall, never a bare block

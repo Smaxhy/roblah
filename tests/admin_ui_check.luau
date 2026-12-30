@@ -306,9 +306,17 @@ Rig.run(h, function()
 		check(cur and cur.id == weId, "a world event: " .. tostring(cur and cur.name), lastToast())
 	end
 	h.clearPending()
-	if press("arc/1", "Saltwind Island") then
-		h.wait(0.5)
-		check(type(life.pending) == "string" and string.match(life.pending, "^ws_isle_") ~= nil, "Saltwind Island begins, its card on screen", tostring(life.pending))
+	-- (every Saltwind in the menu is the island with a story: never the card story that was there before it)
+	for _, id in { "arc/1", "island/1" } do
+		if press(id, "Saltwind Island") then
+			h.wait(1)
+			local R = S.HunterLive.arcs and S.HunterLive.arcs.islands
+			check(R and R.run ~= nil and R.run.arc == "saltwind" and life.pending == nil, id .. ": the island itself is on its way, no card", tostring(life.pending) .. " " .. lastToast())
+			if R and R.run then
+				R.stop()
+			end
+			h.wait(1)
+		end
 	end
 	h.clearPending()
 

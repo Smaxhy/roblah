@@ -21,13 +21,40 @@ local function itOf(boss: any, monsters: any): any
 	end
 	return nil
 end
+-- A PIECE OF THE PLACE, SEEN THROUGH, AND THEN AS IT WAS. (A block that wears a shaped skin is hidden already, client/KitDresser:
+-- it stays hidden, and the pieces laid on it are seen through instead. Each gets back what it had, never a plain 0)
+local had: { [any]: { [any]: number } } = {}
+function Fight.veil(q: any, amount: number)
+	local hers = had[q] or {}
+	had[q] = hers
+	local list = { q }
+	if q.LocalTransparencyModifier >= 0.99 then
+		list = {}
+		for _, d in q:GetChildren() do
+			if d:IsA("BasePart") and d:GetAttribute("WorldPiece") ~= nil then
+				table.insert(list, d)
+			end
+		end
+	end
+	for _, p in list do
+		hers[p] = hers[p] or p.LocalTransparencyModifier
+		p.LocalTransparencyModifier = math.max(hers[p], amount)
+	end
+end
+function Fight.unveil(q: any)
+	for p, was in had[q] or {} do
+		pcall(function()
+			-- (dressed in the meantime: hidden for good)
+			p.LocalTransparencyModifier = if p:GetAttribute("KitHidden") then 1 else was
+		end)
+	end
+	had[q] = nil
+end
 local function clear(now: number?)
 	for q, t in seen do
 		if now == nil or now > t then
 			seen[q] = nil
-			pcall(function()
-				q.LocalTransparencyModifier = 0
-			end)
+			Fight.unveil(q)
 		end
 	end
 end
@@ -50,7 +77,7 @@ local function veil(eye: Vector3, at: Vector3, skip: { any }, now: number)
 		local size = q.Size
 		if math.max(size.X, size.Y, size.Z) < 60 and q.Transparency < 0.6 then
 			seen[q] = now + 0.35
-			q.LocalTransparencyModifier = Fight.VEIL
+			Fight.veil(q, Fight.VEIL)
 		end
 	end
 end

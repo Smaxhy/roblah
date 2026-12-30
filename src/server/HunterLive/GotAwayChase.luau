@@ -276,10 +276,10 @@ function Chase.install(H: any, G: any, K: any)
 	local function ask(ga: any)
 		local words = G.words(ga.run or { keep = ga.keep, life = ga.life }, ga.row.see.down)
 		ga.askAt = os.clock() + T.again
-		L.event:FireClient(ga.host, { lifeTalk = { key = "ga:" .. ga.inst.id, name = ga.row.name, title = "The end of it", text = words, choices = {
-			{ i = 1, label = "Finish it", hint = "It never comes back. Neither does anything like it." },
-			{ i = 2, label = "Let it go", hint = "It leaves this city for good." },
-			{ i = 3, label = ga.row.third.text, go = true },
+		L.event:FireClient(ga.host, { lifeTalk = { key = "ga:" .. ga.inst.id, name = ga.row.name, title = "The end of it", text = words, again = true, choices = {
+			{ i = 1, label = "Finish it", hint = "It never comes back. Neither does anything like it.", shut = true },
+			{ i = 2, label = "Let it go", hint = "It leaves this city for good.", shut = true },
+			{ i = 3, label = ga.row.third.text, go = true, shut = true },
 		} } })
 	end
 	function G.down(ga: any, now: number)
@@ -310,6 +310,10 @@ function Chase.install(H: any, G: any, K: any)
 		end
 		local inst = ga.inst
 		ga.fin, ga.why = fin, "hurt"
+		pcall(function()
+			-- (nobody answered, or somebody is gone: its question goes before the film)
+			L.event:FireClient(ga.host, { lifeTalk = { key = "ga:" .. inst.id, shut = true } })
+		end)
 		ga.step, ga.untilT = "gone", now + T.done
 		ga.m.model:SetAttribute("Asleep", nil)
 		if ga.run then
@@ -317,6 +321,7 @@ function Chase.install(H: any, G: any, K: any)
 		end
 		ga.keep.took = ga.keep.took or { k = "ribbon" }
 		H.hold(inst, ga.room, T.done, true)
+		K.goesHome(ga)
 		local root = ga.m.model.PrimaryPart
 		H.cineTo(inst, {
 			kind = "bossIntro", boss = ga.row.kind, theme = inst.theme, staging = "ga_end", seen = false, at = H.v3t(root and root.Position or ga.at), look = H.lookAt(ga.room),

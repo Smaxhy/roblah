@@ -108,6 +108,25 @@ function Cards.install(pack: any, GA: any)
 		return nil
 	end
 	GA.relOf = relOf
+	-- HOW DANGEROUS IT IS, on the button: what tools/got_away_table measured for a typical Hunter of that rank on Medium
+	-- (after it alone about a Health bar, with help a third less, its den one and a half), one step up or down for the
+	-- difficulty, for each rank you are over or under it, and for a weapon two grades under it
+	function GA.threat(sim: any, life: any, story: string): number?
+		local def = Cards.gates[story]
+		local away = def and def.away
+		if not away then
+			return nil
+		end
+		local gate = if away.stage == "c" then 3 else 4
+		local form = pack.forms and pack.forms[life.form or ""]
+		local rank = (form and form.hunterRank) or 0
+		local gear = life.gear and pack.gear and pack.gear[life.gear.weapon]
+		local grade = gear and gear.weapon and gear.weapon.grade or 1
+		local level = if away.how == "team" then 2 else 3
+		level += ({ easy = -1, extreme = 1 })[life.difficulty or ""] or 0
+		level += math.clamp(gate - rank, -2, 2) + (if grade <= gate - 2 then 1 else 0)
+		return math.clamp(level, 1, 5)
+	end
 	-- who it goes for: whoever is closest of those who can look after themselves (nobody small, no real player, nobody
 	-- another story still needs)
 	function GA.person(sim: any, life: any): any

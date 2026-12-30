@@ -189,6 +189,12 @@ function Actors.person(parent: Instance, o: any): any
 		self.scale = if scaled then o.scale else 1
 		model:SetAttribute("ActorScale", self.scale) -- (a child: the same R6 body, smaller as a whole)
 	end
+	if o.head and o.head > 1 then
+		local CB = hunter("ChildBody") -- (and its head not as much smaller)
+		if CB then
+			CB.head(model, o.head)
+		end
+	end
 	if o.weapon and o.weapon ~= true then
 		local WM = hunter("WeaponModels")
 		self.WM = WM
@@ -273,11 +279,17 @@ function Actors.monster(parent: Instance, kind: string, o: any?): any
 		return nil
 	end
 	local self: any = setmetatable({ model = model, root = model.PrimaryPart, scale = 1, t = 0, person = false }, Actors)
-	if o and o.scale and o.scale ~= 1 then
+	-- (o.tall: this many studs high, whatever it is. Measured here, before it is placed: a fresh model's parts
+	-- can still lie where they were built when its root has gone)
+	local size = o and o.scale
+	if o and o.tall then
+		size = o.tall / math.max(1, model:GetExtentsSize().Y)
+	end
+	if size and size ~= 1 then
 		local scaled = pcall(function()
-			(model :: any):ScaleTo(o.scale)
+			(model :: any):ScaleTo(size)
 		end)
-		self.scale = if scaled then o.scale else 1
+		self.scale = if scaled then size else 1
 		model:SetAttribute("ActorScale", self.scale)
 	end
 	-- (a boss's own look, Hunter/BossLooks: before it is dressed and its joints are read)

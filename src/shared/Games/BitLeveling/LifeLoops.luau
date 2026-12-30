@@ -39,6 +39,7 @@ local LifeHome = require(script.Parent:WaitForChild("LifeHome"))
 local LL = {}
 
 LL.KEYS = { "home", "work", "money", "body", "name", "trouble" }
+LL.CHILD = 7 -- (years between two of these before twelve: a childhood has one)
 LL.FLOOR = 38 -- (as far as a bar slides by itself)
 LL.LEAST = 16 -- (as far as answers can take it)
 LL.LOW = 30 -- (about to break: the year's card is about it)
@@ -863,6 +864,9 @@ function LL.install(pack: any): any
 		local id = api.matter(sim, life)
 		if id then
 			L.last[K.META[id].loop] = age
+			if age < 12 then
+				L.small = age
+			end
 			table.insert(life.scheduled, { event = id, age = age })
 		end
 	end
@@ -1005,7 +1009,8 @@ function LL.install(pack: any): any
 		end
 		-- (somebody on their own who hasn't said they like it that way: more goes on at home)
 		local single = age >= 22 and age <= 50 and not life.flags.has_partner and not life.flags.ll_single and not life.flags.ll_match
-		add("home", if age < 18 then 4 elseif single then 9 else 5)
+		-- (the one a childhood has: at home for two in three, at school for the others)
+		add("home", if age < 12 and (hash(tostring(life.id) .. ":small") % 3 < 2 or (pack.childhood ~= nil and not pack.childhood.home(life))) then 8 elseif age < 18 then 4 elseif single then 9 else 5)
 		if job or age < 18 then
 			add("work", 5)
 		elseif age <= 58 then
@@ -1042,6 +1047,10 @@ function LL.install(pack: any): any
 	end
 	function api.matter(sim: any, life: any): string?
 		if life.age < 5 then
+			return nil
+		end
+		-- (before twelve one of these, not one every other year: a childhood is walked now, Childhood.luau, and read less)
+		if life.age < 12 and pack.childhood and life.loops.small and life.age < life.loops.small + LL.CHILD then
 			return nil
 		end
 		-- (last year's may still be waiting its turn: if it isn't true any more it goes)

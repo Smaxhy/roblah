@@ -351,6 +351,17 @@ if bossy then
 			elseif take then
 				data.why, data.took, data.plain, data.kicker, data.title, data.sub = "held", AWAY.step == 1 or nil, true, AWAY.name, "It took " .. GA.thing({ took = { k = "ribbon" } }), "Now it has your mark. And you have its."
 			end
+			if take and AWAY.step == 3 and me and me.root then
+				-- (the chase: who it lets go of stands where the server puts them)
+				local who = Actors.person(env.workspace, { name = "Sana", preset = "vanguard" })
+				local root = boss.root.CFrame
+				local at = V(root.Position.X, floor, root.Position.Z) + root.LookVector * V(1, 0, 1) * -12 + root.RightVector * 13
+				local to = me.root.CFrame.Position
+				who:place(CF.new(at) * CF.Angles(0, math.atan2(at.X - to.X, at.Z - to.Z), 0))
+				env.settle({ who })
+				local r = who.root.CFrame.Position
+				data.near, data.hold, data.title, data.sub = { r.X, r.Y, r.Z }, 6.5, "It let go of Sana", "Next time there's nowhere left to run."
+			end
 			BossScenes.bosses[SCENE] = nil
 		end
 		data.hold = if AWAY then data.hold else Loader.require(env.shared.Games.BitLeveling.BossEntrances).seconds(WAY)
