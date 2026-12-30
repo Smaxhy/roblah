@@ -196,9 +196,9 @@ function Pack.meet(m: any, now: number)
 	end
 	-- (the ones who come later come running; the ones who hunt you through a whole forest are awake; what a
 	-- hall's own rule holds still is that rule's: a sleeper, a statue)
-	if g.awake or now - g.born > 1.2 or not ordinary(m) or m.wave ~= 1 or (m.def.aggro or 90) > 200 or (m.inertUntil or 0) > now + 60 or m.leaveBe then
+	if g.awake or g.hot or now - g.born > 1.2 or not ordinary(m) or m.wave ~= 1 or (m.def.aggro or 90) > 200 or (m.inertUntil or 0) > now + 60 or m.leaveBe then
 		-- (out of a breaking Gate they come at a run too: two sides and turns cost them time that nobody should wait for)
-		if ordinary(m) and ((m.wave or 0) > 1 or g.street) and not m.leaveBe then
+		if ordinary(m) and ((m.wave or 0) > 1 or g.street or g.hot) and not m.leaveBe then
 			Pack.rush(m, now)
 		end
 		return

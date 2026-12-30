@@ -1,7 +1,8 @@
 --[[
 	THE FIRST GATE (server/HunterLive/Dungeon): the E-rank Gate of a Hunter who has never cleared one,
 	and the first dungeon most players see. Short, clear and kind:
-	  hall 1  a few monsters, then fewer: how a hall works
+	  hall 1  a few monsters, then fewer: how a hall works. They have seen you, stand near the way in and come at a run
+	          (asleep at the far end of a big hall, the first blow of a life took nine seconds of walking)
 	  hall 2  the tame pup (DungeonGoals "pup"): follow it, dig up what it smells, a chest at the end
 	  boss    the place's own, two fifths of its Health (a minute, not two or three), two phases, and what red on the floor means
 	Always a plain line of rooms, no traps, no twist of the day, no enchanted or raid boss. One line is said as each room wakes.
@@ -11,6 +12,7 @@
 		First.HALLS, .LAYOUT, .GOAL, .PHASES, .BOSS_HP (times TWIST.hp)
 		First.TWIST                    the run's one twist: what eases it, said on the way in
 		First.waves(room, players)     how many come, and when (nil: as ever)
+		First.near(room, count, here)  where they stand in hall 1: { Vector3 }, nil: as ever
 		First.line(room)               what is said as the room wakes
 		First.after(inst, counts)      the second and third (First.THEN): which turn one of its halls has, and
 		                               how the boss is found (returned); every one after that is dealt
@@ -50,6 +52,30 @@ function First.waves(room: any, players: number): { number }?
 		return { 3 + more, 2 + more }
 	end
 	return nil
+end
+First.NEAR = 30 -- (studs from you to where they stand: seen at once, and there in two seconds)
+function First.near(room: any, count: number, here: { Vector3 }): { Vector3 }?
+	local spawns = room.layout and room.layout.spawns
+	if room.index ~= 1 or room.kind == "boss" or type(spawns) ~= "table" or #spawns < count then
+		return nil
+	end
+	local from = here[1] or room.layout.near
+	if not from then
+		return nil
+	end
+	local list = table.clone(spawns)
+	local function off(p: Vector3): number
+		local d = (Vector3.new(p.X, from.Y, p.Z) - from).Magnitude
+		return if d < 18 then 200 - d else math.abs(d - First.NEAR) -- (never on top of you)
+	end
+	table.sort(list, function(a: Vector3, b: Vector3): boolean
+		return off(a) < off(b)
+	end)
+	local out = {}
+	for i = 1, count do
+		out[i] = list[i]
+	end
+	return out
 end
 function First.line(room: any): string?
 	-- (the pup's hall has the pup's own line)
