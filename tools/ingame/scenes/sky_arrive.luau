@@ -9,7 +9,10 @@ return {
 	timeline = {
 		{ t = -13, look = { yaw = 100, pitch = -9, pace = 9 } },
 		{ t = -1.2, call = function(K)
-			K.h.admin({ op = "shattered", to = "film" })
+			-- (it waits for the ground: never inside the picture's own step)
+			K.h.vtask.spawn(function()
+				K.h.admin({ op = "shattered", to = "film" })
+			end)
 		end },
 	},
 	music = false,
