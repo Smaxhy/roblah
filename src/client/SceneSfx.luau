@@ -258,6 +258,13 @@ function SceneSfx.step(t: number, dt: number, cf: any, sh: any?)
 				lay(me, 1.15, left)
 				local rank = tonumber(me.data.rank) or 1
 				local W = mod("WorldSfx")
+				-- (the music lets go a moment before it, and is back on it)
+				task.delay(math.max(0, left - 0.3), function()
+					local M = mod("Music")
+					if live == me and M then
+						pcall(M.duck, if rank >= 5 then 0.65 else 0.45, 0.8)
+					end
+				end)
 				if rank >= 5 and W then
 					task.delay(left - 0.09, function()
 						if live == me then

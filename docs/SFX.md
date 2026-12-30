@@ -1392,7 +1392,7 @@ Every scene of `client/Cinematics` goes through one sound layer, so none of them
    (`FLOOR`), a Gate, a rank-up, an island film or the Measure its own place (`PLACE`, `KIND`, `FILM`,
    `COMES_WITH`). They swell into the main moment, sink under the name and go with the scene. The place you
    stand in steps back meanwhile (`AmbientSfx.duck`).
-2. **A rise.** A scene says when its main moment is (`P.hit = seconds`), and a recording is entered so that
+2. **A rise.** The music dips 0.3 s before it and is back on it. A scene says when its main moment is (`P.hit = seconds`), and a recording is entered so that
    its last instant lands there. `P.rise = { sound, volume, pitch }` picks another one.
 3. **A weight.** The name on the screen lands with a hit that is heavier the higher the rank. A banner or a
    quiet name gets a low bell, and only where the scene says nothing itself.
