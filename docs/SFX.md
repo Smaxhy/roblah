@@ -1400,6 +1400,10 @@ Every scene of `client/Cinematics` goes through one sound layer, so none of them
    (`DRAWN`: rings, dust, flashes, cracks, sparks). It stays quiet if the scene has just played its own.
 5. **The lens.** A fast flight of the camera has air in it.
 
+The two big films (`client/Films`) are laid out in `Films/Sound`: `OF` (the hits of each beat), `UNDER` (what lies
+under it from that beat on), `RISE` (a recording that ends so many seconds later) and `SONG` (`Music.build`: the
+track is entered so that its biggest part begins on the burst, or on the eruption).
+
 A skip takes all of it along. A scene's own sounds (`api.sound`) always go first.
 
 Nothing can be heard offline, so the test writes down what is played beside what is seen (cuts, bursts,

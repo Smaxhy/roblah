@@ -106,7 +106,7 @@ SceneSfx.FLOOR, SceneSfx.PLACE, SceneSfx.KIND = FLOOR, PLACE, KIND
 -- ══ what is seen ══ { sound, level, pitch }; small: only when nothing at all has been heard for a while
 local DRAWN: { [string]: any } = {
 	ring = { "cine.whomp", 0.55, 0.9 }, groundRing = { "cine.whomp", 0.5, 0.9 }, shockwall = { "ab.boom", 0.65, 0.85 }, roomClear = { "gate.whomp", 0.6, 0.9 },
-	blow = { "ab.hit.heavy", 0.75, 0.85 }, impactFrame = { "ab.bassdrop", 0.55, 1 }, flash = { "cine.whomp", 0.4, 1.15 },
+	blow = { "ab.hit.heavy", 0.75, 0.85, after = { "fire.sizzle", 0.4, 0.8, 0.16 } }, impactFrame = { "ab.bassdrop", 0.55, 1 }, flash = { "cine.whomp", 0.4, 1.15 },
 	ground = { "earth.crack", 0.6, 0.85 }, cracks = { "earth.crack", 0.55, 0.9 }, spikes = { "earth.burst", 0.6, 0.9 }, pins = { "earth.burst", 0.5, 1.05 },
 	plates = { "earth.scrape", 0.5, 0.9 }, split = { "earth.crack", 0.75, 0.75 }, debris = { "ab.debris", 0.45, 0.9 },
 	cut = { "blade.swish", 0.6, 0.85 }, smear = { "heavy.whoosh", 0.5, 0.95 }, stroke = { "blade.swish", 0.5, 1 }, tail = { "heavy.whoosh", 0.4, 1.1 },
@@ -358,6 +358,14 @@ function SceneSfx.drawn(what: string, at: any, o: any?)
 	end
 	o = o or {}
 	local wait = math.max(0, tonumber((o :: any).delay) or 0)
+	-- (what it leaves glowing on the floor)
+	if row.after then
+		task.delay(wait + row.after[4], function()
+			if live == me and SceneSfx._now() - me.last >= SceneSfx.NEAR then
+				SceneSfx.play(row.after[1], at, row.after[2], row.after[3])
+			end
+		end)
+	end
 	-- (a frame later: a scene that plays its own right after it goes first)
 	task.delay(wait + 0.03, function()
 		if live ~= me then

@@ -181,8 +181,10 @@ Updated Dec 15. Key: **DONE** = in the game (latest zip) · **NOW** = a helper i
 - DONE (Dec 29): Warnings of a boss lie on the floor, the screen only goes red for a real hit, STUNNED goes away by itself, damage numbers never lie on each other, nobody's feet go through the floor. TEST.
 - DONE (Dec 29): Moves that carry you set you down beside a big boss, never inside it.
 - NOW (Dec 29): Kettlehorn, the lava island after the volcano film: a real island to walk and explore, open any time, with new monsters and a boss harder than any other island's.
-- NOW (Dec 29): Necromancy that is really useful (the Gravecaller: your dead get up and fight), and every class closer to what it is known for.
-- NOW (Dec 29): A video with sound of the Arch Monarch in a real fight.
+- DONE (Dec 29), being fine-tuned: Necromancy that is really useful (the Gravecaller: your dead get up and fight), and every class closer to what it is known for.
+- DONE (Dec 30): A video with sound of the Arch Monarch in a real fight (`tools/ingame`: the real game played offline and drawn; the sounds in a video are stand-ins).
+- DONE (Dec 30): Better sounds for the modes: every crown, every class and the Arch Monarch has its own draw, burst, hum, blow and end, and its own music (`docs/SFX.md`, FormSfx). TEST by ear.
+- DONE (Dec 30): Better sounds for every cutscene: something under each scene from start to end, a rise into its big moment, a weight under the name, and a sound for whatever you see. The two big films have the music's biggest part on their biggest moment (`docs/SFX.md`, SceneSfx). TEST by ear.
 - NOW (Dec 29): How ordinary fights look; every other screen on PC and phone; the whole test sweep.
 - NOW (Dec 29): The first ultra-big land, the Hollow Steppe, for riders.
 - DONE: The mod menu rebuilt for this game (Dec 24), and a page "New" that starts the newest things.
