@@ -827,6 +827,7 @@ arm("pipeburst", function(v, from)
 end)
 arm("paradehook", function(v, from)
 	local m, b = foe(6), foe(8, true, 4)
+	put(m, 0, 6) -- (it comes in a little to one side each time, and the tags lie either side of where it is struck)
 	blow(m, END)
 	clock(0.6)
 	local none = lost(m) + lost(b)
@@ -922,12 +923,15 @@ local DO: { [string]: (number, number) -> (any, string?) } = {
 		local m = foe(6)
 		local hum = player.Character:FindFirstChildOfClass("Humanoid")
 		hum.Health = hum.MaxHealth
+		-- (each blow on a Fighter rouses their Fury, and that softens the next one too, for six seconds: it is waited out)
 		local whole = X.struck(player, rig.life, m, 10)
+		clock(6.2)
 		hum.Health = hum.MaxHealth * 0.3
 		local four = X.struck(player, rig.life, m, 10)
 		local again = X.struck(player, rig.life, m, 10)
 		clock(4.4)
 		local one = lost(m)
+		clock(2)
 		local out = X.struck(player, rig.life, m, 10)
 		hum.Health = hum.MaxHealth
 		return whole == 10 and near(four, 4) and near(again, 4) and out == 10 and near(one, unit() * v) and saw(from, "bubble") ~= nil and saw(from, "pop") ~= nil, string.format("%s, %s, %.0f of %.0f", tostring(whole), tostring(four), one, unit() * v)
