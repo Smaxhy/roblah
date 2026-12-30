@@ -103,6 +103,16 @@ Over a tenth, those ten also reached the weapon's next step or met what it asks 
 | Old Bellows on a quiet day: one S-rank with a forged weapon, a Monarch, four such A-ranks | hardest of them all | won 43 of 48 in 6.7 minutes, 16 of 16 in 3.7, 16 of 16 in 4.8 |
 | The Last Drover at the Edge of the Hollow Steppe: the same three | as hard | won 5 of 8 in 5.5 minutes, 8 of 8 in 4.0, 8 of 8 in 5.3 |
 
+**The first three ranks, at the levels people have there now** (E 6, D 15, C 35; `tests/scaling_check early`, about three minutes, 30 December). A normal player, alone, the middle of the six classes; in brackets the quickest and the slowest class:
+
+| | Easy | Medium | Hard |
+|---|---|---|---|
+| E | 58 s (40 to 76), won 100% | 97 s (77 to 122), 100% | 117 s (90 to 146), 90% |
+| D | 59 s (47 to 71), 100% | 86 s (69 to 102), 100% | 107 s (86 to 125), 83% |
+| C | 69 s (48 to 85), 100% | 93 s (68 to 110), 100% | 120 s (90 to 143), 84% |
+
+The slowest are the Tanker at E and D and the Mage at C. The hardest on Hard: a Healer at D (won 55%), a Healer at C (65%), a Fighter at D and a Mage at C (68%).
+
 ## A Gate is as strong as it is
 
 Nothing in a Gate, in the streets or in an arc gets Health or damage because the Hunter in front of it has better gear, better stats or a higher level. What a monster has comes from four things, read as its room opens, and then it stays:

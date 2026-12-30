@@ -47,6 +47,7 @@ local made: { Instance } = {}
 local grade: any, air: any, sky: any, clouds: any, bloom: any, rays: any = nil, nil, nil, nil, nil, nil
 -- (High only: soft light round the sun, out of doors. client/Graphics sets it)
 WorldLight.RICH = false
+WorldLight.room = nil :: (() -> any)?
 local now: any = nil -- the mood on the screen (eased)
 local dungeon: any = nil -- { theme, accent, kind }
 local where = ""
@@ -263,7 +264,8 @@ local function wanted(): any
 	local extent = folder and tonumber(folder:GetAttribute("Extent")) or nil
 	where = WorldLight.placeAt(pos, regions, extent)
 	if where == "home" or where == "hall" then
-		return Moods.interior(where)
+		-- (behind windows high over the city the room follows the hour: client/HighView)
+		return WorldLight.room and WorldLight.room() or Moods.interior(where)
 	end
 	local hour = folder and tonumber(folder:GetAttribute("Clock")) or 16.2
 	-- (an event there can hold a light of its own: Hunter/WorldMoods.stage)
