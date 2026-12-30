@@ -824,7 +824,7 @@ local MORE = {
 
 	{ id = "auction", name = "Auction House", icon = "act.shop", line = "Buy and sell with the city and other players.", action = "openAuctionHouse", hunter = true },
 	{id="cityRaid",name="Public raid",line="Spend one action to join a raid.",action="cityRaid",hunter=true,icon="act.gate"},
-    {id="fastChildhood",name="Skip childhood",line="Jump to age 12 and miss childhood rewards.",action="fastChildhood",hunter=true,icon="misc.year"},
+    {id="fastChildhood",name="Skip to 12",line="Straight to Rank Day, without the childhood.",action="skipToTwelve",hunter=true,icon="misc.year"},
     {id="reopenTimeline",name="Restore Gates",line="End the rewritten timeline.",action="reopenTimeline",hunter=true,icon="misc.year"},
     { head = "Other players" },
 	{ id = "crew", name = "Crew", icon = "tab.crew", line = "Play with friends: start together, raid together.", action = "openCrew" },

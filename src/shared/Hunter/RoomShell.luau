@@ -16,6 +16,7 @@
 		                    slide    the same, with a way through its middle
 		                    front    the front door        gate   a roller gate, shut
 		plan.stairs  { { x0, x1, from, to, y0, y1 } }   climbs along z, from -> to
+		plan.tall    how high over the street its ground floor is, if a view is "high"; plan.open: the river lies before it
 		plan.views   { S = "street" | "roofs" | "high" | "river" | "garden" | "sea" | "field", N = ..., W = ..., E = ... }
 
 		RoomShell.build(b, plan, look) -> { door = Part? }     b: a pen (Hunter/PlaceInside.pen)
@@ -25,6 +26,7 @@
 ]]
 
 local RoomShell = {}
+local HighCity = require(script.Parent:WaitForChild("HighCity"))
 
 local V, C, M = Vector3.new, Color3.fromRGB, Enum.Material
 local rad = math.rad
@@ -358,12 +360,6 @@ function VIEW.roofs(b, w)
 	end
 	towers(b, w, 40, -26, 24, 50, 7, 2)
 end
-function VIEW.high(b, w)
-	b("ViewGround", 0, -52, -36, w, 1, 72, C(112, 118, 126), M.Concrete)
-	b("ViewRoad", w * 0.1, -51.3, -36, 8, 0.6, 72, C(84, 90, 100))
-	towers(b, w, 16, -52, 18, 42, 6, 1)
-	towers(b, w, 42, -52, 48, 96, 7, 4)
-end
 function VIEW.river(b, w)
 	b("ViewBank", 0, -30.6, -4, w, 1, 8, GRASS, M.Grass)
 	b("ViewWater", 0, -31, -30, w, 1, 46, C(84, 134, 158), M.Glass)
@@ -409,7 +405,7 @@ function VIEW.field(b, w)
 	b("ViewControlTop", w * 0.16, 24, -40, 8, 4, 8, C(90, 118, 142), M.Glass)
 	b("ViewHill", 0, -8, -45, w, 26, 4, C(124, 152, 140), M.Grass)
 end
-local DEEP = { street = 44, roofs = 54, high = 58, river = 66, garden = 38, sea = 60, field = 48 }
+local DEEP = { street = 44, roofs = 54, river = 66, garden = 38, sea = 60, field = 48 }
 -- drawn once for each side that has a view, just past the last wall on that side
 function RoomShell.view(pen: any, model: Instance, base: CFrame, plan: any)
 	local x0, z0, x1, z1 = RoomShell.bounds(plan)
@@ -422,7 +418,25 @@ function RoomShell.view(pen: any, model: Instance, base: CFrame, plan: any)
 		N = { CFrame.new(mx, 0, z0 - 1), x1 - x0 }, S = { CFrame.new(mx, 0, z1 + 1) * CFrame.Angles(0, math.pi, 0), x1 - x0 },
 		W = { CFrame.new(x0 - 1, 0, mz) * CFrame.Angles(0, math.pi / 2, 0), z1 - z0 }, E = { CFrame.new(x1 + 1, 0, mz) * CFrame.Angles(0, -math.pi / 2, 0), z1 - z0 },
 	}
+	-- (far up there is one city all round, and each client builds its own: Hunter/HighCity)
+	local high = ""
+	for _, at in { "N", "E", "S", "W" } do
+		high ..= if (plan.views or {})[at] == "high" then at else ""
+	end
+	if high ~= "" then
+		local roof, r0, r1, q0, q1 = 0, math.huge, -math.huge, math.huge, -math.huge
+		for _, r in plan.rooms do
+			if not r.out then
+				roof, r0, r1 = math.max(roof, (r.y or 0) + (r.h or 12)), math.min(r0, r.z0), math.max(r1, r.z1)
+				q0, q1 = math.min(q0, r.x0), math.max(q1, r.x1)
+			end
+		end
+		HighCity.mark(model, base, { x0, z0, x1, z1 }, { tall = plan.tall, sides = high, roof = V(roof, r0 - mz, r1 - mz), roofX = Vector2.new(q0 - mx, q1 - mx), seed = plan.seed, open = plan.open })
+	end
 	for at, kind in plan.views or {} do
+		if kind == "high" then
+			continue
+		end
 		local s = side[at]
 		local far = DEEP[kind]
 		local w = s[2] + far * 1.7

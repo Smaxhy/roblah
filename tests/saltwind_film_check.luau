@@ -4,7 +4,8 @@
 	     never in somebody's head
 	  2. skipped, hurt or fallen half way: camera, controls, screen and light are yours at once
 	  3. whoever it stands in for is drawn again after it, and nothing it brought is left
-	  4. a slow device that hasn't got the place yet: its name comes, the camera stays yours
+	  4. a slow device that hasn't got the place yet: black and the act's name till it has, then the whole film; a
+	     place that never comes: its name. Walking or a blow doesn't end a film, Enter does
 	  5. Low builds less of it
 	  6. the end's two films with everybody who lived in them, and with hardly anybody
 	  7. who helps in the queen's fight: every one of them is seen, and gone after it
@@ -602,19 +603,76 @@ end
 
 print("a device that hasn't got the place yet")
 if not only or only == "crossing" then
+	-- (it comes two seconds later, first half of it, then the rest: behind black till then, and then the whole film)
 	Cine.forget()
 	boat:Destroy()
 	boat = nil
 	stand(where.crossing)
-	local ok = Cine.play(film("crossing"))
-	local held = 0
-	for _ = 1, 30 * 5 do
+	Cine.play(film("crossing"))
+	local black, early, played, at = 0, 0, 0, nil
+	for i = 1, 30 * 14 do
+		if i == 60 then
+			launch()
+			boat:SetAttribute("FilmParts", parts(boat) * 2)
+		elseif i == 75 then
+			boat:SetAttribute("FilmParts", parts(boat))
+		end
 		env.step(1 / 30)
-		held += if cam.CameraType == Enum.CameraType.Scriptable then 1 else 0
+		local c = Cine.current()
+		if c and c.kind == "islandFilm" and not c.screenOnly then
+			played += 1
+			at = at or i
+		elseif i > 15 and i < 60 then
+			local g = env.services.Players.LocalPlayer.PlayerGui:FindFirstChild("HunterCinematics", true)
+			black += if g and g:FindFirstChild("FilmWait", true) then 1 else 0
+			early += 1
+		end
 	end
-	check(ok ~= false or true, "its name comes")
-	check(held == 0 and given() == nil, "and the camera stays yours", given() or held)
+	check(early > 30 and black == early, "black, and the name of the act, till it is here", black .. " of " .. early)
+	check(at ~= nil and at >= 75 and at < 100, "the film begins once most of the boat has come", at)
+	check(played >= 30 * 6.5, "and it plays whole", string.format("%.1f s", played / 30))
+	check(given() == nil, "and the camera comes back", given())
+	-- (it never comes: its name, and the camera is yours again)
+	Cine.forget()
+	boat:Destroy()
+	boat = nil
+	stand(where.crossing)
+	Cine.play(film("crossing"))
+	for _ = 1, 30 * 14 do
+		env.step(1 / 30)
+	end
+	check(not Cine.showing() and given() == nil, "a place that never comes: nobody is left in the dark", given())
 	launch()
+	-- (the next step or blow doesn't end it, Enter does)
+	Cine.forget()
+	stand(where.crossing)
+	Cine.play(film("crossing"))
+	for _ = 1, 30 * 3 do
+		env.step(1 / 30)
+	end
+	local keys = env.services.UserInputService and env.services.UserInputService.InputBegan
+	if keys and keys.Fire then
+		local function key(name: string)
+			keys:Fire({ UserInputType = Enum.UserInputType.Keyboard, KeyCode = Enum.KeyCode[name] }, false)
+			env.step(1 / 30)
+		end
+		for _, k in { "W", "A", "Space", "Q" } do
+			key(k)
+		end
+		keys:Fire({ UserInputType = Enum.UserInputType.MouseButton1, KeyCode = Enum.KeyCode.Unknown }, false)
+		env.step(1 / 30)
+		check(Cine.active(), "walking, a jump or a blow doesn't end it")
+		key("Return")
+		for _ = 1, 30 do
+			env.step(1 / 30)
+		end
+		check(not Cine.active(), "Enter does")
+	else
+		check(false, "no keys to press in this rig")
+	end
+	for _ = 1, 60 do
+		env.step(1 / 30)
+	end
 end
 
 print("the island as its story leaves it")
@@ -842,6 +900,9 @@ end
 for _, list in { env.warnings, env.errors or {} } do
 	for _, w in list do
 		local s = tostring(w)
+		if string.find(s, "isn't here after", 1, true) then
+			continue -- (the place that never comes, above: it says so)
+		end
 		if string.find(s, "Saltwind", 1, true) or string.find(s, "CityScenes", 1, true) or string.find(s, "Cinematics", 1, true) then
 			check(false, "no warning", w)
 		end

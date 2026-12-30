@@ -209,6 +209,11 @@ function Actions.build(cat: any, env: any): any
 			{ "The bones", { to = "bones" }, "The Hollow Steppe: the Rib Road" }, { "The canyon", { to = "canyon" }, "The Hollow Steppe: Lantern Canyon" }, { "The storm", { to = "storm" }, "The Hollow Steppe: the storm wall in five seconds" },
 			{ "The herd", { to = "herd" }, "The Hollow Steppe: the Standing Herd" }, { "The Edge", { to = "edge" }, "The Hollow Steppe: where the land ends" }, { "Last boss", { to = "drover" }, "The Hollow Steppe: the Last Drover comes" },
 		} })
+		add({ id = "newShattered", g = "new", n = "The Shattered Sky", s = "Sixty islands, a region for each rank. Call your beast with V, hold jump and it leaps from stone to stone.", w = "shattered sky islands whale tidehome longwake hare mount leap stones downnest clinker rise kessa varo tovan rivet market quest chest new", me = true, p = { op = "shattered", to = "low" }, shut = true, city = true, chips = {
+			{ "Downnest", { to = "low" }, "The Shattered Sky: Soft Quay" }, { "Clinker Rise", { to = "cinder" }, "The Shattered Sky: Rivet Market" }, { "The whale", { to = "whale" }, "The Shattered Sky: the whale comes to the first wharf" },
+			{ "Monsters", { to = "nest" }, "The Shattered Sky: an island they live on" }, { "First look", { to = "film" }, "The Shattered Sky: the film of your first visit" },
+			{ "Quest 1", { to = "q1" }, "The Shattered Sky: A borrowed harness" }, { "Quest 2", { to = "q2" }, "The Shattered Sky: Read the wake" }, { "Quest 3", { to = "q3" }, "The Shattered Sky: The heat ladder" },
+		} })
 	end
 
 	-- ── Me ──
@@ -355,7 +360,9 @@ function Actions.build(cat: any, env: any): any
 		add({ id = "clock", g = "city", n = "Time of day", s = "For everyone.", w = "hour night day morning", p = { op = "clock" }, inp = { "hour", "Hour" }, city = true, chips = { { "Morning", { hour = 8 }, "Time: morning" }, { "Noon", { hour = 12 }, "Time: noon" }, { "Dusk", { hour = 18.5 }, "Time: dusk" }, { "Night", { hour = 23 }, "Time: night" } } })
 		add({ id = "weather", g = "city", n = "Weather", w = "rain fog clear sky", p = { op = "weather" }, city = true, chips = { { "Clear", { kind = "clear" }, "Weather: clear" }, { "Rain", { kind = "rain" }, "Weather: rain" }, { "Fog", { kind = "fog" }, "Weather: fog" } } })
 		add({ id = "stopAll", g = "city", n = "End what is on", w = "stop event gate island", p = { op = "eventsEnd" }, city = true, chips = { { "City events", {}, "End every city event" }, { "Open Gates", { op = "gatesClose" }, "Close every Gate in the city" }, { "Island", { op = "liveEvent", kind = "islandEnd" }, "End the island arc" } } })
-		add({ id = "island", g = "city", n = "Open an island now", s = "The boats sail within half a minute.", w = "saltwind jeju kettlehorn volcano arc ferry raid", p = { op = "liveEvent" }, shut = true, city = true, chips = { { "Saltwind", { kind = "saltwind" }, "Open Saltwind Island now" }, { "Jeju", { kind = "jeju" }, "Open Jeju now" }, { "Kettlehorn", { kind = "kettlehorn" }, "Open Kettlehorn now" }, { "Next part", { kind = "islandNext" }, "Island: next part" } } })
+		-- (every Saltwind in this menu is the island with a story, Latest `isle`: the older one, a card story with a
+		-- dungeon of its own, had a button here too, and that was the one people ended up on)
+		add({ id = "island", g = "city", n = "Open an island now", s = "For everybody, and it takes you along. About half a minute.", w = "saltwind jeju kettlehorn volcano arc ferry raid", me = true, p = { op = "isle", act = 1 }, shut = true, city = true, chips = { { "Saltwind", { arc = "saltwind" }, "Open Saltwind Island now" }, { "Jeju", { arc = "jeju" }, "Open Jeju now" }, { "Kettlehorn", { arc = "kettlehorn" }, "Open Kettlehorn now" }, { "Next part", { op = "liveEvent", kind = "islandNext" }, "Island: next part" }, { "End it", { op = "liveEvent", kind = "islandEnd" }, "Island: end it" } } })
 		add({ id = "monarchInvasion", g = "city", n = "Monarch invasion", s = "The hourly one, now. All who walk the city are in it.", w = "event boss hourly sky gates world cutscene", p = { op = "liveEvent" }, k = { "rank" }, shut = true, city = true, chips = { { "Start", { kind = "monarch" }, "Start the Monarch invasion" }, { "Next part", { kind = "monarchNext" }, "Monarch invasion: next part" }, { "End it", { kind = "monarchEnd" }, "End the Monarch invasion" } } })
 		add({ id = "monarchWho", g = "city", n = "Which Monarch comes", s = "Starts it with this one.", w = "invasion corrow isaura marrowen saverne", p = { op = "liveEvent" }, k = { "rank" }, shut = true, city = true, chips = { { "Corrow", { kind = "corrow" }, "Monarch invasion: Corrow" }, { "Isaura", { kind = "isaura" }, "Monarch invasion: Isaura" }, { "Marrowen", { kind = "marrowen" }, "Monarch invasion: Marrowen" }, { "Saverne", { kind = "saverne" }, "Monarch invasion: Saverne" } } })
 		add({ id = "live", g = "city", n = "Start a city event", s = "For everyone walking the city.", w = "event island arc break boss", list = "live", each = "Event: %s", key = "kind", p = { op = "liveEvent" }, k = { "rank" }, shut = true, city = true })
@@ -381,7 +388,7 @@ function Actions.build(cat: any, env: any): any
 	end
 	add({ id = "event", g = "life", sec = "Stories", n = "Story cards", s = "Any card, now, over whatever is open.", w = "event", list = "events", each = "Card: %s", me = true, p = { op = "event", force = true }, shut = true })
 	if hunter then
-		add({ id = "arc", g = "life", sec = "Stories", n = "Start a story arc", s = "The rest comes a year at a time.", w = "saga", me = true, p = { op = "arc" }, shut = true, chips = { { "Saltwind", { id = "isle" }, "Story arc: Saltwind Island" }, { "Old Crowns", { id = "crown" }, "Story arc: The Old Crowns" } } })
+		add({ id = "arc", g = "life", sec = "Stories", n = "Start a story arc", s = "An island takes you there. The Old Crowns come a year at a time.", w = "saga", me = true, p = { op = "arc" }, shut = true, chips = { { "Saltwind", { op = "isle", id = "saltwind", act = 1 }, "Story arc: Saltwind Island" }, { "Jeju", { op = "isle", arc = "jeju", act = 1 }, "Story arc: Jeju" }, { "Kettlehorn", { op = "isle", arc = "kettlehorn", act = 1 }, "Story arc: Kettlehorn" }, { "Old Crowns", { id = "crown" }, "Story arc: The Old Crowns" } } })
 		local rd = rankChips("rank", 1, function(L)
 			return "Rank Day: " .. L
 		end)

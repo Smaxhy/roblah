@@ -454,12 +454,21 @@ function Lesson.install(K: any): any
 		end
 		local kind = (inst.kinds or {})[1]
 		local spot = at or L0.center
-		local ok, m = pcall(X.Npcs.spawnMonster, inst.rank, V3(spot.X, floorY + 3, spot.Z), inst.incident, kind, true)
+		local ok, m = pcall(X.Npcs.spawnMonster, inst.rank, V3(spot.X, floorY, spot.Z), inst.incident, kind, true)
 		if not ok or not m or not m.model.PrimaryPart then
 			return
 		end
 		m.inertUntil, m.leaveBe, m.dungeon = math.huge, true, inst.id
 		m.turned = "practice"
+		-- (a statue as tall as a Hunter at the least: the first kind of a place can be a beetle)
+		local tall = 5
+		pcall(function()
+			tall = m.model:GetExtentsSize().Y
+			if tall < 5 then
+				m.model:ScaleTo(math.min(3, 5 / tall))
+				tall = m.model:GetExtentsSize().Y
+			end
+		end)
 		-- (blows chip at it: the move is what breaks it)
 		m.hum.MaxHealth *= 40
 		m.hum.Health = m.hum.MaxHealth
@@ -469,7 +478,7 @@ function Lesson.install(K: any): any
 		hl.FillColor, hl.FillTransparency, hl.OutlineColor = rgb(150, 150, 158), 0.12, BLUE
 		hl.Parent = m.model
 		m.model:SetAttribute("EliteName", "Practice stone")
-		K.label(m.model.PrimaryPart, "TRY IT ON ME", BLUE, 6 + (m.def.size or 1) * 2)
+		K.label(m.model.PrimaryPart, "TRY IT ON ME", BLUE, tall / 2 + 2.5)
 		local stands = m.model.PrimaryPart.Position
 		les.stone = { m = m, at = V3(stands.X, floorY, stands.Z), till = os.clock() + T.stays }
 	end

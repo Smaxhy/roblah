@@ -114,7 +114,7 @@ Plans[2] = {
 		hole("window", "x", -14, -4, 8, { y = 9.5, sill = 2.4, h = 5, inside = 1 }),
 	},
 	stairs = { { x0 = -17.6, x1 = -12.9, from = 11.6, to = -2, y0 = 0, y1 = 9.5, open = { -12.7 } } },
-	views = { N = "high", E = "high" },
+	views = { N = "high", E = "high" }, tall = 78, seed = 5,
 	spawn = { "living", 15, 4 },
 	things = {
 		thing("gearrack", "living", "S", -16.7), thing("board", "living", "S", -9.6), thing("forge", "living", "S", 0.2), thing("spot", "living", "S", 8.6),
@@ -145,7 +145,7 @@ Plans[3] = {
 		hole("door", "z", 4, 16.5, 21), hole("slide", "x", -20, -27, -1, { h = 9 }), hole("window", "x", -20, 8, 16, { inside = 1 }), hole("window", "x", -20, 23, 29.5, { inside = 1 }),
 		hole("window", "z", -32, 9, 18, { inside = 1 }), hole("window", "z", 32, 6, 12, { inside = -1 }), hole("window", "z", 32, 17.6, 22, { inside = -1 }),
 	},
-	views = { N = "river", W = "high", E = "high" },
+	views = { N = "high", W = "high", E = "high" }, tall = 58, open = true, seed = 9,
 	spawn = { "entry", 0, 4 },
 	things = {
 		thing("shoes", "entry", "W", 5), thing("daybook", "entry", "W", -3), thing("board", "entry", "E", -4), thing("plant", "entry", "S", 6), thing("crest", "entry", "S", -5.8),
@@ -228,7 +228,7 @@ Plans[5] = {
 		hole("door", "z", 30, 9.6, 14.1, { y = 13 }), hole("glass", "z", 50, -14, 6, { y = 13, h = 9 }), hole("glass", "x", -20, 34, 46, { y = 13, h = 9 }),
 	},
 	stairs = { { x0 = 23.8, x1 = 29.4, from = -9, to = 8, y0 = 0, y1 = 13, open = { 23.6 }, runner = C(74, 86, 114) } },
-	views = { N = "high", E = "high", W = "high" },
+	views = { N = "high", E = "high", W = "high" }, tall = 132, seed = 1,
 	spawn = { "lobby", 0, 2 },
 	things = {
 		thing("board", "lobby", "W", 0), thing("daybook", "lobby", "E", -3), thing("crest", "lobby", "E", 2.4), thing("plant", "lobby", "S", -6), thing("plant", "lobby", "S", 6),

@@ -227,7 +227,7 @@ do
 	for _, r in view.rides do
 		row[r.id] = r
 	end
-	check(#view.beasts == 13 and #view.rides >= 8, "every beast and ride is in it", #view.beasts .. " " .. #view.rides)
+	check(#view.beasts == 14 and #view.rides >= 8, "every beast and ride is in it", #view.beasts .. " " .. #view.rides)
 	check(row.stag and row.stag.why == nil and not row.stag.mine and row.royal_stag.why ~= nil and row.wolf.gift ~= nil, "the small ones are for sale, the great ones say when, their own says it will be free", row.wolf.gift)
 	rig.life.money = row.stag.price - 1
 	tick(0.8)
