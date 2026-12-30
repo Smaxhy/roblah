@@ -4626,6 +4626,7 @@ function Dungeon.install(L: any)
 				local word = ring:FindFirstChildOfClass("BillboardGui")
 				if word then
 					word.Size, word.StudsOffset = UDim2.fromScale(10, 3.6), Vector3.new(0, 7.8, 0)
+					word.DistanceLowerLimit = 26
 				end
 				return true
 			end

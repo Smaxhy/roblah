@@ -712,6 +712,7 @@ function Ways.install(K: any): any
 		g.Name = "WayBoard"
 		g.Size, g.StudsOffsetWorldSpace = UDim2.fromScale(15, 6.4), V3(0, 5.2, 0)
 		g.MaxDistance, g.AlwaysOnTop, g.LightInfluence = 170, true, 0
+		g.DistanceLowerLimit = 26 -- (it doesn't grow over the screen as you walk up to it)
 		local bg = Instance.new("Frame")
 		bg.Name, bg.Size, bg.BackgroundColor3, bg.BackgroundTransparency, bg.BorderSizePixel = "Board", UDim2.fromScale(1, 1), rgb(14, 18, 34), 0.12, 0
 		bg.Parent = g

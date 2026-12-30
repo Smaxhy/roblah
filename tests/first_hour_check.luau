@@ -18,6 +18,7 @@ local HW = sim.HW or Loader.require(root.Engine.HunterWorld)
 local Prog = Loader.require(root.Hunter.Progression)
 local Miles = Loader.require(root.Hunter.Milestones)
 local Slots = Loader.require(root.Hunter.Abilities)
+local Ways = Loader.require(root.Hunter.WaysOn)
 local LIVES = tonumber(process.args[1]) or 4
 local READ, PRESS, SLOW = 4.5, 1.2, 1.6
 -- (a Gate's seconds by its rank, and the way to it: out of the city and in again)
@@ -132,11 +133,32 @@ local function play(i: number): any
 		end
 		level = now
 	end
+	-- (the two doors at a Gate's end, as the server draws them: a kind they have never seen is something new. Who goes
+	-- on takes the one they don't know, as anybody would)
+	local seen: { [string]: number }, pairWas, wayWas = {}, nil, nil
+	local wx = i * 7919 + 13
+	local wayDice = { NextNumber = function()
+		wx = (wx * 48271) % 2147483647
+		return wx / 2147483647
+	end }
+	local function goOn()
+		local two = Ways.pair({ rank = rank, rival = {}, known = {}, last = pairWas, was = wayWas, seen = seen }, wayDice)
+		pairWas = two
+		local id = if (seen[two[1]] or 0) <= (seen[two[2]] or 0) then two[1] else two[2]
+		wayWas = id
+		seen[id] = (seen[id] or 0) + 1
+		if seen[id] == 1 then
+			new("way", "a way on: " .. Ways.words(id, "Theo"))
+		end
+	end
 	-- an hour, and on to the Gate the gifts are promised to
 	while t < 3600 or gates < 25 do
 		local maiden = gates == 0
 		gates += 1
 		local had = #out.new
+		if gates % 3 ~= 1 then
+			goOn()
+		end
 		out.shut = out.shut or nil
 		local secs = (if maiden then 95 else GATE[rank]) * (if gates <= 6 then SLOW else 1.25)
 		local pay = gateXp(Prog.XP, rank, maiden)
@@ -230,12 +252,12 @@ for i = 1, LIVES do
 			print(string.format("  %2d-%2d min  %d cards; %s", five * 5, five * 5 + 5, cards, if #rest > 0 then table.concat(rest, " | ") else "nothing new"))
 		end
 	end
-	local gap, last, at = 0, 0, 0
+	local gap, last, at, from, prev = 0, 0, 0, "", ""
 	for _, e in o.new do
 		if e.t <= (o.at.B or o.last) and e.t - last > gap then
-			gap, at = e.t - last, last
+			gap, at, from = e.t - last, last, prev .. " > " .. e.what
 		end
-		last = e.t
+		last, prev = e.t, e.what
 	end
 	o.gap = gap
 	worst = math.max(worst, o.gap)
@@ -246,14 +268,14 @@ for i = 1, LIVES do
 	empty ..= if none ~= "" then string.format(" life %d: Gate%s;", i, none) else ""
 	early ..= o.early or ""
 	low, high = math.min(low, o.level), math.max(high, o.level)
-	print(string.format("  the longest stretch with nothing new: %.1f min (from minute %.0f); level %d at Gate 25, minute %.0f; %d presses and %d cards to the license", o.gap / 60, at / 60, o.lastLevel, o.last / 60, o.presses, o.cards))
+	print(string.format("  the longest stretch with nothing new: %.1f min (from minute %.0f: %s); level %d at Gate 25, minute %.0f; %d presses and %d cards to the license", o.gap / 60, at / 60, from, o.lastLevel, o.last / 60, o.presses, o.cards))
 end
--- the road to 60, and where a new life stands: what this check is for
+-- the road to 70, and where a new life stands: what this check is for
 local bare = ""
-for l = 2, 60 do
+for l = 2, 70 do
 	bare ..= if #Miles.at(l) > 0 then "" else " " .. l
 end
-check(bare == "", "every level from 2 to 60 brings something", bare)
+check(bare == "", "every level from 2 to 70 brings something", bare)
 local WW = pack.wearables.Wearables
 local wrong, pieces = "", 0
 for l, g in Miles.GEAR do

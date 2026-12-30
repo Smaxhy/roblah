@@ -122,7 +122,7 @@ Progression.XP = {
 	-- (E, D and C pay little and ask little: a new Hunter comes to about level 8 in their three E-rank Gates,
 	-- 18 in D, 32 after an hour, and each of those levels brings something: Hunter/Milestones, measured by
 	-- tests/play_pace_check and held by tests/first_hour_check)
-	kill = { 4, 7, 18, 90, 160, 300 }, -- a monster put down, by its rank
+	kill = { 4, 5, 30, 90, 160, 300 }, -- a monster put down, by its rank
 	assist = 0.4, -- of a kill's, for a Hunter who hurt it badly enough and didn't land the last blow
 	assistShare = 0.08, -- "badly enough": this share of its health
 	summon = 0.2, -- of a kill's, for something a monster called up (they don't end)
@@ -130,7 +130,7 @@ Progression.XP = {
 	cache = 30, -- a weapon cache opened
 	help = 30, -- a frozen bystander got moving
 	respond = 35, -- an incident answered (it became a card in the life)
-	gate = { 50, 80, 160, 340, 480, 700 }, -- a Gate walked into and cleared from the inside (server/HunterLive/Dungeon)
+	gate = { 50, 80, 250, 340, 480, 700 }, -- a Gate walked into and cleared from the inside (server/HunterLive/Dungeon)
 	gateFled = 0.25, -- of that, for pulling out alive
 	gateLost = 0.35, -- of that, for a raid that went down fighting
 	practice = 0.5, -- x, for the Association's practice Gate (safe: nobody dies in practice)
