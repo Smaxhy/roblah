@@ -165,7 +165,7 @@ What you upload has to be allowed for this game (your own, or the group's that o
 
 All in `Config.monarch`. Nothing in it scales to the player: four Hunters who are three times as strong fight the same Monarch.
 
-- **Its Health** is a crowd's fight of about four and a half minutes. **It can't be burned down** (`burn`): a little under half a hundredth of its Health a second goes through, with room for one good burst; what comes on top of that counts about a fifth. While it is out of breath (after its greatest attack) everything counts, so that is the moment to give it all you have.
+- **Its Health** is a crowd's fight of about four and a half minutes. **It can't be burned down** (`burn`): a little under four thousandths of its Health a second goes through, with room for one good burst; of what comes on top of that nearly nothing counts. While it is out of breath (after its greatest attack) everything counts, so that is the moment to give it all you have.
 - **Its blows** (`blows`) take 30 to 45 hundredths of a Health bar, its greatest one nearly 80 (never all of it from full Health). Somebody two ranks and more below it is let off a quarter of that (`gentle`). Marks, medics and "it is never the end of a life" are as they were.
 - **It doesn't stand and wait**: pauses of 1.5 and 0.85 seconds, and in the second form two attacks in five follow at once (`pace`, `chain`).
 - **The charge** (`rush` in `Lords`): somebody runs from it or shoots from far, or it hasn't done it for a while: a line on the floor, then it is there itself, the road torn open behind it. In the second form it stamps where it stops. **The stamp**: somebody stays under its feet: the ground under it, then the ground round it. Every Monarch has both, under names of its own.

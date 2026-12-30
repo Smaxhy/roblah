@@ -99,9 +99,12 @@ Rig.run("invasion_smash_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "
 	local fast = pour(10, 0.03)
 	check(fast < 0.15 and fast > 0.05, "ten times as many in ten seconds take a tenth of it, not a third", fast)
 	ev.proxy.exposedUntil = 1e9
+	local marked = pour(4, 0.03)
+	check(marked < 0.06, "a Hunter's mark on it doesn't change that", marked)
+	ev.tiredUntil = 1e9
 	local open = pour(4, 0.03)
 	check(open > 0.115, "but while it is out of breath everything counts", open)
-	ev.proxy.exposedUntil = nil
+	ev.proxy.exposedUntil, ev.tiredUntil = nil, nil
 
 	print("2. it comes for whoever runs")
 	local took: { [any]: number } = {}
