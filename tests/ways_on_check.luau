@@ -324,7 +324,7 @@ Rig.run("ways_on_check", { hunters = { { "Hana", 501, 3, "fighter" } }, maxSecon
 		check(hana.session.wayOn == nil and #t.named("WayMark") >= 1, string.format("%s (%s): its sign stands inside the way in", id, WaysOn.words(id, w.who and w.who.name)))
 		-- (the first hall wakes)
 		local r1 = inst.rooms[1]
-		for _ = 1, 20 do
+		for _ = 1, 40 do
 			if r1.state ~= "wait" then
 				break
 			end

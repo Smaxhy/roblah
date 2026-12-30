@@ -2816,7 +2816,8 @@ function CombatHud:summary(d: any)
 	local nx = d.kind ~= "duel" and not d.early and type(d.next) == "table"
 	-- (two ways on, and yours to pick: two cards over the other two buttons. client/UI/WayCards)
 	local cards = nx and WayCards.shows(d.next)
-	local w = math.min(if cards then 800 elseif (group and self.wide) or (nx and low) then 640 else 420, self.w - 2 * self.m)
+	-- (on a computer never over your Health in the corner)
+	local w = math.min(if cards then (if low then 800 else math.clamp(self.w - 2 * 324, 640, 760)) elseif (group and self.wide) or (nx and low) then 640 else 420, self.w - 2 * self.m)
 	local shape = if cards then WayCards.shape(self.wide, w, self.h) else nil
 	-- (a phone's group results are tall: from the top, and the health bar and the Gate's corner step aside for
 	-- them: nothing there is worth reading any more)
