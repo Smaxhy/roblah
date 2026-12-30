@@ -104,6 +104,22 @@ function Plays.install(H: any): any
 		P.land(c, dest, dir)
 		return dest
 	end
+	-- HOW FAR A DASH GOES: its whole length, but with somebody on the way only a few steps past the last of them. A
+	-- length grows with tier, form, mastery and stars as an area does: sixteen studs had become seventy-eight, and a
+	-- Fighter stood a street away from whoever they had just hit (tests/carry_check; the crowns' own step does the same)
+	P.PAST = 8
+	function P.through(from: Vector3, dir: Vector3, far: number, width: number?): number
+		FoeBody = FoeBody or require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("FoeBody"))
+		local last: number? = nil
+		for _, m in H.along(from, dir, far, math.max(width or 0, 6)) do
+			local mp = H.monsterPos(m)
+			if mp then
+				local d = V(mp.X - from.X, 0, mp.Z - from.Z):Dot(dir)
+				last = math.max(last or 0, math.max(0, d) + math.max(P.PAST, FoeBody.across(m, dir) + 4))
+			end
+		end
+		return if last then math.min(far, last) else far
+	end
 	local function toward(c: any, aim: any): Vector3
 		if type(aim) == "table" and type(aim[1]) == "number" and type(aim[3]) == "number" and aim[1] == aim[1] and aim[3] == aim[3] then
 			local off = V(aim[1] - c.root.Position.X, 0, aim[3] - c.root.Position.Z)
@@ -407,7 +423,18 @@ function Plays.install(H: any): any
 				c.all(H.along(pos, look, len, ab.width), share, pos, done < n)
 				c.say("beat", { at = pos, to = pos + look * len, dir = look, k = done, of = n })
 			else
-				local dest = go(c, pos + look * ab.range, look)
+				local far = ab.range
+				if aim == nil then
+					-- (nobody pressed: it turns back to whoever is nearest, or stays where it is. It ran on, away from them)
+					local m = nearest(pos, ab.range + 6)
+					local mp = m and H.monsterPos(m)
+					if mp and V(mp.X - pos.X, 0, mp.Z - pos.Z).Magnitude > 0.5 then
+						look = flat(mp - pos)
+					elseif not mp then
+						far = 0
+					end
+				end
+				local dest = if far > 0 then go(c, pos + look * P.through(pos, look, far, ab.width), look) else pos
 				c.all(H.along(pos, look, (dest - pos).Magnitude + 4, ab.width), share, pos, done < n)
 				c.say("beat", { at = pos, to = dest, dir = look, k = done, of = n })
 			end
@@ -1098,7 +1125,7 @@ function Plays.install(H: any): any
 		local way, dir = stepOf(c)
 		c.msg.way = way
 		if way == "forward" then
-			local dest = go(c, pos + look * ab.range * (if form == "shot" then 0.35 else 1), look)
+			local dest = go(c, pos + look * P.through(pos, look, ab.range * (if form == "shot" then 0.35 else 1), ab.width), look)
 			c.all(H.along(pos, look, if form == "shot" then ab.range else (dest - pos).Magnitude + 5, ab.width), 1, pos)
 			c.say("way", { at = pos, to = dest, dir = look, way = way, radius = ab.range })
 		elseif way == "back" then
@@ -1815,7 +1842,7 @@ function Plays.install(H: any): any
 		local pos, look = c.root.Position, c.look
 		if form == "double" then
 			local used = false
-			local dest = go(c, pos + look * ab.range, look)
+			local dest = go(c, pos + look * P.through(pos, look, ab.range), look)
 			c.say("double", { at = pos, to = dest, left = ab.duration })
 			c.all(H.monstersIn(pos, ab.radius), 0.35, pos)
 			c.again(ab.duration, "CHANGE", function()
@@ -2008,7 +2035,7 @@ function Plays.install(H: any): any
 		local had = c.h.Health
 		local dest = pos
 		if ab.range > 0 then
-			dest = go(c, pos + look * ab.range, look)
+			dest = go(c, pos + look * P.through(pos, look, ab.range, ab.width), look)
 			if form == "line" then
 				c.all(H.along(pos, look, (dest - pos).Magnitude, ab.width), 0.45, pos)
 			end
@@ -2111,7 +2138,7 @@ function Plays.install(H: any): any
 			local look = if done == 1 then c.look else toward(c, aim)
 			local landed = false
 			if form == "three" then
-				local dest = go(c, pos + look * ab.range, look)
+				local dest = go(c, pos + look * P.through(pos, look, ab.range, ab.width), look)
 				local list = H.along(pos, look, (dest - pos).Magnitude + 3, ab.width)
 				c.all(list, if done == 1 then 0.4 else 0.6 / (n - 1), pos, done > 1)
 				landed = #list > 0

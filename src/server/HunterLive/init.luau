@@ -4536,7 +4536,8 @@ function HunterLive.install(S)
 					dest = aimPoint(aim, pos, look, ab.range)
 					dir = flat(dest - pos)
 				else
-					dest = pos + dir * ab.range
+					-- (past whoever it runs down by a few steps, not by a street: Plays, P.through)
+					dest = pos + dir * (if ab.back then ab.range else PW.plays.through(pos, dir, ab.range, ab.width))
 				end
 				-- never through a wall
 				local want = Vector3.new(dest.X - pos.X, 0, dest.Z - pos.Z)

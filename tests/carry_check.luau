@@ -14,7 +14,7 @@ local MOST = 16 -- (studs past the middle of an ordinary foe, wherever it was pu
 local ROADS = { grove = true, march = true }
 local env, A, player, PW, session = R.env, R.A, R.player, R.PW, R.session
 local F = PW.reigns.forms
-local fails, tried, carried = 0, 0, {}
+local fails, tried, forms, carried = 0, 0, 0, {}
 local function check(ok: boolean, what: string)
 	if not ok then
 		fails += 1
@@ -23,18 +23,25 @@ local function check(ok: boolean, what: string)
 end
 -- one press at a foe seven studs away -> how far past them at the end of it, and whether it struck
 local function press(slot: string, id: string?): (number, boolean, string?)
+	if id then
+		-- (what they can't have is no move of theirs)
+		local r = env.S.handlers.hwSkillBar(player, session, { slot = slot, id = id })
+		if not (r and r.ok) or player.Character:GetAttribute("AbilityId" .. slot) ~= id then
+			return 0, false, nil
+		end
+	end
 	R.clear()
+	if not F.of(session) then
+		PW.reigns.clear(player) -- (no blade of the move before is left standing to step to)
+	end
 	player.Character:PivotTo(R.CF.new(R.HOME))
 	R.tick(0.3)
 	R.hum.Health = R.hum.MaxHealth
 	local m = R.foe(R.V3.new(0, 0, -7))
 	local from = #env.serverLog.all + 1
 	local at = R.V3.new(R.HOME.X, R.HOME.Y, R.HOME.Z - 7)
-	R.press(slot, id, at)
+	R.press(slot, nil, at)
 	local got = player.Character:GetAttribute("AbilityId" .. slot)
-	if id and got ~= id then
-		return 0, false, nil
-	end
 	local asked = 0
 	for k = 1, 26 do
 		R.tick(0.1)
@@ -52,7 +59,8 @@ local function press(slot: string, id: string?): (number, boolean, string?)
 	if not mr then
 		return 0, struck, got
 	end
-	local past = mr.Position.Z - me.Z -- (they stood toward -Z)
+	-- (past where they stood and past where they are: one pulled behind you, or knocked off, is no dash of yours)
+	local past = math.min(mr.Position.Z - me.Z, R.HOME.Z - 7 - me.Z)
 	return past, struck, got
 end
 local function note(ab: any, slot: string, past: number, struck: boolean, where: string)
@@ -82,6 +90,7 @@ for _, s in R.Subs.list do
 				R.be(s.id, 3, 6, "best")
 			end
 			local life = session.life or session.profile and session.profile.Data and session.profile.Data.life or R.rig.life
+			F.wake(session)
 			life.hlArch = if tier == 4 then { open = true, seen = true } else nil
 			local rounds = if tier == 4 then 3 else 1
 			for _ = 1, rounds do
@@ -97,6 +106,7 @@ for _, s in R.Subs.list do
 						local past, struck, got = press(slot, nil)
 						if got and not SEEN[got] then
 							SEEN[got] = true
+							forms += 1
 							note(A.byId[got] or ab, slot, past, struck, s.id .. " form " .. tier)
 						end
 					end
@@ -115,6 +125,7 @@ for _, c in carried do
 	print(string.format("          %-30s %-14s %s  %3.0f studs past them (its range %s, %s)", c.id, c.play, c.slot, c.past, tostring(c.range), c.where))
 end
 check(tried > 60, tried .. " moves pressed")
+check(forms >= 5, forms .. " of them a form's own")
 check(#carried == 0, string.format("no move leaves you more than %d studs past whom it struck (%d do)", MOST, #carried))
 if fails > 0 then
 	print(fails .. " FAILED")
