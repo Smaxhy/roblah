@@ -130,6 +130,40 @@ Rig.run("work_ui_check", { hunters = { { "Hana", 501, 3, "fighter" } } }, functi
 	check(okR and has("No way out until the boss falls"), "the Red Gate's rules card")
 	local okA = pcall(WB.on, { arcCall = { arc = "saltwind", title = "SALTWIND ISLAND", line = "The relief boats are leaving for Saltwind Island.", how = "Take the boat from the ferry harbor or a travel desk." } }, call)
 	check(okA and has("SALTWIND ISLAND") and has("travel desk"), "an arc's call card")
+	-- (it stood over the queen of the island, with "TAKE THE BOAT" on it, while you fought her there)
+	do
+		-- (whose screen this is has no body in this test: one that only stands there)
+		local R, V3 = t.h.roblox, t.h.roblox.Vector3
+		local me = t.h.wrap(R.Instance.new("Model"))
+		local root = t.h.wrap(R.Instance.new("Part"))
+		root.Name, root.Position, root.Parent, me.PrimaryPart = "HumanoidRootPart", V3.new(0, 5, 0), me, root
+		me.Parent = t.h.service("Workspace")
+		local mine = t.h.service("Players").LocalPlayer
+		mine.Character = me
+		local now = t.h.service("Workspace"):GetServerTimeNow()
+		check(root ~= nil, "(you stand somewhere)")
+		me:SetAttribute("CombatUntil", now + 8)
+		t.wait(0.6)
+		check(not has("SALTWIND ISLAND"), "a card steps aside while blows fall")
+		me:SetAttribute("CombatUntil", now - 1)
+		t.wait(0.6)
+		check(has("SALTWIND ISLAND"), "and is there again after the fight")
+		me:SetAttribute("Dungeon", "test")
+		t.wait(0.6)
+		check(not has("SALTWIND ISLAND"), "an offer waits outside a Gate")
+		me:SetAttribute("Dungeon", nil)
+		local call_ = { arcCall = { arc = "saltwind", join = "saltwind", title = "SALTWIND ISLAND", line = "The relief boats are leaving.", how = "Say yes here." } }
+		WB.on(call_, call)
+		t.wait(0.6)
+		check(has("SALTWIND ISLAND") and WB.cardUp(), "the boats are offered in the city")
+		root.Position = V3.new(-4600, 20, 2000)
+		t.wait(0.6)
+		check(not has("SALTWIND ISLAND") and not WB.cardUp(), "and no more once you're on the island")
+		root.Position = V3.new(0, 5, 0)
+		t.wait(0.6)
+		check(not has("SALTWIND ISLAND"), "it doesn't come back at home")
+		mine.Character = nil
+	end
 	local okE = pcall(WB.on, { arcEnd = { arc = "invasion", title = "THE OLD CROWNS", outcome = "won", held = 2, of = 3, saved = 4, ranking = { { place = 1, name = "Hana", pts = 20 } } } }, call)
 	check(okE and has("2 of 3 districts held"), "an arc's end card")
 	check(pcall(WB.on, { cityMark = { text = "HERE FELL\nTHE COLOSSUS", district = "Downtown", wrecks = 2, won = true } }, call), "a city marker's alert")

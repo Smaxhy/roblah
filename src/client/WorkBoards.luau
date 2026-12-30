@@ -24,8 +24,10 @@
 ]]
 
 local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
 
 local Theme = require(script.Parent:WaitForChild("UI"):WaitForChild("Theme"))
+local Notices = require(script.Parent:WaitForChild("Notices")) :: any
 local Alerts = require(script.Parent:WaitForChild("UI"):WaitForChild("Alerts"))
 local Kit = require(script.Parent:WaitForChild("UI"):WaitForChild("Kit")) :: any
 local Format = require(script.Parent:WaitForChild("UI"):WaitForChild("Format")) :: any
@@ -120,8 +122,24 @@ local function ensure(): any
 	return gui
 end
 
+-- NEVER OVER A FIGHT: a card stands where the foe does. While blows fall or a scene plays it steps aside, its
+-- clock waits, and it comes back after; an offer waits outside a Gate too. After WAITS seconds it's old news
+WorkBoards.WAITS = 90
+local function aside(offer: boolean): boolean
+	local ch = Players.LocalPlayer.Character
+	if ch and ((tonumber(ch:GetAttribute("CombatUntil")) or 0) > Workspace:GetServerTimeNow() or offer and ch:GetAttribute("Dungeon") ~= nil) then
+		return true
+	end
+	return Notices.occupied("cutscene")
+end
+function WorkBoards.cardUp(): boolean
+	return st.card ~= nil and st.card.Visible == true
+end
+Notices.busyWhen("card", WorkBoards.cardUp) -- (the game's small cards come down at the same place: one, then the other)
+
 -- a card at the top middle. `buttons` (optional): { yes = "TAKE THE BOAT", no = "NOT NOW", onYes }
--- makes it an offer: it waits for an answer (or its time), and never acts by itself.
+-- makes it an offer: it waits for an answer (or its time), and never acts by itself. `over` (in it): true once
+-- it's no use any more, and it goes.
 local function showCard(title: string, lines: { string }, color: Color3, seconds: number, buttons: any?)
 	ensure()
 	local card = st.card
@@ -143,7 +161,7 @@ local function showCard(title: string, lines: { string }, color: Color3, seconds
 		local function button(name: string, text: string, style: string, order: number, fn: (() -> ())?)
 			Kit.button({ name = name, text = text, style = style, size = UDim2.new(0.5, -4, 0, 44), textSize = 14, order = order, zIndex = card.ZIndex + 1, parent = row, onClick = function()
 				if st.cardSerial == mine then
-					card.Visible = false
+					card.Visible, st.answered = false, mine
 				end
 				if fn then
 					task.spawn(fn)
@@ -155,8 +173,18 @@ local function showCard(title: string, lines: { string }, color: Color3, seconds
 			button("Yes", tostring(buttons.yes), "primary", 2, buttons.onYes)
 		end
 	end
-	card.Visible = true
-	task.delay(seconds, function()
+	card.Visible = not aside(buttons ~= nil)
+	st.answered = nil
+	task.spawn(function()
+		local left, old = seconds, WorkBoards.WAITS
+		while left > 0 and old > 0 and st.cardSerial == mine and st.answered ~= mine and not (buttons and buttons.over and buttons.over()) do
+			local d = task.wait(0.25)
+			old -= d
+			if st.cardSerial == mine and st.answered ~= mine then
+				card.Visible = not aside(buttons ~= nil)
+				left -= if card.Visible then d else 0
+			end
+		end
 		if st.cardSerial == mine then
 			card.Visible = false
 		end
@@ -578,8 +606,8 @@ function WorkBoards.on(d: any, call: any)
 	end
 	if type(d.redGate) == "table" then
 		local lines = {}
-		for i, r in d.redGate.rules or {} do
-			table.insert(lines, string.format("%d.  %s", i, tostring(r)))
+		for _, r in d.redGate.rules or {} do
+			table.insert(lines, tostring(r))
 		end
 		showCard(tostring(d.redGate.title or "RED GATE"), lines, Color3.fromRGB(255, 60, 60), 10)
 	end
@@ -602,6 +630,11 @@ function WorkBoards.on(d: any, call: any)
 		showCard(tostring(a.title), { tostring(a.line), tostring(a.how) }, RED, if a.join then 30 else 12, {
 			yes = a.join and (a.yes or "JOIN") or nil,
 			no = a.no or "NOT NOW",
+			-- (on an island already, by the ferry or with the crew: "TAKE THE BOAT" hung over the queen's fight)
+			over = function()
+				local root = Players.LocalPlayer.Character and Players.LocalPlayer.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+				return root ~= nil and root.Position.X < -2750 and root.Position.Z > 1100
+			end,
 			-- (a no stands for the whole arc: its line leaves the screen too)
 			onNo = function()
 				(require(script.Parent:WaitForChild("ArcCalendar")) :: any).decline()
