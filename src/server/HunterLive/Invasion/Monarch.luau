@@ -755,7 +755,7 @@ function Monarch.install(I: any): any
 						ev.hum:MoveTo(ev.root.Position)
 					end)
 					I.Smash.trample(ev, here + dir * far)
-					I.Smash.rift(ev, here + dir * 9, here + dir * (far + 20), 7)
+					I.Smash.rift(ev, here + dir * 9, here + dir * (far + 20), 9)
 					if wall then
 						I.Smash.wall(ev, wall, here + dir * far)
 					end

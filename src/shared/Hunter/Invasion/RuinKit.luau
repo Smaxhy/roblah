@@ -234,11 +234,11 @@ function RuinKit.rift(o: any): Model
 			end
 			-- the road stands up beside it
 			for _, s in { -1, 1 } do
-				if rng:NextNumber() < 0.8 then
+				if rng:NextNumber() < 0.88 then
 					local out = V(-u.Z, 0, u.X) * s
-					local lift, deepIn, along = rad(rng:NextNumber(16, 40)), w * rng:NextNumber(0.5, 0.85), d.Magnitude * rng:NextNumber(0.42, 0.7)
-					local at = mid + out * (thick * 0.55 + deepIn * 0.4) + V(0, deepIn * math.sin(lift) * 0.42, 0)
-					put("WedgePart", "Slab", V(along, rng:NextNumber(0.8, 1.4), deepIn), CFrame.lookAt(at, at + out) * A(lift, 0, rad(rng:NextNumber(-8, 8))), road:Lerp(BLACK, rng:NextNumber(0, 0.25)), M.Asphalt, false)
+					local lift, deepIn, along = rad(rng:NextNumber(20, 46)), w * rng:NextNumber(0.6, 1), d.Magnitude * rng:NextNumber(0.55, 0.92)
+					local at = mid + out * (thick * 0.42 + deepIn * 0.36) + V(0, deepIn * math.sin(lift) * 0.42, 0)
+					put("WedgePart", "Slab", V(along, rng:NextNumber(1, 1.9), deepIn), CFrame.lookAt(at, at + out) * A(lift, 0, rad(rng:NextNumber(-8, 8))), road:Lerp(BLACK, rng:NextNumber(0, 0.25)), M.Asphalt, false)
 				end
 			end
 			if i % 2 == 0 then
