@@ -381,11 +381,12 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 			end)
 			return
 		end
+		local thumb = Kit.thumb() >= 44 -- (a phone: the countries are a thumb high)
 		local bar = new("ScrollingFrame", {
 			Name = "Countries",
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
-			Size = UDim2.new(1, 0, 0, 34),
+			Size = UDim2.new(1, 0, 0, if thumb then 50 else 34),
 			CanvasSize = UDim2.new(),
 			AutomaticCanvasSize = Enum.AutomaticSize.X,
 			ScrollingDirection = Enum.ScrollingDirection.X,
@@ -400,7 +401,7 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 				AutoButtonColor = true,
 				BackgroundColor3 = if on then C.accent else C.panel,
 				BackgroundTransparency = if on then 0.25 else 0.1,
-				Size = UDim2.fromOffset(0, 26),
+				Size = UDim2.fromOffset(0, if thumb then 44 else 26),
 				AutomaticSize = Enum.AutomaticSize.X,
 				Text = string.upper(tostring(c.name)),
 				TextColor3 = if on then C.text else C.sub,

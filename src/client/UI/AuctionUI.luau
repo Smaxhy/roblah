@@ -495,11 +495,13 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		}, { Kit.corner(8), Kit.padding(0, 12, 0, 12) })
 		Motion.attach(b, { sound = sound or "confirm" })
 		Motion.setEnabled(b, enabled)
-		b.Activated:Connect(function()
+		local function pressed()
 			if enabled then
 				Motion.run(b, onClick)
 			end
-		end)
+		end
+		b.Activated:Connect(pressed)
+		Kit.reach(b, 36, pressed)
 		return b
 	end
 	-- a chip that toggles or cycles (the filters, the sell form)
@@ -519,9 +521,11 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			Parent = parent,
 		}, { Kit.round(), Kit.padding(0, 10, 0, 10), Kit.stroke(C.accent, 1, if on then 0.3 else 1) })
 		Motion.attach(b, { sound = "confirm" })
-		b.Activated:Connect(function()
+		local function pressed()
 			Motion.run(b, onClick)
-		end)
+		end
+		b.Activated:Connect(pressed)
+		Kit.reach(b, 28, pressed)
 		return b
 	end
 	local function chipRow(height: number?, parent: Instance?): Frame
@@ -1351,9 +1355,11 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		Kit.raise(icon, Z + 1)
 		new("TextLabel", { Name = "Word", BackgroundTransparency = 1, Size = UDim2.fromOffset(0, 20), AutomaticSize = Enum.AutomaticSize.X, Text = text, TextColor3 = select(2, Kit.pickFace(on)), FontFace = F.display, TextSize = 13, LayoutOrder = 2, ZIndex = Z + 1, Parent = b })
 		Motion.attach(b, { sound = "confirm" })
-		b.Activated:Connect(function()
+		local function pressed()
 			Motion.run(b, onClick)
-		end)
+		end
+		b.Activated:Connect(pressed)
+		Kit.reach(b, 36, pressed)
 		return b
 	end
 	local function gridOf(parent: Instance, name: string, cols: number, cellW: number, cellH: number, order: number?): Frame

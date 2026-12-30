@@ -1421,7 +1421,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 			end
 			local n = r.s.node
 			local col = TYPE_COLOR[r.s.type] or C.mana
-			local b = make("TextButton", { Name = "Found_" .. r.id, LayoutOrder = i, Size = UDim2.new(1, 0, 0, 30), BackgroundColor3 = C.panelHi, AutoButtonColor = true, RichText = true, Text = string.format("%s  <font color=\"#%s\">%s · %d pt%s</font>", esc(n.name), Kit.hex(col:Lerp(WHITE, 0.3)), string.lower(TYPE_WORD[r.s.type] or ""), n.cost, if r.s.state == "open" then " · can learn" else ""), TextColor3 = C.text, FontFace = F.uiBold, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 5 }, card.found)
+			local b = make("TextButton", { Name = "Found_" .. r.id, LayoutOrder = i, Size = UDim2.new(1, 0, 0, if narrow then 44 else 30), BackgroundColor3 = C.panelHi, AutoButtonColor = true, RichText = true, Text = string.format("%s  <font color=\"#%s\">%s · %d pt%s</font>", esc(n.name), Kit.hex(col:Lerp(WHITE, 0.3)), string.lower(TYPE_WORD[r.s.type] or ""), n.cost, if r.s.state == "open" then " · can learn" else ""), TextColor3 = C.text, FontFace = F.uiBold, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 5 }, card.found)
 			Kit.corner(b, 6)
 			Kit.padding(b, 0, 8, 0, 8)
 			b.Activated:Connect(function()

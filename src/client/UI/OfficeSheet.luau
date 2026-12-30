@@ -185,10 +185,12 @@ function OfficeSheet.open(ctx, layer: Instance, opts: any?)
 					Parent = swatches,
 				}, { Kit.round(), Kit.stroke(if col.id == chosen then C.text else C.stroke, if col.id == chosen then 3 else 1, 0) })
 				Tip.attach(sw, col.name)
-				;(sw :: TextButton).Activated:Connect(function()
+				local function pick()
 					form.color = col.id
 					draw()
-				end)
+				end
+				;(sw :: TextButton).Activated:Connect(pick)
+				Kit.reach(sw, 34, pick)
 			end
 			Kit.button({ name = "SaveSign", text = if o.named then "Save the sign" else "Hang the sign", style = "primary", size = UDim2.new(0, 170, 0, Kit.thumb()), order = 5, textSize = 14, zIndex = 4, parent = box, onClick = function()
 				if busy then

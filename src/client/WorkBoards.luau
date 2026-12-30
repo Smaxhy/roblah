@@ -78,9 +78,11 @@ local function ensure(): any
 	local chip = make("TextButton", { Name = "CrystalChip", Visible = false, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 44), Size = UDim2.fromOffset(132, 26), BackgroundColor3 = C.panel, BackgroundTransparency = 0.2, Text = "CRYSTALS  0", TextColor3 = C.text, TextSize = 12, FontFace = F.display }, gui)
 	make("UICorner", { CornerRadius = Theme.round(8) }, chip)
 	make("UIStroke", { Color = C.strokeHi, Transparency = 0.8, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, chip)
-	chip.Activated:Connect(function()
+	local function openCrystals()
 		WorkBoards.open(st.call, "CRYSTALS")
-	end)
+	end
+	chip.Activated:Connect(openCrystals)
+	Kit.reach(chip, 26, openCrystals)
 	st.chip = chip
 	-- the job you took: one line (client/HudSlots places it); a press opens the board
 	st.job = (require(script.Parent:WaitForChild("UI"):WaitForChild("Kit")) :: any).cityLine({ parent = gui, name = "JobTracker", onClick = function()

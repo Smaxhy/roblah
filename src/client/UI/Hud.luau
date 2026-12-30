@@ -2796,9 +2796,11 @@ function Hud:setCompanions(relations)
 			LayoutOrder = 2,
 			Parent = chip,
 		})
-		chip.Activated:Connect(function()
+		local function pressed()
 			self.ctx.actions.openLife("Friends")
-		end)
+		end
+		chip.Activated:Connect(pressed)
+		Kit.reach(chip, 34, pressed)
 	end
 end
 
