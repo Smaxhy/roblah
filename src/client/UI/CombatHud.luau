@@ -1583,6 +1583,9 @@ function CombatHud:paintTarget()
 		end
 	end
 	self.targetName.Text = string.upper(tostring(t.name or "?"))
+	-- ("LEADER: ORC BOAR RIDER" is longer than the plate: a size smaller, not cut off)
+	local long = utf8.len(self.targetName.Text) or 0
+	self.targetName.TextSize = if self.wide then (if long > 26 then 12 elseif long > 20 then 14 else 17) elseif long > 19 then 12 else 14
 	self.targetState.Text = if t.locked then "LOCKED" else "TARGET"
 	self.targetState.TextColor3 = if t.locked then K.warn else C.sub
 	self.targetName.TextColor3 = if t.locked and not self.wide then K.warn else C.text -- (a phone has no room for the word: the name says it)
@@ -1960,6 +1963,11 @@ local function slotParts(self: any, b: TextButton, slot: string, round: boolean,
 	-- what pressing it again would do now ("SET OFF", "2 / 3", "HOLD"): over the slot while it waits
 	local again = label({ Name = "Again", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, -10), Size = UDim2.fromOffset(86, 17), FontFace = F.title, TextSize = 12, TextColor3 = C.onAccent, TextXAlignment = Enum.TextXAlignment.Center, BackgroundColor3 = K.gold, BackgroundTransparency = 0.05, Visible = false, ZIndex = 9, Parent = b })
 	new("UICorner", { CornerRadius = Theme.round(5), Parent = again })
+	if self.touch then
+		-- (the thumb's buttons stand close: over one it was half under the next. On its own lower rim, where its
+		-- cost is, which the second press doesn't have)
+		again.AnchorPoint, again.Position, again.Size = Vector2.new(0.5, 0.5), UDim2.new(0.5, 0, 1, -8), UDim2.fromOffset(math.max(size + 6, 58), 16)
+	end
 	return { button = b, stroke = stroke, glow = glow, glyph = glyph, size = size, round = round, sweep = sweep, cut = cut, count = count, tier = tier, cost = cost, again = again, lit = 0, shown = -1 }
 end
 
@@ -2264,6 +2272,7 @@ function CombatHud:setAgain(slot: string, left: number, word: string?, hold: boo
 	if u and u.again then
 		u.again.Text = word or "AGAIN"
 		u.again.Visible = left > 0
+		u.cost.Visible = not (self.touch and left > 0)
 		local under = u.again:FindFirstChild("Under")
 		if under then
 			under:Destroy()
@@ -2274,7 +2283,7 @@ function CombatHud:setAgain(slot: string, left: number, word: string?, hold: boo
 				if self.again[slot] == mine then
 					self.again[slot] = nil
 					if u.again.Parent then
-						u.again.Visible = false
+						u.again.Visible, u.cost.Visible = false, true
 					end
 				end
 			end)
@@ -2487,6 +2496,11 @@ function CombatHud:titles(): { any }
 	if self.target and self.target.Visible then
 		local p, s = self.target.Position, self.target.Size
 		add(p.X.Scale * self.w + p.X.Offset, p.Y.Offset, s.X.Offset, s.Y.Offset)
+	end
+	if self.spoken and self.spoken.frame.Visible then
+		local f = self.spoken.frame
+		local w, h = f.AbsoluteSize.X / self.scale, f.AbsoluteSize.Y / self.scale
+		add(f.Position.X.Scale * self.w + f.Position.X.Offset + (0.5 - f.AnchorPoint.X) * w, f.Position.Y.Scale * self.h + f.Position.Y.Offset - f.AnchorPoint.Y * h, w, h)
 	end
 	-- (your own plate, and the count of hits: "82" was a blow's 821 behind a 2)
 	if self.vitals.Visible then
