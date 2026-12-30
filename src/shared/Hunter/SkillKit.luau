@@ -108,17 +108,47 @@ SkillKit.LEAD = {
 	sc_gravecaller_point_the_way = 5, sc_gravecaller_open_graves = 7, sc_gravecaller_nobody_stays_down = 1,
 	-- (a storm's bar is all storm, a phantom's all veil)
 	sc_tempest_weaver_thunder_dash = 2, sc_tempest_weaver_rain_of_sparks = 2, sc_phantom_veil_knives = 2,
-	-- (a trail strikes who walks over it, and a boss that stands doesn't: a Pathfinder's R stays the shot, or S+ was
-	-- slower than S. tests/form_check 11)
-	sc_pathfinder_snare_field = -3,
 } :: { [string]: number }
-function SkillKit.path(ab: any, class: string?): number
-	-- (a Healer's R heals, whatever their path: an Exorcist's own took its place, and whoever never touched their bar
-	-- had no heal left on Q, E and R. A crown's own R stays: its rule feeds on it)
-	if class == "healer" and ab.slot == "R" and not ab.heal and string.sub(tostring(ab.play), 1, 6) ~= "reign_" then
-		return 0
-	end
+function SkillKit.path(ab: any, _class: string?): number
 	return if ab.subclass then SkillKit.PATH + (SkillKit.LEAD[ab.id] or 0) else 0
+end
+
+-- BUT NEVER FOR LESS (Abilities.resolveBar asks this of every move of a path before it takes a key from their
+-- class): on Q, R and G what strikes a boss that stands gives way only to what strikes one too, an ultimate
+-- strikes, a Healer's R heals, whoever can bring the fallen back still can, and a bar with a heal on it keeps
+-- one. (E is for getting there and away, T for staying up.) tests/bar_worth_check measures it on the live server.
+-- STAND: how far off a class fights (studs); everybody else stands next to it
+SkillKit.STAND = { ranger = 22, mage = 14, healer = 14 } :: { [string]: number }
+-- what leaves a foe alone that stands where it is: a trail is for whoever walks over it, lights and plates
+-- answer who strikes you, a banner strikes nobody
+SkillKit.PASSES = { ["trail fire"] = true, ["lives answer"] = true, ["lives plates"] = true, ["banner might"] = true, ["banner mercy"] = true, ["banner shelter"] = true } :: { [string]: boolean }
+-- (and what goes there by itself, whatever is written on it as its reach)
+SkillKit.WALKS = { pack = true, shatter = true } :: { [string]: boolean }
+function SkillKit.strikes(ab: any, class: string?): boolean
+	if (ab.mult or 0) <= 0 or SkillKit.PASSES[tostring(ab.play) .. " " .. tostring(ab.form)] then
+		return false
+	end
+	local far = ab.range or ab.radius
+	return far == nil or SkillKit.WALKS[ab.play] or far >= (SkillKit.STAND[class or ""] or 0)
+end
+function SkillKit.mends(ab: any): boolean
+	return ab.heal ~= nil or ab.healing ~= nil
+end
+-- own: a move of their path; ours: the best of their class's for the same key. Why `ours` keeps it, or nil
+-- (what only a crown can do stays: its rule feeds on it)
+function SkillKit.keeps(ours: any, own: any, class: string?): string?
+	if string.sub(tostring(own.play), 1, 6) == "reign_" then
+		return nil
+	end
+	-- (an upgrade's own ultimate is what the upgrade was for)
+	if ours.revive and not own.revive and not own.upTier then
+		return "revive"
+	elseif class == "healer" and own.slot == "R" and SkillKit.mends(ours) and not SkillKit.mends(own) then
+		return "heal"
+	elseif own.upTier ~= 3 and (own.slot == "Q" or own.slot == "R" or own.slot == "G") and SkillKit.strikes(ours, class) and not SkillKit.strikes(own, class) then
+		return "strike"
+	end
+	return nil
 end
 
 -- ── focus ──
