@@ -6927,7 +6927,7 @@ function Dungeon.install(L: any)
 					m.raidTake = RAID_BOSS.take[math.clamp(math.floor(n), 1, #RAID_BOSS.take)]
 				end
 				-- (a fair warning before the clock runs out)
-				if not boss.mid and not boss.enraged and not boss.warned and (inst.raid or D.rules.big(inst)) and boss.startedAt and now - boss.startedAt >= ENRAGE_AFTER[inst.rank] - 15 then
+				if not boss.mid and not boss.enraged and not boss.warned and Dungeon.First.has(inst, "rage") and (inst.raid or D.rules.big(inst)) and boss.startedAt and now - boss.startedAt >= ENRAGE_AFTER[inst.rank] - 15 then
 					boss.warned = true
 					fxTo(inst, "story", { who = "", line = boss.name .. " is getting angry. Bring it down in the next 15 seconds!", tone = "danger" })
 				end
@@ -6940,7 +6940,7 @@ function Dungeon.install(L: any)
 					end
 				end
 				-- ENRAGE: too long a fight, or nearly down
-				if not boss.mid and not boss.enraged and (inst.raid or D.rules.big(inst)) and ((boss.startedAt and now - boss.startedAt >= ENRAGE_AFTER[inst.rank]) or ratio <= ENRAGE.at) then
+				if not boss.mid and not boss.enraged and Dungeon.First.has(inst, "rage") and (inst.raid or D.rules.big(inst)) and ((boss.startedAt and now - boss.startedAt >= ENRAGE_AFTER[inst.rank]) or ratio <= ENRAGE.at) then
 					boss.enraged = true
 					boss.title = "ENRAGED · " .. tostring(boss.title or "")
 					m.def.dmg *= if m.ease then m.ease.rage else ENRAGE.dmg
