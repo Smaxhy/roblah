@@ -1508,7 +1508,7 @@ function HunterLive.start(opts: any?)
 			wayFoe.at = if root and left > 0 then HunterLive.farFoe(root.Position, 44) else nil
 		end
 		(require(script.Parent:WaitForChild("WayMark")) :: any).step(dt, {
-			root = root, way = gate and gate.way, foe = wayFoe.at,
+			root = root, way = gate and gate.go, foe = wayFoe.at,
 			on = gate ~= nil and HunterLive.walking == true and root ~= nil and hud.s.summary == nil and hud.s.lying == nil and not gate.down and not Cinematics.showing(),
 		})
 	end

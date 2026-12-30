@@ -873,7 +873,7 @@ function Dungeon.install(L: any)
 		else
 			D.wayMark = D.wayMark or require(script.Parent:WaitForChild("WayMark"))
 			local okW, way = pcall(D.wayMark.of, D, inst, player, room)
-			out.way = okW and way or nil -- (where to go now: client/WayMark)
+			out.go = okW and way or nil -- (where to go now: client/WayMark. `way` is what the Gate was picked for: DungeonWays)
 		end
 		return out
 	end

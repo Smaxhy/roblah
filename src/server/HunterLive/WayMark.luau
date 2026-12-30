@@ -3,7 +3,7 @@
 	draws it (client/WayMark): a new player stood in an empty hall and didn't know that the next one was open, that
 	the boss had left a chest, or what the pup wanted.
 
-		WayMark.of(D, inst, player, room) -> { at = { x, y, z }, word }?       (Dungeon's view of the Gate: `way`)
+		WayMark.of(D, inst, player, room) -> { at = { x, y, z }, word }?       (Dungeon's view of the Gate: `go`)
 
 	A fork or a group of doors is a choice: nothing points at one of them. The EXIT has a sign of its own: only the way
 	there is shown.

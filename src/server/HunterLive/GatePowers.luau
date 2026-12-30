@@ -244,6 +244,9 @@ function GatePowers.install(H: any, X: any, S: any): any
 					-- then the cards. Both at once were two things to read in the same breath)
 					local les = inst.lesson
 					if les and les.stone and les.who and les.who[player] then
+						if r.open then
+							G.pick(player, 1) -- (three from the way in, left lying a whole hall: the first of them)
+						end
 						r.wait = os.clock()
 					else
 						offer(player, r)
