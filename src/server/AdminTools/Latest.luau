@@ -69,13 +69,16 @@ function Latest.new(env: any): any
 		people.drop(who.target)
 		people.skip[who.target], people.nextFor[who.target] = nil, 0
 		local ok, one = pcall(people.start, who.target)
-		-- (somebody your own story sent comes before a stranger: for this once they wait)
-		for _ = 1, 6 do
-			if not ok or type(one) ~= "table" or one.want.card then
+		-- (somebody your own story sent comes before a stranger: for this once they wait. And where there was no
+		-- room for one of them, the street is asked again: it looks at eight corners each time, not at all of them)
+		for _ = 1, 24 do
+			if not ok or (type(one) == "table" and one.want.card) then
 				break
 			end
-			people.skip[who.target].keys[one.want.key] = true
-			people.drop(who.target)
+			if type(one) == "table" then
+				people.skip[who.target].keys[one.want.key] = true
+				people.drop(who.target)
+			end
 			ok, one = pcall(people.start, who.target)
 		end
 		if not ok or type(one) ~= "table" or not one.want.card then
