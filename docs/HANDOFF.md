@@ -1771,8 +1771,9 @@ function of it does nothing. Each act has its own thing to do, a choice, one fil
   **Tern's Ring**: a small white tern flies along over your shoulder and sits down on it when you stand (`client/SmallFriend.luau`).
 - **A film** goes to everyone on the island together (`A.film`): at most eight seconds (`FILM_MOST`), nobody can be hurt, nothing of the swarm
   moves, and no clock of the operation runs (`A.hush`). `client/SaltwindFilm.luau` stages it beside where you stand, nobody real is moved, and
-  `Cinematics` gives camera, controls, screen and light back whatever happens. A device that hasn't got the place yet sees its
-  name and keeps its camera. The light of each act is a stage of WorldMoods (`IslandArcs.light`: crossing, landing, tide, wings, dawn, away).
+  `Cinematics` gives camera, controls, screen and light back whatever happens. A device that hasn't got the place yet waits for it
+  behind black (`client/FilmPlace`, 7 s at most; the server sends what is filmed ahead: IslandArcs `run.keep`); only where it never comes is it
+  the name alone. These films end by Enter, SKIP or a pad's B/Start, never by the next step or blow (`plan.calm`). The light of each act is a stage of WorldMoods (`IslandArcs.light`: crossing, landing, tide, wings, dawn, away).
 - **Its price in numbers**: the helps are worth about what the choices cost. `tests/island_hard_check` plays the story in its model: a prepared
   crew wins as often with it as without (45%, within five), a typical one hardly more often.
 - **On your own screen**: `client/SaltwindRide.luau` (the water that runs past the Tern, the ring, the black for the step ashore), `client/SaltwindWorld.luau`
