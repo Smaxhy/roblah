@@ -72,7 +72,7 @@ function CrownCards.need(parent: Instance, ladder: any, z: number, order: number
 	local v = ladder or {}
 	local ok = v.crownOpen
 	local text = if ok == false
-		then string.format("This life is on %s, so it can't reach a Monarch. A Monarch needs a life on Hard or Extreme: you choose that when you start a new life. S+ is still open to you here.", v.difficulty or "an easier difficulty")
+		then string.format("This life is on %s, so it can't reach a Monarch: that takes a new life on Hard or Extreme. S+ is still open to you.", v.difficulty or "an easier difficulty")
 		else string.format("A Monarch needs a life on Hard or Extreme%s, S rank and Hunter Level 450.", if ok then " (yours is on " .. tostring(v.difficulty) .. ")" else "")
 	return Kit.label(parent, { Name = "CrownNeed", Text = text, FontFace = F.uiBold, TextSize = 13, TextColor3 = if ok == false then C.warn else C.sub, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 18), LayoutOrder = order, ZIndex = z })
 end

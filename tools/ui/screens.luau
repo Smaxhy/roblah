@@ -7,7 +7,7 @@
 
 		lune run tools/ui/screens                         every state, PC and phone
 		lune run tools/ui/screens -- --device phone       one device (pc | phone | wide | tablet)
-		lune run tools/ui/screens -- --states hud,death   only these (prefixes work; the states
+		lune run tools/ui/screens -- --states hud,death   only these (prefixes work, "hud$" is that one alone; the states
 		                                                  before them still run, unsaved)
 		lune run tools/ui/screens -- --states enter-gate --only       nothing before them: for the
 		                                                  ones that stand on their own
@@ -79,7 +79,7 @@ local function isWanted(name: string): boolean
 		return true
 	end
 	for _, w in wanted do
-		if name == w or string.sub(name, 1, #w) == w then
+		if name == w or string.sub(name, 1, #w) == w or name .. "$" == w then -- ("market$" is that one alone)
 			return true
 		end
 	end

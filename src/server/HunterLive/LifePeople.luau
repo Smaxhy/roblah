@@ -91,7 +91,7 @@ function LifePeople.install(L: any): any
 			return
 		end
 		one.asked = true
-		L.event:FireClient(p, { lifeTalk = { key = w.key, name = w.name, title = w.main and w.main.title, text = w.text, choices = w.choices } })
+		L.event:FireClient(p, { lifeTalk = { key = w.key, name = w.name, title = w.main and w.main.title, text = w.text, choices = w.choices, face = one.look and { look = one.look, age = w.who and w.who.age } or nil } })
 	end
 	-- into the story's own Gate, from where they stand: the raid card first in line, and its GO IN
 	local function goIn(p: any, session: any, life: any, go: any): boolean

@@ -49,7 +49,7 @@ function DuelView.open(ctx, layer: Instance, handlers)
 	self.handlers = handlers or {}
 	local Z = 80
 	self.Z = Z
-	local root = new("Frame", { Name = "DuelView", BackgroundColor3 = Theme.tint.shade, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = Z, Active = true, Parent = layer })
+	local root = new("Frame", { Name = "DuelView", BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = Z, Active = true, Parent = layer })
 	new("UIGradient", { Rotation = 90, Color = ColorSequence.new(C.panelLo, Theme.tint.shade), Parent = root })
 	self.root = root
 	local wide = layer:IsA("GuiBase2d") and (layer :: any).AbsoluteSize.X >= 700 or false

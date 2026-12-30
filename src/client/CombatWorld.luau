@@ -18,6 +18,7 @@
 		CombatWorld.damage(d)         { at, amount, crit?, kind = "monster" | "player" | "heal", color?,
 		                                element?, mine? (false: another Hunter's: small, pale) }
 		CombatWorld.word(at, text, color)
+		CombatWorld.mine(at, text, color)              what your own Hunter did: small, at their shoulder
 		CombatWorld.mark(model | nil, locked)             the target (a Model with a root part)
 		CombatWorld.step(dt)                              every frame
 		CombatWorld.clear()
@@ -270,9 +271,14 @@ local function way(n: any, age: number): (number, number)
 		return n.drift + n.vx * u * 1.6, n.lift + n.vy * u - n.g * u * u
 	end
 	local rise = 1 - (1 - u) * (1 - u)
-	return n.drift + n.swing * rise, n.lift + 3.2 * rise
+	return n.drift + n.swing * rise, n.lift + n.climb * rise
 end
 local lastSide = 1
+-- (what is written across the screen just now: { x, y, w, h } from the middle of the picture, y up. A number
+-- finds its place beside it. client/UI/CombatHud titles)
+CombatWorld.titles = nil :: (() -> { any })?
+-- (the rows a number tries, in its own heights: over the blow first, then under it)
+local ROWS = { 0, 1, 2, 3, -1, -2, -3, 4, -4, 5, -5, -6 }
 -- `middle`: words, which stand over the blow and only climb
 local function place(n: any, at: Vector3, middle: boolean?)
 	local x, y, k = onScreen(at)
@@ -281,15 +287,25 @@ local function place(n: any, at: Vector3, middle: boolean?)
 		local ox, oy, ok = onScreen(o.at)
 		table.insert(others, { n = o, x = ox, y = oy, k = ok })
 	end
+	local okT, titles = pcall(CombatWorld.titles or function()
+		return nil
+	end)
+	-- (the top of the picture: a big boss is struck high up, and its numbers went over the edge)
+	local edge = 360
+	pcall(function()
+		edge = math.max(100, game:GetService("Workspace").CurrentCamera.ViewportSize.Y / 2) - 6
+	end)
 	local best, least = nil, math.huge
-	for i = 0, 13 do
-		local row = if middle then i else i // 2
+	for i = 0, #ROWS * (if middle then 1 else 2) - 1 do
+		local row = ROWS[(if middle then i else i // 2) + 1]
 		local side = if middle then 0 else (if i % 2 == 0 then -lastSide else lastSide)
 		n.drift, n.lift = side * (n.w / 2 + 12) / k, row * n.h * 0.9 / k + (if middle then 0 else -0.6)
 		n.vx = (if side == 0 then 0 else side) * math.abs(n.vx)
-		local over = row * 0.01 -- (as near the blow as there's room)
+		local over = math.abs(row) * 0.01 -- (as near the blow as there's room)
+		local _, high = way(n, 0.35)
+		over += math.max(0, y + high * k + n.h / 2 - edge) * n.w
 		for _, o in others do
-			for _, t in { 0.08, 0.3 } do
+			for _, t in { 0.05, 0.25, 0.5 } do
 				if o.n.age + t < o.n.life then
 					local ax, ay = way(n, t)
 					local bx, by = way(o.n, o.n.age + t)
@@ -298,6 +314,16 @@ local function place(n: any, at: Vector3, middle: boolean?)
 					if w > 0 and h > 0 then
 						over += w * h
 					end
+				end
+			end
+		end
+		for _, t in (if okT and type(titles) == "table" then titles else {}) do
+			for _, after in { 0.1, 0.35, 0.6 } do -- (and it rises: not into them either)
+				local ax, ay = way(n, after)
+				local w = (n.w + t.w) / 2 - math.abs(x + ax * k - t.x)
+				local h = (n.h + t.h) / 2 - math.abs(y + ay * k - t.y)
+				if w > 0 and h > 0 then
+					over += w * h
 				end
 			end
 		end
@@ -365,6 +391,7 @@ local function floater(at: Vector3, text: string, color: Color3, size: number, l
 	n.w, n.h = math.max(1, #text) * size * 0.66, size * 1.15
 	n.gui.Size = UDim2.fromOffset(math.max(180, math.ceil(n.w) + 24), 50)
 	n.arc = not (o and o.arc == false)
+	n.climb = (o and o.climb) or 3.2
 	-- (Reduced motion: a plain rise, a small pop)
 	local F = fx()
 	local okQ, q = pcall(function()
@@ -455,6 +482,11 @@ end
 
 function CombatWorld.word(at: any, text: string, color: Color3?)
 	floater(v3(at) + Vector3.new(0, 1.5, 0), text, color or WHITE, 23, 1, 1.9, { arc = false, middle = true })
+end
+-- what your own Hunter just did (a dodge, a block): small, at their shoulder, gone in under a second. Over their
+-- head it stood across the belly of whatever they fight
+function CombatWorld.mine(at: any, text: string, color: Color3?)
+	floater(v3(at), text, color or WHITE, 17, 0.7, 1.35, { arc = false, climb = 1 })
 end
 
 -- ── the target's marker ──────────────────────────────────────────────────────

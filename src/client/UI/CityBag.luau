@@ -87,7 +87,7 @@ function Bag.toggle(gui,call)
             local meta=string.upper(tostring(item.rarity or item.slot or "gear"))
             if item.stars then meta..="   "..string.rep("★",item.stars).."   Power "..tostring(item.shown or math.floor((item.power or 0)*10+.5)) end
             if item.level then meta..="   Lv "..tostring(item.level) end
-            label(row,meta,42,29,-126,20,11,col)
+            label(row,meta,42,29,-126,20,12,col)
             local function swap()
                 if busy or (item.equipped and not item.wearable) then return end
                 busy=true

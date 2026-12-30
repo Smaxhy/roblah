@@ -276,7 +276,7 @@ end
 function W.canTake(work: any, m: any): (boolean, string?)
 	if (work.grade or 0) < (m.grade or 0) then
 		local e = W.EXAMS[m.grade]
-		return false, "Needs the " .. (e and e.name or "next license") .. ". Take the exam at the board."
+		return false, "Needs the " .. (e and e.name or "next license") .. "."
 	end
 	return true, nil
 end

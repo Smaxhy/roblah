@@ -184,6 +184,23 @@ do
 	run(5)
 	check(card and card.text == "Hello, this is a long one.", "and the card it covered comes back")
 
+	-- the tour (UI/Tutorial) needs the screen: a card on it covered its words and its NEXT
+	fresh()
+	local tour = false
+	N.busyWhen("tour", function()
+		return tour
+	end)
+	N.send({ level = "important", text = "Goal done." })
+	tour = true
+	N.aside()
+	check(card == nil and N.waiting() == 1, "the tour starts: the card that was up goes back in line")
+	N.send({ level = "important", text = "A letter came." })
+	run(30)
+	check(card == nil, "nothing comes up over the tour")
+	tour = false
+	run(2)
+	check(card and card.text == "Goal done.", "after it that card is back", card and card.text)
+
 	fresh()
 	fighting = true
 	N.fight({ title = "Phase 2", rank = 3, hold = 2 })

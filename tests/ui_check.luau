@@ -839,6 +839,28 @@ EXPECT.lobby = function(h)
 	end
 end
 
+-- a gradient multiplies what it lies on: dark on dark is plain black, whatever the two are called
+-- (the ground of a birth was black for that reason, with navy written in the code)
+local function blackGrounds(h): { string }
+	local out = {}
+	local function bright(c: any): number
+		return math.max(c.R, c.G, c.B)
+	end
+	for _, g in all(h) do
+		local p: any = g:IsA("UIGradient") and g.Enabled and g.Parent or nil
+		if p and p:IsA("GuiObject") and p.BackgroundTransparency < 0.3 and (h.wrap(p)).AbsoluteSize.X >= 300 and (h.wrap(p)).AbsoluteSize.Y >= 200 then
+			local top = 0
+			for _, k in (g :: any).Color.Keypoints do
+				top = math.max(top, bright(k.Value))
+			end
+			if top < 0.5 and bright(p.BackgroundColor3) < 0.5 then
+				table.insert(out, p:GetFullName())
+			end
+		end
+	end
+	return out
+end
+
 -- the look itself: the pack's style, and every screen in it
 local function lookChecks(h)
 	local Theme = h.ui("Theme")
@@ -939,6 +961,10 @@ Rig.run(h, function()
 			ran += 1
 			if first and not only then
 				lookChecks(h)
+			end
+			if HUNTER then
+				local okB, black = pcall(blackGrounds, h)
+				check(okB and #black == 0, "no ground is black by mistake" .. (if okB then (if #black > 0 then ": " .. black[1] else "") else ": " .. tostring(black)))
 			end
 			local e = EXPECT[s.name]
 			if e then

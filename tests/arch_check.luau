@@ -297,7 +297,7 @@ if want(3) or want(4) then
 	check(FB.beside({ m }, far, back, free) == far, "and where nobody stands nothing is moved")
 	m.def.size, m.model.PrimaryPart.Size = size, box
 	player.Character:PivotTo(env.roblox.CFrame.new(3000, 4, 3000))
-	check((PW.playHelpers.cools[player].G or 0) <= os.clock(), "and the lands are ready at once")
+	check((PW.playHelpers.cools[player].G or 0) <= env.now(), "and the lands are ready at once")
 	local from = mark()
 	worth.lands = cast("G", 6) / HEALTH * 100
 	local n = 0
@@ -352,7 +352,7 @@ if want(5) then
 		while t < 60 and (F.of(session) or t < 2) do
 			local got = false
 			for _, slot in { "G", "R", "E", "Q", "T" } do
-				if not got and (PW.playHelpers.cools[player][slot] or 0) <= os.clock() and t > 1.3 then
+				if not got and (PW.playHelpers.cools[player][slot] or 0) <= env.now() and t > 1.3 then
 					send(player, "skill", { slot = slot, aim = AIM })
 					got = true
 				end
