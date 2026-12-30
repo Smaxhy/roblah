@@ -17,7 +17,7 @@
 		Haul.out(inst, player, how) -> the card they get outside, however they left
 	Nothing of it is kept from the first look: a chest opened after the boss counts like any other.
 
-	Kept on the life: life.clears = { streak, best = { r1 = seconds }, first = { r1 = true } }.
+	Kept on the life: life.clears = { n (Gates), streak, best = { r1 = seconds }, first = { r1 = true } }.
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Grade = require((ReplicatedStorage :: any):WaitForChild("LifeSim").Hunter.ClearGrade)
@@ -74,6 +74,8 @@ return function(L: any)
 		-- (carried through it: a grade to look at, but the bonuses are for who did the carrying)
 		local carried = inst.carried and inst.carried[player] ~= nil
 		local c = record(life)
+		-- (a new Hunter's first two: the plate says only the grade, what they got and the way on. client/UI/CombatHud)
+		c.n = (tonumber(c.n) or (if next(c.best) ~= nil then 2 else 0)) + 1
 		local key = (own.key or "r") .. rank
 		local first = not carried and c.first[key] ~= true
 		local best = tonumber(c.best[key])
@@ -104,6 +106,7 @@ return function(L: any)
 			more += bonus.together
 		end
 		inst.clears[player] = {
+			few = c.n <= 2 or nil,
 			grade = letter, parts = parts, par = par, seconds = seconds, streak = c.streak,
 			record = (not carried and best ~= nil and seconds < best) or nil, bonus = bonus, first = first or nil,
 			evening = if okE then evening or nil else nil,

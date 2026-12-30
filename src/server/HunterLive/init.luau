@@ -5592,7 +5592,7 @@ function HunterLive.install(S)
 		if action == "nextGate" then
 			-- (NEXT GATE on the results plate; stay: not after all; join: it said JOIN MINA)
 			if D and D.goOn then
-				D.goOn(player, type(data) == "table" and data.stay == true, type(data) == "table" and data.join == true)
+				D.goOn(player, type(data) == "table" and data.stay == true, type(data) == "table" and data.join == true, type(data) == "table" and data.way or nil)
 			end
 			return
 		end

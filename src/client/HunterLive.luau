@@ -1996,7 +1996,7 @@ function HunterLive.start(opts: any?)
 			Event:FireServer("giveUp") -- (down, and you won't wait: server/HunterLive/Downed settle)
 		elseif action == "next" then
 			-- (NEXT GATE on the results: server/HunterLive/Dungeon goOn)
-			Event:FireServer("nextGate", { stay = data and data.stay or nil, join = data and data.join or nil })
+			Event:FireServer("nextGate", { stay = data and data.stay or nil, join = data and data.join or nil, way = data and data.way or nil })
 		elseif action == "respond" then
 			if nearest then
 				local res = call("hwRespond", { id = nearest.id })
@@ -2555,8 +2555,8 @@ function HunterLive.start(opts: any?)
 			-- (what a level put on you or did to your weapon is shown, not only said: Hunter/Milestones GEAR)
 			local Miles = require(Hunter:WaitForChild("Milestones"))
 			local g = Miles.GEAR[msg.levelUp]
-			local mine = if g and (g.star or g.class) and HunterLive.myLife then HunterLive.myLife() else nil
-			Notices.gain({ level = msg.levelUp, points = msg.available or 1, text = if type(msg.brought) == "table" then msg.brought[1] else nil, picture = if g then Miles.wearFor(g, mine and mine.class) or (mine and mine.weapon) else nil })
+			local mine = if g and (g.star or g.class or g.grow) and HunterLive.myLife then HunterLive.myLife() else nil
+			Notices.gain({ level = msg.levelUp, points = msg.available or 1, text = if type(msg.brought) == "table" then msg.brought[1] else nil, picture = if g then Miles.wearFor(g, mine and mine.class) or (mine and not g.class and mine.weapon) or nil else nil })
 		end
 		for _, id in (type(msg.titles) == "table" and msg.titles) or {} do
 			local t = P and P.titleById[id]
@@ -3198,6 +3198,15 @@ function HunterLive.start(opts: any?)
 		end
 	end
 	-- the boss changes: { phase, name, line }
+	-- (a vein or a heap of ore run into: it flies apart. server/HunterLive/DungeonWays)
+	function COMBAT_FX.wayBreak(d: any)
+		local at = v3(d.at)
+		CombatFx.safe("shards", at + Vector3.yAxis * 1.5, 7, Color3.fromRGB(d.color[1], d.color[2], d.color[3]), 5)
+		CombatFx.safe("groundRing", at, Color3.fromRGB(d.color[1], d.color[2], d.color[3]), 5)
+		if near(d.at, 40) then
+			CombatFx.shake(0.12)
+		end
+	end
 	function COMBAT_FX.breakGuard(d)
         local p=v3(d.at)
         Notices.fight({ rank = 2,title="GUARD BROKEN",color=K.heal,hold=1.35}) -- (what it is good for, the line under its bar says)

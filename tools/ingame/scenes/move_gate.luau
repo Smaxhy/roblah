@@ -30,12 +30,23 @@ return {
 	place = { setup = function(K)
 		K.h.admin({ op = "moveGate", slot = SLOT, dungeon = process.env.PLACE })
 		K.h.wait(1)
+		-- (the first hall falls before the film begins: it wakes when it likes, and asks for a power first)
+		for _ = 1, 60 do
+			local i = inst(K)
+			if not i or i.at > 1 or i.rooms[1].state == "cleared" then
+				break
+			end
+			local lay = i.rooms[1].layout
+			stand(K, (lay.near or lay.center) + (lay.center - (lay.near or lay.center)) * 0.4 + K.h.roblox.Vector3.new(0, 3, 0), lay.center)
+			if i.rooms[1].state == "active" then
+				fell(K)
+			end
+			K.h.wait(0.3)
+		end
 	end },
 	camera = { zoom = 15, pitch = -13 },
 	timeline = {
 		{ t = 0.2, look = { at = "foes", pitch = -12, pace = 3 } },
-		{ t = 1, call = function(K) fell(K) end },
-		{ t = 2.2, call = function(K) fell(K) end },
 		{ t = 3.2, call = function(K)
 			local s = stone(K)
 			if s then

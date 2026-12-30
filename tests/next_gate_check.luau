@@ -1,7 +1,8 @@
 --[[
 	FROM ONE GATE TO THE NEXT, on the whole server: one press takes a lone Hunter into a Gate, a cleared
-	Gate has a light straight into the next, EXIT comes out by the Gate walked into, and the taxi
-	stops at the nearest one (server/HunterLive/NextGate). Prints the seconds, studs and presses.
+	Gate has two ways straight into a next one (one, where only one can be had), EXIT comes out by the Gate
+	walked into, and the taxi stops at the nearest one (server/HunterLive/NextGate; what the two ways are:
+	tests/ways_on_check). Prints the seconds, studs and presses.
 		lune run tests/next_gate_check          one Hunter
 		lune run tests/next_gate_check party    two: the leader's press takes whoever said yes
 ]]
@@ -128,16 +129,17 @@ Rig.run("next_gate_check", { hunters = if PARTY then { { "Hana", 501, 3, "fighte
 	local a = clear()
 	local ended = t.h.now()
 	check(a.state == "won", "the Gate is cleared", a.state)
-	-- (ONE way out: the owner saw two exits at the end of a Gate. The next Gate is a second answer at the same light)
-	local nxt = light("NextGate")
-	check(nxt ~= nil, "a cleared Gate has a way straight into the next Gate")
-	check(#t.named("ExitGate") == 1 and nxt ~= nil and nxt.ClassName == "ProximityPrompt" and nxt.Parent == light("ExitGate"), "at its one and only EXIT, not a second light", #t.named("ExitGate") .. ", " .. tostring(nxt and nxt.ClassName))
-	check(#t.named("WayOut") == 0 and #a.lights == 1, "and the door they came in by is gone", #t.named("WayOut") .. ", " .. #a.lights)
+	-- (ONE way out: the owner saw two exits at the end of a Gate. The ways on are doors of their own, with a sculpture
+	-- and a board each: two of them since the ways on, tests/ways_on_check. EXIT keeps its ring for itself)
+	local nxt = a.wayDoors and a.wayDoors[1] and a.wayDoors[1].prompt
+	check(a.ways ~= nil and #a.ways == 2 and nxt ~= nil, "a cleared Gate has two ways straight into a next Gate", a.ways and #a.ways)
+	check(#t.named("ExitGate") == 1 and #t.named("WayDoor") == 2 and nxt ~= nil and nxt.ClassName == "ProximityPrompt" and a.nextPrompt.Parent == nil, "its one EXIT is only an EXIT, and they stand beside it", #t.named("ExitGate") .. ", " .. #t.named("WayDoor"))
+	check(#t.named("WayOut") == 0 and #a.lights == 3, "and the door they came in by is gone", #t.named("WayOut") .. ", " .. #a.lights)
 	if nxt then
-		local want = a.nextGate
+		local want = a.ways[1].inc
 		local words = nxt.ActionText .. "\n" .. nxt.ObjectText
 		local pull = G.next.pull(p)
-		check(string.find(words, "Next Gate", 1, true) and string.find(words, "RANK", 1, true) and nxt.KeyboardKeyCode ~= a.exitPrompt.KeyboardKeyCode, "it says what it is, on a key of its own", words)
+		check(string.find(string.upper(words), "RANK", 1, true) and nxt.KeyboardKeyCode ~= a.exitPrompt.KeyboardKeyCode, "it says what it is, on a key of its own", words)
 		local view = G.next.view(p, a)
 		check(view and pull and view.pull == pull, "and the results say what one more brings: " .. tostring(pull), view and view.pull)
 		check(G.next.streak({ clears = { streak = 1 } }) == "2 IN A ROW: +5% CRYSTALS" and G.next.streak(nil) == nil, "a second in a row pays more, and says so")
@@ -146,7 +148,7 @@ Rig.run("next_gate_check", { hunters = if PARTY then { { "Hana", 501, 3, "fighte
 		p.Character:FindFirstChildOfClass("Humanoid").Health = 5
 		hana.life.pending, hana.life.queue = nil, {}
 		since = t.mark()
-		a.nextPrompt.Triggered:Fire(p)
+		nxt.Triggered:Fire(p)
 		wait(1.8)
 		local b = D.of(p)
 		check(b and b ~= a, "one press takes them straight into the next Gate")
@@ -156,7 +158,12 @@ Rig.run("next_gate_check", { hunters = if PARTY then { { "Hana", 501, 3, "fighte
 		print(string.format("  one Gate to the next: %.1f s, 1 press, 0 studs in the city", t.h.now() - ended))
 		-- 3. out by EXIT: where they went in
 		if b and b ~= a then
+			S.HunterLive.oneWay = true -- (as where only one real Gate can be had: one light, at the EXIT's own ring)
 			clear()
+			S.HunterLive.oneWay = nil
+			local one = light("NextGate")
+			check(b.ways == nil and #t.named("WayDoor") == 0 and one ~= nil and b.nextPrompt.Parent ~= nil and one.Parent.Name == "ExitGate" and #b.lights == 1, "only one Gate to be had: one light, at its one and only EXIT", table.concat({ tostring(b.ways), #t.named("WayDoor"), tostring(b.nextPrompt.Parent), tostring(one and one.Parent.Name), #b.lights }, ", "))
+			check(one and string.find(one.ObjectText, "Next Gate", 1, true) ~= nil and one.KeyboardKeyCode ~= b.exitPrompt.KeyboardKeyCode, "and it says what it is", one and one.ObjectText)
 			hana.life.pending, hana.life.queue = nil, {}
 			walkInto(light("ExitGate"))
 			check(D.of(p) == nil, "walking into the EXIT light lets them out, with no key pressed")

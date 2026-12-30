@@ -244,12 +244,12 @@ for i = 1, LIVES do
 	low, high = math.min(low, o.level), math.max(high, o.level)
 	print(string.format("  the longest stretch with nothing new: %.1f min (from minute %.0f); level %d at Gate 25, minute %.0f; %d presses and %d cards to the license", o.gap / 60, at / 60, o.lastLevel, o.last / 60, o.presses, o.cards))
 end
--- the road to 50, and where a new life stands: what this check is for
+-- the road to 60, and where a new life stands: what this check is for
 local bare = ""
-for l = 2, 50 do
+for l = 2, 60 do
 	bare ..= if #Miles.at(l) > 0 then "" else " " .. l
 end
-check(bare == "", "every level from 2 to 50 brings something", bare)
+check(bare == "", "every level from 2 to 60 brings something", bare)
 local WW = pack.wearables.Wearables
 local wrong, pieces = "", 0
 for l, g in Miles.GEAR do
