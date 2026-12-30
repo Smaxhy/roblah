@@ -4120,8 +4120,9 @@ function HunterLive.start(opts: any?)
 								then "Nobody dies on the steppe, you are only set back. Back off: your Health comes back."
 								else "You can die out here, and " .. HunterLive.fallCosts() .. ". Back off: your Health comes back.", { level = "warning", notice = if Notices.fighting() then "fight" else "important", hold = 2.6, title = "LOW HEALTH", key = "lowhp" })
 						end
-					elseif ratio >= LOW_HP + 0.2 then
+					elseif ratio >= LOW_HP + 0.2 and lowWarned then
 						lowWarned = false
+						Notices.finish("lowhp") -- (well again: a warning that still waited for its turn has nothing to say any more)
 					end
 					local rank = ch:GetAttribute("Rank") or 0
 					local cls = ch:GetAttribute("Class")

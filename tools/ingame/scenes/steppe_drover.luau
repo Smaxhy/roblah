@@ -24,6 +24,7 @@ return {
 	seconds = 21, warm = 3, seed = 78, far = 2600,
 	hunter = { first = "Rowan", class = "fighter", gender = "m", age = 27, preset = "perfectS" },
 	place = { setup = function(K)
+		require("./rank_s").quiet(K) -- (an S-rank made on the spot is celebrated first: that is over before we go)
 		local hum = K.me.Character:FindFirstChildOfClass("Humanoid")
 		hum.Health = hum.MaxHealth
 		K.h.admin({ op = "steppe", to = "edge" })

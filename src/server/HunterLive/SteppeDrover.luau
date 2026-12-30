@@ -379,6 +379,7 @@ function SteppeDrover.install(X: any): any
 		end
 		local who = there()
 		m.steppe = Z
+		m.model:SetAttribute("FilmedEnd", true) -- (he falls on camera: client/MonsterAnim lets him stand till client/LastBlow has him)
 		m.onLethal = function(_, q: any, hum: any): boolean
 			return X.fell(q, hum)
 		end
@@ -663,6 +664,7 @@ function SteppeDrover.install(X: any): any
 		local now = os.clock()
 		card.title, card.at = Land.PLACES.edge.name, Kit.v3t(mid)
 		if Z.state == "still" then
+			card.at = if far > N.inner then card.at else nil -- (you stand on it)
 			card.sub = Land.PLACES.edge.line
 			card.objective = if now < Z.ready then "The bell is silent now" else "A bell hangs on the broken rock. Ring it when you are ready"
 			return true
