@@ -76,10 +76,10 @@ M.GEAR = {
 	[22] = { grow = 1, text = "Your weapon grows a level, free." },
 	[23] = { wear = "wr_lucky_cat_pendant", text = "Lucky Cat Pendant: two of the set, so its first bonus is on." },
 	[24] = { brew = true, text = "One more potion for your next Gate." },
-	[26] = { wear = "wr_night_carrier_s_cap", text = "Night Carrier's Cap: it's on your head now." },
+	[26] = { wear = "wr_beekeeper_s_veiled_hat", text = "Beekeeper's Veiled Hat: a lot more Health. First of a set." },
 	[27] = { wear = "wr_stallkeeper_s_jade_ring", text = "Stallkeeper's Jade Ring: the set is whole. Every Gate pays you more." },
 	[28] = { grow = 1, text = "Your weapon grows a level, free." },
-	[29] = { wear = "wr_night_carrier_s_letter_bag", text = "Night Carrier's Letter Bag: it's on your back now." },
+	[29] = { wear = "wr_the_traveling_hive", text = "The Traveling Hive: it's on your back, and it hums. Two of the set." },
 	-- (18 to 55: a C-rank's Gates and a B-rank's first. Four of them the class's own, then the weapon's last star)
 	[31] = { wear = "wr_night_carrier_s_paper_wings", text = "Night Carrier's Paper Wings: small wings on your boots." },
 	[32] = { class = 1, text = "The first piece of your class's own set." },

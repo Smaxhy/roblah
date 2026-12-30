@@ -955,7 +955,7 @@ end
 -- walking into one has them at a level instead (slotLevel). A record says which are open (Progression.clean:
 -- `open`); one from before had them by level (slotWas) and keeps every one.
 Abilities.slotGate = {E=1,R=2,T=4,G=6}
-Abilities.slotLevel = {Q=1,E=5,R=8,T=12,G=16}
+Abilities.slotLevel = {Q=1,E=6,R=10,T=15,G=20}
 Abilities.slotWas = {E=3,R=5,T=8,G=12}
 Abilities.LESSONS = {"E","R","T","G"} -- (in this order)
 local TIER_LEVEL = {1,3,5,8,12,16}

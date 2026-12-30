@@ -46,8 +46,8 @@ do
 	check(old.open.E and old.open.R and old.open.T and not old.open.G, "a record from before keeps every slot its level had")
 	local again = P.clean({ v = 1, xp = P.totalFor(2), open = { E = true, R = true, junk = true } })
 	check(again.open.E and again.open.R and not again.open.T and not again.open.junk, "and an open one stays open, whatever the level")
-	local far = P.clean({ v = 1, xp = P.totalFor(16), open = {} })
-	check(far.open.G and far.open.E, "level 16 without one Gate: all four")
+	local far = P.clean({ v = 1, xp = P.totalFor(20), open = {} })
+	check(far.open.G and far.open.E, "level 20 without one Gate: all four")
 end
 
 local function driver()
@@ -292,9 +292,9 @@ local function driver()
 
 	print("3. levels without the Gates")
 	fresh("assassin")
-	session.profile.Data.hlProg.xp = P.totalFor(4)
-	prog.grant(p, session, P.totalFor(5) - P.totalFor(4) + 1, "kill")
-	check(prog.stateOf(session).open.E and not prog.stateOf(session).open.R, "level 5 without a Gate: the Move slot")
+	session.profile.Data.hlProg.xp = P.totalFor(5)
+	prog.grant(p, session, P.totalFor(6) - P.totalFor(5) + 1, "kill")
+	check(prog.stateOf(session).open.E and not prog.stateOf(session).open.R, "level 6 without a Gate: the Move slot")
 end
 
 Harness.run(driver, h, nil, 20000)

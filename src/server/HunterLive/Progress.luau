@@ -501,6 +501,9 @@ function Progress.install(L: any): any
 		end
 		return true
 	end
+	function P.slotName(slot: string): string
+		return (Slots.SLOT_INFO[slot] or {}).name or slot
+	end
 	-- the slot this Hunter's next Gate opens ("E" .. "G"), or nil
 	function P.slotDue(session: any): string?
 		local st = stateOf(session)
@@ -804,6 +807,9 @@ function Progress.install(L: any): any
 			fought[inc][player] = true
 		end
 	end
+	local function shareOf(session: any): number
+		return XP.share[math.clamp(rankOf(session), 1, 6)] or 1
+	end
 	function P.kill(m: any, life: any)
 		local killer, session = playerOfLife(life)
 		m.felledBy = killer -- (whose last blow it was: HunterLive/Dungeon films it)
@@ -871,7 +877,7 @@ function Progress.install(L: any): any
 			if info.awakened then
 				info.name = Progression.evolvedName(ab.id)
 			end
-			grant(player, session, (XP.cast[ab.slot] or 2) * (if landed then 2 else 1), "cast", { mastery = info })
+			grant(player, session, (XP.cast[ab.slot] or 2) * (if landed then 2 else 1) * shareOf(session), "cast", { mastery = info })
 		end)
 	end
 	function P.crystal(player: Player, session: any, rank: number): number
@@ -887,7 +893,7 @@ function Progress.install(L: any): any
 		local st = stateOf(session)
 		bump(st, "caches")
 		st.shards = math.min(1e7, st.shards + Progression.SHARDS.cache)
-		grant(player, session, XP.cache, "cache")
+		grant(player, session, XP.cache * shareOf(session), "cache")
 		return Progression.SHARDS.cache
 	end
 	function P.help(player: Player, session: any)
@@ -896,7 +902,7 @@ function Progress.install(L: any): any
 		if rankOf(session) <= 0 then
 			bump(st, "civHelped")
 		end
-		grant(player, session, XP.help, "help")
+		grant(player, session, XP.help * shareOf(session), "help")
 	end
 	-- a year older, on the life's own screens (server/init: +1 YEAR). was: the age before it
 	function P.year(player: Player, session: any, was: number)
@@ -914,7 +920,7 @@ function Progress.install(L: any): any
 	end
 	function P.respond(player: Player, session: any)
 		bump(stateOf(session), "responds")
-		grant(player, session, XP.respond, "respond")
+		grant(player, session, XP.respond * shareOf(session), "respond")
 	end
 	function P.down(player: Player)
 		local session = S.sessions[player]

@@ -140,10 +140,15 @@ function NextGate.install(X: any): any
 		return if more > 0 then string.format("%d IN A ROW: +%d%% CRYSTALS", n, math.floor(more * 100 + 0.5)) else nil
 	end
 
-	-- the last line on the light: while every level gives something new, the next one's gift; then the streak
+	-- the last line on the light: a move this Gate opens; while every level gives something new, the next one's
+	-- gift; then the streak
 	function Next.pull(player: any): string?
 		local session = S.sessions[player]
 		local Prog = S.HunterLive and S.HunterLive.progress
+		local slot = session and Prog and Prog.slotDue and Prog.slotDue(session)
+		if slot then
+			return string.format("YOUR %s MOVE OPENS IN HERE", string.upper(Prog.slotName(slot)))
+		end
 		local up = session and Prog and Miles.next((Progression.levelOf(Prog.xpOf(session))))
 		if up and up.level <= T.levels then
 			return string.format("LEVEL %d: %s", up.level, string.upper(string.match(up.text, "^[^:.]+") or up.text))
