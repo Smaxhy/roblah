@@ -783,6 +783,11 @@ function Island.build(B: any, sign: any)
 	end
 	-- a kettledrum somebody carried all the way up here, by the way in: beat it, and what it kept asleep hears you
 	Island.drum(B, V(48, SHORE, -71), 7)
+	-- (the way out of the lake: Rules.STEPS)
+	for k, q in Rules.STEPS do
+		local foot = Rules.BY.kettle.bed - 3
+		B.put("KettleStep", V(q[1], (Rules.STEP + foot) / 2, q[2]), V(9 + hash(k, 8) * 3, Rules.STEP - foot, 9 + hash(k, 9) * 2), BLACKROCK:Lerp(C(96, 60, 52), hash(k, 7) * 0.4), M.Basalt, true, A(0, k * 1.1, 0), { role = "rock_mass" })
+	end
 	-- where he sits, at the back: teeth of rock round the place where the lake is hottest
 	for k = 0, 10 do
 		local a = k / 11 * pi * 2 + 0.2
