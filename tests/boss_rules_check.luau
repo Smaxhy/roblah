@@ -146,7 +146,11 @@ Rig.run("boss_rules_check", { maxSeconds = 30000, hunters = { { "Kai", 911, 6, "
 				dumb[d.family] = true
 			end
 		end
-		check(next(dumb) == nil and BM.styleOf("undead").name == "caster" and BM.styleOf("undead", "hollow_king").name == "tactician", "every family knows how it thinks: a lich isn't a giant", next(dumb))
+		local names = {}
+		for id in dumb do
+			table.insert(names, id)
+		end
+		check(next(dumb) == nil and BM.styleOf("undead").name == "caster" and BM.styleOf("undead", "hollow_king").name == "tactician", "every family knows how it thinks: a lich isn't a giant", table.concat(names, ", "))
 	end
 
 	if part("marks") then

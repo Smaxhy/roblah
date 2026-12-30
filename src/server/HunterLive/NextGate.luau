@@ -9,13 +9,19 @@
 	and one press brings them in beside her while the boss's door is open.
 	The taxi has it too: "The nearest Gate", so nobody has to run across the city for a fight.
 
+	THE WAYS ON. When two real Gates can be had there are two doors beside EXIT, and two cards on the results: each is
+	one of those Gates with something of its own in it, said on its board before anybody goes in (Hunter/WaysOn: what
+	kinds there are, what they pay, which two come up; server/HunterLive/DungeonWays: the doors, and the thing itself).
+	The one that isn't taken closes, if it was opened for this. With one Gate only: one light, plain, as ever.
+
 		local Next = NextGate.install(X)     from GateAccess.live, once the city stands
 			X = { S, G, sim, Map, incidents, walking, lifeOf, access(life, inc) -> acc, danger(inc) -> string, enter(player, inc, mode?) }
-		Next.find(player, from?, post?) -> the Gate, or nil     (post: open one when there is none)
+		Next.find(player, from?, post?, but?) -> the Gate, or nil     (post: open one when there is none; but: never this one)
+		Next.ways(player, inst, first) -> { { inc, way, id, color, posted }, ... } or nil     the two ways on
 		Next.mouth(inc, from?)  -> CFrame     a few steps from it, facing it
-		Next.go(player, inc?)   -> (ok, why?) out of the cleared Gate and into the next
+		Next.go(player, inc?, join?, which?) -> (ok, why?) out of the cleared Gate and into the next (which: 1 or 2)
 		Next.stay(player)       they had said yes, and stay after all
-		Next.view(player, inst) -> { rank, word, lead?, me?, yes, others, gone? }     what that button says
+		Next.view(player, inst) -> { rank, word, lead?, me?, yes, others, gone?, ways? }     what that button says, and the two cards
 		Next.out(player, inc?)  -> boolean    out of a cleared Gate, whole, with the boss's hoard
 		Next.ride(player)       -> { ok, toast | error }     the taxi's
 		Next.rode[player]       the Gate it took them to last
@@ -48,6 +54,8 @@ function NextGate.install(X: any): any
 	local Grade = require(Hunter:WaitForChild("ClearGrade")) :: any
 	local Progression = require(Hunter:WaitForChild("Progression")) :: any
 	local Miles = require(Hunter:WaitForChild("Milestones")) :: any
+	local WaysOn = require(Hunter:WaitForChild("WaysOn")) :: any
+	local Weapons = require(Hunter:WaitForChild("Weapons")) :: any
 
 	local function lifeOf(player: any): any
 		local session = S.sessions[player]
@@ -71,7 +79,7 @@ function NextGate.install(X: any): any
 		local ok, acc = pcall(X.access, life, inc)
 		return ok and type(acc) == "table" and acc.ok == true and acc.route ~= "emergency"
 	end
-	function Next.find(player: any, from: Vector3?, post: boolean?): any
+	function Next.find(player: any, from: Vector3?, post: boolean?, but: any?): any
 		local life = lifeOf(player)
 		if not life or not life.alive then
 			return nil
@@ -87,7 +95,7 @@ function NextGate.install(X: any): any
 		local done = session and session.gatesDone or {}
 		for _, inc in X.incidents do
 			-- (never one they've already cleared, or already answered)
-			if Next.fits(life, inc, rank) and not done[inc.key or ""] and not (inc.responded and inc.responded[player.UserId]) then
+			if inc ~= but and Next.fits(life, inc, rank) and not done[inc.key or ""] and not (inc.responded and inc.responded[player.UserId]) then
 				local s = flat(inc.pos, at) / T.per + (rank - (inc.readRank or 1))
 				if s < score then
 					best, score = inc, s
@@ -105,7 +113,74 @@ function NextGate.install(X: any): any
 		if not site then
 			return nil
 		end
-		return S.HunterLive.spawn({ site = site, rank = math.min(rank, Pacing.postedRank(pacer, rank)), kind = "gate", posted = true })
+		return S.HunterLive.spawn({ site = site, rank = if but then math.min(rank, pacer.cfg.posted.top) else math.min(rank, Pacing.postedRank(pacer, rank)), kind = "gate", posted = true })
+	end
+	-- what this Hunter could do with now (Hunter/WaysOn.NEED: those ways come more often)
+	local function needs(player: any, life: any, rank: number, inst: any): any
+		local out: any = {}
+		pcall(function()
+			local base, stars = Weapons.parse(life.gear and life.gear.weapon)
+			local w = base and Weapons.byId[base]
+			out.weapon = w == nil or w.grade < rank or (stars or 1) < 2
+		end)
+		pcall(function()
+			local mats = life.mats or {}
+			out.crystals = (tonumber(mats.crystals) or 0) < 15 * rank
+			out.parts = (tonumber(mats.parts and mats.parts.ingot) or 0) < 2
+		end)
+		pcall(function()
+			local api = S.Content and S.Content.opening
+			local up = api and api.rankUp and api.rankUp(X.sim, life)
+			out.rank = up ~= nil and (tonumber(up.progress) or 0) >= 0.55
+		end)
+		local rec = inst.recs and inst.recs[player]
+		out.rest = rec ~= nil and (tonumber(rec.downs) or 0) > 0 or (tonumber(type(life.clears) == "table" and life.clears.streak) or 0) <= 1 and (tonumber(life.flags.raidWins) or 0) > 1
+		return out
+	end
+	function Next.ways(player: any, inst: any, first: any): any
+		local D = S.HunterLive.dungeons
+		local W, life = D.ways, lifeOf(player)
+		if not W or not life or S.HunterLive.oneWay then
+			return nil
+		end
+		local session = S.sessions[player]
+		local second = Next.find(player, session.gateSpot and session.gateSpot.Position, true, first)
+		if not second or second == first then
+			return nil
+		end
+		local gw = S.Engine.HunterWorld.state(life)
+		gw.ways = if type(gw.ways) == "table" then gw.ways else {}
+		local book = gw.ways
+		book.seen = if type(book.seen) == "table" then book.seen else {}
+		local rank = math.min(first.readRank or 1, second.readRank or 1)
+		local people = W.people(X.sim, life)
+		local ids = if S.HunterLive.forceWays then S.HunterLive.forceWays else WaysOn.pair({
+			rank = rank, rival = people.rival, known = people.known, owed = people.owed, need = needs(player, life, rank, inst),
+			seen = book.seen, last = book.last, was = inst.way and inst.way.id or book.was,
+		}, Random.new())
+		if not ids[1] or not ids[2] then
+			return nil
+		end
+		book.last = { ids[1], ids[2] }
+		local out = {}
+		for k, inc in { first, second } do
+			local id = ids[k]
+			out[k] = { inc = inc, id = id, way = W.make(X.sim, life, id, people), color = WaysOn.DEFS[id].color, posted = inc.posted and os.clock() - (inc.t0 or 0) < 3 or nil } -- (posted: opened for this, a moment ago)
+			for key, v in Next.wayWords(player, out[k]) do
+				out[k][key] = v
+			end
+		end
+		return out
+	end
+	-- a way's board, as this Hunter reads it (the weapon on it is one of their own class)
+	function Next.wayWords(player: any, o: any): any
+		local W, life = S.HunterLive.dungeons.ways, lifeOf(player)
+		local name, line = WaysOn.words(o.id, o.way.who and o.way.who.name)
+		local risk = table.find(WaysOn.DANGER, X.danger(o.inc)) or 1
+		return {
+			name = name, line = line, rank = LETTERS[math.clamp(o.inc.readRank or 1, 1, 6)], word = WaysOn.DANGER[WaysOn.danger(risk, o.id)],
+			risk = WaysOn.danger(risk, o.id), pay = W.payWords(o.id, o.inc.readRank or 1, life),
+		}
 	end
 	-- (on ground somebody stands on: where they stood to go in, else the pavement nearest it, on its
 	-- own level; a rooftop's or a park's has none near, and it's a few steps off, on the Gate's ground)
@@ -215,6 +290,18 @@ function NextGate.install(X: any): any
 			rank = LETTERS[math.clamp(inc.readRank or 1, 1, 6)], word = X.danger(inc),
 			lead = if lead ~= player then nameOf(lead) else nil, me = onward[player] or nil,
 			yes = yes, others = others, gone = if gone then nameOf(gone) else nil,
+			ways = (function()
+				if not inst.ways then
+					return nil
+				end
+				local list = {}
+				for k, o in inst.ways do
+					local w = Next.wayWords(player, o)
+					w.id, w.color, w.fee = o.id, o.color, o.inc.ownerShort and ("held by " .. o.inc.ownerShort) or nil
+					list[k] = w
+				end
+				return list
+			end)(),
 		}
 	end
 	function Next.stay(player: any)
@@ -228,7 +315,7 @@ function NextGate.install(X: any): any
 	-- a press on the light, or on the plate -> did it take them, or why not (and whether that is their yes, waiting
 	-- for the leader's). The leader's takes whoever said yes.
 	-- join: they pressed JOIN MINA, and nothing else will do.
-	function Next.go(player: any, inc: any?, join: boolean?): (boolean, string?, boolean?)
+	function Next.go(player: any, inc: any?, join: boolean?, which: number?): (boolean, string?, boolean?)
 		local D = S.HunterLive.dungeons
 		local inst = D and D.of(player)
 		local life = lifeOf(player)
@@ -267,10 +354,13 @@ function NextGate.install(X: any): any
 			end
 			return false, string.format("You're in. %s leads: you go when they press it.", nameOf(lead)), true
 		end
+		-- (which way: the first, if nobody said)
+		local o = inst.ways and (inst.ways[which or 1] or inst.ways[1])
+		inc = if o then o.inc else inc
 		local rank = S.Engine.HunterWorld.playerRank(X.sim, life) or 1
 		if not Next.fits(life, inc, rank) then
 			local session = S.sessions[player]
-			inc = Next.find(player, session.gateSpot and session.gateSpot.Position, true)
+			inc = Next.find(player, session.gateSpot and session.gateSpot.Position, true, o and inst.ways[if which == 2 then 1 else 2].inc)
 		end
 		if not inc then
 			return false, "No Gate is open for you right now. One will be soon."
@@ -283,6 +373,25 @@ function NextGate.install(X: any): any
 		end
 		if not out(player, inc) then
 			return false, "Not from here."
+		end
+		if o then
+			-- (what it was picked for goes in with them: Dungeon.create takes it, once. The other one closes behind
+			-- them if it was opened for this, with nobody at it)
+			local way = table.clone(o.way)
+			way.key = inc.key
+			S.sessions[player].wayOn = way
+			pcall(function()
+				local book = S.Engine.HunterWorld.state(life).ways
+				book.was = o.id
+				book.seen[o.id] = (tonumber(book.seen[o.id]) or 0) + 1
+			end)
+			for _, other in inst.ways do
+				local g = other.inc
+				if other ~= o and other.posted and g ~= inc and not g.closing and not g.inside and next(g.responded or {}) == nil then
+					g.closing, g.resolved = true, true
+					g.closeAt = os.clock() - g.t0 + 8
+				end
+			end
 		end
 		-- (a guild holds it and takes a fee: alone, its card says so first)
 		X.enter(player, inc, if #with == 0 and X.access(life, inc).route == "paid" then nil else "solo")

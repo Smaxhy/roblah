@@ -3383,12 +3383,19 @@ function DungeonBuilder.plan(info: any): { any }
 		return if #opts > 0 then opts[math.floor(rand(1, #opts + 0.999))] else nil
 	end
 	local crisis = info.mode == "crisis"
+	-- (what the way on said is in there comes first: a hall on no map, somebody in a cage. HunterLive/DungeonWays)
+	if info.event then
+		local p = freeAt(math.min(n, math.max(2, math.ceil(n / 2))), if n > 2 and info.event == "rescue" then n - 1 else n) or freeAt(2, n)
+		if p then
+			rooms[p].event = info.event
+		end
+	end
 	-- a quiet room before the boss (likelier the higher the rank, always at S; High-Danger: only at S)
 	if rank >= 3 and rand() < (if crisis then ({ 0, 0, 0, 0, 0, 1 }) else ({ 0, 0, 0.45, 0.55, 0.7, 1 }))[rank] and not rooms[n].mid then
 		rooms[n].event = "rest"
 	end
 	-- a vault, now and then (after a mid-boss if there is one; not in a life's first Gate)
-	if not info.first and rand() < 0.3 + 0.06 * rank then
+	if not info.first and info.event ~= "vault" and rand() < 0.3 + 0.06 * rank then
 		local after = if #mids > 0 then math.clamp(mids[1] + 1, 2, n) else math.floor(n / 2) + 1
 		local p = freeAt(after, n)
 		if p then
@@ -3396,7 +3403,7 @@ function DungeonBuilder.plan(info: any): { any }
 		end
 	end
 	-- a Hunter in a cage, sometimes (D and up)
-	if rank >= 2 and rand() < 0.3 then
+	if rank >= 2 and info.event ~= "rescue" and rand() < 0.3 then
 		local p = freeAt(2, n - 1)
 		if p then
 			rooms[p].event = "rescue"
