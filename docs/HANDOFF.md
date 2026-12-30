@@ -1596,6 +1596,21 @@ done twice; the account remembers (`stringsKnown`).
 (stops, reactions, ways out, camera, sound, skills in strings), `tests/blow_steer_check`,
 `tests/weapon_sweep_check` (`-- --all` for every weapon: arcs, leftovers, wrong places, white).
 
+### Nothing a move makes may hide you (30 December)
+
+- What a move lets stand (a wall of ice, a dome, a pillar) is seen through where it stands between the lens and you, a
+  friend's also between the lens and your target: `PlayFx.VEIL`, measured by `MonsterAnim.between`.
+- A stroke of light is never broader than a share of its distance to the lens: `FxPieces.NEAR` (a friend's 0.16, your
+  own 0.5; a filmed scene is left as it was made).
+- A piece is lit once. `FxFigure.dress` takes off a light the piece already has before it puts one on.
+- `tests/effect_veil_check` checks all of it. To see a fight as a player does: `tools/ingame` (README there).
+
+### Packed text and the place file
+
+The place file keeps each script in a CDATA block, and the three characters `]`, `]`, `>` in a row end that block:
+Studio then can't open the game at all. Packed shapes are where they turn up. Write `]\093>` instead.
+`tests/project_check` looks for it in every source file, and `tools/package.sh` reads the finished file as XML.
+
 ## 16. The world pass: light, the mountains, the city and the dungeons' pieces
 
 ### One place decides the light
