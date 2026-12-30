@@ -79,11 +79,38 @@ for class, dungeon in KIND do
 		timeline = fight("boss", REACH[class] + 4, 16, { "Q", "E", "R", "T", "G" }),
 	}
 end
+-- beside the nearest of them: the menu starts what goes on, this walks the Hunter there at once
+local function goNear(K: any, far: number, boss: boolean?)
+	local V3 = K.h.roblox.Vector3
+	local best, bd = nil, math.huge
+	local r = K.body()
+	for _, m in K.HL.npcs.monsters do
+		pcall(function()
+			local p = m.model.PrimaryPart.CFrame.Position
+			local d = (p - r.CFrame.Position).Magnitude - (if m.boss or m.worldBoss or m.raidBoss then 1e6 else 0)
+			if m.hum.Health > 0 and d < bd and (not boss or m.boss or m.worldBoss or m.raidBoss) then
+				best, bd = p, d
+			end
+		end)
+	end
+	if not best then
+		print("  nobody to go to")
+		return
+	end
+	local from = best - V3.new(0, 0, -far)
+	local hit = K.h.Loader.globals.TestRaycast(from + V3.new(0, 40, 0), V3.new(0, -90, 0), nil)
+	local at = if hit then hit.Position + V3.new(0, 3, 0) else from
+	local CF = K.h.roblox.CFrame
+	K.me.Character:PivotTo(CF.new(at) * CF.Angles(0, math.atan2(at.X - best.X, at.Z - best.Z), 0)) -- (facing it)
+	K.h.wait(0.6)
+end
 -- a Red Gate's forest
 O.red_gate = {
 	seconds = 14, seed = 9,
 	hunter = { first = "Juno", class = "ranger", preset = "typicalB", gender = "f", age = 23 },
-	place = { gate = { rank = 4, kind = "red" } },
+	place = { gate = { rank = 4, kind = "red" }, setup = function(K: any)
+		goNear(K, 30)
+	end },
 	camera = { zoom = 16, pitch = -10 },
 	timeline = fight("foe", REACH.ranger, 14, { "Q", "E", "R", "T" }),
 }
@@ -116,31 +143,6 @@ O.down = {
 		{ t = 10, cast = "Q" },
 	},
 }
--- beside the nearest of them: the menu starts what goes on, this walks the Hunter there at once
-local function goNear(K: any, far: number, boss: boolean?)
-	local V3 = K.h.roblox.Vector3
-	local best, bd = nil, math.huge
-	local r = K.body()
-	for _, m in K.HL.npcs.monsters do
-		pcall(function()
-			local p = m.model.PrimaryPart.CFrame.Position
-			local d = (p - r.CFrame.Position).Magnitude - (if m.boss or m.worldBoss or m.raidBoss then 1e6 else 0)
-			if m.hum.Health > 0 and d < bd and (not boss or m.boss or m.worldBoss or m.raidBoss) then
-				best, bd = p, d
-			end
-		end)
-	end
-	if not best then
-		print("  nobody to go to")
-		return
-	end
-	local from = best - V3.new(0, 0, -far)
-	local hit = K.h.Loader.globals.TestRaycast(from + V3.new(0, 40, 0), V3.new(0, -90, 0), nil)
-	local at = if hit then hit.Position + V3.new(0, 3, 0) else from
-	local CF = K.h.roblox.CFrame
-	K.me.Character:PivotTo(CF.new(at) * CF.Angles(0, math.atan2(at.X - best.X, at.Z - best.Z), 0)) -- (facing it)
-	K.h.wait(0.6)
-end
 -- a Gate breaks in the street, by day
 O.street = {
 	seconds = 14, seed = 17, warm = 2,
@@ -172,6 +174,10 @@ O.isle_boss = {
 		end
 		K.h.wait(2)
 		goNear(K, 34, true)
+		-- (she is a crew's fight: this one stands for eight, so that they last as long as the film)
+		local hum = K.me.Character:FindFirstChildOfClass("Humanoid")
+		hum.MaxHealth *= 5
+		hum.Health = hum.MaxHealth
 	end },
 	camera = { zoom = 20, pitch = -9 },
 	timeline = fight("boss", 9, 14, { "Q", "E", "R", "T", "G" }),

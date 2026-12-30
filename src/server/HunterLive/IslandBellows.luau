@@ -27,6 +27,7 @@
 		W.step(now, fight) -> bool      with every step of the fight (true: IslandOps' own dance stays out of it)
 		W.phase(now, fight), W.take(fight) -> share, W.dying(now, fight) -> bool
 		W.freeze(seconds)               cold on the crater (IslandLast, casks): the lava is rock for so long
+		W.back(player) -> bool          back into the fight, onto a stone that stands high
 		W.hold(dt), W.view(player, v) -> bool, W.clear(), W.off()
 	Told on the island's own model for client/LavaGauge and client/LavaKettle, and on his for client/LavaAnim: Breath,
 	BreathT0, BreathFor; HotSlabs "2,5" (pillars, LavaRules.HEXES); Valves "x y z done|..."; Together "x y z r at".
@@ -425,6 +426,24 @@ function Bellows.install(c: any, A: any, h: any): any
 			local at = run.origin + V(q.x + (i % 3 - 1) * 5, place(k) + 3.2, q.z + (i // 3 % 3 - 1) * 5)
 			c.R.lead(p, at, W.m.model.PrimaryPart.CFrame.Position)
 		end
+	end
+	-- somebody he had put out comes back in: onto a stone that stands out of the lake (up there the shore is under it)
+	function W.back(p: any): boolean
+		if W.state ~= "fight" or not floor then
+			return false
+		end
+		local pick, best = nil, -1
+		for k, q in Rules.HEXES do
+			local at = place(k)
+			if at > H.under + 5 and q.kind ~= "bridge" and not W.gone[k] and not W.hot[k] then
+				-- (a high one first; of those the one farthest from him)
+				local far = Kit.flat(run.origin + V(q.x, at, q.z), W.m.model.PrimaryPart.CFrame.Position) + (if W.high[k] then 500 else 0)
+				if far > best then
+					pick, best = k, far
+				end
+			end
+		end
+		return pick ~= nil and c.R.lead(p, floor.at(pick) + V(0, 3.2, 0), W.m.model.PrimaryPart.CFrame.Position) == true
 	end
 	local function guard(m: any)
 		-- what gets through to him, and when it is enough for one breath

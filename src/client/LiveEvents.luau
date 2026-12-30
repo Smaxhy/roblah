@@ -626,6 +626,10 @@ function LiveEvents.oneCard(here: Vector3?)
 		if st.compact and #words > 18 and type(v.boss) == "table" and v.boss.name then
 			words = tostring(v.boss.name) -- (a phone's line has room for a colossus's name, not for its title too)
 		end
+		-- ("SALTWIND: THE GLASS SWARM" and how far it is don't both fit: the place's name, never half a word)
+		if #words > 20 and (left ~= "" or way and not st.compact) then
+			words = string.match(words, "^([^:]+):") or words
+		end
 		local text = words .. (if more > 0 and not st.open then string.format(' <font color="#%s">+%d</font>', C.sub:ToHex(), more) else "")
 		st.line.set(text, (if way and not st.compact then way .. "  " else "") .. left, c.color)
 	else

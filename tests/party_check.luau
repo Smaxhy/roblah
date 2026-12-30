@@ -99,6 +99,14 @@ for _, cls in { "TextButton", "ImageButton" } do
 		end)
 	end
 end
+-- (what a main button's plate listens to)
+for _, m in { "GetPropertyChangedSignal", "GetAttributeChangedSignal" } do
+	roblox.implementMethod("TextButton", m, function()
+		return { Connect = function()
+			return { Disconnect = function() end }
+		end }
+	end)
+end
 local function press(btn: any): number
 	local n = 0
 	for _, h in buttonHandlers[btn:GetAttribute("_h") or ""] or {} do

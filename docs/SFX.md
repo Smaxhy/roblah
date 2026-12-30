@@ -1383,3 +1383,30 @@ Generated from the bank and the Creator Store (name, creator and length in secon
 - **A card that matters** (`client/UI/SpecialCard`): one short breath as its light comes, a different one
   for each kind: `UiSounds` `cardStory`, `cardTurn`, `cardFamily`, `cardLoss` (one low bell), `cardWonder`,
   `cardCrown`. Sounds the game already had. The same card put back is silent. `tests/special_card_check`.
+
+## Cutscenes (`client/SceneSfx`)
+
+Every scene of `client/Cinematics` goes through one sound layer, so none of them can be silent:
+
+1. **A floor.** One or two ambience beds under the whole scene. A boss brings its monster family's
+   (`FLOOR`), a Gate, a rank-up, an island film or the Measure its own place (`PLACE`, `KIND`, `FILM`,
+   `COMES_WITH`). They swell into the main moment, sink under the name and go with the scene. The place you
+   stand in steps back meanwhile (`AmbientSfx.duck`).
+2. **A rise.** The music dips 0.3 s before it and is back on it. A scene says when its main moment is (`P.hit = seconds`), and a recording is entered so that
+   its last instant lands there. `P.rise = { sound, volume, pitch }` picks another one.
+3. **A weight.** The name on the screen lands with a hit that is heavier the higher the rank. A banner or a
+   quiet name gets a low bell, and only where the scene says nothing itself.
+4. **What is drawn is heard.** `CombatFx`, `Stage:fx` and the scenes' `K.fx` tell it what they draw
+   (`DRAWN`: rings, dust, flashes, cracks, sparks). It stays quiet if the scene has just played its own.
+5. **The lens.** A fast flight of the camera has air in it.
+
+A skip takes all of it along. A scene's own sounds (`api.sound`) always go first.
+
+Nothing can be heard offline, so the test writes down what is played beside what is seen (cuts, bursts,
+flashes, names) and fails on a big moment without a sound, on silence, on too many voices and on anything
+left over:
+
+```
+lune run tests/scene_sound_check [long] [ways|changes|last|you|gates|big] [name]
+EAR=1 lune run tests/<any test that plays scenes>     (EAR=long: every sound and its time)
+```
