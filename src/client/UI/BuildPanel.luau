@@ -184,11 +184,11 @@ function BuildPanel.page(parent: Instance, o: any): any
 		-- the stats
 		for _, s in v.stats or {} do
 			local f = card("Stat_" .. s.id)
-			local head = new("Frame", { Name = "Head", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 36), LayoutOrder = 1, ZIndex = Z + 2, Parent = f })
+			local head = new("Frame", { Name = "Head", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, if narrow then 44 else 36), LayoutOrder = 1, ZIndex = Z + 2, Parent = f })
 			local x = 0
 			if s.letter then
 				local m = letterMark(head, s.letter, Z + 3)
-				m.Position = UDim2.fromOffset(0, 7)
+				m.Position = UDim2.fromOffset(0, if narrow then 11 else 7)
 				x = 32
 			end
 			local canAdd = left > 0 and (s.points or 0) < (p.cap or 0)
@@ -196,7 +196,7 @@ function BuildPanel.page(parent: Instance, o: any): any
 			new("TextLabel", { Name = "Value", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, if canAdd then -118 else 0, 0, 0), Size = UDim2.new(0, 60, 1, 0), Text = tostring(s.value), FontFace = F.title, TextSize = 22, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = Z + 3, Parent = head })
 			if canAdd then
 				for i, n in { 1, 5 } do
-					Kit.button({ name = (if n == 1 then "Add_" else "Add5_") .. s.id, text = "+" .. n, style = if n == 1 then "primary" else "secondary", size = UDim2.fromOffset(50, 36), position = UDim2.new(1, if i == 1 then -56 else 0, 0, 0), anchor = Vector2.new(1, 0), textSize = 14, zIndex = Z + 3, parent = head, onClick = function()
+					Kit.button({ name = (if n == 1 then "Add_" else "Add5_") .. s.id, text = "+" .. n, style = if n == 1 then "primary" else "secondary", size = UDim2.fromOffset(50, if narrow then 44 else 36), position = UDim2.new(1, if i == 1 then -56 else 0, 0, 0), anchor = Vector2.new(1, 0), textSize = 14, zIndex = Z + 3, parent = head, onClick = function()
 						ask("hwBuildSpend", { stat = s.id, n = n })
 					end })
 				end
@@ -262,7 +262,7 @@ function BuildPanel.page(parent: Instance, o: any): any
 			end
 			line(f, "Bonus", "Complete: " .. b.bonus .. ".", 20, C.text)
 			if b.done and not b.on then
-				Kit.button({ name = "Pick_" .. b.id, text = "Use this one", style = "primary", size = UDim2.fromOffset(150, 38), order = 21, textSize = 14, zIndex = Z + 3, parent = f, onClick = function()
+				Kit.button({ name = "Pick_" .. b.id, text = "Use this one", style = "primary", size = UDim2.fromOffset(150, if narrow then 44 else 38), order = 21, textSize = 14, zIndex = Z + 3, parent = f, onClick = function()
 					ask("hwBuildPick", { id = b.id })
 				end })
 			end

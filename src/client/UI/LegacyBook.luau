@@ -354,10 +354,10 @@ function LegacyBook.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 				collectionPage()
 				return
 			end
-			local backRow = new("Frame", { Name = "Back", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 34), LayoutOrder = nextOrder(), Parent = body }, {
+			local backRow = new("Frame", { Name = "Back", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, Kit.thumb()), LayoutOrder = nextOrder(), Parent = body }, {
 				new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, SortOrder = Enum.SortOrder.LayoutOrder }),
 			})
-			Kit.button({ name = "BackToBook", text = "ALL SECTIONS", plain = true, textSize = 13, size = UDim2.fromOffset(140, 36), zIndex = 4, parent = backRow, onClick = function()
+			Kit.button({ name = "BackToBook", text = "ALL SECTIONS", plain = true, textSize = 13, size = UDim2.fromOffset(140, Kit.thumb()), zIndex = 4, parent = backRow, onClick = function()
 				section = nil
 				render()
 			end })

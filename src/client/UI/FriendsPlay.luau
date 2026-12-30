@@ -115,7 +115,7 @@ function FriendsPlay.open(gui: Instance, call: any, opts: any): any
 			for _, f in close do
 				local name = f.name or me.names[f.userId] or "A friend"
 				local r = Kit.row({ parent = list, name = "Here_" .. f.userId, order = at(), height = 60, icon = Kit.who({ name = name, id = f.userId, size = 40, ring = Theme.tint.gold }), title = name, sub = f.note, value = " ", valueWidth = 88 })
-				Kit.button({ name = "Go", text = "Go", style = "primary", size = UDim2.fromOffset(88, 42), position = UDim2.new(1, -10, 0.5, 0), anchor = Vector2.new(1, 0.5), zIndex = z + 2, parent = r, onClick = function()
+				Kit.button({ name = "Go", text = "Go", style = "primary", size = UDim2.fromOffset(88, 44), position = UDim2.new(1, -10, 0.5, 0), anchor = Vector2.new(1, 0.5), zIndex = z + 2, parent = r, onClick = function()
 					if me.busy then
 						return
 					end
