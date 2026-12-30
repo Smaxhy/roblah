@@ -583,7 +583,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 				local other = at(board.columns[if b == 1 then 2 else b - 1], 0)
 				local room = math.min(118, math.floor(math.abs(x - other)) - 6)
 				local col = TYPE_COLOR[br.role] or C.mana
-				local tag = make("TextLabel", { Name = "Branch_" .. b, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(room, if narrow then 34 else 40), BackgroundColor3 = C.panelHi, BackgroundTransparency = 0.1, RichText = true, Text = if narrow then string.upper(br.name) else string.format("<b>%s</b>\n%s", string.upper(br.name), string.lower(TYPE_WORD[br.role] or "")), TextColor3 = col:Lerp(WHITE, 0.35), FontFace = if narrow then F.display else F.uiBold, TextSize = if narrow then 20 else 14, ZIndex = Z + 5 }, canvas)
+				local tag = make("TextLabel", { Name = "Branch_" .. b, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(room, if narrow then 34 else 40), BackgroundColor3 = C.panelHi, BackgroundTransparency = 0.1, RichText = true, Text = if narrow then string.upper(br.name) else string.format("<b>%s</b>\n%s", string.upper(br.name), string.lower(TYPE_WORD[br.role] or "")), TextColor3 = col:Lerp(WHITE, 0.35), FontFace = if narrow then F.display else F.uiBold, TextSize = if narrow then 22 else 14, ZIndex = Z + 5 }, canvas)
 				Kit.corner(tag, 6)
 				Kit.stroke(tag, col, 1, 0.4)
 			end
@@ -592,7 +592,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 				if n.crown and n.board == ctx.sub then
 					local x, y = at(board.x - board.w / 2 - 2.6, n.y - 2.9)
 					local open = n.upTier <= held
-					local tag = make("TextLabel", { Name = "Tier_" .. n.upTier, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(120, if narrow then 34 else 44), BackgroundColor3 = C.panelHi, BackgroundTransparency = 0.1, RichText = true, Text = if narrow then (TIER_MARK[n.upTier] or "") .. (if open then "" else " TRIAL") else string.format("<b>%s</b>\n%s", TIER_MARK[n.upTier] or "", if open then "open" else "after its trial"), TextColor3 = if open then C.accentHi else C.sub, FontFace = if narrow then F.display else F.uiBold, TextSize = if narrow then 20 else 14, TextWrapped = true, ZIndex = Z + 5 }, canvas)
+					local tag = make("TextLabel", { Name = "Tier_" .. n.upTier, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(120, if narrow then 34 else 44), BackgroundColor3 = C.panelHi, BackgroundTransparency = 0.1, RichText = true, Text = if narrow then (TIER_MARK[n.upTier] or "") .. (if open then "" else " TRIAL") else string.format("<b>%s</b>\n%s", TIER_MARK[n.upTier] or "", if open then "open" else "after its trial"), TextColor3 = if open then C.accentHi else C.sub, FontFace = if narrow then F.display else F.uiBold, TextSize = if narrow then 22 else 14, TextWrapped = true, ZIndex = Z + 5 }, canvas)
 					Kit.corner(tag, 6)
 					Kit.stroke(tag, C.mana, 1, if open then 0.2 else 0.6)
 				end
