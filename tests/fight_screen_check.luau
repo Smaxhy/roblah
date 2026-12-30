@@ -638,7 +638,7 @@ local function body()
 			end
 			hud:say({ who = "", line = "5 in a row! You run faster while it lasts.", minor = true })
 			pass(0.2)
-			local LEADER = "Their leader is down. The rest lose heart: they take more, and fewer come at once. Look for the crown."
+			local LEADER = "Their leader is down: now the rest take more damage. Look for the crown."
 			hud:say({ who = "", line = LEADER, tone = "good" })
 			pass(0.2)
 			check(now() == LEADER, "a small word gives way to one that matters", now())
@@ -652,6 +652,13 @@ local function body()
 			check(string.find(now(), "draw at once", 1, true) ~= nil, "then the newest of what waited, for that is what to do now", now())
 			pass(2.4)
 			check(now() == "" or string.find(now(), "draw at once", 1, true) ~= nil, "and what is over by then is not said late", now())
+			hud:hush()
+			hud:say({ who = "", line = "A raised shield takes half of a light blow. Use a heavy one, or hit it from behind.", tone = "info" })
+			for _ = 1, 12 do
+				hud:hit(1)
+				pass(0.2)
+			end
+			check(string.find(now(), "raised shield", 1, true) ~= nil, "a lesson said once in a life stays through the blows", now())
 			hud:hush()
 			hud:say({ who = "Mina", line = "Did you hear that?" })
 			hud:say({ who = "Tobin", line = "Behind the wall. Two of them." })

@@ -2669,8 +2669,10 @@ function CombatHud:speak(d: any)
 	who.Visible = (d.who or "") ~= ""
 	local line = label({ Name = "Line", Text = tostring(d.line or ""), Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, FontFace = F.uiMedium, TextSize = if self.wide then 17 else 14, TextColor3 = WHITE, TextStrokeTransparency = 0.6, LayoutOrder = 2, ZIndex = 16, Parent = f })
 	local hold = math.clamp(#tostring(d.line or "") / 18, 2.2, 6)
-	self.spoken = { frame = f, who = who, line = line, age = 0, hold = hold, at = f.Position, anchor = f.AnchorPoint, over = hang.X == 0, info = tone == "info", text = tostring(d.line or ""),
-		read = if d.minor then 0 elseif tone == "info" then 1.2 else math.clamp(0.5 + #tostring(d.line or "") / 32, 1.2, 2.6) }
+	self.spoken = { frame = f, who = who, line = line, age = 0, hold = hold, at = f.Position, anchor = f.AnchorPoint, over = hang.X == 0, info = tone == "info" and (d.who or "") ~= "", text = tostring(d.line or ""),
+		-- (nobody's words in a quiet tone are a lesson, said once in a life and in the middle of a fight: they were gone
+		-- with the next blow)
+		read = if d.minor then 0 elseif tone ~= "info" then math.clamp(0.5 + #tostring(d.line or "") / 32, 1.2, 2.6) elseif (d.who or "") ~= "" then 1.2 else math.clamp(0.6 + #tostring(d.line or "") / 26, 1.8, 3.8) }
 	self:placeSaid()
 end
 function CombatHud:cardsUp(): boolean
