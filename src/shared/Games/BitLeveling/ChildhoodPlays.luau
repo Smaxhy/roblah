@@ -86,17 +86,21 @@ P.street = {
 		sky = "morning",
 		says = "{pal} says the floor is lava. {pal} is never wrong about this.",
 		street = {
-			seed = 29, length = 100, looks = { "brick", "shops", "apartment" }, heights = { 20, 34 }, lamps = { 40, 84 },
+			seed = 29, length = 140, looks = { "brick", "shops", "apartment" }, heights = { 20, 34 }, lamps = { 40, 84, 124 },
 			things = {
-				{ "door", x = -1, s = 12, color = { 200, 120, 50 } }, { "tree", x = -18, s = 32, k = 1.3 }, { "tree", x = 18, s = 60, k = 1.4 }, { "planter", x = -19, s = 58 }, { "flags", s = 34, y = 15 }, { "flags", s = 78, y = 15 },
-				{ "steps", list = { { -3, 24, 2.2, 7, 6 }, { 3, 34, 2.6, 7, 6 }, { -3, 44, 3.2, 7, 6 }, { 4, 54, 3.8, 7, 6 }, { -3, 64.5, 3.2, 7, 6 }, { 2, 75, 2.6, 7, 6 }, { 0, 88, 2.2, 13, 7 } } },
-				{ "car", x = 9.4, s = 16, yaw = 180, style = "sedan", color = { 90, 140, 190 } }, { "bench", x = 19, s = 84 },
+				{ "door", x = -1, s = 12, color = { 200, 120, 50 } }, { "tree", x = -18, s = 32, k = 1.3 }, { "tree", x = 18, s = 60, k = 1.4 }, { "planter", x = -19, s = 58 }, { "tree", x = -18, s = 96, k = 1.2 }, { "flags", s = 34, y = 15 }, { "flags", s = 78, y = 15 }, { "flags", s = 118, y = 15 },
+				-- (the last two: where {pal} stops, and the last rock)
+				{ "steps", list = {
+					{ -3, 24, 2.2, 7, 6 }, { 3, 34, 2.6, 7, 6 }, { -3, 44, 3.2, 7, 6 }, { 4, 54, 3.8, 7, 6 }, { -2, 64, 3.2, 6, 6 }, { -7, 73.5, 2.6, 6, 6 }, { 0, 82, 3.2, 6, 6 },
+					{ 6, 91, 3.8, 6, 6 }, { -3, 101, 3.2, 7, 6 }, { 2, 112, 2.6, 7, 6 }, { 0, 125, 2.2, 13, 7 },
+				} },
+				{ "car", x = 9.4, s = 16, yaw = 180, style = "sedan", color = { 90, 140, 190 } }, { "bench", x = 19, s = 122 },
 			},
 		},
 		start = { -3, 12 },
 		people = { a = { role = "pal" }, b = { role = "kin", name = "Mom", look = { preset = "office", figure = "feminine", beard = "none", headwear = "none", extra = "none", marks = "none" }, slow = true } },
-		spots = { a = { -3, 64.5, 3.2 }, b = { 0, 88, 2.2 }, first = { -3, 24, 2.2 } },
-		marks = { a = { -3, 64.5, 6, 4 }, b = { 0, 88, 8 } },
+		spots = { a = { -3, 101, 3.2 }, b = { 0, 125, 2.2 }, first = { -3, 24, 2.2 } },
+		marks = { a = { -3, 101, 6, 4 }, b = { 0, 125, 8 } },
 		ends = { { "a" }, {} },
 		hops = {},
 		words = {
