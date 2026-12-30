@@ -20,6 +20,7 @@ The hourly event the owner asked for on Dec 25. This is the plan it was built fr
 - Whoever goes down in it is carried out by the medics and stands at the edge of the fight again, whole, 4 seconds later (7, 10, at most 13 the next times). It is never the end of a life: it comes to everybody's own street, and it is hard on purpose.
 - The Monarch has the crowd's own rank for one or two Hunters, one rank above it from three on.
 - How long it takes (`tests/invasion_play_check`, quick Hunters who miss nothing): about 7 minutes for one Hunter, about the same for a full server. A real crowd needs longer.
+- How dangerous the Monarch is (Dec 30, "more stronger and destructive"): see "Its strength" and "What it breaks" below.
 - Admins can start it, jump to any part and stop it from the mod menu.
 
 ## States
@@ -41,6 +42,7 @@ All new files are in folders of their own. The parts that exist are used as they
 | `Waves.luau` | The sky Gates and what drops out of them (`Npcs.spawnMonster`, `MonsterAI`). Counts what is left. Stragglers walk to the fight, so nobody hunts for the last one. |
 | `Tally.luau` | Damage per player and stage, healing and guarding as well. Picks the scene's lead, works out shares. |
 | `Ruin.luau` | Swaps buildings for ruins and puts them back (`Map.collapseNear` with a list of its own), cracks and craters in the street. Never a shop, a station or a building with somebody in it. |
+| `Smash.luau` | What its blows break in the street: cars, lamps, traffic lights, trees, hydrants, holes in walls, the road, the top of a tower. One list, put back piece by piece at the end. |
 | `Monarch.luau` | The boss. Both forms, its attacks (each marked on the floor first), its Health for who is there (`Scaling.OPEN`). |
 | `Scene.luau` | Runs the shared scene: freezes both sides, sends the start time, puts everybody back. |
 | `Spoils.luau` | Rewards and drops by class. |
@@ -72,6 +74,7 @@ All new files are in folders of their own. The parts that exist are used as they
 | `Song.luau` | Which music fits: the street fight under the waves, silence before it lands, the biggest track under the second form (`client/MusicWatch` asks). |
 | `Impact.luau` | What a blow on the Monarch feels like (`HitFeel`): a short freeze, sparks along the blow, shake by damage. |
 | `Duel.luau` | The scene (`Cinematics`, `BossSet`). |
+| `SmashView.luau` | How cars fly, lamps fall, walls burst, the road opens and a tower's top slides off; what burns there until the end (at most 7 fires, 2 on a weak device). |
 | `RuinView.luau` | Smoke, dust and falling pieces, fewer on weak devices. |
 
 ## What travels between server and players
@@ -158,6 +161,28 @@ What you upload has to be allowed for this game (your own, or the group's that o
 - What you got is shown on the results plate, and only there. Something of the Monarch's own gets a moment: a band stays shut while the numbers run up, a line of light opens in it, and there it is, turning.
 - The collection book has the 24 weapons with the legendary arms, and the 24 sets in a part of their own, "Monarchs' Gear": found with the first piece, and it says how many of the five there are.
 
+## Its strength
+
+All in `Config.monarch`. Nothing in it scales to the player: four Hunters who are three times as strong fight the same Monarch.
+
+- **Its Health** is a crowd's fight of about four and a half minutes. **It can't be burned down** (`burn`): half a hundredth of its Health a second goes through, with room for one good burst; what comes on top of that counts less than a third. While it is out of breath (after its greatest attack) everything counts, so that is the moment to give it all you have.
+- **Its blows** (`blows`) take 30 to 45 hundredths of a Health bar, its greatest one nearly 80 (never all of it from full Health). Somebody two ranks and more below it is let off a quarter of that (`gentle`). Marks, medics and "it is never the end of a life" are as they were.
+- **It doesn't stand and wait**: pauses of 1.5 and 0.85 seconds, and in the second form two attacks in five follow at once (`pace`, `chain`).
+- **The charge** (`rush` in `Lords`): somebody runs from it or shoots from far, or it hasn't done it for a while: a line on the floor, then it is there itself, the road torn open behind it. In the second form it stamps where it stops. **The stamp**: somebody stays under its feet: the ground under it, then the ground round it. Every Monarch has both, under names of its own.
+- **To measure it**: `lune run tests/invasion_play_check -- 4 corrow boss 6 3 0.7` (four Hunters, only the Monarch, rank 6, three times a typical one's strength, who see seven marks in ten).
+
+## What it breaks
+
+All limits in `Config.smash` and `Config.ruins`. `tests/invasion_smash_check` breaks everything there is and compares the city before and after.
+
+- As the sky cracks people run from their cars; up to eleven stand in the streets round it. A blow that goes through one throws it end over end, and it burns where it lands. The Monarch kicks away what it walks into.
+- Lamps and traffic lights fall, trees go down, a hydrant sprays until the end.
+- A heavy blow that reaches a house tears a hole in its wall and takes its windows; the third one brings the house down (never one with a counter or a station in it, never one with somebody in it).
+- A charge opens the road; at a wall it goes through the wall.
+- As its second form breaks out, one tower loses its top: the top slides off and lies in the next street.
+- Nothing that lies there stops anybody, and no ground is ever taken away. All of it is made of the city's own broken pieces (`Hunter/WorldKit`: `car_wreck`, `lamp_fallen`, `rubble_chunk`, `ruin_block`) and of splinters where those aren't loaded.
+- At the end a repair crew runs in and one thing after the other stands again, then the houses.
+
 ## Cleanup
 
 One list per event. Everything made for it goes on the list when it is made: parts, connections, sounds, the sky, camera changes, HUD, the list of swapped buildings. `cleanup` walks the list backwards and checks that it is empty. It also runs when the server closes, when the event is stopped by an admin, and when a part of it fails.
@@ -185,6 +210,7 @@ A test plays the whole event ten times in a row and compares the city before and
 - `lune run tools/bench/invasion_record -- out.json corrow 3` writes down what the server tells one screen.
 - `lune run tools/bench/invasion_view -- folder out.json 10 32 60` draws those seconds.
 - `tests/invasion_check` runs it ten times and compares the city; `tests/invasion_play_check` plays it with one Hunter, with a full server, with a street of mixed ranks (`-- 15 corrow street`) and for a whole hour on the clock (`-- 3 clock`).
+- `lune run tools/ingame/play invasion OUTDIR` (`LORD=`, `FROM=60`: how far off, `PART=2`: its second form) is what somebody in the street sees; `tools/ingame/sheet.sh` draws it.
 - `tests/invasion_screen_check` plays a player's screen, on a computer and on a weak phone.
 
 ## How far it is
