@@ -93,14 +93,15 @@ local function body()
 		check(bottom <= math.max(hud.h * 0.42, hud.party.Position.Y.Offset + 70 + 100) and bottom - 60 >= hud.party.Position.Y.Offset + 40, name .. "over your Hunter's head, under your party", bottom)
 		-- (under a boss's bar, its move and a party it stands so low that the string of blows is beside it)
 		local was = hud.party.Position
-		hud.party.Position = UDim2.fromOffset(was.X.Offset, math.floor(hud.h * 0.36))
+		hud:setNote("Next move: bonus", 4)
+		hud.party.Position = R.UDim2.fromOffset(was.X.Offset, math.floor(hud.h * 0.36))
 		for _ = 1, 3 do
 			hud:placeSaid()
 			wait(0.05)
 		end
 		check(s.Position.X.Offset + s.Size.X.Offset <= hud.w - 150, name .. "a line said lower down ends before the string of blows and the bonus's words", s.Position.X.Offset + s.Size.X.Offset)
 		hud.party.Position = was
-		hud:placeSaid()
+		hud:setNote(nil)
 		hud:hush()
 		hud:say({ who = "This Gate", line = "Rich veins: Monsters drop mana crystals far more often. And a good deal more is said here than anybody reads.", tone = "info" })
 		for _ = 1, 10 do
@@ -914,7 +915,12 @@ local function body()
 		cage.Parent = hall1.Parent -- (a goal's own things stand beside the halls, not in them)
 		local lens = ws.CurrentCamera
 		local was = lens.CFrame
-		lens.CFrame = R.CFrame.new(V3.new(0, 7, 14), V3.new(0, 4.4, 0))
+		local function look(from: any, to: any): any
+			local back = (from - to).Unit
+			local right = V3.new(0, 1, 0):Cross(back).Unit
+			return R.CFrame.fromMatrix(from, right, back:Cross(right), back)
+		end
+		lens.CFrame = look(V3.new(0, 7, 14), V3.new(0, 4.4, 0))
 		for _ = 1, 10 do
 			Clear.step(0.05, { on = true, to = { V3.new(0, 4.4, 0) } })
 		end
@@ -922,7 +928,7 @@ local function body()
 		check(cage.LocalTransparencyModifier > 0.8, "and the roof of a captive's cage")
 		check(beside.LocalTransparencyModifier == 0 and behind.LocalTransparencyModifier == 0 and pillar.LocalTransparencyModifier == 0 and rug.LocalTransparencyModifier == 0,
 			"what stands beside or behind you, a pillar and the floor are as they were")
-		lens.CFrame = R.CFrame.new(V3.new(14, 7, 0), V3.new(0, 4.4, 0))
+		lens.CFrame = look(V3.new(14, 7, 0), V3.new(0, 4.4, 0))
 		for _ = 1, 14 do
 			Clear.step(0.05, { on = true, to = { V3.new(0, 4.4, 0) } })
 		end

@@ -2789,7 +2789,10 @@ function CombatHud:placeSaid()
 		at = UDim2.new(at.X.Scale, at.X.Offset, 0, foot)
 		-- (that low, the right edge is the string's and the bonus's, buildCombo: it is narrower, not across them)
 		local w = math.min(self.w - self.m - 72, self.w - 2 * self.m)
-		if foot > self.h * 0.36 + 30 and foot > self.h * 0.4 + 1 then
+		if foot > self.h * 0.36 + 30 and foot > self.h * 0.4 + 1 and ((self.string and self.string.Visible) or (self.note and self.note.Visible)) then
+			sp.slim = true -- (and stays so while it is read)
+		end
+		if sp.slim then
 			w = self.w - 2 * self.m - CombatHud.EDGE
 		end
 		if sp.frame.Size.X.Offset ~= w then
