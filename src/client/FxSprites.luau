@@ -723,6 +723,9 @@ function FxSprites.step(dt: number)
 				if rot ~= r.rotNow then
 					r.img.Rotation = rot
 				end
+				if cam and s > 3 then
+					s = math.min(s, math.max(3, Shipped.lens(r.att.Position))) -- (never half the screen right before the lens)
+				end
 				if not r.sNow or math.abs(s - r.sNow) > 0.004 * r.sNow then
 					r.gui.Size = UDim2.fromScale(s * r.aspect, s)
 				else

@@ -732,7 +732,8 @@ local function readState(r: any, t: number)
 			local D = require(script.Parent.BossDance)
 			r.endAt = r.endAt or t + 0.7
 			waits = D.staged(m) ~= nil or m:GetAttribute("Fallen") == true or t < r.endAt
-			if m:GetAttribute("Fallen") == true and D.staged(m) == nil then
+			-- (not a moment later than its set lets go: for a quarter of a second the whole boss stood there again)
+			if m:GetAttribute("Fallen") == true and D.leaving(m) then
 				MonsterAnim.fallen(m, r, t)
 			end
 		end

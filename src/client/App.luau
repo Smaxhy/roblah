@@ -1602,19 +1602,13 @@ function App.start()
 
 	-- (BitLeveling) what a life just unlocked for your character: a short moment (Hunter/Unlocks)
 	local function unlockedMoment(u: any)
-		-- (one short line, however many: what each piece is and gives is read there. It said every set by name,
-		-- three dense yellow lines over a first Gate's results)
 		local new = 0
 		for _, st in u.sets or {} do
 			new += math.max(1, tonumber(st.count) or 1)
 		end
-		if new > 0 then
-			Notices.gain({ text = if new == 1 then "A new outfit in your Wardrobe" else string.format("%d new outfits in your Wardrobe", new) })
-			return
-		end
-		local n = #(u.pieces or {})
-		if n > 0 then
-			Notices.gain({ text = if n == 1 then tostring(u.pieces[1].name) .. ", in your Wardrobe" else string.format("%d new pieces in your Wardrobe", n) })
+		local pieces = #(u.pieces or {})
+		if new + pieces > 0 then
+			Notices.gain({ outfits = new, pieces = pieces })
 		end
 	end
 

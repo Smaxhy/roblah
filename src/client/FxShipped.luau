@@ -460,6 +460,15 @@ local function camera(): CFrame?
 	end)
 	return if ok then cf else nil
 end
+-- HOW WIDE A PICTURE MAY BE THIS NEAR THE LENS (studs): two killed at once behind their back left a white cloud over
+-- half the screen, eight studs wide and eight from the lens, and nobody saw their own Hunter. Half the way to it, and
+-- as wide as ever from where the Hunter stands on (FAR)
+FxShipped.LENS = { share = 0.5, from = 10, far = 13, thin = 0.6 }
+function FxShipped.lens(p: Vector3): number
+	local c, L = camera(), FxShipped.LENS
+	local d = if c then (p - c.Position).Magnitude else L.far
+	return if d >= L.far then 10 else max(0.6, L.share * d + max(0, d - L.from) * 1.5)
+end
 -- an attachment's frame with its top (the way an emitter throws) along d
 local function upAlong(p: Vector3, d: Vector3): CFrame
 	d = d.Unit
@@ -500,11 +509,15 @@ local function throw(tex: string, o: any, n: number, set: any): boolean
 		local fit = set.fit or D.fit or 1
 		-- (a long picture: as tall as its long side, drawn thin by Squash)
 		local long = set.long or 0
+		local a = set.alpha or 1
+		local cap = FxShipped.lens(set.cf.Position)
+		if cap < 10 and at(o.size, 1, 1) * fit * (set.scale or 1) > cap then
+			a *= FxShipped.LENS.thin -- (and seen through)
+		end
 		pe.Size = seq(o.size, 1, function(x)
-			return min(10, x * fit * (set.scale or 1))
+			return min(cap, x * fit * (set.scale or 1))
 		end, set.rand)
 		pe.Squash = NumberSequence.new(long)
-		local a = set.alpha or 1
 		pe.Transparency = seq(o.alpha, 1, function(x)
 			return clamp(1 - x * a, 0, 1)
 		end)
@@ -575,9 +588,9 @@ local function card(tex: string, o: any, texture: string, fit: number, way: Vect
 			local a = turn + math.rad(tonumber(o.spin) or 0) * age
 			d = if c then c.RightVector * cos(a) - c.UpVector * sin(a) else V(1, 0, 0)
 		end
-		local size = clamp(at(o.size, k, 1) * fit, 0.02, 10) -- (a Beam is never wider than ten studs)
-		local L = size * (if long then long else aspect)
 		local p = o.at + (if o.follow then o.follow() else Vector3.zero)
+		local size = clamp(at(o.size, k, 1) * fit, 0.02, FxShipped.lens(p)) -- (a Beam is never wider than ten studs)
+		local L = size * (if long then long else aspect)
 		l.a.CFrame, l.b.CFrame = along(p - d * L / 2, d), along(p + d * L / 2, d)
 		l.beam.Width0, l.beam.Width1 = size, size
 		local v = clamp(1 - at(o.alpha, k, 1), 0, 1)

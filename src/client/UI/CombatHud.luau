@@ -3348,6 +3348,8 @@ function CombatHud:found(bag: any, words: { string }): boolean
 		for _, t in bag.texts or {} do
 			table.insert(s.words, t.text)
 		end
+		-- (what they put on you comes first; that there is more to try on, last)
+		table.insert(s.words, bag.wear)
 		if #s.words == 0 then
 			return true
 		end
