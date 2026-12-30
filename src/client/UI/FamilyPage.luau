@@ -83,8 +83,11 @@ local function person(ctx: any, parent: Instance, p: any, rel: any?, order: numb
 	new("TextLabel", { Name = "Call", BackgroundTransparency = 1, Position = UDim2.fromOffset(62, 0), Size = UDim2.new(1, -150, 0, 20), Text = p.call .. (if p.call ~= p.name then ", " .. p.name else "") .. (if p.age then ", " .. p.age else ""), FontFace = F.uiBold, TextSize = 14, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 4, Parent = head })
 	new("TextLabel", { Name = "Step", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.fromOffset(84, 20), Text = p.step or "", FontFace = F.uiBold, TextSize = 13, TextColor3 = bondTone(bond), TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 4, Parent = head })
 	local about = (p.job or p.kind) .. "." .. (if p.away then " Moved away." elseif p.live then " Lives with you." else "")
-	new("TextLabel", { Name = "Job", BackgroundTransparency = 1, Position = UDim2.fromOffset(62, 20), Size = UDim2.new(1, -62, 0, 16), Text = about, FontFace = F.ui, TextSize = 13, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 4, Parent = head })
-	Kit.bar({ parent = head, value = bond / 100, color = bondTone(bond), height = 5, position = UDim2.fromOffset(62, 44), size = UDim2.new(1, -62, 0, 5), zIndex = 4 })
+	-- (a long one takes a second line on a phone, and the bar goes under it)
+	local tall = if Kit.thumb() > 40 and #about > 38 then 14 else 0
+	head.Size = UDim2.new(1, 0, 0, 58 + math.max(0, tall - 8))
+	new("TextLabel", { Name = "Job", BackgroundTransparency = 1, Position = UDim2.fromOffset(62, 20), Size = UDim2.new(1, -62, 0, 16 + tall), Text = about, TextWrapped = tall > 0, TextYAlignment = Enum.TextYAlignment.Top, FontFace = F.ui, TextSize = 13, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 4, Parent = head })
+	Kit.bar({ parent = head, value = bond / 100, color = bondTone(bond), height = 5, position = UDim2.fromOffset(62, 44 + tall), size = UDim2.new(1, -62, 0, 5), zIndex = 4 })
 	-- three or four things, at a glance
 	if p.worry then
 		fact(g, "Worry", p.worry, 2, C.crimsonHi)
@@ -108,7 +111,7 @@ local function person(ctx: any, parent: Instance, p: any, rel: any?, order: numb
 	end
 	-- and what you can do about it
 	if #(p.todo or {}) > 0 then
-		local row = new("Frame", { Name = "Do", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 42), LayoutOrder = 20, ZIndex = 4, Parent = g }, { Kit.list(8, Enum.FillDirection.Horizontal) })
+		local row = new("Frame", { Name = "Do", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 44), LayoutOrder = 20, ZIndex = 4, Parent = g }, { Kit.list(8, Enum.FillDirection.Horizontal) })
 		for i, t in p.todo do
 			local text = string.upper(t.name) .. (if t.cost then "  " .. Format.moneyShort(t.cost, ctx.info) else "")
 			Kit.button({
