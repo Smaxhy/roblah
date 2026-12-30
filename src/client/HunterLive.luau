@@ -3734,6 +3734,12 @@ function HunterLive.start(opts: any?)
 		end
 	end
 
+	-- (a boss out in the world before you is a fight too, between two blows as well: nothing small comes up over it)
+	Notices.fightWhen("boss", function()
+		local m = target ~= nil and target.model
+		return HunterLive.walking == true and m and m.Parent ~= nil and m:GetAttribute("Boss") == true or false
+	end)
+
 	-- (UI/FirstTips) what is going on, for the line that says what to do the first time
 	function HunterLive.tipFacts(): any
 		local ch = player.Character
@@ -3748,7 +3754,8 @@ function HunterLive.start(opts: any?)
 			-- (a subclass can be chosen: Hunter Level 12 and 4 points; the UPGRADE pill is up)
 			choose = type(prog) == "table" and prog.classKey ~= nil and prog.sub == nil and (tonumber(prog.level) or 0) >= 12 and (tonumber(prog.available) or 0) >= 4,
 			trial = (require(script.Parent:WaitForChild("Movement")) :: any).ready == true,
-			busy = Cinematics.active() == true or ch == nil or (type(dungeon) == "table" and dungeon.down == true),
+			-- (and out in the world you fight, or a boss is awake: what the menu is for can wait)
+			busy = Cinematics.active() == true or ch == nil or (type(dungeon) == "table" and dungeon.down == true) or (not inside and Notices.fighting()),
 		}
 	end
 
@@ -4172,10 +4179,13 @@ function HunterLive.start(opts: any?)
 								then "Fall in here and you are pulled out alive, but it counts as lost. " .. HunterLive.potionWord() .. ", back off, or pull out."
 								elseif inGate
 								then "Fall in here with nobody to help you up, and " .. HunterLive.fallCosts() .. ". " .. HunterLive.potionWord() .. ", back off, or pull out."
+								elseif hrp.Position.X > 7000
+								then "Nobody dies on the steppe, you are only set back. Back off: your Health comes back."
 								else "You can die out here, and " .. HunterLive.fallCosts() .. ". Back off: your Health comes back.", { level = "warning", notice = if Notices.fighting() then "fight" else "important", hold = 2.6, title = "LOW HEALTH", key = "lowhp" })
 						end
-					elseif ratio >= LOW_HP + 0.2 then
+					elseif ratio >= LOW_HP + 0.2 and lowWarned then
 						lowWarned = false
+						Notices.finish("lowhp") -- (well again: a warning that still waited for its turn has nothing to say any more)
 					end
 					local rank = ch:GetAttribute("Rank") or 0
 					local cls = ch:GetAttribute("Class")
@@ -4264,7 +4274,9 @@ function HunterLive.start(opts: any?)
 					end
 					nearest = best
                     local region=if hrp.Position.X<-2750 and hrp.Position.Z>1100 then (if hrp.Position.Z>6500 then "Kettlehorn" elseif hrp.Position.Z>3640 then "Jeju" else "Saltwind") elseif hrp.Position.X>3300 and hrp.Position.Z< -3300 then "Taipei" elseif hrp.Position.X < -3300 and hrp.Position.Z < -3300 then "Reykjavik" elseif hrp.Position.X>3300 and hrp.Position.Z>3300 then "Dubai" elseif hrp.Position.Z< -3300 then "Singapore" elseif hrp.Position.X>3300 then "Busan" elseif hrp.Position.X< -3300 then "Tokyo" elseif hrp.Position.Z>3300 then "New York" else nil
-                    if (region=="Jeju" or region=="Saltwind" or region=="Kettlehorn") and not dungeon then
+                    if hrp.Position.X>7000 and not dungeon then
+                        hud:setNearby(nil) -- (the Hollow Steppe, Hunter/SteppeLand.ORIGIN: its own card says all there is to say)
+                    elseif (region=="Jeju" or region=="Saltwind" or region=="Kettlehorn") and not dungeon then
                         hud:setNearby({far=true,title=if region=="Saltwind" then "Saltwind Island" else region,kind="Island arc",canRespond=false,text="Open Map to mark a way to any task. The relief boat at the pier takes you home."})
                     elseif region and not dungeon then
                         hud:setNearby({far=true,title=region,kind="Sky run and city stamps",canRespond=false,text="Map → Landmark for a stamp. Try the 10-step sky run."})

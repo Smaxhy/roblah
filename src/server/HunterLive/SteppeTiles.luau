@@ -138,6 +138,18 @@ function THINGS.string(B, t, y)
 		B.put("SteppeWild", V(t.x, y - 13 * t.s, t.z + (i - 2) * 30 * t.s), V(1.6, 1.8, 1.6), C(255, 196, 112), M.Neon, false, nil, { loose = true })
 	end
 end
+-- (one of the Standing Herd: a body on its legs, a neck and a head)
+function THINGS.horse(B, t, y)
+	local cf = A(0, t.turn, 0)
+	local at = V(t.x, y, t.z)
+	local function put(p: Vector3, size: Vector3, solid: boolean, turn: CFrame?)
+		B.put("SteppeWild", at + cf:VectorToWorldSpace(p) * t.s, size * t.s, C(148, 146, 160), M.Slate, solid, if turn then cf * turn else cf, { loose = true })
+	end
+	put(V(0, 7.6, 1), V(4.6, 5, 11), true)
+	put(V(0, 2.6, 1), V(4, 5.6, 9), true)
+	put(V(0, 11, -6), V(2.4, 7, 3), false, A(-0.6, 0, 0))
+	put(V(0, 13, -9), V(2, 2.4, 4.6), false, A(-0.3, 0, 0))
+end
 Tiles.THINGS = THINGS
 
 -- one tile, whole. -> its model
