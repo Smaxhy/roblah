@@ -202,6 +202,9 @@ for step, stage in STAGES do
 			table.insert(bad, w.id .. " never got to it")
 			continue
 		end
+		if (G.ask(inst) ~= nil) ~= (stage ~= "b") or not G.line(inst) then
+			table.insert(bad, w.id .. "'s bar doesn't say what to do")
+		end
 		local function fightFor(n: number)
 			local from = ga.n
 			for _ = 1, 160 do
