@@ -9,7 +9,10 @@
 		else boards, with what it costs
 
 	Near: the whole building. Farther: fewer parts, then the far version (under 200 triangles), then
-	nothing, by the player's own graphics level. Nothing here can be bumped into.
+	nothing, by the player's own graphics level. Nothing here can be bumped into, except the walls that
+	stand where the server's block does: they stop your camera, which looks through what is unseen.
+
+	Coming out of a door, the camera looks along the street (PlaceSets.lookOut).
 
 	Inside, it hides the prompts of the work that isn't next and puts a mark over the one that is
 	(attributes PlaceStep, PlaceInside: the server's).
@@ -215,6 +218,64 @@ local function work()
 	mark.CFrame = CFrame.new(host.Position + Vector3.new(0, host.Size.Y / 2 + 1.8 + math.sin(os.clock() * 3) * 0.25, 0)) * CFrame.Angles(math.rad(45), os.clock() * 1.4, math.rad(35))
 end
 
+-- ── out of the door ──
+-- your camera keeps the way it looked indoors: that could be straight out of the house, with your own wall at its back.
+-- So it is turned once, more than half away from straight out, to the side with more street before you and room behind
+-- cast(from, way) -> how far it is free, or nil: all the way
+function PlaceSets.lookOut(cf: CFrame, cast: (Vector3, Vector3) -> number?): Vector3
+	local head = cf.Position + Vector3.new(0, 1.5, 0)
+	local best, most = cf.LookVector, -1
+	for _, side in { 1, -1 } do
+		local way = (cf * CFrame.Angles(0, side * math.rad(62), 0)).LookVector
+		local room = math.min(60, cast(head, way * 60) or 60) + 6 * math.min(14, cast(head, way * -14) or 14)
+		if room > most then
+			best, most = way, room
+		end
+	end
+	return best
+end
+-- where you stand before the door you just came out of, or nil
+function PlaceSets.doorstep(pos: Vector3): CFrame?
+	for id, s in lots do
+		if (s.at.Position - pos).Magnitude < 60 then
+			local cf = (if HomeLook.SIZE[id] then HomeLook else PlaceLook).street(s.at, id)
+			if (cf.Position - pos).Magnitude < 6 then
+				return cf
+			end
+		end
+	end
+	return nil
+end
+local indoors, since = false, 0
+local function comeOut(dt: number)
+	local me = Players.LocalPlayer
+	local ch = me and me.Character
+	if ch and ch:GetAttribute("AtHome") == true then
+		indoors, since = true, 0
+		return
+	elseif not indoors then
+		return
+	end
+	since += dt
+	local root = ch and ch:FindFirstChild("HumanoidRootPart")
+	local cf = if root and root:IsA("BasePart") then PlaceSets.doorstep(root.CFrame.Position) else nil
+	-- (off to somewhere else, or it takes too long: it is left as it is)
+	indoors = cf == nil and since < 3
+	local cam = workspace.CurrentCamera
+	if cf and cam and cam.CameraType == Enum.CameraType.Custom then
+		local not_ = RaycastParams.new()
+		not_.FilterType = Enum.RaycastFilterType.Exclude
+		not_.FilterDescendantsInstances = { ch :: any }
+		not_.RespectCanCollide = true
+		local way = PlaceSets.lookOut(cf, function(from: Vector3, go: Vector3): number?
+			local hit = workspace:Raycast(from, go, not_)
+			return if hit then (hit.Position - from).Magnitude else nil
+		end)
+		local head = cf.Position + Vector3.new(0, 1.5, 0)
+		cam.CFrame = CFrame.lookAt(head - way * 12 + Vector3.new(0, 2.4, 0), head)
+	end
+end
+
 function PlaceSets.start()
 	local ok = pcall(function()
 		local LS = ReplicatedStorage:WaitForChild("LifeSim")
@@ -262,6 +323,7 @@ function PlaceSets.start()
 		if next(steps) then
 			work()
 		end
+		comeOut(dt)
 	end)
 end
 

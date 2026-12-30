@@ -251,7 +251,10 @@ function ProgressionPanel.demoCall(level: number?, class: string?, sub: any?): (
 		facts.lifeAge = if early then 12 else 27
 		local bar = {}
 		for slot, id in barIds do
-			bar[slot] = id
+			-- (a new Hunter has the first two places open)
+			if not early or slot == "Q" or slot == "E" then
+				bar[slot] = id
+			end
 		end
 		return {
 			level = lv, xp = st.xp, into = into, need = need, max = P.MAX_LEVEL, points = P.points(st),
@@ -1365,7 +1368,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 			local n = P.nodes[best]
 			card.nextLine.Text = string.format("Learn <font color=\"#%s\">%s</font> (%d point%s). %s", Kit.hex(C.accentHi), esc(n.name), n.cost, if n.cost == 1 then "" else "s", esc(n.desc))
 			card.nextGo.Visible = true
-			card.nextGo.Text = if focus == best then (if armed == best then "TAP AGAIN TO CONFIRM" else "LEARN  ·  " .. n.cost .. " PT") else "SHOW ME"
+			card.nextGo.Text = if focus == best then (if armed == best then "TAP AGAIN TO CONFIRM" else string.format("LEARN  ·  %d POINT%s", n.cost, if n.cost == 1 then "" else "S")) else "SHOW ME"
 		elseif avail <= 0 then
 			local need = math.max(0, (view.need or 0) - (view.into or 0))
 			card.nextLine.Text = if need > 0
@@ -1461,7 +1464,8 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 				elseif state == "open" then (if costly(n) then (if n.subclass then "Ready. A subclass stays until you release this tree." else "Ready. This one costs a lot: tap twice.") else "Ready to learn")
 				else (if why and why ~= "" then "Needs: " .. why else "")
 			card.status.TextColor3 = if state == "charted" then C.good elseif state == "open" then C.accentHi else C.sub
-			card.chart.Visible = state == "open"
+			-- (the star picked for you: LEARN is on the box above already, one button for one thing)
+			card.chart.Visible = state == "open" and not (card.nextGo.Visible and card.step ~= "choose" and id == card.best)
 			card.chart.Text = if armed == id then "TAP AGAIN TO CONFIRM  ·  " .. n.cost .. " POINTS" else string.format("LEARN  ·  %d POINT%s", n.cost, if n.cost == 1 then "" else "S")
 			card.chart.BackgroundColor3 = if armed == id then C.good else C.mana
 		else
@@ -1641,7 +1645,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 				end
 				return a.id < b.id
 			end)
-			Kit.label(list, { Name = "About", Text = string.format("Only moves that fit you are here%s. Use a move in fights to master it: at III it learns something new, at V it AWAKENS, at VIII combos bring it back sooner.", if ctx.class then " (" .. string.upper(P.trees[ctx.class].title) .. (if ctx.sub and Sub.byId[ctx.sub] then ", " .. string.upper(Sub.byId[ctx.sub].name) else "") .. ")" else ""), FontFace = F.uiMedium, TextSize = if narrow then 12 else 12, TextColor3 = C.sub, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 0, ZIndex = Z + 4 })
+			Kit.label(list, { Name = "About", Text = string.format("Your moves%s. Use one in fights to master it: at III it learns something new, at V it awakens, at VIII combos bring it back sooner.", if ctx.class then " (" .. string.upper(P.trees[ctx.class].title) .. (if ctx.sub and Sub.byId[ctx.sub] then ", " .. string.upper(Sub.byId[ctx.sub].name) else "") .. ")" else ""), FontFace = F.uiMedium, TextSize = if narrow then 12 else 12, TextColor3 = C.sub, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 0, ZIndex = Z + 4 })
 			if #rows == 0 then
 				if pickType or query ~= "" then
 					SharedKit.empty(list, "No move of yours matches that.", 1, { "Show every move", function()

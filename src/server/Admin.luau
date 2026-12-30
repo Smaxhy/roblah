@@ -181,6 +181,11 @@ function Admin.install(S)
 		for _, e in Content.events do
 			local name = cleanTitle(e.title)
 			if name then
+				-- (Saltwind as it was before it was an island you walk: a story told in cards. The owner looked for
+				-- the island and got these: they say so)
+				if string.sub(e.id, 1, 8) == "ws_isle_" then
+					name ..= " (cards, not the island)"
+				end
 				table.insert(catalog.events, { id = e.id, name = name })
 			end
 		end

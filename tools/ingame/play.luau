@@ -1117,6 +1117,12 @@ World.Rig.run(h, function()
 				b.m.hum.Health = b.m.hum.MaxHealth * hand.least
 			end
 		end
+		if World.down.Space then
+			-- (held, Roblox asks for a jump again and again)
+			pcall(function()
+				U.JumpRequest:Fire()
+			end)
+		end
 		if scene.step then
 			scene.step(K, t, dt)
 		end

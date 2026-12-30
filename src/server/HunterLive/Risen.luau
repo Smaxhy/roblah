@@ -59,6 +59,7 @@ local function group(): boolean
 			P:CollisionGroupSetCollidable(Risen.GROUP, Risen.GROUP, false)
 			P:CollisionGroupSetCollidable(Risen.GROUP, Steady.GROUP, false)
 			P:CollisionGroupSetCollidable(Risen.GROUP, Steady.SOLID, false)
+			P:CollisionGroupSetCollidable(Risen.GROUP, Steady.PEOPLE, false)
 		end)
 	end
 	return made == true

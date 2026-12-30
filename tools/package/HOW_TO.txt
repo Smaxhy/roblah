@@ -33,7 +33,8 @@ STEP 3: IF YOU CAN'T TURN THE SWITCH ON
 HOW TO TEST IT, FROM START TO END (about 30 minutes)
   1. Press Play. The opening film runs, then the title. Press PLAY, make a character
      and pick your class on the Class page. BE BORN.
-  2. Press +1 YEAR and answer the cards until you are 12. That is Rank Day: walk up and lay your
+  2. Press +1 YEAR and answer the cards until you are 12, or press SKIP TO 12 (beside +1 YEAR, and
+     under every childhood card). That is Rank Day: walk up and lay your
      hand on the orb. You wake up as the class you picked, with one move. Your first Gate opens
      the Move (E), your second the Power (R), your fourth the Guard (T), your sixth the Ultimate (G).
      Then press GET MY LICENSE.
@@ -63,6 +64,8 @@ HOW TO TEST IT, FROM START TO END (about 30 minutes)
         A power to keep               three to pick from, in the city
         Down, and helped up           you go limp and the clock runs; or somebody near does: kneel, hold the button
         Saltwind, Jeju                two island stories in four acts each, from the act you pick, and their films
+                                      (every Saltwind button of the menu goes there: this one, "Open an island now"
+                                      and "Start a story arc"). SKIP or Enter ends a film, walking doesn't
         Somebody small walks with you a stone grandfather, or a tern on your shoulder
         Your class's own beast        V calls it and lets it go: a big cat, a panther, a bear, a wolf or a white
                                       hart, one at Level 20 and a great one at 250. A Mage flies instead (Level 250)
@@ -99,6 +102,11 @@ HOW TO TEST IT, FROM START TO END (about 30 minutes)
         The Hollow Steppe            a land too big to walk: call your beast with V. "The camp" is the start, "The
                                       rider" and "The canyon" are its bosses, "The race", "The wagons" and "The storm"
                                       what happens on the way. Without the menu: a taxi or a travel desk
+        The Shattered Sky             sixty islands in the sky, one region for each rank from E to S. Call your beast
+                                      with V and hold jump: it leaps from stone to stone. "Downnest" is the start,
+                                      "Clinker Rise" the second region, "The whale" brings the sky whale to the first
+                                      wharf, "Monsters" an island they live on, "Quest 1" to "Quest 3" the story.
+                                      Without the menu: a taxi or a travel desk, from your Hunter badge on
         Saltwind, from the air        fly or ride all over the island: no wind pulls you away any more
         Jeju on a quiet day           Hunters of every rank: a taxi or a travel desk > Jeju Island, or the boat at
                                       the Ferry Harbor. By the harbor there: a race round the island for mounts,
