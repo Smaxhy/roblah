@@ -820,6 +820,11 @@ if not next(only) or only.last then
 			byFall[f] = bossId
 		end
 	end
+	-- (a boss out in the world is in no Gate's list: his own way down is played on another's body)
+	local world = {}
+	for _, kind in { "last_drover" } do
+		world[Last.fallOf(kind)] = kind
+	end
 	local falls = {}
 	for f in Last.FALLS do
 		table.insert(falls, f)
@@ -840,8 +845,8 @@ if not next(only) or only.last then
 		end
 		local fall = falls[(i - 1) % #falls + 1]
 		local who = byFall[fall]
-		check(who ~= nil, "somebody falls by " .. fall)
-		beat(string.format("last blow, %s, %s (%s)", q[3] or q[1], fall, tostring(who)), who or "hollow_king", { kind = "lastBlow", killer = player.UserId, who = "Tester", hold = Ent.FALL }, function()
+		check(who ~= nil or world[fall] ~= nil, "somebody falls by " .. fall)
+		beat(string.format("last blow, %s, %s (%s)", q[3] or q[1], fall, tostring(who)), who or "hollow_king", { kind = "lastBlow", killer = player.UserId, who = "Tester", hold = Ent.FALL, monster = if who then nil else world[fall] }, function()
 			me.model:SetAttribute("Class", q[1])
 			me.model:SetAttribute("Subclass", q[2])
 			me.model:SetAttribute("CrownPath", q[2])
