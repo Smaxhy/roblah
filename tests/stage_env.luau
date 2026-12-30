@@ -12,6 +12,7 @@
 		env.press(button) / env.key(keycode)             a click; a key or a pad's button
 ]]
 
+local process = require("@lune/process")
 local roblox = require("@lune/roblox")
 local Loader = require("./loader")
 local CF: any = require("./cframe")
@@ -541,7 +542,13 @@ function Stage.new(opts: any?): any
 			node = node:FindFirstChild(name)
 			assert(node, "no client module " .. tostring(name))
 		end
-		return Loader.require(node)
+		local m = Loader.require(node)
+		-- (EAR=1: what every scene sounds like is written down as it ends: tests/ear)
+		if (...) == "Cinematics" and select("#", ...) == 1 and process.env.EAR and not env.heardBy then
+			env.heardBy = true
+			;(require("./ear") :: any).over(env, m, process.env.EAR == "long")
+		end
+		return m
 	end
 	function env.hunter(name: string): any
 		return Loader.require(shared.Hunter[name])

@@ -281,7 +281,7 @@ function Ear.new(env: any): any
 			end
 			b.off = best
 			-- (a cut is heard only where it is meant to be: what lies under it goes on over it)
-			if math.abs(best) > Ear.LATE and b.what ~= "cut" then
+			if math.abs(best) > (if b.what == "words" then 0.35 else Ear.LATE) and b.what ~= "cut" then -- (letters take a moment to come up)
 				table.insert(r.holes, b)
 			end
 		end
@@ -318,6 +318,62 @@ function Ear.print(r: any, long: boolean?)
 		end
 	end
 	print(string.format("%-28s %5.1f s  %3d sounds  %2d at once (%.1f)  %3d seen, %2d with nothing heard  longest silence %.2f s (%.1f)  music: %d", r.name, r.long, #r.heard, r.most, r.mostAt, #r.seen, #r.holes, hush, hushAt, #r.cues))
+end
+-- LISTEN TO WHAT ANY TEST PLAYS: EAR=1 (or EAR=long) before a test that plays scenes through client/Cinematics
+-- writes down each of them as it ends (tests/stage_env calls this as the director is loaded)
+function Ear.over(env: any, Cine: any, long: boolean?)
+	local ear = Ear.new(env)
+	local Snd = env.load("SceneSfx")
+	Snd._now = function()
+		return env.now
+	end
+	local U = env.load("UiSounds")
+	local mine: { any } = {}
+	local play = U.play
+	U.play = function(name, ...)
+		table.insert(mine, { env.now, name })
+		return play(name, ...)
+	end
+	local on: string?, from = nil, 0
+	local function open(kind: any, d: any)
+		on, from = tostring(kind) .. " " .. tostring(d.film or d.staging or d.way or d.rank or ""), env.now
+		table.clear(mine)
+		ear.begin(on)
+	end
+	-- (from before it starts: what lies under it is laid at once)
+	local start = Cine.play
+	Cine.play = function(d, ...)
+		if not Cine.current() and type(d) == "table" then
+			open(d.kind, d)
+		end
+		return start(d, ...)
+	end
+	local step = env.step
+	env.step = function(dt)
+		local cur = Cine.current()
+		if cur and not on then
+			open(cur.kind, cur.data or {})
+		elseif on and not cur then
+			ear.stop() -- (it never came up)
+			on = nil
+		end
+		step(dt)
+		if on then
+			ear.frame()
+			if not Cine.current() then
+				local r = ear.now()
+				for _, u in mine do
+					table.insert(r.heard, { t = u[1] - from, name = "ui " .. u[2], vol = 0.3, top = 0.3, pitch = 1, ring = 0.6 })
+				end
+				ear.stop()
+				Ear.print(r, long)
+				for _, b in Ear.judge(r, { voices = 28, quiet = 1.5 }) do
+					print("  EAR   " .. on .. ": " .. b)
+				end
+				on = nil
+			end
+		end
+	end
 end
 -- what a scene should not have: { voices = 28, quiet = 1.5, late?, meant = { { from, to } } (quiet on purpose) }
 function Ear.judge(r: any, o: any): { string }

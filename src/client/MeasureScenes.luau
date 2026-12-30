@@ -183,7 +183,7 @@ function MeasureScenes.centre(P: any, S: any, d: any, api: any): boolean
 					q.said = true
 					if q.first then
 						api.call("UiSounds", "play", "tick")
-						api.sound("metal.clang", q.p.CFrame.Position, { rank = 1, volume = 0.18 })
+						api.sound("metal.clang", q.p.CFrame.Position, { rank = 1, volume = 0.32 })
 					end
 				end
 				q.done = k >= 1
@@ -252,7 +252,7 @@ function MeasureScenes.centre(P: any, S: any, d: any, api: any): boolean
 	-- 1. the hall, and nobody in it
 	P:shot(2.7, api.MOVES.dolly(hall(0.03, -W * 0.2, 13), hall(0.16, -W * 0.07, 9), hall(0.75, 0, 8), hall(1, 0, 11)), { ease = "inOut", fov = { 72, 62 }, roll = { 2, 0 }, collide = false })
 	P:at(0, function()
-		api.sound("wind.suck", mid, { rank = 1, volume = 0.35 })
+		api.sound("wind.suck", mid, { rank = 1, volume = 0.6 })
 	end)
 	ink.say(function()
 		Look.ruler(hall(0.02, 0, 0.3), hall(0.98, 0, 0.3), { life = 4.6, draw = 2.4, every = 5, tall = 3, w = 0.34, alpha = 0.9 })
@@ -264,7 +264,7 @@ function MeasureScenes.centre(P: any, S: any, d: any, api: any): boolean
 	end)
 	for i = 0, 3 do
 		P:at(2.85 + i * 0.4, function()
-			api.sound("heavy.hit", stop, { rank = 1, volume = 0.1 })
+			api.sound("heavy.hit", stop, { rank = 1, volume = 0.3, pitch = 0.75 })
 		end)
 	end
 	local fc = stop + way * 11 + side * 4.6

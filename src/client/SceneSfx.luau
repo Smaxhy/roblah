@@ -81,11 +81,25 @@ local PLACE: { [string]: any } = {
 	seal = { { "amb.eerie", 1.1, 0.8 }, { "amb.hum", 0.9, 0.65 } },
 	crown = { { "amb.evil", 0.9, 0.75 }, { "amb.choir", 1.1, 0.85 } },
 	duel = { { "amb.arena", 0.8, 0.95 } },
+	-- (out on the water, in the sun and in the dark)
+	sea = { { "amb.harbor.day", 0.9, 0.95 }, { "amb.wind", 0.8, 0.9 } },
+	storm = { { "amb.thunder", 1, 0.85 }, { "amb.wind.cold", 1, 0.8 } },
+	hill = { { "amb.wind", 1, 0.95 }, { "amb.forest", 0.7, 0.9 } },
+	grey = { { "amb.eerie", 1, 0.9 }, { "amb.wind.cold", 0.9, 0.9 } },
+	lava = { { "amb.lava", 1.1, 0.85 }, { "amb.fire", 0.8, 0.75 } },
+	measure = { { "amb.hum", 1.1, 0.6 }, { "amb.gears", 0.5, 0.75 } },
 }
+-- the island films, each by its own place
+local FILM: { [string]: string } = {
+	crossing = "sea", home = "sea", away = "sea", tide = "storm", wings = "storm", grey = "grey", stair = "hill",
+	drum = "lava", eruption = "lava", wakes = "lava", rises = "lava", climbs = "lava", sleeps = "lava",
+}
+-- and whoever brings a place along: the start of a monster's id
+local COMES_WITH: { [string]: string } = { kk = "lava", measure = "measure" }
 local KIND: { [string]: string } = {
 	rankUp = "you", classUp = "you", crowning = "you", gateEnter = "gate", gateOpen = "city", gateFailed = "lost", gateCleared = "won",
-	doorCloses = "seal", crownRise = "crown", worldBoss = "city", duel = "duel", monarchDuel = "crown", measureCentre = "seal", measureClerk = "seal",
-	measureRoof = "crown", measureStep = "seal",
+	doorCloses = "seal", crownRise = "crown", worldBoss = "city", duel = "duel", monarchDuel = "crown", measureCentre = "measure", measureClerk = "measure",
+	measureRoof = "crown", measureStep = "measure",
 }
 SceneSfx.FLOOR, SceneSfx.PLACE, SceneSfx.KIND = FLOOR, PLACE, KIND
 
@@ -185,7 +199,8 @@ function SceneSfx.floorOf(kind: string, d: any): any
 	if d.red and (kind == "gateEnter" or kind == "gateOpen") then
 		return PLACE.red
 	end
-	local place = KIND[kind]
+	local who = type(d.monster) == "string" and string.match(d.monster, "^([a-z]+)_") or nil
+	local place = KIND[kind] or (kind == "islandFilm" and FILM[tostring(d.film)]) or (who and COMES_WITH[who])
 	if place then
 		return PLACE[place]
 	end
@@ -347,7 +362,20 @@ end
 -- ══ the name ══
 function SceneSfx.named(spec: any)
 	local me = live
-	if not me or (spec.style ~= "slam" and spec.style ~= "badge") then
+	if not me then
+		return
+	end
+	if spec.style ~= "slam" and spec.style ~= "badge" then
+		-- (a banner's or a quiet name: low and soft, and only where the scene says nothing itself)
+		local soft = spec.style ~= "banner"
+		task.delay(0.05, function()
+			if live == me and SceneSfx._now() - me.last > SceneSfx.SMALL then
+				SceneSfx.play("bell.chime", nil, if soft then 0.4 else 0.5, if soft then 0.6 else 0.5)
+				if not soft then
+					SceneSfx.play("gate.whomp", nil, 0.5, 0.75)
+				end
+			end
+		end)
 		return
 	end
 	local rank = math.clamp(math.floor(tonumber(spec.rank) or tonumber(me.data.rank) or 1), 1, 7)
