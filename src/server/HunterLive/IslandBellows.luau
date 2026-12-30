@@ -305,7 +305,7 @@ function Bellows.install(c: any, A: any, h: any): any
 			lake(LAKE.high, T.rise)
 		else
 			lake(LAKE.rest, 1.8)
-			setFloor(2.6)
+			setFloor(1.5)
 			tell("HighSlabs", nil)
 			for k, why in W.hot do
 				if why == "burns" then
@@ -332,8 +332,8 @@ function Bellows.install(c: any, A: any, h: any): any
 			note("GET IN CLOSE", "His arm clears the floor. Right in front of him it goes over you.", "warning", 4)
 		end
 		for _, q in set[what] or {} do
-			-- (every other breath it isn't his arm that clears the floor: it's all of him)
-			local id = if q[2] == "kv_sweep" and W.part >= 2 and W.breaths % 2 == 0 then "kv_weight" else q[2]
+			-- (every third breath it isn't his arm that clears the floor: it's all of him)
+			local id = if q[2] == "kv_sweep" and W.part >= 2 and W.breaths % 3 == 0 then "kv_weight" else q[2]
 			table.insert(W.todo, { at = now + q[1] * (T.pace[W.part] or 1), id = id, n = (q[3] or 1) + (if W.cunning and q[2] ~= "kv_breath" then 1 else 0) })
 		end
 		if what == "out" and P.rocks then
@@ -427,7 +427,12 @@ function Bellows.install(c: any, A: any, h: any): any
 	end
 	local function openValves(now: number, fight: any)
 		local s: any = { sites = {}, untilT = now + T.valve.time, held = 0, label = "Valves shut", own = true }
-		for _, k in spec().valves do
+		-- (whoever is alone has two of them to run to, not three: it was half a minute without a blow)
+		local many = if #fighters() < 2 then 2 else 3
+		for i, k in spec().valves do
+			if i > many then
+				break
+			end
 			table.insert(s.sites, { k = k, at = floor.at(k), have = 0 })
 		end
 		W.valves, fight.split = s, s

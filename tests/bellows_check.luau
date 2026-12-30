@@ -24,11 +24,12 @@ local rig = Rig.new()
 local env = rig.env
 local check = env.check
 local L, shared, server = env.Loader, env.shared, env.server
-local SHOW, SEEDS, ONLY = false, 8, nil :: string?
+local SHOW, SEEDS, ONLY, NEED = false, 8, nil :: string?, nil :: string?
 for _, a in process.args do
 	SHOW = SHOW or a == "show"
 	SEEDS = tonumber(string.match(a, "^seeds=(%d+)$")) or SEEDS
 	ONLY = string.match(a, "^only=(%S+)$") or ONLY
+	NEED = string.match(a, "^who=(%S+)$") or NEED -- (with `only`: measure these alone, "good6,monarch6")
 end
 local PW = env.S.HunterLive.power
 
@@ -72,6 +73,9 @@ local WHO: any = {}
 local function need(rank: number, kind: string, classes: { string })
 	local key = kind .. rank
 	WHO[key] = {}
+	if NEED and not string.find("," .. NEED .. ",", "," .. key .. ",", 1, true) then
+		return
+	end
 	for _, c in classes do
 		table.insert(WHO[key], measure(c, rank, kind))
 	end
@@ -87,7 +91,7 @@ local Hard = L.require(shared.Hunter.Scaling)
 local EASE = Hard.EASE_CROWD
 
 -- ── HIS FIGHT ── on a clock of its own: the modules anew, over it
-local V3, CF = env.roblox.Vector3, env.roblox.CFrame
+local V3, CF = env.roblox.Vector3, require("./cframe") :: any -- (lune's own lookAt doesn't turn him round)
 local clock = 0
 local later: { any } = {}
 L.clear()
@@ -439,7 +443,8 @@ local function fight(team: { any }, hand: any, seed: number, o: any?): any
 				if fist then
 					far = math.min(far, flat(at, fist.at) - REACH[p.u.class] - T.lean.r + 1)
 				end
-				cost += math.max(0, far) * 1.2
+				-- (from a place he can't be struck from nobody strikes him: whoever can walk up to him does)
+				cost += if far > 0 then 14 + far * 1.2 else 0
 			end
 			-- (not all of them on one stone: a mark on one is a mark on all)
 			for _, w in crew do
@@ -573,10 +578,20 @@ local function fight(team: { any }, hand: any, seed: number, o: any?): any
 				-- (near enough, and what he does counts; or he has a valve to shut, or a ring to stand in with the others)
 				local busy = W.valves ~= nil or W.mark ~= nil
 				local can = near and not W.spent and W.take(bout) >= 0.45
+				local part = if W.valves then "valves" elseif (W.gasp or 0) > clock then "gasp" else W.now or "roar"
+				log.each = log.each or {}
+				local e = log.each[part] or { 0, 0 }
+				log.each[part] = e
+				e[1] += dt
+				e[2] += if can then dt else 0
 				log.time, log.can = (log.time or 0) + dt, (log.can or 0) + (if can then dt else 0)
+				if SHOW and process.env.TRACE == "2" and clock % 0.5 < dt and clock - t0 < 90 then
+					local _, on = ground(p.root.Position.X, p.root.Position.Z)
+					print(string.format("            %5.1f %-5s %4.1f  on %-3s at %4.0f %4.0f y %.0f goal %s  gap %.0f  take %.2f left %.3f%s%s", clock - t0, tostring(W.now), clock - (W.at or clock), tostring(on), p.root.Position.X, p.root.Position.Z, p.root.Position.Y, p.goal and string.format("%.0f %.0f", p.goal.X, p.goal.Z) or "-", flat(p.root.Position, boss) - T.bulk * 2, W.take(bout), W.left or -1, (if W.spent then " spent" else "") .. (if W.lean then string.format(" fist at %.0f %.0f", W.lean.at.X, W.lean.at.Z) elseif W.leans then string.format(" (fist to %.0f %.0f)", W.leans.at.X, W.leans.at.Z) else ""), if near then " NEAR" else ""))
+				end
 				log.dry = if can or busy then 0 else (log.dry or 0) + dt
 				if log.dry > (log.driest or 0) then
-					log.driest, log.driestIn = log.dry, W.now .. " of part " .. W.part
+					log.driest, log.driestIn = log.dry, (W.now or "the start") .. " of part " .. W.part
 				end
 			end
 			if near and p.stun < clock and not (W.valves and not far) then
@@ -633,6 +648,11 @@ local function many(name: string, pick: (number) -> { any }, hand: string, o: an
 		out.breaths += r.breaths / fights
 		if r.time then
 			out.time, out.can = (out.time or 0) + r.time, (out.can or 0) + (r.can or 0)
+			out.each = out.each or {}
+			for part, e in r.each do
+				local s = out.each[part] or { 0, 0 }
+				out.each[part] = { s[1] + e[1], s[2] + e[2] }
+			end
 			if (r.driest or 0) > (out.driest or 0) then
 				out.driest, out.driestIn = r.driest, r.driestIn
 			end
@@ -662,6 +682,11 @@ local function many(name: string, pick: (number) -> { any }, hand: string, o: an
 	print(string.format("        %-44s won %2d of %d%s, %.1f falls%s", name, out.won, fights, if out.won > 0 then string.format(" in %.1f minutes (%.0f breaths)", out.minutes, out.breaths) else string.format(", over after %.1f", out.long), out.falls, if out.won < fights then string.format("; %d%% of him left when it goes wrong", out.left * 100) else ""))
 	if out.share then
 		print(string.format("            hand to hand he can be hurt in %d%% of it; the longest wait %.1f s (%s)", out.share * 100, out.driest or 0, out.driestIn or "-"))
+		local list = {}
+		for part, e in out.each do
+			table.insert(list, string.format("%s %d%% of %.0f s", part, 100 * e[2] / e[1], e[1] / fights))
+		end
+		print("            " .. table.concat(list, ", "))
 	end
 	return out
 end
