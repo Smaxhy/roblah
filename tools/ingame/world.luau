@@ -726,7 +726,9 @@ end
 -- every welded part where its parent carries it
 local function settle()
 	if graphDirty then
-		regraph()
+		-- (a body made in this very step: its parts are read before the joints between them, or none of them holds
+		-- and it stands stiff until something else is welded)
+		World.refresh()
 	end
 	for _, body in bodies do
 		local rr = parts[body.root]
