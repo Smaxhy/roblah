@@ -67,7 +67,7 @@ function surface(kind) {
         vec3 li=amb*(.80+.20*M.y)+uSun*nl*sh;
         vec3 Hh=normalize(V+uSunD);float pw=exp2(2.+shine*8.);float spec=pow(max(0.,dot(M,Hh)),pw)*shine*sh*(.4+pw*.02);vec3 sp=uSun*spec;
         for(int i=0;i<${LAMPS};i++){vec4 l=uLamp[i];if(l.w<=0.)break;vec3 d=l.xyz-vW;float r=length(d);if(r>=l.w)continue;d/=r;float k=1.-r/l.w;k*=k;vec4 q=uLampD[i];if(q.w>-1.)k*=smoothstep(q.w,q.w+.22,dot(-d,q.xyz));
-          float w=max(0.,dot(M,d))*.75+.25;li+=uLampC[i].rgb*k*w;sp+=uLampC[i].rgb*k*pow(max(0.,dot(M,normalize(V+d))),pw)*shine*(.4+pw*.02);}
+          float w=max(0.,dot(M,d))*.75+.25;li+=uLampC[i].rgb*k*w;sp+=uLampC[i].rgb*k*pow(max(0.,dot(M,normalize(V+d))),pw)*shine*(.3+pw*.003);}
         float fr=pow(1.-max(0.,dot(M,V)),4.);vec3 env=around(reflect(-V,M),1.-shine)*uEnv;
         vec3 c=base*li*(1.-metal*.55)+sp*mix(vec3(1.),base*2.,metal)*.8+env*mix(vec3(.04+.5*fr*shine),base*1.4,metal)*shine+env*vLook.w*.7;
         c+=vC*vMore.z;
