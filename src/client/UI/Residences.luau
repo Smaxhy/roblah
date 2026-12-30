@@ -102,6 +102,11 @@ Residences = function(parent, call, route, toast, first: string?)
 		})
 	end
 	draw = function(d: any)
+		-- (with no guild of your own, the last tab lists the ones you could join)
+		local last = w.frame:FindFirstChild("Tab_Roster", true)
+		if last then
+			last.Text = if d.name then "MEMBERS" else "GUILDS"
+		end
 		w.clear()
 		order = 0
 		if page == "Home" then
@@ -160,7 +165,7 @@ Residences = function(parent, call, route, toast, first: string?)
 			note("A guild is a team for raids and wars. Found your own, with its name and its logo, or ask to join one here.")
 			button("Found your own guild", "primary", function()
 				maker(nil)
-			end)
+			end).Name = "FoundGuild"
 		end
 		if page == "Guild" and d.name then
 			row({ icon = GuildLogo.draw(nil, d.logo, { size = 56 }), height = 76, title = d.name, sub = if d.leader then "You lead it. It opens wherever you walk the city" else "You are in it. Together whenever its leader is here" })
@@ -262,7 +267,7 @@ Residences = function(parent, call, route, toast, first: string?)
 			end
 		end
 		if shown == 0 and page == "Guild" then
-			note("Nobody has founded one here yet.")
+			Kit.empty(list, "No guild here yet. Yours could be the first.", nextOrder(), { see = "FoundGuild" })
 		elseif shown == 0 then
 			Kit.empty(list, if d.name then "Your guild's members go here." else "No guild here yet. Yours could be the first.", nextOrder(), if d.name then "invite" else { "Start a guild", function() setTab("Guild") end })
 		end

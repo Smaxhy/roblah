@@ -4,6 +4,7 @@
 	nothing is cut off on a phone.
 
 		local row = MoveRow.new({ parent, ab, col, unlocked, equipped, numbers, slot, why, order, onUse })
+		(slot = nil: a phone has no keys, so the button says "Use here")
 		MoveRow.read(ab) -> sentence, { tag }        (tests read this too)
 ]]
 local Theme = require(script.Parent:WaitForChild("Theme"))
@@ -94,7 +95,7 @@ function MoveRow.new(o: any): Frame
 	new("TextLabel", { Name = "Name", Position = UDim2.fromOffset(60, if wide then 2 else 12), Size = UDim2.new(1, -172, 0, 24), BackgroundTransparency = 1, Text = ab.name, TextColor3 = if o.unlocked then C.text else C.sub, FontFace = F.title, TextSize = 17, TextTruncate = Enum.TextTruncate.AtEnd, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = Z + 1, Parent = top })
 	new("TextLabel", { Name = "Numbers", LayoutOrder = 2, Position = UDim2.fromOffset(60, 26), Size = if wide then UDim2.new(1, -172, 0, 18) else UDim2.new(1, 0, 0, 18), BackgroundTransparency = 1, Text = o.numbers, TextColor3 = lit:Lerp(C.text, 0.4), FontFace = F.uiBold, TextSize = 12, TextTruncate = Enum.TextTruncate.AtEnd, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = Z + 1, Parent = if wide then top else row })
 	if o.unlocked then
-		local b = Kit.button({ name = "Use", text = if o.equipped then "In use" else "Use on " .. o.slot, plain = true, style = if o.equipped then "secondary" else "primary", enabled = not o.equipped, textSize = 14, anchor = Vector2.new(1, 0.5), position = UDim2.new(1, 0, 0.5, 0), size = UDim2.fromOffset(98, 44), zIndex = Z + 1, parent = top, onClick = o.onUse })
+		local b = Kit.button({ name = "Use", text = if o.equipped then "In use" elseif o.slot then "Use on " .. o.slot else "Use here", plain = true, style = if o.equipped then "secondary" else "primary", enabled = not o.equipped, textSize = 14, anchor = Vector2.new(1, 0.5), position = UDim2.new(1, 0, 0.5, 0), size = UDim2.fromOffset(98, 44), zIndex = Z + 1, parent = top, onClick = o.onUse })
 		b.Parent = top
 	else
 		new("TextLabel", { Name = "Why", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 0, 0.5, 0), Size = UDim2.fromOffset(104, 48), BackgroundTransparency = 1, Text = o.why or "Locked", TextColor3 = C.sub, FontFace = F.uiMedium, TextSize = 12, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = Z + 1, Parent = top })

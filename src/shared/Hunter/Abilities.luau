@@ -996,9 +996,11 @@ function Abilities.openKey(open)
 end
 -- the same, said to somebody who pressed it
 function Abilities.opensLine(slot, opens)
+ local what = (Abilities.SLOT_INFO[slot] or {}).name or slot
+ what = if slot == "E" then "move" else what.." move" -- (the one called Move is "your move", said once)
  local gate = string.match(opens, "^GATE (%d)$")
- return if opens == "NEXT GATE" then string.format("%s opens in your next Gate.", slot)
-  elseif gate then string.format("%s opens in your %s Gate.", slot, NTH[tonumber(gate)] or gate)
+ return if opens == "NEXT GATE" then string.format("Your %s (%s) opens in your next Gate.", what, slot)
+  elseif gate then string.format("Your %s (%s) opens in your %s Gate.", what, slot, NTH[tonumber(gate)] or gate)
   else string.format("%s opens at %s.", slot, string.lower(opens))
 end
 local function trained(ab,has)
