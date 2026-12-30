@@ -972,6 +972,10 @@ function Rig.helpers(h)
 		local App = h.require(h.clientRoot.App)
 		App.start()
 		h.App = App
+		-- (the walked moments of a childhood come as their cards here; tests/childhood_check walks them)
+		if not h.keepWalks then
+			h.require(h.clientRoot.Childhood).reading = true
+		end
 		h.ctx = App.ctx
 		h.state = App.ctx.state
 		h.actions = App.ctx.actions

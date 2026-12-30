@@ -195,8 +195,190 @@ if what == "all" or what == "rules" then
 	check(pcall(kid.state, life) and type(life.kid) == "table", "and a broken one is mended")
 end
 
-if fails > 0 then
-	print("childhood_check: " .. fails .. " FAILED")
-	process.exit(1)
+local function over()
+	if fails > 0 then
+		print("childhood_check: " .. fails .. " FAILED")
+		process.exit(1)
+	end
+	print("childhood_check: all good")
+	process.exit(0)
 end
-print("childhood_check: all good")
+if what == "rules" then
+	over()
+end
+
+-- ── the real server and client ──────────────────────────────────────────────
+print("PLAYED")
+local Rig = require("../tools/ui/rig")
+local h = Rig.boot(process.args[2] or "pc", { pack = "BitLeveling" })
+local function play()
+	h.keepWalks = true
+	h.startApp()
+	local S = h.S
+	local me, session = next(S.sessions)
+	local sim, kid = S.sim, S.sim.pack.childhood
+	local HW = S.Engine.HunterWorld
+	local Client = h.require(h.clientRoot.Childhood)
+	local Data = kid.plays
+	session.openingFinished = true
+	h.App.busy = nil
+	local life: any = nil
+	-- a life with that card up. again: somebody who has lived before
+	local function begin(id: string, again: boolean?)
+		life = S.sim:newLife({ seed = 77 })
+		life.first = "Rowan"
+		life.age, life.year = kid.AGES[Data.byId[id].moment], 9
+		life.pending, life.queue, life.scheduled = nil, {}, {}
+		for _, role in { "pal", "rival" } do
+			sim.pack.lifeStory.ensure(sim, life, role)
+		end
+		life.kid = { again = again }
+		life.pending = id
+		session.profile.Data.life = life
+		h.pushLife()
+	end
+	local function waitWalk(): any
+		h.waitFor(function()
+			return Client.now ~= nil and (Client.now.people ~= nil or Client.now.asking ~= nil)
+		end, 20, "the walk never began")
+		return Client.now
+	end
+	-- walk it: straight at whatever the play asks for, as fast as a child runs, up onto things (no walls here: the
+	-- pictures of tools/ingame walk round them)
+	local function walk(X: any, choose: string, seconds: number): number
+		local t = 0
+		while Client.now == X and t < seconds do
+			local ch = me.Character
+			local r = ch and ch.PrimaryPart
+			X.choose = choose
+			if r and X.target and X.at and not X.keysOff and not X.filming then
+				local x, s, y = X.target()
+				local at = r.CFrame.Position
+				local to = X.world(x, s, (y or X.ground(x)) + 3 * X.size)
+				local d = to - at
+				local go = math.min(d.Magnitude, 20 * 0.1)
+				if go > 0.01 then
+					ch:PivotTo(ch:GetPivot() + d.Unit * go)
+				end
+			end
+			h.wait(0.1)
+			t += 0.1
+		end
+		return t
+	end
+	local function clean(): string?
+		local pg = h.gui.Parent and h.gui
+		local lighting = h.service("Lighting")
+		if pg and pg:FindFirstChild("ChildhoodGui") then
+			return "its screen is still there"
+		end
+		for _, n in { "ChildhoodSet" } do
+			if h.service("Workspace"):FindFirstChild(n) then
+				return n .. " is still there"
+			end
+		end
+		if lighting:FindFirstChild("ChildhoodGrade") then
+			return "its light is still there"
+		end
+		return nil
+	end
+	h.wait(1)
+	local turn = 0
+	for _, m in MOMENTS do
+		for v, p in Data[m[1]] do
+			turn += 1
+			local n = turn % #p.ends + 1
+			local choose = if m[1] == "siren" then ({ "a", "b", "door" })[n] elseif n == 1 then "a" elseif n == 2 then "b" else "wait"
+			begin(p.id)
+			local X = waitWalk()
+			-- (nothing of a Hunter: no weapon in the hand, no rank, no moves, none of the fight's screens)
+			local ch = me.Character
+			local bad = nil
+			if not ch or ch:GetAttribute("Child") ~= life.age then
+				bad = "not a child's body"
+			elseif ch:FindFirstChildOfClass("Tool") or ch:GetAttribute("HunterLive") or ch:GetAttribute("Weapon") or ch:GetAttribute("AbilityIdQ") then
+				bad = "something of a Hunter on it"
+			end
+			if choose == "wait" then
+				-- (stands still at the choice: the time runs out)
+				local target = X.target
+				local _ = target
+			end
+			local t = walk(X, choose, 170)
+			h.wait(1)
+			local d = kid.did(life, m[1])
+			check(bad == nil and Client.now == nil and d ~= nil and d.n == n and life.pending ~= p.id, string.format("%s (%s): walked to ending %d of %d in %d seconds", p.id, p.game or "siren", n, #p.ends, t), bad or (d and "ending " .. d.n) or life.pending)
+			local left = clean()
+			check(left == nil and me.Character ~= ch, "  and nothing of it is left standing", left)
+		end
+	end
+	local _ = HW
+
+	-- skipped: at the start, and in the middle. The card is there
+	for i, id in { "ch_siren_2", "ch_street_1", "ch_race_3" } do
+		begin(id)
+		local X = waitWalk()
+		if i > 1 then
+			walk(X, "a", 9)
+		end
+		h.press("Skip")
+		h.waitFor(function()
+			return Client.now == nil
+		end, 10, "SKIP did nothing")
+		h.wait(1.5)
+		check(life.pending == id and kid.did(life, Data.byId[id].moment) == nil and #h.findAll("Choice") >= 1, id .. ": SKIP, and the card is there", life.pending)
+		if h.has("SkipDialogue") then
+			h.press("SkipDialogue")
+			h.wait(0.3)
+		end
+		h.pickChoice()
+		h.settle()
+		check(kid.did(life, Data.byId[id].moment) ~= nil and life.pending ~= id, "  and answers the same thing", life.pending)
+	end
+	-- somebody who has lived before is asked
+	begin("ch_siren_1", true)
+	waitWalk()
+	check(h.has("PlayIt") and h.has("ReadIt"), "lived before: PLAY IT or READ IT INSTEAD")
+	h.press("ReadIt")
+	h.waitFor(function()
+		return Client.now == nil
+	end, 10, "READ IT INSTEAD did nothing")
+	h.wait(1)
+	check(life.pending == "ch_siren_1" and #h.findAll("Choice") >= 1, "READ IT INSTEAD: the card", life.pending)
+	begin("ch_siren_3", true)
+	local X = waitWalk()
+	h.press("PlayIt")
+	h.waitFor(function()
+		return X.people ~= nil
+	end, 20, "PLAY IT did nothing")
+	-- the client says it went back for somebody; the server saw where it stood
+	h.wait(3)
+	local res = h.call("chEnd", { n = 1 })
+	check(res.ok and kid.did(life, "siren").n == 3, "who says they were there and wasn't gets the ending that asks for nothing", kid.did(life, "siren") and kid.did(life, "siren").n)
+	h.wait(3)
+	check(Client.now == nil and clean() == nil, "  and the street comes down", clean())
+	-- the street can't be built: the card
+	begin("ch_street_2")
+	life.kid.seen = "ch_street_2" -- (left in the middle, last time)
+	h.pushLife()
+	h.wait(2)
+	check(Client.now == nil and #h.findAll("Choice") >= 1, "left in the middle last time: the card is there")
+	-- the server's half, when somebody goes
+	begin("ch_street_3")
+	waitWalk()
+	local SC = h.require(h.serverRoot.HunterLive.Childhood)
+	SC.drop(me)
+	h.wait(3)
+	local n = 0
+	for _, c in h.service("Workspace"):GetChildren() do
+		if string.sub(c.Name, 1, 9) == "Childhood" then
+			n += 1
+		end
+	end
+	check(n == 0 and Client.now == nil, "gone in the middle: street and all come down", n)
+end
+local good, why = pcall(Rig.run, h, play)
+if not good then
+	check(false, "the game ran", why)
+end
+over()

@@ -598,7 +598,7 @@ end
 World.said = if process.env.EVENTS then {} else nil
 
 World.Rig.run(h, function()
-	h.keepCutscenes, h.keep3d = true, true
+	h.keepCutscenes, h.keep3d, h.keepWalks = true, true, true
 	local C = h.clientRoot
 	U = h.service("UserInputService")
 	-- the client's own start (src/client/init.client.luau), without its loading screen and its opening
@@ -641,6 +641,7 @@ World.Rig.run(h, function()
 	pcall(function()
 		me.Name = life.first -- (what the game's own cards call them)
 	end)
+	local bornAs = life.form
 	life.age, life.year, life.form = who.age or 27, 9, "hunter_c"
 	life.flags.awakened, life.flags.licensed = true, true
 	life.flags["class_" .. (who.class or "fighter")] = true
@@ -665,7 +666,7 @@ World.Rig.run(h, function()
 		local c = scene.child
 		K.HL, K.Live, K.life = S.HunterLive, Live, life
 		HL = S.HunterLive
-		life.age, life.year, life.form, life.flags = c.age, c.age + 5, nil, {}
+		life.age, life.year, life.form, life.flags = c.age, c.age + 5, bornAs, {}
 		life.pending, life.queue, life.scheduled = nil, {}, {}
 		for _, role in { "pal", "rival" } do
 			S.sim.pack.lifeStory.ensure(S.sim, life, role)
@@ -989,6 +990,12 @@ World.Rig.run(h, function()
 		h.wait(0.25)
 	end
 end, nil, 900)
+if not rec0 then
+	for _, e in h.errors do
+		print("  error: " .. string.sub(tostring(e), 1, 900))
+	end
+	error("the scene never began", 0)
+end
 
 if cap and not scene.tour then
 	local sounds = {}

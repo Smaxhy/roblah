@@ -34,6 +34,7 @@ local Kit = require(UI:WaitForChild("Kit"))
 
 local Childhood = {}
 Childhood.now = nil :: any
+Childhood.reading = false -- (tests and tools: every one as its card)
 Childhood.WAIT = 9 -- seconds the street may take to arrive
 
 local V = Vector3.new
@@ -831,7 +832,7 @@ end
 
 function Childhood.play(ctx: any, layer: Instance, pending: any, call: any): any
 	local walk = pending.walk
-	if Childhood.now or type(walk) ~= "table" then
+	if Childhood.now or Childhood.reading or type(walk) ~= "table" then
 		return nil
 	end
 	local Plays = require(script.Parent:WaitForChild("ChildhoodPlays")) :: any
