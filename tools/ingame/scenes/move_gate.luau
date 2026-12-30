@@ -17,7 +17,7 @@ local function fell(K: any)
 end
 local function stand(K: any, at: any, face: any)
 	local V3, CF = K.h.roblox.Vector3, K.h.roblox.CFrame
-	K.me.Character:PivotTo(CF.new(V3.new(at.X, at.Y, at.Z), V3.new(face.X, at.Y, face.Z)))
+	K.me.Character:PivotTo(CF.lookAt(V3.new(at.X, at.Y, at.Z), V3.new(face.X, at.Y, face.Z)))
 end
 local function stone(K: any): any
 	local les = inst(K).lesson

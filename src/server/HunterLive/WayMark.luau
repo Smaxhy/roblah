@@ -24,6 +24,9 @@ function WayMark.of(D: any, inst: any, player: any, room: any): any
 				return put(chest.body.Position, "CHEST")
 			end
 		end
+		if inst.ways then
+			return nil -- (EXIT and two ways on: a choice, each with a board of its own)
+		end
 		return inst.exitGate and put(inst.exitGate.Position) or nil
 	end
 	if not room or not room.layout then

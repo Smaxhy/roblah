@@ -21,16 +21,20 @@ local Slots = Loader.require(root.Hunter.Abilities)
 local LIVES = tonumber(process.args[1]) or 4
 local READ, PRESS, SLOW = 4.5, 1.2, 1.6
 -- (a Gate's seconds by its rank, and the way to it: out of the city and in again)
-local GATE = { 64, 100, 149, 210, 270, 330 }
+-- (E, D and C as play_pace_check's tours counted them on 30 December: 74 to 121 s, 94 to 130, 263 to 274)
+local GATE = { 97, 112, 268, 280, 320, 360 }
 local TRIP = tonumber(process.args[2]) or 25
-local KILLS = { 46, 55, 62, 90, 150, 200 }
+-- (straight on by one of the two doors: the results read, one of the two picked, and in. Every third Gate they go home
+-- for a year and come back by the city)
+local ON = 14
+local KILLS = { 44, 68, 90, 110, 150, 200 }
 -- (what tests/play_pace_check counts besides: a boss and an elite in kills; what the moves used are worth before
 -- XP.share, landed ones twice; crystals. By rank)
-local BIG, CASTS, CRYSTALS = 5, { 155, 200, 300, 420, 520, 640 }, { 7, 9, 10, 12, 14, 16 }
+local BIG, CASTS, CRYSTALS = { 8, 3, 15, 15, 15, 15 }, { 155, 145, 430, 480, 520, 640 }, { 7, 9, 10, 12, 14, 16 }
 local LATER = 0.77 -- (of a kill's: some come in a later wave)
 local function gateXp(X: any, rank: number, maiden: boolean): number
 	local kills = if maiden then 14 else KILLS[rank]
-	return X.kill[rank] * (kills * X.dungeonKill[rank] * LATER + (if maiden then 3 else BIG)) + CASTS[rank] * X.share[rank] * (if maiden then 0.4 else 1) + CRYSTALS[rank] * X.crystal[rank]
+	return X.kill[rank] * (kills * X.dungeonKill[rank] * LATER + (if maiden then 3 else BIG[rank])) + CASTS[rank] * X.share[rank] * (if maiden then 0.4 else 1) + CRYSTALS[rank] * X.crystal[rank]
 end
 -- (the Association's three bounties of the day come in by themselves: a new Hunter's in their first Gates)
 local BOUNTY = { [1] = 400, [2] = 700, [4] = 1100 }
@@ -188,7 +192,7 @@ local function play(i: number): any
 			out.gate[gates] -= if out.new[i].kind == "card" then 1 else 0
 		end
 		last = t
-		t += TRIP
+		t += if gates % 3 == 0 then TRIP else ON
 	end
 	out.last, out.lastLevel = last, level
 	table.sort(out.new, function(a, b)

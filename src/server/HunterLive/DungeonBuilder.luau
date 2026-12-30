@@ -3391,7 +3391,7 @@ function DungeonBuilder.plan(info: any): { any }
 		end
 	end
 	-- a quiet room before the boss (likelier the higher the rank, always at S; High-Danger: only at S)
-	if rank >= 3 and rand() < (if crisis then ({ 0, 0, 0, 0, 0, 1 }) else ({ 0, 0, 0.45, 0.55, 0.7, 1 }))[rank] and not rooms[n].mid then
+	if rank >= 3 and rand() < (if crisis then ({ 0, 0, 0, 0, 0, 1 }) else ({ 0, 0, 0.45, 0.55, 0.7, 1 }))[rank] and not rooms[n].mid and not rooms[n].event then
 		rooms[n].event = "rest"
 	end
 	-- a vault, now and then (after a mid-boss if there is one; not in a life's first Gate)
@@ -3910,17 +3910,24 @@ DungeonBuilder.RANK_LAYOUT = {
 	{ hub = 1.4, field = 1.3, loop = 1.3, descent = 1.2, arena = 0.7 },
 }
 DungeonBuilder.TWO = { linear = true, branch = true, descent = true, climb = true, maze = true, gauntlet = true, shaft = true }
+DungeonBuilder.LOSES = { branch = true, arena = true, gauntlet = true, field = true, rush = true }
 function DungeonBuilder.layoutFor(info: any, rank: number): string
 	if type(info.layout) == "string" and LAYOUT_OK[info.layout] then
 		return if info.layout == "rush" and rank < 5 then "linear" elseif info.layout == "loop" and rank < 2 then "hub" else info.layout
 	end
 	local t = Types and type(info.theme) == "string" and Types.byId and Types.byId[info.theme]
+	-- (a hall the board over the door promised: one everybody walks through, so nowhere that a fork, a run or a round
+	-- on one floor would take its place)
+	local sure = info.event ~= nil
+	if sure and (not t or type(t.layouts) ~= "table") then
+		return "linear"
+	end
 	if not t or type(t.layouts) ~= "table" then
 		return ({"branch","descent","climb","maze"})[1+math.abs(math.floor(info.seed or 0))%4]
 	end
 	local opts, ws, total = {}, {}, 0
 	for k, l in t.layouts do
-		if LAYOUT_OK[l] and not (l == "rush" and rank < 5) and not (l == "loop" and rank < 2) then -- (a loop has four halls or more)
+		if LAYOUT_OK[l] and not (sure and DungeonBuilder.LOSES[l]) and not (l == "rush" and rank < 5) and not (l == "loop" and rank < 2) then -- (a loop has four halls or more)
 			table.insert(opts, l)
 			-- (the first a place lists is the commonest)
 			local w = (if k == 1 then 2 else 1) * ((DungeonBuilder.RANK_LAYOUT[rank] or {})[l] or 1)

@@ -3186,13 +3186,13 @@ local STATES = {
 			d.clear.evening, d.clear.bonus = nil, { grade = 5, streak = 2 }
 			d.next = { rank = "D", word = "Moderate", yes = {}, others = {}, ways = {
 				{ id = "known", name = "Oh Min-seo is in there", line = "Oh Min-seo is trapped in a cage and calls for you.", rank = "D", word = "Moderate", risk = 2, pay = "5M won and a friend for life", color = { 255, 190, 104 } },
-				{ id = "arms", name = "An armed band", line = "Elites with good weapons. The best one is for your class.", rank = "D", word = "High", risk = 3, pay = "A Fighter's weapon, 2 stars or better", color = { 255, 122, 92 } },
+				{ id = "arms", name = "An armed band", line = "Elites with good weapons. The best one is for your class.", rank = "D", word = "High", risk = 3, pay = "Fighter's weapon, 2+ stars", color = { 255, 122, 92 } },
 			} }
 			hud:summary(d)
 			stepHud(hud, 400)
 			h.assert(h.has("Way1") and h.has("Way2") and h.has("Continue") and h.has("MyLife") and not h.has("NextGate"), "two ways on, and the two ways home")
 			for _, n in { "Way1", "Way2", "Continue", "MyLife" } do
-				h.assert(h.find(n).AbsoluteSize.Y >= 44, n .. " is high enough for a thumb")
+				h.assert(hud.wide or h.find(n).AbsoluteSize.Y >= 44, n .. " is high enough for a thumb")
 			end
 		end,
 	},

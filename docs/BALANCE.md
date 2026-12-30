@@ -449,6 +449,31 @@ Q, R and the ultimate are everything that one cast did to one foe, burns and eve
 
 The ultimate opens after level 1. It is one cast's sum on one foe, so how many of its hits crit moves it from row to row.
 
+## The ways on
+
+A cleared Gate has two ways into the next one (`Hunter/WaysOn`, `server/HunterLive/DungeonWays`). Each pays **one thing more** than a Gate you walk up to in the city, and only that one. It lies in a chest of its own beside the boss's, and the board over the door says exactly what is in it.
+
+| Way | More danger | On top of the Gate's own pay: E, D, C, B, A, S |
+|---|---|---|
+| A rich vein, Two packs at war (C and up) | no | 7, 11, 16, 22, 30, 40 mana crystals |
+| An armed band | a step | a weapon of your class, of the Gate's rank, two stars or more |
+| Somebody you know is in there | no | 12 closer to them, and 3 to 90 million won |
+| Race your rival | no | 4 to 120 million won and 4 to 24 crystals. Second place: a third |
+| A hall on no map | a step | a scroll and 2 to 80 million won, and both lights under the loose stone |
+| About to break | a step | 7, 13, 24, 46, 90, 220 million won. Too late: a third |
+| A quiet one | a step less | ingots and thread for the Forge, a focus from A |
+| One strong thing (D and up) | a step | a core and 3 to 20 crystals |
+| People inside | no | 5 to 170 million won |
+| Take what you dare | a step | 4 to 140 million won |
+| A lost pup (E and D) | a step less | something to wear |
+| Somebody owes you | a step less | 4 to 24 crystals and a potion, and them at your side |
+| Their champion | a step | 45, 80, 170, 320, 480, 700 XP |
+| The singing stones | a step less | a scroll |
+
+A walked Gate gives about 16, 27, 47, 60, 96 and 136 crystals by rank in all: the clear, its four chests and those picked up on the way (`Forge.GAIN`). The richest way adds a third of that, almost half at E and D. Nothing in a way's Gate has more Health or hits harder because of what was picked: the danger is in what stands there (a band of elites, a clock), not in its numbers. The one exception is the big sleeper of a quiet Gate, 15% more Health for the free blows it gives away.
+
+What comes up is weighed, never sold: a kind that fits what the Hunter lacks comes more often, one they have never seen comes twice as often, and never the same pair twice running. `lune run tests/ways_on_check` opens each kind on the live server and counts what its chest really gives.
+
 ## The classes, before and after (December 30)
 
 What each class was given to do what it promises (docs/HANDOFF.md, section 35), and what it is worth.
