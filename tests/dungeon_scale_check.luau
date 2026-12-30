@@ -369,9 +369,9 @@ function Npcs.responder(kind: string, at: Vector3, _face: Vector3, _look: any?):
 	table.insert(Npcs.responders, r)
 	return r
 end
--- (who stands in there with you: this stand-in has nobody, server/HunterLive/Npcs)
-function Npcs.beside(_inst: any, _leads: boolean?): { any }
-	return {}
+-- (who fights beside the Hunters: its party. Nobody is raised here)
+function Npcs.beside(inst: any, _leads: boolean?): { any }
+	return inst.allies or {}
 end
 function Npcs.removeResponder(r: any)
 	local i = table.find(Npcs.responders, r)

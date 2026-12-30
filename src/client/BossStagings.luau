@@ -1758,7 +1758,7 @@ S.pour = function(C)
 		return 0
 	end)
 	local drops = {}
-	local n = if C.low then 8 else 18
+	local n = if C.low then 6 else 18
 	for i = 1, n do
 		local a = i * 2.4
 		local from = C:p(cos(a) * 1.35, sin(a) * 1.35, 1.0 + (i % 5) * 0.18)

@@ -2660,7 +2660,7 @@ end
 -- stood inside it. Whatever stands between the camera and your Hunter is seen through until it doesn't: the
 -- whole body, never half of it. (head: your Hunter's; nil while a scene has the camera)
 local VEIL, NEAR_LENS = 0.84, 1.1
-local function between(p: BasePart, eye: Vector3, head: Vector3, to: number): boolean
+local function between(p: BasePart, eye: Vector3, head: Vector3, to: number, nearBy: number?, wide: number?): boolean
 	local half = p.Size / 2
 	if math.min(half.X, half.Y, half.Z) < 0.2 or math.max(half.X, half.Y, half.Z) < 0.6 then
 		return false -- (a blade, a tusk, a strap)
@@ -2668,10 +2668,11 @@ local function between(p: BasePart, eye: Vector3, head: Vector3, to: number): bo
 	local cf = p.CFrame
 	local a, b = cf:PointToObjectSpace(eye), cf:PointToObjectSpace(head)
 	local out = Vector3.new(math.max(0, math.abs(a.X) - half.X), math.max(0, math.abs(a.Y) - half.Y), math.max(0, math.abs(a.Z) - half.Z))
-	if out.Magnitude < NEAR_LENS then
+	if out.Magnitude < (nearBy or NEAR_LENS) then
 		return true
 	end
-	-- (does the line from the lens to the head go through it)
+	-- (does the line from the lens to the head go through it; wide: so far beside it counts too)
+	half += Vector3.new(1, 1, 1) * (wide or 0)
 	local d, t0, t1 = b - a, 0, to
 	for _, k in { "X", "Y", "Z" } do
 		local from, by, h = (a :: any)[k], (d :: any)[k], (half :: any)[k]
@@ -2689,6 +2690,7 @@ local function between(p: BasePart, eye: Vector3, head: Vector3, to: number): bo
 	end
 	return true
 end
+MonsterAnim.between = between -- (what a move lets stand asks it too: client/PlayFx)
 function MonsterAnim.veil(r: any, eye: Vector3, head: Vector3?, dt: number, t: number)
 	if r.deathT or r.gone then
 		-- (it falls as a whole body: what fades it from here on is its end)
