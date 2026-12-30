@@ -264,18 +264,55 @@ function SteppeDrover.install(X: any): any
 			slab(k, nil)
 		end
 	end
+	-- which ones go: every second one round the rock. In his scene they glow, and the one behind him, where nobody
+	-- stands, falls right then: you see what is coming before it is your turn
+	local function warns(way: Vector3)
+		local best, most = 1, -math.huge
+		for k, q in Z.slabs do
+			local n = -(math.sin(q.a) * way.X - math.cos(q.a) * way.Z)
+			if n > most then
+				best, most = k, n
+			end
+		end
+		Z.falls = {}
+		for i = 1, D.fall.first do
+			Z.falls[i] = (best - 1 + (i - 1) * 2) % N.n + 1
+		end
+		local a = Z.slabs[best].a
+		local free = true
+		for _, r in X.here do
+			local x, z = r.Position.X - mid.X, r.Position.Z - mid.Z
+			if x * x + z * z < (N.outer + 12) ^ 2 and x * math.sin(a) - z * math.cos(a) > N.inner * 0.75 then
+				free = false
+			end
+		end
+		-- (in the middle of his scene: F.later waits for the fight)
+		local fight = Z.fight
+		local function soon(after: number, k: number, state: string)
+			task.delay(after, function()
+				if Z.fight == fight and Z.m and Z.state ~= "still" then
+					slab(k, state)
+				end
+			end)
+		end
+		for i, k in Z.falls do
+			soon(if i == 1 then 0.2 else 1.3, k, "crack")
+		end
+		if free then
+			soon(1.55, best, "down")
+		end
+	end
 	local function breaks()
 		toastAll("The glowing slabs fall. Get to the middle!")
-		local start = rng:NextInteger(0, 1)
-		for i = 1, D.fall.first do
-			local k = (start + (i - 1) * 2) % N.n + 1
-			F.later((i - 1) * D.fall.every + 0.05, function()
-				slab(k, "crack")
-			end)
+		if not Z.falls then
+			warns(V(1, 0, 0))
+		end
+		for i, k in Z.falls do
 			F.later((i - 1) * D.fall.every + D.fall.after, function()
 				slab(k, "down")
 			end)
 		end
+		Z.falls = nil
 	end
 
 	-- ── he comes, he changes, he falls ──
@@ -402,6 +439,21 @@ function SteppeDrover.install(X: any): any
 		local who = there()
 		for _, p in who do
 			X.safeFor(p, D.turn + 0.8)
+		end
+		-- (he changes on the firm middle, with room between him and whoever is nearest: never on a slab that falls,
+		-- and all of him in the picture)
+		local m, root = body()
+		local p = F.near()
+		local you = p and X.here[p]
+		if m and root and you then
+			local off = V(you.Position.X - mid.X, 0, you.Position.Z - mid.Z)
+			local way = if off.Magnitude > 1 then off.Unit else V(1, 0, 0)
+			F.set(m, mid - way * math.clamp(46 - off.Magnitude, 0, 40))
+			F.stand()
+			F.face(you.Position)
+			if part == 3 then
+				warns(way)
+			end
 		end
 		F.tell({ part = part })
 		film(who, "part" .. part, { kind = "bossPhase", title = D.name, line = if part == 2 then "He rides now" else "The ground breaks", phase = part, of = 3, hold = D.turn })

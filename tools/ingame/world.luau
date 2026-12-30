@@ -1524,11 +1524,12 @@ G.methods = function(M: any, api: any)
 			elseif d.ClassName == "Attachment" or d.ClassName == "Bone" then
 				d.CFrame = near_(d.CFrame)
 			elseif d:IsA("JointInstance") then
+				-- (made and scaled in the same step: still on the waiting list, and it stays on it. A body lost its joints here)
 				d.C0, d.C1 = near_(d.C0), near_(d.C1)
-				newJoints[keyOf(d)] = if joints[keyOf(d)] then d else nil
+				newJoints[keyOf(d)] = if joints[keyOf(d)] or newJoints[keyOf(d)] then d else nil
 				graphDirty = true
 			elseif d.ClassName == "WeldConstraint" then
-				newJoints[keyOf(d)] = if joints[keyOf(d)] then d else nil
+				newJoints[keyOf(d)] = if joints[keyOf(d)] or newJoints[keyOf(d)] then d else nil
 				graphDirty = true
 			elseif d.ClassName == "SpecialMesh" then
 				if d.MeshType == Enum.MeshType.FileMesh then

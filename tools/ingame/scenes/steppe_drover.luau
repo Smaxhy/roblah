@@ -22,8 +22,10 @@ for i, id in MOVES do
 end
 return {
 	seconds = 21, warm = 3, seed = 78, far = 2600,
-	hunter = { first = "Rowan", class = "fighter", gender = "m", age = 27, rank = 6 },
+	hunter = { first = "Rowan", class = "fighter", gender = "m", age = 27, preset = "perfectS" },
 	place = { setup = function(K)
+		local hum = K.me.Character:FindFirstChildOfClass("Humanoid")
+		hum.Health = hum.MaxHealth
 		K.h.admin({ op = "steppe", to = "edge" })
 		local Z = K.HL.arcs.steppe.drover
 		Z.set(K.me, Z.mid + K.h.roblox.Vector3.new(-13, 4.5, 3), Z.mid)

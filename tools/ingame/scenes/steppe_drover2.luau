@@ -20,8 +20,10 @@ local function look(t: number): any
 end
 return {
 	seconds = 38, warm = 3, seed = 79, far = 2600,
-	hunter = { first = "Rowan", class = "fighter", gender = "m", age = 27, rank = 6 },
+	hunter = { first = "Rowan", class = "fighter", gender = "m", age = 27, preset = "perfectS" },
 	place = { setup = function(K)
+		local hum = K.me.Character:FindFirstChildOfClass("Humanoid")
+		hum.Health = hum.MaxHealth
 		K.h.admin({ op = "steppe", to = "drover" })
 	end },
 	camera = { zoom = 24, pitch = -8 },

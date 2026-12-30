@@ -3691,7 +3691,8 @@ function HunterLive.start(opts: any?)
 			-- (a subclass can be chosen: Hunter Level 12 and 4 points; the UPGRADE pill is up)
 			choose = type(prog) == "table" and prog.classKey ~= nil and prog.sub == nil and (tonumber(prog.level) or 0) >= 12 and (tonumber(prog.available) or 0) >= 4,
 			trial = (require(script.Parent:WaitForChild("Movement")) :: any).ready == true,
-			busy = Cinematics.active() == true or ch == nil or (type(dungeon) == "table" and dungeon.down == true),
+			-- (and out in the world a boss is awake, or you fight: what the menu is for can wait)
+			busy = Cinematics.active() == true or ch == nil or (type(dungeon) == "table" and dungeon.down == true) or (not inside and (Notices.fighting() or (target ~= nil and target.model ~= nil and target.model:GetAttribute("Boss") == true))),
 		}
 	end
 
