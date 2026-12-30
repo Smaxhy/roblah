@@ -393,6 +393,13 @@ KINDS.kk_bellows = {
 	},
 }
 
+-- (the beasts of the Shattered Sky are written the same way, in a file of their own)
+pcall(function()
+	for id, k in (require(script.Parent:WaitForChild("SkyAnim")) :: any).KINDS do
+		KINDS[id] = k
+	end
+end)
+
 function Anim.of(kind: any): any?
 	return if type(kind) == "string" then KINDS[kind] else nil
 end

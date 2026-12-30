@@ -2859,3 +2859,29 @@ last day of school). Which of the four comes is dealt by the life, and none a pl
   Test: `tests/skip_childhood_check`; screens: states `kid-card`, `kid-skip`.
 - **To look at it**: mod menu, NEW, "A childhood you play"; `tools/ingame/play child_siren` (V=1..4, BACK=a|b|door),
   `child_street`, `child_race`. **Test**: `tests/childhood_check` (rules, and every version walked in the real game).
+
+## 39. The Shattered Sky (islands in the air, a region for each rank, 30 December)
+
+The owner's own art pack made into a land: sixty islands in a ring over the clouds, in the same server as the city, at `SkyLand.ORIGIN`.
+Open from the first badge (12 and older). Travel desk, or the mod menu's row "The Shattered Sky". Files of its own:
+`server/HunterLive/Sky*`, `client/Sky*`, `shared/Hunter/Sky*`. It is an early and mid land: E is Downnest, D Clinker Rise, up to S.
+
+- **The land is numbers** (`SkyLand`): islands, rims, roads of stones, wharves, wind stones, chests, what stands where. Everybody asks it.
+  Its looks are `SkyLook` (rims, signs, roots) and `SkyPack` / `SkySolids` (the pack's models and their fitted solids:
+  `python tools/blender/mk_sky.py pack`, then `fit` and `write`; sources in `tools/blender/sources/sky`, data only).
+- **What is there**: `SkyGround` (server) stands up the islands and stones near anybody and puts them away a minute later; `SkyWorld` (client)
+  dresses the islands near your eye and keeps every far one as a cheap shape, so all six regions are seen from the first quay.
+- **How you get about**: only Mages fly; everybody else leaps on a beast (`SkyLeap`: hold jump, let go when it leaves the stone; numbers
+  `SkyRules.LEAP`). Kessa lends a Longwake. A stone's ring shows where the next leap lands.
+- **Falling** never hurts: the wind sets you down on the lowest island of the region you are in (`Sky.fell`).
+- **The whale** (`SkyPath`, pure; `SkyWhale` server, `SkyWhaleView` client): six wharves, once round in five minutes, for ever. Its place comes from
+  the server's clock, no word goes between them. The horn at a wharf calls it when nobody rides it. An E-rank may ride the whole round and
+  look; it sets you down only where your rank is open. Its ways between islands were found by trying: `sky_check` says if one touches land.
+- **Play** (`SkyPlay`, every number and word in `SkyRules`): Q01 to Q03 one after another (`flags.sky_quest`, `flags.sky_step`), letters and hunts
+  from the board, nests, a chest on every island once a day, the island book. `SkyGuide` shows one goal at a time: a blue light over it, arrows
+  on the ground, its name at the top.
+- **Its things** (`SkyItems`, taken in by `WeaponsGate`, `WearablesGate` and `CarnivalLoot`): Reed Edge, Hearth Slab, Pip Thorn, Leafsplit; `tools/blender/sky_items.py`.
+- **The first visit's film**: `client/SkyFilm.arrival`, played as an island's film (`ISLE_FILMS.sky`), once in a life (`flags.sky_seen`).
+- **Tests**: `sky_check` (half a minute: the land, the way there, ranks, falls, the story, what lives there, home again), `ride_seat_check longwake`.
+  Scenes for `tools/ingame/play`: `sky_quay`, `sky_ride`, `sky_arrive`, `sky_whale`, `sky_nest`.
+- **Not built yet**: what there is to do in Glasswater Reach, Vesper Groves, Rimewake and the Noon Works (they stand there to be seen).

@@ -1910,7 +1910,7 @@ end
 
 local Voted: (any) -> (boolean, string)
 -- THE ENTRY: a cutscene the server (or this client) calls for
-local ISLE_FILMS: { [string]: string } = { jeju = "JejuFilm", kettlehorn = "KettlehornFilm" } -- (the first island's: SaltwindFilm)
+local ISLE_FILMS: { [string]: string } = { jeju = "JejuFilm", kettlehorn = "KettlehornFilm", sky = "SkyFilm" } -- (the first island's: SaltwindFilm)
 function Cinematics.play(data: any): (boolean, string)
 	if type(data) ~= "table" then
 		return false, "bad"

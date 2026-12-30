@@ -1,0 +1,17 @@
+{
+"reededge": {
+"tris": 324,
+"parts": 6,
+"boxes": 14
+},
+"hearthslab": {
+"tris": 372,
+"parts": 4,
+"boxes": 14
+},
+"pitthorn": {
+"tris": 472,
+"parts": 6,
+"boxes": 14
+}
+}

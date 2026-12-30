@@ -1,0 +1,173 @@
+{
+  "placement": "The bottom is at Y 0. Surface height measures up to the walking plane, ignoring raised trim. Null means place by base.",
+  "pieces": [
+    {
+      "id": "sod80",
+      "name": "Loam raft",
+      "use": "Leave the center open as a landing field.",
+      "surfaceHeight": 40,
+      "model": "kit/sod80.glb"
+    },
+    {
+      "id": "basin240",
+      "name": "Kiln shelf",
+      "use": "Turn the notch toward the short approach.",
+      "surfaceHeight": 120,
+      "model": "kit/basin240.glb"
+    },
+    {
+      "id": "lagoon480",
+      "name": "Reef crown",
+      "use": "Keep structures inside the ring of crystal points.",
+      "surfaceHeight": 240,
+      "model": "kit/lagoon480.glb"
+    },
+    {
+      "id": "mesa900",
+      "name": "High table",
+      "use": "Place the court on the broad center. Leave an outer path.",
+      "surfaceHeight": 450,
+      "model": "kit/mesa900.glb"
+    },
+    {
+      "id": "charwall",
+      "name": "Flue wall",
+      "use": "Sink the lower columns into a basalt edge.",
+      "surfaceHeight": null,
+      "model": "kit/charwall.glb"
+    },
+    {
+      "id": "icewall",
+      "name": "Glacier comb",
+      "use": "Chain at different heights with the teeth out.",
+      "surfaceHeight": null,
+      "model": "kit/icewall.glb"
+    },
+    {
+      "id": "ropebreak",
+      "name": "Last planks",
+      "use": "Broken end at +Z. Start the leap from the final intact plank.",
+      "surfaceHeight": 3.005,
+      "model": "kit/ropebreak.glb"
+    },
+    {
+      "id": "vaultbreak",
+      "name": "Half a high road",
+      "use": "Climbs toward +Z. Pair with a gap and a return ramp.",
+      "surfaceHeight": null,
+      "model": "kit/vaultbreak.glb"
+    },
+    {
+      "id": "leapstone",
+      "name": "Lift mark",
+      "use": "Align the arrow with the next pad. Land on the center.",
+      "surfaceHeight": 9.879,
+      "model": "kit/leapstone.glb"
+    },
+    {
+      "id": "turnstone",
+      "name": "Fork mark",
+      "use": "Use the tall ears at turns and before steep climbs.",
+      "surfaceHeight": 13.8306,
+      "model": "kit/turnstone.glb"
+    },
+    {
+      "id": "saltarch",
+      "name": "Reef lintel",
+      "use": "Face the coral diamond toward the incoming route.",
+      "surfaceHeight": null,
+      "model": "kit/saltarch.glb"
+    },
+    {
+      "id": "dawnarch",
+      "name": "First light gate",
+      "use": "Use its inner opening for the court entrance.",
+      "surfaceHeight": null,
+      "model": "kit/dawnarch.glb"
+    },
+    {
+      "id": "leanwood",
+      "name": "Bank tree",
+      "use": "Plant in clusters with the trunks leaning downwind.",
+      "surfaceHeight": null,
+      "model": "kit/leanwood.glb"
+    },
+    {
+      "id": "ribbonplum",
+      "name": "Thread plum",
+      "use": "The hanging fruit marks the safe side of an orchard.",
+      "surfaceHeight": null,
+      "model": "kit/ribbonplum.glb"
+    },
+    {
+      "id": "rimepine",
+      "name": "Sail pine",
+      "use": "Use a row to make wind shadows easy to read.",
+      "surfaceHeight": null,
+      "model": "kit/rimepine.glb"
+    },
+    {
+      "id": "wellruin",
+      "name": "Dry harbor well",
+      "use": "The low columns face a ruined water channel.",
+      "surfaceHeight": null,
+      "model": "kit/wellruin.glb"
+    },
+    {
+      "id": "ascent",
+      "name": "Clerk steps",
+      "use": "Rise toward +Z. Each step gains 1.14 studs.",
+      "surfaceHeight": null,
+      "model": "kit/ascent.glb"
+    },
+    {
+      "id": "skybell",
+      "name": "Weather belfry",
+      "use": "Swing Bell and its child Clapper about local X in opposite beats.",
+      "surfaceHeight": null,
+      "model": "kit/skybell.glb"
+    },
+    {
+      "id": "couriercamp",
+      "name": "Two-tent camp",
+      "use": "Point the open ends toward a clear landing lane.",
+      "surfaceHeight": 0.47834,
+      "model": "kit/couriercamp.glb"
+    },
+    {
+      "id": "beacon",
+      "name": "Coal light",
+      "use": "Mark the edge of a hot updraft. Pair with a black column.",
+      "surfaceHeight": null,
+      "model": "kit/beacon.glb"
+    },
+    {
+      "id": "waylamp",
+      "name": "Seed light",
+      "use": "Lantern hangs from the outer tip. Rock it about Z.",
+      "surfaceHeight": null,
+      "model": "kit/waylamp.glb"
+    },
+    {
+      "id": "chartchest",
+      "name": "Survey chest",
+      "use": "Rotate Lid around local X toward the back to show the tray.",
+      "surfaceHeight": null,
+      "model": "kit/chartchest.glb"
+    },
+    {
+      "id": "wharf",
+      "name": "Whale stage",
+      "use": "Open front toward a side gap on the whale. Match top heights.",
+      "surfaceHeight": 5.245,
+      "model": "kit/wharf.glb"
+    },
+    {
+      "id": "loadcourt",
+      "name": "Court of Loads",
+      "use": "Seat the circular base in the mesa. Four cardinal pads sit above the dark walking floor.",
+      "surfaceHeight": 28.28,
+      "model": "kit/loadcourt.glb"
+    }
+  ]
+}

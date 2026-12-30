@@ -5,6 +5,8 @@
 		Hud.show() Hud.hide()
 		Hud.goal(at?, name?)                      the blue mark; nil takes it away
 		Hud.step(eye, look, now, more?)           each picture; more: { { at, name, kind = "storm" } }
+		Hud.use(o?)                               another land's line: o = { of = its Land.of, places = { { x, z, r, name } } };
+		                                          nil: the steppe's own
 		Hud.marks(eye, look, wide, goal, more?) -> list  pure: { { x, text, kind = "way" | "place" | "storm" | "goal", far, name? } }
 		Hud.place(W) -> x, y, w                   where it lies on a screen this wide
 ]]
@@ -19,6 +21,26 @@ local Hud = {}
 Hud.SEES = 150 -- degrees across the whole line
 Hud.TALL = 44
 local V = Vector3.new
+
+local other: any = nil
+function Hud.use(o: any?)
+	other = o
+end
+local function places(): { any }
+	if other then
+		return other.places
+	end
+	local out = {}
+	for _, id in Land.ORDER do
+		table.insert(out, Land.PLACES[id])
+	end
+	return out
+end
+local function of(at: Vector3): (number, number)
+	local x, a, b = (if other then other.of else Land.of)(at)
+	-- (the steppe says x, z, y; another land x, y, z)
+	return x, if other then b else a
+end
 
 function Hud.place(W: number): (number, number, number)
 	-- (Roblox's own buttons have the top left corner, the game's the right one)
@@ -40,10 +62,9 @@ function Hud.marks(eye: Vector3, look: Vector3, wide: number, goal: any?, more: 
 			table.insert(out, { x = x, text = w[1], kind = "way" })
 		end
 	end
-	local ex, ez = Land.of(eye)
+	local ex, ez = of(eye)
 	local best, bx = nil, 1e9
-	for _, id in Land.ORDER do
-		local p = Land.PLACES[id]
+	for _, p in places() do
 		local dx, dz = p.x - ex, p.z - ez
 		local far = math.sqrt(dx * dx + dz * dz)
 		if far > (p.r or 300) then
@@ -60,7 +81,7 @@ function Hud.marks(eye: Vector3, look: Vector3, wide: number, goal: any?, more: 
 	end
 	-- (what moves over the land stays on the line, wherever you look)
 	for _, q in more or {} do
-		local qx, qz = Land.of(q.at)
+		local qx, qz = of(q.at)
 		local dx, dz = qx - ex, qz - ez
 		local x = math.clamp(off(dx, dz), -wide / 2 + 8, wide / 2 - 8)
 		local m = { x = x, text = "", kind = q.kind or "storm", far = math.sqrt(dx * dx + dz * dz), name = q.name }
@@ -70,7 +91,7 @@ function Hud.marks(eye: Vector3, look: Vector3, wide: number, goal: any?, more: 
 		end
 	end
 	if goal then
-		local gx, gz = Land.of(goal.at)
+		local gx, gz = of(goal.at)
 		local dx, dz = gx - ex, gz - ez
 		local far = math.sqrt(dx * dx + dz * dz)
 		local x = math.clamp(off(dx, dz), -wide / 2 + 8, wide / 2 - 8)
@@ -110,7 +131,7 @@ function Hud.show()
 		for _ = 1, 4 do
 			table.insert(g.ways, words("Way", Theme.fonts.display, 14, T.sub, f))
 		end
-		for _ = 1, #Land.ORDER + 3 do
+		for _ = 1, math.max(#Land.ORDER, 8) + 3 do
 			local d = new("Frame", { Name = "Dot", BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Rotation = 45, Size = UDim2.fromOffset(7, 7), BackgroundColor3 = T.silver, Visible = false, Parent = f })
 			new("UIStroke", { Color = T.shade, Thickness = 1, Transparency = 0.4, Parent = d })
 			table.insert(g.dots, d)
