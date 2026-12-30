@@ -326,7 +326,12 @@ function Goals.install(X: any): any
 		m.model:SetAttribute("EliteName", words)
 		local root = m.model.PrimaryPart
 		if root and not root:FindFirstChild("GoalLabel") then
-			label(root, words, color, 5 + (m.def.size or 1) * 2)
+			-- (right over it: in big letters seven studs up it lay on the Gate's plate and ran off the picture)
+			local up = 5 + (m.def.size or 1) * 2
+			pcall(function()
+				up = math.clamp(m.model:GetExtentsSize().Y / 2 + 1.6, 3, up)
+			end)
+			label(root, words, color, up).Parent.Size = UDim2.fromOffset(140, 18)
 		end
 	end
 	-- more of them, at the far side

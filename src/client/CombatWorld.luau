@@ -493,7 +493,15 @@ function CombatWorld.word(at: any, text: string, color: Color3?)
 end
 -- what your own Hunter just did (a dodge, a block): small, at their shoulder, gone in under a second. Over their
 -- head it stood across the belly of whatever they fight
+-- (one roll through a shower of arrows was four times DODGED: the same word once in SAME seconds)
+CombatWorld.SAME = 0.9
+CombatWorld.said = {} :: { [string]: number }
 function CombatWorld.mine(at: any, text: string, color: Color3?)
+	local now = os.clock()
+	if now - (CombatWorld.said[text] or -9) < CombatWorld.SAME then
+		return
+	end
+	CombatWorld.said[text] = now
 	floater(v3(at), text, color or WHITE, 17, 0.7, 1.35, { arc = false, climb = 1 })
 end
 
@@ -644,6 +652,7 @@ function CombatWorld.step(dt: number)
 end
 
 function CombatWorld.clear()
+	table.clear(CombatWorld.said)
 	for id, t in telegraphs do
 		t.folder:Destroy()
 		telegraphs[id] = nil
