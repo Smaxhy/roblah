@@ -15,6 +15,7 @@ local Money = require(script.Parent.Money)
 -- (v0.19) the party (pack.party): nil everywhere for a pack without one
 local Party: any = require(script.Parent.Party) :: any
 -- a card that's played: what can be pressed now, and what it shows (Engine/Scenes)
+local Battle: any = require(script.Parent.Battle) :: any
 local Scenes: any = require(script.Parent.Scenes) :: any
 
 local View = {}
@@ -167,6 +168,12 @@ function View.pending(self: any, life: any): any?
 			if partyLine then
 				hint = (if hint then hint .. " " else "") .. partyLine
 			end
+			local clash = if c.clash and ok then self:clashPreview(life, c.clash) else nil
+			-- (a story Gate that is walked, and knows how hard its own fight is: the pack's word for it, Games/BitLeveling/GotAwayCards)
+			local level = if clash and clash.threat and c.story and pack.gotAway then pack.gotAway.threat(self, life, c.story) else nil
+			if level then
+				clash.threat = Battle.threatAt(level)
+			end
 			table.insert(choices, {
 				index = i,
 				label = self:render(life, c.label),
@@ -175,7 +182,7 @@ function View.pending(self: any, life: any): any?
 				say = if c.say and c.hint then self:render(life, c.hint) else nil,
 				enabled = ok,
 				reason = why,
-				clash = if c.clash and ok then self:clashPreview(life, c.clash) else nil,
+				clash = clash,
 				stakes = if c.clash and ok then self:stakesView(shown, life, sceneCtx) else nil,
 				-- (v0.16) a battle in turns: the way you fight is picked every turn, not here
 				battle = if bossDef then (bossDef.name or true) else nil,

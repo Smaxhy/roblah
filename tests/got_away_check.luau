@@ -324,6 +324,17 @@ end
 
 print("6  the chase")
 do
+	-- (what its buttons say of it: the walked fight, not the card's own numbers. Help makes it easier, a better rank too)
+	local function says(stage: string, rank: number, diff: string): { number }
+		local life = R.card(stage, { id = "latchkey", rank = rank, difficulty = diff, class = "healer" })
+		local out = {}
+		for _, c in sim:cardView(life).pending.choices do
+			table.insert(out, c.clash and c.clash.threat.level or 0)
+		end
+		return out
+	end
+	local c, b, c5, ex = says("c", 3, "normal"), says("b", 4, "normal"), says("c", 4, "normal"), says("c", 3, "extreme")
+	check(c[1] == 3 and c[2] == 2 and c[3] == 3 and b[1] == 3 and c5[1] == 2 and ex[1] == 4, "its buttons: a fair fight of that rank is never hopeless, and help is one step easier", table.concat(c, " ") .. " / " .. table.concat(b, " ") .. " / " .. table.concat(c5, " ") .. " / " .. table.concat(ex, " "))
 	local seen = {}
 	for i, case in { { pick = 1, id = "nib", want = "saved" }, { pick = 1, id = "raincoat", late = true, want = "lost" }, { pick = 2, id = "doorstep", want = "saved" }, { pick = 3, id = "sayagain", want = "saved" }, { pick = 1, id = "sunday", fall = true, want = "lost" }, { pick = 2, id = "thankyou", fall = true, want = "saved" } } do
 		local ok, err = pcall(function()
@@ -445,6 +456,35 @@ do
 	local inst, life = R.goDeep("b", { id = "nib", hall = 2 })
 	D.leave(player)
 	check(life.ga.met == 3 and life.ga.fin == nil and (life.ga.tries or 0) == 1 and life.alive, "whoever leaves its den can go back to it", life.ga.met)
+end
+
+-- what stands before the lens is seen through, and then as it was: a block that wears a shaped skin stays hidden
+do
+	local Fight = R.L.require(R.L.node("src/client/GotAwayFight.luau", "GotAwayFight", nil))
+	local function part(was: number, marks: any, kids: any?): any
+		return { LocalTransparencyModifier = was, GetChildren = function()
+			return kids or {}
+		end, IsA = function()
+			return true
+		end, GetAttribute = function(_, name)
+			return marks[name]
+		end }
+	end
+	local piece = part(0, { WorldPiece = "solid" })
+	local block, plain, faint = part(1, { KitHidden = true }, { piece }), part(0, {}), part(0.3, {})
+	local held = true
+	for _ = 1, 2 do
+		for _, q in { block, plain, faint } do
+			Fight.veil(q, 0.8)
+			Fight.veil(q, 0.8)
+		end
+		held = held and block.LocalTransparencyModifier == 1 and piece.LocalTransparencyModifier == 0.8 and plain.LocalTransparencyModifier == 0.8 and faint.LocalTransparencyModifier == 0.8
+		for _, q in { block, plain, faint } do
+			Fight.unveil(q)
+		end
+		held = held and block.LocalTransparencyModifier == 1 and piece.LocalTransparencyModifier == 0 and plain.LocalTransparencyModifier == 0 and faint.LocalTransparencyModifier == 0.3
+	end
+	check(held, "a hidden block stays hidden behind its own model, its pieces come back, and everything else gets back what it had")
 end
 
 print("8  with a friend")
