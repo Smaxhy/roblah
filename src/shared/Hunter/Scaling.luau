@@ -638,7 +638,11 @@ Scaling.BOSS = {
 	enrage = { 250, 260, 280, 300, 310, 320 }, -- (seconds: a fair fight ends before it)
 	mid = 11, midDmg = 1.35,
 	elite = 3.55, eliteDmg = 1.35,
+	eliteBy = { 1, 1, 0.9, 1, 1, 1 }, -- (by the Gate's rank: a C-rank Hunter's blow is the one that took too long at it)
 }
+function Scaling.elite(gateRank: number?): number
+	return Scaling.BOSS.elite * Scaling.BOSS.eliteBy[math.clamp(math.floor(gateRank or 1), 1, 6)]
+end
 -- its Health for so many Hunters, over what one of them faces
 function Scaling.bossParty(players: number): number
 	return 1 + Scaling.BOSS.party * math.max(0, math.floor(players) - 1)
@@ -676,15 +680,15 @@ end
 -- One thing at a time, too: while a mark is falling its own arm stays down.
 Scaling.EASE = {
 	easy = {
-		hp = { 0.37, 0.46, 0.51, 0.345, 0.35, 0.47 }, dmg = { 1, 1, 1, 1, 1, 1 }, mid = 0.6, pace = 1.2, warn = 1.2, open = 3.5,
+		hp = { 0.31, 0.46, 0.42, 0.345, 0.35, 0.47 }, dmg = { 1, 1, 1, 1, 1, 1 }, mid = 0.6, pace = 1.2, warn = 1.2, open = 3.5,
 		phases = { 2, 2, 2, 2, 3, 3 }, adds = 0.6, rage = 1.2, bite = 0.35,
 	},
 	normal = {
-		hp = { 0.47, 0.5, 0.55, 0.38, 0.405, 0.525 }, dmg = { 1.1, 1.05, 1, 1.1, 1.1, 1.1 }, mid = 0.6, pace = 1, warn = 1.1, open = 3,
+		hp = { 0.385, 0.5, 0.43, 0.38, 0.405, 0.525 }, dmg = { 1.1, 1.05, 1, 1.1, 1.1, 1.1 }, mid = 0.6, pace = 1, warn = 1.1, open = 3,
 		phases = { 4, 4, 4, 4, 4, 4 }, adds = 0.8, rage = 1.3, bite = 0.45,
 	},
 	crisis = {
-		hp = { 0.42, 0.46, 0.49, 0.33, 0.335, 0.44 }, dmg = { 1.05, 0.92, 0.84, 1.02, 0.98, 0.98 }, mid = 0.7, pace = 1, warn = 1.05, open = 3,
+		hp = { 0.345, 0.45, 0.385, 0.33, 0.335, 0.44 }, dmg = { 1.15, 0.84, 0.81, 1.02, 0.98, 0.98 }, mid = 0.7, pace = 1, warn = 1.05, open = 3,
 		phases = { 4, 4, 4, 4, 4, 4 }, adds = 0.8, rage = 1.3, bite = 0.6,
 	},
 }

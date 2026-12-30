@@ -269,6 +269,10 @@ do
 		hex(q[1], q[2], "deep")
 	end
 end
+-- the lake's bed is a deep jump below the floor. While it burns it throws you out of itself; once he sleeps it doesn't, so
+-- on six sides a broken piece leans on a stone: half the way up. (under the lava but for his long breath in)
+Rules.STEPS = { { 78, -166 }, { -78, -166 }, { 54, -124 }, { -54, -124 }, { 54, -208 }, { -54, -208 } }
+Rules.STEP = 245.6
 -- how high the top of one is: where it stands when nobody has moved it, or on its way (word: the model's Hex_<k>)
 function Rules.hexRest(k: number): number
 	local q = Rules.HEXES[k]

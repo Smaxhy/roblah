@@ -3220,7 +3220,7 @@ function Dungeon.install(L: any)
 		end
 		m.elite = affix
 		m.affixes = { affix, second }
-		m.hum.MaxHealth *= Scaling.BOSS.elite * D.raised(m, "elite")
+		m.hum.MaxHealth *= Scaling.elite(inst.rank) * D.raised(m, "elite")
 		m.hum.Health = m.hum.MaxHealth
 		m.def.dmg *= Scaling.BOSS.eliteDmg
 		local now = os.clock()
