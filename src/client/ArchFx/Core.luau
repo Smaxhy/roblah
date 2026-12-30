@@ -141,7 +141,9 @@ function Core.new(kit: any, o: any): any
 		if k > 0.03 and at.Y + math.abs(cf.RightVector.Y) * half.X + math.abs(cf.UpVector.Y) * half.Y + math.abs(cf.LookVector.Y) * half.Z > eye.Y - 1 then
 			local l = cf:PointToObjectSpace(eye) - mid
 			local e = V(clamp(l.X, -half.X, half.X), clamp(l.Y, -half.Y, half.Y), clamp(l.Z, -half.Z, half.Z))
-			k = min(k, clamp(((l - e).Magnitude - 3.5) / 5.5, 0, 1))
+			-- (the higher it is, the further off: a row of pillars is a wall from six studs away)
+			local near = 3.5 + 0.35 * max(0, half.Y - 2)
+			k = min(k, clamp(((l - e).Magnitude - near) / (near + 2), 0, 1))
 		end
 		if prey and k > 0.03 then
 			-- (what strikes the foe may be seen on them: only the way there is kept free)
