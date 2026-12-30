@@ -325,6 +325,10 @@ do
 	if carnival then
 		(require(carnival) :: any).phases(W, { film = film, hush = hush, heat = heat, burst = burst })
 	end
+	local edge = (script.Parent :: any):FindFirstChild("SteppeEdgeScenes") -- (and the Hollow Steppe's last)
+	if edge then
+		(require(edge) :: any).phases(W, { film = film, hush = hush, heat = heat, burst = burst })
+	end
 end
 -- (a body without arms can't hold a blade)
 function BossPhases.film(C: any, way: string)

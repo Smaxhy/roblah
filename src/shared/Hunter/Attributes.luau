@@ -403,9 +403,11 @@ end
 
 -- ══ points ═════════════════════════════════════════════════════════════════════════════════
 A.CAP = { [0] = 40, 55, 70, 85, 100, 115, 130 }
+-- TWO a level up to 10 (a new Hunter's ten levels are to be felt), then one; from 50 to 100 every fifth level gives none,
+-- so a B-rank and whoever is past it have what they always had. Nobody has fewer than before
 function A.points(level: number?): number
 	local l = math.max(0, math.floor(tonumber(level) or 0))
-	return math.min(l, 100) + math.floor(math.max(0, l - 100) / 3)
+	return math.min(l, 100) + math.min(l, 10) - math.floor(math.clamp(l - 50, 0, 50) / 5) + math.floor(math.max(0, l - 100) / 3)
 end
 -- the Hunter Level the next point comes at (nil at the top)
 function A.nextPoint(level: number): number?

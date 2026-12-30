@@ -2171,18 +2171,33 @@ What a player waits for, walks through or presses for nothing, and the tests tha
   (`action = "nextGate"`, `Opening.luau`; the App asks the server's `hwWalk` with `to = "gate"`): you are put down
   in front of one you can go into. Walk up and go in: alone in the server the press itself takes you in, and the
   door says the Gate's rank, danger and owner first. With somebody else there it asks who comes along.
-- **NEXT GATE** (`HunterLive/NextGate.luau`): a cleared Gate has a second light beside EXIT, straight into another
-  that stands open in the city and that the roster lets you into, of your rank or one under. When none is, the
-  Association posts one. Never a Red Gate or a Double Dungeon. In a raid the leader's press takes whoever has said
-  yes, by their own press on the light; nobody else is moved. The taxi has "The nearest Gate" too, and so does the
-  map's button. EXIT comes out where you went in.
+- **NEXT GATE** (`HunterLive/NextGate.luau`): a cleared Gate leads straight into another that stands open in the city
+  and that the roster lets you into, of your rank or one under. When none is, the Association posts one. Never a Red
+  Gate or a Double Dungeon. In a raid the leader's press takes whoever has said yes, by their own press; nobody else is
+  moved. The taxi has "The nearest Gate" too, and so does the map's button. EXIT comes out where you went in.
+- **TWO WAYS ON** (30 December). It leads to two of them: two doors beside EXIT, each with a sculpture and a board, and
+  the same two as cards on the results. Fifteen kinds (`shared/Hunter/WaysOn.luau`: words, pay, danger, and which two:
+  never the pair before, never the kind just walked, never two that pay the same; what the Hunter needs and what they
+  have never seen come more often). What the board says is really in there (`HunterLive/DungeonWays.luau`: veins, a
+  cage with somebody of their own life, a rival's race, a clock, few monsters and a sleeper ...), its sign stands inside
+  the way in (`Hunter/WayShapes.luau`), one line opens it, the corner of the screen keeps count, and its pay lies in a
+  chest of its own beside the boss's. Too late (the race, the clock) pays a third. A new kind: a row in `DEFS` and
+  `TABLE`, a shape, and its branch in `DungeonWays`; `tests/ways_on_check` then asks for the rest. The cards are
+  `client/UI/WayCards.luau`: only for whoever picks (a follower has the one button). A Gate walked up to
+  in the city is as it was. Only one Gate to be had: one light at the EXIT, as before.
+- **Each move has its Gate** (30 December; the owner's players had all five moves after two Gates). Gate 1 opens E, Gate
+  2 R, Gate 4 T, Gate 6 G (`Abilities.slotGate`): one line as the first hall falls, a stone one to try it on, and a hall
+  made for that move in the same Gate (`HunterLive/DungeonLesson.luau`). Or by level, for whoever lives on the life
+  screens (`slotLevel`: 6, 10, 15, 20). What a Hunter had open stays open (`Progress.openSlot`). XP is slower to level
+  30 (`Progression.XP`), so an hour is about level 32, and levels 2 to 60 each bring something (`Milestones.GEAR`).
+  A new Hunter's first two results show the grade, what they got and the two ways on, and nothing else.
 - **In a Gate**: 3 seconds before the first hall (`Dungeon.TUNING.ENTRY_WAIT`), a quarter of one as you walk
   into the next (`APPROACH_WAIT`; none at a boss's door, whose entrance follows), and a 1.6 times run (`RUSH`) for up
   to 7 seconds after a cleared hall, over as a hall wakes, and for 2 seconds after a boss's entrance (`CHARGE`).
 - **A run of kills** (`HunterLive/KillRun.luau`): one after another within 6 seconds and you run faster; 20 in a
   row leave one crystal, once in a Gate for each Hunter. The count is on the character ("KillRun").
 - **The first hour**: D-rank after 3 Gates won, C after 9, B after 22 (`Spec.luau` `reassess`; A and S stay a
-  matter of luck), always said ahead by NEXT GOAL. Every one of levels 2 to 10 brings something (`Milestones.luau`).
+  matter of luck), always said ahead by NEXT GOAL. Every one of levels 2 to 60 brings something (`Milestones.luau`).
 - **The middle of the road** (28 December; the owner: "betyee midgame experiences"). A new rank is new monsters:
   `DungeonBuilder.monstersFor` fills a place with the rank's own kinds and one from the rank below for every
   three of them (`OLD_KIN`; at S one for one), and `Scaling.HALL` keeps a hall as long and as hard as it was;
@@ -2197,7 +2212,7 @@ What a player waits for, walks through or presses for nothing, and the tests tha
 - Checks: `tests/mid_goal_check`, `tests/field_year_check`, `tests/dungeon_scale_check`, `tests/scale_fixed_check mids`.
 - `tests/play_pace_check` walks and fights a Gate at a player's own speed (`boss 3` prints what a boss does, ten
   seconds at a time; `year` counts the life side's presses), `tests/next_gate_check` goes from one Gate to the
-  next, `tests/first_fight_check` from the title to a fight, `tests/first_hour_check` plays a new life's first hour
+  next, `tests/ways_on_check` into every kind of way on, `tests/move_gates_check` through the Gates that open a move, `tests/first_fight_check` from the title to a fight, `tests/first_hour_check` plays a new life's first hour
   (a person's reading speed is a model), `tests/kill_run_check` the run.
 
 ## 24. Every monster, boss and ride is a model of its own
@@ -2717,12 +2732,22 @@ menu's row "The Hollow Steppe" (last under NEW). Files of its own: `server/Hunte
 - **Places so far**: Gate Camp (seven jobs, the Wind Run), the Whispering Grass (packs you see coming in the grass, sail wagons,
   chests, wind stones), the Salt Mirror (`SteppeRider`, the Hollow Rider), the storm wall (`SteppeStorm`), the Rib Road
   (`SteppeBones`), Lantern Canyon (`SteppeCanyon`: leaps, four lanterns, what eats the light, a way down, its own wind gate).
-  The canyon's gang and the birds share `SteppeGangs`.
+  The canyon's gang and the birds share `SteppeGangs`. The Standing Herd (`SteppeHerd`: 70 stone horses, one breathes; wake it, ride
+  beside it).
+- **The Edge and its last boss** (`SteppeDrover`; `SteppeLand.EDGE`, `SteppeRules.DROVER`, shapes `SteppeEdge`): a round rock beyond the
+  rim, a bell in its middle. Whoever rings it calls the Last Drover. Three parts: he keeps his ground; he rides, and a charge from the
+  saddle that meets him opens him; four of the eight slabs fall and the whole herd comes, two gaps lit. He changes on the firm middle (`change`), and the slab behind him falls in his own scene (`warns`). One turn of his costs him only
+  `most` of his Health (`open` while he is open), so no rank rushes him. A fall sets you back on the rock; brought down you are off it for
+  18 seconds, longer each time; nobody left for ten seconds and he goes. His scenes are `client/SteppeEdgeScenes` (way in `drover`,
+  changes `team` and `breaks`, last blow `herd`) through the same tables as every boss; the fight is drawn by `client/SteppeDroverView`.
+- **How a boss out here fights** is `SteppeFight`: marks that tell and strike, runs that can be met, who is near. The Rider and the
+  Drover both use it; the next one should.
 - **Light** is each player's own: `SteppeLight` (storm before canyon before the edge's dusk).
 - **Models**: `python tools/blender/mk_steppe.py` (creatures: SteppePack, SteppeSolids), `mk_steppe_land.py` (skull and stone horses:
   SteppeCarved).
 - **To look at it**: `tools/ingame/steppe_shots.luau` (stills of any place), scenes `steppe_camp`, `steppe_hunt`, `steppe_rider`,
-  `steppe_bones` for `tools/ingame/play`.
+  `steppe_bones`, `steppe_drover` (he comes, his first moves), `steppe_drover2` (both changes, the herd, his last blow) for `tools/ingame/play`.
 - **Tests**: `steppe_ground_check` (no gap, trails free, parts within the phone's budget), `steppe_rules_check`, and through a real
-  server `steppe_visit_check`, `steppe_rider_check`, `steppe_storm_check`, `steppe_bones_check`, `steppe_canyon_check`.
-- **Not built yet**: the Standing Herd (stone horses, `SteppeCarved` has four), the Edge with the last boss, the walker.
+  server `steppe_visit_check`, `steppe_rider_check`, `steppe_storm_check`, `steppe_bones_check`, `steppe_canyon_check`,
+  `steppe_herd_check`, `steppe_drover_check`. How hard the Drover is: `drover_bout_check` (as `bellows_check`).
+- **Not built yet**: the walker (it only stands on the horizon).

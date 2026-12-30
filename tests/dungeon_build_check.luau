@@ -2,6 +2,8 @@
 	THE DUNGEONS THE SERVER BUILDS (server/HunterLive/DungeonBuilder.luau), on @lune/roblox
 	instances: every class and property is checked against Roblox's real API, without Studio.
 		lune run tests/dungeon_build_check [theme]
+		lune run tests/dungeon_build_check 2/6      a sixth of the themes (all of them take more than 25 minutes);
+		                                            what is about all of them at once is looked at in part 1
 	For every theme, at ranks 1, 3 and 6, with one, two and three stages (and a break's street):
 	  1. the interface the dungeon's rules are written against holds exactly: the model under the
 	     parent, entry (CFrame), exit (Vector3), one room per stage in order with index, kind,
@@ -74,7 +76,9 @@ local Bosses = Loader.require(shared.Games.BitLeveling.Bosses)
 local Monsters = Loader.require(shared.Hunter.Monsters)
 local NeonRule = Loader.require(shared.Hunter.NeonRule)
 
-local ONLY = process.args[1]
+local PART, OF = string.match(process.args[1] or "", "^(%d+)/(%d+)$")
+local part, of = tonumber(PART) or 1, tonumber(OF) or 1
+local ONLY = if PART then nil else process.args[1]
 local failures = 0
 local function check(ok: any, msg: string, detail: string?)
 	print((if ok then "  ok    " else "  FAIL  ") .. msg .. (if not ok and detail and detail ~= "" then ": " .. detail else ""))
@@ -570,8 +574,40 @@ local PLACES = table.clone(DB.themes)
 for id in DB.storyThemes or {} do
 	table.insert(PLACES, id)
 end
-for _, theme in PLACES do
+-- what it is made of, to tell it from the others
+local function lookOf(theme: string, layout: any)
+	local floor, wall = nil, nil
+	for _, d in layout.model:GetDescendants() do
+		if d:IsA("BasePart") and d.Name == "Floor" and not floor then
+			floor = d
+		elseif d:IsA("BasePart") and d.Name == "Wall" and not wall then
+			wall = d
+		end
+	end
+	looks[theme] = string.format("%s %d,%d,%d / %s %d,%d,%d", floor and floor.Material.Name or "?", floor and floor.Color.R * 255 or 0, floor and floor.Color.G * 255 or 0, floor and floor.Color.B * 255 or 0, wall and wall.Material.Name or "?", wall and wall.Color.R * 255 or 0, wall and wall.Color.G * 255 or 0, wall and wall.Color.B * 255 or 0)
+end
+-- a walked raid of it: every shape and event among them, the high ground, a mid-boss
+local function planOf(theme: string, rank: number): any
+	local plan = DB.plan({ rank = rank, kind = if rank == 6 and #theme % 2 == 0 then "red" else "raid", seed = #theme * 37 + rank, stages = stagesFor(theme, 2) })
+	for _, st in plan do
+		planned["shape:" .. tostring(st.shape or st.kind)] = true
+		if st.event then
+			planned["event:" .. st.event] = true
+		end
+		planned.mid = planned.mid or st.mid ~= nil and st.mid ~= false
+	end
+	return plan
+end
+for i, theme in PLACES do
 	if ONLY and ONLY ~= theme then
+		continue
+	elseif i % of ~= part - 1 then
+		if part == 1 and not (DB.storyThemes or {})[theme] then
+			lookOf(theme, DB.build({ theme = theme, rank = 3, seed = 124, origin = ORIGIN, parent = I.new("Folder"), stages = stagesFor(theme, 3) }))
+			for _, rank in if theme ~= "street" then { 2, 4, 6 } else {} do
+				planOf(theme, rank)
+			end
+		end
 		continue
 	end
 	-- (a story's place: built as its story opens it, and in no other way: at its rank, its own rooms)
@@ -596,16 +632,7 @@ for _, theme in PLACES do
 		for n = 1, 3 do
 			local layout = examine(theme, rank, stagesFor(theme, n), string.format("%-9s rank %d, %d room(s)", theme, rank, n))
 			if layout and rank == 3 and n == 3 then
-				-- what it is made of, to tell it from the others
-				local floor, wall = nil, nil
-				for _, d in layout.model:GetDescendants() do
-					if d:IsA("BasePart") and d.Name == "Floor" and not floor then
-						floor = d
-					elseif d:IsA("BasePart") and d.Name == "Wall" and not wall then
-						wall = d
-					end
-				end
-				looks[theme] = string.format("%s %d,%d,%d / %s %d,%d,%d", floor and floor.Material.Name or "?", floor and floor.Color.R * 255 or 0, floor and floor.Color.G * 255 or 0, floor and floor.Color.B * 255 or 0, wall and wall.Material.Name or "?", wall and wall.Color.R * 255 or 0, wall and wall.Color.G * 255 or 0, wall and wall.Color.B * 255 or 0)
+				lookOf(theme, layout)
 				local a, b2 = layout.rooms[1], layout.rooms[2]
 				check(a.name ~= b2.name and (math.abs(a.size.X - b2.size.X) >= 4 or math.abs(a.size.Y - b2.size.Y) >= 4), theme .. ": two halls in a row are not the same room", string.format("%s %dx%d, %s %dx%d", a.name, a.size.X, a.size.Y, b2.name, b2.size.X, b2.size.Y))
 			end
@@ -625,17 +652,11 @@ for _, theme in PLACES do
 	-- the raids as they're walked: every shape and event among them, the high ground, a mid-boss
 	if theme ~= "street" then
 		for _, rank in { 2, 4, 6 } do
-			local plan = DB.plan({ rank = rank, kind = if rank == 6 and #theme % 2 == 0 then "red" else "raid", seed = #theme * 37 + rank, stages = stagesFor(theme, 2) })
+			local plan = planOf(theme, rank)
 			local walked = examine(theme, rank, plan, string.format("%-9s rank %d, walked (%d rooms)", theme, rank, #plan), #theme * 11 + rank)
 			if walked then
 				for i, st in plan do
-					planned[(st.shape or st.kind) .. "/" .. tostring(st.event)] = true
-					planned["shape:" .. tostring(st.shape or st.kind)] = true
-					if st.event then
-						planned["event:" .. st.event] = true
-					end
 					if st.mid then
-						planned.mid = true
 						check(walked.rooms[i].midSpot ~= nil, theme .. ": a mid-boss's room has its spot")
 					end
 				end
@@ -653,7 +674,7 @@ for _, theme in PLACES do
 	check(ok and same[1], theme .. ": the same seed builds the same dungeon", if ok then "" else tostring(same))
 	check(ok and same[2], theme .. ": another seed builds another")
 end
-if not ONLY then
+if not ONLY and part == 1 then
 	local missing = {}
 	for _, shape in DB.SHAPES do
 		if not planned["shape:" .. shape] then
