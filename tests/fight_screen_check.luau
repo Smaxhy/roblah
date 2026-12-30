@@ -354,6 +354,13 @@ local function body()
 		end
 		check(lines() == 0 and hud.boss.Visible, name .. "the boss's bar says who it is, no title does too")
 		check(hud.target.Visible, name .. "your target's plate stands under the bar")
+		local on = hud.s.dungeon
+		local fell = table.clone(on)
+		fell.state, fell.boss = "won", table.clone(on.boss)
+		fell.boss.hp, fell.boss.pressure = 0, 47
+		hud:setDungeon(fell)
+		check(not hud.boss.Visible, name .. "a fallen boss's bar is gone when the Gate is won")
+		hud:setDungeon(on)
 		hud:moment({ title = "Guard broken", sub = "Something to do about it, in one line", hold = 1 })
 		hud:moment({ title = "Last constellation", sub = "Leave the line between hunters", hold = 1 })
 		local top, foot = hud.moments.Position.Y.Offset, hud.boss.Position.Y.Offset + hud.boss.Size.Y.Offset

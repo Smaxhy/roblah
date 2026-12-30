@@ -1305,7 +1305,8 @@ end
 function CombatHud:paintBoss()
 	local d = self.s.dungeon
 	local b = d and (d.boss or d.opponent)
-	if type(b) ~= "table" then
+	-- (won: a fallen boss's bar stood on at 0%, telling you to break its guard)
+	if type(b) ~= "table" or (d.state == "won" and d.kind ~= "duel") then
 		self.boss.Visible = false
 		self.bossKey = nil
 		self:placeTarget()
@@ -1315,7 +1316,8 @@ function CombatHud:paintBoss()
 	self.boss.Visible = true
 	self.bossName.Text = string.upper(tostring(b.name or "?"))
 	self.bossTitle.Text = if duel then "DUEL" .. (if b.title then "  ·  " .. tostring(b.title) else "") else tostring(b.title or "")
-	self.breakTrack.Visible=b.pressure~=nil and not duel
+	local fallen = not duel and not self.s.uncounted and (tonumber(b.hp) or 1) <= 0
+	self.breakTrack.Visible=b.pressure~=nil and not duel and not fallen
     if self.breakTrack.Visible then
         local open=b.guardState=="open"
         self.breakFill.BackgroundColor3=if open then K.heal else K.warn
