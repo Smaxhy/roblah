@@ -51,6 +51,7 @@ local Workspace = game:GetService("Workspace")
 local PlayerCamera = {}
 
 PlayerCamera.CITY_MAX = 42 -- the farthest the camera pulls out in the city
+PlayerCamera.OVER = { from = 6.6, to = 3.6, up = 2.1 } -- (a wall at your back: how near the camera is, and how far it rises for it)
 PlayerCamera.MIN = 4.5 -- the nearest it comes while you walk (third person, always)
 PlayerCamera.ROOM_MIN, PlayerCamera.ROOM_MAX = 12, 30 -- a dungeon room's limit, tight to open
 PlayerCamera.SHOULDER = 1.7
@@ -70,6 +71,7 @@ local st: any = {
 	lift = 0,
 	tilt = 0,
 	pull = 0,
+	over = 0,
 	lastInput = -10,
 	base = nil,
 	wrote = nil,
@@ -292,7 +294,7 @@ function PlayerCamera.post(dt: number)
 	local ch = p and p.Character
 	local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if blocked or not root then
-		st.shoulder, st.lift, st.tilt, st.pull = 0, 0, 0, 0
+		st.shoulder, st.lift, st.tilt, st.pull, st.over = 0, 0, 0, 0, 0
 		st.lagAt, st.fovAdd = nil, 0
 		local SL = shiftLock()
 		if SL then
@@ -405,13 +407,17 @@ function PlayerCamera.post(dt: number)
 	st.lift = approach(st.lift, if troot or shiftShoulder > 0 then 0.35 else 0, 5, dt)
 	st.tilt = approach(st.tilt, wantTilt, 2.5, dt)
 	st.pull = approach(st.pull, wantPull, 2, dt)
-	if st.shoulder < 0.01 and st.tilt < 1e-3 and st.pull < 0.01 and lag.Magnitude < 0.01 then
+	-- (a wall right behind you brings the camera to the back of your head, and your own back was the whole picture: the
+	-- nearer it is, the higher it stands, and it looks over you at what you fight)
+	local near = (c.CFrame.Position - focus).Magnitude
+	st.over = approach(st.over, PlayerCamera.OVER.up * math.clamp((PlayerCamera.OVER.from - near) / (PlayerCamera.OVER.from - PlayerCamera.OVER.to), 0, 1), 7, dt)
+	if st.shoulder < 0.01 and st.tilt < 1e-3 and st.pull < 0.01 and st.over < 0.01 and lag.Magnitude < 0.01 then
 		return
 	end
 	-- 3. put on (and taken off before Roblox's next update), out of walls
 	local base = c.CFrame
 	local want = base * CFrame.new(st.shoulder, st.lift, st.pull) * CFrame.Angles(st.tilt, 0, 0)
-	want = want + lag
+	want = want + lag + Vector3.yAxis * st.over
     local d = want.Position - focus
 	if d.Magnitude > 0.5 then
 		local hit = cast(focus, d, ignoreList(), true)
@@ -509,7 +515,7 @@ function PlayerCamera.setActive(on: boolean)
 	else
 		PlayerCamera.pre()
 		unbind()
-		st.shoulder, st.lift, st.tilt, st.pull = 0, 0, 0, 0
+		st.shoulder, st.lift, st.tilt, st.pull, st.over = 0, 0, 0, 0, 0
 		st.lagAt, st.fovAdd = nil, 0
 		local SL = shiftLock()
 		if SL then

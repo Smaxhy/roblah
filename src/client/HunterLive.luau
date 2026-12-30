@@ -4415,6 +4415,7 @@ function HunterLive.start(opts: any?)
 	HunterLive.menuOpen = menuOpen
 	ShiftLock.start({ menuOpen = menuOpen, away = function(): boolean
 		return hud.summaryFrame ~= nil or (hud.downPlate ~= nil and hud.downPlate.Visible) or (require(script.Parent.UI:WaitForChild("ChestPop")) :: any).up()
+			or (require(script.Parent:WaitForChild("WorkBoards")) :: any).cardUp()
 	end })
 	local function controlsChanged()
 		PlayerCamera.fx.fov = Binds.opt("fovFx") ~= false
