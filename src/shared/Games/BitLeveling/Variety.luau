@@ -1086,6 +1086,9 @@ function Variety.install(pack: any): any
 		return out
 	end
 
+	-- (cards that are dealt by a list of their own, which gives what was had longest ago: the walks of a childhood, the
+	-- tales, the family's and the rival's lines. Without them here that list couldn't know how long ago it was)
+	local DEALT = { ch_ = true, tl_ = true, ls_ = true, lsk = true, lsr = true }
 	-- ── after a death: into the record ──
 	function api.onLifeEnd(sim: any, life: any, data: any)
 		if type(life) ~= "table" or life.varyFolded then
@@ -1096,7 +1099,7 @@ function Variety.install(pack: any): any
 		local x = index()
 		local met = {}
 		for id, age in life.history or {} do
-			if (not x.exempt[id] or OPENINGS[id] or x.retold[id] or (pack.lifeLoops and pack.lifeLoops.META[id]) or (pack.childhood and pack.childhood.play(id))) and sim.eventsById[id] then
+			if (not x.exempt[id] or OPENINGS[id] or x.retold[id] or (pack.lifeLoops and pack.lifeLoops.META[id]) or DEALT[string.sub(id, 1, 3)]) and sim.eventsById[id] then
 				table.insert(met, { id = id, age = tonumber(age) or 0 })
 			end
 			-- (a long story of a life's own, by its first card, and before everything else: the next

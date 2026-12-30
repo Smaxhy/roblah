@@ -322,6 +322,7 @@ function Plays.siren(X: any)
 			end
 			if now ~= near then
 				near, at = now, X.t
+				X.only = now
 				X.press(nil)
 				if now then
 					-- (three good pulls, or one hand to take)
@@ -352,6 +353,7 @@ function Plays.siren(X: any)
 			return X.left() <= 0
 		end, 40)
 		X.press(nil)
+		X.only = nil
 		X.choice = false
 		local other = if helped == "a" then "b" else "a"
 		if helped then
@@ -716,6 +718,10 @@ function GAME.tag(X: any)
 	end
 	X.sleep(1.4)
 	pal.pose = "ease"
+	-- (where they are, when they're behind you: an arrow at the edge)
+	X.point("pal", function()
+		return pal:head() + V(0, 0.6, 0)
+	end, pal.name, X.T.gold)
 	local got, from, aim = false, X.t, 0
 	X.till(function()
 		if X.t > aim then
@@ -734,6 +740,7 @@ function GAME.tag(X: any)
 		return got or X.left() <= 0
 	end, 14)
 	X.target = nil
+	X.point("pal", nil)
 	pal:stop("bend")
 	X.sfx("confirm")
 	X.fx("shockRing", X.world(pal.x, pal.s, 0.5), X.T.gold, 5, { dur = 0.4 })

@@ -766,14 +766,29 @@ local function toolkit(X: any)
 		end
 		-- pointers and bubbles, where they belong on this picture
 		local size = X.view()
-		for _, m in X.marks do
-			local p = m.at()
+		local names = {}
+		for name in X.marks do
+			table.insert(names, name)
+		end
+		table.sort(names) -- (the same order every time, so of two in one place it's always the same one that makes way)
+		local taken = {}
+		for _, name in names do
+			local m = X.marks[name]
+			-- (X.only: hands are full with this one, and no other pointer is in the way of it)
+			local p = if X.only == nil or X.only == name then m.at() else nil
 			if p then
 				local px, py, seen, side = onScreen(p)
 				m.frame.Visible = true
 				local w = max(m.chip.AbsoluteSize.X, 40) / 2 + 8
 				px = clamp(px, w, size.X - w)
-				m.frame.Position = UDim2.fromOffset(px, clamp(py, max(180, (X.talkLow or 0) + 60), size.Y - 90)) -- (and under a line that's up there)
+				py = clamp(py, max(180, (X.talkLow or 0) + 60), size.Y - 90) -- (and under a line that's up there)
+				for _, o in taken do
+					if math.abs(px - o.x) < w + o.w - 8 and math.abs(py - o.y) < 48 then
+						py = o.y + 48
+					end
+				end
+				table.insert(taken, { x = px, y = py, w = w })
+				m.frame.Position = UDim2.fromOffset(px, py)
 				m.arrow.Rotation = if seen then 0 elseif side < 0 then 90 else -90
 				m.ring -= dt
 				if m.ring <= 0 and seen and not X.filming then
@@ -790,7 +805,7 @@ local function toolkit(X: any)
 			X.say(s.who, s.text, s.seconds)
 		end
 		-- (played: over the runner's head at the lowest, so nobody's words are in the way of where you run)
-		local top = if X.filming then size.Y * (if X.narrow then 0.17 else 0.1) + 6 elseif X.touch then 134 else 98
+		local top = if X.filming then size.Y * (if X.narrow then 0.17 else 0.1) + 6 elseif X.touch then 142 else 104
 		local lowest = size.Y * (if X.filming then (if X.narrow then 0.8 else 0.88) elseif X.narrow then 0.45 else 0.52)
 		X.talkLow = nil
 		for i = #X.talk, 1, -1 do

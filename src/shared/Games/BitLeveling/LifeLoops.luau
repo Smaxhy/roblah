@@ -1010,7 +1010,7 @@ function LL.install(pack: any): any
 		-- (somebody on their own who hasn't said they like it that way: more goes on at home)
 		local single = age >= 22 and age <= 50 and not life.flags.has_partner and not life.flags.ll_single and not life.flags.ll_match
 		-- (the one a childhood has: at home for two in three, at school for the others)
-		add("home", if age < 12 and hash(tostring(life.id) .. ":small") % 3 < 2 then 8 elseif age < 18 then 4 elseif single then 9 else 5)
+		add("home", if age < 12 and (hash(tostring(life.id) .. ":small") % 3 < 2 or (pack.childhood ~= nil and not pack.childhood.home(life))) then 8 elseif age < 18 then 4 elseif single then 9 else 5)
 		if job or age < 18 then
 			add("work", 5)
 		elseif age <= 58 then

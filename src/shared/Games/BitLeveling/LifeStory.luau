@@ -1471,8 +1471,30 @@ function LS.install(pack: any): any
 			return sim:render(life, text)
 		end)
 		table.insert(ls.pages, { ch = ls.ch, age = life.age, text = if ok then words else text, own = own or nil })
+		-- (sixty of them are kept. It was always the oldest that went, so a long life forgot its whole childhood: now it's
+		-- the oldest small one of the chapter that has the most, and every chapter keeps what it began with)
 		while #ls.pages > 60 do
-			table.remove(ls.pages, 1)
+			local many: { [number]: number }, most = {}, nil
+			for _, p in ls.pages do
+				many[p.ch] = (many[p.ch] or 0) + 1
+			end
+			for ch, n in many do
+				if most == nil or n > many[most] or (n == many[most] and ch < most) then
+					most = ch
+				end
+			end
+			local at, seen = nil, 0
+			for i, p in ls.pages do
+				if p.ch == most then
+					seen += 1
+					at = at or i
+					if seen > 1 and not p.own then
+						at = i
+						break
+					end
+				end
+			end
+			table.remove(ls.pages, at or 1)
 		end
 	end
 	function api.afterChoice(sim: any, life: any, event: any, choice: any, report: any)

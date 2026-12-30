@@ -254,6 +254,101 @@ function C.install(pack: any): any
 		return if type(k) == "table" and type(k.mark) == "number" then k.mark else nil
 	end
 
+	-- (the files whose cards are about what goes on at home)
+	local HOME = { Act_Family = 1, House_Stories = 1, Life_Family = 1, Loop_Home = 1, WS_Family = 1, Family_Acts = 1, Family_Alone = 1, Family_Big = 1, Family_Days = 1, Family_Last = 1, Family_Near = 1, Family_Next = 1 }
+	-- has anything of home been told to this child yet? (LifeLoops asks: the one small card of a childhood is home's then)
+	function api.home(life: any): boolean
+		for id in life.history or {} do
+			local e = byId[id]
+			if e and HOME[e.source] then
+				return true
+			end
+		end
+		return false
+	end
+	-- WHO GOES FIRST. Before twelve the street, the friend and the rival are walked, and what's read is about who's at home:
+	-- with one place a year it stood behind every notebook and every neighbor's cat until they were fourteen. So the first
+	-- card of the family's own line (lsk_) goes before a short story's; at school the short story you play (Tales) that has
+	-- been dealt does. (3 years of waiting is LifeStory's word for "now")
+	local function first(life: any)
+		local ls = life.ls
+		local want = if (C.BUDGET[life.age] or 0) > 0 then "^lsk_%a+_1$" elseif life.age >= 13 and life.age <= 21 then "^tl_%a+_1$" else nil
+		if not ls or not want then
+			return
+		end
+		for _, id in life.queue do
+			if string.match(id, want) and not (life.history and life.history[id]) then
+				ls.wait = ls.wait or {}
+				ls.wait[id] = math.max(ls.wait[id] or 0, 3)
+				return
+			end
+		end
+	end
+	-- and in a year with nothing of home in it, one of theirs that was in line takes the place of the smallest thing in it
+	-- (never a chapter's card, the first card of how this life began, a story, or what they dream of)
+	local SMALL = { vp_ = true, ve_ = true, vi_ = true, vg_ = true, vj_ = true, jr_ = true, fo_ = true, arc = true, lls = true, vb_ = true, lf_ = true }
+	local TINY = {}
+	for id in byId do
+		if string.sub(id, 1, 9) == "fam_tiny_" then
+			table.insert(TINY, id)
+		end
+	end
+	table.sort(TINY)
+	local function home(life: any, line: { string })
+		local ls = life.ls
+		if not ls or life.age < 2 or life.age > 10 then
+			return
+		end
+		local place = nil
+		for i, id in life.queue do
+			local e = byId[id]
+			if e and HOME[e.source] then
+				return
+			elseif SMALL[string.sub(id, 1, 3)] and not string.match(id, "^vb_%a+_1$") then
+				place = i
+			end
+		end
+		if not place then
+			return
+		end
+		-- (and nobody walks out into the street before they've met somebody at home: Act_Family's small ones, a new one first)
+		if life.age == 3 or life.age == 4 then
+			local none, new, old = true, {}, {}
+			for _, id in TINY do
+				if life.history and life.history[id] then
+					none = false
+				elseif fits(life, id) then
+					table.insert(if life.stale and life.stale[id] then old else new, id)
+				end
+			end
+			local from = if #new > 0 then new else old
+			if none and #from > 0 then
+				table.insert(line, from[hash(tostring(life.id) .. ":tiny") % #from + 1])
+			end
+		end
+		for _, id in line do
+			local e = byId[id]
+			if e and HOME[e.source] and fits(life, id) then
+				local gone = life.queue[place]
+				life.queue[place] = id
+				ls.wait = ls.wait or {}
+				ls.wait[id] = nil
+				for i = #life.scheduled, 1, -1 do
+					if life.scheduled[i].event == id then
+						table.remove(life.scheduled, i)
+					end
+				end
+				local g = byId[gone]
+				if g and (g.weight or 10) <= 0 then
+					-- (it was dealt to this life: it waits a year, as whatever finds no place does)
+					ls.wait[gone] = (ls.wait[gone] or 0) + 1
+					table.insert(life.scheduled, { event = gone, age = life.age + 1 })
+				end
+				return
+			end
+		end
+	end
+
 	-- ── tied in ──
 	if story then
 		-- FEWER CARDS TO READ BEFORE TWELVE: most years of a childhood ask for one thing, on top of what has to be
@@ -280,7 +375,10 @@ function C.install(pack: any): any
 		end
 		local direct, after, fill = story.direct, story.afterChoice, story.fillTokens
 		story.direct = function(sim: any, life: any)
+			first(life)
+			local line = if life.age <= 10 then table.clone(life.queue) else {}
 			direct(sim, life)
+			home(life, line)
 			local ok, why = pcall(api.year, sim, life)
 			if not ok then
 				warn("[Childhood] " .. tostring(why))

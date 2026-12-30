@@ -29,7 +29,7 @@ local TRIP = tonumber(process.args[2]) or 25
 -- (the three moments of a childhood that are walked, not read: docs/EARLY_MID.md part 1. As tools/ingame played
 -- them: seconds in the hands and seconds filmed. The hands know the way, so theirs count SLOW times, as in a
 -- Gate; a film is as long for everybody. BLACK: the picture going and coming back)
-local WALKED, BLACK = { street = { 29, 5 }, siren = { 26, 17 }, race = { 20, 16 } }, 4
+local WALKED, BLACK = { street = { 24, 5 }, siren = { 26, 17 }, race = { 20, 16 } }, 4
 local WALK = {}
 for k, w in WALKED do
 	WALK[k] = w[1] * SLOW + w[2] + BLACK
