@@ -2876,7 +2876,7 @@ local function bossLook(d: any, S: any, P: any, mid: boolean)
 	local rank = rankOf(d.rank)
 	local score = d.score
 	local tint = if score then Color3.fromHSV(score.hue, 0.66, 1) else rankColor(rank, d.red)
-	local spec = { style = "slam", rank = rank, red = d.red, kicker = string.format("%s-RANK %s", LETTERS[rank], if mid then "GUARDIAN" else "BOSS"), title = d.title or "Boss", sub = d.sub, hold = if mid then 1 else 1.35 }
+	local spec = { style = "slam", rank = rank, red = d.red, kicker = d.kicker or string.format("%s-RANK %s", LETTERS[rank], if mid then "GUARDIAN" else "BOSS"), title = d.title or "Boss", sub = d.sub, hold = if mid then 1 else 1.35 }
 	P.cardSpec = spec
 	P.followsMe = false
 	local max = if mid then Cinematics.MAX.midBoss else Cinematics.MAX.bossIntro

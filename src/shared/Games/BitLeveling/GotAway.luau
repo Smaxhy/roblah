@@ -178,4 +178,19 @@ function GotAway.clean(life: any)
 	}
 end
 
+-- a life is over: the one it had doesn't come again for a while (data.legacy.novelty.ga: ids, the last first)
+function GotAway.remember(life: any, rec: any)
+	if (tonumber(life.age) or 0) >= 11 then -- (from the day a child sees it on a hill)
+		local list = { GotAway.of(life).id }
+		for _, id in if type(rec.ga) == "table" then rec.ga else {} do
+			table.insert(list, id)
+		end
+		rec.ga = GotAway.past(list)
+	end
+end
+
+function GotAway.install(pack: any)
+	pack.gotAway = GotAway
+end
+
 return GotAway

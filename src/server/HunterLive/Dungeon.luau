@@ -797,6 +797,9 @@ function Dungeon.install(L: any)
 				objective = boss.name .. " is down. Finish the rest!"
 			end
 		end
+		if inst.ga then
+			objective = D.gotAway.line(inst) or objective
+		end
 		local w = player and L.walking[player]
 		local out = {
 			id = inst.id,
@@ -6742,7 +6745,9 @@ function Dungeon.install(L: any)
 			tell(inst)
 		end
 		local boss = if room.isSide then nil else inst.boss
-		if boss and boss.room == room.index then
+		if boss and boss.ga then
+			D.gotAway.fight(inst, room, boss, now) -- (this life's own monster: server/HunterLive/GotAway)
+		elseif boss and boss.room == room.index then
 			local m = boss.m
 			local bossHp = hpOf(m)
 			D.rules.step(inst, room, now, dt)
@@ -8585,6 +8590,7 @@ function Dungeon.install(L: any)
 			if inst.goal and D.goals then
 				D.goals.tick(inst, now, dt)
 			end
+			pcall(D.gotAway.tick, inst, now)
 			if inst.show then
 				D.show.tick(inst, now, dt)
 			end
@@ -8696,7 +8702,7 @@ function Dungeon.install(L: any)
 				-- (a fork a split party took both ways of: the other side is fought too, and the
 				-- room isn't done till both sides are: GOING IN TOGETHER)
 				G.stepFork(inst, room, now, dt)
-				if stepActive(inst, room, now, dt) and not G.holdFork(inst, room, now) then
+				if stepActive(inst, room, now, dt) and not G.holdFork(inst, room, now) and not D.gotAway.holds(inst, room, now) then
 					roomDone(inst, room, now)
 				end
 			end
@@ -8724,6 +8730,10 @@ function Dungeon.install(L: any)
 		L = L, D = D, S = S, sim = sim, byPlayer = byPlayer, standing = standing, nameOf = nameOf, tell = tell, dress = G.dress, wasWalking = wasWalking, fall = D.fall,
 	})
 	D.roomDone = roomDone -- (the mod menu: server/AdminTools/Gates)
+	D.gotAway = require(script.Parent:WaitForChild("GotAway")).install({
+		D = D, L = L, S = S, sim = sim, HW = HW, Npcs = Npcs, Monsters = Monsters, Scaling = Scaling, BOSS_HP = BOSS_HP, BOSS_DMG = BOSS_DMG, spawnInto = spawnInto, standing = standing, hpOf = hpOf, tell = tell,
+		fxTo = fxTo, cineTo = cineTo, v3t = v3t, hold = hold, lookAt = lookAt, insideTele = insideTele, chest = spawnChest, crystals = rewardCrystals,
+	})
 	D.folder = folder
 	do
 		local ok, res = pcall(function()

@@ -78,6 +78,8 @@ do
 	require(script:WaitForChild("Fallout")).install(pack)
 	-- (the Night Carnival: about one life in four has this for its long story: Carnival.luau, Events/Carnival_Cards)
 	require(script:WaitForChild("Carnival")).install(pack, require(script:WaitForChild("CarnivalDeck")))
+	-- (every life has one monster of its own that comes back: GotAway.luau, server/HunterLive/GotAway)
+	require(script:WaitForChild("GotAway")).install(pack)
 end
 -- (the cards that matter) which cards are another kind of card, lit from their edges (Matters.luau)
 require(script:WaitForChild("Matters")).install(pack)

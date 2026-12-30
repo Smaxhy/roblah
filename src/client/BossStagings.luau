@@ -1909,6 +1909,10 @@ do
 	if steppe then
 		(require(steppe :: any) :: any)(S, { grade = grade, show = show, with = with, walk = walk, ROAR = ROAR })
 	end
+	local away = script.Parent:FindFirstChild("GotAwayScenes") -- (and the one that got away's)
+	if away then
+		(require(away :: any) :: any)(S, { grade = grade, show = show })
+	end
 	local carnival = script.Parent:FindFirstChild("CarnivalScenes") -- (and the Night Carnival's host's)
 	if carnival then
 		(require(carnival :: any) :: any).stagings(S, { grade = grade, show = show })

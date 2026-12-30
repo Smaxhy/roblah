@@ -55,6 +55,12 @@ E.list = {
 	mirror = { len = 6.25 },
 	titan = { len = 6.35 },
 	pour = { len = 6.05 },
+	-- (the one that got away, client/GotAwayScenes: named by server/HunterLive/GotAway, picked for nobody else)
+	ga_e = { len = 5.55 },
+	ga_d = { len = 3.15 },
+	ga_c = { len = 3.40 },
+	ga_b = { len = 6.20 },
+	ga_take = { len = 4.30 },
 }
 E.MOST = 7 -- (none is longer than this on screen. They are played at their own speed: hurried, they looked it)
 E.SEEN = 1.5 -- (met before: its name and its voice; you keep the camera)
