@@ -21,6 +21,7 @@
 		Lesson.install(K) -> L        K: Turns' own hands (X, alive, plain, posOf, ...)
 		  L.cleared(inst, room)       a hall is down
 		  L.cast(inst, player, ab)    somebody in there used a move
+		  L.stumble(inst, boss, secs) a life's first boss stands open: {E} on it is a great blow, once
 		  L.stop(inst)
 ]]
 local V3, rgb = Vector3.new, Color3.fromRGB
@@ -44,6 +45,9 @@ Lesson.SLOTS = {
 		more = 4, reach = 26, share = 0.45, big = 0.2, after = 0.9,
 	},
 }
+-- (THE FIRST BOSS STUMBLES: at half it stands open, and the move they have just been given is the answer. One great
+-- blow, and the move is back at once. Whoever doesn't press it hits an open boss: nothing is lost)
+Lesson.STUMBLE = { secs = 5, slot = "E", reach = 60, share = 0.12, line = "It stumbles! Now, {E}!", late = 0.6 }
 Lesson.TUNE = { stays = 45, reach = 36, falls = 0.45, off = 15, crystals = 2 }
 -- ({E}: the client writes the player's own key there, on a phone the button's name: UI/CombatHud keyed)
 local ORDER = { "E", "R", "T", "G" }
@@ -494,6 +498,15 @@ function Lesson.install(K: any): any
 			away(les, true)
 		end
 	end
+	function L.stumble(inst: any, boss: any, secs: number)
+		local W = Lesson.STUMBLE
+		if inst.done or inst.boss ~= boss or X.hp(boss.m) <= 0 or not boss.m.model.PrimaryPart then
+			return
+		end
+		hush(boss.m, os.clock() + secs - 0.3)
+		inst.stumble = { m = boss.m, till = os.clock() + secs + W.late, took = {} }
+		X.say(inst, W.line, "good")
+	end
 	function L.cast(inst: any, player: any, ab: any)
 		if inst.done or type(ab) ~= "table" then
 			return
@@ -501,6 +514,17 @@ function Lesson.install(K: any): any
 		local now, at = os.clock(), X.at(player)
 		if not at then
 			return
+		end
+		local st = inst.stumble
+		if st and ab.slot == Lesson.STUMBLE.slot and now < st.till and not st.took[player] and X.hp(st.m) > 0 and st.m.model.PrimaryPart and flat(at, posOf(st.m)) <= Lesson.STUMBLE.reach then
+			st.took[player] = true
+			task.delay(T.falls + (ab.cast or 0), function()
+				if not inst.done and X.hp(st.m) > 0 and st.m.model.PrimaryPart then
+					boom(posOf(st.m), 11, BLUE, inst)
+					X.hurt(st.m, st.m.hum.MaxHealth * Lesson.STUMBLE.share, player, true)
+				end
+				X.fresh(player, ab.slot)
+			end)
 		end
 		local les = inst.lesson
 		local s = les and les.stone

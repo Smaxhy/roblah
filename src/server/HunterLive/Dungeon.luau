@@ -4737,11 +4737,6 @@ function Dungeon.install(L: any)
 		if D.seats then
 			D.seats.over(inst, outcome) -- (whoever lost the connection in here: how it ended, and their halls)
 		end
-		if inst.maiden and L.taste then
-			for player in inst.players do
-				pcall(L.taste, player, nil)
-			end
-		end
 		inst.endedAt = os.clock()
 		if inst.forest and inst.lifeRefs then
 			for player in inst.players do -- (however it ended, nothing holds their place in there any more)
@@ -6970,9 +6965,15 @@ function Dungeon.install(L: any)
 						if held > 0 then
 							fxTo(inst, "bossGuard", { time = held })
 						end
-						if gentle then
-							task.delay(held, D.openBoss, inst, boss, Scaling.PHASE.open, true)
-							held += Scaling.PHASE.open
+						-- (a life's first boss, on any difficulty: longer, and what to do with it is said. DungeonLesson.STUMBLE)
+						local first = inst.maiden and D.turns
+						if gentle or first then
+							local open = if first then Dungeon.Turns.Lesson.STUMBLE.secs else Scaling.PHASE.open
+							task.delay(held, D.openBoss, inst, boss, open, true)
+							if first then
+								task.delay(held, D.turns.lesson.stumble, inst, boss, open)
+							end
+							held += open
 						end
 					end
 					local st = storyOf(inst)
@@ -6986,20 +6987,6 @@ function Dungeon.install(L: any)
 						inst.gamePhase = want
 						inst.gameAt = math.max(now + (if held > 0 then held + 0.8 else 1.5), if inst.game then inst.game.endAt + 2 else 0)
 						boss.nextPattern = math.max(boss.nextPattern, inst.gameAt + 0.5)
-					end
-					-- (a life's first Gate: their Ultimate wakes for one press; the boss's own moment waits for it)
-					if inst.maiden and L.taste then
-						local by = Dungeon.First.TASTE
-						inst.gameAt = if inst.gameAt then inst.gameAt + by.first else nil
-						boss.nextPattern = math.max(now + held + 2.5, now + 1.5)
-						task.delay(held + 0.4, function()
-							for _, player in if inst.done then {} else standing(inst) do
-								local ok, has = pcall(L.taste, player, by)
-								if ok and has then
-									L.event:FireClient(player, { fx = "story", who = "", line = by.line, tone = "good" })
-								end
-							end
-						end)
 					end
 				end
 				-- (nothing new for a while, between two phases: a WEAK POINT shows, five seconds)

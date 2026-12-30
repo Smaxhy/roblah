@@ -2,8 +2,8 @@
 	THE FIRST GATE GIVES SOMETHING BIG, and a level means what it says (the real server, one Hunter of
 	twelve with a licence and nothing else):
 	  1. a slot a level opens, opens then and there; only what an earlier life left waits for years
-	  2. the first Gate's boss at half: the class's Ultimate wakes, once (server/HunterLive/DungeonFirst.TASTE),
-	     free, whoever they are; used, the slot closes again and says when it is theirs
+	  2. the first Gate's boss at half: it stumbles, and the move they have just been given is a great blow on it
+	     (server/HunterLive/DungeonLesson.STUMBLE). The Ultimate stays shut till its own Gate
 		lune run tests/first_taste_check
 	Exit code 1 on any failure.
 ]]
@@ -62,11 +62,8 @@ do
 	check(on("G"), "and at sixteen everything")
 end
 
-print("2. the taste")
-for class, id in First.TASTE.moves do
-	local ab = Abilities.byId[id]
-	check(ab and ab.slot == "G" and ab.tier == 1 and (ab.mult or 0) > 0, string.format("a %s's: %s, a first-tier Ultimate that hurts", class, ab and ab.name or id), ab and ab.mult)
-end
+print("2. the first boss stumbles")
+local STUMBLE = env.Loader.require(env.server.HunterLive.DungeonLesson).STUMBLE
 local function goIn(class: string): any
 	local life = twelve(class, 1)
 	level(4)
@@ -187,12 +184,12 @@ for _, class in { "fighter", "healer" } do
 	check(not on("G"), "no Ultimate as it starts", on("G"))
 	boss.m.hum.Health = boss.m.hum.MaxHealth * 0.29 -- (its second phase: the boss's own mark, 0.5 to 0.3)
 	local t0 = env.now()
-	while not on("G") and env.now() - t0 < 15 do
+	while not said(STUMBLE.line) and env.now() - t0 < 15 do
 		hum.Health = hum.MaxHealth
 		env.tick(0.1)
 	end
-	check(on("G") == First.TASTE.moves[class], string.format("at half their Ultimate is there (%.1f s)", env.now() - t0), on("G"))
-	check(said(First.TASTE.line), "and it is said")
+	check(said(STUMBLE.line) and (boss.m.exposedUntil or 0) - env.now() > STUMBLE.secs - 0.5, string.format("at half it stumbles, stands open and that is said (%.1f s)", env.now() - t0))
+	check(on("E") ~= nil and not on("G"), "with the move of this Gate in hand, and no Ultimate lent", on("G"))
 	local moment, crown = inst.game ~= nil or inst.gameAt ~= nil, false
 	for _, room in inst.rooms do
 		crown = crown or room.formation ~= nil and (room.formation.crowned == true or not room.formation.simple)
@@ -202,16 +199,20 @@ for _, class in { "fighter", "healer" } do
 	root.CFrame = CF.new(bp.X, root.CFrame.Position.Y, bp.Z + 6)
 	env.tick(0.1)
 	local was = boss.m.hum.Health
-	env.serverLog.onServer(player, "skill", { slot = "G", aim = { bp.X, bp.Y, bp.Z } })
-	for _ = 1, 45 do
-		hum.Health = hum.MaxHealth
-		env.tick(0.1)
+	local function press(): number
+		local had = boss.m.hum.Health
+		env.serverLog.onServer(player, "skill", { slot = "E", aim = { bp.X, bp.Y, bp.Z } })
+		for _ = 1, 12 do
+			hum.Health = hum.MaxHealth
+			env.tick(0.1)
+		end
+		return (had - math.max(0, boss.m.hum.Health)) / boss.m.hum.MaxHealth
 	end
-	local took = (was - math.max(0, boss.m.hum.Health)) / boss.m.hum.MaxHealth
-	check(took >= 0.12 and took <= 0.4, string.format("one press takes %d%% of the boss with it", took * 100), took)
-	env.tick(1.3)
-	check(not on("G"), "used: the slot is closed again", on("G"))
-	check(said(First.TASTE.after), "and it says when it's theirs")
+	local took = press()
+	check(took >= 0.1 and took <= 0.3, string.format("E on it takes %d%% of the boss with it", took * 100), took)
+	local again = press()
+	check(again < took - 0.08, "once: the next is an E like any other", again)
+	check(boss.m.hum.Health < was and not said("Your sixth Gate makes your Ultimate yours to keep."), "and nothing is given that is taken away again")
 	-- (the boss, and whoever came in with it)
 	for _ = 1, 100 do
 		for _, m in table.clone(inst.rooms[inst.at].monsters) do
