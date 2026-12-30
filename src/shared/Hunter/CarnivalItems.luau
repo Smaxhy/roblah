@@ -87,20 +87,6 @@ C.DROPS = {
 	last_guest = { item = "wr_borrowed_grin", chance = 0.10 },
 }
 C.BIG = 3
--- (and what you bring home from the Shattered Sky: Hunter/SkyItems)
-do
-	local Sky = require(script.Parent:WaitForChild("SkyItems")) :: any
-	for _, part in { "LIST", "PIECES" } do
-		for _, row in Sky[part] do
-			table.insert(C[part], row)
-		end
-	end
-	for _, part in { "BUFFS", "LOOKS", "DROPS" } do
-		for id, row in Sky[part] do
-			C[part][id] = row
-		end
-	end
-end
 
 -- what a finished creature drops, if anything: the item's id. roll() -> [0, 1). elite: a bigger one of its kind
 function C.roll(kind: any, roll: () -> number, elite: boolean?): string?

@@ -302,6 +302,12 @@ function Sky.install(L: any, tools: any): any
 		end
 		X.here[p] = Kit.rootOf(p)
 		X.safeFor(p, 5)
+		if to == "film" then
+			arrive(p, false)
+			X.safeFor(p, 18)
+			task.delay(1, X.tell, p, { film = "arrival" })
+			return nil, "The first look at it."
+		end
 		for _, k in PARTS do
 			if X[k] and X[k].menu then
 				local did, err, words = X[k].menu(p, to)

@@ -6,7 +6,8 @@
 	  3. a region opens with its rank; a fall and a killing blow set you down, and never kill
 	  4. the story of the first two regions, from Kessa's bundle to Tovan's frame
 	  5. what lives there stays on its island and pays whoever ended it; chests, letters, the island book
-	  6. home again: nothing stays behind
+	  6. its things: what each beast carries falls, once in a while; each has a model, in the hand and without meshes
+	  7. home again: nothing stays behind
 ]]
 local Rig = require("./work_rig")
 
@@ -182,6 +183,7 @@ Rig.run("sky_check", { hunters = { { "Hana", 501, 1, "fighter" }, { "Bo", 504, 2
 	local money = hana.life.money
 	check(P.talk(hana.p, "Kessa") == "done", "Kessa has it back")
 	check(hana.life.money > money and hana.life.flags.sky_quest == 1, "it pays", hana.life.money - money)
+	check(string.find(table.concat(hana.life.stash or {}, " ") .. " " .. tostring(hana.life.gear.weapon), "w_reededge_", 1, true) ~= nil, "and she has Reed Edge")
 	q = P.quest(hana.p)
 	check(q.id == "Q02" and P.talk(hana.p, "Varo") == "said" and P.goal[hana.p].at == nil, "the next one waits for rank D")
 	-- Bo: the whale
@@ -278,7 +280,82 @@ Rig.run("sky_check", { hunters = { { "Hana", 501, 1, "fighter" }, { "Bo", 504, 2
 	n = P.stamps(hana.p, "low")
 	check(n == 10, "all ten of Downnest", n)
 
-	print("6. home again")
+	print("6. its things")
+	do
+		local H = t.h.sharedRoot.Hunter
+		local Items, Weapons, Wear = t.h.require(H.SkyItems), t.h.require(H.Weapons), t.h.require(H.Wearables)
+		local Kit, Solid, R6, Looks = t.h.require(H.WeaponKit), t.h.require(H.SolidKit), t.h.require(H.R6Rig), t.h.require(H.Looks)
+		local loot = S.HunterLive.carnivalLoot
+		local die, roll = 0.999, loot.roll
+		loot.roll = function()
+			return die
+		end
+		local function has(life: any, item: string): boolean
+			local list = table.clone(life.stash or {})
+			for _, more in { life.gear, life.wardrobe or {} } do
+				for _, id in more do
+					table.insert(list, id)
+				end
+			end
+			for _, id in list do
+				if id == item or string.find(tostring(id), "^w_" .. item .. "_") then
+					return true
+				end
+			end
+			return false
+		end
+		for kind, d in Items.DROPS do
+			local life = bo.life
+			life.stash = {}
+			local before = has(life, d.item)
+			die = 0.999
+			loot.kill({ kind = kind }, life)
+			local none = has(life, d.item) == before
+			die = 0
+			loot.kill({ kind = kind }, life)
+			check(none and has(life, d.item), "a " .. kind .. " leaves " .. (Weapons.byId[d.item] or Wear.byId[d.item]).name)
+		end
+		loot.roll = roll
+		for _, row in Items.LIST do
+			local w = Weapons.byId[row.id]
+			local rig = R6.build(table.clone(Looks.DEFAULT), { weapon = { base = row.id, stars = 1, shiny = false }, npc = true, class = w.class, rank = 1 })
+			local n, solids, bare, near = 0, 0, 0, math.huge
+			for _, q in rig:GetDescendants() do
+				local piece = q:IsA("BasePart") and q:GetAttribute("KitPiece")
+				if piece and string.find(piece, row.id, 1, true) then
+					n += 1
+					for _, side in { "Right Arm", "Left Arm" } do
+						near = math.min(near, (rig:FindFirstChild(side).CFrame:PointToObjectSpace(q.CFrame.Position) - V3.new(0, -1, 0)).Magnitude)
+					end
+					local lead, known = Solid.arm(q, "full")
+					if lead then
+						solids += 1 + #lead:GetDescendants()
+					elseif not known then
+						bare += 1
+					end
+				end
+			end
+			check(Kit.of(w) == Kit.design(row.id) and w.named ~= nil and n >= 3 and near < 1.2 and solids >= 15 and bare == 0, row.name .. ": in the hand, and without meshes", string.format("%d pieces, %.1f from the hand, %d shapes, %d bare", n, near, solids, bare))
+			rig:Destroy()
+		end
+		local Wedges = t.h.require(H.GarbWedges)
+		local look = table.clone(Looks.DEFAULT)
+		look.accessories = { "acc_x_leafsplit" }
+		local rig = R6.build(look, { weapon = false, npc = true })
+		local n, back, plain = 0, 0, 0
+		for _, q in rig:GetDescendants() do
+			local g = q:IsA("BasePart") and q:GetAttribute("GarbMesh")
+			if type(g) == "string" and g:sub(1, 12) == "x_leafsplit." then
+				n += 1
+				back += if rig.Torso.CFrame:PointToObjectSpace(q.CFrame.Position).Z > 0.3 then 1 else 0
+				plain += if Wedges.row((g:gsub("~.*", ""))) then 1 else 0
+			end
+		end
+		check(n == 5 and back == 5 and plain == 5, "Leafsplit hangs down the back", string.format("%d pieces, %d behind, %d with plain shapes", n, back, plain))
+		rig:Destroy()
+	end
+
+	print("7. home again")
 	check(X.home(hana.p) and X.home(bo.p), "back to the city")
 	run(3)
 	check(next(X.here) == nil and next(P.goal) == nil, "the land lets go of them")

@@ -1,11 +1,11 @@
 --[[
 	WHAT YOU BRING HOME FROM THE SHATTERED SKY (BitLeveling, ORIGINAL items, from the owner's own art pack): weapons and
 	worn things, each carried by one of the beasts out there; a few of them are given in its story too (Hunter/SkyRules).
-	Data only: Hunter/CarnivalItems takes these rows in among its own, so everything that knows those knows these (the
-	card, the stat line, the Forge, a save, and what falls when a beast is beaten: server/HunterLive/CarnivalLoot).
-	Their models came finished: tools/blender/sky_items.py.
+	Data only: Hunter/WeaponsGate and Hunter/WearablesGate take the rows in among their own, so a card, a stat line, the
+	Forge and a save know them. Their models came finished: tools/blender/sky_items.py.
 
 		LIST, BUFFS, PIECES, LOOKS, DROPS    as Hunter/CarnivalItems has them
+		beside(Carnival) -> { DROPS, roll }  both lands' drops in one (server/HunterLive/CarnivalLoot)
 ]]
 local function rgb(r: number, g: number, b: number): { number }
 	return { r, g, b }
@@ -42,5 +42,18 @@ S.DROPS = {
 	kilnclaw = { item = "hearthslab", chance = 0.010 },
 	coalskip = { item = "pitthorn", chance = 0.010 },
 }
+function S.beside(C: any): any
+	local all = table.clone(C.DROPS)
+	for kind, d in S.DROPS do
+		all[kind] = d
+	end
+	return {
+		DROPS = all,
+		roll = function(kind: any, roll: () -> number, elite: boolean?): string?
+			local d = type(kind) == "string" and all[kind]
+			return if d and roll() < d.chance * (if elite then C.BIG else 1) then d.item else nil
+		end,
+	}
+end
 
 return S

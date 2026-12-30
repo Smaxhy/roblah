@@ -1860,6 +1860,7 @@ function Harness.boot(dev, opts)
 				GamepadEnabled = dev.gamepad == true,
 				VREnabled = false,
 				InputBegan = Signal.new(),
+				JumpRequest = Signal.new(),
 				InputChanged = Signal.new(),
 				InputEnded = Signal.new(),
 				WindowFocusReleased = Signal.new(),
