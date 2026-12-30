@@ -63,7 +63,8 @@ PlayerCamera.FIGHT = { up = 2.1, near = 20, tall = 9, tip = 1.5, hold = 2.5, rat
 -- (a boss cut off at the neck was every fight with one: the camera goes back till its head is in the picture. most: studs;
 -- edge: how much of the way up to the top of the picture its head may be; from, high: degrees down, seen from there all
 -- of it is in anyway. The view itself is never turned)
-PlayerCamera.BOSS = { least = 8, most = 9, edge = 0.72, from = -32, high = -50 }
+-- (giant: as far for one as tall as a house, whose model says so with the attribute Giant: Old Bellows)
+PlayerCamera.BOSS = { least = 8, most = 9, giant = 20, edge = 0.72, from = -32, high = -50 }
 PlayerCamera.WALL = 5 -- a hidden block this wide and high is a house's or a wall's, not a lamp's
 PlayerCamera.CLEAR = 1.2 -- and this far off its face the camera stays, and off its pillars and ledges: they stand out from
 PlayerCamera.TRIM = 0.025 -- the block by this share of how deep it is (never more than 2 studs)
@@ -475,7 +476,7 @@ function PlayerCamera.post(dt: number)
 			if d < h * 1.6 + 8 and rel.Z < 0 then
 				local need = rel.Y / math.tan(math.rad(c.FieldOfView / 2) * G.edge) + rel.Z
 				local steep = math.clamp((math.deg(pitch) - G.high) / (G.from - G.high), 0, 1)
-				wantPull = math.max(wantPull, math.clamp(need, 0, G.most) * steep)
+				wantPull = math.max(wantPull, math.clamp(need, 0, if boss:GetAttribute("Giant") then G.giant else G.most) * steep)
 			end
 		end
 	end
