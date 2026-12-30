@@ -180,7 +180,7 @@ local function gateFor(gate: number): any
 	local hp = g.hp * TUNE.CURVE_HP[gate]
 	local dmg = g.dmg * TUNE.CURVE_DMG[gate]
 	return {
-		trash = hp, trashDmg = dmg, cd = g.cd * (if gate >= 4 then 1 - 0.05 * (gate - 2) else 1), elite = hp * Scaling.BOSS.elite,
+		trash = hp, trashDmg = dmg, cd = g.cd * (if gate >= 4 then 1 - 0.05 * (gate - 2) else 1), elite = hp * Scaling.elite(gate),
 		boss = hp * BOSS_KIND * Scaling.BOSS.hp[gate], bossDmg = dmg * 1.3 * Scaling.BOSS.dmg[gate],
 	}
 end

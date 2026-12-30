@@ -321,7 +321,7 @@ add({ class = "assassin", group = "assassin", sig = true }, {
 })
 add({ class = "tanker", group = "tanker", sig = true }, {
 	{ "shield_bash", "Shield Bash", "Q", 1, "slash", "Shield first into whatever is in front.", { element = "physical", range = 11, arc = 0.1, knock = 60, stun = 0.5, power = 0.85 } },
-	{ "rampart_slam", "Rampart Slam", "Q", 4, "nova", "Drive the shield into the street; everything near it turns to you.", { element = "earth", unlock = "sk_fortress", center = "front", range = 8, radius = 10, taunt = 3 } },
+	{ "rampart_slam", "Rampart Slam", "Q", 4, "nova", "Drive the shield into the street; everything near it turns to you.", { element = "earth", unlock = "sk_fortress", center = "front", range = 8, radius = 10, taunt = 3, job = "build" } },
 	{ "bulwark_charge", "Bulwark Charge", "E", 3, "dash", "Shield up, at a run, through whatever is there.", { element = "physical", unlock = "sk_bulwark_charge", range = 30, width = 6, knock = 70, guards = true, duration = 2 } },
 	{ "provoke", "Provoke", "R", 1, "taunt", "Make every monster near you look at you, not them, and brace.", { element = "physical", radius = 45, duration = 6, hit = false } },
 	{ "hold_the_line", "Hold the Line", "R", 2, "taunt", "Stamp once: a shockwave, and everything near you has to come through you.", { element = "earth", unlock = "sk_hold_the_line", radius = 30, duration = 6, slow = 0.5, slowFor = 3, power = 2 } },
@@ -773,10 +773,10 @@ local CAST_PACE = { assassin = 0.74, ranger = 0.8, fighter = 0.85, mage = 0.88, 
 -- (Hunter/MonarchMoves, the Arch Monarch's) gets the most any crown does: they stand where they stood.
 Abilities.PATH_POWER = {
 	blade_master = { 1.2, 1.25, 1.2, 1.4 },
-	arcanist = { 1, 1.25 }, tempest_weaver = { 1.5, 1.35 }, emberwright = { 1.5, 1.35 }, gravecaller = { 0.86, 0.8 },
+	arcanist = { 1, 1.25, 1, 1.8 }, tempest_weaver = { 1.5, 1.35 }, emberwright = { 1.5, 1.35 }, gravecaller = { 0.86, 0.8 },
 	phantom = { 1, 1, 1.25, 1.25 }, venom_dancer = { 1, 1, 1.2, 1.2 }, rimeblade = { 1.2, 1.2, 1.35, 1.35 },
 	sentinel = { 1.2, 1.35, 1.4, 1.4 }, bulwark = { 1.2, 1.25, 1.4, 1.4 }, tidewall = { 1.15, 1.15, 1.35, 1.35 },
-	pathfinder = { 1, 1, 1.15, 1.15 },
+	pathfinder = { 1, 1, 1.15, 1.15 }, marksman = { 1, 1, 1, 1.2 },
 	lifebinder = { 1.2, 1.35 }, choirwarden = { 1.3, 1.3 },
 } :: { [string]: { number } }
 -- (and what comes back sooner instead of landing harder still: a storm and a fire never let up)
