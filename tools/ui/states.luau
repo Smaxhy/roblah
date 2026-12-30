@@ -212,6 +212,7 @@ function States.play(h, id: string, age: number, presses: { string }?, before: (
 	end
 	life.pending, life.play = id, nil
 	h.pushLife()
+	h.tapMoment()
 	h.waitFor(function()
 		return h.has("EventCard") and not h.has("SpecialLight")
 	end, 6, "the card never came")
@@ -367,6 +368,24 @@ function States.playOff(h)
 	end
 	h.wait(0.4)
 end
+-- a card whose first choice walks you into a Gate: it is taken away on the server, never answered (whoever went
+-- in would be out in the city for every picture after this one, where a life's cards wait)
+function States.cardOff(h)
+	local life = h.serverLife()
+	if life then
+		life.queue, life.scheduled, life.pending, life.play, life.ga = {}, {}, nil, nil, nil
+		h.pushLife()
+	end
+	for _ = 1, 4 do
+		h.wait(0.4)
+		if not h.has("EventCard") then
+			break
+		end
+		-- (a press on it now is answered "nothing to decide", and it goes)
+		h.pickChoice()
+		h.settle()
+	end
+end
 
 -- the fight goes on: both sides whole again, so no picture of it ends it
 -- (why there is no fight any more: said in the assert)
@@ -441,16 +460,7 @@ local function hunterLife(h, rankForm: string?, class: string?)
 	end
 	h.pushLife()
 	h.clearPending()
-	-- (a new rank has the screen until it is tapped, and every window opened then waits behind it)
-	h.wait(0.3)
-	for _ = 1, 6 do
-		local m = h.find("MomentStage")
-		if not m then
-			break
-		end
-		h.press(m)
-		h.wait(0.4)
-	end
+	h.tapMoment()
 end
 
 -- THE GUILDS (Games/BitLeveling/Guilds.luau, server/HunterLive/GateAccess): a B-rank Skyforge
@@ -2221,6 +2231,7 @@ local STATES = {
 		name = "gotaway-card",
 		note = "The one that got away has somebody of yours: go now, ask for help, or give it what it wants.",
 		pack = "BitLeveling",
+		after = States.cardOff,
 		run = function(h)
 			States.gotAway(h, "c", "latchkey", 19)
 		end,
@@ -2229,6 +2240,7 @@ local STATES = {
 		name = "gotaway-den",
 		note = "The way to its den.",
 		pack = "BitLeveling",
+		after = States.cardOff,
 		run = function(h)
 			States.gotAway(h, "den", "thankyou", 24)
 		end,
