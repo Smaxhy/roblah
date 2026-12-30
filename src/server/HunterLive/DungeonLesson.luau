@@ -16,7 +16,8 @@
 	Gate) opens in the next Gate that can.
 
 		Lesson.SLOTS[slot]            words, and the numbers of its hall
-		Lesson.assign(inst, info)     info = { due, owed }: the slot this Gate opens, the one whose hall is still owed
+		Lesson.assign(inst, info)     info = { due, owed }: the slot this Gate opens, those whose halls are still owed ("ER")
+		Lesson.busy(rank, info)       a Gate of two halls that needs them both for this: no goal, no hoard, no ride in it
 		                              -> the slot whose hall is owed to the next Gate, or nil
 		Lesson.install(K) -> L        K: Turns' own hands (X, alive, plain, posOf, ...)
 		  L.cleared(inst, room)       a hall is down
@@ -94,15 +95,27 @@ local function ask(inst: any, after: number): any
 	end
 	return nil
 end
+-- (letters, the oldest first. One hall each, and the Gate that opens a move keeps one for that)
+function Lesson.owed(had: string?, slot: string?): string?
+	local out = ""
+	for s in string.gmatch((had or "") .. (slot or ""), "[ERTG]") do
+		out ..= if string.find(out, s, 1, true) then "" else s
+	end
+	return if out == "" then nil else out
+end
+function Lesson.busy(rank: number, info: any): boolean
+	return rank <= 1 and (info.due ~= nil or info.owed ~= nil)
+end
 function Lesson.assign(inst: any, info: any): string?
-	local due, owed = info.due, info.owed
-	owed = if owed == due then nil else owed -- (they left that Gate before it opened)
+	local due = info.due
+	local owed = string.gsub(info.owed or "", due or " ", "") -- (they left that Gate before it opened)
 	local at = 0
-	if owed then
-		local room = free(inst, 0)[1]
+	local most = #free(inst, 0) - (if due then 1 else 0)
+	for _ = 1, math.min(#owed, math.max(1, most)) do
+		local room = free(inst, at)[1]
 		if room and room.index < #inst.rooms then
-			make(inst, room, owed)
-			at, owed = room.index, nil
+			make(inst, room, string.sub(owed, 1, 1))
+			at, owed = room.index, string.sub(owed, 2)
 		end
 	end
 	-- after the first hall that is a fight, or the one made for the move before it. (Whoever is with them may have
@@ -119,10 +132,10 @@ function Lesson.assign(inst: any, info: any): string?
 			make(inst, room, due)
 			inst.lesson.made = due
 		else
-			owed = owed or due
+			owed ..= due
 		end
 	end
-	return owed
+	return Lesson.owed(owed)
 end
 
 function Lesson.install(K: any): any

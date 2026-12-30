@@ -54,10 +54,12 @@ print("1. the carry rules, rank by rank")
 				falling = false
 			end
 			last = share
-			-- what being carried pays is always less than the same work at your own rank
-			local gateXp = XP.gate[gate] * share
-			local killXp = XP.kill[gate] * XP.dungeonKill[gate] * share
-			if gateXp >= XP.gate[own] or killXp >= XP.kill[own] * XP.dungeonKill[own] then
+			-- what being carried pays is always less than the same work at your own rank. (What they keep of XP is
+			-- Progression.carried since D- and C-rank Gates pay so differently: the share alone was too much there)
+			local gateXp = XP.gate[gate] * Progression.carried(own, gate, share, "gate")
+			local bossXp = XP.kill[gate] * Progression.carried(own, gate, share, "boss")
+			local killXp = XP.kill[gate] * XP.dungeonKill[gate] * Progression.carried(own, gate, share, "kill")
+			if gateXp >= XP.gate[own] or bossXp >= XP.kill[own] or killXp >= XP.kill[own] * XP.dungeonKill[own] then
 				cheaper = false
 			end
 			if Carry.lootRank(own, gate) ~= own or Carry.LOOT >= 1 then

@@ -102,6 +102,17 @@ function Progression.ceilingOf(rank: number?, leveler: boolean?): number
 	end
 	return Progression.CEILING[math.clamp(math.floor(tonumber(rank) or 0), 0, 6)] or 100
 end
+-- what a carried Hunter keeps of a Gate's XP (share: Engine/Carry's, by how far over them it is): never as much as the
+-- same thing pays at their own rank. (A C-rank Gate pays ten times a D-rank one's kills, so half of it was five times
+-- their own.) what: "gate", "boss", or anything else that falls
+function Progression.carried(own: number, gate: number, share: number, what: string?): number
+	local XP = Progression.XP
+	local o, g = math.clamp(own, 1, 6), math.clamp(gate, 1, 6)
+	local function pays(r: number): number
+		return if what == "gate" then XP.gate[r] elseif what == "boss" then XP.kill[r] else XP.kill[r] * XP.dungeonKill[r]
+	end
+	return math.min(share, 0.9 * pays(o) / pays(g))
+end
 -- the XP a gain is worth to a record at `xp`, under its rank's ceiling: in full up to the
 -- ceiling's level, a tenth of the rest past it
 function Progression.ceilingGain(xp: number, gain: number, rank: number?, leveler: boolean?): number
