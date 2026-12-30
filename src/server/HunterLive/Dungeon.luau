@@ -793,6 +793,9 @@ function Dungeon.install(L: any)
 		end
 		if inst.state == "boss" and not inst.done and D.rules then
 			objective = D.rules.objective(inst) or objective -- (what this boss asks of you now: BossRules)
+			if boss and boss.hp <= 0 and left > 0 then
+				objective = boss.name .. " is down. Finish the rest!"
+			end
 		end
 		local w = player and L.walking[player]
 		local out = {
@@ -6882,10 +6885,17 @@ function Dungeon.install(L: any)
 					inst.toldAt = now
 					tell(inst)
 				end
-			elseif bossHp <= 0 and BossGames and (inst.game or inst.gameAt) then
-				-- (brought down with a moment running or about to: it's over)
-				inst.gameAt, inst.gamePhase = nil, nil
-				stepGame(inst, boss, now)
+			elseif bossHp <= 0 then
+				if BossGames and (inst.game or inst.gameAt) then
+					-- (brought down with a moment running or about to: it's over)
+					inst.gameAt, inst.gamePhase = nil, nil
+					stepGame(inst, boss, now)
+				end
+				-- (its pack fights on: the screen kept its last 1% and "Bring it down" till the room was clear)
+				if inst.bossHp ~= 0 or left ~= room.leftSeen then
+					inst.bossHp, room.leftSeen = 0, left
+					tell(inst)
+				end
 			end
 		elseif left ~= room.leftSeen then
 			room.leftSeen = left
