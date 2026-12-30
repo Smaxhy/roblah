@@ -188,7 +188,14 @@ local function body()
 		sg.Parent = h.gui
 		local hud = CombatHud.new(sg, { screen = V2(1280, 720), input = "keys" })
 		hud:setVisible(true)
-		check(#hud:titles() == 0, "nothing is written across the screen")
+		check(#hud:titles() == 1, "only your own plate is up")
+		for _ = 1, 4 do
+			hud:hit(1)
+		end
+		hud:step(0.05)
+		local count = hud:titles()[2]
+		check(count ~= nil and count.x + count.w / 2 > 1280 / 2 - 40 and count.x + count.w / 2 <= 1280 / 2, "and the count of hits: no blow's number lies in it", count and count.x)
+		hud.combo.Visible = false
 		hud:moment({ title = "All six are lit", sub = "Six Living Lands is ready", hold = 3 })
 		local t = hud:titles()[1]
 		check(t ~= nil and t.w > 150 and t.h >= 30, "then a title is, and where it stands is known")
@@ -370,6 +377,18 @@ local function body()
 		local side = screen.Strings.Side
 		row("what comes next", side.Position.Y.Scale * sc[2] + side.Position.Y.Offset, side.Position.Y.Scale * sc[2] + side.Position.Y.Offset + 28)
 		check(clear, name .. "the count, the string, a combo's name, the note and what comes next have a row each")
+
+		-- (its gui is taller than the fight's, by the game's top bar: the row steps down with it)
+		local before = side.Position.Y.Scale * sc[2] + side.Position.Y.Offset
+		screen.Size = R.UDim2.fromOffset(sc[1], sc[2] + 58)
+		wait(0.05)
+		Strings.start({ gui = screen, size = V2(sc[1], sc[2] + 58), hud = function()
+			return hud
+		end, input = function()
+			return sc[3]
+		end })
+		side = screen.Strings:FindFirstChild("Side")
+		check(math.abs(side.Position.Y.Scale * (sc[2] + 58) + side.Position.Y.Offset - 58 - before) < 2, name .. "under the top bar too", side.Position.Y.Offset .. ", was " .. before)
 
 		-- a line somebody says
 		hud:say({ who = "", line = "The Gate is cleared. The boss's chest is yours. EXIT takes you out.", tone = "good" })

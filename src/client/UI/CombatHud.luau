@@ -2458,7 +2458,7 @@ function CombatHud:titles(): { any }
 		bar = math.max(0, workspace.CurrentCamera.ViewportSize.Y - seen.Y)
 	end)
 	local function add(mid: number, top: number, w: number, h: number)
-		table.insert(out, { x = mid * self.scale - seen.X / 2, y = (seen.Y + bar) / 2 - bar - (top + h / 2) * self.scale, w = w * self.scale, h = h * self.scale })
+		table.insert(out, { x = (mid - self.w / 2) * self.scale, y = (seen.Y + bar) / 2 - bar - (top + h / 2) * self.scale, w = w * self.scale, h = h * self.scale })
 	end
 	if self.boss.Visible then
 		add(self.w / 2, self.boss.Position.Y.Offset, self.boss.Size.X.Offset, self.boss.Size.Y.Offset)
@@ -2466,6 +2466,14 @@ function CombatHud:titles(): { any }
 	local l = self.live
 	if l and self.moments.Visible then
 		add(if self.wide then self.w / 2 else self.m + l.w / 2, self.moments.Position.Y.Offset, l.w, l.h)
+	end
+	-- (your own plate, and the count of hits: "82" was a blow's 821 behind a 2)
+	if self.vitals.Visible then
+		add(self.vitals.Position.X.Offset + self.vitals.Size.X.Offset / 2, self.vitals.Position.Y.Offset, self.vitals.Size.X.Offset, self.vitals.Size.Y.Offset)
+	end
+	if self.combo.Visible then
+		local p = self.combo.Position
+		add(p.X.Scale * self.w + p.X.Offset - 32, p.Y.Scale * self.h + p.Y.Offset - 30, 64, 60)
 	end
 	return out
 end

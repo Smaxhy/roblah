@@ -144,7 +144,7 @@ end
 -- a Gate breaks in the street, by day
 O.street = {
 	seconds = 14, seed = 17, warm = 2,
-	hunter = { first = "Isha", class = "fighter", preset = "typicalD", gender = "f", age = 17 },
+	hunter = { first = "Isha", class = "fighter", preset = "typicalC", gender = "f", age = 17 },
 	place = { setup = function(K: any)
 		K.h.admin({ op = "liveEvent", kind = "break", rank = 2 })
 		K.h.wait(6)

@@ -111,8 +111,12 @@ local function arrange()
 	st.tall = size.X < 700 -- (a phone held upright: the lower half is the thumb's)
 	st.small = size.Y < 480 -- (a phone on its side: the thumb's buttons are there)
 	-- (the last row of the count's edge, in the fight HUD's own scale: CombatHud.buildCombo)
-	local scale = if size.X >= 700 then math.clamp(size.Y / 810, 0.84, 1.2) else math.clamp(size.X / 390, 0.78, 1.08)
-	st.side.Position = if st.small then UDim2.new(0.64, 0, 0.33, 66) else UDim2.new(1, -16, if size.X >= 700 then 0.42 else 0.36, math.ceil(112 * scale))
+	-- (that HUD begins under the game's top bar, this gui at the screen's edge: by its own height, or this row
+	-- lay on "Q landed. Next move: bonus")
+	local fight = st.opts.hud and st.opts.hud()
+	local high = if fight and typeof(fight.screen) == "Vector2" and fight.screen.Y > 50 and fight.screen.Y <= size.Y then fight.screen.Y else size.Y
+	local scale = if size.X >= 700 then math.clamp(high / 810, 0.84, 1.2) else math.clamp(size.X / 390, 0.78, 1.08)
+	st.side.Position = if st.small then UDim2.new(0.64, 0, 0.33, 66) else UDim2.new(1, -16, 0, math.ceil(size.Y - high + high * (if size.X >= 700 then 0.42 else 0.36) + 112 * scale))
 	st.tip.Position = UDim2.fromScale(0.5, if st.tall then 0.54 else 0.7)
 	if st.lesson then
 		-- (beside your Hunter, never over their legs; on a phone at the left edge, clear of the thumb's buttons)
@@ -299,6 +303,7 @@ function StringsHud.blow(node: string, family: string?, options: any?, left: num
 	st.family = family
 	st.shownUntil = os.clock() + (left or 1.4)
 	clear(st.next)
+	arrange()
 	local hud = st.opts.hud and st.opts.hud()
 	local move = SM and SM.of(family)[node]
 	if hud then
