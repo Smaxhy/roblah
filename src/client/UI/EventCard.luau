@@ -732,7 +732,7 @@ local function choiceButton(ctx, parent: Instance, choice, order: number)
 		-- (the Hunter style leaves it to the icon and the meter: it's on the tip instead)
 		if not hunter then
 			Kit.caps({ Name = "Kind", Text = kindText, FontFace = F.displayMed, TextSize = 12, TextColor3 = C.inkSub, TextTransparency = fade, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, LayoutOrder = 2, ZIndex = 3, Parent = mid })
-		elseif not choice.hint then
+		elseif Format.story(choice.hint) == "" then
 			Tip.attach(btn, choice.label, string.upper(string.sub(kindText, 1, 1)) .. string.lower(string.sub(kindText, 2)))
 		end
 	end
@@ -760,7 +760,7 @@ local function choiceButton(ctx, parent: Instance, choice, order: number)
 		new("UISizeConstraint", { MinSize = Vector2.new(0, badgeSize), Parent = label })
 	end
 	-- the hint is one hover (or long press) away, not on the card
-	if choice.hint then
+	if Format.story(choice.hint) ~= "" then
 		Tip.attach(btn, choice.label, choice.hint)
 	end
 

@@ -26,6 +26,7 @@ local Theme = require(script.Parent.Theme)
 local Kit = require(script.Parent.Kit)
 local Motion = require(script.Parent.Motion)
 local Emblem = require(script.Parent.Emblem)
+local Format = require(script.Parent.Format)
 local Layers = require(script.Parent:WaitForChild("Layers")) :: any
 local Notices = require(script.Parent.Parent:WaitForChild("Notices")) :: any
 
@@ -260,7 +261,7 @@ local function slim(host: Frame, o: any, color: Color3, order: number, done: () 
 	f:SetAttribute("Level", o.tone or "info")
 	new("Frame", { Name = "Dot", BackgroundColor3 = color, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 12, 0.5, 0), Size = UDim2.fromOffset(8, 8), ZIndex = 22, Parent = f }, { Kit.round() })
 	local function words(n: any): string
-		local t = if n.title and n.title ~= "" then tostring(n.title) .. ": " .. n.text else n.text
+		local t = if n.title and n.title ~= "" then tostring(n.title) .. ": " .. Format.story(n.text) else Format.story(n.text)
 		return if (n.count or 1) > 1 then t .. "  x" .. tostring(n.count) else t
 	end
 	local body = new("TextLabel", {
@@ -433,7 +434,7 @@ local function show(o: any, done: () -> ()): any
 	end
 	local card: any = { frame = f, key = o.key, level = level }
 	function card.set(n: any)
-		body.Text = n.text
+		body.Text = Format.story(n.text)
 		countLabel.Text = "x" .. tostring(n.count or 1)
 		countLabel.Visible = (n.count or 1) > 1
 		words.Size = UDim2.new(1, -left - pad - (if (n.count or 1) > 1 then 32 else 0), 0, 0)
