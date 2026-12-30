@@ -214,7 +214,7 @@ function View.pending(self: any, life: any): any?
 		v.pending = {
 			id = event.id,
 			title = self:render(life, event.title),
-			text = self:render(life, event.text) .. (if self.cardNote then self.cardNote(life, event) else ""),
+			text = self:render(life, event.text) .. (if self.cardNote then self.cardNote(life, event) else "") .. (pack.childhood and pack.childhood.note(life, event) or ""),
 			choices = choices,
 			tone = tone,
 			art = event.art,
@@ -249,6 +249,8 @@ function View.pending(self: any, life: any): any?
 		if plays then
 			Scenes.dress(self, life, event, v.pending)
 		end
+		-- (a moment of a childhood that is walked: Games/BitLeveling/Childhood)
+		v.pending.walk = if pack.childhood then pack.childhood.view(self, life, event) else nil
 	end
 	return v.pending
 end

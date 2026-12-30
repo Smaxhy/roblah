@@ -22,6 +22,7 @@
 		Lesson.install(K) -> L        K: Turns' own hands (X, alive, plain, posOf, ...)
 		  L.cleared(inst, room)       a hall is down
 		  L.cast(inst, player, ab)    somebody in there used a move
+		  L.stumble(inst, boss, secs) a life's first boss stands open: {E} on it is a great blow, once
 		  L.stop(inst)
 ]]
 local V3, rgb = Vector3.new, Color3.fromRGB
@@ -29,24 +30,27 @@ local V3, rgb = Vector3.new, Color3.fromRGB
 local Lesson = {}
 Lesson.SLOTS = {
 	E = {
-		name = "Throwers", line = "They throw from the far end. E gets you to them, and breaks their aim.", hint = "E breaks their aim",
+		name = "Throwers", line = "They throw from the far end. {E} gets you to them, and breaks their aim.", hint = "{E} breaks their aim",
 		n = 3, first = 2, every = 3.1, warn = 1.2, width = 6.5, long = 74, share = 0.12, near = 10, reach = 60, open = 3, soft = 1.6,
 	},
 	R = {
-		name = "A heap of them", line = "They sleep in a heap. Walk up to it and press R.", hint = "R on the heap",
+		name = "A heap of them", line = "They sleep in a heap. Walk up to it and press {R}.", hint = "{R} on the heap",
 		wake = 16, near = 6.5, reach = 30, wide = 13, share = 0.6, big = 0.25,
 	},
 	T = {
-		name = "The big swing", line = "One of them winds up a great blow. Press T as the red fills.", hint = "T when the red fills",
+		name = "The big swing", line = "One of them winds up a great blow. Press {T} as the red fills.", hint = "{T} when the red fills",
 		first = 3, every = 7, warn = 2, radius = 15, step = 13, share = 0.3, early = 1.4, back = 0.35, big = 0.15, open = 3.4, soft = 1.6, hp = 1.6,
 	},
 	G = {
-		name = "All of them at once", line = "All of them at once, and a strong one with them. Press G in the middle of it.", hint = "G in the middle of them",
+		name = "All of them at once", line = "All of them at once, and a strong one with them. Press {G} in the middle of it.", hint = "{G} in the middle of them",
 		more = 4, reach = 26, share = 0.45, big = 0.2, after = 0.9,
 	},
 }
+-- (THE FIRST BOSS STUMBLES: at half it stands open, and the move they have just been given is the answer. One great
+-- blow, and the move is back at once. Whoever doesn't press it hits an open boss: nothing is lost)
+Lesson.STUMBLE = { secs = 5, slot = "E", reach = 60, share = 0.12, late = 0.6 } -- (its words, under the bar: client/HunterLive bossOpen)
 Lesson.TUNE = { stays = 45, reach = 36, falls = 0.45, off = 15, side = 9, crystals = 2 }
--- (whoever presses a key reads its letter; on a phone the client says the button's name)
+-- ({E}: the client writes the player's own key there, on a phone the button's name: UI/CombatHud keyed)
 local ORDER = { "E", "R", "T", "G" }
 Lesson.ORDER = ORDER
 function Lesson.id(slot: string): string
@@ -509,6 +513,14 @@ function Lesson.install(K: any): any
 			away(les, true)
 		end
 	end
+	function L.stumble(inst: any, boss: any, secs: number)
+		local W = Lesson.STUMBLE
+		if inst.done or inst.boss ~= boss or X.hp(boss.m) <= 0 or not boss.m.model.PrimaryPart then
+			return
+		end
+		hush(boss.m, os.clock() + secs - 0.3)
+		inst.stumble = { m = boss.m, till = os.clock() + secs + W.late, took = {} }
+	end
 	function L.cast(inst: any, player: any, ab: any)
 		if inst.done or type(ab) ~= "table" then
 			return
@@ -516,6 +528,17 @@ function Lesson.install(K: any): any
 		local now, at = os.clock(), X.at(player)
 		if not at then
 			return
+		end
+		local st = inst.stumble
+		if st and ab.slot == Lesson.STUMBLE.slot and now < st.till and not st.took[player] and X.hp(st.m) > 0 and st.m.model.PrimaryPart and flat(at, posOf(st.m)) <= Lesson.STUMBLE.reach then
+			st.took[player] = true
+			task.delay(T.falls + (ab.cast or 0), function()
+				if not inst.done and X.hp(st.m) > 0 and st.m.model.PrimaryPart then
+					boom(posOf(st.m), 11, BLUE, inst)
+					X.hurt(st.m, st.m.hum.MaxHealth * Lesson.STUMBLE.share, player, true)
+				end
+				X.fresh(player, ab.slot)
+			end)
 		end
 		local les = inst.lesson
 		local s = les and les.stone

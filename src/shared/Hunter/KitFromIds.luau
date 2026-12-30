@@ -10,6 +10,8 @@
 		KitFromIds.ensure(kitName, opts?) -> made, failed    (yields; opts.ids, opts.assets, opts.storage for tests)
 ]]
 
+local MeshTry: any = require(script.Parent:WaitForChild("MeshTry"))
+
 local KitFromIds = {}
 
 KitFromIds.KITS = {
@@ -30,7 +32,7 @@ local function meshPart(AssetService: any, id: number): any
 			return AssetService:CreateMeshPartAsync(uri, opts)
 		end)
 	end
-	return if ok then part else nil
+	return if ok then MeshTry.both(part) else nil
 end
 
 function KitFromIds.ensure(kitName: string, opts: any?): (number, number)

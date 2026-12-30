@@ -875,7 +875,7 @@ function Dungeon.install(L: any)
 		else
 			D.wayMark = D.wayMark or require(script.Parent:WaitForChild("WayMark"))
 			local okW, way = pcall(D.wayMark.of, D, inst, player, room)
-			out.way = okW and way or nil -- (where to go now: client/WayMark)
+			out.go = okW and way or nil -- (where to go now: client/WayMark. `way` is what the Gate was picked for: DungeonWays)
 		end
 		return out
 	end
@@ -1164,6 +1164,7 @@ function Dungeon.install(L: any)
             -- pours into have rules of their own)
             room.formation.plain=if inst.practice or inst.kind=="practice" or inst.kind=="break" or inst.storyDef or inst.trial then true else nil
             room.formation.hot=room.hot
+            room.formation.simple=not Dungeon.First.has(inst,"leader") or nil -- (no crown in it yet, and none plays dead)
             room.formation.tell=function(id: string)
                 if D.PACK[id] and not room.packTold then
                     room.packTold=id
@@ -1418,7 +1419,10 @@ function Dungeon.install(L: any)
 			if room.layout.shift and D.shiftHands then
 				pcall(Shift.wave, inst, room, D.shiftHands)
 			end
-			fxTo(inst, "story", { who = string.format("Wave %d of %d", w, #room.waves), line = if w >= 3 then "And still more of them!" else "More of them pour in!", tone = "danger" })
+			-- (a first Gate's come in by threes while its lesson is up: you see them, the plate counts them)
+			if not inst.maiden then
+				fxTo(inst, "story", { who = string.format("Wave %d of %d", w, #room.waves), line = if w >= 3 then "And still more of them!" else "More of them pour in!", tone = "danger" })
+			end
 		end
 	end
 
@@ -2376,7 +2380,7 @@ function Dungeon.install(L: any)
 	function D.arenaTurn(inst: any, room: any, boss: any)
 		local layout = room.layout
 		local hz = Builder and Builder.HAZARDS and Builder.HAZARDS[inst.theme]
-		if not boss.floorAwake and layout.sleeping and #layout.sleeping > 0 then
+		if not boss.floorAwake and layout.sleeping and #layout.sleeping > 0 and Dungeon.First.has(inst, "floor") then
 			local glow = (hz and hz.color) or Color3.fromRGB(255, 120, 70)
 			for _, s in layout.sleeping do
 				for k, p in s.core or s.parts do
@@ -2557,7 +2561,7 @@ function Dungeon.install(L: any)
 	end
 	-- a boss stands open for a while: more of every blow gets through (and, on all but Extreme, it
 	-- stands still for it). quiet: shown on its body and its bar alone
-	function D.openBoss(inst: any, boss: any, secs: number, quiet: boolean?)
+	function D.openBoss(inst: any, boss: any, secs: number, quiet: boolean?, press: string?)
 		local m = boss.m
 		local r = m.model.PrimaryPart
 		if inst.done or inst.boss ~= boss or hpOf(m) <= 0 or not r then
@@ -2569,7 +2573,7 @@ function Dungeon.install(L: any)
 			m.busyUntil, m.cool = math.max(m.busyUntil or 0, untilT - 0.4), math.max(m.cool or 0, untilT)
 			m.hum:MoveTo(r.Position)
 		end
-		fxTo(inst, "bossOpen", { at = { r.Position.X, r.Position.Y, r.Position.Z }, time = secs, quiet = quiet })
+		fxTo(inst, "bossOpen", { at = { r.Position.X, r.Position.Y, r.Position.Z }, time = secs, quiet = quiet, press = press })
 	end
 	-- (they rolled out of it: a quick blow where they came down)
 	function D.answerRoll(inst: any, boss: any, cast: number, wait: number)
@@ -3087,7 +3091,10 @@ function Dungeon.install(L: any)
 			local r = boss.m and boss.m.model and boss.m.model.PrimaryPart
 			local here = if r then r.Position else room.layout.center
 			fxTo(inst, "bossSummon", { n = made, at = { here.X, here.Y, here.Z } })
-			fxTo(inst, "story", { who = "", line = string.format("%s calls %d of its own out of the walls.", tostring(boss.name), made), tone = "danger" })
+			-- (in a life's first Gate it stumbles in the same moment, and what to do then waited two seconds behind these words)
+			if not inst.maiden then
+				fxTo(inst, "story", { who = "", line = string.format("%s calls %d of its own out of the walls.", tostring(boss.name), made), tone = "danger" })
+			end
 			tell(inst)
 		end
 		return made
@@ -4746,11 +4753,6 @@ function Dungeon.install(L: any)
 		if D.seats then
 			D.seats.over(inst, outcome) -- (whoever lost the connection in here: how it ended, and their halls)
 		end
-		if inst.maiden and L.taste then
-			for player in inst.players do
-				pcall(L.taste, player, nil)
-			end
-		end
 		inst.endedAt = os.clock()
 		if inst.forest and inst.lifeRefs then
 			for player in inst.players do -- (however it ended, nothing holds their place in there any more)
@@ -5257,6 +5259,7 @@ function Dungeon.install(L: any)
 			-- (a walked raid: its rank's numbers, waves and rooms; a story Gate keeps its own)
 			raid = raid,
 			maiden = maiden or nil,
+			fresh = if raid and kind == "raid" and not (story or b.practice) then Dungeon.First.no(HW, life, rank) else nil, -- (their first or second: DungeonFirst.FROM)
 			way = picked or nil,
 			mode = mode,
 			danger = danger or nil,
@@ -5448,7 +5451,7 @@ function Dungeon.install(L: any)
 		b.checkpoint = nil
 		-- (a power each, for whoever comes in: server/HunterLive/GatePowers. A Red Gate, a trial and a
 		-- drill are their own)
-		inst.powers = L.powers ~= nil and raid and kind ~= "red" and not (b.practice or inst.practice) and not (story and story.trial)
+		inst.powers = L.powers ~= nil and Dungeon.First.has(inst, "powers") and raid and kind ~= "red" and not (b.practice or inst.practice) and not (story and story.trial)
 		-- (the codex's page on the place: opened by walking into one, LoreExtra lx_dg_<place>)
 		if spec.theme and sim.unlockCodex then
 			pcall(sim.unlockCodex, sim, life, { "lx_dg_" .. tostring(spec.theme) })
@@ -5609,7 +5612,8 @@ function Dungeon.install(L: any)
 			local toward = if first then first.center + Vector3.new(0, 6, 0) else e + Vector3.new(0, 0, -40)
 			-- (the folded exam centre, the first time: client/MeasureScenes)
 			local film = D.classTrial.measure.arrive(inst, life, w, e, first)
-			L.event:FireClient(player, film or { fx = "cine", kind = "gateEnter", at = v3t(e), look = v3t(toward), title = inst.title, sub = inst.place, rank = inst.rank, red = nil, danger = inst.danger or nil })
+			-- (a life's first Gate: what is in it, on the card. Said a moment later it came in the middle of the first blows)
+			L.event:FireClient(player, film or { fx = "cine", kind = "gateEnter", line = if inst.maiden then Dungeon.First.TWIST.line else nil, at = v3t(e), look = v3t(toward), title = inst.title, sub = inst.place, rank = inst.rank, red = nil, danger = inst.danger or nil })
             if inst.forest and life then
                 Red.stamp(inst, life)
             end
@@ -5628,7 +5632,7 @@ function Dungeon.install(L: any)
 			L.event:FireClient(player, { fx = "story", who = "", line = "HIGH-DANGER: what lives in here is stronger, there are more elites, and you carry one potion.", tone = "danger" })
 		end
 		-- (this run's twist, said once the way in has been shown)
-		if inst.twists and #inst.twists > 0 then
+		if inst.twists and #inst.twists > 0 and not inst.maiden then
 			local lines = {}
 			for _, t in inst.twists do
 				table.insert(lines, t.name .. ": " .. t.line)
@@ -5755,6 +5759,13 @@ function Dungeon.install(L: any)
 		end
 		if inst.powers then
 			L.powers.start(inst, player)
+		end
+		do -- (from one Gate straight into the next no new body is made)
+			local session = S.sessions[player]
+			local life = session and session.profile and session.profile.Data and session.profile.Data.life
+			if life then
+				Dungeon.First.mark(HW, life, if L.rankOf then L.rankOf(session) else inst.rank, player.Character)
+			end
 		end
 		tell(inst)
 	end
@@ -6509,7 +6520,7 @@ function Dungeon.install(L: any)
 	local function startGame(inst: any, room: any, boss: any, phase: number, now: number, quick: boolean?)
 		local m = boss.m
 		local root = m.model.PrimaryPart
-		if not BossGames or not root or hpOf(m) <= 0 then
+		if not BossGames or not root or hpOf(m) <= 0 or not Dungeon.First.has(inst, "moment") then
 			return
 		end
 		local layout = room.layout
@@ -6976,9 +6987,15 @@ function Dungeon.install(L: any)
 						if held > 0 then
 							fxTo(inst, "bossGuard", { time = held })
 						end
-						if gentle then
-							task.delay(held, D.openBoss, inst, boss, Scaling.PHASE.open, true)
-							held += Scaling.PHASE.open
+						-- (a life's first boss, on any difficulty: longer, and what to do with it is said. DungeonLesson.STUMBLE)
+						local first = inst.maiden and D.turns
+						if gentle or first then
+							local open = if first then Dungeon.Turns.Lesson.STUMBLE.secs else Scaling.PHASE.open
+							task.delay(held, D.openBoss, inst, boss, open, not first, first and Dungeon.Turns.Lesson.STUMBLE.slot or nil)
+							if first then
+								task.delay(held, D.turns.lesson.stumble, inst, boss, open)
+							end
+							held += open
 						end
 					end
 					local st = storyOf(inst)
@@ -6988,24 +7005,10 @@ function Dungeon.install(L: any)
 					boss.nextPattern = now + 1.5 + held
 					-- [BossGames] an end boss's new phase: a moment for everyone in the room, a
 					-- breath after the banner (after the one still running, if there is one)
-					if BossGames and not boss.mid and not boss.own then
+					if BossGames and not boss.mid and not boss.own and Dungeon.First.has(inst, "moment") then
 						inst.gamePhase = want
 						inst.gameAt = math.max(now + (if held > 0 then held + 0.8 else 1.5), if inst.game then inst.game.endAt + 2 else 0)
 						boss.nextPattern = math.max(boss.nextPattern, inst.gameAt + 0.5)
-					end
-					-- (a life's first Gate: their Ultimate wakes for one press; the boss's own moment waits for it)
-					if inst.maiden and L.taste then
-						local by = Dungeon.First.TASTE
-						inst.gameAt = if inst.gameAt then inst.gameAt + by.first else nil
-						boss.nextPattern = math.max(now + held + 2.5, now + 1.5)
-						task.delay(held + 0.4, function()
-							for _, player in if inst.done then {} else standing(inst) do
-								local ok, has = pcall(L.taste, player, by)
-								if ok and has then
-									L.event:FireClient(player, { fx = "story", who = "", line = by.line, tone = "good" })
-								end
-							end
-						end)
 					end
 				end
 				-- (nothing new for a while, between two phases: a WEAK POINT shows, five seconds)

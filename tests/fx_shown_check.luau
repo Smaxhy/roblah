@@ -275,6 +275,28 @@ end
 F.emitAt("sparks", V(0, 3, 0), 3, nil, 1)
 run(0.2)
 check(told > seenAt, "the pools fill again after their folder is taken away")
+-- (two killed at once behind their back were a white cloud over half the screen, eight studs from the lens)
+do
+	local was = h.camera.CFrame
+	h.camera.CFrame = h.lookAt(V(0, 5, 0), V(0, 5, -30))
+	local function wide(far: number): number
+		run(1)
+		local spot = V(0, 5, -far)
+		Sprites.emit("smoke", { at = spot, size = 9, life = 0.4 })
+		local most = 0
+		for _, d in h.workspace:GetDescendants() do
+			if d:IsA("ParticleEmitter") and d.Parent and d.Parent:IsA("Attachment") and (d.Parent.CFrame.Position - spot).Magnitude < 0.1 then
+				for _, key in d.Size.Keypoints do
+					most = math.max(most, key.Value)
+				end
+			end
+		end
+		return most
+	end
+	local near, far = wide(8), wide(16)
+	check(near > 1 and near <= 4.1 and far >= 8, "a burst right before the lens never fills the screen, and is as big as ever from your Hunter on", string.format("%.1f and %.1f", near, far))
+	h.camera.CFrame = was
+end
 local list = {}
 for k, n in bad do
 	table.insert(list, k .. (if n > 1 then " x" .. n else ""))

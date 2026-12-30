@@ -939,7 +939,7 @@ local function card(spec: any)
 	if style == "slam" or style == "soft" then
 		-- a badge, the kicker in the rank's colour, the title, a rule drawn under it, the sub
 		body.AnchorPoint = Vector2.new(0.5, if spec.top then 0 elseif spec.center then 0.5 else 1)
-		body.Position = if spec.top then UDim2.new(0.5, 0, 0.1, 0) elseif spec.center then UDim2.fromScale(0.5, 0.5) elseif (spec.over or not owned) then UDim2.fromScale(0.5, Cinematics.OVER[if narrow then "narrow" else "wide"]) else UDim2.new(0.5, 0, 1 - bars - 0.035, 0)
+		body.Position = if spec.top then UDim2.new(0.5, 0, 0.1, 0) elseif spec.center then UDim2.fromScale(0.5, 0.5) elseif (spec.over or not owned) then UDim2.fromScale(0.5, Cinematics.OVER[if narrow then "narrow" else "wide"]) else UDim2.new(0.5, 0, 1 - bars - (if narrow then 0.085 else 0.035), 0) -- (a phone: over its own stick and JUMP)
 		body.Size = UDim2.fromOffset(span, if narrow then 148 else 128)
 		if not (spec.top or spec.center or spec.over) then
 			ui.cardLift = function()
@@ -2612,7 +2612,7 @@ DIRECT.gateEnter = function(d, S, P)
 	local shut = if S.again then 0.65 else 1.35
 	-- (the place's own name is what a player remembers: it stands large, the street under it)
 	local named = if d.sub and d.sub ~= "" then whereOf(d.title) else nil
-	local spec = { style = if quick then "soft" else "door", gate = true, rank = rank, red = red, kicker = gateLabel(d, rank), title = if named then d.sub else d.title or "Gate", sub = named or d.sub, hold = if quick then 1 else shut - 0.1 }
+	local spec = { style = if quick then "soft" else "door", gate = true, rank = rank, red = red, kicker = gateLabel(d, rank), title = if named then d.sub else d.title or "Gate", sub = d.line or named or d.sub, hold = if quick then 1 else shut - 0.1 }
 	P.cardSpec = spec
 	P.followsMe = false
 	P:screen(if quick then 1.6 elseif S.again then 1.5 else 2.3)

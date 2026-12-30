@@ -343,7 +343,7 @@ local function driver()
 			check(inst.maiden ~= nil, "it is a first Gate")
 			check(not (v and v.open), "a first Gate asks nothing at the entry")
 			local got = through(inst, {})
-			check(#got.picks == 1, string.format("and gives one power on the way (%s)", table.concat(got.picks, ", ")), #got.picks)
+			check(not inst.powers and #got.picks == 0, "nor on the way: the powers are new in the second", #got.picks)
 			leave(inst)
 		end
 		inst = open(3, { kind = "red", what = "a Red Gate" })
