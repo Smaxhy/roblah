@@ -90,8 +90,69 @@ function PlayFx.clear()
 		drop(n, nil, 0)
 	end
 end
+-- WHAT STANDS NEVER HIDES YOU. A friend's wall of ice came up between your camera and your Hunter and was the
+-- whole picture for a second. What lies on that line, or right before the lens, is seen through until it doesn't
+-- any more; a friend's thinner than your own, and from a little further off. (LOOK times a second; in a scene the
+-- camera is the scene's, and all of it is as solid as it was made)
+-- (wide: a body's breadth beside the line; past: a friend's is seen through as far as your target, so many studs past you)
+PlayFx.VEIL = { mine = 0.7, theirs = 0.86, near = 2, nearTheirs = 5, wide = 1.4, wideTheirs = 2.4, past = 12, look = 1 / 20 }
+local Figure: any = require(script.Parent:WaitForChild("FxFigure"))
+local between: any = nil
+local lookT = 0
+local function veil(dt: number)
+	lookT += dt
+	if lookT < PlayFx.VEIL.look then
+		return
+	end
+	local by = lookT
+	lookT = 0
+	if next(live) == nil then
+		return
+	end
+	between = between or (require(script.Parent:WaitForChild("MonsterAnim")) :: any).between
+	local cam: any = (game:GetService("Workspace") :: any).CurrentCamera
+	local me = (game:GetService("Players") :: any).LocalPlayer
+	local body = me and me.Character and me.Character:FindFirstChild("HumanoidRootPart")
+	local eye = cam and cam.CFrame.Position
+	local head = if body and cam and cam.CameraType ~= Enum.CameraType.Scriptable then body.CFrame.Position + V(0, 1.2, 0) else nil
+	local C = PlayFx.VEIL
+	local reach = if head then 1 + C.past / math.max(4, (head - eye).Magnitude) else 1
+	for _, set in live do
+		for _, h in set do
+			local had = h.veil
+			local f = h.theirs
+			for _, p in h.parts do
+				if p.Parent and p:IsA("BasePart") then
+					local want = 0
+					if head and p.Transparency < 0.9 and between(p, eye, head, if f then reach else 1, if f then C.nearTheirs else C.near, if f then C.wideTheirs else C.wide) then
+						want = if f then C.theirs else C.mine
+					end
+					local was = had and had[p] or 0
+					if want ~= was then
+						had = had or {}
+						h.veil = had
+						local x = if want > was then math.min(want, was + by * 7) else math.max(want, was - by * 3.5)
+						had[p] = x
+						-- (one drawn as light has nothing solid to show: only its light thins)
+						if not p:GetAttribute("OfLight") then
+							p.LocalTransparencyModifier = x
+							for _, c in p:GetChildren() do
+								if c:IsA("Decal") then
+									(c :: any).LocalTransparencyModifier = x
+								end
+							end
+						end
+						Figure.veil(p, x)
+					end
+				end
+			end
+		end
+	end
+end
+
 local function step(dt: number)
 	local now = os.clock()
+	Watch.try("what stands before your eyes", veil, dt)
 	for n, set in live do
 		for key, h in set do
 			if now > h.untilT then
@@ -108,7 +169,6 @@ local function step(dt: number)
 	end
 end
 
-local Figure: any = require(script.Parent:WaitForChild("FxFigure"))
 local function hasGem(gem: string): boolean
 	local ok, there = pcall(function()
 		return (require((script.Parent :: any).GemMesh) :: any).template(gem) ~= nil
