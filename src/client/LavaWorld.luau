@@ -366,18 +366,6 @@ local function build()
 		end
 		g.veined = true
 	end
-	-- (old smoke on the sea, far out: it lies there)
-	for k = 1, L.HAZE.n, if g.low then 2 else 1 do
-		local b, v = L.bank(k)
-		local at, size = L.haze(k)
-		local o = place("Haze", "bank" .. v, { b = b, mat = "SmoothPlastic", cf = at, scale = size }, 700)
-		if o then
-			o.part.CastShadow = false
-		end
-		if not g then
-			return
-		end
-	end
 	local n = if g.low then 13 else L.PLUME.n
 	for k = 1, n do
 		local b, v = L.puff(k)

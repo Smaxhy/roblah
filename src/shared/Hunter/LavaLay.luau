@@ -104,21 +104,6 @@ function Lay.plume(k: number, u: number): (Vector3, number)
 	local at = P.from + V(math.cos(a) * off, P.high * u ^ 0.86, math.sin(a) * off) + P.lean * u ^ 1.9
 	return at, wide * (0.8 + 0.34 * math.sin(k * 2.7))
 end
--- THE HAZE: banks of old smoke that lie on the sea all round, low and wide, and hide where the sky begins
-Lay.HAZE = { n = 13, far = 2150 }
-local banks: { any } = {}
-function Lay.bank(n: number): (any, number)
-	local k = n % LavaSkin.PUFFS + 1
-	banks[k] = banks[k] or LavaSkin.puff(k + 5, true)
-	return banks[k], k
-end
-function Lay.haze(k: number): (CFrame, Vector3)
-	local H = Lay.HAZE
-	local h = math.abs(math.sin(k * 12.9898) * 43758.5453) % 1
-	local a = (k + h * 0.7) / H.n * math.pi * 2
-	local wide = 760 + 520 * h
-	return CFrame.new(math.cos(a) * (H.far + 260 * h), 34 + 46 * ((h * 7) % 1), math.sin(a) * (H.far + 260 * h)) * CFrame.Angles(0, k * 1.9, 0), V(wide, 120 + 110 * ((h * 13) % 1), wide * 0.6)
-end
 local puffs: { any } = {}
 function Lay.puff(n: number): (any, number)
 	local k = n % LavaSkin.PUFFS + 1
@@ -168,10 +153,6 @@ function Lay.all(rules: any, land: any, parts: { any }, swell: number?): { any }
 		elseif p.name == "CrustPlate" then
 			table.insert(out, { kind = "plate", b = Lay.plate(p.plate or 1), mat = "Basalt", cf = p.cf, scale = p.size, part = p })
 		end
-	end
-	for n = 1, Lay.HAZE.n do
-		local at, s = Lay.haze(n)
-		table.insert(out, { kind = "haze", b = Lay.bank(n), mat = "SmoothPlastic", cf = at, scale = s, layer = n })
 	end
 	for n = 1, Lay.PLUME.n do
 		local at, wide = Lay.plume(n, (n - 0.5) / Lay.PLUME.n)

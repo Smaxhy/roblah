@@ -344,7 +344,7 @@ function LandSkin.tile(land: any, ti: number, tj: number, fine: boolean, rest: (
 		end
 	end
 	local function crackTop(i: number, j: number, c: any)
-		if hash(i, j, 41) < 0.36 then
+		if hash(i, j, 41) < 0.22 then
 			return
 		end
 		local y = c.y + 0.27
@@ -356,7 +356,7 @@ function LandSkin.tile(land: any, ti: number, tj: number, fine: boolean, rest: (
 		for q = 0, if hash(i, j, 46) > 0.5 then 2 else 1 do
 			local a = turn + q * (2.1 + 0.8 * hash(i, q, 47))
 			local x, z = mx, mz
-			local pts = { { V(x, y, z), 0.85 } }
+			local pts = { { V(x, y, z), 0.1 } } -- (thin at both ends: a crack is never cut off)
 			for r = 1, 4 do
 				a += (hash(i + r, j, 48 + q) - 0.5) * 1.5
 				local far = cell * (0.13 + 0.12 * hash(i, j + r, 52 + q))
@@ -366,16 +366,16 @@ function LandSkin.tile(land: any, ti: number, tj: number, fine: boolean, rest: (
 				if topOf(floor((x + math.sign(math.cos(a)) * 2.4) / cell), floor((z + math.sign(math.sin(a)) * 2.4) / cell)) ~= c.y then
 					break
 				end
-				table.insert(pts, { V(x, y, z), 0.95 - r * 0.2 })
+				table.insert(pts, { V(x, y, z), 1.1 - r * 0.22 })
 			end
 			if #pts > 2 then
 				pts[#pts][2] = 0.05
-				strip(buf(c.side or "Slate"), pts, V(0, 1, 0), col, 1 + hash(i, j, 56) * 0.9)
+				strip(buf(c.side or "Slate"), pts, V(0, 1, 0), col, 1.3 + hash(i, j, 56) * 1.3)
 				if hot and q < 2 then
 					for _, p in pts do
 						p[1] += V(0, 0.05, 0)
 					end
-					strip(buf("Neon"), pts, V(0, 1, 0), SCORE.warm, 0.42)
+					strip(buf("Neon"), pts, V(0, 1, 0), SCORE.warm, 0.6)
 				end
 			end
 		end
@@ -461,7 +461,12 @@ function LandSkin.tile(land: any, ti: number, tj: number, fine: boolean, rest: (
 				k = if n > 0.5 then k:Lerp(WHITE, (n - 0.5) * 0.24) else k:Lerp(BLACK, (0.5 - n) * 0.3)
 				if scored then
 					-- (ash lies in drifts)
-					k = k:Lerp(if k.R > 0.42 then SCORE.soot else SCORE.dust, math.clamp((roll(x, z, 37, 5) - 0.46) * 1.7, 0, if k.R > 0.42 then 0.5 else 0.36))
+					local pale = k.R > 0.42
+					if pale then
+						-- (and warm water ran over pale ground, and left its rust there)
+						k = k:Lerp(SCORE.pale[1], math.clamp((roll(x, z, 61, 6) - 0.5) * 2.4, 0, 0.42))
+					end
+					k = k:Lerp(if pale then SCORE.soot else SCORE.dust, math.clamp((roll(x, z, 37, 5) - 0.44) * 3, 0, if pale then 0.62 else 0.4))
 				end
 				return if grassy then k:Lerp(C3(0.78, 0.74, 0.4), max(0, m - 0.55) * 0.55) else k:Lerp(BLACK, m * 0.12)
 			end

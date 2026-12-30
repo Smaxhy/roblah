@@ -310,8 +310,7 @@ end
 
 -- ── the ash over the crater ──
 local ASHTOP, ASHMID, ASHLIT, ASHHOT = Color3.fromRGB(74, 70, 86), Color3.fromRGB(44, 40, 52), Color3.fromRGB(112, 54, 46), Color3.fromRGB(255, 142, 62) -- art: ash cloud, from its top down to the fire
-local FAR1, FAR2, FAR3 = Color3.fromRGB(156, 140, 146), Color3.fromRGB(112, 98, 108), Color3.fromRGB(92, 74, 84) -- art: old smoke lying on the sea
-function LavaSkin.puff(n: number, far: boolean?): any
+function LavaSkin.puff(n: number): any
 	local b = new()
 	local rows, cols = 7, 10
 	local ids: any = {}
@@ -336,10 +335,7 @@ function LavaSkin.puff(n: number, far: boolean?): any
 			local k = 0.72 + 0.34 * math.max(0, out)
 			local h = d.Y * 0.5 + 0.5
 			local tone = if h > 0.5 then ASHMID:Lerp(ASHTOP, (h - 0.5) * 2) elseif h > 0.16 then ASHLIT:Lerp(ASHMID, (h - 0.16) / 0.34) else ASHHOT:Lerp(ASHLIT, h / 0.16)
-			if far then
-				tone = if h > 0.5 then FAR2:Lerp(FAR1, (h - 0.5) * 2) else FAR3:Lerp(FAR2, h * 2)
-			end
-			ids[r][c] = add(b, d * k * 0.5, if far then tone:Lerp(FAR3, math.clamp(0.4 - out * 0.5, 0, 0.5)) else tone:Lerp(ASHMID, math.clamp(0.35 - out * 0.4, 0, 0.4)))
+			ids[r][c] = add(b, d * k * 0.5, tone:Lerp(ASHMID, math.clamp(0.35 - out * 0.4, 0, 0.4)))
 		end
 	end
 	for r = 0, rows - 1 do
