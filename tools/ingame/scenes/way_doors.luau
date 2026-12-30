@@ -22,6 +22,7 @@ return {
 	end },
 	camera = { zoom = 17, pitch = -12 },
 	timeline = {
+		-- (the results over it all, and then the hall by itself)
 		{ t = 0.1, call = function(K)
 			local V3, CF = K.h.roblox.Vector3, K.h.roblox.CFrame
 			local i = inst(K)
@@ -32,8 +33,15 @@ return {
 			local c = i.rooms[#i.rooms].layout.center
 			local mid = (door(K, 1) + door(K, 2)) / 2
 			local to = V3.new(c.X - mid.X, 0, c.Z - mid.Z).Unit
-			local at = mid + to * 34
-			K.me.Character:PivotTo(CF.new(V3.new(at.X, mid.Y + 3, at.Z), V3.new(mid.X, mid.Y + 3, mid.Z)))
+			local chest = nil
+			for _, ch in i.chests or {} do
+				chest = if ch.big then ch.body.Position else chest
+			end
+			local at = mid + to * (if chest then math.max(34, (chest - mid):Dot(to) + 16) else 34)
+			if chest then
+				print(string.format("  the chest %.0f from EXIT", (chest - i.exitGate.Position).Magnitude))
+			end
+			K.me.Character:PivotTo(CF.lookAt(V3.new(at.X, mid.Y + 3, at.Z), V3.new(mid.X, mid.Y + 3, mid.Z)))
 			print(string.format("  doors %.0f apart", (door(K, 1) - door(K, 2)).Magnitude))
 		end },
 		{ t = 0.2, look = { at = function(K) return (door(K, 1) + door(K, 2)) / 2 end, pitch = -9, pace = 9 } },

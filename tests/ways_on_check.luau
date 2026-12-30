@@ -258,7 +258,7 @@ Rig.run("ways_on_check", { hunters = { { "Hana", 501, 3, "fighter" } }, maxSecon
 			return v and v.left and v.left > 120 and v.left < 500, "the clock runs: " .. tostring(v and v.left) .. " s"
 		end,
 		quiet = function(inst)
-			return #t.named("OreHeap") >= 1 and inst.mood and inst.mood.id == "asleep" and (inst.rooms[1].total or 99) <= 8, "ore on the floor, few of them (" .. tostring(inst.rooms[1].total) .. "), and the boss is asleep"
+			return #t.named("OreHeap") >= 1 and inst.mood and inst.mood.id == "asleep" and (inst.rooms[1].total or 99) <= 8 and #(inst.turns or {}) == 0, "ore on the floor, few of them (" .. tostring(inst.rooms[1].total) .. "), nobody shouting, and the boss is asleep"
 		end,
 		hunt = function(inst)
 			return inst.goal and inst.goal.id == "hunt", "its goal is the hunt"
@@ -343,6 +343,11 @@ Rig.run("ways_on_check", { hunters = { { "Hana", 501, 3, "fighter" } }, maxSecon
 		check(ok, "    " .. said)
 		wait(5)
 		hum.Health = hum.MaxHealth
+		local shown = false
+		for _, d in t.fxTo(p, "dungeon", since) do
+			shown = shown or type(d.dungeon) == "table" and type(d.dungeon.picked) == "table" and d.dungeon.picked.name == inst.way.name
+		end
+		check(shown, "    the corner of their screen is told what it is")
 		check(t.said(p, since, WaysOn.say(WaysOn.DEFS[id].start[2], w.who and w.who.name)), "    and it says so as they come in")
 		check(finish(inst) and inst.state == "won", "    the boss falls", inst.state)
 		local c = chestOf(inst)
@@ -404,6 +409,9 @@ Rig.run("ways_on_check", { hunters = { { "Hana", 501, 3, "fighter" } }, maxSecon
 						apart = math.max(apart, 7 - V3.new(q.X - d.at.X, 0, q.Z - d.at.Z).Magnitude)
 					end
 				end
+				local a1, a2 = inst.wayDoors[1].at, inst.wayDoors[2].at
+				local d1, d2 = V3.new(a1.X - e.X, 0, a1.Z - e.Z).Magnitude, V3.new(a2.X - e.X, 0, a2.Z - e.Z).Magnitude
+				check(math.abs(d1 - d2) < 0.5 and inst.exitPrompt.MaxActivationDistance + inst.wayDoors[1].prompt.MaxActivationDistance < d1, "as far from EXIT as each other, and only one of them asks at a time", string.format("%.1f, %.1f", d1, d2))
 				check(far >= 12 and apart <= 0, "neither of them on EXIT or on a chest", string.format("%.0f, %.0f", far, apart))
 				local board = doors[1]:FindFirstChild("Name", true)
 				local view = G.next.view(p, inst)

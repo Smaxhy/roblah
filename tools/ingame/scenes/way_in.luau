@@ -24,17 +24,32 @@ return {
 			local i = inst(K)
 			local way = i.way
 			local at = way.things and way.things[1] and way.things[1].at or nil
-			for _, r in i.rooms do
-				if not at and (r.event == "vault" or r.event == "rescue" or (r.turn and r.turn.id == "duel")) then
+			for n, r in i.rooms do
+				print(string.format("  hall %d: %s, %s", n, tostring(r.event), tostring(r.turn and r.turn.id)))
+				if not at and (r.event == "vault" or r.event == "rescue" or (WAY == "champion" and r.turn and r.turn.id == "duel")) then
 					at = r.layout.center
 				end
 			end
+			-- (a hall further in has to wake first: the test tool walks there)
+			local deep = nil
+			for n, r in i.rooms do
+				deep = deep or if r.event == "rescue" and WAY == "known" then n else nil
+			end
+			deep = if WAY == "quiet" or WAY == "hunt" then #i.rooms else deep
+			for _ = 2, deep or 1 do
+				K.h.admin({ op = "gateNext" })
+				K.h.wait(0.1)
+			end
+			if deep then
+				local L = i.rooms[deep].layout
+				at = if WAY == "known" then L.cageSpot or L.center else L.center
+			end
 			if at then
 				local V3, CF = K.h.roblox.Vector3, K.h.roblox.CFrame
-				local c = i.rooms[1].layout.center
+				local c = i.rooms[deep or 1].layout.center
 				local d = V3.new(c.X - at.X, 0, c.Z - at.Z)
 				d = if d.Magnitude > 1 then d.Unit else V3.new(0, 0, 1)
-				K.me.Character:PivotTo(CF.new(V3.new(at.X, at.Y + 3, at.Z) + d * 20, V3.new(at.X, at.Y + 3, at.Z)))
+				K.me.Character:PivotTo(CF.lookAt(V3.new(at.X, at.Y + 3, at.Z) + d * (if deep then 28 else 20), V3.new(at.X, at.Y + 3, at.Z)))
 				K.wayAt = at
 			end
 		end },

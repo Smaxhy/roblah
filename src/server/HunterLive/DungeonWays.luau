@@ -174,6 +174,7 @@ function Ways.install(K: any): any
 				table.insert(inst.turns, d.turn)
 			end
 		end
+		inst.still = way.id == "quiet" or nil
 		if way.id == "unmapped" then
 			inst.secretBoth = true -- (under the loose stone in here, both lights are yours: DungeonSecrets)
 			for _, room in inst.rooms do
@@ -614,6 +615,40 @@ function Ways.install(K: any): any
 
 	-- ── the two doors ──
 	-- (on open floor each side of EXIT, clear of the chests, and turned to the middle of the hall)
+	-- (does a door stand here: nothing solid in it or in front of it, floor under it, and no chest at its foot)
+	local function clearAt(inst: any, p: Vector3, way: Vector3): boolean
+		for _, chest in inst.chests or {} do
+			if flat(chest.body.CFrame.Position, p) < 11 then
+				return false
+			end
+		end
+		local model = inst.layout and inst.layout.model
+		if not model then
+			return true
+		end
+		local ok, free = pcall(function()
+			local over = OverlapParams.new()
+			over.FilterType, over.FilterDescendantsInstances = Enum.RaycastFilterType.Include, { model }
+			local face = CFrame.lookAt(p, p - way)
+			for _, hit in workspace:GetPartBoundsInBox(face * CFrame.new(0, 6.6, -1.5), V3(13, 9.4, 7), over) do
+				if hit.CanCollide and hit.Name ~= "ExitGate" then
+					return false
+				end
+			end
+			local ray = RaycastParams.new()
+			ray.FilterType, ray.FilterDescendantsInstances = Enum.RaycastFilterType.Include, { model }
+			for _, sx in { -5, 5 } do
+				local under = workspace:Raycast((face * CFrame.new(sx, 4, 0)).Position, V3(0, -7, 0), ray)
+				if not under or math.abs(under.Position.Y - p.Y) > 1.6 then
+					return false
+				end
+			end
+			return true
+		end)
+		return not ok or free
+	end
+	-- (one each side of EXIT, as far from it and as deep in the hall as each other: what is what is seen at a glance.
+	-- Where something of the hall's own stands there, both a little further or nearer; and only then one alone)
 	function W.spots(inst: any, exit: Vector3): { Vector3 }
 		local room = inst.rooms[#inst.rooms]
 		local lay = room.layout
@@ -621,23 +656,31 @@ function Ways.install(K: any): any
 		local way = V3(near.X - c.X, 0, near.Z - c.Z)
 		way = if way.Magnitude > 1 then way.Unit else V3(0, 0, 1)
 		local side = V3(-way.Z, 0, way.X)
-		local out = {}
-		for _, sx in { -1, 1 } do
-			local want = exit + side * sx * 23 - way * 3
-			local best, bd = nil, math.huge
-			for _, s in lay.spawns or {} do
-				local p = V3(s.X, exit.Y, s.Z)
-				local ok = flat(p, exit) >= 15 and (p - exit):Dot(side) * sx > 6 and flat(p, want) < 26
-				for _, chest in inst.chests or {} do
-					ok = ok and flat(chest.body.CFrame.Position, p) >= 9
+		local halfX, halfZ = lay.size.X / 2 - 8, lay.size.Y / 2 - 4
+		local function inside(p: Vector3): boolean
+			return math.abs(p.X - c.X) <= halfX and math.abs(p.Z - c.Z) <= halfZ
+		end
+		local good = { {}, {} }
+		for _, out in { 20, 22.5, 25, 18, 28, 16 } do
+			for _, back in { 2, 5, -1, 8, -5, 11, -9 } do
+				local at = {}
+				for n, sx in { -1, 1 } do
+					local p = exit + side * sx * out + way * back
+					if inside(p) and clearAt(inst, p, way) then
+						at[n] = p
+						table.insert(good[n], p)
+					end
 				end
-				if ok and flat(p, want) < bd then
-					best, bd = p, flat(p, want)
+				if at[1] and at[2] then
+					return { at[1], at[2] }
 				end
 			end
-			table.insert(out, best or want)
 		end
-		return out
+		local list = {}
+		for n, sx in { -1, 1 } do
+			list[n] = good[n][1] or exit + side * sx * math.clamp(math.min(20, halfX), 14, 20) + way * 2
+		end
+		return list
 	end
 	function W.door(parent: Instance, spot: Vector3, middle: Vector3, o: any): any
 		local color = colorOf(o.id)
@@ -682,7 +725,7 @@ function Ways.install(K: any): any
 		text(bg, "Name", string.upper(o.name), 0.06, 0.24, color:Lerp(white, 0.35), Enum.Font.GothamBlack)
 		text(bg, "Line", o.line, 0.32, 0.26, white, Enum.Font.GothamMedium, true)
 		text(bg, "Risk", string.format("%s-RANK  ·  %s danger", o.rank, o.word), 0.6, 0.13, rgb(178, 188, 214), Enum.Font.GothamBold)
-		text(bg, "Pay", "Pays " .. string.lower(string.sub(o.pay, 1, 1)) .. string.sub(o.pay, 2), 0.76, 0.17, rgb(255, 214, 120), Enum.Font.GothamBold, true)
+		text(bg, "Pay", "Pays: " .. o.pay, 0.76, 0.17, rgb(255, 214, 120), Enum.Font.GothamBold, true)
 		g.Parent = bulb
 		m.Parent = parent
 		local prompt = Instance.new("ProximityPrompt")
@@ -691,7 +734,7 @@ function Ways.install(K: any): any
 		-- (a key of its own: E is EXIT's and the chests')
 		prompt.KeyboardKeyCode, prompt.GamepadKeyCode = Enum.KeyCode.J, Enum.KeyCode.DPadRight
 		prompt.Exclusivity = Enum.ProximityPromptExclusivity.OnePerButton
-		prompt.HoldDuration, prompt.MaxActivationDistance, prompt.RequiresLineOfSight = 0, 11, false
+		prompt.HoldDuration, prompt.MaxActivationDistance, prompt.RequiresLineOfSight = 0, 9, false
 		prompt.Parent = part(m, "Prompt", V3(1, 1, 1), floor * CFrame.new(0, 4, 1.4), color, M.SmoothPlastic)
 		;(prompt.Parent :: BasePart).Transparency = 1
 		return { model = m, prompt = prompt, at = (floor * CFrame.new(0, 0, 0.4)).Position }
