@@ -1064,6 +1064,12 @@ local function stepBody(b: any, dt: number)
 	local cf = root.CFrame
 	local pos = cf.Position
 	local dead = (read(b.real, "Health", 100) or 100) <= 0
+	if dead and not b.died then
+		b.died = true
+		sig(b.hum, "Died") -- (Roblox says so once: a Hunter at 0 Health stood on its feet, and nobody came to help)
+	elseif not dead then
+		b.died = nil
+	end
 	local speed = read(b.real, "WalkSpeed", 16)
 	local limp = read(b.real, "PlatformStand", false) == true
 	-- which way it wants to go

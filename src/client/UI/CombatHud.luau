@@ -931,6 +931,7 @@ function CombatHud:setDungeon(d: any, silent: boolean?)
 	if type(d) ~= "table" then
 		self.s.dungeon = nil
 		self.s.got = nil
+		self.saying = nil
 		self.ending = nil
 		self.picks:clear()
 		self.leaveArmed = nil
@@ -2577,7 +2578,73 @@ end
 
 -- A LINE SPOKEN (a story Gate's beats: your party, the boss): a subtitle low in the middle,
 -- the speaker's name over it, one at a time; a new line replaces the one showing
+-- One at a time, and each as long as it takes to read: a hall cleared fast said four things in two seconds, and nobody
+-- read one. What comes meanwhile waits: what somebody says keeps its order, of the rest the newest is next and what
+-- is over by then is never said. (d.minor: only when nothing else is being said, and anything takes its place)
+CombatHud.STALE = { line = 3.5, voice = 12, most = 4 }
+local function voice(d: any): boolean
+	local who = tostring(d.who or "")
+	return who ~= "" and string.sub(who, 1, 5) ~= "Wave "
+end
 function CombatHud:say(d: any)
+	local sp, text = self.spoken, tostring(d.line or "")
+	self.saying = self.saying or {}
+	if sp then
+		if d.minor or sp.text == text then
+			return
+		end
+		for _, q in self.saying do
+			if tostring(q.d.line or "") == text then
+				return
+			end
+		end
+		if sp.age < sp.read then
+			table.insert(self.saying, { d = d, at = self.clock })
+			if #self.saying > CombatHud.STALE.most then
+				local out = 1
+				for i, q in self.saying do
+					if not voice(q.d) then
+						out = i
+						break
+					end
+				end
+				table.remove(self.saying, out)
+			end
+			return
+		end
+	end
+	self:speak(d)
+end
+-- (nothing more is said: you left, or it is over)
+function CombatHud:hush()
+	self.saying = nil
+	if self.spoken then
+		self.spoken.frame:Destroy()
+		self.spoken = nil
+	end
+end
+-- (the next of what waits, when the one showing has been read)
+function CombatHud:sayNext()
+	local list, sp = self.saying, self.spoken
+	if not list or #list == 0 or (sp and (sp.age < sp.read or not sp.frame.Visible)) then
+		return
+	end
+	local best = nil
+	for i = #list, 1, -1 do
+		local q = list[i]
+		local old = self.clock - q.at
+		if old > (if voice(q.d) then CombatHud.STALE.voice else CombatHud.STALE.line) then
+			table.remove(list, i)
+			best = if best then best - 1 else nil
+		elseif not best or (voice(q.d) and voice(list[best].d)) then
+			best = i -- (from the newest back: the first is next, unless both are somebody's words)
+		end
+	end
+	if best then
+		self:speak(table.remove(list, best).d)
+	end
+end
+function CombatHud:speak(d: any)
 	if self.spoken then
 		self.spoken.frame:Destroy()
 		self.spoken = nil
@@ -2602,7 +2669,10 @@ function CombatHud:say(d: any)
 	who.Visible = (d.who or "") ~= ""
 	local line = label({ Name = "Line", Text = tostring(d.line or ""), Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, FontFace = F.uiMedium, TextSize = if self.wide then 17 else 14, TextColor3 = WHITE, TextStrokeTransparency = 0.6, LayoutOrder = 2, ZIndex = 16, Parent = f })
 	local hold = math.clamp(#tostring(d.line or "") / 18, 2.2, 6)
-	self.spoken = { frame = f, who = who, line = line, age = 0, hold = hold, at = f.Position, anchor = f.AnchorPoint, over = hang.X == 0, info = tone == "info" }
+	self.spoken = { frame = f, who = who, line = line, age = 0, hold = hold, at = f.Position, anchor = f.AnchorPoint, over = hang.X == 0, info = tone == "info" and (d.who or "") ~= "", text = tostring(d.line or ""),
+		-- (nobody's words in a quiet tone are a lesson, said once in a life and in the middle of a fight: they were gone
+		-- with the next blow)
+		read = if d.minor then 0 elseif tone ~= "info" then math.clamp(0.5 + #tostring(d.line or "") / 32, 1.2, 2.6) elseif (d.who or "") ~= "" then 1.2 else math.clamp(0.6 + #tostring(d.line or "") / 26, 1.8, 3.8) }
 	self:placeSaid()
 end
 function CombatHud:cardsUp(): boolean
@@ -3400,6 +3470,7 @@ function CombatHud:step(dt: number)
 			self.spoken = nil
 		end
 	end
+	self:sayNext()
 	-- what you found shows a moment, then fades
 	-- the line across the middle comes in, holds, goes
 	local m = self.live

@@ -3138,7 +3138,7 @@ function Dungeon.install(L: any)
 	-- what is said once in a life, the first time it happens (gw.drops: what this life has been told)
 	D.PACK = {
 		caught = "It never saw you coming. The first blow on one that sleeps or eats counts double.",
-		leader = "Their leader is down. The rest lose heart: they take more, and fewer come at once. Look for the crown.",
+		leader = "Their leader is down: now the rest take more damage. Look for the crown.",
 		-- (the ways they fight, HunterLive/PackWays: one of these a hall at most, each once in a life)
 		ram = "It ran into the wall and is stuck. Hit it now!",
 		burrow = "It came up in the wrong place and is dizzy. Hit it now!",
@@ -8330,7 +8330,7 @@ function Dungeon.install(L: any)
 				end
 			end,
 			say = function(player: Player, line: string)
-				L.event:FireClient(player, { fx = "story", who = "", line = line, tone = "party" })
+				L.event:FireClient(player, { fx = "story", who = "", line = line, tone = "party", minor = true })
 			end,
 		})
 	end
