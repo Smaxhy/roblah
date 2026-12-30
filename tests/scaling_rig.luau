@@ -339,6 +339,15 @@ function Rig.new(opts: any?): any
 			m.hum.Health = m.hum.MaxHealth
 			-- (hurt, so nothing they heal is over and strikes by itself: Hunter/ClassWays)
 			ch:FindFirstChildOfClass("Humanoid").Health = out.health * 0.5
+			-- (and calm: one string after the other fills a Fighter's Fury, which whoever plays a fight out with these
+			-- numbers adds by themselves. A blow is measured without it)
+			do
+				local ways = env.S.HunterLive.power.ways
+				local _, _, _, st = ways.of(player, rig.life)
+				if st then
+					st.fury, st.furyUntil = 0, 0
+				end
+			end
 			local at = #env.serverLog.all + 1
 			send(player, "attack", { aim = { 3000, 4, 2990 } })
 			env.tick(0.35)
