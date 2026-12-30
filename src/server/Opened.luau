@@ -25,6 +25,9 @@ function Out.install(S: any)
 		for id, def in Craft.PARTS do
 			Opened.PARTS[id] = def.name
 		end
+		for id, def in Craft.SCROLLS do
+			Opened.PARTS["scroll:" .. id] = def.name
+		end
 	end)
 	local O = { have = Opened.have }
 	function O.card(life: any, had: any, o: any): any
@@ -34,7 +37,7 @@ function Out.install(S: any)
 				table.insert(sold, e.soldId)
 			end
 		end
-		local card = Opened.card(S.sim, life, had, { title = o.title, what = o.what, rank = o.rank, shards = o.shards, potions = o.potions, sold = sold })
+		local card = Opened.card(S.sim, life, had, { title = o.title, what = o.what, rank = o.rank, shards = o.shards, potions = o.potions, sold = sold, more = o.more })
 		card.at = os.clock()
 		card.chest = o.chest -- (the chest that stands there: client/ChestShow opens it first)
 		card.case = o.case -- (or the weapon box that lay there: HunterLive/ChestStand.card)
