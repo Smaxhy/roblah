@@ -98,6 +98,7 @@ function DownRings.add(part: any): any
 		if pp then
 			pp.Enabled = false
 		end
+		gui.Enabled = false -- (nor a clock over yourself: the plate says it all, and this lay behind the top of your screen)
 	end
 	gui.Parent = me and me:FindFirstChildOfClass("PlayerGui") or part
 	return r

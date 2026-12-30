@@ -342,6 +342,15 @@ local function body()
 		local boss = one(V3(0, 7, -3), V3(10, 14, 8))
 		boss.size = 3
 		check(look(boss, 1, 3, head) == 0, "a big boss right before your Hunter never is")
+		-- (one as tall as a tower: its arm hangs between you and the lens, and only the arm goes)
+		local tower = one(V3(0, 20, -20), V3(20, 40, 16))
+		local arm = h.wrap(R.Instance.new("Part"))
+		arm.Name, arm.Size, arm.CFrame, arm.LocalTransparencyModifier, arm.Parent = "Arm", V3(5, 12, 5), R.CFrame.new(0, 6, 8), 0, tower.model
+		tower.size = 7.5
+		check(look(tower, 1, 2, head) == 0 and arm.LocalTransparencyModifier > 0.7, "a tower's arm before you is seen through, the tower isn't", tower.body.LocalTransparencyModifier)
+		arm.CFrame = R.CFrame.new(20, 6, 8)
+		look(tower, 2, 3.2, head)
+		check(arm.LocalTransparencyModifier == 0, "and is whole again when it has gone by")
 		local dies = one(V3(0, 4, 8))
 		look(dies, 1, 2, head)
 		dies.deathT = 2
@@ -643,6 +652,35 @@ local function body()
 		hud:step(0.1)
 		hud:step(0.1)
 		check(hud.spoken ~= nil and hud.spoken.frame.Visible, "and is said once you have picked")
+		-- (down: the plate has the middle of the screen for itself)
+		do
+			local was = hud.s.dungeon
+			local d = table.clone(was)
+			d.state, d.down, d.downLeft = "fight", true, 40
+			hud:setDungeon(d)
+			hud:setLying({ left = 40, total = 40, hope = true })
+			hud:hush()
+			hud:say({ who = "", line = "The roof is coming down where you stand. It isn't choosy about who it lands on.", tone = "danger" })
+			hud:step(0.1)
+			wait(0.05)
+			local plate, said = hud.downPlate, hud.spoken.frame
+			local tall = plate.AbsoluteSize.Y / math.max(0.01, hud.scale or 1)
+			check(plate.Visible and hud.downGive.Visible and said.AnchorPoint.Y == 0 and said.Position.Y.Scale == plate.Position.Y.Scale and said.Position.Y.Offset >= plate.Position.Y.Offset + math.max(150, tall), "what is said while you're down is under the plate, not on GIVE UP", said.Position.Y.Offset .. " for " .. tall)
+			check(CombatHud.foesLeft(d) and not CombatHud.foesLeft(nil), "a hall with foes in it keeps the power cards small")
+			d = table.clone(d)
+			d.state = "cleared"
+			check(not CombatHud.foesLeft(d), "a cleared one doesn't")
+			hud:setLying(nil)
+			hud:hush()
+			hud:setDungeon(was)
+			local Rings = h.require(client.DownRings)
+			local mine, theirs = h.wrap(R.Instance.new("Part")), h.wrap(R.Instance.new("Part"))
+			mine:SetAttribute("Downed", h.service("Players").LocalPlayer.UserId)
+			theirs:SetAttribute("Downed", 77)
+			local a, b = Rings.add(mine), Rings.add(theirs)
+			check(a.gui.Enabled == false and b.gui.Enabled ~= false, "no clock over yourself, one over a friend")
+			Rings.rings[mine], Rings.rings[theirs] = nil, nil
+		end
 		-- (what is said has the time to be read: a hall cleared fast said four things in two seconds)
 		do
 			hud:hush()

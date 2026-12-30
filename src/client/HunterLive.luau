@@ -1486,7 +1486,9 @@ function HunterLive.start(opts: any?)
 		local ch = player.Character
 		HunterLive.powers:step(dt, {
 			-- (somebody is down: they matter more than the cards, which wait as one small row)
-			fight = ch ~= nil and ((tonumber(ch:GetAttribute("CombatUntil")) or 0) > Workspace:GetServerTimeNow() or HunterLive.helpNeeded == true),
+			-- (and a hall with foes still in it is no place to read three cards: between two blows, or just helped up, they
+			-- jumped open over all of it. A press on them opens them all the same)
+			fight = ch ~= nil and ((tonumber(ch:GetAttribute("CombatUntil")) or 0) > Workspace:GetServerTimeNow() or HunterLive.helpNeeded == true or CombatHud.foesLeft(hud.s.dungeon)),
 			show = HunterLive.walking == true and hud.visible ~= false and hud.s.summary == nil and hud.s.lying == nil and not Cinematics.showing() and not (hud.s.dungeon and hud.s.dungeon.down),
 			count = function(id: string): number?
 				return ch and tonumber(ch:GetAttribute("Pow_" .. id))
@@ -1695,7 +1697,7 @@ function HunterLive.start(opts: any?)
 		if slot ~= "Q" and manaNow() < need * 0.6 then
 			if os.clock() - lastNoMana > 1.5 then
 				lastNoMana = os.clock()
-				toast(string.format("Not enough MP for %s (%d MP). Finish strings to earn it back.", ab.name, need), { level = "warning", key = "mp|" .. tostring(ab.name) })
+				toast(string.format("That needs %d MP. The last blow of a string gives MP.", need), { level = "warning", key = "mp|" .. tostring(ab.name) })
 			end
 			hud:refuse(slot)
 			abilitySfx("noMana", slot) -- (sfx)
@@ -2599,6 +2601,9 @@ function HunterLive.start(opts: any?)
 		-- (a Gate's way in and a boss are short and can't keep the camera: client/Cinematics.
 		-- With cutscenes off, a line of words says the same.)
 		local ok, started, why = pcall(Cinematics.play, d)
+		if d.kind == "lastBlow" and hud.hush then
+			hud:hush() -- (what was still being said about the fight: it's over)
+		end
 		if not ok then
 			warn("[BitLeveling] cutscene: " .. tostring(started))
 			pcall(Cinematics.abort)
@@ -4420,7 +4425,9 @@ function HunterLive.start(opts: any?)
 		return false
 	end
 	HunterLive.menuOpen = menuOpen
-	ShiftLock.start({ menuOpen = menuOpen })
+	ShiftLock.start({ menuOpen = menuOpen, away = function(): boolean
+		return hud.summaryFrame ~= nil or (hud.downPlate ~= nil and hud.downPlate.Visible) or (require(script.Parent.UI:WaitForChild("ChestPop")) :: any).up()
+	end })
 	local function controlsChanged()
 		PlayerCamera.fx.fov = Binds.opt("fovFx") ~= false
 		PlayerCamera.fx.lag = Binds.opt("camLag") ~= false
