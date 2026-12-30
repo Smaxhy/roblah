@@ -222,6 +222,7 @@ local function fight(team: { any }, hand: any, seed: number, o: any?): any
 		n += math.min(1, Scaling.typicalUnit(p.u.rank) / Scaling.typicalUnit(6))
 	end
 	local B = Scaling.BELLOWS
+	n -= (1 - B.each) * (#crew - 1) -- (server/HunterLive/IslandOps' ops.lord)
 	m.hum.MaxHealth = Scaling.openBoss(6, math.max(n, B.floor), nil, B.floor) * m.open.ease * B.hp
 	m.hum.Health = m.hum.MaxHealth
 	local run: any = { root = root, origin = V3.new(0, 0, 0) }
