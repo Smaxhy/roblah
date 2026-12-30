@@ -181,9 +181,13 @@ function Look.turf(I: any, rest: (() -> ())?): any
 end
 
 -- a patch of what stands on the ground, 14 studs across: blades of grass, slivers of coal, salt, petals, snow
+local grow = add
 function Look.tufts(region: string, n: number): any
 	local P = Look.PAINT[region]
-	local m = new()
+	local m = new(true) -- (lit like the ground they grow in, whichever way a blade stands)
+	local function add(q: any, at: Vector3, c: Color3): number
+		return grow(q, at, c, V(0, 1, 0))
+	end
 	local tall = if region == "low" then 2.6 elseif region == "fruit" then 1.7 elseif region == "sun" then 0.9 else 1.5
 	local wide = if region == "low" or region == "fruit" then 0.34 else 0.55
 	for q = 1, 26 do

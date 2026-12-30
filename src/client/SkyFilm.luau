@@ -289,12 +289,12 @@ function Film.gauge(P: any, S: any, d: any, api: any): boolean
 	K.every(function(t: number)
 		for _, g in grains do
 			local k = (t * 0.55 + g.t) % 1
-			g.p.CFrame = if t < C1 then F(mid + V(cos(g.a) * g.r, 15 - 15 * k, sin(g.a) * g.r)) else F(0, -900, 0)
+			g.p.CFrame = if t < C1 then F(mid + V(cos(g.a) * g.r, 17 - 12.6 * k, sin(g.a) * g.r)) else F(0, -900, 0)
 		end
 	end)
 	P:shot(C1, function(k: number)
 		local u = smooth(k)
-		return mid + UP * (1.4 + 1.2 * u) - to * 1.2, mid + UP * 20 + to * (0.6 - 3 * u) + side * 1.5 * u
+		return mid + UP * (4.9 + 0.7 * u) - to * 2.4, mid + UP * 22 + to * (2.6 - 5 * u) + side * 2 * u
 	end, { ease = "linear", fov = { 78, 66 }, roll = { -14, 4 }, collide = false })
 	P:at(0.35, function()
 		api.sound("water.bubble", mid, { volume = 0.9, pitch = 0.6 })
