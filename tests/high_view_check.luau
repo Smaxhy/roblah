@@ -193,7 +193,7 @@ for _, m in marks do
 			High.step(city, t * 1.7)
 			for _, e in city.list do
 				local p, n = e.p, e.p.Name
-				if cars[p] or n == "Helicopter" or n == "Airship" or n == "Cloud" or n == "LowCloud" then
+				if cars[p] or n == "Helicopter" or n == "Airship" or n == "HighCloud" or n == "LowCloud" then
 					local q, w = s.cf:PointToObjectSpace(p.CFrame.Position), if cars[p] then 0 else p.Size.X / 2
 					local home = math.abs(q.X) < s.hx + w + 6 and math.abs(q.Z) < s.hz + w + 6
 					if home or math.sqrt(q.X ^ 2 + q.Z ^ 2) > 292 or cars[p] and (q.Y > -s.tall * 0.3 or q.Y < -s.tall) then
@@ -247,17 +247,34 @@ do
 	-- far things are the color of the air
 	for _, clock in { 12, 17.8, 21.5 } do
 		at(clock)
-		local s = city.now
-		local worst, foot = 0, nil
+		-- (against the foot of the sky as it is shown, right behind them: Neon is held in, both alike)
+		local worst, foot = 0, nil :: any
+		for _, e in city.list do
+			if e.k == "sky" and e.e < 0 and not foot then
+				foot = e.p.Color
+			end
+		end
 		for _, e in city.list do
 			if e.k == "far" then
-				worst = math.max(worst, math.abs(e.p.Color.R - s.haze.R) + math.abs(e.p.Color.G - s.haze.G) + math.abs(e.p.Color.B - s.haze.B))
-			elseif e.k == "sky" and e.e < 0 and not foot then
-				foot = e.p.Color
+				worst = math.max(worst, math.abs(e.p.Color.R - foot.R) + math.abs(e.p.Color.G - foot.G) + math.abs(e.p.Color.B - foot.B))
 			end
 		end
 		check(worst < 0.62, string.format("%.1f: the hills and the far towers sink into the air", clock), worst)
 	end
+	-- what is Neon at some hour is marked, and none of it burns
+	at(12)
+	local bare, burns = 0, 0
+	for _, clock in { 12, 21.5 } do
+		at(clock)
+		for _, e in city.list do
+			if e.p.Material == roblox.Enum.Material.Neon then
+				bare += if e.p:GetAttribute("NeonToned") then 0 else 1
+				burns = math.max(burns, e.p.Color.R, e.p.Color.G, e.p.Color.B)
+			end
+		end
+	end
+	check(bare == 0, "client/LightGuard leaves every Neon part of it alone", bare)
+	check(burns <= 0.71, "no Neon is brighter than the game's own rule for it", burns)
 	-- the same day twice is the same city
 	local again = High.raise(I.new("Folder"), penthouse.m.spec, { quality = "high", clock = 12 })
 	check(again.count == city.count and again.list[900].p.CFrame.Position == city.list[900].p.CFrame.Position, "it is the same city each time you come home")

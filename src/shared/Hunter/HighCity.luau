@@ -160,6 +160,10 @@ local function pen(city: any): any
 		p.CFrame = frame * CF(x, y, z) * (o and o.turn or CFrame.identity)
 		p.Color = color
 		p.Transparency = o and o.clear or 0
+		if kind ~= "wall" and kind ~= "water" then
+			-- (what is Neon at some hour has its brightness held in here: client/LightGuard leaves it alone)
+			p:SetAttribute("NeonToned", true)
+		end
 		if o and o.puff then
 			local sm = Instance.new("SpecialMesh")
 			sm.MeshType = Enum.MeshType.Sphere
@@ -636,7 +640,7 @@ function HighCity.raise(parent: Instance, spec: any, o: any?): any
 		local turn = CFrame.Angles(0, math.atan2(-gx, -gz), 0)
 		local function ring(d: number, out: number, color: Color3, clear: number?, n_: number)
 			local off = turn * V(0, 0, out)
-			table.insert(city.movers, { how = "gate", e = b("blue", gx + off.X, y, gz + off.Z, 0.5, d * 1.3, d, color, { turn = turn * CFrame.Angles(0, rad(90), 0), shape = ROD, clear = clear, n = n_, name = "Gate" }), d = d })
+			table.insert(city.movers, { how = "gate", e = b("blue", gx + off.X, y, gz + off.Z, 0.5, d * 1.3, d, color, { turn = turn * CFrame.Angles(0, rad(90), 0), shape = ROD, clear = clear, n = n_, name = "FarGate" }), d = d })
 		end
 		ring(25, 0, C(158, 214, 255), 0, 1)
 		ring(23.2, 0.3, C(66, 132, 246), 0, 2)
@@ -824,7 +828,7 @@ function HighCity.raise(parent: Instance, spec: any, o: any?): any
 		table.insert(city.puffs, { set = set, a = a, y = y, r = r, v = v / r })
 	end
 	for i = 1, Q.clouds do
-		puffs(-math.pi + math.pi * 2 * (i - 0.4) / Q.clouds + rnd(-0.2, 0.2), 60 + (i * 29 % 52), 236 - (i * 11 % 26), 62 + (i * 17 % 34), 0, 0.9, "Cloud")
+		puffs(-math.pi + math.pi * 2 * (i - 0.4) / Q.clouds + rnd(-0.2, 0.2), 60 + (i * 29 % 52), 236 - (i * 11 % 26), 62 + (i * 17 % 34), 0, 0.9, "HighCloud")
 	end
 	if Q.small then
 		-- (below you: a little of it drifts between the towers now and then)
@@ -891,8 +895,21 @@ end
 local function lit(c: Color3, light: number): Color3
 	return Color3.new(math.min(1, c.R / light), math.min(1, c.G / light), math.min(1, c.B / light))
 end
+-- Neon burns brighter than its color: what is bright is held in (as client/LightGuard does it), and what is
+-- dimmer stays dimmer
+local function held(c: Color3): Color3
+	local hi = math.max(c.R, c.G, c.B)
+	if hi <= 0.35 then
+		return c
+	end
+	local k = (0.35 + (hi - 0.35) * 0.54) / hi
+	return Color3.new(c.R * k, c.G * k, c.B * k)
+end
 local function set(e: any, color: Color3, neon: boolean?, clear: number?)
 	local p = e.p
+	if neon then
+		color = held(color)
+	end
 	local was = e.tone
 	if not was or math.abs(was.R - color.R) + math.abs(was.G - color.G) + math.abs(was.B - color.B) > 0.012 then
 		e.tone = color

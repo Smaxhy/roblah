@@ -1639,6 +1639,14 @@ Studio then can't open the game at all. Packed shapes are where they turn up. Wr
   shop, none twice in a street), street trees, and `roles`, which gives the kit's meshes by name to pieces
   that were plain parts. `Wayfinding.luau`: coloured lines and finger posts from the first stop.
 - `Hunter/HomePlans` (each home's floor plan), `Hunter/HomeThings` (its furniture), `Hunter/RoomShell` (walls, windows, views), `Hunter/HomeLook` (its street side).
+- A window high over the city (a view side that says "high": the officetel, the apartment by the river, the penthouse, a
+  guild's watchtower, the guild tower's office): the server only leaves a mark (`HighCity.mark`, tag "HighView"). While you
+  stand in there your own client builds the city round it (`client/HighView`, `Hunter/HighCity`) and takes it away after:
+  near towers, streets with cars, the river, a Gate, a far skyline, hills and a closed sky, all plain parts, within 300 studs.
+  It follows the game's clock and weather and counts about 2700 parts on High, 1900 on Medium, 950 on Low
+  (`HighCity.LEVEL`). `plan.tall` is how high the home is, `plan.open` puts a park by the river where the first row of
+  towers stands, `plan.seed` shuffles the rest. Its Neon is held in by `HighCity` itself (marked `NeonToned`, so
+  `client/LightGuard` leaves it alone). Pictures: `lune run tools/ingame/home_shots OUT 5 all 13,18,21`; `tests/high_view_check`.
 
 ### The dungeons' rooms
 - `DungeonSpaces.luau`: what breaks a hall up: walls and arches across it, side bays, a lower roof, fallen

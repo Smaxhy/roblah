@@ -5,7 +5,8 @@
 
 		lune run tools/ingame/home_shots OUTDIR [home,...] [shot,...|all] [hour,...] [high|medium|low] [clear|rain|fog]
 		THREE_DIR=... node tools/ingame/draw.js OUTDIR          OUTDIR/pic/0000.jpg...
-	home: its number (Hunter/HomePlans: 5 is the penthouse). SHOTS below has where each picture is taken from.
+	home: its number (Hunter/HomePlans: 5 is the penthouse), or guild:tower:2, place:guild_tower:3 (kind and level).
+	SHOTS below has where each picture is taken from.
 ]]
 local roblox = require("@lune/roblox")
 local fs = require("@lune/fs")
@@ -14,7 +15,7 @@ local process = require("@lune/process")
 local Loader = require("../../tests/loader")
 local I, V3, CF, C3 = roblox.Instance, roblox.Vector3, roblox.CFrame, roblox.Color3
 local dir = process.args[1]
-local tier = tonumber(process.args[2]) or 5
+local tier: any = tonumber(process.args[2]) or process.args[2] or 5
 local only = process.args[3] or "all"
 local hours = string.split(process.args[4] or "13,21.5", ",")
 local quality = process.args[5] or "high"
@@ -67,8 +68,19 @@ local SHOTS: { [number]: { any } } = {
 SHOTS[2] = { { "hall", V3.new(0, 7, 8), V3.new(40, 5, 8), 70 }, { "rail", V3.new(31, 6.4, 8), V3.new(60, -22, -10), 74 }, { "down", V3.new(31.6, 6.6, 4), V3.new(46, -50, 0), 78 }, { "loft", V3.new(6, 15, -4), V3.new(6, 13, -40), 70 } }
 SHOTS[3] = { { "balcony", V3.new(0, 7, -22), V3.new(4, -4, -60), 72 }, { "down", V3.new(-10, 6.6, -29.4), V3.new(-12, -50, -44), 78 }, { "side", V3.new(20, 6, 9), V3.new(60, 2, 9), 70 } }
 
-local m, p = Homes.build(workspace, tier, V3.new(0, 0, 0), 3, { finish = 2, crest = C3.fromRGB(196, 74, 66), owner = "MINA" })
-local _ = m
+if type(tier) == "string" then
+	local which, kind, lv = table.unpack(string.split(tier, ":"))
+	local build = Loader.require(if which == "guild" then shared.Hunter.GuildPlace else shared.Hunter.PlaceInside).build
+	build(workspace, V3.new(0, 0, 0), kind, tonumber(lv) or 2, {})
+	local z = High.read(High.find(workspace))
+	local at = z.cf.Position
+	SHOTS[tier] = {
+		{ "north", at + V3.new(0, 7, z.hz - 6), at + V3.new(0, 6, -60), 74 }, { "south", at + V3.new(0, 7, -z.hz + 6), at + V3.new(0, 6, 60), 74 }, { "east", at + V3.new(-z.hx + 6, 7, 0), at + V3.new(60, 5, -10), 74 },
+		{ "up", at + V3.new(z.hx * 0.5, 19, 0), at + V3.new(30, 4, -50), 74 }, { "edge", at + V3.new(2, 19, -z.hz + 1.6), at + V3.new(8, -40, -60), 78 },
+	}
+else
+	Homes.build(workspace, tier, V3.new(0, 0, 0), 3, { finish = 2, crest = C3.fromRGB(196, 74, 66), owner = "MINA" })
+end
 local built = #workspace:GetDescendants()
 local city: any = nil
 if High then
