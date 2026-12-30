@@ -1,5 +1,5 @@
 -- Home, high over the city: the evening comes while you stand in the hall, then on the terrace, then in the bedroom.
--- OUT=1: only the way out of its door, six seconds. HOME_ID=home_apartment (or home_officetel) for another one; HOUR=12 to begin at noon
+-- OUT=1: only the way out of its door, eight seconds. HOME_ID=home_apartment (or home_officetel) for another one; HOUR=12 to begin at noon
 local process = require("@lune/process")
 local home = process.env.HOME_ID or "home_penthouse"
 local from = tonumber(process.env.HOUR or "17.4")
@@ -55,15 +55,16 @@ local film: any = {
 	},
 }
 if process.env.OUT then
-	film.seconds = 6
+	film.seconds = 8
 	film.timeline = {
 		{ t = 0.1, look = { yaw = 0, pitch = -8, pace = 9 } },
-		{ t = 1, look = { yaw = 90, pitch = -8, pace = 9 } },
-		{ t = 2.5, call = function(K)
+		-- (the film of the rank is over; the camera looks out of the bedroom, to the west)
+		{ t = 3.4, look = { yaw = 90, pitch = -8, pace = 9 } },
+		{ t = 4.4, call = function(K)
 			K.S.HunterLive.homes.leave(K.me)
 		end },
-		-- (back to straight out of the house: its wall holds the camera before it)
-		{ t = 4.4, look = { yaw = 90, pitch = -8, pace = 9 } },
+		-- (then straight out of the house: its door holds the camera before it)
+		{ t = 6.4, look = { yaw = 90, pitch = -8, pace = 9 } },
 	}
 end
 return film
