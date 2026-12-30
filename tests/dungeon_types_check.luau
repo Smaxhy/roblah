@@ -483,6 +483,10 @@ function Npcs.responder(kind: string, at: Vector3, _face: Vector3, _look: any?):
 	model.Parent = workspace
 	return { model = model, hum = fakeHum(100, 16, model), kind = kind, cool = 0 }
 end
+-- (who fights beside the Hunters: its party. Nobody is raised here)
+function Npcs.beside(inst: any, _leads: boolean?): { any }
+	return inst.allies or {}
+end
 function Npcs.removeResponder(r: any)
 	pcall(function()
 		r.model:Destroy()
