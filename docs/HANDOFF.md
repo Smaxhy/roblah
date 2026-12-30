@@ -1960,6 +1960,7 @@ without them loads. Tests: `life_choice_check`, `life_people_check`, `main_story
 | Which boss comes in which way, and every hold time | `Games/BitLeveling/BossEntrances.luau` (server and client read the same table) |
 | The set a scene is built with | `client/BossSet.luau` (its header lists every tool) |
 | The ways in: shared, and one boss's own | `client/BossStagings.luau`, `client/BossStagingsOwn.luau` |
+| Which way a boss, a guardian or a monster stands: toward whoever comes in | `server/HunterLive/Npcs.luau`: `Npcs.face` (bodies are built looking down -Z, and Gates are walked down -Z), called in `Dungeon.luau` and `Events.luau`; `tests/boss_faces_check` |
 | Phase changes; last blows and ways to fall | `client/BossPhases.luau`; `client/LastBlow.luau` |
 | Playing, skipping, giving the camera back | `client/Cinematics.luau` (`bossIntro`, `midBoss`, `bossPhase`, `lastBlow`, `worldBoss`) |
 | Scenes with you in them: a Gate cleared, failed, its doors closing, a rank and a class gained | `client/GateScenes.luau` |
