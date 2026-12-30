@@ -124,4 +124,50 @@ function Signs.build(row: any, base: CFrame): Model
 	return m
 end
 
+-- everything it ever took, in a heap by its den's back wall, with yours on top (keep: life.ga)
+function Signs.heap(row: any, base: CFrame, keep: any): Model
+	local m = Instance.new("Model")
+	m.Name = "GotAwayHeap"
+	local w = Signs.MARKS[row.id] or Signs.MARKS.latchkey
+	local seed = #row.name
+	for i = 1, 3 do
+		part(m, "Heap", V3(13 - i * 3.4, 1.5, 9 - i * 2.2), base * F(0, i * 1.4 - 0.7, 0) * A(0, i * 0.5, 0), rgb(92 + i * 8, 76 + i * 6, 62), M.Fabric)
+	end
+	-- (flags of other guilds, boxes, shields, bags: what a life carries)
+	local TONES = { rgb(178, 74, 58), rgb(58, 100, 150), rgb(214, 170, 70), rgb(88, 134, 82), rgb(132, 86, 142), w.flag }
+	for i = 1, 14 do
+		seed = (seed * 73 + 19) % 997
+		local a = i / 14 * math.pi * 2
+		local up = 0.6 + (i % 4) * 1.05
+		local r = 6.4 - (i % 4) * 1.35
+		local at = base * F(math.cos(a) * r, up, math.sin(a) * r * 0.65) * A(seed % 7 * 0.3, a, seed % 5 * 0.25)
+		if i % 3 == 0 then
+			local d = part(m, "Shield", V3(0.4, 2.6, 2.6), at, TONES[i % #TONES + 1], M.Metal)
+			d.Shape = Enum.PartType.Cylinder
+		elseif i % 3 == 1 then
+			part(m, "Box", V3(2, 1.5, 1.6), at, rgb(150, 110, 70), M.WoodPlanks)
+			part(m, "BoxBand", V3(2.06, 0.3, 1.66), at, TONES[i % #TONES + 1], M.Metal)
+		else
+			part(m, "Banner", V3(2.4, 3.6, 0.16), at, TONES[i % #TONES + 1], M.Fabric)
+		end
+	end
+	-- yours
+	local k = keep.took and keep.took.k or "ribbon"
+	local top = base * F(0, 5.2, 0)
+	part(m, "Cushion", V3(3, 0.7, 2.4), top * F(0, -0.3, 0), rgb(120, 36, 52), M.Fabric)
+	if k == "charm" then
+		local c = part(m, "Yours", V3(0.35, 1.5, 1.5), top * F(0, 0.9, 0) * A(0, math.rad(90), 0), rgb(255, 214, 120), M.Neon)
+		c.Shape = Enum.PartType.Cylinder
+	elseif k == "prize" then
+		part(m, "Yours", V3(1.5, 1.5, 1.5), top * F(0, 1, 0) * A(0.6, 0.7, 0), rgb(120, 220, 255), M.Neon)
+	else
+		part(m, "Yours", V3(1.1, 0.24, 2.2), top * F(0, 0.4, 0), rgb(236, 74, 70), M.Fabric)
+		part(m, "Yours", V3(0.5, 0.9, 0.7), top * F(0, 0.6, 0), rgb(255, 214, 120), M.Metal)
+	end
+	local l = Instance.new("PointLight")
+	l.Range, l.Brightness, l.Color = 16, 1.4, rgb(255, 224, 160)
+	l.Parent = m:FindFirstChild("Yours")
+	return m
+end
+
 return Signs

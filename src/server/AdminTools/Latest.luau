@@ -376,7 +376,8 @@ function Latest.new(env: any): any
 			life.queue = {}
 		end
 		if to == "c" or to == "den" then
-			local report, err = sim:forceEvent(life, if to == "c" then GA.CARD_C else GA.CARD_B)
+			GA.person(sim, life)
+			local report, err = sim:forceEvent(life, GA.cardId(life, if to == "c" then "c" else "b"))
 			if not report then
 				return err
 			end

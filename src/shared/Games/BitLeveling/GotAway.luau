@@ -97,7 +97,6 @@ function GotAway.due(life: any, gates: number, rank: number, plain: boolean): st
 end
 -- the testers' menu: its life stands just before one of the meetings (id: one of the twelve, or "next")
 GotAway.MENU = { e = { met = 0, rank = 1 }, sign = { met = 1, rank = 2 }, d = { met = 1, rank = 2, sign = true }, c = { met = 2, rank = 3 }, den = { met = 3, rank = 4 } }
-GotAway.CARD_C, GotAway.CARD_B = "ga_c", "ga_den" -- (GotAwayCards)
 function GotAway.menu(life: any, to: string, id: any, gates: number): any
 	local m = GotAway.MENU[to]
 	local row = GotAway.of(life)
@@ -185,7 +184,7 @@ function GotAway.clean(life: any)
 	life.ga = {
 		id = g.id, met = count(g.met, 4), next = count(g.next, 1e6), sign = g.sign == true or nil, how = if HOW[g.how] then g.how else nil, took = t,
 		felled = g.felled == true or nil, back = g.back == true or nil, lost = word(g.lost, 60), saved = word(g.saved, 60), rel = if type(g.rel) == "string" or type(g.rel) == "number" then g.rel else nil,
-		c = if CHOICE[g.c] then g.c else nil, fin = if FIN[g.fin] then g.fin else nil, den = g.den == true or nil, tries = if g.tries then count(g.tries, 99) else nil,
+		c = if CHOICE[g.c] then g.c else nil, fin = if FIN[g.fin] then g.fin else nil, owed = word(g.owed, 60), kept = if g.kept then count(g.kept, 9) else nil, den = g.den == true or nil, tries = if g.tries then count(g.tries, 99) else nil,
 	}
 end
 
@@ -201,7 +200,7 @@ function GotAway.remember(life: any, rec: any)
 end
 
 function GotAway.install(pack: any)
-	pack.gotAway = GotAway
+	(require(script.Parent:WaitForChild("GotAwayCards")) :: any).install(pack, GotAway)
 end
 
 return GotAway

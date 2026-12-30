@@ -7,6 +7,7 @@
 		ga_c     it stands over somebody of yours, at the far end
 		ga_b     its den, and it was waiting
 		ga_take  it has what it wanted, or it has had enough: it goes, and looks back once
+		ga_end   its den, afterwards: d.fin (ended, freed, third)
 
 	d.ga says which of the twelve (Games/BitLeveling/GotAwayWho).
 ]]
@@ -434,5 +435,71 @@ return function(S: any, help: any)
 		end
 		C:finish(if took then 1.15 else 0.75, { plain = true, back = back })
 		grade(C, { { 0, 0, -0.12, 0.12, w.tint, 0.3 }, { lean, -0.05, -0.3, 0.14, w.tint, 0.5 }, { hold, 0, 0, 0.1, WHITE, 0.15 } })
+	end
+	-- how it ends, the way you said (d.fin: ended, freed, third)
+	S.ga_end = function(C)
+		local w = wayOf(C)
+		local H, hold = C.H, (tonumber(C.d.hold) or 4.8) - 0.3
+		local fin = C.d.fin or "freed"
+		local low = { Torso = rx(-30), Body = rx(-6), Head = rx(-26), ArmR = rx(20), ArmL = rx(20), LegR = rx(-20), LegL = rx(-20) }
+		C.key = C:lamp(C:p(0.8, 0.6, 1.1), WARM, H * 3, if fin == "ended" then 1.6 else 2.4)
+		if fin == "ended" then
+			-- it looks at you once. Then it is only lights, going up
+			C:pose(0, 0.02, low)
+			C:pose(0.5, 1.1, { Torso = rx(-16), Head = rx(8) }, "inOut")
+			C:pose(1.7, 2.6, low, "inOut")
+			C:frame(1.7, { what = "face", yaw = 24, up = 0.04, fill = 0.66 }, { what = "face", yaw = 16, up = 0.02, fill = 0.8 }, { ease = "out", fov = { 44, 40 } })
+			C:shot(hold - 1.7 - 0.8, C:out(1.3, 0.5, 0.2), C:out(1.9, 0.4, 0.7), C:p(0, 0, 0.35), C:p(0, 0, 0.9), { ease = "smooth", fov = { 48, 54 } })
+			for i = 0, if C.low then 5 else 11 do
+				C:at(2.1 + i * 0.12, function()
+					local a = i * 2.4
+					C:fx("dust", C.foot + V(math.cos(a), 0, sin(a)) * (H * 0.24) + UP * (H * (0.15 + 0.06 * i)), H * 0.05, { n = 4, life = 1.6, alpha = 0.9, color = w.tint })
+				end)
+			end
+			C:at(2, function()
+				C:sound("bell.ring", C.foot, { volume = 0.9, pitch = 0.8 })
+			end)
+			C.each = function(t: number)
+				local k = clamp01((t - 2) / 1.3)
+				C:hide(if k > 0 then function()
+					return 1 - k
+				end else nil)
+				C:lights(1 - 0.4 * clamp01(t / 0.6) + 0.5 * clamp01((t - 3) / 0.8))
+			end
+		else
+			-- it gets up. The third way: it does what it always does, one last time, and means it
+			local up, turn = 1, if fin == "third" then 2.35 else 1.5
+			C:pose(0, 0.02, low)
+			C:pose(0.35, up, {}, "inOut")
+			C:frame(turn, { what = "face", yaw = 24, up = 0.02, fill = 0.62 }, { what = "face", yaw = 14, up = 0, fill = 0.8 }, { ease = "out", fov = { 46, 40 } })
+			if fin == "third" then
+				ACT[w.act](C, up + 0.05)
+				C:at(up + 0.1, function()
+					C:sound(w.sounds, C:where("Head"), { volume = 0.8, pitch = 1.15 })
+				end)
+			end
+			local gone = hold - 0.8
+			C:move(turn, turn + 0.4, C:stand(C.foot, C.front * -1), "smooth")
+			C:move(turn + 0.4, gone + 0.2, C:stand(C:p(-2.4, -0.5, 0), C.front * -1), "smooth")
+			walks(C, turn + 0.2, gone, 4, 20, nil, nil)
+			if fin == "third" then
+				C:pose(gone - 0.6, gone - 0.3, { Head = ry(-66) }, "inOut")
+			end
+			C:shot(gone - turn, C:out(1.5, 0.4, 0.2), C:out(1.7, 0.3, 0.34), C:p(-0.3, 0, 0.5), C:p(-1.9, -0.4, 0.45), { ease = "smooth", fov = { 50, 46 } })
+			local lamp = C:lamp(C:p(-3, -0.5, 0.6), WARM, H * 4, 0)
+			C.each = function(t: number)
+				if lamp then
+					lamp.Brightness = 3 * clamp01((t - turn) / 0.8)
+				end
+				local k = clamp01((t - gone + 0.35) / 0.4)
+				if k > 0 then
+					C:hide(function()
+						return 1 - k
+					end)
+				end
+			end
+		end
+		C:finish(hold - 0.8 - 0.75, { plain = true, back = 0.8 })
+		grade(C, { { 0, 0, -0.1, 0.12, WARM, 0.3 }, { 2, 0.02, -0.12, 0.14, WARM, 0.4 }, { hold, 0, 0, 0.1, WHITE, 0.15 } })
 	end
 end

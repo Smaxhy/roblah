@@ -129,6 +129,40 @@ function R.new(opts: any?): any
 		end
 		return room
 	end
+	-- into a plain hall, half of what is in it down: when it strikes
+	function self.toHall(inst: any): any
+		local at = nil
+		for i, r in inst.rooms do
+			at = at or (G.plainHall(inst, r) and i) or nil
+		end
+		at = at or math.min(2, #inst.rooms - 1)
+		for i = 1, at - 1 do
+			inst.rooms[i].state = "cleared"
+		end
+		inst.at = at
+		local room = inst.rooms[at]
+		player.Character:FindFirstChild("HumanoidRootPart").CFrame = CF.new(room.layout.center + V3.new(0, 3, 0))
+		for _ = 1, 400 do
+			if room.state == "active" and not room.holdUntil then
+				break
+			end
+			env.tick(0.1)
+		end
+		for _ = 1, 100 do
+			local n = 0
+			for _, m in table.clone(room.monsters) do
+				n += 1
+				if n > 1 and not m.ga then
+					m.hum.Health = 0
+				end
+			end
+			env.tick(0.1)
+			if inst.ga then
+				break
+			end
+		end
+		return room
+	end
 	local RUN = 21 -- (studs a second, a Hunter on the run)
 	function self.meet(inst: any, how: any?): any
 		how = how or {}
@@ -156,6 +190,19 @@ function R.new(opts: any?): any
 			end
 			local now = env.now()
 			local on = ga and ga.step == "on"
+			if ga and ga.step == "down" and how.ends and not out.asked then
+				out.asked = true
+				out.said = G.choose(inst, player, how.ends)
+			end
+			if on and hum.Health <= 0 then
+				out.why = "fell"
+				break
+			end
+			if ga and ga.phase ~= out.phase then
+				out.phase = ga.phase
+				out.phases = out.phases or {}
+				table.insert(out.phases, out.secs)
+			end
 			if on and not hp0 then
 				out.from, hp0 = now, hum.Health
 				out.maxHp = ga.m.hum.MaxHealth
@@ -254,12 +301,105 @@ function R.new(opts: any?): any
 				out.hp = D.hpOf(ga.m) / ga.m.hum.MaxHealth
 			end
 		end
-		out.why, out.ga, out.order = ga and ga.why, ga, met
+		out.why, out.ga, out.order = out.why or (ga and ga.why), ga, met
 		out.how = ga and ga.keep.how
 		out.left = hum.Health / hum.MaxHealth
 		return out
 	end
 	self.player, self.session = player, session
+	-- its card, and through the door behind it. pick: the choice on the card
+	function self.card(stage: string, o: any): (any, any, any)
+		local rank = o.rank or (if stage == "c" then 3 else 4)
+		local life = rig.dress({ class = o.class or "fighter", rank = rank, kind = o.kind or "typical" })
+		life.year, life.flags.awakened, life.difficulty = 8, true, o.difficulty or "normal"
+		HW.state(life).mode = if env.pack.difficulties[life.difficulty].world == "crisis" then "crisis" else "normal"
+		Journey.state(life).c.w = { 5, 5, 5, 5, 0, 0 }
+		life.ga = o.ga or { id = o.id, met = if stage == "c" then 2 else 3, next = 0, how = o.how or "dodge", took = { k = "ribbon" }, c = o.c }
+		life.pending, life.queue, life.scheduled, life.battle = nil, {}, {}, nil
+		local rel = GA.person(sim, life)
+		local report, err = sim:forceEvent(life, GA.cardId(life, stage))
+		assert(report, tostring(err))
+		return life, rel, sim.eventsById[life.pending]
+	end
+	function self.goDeep(stage: string, o: any): (any, any)
+		local life, rel = self.card(stage, o)
+		local ok, why = sim:choose(life, o.pick or 1)
+		assert(ok and life.battle, "the card opens a Gate: " .. tostring(why))
+		assert(D.enter(player, session), "in through the Gate")
+		local inst = D.of(player)
+		for i = 2, o.with or 1 do
+			inst.players[env.players[i]] = "in"
+		end
+		inst.testRel = rel
+		-- (each hall: walk in, and it goes down at so many seconds a hall)
+		local ch = player.Character:FindFirstChild("HumanoidRootPart")
+		for i, room in inst.rooms do
+			if i == #inst.rooms then
+				break
+			end
+			ch.CFrame = CF.new(room.layout.center + V3.new(0, 3, 0))
+			for _ = 1, 300 do
+				if room.state == "active" and not room.holdUntil then
+					break
+				end
+				env.tick(0.1)
+			end
+			for _ = 1, math.floor((o.hall or 6) * 10) do
+				env.tick(0.1)
+			end
+			for _ = 1, 100 do
+				for _, m in table.clone(room.monsters) do
+					m.hum.Health = 0
+				end
+				env.tick(0.1)
+				if room.state == "cleared" then
+					break
+				end
+			end
+		end
+		local room = inst.rooms[#inst.rooms]
+		ch.CFrame = CF.new(room.layout.center + V3.new(0, 3, 12))
+		local hum = player.Character:FindFirstChildOfClass("Humanoid")
+		hum.Health = hum.MaxHealth
+		for _ = 1, 400 do
+			if inst.ga then
+				break
+			end
+			env.tick(0.1)
+		end
+		return inst, life
+	end
+	-- one meeting from the door to its end. o = { id, class, difficulty, hand, with, ga, far, guard, still }
+	self.RANK = { e = 1, d = 2, c = 3, b = 4 }
+	function self.play(stage: string, o: any): any
+		local rank = o.rank or self.RANK[stage]
+		if stage == "c" or stage == "b" then
+			local inst, life = self.goDeep(stage, o)
+			local out = self.meet(inst, { hand = o.hand or 0.65, most = o.most or 420, far = o.far, guard = o.guard, still = o.still, top = o.top, ends = o.ends or 1 })
+			out.inst, out.life, out.rel, out.run = inst, life, inst.testRel, inst.gaRun
+			for _ = 1, 60 do
+				env.tick(0.1)
+			end
+			out.state = inst.state
+			D.leave(player)
+			return out
+		end
+		local ga = o.ga or { id = o.id, met = GA.STAGE[stage] - 1, next = 0, sign = stage == "d" or nil, how = if stage == "e" then nil else o.how or "dodge", took = if stage == "e" then nil else { k = "ribbon" } }
+		local inst, life = self.goIn(rank, o.difficulty or "normal", o.class or "fighter", { gates = o.gates or 2, id = o.id, ga = ga, with = o.with })
+		if stage == "e" then
+			self.toEnd(inst)
+		else
+			self.toHall(inst)
+		end
+		local out = self.meet(inst, { hand = o.hand or 0.65, most = o.most or 150, far = o.far, guard = o.guard, still = o.still, top = o.top })
+		out.inst, out.life = inst, life
+		for _ = 1, 40 do
+			env.tick(0.1)
+		end
+		out.state = inst.state
+		D.leave(player)
+		return out
+	end
 	return self
 end
 

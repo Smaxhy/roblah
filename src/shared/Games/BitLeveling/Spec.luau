@@ -1038,6 +1038,10 @@ local spec = {
 			for id, d in (require(script.Parent:WaitForChild("CarnivalGate")) :: any).gates do
 				all[id] = all[id] or d
 			end
+			-- (the chase and the den of the one that got away: GotAwayCards.luau)
+			for id, d in (require(script.Parent:WaitForChild("GotAwayCards")) :: any).gates do
+				all[id] = all[id] or d
+			end
 			-- (the exams for D, C and B: RankExams.luau)
 			for id, d in (require(script.Parent:WaitForChild("RankExams")) :: any).gates do
 				all[id] = all[id] or d

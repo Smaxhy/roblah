@@ -25,9 +25,10 @@ GotAway.TUNE = {
 	-- hp: of what this Gate's own boss has. dmg: of its blow. floor: it goes when this much is left. rest: seconds between
 	-- two moves. secs: the clock. least: it stays this long at the least
 	e = { hp = 2.6, dmg = 2.4, floor = 0.45, rest = 1.5, secs = 40, least = 20, wind = 1.12, film = 6, take = 4.6 },
-	d = { hp = 0.95, dmg = 0.95, floor = 0.5, rest = 1.2, secs = 110, least = 8, wind = 1, film = 3.6, take = 3.2 },
-	c = { hp = 1.1, dmg = 1, floor = 0.4, rest = 1.1, secs = 150, least = 8, wind = 1, film = 3.85, take = 3.6 },
-	b = { hp = 2.1, dmg = 1.05, floor = 0, rest = 1, wind = 1, film = 6.65, take = 0 },
+	d = { hp = 1.9, dmg = 2, floor = 0.5, rest = 1.2, secs = 110, least = 8, wind = 1, film = 3.6, take = 3.2 },
+	c = { hp = 2.2, dmg = 2.1, floor = 0.4, rest = 1.1, secs = 150, least = 8, wind = 1, film = 3.85, take = 3.6 },
+	b = { hp = 6.2, dmg = 2.5, floor = 0, rest = 1, wind = 1, film = 6.65, take = 0 },
+	plain = 1.12, -- (its blow on Extreme, times what the difficulty makes of it)
 	calm = 1.4, -- (after the boss's fall, before anything comes)
 	hush = 1.7, -- (its first words, before you see it)
 	near = 15, -- studs: how close it stands between two moves
@@ -104,10 +105,19 @@ function GotAway.install(H: any): any
 		if inst.gaPlan then
 			return inst.gaPlan
 		end
+		-- (a Gate that gives somebody a move has its own lesson: one new thing at a time)
+		local made = inst.lesson and inst.lesson.made
+		for _, p in H.standing(inst) do
+			local life = inst.lifeRefs and inst.lifeRefs[p]
+			made = made or (life and L.lesson and inst.raid and L.lesson.due(life))
+		end
 		local player, life, what = whose(inst, function(_, life)
-			return GA.due(life, gatesOf(life), inst.rank, plain(inst))
+			return if made then nil else GA.due(life, gatesOf(life), inst.rank, plain(inst))
 		end)
 		inst.gaPlan = { player = player, life = life, what = what or "none" }
+		if what == "strike" or what == "sign" then
+			G.hallFor(inst)
+		end
 		return inst.gaPlan
 	end
 
@@ -133,10 +143,10 @@ function GotAway.install(H: any): any
 		m.def.dmg *= 1.2 * Monsters.RANK_DMG[inst.rank] / own.dmg / hallDmg * H.BOSS_DMG[inst.rank]
 		if D.cunningOf(inst) then
 			hp *= D.Cunning.HP
-			m.def.dmg *= D.Cunning.PLAIN[inst.rank]
+			m.def.dmg *= T.plain -- (Extreme: a boss there kills by what it does, and hits less hard. This one only has its blows)
 		end
 		local eh, ed = D.easing(m.ease, inst.rank, false, false)
-		hp *= eh * tune.hp
+		hp *= eh * tune.hp * (if stage == "b" and inst.gaRun and inst.gaRun.keep.c == "trade" then G.CHASE.fed else 1)
 		m.def.dmg *= ed * tune.dmg
 		m.hum.MaxHealth, m.hum.Health = hp, hp
 		m.def.reach = (m.def.reach or 6) * 1.5
@@ -493,7 +503,11 @@ function GotAway.install(H: any): any
 					kind = if r and flat(r.Position - posOf(ga)).Magnitude > 20 + (m.bulk or 1) * 2 then "far" else "near"
 				end
 				ga.tally[kind] += through
-				if tune.floor > 0 then
+				if ga.stage == "b" then
+					-- (no blow takes it past its next change, or past its end: both are seen)
+					local stop = if ga.step == "down" or ga.step == "gone" then 1 elseif ga.phase < 3 then T.phases[ga.phase] - 0.002 else G.CHASE.fall - 0.002
+					through = math.max(0, math.min(through, H.hpOf(mm) - m.hum.MaxHealth * stop))
+				elseif tune.floor > 0 then
 					through = math.max(0, math.min(through, H.hpOf(mm) - ga.floor))
 				end
 			end
@@ -552,8 +566,18 @@ function GotAway.install(H: any): any
 		elseif ga.stage == "d" then
 			keep.met, keep.sign = 2, nil
 			title, sub = if why == "felled" then "It left you standing" else "It ran", if why == "felled" then "It could have. It wants you to come." else "Half its Health, and it was gone."
+			if why == "felled" then
+				keep.kept = math.min(9, (keep.kept or 0) + 1) -- (what this hall would have paid: it is in the heap at its den)
+			end
+		elseif ga.stage == "c" then
+			local run = inst.gaRun
+			local free = run and run.person and run.how ~= "trade"
+			title, sub = if free then "It let go of " .. run.who else "It ran for its den", "Next time there's nowhere left to run."
 		end
 		keep.how = GA.how(ga.tally)
+		if ga.stage == "c" then
+			keep.next = 0
+		end
 		keep.felled = (why == "felled") or nil
 		GA.rest(keep, ga.gates)
 		pcall(G.saved, ga)
@@ -580,6 +604,13 @@ function GotAway.install(H: any): any
 		end
 		if inst.boss == ga.boss then
 			inst.boss = ga.was
+		end
+		if ga.stage == "b" then
+			-- (the heap: a chest for getting this far, and one for every time it took what a hall would have paid)
+			for k = 1, 1 + math.min(2, ga.keep.kept or 0) do
+				pcall(H.chest, inst, room.layout.center + Vector3.new((k - 1.5) * 9, 0, 10), ga.floorY, false)
+			end
+			ga.keep.kept = nil
 		end
 		if ga.stage == "d" and ga.why == "hurt" then
 			-- (what it dropped as it ran: a chest, and crystals, as a guardian leaves)
@@ -614,12 +645,39 @@ function GotAway.install(H: any): any
 	end
 
 	-- ── its signs: something it left in a hall, and somebody it left alive ──
-	-- (a hall it can use: a plain one, not the first, with nothing of its own going on)
-	local function plainHall(inst: any, room: any): boolean
-		return room.kind == "halls" and not room.mid and not room.event and not room.task and not room.captive and not room.isSide and not room.turn and not room.alt
-			and room.layout.islands == nil and not room.layout.grove and (room.index >= 2 or #inst.rooms <= 2)
+	-- (the hall it uses: the second or later, a plain fight. What else would have gone on in there makes way for it,
+	-- as it does for a lesson: one thing at a time)
+	local GIVES = { ambush = true, surge = true, hazard = true }
+	local function hallFor(inst: any): number
+		if inst.gaHall then
+			return inst.gaHall
+		end
+		local best, score = 0, -1
+		for _, room in inst.rooms do
+			local made = room.turn and string.sub(room.turn.id, 1, 5) == "made_"
+			if room.kind == "halls" and room.index >= inst.at and room.state ~= "active" and room.state ~= "cleared" and not room.mid and not room.task and not room.captive and not room.isSide and not room.alt and not room.champion and not made
+				and (room.event == nil or GIVES[room.event]) and room.layout.islands == nil and not room.layout.grove and #(room.layout.spawns or {}) >= 4 then
+				local s = (if room.index >= 2 then 4 else 0) + (if room.turn == nil then 2 else 0) + (if room.event == nil then 1 else 0) - room.index * 0.1
+				if s > score then
+					best, score = room.index, s
+				end
+			end
+		end
+		inst.gaHall = best
+		local room = inst.rooms[best]
+		if room then
+			local k = room.turn and inst.turns and table.find(inst.turns, room.turn.id)
+			if k then
+				table.remove(inst.turns, k)
+			end
+			room.turn, room.event = nil, nil
+		end
+		return best
 	end
-	G.plainHall = plainHall
+	local function plainHall(inst: any, room: any): boolean
+		return hallFor(inst) == room.index
+	end
+	G.plainHall, G.hallFor = plainHall, hallFor
 	function G.sign(inst: any, room: any, player: any, life: any)
 		local keep = GA.state(life)
 		local row = GA.byId[keep.id]
@@ -697,7 +755,7 @@ function GotAway.install(H: any): any
 				return
 			end
 			ga.step, ga.untilT = "on", now + (tune.secs or 1e6)
-			ga.from, ga.nextAt = now, now + 0.4
+			ga.from, ga.nextAt = ga.from or now, now + 0.4
 			ga.list = program(ga)
 			H.tell(inst)
 		end
@@ -706,6 +764,19 @@ function GotAway.install(H: any): any
 		if now - (inst.toldAt or 0) > 0.25 and (inst.bossHp ~= math.floor(hp) or math.ceil(ga.untilT - now) ~= ga.shown) then
 			inst.bossHp, inst.toldAt, ga.shown = math.floor(hp), now, math.ceil(ga.untilT - now)
 			H.tell(inst)
+		end
+		if ga.stage == "b" then
+			local share = hp / math.max(1, m.hum.MaxHealth)
+			if ga.step == "down" then
+				G.waiting(ga, now)
+				return
+			elseif ga.phase < 3 and share <= T.phases[ga.phase] then
+				G.turn(ga, ga.phase + 1, now)
+				return
+			elseif share <= G.CHASE.fall then
+				G.down(ga, now)
+				return
+			end
 		end
 		if ga.felled then
 			leave(ga, "felled", now)
@@ -752,6 +823,12 @@ function GotAway.install(H: any): any
 		end
 	end
 	function G.tick(inst: any, now: number)
+		if inst.story then
+			G.wrap()
+			if #H.standing(inst) > 0 then
+				G.chase(inst, now)
+			end
+		end
 		local ga = inst.ga
 		if ga and ga.step == "hush" then
 			if not ga.said and now >= ga.comeAt then
@@ -767,6 +844,9 @@ function GotAway.install(H: any): any
 					inst.boss = ga.was
 				end
 			end
+			return
+		end
+		if inst.gaRun then
 			return
 		end
 		if inst.gaSign then
@@ -792,8 +872,12 @@ function GotAway.install(H: any): any
 	end
 	function G.line(inst: any): (string?, number?)
 		local ga = inst.ga
-		if not ga or ga.step == "hush" then
+		if not ga then
+			return G.chaseLine(inst), nil
+		elseif ga.step == "hush" then
 			return nil, nil
+		elseif ga.step == "down" then
+			return "It's down. Say how it ends", nil
 		end
 		if ga.stage == "e" then
 			if ga.step ~= "on" then
@@ -804,8 +888,9 @@ function GotAway.install(H: any): any
 		elseif ga.stage == "d" then
 			return "Drive off " .. ga.row.name, nil
 		end
-		return "Bring down " .. ga.row.name, nil
+		return if ga.stage == "c" then "Make " .. ga.row.name .. " let go" else "Bring down " .. ga.row.name, nil
 	end
+	require(script.Parent:WaitForChild("GotAwayChase")).install(H, G, { body = body, say = say, speak = speak, rootOf = rootOf, flat = flat, pull = pull })
 	return G
 end
 

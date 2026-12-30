@@ -797,7 +797,7 @@ function Dungeon.install(L: any)
 				objective = boss.name .. " is down. Finish the rest!"
 			end
 		end
-		if inst.ga then
+		if inst.ga or inst.gaRun then
 			objective = D.gotAway.line(inst) or objective
 		end
 		local w = player and L.walking[player]
@@ -1987,7 +1987,7 @@ function Dungeon.install(L: any)
 		if room.mid then
 			spawnMid(inst, room)
 		end
-		if room.kind == "boss" and room.bossId then
+		if room.kind == "boss" and room.bossId and not D.gotAway.takes(inst, room) then
 			spawnBoss(inst, room)
 			D.rules.begin(inst, room) -- (what it has that no other boss does: BossRules)
 			if inst.storyDef then
@@ -4621,6 +4621,7 @@ function Dungeon.install(L: any)
 			return
 		end
 		local apart = if G.pass then G.pass.apart(inst) else {} -- (whoever left it early has had their part)
+		pcall(D.gotAway.over, inst, outcome) -- (the one that got away: its chase, its den)
 		if (inst.boss and inst.boss.own) or inst.measureHands then
 			pcall(D.classTrial.measure.free, inst) -- (nobody stays up in a pan, or without a move)
 		end
@@ -5539,6 +5540,9 @@ function Dungeon.install(L: any)
 		-- (the host's raid party comes in behind them)
 		if player == inst.host then
 			local hb = inst.hostLife and inst.hostLife.battle
+			if hb and inst.story then
+				pcall(D.gotAway.party, inst, hb)
+			end
 			-- (and the Hunters of your own guild you asked along: Games/BitLeveling/GuildPeople)
 			if hb and not inst.alliesIn then
 				pcall(D.bringRecruits, inst, hb)
@@ -8782,7 +8786,7 @@ function Dungeon.install(L: any)
 	D.roomDone = roomDone -- (the mod menu: server/AdminTools/Gates)
 	D.gotAway = require(script.Parent:WaitForChild("GotAway")).install({
 		D = D, L = L, S = S, sim = sim, HW = HW, Npcs = Npcs, Monsters = Monsters, Scaling = Scaling, BOSS_HP = BOSS_HP, BOSS_DMG = BOSS_DMG, spawnInto = spawnInto, standing = standing, hpOf = hpOf, tell = tell,
-		fxTo = fxTo, cineTo = cineTo, v3t = v3t, hold = hold, lookAt = lookAt, insideTele = insideTele, chest = spawnChest, crystals = rewardCrystals,
+		fxTo = fxTo, cineTo = cineTo, v3t = v3t, hold = hold, lookAt = lookAt, insideTele = insideTele, lookFor = lookFor, chest = spawnChest, crystals = rewardCrystals,
 	})
 	D.folder = folder
 	do
