@@ -906,6 +906,12 @@ function LastBlow.film(C: any, d: any)
 	local to = if from then from.CFrame.Position - foot else C.front
 	local flat = V(to.X, 0, to.Z)
 	local dir = if flat.Magnitude > 1 and flat.Unit:Dot(C.front) > 0.35 then flat.Unit else C.front
+	-- (a worm, a centipede: far longer than it is tall. It ends where they meet, at the end of it that is before them;
+	-- counted from its middle, they stood in its neck)
+	local past = C:span(dir) - C.R
+	if past > 2 then
+		foot += dir * past
+	end
 	local reach = math.min(C.R + 15, C:room(foot + UP * 4, dir, C.R + 17) - 2)
 	reach = math.max(reach, C.R + 4)
 	local start, near = foot + dir * reach, foot + dir * (C.R * 0.75 + 2.6)
@@ -1098,6 +1104,10 @@ function LastBlow.film(C: any, d: any)
 			local eye = them + line * (8.6 - 0.9 * k + high * 0.3) + over * (5.2 + high * 0.22) + UP * 1.9
 			return eye, them - line * 6 - over * 0.4 + UP * (3.5 + 0.5 * k + high * 0.24)
 		end
+	end
+	-- (none of them from inside it: six wings and a shield like a door are wider than any number here)
+	for _, shot in C.P.shots do
+		C:outside(shot)
 	end
 	C:at(1.42, function()
 		if not a.none then
