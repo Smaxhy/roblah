@@ -940,6 +940,12 @@ function States.cityMenu(h, sceneName: string, open: string?)
 				return "15 points to spend"
 			end
 		end
+		-- (the barrow is a Gravecaller's alone, as client/HunterLive wires it: this one is a Fighter)
+		if id == "barrow" then
+			it.showInMenu = function()
+				return false
+			end
+		end
 		if id == "more" then
 			it.fightShow = function(v)
 				return v.inGate ~= true
@@ -1190,6 +1196,8 @@ local function progress(h, tab: string, input: string?, keepHint: boolean?, leve
 		session.profile.Data.hlProg = record
 		local res = h.call("hwProg")
 		assert(res and res.ok and res.prog and res.prog.level >= 20, "the server didn't read the record")
+		-- (a life with no class yet, or another one, has other trees: the sky asked for then comes from the demo)
+		assert(res.prog.classKey == (class or "fighter"), "this life's class is another one")
 		call = function(action, payload)
 			return h.call(action, payload)
 		end
