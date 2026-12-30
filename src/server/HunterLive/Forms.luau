@@ -364,7 +364,7 @@ function Forms.install(PW: any, H: any, L: any, T: any, R: any): any
 			if ab.inForm and slot == "G" then
 				cost = (cost or 0) * Data.ULT_COST
 			else
-				cost = (cost or 0) * (Data.TIERS[on.tier].cost or 1)
+				cost = (cost or 0) * Data.costOf(on.tier, on.class)
 			end
 		end
 		return cost, more, sooner

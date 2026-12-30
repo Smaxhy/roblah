@@ -42,6 +42,11 @@ function Forms.powerOf(tier: number, class: string?): number
 	local t = Forms.TIERS[tier]
 	return t.by and t.by[class or ""] or t.power
 end
+-- (what a move asks of its MP while it lasts; costBy: a class for whom it is something else)
+function Forms.costOf(tier: number, class: string?): number
+	local t = Forms.TIERS[tier]
+	return t.costBy and t.costBy[class or ""] or t.cost or 1
+end
 -- what fills it (of 100). A blow is counted once however many it lands on; moves at most twice a second
 Forms.FILL = { blow = 0.35, ender = 1.6, move = 1.3, slip = 6, parry = 6, kill = 0.6, big = 6 }
 -- the coming of it: seconds nothing can hurt you, when the ground answers, how far it throws them
