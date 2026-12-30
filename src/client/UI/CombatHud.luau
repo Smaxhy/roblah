@@ -2763,6 +2763,7 @@ function CombatHud:cardsUp(): boolean
 	local ok, at = pcall(self.sayAt)
 	return ok and at ~= nil
 end
+CombatHud.EDGE = 146 -- (an upright phone: what the string of blows and the bonus's line take of the right edge)
 -- (never under a Gate's three power cards: they say where there is room, UI/PowerPick clear; and on an
 -- upright phone under the plate of somebody who is down, not across it)
 function CombatHud:placeSaid()
@@ -2784,7 +2785,16 @@ function CombatHud:placeSaid()
 				top = math.max(top, f.Position.Y.Offset + math.max(f.Size.Y.Offset, f.AbsoluteSize.Y) + 6)
 			end
 		end
-		at = UDim2.new(at.X.Scale, at.X.Offset, 0, math.max(top + math.max(40, sp.frame.AbsoluteSize.Y), math.floor(self.h * at.Y.Scale)))
+		local foot = math.max(top + math.max(40, sp.frame.AbsoluteSize.Y), math.floor(self.h * at.Y.Scale))
+		at = UDim2.new(at.X.Scale, at.X.Offset, 0, foot)
+		-- (that low, the right edge is the string's and the bonus's, buildCombo: it is narrower, not across them)
+		local w = math.min(self.w - self.m - 72, self.w - 2 * self.m)
+		if foot > self.h * 0.36 + 30 and foot > self.h * 0.4 + 1 then
+			w = self.w - 2 * self.m - CombatHud.EDGE
+		end
+		if sp.frame.Size.X.Offset ~= w then
+			sp.frame.Size = UDim2.fromOffset(w, 0)
+		end
 	end
 	-- (over the first fight's lesson, which stands over the keys)
 	local lesson = self.wide and self.lessonTop and self.lessonTop()

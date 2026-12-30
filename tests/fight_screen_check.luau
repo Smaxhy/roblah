@@ -91,6 +91,16 @@ local function body()
 		local bottom = s.Position.Y.Scale * hud.h + s.Position.Y.Offset
 		check(s.AnchorPoint == V2(0, 1) and s.Position.X.Offset + s.Size.X.Offset <= hud.w - 66, name .. "a spoken line stays clear of the count of hits", s.Position.X.Offset + s.Size.X.Offset)
 		check(bottom <= math.max(hud.h * 0.42, hud.party.Position.Y.Offset + 70 + 100) and bottom - 60 >= hud.party.Position.Y.Offset + 40, name .. "over your Hunter's head, under your party", bottom)
+		-- (under a boss's bar, its move and a party it stands so low that the string of blows is beside it)
+		local was = hud.party.Position
+		hud.party.Position = UDim2.fromOffset(was.X.Offset, math.floor(hud.h * 0.36))
+		for _ = 1, 3 do
+			hud:placeSaid()
+			wait(0.05)
+		end
+		check(s.Position.X.Offset + s.Size.X.Offset <= hud.w - 150, name .. "a line said lower down ends before the string of blows and the bonus's words", s.Position.X.Offset + s.Size.X.Offset)
+		hud.party.Position = was
+		hud:placeSaid()
 		hud:hush()
 		hud:say({ who = "This Gate", line = "Rich veins: Monsters drop mana crystals far more often. And a good deal more is said here than anybody reads.", tone = "info" })
 		for _ = 1, 10 do
