@@ -2792,8 +2792,9 @@ function HunterLive.start(opts: any?)
     end
     function COMBAT_FX.bossSummon(d)
         if d.at and near(d.at,210) then
+            local at=v3(d.at) -- (its middle: the ring goes out over the floor, not round its belly)
             sound("gate.red",v3(d.at),.7)
-            CombatFx.shockRing(v3(d.at),Color3.fromRGB(177,134,253),15,{dur=.49,width=.32})
+            CombatFx.shockRing(Vector3.new(at.X,CombatFx.floorAt(at)+.12,at.Z),Color3.fromRGB(177,134,253),15,{dur=.49,width=.32})
         end
     end
 	-- the moments with a sound of their own (client/HitSfx)

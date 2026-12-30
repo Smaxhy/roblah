@@ -8,7 +8,7 @@ const { chromium } = require('playwright');
 const A = process.argv.slice(2), dir = path.resolve(A[0]), o = (k, d) => { const i = A.indexOf('--' + k); return i < 0 ? d : A[i + 1]; };
 const three = o('three', process.env.THREE_DIR), out = path.resolve(o('out', path.join(dir, 'pic')));
 // (as big as the screen it was played on: a phone's pictures are drawn twice as fine)
-const scr = JSON.parse(fs.readFileSync(path.join(dir, 'head.json'), 'utf8')).screen || [1280, 720], w = +o('w', scr[0]), h = +o('h', scr[1]), dpr = +o('dpr', w < 900 ? 2 : 1);
+const scr = JSON.parse(fs.readFileSync(path.join(dir, 'head.json'), 'utf8')).screen || [1280, 720], w = +o('w', scr[0]), h = +o('h', scr[1]), dpr = +o('dpr', w < 900 && scr[0] < 900 ? 2 : 1);
 const vfx = path.join(__dirname, '..', 'vfx', 'out');
 const type = { '.js': 'text/javascript', '.html': 'text/html', '.json': 'application/json', '.png': 'image/png' };
 (async () => {
