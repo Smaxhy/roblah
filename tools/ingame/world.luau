@@ -652,6 +652,8 @@ local function regraph()
 			if j.cls ~= "WeldConstraint" then
 				child[j.b] = true
 			end
+		elseif j.on and (touched[j.a] or touched[j.b]) then
+			graphDirty = true -- (it came into the world this moment and isn't read yet: once more then)
 		end
 	end
 	local was = rootOf
