@@ -104,7 +104,7 @@ local function air(on: boolean)
 			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 0.8), NumberSequenceKeypoint.new(0.7, 0.84), NumberSequenceKeypoint.new(1, 1) }), LightInfluence = 0.8,
 		})
 		emitter("Streaks", "rbxasset://textures/particles/sparkles_main.dds", if poor then 40 else 130, {
-			Lifetime = NumberRange.new(0.6, 0.9), Speed = NumberRange.new(130, 190), SpreadAngle = Vector2.new(3, 5), Size = NumberSequence.new(0.2), Squash = NumberSequence.new(-3),
+			Lifetime = NumberRange.new(0.6, 0.9), Speed = NumberRange.new(130, 190), SpreadAngle = Vector2.new(3, 5), Size = NumberSequence.new(0.2), Squash = NumberSequence.new(3),
 			Orientation = Enum.ParticleOrientation.VelocityParallel, Color = ColorSequence.new(rgb(206, 208, 226)), Transparency = NumberSequence.new(0.45), LightInfluence = 1,
 		})
 		p.Parent = Workspace.CurrentCamera or Workspace

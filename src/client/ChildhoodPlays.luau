@@ -1455,6 +1455,10 @@ function Plays.mark(X: any, beast: any, tone: Color3)
 			l.Parent = p
 		end
 		p.Parent = model
+		-- (light, never a lit block: a Beam along it, which goes with the body)
+		pcall(function()
+			(require(script.Parent:WaitForChild("FxShipped")) :: any).wear(p, false, "rod", true)
+		end)
 	end
 end
 
