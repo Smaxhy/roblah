@@ -395,7 +395,7 @@ function MonsterAnim.rig(model: Model): any?
 	}
 end
 -- set up anew (its look came, it was made bigger, its last joints came): what it was doing goes on
-local KEEP = { "phase", "seed", "atkVal", "outVal", "hp", "seen" }
+local KEEP = { "phase", "seed", "atkVal", "outVal", "hp", "seen", "veiled", "veilTill", "veilParts", "veilOld" }
 local function anew(r: any): any
 	local ok, again = pcall(MonsterAnim.rig, r.model)
 	if not ok or not again then
@@ -2627,6 +2627,116 @@ function MonsterAnim.applyOffline(model: Model, rig: any?)
 	end
 end
 
+-- BETWEEN YOU AND YOUR HUNTER. A pack is all round you, and one at your back filled the picture, or the camera
+-- stood inside it. Whatever stands between the camera and your Hunter is seen through until it doesn't: the
+-- whole body, never half of it. (head: your Hunter's; nil while a scene has the camera)
+local VEIL, NEAR_LENS = 0.84, 1.1
+local function between(p: BasePart, eye: Vector3, head: Vector3, to: number): boolean
+	local half = p.Size / 2
+	if math.min(half.X, half.Y, half.Z) < 0.2 or math.max(half.X, half.Y, half.Z) < 0.6 then
+		return false -- (a blade, a tusk, a strap)
+	end
+	local cf = p.CFrame
+	local a, b = cf:PointToObjectSpace(eye), cf:PointToObjectSpace(head)
+	local out = Vector3.new(math.max(0, math.abs(a.X) - half.X), math.max(0, math.abs(a.Y) - half.Y), math.max(0, math.abs(a.Z) - half.Z))
+	if out.Magnitude < NEAR_LENS then
+		return true
+	end
+	-- (does the line from the lens to the head go through it)
+	local d, t0, t1 = b - a, 0, to
+	for _, k in { "X", "Y", "Z" } do
+		local from, by, h = (a :: any)[k], (d :: any)[k], (half :: any)[k]
+		if math.abs(by) < 1e-4 then
+			if math.abs(from) > h then
+				return false
+			end
+		else
+			local x, y = (-h - from) / by, (h - from) / by
+			t0, t1 = math.max(t0, math.min(x, y)), math.min(t1, math.max(x, y))
+			if t0 > t1 then
+				return false
+			end
+		end
+	end
+	return true
+end
+function MonsterAnim.veil(r: any, eye: Vector3, head: Vector3?, dt: number, t: number)
+	if r.deathT or r.gone then
+		-- (it falls as a whole body: what fades it from here on is its end)
+		if r.deathT and (r.veiled or 0) > 0 then
+			r.veiled = 0
+			for _, d in r.veilParts do
+				if (d :: any).LocalTransparencyModifier < 0.99 then
+					(d :: any).LocalTransparencyModifier = r.faded and r.faded * 0.85 or 0
+				end
+			end
+		end
+		return
+	end
+	if t >= (r.veilAt or 0) then
+		r.veilAt = t + 0.1
+		local hit = false
+		if head then
+			-- (only one that is near the line at all is looked at piece by piece)
+			local at, way = r.root.CFrame.Position, head - eye
+			local u = math.clamp((at - eye):Dot(way) / math.max(0.01, way:Dot(way)), 0, 1)
+			if (at - eye - way * u).Magnitude < 5 + r.size * 5 then
+				if not r.veilParts or t > r.veilOld then
+					r.veilParts, r.veilOld = {}, t + 3
+					for _, d in r.model:GetDescendants() do
+						if d:IsA("BasePart") or d:IsA("Decal") then
+							table.insert(r.veilParts, d)
+						end
+					end
+				end
+				-- (a big one before your Hunter leans over them: only what is well on the lens's side counts)
+				local to = if r.size > 1.8 then 0.8 else 0.9
+				for _, d in r.veilParts do
+					if d:IsA("BasePart") and d.Transparency < 0.9 and between(d, eye, head, to) then
+						hit = true
+						break
+					end
+				end
+			end
+		end
+		if hit then
+			r.veilTill = t + 0.3
+		end
+	end
+	local want = if head and t < (r.veilTill or 0) then VEIL else 0
+	local was = r.veiled or 0
+	if was == want then
+		return
+	end
+	local now = if want > was then math.min(want, was + dt * 5) else math.max(want, was - dt * 3)
+	r.veiled = now
+	for _, d in r.veilParts do
+		-- (what something else keeps out of sight stays so)
+		if (d :: any).LocalTransparencyModifier < 0.99 then
+			(d :: any).LocalTransparencyModifier = now
+		end
+	end
+end
+-- (and your party, other Hunters, whoever walks the street: only right before the lens, where a back or a head
+-- took a quarter of the picture. Further off they are who you fight beside, and stay whole)
+local people: { [Model]: any } = setmetatable({}, { __mode = "k" }) :: any
+local LENS = 9
+function MonsterAnim.veilPerson(model: any, eye: Vector3, head: Vector3?, dt: number, t: number)
+	local r = people[model]
+	local root = if r and r.root.Parent then r.root else model.PrimaryPart or model:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return
+	end
+	local near = (root.CFrame.Position - eye).Magnitude < LENS
+	if not near and not (r and (r.veiled or 0) > 0) then
+		return
+	end
+	if not r or r.root ~= root then
+		r = { model = model, root = root, size = 1 }
+		people[model] = r
+	end
+	MonsterAnim.veil(r, eye, if near then head else nil, dt, t)
+end
 function MonsterAnim.start(folderName: string?)
     if MonsterAnim.running then return end
     MonsterAnim.running=true
@@ -2660,6 +2770,13 @@ function MonsterAnim.start(folderName: string?)
 			said[text] = true
 			warn(string.format("[MonsterAnim] %s: %s", model.Name, text))
 		end
+		-- (never left half seen)
+		local r = tracked[model]
+		for _, d in r and (r.veiled or 0) > 0 and r.veilParts or {} do
+			if d.LocalTransparencyModifier < 0.99 then
+				d.LocalTransparencyModifier = 0
+			end
+		end
 		tracked[model] = false
 		retry[model] = os.clock() + 0.5
 	end
@@ -2681,7 +2798,18 @@ function MonsterAnim.start(folderName: string?)
 		local cam = Workspace.CurrentCamera
 		local eye = cam and cam.CFrame.Position or Vector3.zero
 		local t = os.clock()
+		local mine: any = Players.LocalPlayer
+		mine = mine and mine.Character and mine.Character:FindFirstChild("HumanoidRootPart")
+		local head = if mine and cam and cam.CameraType ~= Enum.CameraType.Scriptable then mine.CFrame.Position + Vector3.new(0, 1.2, 0) else nil
+		for _, p in Players:GetPlayers() do
+			if p ~= Players.LocalPlayer and p.Character then
+				pcall(MonsterAnim.veilPerson, p.Character, eye, head, dt, t)
+			end
+		end
 		for _, model in (folder :: Instance):GetChildren() do
+			if model:IsA("Model") and not model:GetAttribute("Gait") then
+				pcall(MonsterAnim.veilPerson, model, eye, head, dt, t)
+			end
 			if model:IsA("Model") and model:GetAttribute("Colossus") then
 				local CA = colossusAnim()
 				if CA then
@@ -2728,6 +2856,12 @@ function MonsterAnim.start(folderName: string?)
 				end
 				if r then
 					local dist = (r.root.CFrame.Position - eye).Magnitude
+					if dist < 60 or r.veiled ~= nil and r.veiled > 0 then
+						local ok, why = pcall(MonsterAnim.veil, r, eye, head, dt, t)
+						if not ok then
+							failed(model, why)
+						end
+					end
 					if dist < NEAR or (dist<FAR and model:GetAttribute("Boss")) then
 						move(model, r, dt + (r.skipped or 0), t)
 						r.skipped = 0
