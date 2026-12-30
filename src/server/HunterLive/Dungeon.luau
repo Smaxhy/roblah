@@ -832,6 +832,7 @@ function Dungeon.install(L: any)
 			-- (the life's world: "crisis" is High-Danger, and the HUD says so)
 			mode = inst.mode,
 			danger = inst.danger or nil,
+			opens = if inst.lesson and not inst.lesson.done and not inst.done then true else nil, -- (a move opens in this one: DungeonLesson)
 			-- (this run's twist, for the HUD: "Swarming · Rich veins")
 			twists = (function()
 				local names = {}

@@ -1064,6 +1064,14 @@ local function body()
 		hud.touch, hud.input = touch, input
 		CombatHud.BINDS.keys.E = was
 		check(keys == "V breaks their aim" and thumb == "MOVE breaks their aim", "a line names the key you chose, or the phone's button", keys .. " / " .. thumb)
+		-- (a move that opens at the end of this very hall was "NEXT GATE" on its key, and in the line when you pressed it)
+		hud:setBar({ slots = {}, opens = { R = "NEXT GATE", T = "GATE 4" } })
+		local before = hud:opensAt("R")
+		hud:setDungeon({ id = 1, state = "active", opens = true, rank = 1, title = "A Gate", objective = "Clear the room" }, true)
+		local words = h.require(h.sharedRoot.Hunter.Abilities).opensLine("R", "THIS GATE")
+		check(before == "NEXT GATE" and hud:opensAt("R") == "THIS GATE" and hud:opensAt("T") == "GATE 4" and string.find(words, "in this Gate", 1, true) ~= nil, "a move that opens in this Gate says so", tostring(before) .. ", " .. tostring(hud:opensAt("R")) .. ", " .. words)
+		check(hud.slotUi.R == nil or hud.slotUi.R.cost.Text == "THIS GATE", "on its key too", hud.slotUi.R and hud.slotUi.R.cost.Text)
+		hud:setDungeon(nil)
 		top = nil
 		hud:hush(true)
 		check(hud.spoken ~= nil, "the hall is clear: somebody's words are said to the end")

@@ -948,11 +948,17 @@ function CombatHud:setDungeon(d: any, silent: boolean?)
 		self:paintGame()
 		self:paintParty()
 		self:paintDown()
+		if before and before.opens and self.slotUi and self.bar then
+			self:paintBar()
+		end
 		return
 	end
 	self.s.dungeon = d
 	if before and before.id ~= d.id then
 		self.s.got = nil
+	end
+	if (before and before.opens) ~= d.opens and self.slotUi and self.bar then
+		self:paintBar()
 	end
 	self:paintTracker()
 	self:paintBoss()
@@ -2206,6 +2212,12 @@ function CombatHud:setBar(bar: any)
 	self.s.opens = (type(bar) == "table" and bar.opens) or self.s.opens
 	self:paintBar()
 end
+-- (what opens an empty slot. Inside the very Gate that opens it, "NEXT GATE" was wrong by a minute)
+function CombatHud:opensAt(slot: string): string?
+	local opens = self.s.opens and self.s.opens[slot]
+	local d = self.s.dungeon
+	return if opens == "NEXT GATE" and d and d.opens then "THIS GATE" else opens
+end
 function CombatHud:paintBar()
 	local keys = CombatHud.BINDS[self.input] or {}
 	for _, slot in SLOTS do
@@ -2263,7 +2275,7 @@ function CombatHud:paintBar()
 			u.tier.Text = ""
 			u.tier.Visible = false -- (its disc too: an empty box has no rank)
 			-- (an empty box says why: what opens it, or that it waits for a move)
-			local opens = self.s.opens and self.s.opens[slot]
+			local opens = self:opensAt(slot)
 			u.cost.Text = if opens then opens else "PICK"
 			u.cost.TextColor3 = if opens then C.faint else C.sub
 			if u.name then
