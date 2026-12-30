@@ -165,7 +165,17 @@ do
 	check(#(cat.rides or {}) >= 8, "the rides", #(cat.rides or {}))
 	check(#(cat.guilds or {}) >= 100, "the guilds", #(cat.guilds or {}))
 	check(#(cat.dungeons or {}) >= 50, "the kinds of place behind a Gate", #(cat.dungeons or {}))
-	check(#(cat.live or {}) == 19 and #(cat.arcs or {}) == 2, "the city's eight events, the island arcs and the Monarch Invasion with their next part and end, its four Monarchs, and the two story arcs", #(cat.live or {}))
+	-- (by name: a new island or event adds its own here, and one that goes missing is told by its name)
+	local there, gone = {}, {}
+	for _, k in cat.live or {} do
+		there[k.id] = (there[k.id] or 0) + 1
+	end
+	for _, id in { "saltwind", "jeju", "kettlehorn", "islandNext", "islandEnd", "monarch", "monarchNext", "monarchEnd", "corrow", "isaura", "marrowen", "saverne", "invasion", "bigHunt", "break", "worldBoss", "gateStorm", "crystalRain", "redAlarm", "patrol" } do
+		if there[id] ~= 1 then
+			table.insert(gone, id)
+		end
+	end
+	check(#gone == 0 and #(cat.arcs or {}) == 2, "the city's eight events, the three island arcs and the Monarch Invasion with their next part and end, its four Monarchs, and the two story arcs", if #gone > 0 then table.concat(gone, ", ") else #(cat.arcs or {}))
 	check(#(cat.elements or {}) >= 10, "the elements", #(cat.elements or {}))
 	local live = 0
 	for _, we in cat.worldEvents or {} do

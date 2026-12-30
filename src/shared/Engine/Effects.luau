@@ -699,6 +699,10 @@ function Effects.apply(engine, life, result, report, extraCtx)
 		engine:push(life, report, entry)
 	end
 
+	-- (Battle.isSafe: a blow in an exam or a practice Gate puts you out of the fight, never out of your life)
+	if result.mercy and not result.die and life.stats[engine.vital] <= 0 then
+		life.stats[engine.vital] = 1
+	end
 	if pack.hunterWorld and life.age<=12 and engine:hardWorld(life) and (result.die or life.stats[engine.vital]<=0) then
   life.stats[engine.vital]=math.max(18,life.stats[engine.vital])
   engine:push(life,report,{kind="system",text="A rescue team pulled you out. Rest before you go back."})

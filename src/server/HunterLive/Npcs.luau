@@ -212,10 +212,25 @@ local function animate(model: Model, which: string): AnimationTrack?
 end
 Npcs.animate = animate
 
+-- ON THEIR FEET (the owner: "npcs also often trip and bug"). A Hunter's own body has had this for long
+-- (Hunter/Steady), the people never did: a kerb or a shoulder put them in Roblox's FallingDown, and the torso
+-- their walk leans and turns was what they bumped into things with. Now an upright box is.
+function Npcs.steady(model: any)
+	pcall(function()
+		local Steady = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Steady")) :: any
+		Steady.states(model:FindFirstChildOfClass("Humanoid"))
+		local box = Steady.body(model)
+		if box then
+			box:SetAttribute("BaseT", 1) -- (never seen, also after they fade and come back)
+		end
+	end)
+end
+
 local function spawnRig(look: any, at: Vector3, name: string, civilian: boolean, weapon: any?): Model
 	local model = R6Rig.build(look, { name = name, npc = true, civilian = civilian, weapon = weapon })
 	-- (the rig's pivot is its root, three studs above its feet)
 	R6Rig.pose(model, CFrame.new(at + Vector3.new(0, 3.2, 0)))
+	Npcs.steady(model)
     model:SetAttribute("StreetRig",true)
 	streamWhole(model)
 	model.Parent = folder
@@ -1163,7 +1178,7 @@ function Npcs.responder(kind: string, at: Vector3, face: Vector3, look: any?, cl
 	if kind == "hunter" and Npcs.solid then
 		-- (those a Gravecaller raised walk through them, as through a player: Hunter/Steady, Risen)
 		for _, d in model:GetChildren() do
-			if d:IsA("BasePart") and d.CanCollide then
+			if d:IsA("BasePart") and d.CanCollide and d.CollisionGroup == "Default" then
 				d.CollisionGroup = Npcs.solid
 			end
 		end

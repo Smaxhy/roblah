@@ -1431,15 +1431,7 @@ startHunterRecord(data)
 		local with = Crews.crewOf(player.UserId)
 		if with and (with.syncAge ~= false or with.run) then return {ok=false,error="Leave the crew before skipping years."} end
 		return lifeAction(player,session,function(life)
-			if not life.alive or life.age >= 12 or life.pending or life.run or life.battle or life.battleWith or life.duel or #life.queue > 0 then
-				return nil,"Finish your current event before skipping to Rank Day."
-			end
-			local age, year = life.age, life.year
-			life.year += 11 - life.age
-			life.age = 11
-			local report, err = sim:ageUp(life,true)
-			if not report then life.age, life.year = age, year end
-			return report, err
+			return sim:skipChildhood(life)
 		end)
 	end
 
