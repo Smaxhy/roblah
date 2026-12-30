@@ -466,7 +466,7 @@ power("glass", function(v)
 	local was, took = X.moment(player, rig.life), X.struck(player, rig.life, m, 100)
 	G.start(inst, player)
 	give("glass")
-	return near(X.moment(player, rig.life) - was, v, 0.001) and near(X.struck(player, rig.life, m, 100), took * 1.25, 0.5), "" 
+	return near(X.moment(player, rig.life) - was, v, 0.001) and near(X.struck(player, rig.life, m, 100), took * 1.25, 1.5), "" -- (their weapon may harden a hundredth with every blow they take)
 end)
 power("fast", function(v)
 	local w = H.walking[player]

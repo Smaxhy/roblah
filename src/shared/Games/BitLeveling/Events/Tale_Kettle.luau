@@ -71,7 +71,7 @@ return {
 		id = "tl_kettle_3", art = "night", special = "turn",
 		when = { flags = { "isle_kh" } },
 		title = "Good Morning",
-		text = "It's still dark when Juno telephones. She's twenty-one. 'It's Grandpa,' she says. 'He's all right. He's ninety-three, and he's got his shoes on, and he wants to go up and say it himself. He hasn't been up in four years. His knees say no. I can't carry him by myself.' Six hours later you're standing at the foot of Kettlehorn. Old Pell looks at you. 'You're late,' he says. 'Bend down.'",
+		text = "It's still dark when Juno telephones. She's twenty-one. 'It's Grandpa,' she says. 'He's all right. He's ninety-three, and he's got his shoes on, and he wants to go up and say it himself. He hasn't been up in four years. His knees say no. I can't carry him.' Six hours later you're standing at the foot of Kettlehorn. 'You're late,' says Old Pell. 'Bend down.'",
 		play = { kind = "hands", how = "hold", stat = "vitality", level = 1, seconds = 9, skin = "carry", line = "He weighs about as much as a coat. The mountain's quite a lot of stairs.", button = "Carry", ends = { good = 1, fair = 2, poor = 3 } },
 		choices = {
 			{ label = "You got him there for the sun", result = { sanity = 6, vitality = 1, log = "You put him down at the edge just as the light came over the sea. He took his hat off. 'Good morning,' said Old Pell. It was quiet for as long as it takes to fill a kettle. Then the whole island went, once, very low, under your feet. 'There,' he said. 'He never used to answer.'", page = "You carried Old Pell up Kettlehorn before the sun, so that he could say good morning to it. It said it back." } },
