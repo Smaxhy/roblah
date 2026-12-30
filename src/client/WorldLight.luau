@@ -240,7 +240,7 @@ function WorldLight.smokeAt(folder: Instance?, pos: Vector3?): number
 end
 
 -- (your own six wings are out: the light leans to dusk for as long; in a Gate only a breath of it. client/ArchFx)
-WorldLight.WINGS = { out = 0.85, inside = 0.3 }
+WorldLight.WINGS = { out = 0.6, inside = 0.25 }
 local winged = false
 function WorldLight.wings(on: boolean)
 	winged = on
