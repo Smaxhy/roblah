@@ -53,6 +53,7 @@ Goals.DEFS = {
 	siege = { name = "Guard the ward stone", card = "They come in waves for the stone. Keep it whole.", ranks = { 5, 6 }, weight = 1.2 },
 	stalker = { name = "It hunts you", card = "The boss won't wait in its room. Drive it off and it ends up hurt.", ranks = { 5, 6 }, weight = 1.2, never = { "arena" } },
 }
+Goals.PUP = { ahead = 14, waits = 22, quick = 24 } -- (studs before you; how far off you may be before it waits; its speed to stay before you)
 Goals.order = { "clear", "lamps", "thief", "pup", "stones", "captives", "hoard", "source", "carry", "sleepers", "seal", "hunt", "feud", "escort", "fall", "follower", "siege", "stalker" }
 Goals.TUNE = {
 	share = 0.4, -- (of the halls, the ones the goal holds: two of a C-rank Gate's five, so the rest have room for something else)
@@ -584,11 +585,31 @@ function Goals.install(X: any): any
 			local root = pup and pup.model.PrimaryPart
 			if root and now >= (task.nextMove or 0) then
 				task.nextMove = now + 0.4
+				-- (it shows you the way: a few steps ahead of whoever is nearest, and it waits for you there. It ran off to
+				-- the mound at once, seventy steps away through a fight, and nobody ever saw a pup to follow)
+				local w, away = nearest(people(inst), root.Position)
+				local left = flat(root.Position, to)
+				local at, waits = to + V3(3, 0, 0), false
+				if left <= 5 then
+					at = root.Position
+				elseif w and flat(w.at, to) > Goals.PUP.ahead then
+					local way = V3(to.X - w.at.X, 0, to.Z - w.at.Z).Unit
+					waits = away > Goals.PUP.waits and left < flat(w.at, to)
+					at = if waits then root.Position else V3(w.at.X, root.Position.Y, w.at.Z) + way * Goals.PUP.ahead + V3(way.Z, 0, -way.X) * 3
+				end
+				pup.hum.WalkSpeed = if away < Goals.PUP.waits then Goals.PUP.quick else 15
+				if waits then
+					-- (it looks round for you)
+					local look = V3(w.at.X, root.Position.Y, w.at.Z)
+					if (look - root.Position).Magnitude > 1 then
+						root.CFrame = CFrame.lookAt(root.Position, look)
+					end
+				end
 				if pup.tag then
 					-- (beside the mound only the mound speaks: the two lay on each other)
-					pup.tag.Text = if flat(root.Position, to) < 16 then "" else "Friendly"
+					pup.tag.Text = if left < 16 then "" elseif waits then "This way!" else "Friendly"
 				end
-				pup.hum:MoveTo(if flat(root.Position, to) > 5 then to + V3(3, 0, 0) else root.Position)
+				pup.hum:MoveTo(at)
 				if root.Position.Y < room.layout.floorY - 6 then
 					pup.model:PivotTo(CFrame.new(to + V3(3, 3, 0)))
 				end

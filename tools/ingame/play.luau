@@ -546,6 +546,24 @@ local function tell()
 	end
 	local f, ch, r = foes(), me.Character, body()
 	local top = boss()
+	-- (none in reach, and the hall still counts some: which, and where. One under the floor is this tool's fault, one
+	-- behind a wall the game's)
+	if #f == 0 then
+		local out = {}
+		pcall(function()
+			local inst = HL.dungeons.of(me)
+			local room = inst and inst.rooms[inst.at]
+			for _, m in if room and room.state == "active" then room.monsters else {} do
+				if m.hum.Health > 0 then
+					local p = m.model.PrimaryPart.CFrame.Position
+					table.insert(out, string.format("%s %.0f of %.0f at %.0f %.0f %.0f", m.hum.DisplayName or m.model.Name, m.hum.Health, m.hum.MaxHealth, p.X, p.Y, p.Z))
+				end
+			end
+		end)
+		if out[1] then
+			print("      still counted: " .. table.concat(out, "; ", 1, math.min(#out, 4)))
+		end
+	end
 	say(string.format("%d s (%.1f s shots, %.1f s screens): foes %d%s; Hunter %s at %d %d %d%s", told, spent.shot, spent.hud, #f,
 		if top then string.format(", %s %d%%, %d away", top.m.def and top.m.def.name or "?", 100 * top.m.hum.Health / top.m.hum.MaxHealth, top.far) else "",
 		if ch then tostring(math.floor(ch:FindFirstChildOfClass("Humanoid").Health)) else "gone", if r then r.CFrame.X else 0, if r then r.CFrame.Y else 0, if r then r.CFrame.Z else 0,
