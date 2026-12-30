@@ -3549,6 +3549,7 @@ end
 DIRECT.islandFilm = function(d, S, P)
 	local spec = { style = "banner", rank = rankOf(d.rank or 6), color = rankColor(rankOf(d.rank or 6), false), kicker = d.kicker, title = d.title, sub = d.sub, hold = 1.7 }
 	P.cardSpec = spec
+	P.grace = 1.5 -- (some begin in the middle of a fight: whoever is still striking doesn't leave it by that)
 	if not d._card and acted(d.film, d, S, P, spec, ISLE_FILMS[d.story] or "SaltwindFilm") then
 		P.staging = d.film
 		return

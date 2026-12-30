@@ -1039,8 +1039,8 @@ function Film.climbs(P: any, S: any, d: any, api: any): boolean
 		return origin + V(112 + cos(a) * 26, 300 + 80 * u, -258 + sin(a) * 24), 18 + 40 * u, 0.42 * sin(u * pi)
 	end)
 	mood(K, "finale", 20.4)
-	-- 1. from the floor he leaves behind: a hand goes over the edge of the world
-	P:shot(CUT1, api.MOVES.dolly(on(-26, 9, -150), on(-14, 24, -158), on(30, 40, -236), on(70, 74, -246)), { ease = "inOut", fov = { 62, 68 }, roll = { 3, -1 }, collide = false })
+	-- 1. from over the lake as it comes up: a hand goes over the edge of the world
+	P:shot(CUT1, api.MOVES.dolly(on(-26, 13, -150), on(-14, 46, -158), on(30, 40, -236), on(70, 74, -246)), { ease = "inOut", fov = { 62, 68 }, roll = { 3, -1 }, collide = false })
 	P:at(0.25, function()
 		api.sound("golem.roar", seat, { volume = 1, range = 900, pitch = 0.45 })
 		api.sound("earth.quake", seat, { volume = 1, range = 900, pitch = 0.55 })
@@ -1091,7 +1091,9 @@ function Film.sleeps(P: any, S: any, d: any, api: any): boolean
 	me:look(on(0, 40, -230))
 	juno:snap({ root = { 26, 0, 0, 1 }, neck = { 6, 0, 0 }, ra = { 76, -6, 0 }, la = { 70, -6, 0 }, rl = { 62, 6 }, ll = { 40, 8 } })
 	juno:mood("calm")
-	K.part(V(3.4, 1.7, 2.6), ground * F(0, 0.8, -3.2) * A(0, 0.4, 0.05), rgb(98, 92, 98), M.Basalt) -- art: an old stone
+	for i, q in { { 0, 0.55, -3.2, 3.6, 1.9, 2.8 }, { -1.5, 0.2, -3.7, 2.4, 1.3, 2 }, { 1.4, 0.15, -2.9, 2, 1.1, 1.7 }, { 0.5, 0.2, -4.4, 2.2, 1.2, 1.6 } } do
+		K.egg(V(q[4], q[5], q[6]), ground * F(q[1], q[2], q[3]) * A(0.06 * i, i * 1.3, -0.05 * i), rgb(98, 92, 98):Lerp(rgb(70, 64, 72), i % 2 * 0.6), M.Basalt) -- art: an old stone, and what broke off it
+	end
 	local TAPS = { 0.3, 0.95, 1.22, 1.85, 2.9, 3.55, 3.82, 4.45 }
 	local spoon = {}
 	for i = 1, 2 do
