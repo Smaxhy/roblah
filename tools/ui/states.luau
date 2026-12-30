@@ -2289,23 +2289,26 @@ local STATES = {
 	},
 	{
 		name = "combat-new",
-		note = "A new Hunter's first fight: two moves on the bar, the closed places say what opens them.",
+		note = "A new Hunter in their first Gate: the Move has just opened (its button says NEW, one line says it), the closed places say which Gate opens them.",
 		pack = "BitLeveling",
 		run = function(h)
 			local hud = combat(h, "city")
 			local A = h.require(h.sharedRoot.Hunter.Abilities)
-			local has = { ["@levelGate"] = true, ["@level1"] = true, ["@reached1"] = true, ["@level3"] = true, ["@reached3"] = true, ["@reached5"] = true }
+			local has = { ["@levelGate"] = true, ["@level1"] = true, ["@reached1"] = true, ["@slotGate"] = true, ["@slotE"] = true }
 			local opens = {}
 			for _, slot in A.SLOTS or { "Q", "E", "R", "T", "G" } do
 				opens[slot] = A.slotOpens(slot, has)
 			end
-			local q = nil
+			local slots: any = {}
 			for _, ab in A.list do
-				if ab.slot == "Q" and ab.class == "mage" then
-					q = q or ab.id
+				if (ab.slot == "Q" or ab.slot == "E") and ab.class == "mage" and ab.tier == 1 then
+					slots[ab.slot] = slots[ab.slot] or ab.id
 				end
 			end
-			hud:setBar({ slots = { Q = q }, opens = opens })
+			hud:setBar({ slots = slots, opens = opens })
+			local SlotOpen = h.require(h.clientRoot.UI.SlotOpen)
+			SlotOpen.show(hud, "E")
+			hud:say({ who = "", tone = "good", line = SlotOpen.line("E", A.byId[slots.E].name, h.device.touch, true) })
 		end,
 	},
 	{
@@ -2907,6 +2910,49 @@ local STATES = {
 			} })
 			st.open = true -- (pressed: the line's whole card)
 			h.wait(0.6)
+		end,
+	},
+	{
+		name = "combat-firstday",
+		note = "The first quiet visit of a life (server/HunterLive/IslandFirst): Captain Holloway has said what she needs, the card lists the four things, the light stands over the next one",
+		pack = "BitLeveling",
+		after = function(h)
+			h.require(h.clientRoot.LiveEvents).reset()
+			h.liveEventsGui = nil
+			States.noticeOff(h)
+			States.combatOff(h)
+		end,
+		run = function(h)
+			States.cityMenu(h, "city", nil)
+			h.combatHud:setQuiet(false)
+			local LiveEvents = h.require(h.clientRoot.LiveEvents)
+			local first = h.require(h.sharedRoot.Games.BitLeveling.IslandArcs).DAY.kettlehorn.first
+			local walker = {
+				GetAttribute = function(_, key)
+					return key == "HunterLive" or nil
+				end,
+				FindFirstChild = function(_, name)
+					return if name == "HumanoidRootPart" then { Position = Vector3.new(0, 3, 0) } else nil
+				end,
+			}
+			local st = LiveEvents.init({ gui = h.gui, me = 1, screen = Vector2.new(h.device.width, h.device.height - h.device.inset), character = function()
+				return walker
+			end })
+			h.liveEventsGui = st and st.screen
+			local goals = {}
+			for k, s in first.steps do
+				table.insert(goals, { name = s.name, have = 0, need = 1, done = k < 2, far = if k == 2 then 161 else nil })
+			end
+			LiveEvents.on({ liveEvents = {
+				{
+					id = 99001, kind = "isleday", title = "Kettlehorn", sub = "C-rank kettlekin near you", at = { 40, 0, -120 }, mine = {},
+					objective = first.why, how = first.steps[2].say, progress = { have = 1, need = 4, label = "First visit" }, goals = goals,
+					marks = { { 90, 6, -140 } }, markNames = { first.steps[2].name }, line = first.steps[2].line, lineAt = { 90, 6, -140 },
+				},
+			} })
+			st.open = h.device.width > 700 -- (a phone shows the line until it is pressed)
+			States.notice(h, { key = "isleday:first", level = "important", title = string.upper(first.from), text = first.hello, tone = "info" })
+			h.wait(0.8)
 		end,
 	},
 	-- THE MONARCH INVASION over the walking HUD (client/Invasion): the warning, a wave, the fight with an attack

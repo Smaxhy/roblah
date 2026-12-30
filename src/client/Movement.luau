@@ -170,17 +170,9 @@ function Movement.start(opts: any?)
 	make("UIStroke", { Color = Theme.colors.accent, Thickness = 1.2, Transparency = 0.3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, pill)
 	make("UIPadding", { PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 16) }, pill)
 	-- (inside a Gate, a trial's too, it is put away: it sat over the boss's and the target's bar)
-	-- (and out in the world while you fight or a scene plays: it sat over the boss's head)
 	local function inGate(): boolean
 		local ch = player.Character
-		if ch ~= nil and ch:GetAttribute("Dungeon") ~= nil then
-			return true
-		end
-		local ok, busy = pcall(function()
-			local N = require(script.Parent:WaitForChild("Notices", 5)) :: any
-			return N.fighting() or N.occupied("cutscene")
-		end)
-		return ok and busy == true
+		return ch ~= nil and ch:GetAttribute("Dungeon") ~= nil
 	end
 	local function paintPill()
 		local ready = type(ladder) == "table" and ladder.ready == true

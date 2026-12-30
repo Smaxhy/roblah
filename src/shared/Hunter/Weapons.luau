@@ -1223,20 +1223,21 @@ end
 
 -- a drop: which weapon (by Gate rank, weighted to grades near it) at what rarity.
 -- rng(n) -> 1..n, roll() -> [0, 1). opts: { minStars, shinyBoost, luck, theme }
--- (theme: the kind of place it lay in. Where a kind of place has weapons of its own, Weapons.PLACE, it
+-- (class: only weapons of that class, and with exact: of the Gate's own rank, for one that was promised.
+-- theme: the kind of place it lay in. Where a kind of place has weapons of its own, Weapons.PLACE, it
 -- may be one of those; nowhere else has them)
 function Weapons.roll(rank: number, rng: (number) -> number, roll: () -> number, opts: any?): (string, number, boolean)
 	opts = opts or {}
 	local pool, weights = {}, {}
 	for _, w in Weapons.list do
 		local gap = math.abs(w.grade - rank)
-		if gap <= 1 and not w.unique and not w.place then
+		if gap <= (if opts.exact then 0 else 1) and not w.unique and not w.place and (opts.class == nil or w.class == opts.class) then
 			table.insert(pool, w.id)
 			table.insert(weights, if gap == 0 then 3 else 1)
 		end
 	end
 	local own = {}
-	for _, w in Weapons.PLACE[opts.theme or ""] or {} do
+	for _, w in if opts.class then {} else Weapons.PLACE[opts.theme or ""] or {} do
 		if math.abs(w.grade - rank) <= 1 then
 			table.insert(own, w.id)
 		end

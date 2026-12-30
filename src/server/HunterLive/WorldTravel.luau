@@ -184,7 +184,7 @@ function WorldTravel.install(L: any): any
 			local mode = T.modeOf(c, player)
 			do
 				-- (an island outside its arc is on the list, closed, with the reason and the next crossing)
-				local line = if c.special and mode == "closed" and L.arcs and L.arcs.islandWhy then L.arcs.islandWhy(c.id) elseif c.special and mode == "local" and L.arcs.islandLine then L.arcs.islandLine(c.id) else c.line
+				local line = if c.special and mode == "closed" and L.arcs and L.arcs.islandWhy then L.arcs.islandWhy(c.id) elseif c.special and mode == "local" and L.arcs.islandLine then L.arcs.islandLine(c.id, player) else c.line
 				table.insert(out, { id = c.id, name = c.name, country = c.country, countryName = c.countryName, line = line, mode = mode, fare = if mode == "here" then 0 else T.fareFor(player, c), special = c.special or nil })
 			end
 		end

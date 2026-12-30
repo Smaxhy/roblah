@@ -426,8 +426,8 @@ function Steppe.install(L: any, tools: any): any
 			end
 			return islandWhy(id)
 		end
-		A.islandLine = function(id: string): string
-			return if id == ID then X.line() else islandLine(id)
+		A.islandLine = function(id: string, player: any?): string
+			return if id == ID then X.line() else islandLine(id, player)
 		end
 		A.board = function(p: any, id: string): any
 			return if id == ID then X.board(p) else board(p, id)

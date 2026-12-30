@@ -100,7 +100,7 @@ Over a tenth, those ten also reached the weapon's next step or met what it asks 
 | A class trial, an earned build in skilled hands | about half | 37 to 61%, in 4 to 5.7 minutes |
 | An island: twelve prepared, eight, seven or fewer | super hard | won 44%, 27%, 0% |
 | An island: twelve typical S-ranks | almost never | won 0% |
-| Old Bellows on a quiet day: one S-rank with a forged weapon, a Monarch, four such A-ranks | hardest of them all | won 7 of 8 in 6.5 minutes, 8 of 8 in 3.8, 8 of 8 in 4.7 |
+| Old Bellows on a quiet day: one S-rank with a forged weapon, a Monarch, four such A-ranks | hardest of them all | won 22 of 24 in 6.6 minutes, 8 of 8 in 3.8, 8 of 8 in 4.7 |
 | The Last Drover at the Edge of the Hollow Steppe: the same three | as hard | won 5 of 8 in 5.5 minutes, 8 of 8 in 4.0, 8 of 8 in 5.3 |
 
 ## A Gate is as strong as it is
@@ -229,14 +229,14 @@ A world boss, the lord of an island, an invasion's generals and the voice behind
 
 | Who | Won | Minutes | Falls |
 |---|---|---|---|
-| a good S-rank alone, forged S weapon | 7 | 6.5 | 0.1 |
-| the same on Extreme | 4 | 8.2 | 0.5 |
-| a Monarch in their form (on Extreme) | 8 (8) | 3.8 (3.9) | 0 |
-| four good A-ranks who go with his breath | 8 | 4.7 | 0 |
-| eight good S-ranks who play so-so | 8 | 5.7 | 7.5 |
-| a typical S-rank alone; a good B-rank; a good C-rank | 0 | (51%, 68%, 93% of him left) | 1, 0.5, 0.5 |
-| four typical A-ranks | 1 | 20.6 | 7.8 |
-| a good S-rank who misses one mark in five | 0 | down after 3.2 | 1 |
+| a good S-rank alone, forged S weapon | 7 to 8 (22 of 24) | 6.6 | 0.1 |
+| the same on Extreme | 3 | 6.8 | 0.6 |
+| a Monarch in their form (on Extreme) | 8 (6) | 3.8 (4.0) | 0 (0.2) |
+| four good A-ranks who go with his breath | 8 | 4.7 | 0.2 |
+| eight good S-ranks who play so-so | 7 | 5.1 | 7.8 |
+| a typical S-rank alone; a good B-rank; a good C-rank | 0 | (63%, 71%, 91% of him left) | 1, 0.6, 0.2 |
+| four typical A-ranks | 0 | (29% of him left after 16.7) | 7.1 |
+| a good S-rank who misses one mark in five | 0 | down after 2.9 | 1 |
 | whoever stands still | 0 | down after 0.3 | 1 |
 
 Whoever he puts out while friends still stand is let back in once, after 22 seconds, with 60% of their Health (`KettlehornStory` bellows.back). Without that, eight lost every time.
@@ -463,7 +463,7 @@ fight takes (all ranks), and how often they win one rank over.
 | Assassin | 94 -> 100 | 64 -> 100 | 86 -> 90 | 65 -> 95 | 56 -> 75 | 72 -> 78 | 109 -> 94 s | 36 -> 52 |
 | Tanker | 94 -> 100 | 100 -> 100 | 100 -> 100 | 100 -> 100 | 100 -> 100 | 100 -> 100 | 131 -> 124 s | 82 -> 84 |
 | Ranger | 92 -> 100 | 94 -> 100 | 98 -> 92 | 98 -> 95 | 72 -> 82 | 83 -> 85 | 109 -> 106 s | 40 -> 43 |
-| Healer | 90 -> 88 | 90 -> 75 | 99 -> 92 | 100 -> 100 | 95 -> 92 | 97 -> 98 | 111 -> 116 s | 45 -> 41 |
+| Healer | 90 -> 88 | 90 -> 88 | 99 -> 92 | 100 -> 100 | 95 -> 92 | 97 -> 98 | 111 -> 116 s | 45 -> 41 |
 
 One rank over, all classes together: 45 to 50% before, **52%** now (55% is the most the check allows).
 A first version of the Fighter and the Assassin had brought it to 55%: Fury went from five steps to four
@@ -477,7 +477,7 @@ What moved:
 - **Tanker**: of six foes with a friend closer to them, all go for the Tanker (it was none).
 - **Healer**: heals on the same Hunter fade by 40% each time, not 50%, and the R of a bar nobody touched
   always heals. They and the Tanker bring the most to a party (as the third on Extreme: 100% each; a
-  second Fighter in their place: 98%). Alone they win a little less than before, most of all at D.
+  second Fighter in their place: 98%). Alone they win about what they did.
 - **Mage**: a full pattern charges the ground for six seconds.
 - **Gravecaller** (the Mage's fourth path): about a third of what they do to one foe is done by those they
   raised. Three tiers up: about 640 foes felled a minute, 65,000 a second on a guardian, 69,000 on a boss,

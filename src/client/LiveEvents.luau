@@ -290,7 +290,7 @@ local function paint(c: any, v: any)
 			elseif left > 0 then
 				left -= 1
 				table.insert(lines, string.format("%s <b>%s</b>%s%s", if g.busy then "▶" else "○", tostring(g.name), if tonumber(g.far) then string.format("  %dm", tonumber(g.far) :: number) else "", if (tonumber(g.need) or 1) > 1 then string.format("  %d/%d", tonumber(g.have) or 0, tonumber(g.need) or 1) else ""))
-				if #lines == 1 and not st.compact then
+				if #lines == 1 and not st.compact and (g.task or "") ~= "" then
 					table.insert(lines, "    " .. tostring(g.task))
 				end
 			end
@@ -731,7 +731,7 @@ function LiveEvents.frame()
 	local walking = ch ~= nil and ch:GetAttribute("HunterLive") == true
 	-- (inside a Gate the city's events are put away: the fight has the screen)
 	local inGate = ch ~= nil and ch:GetAttribute("Dungeon") ~= nil
-	st.panel.Visible = walking and not inGate and not Notices.occupied("cutscene") -- (a corner of it hung out under the black bar of every scene)
+	st.panel.Visible = walking and not inGate
 	local root = ch and (ch:FindFirstChild("HumanoidRootPart") or ch.PrimaryPart)
 	local here = root and root.Position
 	LiveEvents.oneCard(here)

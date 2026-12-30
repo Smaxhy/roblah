@@ -60,10 +60,28 @@ FirstTips.LIST = {
 	end, text = function()
 		return "A Gate is close. Walk up to its light and go in. Check its rank first."
 	end },
-	{ id = "tipFight", at = { "SkillBar", "Attack" }, when = function(f)
+	-- (the first fight: three things to do with your hands, one at a time, each ticked off by doing it. One line that said
+	-- all three lay over the very keys it spoke of, and nobody read it with a monster coming)
+	{ id = "tipFight", at = { "Do_attack", "Do_heavy", "Do_dodge", "SkillBar" }, when = function(f)
 		return f.gate and f.fight
-	end, text = function(key, touch)
-		return if touch then "ATTACK to hit, HEAVY to finish a string. DODGE out of the red marks." else string.format("Left click hits, right click hits hard. Mix them. Dodge%s out of red marks.", key("dodge"))
+	end, steps = {
+		{ at = "Do_attack", done = function(f)
+			return (f.uses.attack or 0) >= 2
+		end, text = function(_, touch)
+			return if touch then "Press ATTACK to hit it." else "Left click to hit it."
+		end },
+		{ at = "Do_heavy", done = function(f)
+			return (f.uses.heavy or 0) >= 1
+		end, text = function(_, touch)
+			return if touch then "Now HEAVY: slower, and it hits much harder." else "Now right click: slower, and it hits much harder."
+		end },
+		{ at = "Do_dodge", done = function(f)
+			return (f.uses.dodge or 0) >= 1
+		end, text = function(key, touch)
+			return if touch then "Red mark on the floor? DASH out of it." else string.format("Red mark on the floor? Dash out of it%s.", key("dash"))
+		end },
+	}, text = function()
+		return "That's it. Now mix them!"
 	end },
 	{ id = "tipLevel", at = { "Corner_menu" }, when = function(f)
 		return f.city and not f.gate and (f.points or 0) > 0
@@ -123,7 +141,9 @@ local function away(save: boolean?)
 	end
 	pcall(function()
 		s.ring:Destroy()
-		s.arrow:Destroy()
+		if s.arrow then
+			s.arrow:Destroy()
+		end
 		Motion.exit(s.plate, 0.96)
 	end)
 	task.delay(0.15, function()
@@ -141,19 +161,36 @@ local function put(tip: any, target: any, facts: any)
 		return if k and k ~= "" then " [" .. k .. "]" else ""
 	end
 	local touch = env.key == nil or env.key("life") == nil
+	-- (steps: what is already done is not asked)
+	local n = tip.steps and 1 or nil
+	while n and n < #tip.steps and tip.steps[n].done(facts) do
+		n += 1
+	end
+	local function words(i: number?): string
+		if i and tip.steps[i] then
+			return string.format("%d/%d  %s", i, #tip.steps, tip.steps[i].text(key, touch))
+		end
+		return tip.text(key, touch)
+	end
 	local ring = new("Frame", { Name = "Ring", BackgroundTransparency = 1, ZIndex = 2, Parent = g }, { Kit.corner(10), Kit.stroke(C.accentHi, 2, 0) })
 	-- (as tall as its words: one line where the screen is wide, two on a phone)
 	local plate = new("Frame", { Name = "Tip", BackgroundColor3 = C.text, BorderSizePixel = 0, AutomaticSize = Enum.AutomaticSize.Y, ZIndex = 4, Parent = g }, { Kit.corner(8), Kit.padding(9, 40, 9, 14) })
-	new("TextLabel", { Name = "Line", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Text = tip.text(key, touch), TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, FontFace = F.displayMed, TextSize = 14, TextColor3 = C.panelLo, ZIndex = 5, Parent = plate })
+	new("TextLabel", { Name = "Line", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Text = words(n), TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, FontFace = F.displayMed, TextSize = 14, TextColor3 = C.panelLo, ZIndex = 5, Parent = plate })
 	local x = new("TextButton", { Name = "TipClose", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 40, 0.5, 0), Size = UDim2.fromOffset(40, 40), Text = "X", FontFace = F.display, TextSize = 14, TextColor3 = C.panelLo, ZIndex = 6, Parent = plate })
 	x.Activated:Connect(function()
 		away(true)
 	end)
 	local arrow = new("Frame", { Name = "Arrow", BackgroundColor3 = C.text, BorderSizePixel = 0, Rotation = 45, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(12, 12), ZIndex = 3, Parent = g })
-	shown = { tip = tip, target = target, plate = plate, ring = ring, arrow = arrow, at = os.clock(), was = facts }
+	shown = { tip = tip, target = target, plate = plate, ring = ring, arrow = arrow, at = os.clock(), was = facts, n = n, words = words }
 	FirstTips.current = tip.id
 	Motion.enter(plate, 0.94)
 	Motion.sound("alertInfo")
+end
+
+-- (where the first fight's lesson starts, in pixels from the top: what is spoken stands over it, UI/CombatHud)
+function FirstTips.lessonTop(): number?
+	local s = shown
+	return if s and s.n and s.plate.Parent then s.plate.AbsolutePosition.Y else nil
 end
 
 -- beside its target: under it, or over it when there's no room
@@ -165,7 +202,7 @@ local function sit()
 		return -- (the layer has no size yet, in its first frame)
 	end
 	local p, z = s.target.AbsolutePosition - base, s.target.AbsoluteSize
-	local w = math.min(420, screen.X - 24)
+	local w = math.min(if s.n then 400 else 420, screen.X - 24)
 	local h = if w < 400 then 54 else 38
 	local under = p.Y + z.Y + 14 + h < screen.Y - 8 and p.Y < screen.Y * 0.5
 	local x = math.clamp(p.X + z.X / 2 - w / 2, 12, math.max(12, screen.X - w - 12))
@@ -178,6 +215,16 @@ local function sit()
 			y = v.Y + vz.Y + 12
 		end
 	end
+	-- (a phone's buttons lie round the thumb: over the whole heap of them, never across it)
+	local near = true
+	if s.n and screen.X < screen.Y then
+		local top = env.find("Do_lock") or env.find("SlotT") or env.find("SlotE")
+		if top then
+			y = math.min(y, top.AbsolutePosition.Y - base.Y - 10)
+			near = p.Y - y < 24
+		end
+	end
+	s.arrow.Visible = near
 	s.plate.AnchorPoint = Vector2.new(0, if under then 0 else 1)
 	s.plate.Position = UDim2.fromOffset(x, y)
 	s.plate.Size = UDim2.fromOffset(w, 0)
@@ -195,10 +242,43 @@ function FirstTips.step()
 		return
 	end
 	local f = env.facts()
+	f.uses = f.uses or {}
 	local s = shown
 	if s then
 		local up = os.clock() - s.at
 		local fits = not f.busy and (f.window == nil or f.window == s.tip.inWindow)
+		if s.n then
+			-- (a step done: the next one, at its own button; all of them: a word of praise, and it goes)
+			local step = s.tip.steps[s.n]
+			local ran = false
+			while step and step.done(f) do
+				s.n += 1
+				step, ran = s.tip.steps[s.n], true
+			end
+			if ran then
+				s.at = os.clock()
+				s.plate.Line.Text = s.words(s.n)
+				Motion.sound(if step then "tick" else "alertGood")
+				Motion.enter(s.plate, 0.94)
+				s.ring.Visible = step ~= nil
+			end
+			if not step then
+				if up > 1.8 and not ran then
+					away(true)
+				end
+				return
+			end
+			local t = env.find(step.at)
+			s.target = t or s.target
+			if not f.gate or f.busy or f.window ~= nil or not s.target.Parent then
+				away(false) -- (not learned yet: it goes on in the next fight)
+			elseif up > FirstTips.HOLD then
+				away(true)
+			else
+				sit()
+			end
+			return
+		end
 		if s.tip.done and s.tip.done(f, s.was) then
 			away(true)
 		elseif not fits or not s.tip.when(f) or not s.target.Parent or not env.seenAt(s.target) then

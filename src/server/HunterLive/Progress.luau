@@ -349,7 +349,12 @@ function Progress.install(L: any): any
 		{ id = "practice", name = "Keep sharp", how = "Clear the practice Gate %d times.", one = "Clear the practice Gate once.", stat = "practice", need = { 1, 1, 2 } },
 	}
 	P.BOUNTIES = BOUNTIES
-	local BOUNTY_PAY = { xp = { 400, 700, 1100 }, shards = { 3, 5, 8 }, money = { 1, 3, 8, 20, 50, 140 } }
+	-- (its XP by what the board's day asks, times your rank's share: a board that paid a new Hunter 1,100 XP
+	-- took them from level 1 to 12 with one card, and every slot opened at once)
+	local BOUNTY_PAY = { xp = { 400, 700, 1100 }, share = Progression.XP.bounty, shards = { 3, 5, 8 }, money = { 1, 3, 8, 20, 50, 140 } }
+	local function bountyXp(session: any, tier: number): number
+		return math.floor(BOUNTY_PAY.xp[tier] * (BOUNTY_PAY.share[math.clamp(rankOf(session), 1, 6)] or 1) + 0.5)
+	end
 	local paying = false
 	local function today(): number
 		return math.floor(os.time() / 86400)
@@ -396,7 +401,7 @@ function Progress.install(L: any): any
 			end
 			if def then
 				local have = math.clamp((st.stats[def.stat] or 0) - (e.base or 0), 0, e.need)
-				table.insert(out, { id = e.id, name = def.name, how = if e.need == 1 and def.one then def.one else string.format(def.how, e.need), have = have, need = e.need, done = e.paid == true, tier = e.tier, xp = BOUNTY_PAY.xp[e.tier], shards = BOUNTY_PAY.shards[e.tier] })
+				table.insert(out, { id = e.id, name = def.name, how = if e.need == 1 and def.one then def.one else string.format(def.how, e.need), have = have, need = e.need, done = e.paid == true, tier = e.tier, xp = bountyXp(session, e.tier), shards = BOUNTY_PAY.shards[e.tier] })
 			end
 		end
 		return out
@@ -430,7 +435,7 @@ function Progress.install(L: any): any
 							sim:applyResult(life, { money = pay, log = string.format("The Association paid out a bounty: %s (%s).", def.name, cash(pay)) }, report)
 						end)
 					end
-					grant(player, session, BOUNTY_PAY.xp[e.tier], "bounty", { bounty = { id = e.id, name = def.name, money = pay, shards = BOUNTY_PAY.shards[e.tier] }, bounties = bountyView(player, session) })
+					grant(player, session, bountyXp(session, e.tier), "bounty", { bounty = { id = e.id, name = def.name, money = pay, shards = BOUNTY_PAY.shards[e.tier] }, bounties = bountyView(player, session) })
 					paying = false
 				end
 			end
@@ -480,6 +485,39 @@ function Progress.install(L: any): any
 	end
 	P.carriedGain = carriedGain
 
+	-- THE FOUR SLOTS (Hunter/Abilities.slotGate): a Gate opens them one at a time (HunterLive/DungeonLesson);
+	-- whoever has the levels without the Gates has them at Abilities.slotLevel. -> true: it was shut until now
+	local Slots = Progression.Abilities
+	function P.openSlot(player: Player, session: any, slot: string): boolean
+		local st = stateOf(session)
+		st.open = if type(st.open) == "table" then st.open else {}
+		if st.open[slot] or not Slots.slotGate[slot] then
+			return false
+		end
+		st.open[slot] = true
+		local life = lifeOf(session)
+		if life and L.barNow then
+			pcall(L.barNow, player, session)
+		end
+		return true
+	end
+	function P.slotName(slot: string): string
+		return (Slots.SLOT_INFO[slot] or {}).name or slot
+	end
+	-- the slot this Hunter's next Gate opens ("E" .. "G"), or nil
+	function P.slotDue(session: any): string?
+		local st = stateOf(session)
+		local life = lifeOf(session)
+		local counts = life and (HW.state(life) or {}).counts
+		local n = math.max(tonumber(counts and counts.raids) or 0, tonumber((st.stats or {}).gates) or 0) + 1
+		for _, slot in Slots.LESSONS do
+			if not (st.open or {})[slot] then
+				return if n >= Slots.slotGate[slot] then slot else nil
+			end
+		end
+		return nil
+	end
+
 	grant = function(player: Player, session: any, amount: number, why: string, extra: any?): number
 		local st = stateOf(session)
 		local B = bonusesOf(session)
@@ -512,6 +550,11 @@ function Progress.install(L: any): any
 		-- (something real every few levels, and the next thing on the road: Hunter/Milestones)
 		if msg.level > before then
 			local got = {}
+			for _, slot in Slots.LESSONS do
+				if msg.level >= Slots.slotLevel[slot] and P.openSlot(player, session, slot) then
+					table.insert(got, string.format("Your %s move (%s) is open.", Slots.SLOT_INFO[slot].name, slot))
+				end
+			end
 			for l = before + 1, msg.level do
 				for _, text in Milestones.at(l) do
 					table.insert(got, text)
@@ -764,6 +807,9 @@ function Progress.install(L: any): any
 			fought[inc][player] = true
 		end
 	end
+	local function shareOf(session: any): number
+		return XP.share[math.clamp(rankOf(session), 1, 6)] or 1
+	end
 	function P.kill(m: any, life: any)
 		local killer, session = playerOfLife(life)
 		m.felledBy = killer -- (whose last blow it was: HunterLive/Dungeon films it)
@@ -831,7 +877,7 @@ function Progress.install(L: any): any
 			if info.awakened then
 				info.name = Progression.evolvedName(ab.id)
 			end
-			grant(player, session, (XP.cast[ab.slot] or 2) * (if landed then 2 else 1), "cast", { mastery = info })
+			grant(player, session, (XP.cast[ab.slot] or 2) * (if landed then 2 else 1) * shareOf(session), "cast", { mastery = info })
 		end)
 	end
 	function P.crystal(player: Player, session: any, rank: number): number
@@ -847,7 +893,7 @@ function Progress.install(L: any): any
 		local st = stateOf(session)
 		bump(st, "caches")
 		st.shards = math.min(1e7, st.shards + Progression.SHARDS.cache)
-		grant(player, session, XP.cache, "cache")
+		grant(player, session, XP.cache * shareOf(session), "cache")
 		return Progression.SHARDS.cache
 	end
 	function P.help(player: Player, session: any)
@@ -856,7 +902,7 @@ function Progress.install(L: any): any
 		if rankOf(session) <= 0 then
 			bump(st, "civHelped")
 		end
-		grant(player, session, XP.help, "help")
+		grant(player, session, XP.help * shareOf(session), "help")
 	end
 	-- a year older, on the life's own screens (server/init: +1 YEAR). was: the age before it
 	function P.year(player: Player, session: any, was: number)
@@ -874,7 +920,7 @@ function Progress.install(L: any): any
 	end
 	function P.respond(player: Player, session: any)
 		bump(stateOf(session), "responds")
-		grant(player, session, XP.respond, "respond")
+		grant(player, session, XP.respond * shareOf(session), "respond")
 	end
 	function P.down(player: Player)
 		local session = S.sessions[player]

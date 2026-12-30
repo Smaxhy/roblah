@@ -32,6 +32,8 @@ Rig.run("island_day_check", { hunters = { { "Hana", 501, 1, "fighter" }, { "Ari"
 	check(not r.ok, "nobody sails from inside a life", r.error)
 	for _, w in t.who do
 		t.walk(w)
+		-- (what the harbormaster asks of a first visit has a test of its own: island_first_check)
+		w.life.flags.first_jeju = true
 	end
 	local line = nil
 	for _, s in hana.call("hwTravel", { list = true }).stops do

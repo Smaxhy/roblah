@@ -50,6 +50,8 @@ Rig.run("island_wild_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 	end
 	for _, w in t.who do
 		t.walk(w)
+		-- (what Captain Holloway asks of a first visit has a test of its own: island_first_check)
+		w.life.flags["first_" .. ID] = true
 	end
 
 	print("1. the way there")
