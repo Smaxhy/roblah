@@ -585,6 +585,39 @@ local function overlay(h)
 	gui.Parent = h.gui
 	return gui
 end
+-- what a Gate gave (as server/HunterLive/ClearHaul counts it), with a very long name and a big number
+States.HAUL = {
+	money = 12450, crystals = 1284, xpFrom = 4100, xpTo = 9300, items = { "w_frostwall_3" },
+	list = {
+		{ kind = "weapon", id = "w_frostwall_3", name = "Frostwall Pavise of the Last Winter Watch", rank = 4, n = 1 },
+		{ kind = "core", name = "C-rank core", rank = 3, n = 2 },
+		{ kind = "part", name = "Enchant lens", rank = 2, n = 3 },
+	},
+}
+-- a page of HUNTER WORK (client/WorkBoards) with what the server would have said
+-- a big moment (UI/Moments: "YOUR CLASS") has the screen: what comes next waits for its end, as in play
+function States.still(h)
+	for _ = 1, 40 do
+		if not h.has("MomentStage") then
+			return
+		end
+		h.wait(0.3)
+	end
+end
+function States.work(h, tab: string, answer: any)
+	States.still(h)
+	local WB = h.require(h.clientRoot.WorkBoards)
+	overlay(h)
+	answer.ok = true
+	WB.open(function()
+		return answer
+	end, tab)
+	h.wait(0.8)
+end
+function States.workOff(h)
+	h.press("Close")
+	h.wait(0.3)
+end
 States.overlay = overlay
 
 -- (the Guild Quarter's six guilds, as the war screen gets them)
@@ -1590,6 +1623,7 @@ local STATES = {
 				return h.has("TutorialCard")
 			end, 30, "the tour didn't start")
 			h.wait(0.8)
+			h.assert(not h.has("Alert"), "a notice lies over the tour")
 		end,
 	},
 	{
@@ -2119,6 +2153,7 @@ local STATES = {
 			hunterLife(h, "hunter_c", "fighter")
 			h.wait(0.5)
 			h.quiet()
+			States.still(h)
 		end,
 	},
 	{
@@ -2495,7 +2530,7 @@ local STATES = {
 			layer.DisplayOrder = 40
 			layer.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 			layer.Parent = h.gui
-			h.ui("LadderPanel").open(layer, { call = function() end, view = {
+			h.ui("LadderPanel").open(layer, { call = function() end, onTree = function() end, view = {
 				beast = { name = "Saber Cat", great = false, first = "Saber Cat", greatName = "Crested Tiger", level = 250 },
 				class = "fighter", title = "Blade Master", tier = 1, stored = 1, cap = 2, next = 2, nextMark = "SS+", total = 24, missing = 15, needLevel = 250, level = 118, licensed = true, why = "Learn every skill of your subclass first.",
 				capWhy = "An A-rank Hunter can take two. Rank up for the third.", sub = "blademaster", subName = "Blade Master", titles = { "Blade Master", "Sword Saint", "Monarch of the Edge" },
@@ -4219,11 +4254,25 @@ local STATES = {
 	},
 	{
 		name = "endings",
-		note = "Hunter News, the ENDINGS tab: fates found and hints.",
+		note = "Hunter News, the ENDINGS tab: three found (one of them twice), and how to get to the others.",
 		pack = "BitLeveling",
 		run = function(h)
+			local data = h.session().profile.Data
+			States.fatesBefore = data.fates
+			local some, n = {}, 0
+			for _, f in h.require(h.sharedRoot.Engine.HunterWorld).fatesOf(h.S.sim.pack) do
+				if f.canon ~= false and n < 3 then
+					n += 1
+					some[f.id] = if n == 1 then 2 else 1
+				end
+			end
+			data.fates = some
 			h.assert(h.pressText("ENDINGS"), "no ENDINGS tab")
 			h.wait(0.6)
+			h.assert(h.has("Endings1") and h.has("Endings2"), "no cards of endings")
+		end,
+		after = function(h)
+			h.session().profile.Data.fates = States.fatesBefore
 		end,
 	},
 	{
@@ -5198,12 +5247,12 @@ local STATES = {
 	},
 	{
 		name = "places-auction",
-		note = "MY PLACES, AUCTION: the Association's grand auction, this year's relic at its hammer price.",
+		note = "MY PLACES, AUCTION: the Association's grand auction, this year's relic and its gear, each with its picture and its price.",
 		pack = "BitLeveling",
 		run = function(h)
 			h.assert(h.press("Tab_auction"), "no AUCTION tab")
 			h.wait(0.5)
-			h.assert(h.findText("THIS YEAR'S RELIC") ~= nil, "no auction")
+			h.assert(h.findText("THIS YEAR'S RELIC") ~= nil and h.has("Lot"), "no auction")
 		end,
 		after = function(h)
 			pcall(function()
@@ -5364,6 +5413,20 @@ local STATES = {
 			h.wait(0.5)
 			h.assert(h.press("Tab_side"), "no SIDE tab")
 			h.wait(0.5)
+		end,
+	},
+	{
+		name = "journal-claim-all",
+		note = "The Journal, SIDE: CLAIM ALL pressed, what all of them gave together.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.assert(h.press("ClaimAll"), "no CLAIM ALL")
+			h.wait(1)
+			h.assert(h.has("ClaimMoment"), "no claim moment")
+		end,
+		after = function(h)
+			h.press("Continue")
+			h.wait(0.4)
 		end,
 	},
 	{
@@ -5656,7 +5719,7 @@ local STATES = {
 			layer.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 			layer.Parent = h.gui
 			h.ui("LadderPanel").open(layer, { call = function() end, view = {
-				class = "fighter", title = "Fighter", tier = 3, stored = 3, cap = 3, level = 180, licensed = true, max = 3,
+				class = "fighter", title = "Monarch of the Edge", tier = 3, stored = 3, cap = 3, level = 480, licensed = true, max = 3, sub = "blademaster", subName = "Blade Master", titles = { "Blade Master", "Sword Saint", "Monarch of the Edge" },
 				subclass = { id = "blade_master", name = "Blademaster", blurb = "Swords, and the air they leave behind." }, subs = {},
 				crownOutfit = { id = "blade_master", name = "Edge Monarch", on = true },
 				path = "blade_master", paths = { { id = "blade_master", name = "Edge Monarch", ultimate = "Nine Edge Heaven" }, { id = "iron_breaker", name = "Anvil Monarch", ultimate = "The Last Hammer" }, { id = "wildheart", name = "Wild Monarch", ultimate = "The Whole Pack" } },
@@ -5981,6 +6044,154 @@ local STATES = {
 			h.assert(h.findText("Guild level 2") ~= nil and h.findText("26 more deeds") ~= nil, "it doesn't say how far the guild is")
 		end,
 	},
+	-- HUNTER WORK (client/WorkBoards), its five pages, with the longest reasons, big numbers and long
+	-- names; and the walked city's two battles (client/WarDesk, client/CrownFront) with nobody in them
+	{
+		name = "work-jobs",
+		note = "HUNTER WORK, the jobs: three you can take, two that need a license, the exams, the sponsors, a Hunter for hire.",
+		pack = "BitLeveling",
+		after = States.workOff,
+		run = function(h)
+			local need = "Needs the Field License."
+			States.work(h, "JOBS", { workBoard = {
+				licence = "Hunter License", tier = "Unknown", rep = 12, nextAt = 30, nextName = "Known", refresh = 130,
+				missions = {
+					{ id = "a", kind = "bounty", rank = 1, name = "Bounty", line = "Put down 6 monsters of E-rank or stronger.", pay = 3, rep = 7 },
+					{ id = "b", kind = "inspection", rank = 1, name = "Gate inspection", line = "Go to an open Gate and read it for the Association.", pay = 2, rep = 6 },
+					{ id = "c", kind = "collection", rank = 1, name = "Collection crew", line = "Pick up 6 mana crystals for the collection team.", pay = 2, rep = 6, locked = true, why = need },
+					{ id = "d", kind = "escort", rank = 6, name = "Escort", line = "Walk a collection crew to the place marked. Stay close and keep them safe.", pay = 1250000, rep = 1150, locked = true, why = "Needs the Master License, and ten Gates cleared this year." },
+					{ id = "e", kind = "mining", rank = 2, name = "Mining run", line = "Mine 4 crystal veins at the place marked. Something guards them.", pay = 7, rep = 10, done = true },
+				},
+				exams = {
+					{ id = 1, name = "Field License", line = "Lets you take escort and mining jobs.", fee = 2, rep = 20, ok = true },
+					{ id = 2, name = "Senior License", line = "Lets you take contracts and lead a hired Hunter.", fee = 8, rep = 90, why = "You need 90 reputation." },
+					{ id = 3, name = "Master License", line = "Top pay on every job, and first pick in a Big Hunt.", fee = 30, rep = 300, why = "You need 300 reputation." },
+				},
+				sponsors = {
+					{ id = "brightcup", name = "Brightcup Tea", line = "Free travel inside your country.", stipend = 10, ok = true },
+					{ id = "ironlace", name = "Ironlace Boots", line = "One more Forge crystal from every crystal you pick up.", stipend = 15, why = "When you are respected" },
+				},
+				hire = { cost = 12, ok = true },
+			} })
+			h.assert(h.findText("Take it") ~= nil and h.findText("Hire a Hunter") ~= nil, "no jobs on the board")
+		end,
+	},
+	{
+		name = "work-hunt",
+		note = "HUNTER WORK, the Big Hunt while people sign up: when it starts, who comes, its Gates, the ranking.",
+		pack = "BitLeveling",
+		after = States.workOff,
+		run = function(h)
+			States.work(h, "HUNT", { hunt = { posted = true, state = "posted", rank = 4, startsIn = 95, signed = 11, mine = true, line = "Three B-rank Gates open at once, all over the city.", loot = "The best three get a weapon.",
+				squads = { { name = "Blue Lantern Rescue Company", rank = 4, n = 6 }, { name = "Amber Falcons", rank = 3, n = 5 } },
+				gates = { { label = "Gate at the Grand Bridge" }, { label = "Gate at Harbor Yards", cleared = true, by = "Amber Falcons" } },
+				ranking = { { place = 1, name = "Christopherson_TheThird", pts = 1204500 }, { place = 2, name = "You", pts = 88, me = true }, { place = 3, name = "Amber Falcons", pts = 1, squad = true } } } })
+			h.assert(h.findText("The Big Hunt") ~= nil, "no hunt on the board")
+		end,
+	},
+	{
+		name = "work-hunt-none",
+		note = "HUNTER WORK, no Big Hunt right now: what one is, in three pictures.",
+		pack = "BitLeveling",
+		after = States.workOff,
+		run = function(h)
+			States.work(h, "HUNT", { hunt = { nextIn = 1500 } })
+			h.assert(h.has("Later"), "an empty Big Hunt page has no pictures")
+		end,
+	},
+	{
+		name = "work-travel",
+		note = "HUNTER WORK, travel: where you can go first, then what isn't open, a card a country.",
+		pack = "BitLeveling",
+		after = States.workOff,
+		run = function(h)
+			local cities = {}
+			for _, c in { { "Japan", "Tokyo", "place", 12 }, { "Japan", "Osaka" }, { "South Korea", "Seoul", "here" }, { "South Korea", "Busan", "local", 0 }, { "At sea", "Saltwind", "closed", 0, true }, { "Brazil", "Rio de Janeiro" }, { "Brazil", "Sao Paulo" }, { "Canada", "Montreal" }, { "Canada", "Toronto" }, { "Canada", "Vancouver" }, { "United States", "New York" }, { "United States", "Los Angeles" } } do
+				table.insert(cities, { id = string.lower(c[2]), name = c[2], countryName = c[1], country = c[1], mode = c[3] or "closed", fare = c[4] or 5, line = if c[5] then "The boats sail again in spring." else "", special = c[5] })
+			end
+			States.work(h, "TRAVEL", { travel = { where = "Seoul", wait = 0, cities = cities } })
+			h.assert(h.findText("Where you can go") ~= nil or h.findText("WHERE YOU CAN GO") ~= nil, "it doesn't say where you can go")
+		end,
+	},
+	{
+		name = "work-friends-none",
+		note = "HUNTER WORK, friends, with nobody playing: what goes there, and a way to ask somebody.",
+		pack = "BitLeveling",
+		after = States.workOff,
+		run = function(h)
+			States.work(h, "FRIENDS", { friends = {} })
+			h.assert(h.has("Later"), "an empty friends page has no pictures")
+		end,
+	},
+	{
+		name = "work-crystals",
+		note = "HUNTER WORK, crystals: how many you have, where they come from, what they are for.",
+		pack = "BitLeveling",
+		after = States.workOff,
+		run = function(h)
+			local W = h.require(h.sharedRoot.Games.BitLeveling.HunterWork)
+			States.work(h, "CRYSTALS", { workBoard = { crystals = 1284, crystalHelp = W.CRYSTALS.lines } })
+			h.assert(h.findText("Show me the Forge") ~= nil, "no way to the Forge")
+		end,
+	},
+	{
+		name = "street-war",
+		note = "STREET WAR (client/WarDesk): its four chapters, one won, none running.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.require(h.clientRoot.WarDesk).open(overlay(h), function()
+				return { ok = true, rows = {
+					{ name = "The Late Train", summary = "The last passenger gives you a ticket punched tomorrow. Your brother got off at the bridge.", done = true },
+					{ name = "Every Radio on the Bridge", summary = "Every radio on the bridge plays your brother saying run. The last word is missing. Restore three relays to hear it." },
+					{ name = "Dead Badges", summary = "The rescue team at HQ wears your guild colors. Their badges belong to dead Hunters. Stop the three couriers." },
+					{ name = "The School Bell", summary = "Each time the school bell rings, a building disappears. Your brother is holding the gate shut from the other side." },
+				} }
+			end, function() end)
+			h.wait(0.6)
+			h.assert(h.has("Chapter_4") and h.findText("Start battle") ~= nil, "the chapters aren't there")
+		end,
+	},
+	{
+		name = "old-crowns",
+		note = "DEFEND THE CITY (client/CrownFront) while nobody attacks: how you win, one button.",
+		pack = "BitLeveling",
+		after = States.workOff,
+		run = function(h)
+			h.require(h.clientRoot.CrownFront).on(overlay(h), h.service("Workspace"), function()
+				return { ok = true }
+			end, function() end, function() end, { open = true })
+			h.wait(0.6)
+			h.assert(h.findText("Call the invasion") ~= nil, "no way to call it")
+		end,
+	},
+	{
+		name = "gate-got",
+		note = "WHAT YOU GOT (client/UI/GateCard), the one card outside a Gate: the money, the crystals, every thing by its picture.",
+		pack = "BitLeveling",
+		run = function(h)
+			States.still(h)
+			h.require(h.clientRoot.UI.GateCard).draw({ id = "shot", how = "cleared", title = "The Night Carnival under Teheran Station", rank = 4, seconds = 754, kills = 128, haul = States.HAUL }, function() end, {})
+			h.wait(1)
+			h.assert(h.findText("WHAT YOU GOT") ~= nil, "no card outside the Gate")
+		end,
+		after = function(h)
+			local gui = h.realPlayerGui:FindFirstChild("GateCard")
+			if gui then
+				gui:Destroy()
+			end
+		end,
+	},
+	{
+		name = "goals",
+		note = "GOALS: the part of life you are in, your ambitions, your cases, the feats and how close each is.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.closeSheets()
+			h.ui("Goals").open(h.ctx, overlay(h))
+			h.wait(0.6)
+			h.assert(h.has("Sheet"), "Goals didn't open")
+		end,
+	},
 	{
 		name = "guild-houses",
 		note = "HOME AND GUILD at the guild houses: the hall, the lodge, the tower, and the corner shop across the court.",
@@ -5999,6 +6210,12 @@ local STATES = {
 		name = "guild-list",
 		note = "HOME AND GUILD, the guilds of this server for a Hunter who has none.",
 		pack = "BitLeveling",
+		after = function(h)
+			local w = h.realPlayerGui:FindFirstChild("Residences", true)
+			if w then
+				w:Destroy()
+			end
+		end,
 		run = function(h)
 			local gui = overlay(h)
 			local L = h.require(h.sharedRoot.Hunter.GuildLogo)
@@ -6565,7 +6782,7 @@ local STATES = {
 				return { ok = true, text = "It took two hours. Asha knows every short cut in the city. Nobody would learn that many who didn't have to." }
 			end
 			local talk = {
-				key = "main:ms_bus_2", name = "Asha", title = "The Stop At Hill Road",
+				key = "main:ms_bus_2", name = "Asha", title = "The Stop At Hill Road", face = { look = h.require(h.sharedRoot.Hunter.Looks).forPerson("street:asha", nil, { civilian = true, mixed = true }), age = 16 },
 				text = "Asha walks everywhere. 'The last bus came. We put our hands out. Somebody at the front said FULL, and it drove off. I could see in.' She holds up four fingers. 'I could count, you know. I was six.'",
 				choices = { { i = 1, label = "Walk home with Asha", hint = "Somebody will remember this" }, { i = 2, label = "Get on the bus. You've gone cold." } },
 			}
@@ -6602,7 +6819,7 @@ local STATES = {
 			T.show(overlay(h), function()
 				return { ok = true, text = "You say you're not hungry. There's a plate in front of you before you've finished saying it. You'll go in full." }
 			end, function() end, {
-				key = "home:4:1", name = "Mom, Minseo", title = "At home",
+				key = "home:4:1", name = "Mom, Minseo", title = "At home", face = { appearance = { person = { person = "home:minseo", civilian = true }, age = 47, form = "human" } },
 				text = "'Show me both hands.' You show her both hands. She counts the fingers anyway. 'It was in the paper,' she says. 'It didn't say your name. I rang everybody.' You're closer.",
 				choices = { { i = 1, label = "Eat with Mom", hint = "Your next Gate: blows hurt 4% less, healing does 5% more", go = true }, { i = 2, label = "Tell Mom how it really was", hint = "Closer, and it weighs less" }, { i = 3, label = "Just sit for a while" } },
 			})
@@ -6886,6 +7103,10 @@ local STATES = {
 		pack = "BitLeveling",
 		run = function(h)
 			titleOf(h, nil, "new")
+			-- (the hardest one stands whole above the button: on a phone its line was cut in two)
+			local last, go = h.find("World_extreme"), h.find("Go")
+			h.assert(last and go, "no difficulties on the page of a new life")
+			h.assert(last.AbsolutePosition.Y + last.AbsoluteSize.Y <= go.AbsolutePosition.Y + 1, "the last difficulty is cut by CREATE MY CHARACTER")
 		end,
 		after = States.titleOff,
 	},

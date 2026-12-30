@@ -98,25 +98,51 @@ local function flat(v: Vector3?): Vector3?
 	local f = Vector3.new(v.X, 0, v.Z)
 	return if f.Magnitude > 1e-3 then f.Unit else nil
 end
-local function cast(from: Vector3, dir: Vector3, ignore: { Instance }?): number?
+-- (tests lay their own world here)
+function PlayerCamera.ray(from: Vector3, dir: Vector3, ignore: { Instance }): any?
+	local p = RaycastParams.new()
+	p.FilterType = Enum.RaycastFilterType.Exclude
+	p.FilterDescendantsInstances = ignore
+	pcall(function()
+		p.RespectCanCollide = true
+	end)
+	return Workspace:Raycast(from, dir, p)
+end
+-- WHAT STOPS THE CAMERA: walls. Never a body: a boss's own box is see-through and as wide as a room, and beside it the
+-- camera jumped to the back of your head. Nor (seen) what is see-through itself, as with Roblox's own camera.
+local function bodyOf(part: any): Instance?
+	local m = part:FindFirstAncestorOfClass("Model")
+	while m do
+		if m:FindFirstChildOfClass("Humanoid") or m:FindFirstChildOfClass("AnimationController") then
+			return m
+		end
+		m = m:FindFirstAncestorOfClass("Model")
+	end
+	return nil
+end
+local function cast(from: Vector3, dir: Vector3, ignore: { Instance }?, seen: boolean?): number?
 	if opts.cast then
 		local ok, d = pcall(opts.cast, from, dir)
 		return if ok and type(d) == "number" then d else nil
 	end
-	local ok, hit = pcall(function()
-		local p = RaycastParams.new()
-		p.FilterType = Enum.RaycastFilterType.Exclude
-		p.FilterDescendantsInstances = ignore or {}
-		pcall(function()
-			p.RespectCanCollide = true
+	local list = ignore or {}
+	for _ = 1, 6 do
+		local ok, hit = pcall(PlayerCamera.ray, from, dir, list)
+		if not (ok and hit) then
+			return nil
+		end
+		local okB, past = pcall(function()
+			local part = hit.Instance
+			return bodyOf(part) or (if seen and part.Transparency >= 0.25 then part else nil)
 		end)
-		return Workspace:Raycast(from, dir, p)
-	end)
-	if ok and hit then
-		return (hit.Position - from).Magnitude
+		if not (okB and past) then
+			return (hit.Position - from).Magnitude
+		end
+		table.insert(list, past)
 	end
 	return nil
 end
+PlayerCamera.cast = cast
 local function ignoreList(): { Instance }
 	local list = {}
 	pcall(function()
@@ -220,7 +246,9 @@ function PlayerCamera.pre()
 	if c and st.wrote and st.base then
 		local now = c.CFrame
 		local w = st.wrote
-		if (now.Position - w.Position).Magnitude < 1e-3 and now.LookVector:Dot(w.LookVector) > 0.99999 then
+		-- (a Gate is some 7,000 studs from the middle of the world, where a place is only true to about 0.001: looser than
+		-- that, or in a shaking fight the lean stays on and adds up until the camera lies on the floor)
+		if (now.Position - w.Position).Magnitude < 0.04 and now.LookVector:Dot(w.LookVector) > 0.9999 then
 			c.CFrame = st.base
 		end
 	end
@@ -379,7 +407,7 @@ function PlayerCamera.post(dt: number)
 	want = want + lag
     local d = want.Position - focus
 	if d.Magnitude > 0.5 then
-		local hit = cast(focus, d, ignoreList())
+		local hit = cast(focus, d, ignoreList(), true)
 		if hit and hit < d.Magnitude then
 			local pos = focus + d.Unit * math.max(0.5, hit - 0.7)
 			want = want - want.Position + pos

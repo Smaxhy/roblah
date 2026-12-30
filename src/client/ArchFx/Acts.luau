@@ -22,7 +22,7 @@ local STORM = { rgb(74, 46, 24), rgb(132, 84, 42), rgb(202, 142, 74), rgb(250, 2
 local HOT = { rgb(255, 244, 178), rgb(255, 200, 70), rgb(255, 122, 26), rgb(222, 46, 16) }
 local PINK = { rgb(255, 140, 184), rgb(255, 186, 210), rgb(255, 224, 232) }
 local FROST = { rgb(116, 188, 236), rgb(176, 224, 250), rgb(240, 251, 255) }
-local STONE = { rgb(82, 74, 100), rgb(158, 148, 182) }
+local STONE = { rgb(64, 62, 72), rgb(126, 122, 138) } -- (gray stone: in a red or violet light a purple one was a wall of pink)
 
 function Acts.new(X: any): any
 	local kit, KIND, GLOW, low = X.kit, X.KIND, X.GLOW, X.low
@@ -36,22 +36,22 @@ function Acts.new(X: any): any
 	local foam = X.pile({ mesh = "billow1", n = 360, mat = "Snow", cast = false })
 	local smoke = X.pile({ mesh = "billow1", n = 130, mat = "Slate", cast = false })
 	local splint = X.pile({ mesh = "shard", n = 170, mat = "Glass", color = rgb(206, 238, 255), clear = 0.06, shine = 0.4, cast = false })
-	local spear = X.pile({ mesh = "spear", n = 110, mat = "Ice", color = rgb(176, 220, 246), shine = 0.4 })
+	local spear = X.pile({ mesh = "spear", firm = true, n = 110, mat = "Ice", color = rgb(176, 220, 246), shine = 0.4 })
 	local jet = X.pile({ mesh = "ripple", n = 80, mat = "Glass", color = rgb(110, 206, 226), clear = 0.12, cast = false })
-	local column = X.pile({ mesh = "column", n = 170, mat = "Basalt", color = STONE[1] })
-	local rock = X.pile({ mesh = "rock1", n = 30, mat = "Slate", color = rgb(74, 69, 86) })
-	local vein = X.pile({ mesh = "rockVein1", n = 30, mat = "Neon", color = GLOW.stone, cast = false })
+	local column = X.pile({ mesh = "column", firm = true, n = 170, mat = "Basalt", color = STONE[1] })
+	local rock = X.pile({ mesh = "rock1", firm = true, n = 30, mat = "Slate", color = rgb(74, 69, 86) })
+	local vein = X.pile({ mesh = "rockVein1", firm = true, n = 30, mat = "Neon", color = GLOW.stone, cast = false })
 	local rubble = X.pile({ mesh = "pebble", n = 130, mat = "Slate", color = rgb(92, 86, 106), cast = false })
-	local cone = X.pile({ mesh = "cone", n = 3, mat = "Basalt", color = rgb(98, 78, 78), fixed = true })
-	local lava = X.pile({ mesh = "coneLava", n = 3, mat = "Neon", color = rgb(255, 122, 28), cast = false, fixed = true })
+	local cone = X.pile({ mesh = "cone", firm = true, n = 3, mat = "Basalt", color = rgb(98, 78, 78), fixed = true })
+	local lava = X.pile({ mesh = "coneLava", firm = true, n = 3, mat = "Neon", color = rgb(255, 122, 28), cast = false, fixed = true })
 	local head = X.pile({ mesh = "drop", n = 40, mat = "Neon", cast = false })
 	local flames = X.pile({ mesh = "flame", n = 230, mat = "Neon", cast = false })
 	local petal = X.pile({ mesh = "petal", n = 390, mat = "SmoothPlastic", cast = false })
-	local trunk = X.pile({ mesh = "trunk", n = 4, mat = "Wood", color = rgb(92, 62, 52), fixed = true })
-	local limb = X.pile({ mesh = "limb", n = 20, mat = "Wood", color = rgb(92, 62, 52), fixed = true })
+	local trunk = X.pile({ mesh = "trunk", firm = true, n = 4, mat = "Wood", color = rgb(92, 62, 52), fixed = true })
+	local limb = X.pile({ mesh = "limb", firm = true, n = 20, mat = "Wood", color = rgb(92, 62, 52), fixed = true })
 	local bloom = X.pile({ mesh = "blossom", n = 110, mat = "SmoothPlastic", color = PINK[2], cast = false })
-	local tuft = X.pile({ mesh = "tuft", n = 70, mat = "Grass", color = rgb(98, 168, 62), cast = false })
-	local hoop = X.pile({ mesh = "hoop", n = 70, mat = "Neon", cast = false, fixed = true })
+	local tuft = X.pile({ mesh = "tuft", free = true, n = 70, mat = "Grass", color = rgb(98, 168, 62), cast = false })
+	local hoop = X.pile({ mesh = "hoop", free = true, n = 70, mat = "Neon", cast = false, fixed = true })
 	local puff = X.pile({ mesh = "billow1", n = 130, mat = "SmoothPlastic", cast = false })
 	-- (the ground of the six lands)
 	local soil = {}
@@ -59,7 +59,7 @@ function Acts.new(X: any): any
 		sand = { mat = "Sand", c = rgb(226, 178, 108) }, water = { mat = "Glass", c = rgb(26, 118, 150), clear = 0.12 }, ice = { mat = "Snow", c = rgb(214, 232, 248) },
 		fire = { mat = "Basalt", c = rgb(56, 40, 40) }, leaf = { mat = "Grass", c = rgb(84, 146, 58) }, stone = { mat = "Slate", c = rgb(82, 77, 96) },
 	} do
-		soil[kind] = X.pile({ mesh = "dune", n = 15, mat = d.mat, color = d.c, clear = d.clear or 0, cast = false, fixed = true })
+		soil[kind] = X.pile({ mesh = "dune", free = true, n = 15, mat = d.mat, color = d.c, clear = d.clear or 0, cast = false, fixed = true })
 	end
 	X.hoop, X.flames, X.petal, X.splint, X.puff = hoop, flames, petal, splint, puff
 
@@ -88,6 +88,7 @@ function Acts.new(X: any): any
 	dust("cinder", { tex = "star", colors = { rgb(255, 226, 150), rgb(255, 110, 30) }, size = { { 0, 0.9 }, { 1, 0.1 } }, clear = { { 0, 0 }, { 0.7, 0.2 }, { 1, 1 } }, life = { 0.6, 1.4 }, speed = { 6, 26 }, spread = { 80, 80 }, accel = V(0, -10, 0), emission = 1 })
 	dust("breeze", { tex = "glow", color = rgb(255, 198, 216), size = { { 0, 0.5 }, { 1, 0.2 } }, clear = { { 0, 0.3 }, { 0.7, 0.35 }, { 1, 1 } }, life = { 0.8, 1.6 }, speed = { 3, 12 }, spread = { 90, 90 }, accel = V(2, -3, 0), emission = 0.5 })
 	dust("grit", { tex = "smoke", color = rgb(146, 138, 160), size = { { 0, 2 }, { 0.4, 5 }, { 1, 8 } }, clear = { { 0, 0.55 }, { 0.5, 0.72 }, { 1, 1 } }, life = { 0.5, 1.1 }, speed = { 6, 20 }, spread = { 80, 80 }, accel = V(0, 2, 0) })
+	dust("ash", { tex = "smoke", colors = { rgb(150, 66, 34), rgb(52, 44, 48), rgb(38, 34, 38) }, size = { { 0, 3 }, { 0.4, 7 }, { 1, 11 } }, clear = { { 0, 0.35 }, { 0.5, 0.5 }, { 1, 1 } }, life = { 0.9, 1.6 }, speed = { 12, 24 }, spread = { 22, 22 }, spin = { -50, 50 }, accel = V(0, 3, 0) })
 	local function breathe(name: string, at: any, box: Vector3, rate: number)
 		local e = air[name]
 		if rate >= e.want then
@@ -207,7 +208,7 @@ function Acts.new(X: any): any
 		local far = (q.to - q.at).Magnitude
 		local out = q.dir
 		local side = V(out.Z, 0, -out.X)
-		local cols = if low then 3 else 5
+		local cols = if low then 3 elseif q.squat and X.n > 0.9 then 7 else 5 -- (a medium device has 106 pillars in all)
 		local pitch = w * 2 / cols
 		local rows = min(floor(far / pitch * 1.05), if low then 9 else 14)
 		for i = 1, rows do
@@ -217,13 +218,13 @@ function Acts.new(X: any): any
 				local t0 = T * (v - 0.04 * h(id, 1)) + 0.02 * abs(j - (cols + 1) / 2)
 				local b = a - t0
 				if b > 0 then
-					local tall = (w * 0.5 + w * 1.25 * v) * (0.45 + 0.8 * h(id, 2)) * (1 - 0.22 * abs(j - (cols + 1) / 2) / cols * 2)
+					local tall = (w * 0.5 + w * 1.25 * v) * (0.45 + 0.8 * h(id, 2)) * (1 - 0.22 * abs(j - (cols + 1) / 2) / cols * 2) * (q.squat or 1)
 					local g = F.settle(b / 0.34, 0.9, 4.4)
 					local sink = E.into((a - T - stay - 0.3 * h(id, 3)) / 0.6)
 					if sink < 1 then
 						local off = (j - (cols + 1) / 2 + 0.5 * (i % 2) - 0.25) * pitch
 						local p = q.at + out * (far * (v - 0.5 / rows)) + side * off
-						column.add(CF(p + V(0, (g - 1 - sink) * (tall + 1.5), 0)) * CFrame.Angles(0.05 * hs(id, 5), 0, 0.05 * hs(id, 6)), V(pitch * 1.02, tall, pitch * 1.02), F.mix(F.mix(STONE[1], STONE[2], h(id, 4)), GLOW.stone, 0.75 * clamp(1 - b / 0.55, 0, 1)), 0)
+						column.add(CF(p + V(0, (g - 1 - sink) * (tall + 1.5), 0)) * CFrame.Angles(0.05 * hs(id, 5), 0, 0.05 * hs(id, 6)), V(pitch * 1.02, tall, pitch * 1.02), F.mix(F.mix(STONE[1], STONE[2], h(id, 4)), GLOW.stone, 0.4 * clamp(1 - b / 0.4, 0, 1)), 0)
 						-- (a cap of light on its head while it is new)
 						local cap = clamp(1 - (b - 0.12) / 0.7, 0, 1)
 						if cap > 0 and (i + j) % 2 == 0 then
@@ -495,20 +496,24 @@ function Acts.new(X: any): any
 			breathe("cinder", CF(top + V(0, 2, 0)), V(R * 0.6, 3, R * 0.6), 60 * on)
 			shine(top + V(0, 4, 0), rgb(255, 130, 50), 4 * on, R * 3)
 		end
-		-- (smoke: black above, lit from below)
-		local n = many(44)
+		-- (smoke: black, lit from below. Real smoke carries it up; only right over the crater there are a few dark rolls
+		-- of it, small: big ones hung in the hall like brown boulders)
+		if on > 0 then
+			breathe("ash", CF(top + V(0, R * 0.25, 0)), V(R * 0.5, 2, R * 0.5), 46 * on)
+		end
+		local n = many(26)
 		for i = 1, n do
-			local span = 1.5
+			local span = 0.9
 			local b = a - 0.3 - i / n * span
 			if b > 0 and a - (b % span) < T then
 				b %= span
-				local y = 26 * b - 4 * b * b
-				local s = R * (0.2 + 0.42 * b) * (0.7 + 0.6 * h(i, 51))
+				local y = (15 * b - 3 * b * b) * R / 16
+				local s = R * (0.12 + 0.2 * b) * (0.7 + 0.6 * h(i, 51))
 				local w = h(i, 52) * TAU + b
-				local r = R * (0.06 + 0.32 * b) * h(i, 53)
-				local glow = clamp(1.05 - y / 16, 0, 1) ^ 1.3
+				local r = R * (0.06 + 0.2 * b) * h(i, 53)
+				local glow = clamp(1 - y / (R * 0.3), 0, 1) ^ 2
 				local fade = if a > T then (a - T) / 0.75 else 0
-				smoke.add(CF(V(p.X, q.at.Y + S * 0.95, p.Z) + V(cos(w) * r, y, sin(w) * r)) * CFrame.Angles(b * 1.4 + i, b, i), V(s * 1.1, s, s), F.mix(F.mix(rgb(34, 28, 32), rgb(96, 78, 84), clamp(y / 34, 0, 1)), rgb(255, 106, 34), glow * 0.85), clamp(0.05 + (b / span) ^ 2 * 0.9 + fade, 0, 1))
+				smoke.add(CF(V(p.X, q.at.Y + S * 0.95, p.Z) + V(cos(w) * r, y, sin(w) * r)) * CFrame.Angles(b * 1.4 + i, b, i), V(s * 1.1, s, s), F.mix(rgb(30, 26, 30), rgb(255, 98, 30), glow * 0.8), clamp(0.05 + (b / span) ^ 1.5 * 0.95 + fade, 0, 1))
 			end
 		end
 		-- fountain: gouts of it on short arcs
@@ -911,7 +916,7 @@ function Acts.new(X: any): any
 			X.play("tree", { at = q.at + o * R * 0.55, R = R * 0.3, time = 0.75 })
 			X.later(0.34, "bloom", { at = q.at, R = R * 0.72 })
 		else
-			X.play("keys", { at = from, to = to, dir = -o, R = R * 0.24, time = 0.3, stay = 0.5 })
+			X.play("keys", { at = from, to = to, dir = -o, R = R * 0.22, time = 0.3, stay = 0.5, squat = 0.5 }) -- (squat: across the whole ring they were walls as high as a house)
 		end
 		return false
 	end

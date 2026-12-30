@@ -31,6 +31,9 @@ local serde = require("@lune/serde")
 local Loader = require("../../tests/loader")
 
 local Rig = {}
+-- (tools/ingame: more changes to the harness as it loads, { from, to }, and what they call, as __rig.<name>)
+Rig.more = {} :: { { string } }
+Rig.given = {} :: { [string]: any }
 Rig.remoteWarnings = {} :: { string }
 local warned = {}
 
@@ -208,6 +211,9 @@ local function loadHarness()
 	)
 	-- a BindableFunction's OnInvoke (the Studio plugin's hook, made in Studio) is kept like a remote's
 	patch('	if key == "OnServerInvoke" then\n', '	if key == "OnInvoke" then callbacks[p] = value return end\n	if key == "OnServerInvoke" then\n')
+	for _, p in Rig.more do
+		patch(p[1], p[2], p[3])
+	end
 	local env = {
 		__rig = { Loader = Loader, byInstance = byInstance, fresh = fresh, mixed = function(path: string)
 			local generic = string.gsub(path, "%.%d+", ".*")
@@ -220,6 +226,9 @@ local function loadHarness()
 			return require(path)
 		end,
 	}
+	for k, v in Rig.given do
+		env.__rig[k] = v
+	end
 	local chunk = luau.load(src, { debugName = "tests/harness.luau (via tools/ui/rig)", environment = env })
 	Harness = chunk()
 	return Harness
@@ -303,7 +312,9 @@ function Rig.boot(device: any, opts: any?)
 		local okN, Npcs = pcall(Loader.require, h.serverRoot.HunterLive.Npcs)
 		if okN and type(Npcs) == "table" then
 			Npcs.stepCivilians = function() end
-			Npcs.stepMonsters = function() end
+			if not opts.monsters then -- (tools/ingame moves bodies itself)
+				Npcs.stepMonsters = function() end
+			end
 		end
 	end
 	-- the server's own state (sessions, sim, handlers...) is handed to the live city as it installs:

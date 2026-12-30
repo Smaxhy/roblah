@@ -2304,6 +2304,10 @@ The owner: "improve the modes right now z modes look bery mediocre".
 - **A place of its own** with nothing but the two films: `rojo build games/Films.project.json -o Films.rbxl`
   (G six wings, V volcano, 1 2 3 the detail, X stop).
 - Pictures and videos: `lune run tools/films/shoot -- SixWings DIR 0-18.5/2`, then `node tools/films/draw.js DIR`.
+- **Anything that carries a Hunter** (a leap, a dash, a dive) ends with `T.land(c, dest, dir)` (`Plays.luau`), never with
+  a `PivotTo` of its own: `Hunter/FoeBody.beside` finds the free place beside a big body, so nobody lands inside a boss.
+- **A test that compares with the server's times uses `env.now()`**, never `os.clock()`: that one is how long the
+  machine has been on, and a whole form was once measured with a single key because of it.
 - Tests: `tests/films_check -- sixwings|volcano --sums` (no gap, no jump, never more pieces than allowed, the
   player always in the picture), `--stage` (the real kit on a stand-in client).
 

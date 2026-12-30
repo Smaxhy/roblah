@@ -483,7 +483,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 			face(h.holder, "Face" .. i, UDim2.fromOffset((i - 1) * (h.size + 7), 0), h.size, who[i])
 		end
 		local free = math.max(0, (tonumber(res and res.limit) or 3) - #who)
-		local left = if #who > n then "+" .. (#who - n) .. " more" elseif free > 0 and n < h.most then free .. (if free == 1 then " free place" else " free places") else nil
+		local left = if #who > n then "+" .. (#who - n) .. " more" elseif free > 0 and n < h.most then free .. " free" else nil
 		if left and h.words then
 			words(h.holder, "Free", left, 12, C.sub, F.uiMedium, UDim2.fromOffset(n * (h.size + 7) + 4, 0), UDim2.new(1, -(n * (h.size + 7) + 4), 0, h.size))
 		end
@@ -548,7 +548,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 			{ "More_LEGACY", "LEGACY", "act.book", function()
 				openPage("legacy")
 			end },
-			{ "More_SETTINGS", "SETTINGS", "act.tv", on.settings },
+			{ "More_SETTINGS", "SETTINGS", "act.cog", on.settings },
 		}
 		if env.hasLife then
 			table.insert(list, 1, { "Tile_CITY", "THE CITY", "tab.city", on.walk })
@@ -914,7 +914,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 		local card = make("Frame", { Name = "Page", BackgroundTransparency = 1, Position = UDim2.fromOffset(g.colX, g.top), Size = UDim2.fromOffset(pW, E.Y - g.top - foot), ZIndex = 8 }, f)
 		Kit.cut(card, { color = C.panel, cut = 14, lineAlpha = 0.6, zIndex = 1 })
 		local TITLES = { new = "YOUR NEW LIFE", slots = "MY LIVES", spins = "SPINS", legacy = "LEGACY" }
-		local LINES = { new = "How hard, and with whom", slots = "Everybody you are living", spins = "What the next life starts with", legacy = "What stays when a life ends" }
+		local LINES = { new = "With whom, and how hard", slots = "Everybody you are living", spins = "What the next life starts with", legacy = "What stays when a life ends" }
 		-- (the head every window of the game has: its name top left, the X top right)
 		local back = Kit.closeButton(card, function()
 			closePage()
@@ -957,26 +957,29 @@ function TitleMenu.show(parent: Instance, env: any): any
 			o.zIndex = 10
 			return Kit.row(o)
 		end
-		local function sign(id: string): any
-			local plateOf = make("Frame", { Name = "Sign", BackgroundTransparency = 1, Size = UDim2.fromOffset(32, 32) })
-			local e = Emblem.make(id, 26, C.accentHi)
+		-- (a sign on a plate in its colour: the rows were bare lines of words)
+		local function sign(id: string, color: Color3?): any
+			local tint = color or C.accentHi
+			local plateOf = make("Frame", { Name = "Sign", BackgroundColor3 = C.panelLo:Lerp(tint, 0.2), BorderSizePixel = 0, Size = UDim2.fromOffset(40, 40) })
+			Kit.corner(8).Parent = plateOf
+			local e = Emblem.make(id, 24, tint:Lerp(C.text, 0.25))
 			e.AnchorPoint, e.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
 			e.Parent = plateOf
 			return plateOf
 		end
 		if pageOpen == "new" then
-			Kit.segments({ parent = list, order = 1, size = UDim2.new(1, 0, 0, 44), zIndex = 10, items = { { "solo", "On my own" }, { "together", "With friends" } }, at = if together then "together" else "solo", onPick = function(id)
+			Kit.segments({ parent = list, order = 1, size = UDim2.new(1, 0, 0, if Kit.thumb() >= 44 then 50 else 44), zIndex = 10, items = { { "solo", "On my own" }, { "together", "With friends" } }, at = if together then "together" else "solo", onPick = function(id)
 				together = id == "together"
 				draw()
 			end })
 			local diffs = env.difficulties or {}
-			if #diffs > 0 then
-				Kit.section(list, "HOW HARD", 2) -- (never a heading over nothing)
-			end
 			chosenDiff = chosenDiff or (diffs[1] and diffs[1].id)
+			local HARD = { "act.heal", "misc.fight", "thread.danger", "misc.skull" } -- (from the kindest to the worst)
 			for i, d in diffs do
 				local line = string.match(d.desc or "", "^(.-[%.!?])%s") or d.desc
-				row({ name = "World_" .. tostring(d.id), title = d.name or d.id, sub = if line and #line <= 64 then line else nil, selected = d.id == chosenDiff, order = 2 + i, onClick = function()
+				local rgb = d.color
+				local tint = if type(rgb) == "table" and #rgb == 3 then Color3.fromRGB(rgb[1], rgb[2], rgb[3]) else C.accentHi
+				row({ name = "World_" .. tostring(d.id), icon = sign(HARD[i] or "misc.fight", tint), title = d.name or d.id, sub = if line and #line <= 64 then line else nil, selected = d.id == chosenDiff, order = 2 + i, onClick = function()
 					chosenDiff = d.id
 					draw()
 				end })
@@ -996,7 +999,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 			go.Parent = card
 			focus(go)
 		elseif pageOpen == "spins" then
-			row({ name = "TalentSpin", icon = sign("act.star"), title = "Talent", sub = "What your next life is born good at. You see the odds first.", open = true, order = 1, onClick = function()
+			row({ name = "TalentSpin", icon = sign("act.star", Theme.tint.gold), title = "Talent", sub = "What your next life is born good at. You see the odds first.", open = true, order = 1, onClick = function()
 				if on.talentSpin then
 					on.talentSpin()
 				end

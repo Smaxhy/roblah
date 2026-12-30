@@ -195,14 +195,17 @@ local seat: string? = nil
 local HEAD = 72 -- (what stays free at the right of a page's top line: its X)
 -- (your life on a wide screen: the strip over the panels, beside Roblox's own buttons, is free. Under
 -- it a card would lie on NEXT GOAL)
+local strip = false -- (it lies on that strip now: its card is slimmer, or its foot lay on NEXT GOAL)
 local function rest(host: Frame): UDim2
 	local up = 0
+	strip = false
 	pcall(function()
 		local g = host:FindFirstAncestorOfClass("ScreenGui") :: any
 		if not Kit.inCity and g.AbsoluteSize.X >= 900 and not g.IgnoreGuiInset then
 			local sc = (host.Parent :: Instance):FindFirstChildOfClass("UIScale")
 			local k = if sc and sc.Scale > 0 then sc.Scale else 1
 			up = math.floor((game:GetService("GuiService"):GetGuiInset().Y + 3) / k)
+			strip = true
 		end
 	end)
 	return UDim2.fromOffset(0, -up)
@@ -298,7 +301,7 @@ local function show(o: any, done: () -> ()): any
 	end
 	local W = width()
 	local ICON = if o.gearId then 56 else 32 -- (a thing you got is shown big enough to know it)
-	local pad = Theme.space.m
+	local pad = if strip and not o.gearId and not o.actions then Theme.space.s else Theme.space.m
 	local f = new("TextButton", {
 		Name = "Alert",
 		AutoButtonColor = false,

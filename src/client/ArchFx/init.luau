@@ -226,8 +226,11 @@ local function frame(dt: number)
 		local air = inAir(w, root)
 		-- (on the ground they are kept a little smaller: you have to see past your own)
 		local size = Core.SIZE * (if air then 1.15 elseif w.me then 0.92 else 1)
+		local cam, mine = Workspace.CurrentCamera, Players.LocalPlayer and Players.LocalPlayer.Character
+		local own = mine and rootOf(mine)
 		local ok, err = pcall(function()
 			X.step(math.min(dt, 0.06), {
+				eye = cam and cam.CFrame.Position - O, look = own and own.Position + V(0, 1, 0) - O,
 				back = torso.CFrame * CF(0, 0.35, 0.55) - O, body = root.Position - O, speed = if air then v.Magnitude else flat, air = air, size = size, lit = ch:GetAttribute("ArchLit") or "000000",
 			})
 			w.kit:flush()

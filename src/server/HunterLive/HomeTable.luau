@@ -51,7 +51,7 @@ function HomeTable.install(L: any): any
 		for i, c in say.choices do
 			choices[i] = { i = i, label = c.label, hint = c.hint, go = i == 1 }
 		end
-		L.event:FireClient(p, { lifeTalk = { key = key, name = say.who, title = "At home", text = say.text, choices = choices } })
+		L.event:FireClient(p, { lifeTalk = { key = key, name = say.who, title = "At home", text = say.text, choices = choices, face = r.appearance and { appearance = r.appearance } or nil } })
 		push(p, session, nil)
 		return true
 	end

@@ -201,7 +201,7 @@ return function(T: any): any
 			local off = V(at.X - low.X, 0, at.Z - low.Z)
 			local d = if off.Magnitude > 0.5 then H.clearDistance(low, off.Unit, off.Magnitude) else 0
 			local dest = if d > 0 then low + off.Unit * d else low
-			c.ch:PivotTo(CFrame.lookAt(dest, dest + P.facing(c)))
+			T.land(c, dest, P.facing(c))
 			T.safe(c, 0.5)
 			c.all(H.monstersIn(dest, ab.radius), 0.72, dest)
 			c.say("down", { at = V(dest.X, c.floorY, dest.Z), radius = ab.radius })

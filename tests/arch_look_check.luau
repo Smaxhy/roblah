@@ -84,7 +84,10 @@ local function fresh(meshes: boolean): any
 	if TIER == "low" then
 		h.optional("Graphics").applied = "low"
 	end
-	h.camera.CFrame = h.lookAt(V(100, 20, 90), V(100, 5, 50))
+	function env.camera(from: any, to: any)
+		h.camera.CFrame = h.lookAt(from, to)
+	end
+	env.camera(V(100, 20, 90), V(100, 5, 50))
 	function env.step(dt: number)
 		h.advance(h.now() + dt)
 		env.ArchFx.frame(dt)
@@ -235,11 +238,38 @@ for _, meshes in if process.args[2] == "meshes" then { true } elseif process.arg
 	check(env.FormFx.on({ ev = "form", how = "six", player = 1, at = { 100, 3, 50 } }), "all six lit is said")
 	wait(env, 5)
 	check(#env.errors == 0 and #env.warnings == 0, "nothing breaks in it", word(env.errors) .. word(env.warnings))
+	-- the view: from the camera to the Hunter and to a foe right in front of them stands nothing solid
+	do
+		local eye, foe = V(103, 9, 66), V(100, 6, 38)
+		env.camera(eye, V(101, 6, 40))
+		local worst, what = 0, ""
+		for _, m in { "storm", "spears", "wave", "keys", "cone", "tree" } do
+			say(env, 1, m, { at = if m == "wave" or m == "keys" then { 100, 0, 50 } else { 100, 0, 38 }, to = { 100, 0, if m == "wave" or m == "keys" then 0 else 38 }, dir = { 0, 0, -1 }, radius = 16, time = 0.7, hold = 1.2, k = 1 })
+			for _ = 1, 9 do
+				wait(env, 0.2)
+				for _, goal in { V(100, 4, 50), foe } do
+					local dir = goal - eye
+					for _, p in w.kit.folder:GetDescendants() do
+						if p:IsA("BasePart") and p.Transparency < 0.5 and math.min(p.Size.X, p.Size.Y) > 2.4 and p.Position.Y < 3000 then
+							local u = (p.Position - eye):Dot(dir) / dir:Dot(dir)
+							if u > 0.05 and u < 0.8 and (eye + dir * u - p.Position).Magnitude < 0.9 then
+								worst += 1
+								what = m .. " " .. p.Name .. " " .. tostring(p.Size)
+							end
+						end
+					end
+				end
+			end
+			wait(env, 2)
+		end
+		check(worst == 0, "nothing stands in the view: you see yourself and the one you fight", worst .. " " .. what)
+		env.camera(V(100, 20, 90), V(100, 5, 50))
+	end
 	-- 7
 	if not meshes then
 		local plain = {}
 		for _, p in w.kit.folder:GetDescendants() do
-			if p.ClassName == "Part" and p.Shape == roblox.Enum.PartType.Block and p.Position.Y < 3000 and p.Transparency < 0.9 and math.min(p.Size.X, p.Size.Y, p.Size.Z) > 0.8 then
+			if p.ClassName == "Part" and p.Shape == roblox.Enum.PartType.Block and not (p:FindFirstChildOfClass("SpecialMesh") or p:FindFirstChildOfClass("CylinderMesh")) and p.Position.Y < 3000 and p.Transparency < 0.9 and math.min(p.Size.X, p.Size.Y, p.Size.Z) > 0.8 then
 				table.insert(plain, p.Name .. " " .. tostring(p.Size))
 			end
 		end

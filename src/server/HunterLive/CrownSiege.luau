@@ -231,7 +231,8 @@ return function(L,inv,IV,Kit,scaleTo)
         if not life or not E.inCity(p) or type(a)~="table" then return fail("Enter the city first.") end
         local now=os.clock()
         local ev=inv.ev
-        if a.mode=="view" then return {ok=true,data=ev and snapshot(ev,now),story=waiting(life)} end
+        -- (can: this Hunter may call one, so the page doesn't offer a button that says no)
+        if a.mode=="view" then return {ok=true,data=ev and snapshot(ev,now),story=waiting(life),can=life.flags~=nil and life.flags.ws_crown_end~=nil} end
         if a.mode=="reply" then return reply(p,s,life,a.choice) end
         local why=L.busy(p)
         if why then return fail(why) end

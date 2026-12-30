@@ -606,7 +606,8 @@ function HunterLive.start(opts: any?)
     local function seeFlow(ch:any)
         local n=tonumber(ch and ch:GetAttribute("Flow")) or 0
         if n~=flowSeen then flowSeen=n StringsHud.flow(n) end
-        StringsHud.step(HunterLive.foeNear~=nil and (tonumber(ch and ch:GetAttribute("Rank")) or 0)>0 and HunterLive.foeNear())
+        -- (a Gate's three cards are picked first: the lesson would lie over them)
+        StringsHud.step(not (HunterLive.powers~=nil and HunterLive.powers:asking()==true) and HunterLive.foeNear~=nil and (tonumber(ch and ch:GetAttribute("Rank")) or 0)>0 and HunterLive.foeNear())
     end
     HunterLive.seeFlow=seeFlow
 	-- (a full server is 16 Hunters: a blow, a move, a number or a proc far across the city from
@@ -748,13 +749,19 @@ function HunterLive.start(opts: any?)
 			sound("monster." .. monsterFamily(d) .. ".hurt", v3(d.to), 0.6, nil, { rank = d.rank, delay = 0.1 })
 		elseif kind == "hit" then
 			-- (vfx) a monster's blow lands: red-hot, and if it's on you, the screen knows
-			CombatFx.safe("playerHit", v3(d.to) + Vector3.new(0, 1.5, 0), d.rank, d.player == player.UserId, nil, if d.from then v3(d.from) else nil)
+			-- (share: how much of your whole Health it took. Dodged or blocked, 0: that says itself, and nothing goes red)
+			if d.share == 0 then
+				return
+			end
+			CombatFx.safe("playerHit", v3(d.to) + Vector3.new(0, 1.5, 0), d.rank, d.player == player.UserId, nil, if d.from then v3(d.from) else nil, d.share)
 			sound("monster." .. monsterFamily(d) .. ".attack", v3(d.from), 1, nil, { rank = d.rank })
 			if not (CombatFx.safe("hitSound", v3(d.to), { taken = true, weight = if (d.rank or 1) >= 4 then 2 else 1 })) then
 				sound(if (d.rank or 1) >= 4 then "weapon.blunt.hit" else "fist.hit", v3(d.to), if d.player == player.UserId then 1.2 else 0.8, nil, { rank = d.rank })
 			end
 			if d.player == player.UserId then
-				TweenService:Create(tint, TweenInfo.new(0.06), { TintColor = Color3.fromRGB(255, 150, 150) }):Play()
+				-- (a scratch hardly shows, an eighth of your Health does: in a big fight every small blow made it all red)
+				local much = CombatFx.hurtK(d.share)
+				TweenService:Create(tint, TweenInfo.new(0.06), { TintColor = Color3.new(1, 1, 1):Lerp(Color3.fromRGB(255, 150, 150), much * much) }):Play()
 				task.delay(0.15, function()
 					TweenService:Create(tint, TweenInfo.new(0.4), { TintColor = Color3.new(1, 1, 1) }):Play()
 				end)
@@ -1139,10 +1146,11 @@ function HunterLive.start(opts: any?)
 		-- a move, a blow or a potion the server refused, and why
 		if d.walk==false or d.dungeon==false or d.surge then
 			-- (a move that landed leaves a bonus for the next: said by the count of hits)
-			local t=d.surge
-			if HunterLive.hud then
+			-- (its own message only: a cast carries its bonus as a word, an island's sea its rise under the same name)
+			local t=if type(d.surge)=="table" and (d.surge.spent or d.surge.name or d.surge.first) then d.surge else nil
+			if HunterLive.hud and (t or d.walk==false or d.dungeon==false) then
 				if t and HunterLive.walking then
-					HunterLive.hud:setNote(t.spent or (if t.name then "Bonus: "..t.name else t.first.." landed. Another move gets a bonus"), t.seconds or 2, if t.first then C.text else Theme.tint.gold)
+					HunterLive.hud:setNote(t.spent or (if t.name then "Bonus: "..t.name else t.first.." landed. Next move: bonus"), t.seconds or 2, if t.first then C.text else Theme.tint.gold)
 				else
 					HunterLive.hud:setNote(nil)
 				end
@@ -1480,6 +1488,10 @@ function HunterLive.start(opts: any?)
 		PowerFx.step();
 		(require(script.Parent.GearFx) :: any).step()
 		HunterLive.stepDown(dt)
+	end
+	-- a number keeps clear of a title across the screen
+	CombatWorld.titles = function()
+		return hud:titles()
 	end
 	-- a spoken line keeps clear of the cards (UI/CombatHud say)
 	hud.sayAt = function()
@@ -2780,8 +2792,9 @@ function HunterLive.start(opts: any?)
     end
     function COMBAT_FX.bossSummon(d)
         if d.at and near(d.at,210) then
+            local at=v3(d.at) -- (its middle: the ring goes out over the floor, not round its belly)
             sound("gate.red",v3(d.at),.7)
-            CombatFx.shockRing(v3(d.at),Color3.fromRGB(177,134,253),15,{dur=.49,width=.32})
+            CombatFx.shockRing(Vector3.new(at.X,CombatFx.floorAt(at)+.12,at.Z),Color3.fromRGB(177,134,253),15,{dur=.49,width=.32})
         end
     end
 	-- the moments with a sound of their own (client/HitSfx)
@@ -2870,8 +2883,10 @@ function HunterLive.start(opts: any?)
 					hitMoment("perfect", v3(d.at), true)
 				end)
 			end
-			local label=if d.riposte then "COUNTER +35%" elseif d.counter then "DODGED • Attack now!" else "DODGED"
-            CombatWorld.word(v3(d.at) + Vector3.new(0, 3, 0),label,C.accentHi)
+			-- (yours alone, by your own shoulder)
+			if mine(d) then
+				CombatWorld.mine(v3(d.at) + Vector3.new(0, 1, 0), if d.riposte then "COUNTER +35%" elseif d.counter then "DODGED! HIT NOW" else "DODGED", if d.counter then K.gold else C.accentHi)
+			end
             if d.riposte then
                 CombatFx.safe("emitAt","ring",CFrame.new(v3(d.at)),1,Color3.fromRGB(255,190,85),1.45)
                 if d.player==player.UserId then sound("bell.chime",nil,.32,1.42) end
@@ -2882,7 +2897,9 @@ function HunterLive.start(opts: any?)
 	function COMBAT_FX.block(d: any)
 		if d.at and near(d.at) then
 			local at = v3(d.at) + Vector3.new(0, 3, 0)
-			CombatWorld.word(at, "BLOCKED", K.guard)
+			if mine(d) then
+				CombatWorld.mine(at - Vector3.new(0, 2, 0), "BLOCKED", K.guard)
+			end
 			-- (vfx) sparks spray off the guard, a shield flares
 			local who = Players:GetPlayerByUserId(d.player or 0)
 			local hrp = who and who.Character and who.Character:FindFirstChild("HumanoidRootPart")
@@ -3127,7 +3144,7 @@ function HunterLive.start(opts: any?)
 	-- the boss changes: { phase, name, line }
 	function COMBAT_FX.breakGuard(d)
         local p=v3(d.at)
-        Notices.fight({ rank = 2,title="GUARD BROKEN",sub="Attack now!  +25% damage for 3 seconds",color=K.heal,hold=1.35})
+        Notices.fight({ rank = 2,title="GUARD BROKEN",color=K.heal,hold=1.35}) -- (what it is good for, the line under its bar says)
         hitMoment("guardBreak",p,near(d.at,60))
         local gold=Color3.fromRGB(255,194,91)
         -- (its guard comes apart in plates, the moment holds, and time drags for a beat)
@@ -3358,7 +3375,16 @@ function HunterLive.start(opts: any?)
 		end
 		local live = Workspace:FindFirstChild("BitLevelingLive")
 		local crystals = live and live:FindFirstChild("Crystals")
+		-- (what lies on the floor has its name over it: not once it's yours, its name hung in the air for the rest of
+		-- the Gate; and in a boss's fight only what is right by you)
+		local body = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		local bossUp = type(dungeon) == "table" and dungeon.boss ~= nil and dungeon.state ~= "won"
 		for _, c in (crystals and crystals:GetChildren()) or {} do
+			local tag_ = c:FindFirstChild("DropLabel")
+			if tag_ then
+				local far = if body then (c.Position - body.Position).Magnitude else 0
+				tag_.Enabled = not hiddenFor[c] and not took(c, "TakenBy") and (not bossUp or far < 7)
+			end
 			if c:IsA("BasePart") and not hiddenFor[c] and took(c, "TakenBy") then
 				hiddenFor[c] = true
 				c.LocalTransparencyModifier = 1
@@ -3510,7 +3536,7 @@ function HunterLive.start(opts: any?)
 		local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
 		for model in if hrp then monsters else {} do
 			local _, at = alive(model)
-			if at and model ~= ch and (at.Position - hrp.Position).Magnitude < studs then
+			if at and model ~= ch and model:GetAttribute("Tame") ~= true and (at.Position - hrp.Position).Magnitude < studs then
 				return true
 			end
 		end
@@ -3527,7 +3553,8 @@ function HunterLive.start(opts: any?)
 		local look = if cam then cam.CFrame.LookVector else hrp.CFrame.LookVector
 		local best, bestScore = nil, math.huge
 		local function consider(model: any)
-			if model == skip or model == ch then
+			-- (one that fights for you, or a tame one, is never your target: the lock and the plate went to it)
+			if model == skip or model == ch or model:GetAttribute("Tame") == true then
 				return
 			end
 			local _, rootPart = alive(model)
@@ -4449,7 +4476,7 @@ function HunterLive.start(opts: any?)
            openStories()
        end
        -- (somebody told you where to go: a guild's own Gate, server/HunterLive/GateAccess)
-       if type(data)=="table" and type(data.way)=="table" and HunterLive.walking then
+       if type(data)=="table" and type(data.way)=="table" and type(data.way.at)=="table" and data.way.name and HunterLive.walking then -- (an effect has a `way` of its own: that isn't one)
            target=data.way.name
            places={[target]=Vector3.new(data.way.at[1],data.way.at[2],data.way.at[3])}
            itinerary=nil
@@ -4785,8 +4812,10 @@ function HunterLive.start(opts: any?)
 			if wait > 0 then
 				GuiKit.note(w.body, string.format("The next taxi comes in %d seconds.", wait), 0)
 			end
+			-- (each place its own sign: twelve rows of words were a list to read, not a map)
+			local SIGN = { gate = "act.gate", home = "act.house", hq = "tab.ranks", plaza = "act.tv", market = "act.shop", guild = "act.flag", bridge = "act.run", park = "act.leaf", southbank = "act.house", newtown = "act.tool", ferry = "tab.light", saltwind = "tab.light", jeju = "tab.light", harbor = "tab.work", hillside = "act.house" }
 			for i, st in res.stops or {} do
-				GuiKit.row({ parent = w.body, name = "Stop_" .. tostring(st.id), order = i, title = tostring(st.name), sub = tostring(st.line or ""), color = if st.id == "home" then C.good elseif st.closed then C.sub elseif st.island then C.accentHi else nil, value = if st.closed then "Closed" else nil, valueColor = C.sub, open = not st.closed, onClick = function()
+				GuiKit.row({ parent = w.body, icon = SIGN[st.id] or "tab.city", name = "Stop_" .. tostring(st.id), order = i, title = tostring(st.name), sub = tostring(st.line or ""), color = if st.id == "home" then C.good elseif st.closed then C.sub elseif st.island then C.accentHi else nil, value = if st.closed then "Closed" else nil, valueColor = C.sub, open = not st.closed, onClick = function()
 					local r = call("hwTravel", { to = st.id })
 					if r and r.ok then
 						w.close()

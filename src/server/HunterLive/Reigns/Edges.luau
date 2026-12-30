@@ -240,7 +240,7 @@ return function(T: any): any
 			local dir = if off.Magnitude > 0.5 then off.Unit else look
 			local len = H.clearDistance(pos, dir, off.Magnitude)
 			dest = pos + dir * len
-			c.ch:PivotTo(CFrame.lookAt(dest, dest + dir))
+			T.land(c, dest, dir)
 			local w = H.walking[c.player]
 			if w then
 				w.invulnUntil = math.max(w.invulnUntil or 0, os.clock() + 0.25)

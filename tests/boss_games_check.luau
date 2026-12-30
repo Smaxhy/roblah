@@ -903,6 +903,14 @@ local function wakeBoss(inst: any, players: { any }): any
 	local room = inst.rooms[inst.at]
 	standAll(players, room)
 	step(1)
+	-- (the way to its door takes its seconds, longer after some halls than after others)
+	for _ = 1, 60 do
+		if room.state ~= "wait" then
+			break
+		end
+		heal(players)
+		step(1)
+	end
 	step(math.ceil((inst.intro.untilT - T.now + 0.5) / 0.25))
 	return inst.boss
 end

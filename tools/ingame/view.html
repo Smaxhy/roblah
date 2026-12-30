@@ -1,0 +1,238 @@
+<!doctype html><meta charset="utf-8"><title>In-game pictures</title><style>body{margin:0;background:#000}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+<script src="tiles.js"></script><script src="fx.js"></script>
+<script type="module">
+// What tools/ingame/play wrote down, drawn (tools/ingame/draw.js drives this page):
+//   await setup()           reads /d
+//   await seek(i)           everything up to picture i, without drawing
+//   await draw(i) -> jpeg   the next picture (in order)
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+const Q = new URLSearchParams(location.search), W = +Q.get('w') || 1280, H = +Q.get('h') || 720, SH = +Q.get('shadow') || 2048;
+const R = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' }); R.setSize(W, H); document.body.append(R.domElement);
+R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.toneMapping = THREE.NoToneMapping; R.outputColorSpace = THREE.LinearSRGBColorSpace; // (the last pass turns it to sRGB)
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(70, W / H, .25, 6000); cam.matrixAutoUpdate = false; cam.matrixWorldAutoUpdate = false;
+const sun = new THREE.DirectionalLight(0xffffff, 1); sun.castShadow = true; sun.shadow.mapSize.set(SH, SH); sun.shadow.bias = -.0005; sun.shadow.normalBias = .08; scene.add(sun, sun.target);
+const lin = x => x <= .04045 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4), L3 = c => new THREE.Vector3(lin(c[0]), lin(c[1]), lin(c[2]));
+const LAMPS = 14;
+const G = { // what every surface is lit by
+  uTiles: { value: null }, uAmb: { value: new THREE.Vector3(.3, .3, .3) }, uOut: { value: new THREE.Vector3(.3, .3, .3) }, uSun: { value: new THREE.Vector3(1, 1, 1) }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uFog: { value: new THREE.Vector3() }, uFogA: { value: new THREE.Vector4(0, 1e5, 0, 0) },
+  uTop: { value: new THREE.Vector3() }, uHor: { value: new THREE.Vector3() }, uLamp: { value: [...Array(LAMPS)].map(() => new THREE.Vector4()) }, uLampC: { value: [...Array(LAMPS)].map(() => new THREE.Vector4()) }, uLampD: { value: [...Array(LAMPS)].map(() => new THREE.Vector4()) }, uEnv: { value: 1 }, uTime: { value: 0 },
+};
+const FOG = `uniform vec3 uFog;uniform vec4 uFogA;vec3 fogged(vec3 c,float d){float f=clamp((d-uFogA.x)/max(1.,uFogA.y-uFogA.x),0.,1.)*uFogA.w;f=max(f,1.-exp(-pow(d*uFogA.z,1.4)));return mix(c,uFog,min(f,.97));}`;
+function surface(kind) {
+  const neon = kind === 'neon', clear = kind !== 'solid', field = kind === 'field';
+  return new THREE.ShaderMaterial({
+    lights: true, transparent: clear, depthWrite: !clear || neon, side: field ? THREE.DoubleSide : THREE.FrontSide,
+    uniforms: Object.assign(THREE.UniformsUtils.clone(THREE.UniformsLib.lights), G),
+    defines: neon || field ? { NEON: 1 } : {},
+    vertexShader: `attribute vec3 tint;attribute vec3 aCol;attribute vec4 aLook;attribute vec4 aSkin;attribute vec4 aMore;
+      varying vec3 vC;varying vec4 vLook,vSkin;varying vec4 vMore;varying vec3 vW,vN,vL,vLn,vAx,vAy,vAz;
+      #include <common>
+      #include <shadowmap_pars_vertex>
+      void main(){
+        #include <beginnormal_vertex>
+        #include <defaultnormal_vertex>
+        #include <begin_vertex>
+        #include <project_vertex>
+        #include <worldpos_vertex>
+        #include <shadowmap_vertex>
+        vec3 s=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
+        vC=tint*aCol;vLook=aLook;vSkin=aSkin;vMore=aMore;vW=(instanceMatrix*vec4(position,1.)).xyz;vL=position*s;vLn=normalize(normal/max(s,vec3(1e-4)));
+        vAx=instanceMatrix[0].xyz/s.x;vAy=instanceMatrix[1].xyz/s.y;vAz=instanceMatrix[2].xyz/s.z;vN=normalize(mat3(vAx,vAy,vAz)*vLn);
+      }`,
+    fragmentShader: `precision highp sampler2DArray;
+      varying vec3 vC;varying vec4 vLook,vSkin;varying vec4 vMore;varying vec3 vW,vN,vL,vLn,vAx,vAy,vAz;
+      uniform sampler2DArray uTiles;uniform vec3 uAmb,uOut,uSun,uSunD,uTop,uHor;uniform vec4 uLamp[${LAMPS}],uLampC[${LAMPS}],uLampD[${LAMPS}];uniform float uEnv,uTime;${FOG}
+      #include <common>
+      #include <packing>
+      #include <lights_pars_begin>
+      #include <shadowmap_pars_fragment>
+      #include <shadowmask_pars_fragment>
+      vec3 around(vec3 r,float dull){float y=r.y;vec3 c=y>0.?mix(uHor,uTop,pow(y,.6)):mix(uHor*.8,uAmb*.45,min(1.,-y*2.));return mix(c,(uHor+uTop)*.4,dull);}
+      void main(){
+        vec3 V=cameraPosition-vW;float far=length(V);V/=far;vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;
+        #ifdef NEON
+          ${field ? `float f=pow(1.-abs(dot(N,V)),1.6);gl_FragColor=vec4(fogged(vC*(1.2+f),far),(1.-vLook.x)*(.12+f*.88));` : `float f=.86+.14*abs(dot(N,V));gl_FragColor=vec4(fogged(vC*2.1*f+vC*vC*.5,far*.6),1.-vLook.x);`}
+        #else
+        vec3 a=abs(vLn);vec2 uv;vec3 tx,ty;
+        if(a.y>=a.x&&a.y>=a.z){uv=vL.xz;tx=vAx;ty=vAz;}else if(a.x>=a.z){uv=vL.zy;tx=vAz;ty=vAy;}else{uv=vL.xy;tx=vAx;ty=vAy;}
+        vec4 t=texture(uTiles,vec3(uv/vSkin.y+vec2(vMore.x,vMore.y),vSkin.x));
+        vec3 base=vC*mix(1.,t.b*2.,vSkin.w);vec2 b=(t.rg*2.-1.)*vSkin.z;vec3 M=normalize(N+tx*b.x+ty*b.y);
+        float shine=vLook.y*(.35+t.a*1.3),metal=vLook.z;float sh=getShadowMask();
+        float nl=max(0.,dot(M,uSunD));vec3 amb=mix(uAmb,uOut,clamp(.5+.5*M.y,0.,1.));
+        vec3 li=amb*(.80+.20*M.y)+uSun*nl*sh;
+        vec3 Hh=normalize(V+uSunD);float pw=exp2(2.+shine*8.);float spec=pow(max(0.,dot(M,Hh)),pw)*shine*sh*(.4+pw*.02);vec3 sp=uSun*spec;
+        for(int i=0;i<${LAMPS};i++){vec4 l=uLamp[i];if(l.w<=0.)break;vec3 d=l.xyz-vW;float r=length(d);if(r>=l.w)continue;d/=r;float k=1.-r/l.w;k*=k;vec4 q=uLampD[i];if(q.w>-1.)k*=smoothstep(q.w,q.w+.22,dot(-d,q.xyz));
+          float w=max(0.,dot(M,d))*.75+.25;li+=uLampC[i].rgb*k*w;sp+=uLampC[i].rgb*k*pow(max(0.,dot(M,normalize(V+d))),pw)*shine*(.4+pw*.02);}
+        float fr=pow(1.-max(0.,dot(M,V)),4.);vec3 env=around(reflect(-V,M),1.-shine)*uEnv;
+        vec3 c=base*li*(1.-metal*.55)+sp*mix(vec3(1.),base*2.,metal)*.8+env*mix(vec3(.04+.5*fr*shine),base*1.4,metal)*shine+env*vLook.w*.7;
+        c+=vC*vMore.z;
+        float al=1.-vLook.x;${kind === 'glass' ? 'if(shine>.8){al=min(1.,al+fr*.35+dot(sp,vec3(.3)));c+=env*fr*.4;}' : ''}
+        gl_FragColor=vec4(fogged(c,far),al);
+        #endif
+      }`,
+  });
+}
+// the sky
+const sky = new THREE.Mesh(new THREE.SphereGeometry(4000, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { top: G.uTop, hor: G.uHor, fog: G.uFog, sd: G.uSunD, sc: G.uSun, st: { value: 0 }, haze: { value: .3 }, tm: G.uTime },
+  vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w*.99999;}',
+  fragmentShader: `varying vec3 d;uniform vec3 top,hor,fog,sd,sc;uniform float st,haze,tm;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}float fb(vec2 p){float a=0.,w=.5;for(int i=0;i<5;i++){a+=w*n(p);p=p*2.03+7.;w*=.5;}return a;}
+  void main(){vec3 v=normalize(d);float y=v.y;vec3 c=mix(hor,top,pow(smoothstep(0.,.8,max(0.,y)),.6));float s=max(0.,dot(v,sd));c+=sc*(pow(s,8.)*.1+pow(s,80.)*.3+smoothstep(.9992,.9997,s)*4.);
+   if(y>.02){vec2 q=v.xz/(y+.12)*1.4+tm*.004;float k=smoothstep(.62,1.05,fb(q)*1.35)*smoothstep(.02,.25,y);c=mix(c,(hor*.4+vec3(dot(hor+sc,vec3(.33)))*.8),k*.7);if(st>0.){vec2 g=floor(v.xz/(y+.4)*160.);c+=step(.9968,h(g))*st*smoothstep(.1,.5,y);}}
+   c=mix(c,fog,max(haze,1.-smoothstep(-.02,.2,y))*smoothstep(1.2,.0,y));gl_FragColor=vec4(c,1.);}` })); sky.renderOrder = .5; scene.add(sky); // (last of what is solid: only where nothing stands before it)
+
+// ── shapes ──
+const SH_ = [];
+function shell(g) { // white all over, where it has no colors of its own
+  if (!g.attributes.tint) g.setAttribute('tint', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3)); return g;
+}
+function poly(tri) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(tri.flat(2), 3)); g.computeVertexNormals(); return g; }
+const wedge = () => { const a = [-.5, -.5, -.5], b = [.5, -.5, -.5], c = [.5, -.5, .5], d = [-.5, -.5, .5], e = [-.5, .5, .5], f = [.5, .5, .5]; return poly([[a, b, c], [a, c, d], [d, c, f], [d, f, e], [a, e, f], [a, f, b], [a, d, e], [b, f, c]]); };
+const corner = () => { const a = [-.5, -.5, -.5], b = [.5, -.5, -.5], c = [.5, -.5, .5], d = [-.5, -.5, .5], e = [.5, .5, -.5]; return poly([[a, b, c], [a, c, d], [a, e, b], [b, e, c], [d, c, e], [a, d, e]]); };
+const head = () => { const p = []; for (let i = 0; i <= 18; i++) { const y = -.5 + i / 18, t = Math.min(1, Math.abs(y) / .5); p.push(new THREE.Vector2(.5 * Math.pow(Math.max(0, 1 - Math.pow(t, 2 / .45)), .45 / 2), y)); } return new THREE.LatheGeometry(p, 24); };
+const PRIM = [() => new THREE.BoxGeometry(1, 1, 1), () => new THREE.SphereGeometry(.5, 20, 14), () => new THREE.CylinderGeometry(.5, .5, 1, 24).rotateZ(Math.PI / 2), wedge, corner, head, () => new THREE.CylinderGeometry(.5, .5, 1, 24).rotateZ(Math.PI / 2)];
+let HEAD, SHAPES, PARTS, LINES, LIVES = null, LIVE = new Map(), MATS = [], KIND = [], TEXTURES = {};
+const texLoad = new THREE.TextureLoader();
+async function picture(address) {
+  // (Roblox's own particle pictures by our stand-ins: tools/vfx/out)
+  const IN = { sparkles_main: 'flare', fire_main: 'fire', smoke_main: 'smoke', fire_sparks_main: 'spark', explosion01_implosion_main: 'glow', explosion01_shockwave_main: 'ring', explosion01_core_main: 'explosion', forcefield_vortex_main: 'vortex' };
+  const m = /particles\/([a-z0-9_]+)\./.exec(address), n = m && IN[m[1]] || (address ? 'glow' : null); if (!n) return null;
+  if (TEXTURES[n]) return TEXTURES[n]; const t = await texLoad.loadAsync('/vfx/' + n + '.png'); t.colorSpace = THREE.NoColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 2; return TEXTURES[n] = t;
+}
+const texOf = {};
+window.setup = async () => {
+  HEAD = await (await fetch('/d/head.json')).json(); SHAPES = new Float32Array(await (await fetch('/d/shapes.bin')).arrayBuffer()); PARTS = new Float32Array(await (await fetch('/d/parts.bin')).arrayBuffer());
+  LINES = (await (await fetch('/d/fx.jsonl')).text()).split('\n');
+  const lb = await fetch('/d/lives.bin'); if (lb.ok) LIVES = new Float32Array(await lb.arrayBuffer()); if (Array.isArray(HEAD.lives)) for (const [s, flat] of HEAD.lives) LIVE.set(s, { flat, at: -1, n: 0 });
+  const T = Tiles.make(HEAD.mats), A = new THREE.DataArrayTexture(T.data, T.size, T.size, T.count); A.format = THREE.RGBAFormat; A.wrapS = A.wrapT = THREE.RepeatWrapping; A.minFilter = THREE.LinearMipmapLinearFilter; A.magFilter = THREE.LinearFilter; A.generateMipmaps = true; A.anisotropy = 4; A.needsUpdate = true; G.uTiles.value = A;
+  MATS = HEAD.mats.map(m => T.of[m]); KIND = HEAD.mats.map(m => m === 'Neon' ? 'neon' : m === 'ForceField' ? 'field' : m === 'Glass' || m === 'Ice' ? 'glass' : 'solid');
+  const all = new Set(); for (const l of LINES) if (l.includes('"defs"')) for (const [, d] of JSON.parse(l).defs || []) all.add(d.tex || ''); for (const a of all) texOf[a] = await picture(a);
+  return HEAD.frames.length;
+};
+// a mesh whose corners move: where they are now, and which way each leans
+function stir(p, l) {
+  const pos = p.geo.attributes.position.array, nor = p.geo.attributes.normal.array, f = l.flat, V = LIVES, o = l.at / 4, N = new Float32Array(l.n * 3);
+  for (let i = 0; i < f.length; i += 3) { const a = o + f[i] * 3, b = o + f[i + 1] * 3, c = o + f[i + 2] * 3, S = p.size || [1, 1, 1]; const ux = (V[b] - V[a]) * S[0], uy = (V[b + 1] - V[a + 1]) * S[1], uz = (V[b + 2] - V[a + 2]) * S[2], vx = (V[c] - V[a]) * S[0], vy = (V[c + 1] - V[a + 1]) * S[1], vz = (V[c + 2] - V[a + 2]) * S[2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
+    for (let k = 0; k < 3; k++) { const q = f[i + k] * 3; N[q] += x; N[q + 1] += y; N[q + 2] += z; } }
+  for (let i = 0; i < f.length; i++) { const q = f[i] * 3, S = p.size || [1, 1, 1]; const x = N[q] * S[0], y = N[q + 1] * S[1], z = N[q + 2] * S[2], r = 1 / (Math.hypot(x, y, z) || 1); for (let k = 0; k < 3; k++) pos[i * 3 + k] = V[o + q + k]; nor[i * 3] = x * r; nor[i * 3 + 1] = y * r; nor[i * 3 + 2] = z * r; }
+  p.geo.attributes.position.needsUpdate = true; p.geo.attributes.normal.needsUpdate = true;
+}
+function geometry(shape) {
+  if (SH_[shape]) return SH_[shape]; let g;
+  if (shape < 10) g = shell((PRIM[shape] || PRIM[0])());
+  else { const [o, n] = HEAD.shapes[shape - 10], v = n * 3, p = new Float32Array(v * 3), q = new Float32Array(v * 3), c = new Float32Array(v * 3); let i = o * 27; for (let k = 0; k < v; k++, i += 9) for (let j = 0; j < 3; j++) { p[k * 3 + j] = SHAPES[i + j]; q[k * 3 + j] = SHAPES[i + 3 + j]; c[k * 3 + j] = lin(SHAPES[i + 6 + j]); }
+    g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(q, 3)); g.setAttribute('tint', new THREE.BufferAttribute(c, 3)); }
+  return SH_[shape] = g;
+}
+// ── the parts as they are now, and the piles they are drawn in ──
+const now = new Map(); const piles = new Map(); const MAT = {};
+function pileOf(shape, kind, cast) {
+  const key = shape + kind + (cast ? 1 : 0); let p = piles.get(key); if (p) return p;
+  const g = geometry(shape).clone(); p = { n: 0, max: 0, kind, cast, shape, geo: g, mesh: null }; piles.set(key, p); return p;
+}
+function grow(p, n) {
+  if (p.mesh) { scene.remove(p.mesh); p.mesh.dispose(); } p.max = Math.ceil(n * 1.4) + 4; const m = p.mesh = new THREE.InstancedMesh(p.geo, MAT[p.kind] || (MAT[p.kind] = surface(p.kind)), p.max);
+  for (const [k, s] of [['aCol', 3], ['aLook', 4], ['aSkin', 4], ['aMore', 4]]) { const a = new THREE.InstancedBufferAttribute(new Float32Array(p.max * s), s); a.setUsage(THREE.DynamicDrawUsage); p.geo.setAttribute(k, a); p[k] = a.array; }
+  m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); p.im = m.instanceMatrix.array; m.frustumCulled = false; m.castShadow = p.cast; m.receiveShadow = p.kind !== 'neon' && p.kind !== 'field'; m.renderOrder = p.kind === 'solid' ? 0 : p.kind === 'neon' ? 1 : 2; scene.add(m);
+}
+function replay(i) {
+  const [o, n, gone] = HEAD.frames[i]; let a = o / 4; for (let k = 0; k < n; k++, a += 23) now.set(PARTS[a], a); for (let k = 0; k < gone; k++) now.delete(PARTS[a + k]);
+}
+const frustum = new THREE.Frustum(), ball = new THREE.Sphere(), pm = new THREE.Matrix4();
+let sunBox = 95;
+function layParts(eye, focus) {
+  pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); frustum.setFromProjectionMatrix(pm); const B = PARTS; for (const p of piles.values()) p.list = null;
+  for (const a of now.values()) {
+    const r = Math.hypot(B[a + 16], B[a + 17], B[a + 18]) / 2; ball.center.set(B[a + 4], B[a + 5], B[a + 6]); ball.radius = r;
+    const seen = frustum.intersectsSphere(ball), near = Math.hypot(B[a + 4] - focus.x, B[a + 5] - focus.y, B[a + 6] - focus.z) < sunBox * 1.5 + r; if (!seen && !near) continue;
+    let k = KIND[B[a + 2]]; const cl = B[a + 22]; if (k === 'solid' && cl > .02) k = 'clear'; const cast = B[a + 3] > 0 && near && k === 'solid'; if (!seen && !cast) continue;
+    const p = pileOf(B[a + 1], k, cast); (p.list || (p.list = [])).push(a);
+  }
+  for (const p of piles.values()) {
+    const l = p.list; if (!l) { if (p.mesh) p.mesh.visible = false; continue; } if (!p.mesh || l.length > p.max) grow(p, l.length);
+    const lv = LIVE.get(p.shape); if (lv && lv.at >= 0 && p.liveAt !== lv.at) { p.liveAt = lv.at; const a = l[0]; p.size = [B[a + 16], B[a + 17], B[a + 18]]; stir(p, lv); }
+    if (p.kind !== 'solid') l.sort((x, y) => Math.hypot(B[y + 4] - eye.x, B[y + 5] - eye.y, B[y + 6] - eye.z) - Math.hypot(B[x + 4] - eye.x, B[x + 5] - eye.y, B[x + 6] - eye.z));
+    p.mesh.visible = true; p.mesh.count = l.length; const im = p.im, C = p.aCol, K = p.aLook, S = p.aSkin, X = p.aMore;
+    l.forEach((a, i) => {
+      const sx = B[a + 16], sy = B[a + 17], sz = B[a + 18], j = i * 16, m = MATS[B[a + 2]]; im[j] = B[a + 7] * sx; im[j + 1] = B[a + 10] * sx; im[j + 2] = B[a + 13] * sx; im[j + 3] = 0; im[j + 4] = B[a + 8] * sy; im[j + 5] = B[a + 11] * sy; im[j + 6] = B[a + 14] * sy; im[j + 7] = 0; im[j + 8] = B[a + 9] * sz; im[j + 9] = B[a + 12] * sz; im[j + 10] = B[a + 15] * sz; im[j + 11] = 0; im[j + 12] = B[a + 4]; im[j + 13] = B[a + 5]; im[j + 14] = B[a + 6]; im[j + 15] = 1;
+      C[i * 3] = lin(B[a + 19]); C[i * 3 + 1] = lin(B[a + 20]); C[i * 3 + 2] = lin(B[a + 21]); K[i * 4] = B[a + 22]; K[i * 4 + 1] = m.shine; K[i * 4 + 2] = m.metal; K[i * 4 + 3] = 0; S[i * 4] = m.layer; S[i * 4 + 1] = m.tile; S[i * 4 + 2] = m.bump; S[i * 4 + 3] = m.tone; const id = B[a]; X[i * 4] = (id * .37) % 1; X[i * 4 + 1] = (id * .71) % 1; X[i * 4 + 2] = 0;
+      const hi = HI.get(id); if (hi) { for (let k = 0; k < 3; k++) C[i * 3 + k] += (lin(hi[k]) - C[i * 3 + k]) * hi[3]; X[i * 4 + 2] = hi[3] * .9; }
+    });
+    p.mesh.instanceMatrix.needsUpdate = true; for (const k of ['aCol', 'aLook', 'aSkin', 'aMore']) p.geo.attributes[k].needsUpdate = true;
+  }
+}
+// ── particles, beams, trails: quads, far to near, a pile for each run of one picture ──
+const fx = new Fx(); let quadM = []; const QM = {}; const depthT = { value: null };
+function qmat(t, strip) {
+  const k = (t ? t.uuid : 'none') + (strip ? 1 : 0); if (QM[k]) return QM[k];
+  return QM[k] = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { m: { value: t }, uFog: G.uFog, uFogA: G.uFogA, sz: { value: new THREE.Vector2(W, H) } },
+    vertexShader: 'attribute vec4 col;attribute float em;varying vec4 c;varying float e,far;varying vec2 u;void main(){c=col;e=em;u=uv;vec4 p=viewMatrix*vec4(position,1.);far=length(p.xyz);gl_Position=projectionMatrix*p;}',
+    fragmentShader: `uniform sampler2D m;varying vec4 c;varying float e,far;varying vec2 u;${FOG}void main(){${t ? 'vec4 t=texture2D(m,u);' : 'vec4 t=vec4(1.);'}float a=c.a*t.a;if(a<.002)discard;vec3 k=c.rgb*t.rgb;k=mix(fogged(k,far),k,e*.6);gl_FragColor=vec4(k*a,a*(1.-e));}` });
+}
+const MV = new Float32Array(3 * 40000), MU = new Float32Array(2 * 40000), MC = new Float32Array(4 * 40000), ME = new Float32Array(40000);
+function layQuads(list) {
+  for (const m of quadM) { scene.remove(m); m.geometry.dispose(); } quadM = []; let i = 0, order = 20;
+  while (i < list.length) {
+    const t = texOf[list[i].tex || ''], strip = list[i].strip; let j = i, n = 0; const idx = [];
+    while (j < list.length && texOf[list[j].tex || ''] === t && n < 39996) {
+      const q = list[j]; MV.set(q.v, n * 3); MU.set(q.uv || [0, 0, 1, 0, 1, 1, 0, 1], n * 2);
+      for (let k = 0; k < 4; k++) { const c = q.c2 && k > 1 ? q.c2 : q.c; MC[(n + k) * 4] = lin(Math.min(1, c[0])) * Math.max(1, c[0]); MC[(n + k) * 4 + 1] = lin(Math.min(1, c[1])) * Math.max(1, c[1]); MC[(n + k) * 4 + 2] = lin(Math.min(1, c[2])) * Math.max(1, c[2]); MC[(n + k) * 4 + 3] = c[3]; ME[n + k] = q.e; } idx.push(n, n + 1, n + 2, n, n + 2, n + 3); n += 4; j++;
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(MV.slice(0, n * 3), 3)); g.setAttribute('uv', new THREE.BufferAttribute(MU.slice(0, n * 2), 2)); g.setAttribute('col', new THREE.BufferAttribute(MC.slice(0, n * 4), 4)); g.setAttribute('em', new THREE.BufferAttribute(ME.slice(0, n), 1)); g.setIndex(idx);
+    const m = new THREE.Mesh(g, qmat(t, strip)); m.frustumCulled = false; m.renderOrder = order++; scene.add(m); quadM.push(m); i = j;
+  }
+}
+// ── the light and the air ──
+let ENV = null; const grade = { b: 0, c: 0, s: 0, tint: [1, 1, 1], bloom: .1, blur: 0 };
+function air(e) {
+  const a = (e.clock - 6) / 12 * Math.PI, night = e.clock < 5.9 || e.clock > 18.1, q = night ? ((e.clock + 6) % 24) / 12 * Math.PI : a; const d = new THREE.Vector3(Math.cos(q), Math.max(.16, Math.sin(q)), .38).normalize(); G.uSunD.value.copy(d);
+  const day = Math.min(1, Math.max(0, Math.min(e.clock - 5.2, 19.2 - e.clock) / 1.7)), warm = Math.max(0, 1 - Math.abs(Math.min(Math.abs(e.clock - 6.6), Math.abs(e.clock - 17.6))) / 1.6);
+  const ex = Math.pow(2, e.exposure); G.uAmb.value.copy(L3(e.ambient)).multiplyScalar(ex); const od = L3(e.outdoor); G.uOut.value.set(Math.max(od.x, lin(e.ambient[0])), Math.max(od.y, lin(e.ambient[1])), Math.max(od.z, lin(e.ambient[2]))).multiplyScalar(ex);
+  const sc = night ? [.55, .66, .95] : [1, 1 - warm * .32, 1 - warm * .62 + (1 - warm) * -.06]; G.uSun.value.set(...sc).multiplyScalar(e.brightness * ex * (night ? .16 : .42));
+  const z = [.025 + day * .10, .035 + day * .27, .13 + day * .56], hc = e.atmo ? L3(e.atmo.color) : L3([.75, .82, .9]); G.uTop.value.set(...z).multiplyScalar(ex); G.uHor.value.copy(hc).multiplyScalar((.08 + .72 * day) * ex);
+  // (an Atmosphere takes the fog's place; none: the old fog)
+  if (e.atmo) { const k = e.atmo.density; G.uFog.value.copy(hc).multiplyScalar((.10 + .6 * day) * ex); G.uFogA.value.set(e.fogStart, Math.max(e.fogEnd, 200), .0004 + k * k * .009 + e.atmo.haze * .00025, e.fogEnd < 2500 ? .9 : 0); } else { G.uFog.value.copy(L3(e.fog)).multiplyScalar(ex * .9); G.uFogA.value.set(e.fogStart, e.fogEnd, 0, 1); }
+  sky.material.uniforms.st.value = night ? 1 : 0; sky.material.uniforms.haze.value = e.atmo ? Math.min(.85, e.atmo.density * 1.1 + e.atmo.haze * .1) : .1;
+  Object.assign(grade, { b: 0, c: 0, s: 0, tint: [1, 1, 1], bloom: 0, blur: 0 }); for (const p of e.post) { if (p[0] === 'cc') { grade.b += p[1]; grade.c += p[2]; grade.s += p[3]; grade.tint = grade.tint.map((x, i) => x * p[4][i]); } else if (p[0] === 'bloom') grade.bloom += p[1]; else if (p[0] === 'blur') grade.blur = Math.max(grade.blur, p[1]); }
+  G.uEnv.value = .55 + e.specular * .6;
+}
+const rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: +(Q.get('aa') || 4) }); const comp = new EffectComposer(R, rt); comp.addPass(new RenderPass(scene, cam)); const bloom = new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), .5, .55, 1.0); comp.addPass(bloom);
+const last = new ShaderPass({ uniforms: { tDiffuse: { value: null }, g: { value: new THREE.Vector4() }, tint: { value: new THREE.Vector3(1, 1, 1) }, sz: { value: new THREE.Vector2(1 / W, 1 / H) } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
+  fragmentShader: `uniform sampler2D tDiffuse;uniform vec4 g;uniform vec3 tint;uniform vec2 sz;varying vec2 u;vec3 s(vec3 c){return mix(c*12.92,1.055*pow(max(c,0.),vec3(1./2.4))-.055,step(.0031308,c));}
+  void main(){vec3 c=texture2D(tDiffuse,u).rgb;if(g.w>0.){vec3 a=c;float w=1.;for(int i=0;i<12;i++){float q=float(i)*2.4,r=sqrt(float(i)+.5)*g.w*.32;a+=texture2D(tDiffuse,u+vec2(cos(q),sin(q))*r*sz).rgb;w+=1.;}c=a/w;}
+  float m=max(c.r,max(c.g,c.b));if(m>.7){float n=.7+.3*(1.-exp(-(m-.7)/.75));c*=n/m;c=mix(c,vec3(n),clamp((m-1.4)*.12,0.,.55));}
+  c=s(c);float y=dot(c,vec3(.299,.587,.114));c=mix(vec3(y),c,1.+g.z);c=(c+g.x-.5)*(1.+g.y)+.5;gl_FragColor=vec4(clamp(c*tint,0.,1.),1.);}` }); comp.addPass(last);
+// (a Highlight's color over what it lies on)
+const HI = new Map();
+let at = -1; const DT = () => 1 / HEAD.fps;
+function run(i) { const L = JSON.parse(LINES[i]); for (const k of ['em', 'bu', 'be', 'tr', 'li']) if (!Array.isArray(L[k])) L[k] = []; if (L.env) { ENV = L.env; for (const k of ['post']) if (!Array.isArray(ENV[k])) ENV[k] = []; air(ENV); } replay(i); for (const [s, a, n] of Array.isArray(L.lv) ? L.lv : []) Object.assign(LIVE.get(s), { at: a, n }); fx.step(L, DT()); HI.clear(); for (const [c, f, ids] of Array.isArray(L.hi) ? L.hi : []) for (const id of ids) HI.set(id, [...c, f]); at = i; return L; }
+window.seek = i => { while (at < i - 1) run(at + 1); };
+let lastFocus = null;
+window.draw = i => {
+  window.seek(i); const L = run(i), c = L.cam; G.uTime.value = L.t; cam.matrix.set(c[3], c[4], c[5], c[0], c[6], c[7], c[8], c[1], c[9], c[10], c[11], c[2], 0, 0, 0, 1); cam.matrixWorld.copy(cam.matrix); cam.position.set(c[0], c[1], c[2]); cam.matrixWorldInverse.copy(cam.matrixWorld).invert(); cam.fov = L.fov; cam.updateProjectionMatrix();
+  const X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(); cam.matrixWorld.extractBasis(X, Y, Z); const f = cam.position.clone().addScaledVector(Z, -45); // (what is before the camera casts the shadows)
+  const d = G.uSunD.value, T = sun.target.position; const step = sunBox * 2 / SH * 8; T.set(Math.round(f.x / step) * step, Math.round(f.y / step) * step, Math.round(f.z / step) * step); sun.position.copy(T).addScaledVector(d, 500); const sc = sun.shadow.camera; Object.assign(sc, { left: -sunBox, right: sunBox, top: sunBox, bottom: -sunBox, near: 100, far: 900 }); sc.updateProjectionMatrix();
+  sky.position.copy(cam.position); layParts(cam.position, f);
+  // the lamps that count most here
+  const rank = L.li.map(l => { const q = Math.hypot(l[1] - f.x, l[2] - f.y, l[3] - f.z); return [l[5] * l[4] * l[4] / (120 + Math.max(0, q - l[4]) ** 2), l]; }).sort((a, b) => b[0] - a[0]).slice(0, LAMPS); const ex = Math.pow(2, ENV.exposure);
+  for (let k = 0; k < LAMPS; k++) { const l = rank[k] && rank[k][1]; if (!l) { G.uLamp.value[k].set(0, 0, 0, 0); continue; } G.uLamp.value[k].set(l[1], l[2], l[3], l[4]); const q = L3(l[6]).multiplyScalar(l[5] * .55 * ex); G.uLampC.value[k].set(q.x, q.y, q.z, 0); if (l[7]) G.uLampD.value[k].set(l[7][0], l[7][1], l[7][2], Math.cos(Math.min(178, l[7][3]) * Math.PI / 360) - .12); else G.uLampD.value[k].set(0, 1, 0, -2); }
+  const lit = Math.min(1.3, (G.uAmb.value.x + G.uAmb.value.y + G.uAmb.value.z) / 3 + .25); layQuads(fx.quads([X.x, X.y, X.z], [Y.x, Y.y, Y.z], [Z.x, Z.y, Z.z], [cam.position.x, cam.position.y, cam.position.z], Math.pow(lit, .45)));
+  bloom.strength = .12 + grade.bloom * 1.6; last.uniforms.g.value.set(grade.b, grade.c, grade.s, grade.blur); last.uniforms.tint.value.set(...grade.tint); comp.render();
+  return { tris: R.info.render.triangles, calls: R.info.render.calls, parts: now.size, quads: fx.P.length };
+};
+// what covers the picture: each kind of quad, and each see-through part, taken out once: how much changes
+window.blame = i => {
+  window.draw(i); const c2 = document.createElement('canvas'); c2.width = 160; c2.height = 90; const g = c2.getContext('2d', { willReadFrequently: true });
+  const look = () => { comp.render(); g.drawImage(R.domElement, 0, 0, 160, 90); return g.getImageData(0, 0, 160, 90).data.slice(); }, off = (a, b) => { let n = 0; for (let k = 0; k < a.length; k += 4) n += Math.abs(a[k] - b[k]) + Math.abs(a[k + 1] - b[k + 1]) + Math.abs(a[k + 2] - b[k + 2]); return n / a.length / 2.55 * 4 / 3; };
+  const X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(); cam.matrixWorld.extractBasis(X, Y, Z); const a = cam.position.toArray(), all = fx.quads(X.toArray(), Y.toArray(), Z.toArray(), a, 1), full = look(), out = [];
+  for (const w of new Set(all.map(q => q.who))) { layQuads(all.filter(q => q.who !== w)); out.push([off(full, look()), fx.defs[w] ? 'def ' + w + ' ' + JSON.stringify(fx.defs[w]) : w]); } layQuads(all);
+  for (const p of piles.values()) if (p.kind !== 'solid' && p.mesh && p.mesh.visible && p.list) p.list.forEach((at, k) => { const m = p.im.slice(k * 16, k * 16 + 16); p.im.fill(0, k * 16, k * 16 + 16); p.mesh.instanceMatrix.needsUpdate = true; if (Math.hypot(...m.slice(0, 3)) * Math.hypot(...m.slice(4, 7)) > 3 || Math.hypot(...m.slice(8, 11)) > 3) out.push([off(full, look()), 'part ' + PARTS[at] + ' ' + p.kind + ' shape ' + p.shape + ' ' + HEAD.mats[PARTS[at + 2]] + ' size ' + [...PARTS.slice(at + 16, at + 19)].map(x => x.toFixed(1)) + ' color ' + [...PARTS.slice(at + 19, at + 23)].map(x => x.toFixed(2)) + ' at ' + [...PARTS.slice(at + 4, at + 7)].map(x => x.toFixed(1))]); p.im.set(m, k * 16); p.mesh.instanceMatrix.needsUpdate = true; });
+  return out.sort((x, y) => y[0] - x[0]).slice(0, 6).map(x => x[0].toFixed(1) + '%  ' + x[1]);
+};
+window.shot = q => R.domElement.toDataURL('image/jpeg', q || .95).slice(23);
+window.ready = true;
+</script>

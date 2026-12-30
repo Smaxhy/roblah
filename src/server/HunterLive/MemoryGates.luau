@@ -229,7 +229,8 @@ function MemoryGates.install(hands: any, D: any, L: any): any
 		wrap()
 		local entry: CFrame = inst.layout.entry
 		local at = (entry * CFrame.new(7, -3, -7)).Position
-		local ok, r = pcall(Npcs.responder, "hunter", at, (entry * CFrame.new(0, -3, 0)).Position, D.lookFor and D.lookFor(d.ally))
+		local look = D.lookFor and D.lookFor(d.ally) or nil
+		local ok, r = pcall(Npcs.responder, "hunter", at, (entry * CFrame.new(0, -3, 0)).Position, look)
 		if not ok or not r or not r.model or not r.model.PrimaryPart then
 			return
 		end
@@ -247,7 +248,7 @@ function MemoryGates.install(hands: any, D: any, L: any): any
 		W.talk = function(who: any)
 			local v = who == host and not W.done and not inst.done and D.of(host) == inst and rules().atDoor(life, d.n, seats(inst))
 			if v then
-				L.event:FireClient(host, { lifeTalk = { key = W.key, name = d.who, title = "Inside the Gate", text = v.text, choices = v.choices } })
+				L.event:FireClient(host, { lifeTalk = { key = W.key, name = d.who, title = "Inside the Gate", text = v.text, choices = v.choices, face = look and { look = look } or nil } })
 			end
 		end
 		pp.Triggered:Connect(W.talk)

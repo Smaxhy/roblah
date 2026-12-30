@@ -246,8 +246,13 @@ function FriendsPlay.open(gui: Instance, call: any, opts: any): any
 			Kit.empty(list, "Friends who are playing show here.", at(), { "Ask a Roblox friend", invite })
 		end
 		-- the rest, one line each
-		Kit.section(list, "More", at())
+		-- (its heading comes with the first line: with nothing under it, it was a word on its own)
+		local headed = false
 		local function line(name: string, title: string, sub: string, fn: () -> ())
+			if not headed then
+				headed = true
+				Kit.section(list, "More", at())
+			end
 			Kit.row({ parent = list, name = name, order = at(), title = title, sub = sub, open = true, onClick = fn })
 		end
 		if not none then

@@ -137,7 +137,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, S: any)
 					H.tell(c.player, { fx = "playMove", kind = "stop" })
 					c.say("dive", { at = c.root.Position, to = V(dest.X, c.floorY, dest.Z), time = 0.17 })
 					c.after(0.17, function()
-						c.ch:PivotTo(CFrame.lookAt(dest, dest + (if off.Magnitude > 1 then off.Unit else dir)))
+						T.land(c, dest, (if off.Magnitude > 1 then off.Unit else dir))
 						for _, o in H.monstersIn(dest, ab.radius) do
 							c.hit(o, if byItself then 0.4 else 0.78, dest)
 							if small(o) then
@@ -177,7 +177,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, S: any)
 				end
 			end
 			local dest = under + dir * far
-			c.ch:PivotTo(CFrame.lookAt(dest, dest - dir))
+			T.land(c, dest, -dir)
 			-- (it stands as it stood: its back to you)
 			local t0 = os.clock()
 			local WINDOW = 1.1
@@ -618,7 +618,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, S: any)
 					local free = S.way(here, dir, far + 4 + m.def.size * 2)
 					dest = here + dir * free
 					if free > far - 1 then
-						c.ch:PivotTo(CFrame.lookAt(dest, dest + dir))
+						T.land(c, dest, dir)
 					end
 				end
 				c.say("cut", { at = here, to = if good > 0 then dest else mp, dir = dir, k = good, targets = { T.v3t(mp) } })

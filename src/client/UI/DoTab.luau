@@ -642,23 +642,25 @@ local function card(parent: Instance, order: number, opts)
 	}, { Kit.corner(5), Kit.padding(SP.m, SP.m, SP.m, if flat then SP.xs else SP.m) })
 	if flat then
 		-- (one line between a thing and the next)
-		new("Frame", { Name = "Rule", BackgroundColor3 = C.strokeHi, BackgroundTransparency = 0.88, BorderSizePixel = 0, Position = UDim2.new(0, 28 + SP.m, 1, SP.m), Size = UDim2.new(1, -28, 0, 1), ZIndex = 2, Parent = btn })
+		new("Frame", { Name = "Rule", BackgroundColor3 = C.strokeHi, BackgroundTransparency = 0.88, BorderSizePixel = 0, Position = UDim2.new(0, Kit.PLATE + SP.m, 1, SP.m), Size = UDim2.new(1, -Kit.PLATE, 0, 1), ZIndex = 2, Parent = btn })
 	end
 	local restColor = if opts.done then C.good elseif opts.failed then C.bad else (opts.accent or C.stroke)
 	local restAlpha = if Theme.flags.graphite then 1 elseif opts.done or opts.failed then 0.25 elseif opts.accent then 0.4 else 0.5
 	local stroke = Kit.stroke(restColor, 1, restAlpha)
 	stroke.Parent = btn
 	-- the icon
+	-- (flat: on a small plate in its own colour, as in every row: Kit.signPlate)
+	local side = if flat then Kit.PLATE else 28
 	local badge = new("Frame", {
 		Name = "Badge",
-		BackgroundColor3 = C.panel,
-		BackgroundTransparency = if Theme.flags.graphite then 1 else dim,
+		BackgroundColor3 = if flat then C.panelLo:Lerp(opts.tint or Theme.part(opts.icon) or C.accentHi, 0.2) else C.panel,
+		BackgroundTransparency = dim,
 		BorderSizePixel = 0,
-		Size = UDim2.fromOffset(28, 28),
+		Size = UDim2.fromOffset(side, side),
 		ZIndex = 2,
 		Parent = btn,
-	}, { Kit.corner(5) })
-	local icon = Emblem.life(opts.icon or "tab.do", if flat then 24 else 22, opts.tint)
+	}, { Kit.corner(if flat then 8 else 5) })
+	local icon = Emblem.life(opts.icon or "tab.do", 22, opts.tint)
 	icon.AnchorPoint = Vector2.new(0.5, 0.5)
 	icon.Position = UDim2.fromScale(0.5, 0.5)
 	icon.ZIndex = 3
@@ -694,8 +696,8 @@ local function card(parent: Instance, order: number, opts)
 	local col = new("Frame", {
 		Name = "Words",
 		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(28 + SP.m, 0),
-		Size = UDim2.new(1, -(28 + SP.m) - rightW, 0, 0),
+		Position = UDim2.fromOffset(side + SP.m, 0),
+		Size = UDim2.new(1, -(side + SP.m) - rightW, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		ZIndex = 2,
 		Parent = btn,
