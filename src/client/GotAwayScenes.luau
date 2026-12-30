@@ -483,7 +483,9 @@ return function(S: any, help: any)
 			return ry(180 + deg):VectorToWorldSpace(C.front)
 		end
 		local tall = math.max(H * 0.36, C:skull().Y * 1.4)
-		local far = tall * 2.3
+		-- (an upright phone sees half as wide: from farther off, and its head in the middle)
+		local slim = C.aspect < 1
+		local far = tall * (if slim then 3.4 else 2.3)
 		local sideOf = if C:room(there, dir(104), far + 4) >= C:room(there, dir(-104), far + 4) then 1 else -1
 		C:move(lean, turned, C:stand(if took then C.foot else C:p(-0.25, 0, 0), C.front * -1), "smooth")
 		C:move(turned, look, C:stand(stop, C.front * -1), "smooth")
@@ -492,6 +494,15 @@ return function(S: any, help: any)
 		C:shot(look - lean, C:out(1.2, sideOf * -0.55, 0.16), C:out(0.75, sideOf * -0.5, 0.2), C:p(-0.1, 0, 0.6), C:p(-1, 0.25, 0.56), { ease = "smooth", fov = { 54, 50 } })
 		local eye = there + dir(sideOf * 104) * far
 		C:shot(hold - back - look, eye + UP * (H * 0.02), there + dir(sideOf * 98) * (far * 0.8) + UP * (H * 0.05), there - UP * (H * 0.05), there - UP * (H * 0.03), { ease = "out", fov = { 46, 42 } })
+		if slim then
+			local shot = C.P.shots[#C.P.shots]
+			local was = shot.move
+			shot.move = function(k: number)
+				local from, at = was(k)
+				local head = C:where("Head")
+				return from, V(head.X, at.Y, head.Z)
+			end
+		end
 		C.goneAt = away + 0.2
 		if took then
 			C.mouth = function(t: number): Vector3

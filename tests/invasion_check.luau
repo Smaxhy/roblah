@@ -230,7 +230,8 @@ Rig.run("invasion_check", { hunters = { { "Hana", 501, 3, "fighter" }, { "Jun", 
 	check(ev.height > 30, "it is as tall as a house", ev.height)
 	check(I.Ruin.standing() >= 1 and buildings() < stood, "buildings fell as it landed", I.Ruin.standing())
 	check(#(ev.folder:GetChildren()) >= 2, "a hole in the street, and ruins")
-	for _ = 1, 60 do
+	-- (nobody burns it down in half a minute, whatever they have: Config.monarch.burn. So they need longer)
+	for _ = 1, 200 do
 		if ev.phase ~= "stage1" then
 			break
 		end
@@ -253,7 +254,7 @@ Rig.run("invasion_check", { hunters = { { "Hana", 501, 3, "fighter" }, { "Jun", 
 	check(ev.hum.Health == hp0 and math.abs(hp0 / ev.hum.MaxHealth - 0.5) < 0.02, "nothing hurts it meanwhile, and no blow took it past half", hp0 / ev.hum.MaxHealth)
 	t.wait(Config.time.scene + 0.6)
 	check(ev.phase == "stage2" and ev.model:GetAttribute("Phase") == 2, "its second form", ev.phase)
-	for _ = 1, 90 do
+	for _ = 1, 260 do
 		if ev.phase ~= "stage2" then
 			break
 		end

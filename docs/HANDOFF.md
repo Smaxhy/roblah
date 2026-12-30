@@ -26,7 +26,7 @@ A short map of what exists now. The sections below go deeper. What the owner ask
 |---|---|---|---|
 | Ways a move plays | over a hundred kinds of behaviour, each with its forms, its own look and its own sounds; no two moves of a kit alike | `Hunter/MovePlay.luau`, `MovePlays.luau`, `Plays*.luau`, `server/HunterLive/Plays*.luau`, `client/PlayFx*.luau`, `PlayVoices.luau` | `move_play_check`, `play_fx_check` |
 | Monarchs | three for each class and a fourth for the Mage (section 34), with moves, forms, auras and outfits | `Hunter/Reigns*.luau`, `server/HunterLive/Reigns/` | `monarch_check`, `monarch_outfit_check` |
-| Monarch Invasion | a world event: warning, torn sky, waves, a towering Monarch, the ten seconds. Once an hour on every server; also from the mod menu (City) | `Hunter/Invasion/`, `server/HunterLive/Invasion/`, `client/Invasion/`, `docs/MONARCH_INVASION.md` | `invasion_check` |
+| Monarch Invasion | a world event: warning, torn sky, waves, a towering Monarch, the ten seconds. Once an hour on every server; also from the mod menu (City) | `Hunter/Invasion/`, `server/HunterLive/Invasion/` (its strength: `Monarch.luau`, what it breaks: `Smash.luau`), `client/Invasion/`, `docs/MONARCH_INVASION.md` | `invasion_check`, `invasion_smash_check` |
 | Bosses at the top | they learn, each has a trick of its own, an attack of its own, a last tenth (section 31) | `server/HunterLive/BossRules.luau`, `BossRuleBook.luau`, `BossMoves.luau` | `boss_rules_check` |
 | The endgame's story | the Monarchs against the Measure; act 1 of 5 is in (section 32, plan: `docs/ENDGAME_ARCS.md`) | `Games/BitLeveling/MeasureArc.luau`, `server/HunterLive/Measure/` | `measure_act1_check` |
 | Choices | a Gate you skip or leave has its price in the street and in your life (section 30) | `Games/BitLeveling/Fallout*.luau` | `fallout_check` |
@@ -2814,6 +2814,8 @@ times: it breaks in after a boss (E), leaves its marks and strikes (D), takes so
   seconds; C 0.80 to 1.44 / 0.47 to 1.20 in 48 to 103 seconds; its den (Fighter) 1.3 to 1.55 bars in about 170 seconds.
 - **On the screen**: films in `client/GotAwayScenes.luau`; `client/GotAwayFight.luau` locks on to it on a phone and sees through what stands
   between; the power cards wait (`PowerPick`, `away`). `boss.ask` is the line under its bar.
+  To see through a piece of the place use `GotAwayFight.veil(part, amount)` and `unveil(part)`: a block under a shaped skin stays hidden, its laid
+  pieces are seen through instead, and each gets back the value it had.
 - **Tests**: `got_away_check` (half a minute; `rules` for the first part alone). How hard it is: `tools/got_away_table <e|d|c|b> <who|all>
   <difficulties|all> <classes|all> <hands> [level]`. To look at it: scenes `getaway_e`, `getaway_sign`, `getaway_d`, `getaway_c`, `getaway_b` with
   `ID=nib` for `tools/ingame/play`; `ga_nib@in:ga_e` for `tools/front/cine`; states `gotaway-card`, `gotaway-den`, `gotaway-end`.

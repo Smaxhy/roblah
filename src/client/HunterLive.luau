@@ -3801,7 +3801,7 @@ function HunterLive.start(opts: any?)
 			if m:GetAttribute("PackLead") and not isBoss then
 				name = "Leader: " .. name -- (the one with the crown: client/PackMoves)
 			end
-			hud:setTarget({ name = name, rank = m:GetAttribute("Rank"), hp = hum.Health, maxHp = hum.MaxHealth, locked = target.locked, boss = isBoss })
+			hud:setTarget({ name = name, rank = m:GetAttribute("Rank"), hp = hum.Health, maxHp = hum.MaxHealth, locked = target.locked, boss = isBoss, wideBar = m:GetAttribute("Monarch") ~= nil })
 		else
 			hud:setTarget(nil)
 		end
