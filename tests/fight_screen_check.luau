@@ -305,6 +305,29 @@ local function body()
 			end
 		end
 		check(out == 0, "nor on a big boss's bar, nor over the picture's edge", out)
+		-- (you stand at its feet: it is struck far over the top of the picture. "28" hung half over the edge)
+		World.clear()
+		out = 0
+		local seen = 0
+		for i = 1, 6 do
+			World.damage({ at = V3(1, 3 + (half + 150) / k, 0), amount = 12000 + i * 90, crit = i % 2 == 0, mine = true })
+			if i == 3 then
+				World.word(V3(0, 3 + (half + 60) / k, 0), "10 HITS!")
+			end
+			for _ = 1, 6 do
+				World.step(1 / 30)
+			end
+			for _, a in root:GetChildren() do
+				local g = a:FindFirstChildOfClass("BillboardGui")
+				local l = g and g:FindFirstChildOfClass("TextLabel")
+				if g and g.Enabled and l and l.TextTransparency < 0.5 then
+					local y = (a.Position.Y - 3 + g.StudsOffset.Y) * k
+					seen += 1
+					out += if y + 8 > half - 70 or y < 0 then 1 else 0
+				end
+			end
+		end
+		check(seen > 6 and out == 0, "nor when its head is far over the picture: they stand right under its bar", out .. " of " .. seen)
 		World.titles = nil
 		World.clear()
 		sg:Destroy()
