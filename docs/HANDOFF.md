@@ -2189,7 +2189,7 @@ What a player waits for, walks through or presses for nothing, and the tests tha
   2 R, Gate 4 T, Gate 6 G (`Abilities.slotGate`): one line as the first hall falls, a stone one to try it on, and a hall
   made for that move in the same Gate (`HunterLive/DungeonLesson.luau`). Or by level, for whoever lives on the life
   screens (`slotLevel`: 6, 10, 15, 20). What a Hunter had open stays open (`Progress.openSlot`). XP is slower to level
-  30 (`Progression.XP`), so an hour is about level 32, and levels 2 to 60 each bring something (`Milestones.GEAR`).
+  30 (`Progression.XP`), so an hour is about level 32, and levels 2 to 70 each bring something (`Milestones.GEAR`).
   A new Hunter's first two results show the grade, what they got and the two ways on, and nothing else.
 - **In a Gate**: 3 seconds before the first hall (`Dungeon.TUNING.ENTRY_WAIT`), a quarter of one as you walk
   into the next (`APPROACH_WAIT`; none at a boss's door, whose entrance follows), and a 1.6 times run (`RUSH`) for up
@@ -2197,7 +2197,7 @@ What a player waits for, walks through or presses for nothing, and the tests tha
 - **A run of kills** (`HunterLive/KillRun.luau`): one after another within 6 seconds and you run faster; 20 in a
   row leave one crystal, once in a Gate for each Hunter. The count is on the character ("KillRun").
 - **The first hour**: D-rank after 3 Gates won, C after 9, B after 22 (`Spec.luau` `reassess`; A and S stay a
-  matter of luck), always said ahead by NEXT GOAL. Every one of levels 2 to 60 brings something (`Milestones.luau`).
+  matter of luck), always said ahead by NEXT GOAL. Every one of levels 2 to 70 brings something (`Milestones.luau`).
 - **The middle of the road** (28 December; the owner: "betyee midgame experiences"). A new rank is new monsters:
   `DungeonBuilder.monstersFor` fills a place with the rank's own kinds and one from the rank below for every
   three of them (`OLD_KIN`; at S one for one), and `Scaling.HALL` keeps a hall as long and as hard as it was;

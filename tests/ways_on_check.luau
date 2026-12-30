@@ -146,6 +146,13 @@ Rig.run("ways_on_check", { hunters = { { "Hana", 501, 3, "fighter" } }, maxSecon
 	local D, G = S.HunterLive.dungeons, S.HunterLive.gates
 	local W = D.ways
 	check(W ~= nil, "the ways' hands are in")
+	-- (this life's own monster comes after a boss when it likes, and stays its time: got_away_check has it. Here it
+	-- would stand between fifteen Gates and their chests)
+	if D.gotAway then
+		D.gotAway.plan = function()
+			return { what = "none" }
+		end
+	end
 	-- (somebody of their own: a friend, a rival, somebody they got out once)
 	local pal = sim:addRelation(life, { kind = "friend", first = "Min-seo", bond = 60, age = 25 })
 	pal.first = "Min-seo"
@@ -170,6 +177,14 @@ Rig.run("ways_on_check", { hunters = { { "Hana", 501, 3, "fighter" } }, maxSecon
 		life.pending, life.queue = nil, {}
 	end
 	-- straight to the last hall, and what is in it falls
+	-- (what a hall has going on besides, but for one made for a new move)
+	local function loud(inst: any): string
+		local out = ""
+		for _, id in inst.turns or {} do
+			out ..= if string.sub(id, 1, 5) == "made_" then "" else " " .. id
+		end
+		return out
+	end
 	local function finish(inst: any)
 		-- (as the mod menu goes to a boss: what stood in the halls between goes. server/AdminTools/Gates toRoom)
 		for i = 1, #inst.rooms - 1 do
@@ -195,11 +210,15 @@ Rig.run("ways_on_check", { hunters = { { "Hana", 501, 3, "fighter" } }, maxSecon
 				break
 			end
 			t.put(p, V3.new(room.layout.center.X, (room.layout.floorY or room.layout.center.Y) + 3, room.layout.center.Z))
-			local hum = p.Character:FindFirstChildOfClass("Humanoid")
-			hum.Health = hum.MaxHealth
+			pcall(function() -- (between two bodies there is none to mend)
+				local hum = p.Character:FindFirstChildOfClass("Humanoid")
+				hum.Health = hum.MaxHealth
+			end)
 			if room.state == "active" and not room.holdUntil then
 				for _, m in table.clone(room.monsters) do
-					m.hum.Health = 0
+					if m.hum.Parent then -- (the boss's fall takes the last of them with it)
+						m.hum.Health = 0
+					end
 				end
 			end
 			wait(0.3)
@@ -280,7 +299,7 @@ Rig.run("ways_on_check", { hunters = { { "Hana", 501, 3, "fighter" } }, maxSecon
 			return v and v.left and v.left > 120 and v.left < 500, "the clock runs: " .. tostring(v and v.left) .. " s"
 		end,
 		quiet = function(inst)
-			return #t.named("OreHeap") >= 1 and inst.mood and inst.mood.id == "asleep" and (inst.rooms[1].total or 99) <= 8 and #(inst.turns or {}) == 0, "ore on the floor, few of them (" .. tostring(inst.rooms[1].total) .. "), nobody shouting, and the boss is asleep"
+			return #t.named("OreHeap") >= 1 and inst.mood and inst.mood.id == "asleep" and (inst.rooms[1].total or 99) <= 8 and loud(inst) == "", "ore on the floor, few of them (" .. tostring(inst.rooms[1].total) .. "), nobody shouting" .. loud(inst) .. ", and the boss is asleep"
 		end,
 		hunt = function(inst)
 			return inst.goal and inst.goal.id == "hunt", "its goal is the hunt"
