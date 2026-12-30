@@ -85,11 +85,11 @@ function Talent.card(ctx, parent: Instance, order: number, quiet: boolean?)
 	local desc = Kit.text({ Name = "TalentDesc", Text = "", FontFace = F.serif, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 3, Parent = frame })
 	-- its sin, and whether it resonates with yours
 	local sin = Kit.text({ Name = "TalentSin", Text = "", FontFace = F.displayMed, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 3, Visible = false, Parent = frame })
-	local bar = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 34), LayoutOrder = 4, Parent = frame }, {
+	local bar = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, if Kit.thumb() >= 44 then 44 else 34), LayoutOrder = 4, Parent = frame }, {
 		Kit.list(6, Enum.FillDirection.Horizontal),
 	})
 	-- (a narrow card, a phone: REROLL takes the first row and the other two the second)
-	local bar2 = new("Frame", { Name = "Bar2", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 34), LayoutOrder = 5, Visible = false, Parent = frame }, {
+	local bar2 = new("Frame", { Name = "Bar2", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, if Kit.thumb() >= 44 then 44 else 34), LayoutOrder = 5, Visible = false, Parent = frame }, {
 		Kit.list(6, Enum.FillDirection.Horizontal),
 	})
 	local note = Kit.text({ Name = "Note", Text = "", FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.faint, LayoutOrder = 6, Parent = frame })

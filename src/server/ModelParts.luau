@@ -131,4 +131,6 @@ function ModelParts.start(shared: Instance)
 	end)
 end
 
+table.insert(ModelParts.PACKS, "SteppePack")
+
 return ModelParts

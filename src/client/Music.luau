@@ -341,6 +341,10 @@ local function begin(p: any, t: any)
 	if what then
 		good[t.key] = what.kind
 	end
+	-- (entered so that its biggest part comes when it's meant to, however long it took to load)
+	if p.lands and t.track.rise then
+		t.from = math.max(0, t.track.rise - math.max(0, p.lands - os.clock()))
+	end
 	-- (both: Play starts from the last second a script has set)
 	pcall(function()
 		t.sound.TimePosition = t.from
@@ -364,7 +368,7 @@ end
 -- ask for a track of a cue; it takes over when it is loaded (what sounds now goes on until then)
 local function ask(name: string, o: any)
 	forget()
-	local p: any = { cue = name, tries = {}, asked = {}, at = os.clock(), last = os.clock(), out = o.out, into = o.into, sting = o.sting }
+	local p: any = { cue = name, tries = {}, asked = {}, at = os.clock(), last = os.clock(), out = o.out, into = o.into, sting = o.sting, lands = o.lands }
 	pending = p
 	local key = o.key or chosen[name] or pick(name)
 	if key and not usable(key) then
@@ -755,6 +759,26 @@ function Music.moment(name: string, seconds: number?)
 end
 function Music.endMoment()
 	moment = nil
+end
+-- a film: the same, and the track is entered so that its biggest part begins `ahead` seconds from now
+function Music.build(name: string, ahead: number, seconds: number)
+	local key = keyOf(name)
+	if not key or not started or not enabled or playerVolume <= 0.01 then
+		return
+	end
+	Music.moment(name, seconds)
+	if sting or wanted() ~= key then
+		return -- (a fight's own goes on)
+	end
+	for _, k in (defOf(key) or { tracks = {} }).tracks do
+		local track = usable(k) and trackOf(k)
+		if track and track.rise then
+			keepPlace()
+			cue, restUntil = key, 0
+			ask(key, { key = k, lands = os.clock() + ahead, out = 0.8, into = 1 })
+			return
+		end
+	end
 end
 
 function Music.sting(name: string)

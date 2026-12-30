@@ -2590,6 +2590,10 @@ function HunterLive.start(opts: any?)
 			Ride.fx(d)
 		end
 	end
+	-- the Hollow Steppe: its land goes up when you come, its wind, what runs in its grass
+	function COMBAT_FX.steppe(d: any)
+		(require(script.Parent:WaitForChild("SteppeWorld")) :: any).fx(d)
+	end
 	-- a cutscene: { kind, at, look, title, sub, rank, red, hold, ... } (client/Cinematics)
 	function COMBAT_FX.cine(d: any)
 		-- (a Gate's way in and a boss are short and can't keep the camera: client/Cinematics.

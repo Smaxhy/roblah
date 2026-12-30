@@ -50,6 +50,7 @@ return {
 	},
 	monsters = { only = true, { id = "grave_knight", rank = 6, at = { { -6, 20 }, { 6, 22 } }, tough = 2, hard = 1 } },
 	                                         -- more of them: { right, ahead } of the Hunter. only: none of the room's own
+	far = 3000,                              -- how far from the lens things are still written down (620)
 	camera = { zoom = 21, pitch = -8 },      -- the player's own camera: how far out, how high it looks
 	timeline = { ... },
 	music = { bpm = 132, hit = 5.5, ["end"] = 41, parts = { { t = 0, level = 1 }, { t = 5.5, level = 3 } } },
@@ -93,6 +94,11 @@ are patterns made here, not Roblox's textures; particle pictures are ours (`tool
 outline (its fill is), Decals, SurfaceGuis, Terrain, meshes and pictures that only exist as asset ids.
 For its sounds (`synth.py`): the game's sounds are ids in Roblox's library. Each is made here by its name (a whoosh, a
 slam, thunder) and laid where, when, how loud and how fast the game played it. The music is ours, not the game's.
+A loop that changes speed or volume is followed; a recording entered late (`TimePosition`) ends where the game wants its
+last moment (every recording is `World.LONG` seconds by the clock here); `WorldSfx.breath` and `Music.duck` are heard.
+The music goes by the game's own tracks: when one starts, dips and ends, ours does (`CUES` in synth.py: the fight's,
+the six wings', a won fight's). `head.json` names the module that asked for each sound (`by`). A scene plays the same
+every time (`seed`), so its sound can be made again without drawing: play, then `SKIP=play KEEP=1`.
 
 ## The files
 

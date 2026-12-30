@@ -1384,6 +1384,11 @@ Generated from the bank and the Creator Store (name, creator and length in secon
   for each kind: `UiSounds` `cardStory`, `cardTurn`, `cardFamily`, `cardLoss` (one low bell), `cardWonder`,
   `cardCrown`. Sounds the game already had. The same card put back is silent. `tests/special_card_check`.
 
+## A story card's place
+`AmbientSfx.card(art, words)` (called by `UI/EventCard`) plays what you'd hear in the place the card's picture shows,
+turned low (never over 0.4), as long as the card is up: `AmbientSfx.CARD` has a row per picture name. "night" and
+"rain" in the card's own words change it. A new picture needs a row there: `tests/sfx_check` fails without one.
+
 ## Cutscenes (`client/SceneSfx`)
 
 Every scene of `client/Cinematics` goes through one sound layer, so none of them can be silent:
@@ -1392,13 +1397,17 @@ Every scene of `client/Cinematics` goes through one sound layer, so none of them
    (`FLOOR`), a Gate, a rank-up, an island film or the Measure its own place (`PLACE`, `KIND`, `FILM`,
    `COMES_WITH`). They swell into the main moment, sink under the name and go with the scene. The place you
    stand in steps back meanwhile (`AmbientSfx.duck`).
-2. **A rise.** A scene says when its main moment is (`P.hit = seconds`), and a recording is entered so that
+2. **A rise.** The music dips 0.3 s before it and is back on it. A scene says when its main moment is (`P.hit = seconds`), and a recording is entered so that
    its last instant lands there. `P.rise = { sound, volume, pitch }` picks another one.
 3. **A weight.** The name on the screen lands with a hit that is heavier the higher the rank. A banner or a
    quiet name gets a low bell, and only where the scene says nothing itself.
 4. **What is drawn is heard.** `CombatFx`, `Stage:fx` and the scenes' `K.fx` tell it what they draw
    (`DRAWN`: rings, dust, flashes, cracks, sparks). It stays quiet if the scene has just played its own.
 5. **The lens.** A fast flight of the camera has air in it.
+
+The two big films (`client/Films`) are laid out in `Films/Sound`: `OF` (the hits of each beat), `UNDER` (what lies
+under it from that beat on), `RISE` (a recording that ends so many seconds later) and `SONG` (`Music.build`: the
+track is entered so that its biggest part begins on the burst, or on the eruption).
 
 A skip takes all of it along. A scene's own sounds (`api.sound`) always go first.
 

@@ -2342,6 +2342,9 @@ function HunterLive.install(S)
 		if w.blocking then
 			f = math.min(f, 0.45)
 		end
+		if w.wade then
+			f = math.min(f, w.wade) -- (deep grass, on foot: HunterLive/Steppe)
+		end
 		w.baseSpeed = w.baseSpeed or h.WalkSpeed
         -- (on a beast its own gallop, spurred on by the sprint key: server/HunterLive/Saddle)
         local ride = PW.saddle and PW.saddle.pace(player)

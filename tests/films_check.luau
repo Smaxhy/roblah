@@ -9,6 +9,7 @@
 ]]
 local process = require("@lune/process")
 local roblox = require("@lune/roblox")
+require("./ear") -- (sounds play here)
 local I, V, C3 = roblox.Instance, roblox.Vector3, roblox.Color3
 local only, part = nil, nil
 for _, a in process.args do
@@ -264,7 +265,9 @@ local function stage(name: string, rule: any)
 		for _, host in { env.lighting, env.workspace, env.workspace:FindFirstChildOfClass("Terrain"), env.camera } do
 			local names = {}
 			for _, c in host:GetChildren() do
-				table.insert(names, c.ClassName .. ":" .. c.Name)
+				if c.Name ~= "WorldSfx" then -- (where a sound of the game stands: kept and used again)
+					table.insert(names, c.ClassName .. ":" .. c.Name)
+				end
 			end
 			table.sort(names)
 			table.insert(out, host.Name .. "[" .. table.concat(names, ",") .. "]")
@@ -288,6 +291,8 @@ local function stage(name: string, rule: any)
 		local beats, over, hidden, shown = 0, nil, 0, 0
 		local last, muddled, mute = 0, nil :: any, nil :: any
 		local Sound = env.load("Films", "Sound")
+		local Scene, World = env.load("SceneSfx"), env.load("WorldSfx")
+		local bare, most = nil :: any, 0
 		env.task.spawn(function()
 			over = Films.play(name, {
 				tier = "low",
@@ -298,9 +303,17 @@ local function stage(name: string, rule: any)
 					end
 					last = at
 					mute = mute or if Sound.OF[name][beat] then nil else beat
+					Sound.beat(name, beat)
+					local under = World.bedCount()
+					most = math.max(most, under)
+					bare = bare or if under > 0 and Scene.on() then nil else beat
+				end,
+				onDone = function()
+					Sound.close(name, how == "stopped")
 				end,
 				hud = function()
 					hidden += 1
+					Sound.open(name, 20)
 					return function()
 						shown += 1
 					end
@@ -338,6 +351,23 @@ local function stage(name: string, rule: any)
 			check(beats > 8, what .. ": the beats are called", beats)
 			check(not muddled, what .. ": each at its own moment", muddled)
 			check(not mute, what .. ": every beat has a sound", mute)
+			check(not bare, what .. ": something lies under every beat of it", bare)
+			check(most <= World.MAX_BEDS - 4, what .. ": and the place keeps its own four", most)
+			for _, set in { "UNDER", "RISE" } do
+				for beat in Sound[set][name] do
+					local known = beat == "start"
+					for _, b in (env.load("Films", ({ sixwings = "SixWings", volcano = "Volcano" })[name]) :: any).beats do
+						known = known or b[2] == beat
+					end
+					check(known, what .. ": " .. set .. " names a beat it has", beat)
+				end
+			end
+		end
+		do
+			for _ = 1, 20 do
+				env.step(1 / 15)
+			end
+			check(World.bedCount() == 0 and not Scene.on(), what .. ": and its sound goes with it", World.bedCount())
 		end
 		print(string.format("        %d instances on the stage, %d frames", during, frames))
 	end

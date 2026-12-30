@@ -366,7 +366,7 @@ BossScenes.familyTheme = {
 	gloomhorns = "grove", cinderfolk = "forge", hermits = "coral", glassborn = "mirror", rollbacks = "quarry",
 	marionettes = "toybox", anglers = "drowned", skyrays = "skyisle", masques = "sanctum", rimemoths = "ice",
 	orreries = "clockwork", gourdlings = "graveyard", driftjellies = "coral", totems = "jungle", woolhorns = "snowfield",
-	foldwings = "library", glimmersnails = "mushroom", carnival = "carnival", carnival_cast = "carnival",
+	foldwings = "library", glimmersnails = "mushroom", carnival = "carnival", carnival_cast = "carnival", steppe_cast = "mirror",
 }
 -- words in a foe's name that say its family ("a dwarf shield wall", "ice elf hunters")
 local FAMILY_WORDS = {

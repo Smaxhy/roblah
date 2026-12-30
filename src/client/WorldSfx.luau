@@ -67,7 +67,7 @@ WorldSfx.BUSES = {
 	amb = { name = "Ambience", vol = 0.55, max = 6 },
 	boss = { name = "Boss", vol = 1.1, max = 10 },
 }
-WorldSfx.MAX_BEDS = 6 -- ambience beds at once (client/AmbientSfx keeps to 4)
+WorldSfx.MAX_BEDS = 9 -- ambience beds at once (client/AmbientSfx keeps to 4; a scene brings its own, client/SceneSfx)
 WorldSfx.REPEAT = 0.3 -- the same sound again within this many seconds plays a touch softer and off-pitch
 WorldSfx.BREATH = 0.12 -- how much of it is left while it holds its breath (WorldSfx.breath)
 WorldSfx.GAIN=.38 -- (owner) the world's level against the UI's
@@ -2039,7 +2039,7 @@ WorldSfx.BESTIARY_FAMILY = {
 	gloomhorns = "beast", cinderfolk = "elemental", hermits = "aquatic", glassborn = "elemental", rollbacks = "beast",
 	marionettes = "golem", anglers = "aquatic", skyrays = "flier", masques = "undead", rimemoths = "insect",
 	orreries = "golem", gourdlings = "plant", driftjellies = "slime", totems = "golem", woolhorns = "beast",
-	foldwings = "flier", glimmersnails = "slime", gremlins = "goblinoid", carnival = "golem", carnival_cast = "golem",
+	foldwings = "flier", glimmersnails = "slime", gremlins = "goblinoid", carnival = "golem", carnival_cast = "golem", steppe_cast = "undead",
 }
 local FAMILY_WORDS = {
 	{ "goblin", "goblinoid" }, { "kobold", "goblinoid" }, { "gremlin", "goblinoid" }, { "orc", "orc" }, { "elf", "elf" },

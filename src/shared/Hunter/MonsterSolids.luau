@@ -291,4 +291,6 @@ function MonsterSolids.lay(model: Model, d: any, way: string, o: any?): { any }
 	return out
 end
 
+table.insert(MonsterSolids.PACKS, "SteppeSolids") -- (the Hollow Steppe's: tools/blender/mk_steppe.py)
+
 return MonsterSolids

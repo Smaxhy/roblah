@@ -22,6 +22,7 @@ local name, out, only = process.args[1], process.args[2], tonumber(process.args[
 assert(name, "which scene?")
 local scene: any = require("./scenes/" .. name)
 local FPS = 24
+Capture.FAR = scene.far or Capture.FAR -- (a wide land is seen further)
 local seconds = only or scene.seconds or 15
 local warm = scene.warm or 1.5 -- (played before the film begins: the room fills, the camera comes to rest)
 
@@ -30,6 +31,8 @@ local function say(...)
 	print(string.format("[%6.1f s]", os.clock() - t0), ...)
 end
 
+-- (the same dice every time: what a scene does once it does again)
+math.randomseed(scene.seed or 7)
 local h = World.boot({ seed = scene.seed or 7, civilians = scene.civilians, verbose = false, device = process.env.DEVICE or scene.device })
 say("booted")
 
@@ -911,7 +914,7 @@ if cap and not scene.tour then
 				end
 				return list
 			end
-			table.insert(sounds, { t = s.t - rec0, id = s.id, name = s.name, speed = s.speed, speeds = rel(s.speeds), looped = s.looped, vol = rel(s.vol), at = rel(s.at), stop = s.stop and s.stop - rec0, min = s.min, max = math.min(1e5, s.max), group = s.group, from = s.from })
+			table.insert(sounds, { t = s.t - rec0, id = s.id, name = s.name, speed = s.speed, speeds = rel(s.speeds), looped = s.looped, vol = rel(s.vol), at = rel(s.at), stop = s.stop and s.stop - rec0, min = s.min, max = math.min(1e5, s.max), group = s.group, from = s.from, by = s.by })
 		end
 	end
 	local r = cap.finish({ seconds = seconds, fps = FPS, screen = { h.device.width, h.device.height }, inset = h.device.inset, touch = h.device.touch, hud = hudAt, hudDefaults = defaults, sounds = sounds, name = name, music = scene.music })

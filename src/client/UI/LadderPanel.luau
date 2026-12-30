@@ -164,7 +164,7 @@ function LadderPanel.open(gui: Instance, opts: any?): any
 	end
 
 	-- ── the ladder: the three steps, each a rung with its mark ──
-	heading(body, "The three steps", 1, string.format("your rank allows %d", cap))
+	heading(body, "The three steps", 1, string.format("Your rank allows %d", cap))
 	local steps = make("Frame", { Name = "Steps", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, if narrow then 110 else 104), LayoutOrder = 2, ZIndex = Z + 2 }, body)
 	Kit.list(steps, 8, true)
 	for k = 1, 3 do

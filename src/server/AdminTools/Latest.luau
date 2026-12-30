@@ -429,6 +429,18 @@ function Latest.new(env: any): any
 		return nil, if climb then "The stair: floor " .. floor .. (if to == "raid" then ", again." else ".") elseif to == "raid" then "The raid: the same halls, and more in them." elseif last then "The last step, and the door." elseif kings then "A finished world: three halls, and the Plumb Line." elseif debt then "The Ledger Halls: three of them, and the Auditor." else "The exam center, folded: three halls, and the Weigher."
 	end
 
+	-- the Hollow Steppe, at the place picked (server/HunterLive/Steppe)
+	L.tests.steppe = true
+	function ops.steppe(who: any, a: any): (string?, string?)
+		local HL = live(who)
+		local X = HL and HL.arcs and HL.arcs.steppe
+		if not X then
+			return OUT
+		end
+		local err, words = X.menu(who.target, a.to)
+		return err, words
+	end
+
 	-- (the stage of the operation an act begins with; 0: on the boat. And the act each film belongs to)
 	local STAGE = { 0, 1, 3, 4 }
 	local FILM = { crossing = 1, tide = 2, grey = 2, wings = 3, stair = 3, eruption = 3, wakes = 4, home = 4, away = 4 }
