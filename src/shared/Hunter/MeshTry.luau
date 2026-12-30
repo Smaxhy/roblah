@@ -11,6 +11,11 @@
 		opts.wait    fn() yields a frame (task.wait)
 		opts.tries   how often it asks (TRIES)
 		opts.worked  true: it has worked here before, so an error is one to try again after
+
+		MeshTry.both(part) -> part    a model made here is drawn from both sides. Every maker of a MeshPart calls it:
+		in December 2026 the ones made while the game runs lost their near sides on some computers when the camera came
+		close (you looked into a sleeve at the bare arm, and through a house's front at the inside of its back wall),
+		though their faces are turned as Roblox's own page asks. Drawn from both sides there is no side to lose.
 ]]
 local MeshTry = {}
 MeshTry.TRIES = 9 -- (about four seconds in all)
@@ -41,6 +46,15 @@ function MeshTry.make(create: () -> any, opts: any?): (any, string?, string?)
 		end
 	end
 	return nil, why, msg
+end
+
+function MeshTry.both(part: any): any
+	if part then
+		pcall(function()
+			part.DoubleSided = true
+		end)
+	end
+	return part
 end
 
 return MeshTry

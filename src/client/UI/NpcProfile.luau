@@ -577,7 +577,7 @@ function NpcProfile.open(gui: Instance, call: (string, any?) -> any, opts: any)
 		end
 		local what = p.work or p.role or (p.bonds and p.bonds.does)
 		if what then
-			Kit.label(info, { Name = "Work", Text = what, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.ui, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 3, ZIndex = Z })
+			Kit.label(info, { Name = "Work", Text = Format.story(what), TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.ui, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 3, ZIndex = Z })
 		end
 		if p.guild then
 			Kit.label(info, { Name = "Guild", Text = p.guild, FontFace = F.uiBold, TextSize = 13, TextColor3 = C.manaHi, LayoutOrder = 4, ZIndex = Z })

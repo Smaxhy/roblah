@@ -202,6 +202,7 @@ function HunterLive.start(opts: any?)
 	local Hunter = Shared:WaitForChild("Hunter")
 	local R6Rig = require(Hunter:WaitForChild("R6Rig"))
 	local Backdrops = (opts and opts.backdrops) or {}
+	HunterLive.backdrops = Backdrops -- (client/Childhood rests them too)
 
 	-- (client/Net: a time limit, and asked again when the server was busy with another question)
 	local call = (require(script.Parent:WaitForChild("Net")) :: any).caller(Request)
@@ -606,13 +607,20 @@ function HunterLive.start(opts: any?)
     StringsHud.start({gui=gui,hud=function() return HunterLive.hud end,input=function() return (require(script.Parent:WaitForChild("CombatInput")) :: any).kind() end,
         -- (left, left, right: shown until it has been done twice; the account remembers)
         known=function() return player:GetAttribute("StringsKnown")~=false end,
-        learn=function() player:SetAttribute("StringsKnown",true) task.spawn(call,"setFlag",{key="stringsKnown",value=true}) end})
+        learn=function() player:SetAttribute("StringsKnown",true) task.spawn(call,"setFlag",{key="stringsKnown",value=true}) end,
+        off=function() return HunterLive.newHunter()==1 end})
+    -- (1 or 2: they are in their first Gate, or between it and the end of their second: what the server's DungeonFirst.FROM
+    -- keeps for a later one isn't on the screen yet, and nil: all of it is)
+    function HunterLive.newHunter(): number?
+        local ch=player.Character
+        return tonumber(ch and ch:GetAttribute("NewHunter"))
+    end
     local flowSeen=0
     local function seeFlow(ch:any)
         local n=tonumber(ch and ch:GetAttribute("Flow")) or 0
         if n~=flowSeen then flowSeen=n StringsHud.flow(n) end
         -- (a Gate's three cards are picked first: the lesson would lie over them)
-        StringsHud.step(not (HunterLive.powers~=nil and HunterLive.powers:asking()==true) and HunterLive.foeNear~=nil and (tonumber(ch and ch:GetAttribute("Rank")) or 0)>0 and HunterLive.foeNear())
+        StringsHud.step((require(script.Parent.UI.SlotOpen) :: any).trying()==nil and not (HunterLive.powers~=nil and HunterLive.powers:asking()==true) and HunterLive.foeNear~=nil and (tonumber(ch and ch:GetAttribute("Rank")) or 0)>0 and HunterLive.foeNear())
     end
     HunterLive.seeFlow=seeFlow
 	-- (a full server is 16 Hunters: a blow, a move, a number or a proc far across the city from
@@ -1162,7 +1170,7 @@ function HunterLive.start(opts: any?)
 			-- (its own message only: a cast carries its bonus as a word, an island's sea its rise under the same name)
 			local t=if type(d.surge)=="table" and (d.surge.spent or d.surge.name or d.surge.first) then d.surge else nil
 			if HunterLive.hud and (t or d.walk==false or d.dungeon==false) then
-				if t and HunterLive.walking then
+				if t and HunterLive.walking and not HunterLive.newHunter() then
 					HunterLive.hud:setNote(t.spent or (if t.name then "Bonus: "..t.name elseif HunterLive.hud.touch then "Next move: bonus" else t.first.." landed. Next move: bonus"), t.seconds or 2, if t.first then C.text else Theme.tint.gold)
 				else
 					HunterLive.hud:setNote(nil)
@@ -1501,9 +1509,16 @@ function HunterLive.start(opts: any?)
 			wayFoe.at = if root and left > 0 then HunterLive.farFoe(root.Position, 44) else nil
 		end
 		(require(script.Parent:WaitForChild("WayMark")) :: any).step(dt, {
-			root = root, way = gate and gate.way, foe = wayFoe.at,
+			root = root, way = gate and gate.go, foe = wayFoe.at,
 			on = gate ~= nil and HunterLive.walking == true and root ~= nil and hud.s.summary == nil and hud.s.lying == nil and not gate.down and not Cinematics.showing(),
 		})
+		-- (and what of the hall stands between the camera and the two of you is seen through: client/ClearView)
+		local foe = target and target.model and target.model.PrimaryPart
+		local heads = { root and root.Position + Vector3.new(0, 1.4, 0) or nil }
+		if foe then
+			table.insert(heads, foe.Position + Vector3.new(0, 1, 0))
+		end;
+		(require(script.Parent:WaitForChild("ClearView")) :: any).step(dt, { to = heads, on = gate ~= nil and HunterLive.walking == true })
 	end
 	function HunterLive.stepPowers(dt: number)
 		local ch = player.Character
@@ -1532,7 +1547,12 @@ function HunterLive.start(opts: any?)
 	hud.sayAt = function()
 		return HunterLive.powers:clear()
 	end
-	hud.lessonTop = (require(script.Parent.UI:WaitForChild("FirstTips")) :: any).lessonTop
+	do
+		local FirstTips = require(script.Parent.UI:WaitForChild("FirstTips")) :: any
+		hud.lessonTop, hud.onSay = FirstTips.lessonTop, function()
+			task.spawn(pcall, FirstTips.step)
+		end
+	end
 	-- DOWN IN A GATE: who can get to you and how far they are, or that somebody is at it now, a few times
 	-- a second (the plate: UI/CombatHud setHelp). Where you lie is the Gate's word: your own body is no guide
 	local helping: any = nil -- { name, at, hold }: the prompt over you is being held
@@ -1609,9 +1629,11 @@ function HunterLive.start(opts: any?)
 		local count = tonumber(ch and ch:GetAttribute("ComboCount")) or 0
 		local name = if count > comboSeen then tostring(ch:GetAttribute("ComboName") or "") else nil
 		comboSeen = count
-		hud:setFocus(tonumber(ch and ch:GetAttribute("Focus")) or 0, tonumber(ch and ch:GetAttribute("FocusMax")) or 0, name)
+		local new = HunterLive.newHunter()
+		hud:setFocus(tonumber(ch and ch:GetAttribute("Focus")) or 0, tonumber(ch and ch:GetAttribute("FocusMax")) or 0, if new == 1 then nil else name)
 		if hud.setWay then
-			hud:setWay(ch and ch:GetAttribute("WayName"), tonumber(ch and ch:GetAttribute("WayStacks")) or 0, tonumber(ch and ch:GetAttribute("WayMost")) or 0, ch and ch:GetAttribute("ManaLow") == true)
+			-- (a class's own count, and what gave MP: from the third Gate on)
+			hud:setWay(if new then nil else ch and ch:GetAttribute("WayName"), tonumber(ch and ch:GetAttribute("WayStacks")) or 0, tonumber(ch and ch:GetAttribute("WayMost")) or 0, ch and ch:GetAttribute("ManaLow") == true)
 		end
 	end
 
@@ -1694,7 +1716,7 @@ function HunterLive.start(opts: any?)
 		local ab = slotMove(slot)
 		if not ab then
 			local opens = barState.opens and barState.opens[slot]
-			nudge("empty" .. slot, if opens then Abilities.opensLine(slot, opens) else string.format("Nothing on %s yet. Press K (or SKILLS) to pick a move for it.", slot))
+			nudge("empty" .. slot, if opens then (if hud.touch then (string.gsub(Abilities.opensLine(slot, opens), " %(%u%)", "")) else Abilities.opensLine(slot, opens)) else string.format("Nothing on %s yet. Press K (or SKILLS) to pick a move for it.", slot))
 			return
 		end
 		-- (its key again while the move waits for one: nothing to pay, nothing to wait for)
@@ -2187,15 +2209,16 @@ function HunterLive.start(opts: any?)
 	local tabs = make("Frame", { Name = "Slots", Position = UDim2.fromOffset(14, 74), Size = UDim2.new(1, -28, 0, 72), BackgroundTransparency = 1, ZIndex = 25 }, panel)
 	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, tabs)
 	-- a search box and the group chips
-	local search = make("TextBox", { Name = "Search", Position = UDim2.fromOffset(14, 156), Size = UDim2.new(0.34, -14, 0, 34), BackgroundColor3 = C.panelLo, Text = "", PlaceholderText = "Search moves...", PlaceholderColor3 = C.faint, TextColor3 = C.text, FontFace = F.uiMedium, TextSize = 13, ClearTextOnFocus = false, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 21 }, panel)
+	local thumb = if GuiKit.thumb() == 44 then 10 else 0 -- (a thumb's ten pixels more)
+	local search = make("TextBox", { Name = "Search", Position = UDim2.fromOffset(14, 156), Size = UDim2.new(0.34, -14, 0, 34 + thumb), BackgroundColor3 = C.panelLo, Text = "", PlaceholderText = "Search moves...", PlaceholderColor3 = C.faint, TextColor3 = C.text, FontFace = F.uiMedium, TextSize = 13, ClearTextOnFocus = false, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 21 }, panel)
 	make("UICorner", { CornerRadius = Theme.round(5) }, search)
 	make("UIPadding", { PaddingLeft = UDim.new(0, 8) }, search)
-	local chips = make("ScrollingFrame", { Position = UDim2.new(0.34, 8, 0, 156), Size = UDim2.new(0.66, -22, 0, 34), BorderSizePixel = 0, BackgroundTransparency = 1, ScrollBarThickness = 0, ScrollingDirection = Enum.ScrollingDirection.X, AutomaticCanvasSize = Enum.AutomaticSize.X, CanvasSize = UDim2.new(), ZIndex = 21 }, panel)
+	local chips = make("ScrollingFrame", { Position = UDim2.new(0.34, 8, 0, 156), Size = UDim2.new(0.66, -22, 0, 34 + thumb), BorderSizePixel = 0, BackgroundTransparency = 1, ScrollBarThickness = 0, ScrollingDirection = Enum.ScrollingDirection.X, AutomaticCanvasSize = Enum.AutomaticSize.X, CanvasSize = UDim2.new(), ZIndex = 21 }, panel)
 	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder }, chips)
-	local list = make("ScrollingFrame", { Name = "Moves", Position = UDim2.fromOffset(14, 200), Size = UDim2.new(1, -28, 1, -254), BorderSizePixel = 0, BackgroundTransparency = 1, ScrollBarImageColor3 = C.strokeHi, ScrollBarThickness = 4, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(), ZIndex = 21 }, panel)
+	local list = make("ScrollingFrame", { Name = "Moves", Position = UDim2.fromOffset(14, 200 + thumb), Size = UDim2.new(1, -28, 1, -254 - thumb), BorderSizePixel = 0, BackgroundTransparency = 1, ScrollBarImageColor3 = C.strokeHi, ScrollBarThickness = 4, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(), ZIndex = 21 }, panel)
 	make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, list)
 	make("UIPadding", { PaddingTop = UDim.new(0, 2), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 1), PaddingRight = UDim.new(0, 10) }, list)
-	local bestBtn = GuiKit.button({ name = "Best", text = "Use the best for this slot", plain = true, style = "secondary", textSize = 14, anchor = Vector2.new(0, 1), position = UDim2.new(0, 14, 1, -10), size = UDim2.fromOffset(210, 36), zIndex = 22, onClick = function() end })
+	local bestBtn = GuiKit.button({ name = "Best", text = "Use the best for this slot", plain = true, style = "secondary", textSize = 14, anchor = Vector2.new(0, 1), position = UDim2.new(0, 14, 1, if GuiKit.thumb() == 44 then -6 else -10), size = UDim2.fromOffset(210, if GuiKit.thumb() == 44 then 44 else 36), zIndex = 22, onClick = function() end })
 	bestBtn.Parent = panel
 	local footer = make("TextLabel", { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -16, 1, -10), Size = UDim2.new(1, -250, 0, 36), BackgroundTransparency = 1, Text = "", TextColor3 = C.faint, FontFace = F.uiMedium, TextSize = 12, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 21 }, panel)
 
@@ -2204,14 +2227,25 @@ function HunterLive.start(opts: any?)
 	local tabUi: { [string]: any } = {}
 	local chipUi: { [string]: any } = {}
 	local rebuild: () -> ()
+	-- (a phone has no Q: there the five places go by their names, as the lines that open them say)
+	local keyed = true
+	pcall(function()
+		local input = game:GetService("UserInputService")
+		keyed = input.KeyboardEnabled or not input.TouchEnabled
+	end)
 	for i, slot in Abilities.SLOTS do
 		local t = make("TextButton", { Name = "Slot_" .. slot, LayoutOrder = i, Size = UDim2.new(0.2, -7, 1, 0), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ClipsDescendants = true, Text = "", AutoButtonColor = false, ZIndex = 25 }, tabs)
 		make("UICorner", { CornerRadius = Theme.round(8) }, t)
 		local light = make("UIGradient", { Rotation = 90, Color = ColorSequence.new(C.panelHi, C.panelHi) }, t)
 		local st = make("UIStroke", { Color = C.stroke, Thickness = 1 }, t)
 		local mark = make("Frame", { Name = "Mark", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -7, 0, 7), Size = UDim2.fromOffset(26, 26), BackgroundTransparency = 1, ZIndex = 26 }, t)
-		local top = make("TextLabel", { Name = "Key", Position = UDim2.fromOffset(9, 5), Size = UDim2.new(1, -40, 0, 28), BackgroundTransparency = 1, Text = slot, TextColor3 = C.text, FontFace = F.title, TextSize = 22, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 26 }, t)
+		local top = make("TextLabel", { Name = "Key", Position = UDim2.fromOffset(9, 5), Size = UDim2.new(1, -40, 0, 28), BackgroundTransparency = 1, Text = if keyed then slot else string.upper(Abilities.SLOT_INFO[slot].name), TextColor3 = C.text, FontFace = F.title, TextSize = 22, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 26 }, t)
 		local cur = make("TextLabel", { Name = "Now", Position = UDim2.fromOffset(9, 34), Size = UDim2.new(1, -14, 0, 32), BackgroundTransparency = 1, Text = "", TextColor3 = C.sub, FontFace = F.uiBold, TextSize = 12, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 26 }, t)
+		if not keyed then
+			mark.Visible = false
+			top.FontFace, top.TextSize, top.Position, top.Size = F.display, 12, UDim2.fromOffset(6, 6), UDim2.new(1, -8, 0, 15)
+			cur.Position, cur.Size = UDim2.fromOffset(6, 23), UDim2.new(1, -8, 1, -26)
+		end
 		require(script.Parent.UI.Motion).attach(t)
 		t.Activated:Connect(function()
 			pickSlot = slot
@@ -2302,7 +2336,9 @@ function HunterLive.start(opts: any?)
 			local ab = barState.slots and barState.slots[slot] and Abilities.byId[barState.slots[slot]]
 			local on = slot == pickSlot
 			local col = if ab then elColor(ab.element, "core") else C.faint
-			t.cur.Text = if ab then ab.name else "Empty"
+			-- (a place that isn't open yet says what opens it)
+			local opens = not ab and barState.opens and barState.opens[slot]
+			t.cur.Text = if ab then ab.name elseif opens == "NEXT GATE" then "Opens in your next Gate" elseif opens then "Opens at " .. string.gsub(string.lower(opens), "gate", "Gate") else "Empty"
 			t.cur.TextColor3 = if on then C.text else C.sub
 			t.stroke.Color = if on then col:Lerp(C.text, 0.2) else C.strokeHi
 			t.stroke.Transparency = if on then 0.1 else 0.84
@@ -2359,12 +2395,16 @@ function HunterLive.start(opts: any?)
 			end
 			return a.ab.name < b.ab.name
 		end)
-        footer.Text=string.format("%d moves for %s. Compare power, reach and MP.",#rows,pickSlot)
+        footer.Text=string.format("%d moves for %s. Compare power, reach and MP.",#rows,if keyed then pickSlot else Abilities.SLOT_INFO[pickSlot].name)
+		local shut = barState.opens and barState.opens[pickSlot]
+		if shut then
+			footer.Text = if keyed then Abilities.opensLine(pickSlot, shut) else (string.gsub(Abilities.opensLine(pickSlot, shut), " %(%u%)", ""))
+		end
 		-- (never a blank list: on its way, didn't come, or nothing fits)
 		if #rows == 0 then
 			local any = next(barState.unlocked or {}) ~= nil or next(barState.locked or {}) ~= nil
 			if any then
-				GuiKit.empty(list, if q ~= "" then "No move is called that." else "No moves of this kind for " .. pickSlot .. ".", 1, { "Show every move", function()
+				GuiKit.empty(list, if q ~= "" then "No move is called that." else if keyed then "No moves of this kind for " .. pickSlot .. "." else "No moves of this kind here.", 1, { "Show every move", function()
 					pickGroup = "all"
 					search.Text = ""
 					rebuild()
@@ -2388,7 +2428,7 @@ function HunterLive.start(opts: any?)
 			local equipped = barState.slots and barState.slots[pickSlot] == ab.id
 			local col = elColor(ab.element, "core")
 			require(script.Parent.UI.MoveRow).new({
-				parent = list, ab = ab, col = col, unlocked = r.unlocked, equipped = equipped, slot = pickSlot, why = r.why, order = i,
+				parent = list, ab = ab, col = col, unlocked = r.unlocked, equipped = equipped, slot = if keyed then pickSlot else nil, why = r.why, order = i,
 				letter = Abilities.TIER_LETTER[ab.tier], numbers = statLine(effMove(ab.id) or ab),
 				onUse = function()
 					if not equipped then
@@ -2451,7 +2491,7 @@ function HunterLive.start(opts: any?)
 		if type(d.mana) == "table" then
 			seeMana(d.mana.cur, d.mana.max, d.mana.regen)
 		end
-		if type(d.mp) == "table" and type(d.mp.n) == "number" and hud.gainMp then
+		if type(d.mp) == "table" and type(d.mp.n) == "number" and hud.gainMp and not HunterLive.newHunter() then
 			hud:gainMp(d.mp.n, d.mp.why, d.mp.low)
 		end
 		if type(d.noMana) == "table" then
@@ -2610,6 +2650,11 @@ function HunterLive.start(opts: any?)
 		-- (ends: the results plate says it itself, on NEXT GATE)
 		if hud and hud.say and not (d.plate and dungeon) and not (d.ends and hud.nextGate and hud.s.summary) then
 			hud:say(d)
+			-- (a hall made for one of your moves says its key: the button itself lights up too. DungeonLesson)
+			local slot = string.match(tostring(d.line), "{([ERTG])}")
+			if slot then
+				SlotOpen.show(hud, slot, 7, true)
+			end
 		end
 	end
 	-- an island's story: the sea round the relief boat, a ring thrown, black for the step ashore
@@ -2795,7 +2840,12 @@ function HunterLive.start(opts: any?)
     end
     function COMBAT_FX.bossOpen(d)
         if d.at and near(d.at,160) and hud and not d.quiet then
-            Notices.fight({ rank = 2,title="Strike now!",sub="The boss takes extra damage.",color=K.gold,hold=1.1})
+            -- (press: a life's first boss stumbles, and one button is the answer. Longer: it is read for the first time)
+            if type(d.press) == "string" then
+                Notices.fight({ rank = 3,title="It stumbles!",sub=hud:keyed("Now! Press {" .. d.press .. "}!"),color=K.gold,hold=2.4})
+            else
+                Notices.fight({ rank = 2,title="Strike now!",sub="The boss takes extra damage.",color=K.gold,hold=1.1})
+            end
         end
     end
     -- it changes phase: nothing reaches it while its scene runs (a light round its body, its bar dimmed)
@@ -3089,7 +3139,10 @@ function HunterLive.start(opts: any?)
 		local slot = tostring(d.slot)
 		local ab = Abilities.byId[d.id or ""]
 		SlotOpen.show(hud, slot)
-		hud:say({ who = "", tone = "good", line = SlotOpen.line(slot, ab and ab.name, hud.touch, d.stone == true) })
+		SlotOpen.stand(if d.stone == true then slot else nil)
+		-- (one voice at a time: what was said about the fight goes, and every other lesson waits: UI/FirstTips)
+		hud:hush(true)
+		hud:say({ who = "", tone = "good", keep = true, line = SlotOpen.line(slot, ab and ab.name, d.stone == true) })
 		sound("bell.chime", nil, 0.9, 1.2)
 	end
 	function COMBAT_FX.turn(d: any)
@@ -3782,12 +3835,16 @@ function HunterLive.start(opts: any?)
 			near = nearest ~= nil,
 			fight = inside and type(room) == "table" and (tonumber(room.left) or 0) > 0,
 			uses = hud.uses, -- (which keys your hands already know)
+			red = inside and ch ~= nil and ch:FindFirstChild("HumanoidRootPart") ~= nil and CombatWorld.markNear(ch.HumanoidRootPart.Position),
 			points = type(prog) == "table" and tonumber(prog.available) or 0,
 			-- (a subclass can be chosen: Hunter Level 12 and 4 points; the UPGRADE pill is up)
 			choose = type(prog) == "table" and prog.classKey ~= nil and prog.sub == nil and (tonumber(prog.level) or 0) >= 12 and (tonumber(prog.available) or 0) >= 4,
 			trial = (require(script.Parent:WaitForChild("Movement")) :: any).ready == true,
 			-- (and out in the world you fight, or a boss is awake: what the menu is for can wait)
 			busy = Cinematics.active() == true or ch == nil or (type(dungeon) == "table" and dungeon.down == true) or (not inside and Notices.fighting()),
+			-- (somebody or something is speaking; and another lesson has the hall: a new move, three cards to pick from)
+			said = hud.spoken ~= nil and hud.spoken.frame.Visible == true,
+			taken = SlotOpen.trying() ~= nil or (HunterLive.powers ~= nil and HunterLive.powers:asking() == true and not (type(room) == "table" and (tonumber(room.left) or 0) > 0)),
 		}
 	end
 
@@ -3867,6 +3924,10 @@ function HunterLive.start(opts: any?)
 		root = fxRoot,
 		target = function()
 			return if target and target.locked and alive(target.model) then target.model else nil
+		end,
+		-- (whoever you would hit now, locked on or not)
+		foe = function()
+			return if target and alive(target.model) then target.model else nil
 		end,
 		-- the boss near you in a dungeon (looked for twice a second, wherever it was built)
 		boss = (function()
@@ -4513,6 +4574,8 @@ function HunterLive.start(opts: any?)
 	ShiftLock.start({ menuOpen = menuOpen, away = function(): boolean
 		return hud.summaryFrame ~= nil or (hud.downPlate ~= nil and hud.downPlate.Visible) or (require(script.Parent.UI:WaitForChild("ChestPop")) :: any).up()
 			or (require(script.Parent:WaitForChild("WorkBoards")) :: any).cardUp()
+			-- (a phone held upright: a notice is as wide as the screen and lay across half of the button)
+			or (hud.screen ~= nil and hud.screen.X < 700 and Alerts.count() > 0)
 	end })
 	local function controlsChanged()
 		PlayerCamera.fx.fov = Binds.opt("fovFx") ~= false

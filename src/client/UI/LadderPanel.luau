@@ -144,6 +144,7 @@ function LadderPanel.open(gui: Instance, opts: any?): any
 	}, frame)
 	Kit.list(body, 8)
 	Kit.padding(body, 4, 8, 8, 2)
+	Shared.foot(body)
 	-- (a heading has air over it: it belongs to what comes after)
 	local function heading(parent: Instance, text: string, order: number, right: string?)
 		local h = Kit.heading(parent, text, order, right)
@@ -398,7 +399,7 @@ function LadderPanel.open(gui: Instance, opts: any?): any
 	-- (always the next thing to do: the upgrade, the choice of a subclass, or the skills that are missing.
 	-- A gray NOT READY YET led nowhere)
 	local tree = if v.ready or not o.onTree or not v.licensed or not class then nil
-		elseif not v.subName then { "CHOOSE YOUR SUBCLASS", "ChooseCrown" }
+		elseif not v.subName then { if (v.level or 0) < 12 then "SEE YOUR SKILL TREE" else "CHOOSE YOUR SUBCLASS", "ChooseCrown" }
 		elseif v.next and v.next <= (v.cap or 0) and (v.missing or 0) > 0 then { "LEARN SKILLS", "ToSkills" }
 		else nil
 	if tree then

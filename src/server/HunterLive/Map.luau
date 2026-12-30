@@ -3294,4 +3294,30 @@ function Map.pickSite(roll: number?, ctx: any?): any
 	return Pacing.pickSite(P, Map, x) or Map.sites[math.random(1, #Map.sites)]
 end
 
+-- THE CITY'S PIECES FOR A PLACE APART (server/HunterLive/ChildhoodPlace: the street you grew up in). The same
+-- buildings, lamps, cars and street furniture; always with a parent of its own.
+Map.kit = { part = part, deco = deco, role = role, covered = covered, model = model, sign = signText, streetLamp = streetLamp, tree = tree, car = car, building = building,
+	busStop = busStop, hydrant = hydrant, bin = bin, vending = vending, planter = planter, cone = cone, bench = bench, banner = banner, container = container, faces = FACES, normals = FACE_NORMAL }
+-- fn builds with them: none of it goes on the city's own lists (its shelters, its shops, its lamps), and the
+-- same seed makes the same street. What it listed comes back with fn's answer.
+function Map.apart(seed: number, fn: () -> any): (any, any)
+	local LISTS = { "shelters", "lights", "buildings", "shops", "seats", "vendings", "stalls", "signals", "obstacles" }
+	local was, own = {}, {}
+	for _, k in LISTS do
+		was[k], own[k] = Map[k], {}
+		Map[k] = own[k]
+	end
+	local dice, ground, n, cars = rng, groundModel, serial, carCount
+	rng, groundModel, carCount = Random.new(seed), nil, seed
+	local ok, out = pcall(fn)
+	rng, groundModel, serial, carCount = dice, ground, n, cars
+	for _, k in LISTS do
+		Map[k] = was[k]
+	end
+	if not ok then
+		error(out, 0)
+	end
+	return out, own
+end
+
 return Map

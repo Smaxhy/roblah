@@ -523,6 +523,8 @@ function D.unstage(model,state)
  if staged[model]~=state then return end
  state.leave=os.clock()
 end
+-- (its scene is over and its body on the way back to its own pose)
+function D.leaving(model) return staged[model]==nil or staged[model].leave~=nil end
 -- -> joints, body, still (nil when no scene has it)
 function D.staged(model)
  local s=staged[model]

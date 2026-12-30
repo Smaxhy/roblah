@@ -661,6 +661,91 @@ do
 	end
 	local close, wide = behind(3), behind(12)
 	check(close > 1.8 and close < 2.6 and math.abs(wide) < 0.05, "a wall at your back: the camera looks over your head, not at it", string.format("%.2f up, %.2f in the open", close, wide))
+	-- (a foe your own size, six studs before you: it was hidden behind your own back)
+	do
+		local foe = I.new("Model")
+		local trunk = I.new("Part")
+		trunk.Size, trunk.CFrame = V3.new(4, 5, 2), CF.new(root.CFrame.Position + V3.new(0, 0, -6))
+		trunk.Parent = foe
+		foe.PrimaryPart = trunk
+		foe.Parent = body
+		local there = nil :: any
+		PlayerCamera.start({ clock = function()
+			return now
+		end, cast = function()
+			return nil
+		end, foe = function()
+			return there
+		end })
+		PlayerCamera.st.active = true
+		-- how much of its height shows over your head, as Roblox's own camera stands (12 studs back, a little down)
+		local function shows(secs: number, far: number?): (number, number)
+			local worst, last = 0, nil
+			for _ = 1, math.ceil(secs / DT) do
+				now += DT
+				PlayerCamera.pre()
+				root.AssemblyLinearVelocity = vel
+				camera.CFrame = CF.new(root.CFrame.Position + V3.new(0, 4.9, 12)) * CF.Angles(math.rad(-16), 0, 0)
+				camera.Focus = CF.new(root.CFrame.Position + V3.new(0, 1.5, 0))
+				PlayerCamera.post(DT)
+				local y = camera.CFrame.Position.Y
+				worst = math.max(worst, last and math.abs(y - last) / DT or 0)
+				last = y
+			end
+			local c, head = camera.CFrame.Position, root.CFrame.Position + V3.new(0, 2.3, 0)
+			local line = head.Y - (c.Y - head.Y) / (c.Z - head.Z) * (head.Z - trunk.CFrame.Position.Z)
+			return math.clamp((trunk.CFrame.Position.Y + 2.5 - line) / 5, 0, 1), worst
+		end
+		local was = shows(1)
+		there = foe
+		local now1, speed = shows(2)
+		there = nil
+		local held = shows(1.5)
+		local after = shows(6)
+		check(now1 > was + 0.15 and now1 > 0.45, "in a fight the camera stands higher: whoever you hit shows over your head", string.format("%.0f%% of it, %.0f%% before", now1 * 100, was * 100))
+		check(speed < 6 and math.abs(held - now1) < 0.02 and math.abs(after - was) < 0.02, "gently, not between two foes, and down again when it is over", string.format("%.1f studs a second", speed))
+		foe:Destroy()
+	end
+	-- (a boss three times your size, right before you: it was a pair of legs)
+	do
+		local boss = I.new("Model")
+		local trunk = I.new("Part")
+		trunk.Size, trunk.CFrame = V3.new(5, 13, 5), CF.new(root.CFrame.Position + V3.new(0, 5, -6))
+		trunk.Parent = boss
+		boss.PrimaryPart = trunk
+		boss.Parent = body
+		PlayerCamera.start({ clock = function()
+			return now
+		end, cast = function()
+			return nil
+		end, boss = function()
+			return boss
+		end })
+		PlayerCamera.st.active = true
+		local base = CF.new(root.CFrame.Position + V3.new(0, 5.8, 13.3)) * CF.Angles(math.rad(-18), 0, 0)
+		local function at(cf: any): number
+			local rel = cf:PointToObjectSpace(trunk.CFrame.Position + V3.new(0, 6.5, 0))
+			return math.deg(math.atan2(rel.Y, -rel.Z)) / 35 -- (1: the top edge of the picture)
+		end
+		for _ = 1, 240 do
+			now += DT
+			PlayerCamera.pre()
+			root.AssemblyLinearVelocity = vel
+			camera.CFrame = base
+			camera.Focus = CF.new(root.CFrame.Position + V3.new(0, 1.5, 0))
+			PlayerCamera.post(DT)
+		end
+		local was, is = at(base), at(camera.CFrame)
+		local turned = math.deg(math.acos(math.clamp(base.LookVector:Dot(camera.CFrame.LookVector), -1, 1)))
+		check(was > 0.95 and is < 0.85 and turned < 0.5, "a boss before you: the camera goes back till its head is in the picture, and never turns", string.format("%.2f, it was %.2f; %.1f degrees", is, was, turned))
+		boss:Destroy()
+		PlayerCamera.start({ clock = function()
+			return now
+		end, cast = function()
+			return nil
+		end })
+		PlayerCamera.st.active = true
+	end
 	-- the shift lock: the shoulder, the mouse, the facing
 	ShiftLock.start({})
 	check(player.DevEnableMouseLock == false, "Roblox's own shift lock is switched off (its key is the dash)")

@@ -48,7 +48,7 @@ local new = Kit.new
 
 local CityMenu = {}
 
-CityMenu.CORNER_SIZE = 40
+CityMenu.CORNER_SIZE = 40 -- (44 for a thumb: the four stand closer, and take the same room)
 CityMenu.HARD_HIT = 0.12 -- (this much of your Health in one blow closes the fight menu)
 CityMenu.FIGHT_HEAD = 74 -- (the fight menu's head: the Gate, and what to do now)
 
@@ -103,6 +103,7 @@ function CityMenu.new(gui: Instance, o: any): any
 	end
 
 	-- ── the corner ──
+	local SIZE = if touchOnly() then 44 else CityMenu.CORNER_SIZE
 	-- (a layer of its own: the Association, the Auction House and the Gear page are drawn over the
 	-- city's own screen, and their shade lay over the way back to your life)
 	local home: any = gui
@@ -119,19 +120,19 @@ function CityMenu.new(gui: Instance, o: any): any
 		Name = "CityCorner",
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -12, 0, 9),
-		Size = UDim2.fromOffset(420, CityMenu.CORNER_SIZE),
+		Position = UDim2.new(1, -12, 0, if SIZE > 40 then 7 else 9),
+		Size = UDim2.fromOffset(420, SIZE),
 		Visible = false,
 		ZIndex = 6,
 		Parent = home,
-	}, { Kit.list(8, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Right) })
+	}, { Kit.list(if SIZE > 40 then 4 else 8, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Right) })
 	menu.bar = bar
 	-- (level with Roblox's own buttons, clear of a notch)
 	local function fit()
 		pcall(function()
 			local inset = GuiService.TopbarInset
 			if typeof(inset) == "Rect" and inset.Height > 20 and inset.Max.X > 200 then
-				bar.Position = UDim2.fromOffset(math.floor(inset.Max.X - 12), math.floor(inset.Min.Y + (inset.Height - CityMenu.CORNER_SIZE) / 2))
+				bar.Position = UDim2.fromOffset(math.floor(inset.Max.X - 12), math.floor(inset.Min.Y + (inset.Height - SIZE) / 2))
 			end
 		end)
 	end
@@ -155,7 +156,7 @@ function CityMenu.new(gui: Instance, o: any): any
 			AutoButtonColor = false,
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
-			Size = UDim2.fromOffset(CityMenu.CORNER_SIZE, CityMenu.CORNER_SIZE),
+			Size = UDim2.fromOffset(SIZE, SIZE),
 			LayoutOrder = order,
 			ZIndex = 6,
 			Parent = bar,
@@ -188,7 +189,7 @@ function CityMenu.new(gui: Instance, o: any): any
 			AutoButtonColor = false,
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
-			Size = UDim2.fromOffset(100, CityMenu.CORNER_SIZE),
+			Size = UDim2.fromOffset(100, SIZE),
 			LayoutOrder = order,
 			ZIndex = 6,
 			Parent = bar,
@@ -223,11 +224,11 @@ function CityMenu.new(gui: Instance, o: any): any
 		local tight = screen().X < 700
 		if item.tight ~= tight then
 			item.tight = tight
-			b.Size = UDim2.fromOffset(if tight then 108 else 176, CityMenu.CORNER_SIZE)
+			b.Size = UDim2.fromOffset(if tight then 108 else 176, SIZE)
 			item.word.Text = if tight then "BACK TO" else "BACK TO MY LIFE"
-			item.word.Position = UDim2.fromOffset(43, 4)
+			item.word.Position = UDim2.fromOffset(43, 4 + (SIZE - 40) / 2)
 			item.word.Size = UDim2.new(1, -46, 0, 17)
-			item.age.Position = UDim2.fromOffset(43, 20)
+			item.age.Position = UDim2.fromOffset(43, 20 + (SIZE - 40) / 2)
 			item.age.Size = UDim2.new(1, -46, 0, 16)
 			-- (a narrow phone: the second line is the rest of the words)
 			item.age.FontFace = if tight then F.display else F.uiBold
@@ -611,11 +612,19 @@ function CityMenu.new(gui: Instance, o: any): any
 			scrim.Modal = true
 		end)
 		Layers.tapOut(scrim, menu.close)
+		-- (as tall as its buttons, when the screen has the room: a last row cut in half looked broken)
+		local small = 0
+		for _, item in menu.order do
+			if item.group == "city" and item.id ~= "bag" and item.id ~= "skills" and shown(item) then
+				small += 1
+			end
+		end
+		local need = if wide then 134 + 28 + 100 + math.ceil(small / 4) * 94 else 102 + 30 + 84 + math.ceil(small / 2) * 54
 		local frame = new("Frame", {
 			Name = "CityMenu",
 			AnchorPoint = if wide then Vector2.new(0.5, 0.5) else Vector2.new(0.5, 1),
 			Position = if wide then UDim2.fromScale(0.5, 0.52) else UDim2.new(0.5, 0, 1, -8),
-			Size = if wide then UDim2.fromOffset(780, math.min(size.Y - 100, 452)) else UDim2.new(1, -16, 0, math.min(size.Y - 72, 448)),
+			Size = if wide then UDim2.fromOffset(780, math.min(size.Y - 100, need)) else UDim2.new(1, -16, 0, math.min(size.Y - 72, need)),
 			BackgroundColor3 = C.panel,
 			BorderSizePixel = 0,
 			Active = true,
@@ -624,7 +633,7 @@ function CityMenu.new(gui: Instance, o: any): any
 		}, { Kit.corner(12) })
 		Kit.pane(frame)
 		if not wide then
-			new("UISizeConstraint", { MaxSize = Vector2.new(560, 460), Parent = frame })
+			new("UISizeConstraint", { MaxSize = Vector2.new(560, 560), Parent = frame })
 		end
 		local headH = if wide then 134 else 102
 		local tint, class, life = headOf(frame, Z + 1, wide, headH)

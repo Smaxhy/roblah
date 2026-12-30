@@ -972,6 +972,10 @@ function Rig.helpers(h)
 		local App = h.require(h.clientRoot.App)
 		App.start()
 		h.App = App
+		-- (the walked moments of a childhood come as their cards here; tests/childhood_check walks them)
+		if not h.keepWalks then
+			h.require(h.clientRoot.Childhood).reading = true
+		end
 		h.ctx = App.ctx
 		h.state = App.ctx.state
 		h.actions = App.ctx.actions
@@ -1008,7 +1012,12 @@ function Rig.helpers(h)
 			top()
 			h.wait(0.3)
 		end
-		-- (a big moment waits for a tap: one to settle it, one to close it)
+		h.tapMoment()
+	end
+	-- a new rank or class has the screen until it is tapped (one tap to settle it, one to close it), and every
+	-- window and card that comes then waits behind it, as in play
+	function h.tapMoment()
+		h.wait(0.3)
 		for _ = 1, 6 do
 			local m = h.find("MomentStage")
 			if not m then
@@ -1237,6 +1246,7 @@ function Rig.helpers(h)
 		local report = sim.newReport()
 		sim:advance(life, report)
 		h.pushLife(report)
+		h.tapMoment()
 		return id
 	end
 	-- a party for the life (Engine/Party): { { name, rank 1-6, class, traits?, bond? } ... },

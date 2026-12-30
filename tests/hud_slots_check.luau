@@ -107,6 +107,20 @@ local function body()
 		-- (a small phone keeps the line; its pills have no room)
 		local want = if W >= HudSlots.COMPACT_UNDER or H >= 800 then 3 else 1
 		check(#bad == 0 and #names >= want, string.format("%s (%dx%d): %d pieces, each in its own slot, clear of the fight HUD", name, W, H, #names), table.concat(bad, "; "))
+		-- a message that is up lies over none of them, however tall the Gate's card is and however long the message
+		local under = {}
+		for _, tall in (if street then { 0, 52, 100, 210 } else { 0, 52, 124 }) do
+			for _, note in { { w = math.min(420, W - 32), h = 76 }, { w = math.min(420, W - 32), h = 130 } } do
+				local S = HudSlots.layout(W, H, { has = ALL, touch = sz[4] == true, card = { x = R.tracker.x, y = R.tracker.y, w = R.tracker.w, h = tall }, notice = note })
+				local at = { x = (W - note.w) / 2, y = S.alertsTop, w = note.w, h = note.h }
+				for k, r in S do
+					if type(r) == "table" and HudSlots.overlap(r, at) then
+						table.insert(under, string.format("%s (card %d, message %d)", k, tall, note.h))
+					end
+				end
+			end
+		end
+		check(#under == 0, name .. ": a message that is up lies over no small piece", table.concat(under, "; "))
 		-- the one line, whichever has it, however tall the Gate's card is
 		local wrong = {}
 		for _, t in {
@@ -163,6 +177,8 @@ local function body()
 			end
 		end
 		check(n == 0, sz[1] .. ": only the fight's own HUD shows (no pill, no war score, no job tracker, no city event card)")
+		local F = HudSlots.layout(sz[2], sz[3], { has = ALL, fight = true })
+		check(F.upgrade == nil and F.crystals == nil, sz[1] .. ": and in a fight anywhere else no pill lies over the boss")
 	end
 
 	print("3. the live part")

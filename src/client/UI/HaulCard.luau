@@ -27,6 +27,7 @@ HaulCard.__index = HaulCard
 HaulCard.ITEMS = 6 -- (things shown at most; the rest is a number)
 
 local GRADE = { S = T.gold, A = T.orange, B = T.violet, C = T.blue, D = T.silver }
+local LIGHT = 0.3 -- (a third of a bar of Health in a whole Gate: hardly hit)
 local WORD = { S = "FLAWLESS", A = "GREAT CLEAR", B = "SOLID CLEAR", C = "CLEARED", D = "BARELY" }
 
 local Progression: any = nil
@@ -93,13 +94,14 @@ function HaulCard.new(parent: Instance, clear: any, o: any): any
 			new("UIStroke", { Color = color, Transparency = 0.45, Thickness = 1 }),
 			new("UIGradient", { Color = ColorSequence.new(color:Lerp(C.panelHi, 0.72), C.panelHi) }),
 		})
+		local p = clear.parts or {}
+		local bars = tonumber(p.bars) or 0 -- (whole bars of Health lost)
 		local letter = text({ Name = "Letter", Text = clear.grade, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 36, 0.5, 0), Size = UDim2.fromOffset(60, 60), FontFace = F.title, TextSize = if wide then 48 else 34, TextColor3 = color, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = z + 2, Parent = head })
 		local scale = new("UIScale", { Scale = 1, Parent = letter })
-		text({ Name = "Word", Text = WORD[clear.grade] or "CLEARED", Position = UDim2.fromOffset(74, if wide then 11 else 8), Size = UDim2.new(1, -84, 0, 20), FontFace = F.title, TextSize = 17, TextColor3 = C.text, ZIndex = z + 1, Parent = head })
-		local p = clear.parts or {}
+		text({ Name = "Word", Text = if clear.grade == "S" and bars > LIGHT then "SUPERB CLEAR" else WORD[clear.grade] or "CLEARED", Position = UDim2.fromOffset(74, if wide then 11 else 8), Size = UDim2.new(1, -84, 0, 20), FontFace = F.title, TextSize = 17, TextColor3 = C.text, ZIndex = z + 1, Parent = head })
 		local why = {
 			clock(clear.seconds or 0) .. (if clear.record then ", your best yet" elseif (p.time or 0) >= 1 then ", fast" else ""),
-			if (p.hits or 0) >= 0.95 then "hardly hit" elseif (p.hits or 0) >= 0.5 then "some hits taken" else "hit hard",
+			if (p.hits or 0) >= 0.95 and bars <= LIGHT then "hardly hit" elseif (p.hits or 0) >= 0.5 then "some hits taken" else "hit hard",
 			if (p.falls or 1) >= 1 then nil else "fell once",
 		}
 		local said = {}
@@ -181,8 +183,18 @@ function HaulCard.new(parent: Instance, clear: any, o: any): any
 			if row >= math.ceil(most / 2) then
 				break
 			end
-			places[i] = { row = row, col = col }
-			if i <= first or col == 1 then
+			-- (what only this place has takes a row of its own: half of one cut its name and its line)
+			local alone = i <= first or (list[i].id ~= nil and kept(list[i].id) == true)
+			if alone and col == 1 then
+				-- (and the one before it, left alone in its row, takes all of it: no hole beside it)
+				places[i - 1].whole = true
+				row, col = row + 1, 0
+				if row >= math.ceil(most / 2) then
+					break
+				end
+			end
+			places[i] = { row = row, col = col, whole = alone }
+			if alone or col == 1 then
 				row, col = row + 1, 0
 			else
 				col = 1
@@ -199,14 +211,15 @@ function HaulCard.new(parent: Instance, clear: any, o: any): any
 		for i, place in places do
 			local it = list[i]
 			local rest = i > shown
-			local whole = i <= first or #list == 1
+			local whole = place.whole or #list == 1
 			local col = if rest or not it.rank then C.text else Theme.rankColors[math.clamp(math.floor(tonumber(it.rank) or 1), 1, 6)]
 			local slot = new("Frame", {
 				Name = "Item", BackgroundColor3 = C.panelHi, BackgroundTransparency = 0.15, BorderSizePixel = 0, ZIndex = z, Parent = shelf,
 				Position = UDim2.new(place.col * 0.5, place.col * 3, 0, place.row * (high + 6)),
 				Size = UDim2.new(if whole then 1 else 0.5, if cut then -5 elseif whole then 0 else -3, 0, high),
 			}, { Kit.corner(8), new("UIStroke", { Color = col, Transparency = 0.55, Thickness = 1 }) })
-			local face = new("Frame", { Name = "Face", BackgroundTransparency = 1, Position = UDim2.fromOffset(3, 3), Size = UDim2.fromOffset(high - 6, high - 6), ZIndex = z + 1, Parent = slot })
+			-- (a lit plate behind its picture: a dark vest on a dark page was a smudge)
+			local face = new("Frame", { Name = "Face", BackgroundColor3 = C.sub:Lerp(col, 0.35), BackgroundTransparency = if rest then 1 else 0.5, BorderSizePixel = 0, Position = UDim2.fromOffset(3, 3), Size = UDim2.fromOffset(high - 6, high - 6), ZIndex = z + 1, Parent = slot }, { Kit.corner(8) })
 			if rest then
 				text({ Name = "Name", Text = string.format("and %d more, in your bag", #list - shown), Position = UDim2.fromOffset(10, 0), Size = UDim2.new(1, -14, 1, 0), TextWrapped = true, TextColor3 = C.sub, ZIndex = z + 1, Parent = slot })
 			else

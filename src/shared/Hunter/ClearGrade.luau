@@ -2,7 +2,7 @@
 	HOW WELL A GATE WAS CLEARED (BitLeveling), and what that is worth. Plain numbers, no Roblox: the
 	server grades and pays (server/HunterLive/ClearHaul), the results plate shows it (client/UI/HaulCard).
 
-		ClearGrade.of({ rank, rooms, seconds, taken, health, falls }) -> letter, { time, hits, falls }, par
+		ClearGrade.of({ rank, rooms, seconds, taken, health, falls }) -> letter, { time, hits, falls, bars }, par
 			the three parts are each 0 to 1: how fast, how clean, and still standing
 		ClearGrade.BONUS[letter]          share of the clear's crystals on top (S half again)
 		ClearGrade.streak(n)              share for clearing n in a row without a fall
@@ -34,12 +34,14 @@ function ClearGrade.of(run: any): (string, any, number)
 	local hits = math.clamp(1 - (bars / (tonumber(run.long) or 1) - 1) / 4, 0, 1)
 	local falls = if (tonumber(run.falls) or 0) > 0 then 0 else 1
 	local score = time * 0.4 + hits * 0.4 + falls * 0.2
+	-- (bars: how much was really lost, for the words. Half your Health gone was called FLAWLESS, "hardly hit")
+	local parts = { time = time, hits = hits, falls = falls, bars = bars }
 	for _, l in ClearGrade.LETTERS do
 		if score >= ClearGrade.NEED[l] then
-			return l, { time = time, hits = hits, falls = falls }, par
+			return l, parts, par
 		end
 	end
-	return "D", { time = time, hits = hits, falls = falls }, par
+	return "D", parts, par
 end
 function ClearGrade.streak(n: number?): number
 	local s = ClearGrade.STREAK

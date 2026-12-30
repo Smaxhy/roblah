@@ -52,6 +52,7 @@ local function optional(name: string): any
 end
 -- (what stands and lies in a scene: a blade, a throne, a book, each a thing of many pieces)
 require(script.Parent:WaitForChild("BossProps"))(Stage)
+local ClearView: any = optional("ClearView")
 local Dance: any = nil
 local Pieces: any = nil
 local Shipped: any = nil
@@ -108,6 +109,20 @@ function BossSet.new(d: any, S: any, P: any, api: any, model: Model, info: any):
 	self.floor = floor
 	self.H = math.clamp(info.tall or (B.top - B.bottom), 5, 60)
 	self.R = math.clamp(math.max(B.size.X, B.size.Z) * 0.5, 1.5, self.H * 1.1)
+	-- (one of a place's own that rides over the floor is looked at where it is: nobody wrote down how high, and the lens
+	-- looked at the floor under it. The picture was its hem, and in its own entrance its head was cut off)
+	if not info.hover and B.bottom - floor > 1 then
+		info.hover = math.min(B.bottom - floor, self.H)
+		self.ride = info.hover
+	end
+	-- (how wide the picture is for its height: an upright phone sees half as wide as it is tall)
+	self.aspect = 16 / 9
+	pcall(function()
+		local v = Workspace.CurrentCamera.ViewportSize
+		if v.X > 50 and v.Y > 50 then
+			self.aspect = math.clamp(v.X / v.Y, 0.4, 16 / 9)
+		end
+	end)
 	self.foot = V(here.X, floor, here.Z)
 	self.rise = here.Y - floor
 	-- (which way it faces: its own front, for everybody in the party, unless its back is to you; in a fight, always
@@ -159,15 +174,19 @@ function BossSet.new(d: any, S: any, P: any, api: any, model: Model, info: any):
 end
 
 -- ── where ───────────────────────────────────────────────────────────────────────────────
+-- (what looks at its chest or its face rides up with it; what is at its feet stays on the floor)
+function Stage:up(u: number): Vector3
+	return UP * ((self.ride or 0) * math.clamp(u * 2, 0, 1))
+end
 function Stage:p(f: number, s: number, u: number): Vector3
-	return self.foot + (self.front * f + self.side * s + UP * u) * self.H
+	return self.foot + (self.front * f + self.side * s + UP * u) * self.H + self:up(u)
 end
 -- (the same, from the outside of its body: no lens inside a wide boss)
 function Stage:out(f: number, s: number, u: number): Vector3
 	local wide = math.max(0, self.R - self.H * 0.35)
 	local d = self.front * f + self.side * s
 	local way = if d.Magnitude > 1e-3 then d.Unit else self.front
-	return self.foot + (d + UP * u) * self.H + way * wide
+	return self.foot + (d + UP * u) * self.H + way * wide + self:up(u)
 end
 -- how far it is that way before a wall (or `most`)
 function Stage:room(from: Vector3, way: Vector3, most: number): number
@@ -200,6 +219,31 @@ function Stage:above(eye: Vector3): Vector3
 	local y = self.api.groundY(eye + UP * 5, self.P.ignore)
 	return if y > eye.Y - 0.3 and y < eye.Y + 8.5 then V(eye.X, y + 0.8, eye.Z) else eye
 end
+-- (a pillar right beside the lens was half the picture: a few feet away from whatever solid stands next to it)
+local BESIDE = 3
+function Stage:beside(eye: Vector3, at: Vector3): Vector3
+	local d = V(at.X - eye.X, 0, at.Z - eye.Z)
+	if d.Magnitude < 1 then
+		return eye
+	end
+	local ahead = d.Unit
+	local side = V(-ahead.Z, 0, ahead.X)
+	local push = 0
+	for s = -1, 1, 2 do
+		for _, way in { side * s, (side * s + ahead).Unit } do
+			local free = self:room(eye, way, BESIDE)
+			if free < BESIDE - 0.05 then
+				push = if math.abs(BESIDE - free) > math.abs(push) then -s * (BESIDE - free) else push
+			end
+		end
+	end
+	if push == 0 then
+		return eye
+	end
+	-- (only as far as there is room on the other side)
+	local way = side * math.sign(push)
+	return eye + way * math.min(math.abs(push), math.max(0, self:room(eye, way, BESIDE + 1) - 1))
+end
 function Stage:shot(dur: number, from: Vector3, to: Vector3, at: Vector3, at2: Vector3?, o: any?)
 	o = o or {}
 	local eye0, eye1 = from, to
@@ -207,6 +251,7 @@ function Stage:shot(dur: number, from: Vector3, to: Vector3, at: Vector3, at2: V
 		-- (a wall behind the lens: the shot moves in, each end on its own line, so it still glides)
 		eye0 = self.api.clearEye(at, from, self.P.ignore)
 		eye1 = self.api.clearEye(at2 or at, to, self.P.ignore)
+		eye0, eye1 = self:beside(eye0, at), self:beside(eye1, at2 or at)
 	end
 	-- (a step up in the floor: a low lens stands on it, never in it)
 	eye0, eye1 = self:above(eye0), self:above(eye1)
@@ -462,6 +507,11 @@ function Stage:frame(dur: number, a: any, b: any?, o: any?)
 			else self.foot + UP * (self.H * 0.5 + lift)
 		-- (one that is wider than it is tall is framed by its width: the picture is 16 by 9)
 		local wide = if what == "whole" then math.min(self.R, self.H) * 2 / 1.7 else 0
+		local narrow = self.aspect < 1
+		if narrow then
+			-- (upright: by its width too, a face and a body, or half of it stood outside)
+			wide = math.min((if what == "face" then skull.X * 1.2 elseif what == "chest" then self.H * 0.4 else math.min(self.R * 1.5, self.H * 0.8)) / self.aspect, tall * 1.8)
+		end
 		local dist = math.max(tall, wide) / (q.fill or 0.8) * 0.5 / math.tan(math.rad(deg) * 0.5)
 		if what ~= "face" then
 			dist += math.min(self.R, self.H * 0.6) * 0.5
@@ -477,7 +527,7 @@ function Stage:frame(dur: number, a: any, b: any?, o: any?)
 			end
 		end
 		local right = (at - eye).Unit:Cross(UP)
-		local aim = at - right * ((q.off or 0) * dist * math.tan(math.rad(deg) * 0.5) * 0.9)
+		local aim = at - right * ((q.off or 0) * (if narrow then 0.25 else 1) * dist * math.tan(math.rad(deg) * 0.5) * 0.9)
 		return eye, aim, yaw
 	end
 	local first = a.yaw
@@ -639,6 +689,16 @@ end
 -- lens and the boss: a shot is never of the back of an orb
 function Stage:clearLens()
 	self:clearRoom()
+	-- (and the hall's own furniture between the lens and it, or whoever it is about: client/ClearView)
+	pcall(function()
+		local heads = { self:where("Head"), self.foot + UP * (self.H * 0.45) }
+		for _, a in self.cast do
+			if a.root and a.root.Parent then
+				table.insert(heads, a.root.Position + UP * 1.4)
+			end
+		end
+		ClearView.film(heads)
+	end)
 	if self.hidden then
 		return
 	end

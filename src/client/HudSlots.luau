@@ -27,7 +27,7 @@
 
 		HudSlots.layout(W, H, o) -> { [name] = { x, y, w, h }, alertsTop = y }
 		    o: { inGate, touch, has = { upgrade, crystals, rally, defend, war, job, events }, size = { [name] = { w, h } },
-		         fresh = the event is new, card = the Gate's card as it is now { x, y, w, h } (h 0: hidden) }
+		         fresh = the event is new, notice = the message that is up { w, h }, card = the Gate's card as it is now { x, y, w, h } (h 0: hidden) }
 		HudSlots.pick(has, fresh) -> name?      which of them has the line
 		    (pure: tests/hud_slots_check lays every screen size out and looks for overlaps)
 		HudSlots.reserved(W, H, inGate) -> { [name] = { x, y, w, h } }   the fight HUD's own places
@@ -175,6 +175,19 @@ function HudSlots.layout(W: number, H: number, o: any?): { [string]: any }
 		local r = { x = 8, y = y, w = W - 16, h = 76 }
 		if not HudSlots.overlap(r, R.moves) and not HudSlots.overlap(r, R.movesTop) and not (opts.fight and HudSlots.overlap(r, R.hits)) then
 			out.alertsTop = y
+		end
+	end
+	-- (a message that is up and has no room under them, a short phone beside an open Gate's card: the line and the
+	-- pills wait till it is gone, or it lies across their words)
+	local up = opts.notice
+	if up then
+		local wide = math.min(up.w or W, W - 16)
+		local at = { x = (W - wide) / 2, y = out.alertsTop, w = wide, h = up.h or 76 }
+		for _, name in { line or "", "upgrade", "crystals" } do
+			local r = out[name]
+			if r and HudSlots.overlap(r, at) then
+				out[name] = nil
+			end
 		end
 	end
 	return out
@@ -352,7 +365,11 @@ function HudSlots.step()
 		local UIS = game:GetService("UserInputService")
 		touch = UIS.TouchEnabled and not UIS.KeyboardEnabled
 	end)
-	local L = HudSlots.layout(vp.X, vp.Y, { inGate = inGate, has = has, size = size, touch = touch, fresh = fresh, card = card, film = filmed(), fight = ((ch and ch:GetAttribute("CombatUntil")) or 0) > workspace:GetServerTimeNow() })
+	local notice: any = nil
+	pcall(function()
+		notice = (require(script.Parent:WaitForChild("UI"):WaitForChild("Alerts")) :: any).box()
+	end)
+	local L = HudSlots.layout(vp.X, vp.Y, { inGate = inGate, notice = notice, has = has, size = size, touch = touch, fresh = fresh, card = card, film = filmed(), fight = ((ch and ch:GetAttribute("CombatUntil")) or 0) > workspace:GetServerTimeNow() })
 	for name, piece in found do
 		local r = L[name]
 		if r then
