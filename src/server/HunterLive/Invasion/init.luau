@@ -402,6 +402,10 @@ function Invasion.install(L: any): any
 			pcall(Map.openShops, "monarch")
 		end)
 		pcall(Npcs.react, ev.home, 260, Map.shelters, Map.waypoints)
+		local ok, err = pcall(Smash.park, ev)
+		if not ok then
+			warn("[Invasion] the cars: " .. tostring(err))
+		end
 	end
 	STEP.warning = function(ev: any, now: number)
 		return if now >= ev.phaseEnds then "waves" else nil

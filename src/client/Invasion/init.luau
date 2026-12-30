@@ -10,6 +10,7 @@
 		Impact     what your blow on it feels like
 		Duel       the scene everybody sees at once
 		RuinView   the towers as they come down, their dust and smoke, and as they come back
+		SmashView  what its blows break in the street, and what burns there
 		Plate      what you did and what you got, at the end
 		Song       which music fits (client/MusicWatch asks: Invasion.cue)
 
@@ -22,7 +23,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Invasion = {}
-local PARTS = { "SkyTear", "Hud", "Body", "Blows", "Impact", "RuinView", "Duel", "Plate", "Song" }
+local PARTS = { "SkyTear", "Hud", "Body", "Blows", "Impact", "RuinView", "SmashView", "Duel", "Plate", "Song" }
 local parts: { any } = {}
 local now: any = nil -- what is on: the last whole state
 local env: any = nil

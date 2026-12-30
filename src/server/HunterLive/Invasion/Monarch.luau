@@ -754,6 +754,7 @@ function Monarch.install(I: any): any
 					pcall(function()
 						ev.hum:MoveTo(ev.root.Position)
 					end)
+					I.Smash.trample(ev, here + dir * far)
 					I.Smash.rift(ev, here + dir * 9, here + dir * (far + 20), 7)
 					if wall then
 						I.Smash.wall(ev, wall, here + dir * far)
@@ -882,6 +883,7 @@ function Monarch.install(I: any): any
 		end
 		if now >= ev.nextWalk then
 			ev.nextWalk = now + 0.75
+			pcall(I.Smash.trample, ev, here)
 			local best, far = nil, math.huge
 			for _, p in E.near(here, 240) do
 				local r = E.rootOf(p)

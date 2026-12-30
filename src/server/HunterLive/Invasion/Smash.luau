@@ -4,7 +4,9 @@
 	building that is hit often enough falls. In its second form one tower loses its top. It all lies there until it
 	is over, then everything is back at once (Ruin.restore), and a repair crew comes for the last of it.
 
-		Sm.blow(ev, shape, at, o, key, share)     a mark has landed: what stood in it
+		Sm.park(ev)                               the warning: people leave their cars where they are
+		Sm.blow(ev, shape, at, o, share)          a mark has landed: what stood in it
+		Sm.trample(ev, at)                        what it walks into goes down too
 		Sm.rift(ev, a, b, w)                      the road tears open from a to b
 		Sm.wall(ev, from, dir, far) -> bool       something runs into the first wall that way
 		Sm.behead(ev)                             a tower near it loses its top
@@ -76,12 +78,55 @@ function Smash.install(I: any): any
 		end
 	end
 
+	-- ── CARS LEFT STANDING: whoever sat in one ran ──
+	function Sm.park(ev: any)
+		ev.cars = {}
+		local roads = {}
+		for _, r in Map.spotLists().roads do
+			if Kit.flat(r.mid, ev.home) < 210 then
+				table.insert(roads, r)
+			end
+		end
+		local folk = {}
+		for _, p in I.near(ev) do
+			local ch = p.Character
+			local root = ch and ch:FindFirstChild("HumanoidRootPart")
+			if root then
+				table.insert(folk, root.Position)
+			end
+		end
+		for try = 1, 90 do
+			if #ev.cars >= C.left or #roads == 0 then
+				break
+			end
+			local r = roads[try % #roads + 1]
+			local dir = unit(r.b - r.a)
+			local lane = if rng:NextNumber() < 0.5 then 1 else -1
+			local at = r.a:Lerp(r.b, rng:NextNumber(0.04, 0.96)) + V(-dir.Z, 0, dir.X) * lane * rng:NextNumber(5, 9)
+			at = V(at.X, ev.floorY, at.Z)
+			local far = Kit.flat(at, ev.home)
+			local ok, free = pcall(Map.openAt, at, 6)
+			local fits = ok and free and far > 24 and far < 128
+			for _, o in ev.cars do
+				fits = fits and (o.at - at).Magnitude > 17
+			end
+			for _, f in folk do
+				fits = fits and Kit.flat(f, at) > 14
+			end
+			if fits then
+				local yaw = math.atan2(-dir.X, -dir.Z) + (if lane > 0 then math.pi else 0) + rad(rng:NextNumber(-22, 22))
+				local car = Map.car(at, yaw, nil, nil, ev.folder)
+				table.insert(ev.cars, { kind = "car", things = { car }, at = at, cf = car.Body.CFrame, color = car.Body.Color })
+			end
+		end
+	end
+
 	-- ── WHAT STANDS IN THE STREET, once for each invasion ──
 	local function scan(ev: any): { any }
 		if Sm.props then
 			return Sm.props
 		end
-		local list = {}
+		local list = table.clone(ev.cars or {})
 		Sm.props = list
 		local root = nil
 		for _, b in Map.buildings do
@@ -107,6 +152,16 @@ function Smash.install(I: any): any
 			elseif d:IsA("BasePart") then
 				if name == "Pole" and d:GetAttribute("WorldRole") == "lamp_street" and d.Parent and Kit.flat(d.Position, ev.home) < C.reach then
 					table.insert(list, { kind = "lamp", things = { d.Parent }, at = d.Position - V(0, d.Size.Y / 2, 0), tall = d.Size.Y })
+				elseif name == "Pole" and d.Parent and d.Parent:IsA("Model") and string.find(d:GetAttribute("WorldRole") or "", "traffic_signal", 1, true) and Kit.flat(d.Position, ev.home) < C.reach then
+					local all = {}
+					for _, p in d.Parent:GetDescendants() do
+						if p:IsA("BasePart") and not p:GetAttribute("WorldPiece") then
+							table.insert(all, p)
+						end
+					end
+					table.insert(list, { kind = "signal", things = all, at = d.Position - V(0, d.Size.Y / 2, 0), tall = d.Size.Y })
+				elseif name == "Hydrant" and Kit.flat(d.Position, ev.home) < C.reach then
+					table.insert(list, { kind = "hydrant", things = { d }, at = V(d.Position.X, ev.floorY, d.Position.Z) })
 				elseif name == "Trunk" and Kit.flat(d.Position, ev.home) < C.reach then
 					table.insert(trunks, d)
 				elseif name == "Leaves" and Kit.flat(d.Position, ev.home) < C.reach + 8 then
@@ -128,7 +183,7 @@ function Smash.install(I: any): any
 	end
 
 	-- ── ONE OF THEM IS HIT ──
-	local BLUNT = { car = 0.95, lamp = 0.7, tree = 1.05 } -- (how long each takes to come down)
+	local BLUNT = { car = 0.95, lamp = 0.7, tree = 1.05, signal = 0.75, hydrant = 0.1 } -- (how long each takes to come down)
 	local function hit(ev: any, prop: any, from: Vector3, hard: number): any
 		prop.gone = true
 		local way = unit(prop.at - from + V(rng:NextNumber(-3, 3), 0, rng:NextNumber(-3, 3)))
@@ -173,6 +228,18 @@ function Smash.install(I: any): any
 				piece(m, "Part", "LampStump", "lamp_stump", V(0.6, 3.2, 0.6), F(g + V(0, 1.6, 0)) * A(0.12, 0, 0.1), iron, M.Metal)
 				local mid = g + way * 8.4 + V(0, 0.35, 0)
 				piece(m, "Part", "LampPole", "lamp_fallen", V(0.5, 0.5, 13), CFrame.lookAt(mid, mid + way) * A(0.03, 0, 0), iron, M.Metal)
+				m.Parent = ev.folder
+				return m
+			end
+		elseif prop.kind == "hydrant" then
+			-- (the pipe under it goes on running: client/Invasion/SmashView)
+			put = function()
+				local m = Instance.new("Model")
+				m.Name = "Spout"
+				piece(m, "WedgePart", "Rubble", "rubble_chunk", V(2.4, 1.3, 2.2), F(prop.at + V(0.6, 0.4, 0)) * A(0.2, 1, 0), Color3.fromRGB(84, 86, 92), M.Asphalt) -- art: asphalt
+				for name, v in { X = prop.at.X, Y = ev.floorY, Z = prop.at.Z } do
+					m:SetAttribute(name, v)
+				end
 				m.Parent = ev.folder
 				return m
 			end
@@ -265,6 +332,7 @@ function Smash.install(I: any): any
 	function Sm.fell(b: any)
 		for _, m in b.wounds or {} do
 			m:Destroy()
+			Sm.n.wall -= 1 -- (Config.smash.walls: the ones that hang there now)
 		end
 		b.wounds, b.hurt = nil, nil
 	end
@@ -330,7 +398,7 @@ function Smash.install(I: any): any
 			return
 		end
 		local rows = {}
-		local left = { car = C.each.car, lamp = C.each.prop, tree = C.each.prop }
+		local left = { car = C.each.car, lamp = C.each.prop, tree = C.each.prop, signal = C.each.prop, hydrant = 1 }
 		local wide = table.clone(o)
 		wide.radius = (o.radius or 0) + 4
 		for _, prop in scan(ev) do
@@ -382,6 +450,21 @@ function Smash.install(I: any): any
 				ev.reactAt = os.clock() + 5
 				pcall(Npcs.react, at, 110, Map.shelters, Map.waypoints)
 			end
+		end
+	end
+
+	function Sm.trample(ev: any, at: Vector3)
+		if not live(ev) then
+			return
+		end
+		local rows = {}
+		for _, prop in scan(ev) do
+			if not prop.gone and Kit.flat(prop.at, at) < 13 and (prop.kind ~= "car" or Sm.n.car < C.cars) then
+				table.insert(rows, hit(ev, prop, at, 0.3))
+			end
+		end
+		if #rows > 0 then
+			I.tell({ smash = rows }, I.near(ev))
 		end
 	end
 

@@ -120,6 +120,7 @@ Config.ruins = {
 -- ── WHAT ITS BLOWS BREAK IN THE STREET (server/HunterLive/Invasion/Smash) ──
 Config.smash = {
 	reach = 150, -- how far from the middle something in the street can be broken
+	left = 11, -- cars that people leave standing in the streets round it as the sky cracks
 	cars = 12, props = 26, walls = 11, rifts = 4, -- the most of each in one invasion (of cracks: at once)
 	each = { car = 3, prop = 4, wall = 2 }, -- the most one blow takes with it
 	wallFrom = 0.3, -- a blow of at least this share breaks walls too
