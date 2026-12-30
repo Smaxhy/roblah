@@ -41,7 +41,7 @@ def fit(src, dst):
 
 
 # (each pack's pages and its index: the first pack's, the second's, the Measure's, the carnival's: carnival_items.py)
-PAGES = {"write": (1, "init"), "more": (51, "More"), "measure": (71, "Measure"), "carnival": (81, "Carnival")}
+PAGES = {"write": (1, "init"), "more": (51, "More"), "measure": (71, "Measure"), "carnival": (81, "Carnival"), "sky": (91, "Sky")}
 
 
 def write(folder, parts, which="write"):

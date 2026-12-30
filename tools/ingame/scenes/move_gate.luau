@@ -60,7 +60,16 @@ return {
 				print("  no stone one")
 			end
 		end },
-		{ t = 3.3, look = { at = function(K) return stone(K) end, pitch = -10, pace = 6 } },
+		-- (past it, to one side: right behind the Hunter's back nobody sees it)
+		{ t = 3.3, look = { at = function(K)
+			local s, me = stone(K), K.me.Character:GetPivot().Position
+			if not s then
+				return nil
+			end
+			local d = (s - me) * K.h.roblox.Vector3.new(1, 0, 1)
+			d = if d.Magnitude > 1 then d.Unit else K.h.roblox.Vector3.new(0, 0, 1)
+			return s + K.h.roblox.Vector3.new(-d.Z, 0, d.X) * 6
+		end, pitch = -10, pace = 6 } },
 		{ t = 4.6, move = { to = function(K) return stone(K) end, stop = 7 }, long = 1.5 },
 		{ t = 6.6, cast = SLOT },
 		{ t = 10, call = function(K)
@@ -81,7 +90,9 @@ return {
 				end
 			end
 			local V3 = K.h.roblox.Vector3
-			stand(K, V3.new(made.layout.near.X, made.layout.floorY + 3, made.layout.near.Z), made.layout.center)
+			-- (well inside: a hall wakes as somebody walks into it)
+			local at = made.layout.near + (made.layout.center - made.layout.near) * 0.4
+			stand(K, V3.new(at.X, made.layout.floorY + 3, at.Z), made.layout.center)
 		end },
 		{ t = 10.1, look = { at = "foes", pitch = -12, pace = 5 } },
 		{ t = 11.5, move = { to = "foe", stop = if SLOT == "R" then 11 else 6 } },

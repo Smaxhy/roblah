@@ -112,7 +112,7 @@ print("1. the meshes")
 local rows = KitCodec.arms()
 do
 	local src = serde.decode("json", serde.decompress("gzip", fs.readFile("tools/blender/out/weapon_mesh.json.gz")))
-	for _, more in { "more", "carnival" } do
+	for _, more in { "more", "carnival", "sky" } do
 		for k, m in serde.decode("json", serde.decompress("gzip", fs.readFile("tools/blender/out/weapon_mesh_" .. more .. ".json.gz"))) do
 			assert(src[k] == nil, "a mesh's name is in two packs: " .. k)
 			src[k] = m

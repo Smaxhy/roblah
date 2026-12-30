@@ -1,0 +1,5166 @@
+{
+  "title": "THE SHATTERED SKY",
+  "history": [
+    "Before the break, the sixty roof wards of Orrel Plain shared one river. Ferrymen grew reed bridges. Mages turned mill sails. Each ward kept a brass pin in a pump below its square.",
+    "When the inland sea rose through the wells, the ward crews asked their storm pump, the Loadbearer, to keep every roof dry. The clerks plugged the downwind vent to save the grain stores. Pressure split the plain along its sixty buried water lines.",
+    "The water is long gone. The machine still lifts each ward separately. It mistakes roof shadows for flood marks. Every time a settlement grows, the pump drives its neighbors higher.",
+    "Two living gauges remain awake. Breakwater remembers the level of the sea. Snowquill remembers the direction of the first wind. Only their readings together prove the danger is over. A common Hunter can carry those readings. No birthright opens the vent.",
+    "The one working relief pipe ends below Soft Quay. Its returning current catches anyone who falls. Sky whales learned to ride that current. Tidehome still follows the outline of the old river."
+  ],
+  "regions": [
+    {
+      "id": "low",
+      "name": "Downnest",
+      "look": "Soft green turf with long shadows from bent trees. Gold seed lamps lean toward the next landing.",
+      "people": "Catch crews mend harnesses and tend the silent field that receives every fall.",
+      "signatureKit": [
+        "sod80",
+        "leanwood",
+        "waylamp",
+        "couriercamp"
+      ],
+      "hub": "I01"
+    },
+    {
+      "id": "cinder",
+      "name": "Clinker Rise",
+      "look": "Rust seams cut black columns. Coal lights mark the vertical heat lanes. Broken chains glint below the paths.",
+      "people": "Rivet families still tap out the names of the roof crews on cooling metal.",
+      "signatureKit": [
+        "basin240",
+        "charwall",
+        "beacon",
+        "ropebreak"
+      ],
+      "hub": "I11"
+    },
+    {
+      "id": "reef",
+      "name": "Glasswater Reach",
+      "look": "Blue stone and coral lintels surround dry wells. White salt spikes grow toward the vanished sea.",
+      "people": "Pilots mirror the route in polished salt so the whale can read it from below.",
+      "signatureKit": [
+        "lagoon480",
+        "wellruin",
+        "saltarch",
+        "wharf"
+      ],
+      "hub": "I21"
+    },
+    {
+      "id": "fruit",
+      "name": "Vesper Groves",
+      "look": "Purple crowns trail pink fruit on threads. Bronze bells turn slowly over a floor of fallen petals.",
+      "people": "Orchard medics dry pollen under paper roofs and time their rounds by fruit shadows.",
+      "signatureKit": [
+        "sod80",
+        "ribbonplum",
+        "skybell",
+        "chartchest"
+      ],
+      "hub": "I31"
+    },
+    {
+      "id": "frost",
+      "name": "Rimewake",
+      "look": "Pale firs bend between ice combs. The dark strips where no snow lands show the crosswinds.",
+      "people": "Sail cutters fold rescue cloth in public squares and mark still air with blue cords.",
+      "signatureKit": [
+        "lagoon480",
+        "icewall",
+        "rimepine",
+        "turnstone"
+      ],
+      "hub": "I41"
+    },
+    {
+      "id": "sun",
+      "name": "The Noon Works",
+      "look": "Cream limestone catches hard sunlight. Red markers cast long bars over deep blue floors. Gold rings are old pressure gauges.",
+      "people": "The last ward clerks read the floor rings and keep the last exhaust well unlocked.",
+      "signatureKit": [
+        "mesa900",
+        "dawnarch",
+        "ascent",
+        "loadcourt"
+      ],
+      "hub": "I51"
+    }
+  ],
+  "islands": [
+    {
+      "id": "I01",
+      "name": "Soft Quay",
+      "region": "low",
+      "centerOfWalkSurface": [
+        2700,
+        0,
+        0
+      ],
+      "width": 480,
+      "top": "lagoon480",
+      "baseY": -240.0
+    },
+    {
+      "id": "I02",
+      "name": "Button Field",
+      "region": "low",
+      "centerOfWalkSurface": [
+        3575,
+        22,
+        0
+      ],
+      "width": 80,
+      "top": "sod80",
+      "baseY": -18.0
+    },
+    {
+      "id": "I03",
+      "name": "Flax Steps",
+      "region": "low",
+      "centerOfWalkSurface": [
+        3370,
+        51,
+        562
+      ],
+      "width": 240,
+      "top": "basin240",
+      "baseY": -69.0
+    },
+    {
+      "id": "I04",
+      "name": "Milkcap Bend",
+      "region": "low",
+      "centerOfWalkSurface": [
+        2852,
+        63,
+        862
+      ],
+      "width": 80,
+      "top": "sod80",
+      "baseY": 23.0
+    },
+    {
+      "id": "I05",
+      "name": "Nine Kites",
+      "region": "low",
+      "centerOfWalkSurface": [
+        2262,
+        94,
+        758
+      ],
+      "width": 240,
+      "top": "basin240",
+      "baseY": -26.0
+    },
+    {
+      "id": "I06",
+      "name": "Bellgrass",
+      "region": "low",
+      "centerOfWalkSurface": [
+        1878,
+        102,
+        299
+      ],
+      "width": 480,
+      "top": "lagoon480",
+      "baseY": -138.0
+    },
+    {
+      "id": "I07",
+      "name": "Plait Hill",
+      "region": "low",
+      "centerOfWalkSurface": [
+        1878,
+        116,
+        -299
+      ],
+      "width": 80,
+      "top": "sod80",
+      "baseY": 76.0
+    },
+    {
+      "id": "I08",
+      "name": "Turnback",
+      "region": "low",
+      "centerOfWalkSurface": [
+        2262,
+        127,
+        -758
+      ],
+      "width": 240,
+      "top": "basin240",
+      "baseY": 7.0
+    },
+    {
+      "id": "I09",
+      "name": "First Post",
+      "region": "low",
+      "centerOfWalkSurface": [
+        2852,
+        147,
+        -862
+      ],
+      "width": 80,
+      "top": "sod80",
+      "baseY": 107.0
+    },
+    {
+      "id": "I10",
+      "name": "Leeward Yard",
+      "region": "low",
+      "centerOfWalkSurface": [
+        3370,
+        170,
+        -562
+      ],
+      "width": 480,
+      "top": "lagoon480",
+      "baseY": -70.0
+    },
+    {
+      "id": "I11",
+      "name": "Rivet Market",
+      "region": "cinder",
+      "centerOfWalkSurface": [
+        1350,
+        260,
+        2338
+      ],
+      "width": 240,
+      "top": "basin240",
+      "baseY": 140.0
+    },
+    {
+      "id": "I12",
+      "name": "Red Shank",
+      "region": "cinder",
+      "centerOfWalkSurface": [
+        1788,
+        282,
+        3096
+      ],
+      "width": 80,
+      "top": "sod80",
+      "baseY": 242.0
+    },
+    {
+      "id": "I13",
+      "name": "Thread Furnace",
+      "region": "cinder",
+      "centerOfWalkSurface": [
+        1198,
+        311,
+        3200
+      ],
+      "width": 240,
+      "top": "basin240",
+      "baseY": 191.0
+    },
+    {
+      "id": "I14",
+      "name": "Slag Cup",
+      "region": "cinder",
+      "centerOfWalkSurface": [
+        680,
+        323,
+        2900
+      ],
+      "width": 80,
+      "top": "sod80",
+      "baseY": 283.0
+    },
+    {
+      "id": "I15",
+      "name": "Hot Ladder",
+      "region": "cinder",
+      "centerOfWalkSurface": [
+        475,
+        354,
+        2338
+      ],
+      "width": 240,
+      "top": "basin240",
+      "baseY": 234.0
+    },
+    {
+      "id": "I16",
+      "name": "Anvil Orchard",
+      "region": "cinder",
+      "centerOfWalkSurface": [
+        680,
+        362,
+        1776
+      ],
+      "width": 480,
+      "top": "lagoon480",
+      "baseY": 122.0
+    },
+    {
+      "id": "I17",
+      "name": "Old Flue",
+      "region": "cinder",
+      "centerOfWalkSurface": [
+        1198,
+        376,
+        1476
+      ],
+      "width": 80,
+      "top": "sod80",
+      "baseY": 336.0
+    },
+    {
+      "id": "I18",
+      "name": "Char Ridge",
+      "region": "cinder",
+      "centerOfWalkSurface": [
+        1787,
+        387,
+        1580
+      ],
+      "width": 240,
+      "top": "basin240",
+      "baseY": 267.0
+    },
+    {
+      "id": "I19",
+      "name": "Slate Crook",
+      "region": "cinder",
+      "centerOfWalkSurface": [
+        2172,
+        407,
+        2039
+      ],
+      "width": 80,
+      "top": "sod80",
+      "baseY": 367.0
+    },
+    {
+      "id": "I20",
+      "name": "Forge Gap",
+      "region": "cinder",
+      "centerOfWalkSurface": [
+        2172,
+        430,
+        2637
+      ],
+      "width": 480,
+      "top": "lagoon480",
+      "baseY": 190.0
+    },
+    {
+      "id": "I21",
+      "name": "Salt Berth",
+      "region": "reef",
+      "centerOfWalkSurface": [
+        -1350,
+        525,
+        2338
+      ],
+      "width": 480,
+      "top": "lagoon480",
+      "baseY": 285.0
+    },
+    {
+      "id": "I22",
+      "name": "Foam Needle",
+      "region": "reef",
+      "centerOfWalkSurface": [
+        -1787,
+        547,
+        3096
+      ],
+      "width": 80,
+      "top": "sod80",
+      "baseY": 507.0
+    },
+    {
+      "id": "I23",
+      "name": "Pearl Pan",
+      "region": "reef",
+      "centerOfWalkSurface": [
+        -2172,
+        576,
+        2637
+      ],
+      "width": 240,
+      "top": "basin240",
+      "baseY": 456.0
+    },
+    {
+      "id": "I24",
+      "name": "Lens Step",
+      "region": "reef",
+      "centerOfWalkSurface": [
+        -2172,
+        588,
+        2039
+      ],
+      "width": 80,
+      "top": "sod80",
+      "baseY": 548.0
+    },
+    {
+      "id": "I25",
+      "name": "Sounding Bank",
+      "region": "reef",
+      "centerOfWalkSurface": [
+        -1788,
+        619,
+        1580
+      ],
+      "width": 240,
+      "top": "basin240",
+      "baseY": 499.0
+    },
+    {
+      "id": "I26",
+      "name": "Empty Sound",
+      "region": "reef",
+      "centerOfWalkSurface": [
+        -1198,
+        627,
+        1476
+      ],
+      "width": 480,
+      "top": "lagoon480",
+      "baseY": 387.0
+    },
+    {
+      "id": "I27",
+      "name": "Fin Hollow",
+      "region": "reef",
+      "centerOfWalkSurface": [
+        -680,
+        641,
+        1776
+      ],
+      "width": 80,
+      "top": "sod80",
+      "baseY": 601.0
+    },
+    {
+      "id": "I28",
+      "name": "Reef Door",
+      "region": "reef",
+      "centerOfWalkSurface": [
+        -475,
+        652,
+        2338
+      ],
+      "width": 240,
+      "top": "basin240",
+      "baseY": 532.0
+    },
+    {
+      "id": "I29",
+      "name": "Hull Point",
+      "region": "reef",
+      "centerOfWalkSurface": [
+        -680,
+        672,
+        2900
+      ],
+      "width": 80,
+      "top": "sod80",
+      "baseY": 632.0
+    },
+    {
+      "id": "I30",
+      "name": "The Sluice",
+      "region": "reef",
+      "centerOfWalkSurface": [
+        -1198,
+        695,
+        3200
+      ],
+      "width": 480,
+      "top": "lagoon480",
+      "baseY": 455.0
+    },
+    {
+      "id": "I31",
+      "name": "Tassel Wharf",
+      "region": "fruit",
+      "centerOfWalkSurface": [
+        -2700,
+        790,
+        0
+      ],
+      "width": 480,
+      "top": "lagoon480",
+      "baseY": 550.0
+    },
+    {
+      "id": "I32",
+      "name": "Bud Loft",
+      "region": "fruit",
+      "centerOfWalkSurface": [
+        -3575,
+        812,
+        0
+      ],
+      "width": 80,
+      "top": "sod80",
+      "baseY": 772.0
+    },
+    {
+      "id": "I33",
+      "name": "Blue Pith",
+      "region": "fruit",
+      "centerOfWalkSurface": [
+        -3370,
+        841,
+        -562
+      ],
+      "width": 240,
+      "top": "basin240",
+      "baseY": 721.0
+    },
+    {
+      "id": "I34",
+      "name": "Twine Hook",
+      "region": "fruit",
+      "centerOfWalkSurface": [
+        -2852,
+        853,
+        -862
+      ],
+      "width": 80,
+      "top": "sod80",
+      "baseY": 813.0
+    },
+    {
+      "id": "I35",
+      "name": "Spindle Farm",
+      "region": "fruit",
+      "centerOfWalkSurface": [
+        -2263,
+        884,
+        -758
+      ],
+      "width": 240,
+      "top": "basin240",
+      "baseY": 764.0
+    },
+    {
+      "id": "I36",
+      "name": "Open Pantry",
+      "region": "fruit",
+      "centerOfWalkSurface": [
+        -1878,
+        892,
+        -299
+      ],
+      "width": 480,
+      "top": "lagoon480",
+      "baseY": 652.0
+    },
+    {
+      "id": "I37",
+      "name": "Pip Bank",
+      "region": "fruit",
+      "centerOfWalkSurface": [
+        -1878,
+        906,
+        299
+      ],
+      "width": 80,
+      "top": "sod80",
+      "baseY": 866.0
+    },
+    {
+      "id": "I38",
+      "name": "Leaf Screen",
+      "region": "fruit",
+      "centerOfWalkSurface": [
+        -2262,
+        917,
+        758
+      ],
+      "width": 240,
+      "top": "basin240",
+      "baseY": 797.0
+    },
+    {
+      "id": "I39",
+      "name": "Evening Bench",
+      "region": "fruit",
+      "centerOfWalkSurface": [
+        -2852,
+        937,
+        862
+      ],
+      "width": 80,
+      "top": "sod80",
+      "baseY": 897.0
+    },
+    {
+      "id": "I40",
+      "name": "The Hanging Rows",
+      "region": "fruit",
+      "centerOfWalkSurface": [
+        -3370,
+        960,
+        562
+      ],
+      "width": 480,
+      "top": "lagoon480",
+      "baseY": 720.0
+    },
+    {
+      "id": "I41",
+      "name": "Frost Landing",
+      "region": "frost",
+      "centerOfWalkSurface": [
+        -1350,
+        1050,
+        -2338
+      ],
+      "width": 480,
+      "top": "lagoon480",
+      "baseY": 810.0
+    },
+    {
+      "id": "I42",
+      "name": "Cold Pocket",
+      "region": "frost",
+      "centerOfWalkSurface": [
+        -1788,
+        1072,
+        -3096
+      ],
+      "width": 80,
+      "top": "sod80",
+      "baseY": 1032.0
+    },
+    {
+      "id": "I43",
+      "name": "Snow Hook",
+      "region": "frost",
+      "centerOfWalkSurface": [
+        -1198,
+        1101,
+        -3200
+      ],
+      "width": 240,
+      "top": "basin240",
+      "baseY": 981.0
+    },
+    {
+      "id": "I44",
+      "name": "White Eye",
+      "region": "frost",
+      "centerOfWalkSurface": [
+        -680,
+        1113,
+        -2900
+      ],
+      "width": 80,
+      "top": "sod80",
+      "baseY": 1073.0
+    },
+    {
+      "id": "I45",
+      "name": "Canvas Bowl",
+      "region": "frost",
+      "centerOfWalkSurface": [
+        -475,
+        1144,
+        -2338
+      ],
+      "width": 240,
+      "top": "basin240",
+      "baseY": 1024.0
+    },
+    {
+      "id": "I46",
+      "name": "Sail Mill",
+      "region": "frost",
+      "centerOfWalkSurface": [
+        -680,
+        1152,
+        -1776
+      ],
+      "width": 480,
+      "top": "lagoon480",
+      "baseY": 912.0
+    },
+    {
+      "id": "I47",
+      "name": "Still Finch",
+      "region": "frost",
+      "centerOfWalkSurface": [
+        -1198,
+        1166,
+        -1476
+      ],
+      "width": 80,
+      "top": "sod80",
+      "baseY": 1126.0
+    },
+    {
+      "id": "I48",
+      "name": "Split Needle",
+      "region": "frost",
+      "centerOfWalkSurface": [
+        -1787,
+        1177,
+        -1580
+      ],
+      "width": 240,
+      "top": "basin240",
+      "baseY": 1057.0
+    },
+    {
+      "id": "I49",
+      "name": "Last Stitch",
+      "region": "frost",
+      "centerOfWalkSurface": [
+        -2172,
+        1197,
+        -2039
+      ],
+      "width": 80,
+      "top": "sod80",
+      "baseY": 1157.0
+    },
+    {
+      "id": "I50",
+      "name": "Quill Pass",
+      "region": "frost",
+      "centerOfWalkSurface": [
+        -2172,
+        1220,
+        -2637
+      ],
+      "width": 480,
+      "top": "lagoon480",
+      "baseY": 980.0
+    },
+    {
+      "id": "I51",
+      "name": "Index Wharf",
+      "region": "sun",
+      "centerOfWalkSurface": [
+        1350,
+        1330,
+        -2338
+      ],
+      "width": 480,
+      "top": "lagoon480",
+      "baseY": 1090.0
+    },
+    {
+      "id": "I52",
+      "name": "Ink Drop",
+      "region": "sun",
+      "centerOfWalkSurface": [
+        1788,
+        1352,
+        -3096
+      ],
+      "width": 80,
+      "top": "sod80",
+      "baseY": 1312.0
+    },
+    {
+      "id": "I53",
+      "name": "Ledger Shelf",
+      "region": "sun",
+      "centerOfWalkSurface": [
+        2172,
+        1381,
+        -2637
+      ],
+      "width": 240,
+      "top": "basin240",
+      "baseY": 1261.0
+    },
+    {
+      "id": "I54",
+      "name": "Plumb Rest",
+      "region": "sun",
+      "centerOfWalkSurface": [
+        2172,
+        1393,
+        -2039
+      ],
+      "width": 80,
+      "top": "sod80",
+      "baseY": 1353.0
+    },
+    {
+      "id": "I55",
+      "name": "Carved Rail",
+      "region": "sun",
+      "centerOfWalkSurface": [
+        1787,
+        1424,
+        -1580
+      ],
+      "width": 240,
+      "top": "basin240",
+      "baseY": 1304.0
+    },
+    {
+      "id": "I56",
+      "name": "Upper Draft",
+      "region": "sun",
+      "centerOfWalkSurface": [
+        1198,
+        1432,
+        -1476
+      ],
+      "width": 480,
+      "top": "lagoon480",
+      "baseY": 1192.0
+    },
+    {
+      "id": "I57",
+      "name": "Seal Point",
+      "region": "sun",
+      "centerOfWalkSurface": [
+        680,
+        1446,
+        -1776
+      ],
+      "width": 80,
+      "top": "sod80",
+      "baseY": 1406.0
+    },
+    {
+      "id": "I58",
+      "name": "Open Latch",
+      "region": "sun",
+      "centerOfWalkSurface": [
+        475,
+        1457,
+        -2338
+      ],
+      "width": 240,
+      "top": "basin240",
+      "baseY": 1337.0
+    },
+    {
+      "id": "I59",
+      "name": "Spare Key",
+      "region": "sun",
+      "centerOfWalkSurface": [
+        680,
+        1477,
+        -2900
+      ],
+      "width": 80,
+      "top": "sod80",
+      "baseY": 1437.0
+    },
+    {
+      "id": "I60",
+      "name": "The High Vent",
+      "region": "sun",
+      "centerOfWalkSurface": [
+        1198,
+        1500,
+        -3200
+      ],
+      "width": 900,
+      "top": "mesa900",
+      "baseY": 1050.0
+    }
+  ],
+  "travel": {
+    "mage": "Free flight between visible tops. Put a landing marker at the named center.",
+    "fall": "Any fall outside a pad or island enters the return current. Set the traveler down on I01 at Soft Quay, facing the camp. Keep findings and quest progress.",
+    "mounts": "All three mounts can clear every listed leg in either direction. Coordinates are center targets in X,Y,Z studs. Pad Y is the landing surface. Raise the head at the apex to see the next arrow. Set the arrow to match departure direction.",
+    "jumpRoutes": [
+      {
+        "origin": "I01",
+        "destination": "I02",
+        "launch": [
+          2893.33,
+          0.0,
+          51.8
+        ],
+        "landing": [
+          3543.8,
+          22.0,
+          0.0
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              2974.64,
+              2.75,
+              45.33
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              3055.95,
+              5.5,
+              38.85
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              3137.26,
+              8.25,
+              32.38
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              3218.57,
+              11.0,
+              25.9
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              3299.87,
+              13.75,
+              19.43
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              3381.18,
+              16.5,
+              12.95
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              3462.49,
+              19.25,
+              6.48
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I01",
+        "destination": "I03",
+        "launch": [
+          2826.17,
+          0.0,
+          126.17
+        ],
+        "landing": [
+          3298.46,
+          51.0,
+          501.99
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              2893.64,
+              7.29,
+              179.86
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              2961.11,
+              14.57,
+              233.55
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              3028.58,
+              21.86,
+              287.24
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              3096.05,
+              29.14,
+              340.93
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              3163.52,
+              36.43,
+              394.62
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              3230.99,
+              43.71,
+              448.3
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I01",
+        "destination": "I04",
+        "launch": [
+          2749.88,
+          0.0,
+          186.17
+        ],
+        "landing": [
+          2847.18,
+          63.0,
+          834.68
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              2762.05,
+              7.88,
+              267.24
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              2774.21,
+              15.75,
+              348.3
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              2786.37,
+              23.62,
+              429.36
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              2798.53,
+              31.5,
+              510.43
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              2810.7,
+              39.38,
+              591.49
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              2822.86,
+              47.25,
+              672.55
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              2835.02,
+              55.12,
+              753.62
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I01",
+        "destination": "I05",
+        "launch": [
+          2605.36,
+          0.0,
+          94.64
+        ],
+        "landing": [
+          2290.4,
+          94.0,
+          708.85
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              2565.99,
+              11.75,
+              171.42
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              2526.62,
+              23.5,
+              248.2
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              2487.25,
+              35.25,
+              324.97
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              2447.88,
+              47.0,
+              401.75
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              2408.51,
+              58.75,
+              478.52
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              2369.14,
+              70.5,
+              555.3
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              2329.77,
+              82.25,
+              632.07
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I01",
+        "destination": "I06",
+        "launch": [
+          2511.68,
+          0.0,
+          50.46
+        ],
+        "landing": [
+          2058.43,
+          102.0,
+          250.65
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              2436.14,
+              17.0,
+              83.83
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              2360.6,
+              34.0,
+              117.19
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              2285.05,
+              51.0,
+              150.56
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              2209.51,
+              68.0,
+              183.92
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              2133.97,
+              85.0,
+              217.29
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I01",
+        "destination": "I07",
+        "launch": [
+          2510.86,
+          0.0,
+          -50.68
+        ],
+        "landing": [
+          1905.34,
+          116.0,
+          -289.06
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              2435.17,
+              14.5,
+              -80.48
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              2359.48,
+              29.0,
+              -110.27
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              2283.79,
+              43.5,
+              -140.07
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              2208.1,
+              58.0,
+              -169.87
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              2132.41,
+              72.5,
+              -199.67
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              2056.72,
+              87.0,
+              -229.46
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1981.03,
+              101.5,
+              -259.26
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I01",
+        "destination": "I08",
+        "launch": [
+          2578.24,
+          0.0,
+          -121.76
+        ],
+        "landing": [
+          2306.79,
+          127.0,
+          -680.49
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              2544.31,
+              15.88,
+              -191.6
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              2510.38,
+              31.75,
+              -261.44
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              2476.45,
+              47.62,
+              -331.28
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              2442.52,
+              63.5,
+              -401.12
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              2408.58,
+              79.38,
+              -470.96
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              2374.65,
+              95.25,
+              -540.81
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              2340.72,
+              111.12,
+              -610.65
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I01",
+        "destination": "I09",
+        "launch": [
+          2750.43,
+          0.0,
+          -188.21
+        ],
+        "landing": [
+          2846.91,
+          147.0,
+          -833.16
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              2762.49,
+              18.38,
+              -268.83
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              2774.55,
+              36.75,
+              -349.45
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              2786.61,
+              55.12,
+              -430.06
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              2798.67,
+              73.5,
+              -510.68
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              2810.73,
+              91.88,
+              -591.3
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              2822.79,
+              110.25,
+              -671.92
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              2834.85,
+              128.62,
+              -752.54
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I01",
+        "destination": "I10",
+        "launch": [
+          2823.11,
+          0.0,
+          -123.11
+        ],
+        "landing": [
+          3275.36,
+          170.0,
+          -467.36
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              2887.71,
+              24.29,
+              -172.29
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              2952.32,
+              48.57,
+              -221.46
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              3016.93,
+              72.86,
+              -270.64
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              3081.53,
+              97.14,
+              -319.82
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              3146.14,
+              121.43,
+              -369.0
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              3210.75,
+              145.71,
+              -418.18
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I05",
+        "destination": "I18",
+        "launch": [
+          2222.95,
+          94.0,
+          825.58
+        ],
+        "landing": [
+          1815.4,
+          387.0,
+          1530.85
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              2185.9,
+              120.64,
+              889.7
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              2148.85,
+              147.27,
+              953.81
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              2111.8,
+              173.91,
+              1017.93
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              2074.75,
+              200.55,
+              1082.04
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              2037.7,
+              227.18,
+              1146.16
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              2000.65,
+              253.82,
+              1210.27
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1963.6,
+              280.45,
+              1274.39
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              1926.55,
+              307.09,
+              1338.5
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1889.5,
+              333.73,
+              1402.62
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1852.45,
+              360.36,
+              1466.73
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I11",
+        "destination": "I12",
+        "launch": [
+          1394.79,
+          260.0,
+          2415.51
+        ],
+        "landing": [
+          1775.56,
+          282.0,
+          3074.47
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              1437.1,
+              262.44,
+              2488.73
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1479.4,
+              264.89,
+              2561.95
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1521.71,
+              267.33,
+              2635.16
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              1564.02,
+              269.78,
+              2708.38
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1606.33,
+              272.22,
+              2781.6
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1648.63,
+              274.67,
+              2854.82
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1690.94,
+              277.11,
+              2928.03
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              1733.25,
+              279.56,
+              3001.25
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I11",
+        "destination": "I13",
+        "launch": [
+          1333.51,
+          260.0,
+          2431.53
+        ],
+        "landing": [
+          1211.24,
+          311.0,
+          3124.93
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              1319.92,
+              265.67,
+              2508.58
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1306.34,
+              271.33,
+              2585.62
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1292.75,
+              277.0,
+              2662.66
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              1279.16,
+              282.67,
+              2739.71
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1265.58,
+              288.33,
+              2816.75
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1251.99,
+              294.0,
+              2893.8
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1238.41,
+              299.67,
+              2970.84
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              1224.82,
+              305.33,
+              3047.89
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I11",
+        "destination": "I14",
+        "launch": [
+          1298.77,
+          260.0,
+          2380.98
+        ],
+        "landing": [
+          699.81,
+          323.0,
+          2883.38
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              1232.22,
+              267.0,
+              2436.8
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1165.67,
+              274.0,
+              2492.62
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1099.12,
+              281.0,
+              2548.44
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              1032.56,
+              288.0,
+              2604.27
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              966.01,
+              295.0,
+              2660.09
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              899.46,
+              302.0,
+              2715.91
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              832.91,
+              309.0,
+              2771.74
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              766.36,
+              316.0,
+              2827.56
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I11",
+        "destination": "I15",
+        "launch": [
+          1247.4,
+          260.0,
+          2338.0
+        ],
+        "landing": [
+          577.6,
+          354.0,
+          2338.0
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              1163.68,
+              271.75,
+              2338.0
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1079.95,
+              283.5,
+              2338.0
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              996.23,
+              295.25,
+              2338.0
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              912.5,
+              307.0,
+              2338.0
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              828.78,
+              318.75,
+              2338.0
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              745.05,
+              330.5,
+              2338.0
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              661.33,
+              342.25,
+              2338.0
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I11",
+        "destination": "I16",
+        "launch": [
+          1278.46,
+          260.0,
+          2277.99
+        ],
+        "landing": [
+          806.17,
+          362.0,
+          1902.17
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              1210.99,
+              274.57,
+              2224.3
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1143.52,
+              289.14,
+              2170.62
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1076.05,
+              303.71,
+              2116.93
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              1008.58,
+              318.29,
+              2063.24
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              941.11,
+              332.86,
+              2009.55
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              873.64,
+              347.43,
+              1955.86
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I11",
+        "destination": "I17",
+        "launch": [
+          1333.79,
+          260.0,
+          2246.09
+        ],
+        "landing": [
+          1203.0,
+          376.0,
+          1504.38
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              1319.26,
+              272.89,
+              2163.68
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1304.73,
+              285.78,
+              2081.27
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1290.2,
+              298.67,
+              1998.86
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              1275.67,
+              311.56,
+              1916.44
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1261.13,
+              324.44,
+              1834.03
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1246.6,
+              337.33,
+              1751.62
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1232.07,
+              350.22,
+              1669.21
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              1217.54,
+              363.11,
+              1586.79
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I11",
+        "destination": "I18",
+        "launch": [
+          1378.36,
+          260.0,
+          2288.81
+        ],
+        "landing": [
+          1747.98,
+          387.0,
+          1647.69
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              1419.43,
+              274.11,
+              2217.57
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1460.5,
+              288.22,
+              2146.34
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1501.56,
+              302.33,
+              2075.1
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              1542.63,
+              316.44,
+              2003.87
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1583.7,
+              330.56,
+              1932.63
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1624.77,
+              344.67,
+              1861.4
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1665.84,
+              358.78,
+              1790.16
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              1706.91,
+              372.89,
+              1718.92
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I11",
+        "destination": "I19",
+        "launch": [
+          1425.77,
+          260.0,
+          2310.44
+        ],
+        "landing": [
+          2147.32,
+          407.0,
+          2047.98
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              1505.94,
+              276.33,
+              2281.28
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1586.11,
+              292.67,
+              2252.12
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1666.28,
+              309.0,
+              2222.95
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              1746.46,
+              325.33,
+              2193.79
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1826.63,
+              341.67,
+              2164.63
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1906.8,
+              358.0,
+              2135.47
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1986.97,
+              374.33,
+              2106.3
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              2067.14,
+              390.67,
+              2077.14
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I11",
+        "destination": "I20",
+        "launch": [
+          1443.23,
+          260.0,
+          2371.91
+        ],
+        "landing": [
+          1982.86,
+          430.0,
+          2586.32
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              1520.32,
+              284.29,
+              2402.54
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1597.41,
+              308.57,
+              2433.17
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1674.5,
+              332.86,
+              2463.8
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              1751.59,
+              357.14,
+              2494.43
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1828.68,
+              381.43,
+              2525.06
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1905.77,
+              405.71,
+              2555.69
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I15",
+        "destination": "I28",
+        "launch": [
+          372.4,
+          354.0,
+          2338.0
+        ],
+        "landing": [
+          -372.4,
+          652.0,
+          2338.0
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              304.69,
+              381.09,
+              2338.0
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              236.98,
+              408.18,
+              2338.0
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              169.27,
+              435.27,
+              2338.0
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              101.56,
+              462.36,
+              2338.0
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              33.85,
+              489.45,
+              2338.0
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -33.85,
+              516.55,
+              2338.0
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -101.56,
+              543.64,
+              2338.0
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              -169.27,
+              570.73,
+              2338.0
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -236.98,
+              597.82,
+              2338.0
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -304.69,
+              624.91,
+              2338.0
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I21",
+        "destination": "I22",
+        "launch": [
+          -1392.73,
+          525.0,
+          2497.47
+        ],
+        "landing": [
+          -1774.8,
+          547.0,
+          3074.84
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1440.49,
+              527.75,
+              2569.64
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1488.25,
+              530.5,
+              2641.81
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1536.01,
+              533.25,
+              2713.98
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              -1583.76,
+              536.0,
+              2786.15
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1631.52,
+              538.75,
+              2858.32
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1679.28,
+              541.5,
+              2930.49
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1727.04,
+              544.25,
+              3002.67
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I21",
+        "destination": "I23",
+        "launch": [
+          -1538.32,
+          525.0,
+          2388.46
+        ],
+        "landing": [
+          -2096.23,
+          576.0,
+          2609.44
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1618.03,
+              532.29,
+              2420.03
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1697.73,
+              539.57,
+              2451.6
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1777.43,
+              546.86,
+              2483.17
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              -1857.13,
+              554.14,
+              2514.73
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1936.83,
+              561.43,
+              2546.3
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -2016.53,
+              568.71,
+              2577.87
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I21",
+        "destination": "I24",
+        "launch": [
+          -1539.14,
+          525.0,
+          2287.32
+        ],
+        "landing": [
+          -2144.66,
+          588.0,
+          2048.94
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1614.83,
+              532.88,
+              2257.52
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1690.52,
+              540.75,
+              2227.73
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1766.21,
+              548.62,
+              2197.93
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              -1841.9,
+              556.5,
+              2168.13
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1917.59,
+              564.38,
+              2138.33
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1993.28,
+              572.25,
+              2108.54
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -2068.97,
+              580.12,
+              2078.74
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I21",
+        "destination": "I25",
+        "launch": [
+          -1471.76,
+          525.0,
+          2216.24
+        ],
+        "landing": [
+          -1743.21,
+          619.0,
+          1657.51
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1505.69,
+              536.75,
+              2146.4
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1539.62,
+              548.5,
+              2076.56
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1573.55,
+              560.25,
+              2006.72
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              -1607.48,
+              572.0,
+              1936.88
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1641.42,
+              583.75,
+              1867.04
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1675.35,
+              595.5,
+              1797.19
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1709.28,
+              607.25,
+              1727.35
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I21",
+        "destination": "I26",
+        "launch": [
+          -1299.57,
+          525.0,
+          2149.79
+        ],
+        "landing": [
+          -1240.73,
+          627.0,
+          1635.47
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1289.76,
+              542.0,
+              2064.07
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1279.96,
+              559.0,
+              1978.35
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1270.15,
+              576.0,
+              1892.63
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              -1260.34,
+              593.0,
+              1806.91
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1250.54,
+              610.0,
+              1721.19
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I21",
+        "destination": "I27",
+        "launch": [
+          -1226.89,
+          525.0,
+          2214.89
+        ],
+        "landing": [
+          -699.64,
+          641.0,
+          1792.47
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1160.99,
+              539.5,
+              2162.09
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1095.08,
+              554.0,
+              2109.29
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1029.17,
+              568.5,
+              2056.49
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              -963.27,
+              583.0,
+              2003.68
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -897.36,
+              597.5,
+              1950.88
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -831.45,
+              612.0,
+              1898.08
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -765.55,
+              626.5,
+              1845.28
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I21",
+        "destination": "I28",
+        "launch": [
+          -1156.67,
+          525.0,
+          2389.8
+        ],
+        "landing": [
+          -577.6,
+          652.0,
+          2338.0
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1073.94,
+              543.14,
+              2382.4
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -991.22,
+              561.29,
+              2375.0
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -908.5,
+              579.43,
+              2367.6
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              -825.77,
+              597.57,
+              2360.2
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -743.05,
+              615.71,
+              2352.8
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -660.32,
+              633.86,
+              2345.4
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I21",
+        "destination": "I29",
+        "launch": [
+          -1223.83,
+          525.0,
+          2464.17
+        ],
+        "landing": [
+          -699.32,
+          672.0,
+          2883.79
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1158.27,
+              543.38,
+              2516.62
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1092.7,
+              561.75,
+              2569.08
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1027.14,
+              580.12,
+              2621.53
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              -961.58,
+              598.5,
+              2673.98
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -896.01,
+              616.88,
+              2726.43
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -830.45,
+              635.25,
+              2778.89
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -764.89,
+              653.62,
+              2831.34
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I21",
+        "destination": "I30",
+        "launch": [
+          -1300.12,
+          525.0,
+          2524.17
+        ],
+        "landing": [
+          -1250.18,
+          695.0,
+          3005.26
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1291.79,
+              553.33,
+              2604.35
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1283.47,
+              581.67,
+              2684.53
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1275.15,
+              610.0,
+              2764.71
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              -1266.83,
+              638.33,
+              2844.89
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1258.5,
+              666.67,
+              2925.07
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I25",
+        "destination": "I38",
+        "launch": [
+          -1832.09,
+          619.0,
+          1503.53
+        ],
+        "landing": [
+          -2217.26,
+          917.0,
+          835.59
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1867.11,
+              646.09,
+              1442.81
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1902.12,
+              673.18,
+              1382.09
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1937.14,
+              700.27,
+              1321.37
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              -1972.15,
+              727.36,
+              1260.64
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -2007.17,
+              754.45,
+              1199.92
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -2042.18,
+              781.55,
+              1139.2
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -2077.2,
+              808.64,
+              1078.48
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              -2112.21,
+              835.73,
+              1017.76
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -2147.23,
+              862.82,
+              957.03
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -2182.24,
+              889.91,
+              896.31
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I31",
+        "destination": "I32",
+        "launch": [
+          -2889.14,
+          790.0,
+          -50.68
+        ],
+        "landing": [
+          -3543.8,
+          812.0,
+          0.0
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              -2970.97,
+              792.75,
+              -44.34
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -3052.8,
+              795.5,
+              -38.01
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -3134.64,
+              798.25,
+              -31.67
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              -3216.47,
+              801.0,
+              -25.34
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -3298.3,
+              803.75,
+              -19.0
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -3380.13,
+              806.5,
+              -12.67
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -3461.97,
+              809.25,
+              -6.33
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I31",
+        "destination": "I33",
+        "launch": [
+          -2821.76,
+          790.0,
+          -121.76
+        ],
+        "landing": [
+          -3305.83,
+          841.0,
+          -508.17
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              -2882.27,
+              796.38,
+              -170.06
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -2942.78,
+              802.75,
+              -218.36
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -3003.28,
+              809.12,
+              -266.66
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              -3063.79,
+              815.5,
+              -314.97
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -3124.3,
+              821.88,
+              -363.27
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -3184.81,
+              828.25,
+              -411.57
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -3245.32,
+              834.62,
+              -459.87
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I31",
+        "destination": "I34",
+        "launch": [
+          -2752.18,
+          790.0,
+          -194.74
+        ],
+        "landing": [
+          -2847.0,
+          853.0,
+          -833.62
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              -2764.03,
+              797.88,
+              -274.6
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -2775.89,
+              805.75,
+              -354.46
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -2787.74,
+              813.62,
+              -434.32
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              -2799.59,
+              821.5,
+              -514.18
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -2811.44,
+              829.38,
+              -594.04
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -2823.29,
+              837.25,
+              -673.9
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -2835.14,
+              845.12,
+              -753.76
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I31",
+        "destination": "I35",
+        "launch": [
+          -2649.57,
+          790.0,
+          -188.21
+        ],
+        "landing": [
+          -2302.02,
+          884.0,
+          -690.31
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              -2599.92,
+              803.43,
+              -259.94
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -2550.27,
+              816.86,
+              -331.67
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -2500.62,
+              830.29,
+              -403.39
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              -2450.97,
+              843.71,
+              -475.12
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -2401.32,
+              857.14,
+              -546.85
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -2351.67,
+              870.57,
+              -618.58
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I31",
+        "destination": "I36",
+        "launch": [
+          -2519.57,
+          790.0,
+          -48.35
+        ],
+        "landing": [
+          -2066.32,
+          892.0,
+          -248.54
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              -2444.03,
+              807.0,
+              -81.71
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -2368.49,
+              824.0,
+              -115.08
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -2292.95,
+              841.0,
+              -148.44
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              -2217.4,
+              858.0,
+              -181.81
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -2141.86,
+              875.0,
+              -215.17
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I31",
+        "destination": "I37",
+        "launch": [
+          -2506.67,
+          790.0,
+          51.8
+        ],
+        "landing": [
+          -1903.57,
+          906.0,
+          289.7
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              -2431.28,
+              804.5,
+              81.54
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -2355.89,
+              819.0,
+              111.28
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -2280.5,
+              833.5,
+              141.01
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              -2205.12,
+              848.0,
+              170.75
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -2129.73,
+              862.5,
+              200.49
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -2054.34,
+              877.0,
+              230.23
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1978.95,
+              891.5,
+              259.96
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I31",
+        "destination": "I38",
+        "launch": [
+          -2573.83,
+          790.0,
+          126.17
+        ],
+        "landing": [
+          -2306.17,
+          917.0,
+          681.56
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              -2540.37,
+              805.88,
+              195.59
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -2506.91,
+              821.75,
+              265.02
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -2473.46,
+              837.62,
+              334.44
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              -2440.0,
+              853.5,
+              403.87
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -2406.54,
+              869.38,
+              473.29
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -2373.08,
+              885.25,
+              542.71
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -2339.63,
+              901.12,
+              612.14
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I31",
+        "destination": "I39",
+        "launch": [
+          -2742.73,
+          790.0,
+          159.47
+        ],
+        "landing": [
+          -2847.22,
+          937.0,
+          834.86
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              -2755.79,
+              808.38,
+              243.89
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -2768.85,
+              826.75,
+              328.32
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -2781.91,
+              845.12,
+              412.74
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              -2794.97,
+              863.5,
+              497.17
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -2808.03,
+              881.88,
+              581.59
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -2821.09,
+              900.25,
+              666.02
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -2834.15,
+              918.62,
+              750.44
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I31",
+        "destination": "I40",
+        "launch": [
+          -2794.64,
+          790.0,
+          94.64
+        ],
+        "landing": [
+          -3246.89,
+          960.0,
+          438.89
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              -2859.25,
+              814.29,
+              143.82
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -2923.86,
+              838.57,
+              193.0
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -2988.47,
+              862.86,
+              242.18
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              -3053.07,
+              887.14,
+              291.36
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -3117.68,
+              911.43,
+              340.54
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -3182.29,
+              935.71,
+              389.71
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I35",
+        "destination": "I48",
+        "launch": [
+          -2234.56,
+          884.0,
+          -807.11
+        ],
+        "landing": [
+          -1826.08,
+          1177.0,
+          -1512.52
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              -2197.42,
+              910.64,
+              -871.24
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -2160.29,
+              937.27,
+              -935.37
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -2123.16,
+              963.91,
+              -999.5
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              -2086.02,
+              990.55,
+              -1063.62
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -2048.89,
+              1017.18,
+              -1127.75
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -2011.75,
+              1043.82,
+              -1191.88
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1974.62,
+              1070.45,
+              -1256.01
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              -1937.48,
+              1097.09,
+              -1320.13
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1900.35,
+              1123.73,
+              -1384.26
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1863.21,
+              1150.36,
+              -1448.39
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I41",
+        "destination": "I42",
+        "launch": [
+          -1471.76,
+          1050.0,
+          -2459.76
+        ],
+        "landing": [
+          -1774.19,
+          1072.0,
+          -3072.09
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1509.56,
+              1052.75,
+              -2536.3
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1547.36,
+              1055.5,
+              -2612.84
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1585.17,
+              1058.25,
+              -2689.38
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              -1622.97,
+              1061.0,
+              -2765.93
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1660.78,
+              1063.75,
+              -2842.47
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1698.58,
+              1066.5,
+              -2919.01
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1736.38,
+              1069.25,
+              -2995.55
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I41",
+        "destination": "I43",
+        "launch": [
+          -1299.57,
+          1050.0,
+          -2526.21
+        ],
+        "landing": [
+          -1214.49,
+          1101.0,
+          -3106.47
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1287.42,
+              1057.29,
+              -2609.1
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1275.26,
+              1064.57,
+              -2692.0
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1263.11,
+              1071.86,
+              -2774.89
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              -1250.95,
+              1079.14,
+              -2857.79
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1238.8,
+              1086.43,
+              -2940.68
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1226.65,
+              1093.71,
+              -3023.57
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I41",
+        "destination": "I44",
+        "launch": [
+          -1226.89,
+          1050.0,
+          -2461.11
+        ],
+        "landing": [
+          -699.64,
+          1113.0,
+          -2883.53
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1160.99,
+              1057.88,
+              -2513.91
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1095.08,
+              1065.75,
+              -2566.71
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1029.17,
+              1073.62,
+              -2619.51
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              -963.27,
+              1081.5,
+              -2672.32
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -897.36,
+              1089.38,
+              -2725.12
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -831.45,
+              1097.25,
+              -2777.92
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -765.55,
+              1105.12,
+              -2830.72
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I41",
+        "destination": "I45",
+        "launch": [
+          -1156.67,
+          1050.0,
+          -2286.2
+        ],
+        "landing": [
+          -577.6,
+          1144.0,
+          -2338.0
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1073.94,
+              1063.43,
+              -2293.6
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -991.22,
+              1076.86,
+              -2301.0
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -908.5,
+              1090.29,
+              -2308.4
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              -825.77,
+              1103.71,
+              -2315.8
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -743.05,
+              1117.14,
+              -2323.2
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -660.32,
+              1130.57,
+              -2330.6
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I41",
+        "destination": "I46",
+        "launch": [
+          -1223.83,
+          1050.0,
+          -2211.83
+        ],
+        "landing": [
+          -801.76,
+          1152.0,
+          -1897.76
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1153.48,
+              1067.0,
+              -2159.48
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1083.14,
+              1084.0,
+              -2107.14
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1012.79,
+              1101.0,
+              -2054.79
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              -942.45,
+              1118.0,
+              -2002.45
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -872.1,
+              1135.0,
+              -1950.1
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I41",
+        "destination": "I47",
+        "launch": [
+          -1300.12,
+          1050.0,
+          -2151.83
+        ],
+        "landing": [
+          -1202.82,
+          1166.0,
+          -1503.32
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1287.95,
+              1064.5,
+              -2070.76
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1275.79,
+              1079.0,
+              -1989.7
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1263.63,
+              1093.5,
+              -1908.64
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              -1251.47,
+              1108.0,
+              -1827.57
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1239.3,
+              1122.5,
+              -1746.51
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1227.14,
+              1137.0,
+              -1665.45
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1214.98,
+              1151.5,
+              -1584.38
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I41",
+        "destination": "I48",
+        "launch": [
+          -1392.73,
+          1050.0,
+          -2178.53
+        ],
+        "landing": [
+          -1758.64,
+          1177.0,
+          -1629.19
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1438.47,
+              1065.88,
+              -2109.86
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1484.21,
+              1081.75,
+              -2041.19
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1529.95,
+              1097.62,
+              -1972.53
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              -1575.69,
+              1113.5,
+              -1903.86
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1621.42,
+              1129.38,
+              -1835.19
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1667.16,
+              1145.25,
+              -1766.52
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1712.9,
+              1161.12,
+              -1697.86
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I41",
+        "destination": "I49",
+        "launch": [
+          -1538.32,
+          1050.0,
+          -2287.54
+        ],
+        "landing": [
+          -2145.58,
+          1197.0,
+          -2048.61
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1614.23,
+              1068.38,
+              -2257.67
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1690.14,
+              1086.75,
+              -2227.81
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1766.04,
+              1105.12,
+              -2197.94
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              -1841.95,
+              1123.5,
+              -2168.08
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1917.86,
+              1141.88,
+              -2138.21
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1993.76,
+              1160.25,
+              -2108.34
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -2069.67,
+              1178.62,
+              -2078.48
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I41",
+        "destination": "I50",
+        "launch": [
+          -1539.14,
+          1050.0,
+          -2388.68
+        ],
+        "landing": [
+          -1978.67,
+          1220.0,
+          -2585.2
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1612.39,
+              1078.33,
+              -2421.43
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1685.65,
+              1106.67,
+              -2454.19
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1758.9,
+              1135.0,
+              -2486.94
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              -1832.16,
+              1163.33,
+              -2519.69
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -1905.41,
+              1191.67,
+              -2552.44
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I45",
+        "destination": "I58",
+        "launch": [
+          -372.4,
+          1144.0,
+          -2338.0
+        ],
+        "landing": [
+          372.4,
+          1457.0,
+          -2338.0
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              -304.69,
+              1172.45,
+              -2338.0
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -236.98,
+              1200.91,
+              -2338.0
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -169.27,
+              1229.36,
+              -2338.0
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              -101.56,
+              1257.82,
+              -2338.0
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              -33.85,
+              1286.27,
+              -2338.0
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              33.85,
+              1314.73,
+              -2338.0
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              101.56,
+              1343.18,
+              -2338.0
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              169.27,
+              1371.64,
+              -2338.0
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              236.98,
+              1400.09,
+              -2338.0
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              304.69,
+              1428.55,
+              -2338.0
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I51",
+        "destination": "I52",
+        "launch": [
+          1473.11,
+          1330.0,
+          -2461.11
+        ],
+        "landing": [
+          1773.55,
+          1352.0,
+          -3070.99
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              1510.66,
+              1332.75,
+              -2537.34
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1548.22,
+              1335.5,
+              -2613.58
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1585.77,
+              1338.25,
+              -2689.81
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              1623.33,
+              1341.0,
+              -2766.05
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1660.88,
+              1343.75,
+              -2842.29
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1698.44,
+              1346.5,
+              -2918.52
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1735.99,
+              1349.25,
+              -2994.76
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I51",
+        "destination": "I53",
+        "launch": [
+          1530.43,
+          1330.0,
+          -2386.35
+        ],
+        "landing": [
+          2088.68,
+          1381.0,
+          -2606.69
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              1610.18,
+              1337.29,
+              -2417.82
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1689.93,
+              1344.57,
+              -2449.3
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1769.68,
+              1351.86,
+              -2480.78
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              1849.43,
+              1359.14,
+              -2512.26
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1929.18,
+              1366.43,
+              -2543.74
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              2008.93,
+              1373.71,
+              -2575.21
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I51",
+        "destination": "I54",
+        "launch": [
+          1543.33,
+          1330.0,
+          -2286.2
+        ],
+        "landing": [
+          2146.43,
+          1393.0,
+          -2048.3
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              1618.72,
+              1337.88,
+              -2256.46
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1694.11,
+              1345.75,
+              -2226.72
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1769.5,
+              1353.62,
+              -2196.99
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              1844.88,
+              1361.5,
+              -2167.25
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1920.27,
+              1369.38,
+              -2137.51
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1995.66,
+              1377.25,
+              -2107.77
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              2071.05,
+              1385.12,
+              -2078.04
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I51",
+        "destination": "I55",
+        "launch": [
+          1399.88,
+          1330.0,
+          -2151.83
+        ],
+        "landing": [
+          1742.91,
+          1424.0,
+          -1656.47
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              1448.89,
+              1343.43,
+              -2081.06
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1497.89,
+              1356.86,
+              -2010.3
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1546.9,
+              1370.29,
+              -1939.53
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              1595.9,
+              1383.71,
+              -1868.77
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1644.91,
+              1397.14,
+              -1798.0
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1693.91,
+              1410.57,
+              -1727.24
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I51",
+        "destination": "I56",
+        "launch": [
+          1307.27,
+          1330.0,
+          -2178.53
+        ],
+        "landing": [
+          1248.43,
+          1432.0,
+          -1664.21
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              1297.46,
+              1347.0,
+              -2092.81
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1287.66,
+              1364.0,
+              -2007.09
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1277.85,
+              1381.0,
+              -1921.37
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              1268.04,
+              1398.0,
+              -1835.65
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1258.24,
+              1415.0,
+              -1749.93
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I51",
+        "destination": "I57",
+        "launch": [
+          1255.36,
+          1330.0,
+          -2243.36
+        ],
+        "landing": [
+          699.81,
+          1446.0,
+          -1792.62
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              1193.63,
+              1342.89,
+              -2193.27
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1131.9,
+              1355.78,
+              -2143.19
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1070.17,
+              1368.67,
+              -2093.11
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              1008.45,
+              1381.56,
+              -2043.03
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              946.72,
+              1394.44,
+              -1992.95
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              884.99,
+              1407.33,
+              -1942.86
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              823.27,
+              1420.22,
+              -1892.78
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              761.54,
+              1433.11,
+              -1842.7
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I51",
+        "destination": "I58",
+        "launch": [
+          1160.86,
+          1330.0,
+          -2388.68
+        ],
+        "landing": [
+          577.6,
+          1457.0,
+          -2338.0
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              1077.54,
+              1348.14,
+              -2381.44
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              994.21,
+              1366.29,
+              -2374.2
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              910.89,
+              1384.43,
+              -2366.96
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              827.57,
+              1402.57,
+              -2359.72
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              744.25,
+              1420.71,
+              -2352.48
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              660.92,
+              1438.86,
+              -2345.24
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I51",
+        "destination": "I59",
+        "launch": [
+          1228.24,
+          1330.0,
+          -2459.76
+        ],
+        "landing": [
+          701.38,
+          1477.0,
+          -2882.07
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              1162.38,
+              1348.38,
+              -2512.55
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1096.53,
+              1366.75,
+              -2565.34
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1030.67,
+              1385.12,
+              -2618.12
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              964.81,
+              1403.5,
+              -2670.91
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              898.95,
+              1421.88,
+              -2723.7
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              833.1,
+              1440.25,
+              -2776.49
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              767.24,
+              1458.62,
+              -2829.28
+            ]
+          }
+        ]
+      },
+      {
+        "origin": "I51",
+        "destination": "I60",
+        "launch": [
+          1297.82,
+          1330.0,
+          -2532.74
+        ],
+        "landing": [
+          1268.27,
+          1500.0,
+          -2846.73
+        ],
+        "pads": [
+          {
+            "kit": "leapstone",
+            "surface": [
+              1292.89,
+              1358.33,
+              -2585.08
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1287.97,
+              1386.67,
+              -2637.41
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1283.04,
+              1415.0,
+              -2689.74
+            ]
+          },
+          {
+            "kit": "turnstone",
+            "surface": [
+              1278.12,
+              1443.33,
+              -2742.07
+            ]
+          },
+          {
+            "kit": "leapstone",
+            "surface": [
+              1273.19,
+              1471.67,
+              -2794.4
+            ]
+          }
+        ]
+      }
+    ],
+    "whale": {
+      "asset": "tidehome",
+      "intervalSeconds": 300,
+      "stops": [
+        {
+          "island": "I01",
+          "arriveSeconds": 0,
+          "departSeconds": 12
+        },
+        {
+          "island": "I11",
+          "arriveSeconds": 50,
+          "departSeconds": 62
+        },
+        {
+          "island": "I21",
+          "arriveSeconds": 100,
+          "departSeconds": 112
+        },
+        {
+          "island": "I31",
+          "arriveSeconds": 150,
+          "departSeconds": 162
+        },
+        {
+          "island": "I41",
+          "arriveSeconds": 200,
+          "departSeconds": 212
+        },
+        {
+          "island": "I51",
+          "arriveSeconds": 250,
+          "departSeconds": 262
+        }
+      ],
+      "loop": "After Index Wharf return to Soft Quay. All times repeat every five minutes. Follow the outside of the island ring above the spires between stops. Descend only on the open side of a hub.",
+      "boarding": "Extend the wharf out from the rim. Leave the whale 13 studs off the lip, parallel to the rail. Use the midship gap. Match the two walk surfaces. Allow the 12-second dwell before departure.",
+      "capacity": 10,
+      "deckWidth": 24,
+      "deckLength": 35.84,
+      "deckSurfaceY": 24.36905,
+      "standingPlaces": [
+        [
+          -5,
+          24.36905,
+          -12
+        ],
+        [
+          -5,
+          24.36905,
+          -6
+        ],
+        [
+          -5,
+          24.36905,
+          0
+        ],
+        [
+          -5,
+          24.36905,
+          6
+        ],
+        [
+          -5,
+          24.36905,
+          12
+        ],
+        [
+          5,
+          24.36905,
+          -12
+        ],
+        [
+          5,
+          24.36905,
+          -6
+        ],
+        [
+          5,
+          24.36905,
+          0
+        ],
+        [
+          5,
+          24.36905,
+          6
+        ],
+        [
+          5,
+          24.36905,
+          12
+        ]
+      ]
+    }
+  },
+  "assembly": "All centers are world coordinates of the flat top, in studs. Place each top at center X and Z with baseY. Use the regional kit for dressing. Keep the plotted jump lanes clear of trees and edge crystals. The arena sits at the center of I60."
+}

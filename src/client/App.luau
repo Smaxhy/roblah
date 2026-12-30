@@ -4028,10 +4028,34 @@ end
         local res=call("publicRaid",{})
         if res then applyResponse(res) end
     end
-    function actions.fastChildhood()
-        local res=call("skipChildhood",{})
-        if res then applyResponse(res) end
-    end
+	-- SKIP TO 12: from the button beside +1 YEAR, from a childhood's card, from MORE. A card that is up goes with it
+	function actions.skipToTwelve()
+		local life = state.life
+		if not life or not life.alive or life.age >= 12 or state.busy or state.applying then
+			return
+		end
+		Prompt.show(modalColumn, {
+			title = "Skip to 12?",
+			text = "You go straight to Rank Day. You miss your childhood: its moments, friends and small rewards.",
+			buttons = {
+				{ label = "Not now", style = "ghost" },
+				{ label = "Skip to 12", style = "primary", onClick = function()
+					task.spawn(function()
+						local res = call("skipChildhood", {})
+						if res then
+							if closeEvent then
+								local shut = closeEvent
+								closeEvent = nil
+								pcall(shut)
+							end
+							sound("ageUp")
+							applyResponse(res)
+						end
+					end)
+				end },
+			},
+		})
+	end
 -- (no CITY tab any more: what asked for it walks the city where there is one)
 	function actions.openCityPanel()
 		if Theme.isHunter() then

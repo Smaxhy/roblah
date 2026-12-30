@@ -428,6 +428,10 @@ function Moves.install(MonsterAI: any, tools: any)
 	for id, a in (require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("LavaAttacks")) :: any).LIST do
 		learn(id, a)
 	end
+	-- (and the beasts of the Shattered Sky: Hunter/SkyAttacks)
+	for id, a in (require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("SkyAttacks")) :: any).LIST do
+		learn(id, a)
+	end
 	T.START.show = function(m: any, sp: any, tgt: any, ctx: any)
 		if not Moves.play(m, sp.id, tgt, ctx, { basic = sp.basic }) then
 			m.cds[sp.id] = ctx.now + 2

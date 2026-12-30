@@ -82,10 +82,10 @@ Over a tenth, those ten also reached the weapon's next step or met what it asks 
 | The biggest hit of a perfect A-rank build | under 100,000 | 99,000, whatever is stacked; 95,000 in an ordinary fight |
 | A perfect S-rank Monarch | well past it | 400,000 |
 | Trash at an even rank | 3 to 6 blows | 2.8 to 4.7 (a Healer 5.3) |
-| An elite | 10 to 20 blows | 10.0 to 19.3 |
-| A boss of your rank, alone, a normal player: Easy | 45 to 75 seconds, won 95% | 44 to 79 seconds, won 100% |
-| Medium | 60 to 100 seconds, 85% | 68 to 102 seconds, 98 to 100%; an E boss 106 |
-| Hard | 80 to 130 seconds, 70% | 83 to 129 seconds, 81 to 96% by rank; an E boss 132 |
+| An elite | 10 to 20 blows | 10.0 to 18.8 |
+| A boss of your rank, alone, a normal player: Easy | 45 to 75 seconds, won 95% | 41 to 78 seconds, won 100% |
+| Medium | 60 to 100 seconds, 85% | 68 to 105 seconds, 98 to 100%; an E boss up to 118 |
+| Hard | 80 to 130 seconds, 70% | 85 to 133 seconds, 80 to 98% by rank; an E boss up to 144 |
 | Extreme | ordinary play about 5%, very good hands half | 5 to 8%, 43 to 62% |
 | A perfect build, Medium | felt | 13 to 22 seconds |
 | One rank over, alone, on Hard, in good hands | a struggle | won 52% (all classes, `tests/scaling_check`) |
@@ -102,6 +102,16 @@ Over a tenth, those ten also reached the weapon's next step or met what it asks 
 | An island: twelve typical S-ranks | almost never | won 0% |
 | Old Bellows on a quiet day: one S-rank with a forged weapon, a Monarch, four such A-ranks | hardest of them all | won 43 of 48 in 6.7 minutes, 16 of 16 in 3.7, 16 of 16 in 4.8 |
 | The Last Drover at the Edge of the Hollow Steppe: the same three | as hard | won 5 of 8 in 5.5 minutes, 8 of 8 in 4.0, 8 of 8 in 5.3 |
+
+**The first three ranks, at the levels people have there now** (E 6, D 15, C 35; `tests/scaling_check early`, about three minutes, 30 December). A normal player, alone, the middle of the six classes; in brackets the quickest and the slowest class:
+
+| | Easy | Medium | Hard |
+|---|---|---|---|
+| E | 58 s (40 to 76), won 100% | 97 s (77 to 122), 100% | 117 s (90 to 146), 90% |
+| D | 59 s (47 to 71), 100% | 86 s (69 to 102), 100% | 107 s (86 to 125), 83% |
+| C | 69 s (48 to 85), 100% | 93 s (68 to 110), 100% | 120 s (90 to 143), 84% |
+
+The slowest are the Tanker at E and D and the Mage at C. The hardest on Hard: a Healer at D (won 55%), a Healer at C (65%), a Fighter at D and a Mage at C (68%).
 
 ## A Gate is as strong as it is
 
@@ -510,6 +520,33 @@ What moved:
 - **The Arch Monarch's form**, against each class's own crown's form, a second: Fighter 1.61, Assassin 1.54, Tanker 1.67, Mage 1.74, Ranger 1.59, Healer 1.59.
 - **Dashes** end 8 studs past the last foe they hit; about forty moves had ended 20 to 150 studs past
   (`tests/carry_check`).
+
+### At the levels of the new pace (December 30, evening)
+
+A typical Hunter's levels came down (6, 15, 35, 130, 230, 380 from E to S), so the first ranks were measured again. A normal
+player alone (60% of blows land) against a boss of their rank, mean of the six classes, before and now; the slowest class behind it.
+
+| | Easy (45 to 75 s) | Medium (60 to 100 s) | Hard (80 to 130 s) | won on Hard |
+|---|---|---|---|---|
+| E | 69 (89) -> 58 (75) | 114 (142) -> 95 (118) | 140 (174) -> 116 (144) | 84% -> 92% |
+| D | 59 (71) -> 60 (70) | 86 (102) -> 87 (99) | 107 (125) -> 107 (123) | 74% -> 84% |
+| C | 83 (100) -> 66 (77) | 116 (135) -> 90 (104) | 146 (170) -> 117 (133) | 59% -> 86% |
+
+- **A boss's Health** (`Scaling.EASE`) is down by about a sixth at E and by 18 to 22% at C, on all three difficulties; D only on
+  Hard, a little. Then its **blows on Hard**: E 1.05 -> 1.15, D 0.92 -> 0.84, C 0.84 -> 0.81. B, A, S and Extreme are as they were.
+- **A C-rank elite** has a tenth less Health (`Scaling.elite`), on every difficulty: at most 18.8 blows at the base numbers (23.6 before).
+- **The Mage and the Healer at C** were the slowest by far, and it was not their weapon or their main stat: a Fighter, a Tanker
+  and a Ranger have a star for plain blows and hold 12 to 18% from it at level 35, a Mage and a Healer had none until the shared
+  stars at B. Now "Mage's Focus" and "Healer's Light" give 5% on blows too. A blow of a typical one, measured, before and now:
+
+| | D | C | B | A | S | in the best gear |
+|---|---|---|---|---|---|---|
+| Mage | +7% | 51 -> 63 | 261 -> 300 | +1% | +2% | +1% at most |
+| Healer | +4% | 57 -> 66 | 260 -> 294 | +4% | +6% | +2% at most |
+
+- **SS+ on a lone boss** (`tests/form_check 11`, seconds, S+ and SS+): Arcanist 29 and 35 -> 29 and 29, Marksman 29 and 31 -> 29
+  and 27. Page Turn, the Orrery and Shot at Last Light were what held them back.
+- **Who to bring as a third** (to a Fighter and a Ranger, on Extreme, now 400 fights a rank): Tanker 99.6%, Healer 95.2%, Fighter 94.7%, Assassin 92.6%, Ranger 90.3%, Mage 85.6%.
 
 ## Monsters
 

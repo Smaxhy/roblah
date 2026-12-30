@@ -38,7 +38,7 @@ pcall(function()
 	lines = require((script.Parent :: any):WaitForChild("WeaponPack"):WaitForChild("Designs"))
 end)
 -- (and those of the second pack, tools/blender/weapons_kit.py pack more, and the carnival's, carnival_items.py)
-for _, name in { "MoreDesigns", "CarnivalDesigns", "GotAwayDesigns" } do
+for _, name in { "MoreDesigns", "CarnivalDesigns", "GotAwayDesigns", "SkyDesigns" } do
 	pcall(function()
 		local more = (script.Parent :: any):WaitForChild("WeaponPack"):FindFirstChild(name)
 		if more then
