@@ -8320,7 +8320,7 @@ function Dungeon.install(L: any)
 				end
 			end,
 			say = function(player: Player, line: string)
-				L.event:FireClient(player, { fx = "story", who = "", line = line, tone = "party" })
+				L.event:FireClient(player, { fx = "story", who = "", line = line, tone = "party", minor = true })
 			end,
 		})
 	end
