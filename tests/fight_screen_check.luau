@@ -17,6 +17,16 @@ local fs = require("@lune/fs")
 process.env.RIG_REAL = "1" -- (as in Roblox: a new gui has no size before the next frame)
 local Harness = require("./harness")
 local failures = 0
+-- the body of the title card that is up now (client/Cinematics)
+local function game_card(h: any): { any }
+	local out = {}
+	for _, g in h.gui:GetDescendants() do
+		if g.Name == "Body" and g.Parent and g.Parent.Name == "Card" then
+			table.insert(out, g)
+		end
+	end
+	return out
+end
 local function check(ok: any, what: string, got: any?)
 	print((if ok then "  ok    " else "  FAIL  ") .. what .. (if got ~= nil and not ok then ": " .. tostring(got) else ""))
 	failures += if ok then 0 else 1
@@ -360,6 +370,35 @@ local function body()
 		end
 		check(lines() == 0 and hud.target.Visible, name .. "then the plate is back")
 
+		-- a card while the keys are up (GATE CLEARED lay across the move bar, and hung over both edges of a phone)
+		do
+			local Cine = h.require(client.Cinematics)
+			local cam = h.service("Workspace").CurrentCamera
+			local was = cam.ViewportSize
+			local full = sc[2] + (if sc[3] == "touch" then 58 else 0)
+			cam.ViewportSize = V2(sc[1], full)
+			Cine._card({ style = "slam", gate = true, rank = 5, kicker = "S-RANK GATE", title = "GATE CLEARED", sub = "Association Raid: S-rank Gate at Teheran-ro", over = true, hold = 0.2 })
+			local body
+			for _, d in game_card(h) do
+				body = d
+			end
+			check(body ~= nil, name .. "a card is up")
+			if body then
+				local s = body:FindFirstChildOfClass("UIScale")
+				local k = if sc[1] < 700 then math.clamp(sc[1] / 480, 0.7, 0.9) else math.clamp(sc[1] / 1150, 0.62, 1.05)
+				check(s ~= nil and body.Size.X.Offset * k <= sc[1], name .. "a card fits between the edges", body.Size.X.Offset * k)
+				local foot = body.Position.Y.Scale * full + body.Position.Y.Offset - (full - sc[2])
+				local keys = sc[2] - hud.m - 132
+				if sc[3] == "touch" then
+					local _, mid = CombatHud.jumpButton(V2(sc[1], sc[2]))
+					keys = sc[2] + mid.Y + CombatHud.TOUCH.lock.tall[2] - CombatHud.TOUCH.lock.tall[3] / 2
+				end
+				check(foot <= keys, name .. "and stands over the keys, not on them", math.floor(foot) .. " of " .. math.floor(keys))
+			end
+			cam.ViewportSize = was
+			wait(1)
+		end
+
 		-- the right edge, all of it at once
 		local Strings = h.require(client.UI.StringsHud)
 		local screen = h.wrap(R.Instance.new("Frame")) -- (as large as the screen it stands for)
@@ -478,6 +517,17 @@ local function body()
 			end
 		end
 		check(n == 1 and said == "NO DAMAGE", "one that can't be hurt says so once, no row of zeros", tostring(n) .. " " .. tostring(said))
+		World.clear()
+		for _ = 1, 4 do
+			World.mine(V3(0, 3, 0), "DODGED")
+			World.step(1 / 30)
+		end
+		local dodged = 0
+		for _, a_ in root:GetChildren() do
+			local g = a_:FindFirstChildOfClass("BillboardGui")
+			dodged += if g and g.Enabled then 1 else 0
+		end
+		check(dodged == 1, "one roll through four arrows says DODGED once", dodged)
 		World.clear()
 
 		local sg = h.wrap(R.Instance.new("ScreenGui"))
