@@ -312,7 +312,8 @@ function FirstTips.step()
 				s.at = os.clock()
 			end
 			if not step then
-				if up > 1.8 and not ran then
+				-- (the last blow's film doesn't wait for a word of praise)
+				if f.busy or f.taken or (up > 1.8 and not ran) then
 					away(true)
 				end
 				return
