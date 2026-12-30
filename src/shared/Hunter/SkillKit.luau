@@ -109,7 +109,12 @@ SkillKit.LEAD = {
 	-- (a storm's bar is all storm, a phantom's all veil)
 	sc_tempest_weaver_thunder_dash = 2, sc_tempest_weaver_rain_of_sparks = 2, sc_phantom_veil_knives = 2,
 } :: { [string]: number }
-function SkillKit.path(ab: any): number
+function SkillKit.path(ab: any, class: string?): number
+	-- (a Healer's R heals, whatever their path: an Exorcist's own took its place, and whoever never touched their bar
+	-- had no heal left on Q, E and R. A crown's own R stays: its rule feeds on it)
+	if class == "healer" and ab.slot == "R" and not ab.heal and string.sub(tostring(ab.play), 1, 6) ~= "reign_" then
+		return 0
+	end
 	return if ab.subclass then SkillKit.PATH + (SkillKit.LEAD[ab.id] or 0) else 0
 end
 
