@@ -385,6 +385,14 @@ local BOSS = {
 	trial_boss_3 = { pal = { c = rgb(64, 54, 78), a = rgb(224, 186, 96), e = rgb(255, 200, 120) }, aura = "embers", grand = "orbit.stones*5",
 		"cape.royal", "chains", "halo.sun", "weapon.pillar" },
 	last_guest = { asMade = true, pal = {}, aura = "embers" },
+	-- (the Measure's own: finished bodies, nothing goes on top: Hunter/Monsters, Games/BitLeveling/Bosses_Measure)
+	measure_weigher = { asMade = true, pal = {}, aura = "dust" },
+	measure_auditor = { asMade = true, pal = {}, aura = "motes" },
+	measure_plumb = { asMade = true, pal = {}, aura = "dust" },
+	measure_long = { asMade = true, pal = {}, aura = "motes" },
+	measure_crown = { asMade = true, pal = {}, aura = "motes" },
+	measure_gatewright = { asMade = true, pal = {}, aura = "dust" },
+	measure_end = { asMade = true, pal = {}, aura = "motes" },
 	labyrinth_lord = { pal = { c = rgb(90, 60, 40), a = rgb(200, 170, 110), e = rgb(255, 210, 120) }, "horns.great", "pauldrons.great", "chains" },
 	-- the story's Gates
 	hc_brassjaw = { pal = { c = rgb(100, 120, 70), a = rgb(30, 30, 40), e = rgb(255, 230, 140) }, "eyes.button", "collar.trinkets", "crest.feather" },
@@ -2436,7 +2444,10 @@ function BossLooks.apply(model: Model, bossId: string, opts: any?): number
 	end
 	local recipe, group = lookup(bossId)
 	if not recipe then
-		recipe, group = made(bossId), if opts.mid then "mid" else "unknown"
+		-- (a story's own kind came finished; only a common kind is dressed from its id)
+		local M, k = monsters(), model:GetAttribute("Kind")
+		local story = M ~= nil and k ~= nil and table.find(M.STORY or {}, k) ~= nil
+		recipe, group = if story then { asMade = true, pal = {}, aura = "motes" } else made(bossId), if opts.mid then "mid" else "unknown"
 	end
 	if opts.mid then
 		group = "mid"

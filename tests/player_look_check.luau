@@ -34,6 +34,12 @@ local serde = require("@lune/serde")
 local process = require("@lune/process")
 local Loader = require("./loader")
 local I = roblox.Instance
+-- (client/PlayerFx listens for another rank or colour on a body that walks on; nothing here changes one)
+pcall(roblox.implementMethod, "Instance", "GetAttributeChangedSignal", function()
+	return { Connect = function()
+		return { Disconnect = function() end }
+	end }
+end)
 
 local failures = 0
 local function check(ok: any, msg: string, detail: any?)

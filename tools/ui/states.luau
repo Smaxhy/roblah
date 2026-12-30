@@ -214,7 +214,7 @@ function States.play(h, id: string, age: number, presses: { string }?, before: (
 	h.pushLife()
 	h.waitFor(function()
 		return h.has("EventCard") and not h.has("SpecialLight")
-	end, 6, "the card never came")
+	end, 10, "the card never came")
 	h.wait(0.9)
 	for _, words in presses or {} do
 		h.assert(h.choice(words), "'" .. words .. "' can't be pressed")

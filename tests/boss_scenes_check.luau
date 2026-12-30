@@ -202,9 +202,17 @@ local function clear()
 end
 local n = 0
 local force = nil
+-- (the one that got away: client/GotAwayScenes' films, on their own monster, as big as it is at that meeting)
+local Away = Loader.require(env.shared.Games.BitLeveling.GotAwayWho)
+local AWAY = { ga_e = 1, ga_take = 1, ga_d = 2, ga_c = 3, ga_b = 4, ga_end = 4 }
 local function setUp(bossId)
 	clear()
 	id, scene = bossId, Scenes.bosses[bossId]
+	local step = force and AWAY[force]
+	if step then
+		local m = Away.byKind[bossId]
+		scene = { kind = bossId, scale = m.size[step], tall = 14, hover = 0, theme = "cavern", rank = step }
+	end
 	boss = Actors.monster(env.workspace, scene.kind)
 	boss.model:ScaleTo(scene.scale)
 	boss.rise *= scene.scale
@@ -236,6 +244,15 @@ local function data(over)
 	n += 1
 	local way = force or Ent.pick(id, scene.kind, scene.theme)
 	local d = { kind = "bossIntro", boss = id, theme = scene.theme, staging = way, seen = false, at = boss.root.CFrame.Position, body = boss.model, title = "Boss " .. id, sub = "of the test", rank = scene.rank, monster = scene.kind, hold = Ent.seconds(way, false, false), encounter = "e" .. n, party = 1 }
+	if AWAY[way] then
+		local m = Away.byKind[id]
+		d.ga, d.title, d.sub, d.scale, d.score = m.id, m.name, m.title, scene.scale, nil
+		if way == "ga_take" then
+			d.hold, d.took, d.plain = 6.2, true, true
+		elseif way == "ga_end" then
+			d.hold, d.fin, d.plain = 4.8, "freed", true
+		end
+	end
 	for k, v in over or {} do
 		d[k] = v
 	end
@@ -571,6 +588,9 @@ for _, way in ways do
 		end
 	end
 	force = way
+	if AWAY[way] then
+		who = "ga_latchkey"
+	end
 	if way == "guardian" then
 		-- (a room's own guardian, whoever it is)
 		check(Ent.pick("orc_warlord", nil, nil, 1, true) == way, "guardian: every guardian of a room comes in this way")
@@ -606,7 +626,7 @@ for _, way in ways do
 		continue
 	end
 	-- (three or four looks, its face and its name: about six seconds of a boss, three of a room's own guardian)
-	check(cur.length >= (if way == "guardian" then 3 else 5.5) and cur.length <= Ent.MOST + 0.05 and cur.length <= d.hold, string.format("%.1f seconds, inside the %.1f the fight waits", cur.length, d.hold), cur.length)
+	check(cur.length >= (if way == "guardian" or way == "ga_d" or way == "ga_c" then 3 elseif way == "ga_end" then 4.3 else 5.5) and cur.length <= Ent.MOST + 0.05 and cur.length <= d.hold, string.format("%.1f seconds, inside the %.1f the fight waits", cur.length, d.hold), cur.length)
 	check(math.abs((Ent.list[way] or { len = 0 }).len - cur.length / (plan.scaled or 1)) < 0.06, "the table has its true length", string.format("table %.2f, scene %.2f", (Ent.list[way] or { len = 0 }).len, cur.length / (plan.scaled or 1)))
 	local still, inside, wild, name, eye, moved = true, 0, 0, false, nil, 0
 	local where = nil

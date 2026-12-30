@@ -776,7 +776,7 @@ Abilities.PATH_POWER = {
 	arcanist = { 1, 1.25, 1, 1.8 }, tempest_weaver = { 1.5, 1.35 }, emberwright = { 1.5, 1.35 }, gravecaller = { 0.86, 0.8 },
 	phantom = { 1, 1, 1.25, 1.25 }, venom_dancer = { 1, 1, 1.2, 1.2 }, rimeblade = { 1.2, 1.2, 1.35, 1.35 },
 	sentinel = { 1.2, 1.35, 1.4, 1.4 }, bulwark = { 1.2, 1.25, 1.4, 1.4 }, tidewall = { 1.15, 1.15, 1.35, 1.35 },
-	pathfinder = { 1, 1, 1.15, 1.15 }, marksman = { 1, 1, 1, 1.2 },
+	pathfinder = { 1, 1, 1.15, 1.15 }, marksman = { 1, 1, 1, 1.4 },
 	lifebinder = { 1.2, 1.35 }, choirwarden = { 1.3, 1.3 },
 } :: { [string]: { number } }
 -- (and what comes back sooner instead of landing harder still: a storm and a fire never let up)
