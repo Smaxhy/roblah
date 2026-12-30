@@ -767,7 +767,7 @@ end
 local COOL_PACE = { mage = 0.82, healer = 0.88 }
 local CAST_PACE = { assassin = 0.74, ranger = 0.8, fighter = 0.85, mage = 0.88, healer = 0.82, tanker = 0.92 }
 -- HOW HARD EACH PATH'S OWN MOVES LAND, so no subclass is a worse choice than its neighbors (measured on the
--- live server: tools/bench/subclasses; docs/BALANCE.md, "Each path"): { the subclass's, its Monarch's, those S+
+-- live server: tools/bench/subclasses; docs/BALANCE.md, "The classes, before and after"): { the subclass's, its Monarch's, those S+
 -- brings, those SS+ brings } (the last two: as the first where nothing is said). A Gravecaller's do less: their
 -- dead do the rest. No Monarch that was there before is ever weakened by it, and whoever is a Monarch on no path
 -- (Hunter/MonarchMoves, the Arch Monarch's) gets the most any crown does: they stand where they stood.
