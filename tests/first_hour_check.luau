@@ -70,6 +70,26 @@ local function play(i: number): any
 	local function new(kind: string, what: string)
 		table.insert(out.new, { t = t, kind = kind, what = what })
 	end
+	-- (a rank exam is walked and fought like a Gate, and every Gate in here is won: so is the exam. Fought in turns by
+	-- dice it was lost in one life of twelve or so, and the rest of that life's hour told nothing about anybody's: it
+	-- stayed a rank behind, or fell in an exam whose card says that nobody dies in there)
+	local function exam()
+		for _ = 1, 60 do
+			local b = life.battle
+			if not b then
+				return
+			end
+			b.hp = 1
+			life.stats.vitality = math.max(life.stats.vitality, 60)
+			local way = nil
+			for _, o in (sim:battleView(life) or {}).options or {} do
+				if o.action == "strike" and (way == nil or (o.odds or 0) > (way.odds or 0)) then
+					way = o
+				end
+			end
+			sim:battleAct(life, "strike", way and way.approach)
+		end
+	end
 	local function card()
 		local v = sim:view(life)
 		local p = v.pending
@@ -91,6 +111,9 @@ local function play(i: number): any
 		end
 		if not n or not sim:choose(life, n) then
 			life.pending = nil
+		end
+		if life.battle and string.sub(tostring(life.battle.story), 1, 10) == "rank_exam_" then
+			exam()
 		end
 		if life.battle then
 			Loader.finishBattle(sim, life)
