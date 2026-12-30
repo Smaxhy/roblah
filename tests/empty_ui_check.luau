@@ -591,6 +591,10 @@ if not ok0 or not finished then
 end
 print("\nhow full each window is (" .. args.device .. ")")
 do
+	-- (--where dead: nothing but the windows of a silent server were opened, so those are measured)
+	if next(dumps) == nil then
+		dumps = silent
+	end
 	for file, words in dumps do
 		fs.writeFile(OUT .. "/" .. file .. ".json", words)
 	end

@@ -23,6 +23,7 @@ assert(name, "which scene?")
 local scene: any = require("./scenes/" .. name)
 local FPS = 24
 Capture.FAR = scene.far or Capture.FAR -- (a wide land is seen further)
+Capture.FX_FAR = scene.farFx or Capture.FX_FAR -- (and what burns and smokes on a mountain)
 local seconds = only or scene.seconds or 15
 local warm = scene.warm or 1.5 -- (played before the film begins: the room fills, the camera comes to rest)
 
@@ -351,9 +352,13 @@ function ACT.admin(a)
 	-- (h.admin waits for the screens to settle, which nothing in a timeline may: the run ended there without a word)
 	local p = table.clone(a.admin)
 	p.sure, p.target = true, p.target or 4242
-	h.actions.adminCall(p, function(r)
-		if not (r and r.ok) then
-			print("      menu: " .. tostring(p.op) .. " failed: " .. tostring(r and r.error))
+	-- (in a thread of its own: it waits for the server, and a step that waits ends the run too)
+	h.vtask.spawn(function()
+		local ok, err = pcall(h.actions.adminCall, p, function(r)
+			print("      menu: " .. tostring(p.op) .. (if r and r.ok then " done" else " failed: " .. tostring(r and r.error)))
+		end)
+		if not ok then
+			print("      menu: " .. tostring(p.op) .. " went wrong: " .. tostring(err))
 		end
 	end)
 end

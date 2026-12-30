@@ -581,7 +581,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 				local x, y = at(board.columns[b], board.y + 0.35)
 				-- (never wider than its column; a phone looks from further off: its name only, and larger)
 				local other = at(board.columns[if b == 1 then 2 else b - 1], 0)
-				local room = math.min(118, math.floor(math.abs(x - other)) - 6)
+				local room = math.min(if narrow then 128 else 118, math.floor(math.abs(x - other)) - (if narrow then 2 else 6))
 				local col = TYPE_COLOR[br.role] or C.mana
 				local tag = make("TextLabel", { Name = "Branch_" .. b, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(room, if narrow then 34 else 40), BackgroundColor3 = C.panelHi, BackgroundTransparency = 0.1, RichText = true, Text = if narrow then string.upper(br.name) else string.format("<b>%s</b>\n%s", string.upper(br.name), string.lower(TYPE_WORD[br.role] or "")), TextColor3 = col:Lerp(WHITE, 0.35), FontFace = if narrow then F.display else F.uiBold, TextSize = if narrow then 22 else 14, ZIndex = Z + 5 }, canvas)
 				Kit.corner(tag, 6)

@@ -336,6 +336,15 @@ def back(x):
 LOOP = 6. # (seconds a looped one lasts before it goes round)
 
 
+def fold(x, s):
+    """a bed without a beginning: what is longer than s goes on over its start"""
+    n = n_of(s)
+    out = x[:n].copy()
+    rest = x[n:2 * n]
+    out[:len(rest)] += rest
+    return out
+
+
 def make(name, looped, r):
     """a sound for this name -> (samples, how loud its kind is, how much hall)"""
     n = name.lower().split(":")[-1] if ":" in name else name.lower()
@@ -364,8 +373,15 @@ def make(name, looped, r):
         if has("cave", "drips", "eerie", "evil", "space", "underwater"):
             return mix((wind, .5), (drone(r, s, 49, 260), .4), *[(bell_(r, u(1300, 2600), .5, .2), .1, u(0, s - .6)) for _ in range(4)]), .45, .6
         if has("choir"):
-            return choir(r, s, a=1.5), .45, .7
-        if has("rain", "water", "harbor", "lap"):
+            return fold(mix((choir(r, s, a=1.5), 1), (choir(r, s, a=1.5), 1, s / 2)), s), .45, .7
+        if has("thunder"):
+            return mix((wind, .4), (norm(band(noise(s, r), 25, 140) * slow(s, 1.2, r, .15, 1)), .8), *[(rumble(r, 1.8, 40, 420), u(.3, .6), u(0, s - 1.9)) for _ in range(3)]), .6, .6
+        if has("forest"):
+            return mix((norm(band(noise(s, r), 1800, 7000) * slow(s, 1.5, r, .15, 1)), .5), (wind, .4), *[(glide(u(2400, 3400), u(2600, 4200), .09) * env(.09, .01), .06, u(0, s - .3)) for _ in range(9)]), .4, .35
+        if has("lap"):
+            # (waves coming in, one over the other)
+            return fold(mix((wind, .15), *[(norm(band(noise(2.2, r), 220, 3200 + 900 * k)) * np.sin(np.linspace(0, np.pi, n_of(2.2))) ** 2, u(.4, .7), k * 1.05 + u(0, .3)) for k in range(6)]), s), .5, .3
+        if has("rain", "water", "harbor"):
             return norm(band(noise(s, r), 700, 9000) * slow(s, 2, r, .7, 1)), .35, .2
         if has("ice", "cold"):
             return mix((norm(moving(s, lambda x: 900 + 500 * np.sin(6.283 * x), .5, r)), .5), (wind, .5), (chimes(r, s, 5, 1567), .08)), .45, .5
@@ -565,7 +581,7 @@ def cymbal(r, s=2.2):
     return norm(band(noise(s, r), 3500, 15000) * env(s, .003, curve=4.5) + .4 * metal(r, s, 2600, 1, 14))
 
 
-LONG = 4. # (World.LONG: how long every recording is by the game's clock here)
+LONG = 3. # (World.LONG: how long every recording is by the game's clock here)
 # the game's cues that have a music of their own here (shared/Hunter/Score: which track is whose)
 CUES = {"unlimited": "wings", "skybreaker": "wings", "wayForward": "won", "toPurpose": "won", "toThePeople": "won", "infinite": "won"}
 # chords (a low note, a root, three above), the strings' figure, the tune over it

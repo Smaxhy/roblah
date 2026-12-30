@@ -91,6 +91,7 @@ local function body()
 		local bottom = s.Position.Y.Scale * hud.h + s.Position.Y.Offset
 		check(s.AnchorPoint == V2(0, 1) and s.Position.X.Offset + s.Size.X.Offset <= hud.w - 66, name .. "a spoken line stays clear of the count of hits", s.Position.X.Offset + s.Size.X.Offset)
 		check(bottom <= math.max(hud.h * 0.42, hud.party.Position.Y.Offset + 70 + 100) and bottom - 60 >= hud.party.Position.Y.Offset + 40, name .. "over your Hunter's head, under your party", bottom)
+		hud:hush()
 		hud:say({ who = "This Gate", line = "Rich veins: Monsters drop mana crystals far more often. And a good deal more is said here than anybody reads.", tone = "info" })
 		for _ = 1, 10 do
 			hud:step(0.1)
@@ -311,6 +312,15 @@ local function body()
 		check(look(back, 2, 3.2, head) == 0, "and it is whole again when it has moved off", back.body.LocalTransparencyModifier)
 		look(lens, 2, 3.2, nil)
 		check(lens.body.LocalTransparencyModifier == 0, "or when a scene takes the camera")
+		-- (a boss that fell on camera: its set gives back what it had hidden a moment later)
+		do
+			local gone = one(V3(0, 4, -20))
+			MonsterAnim.fallen(gone.model, gone, 1)
+			local hidden = gone.body.LocalTransparencyModifier == 1
+			gone.body.LocalTransparencyModifier = 0
+			MonsterAnim.fallen(gone.model, gone, 1.1)
+			check(hidden and gone.body.LocalTransparencyModifier == 1, "a boss that fell doesn't stand there again under GATE CLEARED")
+		end
 		-- (a stone out of the roof lies where you stood, as tall as you)
 		do
 			local stone = h.wrap(R.Instance.new("Part"))
@@ -539,6 +549,24 @@ local function body()
 			end
 		end
 		check(n == 1 and said == "NO DAMAGE", "one that can't be hurt says so once, no row of zeros", tostring(n) .. " " .. tostring(said))
+		-- (its name over it, and on its plate while it is your target: said once)
+		do
+			local foes = {}
+			for i = 1, 2 do
+				local m = h.wrap(R.Instance.new("Model"))
+				local hrp = h.wrap(R.Instance.new("Part"))
+				hrp.Name, hrp.CFrame, hrp.Parent = "HumanoidRootPart", R.CFrame.new(i * 5, 3, 0), m
+				local g = h.wrap(R.Instance.new("BillboardGui"))
+				g.Name, g.Enabled, g.Parent = "GoalLabel", true, hrp
+				foes[i] = { m = m, g = g }
+			end
+			World.mark(foes[1].m, false)
+			local first = foes[1].g.Enabled == false and foes[2].g.Enabled == true
+			World.mark(foes[2].m, true)
+			local second = foes[1].g.Enabled == true and foes[2].g.Enabled == false
+			World.mark(nil)
+			check(first and second and foes[2].g.Enabled == true, "a target's name is on its plate, not over it too, and back when you look away")
+		end
 		World.clear()
 		for _ = 1, 4 do
 			World.mine(V3(0, 3, 0), "DODGED")
@@ -565,6 +593,15 @@ local function body()
 		hud:got({ money = 5, crystals = 2, total = { money = 5, crystals = 2 } })
 		hud:step(0.1)
 		check(hud.picks.root.Visible and #hud.picks.lines == 2, "what you pick up shows")
+		wait(0.05)
+		local before = #hud:titles()
+		hud:setParty({ { name = "Mina", rank = 3, class = "tanker", hp = 20, maxHp = 100 }, { name = "Tobin", rank = 3, class = "healer", hp = 90, maxHp = 100 } })
+		wait(0.05)
+		local plates = hud:titles()
+		check(#plates == before + 1, "no blow's number is born on your party's plates or the Gate's", #plates .. " for " .. before)
+		local first = hud.party:FindFirstChild("Member")
+		local bar = first and first:FindFirstChild("Health")
+		check(bar ~= nil and bar.Size.Y.Offset >= 5, "a friend's health is thick enough to read", bar and bar.Size.Y.Offset)
 		hud:say({ who = "", line = "It calls six of its own out of the walls." })
 		hud:step(0.1)
 		hud:step(0.1)
@@ -588,6 +625,50 @@ local function body()
 		hud:step(0.1)
 		hud:step(0.1)
 		check(hud.spoken ~= nil and hud.spoken.frame.Visible, "and is said once you have picked")
+		-- (what is said has the time to be read: a hall cleared fast said four things in two seconds)
+		do
+			hud:hush()
+			local function pass(s: number)
+				for _ = 1, math.floor(s / 0.05 + 0.5) do
+					hud:step(0.05)
+				end
+			end
+			local function now(): string
+				return if hud.spoken then hud.spoken.line.Text else ""
+			end
+			hud:say({ who = "", line = "5 in a row! You run faster while it lasts.", minor = true })
+			pass(0.2)
+			local LEADER = "Their leader is down: now the rest take more damage. Look for the crown."
+			hud:say({ who = "", line = LEADER, tone = "good" })
+			pass(0.2)
+			check(now() == LEADER, "a small word gives way to one that matters", now())
+			hud:say({ who = "Wave 2 of 2", line = "More of them pour in!", tone = "danger" })
+			hud:say({ who = "", line = "7 in a row! You run faster while it lasts.", minor = true })
+			pass(1)
+			hud:say({ who = "", line = "All of them draw at once: step between the rings.", tone = "danger" })
+			pass(0.6)
+			check(now() == LEADER, "a line stays up as long as it takes to read", now())
+			pass(1.4)
+			check(string.find(now(), "draw at once", 1, true) ~= nil, "then the newest of what waited, for that is what to do now", now())
+			pass(2.4)
+			check(now() == "" or string.find(now(), "draw at once", 1, true) ~= nil, "and what is over by then is not said late", now())
+			hud:hush()
+			hud:say({ who = "", line = "A raised shield takes half of a light blow. Use a heavy one, or hit it from behind.", tone = "info" })
+			for _ = 1, 12 do
+				hud:hit(1)
+				pass(0.2)
+			end
+			check(string.find(now(), "raised shield", 1, true) ~= nil, "a lesson said once in a life stays through the blows", now())
+			hud:hush()
+			hud:say({ who = "Mina", line = "Did you hear that?" })
+			hud:say({ who = "Tobin", line = "Behind the wall. Two of them." })
+			hud:say({ who = "Mina", line = "Then we go in quietly." })
+			pass(1.4)
+			local second = now()
+			pass(1.6)
+			check(string.find(second, "Behind", 1, true) ~= nil and string.find(now(), "quietly", 1, true) ~= nil, "what people say to each other keeps its order", second .. " / " .. now())
+			hud:hush()
+		end
 		-- (a move that waits for its second press: its word on its own rim, clear of the buttons beside it)
 		hud:setAgain("E", 2, "RETURN")
 		local u = hud.slotUi.E

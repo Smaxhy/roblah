@@ -124,5 +124,29 @@ local hiMine, onMine = most(mine)
 check(onMine >= 1 and hiMine > 0.6 and hiMine < 0.75, string.format("your own is a little more solid than a friend's (%.2f)", hiMine), hiMine)
 PlayFx.clear()
 check(PlayFx.out() == 0, "nothing is left standing")
+-- (a stroke of light that goes by right before the lens: client/FxPieces.NEAR)
+local X = h.optional("FxPieces")
+h.advance(h.now() + 8)
+local function widest(me: boolean, at: any): number
+	h.camera.CFrame = CF.lookAt(V(0, 7, 14), V(0, 4, 0))
+	local P = { me = me, quality = "high", hot = roblox.Color3.new(1, 1, 1), hue = roblox.Color3.new(0.3, 0.6, 1), I = { me = me } }
+	X.line(P, at - V(3, 0, 0), at + V(3, 0, 0), 2.6, 2.6, 0.6, { bend = V(0, 0.5, 0) })
+	X.tail(P, function(t)
+		return at + V(t * 6 - 1.5, 0, 0)
+	end, 0.6, { w = 2.6 })
+	h.advance(h.now() + 0.3)
+	local w = 0
+	for _, b in h.workspace:GetDescendants() do
+		if b:IsA("Beam") and b.Enabled and b.Parent and b.Parent.Name == "FxLines" then
+			w = math.max(w, b.Width0, b.Width1)
+		end
+	end
+	h.advance(h.now() + 1)
+	return w
+end
+local near, far, own = widest(false, V(0, 6.6, 12)), widest(false, V(0, 4, -4)), widest(true, V(0, 6.6, 12))
+check(near > 0.05 and near < 0.5, string.format("a friend's stroke two studs before the lens is thin (%.2f)", near), near)
+check(far > 1.8, string.format("the same one where the fight is keeps its breadth (%.2f)", far), far)
+check(own > near * 2, string.format("your own may be broader (%.2f)", own), own)
 print(if failed == 0 then "effect_veil_check: all ok" else "effect_veil_check: " .. failed .. " FAILED")
 process.exit(if failed == 0 then 0 else 1)

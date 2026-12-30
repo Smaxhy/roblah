@@ -77,6 +77,12 @@ HOW TO TEST IT, FROM START TO END (about 30 minutes)
                                       six years old), halls of its own with twelve new monsters, two mid-bosses, and
                                       the Last Guest. When it bows and three lamps go out, don't hit it before the
                                       third is out
+        Kettlehorn                   the lava island. "The film, then the island" is the best start; "Straight to Old
+                                      Bellows" puts you in front of its boss; "1" to "4" are the acts of its story.
+                                      Without the menu: the Kettlehorn day boat at the Ferry Harbor
+        The Hollow Steppe            a land too big to walk: call your beast with V. "The camp" is the start, "The
+                                      rider" and "The canyon" are its bosses, "The race", "The wagons" and "The storm"
+                                      what happens on the way. Without the menu: a taxi or a travel desk
         Saltwind, from the air        fly or ride all over the island: no wind pulls you away any more
         Jeju on a quiet day           Hunters of every rank: a taxi or a travel desk > Jeju Island, or the boat at
                                       the Ferry Harbor. By the harbor there: a race round the island for mounts,
@@ -86,6 +92,9 @@ HOW TO TEST IT, FROM START TO END (about 30 minutes)
      More of what is new, on other pages:
         Build > Skill points          +5, +25, +100, enough for all stars, or a number of your own; "Take back"
                                       undoes it. "Acting on" at the top gives them to another player
+        Build > Subclass              Gravecaller: what you beat fights for you (the Mage's fourth path)
+        Build > Ready-made Hunters    rank, stats, gear and moves at once. Do this before a boss
+        Fight > Switches              "Never die", if you only want to look
         Fight > Fight a boss          any S-rank boss: the line at the top of the screen says its trick; the same
                                       move three times in a row lands on its guard
         City > Monarch invasion       the hourly event, now; "Which Monarch comes" picks one

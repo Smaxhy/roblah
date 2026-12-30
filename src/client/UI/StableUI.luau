@@ -264,7 +264,7 @@ function StableUI.open(o: any)
 			return
 		end
 		local w: any
-		w = Kit.window({ parent = o.gui, name = "Stable", title = "Mounts", sub = "", page = true, zIndex = 88, onClose = function()
+		w = Kit.window({ parent = o.gui, name = "Stable", title = "Mounts", sub = " ", page = true, zIndex = 88, onClose = function()
 			if st == mine then
 				st = {}
 			end

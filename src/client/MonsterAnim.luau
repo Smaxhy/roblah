@@ -598,6 +598,26 @@ local function sentPose(r: any, u: number): CFrame
 	return pos(l.X * go, high + low, l.Z * go) * pos(0, -h + 0.4 * s * k, 0) * CFrame.fromAxisAngle(axis, tip * ease(math.min(1, u / 0.16))) * ry(spun) * pos(0, h, 0)
 end
 
+-- IT FELL ON CAMERA, and is gone for good. Its set gives back what it had hidden or lit a moment after that, and with
+-- it the whole boss stood there again under GATE CLEARED: so it is looked at until the server takes the body away
+function MonsterAnim.fallen(m: any, r: any, t: number)
+	if t < (r.goneAt or 0) then
+		return
+	end
+	local first = not r.gone
+	r.gone, r.goneAt = true, t + 0.05
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") then
+			if (d :: any).LocalTransparencyModifier < 1 then
+				(d :: any).LocalTransparencyModifier = 1
+			end
+		elseif first and (d:IsA("ParticleEmitter") or d:IsA("Beam") or d:IsA("Trail") or d:IsA("Light") or d:IsA("Fire") or d:IsA("Smoke")) then
+			pcall(function()
+				(d :: any).Enabled = false
+			end)
+		end
+	end
+end
 local function readState(r: any, t: number)
 	local m = r.model
 	-- A BLOW, ONE MOTION. The server draws it back (Charging = "blow", for BlowTime seconds) and looses
@@ -707,13 +727,8 @@ local function readState(r: any, t: number)
 			local D = require(script.Parent.BossDance)
 			r.endAt = r.endAt or t + 0.7
 			waits = D.staged(m) ~= nil or m:GetAttribute("Fallen") == true or t < r.endAt
-			if m:GetAttribute("Fallen") == true and D.staged(m) == nil and not r.gone then
-				r.gone = true
-				for _, d in m:GetDescendants() do
-					if d:IsA("BasePart") then
-						(d :: any).LocalTransparencyModifier = 1
-					end
-				end
+			if m:GetAttribute("Fallen") == true and D.staged(m) == nil then
+				MonsterAnim.fallen(m, r, t)
 			end
 		end
 		if hp <= 0 and not r.deathT and not waits then
