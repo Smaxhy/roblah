@@ -1829,6 +1829,10 @@ to go to on any quiet day. Its data: `Games/BitLeveling/KettlehornArc` (tasks, b
 - **A quiet day** (`IslandDay`, `IslandWild`): whoever comes the first time sees the volcano's film and wakes on the small rock it ends on, right before the frozen wave (**the Boilover**,
   `Hunter/Boilover`: solid, a way through under it). Packs by place (beach weak, rim strong), black glass to break, and the drum in the crater: hold E, it says who is there, and he wakes.
   The arena closes, then the drum rests. The first win of a day pays best. `tests/island_wild_check`, `tests/island_day_check`, `tests/boilover_check`.
+- **The first visit of a life** (`IslandFirst`; the data: `IslandArcs.DAY.<island>.first`, for Jeju and Kettlehorn): middle game, for a D- or C-rank above all. The taxi's list says there is a
+  weapon to be had; whoever lives there says what they need; the events' line shows the next thing and the way to it. Kettlehorn: under the wave, one pack of your own strength, black glass,
+  Doctor Crewe (about 870 studs). Jeju: Auntie Song's basket, the Dawn Crown, back to Ko within 75 seconds for the better weapon. Once a life (`first_<island>`), about three minutes. A new
+  island needs only the table. `tests/island_first_check`; the screen: `tools/ui` state `combat-firstday`.
 - **What it leaves**: `isle_kh` flags, a card a year later (`Events/Tale_Kettle`: every kettle in the street taps), a page in the Archive, the title Lullaby, the
   **Lid Ring** (a small kettle with legs walks along and taps, `client/SmallPup`), six weapons, the Lowharbor Black Glass set, kettle glass for the Forge.
 - **Films**: `client/KettlehornFilm` (crossing, drum, eruption, wakes, rises, climbs, sleeps, home, away). `ISLE=kettlehorn lune run tests/saltwind_film_check [film]`;
@@ -2713,15 +2717,25 @@ menu's row "The Hollow Steppe" (last under NEW). Files of its own: `server/Hunte
 - **Places so far**: Gate Camp (seven jobs, the Wind Run), the Whispering Grass (packs you see coming in the grass, sail wagons,
   chests, wind stones), the Salt Mirror (`SteppeRider`, the Hollow Rider), the storm wall (`SteppeStorm`), the Rib Road
   (`SteppeBones`), Lantern Canyon (`SteppeCanyon`: leaps, four lanterns, what eats the light, a way down, its own wind gate).
-  The canyon's gang and the birds share `SteppeGangs`.
+  The canyon's gang and the birds share `SteppeGangs`. The Standing Herd (`SteppeHerd`: 70 stone horses, one breathes; wake it, ride
+  beside it).
+- **The Edge and its last boss** (`SteppeDrover`; `SteppeLand.EDGE`, `SteppeRules.DROVER`, shapes `SteppeEdge`): a round rock beyond the
+  rim, a bell in its middle. Whoever rings it calls the Last Drover. Three parts: he keeps his ground; he rides, and a charge from the
+  saddle that meets him opens him; four of the eight slabs fall and the whole herd comes, two gaps lit. He changes on the firm middle (`change`), and the slab behind him falls in his own scene (`warns`). One turn of his costs him only
+  `most` of his Health (`open` while he is open), so no rank rushes him. A fall sets you back on the rock; brought down you are off it for
+  18 seconds, longer each time; nobody left for ten seconds and he goes. His scenes are `client/SteppeEdgeScenes` (way in `drover`,
+  changes `team` and `breaks`, last blow `herd`) through the same tables as every boss; the fight is drawn by `client/SteppeDroverView`.
+- **How a boss out here fights** is `SteppeFight`: marks that tell and strike, runs that can be met, who is near. The Rider and the
+  Drover both use it; the next one should.
 - **Light** is each player's own: `SteppeLight` (storm before canyon before the edge's dusk).
 - **Models**: `python tools/blender/mk_steppe.py` (creatures: SteppePack, SteppeSolids), `mk_steppe_land.py` (skull and stone horses:
   SteppeCarved).
 - **To look at it**: `tools/ingame/steppe_shots.luau` (stills of any place), scenes `steppe_camp`, `steppe_hunt`, `steppe_rider`,
-  `steppe_bones` for `tools/ingame/play`.
+  `steppe_bones`, `steppe_drover` (he comes, his first moves), `steppe_drover2` (both changes, the herd, his last blow) for `tools/ingame/play`.
 - **Tests**: `steppe_ground_check` (no gap, trails free, parts within the phone's budget), `steppe_rules_check`, and through a real
-  server `steppe_visit_check`, `steppe_rider_check`, `steppe_storm_check`, `steppe_bones_check`, `steppe_canyon_check`.
-- **Not built yet**: the Standing Herd (stone horses, `SteppeCarved` has four), the Edge with the last boss, the walker.
+  server `steppe_visit_check`, `steppe_rider_check`, `steppe_storm_check`, `steppe_bones_check`, `steppe_canyon_check`,
+  `steppe_herd_check`, `steppe_drover_check`. How hard the Drover is: `drover_bout_check` (as `bellows_check`).
+- **Not built yet**: the walker (it only stands on the horizon).
 
 ## 37. A childhood you play (30 December)
 

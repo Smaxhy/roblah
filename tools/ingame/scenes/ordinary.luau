@@ -137,6 +137,15 @@ O.red_gate = {
 	camera = { zoom = 16, pitch = -10 },
 	timeline = fight("foe", REACH.ranger, 14, { "Q", "E", "R", "T" }),
 }
+local function bossChest(K: any): any
+	local inst = K.HL.dungeons.of(K.me)
+	for _, c in inst and inst.chests or {} do
+		if c.big then
+			return c
+		end
+	end
+	return { body = K.body() }
+end
 -- the last blow at a boss, its chest and the plate at the end
 O.the_end = {
 	seconds = 24, seed = 11, warm = 2,
@@ -149,6 +158,22 @@ O.the_end = {
 		{ t = 0.3, admin = { op = "bossPhase", last = true } },
 		{ t = 1.2, blows = 5, every = 0.36 },
 		{ t = 3.2, blows = 5, every = 0.36 },
+		-- (its pack fights on; then they are down too, and the boss's chest is yours)
+		{ t = 8, move = { to = "foe", stop = 5 } },
+		{ t = 9.5, call = function(K)
+			for _, f in K.foes() do
+				f.m.hum.Health = 0
+			end
+		end },
+		{ t = 13, move = { to = function(K)
+			return bossChest(K).body.CFrame.Position
+		end, stop = 7 } },
+		{ t = 13, look = { at = function(K)
+			return bossChest(K).body.CFrame.Position
+		end, pitch = -12, pace = 3 } },
+		{ t = 16, call = function(K)
+			K.HL.dungeons.openChest(bossChest(K), K.me)
+		end },
 	},
 }
 -- down, and helped up by the party

@@ -92,11 +92,11 @@ end
 -- the arc islands: at the head of the list while an arc takes crews (the relief boat), else at its
 -- foot, closed, with why and when next (server/HunterLive/IslandArcs). A taxi never goes there.
 Travel.ISLANDS = { { id = "saltwind", name = "Relief boat   /   Saltwind" }, { id = "jeju", name = "Relief boat   /   Jeju" }, { id = "kettlehorn", name = "Relief boat   /   Kettlehorn" } }
-function Travel.list(Map: any, home: CFrame?, arcs: any?): { any }
+function Travel.list(Map: any, home: CFrame?, arcs: any?, player: any?): { any }
 	local out, shut = {}, {}
 	for _, s in if arcs and arcs.islandWhy then Travel.ISLANDS else {} do
 		local open = arcs.islandOpen(s.id)
-		table.insert(if open then out else shut, { id = s.id, name = s.name, line = if open then (if arcs.islandLine then arcs.islandLine(s.id) else "Boats are taking crews now. Tap to go.") else arcs.islandWhy(s.id), closed = not open or nil, island = true })
+		table.insert(if open then out else shut, { id = s.id, name = s.name, line = if open then (if arcs.islandLine then arcs.islandLine(s.id, player) else "Boats are taking crews now. Tap to go.") else arcs.islandWhy(s.id), closed = not open or nil, island = true })
 	end
 	for _, s in Travel.STOPS do
 		if Travel.spotFor(Map, s, home) then
@@ -118,7 +118,7 @@ function Travel.install(L: any)
 		local home = L.home and L.home(player) or nil
 		if type(payload) ~= "table" or payload.list then
 			local wait = math.max(0, math.ceil((last[player] or -math.huge) + Travel.COOLDOWN - os.clock()))
-			return { ok = true, stops = Travel.list(Map, home, L.arcs and L.arcs()), wait = wait }
+			return { ok = true, stops = Travel.list(Map, home, L.arcs and L.arcs(), player), wait = wait }
 		end
 		if not walking[player] then
 			return { ok = false, error = "Walk the city first." }

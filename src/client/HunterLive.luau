@@ -94,6 +94,11 @@ local RED = Theme.tint.red
 local PING = "rbxasset://sounds/electronicpingshort.wav"
 local SLASH = "rbxasset://sounds/swordslash.wav"
 
+-- (a Gate's street as a sentence of its own: "the 2nd Ave crossing" -> "At the 2nd Ave crossing. ")
+local function whereIs(label: any): string
+	local at = tostring(label or "")
+	return if at == "" then "" else "At " .. at .. ". "
+end
 local function v3(t: any): Vector3
 	return Vector3.new(t[1], t[2], t[3])
 end
@@ -1365,6 +1370,7 @@ function HunterLive.start(opts: any?)
 	-- it is laid out the way it is. Every field the server may not send yet is optional.
 	local Abilities = require(Hunter:WaitForChild("Abilities"))
 	local CombatHud = require(script.Parent:WaitForChild("UI"):WaitForChild("CombatHud"))
+	local SlotOpen = require(script.Parent:WaitForChild("UI"):WaitForChild("SlotOpen"))
 	local CombatWorld = require(script.Parent:WaitForChild("CombatWorld"))
 	local CombatInput = require(script.Parent:WaitForChild("CombatInput"))
 	CombatWorld.init({ root = fxRoot })
@@ -1483,11 +1489,30 @@ function HunterLive.start(opts: any?)
 	end
 	-- (every frame: small while something swings at you, gone in a scene, under a Gate's results and
 	-- while you're down)
+	-- (where to go now, when there is nothing to fight right here: client/WayMark)
+	local wayFoe: any = { at = nil, look = 0 }
+	function HunterLive.stepWay(dt: number)
+		local ch = player.Character
+		local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local gate = hud.s.dungeon
+		wayFoe.look += dt
+		if wayFoe.look > 0.3 then
+			wayFoe.look = 0
+			local left = gate and type(gate.room) == "table" and tonumber(gate.room.left) or 0
+			wayFoe.at = if root and left > 0 then HunterLive.farFoe(root.Position, 44) else nil
+		end
+		(require(script.Parent:WaitForChild("WayMark")) :: any).step(dt, {
+			root = root, way = gate and gate.way, foe = wayFoe.at,
+			on = gate ~= nil and HunterLive.walking == true and root ~= nil and hud.s.summary == nil and hud.s.lying == nil and not gate.down and not Cinematics.showing(),
+		})
+	end
 	function HunterLive.stepPowers(dt: number)
 		local ch = player.Character
 		HunterLive.powers:step(dt, {
 			-- (somebody is down: they matter more than the cards, which wait as one small row)
-			fight = ch ~= nil and ((tonumber(ch:GetAttribute("CombatUntil")) or 0) > Workspace:GetServerTimeNow() or HunterLive.helpNeeded == true),
+			-- (and a hall with foes still in it is no place to read three cards: between two blows, or just helped up, they
+			-- jumped open over all of it. A press on them opens them all the same)
+			fight = ch ~= nil and ((tonumber(ch:GetAttribute("CombatUntil")) or 0) > Workspace:GetServerTimeNow() or HunterLive.helpNeeded == true or CombatHud.foesLeft(hud.s.dungeon)),
 			show = HunterLive.walking == true and hud.visible ~= false and hud.s.summary == nil and hud.s.lying == nil and not Cinematics.showing() and not (hud.s.dungeon and hud.s.dungeon.down),
 			count = function(id: string): number?
 				return ch and tonumber(ch:GetAttribute("Pow_" .. id))
@@ -1497,6 +1522,7 @@ function HunterLive.start(opts: any?)
 		PowerFx.step();
 		(require(script.Parent.GearFx) :: any).step()
 		HunterLive.stepDown(dt)
+		HunterLive.stepWay(dt)
 	end
 	-- a number keeps clear of a title across the screen
 	CombatWorld.titles = function()
@@ -1506,6 +1532,7 @@ function HunterLive.start(opts: any?)
 	hud.sayAt = function()
 		return HunterLive.powers:clear()
 	end
+	hud.lessonTop = (require(script.Parent.UI:WaitForChild("FirstTips")) :: any).lessonTop
 	-- DOWN IN A GATE: who can get to you and how far they are, or that somebody is at it now, a few times
 	-- a second (the plate: UI/CombatHud setHelp). Where you lie is the Gate's word: your own body is no guide
 	local helping: any = nil -- { name, at, hold }: the prompt over you is being held
@@ -1667,7 +1694,7 @@ function HunterLive.start(opts: any?)
 		local ab = slotMove(slot)
 		if not ab then
 			local opens = barState.opens and barState.opens[slot]
-			nudge("empty" .. slot, if opens then string.format("%s opens at %s.", slot, string.lower(opens)) else string.format("Nothing on %s yet. Press K (or SKILLS) to pick a move for it.", slot))
+			nudge("empty" .. slot, if opens then Abilities.opensLine(slot, opens) else string.format("Nothing on %s yet. Press K (or SKILLS) to pick a move for it.", slot))
 			return
 		end
 		-- (its key again while the move waits for one: nothing to pay, nothing to wait for)
@@ -1696,7 +1723,7 @@ function HunterLive.start(opts: any?)
 		if slot ~= "Q" and manaNow() < need * 0.6 then
 			if os.clock() - lastNoMana > 1.5 then
 				lastNoMana = os.clock()
-				toast(string.format("Not enough MP for %s (%d MP). Finish strings to earn it back.", ab.name, need), { level = "warning", key = "mp|" .. tostring(ab.name) })
+				toast(string.format("That needs %d MP. The last blow of a string gives MP.", need), { level = "warning", key = "mp|" .. tostring(ab.name) })
 			end
 			hud:refuse(slot)
 			abilitySfx("noMana", slot) -- (sfx)
@@ -2416,6 +2443,9 @@ function HunterLive.start(opts: any?)
 			local left = tonumber(d.cooldown.left) or 0
 			readyAt[d.cooldown.slot] = os.clock() + left
 			hud:setCooldown(d.cooldown.slot, left, math.max(0.1, left))
+			if left > 0 then
+				SlotOpen.used(d.cooldown.slot) -- (its NEW comes off: it was pressed)
+			end
 			abilitySfx("cooldown", d.cooldown.slot, left) -- (sfx) its ready blip when it's over
 		end
 		if type(d.mana) == "table" then
@@ -2600,6 +2630,9 @@ function HunterLive.start(opts: any?)
 		-- (a Gate's way in and a boss are short and can't keep the camera: client/Cinematics.
 		-- With cutscenes off, a line of words says the same.)
 		local ok, started, why = pcall(Cinematics.play, d)
+		if d.kind == "lastBlow" and hud.hush then
+			hud:hush() -- (what was still being said about the fight: it's over)
+		end
 		if not ok then
 			warn("[BitLeveling] cutscene: " .. tostring(started))
 			pcall(Cinematics.abort)
@@ -3030,6 +3063,14 @@ function HunterLive.start(opts: any?)
 			end
 		end
 	end
+	-- a Gate has opened one of your slots: { slot, id: the move in it, stone: something to try it on }
+	function COMBAT_FX.slotOpen(d: any)
+		local slot = tostring(d.slot)
+		local ab = Abilities.byId[d.id or ""]
+		SlotOpen.show(hud, slot)
+		hud:say({ who = "", tone = "good", line = SlotOpen.line(slot, ab and ab.name, hud.touch, d.stone == true) })
+		sound("bell.chime", nil, 0.9, 1.2)
+	end
 	function COMBAT_FX.turn(d: any)
 		if not d.at or not near(d.at, 220) then
 			return
@@ -3148,6 +3189,7 @@ function HunterLive.start(opts: any?)
 		-- (the dungeon message says it too: one line, whichever comes first)
 		if os.clock() - lastClear > 2 then
 			lastClear = os.clock()
+			hud:hush(true)
 			Notices.fight({ rank = 1, title = "ROOM CLEARED", sub = "The way on is open.", color = K.heal, hold = 1.8 })
 			-- (vfx) a golden wave out from you
 			local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
@@ -3557,6 +3599,20 @@ function HunterLive.start(opts: any?)
 		end
 		return false
 	end
+	-- (the nearest foe's place when it is further off than `studs`; nil: one is right here, or there is none)
+	function HunterLive.farFoe(from: Vector3, studs: number): Vector3?
+		local best, far = nil, 400
+		for model in monsters do
+			local _, at = alive(model)
+			if at and model ~= player.Character and model:GetAttribute("Tame") ~= true then
+				local d = (at.Position - from).Magnitude
+				if d < far then
+					best, far = at.Position, d
+				end
+			end
+		end
+		return if far > studs then best else nil
+	end
 	-- the nearest thing in front of you (`skip`: not this one)
 	local function pickTarget(skip: any?): any
 		local ch = player.Character
@@ -3679,6 +3735,12 @@ function HunterLive.start(opts: any?)
 		end
 	end
 
+	-- (a boss out in the world before you is a fight too, between two blows as well: nothing small comes up over it)
+	Notices.fightWhen("boss", function()
+		local m = target ~= nil and target.model
+		return HunterLive.walking == true and m and m.Parent ~= nil and m:GetAttribute("Boss") == true or false
+	end)
+
 	-- (UI/FirstTips) what is going on, for the line that says what to do the first time
 	function HunterLive.tipFacts(): any
 		local ch = player.Character
@@ -3688,11 +3750,13 @@ function HunterLive.start(opts: any?)
 			gate = inside,
 			near = nearest ~= nil,
 			fight = inside and type(room) == "table" and (tonumber(room.left) or 0) > 0,
+			uses = hud.uses, -- (which keys your hands already know)
 			points = type(prog) == "table" and tonumber(prog.available) or 0,
 			-- (a subclass can be chosen: Hunter Level 12 and 4 points; the UPGRADE pill is up)
 			choose = type(prog) == "table" and prog.classKey ~= nil and prog.sub == nil and (tonumber(prog.level) or 0) >= 12 and (tonumber(prog.available) or 0) >= 4,
 			trial = (require(script.Parent:WaitForChild("Movement")) :: any).ready == true,
-			busy = Cinematics.active() == true or ch == nil or (type(dungeon) == "table" and dungeon.down == true),
+			-- (and out in the world you fight, or a boss is awake: what the menu is for can wait)
+			busy = Cinematics.active() == true or ch == nil or (type(dungeon) == "table" and dungeon.down == true) or (not inside and Notices.fighting()),
 		}
 	end
 
@@ -4116,10 +4180,13 @@ function HunterLive.start(opts: any?)
 								then "Fall in here and you are pulled out alive, but it counts as lost. " .. HunterLive.potionWord() .. ", back off, or pull out."
 								elseif inGate
 								then "Fall in here with nobody to help you up, and " .. HunterLive.fallCosts() .. ". " .. HunterLive.potionWord() .. ", back off, or pull out."
+								elseif hrp.Position.X > 7000
+								then "Nobody dies on the steppe, you are only set back. Back off: your Health comes back."
 								else "You can die out here, and " .. HunterLive.fallCosts() .. ". Back off: your Health comes back.", { level = "warning", notice = if Notices.fighting() then "fight" else "important", hold = 2.6, title = "LOW HEALTH", key = "lowhp" })
 						end
-					elseif ratio >= LOW_HP + 0.2 then
+					elseif ratio >= LOW_HP + 0.2 and lowWarned then
 						lowWarned = false
+						Notices.finish("lowhp") -- (well again: a warning that still waited for its turn has nothing to say any more)
 					end
 					local rank = ch:GetAttribute("Rank") or 0
 					local cls = ch:GetAttribute("Class")
@@ -4208,7 +4275,9 @@ function HunterLive.start(opts: any?)
 					end
 					nearest = best
                     local region=if hrp.Position.X<-2750 and hrp.Position.Z>1100 then (if hrp.Position.Z>6500 then "Kettlehorn" elseif hrp.Position.Z>3640 then "Jeju" else "Saltwind") elseif hrp.Position.X>3300 and hrp.Position.Z< -3300 then "Taipei" elseif hrp.Position.X < -3300 and hrp.Position.Z < -3300 then "Reykjavik" elseif hrp.Position.X>3300 and hrp.Position.Z>3300 then "Dubai" elseif hrp.Position.Z< -3300 then "Singapore" elseif hrp.Position.X>3300 then "Busan" elseif hrp.Position.X< -3300 then "Tokyo" elseif hrp.Position.Z>3300 then "New York" else nil
-                    if (region=="Jeju" or region=="Saltwind" or region=="Kettlehorn") and not dungeon then
+                    if hrp.Position.X>7000 and not dungeon then
+                        hud:setNearby(nil) -- (the Hollow Steppe, Hunter/SteppeLand.ORIGIN: its own card says all there is to say)
+                    elseif (region=="Jeju" or region=="Saltwind" or region=="Kettlehorn") and not dungeon then
                         hud:setNearby({far=true,title=if region=="Saltwind" then "Saltwind Island" else region,kind="Island arc",canRespond=false,text="Open Map to mark a way to any task. The relief boat at the pier takes you home."})
                     elseif region and not dungeon then
                         hud:setNearby({far=true,title=region,kind="Sky run and city stamps",canRespond=false,text="Map → Landmark for a stamp. Try the 10-step sky run."})
@@ -4221,7 +4290,8 @@ function HunterLive.start(opts: any?)
 							red = best.red == true,
 							danger = best.broke == true or best.red == true,
 							canRespond = true,
-							text = string.format("%s%s", tostring(best.label or ""), if best.headline then ". " .. tostring(best.headline) else ""),
+							-- (where, once, and what to do: the news line names the place again and told a Hunter to keep away)
+							text = whereIs(best.label) .. (if best.broke then "Monsters are out in the street." elseif best.red then tostring(best.headline or "") else "Walk up to it to go in."),
 						})
 					else
 						-- none near: the tracker points the way to the nearest one open anywhere in
@@ -4409,7 +4479,10 @@ function HunterLive.start(opts: any?)
 		return false
 	end
 	HunterLive.menuOpen = menuOpen
-	ShiftLock.start({ menuOpen = menuOpen })
+	ShiftLock.start({ menuOpen = menuOpen, away = function(): boolean
+		return hud.summaryFrame ~= nil or (hud.downPlate ~= nil and hud.downPlate.Visible) or (require(script.Parent.UI:WaitForChild("ChestPop")) :: any).up()
+			or (require(script.Parent:WaitForChild("WorkBoards")) :: any).cardUp()
+	end })
 	local function controlsChanged()
 		PlayerCamera.fx.fov = Binds.opt("fovFx") ~= false
 		PlayerCamera.fx.lag = Binds.opt("camLag") ~= false

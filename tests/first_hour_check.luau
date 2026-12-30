@@ -1,10 +1,13 @@
 --[[
 	THE FIRST HOUR of a new life, as a new player lives it: born, twelve birthdays, Rank Day and the
 	licence, the first Gate, and on up the ranks. The engine is the real one; how long a person takes is
-	a model: words read at READ a second, PRESS seconds a press, and a Gate's seconds as
-	tests/play_pace_check walks them, times SLOW (a new player is slower than its bot).
+	a model: words read at READ a second, PRESS seconds a press, and a Gate's seconds and XP as
+	tests/play_pace_check walks and counts them, times SLOW (a new player is slower than its bot).
 		lune run tests/first_hour_check [lives]
 	Prints five minutes at a time: what is new, and the longest stretch with nothing new.
+	WHAT IT HOLDS (docs/EARLY_MID.md, "A pace where each thing has its moment"): a slot a Gate, in the 1st, 2nd,
+	4th and 6th; something new to see or use in every Gate up to the 25th; never four minutes without it before
+	B-rank; about level 32 after an hour.
 ]]
 local process = require("@lune/process")
 local V = require("./variety_lib")
@@ -14,6 +17,7 @@ local sim, pack, root = ctx.sim, ctx.pack, ctx.root
 local HW = sim.HW or Loader.require(root.Engine.HunterWorld)
 local Prog = Loader.require(root.Hunter.Progression)
 local Miles = Loader.require(root.Hunter.Milestones)
+local Slots = Loader.require(root.Hunter.Abilities)
 local LIVES = tonumber(process.args[1]) or 4
 local READ, PRESS, SLOW = 4.5, 1.2, 1.6
 -- (a Gate's seconds by its rank, and the way to it: out of the city and in again)
@@ -23,6 +27,16 @@ local TRIP = tonumber(process.args[2]) or 25
 -- tools/ingame plays them. docs/EARLY_MID.md part 1)
 local WALK = { street = 60, siren = 80, race = 75 }
 local KILLS = { 46, 55, 62, 90, 150, 200 }
+-- (what tests/play_pace_check counts besides: a boss and an elite in kills; what the moves used are worth before
+-- XP.share, landed ones twice; crystals. By rank)
+local BIG, CASTS, CRYSTALS = 5, { 155, 200, 300, 420, 520, 640 }, { 7, 9, 10, 12, 14, 16 }
+local LATER = 0.77 -- (of a kill's: some come in a later wave)
+local function gateXp(X: any, rank: number, maiden: boolean): number
+	local kills = if maiden then 14 else KILLS[rank]
+	return X.kill[rank] * (kills * X.dungeonKill[rank] * LATER + (if maiden then 3 else BIG)) + CASTS[rank] * X.share[rank] * (if maiden then 0.4 else 1) + CRYSTALS[rank] * X.crystal[rank]
+end
+-- (the Association's three bounties of the day come in by themselves: a new Hunter's in their first Gates)
+local BOUNTY = { [1] = 400, [2] = 700, [4] = 1100 }
 
 local fails = 0
 local function check(ok: any, msg: string, detail: any?)
@@ -110,12 +124,10 @@ local function play(i: number): any
 	life.flags.licensed, life.flags.leveler = true, nil
 	local xp, level, gates = 0, 1, 0
 	local since = 0
-	while t < 3600 do
-		local maiden = gates == 0
-		t += (if maiden then 95 else GATE[rank]) * (if gates < 6 then SLOW else 1.25)
-		gates += 1
-		local kills = if maiden then 14 else KILLS[rank]
-		xp += kills * Prog.XP.kill[rank] * Prog.XP.dungeonKill[rank] * 0.9 + Prog.XP.kill[rank] * Prog.XP.boss + Prog.XP.gate[rank]
+	local last = 0
+	out.gate = {}
+	local function gain(n: number)
+		xp += n
 		local now = Prog.levelOf(math.floor(xp))
 		for l = level + 1, now do
 			local at = Miles.at(l)
@@ -124,6 +136,35 @@ local function play(i: number): any
 			end
 		end
 		level = now
+	end
+	-- an hour, and on to the Gate the gifts are promised to
+	while t < 3600 or gates < 25 do
+		local maiden = gates == 0
+		gates += 1
+		local had = #out.new
+		out.shut = out.shut or nil
+		local secs = (if maiden then 95 else GATE[rank]) * (if gates <= 6 then SLOW else 1.25)
+		local pay = gateXp(Prog.XP, rank, maiden)
+		-- (it comes in as it is earned: a hall at a time, the boss last)
+		for part = 1, 5 do
+			t += secs / 5
+			gain(pay / 5)
+			for slot, n in Slots.slotGate do
+				if part == 1 and n == gates then
+					new("slot", string.format("the %s move (%s), and a stone one to try it on", Slots.SLOT_INFO[slot].name, slot))
+					if level >= Slots.slotLevel[slot] then
+						out.early = slot
+					end
+				end
+			end
+		end
+		gain(Prog.XP.gate[rank])
+		if BOUNTY[gates] then
+			gain(BOUNTY[gates] * Prog.XP.bounty[rank])
+		end
+		if t <= 3600 then
+			out.level, out.gates, out.endRank = level, gates, rank
+		end
 		local counts = HW.state(life).counts
 		counts.raids = (counts.raids or 0) + 1
 		since += 1
@@ -138,6 +179,7 @@ local function play(i: number): any
 				t += PRESS
 				Loader.ageUp(sim, life)
 				life.stats.vitality = math.max(life.stats.vitality, 60)
+				gain(if level < Prog.XP.yearTo then Prog.XP.year[rank] else 0)
 			end
 			sim:advance(life, sim.newReport(), true)
 			clear()
@@ -150,9 +192,14 @@ local function play(i: number): any
 			out.at[LETTER[r] .. "gates"] = gates
 			rank = r
 		end
+		out.gate[gates] = #out.new - had
+		for i = had + 1, #out.new do
+			out.gate[gates] -= if out.new[i].kind == "card" then 1 else 0
+		end
+		last = t
 		t += TRIP
 	end
-	out.level, out.gates, out.endRank = level, gates, rank
+	out.last, out.lastLevel = last, level
 	table.sort(out.new, function(a, b)
 		return a.t < b.t
 	end)
@@ -161,6 +208,7 @@ end
 
 local licence, fight, d, c, n, worst = 0, 0, 0, 0, 0, 0
 local firstWalk, most = 0, 0
+local empty, early, low, high = "", "", 999, 0
 for i = 1, LIVES do
 	local o = play(i)
 	n += 1
@@ -189,34 +237,53 @@ for i = 1, LIVES do
 			print(string.format("  %2d-%2d min  %d cards; %s", five * 5, five * 5 + 5, cards, if #rest > 0 then table.concat(rest, " | ") else "nothing new"))
 		end
 	end
-	local gap, last = 0, 0
+	local gap, last, at = 0, 0, 0
 	for _, e in o.new do
-		gap = math.max(gap, e.t - last)
+		if e.t <= (o.at.B or o.last) and e.t - last > gap then
+			gap, at = e.t - last, last
+		end
 		last = e.t
 	end
-	o.gap = math.max(gap, 3600 - last)
+	o.gap = gap
 	worst = math.max(worst, o.gap)
-	print(string.format("  the longest stretch with nothing new: %.1f min; %d presses and %d cards to the license", o.gap / 60, o.presses, o.cards))
+	local none = ""
+	for g = 1, 25 do
+		none ..= if (o.gate[g] or 0) > 0 then "" else " " .. g
+	end
+	empty ..= if none ~= "" then string.format(" life %d: Gate%s;", i, none) else ""
+	early ..= o.early or ""
+	low, high = math.min(low, o.level), math.max(high, o.level)
+	print(string.format("  the longest stretch with nothing new: %.1f min (from minute %.0f); level %d at Gate 25, minute %.0f; %d presses and %d cards to the license", o.gap / 60, at / 60, o.lastLevel, o.last / 60, o.presses, o.cards))
 end
--- the first ten levels, and where a new life stands: what this check is for
-for l = 2, 10 do
-	check(#Miles.at(l) > 0, string.format("level %d: %s", l, Miles.at(l)[1] or "nothing"))
+-- the road to 50, and where a new life stands: what this check is for
+local bare = ""
+for l = 2, 50 do
+	bare ..= if #Miles.at(l) > 0 then "" else " " .. l
 end
+check(bare == "", "every level from 2 to 50 brings something", bare)
 local WW = pack.wearables.Wearables
+local wrong, pieces = "", 0
 for l, g in Miles.GEAR do
 	local most = if l <= 10 then 1 elseif l < 30 then 2 else 4
 	for _, class in { "fighter", "mage", "assassin", "tanker", "ranger", "healer" } do
 		local id = Miles.wearFor(g, class)
-		local d = id and WW.isWearable(id) and WW.find(id)
-		check(g.star or (d and d.grade <= most and (not g.class or d.class == class)), "level " .. l .. "'s gift is a real piece, of a grade for its level: " .. class, id)
+		local w = id and WW.isWearable(id) and WW.find(id)
+		pieces += if w then 1 else 0
+		if not (g.star or g.grow or g.brew or g.weapon or (w and w.grade <= most and (not g.class or w.class == class))) then
+			wrong ..= string.format(" level %d (%s, %s)", l, class, tostring(id))
+		end
 	end
 end
+check(wrong == "" and pieces >= 100, "every gift is a real piece, of a grade for its level", wrong)
 print(string.format("mean: license %.1f min, first Gate %.1f min, D %.0f min, C %.0f min", licence / n / 60, fight / n / 60, d / n / 60, c / n / 60))
 check(firstWalk <= 90, string.format("on their own feet %.0f seconds after being born, at the latest", firstWalk))
 check(most <= 28, string.format("%d plain cards to the license, at most", most))
 check(licence / n >= 5 * 60 and licence / n <= 8 * 60, "and the license is still about seven minutes away")
 check(fight / n <= 8 * 60, "the first Gate inside eight minutes, childhood played and read")
 check(d / n <= 16 * 60 and c / n > d / n + 10 * 60 and c / n <= 40 * 60, "D-rank by a quarter of an hour, C a real step later")
-check(worst <= 7.5 * 60, string.format("never more than %.1f minutes with nothing new", worst / 60))
+check(empty == "", "every Gate up to the 25th brings something you can see or use", empty)
+check(early == "", "no level opens a slot before its Gate does", early)
+check(worst <= 4 * 60, string.format("never more than %.1f minutes with nothing new before B-rank", worst / 60))
+check(low >= 29 and high <= 35, string.format("about level 32 after an hour (%d to %d)", low, high))
 print(if fails == 0 then "\nfirst_hour_check: all ok" else string.format("\nfirst_hour_check: %d FAILED", fails))
 process.exit(if fails == 0 then 0 else 1)

@@ -641,6 +641,14 @@ Rig.run("island_lava_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 		t.wait(1)
 		check(films(hana.p, "sleeps", mark) == 1, "he goes out, and everybody sees it")
 		check(run.root:GetAttribute("Asleep") == true, "the mountain sleeps")
+		do
+			local on = 0
+			for _, w in t.who do
+				local k, up = floor.near(t.rootPos(w.p))
+				on += if k and up > -1 and up < 4 and math.abs(floor.top(k) - Rules.HEX.floor) < 0.1 then 1 else 0
+			end
+			check(on == #t.who, "and whoever fought him stands on the crater's floor again, not in the lake", on)
+		end
 		filmed(run)
 		t.wait(3)
 		check(run.over == true or run.ev == nil or run.ev.state ~= "running", "it is won")

@@ -115,7 +115,15 @@ local SHOTS = {
 	{ "shelf", -940, 1540, -26, -700, 1562, -66, 75, "lantern" },
 	{ "shelfup", -790, 1550, -62, -560, 1562, 0, 80, "lantern" },
 	{ "great", -470, 1440, 10, -520, 1510, 12, 70, "lantern" },
+	{ "herd", 1560, -1340, 14, 1980, -1140, 8, 70 },
+	{ "herdin", 1900, -1230, 6, 2060, -1080, 8, 74 },
+	{ "herdfront", 2260, -960, 9, 1980, -1120, 8, 66 },
 	{ "edge", 2350, 60, 40, 2900, 260, 10, 70, "dusk" },
+	{ "edgeway", 2690, 252, 13, 2976, 280, 8, 70, "dusk" },
+	{ "edgeside", 2760, 470, 34, 2960, 290, -26, 70, "dusk" },
+	{ "bell", 2918, 262, 6, 2990, 286, 12, 75, "dusk" },
+	{ "edgeback", 3060, 330, 22, 2800, 250, 0, 72, "dusk" },
+	{ "over", 2990, 196, 7, 2968, 330, 4, 78, "dusk" },
 }
 local list = {}
 for _, s in SHOTS do
@@ -146,6 +154,39 @@ for _, q in { { "crown", 580, -1152, 0 }, { "skyshard", 505, -1118, 0.2 }, { "sk
 		local p = from:Clone()
 		p.CFrame = CF.new(Land.at(q[2], q[3], 0.4)) * CF.Angles(0, q[4], 0) * CF.new(from:GetAttribute("Mid"))
 		p.Parent = workspace
+	end
+end
+-- (the broken rock at the Edge; one slab is gone, some of the lost herd runs, a rope lies there)
+do
+	local N = Land.EDGE
+	local at = Land.ORIGIN + V3.new(N.x, N.y, N.z)
+	local function lay(kind: string, cf: any, k: number?)
+		local from = World.shape(kind)
+		if from then
+			local p = from:Clone()
+			p.Size = from.Size * (k or 1)
+			p.CFrame = CF.new(at) * cf * CF.new(from:GetAttribute("Mid") * (k or 1))
+			p.Parent = workspace
+		end
+	end
+	lay("plate", CF.new())
+	for k = 0, N.n - 1 do
+		if k ~= 3 or not (only and string.find(only, "over", 1, true)) then
+			lay("plateslab", CF.Angles(0, -k * math.pi / 4, 0))
+		end
+	end
+	lay("crook", CF.Angles(0, math.pi / 2, 0))
+	lay("crookglow", CF.Angles(0, math.pi / 2, 0))
+	if only and string.find(only, "over", 1, true) then
+		for i = -4, 4 do
+			if i ~= -1 and i ~= 2 then
+				for r = 0, 2 do
+					lay("ghost" .. ((i + r) % 4 + 1), CF.new(i * 15 + r * 4, 0.5, 20 + (i * 7 % 5) * 2 + r * 19), 0.85)
+				end
+			end
+		end
+		lay("lightgap", CF.new(-13, 0.25, 0))
+		lay("noose", CF.new(-30, 0.2, -40))
 	end
 end
 -- (STORM=x: the storm wall with its front there)

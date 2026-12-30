@@ -373,6 +373,7 @@ Rig.run("island_arcs_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 		print("    (view: " .. tostring(v and v.kind) .. " stage " .. tostring(v and v.stage) .. " objective " .. tostring(v and v.objective) .. ")")
 	end
 	check(v and v.goals and #v.goals == 8 and v.goals[1].effect ~= nil and v.marks and #v.marks >= 1 and #v.markNames == #v.marks, "the HUD has the eight tasks, how far each is and what it changes")
+	check(#v.markNames[1] > 20 or (v.line == v.markNames[1] and v.lineAt == v.marks[1]), "the one line on the screen is the nearest task and the way there", v.line)
 	check(v and v.stage == 2 and v.stages == 4, "part 2 of 4")
 	local byId = {}
 	for _, g in ops.goals do

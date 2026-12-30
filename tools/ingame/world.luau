@@ -726,7 +726,9 @@ end
 -- every welded part where its parent carries it
 local function settle()
 	if graphDirty then
-		regraph()
+		-- (a body made in this very step: its parts are read before the joints between them, or none of them holds
+		-- and it stands stiff until something else is welded)
+		World.refresh()
 	end
 	for _, body in bodies do
 		local rr = parts[body.root]
@@ -895,6 +897,10 @@ function World.cast(o: any, d: any, params: any, placeOnly: boolean?): (any, num
 			return
 		end
 		r.ray = stampRay
+		-- (the post under a big body, server/HunterLive/Footing, is that body's own foot: it can't stand on it)
+		if placeOnly and r.real.Name == "Footing" then
+			return
+		end
 		if not (r.query or (params and params.RespectCanCollide and r.collide)) then
 			return
 		end
@@ -1096,6 +1102,10 @@ local function stepBody(b: any, dt: number)
 	local stand = root.Size.Y / 2 + (read(b.real, "HipHeight", 0) or 0) + b.legs
 	local lift = math.min(stand, 3)
 	local floor, mat = floorUnder(pos - V3.new(0, stand - lift, 0), lift + 4)
+	-- (up on a beast in one step: its legs are longer now, and the look down began under the floor: it fell through)
+	if not floor and stand > lift then
+		floor, mat = floorUnder(pos, stand + 4)
+	end
 	local gap = if floor then pos.Y - stand - floor else math.huge
 	local up = v.Y
 	local grounded = gap < 0.35 and up < 8
@@ -1520,11 +1530,12 @@ G.methods = function(M: any, api: any)
 			elseif d.ClassName == "Attachment" or d.ClassName == "Bone" then
 				d.CFrame = near_(d.CFrame)
 			elseif d:IsA("JointInstance") then
+				-- (made and scaled in the same step: still on the waiting list, and it stays on it. A body lost its joints here)
 				d.C0, d.C1 = near_(d.C0), near_(d.C1)
-				newJoints[keyOf(d)] = if joints[keyOf(d)] then d else nil
+				newJoints[keyOf(d)] = if joints[keyOf(d)] or newJoints[keyOf(d)] then d else nil
 				graphDirty = true
 			elseif d.ClassName == "WeldConstraint" then
-				newJoints[keyOf(d)] = if joints[keyOf(d)] then d else nil
+				newJoints[keyOf(d)] = if joints[keyOf(d)] or newJoints[keyOf(d)] then d else nil
 				graphDirty = true
 			elseif d.ClassName == "SpecialMesh" then
 				if d.MeshType == Enum.MeshType.FileMesh then

@@ -1,0 +1,293 @@
+--[[
+	THE FIRST TWENTY MINUTES, played by somebody who has never seen the game: put down where NEXT GOAL puts them, up to
+	the Gate, in, every hall to the boss, its chest, the plate at the end. Pictures four a second (fps): it is looked at,
+	not filmed. The one who plays walks, swings, uses a move when it is there, drinks when hurt, and does what the
+	screen says; it dodges nothing.
+
+		DEVICE=phone EVENTS=1 RIG_REAL=1 lune run tools/ingame/play early_gate1 OUTDIR
+]]
+local roblox = require("@lune/roblox")
+local Vector3 = roblox.Vector3
+local O: any = {}
+
+local function flat(v: any): any
+	return Vector3.new(v.X, 0, v.Z)
+end
+local function log(K: any, what: string)
+	if K.saidLast ~= what then
+		K.saidLast = what
+		print(string.format("  %5.1f s  %s", K.now, what))
+	end
+end
+
+-- which way now: a place, and how near is near enough
+local function goal(K: any, D: any, inst: any, at: any): (any, number)
+	local room = inst.rooms[inst.at]
+	local L = room.layout
+	local near = L.near or L.center
+	if D.insideRoom(L, at) then
+		return L.center, 5
+	end
+	if flat(near - at).Magnitude < 8 then
+		return L.center, 5
+	end
+	if inst.at > 1 then
+		-- (to the way out of the hall behind first, on the line of the next one's way in)
+		local off, last = near - L.center, inst.rooms[inst.at - 1].layout
+		local n = if math.abs(off.X) > math.abs(off.Z) then Vector3.new(math.sign(off.X), 0, 0) else Vector3.new(0, 0, math.sign(off.Z))
+		local far = (last.center - near):Dot(n) - (if n.X ~= 0 then last.size.X else last.size.Y) / 2 + 7
+		local along = (at - near):Dot(n)
+		local side = flat(at - near) - n * along
+		if D.insideRoom(last, at) and far > 0 and flat(last.center - L.center).Magnitude > 40 and (along > far + 1.5 or side.Magnitude > 3) then
+			return near + n * far, 1.5
+		end
+	end
+	return near, 2
+end
+
+local function bot(o: any): (any, number, number) -> ()
+	return function(K: any, t: number, dt: number)
+		K.now = t
+		if t < 0 then
+			return
+		end
+		local r, D = K.body(), K.HL.dungeons
+		if not r then
+			return
+		end
+		local at = r.CFrame.Position
+		local inst = D.of(K.me)
+		-- a card or a plate that asks something: what it says first is pressed (after a look at it)
+		local look = t > (K.lookAt or 0)
+		if look then
+			K.lookAt = t + 0.4
+		end
+		for _, w in if look then o.press or { "GO IN" } else {} do
+			local b = K.button(w)
+			if b then
+				K.seenAt = K.seenAt or {}
+				K.seenAt[w] = K.seenAt[w] or t
+				if t - K.seenAt[w] > 1.6 then
+					K.seenAt[w] = t + 4
+					log(K, "presses " .. w)
+					K.tap(b)
+				end
+			end
+		end
+		if not inst then
+			-- the street: to the nearest Gate's banner, and its door
+			if look and not (K.door and K.door.Parent) then
+				local near = 260
+				for _, p in K.h.service("Workspace"):GetDescendants() do
+					if p.Name == "EnterGate" and p:IsA("ProximityPrompt") and p.Parent:IsA("BasePart") then
+						local d = flat(p.Parent.CFrame.Position - at).Magnitude
+						if d < near then
+							near, K.door = d, p
+						end
+					end
+				end
+			end
+			local prompt = K.door
+			local best = prompt and prompt.Parent and prompt.Parent.CFrame.Position
+			local far = best and flat(best - at).Magnitude or 0
+			if best then
+				if far > 11 then
+					log(K, "walks to the Gate")
+					K.act.move({ move = { to = best, stop = 9 } })
+					K.act.look({ look = { at = best, pitch = -11, pace = 3 } })
+				elseif t > (K.knock or 0) then
+					K.knock = t + 9
+					log(K, "holds E at the Gate")
+					K.act.stop()
+					prompt.Triggered:Fire(K.me)
+				end
+			end
+			return
+		end
+		if inst.done then
+			local chest = nil
+			for _, c in inst.chests or {} do
+				chest = if c.big and not c.opened[K.me] and c.model.Parent then c else chest
+			end
+			if chest then
+				local p = chest.body.CFrame.Position
+				if flat(p - at).Magnitude > 8 then
+					log(K, "to the boss's chest")
+					K.act.move({ move = { to = p, stop = 6 } })
+					K.act.look({ look = { at = p, pitch = -12, pace = 3 } })
+				else
+					log(K, "opens the chest")
+					K.act.stop()
+					D.openChest(chest, K.me)
+				end
+			else
+				log(K, "looks at the plate at the end")
+				K.act.stop()
+			end
+			return
+		end
+		local room = inst.rooms[inst.at]
+		if room.state ~= K.wasState or inst.at ~= K.wasAt then
+			K.wasState, K.wasAt = room.state, inst.at
+			log(K, string.format("hall %d of %d (%s%s): %s", inst.at, #inst.rooms, room.kind, if room.event then ", " .. room.event else "", tostring(room.state)))
+		end
+		local hum = K.me.Character:FindFirstChildOfClass("Humanoid")
+		if hum.Health > 0 and hum.Health < hum.MaxHealth * 0.4 and t > (K.drank or 0) then
+			K.drank = t + 6
+			log(K, "drinks")
+			K.press("X")
+		end
+		local foe = nil
+		for _, f in if room.state == "active" and not room.holdUntil then K.foes() else {} do
+			if not foe and f.far < 120 then
+				foe = f
+			end
+		end
+		if foe then
+			local reach = (if o.far then 20 else 5) + (foe.m.def and foe.m.def.size or 1)
+			K.act.look({ look = { at = foe.at, pitch = -12, pace = 4 } })
+			if foe.far > reach then
+				K.act.move({ move = { to = foe.at, stop = reach - 1.5 } })
+			else
+				K.act.stop()
+				if t > (K.swing or 0) then
+					K.beat = ((K.beat or 0) % 5) + 1
+					K.swing = t + (if K.beat == 5 then 0.9 else 0.4)
+					K.press(if K.beat == 5 then "right" else "click")
+				end
+				if t > (K.move or 6) then
+					K.move = t + 5
+					K.slot = ((K.slot or 0) % 4) + 1
+					K.press(({ "Q", "E", "R", "T" })[K.slot])
+				end
+			end
+		else
+			local to, stop = goal(K, D, inst, at)
+			-- (what the game itself points at in this hall: the pup's mound, a ring to stand in)
+			local way = room.state == "active" and D.wayMark and D.wayMark.of(D, inst, K.me, room)
+			if way then
+				to, stop = Vector3.new(way.at[1], way.at[2], way.at[3]), 3
+				log(K, "follows the mark: " .. tostring(way.word))
+			end
+			if flat(to - at).Magnitude > stop then
+				K.act.move({ move = { to = to, stop = stop } })
+				K.act.look({ look = { at = to, pitch = -10, pace = 3 } })
+			else
+				K.act.stop()
+			end
+			-- (stuck against something: a hop)
+			if K.last and flat(at - K.last).Magnitude < 0.05 and flat(to - at).Magnitude > stop + 1 then
+				K.stuck = (K.stuck or 0) + dt
+				if K.stuck > 0.7 then
+					K.stuck = 0
+					K.press("Space")
+				end
+			end
+		end
+		K.last = at
+	end
+end
+O.bot = bot
+
+local function street(K: any)
+	-- (as NEXT GOAL does it: out of the life's screen, put down in front of the nearest Gate)
+	K.h.call("hwWalk", { on = false })
+	K.h.wait(0.5)
+	local r = K.h.call("hwWalk", { on = true, to = "gate" })
+	print("  to the Gate:", r and r.ok, r and (r.toast or r.error))
+	K.h.wait(1)
+end
+
+-- the first Gate, all of it, from the street
+O.early_gate1 = {
+	seconds = 170, fps = 4, seed = 4, warm = 0.5,
+	hunter = { first = "Remy", class = "fighter", preset = "start", age = 12, tips = true },
+	place = { setup = street },
+	camera = { zoom = 14, pitch = -11 },
+	timeline = {},
+	step = bot({}),
+}
+-- somebody else's: a mage, a girl of thirteen
+O.early_mage = {
+	seconds = 170, fps = 4, seed = 9, warm = 0.5,
+	hunter = { first = "Isha", class = "mage", preset = "start", gender = "f", age = 13, tips = true },
+	place = { setup = street },
+	camera = { zoom = 14, pitch = -11 },
+	timeline = {},
+	step = bot({ far = true }),
+}
+-- the second and the third, once the first is behind them (counts: what the game goes by)
+for n = 2, 3 do
+	O["early_gate" .. n] = {
+		seconds = 170, fps = 4, seed = 10 + n, warm = 0.5,
+		hunter = { first = "Remy", class = if n == 2 then "assassin" else "ranger", preset = "start", age = 12, tips = true },
+		place = {
+			setup = function(K: any)
+				local HW = K.h.require(K.h.sharedRoot.Engine.HunterWorld)
+				local c = HW.state(K.life).counts
+				c.raids, c.won = n - 1, n - 1
+				K.life.flags["hw_e_win"] = true
+				street(K)
+			end,
+		},
+		camera = { zoom = 14, pitch = -11 },
+		timeline = {},
+		step = bot({ far = n == 3 }),
+	}
+end
+-- the exam for D-rank, from the letter's own card
+O.early_exam = {
+	seconds = 200, fps = 4, seed = 21, warm = 0.5,
+	hunter = { first = "Remy", class = "fighter", preset = "start", age = 13, tips = true },
+	place = {
+		setup = function(K: any)
+			local h, l, sim = K.h, K.life, K.S.sim
+			local HW = h.require(h.sharedRoot.Engine.HunterWorld)
+			local c = HW.state(l).counts
+			c.raids, c.won = 8, 8
+			for _, k in { "strength", "agility", "intelligence", "vitality" } do
+				l.stats[k] = math.max(l.stats[k] or 0, 40)
+			end
+			l.battle, l.pending, l.run, l.queue = nil, nil, nil, {}
+			local report, err = sim:forceEvent(l, "aw_reassess_D")
+			print("  the letter:", report ~= nil, err)
+			local r = h.call("choose", { index = 1 })
+			print("  the exam:", r and r.ok, r and r.error)
+			h.wait(1)
+		end,
+	},
+	camera = { zoom = 14, pitch = -11 },
+	timeline = {},
+	step = bot({ press = { "GO IN", "START" } }),
+}
+-- from the life's own screen: NEXT GOAL is pressed, and what comes of it
+O.early_walk = {
+	seconds = 40, fps = 4, seed = 4, warm = 0.5,
+	hunter = { first = "Remy", class = "fighter", preset = "start", age = 12, tips = true },
+	camera = { zoom = 14, pitch = -11 },
+	timeline = {},
+	step = function(K: any, t: number)
+		K.now = t
+		if t > 0.3 and not K.home then
+			K.home = true
+			K.h.vtask.spawn(function()
+				local r = K.h.call("hwWalk", { on = false })
+				print("  back to the life:", r and r.ok, r and r.error)
+			end)
+		end
+		if t > 3 and not K.asked and t > (K.tryAt or 0) then
+			K.tryAt = t + 1
+			local b = K.button("Clear your first Gate") or K.button("NEXT GOAL")
+			log(K, if b then "presses NEXT GOAL" else "finds no NEXT GOAL")
+			if b then
+				K.asked = true
+				K.tap(b)
+			end
+		end
+		-- (then it stands there and looks around: what is told, and what happens around it)
+		if K.asked and t > 12 and t < 12.3 then
+			K.act.look({ look = { yaw = 90, pace = 1 } })
+		end
+	end,
+}
+return O

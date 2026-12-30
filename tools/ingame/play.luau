@@ -22,7 +22,7 @@ local CF, V3, V2, Enum = roblox.CFrame, roblox.Vector3, roblox.Vector2, roblox.E
 local name, out, only = process.args[1], process.args[2], tonumber(process.args[3])
 assert(name, "which scene?")
 local scene: any = require("./scenes/" .. name)
-local FPS = tonumber(process.env.FPS) or 24 -- (FPS=1: a picture a second, ten times as quick, for a first look)
+local FPS = tonumber(process.env.FPS) or scene.fps or 24 -- (a long walk is looked at, not filmed: fps = 4. FPS=1: a picture a second, for a first look)
 Capture.FAR = scene.far or Capture.FAR -- (a wide land is seen further)
 Capture.FX_FAR = scene.farFx or Capture.FX_FAR -- (and what burns and smokes on a mountain)
 local seconds = only or scene.seconds or 15
@@ -371,6 +371,37 @@ function ACT.call(a)
 	a.call(K)
 end
 
+K.act = ACT
+-- a button on the screen by what it says (nil: none is there to be pressed)
+function K.button(text: string): any
+	local function seen(x: any): boolean
+		while x and not x:IsA("ScreenGui") do
+			if x:IsA("GuiObject") and not x.Visible then
+				return false
+			end
+			x = x.Parent
+		end
+		return x ~= nil and x.Enabled
+	end
+	for _, b in me:FindFirstChildOfClass("PlayerGui"):GetDescendants() do
+		if b:IsA("GuiButton") then
+			local says = b:IsA("TextButton") and b.Text or ""
+			for _, l in if string.find(says, text, 1, true) then {} else b:GetDescendants() do
+				says ..= if l:IsA("TextLabel") then "|" .. l.Text else ""
+			end
+			if string.find(says, text, 1, true) and seen(b) then
+				return b
+			end
+		end
+	end
+	return nil
+end
+function K.tap(b: any)
+	for _, ev in { "MouseButton1Down", "MouseButton1Up", "Activated", "MouseButton1Click" } do
+		pcall(h.fire, b, ev)
+	end
+end
+
 local function gauge(to: number)
 	pcall(function()
 		HL.power.reigns.forms.gauge(session, to)
@@ -660,7 +691,8 @@ World.Rig.run(h, function()
 	end)
 	h.wait(1)
 	-- (somebody who has played before: no first-time tips)
-	h.call("setSetting", { key = "tips", value = false })
+	if not who.tips then
+		h.call("setSetting", { key = "tips", value = false })
 	-- A CHILDHOOD MOMENT (scene.child = { age, id, again? }): at home, with that card up, which is walked
 	-- (client/Childhood). The film begins as the picture comes up; the hands go where the play wants them
 	if scene.child then
@@ -753,6 +785,11 @@ World.Rig.run(h, function()
 		if who.age then
 			life.age = who.age
 		end
+		-- (the body that stood there while its life was made: whole, as somebody who walks out of their door is)
+		pcall(function()
+			local hum = me.Character:FindFirstChildOfClass("Humanoid")
+			hum.Health = hum.MaxHealth
+		end)
 	end
 	if who.monarch then
 		h.admin({ op = "monarch", id = who.monarch, tier = who.tier or 3 })
