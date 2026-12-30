@@ -22,6 +22,7 @@ local CF, V3, V2, Enum = roblox.CFrame, roblox.Vector3, roblox.Vector2, roblox.E
 local name, out, only = process.args[1], process.args[2], tonumber(process.args[3])
 assert(name, "which scene?")
 local scene: any = require("./scenes/" .. name)
+fs.writeDir(out)
 local FPS = tonumber(process.env.FPS) or scene.fps or 24 -- (a long walk is looked at, not filmed: fps = 4. FPS=1: a picture a second, for a first look)
 Capture.FAR = scene.far or Capture.FAR -- (a wide land is seen further)
 Capture.FX_FAR = scene.farFx or Capture.FX_FAR -- (and what burns and smokes on a mountain)
@@ -711,7 +712,7 @@ World.Rig.run(h, function()
 		end
 		life.pending = c.id
 		World.live = true
-		h.pushLife()
+		h.vtask.spawn(h.pushLife) -- (it waits until the screen is still, and this one won't be)
 		local Childhood = h.require(C.Childhood)
 		local limit = World.now() + 40
 		while World.now() < limit and not (Childhood.now and (Childhood.now.people or c.again)) do

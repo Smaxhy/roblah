@@ -46,9 +46,12 @@ local function words(X: any, key: string, i: number?): string?
 	if type(w) == "table" then
 		w = w[i or 1]
 	end
-	return w and string.gsub(w, "{(%w+)}", function(k)
-		return X.names[k] or (if k == "hunter" then X.Data.HUNTERS[X.play.hunter].short else nil)
-	end)
+	-- (in a line of capitals the names are too)
+	local loud = w ~= nil and not string.find(string.gsub(w, "{%w+}", ""), "%l")
+	return w and (string.gsub(w, "{(%w+)}", function(k)
+		local name = X.names[k] or (if k == "hunter" then X.Data.HUNTERS[X.play.hunter].short else nil)
+		return if name and loud then string.upper(name) else name
+	end))
 end
 local function put(w: any, x: number, s: number, turn: number?, y: number?)
 	w.x, w.s, w.y, w.route = x, s, y, nil
@@ -475,7 +478,7 @@ function Plays.rescue(X: any, beast: any, helped: string?)
 		X.sleep(3)
 		-- 6. the shutter comes down between you
 		hunter:turn(0, L - 60)
-		X.shot({ from = { -3.4, L + 12, 4.2 }, at = { 0.4, L - 6, 4.4 }, seconds = 2, fov = 50 })
+		X.shot({ from = { -0.6, L + 9.6, 5 }, at = { 0.4, L - 6, 4.2 }, seconds = 2, fov = 54 })
 		local roll = X.place:FindFirstChild("ShutterRoll", true)
 		if roll then
 			local copy = roll:Clone()
@@ -605,9 +608,10 @@ function GAME.tag(X: any)
 		end
 		at = best or 1
 		pal:go({ route[at] }, function()
-			local d = X.far(pal.x, pal.s)
-			-- (tires a little as the chase goes on: it can always be won)
-			return (if d < 13 then 14.6 else 9) - min(4, (X.t - X.since) * 0.35)
+			local d, t = X.far(pal.x, pal.s), X.t - X.since
+			-- (off like a shot; then never quite as quick as you are, and tired in the end: it can always be won.
+			-- Far ahead they wait, and jump up and down)
+			return if t < 1.5 then 23 elseif d > 26 then 5 else max(9.5, 15.2 - t * 0.35)
 		end, flee)
 	end
 	local n = 0
@@ -627,7 +631,7 @@ function GAME.tag(X: any)
 				teased = X.t
 				pal:say(words(X, "tease", math.random(1, 3)), 1.6)
 			end
-			return X.far(pal.x, pal.s) < 4.4
+			return X.t - X.since > 1.5 and X.far(pal.x, pal.s) < 4.2
 		end, 25)
 		n += 1
 		X.sfx("confirm")
@@ -638,7 +642,7 @@ function GAME.tag(X: any)
 		X.sleep(if n == 3 then 1.2 else 0.55)
 		pal.pose = "ease"
 		if n < 3 then
-			X.since, teased = X.t - 3 * n, X.t
+			X.since, teased = X.t, X.t
 			flee()
 		end
 	end

@@ -220,7 +220,7 @@ local function play()
 	local Client = h.require(h.clientRoot.Childhood)
 	local Data = kid.plays
 	session.openingFinished = true
-	h.App.busy = nil
+	Client.STEP = 0.1 -- (ten pictures a second are enough for a test)
 	local life: any = nil
 	-- a life with that card up. again: somebody who has lived before
 	local function begin(id: string, again: boolean?)
@@ -234,7 +234,7 @@ local function play()
 		life.kid = { again = again }
 		life.pending = id
 		session.profile.Data.life = life
-		h.pushLife()
+		h.vtask.spawn(h.pushLife) -- (it waits until the screen is still, and this one won't be)
 	end
 	local function waitWalk(): any
 		h.waitFor(function()

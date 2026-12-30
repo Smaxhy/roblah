@@ -35,6 +35,7 @@ local Kit = require(UI:WaitForChild("Kit"))
 local Childhood = {}
 Childhood.now = nil :: any
 Childhood.reading = false -- (tests and tools: every one as its card)
+Childhood.STEP = 0 -- (tests: seconds between two pictures; 0 is every one)
 Childhood.WAIT = 9 -- seconds the street may take to arrive
 
 local V = Vector3.new
@@ -414,8 +415,10 @@ local function toolkit(X: any)
 		if who ~= "me" and who.name then
 			new("TextLabel", { Name = "Name", BackgroundTransparency = 1, Size = UDim2.fromOffset(0, 16), AutomaticSize = Enum.AutomaticSize.X, Text = who.name, FontFace = F.uiBold, TextSize = 13, TextColor3 = T.stroke, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 1, Parent = f })
 		end
-		local words = new("TextLabel", { Name = "Words", BackgroundTransparency = 1, Size = UDim2.fromOffset(0, 0), AutomaticSize = Enum.AutomaticSize.XY, TextWrapped = true, Text = text, FontFace = F.uiBold, TextSize = 17, TextColor3 = T.shade, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 2, Parent = f })
-		new("UISizeConstraint", { MaxSize = Vector2.new(wide - 28, 160), Parent = words })
+		-- (as wide as its words, or as wide as it may be and then on the next line. Counted, not left to
+		-- AutomaticSize: a label that sizes itself both ways runs on in one line)
+		local room, long = wide - 28, #text * 9.6
+		new("TextLabel", { Name = "Words", BackgroundTransparency = 1, Size = UDim2.fromOffset(if long < room then 0 else room, 0), AutomaticSize = if long < room then Enum.AutomaticSize.XY else Enum.AutomaticSize.Y, TextWrapped = long >= room, Text = text, FontFace = F.uiBold, TextSize = 17, TextColor3 = T.shade, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 2, Parent = f })
 		table.insert(X.talk, { who = who, frame = f, over = X.t + (seconds or clamp(1.1 + #text * 0.055, 1.8, 4.5)) })
 	end
 
@@ -914,10 +917,13 @@ function Childhood.play(ctx: any, layer: Instance, pending: any, call: any): any
 		hideLife(X)
 		toolkit(X)
 		X.sky(play.sky)
+		local since = 0
 		conn = RunService.Heartbeat:Connect(function(dt)
-			if X.over then
+			since += dt
+			if X.over or since < Childhood.STEP then
 				return
 			end
+			dt, since = since, 0
 			-- (the body is gone: the server has taken it back, or something else has. The card comes instead)
 			if Players.LocalPlayer.Character ~= ch then
 				X.over = true
