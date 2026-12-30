@@ -370,7 +370,9 @@ local rec: any = nil
 sim.choose = function(self: any, life: any, i: number, a: any)
 	local id = life.pending
 	local r, e = choose(self, life, i, a)
-	if r and rec and id then
+	-- (looking round a room in a card you play is an answer to the engine too, and the card is still there after it:
+	-- a card is counted once, when it's over)
+	if r and rec and id and life.pending ~= id then
 		local m = META[id]
 		if m then
 			table.insert(rec.loop, { id = id, loop = m.loop, age = life.age })

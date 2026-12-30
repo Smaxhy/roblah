@@ -6,7 +6,7 @@
 		K.ready(session) -> list, all      what is still missing before its quest starts
 		K.felled(player, session, m)       a boss fell while a crown's form was on: one wing is lit
 		K.film(player, session)            the first time, in a quiet place: the film plays first
-		K.begin / K.volley / K.stop        called by Forms
+		K.begin / K.step / K.volley / K.stop   called by Forms (step: a wing strikes with every blow, and they mend)
 	Its plays are P.R.arch: every blow goes through c.hit, so through Hunter/Scaling. client/ArchFx draws them.
 	On the character while it is on: ArchLit ("101000", in the order of ArchMonarch.KINDS). Always, for one who
 	could become it: ArchQuest (0..6, wings lit so far), and nothing once it is awake.
@@ -84,6 +84,10 @@ function Arch.install(P: any, H: any, L: any, T: any, F: any): any
 		return false
 	end
 
+	local function small(m: any): boolean
+		return T.small(m) and m.hum.Health > 0
+	end
+
 	-- ══ while it is on ══
 	local function word(on: any): string
 		local s = ""
@@ -146,6 +150,129 @@ function Arch.install(P: any, H: any, L: any, T: any, F: any): any
 		end
 		return true
 	end
+	-- EVERY BLOW IS A WING'S TOO: the hand strikes, and the next wing after it, right through whoever stands before
+	-- them. The last of a string goes all the way round
+	local function alive(player: any, session: any, on: any): (any, any)
+		local ch = on.ch
+		local h = ch and ch.Parent and ch:FindFirstChildOfClass("Humanoid")
+		local root = ch and ch:FindFirstChild("HumanoidRootPart")
+		if not h or not root or h.Health <= 0 or F.of(session) ~= on or player.Character ~= ch then
+			return nil, nil
+		end
+		return h, root
+	end
+	-- (what a plain blow of theirs is worth right now, with everything that is true for the moment)
+	local function blow(player: any, life: any): number
+		local w = H.walking[player]
+		return w and w.blowBase or H.unit(life)
+	end
+	local function cut(player: any, session: any, on: any, last: boolean)
+		local C = Data.CUT
+		local _, root = alive(player, session, on)
+		if not root then
+			return
+		end
+		on.cutN = (on.cutN or 0) + 1
+		local kind = KINDS[(on.cutN - 1) % #KINDS + 1]
+		local face = root.CFrame.LookVector
+		local dir = V(face.X, 0, face.Z)
+		dir = if dir.Magnitude > 0.05 then dir.Unit else V(0, 0, -1)
+		local a = P.aimedAt(player)
+		if a then
+			local to = V(a[1] - root.Position.X, 0, a[3] - root.Position.Z)
+			dir = if to.Magnitude > 1 then to.Unit else dir
+		end
+		local reach = if last then C.round else C.range
+		H.fx("reign", { ev = "form", how = "cut", player = player.UserId, at = T.v3t(root.Position), dir = { dir.X, 0, dir.Z }, kind = kind, k = on.cutN, radius = reach, last = last or nil, time = C.wait })
+		task.delay(C.wait, function()
+			local _, now = alive(player, session, on)
+			local life = L.lifeOf(session)
+			if not now or not life then
+				return
+			end
+			local at, n = now.Position, 0
+			for _, m in H.monstersIn(at, reach) do
+				local mp = H.monsterPos(m)
+				if mp and m.hum.Health > 0 and n < C.most then
+					local off = V(mp.X - at.X, 0, mp.Z - at.Z)
+					if last or off.Magnitude < 7 or off.Unit:Dot(dir) > C.wide then
+						n += 1
+						H.as(player, H.hurt, m, blow(player, life) * (if last then C.last else C.worth) * Data.wingOf(on.class), life, nil, true, Data.ELEMENT[kind])
+						if small(m) then
+							H.push(m, at, { knock = if last then 24 else 9 })
+						end
+					end
+				end
+			end
+		end)
+	end
+	-- (every step of the server: a blow begun, and once a second what comes back to them)
+	function K.step(player: any, session: any, on: any, w: any, now: number)
+		if w.blowId ~= on.cutId then
+			local first = on.cutId == nil and now - on.at < 0.3
+			on.cutId = w.blowId
+			if not first and not on.ending and now - on.at > Data.BURST then
+				cut(player, session, on, if w.blowEnd then true else false) -- ("light" or "heavy": the last of a string)
+			end
+		end
+		if now >= (on.mendAt or 0) then
+			on.mendAt = now + 1
+			local h = alive(player, session, on)
+			if h then
+				h.Health = math.min(h.MaxHealth, h.Health + h.MaxHealth * Data.STAND.mend)
+			end
+		end
+	end
+	-- WHAT GETS THROUGH TO THEM, and the bud (the ring against another Hunter has its own rules: Forms.DUEL)
+	local function onOf(player: any): (any, any)
+		local session = L.sessions[player]
+		local on = session and F.of(session)
+		return if on and on.lit and not on.duel then on else nil, session
+	end
+	local Tr = F.traits -- (server/HunterLive/Traits: asked by every blow a Hunter takes)
+	local struck0, lethal0 = Tr and Tr.struck, Tr and Tr.lethal
+	if struck0 then
+		function Tr.struck(player: any, life: any, m: any, amount: number): number
+			local on = onOf(player)
+			return struck0(player, life, m, if on then amount * Data.STAND.through else amount)
+		end
+		function Tr.lethal(player: any, life: any, h: any): boolean
+			if lethal0(player, life, h) then
+				return true
+			end
+			local on, session = onOf(player)
+			local root = on and on.ch and on.ch:FindFirstChild("HumanoidRootPart")
+			if not on or on.bud or not root then
+				return false
+			end
+			local B = Data.STAND.bud
+			on.bud = true
+			local w = H.walking[player]
+			if w then
+				w.invulnUntil = math.max(w.invulnUntil or 0, os.clock() + B.safe)
+			end
+			h.Health = math.max(h.Health, h.MaxHealth * B.up)
+			H.fx("reign", { ev = "form", how = "bud", player = player.UserId, at = T.v3t(root.Position), radius = B.radius, time = B.at })
+			task.delay(B.at, function()
+				local _, r2 = alive(player, session, on)
+				local now = L.lifeOf(session)
+				if not r2 or not now then
+					return
+				end
+				for _, m in H.monstersIn(r2.Position, B.radius) do
+					if m.hum.Health > 0 then
+						H.as(player, H.hurt, m, blow(player, now) * B.worth, now, nil, true, "mana")
+						if small(m) then
+							H.push(m, r2.Position, { knock = 60, launch = true })
+							H.stun(m, 1)
+						end
+					end
+				end
+			end)
+			return true
+		end
+	end
+
 	-- the end of a string: a feather of every lit wing (two at least) goes after whoever is near
 	function K.volley(player: any, session: any, on: any)
 		local now = os.clock()
@@ -188,7 +315,7 @@ function Arch.install(P: any, H: any, L: any, T: any, F: any): any
 			end
 			for _, x in whom do
 				if not x.m.removed and x.m.hum.Health > 0 then
-					H.as(player, H.hurt, x.m, H.unit(life) * Data.VOLLEY.worth, life, nil, true, Data.ELEMENT[x.kind])
+					H.as(player, H.hurt, x.m, blow(player, life) * Data.VOLLEY.worth * Data.wingOf(on.class), life, nil, true, Data.ELEMENT[x.kind])
 				end
 			end
 		end)
@@ -219,9 +346,6 @@ function Arch.install(P: any, H: any, L: any, T: any, F: any): any
 	local function flatTo(a: Vector3, b: Vector3): (Vector3, number)
 		local off = V(b.X - a.X, 0, b.Z - a.Z)
 		return if off.Magnitude > 0.5 then off.Unit else V(0, 0, -1), off.Magnitude
-	end
-	local function small(m: any): boolean
-		return T.small(m) and m.hum.Health > 0
 	end
 	-- (each of yours under it, and the party's own Hunters)
 	local function mend(c: any, at: Vector3, radius: number, share: number)

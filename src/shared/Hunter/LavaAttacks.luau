@@ -117,6 +117,9 @@ A("kk_thrum", "fan", "Half the House", "cone", { len = 58, angle = 130 }, 1.95, 
 
 -- ── Old Bellows (server/HunterLive/IslandBellows) ──
 A("kk_bellows", "fist", "Headland", "circle", { r = 19 }, 2.0, C.crust, C.lava, { follow = 0.3, range = 200, mult = 1.8, status = "stun", look = "fist", held = true })
+A("kk_bellows", "left", "Headland", "circle", { r = 19 }, 2.0, C.crust, C.lava, { follow = 0.3, range = 200, mult = 1.8, status = "stun", look = "fist", held = true })
+A("kk_bellows", "weight", "The Whole Mountain", "circle", { r = 31 }, 2.9, C.red, C.hot, { range = 200, mult = 2.2, status = "stun", look = "fist", held = true })
+A("kk_bellows", "lean", "He Leans In", "circle", { r = 11 }, 2.0, C.red, C.lava, { range = 200, mult = 1.4, status = "stun", look = "fist", held = true })
 A("kk_bellows", "fists", "Both Headlands", "circle", { r = 16 }, 2.0, C.crust, C.lava, { range = 200, mult = 1.7, status = "stun", look = "fist", held = true })
 A("kk_bellows", "sweep", "Clear the Table", "ring", { inner = 46, r = 114 }, 2.3, C.red, C.crust, { mult = 1.7, status = "stun", look = "quake", held = true })
 A("kk_bellows", "breath", "The Whole Breath", "cone", { len = 118, angle = 46 }, 2.6, C.lava, C.hot, { hits = 3, gap = 0.5, mult = 0.9, status = "burn", look = "torch", held = true })

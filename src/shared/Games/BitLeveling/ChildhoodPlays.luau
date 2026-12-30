@@ -86,17 +86,21 @@ P.street = {
 		sky = "morning",
 		says = "{pal} says the floor is lava. {pal} is never wrong about this.",
 		street = {
-			seed = 29, length = 100, looks = { "brick", "shops", "apartment" }, heights = { 20, 34 }, lamps = { 40, 84 },
+			seed = 29, length = 140, looks = { "brick", "shops", "apartment" }, heights = { 20, 34 }, lamps = { 40, 84, 124 },
 			things = {
-				{ "door", x = -1, s = 12, color = { 200, 120, 50 } }, { "tree", x = -18, s = 32, k = 1.3 }, { "tree", x = 18, s = 60, k = 1.4 }, { "planter", x = -19, s = 58 }, { "flags", s = 34, y = 15 }, { "flags", s = 78, y = 15 },
-				{ "steps", list = { { -3, 24, 2.2, 7, 6 }, { 3, 34, 2.6, 7, 6 }, { -3, 44, 3.2, 7, 6 }, { 4, 54, 3.8, 7, 6 }, { -3, 64.5, 3.2, 7, 6 }, { 2, 75, 2.6, 7, 6 }, { 0, 88, 2.2, 13, 7 } } },
-				{ "car", x = 9.4, s = 16, yaw = 180, style = "sedan", color = { 90, 140, 190 } }, { "bench", x = 19, s = 84 },
+				{ "door", x = -1, s = 12, color = { 200, 120, 50 } }, { "tree", x = -18, s = 32, k = 1.3 }, { "tree", x = 18, s = 60, k = 1.4 }, { "planter", x = -19, s = 58 }, { "tree", x = -18, s = 96, k = 1.2 }, { "flags", s = 34, y = 15 }, { "flags", s = 78, y = 15 }, { "flags", s = 118, y = 15 },
+				-- (the last two: where {pal} stops, and the last rock)
+				{ "steps", list = {
+					{ -3, 24, 2.2, 7, 6 }, { 3, 34, 2.6, 7, 6 }, { -3, 44, 3.2, 7, 6 }, { 4, 54, 3.8, 7, 6 }, { -2, 64, 3.2, 6, 6 }, { -7, 73.5, 2.6, 6, 6 }, { 0, 82, 3.2, 6, 6 },
+					{ 6, 91, 3.8, 6, 6 }, { -3, 101, 3.2, 7, 6 }, { 2, 112, 2.6, 7, 6 }, { 0, 125, 2.2, 13, 7 },
+				} },
+				{ "car", x = 9.4, s = 16, yaw = 180, style = "sedan", color = { 90, 140, 190 } }, { "bench", x = 19, s = 122 },
 			},
 		},
 		start = { -3, 12 },
 		people = { a = { role = "pal" }, b = { role = "kin", name = "Mom", look = { preset = "office", figure = "feminine", beard = "none", headwear = "none", extra = "none", marks = "none" }, slow = true } },
-		spots = { a = { -3, 64.5, 3.2 }, b = { 0, 88, 2.2 }, first = { -3, 24, 2.2 } },
-		marks = { a = { -3, 64.5, 6, 4 }, b = { 0, 88, 8 } },
+		spots = { a = { -3, 101, 3.2 }, b = { 0, 125, 2.2 }, first = { -3, 24, 2.2 } },
+		marks = { a = { -3, 101, 6, 4 }, b = { 0, 125, 8 } },
 		ends = { { "a" }, {} },
 		hops = {},
 		words = {
@@ -186,7 +190,7 @@ P.siren = {
 		id = "ch_siren_2",
 		sky = "rain", siren = "storm",
 		street = {
-			seed = 23, length = 230, looks = { "brick", "apartment", "brick", "shops" }, heights = { 26, 42 }, side = { s = 146, w = 30, x = -1 },
+			seed = 23, wet = true, length = 230, looks = { "brick", "apartment", "brick", "shops" }, heights = { 26, 42 }, side = { s = 146, w = 30, x = -1 },
 			things = {
 				{ "stop", x = 17.6, s = 24 }, { "tree", x = -18, s = 12 }, { "tree", x = -18, s = 44 }, { "tree", x = 18, s = 50 }, { "vending", x = -21, s = 26 },
 				{ "puddle", x = -4, s = 14, w = 9 }, { "puddle", x = 6, s = 36, w = 12 }, { "puddle", x = -7, s = 58, w = 10 }, { "puddle", x = 3, s = 128, w = 13 }, { "puddle", x = -5, s = 186, w = 11 },
@@ -417,7 +421,7 @@ P.race = {
 		sky = "rain",
 		says = "The last day of school. It's raining. {rival} wants to be the one who rings the bell.",
 		street = {
-			seed = 97, length = 232, looks = { "apartment", "brick", "shops", "brick" }, heights = { 24, 38 },
+			seed = 97, wet = true, length = 232, looks = { "apartment", "brick", "shops", "brick" }, heights = { 24, 38 },
 			things = {
 				{ "tree", x = -18, s = 16, k = 1.4 }, { "tree", x = 18, s = 30, k = 1.3 }, { "stop", x = 17.6, s = 66 }, { "bench", x = -19, s = 58 }, { "planter", x = -18, s = 90 },
 				{ "puddle", x = 5, s = 22, w = 11 }, { "puddle", x = -6, s = 64, w = 12 }, { "puddle", x = 4, s = 98, w = 13 }, { "puddle", x = -5, s = 142, w = 10 }, { "puddle", x = -5, s = 184, w = 12 }, { "puddle", x = 7, s = 206, w = 9 },
@@ -461,6 +465,7 @@ P.byId = {} :: { [string]: any }
 for _, moment in { "street", "siren", "race" } do
 	for v, play in P[moment] or {} do
 		play.moment, play.v = moment, v
+		play.street.dark = play.sky ~= "morning" -- (the lamps over the doors are on: server/HunterLive/ChildhoodPlace)
 		P.byId[play.id] = play
 	end
 end

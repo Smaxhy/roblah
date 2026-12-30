@@ -58,6 +58,9 @@ local MOVES: { [string]: any } = {
 	whirl = { { P.right, P.acrossLeft }, { P.high, P.smash } },
 	geysers = { hold = P.plant },
 }
+-- every one of them: down on itself, then through the street; the foot comes down
+MOVES.rush = { { P.fold, P.thrust }, { P.high, P.smash } }
+MOVES.stamp = { { P.high, P.smash }, { P.call, P.plant } }
 -- the great ones: folded into itself and off the ground, then all of it let go
 for _, k in { "lastbell", "shatter", "harvest", "flood" } do
 	MOVES[k] = { { P.fold, P.burst }, tall = 9 }

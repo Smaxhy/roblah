@@ -66,6 +66,20 @@ do
 		end
 	end
 	check(#lost == 0 and #Items.LIST == #LIST, "a weapon and a thing for home off each of them", table.concat(lost, ", "))
+	local bare = {}
+	for _, w in LIST do
+		for _, set in { w.see, GA.Tales[w.id] } do
+			for _, line in set do
+				if type(line) == "string" then
+					local said = GA.fill(line, { id = w.id, took = { k = "ribbon" } })
+					if string.find(said, "^the ribbon") or string.find(said, "[%.!%?] the ribbon") or string.find(said, "^your friend") or string.find(said, "[%.!%?] your friend") then
+						table.insert(bare, w.id .. ": " .. string.sub(said, 1, 40))
+					end
+				end
+			end
+		end
+	end
+	check(#bare == 0, "whatever it took has a capital at the start of a sentence", table.concat(bare, " / "))
 	-- dealt
 	local n, count = 0, {}
 	for i = 1, 600 do
@@ -247,9 +261,19 @@ for step, stage in STAGES do
 			ga.from = -1e6
 			to(G.TUNE[stage].floor)
 		end
+		local filmed = false
 		for _ = 1, 60 do
 			if inst.ga ~= ga then
 				break
+			end
+			-- (it stands still for its own film: it doesn't walk on to where it was going)
+			local r = ga.m.model.PrimaryPart
+			if ga.step == "gone" and r and not filmed then
+				filmed = true
+				local goal = ga.m.hum:GetAttribute("Goal")
+				if not r.Anchored or (goal and (goal - r.Position).Magnitude > 1) then
+					table.insert(bad, w.id .. " walks out of its film")
+				end
 			end
 			skip(inst, room)
 			env.tick(0.2)

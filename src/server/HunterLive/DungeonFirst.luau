@@ -14,7 +14,8 @@
 
 		First.is(HW, life, rank, kind) -> is this one it?
 		First.no(HW, life, rank)       1 or 2: their first or second Gate; nil: they have seen it all
-		First.has(inst, idea)          is that idea in this Gate? (inst.fresh is First.no's number)
+		First.nth(HW, life, rank)      1, 2 or 3; nil after (First.LATER goes by it)
+		First.has(inst, idea)          is that idea in this Gate? (inst.fresh is First.no's number, inst.nth First.nth's)
 		First.mark(HW, life, rank, ch) the same number on their body, for the screen ("NewHunter"): what it leaves out
 		First.HALLS, .LAYOUT, .GOAL, .PHASES, .BOSS_HP (times TWIST.hp)
 		                               (at 0.7 nearly everything fell to its first blow: eight of them in five seconds, and
@@ -51,7 +52,18 @@ function First.no(HW: any, life: any, rank: number): number?
 	local n = 1 + (if type(counts) == "table" then tonumber(counts.raids) or 0 else 0)
 	return if n < 3 then n else nil
 end
+-- (what is only there to be found, coins and somebody at rest in a won hall, waits until the fights are known: in the
+-- second Gate a machine of cans came up in the middle of a new move and the first three powers)
+First.LATER = { coins = 4, friend = 4 }
+function First.nth(HW: any, life: any, rank: number): number?
+	local counts = life and rank == 1 and HW.state(life).counts
+	local n = 1 + (if type(counts) == "table" then tonumber(counts.raids) or 0 else 0)
+	return if life and rank == 1 and n < 4 then n else nil
+end
 function First.has(inst: any, idea: string): boolean
+	if First.LATER[idea] then
+		return inst.nth == nil or inst.nth >= First.LATER[idea]
+	end
 	return inst.fresh == nil or inst.fresh >= (First.FROM[idea] or 1)
 end
 function First.mark(HW: any, life: any, rank: number, ch: any)
