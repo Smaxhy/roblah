@@ -61,7 +61,7 @@ E.list = {
 	ga_d = { len = 3.15 },
 	ga_c = { len = 3.40 },
 	ga_b = { len = 6.20 },
-	ga_take = { len = 4.30 },
+	ga_take = { len = 5.30 },
 	ga_end = { len = 4.50 },
 }
 E.MOST = 7 -- (none is longer than this on screen. They are played at their own speed: hurried, they looked it)
