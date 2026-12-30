@@ -222,6 +222,15 @@ function States.play(h, id: string, age: number, presses: { string }?, before: (
 		h.wait(0.6)
 	end
 end
+-- THE ONE THAT GOT AWAY (Games/BitLeveling/GotAway): its card at C, or the one at its den's door
+function States.gotAway(h, which: string, id: string, age: number)
+	States.play(h, "ga_" .. which .. "_" .. id, age, nil, function(life)
+		local GA = h.S.sim.pack.gotAway
+		life.flags.licensed, life.flags.awakened, life.flags.class_fighter, life.form = true, true, true, if which == "c" then "hunter_c" else "hunter_b"
+		life.ga = { id = id, met = if which == "c" then 2 else 3, next = 0, how = "dodge", took = { k = "ribbon" }, c = if which == "c" then nil else "run" }
+		GA.person(h.S.sim, life)
+	end)
+end
 -- A STORY THAT STARTS IN THE STREET (Games/BitLeveling/StreetTales): the walk with its HUD, and the
 -- card of somebody you walked up to over it. (Here nobody runs client/HunterLive's start, so its two
 -- hooks are stood in for: tests/abilities_check has the real ones.) h.street = what they were told.
@@ -2168,6 +2177,41 @@ local STATES = {
 		after = States.playOff,
 		run = function(h)
 			States.play(h, "tl_drill_1", 16, { "Ona" })
+		end,
+	},
+	{
+		name = "gotaway-card",
+		note = "The one that got away has somebody of yours: go now, ask for help, or give it what it wants.",
+		pack = "BitLeveling",
+		run = function(h)
+			States.gotAway(h, "c", "latchkey", 19)
+		end,
+	},
+	{
+		name = "gotaway-den",
+		note = "The way to its den.",
+		pack = "BitLeveling",
+		run = function(h)
+			States.gotAway(h, "den", "thankyou", 24)
+		end,
+	},
+	{
+		name = "gotaway-end",
+		note = "It is down: the three ends of it, in its den.",
+		pack = "BitLeveling",
+		after = function(h)
+			h.ui("TalkBox").close()
+		end,
+		run = function(h)
+			States.playOff(h)
+			h.closeSheets()
+			local row = h.S.sim.pack.gotAway.byId.thankyou
+			h.ui("TalkBox").show(States.overlay(h), h.call, function() end, { key = "ga:1", name = row.name, title = "The end of it", text = row.see.down, choices = {
+				{ i = 1, label = "Finish it", hint = "It never comes back. Neither does anything like it." },
+				{ i = 2, label = "Let it go", hint = "It leaves this city for good." },
+				{ i = 3, label = row.third.text, go = true },
+			} })
+			h.wait(0.6)
 		end,
 	},
 	{

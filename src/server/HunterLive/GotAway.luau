@@ -28,7 +28,7 @@ GotAway.TUNE = {
 	c = { hp = 35000, dmg = 52, floor = 0.4, rest = 1.1, secs = 150, least = 8, wind = 1, film = 3.85, take = 3.6 },
 	b = { hp = 330000, dmg = 85, floor = 0, rest = 1.25, wind = 1, film = 6.65, take = 0 },
 	-- (and what a difficulty makes of them)
-	level = { Easy = { hp = 0.72, dmg = 0.7 }, Medium = { hp = 1, dmg = 1 }, Hard = { hp = 1.25, dmg = 1.25 }, Extreme = { hp = 1.55, dmg = 1.6 } },
+	level = { Easy = { hp = 0.72, dmg = 0.7 }, Medium = { hp = 1, dmg = 1 }, Hard = { hp = 1.25, dmg = 1.25 }, Extreme = { hp = 1.5, dmg = 1.45 } },
 	calm = 1.4, -- (after the boss's fall, before anything comes)
 	hush = 1.7, -- (its first words, before you see it)
 	near = 15, -- studs: how close it stands between two moves

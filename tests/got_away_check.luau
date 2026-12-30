@@ -333,7 +333,7 @@ do
 			local rel = inst.testRel
 			local run = inst.gaRun
 			local bond = rel.bond
-			assert(run and inst.ga, "it isn't at the last door")
+			assert(run and inst.ga and #inst.rooms == 3, "it isn't at the last door of three")
 			local allies = #(inst.allies or {})
 			local stands = run.person ~= nil
 			local ga = inst.ga
@@ -421,6 +421,15 @@ do
 			local want = GA.weaponId(GA.tale(life).weapon.id)
 			assert(keep.met == 4 and keep.fin == fin, "the life keeps " .. tostring(keep.met) .. " " .. tostring(keep.fin))
 			assert(life.gear.weapon == want or table.find(life.stash or {}, want) or keep.owed == want, "no weapon (" .. stash .. ")")
+			-- (and one for the hand of a fighter, who can do nothing much with a hammer or a staff)
+			local Weapons = R.L.require(env.shared.Hunter.Weapons)
+			local fits = false
+			for _, g in life.stash or {} do
+				local base = Weapons.parse(g)
+				local w = base and Weapons.byId[base]
+				fits = fits or (w ~= nil and w.class == "fighter" and w.grade == 4)
+			end
+			assert(fits, "nothing for their own class")
 			assert(life.estate and life.estate.trophies["ga_" .. id], "nothing for home")
 			assert(life.flags["title_ga_" .. fin], "no title")
 			assert(GA.card(sim, life) == nil and GA.due(life, 99, 4, true) == nil, "it comes again")
