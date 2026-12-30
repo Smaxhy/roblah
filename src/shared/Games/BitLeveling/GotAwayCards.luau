@@ -47,7 +47,7 @@ for _, w in Who.LIST do
 	local t, place = Tales[w.id], Cards.PLACE[w.id]
 	local function go(label: string, hint: string, story: string, rank: number, monster: any): (any, any)
 		return { label, false, hint }, {
-			go = true, halls = if rank == 3 then { "halls_c", "halls_c" } else { "halls_b" }, battle = FOE[rank], stageName = "What lives round here", clash = monster(rank), story = story,
+			go = true, say = true, halls = if rank == 3 then { "halls_c", "halls_c" } else { "halls_b" }, battle = FOE[rank], stageName = "What lives round here", clash = monster(rank), story = story,
 			win = { log = "You got to the end of it.", setFlags = { "ga_" .. (if rank == 3 then "c" else "b") .. "_won" } },
 			lose = { log = if rank == 3 then w.name .. " was too much for you today." else w.name .. " let you go. It wants you to come back.", setFlags = { "ga_" .. (if rank == 3 then "c" else "b") .. "_lost" } },
 			fled = { log = "You turned round and ran, and nothing ran after you.", setFlags = { "ga_" .. (if rank == 3 then "c" else "b") .. "_lost" } },
@@ -58,15 +58,15 @@ for _, w in Who.LIST do
 			return C.monster(rank, 0.85)
 		end
 		local rows, extra = {}, {}
-		rows[1], extra[1] = go("Go after it now, alone", "{gaWho} is at the end. Be quick: too late is too late.", "ga_run_" .. w.id, 3, monster)
-		rows[2], extra[2] = go("Get help first", "Two who met it come with you. It has a longer start, but nobody is left behind.", "ga_team_" .. w.id, 3, monster)
+		rows[1], extra[1] = go("Go after it now, alone", "You have more time. Too late, or beaten, and {gaWho} is lost.", "ga_run_" .. w.id, 3, monster)
+		rows[2], extra[2] = go("Get help first", "Two come with you, and you have less time. If you fall, they bring {gaWho} home.", "ga_team_" .. w.id, 3, monster)
 		rows[3], extra[3] = go(t.give[1], mine(t.give[2]), "ga_trade_" .. w.id, 3, monster)
 		local a = K.card("ga_c_" .. w.id, place.art, mine(t.title), mine(t.text), rows, { choice = extra })
 		a.special, a.once = "turn", false
 		local den, fight = go("Go in", "Its den, B-rank. Everything it ever took is in there.", "ga_den_" .. w.id, 4, monster)
 		local b = K.card("ga_den_" .. w.id, place.door, mine(t.den[1]), mine(t.den[2]), {
 			den, { "Not today", { log = "You let it wait. It's good at that." }, "It will still be there next year." },
-		}, { choice = { [1] = fight } })
+		}, { choice = { [1] = fight, [2] = { say = true } } })
 		b.special, b.once = "story", false
 		return { a, b }
 	end

@@ -709,6 +709,9 @@ local function choiceButton(ctx, parent: Instance, choice, order: number)
 		Parent = btn,
 	}, { Kit.list(if hunter then 5 else 3) })
 	Kit.text({ Name = "Label", Text = Format.escape(choice.label), FontFace = F.uiBold, TextSize = 14, LineHeight = 1.15, TextColor3 = C.ink, TextTransparency = fade, LayoutOrder = 1, ZIndex = 3, Parent = mid })
+	if choice.say then
+		Kit.text({ Name = "Say", Text = Format.escape(choice.say), FontFace = F.uiMedium, TextSize = 13, LineHeight = 1.1, TextColor3 = C.inkSub, TextTransparency = fade, LayoutOrder = 2, ZIndex = 3, Parent = mid })
+	end
 	-- what kind of thing this is, in three words (a way into a Gate: GO IN, what's in there, how
 	-- many rooms; it's walked into and fought for real)
 	if clash then

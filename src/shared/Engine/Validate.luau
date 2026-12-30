@@ -26,7 +26,7 @@ local EVENT_KEYS = { id = 1, title = 1, text = 1, weight = 1, once = 1, cooldown
 -- (v0.14) an event's cutscene: client/UI/Stage.luau
 local SCENE_KEYS = { set = 1, time = 1, title = 1, kicker = 1, line = 1, voice = 1, reply = 1, color = 1, stand = 1, other = 1 }
 local SCENE_SETS = { street = 1, alley = 1, facility = 1, rooftop = 1, room = 1, nest = 1, underpass = 1, hall = 1, lake = 1, stairs = 1, gym = 1 }
-local CHOICE_KEYS = { label = 1, hint = 1, requires = 1, result = 1, clash = 1, win = 1, lose = 1, battle = 1, fled = 1, hw = 1, hwRewrite = 1, halls = 1, stageName = 1, go = 1, story = 1, spar = 1, hide = 1,
+local CHOICE_KEYS = { label = 1, hint = 1, say = 1, requires = 1, result = 1, clash = 1, win = 1, lose = 1, battle = 1, fled = 1, hw = 1, hwRewrite = 1, halls = 1, stageName = 1, go = 1, story = 1, spar = 1, hide = 1,
 	-- a boss fight with someone at your side who isn't in your party (the one who asked you along:
 	-- pack.allyOf turns the word into a person; Engine/Party.allies)
 	with = 1,
