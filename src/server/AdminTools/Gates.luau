@@ -328,6 +328,37 @@ function Gates.new(env: any): any
 		return nil, "Inside: " .. tostring(said)
 	end
 
+	-- the Gate that opens a move (HunterLive/DungeonLesson): that slot and those after it shut again on the target's
+	-- record, their Gates counted down to just before it, and straight inside an E-rank Gate
+	function ops.moveGate(who: any, a: any): (string?, string?)
+		local Abilities, Progression = env.mod("Abilities"), env.mod("Progression")
+		local slot = tostring(a.slot)
+		local n = Abilities and Abilities.slotGate and Abilities.slotGate[slot]
+		if not (S.HunterLive and n and Progression) then
+			return "Pick E, R, T or G."
+		end
+		local life, data = who.data.life, who.data
+		leaveOld(who.target)
+		local st = Progression.clean(data.hlProg)
+		-- (a level of its own opens them too: down to where a new Hunter is by then)
+		st.xp = math.min(st.xp or 0, Progression.totalFor(({ E = 1, R = 4, T = 8, G = 12 })[slot]))
+		st.open = {}
+		for _, s in Abilities.LESSONS do
+			if s == slot then
+				break
+			end
+			st.open[s] = true
+		end
+		st.stats.gates = n - 1
+		data.hlProg = st
+		local gw = life.gw
+		if type(gw) == "table" then
+			gw.counts = gw.counts or {}
+			gw.counts.raids, gw.lv0, gw.op0, gw.slotHall = n - 1, 1, {}, nil
+		end
+		return ops.gateIn(who, { rank = 1, kind = "raid", layout = a.layout or "linear", goal = if n > 1 then "clear" else nil, dungeon = a.dungeon })
+	end
+
 	-- a class trial: the class, one step under the trial's upgrade, the sky charted, the sealed Gate
 	function ops.trial(who: any, a: any): (string?, string?)
 		local n = math.clamp(math.floor(tonumber(a.tier) or 1), 1, 3)

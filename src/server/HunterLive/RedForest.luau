@@ -970,7 +970,7 @@ function Red.install(C: any): any
 			task.delay(2.5, function()
 				for player, life in inst.lifeRefs or {} do
 					if not inst.done and inst.players[player] == "in" and life.flags and not life.flags.redforest then
-						L.event:FireClient(player, { redGate = { title = "RED GATE", rules = if F.ease().mend then { Red.RULES[1], Red.RULES[2], Red.MENDS } else Red.RULES } })
+						L.event:FireClient(player, { redGate = { title = "RED GATE", rules = { "Killing both bosses pays the Red Hoard.", if F.ease().mend then Red.MENDS else Red.RULES[3] } } })
 					end
 				end
 			end)

@@ -103,7 +103,13 @@ end
 function ShiftLock.step(dt: number, camera: Camera?, character: Model?, blocked: boolean?, hasTarget: boolean?): number
 	st.walking = true
 	-- (not over a scene's picture: it stood in the middle of the last blow)
-	local show = st.enabled and blocked ~= true
+	-- (nor over what a Gate gave you, or the plate while you're down: opts.away)
+	local away = blocked == true
+	if not away and st.button and opts.away then
+		local ok, yes = pcall(opts.away)
+		away = ok and yes == true
+	end
+	local show = st.enabled and not away
 	if st.button and st.button.Visible ~= show then
 		st.button.Visible = show
 	end

@@ -592,6 +592,12 @@ function Opening.install(pack: any): any
 				g.action = "nextGate" -- (straight to a Gate you can go into: App, server hwWalk)
 				return g
 			end
+			-- (a move the very next Gate opens: Hunter/Abilities.slotGate, server/Opening extraOf)
+			if type(extra) == "table" and type(extra.slot) == "string" then
+				local g = goal("slot", string.format("Open your %s move", extra.slot), "Your next Gate opens it, with something to try it on. Tap here to go to one.")
+				g.action, g.reward = "nextGate", extra.slot .. " move"
+				return g
+			end
 			for tier = 3, 1, -1 do
 				if f["up_ready_" .. tier] then
 					return goal("upgrade", "Take your class UPGRADE trial", "Your constellation is full. Enter City and open Class.")

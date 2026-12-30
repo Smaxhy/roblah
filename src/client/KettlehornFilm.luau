@@ -1078,6 +1078,17 @@ function Film.sleeps(P: any, S: any, d: any, api: any): boolean
 	end
 	local K, on, him = C.K, C.on, C.him
 	local CUT1, CUT2 = 2.4, 4.9
+	-- (the lake may still stand at the rim, where he was fought: down here it has gone)
+	local okL, World = pcall(function()
+		return require(script.Parent:WaitForChild("LavaWorld")) :: any
+	end)
+	if okL and World.quiet then
+		World.quiet(true)
+		P.cleanup = P.cleanup or {}
+		table.insert(P.cleanup, function()
+			World.quiet(false)
+		end)
+	end
 	-- two spoons and a stone
 	local GIRL = on(-6, 0, -108)
 	local ground = flat(GIRL, C.seat)

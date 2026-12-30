@@ -173,6 +173,9 @@ local function showCard(title: string, lines: { string }, color: Color3, seconds
 			button("Yes", tostring(buttons.yes), "primary", 2, buttons.onYes)
 		end
 	end
+	-- (a tall phone: under your bars and the Gate's plate, whose clock is what it talks about)
+	local view = st.gui.AbsoluteSize
+	card.Position = if view.X > 0 and view.X < 700 then UDim2.new(0.5, 0, 0, math.max(188, view.Y * 0.2)) else UDim2.new(0.5, 0, 0.16, 0)
 	card.Visible = not aside(buttons ~= nil)
 	st.answered = nil
 	task.spawn(function()
