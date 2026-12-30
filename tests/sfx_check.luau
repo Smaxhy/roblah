@@ -813,6 +813,43 @@ do
 		end
 		check(#badT == 0, string.format("every dungeon theme (%d) has its own beds and drifting one-shots, from the bank", #Types.list) .. (if #badT > 0 then " (not: " .. table.concat(badT, ", ", 1, math.min(#badT, 6)) .. ")" else ""))
 		check(nsets >= 20, string.format("and they sound like %d different places", nsets))
+		-- a story card's picture: every one the stories use is a place you hear, quietly
+		local arts, narts, badC = {}, 0, {}
+		local files = {}
+		local function look(dir: string)
+			for _, f in fs.readDir(dir) do
+				if fs.isDir(dir .. "/" .. f) then
+					look(dir .. "/" .. f)
+				elseif string.sub(f, -5) == ".luau" then
+					table.insert(files, dir .. "/" .. f)
+				end
+			end
+		end
+		look("src/shared/Games/BitLeveling")
+		for _, f in files do
+			do
+				for art in string.gmatch(fs.readFile(f), '%f[%a]art = "([%w_]+)"') do
+					if not arts[art] then
+						arts[art] = true
+						narts += 1
+						local list = AmbientSfx.cardBeds(art, "A rainy night.")
+						local loud = 0
+						for _, b in list do
+							loud = math.max(loud, b[2])
+							if not (WorldSfx.SOUNDS[b[1]] and WorldSfx.SOUNDS[b[1]].bed) then
+								table.insert(badC, art .. ":" .. b[1])
+							end
+						end
+						if #list == 0 or #list > AmbientSfx.MAX_BEDS or loud > 0.4 then
+							table.insert(badC, art)
+						end
+					end
+				end
+			end
+		end
+		check(narts >= 40 and #badC == 0, string.format("every picture on a story card (%d) is a place you hear, turned low", narts) .. (if #badC > 0 then " (not: " .. table.concat(badC, ", ", 1, math.min(#badC, 8)) .. ")" else ""))
+		local day, wetNight = names(AmbientSfx.cardBeds("park", "You sit on the grass. A rainbow!")), names(AmbientSfx.cardBeds("park", "It rains all night."))
+		check(day["amb.birds"] and not day["amb.rain"] and wetNight["amb.crickets"] and wetNight["amb.rain"] and not wetNight["amb.birds"], "by its words: birds by day, crickets and rain on a wet night, and a rainbow isn't rain")
 		-- crossfading: from one place to the next, beds start, fade and stop; never past the cap
 		local W = WorldSfx
 		AmbientSfx._crossfade(W, AmbientSfx.cityBeds("downtown", 13, false, "clear"), 1)

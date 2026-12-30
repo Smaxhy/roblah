@@ -69,13 +69,16 @@ function Latest.new(env: any): any
 		people.drop(who.target)
 		people.skip[who.target], people.nextFor[who.target] = nil, 0
 		local ok, one = pcall(people.start, who.target)
-		-- (somebody your own story sent comes before a stranger: for this once they wait)
-		for _ = 1, 6 do
-			if not ok or type(one) ~= "table" or one.want.card then
+		-- (somebody your own story sent comes before a stranger: for this once they wait. And where there was no
+		-- room for one of them, the street is asked again: it looks at eight corners each time, not at all of them)
+		for _ = 1, 24 do
+			if not ok or (type(one) == "table" and one.want.card) then
 				break
 			end
-			people.skip[who.target].keys[one.want.key] = true
-			people.drop(who.target)
+			if type(one) == "table" then
+				people.skip[who.target].keys[one.want.key] = true
+				people.drop(who.target)
+			end
 			ok, one = pcall(people.start, who.target)
 		end
 		if not ok or type(one) ~= "table" or not one.want.card then
@@ -427,6 +430,18 @@ function Latest.new(env: any): any
 			return nil, if climb then climb.FLOORS[floor].name .. ". " .. climb.TIPS[climb.FLOORS[floor].own][1] elseif kings then "The Plumb Line. Stand between its lines." elseif debt then "The Auditor. Never the same move twice." else "The Weigher. Hit him from both sides of the white line."
 		end
 		return nil, if climb then "The stair: floor " .. floor .. (if to == "raid" then ", again." else ".") elseif to == "raid" then "The raid: the same halls, and more in them." elseif last then "The last step, and the door." elseif kings then "A finished world: three halls, and the Plumb Line." elseif debt then "The Ledger Halls: three of them, and the Auditor." else "The exam center, folded: three halls, and the Weigher."
+	end
+
+	-- the Hollow Steppe, at the place picked (server/HunterLive/Steppe)
+	L.tests.steppe = true
+	function ops.steppe(who: any, a: any): (string?, string?)
+		local HL = live(who)
+		local X = HL and HL.arcs and HL.arcs.steppe
+		if not X then
+			return OUT
+		end
+		local err, words = X.menu(who.target, a.to)
+		return err, words
 	end
 
 	-- (the stage of the operation an act begins with; 0: on the boat. And the act each film belongs to)

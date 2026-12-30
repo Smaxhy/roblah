@@ -755,7 +755,7 @@ function HunterUi.modal(gui: Instance, opts: any)
 		Name = opts.name or "Modal",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = Kit.MIDDLE,
-		Size = UDim2.fromScale(0.94, 0.88),
+		Size = Kit.pageSize(gui),
 		BackgroundColor3 = C.panel,
 		BorderSizePixel = 0,
 		Active = true,

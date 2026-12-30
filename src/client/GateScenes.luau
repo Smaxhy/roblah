@@ -233,7 +233,7 @@ function GateScenes.cleared(P: any, S: any, d: any, api: any): boolean
 	P:shot(1.2, api.MOVES.dolly(feet - face * 5 + side * 2.4 + UP * 3.4, S.cam.Position, feet + face * 6 + UP * 4.6, S.camAhead), { ease = "inOut", fov = { 58, S.camFov } })
 	P:at(1.8, function()
 		K.back()
-		api.card({ style = "slam", gate = true, rank = d.rank, color = GOLD, kicker = d.kicker, title = "GATE CLEARED", sub = d.title, hold = 1.4 })
+		api.card({ style = "slam", gate = true, rank = d.rank, color = GOLD, kicker = d.kicker, title = "GATE CLEARED", sub = d.title, over = true, hold = 1.4 }) -- (over: the keys are back before it goes)
 	end)
 	K.over(2.3, 3.05, function(k)
 		rim.Brightness, key.Brightness = 2.1 * (1 - k), 1.3 * (1 - k)

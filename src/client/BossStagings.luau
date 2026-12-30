@@ -1758,7 +1758,7 @@ S.pour = function(C)
 		return 0
 	end)
 	local drops = {}
-	local n = if C.low then 8 else 18
+	local n = if C.low then 6 else 18
 	for i = 1, n do
 		local a = i * 2.4
 		local from = C:p(cos(a) * 1.35, sin(a) * 1.35, 1.0 + (i % 5) * 0.18)
@@ -1904,6 +1904,10 @@ do
 	local climb = script.Parent:FindFirstChild("ClimbScenes") -- (and act 4's)
 	if climb then
 		(require(climb :: any) :: any).stagings(S, { grade = grade, show = show })
+	end
+	local steppe = script.Parent:FindFirstChild("SteppeScene") -- (and the Hollow Rider's)
+	if steppe then
+		(require(steppe :: any) :: any)(S, { grade = grade, show = show, with = with, walk = walk, ROAR = ROAR })
 	end
 	local carnival = script.Parent:FindFirstChild("CarnivalScenes") -- (and the Night Carnival's host's)
 	if carnival then

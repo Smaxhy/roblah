@@ -273,6 +273,20 @@ function Events.install(L: any): any
 	local lastGateCine: { [Player]: number } = setmetatable({}, { __mode = "k" }) :: any
 	local function cine(players: { Player }, data: any)
 		data.fx = "cine"
+		-- (a boss turns to the people it is shown to before it is: a world boss does so itself, WorldBoss)
+		if (data.kind == "worldBoss" or data.kind == "bossIntro") and data.kind2 ~= "worldBoss" and data.body then
+			local sum, n = Vector3.zero, 0
+			for _, p in players do
+				local r = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+				if r then
+					sum += (r :: any).Position
+					n += 1
+				end
+			end
+			if n > 0 and Npcs.face then
+				pcall(Npcs.face, data.body, sum / n)
+			end
+		end
 		for _, p in players do
 			send(p, data)
 		end

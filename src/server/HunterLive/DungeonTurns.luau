@@ -315,7 +315,7 @@ function Turns.install(X: any): any
 		g.Parent = p
 		return t
 	end
-	local function named(m: any, words: string, color: Color3, glow: boolean?): any
+	local function named(m: any, words: string, color: Color3, glow: boolean?, small: boolean?): any
 		m.model:SetAttribute("EliteName", words)
 		if glow then
 			local hl = Instance.new("Highlight")
@@ -324,7 +324,18 @@ function Turns.install(X: any): any
 			hl.OutlineColor = color
 			hl.Parent = m.model
 		end
-		return label(m.model.PrimaryPart, words, color, 5 + (m.def.size or 1) * 2)
+		if not small then
+			return label(m.model.PrimaryPart, words, color, 5 + (m.def.size or 1) * 2)
+		end
+		-- (one that fights for you: a small word right over its back. In big letters seven studs up it hung in the
+		-- middle of the picture, over your own Hunter and every number)
+		local tall = 3
+		pcall(function()
+			tall = m.model:GetExtentsSize().Y
+		end)
+		local t = label(m.model.PrimaryPart, words, color, math.clamp(tall / 2, 1, 6) + 1)
+		t.Parent.Size, t.Parent.MaxDistance = UDim2.fromOffset(120, 16), 70
+		return t
 	end
 	local function unname(m: any)
 		local root = m.model and m.model.PrimaryPart
@@ -457,7 +468,7 @@ function Turns.install(X: any): any
 				m.model:ScaleTo(scale)
 			end)
 		end
-		return { m = m, at = at, words = named(m, words, color, true), bite = T.beast.bite, big = T.beast.big, next = 0 }
+		return { m = m, at = at, words = named(m, words, color, true, true), bite = T.beast.bite, big = T.beast.big, next = 0 }
 	end
 	-- it goes for the nearest of them until its time (a.till) is up: false when it's gone
 	local function fightsFor(inst: any, room: any, a: any, now: number): boolean

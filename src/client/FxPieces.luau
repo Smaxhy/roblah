@@ -250,6 +250,29 @@ local lines: { any } = {}
 FxPieces.LINES = { low = 60, base = 120, high = 230 }
 local lineHome: BasePart? = nil
 local GLOW = "rbxasset://textures/particles/explosion01_implosion_main.dds" -- (Roblox's own soft round light)
+-- A STROKE NEVER FILLS YOUR SCREEN BY COMING TOO CLOSE: a trail of a friend's wall, under two studs broad, went by two
+-- studs before the lens and was 40% of the picture. None is broader than this share of its distance to the lens;
+-- your own may be (it is your move), and in a scene the camera is where the scene wants it
+FxPieces.NEAR = { mine = 0.5, theirs = 0.16 }
+local eyeAt: Vector3?, eyeT, scene = nil, -1, false
+local function broadest(P: any, a: Vector3, b: Vector3): number
+	local now = os.clock()
+	if now - eyeT > 0.006 or now < eyeT then
+		eyeT = now
+		local ok, at, free = pcall(function()
+			local cam = Workspace.CurrentCamera :: any
+			return cam.CFrame.Position, cam.CameraType == Enum.CameraType.Scriptable
+		end)
+		eyeAt, scene = if ok then at else nil, ok and free == true
+	end
+	if not eyeAt then
+		return math.huge
+	end
+	local ab = b - a
+	local long = ab:Dot(ab)
+	local u = if long > 1e-6 then clamp((eyeAt - a):Dot(ab) / long, 0, 1) else 0
+	return (a + ab * u - eyeAt).Magnitude * (if P.me or scene then FxPieces.NEAR.mine else FxPieces.NEAR.theirs)
+end
 local function takeLine(P: any): any?
 	-- (graphics turned down: the lines made on High are there, and stay out of it)
 	local most = floor((FxPieces.LINES[P.quality] or 72) * (if P.me then 1 else 0.6))
@@ -393,7 +416,8 @@ function FxPieces.line(P: any, a: Vector3, b: Vector3, w0: number, w1: number, l
 			l.b.CFrame = CFrame.lookAt(e, e + mid2 + V(0, 1e-3, 1e-3)) * A(0, pi / 2, 0)
 			l.beam.CurveSize0, l.beam.CurveSize1 = min(L, mid.Magnitude), min(L, mid2.Magnitude)
 			local thin = 1 - k * k * 0.8
-			l.beam.Width0, l.beam.Width1 = w0 * thin, w1 * thin
+			local most = broadest(P, s, e)
+			l.beam.Width0, l.beam.Width1 = min(w0 * thin, most), min(w1 * thin, most)
 			local t = tr + (1 - tr) * k ^ (o.linger and 1.2 or 2.5)
 			if o.brush then
 				-- (a stroke of a brush: it comes in quickly at its root and thins away to nothing at its tip)
@@ -458,7 +482,7 @@ function FxPieces.tail(P: any, f: (number) -> Vector3, life: number, o: any?)
 				l.beam.Width0 = 0
 				return
 			end
-			l.beam.Width0 = w
+			l.beam.Width0 = min(w, broadest(P, a, c))
 			local n0 = if ab.Magnitude > 1e-3 then ab else bc
 			local n1 = if bc.Magnitude > 1e-3 then bc else ab
 			l.a.CFrame = CFrame.lookAt(a, a + n0 * 2 - n1 + V(0, 1e-3, 1e-3)) * A(0, pi / 2, 0)

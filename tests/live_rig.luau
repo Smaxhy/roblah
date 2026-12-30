@@ -147,6 +147,46 @@ function LiveRig.boot(opts: any?): any
 		RemoveTag = function() end,
 	}
 	env.METHODS = METHODS -- (a test that walks its own bodies gives MoveTo a meaning: tests/play_pace_check)
+	-- (who waits for a thing to be destroyed hears of it, and so does whoever waits for a part of it: as in Roblox)
+	local dying: { any } = {}
+	local function dyingOf(real: any): any
+		local id = real:GetAttribute("_dying")
+		if not id then
+			id = #dying + 1
+			real:SetAttribute("_dying", id)
+			local fns: { [number]: any } = {}
+			local sig: any = { fns = fns }
+			function sig.Connect(_, fn)
+				local n = #fns + 1
+				fns[n] = fn
+				return { Connected = true, Disconnect = function()
+					fns[n] = false
+				end }
+			end
+			sig.Once = sig.Connect
+			dying[id] = sig
+		end
+		return dying[id]
+	end
+	local function destroyed(real: any)
+		local list = real:GetDescendants()
+		table.insert(list, 1, real)
+		for _, d in list do
+			local id = d:GetAttribute("_dying")
+			local sig = id and dying[id]
+			if sig then
+				dying[id] = false
+				for _, fn in sig.fns do
+					if fn then
+						local ok, err = pcall(fn)
+						if not ok and env.warnings then
+							table.insert(env.warnings, "[Destroying] failed: " .. tostring(err))
+						end
+					end
+				end
+			end
+		end
+	end
 	local wrap
 	local function wrapOut(v: any): any
 		if typeof(v) == "Instance" then
@@ -183,6 +223,9 @@ function LiveRig.boot(opts: any?): any
 				if k == "Triggered" then
 					return promptOf(real)
 				end
+				if k == "Destroying" then
+					return dyingOf(real) or signal
+				end
 				if EVENTS[k] then
 					return signal
 				end
@@ -200,6 +243,7 @@ function LiveRig.boot(opts: any?): any
 				if k == "Destroy" then
 					-- (gone, and still readable, as in Roblox: Lune raises on anything read off it)
 					return function()
+						destroyed(real)
 						real.Parent = nil
 					end
 				end

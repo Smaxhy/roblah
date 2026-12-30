@@ -358,7 +358,7 @@ function Social.store(ctx, layer: Instance)
 			new("TextLabel", { BackgroundTransparency = 1, Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, RichText = true, Text = w[2] .. ' <font color="#' .. w[4]:ToHex() .. '" size="20">' .. Format.number(w[3]) .. "</font>", FontFace = F.display, TextSize = 12, TextColor3 = C.sub, ZIndex = 4, Parent = pill })
 		end
 		-- have a code?
-		local codeRow = new("Frame", { Name = "CodeRow", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 38), LayoutOrder = 3, ZIndex = 3, Parent = hero })
+		local codeRow = new("Frame", { Name = "CodeRow", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, math.max(38, Kit.thumb())), LayoutOrder = 3, ZIndex = 3, Parent = hero })
 		local codeBox = new("TextBox", {
 			Name = "CodeBox",
 			BackgroundColor3 = C.panelLo,

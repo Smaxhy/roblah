@@ -108,10 +108,6 @@ function HowTo.open(ctx: any, layer: Instance): any
 		local all = (layer:FindFirstAncestorOfClass("ScreenGui") :: any).AbsoluteSize
 		tall = if all.X >= 700 then 252 else math.clamp(math.floor(all.Y * 0.75) - 388, 130, 236)
 	end)
-	local low = false
-	pcall(function()
-		low = require(script.Parent.Parent:WaitForChild("Graphics") :: any).applied == "low"
-	end)
 	local at = 0
 	local go: (number) -> ()
 	local picture = new("Frame", { Name = "Picture", BackgroundColor3 = C.panelHi, BorderSizePixel = 0, ClipsDescendants = true, Size = UDim2.new(1, 0, 0, tall), LayoutOrder = 1, ZIndex = 2, Parent = content }, { Kit.corner(10) })
@@ -166,12 +162,10 @@ function HowTo.open(ctx: any, layer: Instance): any
 			end
 		end
 		local art = new("Frame", { Name = "Art", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = picture })
-		local drawn = false
-		if not low then
-			drawn = pcall(function()
-				require(script.Parent.Parent:WaitForChild("SceneArt") :: any).draw(art, card.scene, 7, {})
-			end)
-		end
+		-- (on a phone as well: one still picture, as an event's card has. There it was a sign on a blue plate)
+		local drawn = pcall(function()
+			require(script.Parent.Parent:WaitForChild("SceneArt") :: any).draw(art, card.scene, 7, {})
+		end)
 		if drawn and card.foe then
 			pcall(foeIn, art, card.foe)
 		end
