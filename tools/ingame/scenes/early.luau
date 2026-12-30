@@ -2,7 +2,7 @@
 	THE FIRST TWENTY MINUTES, played by somebody who has never seen the game: put down where NEXT GOAL puts them, up to
 	the Gate, in, every hall to the boss, its chest, the plate at the end. Pictures four a second (fps): it is looked at,
 	not filmed. The one who plays walks, swings, uses a move when it is there, drinks when hurt, and does what the
-	screen says; it dodges nothing.
+	screen says; it steps off the red about every third time.
 
 		DEVICE=phone EVENTS=1 RIG_REAL=1 lune run tools/ingame/play early_gate1 OUTDIR
 ]]
@@ -156,6 +156,25 @@ local function bot(o: any): (any, number, number) -> ()
 		if foe then
 			local reach = (if o.far then 20 else 5) + (foe.m.def and foe.m.def.size or 1)
 			K.act.look({ look = { at = foe.at, pitch = -18, pace = 4 } })
+			-- (the boss stumbles, and the screen says E: a moment to read it. Red at their feet: they dash off it now and then)
+			local st = inst.stumble
+			if st and not st.took[K.me] and t < (K.stood or t) + 6 then
+				K.stood = K.stood or t
+				if t > K.stood + 1.2 and t > (K.tryAt or 0) then
+					K.tryAt = t + 1.5
+					log(K, "it stumbles: presses E")
+					K.press("E")
+				end
+			end
+			local red = K.h.require(K.h.clientRoot.CombatWorld).markNear(at, 0)
+			if red and not K.red then
+				K.reds = (K.reds or 0) + 1
+				if K.reds % 3 == 2 then
+					log(K, "red at their feet: dashes")
+					K.press("LeftShift")
+				end
+			end
+			K.red = red
 			if foe.far > reach then
 				K.act.move({ move = { to = foe.at, stop = reach - 1.5 } })
 			else
