@@ -603,4 +603,302 @@ function Look.cloud(n: number): any
 	return m
 end
 
+-- ── what the quests of the reef and the groves are about: client/SkyDeeds lays them ──
+-- something turned round a line: rows of { how far along, how wide, color }, from its foot up
+local function turned(m: any, cf: CFrame, rows: { any }, n: number)
+	local before: { number }? = nil
+	for i, q in rows do
+		local ring = {}
+		for k = 1, n do
+			local a = k / n * 2 * pi
+			ring[k] = add(m, cf * V(cos(a) * q[2], q[1], sin(a) * q[2]), q[3])
+		end
+		if before then
+			local b = before :: { number }
+			for k = 1, n do
+				local e = k % n + 1
+				face(m, b[k], ring[k], b[e])
+				face(m, b[e], ring[k], ring[e])
+			end
+		end
+		before = ring
+		if i < #rows and rows[i + 1][3] ~= q[3] then
+			-- (a new color starts with a clean edge)
+			local again = {}
+			for k = 1, n do
+				again[k] = add(m, m.pos[ring[k]], rows[i + 1][3])
+			end
+			before = again
+		end
+	end
+end
+local ABOUT, SIDE = CFrame.new(), CFrame.fromMatrix(Vector3.zero, V(0, 0, 1), V(1, 0, 0), V(0, 1, 0)) -- (upright; lying along x)
+
+-- a glass to look through: two tubes, one in the other, and thick blue glass at the ends
+function Look.sight(): any
+	local m = new()
+	local brass, dark, glass = rgb(236, 176, 84), rgb(66, 48, 66), rgb(130, 226, 255) -- art: brass, leather, sea glass
+	turned(m, SIDE, { { -1.75, 0, glass }, { -1.7, 0.46, glass }, { -1.7, 0.58, brass }, { -1.45, 0.58, brass }, { -1.4, 0.48, dark }, { -0.3, 0.48, dark }, { -0.25, 0.54, brass }, { 0, 0.54, brass }, { 0.02, 0.38, brass }, { 1.2, 0.38, brass }, { 1.22, 0.46, dark }, { 1.45, 0.46, dark }, { 1.45, 0.34, glass }, { 1.5, 0, glass } }, 10)
+	return m
+end
+-- the first of the three pins: a bronze bolt with a ring to pull it by, and the sea's marks along it
+function Look.drypin(): any
+	local m = new()
+	local bronze, blue, pale = rgb(206, 140, 78), rgb(84, 190, 232), rgb(250, 238, 206) -- art: old bronze, what the sea left on it, its marks
+	local rows: { any } = { { -1.7, 0, bronze }, { -1.45, 0.3, bronze } }
+	for k = 0, 4 do
+		local x = -1.1 + k * 0.42
+		for _, q in { { x, 0.3, bronze }, { x, 0.36, if k < 2 then blue else pale }, { x + 0.12, 0.36, if k < 2 then blue else pale }, { x + 0.12, 0.3, bronze } } do
+			table.insert(rows, q)
+		end
+	end
+	for _, q in { { 0.95, 0.3, bronze }, { 1, 0.55, bronze }, { 1.25, 0.55, bronze }, { 1.3, 0, bronze } } do
+		table.insert(rows, q)
+	end
+	turned(m, SIDE, rows, 8)
+	-- (the ring)
+	for k = 0, 11 do
+		local a, e = k / 12 * 2 * pi, (k + 1) / 12 * 2 * pi
+		for _, z in { -0.12, 0.12 } do
+			local i = add(m, V(1.75 + cos(a) * 0.62, sin(a) * 0.62, z), bronze)
+			add(m, V(1.75 + cos(e) * 0.62, sin(e) * 0.62, z), bronze)
+			add(m, V(1.75 + cos(e) * 0.4, sin(e) * 0.4, z), pale)
+			add(m, V(1.75 + cos(a) * 0.4, sin(a) * 0.4, z), pale)
+			if z > 0 then
+				face(m, i, i + 1, i + 2)
+				face(m, i, i + 2, i + 3)
+			else
+				face(m, i, i + 2, i + 1)
+				face(m, i, i + 3, i + 2)
+			end
+		end
+		local i = add(m, V(1.75 + cos(a) * 0.62, sin(a) * 0.62, -0.12), bronze)
+		add(m, V(1.75 + cos(e) * 0.62, sin(e) * 0.62, -0.12), bronze)
+		add(m, V(1.75 + cos(e) * 0.62, sin(e) * 0.62, 0.12), bronze)
+		add(m, V(1.75 + cos(a) * 0.62, sin(a) * 0.62, 0.12), bronze)
+		face(m, i, i + 1, i + 2)
+		face(m, i, i + 2, i + 3)
+	end
+	return m
+end
+-- a flower of the groves with soot on half of it
+function Look.flower(): any
+	local m = new()
+	local stem, petal, soot, heart = rgb(92, 150, 96), rgb(246, 138, 178), rgb(54, 46, 62), rgb(255, 206, 104) -- art: stem, petals, soot, the heart
+	turned(m, ABOUT, { { -1.6, 0.05, stem }, { -0.2, 0.1, stem }, { -0.05, 0.28, stem }, { 0.05, 0.1, heart }, { 0.4, 0.26, heart }, { 0.6, 0, heart } }, 6)
+	for k = 0, 6 do
+		local a = k / 7 * 2 * pi
+		local d, q = V(cos(a), 0, sin(a)), V(-sin(a), 0, cos(a))
+		local c = if k < 4 then petal else soot
+		local p = { add(m, d * 0.12 + V(0, 0.05, 0), c), add(m, d * 0.75 + q * 0.38 + V(0, 0.42, 0), c), add(m, d * 1.3 + V(0, 0.3 - (k % 2) * 0.16, 0), c:Lerp(heart, if k < 4 then 0.35 else 0)), add(m, d * 0.75 - q * 0.38 + V(0, 0.42, 0), c), add(m, d * 0.7 + V(0, 0.24, 0), c) }
+		face(m, p[1], p[2], p[5])
+		face(m, p[5], p[2], p[3])
+		face(m, p[5], p[3], p[4])
+		face(m, p[1], p[5], p[4])
+	end
+	return m
+end
+
+-- a mirror of polished salt: what stands, what turns (it looks along -z), and its face, which shines
+function Look.mirrorFoot(): any
+	local m = new()
+	local stone, brass = rgb(48, 88, 168), rgb(250, 126, 128) -- art: the reef's rock, its coral band
+	turned(m, ABOUT, { { 0, 3, stone }, { 0.7, 2.7, stone }, { 0.7, 2.5, brass }, { 1.1, 2.4, brass }, { 1.1, 1.1, stone }, { 2.2, 0.75, stone }, { 2.3, 1, brass }, { 2.6, 1, brass }, { 2.6, 0, stone } }, 8)
+	return m
+end
+local function plate(m: any, y: number, z: number, r: number, back: number, c: Color3, rim: Color3)
+	-- (eight-sided, standing, a little higher than wide)
+	local f, b = {}, {}
+	for k = 1, 8 do
+		local a = (k + 0.5) / 8 * 2 * pi
+		f[k], b[k] = add(m, V(cos(a) * r, y + sin(a) * r * 1.12, z), c), add(m, V(cos(a) * r, y + sin(a) * r * 1.12, z + back), rim)
+	end
+	for k = 2, 7 do
+		face(m, f[1], f[k], f[k + 1])
+		face(m, b[1], b[k + 1], b[k])
+	end
+	for k = 1, 8 do
+		local e = k % 8 + 1
+		face(m, f[k], b[k], f[e])
+		face(m, f[e], b[k], b[e])
+	end
+end
+function Look.mirror(): any
+	local m = new()
+	local coral, salt, dark = rgb(250, 126, 128), rgb(238, 247, 252), rgb(26, 36, 76) -- art: coral, salt, the reef's shade
+	plate(m, 6, -0.1, 3.1, 0.7, coral, dark)
+	-- (horns of salt round it, and two arms down to the foot)
+	for k = 1, 5 do
+		local a = (k + 0.5) / 7 * pi + 0.1
+		gem(m, V(cos(a) * 3.4, 6 + sin(a) * 3.8, 0.2), V(0.42, 1, 0.42), salt, salt)
+	end
+	for s = -1, 1, 2 do
+		slab(m, V(s * 1.5 - 0.35, 2.6, -0.1), V(s * 1.5 + 0.35, 4, 0.6), 0.12, dark)
+	end
+	return m
+end
+function Look.mirrorFace(c: Color3): any
+	local m = new()
+	plate(m, 6, -0.3, 2.6, 0.16, c, c)
+	return m
+end
+-- light, from where it starts along -z: one stud long, as thick as it gets; whoever lays it stretches it
+function Look.ray(c: Color3): any
+	local m = new()
+	for z = 0, 1 do
+		for k = 0, 5 do
+			local a = k / 6 * 2 * pi
+			add(m, V(cos(a) * 0.5, sin(a) * 0.5, -z), c)
+		end
+	end
+	for k = 0, 5 do
+		local e = (k + 1) % 6
+		face(m, k + 1, k + 7, e + 1)
+		face(m, e + 1, k + 7, e + 7)
+	end
+	return m
+end
+function Look.bubble(c: Color3): any
+	local m = new(true)
+	ball(m, Vector3.zero, 8, 5, function(d)
+		return d, c:Lerp(rgb(255, 255, 255), math.clamp(d.Y * 0.7, 0, 1)) -- art: a gleam on top
+	end)
+	return m
+end
+
+-- Miri's cart: a deep bed on two wheels, six jars of pollen, a striped roof (it rolls along -z)
+local WOOD, WOOD2, CREAM, ROSE, NIGHT = rgb(126, 82, 118), rgb(92, 58, 98), rgb(255, 238, 214), rgb(240, 112, 156), rgb(52, 38, 78) -- art: the groves' wood, its shade, cloth, its stripes, iron
+local JARS = { rgb(255, 196, 92), rgb(255, 150, 176), rgb(190, 150, 255), rgb(255, 214, 128), rgb(150, 220, 200), rgb(255, 170, 120) } -- art: pollen in glass
+function Look.cart(): any
+	local m = new()
+	slab(m, V(-2.6, 1.9, -4), V(2.6, 2.3, 4), 0.15, WOOD2)
+	for s = -1, 1, 2 do
+		slab(m, V(s * 2.5 - 0.18, 2.3, -4), V(s * 2.5 + 0.18, 3.5, 4), 0.14, WOOD)
+		slab(m, V(-2.5, 2.3, s * 3.9 - 0.18), V(2.5, 3.3, s * 3.9 + 0.18), 0.14, WOOD)
+		slab(m, V(s * 2.5 - 0.2, 3.5, -4.1), V(s * 2.5 + 0.2, 3.72, 4.1), 0.06, ROSE)
+		-- (posts, and shafts in front)
+		for z = -1, 1, 2 do
+			slab(m, V(s * 2.4 - 0.16, 3.4, z * 3.7 - 0.16), V(s * 2.4 + 0.16, 7.4, z * 3.7 + 0.16), 0.06, WOOD2)
+		end
+	end
+	-- (the wind pushes it: a mast in front, and a sail that is full of it)
+	turned(m, CFrame.new(0, 1.9, -5.1), { { 0, 0.42, WOOD2 }, { 0.4, 0.42, WOOD2 }, { 0.4, 0.2, WOOD }, { 11.6, 0.12, WOOD }, { 11.6, 0.34, ROSE }, { 12.1, 0, ROSE } }, 6)
+	slab(m, V(-0.5, 1.9, -5.5), V(0.5, 2.24, -3.9), 0.08, WOOD2)
+	local cols, rows = 6, 5
+	local function sail(i: number, k: number): Vector3
+		local v = k / rows
+		local w = 3.5 - 2.7 * v ^ 1.5
+		local x = (i / cols * 2 - 1) * w
+		return V(x, 8.9 + v * 4.4, -5.3 - (1 - (i / cols * 2 - 1) ^ 2) * sin(min(1, v * 0.85 + 0.12) * pi) * 2)
+	end
+	for k = 0, rows - 1 do
+		for i = 0, cols - 1 do
+			local c = if k == 1 then ROSE elseif k == 3 then ROSE else CREAM
+			local j = add(m, sail(i, k), c)
+			add(m, sail(i + 1, k), c)
+			add(m, sail(i + 1, k + 1), c)
+			add(m, sail(i, k + 1), c)
+			face(m, j, j + 2, j + 1)
+			face(m, j, j + 3, j + 2)
+		end
+	end
+	slab(m, V(-3.6, 8.72, -5.4), V(3.6, 8.94, -5.16), 0.06, WOOD2)
+	-- (the roof: a bow of cloth in stripes, with a cut hem)
+	local n = 8
+	for k = 0, n - 1 do
+		local a, e = k / n, (k + 1) / n
+		local x1, x2 = -3.1 + a * 6.2, -3.1 + e * 6.2
+		local y1, y2 = 7.2 + sin(a * pi) * 1.5, 7.2 + sin(e * pi) * 1.5
+		local c = if k % 2 == 0 then ROSE else CREAM
+		local i = add(m, V(x1, y1, -4.6), c)
+		add(m, V(x2, y2, -4.6), c)
+		add(m, V(x2, y2, 4.6), c)
+		add(m, V(x1, y1, 4.6), c)
+		face(m, i, i + 2, i + 1)
+		face(m, i, i + 3, i + 2)
+		for s = -1, 1, 2 do
+			local j = add(m, V(x1, y1, s * 4.6), c)
+			add(m, V(x2, y2, s * 4.6), c)
+			add(m, V((x1 + x2) / 2, min(y1, y2) - 0.75, s * 4.75), c)
+			if s < 0 then
+				face(m, j, j + 1, j + 2)
+			else
+				face(m, j, j + 2, j + 1)
+			end
+		end
+	end
+	-- (the jars)
+	for k = 1, 6 do
+		local at = CFrame.new((if k % 2 == 0 then 1 else -1) * 1.15, 2.3, (math.ceil(k / 2) - 2) * 2.4)
+		local c = JARS[k]
+		turned(m, at, { { 0, 0.7, c }, { 0.2, 0.95, c }, { 1.3, 0.95, c }, { 1.7, 0.6, c }, { 1.7, 0.7, CREAM }, { 2, 0.7, CREAM }, { 2.05, 0, CREAM } }, 7)
+	end
+	return m
+end
+-- a wheel, standing across (it turns round x)
+function Look.wheel(): any
+	local m = new()
+	turned(m, SIDE, { { -0.25, 1.45, NIGHT }, { -0.25, 1.95, NIGHT }, { 0.25, 1.95, NIGHT }, { 0.25, 1.45, NIGHT }, { -0.25, 1.45, NIGHT } }, 12)
+	for k = 0, 2 do
+		local a = k / 3 * pi
+		local d, q = V(0, sin(a), cos(a)), V(0, cos(a), -sin(a))
+		for s = -1, 1, 2 do
+			local i = add(m, V(s * 0.13, 0, 0) + d * 1.5 + q * 0.2, ROSE)
+			add(m, V(s * 0.13, 0, 0) - d * 1.5 + q * 0.2, ROSE)
+			add(m, V(s * 0.13, 0, 0) - d * 1.5 - q * 0.2, ROSE)
+			add(m, V(s * 0.13, 0, 0) + d * 1.5 - q * 0.2, ROSE)
+			if s > 0 then
+				face(m, i, i + 1, i + 2)
+				face(m, i, i + 2, i + 3)
+			else
+				face(m, i, i + 2, i + 1)
+				face(m, i, i + 3, i + 2)
+			end
+		end
+	end
+	turned(m, SIDE, { { -0.45, 0, CREAM }, { -0.4, 0.4, CREAM }, { 0.4, 0.4, CREAM }, { 0.45, 0, CREAM } }, 8)
+	return m
+end
+-- the cloth over the jars, when it is shut (it folds back round its hind edge)
+function Look.cover(): any
+	local m = new()
+	local n = 6
+	for k = 0, n - 1 do
+		local a, e = k / n, (k + 1) / n
+		local x1, x2 = -2.7 + a * 5.4, -2.7 + e * 5.4
+		local y1, y2 = sin(a * pi) * 1.7, sin(e * pi) * 1.7
+		local c = if k % 2 == 0 then CREAM else ROSE
+		local i = add(m, V(x1, y1, 0), c)
+		add(m, V(x2, y2, 0), c)
+		add(m, V(x2, y2, -8.2), c)
+		add(m, V(x1, y1, -8.2), c)
+		face(m, i, i + 1, i + 2)
+		face(m, i, i + 2, i + 3)
+	end
+	return m
+end
+-- what comes down on it: a dark bird with bent wings, from above (it flies along -z)
+function Look.bird(): any
+	local m = new()
+	local night, edge, eye = rgb(58, 34, 74), rgb(196, 74, 116), rgb(255, 226, 120) -- art: feathers, their edge, its eyes
+	gem(m, V(0, 0, 0.4), V(1.2, 0.9, 3.4), night, edge)
+	gem(m, V(0, 0.2, -2.9), V(0.8, 0.7, 1.3), night, night)
+	for s = -1, 1, 2 do
+		gem(m, V(s * 0.45, 0.5, -3.3), V(0.2, 0.2, 0.3), eye, eye)
+		local p = { V(s * 0.6, 0.2, -1.2), V(s * 4.2, 1.5, -2.6), V(s * 8.6, 0.2, 1.4), V(s * 5.8, 0.6, 1.2), V(s * 4.4, 0.7, 2.8), V(s * 2.6, 0.5, 1.6), V(s * 0.6, 0.2, 2.2) }
+		local ids = {}
+		for i, q in p do
+			ids[i] = add(m, q, if i == 3 or i == 5 then edge else night)
+		end
+		for _, t in { { 1, 2, 7 }, { 2, 6, 7 }, { 2, 5, 6 }, { 2, 4, 5 }, { 2, 3, 4 } } do
+			if s > 0 then
+				face(m, ids[t[1]], ids[t[3]], ids[t[2]])
+			else
+				face(m, ids[t[1]], ids[t[2]], ids[t[3]])
+			end
+		end
+	end
+	return m
+end
+
 return Look

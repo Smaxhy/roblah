@@ -233,8 +233,152 @@ function Film.arrival(P: any, S: any, _d: any, api: any): boolean
 	return true
 end
 
+-- BREAKWATER GETS UP (an old sea at the bottom of a well): down in the dry well and up at a round piece of sky; between the
+-- salt columns one is no column, and a foot comes out of the salt; it lifts its gate against the sky; its gauge swings, and
+-- stops at nothing; and from behind you, with the well between you two, it lowers its head
+Film.GAUGE = 11.4
+local WORDS: { [string]: any } = {
+	arrival = { kicker = "A LAND IN THE AIR", rank = 1 },
+	gauge = { kicker = "THE FIRST GUARDIAN", title = "BREAKWATER", sub = "The Dry Gauge", rank = 3 },
+}
+function Film.gauge(P: any, S: any, d: any, api: any): boolean
+	local X, Jeju = client("SaltwindFilm"), client("JejuFilm")
+	local K = X and X.tools.stage(P, S, api, BLUE)
+	local body = d.body
+	local root = body and body.PrimaryPart
+	if not (K and Jeju and S.char and S.root and root) then
+		return false
+	end
+	local shared = ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter")
+	local Land = require(shared:WaitForChild("SkyLand")) :: any
+	local I = Land.BY.I30
+	local mid = Land.world(I.x, I.y, I.z)
+	local it = V(root.Position.X, mid.Y, root.Position.Z)
+	local away = it - mid
+	local to = if away.Magnitude > 4 then away.Unit else V(1, 0, 0) -- (from the well to it)
+	local side = to:Cross(UP).Unit
+	K.look(it, mid.Y)
+	local C1, C2, C3, C4 = 2.1, 4.3, 7.3, 9.2
+	local function low(k: number)
+		pcall(function()
+			body:SetAttribute("SkyRise", k)
+		end)
+	end
+	low(0)
+	P.cleanup = P.cleanup or {}
+	table.insert(P.cleanup, function()
+		pcall(function()
+			body:SetAttribute("SkyRise", nil)
+		end)
+	end)
+	K.every(function(t: number)
+		low(if t < C1 + 0.5 then 0 elseif t < C2 then 0.3 * smooth((t - C1 - 0.5) / (C2 - C1 - 0.5)) else 0.3 + 0.7 * smooth(clamp01((t - C2 - 0.2) / 1.6)))
+	end)
+
+	-- 1. at the bottom of the well. Somebody leans over its rim; salt comes down past you
+	local me = K.double(S.char, CFrame.lookAt(mid - to * 15 + UP * 0.4, mid + UP * 0.4))
+	local show = K.unseen({ S.char })
+	if me then
+		me:snap("relax")
+	end
+	local grains = {}
+	for i = 1, K.many(16, 8) do
+		local s = 0.1 + 0.1 * ((i * 0.37) % 1)
+		grains[i] = { p = K.egg(V(s, s * 1.5, s), F(0, -900, 0), rgb(240, 248, 252)), a = i * 2.4, r = 0.8 + (i * 0.71 % 1) * 2.6, t = (i * 0.29) % 1 } -- art: salt
+	end
+	K.every(function(t: number)
+		for _, g in grains do
+			local k = (t * 0.55 + g.t) % 1
+			g.p.CFrame = if t < C1 then F(mid + V(cos(g.a) * g.r, 15 - 15 * k, sin(g.a) * g.r)) else F(0, -900, 0)
+		end
+	end)
+	P:shot(C1, function(k: number)
+		local u = smooth(k)
+		return mid + UP * (1.4 + 1.2 * u) - to * 1.2, mid + UP * 20 + to * (0.6 - 3 * u) + side * 1.5 * u
+	end, { ease = "linear", fov = { 78, 66 }, roll = { -14, 4 }, collide = false })
+	P:at(0.35, function()
+		api.sound("water.bubble", mid, { volume = 0.9, pitch = 0.6 })
+	end)
+	P:at(0.1, function()
+		api.sound("amb.drips", mid, { volume = 0.7, pitch = 0.8 })
+	end)
+
+	-- 2. low along the salt: a foot slides out of the heap
+	local dust = {}
+	for i = 1, K.many(6, 4) do
+		dust[i] = { set = (Jeju.puff(K, rgb(232, 244, 248))), a = i * 1.05, r = 9 + (i * 5 % 7) } -- art: salt dust
+	end
+	K.every(function(t: number)
+		local a = clamp01((t - C1 - 0.6) / 1.4)
+		local b = clamp01((t - C2 - 0.9) / 1.5)
+		for _, q in dust do
+			local k = if t < C2 then a else b
+			local far = q.r + (if t < C2 then 5 else 13) * k
+			q.set(it + V(cos(q.a) * far, 2 + 3 * k, sin(q.a) * far), 9 + 9 * k, if k <= 0 or k >= 1 then 0 else 0.75 * (1 - k), q.a + t * 0.2)
+		end
+	end)
+	P:shot(C2 - C1, function(k: number)
+		local u = smooth(k)
+		return it - to * (21 - 3 * u) + side * (27 - 12 * u) + UP * (2.2 + 0.6 * u), it - to * 8 + side * (6 - 3 * u) + UP * (3 + 1.5 * u)
+	end, { ease = "linear", fov = { 50, 44 }, collide = false })
+	P:at(C1 + 0.5, function()
+		api.sound("earth.scrape", it, { volume = 1.4, pitch = 0.55 })
+	end)
+
+	-- 3. from the open end of the well: it stands up, and its gate goes up against the sky
+	P:shot(C3 - C2, function(k: number)
+		local u = smooth(k)
+		return mid + to * (21 + 9 * u) - side * (15 - 5 * u) + UP * (3.2 - 0.6 * u), it + UP * (6 + 9 * smooth(clamp01(k * 1.6)))
+	end, { ease = "linear", fov = { 62, 54 }, roll = { 2, 0 }, collide = false })
+	P:at(C2 + 0.35, function()
+		api.sound("giant.step", it, { volume = 1.4, pitch = 0.7 })
+		api.call("CombatFx", "shake", 0.4)
+	end)
+	P:at(C2 + 1.15, function()
+		api.sound("giant.step", it, { volume = 1.5, pitch = 0.6 })
+		api.call("CombatFx", "shake", 0.6)
+	end)
+	P:at(C2 + 1.5, function()
+		api.card(P.words)
+		api.sound("aquatic.whale", it, { volume = 1.4, pitch = 0.5 })
+	end)
+
+	-- 4. the gauge between its towers: it swings, and there is nothing to measure
+	local gauge = body:FindFirstChild("Pendulum", true)
+	local dial = if gauge and gauge:IsA("BasePart") then gauge.Position else it + UP * 21
+	P:shot(C4 - C3, function(k: number)
+		local u = smooth(k)
+		return dial - to * (17 - 5 * u) - side * (5 - 7 * u) + UP * (1.5 - 1.5 * u), dial
+	end, { ease = "linear", fov = { 46, 38 }, collide = false })
+	for i = 0, 2 do
+		P:at(C3 + 0.25 + i * 0.6, function()
+			api.sound("bell.chime", dial, { volume = 0.6 - i * 0.12, pitch = 0.8 - i * 0.08 })
+		end)
+	end
+
+	-- 5. behind you: the well in the middle, and beyond it, the head comes down
+	P:at(C4 - 0.05, show)
+	local here = S.me
+	local ahead = (it - here) * V(1, 0, 1)
+	ahead = if ahead.Magnitude > 1 then ahead.Unit else to
+	local right = ahead:Cross(UP).Unit
+	P:shot(Film.GAUGE - C4, function(k: number)
+		local u = smooth(k)
+		return here - ahead * (15 - 2 * u) + right * 3 + UP * (7 - 0.8 * u), it + UP * (9 - 3 * u)
+	end, { ease = "linear", fov = { 60, 64 }, collide = false })
+	P:at(C4 + 0.7, function()
+		api.sound("ghost.exhale", it, { volume = 1.2, pitch = 0.5 })
+	end)
+	P.handBack = { face = it }
+	P.grade = function(t: number)
+		local k = clamp01(t / 0.5) * (1 - clamp01((t - C4) / 0.8))
+		return { sat = -0.04 * k, con = 0.1 * k, tint = Color3.new(1, 1, 1):Lerp(rgb(226, 246, 255), k) } -- art: salt light
+	end
+	return true
+end
+
 -- when the land stands and the screen is free: the words are the land's own
-function Film.show(name: string)
+function Film.show(name: string, body: any?)
 	local Cine = client("Cinematics")
 	local Land = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("SkyLand")) :: any
 	if not Cine or Film[name] == nil then
@@ -247,7 +391,8 @@ function Film.show(name: string)
 		end
 		task.wait(0.15)
 	end
-	return Cine.play({ kind = "islandFilm", story = "sky", film = name, rank = 1, kicker = "A LAND IN THE AIR", title = string.upper(Land.NAME), sub = "Six regions. Each rank of yours opens the next." })
+	local w = WORDS[name] or WORDS.arrival
+	return Cine.play({ kind = "islandFilm", story = "sky", film = name, rank = w.rank, kicker = w.kicker, title = w.title or string.upper(Land.NAME), sub = w.sub or "Six regions. Each rank of yours opens the next.", body = body })
 end
 local _ = cos
 return Film

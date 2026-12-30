@@ -102,7 +102,9 @@ HOW TO TEST IT, FROM START TO END (about 30 minutes)
         The Shattered Sky             sixty islands in the sky, one region for each rank from E to S. Call your beast
                                       with V and hold jump: it leaps from stone to stone. "Downnest" is the start,
                                       "Clinker Rise" the second region, "The whale" brings the sky whale to the first
-                                      wharf, "Monsters" an island they live on, "Quest 1" to "Quest 3" the story.
+                                      wharf, "Monsters" an island they live on, "Quest 1" to "Quest 7" the story.
+                                      "Glasswater Reach" (rank C) and "Vesper Groves" (rank B) come next, and
+                                      "Breakwater" is their first guardian: stand behind the dry well when it rushes
                                       Without the menu: a taxi or a travel desk, from your Hunter badge on
         Saltwind, from the air        fly or ride all over the island: no wind pulls you away any more
         Jeju on a quiet day           Hunters of every rank: a taxi or a travel desk > Jeju Island, or the boat at

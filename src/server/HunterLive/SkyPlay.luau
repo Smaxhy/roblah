@@ -36,7 +36,7 @@ function Play.install(X: any): any
 
 	-- ── money and XP, at the region's rank ──
 	local function rankFor(p: any, region: string): number
-		return math.min(X.rank(p), Land.REGIONS[region].rank)
+		return math.min(X.rank(p, true), Land.REGIONS[region].rank)
 	end
 	function P.pay(p: any, o: any): number
 		local session = S.sessions[p]
@@ -119,6 +119,9 @@ function Play.install(X: any): any
 		if f then
 			f.sky_step = if step > 0 then step else nil
 			P.since[p] = os.clock()
+			if X.deeds then
+				X.deeds.clear(p)
+			end
 		end
 	end
 	local function say(name: string, line: string)
@@ -163,8 +166,10 @@ function Play.install(X: any): any
 			item(p, s.what, at + V(0, 2.2, 0))
 			return
 		end
-		item(p, s.what or q.steps[1].what)
-		if s.go == "talk" then
+		item(p, s.what or if q.steps[1].what and s.what ~= false then q.steps[1].what else nil)
+		if X.deeds and X.deeds.GO[s.go] then
+			send(p, X.deeds.point(p, s))
+		elseif s.go == "talk" then
 			local f = manOf(s.who)
 			send(p, place(f.isle, f.at[1], f.at[2], 0), f.name, f.isle)
 		elseif s.go == "board" then
@@ -574,6 +579,15 @@ function Play.install(X: any): any
 		end
 	end
 
+	-- (a guardian's island is its own)
+	local function guarded(id: string): boolean
+		for _, D in Rules.GUARDS or {} do
+			if D.isle == id then
+				return true
+			end
+		end
+		return false
+	end
 	-- ── with the ground ──
 	function P.onIsle(t: any)
 		local I = t.isle
@@ -584,11 +598,11 @@ function Play.install(X: any): any
 		end
 		boards(t, I)
 		chest(t, I)
-		if Rules.NEST.kinds[I.region] and Land.REGIONS[I.region].hub ~= I.id then
+		if Rules.NEST.kinds[I.region] and Land.REGIONS[I.region].hub ~= I.id and not guarded(I.id) then
 			P.nests[I.id] = P.nests[I.id] or { isle = I, list = {}, by = {}, back = 0 }
 		end
-		if I.id == "I01" or I.id == "I11" then
-			-- the way home, and from the market down to the quay
+		if Land.REGIONS[I.region].hub == I.id and Land.OPEN[I.region] then
+			-- the way home
 			local w = Land.wharf(I.id)
 			local side = V(-w.out.Z, 0, w.out.X)
 			local at = place(I.id, w.x - w.out.X * 15 + side.X * -21, w.z - w.out.Z * 15 + side.Z * -21, 4.4)
@@ -664,6 +678,11 @@ function Play.install(X: any): any
 				local at = place(s.isle, s.at[1], s.at[2], 2)
 				if (root.Position - at).Magnitude < 13 then
 					X.tell(p, { got = true, at = Kit.v3t(at) })
+					on(p)
+				end
+			elseif s and X.deeds and X.deeds.GO[s.go] then
+				if not P.jobs[p] and X.deeds.tick(p, root, s, now) then
+					X.tell(p, { got = true, at = Kit.v3t(root.Position) })
 					on(p)
 				end
 			elseif s and s.secs and now - (P.since[p] or now) > s.secs then
@@ -742,12 +761,12 @@ function Play.install(X: any): any
 			X.put(p, m.isle, m.look[1], m.look[2], place(m.isle, m.at[1], m.at[2], 0))
 			point(p)
 			return true, nil, Rules.QUESTS[n].name .. ": talk to " .. m.name .. "."
-		elseif to == "nest" then
-			local I = Land.BY.I06
-			local x, z = Land.spot("I06", 1, 24)
+		elseif to == "nest" or to == "nest2" or to == "nest3" or to == "nest4" then
+			local I = Land.BY[({ nest = "I06", nest2 = "I17", nest3 = "I24", nest4 = "I35" } :: any)[to]]
+			local x, z = Land.spot(I.id, 1, 24)
 			local d = math.max(1, math.sqrt(x * x + z * z))
-			X.put(p, "I06", x - x / d * 44, z - z / d * 44, place("I06", x, z, 0))
-			local nest = P.nests.I06
+			X.put(p, I.id, x - x / d * 44, z - z / d * 44, place(I.id, x, z, 0))
+			local nest = P.nests[I.id]
 			if nest then
 				nest.back = 0
 			end

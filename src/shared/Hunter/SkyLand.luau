@@ -39,7 +39,7 @@ Land.REGIONS = {
 	sun = { name = "The Noon Works", rank = 6, hub = "I51", line = "Where the old pump still works" },
 } :: { [string]: any }
 Land.LETTER = { "E", "D", "C", "B", "A", "S" }
-Land.OPEN = { low = true, cinder = true } -- (what is built so far; the others are there to be seen)
+Land.OPEN = { low = true, cinder = true, reef = true, fruit = true } -- (what is built so far; the others are there to be seen)
 
 -- ── the islands ───────────────────────────────────────────────────────────────
 Land.ISLANDS = {} :: { any }
@@ -321,6 +321,38 @@ local HAND: { [string]: { any } } = {
 		{ k = "waylamp", x = -25, z = -76, turn = -0.5 }, { k = "waylamp", x = -53, z = -60, turn = 2.6 },
 	},
 }
+-- (the reef's quay: a camp under salt arches, dry wells between the roads)
+HAND.I21 = {
+	{ k = "couriercamp", x = -38, z = -132, turn = pi, s = 1.15 }, { k = "chartchest", x = -8, z = -104, turn = 2.7, s = 0.95 },
+	{ k = "saltarch", x = 152, z = -8, turn = 1.3, s = 1.2 }, { k = "saltarch", x = 76, z = 124, turn = 0.8, s = 1.25 }, { k = "saltarch", x = -104, z = 62, turn = 2.6, s = 1.05 }, { k = "saltarch", x = -66, z = -164, turn = 0.3, s = 1.1 },
+	{ k = "wellruin", x = 5, z = 158, turn = 0.4, s = 1.2 }, { k = "wellruin", x = -154, z = 0, turn = 2.2, s = 1.3 }, { k = "wellruin", x = -138, z = -80, turn = 4, s = 0.9 },
+	{ k = "waylamp", x = 131, z = -86, turn = 0.5 }, { k = "waylamp", x = 172, z = -57, turn = 3.6 }, { k = "waylamp", x = 92, z = -44, turn = 2.6 },
+}
+-- (Reef Door: a lintel of coral over the road, and three mirrors: Hunter/SkyRules, Q04)
+HAND.I28 = {
+	{ k = "saltarch", x = 0, z = 0, turn = pi / 2, s = 1.7, over = true }, { k = "saltarch", x = 26, z = 74, turn = 0.5, s = 0.9 }, { k = "chartchest", x = -14, z = 86, turn = 3, s = 0.95 },
+}
+-- (the Sluice: the dry well in the middle, columns far round it, and room for something big)
+HAND.I30 = {
+	{ k = "wellruin", x = 0, z = 0, turn = 0.8, s = 1.6, over = true },
+	{ k = "saltarch", x = 148, z = -62, turn = 1.2, s = 1.3 }, { k = "saltarch", x = -146, z = -46, turn = 1.9, s = 1.3 }, { k = "saltarch", x = 138, z = 78, turn = 2.2, s = 1.2 },
+	{ k = "saltarch", x = 0, z = 172, turn = 0.1, s = 1.4 }, { k = "saltarch", x = 70, z = -164, turn = 0.5, s = 1.2 }, { k = "chartchest", x = 32, z = 168, turn = 3, s = 0.95 },
+}
+-- (the groves' quay: the orchard begins right behind the wharf)
+HAND.I31 = {
+	{ k = "couriercamp", x = 98, z = -112, turn = pi - 0.6, s = 1.1 }, { k = "chartchest", x = -4, z = -94, turn = 2.7, s = 0.95 },
+	{ k = "ribbonplum", x = -4, z = -160, turn = 0.4, s = 1.55 }, { k = "ribbonplum", x = -90, z = -156, turn = 1.7, s = 1.35 }, { k = "ribbonplum", x = -152, z = -84, turn = 2.6, s = 1.4 },
+	{ k = "ribbonplum", x = -160, z = 2, turn = 3.9, s = 1.65 }, { k = "ribbonplum", x = -104, z = 26, turn = 5.1, s = 1.2 }, { k = "ribbonplum", x = 34, z = 146, turn = 0.8, s = 1.6 }, { k = "ribbonplum", x = 134, z = 82, turn = 2.2, s = 1.15 },
+	{ k = "skybell", x = 62, z = -62, turn = 0.8, s = 1 }, { k = "skybell", x = 76, z = 130, turn = 2.4, s = 0.95 },
+	{ k = "waylamp", x = 194, z = 24, turn = -pi / 2 }, { k = "waylamp", x = 194, z = -24, turn = pi / 2 }, { k = "waylamp", x = 120, z = 0, turn = 0.6 },
+}
+-- (the Hanging Rows: two rows of trees with a cart's way between them, and a bell on each side: Q07)
+HAND.I40 = {
+	{ k = "ribbonplum", x = 104, z = 94, turn = 0.3, s = 1.3 }, { k = "ribbonplum", x = 16, z = 100, turn = 1.2, s = 1.45 }, { k = "ribbonplum", x = -78, z = 90, turn = 2.1, s = 1.1 },
+	{ k = "ribbonplum", x = 100, z = 16, turn = 3.0, s = 1.35 }, { k = "ribbonplum", x = -88, z = 20, turn = 3.9, s = 1.3 }, { k = "ribbonplum", x = -168, z = 12, turn = 4.8, s = 1.3 }, { k = "ribbonplum", x = 168, z = 20, turn = 5.2, s = 1.2 },
+	{ k = "ribbonplum", x = -64, z = -84, turn = 0.9, s = 1.6 }, { k = "ribbonplum", x = -132, z = -66, turn = 1.8, s = 1.4 }, { k = "ribbonplum", x = 14, z = -128, turn = 2.7, s = 1.5 }, { k = "ribbonplum", x = 150, z = -52, turn = 3.6, s = 1.4 },
+	{ k = "skybell", x = 60, z = 136, turn = 0.5, s = 1 }, { k = "skybell", x = -44, z = -34, turn = 2.2, s = 1 }, { k = "chartchest", x = 0, z = 178, turn = 3, s = 0.95 },
+}
 local HABIT: { [string]: any } = {
 	low = { many = 9, kinds = { { "leanwood", 5, 1.0, 1.7 }, { "waylamp", 1, 1, 1 } } },
 	cinder = { many = 9, kinds = { { "charwall", 4, 0.8, 1.3 }, { "beacon", 3, 0.9, 1.2 } } },
@@ -340,7 +372,7 @@ function Land.things(id: string): { any }
 	local out = {}
 	if HAND[id] then
 		for _, t in HAND[id] do
-			table.insert(out, { k = t.k, x = t.x, z = t.z, y = t.y or 0, turn = t.turn or 0, s = t.s or 1 })
+			table.insert(out, { k = t.k, x = t.x, z = t.z, y = t.y or 0, turn = t.turn or 0, s = t.s or 1, over = t.over })
 		end
 	end
 	-- (every hub has a wharf for the whale)
