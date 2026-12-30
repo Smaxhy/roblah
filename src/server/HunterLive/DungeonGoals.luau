@@ -577,6 +577,8 @@ function Goals.install(X: any): any
 				task.moundAt, task.t = to, 0
 				task.mound = part(inst, task, "GoalMound", V3(6, 2, 6), CFrame.new(to + V3(0, 0.1, 0)), rgb(120, 88, 58), M.Ground, Enum.PartType.Ball)
 				task.words = label(task.mound, "It smells something", rgb(180, 240, 170), 4)
+				-- (read from beside it: from further off the way there is marked over this very spot, client/WayMark)
+				task.words.Parent.MaxDistance = 32
 			end
 			local pup = task.pup
 			local root = pup and pup.model.PrimaryPart

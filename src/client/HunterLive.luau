@@ -612,7 +612,7 @@ function HunterLive.start(opts: any?)
         local n=tonumber(ch and ch:GetAttribute("Flow")) or 0
         if n~=flowSeen then flowSeen=n StringsHud.flow(n) end
         -- (a Gate's three cards are picked first: the lesson would lie over them)
-        StringsHud.step(SlotOpen.trying()==nil and not (HunterLive.powers~=nil and HunterLive.powers:asking()==true) and HunterLive.foeNear~=nil and (tonumber(ch and ch:GetAttribute("Rank")) or 0)>0 and HunterLive.foeNear())
+        StringsHud.step((require(script.Parent.UI.SlotOpen) :: any).trying()==nil and not (HunterLive.powers~=nil and HunterLive.powers:asking()==true) and HunterLive.foeNear~=nil and (tonumber(ch and ch:GetAttribute("Rank")) or 0)>0 and HunterLive.foeNear())
     end
     HunterLive.seeFlow=seeFlow
 	-- (a full server is 16 Hunters: a blow, a move, a number or a proc far across the city from

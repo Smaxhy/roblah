@@ -193,6 +193,7 @@ python3 tests/safety_scan.py src/shared/Games/BitLeveling   # must be 0 hits
 lune run tests/theme_check                                   # every colour, size and corner comes from UI/Theme
 python3 tests/kit_names_check.py                             # every model asked for by name is there
 python3 tests/wait_paths_check.py                            # no WaitForChild waits for something that never comes
+lune run tests/names_check                                   # no line asks for a name nobody made (a local used above the line that makes it)
 python3 tests/handler_names_check.py                         # no request and no mod menu row is made twice
 ```
 

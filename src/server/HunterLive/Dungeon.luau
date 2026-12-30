@@ -1395,7 +1395,10 @@ function Dungeon.install(L: any)
 			if room.layout.shift and D.shiftHands then
 				pcall(Shift.wave, inst, room, D.shiftHands)
 			end
-			fxTo(inst, "story", { who = string.format("Wave %d of %d", w, #room.waves), line = if w >= 3 then "And still more of them!" else "More of them pour in!", tone = "danger" })
+			-- (a first Gate's come in by threes while its lesson is up: you see them, the plate counts them)
+			if not inst.maiden then
+				fxTo(inst, "story", { who = string.format("Wave %d of %d", w, #room.waves), line = if w >= 3 then "And still more of them!" else "More of them pour in!", tone = "danger" })
+			end
 		end
 	end
 
