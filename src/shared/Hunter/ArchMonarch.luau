@@ -71,7 +71,7 @@ Arch.FORM = { mark = "ARCH", word = "ARCH MONARCH", time = 60, power = 1.5, cool
 	-- (what a move asks of these classes' MP, where it isn't `cost`: set so that the form does 1.5 to 1.8 times what
 	-- each class's own crown does a second. tests/arch_check 5, every class; its Hunter walks back to the foe)
 	costBy = { tanker = 0.2 },
-	by = { fighter = 2.1, tanker = 1.55, mage = 2.05, assassin = 2.6, ranger = 1.95, healer = 2.35 } }
+	by = { fighter = 2.1, tanker = 1.55, mage = 2.05, assassin = 2, ranger = 1.95, healer = 2.35 } }
 Arch.SAFE = 1.9 -- (its coming takes a little longer than a crown's: 1.2 to the burst)
 Arch.BURST = 1.2
 Arch.FILM = 24 -- (seconds nothing can touch them while the film plays, the first time)
@@ -88,8 +88,8 @@ Arch.VOLLEY = { worth = 1, range = 60, wait = 0.25, gap = 0.6 } -- (plain blows 
 -- a wing strikes with every blow: plain blows it is worth, how far, how wide (the cosine of half of it), how soon
 -- after the hand. `round`: the last blow of a string, all the way round them
 Arch.CUT = { worth = 0.5, range = 24, wide = 0.2, wait = 0.1, round = 28, last = 1, most = 14,
-	-- (whose own blows are many and small: their wings strike harder, so that the form is worth as much to them)
-	by = { assassin = 2.2, healer = 1.25 } }
+	-- (whose own blows are small: their wings strike harder)
+	by = { healer = 1.25 } }
 -- what gets through to them (on top of all they wear), what comes back of their Health each second, and the bud: once
 -- in each form, where they would have fallen, the wings shut round them. Back to `up` of it, `safe` seconds, and what
 -- they throw off as they open (plain blows, studs)
@@ -122,7 +122,7 @@ Arch.PLAY = {
 }
 -- (each measured on one S Gate's boss, tests/arch_check 4: five or six of a hundred for a key, eleven for the
 -- comet, thirty for the lands)
-Arch.POWER = { sand = 0.95, stone = 0.65, ice = 0.76, water = 1.15, fire = 0.41, leaf = 0.68, dive = 0.57, lands = 0.92 } -- (all of them x1.35 on top: Abilities.pathPower)
+Arch.POWER = { sand = 0.95, stone = 0.6, ice = 0.76, water = 1.2, fire = 0.34, leaf = 0.7, dive = 0.52, lands = 0.92 } -- (all of them x1.35 on top: Abilities.pathPower)
 
 function Arch.wingOf(class: string?): number
 	return Arch.CUT.by[class or ""] or 1
