@@ -176,7 +176,7 @@ return {
 	end },
 	camera = { zoom = tonumber(env.ZOOM) or 16, pitch = -10 },
 	timeline = (function(): { any }
-		local tl: { any } = { { t = 0, look = { at = "boss", pitch = tonumber(env.PITCH) or 4, pace = 3 } }, { t = 0, move = { to = think, stop = 1.6 } } }
+		local tl: { any } = { { t = 0, look = { at = "boss", pitch = tonumber(env.PITCH) or -9, pace = 3 } }, { t = 0, move = { to = think, stop = 1.6 } } }
 		if env.NOLOCK == nil then
 			table.insert(tl, { t = 9.5, lock = true })
 		end
@@ -194,6 +194,16 @@ return {
 			end
 			local me = K.me.Character:FindFirstChildOfClass("Humanoid")
 			local hum = W.m.hum
+			-- (TOUR=1: his whole fight in a minute and a half; each part of it begins by the clock)
+			if env.TOUR and not acts.filming() then
+				for i, q in { { 24, 0.74 }, { 47, 0.49 }, { 70, 0.24 }, { 94, 0.004 } } do
+					if t > q[1] and (S.tour or 0) < i then
+						S.tour = i
+						hum.Health = math.min(hum.Health, hum.MaxHealth * q[2])
+						S.health = hum.Health / hum.MaxHealth
+					end
+				end
+			end
 			local now, at = clock(), r.CFrame.Position
 			local filming = acts.filming()
 			S.all += dt

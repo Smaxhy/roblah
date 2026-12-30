@@ -58,7 +58,7 @@ local function off(set: any)
 end
 
 local function valve(g: any, q: any, r: number): any
-	local set: any = { at = q.at, k = 0, own = {}, turn = 0, done = false }
+	local set: any = { at = q.at, r = r, k = 0, own = {}, turn = 0, done = false }
 	set.ring = mark(g, q.at, r, BLUE)
 	local S = g.lib("Hunter", "KettleSkin")
 	if S then
@@ -87,7 +87,12 @@ local function valve(g: any, q: any, r: number): any
 	return set
 end
 
-function Kettle.step(g: any, _eye: Vector3, t: number, dt: number)
+-- (a stroke of light that lies right before the lens is a wall of blue: a ring goes as the camera comes over its edge)
+local function lens(eye: Vector3, at: Vector3, r: number): number
+	local far = math.sqrt((eye.X - at.X) ^ 2 + (eye.Z - at.Z) ^ 2) - r
+	return 1 - math.clamp((math.sqrt(far * far + (eye.Y - at.Y) ^ 2) - 5) / 7, 0, 1)
+end
+function Kettle.step(g: any, eye: Vector3, t: number, dt: number)
 	local word = g.root:GetAttribute("Valves")
 	if word ~= g.valveWord then
 		g.valveWord = word
@@ -112,6 +117,7 @@ function Kettle.step(g: any, _eye: Vector3, t: number, dt: number)
 		set.k += math.clamp((set.want or 0) - set.k, -1, dt * 2)
 		if set.ring then
 			set.ring.grow(set.k)
+			set.ring.fade(lens(eye, set.at, set.r or 10))
 			set.ring.beat(0.6 + 0.4 * sin(t * 5), 0)
 		end
 		if set.k >= 0.999 and not set.done then
@@ -163,10 +169,11 @@ function Kettle.step(g: any, _eye: Vector3, t: number, dt: number)
 		local part = g.root:GetAttribute("Breath")
 		for k, ring in g.high do
 			local q = g.rules.HEXES[k]
-			ring.move(g.origin + V(q.x, g.rules.hexTop(k, g.root:GetAttribute("Hex_" .. k), g.time()) + 0.16, q.z))
+			local at = g.origin + V(q.x, client("LavaWorld").hexTop(k) + 0.16, q.z)
+			ring.move(at)
 			-- (quiet while there is time; it beats when there isn't)
 			ring.beat(if part == "hold" then 0.6 + 0.4 * sin(t * 12) else 0.55, if part == "hold" then 0.35 else 0)
-			ring.fade(if part == "in" then 0.35 elseif part == "out" then 0.5 else 0)
+			ring.fade(math.max(lens(eye, at, 11), if part == "in" then 0.35 elseif part == "out" then 0.6 else 0))
 		end
 	end
 	-- his fist on a stone: where to strike while the lake is up
@@ -179,13 +186,14 @@ function Kettle.step(g: any, _eye: Vector3, t: number, dt: number)
 		end
 		local x, y, z = string.match(if type(fist) == "string" then fist else "", "^(%S+) (%S+) (%S+)$")
 		if x then
-			g.fist = mark(g, V(tonumber(x) or 0, tonumber(y) or 0, tonumber(z) or 0), 13, BLUE)
+			g.fistAt = V(tonumber(x) or 0, tonumber(y) or 0, tonumber(z) or 0)
+			g.fist = mark(g, g.fistAt, 13, BLUE)
 			sound("boss.quake", V(tonumber(x) or 0, tonumber(y) or 0, tonumber(z) or 0), { volume = 1, range = 320, pitch = 0.8 })
 		end
 	end
 	if g.fist then
-		g.fist.grow(1)
 		g.fist.beat(0.65 + 0.35 * sin(t * 7), 0)
+		g.fist.fade(lens(eye, g.fistAt, 13))
 	end
 	-- the fire in him: it lights his ribs from behind, brighter the more air he has in him
 	if not g.him or not g.him.root or not g.him.root.Parent then
