@@ -9,6 +9,9 @@
 		lune run tests/invasion_play_check -- 3 clock     A WHOLE HOUR: nobody starts it, the clock does, at its minute,
 		                                                  with the Monarch whose hour it is; it is played out, the rest of
 		                                                  the hour is quiet, and the next one comes an hour after the first
+		lune run tests/invasion_play_check -- 4 corrow boss 6 3 0.7   A TABLE LINE: only the Monarch, against four of rank 6, each
+		                                                  three times as strong as a typical one, who see seven marks in ten: how long,
+		                                                  what each blow takes of a Health bar, how long it stands and does nothing
 	  - it ends, won, and says how long each part took
 	  - every attack can be walked out of, by a Hunter who sees its mark and moves at a Hunter's pace
 	  - whoever goes down is back in the fight a few seconds later, and it was not the end of a life
@@ -52,13 +55,15 @@ for _, r in RUNS do
 end
 local CLASS = { "fighter", "mage", "healer", "ranger", "tanker", "assassin" }
 local POST = { fighter = 19, assassin = 17, tanker = 18, mage = 44, ranger = 52, healer = 38 } -- how far from the Monarch each fights
-local SEES = 0.8 -- of the marks, in time
+local BOSS = args[3] == "boss"
+local RANK, TIMES = if BOSS then tonumber(args[4]) or 6 else 3, if BOSS then tonumber(args[5]) or 1 else 1
+local SEES = if BOSS then tonumber(args[6]) or 0.7 else 0.8 -- of the marks, in time
 local PACE, DASH, DASH_EVERY = 19, 20, 2.5 -- studs a second; a dash, and how often
 local TICK = 0.25
 local STREET = if args[3] == "street" then { 1, 2, 3, 1, 4, 1, 3, 2, 1, 6, 3, 1, 4, 2, 3 } else nil
 local hunters = {}
 for i = 1, most do
-	table.insert(hunters, { "Hunter" .. i, 700 + i, if STREET then STREET[i] or 1 else 3, CLASS[(i - 1) % 6 + 1] })
+	table.insert(hunters, { "Hunter" .. i, 700 + i, if STREET then STREET[i] or 1 else RANK, CLASS[(i - 1) % 6 + 1] })
 end
 
 Rig.run("invasion_play_check", { hunters = hunters, maxSeconds = 40000 }, function(t)
@@ -165,7 +170,7 @@ Rig.run("invasion_play_check", { hunters = hunters, maxSeconds = 40000 }, functi
 			local r = w.rank
 			-- (one on their first day: stats as they come, no gear, no training)
 			local own = if STREET and r == 1 then Scaling.unit({ rank = 1, stat = Scaling.LETTER.A * Scaling.curve(45) + Scaling.LETTER.C * Scaling.curve(35) }) else Scaling.typicalUnit(r)
-			table.insert(bots, { w = w, class = w.class, rank = r, power = own * Scaling.OPEN.rate[r], a = i / n * math.pi * 2, dashAt = 0, potionAt = 0, falls = 0, up = true })
+			table.insert(bots, { w = w, class = w.class, rank = r, power = own * Scaling.OPEN.rate[r] * TIMES, a = i / n * math.pi * 2, dashAt = 0, potionAt = 0, falls = 0, up = true })
 		end
 		local function parts(): (number, number)
 			local sum, foes = 0, 0
@@ -222,10 +227,29 @@ Rig.run("invasion_play_check", { hunters = hunters, maxSeconds = 40000 }, functi
 			end
 			quiet = (os.clock() - c0) / 24
 		end
+		local bites: { [string]: { number } } = {}
+		local idle, busy = 0, 0
+		if BOSS then
+			local L = I.L
+			L.strikeWas = L.strikeWas or L.strikePlayer
+			L.strikePlayer = function(m: any, p: any, amount: number): number
+				local h = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+				local took = L.strikeWas(m, p, amount)
+				if m == ev.proxy and h and took > 0 then
+					local k = (key or "?") .. (if ev.stage >= 2 then "2" else "")
+					bites[k] = bites[k] or {}
+					table.insert(bites[k], took / h.MaxHealth)
+				end
+				return took
+			end
+			I.jump("stage1")
+		end
 		local long: { [string]: number } = {}
 		local waves: { number } = {}
 		local met: { [any]: boolean }, work: { number } = {}, {} -- (how many seconds of one Hunter's blows each wave is)
 		local topParts, topFoes, tall = 0, 0, 0
+		local topDown, topMax = 0, 0
+		local broken: any = {}
 		local t0 = now()
 		local lastCount = 0
 		local least = {}
@@ -250,6 +274,14 @@ Rig.run("invasion_play_check", { hunters = hunters, maxSeconds = 40000 }, functi
 			end
 			local T = now()
 			long[phase] = (long[phase] or 0) + TICK
+			if phase == "stage1" or phase == "stage2" then
+				broken = I.Smash.count()
+				if ev.attack or (ev.hum and ev.hum.WalkSpeed > 0) then
+					busy += TICK
+				else
+					idle += TICK
+				end
+			end
 			if phase == "waves" and wave then
 				waves[wave] = (waves[wave] or 0) + TICK
 				for _, m in ev.out or {} do
@@ -268,6 +300,7 @@ Rig.run("invasion_play_check", { hunters = hunters, maxSeconds = 40000 }, functi
 				break
 			end
 			tall = math.max(tall, ev.height or 0)
+			topDown, topMax = math.max(topDown, I.Ruin.standing()), math.max(topMax, if ev.hum then ev.hum.MaxHealth else 0)
 			local healers = 0
 			for _, b in bots do
 				healers += if b.class == "healer" and b.up then 1 else 0
@@ -402,6 +435,23 @@ Rig.run("invasion_play_check", { hunters = hunters, maxSeconds = 40000 }, functi
 			end
 		end
 		local whole = now() - t0
+		if BOSS then
+			local fell = 0
+			for _, b in bots do
+				fell += b.falls
+			end
+			print(string.format("LINE %d x rank %d x%.1f sees %.2f vs %s: %s, stage1 %d s, stage2 %d s, %d falls, stands %d%% of it, buildings down %d, Health %d", n, RANK, TIMES, SEES, lord, tostring(ev.outcome), long.stage1 or 0, long.stage2 or 0, fell, math.floor(100 * idle / math.max(1, idle + busy)), topDown, topMax))
+			local rows = {}
+			for k, list in bites do
+				table.sort(list)
+				table.insert(rows, string.format("%s %.2f..%.2f (%d)", k, list[1], list[#list], #list))
+			end
+			table.sort(rows)
+			print("     takes of a Health bar: " .. table.concat(rows, ", "))
+			print(string.format("     in the street: %d cars, %d lamps and trees, %d holes in walls, %d cracks in the road, a tower's top: %s", broken.cars or 0, broken.props or 0, broken.walls or 0, broken.rifts or 0, tostring(broken.cut)))
+			E.send = send0
+			continue
+		end
 		if args[3] == "waves" then
 			print(string.format("        waves of %s s (%.0f, %.0f and %.0f seconds of one Hunter's blows), at most %d monsters and %d parts at once", table.concat(waves, " + "), work[1] or 0, work[2] or 0, work[3] or 0, topFoes, topParts))
 			check(math.min(waves[1], waves[2], waves[3]) >= 22 and long.waves <= 220, "every wave is a fight of its own, and none drags on")

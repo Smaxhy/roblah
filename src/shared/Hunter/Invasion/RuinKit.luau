@@ -7,6 +7,10 @@
 		RuinKit.building(o) -> Model      o = { at (the middle, at the street), w, d, h, color, brick?, glass?,
 		                                        from? (Vector3: where the blow came from), rng, most }
 		RuinKit.crater(o) -> Model        o = { at, r, rng }: broken slabs standing up round a hole, cracks going out
+		RuinKit.rift(o) -> Model          o = { at, to, w, rng }: the street torn open along a line
+		RuinKit.wound(o) -> Model         o = { at (on the wall), out (away from it), w, h, foot (the street's height), color,
+		                                        brick?, rng, corner? }: a hole in a wall that still stands, and what fell out of it
+		RuinKit.heap(o) -> Model          o = { at, r, n, color, brick?, rng }: pieces of a house, where they came to lie
 	Everything is anchored; only the standing walls can be walked into.
 ]]
 local RuinKit = {}
@@ -163,10 +167,150 @@ function RuinKit.building(o: any): Model
 		local z = if inside then rng:NextNumber(-0.4, 0.4) * d else dirZ * (d / 2 + rng:NextNumber(0, 6)) * (if k % 2 == 1 then 1 else rng:NextNumber(-0.8, 0.8))
 		local s = rng:NextNumber(2.2, if inside then 6.5 else 4)
 		local tint = if k % 3 == 1 then wall elseif k % 3 == 2 then inner else stone
-		put(if k % 4 == 0 then "CornerWedgePart" else "WedgePart", "Rubble", V(s * rng:NextNumber(0.6, 1.1), s * rng:NextNumber(0.35, 0.7), s), F(at + V(x, s * 0.16 + 0.5, z)) * A(rad(rng:NextNumber(-28, 28)), rng:NextNumber(0, 6.28), rad(rng:NextNumber(-28, 28))), tint:Lerp(BLACK, rng:NextNumber(0, 0.28)), if k % 3 == 2 then M.Concrete else mat, false)
+		local piece = put(if k % 4 == 0 then "CornerWedgePart" else "WedgePart", "Rubble", V(s * rng:NextNumber(0.6, 1.1), s * rng:NextNumber(0.35, 0.7), s), F(at + V(x, s * 0.16 + 0.5, z)) * A(rad(rng:NextNumber(-28, 28)), rng:NextNumber(0, 6.28), rad(rng:NextNumber(-28, 28))), tint:Lerp(BLACK, rng:NextNumber(0, 0.28)), if k % 3 == 2 then M.Concrete else mat, false)
+		if piece then
+			piece:SetAttribute("WorldRole", "rubble_chunk")
+		end
 		if k > 26 then
 			break
 		end
+	end
+	return model
+end
+
+-- what broke off: the world kit draws it (Hunter/WorldKit: rubble with its iron, blocks of a wall). Where it isn't
+-- there yet, or too far off, it is a splinter and not a box
+local function chunk(put: any, at: CFrame, s: number, color: Color3, material: any, rng: Random, big: boolean?): any
+	local size = if big then V(s * 1.5, s * 1.25, s * 0.62) else V(s * 0.95, s * 0.75, s * 1.15)
+	local p = put(if rng:NextNumber() < 0.5 then "CornerWedgePart" else "WedgePart", "Rubble", size, at, color, material, false)
+	if p then
+		p:SetAttribute("WorldRole", if big then "ruin_block" else "rubble_chunk")
+	end
+	return p
+end
+local function tumble(rng: Random): CFrame
+	return A(rad(rng:NextNumber(-34, 34)), rng:NextNumber(0, 6.28), rad(rng:NextNumber(-34, 34)))
+end
+
+function RuinKit.heap(o: any): Model
+	local rng: Random = o.rng or Random.new()
+	local model = Instance.new("Model")
+	model.Name = "Heap"
+	local put = maker(model, 26)
+	local mat = if o.brick then M.Brick else M.Concrete
+	for i = 1, o.n or 8 do
+		local a, r = i * 2.399, o.r * math.sqrt((i - 0.6) / (o.n or 8))
+		local s = rng:NextNumber(2.4, 5) * (if i <= 2 then 1.7 else 1)
+		chunk(put, F(o.at + V(math.cos(a) * r, s * 0.26, math.sin(a) * r)) * tumble(rng), s, o.color:Lerp(BLACK, rng:NextNumber(0.05, 0.35)), mat, rng, i <= 2)
+	end
+	return model
+end
+
+-- THE STREET, TORN OPEN: a black crack that wanders along the line, the road standing up at both its sides
+function RuinKit.rift(o: any): Model
+	local rng: Random = o.rng or Random.new()
+	local a: Vector3, b: Vector3, w: number = o.at, o.to, o.w or 5
+	local model = Instance.new("Model")
+	model.Name = "Rift"
+	local put = maker(model, 46)
+	local flat = V(b.X - a.X, 0, b.Z - a.Z)
+	local long = math.max(4, flat.Magnitude)
+	local dir = flat / flat.Magnitude
+	local side = V(-dir.Z, 0, dir.X)
+	local road, deep = Color3.fromRGB(84, 86, 92), Color3.fromRGB(20, 19, 23) -- art: asphalt, and what is under it
+	local n = math.clamp(math.floor(long / 9 + 0.5), 3, 12)
+	local p, wide = a, w * 0.35
+	for i = 1, n do
+		local f = i / n
+		local q = a + dir * long * f + side * (if i == n then 0 else rng:NextNumber(-0.55, 0.55) * w)
+		local next_ = w * (if i == n then 0.12 else (0.55 + 0.5 * math.sin(f * math.pi)) * rng:NextNumber(0.75, 1.15))
+		local d = V(q.X - p.X, 0, q.Z - p.Z)
+		if d.Magnitude > 0.5 then
+			local mid, u = (p + q) / 2, d.Unit
+			-- (two splinters, base to base over the bend: no square end shows)
+			local thick = math.max(wide, next_)
+			for _, s in { -1, 1 } do
+				put("WedgePart", "Hole", V(0.07, thick * 0.62, d.Magnitude * 1.16), CFrame.lookAt(mid + V(0, 0.1 + 0.012 * (i % 3), 0), mid + V(0, 0.1 + 0.012 * (i % 3), 0) + u * s) * A(0, 0, rad(90 * s)), deep, M.Slate, false)
+			end
+			-- the road stands up beside it
+			for _, s in { -1, 1 } do
+				if rng:NextNumber() < 0.8 then
+					local out = V(-u.Z, 0, u.X) * s
+					local lift, deepIn, along = rad(rng:NextNumber(16, 40)), w * rng:NextNumber(0.5, 0.85), d.Magnitude * rng:NextNumber(0.42, 0.7)
+					local at = mid + out * (thick * 0.55 + deepIn * 0.4) + V(0, deepIn * math.sin(lift) * 0.42, 0)
+					put("WedgePart", "Slab", V(along, rng:NextNumber(0.8, 1.4), deepIn), CFrame.lookAt(at, at + out) * A(lift, 0, rad(rng:NextNumber(-8, 8))), road:Lerp(BLACK, rng:NextNumber(0, 0.25)), M.Asphalt, false)
+				end
+			end
+			if i % 2 == 0 then
+				local s = rng:NextNumber(1.3, 2.6)
+				chunk(put, F(mid + side * rng:NextNumber(-1, 1) * w * 1.3 + V(0, s * 0.25, 0)) * tumble(rng), s, road:Lerp(BLACK, 0.12), M.Asphalt, rng)
+			end
+		end
+		p, wide = q, next_
+	end
+	return model
+end
+
+-- A HOLE IN A WALL: dark behind it, the wall's own broken pieces round its edge, iron and a floor sticking out, and
+-- what came out of it on the pavement
+function RuinKit.wound(o: any): Model
+	local rng: Random = o.rng or Random.new()
+	local model = Instance.new("Model")
+	model.Name = "Wound"
+	local put = maker(model, 44)
+	local at: Vector3, out: Vector3, w: number, h: number = o.at, o.out, o.w, o.h
+	local side = V(-out.Z, 0, out.X)
+	local wall: Color3 = o.color
+	local mat = if o.brick then M.Brick else M.Concrete
+	local dark = Color3.fromRGB(24, 22, 24) -- art: a room with no light on
+	local inner = wall:Lerp(Color3.fromRGB(150, 142, 132), 0.5):Lerp(BLACK, 0.35) -- art: plaster of the rooms
+	-- (its outline: eight corners, none as far out as the next)
+	local ring = {}
+	for i = 1, 8 do
+		local a = (i + rng:NextNumber(-0.2, 0.2)) / 8 * math.pi * 2
+		local r = rng:NextNumber(0.72, 1.08)
+		ring[i] = V(math.cos(a) * w / 2 * r, math.sin(a) * h / 2 * r, 0)
+	end
+	local function on(p: Vector3, lift: number): Vector3
+		return at + side * p.X + V(0, p.Y, 0) + out * lift
+	end
+	for i = 1, 8 do
+		local a, b = ring[i], ring[i % 8 + 1]
+		-- (a slice of it, from its middle to two of its corners: two right wedges that share the height)
+		local e = b - a
+		local t = math.clamp(-a:Dot(e) / e:Dot(e), 0.05, 0.95)
+		local foot = a + e * t
+		local tall = foot.Magnitude
+		for _, c in { a, b } do
+			local leg = c - foot
+			if leg.Magnitude > 0.2 and tall > 0.2 then
+				-- (a wedge is full at its back and foot: its right angle lies where the height meets the edge)
+				local up, back = -foot.Unit, -leg.Unit
+				local mid = foot * 0.5 + leg * 0.5
+				local U, B = side * up.X + V(0, up.Y, 0), side * back.X + V(0, back.Y, 0)
+				local R = U:Cross(B)
+				put("WedgePart", "Hole", V(0.12, tall, leg.Magnitude), CFrame.fromMatrix(on(mid, 0.62 + i * 0.006), R, U, B), if i % 3 == 0 then dark:Lerp(inner, 0.16) else dark, M.Slate, false)
+			end
+		end
+	end
+	-- the next floor, seen through it, and its iron
+	put("WedgePart", "Storey", V(w * 0.72, 0.7, 2.6), CFrame.lookAt(on(V(0, -h * 0.08, 0), 1.3), on(V(0, -h * 0.08, 0), 0)) * A(rad(-9), 0, rad(rng:NextNumber(-8, 8))), inner, M.Concrete, false)
+	for i = 1, 4 do
+		local rod = put("Part", "Iron", V(rng:NextNumber(2.4, 4.4), 0.2, 0.2), CFrame.fromMatrix(on(V(rng:NextNumber(-0.34, 0.34) * w, rng:NextNumber(-0.3, 0.3) * h, 0), 1.7), out, V(0, 1, 0)) * A(0, rad(rng:NextNumber(-26, 26)), rad(rng:NextNumber(-30, 12))), Color3.fromRGB(74, 58, 52), M.Metal, false) -- art: rusty iron
+		if rod then
+			rod.Shape = Enum.PartType.Cylinder
+		end
+	end
+	-- its edge: the wall's own pieces, still hanging on
+	for i = 1, 8 do
+		local s = rng:NextNumber(0.2, 0.32) * math.min(w, h)
+		chunk(put, CFrame.lookAt(on(ring[i] * 1.02, 0.5), on(ring[i] * 1.02, 2)) * A(rad(rng:NextNumber(-24, 24)), rad(rng:NextNumber(-20, 20)), rng:NextNumber(0, 6.28)), math.clamp(s, 1.6, 4.4), wall:Lerp(BLACK, rng:NextNumber(0.06, 0.3)), mat, rng)
+	end
+	-- and on the pavement
+	for i = 1, 7 do
+		local s = rng:NextNumber(1.8, 4) * (if i == 1 then 1.5 else 1)
+		local p = V(at.X, o.foot, at.Z) + side * rng:NextNumber(-0.7, 0.7) * w + out * rng:NextNumber(2.4, 9)
+		chunk(put, F(p + V(0, s * 0.24, 0)) * tumble(rng), s, (if i % 3 == 0 then inner else wall):Lerp(BLACK, rng:NextNumber(0.05, 0.3)), mat, rng, i == 1)
 	end
 	return model
 end

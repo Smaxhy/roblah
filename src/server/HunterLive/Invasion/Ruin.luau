@@ -6,6 +6,7 @@
 
 		R.near(at, reach) -> { b }        the buildings that may fall, the nearest first
 		R.fell(ev, at, n)                 up to n of them fall
+		R.one(ev, b, at, after?)          this one falls     R.can(b) it may     R.room() how many more may     R.empty(b) nobody in it
 		R.crater(ev, at, r)               a hole in the street
 		R.heal()                          every screen: they are about to be whole again
 		R.restore() -> number             everything back, at once
@@ -42,12 +43,21 @@ function Ruin.install(I: any): any
 		return out
 	end
 
+	function R.can(b: any): boolean
+		return b.repairable and b.model.Parent ~= nil and not b.repairing and not b.model:FindFirstChildWhichIsA("ProximityPrompt", true)
+	end
+	function R.empty(b: any): boolean
+		return #folkIn(b, 4) == 0
+	end
+	function R.room(): number
+		return Config.ruins.most - #R.down - (R.falling or 0)
+	end
 	function R.near(at: Vector3, reach: number): { any }
 		local list = {}
 		for _, b in Map.buildings do
 			if b.repairable and b.model.Parent and not b.repairing then
 				local far = Kit.flat(b.center, at)
-				if far <= reach and far > math.max(b.w, b.d) / 2 + 12 and not b.model:FindFirstChildWhichIsA("ProximityPrompt", true) then
+				if far <= reach and far > math.max(b.w, b.d) / 2 + 12 and R.can(b) then
 					table.insert(list, { b = b, far = far })
 				end
 			end
@@ -77,6 +87,7 @@ function Ruin.install(I: any): any
 		for name, v in { W = b.w, D = b.d, H = b.h, X = b.center.X, Y = b.center.Y, Z = b.center.Z } do
 			ruin:SetAttribute(name, v)
 		end
+		I.Smash.fell(b)
 		ruin.Parent = ev.folder
 		local parent = b.model.Parent
 		local hung = Map.hangersOf(b)
@@ -92,40 +103,45 @@ function Ruin.install(I: any): any
 		table.insert(R.down, row)
 	end
 
+	function R.one(ev: any, b: any, at: Vector3, after: number?): boolean
+		if R.room() <= 0 or not R.can(b) or not R.empty(b) then
+			return false
+		end
+		b.repairing = ev
+		R.falling = (R.falling or 0) + 1
+		local wait = Ruin.SINKS + (after or 0)
+		local mass = b.model:FindFirstChild("Mass")
+		local c = if mass then mass.Color else Color3.new(0.5, 0.5, 0.5)
+		I.tell({ ruin = { model = b.model, far = b.far, hung = Map.hangersOf(b), brick = mass ~= nil and mass.Material == Enum.Material.Brick, at = Kit.v3t(b.center), w = b.w, d = b.d, h = b.h, color = { c.R, c.G, c.B }, from = Kit.v3t(at), t0 = I.serverNow() + wait - Ruin.SINKS, falls = I.serverNow() + wait } })
+		-- (the people at its door run)
+		for _, c2 in L.Npcs.civilians do
+			local r = c2.model.PrimaryPart
+			if r and c2.state ~= "down" and c2.state ~= "shelter" and Kit.flat(r.Position, b.center) < math.max(b.w, b.d) / 2 + 14 then
+				pcall(L.Npcs.react, r.Position, 8, Map.shelters, Map.waypoints)
+			end
+		end
+		task.delay(wait, function()
+			R.falling -= 1
+			if I.ev == ev and ev.state == "running" then
+				local ok, err = pcall(swap, ev, b, at)
+				if not ok then
+					b.repairing = nil
+					warn("[Invasion] a building: " .. tostring(err))
+				end
+			else
+				b.repairing = nil
+			end
+		end)
+		return true
+	end
 	function R.fell(ev: any, at: Vector3, n: number)
-		local free = Config.ruins.most - #R.down - (R.falling or 0)
 		local picked = 0
 		for _, b in R.near(at, Config.ruins.reach) do
-			if picked >= math.min(n, free) then
+			if picked >= n or R.room() <= 0 then
 				break
 			end
-			if #folkIn(b, 4) == 0 then
+			if R.one(ev, b, at, picked * 0.45) then
 				picked += 1
-				b.repairing = ev
-				R.falling = (R.falling or 0) + 1
-				local wait = Ruin.SINKS + (picked - 1) * 0.45
-				local mass = b.model:FindFirstChild("Mass")
-				local c = if mass then mass.Color else Color3.new(0.5, 0.5, 0.5)
-				I.tell({ ruin = { model = b.model, far = b.far, hung = Map.hangersOf(b), brick = mass ~= nil and mass.Material == Enum.Material.Brick, at = Kit.v3t(b.center), w = b.w, d = b.d, h = b.h, color = { c.R, c.G, c.B }, from = Kit.v3t(at), t0 = I.serverNow() + wait - Ruin.SINKS, falls = I.serverNow() + wait } })
-				-- (the people at its door run)
-				for _, c2 in L.Npcs.civilians do
-					local r = c2.model.PrimaryPart
-					if r and c2.state ~= "down" and c2.state ~= "shelter" and Kit.flat(r.Position, b.center) < math.max(b.w, b.d) / 2 + 14 then
-						pcall(L.Npcs.react, r.Position, 8, Map.shelters, Map.waypoints)
-					end
-				end
-				task.delay(wait, function()
-					R.falling -= 1
-					if I.ev == ev and ev.state == "running" then
-						local ok, err = pcall(swap, ev, b, at)
-						if not ok then
-							b.repairing = nil
-							warn("[Invasion] a building: " .. tostring(err))
-						end
-					else
-						b.repairing = nil
-					end
-				end)
 			end
 		end
 		return picked
