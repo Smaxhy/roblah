@@ -529,4 +529,17 @@ for _, Carnival in { require(script.Parent:WaitForChild("CarnivalKin")) :: any, 
 	end
 end
 
+-- THE HOLLOW STEPPE'S (Hunter/SteppeKin), the same way
+do
+	local Steppe = require(script.Parent:WaitForChild("SteppeKin")) :: any
+	for _, name in { "STYLE", "FAMILIES", "KINDS", "FOES", "HOME", "TROPHY" } do
+		for k, v in Steppe[name] do
+			MonsterKin[name][k] = v
+		end
+	end
+	for _, row in Steppe.ROWS do
+		table.insert(MonsterKin.ROWS, row)
+	end
+end
+
 return MonsterKin

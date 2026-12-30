@@ -2673,3 +2673,30 @@ server (`tools/bench/subclasses`), then the weakest and dullest points were put 
 
 `tests/class_ways_check` has a check for each. The pictures of the charged ground and of an Assassin who was there:
 `tools/vfx/flash_sheet ground`.
+
+## 36. The Hollow Steppe (the first land too big to walk, 30 December)
+
+6,000 studs across, in the same server as the city, far out at `SteppeLand.ORIGIN`. Travel desk, taxi, a friend's side, or the mod
+menu's row "The Hollow Steppe" (last under NEW). Files of its own: `server/HunterLive/Steppe*`, `client/Steppe*`, `shared/Hunter/Steppe*`.
+
+- **The land is numbers**: `SteppeLand` says how high the ground is, where trails, ribs, the crack and every thing stand. Server,
+  client and tests ask it, nothing is placed by hand. `SteppeRules` holds every number of play (pay, times, who comes), and `OPEN`
+  says which places have something in them; the others keep their names to themselves.
+- **Ground**: `SteppeTiles` stands tiles up round whoever rides and puts them away a minute after the last one left. One tilted
+  block a cell, not the islands' 8-stud ledges: those stop a galloping beast. The client draws the whole land from the first
+  second (`SteppeWorld`, `SteppeGrass`) just over those blocks and hides them, so nothing pops up in front of you.
+- **Nobody dies there**: `Steppe.fell` sets you back to the last good ground (`X.safe`) with most of your Health.
+- **Doors**: `Steppe.install` wraps what `Arcs` gives out (islandAt, islandOpen, islandLine, board, fell), so no file that asks
+  about an island had to change. A beast is lent at the camp to whoever has none.
+- **Places so far**: Gate Camp (seven jobs, the Wind Run), the Whispering Grass (packs you see coming in the grass, sail wagons,
+  chests, wind stones), the Salt Mirror (`SteppeRider`, the Hollow Rider), the storm wall (`SteppeStorm`), the Rib Road
+  (`SteppeBones`), Lantern Canyon (`SteppeCanyon`: leaps, four lanterns, what eats the light, a way down, its own wind gate).
+  The canyon's gang and the birds share `SteppeGangs`.
+- **Light** is each player's own: `SteppeLight` (storm before canyon before the edge's dusk).
+- **Models**: `python tools/blender/mk_steppe.py` (creatures: SteppePack, SteppeSolids), `mk_steppe_land.py` (skull and stone horses:
+  SteppeCarved).
+- **To look at it**: `tools/ingame/steppe_shots.luau` (stills of any place), scenes `steppe_camp`, `steppe_hunt`, `steppe_rider`,
+  `steppe_bones` for `tools/ingame/play`.
+- **Tests**: `steppe_ground_check` (no gap, trails free, parts within the phone's budget), `steppe_rules_check`, and through a real
+  server `steppe_visit_check`, `steppe_rider_check`, `steppe_storm_check`, `steppe_bones_check`, `steppe_canyon_check`.
+- **Not built yet**: the Standing Herd (stone horses, `SteppeCarved` has four), the Edge with the last boss, the walker.
