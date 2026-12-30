@@ -982,6 +982,19 @@ local DO: { [string]: (number, number) -> (any, string?) } = {
 		local held = m.hum.WalkSpeed
 		return none == 0 and near(lost(m), unit() * v) and held < free * 0.1 and saw(from, "freeze") ~= nil, string.format("%.0f of %.0f, %.2f of %.1f", lost(m), unit() * v, held, free)
 	end,
+	tap = function(v, from)
+		local m, b = foe(5), foe(8, true, 4)
+		for _ = 1, 11 do
+			blow(m)
+		end
+		clock(1.5)
+		local none = lost(b)
+		blow(m)
+		clock(0.9)
+		local three = lost(b)
+		clock(0.7)
+		return none == 0 and near(three, unit() * v * 3) and near(lost(b), unit() * v * 4) and saw(from, "tap") ~= nil, string.format("%.0f, then %.0f of %.0f", three, lost(b), unit() * v * 4)
+	end,
 	stars = function(v, from)
 		local m = foe(5)
 		for _ = 1, 6 do
@@ -1073,7 +1086,7 @@ do
 	-- (what each adds to ten seconds of blows, five strings of four, against the blows themselves: about 26)
 	local most = 0
 	for _, a in Clothes.ACTS do
-		local each = if a.count then a.v * 20 / a.count elseif a.every and a.every > 1 then a.v * 10 / a.every else 0
+		local each = if a.count then a.v * (a.beats or 1) * 20 / a.count elseif a.every and a.every > 1 then a.v * 10 / a.every else 0
 		most = math.max(most, each)
 	end
 	check(most / 26 < 0.13, string.format("no set's own strike is more than %d%% of what a Hunter does anyway", math.floor(most / 26 * 100 + 0.5)))

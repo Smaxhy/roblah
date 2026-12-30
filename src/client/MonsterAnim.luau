@@ -114,6 +114,23 @@ local function carnival(): any
 	end
 	return Carnival
 end
+-- (what a kettlekin does that no gait does: client/LavaAnim, over whatever its gait makes)
+local Kettle: any = nil
+local function kettle(kind: any): any?
+	if type(kind) ~= "string" or string.sub(kind, 1, 3) ~= "kk_" then
+		return nil
+	end
+	if Kettle == nil then
+		local ok, mod = pcall(function()
+			return require(script.Parent:WaitForChild("LavaAnim"))
+		end)
+		Kettle = if ok then mod else false
+		if not ok then
+			warn("[MonsterAnim] no kettlekin: " .. tostring(mod))
+		end
+	end
+	return Kettle and Kettle.of(kind)
+end
 -- (how hard a blow shakes it just now: 0..1 and a little more, the heavier it was)
 local function flinch(r: any, t: number): number
 	local hurt = t - r.hurtT
@@ -364,6 +381,8 @@ function MonsterAnim.rig(model: Model): any?
 		show = show,
 		showOf = kind,
 		showK = if show then real / show.s else nil,
+		lava = kettle(kind),
+		lavaK = if kettle(kind) then real / kettle(kind).s else nil,
 		extra = extra,
 		model = model,
 		root = root,
@@ -908,6 +927,9 @@ local function animate(r: any, dt: number, t: number)
 	local charging = r.charge ~= nil and r.charge ~= "" and not drawing
 	local castK = if casting then ease((t - r.castT) / 0.35) else 0
 	local chargeK = if charging then ease((t - r.chargeT) / 0.3) else 0
+	if r.lava and Kettle.acts(r) then
+		castK, chargeK = 0, 0
+	end
 
 	-- ── locomotion ──
 	if gait == "biped" or gait == "stomp" or gait == "golem" or gait == "centaur" then
@@ -1416,6 +1438,13 @@ local function animate(r: any, dt: number, t: number)
 	if Mv then
 		Mv.finish(r, pose, layer, { t = t, dt = dt, p = p, moving = moving, wind = wind, strike = strike, cast = castK, charge = chargeK, breathe = breathe, own = ownBlow })
 	end
+	if r.lava then
+		local ok, err = pcall(Kettle.over, r, pose, { t = t, dt = dt, moving = moving, speed = speed })
+		if not ok then
+			r.lava = nil
+			warn("[MonsterAnim] kettlekin: " .. tostring(err))
+		end
+	end
 	if r.show then
 		-- (client/CarnivalAnim has every joint of it: how it stands, walks, winds up, strikes, is hurt and falls)
 		local ok, own = pcall(Carnival.pose, r, r.show, { t = t, dt = dt, moving = moving, speed = speed, wind = wind, strike = strike, cast = castK, charge = chargeK, hurt = flinch(r, t) })
@@ -1466,7 +1495,7 @@ local function animate(r: any, dt: number, t: number)
 		jt.Transform = own
 	end
 	-- (one a scene has tipped over isn't standing on its feet)
-	if r.soles[1] and not r.sunk and not r.high and not r.deathT and not flung and gait ~= "flyer" and not (stBody and stBody.YVector.Y < 0.5) and (r.aloftK or 0) < 0.02 then
+	if r.soles[1] and not r.sunk and (r.deep or 0) == 0 and not r.high and not r.deathT and not flung and gait ~= "flyer" and not (stBody and stBody.YVector.Y < 0.5) and (r.aloftK or 0) < 0.02 then
 		plant(r)
 	end
 	if stBody then
@@ -1483,9 +1512,9 @@ local function animate(r: any, dt: number, t: number)
 		r.burrowK = math.max(0, (r.burrowK or 0) - dt * 3)
 	end
 	sink = r.burrowK * (r.hip + r.root.Size.Y + 0.6 * s) -- (over its head)
-	if r.deep ~= 0 or r.deepNow then
+	if (r.deep or 0) ~= 0 or r.deepNow then
 		-- (down fast, up again a little slower; never deeper than its neck)
-		local want = math.min(r.deep, r.hip + r.root.Size.Y * 0.8)
+		local want = math.min(r.deep or 0, r.hip + r.root.Size.Y * 0.8)
 		local now = r.deepNow or 0
 		now += math.clamp(want - now, -7 * dt, 12 * dt)
 		r.deepNow = if want <= 0 and now <= 0.01 then nil else now
@@ -1509,7 +1538,7 @@ local function animate(r: any, dt: number, t: number)
 		end
 		local side = if r.seed % 2 > 1 then 1 else -1
 		-- (its own way to go down: client/MonsterMoves; the whole of it turned as one)
-		local down = if sent then sentPose(r, sent) elseif r.show then Carnival.fall(r, r.showOf, e, r.hip + r.root.Size.Y / 2) elseif Mv then Mv.fall(r, e, r.hip + r.root.Size.Y / 2) else nil
+		local down = if sent then sentPose(r, sent) elseif r.show then Carnival.fall(r, r.showOf, e, r.hip + r.root.Size.Y / 2) elseif r.lava and r.lava.stands then IDENT elseif Mv then Mv.fall(r, e, r.hip + r.root.Size.Y / 2) else nil
 		if down then
 			for _, jt in r.top do
 				jt.Transform = jt.C0:Inverse() * CFrame.new(0, -sink, 0) * down * jt.C0 * jt.Transform
@@ -2737,6 +2766,35 @@ function MonsterAnim.veilPerson(model: any, eye: Vector3, head: Vector3?, dt: nu
 	end
 	MonsterAnim.veil(r, eye, if near then head else nil, dt, t)
 end
+-- YOUR OWN BACK. With a wall behind you the camera comes in to a few feet, and on a phone held upright your Hunter was
+-- the whole picture: from about their own height away they are seen through a little, more the nearer it is. (Under
+-- two studs it is Roblox's own camera that lets them go.)
+local own: any = { by = 0 }
+MonsterAnim.OWN = { from = 6.4, to = 3.4, most = 0.72 }
+function MonsterAnim.own(model: any, eye: Vector3, head: Vector3?, dt: number)
+	if own.model ~= model then
+		own = { model = model, by = 0 }
+	end
+	local O = MonsterAnim.OWN
+	local far = if head then (head - eye).Magnitude else math.huge
+	-- (a scene had them: what it gave back is what it found, and that may have been half seen)
+	local swept = head ~= nil and own.away == true
+	own.away = head == nil
+	if far < 2 then
+		return
+	end
+	local want = O.most * math.clamp((O.from - far) / (O.from - O.to), 0, 1)
+	local now = own.by + math.clamp(want - own.by, -dt * 3, dt * 4)
+	if math.abs(now - own.by) < 0.004 and not swept then
+		return
+	end
+	own.by = now
+	for _, d in model:GetDescendants() do
+		if (d:IsA("BasePart") or d:IsA("Decal")) and (d :: any).LocalTransparencyModifier < 0.99 then
+			(d :: any).LocalTransparencyModifier = now
+		end
+	end
+end
 function MonsterAnim.start(folderName: string?)
     if MonsterAnim.running then return end
     MonsterAnim.running=true
@@ -2801,6 +2859,10 @@ function MonsterAnim.start(folderName: string?)
 		local mine: any = Players.LocalPlayer
 		mine = mine and mine.Character and mine.Character:FindFirstChild("HumanoidRootPart")
 		local head = if mine and cam and cam.CameraType ~= Enum.CameraType.Scriptable then mine.CFrame.Position + Vector3.new(0, 1.2, 0) else nil
+		local me = Players.LocalPlayer
+		if me and me.Character then
+			pcall(MonsterAnim.own, me.Character, eye, head, dt)
+		end
 		for _, p in Players:GetPlayers() do
 			if p ~= Players.LocalPlayer and p.Character then
 				pcall(MonsterAnim.veilPerson, p.Character, eye, head, dt, t)

@@ -208,6 +208,42 @@ check(first[me] and first[me].kind == "tern" and other[me] == nil, "one ring off
 me:SetAttribute("Wearables", RING)
 env.run(1.2)
 
+print("4c. the kettle pup")
+do
+	local Pup = env.load("SmallPup")
+	me:SetAttribute("Wearables", "ring=wr_kettle_pup")
+	env.run(1.6)
+	local k = Friend.list()[me]
+	check(k and k.kind == "pup" and k.shown == true, "the Lid Ring: the pup comes", k and k.kind)
+	local low, top, count = 99, -99, 0
+	for _, q in k.me.parts do
+		if q.p.Transparency < 0.4 then
+			local y = q.p.CFrame.Position.Y
+			low, top, count = math.min(low, y), math.max(top, y), count + 1
+		end
+	end
+	check(low > 0 and low < 0.3 and top > 1.2 and top < 2 and count > 14 and count < 30, "knee high, on its feet, of few pieces", string.format("%.2f to %.2f, %d", low, top, count))
+	walk(me, me.HumanoidRootPart.CFrame.Position + V(0, 0, -50), 14)
+	check(gap(me) < 6.5 and k.pace > 0.6, "it trots after you", gap(me))
+	-- (standing: three quick, one late, and the lid jumps at the last)
+	local taps, high, was2 = 0, 0, 0
+	for i = 1, 520 do
+		local foot, lid = Pup.beat(1 + i / 100)
+		taps += if foot > 0.5 and was2 <= 0.5 then 1 else 0
+		was2, high = foot, math.max(high, lid)
+	end
+	check(taps == 4 and high > 0.9 and Pup.beat(0.5) == 0, "it taps: three quick, one late", taps)
+	env.run(6)
+	check(gap(me) < 5.6 and k.still > 4, "beside you, while you stand", gap(me))
+	me:SetAttribute("Wearables", "ring=wr_little_grandfather,ring2=wr_kettle_pup")
+	env.run(3)
+	local a, c = Friend.list()
+	local apart = if a[me] and c[me] then (a[me].at - c[me].at).Magnitude else 0
+	check(a[me] and a[me].kind == "stone" and c[me] and c[me].kind == "pup" and apart > 2.5, "both rings: one on each side of you", apart)
+	me:SetAttribute("Wearables", RING)
+	env.run(1.2)
+end
+
 print("5. off again")
 friend:SetAttribute("Wearables", RING .. "~")
 env.run(1)

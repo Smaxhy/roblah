@@ -129,7 +129,8 @@ function Boat.build(B: any, cf: CFrame, o: any)
 end
 -- one of the boxes she carries for a nurse: white boards, two iron bands, a cross on every side, a lid
 -- (server/HunterLive/IslandActs stands them on deck; what isn't put out in time burns them)
-function Boat.box(parent: any, stands: CFrame, s: number): (Model, BasePart)
+-- (ice: a fish box full of it, a white star on each side, frost over the lid)
+function Boat.box(parent: any, stands: CFrame, s: number, ice: boolean?): (Model, BasePart)
 	local m = Instance.new("Model")
 	m.Name = "ReliefBox"
 	local function part(name: string, size: Vector3, at: CFrame, color: Color3, mat: any, solid: boolean?): BasePart
@@ -141,15 +142,22 @@ function Boat.box(parent: any, stands: CFrame, s: number): (Model, BasePart)
 		p.Parent = m
 		return p
 	end
-	m.PrimaryPart = part("BoxBody", V(s, s * 0.76, s), stands * CFrame.new(0, s * 0.38, 0), C(232, 232, 224), M.WoodPlanks, true)
+	m.PrimaryPart = part("BoxBody", V(s, s * 0.76, s), stands * CFrame.new(0, s * 0.38, 0), if ice then C(98, 156, 186) else C(232, 232, 224), M.WoodPlanks, true)
 	for _, y in { 0.12, 0.62 } do
 		part("BoxBand", V(s + 0.12, 0.24, s + 0.12), stands * CFrame.new(0, s * y, 0), C(96, 104, 112), M.Metal)
 	end
 	local lid = part("BoxLid", V(s + 0.24, 0.34, s + 0.24), stands * CFrame.new(0, s * 0.76 + 0.17, 0), C(214, 216, 210), M.WoodPlanks)
+	if ice then
+		for k = 0, 4 do
+			part("BoxIce", V(s * 0.34, s * 0.22, s * 0.3), stands * CFrame.new(((k * 7) % 5 / 4 - 0.5) * s * 0.7, s * 0.86, (k / 4 - 0.5) * s * 0.66) * A(k * 0.7, k * 1.9, k * 0.4), C(214, 240, 250), M.Ice)
+		end
+	end
 	for side = 0, 3 do
 		local face = stands * A(0, side * pi / 2, 0) * CFrame.new(0, s * 0.38, -s / 2 - 0.05)
-		part("BoxCross", V(s * 0.36, s * 0.11, 0.1), face, C(52, 148, 190), M.SmoothPlastic)
-		part("BoxCross", V(s * 0.11, s * 0.36, 0.1), face, C(52, 148, 190), M.SmoothPlastic)
+		for k = 0, if ice then 2 else 1 do
+			local turn = if ice then A(0, 0, k * pi / 3) else A(0, 0, k * pi / 2)
+			part("BoxCross", V(s * 0.4, s * (if ice then 0.06 else 0.11), 0.1), face * turn, if ice then C(238, 248, 252) else C(52, 148, 190), M.SmoothPlastic)
+		end
 	end
 	m.Parent = parent
 	return m, lid

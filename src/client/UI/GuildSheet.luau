@@ -443,6 +443,11 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 						table.insert(list, g)
 					end
 				end
+				-- (No. 1 stands first: they came by city and name, "No. 3, No. 1, No. 5")
+				table.sort(list, function(x, y)
+					local a, b = tonumber(x.place) or 1e6, tonumber(y.place) or 1e6
+					return if a ~= b then a < b else tostring(x.name) < tostring(y.name)
+				end)
 				if #list > 0 then
 					order += 1
 					section(string.format("%s · %d", t[2], #list), order)

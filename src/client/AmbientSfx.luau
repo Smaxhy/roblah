@@ -101,7 +101,7 @@ end
 -- weather ("clear", "rain", "fog"), afterRain (the rain stopped a moment ago)
 function AmbientSfx.cityBeds(district: string?, clock: number?, night: boolean?, weather: string?, afterRain: boolean?): { any }
 	local zones: {[string]: string} = {Busan="harbor",Tokyo="market",["New York"]="downtown",Reykjavik="river",
-		Dubai="market",Singapore="newtown",Taipei="park",Jeju="harbor",Saltwind="harbor"}
+		Dubai="market",Singapore="newtown",Taipei="park",Jeju="harbor",Saltwind="harbor",Kettlehorn="harbor"}
 	local d = DISTRICT[zones[district or ""] or district or ""] or DISTRICT.streets
 	local c = tonumber(clock) or 12
 	local out = {}
@@ -365,6 +365,23 @@ function AmbientSfx.start(isWalking: (() -> boolean)?)
 						elseif p.Y > 122 then
 							list={{"amb.wind.cold",.68},{"amb.water.lap",.39},{"amb.wind",.29}}
 						elseif p.Z<430 and math.abs(p.X)<900 then zone="park" end
+					elseif zone=="Kettlehorn" then
+						local p=pos-d.center
+						-- (the crater; under the frozen wave; the bare mountain; the drowned town in the north; the burned middle)
+						local crater=math.abs(p.X)<170 and math.abs(p.Z+170)<130
+						if crater and p.Y>236 then
+							list={{"amb.lava",.9},{"amb.fire",.42},{"amb.eerie",.34}}
+							echo="Cave"
+						elseif math.abs(p.X+420)<60 and p.Z>650 and p.Z<800 and p.Y<40 then
+							list={{"amb.cave",.8},{"amb.drips",.7},{"amb.water.lap",.4}}
+							echo="Cave"
+						elseif p.Z<-660 and p.Z>-900 and math.abs(p.X)<160 then
+							list={{"amb.underwater",.3},{"amb.drips",.7},{"amb.eerie",.4}}
+						elseif p.Y>110 then
+							list={{"amb.wind.cold",.56},{"amb.lava",.4},{"amb.wind",.26}}
+						elseif p.Z<560 then
+							list={{"amb.lava",.5},{"amb.wind",.44},{"amb.fire",.2}}
+						end
 					elseif zone=="Saltwind" then
 						local p=pos-d.center
 						-- (inside the hollow mountain; its bare flanks; the green between)

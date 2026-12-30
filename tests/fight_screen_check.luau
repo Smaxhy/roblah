@@ -188,7 +188,14 @@ local function body()
 		sg.Parent = h.gui
 		local hud = CombatHud.new(sg, { screen = V2(1280, 720), input = "keys" })
 		hud:setVisible(true)
-		check(#hud:titles() == 0, "nothing is written across the screen")
+		check(#hud:titles() == 1, "only your own plate is up")
+		for _ = 1, 4 do
+			hud:hit(1)
+		end
+		hud:step(0.05)
+		local count = hud:titles()[2]
+		check(count ~= nil and count.x + count.w / 2 > 1280 / 2 - 40 and count.x + count.w / 2 <= 1280 / 2, "and the count of hits: no blow's number lies in it", count and count.x)
+		hud.combo.Visible = false
 		hud:moment({ title = "All six are lit", sub = "Six Living Lands is ready", hold = 3 })
 		local t = hud:titles()[1]
 		check(t ~= nil and t.w > 150 and t.h >= 30, "then a title is, and where it stands is known")
@@ -371,6 +378,18 @@ local function body()
 		row("what comes next", side.Position.Y.Scale * sc[2] + side.Position.Y.Offset, side.Position.Y.Scale * sc[2] + side.Position.Y.Offset + 28)
 		check(clear, name .. "the count, the string, a combo's name, the note and what comes next have a row each")
 
+		-- (its gui is taller than the fight's, by the game's top bar: the row steps down with it)
+		local before = side.Position.Y.Scale * sc[2] + side.Position.Y.Offset
+		screen.Size = R.UDim2.fromOffset(sc[1], sc[2] + 58)
+		wait(0.05)
+		Strings.start({ gui = screen, size = V2(sc[1], sc[2] + 58), hud = function()
+			return hud
+		end, input = function()
+			return sc[3]
+		end })
+		side = screen.Strings:FindFirstChild("Side")
+		check(math.abs(side.Position.Y.Scale * (sc[2] + 58) + side.Position.Y.Offset - 58 - before) < 2, name .. "under the top bar too", side.Position.Y.Offset .. ", was " .. before)
+
 		-- a line somebody says
 		hud:say({ who = "", line = "The Gate is cleared. The boss's chest is yours. EXIT takes you out.", tone = "good" })
 		filming = true
@@ -412,6 +431,93 @@ local function body()
 		local from_ = string.find(live, "local function hideTaken()", 1, true) or 1
 		local part = string.sub(live, from_, from_ + 2400)
 		check(string.find(part, 'FindFirstChild("DropLabel")', 1, true) ~= nil and string.find(part, 'not took(c, "TakenBy") and (not bossUp', 1, true) ~= nil, "a crystal's name goes when it is yours, and while a boss is up")
+	end
+
+	print("8. your own back, zeros, and what waits for what")
+	do
+		local MonsterAnim = h.require(client.MonsterAnim)
+		local body_ = R.Instance.new("Model")
+		local coat, kit = R.Instance.new("Part"), R.Instance.new("Part")
+		coat.LocalTransparencyModifier, kit.LocalTransparencyModifier = 0, 1
+		coat.Parent, kit.Parent = body_, body_
+		local head = V3(0, 5, 0)
+		local function at(far: number, scene: boolean?): number
+			for _ = 1, 40 do
+				MonsterAnim.own(body_, V3(0, 5, far), if scene then nil else head, 1 / 60)
+			end
+			return coat.LocalTransparencyModifier
+		end
+		check(at(12) == 0 and at(7) == 0, "your Hunter is whole where the camera usually is")
+		check(at(3.6) > 0.6 and kit.LocalTransparencyModifier == 1, "and seen through with a wall behind you, what is hidden stays hidden", coat.LocalTransparencyModifier)
+		check(at(3.6, true) == 0, "a scene has them whole")
+		coat.LocalTransparencyModifier = 0.7 -- (a scene puts back what it found)
+		check(at(12) == 0, "and they are whole after it, whatever it put back", coat.LocalTransparencyModifier)
+
+		World.clear()
+		cam.CFrame = R.CFrame.new(0, 6, 18)
+		for _ = 1, 6 do
+			World.damage({ at = V3(0, 3, 0), amount = 0, mine = true, crit = true })
+			World.damage({ at = V3(0, 3, 0), amount = 0, mine = false })
+			World.step(1 / 30)
+		end
+		local said, n = nil, 0
+		for _, a_ in root:GetChildren() do
+			local g = a_:FindFirstChildOfClass("BillboardGui")
+			if g and g.Enabled then
+				n += 1
+				said = g:FindFirstChildWhichIsA("TextLabel", true).Text
+			end
+		end
+		check(n == 1 and said == "NO DAMAGE", "one that can't be hurt says so once, no row of zeros", tostring(n) .. " " .. tostring(said))
+		World.clear()
+
+		local sg = h.wrap(R.Instance.new("ScreenGui"))
+		sg.Name = "WaitsTest"
+		sg.Parent = h.gui
+		local hud = CombatHud.new(sg, { screen = V2(390, 786), input = "touch" })
+		hud:setVisible(true)
+		hud:setIdentity({ rank = 5, class = "tanker", name = "Tester" })
+		hud:setVitals({ hp = 80, maxHp = 100, mana = 5, manaMax = 111, guardLeft = 0, guardTime = 3 })
+		hud:setWay("Grudge", 3, 100, true)
+		check(hud.extras.Position.Y.Offset >= hud.guard.track.Position.Y.Offset + 6 + 15, "a Tanker's MP LOW stands under the word GUARD, not in it", hud.extras.Position.Y.Offset .. " and " .. hud.guard.track.Position.Y.Offset)
+		hud:setDungeon({ id = 1, state = "boss", rank = 5, kind = "raid", title = "Gate", room = { index = 9, count = 9, kind = "boss", name = "Boss", left = 3, total = 6 }, boss = { name = "The Winter Regent", hp = 50, maxHp = 100, phase = 1, phases = 4 } }, true)
+		hud:got({ money = 5, crystals = 2, total = { money = 5, crystals = 2 } })
+		hud:step(0.1)
+		check(hud.picks.root.Visible and #hud.picks.lines == 2, "what you pick up shows")
+		hud:say({ who = "", line = "It calls six of its own out of the walls." })
+		hud:step(0.1)
+		hud:step(0.1)
+		check(not hud.picks.root.Visible, "it waits while something is said there, on a phone, at a boss")
+		for _ = 1, 40 do
+			hud:step(0.1)
+		end
+		check(hud.spoken == nil and (hud.picks.root.Visible and #hud.picks.lines == 2), "and shows after it")
+		local open = true
+		hud.sayAt = function()
+			if open then
+				return R.UDim2.new(0.5, 0, 0, 620), V2(0.5, 0)
+			end
+			return nil
+		end
+		hud:say({ who = "This Gate", line = "Two places: the way in is tunnels bored through sand by something enormous.", tone = "info" })
+		hud:step(0.1)
+		hud:step(0.1)
+		check(hud.spoken ~= nil and not hud.spoken.frame.Visible, "a line waits while the power cards are open: the only room left is the thumb's buttons")
+		open = false
+		hud:step(0.1)
+		hud:step(0.1)
+		check(hud.spoken ~= nil and hud.spoken.frame.Visible, "and is said once you have picked")
+		-- (the bonus you hold and an answer to a press: one line, one at a time, and the bonus comes back)
+		hud:hit(1)
+		hud:setNote("Bonus: Falling Star", 20)
+		hud:tell("Too fast: press as the blow lands.", "warning")
+		check(string.find(hud.note.Text, "Too fast", 1, true) ~= nil, "why a press went wrong takes the quiet line")
+		for _ = 1, 30 do
+			hud:hit(1)
+			hud:step(0.1)
+		end
+		check(string.find(hud.note.Text, "Falling Star", 1, true) ~= nil and hud.note.Visible, "and your bonus comes back after it", hud.note.Text)
+		sg:Destroy()
 	end
 end
 

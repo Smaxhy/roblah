@@ -207,6 +207,9 @@ Score.CUES = {
 	worldBoss = { kind = "fight", boss = true, level = 1.05, own = "LastLight", tracks = { "wings" }, back = "bossHigh", say = "a world boss" },
 	bossLast = { kind = "fight", boss = true, level = 1.12, own = "LastLight", tracks = { "newEnd", "skybreaker", "darkEnd" }, back = "bossHigh", say = "a boss's last phase" },
 
+	-- (over whatever fight it is, as long as the six wings are open: Music.power)
+	archMode = { kind = "fight", over = true, level = 1.12, own = "LastLight", tracks = { "unlimited", "skybreaker" }, back = "bossTop", say = "the Arch Monarch's own mode" },
+
 	win = { kind = "sting", level = 1, after = 14, tracks = { "wayForward", "toPurpose" }, say = "a Gate cleared" },
 	winSmall = { kind = "sting", level = 0.9, after = 8, tracks = { "lostTimes" }, say = "a duel won" },
 	winBig = { kind = "sting", level = 1.05, after = 20, tracks = { "toThePeople", "infinite" }, back = "win", say = "a great boss is down" },

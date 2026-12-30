@@ -1014,7 +1014,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 				local g, r = I.ground(V(q[1], q[2], q[3])), (d.sizes or {})[i] or 3
 				most = max(most, r)
 				-- (every one of them stands up as high as it was wide)
-				crown(I, g, r, 4 + r * 0.9, clamp(floor(r * 1.4), 6, K.Q(14)))
+				crown(I, g, r, 4 + r * 0.9, clamp(floor(r * 1.4), 5, math.max(5, K.Q(14))))
 				X.blow(P, g + UP, if r > 7 then 4 else 3, { R = r * 1.1, t0 = i * 0.03 })
 				for j = 1, clamp(floor(r * 0.5), 2, 5) do
 					local o = round(j * 2.4 + i) * r * 0.45

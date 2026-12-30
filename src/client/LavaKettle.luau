@@ -1,0 +1,172 @@
+--[[
+	THE FIGHT IN THE CRATER, WHAT IT ASKS (BitLeveling, client; server/HunterLive/IslandBellows decides). client/
+	LavaWorld steps this. It reads the island's own words:
+
+		Valves      "x y z done|x y z done|x y z done|radius"   three valves on the pillars: stand by each until its ring is full
+		Together    "x y z radius at"                           a blow for all of you: into the blue ring until the server's clock says `at`
+
+		Kettle.step(g, eye, t, dt), Kettle.clear(g)
+		Kettle.valves(word) -> { { at, done } }, radius         (tests)
+	g is LavaWorld's. The rings are client/FloorMarks (strokes of light), the valves meshes of Hunter/KettleSkin, steam a
+	soft picture. Blue is a place to be in; red and orange are his.
+]]
+local Kettle = {}
+local V, F, A = Vector3.new, CFrame.new, CFrame.Angles
+local sin, cos = math.sin, math.cos
+local rgb = Color3.fromRGB
+local BLUE, DONE, STEAM = rgb(96, 176, 255), rgb(150, 232, 190), rgb(228, 234, 236) -- art: a place to stand in, one that is seen to, steam
+
+local function client(name: string): any
+	local ok, m = pcall(function()
+		return require((script.Parent :: any):FindFirstChild(name))
+	end)
+	return if ok then m else nil
+end
+local function sound(name: string, at: any, o: any?)
+	pcall(function()
+		client("WorldSfx").play(name, at, o or {})
+	end)
+end
+function Kettle.valves(word: any): ({ any }, number)
+	local out, r = {}, 10
+	for bit in string.gmatch(if type(word) == "string" then word else "", "[^|]+") do
+		local x, y, z, k = string.match(bit, "^(%S+) (%S+) (%S+) (%S+)$")
+		if x then
+			table.insert(out, { at = V(tonumber(x) or 0, tonumber(y) or 0, tonumber(z) or 0), done = tonumber(k) or 0 })
+		else
+			r = tonumber(bit) or r
+		end
+	end
+	return out, r
+end
+local function mark(g: any, at: Vector3, r: number, color: Color3): any
+	local M = client("FloorMarks")
+	return M and M.new("circle", { at = at + V(0, 0.14, 0), radius = r }, g.folder, { color = color, name = "KettleRing" }) or nil
+end
+local function off(set: any)
+	for _, m in { set.ring, set.full } do
+		m.destroy()
+	end
+	for _, p in set.own or {} do
+		p:Destroy()
+	end
+end
+
+local function valve(g: any, q: any, r: number): any
+	local set: any = { at = q.at, k = 0, own = {}, turn = 0, done = false }
+	set.ring = mark(g, q.at, r, BLUE)
+	local S = g.lib("Hunter", "KettleSkin")
+	if S then
+		for i, name in { "valve", "wheel" } do
+			local o = g.place("KettleValve", name, { b = S[name](), mat = "Metal", cf = F(0, -900, 0), scale = V(1, 1, 1) })
+			if o then
+				set[if i == 1 then "pipe" else "wheel"] = o
+				table.insert(set.own, o.part)
+			end
+		end
+	end
+	local Film = client("JejuFilm")
+	if Film then
+		local before = #g.folder:GetChildren()
+		local K = g.kit()
+		set.steam = {}
+		for i = 1, if g.low then 3 else 6 do
+			set.steam[i] = Film.puff(K, STEAM, 1)
+		end
+		local all = g.folder:GetChildren()
+		for i = before + 1, #all do
+			table.insert(set.own, all[i])
+		end
+	end
+	sound("fire.sizzle", q.at, { volume = 0.9, range = 260, pitch = 0.7 })
+	return set
+end
+
+function Kettle.step(g: any, _eye: Vector3, t: number, dt: number)
+	local word = g.root:GetAttribute("Valves")
+	if word ~= g.valveWord then
+		g.valveWord = word
+		local list, r = Kettle.valves(word)
+		g.valves = g.valves or {}
+		for i, q in list do
+			local set = g.valves[i]
+			if not set then
+				set = valve(g, q, r)
+				g.valves[i] = set
+			end
+			set.want = q.done
+		end
+		if #list == 0 then
+			for _, set in g.valves do
+				off(set)
+			end
+			g.valves = nil
+		end
+	end
+	for _, set in g.valves or {} do
+		set.k += math.clamp((set.want or 0) - set.k, -1, dt * 2)
+		if set.ring then
+			set.ring.grow(set.k)
+			set.ring.beat(0.6 + 0.4 * sin(t * 5), 0)
+		end
+		if set.k >= 0.999 and not set.done then
+			set.done = true
+			sound("bell.hit", set.at, { volume = 0.9, range = 260, pitch = 0.6 })
+			if set.ring then
+				set.ring.destroy()
+				set.ring = mark(g, set.at, 4, DONE)
+				if set.ring then
+					set.ring.grow(1)
+				end
+			end
+		end
+		-- (it turns while somebody is at it; the steam goes down as it shuts)
+		set.turn += dt * (if set.done then 0 elseif (set.want or 0) > (set.was or 0) then 4 else 0.5)
+		set.was = set.k
+		if set.pipe then
+			set.pipe.put(F(set.at), V(1, 1, 1))
+		end
+		if set.wheel then
+			set.wheel.put(F(set.at + V(0, 6.6, 0)) * A(0, set.turn, 0.05), V(1, 1, 1))
+		end
+		for i, puff in set.steam or {} do
+			local u = (t * 0.9 + i / #set.steam) % 1
+			local big = (1 - set.k) * (if set.done then 0 else 1)
+			puff(set.at + V(sin(i * 2 + t) * 1.4 * u, 5 + 17 * u, cos(i * 3 + t) * 1.4 * u), (3 + 9 * u) * (0.4 + 0.6 * big), 0.62 * big * sin(u * math.pi), i + t * 0.4)
+		end
+	end
+	-- the ring for all of you
+	local one = g.root:GetAttribute("Together")
+	if one ~= g.togetherWord then
+		g.togetherWord = one
+		if g.together then
+			g.together.land(true)
+			local old = g.together
+			task.delay(0.3, function()
+				old.destroy()
+			end)
+			g.together = nil
+		end
+		local x, y, z, r, at = string.match(if type(one) == "string" then one else "", "^(%S+) (%S+) (%S+) (%S+) (%S+)$")
+		if x then
+			g.together = mark(g, V(tonumber(x) or 0, tonumber(y) or 0, tonumber(z) or 0), tonumber(r) or 13, BLUE)
+			g.togetherAt, g.togetherLong = tonumber(at) or 0, math.max(0.5, (tonumber(at) or 0) - g.time())
+		end
+	end
+	if g.together then
+		local k = math.clamp(1 - (g.togetherAt - g.time()) / g.togetherLong, 0, 1)
+		g.together.grow(k)
+		g.together.beat(0.7 + 0.3 * sin(t * (5 + 7 * k)), k * 0.5)
+	end
+end
+function Kettle.clear(g: any)
+	for _, set in g.valves or {} do
+		off(set)
+	end
+	if g.together then
+		g.together.destroy()
+	end
+	g.valves, g.together, g.valveWord, g.togetherWord = nil, nil, nil, nil
+end
+
+return Kettle

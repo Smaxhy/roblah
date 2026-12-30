@@ -524,6 +524,7 @@ for _, p in BodyGear.list do
 	})
 	table.insert(setById[p.set].pieces, p.id)
 end
+local SET_FROM = {} -- (pieces of a set nobody finds in a Gate: an island's)
 for _, s in SETS do
 	local set = { id = s.id, name = s.name, desc = s.desc, theme = s.theme, themes = s.themes, boss = s.boss, class = s.class, grade = s.grade, rarity = s.rarity, color = s.color, tiers = s.tiers, pieces = {} }
 	for _, p in s.pieces do
@@ -543,9 +544,14 @@ for _, s in SETS do
 			look = p[6],
 			set = s.id,
 			color = s.color,
-			source = if s.boss then "boss" elseif s.theme == "dungeon" then "dungeon" else "drop",
-			shop = s.boss == nil and s.theme ~= "dungeon",
+			source = if s.from then "quest" elseif s.boss then "boss" elseif s.theme == "dungeon" then "dungeon" else "drop",
+			from = s.from,
+			shop = s.boss == nil and s.theme ~= "dungeon" and not s.from,
+			named = s.from ~= nil or nil,
 		})
+		if s.from then
+			table.insert(SET_FROM, w)
+		end
 		table.insert(set.pieces, w.id)
 	end
 	table.insert(sets, set)
@@ -597,6 +603,9 @@ end
 -- ("drop"), and what is only crafted, given by the Association or sold at the grand auction
 -- (kept out of the drop pool the way a quest's piece is: source "quest", with `from` saying where)
 Wearables.FROM = { craft = {}, assoc = {}, auction = {}, arc = {}, body = {} }
+for _, w in SET_FROM do
+	table.insert(Wearables.FROM[w.from], w.id)
+end
 for _, p in BodyGear.list do
 	if p.grade >= 5 and not p.only then
 		table.insert(Wearables.FROM.body, p.id) -- (A and S body gear can be made too: Games/BitLeveling/Crafting)

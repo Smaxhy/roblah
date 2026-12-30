@@ -1810,7 +1810,7 @@ end
 	Worked out: level, stars, keystones, fullChart, awakened, barAwakened, techs, ranksSlain.
 	From the life being lived: lifeRank (1..6), lifeAge, lifeRaids, lifeRed, lifeDouble,
 	lifeSaved, lifeY10, lifeY20 (the licence's years, 1 or 0), lifeMentors, lifeSchools, lowVet.
-	The open world: queensbane, crownbreaker (first place in an arc that was won), uncounted (the Weigher), paidInFull (the Auditor), huntTop3,
+	The open world: queensbane, firstlight, lullaby, crownbreaker (first place in an arc that was won), uncounted (the Weigher), paidInFull (the Auditor), huntTop3,
 	redClears, doubleClears (walked Gates), warWins (guild wars), assocTier (1..6, the life's
 	standing with the Association), upTier (0..3, the highest class upgrade on the record). ]]
 Progression.TITLES = {
@@ -1953,6 +1953,7 @@ Progression.TITLES = {
 	-- the open world's arcs, the Big Hunt and the stranger Gates (server/HunterLive/Arcs, Hunts, Dungeon)
 	{ id = "queensbane", name = "Queensbane", how = "Come first on Saltwind Island when the Glasswing Queen falls.", need = { queensbane = 1 }, bonus = { dmg = 0.04, crit = 0.01 }, points = 2, group = "bosses" },
 	{ id = "firstlight", name = "First Light", how = "Come first on Jeju when the Cinder Drake falls.", need = { firstlight = 1 }, bonus = { dmg = 0.04, tough = 0.01 }, points = 2, group = "bosses" },
+	{ id = "lullaby", name = "Lullaby", how = "Come first on Kettlehorn when Old Bellows goes back to sleep.", need = { lullaby = 1 }, bonus = { dmg = 0.04, health = 0.02 }, points = 2, group = "bosses" },
 	{ id = "crownbreaker", name = "Crownbreaker", how = "Come first in the defense of the city when the Old Crowns are driven back.", need = { crownbreaker = 1 }, bonus = { dmg = 0.03, tough = 0.03 }, points = 2, group = "bosses" },
 	{ id = "uncounted", name = "Uncounted", how = "Bring down the Weigher in the folded exam center.", need = { uncounted = 1 }, bonus = { dmg = 0.04, tough = 0.02 }, points = 2, group = "bosses" },
 	{ id = "nobodys_number", name = "Nobody's Number", how = "Bring down the Measure, behind the door with no handle.", need = { nobodysNumber = 1 }, bonus = { dmg = 0.05, tough = 0.04, mastery = 0.05 }, points = 3, group = "bosses" },

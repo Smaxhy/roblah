@@ -335,7 +335,7 @@ for _, theme in { "cathedral", "throne" } do
 end
 do
 	local Land = r.load(r.server.HunterLive.IslandLand)
-	for _, spec in { { "saltwind", "SaltwindIsland" }, { "jeju", "Jeju" } } do
+	for _, spec in { { "saltwind", "SaltwindIsland" }, { "jeju", "Jeju" }, { "kettlehorn", "Kettlehorn" } } do
 		local M = r.load(r.server.HunterLive[spec[2]])
 		M.east = 1500
 		M.land()

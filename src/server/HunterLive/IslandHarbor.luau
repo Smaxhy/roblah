@@ -117,9 +117,12 @@ function IslandHarbor.install(L: any, tools: any, R: any): any
 		end
 		local set = { head = line(20, 62, C(150, 220, 255), "Head"), list = {} }
 		set.head.Text = "ISLAND CROSSINGS"
-		for i, id in Data.ORDER do
+		-- (all of them share what is left between the head and the foot)
+		local room = 312 / #Data.ALL
+		for i, id in Data.ALL do
 			local c = Data.ARC[id].color
-			set.list[id] = { name = line(74 + i * 150 - 138, 50, C(c[1], c[2], c[3]), "Name_" .. id), when = line(74 + i * 150 - 86, 74, C(232, 238, 248), "When_" .. id) }
+			local y = 84 + (i - 1) * room
+			set.list[id] = { name = line(y, room * 0.36, C(c[1], c[2], c[3]), "Name_" .. id), when = line(y + room * 0.37, room * 0.54, C(232, 238, 248), "When_" .. id) }
 		end
 		set.note = line(398, 34, C(160, 176, 196), "Note")
 		set.note.Text = "Closed between arcs. Nobody crosses the line but the relief force."
@@ -206,14 +209,33 @@ function IslandHarbor.install(L: any, tools: any, R: any): any
 			H.use(player)
 		end)
 	end)
-	function H.use(player: any): any
+	-- (the second berth: the day boat of the other island that takes visitors)
+	local berth = Instance.new("Part")
+	berth.Name = "FerryGate2"
+	berth.Anchored, berth.CanCollide, berth.CanTouch, berth.CanQuery, berth.Transparency = true, false, false, false, 1
+	berth.Size = V(2, 2, 2)
+	berth.CFrame = CFrame.new(world(17, 3, 51))
+	berth.Parent = root
+	local prompt2 = Instance.new("ProximityPrompt")
+	prompt2.ActionText, prompt2.ObjectText = "Take the boat", "Kettlehorn, day boat"
+	prompt2.HoldDuration, prompt2.MaxActivationDistance, prompt2.RequiresLineOfSight = 0.5, 9, false
+	prompt2.Enabled = false
+	prompt2.Parent = berth
+	H.prompt2 = prompt2
+	pcall(function()
+		prompt2.Triggered:Connect(function(player)
+			H.use(player, "kettlehorn")
+		end)
+	end)
+	function H.use(player: any, to: string?): any
 		local run = R.run
 		local id = if run then run.arc else nil
+		local day = to or "jeju"
 		local res
 		if id then
 			res = R.board(player, id)
-		elseif R.day and R.day.open("jeju") then
-			res = R.board(player, "jeju")
+		elseif R.day and R.day.open(day) then
+			res = R.board(player, day)
 		else
 			local at = Data.at(R.now(), R.clock)
 			res = { ok = false, error = if at.next then "No boats today. Next: " .. Data.ARC[at.next.arc].name .. ", " .. Data.whenWords(at.next.t0, R.now()) .. "." else "No boats today." }
@@ -391,7 +413,7 @@ function IslandHarbor.install(L: any, tools: any, R: any): any
 		nextWords = t + (if R.run then 1 else 10)
 		local lines = {}
 		local key = ""
-		for _, id in Data.ORDER do
+		for _, id in Data.ALL do
 			local def = Data.ARC[id]
 			local name, when = string.upper(def.name), nil
 			local run = R.run
@@ -428,6 +450,7 @@ function IslandHarbor.install(L: any, tools: any, R: any): any
 			end
 			local run = R.run
 			local day = not run and R.day and R.day.open("jeju")
+			prompt2.Enabled = not run and R.day ~= nil and R.day.open("kettlehorn")
 			prompt.ActionText = if day or run and run.ev and not run.over then "Take the boat" else "Ask about the boats"
 			prompt.ObjectText = if day then "Jeju, day boat" elseif run then run.def.name else "Relief boats"
 		end

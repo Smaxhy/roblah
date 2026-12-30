@@ -8,7 +8,7 @@
 	  the stamp book       the island's named places: go there, and it's yours. All of them: the book is full, once a life
 	  the people           who live there, each with a word for you
 
-	Nothing attacks anybody. The island goes up when the first Hunter asks for the boat (a few seconds), and is taken
+	Nothing attacks anybody there, but for an island that says `wild` (Kettlehorn: IslandWild). The island goes up when the first Hunter asks for the boat (a few seconds), and is taken
 	down when nobody has been there for a while, or when the next arc closes the sea (IslandArcs, phase "build").
 
 		D = IslandDay.install(L, tools, R, help)      help: { raise, lower, place, safeFor, half }
@@ -16,7 +16,8 @@
 			D.line(id) -> string      what a list says of it
 			D.board(player, id) -> res        D.close(why)        D.step(t, at)        D.tick(now)  (races: every frame)
 			D.view(player) -> card?   for the events' HUD (Events E.extra, client/LiveEvents)
-			D.visit                   the island as it stands now: { arc, built, root, entry, camp, places, ashore, ... }
+			D.visits[id]              the islands as they stand now: { arc, built, root, entry, camp, places, ashore, ... }
+			D.visit                   the one that went up last. D.of(player) -> the one they're on
 			D.join(player, course) -> res     the race boards
 	What a screen shows of a race (the rings, the clock's tenths, 3-2-1): client/IslandDayView, by { fx = "isle", day = ... }
 ]]
@@ -82,7 +83,7 @@ function Day.install(L: any, tools: any, R: any, help: any): any
 	local Data = R.data
 	local CFG = Data.DAY
 	local Work = Kit.data()
-	local D: any = { visit = nil, racers = {}, heats = {}, best = {}, cfg = CFG, left = math.huge }
+	local D: any = { visit = nil, visits = {}, racers = {}, heats = {}, best = {}, cfg = CFG, left = math.huge }
 
 	local function tell(p: any, d: any)
 		d.fx = "isle"
@@ -108,11 +109,68 @@ function Day.install(L: any, tools: any, R: any, help: any): any
 	function D.line(id: string): string
 		return CFG[id].word .. (if D.left < 7200 then " The sea closes in " .. Data.leftWords(D.left) .. "." else "")
 	end
-	local function ashore(): { any }
-		return if D.visit then R.players(D.visit.arc) else {}
+	local function ashore(v: any): { any }
+		return R.players(v.arc)
 	end
-	local function go(player: any): boolean
-		local v = D.visit
+	function D.of(player: any, on: string?): any
+		local root = on == nil and Kit.rootOf(player)
+		local id = on or root and R.on(root.Position)
+		if id then
+			return D.visits[id]
+		end
+		for _, v in D.visits do
+			if v.ashore[player] then
+				return v
+			end
+		end
+		return nil
+	end
+	-- THE FIRST TIME (an island with `film`): the great film, client/Films, and they stand on the rock it ends on
+	function D.born(player: any, id: string): boolean
+		local _, _, data = sessionOf(player)
+		local b = data and data.islandDay
+		return type(b) == "table" and b[id .. "_born"] ~= nil
+	end
+	function D.bear(player: any, id: string)
+		local _, _, data = sessionOf(player)
+		if data then
+			data.islandDay = type(data.islandDay) == "table" and data.islandDay or {}
+			data.islandDay[id .. "_born"] = 1
+		end
+	end
+	-- (its screen is through with it: client/Cinematics)
+	function D.seen(player: any, film: string): boolean
+		for id, v in D.visits do
+			local F = v.day and v.day.film
+			if F and F.id == film and v.ashore[player] then
+				D.bear(player, id)
+				local w = L.walking[player]
+				if w then
+					w.invulnUntil = os.clock() + 5
+				end
+				return true
+			end
+		end
+		return false
+	end
+	function D.film(player: any, v: any): boolean
+		local F = v.day.film
+		local rock = help.rock(v.arc)
+		if not F or not rock then
+			return false
+		end
+		local at = v.origin + rock.Position
+		if not help.place(player, at, at + rock.LookVector * 40) then
+			return false
+		end
+		help.safeFor(player, 24)
+		E.cine({ player }, {
+			kind = "islandFilm", film = F.id, story = v.arc, island = v.def.route, long = true, great = true, alone = true, kicker = F.kicker, title = F.title, sub = F.sub, rank = 6, hold = 16,
+			origin = { v.origin.X, v.origin.Y, v.origin.Z },
+		})
+		return true
+	end
+	local function go(player: any, v: any): boolean
 		pcall(function()
 			for _, m in v.always do
 				m:AddPersistentPlayer(player)
@@ -120,6 +178,11 @@ function Day.install(L: any, tools: any, R: any, help: any): any
 		end)
 		if L.leaveHome then
 			pcall(L.leaveHome, player)
+		end
+		if v.day.film and not D.born(player, v.arc) and D.film(player, v) then
+			v.ashore[player] = true
+			v.seen = R.now()
+			return true
 		end
 		if not help.place(player, v.entry + V((player.UserId % 5 - 2) * 3, 0, (player.UserId % 3) * 3), v.camp) then
 			return false
@@ -143,27 +206,28 @@ function Day.install(L: any, tools: any, R: any, help: any): any
 		if busy then
 			return { ok = false, error = busy }
 		end
-		local v = D.visit
-		if v and v.arc ~= id then
-			return { ok = false, error = "The day boat is out at " .. v.def.name .. " today." }
-		elseif not v then
+		local v = D.visits[id]
+		if not v then
 			v = {
-				arc = id, def = Data.ARC[id], quiet = true, t0 = R.now(), origin = help.site[id], ashore = {}, asked = {}, always = {}, folk = {}, seen = R.now(),
+				arc = id, def = Data.ARC[id], day = CFG[id], quiet = true, t0 = R.now(), origin = help.site[id], ashore = {}, asked = {}, always = {}, folk = {}, seen = R.now(),
 			}
-			D.visit = v
+			D.visit, D.visits[id] = v, v
 			help.raise(v)
 		end
 		if not v.dressed then
 			v.asked[player] = os.clock()
 			return { ok = true, wait = true, toast = "They're making the day boat ready. It takes you in a few seconds." }
 		end
-		if not go(player) then
+		if not go(player, v) then
 			return { ok = false, error = "The boat couldn't take you. Try again." }
 		end
-		return { ok = true, moved = true, city = v.def.name, toast = D.hello(player) }
+		return { ok = true, moved = true, city = v.def.name, toast = D.hello(player, v) }
 	end
-	function D.hello(player: any): string
-		return string.format("%s, on a quiet day. Stamps: %d of %d. The race boards are up the lane.", D.visit.def.name, D.stamps(player), D.of)
+	function D.hello(player: any, v: any): string
+		if v.day.hello then
+			return string.format(v.day.hello, D.stamps(player, v), v.of)
+		end
+		return string.format("%s, on a quiet day. Stamps: %d of %d. The race boards are up the lane.", v.def.name, D.stamps(player, v), v.of)
 	end
 
 	-- ── what stands there on a quiet day ──
@@ -188,15 +252,14 @@ function Day.install(L: any, tools: any, R: any, help: any): any
 		return c.sign .. (if list and list[1] then string.format("\nToday's best: %s, %s", list[1].name, Day.clock(list[1].t)) else "\nNo time yet today")
 	end
 	local function dress(v: any)
-		v.day = CFG[v.arc]
-		D.stampNames, D.of = {}, 0
+		v.stampNames, v.of = {}, 0
 		for name in v.places do
 			if v.day.stamps[name] then
-				table.insert(D.stampNames, name)
-				D.of += 1
+				table.insert(v.stampNames, name)
+				v.of += 1
 			end
 		end
-		table.sort(D.stampNames)
+		table.sort(v.stampNames)
 		v.course, v.boards = {}, {}
 		for key, c in v.day.races do
 			local rings, long = Day.rings(c, v.land.floor)
@@ -221,10 +284,38 @@ function Day.install(L: any, tools: any, R: any, help: any): any
 				R.home(player, "The day boat brings you back to the city.")
 			end,
 		})
+		if v.day.wild then
+			local ok, w = pcall(function()
+				return (require(script.Parent:WaitForChild("IslandWild")) :: any).new(L, tools, R, D, help, v)
+			end)
+			if ok then
+				v.wild = w
+			else
+				warn("[IslandDay] what lives there: " .. tostring(w))
+			end
+		end
 		local Talk = require(script.Parent:WaitForChild("NpcTalk")) :: any
+		-- (somebody of the island's own story, by their name there: as they look in it)
+		local cast = {}
+		pcall(function()
+			local life = game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")
+			cast = ((require(life:WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("IslandStory")) :: any).ARC[v.arc] or {}).cast or {}
+		end)
 		for k, f in v.day.folk do
 			local at = v.at(f[2][1], f[2][2], 3)
-			local ok, r = pcall(Npcs.responder, "civilian", at, v.at(f[2][1], f[2][2] + (if k == 1 then 30 else 12), 3))
+			local own = f[4] and cast[f[4]]
+			local look = nil
+			if own then
+				pcall(function()
+					look = (require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Looks")) :: any).forPerson("isle:" .. v.arc .. ":" .. f[4], own.look, { civilian = true, overrides = own.look })
+				end)
+			end
+			local ok, r = pcall(Npcs.responder, "civilian", at, v.at(f[2][1], f[2][2] + (if k == 1 then 30 else 12), 3), look)
+			if ok and r and own and own.small then
+				pcall(function()
+					r.model:ScaleTo(own.small)
+				end)
+			end
 			if ok and r then
 				table.insert(v.folk, r)
 				pcall(function()
@@ -240,20 +331,38 @@ function Day.install(L: any, tools: any, R: any, help: any): any
 			end
 		end
 	end
-	function D.close(why: string?)
-		local v = D.visit
+	-- (id: that one; none: every one that is up)
+	function D.close(why: string?, id: string?)
+		if not id then
+			for k in table.clone(D.visits) do
+				D.close(why, k)
+			end
+			return
+		end
+		local v = D.visits[id]
 		if not v then
 			return
 		end
-		for p in table.clone(D.racers) do
-			D.out(p, nil)
+		for p, q in table.clone(D.racers) do
+			if q.v == v then
+				D.out(p, nil)
+			end
 		end
-		D.heats = {}
-		for _, p in ashore() do
+		if next(D.racers) == nil then
+			D.heats = {}
+		end
+		for _, p in ashore(v) do
 			R.home(p, why or "The day boat brings you back to the city.")
 		end
-		D.visit = nil
+		D.visits[id] = nil
+		if D.visit == v then
+			local _, other = next(D.visits)
+			D.visit = other
+		end
 		v.gone = true
+		if v.wild then
+			pcall(v.wild.close)
+		end
 		for _, r in v.folk do
 			pcall(Npcs.removeResponder, r)
 		end
@@ -267,35 +376,35 @@ function Day.install(L: any, tools: any, R: any, help: any): any
 	local function flagOf(v: any, name: string): string
 		return "stamp_" .. v.arc .. "_" .. string.lower((string.gsub(name, "%W", "")))
 	end
-	function D.stamps(player: any): number
+	function D.stamps(player: any, at: any?): number
 		local _, life = sessionOf(player)
-		local n = 0
-		for _, name in if D.visit and life and life.flags then D.stampNames or {} else {} do
-			n += if life.flags[flagOf(D.visit, name)] then 1 else 0
+		local v, n = at or D.of(player) or D.visit, 0
+		for _, name in if v and life and life.flags then v.stampNames or {} else {} do
+			n += if life.flags[flagOf(v, name)] then 1 else 0
 		end
 		return n
 	end
 	function D.stamp(player: any, name: string): boolean
-		local v = D.visit
+		local v = D.of(player) or D.visit
 		local session, life = sessionOf(player)
 		if not life or not life.flags or life.flags[flagOf(v, name)] then
 			return false
 		end
 		life.flags[flagOf(v, name)] = true
-		local own, n = rankOf(player), D.stamps(player)
+		local own, n = rankOf(player), D.stamps(player, v)
 		local xp = Data.REWARD[v.arc].xp[own]
 		E.give(player, session, {
 			xp = math.floor(xp * v.day.stampXp + 0.5), money = 0, shards = 0, why = "event", stats = {},
-			notice = { key = "isleday:stamp", level = "small", title = string.format("STAMP %d OF %d: %s", n, D.of, string.upper(name)), text = v.day.stamps[name], tone = "good" },
+			notice = { key = "isleday:stamp", level = "small", title = string.format("STAMP %d OF %d: %s", n, v.of, string.upper(name)), text = v.day.stamps[name], tone = "good" },
 		})
 		tell(player, { day = { stamp = n } })
-		if n >= D.of then
+		if n >= v.of then
 			local full = v.day.full
 			local money = math.max(1, math.floor(Work.MISSION_PAY[own] * full.money + 0.5))
 			E.give(player, session, { xp = math.floor(xp * full.xp + 0.5), money = 0, shards = 0, why = "event", stats = {} })
 			Kit.grant(L, player, {
 				money = money, loot = { rank = own, chance = 1, minStars = full.stars },
-				log = string.format("You filled the stamp book of %s: all %d places. The village kept a weapon for whoever would do that.", v.def.name, D.of),
+				log = string.format("You filled the stamp book of %s: all %d places. %s", v.def.name, v.of, v.day.kept or "The village kept a weapon for whoever would do that."),
 			}, nil, nil, { title = "THE STAMP BOOK IS FULL", what = "hoard", rank = own })
 		end
 		return true
@@ -303,8 +412,8 @@ function Day.install(L: any, tools: any, R: any, help: any): any
 
 	-- ── the races ──
 	function D.join(player: any, key: string): any
-		local v = D.visit
-		local c = v and v.built and v.course[key]
+		local v = D.of(player)
+		local c = v and v.dressed and v.course[key]
 		local root = Kit.rootOf(player)
 		if not c or not root or R.on(root.Position) ~= v.arc then
 			return { ok = false, error = "The race is closed." }
@@ -322,7 +431,7 @@ function Day.install(L: any, tools: any, R: any, help: any): any
 			D.heats[key] = heat
 		end
 		heat.n += 1
-		D.racers[player] = { key = key, c = c, heat = heat, k = 1, t = 0, last = root.Position, seen = heat.at }
+		D.racers[player] = { v = v, key = key, c = c, heat = heat, k = 1, t = 0, last = root.Position, seen = heat.at }
 		local flat = {}
 		for _, r in c.rings do
 			table.insert(flat, { r.at.X, r.at.Y, r.at.Z, r.dir.X, r.dir.Y, r.dir.Z })
@@ -345,7 +454,7 @@ function Day.install(L: any, tools: any, R: any, help: any): any
 	end
 	-- what a medal pays today that a lesser one hasn't already
 	local function pay(player: any, q: any, medal: string): (number, number)
-		local v = D.visit
+		local v = q.v
 		local _, _, data = sessionOf(player)
 		local own = rankOf(player)
 		local worth, had = v.day.pay[medal], 0
@@ -372,7 +481,7 @@ function Day.install(L: any, tools: any, R: any, help: any): any
 		local place, of = q.heat.done, q.heat.n
 		local session, life = sessionOf(player)
 		-- (their own best, on this life)
-		local flag = "race_" .. D.visit.arc .. "_" .. q.key
+		local flag = "race_" .. q.v.arc .. "_" .. q.key
 		local mine = life and life.flags and tonumber(life.flags[flag])
 		local better = mine == nil or t < mine
 		if life and life.flags and better then
@@ -394,7 +503,7 @@ function Day.install(L: any, tools: any, R: any, help: any): any
 				return a.t < b.t
 			end)
 			list[6] = nil
-			Kit.boardText(D.visit.boards[q.key], words(D.visit, q.key))
+			Kit.boardText(q.v.boards[q.key], words(q.v, q.key))
 		end
 		local money, xp = pay(player, q, medal)
 		local bits = { Day.clock(t) }
@@ -412,7 +521,7 @@ function Day.install(L: any, tools: any, R: any, help: any): any
 		if session then
 			E.give(player, session, {
 				xp = xp, money = money, shards = 0, why = "event", stats = {},
-				log = if money > 0 then string.format("%s on %s: %s in %s.", q.c.def.name, D.visit.def.name, if medal == "done" then "finished" else medal, Day.clock(t)) else nil,
+				log = if money > 0 then string.format("%s on %s: %s in %s.", q.c.def.name, q.v.def.name, if medal == "done" then "finished" else medal, Day.clock(t)) else nil,
 				notice = { key = "isleday:race", level = "important", title = title, text = table.concat(bits, "  ·  "), tone = "good" },
 			})
 		end
@@ -420,7 +529,7 @@ function Day.install(L: any, tools: any, R: any, help: any): any
 	function D.tick(now: number)
 		for player, q in table.clone(D.racers) do
 			local root = player.Parent and Kit.rootOf(player)
-			if not root or not D.visit or R.on(root.Position) ~= D.visit.arc then
+			if not root or q.v.gone or R.on(root.Position) ~= q.v.arc then
 				D.out(player, nil)
 				continue
 			end
@@ -465,12 +574,13 @@ function Day.install(L: any, tools: any, R: any, help: any): any
 	-- ── the clock (once a second, from IslandArcs) ──
 	function D.step(t: number, at: any)
 		D.left = if not R.auto then math.huge elseif at.phase == "quiet" then at.left else 0
-		local v = D.visit
-		if not v then
-			return
+		for _, v in table.clone(D.visits) do
+			D.stepOne(v, t)
 		end
+	end
+	function D.stepOne(v: any, t: number)
 		if v.failed or R.run or D.left <= 0 then
-			D.close(if v.failed then nil else "The coastguard has closed the sea. The day boat brings you back.")
+			D.close(if v.failed then nil else "The coastguard has closed the sea. The day boat brings you back.", v.arc)
 			return
 		end
 		if not v.built then
@@ -483,31 +593,39 @@ function Day.install(L: any, tools: any, R: any, help: any): any
 		end
 		for player, since in v.asked do
 			v.asked[player] = nil
-			if os.clock() - since < 90 and player.Parent and L.walking[player] and not (L.busy and L.busy(player)) and go(player) then
-				toast(player, D.hello(player))
+			if os.clock() - since < 90 and player.Parent and L.walking[player] and not (L.busy and L.busy(player)) and go(player, v) then
+				toast(player, D.hello(player, v))
 			end
 		end
 		if D.left < 90 and not v.warned then
 			v.warned = true
-			for _, p in ashore() do
+			for _, p in ashore(v) do
 				toast(p, "The coastguard closes the sea in a minute. The day boat is leaving.")
 			end
 		end
-		local here = ashore()
+		local here = ashore(v)
 		if #here > 0 then
 			v.seen = t
 		elseif t - v.seen > CFG.alone then
-			D.close()
+			D.close(nil, v.arc)
 			return
 		end
 		for _, p in here do
 			local root = Kit.rootOf(p)
 			local pos = root and root.Position
+			-- (a screen that never said it was through with the film: it is over by now)
+			if v.day.film and not D.born(p, v.arc) then
+				v.film = v.film or {}
+				v.film[p] = v.film[p] or t
+				if t - v.film[p] > 45 then
+					D.bear(p, v.arc)
+				end
+			end
 			if pos and pos.Y < v.origin.Y - 40 then
 				help.place(p, v.entry, v.camp)
 				continue
 			end
-			for _, name in if pos then D.stampNames else {} do
+			for _, name in if pos and not v.day.film or pos and D.born(p, v.arc) then v.stampNames else {} do
 				local d = pos - v.places[name]
 				if math.abs(d.X) < 46 and math.abs(d.Z) < 46 and math.abs(d.Y) < 40 then
 					D.stamp(p, name)
@@ -517,7 +635,7 @@ function Day.install(L: any, tools: any, R: any, help: any): any
 	end
 	-- the card on the right of the screen
 	function D.view(player: any): any?
-		local v = D.visit
+		local v = next(D.visits) ~= nil and D.of(player) or nil
 		local root = v and v.dressed and Kit.rootOf(player)
 		if not root or R.on(root.Position) ~= v.arc then
 			return nil
@@ -537,11 +655,11 @@ function Day.install(L: any, tools: any, R: any, help: any): any
 			out.marks, out.markNames = { Kit.v3t(ring.at) }, { "RING " .. q.k }
 			return out
 		end
-		local n = D.stamps(player)
-		out.progress = { have = n, need = D.of, label = "Stamps" }
+		local n = D.stamps(player, v)
+		out.progress = { have = n, need = v.of, label = "Stamps" }
 		local _, life = sessionOf(player)
 		local best, far = nil, math.huge
-		for _, name in if life and life.flags then D.stampNames else {} do
+		for _, name in if life and life.flags then v.stampNames else {} do
 			local d = Kit.flat(root.Position, v.places[name])
 			if not life.flags[flagOf(v, name)] and d < far then
 				best, far = name, d
@@ -551,8 +669,11 @@ function Day.install(L: any, tools: any, R: any, help: any): any
 			out.objective = "Nearest place for your stamp book: " .. best .. "."
 			out.marks, out.markNames = { Kit.v3t(v.places[best]) }, { best }
 		else
-			out.objective = "Your stamp book is full. The race boards are by the harbor."
-			out.marks, out.markNames = { Kit.v3t(v.camp) }, { "Village" }
+			out.objective = v.day.filled or "Your stamp book is full. The race boards are by the harbor."
+			out.marks, out.markNames = { Kit.v3t(v.camp) }, { if v.day.wild then "The beach" else "Village" }
+		end
+		if v.wild then
+			v.wild.view(player, out)
 		end
 		return out
 	end

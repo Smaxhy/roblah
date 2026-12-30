@@ -259,7 +259,7 @@ local function outside(look: any, now: number): string
 		return name
 	end
 	local place = Watch.placeOf()
-	local isle = place == "saltwind" or place == "jeju"
+	local isle = place == "saltwind" or place == "jeju" or place == "kettlehorn"
 	-- (a scuffle in the street is a fight once blows land)
 	if now - S.struck < Watch.LINGER then
 		local n, heavy = awake(look.monsters, Watch.CITY_NEAR)

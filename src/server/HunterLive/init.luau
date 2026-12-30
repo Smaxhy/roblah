@@ -3040,7 +3040,7 @@ function HunterLive.install(S)
 			end
 			fx("dmg", {
 				at = { mr.Position.X, mr.Position.Y + 2 + (m.def.size or 1) * 2, mr.Position.Z },
-				amount = math.floor(amount + 0.5),
+				amount = math.floor((m.shown or amount) + 0.5), -- (shown: more was struck than one breath of it can lose, IslandBellows)
 				kind = "monster",
 				crit = crit or nil,
 				element = if element and element ~= "none" then element else nil,
@@ -4874,6 +4874,9 @@ function HunterLive.install(S)
 			end
 			msg.hits = msg.hits or hits
 			fx("ability", msg)
+			if S.HunterLive.touched then
+				pcall(S.HunterLive.touched, player, msg) -- (where it touched the ground: Kettlehorn's lava freezes, IslandLava)
+			end
 		end
 		-- a cast time: everyone sees it gather, then it goes off
 		if cast > 0 then
@@ -6363,7 +6366,7 @@ function HunterLive.install(S)
     local root=eligible(p)
     local to=type(a)=="table" and Map.stops[a.to]
     -- (the arc islands: only the relief boats go there, and only while an arc takes crews)
-    if type(a)=="table" and (a.to=="Jeju" or a.to=="Saltwind") and S.HunterLive.arcs and S.HunterLive.arcs.board then
+    if type(a)=="table" and (a.to=="Jeju" or a.to=="Saltwind" or a.to=="Kettlehorn") and S.HunterLive.arcs and S.HunterLive.arcs.board then
         if not root then return {ok=false,error="Unavailable."} end
         return S.HunterLive.arcs.board(p,string.lower(a.to))
     end
@@ -7251,7 +7254,7 @@ function HunterLive.install(S)
 	local workSteps: { any } = {}
 	if liveCfg.work ~= false then
 		local WL = {
-            tuneMob=require(script.MobRank),
+            tuneMob=require(script.MobRank),classOf=classOf,
 			S = S, sim = sim, HW = HW, Npcs = Npcs, Map = Map, event = event, walking = walking, world = world,
 			lifeOf = lifeOf, rankOf = rankOf, fx = fx, lifeNews = lifeNews, newsToScreen = newsToScreen,
 			incidents = incidents, spawnIncident = spawnIncident, endIncident = endIncident,

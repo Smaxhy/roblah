@@ -679,7 +679,7 @@ function CombatHud:paintVitals()
 	-- (a Tanker's guard, up or not: an empty bar says it is down)
 	local tank = string.lower(tostring(self.s.identity.class or "")) == "tanker"
 	self.guard.track.Visible = tank
-	self.extras.Position = UDim2.fromOffset(self.extras.Position.X.Offset, self.reserveY + (if tank then 36 else 17))
+	self.extras.Position = UDim2.fromOffset(self.extras.Position.X.Offset, self.reserveY + (if tank then 39 else 17))
 	if tank then
 		local left, total = tonumber(v.guardLeft) or 0, math.max(0.1, tonumber(v.guardTime) or 1)
 		if v.blocking == true then
@@ -1759,7 +1759,10 @@ function CombatHud:tell(text: string, tone: string?): boolean
 		return false
 	end
 	self:wake()
-	self.s.note = { text = text, plain = true, color = if tone == "danger" then K.danger elseif tone == "warning" then K.warn else nil, untilAt = self.clock + 2.6, tone = tone }
+	local was = self.s.note
+	-- (a bonus you are holding comes back after it)
+	local held = if was and not was.plain then was elseif was then was.held else nil
+	self.s.note = { held = held, text = text, plain = true, color = if tone == "danger" then K.danger elseif tone == "warning" then K.warn else nil, untilAt = self.clock + 2.6, tone = tone }
 	self:paintNote()
 	return true
 end
@@ -2472,7 +2475,7 @@ function CombatHud:titles(): { any }
 		bar = math.max(0, workspace.CurrentCamera.ViewportSize.Y - seen.Y)
 	end)
 	local function add(mid: number, top: number, w: number, h: number)
-		table.insert(out, { x = mid * self.scale - seen.X / 2, y = (seen.Y + bar) / 2 - bar - (top + h / 2) * self.scale, w = w * self.scale, h = h * self.scale })
+		table.insert(out, { x = (mid - self.w / 2) * self.scale, y = (seen.Y + bar) / 2 - bar - (top + h / 2) * self.scale, w = w * self.scale, h = h * self.scale })
 	end
 	if self.boss.Visible then
 		add(self.w / 2, self.boss.Position.Y.Offset, self.boss.Size.X.Offset, self.boss.Size.Y.Offset)
@@ -2480,6 +2483,14 @@ function CombatHud:titles(): { any }
 	local l = self.live
 	if l and self.moments.Visible then
 		add(if self.wide then self.w / 2 else self.m + l.w / 2, self.moments.Position.Y.Offset, l.w, l.h)
+	end
+	-- (your own plate, and the count of hits: "82" was a blow's 821 behind a 2)
+	if self.vitals.Visible then
+		add(self.vitals.Position.X.Offset + self.vitals.Size.X.Offset / 2, self.vitals.Position.Y.Offset, self.vitals.Size.X.Offset, self.vitals.Size.Y.Offset)
+	end
+	if self.combo.Visible then
+		local p = self.combo.Position
+		add(p.X.Scale * self.w + p.X.Offset - 32, p.Y.Scale * self.h + p.Y.Offset - 30, 64, 60)
 	end
 	return out
 end
@@ -2558,6 +2569,13 @@ function CombatHud:say(d: any)
 	local hold = math.clamp(#tostring(d.line or "") / 18, 2.2, 6)
 	self.spoken = { frame = f, who = who, line = line, age = 0, hold = hold, at = f.Position, anchor = f.AnchorPoint, over = hang.X == 0, info = tone == "info" }
 	self:placeSaid()
+end
+function CombatHud:cardsUp(): boolean
+	if self.wide or not self.sayAt then
+		return false
+	end
+	local ok, at = pcall(self.sayAt)
+	return ok and at ~= nil
 end
 -- (never under a Gate's three power cards: they say where there is room, UI/PowerPick clear; and on an
 -- upright phone under the plate of somebody who is down, not across it)
@@ -3149,7 +3167,8 @@ end
 -- ── every frame ───────────────────────────────────────────────────────────────
 function CombatHud:step(dt: number)
 	self:stepEnding(dt)
-	self.picks:step(dt, self.party)
+	-- (an upright phone in a boss's fight: a title or a spoken line has that corner, what you picked up waits for it)
+	self.picks:step(dt, self.party, not self.wide and self.boss.Visible and (self.live ~= nil or (self.spoken ~= nil and self.spoken.frame.Visible)))
 	if self.haul then
 		self.haul:step(dt)
 	end
@@ -3233,7 +3252,7 @@ function CombatHud:step(dt: number)
 	if note then
 		-- (an answer to your own press stays its time, whatever the fight does)
 		if (not on and not note.plain) or self.clock >= note.untilAt then
-			self.s.note = nil
+			self.s.note = if on and note.held and self.clock < note.held.untilAt then note.held else nil
 			self:paintNote()
 		elseif math.ceil(note.untilAt - self.clock) ~= note.shown then
 			note.shown = math.ceil(note.untilAt - self.clock)
@@ -3323,8 +3342,9 @@ function CombatHud:step(dt: number)
 	end
 	-- a spoken line fades in, holds as long as it takes to read, fades
 	local sp = self.spoken
-	if sp and self.scene() and (sp.held or 0) < 6 then
-		-- (a scene or its card is up, GATE CLEARED: the line waits for it, one of the two at a time)
+	if sp and ((self.scene() and (sp.held or 0) < 6) or (self:cardsUp() and (sp.held or 0) < 15)) then
+		-- (a scene or its card is up, GATE CLEARED: the line waits for it, one of the two at a time. An upright
+		-- phone's three power cards leave no room but on the thumb's buttons: it waits for them too)
 		sp.held = (sp.held or 0) + dt
 		sp.frame.Visible = false
 	elseif sp then
