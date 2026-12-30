@@ -2519,6 +2519,11 @@ function CombatHud:titles(): { any }
 		add(p.X.Scale * self.w + p.X.Offset - 32, p.Y.Scale * self.h + p.Y.Offset - 30, 64, 60)
 	end
 	-- (the Gate's plate, your party and what you just picked up: on a phone they are the upper third of the picture)
+	if self.note and self.note.Visible and self.note.Text ~= "" then
+		-- (its words end at the right edge; the box they are in is wider than they are)
+		local p, w = self.note.Position, math.min(self.note.Size.X.Offset, (utf8.len(self.note.Text) or 0) * 7.4)
+		add(p.X.Scale * self.w + p.X.Offset - w / 2, p.Y.Scale * self.h + p.Y.Offset, w, math.max(16, self.note.AbsoluteSize.Y / self.scale))
+	end
 	plateAt(self.tracker)
 	plateAt(self.party)
 	plateAt(self.picks and self.picks.root)
