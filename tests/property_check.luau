@@ -289,6 +289,23 @@ do
 					check(false, id .. " " .. t .. " " .. kind .. " is in its triangles", n .. " of " .. most)
 				end
 			end
+			-- (the server's block is unseen, and Roblox's camera looks through what is unseen: a drawn wall stops it)
+			for _, kind in { "full", "lite" } do
+				local walls, hw, hd = 0, 0, 0
+				for _, p in Look.outside(nil, CF.new(), id, t, { detail = kind, works = false, name = "x", owner = "y" }).model:GetDescendants() do
+					if p:IsA("BasePart") and p.CanCollide then
+						walls += if p.Transparency < 0.1 and p.CanQuery then 1 else -99
+						if p.CFrame.Position.Y - p.Size.Y / 2 < 9 then
+							hw = math.max(hw, math.abs(p.CFrame.Position.X) + p.Size.X / 2)
+							hd = math.max(hd, math.abs(p.CFrame.Position.Z) + p.Size.Z / 2)
+						end
+					end
+				end
+				local w, d = Look.sizeOf(id)
+				if walls < 1 or hw > w / 2 + 1 or hd > d / 2 + 1 then
+					check(false, id .. " " .. t .. " " .. kind .. ": its walls stop your camera, right where the server's block stands", string.format("%d walls, %.1f of %.1f, %.1f of %.1f", walls, hw, w / 2, hd, d / 2))
+				end
+			end
 			if Inside.ROOM[id] then
 				local p = Inside.build(nil, V3.new(0, 0, 0), id, t, { owner = "Mina" })
 				for _, cf in p.spots do
