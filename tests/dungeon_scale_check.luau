@@ -369,6 +369,10 @@ function Npcs.responder(kind: string, at: Vector3, _face: Vector3, _look: any?):
 	table.insert(Npcs.responders, r)
 	return r
 end
+-- (who stands in there with you: this stand-in has nobody, server/HunterLive/Npcs)
+function Npcs.beside(_inst: any, _leads: boolean?): { any }
+	return {}
+end
 function Npcs.removeResponder(r: any)
 	local i = table.find(Npcs.responders, r)
 	if i then

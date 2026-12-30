@@ -1715,7 +1715,9 @@ function CombatHud:paintParty()
 		local stateW = if left then 62 elseif down or mark then 44 elseif long then 80 else 14
 		label({ Name = "Name", Position = UDim2.fromOffset(19, 0), Size = UDim2.new(1, -23 - stateW, 0, 16), AutomaticSize = Enum.AutomaticSize.Y, Text = tostring(m.name or "?"), FontFace = F.uiBold, TextSize = if self.wide then 13 else 12, TextColor3 = if down then C.faint else C.text, TextTruncate = Enum.TextTruncate.AtEnd, Parent = top })
 		label({ Name = "State", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromOffset(stateW, 16), Text = stateText, FontFace = F.title, TextSize = if self.wide then 13 else 12, TextColor3 = if down then C.crimsonHi elseif mark then C.accent elseif carried then K.gold elseif rank then Theme.rankColors[rank] else C.sub, TextXAlignment = Enum.TextXAlignment.Right, Parent = top })
-		local bar = meter(row, { name = "Health", color = if down or gray then C.faint else K.heal, height = 3, order = 2 })
+		-- (a hair of green said nothing from across the room: thick enough to read, gold under half, red under a quarter)
+		local share = (tonumber(m.hp) or 0) / math.max(1, tonumber(m.maxHp) or 1)
+		local bar = meter(row, { name = "Health", color = if down or gray then C.faint elseif share < 0.25 then K.danger elseif share < 0.5 then K.warn else K.heal, height = 5, order = 2 })
 		setMeter(bar, if down then 0 else (tonumber(m.hp) or 0), math.max(1, tonumber(m.maxHp) or 1))
 		bar.ghost.Visible = false
 	end

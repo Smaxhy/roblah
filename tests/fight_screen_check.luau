@@ -539,6 +539,24 @@ local function body()
 			end
 		end
 		check(n == 1 and said == "NO DAMAGE", "one that can't be hurt says so once, no row of zeros", tostring(n) .. " " .. tostring(said))
+		-- (its name over it, and on its plate while it is your target: said once)
+		do
+			local foes = {}
+			for i = 1, 2 do
+				local m = h.wrap(R.Instance.new("Model"))
+				local hrp = h.wrap(R.Instance.new("Part"))
+				hrp.Name, hrp.CFrame, hrp.Parent = "HumanoidRootPart", R.CFrame.new(i * 5, 3, 0), m
+				local g = h.wrap(R.Instance.new("BillboardGui"))
+				g.Name, g.Enabled, g.Parent = "GoalLabel", true, hrp
+				foes[i] = { m = m, g = g }
+			end
+			World.mark(foes[1].m, false)
+			local first = foes[1].g.Enabled == false and foes[2].g.Enabled == true
+			World.mark(foes[2].m, true)
+			local second = foes[1].g.Enabled == true and foes[2].g.Enabled == false
+			World.mark(nil)
+			check(first and second and foes[2].g.Enabled == true, "a target's name is on its plate, not over it too, and back when you look away")
+		end
 		World.clear()
 		for _ = 1, 4 do
 			World.mine(V3(0, 3, 0), "DODGED")

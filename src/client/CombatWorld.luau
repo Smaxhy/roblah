@@ -516,7 +516,23 @@ local function rootOf(model: any): BasePart?
 	return if ok and p then p else nil
 end
 
+-- (the one a hall is about has its name over it, to find it by. While it is your target its plate says it, up there
+-- without the numbers across it)
+function CombatWorld.named(model: any)
+	if CombatWorld.unnamed == model then
+		return
+	end
+	for m, on in { [CombatWorld.unnamed or false] = true, [model or false] = false } :: any do
+		local hrp = m and rootOf(m)
+		local g = hrp and hrp:FindFirstChild("GoalLabel")
+		if g then
+			g.Enabled = on
+		end
+	end
+	CombatWorld.unnamed = model
+end
 function CombatWorld.mark(model: any, locked: boolean?)
+	CombatWorld.named(model)
 	if marker and (marker.model ~= model or marker.locked ~= (locked == true)) then
 		marker.folder:Destroy()
 		marker = nil

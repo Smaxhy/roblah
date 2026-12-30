@@ -338,7 +338,11 @@ function PlayerFx.afterimage(model: Model, color: Color3?, dir: Vector3?, count:
 	if copies == 0 or #pieces == 0 or not parent then
 		return 0
 	end
-	local c = color or Color3.fromRGB(170, 210, 255)
+	-- (light, with a breath of whose it is: a Fighter's own red left red men standing among the monsters)
+	local c = Color3.fromRGB(170, 210, 255)
+	if color then
+		c = color:Lerp(c, 0.8)
+	end
 	local made = 0
 	for n = 0, copies - 1 do
 		-- (each copy a little further back along the way it came)
