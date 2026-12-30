@@ -194,10 +194,10 @@ return {
 			end
 			local me = K.me.Character:FindFirstChildOfClass("Humanoid")
 			local hum = W.m.hum
-			-- (TOUR=1: his whole fight in a minute and a half; each part of it begins by the clock)
+			-- (TOUR=1: his whole fight in a minute and a half; each part of it begins by the clock. TOUR=0.6: quicker)
 			if env.TOUR and not acts.filming() then
-				for i, q in { { 24, 0.74 }, { 47, 0.49 }, { 70, 0.24 }, { 94, 0.004 } } do
-					if t > q[1] and (S.tour or 0) < i then
+				for i, q in { { 24, 0.74 }, { 47, 0.49 }, { 70, 0.24 }, { 92, 0.004 } } do
+					if t > q[1] * (tonumber(env.TOUR) or 1) and (S.tour or 0) < i then
 						S.tour = i
 						hum.Health = math.min(hum.Health, hum.MaxHealth * q[2])
 						S.health = hum.Health / hum.MaxHealth

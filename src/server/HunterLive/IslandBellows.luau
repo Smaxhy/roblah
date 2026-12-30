@@ -661,6 +661,9 @@ function Bellows.install(c: any, A: any, h: any): any
 		fight.castAt = math.huge
 		fight.noMarks = true
 		tell("Bellows", true)
+		pcall(function()
+			m.model:SetAttribute("Giant", true) -- (the camera stands farther back: client/PlayerCamera)
+		end)
 		-- everybody out onto the floor, and the way in goes down behind them
 		for _, k in ipairs(T.parts[1].high[1]) do
 			W.high[k] = true

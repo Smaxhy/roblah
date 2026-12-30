@@ -416,7 +416,7 @@ function World.hexTop(k: number): number
 end
 -- one of his blows goes through the floor (the island's "Wave", "x z when how high"): every stone jumps as it passes,
 -- the farther off the less. The stones are where they are drawn, so whoever stands on one goes up with it
-World.WAVE = { pace = 85, far = 170, long = 0.5 }
+World.WAVE = { pace = 85, far = 170, long = 0.5, toss = 3.5 }
 function World.jump(k: number): number
 	local word = g.root:GetAttribute("Wave")
 	if word ~= g.shockWord then
@@ -432,6 +432,32 @@ function World.jump(k: number): number
 	local far = math.sqrt((q.x - w.x) ^ 2 + (q.z - w.z) ^ 2)
 	local u = (clock() - w.at - far / O.pace) / O.long
 	return if u <= 0 or u >= 1 or far > O.far then 0 else w.s * (1 - far / O.far) * sin(u * math.pi) * (1 - 0.35 * u)
+end
+-- (the biggest of them take you off your feet for a moment: his roar, both his fists)
+local function tossed()
+	local w = g.shock
+	local r = if w and w.s >= World.WAVE.toss and not w.tossed then me() else nil
+	if not r then
+		return
+	end
+	local at = r.CFrame.Position - g.origin
+	local k = g.rules.hexAt(at.X, at.Z)
+	if not k then
+		return
+	end
+	local q = g.rules.HEXES[k]
+	local far = math.sqrt((q.x - w.x) ^ 2 + (q.z - w.z) ^ 2)
+	if clock() - w.at < far / World.WAVE.pace then
+		return
+	end
+	w.tossed = true
+	local v = r.AssemblyLinearVelocity
+	if clock() - w.at < 2 and far < World.WAVE.far and v.Y < 12 and at.Y - 3 - World.hexTop(k) < 2 then
+		pcall(function()
+			r.AssemblyLinearVelocity = V(v.X, (26 + 4 * w.s) * (1 - 0.6 * far / World.WAVE.far), v.Z)
+			client("CombatFx").shake(0.5)
+		end)
+	end
 end
 World.swellOf = swellOf
 -- how high the crater's lake is drawn now, from the sea
@@ -509,6 +535,7 @@ local function stepLava(eye: Vector3, t: number)
 	if (eye - g.origin - V(0, R.HEX.floor, R.HEX.z)).Magnitude < World.NEAR + 200 then
 		local hot = g.hexHot or {}
 		local before = World.before(eye)
+		tossed()
 		for k, h in g.hexes do
 			-- (one that stands between you and the camera is seen through)
 			local clear = math.clamp((h.clear or 0) + (if before[k] then 0.12 else -0.12), 0, 0.82)

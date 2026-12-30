@@ -477,6 +477,7 @@ Rig.run("island_lava_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 		check(m.guard(m, 100, false, nil) == 0, "nothing hurts him while it runs")
 		filmed(run)
 		local seen, low, high, hurtIn, hurtOut = {}, 99, -99, 0, 0
+		local uneven, five, out, word = 0, 0, false, nil :: any
 		local K = Rules.BY.kettle
 		for _ = 1, 400 do
 			t.wait(0.1)
@@ -485,6 +486,21 @@ Rig.run("island_lava_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 				local y = Rules.level(K, L.time(), 0, -170, L.own.kettle)
 				low, high = math.min(low, y), math.max(high, y)
 				local got = m.guard(m, 100, false, nil) * (if m.exposedUntil > vnow() then m.exposeMult else 1)
+				-- (what the floor does: level while his ribs are open; five of it up out of the lake when that is up)
+				local top = W.floorOf().top
+				if W.now == "in" and vnow() - W.at > 2 then
+					for k, q in Rules.HEXES do
+						if q.kind ~= "deep" then
+							uneven = math.max(uneven, math.abs(top(k) - Rules.HEX.floor))
+						end
+					end
+				elseif W.now == "out" and vnow() - W.at > 1.5 then
+					five, out, word = 0, true, run.root:GetAttribute("Hex_10")
+					for k in W.high do
+						five += 1
+						out = out and top(k) > Rules.BY.kettle.high + 0.5 and Rules.within(K, Rules.HEXES[k].x, Rules.HEXES[k].z) > 0
+					end
+				end
 				if W.now == "in" then
 					hurtIn = math.max(hurtIn, got)
 				elseif W.now == "out" then
@@ -497,16 +513,13 @@ Rig.run("island_lava_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 		end
 		check(seen["in"] and seen.hold and seen.out and seen.rest, "in, hold, out, rest")
 		check(low < 246.5 and high > 254, "and the lava goes with it", string.format("%.1f to %.1f", low, high))
-		check(hurtIn > hurtOut * 2, "far more gets through when he breathes in", string.format("%.0f and %.0f", hurtIn, hurtOut))
+		check(hurtIn > hurtOut * 1.2, "most gets through when he breathes in", string.format("%.0f and %.0f", hurtIn, hurtOut))
+		check(hurtOut > hurtIn * 0.5, "and his fist can be struck while the lake is up: nobody only waits", string.format("%.0f and %.0f", hurtIn, hurtOut))
+		check(uneven < 0.1, "while his ribs are open the floor is level: nothing between you and him", uneven)
 		check(W.casts >= 3, "he strikes", W.casts)
 		local floor = W.floorOf()
-		local five, out = 0, true
-		for k in W.high do
-			five += 1
-			out = out and floor.top(k) > Rules.BY.kettle.high + 0.5 and Rules.within(K, Rules.HEXES[k].x, Rules.HEXES[k].z) > 0
-		end
 		check(five == 5 and out, "five pillars stand out of it", five)
-		check(string.find(run.root:GetAttribute("Hex_10") or "", "^%S+ %S+ %S+ %S+$") ~= nil, "every screen is told where they go", run.root:GetAttribute("Hex_10"))
+		check(string.find(word or "", "^%S+ %S+ %S+ %S+$") ~= nil, "every screen is told where they go", word)
 		-- up on a high one or not
 		for _ = 1, 400 do
 			if W.now == "out" and vnow() - W.at > 3.2 then
