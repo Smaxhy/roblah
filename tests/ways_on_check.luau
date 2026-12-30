@@ -184,6 +184,25 @@ Rig.run("ways_on_check", { hunters = { { "Hana", 501, 3, "fighter" } }, maxSecon
 		end
 		return inst.done
 	end
+	-- into a Gate of the city by its own door, alone
+	local function goIn(inc: any, w: any): (any, any)
+		local r = nil
+		for _ = 1, 8 do -- (a Gate just left: its door asks nothing for a few seconds)
+			hana.session.wayOn = w
+			t.put(p, inc.pos + V3.new(22, 3, 0))
+			r = hana.call("hwRespond", { id = inc.id })
+			wait(1.2)
+			if not D.of(p) then -- (one that asks first, a fee or who comes along)
+				r = hana.call("raidChoice", { mode = "solo" })
+				wait(1.2)
+			end
+			if D.of(p) then
+				break
+			end
+			wait(1.5)
+		end
+		return D.of(p), r
+	end
 	local function chestOf(inst: any): any
 		for _, c in inst.chests or {} do
 			if c.way then
@@ -298,21 +317,7 @@ Rig.run("ways_on_check", { hunters = { { "Hana", 501, 3, "fighter" } }, maxSecon
 		t.put(p, inc.pos + V3.new(22, 3, 0))
 		wait(0.2)
 		local since = t.mark()
-		local inst, r = nil, nil
-		for _ = 1, 8 do -- (a Gate just left: its door asks nothing for a few seconds)
-			r = hana.call("hwRespond", { id = inc.id })
-			wait(1.2)
-			if not D.of(p) then -- (one that asks first, a fee or who comes along)
-				r = hana.call("raidChoice", { mode = "solo" })
-				wait(1.2)
-			end
-			inst = D.of(p)
-			if inst then
-				break
-			end
-			wait(1.5)
-			hana.session.wayOn = w
-		end
+		local inst, r = goIn(inc, w)
 		if not inst or inst.way == nil then
 			local why = { tostring(r and (r.error or r.ok)), tostring(life.pending), tostring(#life.queue) }
 			for _, d in t.fxTo(p, "toast", since) do
@@ -441,10 +446,7 @@ Rig.run("ways_on_check", { hunters = { { "Hana", 501, 3, "fighter" } }, maxSecon
 		local inc = S.HunterLive.spawn({ site = S.HunterLive.sites[2], rank = 3, kind = "gate" })
 		if inc then
 			walk()
-			t.put(p, inc.pos + V3.new(22, 3, 0))
-			hana.call("hwRespond", { id = inc.id })
-			wait(1)
-			local inst = D.of(p)
+			local inst = goIn(inc, nil)
 			check(inst and inst.way == nil and #t.named("WayMark") == 0, "a Gate walked up to in the city is as it was")
 			if inst and finish(inst) then
 				check(inst.ways == nil and #t.named("WayDoor") == 0 and inst.nextPrompt and inst.nextPrompt.Parent == inst.exitGate, "only one to be had: one light")

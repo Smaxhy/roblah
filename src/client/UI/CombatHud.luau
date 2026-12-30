@@ -2916,7 +2916,8 @@ function CombatHud:summary(d: any)
 		label({ Name = "Loan", Text = string.format("Your loan: the bank took a tenth of the pay, %s. %s", Format.money(d.loan.n), if left > 0 then string.format("%s left to pay.", Format.money(left)) else "It's paid off."), Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.uiBold, TextSize = 13, TextColor3 = K.gold, TextWrapped = true, LayoutOrder = 7, ZIndex = 21, Parent = f })
 	end
 	-- (the powers this Gate gave you, each its mark and its name)
-	if d.kind ~= "duel" and self.gatePowers then
+	-- (not on a new Hunter's first two plates: the grade, what they got and the two ways on are enough to read)
+	if d.kind ~= "duel" and self.gatePowers and not (type(d.clear) == "table" and d.clear.few) then
 		self:powersLine(f, self.gatePowers, 8)
 	end
 	local two = d.kind ~= "duel" and not d.early

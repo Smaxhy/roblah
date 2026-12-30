@@ -467,8 +467,13 @@ function Ways.install(K: any): any
 	end
 
 	-- ── the end of it ──
+	-- (on a board and a card money is written as the results write it: "9M")
+	local function short(n: number): string
+		local M = L.S and L.S.Engine and L.S.Engine.Money
+		return if M and M.short then M.short(n) .. " won" else K.cash(n)
+	end
 	function W.payWords(id: string, rank: number, life: any): string
-		return WaysOn.payWords(WaysOn.pay(id, rank, life and L.classOf and L.classOf(life) or nil), K.cash, K.scrolls)
+		return WaysOn.payWords(WaysOn.pay(id, rank, life and L.classOf and L.classOf(life) or nil), short, K.scrolls)
 	end
 	function W.payOf(inst: any, class: string?): any
 		local way = inst.way
