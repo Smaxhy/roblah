@@ -69,6 +69,11 @@ local function voice(model: Instance, event: string, opts: any?)
 	end
 end
 MonsterAnim.voice = voice
+-- (a filmed scene holds the camera: client/Cinematics)
+local function filmed(): boolean
+	local cam = Workspace.CurrentCamera
+	return cam ~= nil and cam.CameraType == Enum.CameraType.Scriptable
+end
 
 -- (v-fx) the layers the specials, deaths and hits are drawn with: client/CombatFx
 local CFx: any = nil
@@ -2738,7 +2743,8 @@ function MonsterAnim.veil(r: any, eye: Vector3, head: Vector3?, dt: number, t: n
 				-- (a big one before your Hunter leans over them: only what is well on the lens's side counts)
 				local to = if r.size > 1.8 then 0.8 else 0.9
 				for _, d in r.veilParts do
-					if d:IsA("BasePart") and d.Transparency < 0.9 and between(d, eye, head, to) then
+					-- (your chest counts as much as your head: one shoulder high hid all of you but the hair)
+					if d:IsA("BasePart") and d.Transparency < 0.9 and (between(d, eye, head, to) or between(d, eye, head - Vector3.new(0, 2.2, 0), to)) then
 						hit = true
 						break
 					end
@@ -2957,7 +2963,9 @@ function MonsterAnim.start(folderName: string?)
 						r.greets = t + 0.5
 					end
 				end
-				if r and r.greets and t >= r.greets then
+				if r and r.greets and t >= r.greets and filmed() then
+					r.greets = t + 0.4 + math.random() * 1.6 -- (a scene has the camera: its silence is its own. After it, not all at once)
+				elseif r and r.greets and t >= r.greets then
 					r.greets = nil
 					-- (one that sleeps, eats or keeps watch hasn't seen you, and has nothing to say)
 					if not HUSH[model:GetAttribute("PackAct") or ""] and not model:GetAttribute("Asleep") and not model:GetAttribute("Disguised") then

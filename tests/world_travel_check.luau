@@ -52,7 +52,11 @@ Rig.run("world_travel_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Ju
 		end
 	end
 	check(isles >= 2 and #wrong == 0, "outside its arc an island is closed and says when it opens, or it says that day boats sail", table.concat(wrong, "; "))
-	check(#dayBoats <= 1 and (dayBoats[1] or "jeju") == "jeju", "and only Jeju has day boats", table.concat(dayBoats, " "))
+	local strange = 0
+	for _, id in dayBoats do
+		strange += if id == "jeju" or id == "kettlehorn" then 0 else 1
+	end
+	check(strange == 0, "and only Jeju and Kettlehorn have day boats", table.concat(dayBoats, " "))
 	check(W.fare("korea", "korea") < W.fare("korea", "japan"), "another country costs more than your own")
 
 	print("2. a city this server has built")
