@@ -84,7 +84,7 @@ K.DAY = {
 	races = {},
 	-- the first time somebody comes: the great film, and then the rock it ends on
 	film = { id = "birth", kicker = "KETTLEHORN", title = "THE BOILOVER", sub = "You put up one hand, and it stopped. It is still standing there." },
-	hello = "Kettlehorn, on a quiet day. Stamps: %d of %d. The higher you climb, the stronger they get.",
+	hello = "Kettlehorn, on a quiet day. The higher you climb, the stronger they get. The drum at the top wakes Old Bellows.",
 	full = { money = 5, xp = 0.6, stars = 2 }, stampXp = 0.05,
 	kept = "Doctor Crewe's people kept a weapon for whoever would do that.",
 	filled = "Your stamp book is full. The drum is in the crater.",

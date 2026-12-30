@@ -289,7 +289,7 @@ local function paint(c: any, v: any)
 				done += 1
 			elseif left > 0 then
 				left -= 1
-				table.insert(lines, string.format("%s <b>%s</b>  %dm%s", if g.busy then "▶" else "○", tostring(g.name), tonumber(g.far) or 0, if (tonumber(g.need) or 1) > 1 then string.format("  %d/%d", tonumber(g.have) or 0, tonumber(g.need) or 1) else ""))
+				table.insert(lines, string.format("%s <b>%s</b>%s%s", if g.busy then "▶" else "○", tostring(g.name), if tonumber(g.far) then string.format("  %dm", tonumber(g.far) :: number) else "", if (tonumber(g.need) or 1) > 1 then string.format("  %d/%d", tonumber(g.have) or 0, tonumber(g.need) or 1) else ""))
 				if #lines == 1 and not st.compact then
 					table.insert(lines, "    " .. tostring(g.task))
 				end
@@ -357,6 +357,7 @@ local function paint(c: any, v: any)
 	c.join.Visible = not c.part
 	local how = c.join:FindFirstChild("How")
 	if how then
+		how.Text = tostring(v.how or LiveEvents.JOIN[v.kind] or "Go there and help. Turning up is joining.")
 		how.Visible = not c.part
 	end
 end
@@ -433,7 +434,7 @@ local function setEvents(list: { any })
 		local first = st.focus or math.huge
 		for id, c in st.cards do
 			c.sub.Visible = false
-			c.mine.Visible = id == first
+			c.mine.Visible = id == first and c.part == true
 			-- (how to join says what to do: the task takes its place once you have a part)
 			c.objective.Visible = not (id == first and not c.part and not (c.view and c.view.ash))
 			if id ~= first then
@@ -619,10 +620,11 @@ function LiveEvents.oneCard(here: Vector3?)
 	end
 	if c then
 		local v = c.view or {}
-		local at = v3(v.at)
+		-- (an event that knows what is next for you says so in its line, and the way there: line, lineAt)
+		local at = v3(v.lineAt) or v3(v.at)
 		local way = if here and at then wayTo(here, at) else nil
 		local left = if type(v.left) == "number" then clock(v.left - (os.clock() - (c.got or os.clock()))) else ""
-		local words = c.title.Text
+		local words = if type(v.line) == "string" then v.line else c.title.Text
 		if st.compact and #words > 18 and type(v.boss) == "table" and v.boss.name then
 			words = tostring(v.boss.name) -- (a phone's line has room for a colossus's name, not for its title too)
 		end
@@ -738,7 +740,7 @@ function LiveEvents.frame()
 		if v and type(v.left) == "number" then
 			c.timer.Text = clock(v.left - (now - c.got))
 		end
-		local at = v and v3(v.at)
+		local at = v and (v3(v.lineAt) or v3(v.at))
 		if here and at then
 			local way = wayTo(here, at)
 			c.far.Text = if way then way .. ", follow the light" else "You are here"
