@@ -247,9 +247,19 @@ for step, stage in STAGES do
 			ga.from = -1e6
 			to(G.TUNE[stage].floor)
 		end
+		local filmed = false
 		for _ = 1, 60 do
 			if inst.ga ~= ga then
 				break
+			end
+			-- (it stands still for its own film: it doesn't walk on to where it was going)
+			local r = ga.m.model.PrimaryPart
+			if ga.step == "gone" and r and not filmed then
+				filmed = true
+				local goal = ga.m.hum:GetAttribute("Goal")
+				if not r.Anchored or (goal and (goal - r.Position).Magnitude > 1) then
+					table.insert(bad, w.id .. " walks out of its film")
+				end
 			end
 			skip(inst, room)
 			env.tick(0.2)
