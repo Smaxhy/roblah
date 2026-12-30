@@ -2159,17 +2159,22 @@ function Cinematics.film(name: string): boolean
 		local folder = script.Parent:WaitForChild("Films")
 		local Films, Sound = require(folder) :: any, require(folder:WaitForChild("Sound")) :: any
 		freeze()
-		local t0: number? = nil
+		local t0: number?, skipped = nil, false
 		conn = UserInputService.InputBegan:Connect(function(input, gp)
 			if t0 and clock() - t0 > 2 and isSkip(input, gp == true) then
 				blockUntil = clock() + 0.3
+				skipped = true
 				Films.stop()
 			end
 		end)
 		good = Films.play(name, {
+			onDone = function()
+				Sound.close(name, skipped)
+			end,
 			hud = function()
 				local back = if cfg.hud then cfg.hud() else nil
 				t0 = clock()
+				Sound.open(name, 20)
 				if ensureUi() then
 					ui.gui.Enabled = true
 					ui.hint.Text = ({ keys = "any key", pad = "B or Start", touch = "tap" })[inputKind()] or "any key"

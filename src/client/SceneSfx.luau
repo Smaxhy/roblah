@@ -206,6 +206,40 @@ function SceneSfx.floorOf(kind: string, d: any): any
 	end
 	return FLOOR[familyOf(d) or "default"] or FLOOR.default
 end
+-- what lies under it from now on (what lay there before goes)
+function SceneSfx.floor(list: any, seconds: number)
+	local W, me = mod("WorldSfx"), live
+	if not W or not me then
+		return
+	end
+	local was = me.beds
+	me.beds = {}
+	for _, f in list do
+		-- (one that stays only changes)
+		local had = nil
+		for i, b in was do
+			if b[3] == f[1] then
+				had = table.remove(was, i)
+				break
+			end
+		end
+		if had then
+			had[2] = f[2]
+			pcall(function()
+				had[1]:setVolume(f[2] * me.level, seconds)
+			end)
+			table.insert(me.beds, had)
+		else
+			local ok, h = pcall(W.bed, f[1], { volume = f[2] * me.level, pitch = f[3], fadeIn = seconds })
+			if ok and h then
+				table.insert(me.beds, { h, f[2], f[1] })
+			end
+		end
+	end
+	for _, b in was do
+		clear(b[1], seconds)
+	end
+end
 function SceneSfx.open(plan: any, d: any)
 	if live then
 		SceneSfx.close(true)
@@ -217,13 +251,7 @@ function SceneSfx.open(plan: any, d: any)
 	local kind = plan.kind
 	local me = { plan = plan, data = d, kind = kind, beds = {}, held = {}, last = -9, from = SceneSfx._now(), aired = -9, level = 0.7, element = d.element } :: any
 	live = me
-	local floor = SceneSfx.floorOf(kind, d)
-	for _, f in floor do
-		local ok, h = pcall(W.bed, f[1], { volume = f[2] * 0.7, pitch = f[3], fadeIn = 0.35 })
-		if ok and h then
-			table.insert(me.beds, { h, f[2] })
-		end
-	end
+	SceneSfx.floor(d.floor or SceneSfx.floorOf(kind, d), 0.35)
 	-- (the place's own sounds step back for it)
 	local A = mod("AmbientSfx")
 	if A then
