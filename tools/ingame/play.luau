@@ -329,10 +329,14 @@ end
 function ACT.look(a)
 	hand.look = a.look or nil
 end
--- (staging: where the boss's Health stands for the last act. least: it doesn't go under this for now)
+-- (staging: where the boss's Health stands for the last act. least: it doesn't go under this for now. own = false:
+-- the attack of its own, every third turn, gives way to another; its last one still comes)
 function ACT.boss(a)
 	local b = boss()
 	hand.least = a.boss.least
+	if a.boss.own ~= nil then
+		hand.own = a.boss.own
+	end
 	if b and a.boss.health then
 		b.m.hum.Health = b.m.hum.MaxHealth * a.boss.health
 	end
@@ -867,6 +871,13 @@ World.Rig.run(h, function()
 			end
 		end
 		hands(dt)
+		if hand.own == false then
+			local inst = HL.dungeons.of(me)
+			local b = inst and inst.boss
+			if b and (b.beat or 0) % 3 == 1 then
+				b.beat += 1
+			end
+		end
 		if hand.least then
 			local b = boss()
 			if b and b.m.hum.Health > 0 and b.m.hum.Health < b.m.hum.MaxHealth * hand.least then

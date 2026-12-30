@@ -21,6 +21,8 @@ return {
 		{ t = 4.6, move = { side = 1 }, long = 0.2 },
 		{ t = 4.65, press = "C" },
 		{ t = 5.5, cast = "Z", tries = 1 },
+		-- (its eight beams once, its wheel at the end: in between it has other attacks to show)
+		{ t = 7, boss = { own = false } },
 		{ t = 7.4, move = BACK, long = 1 },
 		{ t = 7.8, cast = "Q" },
 		{ t = 10, move = BACK, long = 1 },
