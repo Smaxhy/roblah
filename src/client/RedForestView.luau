@@ -62,6 +62,9 @@ local function build(gui: any)
 	local fill = make("Frame", { Name = "Fill", Size = UDim2.fromScale(1, 1), BackgroundColor3 = if Theme then Theme.tint.orange else ICE, BorderSizePixel = 0, ZIndex = 4 }, back)
 	make("UICorner", { CornerRadius = UDim.new(1, 0) }, fill)
 	st.bar, st.word, st.fill = bar, word, fill
+	pcall(function()
+		st.card = (require((script.Parent :: any).WorkBoards) :: any).cardUp
+	end)
 	st.cold, st.warm = if Theme then Theme.tint.blue else ICE, fill.BackgroundColor3
 end
 
@@ -232,7 +235,8 @@ function View.dungeon(gui: any, d: any)
 			local w = ch and tonumber(ch:GetAttribute("Warmth")) or 100
 			st.shown = (st.shown or 100) + (w - (st.shown or 100)) * math.min(1, dt * 6)
 			local s = st.shown
-			st.bar.Visible = s < 97
+			-- (it waits for the card with the rules, which stands there, unless the cold is close)
+			st.bar.Visible = s < 97 and not (s >= 30 and st.card and st.card())
 			st.fill.Size = UDim2.fromScale(math.clamp(s / 100, 0, 1), 1)
 			st.fill.BackgroundColor3 = st.cold:Lerp(st.warm, math.clamp((s - 15) / 45, 0, 1))
 			st.word.Text = if s < 3 then "FREEZING: FIND A FIRE" elseif s < 30 then "WARMTH: FIND A FIRE" else "WARMTH"
