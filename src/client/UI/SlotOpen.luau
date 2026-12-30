@@ -19,7 +19,7 @@ local live: { [string]: Frame } = {}
 
 function SlotOpen.line(slot: string, name: string?, touch: boolean?, stone: boolean?): string
 	local what = NAME[slot] or slot
-	return (if touch then string.format("Your %s button is open", what) else string.format("%s is yours now, your %s move", slot, what))
+	return (if touch then string.format("Your %s button is open", what) else string.format("%s is yours now, your %s", slot, if slot == "E" then "move" else what .. " move"))
 		.. (if name then ": " .. name .. "." else ".") .. (if stone then " Try it on the stone one!" else "")
 end
 function SlotOpen.used(slot: string)

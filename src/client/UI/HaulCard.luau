@@ -181,8 +181,18 @@ function HaulCard.new(parent: Instance, clear: any, o: any): any
 			if row >= math.ceil(most / 2) then
 				break
 			end
-			places[i] = { row = row, col = col }
-			if i <= first or col == 1 then
+			-- (what only this place has takes a row of its own: half of one cut its name and its line)
+			local alone = i <= first or (list[i].id ~= nil and kept(list[i].id) == true)
+			if alone and col == 1 then
+				-- (and the one before it, left alone in its row, takes all of it: no hole beside it)
+				places[i - 1].whole = true
+				row, col = row + 1, 0
+				if row >= math.ceil(most / 2) then
+					break
+				end
+			end
+			places[i] = { row = row, col = col, whole = alone }
+			if alone or col == 1 then
 				row, col = row + 1, 0
 			else
 				col = 1
@@ -199,7 +209,7 @@ function HaulCard.new(parent: Instance, clear: any, o: any): any
 		for i, place in places do
 			local it = list[i]
 			local rest = i > shown
-			local whole = i <= first or #list == 1
+			local whole = place.whole or #list == 1
 			local col = if rest or not it.rank then C.text else Theme.rankColors[math.clamp(math.floor(tonumber(it.rank) or 1), 1, 6)]
 			local slot = new("Frame", {
 				Name = "Item", BackgroundColor3 = C.panelHi, BackgroundTransparency = 0.15, BorderSizePixel = 0, ZIndex = z, Parent = shelf,

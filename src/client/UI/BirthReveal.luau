@@ -85,12 +85,17 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 		hurry = true
 	end)
 
+	local tall = 844
+	pcall(function()
+		tall = (layer :: any).AbsoluteSize.Y
+	end)
+	local top = if hunter and tall < 780 then 0.165 else 0.2
 	-- a thin red line that sweeps across as it starts
 	local sweep = new("Frame", {
 		BackgroundColor3 = if hunter then C.accent else C.crimsonHi,
 		BorderSizePixel = 0,
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.16),
+		Position = UDim2.fromScale(0.5, top - 0.04 + (if top < 0.2 then 0.012 else 0)),
 		Size = UDim2.new(0, 0, 0, 2),
 		ZIndex = 51,
 		Parent = root,
@@ -99,12 +104,12 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 	local fileLine = new("TextLabel", {
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.new(0.5, 0, 0.16, -8),
+		Position = UDim2.new(0.5, 0, top - 0.04, -8),
 		Size = UDim2.new(0.8, 0, 0, 18),
 		Text = if hunter then string.upper(Theme.word("newFile", "A new file")) .. " · " .. string.upper(life.yearLabel or ("Year " .. tostring(life.year or ""))) else string.format("A NEW FILE  ·  YEAR %s", tostring(life.year or "")),
 		FontFace = if hunter then F.display else F.mono,
 		TextSize = if hunter then 12 else 13,
-		TextColor3 = if hunter then C.accent else C.faint,
+		TextColor3 = if hunter then C.accentHi else C.faint,
 		TextTransparency = 1,
 		ZIndex = 51,
 		Parent = root,
@@ -120,11 +125,15 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 	local column = new("Frame", {
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, if wide then 0.22 else 0.2),
+		Position = UDim2.fromScale(0.5, if wide then 0.22 else top),
 		Size = UDim2.new(0.86, 0, 0.62, 0),
 		ZIndex = 51,
 		Parent = root,
 	}, { new("UISizeConstraint", { MaxSize = Vector2.new(if wide then 920 else 620, math.huge) }), Kit.list(if wide then 12 else 8) })
+	if not wide and tall < 780 then
+		-- (a small phone: the seven cards, your name the last of them, all on the screen)
+		new("UIScale", { Scale = math.clamp((tall * (1 - top) - 12) / 604, 0.7, 1), Parent = column })
+	end
 	local reels: Frame = column
 	if wide then
 		reels = new("Frame", {
