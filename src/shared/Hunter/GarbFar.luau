@@ -34,7 +34,7 @@ local function pack(): any
 		end)
 		index = if ok and type(idx) == "table" then idx else {}
 		-- (and the second pack's, tools/blender/garb/make.py --more, and the carnival's, carnival_items.py)
-		for _, beside in { "More", "Late", "Carnival" } do
+		for _, beside in { "More", "Late", "Carnival", "Sky" } do
 			local ok2, more = pcall(function()
 				return (require :: any)((script.Parent:FindFirstChild("GarbPack") :: any):FindFirstChild(beside))
 			end)

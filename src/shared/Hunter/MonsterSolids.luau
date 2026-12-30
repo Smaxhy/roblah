@@ -293,5 +293,6 @@ end
 
 table.insert(MonsterSolids.PACKS, "SteppeSolids") -- (the Hollow Steppe's: tools/blender/mk_steppe.py)
 table.insert(MonsterSolids.PACKS, "GotAwaySolids") -- (the ones that got away: tools/blender/mk_gotaway.py)
+table.insert(MonsterSolids.PACKS, "SkySolids") -- (the Shattered Sky's: tools/blender/mk_sky.py)
 
 return MonsterSolids

@@ -408,6 +408,8 @@ function IslandArcs.install(L: any, tools: any): any
 	-- (what is there for whoever is on the island, however far off: its outline and its sea. The paths,
 	-- the shallows and everything that stands on the ground come and go with streaming)
 	local ALWAYS = { Land = true, Cliffs = true, Sea = true, Offing = true, Horizon = true, Reef = true, Peak = true, Crater = true, Tide = true, Banks = true }
+	-- (and what the acts are filmed in: a boat's or a gate's film gave up where its place wasn't there yet)
+	local FILMED = { Drowned = true, GlassGate = true, Harbour = true, Village = true, Lowharbor = true, Landing = true }
 	local function raise(run: any)
 		if run.raising then
 			return
@@ -434,12 +436,25 @@ function IslandArcs.install(L: any, tools: any): any
 				run.B = B
 				I.build(B, Map.signText)
 				run.always = {}
+				-- (sent whole to whoever is ashore, however far off it is; and how much of it there is, so that a film shot
+				-- in it can tell when it has arrived: client/FilmPlace)
+				function run.keep(m: any)
+					table.insert(run.always, m)
+					local n = 0
+					for _, p in m:GetDescendants() do
+						n += if p:IsA("BasePart") then 1 else 0
+					end
+					m:SetAttribute("FilmParts", n)
+					pcall(function()
+						m.ModelStreamingMode = Enum.ModelStreamingMode.PersistentPerPlayer
+						for p in run.ashore or {} do
+							m:AddPersistentPlayer(p)
+						end
+					end)
+				end
 				for _, m in root:GetChildren() do
-					if m:IsA("Model") and ALWAYS[m.Name] then
-						table.insert(run.always, m)
-						pcall(function()
-							m.ModelStreamingMode = Enum.ModelStreamingMode.PersistentPerPlayer
-						end)
+					if m:IsA("Model") and (ALWAYS[m.Name] or FILMED[m.Name]) then
+						run.keep(m)
 					end
 				end
 				-- (client/IslandSkin shapes the ground on each device: how many of its groups to wait for, and

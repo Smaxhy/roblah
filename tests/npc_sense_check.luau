@@ -71,6 +71,19 @@ if only ~= "gate" then
 	local R = Rig.new({ civilians = 60 })
 	local n = Watch.city(R, { seconds = 260 })
 	print("THE CITY")
+	do
+		-- (nobody trips: every one of them stands on an upright box, their posed body bumps into nothing)
+		local all, up = 0, 0
+		for _, list in { R.Npcs.civilians, R.Npcs.responders } do
+			for _, c in list do
+				local box, torso = c.model:FindFirstChild("Solid"), c.model:FindFirstChild("Torso")
+				all += 1
+				up += if box and box.CanCollide and box.CollisionGroup == "PeopleSolid" and torso and torso.CollisionGroup == "HunterBody" then 1 else 0
+			end
+		end
+		fails += if all > 20 and up == all then 0 else 1
+		print(string.format("  %s  everybody in the street stands on their own feet (%d of %d)", if all > 20 and up == all then "ok  " else "FAIL", up, all))
+	end
 	over(n, "c_11_near_you_by_day", 7, "people near you by day")
 	over(n, "c_12_near_you_by_night", 2, "and by night")
 	over(n, "c_09_looked_at_you_pct", 40, "of those who pass you close by, looked, %")

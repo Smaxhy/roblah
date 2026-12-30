@@ -226,6 +226,14 @@ function GuildDoors.people(plan: any, level: number, def: any, list: { any }, lo
 			if root then
 				root.Anchored = walk == nil
 			end
+			if walk then
+				local Steady = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Steady")) :: any
+				Steady.states(rig:FindFirstChildOfClass("Humanoid"))
+				local box = Steady.body(rig)
+				if box then
+					box.CollisionGroup = Steady.PEOPLE
+				end
+			end
 			local hum = rig:FindFirstChildOfClass("Humanoid")
 			if hum then
 				hum.DisplayName = m.name

@@ -116,6 +116,7 @@ W.TRAVEL = {
 		kettlehorn = { name = "Kettlehorn", country = "sea", line = "The relief boats are taking crews. The mountain is awake, and it is breathing." },
 	},
 }
+W.TRAVEL.special.shattered = { name = "The Shattered Sky", country = "sea", line = "Always open. Sixty islands in the air: a beast is lent on the quay." } -- (server/HunterLive/Sky)
 W.TRAVEL.special.steppe = { name = "The Hollow Steppe", country = "sea", line = "Always open. 6,000 studs of wild grass: go by beast." } -- (server/HunterLive/Steppe)
 
 -- the cities a life can travel to, from the pack's districts: { { id, name, country, line } },

@@ -446,5 +446,13 @@ end
 for name, look in Carnival.LOOKS do
 	More.LOOKS[name] = look
 end
+-- (and the Shattered Sky's: Hunter/SkyItems)
+local Sky = require(script.Parent:WaitForChild("SkyItems")) :: any
+for _, row in Sky.PIECES do
+	table.insert(More.PIECES, row)
+end
+for name, look in Sky.LOOKS do
+	More.LOOKS[name] = look
+end
 
 return More

@@ -215,7 +215,7 @@ def main(want):
         print("  %-24s %s" % (n, "  ".join("%s %d" % (s, len(m[3])) for s, m in done[n]["slots"].items())))
 
 
-TAGS = ("More", "Late", "Carnival")  # (the packs beside the first, by how their files' names begin: carnival_items.py has the last)
+TAGS = ("More", "Late", "Carnival", "Sky")  # (the packs beside the first, by how their files' names begin: carnival_items.py has the last)
 
 
 def pack(data, tag=None):

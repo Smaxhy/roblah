@@ -214,6 +214,17 @@ function Arcs.install(L: any): any
 			warn("[Arcs] the Hollow Steppe: " .. tostring(res))
 		end
 	end
+	-- (and the Shattered Sky: server/HunterLive/Sky)
+	do
+		local ok, res = pcall(function()
+			return require(script.Parent:WaitForChild("Sky")).install(L, { Kit = Kit, E = E, A = A, homeSpot = homeSpot })
+		end)
+		if ok then
+			A.sky = res
+		else
+			warn("[Arcs] the Shattered Sky: " .. tostring(res))
+		end
+	end
 
 	-- ════════════════════════════ THE OLD CROWNS ════════════════════════════
 	local IV = table.clone(W.INVASION)

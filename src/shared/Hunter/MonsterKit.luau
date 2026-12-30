@@ -1558,5 +1558,6 @@ end
 
 table.insert(MonsterKit.PACKS, "SteppePack") -- (the Hollow Steppe's: tools/blender/mk_steppe.py)
 table.insert(MonsterKit.PACKS, "GotAwayPack") -- (the ones that got away: tools/blender/mk_gotaway.py)
+table.insert(MonsterKit.PACKS, "SkyPack") -- (the Shattered Sky's: tools/blender/mk_sky.py)
 
 return MonsterKit

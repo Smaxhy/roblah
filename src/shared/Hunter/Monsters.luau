@@ -3573,6 +3573,7 @@ function Monsters.build(kind: string, body: string?): (Model, Humanoid)
 	hum.NameDisplayDistance = 80
 	hum.HealthDisplayDistance = 80
 	hum.Parent = model
+	;(require(script.Parent:WaitForChild("Steady")) :: any).states(hum) -- (a kerb or a shove never puts it on its back)
 	model:SetAttribute("Gait", d.gait)
 	model:SetAttribute("Kind", kind)
 	model:SetAttribute("Rank", d.rank)

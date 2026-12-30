@@ -1846,6 +1846,32 @@ local STATES = {
 		end,
 	},
 	{
+		name = "kid-card",
+		note = "A childhood card, with SKIP TO 12 under its choices.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.clearPending()
+			h.admin({ op = "event", id = "lf_bully" })
+			h.wait(0.8)
+			h.quiet()
+			assert(h.has("SkipTo12"), "no SKIP TO 12 on the card")
+		end,
+	},
+	{
+		name = "kid-skip",
+		note = "SKIP TO 12 pressed on a card: the question, over the card.",
+		pack = "BitLeveling",
+		after = function(h)
+			h.ui("Layers").back()
+			h.wait(0.4)
+		end,
+		run = function(h)
+			h.press("SkipTo12")
+			h.wait(0.6)
+			h.quiet()
+		end,
+	},
+	{
 		name = "event",
 		note = "An everyday card from a life (a choice, a check, a fight).",
 		run = function(h)
@@ -3611,7 +3637,7 @@ local STATES = {
 		run = function(h)
 			if h.device.touch then
 				progress(h, "sky")
-				h.assert(h.press("Chart"), "no CHART on the star's card")
+				h.assert(h.press("ShowNext"), "no LEARN for the star picked for you")
 				h.wait(0.3)
 			else
 				progress(h, "sky", "pad")
