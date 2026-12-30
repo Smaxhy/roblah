@@ -8,8 +8,7 @@
 		G.line(inst) -> words, secs?    what the HUD asks of you meanwhile
 		G.start(inst, room, stage)      "e" | "d" | "c" | "b": it comes in, now (the mod menu too)
 
-	ITS STRENGTH is the Gate's own boss's, times TUNE's share for that meeting: fixed for each rank and difficulty,
-	never by who is in there. It walks and strikes by hand: a MOVE of its row at a time, every blow marked first.
+	ITS STRENGTH is written down in TUNE: one number for each meeting and each difficulty, never by who is in there. It walks and strikes by hand: a MOVE of its row at a time, every blow marked first.
 	ITS ENDS: "held" (the clock ran out), "hurt" (beaten back), "felled" (somebody of yours went down: kept alive).
 	WHOSE IT IS: one Hunter's of those inside (ga.host); the others fight it with them, and their lives keep nothing.
 ]]
@@ -22,13 +21,14 @@ local Signs = require(script.Parent:WaitForChild("GotAwaySigns")) :: any
 local GotAway = {}
 
 GotAway.TUNE = {
-	-- hp: of what this Gate's own boss has. dmg: of its blow. floor: it goes when this much is left. rest: seconds between
-	-- two moves. secs: the clock. least: it stays this long at the least
-	e = { hp = 2.6, dmg = 2.4, floor = 0.45, rest = 1.5, secs = 40, least = 20, wind = 1.12, film = 6, take = 4.6 },
-	d = { hp = 1.9, dmg = 2, floor = 0.5, rest = 1.2, secs = 110, least = 8, wind = 1, film = 3.6, take = 3.2 },
-	c = { hp = 2.2, dmg = 2.1, floor = 0.4, rest = 1.1, secs = 150, least = 8, wind = 1, film = 3.85, take = 3.6 },
-	b = { hp = 6.2, dmg = 2.5, floor = 0, rest = 1, wind = 1, film = 6.65, take = 0 },
-	plain = 1.12, -- (its blow on Extreme, times what the difficulty makes of it)
+	-- hp, dmg: its Health and its plainest blow on Medium, for one Hunter (tools/got_away_table measures them). floor: it
+	-- goes when this much is left. rest: seconds between two moves. secs: the clock. least: it stays this long at the least
+	e = { hp = 3900, dmg = 17, floor = 0.45, rest = 1.5, secs = 40, least = 20, wind = 1.12, film = 6, take = 4.6 },
+	d = { hp = 6600, dmg = 23, floor = 0.5, rest = 1.2, secs = 110, least = 8, wind = 1, film = 3.6, take = 3.2 },
+	c = { hp = 35000, dmg = 52, floor = 0.4, rest = 1.1, secs = 150, least = 8, wind = 1, film = 3.85, take = 3.6 },
+	b = { hp = 330000, dmg = 85, floor = 0, rest = 1.25, wind = 1, film = 6.65, take = 0 },
+	-- (and what a difficulty makes of them)
+	level = { Easy = { hp = 0.72, dmg = 0.7 }, Medium = { hp = 1, dmg = 1 }, Hard = { hp = 1.25, dmg = 1.25 }, Extreme = { hp = 1.55, dmg = 1.6 } },
 	calm = 1.4, -- (after the boss's fall, before anything comes)
 	hush = 1.7, -- (its first words, before you see it)
 	near = 15, -- studs: how close it stands between two moves
@@ -98,7 +98,7 @@ function GotAway.install(H: any): any
 	end
 	local function plain(inst: any): boolean
 		return inst.raid == true and not inst.storyDef and not inst.story and not inst.trial and not inst.maiden and not inst.practice and not inst.forest
-			and inst.kind ~= "red" and inst.kind ~= "double" and inst.kind ~= "break" and inst.kind ~= "practice" and (inst.setFor == nil)
+			and inst.kind ~= "red" and inst.kind ~= "double" and inst.kind ~= "break" and inst.kind ~= "practice" and not inst.danger and (inst.setFor == nil)
 	end
 	G.plain = plain
 	function G.plan(inst: any)
@@ -131,23 +131,11 @@ function GotAway.install(H: any): any
 		local tune = T[stage]
 		m.boss, m.byHand, m.ga = true, true, true
 		m.rank = inst.rank
-		-- (the Gate's own boss's numbers, as Dungeon's spawnBoss makes them, and this meeting's share)
-		local own = Monsters.DEFS[row.kind]
+		-- (its own numbers and nobody's else: this meeting's, this difficulty's, and more Health for more Hunters)
+		local level = T.level[tostring((inst.level or {}).name)] or T.level.Medium
 		local crew = D.crewOf(inst, room)
-		local hallHp, hallDmg = D.hallOf(inst)
-		local hp = m.hum.MaxHealth * H.BOSS_HP[inst.rank] * Scaling.bossParty(crew) / hallHp
-		if inst.raid and crew >= 2 then
-			hp /= (D.raidScale(inst, room))
-		end
-		hp *= 1.5 * Monsters.RANK_HP[inst.rank] / own.hp
-		m.def.dmg *= 1.2 * Monsters.RANK_DMG[inst.rank] / own.dmg / hallDmg * H.BOSS_DMG[inst.rank]
-		if D.cunningOf(inst) then
-			hp *= D.Cunning.HP
-			m.def.dmg *= T.plain -- (Extreme: a boss there kills by what it does, and hits less hard. This one only has its blows)
-		end
-		local eh, ed = D.easing(m.ease, inst.rank, false, false)
-		hp *= eh * tune.hp * (if stage == "b" and inst.gaRun and inst.gaRun.keep.c == "trade" then G.CHASE.fed else 1)
-		m.def.dmg *= ed * tune.dmg
+		local hp = tune.hp * level.hp * Scaling.bossParty(crew) * (if stage == "b" and inst.gaRun and inst.gaRun.keep.c == "trade" then G.CHASE.fed else 1)
+		m.def.dmg = tune.dmg * level.dmg
 		m.hum.MaxHealth, m.hum.Health = hp, hp
 		m.def.reach = (m.def.reach or 6) * 1.5
 		-- (dressed for this meeting: your mark on it, what it took, everything it ever took)
@@ -466,6 +454,7 @@ function GotAway.install(H: any): any
 			tally = { far = 0, near = 0, friends = 0, dodge = 0, guard = 0 }, hits = 0,
 		}
 		inst.ga = ga
+		ga.run = inst.gaRun
 		local now = os.clock()
 		ga.comeAt = now + (if stage == "e" then T.calm else 0)
 		if stage == "d" then
@@ -538,7 +527,7 @@ function GotAway.install(H: any): any
 		H.tell(inst)
 	end
 	function G.kicker(ga: any): string
-		return if ga.stage == "e" then "SOMETHING CAME BACK WITH IT" elseif ga.stage == "d" then "IT FOUND YOU AGAIN" elseif ga.stage == "c" then "IT HAS SOMEBODY OF YOURS" else "THE LAST TIME"
+		return if ga.stage == "e" then "SOMETHING ELSE IS IN HERE" elseif ga.stage == "d" then "IT FOUND YOU AGAIN" elseif ga.stage == "c" then (if ga.run and ga.run.how == "trade" then "IT KEPT ITS WORD" elseif ga.run and ga.run.late then "TOO LATE" else "IT HAS " .. string.upper(ga.run and ga.run.who or "somebody of yours")) else "THE LAST TIME"
 	end
 
 	-- ── it goes ──

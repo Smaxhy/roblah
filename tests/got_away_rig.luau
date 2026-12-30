@@ -12,6 +12,7 @@
 local Rig = require("./scaling_rig")
 local R = {}
 local LETTER = Rig.LETTER
+local FIRST = { fighter = "jr_licence_blade", mage = "apprentice_wand", assassin = "alley_twins", ranger = "hunting_bow", tanker = "riot_shield", healer = "field_lantern" }
 
 function R.new(opts: any?): any
 	opts = opts or {}
@@ -62,7 +63,8 @@ function R.new(opts: any?): any
 	end
 	function self.goIn(rank: number, difficulty: string, class: string?, o: any?): (any, any)
 		o = o or {}
-		local life = rig.dress({ class = class or "fighter", rank = rank, kind = o.kind or "typical" })
+		-- (level: somebody at their third Gate: their first weapon, no armor, a point or two in anything)
+		local life = rig.dress(if o.level then { class = class or "fighter", rank = 1, kind = "typical", stats = 0.24 + o.level * 0.01, level = o.level, green = true, weapon = rig.Weapons.gearId(FIRST[class or "fighter"], 1, false) } else { class = class or "fighter", rank = rank, kind = o.kind or "typical" })
 		life.year, life.flags.awakened, life.difficulty = 8, true, difficulty
 		HW.state(life).mode = if env.pack.difficulties[difficulty].world == "crisis" then "crisis" else "normal"
 		local counts = HW.state(life).counts or {}
@@ -91,7 +93,22 @@ function R.new(opts: any?): any
 		local inst = D.of(player)
 		for i = 2, o.with or 1 do
 			-- (friends, in the same Gate)
-			inst.players[env.players[i]] = "in"
+			local p, s = env.players[i], env.sessions[i]
+			if not p.Character then
+				local l = env.newLife(7000 + i)
+				l.alive, l.age, l.form, l.flags.licensed, l.flags.awakened, l.flags.class_mage = true, 30, life.form, true, true, true
+				s.openingFinished = true
+				env.setLife(i, l)
+				self.friend = l
+				S.handlers.hwWalk(p, s, { on = true })
+				for _ = 1, 4 do
+					env.tick(0.5)
+				end
+			end
+			inst.players[p] = "in"
+			if inst.lifeRefs then
+				inst.lifeRefs[p] = self.friend
+			end
 		end
 		return inst, life
 	end
@@ -385,7 +402,7 @@ function R.new(opts: any?): any
 			return out
 		end
 		local ga = o.ga or { id = o.id, met = GA.STAGE[stage] - 1, next = 0, sign = stage == "d" or nil, how = if stage == "e" then nil else o.how or "dodge", took = if stage == "e" then nil else { k = "ribbon" } }
-		local inst, life = self.goIn(rank, o.difficulty or "normal", o.class or "fighter", { gates = o.gates or 2, id = o.id, ga = ga, with = o.with })
+		local inst, life = self.goIn(rank, o.difficulty or "normal", o.class or "fighter", { gates = o.gates or 2, id = o.id, ga = ga, with = o.with, level = o.level })
 		if stage == "e" then
 			self.toEnd(inst)
 		else

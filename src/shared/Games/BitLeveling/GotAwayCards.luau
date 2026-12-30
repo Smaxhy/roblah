@@ -19,12 +19,12 @@ local K = require(script.Parent:WaitForChild("LifeStoryKit")) :: any
 local Cards: any = { cards = {}, gates = {}, TALES = Tales }
 -- where each of them lives, and the picture on its cards
 Cards.PLACE = {
-	latchkey = { theme = "manor", art = "apartment", door = "empty_lot" }, threecount = { theme = "colosseum", art = "home", door = "gate_street" },
-	thankyou = { theme = "market", art = "home", door = "apartment" }, shears = { theme = "hive", art = "underpass", door = "underpass" },
+	latchkey = { theme = "manor", art = "night", door = "empty_lot" }, threecount = { theme = "colosseum", art = "home", door = "gate_street" },
+	thankyou = { theme = "market", art = "home", door = "street" }, shears = { theme = "hive", art = "underpass", door = "underpass" },
 	sayagain = { theme = "roost", art = "night", door = "rooftop" }, doorstep = { theme = "giant", art = "street", door = "park" },
-	sevenlights = { theme = "snowfield", art = "night", door = "street" }, raincoat = { theme = "drowned", art = "home", door = "gate" },
+	sevenlights = { theme = "snowfield", art = "night", door = "street" }, raincoat = { theme = "drowned", art = "home", door = "gate_street" },
 	nobody = { theme = "citadel", art = "home", door = "street" }, tumbledown = { theme = "toybox", art = "street", door = "theater" },
-	nib = { theme = "fort", art = "street", door = "market" }, sunday = { theme = "burrows", art = "apartment", door = "park" },
+	nib = { theme = "fort", art = "street", door = "market" }, sunday = { theme = "burrows", art = "home", door = "park" },
 }
 local FOE = { [3] = { "orc_warlord", "elf_huntmaster" }, [4] = { "wraith_lord", "forge_lord" } }
 Cards.WAYS = { "run", "team", "trade" }

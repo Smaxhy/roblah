@@ -232,6 +232,11 @@ function Chase.install(H: any, G: any, K: any)
 			return false
 		end
 		run.there = true
+		-- (nobody else is in there: this is between the two of you)
+		for _, m in table.clone(room.monsters or {}) do
+			pcall(Npcs.removeMonster, m)
+		end
+		room.monsters, room.total, room.waves, room.wave = {}, 0, {}, 1
 		local lay = room.layout
 		local spot = lay.bossSpot or lay.center
 		local way = flat(spot - (lay.near or lay.center + Vector3.new(0, 0, 10)))

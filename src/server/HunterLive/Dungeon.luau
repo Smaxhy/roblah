@@ -1998,7 +1998,7 @@ function Dungeon.install(L: any)
 				pcall(L.rush, player, Dungeon.TUNING.RUSH, math.max(0, (room.holdUntil or 0) - os.clock()) + Dungeon.TUNING.CHARGE)
 			end
 		else
-			inst.state = "fight"
+			inst.state = if inst.ga then "boss" else "fight"
 		end
 		-- (a drop that is meant is said the first time a life meets one)
 		do
