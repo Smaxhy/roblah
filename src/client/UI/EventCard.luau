@@ -1867,6 +1867,24 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 			end
 		end)
 	end
+	-- (before 12: whoever doesn't want the childhood goes straight to Rank Day from any of its cards)
+	if Theme.isHunter() and not pending.band and life and life.alive ~= false and (life.age or 12) < 12 and ctx.actions and ctx.actions.skipToTwelve then
+		local skip = Kit.button({
+			name = "SkipTo12",
+			text = "SKIP TO 12",
+			style = "ghost",
+			size = UDim2.new(1, 0, 0, 44),
+			textSize = 14,
+			zIndex = 3,
+			onClick = function()
+				if not closed and not committed then
+					ctx.actions.skipToTwelve()
+				end
+			end,
+		})
+		skip.LayoutOrder = 9
+		skip.Parent = body
+	end
 	-- (the choices come in one after another as the card opens; a talking scene shows them later)
 	if choices.Visible and Motion.level ~= "reduced" then
 		local n = 0

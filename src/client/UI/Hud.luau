@@ -760,7 +760,11 @@ function Hud.build(ctx, parent)
 		anchor = Vector2.new(1, 0.5),
 		textSize = 17,
 		onClick = function()
-			if walkStyle and ctx.actions.walkCity then
+			local life = self.life
+			if walkStyle and life and life.alive and (life.age or 12) < 12 and ctx.actions.skipToTwelve then
+				-- (the city opens at 12: until then this button takes you there)
+				ctx.actions.skipToTwelve()
+			elseif walkStyle and ctx.actions.walkCity then
 				ctx.actions.walkCity()
 			else
 				ctx.actions.openLife()
@@ -2077,11 +2081,13 @@ function Hud:sayCity()
 	end
 	-- (a rank and no licence: the same button is GET MY LICENCE until it's pressed once)
 	local hw = self.life.hw or {}
+	-- (before 12 there is no city: the button is SKIP TO 12)
+	local child = self.life.alive ~= false and (self.life.age or 12) < 12 and self.ctx.actions.skipToTwelve ~= nil
 	local word = walk:FindFirstChild("Word", true)
 	if word then
-		word.Text = if hw.canLicence then (if self.wide then "GET MY LICENSE" else "LICENSE") elseif self.wide then "ENTER CITY" else "CITY"
+		word.Text = if child then (if self.wide then "SKIP TO 12" else "SKIP") elseif hw.canLicence then (if self.wide then "GET MY LICENSE" else "LICENSE") elseif self.wide then "ENTER CITY" else "CITY"
 	end
-	line.Text = if hw.canLicence then (if self.wide then "One press. No exam." else "One press, free")
+	line.Text = if child then (if self.wide then "Straight to Rank Day" else "To age 12") elseif hw.canLicence then (if self.wide then "One press. No exam." else "One press, free")
 		elseif hw.licensed and Hud.rankOf(self.life) then (if self.wide then "Gates, bosses and work" else "Gates and work")
 		elseif hw.rewritten then "No Gates here"
 		else (if self.wide then "Opens at 12" else "From age 12")
