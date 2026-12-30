@@ -3870,6 +3870,10 @@ function HunterLive.start(opts: any?)
 		target = function()
 			return if target and target.locked and alive(target.model) then target.model else nil
 		end,
+		-- (whoever you would hit now, locked on or not)
+		foe = function()
+			return if target and alive(target.model) then target.model else nil
+		end,
 		-- the boss near you in a dungeon (looked for twice a second, wherever it was built)
 		boss = (function()
 			local found, at = nil, -10

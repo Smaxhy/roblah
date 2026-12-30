@@ -13,6 +13,8 @@
 	                   what you're fighting are both clear (less on a phone)
 	  the lock's assist  locked on and not turning the camera yourself, it turns gently to keep
 	                   the target in view; touch the camera and it lets go at once
+	  a fight          with a foe of about your own size within reach the camera stands a little higher:
+	                   whoever you hit was hidden behind your own back (PlayerCamera.FIGHT)
 	  big bosses       a boss taller than you by far: the view tilts up and draws back a little
 	                   while you're near it, so its head and its blows stay in frame
 	  out of walls     the shoulder and the draw back are checked with a ray from your head, and
@@ -34,7 +36,7 @@
 		 0 Roblox's camera
 		+1 this on                 +2 Cinematics (a cutscene, or its ease back)   +3 CombatFx's shake on
 
-		PlayerCamera.start({ target, boss, inDungeon, blocked, input, sync })
+		PlayerCamera.start({ target, foe, boss, inDungeon, blocked, input, sync })
 		PlayerCamera.setActive(on)      walking the city (or in a Gate): on; back to the life: off
 		PlayerCamera.kick("dodge" | "dash" | "airdash" | "slide" | "roll" | "plunge" | "land")
 		PlayerCamera.landed(power, hard)   your Hunter landed (client/MoveFx)
@@ -52,6 +54,9 @@ local PlayerCamera = {}
 
 PlayerCamera.CITY_MAX = 42 -- the farthest the camera pulls out in the city
 PlayerCamera.OVER = { from = 6.6, to = 3.6, up = 2.1 } -- (a wall at your back: how near the camera is, and how far it rises for it)
+-- (near: studs to the foe; tall: one taller than this shows over you anyway; tip: degrees down for each stud up, so that
+-- your Hunter doesn't sink into the keys; hold: seconds after the last one, so it never bobs between two foes)
+PlayerCamera.FIGHT = { up = 2.1, near = 20, tall = 9, tip = 1.5, hold = 2.5, rate = 2.4, low = -45, from = -28 }
 PlayerCamera.MIN = 4.5 -- the nearest it comes while you walk (third person, always)
 PlayerCamera.ROOM_MIN, PlayerCamera.ROOM_MAX = 12, 30 -- a dungeon room's limit, tight to open
 PlayerCamera.SHOULDER = 1.7
@@ -72,6 +77,7 @@ local st: any = {
 	tilt = 0,
 	pull = 0,
 	over = 0,
+	fight = 0,
 	lastInput = -10,
 	base = nil,
 	wrote = nil,
@@ -294,7 +300,7 @@ function PlayerCamera.post(dt: number)
 	local ch = p and p.Character
 	local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if blocked or not root then
-		st.shoulder, st.lift, st.tilt, st.pull, st.over = 0, 0, 0, 0, 0
+		st.shoulder, st.lift, st.tilt, st.pull, st.over, st.fight = 0, 0, 0, 0, 0, 0
 		st.lagAt, st.fovAdd = nil, 0
 		local SL = shiftLock()
 		if SL then
@@ -410,14 +416,22 @@ function PlayerCamera.post(dt: number)
 	-- (a wall right behind you brings the camera to the back of your head, and your own back was the whole picture: the
 	-- nearer it is, the higher it stands, and it looks over you at what you fight)
 	local near = (c.CFrame.Position - focus).Magnitude
+	local B = PlayerCamera.FIGHT
+	local foe = opts.foe and opts.foe()
+	if foe and foe.Parent and foe.PrimaryPart and (foe.PrimaryPart.CFrame.Position - root.CFrame.Position).Magnitude < B.near and heightOf(foe) < B.tall then
+		st.foeAt = clock()
+	end
+	-- (looked at from high above, it is seen anyway)
+	local steep = math.clamp((math.deg(pitch) - B.low) / (B.from - B.low), 0, 1)
+	st.fight = approach(st.fight, if clock() - (st.foeAt or -100) < B.hold then B.up * steep else 0, B.rate, dt)
 	st.over = approach(st.over, PlayerCamera.OVER.up * math.clamp((PlayerCamera.OVER.from - near) / (PlayerCamera.OVER.from - PlayerCamera.OVER.to), 0, 1), 7, dt)
-	if st.shoulder < 0.01 and st.tilt < 1e-3 and st.pull < 0.01 and st.over < 0.01 and lag.Magnitude < 0.01 then
+	if st.shoulder < 0.01 and st.tilt < 1e-3 and st.pull < 0.01 and st.over < 0.01 and st.fight < 0.01 and lag.Magnitude < 0.01 then
 		return
 	end
 	-- 3. put on (and taken off before Roblox's next update), out of walls
 	local base = c.CFrame
-	local want = base * CFrame.new(st.shoulder, st.lift, st.pull) * CFrame.Angles(st.tilt, 0, 0)
-	want = want + lag + Vector3.yAxis * st.over
+	local want = base * CFrame.new(st.shoulder, st.lift, st.pull) * CFrame.Angles(st.tilt - math.rad(B.tip) * math.max(0, st.fight - st.over), 0, 0)
+	want = want + lag + Vector3.yAxis * math.max(st.over, st.fight)
     local d = want.Position - focus
 	if d.Magnitude > 0.5 then
 		local hit = cast(focus, d, ignoreList(), true)
@@ -515,7 +529,7 @@ function PlayerCamera.setActive(on: boolean)
 	else
 		PlayerCamera.pre()
 		unbind()
-		st.shoulder, st.lift, st.tilt, st.pull, st.over = 0, 0, 0, 0, 0
+		st.shoulder, st.lift, st.tilt, st.pull, st.over, st.fight = 0, 0, 0, 0, 0, 0
 		st.lagAt, st.fovAdd = nil, 0
 		local SL = shiftLock()
 		if SL then
