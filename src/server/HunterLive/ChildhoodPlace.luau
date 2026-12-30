@@ -191,7 +191,24 @@ function THING.hydrant(b, t)
 	b.kit.hydrant(b.at(t.x, t.s, 0.6).Position, b.model)
 end
 function THING.puddle(b, t)
-	b.put(b.model, false, "Puddle", V(0.06, t.w, t.w * 0.7), b.at(t.x, t.s, (t.y or 0) + 0.03) * CFrame.Angles(0, 0, rad(90)), rgb(70, 92, 120), M.Glass, nil, nil, Enum.PartType.Cylinder, 0.35).Reflectance = 0.25
+	-- rain that has stayed in the road: dark water with the sky in it, a crooked edge (a long pool and smaller ones that
+	-- run into it). client/ChildhoodLook makes it splash
+	local m = b.group("Puddle")
+	m:SetAttribute("W", t.w)
+	local d = Random.new(math.floor((t.s * 31 + t.x * 7) * 10) % 99991)
+	local function pool(k: number, dx: number, ds: number, wide: number, long: number)
+		-- (each a hair higher than the last: two faces at one height flicker)
+		local p = b.put(m, false, "Water", V(0.05, wide, long), b.at(t.x + dx, t.s + ds, (t.y or 0) + 0.02 + k * 0.004) * CFrame.Angles(0, d:NextNumber(-0.6, 0.6), 0) * CFrame.Angles(0, 0, rad(90)), rgb(40, 50, 64), M.Glass, nil, nil, Enum.PartType.Cylinder)
+		p.Reflectance = 0.32
+		return p
+	end
+	m.PrimaryPart = pool(0, 0, 0, t.w * 0.8, t.w * 0.5)
+	for k = 1, 5 do
+		local a = k / 5 * math.pi * 2 + d:NextNumber(-0.5, 0.5)
+		local r = t.w * d:NextNumber(0.24, 0.36)
+		local w = t.w * d:NextNumber(0.2, 0.42)
+		pool(k, math.cos(a) * r, math.sin(a) * r * 0.7, w, w * d:NextNumber(0.55, 0.9))
+	end
 end
 function THING.flags(b, t)
 	-- little flags on a line across the street
@@ -324,13 +341,19 @@ local function build(spec: any, at: CFrame, model: Model)
 
 	-- the ground: asphalt under it all, a pavement down both sides with its kerb, the line in the road
 	local ground = b.group("Ground")
-	b.put(ground, true, "Asphalt", V(420, 1, L + 190), b.at(0, L / 2, -0.5), spec.floor or rgb(80, 82, 88), M.Asphalt).CastShadow = false
+	local road = b.put(ground, true, "Asphalt", V(420, 1, L + 190), b.at(0, L / 2, -0.5), if spec.wet then rgb(44, 48, 56) else spec.floor or rgb(80, 82, 88), M.Asphalt)
+	road.CastShadow = false
+	-- (after rain, and in it: dark, with a shine)
+	road.Reflectance = if spec.wet then 0.14 else 0
+	local FLAGS = if spec.wet then rgb(112, 114, 118) else CONCRETE
 	for _, sx in { -1, 1 } do
 		local s0 = -24
 		local cuts = if side and side.x == sx then { { -24, side.s - side.w / 2 }, { side.s + side.w / 2, L + 4 } } else { { -24, L + 4 } }
 		for _, c in cuts do
 			local len = c[2] - c[1]
-			b.put(ground, true, "Pavement", V(WALK, 1.2, len), b.at(sx * (ROAD / 2 + WALK / 2), c[1] + len / 2, 0), CONCRETE, M.Pavement).CastShadow = false
+			local walk = b.put(ground, true, "Pavement", V(WALK, 1.2, len), b.at(sx * (ROAD / 2 + WALK / 2), c[1] + len / 2, 0), FLAGS, M.Pavement)
+			walk.CastShadow = false
+			walk.Reflectance = if spec.wet then 0.1 else 0
 			local n = math.max(1, math.floor(len / 50 + 0.5))
 			for i = 1, n do
 				kit.role(b.put(ground, false, "Curb", V(0.8, 1.4, len / n), b.at(sx * (ROAD / 2 + 0.2), c[1] + (i - 0.5) * len / n, 0.1), rgb(176, 176, 170), M.Concrete), "curb", if sx > 0 then 90 else -90)

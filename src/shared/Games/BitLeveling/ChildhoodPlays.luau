@@ -190,7 +190,7 @@ P.siren = {
 		id = "ch_siren_2",
 		sky = "rain", siren = "storm",
 		street = {
-			seed = 23, length = 230, looks = { "brick", "apartment", "brick", "shops" }, heights = { 26, 42 }, side = { s = 146, w = 30, x = -1 },
+			seed = 23, wet = true, length = 230, looks = { "brick", "apartment", "brick", "shops" }, heights = { 26, 42 }, side = { s = 146, w = 30, x = -1 },
 			things = {
 				{ "stop", x = 17.6, s = 24 }, { "tree", x = -18, s = 12 }, { "tree", x = -18, s = 44 }, { "tree", x = 18, s = 50 }, { "vending", x = -21, s = 26 },
 				{ "puddle", x = -4, s = 14, w = 9 }, { "puddle", x = 6, s = 36, w = 12 }, { "puddle", x = -7, s = 58, w = 10 }, { "puddle", x = 3, s = 128, w = 13 }, { "puddle", x = -5, s = 186, w = 11 },
@@ -421,7 +421,7 @@ P.race = {
 		sky = "rain",
 		says = "The last day of school. It's raining. {rival} wants to be the one who rings the bell.",
 		street = {
-			seed = 97, length = 232, looks = { "apartment", "brick", "shops", "brick" }, heights = { 24, 38 },
+			seed = 97, wet = true, length = 232, looks = { "apartment", "brick", "shops", "brick" }, heights = { 24, 38 },
 			things = {
 				{ "tree", x = -18, s = 16, k = 1.4 }, { "tree", x = 18, s = 30, k = 1.3 }, { "stop", x = 17.6, s = 66 }, { "bench", x = -19, s = 58 }, { "planter", x = -18, s = 90 },
 				{ "puddle", x = 5, s = 22, w = 11 }, { "puddle", x = -6, s = 64, w = 12 }, { "puddle", x = 4, s = 98, w = 13 }, { "puddle", x = -5, s = 142, w = 10 }, { "puddle", x = -5, s = 184, w = 12 }, { "puddle", x = 7, s = 206, w = 9 },

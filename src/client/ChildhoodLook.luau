@@ -1,0 +1,125 @@
+--[[
+	WHAT A CHILDHOOD'S STREET DOES BY ITSELF (BitLeveling; docs/EARLY_MID.md part 1, client/Childhood): the rain, the
+	puddles that splash, and that whoever walks it is always whole in the picture.
+
+		ChildhoodLook.start(X)     once the street is there (X: client/Childhood's toolkit); it runs until X is over
+		ChildhoodLook.stop(X)
+
+	The puddles are the server's (ChildhoodPlace: models named "Puddle" with their width in the attribute W).
+]]
+local Workspace = game:GetService("Workspace")
+local ClearView = require(script.Parent:WaitForChild("ClearView")) :: any
+
+local Look = {}
+Look.RAIN = 900 -- (drops a second round the lens; a phone gets half)
+
+local V = Vector3.new
+local PALE = Color3.fromRGB(206, 224, 244) -- art: water thrown up
+local DROP = Color3.fromRGB(196, 212, 234) -- art: a drop of rain
+
+local function make(className: string, props: any, parent: Instance?): any
+	local inst = Instance.new(className) :: any
+	for k, v in props do
+		inst[k] = v
+	end
+	inst.Parent = parent
+	return inst
+end
+
+function Look.start(X: any)
+	local L: any = { puddles = {}, wet = {}, t = 0, nextDrop = 0 }
+	X.looks = L
+	for _, d in X.place:GetDescendants() do
+		if d.Name == "Puddle" and d:IsA("Model") and d.PrimaryPart then
+			table.insert(L.puddles, { at = d.PrimaryPart.Position, r = (tonumber(d:GetAttribute("W")) or 9) * 0.42 })
+		end
+	end
+	pcall(ClearView.own, X.place)
+	if X.play.sky == "rain" then
+		pcall(function()
+			local p = make("Part", { Name = "Rain", Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, Transparency = 1, Size = V(90, 1, 90) }, X.folder)
+			-- (long thin lines, falling a little aslant)
+			make("ParticleEmitter", {
+				Name = "Drops", Texture = "rbxasset://textures/particles/sparkles_main.dds", Rate = if X.touch then Look.RAIN / 2 else Look.RAIN,
+				Lifetime = NumberRange.new(0.42, 0.55), Speed = NumberRange.new(96, 118), EmissionDirection = Enum.NormalId.Bottom, SpreadAngle = Vector2.new(3, 3),
+				Acceleration = V(6, 0, 0), Size = NumberSequence.new(0.16), Squash = NumberSequence.new(-3), Orientation = Enum.ParticleOrientation.VelocityParallel,
+				Color = ColorSequence.new(DROP), Transparency = NumberSequence.new(0.3), LightEmission = 0.15, LightInfluence = 0.8,
+			}, p)
+			L.rain = p
+		end)
+		L.bed = X.sound("bed", "amb.rain", { volume = 1, fadeIn = 0.8 })
+	end
+end
+
+-- one foot in a puddle: a ring that runs out over the water, drops, a splash
+local function splash(X: any, at: Vector3, big: number)
+	X.fx("shockRing", V(at.X, X.at.Position.Y + 0.12, at.Z), PALE, 2.6 * big, { r0 = 0.5, dur = 0.55, width = 0.16, thick = 0.04 })
+	X.fx("dust", V(at.X, X.at.Position.Y + 0.3, at.Z), 0.7 * big, 5, PALE)
+	X.sound("play", "water.splash", at, { volume = 0.35 * big, pitch = 1.35 })
+end
+
+function Look.step(X: any, dt: number)
+	local L = X.looks
+	if not L then
+		return
+	end
+	L.t += dt
+	local cam = Workspace.CurrentCamera
+	if L.rain and cam then
+		-- (ahead of the lens as well as over it: what falls behind you nobody sees)
+		local look = cam.CFrame.LookVector
+		L.rain.CFrame = CFrame.new(cam.CFrame.Position + V(look.X, 0, look.Z) * 26 + V(0, 30, 0))
+	end
+	local r = X.root()
+	-- who is in the water?
+	local function walker(key: any, at: Vector3)
+		local was = L.wet[key]
+		L.wet[key] = was or { at = at, t = 0 }
+		was = L.wet[key]
+		local went = (at - was.at) * V(1, 0, 1)
+		if L.t >= was.t and went.Magnitude > 0.8 and at.Y - X.at.Position.Y < 3.4 then
+			for _, p in L.puddles do
+				if ((at - p.at) * V(1, 0, 1)).Magnitude < p.r then
+					splash(X, at, 1)
+					was.t = L.t + 0.26
+					break
+				end
+			end
+		end
+		if went.Magnitude > 0.8 then
+			was.at = at
+		end
+	end
+	if #L.puddles > 0 then
+		if r and not X.filming then
+			walker("me", r.CFrame.Position)
+		end
+		for _, w in X.people do
+			if not w.dead and (w.v or 0) > 1 then
+				walker(w, X.world(w.x, w.s, 1))
+			end
+		end
+		-- (and the rain itself makes small rings on them)
+		if L.rain and L.t >= L.nextDrop and cam then
+			L.nextDrop = L.t + (if X.touch then 0.2 else 0.1)
+			local p = L.puddles[math.random(1, #L.puddles)]
+			if (p.at - cam.CFrame.Position).Magnitude < 70 then
+				local a, d = math.random() * math.pi * 2, math.random() * p.r * 0.8
+				X.fx("shockRing", V(p.at.X + math.cos(a) * d, X.at.Position.Y + 0.1, p.at.Z + math.sin(a) * d), PALE, 0.9, { r0 = 0.1, dur = 0.4, width = 0.07, thick = 0.03 })
+			end
+		end
+	end
+	-- nothing between the lens and the child
+	pcall(ClearView.step, dt, { own = true, on = r ~= nil and not X.filming, to = if r then { r.CFrame.Position + V(0, 0.6, 0) } else {} })
+end
+
+function Look.stop(X: any)
+	local L = X.looks
+	X.looks = nil
+	pcall(ClearView.own, nil)
+	if L and L.bed then
+		pcall(L.bed.stop, L.bed, 0.6)
+	end
+end
+
+return Look
