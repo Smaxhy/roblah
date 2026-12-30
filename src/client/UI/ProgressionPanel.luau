@@ -1159,6 +1159,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 			table.insert(order, "sub")
 		end
 		card.order = order
+		chips.Visible = #order > 1 -- (one tree alone: nothing to choose, so no button that does nothing)
 		for i, id in order do
 			local col = if id == "sub" then C.mana else treeColor(id)
 			local word = if id == "general" then "GATE" elseif id == "sub" then "SUBCLASS" else string.upper(P.trees[id].title)
