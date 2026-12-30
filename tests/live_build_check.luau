@@ -373,7 +373,13 @@ do
 			end
 		end
 		for _, id in BossLooks.ids() do
-			if MonsterKit.forBoss(id) == nil then
+			-- (the Night Carnival's: a kind of its own each, finished as it came, and nothing goes over it)
+			local made = BossLooks.asMade(id)
+			if made then
+				if not MonsterKit.has(made) then
+					table.insert(noModel, id)
+				end
+			elseif MonsterKit.forBoss(id) == nil then
 				bare += 1
 				boss(id, "goblin")
 			end

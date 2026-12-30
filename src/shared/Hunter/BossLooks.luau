@@ -2304,6 +2304,13 @@ function BossLooks.info(id: string): any?
 	return nil
 end
 
+-- a boss whose body came finished: its kind, nil for one that wears pieces
+function BossLooks.asMade(id: string): string?
+	local recipe = lookup(id)
+	local i = if recipe and recipe.asMade then BossLooks.info(id) else nil
+	return i and i.kind
+end
+
 function BossLooks.ids(): { string }
 	local out = {}
 	for wb in WORLD do
