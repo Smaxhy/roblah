@@ -44,7 +44,7 @@ end
 Who.LIST = {
 	-- ── patient, and never a sound but the chain ──
 	{
-		id = "latchkey", kind = "ga_latchkey", name = "Latchkey", title = "The Wolf at Your Door", size = { 1.2, 1.35, 1.5, 1.9 },
+		id = "latchkey", kind = "ga_latchkey", name = "Latchkey", title = "The Wolf at Your Door", size = { 1.75, 1.95, 2.2, 2.7 },
 		temper = "Patient", sound = "chain.clink",
 		known = "You hear the chain before you see the wolf.",
 		child = "A wolf as tall as a bus, with one white eye and a door chain round its neck.", mark = "one white eye",
@@ -90,7 +90,7 @@ Who.LIST = {
 	},
 	-- ── counts out loud, and always goes on three ──
 	{
-		id = "threecount", kind = "ga_threecount", name = "Old Threecount", title = "Always on Three", size = { 1.2, 1.35, 1.5, 1.85 },
+		id = "threecount", kind = "ga_threecount", name = "Old Threecount", title = "Always on Three", size = { 1.25, 1.4, 1.55, 1.9 },
 		temper = "Proud", voice = "deep", sound = "boss.growl",
 		known = "He counts to three, out loud, every time. On three he comes.",
 		child = "A bull standing up like a man, with one horn broken and three white stripes down his face.", mark = "three white stripes",
@@ -126,7 +126,7 @@ Who.LIST = {
 	},
 	-- ── terribly polite, and takes everything ──
 	{
-		id = "thankyou", kind = "ga_thankyou", name = "Mister Thankyou", title = "Never Leaves Empty-Handed", size = { 1.2, 1.35, 1.5, 1.85 },
+		id = "thankyou", kind = "ga_thankyou", name = "Mister Thankyou", title = "Never Leaves Empty-Handed", size = { 1.25, 1.4, 1.55, 1.9 },
 		temper = "Polite", voice = "soft", sound = "boss.growl",
 		known = "He says thank you for things you didn't give him.",
 		child = "A troll in a top hat, with a sack over his shoulder. He lifts the hat to you.", mark = "a top hat",
@@ -162,7 +162,7 @@ Who.LIST = {
 	},
 	-- ── busy, hums while she works, and cuts in straight lines ──
 	{
-		id = "shears", kind = "ga_shears", name = "Auntie Shears", title = "She Only Wants It to Fit", size = { 1.2, 1.3, 1.45, 1.8 },
+		id = "shears", kind = "ga_shears", name = "Auntie Shears", title = "She Only Wants It to Fit", size = { 1.45, 1.6, 1.8, 2.2 },
 		temper = "Fussy", voice = "thin", sound = "metal.clang",
 		known = "She hums while she measures you.",
 		child = "A pale insect as big as a house, in round glasses, with a tape measure round her neck. She is humming.", mark = "round glasses",
@@ -198,7 +198,7 @@ Who.LIST = {
 	},
 	-- ── repeats you, a little wrong ──
 	{
-		id = "sayagain", kind = "ga_sayagain", name = "Sayagain", title = "It Heard You the First Time", size = { 1.15, 1.3, 1.45, 1.8 },
+		id = "sayagain", kind = "ga_sayagain", name = "Sayagain", title = "It Heard You the First Time", size = { 1.45, 1.6, 1.8, 2.2 },
 		temper = "Curious", voice = "echo", sound = "wing.flap",
 		known = "It says the last thing somebody said, in their voice.",
 		child = "A black bird as big as a van, one eye tied up with a bandage. It says your name in your mother's voice.", mark = "a bandaged eye",
@@ -234,7 +234,7 @@ Who.LIST = {
 	},
 	-- ── slow, silent, somebody is home ──
 	{
-		id = "doorstep", kind = "ga_doorstep", name = "Doorstep", title = "Somebody Is Home", size = { 1.15, 1.3, 1.45, 1.75 },
+		id = "doorstep", kind = "ga_doorstep", name = "Doorstep", title = "Somebody Is Home", size = { 1.5, 1.65, 1.85, 2.3 },
 		temper = "Stubborn", sound = "boss.debris",
 		known = "There is a light on in the house on its back. Nobody has ever seen who lives there.",
 		child = "A hill that walks, with a little house on top. The light in the window goes on when you look.", mark = "a house with one lit window",
@@ -270,7 +270,7 @@ Who.LIST = {
 	},
 	-- ── bows before it kills you ──
 	{
-		id = "sevenlights", kind = "ga_sevenlights", name = "Sevenlights", title = "The Last Candle", size = { 1.15, 1.3, 1.45, 1.8 },
+		id = "sevenlights", kind = "ga_sevenlights", name = "Sevenlights", title = "The Last Candle", size = { 1.15, 1.25, 1.4, 1.7 },
 		temper = "Solemn", sound = "bell.ring",
 		known = "Seven candles in its antlers. It bows to you before it starts.",
 		child = "A white stag with black antlers and seven candles in them, on a hill. It bows to you.", mark = "seven candles",
@@ -306,7 +306,7 @@ Who.LIST = {
 	},
 	-- ── the rain comes first ──
 	{
-		id = "raincoat", kind = "ga_raincoat", name = "Raincoat", title = "It's Raining Indoors", size = { 1.15, 1.3, 1.45, 1.8 },
+		id = "raincoat", kind = "ga_raincoat", name = "Raincoat", title = "It's Raining Indoors", size = { 1.6, 1.75, 1.95, 2.4 },
 		temper = "Cheerful", voice = "croak", sound = "frog.croak",
 		known = "It starts to rain indoors. Then you hear the chuckle.",
 		child = "It only rains on one street. In the rain sits a toad as big as a truck, in a yellow raincoat.", mark = "a yellow raincoat",
@@ -342,7 +342,7 @@ Who.LIST = {
 	},
 	-- ── fair, formal, and nobody inside ──
 	{
-		id = "nobody", kind = "ga_nobody", name = "Sir Nobody", title = "Again.", size = { 1.2, 1.35, 1.5, 1.85 },
+		id = "nobody", kind = "ga_nobody", name = "Sir Nobody", title = "Again.", size = { 1.4, 1.55, 1.75, 2.15 },
 		temper = "Fair", voice = "hollow", sound = "metal.clang",
 		known = "He waits until you are back on your feet. Then he says: Again.",
 		child = "An empty suit of armor by the road. The sword beside it isn't touching anything. It salutes.", mark = "no arms, and a sword that floats",
@@ -378,7 +378,7 @@ Who.LIST = {
 	},
 	-- ── never on the beat ──
 	{
-		id = "tumbledown", kind = "ga_tumbledown", name = "Tumbledown Tom", title = "Nobody Holds the Strings", size = { 1.15, 1.3, 1.45, 1.8 },
+		id = "tumbledown", kind = "ga_tumbledown", name = "Tumbledown Tom", title = "Nobody Holds the Strings", size = { 1.45, 1.6, 1.8, 2.2 },
 		temper = "Wild", voice = "rhyme", sound = "wood.creak",
 		known = "His strings are cut, and he dances anyway. He is never on the beat.",
 		child = "A wooden puppet, taller than the trees, dancing on the hill by himself. All his strings are cut.", mark = "a paper crown and a button eye",
@@ -414,7 +414,7 @@ Who.LIST = {
 	},
 	-- ── a very small king ──
 	{
-		id = "nib", kind = "ga_nib", name = "Nib", title = "King of Everything, Soon", size = { 1.1, 1.7, 2.3, 3.3 },
+		id = "nib", kind = "ga_nib", name = "Nib", title = "King of Everything, Soon", size = { 1.15, 1.7, 2.3, 3.4 },
 		temper = "Boastful", voice = "squeak", sound = "goblin.laugh",
 		known = "He is bigger every time.",
 		child = "A small green goblin with a pot on his head, on top of a hill, shouting that the hill is his. His shadow is enormous.", mark = "a cooking pot for a helmet",
@@ -450,7 +450,7 @@ Who.LIST = {
 	},
 	-- ── asleep, mostly ──
 	{
-		id = "sunday", kind = "ga_sunday", name = "Sunday", title = "Five More Minutes", size = { 1.15, 1.3, 1.45, 1.8 },
+		id = "sunday", kind = "ga_sunday", name = "Sunday", title = "Five More Minutes", size = { 1.6, 1.8, 2, 2.5 },
 		temper = "Sleepy", voice = "yawn", sound = "bear.yawn",
 		known = "It falls asleep in the middle of a fight. Don't be near when it wakes up.",
 		child = "A bear the size of a church, asleep across the road, in a striped nightcap. It opens one eye at you, and shuts it.", mark = "a striped nightcap",

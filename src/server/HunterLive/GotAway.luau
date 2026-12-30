@@ -17,6 +17,8 @@ local LifeSim = game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")
 local GA = require(LifeSim:WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("GotAway")) :: any
 local MonsterKit = require(LifeSim:WaitForChild("Hunter"):WaitForChild("MonsterKit")) :: any
 
+local Signs = require(script.Parent:WaitForChild("GotAwaySigns")) :: any
+
 local GotAway = {}
 
 GotAway.TUNE = {
@@ -456,6 +458,17 @@ function GotAway.install(H: any): any
 		inst.ga = ga
 		local now = os.clock()
 		ga.comeAt = now + (if stage == "e" then T.calm else 0)
+		if stage == "d" then
+			-- (behind you: the far end of the hall from where you stand)
+			local r = rootOf(player)
+			local far = -1
+			for _, p in room.layout.spawns or {} do
+				local d = if r then flat(p - r.Position).Magnitude else 0
+				if d > far and d < 60 then
+					ga.at, far = p, d
+				end
+			end
+		end
 		return true
 	end
 	-- its first words, then its body, then the film of it
@@ -566,8 +579,13 @@ function GotAway.install(H: any): any
 			pcall(Npcs.removeMonster, m)
 		end
 		if inst.boss == ga.boss then
-			-- (a strike it lost leaves its chest, as a mid-boss does: Dungeon's roomDone)
-			inst.boss = if ga.stage == "d" and ga.why ~= "felled" then ga.boss else ga.was
+			inst.boss = ga.was
+		end
+		if ga.stage == "d" and ga.why == "hurt" then
+			-- (what it dropped as it ran: a chest, and crystals, as a guardian leaves)
+			local at = room.layout.center
+			pcall(H.crystals, inst, at, 2, ga.floorY)
+			pcall(H.chest, inst, at + Vector3.new(0, 0, 8), ga.floorY, false)
 		end
 		inst.ga, inst.gaDone = nil, ga
 		if room.holdUntil then
@@ -595,34 +613,71 @@ function GotAway.install(H: any): any
 		end
 	end
 
-	-- ── the steps ──
-	function G.holds(inst: any, room: any, now: number): boolean
-		local ga = inst.ga
-		if ga then
-			if ga.step == "hush" then
-				if not ga.said and now >= ga.comeAt then
-					ga.said = true
-					ga.comeAt = now + T.hush
-					speak(ga, ga.row.see.come)
-					H.fxTo(inst, "gaCome", { at = H.v3t(ga.at), id = ga.row.id, time = T.hush })
-				elseif ga.said and now >= ga.comeAt then
-					local ok, err = pcall(enter, ga, now)
-					if not ok then
-						warn("[GotAway] it didn't come: " .. tostring(err))
-						inst.ga, inst.gaDone = nil, ga
-						inst.boss = ga.was
-						return false
-					end
-				end
-				return true
+	-- ── its signs: something it left in a hall, and somebody it left alive ──
+	-- (a hall it can use: a plain one, not the first, with nothing of its own going on)
+	local function plainHall(inst: any, room: any): boolean
+		return room.kind == "halls" and not room.mid and not room.event and not room.task and not room.captive and not room.isSide and not room.turn and not room.alt
+			and room.layout.islands == nil and not room.layout.grove and (room.index >= 2 or #inst.rooms <= 2)
+	end
+	G.plainHall = plainHall
+	function G.sign(inst: any, room: any, player: any, life: any)
+		local keep = GA.state(life)
+		local row = GA.byId[keep.id]
+		inst.gaDone = true
+		local at, best = room.layout.center, -1
+		for _, p in room.layout.spawns or {} do
+			local away = math.min(flat(p - (room.layout.near or room.layout.center)).Magnitude, flat(p - (room.layout.far or room.layout.center)).Magnitude)
+			if away > best then
+				at, best = p, away
 			end
-			return ga.step ~= "out"
 		end
-		if inst.gaDone or not room or room.kind ~= "boss" or inst.at < #inst.rooms then
+		local face = room.layout.near or room.layout.center
+		local base = CFrame.lookAt(Vector3.new(at.X, room.layout.floorY, at.Z), Vector3.new(face.X, room.layout.floorY, face.Z + 0.01))
+		local model = Signs.build(row, base)
+		model.Parent = inst.layout.model or workspace
+		inst.gaSign = { model = model, at = base.Position, player = player, life = life, row = row, keep = keep, room = room, n = 0 }
+		-- (it counts from the moment it is there: whoever walks past it has had it all the same)
+		keep.sign = true
+		GA.rest(keep, gatesOf(life))
+		L.event:FireClient(player, { fx = "story", who = "", line = "The mark on your hand goes cold. Something of its own is in this hall.", tone = "info" })
+	end
+	local function readSign(inst: any, now: number)
+		local s = inst.gaSign
+		if now < (s.next or 0) then
+			return
+		end
+		for _, p in H.standing(inst) do
+			local r = rootOf(p)
+			if r and flat(r.Position - s.at).Magnitude < 16 then
+				s.n += 1
+				s.next = now + 4.2
+				local line = if s.n == 1 then s.row.see.sign elseif s.n == 2 then s.row.see.flag else s.row.see.left[2]
+				say(inst, if s.n >= 3 then s.row.see.left[1] else "", GA.fill(line, s.keep), "info")
+				if s.n >= 3 then
+					inst.gaSign = nil
+				end
+				return
+			end
+		end
+	end
+
+	-- ── the steps ──
+	function G.holds(inst: any, room: any, _now: number): boolean
+		if inst.ga then
+			return true
+		elseif inst.gaDone or not room then
 			return false
 		end
-		if G.plan(inst).what == "e" then
-			return G.start(inst, room, "e", inst.gaPlan)
+		local plan = G.plan(inst)
+		if plan.what == "e" and room.kind == "boss" and inst.at >= #inst.rooms then
+			return G.start(inst, room, "e", plan)
+		elseif plan.what == "strike" and plainHall(inst, room) then
+			return G.start(inst, room, "d", plan)
+		elseif plan.what == "sign" and plainHall(inst, room) then
+			local ok, err = pcall(G.sign, inst, room, plan.player, plan.life)
+			if not ok then
+				warn("[GotAway] its signs: " .. tostring(err))
+			end
 		end
 		return false
 	end
@@ -696,9 +751,43 @@ function GotAway.install(H: any): any
 			end
 		end
 	end
-	function G.tick(inst: any, _now: number)
-		if not inst.gaPlan and inst.at >= 1 and #H.standing(inst) > 0 then
-			G.plan(inst)
+	function G.tick(inst: any, now: number)
+		local ga = inst.ga
+		if ga and ga.step == "hush" then
+			if not ga.said and now >= ga.comeAt then
+				ga.said = true
+				ga.comeAt = now + T.hush
+				speak(ga, if ga.stage == "e" then ga.row.see.come elseif ga.stage == "b" then ga.row.see.den else ga.row.see.strike)
+				H.fxTo(inst, "gaCome", { at = H.v3t(ga.at), id = ga.row.id, time = T.hush })
+			elseif ga.said and now >= ga.comeAt then
+				local ok, err = pcall(enter, ga, now)
+				if not ok then
+					warn("[GotAway] it didn't come: " .. tostring(err))
+					inst.ga, inst.gaDone = nil, ga
+					inst.boss = ga.was
+				end
+			end
+			return
+		end
+		if inst.gaSign then
+			readSign(inst, now)
+		end
+		if ga or inst.gaDone or #H.standing(inst) == 0 then
+			return
+		end
+		local plan = G.plan(inst)
+		if plan.what == "strike" and not inst.boss then
+			-- (in the middle of a hall: half of them are down, and more is coming than you thought)
+			local room = inst.rooms[inst.at]
+			if room and room.state == "active" and not room.holdUntil and plainHall(inst, room) and (room.wave or 1) >= #(room.waves or {}) then
+				local left = 0
+				for _, m in room.monsters do
+					left += if H.hpOf(m) > 0 then 1 else 0
+				end
+				if left > 0 and left <= math.max(1, (room.waveSize or room.total or 2) * 0.5) then
+					G.start(inst, room, "d", plan)
+				end
+			end
 		end
 	end
 	function G.line(inst: any): (string?, number?)

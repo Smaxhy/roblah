@@ -1,7 +1,7 @@
 --[[
 	THE ONE THAT GOT AWAY (BitLeveling, ORIGINAL): every Hunter's life has one monster of its own. It comes back.
 
-		E   it breaks in after the boss of your second or third Gate. You can't win yet: hold on, and it goes with
+		E   it breaks in after the boss of your third Gate. You can't win yet: hold on, and it goes with
 		    something of yours. It has your mark from then on, and you have its.
 		D   signs in the halls: marks on a wall, a torn flag, somebody it left alive. Then it hits, once.
 		C   it comes into your life. A choice about somebody of yours, and a chase (GotAwayCards, GotAwayGate).
@@ -29,8 +29,7 @@ local GotAway = {}
 GotAway.LIST = Who.LIST
 GotAway.byId = Who.byId
 GotAway.EVERY = 3 -- (Gates between two things of it)
-GotAway.FIRST = 1 -- (so many Gates won before it may break in: the second Gate, or the third)
-GotAway.LATE = 4 -- (an old save whose Hunter has won more than this: it comes at the next Gate all the same)
+GotAway.FIRST = 2 -- (so many Gates won before it may break in: the third Gate. The first, second and fourth open a move: DungeonLesson)
 GotAway.KEEP = 5 -- (lives before the same one may come again)
 GotAway.STAGE = { e = 1, d = 2, c = 3, b = 4 }
 
@@ -86,9 +85,7 @@ function GotAway.due(life: any, gates: number, rank: number, plain: boolean): st
 	local ga = life.ga
 	local met = type(ga) == "table" and tonumber(ga.met) or 0
 	if met == 0 then
-		-- (the second Gate for half of them, the third for the others; nobody is sure)
-		local from = GotAway.FIRST + (if hash("ga2|" .. tostring(life.id)) % 2 == 0 then 0 else 1)
-		return if rank <= 3 and gates >= from then "e" else nil
+		return if rank <= 3 and gates >= GotAway.FIRST then "e" else nil
 	end
 	if ga.fin or gates < (tonumber(ga.next) or 0) then
 		return nil
@@ -97,6 +94,20 @@ function GotAway.due(life: any, gates: number, rank: number, plain: boolean): st
 		return if ga.sign then "strike" else "sign"
 	end
 	return nil
+end
+-- the testers' menu: its life stands just before one of the meetings (id: one of the twelve, or "next")
+GotAway.MENU = { e = { met = 0, rank = 1 }, sign = { met = 1, rank = 2 }, d = { met = 1, rank = 2, sign = true }, c = { met = 2, rank = 3 }, den = { met = 3, rank = 4 } }
+GotAway.CARD_C, GotAway.CARD_B = "ga_c", "ga_den" -- (GotAwayCards)
+function GotAway.menu(life: any, to: string, id: any, gates: number): any
+	local m = GotAway.MENU[to]
+	local row = GotAway.of(life)
+	if id == "next" then
+		row = GotAway.LIST[table.find(GotAway.LIST, row) % #GotAway.LIST + 1]
+	elseif GotAway.byId[id] then
+		row = GotAway.byId[id]
+	end
+	life.ga = { id = row.id, met = m.met, next = 0, sign = m.sign, how = if m.met > 0 then "dodge" else nil, took = if m.met > 0 then { k = "ribbon" } else nil }
+	return row
 end
 -- something of it has been: the next comes this many Gates later
 function GotAway.rest(ga: any, gates: number)
