@@ -1452,7 +1452,7 @@ function Kit.again(parent: Instance?, text: string?, order: number?, onClick: ()
 	local t = Kit.empty(parent, text or "No answer from the server.", order)
 	local f: any = t.Parent
 	f.Name = "NoAnswer"
-	return (Kit.button({ name = "TryAgain", text = "Try again", style = "secondary", size = UDim2.new(1, 0, 0, 44), order = (order or 0) + 1, zIndex = t.ZIndex, parent = parent, onClick = onClick }))
+	return (Kit.button({ name = "TryAgain", text = "Try again", style = "primary", size = UDim2.new(1, 0, 0, 44), order = (order or 0) + 1, zIndex = t.ZIndex, parent = parent, onClick = onClick }))
 end
 
 -- AN ITEM'S TILE: a square with the item's picture on its rarity's colour. The caller draws the
@@ -2916,7 +2916,7 @@ Kit.SLOW_AFTER, Kit.LOST_AFTER = 6, 17
 function Kit.slow(parent: Instance, order: number, z: number, again: () -> (), label: string?): Frame
 	local f = new("Frame", { Name = "Slow", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = order, ZIndex = z, Parent = parent }, { Kit.list(8, nil, Enum.HorizontalAlignment.Center), Kit.padding(6, 0, 6, 0) })
 	Kit.text({ Name = "Words", Text = "The server is taking its time.", FontFace = F.uiMedium, TextSize = 14, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Center, LayoutOrder = 1, ZIndex = z, Parent = f })
-	Kit.button({ name = "TryAgain", text = label or "Try again", plain = true, style = "secondary", size = UDim2.fromOffset(150, 44), textSize = 14, order = 2, zIndex = z + 1, parent = f, onClick = again })
+	Kit.button({ name = "TryAgain", text = label or "Try again", plain = true, style = "primary", size = UDim2.fromOffset(150, 44), textSize = 14, order = 2, zIndex = z + 1, parent = f, onClick = again })
 	return f
 end
 function Kit.guard(holder: any, opts: any?): any
@@ -3085,7 +3085,7 @@ function Kit.failed(parent: Instance, order: number, words: string?, again: (() 
 	Kit.text({ Name = "Words", Text = "This didn't load.", FontFace = F.uiBold, TextSize = 14, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Center, LayoutOrder = 1, ZIndex = z, Parent = f })
 	Kit.text({ Name = "Why", Text = words or "The server was busy.", FontFace = F.ui, TextSize = 13, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Center, LayoutOrder = 2, ZIndex = z, Parent = f })
 	if again then
-		Kit.button({ name = "TryAgain", text = label or "Try again", plain = true, style = "secondary", size = UDim2.fromOffset(150, 44), textSize = 14, order = 3, zIndex = z + 1, parent = f, onClick = again })
+		Kit.button({ name = "TryAgain", text = label or "Try again", plain = true, style = "primary", size = UDim2.fromOffset(150, 44), textSize = 14, order = 3, zIndex = z + 1, parent = f, onClick = again })
 	end
 	return f
 end
