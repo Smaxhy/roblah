@@ -1039,6 +1039,20 @@ local function body()
 		check(hud.spoken == nil, "one thing to learn at a time")
 		hud:say({ who = "Mina", line = "Behind you!", tone = "party" })
 		check(hud.spoken ~= nil, "what somebody says is said")
+		-- (it had its place over a lesson that wasn't there: right across you and what you fought)
+		hud:setVisible(true)
+		wait(0.1)
+		local wide = hud.wide
+		hud.wide = true
+		hud:placeSaid()
+		local over = hud.spoken.frame.Position.Y
+		hud.lessonTop = function()
+			return top, false
+		end
+		hud:placeSaid()
+		local low = hud.spoken.frame.Position.Y
+		hud.wide = wide
+		check(over.Scale == 0 and (low.Scale ~= 0 or low.Offset ~= over.Offset), "over the lesson while it is up, in its own place once that has stepped aside", tostring(over) .. " / " .. tostring(low) .. " of " .. tostring(hud.root.AbsoluteSize) .. " at " .. tostring(hud.root.AbsolutePosition))
 		-- ({E}: your own key; a phone's buttons have no letters, and an E there is a rank)
 		local was = CombatHud.BINDS.keys.E
 		CombatHud.BINDS.keys.E = "V"

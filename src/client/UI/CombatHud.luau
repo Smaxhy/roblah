@@ -2800,8 +2800,12 @@ function CombatHud:placeSaid()
 		end
 	end
 	-- (over the first fight's lesson, which stands over the keys)
-	local lesson = self.wide and self.lessonTop and self.lessonTop()
-	if lesson then
+	-- (it steps aside while somebody speaks: over the place it had left, the line lay across the fight)
+	local lesson, up = nil, nil
+	if self.wide and self.lessonTop then
+		lesson, up = self.lessonTop()
+	end
+	if lesson and up ~= false then
 		local y = lesson - self.root.AbsolutePosition.Y - 8
 		if y < self.root.AbsoluteSize.Y - 180 then
 			at, anchor = UDim2.new(0.5, 0, 0, y), Vector2.new(0.5, 1)
