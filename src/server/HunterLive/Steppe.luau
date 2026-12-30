@@ -356,6 +356,10 @@ function Steppe.install(L: any, tools: any): any
 		if X.storm then
 			X.storm.left(p)
 		end
+		if X.canyon then
+			X.canyon.moved(p)
+			X.canyon.best[p] = nil
+		end
 		X.tell(p, { gone = true })
 	end
 	-- a killing blow, or a fall off the land. hurt: how much of their Health they keep

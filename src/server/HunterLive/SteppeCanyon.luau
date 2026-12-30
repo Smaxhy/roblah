@@ -182,7 +182,7 @@ function Canyon.install(X: any): any
 					if first then
 						X.pay(p, { money = D.leap.pay, xp = D.leap.xp, title = "OVER THE CANYON", text = far .. " studs through the air", key = "leap" })
 					elseif far > was then
-						X.toast(p, "A leap of " .. far .. " studs. Your longest today.")
+						X.toast(p, "A leap of " .. far .. " studs. Your longest on this ride.")
 					end
 				end
 				C.jumps[p] = { side = side, t = now, x = x, z = z }
