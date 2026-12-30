@@ -23,8 +23,8 @@ local READ, PRESS, SLOW = 4.5, 1.2, 1.6
 -- (a Gate's seconds by its rank, and the way to it: out of the city and in again)
 local GATE = { 64, 100, 149, 210, 270, 330 }
 local TRIP = tonumber(process.args[2]) or 25
--- (the three moments of a childhood that are walked, not read: seconds from the birthday to the next one, as
--- tools/ingame plays them. docs/EARLY_MID.md part 1)
+-- (the three moments of a childhood that are walked, not read: seconds from the black before to the card after.
+-- docs/EARLY_MID.md part 1)
 local WALK = { street = 60, siren = 80, race = 75 }
 local KILLS = { 46, 55, 62, 90, 150, 200 }
 -- (what tests/play_pace_check counts besides: a boss and an elite in kills; what the moves used are worth before
@@ -76,7 +76,7 @@ local function play(i: number): any
 		else
 			t += w / READ + PRESS
 			out.presses += 1
-			out.cards += 1
+			out.cards += 1 -- (every turn of a played card is one more to read)
 		end
 		if not n or not sim:choose(life, n) then
 			life.pending = nil
@@ -109,6 +109,8 @@ local function play(i: number): any
 	end
 	local rank = HW.playerRank(sim, life)
 	out.at.licence, out.rank = t, rank
+	-- (what was read and pressed up to here: both went on counting through the hour)
+	out.toLicence = { presses = out.presses, cards = out.cards }
 	new("rank", LETTER[math.max(rank, 1)] .. "-rank and the license")
 	-- the way in: ENTER CITY, the way to a Gate, GO IN
 	t += 12
@@ -216,7 +218,7 @@ for i = 1, LIVES do
 	fight += o.at.fight
 	d += o.at.D or 3600
 	c += o.at.C or 3600
-	firstWalk, most = math.max(firstWalk, o.at.walk or 3600), math.max(most, o.cards)
+	firstWalk, most = math.max(firstWalk, o.at.walk or 3600), math.max(most, o.toLicence.cards)
 	print(string.format("life %d: walking at %.0f s, license %.1f min, first Gate %.1f min, D %s, C %s; after an hour: level %d, %s-rank, %d Gates", i, o.at.walk or 0, o.at.licence / 60, o.at.fight / 60, if o.at.D then string.format("%.0f min (%d Gates)", o.at.D / 60, o.at.Dgates) else "never", if o.at.C then string.format("%.0f min (%d Gates)", o.at.C / 60, o.at.Cgates) else "never", o.level, LETTER[o.endRank], o.gates))
 	if i == 1 then
 		for five = 0, 11 do
@@ -253,7 +255,7 @@ for i = 1, LIVES do
 	empty ..= if none ~= "" then string.format(" life %d: Gate%s;", i, none) else ""
 	early ..= o.early or ""
 	low, high = math.min(low, o.level), math.max(high, o.level)
-	print(string.format("  the longest stretch with nothing new: %.1f min (from minute %.0f); level %d at Gate 25, minute %.0f; %d presses and %d cards to the license", o.gap / 60, at / 60, o.lastLevel, o.last / 60, o.presses, o.cards))
+	print(string.format("  the longest stretch with nothing new: %.1f min (from minute %.0f); level %d at Gate 25, minute %.0f; %d presses and %d cards to the license", o.gap / 60, at / 60, o.lastLevel, o.last / 60, o.toLicence.presses, o.toLicence.cards))
 end
 -- the road to 60, and where a new life stands: what this check is for
 local bare = ""

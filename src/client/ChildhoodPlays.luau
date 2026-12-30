@@ -14,9 +14,7 @@ local V = Vector3.new
 local rad, clamp, min, max = math.rad, math.clamp, math.min, math.max
 local WHITE = Color3.new(1, 1, 1)
 
-local function sizeOf(age: number?): number
-	return clamp(0.5 + (age or 30) * 0.03, 0.5, 1)
-end
+local ChildBody = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("ChildBody")) :: any
 
 -- (the data's colors are { red, green, blue })
 local function toned(c: any, none: Color3): Color3
@@ -29,8 +27,9 @@ local function cast(X: any)
 	for key, spec in X.play.people do
 		local p = X.walk.people[key] or {}
 		-- (a child of this street is your size, near enough; their own age says so when it is known)
-		local size = spec.scale or (if spec.role == "kin" then 1 else clamp(sizeOf(p.age or X.walk.age), X.size - 0.08, X.size + 0.06))
-		X.who[key] = X.person({ name = p.name, appearance = p.appearance, scale = size, slow = spec.slow, x = 60, s = -20 })
+		local child = spec.child or not (spec.scale or spec.role == "kin")
+		local size = spec.scale or (if spec.role == "kin" then 1 else clamp(ChildBody.sizeOf(p.age or X.walk.age), X.size - 0.05, X.size + 0.04))
+		X.who[key] = X.person({ name = p.name, appearance = p.appearance, scale = size, head = if child then ChildBody.headOf(if spec.child then 4 else X.walk.age) else nil, slow = spec.slow, x = 60, s = -20 })
 	end
 	X.names = {}
 	for key, p in X.walk.people do
@@ -291,17 +290,36 @@ function Plays.siren(X: any)
 			end
 			if now ~= near then
 				near, at = now, X.t
+				X.press(nil)
 				if now then
-					X.say("me", words(X, if now == "a" then "pullA" else "pullB"), 1.4)
-					X.goal(words(X, "pull"), X.left())
+					-- (three good pulls, or one hand to take)
+					local pulls = play.words.pulls or 3
+					X.say("me", words(X, if now == "a" then "pullA" else "pullB"), 1.6)
+					X.goal(words(X, if X.touch then "pullTap" else "pullKey"), X.left())
+					X.press(words(X, "pull") or "PULL", function()
+						pulls -= 1
+						at = X.t
+						X.shake(0.5)
+						if pulls <= 0 then
+							helped = now
+						else
+							X.sfx("whoosh")
+							W[now].pose = if pulls % 2 == 0 then "brace" else "bend"
+						end
+					end)
+				else
+					X.goal(words(X, "run"), X.left())
 				end
 			end
-			if near and X.t - at > 0.9 then
-				helped = near
+			if near and X.t - at > X.HANDS then
+				helped = near -- (whoever stands there and doesn't find the button: it goes all the same)
+			end
+			if helped then
 				return true
 			end
 			return X.left() <= 0
 		end, 40)
+		X.press(nil)
 		X.choice = false
 		local other = if helped == "a" then "b" else "a"
 		if helped then
@@ -382,7 +400,7 @@ function Plays.rescue(X: any, beast: any, helped: string?)
 				w.a:mood("afraid")
 			end)
 		end
-		local hunter = X.person({ name = H.short, preset = H.preset, look = H.look, weapon = { base = H.weapon, stars = 2 }, rank = 5, class = H.class, x = 0, s = L - 60, scale = 1.04, hops = false })
+		local hunter = X.person({ name = H.short, preset = H.preset, look = H.look, weapon = { base = H.weapon, stars = 2 }, rank = 5, class = H.class, x = 0, s = L - 60, scale = 1.08, hops = false })
 		hunter.a:hide()
 		-- 1. over your shoulders: the empty road, and then it isn't empty
 		X.shot({ from = { 5.4, L + 10.5, 5.6 }, to = { 4.6, L + 9.4, 5 }, at = { -1, L - 30, 5 }, seconds = 2.6, fov = 54 })
@@ -1254,7 +1272,7 @@ function Plays.bell(X: any, n: number)
 		X.sleep(2.2)
 		rival:say(words(X, ends, 2), 2)
 		X.sleep(2.1)
-		-- and then the cups on the tables start to ring
+		-- and then the ground shakes
 		X.music("uneasy", 30)
 		X.shake(1.2)
 		X.sound("gate", "break", X.world(0, L + 160, 20), { volume = 0.8, range = 900 })
@@ -1264,15 +1282,20 @@ function Plays.bell(X: any, n: number)
 		end
 		X.sleep(0.8)
 		local big = X.walk.away or { kind = "orc_warchief" }
-		local out, size = L + 330, big.scale or 15
+		local out, tall = L + 190, 68
 		local ok, beast = pcall(function()
-			return X.Actors.monster(X.folder, big.kind, { scale = size, id = big.id, dress = big.dress })
+			-- (as tall as the houses and a half, whatever it is: built once to see how big it comes)
+			local try = X.Actors.monster(X.folder, big.kind, { id = big.id })
+			local size = tall / max(1, try.model:GetExtentsSize().Y)
+			try.model:Destroy()
+			return X.Actors.monster(X.folder, big.kind, { scale = size, id = big.id })
 		end)
 		if ok and beast then
-			-- (a shape in the haze, over the roofs, with one mark on it that shines)
-			local ground = X.world(-70, out, -8)
-			beast:place(CFrame.lookAt(ground, V(X.world(60, L, 0).X, ground.Y, X.world(60, L, 0).Z)))
-			beast:walk(X.world(-24, out - 26, -8), 8.5)
+			-- (a shape in the haze over the roofs, with one thing on it that you'd know again anywhere)
+			local ground = X.world(-34, out + 8, -4)
+			local own = big.mark ~= nil
+			beast:place(CFrame.lookAt(ground, V(X.world(10, L, 0).X, ground.Y, X.world(10, L, 0).Z)))
+			beast:walk(X.world(-8, out - 10, -4), 5)
 			table.insert(X.each, { step = function(dt)
 				beast:step(dt)
 				return true
@@ -1280,25 +1303,42 @@ function Plays.bell(X: any, n: number)
 			local tone = toned(big.color, Color3.fromRGB(120, 210, 255)) -- art: the mark, when nobody has said
 			for _, d in beast.model:GetDescendants() do
 				if d:IsA("BasePart") then
-					d.Color = d.Color:Lerp(Color3.fromRGB(30, 30, 46), 0.72) -- art: far off, against the light
+					local c = d.Color
+					local near = math.abs(c.R - tone.R) + math.abs(c.G - tone.G) + math.abs(c.B - tone.B) < 0.5
+					if d.Material ~= Enum.Material.Neon then
+						d.Color = c:Lerp(Color3.fromRGB(30, 30, 46), if own then (if near then 0.1 else 0.45) else 0.72) -- art: far off, against the light
+					end
 				end
 			end
-			Plays.mark(X, beast, tone)
+			if not own then
+				Plays.mark(X, beast, tone)
+			end
 		end
-		local eyeY = h + (if y then 7 else 30)
-		-- (up over the roofs: there)
-		X.shot({ from = { b[1] + 3, b[2] - 8, h + 5 }, to = { b[1] + 5, b[2] - 12, eyeY }, at = { -8, L + 60, 16 }, atTo = { -44, out - 60, 40 }, seconds = 1.9, fov = 50, fovTo = 40 })
-		X.sleep(1.9)
-		X.shot({ from = { b[1] + 5, b[2] - 12, eyeY }, to = { b[1] + 5, b[2] - 9, eyeY + 1 }, at = { -44, out - 60, 40 }, atTo = { -32, out - 60, 46 }, seconds = 4, fov = 40, fovTo = 26 })
-		if beast then
+		-- (over the roofs: there)
+		local cs = min(b[2] - 14, L - 40)
+		X.shot({ from = { b[1] + 6, cs, 41 }, to = { b[1] + 5, cs + 4, 50 }, at = { -20, out, 40 }, atTo = { -18, out, 43 }, seconds = 2.3, fov = 46, fovTo = 40 })
+		X.sleep(2.2)
+		X.caption(big.child)
+		X.shot({ from = { b[1] + 5, cs + 4, 50 }, to = { b[1] + 3, cs + 12, 52 }, at = { -14, out, 44 }, atTo = { -9, out, 48 }, seconds = 3.6, fov = 32, fovTo = 24 })
+		if ok and beast and not big.silent then
 			X.sound("monsterOf", beast.model, "roar", { volume = 2, pitch = 0.6, range = 2000 })
 		end
 		X.shake(0.8)
-		X.sleep(1.9)
+		X.sleep(1.7)
 		X.shake(1)
-		X.sleep(1.5)
+		X.sleep(if big.child then 1.9 else 1.3)
+		X.caption(nil)
 		-- three small people, and a very long way between
-		X.shot({ from = { b[1] + 0.4, b[2] + 9, h + 3.4 }, to = { b[1] + 0.4, b[2] + 8, h + 3.2 }, at = { b[1], b[2], h + 3 }, seconds = 5, fov = 44 })
+		if me then
+			put(me, b[1] - 1.5, b[2] - 4, 0, y)
+			me.pose = "wonder"
+		end
+		put(rival, b[1] + 1.5, b[2] - 3.8, 0, y)
+		rival.pose = "wonder"
+		if not y then
+			put(pal, b[1] + 4.6, b[2] - 5.6, 0)
+		end
+		X.shot({ from = { b[1] + 0.3, b[2] + 2.4, h + 2.4 }, to = { b[1] + 0.2, b[2] + 1.8, h + 2.5 }, at = { b[1] + 0.2, b[2] - 5, h + 3 }, seconds = 5, fov = 58 })
 		rival:say(words(X, "shape", 1), 1.7)
 		X.sleep(1.8)
 		rival:say(words(X, "shape", 3), 1.9)

@@ -22,16 +22,13 @@ local Workspace = game:GetService("Workspace")
 
 local Place = require(script.Parent:WaitForChild("ChildhoodPlace")) :: any
 local Hunter = ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter")
+local ChildBody = require(Hunter:WaitForChild("ChildBody")) :: any
 
 local Childhood = {}
 Childhood.LONGEST = 600 -- seconds a street stands for one child
 Childhood.LOOK = 0.15 -- how often it is looked at where they are
 Childhood.playing = {} :: { [any]: any }
 
--- how tall somebody of that age is, beside a grown body (as UI/RankDay has it)
-function Childhood.sizeOf(age: number): number
-	return math.clamp(0.5 + age * 0.03, 0.6, 1)
-end
 
 function Childhood.install(o: any)
 	local S, sim, handlers, lifeAction = o.S, o.sim, o.handlers, o.lifeAction
@@ -58,7 +55,7 @@ function Childhood.install(o: any)
 
 	-- the player's own body, a child's size: no weapon, no rank, nothing of a Hunter on it
 	local function bodyOf(player: any, session: any, age: number, at: CFrame): (any, number)
-		local size = Childhood.sizeOf(age)
+		local size = ChildBody.sizeOf(age)
 		local look, opts = S.HunterLive.power.figureOf(session)
 		local R6Rig = require(Hunter:WaitForChild("R6Rig")) :: any
 		local model = R6Rig.build(look, { name = player.Name, weapon = false, rank = 0, civilian = true, accessories = opts.accessories, hair = opts.hair })
@@ -70,6 +67,7 @@ function Childhood.install(o: any)
 			hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 		end)
 		model:ScaleTo(size)
+		ChildBody.head(model, ChildBody.headOf(age))
 		model:SetAttribute("Child", age)
 		model:PivotTo(at * CFrame.new(0, 3 * size + 0.1, 0))
 		return model, size

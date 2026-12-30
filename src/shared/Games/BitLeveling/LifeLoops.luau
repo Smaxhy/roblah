@@ -39,6 +39,7 @@ local LifeHome = require(script.Parent:WaitForChild("LifeHome"))
 local LL = {}
 
 LL.KEYS = { "home", "work", "money", "body", "name", "trouble" }
+LL.CHILD = 4
 LL.FLOOR = 38 -- (as far as a bar slides by itself)
 LL.LEAST = 16 -- (as far as answers can take it)
 LL.LOW = 30 -- (about to break: the year's card is about it)
@@ -863,6 +864,7 @@ function LL.install(pack: any): any
 		local id = api.matter(sim, life)
 		if id then
 			L.last[K.META[id].loop] = age
+			L.kid = if age < 12 then age else nil
 			table.insert(life.scheduled, { event = id, age = age })
 		end
 	end
@@ -1042,6 +1044,10 @@ function LL.install(pack: any): any
 	end
 	function api.matter(sim: any, life: any): string?
 		if life.age < 5 then
+			return nil
+		end
+		-- (before twelve one of these every four years, not two: a childhood is walked now, Childhood.luau, and read less)
+		if life.age < 12 and pack.childhood and life.loops.kid and life.age < life.loops.kid + LL.CHILD then
 			return nil
 		end
 		-- (last year's may still be waiting its turn: if it isn't true any more it goes)

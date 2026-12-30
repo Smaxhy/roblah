@@ -2,7 +2,7 @@
 	THE TALES A LIFE IS DEALT (pack.tales; their cards are Events/Tale_*.luau, written with TaleKit).
 
 	A tale is a short story of three to six cards that you play as much as read (Engine/Scenes). A
-	childhood gets two of them, the school years two, a grown life one every ten years or so (SLOTS): the
+	childhood gets one of them, the school years two, a grown life one every ten years or so (SLOTS): the
 	first card of it is put into a year's queue, and the rest follow from what you do. Which one: any that
 	fits the life now, leaning away from the ones this player met in recent lives (life.stale).
 
@@ -37,8 +37,8 @@ Tales.APART = { { upTo = 20, years = 2 }, { upTo = 58, years = 4 }, { upTo = 999
 -- the places in a life a tale can begin: from which age to which (somewhere in the first years of it).
 -- fresh: only one this player hasn't met lately
 Tales.SLOTS = {
-	{ id = "child", from = 5, to = 8, spread = 1 },
-	{ id = "child2", from = 9, to = 11, spread = 1, fresh = true },
+	-- (one as a child, between the walks at five and at eight: Childhood.luau. There were two of them before those)
+	{ id = "child", from = 6, to = 10, spread = 1 },
 	{ id = "school", from = 14, to = 15, spread = 0 },
 	{ id = "school2", from = 17, to = 18, spread = 0 },
 	{ id = "young", from = 22, to = 29, spread = 3 },
@@ -50,10 +50,10 @@ Tales.SLOTS = {
 
 -- id, its first card, and the slots it can take
 Tales.LIST = {
-	{ id = "lights", first = "tl_lights_1", slots = { "child", "child2" } },
-	{ id = "soup", first = "tl_soup_1", slots = { "child", "child2" } },
-	{ id = "dog", first = "tl_dog_1", slots = { "child", "child2" } },
-	{ id = "bus", first = "tl_bus_1", slots = { "child", "child2" } },
+	{ id = "lights", first = "tl_lights_1", slots = { "child" } },
+	{ id = "soup", first = "tl_soup_1", slots = { "child" } },
+	{ id = "dog", first = "tl_dog_1", slots = { "child" } },
+	{ id = "bus", first = "tl_bus_1", slots = { "child" } },
 	{ id = "exam", first = "tl_exam_1", slots = { "school", "school2" } },
 	{ id = "drill", first = "tl_drill_1", slots = { "school", "school2" } },
 	{ id = "sign", first = "tl_sign_1", slots = { "school", "school2" } },
@@ -171,12 +171,22 @@ function Tales.install(pack: any): any
 			if life.age < t.at[slot.id] then
 				continue
 			end
-			local list, ws = {}, {}
+			-- (one this player's last lives had comes only when there's no other left)
+			local list, ws, old = {}, {}, {}
 			for _, tale in Tales.LIST do
-				local met = life.stale ~= nil and life.stale[tale.first] ~= nil
-				if table.find(tale.slots, slot.id) and fits(life, tale) and not (met and slot.fresh) then
+				if table.find(tale.slots, slot.id) and fits(life, tale) then
+					if life.stale ~= nil and life.stale[tale.first] ~= nil then
+						table.insert(old, tale)
+					else
+						table.insert(list, tale)
+						table.insert(ws, tale.weight or 1)
+					end
+				end
+			end
+			if #list == 0 and not slot.fresh then
+				for _, tale in old do
 					table.insert(list, tale)
-					table.insert(ws, (tale.weight or 1) * (if met then 0.12 else 1))
+					table.insert(ws, tale.weight or 1)
 				end
 			end
 			local pick = Rng.weighted(t, ws)

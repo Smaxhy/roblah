@@ -724,6 +724,7 @@ World.Rig.run(h, function()
 		end
 		say("the walk has begun: " .. c.id)
 		local stuck, hopAt = 0, 0
+		local pulledAt, walked, filmed = -9, 0, 0
 		hand.move = { stop = 1.2, to = function()
 			if X.target and X.at and not X.keysOff then
 				local x, s_, y = X.target()
@@ -758,6 +759,14 @@ World.Rig.run(h, function()
 				end
 				lastAt = at
 			end
+			if X.presser and World.now() - pulledAt > 0.55 then
+				pulledAt = World.now()
+				h.vtask.spawn(h.press, "Press")
+			end
+			if Childhood.now then
+				walked += dt
+				filmed += if X.filming then dt else 0
+			end
 			if scene.step then
 				scene.step(K, t, dt, X, hop)
 			end
@@ -765,12 +774,12 @@ World.Rig.run(h, function()
 		while World.now() < start + seconds and (Childhood.now or World.now() < (K.overAt or math.huge)) do
 			if not Childhood.now and not K.overAt then
 				K.overAt = World.now() + (scene.tail or 4)
-				say("the walk is over; the life keeps: " .. serde.encode("json", life.kid or {}))
+				say(string.format("the walk is over after %.1f s, %.1f of them filmed; the life keeps: ", walked, filmed) .. serde.encode("json", life.kid or {}))
 			end
 			h.wait(0.1)
 			if not Childhood.now and not K.overAt then
 				K.overAt = World.now() + (scene.tail or 4)
-				say("the walk is over; the life keeps: " .. serde.encode("json", life.kid or {}))
+				say(string.format("the walk is over after %.1f s, %.1f of them filmed; the life keeps: ", walked, filmed) .. serde.encode("json", life.kid or {}))
 			end
 		end
 		seconds = math.min(seconds, World.now() - start)

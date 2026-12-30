@@ -29,8 +29,8 @@ local Plays = require(script.Parent:WaitForChild("ChildhoodPlays")) :: any
 local C = {}
 C.AGES = { street = 5, siren = 8, race = 11 }
 -- (how many cards a year of childhood asks for, on top of what must be told that year. Two where a life's first
--- dream, first Gate in the family and notebook have their years; else one)
-C.BUDGET = { [4] = 1, [5] = 1, [6] = 2, [7] = 1, [8] = 1, [9] = 2, [10] = 2, [11] = 1 }
+-- dream and the family's first Gate have their years; else one)
+C.BUDGET = { [4] = 1, [5] = 0, [6] = 1, [7] = 1, [8] = 0, [9] = 1, [10] = 1, [11] = 0 }
 C.ORDER = { "street", "siren", "race" }
 C.TOKENS = { chWho = 1, chHunter = 1, chDid = 1, chRace = 1 }
 
@@ -133,7 +133,7 @@ function C.install(pack: any): any
 				who = Scenes.who(sim, life, { name = spec.name, look = spec.look, age = 40 })
 			end
 		else
-			who = Scenes.who(sim, life, { name = spec.name, look = spec.look, age = if spec.child then 7 else 34 })
+			who = Scenes.who(sim, life, { name = spec.name, look = spec.look, age = spec.age or if spec.child then 7 else 34 })
 		end
 		local age = if who.rel then who.rel.age else nil
 		return { name = who.name, appearance = who.appearance, age = age, role = spec.role, kind = who.rel and who.rel.kind }
@@ -186,6 +186,10 @@ function C.install(pack: any): any
 		if play.far and (life.year or 0) >= 0 then
 			-- (the big shape with the mark on it: it has seen you too. GotAway asks for this: api.marked(life))
 			k.mark = api.ageOf(life, play.moment)
+			local it = api.gotAway(sim, life)
+			if it.child and life.ls and story and story.page then
+				story.page(sim, life, "That night the ground shook, and you both looked up. " .. it.child)
+			end
 		end
 	end
 
@@ -226,15 +230,17 @@ function C.install(pack: any): any
 	end
 
 	-- WHAT THE ONE THAT GOT AWAY LOOKS LIKE (docs/EARLY_MID.md part 2). Its own module says, when it is there:
-	-- pack.gotAway.look(sim, life) -> { kind, id?, scale?, color = { r, g, b } or Color3, name? }. Until then: something of our own.
+	-- pack.gotAway.look(life) -> { kind, id?, a = its bright color, child = what a child sees, mark = what you'd know it by, silent }. Until
+	-- then: something of our own.
 	-- The big shape you see far off at eleven is this one, so it is the same one that finds you later
 	local SHAPES = { "orc_warchief", "troll_elder", "ice_bear_alpha", "lycan_packmaster", "hill_giant" }
 	function api.gotAway(sim: any, life: any): any
 		local own = pack.gotAway
 		if type(own) == "table" and type(own.look) == "function" then
-			local ok, look = pcall(own.look, sim, life)
+			local ok, look = pcall(own.look, life)
 			if ok and type(look) == "table" and type(look.kind) == "string" then
-				return { kind = look.kind, id = look.id, scale = look.scale, color = look.color, name = look.name } -- (only what can be sent)
+				-- (only what can be sent, and only what a child can see: not its name)
+				return { kind = look.kind, color = look.a, child = look.child, mark = look.mark, silent = look.silent }
 			end
 		end
 		return { kind = SHAPES[hash(tostring(life.id) .. ":away") % #SHAPES + 1], color = { 120, 210, 255 } }
@@ -281,6 +287,14 @@ function C.install(pack: any): any
 			merged[t] = 1
 		end
 		pack.variety.TOKENS = merged
+		-- (a card's words are filled in by what they ask for: LifeStory's way)
+		local tokens = pack.variety.tokens
+		pack.variety.tokens = function(sim: any, life: any, ctx: any, text: string?)
+			tokens(sim, life, ctx, text)
+			if text == nil or string.find(text, "{ch", 1, true) then
+				api.fillTokens(sim, life, ctx)
+			end
+		end
 	end
 	return api
 end

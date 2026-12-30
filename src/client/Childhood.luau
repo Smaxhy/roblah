@@ -36,6 +36,7 @@ local Childhood = {}
 Childhood.now = nil :: any
 Childhood.reading = false -- (tests and tools: every one as its card)
 Childhood.STEP = 0 -- (tests: seconds between two pictures; 0 is every one)
+Childhood.HANDS = 5 -- seconds after which a pull nobody presses goes by itself (tests press sooner)
 Childhood.WAIT = 9 -- seconds the street may take to arrive
 
 local V = Vector3.new
@@ -198,6 +199,49 @@ local function toolkit(X: any)
 		table.insert(X.each, { at = X.t + t, once = fn })
 	end
 
+	-- ONE THING TO PRESS (a bag to pull, a hand to take): a big button and E. nil takes it away
+	X.HANDS = Childhood.HANDS
+	function X.press(text: string?, done: (() -> ())?)
+		if X.presser then
+			X.presser.button:Destroy()
+			if X.presser.key then
+				X.presser.key:Disconnect()
+			end
+			X.presser = nil
+		end
+		if not text or not done then
+			return
+		end
+		local wide = if X.touch then 200 else 236
+		local b = Kit.button({ name = "Press", text = if X.touch then text else text .. "  [E]", style = "primary", size = UDim2.fromOffset(wide, 64), textSize = 22, zIndex = 8, onClick = function()
+			done()
+		end })
+		b.AnchorPoint = Vector2.new(0.5, 1)
+		b.Position = UDim2.new(0.5, 0, if X.narrow then 0.74 else 0.84, 0)
+		b.Parent = X.gui
+		local key: any = nil
+		if not X.touch then
+			key = UserInputService.InputBegan:Connect(function(input: any, taken: boolean)
+				if not taken and (input.KeyCode == Enum.KeyCode.E or input.KeyCode == Enum.KeyCode.ButtonX) then
+					done()
+				end
+			end)
+		end
+		X.presser = { button = b, key = key, done = done }
+	end
+
+	-- (in a film: a line of the story, over the bar at the bottom)
+	function X.caption(text: string?)
+		if X.told then
+			X.told:Destroy()
+			X.told = nil
+		end
+		if text then
+			local size = X.view()
+			X.told = new("TextLabel", { Name = "Caption", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, if X.narrow then 0.82 else 0.89, 0), Size = UDim2.fromOffset(min(640, size.X - 36), 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = T.shade, BackgroundTransparency = 0.25, BorderSizePixel = 0, Text = text, TextWrapped = true, FontFace = F.uiBold, TextSize = if X.narrow then 17 else 22, TextColor3 = T.white, ZIndex = 6, Parent = X.gui }, { Kit.corner(10), Kit.padding(10, 16, 10, 16) })
+		end
+	end
+
 	-- places
 	function X.world(x: number, s: number, y: number?): Vector3
 		return (X.at * CFrame.new(x, y or 0, -s)).Position
@@ -284,7 +328,7 @@ local function toolkit(X: any)
 		if o.appearance and RigView then
 			look = RigView.lookOf(o.appearance)
 		end
-		local a = Actors.person(X.folder, { name = o.name or "Somebody", look = look, preset = preset, weapon = o.weapon or false, rank = o.rank, class = o.class, civilian = if o.weapon then nil else true, scale = o.scale })
+		local a = Actors.person(X.folder, { name = o.name or "Somebody", look = look, preset = preset, weapon = o.weapon or false, rank = o.rank, class = o.class, civilian = if o.weapon then nil else true, scale = o.scale, head = o.head })
 		if not a then
 			error("nobody came", 0)
 		end
@@ -401,13 +445,21 @@ local function toolkit(X: any)
 		return X.at * V(self.x, (self.y or X.ground(self.x)) + (self.up or 0) + 5.6 * self.scale, -self.s)
 	end
 
-	-- a bubble over somebody ("me": the child itself). One each: the next line takes its place
-	function X.say(who: any, text: string, seconds: number?)
+	-- a bubble over somebody ("me": the child itself). ONE PERSON SPEAKS AT A TIME: a new line takes the old one
+	-- away, once that has been up for a second (of two that come meanwhile the later one is said)
+	function X.say(who: any, text: string?, seconds: number?)
+		if not text then
+			return
+		end
+		local now = X.talk[1]
+		if now and X.t - now.from < 1 and now.over > X.t then
+			X.saying = { who = who, text = text, seconds = seconds, at = now.from + 1 }
+			return
+		end
+		X.saying = nil
 		for i = #X.talk, 1, -1 do
-			if X.talk[i].who == who then
-				X.talk[i].frame:Destroy()
-				table.remove(X.talk, i)
-			end
+			X.talk[i].frame:Destroy()
+			table.remove(X.talk, i)
 		end
 		local wide = if X.narrow then 226 else 300
 		local f = new("Frame", { Name = "Say", BackgroundColor3 = T.white, BackgroundTransparency = 0.04, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 1), Size = UDim2.fromOffset(0, 0), AutomaticSize = Enum.AutomaticSize.XY, Parent = X.bubbles }, { Kit.corner(10), Kit.padding(9, 14, 10, 14), Kit.list(1) })
@@ -419,7 +471,7 @@ local function toolkit(X: any)
 		-- AutomaticSize: a label that sizes itself both ways runs on in one line)
 		local room, long = wide - 28, #text * 9.6
 		new("TextLabel", { Name = "Words", BackgroundTransparency = 1, Size = UDim2.fromOffset(if long < room then 0 else room, 0), AutomaticSize = if long < room then Enum.AutomaticSize.XY else Enum.AutomaticSize.Y, TextWrapped = long >= room, Text = text, FontFace = F.uiBold, TextSize = 17, TextColor3 = T.shade, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = 2, Parent = f })
-		table.insert(X.talk, { who = who, frame = f, over = X.t + (seconds or clamp(1.1 + #text * 0.055, 1.8, 4.5)) })
+		table.insert(X.talk, { who = who, frame = f, from = X.t, over = X.t + (seconds or clamp(1.1 + #text * 0.055, 1.8, 4.5)) })
 	end
 
 	-- sounds
@@ -721,7 +773,7 @@ local function toolkit(X: any)
 				m.frame.Visible = true
 				local w = max(m.chip.AbsoluteSize.X, 40) / 2 + 8
 				px = clamp(px, w, size.X - w)
-				m.frame.Position = UDim2.fromOffset(px, clamp(py, 176, size.Y - 90))
+				m.frame.Position = UDim2.fromOffset(px, clamp(py, max(180, (X.talkLow or 0) + 60), size.Y - 90)) -- (and under a line that's up there)
 				m.arrow.Rotation = if seen then 0 elseif side < 0 then 90 else -90
 				m.ring -= dt
 				if m.ring <= 0 and seen and not X.filming then
@@ -732,8 +784,15 @@ local function toolkit(X: any)
 				m.frame.Visible = false
 			end
 		end
-		local lowest = size.Y * (if X.filming then (if X.narrow then 0.8 else 0.88) else 0.7)
-		local taken: { any } = {}
+		if X.saying and X.t >= X.saying.at then
+			local s = X.saying
+			X.saying = nil
+			X.say(s.who, s.text, s.seconds)
+		end
+		-- (played: over the runner's head at the lowest, so nobody's words are in the way of where you run)
+		local top = if X.filming then size.Y * (if X.narrow then 0.17 else 0.1) + 6 elseif X.touch then 134 else 98
+		local lowest = size.Y * (if X.filming then (if X.narrow then 0.8 else 0.88) elseif X.narrow then 0.45 else 0.52)
+		X.talkLow = nil
 		for i = #X.talk, 1, -1 do
 			local b = X.talk[i]
 			if X.t > b.over or (b.who ~= "me" and b.who.dead) then
@@ -743,17 +802,16 @@ local function toolkit(X: any)
 				local r = X.root()
 				local p = if b.who == "me" then (r and r.CFrame.Position + V(0, 3.4 * X.size, 0)) else b.who:head() + V(0, 0.8, 0)
 				if p then
-					local px, py = onScreen(p)
+					local px, py, seen = onScreen(p)
 					local bs = b.frame.AbsoluteSize
 					local w, h = max(bs.X, 60), max(bs.Y, 40)
 					px = clamp(px, w / 2 + 10, size.X - w / 2 - 10)
-					py = clamp(py, (if X.filming then size.Y * (if X.narrow then 0.17 else 0.1) + 6 else 128) + h, lowest)
-					for _, o in taken do
-						if math.abs(px - o[1]) < (w + o[3]) / 2 + 6 and py > o[2] - o[4] - 6 and py - h < o[2] + 6 then
-							py = min(o[2] + h + 8, size.Y - 40) -- (never one over another)
-						end
+					py = clamp(py, top + h, max(top + h, lowest))
+					if not seen and not X.filming then
+						-- (somebody beside or behind you: up under the goal, on their side, and never over the runner)
+						py = top + h
 					end
-					table.insert(taken, { px, py, w, h })
+					X.talkLow = if X.filming then nil else py
 					b.frame.Position = UDim2.fromOffset(px, py)
 				end
 			end
@@ -961,6 +1019,10 @@ function Childhood.play(ctx: any, layer: Instance, pending: any, call: any): any
 	X.over = true
 	if conn then
 		conn:Disconnect()
+	end
+	if X.press then
+		X.press(nil)
+		X.caption(nil)
 	end
 	pcall(function()
 		for _, h in X.loops or {} do

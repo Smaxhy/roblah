@@ -252,7 +252,8 @@ function THING.bell(b, t)
 		b.put(m, true, "BellPost", V(0.8, 8.6, 0.8), b.at(t.x + sx * 3, t.s, y + 4.3), rgb(150, 44, 44), M.Wood, "post_arcade")
 	end
 	b.put(m, false, "BellBeam", V(8, 0.8, 1), b.at(t.x, t.s, y + 8.6), rgb(150, 44, 44), M.Wood)
-	b.put(m, false, "RaceBell", V(3.4, 4, 3.4), b.at(t.x, t.s, y + 6), rgb(214, 170, 74), M.Metal, "bell_great")
+	-- (the kit's bell lies along its axle: stood on end)
+	b.put(m, false, "RaceBell", V(4, 3.8, 3.8), b.at(t.x, t.s, y + 6.1) * CFrame.Angles(0, 0, math.rad(90)), rgb(214, 170, 74), M.Metal, "bell_great", nil, Enum.PartType.Cylinder)
 end
 function THING.steps(b, t)
 	-- crates and boards to climb: { x, s, top, w, l }, each one a stack with a board on it

@@ -88,6 +88,13 @@ if what == "all" or what == "rules" then
 					if string.find(text, "day of the siren", 1, true) then
 						notes += 1
 					end
+					-- (whichever of the year's cards it is)
+					if string.sub(id, 1, 8) == "ch_echo_" then
+						back[id] = (back[id] or 0) + 1
+						if string.find(text, "{", 1, true) then
+							table.insert(wrong, id .. ": " .. text)
+						end
+					end
 					for _, c in (v.pending and v.pending.choices) or {} do
 						if c.enabled then
 							n = n or c.index
@@ -133,9 +140,6 @@ if what == "all" or what == "rules" then
 			while life.alive and life.age < 24 do
 				life.stats.vitality = math.max(life.stats.vitality, 70)
 				Loader.ageUp(sim, life)
-				if life.pending and string.sub(life.pending, 1, 8) == "ch_echo_" then
-					back[life.pending] = (back[life.pending] or 0) + 1
-				end
 				clear()
 			end
 		end
@@ -159,7 +163,11 @@ if what == "all" or what == "rules" then
 	for _ in versions do
 		seen += 1
 	end
-	check(seen >= 8, string.format("%d of the 9 versions were dealt", seen))
+	local all = 0
+	for _ in Plays.byId do
+		all += 1
+	end
+	check(seen >= math.min(all - 1, LIVES), string.format("%d of the %d versions were dealt", seen, all))
 	check(#undone == 0, "what you did is on the life", undone[1])
 	check(#hunter == 0, "nothing of a Hunter before twelve", hunter[1])
 	check(plain / LIVES <= 28, string.format("%.1f plain cards before twelve, a life (%d at most in one)", plain / LIVES, most))
@@ -242,11 +250,18 @@ local function play()
 		end, 20, "the walk never began")
 		return Client.now
 	end
+	local pulls = 0
 	-- walk it: straight at whatever the play asks for, as fast as a child runs, up onto things (no walls here: the
 	-- pictures of tools/ingame walk round them)
 	local function walk(X: any, choose: string, seconds: number): number
-		local t = 0
+		local t, pulled = 0, -9
 		while Client.now == X and t < seconds do
+			-- (a bag to pull, a hand to take: the button, like anybody)
+			if X.presser and t - pulled > 0.3 then
+				pulled = t
+				pulls += 1
+				h.press("Press")
+			end
 			local ch = me.Character
 			local r = ch and ch.PrimaryPart
 			X.choose = choose
