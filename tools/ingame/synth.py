@@ -348,7 +348,7 @@ def make(name, looped, r):
     if has("whiteout"):
         k = 2.8
         up = np.linspace(0, 1, n_of(k)) ** 2.2
-        return mix((norm(moving(k, lambda x: 260 + 5200 * x ** 2.5, .7, r)) * up, .8), (rise(r, k, 73, 294, .8), .8), (norm(back(choir(r, k, (293.7, 440, 587.3), "ah", 1.6))), .5), (norm(back(cymbal(r, k))) * up, .4)), 1.15, .5
+        return mix((norm(moving(k, lambda x: 260 + 5200 * x ** 2.5, .7, r)) * up, .8), (rise(r, k, 73, 294, .8), .8), (norm(back(choir(r, k, (293.7, 440, 587.3), "ah", 1.6))), .5), (norm(back(cymbal(r, k))) * up, .4)), .8, .5
     if inn("suck", "reverse"):
         k = 1.3
         up = np.linspace(0, 1, n_of(k)) ** 1.8
@@ -567,7 +567,7 @@ def cymbal(r, s=2.2):
 
 LONG = 4. # (World.LONG: how long every recording is by the game's clock here)
 # the game's cues that have a music of their own here (shared/Hunter/Score: which track is whose)
-CUES = {"unlimited": "wings", "skybreaker": "wings"}
+CUES = {"unlimited": "wings", "skybreaker": "wings", "wayForward": "won", "toPurpose": "won", "toThePeople": "won", "infinite": "won"}
 # chords (a low note, a root, three above), the strings' figure, the tune over it
 MUSIC = {
     "fight": ([(38, 50, 57, 62, 65), (34, 46, 53, 58, 62), (31, 43, 55, 58, 62), (33, 45, 52, 57, 61)], # Dm, Bb, Gm, A
@@ -604,6 +604,20 @@ def cues(songs, n):
     k = np.ones(5) / 5
     # (one of its own goes over the fight's)
     return {c: np.interp(np.arange(n), t * SR, np.convolve(np.pad(v, 2, "edge"), k, "valid")) for c, v in got.items()}
+
+
+def won(seconds, at):
+    """the fight is won: three broad chords, each longer than the last, voices in the third"""
+    r = np.random.default_rng(6)
+    out = np.zeros((2, n_of(seconds + 6)))
+    for t, s, c in ((0, 1.1, (43, 55, 59, 62, 67)), (1., 1.1, (45, 57, 61, 64, 69)), (2., 4.5, (38, 50, 57, 62, 66, 69, 74))):
+        x = mix(*[(horns(hz(q), s, r, 1.1) * env(s, .03, curve=1.2), .2) for q in c[:5]], *[(strings(hz(q + 12), s, r, 1.2) * env(s, .06, curve=1.), .09) for q in c[2:]],
+                (taiko(r, 62, 1.6, .9), .5), (cymbal(r), .1), *([(voice(hz(q), s, "ah", r, people=3) * env(s, .15, curve=1.), .1) for q in c[3:]] if s > 2 else []))
+        i = n_of(max(0, at + t))
+        k = min(len(x), out.shape[1] - i)
+        if k > 0:
+            out[:, i:i + k] += x[:k]
+    return out
 
 
 def music(seconds, plan, cue="fight"):
@@ -850,7 +864,7 @@ def main(folder, out):
     if plan is not False:
         plan = plan or {"parts": [{"t": 0, "level": 1}, {"t": seconds * .4, "level": 2}]}
         for cue, curve in cues(songs, n).items():
-            m = music(seconds, plan, cue)[:, :n]
+            m = (won(seconds, float(np.argmax(curve > 0)) / SR) if cue == "won" else music(seconds, plan, cue))[:, :n]
             song[:, :m.shape[1]] += (m + hall(m, 2.6)[:, :m.shape[1]] * .3) * curve[:m.shape[1]]
     sfx, song = voiced(sfx), voiced(song)
     # each at its own loudness; the music makes way for what is big
