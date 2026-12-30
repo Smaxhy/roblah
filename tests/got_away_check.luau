@@ -66,6 +66,20 @@ do
 		end
 	end
 	check(#lost == 0 and #Items.LIST == #LIST, "a weapon and a thing for home off each of them", table.concat(lost, ", "))
+	local bare = {}
+	for _, w in LIST do
+		for _, set in { w.see, GA.Tales[w.id] } do
+			for _, line in set do
+				if type(line) == "string" then
+					local said = GA.fill(line, { id = w.id, took = { k = "ribbon" } })
+					if string.find(said, "^the ribbon") or string.find(said, "[%.!%?] the ribbon") or string.find(said, "^your friend") or string.find(said, "[%.!%?] your friend") then
+						table.insert(bare, w.id .. ": " .. string.sub(said, 1, 40))
+					end
+				end
+			end
+		end
+	end
+	check(#bare == 0, "whatever it took has a capital at the start of a sentence", table.concat(bare, " / "))
 	-- dealt
 	local n, count = 0, {}
 	for i = 1, 600 do

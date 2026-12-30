@@ -2790,6 +2790,8 @@ times: it breaks in after a boss (E), leaves its marks and strikes (D), takes so
   seconds; C 0.80 to 1.44 / 0.47 to 1.20 in 48 to 103 seconds; its den (Fighter) 1.3 to 1.55 bars in about 170 seconds.
 - **On the screen**: films in `client/GotAwayScenes.luau`; `client/GotAwayFight.luau` locks on to it on a phone and sees through what stands
   between; the power cards wait (`PowerPick`, `away`). `boss.ask` is the line under its bar.
+  To see through a piece of the place use `GotAwayFight.veil(part, amount)` and `unveil(part)`: a block under a shaped skin stays hidden, its laid
+  pieces are seen through instead, and each gets back the value it had.
 - **Tests**: `got_away_check` (half a minute; `rules` for the first part alone). How hard it is: `tools/got_away_table <e|d|c|b> <who|all>
   <difficulties|all> <classes|all> <hands> [level]`. To look at it: scenes `getaway_e`, `getaway_sign`, `getaway_d`, `getaway_c`, `getaway_b` with
   `ID=nib` for `tools/ingame/play`; `ga_nib@in:ga_e` for `tools/front/cine`; states `gotaway-card`, `gotaway-den`, `gotaway-end`.
