@@ -152,6 +152,8 @@ local K = {
 		seat = { 0, -242 }, sits = 244, look = { 0, -100 }, rim = { 106, -248 }, over = { 40, -190 }, lift = 43.6,
 		bulk = 15, -- (how wide he is to a blade: his ribs and his arms come down to the front stones)
 		-- a whole blow of his is this much of your Health; most: what one breath can cost him of his
+		-- back: whoever he puts out, while friends hold him, is let back in once: after so many seconds, with so much Health
+		back = { after = 22, health = 0.6 },
 		share = 0.65, most = 0.086, open = 1.35, shut = 0.22, fresh = 0.012, shore = 0.12, cunning = 1.2,
 		rise = 2.6, bomb = 0.16, hot = 0.12, air = 0.16, pound = 5.5, steam = 1.5,
 		-- seconds of each part of one breath, and how much quicker by the part of the fight

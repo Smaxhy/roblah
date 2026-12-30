@@ -76,6 +76,7 @@ local function stage(P: any, S: any, api: any, hue: Color3?, extra: { Instance }
 	local low = look ~= nil and look.low == true
 	local K: any = { a = a, low = low, class = class, feet = feet, ignore = ignore, ticks = {} }
 	K.fx = function(name: string, ...)
+		api.call("SceneSfx", "fx", name, ...)
 		if look and Pieces then
 			local okF, why = pcall(Pieces[name], look, ...)
 			if not okF then
@@ -278,8 +279,20 @@ function GateScenes.failed(P: any, S: any, d: any, api: any): boolean
 			api.sound("steps.land", feet, { heavy = true })
 		end)
 	end
+	-- (a heart, slower each time; the dark rolling in under it; shut over your name)
+	local START, SHUT = 1.05, 2.6
+	P.hit, P.rise = 1.25, { sound = "gate.down", volume = 0.7, pitch = 0.7 }
 	P:at(0, function()
 		api.call("UiSounds", "play", "defeat")
+		api.sound("gate.whomp", feet, { volume = 0.6, pitch = 0.6 })
+	end)
+	for i = 0, 3 do
+		P:at(0.3 + i * 0.52 + i * i * 0.05, function()
+			api.sound("heart", feet, { volume = 1 - i * 0.2, pitch = 0.94 - i * 0.06 })
+		end)
+	end
+	P:at(START, function()
+		api.sound("void.suck", feet + UP * 6, { volume = 0.7, pitch = 0.55 })
 	end)
 	-- the dark comes in from all sides: walls of it, never quite even
 	local over = K.room(feet + UP * 3, UP, 30)
@@ -300,7 +313,6 @@ function GateScenes.failed(P: any, S: any, d: any, api: any): boolean
 	K.over(0, 0.7, function(k)
 		cold.Brightness = 2.4 * k
 	end)
-	local START, SHUT = 1.05, 2.6
 	K.over(START, SHUT, function(k)
 		local e = k * k * (3 - 2 * k)
 		for _, q in dark do
@@ -431,6 +443,8 @@ function GateScenes.closes(P: any, S: any, d: any, api: any): boolean
 	end
 	P:at(0, function()
 		api.sound("gate.red", base + UP * 8, { rank = d.rank })
+		-- (stone running down in its grooves, all the way: client/SceneSfx has the weight at the bottom)
+		api.sound("earth.scrape", base + UP * 9, { volume = 1, pitch = 0.6 })
 		api.call("CombatFx", "shake", 0.3)
 	end)
 
@@ -464,6 +478,19 @@ function GateScenes.closes(P: any, S: any, d: any, api: any): boolean
 		end
 		glow.Brightness = 3.4 * k
 	end)
+	P.hit, P.rise = DOWN, { sound = "gate.down", volume = 0.5, pitch = 0.9 }
+	P:at(DOWN + 0.03, function()
+		api.sound("boss.crash", base + UP * 2, { volume = 0.9, pitch = 0.75 })
+		api.sound("ab.debris", base + inward * 3, { volume = 0.4 })
+	end)
+	P:at(DOWN + 0.3, function() -- (the signs in it wake)
+		api.sound("bell.chime", base + UP * 7, { volume = 0.6, pitch = 0.5 })
+	end)
+	for i = 0, 2 do -- (and the lights down the room, a pair at a time)
+		P:at(DOWN + 1.05 + i * 0.3, function()
+			api.sound("ab.zap", base + inward * (14 + i * 10) + UP * 6, { volume = 0.35, pitch = 0.6 - i * 0.05 })
+		end)
+	end
 	P:at(DOWN + 0.12, function()
 		api.card({ style = "slam", rank = d.rank, color = COLD, kicker = "DOUBLE DUNGEON", title = d.title or "THE DOOR CLOSES", sub = "There is no way back. Follow the rules.", hold = 1.6 })
 	end)

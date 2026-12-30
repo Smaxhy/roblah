@@ -999,7 +999,7 @@ function BirthSteps.new(ctx, hooks)
 			heading(options, "Your talent", 1) -- (once spun, the card says it itself)
 		end
 		if st.spun then
-			local card = Talent.card(ctx, options, 2)
+			local card = Talent.card(ctx, options, 2, true)
 			say(options, "Your class makes matching talents more likely when you reroll.", 3)
 			BirthNotes.talents(ctx, options, { order = 4 })
 			return card

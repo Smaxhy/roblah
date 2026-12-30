@@ -12,6 +12,9 @@
 	  a C-rank, or anybody weaker         never
 	  whoever stands still                down in the first minute
 	  Extreme                             harder than that
+	Measured (won of 8, minutes, falls each): good S 7, 6.5, 0.1; on Extreme 4, 8.2, 0.5; Monarch 8, 3.8, 0; four good A 8,
+	4.7, 0; eight good S with so-so hands 8, 5.7, 7.5; typical S, B and C alone 0; four typical A 1, 20.6, 7.8; one mark in
+	five missed: down after 3.2 minutes; standing still: after 0.3.
 ]]
 local process = require("@lune/process")
 local Rig = require("./scaling_rig")
@@ -444,6 +447,13 @@ local function fight(team: { any }, hand: any, seed: number, o: any?): any
 	local nextLook = {}
 	while clock < t0 + 60 * 30 do
 		clock += dt
+		-- (whoever he put out is let back in once, if somebody still stands: IslandWild)
+		for _, p in crew do
+			if p.hp <= 0 and p.down and not p.again and clock - p.down >= T.back.after and clock >= film and #up() > 0 then
+				p.again, p.hp, p.safe = true, T.back.health, clock + 4
+				p.root = { Position = V3.new(0, Rules.HEX.shore + 3, -74) }
+			end
+		end
 		for i = #later, 1, -1 do
 			local q = later[i]
 			if clock >= q.at then
@@ -659,6 +669,7 @@ check(good.won >= N * 0.4 and good.minutes >= 6 and good.minutes <= 8, "a good S
 check(good.falls > 0, "and doesn't always live to see it", good.falls)
 check(monarch.won >= N * 0.7 and monarch.minutes >= 3 and monarch.minutes <= 4.2, "a Monarch three to four", string.format("%d of %d, %.1f", monarch.won, N, monarch.minutes))
 check(four.won >= N * 0.4, "four A-ranks who play the breath right can", four.won)
+check(eight.won >= N * 0.4, "eight friends in good gear can, whoever he puts out is let back in once", eight.won)
 check(usual.won <= N * 0.25, "a typical S-rank alone hardly ever", usual.won)
 check(b1.won <= N * 0.25, "a B-rank alone hardly ever", b1.won)
 check(c1.won == 0, "nobody below B alone", c1.won)
