@@ -292,5 +292,6 @@ function MonsterSolids.lay(model: Model, d: any, way: string, o: any?): { any }
 end
 
 table.insert(MonsterSolids.PACKS, "SteppeSolids") -- (the Hollow Steppe's: tools/blender/mk_steppe.py)
+table.insert(MonsterSolids.PACKS, "GotAwaySolids") -- (the ones that got away: tools/blender/mk_gotaway.py)
 
 return MonsterSolids

@@ -202,6 +202,15 @@ for _, part in { "BUFFS", "TRAIT_OF" } do
 	end
 end
 
+-- (and the twelve that are left of the one that got away: Hunter/GotAwayItems)
+local GotAway = require(script.Parent:WaitForChild("GotAwayItems")) :: any
+for _, row in GotAway.LIST do
+	table.insert(G.LIST, row)
+end
+for id, row in GotAway.BUFFS do
+	G.BUFFS[id] = row
+end
+
 for _, w in G.LIST do
 	w.gate = true
 end

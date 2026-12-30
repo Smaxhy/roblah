@@ -44,13 +44,13 @@ Friends.LOOKS = {
 	picnic = { skin = "fair", hair = 13477818, hairDye = "silver", eyeShape = "gentle", mouth = "smile", top = "cardigan", topColor = "gold", bottom = "slacks", bottomColor = "slate", shoes = "loafers", trim = "cream", extra = "round_glasses" },
 	trainee = { skin = "tan", hair = 63690008, hairDye = "chestnut", eyeShape = "round", mouth = "smile", top = "assoc_field", topColor = "navy", bottom = "cargo", bottomColor = "charcoal", shoes = "hightops", trim = "sky", extra = "cap" },
 }
-local function person(m: Instance, at: CFrame, who: string, seat: number, lean: number)
+local function person(m: Instance, at: CFrame, who: any, seat: number, lean: number)
 	local ok, err = pcall(function()
 		local Hunter = (game:GetService("ReplicatedStorage"):WaitForChild("LifeSim") :: any):WaitForChild("Hunter")
 		local Looks = require(Hunter:WaitForChild("Looks")) :: any
 		local R6Rig = require(Hunter:WaitForChild("R6Rig")) :: any
 		local GarbFar = require(Hunter:WaitForChild("GarbFar")) :: any
-		local rig = R6Rig.build(Looks.clean((Friends :: any).LOOKS[who]), { name = "Person", npc = true, civilian = true, weapon = false })
+		local rig = R6Rig.build(Looks.clean(if type(who) == "table" then who else (Friends :: any).LOOKS[who]), { name = "Person", npc = true, civilian = true, weapon = false })
 		rig.Name = "Person"
 		local root = rig:FindFirstChild("HumanoidRootPart") :: BasePart
 		local set = at * CFrame.new(0, seat + 1.5, 0) * root.CFrame:Inverse()
@@ -94,6 +94,7 @@ local function person(m: Instance, at: CFrame, who: string, seat: number, lean: 
 		warn("[DungeonFriends] " .. tostring(err))
 	end
 end
+Friends.person = person -- (who: one of LOOKS, or a look of its own: GotAwaySigns)
 local BUILD: any = {
 	picnic = function(m: Instance, at: CFrame)
 		part(m, "Blanket", V3(9, 0.15, 8), at * CFrame.new(0, 0.1, 0), rgb(206, 74, 70), M.Fabric)
