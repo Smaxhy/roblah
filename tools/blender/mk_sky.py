@@ -16,6 +16,8 @@ import hashlib
 import os
 import sys
 
+import numpy as np
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 SRC = os.path.join(HERE, "sources", "sky")
@@ -41,6 +43,76 @@ def path(i):
     return os.path.join(SRC, KINDS[i][0] + ".glb")
 
 
+# where a rider of ours sits on the Longwake, in studs as it is ridden: how high the seat is, how far before and behind
+# the middle it goes, half its width. The pack's saddle is as wide as a table: our Hunters' legs are straight, so they
+# would go right through it. It keeps its front, its back and its sides, and gets a narrow seat they can sit astride
+SEAT = dict(k=0.7, y=7.86, z=1.3, w=0.42, step=0.8, slope=0.70)
+
+
+def seat(out):
+    s = SEAT
+    k = s["k"]
+    body, own = out["Body"], out.pop("Saddle")
+
+    # (small faces where it is cut down, so that it follows the legs)
+    def split(v, f, c, most, times):
+        for _ in range(times):
+            pts = [tuple(q) for q in v]
+            ids, nf, nc = {tuple(np.round(q, 4)): i for i, q in enumerate(pts)}, [], []
+
+            def mid(a, b):
+                q = (np.array(pts[a]) + np.array(pts[b])) / 2
+                key = tuple(np.round(q, 4))
+                if key not in ids:
+                    ids[key] = len(pts)
+                    pts.append(tuple(q))
+                return ids[key]
+            for t, col in zip(f, c):
+                q = np.array([pts[i] for i in t])
+                edge = max(np.linalg.norm(q[0] - q[1]), np.linalg.norm(q[1] - q[2]), np.linalg.norm(q[2] - q[0]))
+                lo, hi = q.min(0), q.max(0)
+                if edge > most and lo[2] < s["z"] and hi[2] > -s["z"] and hi[1] > 5.6 and min(abs(lo[0]), abs(hi[0])) < 2.6:
+                    a, b, e = t
+                    ab, be, ea = mid(a, b), mid(b, e), mid(e, a)
+                    nf += [(a, ab, ea), (ab, b, be), (ea, be, e), (ab, be, ea)]
+                    nc += [col] * 4
+                else:
+                    nf.append(tuple(t))
+                    nc.append(col)
+            v, f, c = np.array(pts), nf, nc
+        return v, f, c
+
+    def cut(w):
+        w = w.copy()
+        x, z = np.abs(w[:, 0]), np.abs(w[:, 2])
+        top = s["y"] - s["step"] - np.maximum(0, x - s["w"]) * s["slope"]
+        top = top + np.maximum(0, z - s["z"]) * 4
+        w[:, 1] = np.minimum(w[:, 1], top)
+        return w
+    v, f, c = split(own["v"].astype(float) * k, own["f"], list(own["s"]), 1.2, 2)
+    v = cut(v)
+    b, body["f"], body["s"] = split(body["v"].astype(float) * k, body["f"], list(body["s"]), 1.3, 1)
+    near = (np.abs(b[:, 2]) < s["z"] + 0.6) & (np.abs(b[:, 0]) < 3) & (b[:, 1] > 5)
+    b[near] = cut(b[near]) - (0, 0.04, 0)
+    # the seat itself, a rounded ridge
+    h, z, y = s["w"], s["z"] + 0.12, s["y"]
+    ring = [(-h - 0.05, y - 1.1), (-h, y - 0.16), (-h + 0.14, y), (h - 0.14, y), (h, y - 0.16), (h + 0.05, y - 1.1)]
+    pad = [(q[0], q[1], e) for e in (-z, z) for q in ring]
+    pf = [(i, i + 1, i + 7) for i in range(5)] + [(i, i + 7, i + 6) for i in range(5)]
+    pf += [(0, i + 1, i) for i in range(1, 5)] + [(6, 6 + i, 7 + i) for i in range(1, 5)]
+    mid = (0, y - 1, 0)
+    P = np.array(pad)
+    flat = []
+    for t in pf:
+        n = np.cross(P[t[1]] - P[t[0]], P[t[2]] - P[t[0]])
+        flat.append(t if np.dot(n, P[list(t)].mean(0) - mid) > 0 else (t[0], t[2], t[1]))
+    ink = next((q for q in c if q == "ink"), c[0])
+    n0, n1 = len(b), len(b) + len(v)
+    body["v"] = np.concatenate([b, v, P]) / k
+    body["f"] = np.array([tuple(t) for t in body["f"]] + [tuple(int(i) + n0 for i in t) for t in f] + [tuple(int(i) + n1 for i in t) for t in flat])
+    body["s"] = list(body["s"]) + c + [ink] * len(flat)
+
+
 def painted():
     """these files keep a material's color in the corners (COLOR_0), one for each material: put back where it is looked for"""
     import glb_pack
@@ -64,6 +136,8 @@ def painted():
         out, names = parts(p)
         if os.path.basename(p)[:-4] in ("longwake", "driftsaber"):
             out = {WALKS.get(n, n): dict(q, parent=WALKS.get(q["parent"], q["parent"])) for n, q in out.items()}
+            if "longwake" in p:
+                seat(out)
         return out, names
 
     glb_pack.load, glb_pack.parts, glb_pack.painted = load, named, True

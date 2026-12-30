@@ -80,7 +80,7 @@ Rides.SEAT = {
 	mount_hart = { kind = "hooves", y = 0, z = 0.17, lift = 4.48, legs = { 16, 50 }, arms = { 40, -6 }, bow = 5, stride = 9 },
 	mount_dawnhart = { kind = "hooves", y = 0, z = 0.19, lift = 5.53, legs = { 16, 50 }, arms = { 40, -6 }, bow = 5, stride = 10 },
 	-- (the Shattered Sky's: Hunter/SkyPack)
-	mount_longwake = { kind = "hooves", y = 0, z = 0.1, lift = 5.75, legs = { 10, 56 }, arms = { 40, -6 }, bow = 8, stride = 11 },
+	mount_longwake = { kind = "hooves", y = 0, z = 0.1, lift = 6.05, legs = { 10, 56 }, arms = { 40, -6 }, bow = 8, stride = 11 },
 	mount_ram = { kind = "hooves", y = 0, z = 0.17, lift = 4.57, legs = { 16, 50 }, arms = { 40, -6 }, bow = 5, stride = 8.5, heavy = 0.6 },
 }
 

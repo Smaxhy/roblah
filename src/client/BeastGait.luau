@@ -80,6 +80,11 @@ function Gait.of(design: any, groups: any?, tail: string?): any
 		return at[n]
 	end)
 	sk.tail, sk.tailKind = if #names > 0 then names else nil, tail or (if #names > 1 then "cat" else "stub")
+	-- (a hare's hind foot is as long as its leg: it comes down flat, and its strides are longer)
+	for _, l in sk.legs do
+		l.flat = math.clamp(1.6 / l.toe, 0.12, 1)
+	end
+	sk.far = if at.HockR2 then 1 else 1.22
 	sk.L = at.LegR1.Y - at.PawR1.Y -- (how long its legs are: every size below is a share of it)
 	return sk
 end
@@ -148,7 +153,7 @@ function Gait.step(sk: any, st: any, dt: number, input: any, set: (string, CFram
 
 	-- how long each foot stays down, how far it goes meanwhile, and so how many strides a second
 	local D = 0.64 * wa + 0.45 * tr + (0.27 - 0.05 * smooth(26, 50, pace)) * g
-	local S = L * (0.60 * wa + 0.84 * tr + (1.10 + 0.22 * smooth(26, 50, pace)) * g)
+	local S = L * (0.60 * wa + 0.84 * tr + (1.10 + 0.22 * smooth(26, 50, pace)) * g) * (sk.far or 1)
 	local rate = min(speed * D / S, 2.75)
 	local was = st.cycle
 	st.cycle = (st.cycle + rate * dt) % 1
@@ -183,6 +188,9 @@ function Gait.step(sk: any, st: any, dt: number, input: any, set: (string, CFram
 	y -= st.give * 0.17 * L
 	-- the back: gathered under it, then opened out
 	local back = bound * 0.27 * cos(c - 0.93 * TAU) + st.brake * w * 0.16 + st.dig * w * 0.05 - st.air * max(0, climb) * 0.16 + st.air * max(0, -climb) * 0.12
+	if not sk.at.Rear then
+		back = 0 -- (all of its trunk is one piece: its hind legs hang on that)
+	end
 	local sway = (wa * live * 0.045 + tr * live * 0.02) * sin(c) - clamp(turn * 0.045, -0.12, 0.12) * w
 	local lean = st.lean
 	-- (all of it leans, about the ground under its middle)
@@ -263,6 +271,7 @@ function Gait.step(sk: any, st: any, dt: number, input: any, set: (string, CFram
 			py, pz = ry + a * cb - b * sb, rz + a * sb + b * cb
 			tilt = pitch + back
 		end
+		paw *= l.flat or 1
 		-- (tipped onto its toes, or its heel, the ankle comes up by as much: the paw stays out of the ground)
 		local a, b = cos(paw), sin(paw)
 		local tip = max(0, l.sole * a - l.toe * b, l.sole * a + l.heel * b) - l.sole
