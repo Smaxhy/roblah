@@ -1647,6 +1647,9 @@ Studio then can't open the game at all. Packed shapes are where they turn up. Wr
   (`HighCity.LEVEL`). `plan.tall` is how high the home is, `plan.open` puts a park by the river where the first row of
   towers stands, `plan.seed` shuffles the rest. Its Neon is held in by `HighCity` itself (marked `NeonToned`, so
   `client/LightGuard` leaves it alone). Pictures: `lune run tools/ingame/home_shots OUT 5 all 13,18,21`; `tests/high_view_check`.
+- An owned house or business on its lot: the server's block is unseen, so what each client draws there upright (walls, the
+  door) is solid for the camera (`PlaceLook.hold`), or Roblox's camera stands inside the house. Coming out of a door the
+  camera is turned once along the street (`client/PlaceSets.lookOut`). `HOUR=17 OUT=1 lune run tools/ingame/play penthouse DIR` films it.
 
 ### The dungeons' rooms
 - `DungeonSpaces.luau`: what breaks a hall up: walls and arches across it, side bays, a lower roof, fallen
