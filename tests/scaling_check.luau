@@ -3,6 +3,8 @@
 	Power; docs/BALANCE.md has the tables and what they were before).
 		lune run tests/scaling_check             the check
 		lune run tests/scaling_check table       and print the whole table (for docs/BALANCE.md)
+		lune run tests/scaling_check normal      stops after a normal player's bosses, every rank
+		lune run tests/scaling_check early       those at E, D and C alone, and nothing before them
 	It is long (every class is dressed and struck with at every rank). In parts, side by side:
 		for k in 1 2 3; do lune run tests/scaling_check part=$k/3 save=DIR & done; wait
 		lune run tests/scaling_check from=DIR        (the check itself, on what the parts measured)
@@ -24,6 +26,8 @@ local process = require("@lune/process")
 local Rig = require("./scaling_rig")
 local wantTable = process.args[1] == "table"
 local wantExtreme = process.args[1] == "extreme"
+local EARLY = process.args[1] == "early" -- (a normal player at E, D and C only: for whoever changes what those pay or ask)
+local LAST = if EARLY then 3 else 6
 local fs, serde = require("@lune/fs"), require("@lune/serde")
 local PART, PARTS, SAVE, FROM = nil, nil, nil, nil
 for _, a in process.args do
@@ -292,15 +296,17 @@ end
 local rows: any = {}
 for _, class in Rig.CLASSES do
 	rows[class] = {}
-	for r = 1, 6 do
-		local e: any = { typical = measure(class, r, "typical", 0), best = measure(class, r, "best", 0) }
-		if r >= 4 then
+	for r = 1, if EARLY then LAST + 1 else 6 do
+		local e: any = { typical = measure(class, r, "typical", 0), best = if EARLY then nil else measure(class, r, "best", 0) }
+		if r >= 4 and not EARLY then
 			e.up = measure(class, r, "best", ({ [4] = 1, [5] = 2, [6] = 3 })[r])
 		end
 		rows[class][r] = e
 	end
 end
 local topA, topS, topBlowA, castA, castRisen = 0, 0, 0, 0, 0
+local levels = {}
+if not EARLY then
 for _, m in measured do
 	if m.rank == 5 then
 		topA = math.max(topA, m.Gtop, m.Rtop, m.Qtop, m.Etop)
@@ -386,7 +392,6 @@ do
 end
 
 -- Hunter Level, 1 to 1,000, on the same Hunter in the same gear: always worth having, never a runaway
-local levels = {}
 do
 	local first, last, ok = nil, 0, true
 	for _, lv in { 1, 50, 100, 200, 400, 700, 1000 } do
@@ -431,6 +436,8 @@ do
 		 string.format("an elite: %.1f to %.1f blows (fewer with moves)", elo, ehi))
 	check(blo <= lo / 3, string.format("and a perfect build feels it: %.1f blows, no monster made stronger for them", blo))
 end
+
+end -- (not EARLY)
 
 -- a heavy blow, woven in at its best, against light ones alone: every family, no haste
 do
@@ -1106,7 +1113,7 @@ do
 	for _, id in { "easy", "normal", "crisis" } do
 		local w = WANT[id]
 		local fast, slow, least, most, bits, lead = 999, 0, 1, 0, {}, 1
-		for r = 1, 6 do
+		for r = 1, LAST do
 			local cells, won, time = {}, 0, 0
 			for _, class in Rig.CLASSES do
 				local rate, secs = many({ rows[class][r].typical }, r, onDifficulty(id, r, { hands = NORMAL }))
@@ -1129,7 +1136,7 @@ do
 		check(least >= w[3] - 0.06 and (id ~= "crisis" or least <= 0.85), string.format("still standing %.0f%% to %.0f%% of the time, by rank (%.0f%% wanted)", least * 100, most * 100, w[3] * 100))
 		check(lead >= 0.97, string.format("and a rank over the Gate it is won every time (%.0f%% at the hardest)", lead * 100))
 	end
-	if process.args[1] == "normal" then
+	if process.args[1] == "normal" or EARLY then
 		process.exit(if env.fails() > 0 then 1 else 0)
 	end
 end
