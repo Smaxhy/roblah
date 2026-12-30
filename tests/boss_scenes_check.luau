@@ -778,6 +778,11 @@ local function beat(name, who, over, prepare, fallen)
 			up = up or Cine.ui().card ~= nil
 		end
 	end
+	-- (it stood there again for a quarter of a second, whole, under GATE CLEARED: client/MonsterAnim keeps it out of
+	-- sight from the moment its scene lets it go)
+	if fallen then
+		check(boss.model:GetAttribute("Fallen") == true and env.load("BossDance").leaving(boss.model), name .. ": what fell is let go of as the film ends, and stays gone")
+	end
 	local home = cam.CFrame
 	check(L <= d.hold + 0.05 and up and wild == 0 and still, string.format("%s: %.1f s inside the %.1f held, its words up, the camera in the room, you not moved", name, L, d.hold), string.format("%s %s %d %s", tostring(L), tostring(up), wild, tostring(still)))
 	check(eye and (eye.Position - home.Position).Magnitude < 1.5 and eye.LookVector:Dot(home.LookVector) > 0.995, name .. ": it ends where your camera is", eye and (eye.Position - home.Position).Magnitude)

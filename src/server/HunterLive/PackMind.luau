@@ -257,7 +257,7 @@ end
 local function crown(g: any, ctx: any)
 	local L, n = leaderOf(g)
 	g.leader = L
-	if not L or g.crowned or n < Pack.LEAD.from or L.mid or L.elite or not ordinary(L) then
+	if not L or g.crowned or g.simple or n < Pack.LEAD.from or L.mid or L.elite or not ordinary(L) then
 		return
 	end
 	g.crowned, g.mates = true, n - 1

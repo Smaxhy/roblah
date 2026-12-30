@@ -41,7 +41,8 @@ function KillRun.install(X: any): any
 		end
 		if step > 0 then
 			X.rush(player, T.STEPS[step][2], T.GAP)
-			if run.told < 1 then
+			-- (in a life's first Gate the feet say it themselves: one new thing at a time, DungeonFirst.FROM)
+			if run.told < 1 and inst.fresh ~= 1 then
 				run.told = 1
 				X.say(player, string.format("%d in a row! You run faster while it lasts.", run.n))
 			end
@@ -50,7 +51,9 @@ function KillRun.install(X: any): any
 		if run.n >= T.PAY and not run.paid then
 			run.paid = true
 			X.crystal(inst, player, m)
-			X.say(player, string.format("%d in a row! A crystal for it.", run.n))
+			if inst.fresh ~= 1 then
+				X.say(player, string.format("%d in a row! A crystal for it.", run.n))
+			end
 		end
 	end
 	function H.step(inst: any, now: number)

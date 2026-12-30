@@ -119,7 +119,7 @@ function Actions.build(cat: any, env: any): any
 	-- ── New: what came lately and shows itself only now and then ──
 	if hunter then
 		add({ id = "newMove", g = "new", n = "A Gate opens a move", s = "Puts them back to a new Hunter's level first: then the first hall gives it.", w = "slot move power guard ultimate first gate early lesson stone new", me = true, p = { op = "moveGate" }, shut = true, city = true, chips = {
-			{ "Move (E)", { slot = "E" }, "The Gate that opens the Move" }, { "Power (R)", { slot = "R" }, "The Gate that opens the Power" }, { "Guard (T)", { slot = "T" }, "The Gate that opens the Guard" }, { "Ultimate (G)", { slot = "G" }, "The Gate that opens the Ultimate" },
+			{ "Move (E)", { slot = "E" }, "A life's first Gate: the Move, the pup, and a boss that stumbles" }, { "Power (R)", { slot = "R" }, "The Gate that opens the Power" }, { "Guard (T)", { slot = "T" }, "The Gate that opens the Guard" }, { "Ultimate (G)", { slot = "G" }, "The Gate that opens the Ultimate" },
 		} })
 		add({ id = "newWays", g = "new", n = "The ways on", s = "What the two doors of a cleared Gate lead to. Straight into one of each kind.", w = "next gate doors choose vein band elites rival race trapped map clock break quiet sleeper hunt captives hoard pup champion stones feud new", me = true, p = { op = "wayGate" }, shut = true, city = true, chips = {
 			{ "The two doors", { doors = true }, "A cleared Gate, and its two doors" },

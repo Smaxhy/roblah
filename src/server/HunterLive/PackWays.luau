@@ -375,7 +375,7 @@ return function(Pack: any)
 			Pack.act(m, "start") -- (up again)
 			return nil
 		end
-		if m.feigned or m.lead or m.elite or m.summoned or m.hum.Health > m.hum.MaxHealth * FEIGN.at or m.shakenUntil then
+		if m.feigned or (m.formation and m.formation.simple) or m.lead or m.elite or m.summoned or m.hum.Health > m.hum.MaxHealth * FEIGN.at or m.shakenUntil then
 			return nil
 		end
 		m.feigned = true
@@ -552,6 +552,10 @@ return function(Pack: any)
 		end
 		if g.boss then
 			g.hornDone = "a boss's" -- (it has calls of its own)
+			return nil
+		end
+		if g.simple then
+			g.hornDone = "a new Hunter's" -- (one new thing at a time: DungeonFirst.FROM)
 			return nil
 		end
 		-- (half of them are down, and two or more are left)

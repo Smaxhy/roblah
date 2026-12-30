@@ -1622,25 +1622,13 @@ function App.start()
 
 	-- (BitLeveling) what a life just unlocked for your character: a short moment (Hunter/Unlocks)
 	local function unlockedMoment(u: any)
-		local RANKS = { "E", "D", "C", "B", "A", "S" }
-		-- (several at once: a number and the best one, not a paragraph)
-		local sets = u.sets or {}
-		if #sets > 1 then
-			local best = sets[1]
-			for _, st in sets do
-				best = if (tonumber(st.rank) or 0) > (tonumber(best.rank) or 0) then st else best
-			end
-			Notices.gain({ text = string.format("%d new outfit sets, up to %s-rank: %s (Wardrobe)", #sets, RANKS[best.rank] or "?", tostring(best.name)) })
-			return
+		local new = 0
+		for _, st in u.sets or {} do
+			new += math.max(1, tonumber(st.count) or 1)
 		end
-		for _, st in sets do
-			local more = (tonumber(st.count) or 1) - 1
-			Notices.gain({ text = (RANKS[st.rank] or "") .. "-rank set: " .. st.name .. (if more > 0 then " and " .. more .. " more" else "") .. " (Wardrobe)" })
-		end
-		local n = #(u.pieces or {})
-		if n > 0 and #(u.sets or {}) == 0 then
-			local first = u.pieces[1].name
-			Notices.gain({ text = first .. (if n > 1 then " and " .. (n - 1) .. " more" else "") .. " (Wardrobe)" })
+		local pieces = #(u.pieces or {})
+		if new + pieces > 0 then
+			Notices.gain({ outfits = new, pieces = pieces })
 		end
 	end
 

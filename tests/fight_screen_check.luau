@@ -91,6 +91,17 @@ local function body()
 		local bottom = s.Position.Y.Scale * hud.h + s.Position.Y.Offset
 		check(s.AnchorPoint == V2(0, 1) and s.Position.X.Offset + s.Size.X.Offset <= hud.w - 66, name .. "a spoken line stays clear of the count of hits", s.Position.X.Offset + s.Size.X.Offset)
 		check(bottom <= math.max(hud.h * 0.42, hud.party.Position.Y.Offset + 70 + 100) and bottom - 60 >= hud.party.Position.Y.Offset + 40, name .. "over your Hunter's head, under your party", bottom)
+		-- (under a boss's bar, its move and a party it stands so low that the string of blows is beside it)
+		local was = hud.party.Position
+		hud:setNote("Next move: bonus", 4)
+		hud.party.Position = R.UDim2.fromOffset(was.X.Offset, math.floor(hud.h * 0.36))
+		for _ = 1, 3 do
+			hud:placeSaid()
+			wait(0.05)
+		end
+		check(s.Position.X.Offset + s.Size.X.Offset <= hud.w - 150, name .. "a line said lower down ends before the string of blows and the bonus's words", s.Position.X.Offset + s.Size.X.Offset)
+		hud.party.Position = was
+		hud:setNote(nil)
 		hud:hush()
 		hud:say({ who = "This Gate", line = "Rich veins: Monsters drop mana crystals far more often. And a good deal more is said here than anybody reads.", tone = "info" })
 		for _ = 1, 10 do
@@ -544,7 +555,8 @@ local function body()
 		side = screen.Strings:FindFirstChild("Side")
 		check(math.abs(side.Position.Y.Scale * (sc[2] + 58) + side.Position.Y.Offset - 58 - before) < 2, name .. "under the top bar too", side.Position.Y.Offset .. ", was " .. before)
 
-		-- a line somebody says
+		-- a line somebody says (with no results over it: behind those nothing is said, see below)
+		hud:closeSummary()
 		hud:say({ who = "", line = "The Gate is cleared. The boss's chest is yours. EXIT takes you out.", tone = "good" })
 		filming = true
 		hud:step(0.1)
@@ -786,6 +798,18 @@ local function body()
 				check(hid and (hud.spoken ~= nil) == early, if early then "a line a scene cut off is said after it" else "one that was read by then doesn't come back", now())
 			end
 			hud.scene = isScene
+			-- (the results are up: nothing is said behind their plate)
+			hud:hush()
+			hud:say({ who = "", line = "The Gate is cleared. EXIT takes you out.", tone = "good" })
+			hud:summary({ id = "said", state = "won", title = "E-rank Gate", rank = 1 })
+			local behind = hud.spoken ~= nil
+			hud:say({ who = "", line = "The boss's chest is yours.", tone = "good" })
+			hud:say({ who = "Mina", line = "We did it!", tone = "party" })
+			pass(0.6)
+			behind = behind or hud.spoken ~= nil
+			hud:closeSummary()
+			pass(0.3)
+			check(not behind and string.find(now(), "We did it", 1, true) ~= nil, "no line behind the results; somebody's own words come after them", now())
 			hud:hush()
 		end
 		-- (a move that waits for its second press: its word on its own rim, clear of the buttons beside it)
@@ -830,7 +854,15 @@ local function body()
 		check(Of(D, inst, "me", hall) == nil, "a hall with something to fight: nothing")
 		hall.task = { id = "pup", moundAt = V3.new(12, 0, -90) }
 		check((Of(D, inst, "me", hall) or {}).word == "DIG HERE", "the pup's hall: the mound it smells")
-		hall.task.over = true
+		-- (the second cage stood in an empty hall, and nothing said so)
+		hall.task = { id = "captives", cages = { { at = V3.new(5, 0, -60), done = true }, { at = V3.new(30, 0, -90) } } }
+		local cage = Of(D, inst, "me", hall) or {}
+		check(cage.word == "FREE THEM" and cage.at[1] == 30, "cages: the one nobody has opened yet", cage.word)
+		hall.task = { id = "hoard", taken = 1, to = V3.new(0, 0, -110), piles = { { at = V3.new(5, 0, -60), taken = true }, { at = V3.new(9, 0, -70) } } }
+		check(Of(D, inst, "me", hall) == nil, "a pile taken: more, or the door? theirs to pick")
+		hall.task.taken = 2
+		check((Of(D, inst, "me", hall) or {}).word == "GET OUT", "all of it taken: the door")
+		hall.task = { id = "pup", moundAt = V3.new(12, 0, -90), over = true }
 		check(Of(D, inst, "me", hall) == nil, "dug up: nothing")
 		inst.done, inst.state = true, "won"
 		inst.exitGate = { Position = V3.new(0, 6, -120) }
@@ -860,6 +892,50 @@ local function body()
 		check(W.st.folder ~= nil and not W.st.board.Enabled, "the last foes are far: only the way to them")
 		go(1, { on = false, foe = V3.new(60, 3, 0) })
 		check(W.st.folder == nil, "a scene, or down: gone")
+		-- a desk or a banner you can walk through was the whole picture: seen through while it stands in between (ClearView)
+		local Clear = h.require(h.clientRoot.ClearView)
+		local ws = h.service("Workspace")
+		local function add(class: string, name: string, under: any): any
+			local x = h.wrap(R.Instance.new(class))
+			x.Name = name
+			x.Parent = under
+			return x
+		end
+		local hall1 = add("Model", "Hall", add("Model", "Dungeon_test", add("Folder", "Dungeons", ws)))
+		hall1:SetAttribute("Kind", "halls")
+		local function thing(name: string, size: any, at: any, solid: boolean?): any
+			local p = add("Part", name, hall1)
+			p.Size, p.CFrame, p.CanCollide, p.LocalTransparencyModifier = size, R.CFrame.new(at), solid == true, 0
+			return p
+		end
+		local board = thing("Board", V3.new(8, 6, 0.3), V3.new(0, 5, 8))
+		local beside, behind = thing("Crane", V3.new(3, 3, 3), V3.new(9, 4, 8)), thing("Stand", V3.new(3, 3, 3), V3.new(0, 3, -8))
+		local pillar, rug = thing("Pillar", V3.new(3, 12, 3), V3.new(0, 6, 9), true), thing("Rug", V3.new(20, 0.1, 20), V3.new(0, 0.05, 6))
+		local cage = thing("GoalCage", V3.new(6, 0.5, 6), V3.new(0, 6.4, 10))
+		cage.Parent = hall1.Parent -- (a goal's own things stand beside the halls, not in them)
+		local lens = ws.CurrentCamera
+		local was = lens.CFrame
+		local function look(from: any, to: any): any
+			local back = (from - to).Unit
+			local right = V3.new(0, 1, 0):Cross(back).Unit
+			return R.CFrame.fromMatrix(from, right, back:Cross(right), back)
+		end
+		lens.CFrame = look(V3.new(0, 7, 14), V3.new(0, 4.4, 0))
+		for _ = 1, 10 do
+			Clear.step(0.05, { on = true, to = { V3.new(0, 4.4, 0) } })
+		end
+		check(board.LocalTransparencyModifier > 0.8, "a board between the camera and you is seen through", tostring(board.LocalTransparencyModifier))
+		check(cage.LocalTransparencyModifier > 0.8, "and the roof of a captive's cage")
+		check(beside.LocalTransparencyModifier == 0 and behind.LocalTransparencyModifier == 0 and pillar.LocalTransparencyModifier == 0 and rug.LocalTransparencyModifier == 0,
+			"what stands beside or behind you, a pillar and the floor are as they were")
+		lens.CFrame = look(V3.new(14, 7, 0), V3.new(0, 4.4, 0))
+		for _ = 1, 14 do
+			Clear.step(0.05, { on = true, to = { V3.new(0, 4.4, 0) } })
+		end
+		check(board.LocalTransparencyModifier == 0, "and whole again once you see past it", tostring(board.LocalTransparencyModifier))
+		lens.CFrame = was
+		Clear.step(0.05, { on = false, to = {} })
+		hall1.Parent.Parent:Destroy()
 		-- the first fight's lesson: three things, each ticked off by doing it
 		local Tips = h.require(h.clientRoot.UI.FirstTips)
 		local pg = h.service("Players").LocalPlayer:WaitForChild("PlayerGui")
@@ -877,6 +953,7 @@ local function body()
 		end
 		wait(0.1)
 		local uses, fight, saved = {}, true, {}
+		local said, taken, red = false, false, false
 		Tips.stop()
 		Tips.start({ seen = {}, seenAt = function()
 			return true
@@ -889,7 +966,7 @@ local function body()
 		end, key = function(what: string)
 			return if what == "dash" then "SHIFT" else "K"
 		end, facts = function()
-			return { city = true, gate = true, fight = fight, uses = uses, life = { age = 12, licensed = true } }
+			return { city = true, gate = true, fight = fight, said = said, taken = taken, red = red, uses = uses, life = { age = 12, licensed = true } }
 		end })
 		local function line(): string
 			wait(0.6)
@@ -898,12 +975,32 @@ local function body()
 		end
 		check(string.find(line(), "1/3  Left click", 1, true) ~= nil, "first: hit it", line())
 		check(Tips.lessonTop() ~= nil, "and it says where it stands, so spoken lines stay off it")
+		said = true
+		wait(0.4)
+		local tip = find("Tip")
+		check(tip ~= nil and not tip.Visible, "somebody speaks: it steps aside, one voice at a time")
+		said = false
+		wait(0.4)
+		check(tip ~= nil and tip.Visible and tip.Parent ~= nil, "and is back when they are done")
 		uses.attack = 2
 		check(string.find(line(), "2/3  Now right click", 1, true) ~= nil, "done: the next thing, at once", line())
 		fight = false
 		check(string.find(line(), "2/3", 1, true) ~= nil and not saved.tipFight, "between two waves it stays", line())
 		uses.heavy = 1
-		check(string.find(line(), "SHIFT", 1, true) ~= nil, "the dash, by the key that is on the screen", line())
+		line()
+		check(find("Tip") ~= nil and not find("Tip").Visible and Tips.lessonTop() == nil, "the dash: not a word while nothing on the floor is red")
+		red = true
+		check(string.find(line(), "SHIFT", 1, true) ~= nil and find("Tip").Visible, "a blow is marked at your feet: the dash, by the key that is on the screen", line())
+		red = false
+		check(string.find(line(), "SHIFT", 1, true) ~= nil and find("Tip").Visible, "and it stays long enough to read")
+		-- (the Gate opens a new move, DungeonLesson: that has the hall, and this goes on in the next fight)
+		taken = true
+		wait(0.6)
+		check(find("Tip") == nil and not saved.tipFight, "a new move to try has the hall to itself")
+		taken, fight = false, true
+		wait(6.5)
+		red = true
+		check(string.find(line(), "3/3", 1, true) ~= nil and find("Tip").Visible, "then it goes on where it was", line())
 		uses.dodge = 1
 		check(string.find(line(), "That's it", 1, true) ~= nil, "all three: a word of praise", line())
 		wait(3)
@@ -915,10 +1012,21 @@ local function body()
 		hud.lessonTop = function()
 			return top
 		end
-		hud:say({ who = "", line = "Empty the hall and the way on opens." })
+		hud:say({ who = "", line = "Something in here carries the key." })
 		check(hud.spoken == nil, "one thing to learn at a time")
 		hud:say({ who = "Mina", line = "Behind you!", tone = "party" })
 		check(hud.spoken ~= nil, "what somebody says is said")
+		-- ({E}: your own key; a phone's buttons have no letters, and an E there is a rank)
+		local was = CombatHud.BINDS.keys.E
+		CombatHud.BINDS.keys.E = "V"
+		local touch, input = hud.touch, hud.input
+		hud.touch, hud.input = false, "keys"
+		local keys = hud:keyed("{E} breaks their aim")
+		hud.touch, hud.input = true, "touch"
+		local thumb = hud:keyed("{E} breaks their aim")
+		hud.touch, hud.input = touch, input
+		CombatHud.BINDS.keys.E = was
+		check(keys == "V breaks their aim" and thumb == "MOVE breaks their aim", "a line names the key you chose, or the phone's button", keys .. " / " .. thumb)
 		top = nil
 		hud:hush(true)
 		check(hud.spoken ~= nil, "the hall is clear: somebody's words are said to the end")
