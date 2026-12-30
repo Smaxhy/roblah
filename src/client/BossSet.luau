@@ -1006,6 +1006,7 @@ end
 -- (a blow's broken floor and its spikes stay round its feet: at a skill's full reach they stood up
 -- between a low camera and the boss, big dark blocks and nothing else)
 function Stage:fx(name: string, ...: any): any
+	self.api.call("SceneSfx", "fx", name, ...)
 	if Pieces and self.look then
 		if name == "blow" then
 			local at, weight, o = ...
@@ -1062,6 +1063,7 @@ function Stage:roar(k: number?)
 		m:SetAttribute("Casting", "roar")
 	end)
 	self.api.call("MonsterAnim", "voice", m, "roar", { volume = k or 1.4 })
+	self.api.call("SceneSfx", "heard")
 	task.delay(1.1, function()
 		self:hush()
 	end)
@@ -1573,6 +1575,7 @@ function Stage:finish(t: number, o: any?)
 		end)
 		self:frame(name, { what = "whole", yaw = 32, up = -0.34 - lift / self.H * 0.5, fill = 0.8, off = 0.42 }, { what = "whole", up = -0.3 - lift / self.H * 0.5, fill = 0.88, off = 0.4 }, { ease = "outExpo", fov = { 52, 48 }, roll = { 3, 0 } })
 	end
+	P.hit = named
 	P:at(named, function()
 		api.card(self.info.card)
 		api.call("UiSounds", "play", "bossStart")

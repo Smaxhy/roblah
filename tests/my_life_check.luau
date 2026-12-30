@@ -491,7 +491,14 @@ Rig.run(h, function()
 	round("in your car")
 	check(me.Character:GetAttribute("Ride") ~= nil, "the car is still yours to drive", me.Character:GetAttribute("Ride"))
 	local stops = h.call("hwTravel", { list = true }).stops
-	local r = h.call("hwTravel", { to = (stops[2] or stops[1]).id })
+	-- (a real taxi: the islands' boats head the list while they sail)
+	local to = nil
+	for _, q in stops do
+		if q.id == "home" or q.id == "plaza" then
+			to = to or q.id
+		end
+	end
+	local r = h.call("hwTravel", { to = to })
 	h.wait(0.5)
 	check(r and r.ok ~= false, "a taxi", r and r.error)
 	round("at the taxi's stop")

@@ -992,6 +992,7 @@ function LastBlow.film(C: any, d: any)
 	local ticks: { any } = {}
 	local K: any = { C = C, a = a, P = P or { hue = C.hue, hot = C.hue:Lerp(WHITE, 0.6) }, way = way, side = side, heart = heart, foot = foot, start = start, near = near, H = H }
 	K.fx = function(name: string, ...)
+		C.api.call("SceneSfx", "fx", name, ...)
 		if P then
 			local ok, why = pcall(Pieces[name], P, ...)
 			if not ok then

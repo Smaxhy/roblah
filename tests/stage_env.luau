@@ -30,7 +30,13 @@ for _, cls in { "Workspace", "WorldModel" } do
 		end
 	end)
 end
-roblox.implementMethod("ParticleEmitter", "Emit", function() end)
+-- (tests/ear hears and sees through these: one method can be stood in for once only)
+local ears: any = {}
+roblox.implementMethod("ParticleEmitter", "Emit", function(e, n)
+	if ears.burst then
+		ears.burst(e, n)
+	end
+end)
 roblox.implementMethod("ParticleEmitter", "Clear", function() end)
 for _, cls in { "Part", "MeshPart", "WedgePart", "TrussPart", "CornerWedgePart" } do
 	pcall(function()
@@ -739,6 +745,7 @@ pcall(function()
 end)
 
 Stage.roblox = roblox
+Stage.ears = ears
 Stage.Loader = Loader
 Stage.CF = CF
 return Stage
