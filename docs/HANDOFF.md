@@ -2191,12 +2191,15 @@ What a player waits for, walks through or presses for nothing, and the tests tha
   in the city is as it was. Only one Gate to be had: one light at the EXIT, as before.
 - **Each move has its Gate** (30 December; the owner's players had all five moves after two Gates). Gate 1 opens E, Gate
   2 R, Gate 4 T, Gate 6 G (`Abilities.slotGate`): one line as the first hall falls, a stone one to try it on, and a hall
-  made for that move in the same Gate (`HunterLive/DungeonLesson.luau`). Or by level, for whoever lives on the life
+  made for that move in the same Gate (`HunterLive/DungeonLesson.luau`). A Gate of two halls needs both for that, so it has no goal, hoard or ride then
+  (`Lesson.busy`); a hall that found no room is owed to the next Gate (`life.gw.slotHall`, letters: "ER"). Or by level, for whoever lives on the life
   screens (`slotLevel`: 6, 10, 15, 20). What a Hunter had open stays open (`Progress.openSlot`). XP is slower at
   E, D and C (`Progression.XP`): what falls pays most of it, so levels come as you fight. An hour is about level 34, and
   levels 2 to 70 each bring something (`Milestones.GEAR`). In a Gate a monster pays by the Gate's rank at the most
   (`m.gateRank`): an A-rank name at the end of an E Gate once gave five levels. An E-rank Gate is two halls and a boss
-  (`DungeonBuilder.HALLS`), so D-rank comes at minute 15 to 16. Whoever makes a C-rank Gate shorter or longer moves all
+  (`DungeonBuilder.HALLS`), so D-rank comes at minute 15 to 16. A fork, a hub, a field, a shaft or a loop needs three or four halls
+  (`DungeonBuilder.LEAST`): none comes up by chance at E, and one asked for by name gets its halls. A carried Hunter's
+  XP is never as much as the same thing pays at their own rank (`Progression.carried`). Whoever makes a C-rank Gate shorter or longer moves all
   of this: run `play_pace_check tour 3 11 13`, put the seconds into `first_hour_check` and look again.
   A new Hunter's first two results show the grade, what they got and the two ways on, and nothing else.
 - **In a Gate**: 3 seconds before the first hall (`Dungeon.TUNING.ENTRY_WAIT`), a quarter of one as you walk
