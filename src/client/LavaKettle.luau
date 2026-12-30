@@ -5,6 +5,7 @@
 		Valves      "x y z done|x y z done|x y z done|radius"   three valves on the pillars: stand by each until its ring is full
 		HighSlabs   "13,14,15"                                  the stones that rise when he breathes out: a blue ring on each
 		Fist        "x y z"                                     his fist lies there, on a high stone: a ring round it, hit it
+		Roar        a number that goes up                       he roars: the lake leaps up round him (LavaMoments.roar)
 		Flinch      a number that goes up                       a part of his breath is over because you struck him so hard
 		Together    "x y z radius at"                           a blow for all of you: into the blue ring until the server's clock says `at`
 
@@ -19,6 +20,7 @@ local sin, cos = math.sin, math.cos
 local rgb = Color3.fromRGB
 local BLUE, DONE, STEAM = rgb(96, 176, 255), rgb(150, 232, 190), rgb(228, 234, 236) -- art: a place to stand in, one that is seen to, steam
 
+local FIRE, WHITE_HOT = rgb(255, 132, 48), rgb(255, 232, 176) -- art: the fire in him, and its heart
 local function client(name: string): any
 	local ok, m = pcall(function()
 		return require((script.Parent :: any):FindFirstChild(name))
@@ -185,6 +187,59 @@ function Kettle.step(g: any, _eye: Vector3, t: number, dt: number)
 		g.fist.grow(1)
 		g.fist.beat(0.65 + 0.35 * sin(t * 7), 0)
 	end
+	-- the fire in him: it lights his ribs from behind, brighter the more air he has in him
+	if not g.him or not g.him.root or not g.him.root.Parent then
+		g.him = nil
+		if t > (g.himAt or 0) then
+			g.himAt = t + 1
+			for m, r in (client("MonsterAnim") or { tracked = {} }).tracked or {} do
+				if m:GetAttribute("Kind") == "kk_bellows" and r.root then
+					g.him = r
+				end
+			end
+		end
+	end
+	local him = g.him
+	if him and not g.fire then
+		local Film = client("JejuFilm")
+		local before = #g.folder:GetChildren()
+		g.fire = Film and { set = Film.puff(g.kit(), FIRE, 6, "glow"), core = Film.puff(g.kit(), WHITE_HOT, 7, "glow"), own = {} } or nil
+		local all = g.folder:GetChildren()
+		for i = before + 1, #all do
+			table.insert(g.fire.own, all[i])
+		end
+	end
+	if g.fire then
+		local open = if him and not him.deathT then math.clamp(((him.ribsK or 0) - 0.12) / 0.88, 0, 1) else 0
+		local full = if him then him.fullK or 0 else 0
+		local at = if him then (him.root.CFrame * F(0, him.tall * 0.12, -him.tall * 0.24)).Position else V(0, -900, 0)
+		local beat = 0.9 + 0.1 * sin(t * 13) + 0.08 * sin(t * 3.1)
+		g.fire.set(at, 46 + 20 * full, 0.42 * open * beat * (0.55 + 0.45 * full), t * 0.1)
+		g.fire.core(at, 17 + 9 * full, 0.6 * open * beat, -t * 0.2)
+	end
+	-- he roars, and the lake answers
+	local roar = g.root:GetAttribute("Roar")
+	if roar ~= g.roarN then
+		if roar and g.roarN ~= nil or roar == 1 then
+			client("LavaMoments").roar(g)
+		end
+		g.roarN = roar
+	end
+	-- (the biggest of his blows throw the lake up round the place they hit)
+	local wave = g.root:GetAttribute("Wave")
+	if wave ~= g.splashWord then
+		g.splashWord = wave
+		local x, z, _, s = string.match(if type(wave) == "string" then wave else "", "^(%S+) (%S+) (%S+) (%S+)$")
+		if x and (tonumber(s) or 0) >= 4 then
+			local M = client("LavaMoments")
+			local c = g.origin + V(tonumber(x) or 0, 0, tonumber(z) or 0)
+			for i = 1, if g.low then 3 else 6 do
+				local a = i * 1.047 + 0.4
+				local p = c + V(cos(a) * 40, 0, sin(a) * 40)
+				M.fountain(g, V(p.X, g.origin.Y + client("LavaWorld").lakeY(), p.Z), 26, 6, 0.25)
+			end
+		end
+	end
 	local n = g.root:GetAttribute("Flinch")
 	if n ~= g.flinchN then
 		g.flinchN = n
@@ -218,6 +273,10 @@ function Kettle.step(g: any, _eye: Vector3, t: number, dt: number)
 	end
 end
 function Kettle.clear(g: any)
+	for _, p in g.fire and g.fire.own or {} do
+		p:Destroy()
+	end
+	g.fire, g.him, g.roarN, g.splashWord = nil, nil, nil, nil
 	for _, set in g.valves or {} do
 		off(set)
 	end

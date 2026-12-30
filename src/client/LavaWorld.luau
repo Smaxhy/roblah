@@ -434,6 +434,11 @@ function World.jump(k: number): number
 	return if u <= 0 or u >= 1 or far > O.far then 0 else w.s * (1 - far / O.far) * sin(u * math.pi) * (1 - 0.35 * u)
 end
 World.swellOf = swellOf
+-- how high the crater's lake is drawn now, from the sea
+function World.lakeY(): number
+	local f = g.rules.BY.kettle
+	return g.rules.level(f, World.time(), 0, -170, if g.quiet then f.idle or -1 else swellOf(f))
+end
 -- (a film on the crater's floor: the lake lies low and the stones stand as they do on a quiet day, as far as one sees.
 -- Where they really are, up at the rim or on the way down, nothing changes: who stands on one goes on standing)
 -- (off: once the lake has really come down, or after four seconds. Whoever skips the film isn't under it)

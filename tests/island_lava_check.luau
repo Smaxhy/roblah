@@ -565,11 +565,41 @@ Rig.run("island_lava_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 		end
 		check(ops.fight.split == nil and m.exposedUntil > vnow() and (W.gasp or 0) > vnow(), "all three shut: he has no breath and hangs open")
 		check(run.root:GetAttribute("Valves") == nil, "and they are put away")
-		-- what one breath can cost him
+		-- what each part of a breath can cost him; and once it has, that part is over: nobody strikes at a stone
 		do
-			W.left = acts.story.bellows.most
+			local most = acts.story.bellows.valve.most
+			W.left, W.spent = most, nil
 			local cost = m.guard(m, m.hum.MaxHealth * 0.5, false, nil)
-			check(cost <= m.hum.MaxHealth * acts.story.bellows.most * 1.001 and (m.shown or 0) > cost, "one breath costs him so much and no more, and the number shows the whole blow", cost / m.hum.MaxHealth)
+			check(cost <= m.hum.MaxHealth * most * 1.001 and (m.shown or 0) > cost, "each part of a breath costs him so much and no more, and the number shows the whole blow", cost / m.hum.MaxHealth)
+			check(W.gasp < vnow() + 1, "struck for all of it he has his breath back at once", W.gasp - vnow())
+			local seen: any = {}
+			local slipped = nil
+			for _ = 1, 700 do
+				local now = W.now
+				heal()
+				if seen[now] == nil and (now == "in" or now == "out" and W.lean and not slipped) and vnow() - W.at > 1.2 then
+					if now == "out" then
+						local FoeBody = t.h.require(t.h.sharedRoot.Hunter.FoeBody)
+						local gap, over = FoeBody.off(m, W.lean.at + Vector3.new(0, 3, 0))
+						check(gap < 1 and over < 4, "his fist lies on a high stone, and it can be struck there", string.format("%.1f %.1f", gap, over))
+						local k = floor.near(W.lean.at)
+						check(k ~= nil and W.high[k] == true and not W.hot[k], "a stone that stands out of the lake, and not one that burns", k)
+						check(run.root:GetAttribute("Fist") ~= nil and m.model:GetAttribute("Arms") ~= nil, "every screen is told where")
+					end
+					local left = W.til - vnow()
+					m.guard(m, m.hum.MaxHealth * 0.5, false, nil)
+					seen[now] = W.til - vnow() < 0.7 and left > 1
+					if now == "out" then
+						slipped = true
+					end
+				elseif slipped and now ~= "out" then
+					check(now == "in" and not W.lean and m.model:GetAttribute("Arms") == nil, "his fist slips off, and he falls forward with his ribs open", now)
+					break
+				end
+				t.wait(0.1)
+			end
+			check(seen["in"] == true, "his ribs snap shut there and then", seen["in"])
+			check(seen.out == true, "and so does his fist let go", seen.out)
 		end
 		mark = t.mark()
 		m.hum.Health = m.hum.MaxHealth * 0.45

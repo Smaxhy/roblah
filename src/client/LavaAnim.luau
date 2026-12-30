@@ -420,6 +420,14 @@ KINDS.kk_bellows = {
 			r.flinchN, r.flinchT, r.flinchBy = n, if n then X.t else nil, if (r.leanK or 0) > 0.5 then -1 else 1
 		end
 		local fl = if r.flinchT then up((X.t - r.flinchT) / 1.1) ^ 0.7 else 0
+		local roarN = m:GetAttribute("Roar")
+		if roarN ~= r.roarN then
+			r.roarN, r.roarT = roarN, if roarN then X.t else nil
+		end
+		-- (he bends over what he has in him, 0.35 s; then it comes out, his arms wide and his ribs flung open, 1.5 s)
+		local rt = if r.roarT then X.t - r.roarT else 9
+		local wind = if rt < 0.35 then smooth(rt / 0.35) else 1 - smooth((rt - 0.35) / 0.16)
+		local cry = if rt < 0.35 then 0 else smooth((rt - 0.35) / 0.18) * (1 - smooth((rt - 1.7) / 0.5))
 		local cold = ease(r, "coldK", if m:GetAttribute("Cold") or r.deathT then 1 else 0, 0.8, X.dt)
 		local live = 1 - cold
 		A("Chest", (4 * full - 2) * live, 0, 1.2 * wave(X, 0.5) * live, 0, 0.16 * full * live, 0.05 * full)
@@ -428,6 +436,18 @@ KINDS.kk_bellows = {
 			A("Torso", -8 * lean)
 			A("Chest", -20 * lean + 1.4 * sin(X.t * 9) * lean, 8 * r.leanSide * lean)
 			A("Head", 14 * lean, -10 * r.leanSide * lean)
+		end
+		if wind > 0.01 or cry > 0.01 then
+			local z = sin(X.t * 47) * 1.6 * cry
+			open = math.max(open, cry)
+			A("Torso", -12 * wind + 9 * cry)
+			A("Chest", -18 * wind + 17 * cry, 0, z)
+			A("Head", -20 * wind + 34 * cry, z)
+			A("Jaw", -34 * cry)
+			A("ArmR", 20 * wind + 26 * cry, 0, -8 * wind + 58 * cry)
+			A("ArmL", 20 * wind + 26 * cry, 0, 8 * wind - 58 * cry)
+			A("ForeR", 20 * wind + 16 * cry)
+			A("ForeL", 20 * wind + 16 * cry)
 		end
 		if fl > 0.01 then
 			local z = sin(X.t * 38) * 2.4 * fl

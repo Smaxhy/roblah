@@ -31,7 +31,7 @@
 		W.back(player) -> bool          back into the fight, onto a stone that stands high
 		W.hold(dt), W.view(player, v) -> bool, W.clear(), W.off()
 	Told on the island's own model for client/LavaGauge and client/LavaKettle, and on his for client/LavaAnim: Breath,
-	BreathT0, BreathFor; HotSlabs, HighSlabs "2,5" (pillars, LavaRules.HEXES); Fist "x y z"; Flinch; Valves "x y z done|..."; Together "x y z r at".
+	BreathT0, BreathFor; HotSlabs, HighSlabs "2,5" (pillars, LavaRules.HEXES); Fist "x y z"; Flinch, Roar 1, 2..; Valves "x y z done|..."; Together "x y z r at".
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Bellows = {}
@@ -431,6 +431,7 @@ function Bellows.install(c: any, A: any, h: any): any
 			table.insert(s.sites, { k = k, at = floor.at(k), have = 0 })
 		end
 		W.valves, fight.split = s, s
+		W.left, W.spent = T.valve.most / 2, nil
 		valvesTold()
 		note(def.boss.split.name, def.boss.split.say, "danger", 8)
 	end
@@ -557,7 +558,16 @@ function Bellows.install(c: any, A: any, h: any): any
 	end
 	-- struck for all this part of his breath can cost him: it ends, and everybody sees why
 	local function flinch(now: number)
-		if W.valves or (W.gasp or 0) > now or (W.frozenUntil or 0) > now then
+		if (W.gasp or 0) > now then
+			W.gasp = math.min(W.gasp, now + 0.6) -- (he has his breath back: nobody strikes at one who feels nothing)
+			W.m.exposedUntil = math.min(W.m.exposedUntil or 0, W.gasp)
+			told("Gasp", clockNow() + 0.6)
+			return
+		elseif (W.frozenUntil or 0) > now then
+			W.frozenUntil = math.min(W.frozenUntil, now + 1.2)
+			tell("KettleCold", clockNow() + 1.2)
+			return
+		elseif W.valves then
 			return
 		end
 		local what = W.now
@@ -659,6 +669,7 @@ function Bellows.install(c: any, A: any, h: any): any
 		fight.openAt = now + wait + 1
 		W.state, W.at = "fight", fight.openAt
 		W.markAt = now + wait + 34
+		W.roar = true
 		for _, p in ashore() do
 			local w = L.walking[p]
 			if w then
@@ -717,6 +728,7 @@ function Bellows.install(c: any, A: any, h: any): any
 			end
 			W.wantValves = if P.valves then 1 else nil
 		end
+		W.roar = true
 		go("rest", now)
 	end
 	function W.take(_fight: any): number
@@ -732,6 +744,7 @@ function Bellows.install(c: any, A: any, h: any): any
 			W.frozenUntil = os.clock() + seconds
 			W.cold = true
 			go("rest", os.clock())
+			W.left = T.valve.most
 			lake(LAKE.low, 1)
 			-- (the lake is rock: what had sunk stands again for as long)
 			setFloor(1.2)
@@ -815,6 +828,16 @@ function Bellows.install(c: any, A: any, h: any): any
 					q.at += dt
 				end
 			end
+			return true
+		end
+		if W.roar then
+			-- each part of the fight begins with his voice: the stones jump, the lake leaps up. He doesn't strike while he
+			-- does it, and he can be struck
+			W.roar = nil
+			W.roars = (W.roars or 0) + 1
+			told("Roar", W.roars)
+			tell("Wave", string.format("%.1f %.1f %.3f %.1f", T.seat[1], T.seat[2] + 40, clockNow() + 0.45, 3.8))
+			fight.openAt = math.max(fight.openAt or 0, now + 1.6)
 			return true
 		end
 		if not W.now then
@@ -919,7 +942,7 @@ function Bellows.install(c: any, A: any, h: any): any
 	local function still()
 		leanOff()
 		W.todo, W.later, W.hot, W.high, W.gone, W.valves, W.mark = {}, {}, {}, {}, {}, nil, nil
-		for _, name in { "HotSlabs", "HighSlabs", "Wave", "Bellows", "KettleCold", "Valves", "Together", "Gasp" } do
+		for _, name in { "HotSlabs", "HighSlabs", "Wave", "Bellows", "KettleCold", "Valves", "Together", "Gasp", "Roar" } do
 			tell(name, nil)
 		end
 	end
