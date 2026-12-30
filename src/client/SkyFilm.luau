@@ -36,9 +36,10 @@ end
 local function glove(K: any): (CFrame) -> ()
 	local list = {}
 	local function piece(size: Vector3, at: CFrame, color: Color3)
-		table.insert(list, { p = K.egg(size, F(0, -900, 0), color), at = at })
+		table.insert(list, { p = K.egg(size * 1.3, F(0, -900, 0), color), at = F(at.Position * 1.3) * at.Rotation })
 	end
-	piece(V(0.62, 0.26, 0.72), F(0, 0, 0), LEATHER)
+	piece(V(0.72, 0.28, 0.86), F(0, 0, 0), LEATHER)
+	piece(V(0.6, 0.31, 0.6), F(0, 0, 0.14), LEATHER)
 	for i = 0, 3 do
 		local x = -0.23 + i * 0.155
 		local long = 0.5 - math.abs(i - 1.4) * 0.05
@@ -46,7 +47,12 @@ local function glove(K: any): (CFrame) -> ()
 		piece(V(0.17, 0.17, 0.32), F(x, -0.09, -0.76) * A(-0.75, 0, 0), LEATHER)
 	end
 	piece(V(0.2, 0.2, 0.52), F(0.36, 0, -0.08) * A(0, -0.75, 0), LEATHER)
-	piece(V(0.66, 0.34, 0.3), F(0, 0, 0.4), CUFF)
+	-- (the cuff: a tube, a little wider at its end, with a blue band)
+	for i, q in { { 0.46, 0.5, 0.5, LEATHER }, { 0.62, 0.56, 0.12, CUFF }, { 0.74, 0.6, 0.12, LEATHER } } do
+		local p = K.part(V(q[3] * 1.3, q[2] * 1.3, q[2] * 1.3), F(0, -900, 0), q[4], M.SmoothPlastic)
+		p.Shape = Enum.PartType.Cylinder
+		table.insert(list, { p = p, at = F(0, 0, q[1] * 1.3) * A(0, pi / 2, i * 0.4) })
+	end
 	return function(cf: CFrame)
 		for _, q in list do
 			q.p.CFrame = cf * q.at
@@ -109,8 +115,8 @@ function Film.arrival(P: any, S: any, _d: any, api: any): boolean
 	end
 
 	-- 1. in the grass, right at the ground: a glove somebody lost. The wind takes it, over the edge and up
-	local L0 = base + V(-104, 0, 21)
-	local lie = L0 + out * 4.2 + UP * 0.42
+	local L0 = base + V(-101, 0, -17) -- (off the trodden way: there is grass)
+	local lie = L0 + out * 4.6 + UP * 0.95
 	local put = glove(K)
 	K.every(function(t: number)
 		if t > C2 then
@@ -120,11 +126,11 @@ function Film.arrival(P: any, S: any, _d: any, api: any): boolean
 		local k = max(0, t - 0.75)
 		local shake = if t > 0.4 and k == 0 then sin(t * 46) * 0.05 else 0
 		local go = out * (k ^ 2 * 7.5) + UP * (min(k, 0.6) * 2.1 + k ^ 1.7 * 2.4) + side * (sin(k * 3.1) * 0.7)
-		put(F(lie + go) * CFrame.lookAt(V(0, 0, 0), out + side * 0.5).Rotation * A(-0.12 + shake - k * 2.6, k * 1.7, k * 3.9 + shake))
+		put(F(lie + go) * CFrame.lookAt(V(0, 0, 0), out + side * 0.8).Rotation * A(0.3 + shake - k * 2.6, k * 1.7, k * 3.9 + shake))
 	end)
 	P:shot(C1, function(k: number)
 		local u = smooth(k)
-		local eye = L0 + UP * (0.85 + 0.7 * u) + side * (0.5 - 0.3 * u) - out * (0.6 * u)
+		local eye = L0 + UP * (2.3 + 0.2 * u) + side * (0.5 - 0.3 * u) - out * (0.6 * u)
 		return eye, lie:Lerp(lie + out * 26 + UP * 10, u ^ 1.5) + UP * 0.35
 	end, { ease = "linear", fov = { 44, 58 }, collide = false })
 	P:at(0.1, function()
@@ -139,7 +145,12 @@ function Film.arrival(P: any, S: any, _d: any, api: any): boolean
 	local puffs = {}
 	for i = 1, K.many(11, 6) do
 		local s = if i % 2 == 0 then 1 else -1
-		puffs[i] = { set = (Jeju.puff(K, CLOUD)), s = s, o = 46 + (i * 29 % 60), h = -6 + (i * 13 % 34), w = 52 + (i * 17 % 34), a = i * 1.7 }
+		local set, host = Jeju.puff(K, CLOUD)
+		local b = host:FindFirstChildOfClass("Beam")
+		if b then
+			b.Brightness, b.LightEmission = 1.8, 0.25 -- (cloud in the morning sun, not smoke)
+		end
+		puffs[i] = { set = set, s = s, o = 46 + (i * 29 % 60), h = -6 + (i * 13 % 34), w = 52 + (i * 17 % 34), a = i * 1.7 }
 	end
 	K.every(function(t: number)
 		local k = clamp01((t - C1 - 0.35) / 2.1)
@@ -168,11 +179,11 @@ function Film.arrival(P: any, S: any, _d: any, api: any): boolean
 		api.sound("wind.big", at(20, 0, 10), { volume = 0.9, pitch = 0.9 })
 	end)
 
-	-- 3. along the front of the wharf, at the height of its rail: Tidehome comes up out of the white and lies down here
+	-- 3. from out in the air: you, small, at the end of the boards, and Tidehome comes up out of the white beside you
 	P:shot(C3 - C2, function(k: number)
 		local u = smooth(k)
-		return at(12.5 - 1.5 * u, -20, 6.4 + 1.2 * u), at(27, 24 - 8 * u, 6 - 3 * u)
-	end, { ease = "linear", fov = { 64, 70 }, roll = { 2, 0 }, collide = false })
+		return at(86 - 10 * u, -50 - 6 * u, -9 + 7 * u), at(33 - 4 * u, 18 - 16 * u, -14 + 3 * u)
+	end, { ease = "linear", fov = { 56, 60 }, roll = { 3, 0 }, collide = false })
 	P:at(C2 + 0.1, function()
 		api.sound("aquatic.whale", at(30, 20, 0), { volume = 2, pitch = 0.62, range = 900 })
 	end)
@@ -193,7 +204,7 @@ function Film.arrival(P: any, S: any, _d: any, api: any): boolean
 	end)
 	P:shot(C4 - C3, function(k: number)
 		local u = smooth(k)
-		return at(-6 - 8 * u, -10 + 6 * u, 13 + 34 * u), at(40, 12, 6):Lerp(court, smooth(clamp01(k * 1.35)))
+		return at(-6 - 8 * u, -10 + 6 * u, 13 + 34 * u), at(40, 12, 6):Lerp(court - UP * ((court - at(0, 0, 0)).Magnitude * 0.13), smooth(clamp01(k * 1.35)))
 	end, { ease = "linear", fov = { 64, 46 }, collide = false })
 	P:at(C3 + 0.35, function()
 		api.card(P.words)

@@ -82,6 +82,7 @@ end
 
 local arrows: { any } = {}
 local beam: any = nil
+local pointer: any = nil
 local function make()
 	if st.made then
 		return
@@ -101,8 +102,13 @@ local function make()
 			end
 			local inner, outer = World.sign(Look.beam(BLUE:Lerp(Color3.new(1, 1, 1), 0.45), 0.5, 300)), World.sign(Look.beam(BLUE, 1.7, 300)) -- art: a light in the air
 			if inner and outer then
-				inner.Transparency, outer.Transparency = 0.35, 0.72
+				inner.Transparency, outer.Transparency = 0.2, 0.6
 				beam = { inner, outer }
+			end
+			-- (and right over it a pin that points down)
+			pointer = World.sign(Look.pin(BLUE))
+			if pointer then
+				pointer.Name = "GoalPin"
 			end
 		end)
 	end)
@@ -113,6 +119,9 @@ local function hide()
 	end
 	for _, b in beam or {} do
 		b.Parent = nil
+	end
+	if pointer then
+		pointer.Parent = nil
 	end
 end
 function Guide.goal(at: Vector3?, name: string?, isle: string?)
@@ -208,6 +217,13 @@ function Guide.step(now: number, eye: Vector3, look: Vector3, me: Vector3?)
 			b.Parent = Workspace
 		end
 	end
+	if pointer then
+		local far = (g.at - me).Magnitude
+		local s = math.clamp(far / 40, 0.55, 3)
+		pointer.Size = pointer:GetAttribute("Full") * s
+		pointer.CFrame = CFrame.new(g.at + V(0, 6.6 + s * 2 + math.sin(now * 3.4) * 0.5, 0)) * CFrame.Angles(0, now * 1.6, 0)
+		pointer.Parent = Workspace
+	end
 	if #arrows == 0 then
 		return
 	end
@@ -263,6 +279,10 @@ function Guide.stop()
 		b:Destroy()
 	end
 	table.clear(arrows)
+	if pointer then
+		pointer:Destroy()
+		pointer = nil
+	end
 	if thing then
 		thing:Destroy()
 		thing = nil

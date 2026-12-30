@@ -336,6 +336,23 @@ function Look.arrow(c: Color3): any
 	end
 	return m
 end
+-- a pin that points down: over whatever you are to go to
+function Look.pin(c: Color3): any
+	local m = new()
+	local light = c:Lerp(rgb(255, 255, 255), 0.45) -- art: its lit top
+	local tip, top = add(m, V(0, -2.6, 0), c), add(m, V(0, 1.1, 0), light)
+	local ring_ = {}
+	for k = 1, 4 do
+		local a = k / 4 * 2 * pi
+		ring_[k] = add(m, V(cos(a) * 1.25, 0.2, sin(a) * 1.25), c)
+	end
+	for k = 1, 4 do
+		local e = k % 4 + 1
+		face(m, tip, ring_[k], ring_[e])
+		face(m, top, ring_[e], ring_[k])
+	end
+	return m
+end
 -- ── what is carried ───────────────────────────────────────────────────────────
 -- a ring of corners round X, joined to the one before
 local function hoop(m: any, x: number, r: number, n: number, c: Color3, before: { number }?, y0: number?): { number }
