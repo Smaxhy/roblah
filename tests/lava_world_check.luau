@@ -426,6 +426,46 @@ do
 		root:SetAttribute("Together", nil)
 		run(1)
 		check(g.valves == nil and g.together == nil and g.folder:FindFirstChild("KettleValve") == nil, "and all of it is put away")
+		-- the stones that rise have a ring, and it goes up with them
+		root:SetAttribute("HighSlabs", "9,10")
+		run(0.6)
+		local rings = 0
+		for _ in g.high or {} do
+			rings += 1
+		end
+		check(rings == 2, "the stones that will rise have a ring each", rings)
+		-- his fist on one of them
+		root:SetAttribute("Fist", string.format("%.1f %.1f %.1f", origin.X + 15, origin.Y + H.up, origin.Z - 192))
+		run(0.4)
+		check(g.fist ~= nil, "and so has the fist that lies on one")
+		-- a blow goes through the floor: near first, far later and less, and it lies still again after it
+		local q = Rules.HEXES
+		local rest = { World.hexTop(10), World.hexTop(1) }
+		root:SetAttribute("Wave", string.format("%.1f %.1f %.3f %.1f", q[10].x, q[10].z, g.time(), 4.2))
+		local most, when = { 0, 0 }, { 0, 0 }
+		for i = 1, 24 do
+			run(0.05)
+			for n, k in { 10, 1 } do
+				local up = World.hexTop(k) - rest[n]
+				if up > most[n] then
+					most[n], when[n] = up, i
+				end
+			end
+		end
+		check(most[1] > 3 and most[1] < 5 and most[2] < most[1] and when[2] > when[1], "a blow runs through the stones as a wave", string.format("%.1f at %d, %.1f at %d", most[1], when[1], most[2], when[2]))
+		check(math.abs(World.hexTop(10) - rest[1]) < 0.01, "and they lie still again")
+		-- he roars
+		local before = #(g.moments or {})
+		root:SetAttribute("Roar", 1)
+		run(0.3)
+		check(#g.moments - before == (if g.low then 5 else 10), "he roars: the lake leaps up round him", #g.moments - before)
+		run(5)
+		check(#(g.moments or {}) <= before, "and falls back")
+		for _, name in { "HighSlabs", "Fist", "Wave", "Roar" } do
+			root:SetAttribute(name, nil)
+		end
+		run(0.4)
+		check(g.fist == nil and next(g.high) == nil, "nothing of it stays")
 	end
 	root:SetAttribute("HotSlabs", nil)
 	run(2)
@@ -471,7 +511,7 @@ do
 	local Gauge = Loader.require(client.LavaGauge)
 	local a, b = Gauge.words("in", 5.2)
 	check(a == "Get up high" and b == "6 s", "it says what to do", a .. " " .. b)
-	check(Gauge.his("hold", 2) == "Get up on a high stone" and Gauge.his("in", 2) == "His ribs are open", "in the crater too")
+	check(Gauge.his("hold", 2) == "Onto a blue ring" and Gauge.his("in", 2) == "His ribs are open", "in the crater too")
 	check(Gauge.beat(0.1, 0.78) == 1 and Gauge.beat(2.4, 0.78) == 4 and Gauge.beat(3.4, 0.78) == 0 and Gauge.beat(-1, 0.78) == 0, "it counts his bar to four")
 end
 print(string.format("lava_world_check: %d checks, %d failed", checks, fails))

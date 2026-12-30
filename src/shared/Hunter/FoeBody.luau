@@ -7,6 +7,7 @@
 		FoeBody.half(m) -> half its width, height and depth (its root's box, as scaled)
 		FoeBody.off(m, from) -> from `from` to the nearest point of the body: along the floor, up or down
 		FoeBody.arm(m), FoeBody.toward(m, from) -> a hand of it that lies on the ground; the way to its nearest part
+		FoeBody.number(m, by) -> { x, y, z } where the number of a blow is shown (by: who struck, a UserId)
 		FoeBody.across(m, dir) -> how far the body reaches to a side of its middle, along `dir`
 		FoeBody.beside(list, at, back, way) -> `at`, or the nearest free place next to the body that is there:
 		                          a leap at a boss ended with the Hunter standing inside it
@@ -55,6 +56,29 @@ function FoeBody.toward(m: any, from: Vector3): Vector3
 		return Vector3.new(arm.X - from.X, 0, arm.Z - from.Z)
 	end
 	return Vector3.new(root.Position.X - from.X, 0, root.Position.Z - from.Z)
+end
+
+-- where the number of a blow is shown: over its head; on a giant, where the Hunter struck it (over his middle nobody
+-- who stands at his feet has it in the picture)
+FoeBody.GIANT = 5
+function FoeBody.number(m: any, by: number?): { number }
+	local root = m.model.PrimaryPart
+	local at, size = root.Position, m.def and m.def.size or 1
+	if size > FoeBody.GIANT and by then
+		local ok, p = pcall(function()
+			return game:GetService("Players"):GetPlayerByUserId(by)
+		end)
+		local ch = ok and p and p.Character
+		local me = ch and ch:FindFirstChild("HumanoidRootPart")
+		if me then
+			local way = FoeBody.toward(m, me.Position)
+			local gap = FoeBody.off(m, me.Position)
+			local far = math.min(way.Magnitude, gap + 2)
+			local to = if way.Magnitude > 0.1 then me.Position + way.Unit * far else at
+			return { to.X, me.Position.Y + 5 + math.min(12, gap * 0.12), to.Z }
+		end
+	end
+	return { at.X, at.Y + 2 + size * 2, at.Z }
 end
 
 function FoeBody.across(m: any, dir: Vector3): number

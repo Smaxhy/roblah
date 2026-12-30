@@ -419,12 +419,12 @@ end
 World.WAVE = { pace = 85, far = 170, long = 0.5 }
 function World.jump(k: number): number
 	local word = g.root:GetAttribute("Wave")
-	if word ~= g.waveWord then
-		g.waveWord = word
+	if word ~= g.shockWord then
+		g.shockWord = word
 		local x, z, at, s = string.match(if type(word) == "string" then word else "", "^(%S+) (%S+) (%S+) (%S+)$")
-		g.wave = if x then { x = tonumber(x) or 0, z = tonumber(z) or 0, at = tonumber(at) or 0, s = tonumber(s) or 0 } else nil
+		g.shock = if x then { x = tonumber(x) or 0, z = tonumber(z) or 0, at = tonumber(at) or 0, s = tonumber(s) or 0 } else nil
 	end
-	local w = g.wave
+	local w = g.shock
 	if not w or clock() - w.at > 3 or g.quiet then
 		return 0
 	end

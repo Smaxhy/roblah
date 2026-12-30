@@ -3057,7 +3057,7 @@ function HunterLive.install(S)
 				m.model:SetAttribute("MonsterId", hitSerial)
 			end
 			fx("dmg", {
-				at = { mr.Position.X, mr.Position.Y + 2 + (m.def.size or 1) * 2, mr.Position.Z },
+				at = FoeBody.number(m, striker),
 				amount = math.floor((m.shown or amount) + 0.5), -- (shown: more was struck than one breath of it can lose, IslandBellows)
 				kind = "monster",
 				crit = crit or nil,
