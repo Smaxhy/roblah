@@ -1697,7 +1697,7 @@ function HunterLive.start(opts: any?)
 		if slot ~= "Q" and manaNow() < need * 0.6 then
 			if os.clock() - lastNoMana > 1.5 then
 				lastNoMana = os.clock()
-				toast(string.format("Not enough MP for %s (%d MP). Finish strings to earn it back.", ab.name, need), { level = "warning", key = "mp|" .. tostring(ab.name) })
+				toast(string.format("That needs %d MP. The last blow of a string gives MP.", need), { level = "warning", key = "mp|" .. tostring(ab.name) })
 			end
 			hud:refuse(slot)
 			abilitySfx("noMana", slot) -- (sfx)
