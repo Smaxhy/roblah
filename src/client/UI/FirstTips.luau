@@ -210,10 +210,16 @@ local function sit()
 	local s = shown
 	local g = layer()
 	local screen, base = g.AbsoluteSize, g.AbsolutePosition
-	if screen.X < 120 or screen.Y < 120 then
-		return -- (the layer has no size yet, in its first frame)
-	end
 	local p, z = s.target.AbsolutePosition - base, s.target.AbsoluteSize
+	if screen.X < 120 or screen.Y < 120 or z.X < 4 then
+		-- (the layer has no size yet, in its first frame, or its button hasn't: nothing shows in the corner till then)
+		s.unset = true
+		s.plate.Visible, s.ring.Visible, s.arrow.Visible = false, false, false
+		return
+	elseif s.unset then
+		s.unset = nil
+		show(s)
+	end
 	local w = math.min(if s.n then 400 else 420, screen.X - 24)
 	local h = if w < 400 then 54 else 38
 	local under = p.Y + z.Y + 14 + h < screen.Y - 8 and p.Y < screen.Y * 0.5
