@@ -1735,7 +1735,7 @@ function QuickStart.new(ctx, parent: Instance)
 			Text = Format.escape(string.upper(headText)),
 			FontFace = F.display,
 			TextSize = 22,
-			TextColor3 = color,
+			TextColor3 = if Theme.isHunter() then C.accentHi else color, -- (the logo's blue: it stood here in gold)
 			Position = UDim2.fromOffset(100, 0),
 			AutomaticSize = Enum.AutomaticSize.None,
 			Size = UDim2.new(1, -100 - (if ctx.info and ctx.info.creatorPicks then 96 else 0), 0, 30),

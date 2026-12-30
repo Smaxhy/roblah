@@ -209,7 +209,7 @@ function PartySheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 				make("Frame", { Name = "Plus", BackgroundColor3 = C.sub, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = d, ZIndex = Z + 1 }, seat)
 			end
 		end
-		Kit.label(row, { Name = "Words", Text = string.format("%d %s free. Ask someone below: the number is the chance they say yes.", n, if n == 1 then "place" else "places"), FontFace = F.ui, TextSize = 13, TextColor3 = C.sub, TextWrapped = true, Position = UDim2.fromOffset(n * 50 + 6, 0), Size = UDim2.new(1, -n * 50 - 6, 1, 0), ZIndex = Z })
+		Kit.label(row, { Name = "Words", Text = if narrow then string.format("%d free. Ask someone: the number is their chance of a yes.", n) else string.format("%d %s free. Ask someone below: the number is the chance they say yes.", n, if n == 1 then "place" else "places"), FontFace = F.ui, TextSize = 13, TextColor3 = C.sub, TextWrapped = true, Position = UDim2.fromOffset(n * 50 + 6, 0), Size = UDim2.new(1, -n * 50 - 6, 1, 0), ZIndex = Z })
 		return row
 	end
 
@@ -217,13 +217,13 @@ function PartySheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 	local function candidateRow(parent: Instance, c: any, i: number)
 		local rank = c.rank or 0
 		local rcol = Kit.rankColor(rank)
-		local row = make("Frame", { Name = "Candidate_" .. tostring(c.relId), BackgroundColor3 = C.panelHi, BackgroundTransparency = 0.05, Size = UDim2.new(1, 0, 0, if narrow then 152 else 92), LayoutOrder = i, ZIndex = Z }, parent)
+		local row = make("Frame", { Name = "Candidate_" .. tostring(c.relId), BackgroundColor3 = C.panelHi, BackgroundTransparency = 0.05, Size = UDim2.new(1, 0, 0, if narrow then 160 else 92), LayoutOrder = i, ZIndex = Z }, parent)
 		Kit.corner(row, 8)
 		Kit.stroke(row, C.stroke, 1, 0.15)
 		Kit.portrait(row, c.look, { size = if narrow then UDim2.fromOffset(62, 62) else UDim2.fromOffset(78, 78), position = UDim2.fromOffset(7, 7), zIndex = Z + 1 })
 		Kit.rankBadge(row, rank, if narrow then 22 else 26, { Position = UDim2.fromOffset(4, 4), ZIndex = Z + 3 })
 		local mid = make("Frame", { Name = "Who", BackgroundTransparency = 1, Position = if narrow then UDim2.fromOffset(78, 6) else UDim2.fromOffset(98, 8), Size = if narrow then UDim2.new(1, -86, 0, 64) else UDim2.new(1, -360, 1, -14), ZIndex = Z + 1 }, row)
-		Kit.label(mid, { Name = "Name", RichText = true, Text = string.format("%s · <font color=\"#%s\" size=\"%d\">%s</font>", c.name or "?", Kit.hex(if rank == 6 then C.gold else rcol), if narrow then 11 else 13, if rank > 0 then LETTERS[rank] .. "-rank " .. (c.className or "") else "no rank"), FontFace = F.uiBold, TextSize = if narrow then 14 else 17, TextTruncate = Enum.TextTruncate.AtEnd, Size = UDim2.new(1, 0, 0, 20), ZIndex = Z + 1 })
+		Kit.label(mid, { Name = "Name", RichText = true, Text = string.format("%s · <font color=\"#%s\" size=\"%d\">%s</font>", c.name or "?", Kit.hex(if rank == 6 then C.gold else rcol), if narrow then 12 else 13, if rank > 0 then LETTERS[rank] .. "-rank " .. (c.className or "") else "no rank"), FontFace = F.uiBold, TextSize = if narrow then 14 else 17, TextTruncate = Enum.TextTruncate.AtEnd, Size = UDim2.new(1, 0, 0, 20), ZIndex = Z + 1 })
 		local traits = {}
 		for _, t in c.traits or {} do
 			table.insert(traits, t.name)
@@ -254,15 +254,15 @@ function PartySheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		local caption = if c.fee then string.format("chance of a yes · wants %d up front", c.fee) else "chance of a yes"
 		if narrow then
 			-- (along the bottom: the odds, then ASK and PROFILE side by side)
-			local right = make("Frame", { Name = "Ask", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, -8), Size = UDim2.new(1, -20, 0, 36), ZIndex = Z + 1 }, row)
+			local right = make("Frame", { Name = "Ask", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, -8), Size = UDim2.new(1, -20, 0, 44), ZIndex = Z + 1 }, row)
 			Kit.label(right, { Name = "Odds", Text = Kit.pct(c.odds), FontFace = F.display, TextSize = 28, TextColor3 = oddsCol, TextXAlignment = Enum.TextXAlignment.Left, Size = UDim2.new(0, 70, 1, 0), ZIndex = Z + 1 })
 			Kit.label(right, { Text = caption, FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, Position = UDim2.fromOffset(72, 0), Size = UDim2.new(1, -72 - 188, 1, 0), TextWrapped = true, ZIndex = Z + 1 })
 			Kit.button(right, "ASK", C.mana, function()
 				apply(call("partyAsk", { relId = c.relId }))
-			end, { name = "AskButton", primary = true, enabled = canAsk, anchor = Vector2.new(1, 0.5), position = UDim2.new(1, -94, 0.5, 0), size = UDim2.fromOffset(88, 32), zIndex = Z + 2, textSize = 14 })
+			end, { name = "AskButton", primary = true, enabled = canAsk, anchor = Vector2.new(1, 0.5), position = UDim2.new(1, -94, 0.5, 0), size = UDim2.fromOffset(88, 44), zIndex = Z + 2, textSize = 14 })
 			Kit.button(right, "PROFILE", C.manaHi, function()
 				openProfile(c.relId)
-			end, { name = "ProfileButton", anchor = Vector2.new(1, 0.5), position = UDim2.new(1, 0, 0.5, 0), size = UDim2.fromOffset(88, 32), zIndex = Z + 2 })
+			end, { name = "ProfileButton", anchor = Vector2.new(1, 0.5), position = UDim2.new(1, 0, 0.5, 0), size = UDim2.fromOffset(88, 44), zIndex = Z + 2 })
 			return row
 		end
 		local right = make("Frame", { Name = "Ask", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 8), Size = UDim2.fromOffset(250, 76), ZIndex = Z + 1 }, row)
@@ -379,7 +379,7 @@ function PartySheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		Kit.label(panel, { RichText = true, Text = string.format("<font color=\"#%s\"><b>LOVES</b></font> %s  ·  <font color=\"#%s\"><b>CAN'T STAND</b></font> %s", Kit.hex(C.good), loves, Kit.hex(C.bad), hates), FontFace = F.ui, TextSize = if narrow then 12 else 13, TextColor3 = C.text, TextWrapped = true, Position = UDim2.fromOffset(if narrow then 12 else 18, 44), Size = UDim2.new(1, if narrow then -24 else -36, 0, if narrow then 62 else 34), TextYAlignment = Enum.TextYAlignment.Top, ZIndex = Z + 22 })
 		Kit.button(panel, "CANCEL", C.mana, function()
 			finish(nil)
-		end, { name = "Cancel", anchor = Vector2.new(1, 0), position = UDim2.new(1, -14, 0, 12), size = UDim2.fromOffset(100, 30), zIndex = Z + 22 })
+		end, { name = "Cancel", anchor = Vector2.new(1, 0), position = UDim2.new(1, if narrow then -8 else -14, 0, if narrow then 6 else 12), size = UDim2.fromOffset(100, if narrow then 44 else 30), zIndex = Z + 22 })
 		local grid = make("ScrollingFrame", { Name = "Gifts", BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(if narrow then 12 else 18, if narrow then 112 else 84), Size = UDim2.new(1, if narrow then -24 else -36, 1, if narrow then -124 else -98), CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 5, ScrollBarImageColor3 = C.strokeHi, ZIndex = Z + 22 }, panel)
 		make("UIGridLayout", { CellSize = if narrow then UDim2.new(1, -6, 0, 58) else UDim2.new(0.5, -6, 0, 58), CellPadding = UDim2.fromOffset(10, 8), SortOrder = Enum.SortOrder.LayoutOrder }, grid)
 		for i, g in (view and view.gifts) or {} do
@@ -464,7 +464,7 @@ function PartySheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		end
 		Kit.button(card, "OK", color, function()
 			over:Destroy()
-		end, { name = "Ok", primary = true, anchor = Vector2.new(1, 1), position = UDim2.new(1, -18, 1, -18), size = UDim2.fromOffset(100, 34), zIndex = Z + 33 })
+		end, { name = "Ok", primary = true, anchor = Vector2.new(1, 1), position = UDim2.new(1, -18, 1, if narrow then -10 else -18), size = UDim2.fromOffset(100, if narrow then 44 else 34), zIndex = Z + 33 })
 		over.Activated:Connect(function()
 			over:Destroy()
 		end)

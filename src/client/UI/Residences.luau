@@ -5,6 +5,7 @@
 --	Members  who is in it and who asks to join; the guilds of this server when you have none
 local Theme = require(script.Parent.Theme)
 local Kit = require(script.Parent.Kit)
+local Emblem = require(script.Parent.Emblem)
 local GuildLogo = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("GuildLogo")) :: any
 local C = Theme.colors
 local Residences: any = nil
@@ -117,21 +118,23 @@ Residences = function(parent, call, route, toast, first: string?)
 			if not d.inside and d.near then
 				section("The guild houses")
 				if d.name then
-					for _, v in { { "hall", "Visit the guild hall", true }, { "lodge", "Enter the guild lodge", d.refinery }, { "tower", "Climb the watchtower", d.refinery and d.tower } } do
-						if v[3] then
-							button(v[2] :: string, "secondary", function()
+					local houses = {}
+					for _, v in { { "hall", "Visit the guild hall", "Your guild's board and its level.", "hall", true }, { "lodge", "Enter the guild lodge", "Turn crystals into raid potions.", "home", d.refinery }, { "tower", "Climb the watchtower", "The war table, and the whole city.", "rooftop", d.refinery and d.tower } } do
+						if v[5] then
+							table.insert(houses, { name = "House_" .. (v[1] :: string), title = v[2], line = v[3], scene = v[4], go = function()
 								act("hall", nil, nil, v[1] :: string)
-							end)
+							end })
 						end
 					end
+					Kit.pictureCards(list, nextOrder(), houses, false)
 				end
 				section("Property", "You have " .. tostring(d.balance) .. " million won")
 				-- (a place with a door of its own, over there in the court: its page in My places)
-				row({ title = "Corner shop", sub = if d.shop then "Yours. Its door is across the court" else "15 million. The first place you can own, from 12", value = if d.shop then "Open" else "For sale", valueColor = if d.shop then C.good else nil, open = true, onClick = function()
+				row({ icon = Emblem.make("act.shop", 22, C.money, C.text), title = "Corner shop", sub = if d.shop then "Yours. Its door is across the court" else "15 million. The first place you can own, from 12", value = if d.shop then "Open" else "For sale", valueColor = if d.shop then C.good else nil, open = true, onClick = function()
 					act("shop")
 				end })
 				if d.lodge then
-					Kit.status(row({ title = "Guild lodge", sub = "Earns 5 million each year" }), "Yours", "good")
+					Kit.status(row({ icon = Emblem.make("act.house", 22, C.accentHi, C.text), title = "Guild lodge", sub = "Earns 5 million each year" }), "Yours", "good")
 				elseif d.leader then
 					sure("Guild lodge, 45 million", "Buy the lodge for 45 million?", "secondary", function()
 						act("base")
@@ -258,7 +261,9 @@ Residences = function(parent, call, route, toast, first: string?)
 				Kit.status(row({ icon = Kit.who({ name = v.name, id = v.uid, size = 36 }), title = v.name }), if v.owner then "Leader" elseif v.ready then "Ready" else "Member", if v.owner then "accent" elseif v.ready then "good" else "sub")
 			end
 		end
-		if shown == 0 then
+		if shown == 0 and page == "Guild" then
+			note("Nobody has founded one here yet.")
+		elseif shown == 0 then
 			Kit.empty(list, if d.name then "Your guild's members go here." else "No guild here yet. Yours could be the first.", nextOrder(), if d.name then "invite" else { "Start a guild", function() setTab("Guild") end })
 		end
 		button("Look again", "ghost", function()

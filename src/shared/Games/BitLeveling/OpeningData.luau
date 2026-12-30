@@ -111,7 +111,7 @@ D.THREADS = {
 			[4] = beat("The Key to the Tower", "Odile is retiring. She holds out the tower's key. 'Someone has to keep writing,' she says. 'Children still need a letter that says it's only a number.'", {
 				ending("keep", "tower_key", "Take the key", { charisma = 5, intelligence = 2, log = "You become the newest Letter Keeper. Your first letter takes a week to write." }, "+5 Charisma, +2 Intelligence"),
 				ending("one", "your_letter", "Write one letter, then go", { willpower = 3, luck = 3, log = "You write one letter, to a child not born yet, and leave the key on the desk." }, "+3 MP, +3 Luck"),
-				ending("pass", "keepers_friend", "Find someone younger", { charisma = 3, money = 10, log = "You find a girl from your street who loves stories. Odile likes her at once." }, "+3 Charisma, +10 money"),
+				ending("pass", "keepers_friend", "Find someone younger", { charisma = 3, money = 10, log = "You find a girl from your street who loves stories. Odile likes her at once." }, "+3 Charisma, +10 million won"),
 			}),
 		},
 	},
@@ -142,7 +142,7 @@ D.THREADS = {
 			}),
 			[4] = beat("The Door at the Bottom", "Gate 0-117 opens again, after all these years. At the bottom of the stairs is the door. Scratched into it, deep: {opLost}'s name, and the words I GOT OUT THE OTHER WAY.{nc}", {
 				ending("door", "open_door", "Open the door", { strength = 3, agility = 3, maxHealth = 10, log = "Behind the door: a long tunnel, then daylight, in a field far from the city. {opLostC} walked out here once. Maybe still out there." }, "+3 Strength, +3 Agility, +10 Most Health"),
-				ending("home", "two_licences", "Take the license home", { willpower = 5, money = 10, log = "You put the old license next to yours on the shelf. Two Hunters, one family name." }, "+5 MP, +10 money"),
+				ending("home", "two_licences", "Take the license home", { willpower = 5, money = 10, log = "You put the old license next to yours on the shelf. Two Hunters, one family name." }, "+5 MP, +10 million won"),
 				ending("news", "family_letter", "Tell the newspapers", { charisma = 4, money = 20, log = "The story runs everywhere. Weeks later, a letter comes from far away, in handwriting {opKin} knows at once." }, "+4 Charisma, +20 money"),
 			}),
 		},
@@ -237,8 +237,8 @@ D.STARTER = {
 	{ id = "year", text = "Age up once", reward = { vitality = 2 }, rewardWord = "+2 Vitality" },
 	{ id = "do", text = "Try one thing in DO", reward = { intelligence = 2 }, rewardWord = "+2 Intelligence" },
 	{ id = "rank", text = "Rank Day", reward = { willpower = 3 }, rewardWord = "+3 Mana" },
-	{ id = "licence", text = "Get your Hunter license", reward = { money = 5 }, rewardWord = "+5 money" },
-	{ id = "gate", text = "Clear your first Gate", reward = { money = 10 }, rewardWord = "+10 money" },
+	{ id = "licence", text = "Get your Hunter license", reward = { money = 5 }, rewardWord = "+5 million won" },
+	{ id = "gate", text = "Clear your first Gate", reward = { money = 10 }, rewardWord = "+10 million won" },
 }
 
 return D

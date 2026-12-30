@@ -60,8 +60,9 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 	local hunter = Theme.isHunter()
 	if hunter then
 		-- (Hunter style) the dark of a new life is deep navy, with mana rising from below
-		root.BackgroundColor3 = C.shade
-		new("UIGradient", { Rotation = 90, Color = ColorSequence.new(C.panelLo, C.shade), Parent = root })
+		-- (a gradient multiplies what it lies on: on the near-black of the shade this was plain black)
+		root.BackgroundColor3 = Color3.new(1, 1, 1)
+		new("UIGradient", { Name = "Night", Rotation = 90, Color = ColorSequence.new(C.panelLo, C.panelLo:Lerp(C.accent, 0.16)), Parent = root })
 		new("Frame", {
 			Name = "Glow",
 			BackgroundColor3 = C.accent,

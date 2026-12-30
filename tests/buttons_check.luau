@@ -369,6 +369,102 @@ local function drive()
 	setEnabled(true)
 	h.wait(0.1)
 	check(h.realOf[btn]:GetAttribute("Disabled") == nil, "enabled again")
+	-- one that is off from the start looks off (it was as bright as one you can press)
+	do
+		local function faceOf(b: any): any
+			for _, f in h.realOf[b]:GetDescendants() do
+				if f:GetAttribute("Face") then
+					return f.BackgroundColor3
+				end
+			end
+			return nil
+		end
+		local on = Kit.button({ text = "Buy", style = "primary", size = UDim2.fromOffset(200, 44), parent = frame })
+		local off = Kit.button({ text = "Buy", style = "primary", enabled = false, size = UDim2.fromOffset(200, 44), parent = frame })
+		h.wait(0.2)
+		local a, b = faceOf(on), faceOf(off)
+		check(a ~= nil and b ~= nil, "a main button has its plate")
+		check(a and b and b.B < a.B - 0.1, "a main button that is off from the start is dim")
+		on:Destroy()
+		off:Destroy()
+		-- the X: on a plate of its own, a thumb's size on a phone, and it lights without moving
+		local x = Kit.closeButton(frame, function() end)
+		h.wait(0.1)
+		local ground = h.realOf[x]:FindFirstChild("Ground")
+		check(ground ~= nil and ground.BackgroundTransparency < 0.6, "the X stands on a plate, whatever is behind it")
+		check(x.AbsoluteSize.Y >= (if TOUCH then 44 else 40), "the X is " .. x.AbsoluteSize.Y .. " px to press")
+		x:Destroy()
+		h.wait(0.1)
+	end
+	-- cards: why not yet, longer than its card, keeps inside it (it ran over the next card)
+	do
+		local host = Kit.new("Frame", { Name = "Cards", Size = UDim2.fromOffset(620, 300), Parent = frame })
+		local long = "Needs the Field License, and three clears of the practice Gate first."
+		Kit.deals(host, 1, { { id = "a", title = "A job", state = long }, { id = "b", title = "A job", state = "Not yet" }, { id = "c", title = "A job", state = long } }, { cols = 3 })
+		h.wait(0.2)
+		local seen = 0
+		for _, id in { "a", "b", "c" } do
+			local card: any = h.realOf[host]:FindFirstChild("Deal_" .. id, true)
+			local said: any = card and card:FindFirstChild("State", true)
+			if said then
+				seen += 1
+				local c, t = h.wrap(card), h.wrap(said)
+				check(t.AbsolutePosition.X >= c.AbsolutePosition.X - 1 and t.AbsoluteSize.X <= c.AbsoluteSize.X, "card " .. id .. ": why not yet stays inside it", t.AbsoluteSize.X .. " in " .. c.AbsoluteSize.X)
+			end
+		end
+		check(seen == 3, "three cards say why not yet", seen)
+		-- a long text gets a card as tall as it needs, and a long name isn't squeezed by its tag
+		local prose = string.rep("You opened every drawer it had, and not one of them looked back. ", 4)
+		local _, hand = Kit.deals(host, 2, { { id = "long", title = "The One Who Keeps Count", line = prose, tag = { "One in a lifetime", h.ui("Theme").colors.gold }, facts = { { "Lived 2 times" } }, buttons = { { "Go", function() end, "secondary", false, "Far" } } } }, { cols = 2 })
+		h.wait(0.2)
+		local long = hand.long
+		local foot = h.wrap(h.realOf[long.frame]:FindFirstChild("Facts"))
+		check(long.line.AbsolutePosition.Y + math.ceil(#prose / (long.line.AbsoluteSize.X / 6.8)) * 13 <= foot.AbsolutePosition.Y + 1, "a long text ends above the card's foot")
+		check(h.realOf[long.frame]:FindFirstChild("Tag") == nil and h.realOf[long.frame]:FindFirstChild("Fact2", true) ~= nil, "a tag that would squeeze the name stands with the facts")
+		check(long.Far ~= nil and h.realOf[long.Far]:GetAttribute("Disabled") == true, "a card's button has its name, and is off when it is given as off")
+		host:Destroy()
+		-- a row takes a sign by its name (the taxi's list stayed empty when it was given one)
+		local okRow, row = pcall(Kit.row, { parent = frame, title = "Home", icon = "act.house" })
+		check(okRow and h.realOf[row] ~= nil and #h.realOf[row]:GetChildren() > 2, "a row takes a sign by its name", tostring(row))
+		if okRow then
+			check(h.realOf[row]:FindFirstChild("Plate") ~= nil, "a row's sign stands on its plate")
+			row:Destroy()
+		end
+		-- a low button: a thumb's height of it takes the press on a phone, and nothing over its own middle does
+		local hit = 0
+		local low = Kit.button({ name = "Low", text = "Low", size = UDim2.fromOffset(90, 28), parent = frame, cooldown = 0, onClick = function()
+			hit += 1
+		end })
+		h.wait(0.1)
+		local strips = 0
+		for _, d in h.realOf[low]:GetDescendants() do
+			if d.Name == "Reach" then
+				local w = h.wrap(d)
+				strips += w.AbsoluteSize.Y
+				h.fire(w, "Activated")
+				h.wait(0.05)
+			end
+		end
+		check(if DEVICE == "phone" then strips + 28 >= 44 and hit == 2 else strips == 0, "a low button takes a thumb's height of presses on a phone, and only there", strips .. " more, " .. hit .. " presses")
+		low:Destroy()
+		-- three tiles in two columns: the last one takes its whole row
+		local tiles = Kit.tiles(frame, 3, { { "act.heal", "1", "one" }, { "act.heal", "2", "two" }, { "act.heal", "3", "three" } }, 2)
+		h.wait(0.1)
+		local first, last = h.wrap(h.realOf[tiles]:FindFirstChild("Tile_1")), h.wrap(h.realOf[tiles]:FindFirstChild("Tile_3"))
+		check(last.AbsoluteSize.X > first.AbsoluteSize.X * 1.9, "a lone last tile takes its whole row", last.AbsoluteSize.X)
+		tiles:Destroy()
+		-- the main button of a Hunter's window is the game's blue one, whatever colour it is given
+		local main = h.ui("NpcProfile").kit.button(frame, "CHOOSE", h.ui("Theme").colors.gold, function() end, { primary = true, size = UDim2.fromOffset(200, 44) })
+		h.wait(0.1)
+		local face
+		for _, f in h.realOf[main]:GetDescendants() do
+			if f:GetAttribute("Face") then
+				face = f.BackgroundColor3
+			end
+		end
+		check(face ~= nil and face.B > face.R + 0.2, "a Hunter's main button is blue")
+		main:Destroy()
+	end
 	-- loading: a spinner, and presses wait
 	local loopsNow = Motion.loopCount()
 	setLoading(true)

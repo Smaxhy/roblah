@@ -21,12 +21,15 @@ local F = Theme.fonts
 local new = Kit.new
 
 local Tutorial = {}
+Tutorial.running = false -- (App: no notice comes up over it)
 
 local CARD_W = 340
 local EDGE = 12 -- (never closer than this to the screen's edge)
 
 function Tutorial.start(ctx, gui: ScreenGui, steps, onDone)
 	local SP = Theme.space
+	local tall = if Kit.thumb() >= 44 then 44 else Theme.buttonH.small
+	Tutorial.running = true
 	local root = new("Frame", {
 		Name = "Tutorial",
 		BackgroundTransparency = 1,
@@ -51,6 +54,9 @@ function Tutorial.start(ctx, gui: ScreenGui, steps, onDone)
 		Parent = root,
 	}, { Kit.corner(5), Kit.stroke(C.accent, 2, 0) })
 	-- the card: grows with its words, nothing in it hangs off its height
+	root.Destroying:Connect(function()
+		Tutorial.running = false -- (its whole layer can go with it)
+	end)
 	local card = new("Frame", {
 		Name = "TutorialCard",
 		AnchorPoint = Vector2.new(0.5, 0),
@@ -94,7 +100,7 @@ function Tutorial.start(ctx, gui: ScreenGui, steps, onDone)
 	local row = new("Frame", {
 		Name = "Buttons",
 		BackgroundTransparency = 1,
-		Size = UDim2.new(1, 0, 0, Theme.buttonH.small + SP.xs),
+		Size = UDim2.new(1, 0, 0, tall + SP.xs),
 		LayoutOrder = 4,
 		ZIndex = 43,
 		Parent = card,
@@ -110,14 +116,15 @@ function Tutorial.start(ctx, gui: ScreenGui, steps, onDone)
 			return
 		end
 		finished = true
+		Tutorial.running = false
 		root:Destroy()
 		if onDone then
 			onDone()
 		end
 	end
-	local skip = Kit.button({ name = "SkipTutorial", text = "Skip", style = "ghost", size = UDim2.fromOffset(84, Theme.buttonH.small), order = 1, textSize = 14, zIndex = 44, onClick = finish })
+	local skip = Kit.button({ name = "SkipTutorial", text = "Skip", style = "ghost", size = UDim2.fromOffset(84, tall), order = 1, textSize = 14, zIndex = 44, onClick = finish })
 	skip.Parent = row
-	local nextButton = Kit.button({ name = "NextStep", text = "Next", style = "primary", size = UDim2.fromOffset(112, Theme.buttonH.small), order = 2, textSize = 14, zIndex = 44, onClick = function()
+	local nextButton = Kit.button({ name = "NextStep", text = "Next", style = "primary", size = UDim2.fromOffset(112, tall), order = 2, textSize = 14, zIndex = 44, onClick = function()
 		show(i + 1)
 	end })
 	nextButton.Parent = row

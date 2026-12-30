@@ -15,8 +15,8 @@
 		set.at() -> id?   which one is open
 		set.closed()      puts away whichever is open
 
-	A window is moved down only as far as the row needs, and only on the screens where it would
-	touch it.
+	A tall window is moved down only as far as the row needs; a short one hangs right under the row
+	(the row itself never moves: it is under the mouse that just pressed it).
 ]]
 
 local Theme = require(script.Parent:WaitForChild("Theme"))
@@ -25,7 +25,7 @@ local C = Theme.colors
 local new = Kit.new
 
 local PageTabs = {}
-PageTabs.H = 40
+PageTabs.H = if Kit.thumb() >= 44 then 50 else 40 -- (a thumb needs 44 of it)
 PageTabs.Z = 125
 
 function PageTabs.new(gui: Instance, o: any): any
@@ -84,10 +84,16 @@ function PageTabs.new(gui: Instance, o: any): any
 			return
 		end
 		fitted[w] = true
+		rest[w] = rest[w] or { w.Size, w.Position, w.AutomaticSize, w.AnchorPoint }
 		if y >= top then
+			-- (a short one stood in the middle of the screen, far under its own tabs: it hangs from them.
+			-- By its top edge, so it stays there while its list comes in)
+			if anchor.Y == 0.5 then
+				w.AnchorPoint = Vector2.new(anchor.X, 0)
+				w.Position = UDim2.new(w.Position.X.Scale, w.Position.X.Offset, 0, top)
+			end
 			return
 		end
-		rest[w] = rest[w] or { w.Size, w.Position, w.AutomaticSize }
 		local bottom = math.max(y + h, top + 200)
 		w.AutomaticSize = Enum.AutomaticSize.None
 		w.Size = UDim2.new(w.Size.X.Scale, w.Size.X.Offset, 0, bottom - top)
@@ -171,7 +177,7 @@ function PageTabs.new(gui: Instance, o: any): any
 	Kit.resized(gui, function()
 		for w, r in rest do
 			if Kit.alive(w) then
-				w.Size, w.Position, w.AutomaticSize = r[1], r[2], r[3]
+				w.Size, w.Position, w.AutomaticSize, w.AnchorPoint = r[1], r[2], r[3], r[4]
 			end
 		end
 		table.clear(rest)

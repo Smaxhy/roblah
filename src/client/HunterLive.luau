@@ -4780,8 +4780,10 @@ function HunterLive.start(opts: any?)
 			if wait > 0 then
 				GuiKit.note(w.body, string.format("The next taxi comes in %d seconds.", wait), 0)
 			end
+			-- (each place its own sign: twelve rows of words were a list to read, not a map)
+			local SIGN = { gate = "act.gate", home = "act.house", hq = "tab.ranks", plaza = "act.tv", market = "act.shop", guild = "act.flag", bridge = "act.run", park = "act.leaf", southbank = "act.house", newtown = "act.tool", ferry = "tab.light", saltwind = "tab.light", jeju = "tab.light", harbor = "tab.work", hillside = "act.house" }
 			for i, st in res.stops or {} do
-				GuiKit.row({ parent = w.body, name = "Stop_" .. tostring(st.id), order = i, title = tostring(st.name), sub = tostring(st.line or ""), color = if st.id == "home" then C.good elseif st.closed then C.sub elseif st.island then C.accentHi else nil, value = if st.closed then "Closed" else nil, valueColor = C.sub, open = not st.closed, onClick = function()
+				GuiKit.row({ parent = w.body, icon = SIGN[st.id] or "tab.city", name = "Stop_" .. tostring(st.id), order = i, title = tostring(st.name), sub = tostring(st.line or ""), color = if st.id == "home" then C.good elseif st.closed then C.sub elseif st.island then C.accentHi else nil, value = if st.closed then "Closed" else nil, valueColor = C.sub, open = not st.closed, onClick = function()
 					local r = call("hwTravel", { to = st.id })
 					if r and r.ok then
 						w.close()

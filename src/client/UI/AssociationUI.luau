@@ -473,11 +473,13 @@ function AssociationUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: 
 			deals(list, { cols = if wide then 2 else 1 })
 		else
 			section("Sponsors", "They pay you for wearing their name")
+			-- (each brand by what it sells: five stars in a row were one thing said five times)
+			local SPONSOR = { brightcup = "act.coffee", ironlace = "act.run", skyline = "act.map", beacon = "act.tv", auric = "act.tool" }
 			local list = {}
 			for _, sp in board.sponsors or {} do
 				local at = needs(sp.why, "reputation")
 				table.insert(list, {
-					id = sp.id, icon = "act.star", tint = if sp.mine then C.good elseif sp.ok then C.money else nil, dim = not (sp.ok or sp.mine), ring = if sp.mine then C.good else nil, title = sp.name, line = sp.line,
+					id = sp.id, icon = SPONSOR[sp.id] or "act.star", tint = if sp.mine then C.good elseif sp.ok then C.money else T.blue, dim = not (sp.ok or sp.mine), ring = if sp.mine then C.good else nil, title = sp.name, line = sp.line,
 					tag = if sp.mine then { "Yours", C.good } else nil, facts = { { string.format("+%d%% pay on jobs", sp.stipend), C.money } },
 					state = if sp.ok or sp.mine then nil else "When you are " .. string.lower(at or "better known"),
 					buttons = if sp.ok and not sp.mine then { { "Sign", function()
