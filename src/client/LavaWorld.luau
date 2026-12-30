@@ -417,9 +417,11 @@ end
 World.swellOf = swellOf
 -- (a film on the crater's floor: the lake lies low and the stones stand as they do on a quiet day, as far as one sees.
 -- Where they really are, up at the rim or on the way down, nothing changes: who stands on one goes on standing)
+-- (off: once the lake has really come down, or after four seconds. Whoever skips the film isn't under it)
 function World.quiet(on: boolean)
 	if g then
-		g.quiet = on or nil
+		g.quiet = if on then true else g.quiet
+		g.quietTill = if on then nil else clock() + 4
 	end
 end
 local function drawn(f: any): number?
@@ -454,6 +456,12 @@ local function stepLava(eye: Vector3, t: number)
 	local s = R.swell(time) * (1 - g.cool)
 	g.swell = s
 	local glow = HOT:Lerp(WARM, 0.62 - 0.38 * s):Lerp(CRUST, g.cool * 0.92)
+	if g.quiet and g.quietTill then
+		local kettle = R.BY.kettle
+		if clock() > g.quietTill or (swellOf(kettle) or 0) <= (kettle.idle or 0) + 0.02 then
+			g.quiet, g.quietTill = nil, nil
+		end
+	end
 	for p, q in g.sheets do
 		if q.f and (p.CFrame.Position - eye).Magnitude < World.NEAR + p.Size.X / 2 then
 			local up = R.offset(q.f, time, if q.f.own then drawn(q.f) else s) - q.f.rest
