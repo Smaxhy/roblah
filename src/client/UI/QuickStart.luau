@@ -604,8 +604,9 @@ function QuickStart.new(ctx, parent: Instance)
 				-- (a spin step that's done shows a tick; one still to do, an amber dot)
 				local done = birth.done(id)
 				b.word.TextColor3 = if on then C.text else C.sub
-				b.num.Text = if done == true then "OK" else tostring(b.index or "")
-				b.num.BackgroundColor3 = if on then C.accentHi elseif done == true then C.good:Lerp(C.panelLo, 0.55) else C.panelLo
+				b.num.Text = if done == true then "" else tostring(b.index or "")
+				b.tick.Visible = done == true
+				b.num.BackgroundColor3 = if on then C.accent elseif done == true then C.good:Lerp(C.panelLo, 0.55) else C.panelLo
 				b.num.TextColor3 = if on then C.onAccent elseif done == true then C.good else C.sub
 				if b.dot then
 					b.dot.Visible = done == false
@@ -691,7 +692,11 @@ function QuickStart.new(ctx, parent: Instance)
 					TextSize = 13,
 					Parent = b,
 				})
-				tabButtons[t.id].num = num
+				-- (done: a tick, in white on the step you're on as well)
+				local tick = Emblem.make("misc.check", 14, C.onAccent)
+				tick.Name, tick.AnchorPoint, tick.Position, tick.Visible = "Tick", Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), false
+				tick.Parent = num
+				tabButtons[t.id].num, tabButtons[t.id].tick = num, tick
 				tabButtons[t.id].word = label
 				if t.id == "family" or t.id == "talent" then
 					-- (a spin still to do: an amber dot on its number)
@@ -1362,7 +1367,7 @@ function QuickStart.new(ctx, parent: Instance)
 			order += 1
 			heading("Your talent", order)
 			order += 1
-			talentCard = Talent.card(ctx, options, order)
+			talentCard = Talent.card(ctx, options, order, true)
 		end
 	end
 
@@ -1499,7 +1504,7 @@ function QuickStart.new(ctx, parent: Instance)
 		local fam, tal = birth.done("family"), birth.done("talent")
 		if fam == false or tal == false then
 			local function line(ok: boolean, word: string): string
-				return Format.color(if ok then "+ " else "- ", if ok then C.good else AMBER) .. Format.color(word, if ok then C.sub else C.text)
+				return Format.color(if ok then "DONE  " else "TO DO  ", if ok then C.good else AMBER) .. Format.color(word, if ok then C.sub else C.text)
 			end
 			local parts = {}
 			if fam ~= nil then

@@ -97,6 +97,11 @@ local function entry(body: Instance, order: number, edge: Color3?, markFn: ((Fra
 		AutomaticSize = Enum.AutomaticSize.Y,
 		Parent = row,
 	}, { Kit.list(2) })
+	if markFn then
+		-- (one line stands in the middle of its row, beside the mark, not up against the top)
+		(words:FindFirstChildOfClass("UIListLayout") :: any).VerticalAlignment = Enum.VerticalAlignment.Center
+		new("UISizeConstraint", { MinSize = Vector2.new(0, 34), Parent = words })
+	end
 	Kit.text({ Name = "Text", Text = text, FontFace = F.uiMedium, TextSize = 13, TextColor3 = color or C.text, LayoutOrder = 1, Parent = words })
 	if second and second ~= "" then
 		Kit.text({ Name = "Second", Text = second, FontFace = F.ui, TextSize = 12, TextColor3 = secondColor or C.sub, LayoutOrder = 2, Parent = words })
@@ -202,7 +207,7 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 			local tagColor = TAG_COLORS[n.tag or ""] or C.accent
 			local tag = (TAG_WORDS[n.tag] or "NEWS") .. " · " .. tostring(n.year)
 			local item = entry(body, i, if n.tag == "live" then C.crimson else nil, if narrow then nil else function(slot)
-				pill(slot, tag, tagColor, 1, 96).Position = UDim2.fromOffset(0, 1)
+				pill(slot, tag, tagColor, 1, 96).Position = UDim2.fromOffset(0, 7)
 				return 96
 			end, n.text, TONES[n.tone or "plain"], n.you)
 			-- (a phone: the tag stands over the words; beside them it left half the width for eight short lines)

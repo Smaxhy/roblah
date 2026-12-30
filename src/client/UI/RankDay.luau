@@ -161,7 +161,7 @@ function RankDay.build(layer: Instance, pending: any, o: any?): any
 	S.flash = new("Frame", { Name = "Flash", BackgroundColor3 = WHITE, BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = 70, Parent = S.root })
 	S.skip = Kit.button(S.root, "SKIP", C.mana or WHITE, function()
 		S.done = true
-	end, { name = "Skip", anchor = Vector2.new(1, 1), position = UDim2.new(1, -16, 1, -16), size = UDim2.fromOffset(96, 40), zIndex = 72 })
+	end, { name = "Skip", anchor = Vector2.new(1, 1), position = UDim2.new(1, -16, 1, -16), size = UDim2.fromOffset(96, 44), zIndex = 72 })
 	-- a beat drawn still (offline pictures)
 	local beat = opts.beat
 	if beat == "climb" or beat == "reveal" then
@@ -246,13 +246,13 @@ function RankDay.reveal(S: any, still: boolean?)
 		S.big.TextTransparency = 0
 		return
 	end
-	S.letter.TextColor3 = col
+	S.letter.TextColor3 = WHITE
 	S.letter.TextTransparency = 0
 	S.orbStroke.Color = col
 	S.orbStroke.Transparency = 0
 	S.core.Size = UDim2.fromScale(0.95, 0.95)
-	-- (a pale core, so the letter in the rank's colour stands out on it)
-	S.core.BackgroundColor3 = col:Lerp(WHITE, 0.72)
+	-- (the orb glows in the rank's colour, deep enough for a white letter: a grey E on a grey orb was no E)
+	S.core.BackgroundColor3 = col:Lerp(Color3.new(0, 0, 0), 0.3)
 	S.letter.TextStrokeColor3 = col:Lerp(Color3.new(0, 0, 0), 0.7)
 	S.letter.TextStrokeTransparency = 0
 	if still then
@@ -486,6 +486,10 @@ end
 -- the whole scene: yields until it's done
 function RankDay.play(ctx: any, layer: Instance, pending: any)
 	local World3D = near("World3D", true)
+	local Notices = near("Notices")
+	if Notices then
+		pcall(Notices.aside) -- (a card that is up lay over the day's name: it comes back after)
+	end
 	local below = World3D and World3D.current and World3D.current()
 	local okHall, played = pcall(inTheHall, ctx, layer, pending)
 	if okHall and played then

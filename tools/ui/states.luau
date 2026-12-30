@@ -572,7 +572,15 @@ local function namedPictures(h)
 	h.assert(drawn > 5, "the options' pictures aren't drawn: " .. drawn .. " of " .. n)
 end
 -- a full-screen layer of its own (the live city opens the news board and the market on one)
+local function clearCards(h)
+	-- (a gain or a find that a picture before left up: in the game those wait for a scene's end)
+	pcall(function()
+		h.ui("ChestPop").close()
+		h.require(h.clientRoot.Notices).clear()
+	end)
+end
 local function overlay(h)
+	clearCards(h)
 	local real = h.realPlayerGui:FindFirstChild("UiShotOverlay")
 	if real then
 		real:Destroy()
@@ -4174,6 +4182,7 @@ local STATES = {
 		note = "The store (only where it's open).",
 		run = function(h)
 			h.closeSheets()
+			clearCards(h)
 			h.actions.openStore()
 			h.wait(1)
 		end,
@@ -4187,6 +4196,7 @@ local STATES = {
 		pack = "BitLeveling",
 		run = function(h)
 			buildLife(h)
+			States.still(h)
 			h.actions.openYouPanel()
 			h.wait(0.6)
 			h.quiet()

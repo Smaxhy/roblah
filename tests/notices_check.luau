@@ -200,6 +200,10 @@ do
 	tour = false
 	run(2)
 	check(card and card.text == "Goal done.", "after it that card is back", card and card.text)
+	fresh()
+	N.send({ level = "reply", text = "Not enough MP" })
+	N.aside()
+	check(card == nil and N.waiting() == 0, "an answer that has to make room doesn't come back later")
 
 	fresh()
 	fighting = true

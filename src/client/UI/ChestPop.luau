@@ -263,7 +263,7 @@ local function drawBig(card: any, W: number, H: number, fresh: boolean)
 		text({ Name = "Line", Text = line, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, TextSize = 13, TextColor3 = if first.better then T.green else C.sub, LayoutOrder = 3, Parent = side })
 	end
 	if first.better and Pop.equip then
-		equipButton(side, first, { Size = UDim2.new(1, 0, 0, if wide then 34 else 40), LayoutOrder = 4 })
+		equipButton(side, first, { Size = UDim2.new(1, 0, 0, if wide then 34 else 44), LayoutOrder = 4 })
 	end
 	-- the smaller things: the numbers first, then every other thing by its name
 	local row: any = nil
@@ -286,8 +286,9 @@ local function drawBig(card: any, W: number, H: number, fresh: boolean)
 	local most = if H < 560 then 4 else 8
 	if #rest > 0 then
 		local two = #rest > (if wide then 1 else 2) -- (side by side)
+		local rowH = if wide then 34 else 44 -- (a phone: its EQUIP under a thumb)
 		local grid = new("Frame", { Name = "Rest", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 4, ZIndex = 4, Parent = f }, {
-			new("UIGridLayout", { CellSize = UDim2.new(if two then 0.5 else 1, if two then -4 else 0, 0, 34), CellPadding = UDim2.fromOffset(8, 5), SortOrder = Enum.SortOrder.LayoutOrder }),
+			new("UIGridLayout", { CellSize = UDim2.new(if two then 0.5 else 1, if two then -4 else 0, 0, rowH), CellPadding = UDim2.fromOffset(8, 5), SortOrder = Enum.SortOrder.LayoutOrder }),
 		})
 		for i, it in rest do
 			if i > most or (i == most and #rest > most) then
@@ -295,11 +296,12 @@ local function drawBig(card: any, W: number, H: number, fresh: boolean)
 				break
 			end
 			local cell = new("Frame", { Name = "Thing", BackgroundTransparency = 1, LayoutOrder = i, ZIndex = 4, Parent = grid })
-			picture(cell, it, card, 32, 5)
+			local thing = picture(cell, it, card, rowH - 2, 5)
+			thing.Position = UDim2.fromOffset(0, 1)
 			local more = it.better and Pop.equip
-			text({ Name = "Name", Text = named(it), Position = UDim2.fromOffset(40, 0), Size = UDim2.new(1, if more then -106 else -40, 0, 34), FontFace = F.uiBold, TextSize = 13, TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = colorOf(it, card):Lerp(T.white, 0.45), Parent = cell })
+			text({ Name = "Name", Text = named(it), Position = UDim2.fromOffset(rowH + 6, 0), Size = UDim2.new(1, -(rowH + 6) - (if more then 72 else 0), 1, 0), FontFace = F.uiBold, TextSize = 13, TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = colorOf(it, card):Lerp(T.white, 0.45), Parent = cell })
 			if more then
-				equipButton(cell, it, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(1, 0.5), Size = UDim2.fromOffset(60, 28), TextSize = 13 })
+				equipButton(cell, it, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(1, 0.5), Size = if wide then UDim2.fromOffset(60, 28) else UDim2.fromOffset(66, 44), TextSize = 13 })
 			end
 		end
 	end
