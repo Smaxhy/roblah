@@ -146,7 +146,7 @@ function Social.rankings(ctx, layer: Instance, startBoard: string?)
 				AnchorPoint = Vector2.new(1, 0),
 				Position = UDim2.new(1, 0, 0, 0),
 				Size = UDim2.new(0, 100, 1, 0),
-				Text = Format.escape(e.display or Format.number(e.value)) .. (if (board.unit or "") ~= "" then '\n<font size="10" face="Oswald">' .. string.upper(board.unit) .. "</font>" else ""),
+				Text = Format.escape(e.display or Format.number(e.value)) .. (if (board.unit or "") ~= "" then '\n<font size="12">' .. string.upper(board.unit) .. "</font>" else ""),
 				RichText = true,
 				FontFace = F.mono,
 				TextSize = 17,
@@ -355,7 +355,7 @@ function Social.store(ctx, layer: Instance)
 				Kit.round(), Kit.padding(0, 14, 0, 40),
 			})
 			emblem(pill, w[1], 24, UDim2.new(0, -32, 0.5, 0), Vector2.new(0, 0.5), w[4])
-			new("TextLabel", { BackgroundTransparency = 1, Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, RichText = true, Text = w[2] .. ' <font color="#' .. w[4]:ToHex() .. '" size="20">' .. Format.number(w[3]) .. "</font>", FontFace = F.display, TextSize = 12, TextColor3 = C.sub, ZIndex = 4, Parent = pill })
+			new("TextLabel", { BackgroundTransparency = 1, Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, RichText = true, Text = w[2] .. ' <font color="#' .. w[4]:ToHex() .. '" size="22">' .. Format.number(w[3]) .. "</font>", FontFace = F.display, TextSize = 12, TextColor3 = C.sub, ZIndex = 4, Parent = pill })
 		end
 		-- have a code?
 		local codeRow = new("Frame", { Name = "CodeRow", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, math.max(38, Kit.thumb())), LayoutOrder = 3, ZIndex = 3, Parent = hero })

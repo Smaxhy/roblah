@@ -274,7 +274,7 @@ function OfficeSheet.open(ctx, layer: Instance, opts: any?)
 			line(crewCard, 1, "Nobody on the roster yet. Hire someone below.", { size = 12 })
 		end
 		for i, m in o.crew or {} do
-			actionRow(crewCard, i, "Crew_" .. tostring(m.rel), string.format("%s  <font color=\"#EDC472\">Grade %d</font>", Format.escape(m.name or ""), m.grade or 9), string.format("Your %s, %s. Wage %s a year, brings in %s.", Format.escape(tostring(m.kind or "friend")), tostring(m.age or "?"), Format.number(m.wage or 0), Format.number(m.earn or 0)), "Let go", "ghost", true, function()
+			actionRow(crewCard, i, "Crew_" .. tostring(m.rel), string.format("%s  <font color=\"" .. Kit.tone.money .. "\">Grade %d</font>", Format.escape(m.name or ""), m.grade or 9), string.format("Your %s, %s. Wage %s a year, brings in %s.", Format.escape(tostring(m.kind or "friend")), tostring(m.age or "?"), Format.number(m.wage or 0), Format.number(m.earn or 0)), "Let go", "ghost", true, function()
 				act("fire", m.rel)
 			end)
 		end

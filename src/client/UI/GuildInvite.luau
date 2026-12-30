@@ -289,9 +289,9 @@ local function build(gui: ScreenGui, offer: any, opts: any): Frame
 	if offer.current and offer.current > 0 then
 		local diff = pay - offer.current
 		if diff > 0 then
-			payNote = string.format('<font color="#7ad696">+%s</font> on what you earn now', num(diff))
+			payNote = string.format('<font color="' .. Kit.tone.good .. '">+%s</font> on what you earn now', num(diff))
 		elseif diff < 0 then
-			payNote = string.format('<font color="#f06e64">%s</font> on what you earn now', num(diff))
+			payNote = string.format('<font color="' .. Kit.tone.bad .. '">%s</font> on what you earn now', num(diff))
 		else
 			payNote = "what you earn now"
 		end
@@ -315,7 +315,7 @@ local function build(gui: ScreenGui, offer: any, opts: any): Frame
 	})
 	text(perksBox, "PerksLabel", "PERKS", 12, C.faint, F.display, 1)
 	for i, p in offer.perks or {} do
-		text(perksBox, "Perk", string.format('<font color="#7ad696">+</font> %s', tostring(p)), 13, C.text, F.uiMedium, 1 + i)
+		text(perksBox, "Perk", string.format('<font color="' .. Kit.tone.good .. '">+</font> %s', tostring(p)), 13, C.text, F.uiMedium, 1 + i)
 	end
 	local spec = new("Frame", { Name = "Specialty", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = o(), ZIndex = Z, Parent = scroll })
 	local specList = new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center, Parent = spec })
@@ -334,7 +334,7 @@ local function build(gui: ScreenGui, offer: any, opts: any): Frame
 	end)
 	local hq = static and static.hq
 	if hq and hq ~= "" then
-		text(scroll, "Hall", string.format('<font color="#9aa6c0">HEADQUARTERS</font>: %s', hq), 12, C.sub, F.uiMedium)
+		text(scroll, "Hall", string.format('<font color="' .. Kit.tone.sub .. '">HEADQUARTERS</font>: %s', hq), 12, C.sub, F.uiMedium)
 	end
 
 	-- the answers, along the bottom

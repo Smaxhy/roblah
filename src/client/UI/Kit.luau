@@ -3333,6 +3333,12 @@ function Kit.thumb(): number
 	end)
 	return if ok and touch then 44 else 40
 end
+-- a color of UI/Theme for words inside a text: '<font color="' .. Kit.tone.money .. '">'
+Kit.tone = setmetatable({}, {
+	__index = function(_, name: string)
+		return "#" .. ((C :: any)[name] or C.text):ToHex()
+	end,
+}) :: any
 -- a phone: a low button (`height` 20 to 43) takes a press a little above and below itself too, a thumb is
 -- wider than it looks. Kit.button does this by itself; a button made by hand asks for it here.
 function Kit.reach(btn: any, height: number, pressed: () -> ())
