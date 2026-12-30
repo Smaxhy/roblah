@@ -244,7 +244,8 @@ for _, q in list do
 		me.model:SetAttribute("Class", q[5])
 		boss.model:SetAttribute("FilmedEnd", true)
 	end
-	for _ = 1, 20 do
+	-- (what the scene before left behind burns out first: a mark on the floor glows on for some seconds)
+	for _ = 1, 80 do
 		step(1 / 20)
 	end
 	ear.begin(q[2])
