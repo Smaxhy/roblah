@@ -1715,7 +1715,9 @@ function CombatHud:paintParty()
 		local stateW = if left then 62 elseif down or mark then 44 elseif long then 80 else 14
 		label({ Name = "Name", Position = UDim2.fromOffset(19, 0), Size = UDim2.new(1, -23 - stateW, 0, 16), AutomaticSize = Enum.AutomaticSize.Y, Text = tostring(m.name or "?"), FontFace = F.uiBold, TextSize = if self.wide then 13 else 12, TextColor3 = if down then C.faint else C.text, TextTruncate = Enum.TextTruncate.AtEnd, Parent = top })
 		label({ Name = "State", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromOffset(stateW, 16), Text = stateText, FontFace = F.title, TextSize = if self.wide then 13 else 12, TextColor3 = if down then C.crimsonHi elseif mark then C.accent elseif carried then K.gold elseif rank then Theme.rankColors[rank] else C.sub, TextXAlignment = Enum.TextXAlignment.Right, Parent = top })
-		local bar = meter(row, { name = "Health", color = if down or gray then C.faint else K.heal, height = 3, order = 2 })
+		-- (a hair of green said nothing from across the room: thick enough to read, gold under half, red under a quarter)
+		local share = (tonumber(m.hp) or 0) / math.max(1, tonumber(m.maxHp) or 1)
+		local bar = meter(row, { name = "Health", color = if down or gray then C.faint elseif share < 0.25 then K.danger elseif share < 0.5 then K.warn else K.heal, height = 5, order = 2 })
 		setMeter(bar, if down then 0 else (tonumber(m.hp) or 0), math.max(1, tonumber(m.maxHp) or 1))
 		bar.ghost.Visible = false
 	end
@@ -2499,11 +2501,15 @@ function CombatHud:titles(): { any }
 		local p, s = self.target.Position, self.target.Size
 		add(p.X.Scale * self.w + p.X.Offset, p.Y.Offset, s.X.Offset, s.Y.Offset)
 	end
-	if self.spoken and self.spoken.frame.Visible then
-		local f = self.spoken.frame
-		local w, h = f.AbsoluteSize.X / self.scale, f.AbsoluteSize.Y / self.scale
-		add(f.Position.X.Scale * self.w + f.Position.X.Offset + (0.5 - f.AnchorPoint.X) * w, f.Position.Y.Scale * self.h + f.Position.Y.Offset - f.AnchorPoint.Y * h, w, h)
+	local function plateAt(f: any)
+		if f and f.Visible then
+			local w, h = f.AbsoluteSize.X / self.scale, f.AbsoluteSize.Y / self.scale
+			if w > 1 and h > 1 then
+				add(f.Position.X.Scale * self.w + f.Position.X.Offset + (0.5 - f.AnchorPoint.X) * w, f.Position.Y.Scale * self.h + f.Position.Y.Offset - f.AnchorPoint.Y * h, w, h)
+			end
+		end
 	end
+	plateAt(self.spoken and self.spoken.frame)
 	-- (your own plate, and the count of hits: "82" was a blow's 821 behind a 2)
 	if self.vitals.Visible then
 		add(self.vitals.Position.X.Offset + self.vitals.Size.X.Offset / 2, self.vitals.Position.Y.Offset, self.vitals.Size.X.Offset, self.vitals.Size.Y.Offset)
@@ -2512,6 +2518,15 @@ function CombatHud:titles(): { any }
 		local p = self.combo.Position
 		add(p.X.Scale * self.w + p.X.Offset - 32, p.Y.Scale * self.h + p.Y.Offset - 30, 64, 60)
 	end
+	-- (the Gate's plate, your party and what you just picked up: on a phone they are the upper third of the picture)
+	if self.note and self.note.Visible and self.note.Text ~= "" then
+		-- (its words end at the right edge; the box they are in is wider than they are)
+		local p, w = self.note.Position, math.min(self.note.Size.X.Offset, (utf8.len(self.note.Text) or 0) * 7.4)
+		add(p.X.Scale * self.w + p.X.Offset - w / 2, p.Y.Scale * self.h + p.Y.Offset, w, math.max(16, self.note.AbsoluteSize.Y / self.scale))
+	end
+	plateAt(self.tracker)
+	plateAt(self.party)
+	plateAt(self.picks and self.picks.root)
 	return out
 end
 function CombatHud:dropMoment()
