@@ -90,7 +90,9 @@ function C.install(pack: any): any
 		local best, least = nil, math.huge
 		for v, play in Plays[moment] or {} do
 			if fits(life, play.id) then
-				local w = hash(tostring(life.id) .. ":" .. moment .. ":" .. v) % 1000 + (if life.stale and life.stale[play.id] then 1000 else 0)
+				-- (how many lives ago they had it: the longer the better)
+				local ago = pack.variety and pack.variety.metIn and pack.variety.metIn(life, play.id)
+				local w = hash(tostring(life.id) .. ":" .. moment .. ":" .. v) % 1000 + (if ago then 1000 * (12 - math.min(ago, 10)) else 0)
 				if w < least then
 					best, least = play.id, w
 				end
@@ -259,7 +261,22 @@ function C.install(pack: any): any
 		local budget = story.budget
 		story.budget = function(life: any): number
 			local n = budget(life)
-			return math.min(n, C.BUDGET[life.age] or n)
+			local own = C.BUDGET[life.age]
+			if not own then
+				return n
+			end
+			-- (a life with the Night Carnival in it has two of its cards every year from six on: the year a short
+			-- story is dealt to has a place for that one too, or it would stand in line until they're fourteen)
+			if own > 0 and pack.carnival and pack.carnival.has(life) then
+				for _, id in life.queue do
+					if string.sub(id, 1, 3) == "tl_" then
+						own += 1
+						n += 1
+						break
+					end
+				end
+			end
+			return math.min(n, own)
 		end
 		local direct, after, fill = story.direct, story.afterChoice, story.fillTokens
 		story.direct = function(sim: any, life: any)

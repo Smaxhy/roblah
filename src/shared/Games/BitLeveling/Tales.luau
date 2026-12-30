@@ -184,9 +184,19 @@ function Tales.install(pack: any): any
 				end
 			end
 			if #list == 0 and not slot.fresh then
+				-- (and then the one they had longest ago)
+				local function ago(tale: any): number
+					return pack.variety and pack.variety.metIn and pack.variety.metIn(life, tale.first) or 99
+				end
+				local most = 0
 				for _, tale in old do
-					table.insert(list, tale)
-					table.insert(ws, tale.weight or 1)
+					most = math.max(most, ago(tale))
+				end
+				for _, tale in old do
+					if ago(tale) >= most then
+						table.insert(list, tale)
+						table.insert(ws, tale.weight or 1)
+					end
 				end
 			end
 			local pick = Rng.weighted(t, ws)

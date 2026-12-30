@@ -1096,7 +1096,7 @@ function Variety.install(pack: any): any
 		local x = index()
 		local met = {}
 		for id, age in life.history or {} do
-			if (not x.exempt[id] or OPENINGS[id] or x.retold[id] or (pack.lifeLoops and pack.lifeLoops.META[id])) and sim.eventsById[id] then
+			if (not x.exempt[id] or OPENINGS[id] or x.retold[id] or (pack.lifeLoops and pack.lifeLoops.META[id]) or (pack.childhood and pack.childhood.play(id))) and sim.eventsById[id] then
 				table.insert(met, { id = id, age = tonumber(age) or 0 })
 			end
 			-- (a long story of a life's own, by its first card, and before everything else: the next
