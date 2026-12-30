@@ -97,6 +97,9 @@ require(script:WaitForChild("Estate")).install(pack)
 -- Events/Family_*. After Bonds, Carry and Estate, whose words it adds to)
 require(script:WaitForChild("Family")).install(pack)
 require(script:WaitForChild("Carnival")).late(pack)
+-- (a childhood you play: the street at five, the siren at eight, the race at eleven: Childhood.luau,
+-- ChildhoodPlays.luau, Events/Childhood_Cards; server/HunterLive/Childhood, client/Childhood)
+require(script:WaitForChild("Childhood")).install(pack)
 -- (who sells at the Auction House beside the players: MarketFolk.luau, server/AuctionHouse/City)
 pack.marketFolk = require(script:WaitForChild("MarketFolk"))
 -- (the life creator) clothes a piece at a time: a top, bottoms and shoes, each in its colour

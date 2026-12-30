@@ -2788,3 +2788,42 @@ times: it breaks in after a boss (E), leaves its marks and strikes (D), takes so
 - **Tests**: `got_away_check` (half a minute; `rules` for the first part alone). How hard it is: `tools/got_away_table <e|d|c|b> <who|all>
   <difficulties|all> <classes|all> <hands> [level]`. To look at it: scenes `getaway_e`, `getaway_sign`, `getaway_d`, `getaway_c`, `getaway_b` with
   `ID=nib` for `tools/ingame/play`; `ga_nib@in:ga_e` for `tools/front/cine`; states `gotaway-card`, `gotaway-den`, `gotaway-end`.
+
+## 38. A childhood you play (30 December)
+
+Three moments before twelve are walked, not read: a game in the street at five (tag, the ball, the floor is lava, the monster),
+the siren at eight (market street, school bus, moving day, the pool), a race at eleven (the bell, the tower, Lantern Night, the
+last day of school). Which of the four comes is dealt by the life, and none a player had in their last three lives. docs/EARLY_MID.md part 1.
+
+- **A card first**: each is an ordinary card (`Events/Childhood_Cards`), and what the walk decides is only which of its choices
+  happens. So a skipped walk, READ IT INSTEAD (whoever has lived before is asked), a street that couldn't be built, somebody who
+  left in the middle, and every offline test all get the card. `View` puts `pending.walk` on it; `App.openEvent` hands that to
+  `client/Childhood`, which answers through `chEnd`, or gives the card back.
+- **Rules**: `Games/BitLeveling/Childhood.luau` (`sim.pack.childhood`): which year, which version, who is in it, what is kept
+  (`life.kid.did[moment] = { n, v, age, role, who, how, hunter }`), what it says later. **The streets, people, words, endings**
+  are data: `ChildhoodPlays.luau`. **The street**: `server/HunterLive/ChildhoodPlace.luau` builds a piece of the city's own
+  street (`Map.kit`) far off, walled in by its own houses. **What happens in it**: `client/ChildhoodPlays.luau`, written with
+  the toolkit of `client/Childhood.luau` (say, go, point, goal, film, shot, sky, double).
+- **The server watches where they stand** (`server/HunterLive/Childhood.luau`): an ending counts only if the child was at its
+  marks; else it is the last ending, which asks for nothing. There is nothing to win by lying: the card offers the same.
+- **Nothing of a Hunter**: a body of its own (attribute `Child`, no `HunterLive`), no weapon, no moves, no fight screens. The film's
+  bars and SKIP are the walk's own (top corner, in the phone's top bar), because it is one scene from beginning to end.
+- **It comes back**: the Hunter of the siren speaks on Rank Day and is a `MemoryGates` debt (one Gate, from 14), friend and rival
+  talk about it in the street (`LifeStreet`, `kid = { moment, ending, role }`), and two cards years later (`ch_echo_*`).
+- **The big shape** at eleven: `life.kid.mark` is the age they saw it, `pack.childhood.marked(life)` asks for it, and
+  `pack.childhood.gotAway(sim, life)` says what it looks like: `pack.gotAway.look(life)` (GotAway.luau), or a shape of our own
+  if that isn't there. The name isn't sent: a child sees a wolf with one white eye, not Latchkey. The page of that year says it too.
+- **How big a child is**: `Hunter/ChildBody` (two thirds of a grown body at eight, the head less so), for the body you walk and
+  every child beside it.
+- **Fewer cards to read**: a year from four to eleven asks for one card on top of what must be told that year
+  (`Childhood.BUDGET`), a walked year for none; one played tale instead of two (`Tales.SLOTS`), and one of the small cards of
+  `LifeLoops` in a whole childhood instead of one every other year. About 17 cards to the license; `first_hour_check` allows 28.
+- **What's still read is about home**: before eleven, a year with nothing of the family's in it gives its smallest card's
+  place to one of theirs that was in line (`home` in `Childhood.luau`; at three or four one of `Act_Family`'s `fam_tiny_*`, so
+  nobody walks out before they've met somebody at home). `tests/tales_check` counts the family's years.
+- **Pages**: a life keeps sixty (`LifeStory` `api.page`). Over that, the chapter with the most loses its oldest small one; it
+  used to be the oldest page of all, and a long life forgot its childhood.
+- **Another version** is a table in `ChildhoodPlays.luau` and a card with as many choices as it has `ends`; the last ending
+  asks for no mark. A play with a new kind of game needs a function in `client/ChildhoodPlays.luau` (`GAME`, `Plays.race`).
+- **To look at it**: mod menu, NEW, "A childhood you play"; `tools/ingame/play child_siren` (V=1..4, BACK=a|b|door),
+  `child_street`, `child_race`. **Test**: `tests/childhood_check` (rules, and every version walked in the real game).

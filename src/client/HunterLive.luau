@@ -202,6 +202,7 @@ function HunterLive.start(opts: any?)
 	local Hunter = Shared:WaitForChild("Hunter")
 	local R6Rig = require(Hunter:WaitForChild("R6Rig"))
 	local Backdrops = (opts and opts.backdrops) or {}
+	HunterLive.backdrops = Backdrops -- (client/Childhood rests them too)
 
 	-- (client/Net: a time limit, and asked again when the server was busy with another question)
 	local call = (require(script.Parent:WaitForChild("Net")) :: any).caller(Request)

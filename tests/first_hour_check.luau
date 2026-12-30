@@ -26,6 +26,14 @@ local READ, PRESS, SLOW = 4.5, 1.2, 1.6
 -- with E's two halls, 79 to 110, 161 to 277)
 local GATE = { 77, 104, 225, 280, 320, 360 }
 local TRIP = tonumber(process.args[2]) or 25
+-- (the three moments of a childhood that are walked, not read: docs/EARLY_MID.md part 1. As tools/ingame played
+-- them: seconds in the hands and seconds filmed. The hands know the way, so theirs count SLOW times, as in a
+-- Gate; a film is as long for everybody. BLACK: the picture going and coming back)
+local WALKED, BLACK = { street = { 24, 5 }, siren = { 26, 17 }, race = { 20, 16 } }, 4
+local WALK = {}
+for k, w in WALKED do
+	WALK[k] = w[1] * SLOW + w[2] + BLACK
+end
 -- (straight on by one of the two doors: the results read, one of the two picked, and in. Every third Gate they go home
 -- for a year and come back by the city)
 local ON = 14
@@ -62,6 +70,26 @@ local function play(i: number): any
 	local function new(kind: string, what: string)
 		table.insert(out.new, { t = t, kind = kind, what = what })
 	end
+	-- (a rank exam is walked and fought like a Gate, and every Gate in here is won: so is the exam. Fought in turns by
+	-- dice it was lost in one life of twelve or so, and the rest of that life's hour told nothing about anybody's: it
+	-- stayed a rank behind, or fell in an exam whose card says that nobody dies in there)
+	local function exam()
+		for _ = 1, 60 do
+			local b = life.battle
+			if not b then
+				return
+			end
+			b.hp = 1
+			life.stats.vitality = math.max(life.stats.vitality, 60)
+			local way = nil
+			for _, o in (sim:battleView(life) or {}).options or {} do
+				if o.action == "strike" and (way == nil or (o.odds or 0) > (way.odds or 0)) then
+					way = o
+				end
+			end
+			sim:battleAct(life, "strike", way and way.approach)
+		end
+	end
 	local function card()
 		local v = sim:view(life)
 		local p = v.pending
@@ -72,11 +100,20 @@ local function play(i: number): any
 				n = n or c.index
 			end
 		end
-		t += w / READ + PRESS
-		out.presses += 1
-		out.cards += 1
+		if p and p.walk then
+			new("walk", "the walk at " .. life.age)
+			out.at.walk = out.at.walk or t
+			t += WALK[p.walk.moment]
+		else
+			t += w / READ + PRESS
+			out.presses += 1
+			out.cards += 1 -- (every turn of a played card is one more to read)
+		end
 		if not n or not sim:choose(life, n) then
 			life.pending = nil
+		end
+		if life.battle and string.sub(tostring(life.battle.story), 1, 10) == "rank_exam_" then
+			exam()
 		end
 		if life.battle then
 			Loader.finishBattle(sim, life)
@@ -106,6 +143,8 @@ local function play(i: number): any
 	end
 	local rank = HW.playerRank(sim, life)
 	out.at.licence, out.rank = t, rank
+	-- (what was read and pressed up to here: both went on counting through the hour)
+	out.toLicence = { presses = out.presses, cards = out.cards }
 	new("rank", LETTER[math.max(rank, 1)] .. "-rank and the license")
 	-- the way in: ENTER CITY, the way to a Gate, GO IN
 	t += 12
@@ -225,6 +264,7 @@ local function play(i: number): any
 end
 
 local licence, fight, d, c, n, worst = 0, 0, 0, 0, 0, 0
+local firstWalk, most = 0, 0
 local empty, early, low, high = "", "", 999, 0
 for i = 1, LIVES do
 	local o = play(i)
@@ -233,7 +273,8 @@ for i = 1, LIVES do
 	fight += o.at.fight
 	d += o.at.D or 3600
 	c += o.at.C or 3600
-	print(string.format("life %d: license %.1f min, first Gate %.1f min, D %s, C %s; after an hour: level %d, %s-rank, %d Gates", i, o.at.licence / 60, o.at.fight / 60, if o.at.D then string.format("%.0f min (%d Gates)", o.at.D / 60, o.at.Dgates) else "never", if o.at.C then string.format("%.0f min (%d Gates)", o.at.C / 60, o.at.Cgates) else "never", o.level, LETTER[o.endRank], o.gates))
+	firstWalk, most = math.max(firstWalk, o.at.walk or 3600), math.max(most, o.toLicence.cards)
+	print(string.format("life %d: walking at %.0f s, license %.1f min, first Gate %.1f min, D %s, C %s; after an hour: level %d, %s-rank, %d Gates", i, o.at.walk or 0, o.at.licence / 60, o.at.fight / 60, if o.at.D then string.format("%.0f min (%d Gates)", o.at.D / 60, o.at.Dgates) else "never", if o.at.C then string.format("%.0f min (%d Gates)", o.at.C / 60, o.at.Cgates) else "never", o.level, LETTER[o.endRank], o.gates))
 	if i == 1 then
 		for five = 0, 11 do
 			local list = {}
@@ -269,7 +310,7 @@ for i = 1, LIVES do
 	empty ..= if none ~= "" then string.format(" life %d: Gate%s;", i, none) else ""
 	early ..= o.early or ""
 	low, high = math.min(low, o.level), math.max(high, o.level)
-	print(string.format("  the longest stretch with nothing new: %.1f min (from minute %.0f: %s); level %d at Gate 25, minute %.0f; %d presses and %d cards to the license", o.gap / 60, at / 60, from, o.lastLevel, o.last / 60, o.presses, o.cards))
+	print(string.format("  the longest stretch with nothing new: %.1f min (from minute %.0f: %s); level %d at Gate 25, minute %.0f; %d presses and %d cards to the license", o.gap / 60, at / 60, from, o.lastLevel, o.last / 60, o.toLicence.presses, o.toLicence.cards))
 end
 -- the road to 70, and where a new life stands: what this check is for
 local bare = ""
@@ -292,6 +333,9 @@ for l, g in Miles.GEAR do
 end
 check(wrong == "" and pieces >= 100, "every gift is a real piece, of a grade for its level", wrong)
 print(string.format("mean: license %.1f min, first Gate %.1f min, D %.0f min, C %.0f min", licence / n / 60, fight / n / 60, d / n / 60, c / n / 60))
+check(firstWalk <= 90, string.format("on their own feet %.0f seconds after being born, at the latest", firstWalk))
+check(most <= 28, string.format("%d plain cards to the license, at most", most))
+check(licence / n >= 5 * 60 and licence / n <= 8 * 60, "and the license is still about seven minutes away")
 check(fight / n <= 8 * 60, "the first Gate inside eight minutes, childhood played and read")
 check(d / n <= 16 * 60 and c / n > d / n + 10 * 60 and c / n <= 40 * 60, "D-rank by a quarter of an hour, C a real step later")
 check(empty == "", "every Gate up to the 25th brings something you can see or use", empty)

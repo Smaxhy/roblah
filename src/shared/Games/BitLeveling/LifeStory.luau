@@ -220,6 +220,7 @@ function LS.install(pack: any): any
 		end
 		return best
 	end
+	api.ensure = ensure -- (Childhood: the friend at five, the rival at eleven)
 
 	-- ── the deal at birth ──
 	local function relOfKind(life: any, kinds: { string }): any
@@ -1011,9 +1012,9 @@ function LS.install(pack: any): any
 
 	-- ── the director: what a year holds ──
 	local BIG = { "ws_isle_", "ws_crown_" }
-	local MUST = { "cv_", "ws_isle_", "ws_crown_", "cn_", "aw_", "rd_", "ls_", "lsk_", "lsr_", "ms_", "mk_", "ws_fam_", "fyl_", "fyb_", "ot_", "sp_", "station_", "llw_rev_", "lls_results", "llt_", "sg_mon_", "mr_rakan_", "mr_sillad_", "mr_querehsha_", "mr_legia_", "mr_tarnak_", "tl_" } -- (the last six but one: a crown and its reign, eighteen years of it. It waited behind the small stories and never ended. tl_: a story you play, dealt for these very years: Tales)
+	local MUST = { "cv_", "ws_isle_", "ws_crown_", "cn_", "aw_", "rd_", "ls_", "lsk_", "lsr_", "ms_", "mk_", "ws_fam_", "fyl_", "fyb_", "ot_", "sp_", "station_", "llw_rev_", "lls_results", "llt_", "sg_mon_", "mr_rakan_", "mr_sillad_", "mr_querehsha_", "mr_legia_", "mr_tarnak_", "tl_", "ch_echo_" } -- (the last six but one: a crown and its reign, eighteen years of it. It waited behind the small stories and never ended. tl_: a story you play, dealt for these very years: Tales. ch_echo_: what you did as a child, back again: Childhood)
 	-- (of those, the ones that lose nothing by waiting a year, when it's already a full one)
-	local PATIENT = { "ot_", "sp_", "lsr_", "lsk_", "ls_", "ms_", "tl_" }
+	local PATIENT = { "ot_", "sp_", "lsr_", "lsk_", "ls_", "ms_", "tl_", "ch_echo_" }
 	-- (and the story that began over your cot: its second part is about Rank Day, so it's told that year)
 	local PRESSING = { "ls_walk_", "ls_night_", "ls_morning_", "ot_locket_1", "ot_letter_1", "ot_licence_1", "ot_mark_1", "ot_compass_1" }
 	local STORY = { "ws_salt_", "lc_", "mem_", "rt_", "bn_lost", "fo_" }
@@ -1470,8 +1471,30 @@ function LS.install(pack: any): any
 			return sim:render(life, text)
 		end)
 		table.insert(ls.pages, { ch = ls.ch, age = life.age, text = if ok then words else text, own = own or nil })
+		-- (sixty of them are kept. It was always the oldest that went, so a long life forgot its whole childhood: now it's
+		-- the oldest small one of the chapter that has the most, and every chapter keeps what it began with)
 		while #ls.pages > 60 do
-			table.remove(ls.pages, 1)
+			local many: { [number]: number }, most = {}, nil
+			for _, p in ls.pages do
+				many[p.ch] = (many[p.ch] or 0) + 1
+			end
+			for ch, n in many do
+				if most == nil or n > many[most] or (n == many[most] and ch < most) then
+					most = ch
+				end
+			end
+			local at, seen = nil, 0
+			for i, p in ls.pages do
+				if p.ch == most then
+					seen += 1
+					at = at or i
+					if seen > 1 and not p.own then
+						at = i
+						break
+					end
+				end
+			end
+			table.remove(ls.pages, at or 1)
 		end
 	end
 	function api.afterChoice(sim: any, life: any, event: any, choice: any, report: any)

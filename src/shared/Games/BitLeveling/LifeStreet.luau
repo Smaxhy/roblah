@@ -45,9 +45,15 @@ local DOOR = {
 
 -- the cast: role -> list of { when, line }. when: heart, nerve, word = the side it needs; near /
 -- far = the bond; gate = has been in one; ally, enemy = the rival. The first that fits and hasn't
--- been said lately is said; the last ones fit anybody. With nothing new to say, nobody stops you.
+-- been said lately is said; the last ones fit anybody. kid: what you did as a child (Childhood.fits). With nothing new to say, nobody stops you.
 local SAY = {
 	pal = {
+		{ { kid = { "siren", 1, "pal" } }, "'You came back for me,' says {who}, out of nowhere. 'When the siren went. I think about it when I can't sleep. And then I can.'" },
+		{ { kid = { "siren", 2 } }, "'You didn't come back for me, that time,' says {who}. 'I've thought about it a lot. I'd have gone for them too.' {who} means it. You can tell." },
+		{ { kid = { "siren", 3 } }, "'You held the door,' says {who}. 'I was so angry with you. I was so small.' {who} looks at the shelter sign. 'Somebody had to hold the door.'" },
+		{ { kid = { "street", 2, v = 2 } }, "'You've still got my ball,' says {who}. You laugh. {who} isn't laughing. 'Tomorrow, you said,' says {who}." },
+		{ { kid = { "street", nil, v = 3 } }, "{who} is standing on a bench. 'Floor's lava,' says {who}, and waits. There are people looking. You get up there." },
+		{ { kid = { "street" } }, "{who} hits you on the arm. 'You're it,' says {who}, and walks away, slowly, like somebody who has waited years to do that." },
 		{ { far = true }, "'I nearly crossed the road,' says {who}. 'Then I thought, no. You cross it.' Neither of you does." },
 		{ { heart = 1 }, "'Someone at work told me a story about somebody kind,' says {who}. 'It took me ten minutes to notice it was you.'" },
 		{ { heart = -1 }, "'People ask me if you're really like that,' says {who}. 'I say: like what? And they go quiet.' {who} hands you half a bun. 'You're not, though. Are you?'" },
@@ -62,6 +68,10 @@ local SAY = {
 		{ {}, "'I got you something,' says {who}. It's a stone. 'It looked like you,' says {who}. It does, a bit. You keep it." },
 	},
 	rival = {
+		{ { kid = { "siren", 1, "rival" } }, "'I had it under control,' says {who}. You say what. 'My foot,' says {who}. 'In the boards. When we were small.' It's the nearest {who} has ever come to thank you." },
+		{ { kid = { "race", 1 } }, "'You were winning,' says {who}. 'That night. You were winning and you stopped.' {who} is still angry about it. 'Who DOES that?'" },
+		{ { kid = { "race", 2 } }, "'I let you have that bell,' says {who}. You both know. There's a small bell on {who}'s bag. It wasn't there last year." },
+		{ { kid = { "race", 3 } }, "'Who rang the bell?' says {who}. You say it. {who} has you say it again, for a friend." },
 		{ { enemy = true }, "'You're in my way,' says {who}. It's a very wide street. {who} walks round you all the same, slowly, so you can see it's on purpose." },
 		{ { enemy = true }, "{who} looks at your weapon, then at your shoes, then at nothing. 'Still here, then,' says {who}. From {who} that's nearly a hello." },
 		{ { ally = true }, "'I had your back in that last one,' says {who}. 'You didn't see. I'm telling you so you know.' {who} waits. 'You can say thank you.'" },
@@ -113,6 +123,9 @@ function L.install(pack: any): any
 		return if ways then (ways.side(life, way)) else 0
 	end
 	local function fits(life: any, rel: any, q: any): boolean
+		if q.kid and not (pack.childhood and pack.childhood.fits(life, q.kid)) then
+			return false
+		end
 		for _, way in { "heart", "nerve", "word" } do
 			if q[way] and side(life, way) ~= q[way] then
 				return false
