@@ -1053,7 +1053,7 @@ function CombatHud:paintTracker()
 	if d then
 		local room = d.room or {}
 		local carried, fork = type(d.carried) == "table" and d.carried or {}, type(d.fork) == "table" and d.fork or {}
-		key = table.concat({ "d", tostring(d.id), tostring(d.state), tostring(d.kind), tostring(d.rank), tostring(d.title), tostring(room.index), tostring(room.count), tostring(room.kind), tostring(room.left), tostring(room.total), tostring(d.objective), tostring(d.danger), tostring(d.twists), tostring(armedNow), tostring(d.boss ~= nil or d.opponent ~= nil), tostring(carried.share), tostring(fork.open), tostring(fork.left), tostring(fork.split), tostring(fork.mine), tostring(fork.otherLeft), type(d.way) == "table" and tostring(d.way.id) .. tostring(d.way.now) .. tostring(d.way.left) or "" }, "|")
+		key = table.concat({ "d", tostring(d.id), tostring(d.state), tostring(d.kind), tostring(d.rank), tostring(d.title), tostring(room.index), tostring(room.count), tostring(room.kind), tostring(room.left), tostring(room.total), tostring(d.objective), tostring(d.danger), tostring(d.twists), tostring(armedNow), tostring(d.boss ~= nil or d.opponent ~= nil), tostring(carried.share), tostring(fork.open), tostring(fork.left), tostring(fork.split), tostring(fork.mine), tostring(fork.otherLeft), type(d.picked) == "table" and tostring(d.picked.id) .. tostring(d.picked.now) .. tostring(d.picked.left) or "" }, "|")
 	else
 		local n = self.s.nearby
 		key = table.concat({ "n", tostring(n and n.title), tostring(n and n.kind), tostring(n and n.rank), tostring(n and n.red), tostring(n and n.danger), tostring(n and n.canRespond), tostring(n and n.far), tostring(n and n.text), tostring(self.s.identity.class) }, "|")
@@ -1083,7 +1083,7 @@ function CombatHud:paintTracker()
 		-- (a phone's plate is narrow: the short word)
 		self.trackKind.Text = if self.wide then string.format("%s-RANK  ·  %s", RANKS[rank], kindWord) else string.format("%s-RANK · %s", RANKS[rank], if d.kind == "break" then "BREAK" else kindWord)
 		-- (one of the two ways on: what they picked instead of the plain word)
-		local way = type(d.way) == "table" and d.way or nil
+		local way = type(d.picked) == "table" and d.picked or nil
 		if way then
 			self.trackKind.Text = string.format(if self.wide then "%s-RANK  ·  %s" else "%s-RANK · %s", RANKS[rank], string.upper(tostring(way.name)))
 		end
@@ -1359,7 +1359,7 @@ function CombatHud:paintBoss()
         local open=b.guardState=="open"
         self.breakFill.BackgroundColor3=if open then K.heal else K.warn
         self.breakFill.Size=UDim2.fromScale(math.clamp(b.pressure/100,0,1),1)
-        self.bossTitle.Text=if open then "Attack now! +25% damage" elseif b.guardState=="rest" then "Guard recovering" elseif b.pressure>0 then "Break its guard: "..b.pressure.."%. Heavy hits" else "Heavy hits break guard"
+        self.bossTitle.Text=if open then "Attack now! +25% damage" elseif type(b.ask)=="string" then b.ask elseif b.guardState=="rest" then "Guard recovering" elseif b.pressure>0 then "Break its guard: "..b.pressure.."%. Heavy hits" else "Heavy hits break guard"
     end
 	self.bossBar.fill.BackgroundColor3 = if duel then K.guard else K.danger
 	local maxHp = math.max(1, tonumber(b.maxHp) or 1)
@@ -2827,7 +2827,7 @@ function CombatHud:summary(d: any)
 	local rows = nx and w < 560 -- (narrow: it has a row of its own over the other two)
 	-- (never past the edge of the screen: six Hunters and what you found are taller than a phone. What
 	-- doesn't fit is scrolled, and the two ways on stay in sight under it)
-	local HEAD, FOOT = if low then (if cards then 58 else 66) else 84, if shape then shape.foot + 24 elseif rows then 126 elseif nx then 74 else 68
+	local HEAD, FOOT = if low then 66 else 84, if shape then shape.foot + 24 elseif rows then 126 elseif nx then 74 else 68
 	local most = math.floor(if top then self.h - 8 - 16 elseif low then self.h - 16 else self.h * 0.84 - 16)
 	local whole = plate({
 		Name = "Summary",

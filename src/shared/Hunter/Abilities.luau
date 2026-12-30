@@ -1173,17 +1173,32 @@ function Abilities.resolveBar(class: string?, saved: any, has: any, rank: number
 		return out
 	end
 	local check = hasOf(has)
+	local Kit = Abilities.SkillKit
+	-- (ours: the best of their class's for each key; chosen: keys they set themselves)
+	local ours: { [string]: any }, chosen: { [string]: boolean } = {}, {}
 	for _, slot in Abilities.SLOTS do
 		local want = type(saved) == "table" and saved[slot] or nil
 		local ab = type(want) == "string" and Abilities.byId[want] or nil
 		if ab and ab.slot == slot and Abilities.usable(ab, class, check, rank, family) then
-			out[slot] = ab.id
+			out[slot], chosen[slot] = ab.id, true
 		else
-			local best = nil
+			local best, own = nil, {}
 			for _, cand in list do
 				-- (a move somebody taught you goes on the bar when you put it there)
 				local lent = cand.class ~= class and check("@taught_" .. cand.id)
-				if cand.slot == slot and not lent and Abilities.usable(cand, class, check, rank, family) and better(cand, best, class) then
+				if cand.slot == slot and not lent and Abilities.usable(cand, class, check, rank, family) then
+					if cand.subclass then
+						table.insert(own, cand)
+					elseif better(cand, best, class) then
+						best = cand
+					end
+				end
+			end
+			-- (a path's own come first, unless the bar would be the worse for it: SkillKit.keeps)
+			local plain = best
+			ours[slot] = plain
+			for _, cand in own do
+				if not (plain and Kit.keeps(plain, cand, class)) and better(cand, best, class) then
 					best = cand
 				end
 			end
@@ -1191,6 +1206,18 @@ function Abilities.resolveBar(class: string?, saved: any, has: any, rank: number
 				out[slot] = best.id
 			end
 		end
+	end
+	-- (their class's one heal: where a path's moves left none, the guard gives it back)
+	local lost, left = nil, false
+	for _, slot in { "Q", "E", "R", "T", "G" } do
+		local now = Abilities.byId[out[slot] or ""]
+		left = left or now ~= nil and (Kit.mends(now) or crownOwn(now) or now.upTier == 3)
+		if ours[slot] and not chosen[slot] and Kit.mends(ours[slot]) and (lost == nil or slot == "T") then
+			lost = slot
+		end
+	end
+	if lost and not left then
+		out[lost] = ours[lost].id
 	end
 	return out
 end

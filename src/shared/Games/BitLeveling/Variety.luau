@@ -524,6 +524,7 @@ function Variety.install(pack: any): any
 		local v: any = { v = 1, twists = {}, people = {}, said = {}, roster = {}, guilds = {}, born = life.district }
 		life.vary = v
 		v.seen = { c = {}, n = {}, e = if type(rec.ever) == "string" then rec.ever else "" }
+		life.gaPast = if type(rec.ga) == "table" then table.clone(rec.ga) else nil -- (whose monster: GotAway.luau)
 		for i, L in lives do
 			if i <= KEEP and type(L) == "table" then
 				v.seen.c[i] = if type(L.c) == "string" then L.c else ""
@@ -1159,6 +1160,9 @@ function Variety.install(pack: any): any
 		})
 		while #rec.lives > KEEP do
 			table.remove(rec.lives)
+		end
+		if pack.gotAway then
+			pack.gotAway.remember(life, rec)
 		end
 	end
 

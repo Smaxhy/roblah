@@ -257,7 +257,7 @@ function PlaceRooms.install(L: any): any
 	end
 	local function monsterName(kind: string): string
 		local ok, name = pcall(function()
-			return (require(Hunter:WaitForChild("Monsters")) :: any).DEFS[kind].name
+			return (require(Hunter:WaitForChild("GotAwayThings")) :: any).NAMES[kind] or (require(Hunter:WaitForChild("Monsters")) :: any).DEFS[kind].name
 		end)
 		return if ok and type(name) == "string" then name else (string.gsub(kind, "_", " "))
 	end

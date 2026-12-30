@@ -30,6 +30,7 @@ local ForgePlace = require(script.Parent:WaitForChild("ForgePlace")) :: any
 local PlaceLook = require(script.Parent:WaitForChild("PlaceLook")) :: any
 local RoomShell = require(script.Parent:WaitForChild("RoomShell")) :: any
 local HomeThings = require(script.Parent:WaitForChild("HomeThings")) :: any
+local GotAwayThings = require(script.Parent:WaitForChild("GotAwayThings")) :: any
 local WeaponStand = require(script.Parent:WaitForChild("WeaponStand")) :: any
 
 -- how big each tier is inside (studs)
@@ -1187,6 +1188,9 @@ function PlaceInside.standing(parent: Instance, cf: CFrame, item: string, info: 
 			b("RackPeg", s * 1.4, 4.4, 0.2, 0.3, 0.3, 0.9, BRASS, M.Metal)
 		end
 		WeaponStand.rack(board, { { item, CFrame.new(0, 0.2, -0.78) * CFrame.Angles(0, 0, rad(90)) } }, { lying = true })
+	elseif head == "t_" and GotAwayThings.build(b, string.sub(item, 3)) then
+		-- (the one that got away: what it left you, not a skull on a shield)
+		model:SetAttribute("Keepsake", true)
 	elseif head == "t_" then
 		-- a boss's trophy: its horns on a shield, coloured by whose it was; the plate says the name
 		local seed = 0

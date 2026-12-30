@@ -167,7 +167,7 @@ function WaysOn.payWords(pay: any, cash: (number) -> string, scrolls: { [string]
 	local out: { string } = {}
 	if pay.weapon then
 		local name = CLASS[pay.weapon] or "Hunter"
-		table.insert(out, (if string.find(name, "^[AEIOU]") then "an " else "a ") .. name .. "'s weapon, 2 stars or better")
+		table.insert(out, name .. "'s weapon, 2+ stars") -- (short: it has one line on a phone's card)
 	end
 	if pay.wear then
 		table.insert(out, "something good to wear")

@@ -43,7 +43,9 @@ Rig.run("world_travel_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Ju
 		if c.special then
 			isles += 1
 			local shut = c.mode == "closed" and string.find(c.line, "UTC", 1, true) ~= nil
-			local day = c.mode == "local" and string.find(string.lower(c.line), "day boat", 1, true) ~= nil
+			-- (and whoever has never been there reads that it is new to them, whatever their rank: tests/island_first_check)
+			local new = c.mode == "local" and string.find(c.line, "New to you. Any rank may go", 1, true) ~= nil
+			local day = new or c.mode == "local" and string.find(string.lower(c.line), "day boat", 1, true) ~= nil
 			-- (the big lands have no arc to wait for: server/HunterLive/Steppe)
 			local open = c.id == "steppe" and c.mode == "local" and string.find(c.line, "Always open", 1, true) ~= nil
 			if day then
@@ -53,7 +55,7 @@ Rig.run("world_travel_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Ju
 			end
 		end
 	end
-	check(isles >= 2 and #wrong == 0, "outside its arc an island is closed and says when it opens, or it says that day boats sail, or that it is always open", table.concat(wrong, "; "))
+	check(isles >= 2 and #wrong == 0, "outside its arc an island is closed and says when it opens, or it says that day boats sail, that it is new to you, or that it is always open", table.concat(wrong, "; "))
 	local strange = 0
 	for _, id in dayBoats do
 		strange += if id == "jeju" or id == "kettlehorn" then 0 else 1

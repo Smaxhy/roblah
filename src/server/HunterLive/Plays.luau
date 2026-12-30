@@ -568,16 +568,22 @@ function Plays.install(H: any): any
 
 	function R.boomerang(c, ab, form)
 		local pos, look = c.root.Position, c.look
-		local out = ab.range / ab.speed
 		local at = { pos, pos }
 		local dest = pos + look * ab.range
+		if form == "twin" then
+			-- (they cross where you aim, not at the end of their reach: a boss that stood nearer was between the two)
+			local to = c.smartAim(ab.range, ab.width)
+			dest = V(to.X, pos.Y, to.Z)
+		end
+		local span = math.max(1, (dest - pos).Magnitude)
+		local out = math.max(0.2, span / ab.speed)
 		local back = false
 		local t = 0
 		local hit: { any } = { {}, {} }
 		local side = V(-look.Z, 0, look.X)
 		local arms = if form == "twin" then 2 else 1
 		c.msg.to = v3t(dest)
-		c.say("throw", { at = pos, to = dest, dir = look, time = out, radius = ab.range })
+		c.say("throw", { at = pos, to = dest, dir = look, time = out, radius = if form == "twin" then span else ab.range })
 		if form == "wide" then
 			-- (whoever is right in front as it leaves your hand)
 			for _, m in H.along(pos, look, ab.range * 0.4, ab.width) do
@@ -603,7 +609,7 @@ function Plays.install(H: any): any
 					local r = ab.range * math.sin(math.min(1, (if back then 1 - f * 0.75 else 0.25 + f * 0.75)) * math.pi / 2)
 					now = hand + turn(look, a) * r
 				else
-					local bow = if form == "twin" then (if k == 1 then 1 else -1) * math.sin(f * math.pi) * ab.range * 0.28 else 0
+					local bow = if form == "twin" then (if k == 1 then 1 else -1) * math.sin(f * math.pi) * span * 0.28 else 0
 					now = if back then dest:Lerp(hand, f) + side * -bow else pos:Lerp(dest, f) + side * bow
 				end
 				for _, m in H.monstersIn(now, ab.width) do
@@ -794,13 +800,15 @@ function Plays.install(H: any): any
 	function R.lob(c, ab, form)
 		local pos, look = c.root.Position, c.look
 		if form == "skip" then
-			local at = pos
+			-- (the first on whoever you aim at, the heaviest of the three: its reach grows with its tier, and the first
+			-- landing had grown past a boss that stood in front of you. tests/bar_worth_check)
+			local at = c.smartAim(ab.range, ab.radius)
 			for i = 1, 3 do
-				at += look * ab.range * (0.8 + i * 0.15)
+				at += if i == 1 then Vector3.zero else look * ab.range * (0.8 + i * 0.15)
 				local here = at
 				c.say("mark", { at = here, radius = ab.radius, time = ab.delay * i, k = i })
 				c.after(ab.delay * i, function()
-					c.all(H.monstersIn(here, ab.radius), 0.75 + i * 0.1, here)
+					c.all(H.monstersIn(here, ab.radius), 1.15 - i * 0.1, here)
 					c.say("land", { at = here, radius = ab.radius, k = i })
 				end)
 			end
@@ -809,7 +817,8 @@ function Plays.install(H: any): any
 		local at = c.smartAim(ab.range, ab.radius)
 		c.say("lob", { at = pos, to = at, time = ab.delay, radius = ab.radius })
 		if form == "cluster" then
-			local r = ab.radius * 0.6
+			-- (they overlap in the middle: further out than they were wide, whoever it was thrown at stood in the gap)
+			local r = ab.radius * 0.45
 			local took = {}
 			for i = 1, 6 do
 				local a = i * math.pi / 3 + 0.4
@@ -1302,7 +1311,13 @@ function Plays.install(H: any): any
 		local pos, look = c.root.Position, c.look
 		local posts = {}
 		if form == "posts" then
-			local mid = pos + look * ab.range
+			-- (a guard's line stands before you; any other through whoever you aim at, or a foe that stands never meets it)
+			local mid = if ab.slot == "T" then pos + look * ab.range else c.smartAim(ab.range, 0)
+			local on = if ab.slot ~= "T" then nearest(mid, 6) else nil
+			local mp = on and H.monsterPos(on)
+			if mp then
+				mid = V(mp.X, mid.Y, mp.Z)
+			end
 			local side = V(-look.Z, 0, look.X)
 			posts = { mid - side * ab.width, mid + side * ab.width }
 		else
