@@ -47,6 +47,7 @@ function Wild.new(L: any, tools: any, R: any, D: any, help: any, v: any): any
 	local ev = E.private({ kind = "isleday", rank = 6, at = v.camp, data = {}, title = v.def.name, sub = "" })
 	W.ops, W.ev, W.lava = ops, ev, lava
 	local K: any = nil
+	local T = ops.acts.story.bellows
 
 	local function toast(p: any, text: string)
 		pcall(S.pushTo, p, { toast = text })
@@ -339,7 +340,7 @@ function Wild.new(L: any, tools: any, R: any, D: any, help: any, v: any): any
 			rest(cfg.drum.again)
 		end
 		W.last = { outcome = outcome, took = took, crew = W.crew, fought = W.fought }
-		W.crew, W.fought = {}, {}
+		W.crew, W.fought, W.back = {}, {}, {}
 		ev.scores = {}
 		for _, pack in W.packs do
 			pack.dealt = {}
@@ -353,7 +354,7 @@ function Wild.new(L: any, tools: any, R: any, D: any, help: any, v: any): any
 		elseif D.left < cfg.drum.need then
 			return "The sea closes too soon for this. Come back after the arc."
 		end
-		W.state, W.began, W.crew, W.fought = "fight", os.clock(), {}, {}
+		W.state, W.began, W.crew, W.fought, W.back = "fight", os.clock(), {}, {}, {}
 		ev.scores = {}
 		for _, pack in W.packs do
 			pack.dealt = {}
@@ -419,6 +420,22 @@ function Wild.new(L: any, tools: any, R: any, D: any, help: any, v: any): any
 				toast(p, "You left the crater. The lava closed behind you.")
 			end
 		end
+		-- (his friends held him: once each, whoever he put out is let back in, onto the shore by the way in)
+		for p, at in W.back do
+			if type(at) == "number" and now >= at and #crew() > 0 and not ops.acts.filming() then
+				W.back[p] = false
+				local hum = p.Parent and p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+				if hum and v.ashore[p] then
+					hum.Health = math.max(hum.Health, hum.MaxHealth * T.back.health)
+					W.crew[p] = true
+					if not ops.acts.bellows.back(p) then
+						W.up(p)
+					end
+					help.safeFor(p, 4)
+					toast(p, "They held him. You're back in. This was the only time.")
+				end
+			end
+		end
 		for _, p in inCrater() do
 			if not W.crew[p] then
 				putOut(p)
@@ -445,7 +462,9 @@ function Wild.new(L: any, tools: any, R: any, D: any, help: any, v: any): any
 			end
 			putOut(player)
 			local n = #crew()
-			Kit.notice(L, player, { key = "island:fell", level = "fight", title = "HE PUT YOU OUT", text = if n > 0 then string.format("%d still on their feet in there.", n) else "Nobody is left. He goes back to sleep, and the drum rests for a moment.", tone = "danger", ends = workspace:GetServerTimeNow() + 6 })
+			local again = n > 0 and W.back[player] == nil
+			W.back[player] = if again then os.clock() + T.back.after else false
+			Kit.notice(L, player, { key = "island:fell", level = "fight", title = "HE PUT YOU OUT", text = if again then string.format("%d still on their feet in there. If they hold him, you get back in once.", n) elseif n > 0 then string.format("%d still on their feet in there.", n) else "Nobody is left. He goes back to sleep, and the drum rests for a moment.", tone = "danger", ends = workspace:GetServerTimeNow() + (if again then T.back.after else 6) })
 			return true
 		end
 		if hum then

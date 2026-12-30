@@ -100,6 +100,7 @@ Over a tenth, those ten also reached the weapon's next step or met what it asks 
 | A class trial, an earned build in skilled hands | about half | 37 to 61%, in 4 to 5.7 minutes |
 | An island: twelve prepared, eight, seven or fewer | super hard | won 44%, 27%, 0% |
 | An island: twelve typical S-ranks | almost never | won 0% |
+| Old Bellows on a quiet day: one S-rank with a forged weapon, a Monarch, four such A-ranks | hardest of them all | won 7 of 8 in 6.5 minutes, 8 of 8 in 3.8, 8 of 8 in 4.7 |
 
 ## A Gate is as strong as it is
 
@@ -222,6 +223,22 @@ Before, a weapon counted up to a cap a perfect one had long passed, so levels di
 A world boss, the lord of an island, an invasion's generals and the voice behind them, and the Hunt's quarry share one rule (`Scaling.OPEN`, `WorkKit.fit`). Their Health is a time: about six and a half minutes for five typical Hunters of the boss's rank, four for ten or more. It counts who starts the fight: everyone standing there when it comes and everyone who strikes it in its first 40 seconds (an NPC squad is half a Hunter; a Hunter under the boss's rank counts for what the rank is worth). Then it is fixed. It is never set for fewer than four, or two for one of an invasion's three generals. **A quarter less** of the Health and of the blows (`EASE_CROWD`), raid bosses in Gates too, unless somebody who plays on Extreme started it. Time limits: 13 minutes for a world boss and the last fight of the invasion, 20 for the Hunt, 25 for an invasion, 50 for an island.
 
 **An island** is written for a prepared crew (forged S weapons, a class upgrade: about three times a typical S-rank). Twelve like that take it about two times in five (three in ten with somebody on Extreme there), eight one in four, seven or fewer never; twelve typical S-ranks never (`tests/island_hard_check`).
+
+**Old Bellows on a quiet day** (Kettlehorn; `Scaling.BELLOWS`, `IslandBellows`, `tests/bellows_check`: the real fight, played by hands that see a mark after 0.4 seconds and miss some) is the one lord anybody can wake alone, so he is the hardest. What one breath can cost him has an end (8.6% of his Health): nobody is through in less than eleven, a Monarch neither. One whole blow takes 65% of your Health, so two in a row are the end, one never is. Out of eight fights each:
+
+| Who | Won | Minutes | Falls |
+|---|---|---|---|
+| a good S-rank alone, forged S weapon | 7 | 6.5 | 0.1 |
+| the same on Extreme | 4 | 8.2 | 0.5 |
+| a Monarch in their form (on Extreme) | 8 (8) | 3.8 (3.9) | 0 |
+| four good A-ranks who go with his breath | 8 | 4.7 | 0 |
+| eight good S-ranks who play so-so | 8 | 5.7 | 7.5 |
+| a typical S-rank alone; a good B-rank; a good C-rank | 0 | (51%, 68%, 93% of him left) | 1, 0.5, 0.5 |
+| four typical A-ranks | 1 | 20.6 | 7.8 |
+| a good S-rank who misses one mark in five | 0 | down after 3.2 | 1 |
+| whoever stands still | 0 | down after 0.3 | 1 |
+
+Whoever he puts out while friends still stand is let back in once, after 22 seconds, with 60% of their Health (`KettlehornStory` bellows.back). Without that, eight lost every time.
 
 **No boss takes its own Health back.** An island's lord used to drink a tenth of it when a crew failed to hold three places at once; now it goes wild for 14 seconds (`Scaling.ISLAND.frenzy`): its blows and marks hit 1.3 times as hard, and the next one comes after 0.7 of the time.
 

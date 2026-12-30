@@ -760,7 +760,7 @@ function Film.wakes(P: any, S: any, d: any, api: any): boolean
 	local K, on, him = C.K, C.on, C.him
 	local CUT1, CUT2, CUT3 = 1.6, 4.3, 6.2
 	C.down = 96
-	local ground = flat(on(-2, 0, -108), C.seat)
+	local ground = flat(on(-2, 0, -124), C.seat)
 	local me, all = crew(K, S, C.others, ground, { { 7, 2.4, -4 }, { -6.6, 3.8, 5 }, { 12, 5, -8 } }, "brace", "resolute")
 	if not me then
 		return false
@@ -790,7 +790,7 @@ function Film.wakes(P: any, S: any, d: any, api: any): boolean
 			local breath = if t > CUT2 then 1 + 0.9 * smooth(clamp01((t - CUT2) / 1.6)) else 0.6 * up
 			C.fire.Brightness = 2.4 * breath * (0.92 + 0.08 * sin(t * 13))
 		end
-		C.glow(on(0, 32 - C.down, -214), 78, 0.4 * up + (if t > CUT2 and t < CUT3 then 0.4 * clamp01((t - CUT2) / 1.4) else 0), 0)
+		C.glow(on(0, 32 - C.down, -214), 78, 0.24 * up + (if t > CUT2 and t < CUT3 then 0.14 * clamp01((t - CUT2) / 1.4) else 0), 0)
 	end)
 	P:at(CUT1 + 0.25, function()
 		him:hold({ ArmR = A(rad(64), 0, rad(34)), ForeR = A(rad(40), 0, 0), ArmL = A(rad(64), 0, rad(-34)), ForeL = A(rad(40), 0, 0), Head = A(rad(-24), 0, 0) }, 5)
@@ -853,7 +853,7 @@ function Film.wakes(P: any, S: any, d: any, api: any): boolean
 		api.call("CombatFx", "shake", 0.6)
 	end)
 	-- 2. from behind you, down on the ground: he gets up, and up, and up
-	P:shot(CUT2 - CUT1, api.MOVES.dolly((ground * F(5.6, 2.4, 13)).Position, (ground * F(8.4, 3.4, 20)).Position, on(0, 6, -232), on(0, 46, -226)), { ease = "inOut", fov = { 60, 72 }, roll = { -2, 2 }, collide = false })
+	P:shot(CUT2 - CUT1, api.MOVES.dolly((ground * F(4.6, 5, 11)).Position, (ground * F(6.6, 6.6, 15)).Position, on(0, 8, -232), on(0, 38, -226)), { ease = "inOut", fov = { 56, 50 }, roll = { -2, 2 }, collide = false })
 	P:at(CUT1 + 0.2, function()
 		api.sound("golem.roar", C.seat, { volume = 1, range = 700, pitch = 0.5 })
 		api.sound("earth.quake", C.seat, { volume = 1, range = 700, pitch = 0.6 })
@@ -870,7 +870,7 @@ function Film.wakes(P: any, S: any, d: any, api: any): boolean
 		api.sound("wind.suck", on(0, 30, -200), { volume = 1, range = 700, pitch = 0.5 })
 	end)
 	-- 4. from the rim: how small everybody is
-	P:shot(Film.WAKES - CUT3, api.MOVES.dolly(on(74, 74, -16), on(92, 92, 4), on(0, 22, -206), on(-4, 18, -190)), { ease = "out", fov = { 56, 64 }, roll = { -2, 1 }, collide = false })
+	P:shot(Film.WAKES - CUT3, api.MOVES.dolly(on(-34, 46, -100), on(-58, 60, -112), on(2, 30, -232), on(4, 24, -206)), { ease = "out", fov = { 56, 64 }, roll = { -2, 1 }, collide = false })
 	P:at(CUT3, function()
 		api.sound("dragon.roar", C.seat, { volume = 1, range = 900, pitch = 0.45 })
 		api.sound("fire.explode", C.seat, { volume = 0.9, range = 900, pitch = 0.6 })
@@ -988,6 +988,11 @@ function Film.climbs(P: any, S: any, d: any, api: any): boolean
 	if not me then
 		return false
 	end
+	local heap = {}
+	for i = 1, 21 do
+		local s = 26 + 9 * hash(i, 931)
+		heap[i] = K.egg(V(s, 13, s * 0.86) * (if i % 3 == 0 then 0.94 else 1), F(0, -900, 0), if i % 3 == 0 then HOT else BASALT, if i % 3 == 0 then M.Neon else M.Basalt)
+	end
 	say(him, "Breath", "hold")
 	say(him, "Open", true)
 	him:hold({ ArmR = A(rad(160), 0, rad(18)), ForeR = A(rad(16), 0, 0), ArmL = A(rad(40), 0, rad(-20)), ForeL = A(rad(20), 0, 0), Head = A(rad(-28), 0, 0) }, 7)
@@ -999,7 +1004,14 @@ function Film.climbs(P: any, S: any, d: any, api: any): boolean
 		C.down = 0
 		C.lean = -0.22 * sin(clamp01((t - 0.3) / 3) * pi) + 0.05
 		me:place(under(t))
-		C.glow(C.ground.Position + UP * 36 + C.ground.LookVector * 20, 84, 0.5 + 0.16 * sin(t * 5), 0)
+		C.glow(C.ground.Position + UP * 36 + C.ground.LookVector * 20, 70, 0.2 + 0.06 * sin(t * 5), 0)
+		-- (what he stands on: the lake comes up under him, crust and all)
+		for i, q in heap do
+			local down = 7 + 7.5 * ((i - 1) // 3)
+			local a = i * 2.1 + down * 0.05
+			local wide = if i % 3 == 0 then 6 else 13
+			q.CFrame = F(C.ground.Position + V(cos(a) * wide, -down + 1.2 * sin(t * 3 + i), sin(a) * wide)) * A(0.2 * sin(i * 3), a, 0.2 * cos(i * 5))
+		end
 		if C.fire then
 			C.fire.Brightness = 2.4 + 0.5 * sin(t * 15)
 		end
@@ -1034,8 +1046,8 @@ function Film.climbs(P: any, S: any, d: any, api: any): boolean
 		api.sound("earth.quake", seat, { volume = 1, range = 900, pitch = 0.55 })
 		api.call("CombatFx", "shake", 0.8)
 	end)
-	-- 2. from outside, over the sea: horns first, then the whole of him, against the sky
-	P:shot(CUT2 - CUT1, api.MOVES.dolly(origin + V(236, 322, -352), origin + V(214, 336, -330), origin + V(112, 330, -262), origin + V(106, 352, -252)), { ease = "inOut", fov = { 48, 56 }, roll = { -2, 2 }, collide = false })
+	-- 2. from over the lake: horns first, then the whole of him goes over the edge, against the sky
+	P:shot(CUT2 - CUT1, api.MOVES.dolly(on(14, 66, -166), on(-8, 78, -146), on(74, 66, -246), on(106, 84, -250)), { ease = "inOut", fov = { 48, 56 }, roll = { -2, 2 }, collide = false })
 	P:at(CUT1 + 0.2, function()
 		api.sound("giant.fist", rim, { volume = 1, range = 900, pitch = 0.5 })
 		api.sound("earth.crack", rim, { volume = 1, range = 900, pitch = 0.6 })
@@ -1043,7 +1055,7 @@ function Film.climbs(P: any, S: any, d: any, api: any): boolean
 	end)
 	-- 3. over your shoulder, on a stone that is still going up: he leans over the edge and looks down
 	local e = under(5)
-	P:shot(Film.CLIMBS - CUT2, api.MOVES.dolly((e * F(5, 3.4, 11)).Position, (e * F(8, 5, 18)).Position, rim + UP * 30, rim + UP * 38), { ease = "inOut", fov = { 64, 72 }, roll = { 2, -2 }, collide = false })
+	P:shot(Film.CLIMBS - CUT2, api.MOVES.dolly((e * F(-4.6, 3.6, 11)).Position, (e * F(-7, 5.4, 18)).Position, rim + UP * 30, rim + UP * 36), { ease = "inOut", fov = { 64, 72 }, roll = { 2, -2 }, collide = false })
 	P:at(CUT2 + 0.3, function()
 		api.sound("dragon.roar", rim, { volume = 1, range = 900, pitch = 0.42 })
 		me:pose("flinch", 8)
