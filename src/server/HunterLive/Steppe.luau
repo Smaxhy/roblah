@@ -223,7 +223,7 @@ function Steppe.install(L: any, tools: any): any
 		return true, nil
 	end
 	function X.line(): string
-		return "Open grassland, 6,000 studs of it. Go by beast."
+		return "Always open. 6,000 studs of wild grass: go by beast."
 	end
 	function X.board(p: any): any
 		if not walking[p] then
