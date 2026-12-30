@@ -31,6 +31,28 @@ local function goal(K: any, D: any, inst: any, at: any): (any, number)
 	if flat(near - at).Magnitude < 8 then
 		return L.center, 5
 	end
+	-- (a tower: the next hall is over this one. Out of its far wall, along the outside of it up the ramp, and in at the
+	-- same corner: DungeonBuilder's spiral)
+	local below = inst.at > 1 and inst.rooms[inst.at - 1].layout
+	if below and below.exitCF and near.Y - (below.floorY or below.center.Y) > 8 and not D.insideRoom(L, at) then
+		if K.stairs ~= inst.at then
+			local out, c = below.exitCF.Position, below.center
+			local v = flat(out - c)
+			local f = if math.abs(v.X) > math.abs(v.Z) then Vector3.new(math.sign(v.X), 0, 0) else Vector3.new(0, 0, math.sign(v.Z))
+			local right = Vector3.new(-f.Z, 0, f.X)
+			local half = (if f.X ~= 0 then below.size.Y else below.size.X) / 2
+			local side = math.sign((near - c):Dot(right))
+			local lane = right * (side * (half + 6 + 12) - (out - c):Dot(right))
+			local foot, top = out + f * 15, flat(near) - f * 15 + Vector3.new(0, near.Y, 0)
+			K.stairs, K.leg = inst.at, 1
+			K.legs = { out - f * 6, foot, foot + lane, foot + lane + f * (top - foot):Dot(f), top, near + f * 8, L.center }
+		end
+		while K.leg < #K.legs and flat(K.legs[K.leg] - at).Magnitude < 4 do
+			K.leg += 1
+			log(K, string.format("up the tower, leg %d of %d", K.leg, #K.legs))
+		end
+		return K.legs[K.leg], 2
+	end
 	if inst.at > 1 then
 		-- (to the way out of the hall behind first, on the line of the next one's way in)
 		local off, last = near - L.center, inst.rooms[inst.at - 1].layout
