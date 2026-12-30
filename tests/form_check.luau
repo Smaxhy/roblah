@@ -22,6 +22,7 @@ local rig = Rig.new({ cframe = true })
 local env, A = rig.env, rig.Abilities
 local Forms = env.Loader.require(env.shared.Hunter.Forms)
 local Subs = env.Loader.require(env.shared.Hunter.Subclasses)
+local COUNTER = env.Loader.require(env.shared.Hunter.ComboStrings).COUNTER -- (how long a perfect dodge holds it open, by the game's own clock)
 local Reign = A.Reign
 local player = rig.player
 local send = env.serverLog.onServer
@@ -196,7 +197,7 @@ if want(2) then
 			send(player, "skill", { slot = "Q", aim = AIM })
 		end
 		if math.floor(t) % 12 == 0 and t % 1 < 0.5 then
-			w.counterStr = os.clock() + 0.01 -- (a dodge at the last moment)
+			w.counterStr = env.now() + COUNTER -- (a dodge at the last moment)
 		end
 		tick(0.5)
 		t += 0.5
@@ -738,7 +739,7 @@ if want(10) then
 				end
 				if t >= slip then
 					slip += 12
-					w.counterStr = os.clock() + 0.01
+					w.counterStr = env.now() + COUNTER
 				end
 				send(player, "attack", { aim = aim })
 				for slot, at in next do
