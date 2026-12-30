@@ -52,6 +52,8 @@ HOW TO TEST IT, FROM START TO END (about 30 minutes)
                                       on a stone in the plaza. After "Let go" a Monarch comes once a day: hold FORM
                                       at a boss ("Call again" lets another one come)
         A Gate opens a move           the first hall gives E, R, T or G, with a stone one to try it on
+                                      ("Move (E)" is a life's first Gate: a pup that shows you where to dig, and a
+                                      boss that stumbles at half its Health. Press E then)
         The ways on                   the two doors of a cleared Gate, or straight into one of the fifteen kinds
         The rank exams                the walked tests for D, C and B rank, each against a Hunter of its own
         Stories you play              you talk, look around, hold on, choose in time
@@ -82,6 +84,10 @@ HOW TO TEST IT, FROM START TO END (about 30 minutes)
                                       six years old), halls of its own with twelve new monsters, two mid-bosses, and
                                       the Last Guest. When it bows and three lamps go out, don't hit it before the
                                       third is out
+        A childhood you play          walk as your own small self: a game at five, the siren at eight, a race at
+                                      eleven, three of each. It begins on your life screen. Without the menu: start a
+                                      new life, the first one comes about a minute after you're born. SKIP (or a
+                                      second life's READ IT INSTEAD) gives you the card in its place
         Kettlehorn                   the lava island. "The film, then the island" is the best start; "Straight to Old
                                       Bellows" puts you in front of its boss; "1" to "4" are the acts of its story.
                                       Without the menu: the Kettlehorn day boat at the Ferry Harbor

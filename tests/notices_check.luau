@@ -131,12 +131,13 @@ do
 	N.atTitle = function()
 		return up
 	end
-	N.gain({ text = "3 new outfit sets, up to C-rank: Vanguard Half-Plate (Wardrobe)" })
+	N.gain({ outfits = 3 })
+	N.gain({ outfits = 2, pieces = 1 })
 	run(30)
 	local before = card
 	up = false
 	run(2)
-	check(before == nil and card ~= nil and string.find(card.text, "Vanguard Half-Plate", 1, true) ~= nil, "what a life brought isn't laid over the title; it comes with the life")
+	check(before == nil and card ~= nil and card.text == "5 new outfits in your Wardrobe", "what a life brought isn't laid over the title; it comes with the life, one short line", card and card.text)
 	N.atTitle = nil
 
 	fresh()

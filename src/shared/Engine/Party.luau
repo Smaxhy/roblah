@@ -2194,7 +2194,7 @@ function Party.afterBattle(sim: any, life: any, b: any, outcome: string, report:
 			local d = math.max(0, bossRank - (rel.rank or 0))
 			if a.down then
 				local deadP = math.clamp(0.06 + 0.12 * d + (if outcome == "won" then 0 else 0.1), 0, 0.5)
-				if Rng.chance(life, deadP) then
+				if not b.safe and Rng.chance(life, deadP) then
 					Party.fall(sim, life, rel, report, string.format("%s went down in the boss room and didn't get up. The healers tried for a long time.", fullName(rel)))
 					continue
 				end

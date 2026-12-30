@@ -295,8 +295,13 @@ local function lessonBlow(node: string, opens: number)
 	end
 end
 
+-- (a life's first Gate: hit, step off the red, one new move. What a string is called and which blow comes next is new
+-- in the second: DungeonFirst.FROM)
+local function off(): boolean
+	return st ~= nil and st.opts.off ~= nil and st.opts.off() == true
+end
 function StringsHud.blow(node: string, family: string?, options: any?, left: number?, opens: number?)
-	if not st then
+	if not st or off() then
 		return
 	end
 	local SM = rules()
@@ -344,7 +349,7 @@ end
 -- a move out of the string: its button is the last tile
 function StringsHud.cast(path: string, slot: string, name: string?, link: any)
 	local hud = st and st.opts.hud and st.opts.hud()
-	if not hud or type(link) ~= "table" or not link.how then
+	if not hud or off() or type(link) ~= "table" or not link.how then
 		return
 	end
 	local head, list = parts(path)
@@ -360,7 +365,7 @@ function StringsHud.cast(path: string, slot: string, name: string?, link: any)
 	st.side.Visible = false
 end
 function StringsHud.word(d: any)
-	if not st then
+	if not st or off() then
 		return
 	end
 	if type(d.again) == "number" and d.again >= 3 then
@@ -462,6 +467,9 @@ end
 function StringsHud.step(near: boolean?)
 	if not st then
 		return
+	end
+	if off() then
+		near = false
 	end
 	local t = os.clock()
 	local since = math.min(0.5, t - (st.stepAt or t))

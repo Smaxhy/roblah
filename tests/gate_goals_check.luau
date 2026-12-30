@@ -657,6 +657,24 @@ local function driver()
 					end
 					if room.state == "wait" then
 						put(open2(room.layout))
+					elseif room.task and room.task.pup and not room.task.led then
+						-- (you stand at the way in a moment: it waits a few steps before you, on the side of what it smells)
+						local L, pup = room.layout, room.task.pup.model.PrimaryPart
+						local from = L.near or L.center
+						put(Vector3.new(from.X, L.floorY + 3, from.Z))
+						for _ = 1, 10 do
+							wait(0.5)
+							-- (bodies here don't walk by themselves: it is put where it was told to go)
+							local go = Harness.sentTo[room.task.pup.hum]
+							if go then
+								pup.CFrame = pup.CFrame - pup.CFrame.Position + Vector3.new(go.X, pup.Position.Y, go.Z)
+							end
+						end
+						local to = room.task.digs[1]
+						local mine, its = (Vector3.new(from.X - to.X, 0, from.Z - to.Z)).Magnitude, (Vector3.new(pup.Position.X - to.X, 0, pup.Position.Z - to.Z)).Magnitude
+						local off = Vector3.new(pup.Position.X - from.X, 0, pup.Position.Z - from.Z).Magnitude
+						room.task.led = true
+						check(mine < 30 or (its < mine and off < 26), "the pup goes before you and waits: you can see it, and follow it", string.format("%.0f from you; %.0f to go, you %.0f", off, its, mine))
 					elseif room.task then
 						RIGHT.pup(room, room.task)
 					else

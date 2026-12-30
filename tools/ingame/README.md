@@ -17,6 +17,9 @@ The work (parts, screens, pictures, sound) goes to `work_SCENE` beside OUT.mp4. 
 already played; with `KEEP=1` only what is missing. `PARTS=2` draws with two browsers. `SIZE=640x360` is three times as
 fast: a first look.
 
+Can you see who you are hitting? At the end of a play it says how much of the nearest foe within a blow's reach was on the
+picture and not behind your own Hunter or a wall, in how many pictures it was half of it or more, and when it was gone.
+
 What is that on the picture? Played with `WHO=8.3,15:570:40` the long beams before the camera at 8.3 s are named, and the
 parts under the spot 570, 40 of the picture (1280 x 720) at 15 s. `CAMERA=1` says when the camera is pulled in, and by what.
 

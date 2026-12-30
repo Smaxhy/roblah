@@ -11,6 +11,7 @@
 
 	d.ga says which of the twelve (Games/BitLeveling/GotAwayWho).
 ]]
+local Veil = require(script.Parent:WaitForChild("GotAwayFight")) :: any
 local V, F, A = Vector3.new, CFrame.new, CFrame.Angles
 local UP = V(0, 1, 0)
 local rad, sin = math.rad, math.sin
@@ -87,7 +88,7 @@ local function clearWay(C: any)
 			was(t, dt)
 		end
 		pcall(function()
-			local eye, head = workspace.CurrentCamera.CFrame.Position, C:where("Head")
+			local eye, head = workspace.CurrentCamera.CFrame.Position, C.lookOn or C:where("Head")
 			local list = table.clone(ignore)
 			for _ = 1, 4 do
 				local p = RaycastParams.new()
@@ -101,20 +102,20 @@ local function clearWay(C: any)
 				local size = hit.Instance.Size
 				if math.max(size.X, size.Y, size.Z) < 60 then
 					gone[hit.Instance] = t + 0.3
-					hit.Instance.LocalTransparencyModifier = 0.88
+					Veil.veil(hit.Instance, 0.88)
 				end
 			end
 		end)
 		for q, till in gone do
 			if t > till then
 				gone[q] = nil
-				q.LocalTransparencyModifier = 0
+				Veil.unveil(q)
 			end
 		end
 	end
 	table.insert(C.P.cleanup, function()
 		for q in gone do
-			q.LocalTransparencyModifier = 0
+			Veil.unveil(q)
 		end
 	end)
 end
@@ -339,12 +340,21 @@ return function(S: any, help: any)
 		end,
 	}
 
+	-- its face, as it does its own thing. A bow is seen whole: close to, it is only the top of a hat
+	local function greets(C: any, w: any, over: number)
+		if w.act == "bow" then
+			C:frame(over, { what = "whole", yaw = 26, up = -0.2, fill = 0.94 }, { what = "chest", yaw = 16, up = -0.08, fill = 0.8 }, { ease = "out", fov = { 46, 42 } })
+		else
+			C:frame(over, { what = "face", yaw = 24, up = -0.03, fill = 0.72 }, { what = "face", yaw = 16, up = 0, fill = 0.86 }, { ease = "out", fov = { 42, 38 } })
+		end
+	end
+
 	S.ga_e = function(C)
 		local w = wayOf(C)
 		local over, act = 1.75, 3.05
 		COME[w.way](C, w, over)
 		ACT[w.act](C, over + 0.1)
-		C:frame(act - over, { what = "face", yaw = 24, up = -0.03, fill = 0.72 }, { what = "face", yaw = 16, up = 0, fill = 0.86 }, { ease = "out", fov = { 42, 38 } })
+		greets(C, w, act - over)
 		C:at(over + 0.15, function()
 			C:sound(w.sounds, C:where("Head"), { volume = 0.8, pitch = 1.1 })
 		end)
@@ -386,7 +396,7 @@ return function(S: any, help: any)
 		C:at(1.2, function()
 			C:sound(w.sounds, C.foot, { volume = 0.9, pitch = 0.9 })
 		end)
-		C:frame(1, { what = "face", yaw = 22, up = -0.03, fill = 0.74 }, { what = "face", yaw = 14, up = 0, fill = 0.88 }, { ease = "out", fov = { 42, 38 } })
+		greets(C, w, 1)
 		ACT[w.act](C, 2.62)
 		C:at(2.5, function()
 			C:shake(0.35)
@@ -432,7 +442,10 @@ return function(S: any, help: any)
 	end
 	S.ga_take = function(C)
 		local w = wayOf(C)
-		local H, hold = C.H, (tonumber(C.d.hold) or 4.6) - 0.3
+		-- (near: who it let go of. The last look is at them)
+		local near = if type(C.d.near) == "table" then V(C.d.near[1], C.d.near[2], C.d.near[3]) else nil
+		local tail = if near then 1.9 else 0
+		local H, hold = C.H, (tonumber(C.d.hold) or 4.6) - 0.3 - tail
 		local took = C.d.took == true -- (the first meeting: it takes something)
 		local lean = if took then 1.7 else 0.9
 		local back = 0.8
@@ -505,7 +518,23 @@ return function(S: any, help: any)
 			C:lights(1 - 0.5 * clamp01((t - lean) / 0.5) + 0.5 * clamp01((t - away - 0.3) / 0.5))
 		end
 		C.key = C:lamp(there + dir(sideOf * 80) * (tall * 1.4) + UP * (H * 0.3), w.tint, H * 2, 1.8)
-		C:finish(look + 0.2, { plain = true, back = back })
+		if near then
+			local to = V(C.S.me.X - near.X, 0, C.S.me.Z - near.Z)
+			to = if to.Magnitude > 1 then to.Unit else C.front
+			local side = V(-to.Z, 0, to.X)
+			-- (from the side with room; near enough that a face is a face)
+			local s = if C:room(near + UP, (to + side * 0.45).Unit, 14) >= C:room(near + UP, (to - side * 0.45).Unit, 14) then 1 else -1
+			local way = (to + side * (s * 0.45)).Unit
+			local cut = hold - back
+			C:shot(tail, near + way * 9.5 + UP * 1.6, near + way * 7.2 + UP * 1.5, near + UP * 0.7, near + UP * 0.9, { ease = "out", fov = { 42, 38 } })
+			C:at(cut, function()
+				C.lookOn = near + way * 1.6 + UP * 0.9
+				C:lamp(near + way * 5 + UP * 3.5, WARM, 20, 1.8)
+			end)
+			C:finish(cut + 0.1, { plain = true, back = back })
+		else
+			C:finish(look + 0.2, { plain = true, back = back })
+		end
 		grade(C, { { 0, 0, -0.12, 0.12, w.tint, 0.3 }, { lean, -0.05, -0.3, 0.14, w.tint, 0.5 }, { hold, 0, 0, 0.1, WHITE, 0.15 } })
 		clearWay(C)
 	end
@@ -519,9 +548,10 @@ return function(S: any, help: any)
 		if fin == "ended" then
 			-- it looks at you once. Then it is only lights, going up
 			C:pose(0, 0.02, low)
-			C:pose(0.5, 1.1, { Torso = rx(-16), Head = rx(8) }, "inOut")
+			C:pose(0.5, 0.95, { Torso = rx(-12), Head = rx(8) }, "inOut")
 			C:pose(1.7, 2.6, low, "inOut")
-			C:frame(1.7, { what = "face", yaw = 24, up = 0.04, fill = 0.66 }, { what = "face", yaw = 16, up = 0.02, fill = 0.8 }, { ease = "out", fov = { 44, 40 } })
+			C:frame(0.8, { what = "whole", yaw = 30, up = -0.1, fill = 0.8 }, { what = "whole", yaw = 26, up = -0.12, fill = 0.88 }, { ease = "out", fov = { 48, 46 } })
+			C:frame(0.9, { what = "face", yaw = 22, up = -0.1, fill = 0.62 }, { what = "face", yaw = 16, up = -0.06, fill = 0.72 }, { ease = "out", fov = { 44, 40 } })
 			C:shot(hold - 1.7 - 0.8, C:out(1.3, 0.5, 0.2), C:out(1.9, 0.4, 0.7), C:p(0, 0, 0.35), C:p(0, 0, 0.9), { ease = "smooth", fov = { 48, 54 } })
 			for i = 0, if C.low then 5 else 11 do
 				C:at(2.1 + i * 0.12, function()
@@ -544,7 +574,8 @@ return function(S: any, help: any)
 			local up, turn = 1, if fin == "third" then 2.35 else 1.5
 			C:pose(0, 0.02, low)
 			C:pose(0.35, up, {}, "inOut")
-			C:frame(turn, { what = "face", yaw = 24, up = 0.02, fill = 0.62 }, { what = "face", yaw = 14, up = 0, fill = 0.8 }, { ease = "out", fov = { 46, 40 } })
+			-- (it was down: seen whole as it gets up, and whatever it does then)
+			C:frame(turn, { what = "whole", yaw = 28, up = -0.14, fill = 0.84 }, { what = if w.act == "bow" then "whole" else "chest", yaw = 16, up = -0.1, fill = if w.act == "bow" then 0.94 else 0.8 }, { ease = "smooth", fov = { 48, 44 } })
 			if fin == "third" then
 				ACT[w.act](C, up + 0.05)
 				C:at(up + 0.1, function()
@@ -574,5 +605,6 @@ return function(S: any, help: any)
 		end
 		C:finish(hold - 0.8 - 0.75, { plain = true, back = 0.8 })
 		grade(C, { { 0, 0, -0.1, 0.12, WARM, 0.3 }, { 2, 0.02, -0.12, 0.14, WARM, 0.4 }, { hold, 0, 0, 0.1, WHITE, 0.15 } })
+		clearWay(C)
 	end
 end

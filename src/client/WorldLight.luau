@@ -316,6 +316,19 @@ local function lifted(c: Color3): Color3
 end
 WorldLight.lifted = lifted
 
+-- THE SUN NEVER SWEEPS OVER THE SKY. An event may want another hour than the city's (a Monarch brings midnight, a
+-- film the dawn): the hour is never wound there in front of you. The world goes dark for a blink, and when it is
+-- light again it is that hour. Less than SLOW hours away, the sun walks there, too slowly to see.
+WorldLight.SLOW = 2 -- hours
+WorldLight.WALK = 0.08 -- hours of the sky a second
+WorldLight.SHUT, WorldLight.OPEN = 0.26, 0.75 -- seconds
+WorldLight.DARK = -4.6
+local blink: number? = nil
+local jumped = false
+function WorldLight.blinking(): boolean
+	return blink ~= nil
+end
+
 local lastPlace = ""
 function WorldLight.step(dt: number)
 	if not saved or not Moods then
@@ -330,17 +343,38 @@ function WorldLight.step(dt: number)
 	local jump = now == nil or lastPlace ~= where and (string.find(where, "dungeon", 1, true) ~= nil or string.find(lastPlace, "dungeon", 1, true) ~= nil or where == "home" or where == "hall" or lastPlace == "home" or lastPlace == "hall")
 	lastPlace = where
 	local clock = want.clock
+	local dark = 0
 	if jump then
-		now = want
+		now, blink = want, nil
 	else
-		local k = 1 - math.exp(-dt * 1.4)
 		-- (round the clock the short way: 23.9 to 0.1 is a few minutes)
 		local d = (clock - now.clock + 12) % 24 - 12
-		local at = if math.abs(d) < 0.02 then clock else (now.clock + d * math.min(1, k * 3)) % 24
-		now = Moods.mix(now, want, k)
-		now.clock = at
+		if not blink and math.abs(d) > WorldLight.SLOW then
+			blink, jumped = 0, false
+		end
+		if blink then
+			blink += dt
+			if blink < WorldLight.SHUT then
+				dark = blink / WorldLight.SHUT
+			else
+				if not jumped then
+					jumped, now, d = true, want, 0
+				end
+				local open = math.clamp((blink - WorldLight.SHUT) / WorldLight.OPEN, 0, 1)
+				dark = (1 - open) * (1 - open)
+				if open >= 1 then
+					blink = nil
+				end
+			end
+		end
+		if not blink or jumped then
+			local at = if math.abs(d) < 0.02 then clock else (now.clock + math.clamp(d, -WorldLight.WALK * dt, WorldLight.WALK * dt)) % 24
+			now = Moods.mix(now, want, 1 - math.exp(-dt * 1.4))
+			now.clock = at
+		end
 	end
 	local m = now
+	local exposure = m.exposure + WorldLight.DARK * dark
 	pcall(function()
 		put(Lighting, "ClockTime", m.clock)
 		put(Lighting, "Brightness", m.brightness)
@@ -351,9 +385,9 @@ function WorldLight.step(dt: number)
 		put(Lighting, "FogStart", m.fogStart)
 		put(Lighting, "FogEnd", m.fogEnd)
 		-- (client/PostFx adds its flash to this, and writes the sum itself while one is on)
-		Lighting:SetAttribute("PlaceExposure", m.exposure)
+		Lighting:SetAttribute("PlaceExposure", exposure)
 		if (Lighting:GetAttribute("PunchExposure") or 0) == 0 then
-			put(Lighting, "ExposureCompensation", m.exposure)
+			put(Lighting, "ExposureCompensation", exposure)
 		end
 	end)
 	pcall(function()
@@ -402,7 +436,8 @@ function WorldLight.start()
 	local since = 0
 	RunService.Heartbeat:Connect(function(dt)
 		since += dt
-		if since < 1 / 15 then
+		-- (every frame while the world goes dark and light again)
+		if since < 1 / 15 and not WorldLight.blinking() then
 			return
 		end
 		local d = since

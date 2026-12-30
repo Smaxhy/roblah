@@ -352,20 +352,24 @@ local function main()
 	if not inst then
 		return check(false, "into a Gate")
 	end
+	local function still(): boolean
+		local any = false
+		me.Character:SetAttribute("CombatUntil", 0)
+		for _, r in inst.rooms do
+			for _, mm in r.monsters or {} do
+				if D.hpOf(mm) > 0 and mm.model.PrimaryPart and me.Character.PrimaryPart and (mm.model.PrimaryPart.Position - me.Character.PrimaryPart.Position).Magnitude < 400 then
+					mm.hum.Health = 0
+					any = true
+				end
+			end
+		end
+		return any
+	end
 	local function quiet()
 		-- (until the hall is won: once is one wave, and the next one walked in while the big card was up)
 		local calm = 0
 		for _ = 1, 50 do
-			me.Character:SetAttribute("CombatUntil", 0)
-			local any = false
-			for _, r in inst.rooms do
-				for _, mm in r.monsters or {} do
-					if D.hpOf(mm) > 0 and mm.model.PrimaryPart and me.Character.PrimaryPart and (mm.model.PrimaryPart.Position - me.Character.PrimaryPart.Position).Magnitude < 400 then
-						mm.hum.Health = 0
-						any = true
-					end
-				end
-			end
+			local any = still()
 			h.wait(0.6)
 			calm = if any or inst.rooms[1].state == "active" then 0 else calm + 1
 			if calm >= 2 then
@@ -471,6 +475,7 @@ local function main()
 	end
 	-- (on a phone a line being spoken is reason enough for the small one: until nobody speaks)
 	h.waitFor(function()
+		still() -- (a first hall sends three lots, and the next one came up behind you)
 		return not Pop.danger()
 	end, 20, "it never gets quiet in the first hall")
 	give(card({ money = 3 }))
@@ -483,6 +488,7 @@ local function main()
 	h.wait(3)
 	check(screen() == nil, "then goes by itself")
 	h.waitFor(function()
+		still() -- (a first hall sends three lots, and the next one came up behind you)
 		return not Pop.danger()
 	end, 20, "somebody goes on speaking")
 	give(card({ crystals = 4, money = 12 }))
@@ -601,6 +607,7 @@ local function main()
 	check(ok2, "never over the fight's bars, buttons or warnings, on any screen")
 	me.Character:SetAttribute("CombatUntil", 0)
 	h.waitFor(function()
+		still() -- (a first hall sends three lots, and the next one came up behind you)
 		return not Pop.danger()
 	end, 20, "it never gets quiet again")
 	give(card({ money = 3 }))
@@ -610,6 +617,36 @@ local function main()
 	check(screen() and screen():IsA("Frame") and string.find(words(), Format.moneyShort(3), 1, true), "a fight that comes to you makes it small")
 	Pop.close()
 	me.Character:SetAttribute("CombatUntil", 0)
+	-- a Gate's results are up: they are read first, and nothing lies on them
+	do
+		local function results(): any
+			local sg = h.wrap(h.roblox.Instance.new("ScreenGui"))
+			sg.Parent = pg
+			local plate = h.wrap(h.roblox.Instance.new("Frame"))
+			plate.Parent = sg
+			Layers.open(plate, { kind = "results" })
+			return function()
+				plate:Destroy()
+				sg:Destroy()
+				h.wait(0.8)
+			end
+		end
+		local close = results()
+		give(card({ money = 3 }))
+		local bare = screen()
+		give(card({ money = 3, list = { thing("Old Knife", nil, 1) } }))
+		local held = screen()
+		close()
+		check(bare == nil and held == nil and string.find(words(), "Old Knife", 1, true) ~= nil, "nothing lies on a Gate's results: a thing is shown once they are closed", words())
+		Pop.close()
+		give(card({ money = 3 }))
+		local up = screen() ~= nil
+		close = results()
+		h.wait(0.4)
+		check(up and screen() == nil, "and one that is up goes as they open")
+		close()
+		Pop.close()
+	end
 	-- it can't be drawn
 	local draw = Notices.pop
 	Notices.pop = function()

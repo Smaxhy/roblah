@@ -1747,7 +1747,9 @@ function CombatFx.groundRing(pos: Vector3, color: Color3, radius: number, o: any
 	local at = CFrame.new(pos + Vector3.new(0, 0.15, 0))
 	emitAt("groundRing", at, 1, color, radius)
 	if o.glow ~= false then
-		emitAt("groundGlow", at, 1, color, radius * 0.6)
+		-- (the glow inside it is for the middle: as wide as a big ring, it was a white floor from edge to edge of the
+		-- screen, over the keys and GATE CLEARED)
+		emitAt("groundGlow", at, 1, color, math.min(radius * 0.6, 5))
 	end
 	if o.dust then
 		puff("dustRing", at, if has("ring_soft") then 1 else 10, o.dustColor or Color3.fromRGB(150, 140, 128), radius * 0.45, k)
