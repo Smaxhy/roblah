@@ -400,7 +400,8 @@ function Monarch.install(I: any): any
 		local B, now = CFG.burn, os.clock()
 		local heat = math.max(0, (ev.heat or 0) - (now - (ev.heatAt or now)) * B.per)
 		ev.heatAt = now
-		if amount <= 0 or (ev.proxy and (ev.proxy.exposedUntil or 0) > now) then
+		-- (its own breath, not a Hunter's mark on it: many skills expose what they hit)
+		if amount <= 0 or (ev.tiredUntil or 0) > now then
 			ev.heat = heat
 			return amount
 		end
@@ -804,6 +805,7 @@ function Monarch.install(I: any): any
 				if C.tired and ev.active then
 					-- it has put everything into that one: this is your turn
 					ev.proxy.exposeMult, ev.proxy.exposedUntil = 1.34, os.clock() + C.tired
+					ev.tiredUntil = ev.proxy.exposedUntil
 					ev.nextMove = os.clock() + C.tired
 					I.tell({ tired = C.tired }, I.near(ev))
 				end
