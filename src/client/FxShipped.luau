@@ -140,7 +140,9 @@ local KIND: { [string]: any } = {
 	speedlines = { t = "star", way = true, long = 3, fit = 0.8, several = 4 },
 	tongue = { t = "fire", fit = 1 }, fire = { t = "fire", fit = 1 }, explosion = { t = "core", fit = 1 },
 	streak = { t = "glow", long = 2.6, fit = 0.7 }, spark = { t = "glow", long = 2.4, fit = 0.6 }, ember = { t = "glow", fit = 0.7 },
-	drip = { t = "glow", long = 1.1, fit = 0.8 }, spray = { t = "smoke", fit = 1, long = 0.6 },
+	drip = { t = "glow", long = 1.1, fit = 0.8 },
+	-- (a fan of needles just thrown: as smoke, lit up, it was a white cloud over whatever had just been struck down)
+	spray = { t = "star", rays = 7, fit = 0.5, long = 2.8 },
 	puff = { t = "smoke", fit = 1.15, soft = true }, smoke = { t = "smoke", fit = 1.15, soft = true }, dust = { t = "smoke", fit = 1.15, soft = true },
 	shard = { t = "star", long = 1.1, fit = 0.8 }, flake = { t = "star", fit = 0.7 }, leaf = { t = "glow", long = 0.9, fit = 0.6 },
 	feather = { t = "glow", long = 1.4, fit = 0.6 }, bubble = { t = "ring", fit = 0.8 },
