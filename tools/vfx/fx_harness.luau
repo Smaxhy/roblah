@@ -468,6 +468,10 @@ function H.new(opts: any?)
 		PointLight = "light", SpotLight = "light", SurfaceLight = "light", Highlight = "highlight" }
 	local ProxyInstance = { new = function(className, parent)
 		local r = roblox.Instance.new(className)
+		-- (standing still until something sets it: Lune knows no default for a body's speed and raises)
+		if r:IsA("BasePart") then
+			(r :: any).AssemblyLinearVelocity = roblox.Vector3.zero
+		end
 		if parent then
 			r.Parent = unwrap(parent)
 		end
