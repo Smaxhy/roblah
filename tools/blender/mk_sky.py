@@ -42,10 +42,14 @@ KINDS = {
     "loadbearer": ("boss/loadbearer", 8.0, "biped", 0, False, "boss", 0.7),
     # (a beast's design is as big as it is ridden: Hunter/Rides.SEAT)
     "mount_longwake": ("mounts/longwake", 1.0, "quad", 0, True, "kind", 0.7),
+    "mount_rushplume": ("mounts/rushplume", 1.0, "biped", 0, True, "kind", 0.62),
+    "mount_driftsaber": ("mounts/driftsaber", 1.0, "quad", 0, True, "kind", 0.7),
 }
 # (a beast that is ridden walks by client/BeastGait: its joints have the names that knows)
 WALKS = {"Torso": "Body", "ArmR": "LegR1", "ForearmR": "ShinR1", "HandR": "PawR1", "LegR": "LegR2", "ShinR": "ShinR2", "FootR": "PawR2",
          "ArmL": "LegL1", "ForearmL": "ShinL1", "HandL": "PawL1", "LegL": "LegL2", "ShinL": "ShinL2", "FootL": "PawL2"}
+# (a bird on two legs has the hind ones, with one joint more: client/BeastGait `two`)
+BIRD = {"Torso": "Body", "LegR": "LegR2", "ShinR": "ShinR2", "AnkleR": "HockR2", "FootR": "PawR2", "LegL": "LegL2", "ShinL": "ShinL2", "AnkleL": "HockL2", "FootL": "PawL2"}
 NEAR = {"kind": 60, "mid": 68, "boss": 72}
 FIRST = {"kind": 30, "mid": 40, "boss": 44}
 
@@ -57,11 +61,16 @@ def path(i):
 # where a rider of ours sits on the Longwake, in studs as it is ridden: how high the seat is, how far before and behind
 # the middle it goes, half its width. The pack's saddle is as wide as a table: our Hunters' legs are straight, so they
 # would go right through it. It keeps its front, its back and its sides, and gets a narrow seat they can sit astride
-SEAT = dict(k=0.7, y=7.86, z=1.3, w=0.42, step=0.8, slope=0.70)
+SEATS = {
+    "longwake": dict(k=0.7, y=7.86, z=1.3, w=0.42, step=0.8, slope=0.70, z0=0.0),
+    "rushplume": dict(k=0.62, y=8.14, z=1.2, w=0.42, step=0.8, slope=0.70, z0=0.36),
+    "driftsaber": dict(k=0.7, y=7.96, z=1.3, w=0.42, step=0.8, slope=0.70, z0=0.60),
+}
 
 
-def seat(out):
-    s = SEAT
+def seat(out, who):
+    s = SEATS[who]
+    low, back = s["y"] - 2.26, s["z0"]
     k = s["k"]
     body, own = out["Body"], out.pop("Saddle")
 
@@ -82,7 +91,7 @@ def seat(out):
                 q = np.array([pts[i] for i in t])
                 edge = max(np.linalg.norm(q[0] - q[1]), np.linalg.norm(q[1] - q[2]), np.linalg.norm(q[2] - q[0]))
                 lo, hi = q.min(0), q.max(0)
-                if edge > most and lo[2] < s["z"] and hi[2] > -s["z"] and hi[1] > 5.6 and min(abs(lo[0]), abs(hi[0])) < 2.6:
+                if edge > most and lo[2] < back + s["z"] and hi[2] > back - s["z"] and hi[1] > low and min(abs(lo[0]), abs(hi[0])) < 2.6:
                     a, b, e = t
                     ab, be, ea = mid(a, b), mid(b, e), mid(e, a)
                     nf += [(a, ab, ea), (ab, b, be), (ea, be, e), (ab, be, ea)]
@@ -95,7 +104,7 @@ def seat(out):
 
     def cut(w):
         w = w.copy()
-        x, z = np.abs(w[:, 0]), np.abs(w[:, 2])
+        x, z = np.abs(w[:, 0]), np.abs(w[:, 2] - back)
         top = s["y"] - s["step"] - np.maximum(0, x - s["w"]) * s["slope"]
         top = top + np.maximum(0, z - s["z"]) * 4
         w[:, 1] = np.minimum(w[:, 1], top)
@@ -103,15 +112,15 @@ def seat(out):
     v, f, c = split(own["v"].astype(float) * k, own["f"], list(own["s"]), 1.2, 2)
     v = cut(v)
     b, body["f"], body["s"] = split(body["v"].astype(float) * k, body["f"], list(body["s"]), 1.3, 1)
-    near = (np.abs(b[:, 2]) < s["z"] + 0.6) & (np.abs(b[:, 0]) < 3) & (b[:, 1] > 5)
+    near = (np.abs(b[:, 2] - back) < s["z"] + 0.6) & (np.abs(b[:, 0]) < 3) & (b[:, 1] > low - 0.6)
     b[near] = cut(b[near]) - (0, 0.04, 0)
     # the seat itself, a rounded ridge
     h, z, y = s["w"], s["z"] + 0.12, s["y"]
     ring = [(-h - 0.05, y - 1.1), (-h, y - 0.16), (-h + 0.14, y), (h - 0.14, y), (h, y - 0.16), (h + 0.05, y - 1.1)]
-    pad = [(q[0], q[1], e) for e in (-z, z) for q in ring]
+    pad = [(q[0], q[1], back + e) for e in (-z, z) for q in ring]
     pf = [(i, i + 1, i + 7) for i in range(5)] + [(i, i + 7, i + 6) for i in range(5)]
     pf += [(0, i + 1, i) for i in range(1, 5)] + [(6, 6 + i, 7 + i) for i in range(1, 5)]
-    mid = (0, y - 1, 0)
+    mid = (0, y - 1, back)
     P = np.array(pad)
     flat = []
     for t in pf:
@@ -145,10 +154,11 @@ def painted():
 
     def named(p):
         out, names = parts(p)
-        if os.path.basename(p)[:-4] in ("longwake", "driftsaber"):
-            out = {WALKS.get(n, n): dict(q, parent=WALKS.get(q["parent"], q["parent"])) for n, q in out.items()}
-            if "longwake" in p:
-                seat(out)
+        who = os.path.basename(p)[:-4]
+        if who in SEATS:
+            names_ = BIRD if who == "rushplume" else WALKS
+            out = {names_.get(n, n): dict(q, parent=names_.get(q["parent"], q["parent"])) for n, q in out.items()}
+            seat(out, who)
         return out, names
 
     glb_pack.load, glb_pack.parts, glb_pack.painted = load, named, True

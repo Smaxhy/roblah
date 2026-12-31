@@ -319,6 +319,8 @@ Rig.run("sky_high_check", { hunters = { { "Hana", 501, 1, "fighter" } }, maxSeco
 		run(1)
 		check(select(2, step()) == 2 and talk("Rusk") == "done", "Rusk hears it", select(2, step()))
 		check(hana.life.flags.sky_quest == 12 and hana.life.flags.sky_told == true, "all twelve are done", hana.life.flags.sky_quest)
+		local mine = t.h.require(t.h.sharedRoot.Hunter.Rides).mine("fighter", 300, 0, hana.life.flags)
+		check(mine.longwake == "won" and mine.rushplume == "won" and mine.driftsaber == "won", "all three beasts of the Sky are hers")
 	end
 
 	print("5. what lives there")

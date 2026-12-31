@@ -2915,4 +2915,11 @@ Open from the first badge (12 and older). Travel desk, or the mod menu's row "Th
   as mirrors or as pads (`look`, `out`, `up` in the step). Snowquill's place helps by its five firs (`posts` in `GUARDS`: rush into one and its crest
   cracks). Its film is `client/SkyFilmHigh.windgauge`. Test: `sky_high_check`; scenes `sky_quill`, `sky_gust`; menu row "The Shattered Sky, high up".
 - **While somebody has a task of the hands on an island** (cart, mirrors, a trail, the wind) no new nest gets up there (`busy` in `SkyPlay`).
-- **Not built yet**: the last guardian on the Loadcourt (Q12), the life story's cards, three more beasts of the pack.
+- **The Loadbearer** (Q12, island I60, 66 studs high; `SkyLast` server and client, hung on `SkyGuard`'s `Z.more`): it does not fall by blows alone.
+  Part one: two brass pins to set into the floor (`SkySocket1/2`), part two: four pads to stand on for 2.2 s each, part three: its quiet beat
+  (`sk_quiet`) opens its chest, and only a blow in there counts for the end (the floors are `parts` in `GUARDS`). It rests then, it does not die.
+  Asleep for everybody but who has Q12 (`D.told = 11`). A lost try is kept 15 minutes. Films `client/SkyFilmLast`: `order`, `breath`.
+  Menu: `loadbearer`, `loadbearer2`, `loadbearer3`; scenes `sky_last`, `sky_last2`.
+- **Beasts to win** (`beast` of a quest in `SkyRules`, `won` in `Rides.STABLE`): Longwake (Q03), Rushplume (Q07), Driftsaber (Q12). Whoever did the quest
+  before it gave one gets it on their next visit. The Rushplume goes on two legs: `BeastGait` `sk.two` (one step after another, wings open in a leap).
+- **Not built yet**: the life story's cards.

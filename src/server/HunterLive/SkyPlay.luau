@@ -22,6 +22,7 @@ function Play.install(X: any): any
 	local L, S, Land, Rules, Kit, E = X.L, X.S, X.land, X.rules, X.Kit, X.E
 	local Npcs = L.Npcs
 	local Talk = require(script.Parent:WaitForChild("NpcTalk")) :: any
+	local Rides = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Rides")) :: any
 	local BLUE = Color3.fromRGB(96, 170, 255)
 	local P: any = { goal = {}, jobs = {}, since = {}, folk = {}, nests = {}, said = {}, items = {} }
 
@@ -138,6 +139,14 @@ function Play.install(X: any): any
 	-- the light goes where it goes on
 	local function point(p: any)
 		local q, k = P.quest(p)
+		-- (whoever did a quest before it gave a beast gets the beast now)
+		local f = flagsOf(p)
+		for i = 1, math.min(tonumber(f and f.sky_quest) or 0, #Rules.QUESTS) do
+			local b = Rules.QUESTS[i].beast
+			if b then
+				f["sky_" .. b] = true
+			end
+		end
 		local job = P.jobs[p]
 		if job then
 			if job.at then
@@ -204,7 +213,7 @@ function Play.install(X: any): any
 		f.sky_step = nil
 		local region = Land.ORDER[q.rank]
 		if q.beast then
-			f.sky_longwake = true
+			f["sky_" .. q.beast] = true -- (Hunter/Rides.STABLE `won`)
 		end
 		local root = X.here[p]
 		if root then
@@ -212,7 +221,8 @@ function Play.install(X: any): any
 		end
 		P.prize(p, { region = region, pay = q.pay, xp = q.xp, item = q.item, title = string.upper(q.name), line = q.name, log = string.format("%s: done, in the Shattered Sky.", q.name) })
 		if q.beast then
-			X.toast(p, "The Longwake is yours. V calls it, in the city too.")
+			local b = Rides.beast(q.beast)
+			X.toast(p, string.format("The %s is yours. V calls it, in the city too.", b and b.name or "beast"))
 		end
 		point(p)
 		local nextOne = P.quest(p)

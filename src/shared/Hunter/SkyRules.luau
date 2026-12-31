@@ -84,7 +84,7 @@ Rules.QUESTS = {
 			{ go = "talk", who = "Tovan", what = "frame", name = "Tovan", line = "Bring it back before it gets warm", secs = 60, back = 1, late = "Too warm. Get it again when it has cooled." },
 		},
 		done = "Still cold! Two sockets, two pins: one for water, one for wind. The Longwake is yours now.",
-		pay = 1.8, xp = 0.7, beast = true,
+		pay = 1.8, xp = 0.7, beast = "longwake",
 	},
 	{
 		id = "Q04", rank = 3, name = "An upside-down map", giver = "Tovan",
@@ -126,7 +126,7 @@ Rules.QUESTS = {
 			{ go = "talk", who = "Miri", what = "flower", name = "Miri", line = "Show Miri the black flower" },
 		},
 		done = "Not one jar broken! But soot, on a flower? That blew down from above the snow. Somebody should go and look.",
-		pay = 1.8, xp = 0.8, item = "wr_windrack",
+		pay = 1.8, xp = 0.8, item = "wr_windrack", beast = "rushplume",
 	},
 	{
 		id = "Q08", rank = 5, name = "Letters in the snow", giver = "Miri",
@@ -179,7 +179,7 @@ Rules.QUESTS = {
 			{ go = "talk", who = "Rusk", what = false, name = "Rusk", line = "Tell Rusk that it is over" },
 		},
 		done = "It sat down? By itself? Then the rest is up to us: sixty islands, and all this air. There is an empty sheet on my table. You write the first line.",
-		pay = 3.2, xp = 1.4, item = "wr_windrack",
+		pay = 3.2, xp = 1.4, beast = "driftsaber",
 	},
 }
 
