@@ -1832,7 +1832,15 @@ to go to on any quiet day. Its data: `Games/BitLeveling/KettlehornArc` (tasks, b
   **3 The eruption** (`IslandBlow`): the south face opens, two old ones hold the new way up, and rocks come down it. **4 Old Bellows** (`IslandBellows`).
 - **OLD BELLOWS** sits in a lake of lava, and the stones of his floor stand in it (`KettleFloor`; numbers in `LavaRules.HEXES`). He breathes in: ribs open, hit him. He breathes
   out: the lake comes up, get on a high stone (each glows before it moves). Three valves run him out of breath. Part two: stones sink for good. Three: he stands up, stones crack
-  under you. Four: he climbs out over the rim, and the lake comes up after him. One breath can cost him only so much (`most`), so nobody burns him down between two breaths.
+  under you. Four: he climbs out over the rim, and the lake comes up after him.
+  **Rebuilt on 30 December 2026** (the owner: "weird to fight"): (1) while his ribs are open the floor is level; the stones that will stand out of the lake have a blue ring
+  (`HighSlabs`) and rise under your feet as he holds his breath (`W.raised`). Before, they stood 5.6 studs up all the time, a wall between you and him. (2) While the lake is up he
+  leans over you with one fist on a high stone (`bellows.lean`, `kv_lean`; `Arms` on his model: `FoeBody.arm`, so blows, moves and steering count there): "Hit his fist". (3) Each part
+  of a breath can cost him so much (`bellows.most`), and once it has, THAT PART ENDS (`flinch`): his ribs snap shut, his fist slips and he falls forward with his ribs open. There is no
+  time left in which you hit for a big number and nothing leaves his bar. (4) A blow's number stands where he is struck (`FoeBody.number`), not over his middle, 30 studs up. (5) Whoever
+  is alone has two valves to shut, not three. (6) Each part begins with his roar (`Roar`: `LavaMoments.roar`, ten fountains out of the lake), every blow of his runs through the stones as a
+  wave (`Wave` "x z when how high", `LavaWorld.jump`; the stones are where they are drawn, so you go up with them), both fists together every third breath (`kv_weight`), and his ribs
+  give light. (7) The camera stands farther back from a model with the attribute `Giant`. How it plays from the mod menu: `tools/ingame/scenes/bellows_own.luau` (PRESET, CLASS, TOUR=1).
   How strong: `Scaling.BELLOWS` on a quiet day, `Scaling.ISLAND` and the boss row's `times` in the arc. `tests/bellows_check [show] [only=name] [seeds=n]` plays the whole fight
   with bots of every rank on the live server; what came of it is in `docs/BALANCE.md`. Whoever he puts out while a friend still stands is let back in once (`bellows.back`);
   whoever sinks in the lake up at the rim is thrown onto a stone, for 18% of their Health (`bellows.sunk`). A stone between you and the camera is seen through
@@ -2890,8 +2898,15 @@ Open from the first badge (12 and older). Travel desk, or the mod menu's row "Th
 - **Play** (`SkyPlay`, every number and word in `SkyRules`): Q01 to Q03 one after another (`flags.sky_quest`, `flags.sky_step`), letters and hunts
   from the board, nests, a chest on every island once a day, the island book. `SkyGuide` shows one goal at a time: a blue light over it, arrows
   on the ground, its name at the top.
-- **Its things** (`SkyItems`, taken in by `WeaponsGate`, `WearablesGate` and `CarnivalLoot`): Reed Edge, Hearth Slab, Pip Thorn, Leafsplit; `tools/blender/sky_items.py`.
+- **Its things** (`SkyItems`, taken in by `WeaponsGate`, `WearablesGate` and `CarnivalLoot`): Reed Edge, Hearth Slab, Pip Thorn, Leafsplit, Sluice Fork, Port Guard, Mending Bloom, One Drop Owed, Pocket Mill; `tools/blender/sky_items.py`.
 - **The first visit's film**: `client/SkyFilm.arrival`, played as an island's film (`ISLE_FILMS.sky`), once in a life (`flags.sky_seen`).
 - **Tests**: `sky_check` (half a minute: the land, the way there, ranks, falls, the story, what lives there, home again), `ride_seat_check longwake`.
-  Scenes for `tools/ingame/play`: `sky_quay`, `sky_ride`, `sky_arrive`, `sky_whale`, `sky_nest`.
-- **Not built yet**: what there is to do in Glasswater Reach, Vesper Groves, Rimewake and the Noon Works (they stand there to be seen).
+  Scenes for `tools/ingame/play`: `sky_quay`, `sky_ride`, `sky_arrive`, `sky_whale`, `sky_nest`, `sky_gauge`, `sky_reef`, `sky_cart`.
+- **The reef (C) and the groves (B)**: Q04 to Q07 have steps of their own, played by `SkyDeeds` (server) and drawn by `client/SkyDeeds`: three mirrors
+  that pass a beam on, a ray to follow without scaring it, a wind cart to walk beside (at a bell it needs you behind its cover). A step's `go` in
+  `SkyRules.QUESTS` names it: `mirrors`, `trail`, `guard`, `cart`.
+- **Guardians** (`SkyGuard`, numbers in `SkyRules.GUARDS`): one stands on its island until somebody of its rank has come so far in the story, gets up in a
+  film (`SkyFilm.gauge`), fights in three parts and lies down again. The place helps: Breakwater's long rush into the well costs it a piece of shell
+  (`m.onRush`, the only hook in `CarnivalMoves`). One guardian a server, for everybody on the island; beaten, it is back after a while.
+- **Ranks**: `Sky.rank(p)` opens the regions; whoever the mod menu brings sees all of them (`Sky.shown`), and is still paid by the true rank.
+- **Not built yet**: what there is to do in Rimewake and the Noon Works (they stand there to be seen).

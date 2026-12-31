@@ -10,6 +10,7 @@
 ]]
 local Films = script.Parent.Parent:WaitForChild("Films")
 local F = require(Films:WaitForChild("FilmMath"))
+local Realm = require(script.Parent:WaitForChild("Realm"))
 local V, CF, C3 = Vector3.new, CFrame.new, Color3.new
 local rgb = Color3.fromRGB
 local sin, cos, pi, max, min, abs, clamp, ceil, floor, sqrt = math.sin, math.cos, math.pi, math.max, math.min, math.abs, math.clamp, math.ceil, math.floor, math.sqrt
@@ -62,6 +63,7 @@ function Acts.new(X: any): any
 		soil[kind] = X.pile({ mesh = "dune", free = true, n = 15, mat = d.mat, color = d.c, clear = d.clear or 0, cast = false, fixed = true })
 	end
 	X.hoop, X.flames, X.petal, X.splint, X.puff = hoop, flames, petal, splint, puff
+	X.P = { storm = storm, foam = foam, splint = splint, spear = spear, jet = jet, column = column, rubble = rubble, flames = flames, petal = petal, bloom = bloom, tuft = tuft, hoop = hoop, puff = puff } -- (ArchFx/Realm)
 
 	-- a push of air: rings close behind each other, each fainter (s 0..1 of its life)
 	local function ring(p: Vector3, w: number, thick: number, c: Color3, s: number, turn: CFrame?)
@@ -105,13 +107,14 @@ function Acts.new(X: any): any
 		e.want = max(e.want, 0.01)
 		e:burst(n)
 	end
+	X.breathe, X.once1 = breathe, puffOnce
 	function X.settleAir()
 		for _, e in air do
 			e.rate, e.want = if e.want > 0.02 then e.want else 0, 0
 		end
 	end
 	local lines = {}
-	for i = 1, if low then 10 else 26 do
+	for i = 1, if low then 24 else 52 do -- (the ring at their feet and the crown in the sky: Realm)
 		lines[i] = kit:beam({ emission = 0.45, fade = 0 })
 	end
 	local lineN = 0
@@ -1044,6 +1047,7 @@ function Acts.new(X: any): any
 			end
 		end
 	end
+	Realm.new(X, A)
 	return A
 end
 return Acts

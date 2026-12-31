@@ -5,13 +5,14 @@
 
 	  in     (his ribs open, the lake sinks)      he takes more. He strikes with his fists: marks on the floor. The sea's
 	                                              air comes in with it, and gives everybody a little Health back (T.fresh)
-	  hold   (two and a half seconds)             GET UP ON A HIGH STONE
-	  out    (his ribs shut, the lake rises)      only the high pillars stand out of it. Hardly anything gets through to
-	                                              him. He blows down one side of the hall
+	  hold   (two and a half seconds)             GET UP ON A HIGH STONE. A small mark on one of them: his fist comes there
+	  out    (his ribs shut, the lake rises)      only the high pillars stand out of it. He leans over you, that fist on the
+	                                              stone (T.lean): HIT IT. He blows down one side of the hall
 	  rest   (the lake sinks again)               he clears the floor with one arm: right in front of him it misses
 
-	What one breath can cost him has an end (T.most of his Health): then his ribs snap shut and he breathes out at once.
-	So nobody is through with him in less than eleven breaths, and whoever is strong sees them go by faster.
+	There is no part of it in which you only wait. What each can cost him has an end (T.most of his Health), and when it is
+	reached THAT PART IS OVER, there and then: his ribs snap shut; his fist slips off the stone and he falls forward, ribs
+	open; he gasps for air. So nobody is through with him in less than eleven breaths, and whoever is strong drives him.
 
 	The floor is four floors (T.parts; server/HunterLive/KettleFloor moves the pillars, and everything that is about to
 	move or to burn GLOWS first: HotSlabs):
@@ -30,7 +31,7 @@
 		W.back(player) -> bool          back into the fight, onto a stone that stands high
 		W.hold(dt), W.view(player, v) -> bool, W.clear(), W.off()
 	Told on the island's own model for client/LavaGauge and client/LavaKettle, and on his for client/LavaAnim: Breath,
-	BreathT0, BreathFor; HotSlabs "2,5" (pillars, LavaRules.HEXES); Valves "x y z done|..."; Together "x y z r at".
+	BreathT0, BreathFor; HotSlabs, HighSlabs "2,5" (pillars, LavaRules.HEXES); Fist "x y z"; Flinch, Roar 1, 2..; Valves "x y z done|..."; Together "x y z r at".
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Bellows = {}
@@ -51,6 +52,9 @@ function Bellows.install(c: any, A: any, h: any): any
 	local Kit, ashore = c.Kit, c.ashore
 	local Rules = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("LavaRules")) :: any
 	local KettleFloor = require(script.Parent:WaitForChild("KettleFloor")) :: any
+	local Blows = (require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("LavaAttacks")) :: any).LIST
+	-- (how high the stones jump as each of his blows goes through them: client/LavaWorld)
+	local SHOCK = { kv_fist = 1.5, kv_left = 1.5, kv_fists = 1.5, kv_brand = 1.5, kv_lean = 2.2, kv_seam = 2, kv_boil = 2.4, kv_weight = 4.2 }
 	local H, LAKE = Rules.HEX, Rules.BY.kettle
 	local W: any = { state = "in", at = 0, breaths = 0, todo = {}, hot = {}, casts = 0, seen = {}, gone = {}, high = {}, lift = 0, part = 1 }
 	W.T = T
@@ -109,7 +113,7 @@ function Bellows.install(c: any, A: any, h: any): any
 		local kind = Rules.HEXES[k].kind
 		if W.lift > 0 then
 			-- (up there: his own pillars, and the rest of the floor stays behind)
-			return if kind ~= "deep" or W.gone[k] and not W.cold then H.under else H.floor + W.lift + (if W.high[k] then H.up - H.floor else 0)
+			return if kind ~= "deep" or W.gone[k] and not W.cold then H.under else H.floor + W.lift + (if W.high[k] and W.raised then H.up - H.floor else 0)
 		elseif kind == "deep" then
 			return H.under
 		elseif kind == "bridge" then
@@ -117,7 +121,7 @@ function Bellows.install(c: any, A: any, h: any): any
 		elseif W.gone[k] and not W.cold then
 			return H.under
 		end
-		return if W.high[k] then H.up else H.floor
+		return if W.high[k] and W.raised then H.up else H.floor
 	end
 	local function setFloor(seconds: number)
 		floor.all(place, seconds)
@@ -157,7 +161,8 @@ function Bellows.install(c: any, A: any, h: any): any
 			end })
 		end
 	end
-	-- the ones that will stand out of it in this breath, and the two of them that burn
+	-- the ones that will stand out of it in this breath, and the two of them that burn. While his ribs are open the floor is
+	-- level, and these have a blue ring (HighSlabs); as he holds his breath they rise, with whoever is on them
 	local function choose()
 		local P = spec()
 		local pick = P.high[if #P.high == 1 then 1 else rng:NextInteger(1, #P.high)]
@@ -171,6 +176,14 @@ function Bellows.install(c: any, A: any, h: any): any
 				W.high[k] = true
 			end
 		end
+		local list = {}
+		for k in W.high do
+			if not table.find(pick.hot or {}, k) then
+				table.insert(list, k)
+			end
+		end
+		table.sort(list)
+		tell("HighSlabs", if #list > 0 then table.concat(list, ",") else nil)
 		return pick
 	end
 	W.where = function(k: number): Vector3
@@ -178,6 +191,65 @@ function Bellows.install(c: any, A: any, h: any): any
 	end
 	W.floorOf = function(): any
 		return floor
+	end
+
+	-- when it lands, the whole floor feels it: a wave through the stones, from there outwards
+	local function shock(id: string, cast: any, at: Vector3)
+		if SHOCK[id] then
+			table.insert(W.later, { at = os.clock() + Blows[id].t, run = function()
+				local q = if type(cast) == "table" and cast.at then cast.at else at
+				tell("Wave", string.format("%.1f %.1f %.3f %.1f", q.X - run.origin.X, q.Z - run.origin.Z, clockNow(), SHOCK[id]))
+			end })
+		end
+	end
+
+	-- ── his fist on a high stone ── while the lake is up it is what everybody can reach, whatever they fight with
+	local function leanAt(side: string): Vector3
+		local E = T.lean
+		return W.m.model.PrimaryPart.CFrame:PointToWorldSpace(V(if side == "R" then E.side else -E.side, 0, -E.ahead))
+	end
+	local function leanOff()
+		if W.lean or W.leans then
+			W.lean, W.leans = nil, nil
+			pcall(function()
+				W.m.model:SetAttribute("Lean", nil)
+				W.m.model:SetAttribute("Arms", nil) -- (Hunter/FoeBody: where he can be hit besides his body)
+			end)
+			tell("Fist", nil)
+		end
+	end
+	-- which one: a high stone that doesn't burn, the one more of you are near
+	local function leanSide(): string?
+		if W.lift > 0 then
+			return nil
+		end
+		local best, most = nil, -1
+		for _, side in { "R", "L" } do
+			local k = T.lean.stones[side]
+			if W.high[k] and not W.hot[k] and not W.gone[k] then
+				local n = if W.wasLean == side then 0 else 0.5
+				for _, p in fighters() do
+					n += if Kit.flat(Kit.rootOf(p).Position, floor.at(k)) < 34 then 1 else 0
+				end
+				if n > most then
+					best, most = side, n
+				end
+			end
+		end
+		return best
+	end
+	local function leanOn()
+		local q = W.leans
+		W.leans, W.lean = nil, q
+		W.wasLean = q.side
+		pcall(function()
+			W.m.model:SetAttribute("Arms", string.format("%.1f %.1f %.1f %.1f", q.at.X, q.at.Y, q.at.Z, T.lean.r))
+		end)
+		tell("Fist", string.format("%.1f %.1f %.1f", q.at.X, q.at.Y, q.at.Z))
+		if not W.saidLean then
+			W.saidLean = true
+			note("HIT HIS FIST", "He leans on a high stone. Hit it until it slips.", "good", 5)
+		end
 	end
 
 	-- ── his breath ──
@@ -195,9 +267,13 @@ function Bellows.install(c: any, A: any, h: any): any
 		told("BreathT0", clockNow())
 		told("BreathFor", long(what))
 		local m, P = W.m, spec()
+		W.left, W.spent = T.most[what], nil
+		W.raised = what == "hold" or what == "out"
+		if what ~= "out" then
+			leanOff()
+		end
 		if what == "in" then
 			W.breaths += 1
-			W.left, W.spent = T.most, nil
 			lake(LAKE.low, 2.4)
 			m.exposedUntil, m.exposeMult = W.til, T.open
 			local pick = choose()
@@ -217,12 +293,20 @@ function Bellows.install(c: any, A: any, h: any): any
 			end
 		elseif what == "hold" then
 			lake(LAKE.rest, 1.4)
+			setFloor(1.5)
 			m.exposedUntil = math.min(m.exposedUntil or 0, now)
-			note("GET UP ON A HIGH STONE", if next(W.hot) then "Not one that glows. The lava comes up." else "He breathes out. The lava comes up.", "danger", long("hold") + 2)
+			note("GET ON A STONE WITH A BLUE RING", if next(W.hot) then "Not one that glows. The lava comes up." else "It rises. The lava comes up under you.", "danger", long("hold") + 2)
+			local side = leanSide()
+			if side then
+				local at = leanAt(side)
+				W.leans = { side = side, at = V(at.X, run.origin.Y + H.up, at.Z), from = now + T.lean.after }
+			end
 		elseif what == "out" then
 			lake(LAKE.high, T.rise)
 		else
 			lake(LAKE.rest, 1.8)
+			setFloor(1.5)
+			tell("HighSlabs", nil)
 			for k, why in W.hot do
 				if why == "burns" then
 					W.hot[k] = nil
@@ -244,11 +328,13 @@ function Bellows.install(c: any, A: any, h: any): any
 		end
 		-- (what he does in this one)
 		local set = T.plays[math.clamp(W.part, 1, #T.plays)]
-		if what == "rest" and W.breaths == 1 and not W.valves then
+		if what == "rest" and W.breaths <= 1 and not W.valves then
 			note("GET IN CLOSE", "His arm clears the floor. Right in front of him it goes over you.", "warning", 4)
 		end
 		for _, q in set[what] or {} do
-			table.insert(W.todo, { at = now + q[1] * (T.pace[W.part] or 1), id = q[2], n = (q[3] or 1) + (if W.cunning and q[2] ~= "kv_breath" then 1 else 0) })
+			-- (every third breath it isn't his arm that clears the floor: it's all of him)
+			local id = if q[2] == "kv_sweep" and W.part >= 2 and W.breaths % 3 == 0 then "kv_weight" else q[2]
+			table.insert(W.todo, { at = now + q[1] * (T.pace[W.part] or 1), id = id, n = (q[3] or 1) + (if W.cunning and q[2] ~= "kv_breath" then 1 else 0) })
 		end
 		if what == "out" and P.rocks then
 			for k = 1, math.min(5, 1 + math.ceil(#fighters() / 3)) do
@@ -266,6 +352,24 @@ function Bellows.install(c: any, A: any, h: any): any
 		local who = fighters()
 		if #who == 0 then
 			return
+		end
+		if q.id == "kv_weight" then
+			-- (both fists on the stones in front of him, and all of him behind them: get away, then get back)
+			local mid = W.m.model.PrimaryPart.CFrame:PointToWorldSpace(V(0, 0, -T.weight))
+			mid = V(mid.X, run.origin.Y + H.floor + W.lift + 0.25, mid.Z)
+			local cast = A.kin.cast(W.m, "kv_weight", { kind = "none", pos = mid + V(0, 3, 0), up = true }, { stay = true, own = own, from = mid, at = mid })
+			if cast then
+				W.casts += 1
+				shock("kv_weight", cast, mid)
+				if not W.saidWeight then
+					W.saidWeight = true
+					note("BOTH FISTS", "All of him comes down. Get back from him!", "danger", 4)
+				end
+			end
+			return
+		end
+		if W.lean and q.id == "kv_fist" and W.now == "out" then
+			q.id = if W.lean.side == "R" then "kv_left" else "kv_fist" -- (the arm he isn't leaning on)
 		end
 		local first = rng:NextInteger(1, #who)
 		-- (nobody hides on the shore: his fists reach that far, and they go there first)
@@ -295,8 +399,14 @@ function Bellows.install(c: any, A: any, h: any): any
 					local side = if rng:NextNumber() < 0.5 then 1 else -1
 					spread = V(tgt.pos.X, y, tgt.pos.Z) + V(-away.Z, 0, away.X) * side * 26
 				end
-				if A.kin.cast(W.m, q.id, tgt, { stay = true, own = own, from = V(at.X, y, at.Z), at = spread }) then
+				local id = q.id
+				if id == "kv_fist" and W.now ~= "out" and (spread or tgt.pos).X > at.X then
+					id = "kv_left" -- (the arm on that side)
+				end
+				local cast = A.kin.cast(W.m, id, tgt, { stay = true, own = own, from = V(at.X, y, at.Z), at = spread })
+				if cast then
 					W.casts += 1
+					shock(id, cast, spread or tgt.pos)
 				end
 			end
 		end
@@ -317,10 +427,16 @@ function Bellows.install(c: any, A: any, h: any): any
 	end
 	local function openValves(now: number, fight: any)
 		local s: any = { sites = {}, untilT = now + T.valve.time, held = 0, label = "Valves shut", own = true }
-		for _, k in spec().valves do
+		-- (whoever is alone has two of them to run to, not three: it was half a minute without a blow)
+		local many = if #fighters() < 2 then 2 else 3
+		for i, k in spec().valves do
+			if i > many then
+				break
+			end
 			table.insert(s.sites, { k = k, at = floor.at(k), have = 0 })
 		end
 		W.valves, fight.split = s, s
+		W.left, W.spent = T.valve.most / 2, nil
 		valvesTold()
 		note(def.boss.split.name, def.boss.split.say, "danger", 8)
 	end
@@ -355,7 +471,7 @@ function Bellows.install(c: any, A: any, h: any): any
 			W.gasp = now + T.valve.gasp
 			m.busyUntil = math.max(m.busyUntil or 0, W.gasp)
 			m.exposedUntil, m.exposeMult = W.gasp, T.valve.open
-			W.left = math.max(W.left or 0, T.most * 1.6)
+			W.left, W.spent = T.valve.most, nil
 			told("Gasp", clockNow() + T.valve.gasp)
 			note("OUT OF BREATH", "All three are shut. He can't move. Hit him with everything.", "good", T.valve.gasp)
 		else
@@ -445,6 +561,43 @@ function Bellows.install(c: any, A: any, h: any): any
 		end
 		return pick ~= nil and c.R.lead(p, floor.at(pick) + V(0, 3.2, 0), W.m.model.PrimaryPart.CFrame.Position) == true
 	end
+	-- struck for all this part of his breath can cost him: it ends, and everybody sees why
+	local function flinch(now: number)
+		if (W.gasp or 0) > now then
+			W.gasp = math.min(W.gasp, now + 0.6) -- (he has his breath back: nobody strikes at one who feels nothing)
+			W.m.exposedUntil = math.min(W.m.exposedUntil or 0, W.gasp)
+			told("Gasp", clockNow() + 0.6)
+			return
+		elseif (W.frozenUntil or 0) > now then
+			W.frozenUntil = math.min(W.frozenUntil, now + 1.2)
+			tell("KettleCold", clockNow() + 1.2)
+			return
+		elseif W.valves then
+			return
+		end
+		local what = W.now
+		if what == "in" then
+			W.til = math.min(W.til or math.huge, now + 0.5)
+		elseif what == "out" and W.lean then
+			W.til = math.min(W.til or math.huge, now + 0.35)
+			W.slips = true
+		elseif what == "rest" and not W.wantValves then
+			W.til = math.min(W.til or math.huge, now + 0.3)
+		else
+			return
+		end
+		W.flinches = (W.flinches or 0) + 1
+		told("Flinch", W.flinches) -- (client/LavaAnim throws him back, client/LavaKettle the sound)
+		local hit = if what == "out" then W.lean.at + V(0, 9, 0) else W.m.model.PrimaryPart.CFrame:PointToWorldSpace(V(0, 6, -14))
+		h.everyone({ fx = "monster", what = "burst", at = h.v3(hit), r = 15, c = { 255, 190, 90 } })
+		if what == "in" and not W.saidShut then
+			W.saidShut = true
+			note("HIS RIBS SNAP SHUT", "That hurt him. Now he breathes out.", "good", 4)
+		elseif what == "out" and not W.saidSlip then
+			W.saidSlip = true
+			note("HIS FIST SLIPS", "He falls forward, ribs open. Hit him!", "good", 4)
+		end
+	end
 	local function guard(m: any)
 		-- what gets through to him, and when it is enough for one breath
 		local before = m.guard
@@ -472,31 +625,25 @@ function Bellows.install(c: any, A: any, h: any): any
 				end
 			end
 			local most = mm.hum.MaxHealth
-			local room = math.max(0, W.left or T.most) * most
+			local room = math.max(0, W.left or 0.01) * most
 			if amount > room then
-				-- (his ribs snap shut on it: you see what you hit for, and it costs him what was left of this breath)
+				-- (that was all this part of his breath can cost him: you see what you hit for, and it is over at once)
 				m.shown = amount
 				amount = math.max(room, math.min(amount, most * 0.00003))
 				if not W.spent then
 					W.spent = true
-					if W.now == "in" and not W.valves and (W.gasp or 0) < os.clock() then
-						W.til = math.min(W.til or math.huge, os.clock() + 0.5)
-						if not W.saidShut then
-							W.saidShut = true
-							note("HIS RIBS SNAP SHUT", "That hurt him. Now he breathes out.", "good", 4)
-						end
-					end
+					flinch(os.clock())
 				end
 			end
-			W.left = (W.left or T.most) - amount / most
+			W.left = (W.left or 0.01) - amount / most
 			return amount, soaked
 		end
 	end
 	function W.begin(now: number, fight: any): boolean
 		local m = fight.m
 		W.m, W.fight, W.hall, W.part = m, fight, fight.hall, 1
-		W.gone, W.high, W.hot, W.later, W.valves, W.mark, W.lift, W.cold = {}, {}, {}, {}, nil, nil, 0, false
-		W.left, W.spent, W.gasp, W.stood, W.pick, W.lessFrom = T.most, nil, nil, {}, nil, nil
+		W.gone, W.high, W.hot, W.later, W.valves, W.mark, W.lift, W.cold, W.raised = {}, {}, {}, {}, nil, nil, 0, false, false
+		W.left, W.spent, W.gasp, W.stood, W.pick, W.lessFrom, W.lean, W.leans, W.slips = T.most.rest, nil, nil, {}, nil, nil, nil, nil, nil
 		fight.mine = true -- (his marks and his valves are his own: IslandHard stays out of it)
 		floor = floor or KettleFloor.new(run.root, run.origin, Rules, clockNow)
 		-- (somebody who plays on Extreme is in it: quicker, one mark more, harder)
@@ -514,6 +661,9 @@ function Bellows.install(c: any, A: any, h: any): any
 		fight.castAt = math.huge
 		fight.noMarks = true
 		tell("Bellows", true)
+		pcall(function()
+			m.model:SetAttribute("Giant", true) -- (the camera stands farther back: client/PlayerCamera)
+		end)
 		-- everybody out onto the floor, and the way in goes down behind them
 		for _, k in ipairs(T.parts[1].high[1]) do
 			W.high[k] = true
@@ -527,6 +677,7 @@ function Bellows.install(c: any, A: any, h: any): any
 		fight.openAt = now + wait + 1
 		W.state, W.at = "fight", fight.openAt
 		W.markAt = now + wait + 34
+		W.roar = true
 		for _, p in ashore() do
 			local w = L.walking[p]
 			if w then
@@ -541,6 +692,8 @@ function Bellows.install(c: any, A: any, h: any): any
 		end
 		W.part = fight.phase
 		local P = spec()
+		leanOff()
+		W.slips = nil
 		W.todo, W.mark = {}, nil
 		tell("Together", nil)
 		if P.up then
@@ -583,6 +736,7 @@ function Bellows.install(c: any, A: any, h: any): any
 			end
 			W.wantValves = if P.valves then 1 else nil
 		end
+		W.roar = true
 		go("rest", now)
 	end
 	function W.take(_fight: any): number
@@ -591,13 +745,14 @@ function Bellows.install(c: any, A: any, h: any): any
 		elseif W.state ~= "fight" or (W.gasp or 0) > os.clock() then
 			return 1
 		end
-		return if W.now == "out" or W.valves then T.shut else 1
+		return if W.valves then T.shut elseif W.now == "out" and not W.lean and W.lift == 0 then T.shut else T.hits[W.now or "rest"] or 1
 	end
 	function W.freeze(seconds: number)
 		if W.state == "fight" then
 			W.frozenUntil = os.clock() + seconds
 			W.cold = true
 			go("rest", os.clock())
+			W.left = T.valve.most
 			lake(LAKE.low, 1)
 			-- (the lake is rock: what had sunk stands again for as long)
 			setFloor(1.2)
@@ -683,6 +838,16 @@ function Bellows.install(c: any, A: any, h: any): any
 			end
 			return true
 		end
+		if W.roar then
+			-- each part of the fight begins with his voice: the stones jump, the lake leaps up. He doesn't strike while he
+			-- does it, and he can be struck
+			W.roar = nil
+			W.roars = (W.roars or 0) + 1
+			told("Roar", W.roars)
+			tell("Wave", string.format("%.1f %.1f %.3f %.1f", T.seat[1], T.seat[2] + 40, clockNow() + 0.45, 3.8))
+			fight.openAt = math.max(fight.openAt or 0, now + 1.6)
+			return true
+		end
 		if not W.now then
 			go("in", now)
 		end
@@ -693,7 +858,7 @@ function Bellows.install(c: any, A: any, h: any): any
 				q.run()
 			end
 		end
-		if W.wantValves and W.now == "rest" and now - W.at > 4.4 and not W.valves and not W.mark and (W.frozenUntil or 0) < now then
+		if W.wantValves and W.now == "rest" and now - W.at > long("rest") * 0.7 and not W.valves and not W.mark and (W.frozenUntil or 0) < now then
 			W.wantValves = nil
 			openValves(now, fight)
 		end
@@ -741,6 +906,21 @@ function Bellows.install(c: any, A: any, h: any): any
 		if W.now == "hold" or W.now == "out" then
 			m.busyUntil = math.max(m.busyUntil or 0, now + 0.3) -- (nobody's help comes while everybody is on a high stone)
 		end
+		if W.leans and not split then
+			local q = W.leans
+			if not q.cast and now >= q.from then
+				-- (its mark lies on that stone like any other of his; it lands as the lake comes up, and there it stays)
+				q.cast = true
+				q.lands = now + 2
+				pcall(function()
+					m.model:SetAttribute("Lean", string.format("%s %.2f", q.side, clockNow() + 2)) -- (which arm, and when it lands: client/LavaAnim)
+				end)
+				shock("kv_lean", nil, q.at)
+				A.kin.cast(m, "kv_lean", { kind = "none", pos = q.at + V(0, 3, 0), up = true }, { stay = true, own = own, from = V(m.model.PrimaryPart.CFrame.X, q.at.Y, m.model.PrimaryPart.CFrame.Z), at = q.at + V(0, 0.25, 0) })
+			elseif q.cast and now >= q.lands and W.now == "out" then
+				leanOn()
+			end
+		end
 		if (W.gasp or 0) <= now then
 			for i = #W.todo, 1, -1 do
 				local q = W.todo[i]
@@ -759,7 +939,8 @@ function Bellows.install(c: any, A: any, h: any): any
 		stepPeople(now, dt)
 		-- (a mark that lies there is seen to its end before the lake moves)
 		if now >= W.til and not (W.mark and W.now == "rest") then
-			local after = { ["in"] = "hold", hold = "out", out = "rest", rest = "in" }
+			local after = { ["in"] = "hold", hold = "out", out = if W.slips then "in" else "rest", rest = "in" }
+			W.slips = nil
 			go(after[W.now], now)
 		end
 		return true
@@ -767,8 +948,9 @@ function Bellows.install(c: any, A: any, h: any): any
 
 	-- ── how he goes out ── the fire runs back into the mountain, and he is a hill
 	local function still()
+		leanOff()
 		W.todo, W.later, W.hot, W.high, W.gone, W.valves, W.mark = {}, {}, {}, {}, {}, nil, nil
-		for _, name in { "HotSlabs", "Bellows", "KettleCold", "Valves", "Together", "Gasp" } do
+		for _, name in { "HotSlabs", "HighSlabs", "Wave", "Bellows", "KettleCold", "Valves", "Together", "Gasp", "Roar" } do
 			tell(name, nil)
 		end
 	end
@@ -837,7 +1019,7 @@ function Bellows.install(c: any, A: any, h: any): any
 		elseif W.now == "hold" then
 			v.objective = if next(W.hot) then T.hud.hot else T.hud.hold
 		elseif W.now == "out" then
-			v.objective = T.hud.out
+			v.objective = if W.lean then T.hud.lean else T.hud.out
 		else
 			v.objective = if (W.frozenUntil or 0) > now then T.hud.cold else T.hud.rest
 		end
@@ -846,7 +1028,7 @@ function Bellows.install(c: any, A: any, h: any): any
 	-- everything as before he woke (a quiet day: whoever dared is down, or he is asleep again and can be woken once more)
 	function W.off()
 		W.state, W.now, W.til, W.split, W.frozenUntil, W.wildUntil, W.breaths, W.part, W.lift, W.cold = "in", nil, nil, nil, nil, nil, 0, 1, 0, false
-		W.saidLess, W.saidCrack, W.saidAir, W.saidShut, W.gasp, W.wantValves, W.seen = nil, nil, nil, nil, nil, nil, {}
+		W.saidLess, W.saidCrack, W.saidAir, W.saidShut, W.saidLean, W.saidSlip, W.saidWeight, W.gasp, W.wantValves, W.wasLean, W.slips, W.seen = nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, {}
 		still()
 		W.m, W.fight, last = nil, nil, nil
 		for _, name in { "Breath", "BreathT0", "BreathFor", "Climbed" } do

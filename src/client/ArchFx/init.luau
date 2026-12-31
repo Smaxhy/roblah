@@ -8,6 +8,9 @@
 		ArchFx.ready(ch)            yours could be asked for soon: build it
 		ArchFx.put(ch, wait)        their form comes, and is there in `wait` seconds;  ArchFx.take(ch): it goes
 		ArchFx.volley(ch, d)        feathers after whoever is near;  ArchFx.six(ch): all six are lit
+		ArchFx.cut(ch, d)           a wing strikes with a blow;  ArchFx.bud(ch, d): the wings shut round them and burst open
+	While they are worn the ground and the sky answer (ArchFx/Realm): a ring of six at their feet, what they step on,
+	a wheel of six colors over them that a whole city sees, ribbons behind them in the air, and dusk in your own sky.
 		ArchFx.film(done)           the film, once: client/Cinematics.film
 ]]
 local Players = game:GetService("Players")
@@ -50,6 +53,13 @@ local SOUND: { [string]: { any } } = {
 	six = { { "holy.chime", 0.8, 0.8 }, { "ab.ui.ready.chime", 0.8, 1 }, { "wind.suck", 0.5, 1.1 } },
 	open = { { "wind.burst", 1, 0.75 }, { "holy.choir", 0.6, 1 } },
 	fold = { { "ab.whoosh", 0.5, 0.75 } },
+	dawn = { { "wind.suck", 0.8, 0.8 }, { "earth.rumble", 0.7, 0.9 }, { "holy.rise", 0.5, 0.8, 0.4 } },
+	born = { { "ab.bassdrop", 1, 0.9 }, { "ab.boom.big", 1, 0.66 }, { "earth.burst", 0.9, 0.8, 0.05 }, { "frost.shatter", 0.6, 0.8, 0.08 }, { "fire.explode", 0.6, 0.8, 0.1 }, { "holy.choir", 0.7, 0.9, 0.15 } },
+	bud = { { "wind.suck", 1, 0.9 }, { "ab.charge.big", 0.8, 0.9 } },
+	burst = { { "ab.bassdrop", 1, 1.05 }, { "ab.boom.big", 1, 0.7 }, { "holy.chime", 0.8, 0.8 } },
+	land = { { "ab.boom.big", 0.55, 1.05 }, { "earth.burst", 0.5, 1.1 } },
+	cut_sand = { { "wind.burst", 0.42, 1.25 } }, cut_water = { { "water.boom", 0.4, 1.35 } }, cut_ice = { { "frost.shatter", 0.42, 1.15 } },
+	cut_fire = { { "fire.whoosh", 0.55, 1.05 } }, cut_leaf = { { "wind.burst", 0.3, 1.6 }, { "holy.chime", 0.16, 1.7 } }, cut_stone = { { "earth.crack", 0.5, 1.05 } },
 }
 local STRIKE = { sand = "storm", water = "wave", ice = "spears", fire = "cone", leaf = "bloom", stone = "keys" }
 ArchFx.SOUND = SOUND
@@ -74,6 +84,7 @@ local function hear(name: string, at: Vector3, share: number?)
 end
 -- (your own screen: how hard, and how far it leans in)
 local SHAKE = { storm = { 0.2, 0 }, keys = { 0.35, -1.5 }, fall = { 0.5, -2 }, spears = { 0.3, -1 }, shatter = { 0.4, -2 }, wave = { 0.35, -1 }, cone = { 0.5, -2.5 }, bloom = { 0.25, -1 },
+	born = { 1, -9 }, burst = { 1, -8 }, land = { 0.35, -2 }, last = { 0.3, -1.5 },
 	rise = { 0.4, 4 }, crash = { 0.9, -7 }, ["break"] = { 0.8, 6 }, strike = { 0.4, 0 }, beat = { 1, -8 } }
 local function shake(me: boolean, name: string)
 	local s = SHAKE[name]
@@ -86,12 +97,21 @@ local function shake(me: boolean, name: string)
 	end
 end
 
+local function glowOf(kind: string): Color3
+	return (require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("ArchMonarch")) :: any).glow(kind)
+end
+
 -- ══ a kit for one who wears them ══
 local function forget(ch: Model)
 	local w = wear[ch]
 	wear[ch] = nil
 	if w then
 		w.dead = true
+		if w.me and w.seal then
+			pcall(function()
+				(require(script.Parent:WaitForChild("WorldLight")) :: any).wings(false)
+			end)
+		end
 		if w.kit then
 			local ok, err = pcall(w.kit.destroy, w.kit)
 			if not ok then
@@ -162,6 +182,7 @@ local function raise(ch: Model): any
 			if w.on then
 				X.wear(true) -- (they were waiting for it)
 				X.motion("flick")
+				ArchFx.settle(w, true)
 			end
 		end)
 		if not ok then
@@ -181,6 +202,7 @@ end
 -- ══ every frame ══
 local bound = false
 local params: RaycastParams? = nil
+local around: (any, BasePart, number, number, boolean, number) -> ()
 local function inAir(w: any, root: BasePart): boolean
 	-- (yours is known; another's floor is looked for, five times a second)
 	local hum = w.ch:FindFirstChildOfClass("Humanoid")
@@ -196,6 +218,73 @@ local function inAir(w: any, root: BasePart): boolean
 		w.air = Workspace:Raycast(root.Position, V(0, -6, 0), p) == nil
 	end
 	return w.air == true
+end
+-- ══ the place answers while they are worn ══ (ArchFx/Realm: seal, crown, wake, tread)
+local function light(on: boolean)
+	pcall(function()
+		(require(script.Parent:WaitForChild("WorldLight")) :: any).wings(on)
+	end)
+end
+local function settle(w: any, on: boolean)
+	if on and not w.seal then
+		w.seal, w.crown, w.wake = w.X.play("seal", { stays = true }), w.X.play("crown", { stays = true, hide = true }), w.X.play("wake", { stays = true })
+		w.steps, w.last, w.fell = 0, nil, 0
+	elseif not on and w.seal then
+		w.seal.off, w.crown.off, w.wake.off = true, true, true
+		w.seal, w.crown, w.wake = nil, nil, nil
+	end
+	if w.me then
+		light(on)
+	end
+end
+-- (the floor under them, five times a second, and once a second whether there is a sky over them)
+local function feel(w: any, root: BasePart, now: number)
+	params = params or RaycastParams.new()
+	local p = params :: RaycastParams
+	if now > (w.floorAt or 0) then
+		w.floorAt = now + (if w.me then 0.12 else 0.25)
+		p.FilterDescendantsInstances = { w.ch, w.kit.folder }
+		local hit = Workspace:Raycast(root.Position, V(0, -60, 0), p)
+		w.floorY = hit and hit.Position.Y or nil
+	end
+	if now > (w.skyAt or 0) then
+		w.skyAt = now + 1
+		p.FilterDescendantsInstances = { w.ch, w.kit.folder }
+		w.open = Workspace:Raycast(root.Position + V(0, 2, 0), V(0, 150, 0), p) == nil
+	end
+end
+function around(w: any, root: BasePart, flat: number, fall: number, air: boolean, now: number)
+	if not w.seal then
+		return
+	end
+	feel(w, root, now)
+	local X, O, at = w.X, w.kit.O, root.Position
+	local y = w.floorY
+	local up = if y then at.Y - y else 1e3
+	w.seal.at = V(at.X, y or at.Y - 3, at.Z) - O
+	w.seal.hide = up > 16
+	w.crown.at, w.crown.hide = at - O, w.open ~= true
+	w.wake.fly = air and math.max(flat, math.abs(fall)) > 16
+	-- (what they step on; and where they come down)
+	if air then
+		w.fell = math.min(w.fell or 0, fall)
+		w.flew = (w.flew or 0) + 1
+	elseif y and up < 5 then
+		local floor = V(at.X, y + 0.05, at.Z)
+		local down = -(w.fell or 0)
+		if down > 34 and (w.flew or 0) > 8 then
+			X.play("crash", { at = floor - O, R = math.clamp(6 + down * 0.1, 9, 16), k = 6 })
+			hear("land", at, if w.me then 1 else 0.7)
+			shake(w.me, "land")
+			w.last = floor
+		elseif w.last == nil or (floor - w.last).Magnitude > (if w.me and not X.low then 4.4 else 7) then
+			w.steps += 1
+			local side = root.CFrame.RightVector * (if w.steps % 2 == 0 then 0.9 else -0.9)
+			X.play("tread", { at = floor + V(side.X, 0, side.Z) - O, kind = KIND[w.steps % 6 + 1], turn = w.steps * 1.7, size = if down > 14 then 1.7 else 1 })
+			w.last = floor
+		end
+		w.fell, w.flew = 0, 0
+	end
 end
 local function frame(dt: number)
 	local now = os.clock()
@@ -226,7 +315,14 @@ local function frame(dt: number)
 		local air = inAir(w, root)
 		-- (on the ground they are kept a little smaller: you have to see past your own)
 		local size = Core.SIZE * (if air then 1.15 elseif w.me then 0.92 else 1)
+		around(w, root, flat, v.Y, air, now)
 		local cam, mine = Workspace.CurrentCamera, Players.LocalPlayer and Players.LocalPlayer.Character
+		-- (a small room pushes the camera up close: your own draw in with it, or there is nothing but wings to see)
+		if w.me and cam then
+			local want = math.clamp(((cam.CFrame.Position - root.Position).Magnitude - 4) / 9, 0.4, 1)
+			w.fit = (w.fit or want) + (want - (w.fit or want)) * math.min(1, dt * 6)
+			size *= w.fit
+		end
 		local own = mine and rootOf(mine)
 		local ok, err = pcall(function()
 			X.step(math.min(dt, 0.06), {
@@ -254,6 +350,8 @@ local function run()
 	end
 end
 
+ArchFx.settle = settle
+
 function ArchFx.ready(ch: Model)
 	local w = raise(ch)
 	if w then
@@ -274,17 +372,25 @@ function ArchFx.put(ch: Model, wait: number?)
 	end
 	if wait then
 		local floor = root.Position - V(0, 3, 0) - w.kit.O
+		feel(w, root, os.clock())
+		local high = if w.open then 78 else 26
+		w.X.play("dawn", { at = floor, time = wait, R = 24, high = high })
 		w.X.play("come", { at = floor, time = wait, R = 26 })
 		w.X.motion("come")
+		hear("dawn", root.Position)
 		task.delay(wait, function()
 			if w.on and not w.dead and root.Parent then
 				w.X.wear(true)
 				w.X.pulse()
+				settle(w, true)
 				hear("open", root.Position)
+				hear("born", root.Position)
+				shake(w.me, "born")
 			end
 		end)
 	else
 		w.X.wear(true) -- (it was on already: somebody who has just come into view)
+		settle(w, true)
 	end
 end
 function ArchFx.take(ch: Model)
@@ -293,12 +399,61 @@ function ArchFx.take(ch: Model)
 		w.on, w.at = false, os.clock()
 		if w.ready then
 			w.X.wear(false)
+			settle(w, false)
 			local root = rootOf(ch)
 			if root then
 				hear("fold", root.Position)
 			end
 		end
 	end
+end
+-- a wing strikes with the hand (its own shape for each element; without a kit, one blade of air in its color)
+function ArchFx.cut(ch: Model, d: any)
+	local root = rootOf(ch)
+	local kind = tostring(d.kind)
+	local i = table.find(KIND, kind)
+	if not root or not i or type(d.dir) ~= "table" then
+		return
+	end
+	local me = mine(ch)
+	hear("cut_" .. kind, root.Position, if me then 1 else 0.6)
+	if d.last then
+		shake(me, "last")
+	end
+	local dir, R = V(d.dir[1], 0, d.dir[3]), tonumber(d.radius) or 24
+	local w = wear[ch]
+	if w and w.ready then
+		local y = w.floorY or root.Position.Y - 3
+		w.X.play("cut", { at = V(root.Position.X, y, root.Position.Z) - w.kit.O, dir = dir, R = R, kind = kind, k = tonumber(d.k) or 1, last = d.last == true })
+		w.X.jab(i)
+	elseif G then
+		local P = G.look({ id = "arch_comet", el = "arcane", caster = function() return root.Position end, floor = root.Position.Y - 3, me = me, model = ch, tier = 6 }, glowOf(kind))
+		P.few = true
+		G.X.airBlade(P, root.Position + dir * 3, root.Position + dir * R, R * 0.9, { time = 0.24 })
+	end
+end
+-- they should have fallen: the wings shut round them, and burst open
+function ArchFx.bud(ch: Model, d: any)
+	local root = rootOf(ch)
+	if not root then
+		return
+	end
+	local time, R = tonumber(d.time) or 1.1, tonumber(d.radius) or 34
+	hear("bud", root.Position)
+	local w = wear[ch]
+	if w and w.ready then
+		w.X.play("bud", { at = V(root.Position.X, w.floorY or root.Position.Y - 3, root.Position.Z) - w.kit.O, time = time, R = R })
+		w.X.motion("bud")
+	end
+	pcall(function()
+		(require(script.Parent:WaitForChild("FormFx")) :: any).hold(ch, "coil", time)
+	end)
+	task.delay(time, function()
+		if root.Parent then
+			hear("burst", root.Position)
+			shake(mine(ch), "burst")
+		end
+	end)
 end
 function ArchFx.volley(ch: Model, d: any)
 	local root = rootOf(ch)

@@ -444,6 +444,9 @@ function Forms.install(PW: any, H: any, L: any, T: any, R: any): any
 			local s = states[L.sessions[player]]
 			if s and s.on then
 				Rules.step(player, s.on, w, now)
+				if s.on and s.on.lit then
+					F.arch.step(player, L.sessions[player], s.on, w, now)
+				end
 			end
 		end
 		if now < nextT then
@@ -598,6 +601,7 @@ function Forms.install(PW: any, H: any, L: any, T: any, R: any): any
 	end
 
 	require(script.Parent:WaitForChild("Reigns"):WaitForChild("FormUlts")).install(P, H, T, R, F)
+	F.traits = PW.traits
 	F.arch = (require(script.Parent:WaitForChild("Arch")) :: any).install(P, H, L, T, F) -- (six wings: Hunter/ArchMonarch)
 	up()
 	return F

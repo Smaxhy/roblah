@@ -7,7 +7,8 @@
 	  4. the story of the first two regions, from Kessa's bundle to Tovan's frame
 	  5. what lives there stays on its island and pays whoever ended it; chests, letters, the island book
 	  6. its things: what each beast carries falls, once in a while; each has a model, in the hand and without meshes
-	  7. home again: nothing stays behind
+	  7. the reef and the groves: three mirrors, a trail of bubbles, Breakwater and its well, Miri's cart
+	  8. home again: nothing stays behind
 ]]
 local Rig = require("./work_rig")
 
@@ -35,6 +36,16 @@ Rig.run("sky_check", { hunters = { { "Hana", 501, 1, "fighter" }, { "Bo", 504, 2
 		local I = Land.BY[id]
 		X.ground.need(I.x + x, I.z + z, t.h.now())
 		t.put(w.p, Land.world(I.x + x, I.y + (up or 3), I.z + z))
+	end
+
+	local function workspace_named(x: any, name: string): { any }
+		local out = {}
+		for _, m in x.L.Npcs.monsters or {} do
+			if m.model and m.model:GetAttribute("BossName") == name then
+				table.insert(out, m)
+			end
+		end
+		return out
 	end
 
 	print("1. the land")
@@ -77,8 +88,15 @@ Rig.run("sky_check", { hunters = { { "Hana", 501, 1, "fighter" }, { "Bo", 504, 2
 		local chest = false
 		for _, q in Land.things(I.id) do
 			chest = chest or q.k == "chartchest"
-			if q.k ~= "wharf" and (Land.within(I, q.x, q.z) < 2 or Land.offLane(I, q.x, q.z, L) < 9) then
+			if q.k ~= "wharf" and not q.over and (Land.within(I, q.x, q.z) < 2 or Land.offLane(I, q.x, q.z, L) < 9) then
 				table.insert(bad, string.format("%s %s %.0f %.0f (rim %.0f, road %.0f)", I.id, q.k, q.x, q.z, Land.within(I, q.x, q.z), Land.offLane(I, q.x, q.z, L)))
+			end
+		end
+		-- (what stands over a road on purpose: a gate wide enough to ride through, and the dry well a guardian lies by)
+		for _, q in Land.things(I.id) do
+			local gate = q.k == "saltarch" and 9.4 * q.s - 2.5 * q.s > 11 and math.abs(math.sin(q.turn)) > 0.99
+			if q.over and not gate and not (Rules.GUARDS.breakwater.isle == I.id and q.k == "wellruin") then
+				table.insert(bad, I.id .. " " .. q.k .. " stands in the way")
 			end
 		end
 		if not chest then
@@ -325,7 +343,9 @@ Rig.run("sky_check", { hunters = { { "Hana", 501, 1, "fighter" }, { "Bo", 504, 2
 				if piece and string.find(piece, row.id, 1, true) then
 					n += 1
 					for _, side in { "Right Arm", "Left Arm" } do
-						near = math.min(near, (rig:FindFirstChild(side).CFrame:PointToObjectSpace(q.CFrame.Position) - V3.new(0, -1, 0)).Magnitude)
+						-- (from the hand to the nearest of the piece: a long shaft has its middle far off)
+						local h, half = q.CFrame:PointToObjectSpace(rig:FindFirstChild(side).CFrame:PointToWorldSpace(V3.new(0, -1, 0))), q.Size / 2
+						near = math.min(near, (h - V3.new(math.clamp(h.X, -half.X, half.X), math.clamp(h.Y, -half.Y, half.Y), math.clamp(h.Z, -half.Z, half.Z))).Magnitude)
 					end
 					local lead, known = Solid.arm(q, "full")
 					if lead then
@@ -335,7 +355,7 @@ Rig.run("sky_check", { hunters = { { "Hana", 501, 1, "fighter" }, { "Bo", 504, 2
 					end
 				end
 			end
-			check(Kit.of(w) == Kit.design(row.id) and w.named ~= nil and n >= 3 and near < 1.2 and solids >= 15 and bare == 0, row.name .. ": in the hand, and without meshes", string.format("%d pieces, %.1f from the hand, %d shapes, %d bare", n, near, solids, bare))
+			check(Kit.of(w) == Kit.design(row.id) and w.named ~= nil and n >= 3 and near < 0.5 and solids >= 15 and bare == 0, row.name .. ": in the hand, and without meshes", string.format("%d pieces, %.1f from the hand, %d shapes, %d bare", n, near, solids, bare))
 			rig:Destroy()
 		end
 		local Wedges = t.h.require(H.GarbWedges)
@@ -355,7 +375,153 @@ Rig.run("sky_check", { hunters = { { "Hana", 501, 1, "fighter" }, { "Bo", 504, 2
 		rig:Destroy()
 	end
 
-	print("7. home again")
+	print("7. the reef and the groves")
+	local Deeds, Guard = X.deeds, X.guard
+	local function talk(name: string, id: string, x: number, z: number): any
+		put(hana, id, x, z)
+		run(0.6)
+		return P.talk(hana.p, name)
+	end
+	local function step(): (string, number)
+		local a, b = P.quest(hana.p)
+		return a and a.id or "none", b
+	end
+	local function strong()
+		local h = hana.p.Character.Humanoid
+		h.MaxHealth, h.Health = 1e6, 1e6
+	end
+	hana.life.form = "hunter_b"
+	hana.life.flags.sky_quest, hana.life.flags.sky_step = 3, nil
+	check(talk("Tovan", "I11", 25, 20) == "took", "Tovan sends you up into the reef")
+	do
+		local st = Rules.QUESTS[4].steps[1]
+		check(P.goal[hana.p].isle == "I28", "the light stands over Reef Door", P.goal[hana.p].isle)
+		put(hana, "I28", st.at[1][1], st.at[1][2] + 6)
+		run(0.5)
+		check(not Deeds.use(hana.p, "mirror", 3), "a mirror out of reach stays as it is")
+		for i = 1, 3 do
+			put(hana, "I28", st.at[i][1], st.at[i][2] + 6)
+			run(0.4)
+			local n = 0
+			while Deeds.use(hana.p, "mirror", i) do
+				n += 1
+			end
+			check(n == 8 - st.start[i], "mirror " .. i .. " locks when it points right", n)
+		end
+		run(2)
+		local id, k2 = step()
+		check(id == "Q04" and k2 == 2, "all three: on to Salt Berth", id .. k2)
+		check(talk("Sella", "I21", 90, -20) == "done", "Sella saw the light")
+	end
+	check(P.talk(hana.p, "Sella") == "took", "and lost her glass sight")
+	do
+		local st = Rules.QUESTS[5].steps[1]
+		put(hana, "I26", st.at[1][1], st.at[1][2])
+		run(1)
+		put(hana, "I26", 160, 60)
+		run(st.secs + 8)
+		check(Deeds.at[hana.p].k == 1, "too slow: a fresh ring comes up in the pool before", Deeds.at[hana.p].k)
+		for i = 1, #st.at - 1 do
+			put(hana, "I26", st.at[i][1], st.at[i][2])
+			run(0.5)
+		end
+		check(Deeds.at[hana.p].k == #st.at, "from pool to pool", Deeds.at[hana.p].k)
+		put(hana, "I26", st.at[#st.at][1], st.at[#st.at][2])
+		run(1)
+		put(hana, "I26", 100, -100)
+		run(1)
+		put(hana, "I26", st.at[#st.at][1], st.at[#st.at][2])
+		run(1.5)
+		check(select(2, step()) == 1, "whoever runs off waits again")
+		run(2.5)
+		check(select(2, step()) == 2, "still for three seconds: it brings the glass sight up", select(2, step()))
+		check(talk("Sella", "I21", 90, -20) == "done", "Sella has it back")
+	end
+	check(P.talk(hana.p, "Sella") == "took", "and sends you to the Sluice")
+	do
+		local Z = Guard.of.breakwater
+		local D = Z.def
+		strong()
+		put(hana, "I30", -46, -165)
+		run(1)
+		check(Z.state == "still", "far from the well nothing moves", Z.state)
+		put(hana, "I30", D.from[1], D.from[2])
+		run(0.5)
+		check(Z.state == "come" and Z.m ~= nil, "nearer, and it gets up", Z.state)
+		local m = Z.m
+		local rootAt = m.model.PrimaryPart.Position
+		check(math.abs((rootAt - Z.mid).Magnitude - D.stands) < 14 and (rootAt - Z.mid):Dot(t.rootPos(hana.p) - Z.mid) < 0, "on the other side of the well", (rootAt - Z.mid).Magnitude)
+		check(m.hum.MaxHealth > 1000 and m.boss == true, "with a guardian's Health", m.hum.MaxHealth)
+		run(D.filmTime + 1)
+		check(Z.state == "fight", "and then it fights", Z.state)
+		-- (its rush, straight at the well: it runs into the rim; past it: it goes its whole way)
+		local cast = { dir = (Z.mid - rootAt).Unit }
+		local was = m.hum.Health
+		local far = m.onRush(cast, rootAt, 60)
+		check(far < 60, "the well stops its rush", far)
+		run(2)
+		check(Z.notch == 1 and m.hum.Health < was and m.busyUntil > t.h.now(), "it lies open, and has lost some of its Health", Z.notch)
+		check(m.onRush({ dir = V3.new(cast.dir.Z, 0, -cast.dir.X) }, rootAt, 40) <= 40 and Z.notch == 1, "past the well it only runs")
+		m.onRush(cast, rootAt, 60)
+		run(2)
+		m.onRush(cast, rootAt, 60)
+		run(3)
+		check(Z.state == "still" and Z.m == nil, "three notches, and it lies down", Z.state)
+		check(Guard.won(hana.p, "breakwater", 0), "she has beaten it")
+		run(1)
+		check(select(2, step()) == 2, "the dry pin is hers", select(2, step()))
+		run(D.calm > 0 and 3 or 0)
+		check(#workspace_named(X, "Breakwater") == 0, "and nothing of it is left")
+		check(talk("Sella", "I21", 90, -20) == "done", "Sella reads the gauge")
+	end
+	run(0.5)
+	check(talk("Miri", "I31", 110, 0) == "took", "Miri's cart is ready")
+	do
+		local st = Rules.QUESTS[7].steps[1]
+		local function at_(): any
+			return Deeds.at[hana.p]
+		end
+		local function beside()
+			local w = Deeds.cartAt(st, at_())
+			local cx, _, cz = Land.of(w)
+			local I = Land.BY.I40
+			put(hana, "I40", cx - I.x + 5, cz - I.z + 5)
+		end
+		put(hana, "I40", st.at[1][1] + 5, st.at[1][2] + 5)
+		run(1)
+		check(at_().state == "roll", "it rolls while she walks beside it", at_().state)
+		put(hana, "I40", 0, -120)
+		run(1)
+		local g = at_().gone
+		run(1)
+		check(at_().state == "wait" and at_().gone == g, "and waits when she is far", at_().state)
+		local function on(what: string)
+			local n = 0
+			while at_() and at_().state ~= what and n < 60 do
+				beside()
+				run(0.5)
+				n += 1
+			end
+		end
+		on("dive")
+		check(at_().state == "dive", "a bird comes down on it", at_().state)
+		run(st.secs + 0.5)
+		check(at_().state ~= "dive" and at_().leg == 1 and at_().gone < 8, "too late: back to the stop, with fresh jars", at_().gone)
+		on("dive")
+		check(not Deeds.use(hana.p, "bell", at_().bell % 2 + 1) and at_().state == "dive", "the other bell does nothing")
+		check(Deeds.use(hana.p, "bell", at_().bell), "the lit bell turns it away")
+		on("dive")
+		check(at_().leg == 2 and Deeds.use(hana.p, "bell", at_().bell), "and once more, the other one", at_().leg)
+		on("cover")
+		check(at_().state == "cover", "at the last trees the fruit shakes", at_().state)
+		beside()
+		check(Deeds.use(hana.p, "cart", 1), "she shuts the cover")
+		run(0.5)
+		check(select(2, step()) == 2, "every jar is whole", select(2, step()))
+		check(talk("Miri", "I31", 110, 0) == "done" and hana.life.flags.sky_quest == 7, "Miri sees the soot on the flower")
+	end
+
+	print("8. home again")
 	check(X.home(hana.p) and X.home(bo.p), "back to the city")
 	run(3)
 	check(next(X.here) == nil and next(P.goal) == nil, "the land lets go of them")

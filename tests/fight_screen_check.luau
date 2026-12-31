@@ -305,6 +305,29 @@ local function body()
 			end
 		end
 		check(out == 0, "nor on a big boss's bar, nor over the picture's edge", out)
+		-- (you stand at its feet: it is struck far over the top of the picture. "28" hung half over the edge)
+		World.clear()
+		out = 0
+		local seen = 0
+		for i = 1, 6 do
+			World.damage({ at = V3(1, 3 + (half + 150) / k, 0), amount = 12000 + i * 90, crit = i % 2 == 0, mine = true })
+			if i == 3 then
+				World.word(V3(0, 3 + (half + 60) / k, 0), "10 HITS!")
+			end
+			for _ = 1, 6 do
+				World.step(1 / 30)
+			end
+			for _, a in root:GetChildren() do
+				local g = a:FindFirstChildOfClass("BillboardGui")
+				local l = g and g:FindFirstChildOfClass("TextLabel")
+				if g and g.Enabled and l and l.TextTransparency < 0.5 then
+					local y = (a.Position.Y - 3 + g.StudsOffset.Y) * k
+					seen += 1
+					out += if y + 8 > half - 70 or y < 0 then 1 else 0
+				end
+			end
+		end
+		check(seen > 6 and out == 0, "nor when its head is far over the picture: they stand right under its bar", out .. " of " .. seen)
 		World.titles = nil
 		World.clear()
 		sg:Destroy()
@@ -1016,6 +1039,20 @@ local function body()
 		check(hud.spoken == nil, "one thing to learn at a time")
 		hud:say({ who = "Mina", line = "Behind you!", tone = "party" })
 		check(hud.spoken ~= nil, "what somebody says is said")
+		-- (it had its place over a lesson that wasn't there: right across you and what you fought)
+		hud:setVisible(true)
+		wait(0.1)
+		local wide = hud.wide
+		hud.wide = true
+		hud:placeSaid()
+		local over = hud.spoken.frame.Position.Y
+		hud.lessonTop = function()
+			return top, false
+		end
+		hud:placeSaid()
+		local low = hud.spoken.frame.Position.Y
+		hud.wide = wide
+		check(over.Scale == 0 and (low.Scale ~= 0 or low.Offset ~= over.Offset), "over the lesson while it is up, in its own place once that has stepped aside", tostring(over) .. " / " .. tostring(low) .. " of " .. tostring(hud.root.AbsoluteSize) .. " at " .. tostring(hud.root.AbsolutePosition))
 		-- ({E}: your own key; a phone's buttons have no letters, and an E there is a rank)
 		local was = CombatHud.BINDS.keys.E
 		CombatHud.BINDS.keys.E = "V"
@@ -1027,6 +1064,14 @@ local function body()
 		hud.touch, hud.input = touch, input
 		CombatHud.BINDS.keys.E = was
 		check(keys == "V breaks their aim" and thumb == "MOVE breaks their aim", "a line names the key you chose, or the phone's button", keys .. " / " .. thumb)
+		-- (a move that opens at the end of this very hall was "NEXT GATE" on its key, and in the line when you pressed it)
+		hud:setBar({ slots = {}, opens = { R = "NEXT GATE", T = "GATE 4" } })
+		local before = hud:opensAt("R")
+		hud:setDungeon({ id = 1, state = "active", opens = true, rank = 1, title = "A Gate", objective = "Clear the room" }, true)
+		local words = h.require(h.sharedRoot.Hunter.Abilities).opensLine("R", "THIS GATE")
+		check(before == "NEXT GATE" and hud:opensAt("R") == "THIS GATE" and hud:opensAt("T") == "GATE 4" and string.find(words, "in this Gate", 1, true) ~= nil, "a move that opens in this Gate says so", tostring(before) .. ", " .. tostring(hud:opensAt("R")) .. ", " .. words)
+		check(hud.slotUi.R == nil or hud.slotUi.R.cost.Text == "THIS GATE", "on its key too", hud.slotUi.R and hud.slotUi.R.cost.Text)
+		hud:setDungeon(nil)
 		top = nil
 		hud:hush(true)
 		check(hud.spoken ~= nil, "the hall is clear: somebody's words are said to the end")

@@ -517,7 +517,7 @@ What moved:
 - **Gravecaller** (the Mage's fourth path): about a third of what they do to one foe is done by those they
   raised. Three tiers up: about 640 foes felled a minute, 65,000 a second on a guardian, 69,000 on a boss,
   where the other paths do 40,000 to 80,000. (Measured before the last changes to the other paths.)
-- **The Arch Monarch's form**, against each class's own crown's form, a second: Fighter 1.61, Assassin 1.54, Tanker 1.67, Mage 1.74, Ranger 1.59, Healer 1.59.
+- **The Arch Monarch's form** (December 30, after "needs to be stronger"): see "The Arch Monarch's form" at the end. Before that, against each class's own crown's form, a second: Fighter 1.61, Assassin 1.54, Tanker 1.67, Mage 1.74, Ranger 1.59, Healer 1.59.
 - **Dashes** end 8 studs past the last foe they hit; about forty moves had ended 20 to 150 studs past
   (`tests/carry_check`).
 
@@ -1036,3 +1036,23 @@ A card you play (a talk, a clock, your own hands: docs/CONTENT_GUIDE.md) is a mo
 Nobody goes through a part of life without one. Half of them come within four years of the last, nine in ten within nine. Two years running happens only for a farewell (1 of 515). A card about the family still comes in 35 to 38 % of the years, and one card in 8.5 is one that glows.
 
 The knobs: `Tales.SLOTS` (when a story can begin), `Tales.APART` (years between two moments: 2 as a child and at school, 4 up to 58, then 2), `StreetTales.REST` (years between two in the street). `tests/tales_check 32` fails outside 1.8 to 3.2 in the school years, one every 3.9 to 6.2 years after them, or under 34 % for the family.
+
+## The Arch Monarch's form (December 30)
+
+The owner: "the arch monarch mode needs to be stronger and mor eimpressive". The aim: 2 to 2.5 times what the class's own
+crown does in its form, a minute long. Level 700 (where it opens), typical gear, one S Gate's boss that stands still.
+
+| Damage a second | no form | own crown | Arch before | Arch now |
+|---|---|---|---|---|
+| Fighter | 75k | 108k | 202k | 245k |
+| Mage | 79k | 112k | 176k | 255k |
+| Healer | 69k | 94k | 146k | 210k |
+| Tanker | 53k | 76k | 148k | about 200k |
+| Ranger | 76k | 107k | 167k | 259k |
+| Assassin | 61k | 106k | 106k | about 200k |
+
+- 60 seconds (it was 50 with its coming). The gauge is full again after about 40 seconds of a fight, a Tanker's after 70: nothing of that changed.
+- Half of a blow gets through, 1.5% of full Health comes back a second, and the wings shut round them once in each form.
+- What it means for a Fighter, seconds with every blow landing (own crown, before, now): an S Gate's boss 15, 8, 6; a boss of the Measure 38 to 54, 20 to 29, 17 to 24; its last Gate 117, 62, 51; the invasion's Monarch alone 58, 31, 26; Old Bellows on a quiet day 157, 83, 69; a world boss alone 224, 119, 98.
+- Only the ordinary S Gate's boss falls in seconds, and it did before.
+- Knobs: `ArchMonarch.POWER` (its moves; `tests/arch_check` 4 keeps each under its share of a boss), `CUT` and `VOLLEY` (the wings), `STAND` (what it holds), `FORM.by` (does little past 1.8: `Scaling`'s `moment` flattens there).

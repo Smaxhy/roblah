@@ -342,6 +342,10 @@ function Moves.play(m: any, id: string, tgt: any, ctx: any, o: any?): any?
 					end
 				end
 			end
+			-- (something of the place stands in its way: server/HunterLive/SkyGuard's well)
+			if m.onRush then
+				far = m.onRush(cast, p, far) or far
+			end
 			local began = ctx.now
 			if not o.stay then
 				m.hum.WalkSpeed = math.max(m.baseSpeed or 16, far / run * 1.05)
@@ -353,6 +357,9 @@ function Moves.play(m: any, id: string, tgt: any, ctx: any, o: any?): any?
 					return
 				end
 				local gone = math.clamp((ctx.now - began + 0.2) / run, 0, 1) * a.len
+				if m.onRush then
+					gone = math.min(gone, far + 8) -- (what stopped it stands before whoever is behind it)
+				end
 				for _, v in caught(a, cast.at, cast.dir, ctx) do
 					if not seen[v.victim] and flat(v.pos - cast.at):Dot(cast.dir) <= gone + 2 then
 						seen[v.victim] = true

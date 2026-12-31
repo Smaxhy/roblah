@@ -218,8 +218,8 @@ return function(T: any): any
 	function K.moves.turn(c: any, ab: any, st: any)
 		local pos, dest = T.dash(c, ab.range, 0.35, true)
 		c.say("turn", { at = pos, to = dest, radius = ab.radius })
-		-- (as much as the other crowns' step moves: at 0.8 an S+ Arcanist lost by it, tests/form_check 11)
-		c.all(H.monstersIn(dest, ab.radius), 1.5, dest)
+		-- (as much as the other crowns' step moves: at 0.8 an S+ Arcanist lost by it; over 1.35 it is worth more than a move may be: tests/move_play_check, tests/form_check 11)
+		c.all(H.monstersIn(dest, ab.radius), 1.3, dest)
 		set(st, pos, true)
 		set(st, dest)
 	end

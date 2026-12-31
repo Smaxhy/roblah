@@ -10,6 +10,7 @@
 		m.beat(k, white)     its edge: k 0..1 bright, `white` 0..1 whiter
 		m.fade(a)            a 0 (all there) .. 1 (gone)
 		m.land(hit)          the last moment: it flashes
+		m.move(at)           with the ground it lies on
 		m.destroy()
 	NOTHING HERE IS A BLOCK AND NOTHING NEEDS A PICTURE: all of it is strokes of light (Beams with no
 	texture, which Roblox always draws). Its edge is a bright line with a dark one along its inside, exactly where
@@ -267,6 +268,10 @@ function FloorMarks.new(kind: string, spec: any, parent: Instance?, o: any?): an
 			end
 		end
 		light()
+	end
+	-- (the ground it lies on moves: all of its strokes hang on one point)
+	m.move = function(at: Vector3)
+		anchor.CFrame = F(at) * seat.Rotation
 	end
 	m.destroy = function()
 		folder:Destroy()

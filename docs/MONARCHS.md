@@ -91,7 +91,7 @@ is `docs/films/SIX_WINGS.txt`.
 - **Who:** the Leveler, at Hunter Level 700, with a crown at SSS+, after the last act of the Measure. Then six
   bosses of A-rank or more, each brought down while the crown's own form is on. Each one lights a wing. The class
   page shows a Leveler with a crown what is still missing (`UI/LadderPanel`); nobody else ever sees a word of it.
-- **What it is:** the form's fourth tier. Z, a full gauge, 48 seconds. Six wings on the back, any class.
+- **What it is:** the form's fourth tier. Z, a full gauge, 60 seconds. Six wings on the back, any class.
 
 | Key | What it holds |
 | --- | --- |
@@ -100,8 +100,16 @@ is `docs/films/SIX_WINGS.txt`.
 | R | Caldera / The Great Tree |
 | T | Comet: up into the clouds, aim, press again. Harder for each wing that is lit |
 | G | the crown's own ultimate; with all six wings lit, **Six Living Lands** |
+| a plain blow | a wing strikes with the hand, each time another: 24 studs in front of you, the last of a string all the way round |
 | a finished string of blows | a feather of every lit wing goes after the foes near you |
 
+- **It holds** (`Arch.STAND`): half of a blow gets through, 1.5% of full Health comes back a second, and once in each
+  form, where they would have fallen, the wings shut round them: 60% Health, 2.2 safe seconds, and a burst of 34 studs.
+- **It is about 2 to 2.5 times a crown's form a second** (the owner, December 30: "the arch monarch mode needs to be
+  stronger and mor eimpressive"). The numbers are in `docs/BALANCE.md`.
+- **The place answers** (`client/ArchFx/Realm.luau`): six lights fall and the ground breaks in six as it comes; a ring
+  of six turns at their feet; every step leaves its element; a wheel of six colors stands over them under open sky;
+  your own sky leans to dusk (`WorldMoods.wings`: color and light only, the sun and the clock never move).
 - Under the open sky it flies, whatever the class (the one exception to "only Mages fly"; not in a Gate).
 - **The first time** it plays as a film (`client/Films`, 18.5 seconds, any key after two ends it), if no foe is
   within 90 studs. After that it takes a second and a half, like every form.
