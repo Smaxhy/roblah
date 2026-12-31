@@ -20,6 +20,8 @@ return {
 	seconds = 25, warm = 10, seed = 96, far = 9000,
 	hunter = { first = "Rowan", class = "fighter", gender = "m", age = 13, rank = 1 },
 	place = { setup = function(K)
+		local X = K.HL.arcs.sky
+		X.L.lifeOf(X.S.sessions[K.me]).flags.sky_seen = true -- (no first film: this is about what comes after it)
 		K.h.admin({ op = "shattered", to = "low" })
 	end },
 	camera = { zoom = 21, pitch = -12 },

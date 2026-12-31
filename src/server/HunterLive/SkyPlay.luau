@@ -790,7 +790,8 @@ function Play.install(X: any): any
 			-- (what she calls after you, once the last thing on the screen has been read)
 			if q and q.early and P.asked[p] and now >= P.asked[p] and P.called[p] ~= q.id then
 				P.called[p] = q.id
-				X.toast(p, "Kessa: " .. q.ask)
+				-- (a card that waits its turn: a plain word was let go while what the last job gave still lay on the screen)
+				Kit.notice(L, { p }, { key = "sky:ask:" .. q.id, level = "important", title = "KESSA", text = q.ask, tone = "info", hold = 6 })
 			end
 			if s and s.go == "fetch" and s.secs and now - (P.since[p] or now) > s.secs then
 				put(p, s.back or 1)
