@@ -758,6 +758,8 @@ do
 			return now
 		end, cast = function()
 			return nil
+		end, boss = function() -- (start keeps what it was given before: a boss that is gone, too)
+			return nil
 		end })
 		PlayerCamera.st.active = true
 	end
