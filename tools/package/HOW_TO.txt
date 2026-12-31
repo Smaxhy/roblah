@@ -95,8 +95,9 @@ HOW TO TEST IT, FROM START TO END (about 30 minutes)
                                       Bellows" puts you in front of its boss; "1" to "4" are the acts of its story.
                                       Without the menu: the Kettlehorn day boat at the Ferry Harbor
         The One That Got Away         every Hunter's life has a monster of its own (twelve of them). "E: it breaks
-                                      in" plays after the boss of the Gate it opens; "D: its marks" and "D: it
-                                      strikes" in a hall; "C: your life" is a card: close the menu, go back to your
+                                      in" plays after the boss of the Gate it opens; "D: its marks" (stand by them,
+                                      hold HELP UP on whoever is hurt, and look at the door) and "D: it strikes" in
+                                      a hall; "C: your life" is a card: close the menu, go back to your
                                       life and choose; "B: its den" the same. "Another one" shows the next of the
                                       twelve. Without the menu: it comes by itself in your third Gate or soon after
         The Hollow Steppe            a land too big to walk: call your beast with V. "The camp" is the start, "The
