@@ -20,6 +20,7 @@
 		First.HALLS, .LAYOUT, .GOAL, .PHASES, .BOSS_HP (times TWIST.hp)
 		                               (at 0.7 nearly everything fell to its first blow: eight of them in five seconds, and
 		                               no string ever got past two. Three or four blows each is a fight)
+		First.PHASES_THEN              the most phases of a boss in the Gates after it, by First.nth
 		First.TWIST                    the run's one twist: what eases it, said on the way in
 		First.waves(room, players)     how many come, and when (nil: as ever)
 		First.near(room, count, here)  where they stand in hall 1: { Vector3 }, nil: as ever
@@ -30,6 +31,8 @@
 ]]
 local First = {}
 First.HALLS, First.LAYOUT, First.GOAL, First.PHASES, First.BOSS_HP = 2, "linear", "pup", 2, 0.4
+-- (and the second Gate's boss: three. Four of them took the camera every eighteen seconds of a fight not yet understood)
+First.PHASES_THEN = { [2] = 3 }
 First.TWIST = { id = "first", name = "Your first Gate", line = "Two halls and a boss. Whatever they drop is yours.", hp = 1.05, dmg = 0.7, chests = 30 }
 First.LINES = {
 	"Red on the floor is where it will hit. Step off, then hit back.",

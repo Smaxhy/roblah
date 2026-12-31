@@ -1763,6 +1763,9 @@ function Dungeon.install(L: any)
 			local most = m.ease.phases[inst.rank]
 			phases = if inst.raid and not inst.maiden and not story then most else math.min(phases, most)
 		end
+		if inst.raid and not story then
+			phases = math.min(phases, Dungeon.First.PHASES_THEN[inst.nth or 0] or phases)
+		end
 		-- ENCHANTED, a RAID BOSS, the Double Dungeon's (walked raids; never a story's or practice's)
 		local enchanted, raidBoss = false, false
 		if inst.raid and not story and not inst.maiden then
