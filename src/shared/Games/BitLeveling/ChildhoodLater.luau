@@ -178,6 +178,14 @@ function Later.install(pack: any): any
 			return nil
 		end
 		local back = type(k.back) == "table" and k.back or {}
+		-- (asked for by name in the mod menu: them, now)
+		if k.first and back[k.first] == nil and Later.LATER[k.first] then
+			local row = api.row(life, k.first)
+			local who = row and whoOf(sim, life, row)
+			if row and who then
+				return k.first, row, who
+			end
+		end
 		local last = -99
 		for _, age in back do
 			last = math.max(last, tonumber(age) or -99)
@@ -216,7 +224,7 @@ function Later.install(pack: any): any
 			return nil
 		end
 		life.kid.back = if type(life.kid.back) == "table" then life.kid.back else {}
-		life.kid.back[moment] = life.age
+		life.kid.back[moment], life.kid.first = life.age, nil
 		local rel = who.rel
 		if rel then
 			rel.talked = rel.talked or {}

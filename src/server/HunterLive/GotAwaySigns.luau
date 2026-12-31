@@ -130,15 +130,18 @@ function Signs.build(row: any, base: CFrame): Model
 	return m
 end
 -- them, on the floor with their back to the stone, or on their feet again
+function Signs.somebody(m: Instance, at: CFrame, look: any, seated: boolean)
+	local Friends = require(script.Parent:WaitForChild("DungeonFriends")) :: any
+	if Friends.person then
+		Friends.person(m, at, look or LOOKS[1], if seated then 0.1 else 1.5, if seated then 78 else 0)
+	end
+end
 function Signs.person(m: Instance, row: any, at: CFrame, up: boolean)
 	local was = m:FindFirstChild("Person")
 	if was then
 		was:Destroy()
 	end
-	local Friends = require(script.Parent:WaitForChild("DungeonFriends")) :: any
-	if Friends.person then
-		Friends.person(m, at, LOOKS[#row.id % #LOOKS + 1], if up then 1.5 else 0.1, if up then 0 else 86)
-	end
+	Signs.somebody(m, at, LOOKS[#row.id % #LOOKS + 1], not up)
 end
 
 -- everything it ever took, in a heap by its den's back wall, with yours on top (keep: life.ga)

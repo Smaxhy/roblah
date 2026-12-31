@@ -28,7 +28,17 @@ return {
 			end
 		end
 		K.HL.people.drop(K.me)
-		one = K.HL.people.start(K.me)
+		for _ = 1, 40 do
+			one = K.HL.people.start(K.me)
+			if one then
+				break
+			end
+			K.h.wait(0.3) -- (somebody else is in the street still, or there is no ground to stand on yet)
+		end
+		if not one then
+			local w = pack.lifeStreet.next(sim, life, {})
+			print("  next would be: " .. tostring(w and w.key) .. ", body " .. tostring(K.me.Character and K.me.Character:GetPivot().Position))
+		end
 		assert(one and string.sub(one.want.key, 1, 4) == "kid:", "nobody came")
 		print("  " .. one.want.name .. ": " .. one.want.open)
 	end },

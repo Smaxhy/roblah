@@ -295,7 +295,7 @@ function CUE.log(d: any, H: any)
 			dust -= dt
 			if dust <= 0 then
 				dust = 0.14
-				pcall(CombatFx.dust, V3(at.X + (math.random() - 0.5) * W * 0.8, at.Y, z - 2), 1.8, 4)
+				pcall(CombatFx.dust, V3(at.X + (math.random() - 0.5) * W * 0.8, at.Y, z - 2), 1.1, 2) -- (small: lit by a blow beside it, more was a white cloud over the fight)
 			end
 			line.Transparency = 0.3
 		end

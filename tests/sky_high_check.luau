@@ -345,13 +345,29 @@ Rig.run("sky_high_check", { hunters = { { "Hana", 501, 1, "fighter" } }, maxSeco
 		put("I60", 10, 24)
 		run(D.turn + 0.5)
 		blow(0.9)
-		check(health() > 0.02 and Z.state == "fight", "it cannot be ended while its chest is shut", health())
+		check(math.abs(health() - D.shut[1]) < 0.01 and Z.state == "fight", "it cannot be ended while its chest is shut", health())
 		local waited = 0
-		while R.open <= 0 and waited < 40 do
-			run(0.2)
-			waited += 0.2
+		local function opens()
+			waited = 0
+			while R.open <= 0 and waited < 40 do
+				run(0.2)
+				waited += 0.2
+			end
 		end
+		opens()
 		check(R.open > t.h.now(), "the quiet beat, and its chest is open", waited)
+		-- (somebody far too strong: still three openings, and never more than so much of its Health in one)
+		for k = 1, 2 do
+			local before = health()
+			blow(0.9)
+			check(math.abs(health() - D.opens[k]) < 0.01 and before - health() <= D.once + 0.001 and Z.state == "fight", "opening " .. k .. " doesn't end it", health())
+			run(0.4)
+			check(R.open <= 0 and Z.m.model:GetAttribute("Slack") == nil, "and it shuts")
+			blow(0.9)
+			check(math.abs(health() - (D.shut[k + 1] or D.parts[3])) < 0.01, "shut, it holds again", health())
+			opens()
+			check(waited < 14, "the next one comes soon", waited)
+		end
 		check(Z.m.model:GetAttribute("Slack") == true, "all its sails hang")
 		check(t.said(hana.p, fightMark, "Fit the two pins") and t.said(hana.p, fightMark, "Its chest is open"), "what to do is told as the fight's own line")
 		-- (a weak Hunter's blows: it is a latch, not another wall of Health)

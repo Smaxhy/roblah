@@ -1,7 +1,7 @@
 --[[
 	THE ONE THING YOU REMEMBER (every walked raid Gate, E to S: server/HunterLive/Dungeon).
 
-	Each of the six layouts met most has one thing of its own that a Hunter runs into on the way:
+	Each of the seven layouts met most has one thing of its own that a Hunter runs into on the way:
 
 		branch    WEIGHTS  the way on is a stone door hung on two weights in the floor. Stand on one and it
 		                   comes up partway, and sinks again as you run for it; two people, and it stays up
@@ -14,6 +14,8 @@
 		                   drops a length, and they all lose their footing
 		linear    FLOOD    water breaks in and climbs while you fight; waves go across it, and it all runs
 		                   out when the hall is yours
+		climb     RAMP     round stones roll down the long way up to the boss, a lane at a time, with
+		                   coins to run for between them (server/HunterLive/DungeonRamp)
 
 	(a place it doesn't suit has another of them: no flood in a forge, no lift under an open sky)
 
@@ -33,8 +35,8 @@ local BALL, CYL = Enum.PartType.Ball, Enum.PartType.Cylinder
 local TweenService = game:GetService("TweenService")
 
 local Show = {}
-Show.OF = { branch = "weights", maze = "stone", hub = "keeper", field = "star", descent = "lift", linear = "flood" }
-Show.ORDER = { "weights", "stone", "keeper", "star", "lift", "flood" }
+Show.OF = { branch = "weights", maze = "stone", hub = "keeper", field = "star", descent = "lift", linear = "flood", climb = "ramp" }
+Show.ORDER = { "weights", "stone", "keeper", "star", "lift", "flood", "ramp" }
 Show.TUNE = {
 	-- (up, down: studs a second; one, all: how high for one weight, for both; give: seconds until it gives way)
 	-- (heave: seconds after the hall is yours until a shoulder against the door moves it, how long that takes, and the
@@ -871,11 +873,14 @@ function Show.install(X: any): any
 		end
 	end
 
+	-- ── THE RAMP TO THE BOSS ──
+	G.ramp = require(script.Parent:WaitForChild("DungeonRamp")).install(X, { part = part, lamp = lamp, people = people, cue = cue, v3t = v3t })
+
 	-- (nothing, or what was in its way)
 	function H.place(inst: any, force: string?): string?
 		local id = force or Show.idFor(inst.layout.kind, inst.theme, X.outdoors(inst, nil))
 		if not id then
-			return "not one of the six"
+			return "not one of the seven"
 		end
 		local s, why = G[id].place(inst)
 		if not s and not force then

@@ -23,7 +23,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Invasion = {}
-local PARTS = { "SkyTear", "Hud", "Body", "Blows", "Impact", "RuinView", "SmashView", "Duel", "Plate", "Song" }
+local PARTS = { "SkyTear", "Hud", "Body", "Blows", "Impact", "RuinView", "Clear", "SmashView", "Duel", "Plate", "Song" }
 local parts: { any } = {}
 local now: any = nil -- what is on: the last whole state
 local env: any = nil

@@ -268,6 +268,9 @@ Rules.GUARDS = {
 		near = 66, stands = 0, from = { 34, 112 }, room = 84, notches = 0,
 		film = "order", filmTime = 13.2, endFilm = "breath", endTime = 12.4, scene = 5.2, turn = 2.8, calm = 240, soon = 12, alone = 14,
 		parts = { 0.66, 0.33, 0.03 }, latch = 3, dent = 0.08, held = 4, keep = 900, -- (its Health stops there till the part is done; blows its latch takes when the chest is open; what a pin takes off it; how long a try is remembered)
+		-- (part three takes three openings at least: one takes `once` of its Health at most, the first two stop at `opens`, and with
+		-- its chest shut it stops at `shut` before the first and the second)
+		once = 0.15, opens = { 0.18, 0.03 }, shut = { 0.28, 0.13 },
 		pins = { { -30, 0 }, { 30, 0 } }, fit = 1.1,
 		pads = { { 0, -135 }, { 135, 0 }, { 0, 135 }, { -135, 0 } }, padR = 9, press = 2.2,
 		beat = 15, open = 6.5, quiet = "sk_quiet", quietT = 2.2, -- (seconds between two quiet beats; how long its chest is open after one)
@@ -280,7 +283,7 @@ Rules.GUARDS = {
 			{ head = "TWO PINS", how = "Fit the two pins in the floor beside it", line = "It holds up every roof at once", spent = "It will not go down like this. Fit the pins!" },
 			{ head = "FOUR AIR PADS", how = "Stand on the four air pads until they blow", line = "All its sails go up", spent = "The air has to go somewhere. Open the pads!" },
 			{ head = "THE QUIET BEAT", how = "After its quiet beat its chest is open: strike then", line = "Its chest opens. It is only a pump", spent = "Now wait for the quiet beat, and strike the latch!" },
-			pins = { "The dry pin", "The wind pin" }, fits = "THE PIN SITS", blows = "THE PAD BLOWS", now = "NOW!", open = "Its chest is open. Strike the latch!",
+			pins = { "The dry pin", "The wind pin" }, fits = "THE PIN SITS", blows = "THE PAD BLOWS", now = "NOW!", open = "Its chest is open. Strike the latch!", more = "The latch holds. Once more after the next beat!",
 		},
 		rises = "It lifts its head", unit = "", how = "", stuck = "", empty = "It has heard you. It sits down.",
 		down = "THE LOADBEARER RESTS", after = "Every roof is dry. It can stop now", log = "Told the Loadbearer that it can stop.",

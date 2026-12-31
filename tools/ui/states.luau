@@ -624,7 +624,7 @@ local function overlay(h)
 end
 -- what a Gate gave (as server/HunterLive/ClearHaul counts it), with a very long name and a big number
 States.HAUL = {
-	money = 12450, crystals = 1284, xpFrom = 4100, xpTo = 9300, items = { "w_frostwall_3" },
+	money = 12450, crystals = 1284, xpFrom = 4100, xpTo = 9300, want = { level = 40, text = "a harder first hit" }, items = { "w_frostwall_3" },
 	list = {
 		{ kind = "weapon", id = "w_frostwall_3", name = "Frostwall Pavise of the Last Winter Watch", rank = 4, n = 1 },
 		{ kind = "core", name = "C-rank core", rank = 3, n = 2 },
@@ -946,6 +946,14 @@ function States.crater(h, say: string, part: string, left: number, progress: any
 	h.assert(Gauge.state() ~= nil, "his breath has no line")
 	h.wait(0.3)
 end
+-- a hint in the middle of that fight, the way the queue says it (client/Notices "how": split, then the HUD's own line)
+function States.island(h, text: string)
+	States.crater(h, "hot", "hold", 1.6)
+	local head, rest = h.require(h.clientRoot.Notices).split(text)
+	h.combatHud:moment({ title = head, sub = rest, hold = 3.4, rank = 1 })
+	h.wait(0.3)
+	h.assert(h.findText(head) ~= nil, "the hint isn't on the screen")
+end
 -- (for a card over it: States.street)
 function States.inCity(h)
 	local hud = combat(h, "city")
@@ -1170,7 +1178,7 @@ end
 local GROUP_CLEAR = {
 	grade = "A", parts = { time = 1, hits = 0.7, falls = 1 }, par = 700, seconds = 611, streak = 3, record = true, bonus = { grade = 5, streak = 2, together = 27 },
 	evening = { n = 3, of = 3, pay = true },
-	haul = { money = 9, crystals = 2, items = { "w_crystal_longsword_1" }, xpFrom = 5200, xpTo = 5370, list = { { id = "w_crystal_longsword_1", kind = "weapon", name = "Crystal Longsword", rank = 3, n = 1 }, { id = "w_antler_axe_1", kind = "weapon", name = "Autumn's Shed Crown", rank = 3, n = 1 } } },
+	haul = { money = 9, crystals = 2, items = { "w_crystal_longsword_1" }, xpFrom = 5200, xpTo = 5370, want = { level = 30, text = "one more potion" }, list = { { id = "w_crystal_longsword_1", kind = "weapon", name = "Crystal Longsword", rank = 3, n = 1 }, { id = "w_antler_axe_1", kind = "weapon", name = "Autumn's Shed Crown", rank = 3, n = 1 } } },
 }
 -- (the powers a Gate gave, for its results plate: five is the most an A-rank Gate gives)
 local GATE_POWERS = { have = { { id = "orbs", level = 2 }, { id = "charge", level = 1 }, { id = "notyet", level = 1 }, { id = "pyre", level = 1 }, { id = "freeze", level = 1 } } }
@@ -3199,7 +3207,36 @@ local STATES = {
 		after = States.crowdOff,
 		run = function(h)
 			local q = h.require(h.sharedRoot.Hunter.SkyRules).QUESTS[3]
-			States.crowd(h, { { id = 99003, kind = "shattered", title = q.name, sub = q.steps[2].line, objective = q.steps[2].line, line = "To " .. q.steps[2].name, at = { 40, 0, -120 }, left = 47, mine = {} } })
+			States.crowd(h, { { id = 99003, kind = "shattered", title = q.name, sub = q.steps[2].line, objective = q.steps[2].line, line = "To " .. q.steps[2].name, at = { 40, 0, -120 }, left = 47, mine = {} } }, true)
+		end,
+	},
+	{
+		name = "sky-ask",
+		note = "Somebody in the Shattered Sky has work for you: who, how far, follow the light.",
+		pack = "BitLeveling",
+		after = States.crowdOff,
+		run = function(h)
+			local region = h.require(h.sharedRoot.Hunter.SkyLand).REGIONS.cinder.name
+			States.crowd(h, { { id = 99003, kind = "shattered", title = "Talk to Tovan", sub = region, objective = "Follow the light. A new quest starts there.", line = "To Tovan", progress = { have = 3, need = 10, label = "Islands" }, at = { 40, 0, -120 }, mine = {} } }, true)
+		end,
+	},
+	-- what the island tells you in the middle of a fight, as the fight's own line (client/Notices "how")
+	{
+		name = "island-how",
+		note = "A fight on an island: a long hint as the fight's line, the first sentence big and the rest small.",
+		pack = "BitLeveling",
+		after = States.crowdOff,
+		run = function(h)
+			States.island(h, "From the shore you hardly scratch him. Get out on the stones.")
+		end,
+	},
+	{
+		name = "island-how-long",
+		note = "The same with one sentence of 52 letters and nowhere to split it.",
+		pack = "BitLeveling",
+		after = States.crowdOff,
+		run = function(h)
+			States.island(h, "Doctor Crewe's people carried you back to the beach.")
 		end,
 	},
 	{

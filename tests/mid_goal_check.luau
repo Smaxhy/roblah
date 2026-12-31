@@ -55,4 +55,37 @@ Rig.run("mid_goal_check", { hunters = { { "Mina", 501, 3, "fighter" } } }, funct
 		end
 	end
 	check(n >= 5 and not bad, string.format("%d quests end in a weapon, and each says what it asks", n), bad)
+	-- on the strip itself, for a C-rank with thirteen Gates to go: the next rank one time in three, and always at the end
+	t.sim.pack.journey = { summary = function() return { ready = 0 } end }
+	life.work, life.age, life.pending, life.queue = nil, 16, nil, {}
+	local gw = t.HW.state(life)
+	gw.history = { { year = life.year, role = "raided", won = true, kind = "raid" } }
+	local function strip(won: number): string
+		gw.counts.won, gw.counts.raids = won, won
+		life.jr = life.jr or {}
+		life.jr.c = life.jr.c or {}
+		life.jr.c.w = { won }
+		local goal = t.sim.pack.opening.nextGoal(t.sim, life, { level = 20 })
+		return goal and goal.id or "nothing"
+	end
+	local said = {}
+	for won = 9, 21 do
+		table.insert(said, strip(won))
+	end
+	local line = table.concat(said, " ")
+	check(line == "rankup job job rankup job job rankup job job rankup rankup rankup rankup", "from C-rank to B-rank the strip says both, by turns", line)
+	-- one tap on it: into the city, with the board open
+	local hana = t.who[1]
+	hana.call("hwWalk", { on = false })
+	t.wait(0.5)
+	life.pending, life.queue = nil, {}
+	local since = t.mark()
+	local r = hana.call("hwWalk", { on = true, to = "jobs" })
+	t.wait(2)
+	local tab = nil
+	for _, d in t.fxTo(hana.p, "openAssoc", since) do
+		tab = d.assocTab
+	end
+	check(r and r.ok and tab == "jobs", "a tap on it goes into the city, and the board comes up", tab)
+	check(r and hana.call("hwWork", { op = "view" }).ok ~= false, "with jobs on it")
 end)

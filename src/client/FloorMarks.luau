@@ -16,13 +16,14 @@
 	texture, which Roblox always draws). Its edge is a bright line with a dark one along its inside, exactly where
 	the blow reaches; the ground inside is strokes that lie there dark and light up, one after another,
 	as the front of the blow passes over them: hoops in a circle, arrowheads down a lane, arcs out along
-	a cone, teeth out of the safe middle of a ring. They cover rather than add, so they read on a pale
+	a cone, teeth out of the safe middle of a ring (which is blue: get in there). They cover rather than add, so they read on a pale
 	floor as on a dark one.
 	It is never thinned: a player needs it, on every device.
 ]]
 local FloorMarks = {}
 local V, F = Vector3.new, CFrame.new
 local WHITE, BLACK = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
+local SAFE = Color3.fromRGB(96, 176, 255) -- art: where a ring doesn't land
 local EMBER = Color3.fromRGB(255, 196, 96) -- art: a warm warning just before it lands
 local pi, sin, cos, tan, max, min, clamp, ceil, rad = math.pi, math.sin, math.cos, math.tan, math.max, math.min, math.clamp, math.ceil, math.rad
 
@@ -53,10 +54,10 @@ function FloorMarks.new(kind: string, spec: any, parent: Instance?, o: any?): an
 
 	-- ── strokes ──
 	-- Rim: the edge. Shade: the dark line inside it. Front: how far it has come. Fill: the ground inside, dark
-	-- until the front has passed
+	-- until the front has passed. Safe: the middle of a ring, where nothing lands (blue, and it stays so)
 	local deep = color:Lerp(BLACK, 0.72)
 	local lines: { any } = {}
-	local BASE = { Rim = 0, Front = 0.1, Shade = 0.15, Fill = 0.45 }
+	local BASE = { Rim = 0, Front = 0.1, Shade = 0.15, Fill = 0.45, Safe = 0.12 }
 	local function strand(role: string, w: number, bent: boolean): any
 		local a, b, beam = Instance.new("Attachment"), Instance.new("Attachment"), Instance.new("Beam")
 		a.Parent, b.Parent = anchor, anchor
@@ -69,7 +70,7 @@ function FloorMarks.new(kind: string, spec: any, parent: Instance?, o: any?): an
 		beam.Width0, beam.Width1 = w, w
 		-- (it turns to face you, so its lower half would be in the floor: it is drawn that much nearer to you)
 		beam.ZOffset = w * 0.65 + (if role == "Rim" then 0.32 elseif role == "Front" then 0.2 else 0)
-		beam.Color = ColorSequence.new(if dark then deep else color:Lerp(hotter, 0.1))
+		beam.Color = ColorSequence.new(if dark then deep elseif role == "Safe" then SAFE else color:Lerp(hotter, 0.1))
 		beam.Parent = anchor
 		local l = { beam = beam, a = a, b = b, role = role, base = BASE[role], t = -1, lit = false }
 		table.insert(lines, l)
@@ -175,8 +176,22 @@ function FloorMarks.new(kind: string, spec: any, parent: Instance?, o: any?): an
 		local outer = max(2, spec.radius or 14)
 		local inner = clamp(spec.inner or outer * 0.6, 0.3, outer - 0.5)
 		local band = outer - inner
+		m.hole = inner
 		edgeBow(0, 2 * pi, outer, -1)
 		edgeBow(0, 2 * pi, inner, 1)
+		-- (the middle is the place to be, and says so: a blue ring in there, and four arrowheads into it. A red net over
+		-- half a hall with a gap in it read as danger all over)
+		if inner >= 4 then
+			bow("Safe", wide, 0, 2 * pi)(inner - wide - under - 0.5)
+			local big = clamp(inner * 0.16, 0.7, 2.2)
+			for i = 1, 4 do
+				local a = i / 4 * 2 * pi + pi / 4
+				local out, across = V(sin(a), 0, -cos(a)), V(cos(a), 0, sin(a))
+				for _, side in { -1, 1 } do
+					rod("Safe", wide * 0.8)(out * (inner * 0.52 + big) + across * side * big, out * inner * 0.52)
+				end
+			end
+		end
 		local front = bow("Front", min(1, wide * 1.6), 0, 2 * pi)
 		local hoops = clamp(math.floor(band / 1.9), 0, 6)
 		for i = 1, hoops do

@@ -66,7 +66,13 @@ function Last.install(X: any, Z: any, F: any): any
 	-- ── its Health holds at the end of a part until that part is done ──
 	local function floor(): number
 		if R.part >= 3 then
-			return if os.clock() < R.open then 0 else D.parts[3]
+			local last = D.parts[3]
+			if os.clock() >= R.open then
+				return D.shut[R.n + 1] or last
+			end
+			-- (one opening takes so much of it and no more, and the first two never end it: R.n counts them)
+			local low = R.from3 - D.once
+			return if D.opens[R.n] then math.max(D.opens[R.n], low) elseif low <= 0 then 0 else math.max(last, low)
 		end
 		return D.parts[R.part]
 	end
@@ -87,6 +93,11 @@ function Last.install(X: any, Z: any, F: any): any
 				m.shown = much
 				if low <= 0 then
 					R.told = true -- (the latch: it is over, and nobody ends it)
+				elseif os.clock() < R.open then
+					-- (all this opening gives: it shuts, and the next beat comes soon)
+					R.spent, R.open = true, os.clock()
+					m.busyUntil, m.exposedUntil = os.clock() + 0.8, nil
+					everyone(D.words[3].head, D.words.more)
 				elseif not R.spent then
 					R.spent = true
 					everyone(D.words[R.part].head, D.words[R.part].spent)
@@ -170,7 +181,7 @@ function Last.install(X: any, Z: any, F: any): any
 		m.nextSpecial = now + 1
 	end
 	local function change(m: any, root: any, part: number)
-		R.part, R.spent = part, nil
+		R.part, R.spent, R.n = part, nil, 0
 		Z.fight += 1
 		Z.state = "turn"
 		F.stand()
@@ -204,6 +215,7 @@ function Last.install(X: any, Z: any, F: any): any
 		R.kept = nil
 		R.part = kept and kept.part or 1
 		R.pins, R.pads, R.press = kept and kept.pins or {}, kept and kept.pads or {}, {}
+		R.n, R.from3 = 0, 1
 		R.open, R.landsAt, R.spent, R.told, R.restAt, R.sat = 0, nil, nil, nil, nil, nil
 		F.attr("SkyRest", nil)
 		if R.part > 1 then
@@ -280,6 +292,7 @@ function Last.install(X: any, Z: any, F: any): any
 			if now >= R.landsAt then
 				R.landsAt = nil
 				R.open = now + D.open
+				R.n, R.spent, R.from3 = R.n + 1, nil, m.hum.Health / m.hum.MaxHealth
 				m.exposedUntil, m.exposeMult = R.open, 1.5
 				m.busyUntil = R.open
 				F.stand()
