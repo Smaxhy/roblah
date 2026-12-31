@@ -26,7 +26,9 @@ return function(K)
 			b:along(room, "left", 22, function(base)
 				local z = room.zNear - base.Position.Z
 				for side = -1, 1, 2 do
-					b:solid(V3(3, room.H * 0.7, 4), room:cf(side * (room.W / 2 - 1.5), room.H * 0.35, z), RIB, M.Sandstone, { name = "Rib", role = "vault_rib" })
+					if b:freePost(room, side, z, 4) then
+						b:solid(V3(3, room.H * 0.7, 4), room:cf(side * (room.W / 2 - 1.5), room.H * 0.35, z), RIB, M.Sandstone, { name = "Rib", role = "vault_rib" })
+					end
 				end
 				b:deco(V3(room.W, 3, 4), room:cf(0, room.H - 1.5, z), dark(RIB, 0.15), M.Sandstone, { name = "Rib", role = "vault_rib" })
 			end)

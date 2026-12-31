@@ -1,9 +1,13 @@
 --[[
 	THE WAY INTO EVERY HALL IS FREE (server/HunterLive/DungeonBuilder and all that dresses its rooms).
-		lune run tests/doorways_check [layout]       every layout in every kind of place that has it, its first and last rank
+		lune run tests/doorways_check                every layout in every kind of place that has it: its first or its last rank
+		lune run tests/doorways_check <layout> [all] only that one; all: at both ranks
+		lune run tests/doorways_check part 1 4       a quarter of them, for a busy machine
 	A tower's ramp comes in near the corner of a hall. The arena's cut-off corners stood just there: behind every tower's
 	door to the boss was a wall, with a foot of air beside it. Here a Hunter walks straight on through each way in and
-	each way out, seven studs wide and sixteen deep: nothing solid may stand in it but its own door.
+	each way out, seven studs wide and sixteen deep: nothing solid may stand in it.
+	Left out: whatever opens (the attribute "Door"), and an arena's rounds, which are fought on one floor: nobody walks
+	from one to the next.
 	Exit code 1 on any failure.
 ]]
 local roblox = require("@lune/roblox")
@@ -53,8 +57,12 @@ local function gate(id: string, layout: string, r: number, seed: number): any
 	return inst
 end
 
-local ONLY = process.args[1]
-local ways, bad = 0, {}
+local PART, OF = 1, 1
+if process.args[1] == "part" then
+	PART, OF = tonumber(process.args[2]) or 1, tonumber(process.args[3]) or 4
+end
+local ONLY, BOTH = if process.args[1] ~= "part" then process.args[1] else nil, process.args[2] == "all"
+local ways, bad, turn = 0, 0, 0
 for _, layout in DB.LAYOUT_KINDS do
 	if ONLY and ONLY ~= layout then
 		continue
@@ -64,45 +72,55 @@ for _, layout in DB.LAYOUT_KINDS do
 		if t.breakOnly or not table.find(t.layouts or {}, layout) then
 			continue
 		end
+		turn += 1
+		if turn % OF ~= PART % OF then
+			continue
+		end
 		local first, last = t.ranks[1], t.ranks[#t.ranks]
-		for _, r in if first == last then { first } else { first, last } do
+		for _, r in if first == last then { first } elseif BOTH then { first, last } elseif turn % 2 == 0 then { first } else { last } do
 			local inst = gate(t.id, layout, r, 977 + r * 13 + #t.id)
 			local solid = {}
 			for _, d in inst.layout.model:GetDescendants() do
-				if d:IsA("BasePart") and d.CanCollide and d:GetAttribute("Floor") ~= true then
-					table.insert(solid, d)
+				if d:IsA("BasePart") and d.CanCollide and d:GetAttribute("Floor") ~= true and d:GetAttribute("Door") ~= true then
+					local size, cf = d.Size, d.CFrame
+					table.insert(solid, { p = d, cf = cf, at = cf.Position, size = size, half = size / 2, far = size.Magnitude / 2 + 13 })
 				end
 			end
 			for i, room in inst.rooms do
 				local L = room.layout
+				if L.arena then
+					continue
+				end
 				for _, w in { { "in", L.nearCF, i > 1 }, { "out", L.exitCF, i < #inst.rooms } } do
 					local cf = w[2] :: any
 					if not w[3] or not cf or math.abs(cf.LookVector.Y) > 0.5 then
 						continue -- (the first is the Gate's own; a hatch goes down)
 					end
 					had += 1
-					local what = {}
-					for _, p in solid do
-						if p == L.door or L.doors and table.find(L.doors, p) then
+					local what, pts = {}, {}
+					for z = 0, 16, 2 do
+						for x = -3, 3, 3 do
+							local pt = cf * Vector3.new(x, 0, z)
+							table.insert(pts, Vector3.new(pt.X, L.floorY + 3.5, pt.Z))
+						end
+					end
+					local mid = pts[14] -- (the middle of them)
+					for _, q in solid do
+						if (q.at - mid).Magnitude > q.far then
 							continue
 						end
-						local half, hit = p.Size / 2, 0
-						for z = 0, 16, 2 do
-							for x = -3, 3, 3 do
-								local pt = cf * Vector3.new(x, 0, z)
-								local q = p.CFrame:PointToObjectSpace(Vector3.new(pt.X, L.floorY + 3.5, pt.Z))
-								if math.abs(q.X) < half.X and math.abs(q.Y) < half.Y and math.abs(q.Z) < half.Z then
-									hit += 1
-								end
+						for _, pt in pts do
+							local o = q.cf:PointToObjectSpace(pt)
+							if math.abs(o.X) < q.half.X and math.abs(o.Y) < q.half.Y and math.abs(o.Z) < q.half.Z then
+								local deep = (cf:PointToObjectSpace(pt)).Z
+								table.insert(what, string.format("%s %.0fx%.0fx%.0f, %.0f in", q.p.Name, q.size.X, q.size.Y, q.size.Z, deep))
+								break
 							end
-						end
-						if hit > 0 then
-							table.insert(what, string.format("%s %.0fx%.0fx%.0f", p.Name, p.Size.X, p.Size.Y, p.Size.Z))
 						end
 					end
 					if #what > 0 then
 						blocked += 1
-						table.insert(bad, string.format("%s %s %s, hall %d of %d, the way %s: %s", layout, t.id, RANKS[r] or r, i, #inst.rooms, w[1], table.concat(what, ", ")))
+						print(string.format("        %s %s %s, hall %d of %d%s, the way %s: %s", layout, t.id, RANKS[r] or r, i, #inst.rooms, if room.kind == "boss" then " (boss)" elseif room.event then " (" .. tostring(room.event) .. ")" else "", w[1], table.concat(what, "; ")))
 					end
 				end
 			end
@@ -110,10 +128,8 @@ for _, layout in DB.LAYOUT_KINDS do
 		end
 	end
 	ways += had
+	bad += blocked
 	print(string.format("  %s  %s: %d of %d ways free", if blocked == 0 then "ok  " else "FAIL", layout, had - blocked, had))
 end
-for _, line in bad do
-	print("        " .. line)
-end
-print(if #bad == 0 then string.format("\ndoorways_check: all ok (%d ways)", ways) else string.format("\ndoorways_check: %d FAILED", #bad))
-process.exit(if #bad == 0 then 0 else 1)
+print(if bad == 0 then string.format("\ndoorways_check: all ok (%d ways)", ways) else string.format("\ndoorways_check: %d FAILED", bad))
+process.exit(if bad == 0 then 0 else 1)
