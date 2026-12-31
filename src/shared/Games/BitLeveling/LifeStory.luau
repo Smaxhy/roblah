@@ -1837,6 +1837,10 @@ function LS.install(pack: any): any
 			if g.id == "rankup" and (g.progress or 0) < 1 and hunted(life) then
 				return g
 			end
+			-- (a land one of their own told them about: the year they heard of it and the next, and in any year of Gates)
+			if g.action == "roadOut" and (hunted(life) or life.age - ((life.rd and tonumber(life.rd.age)) or -9) <= 1) then
+				return g
+			end
 			if g.id == "form" and hunted(life) then
 				return g -- (the small quest that wakes an S-rank's form: Hunter/Forms.QUEST)
 			end

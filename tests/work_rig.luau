@@ -7,7 +7,7 @@
 		Rig.run("red_gate_check", { hunters = { { "Hana", 501, 4, "fighter" } }, cfg = function(hl, Config, h) end }, function(t)
 			t.check(ok, msg, detail)
 			t.S, t.sim, t.HW, t.W (HunterWork), t.who[i] = { name, call, p, session, life, rank }
-			t.wait(seconds), t.put(p, pos), t.walk(w), t.pushesTo(p, since), t.said(p, since, needle)
+			t.wait(seconds), t.put(p, pos), t.walk(w), t.outside(w), t.pushesTo(p, since), t.said(p, since, needle)
 			t.fxTo(p, key, since)   -- pushes with payload[key] ~= nil
 			t.grown(who, seed, age) -- a life of their own lived to that age, with people in it; t.answer(life) its cards
 		end)
@@ -228,6 +228,24 @@ function Rig.run(name: string, opts: any, body: (any) -> ())
 			local r = w.call("hwWalk", { on = true })
 			t.wait(0.3)
 			return r
+		end
+		-- out by their own front door, when that's where they stand (ENTER CITY starts whoever has a home in it)
+		function t.outside(w: any): boolean
+			local ch = w.p.Character
+			local root = ch and ch:FindFirstChild("HumanoidRootPart")
+			if not root or not ch:GetAttribute("AtHome") then
+				return root ~= nil
+			end
+			local homes = t.S.HunterLive.homes
+			local have = homes and homes.inside[w.p]
+			for _, pp in if have then have.room.model:GetDescendants() else {} do
+				if pp.Name == "LeavePrompt" and pp:IsA("ProximityPrompt") then
+					pp.Triggered:Fire(w.p)
+					t.wait(0.5)
+					break
+				end
+			end
+			return not ch:GetAttribute("AtHome")
 		end
 		local ok, err = pcall(body, t)
 		if not ok then

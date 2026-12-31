@@ -59,6 +59,10 @@ HOW TO TEST IT, FROM START TO END (about 30 minutes)
         The rank exams                the walked tests for D, C and B rank, each against a Hunter of its own
         Stories you play              you talk, look around, hold on, choose in time
         Somebody in the street        walk up to the person with the blue "!"
+        Somebody tells you about      one of your own people walks up in the city and tells you about the Shattered
+        a land                        Sky, Jeju, the Hollow Steppe or Kettlehorn. Say yes and you are there;
+                                      your first job there counts as a Gate for your next rank. Without the menu: it
+                                      comes by itself after your fourth Gate
         Cards that glow               family, loss, a turning point
         The streets around you        Chaos, Uneasy or Calm: what missed Gates do to a district
         A power to keep               three to pick from, in the city

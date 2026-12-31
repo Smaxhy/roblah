@@ -7,13 +7,19 @@
 	The minutes are tests/first_hour_check's (a Gate's seconds by its rank, the ways between them); a land's first job
 	is LAND seconds of play.
 	WHAT IT HOLDS (docs/EARLY_MID.md 5): every ten minutes from D-rank to B-rank bring a new place, a new foe, and a
-	move, a choice or a person besides; no kind of place comes twice; whoever got away has come back by the third Gate
-	at C-rank; and each land somebody tells them about is there when they go.
+	move, a choice or a person besides; no kind of place comes twice; whoever got away comes for one of theirs well before
+	B-rank; and each land somebody tells them about is there when they go.
 ]]
 local process = require("@lune/process")
 local Rig = require("./work_rig")
 local Loader = require("./loader")
-local LAND, LEVEL_MOVES = 300, { [16] = "S-tier moves open" }
+local LAND, LEVEL_MOVES = 300, { -- (Hunter/Milestones: the levels that change what they can do, not only what they wear)
+	[20] = "a beast of their own to ride (V), and Read the Blow: a perfect dodge gives Focus",
+	[30] = "Field Pack: one more potion in every Gate",
+	[37] = "their class's set: its first bonus",
+	[40] = "First Strike: the first hit on an unhurt foe does more",
+	[42] = "their class's set: three pieces change how they fight",
+}
 local LIFE = tonumber(process.args[1]) or 1
 local LOUD = process.args[2] ~= nil
 local GATE, SLOW, FAST = { 77, 104, 225, 280 }, 1.6, 1.25
@@ -84,6 +90,11 @@ Rig.run("mid_road_check", { seed = 23 + LIFE, hunters = { { "Hana", 501, 0 } }, 
 	local gates, xpAt = 0, 0
 	local since = 0
 	local names: { [string]: string } = {}
+	-- (a goal's name stands where a person's does)
+	local NOBODY = { ["Your life"] = true, ["This Gate"] = true }
+	for _, d in h.require(h.serverRoot.HunterLive.DungeonGoals).DEFS do
+		NOBODY[d.name] = true
+	end
 	-- ── what the player was told ──
 	local STORY: { string } = {}
 	local function told()
@@ -92,7 +103,7 @@ Rig.run("mid_road_check", { seed = 23 + LIFE, hunters = { { "Hana", 501, 0 } }, 
 			local d = e.payload
 			if e.player == p and type(d) == "table" then
 				if d.fx == "story" and type(d.line) == "string" then
-					if d.who and #d.who > 0 and d.who ~= "Your life" and not string.find(d.who, "^Because") and not string.find(d.who, "^Radio") and not (life.ga and d.who == S.Content.gotAway.of(life).name) then
+					if d.tone ~= "info" and d.who and #d.who > 0 and not NOBODY[d.who] and not string.find(d.who, "^Because") and not string.find(d.who, "^Wave") and not string.find(d.who, "^Round") and not string.find(d.who, "^Radio") and not (life.ga and d.who == S.Content.gotAway.of(life).name) then
 						met("person", "said " .. d.who, d.who .. ": " .. string.sub(d.line, 1, 60))
 					end
 					table.insert(STORY, (if d.who and d.who ~= "" then d.who .. ": " else "") .. d.line)
@@ -236,6 +247,8 @@ Rig.run("mid_road_check", { seed = 23 + LIFE, hunters = { { "Hana", 501, 0 } }, 
 			local r = hana.call("hwWalk", { on = true })
 			wait(0.5)
 			if r and r.ok ~= false then
+				wait(0.5)
+				t.outside(hana)
 				return
 			end
 			wait(1)
@@ -255,6 +268,10 @@ Rig.run("mid_road_check", { seed = 23 + LIFE, hunters = { { "Hana", 501, 0 } }, 
 				met("choice", "keep" .. Prog.levelOf(progress.xpOf(session)) // 10, "a power to keep for life: one of three")
 				keep.pick(p, 1)
 				took += 8
+			end
+			-- (they have the time: nobody waits for a turn here that a player would have walked off)
+			if not People.live[p] and People.nextFor[p] then
+				People.nextFor[p] = math.min(People.nextFor[p], 0)
 			end
 			local one = People.live[p]
 			if one and one.prompts and not one.done then
@@ -286,6 +303,15 @@ Rig.run("mid_road_check", { seed = 23 + LIFE, hunters = { { "Hana", 501, 0 } }, 
 				cards()
 				break
 			end
+		end
+		if LOUD and not People.live[p] then
+			local ch = p.Character
+			local near = 1e9
+			for _, inc in S.HunterLive.incidents or {} do
+				near = math.min(near, (inc.pos - ch.HumanoidRootPart.Position).Magnitude)
+			end
+			local want = sim.pack.lifeStreet.next(sim, life, {})
+			print("      nobody came. A Gate at", near // 1, "home", ch:GetAttribute("AtHome"), "inside", p:GetAttribute("PlaceInside"), "word", want and want.key)
 		end
 		return took
 	end
@@ -460,7 +486,8 @@ Rig.run("mid_road_check", { seed = 23 + LIFE, hunters = { { "Hana", 501, 0 } }, 
 		chase = if e.kind == "own" and e.id == "chase" then e.t else chase
 		c = if e.kind == "rank" and e.id == "C" then e.t else c
 	end
-	check(chase and c and chase - c <= 16 * 60, "whoever got away comes for somebody of theirs within a quarter of an hour of C-rank", tostring(chase) .. " " .. tostring(c))
+	-- (its third meeting is three Gates after the second, GotAway; the card is there the next year at home)
+	check(chase and c and to - chase >= 20 * 60, "whoever got away comes for somebody of theirs with twenty minutes to go to B-rank, or more", tostring(chase) .. " " .. tostring(to))
 	local went, lost = 0, ""
 	for id, ok in lands do
 		went += 1

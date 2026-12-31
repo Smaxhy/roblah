@@ -31,17 +31,18 @@ Rig.run("road_out_check", { hunters = { { "Hana", 501, 2, "fighter" } }, maxSeco
 	life.form = "hunter_e"
 	life.flags.awakened, life.flags.licensed, life.flags.class_fighter = true, true, true
 	life.pending, life.queue = nil, {}
-	local won = 0
-	local real = pack.opening.gatesCleared
-	pack.opening.gatesCleared = function(l: any)
-		return if l == life then won else real(l)
+	-- (the Journal's count of Gates won: what NEXT GOAL reads too)
+	local function setWon(n: number)
+		life.jr = life.jr or {}
+		life.jr.c = life.jr.c or {}
+		life.jr.c.w = { n }
 	end
-	won = 8
+	setWon(8)
 	check(Roads.want(sim, life) == nil, "nobody sends an E-rank away from their first Gates")
 	life.form = "hunter_d"
-	won = 3
+	setWon(3)
 	check(Roads.want(sim, life) == nil, "nor somebody with three Gates won")
-	won = 4
+	setWon(4)
 	local w = Roads.want(sim, life)
 	check(w and w.key == "road:sky" and w.travel == "shattered", "a D-rank with four Gates won hears of the islands in the air", w and w.key)
 	local rel = w and sim:relationById(life, w.rel)
@@ -60,12 +61,16 @@ Rig.run("road_out_check", { hunters = { { "Hana", 501, 2, "fighter" } }, maxSeco
 			People.nextFor[p] = 0
 			wait(0.5)
 		end
+		local ch = p.Character
+		local root = ch and ch:FindFirstChild("HumanoidRootPart")
+		print("  nobody came: at", root and root.Position, "walking", People.walking[p] ~= nil, "home", ch and ch:GetAttribute("AtHome"), "inside", p:GetAttribute("PlaceInside"), "boats", Out.open("shattered"), "word", (pack.lifeStreet.next(sim, life, {}) or {}).key)
 		return nil
 	end
 	-- (whoever else has a word for them waits: this looks at the ones who know a land)
 	local sources = pack.lifeStreet.sources
 	pack.lifeStreet.sources = { Roads.want }
 	t.walk(hana)
+	check(t.outside(hana), "out of their front door")
 	local since = t.mark()
 	local one = meet()
 	check(one and one.want.key == "road:sky", "they stand in the street", one and one.want.key)
@@ -85,9 +90,9 @@ Rig.run("road_out_check", { hunters = { { "Hana", 501, 2, "fighter" } }, maxSeco
 	check(r.ok and string.find(tostring(r.text), rel.first, 1, true), "\"Not today\": they have a word for that", r.error or r.text)
 	local goal = pack.opening.nextGoal(sim, life, { level = 20 })
 	check(goal and goal.id == "road_sky" and goal.action == "roadOut", "and NEXT GOAL keeps it, one tap away", goal and goal.id)
-	won = 6
+	setWon(6)
 	check(Roads.want(sim, life) == nil, "nobody comes about it again two Gates later")
-	won = 7
+	setWon(7)
 	w = Roads.want(sim, life)
 	check(w and w.key == "road:sky", "three Gates later somebody does, once more")
 	-- (now they say yes)
@@ -119,7 +124,7 @@ Rig.run("road_out_check", { hunters = { { "Hana", 501, 2, "fighter" } }, maxSeco
 	check(goal and goal.id ~= "road_sky", "and NEXT GOAL goes on to something else", goal and goal.id)
 
 	-- ── 5. the others, and not when no boat goes ──
-	won = 10
+	setWon(10)
 	w = Roads.want(sim, life)
 	check(w and w.key == "road:jeju", "the next is Jeju", w and w.key)
 	life.form = "hunter_c"
@@ -142,6 +147,11 @@ Rig.run("road_out_check", { hunters = { { "Hana", 501, 2, "fighter" } }, maxSeco
 	Out.open = open
 	life.flags.first_kettlehorn = true
 	check(Roads.want(sim, life) == nil, "who has been everywhere is left alone")
+	-- (a life from before all this, that did those jobs long ago)
+	local was = life.rd
+	life.rd = nil
+	check(#Roads.done(sim, life) == 0 and #Roads.done(sim, life) == 0, "what a life did out there before this came isn't told as news")
+	life.rd = was
 	pack.lifeStreet.sources = sources
 	-- NEXT GOAL's own way there, from the life screen
 	life.flags.steppe_job, life.rd.now = nil, "steppe"

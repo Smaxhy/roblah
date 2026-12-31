@@ -2241,6 +2241,16 @@ What a player waits for, walks through or presses for nothing, and the tests tha
   lives). Levels 18 to 55 bring gear, four of them from the class's own set (`Milestones.GEAR`, `wearFor`).
   NEXT GOAL says what else there is, one at a time, once in reach: a waiting Journal reward, the better
   licences, a sponsor, a legendary weapon, jobs (`Opening.midGoal`).
+- **Somebody tells you about a place** (31 December; `Games/BitLeveling/RoadOut.luau`, `HunterLive/RoadOut.luau`). Between
+  D-rank and B-rank one of the life's own people walks up in the street and tells of a land they have never seen: the
+  Shattered Sky and Jeju from D, the steppe and Kettlehorn from C, three Gates apart. One press goes there, NEXT GOAL
+  says it too, and the first job done there counts as a Gate won. A new land: a row in `R.LIST` (when, who, the words,
+  the flag its first job leaves). `tests/road_out_check` holds it.
+- **No kind of Gate twice in fourteen** (`HunterWorld.KINDS_KEPT`): NEXT GATE looks for one the Hunter has not been in
+  lately, and opens one if none stands there. Gates that open by themselves still look at the last four only.
+- **Ten minutes at a time**: `tests/mid_road_check [life]` plays the road from D-rank to B-rank and prints what is new in
+  every ten minutes (places, foes, moves, choices, people); no ten of them may pass without a new place, a new foe and
+  one of the other three. Run it after any change to ranks, ways, goals or the cards of these years.
 - **A year on the life screens** gives a licensed Hunter a little Hunter XP, by rank, up to level 30
   (`Progression.XP.year`, `HunterLive/Progress.year`), so somebody who rarely walks into a Gate gets their moves.
 - Checks: `tests/mid_goal_check`, `tests/field_year_check`, `tests/dungeon_scale_check`, `tests/scale_fixed_check mids`.

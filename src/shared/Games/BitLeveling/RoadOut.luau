@@ -95,6 +95,10 @@ function R.install(pack: any): any
 	local function state(life: any): any
 		if type(life.rd) ~= "table" then
 			life.rd = { at = 0, told = {}, who = {}, paid = {} }
+			-- (a life from before this: what it did out there long ago isn't news today)
+			for _, road in R.LIST do
+				life.rd.paid[road.id] = if road.been(life.flags or {}) then true else nil
+			end
 		end
 		local st = life.rd
 		for _, k in { "told", "who", "paid" } do
@@ -165,7 +169,7 @@ function R.install(pack: any): any
 		end
 		st.ask = nil
 		local rel = person(sim, life, road)
-		st.at, st.now = math.max(1, gates(life)), id
+		st.at, st.now, st.age = math.max(1, gates(life)), id, life.age
 		st.told[id] = (tonumber(st.told[id]) or 0) + 1
 		st.who[id] = rel and rel.id or nil
 		if rel then
@@ -190,8 +194,8 @@ function R.install(pack: any): any
 			return out
 		end
 		for _, road in R.LIST do
-			if road.been(f) and not (type(life.rd) == "table" and type(life.rd.paid) == "table" and life.rd.paid[road.id]) then
-				local st = state(life)
+			local st = state(life)
+			if road.been(f) and not st.paid[road.id] then
 				st.paid[road.id] = true
 				local rel = st.who[road.id] and sim:relationById(life, st.who[road.id])
 				rel = if rel and rel.alive then rel else nil
