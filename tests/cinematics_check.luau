@@ -321,6 +321,16 @@ local services = {
 	StarterGui = { GetCoreGuiEnabled = function()
 		return true
 	end, SetCoreGuiEnabled = function() end },
+	-- (who carries a tag, as in Roblox: the names over the monsters are kept apart by one)
+	CollectionService = { GetTagged = function(_, tag)
+		local out = {}
+		for _, d in dm:GetDescendants() do
+			if d:HasTag(tag) then
+				table.insert(out, d)
+			end
+		end
+		return out
+	end },
 }
 local warnings = {}
 Loader.globals = {
