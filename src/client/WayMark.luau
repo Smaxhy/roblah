@@ -147,10 +147,12 @@ function WayMark.step(dt: number, o: any)
 			st.word.Text = text
 		end
 		-- (its gem at the edge of the picture: the words stay in it, "NEXT HALL  39" was all there was)
-		local cam = Workspace.CurrentCamera
-		if cam then
-			local p = cam:WorldToViewportPoint(at + V3(0, 3, 0))
-			local push = WayMark.push(p.X, p.Z, cam.ViewportSize.X)
+		local ok, p, wide = pcall(function()
+			local cam = Workspace.CurrentCamera :: any
+			return cam:WorldToViewportPoint(at + V3(0, 3, 0)), cam.ViewportSize.X
+		end)
+		if ok then
+			local push = WayMark.push(p.X, p.Z, wide)
 			if push ~= st.push then
 				st.push = push
 				st.word.Position = UDim2.fromOffset(push, 20)
