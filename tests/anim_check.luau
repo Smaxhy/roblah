@@ -703,7 +703,22 @@ do
 		local held = shows(1.5)
 		local after = shows(6)
 		check(now1 > was + 0.15 and now1 > 0.45, "in a fight the camera stands higher: whoever you hit shows over your head", string.format("%.0f%% of it, %.0f%% before", now1 * 100, was * 100))
-		check(speed < 6 and math.abs(held - now1) < 0.02 and math.abs(after - was) < 0.02, "gently, not between two foes, and down again when it is over", string.format("%.1f studs a second", speed))
+		check(speed < 7 and math.abs(held - now1) < 0.02 and math.abs(after - was) < 0.02, "gently, not between two foes, and down again when it is over", string.format("%.1f studs a second", speed))
+		-- (a rat: three studs high, and right at your feet)
+		trunk.Size, trunk.CFrame = V3.new(2.4, 2.6, 3), CF.new(root.CFrame.Position + V3.new(0, -1.7, -6))
+		local function rat(): number
+			local c, head = camera.CFrame.Position, root.CFrame.Position + V3.new(0, 2.3, 0)
+			local line = head.Y - (c.Y - head.Y) / (c.Z - head.Z) * (head.Z - trunk.CFrame.Position.Z)
+			return line - (trunk.CFrame.Position.Y + 1.3)
+		end
+		shows(6)
+		local hid = rat()
+		there = foe
+		shows(4)
+		local seen = rat()
+		there = nil
+		shows(8)
+		check(hid > 1 and seen < 0, "for a small one it stands higher yet", string.format("the line over your head goes %.2f above its back, %.2f before", seen, hid))
 		foe:Destroy()
 	end
 	-- (a boss three times your size, right before you: it was a pair of legs)

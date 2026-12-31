@@ -2227,7 +2227,22 @@ local function camera(dt: number)
 	local rot = CF.Angles(0, yaw, 0) * CF.Angles(pitch, 0, 0)
 	local back = -rot.LookVector * c.now
 	local r, t = World.cast(focus, back + back.Unit * 0.8, castParams, true)
-	-- (as Roblox's own: what this client doesn't show is no wall for it)
+	-- (as Roblox's own: a thing with room behind it for the lens pulls it in only if it will stay in the way. Whoever
+	-- runs past a pillar keeps the picture they had: a fight past a globe on a stand was a picture of black hair)
+	if r then
+		local far = focus + back
+		local other = World.cast(far, focus - far, castParams, true)
+		local v = vel[keyOf(root)]
+		if other == r and v and (v.X * v.X + v.Z * v.Z) > 9 then
+			for i = 1, 5 do
+				if not World.cast(focus + V3.new(v.X, 0, v.Z) * (i * 0.25), back, castParams, true) then
+					r = nil
+					break
+				end
+			end
+		end
+	end
+	-- (what this client doesn't show is no wall for it either)
 	if r and 1 - (1 - read(r.real, "Transparency", 0)) * (1 - read(r.real, "LocalTransparencyModifier", 0)) < 0.5 then
 		local free = math.max(1, (back.Magnitude + 0.8) * t - 0.8)
 		if free < c.now then
