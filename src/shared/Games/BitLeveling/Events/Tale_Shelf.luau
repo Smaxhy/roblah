@@ -33,7 +33,7 @@ return {
 				kept("tl_k_knock", "knock", "A torch", "torch", "It works if you hit it. Byul gives you a new one every birthday, in case. You've got eleven of them. This is the one that you'd keep."),
 				kept("tl_k_sixty", "sixty", "In a frame", "photo", "It's a math exam. Sixty-one. It isn't yours. It's Sori Han's, and she gave it to you on the day that she got a ward of her own."),
 				kept("tl_k_fish", "fish", "Something fishy", "fish", "It's an exam paper with the shape of a mackerel on it. It has never stopped smelling. It's the best thing that anybody's ever wrapped a fish in."),
-				kept("tl_k_salt", "salt", "A biscuit tin", "tin", "It's salt. It's only salt. If you put your ear to it you can hear a bell. You can't, of course. Put your ear to it."),
+				kept("tl_k_salt", "salt", "A biscuit tin", "tin", "It's salt. It's only salt. If you hold it up close you can hear a bell. You can't, of course. Hold it up close."),
 				kept("tl_k_tangerine", "tangerine", "An orange paper", "note", "It's what a tangerine came wrapped in. There were fifty, and an old woman carried them up a hundred and nine stairs. If you scratch it, it still smells of an island."),
 				kept("tl_k_kettle", "kettle", "A soup spoon", "cup", "It's got a dent in it. That's where the mountain is. If you hang it over the stove it swings a bit in the evenings. He isn't bothering anybody. He only turns over."),
 				kept("tl_k_picks", "picks", "Two bits of wire", "tin", "You can open any door in this building in four seconds. You've only ever done it for other people. Ona made you practice, nine times, on the stairs."),

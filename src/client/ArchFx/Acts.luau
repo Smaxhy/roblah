@@ -151,6 +151,7 @@ function Acts.new(X: any): any
 	-- ═════ SAND ═════ a wall of it, and then one storm
 	function A.storm(a: number, q: any): boolean
 		local T, H, R = q.time, q.hold or 2.4, q.R
+		local G = min(R, 11) -- (the size of a grain: a wide storm has more of them, never boulders; its body is dust in the air)
 		if a > T + H + 0.6 then
 			return false
 		end
@@ -160,7 +161,7 @@ function Acts.new(X: any): any
 		local wall = 1 - F.span(T * 0.92, T + 0.4, a)
 		if wall > 0.01 then
 			local c = (q.at - out * 7):Lerp(q.to, clamp(a / T, 0, 1) ^ 1.3)
-			local cols, rows = if low then 7 else 13, if low then 4 else 6
+			local cols, rows = if low then 8 else 17, if low then 5 else 7
 			for i = 1, cols do
 				local u = (i - 0.5) / cols * 2 - 1
 				for j = 1, rows do
@@ -169,12 +170,12 @@ function Acts.new(X: any): any
 					local top = R * 0.86 * born * (1 - 0.3 * u * u) * (0.85 + 0.3 * h(i, 5))
 					local y = (j - 0.7) / rows * top + R * 0.06 * sin(w)
 					local p = c + side * (u * R * 1.05) + out * (R * 0.07 * cos(w) + (j / rows) ^ 2 * R * 0.3 - R * 0.3 * u * u) + V(0, y, 0)
-					local s = R * (0.24 + 0.17 * h(id, 3)) * born
+					local s = G * (0.13 + 0.15 * h(id, 3)) * born
 					local shade = clamp((j - 1) / (rows - 1) * 0.86 + 0.16 * sin(w) + 0.1 * hs(id, 4), 0, 1)
-					storm.add(CF(p) * CFrame.Angles(w * 0.5, id, id * 2), V(s * 1.25, s, s), F.ramp(STORM, shade), (if j == rows then 0.22 else 0.02) + (1 - wall))
+					storm.add(CF(p) * CFrame.Angles(w * 0.5, id, id * 2), V(s * 1.7, s * 0.8, s), F.ramp(STORM, 0.2 + 0.8 * shade), clamp((if j == rows then 0.5 else 0.12 + 0.3 * h(id, 6)) + (1 - wall), 0, 1))
 				end
 			end
-			breathe("sand", CF(c + V(0, R * 0.3, 0)), V(R * 1.6, R * 0.5, 4), 90 * wall)
+			breathe("sand", CF(c + V(0, R * 0.3, 0)), V(R * 1.6, R * 0.5, 4), (if low then 60 else 170) * wall)
 		end
 		local on = F.span(T * 0.8, T + 0.25, a)
 		local ends = F.span(T + H, T + H + 0.55, a)
@@ -185,9 +186,9 @@ function Acts.new(X: any): any
 				local up = (v + a * 0.22) % 1
 				local r = R * (0.2 + 0.72 * up ^ 0.7 + 0.05 * sin(a * 6 + i)) * (1 + 1.1 * E.out(ends)) * (1.5 - 0.5 * on)
 				local w = h(i, 307) * TAU + a * (6.4 - 3 * up)
-				local s = R * (0.22 + 0.22 * h(i, 3)) * (0.4 + 0.6 * on) * (0.7 + 0.5 * up) * (1 - 0.7 * E.into(ends)) * (1 - 0.6 * clamp((up - 0.75) / 0.25, 0, 1))
+				local s = G * (0.13 + 0.18 * h(i, 3)) * (0.4 + 0.6 * on) * (0.7 + 0.5 * up) * (1 - 0.7 * E.into(ends)) * (1 - 0.6 * clamp((up - 0.75) / 0.25, 0, 1))
 				local fade = clamp((up - 0.92) / 0.08, 0, 1) * 0.9 + clamp((0.05 - up) / 0.05, 0, 1) * 0.6
-				storm.add(CF(q.to + V(cos(w) * r, up * R * 1.3 + 0.4, sin(w) * r)) * CFrame.Angles(w, i, a * 3), V(s * 1.3, s * 0.8, s), F.ramp(STORM, clamp(up * 0.8 + 0.2 * sin(w * 2 + i), 0, 1)), clamp(fade + (if ends > 0.7 then (ends - 0.7) * 3.3 else 0), 0, 1))
+				storm.add(CF(q.to + V(cos(w) * r, up * R * 1.3 + 0.4, sin(w) * r)) * CFrame.Angles(w, i, a * 3), V(s * 1.8, s * 0.7, s), F.ramp(STORM, clamp(0.2 + up * 0.7 + 0.2 * sin(w * 2 + i), 0, 1)), clamp(0.12 + 0.28 * h(i, 6) + fade + (if ends > 0.7 then (ends - 0.7) * 3.3 else 0), 0, 1))
 			end
 			for i = 1, 6 do
 				local w = i / 6 * TAU + a * 7
@@ -196,7 +197,7 @@ function Acts.new(X: any): any
 				local p0, p1 = q.to + V(cos(w) * r, y, sin(w) * r), q.to + V(cos(w - 1.2) * r, y - 0.6, sin(w - 1.2) * r)
 				streak(p0, p1, V(sin(w), 0, -cos(w)) * r * 0.42, V(sin(w - 1.2), 0, -cos(w - 1.2)) * r * 0.42, 0.7, 0.1, rgb(255, 226, 160), 0.35 + 0.65 * ends + 0.6 * (1 - on))
 			end
-			breathe("sand", CF(q.to + V(0, R * 0.4, 0)), V(R * 1.5, R * 0.7, R * 1.5), 110 * on * (1 - ends))
+			breathe("sand", CF(q.to + V(0, R * 0.4, 0)), V(R * 1.5, R * 0.7, R * 1.5), (if low then 70 else 190) * on * (1 - ends))
 		end
 		return true
 	end
@@ -747,7 +748,7 @@ function Acts.new(X: any): any
 				if kind == "sand" then
 					-- (a burst of sand: many small ones that thin out as they fly, never a few balls)
 					for n = 0, 1 do
-						local z = R * (0.045 + 0.05 * h(id + n, 4)) * (0.5 + 0.7 * k) * (1 - E.into(fade))
+						local z = min(R, 15) * (0.045 + 0.05 * h(id + n, 4)) * (0.5 + 0.7 * k) * (1 - E.into(fade))
 						storm.add(CF(p + F.hv(id + n * 7) * R * 0.12) * CFrame.Angles(a * 4, id + n, 0), V(z * 1.4, z, z), F.ramp(STORM, 0.3 + 0.7 * h(id + n, 5)), 0.1 + 0.5 * k)
 					end
 				elseif kind == "water" then
@@ -781,7 +782,7 @@ function Acts.new(X: any): any
 		end
 		ring(q.at + V(0, 0.6, 0), R * 1.15 * E.out(a / 0.35), 1, C3(1, 1, 1), clamp(a / 0.45, 0, 1))
 		ring(q.at + V(0, 3, 0), R * 0.7 * E.out(a / 0.5), 0.6, C3(1, 1, 1), clamp(a / 0.6, 0, 1))
-		shine(q.at + V(0, 9, 0), C3(1, 1, 1), 3 * (1 - a / 0.5), R * 2.6)
+		shine(q.at + V(0, 9, 0), C3(1, 1, 1), (q.dim or 1) * 3 * (1 - a / 0.5), R * 2.6)
 		puffOnce(q, "in", "grit", q.at + V(0, 2, 0), V(R, 3, R), 70)
 		return true
 	end
@@ -1011,7 +1012,7 @@ function Acts.new(X: any): any
 					A.speck(KIND[k], h0, a, k)
 				end
 			end
-			shine(p + V(0, 6, 0), C3(1, 1, 1), 1.2 * a / T, 24)
+			shine(p + V(0, 6, 0), C3(1, 1, 1), 0.7 * a / T, 24)
 		else
 			local b = a - T
 			for k = 1, 6 do
@@ -1020,12 +1021,12 @@ function Acts.new(X: any): any
 					ring(p + V(0, -2.4 + k * 0.9, 0), (q.R or 26) * E.out(c / 0.4) * (1.02 - 0.07 * k), 0.35, GLOW[KIND[k]], clamp(c / 0.5, 0, 1))
 				end
 			end
-			shine(p + V(0, 9, 0), C3(1, 1, 1), 2.6 * (1 - b / 0.5), 50)
+			shine(p + V(0, 9, 0), C3(1, 1, 1), 1 * (1 - b / 0.5), 36)
 			for i = 1, many(70) do
 				local w = i * 2.39996
 				local e = E.out3(b / 0.6)
 				local s = (1.2 + 2 * h(i, 111)) * (0.5 + e) * (1 - E.into(b / 0.7))
-				puff.add(CF(q.at + V(cos(w), 0, sin(w)) * (3 + (q.R or 26) * 0.8 * e * (0.7 + 0.3 * h(i, 112))) + V(0, 0.5 + 2.4 * h(i, 113) * e, 0)) * CFrame.Angles(i, b * 3, 0), V(s * 1.4, s * 0.8, s), F.mix(rgb(232, 235, 242), GLOW[KIND[i % 6 + 1]], 0.3), 0)
+				puff.add(CF(q.at + V(cos(w), 0, sin(w)) * (3 + (q.R or 26) * 0.8 * e * (0.7 + 0.3 * h(i, 112))) + V(0, 0.5 + 2.4 * h(i, 113) * e, 0)) * CFrame.Angles(i, b * 3, 0), V(s * 1.4, s * 0.8, s), F.mix(rgb(150, 156, 172), GLOW[KIND[i % 6 + 1]], 0.3), 0.3 + 0.5 * e)
 			end
 		end
 		return true

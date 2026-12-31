@@ -19,7 +19,7 @@ return {
 			nodes = {
 				a = { say = "His name's Victor. Because he's going to win. Don't hold him like that.", mood = "stern", replies = {
 					{ "'It's an egg.'", to = "b" },
-					{ "'He's got your nose.'", to = "b", warm = 1 },
+					{ "'He's got your eyebrows.'", to = "b", warm = 1 },
 					{ "'What's the plan?'", to = "c", warm = 1 },
 				} },
 				b = { say = "That's what the other pairs say about theirs. Look at them. Omelets, every one. Are we doing this, or not?", mood = "smirk", replies = {
@@ -50,7 +50,7 @@ return {
 		choices = {
 			{ label = "Not a mark on him", result = { agility = 2, log = "At the last corner the ladder went over your head, and you went under it like a dancer. A very small child clapped. Victor didn't have a mark on him.", trigger = "tl_egg_3" } },
 			{ label = "A very small crack", result = { agility = 1, sanity = -1, log = "It was only a small one. You put a bandage on it, the kind with stars. He looked as if he'd been in a fight, and won.", setFlags = { "tl_egg_star" }, trigger = "tl_egg_3" } },
-			{ label = "Victor the Second", result = { luck = 1, charisma = 1, log = "At seven in the morning you were in a shop, with a pen. 'What are you doing to that egg?' said the man. 'Nothing,' you said, and drew the nose on. {lsRival} knew at once. 'His ears were smaller,' they said. They didn't tell.", setFlags = { "tl_egg_second" }, trigger = "tl_egg_3" } },
+			{ label = "Victor the Second", result = { luck = 1, charisma = 1, log = "At seven in the morning you were in a shop, with a pen. 'What are you doing to that egg?' said the man. 'Nothing,' you said, and drew the eyebrows on. {lsRival} knew at once. 'His eyebrows were smaller,' they said. They didn't tell.", setFlags = { "tl_egg_second" }, trigger = "tl_egg_3" } },
 		},
 	}),
 	T.card({

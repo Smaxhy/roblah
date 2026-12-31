@@ -68,7 +68,13 @@ The one moment a player would tell a friend about. Nothing else in that Gate may
 | 4 | one winds up a blow that would flatten you, and T turns it back on all of them | `DungeonLesson` T |
 | 5 | a ride: the hall is a train, a wagon or a barge, and it leaves with you on it | `DungeonRide`, `First.RIDE` |
 
+## 5. The road from D-rank to B-rank
+
+Every ten minutes bring a new place, a new foe, and besides them a move, a choice or a person. It is built from what the
+game has: no kind of Gate twice, four lands that your own people send you to (the sky, Jeju, the steppe, Kettlehorn), a power to
+keep at levels 15, 25, 35 and 45, a beast at 20, and whoever got away, back for somebody of yours soon after C-rank.
+
 ## Checks
 
-`tests/first_hour_check` (cards to the license, the slots' Gates, the longest wait), `tests/childhood_check`,
+`tests/mid_road_check` (the road, ten minutes at a time), `tests/road_out_check` (the lands), `tests/first_hour_check` (cards to the license, the slots' Gates, the longest wait), `tests/childhood_check`,
 `tests/got_away_check`, `tests/ways_on_check`.

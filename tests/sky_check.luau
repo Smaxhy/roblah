@@ -186,8 +186,8 @@ Rig.run("sky_check", { hunters = { { "Hana", 501, 1, "fighter" }, { "Bo", 504, 2
 	run(0.5)
 	x, _, z = Land.of(t.rootPos(hana.p))
 	at = Land.at(x, z)
-	check(at and at.id == "I01" and hh.Health > hh.MaxHealth * 0.6, "a fall sets you down on the lowest island, well", at and at.id)
-	check(X.fell(hana.p, hh) and hh.Health >= hh.MaxHealth * 0.6 and hana.life.alive ~= false, "a killing blow too")
+	check(at and at.id == "I05" and hh.Health > hh.MaxHealth * 0.6, "a fall sets you down where you last stood, well", at and at.id)
+	check(X.fell(hana.p, hh) and hh.Health >= hh.MaxHealth * 0.6 and hana.life.alive ~= false, "a killing blow, on the lowest island")
 
 	print("4. the story")
 	run(0.5)
@@ -208,7 +208,11 @@ Rig.run("sky_check", { hunters = { { "Hana", 501, 1, "fighter" }, { "Bo", 504, 2
 	check(hana.life.money > money and hana.life.flags.sky_quest == 1, "it pays", hana.life.money - money)
 	check(string.find(table.concat(hana.life.stash or {}, " ") .. " " .. tostring(hana.life.gear.weapon), "w_reededge_", 1, true) ~= nil, "and she has Reed Edge")
 	q = P.quest(hana.p)
-	check(q.id == "Q02" and P.talk(hana.p, "Varo") == "said" and P.goal[hana.p].at == nil, "the next one waits for rank D")
+	check(q.id == "K1" and P.goal[hana.p].isle == "I03", "Kessa's round begins: tests/sky_early_check plays it", q.id)
+	hana.life.flags.sky_early = #Rules.EARLY
+	P.point(hana.p)
+	q = P.quest(hana.p)
+	check(q.id == "Q02" and P.talk(hana.p, "Varo") == "said" and P.goal[hana.p].name == P.newIsle(hana.p).name, "the next one waits for rank D, and the light goes to an island she does not know")
 	-- Bo: the whale
 	bo.life.flags.sky_quest = 1
 	P.goal[bo.p] = nil

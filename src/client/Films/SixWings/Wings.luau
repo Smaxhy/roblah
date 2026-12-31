@@ -399,6 +399,11 @@ function Wings.new(X: any)
 					local heat = worn.heat(k, t)
 					c = F.times(c, 0.78 + 0.26 * heat)
 					flash = max(flash, 0.32 * heat)
+					-- (a feather right before the lens turns clear: a wall behind you pushes the camera into the wings)
+					local d = (cf * V(0, len * 0.5, 0) - X.eye).Magnitude
+					if d < 8 then
+						clear += (1 - clear) * 0.92 * clamp((8 - d) / 3.5, 0, 1)
+					end
 				end
 				if flash > 0.01 then
 					c = F.mix(c, F.mix(X.GLOW[kind], C3(1, 1, 1), 0.35), 0.85 * flash)

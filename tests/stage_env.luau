@@ -96,12 +96,32 @@ end)
 local stubSignal = { Connect = function()
 	return { Disconnect = function() end, Connected = true }
 end, Wait = function() end }
-for _, ev in { "Changed", "AncestryChanged", "ChildAdded", "ChildRemoved", "DescendantAdded", "DescendantRemoving", "Destroying", "AttributeChanged" } do
+for _, ev in { "Changed", "AncestryChanged", "ChildAdded", "ChildRemoved", "DescendantRemoving", "Destroying", "AttributeChanged" } do
 	pcall(function()
 		roblox.implementProperty("Instance", ev, function()
 			return stubSignal
 		end)
 	end)
+end
+-- (who waits for new parts of a body; StageEnv.came(part) tells them of one, as Roblox does by itself)
+local waits: { [any]: { of: any, fn: (any) -> () } } = {}
+pcall(function()
+	roblox.implementProperty("Instance", "DescendantAdded", function(self)
+		return { Connect = function(_, fn: (any) -> ())
+			local key = {}
+			waits[key] = { of = self, fn = fn }
+			return { Connected = true, Disconnect = function()
+				waits[key] = nil
+			end }
+		end, Wait = function() end }
+	end)
+end)
+local function came(part: any)
+	for _, w in table.clone(waits) do
+		if part:IsDescendantOf(w.of) then
+			w.fn(part)
+		end
+	end
 end
 for _, m in { "GetPropertyChangedSignal", "GetAttributeChangedSignal" } do
 	roblox.implementMethod("Instance", m, function()
@@ -328,6 +348,7 @@ local function newEnv()
 	lighting.EnvironmentSpecularScale = 0
 	env.dm, env.workspace, env.camera, env.lighting = dm, workspace, cam, lighting
 	local touch = DEVICE == "phone" or DEVICE == "tablet"
+	env.came = came
 	env.UIS = { TouchEnabled = touch, KeyboardEnabled = not touch, MouseEnabled = not touch, GamepadEnabled = false, InputBegan = Signal(), LastInputTypeChanged = Signal() }
 	local playerGui = I.new("Folder")
 	playerGui.Name = "PlayerGui"

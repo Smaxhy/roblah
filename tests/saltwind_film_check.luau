@@ -246,8 +246,18 @@ for name, F in T.films do
 	check(people >= (if KETTLE and (F.seconds < 7 or where[name].Position.Y > 200 or name == "drum") then (if F.seconds < 7 then 2 else 3) else 4), "with people in it", people)
 	local built = parts(env.workspace) - before
 	local t, head, held, sky, hid, lens = 0, 0, 0, false, false, {}
+	-- (whoever is still being dressed when it begins: what they put on in the middle of it isn't seen either)
+	local late, lateSeen = nil :: any, nil :: any
 	while Cine.showing() and t < 10 do
+		if t > 1 and not late then
+			late = roblox.Instance.new("Part")
+			late.Name, late.Size, late.CFrame, late.Parent = "Late", V(1, 1, 1), me.root.CFrame, me.model
+			env.came(late)
+		end
 		env.step(1 / 30)
+		if late and Cine.showing() then
+			lateSeen = lateSeen or veil(late) < 0.99
+		end
 		Cine.watchdog(1 / 30)
 		t += 1 / 30
 		sky = sky or Light.sceneMood() ~= nil
@@ -274,6 +284,11 @@ for name, F in T.films do
 	check(head == 0, "the lens is never in a head", if head > 0 then head else nil)
 	check(sky, "it has a light of its own")
 	check(hid, "the real ones aren't drawn beside it")
+	if late then
+		check(not lateSeen, "nor what they put on while it runs")
+		check(veil(late) < 0.01, "and that is given back as well", veil(late))
+		late:Destroy()
+	end
 	check((me.root.CFrame.Position - body.Position).Magnitude < 0.01, "you were never moved")
 	check(given() == nil, "everything is yours again", given())
 	env.run(4)

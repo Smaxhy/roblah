@@ -775,9 +775,14 @@ function ON.go(d, ch, root)
 		local at = root.Position
 		local under = V(at.X, P.floor, at.Z)
 		P.at = at
-		RISE[look.rise](P, under, 7 + tier * 2, tier, 0)
+		if six then
+			-- (six lights come down already, client/ArchFx: one more pillar and nobody saw who stands in them)
+			helix(P, under, 6, 18, if P.low then 2 else 4, 0, 0.3)
+		else
+			RISE[look.rise](P, under, 7 + tier * 2, tier, 0)
+		end
 		-- (the black frame is yours alone, at SSS+, at most once in two seconds: client/FxPieces)
-		X.blow(P, under, if tier >= 3 then 6 else 5, { R = reach * 0.62, quiet = true, ground = look.rise ~= "stone", frame = if tier >= 3 and own then { ch } else nil })
+		X.blow(P, under, if six then 3 elseif tier >= 3 then 6 else 5, { R = reach * 0.62, quiet = true, ground = look.rise ~= "stone", frame = if tier >= 3 and own then { ch } else nil })
 		X.shockwall(P, under, reach, { t0 = 0.04, dur = 0.42 })
 		ear().burst(ch, root, who)
 		mineShake(own, 0.45 + tier * 0.12, -4 - tier)

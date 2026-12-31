@@ -24,6 +24,7 @@ local FloorMarks = {}
 local V, F = Vector3.new, CFrame.new
 local WHITE, BLACK = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
 local SAFE = Color3.fromRGB(96, 176, 255) -- art: where a ring doesn't land
+local EMBER = Color3.fromRGB(255, 196, 96) -- art: a warm warning just before it lands
 local pi, sin, cos, tan, max, min, clamp, ceil, rad = math.pi, math.sin, math.cos, math.tan, math.max, math.min, math.clamp, math.ceil, math.rad
 
 local function piece(props: any, parent: Instance): any
@@ -42,6 +43,9 @@ function FloorMarks.new(kind: string, spec: any, parent: Instance?, o: any?): an
 	o = o or {}
 	local color: Color3 = o.color or Color3.fromRGB(255, 64, 76) -- art: the warning on the floor
 	local heavy = o.heavy == true
+	-- (as it comes it gets hotter: a warm one goes to the yellow of a flame, never to white. White rings all over the
+	-- floor said nothing, and a player couldn't tell a warning from a move of their own)
+	local hotter = if color.R > color.B + 0.12 then EMBER else WHITE
 	local folder = Instance.new("Folder")
 	folder.Name = o.name or "Telegraph"
 	local dir = spec.dir or V(0, 0, -1)
@@ -61,12 +65,12 @@ function FloorMarks.new(kind: string, spec: any, parent: Instance?, o: any?): an
 		beam.Name = role
 		beam.Attachment0, beam.Attachment1 = a, b
 		beam.FaceCamera = true
-		beam.LightInfluence, beam.LightEmission, beam.Brightness = 0, if dark then 0 else 0.35, if dark then 1 else 2
+		beam.LightInfluence, beam.LightEmission, beam.Brightness = 0, if dark then 0 else 0.35, if dark then 1 else 1.25 -- (2 burned every color out to white or pale yellow)
 		beam.Segments = if not bent then 1 elseif role == "Fill" then 9 else 12
 		beam.Width0, beam.Width1 = w, w
 		-- (it turns to face you, so its lower half would be in the floor: it is drawn that much nearer to you)
 		beam.ZOffset = w * 0.65 + (if role == "Rim" then 0.32 elseif role == "Front" then 0.2 else 0)
-		beam.Color = ColorSequence.new(if dark then deep elseif role == "Safe" then SAFE else color:Lerp(WHITE, 0.1))
+		beam.Color = ColorSequence.new(if dark then deep elseif role == "Safe" then SAFE else color:Lerp(hotter, 0.1))
 		beam.Parent = anchor
 		local l = { beam = beam, a = a, b = b, role = role, base = BASE[role], t = -1, lit = false }
 		table.insert(lines, l)
@@ -98,7 +102,7 @@ function FloorMarks.new(kind: string, spec: any, parent: Instance?, o: any?): an
 		end, list
 	end
 	-- (the edge, and a dark line close along its inner side: a pale floor needs it)
-	local wide = if heavy then 0.6 else 0.42
+	local wide = if heavy then 0.48 else 0.34
 	local under = wide * 0.85
 	local step = (wide + under) / 2
 	local function edgeRod(p0: Vector3, p1: Vector3, inward: Vector3)
@@ -117,8 +121,8 @@ function FloorMarks.new(kind: string, spec: any, parent: Instance?, o: any?): an
 	local function tone(l: any, lit: boolean, white: number?, base: number?)
 		l.lit = lit
 		l.base = base or (if lit then 0.1 else BASE.Fill)
-		l.beam.LightEmission, l.beam.Brightness = if lit then 0.25 else 0, if lit then 1.8 else 1
-		l.beam.Color = ColorSequence.new(if lit then color:Lerp(WHITE, white or 0.1) else deep)
+		l.beam.LightEmission, l.beam.Brightness = if lit then 0.25 else 0, if lit then 1.2 else 1
+		l.beam.Color = ColorSequence.new(if lit then color:Lerp(hotter, white or 0.1) else deep)
 	end
 
 	local m: any = { folder = folder, anchor = anchor, kind = kind }
@@ -256,13 +260,13 @@ function FloorMarks.new(kind: string, spec: any, parent: Instance?, o: any?): an
 			light()
 		end
 	end
-	m.beat = function(k: number, white: number)
+	m.beat = function(k: number, white: number) -- (white: how hot, 0 to 1)
 		bright = clamp(k, 0, 1)
 		light()
 		if math.abs(white - hot) > 0.06 then
 			hot = white
 			-- (never quite white: on a pale floor it would be gone)
-			local c = ColorSequence.new(color:Lerp(WHITE, clamp(white, 0, 1) * 0.8))
+			local c = ColorSequence.new(color:Lerp(hotter, clamp(white, 0, 1) * 0.8))
 			for _, l in lines do
 				if l.role == "Rim" or l.role == "Front" then
 					l.beam.Color = c

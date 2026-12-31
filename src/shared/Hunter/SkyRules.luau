@@ -46,6 +46,63 @@ Rules.FOLK = {
 	} },
 }
 
+-- ── KESSA'S ROUND: what an E-rank does on the ten islands of Downnest after the first quest, until the next stair opens ──
+-- (HunterLive/SkyEarly plays it. One follows the other by itself: nobody rides back to ask what is next. ask: what she calls
+-- after you; done: what she says when it is. A fight, a ride, a hunt in the air, a big one, a race with the cold, a look at it all)
+Rules.EARLY = {
+	{
+		id = "K1", rank = 1, name = "Rope thieves",
+		ask = "Burrowbuds chew my ropes on Flax Steps. Try that blade on them.",
+		steps = { { go = "hunt", isle = "I03", need = 6, at = { { 0, 0 } }, name = "Flax Steps", line = "End six of them on Flax Steps", unit = "Ended" } },
+		done = "I heard that from here. Good arm!",
+		pay = 0.8, xp = 0.16,
+	},
+	{
+		id = "K2", rank = 1, name = "Loose flags",
+		ask = "The wind has my nine flags, out by Nine Kites. Leap through them.",
+		steps = { { go = "gather", isle = "I05", r = 13, name = "The flags", line = "Leap through the nine flags", unit = "Flags",
+			at = { { "leap", "I05", 2 }, { "leap", "I05", 4 }, { "leap", "I05", 6 }, { 48, -26, 5 }, { 66, -4, 5 }, { 30, 52, 5 }, { -34, 44, 5 }, { -58, -30, 5 }, { -20, -56, 5 } } } },
+		done = "All nine! You ride like somebody from up here.",
+		pay = 0.8, xp = 0.16,
+	},
+	{
+		id = "K3", rank = 1, name = "Old Mossback",
+		ask = "Something big sleeps on Turnback, and it ate my best rope. Wake it up.",
+		steps = { { go = "old", isle = "I08", kind = "burrowbud", scale = 2.5, hp = 24, dmg = 2.6, at = { { 0, 0 } }, name = "Old Mossback", title = "The Rope Eater", line = "Beat Old Mossback on Turnback" } },
+		done = "He'll sleep for a year now. That thing in the moss is yours.",
+		pay = 1.4, xp = 0.3, chance = 1, stars = 3,
+	},
+	{
+		id = "K4", rank = 1, name = "The bell run",
+		ask = "Now a race. Rings, from the quay to the bell on Bellgrass. The clock starts at the first one.",
+		steps = { { go = "race", isle = "I06", from = "I01", r = 14, miss = 2, gold = 27, silver = 36, most = 100, name = "The bell", line = "Ride through the rings to the bell",
+			at = { { "leap", "I06", 1 }, { "leap", "I06", 2 }, { "leap", "I06", 3 }, { "leap", "I06", 4 }, { "leap", "I06", 5 }, { "leap", "I06", 6 }, { 120, -70, 6 }, { 60, -130, 6 }, { -30, -120, 6 }, { -110, -50, 6 }, { -96, 50, 6 }, { -10, 60, 6 } } } },
+		done = "I counted. Ask me tomorrow and I'll say you were slower.",
+		pay = 0.9, xp = 0.18,
+	},
+	{
+		id = "K5", rank = 1, name = "Warm milk",
+		ask = "The yard hands wait for their milk. It's on Milkcap Bend. Don't let it get cold.",
+		steps = {
+			{ go = "fetch", isle = "I04", at = { 6, -4 }, what = "bundle", name = "The milk", line = "Get the milk on Milkcap Bend", got = "Still warm. Leeward Yard, fast!" },
+			{ go = "fetch", isle = "I10", at = { -120, 20 }, what = "bundle", carry = true, secs = 55, back = 1, late = "Cold. There is a fresh one on Milkcap Bend.", name = "Leeward Yard", line = "Bring it to Leeward Yard while it's warm" },
+		},
+		done = "They sing when it's warm. You don't want to hear it when it's cold.",
+		pay = 0.9, xp = 0.18,
+	},
+	{
+		id = "K6", rank = 1, name = "The first knot",
+		ask = "One more. The first rope of all was tied on First Post. Stand by it, and look up.",
+		steps = { { go = "show", isle = "I09", at = { { 0, -6 } }, hold = 10.5, name = "The first post", line = "Stand by the first post" } },
+		done = "Six stairs, and somebody still works at the top. Yours is the first one.",
+		pay = 1.4, xp = 0.3, shards = 3,
+	},
+}
+
+for _, q in Rules.EARLY do
+	(q :: any).early = true
+end
+
 -- ── the story, one after another ──────────────────────────────────────────────
 --[[
 	do = "fetch"  ride to a place and pick something up       "talk"  bring it (or the news) to somebody
@@ -191,7 +248,7 @@ Rules.GUARDS = {
 		near = 96, stands = 54, from = { -24, -92 }, -- (this near the middle it gets up, so far on the other side; the menu sets you down there)
 		well = 22, notches = 3, dent = 0.14, open = 5, -- (the well in the middle; each time it runs into it: that share of its Health, seconds it lies open)
 		film = "gauge", filmTime = 11.6, scene = 4.6, calm = 240, soon = 15, alone = 12,
-		how = "When it rushes, stand behind the well", rises = "Something moves between the columns", stuck = "Into the well! It lies open: strike!", unit = "Notches", empty = "The gauge reads EMPTY. Breakwater lies down.",
+		head = "THE DRY WELL", how = "When it rushes, stand behind the well", rises = "Something moves between the columns", stuck = "Into the well! It lies open: strike!", unit = "Notches", empty = "The gauge reads EMPTY. Breakwater lies down.",
 		down = "BREAKWATER LIES DOWN", after = "It has seen it for itself: the sea is gone", log = "Breakwater read its own gauge, and lay down.",
 		first = { money = 3.6, xp = 0.9, shards = 10 }, again = { money = 0.9, xp = 0.25, shards = 2 },
 	},
@@ -201,7 +258,7 @@ Rules.GUARDS = {
 		-- (firs round the middle: it flies into one that stands between you and it, and each holds its needle once)
 		posts = { { 0, -72 }, { 64, -40 }, { 40, 68 }, { -48, 60 }, { -70, -26 } }, notches = 3, dent = 0.14, open = 5.5,
 		film = "windgauge", filmTime = 12.2, scene = 4.6, calm = 240, soon = 15, alone = 12,
-		rises = "The snow stands up", stuck = "The needle is stuck! Strike!", unit = "Needles", how = "When it flies at you, stand behind a fir", empty = "The wind pin falls out. Snowquill folds its wings.",
+		rises = "The snow stands up", stuck = "The needle is stuck! Strike!", unit = "Needles", head = "THE FIRS", how = "When it flies at you, stand behind a fir", empty = "The wind pin falls out. Snowquill folds its wings.",
 		down = "SNOWQUILL FOLDS ITS WINGS", after = "The air is still, and it lets it be", log = "Snowquill gave the wind pin back.",
 		first = { money = 4.2, xp = 1, shards = 14 }, again = { money = 1, xp = 0.25, shards = 3 },
 	},
@@ -210,7 +267,7 @@ Rules.GUARDS = {
 		isle = "I60", kind = "loadbearer", rank = 6, name = "The Loadbearer", title = "The Last Order", scale = 1, told = 11, -- (it gets up only for somebody who has done so many quests)
 		near = 66, stands = 0, from = { 34, 112 }, room = 84, notches = 0,
 		film = "order", filmTime = 13.2, endFilm = "breath", endTime = 12.4, scene = 5.2, turn = 2.8, calm = 240, soon = 12, alone = 14,
-		parts = { 0.66, 0.33, 0.03 }, dent = 0.08, held = 4, keep = 900, -- (its Health stops there till the part is done; what a pin takes off it; how long a try is remembered)
+		parts = { 0.66, 0.33, 0.03 }, latch = 3, dent = 0.08, held = 4, keep = 900, -- (its Health stops there till the part is done; blows its latch takes when the chest is open; what a pin takes off it; how long a try is remembered)
 		pins = { { -30, 0 }, { 30, 0 } }, fit = 1.1,
 		pads = { { 0, -135 }, { 135, 0 }, { 0, 135 }, { -135, 0 } }, padR = 9, press = 2.2,
 		beat = 15, open = 6.5, quiet = "sk_quiet", quietT = 2.2, -- (seconds between two quiet beats; how long its chest is open after one)
@@ -220,10 +277,10 @@ Rules.GUARDS = {
 			{ "sk_quiet", "sk_eye", "sk_updraft", "sk_crown", "sk_carry", "sk_landing" },
 		},
 		words = {
-			{ how = "Fit the two pins in the floor beside it", line = "It holds up every roof at once", spent = "It will not go down like this. Fit the pins!" },
-			{ how = "Stand on the four air pads until they blow", line = "All its sails go up", spent = "The air has to go somewhere. Open the pads!" },
-			{ how = "After its quiet beat its chest is open: strike then", line = "Its chest opens. It is only a pump", spent = "Now wait for the quiet beat, and strike the latch!" },
-			pins = { "The dry pin", "The wind pin" }, fits = "The pin sits!", blows = "The pad blows!", open = "Its chest is open. Strike the latch!",
+			{ head = "TWO PINS", how = "Fit the two pins in the floor beside it", line = "It holds up every roof at once", spent = "It will not go down like this. Fit the pins!" },
+			{ head = "FOUR AIR PADS", how = "Stand on the four air pads until they blow", line = "All its sails go up", spent = "The air has to go somewhere. Open the pads!" },
+			{ head = "THE QUIET BEAT", how = "After its quiet beat its chest is open: strike then", line = "Its chest opens. It is only a pump", spent = "Now wait for the quiet beat, and strike the latch!" },
+			pins = { "The dry pin", "The wind pin" }, fits = "THE PIN SITS", blows = "THE PAD BLOWS", now = "NOW!", open = "Its chest is open. Strike the latch!",
 		},
 		rises = "It lifts its head", unit = "", how = "", stuck = "", empty = "It has heard you. It sits down.",
 		down = "THE LOADBEARER RESTS", after = "Every roof is dry. It can stop now", log = "Told the Loadbearer that it can stop.",
