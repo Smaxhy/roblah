@@ -24,7 +24,7 @@ function Play.install(X: any): any
 	local Talk = require(script.Parent:WaitForChild("NpcTalk")) :: any
 	local Rides = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Rides")) :: any
 	local BLUE = Color3.fromRGB(96, 170, 255)
-	local P: any = { goal = {}, jobs = {}, since = {}, folk = {}, nests = {}, said = {}, items = {}, asked = {}, called = {}, on10 = {} }
+	local P: any = { goal = {}, jobs = {}, since = {}, folk = {}, nests = {}, said = {}, items = {}, asked = {}, called = {}, thanks = {}, on10 = {} }
 
 	local function place(id: string, x: number, z: number, up: number?): Vector3
 		local I = Land.BY[id]
@@ -246,15 +246,14 @@ function Play.install(X: any): any
 			X.tell(p, { stamp = true, at = Kit.v3t(root.Position - V(0, 2.4, 0)) })
 		end
 		P.prize(p, { region = "low", pay = q.pay * more, xp = q.xp, shards = q.shards, chance = q.chance, stars = q.stars, title = string.upper(q.name), line = q.name, log = string.format("%s: done, in the Shattered Sky.", q.name) })
-		P.asked[p] = os.clock() + 1.2
-		task.delay(1.2, function()
-			if X.here[p] then
-				X.toast(p, "Kessa: " .. q.done)
-				P.asked[p] = os.clock() + 4.5
-			end
-		end)
+		-- (what she says about it stands before what she asks next, on one card that waits till the prize has been seen: said on
+		-- its own it was a plain word, and those are let go while the prize lies on the screen)
+		P.thanks[p] = q.done
+		P.asked[p] = os.clock() + 1.6
 		if not P.quest(p).early then
 			f.sky_round = nil
+			P.thanks[p] = nil
+			Kit.notice(L, { p }, { key = "sky:done:" .. q.id, level = "important", title = "KESSA", text = q.done, tone = "good", hold = 5 })
 			local n, all = P.stamps(p, "low")
 			if n == all then
 				P.allDone(p, "low")
@@ -745,7 +744,7 @@ function Play.install(X: any): any
 	end
 	function P.left(p: any)
 		P.goal[p], P.jobs[p], P.since[p], P.items[p] = nil, nil, nil, nil
-		P.asked[p], P.called[p], P.on10[p] = nil, nil, nil
+		P.asked[p], P.called[p], P.on10[p], P.thanks[p] = nil, nil, nil, nil
 	end
 
 	-- ── the whale says who stepped on and who got off ──
@@ -802,7 +801,8 @@ function Play.install(X: any): any
 			if q and q.early and P.asked[p] and now >= P.asked[p] and P.called[p] ~= q.id then
 				P.called[p] = q.id
 				-- (a card that waits its turn: a plain word was let go while what the last job gave still lay on the screen)
-				Kit.notice(L, { p }, { key = "sky:ask:" .. q.id, level = "important", title = "KESSA", text = q.ask, tone = "info", hold = 6 })
+				Kit.notice(L, { p }, { key = "sky:ask:" .. q.id, level = "important", title = "KESSA", text = (if P.thanks[p] then P.thanks[p] .. " " else "") .. q.ask, tone = "info", hold = if P.thanks[p] then 8 else 6 })
+				P.thanks[p] = nil
 			end
 			if s and s.go == "fetch" and s.secs and now - (P.since[p] or now) > s.secs then
 				put(p, s.back or 1)

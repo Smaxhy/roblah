@@ -122,13 +122,14 @@ Rig.run("sky_early_check", { hunters = { { "Hana", 501, 1, "fighter" } }, maxSec
 	local paid = {}
 	local function done(id: string, f: () -> ())
 		local a = P.quest(hana.p)
-		local money, xp = hana.life.money, S.sessions[hana.p].profile.Data.hunterXp
+		local money, xp, since = hana.life.money, S.sessions[hana.p].profile.Data.hunterXp, t.mark()
 		check(a and a.id == id, id .. " is what she is at", a and a.id)
 		f()
 		local b = P.quest(hana.p)
 		check(b.id ~= id, id .. " is done", b.id)
 		table.insert(paid, string.format("%s +%d", id, hana.life.money - money))
 		run(7)
+		check(said(a.done .. (if b.early then " " .. b.ask else ""), since), "her thanks" .. (if b.early then " and what is next stand" else " stands") .. " on one card that waits its turn")
 	end
 	local function fell(m: any)
 		-- (the way a last blow ends one)
