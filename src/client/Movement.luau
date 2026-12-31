@@ -32,6 +32,7 @@ local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
 
 local Theme = require(script.Parent:WaitForChild("UI"):WaitForChild("Theme"))
+local Kit = require(script.Parent:WaitForChild("UI"):WaitForChild("Kit")) :: any
 local Movement = {}
 local Forms = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Forms")) :: any
 
@@ -239,9 +240,11 @@ function Movement.start(opts: any?)
 			end,
 		})
 	end
-	pill.Activated:Connect(function()
+	local function openLadder()
 		openPanel() -- (not the press itself: it isn't a screen to open on)
-	end)
+	end
+	pill.Activated:Connect(openLadder)
+	Kit.reach(pill, 34, openLadder)
 
 	-- ── flight ──
 	local flying: any = nil
@@ -382,6 +385,7 @@ function Movement.start(opts: any?)
 		end
 	end
 	flyButton.Activated:Connect(toggleFly)
+	Kit.reach(flyButton, 40, toggleFly)
 
 	RunService.RenderStepped:Connect(function(dt)
 		local ch = player.Character

@@ -285,7 +285,8 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 			local way = if aim then T.toward(c, aim) else dir
 			c.say("fly", { at = at, dir = way, width = half, radius = ab.range + 14, time = 0.35 })
 			c.after(0.16, function()
-				local list = H.along(at - way * 2, way, ab.range + 14, half)
+				-- (they tear out of the floor on both sides of it: whoever slipped past to you is struck as well)
+				local list = H.along(at - way * 7, way, ab.range + 19, half)
 				for _, m in list do
 					c.hit(m, 0.68, at)
 					shove(m, at, 40)

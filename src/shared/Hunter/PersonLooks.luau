@@ -83,6 +83,20 @@ PersonLooks.PEOPLE = {
 	-- (thin gold frames, ink on her thumb)
 	npc_cv_ona = { look = { figure = "feminine", beard = "none", hair = "k_bun_low", hairDye = "dark_brown", face = "soft", build = "slim", skin = "honey", extra = "glasses", topColor = "cream", trim = "gold" }, piece = "acc_ink_bracelet" },
 
+	-- ══ THE SHATTERED SKY'S SIX (Games/BitLeveling/SkyStoryPeople.luau) ══════════════
+	-- (your age, quick, a yellow band and a green one)
+	npc_sy_kessa = { look = { figure = "feminine", beard = "none", hair = "k_braid", hairDye = "ginger", face = "smile", build = "slim", skin = "warm", marks = "freckles", topColor = "forest", trim = "gold", headwear = "none" }, piece = "acc_windleaf" },
+	-- (white hair and brows, a rope belt)
+	npc_sy_varo = { look = { figure = "masculine", beard = "full", hair = "k_crew", hairDye = "silver", face = "calm", build = "regular", skin = "tan", topColor = "navy", trim = "sand", headwear = "none" }, piece = "extra:lanyard" },
+	-- (broad, soot on one cheek)
+	npc_sy_tovan = { look = { figure = "masculine", beard = "boxed", hair = "k_buzz", hairDye = "jet", face = "stern", build = "heavy", skin = "umber", marks = "burn", topColor = "charcoal", trim = "orange", headwear = "none" }, piece = "acc_ember_bracelet" },
+	-- (red braids, green work clothes)
+	npc_sy_miri = { look = { figure = "feminine", beard = "none", hair = "k_braid", hairDye = "auburn", face = "soft", build = "regular", skin = "honey", topColor = "forest", trim = "cream", headwear = "none" }, piece = "acc_mender_ribbon" },
+	-- (a shaved head, a blue scarf)
+	npc_sy_nel = { look = { figure = "feminine", beard = "none", hair = "k_buzz", hairDye = "dark_brown", face = "calm", build = "slim", skin = "bronze", topColor = "sky", trim = "white", headwear = "none" }, piece = "extra:scarf" },
+	-- (ink on both cuffs)
+	npc_sy_rusk = { look = { figure = "masculine", beard = "none", hair = "k_curtain", hairDye = "ash_blonde", face = "focused", build = "slim", skin = "fair", extra = "round_glasses", topColor = "slate", trim = "cream", headwear = "none" }, piece = "acc_ink_bracelet" },
+
 	-- ══ THE GUILD QUARTER'S MASTERS (GuildList.luau) ════════════════════════════
 	["guild:skyforge:Taegyun Seok"] = { look = { hair = "k_topknot", hairDye = "dark_brown", face = "stern", build = "heavy", marks = "burn", trim = "orange" }, piece = "acc_ember_bracelet", also = { "acc_steel_torc" } },
 	["guild:ironvale:Seungwoo Baek"] = { look = { hair = 9244021842, hairDye = "dark_brown", face = "stern", extra = "earpiece", topColor = "slate", trim = "silver" }, piece = "acc_steel_torc" },

@@ -7,10 +7,10 @@
 
 local D = require(script.Parent.Parent:WaitForChild("VarietyData"))
 local lists = {}
-for _, name in { "Act_Clubs", "Act_Family", "Act_Hunter", "Act_Life", "Act_School", "Act_Work" } do
+for _, name in { "Act_Clubs", "Act_Family", "Act_Hunter", "Act_Life", "Act_School", "Act_Work", "Canon", "Technique_Awakening", "Technique_Years" } do
 	local m = script.Parent:FindFirstChild(name)
 	if m then
-		table.insert(lists, require(m :: any))
+		lists[name] = require(m :: any)
 	end
 end
 return D.retellCards(lists)

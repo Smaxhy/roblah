@@ -185,10 +185,12 @@ function OfficeSheet.open(ctx, layer: Instance, opts: any?)
 					Parent = swatches,
 				}, { Kit.round(), Kit.stroke(if col.id == chosen then C.text else C.stroke, if col.id == chosen then 3 else 1, 0) })
 				Tip.attach(sw, col.name)
-				;(sw :: TextButton).Activated:Connect(function()
+				local function pick()
 					form.color = col.id
 					draw()
-				end)
+				end
+				;(sw :: TextButton).Activated:Connect(pick)
+				Kit.reach(sw, 34, pick)
 			end
 			Kit.button({ name = "SaveSign", text = if o.named then "Save the sign" else "Hang the sign", style = "primary", size = UDim2.new(0, 170, 0, Kit.thumb()), order = 5, textSize = 14, zIndex = 4, parent = box, onClick = function()
 				if busy then
@@ -272,7 +274,7 @@ function OfficeSheet.open(ctx, layer: Instance, opts: any?)
 			line(crewCard, 1, "Nobody on the roster yet. Hire someone below.", { size = 12 })
 		end
 		for i, m in o.crew or {} do
-			actionRow(crewCard, i, "Crew_" .. tostring(m.rel), string.format("%s  <font color=\"#EDC472\">Grade %d</font>", Format.escape(m.name or ""), m.grade or 9), string.format("Your %s, %s. Wage %s a year, brings in %s.", Format.escape(tostring(m.kind or "friend")), tostring(m.age or "?"), Format.number(m.wage or 0), Format.number(m.earn or 0)), "Let go", "ghost", true, function()
+			actionRow(crewCard, i, "Crew_" .. tostring(m.rel), string.format("%s  <font color=\"" .. Kit.tone.money .. "\">Grade %d</font>", Format.escape(m.name or ""), m.grade or 9), string.format("Your %s, %s. Wage %s a year, brings in %s.", Format.escape(tostring(m.kind or "friend")), tostring(m.age or "?"), Format.number(m.wage or 0), Format.number(m.earn or 0)), "Let go", "ghost", true, function()
 				act("fire", m.rel)
 			end)
 		end

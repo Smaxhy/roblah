@@ -771,8 +771,11 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 				Kit.row({ parent = page, name = "Set_" .. tostring(s.id), order = 40 + i, title = Format.escape(s.name), sub = string.format("%d pieces. ", s.pieces or 0) .. Format.escape(s.desc or "") })
 			end
 		end
+		-- (one number for all of them is one short sentence, not the same number six times)
 		local past = {}
+		local low, high = math.huge, 0
 		for key, cap in life.caps or {} do
+			low, high = math.min(low, cap), math.max(high, cap)
 			if cap > 100 then
 				local def = ctx.info.stats and ctx.info.stats.defs and ctx.info.stats.defs[key]
 				table.insert(past, string.format("%s %d", (def and def.short) or key, cap))
@@ -780,7 +783,7 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 		end
 		if #past > 0 then
 			table.sort(past)
-			Kit.note(page, "How far each stat may go for you: " .. table.concat(past, ", ") .. ".", 60).TextSize = 13
+			Kit.note(page, if low == high then string.format("Every stat of yours can go up to %d.", high) else "How far each stat can go for you: " .. table.concat(past, ", ") .. ".", 60).TextSize = 13
 		end
 		-- three saved sets of what you carry
 		if can(ctx, "useLoadout") and life.loadouts then

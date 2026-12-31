@@ -68,11 +68,13 @@ function EstateKit.on(body: Instance, narrow: boolean?): any
 		}, { Kit.corner(8), Kit.padding(0, 14, 0, 14) })
 		Motion.attach(b, { sound = "confirm" })
 		Motion.setEnabled(b, enabled)
-		b.Activated:Connect(function()
+		local function pressed()
 			if enabled then
 				Motion.run(b, onClick)
 			end
-		end)
+		end
+		b.Activated:Connect(pressed)
+		Kit.reach(b, 36, pressed)
 		return b
 	end
 	function k.why(text: string?): any

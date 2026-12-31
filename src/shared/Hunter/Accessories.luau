@@ -362,6 +362,14 @@ for name, l in GateWear.LOOKS do
 	local where = Accessories.SPOTS[l.spot]
 	byId[id] = { id = id, name = name, class = "any", grade = "E", slot = where.slot, spot = l.spot, kind = name, color = l.color, glow = l.glow, mix = {}, desc = "", pieces = l.pieces or { name }, paint = l.paint, cap = l.cap, side = l.side, shoes = l.shoes }
 end
+-- (and what a childhood leaves you, Hunter/WearablesKid: shapes that are there already, in colors of their own)
+for _, p in (require(script.Parent:WaitForChild("WearablesKid") :: any) :: any).PIECES do
+	local l = p[6]
+	if type(l) == "table" then
+		local id = "acc_" .. string.sub(p[1], 4)
+		byId[id] = { id = id, name = p[2], class = "any", grade = "E", slot = Accessories.SPOTS[l.spot].slot, spot = l.spot, kind = l.kind, color = l.color, glow = l.glow, mix = {}, desc = p[5] }
+	end
+end
 
 -- the pack's older charms (Games/BitLeveling/Gear) have no piece of their own here: what each is worn as
 Accessories.GEAR_LOOK = {

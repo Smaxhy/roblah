@@ -219,6 +219,13 @@ function Actions.build(cat: any, env: any): any
 			{ "Glasswater Reach", { to = "reef" }, "The Shattered Sky: Salt Berth" }, { "Vesper Groves", { to = "fruit" }, "The Shattered Sky: Tassel Wharf" }, { "Breakwater", { to = "breakwater" }, "The Shattered Sky: the first guardian gets up" },
 			{ "Reef monsters", { to = "nest3" }, "The Shattered Sky: Glasswater Reach, where they live" }, { "Grove monsters", { to = "nest4" }, "The Shattered Sky: Vesper Groves, where they live" },
 			{ "Quest 4", { to = "q4" }, "The Shattered Sky: An upside-down map" }, { "Quest 5", { to = "q5" }, "The Shattered Sky: The pearl courier" }, { "Quest 6", { to = "q6" }, "The Shattered Sky: The empty sea" }, { "Quest 7", { to = "q7" }, "The Shattered Sky: Under the hanging rows" },
+			{ "Its story", { op = "skyStory", to = "card" }, "The Shattered Sky in your life: the card its story stands at" }, { "Story, last question", { op = "skyStory", to = "end" }, "The Shattered Sky in your life: what to do with the wind" },
+		} })
+		add({ id = "newShatteredHigh", g = "new", n = "The Shattered Sky, high up", s = "The two highest regions: snow and wind (rank A), and the old pump at the very top (rank S).", w = "shattered sky islands high rimewake snow ice noon works snowquill guardian boss nel rusk wind fir slips stamp air pads sleetback chimeveil oathcoil sunvice loadbearer pump last order quest new", me = true, p = { op = "shattered", to = "frost" }, shut = true, city = true, chips = {
+			{ "Rimewake", { to = "frost" }, "The Shattered Sky: Frost Landing" }, { "The Noon Works", { to = "sun" }, "The Shattered Sky: Index Wharf" }, { "Snowquill", { to = "snowquill" }, "The Shattered Sky: the second guardian gets up" },
+			{ "The Loadbearer", { to = "loadbearer" }, "The Shattered Sky: the last one lifts its head" }, { "Its second part", { to = "loadbearer2" }, "The Shattered Sky: all its sails go up" }, { "Its third part", { to = "loadbearer3" }, "The Shattered Sky: its chest opens" },
+			{ "Snow monsters", { to = "nest5" }, "The Shattered Sky: Rimewake, where they live" }, { "Noon monsters", { to = "nest6" }, "The Shattered Sky: the Noon Works, where they live" },
+			{ "Quest 8", { to = "q8" }, "The Shattered Sky: Letters in the snow" }, { "Quest 9", { to = "q9" }, "The Shattered Sky: Still air" }, { "Quest 10", { to = "q10" }, "The Shattered Sky: The missing order" }, { "Quest 11", { to = "q11" }, "The Shattered Sky: Give the air a road" }, { "Quest 12", { to = "q12" }, "The Shattered Sky: You can stop now" },
 		} })
 	end
 

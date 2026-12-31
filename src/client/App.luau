@@ -668,7 +668,7 @@ function App.start()
 			local sum = life and life.party
 			pill.Visible = sum ~= nil and life.alive == true and (life.age or 0) >= 16
 			if sum then
-				said.Text = string.format("PARTY %d/%d", sum.count or 0, sum.max or 4) .. (if (sum.hurt or 0) > 0 then string.format("  <font color=\"#FFBE5A\">%d HURT</font>", sum.hurt) else "")
+				said.Text = string.format("PARTY %d/%d", sum.count or 0, sum.max or 4) .. (if (sum.hurt or 0) > 0 then string.format("  <font color=\"" .. Kit.tone.warn .. "\">%d HURT</font>", sum.hurt) else "")
 			end
 			if PartySheet.isOpen() and life and not life.alive then
 				PartySheet.close()
@@ -794,7 +794,7 @@ function App.start()
 				local speaker = source and Players:GetPlayerByUserId(source.UserId)
 				local tag = speaker and speaker:GetAttribute("LifeSimTag")
 				if type(tag) == "string" and tag ~= "" then
-					props.PrefixText = string.format('<font color="#CFA349">[%s]</font> %s', Format.escape(tag), message.PrefixText)
+					props.PrefixText = string.format('<font color="' .. Kit.tone.gold .. '">[%s]</font> %s', Format.escape(tag), message.PrefixText)
 				end
 				return props
 			end
@@ -4044,7 +4044,7 @@ end
 		end
 		Prompt.show(modalColumn, {
 			title = "Skip to 12?",
-			text = "You go straight to Rank Day. You miss your childhood: its moments, friends and small rewards.",
+			text = "You go straight to Rank Day. Your childhood still happens, but you don't get to play it, and you miss its small rewards.",
 			buttons = {
 				{ label = "Not now", style = "ghost" },
 				{ label = "Skip to 12", style = "primary", onClick = function()

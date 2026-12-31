@@ -8,6 +8,10 @@
 	In modules of about 200 kB, like the other packs (W01, W02, ...): here only which one a piece is in.
 ]=]
 return {
+	["x_highsail.deep"] = 91,
+	["x_highsail.gold"] = 91,
+	["x_highsail.main"] = 91,
+	["x_highsail.white"] = 91,
 	["x_leafsplit.dark"] = 91,
 	["x_leafsplit.gold"] = 91,
 	["x_leafsplit.leaf"] = 91,

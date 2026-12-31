@@ -14,7 +14,7 @@ return {
 			end)
 		end },
 		{ t = 13.6, look = { at = "boss", pitch = -13, pace = 5 } },
-		{ t = 14, move = { to = "boss", stop = 14 } },
+		{ t = 14, move = { to = "boss", stop = 4 } },
 		{ t = 16, blows = 14, every = 0.4 },
 		{ t = 22, call = function(K)
 			-- (behind the well, and it rushes)

@@ -22,7 +22,7 @@ local TAU = pi * 2
 local UP = V(0, 1, 0)
 
 local Realm = {}
-local STORM = { rgb(132, 84, 42), rgb(202, 142, 74), rgb(250, 204, 122), rgb(255, 228, 164) }
+local STORM = { rgb(194, 142, 84), rgb(226, 174, 104), rgb(250, 212, 136), rgb(255, 232, 178) }
 local HOT = { rgb(255, 244, 178), rgb(255, 200, 70), rgb(255, 122, 26), rgb(222, 46, 16) }
 local PINK = { rgb(255, 140, 184), rgb(255, 186, 210), rgb(255, 224, 232) }
 local FROST = { rgb(116, 188, 236), rgb(176, 224, 250), rgb(240, 251, 255) }

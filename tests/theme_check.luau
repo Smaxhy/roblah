@@ -104,6 +104,18 @@ local function straysOf(name: string, src: string): { string }
 				end
 			end
 		end
+		-- (words inside a text: <font size="10" color="#ffc85a"> got past every rule above)
+		for v in string.gmatch(line, '<font[^>]-size=\\?"(%d+)') do
+			if not SIZES[tonumber(v) :: number] then
+				stray("text size " .. v .. " inside a text")
+			end
+		end
+		if string.find(line, '<font[^>]-color=\\?"#%x%x%x%x%x%x') then
+			stray("a color by hand inside a text (use Kit.tone)")
+		end
+		if string.find(line, '<font[^>]-face=') then
+			stray("a font by hand inside a text (use Theme.fonts)")
+		end
 		for v in string.gmatch(line, "CornerRadius%s*=%s*UDim%.new%(0,%s*(%d+)%)") do
 			if not RADII[tonumber(v) :: number] then
 				stray("corner " .. v)
@@ -157,10 +169,10 @@ for _, name in names do
 end
 
 -- it does catch one
-local caught = #straysOf("Probe", 'x.TextSize = 15\ny.BackgroundColor3 = Color3.fromRGB(10, 20, 30)\nnew("UICorner", { CornerRadius = UDim.new(0, 7) })')
-if caught ~= 3 then
+local caught = #straysOf("Probe", 'x.TextSize = 15\ny.BackgroundColor3 = Color3.fromRGB(10, 20, 30)\nnew("UICorner", { CornerRadius = UDim.new(0, 7) })\nz.Text = \'<font size="10" color="#ffc85a">\'')
+if caught ~= 5 then
 	failed += 1
-	print("  FAIL  the check itself: 3 strays planted, " .. caught .. " found")
+	print("  FAIL  the check itself: 5 strays planted, " .. caught .. " found")
 end
 print(string.format("%d files read", screens))
 if failed > 0 then

@@ -1136,7 +1136,12 @@ local function canonYear(sim: any, life: any, report: any, cfg: any)
 						and (c.country == nil or c.country == d.country)
 					if inPlace and life.alive and life.age >= (c.minAge or cfg.minCardAge or 13) then
 						life.flags["hw_on_" .. c.firsthand] = true
-						table.insert(life.queue, c.firsthand)
+						local variety = sim.pack.variety
+						table.insert(life.queue, if variety and variety.retell then variety.retell(sim, life, c.firsthand) else c.firsthand)
+					elseif inPlace and life.alive and c.young then
+						-- (somebody too small for the card: it goes by as one line, and the world is the same afterwards)
+						life.flags[c.young.flag] = true
+						sim:push(life, report, { kind = "log", text = c.young.text })
 					end
 				end
 			end

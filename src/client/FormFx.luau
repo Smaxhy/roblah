@@ -95,8 +95,15 @@ local CLASS: { [string]: any } = {
 	ranger = { hue = rgb(104, 206, 146), accent = rgb(238, 255, 220), move = "flap", pose = "prowl", rise = "wind", voice = "wind.big" },
 	healer = { hue = rgb(255, 206, 112), accent = rgb(255, 250, 230), move = "wheel", pose = "glide", rise = "light", voice = "holy.choir" },
 }
+-- (six wings are none of the crowns' colors: what bursts and glows round an Arch Monarch is pale morning light, so that
+-- the six can be told apart. The armor stays their own)
+local SIX: any = { hue = rgb(236, 222, 190), accent = rgb(255, 252, 242), move = "whole", pose = "glide", rise = "light", voice = "holy.choir" }
 FormFx.LOOK, FormFx.CLASS = LOOK, CLASS
-local function lookOf(reign: any, class: any): any
+FormFx.SIX = SIX
+local function lookOf(reign: any, class: any, tier: any?): any
+	if tier == 4 then
+		return SIX
+	end
 	return LOOK[tostring(reign or "")] or CLASS[tostring(class or "")] or CLASS.fighter
 end
 local function classOf(ch: Model): string?
@@ -523,16 +530,19 @@ local function open(ch: Model, tier: number)
 	local small = low and not own
 	local reign = if tier >= 1 then ch:GetAttribute("Reign") else nil
 	local class = classOf(ch)
-	local look = lookOf(reign, class)
+	local six = ch:GetAttribute("UpForm") == 4
+	local look = lookOf(reign, class, if six then 4 else nil)
 	local worn: Instance? = nil
 	local folder = Instance.new("Folder")
 	folder.Name = "FormLook"
 	-- (their armor: closed round them already if this is the end of its coming)
 	local id = parts() and Suit.idFor(reign, class)
-	local suit = id and Suit.on(ch, id, { rank = rankOf(tier, small), low = small }) or nil
+	local suit = id and Suit.on(ch, id, { rank = rankOf(tier, small), low = small, plain = six }) or nil
 	if suit then
 		worn = folder
 		Suit.open(ch)
+	elseif six then
+		worn = folder -- (no pack: the wings alone)
 	elseif reign and ReignFx.form(ch, tier, true) then
 		worn = ch:FindFirstChild("ReignFormLook")
 	end
@@ -546,7 +556,7 @@ local function open(ch: Model, tier: number)
 		end
 		worn = folder
 	end
-	if parts() then
+	if parts() and not six then -- (a crown's fire round the whole body would hide the wings)
 		Aura.on(ch, look, tier, { mine = own, low = low })
 	end
 	thin(worn :: Instance, if own then (if low then MOST.ownLow else MOST.own) else (if low then MOST.otherLow else MOST.other))
@@ -723,7 +733,7 @@ function ON.go(d, ch, root)
 	if six then
 		arch().put(ch, burst)
 	end
-	local look = lookOf(if tier >= 1 then d.id2 else nil, d.class)
+	local look = lookOf(if tier >= 1 then d.id2 else nil, d.class, d.tier)
 	local own = mine(ch)
 	local who = { reign = if tier >= 1 then d.id2 else nil, class = d.class, tier = if six then 4 else tier, own = own, burst = burst, look = look }
 	local s = { at = clockNow(), burst = burst, how = "go", tier = tier }
@@ -744,7 +754,7 @@ function ON.go(d, ch, root)
 	local id = parts() and Suit.idFor(if tier >= 1 then d.id2 else nil, d.class)
 	local low = G.low() and not own
 	local n = 0
-	local suit = id and Suit.on(ch, id, { rank = rankOf(tier, low), low = low, arrive = math.max(0.12, burst - 0.03), landed = function(_joint: string, limb: any)
+	local suit = id and Suit.on(ch, id, { rank = rankOf(tier, low), low = low, plain = six, arrive = math.max(0.12, burst - 0.03), landed = function(_joint: string, limb: any)
 		if scenes[ch] ~= s or not limb then
 			return
 		end
@@ -773,7 +783,7 @@ function ON.go(d, ch, root)
 		mineShake(own, 0.45 + tier * 0.12, -4 - tier)
 		if ch:GetAttribute("UpForm") then
 			open(ch, tier)
-			if parts() then
+			if parts() and not six then
 				Aura.surge(ch, 3.4, 0.7)
 			end
 			if own then
@@ -867,7 +877,7 @@ function ON.woke(d, ch, root)
 		end)
 		fightLine({ title = "YOUR FORM WAKES", sub = if UserInputService.TouchEnabled then "Tap READY to take it" else "Press " .. key .. " to take it", hold = 2.6, rank = 2 })
 	end
-	local look = lookOf(if tier >= 1 then d.id2 else nil, d.class)
+	local look = lookOf(if tier >= 1 then d.id2 else nil, d.class, d.tier)
 	local P = lookFor(ch, root, look, 4, true)
 	X.gather(P, function(): Vector3
 		return root.Position
@@ -888,7 +898,7 @@ end
 
 function ON.finish(d, ch, root)
 	local tier, time = math.clamp(tonumber(d.tier) or 0, 0, 3), tonumber(d.time) or 0.45
-	local look = lookOf(if tier >= 1 then d.id2 else nil, d.class)
+	local look = lookOf(if tier >= 1 then d.id2 else nil, d.class, d.tier)
 	local s = { at = clockNow(), burst = time, how = "finish", tier = tier }
 	scenes[ch] = s
 	local P = lookFor(ch, root, look, 6, true)
@@ -920,7 +930,7 @@ ON["end"] = function(d, ch, root)
 	-- (its time ran out: it goes quietly. Spent in one blow, the blow was its end)
 	if d.why == "over" then
 		local b = bodies[ch]
-		local P = lookFor(ch, root, b and b.look or lookOf(d.id2, d.class), 3, false)
+		local P = lookFor(ch, root, b and b.look or lookOf(d.id2, d.class, d.tier), 3, false)
 		X.ring(P, V(root.Position.X, P.floor, root.Position.Z), 6)
 		ear().over(ch, root, { reign = if (tonumber(d.tier) or 0) >= 1 then d.id2 else nil, class = d.class, tier = tonumber(d.tier) or b and b.tier or 0, own = mine(ch) })
 	end
@@ -1036,7 +1046,7 @@ function ON.rule(d, ch, root)
 		if G.low() and not own and d.what ~= "wave" and d.what ~= "shield" then
 			return
 		end
-		f(lookFor(ch, root, lookOf(if (d.tier or 0) >= 1 then d.id2 else nil, d.class), 3, false), d, ch, root, own)
+		f(lookFor(ch, root, lookOf(if (d.tier or 0) >= 1 then d.id2 else nil, d.class, d.tier), 3, false), d, ch, root, own)
 	end
 end
 function FormFx.on(d: any): boolean
@@ -1056,17 +1066,17 @@ end
 
 -- its colour on this body (the slot's fill: client/UI/FormSlot)
 function FormFx.colorOf(ch: Model, tier: number?): Color3
-	return lookOf(if (tier or 0) >= 1 then ch:GetAttribute("Reign") else nil, classOf(ch)).hue
+	return lookOf(if (tier or 0) >= 1 then ch:GetAttribute("Reign") else nil, classOf(ch), tier).hue
 end
 -- yours is full: one sound, and one ring of its light at your feet
 function FormFx.ready(ch: Model)
 	load()
 	local root = rootOf(ch)
 	if root then
-		local P = lookFor(ch, root, lookOf(ch:GetAttribute("Reign"), classOf(ch)), 3, false)
+		local P = lookFor(ch, root, lookOf(ch:GetAttribute("Reign"), classOf(ch), ch:GetAttribute("FormTier")), 3, false)
 		X.ring(P, V(root.Position.X, P.floor, root.Position.Z), 7)
 		X.core(P, root.Position, 3, { soft = true })
-		ear().ready(root, { reign = ch:GetAttribute("Reign"), class = classOf(ch), tier = tonumber(ch:GetAttribute("FormTier")) or 1, own = mine(ch), look = lookOf(ch:GetAttribute("Reign"), classOf(ch)) })
+		ear().ready(root, { reign = ch:GetAttribute("Reign"), class = classOf(ch), tier = tonumber(ch:GetAttribute("FormTier")) or 1, own = mine(ch), look = lookOf(ch:GetAttribute("Reign"), classOf(ch), ch:GetAttribute("FormTier")) })
 		if parts() then
 			Suit.expect(ch) -- (its armor's meshes, before it is asked for)
 		end

@@ -71,6 +71,7 @@ local SAY = {
 		{ { kid = { "siren", 1, "rival" } }, "'I had it under control,' says {who}. You say what. 'My foot,' says {who}. 'In the boards. When we were small.' It's the nearest {who} has ever come to thank you." },
 		{ { kid = { "race", 1 } }, "'You were winning,' says {who}. 'That night. You were winning and you stopped.' {who} is still angry about it. 'Who DOES that?'" },
 		{ { kid = { "race", 2 } }, "'I let you have that bell,' says {who}. You both know. There's a small bell on {who}'s bag. It wasn't there last year." },
+		{ { kid = { "race", 3, v = 2 } }, "'Nobody rang it,' says {who}. 'We both say so.' {who} looks round, to see that nobody's listening. 'It's still up there. NOBODY has rung it.'" },
 		{ { kid = { "race", 3 } }, "'Who rang the bell?' says {who}. You say it. {who} has you say it again, for a friend." },
 		{ { enemy = true }, "'You're in my way,' says {who}. It's a very wide street. {who} walks round you all the same, slowly, so you can see it's on purpose." },
 		{ { enemy = true }, "{who} looks at your weapon, then at your shoes, then at nothing. 'Still here, then,' says {who}. From {who} that's nearly a hello." },

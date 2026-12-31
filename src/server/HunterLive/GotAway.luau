@@ -31,6 +31,8 @@ GotAway.TUNE = {
 	level = { Easy = { hp = 0.72, dmg = 0.7 }, Medium = { hp = 1, dmg = 1 }, Hard = { hp = 1.25, dmg = 1.25 }, Extreme = { hp = 1.5, dmg = 1.45 } },
 	calm = 1.4, -- (after the boss's fall, before anything comes)
 	hush = 1.7, -- (its first words, before you see it)
+	told = 3.4, -- (somebody it left has said their line; then you see what they are looking at)
+	watch = 3.9, -- (that film)
 	near = 15, -- studs: how close it stands between two moves
 	air = 0.85, -- seconds in the air, at most
 	run = 88, -- studs a second, at most
@@ -412,6 +414,10 @@ function GotAway.install(H: any): any
 		elseif st == "d" or st == "c" then
 			local list: { any } = { { m = w.d[1] }, { m = w.guard }, { m = w.d[2] }, { m = w.dodge } }
 			answer(list, 2)
+			if st == "d" and ga.keep.aid then
+				-- (whoever you helped up told you how it comes: you hear it again, and its first one is slower for you)
+				list[1].see, list[1].by, list[1].lesson = w.see.tip, w.see.left[1], "aid"
+			end
 			if st == "c" then
 				table.insert(list, 4, { m = w.den[1][1] })
 			end
@@ -581,7 +587,7 @@ function GotAway.install(H: any): any
 			keep.met = 1
 			title, sub = "It took " .. GA.thing(keep), "Now it has your mark. And you have its."
 		elseif ga.stage == "d" then
-			keep.met, keep.sign = 2, nil
+			keep.met, keep.sign, keep.aid = 2, nil, nil
 			title, sub = if why == "felled" then "It left you standing" else "It ran", if why == "felled" then "It could have. It wants you to come." else "Half its Health, and it was gone."
 			if why == "felled" then
 				keep.kept = math.min(9, (keep.kept or 0) + 1) -- (what this hall would have paid: it is in the heap at its den)
@@ -720,14 +726,157 @@ function GotAway.install(H: any): any
 		local base = CFrame.lookAt(Vector3.new(at.X, room.layout.floorY, at.Z), Vector3.new(face.X, room.layout.floorY, face.Z + 0.01))
 		local model = Signs.build(row, base)
 		model.Parent = inst.layout.model or workspace
-		inst.gaSign = { model = model, at = base.Position, player = player, life = life, row = row, keep = keep, room = room, n = 0 }
+		-- (whoever it left can be helped up: then they say how it fights, and that is worth something when it comes)
+		pcall(function()
+			local spot = Instance.new("Part")
+			spot.Name, spot.Size, spot.Transparency = "Say", Vector3.new(1, 1, 1), 1
+			spot.Anchored, spot.CanCollide, spot.CanQuery, spot.CanTouch = true, false, false, false
+			spot.CFrame = base * CFrame.new(-2.2, 2, -1.4)
+			local prompt = Instance.new("ProximityPrompt")
+			prompt.ActionText, prompt.ObjectText = "Help up", row.see.left[1]
+			prompt.HoldDuration, prompt.MaxActivationDistance, prompt.RequiresLineOfSight = 0.4, 11, false
+			prompt.Parent = spot
+			spot.Parent = model
+			prompt.Triggered:Connect(function(who: Player)
+				G.help(inst, who)
+			end)
+		end)
+		inst.gaSign = { model = model, base = base, at = base.Position, player = player, life = life, row = row, keep = keep, room = room, n = 0 }
 		-- (it counts from the moment it is there: whoever walks past it has had it all the same)
 		keep.sign = true
 		GA.rest(keep, gatesOf(life))
 		L.event:FireClient(player, { fx = "story", who = "", line = "The mark on your hand goes cold. Something of its own is in this hall.", tone = "info" })
 	end
+	-- somebody helped them up
+	function G.help(inst: any, _who: any)
+		local s = inst.gaSign
+		if not s or s.helped then
+			return
+		end
+		s.helped, s.keep.aid = true, true
+		local say_ = s.model:FindFirstChild("Say")
+		if say_ then
+			say_:Destroy()
+		end
+		pcall(Signs.person, s.model, s.row, s.base * CFrame.new(-2.2, 0, -1.2), true)
+		if s.n < 3 then
+			s.n, s.next = 2, 0
+		else
+			s.tipAt = math.max(os.clock() + 0.2, (s.goneAt or s.watchAt or 0) + 0.5)
+		end
+	end
+	-- AND IT IS STILL THERE: in the door you came in by, in the dark, looking at you. A look, and it goes. It hits
+	-- nobody and nothing hits it
+	local function watch(inst: any, s: any): boolean
+		local room, lay = s.room, s.room.layout
+		local near: { any } = {}
+		local you: Vector3? = nil
+		for _, p in H.standing(inst) do
+			local r = rootOf(p)
+			if r and flat(r.Position - s.at).Magnitude < 45 then
+				table.insert(near, p)
+				you = you or r.Position
+			end
+		end
+		if not you or inst.done or inst.ga or inst.boss or inst.rooms[inst.at] ~= room then
+			return false
+		end
+		-- (over your shoulder as you look at the stone: the door you came in by, or a good way toward it)
+		local best, score = nil, -math.huge
+		local c, size = lay.center, lay.size
+		local door = lay.near or lay.center
+		-- (nothing big between the two of you)
+		local rule = RaycastParams.new()
+		rule.FilterType = Enum.RaycastFilterType.Exclude
+		local out: { any } = { s.model, Npcs.folder }
+		for _, p in near do
+			table.insert(out, p.Character)
+		end
+		rule.FilterDescendantsInstances = out
+		local function free(p: Vector3): boolean
+			local from = you :: Vector3
+			local ok, hit = pcall(function()
+				return workspace:Raycast(from, p + Vector3.new(0, 7, 0) - from, rule)
+			end)
+			return not ok or hit == nil
+		end
+		for k = 0, 11 do
+			local way = turned(Vector3.new(0, 0, 1), k * 30)
+			for _, far in { 34, 26 } do
+				local p = Vector3.new((you :: Vector3).X, lay.floorY, (you :: Vector3).Z) + way * far
+				if math.abs(p.X - c.X) < size.X / 2 - 7 and math.abs(p.Z - c.Z) < size.Y / 2 - 7 then
+					local v = far * 0.4 - flat(p - door).Magnitude * 0.5 + (if free(p) then 30 else 0)
+					if v > score then
+						best, score = p, v
+					end
+				end
+			end
+		end
+		if not best then
+			return false
+		end
+		local m = body(inst, room, s.row, "d", best)
+		if not m then
+			return false
+		end
+		local i = table.find(room.monsters, m)
+		if i then
+			table.remove(room.monsters, i)
+		end
+		room.total = math.max(0, (room.total or 1) - 1)
+		m.guard = function(): (number, boolean?)
+			return 0, true
+		end
+		m.inertUntil = math.huge
+		s.seen = m
+		pcall(function()
+			local r = m.model.PrimaryPart
+			m.model:PivotTo(CFrame.lookAt(Vector3.new(best.X, r.Position.Y, best.Z), Vector3.new((you :: Vector3).X, r.Position.Y, (you :: Vector3).Z)))
+			r.Anchored = true
+		end)
+		local data: any = {
+			fx = "cine", kind = "bossIntro", boss = s.row.kind, theme = inst.theme, staging = "ga_watch", seen = false, at = H.v3t(best), look = H.v3t(you :: Vector3), body = m.model,
+			title = s.row.name, sub = s.row.see.watch, kicker = "IT NEVER LEFT", rank = inst.rank, monster = s.row.kind, scale = s.row.size[GA.STAGE.d], hold = T.watch, ga = s.row.id, plain = true,
+			encounter = game:GetService("HttpService"):GenerateGUID(false),
+		}
+		pcall(function()
+			local frame, big = m.model:GetBoundingBox()
+			data.center, data.extent = H.v3t(frame.Position), H.v3t(big)
+		end)
+		for _, p in near do
+			L.event:FireClient(p, data)
+		end
+		-- (by its own clock: the Gate may be over before that)
+		task.delay(T.watch, function()
+			local r = m.model and m.model.PrimaryPart
+			if r then
+				H.fxTo(inst, "gaGone", { at = H.v3t(r.Position) })
+			end
+			pcall(Npcs.removeMonster, m)
+			s.seen = nil
+		end)
+		return true
+	end
 	local function readSign(inst: any, now: number)
 		local s = inst.gaSign
+		if s.n >= 3 then
+			if s.watchAt and now >= s.watchAt then
+				s.watchAt = nil
+				local ok, came = pcall(watch, inst, s)
+				if not ok then
+					warn("[GotAway] it looks at you: " .. tostring(came))
+				end
+				s.goneAt = now + (if ok and came then T.watch + 0.1 else 0)
+				s.tipAt = if s.helped then s.goneAt + 0.6 else nil
+				s.till = s.goneAt + 30
+			elseif s.tipAt and now >= s.tipAt then
+				s.tipAt, s.till = nil, now
+				say(inst, s.row.see.left[1], s.row.see.tip, "party")
+			elseif s.till and now >= s.till and not s.seen then
+				inst.gaSign = nil
+			end
+			return
+		end
 		if now < (s.next or 0) then
 			return
 		end
@@ -739,7 +888,7 @@ function GotAway.install(H: any): any
 				local line = if s.n == 1 then s.row.see.sign elseif s.n == 2 then s.row.see.flag else s.row.see.left[2]
 				say(inst, if s.n >= 3 then s.row.see.left[1] else "", GA.fill(line, s.keep), "info")
 				if s.n >= 3 then
-					inst.gaSign = nil
+					s.watchAt = now + T.told
 				end
 				return
 			end
@@ -829,7 +978,11 @@ function GotAway.install(H: any): any
 			ga.slow = if it.lesson and ga.i <= #ga.list then 1.2 else nil
 			if it.see and not it.told then
 				it.told = true
-				speak(ga, it.see, it.tone or "danger")
+				if it.by then
+					say(inst, it.by .. " told you", it.see, "party")
+				else
+					speak(ga, it.see, it.tone or "danger")
+				end
 			end
 			local secs = perform(ga, it.m)
 			ga.nextAt = now + secs + tune.rest * (if ga.phase == 3 then 0.8 else 1)
@@ -899,7 +1052,10 @@ function GotAway.install(H: any): any
 	end
 	function G.line(inst: any): (string?, number?)
 		local ga = inst.ga
-		if not ga then
+		local s = inst.gaSign
+		if s and not ga and s.n < 3 and inst.rooms[inst.at] == s.room then
+			return "Look at what it left in this hall", nil
+		elseif not ga then
 			return G.chaseLine(inst), nil
 		elseif ga.step == "hush" then
 			return nil, nil
