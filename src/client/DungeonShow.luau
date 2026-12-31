@@ -84,12 +84,23 @@ local function folder(H: any, name: string): Model
 end
 local function fade(p: Instance, secs: number, props: any?)
 	TweenService:Create(p, TweenInfo.new(secs), props or { Transparency = 1 }):Play()
+	-- (what it wears goes with it)
+	for _, c in if props == nil then p:GetChildren() else {} do
+		if c:IsA("BasePart") and c:GetAttribute("WorldPiece") then
+			TweenService:Create(c, TweenInfo.new(secs), { Transparency = 1 }):Play()
+		end
+	end
 end
--- the kit's mesh over a part, if it is here (what a dungeon's own rocks and barrels look like)
+-- the kit's mesh over a part, if it is here (what a dungeon's own rocks and barrels look like). It is hung on the
+-- part, never set down beside it: what falls, swings or rushes past takes its looks along (laid on an anchored part
+-- they stayed where they were made: every tree and heap of gold of a ride stood in one pile, in the middle of its deck)
 local function dress(p: BasePart, role: string)
 	if WorldKit then
 		p:SetAttribute("WorldRole", role)
+		local held = p.Anchored
+		p.Anchored = false
 		pcall(WorldKit.dressOne, p)
+		p.Anchored = held
 	end
 end
 -- one thing that goes on for a while: step(t, dt) each frame until it says it's over

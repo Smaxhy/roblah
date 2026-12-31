@@ -215,6 +215,13 @@ local function bot(o: any): (any, number, number) -> ()
 			end
 			K.red = red
 			K.leap(room, r, t)
+			-- (the hall made for T: as its red fills)
+			local blow = room.turn and room.turn.slot == "T" and room.turn.blow
+			if blow and not blow.met and K.h.now() > blow.at - 0.8 then
+				blow.met = true
+				log(K, "the big swing comes down: presses T")
+				K.press("T")
+			end
 			if foe.far > reach then
 				K.act.move({ move = { to = foe.at, stop = reach - 1.5 } })
 			else

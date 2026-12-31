@@ -1129,6 +1129,43 @@ local function body()
 		check(hud.spoken == nil, "and what was said about the fight goes with it")
 		sg:Destroy()
 	end
+	do
+		-- what a hall's own things wear goes where they go. (It was laid where they were made: every tree and heap of
+		-- gold beside a ride stood in one pile on its deck, and a great bell swung unseen under one that hung still)
+		local WK = h.require(h.sharedRoot.Hunter.WorldKit)
+		local T = h.require(h.clientRoot.DungeonShow).tools
+		local had = WK.ready()
+		local on = {}
+		if not had then
+			WK.useSolids({ layProp = function(_: any, o: any)
+				table.insert(on, o.weldTo or false)
+				return 1
+			end }, setmetatable({}, { __index = function()
+				return {}
+			end }))
+		end
+		local f = T.folder(nil, "dressed")
+		for _, role in { "tree_dead", "hoard_pile", "bell_great", "rock_mass" } do
+			table.clear(on)
+			local p = T.part(f, "Thing", V3(9, 24, 9), R.CFrame.new(0, 40, 0), R.Color3.fromRGB(90, 70, 50), R.Enum.Material.Wood)
+			T.dress(p, role)
+			local loose = 0
+			for _, c in p:GetChildren() do
+				if c:IsA("BasePart") then
+					local w = c:FindFirstChildOfClass("WeldConstraint")
+					table.insert(on, w and not c.Anchored and w.Part0 or false)
+				end
+			end
+			for _, to in on do
+				loose += if to == p then 0 else 1
+			end
+			check(#on > 0 and loose == 0 and p.Anchored, "what a moving thing wears hangs on it: " .. role, #on .. " meshes, " .. loose .. " loose, anchored " .. tostring(p.Anchored))
+		end
+		f:Destroy()
+		if not had then
+			WK.useSolids(nil, nil)
+		end
+	end
 end
 
 Harness.run(body, h, nil, 400)
