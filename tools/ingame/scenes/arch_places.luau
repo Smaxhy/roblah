@@ -28,7 +28,21 @@ local function goNear(K: any, far: number, boss: boolean?)
 		print("  nobody to go to")
 		return
 	end
-	local from = best + V3.new(0, 0, far)
+	-- (from the side with the most room behind them: the camera stands there)
+	local way, most = V3.new(0, 0, 1), -1
+	for i = 0, 15 do
+		local a = i / 16 * math.pi * 2
+		local d = V3.new(math.sin(a), 0, math.cos(a))
+		local free = 0
+		for _, y in { 5, 9, 14 } do
+			local wall = K.h.Loader.globals.TestRaycast(best + V3.new(0, y, 0), d * (far + 34), nil)
+			free += if wall then (wall.Position - best).Magnitude else far + 34
+		end
+		if free > most + 0.5 then
+			way, most = d, free
+		end
+	end
+	local from = best + way * far
 	local hit = K.h.Loader.globals.TestRaycast(from + V3.new(0, 40, 0), V3.new(0, -90, 0), nil)
 	local at = if hit then hit.Position + V3.new(0, 3, 0) else from
 	K.me.Character:PivotTo(CF.new(at) * CF.Angles(0, math.atan2(at.X - best.X, at.Z - best.Z), 0))
@@ -57,7 +71,7 @@ local function show(to: string, stop: number, sky: boolean?): { any }
 end
 O.arch_hall = {
 	seconds = 13, seed = 31, warm = 2, hunter = WHO,
-	place = { gate = { rank = 6, dungeon = "warcamp", layout = "linear" }, room = 2, ordinary = true, moments = false },
+	place = { gate = { rank = 6, dungeon = "lair", layout = "linear", goal = "clear" }, room = 2, moments = false },
 	camera = { zoom = 19, pitch = -13 },
 	timeline = show("foe", 6),
 }

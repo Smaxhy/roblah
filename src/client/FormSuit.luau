@@ -440,6 +440,7 @@ local function fadeOf(s: Suit): (number, number)
 	return fade, if ok and unseen then unseen else 0
 end
 
+local NEAR = 7 -- (studs from the camera to their middle: from here on in it fades, nearly gone at 4.5)
 function FormSuit.step(dt: number)
 	local cam = Workspace.CurrentCamera
 	local eye = if cam then cam.CFrame.Position else nil
@@ -497,6 +498,8 @@ function FormSuit.step(dt: number)
 			end
 		end
 		local fade, unseen = fadeOf(s)
+		-- (a wall behind the camera pushes it up against them: spikes and shoulders thin out before they fill the screen)
+		unseen = math.max(unseen, math.floor(math.clamp((NEAR - d) / 2.5, 0, 1) * 0.9 * 8 + 0.5) / 8)
 		if unseen ~= (s.unseen or 0) then
 			-- (a scene shows a double in their place: neither of them wears it twice)
 			s.unseen = unseen

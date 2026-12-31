@@ -144,8 +144,15 @@ function Core.new(kit: any, o: any): any
 		return clamp((off - want * 0.35) / (want * 0.65), 0, 1)
 	end
 	function X.keep(cf: CFrame, half: Vector3, mid: Vector3): number
-		if not eye or max(half.X, half.Y, half.Z) < 0.9 then
+		if not eye then
 			return 1
+		end
+		local big = max(half.X, half.Y, half.Z)
+		if big < 0.9 then
+			-- (a petal right before the lens is a pink wall)
+			local d = cf * mid - eye
+			local d2 = d:Dot(d)
+			return if d2 > 81 then 1 else clamp((d2 ^ 0.5 - 3.5 - big) / 3.5, 0, 1)
 		end
 		local k = if look then past1(cf, half, mid, look, 2.4, 4.2) else 1
 		-- (and nothing that stands as high as the camera comes right up against it: half the screen was one gray wall)
