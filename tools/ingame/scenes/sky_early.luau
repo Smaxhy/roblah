@@ -17,7 +17,7 @@ local function goal(K)
 	return g and g.at
 end
 return {
-	seconds = 34, warm = 10, seed = 95, far = 9000,
+	seconds = 27, warm = 10, seed = 95, far = 9000,
 	hunter = { first = "Rowan", class = "fighter", gender = "m", age = 13, rank = 1 },
 	place = { setup = function(K)
 		K.h.admin({ op = "shattered", to = "low" })
@@ -27,34 +27,34 @@ return {
 		{ t = -5, call = at(1, function(K, X)
 			local data = X.S.sessions[K.me].profile.Data
 			data.hlProg = data.hlProg or {}
-			data.hlProg.xp = require(K.h.sharedRoot.Hunter.Progression).totalFor(5)
+			data.hlProg.xp = K.h.require(K.h.sharedRoot.Hunter.Progression).totalFor(5)
 			local I = X.land.BY.I03
 			X.put(K.me, "I03", 60, 20, X.land.world(I.x, I.y, I.z))
 		end) },
 		{ t = -1, look = { at = "foes", pitch = -14, pace = 9 } },
 		{ t = 0, move = { to = "foe", stop = 4 } },
-		{ t = 2, blows = 14, every = 0.4 },
-		{ t = 4.5, move = { to = "foe", stop = 4 } },
-		{ t = 9, call = at(2, function(K, X)
-			local R = X.land.way("I01", "I05")
-			local s, n = R.stones[1].p, R.stones[2].p
-			local a, b = X.land.ORIGIN + s, X.land.ORIGIN + n
-			K.me.Character:PivotTo(CFrame.lookAt(a + Vector3.new(0, 5, 0), Vector3.new(b.X, a.Y + 5, b.Z)))
+		{ t = 2, blows = 10, every = 0.4 },
+		{ t = 4.2, move = { to = "foe", stop = 4 } },
+		{ t = 7, call = at(2, function(K, X)
+			local V3, CF = K.h.roblox.Vector3, K.h.roblox.CFrame
+			local list = X.land.steps((X.land.way("I01", "I05")))
+			local a, b = X.land.ORIGIN + list[2], X.land.ORIGIN + list[3]
+			K.me.Character:PivotTo(CF.lookAt(a + V3.new(0, 5, 0), V3.new(b.X, a.Y + 5, b.Z)))
 		end) },
-		{ t = 9.6, press = "V" },
-		{ t = 9.8, look = { at = goal, pitch = -8, pace = 9 } },
-		{ t = 12, hold = "Space" },
-		{ t = 12.4, move = { ahead = 1, side = 0 } },
-		{ t = 19, letgo = "Space" },
-		{ t = 19.2, stop = true },
-		{ t = 20, call = at(3, function(K, X)
+		{ t = 7.4, press = "V" },
+		{ t = 7.6, look = { at = goal, pitch = -8, pace = 9 } },
+		{ t = 9.6, hold = "Space" },
+		{ t = 9.8, move = { ahead = 1, side = 0 } },
+		{ t = 15.6, letgo = "Space" },
+		{ t = 15.8, stop = true },
+		{ t = 16.4, call = at(3, function(K, X)
 			local I = X.land.BY.I08
 			X.put(K.me, "I08", 50, 10, X.land.world(I.x, I.y, I.z))
 		end) },
-		{ t = 23.4, look = { at = "foes", pitch = -12, pace = 6 } },
-		{ t = 25, move = { to = "foe", stop = 4 } },
-		{ t = 26, blows = 20, every = 0.4 },
-		{ t = 29, press = "Q" },
+		{ t = 18.6, look = { at = "foes", pitch = -10, pace = 6 } },
+		{ t = 20, move = { to = "foe", stop = 4 } },
+		{ t = 21, blows = 14, every = 0.4 },
+		{ t = 24, press = "Q" },
 	},
 	music = false,
 }
