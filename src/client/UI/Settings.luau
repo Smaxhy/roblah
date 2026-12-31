@@ -301,7 +301,7 @@ function Settings.openControls(ctx, layer: Instance, opts: any?)
 
 	if hasKeyboard() then
 		Kit.text({
-			Text = "Click a key, then press the new one. Esc cancels. Attack is left click, a heavy attack is right click. Move with W A S D and jump with Space.",
+			Text = "Click a key here, then press the new one. Esc cancels. Always the same: left click attacks, right click is the heavy attack.",
 			FontFace = F.ui, TextSize = 12, TextColor3 = C.sub, TextWrapped = true, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content,
 		})
 		for _, group in Rules.GROUPS do

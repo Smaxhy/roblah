@@ -140,7 +140,7 @@ function Journal.rewardChip(parent: Instance, line: any, order: number): Frame
 	-- (the chip's word says what kind it is: "Title: ", "Relic: " and the like go)
 	local what = string.gsub(line.text or "", "^[%a%-]+[%a ]*: ", "", 1)
 	if line.pending then
-		what ..= ' <font color="#9aa6c0">(catalog pending)</font>'
+		what ..= ' <font color="' .. Kit.tone.sub .. '">(catalog pending)</font>'
 	end
 	-- its kind's word, then what it is: two labels with room between them
 	local chip = new("Frame", {

@@ -659,6 +659,9 @@ function LiveEvents.oneCard(here: Vector3?)
 			badge.Activated:Connect(function()
 				LiveEvents.nextCard()
 			end)
+			Kit.reach(badge, 24, function()
+				LiveEvents.nextCard()
+			end)
 		end)
 		st.more = badge
 	end

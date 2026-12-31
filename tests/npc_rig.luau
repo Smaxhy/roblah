@@ -636,6 +636,7 @@ function NpcRig.new(o: any?): any
 				R.me.state, R.me.room, R.me.way = room.state, inst.at, nil
 				R.opened()
 			end
+			local turn = false -- (on its way to a corner of the way, not to where it is going)
 			if goal and flat(goal - at).Magnitude > 3 then
 				local to = flat(goal - at)
 				local clear = R.ray(at - V3.new(0, 1, 0), V3.new(to.X, 0, to.Z)) == nil
@@ -654,6 +655,7 @@ function NpcRig.new(o: any?): any
 					while W.list[W.i] and flat(W.list[W.i] - at).Magnitude < 2.5 do
 						W.i += 1
 					end
+					turn = W.list[W.i] ~= nil
 					goal = W.list[W.i] or goal
 				end
 			end
@@ -667,7 +669,7 @@ function NpcRig.new(o: any?): any
 					local x, z = at.X + d.Unit.X * step, at.Z + d.Unit.Z * step
 					local y = R.groundAt and R.groundAt(V3.new(x, at.Y + 4, z))
 					local floor = room.layout.floorY or at.Y - 3
-					if not y or (d.Magnitude < 3 and math.abs(y - floor) > 3.5) then
+					if not y or (not turn and d.Magnitude < 3 and math.abs(y - floor) > 3.5) then
 						y = floor
 					end
 					root.CFrame = CF.lookAt(V3.new(x, y + 3, z), V3.new(x + d.X, y + 3, z + d.Z))
