@@ -2248,9 +2248,15 @@ What a player waits for, walks through or presses for nothing, and the tests tha
   the flag its first job leaves). `tests/road_out_check` holds it.
 - **No kind of Gate twice in fourteen** (`HunterWorld.KINDS_KEPT`): NEXT GATE looks for one the Hunter has not been in
   lately, and opens one if none stands there. Gates that open by themselves still look at the last four only.
-- **Ten minutes at a time**: `tests/mid_road_check [life]` plays the road from D-rank to B-rank and prints what is new in
-  every ten minutes (places, foes, moves, choices, people); no ten of them may pass without
-  three of the five. Run it after any change to ranks, ways, goals or the cards of these years.
+- **Something to want** (`Milestones.WANTS`): over the level bar of the results stands the next big thing on the road and
+  its level ("Level 20: a beast to ride"), where the XP to the next level stood; the bar says that. A new big gift: a
+  row there, 20 letters at the most (`first_hour_check` sees that the thing is real).
+- **NEXT GOAL from C-rank to B-rank** says the next rank one time in three and in the last three Gates; between them the
+  Association's jobs, licenses, a sponsor, the Journal (`Opening.midGoal`; a tap opens the board or the Journal:
+  `actions.openJobs`, server `hwWalk` with `to = "jobs"`).
+- **Ten minutes at a time**: `tests/mid_road_check [life]` plays the road from birth to B-rank and prints what is new in
+  every ten minutes (places, foes, moves, choices, people, things to want); none may pass without three of the first
+  five, or without a choice, a person and a thing to want. Run it after any change to ranks, ways, goals or the cards of these years.
 - **A year on the life screens** gives a licensed Hunter a little Hunter XP, by rank, up to level 30
   (`Progression.XP.year`, `HunterLive/Progress.year`), so somebody who rarely walks into a Gate gets their moves.
 - Checks: `tests/mid_goal_check`, `tests/field_year_check`, `tests/dungeon_scale_check`, `tests/scale_fixed_check mids`.

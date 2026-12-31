@@ -127,6 +127,27 @@ M.CLASS_SET = {
 	ranger = { "wr_wildwind_feathered_band", "wr_wildwind_quiver_belt", "wr_wildwind_cloak", "wr_wildwind_whistle_earring" },
 	healer = { "wr_dawnmender_pendant", "wr_dawnmender_bands", "wr_dawnmender_earring", "wr_dawnmender_ring" },
 }
+-- SOMETHING TO WANT: the next big thing on the road, in three or four words, for the results plate (HaulCard: there
+-- it stands where "1,204 XP to level 12" stood; the bar says that). Said from up to WANT_FROM levels away.
+M.WANTS = {
+	[6] = "a set to collect", [10] = "Focus lasts longer", [15] = "a power to keep", [17] = "a weapon for you", [20] = "a beast to ride",
+	[25] = "a second power", [30] = "one more potion", [32] = "your class's set", [34] = "a weapon for you", [35] = "a third power", [40] = "a harder first hit",
+	[42] = "a third set piece", [45] = "the last power", [48] = "a weapon for you", [55] = "a third star", [58] = "a weapon for you", [60] = "a fifth Focus", [70] = "a weapon for you",
+	[75] = "stronger combos", [90] = "free build changes", [100] = "more Health", [150] = "a better guard", [200] = "one more dodge", [250] = "a great beast", [300] = "faster combos", [400] = "another potion", [500] = "Last Light",
+} :: { [number]: string }
+M.WANT_FROM = 10
+-- (a Mage has no beast: it flies, at 250)
+M.WANTS_MAGE = { [20] = "dodges give Focus", [250] = "wings" } :: { [number]: string }
+function M.want(level: number?, class: string?): { level: number, text: string }?
+	local at = math.floor(tonumber(level) or 0)
+	for l = at + 1, at + M.WANT_FROM do
+		local text = (class == "mage" and M.WANTS_MAGE[l]) or M.WANTS[l]
+		if text then
+			return { level = l, text = text }
+		end
+	end
+	return nil
+end
 -- what a level puts on a Hunter of this class: a wearable's id, or nil (a star, or nothing)
 function M.wearFor(gear: any, class: string?): string?
 	if not gear then

@@ -624,7 +624,7 @@ local function overlay(h)
 end
 -- what a Gate gave (as server/HunterLive/ClearHaul counts it), with a very long name and a big number
 States.HAUL = {
-	money = 12450, crystals = 1284, xpFrom = 4100, xpTo = 9300, items = { "w_frostwall_3" },
+	money = 12450, crystals = 1284, xpFrom = 4100, xpTo = 9300, want = { level = 40, text = "a harder first hit" }, items = { "w_frostwall_3" },
 	list = {
 		{ kind = "weapon", id = "w_frostwall_3", name = "Frostwall Pavise of the Last Winter Watch", rank = 4, n = 1 },
 		{ kind = "core", name = "C-rank core", rank = 3, n = 2 },
@@ -1168,7 +1168,7 @@ end
 local GROUP_CLEAR = {
 	grade = "A", parts = { time = 1, hits = 0.7, falls = 1 }, par = 700, seconds = 611, streak = 3, record = true, bonus = { grade = 5, streak = 2, together = 27 },
 	evening = { n = 3, of = 3, pay = true },
-	haul = { money = 9, crystals = 2, items = { "w_crystal_longsword_1" }, xpFrom = 5200, xpTo = 5370, list = { { id = "w_crystal_longsword_1", kind = "weapon", name = "Crystal Longsword", rank = 3, n = 1 }, { id = "w_antler_axe_1", kind = "weapon", name = "Autumn's Shed Crown", rank = 3, n = 1 } } },
+	haul = { money = 9, crystals = 2, items = { "w_crystal_longsword_1" }, xpFrom = 5200, xpTo = 5370, want = { level = 30, text = "one more potion" }, list = { { id = "w_crystal_longsword_1", kind = "weapon", name = "Crystal Longsword", rank = 3, n = 1 }, { id = "w_antler_axe_1", kind = "weapon", name = "Autumn's Shed Crown", rank = 3, n = 1 } } },
 }
 -- (the powers a Gate gave, for its results plate: five is the most an A-rank Gate gives)
 local GATE_POWERS = { have = { { id = "orbs", level = 2 }, { id = "charge", level = 1 }, { id = "notyet", level = 1 }, { id = "pyre", level = 1 }, { id = "freeze", level = 1 } } }
