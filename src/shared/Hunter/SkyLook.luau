@@ -198,6 +198,9 @@ function Look.tufts(region: string, n: number): any
 		local sx, sz = cos(turn) * wide, sin(turn) * wide
 		local lx, lz = (hash(n, q, 5) - 0.3) * h * 0.5, (hash(n, q, 6) - 0.5) * h * 0.5
 		local low_, tip = P.accent:Lerp(P.top, 0.4), P.top2:Lerp(P.bone, 0.15 + 0.3 * hash(n, q, 7))
+		if region == "sun" then
+			low_, tip = P.brass:Lerp(P.ink, 0.45), P.brass:Lerp(P.bone, 0.1 + 0.35 * hash(n, q, 7)) -- (brass filings: nothing red but what hurts)
+		end
 		local i = add(m, V(x - sx, -0.1, z - sz), low_)
 		add(m, V(x + sx, -0.1, z + sz), low_)
 		add(m, V(x + lx, h, z + lz), tip)

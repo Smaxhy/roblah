@@ -128,6 +128,18 @@ Rig.run("sky_high_check", { hunters = { { "Hana", 501, 1, "fighter" } }, maxSeco
 		check(Z.state == "come" and Z.m ~= nil, "nearer, and the snow stands up", Z.state)
 		run(D.filmTime + 1)
 		check(Z.state == "fight" and Z.m.hum.MaxHealth > 5000, "and then it fights", Z.m and Z.m.hum.MaxHealth)
+		do
+			-- (beaten: set down on the same island, looking at it, and it gets a little of its Health back)
+			local root = hana.p.Character.HumanoidRootPart
+			local mh = Z.m.hum
+			mh.Health = mh.MaxHealth * 0.5
+			check(Z.m.onLethal(Z.m, hana.p, h) == true and X.isle[hana.p] == D.isle, "beaten, you stay on its island")
+			local gap = ((root.Position - Z.m.model.PrimaryPart.Position) * V3.new(1, 0, 1)).Magnitude
+			check(gap > 60 and h.Health > h.MaxHealth * 0.7, "well away from it, and on your feet", math.floor(gap))
+			check(mh.Health > mh.MaxHealth * 0.6 and mh.Health < mh.MaxHealth * 0.65, "and it has caught its breath", mh.Health / mh.MaxHealth)
+			mh.Health = mh.MaxHealth
+			put(D.isle, 78, 20)
+		end
 		local wide = { wide = 10 }
 		local function through(i: number, behind: boolean): number
 			-- (from the far side of a fir, with somebody behind it or not)
@@ -316,6 +328,9 @@ Rig.run("sky_high_check", { hunters = { { "Hana", 501, 1, "fighter" } }, maxSeco
 		check(Z.state == "rest" and Z.m.hum.Health > 0, "one blow at the latch, and it has heard you", Z.state)
 		run(D.endTime + 1)
 		check(Z.state == "still" and Guard.won(hana.p, "loadbearer", 0), "it sits down for good", Z.state)
+		run(4)
+		local sits = Z.asleep and Z.asleep.model
+		check(sits and sits.Parent ~= nil and sits:GetAttribute("SkyRest") == true and sits:GetAttribute("Boss") == nil, "and stays there: the floor is not empty")
 		run(1)
 		check(select(2, step()) == 2 and talk("Rusk") == "done", "Rusk hears it", select(2, step()))
 		check(hana.life.flags.sky_quest == 12 and hana.life.flags.sky_told == true, "all twelve are done", hana.life.flags.sky_quest)

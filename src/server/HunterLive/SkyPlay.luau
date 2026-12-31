@@ -740,7 +740,7 @@ function Play.install(X: any): any
 	end
 
 	-- ── the card on the right ──
-	function P.view(p: any, card: any, _root: any): boolean
+	function P.view(p: any, card: any, root: any): boolean
 		local j = P.jobs[p]
 		if j then
 			card.title, card.sub = j.def.name, j.words
@@ -763,6 +763,14 @@ function Play.install(X: any): any
 		end
 		local I = Land.BY[X.isle[p] or "I01"]
 		local n, all = P.stamps(p, I.region)
+		-- (somebody has work for you: who, and how far. Nobody has: where you are, with no way to go beside it; it said how
+		-- far the first quay was, after the name of the island you stood on)
+		local g = P.goal[p]
+		if q and g and g.at and g.name then
+			card.title, card.at = "Talk to " .. g.name, Kit.v3t(g.at)
+		elseif root then
+			card.at = Kit.v3t(root.Position)
+		end
 		card.objective = "Islands of " .. Land.REGIONS[I.region].name
 		card.progress = { have = n, need = all, label = "Islands" }
 		return true

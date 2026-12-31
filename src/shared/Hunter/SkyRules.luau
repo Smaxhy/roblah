@@ -18,29 +18,30 @@ Rules.LENT = { beast = "longwake", level = 249 }
 -- 80 studs; turn: how far off the way you look a stone may lie (the cosine)
 Rules.LEAP = { reach = 15, edge = 34, time = 0.98, turn = 0.35, again = 0.25, most = 135 }
 -- THE FALL: nobody is hurt. The wind sets you down on the lowest island of the region you fell in
-Rules.FALL = { keep = 0.75, safe = 5 }
+-- (breath: how much of its Health a guardian gets back when it beats the last one standing)
+Rules.FALL = { keep = 0.75, safe = 5, breath = 0.12 }
 
 -- ── who waits there, and what they say when there is nothing to do for them ───
 Rules.FOLK = {
-	{ name = "Kessa", isle = "I01", at = { -113, 3 }, look = { -96, 10 }, seed = "sky:kessa", female = true, say = {
+	{ name = "Kessa", isle = "I01", at = { -113, 3 }, look = { -96, 10 }, seed = "npc_sy_kessa", female = true, say = {
 		"Hold jump. She goes from stone to stone by herself.", "Fell off? Everybody does. The wind brings you back.", "Every island has a chest. Some are well hidden.",
 	} },
-	{ name = "Varo", isle = "I01", at = { -190, 14 }, look = { -170, 8 }, seed = "sky:varo", say = {
+	{ name = "Varo", isle = "I01", at = { -190, 14 }, look = { -170, 8 }, seed = "npc_sy_varo", say = {
 		"One round, five minutes. She's never late.", "Blow the horn at the wharf. If nobody rides her, she hurries.", "From her back you see all six regions.",
 	} },
-	{ name = "Tovan", isle = "I11", at = { 31, 28 }, look = { 0, 0 }, seed = "sky:tovan", say = {
+	{ name = "Tovan", isle = "I11", at = { 31, 28 }, look = { 0, 0 }, seed = "npc_sy_tovan", say = {
 		"Hot stone, cold wind. That's all a market needs.", "Walk on the dark side of a chimney.", "The far islands? I drew half of them. The other half drew me.",
 	} },
 	{ name = "Sella", isle = "I21", at = { 118, -62 }, look = { 90, -20 }, seed = "sky:sella", female = true, say = {
 		"Salt keeps a shine for years. Water never did.", "My mother steered a boat here. I steer light.", "If a ray looks at you, step aside. It can't turn.",
 	} },
-	{ name = "Miri", isle = "I31", at = { 152, 12 }, look = { 110, 0 }, seed = "sky:miri", female = true, say = {
+	{ name = "Miri", isle = "I31", at = { 152, 12 }, look = { 110, 0 }, seed = "npc_sy_miri", female = true, say = {
 		"It's always evening here. You get used to it.", "Don't sleep under the fruit. Some of it isn't fruit.", "Every bell here has a job. Mostly scaring birds.",
 	} },
-	{ name = "Nel", isle = "I41", at = { 100, -14 }, look = { 60, 0 }, seed = "sky:nel", female = true, say = {
+	{ name = "Nel", isle = "I41", at = { 100, -14 }, look = { 60, 0 }, seed = "npc_sy_nel", female = true, say = {
 		"Look at the ice on the firs. It points away from the wind.", "The wind takes a breath first. Then you have a second.", "I came up here for one winter. That was nine years ago.",
 	} },
-	{ name = "Rusk", isle = "I51", at = { 26, -98 }, look = { 14, -60 }, seed = "sky:rusk", say = {
+	{ name = "Rusk", isle = "I51", at = { 26, -98 }, look = { 14, -60 }, seed = "npc_sy_rusk", say = {
 		"Every order has two marks. One mark is a mistake.", "It's always noon up here. Lunch is hard to plan.", "The big one never sleeps. It was told not to.",
 	} },
 }

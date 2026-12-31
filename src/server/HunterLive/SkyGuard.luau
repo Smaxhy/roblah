@@ -156,6 +156,49 @@ function Guard.install(X: any): any
 		end
 
 		-- its body, on its feet at a place
+		-- somebody is beaten: the wind sets them down on the same island, where the road comes in, and it catches its
+		-- breath (never more than its part began with). It was the region's quay, half a mile off, and nobody said why
+		function Z.down(q: any, hum: any): boolean
+			local m, root = Z.m, X.here[q]
+			if not m or not root or X.isle[q] ~= I.id or Z.done then
+				return X.fell(q, hum)
+			end
+			local far, best = nil, -1
+			local mr = m.root or m.model.PrimaryPart
+			local mx, mz = I.x, I.z
+			if mr then
+				local x, _, z = Land.of(mr.Position)
+				mx, mz = x, z
+			end
+			for _, e in Land.lanes(I) do
+				local d = math.sqrt(e.x * e.x + e.z * e.z)
+				local k = math.max(0, d - 26) / math.max(1, d)
+				local x, z = e.x * k, e.z * k
+				local off = math.sqrt((I.x + x - mx) ^ 2 + (I.z + z - mz) ^ 2)
+				if off > best and Land.within(I, x, z) > 8 then
+					far, best = { x, z }, off
+				end
+			end
+			if not far or not X.put(q, I.id, far[1], far[2], Land.world(mx, I.y, mz)) then
+				return X.fell(q, hum)
+			end
+			hum.Health = math.max(1, hum.MaxHealth * X.rules.FALL.keep)
+			X.safeFor(q, X.rules.FALL.safe)
+			local alone = true
+			for p in X.here do
+				alone = alone and (p == q or X.isle[p] ~= I.id)
+			end
+			local mh = m.hum or m.model:FindFirstChildOfClass("Humanoid")
+			if alone and mh and mh.Health > 0 then
+				local top = 1
+				for _, f in D.parts or {} do
+					top = if mh.Health / mh.MaxHealth <= f + 0.001 then f else top
+				end
+				mh.Health = math.min(mh.MaxHealth * top, mh.Health + mh.MaxHealth * X.rules.FALL.breath)
+			end
+			X.toast(q, string.format("%s knocked you down. Get up: %s", D.name, if alone then "it's catching its breath." else "the others need you."))
+			return true
+		end
 		function Z.make(at: Vector3): any
 			local ev: any = { id = "sky_" .. id, rank = D.rank, monsters = {}, scores = {} }
 			return Kit.boss(L, { trackMonster = function() end, ownIncident = E.ownIncident }, ev, D.kind, at + V(0, 5, 0), {
@@ -201,7 +244,7 @@ function Guard.install(X: any): any
 			end
 			m.sky = Z
 			m.onLethal = function(_, q: any, hum: any): boolean
-				return X.fell(q, hum)
+				return Z.down(q, hum)
 			end
 			m.onRush = rush
 			m.home = at
@@ -266,10 +309,14 @@ function Guard.install(X: any): any
 				end
 				return
 			end
-			L.fx("kill", { at = Kit.v3t(at), rank = D.rank, kind = m.kind, boss = true })
-			task.delay(2.4, function()
-				pcall(Npcs.removeMonster, m)
-			end)
+			if m and Z.more and Z.more.keep(m) then
+				-- (it didn't die: it sits there, and stays)
+			else
+				L.fx("kill", { at = Kit.v3t(at), rank = D.rank, kind = m.kind, boss = true })
+				task.delay(2.4, function()
+					pcall(Npcs.removeMonster, m)
+				end)
+			end
 			G.beaten[id] = G.beaten[id] or {}
 			-- (whoever drew it into the well fought it too)
 			if Z.done then

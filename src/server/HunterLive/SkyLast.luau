@@ -201,7 +201,8 @@ function Last.install(X: any, Z: any, F: any): any
 		R.kept = nil
 		R.part = kept and kept.part or 1
 		R.pins, R.pads, R.press = kept and kept.pins or {}, kept and kept.pads or {}, {}
-		R.open, R.landsAt, R.spent, R.told, R.restAt = 0, nil, nil, nil, nil
+		R.open, R.landsAt, R.spent, R.told, R.restAt, R.sat = 0, nil, nil, nil, nil, nil
+		F.attr("SkyRest", nil)
 		if R.part > 1 then
 			m.hum.Health = m.hum.MaxHealth * D.parts[R.part - 1]
 			F.attr("Phase", R.part)
@@ -342,8 +343,6 @@ function Last.install(X: any, Z: any, F: any): any
 	function R.step(now: number, m: any, root: any): boolean
 		if Z.state == "rest" then
 			if now >= R.restAt then
-				Z.state = "fight"
-				m.hum.Health = 0
 				Z.over(true)
 			end
 			return true
@@ -407,6 +406,25 @@ function Last.install(X: any, Z: any, F: any): any
 		end
 	end
 
+	-- it is over, and it stays where it sat down: head low, its wheel still. Nobody has to walk past an empty floor
+	function R.keep(m: any): boolean
+		if m.removed or not m.model or not m.model.Parent then
+			return false
+		end
+		m.hum.Health = m.hum.MaxHealth
+		m.busyUntil = math.huge
+		m.only = function(): boolean
+			return false
+		end
+		pcall(function()
+			m.model:SetAttribute("Boss", nil)
+			m.model:SetAttribute("SkyRest", true)
+			m.hum.WalkSpeed = 0
+		end)
+		R.sat = true
+		Z.asleep = m
+		return true
+	end
 	-- ── while nobody has told it: it sits there with its head down ──
 	function R.sleep(now: number)
 		if now < (R.look or 0) then
@@ -438,6 +456,13 @@ function Last.install(X: any, Z: any, F: any): any
 		local m = Z.asleep
 		if m and (m.removed or not m.model or not m.model.Parent) then
 			Z.asleep = nil
+		elseif m and R.sat and now >= Z.ready then
+			-- (somebody could wake it again from now on)
+			R.sat = nil
+			pcall(function()
+				m.model:SetAttribute("SkyRise", 0)
+				m.model:SetAttribute("SkyRest", nil)
+			end)
 		end
 	end
 	function R.wants(p: any): boolean
