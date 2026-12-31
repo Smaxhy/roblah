@@ -67,12 +67,18 @@ Rig.run("flight_check", { hunters = { { "Hana", 501, 6, "mage" } } }, function(t
 			local out = at + V3.new(d.X * (half.X + 420), 90, d.Z * (half.Z + 420))
 			local w = SkyEdge.turn(out, d * 60, 60)
 			if w:Dot(d) > -5 then
-				-- (the other island can be what is there)
-				local other = false
-				for id2, at2 in IslandArcs.SITE do
-					other = other or (id2 ~= id and math.abs(out.X - at2.X) < 1500 and math.abs(out.Z - at2.Z) < 1200)
+				-- (halfway to another island it takes you on to that one: its beach is the nearer, and the wind does go there)
+				local function off(at_: any, half_: any): number
+					return math.max(0, math.abs(out.X - at_.X) - half_.X, math.abs(out.Z - at_.Z) - half_.Z)
 				end
-				if not other then
+				local on = false
+				for _, r in Map.routes do
+					local at2 = r.arc and r.arc ~= id and IslandArcs.SITE[r.arc]
+					if at2 and off(at2, r.size / 2) < off(at, half) then
+						on = on or w:Dot(V3.new(at2.X - out.X, 0, at2.Z - out.Z).Unit) > 5
+					end
+				end
+				if not on then
 					table.insert(wrong, tostring(d))
 				end
 			end

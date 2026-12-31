@@ -14,7 +14,8 @@
 		weapon                 what it fights with, in words
 		says                   one short line for each moment
 		moves                  name -> { name, tip }: what the bar says when it does that, and what you do about it
-		first, last            the moves of its first form and of its second, in the order it knows them
+		first, last            the moves of its first form and of its second, in the order it knows them (rush and
+		                       stamp are in neither: they answer what you do, Monarch.luau)
 		waves                  the families that drop out of its Gates
 ]]
 
@@ -40,6 +41,8 @@ Lords.LIST = {
 			swing = { name = "THE BELL'S TONGUE", tip = "Get behind him." },
 			handbells = { name = "FALLING BELLS", tip = "Keep moving. They ring twice." },
 			pulse = { name = "DEEP TOLL", tip = "Close to him it is quiet." },
+			rush = { name = "THE RUNNING BELL", tip = "Step out of his path." },
+			stamp = { name = "THE HEAVY FOOT", tip = "Out from his feet, then back in." },
 			lastbell = { name = "THE LAST BELL", tip = "Run into a blue circle!" },
 		},
 		first = { "swing", "toll", "handbells" },
@@ -63,6 +66,8 @@ Lords.LIST = {
 			lance = { name = "LONG SPEAR", tip = "Step to the side, not back." },
 			panes = { name = "WALLS OF GLASS", tip = "Stand in a square between the lines." },
 			wheel = { name = "THE WHEEL", tip = "Turn with it. Don't let a blade catch you." },
+			rush = { name = "THE SPLINTER", tip = "Step out of her path." },
+			stamp = { name = "THE FLOOR BREAKS", tip = "Out from her feet, then back in." },
 			shatter = { name = "THE SKY SHATTERS", tip = "Run into a blue circle!" },
 		},
 		first = { "lance", "rain", "panes" },
@@ -86,6 +91,8 @@ Lords.LIST = {
 			halves = { name = "LEFT, THEN RIGHT", tip = "Stand on the side she cut first." },
 			seeds = { name = "RED SEEDS", tip = "They burst in the order they were planted." },
 			rows = { name = "ROW BY ROW", tip = "Step into a row she has just cut." },
+			rush = { name = "THE LONG CUT", tip = "Step out of her path." },
+			stamp = { name = "THE FIELD TRAMPLED", tip = "Out from her feet, then back in." },
 			harvest = { name = "THE LAST HARVEST", tip = "Run into a blue circle!" },
 		},
 		first = { "halves", "seeds", "reap" },
@@ -109,6 +116,8 @@ Lords.LIST = {
 			tide = { name = "THE TIDE", tip = "Run into the wave's gap." },
 			whirl = { name = "THE WHIRLPOOL", tip = "First in close to him, then out." },
 			geysers = { name = "THE STREET BOILS", tip = "Keep moving. They follow you." },
+			rush = { name = "THE BREAKER", tip = "Step out of his path." },
+			stamp = { name = "THE DEEP STEP", tip = "Out from his feet, then back in." },
 			flood = { name = "THE SEA ABOVE", tip = "Run into a blue circle!" },
 		},
 		first = { "anchor", "tide", "geysers" },

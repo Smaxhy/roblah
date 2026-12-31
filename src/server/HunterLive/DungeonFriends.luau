@@ -11,6 +11,7 @@
 local V3, rgb, M = Vector3.new, Color3.fromRGB, Enum.Material
 local BALL, CYL = Enum.PartType.Ball, Enum.PartType.Cylinder
 
+local First = require(script.Parent:WaitForChild("DungeonFirst")) :: any
 local Friends = {}
 -- id, who says it, what the prompt offers, the line, what it gives (heal: a share of Health; crystals)
 Friends.LIST = {
@@ -136,7 +137,7 @@ function Friends.install(X: any): any
 	local H: any = {}
 	-- (which hall: the first plain one that is done, or the second, by the Gate)
 	function H.cleared(inst: any, room: any)
-		if not inst.raid or inst.rank ~= 1 or inst.friend or inst.maiden or room.kind ~= "halls" or room.mid or room.layout.islands then
+		if not inst.raid or inst.rank ~= 1 or inst.friend or inst.maiden or not First.has(inst, "friend") or room.kind ~= "halls" or room.mid or room.layout.islands then
 			return
 		end
 		inst.friendHalls = (inst.friendHalls or 0) + 1

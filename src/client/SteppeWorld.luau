@@ -48,6 +48,11 @@ end
 World.rest = function()
 	rest()
 end
+-- (another land that is made here too: hurry while the screen is covered)
+World.haste = function(on: boolean?)
+	budget = if on then World.HASTE else World.BUDGET
+	slice = os.clock()
+end
 
 -- ── one mesh ──────────────────────────────────────────────────────────────────
 -- the shape's corners round their middle. -> the middle, the box

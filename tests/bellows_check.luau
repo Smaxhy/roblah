@@ -6,9 +6,11 @@
 	marks, the glow, the lake. A hand sees a mark after a moment, now and then misses one, walks, rolls, and strikes when
 	it stands near enough. What the hand is like is a model (HANDS); how a real Hunter plays, only a real one can show.
 
-	  a good S-rank alone, in S gear      six to eight minutes
-	  a Monarch (SSS+) in their form      three to four
+	  a good S-rank alone, in S gear      three to four minutes   (until 30 December 2026: six to eight; he was dull to fight)
+	  a Monarch (SSS+) in their form      no longer than that
+	  four good S-ranks                   two and a half to three
 	  four A-ranks                        can
+	  a melee Hunter                      can really hurt him in at least 60% of the fight, and never waits 6 seconds for it
 	  a C-rank, or anybody weaker         never
 	  whoever stands still                down in the first minute
 	  Extreme                             harder than that
@@ -22,11 +24,12 @@ local rig = Rig.new()
 local env = rig.env
 local check = env.check
 local L, shared, server = env.Loader, env.shared, env.server
-local SHOW, SEEDS, ONLY = false, 8, nil :: string?
+local SHOW, SEEDS, ONLY, NEED = false, 8, nil :: string?, nil :: string?
 for _, a in process.args do
 	SHOW = SHOW or a == "show"
 	SEEDS = tonumber(string.match(a, "^seeds=(%d+)$")) or SEEDS
 	ONLY = string.match(a, "^only=(%S+)$") or ONLY
+	NEED = string.match(a, "^who=(%S+)$") or NEED -- (with `only`: measure these alone, "good6,monarch6")
 end
 local PW = env.S.HunterLive.power
 
@@ -70,6 +73,9 @@ local WHO: any = {}
 local function need(rank: number, kind: string, classes: { string })
 	local key = kind .. rank
 	WHO[key] = {}
+	if NEED and not string.find("," .. NEED .. ",", "," .. key .. ",", 1, true) then
+		return
+	end
 	for _, c in classes do
 		table.insert(WHO[key], measure(c, rank, kind))
 	end
@@ -85,7 +91,7 @@ local Hard = L.require(shared.Hunter.Scaling)
 local EASE = Hard.EASE_CROWD
 
 -- ── HIS FIGHT ── on a clock of its own: the modules anew, over it
-local V3, CF = env.roblox.Vector3, env.roblox.CFrame
+local V3, CF = env.roblox.Vector3, require("./cframe") :: any -- (lune's own lookAt doesn't turn him round)
 local clock = 0
 local later: { any } = {}
 L.clear()
@@ -216,6 +222,7 @@ local function fight(team: { any }, hand: any, seed: number, o: any?): any
 		n += math.min(1, Scaling.typicalUnit(p.u.rank) / Scaling.typicalUnit(6))
 	end
 	local B = Scaling.BELLOWS
+	n -= (1 - B.each) * (#crew - 1) -- (server/HunterLive/IslandOps' ops.lord)
 	m.hum.MaxHealth = Scaling.openBoss(6, math.max(n, B.floor), nil, B.floor) * m.open.ease * B.hp
 	m.hum.Health = m.hum.MaxHealth
 	local run: any = { root = root, origin = V3.new(0, 0, 0) }
@@ -331,7 +338,9 @@ local function fight(team: { any }, hand: any, seed: number, o: any?): any
 			return true
 		end },
 	}
-	local W = Bellows.install(c, A, { toast = function() end })
+	local W = Bellows.install(c, A, { toast = function() end, everyone = function() end, v3 = function(p: any)
+		return { p.X, p.Y, p.Z }
+	end })
 	local bout: any = { m = m, hall = V3.new(Rules.HALL[1], Rules.HEX.floor, Rules.HALL[2]), phase = 1 }
 	bout.hall = V3.new(Rules.HALL[1], Rules.HEX.floor, Rules.HALL[2])
 	assert(W.begin(clock, bout), "he wakes")
@@ -379,6 +388,7 @@ local function fight(team: { any }, hand: any, seed: number, o: any?): any
 		local boss = m.model.PrimaryPart.CFrame.Position
 		local reach = REACH[p.u.class] + T.bulk * 2
 		local high = wantsHigh()
+		local fist = W.lean or W.leans -- (his fist on a high stone, or the mark it comes down on)
 		local best, score = nil, math.huge
 		local job, r = nil, 0
 		if W.mark and W.mark.kind == "gather" then
@@ -430,7 +440,12 @@ local function fight(team: { any }, hand: any, seed: number, o: any?): any
 			if job then
 				cost += math.max(0, flat(at, job) - r) * 2.5
 			else
-				cost += math.max(0, flat(at, boss) - reach + 1) * 1.2
+				local far = flat(at, boss) - reach + 1
+				if fist then
+					far = math.min(far, flat(at, fist.at) - REACH[p.u.class] - T.lean.r + 1)
+				end
+				-- (from a place he can't be struck from nobody strikes him: whoever can walk up to him does)
+				cost += if far > 0 then 14 + far * 1.2 else 0
 			end
 			-- (not all of them on one stone: a mark on one is a mark on all)
 			for _, w in crew do
@@ -558,8 +573,28 @@ local function fight(team: { any }, hand: any, seed: number, o: any?): any
 				end
 			end
 			-- what they do to him
-			local near = flat(p.root.Position, boss) < REACH[p.u.class] + T.bulk * 2
+			local near = flat(p.root.Position, boss) < REACH[p.u.class] + T.bulk * 2 or W.lean ~= nil and flat(p.root.Position, W.lean.at) < REACH[p.u.class] + T.lean.r
 			local far = REACH[p.u.class] > 20
+			if p == crew[1] and not far then
+				-- (near enough, and what he does counts; or he has a valve to shut, or a ring to stand in with the others)
+				local busy = W.valves ~= nil or W.mark ~= nil
+				local can = near and not W.spent and W.take(bout) >= 0.45
+				local part = if W.valves then "valves" elseif (W.gasp or 0) > clock then "gasp" else W.now or "roar"
+				log.each = log.each or {}
+				local e = log.each[part] or { 0, 0 }
+				log.each[part] = e
+				e[1] += dt
+				e[2] += if can then dt else 0
+				log.time, log.can = (log.time or 0) + dt, (log.can or 0) + (if can then dt else 0)
+				if SHOW and process.env.TRACE == "2" and clock % 0.5 < dt and clock - t0 < 90 then
+					local _, on = ground(p.root.Position.X, p.root.Position.Z)
+					print(string.format("            %5.1f %-5s %4.1f  on %-3s at %4.0f %4.0f y %.0f goal %s  gap %.0f  take %.2f left %.3f%s%s", clock - t0, tostring(W.now), clock - (W.at or clock), tostring(on), p.root.Position.X, p.root.Position.Z, p.root.Position.Y, p.goal and string.format("%.0f %.0f", p.goal.X, p.goal.Z) or "-", flat(p.root.Position, boss) - T.bulk * 2, W.take(bout), W.left or -1, (if W.spent then " spent" else "") .. (if W.lean then string.format(" fist at %.0f %.0f", W.lean.at.X, W.lean.at.Z) elseif W.leans then string.format(" (fist to %.0f %.0f)", W.leans.at.X, W.leans.at.Z) else ""), if near then " NEAR" else ""))
+				end
+				log.dry = if can or busy then 0 else (log.dry or 0) + dt
+				if log.dry > (log.driest or 0) then
+					log.driest, log.driestIn = log.dry, (W.now or "the start") .. " of part " .. W.part
+				end
+			end
 			if near and p.stun < clock and not (W.valves and not far) then
 				local much = if moving then (if far then 0.45 else 0.1) else 1
 				local dmg = p.u.plain * dt * hand.work * much
@@ -612,6 +647,17 @@ local function many(name: string, pick: (number) -> { any }, hand: string, o: an
 		out.long += r.t / fights
 		out.falls += (r.falls or 0) / fights
 		out.breaths += r.breaths / fights
+		if r.time then
+			out.time, out.can = (out.time or 0) + r.time, (out.can or 0) + (r.can or 0)
+			out.each = out.each or {}
+			for part, e in r.each do
+				local s = out.each[part] or { 0, 0 }
+				out.each[part] = { s[1] + e[1], s[2] + e[2] }
+			end
+			if (r.driest or 0) > (out.driest or 0) then
+				out.driest, out.driestIn = r.driest, r.driestIn
+			end
+		end
 		if r.won then
 			out.won += 1
 			out.minutes += r.t
@@ -631,9 +677,18 @@ local function many(name: string, pick: (number) -> { any }, hand: string, o: an
 			print(string.format("          %d: %s %.1f min, %d breaths, %d%% of him left, %d of %d up; parts %s; %s", seed, if r.won then "won " else "lost", r.t, r.breaths, r.left * 100, r.up, #pick(seed), table.concat(parts, "/"), table.concat(by, ", ")))
 		end
 	end
+	out.share = if out.time then out.can / out.time else nil
 	out.minutes = if out.won > 0 then out.minutes / out.won else 0
 	out.left = if out.won < fights then out.left / (fights - out.won) else 0
 	print(string.format("        %-44s won %2d of %d%s, %.1f falls%s", name, out.won, fights, if out.won > 0 then string.format(" in %.1f minutes (%.0f breaths)", out.minutes, out.breaths) else string.format(", over after %.1f", out.long), out.falls, if out.won < fights then string.format("; %d%% of him left when it goes wrong", out.left * 100) else ""))
+	if out.share then
+		print(string.format("            hand to hand he can be hurt in %d%% of it; the longest wait %.1f s (%s)", out.share * 100, out.driest or 0, out.driestIn or "-"))
+		local list = {}
+		for part, e in out.each do
+			table.insert(list, string.format("%s %d%% of %.0f s", part, 100 * e[2] / e[1], e[1] / fights))
+		end
+		print("            " .. table.concat(list, ", "))
+	end
 	return out
 end
 local function one(key: string): (number) -> { any }
@@ -657,6 +712,7 @@ local good = many("a good S-rank alone, in S gear", one("good6"), "good", { time
 local usual = many("a typical S-rank alone", one("typical6"), "fair")
 local monarch = many("a Monarch alone", one("monarch6"), "good")
 local four = many("four good A-ranks who read his breath", all("good5", 4), "good")
+local fourS = many("four good S-ranks", all("good6", 4), "good")
 local fourT = many("four typical A-ranks", all("typical5", 4), "fair")
 local b1 = many("a good B-rank alone", one("good4"), "good")
 local c1 = many("a good C-rank alone", one("good3"), "good")
@@ -667,9 +723,12 @@ local exM = many("a Monarch alone, on Extreme", one("monarch6"), "good", { extre
 local eight = many("eight good S-ranks", all("good6", 8), "fair")
 
 local N = SEEDS
-check(good.won >= good.n * 0.4 and good.minutes >= 6 and good.minutes <= 8, "a good S-rank alone needs six to eight minutes, and it can be done", string.format("%d of %d, %.1f", good.won, good.n, good.minutes))
+check(good.won >= good.n * 0.4 and good.minutes >= 3 and good.minutes <= 4, "a good S-rank alone needs three to four minutes, and it can be done", string.format("%d of %d, %.1f", good.won, good.n, good.minutes))
 check(good.falls > 0, "and doesn't always live to see it", good.falls)
-check(monarch.won >= N * 0.7 and monarch.minutes >= 3 and monarch.minutes <= 4.2, "a Monarch three to four", string.format("%d of %d, %.1f", monarch.won, N, monarch.minutes))
+check(monarch.won >= N * 0.7 and monarch.minutes >= 2.2 and monarch.minutes <= good.minutes, "a Monarch isn't slower, and it is still a fight", string.format("%d of %d, %.1f", monarch.won, N, monarch.minutes))
+check(fourS.won >= N * 0.7 and fourS.minutes >= 2.4 and fourS.minutes <= 3.1, "four of them two and a half to three", string.format("%d of %d, %.1f", fourS.won, N, fourS.minutes))
+check((good.share or 0) >= 0.6, "hand to hand he can be hurt in 60% of the fight", good.share)
+check((good.driest or 99) <= 6, "and nobody waits longer than six seconds for it", string.format("%.1f in %s", good.driest or 0, tostring(good.driestIn)))
 check(four.won >= N * 0.4, "four A-ranks who play the breath right can", four.won)
 check(eight.won >= N * 0.4, "eight friends in good gear can, whoever he puts out is let back in once", eight.won)
 check(usual.won <= N * 0.25, "a typical S-rank alone hardly ever", usual.won)

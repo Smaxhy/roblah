@@ -196,10 +196,14 @@ local function put(tip: any, target: any, facts: any)
 	Motion.sound("alertInfo")
 end
 
--- (where the first fight's lesson starts, in pixels from the top: what is spoken stands over it, UI/CombatHud)
-function FirstTips.lessonTop(): number?
+-- (where the first fight's lesson starts, in pixels from the top, and whether it is up right now: what is spoken
+-- stands over it, UI/CombatHud, and in its place while it has stepped aside)
+function FirstTips.lessonTop(): (number?, boolean?)
 	local s = shown
-	return if s and s.n and s.plate.Parent and not s.waits then s.plate.AbsolutePosition.Y else nil
+	if s and s.n and s.plate.Parent and not s.waits then
+		return s.plate.AbsolutePosition.Y, s.aside == nil
+	end
+	return nil, nil
 end
 
 local function show(s: any)
@@ -314,7 +318,8 @@ function FirstTips.step()
 				s.at = os.clock()
 			end
 			if not step then
-				if up > 1.8 and not ran then
+				-- (the last blow's film doesn't wait for a word of praise)
+				if f.busy or f.taken or (up > 1.8 and not ran) then
 					away(true)
 				end
 				return

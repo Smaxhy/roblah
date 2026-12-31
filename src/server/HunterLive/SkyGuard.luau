@@ -1,0 +1,308 @@
+--[[
+	THE GUARDIANS OF THE ROUTE (BitLeveling, server): big old beasts that were built round a tool of the first quay. Each
+	lives on one island and comes when somebody of its rank walks up to it; numbers and words are Hunter/SkyRules.GUARDS.
+
+	Breakwater, on the Sluice: a turtle with a water gate on its back. It fights with its own six attacks (Hunter/SkyAttacks)
+	like any boss, and there is a second way to end it: it rushes, and in the middle of its island lies the dry well. Stand so
+	that the well is between you and it, and it runs into the rim: it lies open for a while and its gauge drops a notch.
+	Three notches and it has seen for itself that the sea is gone.
+
+		Guard.install(X) -> G
+		G.wake(id, player?) -> error?      it comes now (the mod menu, tests)
+		G.won(player, id, since) -> bool   did they beat it since then?
+		G.of[id]                           { state = "still" | "come" | "fight", m, notch, ... }
+]]
+local Guard = {}
+local V = Vector3.new
+
+function Guard.install(X: any): any
+	local L, S, E, Kit, Land, Rules = X.L, X.S, X.E, X.Kit, X.land, X.rules
+	local Npcs = L.Npcs
+	local Fight = require(script.Parent:WaitForChild("SteppeFight")) :: any
+	local G: any = { of = {}, beaten = {} }
+
+	local function new(id: string, D: any): any
+		local I = Land.BY[D.isle]
+		local mid = Land.world(I.x, I.y, I.z)
+		local Z: any = { id = id, def = D, state = "still", ready = 0, by = {}, notch = 0, isle = I, mid = mid }
+		local function there(): { any }
+			local out = {}
+			for p, root in X.here do
+				if p.Parent and root.Parent and X.isle[p] == I.id and not (X.whale and X.whale.rides(p)) then
+					local x, y, z = Land.of(root.Position)
+					local hum = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+					if hum and hum.Health > 0 and math.abs(y - I.y) < 70 and Land.within(I, x - I.x, z - I.z) > -6 then
+						table.insert(out, p)
+					end
+				end
+			end
+			return out
+		end
+		Z.there = there
+		local F = Fight.new(X, Z, { key = "guard", mid = mid, there = there, tell = 700, run = 60 })
+		local body, flat = F.body, F.flat
+
+		-- a place kept on the island, for a body this wide
+		local function onIsle(at: Vector3, edge: number): Vector3
+			for _ = 1, 30 do
+				if Land.within(I, at.X - mid.X, at.Z - mid.Z) > edge then
+					break
+				end
+				at = at:Lerp(mid, 0.08)
+			end
+			return V(at.X, mid.Y, at.Z)
+		end
+
+		-- the rush, and what stands in its way: how far it gets
+		local function rush(cast: any, from: Vector3, far: number): number?
+			if not D.well or Z.state ~= "fight" then
+				return nil
+			end
+			local d = V(mid.X - from.X, 0, mid.Z - from.Z)
+			local along = d.X * cast.dir.X + d.Z * cast.dir.Z
+			local side = math.abs(-d.X * cast.dir.Z + d.Z * cast.dir.X)
+			if along < 0 or along > far + D.well or side > D.well * 0.8 then
+				-- (and never over the edge)
+				local keep = far
+				while keep > 12 and Land.within(I, from.X + cast.dir.X * keep - mid.X, from.Z + cast.dir.Z * keep - mid.Z) < 12 do
+					keep -= 4
+				end
+				return keep
+			end
+			local stop = math.max(4, along - D.well - 9)
+			task.delay(stop / 46 + 0.1, function()
+				Z.hit()
+			end)
+			return stop
+		end
+		function Z.hit()
+			local m, root = body()
+			if not m or Z.state ~= "fight" then
+				return
+			end
+			local now = os.clock()
+			Z.notch += 1
+			F.attr("Notch", Z.notch)
+			L.fx("stagger", { at = Kit.v3t(root.Position) })
+			F.tell({ notch = Z.notch, need = D.notches, at = Kit.v3t(root.Position) })
+			if Z.notch >= D.notches then
+				for _, p in there() do
+					X.toast(p, D.empty)
+				end
+				Z.done = true
+				m.hum.Health = 0
+				return
+			end
+			m.hum.Health = math.max(1, m.hum.Health - m.hum.MaxHealth * D.dent)
+			m.exposedUntil, m.exposeMult = now + D.open, math.max(m.exposeMult or 1, 1.5)
+			m.busyUntil = now + D.open
+			for _, p in there() do
+				X.toast(p, string.format("Into the well! It lies open: strike! (%d/%d)", Z.notch, D.notches))
+			end
+		end
+
+		function Z.wake(p: any?): string?
+			if Z.state ~= "still" then
+				return D.name .. " is here already."
+			end
+			X.ground.need(I.x, I.z, os.clock())
+			local who = there()
+			if p and #who == 0 then
+				table.insert(who, p)
+			end
+			local root = who[1] and X.here[who[1]]
+			local d = if root then V(mid.X - root.Position.X, 0, mid.Z - root.Position.Z) else V(1, 0, 0)
+			-- (it gets up on the other side of the well)
+			local at = onIsle(mid + (if d.Magnitude > 4 then d.Unit else V(1, 0, 0)) * D.stands, 26)
+			local ev: any = { id = "sky_" .. id, rank = D.rank, monsters = {}, scores = {} }
+			local m = Kit.boss(L, { trackMonster = function() end, ownIncident = E.ownIncident }, ev, D.kind, at + V(0, 5, 0), {
+				rank = D.rank, scale = D.scale or 1, hp = 1, dmg = 1, name = D.name, title = D.title,
+				take = function(_, life: any): number
+					if Z.state ~= "fight" then
+						return 0
+					end
+					for q in X.here do
+						local s = S.sessions[q]
+						if s and L.lifeOf(s) == life then
+							Z.by[q] = (Z.by[q] or 0) + 1
+						end
+					end
+					return 1
+				end,
+			})
+			if not m then
+				return "It didn't come. Try again."
+			end
+			m.sky = Z
+			m.onLethal = function(_, q: any, hum: any): boolean
+				return X.fell(q, hum)
+			end
+			m.onRush = rush
+			m.home = at
+			m.leash = { center = mid, size = Vector2.new(I.r * 1.6, I.r * 1.6) }
+			m.only = function(kind: string, q: any): boolean
+				local r = kind == "player" and X.here[q]
+				return r ~= nil and r ~= false and r.Parent ~= nil and X.isle[q] == I.id
+			end
+			F.set(m, at)
+			Kit.fit(L, m, { rank = D.rank, near = who })
+			Z.m, Z.by, Z.notch, Z.done, Z.fight = m, {}, 0, nil, (Z.fight or 0) + 1
+			-- (the first time in a life its own film, after that the short one)
+			local first = false
+			for _, q in who do
+				local _, life = X.sessionOf(q)
+				if life and life.flags and not life.flags["sky_met_" .. id] then
+					life.flags["sky_met_" .. id] = true
+					first = true
+				end
+			end
+			local long = if first and D.film then D.filmTime else D.scene
+			Z.state, Z.fightAt, Z.seen = "come", os.clock() + long + 0.3, os.clock()
+			m.busyUntil = os.clock() + long + 0.8
+			if root then
+				F.face(root.Position)
+			end
+			F.tell({ come = id, at = Kit.v3t(at), body = m.model, long = first and D.film ~= nil })
+			for _, q in who do
+				X.safeFor(q, long + 1.2)
+				if first and D.film then
+					X.tell(q, { film = D.film, body = m.model })
+				end
+			end
+			if not (first and D.film) then
+				pcall(function()
+					local cf, size = m.model:GetBoundingBox()
+					E.cine(who, { kind = "worldBoss", island = Land.ID, title = string.upper(D.name), sub = D.title, rank = D.rank, hold = D.scene, scale = 1, body = m.model, at = Kit.v3t(m.model.PrimaryPart.Position), center = Kit.v3t(cf.Position), extent = Kit.v3t(size) })
+				end)
+			end
+			return nil
+		end
+
+		local function over(won: boolean)
+			local m = Z.m
+			local at = mid
+			pcall(function()
+				at = m.model.PrimaryPart.Position
+			end)
+			Z.state, Z.m = "still", nil
+			Z.fight += 1
+			Z.ready = os.clock() + (if won then D.calm else D.soon)
+			F.tell({ gone = id, won = won, at = Kit.v3t(V(at.X, mid.Y, at.Z)) })
+			if not won then
+				if m then
+					pcall(Npcs.removeMonster, m)
+				end
+				return
+			end
+			L.fx("kill", { at = Kit.v3t(at), rank = D.rank, kind = m.kind, boss = true })
+			task.delay(2.4, function()
+				pcall(Npcs.removeMonster, m)
+			end)
+			G.beaten[id] = G.beaten[id] or {}
+			-- (whoever drew it into the well fought it too)
+			if Z.done then
+				for _, p in there() do
+					Z.by[p] = Z.by[p] or 1
+				end
+			end
+			for p in Z.by do
+				if p.Parent and X.here[p] then
+					G.beaten[id][p] = os.clock()
+					local worth = X.worth(p, "guard_" .. id)
+					local pay = if worth == 1 then D.first else D.again
+					X.play.pay(p, { region = I.region, money = pay.money, xp = pay.xp, shards = pay.shards, title = D.down, text = D.after, key = "guard", level = "headline", log = D.log })
+				end
+			end
+		end
+		Z.over = over
+
+		function Z.step(now: number)
+			if Z.state == "still" then
+				if now < Z.ready then
+					return
+				end
+				for _, p in there() do
+					if flat(X.here[p].Position, mid) < D.near and X.rank(p) >= D.rank then
+						Z.wake(p)
+						return
+					end
+				end
+				return
+			end
+			local m, root = body()
+			if not m then
+				over(Z.state == "fight" and Z.m ~= nil and Z.m.hum.Health <= 0)
+				return
+			end
+			if #there() > 0 then
+				Z.seen = now
+			elseif now - Z.seen > D.alone then
+				over(false)
+				return
+			end
+			if Z.state == "come" then
+				if now >= Z.fightAt then
+					Z.state = "fight"
+					F.tell({ fight = id })
+				end
+				return
+			end
+			local x, y, z = Land.of(root.Position)
+			if y < I.y - 14 or Land.within(I, x - I.x, z - I.z) < 2 then
+				F.set(m, onIsle(root.Position, 22))
+			end
+		end
+		return Z
+	end
+
+	for id, D in Rules.GUARDS do
+		G.of[id] = new(id, D)
+	end
+	function G.wake(id: string, p: any?): string?
+		local Z = G.of[id]
+		return if Z then Z.wake(p) else "Nobody of that name."
+	end
+	function G.won(p: any, id: string, since: number): boolean
+		local t = G.beaten[id] and G.beaten[id][p]
+		return t ~= nil and t >= since
+	end
+	function G.step(now: number)
+		for _, Z in G.of do
+			Z.step(now)
+		end
+	end
+	function G.left(p: any)
+		for _, list in G.beaten do
+			list[p] = nil
+		end
+	end
+	function G.view(p: any, out: any): boolean
+		for _, Z in G.of do
+			if Z.state ~= "still" and X.isle[p] == Z.isle.id then
+				out.title, out.sub = Z.def.name, Z.def.title
+				out.objective = if Z.state == "come" then "Something moves between the columns" else Z.def.how
+				if Z.state == "fight" then
+					out.at = nil
+					out.progress = { have = Z.notch, need = Z.def.notches, label = "Notches" }
+				end
+				return true
+			end
+		end
+		return false
+	end
+	function G.menu(p: any, to: any): (boolean, string?, string?)
+		local Z = G.of[to]
+		if not Z then
+			return false
+		end
+		X.put(p, Z.isle.id, Z.def.from[1], Z.def.from[2], Z.mid)
+		Z.ready = 0
+		if Z.state == "still" then
+			return true, Z.wake(p), Z.def.name .. " gets up."
+		end
+		return true, nil, Z.def.name .. " is here."
+	end
+	return G
+end
+
+return Guard

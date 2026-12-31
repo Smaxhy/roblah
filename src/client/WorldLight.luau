@@ -47,6 +47,7 @@ local made: { Instance } = {}
 local grade: any, air: any, sky: any, clouds: any, bloom: any, rays: any = nil, nil, nil, nil, nil, nil
 -- (High only: soft light round the sun, out of doors. client/Graphics sets it)
 WorldLight.RICH = false
+WorldLight.room = nil :: (() -> any)?
 local now: any = nil -- the mood on the screen (eased)
 local dungeon: any = nil -- { theme, accent, kind }
 local where = ""
@@ -238,7 +239,21 @@ function WorldLight.smokeAt(folder: Instance?, pos: Vector3?): number
 	return most
 end
 
+-- (your own six wings are out: the light leans to dusk for as long; in a Gate only a breath of it. client/ArchFx)
+WorldLight.WINGS = { out = 0.6, inside = 0.25 }
+local winged = false
+function WorldLight.wings(on: boolean)
+	winged = on
+end
+local place: () -> any
 local function wanted(): any
+	local m = place()
+	if winged and m and not setHue and not setSky then
+		return Moods.wings(m, if dungeon or where == "home" or where == "hall" then WorldLight.WINGS.inside else WorldLight.WINGS.out)
+	end
+	return m
+end
+function place(): any
 	if setHue or setSky then
 		where = "dungeon:set"
 		return WorldLight.sceneMood()
@@ -263,7 +278,8 @@ local function wanted(): any
 	local extent = folder and tonumber(folder:GetAttribute("Extent")) or nil
 	where = WorldLight.placeAt(pos, regions, extent)
 	if where == "home" or where == "hall" then
-		return Moods.interior(where)
+		-- (behind windows high over the city the room follows the hour: client/HighView)
+		return WorldLight.room and WorldLight.room() or Moods.interior(where)
 	end
 	local hour = folder and tonumber(folder:GetAttribute("Clock")) or 16.2
 	-- (an event there can hold a light of its own: Hunter/WorldMoods.stage)

@@ -558,6 +558,7 @@ function HomeLook.outside(parent: Instance?, at: CFrame, id: string, level: numb
 	if o.works then
 		van(b, fine, z.door + 14, 19)
 	end
+	PlaceLook.hold(model, at, z.solid) -- (what stops your camera)
 	model.Parent = parent
 	return out
 end

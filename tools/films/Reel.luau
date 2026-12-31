@@ -24,7 +24,19 @@ return function(Core: any, F: any, V: any, CF: any, rgb: any): any
 		dive = { rise = true, { 0, "rise", { at = V.zero, R = 20 }, "rise" }, { 0.2, "mark", { at = AT, R = 20, time = 1.1 } }, { 1.3, "dive", { at = V.zero, to = AT, time = 0.3 }, "dive" }, { 1.6, "crash", { at = AT, R = 20, k = 6 }, "crash" } },
 		lands = { cam = { 0, 34, 62, 0, 4, -20 }, { 0, "break", { at = V.zero, R = 71, time = 4.1, turn = pi }, "lands" }, { 4.1, "beat", { at = V.zero, R = 82 } } },
 		volley = { {} },
+		-- (ArchFx/Realm: a wing with each blow, one a second; the steps; the ground and the sky; the coming; the bud)
+		cuts = { lit = "111111" }, rounds = { lit = "111111", cam = { 0, 16, 30, 0, 2, -4 } },
+		steps = { lit = "111111", cam = { 6, 9, 15, 0, 1, -4 } },
+		seal = { lit = "101101", { 0, "seal", { at = V.zero, stays = true } } },
+		crown = { lit = "111111", cam = { 0, 8, 60, 0, 44, -20 }, { 0, "crown", { at = V.zero, stays = true } }, { 0, "seal", { at = V.zero, stays = true } } },
+		dawn = { on = false, lit = "000000", cam = { 0, 12, 34, 0, 9, -8 }, { 0, "dawn", { at = V.zero, time = 1.2, R = 24, high = 78 } }, { 0, "come", { at = V.zero, time = 1.2, R = 26 }, "come" }, { 1.2, "wear" } },
+		bud = { lit = "111111", cam = { 0, 11, 27, 0, 5, -6 }, { 0, "bud", { at = V.zero, time = 1.1, R = 34 }, "bud" } },
 	}
+	for k = 1, 6 do
+		table.insert(SHOW.cuts, { k - 1, "cut", { at = V.zero, dir = D, R = 24, kind = Core.KIND[k], k = k }, nil, k })
+		table.insert(SHOW.rounds, { k - 1, "cut", { at = V.zero, dir = D, R = 28, kind = Core.KIND[k], k = k, last = true }, "flick" })
+		table.insert(SHOW.steps, { 0.12 * k, "tread", { at = V.new(if k % 2 == 0 then 0.9 else -0.9, 0, 4 - k * 4.4), kind = Core.KIND[k], turn = k * 1.7 } })
+	end
 	-- (the same with a boss right in front of you, as in a fight: NAME .. "near")
 	for _, n in { "sand", "stone", "ice", "water", "fire", "leaf" } do
 		local s: any = { near = true }
@@ -120,6 +132,9 @@ return function(Core: any, F: any, V: any, CF: any, rgb: any): any
 						end
 						if e[4] then
 							X.motion(e[4])
+						end
+						if e[5] then
+							X.jab(e[5])
 						end
 					end
 				end

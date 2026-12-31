@@ -41,7 +41,9 @@ window.Fx = class {
       const sp = d.speed[0] + (d.speed[1] - d.speed[0]) * this.r(), v = V(x * sp, y * sp, z * sp), o = V(...q);
       if (d.inherit && vel) for (let k = 0; k < 3; k++) v[k] += vel[k] * d.inherit;
       const life = Math.max(.02, d.life[0] + (d.life[1] - d.life[0]) * this.r());
-      this.P.push({ key, def, d, p: [cf[0] + o[0], cf[1] + o[1], cf[2] + o[2]], v, t: this.r() * dt, life, rot: (d.rot[0] + (d.rot[1] - d.rot[0]) * this.r()) * rad, spin: (d.rotSpeed[0] + (d.rotSpeed[1] - d.rotSpeed[0]) * this.r()) * rad, e: u(), uv: Fx.cell(d.tex, this.r()), at: d.locked ? cf.slice() : null });
+      // (it has been out for a part of this picture already, and has moved: at a few pictures a second rain is on the ground by now)
+      const t = this.r() * dt; if (t >= life) continue;
+      this.P.push({ key, def, d, p: [0, 1, 2].map(i => cf[i] + o[i] + v[i] * t), v, t, life, rot: (d.rot[0] + (d.rot[1] - d.rot[0]) * this.r()) * rad, spin: (d.rotSpeed[0] + (d.rotSpeed[1] - d.rotSpeed[0]) * this.r()) * rad, e: u(), uv: Fx.cell(d.tex, this.r()), at: d.locked ? cf.slice() : null });
     }
   }
   step(L, dt) {

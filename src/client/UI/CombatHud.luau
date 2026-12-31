@@ -948,11 +948,17 @@ function CombatHud:setDungeon(d: any, silent: boolean?)
 		self:paintGame()
 		self:paintParty()
 		self:paintDown()
+		if before and before.opens and self.slotUi and self.bar then
+			self:paintBar()
+		end
 		return
 	end
 	self.s.dungeon = d
 	if before and before.id ~= d.id then
 		self.s.got = nil
+	end
+	if (before and before.opens) ~= d.opens and self.slotUi and self.bar then
+		self:paintBar()
 	end
 	self:paintTracker()
 	self:paintBoss()
@@ -1118,6 +1124,10 @@ function CombatHud:paintTracker()
 		end
 		-- (this run's twist, under the objective while the Gate is being walked)
 		local twistLine = if type(d.twists) == "string" and d.twists ~= "" and d.state ~= "won" and d.state ~= "lost" then d.twists else nil
+		-- ("Hoard", alone under what is to be done, was a word nobody could place)
+		if twistLine and not string.find(twistLine, "^Your ") then
+			twistLine = "This Gate: " .. twistLine
+		end
 		self.objective.Text = self:keyed(tostring(d.objective or "")) .. (if twistLine then "\n" .. twistLine else "")
 		self.objective.Visible = (d.objective ~= nil and d.objective ~= "") or twistLine ~= nil
 		local inside = d.state ~= "won" and d.state ~= "lost" and d.state ~= "fled"
@@ -1600,8 +1610,9 @@ function CombatHud:paintTarget()
 	if type(t) == "table" then
 		self:wake()
 	end
-	-- (a boss's plate is the boss bar itself)
-	if type(t) ~= "table" or (t.boss and self.boss.Visible) or self.live then
+	-- (a boss's plate is the boss bar itself; the Monarch Invasion has a wide one of its own, and what it does stands
+	-- where this plate would: client/Invasion/Hud)
+	if type(t) ~= "table" or t.wideBar or (t.boss and self.boss.Visible) or self.live then
 		if self.target.Visible then
 			self.target.Visible = false
 			self:placeTarget()
@@ -2202,6 +2213,12 @@ function CombatHud:setBar(bar: any)
 	self.s.opens = (type(bar) == "table" and bar.opens) or self.s.opens
 	self:paintBar()
 end
+-- (what opens an empty slot. Inside the very Gate that opens it, "NEXT GATE" was wrong by a minute)
+function CombatHud:opensAt(slot: string): string?
+	local opens = self.s.opens and self.s.opens[slot]
+	local d = self.s.dungeon
+	return if opens == "NEXT GATE" and d and d.opens then "THIS GATE" else opens
+end
 function CombatHud:paintBar()
 	local keys = CombatHud.BINDS[self.input] or {}
 	for _, slot in SLOTS do
@@ -2259,7 +2276,7 @@ function CombatHud:paintBar()
 			u.tier.Text = ""
 			u.tier.Visible = false -- (its disc too: an empty box has no rank)
 			-- (an empty box says why: what opens it, or that it waits for a move)
-			local opens = self.s.opens and self.s.opens[slot]
+			local opens = self:opensAt(slot)
 			u.cost.Text = if opens then opens else "PICK"
 			u.cost.TextColor3 = if opens then C.faint else C.sub
 			if u.name then
@@ -2800,8 +2817,12 @@ function CombatHud:placeSaid()
 		end
 	end
 	-- (over the first fight's lesson, which stands over the keys)
-	local lesson = self.wide and self.lessonTop and self.lessonTop()
-	if lesson then
+	-- (it steps aside while somebody speaks: over the place it had left, the line lay across the fight)
+	local lesson, up = nil, nil
+	if self.wide and self.lessonTop then
+		lesson, up = self.lessonTop()
+	end
+	if lesson and up ~= false then
 		local y = lesson - self.root.AbsolutePosition.Y - 8
 		if y < self.root.AbsoluteSize.Y - 180 then
 			at, anchor = UDim2.new(0.5, 0, 0, y), Vector2.new(0.5, 1)

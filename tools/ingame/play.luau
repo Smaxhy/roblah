@@ -797,6 +797,20 @@ World.Rig.run(h, function()
 		if c.setup then
 			c.setup(K)
 		end
+		-- (the models on: a player has read cards for a minute before the first walk, and the kits were built meanwhile. Here
+		-- a second of reading is as long as it takes, so they're built at once. KITS=0: the plain parts, as on a device that
+		-- can't make meshes)
+		if process.env.KITS ~= "0" then
+			local KFD, KD = h.require(h.sharedRoot.Hunter.KitFromData), h.require(C.KitDresser)
+			local was, from = KFD.BUDGET, os.clock()
+			KFD.BUDGET = 2
+			local till = World.now() + 240
+			while World.now() < till and KFD.state("world") ~= "ready" and KFD.state("world") ~= "failed" do
+				h.wait(0.05)
+			end
+			KFD.BUDGET, KD.BUDGET = was, 0.05
+			say(string.format("the kits: people %s, world %s (%.0f s)", tostring(KFD.state("kit")), tostring(KFD.state("world")), os.clock() - from))
+		end
 		life.pending = c.id
 		World.live = true
 		h.vtask.spawn(h.pushLife) -- (it waits until the screen is still, and this one won't be)
@@ -810,6 +824,12 @@ World.Rig.run(h, function()
 			error("the walk never began: " .. tostring(life.pending))
 		end
 		say("the walk has begun: " .. c.id)
+		if process.env.KITS ~= "0" then
+			h.vtask.delay(6, function()
+				local st = h.require(C.KitDresser).stats()
+				say(string.format("dressed: %d world meshes on %d of %d parts, %s", st.worldMeshes, st.worldDressed, st.worldParts, tostring(st.safe and st.why or "all well")))
+			end)
+		end
 		local stuck, hopAt = 0, 0
 		local pulledAt, walked, filmed = -9, 0, 0
 		hand.move = { stop = 1.2, to = function()
@@ -1117,14 +1137,22 @@ World.Rig.run(h, function()
 				b.m.hum.Health = b.m.hum.MaxHealth * hand.least
 			end
 		end
+		if World.down.Space then
+			-- (held, Roblox asks for a jump again and again)
+			pcall(function()
+				U.JumpRequest:Fire()
+			end)
+		end
 		if scene.step then
 			scene.step(K, t, dt)
 		end
 	end)
 	rec0 = start
-	while World.now() < start + seconds do
+	-- (K.enough: the scene has nothing more to show, or whoever plays it got stuck)
+	while World.now() < start + seconds and not K.enough do
 		h.wait(0.25)
 	end
+	seconds = math.min(seconds, World.now() - start)
 end, nil, 900)
 if not rec0 then
 	for _, e in h.errors do

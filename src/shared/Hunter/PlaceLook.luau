@@ -852,6 +852,29 @@ local function cornerShop(b, fine, k, t: number, h: number, o: any, out: any)
 end
 
 -- ── the whole place ─────────────────────────────────────────────────────────
+-- WHAT STOPS YOUR CAMERA. The server's block is unseen, and Roblox's camera looks straight through what is unseen: come
+-- out of a door and it stood inside the house behind you. So what is drawn upright where that block stands (its walls,
+-- its door, no more than a step before it) is solid for the camera; nothing further out is, so there is nothing new
+-- to walk into. blocks: { { x, z, w, h, d } }, as the server's
+PlaceLook.STEP = 3
+function PlaceLook.hold(model: Instance, at: CFrame, blocks: { any })
+	for _, p in model:GetDescendants() do
+		if p:IsA("Part") and p.Shape == Enum.PartType.Block and p.Transparency < 0.1 and p.Size.Y >= 5 and math.max(p.Size.X, p.Size.Z) >= 3 then
+			local cf = at:ToObjectSpace(p.CFrame)
+			if cf.UpVector.Y > 0.99 then
+				local l, r, s = cf.Position, cf.RightVector, p.Size
+				local w, d = (math.abs(r.X) * s.X + math.abs(r.Z) * s.Z) / 2, (math.abs(r.Z) * s.X + math.abs(r.X) * s.Z) / 2
+				for _, q in blocks do
+					if math.abs(l.X - q[1]) + w <= q[3] / 2 + PlaceLook.STEP and math.abs(l.Z - q[2]) + d <= q[5] / 2 + PlaceLook.STEP then
+						p.CanCollide, p.CanQuery = true, true
+						break
+					end
+				end
+			end
+		end
+	end
+end
+
 function PlaceLook.outside(parent: Instance?, at: CFrame, id: string, tier: number?, opts: any?): any
 	local o = opts or {}
 	local k = KINDS[id] or KINDS.cafe
@@ -873,6 +896,10 @@ function PlaceLook.outside(parent: Instance?, at: CFrame, id: string, tier: numb
 			else
 				scaffold(b, fine, h, PlaceLook.sizeOf(id))
 			end
+		end
+		if detail ~= "far" then
+			local w, d = PlaceLook.sizeOf(id)
+			PlaceLook.hold(model, at, { { 0, 0, w, PlaceLook.SOLID, d } })
 		end
 		model.Parent = parent
 		return out
@@ -1000,6 +1027,10 @@ function PlaceLook.outside(parent: Instance?, at: CFrame, id: string, tier: numb
 	end
 	if o.works then
 		scaffold(b, fine, h)
+	end
+	do
+		local w, d = PlaceLook.sizeOf(id)
+		PlaceLook.hold(model, at, { { 0, 0, w, PlaceLook.SOLID, d } })
 	end
 	model.Parent = parent
 	return out

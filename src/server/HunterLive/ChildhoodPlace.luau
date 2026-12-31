@@ -58,7 +58,7 @@ function THING.stall(b, t)
 		b.put(m, false, "Tray", V(2.7, 0.9, 3), f * CFrame.new(-3.6 + i * 2.9, 3.85, -0.7), ware[i + 1], M.SmoothPlastic, "stall_tray")
 	end
 	b.put(m, false, "Cloth", V(10.2, 2.2, 0.2), f * CFrame.new(0, 2.1, -2.6), tone:Lerp(rgb(240, 232, 214), 0.4), M.Fabric)
-	local lamp = b.put(m, false, "StallLamp", V(0.9, 1.3, 0.9), f * CFrame.new(-3.6, 7.2, -2.4), rgb(255, 196, 120), M.Neon)
+	local lamp = b.put(m, false, "StallLamp", V(0.9, 1.3, 0.9), f * CFrame.new(-3.6, 7.2, -2.4), rgb(255, 196, 120), M.Neon, "paper_lantern")
 	b.light(lamp, rgb(255, 196, 124), 18, 1.1)
 	for _, px in { -5.6, 5.6 } do
 		for _, pz in { -2.7, 2.7 } do
@@ -191,15 +191,33 @@ function THING.hydrant(b, t)
 	b.kit.hydrant(b.at(t.x, t.s, 0.6).Position, b.model)
 end
 function THING.puddle(b, t)
-	b.put(b.model, false, "Puddle", V(0.06, t.w, t.w * 0.7), b.at(t.x, t.s, (t.y or 0) + 0.03) * CFrame.Angles(0, 0, rad(90)), rgb(70, 92, 120), M.Glass, nil, nil, Enum.PartType.Cylinder, 0.35).Reflectance = 0.25
+	-- rain that has stayed in the road: dark water with the sky in it, a crooked edge (a long pool and smaller ones that
+	-- run into it). client/ChildhoodLook makes it splash
+	local m = b.group("Puddle")
+	m:SetAttribute("W", t.w)
+	local d = Random.new(math.floor((t.s * 31 + t.x * 7) * 10) % 99991)
+	local function pool(k: number, dx: number, ds: number, wide: number, long: number)
+		-- (each a hair higher than the last: two faces at one height flicker)
+		local p = b.put(m, false, "Water", V(0.05, wide, long), b.at(t.x + dx, t.s + ds, (t.y or 0) + 0.02 + k * 0.004) * CFrame.Angles(0, d:NextNumber(-0.6, 0.6), 0) * CFrame.Angles(0, 0, rad(90)), rgb(22, 28, 38), M.Glass, nil, nil, Enum.PartType.Cylinder)
+		p.Reflectance = 0.24
+		return p
+	end
+	m.PrimaryPart = pool(0, 0, 0, t.w * 0.8, t.w * 0.5)
+	for k = 1, 5 do
+		local a = k / 5 * math.pi * 2 + d:NextNumber(-0.5, 0.5)
+		local r = t.w * d:NextNumber(0.24, 0.36)
+		local w = t.w * d:NextNumber(0.2, 0.42)
+		pool(k, math.cos(a) * r, math.sin(a) * r * 0.7, w, w * d:NextNumber(0.55, 0.9))
+	end
 end
 function THING.flags(b, t)
 	-- little flags on a line across the street
 	local m = b.group("Flags")
 	local W = b.half * 2 - 1
-	b.put(m, false, "FlagLine", V(W, 0.12, 0.12), b.at(0, t.s, t.y or 15), rgb(80, 62, 46), M.Fabric)
+	local y = (t.y or 15) + 4 -- (over the camera of a child who stands on a table)
+	b.put(m, false, "FlagLine", V(W, 0.12, 0.12), b.at(0, t.s, y), rgb(80, 62, 46), M.Fabric)
 	for i = 1, 12 do
-		b.put(m, false, "Flag", V(1.7, 1.9, 0.12), b.at((i - 6.5) / 12 * W, t.s, (t.y or 15) - 1) * CFrame.Angles(0, 0, rad(45)), STALLS[i % #STALLS + 1], M.Fabric)
+		b.put(m, false, "Flag", V(1.7, 1.9, 0.12), b.at((i - 6.5) / 12 * W, t.s, y - 1) * CFrame.Angles(0, 0, rad(45)), STALLS[i % #STALLS + 1], M.Fabric)
 	end
 end
 function THING.house(b, t)
@@ -282,10 +300,80 @@ function THING.door(b, t)
 	b.light(lamp, rgb(255, 200, 124), 22, 1.6)
 end
 
+-- ── a house as a child sees it: from right in front ─────────────────────────
+-- What the city's houses leave out because nobody walks this close to them for a minute: a drainpipe down the corner,
+-- the step at the door, a lamp over it, what holds the awning up, flowers on the first sill, and what a shop puts
+-- out on the pavement. `m`: the house (Map.building); its front stands at `sx` x HALF; k: its number down the street.
+local function kitRod(b: any, m: Model, from: Vector3, to: Vector3, color: Color3)
+	b.put(m, false, "AwningRod", V(0.16, 0.16, (to - from).Magnitude), CFrame.lookAt((from + to) / 2, to), color, M.Metal, nil, true)
+end
+local BOARDS = { "HOT BUNS", "FRESH FISH (IT WAVED)", "HAIRCUTS\nNO CRYING", "COMICS 2 FOR 1", "SOUP OF THE DAY\nSOUP", "KEYS CUT\nLOCKS TOO", "TODAY: CAKE", "WE FIX SHOES" }
+local BLOOMS = { rgb(222, 92, 104), rgb(244, 196, 84), rgb(206, 132, 206) }
+local function clear(b: any, x: number, s: number, reach: number): boolean
+	for _, t in b.spec.things or {} do
+		if t.x and t.s and math.abs(t.x - x) < (t.w or 6) / 2 + 3 and math.abs(t.s - s) < reach + 3 and t[1] ~= "puddle" then
+			return false
+		end
+	end
+	return true
+end
+local function dress(b: any, m: Model, sx: number, s: number, w: number, h: number, o: any, k: number)
+	local wall = sx * b.half
+	local yaw = CFrame.Angles(0, rad(if sx < 0 then -90 else 90), 0) -- (its front looks over the road)
+	local iron = rgb(58, 62, 70)
+	-- the pipe that brings the rain down, held to the wall
+	local at = s + w / 2 - 2.6
+	b.put(m, false, "DrainPipe", V(h - 1, 0.62, 0.62), b.at(wall - sx * 0.7, at, h / 2 + 0.7) * CFrame.Angles(0, 0, rad(90)), if k % 2 == 0 then iron else rgb(104, 112, 112), M.Metal, "pipe", nil, Enum.PartType.Cylinder)
+	for y = 4, h - 3, 9 do
+		b.put(m, false, "PipeClip", V(1.1, 0.35, 1.05), b.at(wall - sx * 0.5, at, y), iron, M.Metal)
+	end
+	-- the door: a worn step, and a lamp over it
+	b.put(m, true, "DoorStep", V(2.2, 0.34, 6.4), b.at(wall - sx * 1.1, s, 0.77), rgb(150, 148, 142), M.Slate, "dais_step")
+	if o.look ~= "shops" then
+		local lamp = b.put(m, false, "DoorLamp", V(0.8, 1.1, 0.8), b.at(wall - sx * 0.8, s + 3.6, 7.2), rgb(255, 214, 150), M.Neon, "lantern_cage")
+		if b.spec.dark and k % 2 == 0 then
+			b.light(lamp, rgb(255, 206, 136), 16, 1.1)
+		end
+		-- (and flowers on the first sill)
+		for i, ds in { -w / 4, w / 4 } do
+			local y = 0.6 + 2 * 9 - 4 - 2.2
+			if h > 20 then
+				b.put(m, false, "SillBox", V(5.4, 0.9, 1.1), b.at(wall - sx * 1.5, s + ds, y) * yaw, rgb(118, 78, 58), M.Wood, "planter_long")
+				for j = -1, 1 do
+					b.put(m, false, "Blooms", V(1.7, 1.1, 1.2), b.at(wall - sx * 1.5, s + ds + j * 1.6, y + 0.8), if j == 0 then BLOOMS[(k + i) % #BLOOMS + 1] else rgb(96, 150, 84), M.Grass, "shrub")
+				end
+			end
+		end
+	end
+	-- what the awning hangs from: two rods up to the wall (the kit's awning brings its own)
+	for _, side in { -1, 1 } do
+		local reach = math.min(w - 5.4, 18) / 2 - 1
+		kitRod(b, m, b.at(wall, s + side * reach, 10.6).Position, b.at(wall - sx * 3.7, s + side * reach, 8.2).Position, iron)
+	end
+	-- a shop's own things, outside
+	if o.look == "shops" or o.look == "brick" and k % 2 == 0 then
+		local ware = WARES[k % #WARES + 1]
+		local gs = s - 6.4
+		if clear(b, wall - sx * 1.6, gs, 3) then
+			b.put(m, true, "ShopTable", V(5.6, 2.2, 2), b.at(wall - sx * 1.7, gs, 1.7) * yaw, rgb(132, 98, 66), M.Wood, "crate")
+			for i = -1, 1 do
+				b.put(m, false, "Tray", V(1.8, 0.7, 1.9), b.at(wall - sx * 1.8, gs + i * 1.85, 3.12) * yaw * CFrame.Angles(rad(-14), 0, 0), ware[i + 2], M.SmoothPlastic, "stall_tray")
+			end
+		end
+		local bs = s + 5.4
+		if clear(b, wall - sx * 2.4, bs, 1) then
+			-- (two boards leaning on each other; the words look at who comes up the street)
+			local board = b.put(m, false, "ShopBoard", V(2.5, 2.9, 0.16), b.at(wall - sx * 2.4, bs, 2.0) * CFrame.Angles(rad(-12), 0, 0), rgb(44, 58, 54), M.SmoothPlastic)
+			b.kit.sign(board, Enum.NormalId.Back, BOARDS[(k * 3 + (b.spec.seed or 1)) % #BOARDS + 1], rgb(250, 240, 214), board.Color, Vector2.new(150, 174))
+			b.put(m, false, "ShopBoardBack", V(2.5, 2.9, 0.16), b.at(wall - sx * 2.4, bs + 0.72, 2.0) * CFrame.Angles(rad(12), 0, 0), rgb(120, 86, 56), M.Wood)
+		end
+	end
+end
+
 -- ── the street itself ───────────────────────────────────────────────────────
 local function build(spec: any, at: CFrame, model: Model)
 	local kit = Map.kit
-	local b: any = { kit = kit, model = model, half = (spec.road or 26) / 2 + (spec.walk or 10), dice = Random.new(spec.seed or 1) }
+	local b: any = { spec = spec, kit = kit, model = model, half = (spec.road or 26) / 2 + (spec.walk or 10), dice = Random.new(spec.seed or 1) }
 	local L = spec.length
 	function b.at(x: number, s: number, y: number?): CFrame
 		return at * CFrame.new(x, y or 0, -s)
@@ -324,13 +412,19 @@ local function build(spec: any, at: CFrame, model: Model)
 
 	-- the ground: asphalt under it all, a pavement down both sides with its kerb, the line in the road
 	local ground = b.group("Ground")
-	b.put(ground, true, "Asphalt", V(420, 1, L + 190), b.at(0, L / 2, -0.5), spec.floor or rgb(80, 82, 88), M.Asphalt).CastShadow = false
+	local road = b.put(ground, true, "Asphalt", V(420, 1, L + 190), b.at(0, L / 2, -0.5), if spec.wet then rgb(44, 48, 56) else spec.floor or rgb(80, 82, 88), M.Asphalt)
+	road.CastShadow = false
+	-- (after rain, and in it: dark, with a shine)
+	road.Reflectance = if spec.wet then 0.14 else 0
+	local FLAGS = if spec.wet then rgb(112, 114, 118) else CONCRETE
 	for _, sx in { -1, 1 } do
 		local s0 = -24
 		local cuts = if side and side.x == sx then { { -24, side.s - side.w / 2 }, { side.s + side.w / 2, L + 4 } } else { { -24, L + 4 } }
 		for _, c in cuts do
 			local len = c[2] - c[1]
-			b.put(ground, true, "Pavement", V(WALK, 1.2, len), b.at(sx * (ROAD / 2 + WALK / 2), c[1] + len / 2, 0), CONCRETE, M.Pavement).CastShadow = false
+			local walk = b.put(ground, true, "Pavement", V(WALK, 1.2, len), b.at(sx * (ROAD / 2 + WALK / 2), c[1] + len / 2, 0), FLAGS, M.Pavement)
+			walk.CastShadow = false
+			walk.Reflectance = if spec.wet then 0.1 else 0
 			local n = math.max(1, math.floor(len / 50 + 0.5))
 			for i = 1, n do
 				kit.role(b.put(ground, false, "Curb", V(0.8, 1.4, len / n), b.at(sx * (ROAD / 2 + 0.2), c[1] + (i - 0.5) * len / n, 0.1), rgb(176, 176, 170), M.Concrete), "curb", if sx > 0 then 90 else -90)
@@ -362,10 +456,14 @@ local function build(spec: any, at: CFrame, model: Model)
 			end
 			local h = b.dice:NextInteger(lo, hi)
 			local tone = WALLS[(n * 3 + (spec.seed or 1)) % #WALLS + 1]
-			kit.building(model, b.at(sx * (HALF + DEEP / 2), s + w / 2, 0).Position, DEEP, w - 1.4, h, {
-				look = looks[n % #looks + 1], front = if sx < 0 then "e" else "w", hide = { [if sx < 0 then "w" else "e"] = true },
+			local look = looks[n % #looks + 1]
+			local house = kit.building(model, b.at(sx * (HALF + DEEP / 2), s + w / 2, 0).Position, DEEP, w - 1.4, h, {
+				look = look, front = if sx < 0 then "e" else "w", hide = { [if sx < 0 then "w" else "e"] = true },
 				color = tone, awning = STALLS[(n * 2) % #STALLS + 1],
 			})
+			if w > 20 then
+				dress(b, house, sx, s + w / 2, w - 1.4, h, { look = look }, n)
+			end
 			-- (between two houses: a brick wall set back a step, never a slit of sky)
 			b.put(model, false, "PartyWall", V(DEEP - 3, math.min(h, lo), 1.6), b.at(sx * (HALF + DEEP / 2 + 1.2), s + w, math.min(h, lo) / 2 + 0.6), rgb(96, 84, 78), M.Brick)
 			s += w

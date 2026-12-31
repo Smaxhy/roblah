@@ -869,7 +869,7 @@ function GAME.lava(X: any)
 	X.sfx("whoosh")
 	X.shake(0.6)
 	local lamps = {}
-	for i = 1, 5 do
+	for i = 1, 7 do
 		local a = Instance.new("Part")
 		a.Name, a.Size, a.Transparency, a.Anchored, a.CanCollide, a.CanQuery = "Glow", V(1, 1, 1), 1, true, false, false
 		a.CFrame = X.cf(if i % 2 == 0 then 8 else -8, i * 19, 1.5)
@@ -879,7 +879,7 @@ function GAME.lava(X: any)
 		a.Parent = X.folder
 		table.insert(lamps, a)
 	end
-	local last = 5 -- (as far as you both get)
+	local last = #list - 2 -- (as far as you both get)
 	local at, burnt, hot = 1, 0, 0
 	X.goal(words(X, "play"))
 	pal:go({ { list[2][1], list[2][2], list[2][3] } }, 12)
@@ -896,13 +896,13 @@ function GAME.lava(X: any)
 	local smoke = 0
 	X.till(function()
 		local x, s, y = X.me()
-		for i = at, min(at + 2, #list) do
+		for i = at, min(at + 1, #list) do -- (one after the other: nobody runs through it to the end)
 			local d = list[i]
 			if math.abs(x - d[1]) < d[4] / 2 + 1 and math.abs(s - d[2]) < d[5] / 2 + 1 and y > d[3] - 0.8 and i > at then
 				at = i
 				X.sfx("confirm")
-				if i == 3 or i == 5 then
-					pal:say(words(X, "caught", if i == 3 then 1 else 3), 1.5)
+				if i == 3 or i == 5 or i == last - 2 then
+					pal:say(words(X, "caught", if i == 3 then 1 elseif i == 5 then 2 else 3), 1.5)
 				end
 			end
 		end
@@ -923,7 +923,7 @@ function GAME.lava(X: any)
 			pal:go({ { list[palAt][1], list[palAt][2], list[palAt][3] } }, 13)
 		end
 		return at >= last + 1
-	end, 50)
+	end, 70)
 	X.burnt = burnt
 	X.point("next", nil)
 	X.climbing = true
@@ -1455,6 +1455,10 @@ function Plays.mark(X: any, beast: any, tone: Color3)
 			l.Parent = p
 		end
 		p.Parent = model
+		-- (light, never a lit block: a Beam along it, which goes with the body)
+		pcall(function()
+			(require(script.Parent:WaitForChild("FxShipped")) :: any).wear(p, false, "rod", true)
+		end)
 	end
 end
 

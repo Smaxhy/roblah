@@ -135,6 +135,99 @@ do
 	check(a < 0.3 and b < 0.5 and c == 1 and CombatFx.hurtK(nil) == 1, "a scratch hardly shows on the screen, a hard blow does", string.format("%.2f %.2f %.2f", a, b, c))
 	PlayerCamera.ray = plain
 end
+-- ── a house's own wall, whose block this device hides under its shaped model: Roblox's camera looks through it ──
+do
+	print("== a house behind you")
+	local I = roblox.Instance.new
+	local hunter = h.rig("crystal_longsword", V(0, 3, 0), 2)
+	h.livePlayer.Character = hunter
+	local focus = h.unwrap(hunter):FindFirstChild("HumanoidRootPart").CFrame.Position + V(0, 1.5, 0)
+	local city = I("Folder")
+	local function block(size: Vector3, z: number, isHidden: boolean, model: Instance?): any
+		local p = I("Part")
+		p.Size, p.CFrame, p.Parent = size, CF(focus + V(0, 0, z)), model or city
+		if isHidden then
+			p:SetAttribute("KitHidden", true)
+		end
+		return p
+	end
+	local world: { any } = {}
+	local plain = PlayerCamera.ray
+	PlayerCamera.ray = function(from, dir, ignore)
+		local best: any = nil
+		for _, p in world do
+			if dir.Z > 1e-3 and not table.find(ignore, p) then
+				local t = (p.CFrame.Position.Z - p.Size.Z / 2 - from.Z) / dir.Z
+				if t >= 0 and t <= 1 and (best == nil or t < best.t) then
+					best = { t = t, Instance = p, Position = from + dir * t, Normal = V(0, 0, -1) }
+				end
+			end
+		end
+		return best
+	end
+	local function none()
+		return nil
+	end
+	PlayerCamera.start({ clock = h.now, cast = false, target = none, boss = none, foe = none, blocked = function()
+		return false
+	end })
+	PlayerCamera.setActive(true)
+	local cam = h.camera
+	cam.CameraType = roblox.Enum.CameraType.Custom
+	-- (as Roblox turns it: from where the last frame left it, and always at the player's own distance)
+	local function look(yaw: number, seconds: number): (number, number)
+		local far, near = 0, 99
+		cam.CFrame = roblox.CFrame.Angles(0, math.rad(yaw), 0) * roblox.CFrame.Angles(math.rad(-10), 0, 0)
+		for _ = 1, seconds * 60 do
+			h.advance(h.now() + 1 / 60)
+			PlayerCamera.pre()
+			local l = cam.CFrame.LookVector
+			local r = roblox.CFrame.Angles(0, math.atan2(-l.X, -l.Z), 0) * roblox.CFrame.Angles(math.asin(math.clamp(l.Y, -1, 1)), 0, 0)
+			cam.CFrame, cam.Focus = CF(focus - r.LookVector * 17) * r, CF(focus)
+			PlayerCamera.post(1 / 60)
+			far, near = math.max(far, cam.CFrame.Position.Z - focus.Z), math.min(near, (cam.CFrame.Position - focus).Magnitude)
+		end
+		return far, near
+	end
+	local far = look(0, 1)
+	check(far > 16, "with nothing behind you the camera stands where you put it", string.format("%.1f", far))
+	world = { block(V(30, 24, 20), 18, true) } -- (its face 8 studs behind you)
+	far = look(0, 2)
+	check(far <= 7 and far > 5, "a house 8 studs behind you: the camera stays in the street", string.format("%.1f", far))
+	far = look(50, 2)
+	check(far <= 7.1 and far > 5, "and looking along its wall the picture's edge doesn't cut into it", string.format("%.1f", far))
+	world = { block(V(90, 190, 64), 40, true) } -- (a tower: its pillars stand 1.6 studs out)
+	far = look(0, 1)
+	check(far < 5.4 and far > 4, "and off the pillars of a tower", string.format("%.1f", far))
+	world = { block(V(30, 24, 20), 18, true) }
+	look(0, 1)
+	world = {}
+	look(0, 0.1)
+	local d = (cam.CFrame.Position - focus).Magnitude
+	check(d > 7 and d < 15, "past the house it goes out again at a walk, not with a jump", string.format("%.1f", d))
+	look(0, 1)
+	d = (cam.CFrame.Position - focus).Magnitude
+	check(d > 16.5, "to where you had it", string.format("%.1f", d))
+	-- (what this device hides can't be told to a part here: a stand-in for one)
+	world = { { Transparency = 0, LocalTransparencyModifier = 1, Size = V(0.6, 14, 0.6), CFrame = CF(focus + V(0, 0, 6)), GetAttribute = function()
+		return true
+	end, FindFirstAncestorOfClass = function()
+		return nil
+	end } }
+	far = look(0, 1)
+	check(far > 16, "a lamp post behind you doesn't pull it in", string.format("%.1f", far))
+	local beast = I("Model")
+	beast.Parent = city
+	I("Humanoid").Parent = beast
+	world = { block(V(12, 14, 6), 8, true, beast) }
+	far = look(0, 1)
+	check(far > 16, "nor does a big monster", string.format("%.1f", far))
+	world = { block(V(30, 24, 20), 11.5, true) } -- (1.5 studs behind you)
+	far = look(0, 2)
+	check(far < 1.5 and cam.CFrame.Position.Y - focus.Y > 1.5, "your back to the wall: it looks over your head", string.format("%.1f behind, %.1f up", far, cam.CFrame.Position.Y - focus.Y))
+	PlayerCamera.setActive(false)
+	PlayerCamera.ray = plain
+end
 print(string.format("camera_far_check: %d good, %d FAILED", good, bad))
 if bad > 0 then
 	process.exit(1)

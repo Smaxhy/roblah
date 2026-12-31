@@ -29,7 +29,6 @@ ARMS = {
     # two teeth on a door chain: fangs, and a small padlock under each fist
     "ga_whiteeye": dict(of="fang_of_the_deep", head=dict(both="1"), k=(0.9, 0.96, 0.8), add=[
         ("padlock_flail", dict(names=("blade", "edge", "glow"), k=0.42, at=(0, -1180, 420), color={})),
-        ("steel_ring_chakrams", dict(names=("blade",), k=(2.6, 1.55, 1.55), at=(-1010, -1560, 0), color={"blade": "e0b254"}, arm="L")),
     ]),
     # a bell's striker, with the end of a broken horn through it
     "ga_count": dict(of="corrow_the_striker", hold="maul", k=(1, 1, 1), color={"cast": "blade"}, add=[
@@ -49,10 +48,14 @@ ARMS = {
     "ga_echo": dict(of="dawnwing_recurve", k=(1.25, 1.06, 1.12), add=[
         ("dawnwing_recurve", dict(names=("blade",), k=0.62, at=(0, 0, 260), color={"blade": "trim"})),
     ]),
-    # a door's own brass, one for each hand
+    # a small front door on the back of each fist, and its brass ring
     "ga_doorknock": dict(of="titan_fists", k=(1.02, 1.04, 1.04), color={"dark": "5c4a34"}, add=[
-        ("steel_ring_chakrams", dict(names=("blade",), k=(2.6, 1.55, 1.55), at=(1010, -1560, 0), color={"blade": "e0b254"}, arm="R")),
-        ("steel_ring_chakrams", dict(names=("blade",), k=(2.6, 1.55, 1.55), at=(-1010, -1560, 0), color={"blade": "e0b254"}, arm="L")),
+        ("mob_b_door", dict(names=("wood", "blade", "dark"), k=(0.62, 0.64, 1.0), at=(930, -150, 452), color={"wood": "8a5a34", "blade": "a87446", "dark": "5c4a34"}, arm="R")),
+        ("steel_ring_chakrams", dict(names=("blade",), k=(2.2, 0.8, 0.8), at=(1030, -690, 0), color={"blade": "e0b254"}, arm="R")),
+        ("steel_ring_chakrams", dict(names=("cap",), k=(1.1, 1.0, 0.5), at=(1010, 60, 0), color={"cap": "e0b254"}, arm="R")),
+        ("mob_b_door", dict(names=("wood", "blade", "dark"), k=(0.62, 0.64, 1.0), at=(-806, -150, 452), color={"wood": "8a5a34", "blade": "a87446", "dark": "5c4a34"}, arm="L")),
+        ("steel_ring_chakrams", dict(names=("blade",), k=(2.2, 0.8, 0.8), at=(-1030, -690, 0), color={"blade": "e0b254"}, arm="L")),
+        ("steel_ring_chakrams", dict(names=("cap",), k=(1.1, 1.0, 0.5), at=(-1010, 60, 0), color={"cap": "e0b254"}, arm="L")),
     ]),
     # a black antler with its flames still on it, on a long staff
     "ga_lastlight": dict(of="harvest_scythe", drop=("blade", "edge"), k=(1, 1, 1), color={"grip": "grip", "wood": "ece6d8"}, add=[
@@ -135,7 +138,7 @@ def build(id, o, D):
             q[12] = "x" + q[12]
             mesh.append(q)
             # (its plain block, for whoever has no meshes)
-            if len(box) < 18:
+            if len(box) < 16:
                 box.append([q[1]] + q[2:8] + [q[8], "1" if q[8] == "glow" else "0", q[11]])
     pts = o.get("pts")
     if pts is None:

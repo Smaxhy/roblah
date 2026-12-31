@@ -166,6 +166,7 @@ local function toolkit(X: any)
 	local player = Players.LocalPlayer
 	local camera = Workspace.CurrentCamera
 	X.folder = Instance.new("Folder")
+	X.folder:SetAttribute("ClientScene", true) -- (its people and beasts wear their models however far off they stand: client/KitDresser)
 	X.folder.Name = "ChildhoodSet"
 	X.folder.Parent = Workspace
 	X.people, X.each, X.loops, X.marks, X.talk = {}, {}, {}, {}, {}
@@ -758,6 +759,9 @@ local function toolkit(X: any)
 			end
 		end
 		X.eye(dt)
+		if X.lookOf then
+			X.lookOf.step(X, dt)
+		end
 		if X.clock and not X.filming then
 			X.clock.left = max(0, X.clock.left - dt)
 			local k = X.clock.left / X.clock.all
@@ -959,6 +963,8 @@ function Childhood.play(ctx: any, layer: Instance, pending: any, call: any): any
 		end
 		started = true
 		X.at, X.size = res.at, res.size
+		X.lookOf = require(script.Parent:WaitForChild("ChildhoodLook")) :: any
+		X.lookOf.hurry(true)
 		-- the street arrives
 		local waited = os.clock()
 		local place: any = nil
@@ -990,6 +996,7 @@ function Childhood.play(ctx: any, layer: Instance, pending: any, call: any): any
 		hideLife(X)
 		toolkit(X)
 		X.sky(play.sky)
+		X.lookOf.start(X)
 		local since = 0
 		conn = RunService.Heartbeat:Connect(function(dt)
 			since += dt
@@ -1011,10 +1018,14 @@ function Childhood.play(ctx: any, layer: Instance, pending: any, call: any): any
 		X.behind()
 		local run = Plays[walk.moment]
 		Plays.ready(X)
-		-- (long enough to be read, no longer)
+		-- (long enough to be read; a little longer where the street's models are still being built)
 		while os.clock() - shownAt < 2 and not X.skipped do
 			task.wait()
 		end
+		while os.clock() - shownAt < 5 and not X.skipped and not X.lookOf.dressed(X) do
+			task.wait(0.2)
+		end
+		X.lookOf.hurry(false)
 		Kit.tween(X.age, 0.3, { TextTransparency = 1 })
 		Kit.tween(X.what, 0.3, { TextTransparency = 1 })
 		X.fade(0, 0.7)
@@ -1040,6 +1051,10 @@ function Childhood.play(ctx: any, layer: Instance, pending: any, call: any): any
 		X.caption(nil)
 	end
 	pcall(function()
+		if X.lookOf then
+			X.lookOf.hurry(false)
+			X.lookOf.stop(X)
+		end
 		for _, h in X.loops or {} do
 			X.quiet(h, 0.5)
 		end

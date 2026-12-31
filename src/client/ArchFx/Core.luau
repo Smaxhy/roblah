@@ -4,7 +4,8 @@
 	SIX WINGS IN A FIGHT, WITHOUT ROBLOX'S WORLD (client/ArchFx puts it on a character; tools/films/Reel.luau draws
 	it offline). The film's own wings (client/Films/SixWings/Wings), worn, and the moves (Acts), on one kit:
 		local X = Core.new(kit, { low = bool, n = 0..1 (how much of everything), rows = { A, B, C, D } })
-		X.play(ev, q)             a beat of a move: ArchFx/Acts' names; q in the kit's own space
+		X.play(ev, q)             a beat of a move: ArchFx/Acts' names (and Realm's); q in the kit's own space; q.stays: until q.off
+		X.jab(k)                  wing k alone strikes, with the hand
 		X.later(seconds, ev, q)   the same, a moment on
 		X.wear(on)                the wings grow out, or go back in
 		X.motion(name)            what the wings do for a moment: come rise dive crash lands beat flick
@@ -46,12 +47,15 @@ local MOTION = {
 	lands = motion({ time = 5.2, w = { { 0, 0.4 }, { 0.2, 1 }, { 4.7, 1 }, { 5.2, 0 } }, lift = { { 0, 0 }, { 0.3, 0.3 }, { 0.7, 0.55 }, { 3.4, 0.5 }, { 3.95, 1 }, { 4.16, -0.95 }, { 4.6, 0.05 }, { 5.2, 0 } },
 		fold = { { 0, 0.3 }, { 0.4, 0 }, { 4.7, 0 }, { 5.2, 0.3 } }, sweep = { { 0, 20 }, { 0.5, 4 }, { 3.5, 6 }, { 3.95, 24 }, { 4.16, -24 }, { 4.7, 8 }, { 5.2, 24 } },
 		size = { { 0, 1 }, { 0.6, 2.1 }, { 3.6, 2.2 }, { 4.2, 2.6 }, { 4.7, 2 }, { 5.2, 1 } } }),
+	-- (they shut round the body, and burst open: Realm.bud)
+	bud = motion({ time = 1.9, w = { { 0, 0.6 }, { 0.12, 1 }, { 1.5, 1 }, { 1.9, 0 } }, lift = { { 0, 0.5 }, { 0.3, 0.9 }, { 1.08, 0.95 }, { 1.2, 0.3 }, { 1.45, -0.6 }, { 1.9, 0.1 } },
+		fold = { { 0, 0.2 }, { 0.26, 0.8 }, { 1.08, 0.86 }, { 1.18, 0 }, { 1.9, 0.1 } }, sweep = { { 0, 10 }, { 0.26, -62 }, { 1.08, -70 }, { 1.2, -4 }, { 1.45, -20 }, { 1.9, 22 } }, size = { { 0, 1 }, { 1.08, 1.05 }, { 1.2, 2.3 }, { 1.5, 2 }, { 1.9, 1 } } }),
 	-- (a move goes out: they throw it)
 	flick = motion({ time = 0.55, w = { { 0, 0.3 }, { 0.06, 0.85 }, { 0.3, 0.7 }, { 0.55, 0 } }, lift = { { 0, 0.5 }, { 0.08, 0.8 }, { 0.22, -0.55 }, { 0.55, 0 } }, fold = { { 0, 0.2 }, { 0.1, 0.06 }, { 0.55, 0.3 } },
 		sweep = { { 0, 34 }, { 0.08, 36 }, { 0.24, -10 }, { 0.55, 22 } }, size = { { 0, 1 }, { 0.2, 1.12 }, { 0.55, 1 } } }),
 }
 Core.MOTION = MOTION
-Core.SIZE = 8
+Core.SIZE = 9.5
 
 function Core.new(kit: any, o: any): any
 	local low = o.low == true
@@ -97,6 +101,14 @@ function Core.new(kit: any, o: any): any
 	end
 	X.worn = worn
 	X.back = CF()
+	-- (one wing strikes on its own, with the hand)
+	local jab: any = nil
+	function X.jab(k: number)
+		jab = { k = k, t = X.t }
+	end
+	function worn.jab(k: number, t: number): number
+		return if jab and jab.k == k then F.bump(0, 0.07, 0.16, 0.46, t - jab.t) else 0
+	end
 	function X.backAt(_t: number): CFrame
 		return X.back
 	end
@@ -178,7 +190,13 @@ function Core.new(kit: any, o: any): any
 		end
 		table.insert(acts, { f = f, q = q, at = X.t, ev = ev })
 		if #acts > (if low then 26 else 44) then
-			table.remove(acts, 1) -- (never more than one can look at)
+			-- (never more than one can look at; what stays while they are worn isn't counted out)
+			for i, c in acts do
+				if not c.q.stays then
+					table.remove(acts, i)
+					break
+				end
+			end
 		end
 		return q
 	end

@@ -18,6 +18,7 @@
 local Steady = {}
 Steady.GROUP = "HunterBody"
 Steady.SOLID = "HunterSolid"
+Steady.PEOPLE = "PeopleSolid" -- (the box of everybody who isn't a player: people go past each other instead of jamming)
 Steady.BOX = Vector3.new(1.9, 2, 1)
 Steady.OFF = { "FallingDown", "Ragdoll", "Climbing" }
 
@@ -31,6 +32,9 @@ local function group(): boolean
 			P:CollisionGroupSetCollidable(Steady.GROUP, Steady.GROUP, false)
 			P:RegisterCollisionGroup(Steady.SOLID)
 			P:CollisionGroupSetCollidable(Steady.GROUP, Steady.SOLID, false)
+			P:RegisterCollisionGroup(Steady.PEOPLE)
+			P:CollisionGroupSetCollidable(Steady.GROUP, Steady.PEOPLE, false)
+			P:CollisionGroupSetCollidable(Steady.PEOPLE, Steady.PEOPLE, false)
 		end)
 	end
 	return made == true

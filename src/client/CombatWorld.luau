@@ -279,6 +279,31 @@ local lastSide = 1
 CombatWorld.titles = nil :: (() -> { any })?
 -- (the rows a number tries, in its own heights: over the blow first, then under it)
 local ROWS = { 0, 1, 2, 3, -1, -2, -3, 4, -4, 5, -5, -6 }
+-- YOU FIGHT AT ITS FEET, and what towers over you is struck where the picture no longer goes: its numbers hung half
+-- over the top edge, or on its own bar. They come down its body to just under what is written up there.
+local function lower(at: Vector3, w: number, h: number): Vector3
+	local cam = game:GetService("Workspace").CurrentCamera
+	if not cam or cam.CFrame:PointToObjectSpace(at).Z > -2 then
+		return at
+	end
+	local x, y, k = onScreen(at)
+	local top = 360
+	pcall(function()
+		top = math.max(100, cam.ViewportSize.Y / 2)
+	end)
+	local free = top - 6
+	local ok, titles = pcall(CombatWorld.titles or function()
+		return nil
+	end)
+	for _, t in if ok and type(titles) == "table" then titles else {} do
+		if t.y > top * 0.3 and math.abs(x - t.x) < (w + t.w) / 2 then
+			free = math.min(free, t.y - t.h / 2)
+		end
+	end
+	-- (and it rises by about its own height)
+	local down = y - (free - h * 1.6)
+	return if down > 0 then at - cam.CFrame.UpVector * (down / k) else at
+end
 -- `middle`: words, which stand over the blow and only climb
 local function place(n: any, at: Vector3, middle: boolean?)
 	local x, y, k = onScreen(at)
@@ -371,6 +396,7 @@ local function floater(at: Vector3, text: string, color: Color3, size: number, l
 		scale.Parent = label
 		n = { anchor = anchor, gui = gui, label = label, scale = scale }
 	end
+	at = lower(at, math.max(1, #text) * size * 0.66, size * 1.15)
 	n.anchor.CFrame = CFrame.new(at)
 	n.gui.Enabled = true
 	n.label.Text = text

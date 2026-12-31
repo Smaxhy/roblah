@@ -71,8 +71,9 @@ function RideModels.onFoot(ch: Model, player: Player?, now: number): boolean
 		return true
 	end
 	local root = ch.PrimaryPart or ch:FindFirstChild("HumanoidRootPart")
-	if root and root:FindFirstChildOfClass("LinearVelocity") then
-		return true -- (flying: client/Movement)
+	local push = root and root:FindFirstChildOfClass("LinearVelocity")
+	if push and push.Name ~= "Leap" then
+		return true -- (flying: client/Movement. In the Shattered Sky a beast leaps with you on its back: client/SkyLeap)
 	end
 	if ch:GetAttribute("Mounted") then
 		return false -- (a beast carries its rider into a fight)

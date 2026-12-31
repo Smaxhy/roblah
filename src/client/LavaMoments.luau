@@ -316,6 +316,49 @@ function Moments.shatter(g: any, at: Vector3, big: number)
 	end
 end
 
+-- ── the lake leaps up: a fountain of lava at a place, `tall` studs high. Soft light only, white where it is fresh
+local GOLD, FLAME, EMBER, SMOKE = rgb(255, 222, 150), rgb(255, 146, 54), rgb(255, 92, 36), rgb(84, 74, 80) -- art: lava from fresh to old, smoke
+function Moments.fountain(g: any, at: Vector3, tall: number, wide: number, late: number?)
+	return run(g, 2.5 + (late or 0), function(K, Film)
+		local list = {}
+		for i = 1, if K.low then 3 else 7 do
+			list[i] = { up = tall * (0.45 + 0.6 * hash(i, 41)), x = (hash(i, 42) - 0.5) * wide, z = (hash(i, 43) - 0.5) * wide, t = 0.28 * hash(i, 44), set = Film.band(K, if i % 3 == 0 then GOLD else FLAME, 0.3) }
+		end
+		local puffs = {}
+		for i = 1, if K.low then 3 else 8 do
+			puffs[i] = { set = Film.puff(K, FLAME, 1), a = i * 2.4, up = tall * (0.3 + 0.7 * hash(i, 45)), out = wide * (0.4 + 1.1 * hash(i, 46)), t = 0.3 * hash(i, 47), s = wide * (0.7 + 0.7 * hash(i, 48)) }
+		end
+		return function(t: number)
+			t -= late or 0
+			for _, q in list do
+				local k = math.clamp((t - q.t) / 1.7, 0, 1)
+				local e = if k <= 0 or k >= 1 then 0 else sin(math.min(1, k * 1.12) * math.pi) ^ 0.6
+				local foot = at + V(q.x, 0, q.z)
+				q.set(foot, foot + V(q.x * 0.9, q.up * e, q.z * 0.9), wide * 0.42, if e > 0 then 0.95 * (1 - k) ^ 0.5 else 0)
+			end
+			for i, q in puffs do
+				local k = math.clamp((t - q.t) / 2.1, 0, 1)
+				local e = 1 - (1 - k) ^ 3
+				local heat = math.clamp(1 - k * 2, 0, 1)
+				q.set(at + V(cos(q.a) * q.out * e, q.up * e - 5 * k * k, sin(q.a) * q.out * e), q.s * (0.4 + 1.1 * e), if k <= 0 or k >= 1 then 0 else (0.85 - 0.3 * k) * (1 - k) ^ 0.4, i + t * 0.4, SMOKE:Lerp(EMBER, heat):Lerp(GOLD, 0.6 * heat * heat))
+			end
+		end
+	end)
+end
+-- he roars, and the mountain answers: the lake leaps up all round him, one fountain after the other from both sides
+function Moments.roar(g: any)
+	local foot = g.origin + V(0, client("LavaWorld").lakeY(), 0)
+	sound("golem.roar", foot + V(0, 50, -230), { volume = 1.6, range = 900, pitch = 0.48 })
+	sound("earth.quake", foot + V(0, 0, -200), { volume = 1.2, range = 700, pitch = 0.6 })
+	shake(foot + V(0, 0, -170), 1, 260)
+	for i, q in Moments.ROUND do
+		if not g.low or i % 2 == 1 then
+			Moments.fountain(g, foot + V(q[1], 0, q[2]), 44 + 26 * hash(i, 51), 9, 0.35 + 0.13 * math.floor((i - 1) / 2))
+		end
+	end
+end
+Moments.ROUND = { { 34, -232 }, { -34, -232 }, { 58, -206 }, { -58, -206 }, { 70, -172 }, { -70, -172 }, { 66, -136 }, { -66, -136 }, { 48, -106 }, { -48, -106 } } -- (in the lake, between the stones and the wall)
+
 -- ── WHO HELPS AGAINST OLD BELLOWS ──
 local HELP: { [string]: (any, any) -> () } = {}
 -- (buckets of the sea, the captain's ice: the same as on the other mountain, client/JejuHelps)

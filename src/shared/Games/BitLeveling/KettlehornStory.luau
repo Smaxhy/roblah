@@ -151,37 +151,45 @@ local K = {
 		-- where he sits, how high from the sea, and where he looks. rim, over: the same once he has climbed out
 		seat = { 0, -242 }, sits = 244, look = { 0, -100 }, rim = { 106, -248 }, over = { 40, -190 }, lift = 43.6,
 		bulk = 15, -- (how wide he is to a blade: his ribs and his arms come down to the front stones)
-		-- a whole blow of his is this much of your Health; most: what one breath can cost him of his
+		-- a whole blow of his is this much of your Health
+		-- most: what each part of one breath can cost him of his. Once it has, that part is over at once (his ribs snap
+		-- shut, his fist slips off, he gasps for air): whoever is strong drives him, and nobody strikes at a stone
+		-- hits: how much of a blow gets through to him in each
 		-- back: whoever he puts out, while friends hold him, is let back in once: after so many seconds, with so much Health
 		back = { after = 22, health = 0.6 },
 		sunk = 0.18, -- (up at the rim the lake is deep: what falling in costs before it throws you back onto a stone)
-		share = 0.65, most = 0.086, open = 1.35, shut = 0.22, fresh = 0.012, shore = 0.12, cunning = 1.2,
+		share = 0.65, open = 1.35, shut = 0.5, fresh = 0.012, shore = 0.12, cunning = 1.2,
 		rise = 2.6, bomb = 0.16, hot = 0.12, air = 0.16, pound = 5.5, steam = 1.5,
+		most = { ["in"] = 0.075, hold = 0.01, out = 0.036, rest = 0.022 }, hits = { ["in"] = 1, hold = 0.5, out = 0.8, rest = 1 },
+		-- HIS FIST: while the lake is up he leans over you, one fist on a high stone in front of him (one: which, r: how near
+		-- counts as at it, by: how far to his side and before him it comes down: client/LavaAnim's pose puts it right there)
+		lean = { after = 1, side = 21, ahead = 41.25, r = 9, stones = { R = 14, L = 15 }, slip = 2.4 },
+		weight = 40, -- (both fists: how far before him they come down)
 		-- seconds of each part of one breath, and how much quicker by the part of the fight
-		breath = { ["in"] = 9, hold = 2.6, out = 8, rest = 5.4 }, pace = { 1, 1, 0.94, 0.88 },
+		breath = { ["in"] = 8.5, hold = 2.2, out = 5.6, rest = 4.4 }, pace = { 1, 1, 0.94, 0.88 },
 		marks = { 60, 48, 42, 42 }, -- (seconds between two that ask for all of you)
-		valve = { need = 3, r = 10, time = 34, gasp = 9, open = 1.7, wild = 22, hits = 1.25 },
+		valve = { need = 3, r = 10, time = 34, gasp = 9, open = 1.7, most = 0.11, wild = 22, hits = 1.25 },
 		cracks = { after = 3.6, warn = 2.2, back = 7, every = 4.5 },
-		stand = { 5, 6, 10, 2, 9, 11, 1, 3 },
+		stand = { 10, 9, 11, 5, 6, 2, 1, 3 },
 		-- THE FLOOR, by part (pillars: Games/BitLeveling/LavaRules.HEXES). high: which stand out of the lake, one set a
 		-- breath (hot: two of them burn, side by side, so the three that don't are side by side too). goes: sink for good. less: one of these with every breath
 		parts = {
-			{ high = { { 13, 9, 10, 11, 16 } } },
-			{ goes = { 8, 12, 4, 7, 1, 3 }, rocks = true, high = { { 13, 9, 10, 11 }, { 9, 10, 11, 16 }, { 13, 14, 15, 16 } }, valves = { 13, 16, 2 } },
-			{ goes = { 2 }, gets = true, rocks = true, cracks = true, high = { { 13, 9, 10, 11, 16, hot = { 13, 9 } }, { 13, 14, 15, 16, 10, hot = { 15, 16 } }, { 13, 9, 10, 11, 16, hot = { 11, 16 } }, { 13, 14, 15, 16, 10, hot = { 13, 14 } } } },
+			{ high = { { 13, 14, 15, 16, 10 } } },
+			{ goes = { 8, 12, 4, 7, 1, 3 }, rocks = true, high = { { 13, 14, 15, 10 }, { 14, 15, 16, 10 }, { 9, 14, 15, 11 } }, valves = { 13, 16, 2 } },
+			{ goes = { 2 }, gets = true, rocks = true, cracks = true, high = { { 13, 14, 15, 16, 10, hot = { 13, 14 } }, { 9, 10, 14, 15, 11, hot = { 9, 10 } }, { 13, 14, 15, 16, 10, hot = { 15, 16 } }, { 9, 10, 14, 15, 11, hot = { 10, 11 } } } },
 			{ up = true, rocks = true, stand = { 25, 23, 24, 22 }, high = { { 22, 23, 25 }, { 22, 24, 25 }, { 23, 24, 25 }, { 22, 23, 24 } }, less = { 28, 27, 26, 21 }, valves = { 21, 26, 28 } },
 		},
 		-- what he does in each: { seconds after it starts, which, how many at once }
 		plays = {
 			{ ["in"] = { { 1.2, "kv_fist" }, { 5, "kv_fist" } }, out = { { 3, "kv_breath" } }, rest = { { 1.6, "kv_sweep" } } },
 			{ ["in"] = { { 1.2, "kv_fists", 2 }, { 5, "kv_seam" } }, out = { { 3, "kv_breath" } }, rest = { { 1.6, "kv_sweep" } } },
-			{ ["in"] = { { 1, "kv_fists", 2 }, { 3.8, "kv_boil" }, { 6.2, "kv_fist" } }, out = { { 2.8, "kv_breath" }, { 5.4, "kv_fist" } }, rest = { { 1.2, "kv_sweep" } } },
-			{ ["in"] = { { 0.8, "kv_fists", 2 }, { 3.6, "kv_fist" }, { 6, "kv_fists", 2 } }, out = { { 2.8, "kv_breath" }, { 5.4, "kv_fist" } }, rest = { { 1, "kv_seam" }, { 3.2, "kv_fist" } } },
+			{ ["in"] = { { 1, "kv_fists", 2 }, { 3.8, "kv_boil" }, { 6.2, "kv_fist" } }, out = { { 2.4, "kv_breath" }, { 4.2, "kv_fist" } }, rest = { { 1.2, "kv_sweep" } } },
+			{ ["in"] = { { 0.8, "kv_fists", 2 }, { 3.6, "kv_fist" }, { 6, "kv_fists", 2 } }, out = { { 2.4, "kv_breath" }, { 4.4, "kv_fist" } }, rest = { { 1, "kv_seam" }, { 3.2, "kv_fist" } } },
 		},
 		hud = {
-			["in"] = "He breathes in and his ribs are open. Hit him!", hold = "He breathes out. GET UP ON A HIGH STONE!", hot = "GET UP ON A HIGH STONE! Not one that glows.",
-			out = "The lava is up. Stay on the high stones, out of his breath.", rest = "The lava sinks. His arm clears the floor. Get in close, under it.", cold = "The lava is rock. Go and hit him!",
-			valves = "Shut the three valves: stand by each until its ring is full.", gasp = "He is out of breath. Hit him with everything!",
+			["in"] = "He breathes in and his ribs are open. Hit him!", hold = "He breathes out. GET ON A STONE WITH A BLUE RING!", hot = "GET ON A STONE WITH A BLUE RING! Not one that glows.",
+			out = "The lava is up. Stay on the high stones, out of his breath.", lean = "His fist is on a high stone. Hit it until it slips!", rest = "The lava sinks. His arm clears the floor. Get in close, under it.", cold = "The lava is rock. Go and hit him!",
+			valves = "Shut the valves: stand by each until its ring is full.", gasp = "He is out of breath. Hit him with everything!",
 		},
 		wakes = 8, rises = 5, climbs = 6, sleeps = 8, -- (his films: how long each holds the fight)
 	},

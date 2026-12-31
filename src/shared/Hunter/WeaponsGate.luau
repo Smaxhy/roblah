@@ -210,6 +210,14 @@ end
 for id, row in GotAway.BUFFS do
 	G.BUFFS[id] = row
 end
+-- (and what comes home from the Shattered Sky: Hunter/SkyItems)
+local Sky = require(script.Parent:WaitForChild("SkyItems")) :: any
+for _, row in Sky.LIST do
+	table.insert(G.LIST, row)
+end
+for id, row in Sky.BUFFS do
+	G.BUFFS[id] = row
+end
 
 for _, w in G.LIST do
 	w.gate = true

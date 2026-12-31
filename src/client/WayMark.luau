@@ -42,6 +42,10 @@ local function build()
 			bar.Color = C.accentHi
 			bar.Transparency = 1
 			bar.Parent = folder
+			-- (light on the floor, never a lit block: a Beam along it, which goes and fades with it)
+			pcall(function()
+				(require(script.Parent:WaitForChild("FxShipped")) :: any).wear(bar, false, "Z", true)
+			end)
 			pair[side] = bar
 		end
 		st.heads[i] = pair

@@ -47,7 +47,7 @@ Rig.run("world_travel_check", { hunters = { { "Hana", 501, 4, "fighter" }, { "Ju
 			local new = c.mode == "local" and string.find(c.line, "New to you. Any rank may go", 1, true) ~= nil
 			local day = new or c.mode == "local" and string.find(string.lower(c.line), "day boat", 1, true) ~= nil
 			-- (the big lands have no arc to wait for: server/HunterLive/Steppe)
-			local open = c.id == "steppe" and c.mode == "local" and string.find(c.line, "Always open", 1, true) ~= nil
+			local open = (c.id == "steppe" or c.id == "shattered") and c.mode == "local" and string.find(c.line, "Always open", 1, true) ~= nil
 			if day then
 				table.insert(dayBoats, c.id)
 			elseif not shut and not open then
