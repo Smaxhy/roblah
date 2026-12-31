@@ -413,6 +413,18 @@ local function grass(G: any, me: Vector3)
 					local ox, oz = px - dock.x, pz - dock.z
 					bare = bare or (ox * dock.out.X + oz * dock.out.Z > -29 and math.abs(ox * dock.out.Z - oz * dock.out.X) < 24)
 				end
+				-- (at the top it is only filings, blown together along the edge and round what stands in the middle:
+				-- strewn all over a dark floor they hid the marks)
+				if not bare and I.region == "sun" then
+					local edge = 1 - math.clamp((Land.within(I, px, pz) - 8) / 46, 0, 1)
+					local feet = 0
+					if I.id == "I60" then
+						local r = math.sqrt(px * px + pz * pz)
+						feet = 1 - math.clamp(math.min(math.max(0, r - 30), math.abs(r - 158)) / 16, 0, 1)
+					end
+					local blown = hash(math.floor(i / 3), math.floor(k / 3), 17)
+					bare = hash(i, k, 18) > (0.07 + 0.8 * math.max(edge, feet)) * (0.35 + blown)
+				end
 				if not bare and Land.within(I, px, pz) > 6 and Land.offLane(I, px, pz, L) > 9 + hash(i, k, 3) * 7 then
 					local kind = set.from[1 + math.floor(hash(i, k, 4) * #set.from)]
 					local p = nil
@@ -648,6 +660,9 @@ function World.fx(d: any)
 	elseif d.gone then
 		if Deeds then
 			Deeds.stop()
+			pcall(function()
+				client("SkyLast").stop()
+			end)
 		end
 		if Guide then
 			Guide.goal(nil)

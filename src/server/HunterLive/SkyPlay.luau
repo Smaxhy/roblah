@@ -22,6 +22,7 @@ function Play.install(X: any): any
 	local L, S, Land, Rules, Kit, E = X.L, X.S, X.land, X.rules, X.Kit, X.E
 	local Npcs = L.Npcs
 	local Talk = require(script.Parent:WaitForChild("NpcTalk")) :: any
+	local Rides = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Rides")) :: any
 	local BLUE = Color3.fromRGB(96, 170, 255)
 	local P: any = { goal = {}, jobs = {}, since = {}, folk = {}, nests = {}, said = {}, items = {} }
 
@@ -138,6 +139,14 @@ function Play.install(X: any): any
 	-- the light goes where it goes on
 	local function point(p: any)
 		local q, k = P.quest(p)
+		-- (whoever did a quest before it gave a beast gets the beast now)
+		local f = flagsOf(p)
+		for i = 1, math.min(tonumber(f and f.sky_quest) or 0, #Rules.QUESTS) do
+			local b = Rules.QUESTS[i].beast
+			if b then
+				f["sky_" .. b] = true
+			end
+		end
 		local job = P.jobs[p]
 		if job then
 			if job.at then
@@ -204,7 +213,7 @@ function Play.install(X: any): any
 		f.sky_step = nil
 		local region = Land.ORDER[q.rank]
 		if q.beast then
-			f.sky_longwake = true
+			f["sky_" .. q.beast] = true -- (Hunter/Rides.STABLE `won`)
 		end
 		local root = X.here[p]
 		if root then
@@ -212,7 +221,8 @@ function Play.install(X: any): any
 		end
 		P.prize(p, { region = region, pay = q.pay, xp = q.xp, item = q.item, title = string.upper(q.name), line = q.name, log = string.format("%s: done, in the Shattered Sky.", q.name) })
 		if q.beast then
-			X.toast(p, "The Longwake is yours. V calls it, in the city too.")
+			local b = Rides.beast(q.beast)
+			X.toast(p, string.format("The %s is yours. V calls it, in the city too.", b and b.name or "beast"))
 		end
 		point(p)
 		local nextOne = P.quest(p)
@@ -517,11 +527,22 @@ function Play.install(X: any): any
 			end
 		end
 	end
+	-- (somebody has both hands full there: a cart, mirrors, a trail, the wind. What lives there keeps away)
+	local function busy(id: string): boolean
+		for p in X.here do
+			local q, k = P.quest(p)
+			local s = q and k > 0 and q.steps[k]
+			if s and s.isle == id and s.go ~= "guard" and X.deeds and X.deeds.GO[s.go] then
+				return true
+			end
+		end
+		return false
+	end
 	local function stepNest(nest: any, now: number)
 		local I = nest.isle
 		local d = near(I)
 		if not nest.up then
-			if d < Rules.NEST.near and now >= (nest.back or 0) and X.ground.stands(I.id) then
+			if d < Rules.NEST.near and now >= (nest.back or 0) and X.ground.stands(I.id) and not busy(I.id) then
 				hatch(nest)
 			end
 			return
@@ -719,7 +740,7 @@ function Play.install(X: any): any
 	end
 
 	-- ── the card on the right ──
-	function P.view(p: any, card: any, _root: any): boolean
+	function P.view(p: any, card: any, root: any): boolean
 		local j = P.jobs[p]
 		if j then
 			card.title, card.sub = j.def.name, j.words
@@ -742,6 +763,14 @@ function Play.install(X: any): any
 		end
 		local I = Land.BY[X.isle[p] or "I01"]
 		local n, all = P.stamps(p, I.region)
+		-- (somebody has work for you: who, and how far. Nobody has: where you are, with no way to go beside it; it said how
+		-- far the first quay was, after the name of the island you stood on)
+		local g = P.goal[p]
+		if q and g and g.at and g.name then
+			card.title, card.at = "Talk to " .. g.name, Kit.v3t(g.at)
+		elseif root then
+			card.at = Kit.v3t(root.Position)
+		end
 		card.objective = "Islands of " .. Land.REGIONS[I.region].name
 		card.progress = { have = n, need = all, label = "Islands" }
 		return true
@@ -761,8 +790,8 @@ function Play.install(X: any): any
 			X.put(p, m.isle, m.look[1], m.look[2], place(m.isle, m.at[1], m.at[2], 0))
 			point(p)
 			return true, nil, Rules.QUESTS[n].name .. ": talk to " .. m.name .. "."
-		elseif to == "nest" or to == "nest2" or to == "nest3" or to == "nest4" then
-			local I = Land.BY[({ nest = "I06", nest2 = "I17", nest3 = "I24", nest4 = "I35" } :: any)[to]]
+		elseif type(to) == "string" and string.sub(to, 1, 4) == "nest" then
+			local I = Land.BY[({ nest = "I06", nest2 = "I17", nest3 = "I24", nest4 = "I35", nest5 = "I43", nest6 = "I53" } :: any)[to] or "I06"]
 			local x, z = Land.spot(I.id, 1, 24)
 			local d = math.max(1, math.sqrt(x * x + z * z))
 			X.put(p, I.id, x - x / d * 44, z - z / d * 44, place(I.id, x, z, 0))

@@ -8,6 +8,7 @@
 	  guard     the guardian of the place is met and stands down (HunterLive/SkyGuard says so)
 	  cart      a cart that rolls while you walk beside it. A shadow comes down on it at each stop: ring the bell that
 	            is lit, in time; at the last stop shut its cover
+	  gust pick the upper road's: HunterLive/SkyTasks
 
 		Deeds.install(X) -> D        D.GO[go] = true
 		D.point(p, step)             where the light stands now. -> place?, name?, isle?
@@ -21,7 +22,8 @@ local V = Vector3.new
 
 function Deeds.install(X: any): any
 	local Land, Rules, Kit = X.land, X.rules, X.Kit
-	local D: any = { GO = { mirrors = true, trail = true, guard = true, cart = true }, at = {} }
+	local D: any = { GO = { mirrors = true, trail = true, guard = true, cart = true, gust = true, pick = true }, at = {}, more = {} }
+	;(require(script.Parent:WaitForChild("SkyTasks")) :: any).install(X, D)
 
 	local function place(id: string, x: number, z: number, up: number?): Vector3
 		local I = Land.BY[id]
@@ -39,6 +41,8 @@ function Deeds.install(X: any): any
 				a.k, a.till = 1, nil
 			elseif s.go == "cart" then
 				a.leg, a.state = 1, "wait"
+			elseif D.more[s.go] then
+				D.more[s.go].begin(p, s, a)
 			end
 			a.new = true
 		end
@@ -58,14 +62,16 @@ function Deeds.install(X: any): any
 	local function mirrors(p: any, s: any, a: any)
 		local list = {}
 		for i, m in s.at do
-			list[i] = { at = Kit.v3t(place(s.isle, m[1], m[2])), turn = a.turn[i], lit = a.lit[i] == true, to = Kit.v3t(D.aim(s, i)) }
+			list[i] = { at = Kit.v3t(place(s.isle, m[1], m[2], s.up)), turn = a.turn[i], lit = a.lit[i] == true, to = Kit.v3t(D.aim(s, i)) }
 		end
-		show(p, { deed = "mirrors", list = list })
+		show(p, { deed = "mirrors", list = list, look = s.look })
 	end
 	-- what a mirror has to point at: the next one, and the last one at the way home
 	function D.aim(s: any, i: number): Vector3
 		local n = s.at[i + 1]
-		if n then
+		if s.out then
+			return place(s.isle, s.at[i][1] * 1.9, s.at[i][2] * 1.9, s.up)
+		elseif n then
 			return place(s.isle, n[1], n[2])
 		end
 		local I = Land.BY[s.last]
@@ -112,7 +118,7 @@ function Deeds.install(X: any): any
 		if s.go == "mirrors" then
 			for i, m in s.at do
 				if not a.lit[i] then
-					return place(s.isle, m[1], m[2]), "Mirror " .. i, s.isle
+					return place(s.isle, m[1], m[2]), (s.each or "Mirror ") .. i, s.isle
 				end
 			end
 		elseif s.go == "trail" then
@@ -124,8 +130,17 @@ function Deeds.install(X: any): any
 			end
 			return D.cartAt(s, a), if a.state == "cover" then "Shut the cover" else s.name, s.isle
 		elseif s.go == "guard" then
+			local Z = X.guard and X.guard.of[s.kind]
+			if Z and Z.more then
+				local at, name = Z.more.point(p)
+				if at then
+					return at, name, s.isle
+				end
+			end
 			local q = s.at and s.at[1] or { 0, 0 }
 			return place(s.isle, q[1], q[2]), s.name, s.isle
+		elseif D.more[s.go] then
+			return D.more[s.go].point(p, s, a)
 		end
 		return nil
 	end
@@ -149,7 +164,7 @@ function Deeds.install(X: any): any
 			end
 		end
 		if s.go == "mirrors" then
-			return a.lit[1] == true and a.lit[2] == true and a.lit[3] == true and now > (a.doneAt or now + 9)
+			return now > (a.doneAt or now + 9)
 		elseif s.go == "guard" then
 			return X.guard ~= nil and X.guard.won(p, s.kind, a.t0)
 		elseif s.go == "trail" then
@@ -234,6 +249,8 @@ function Deeds.install(X: any): any
 				X.play.point(p)
 			end
 			return a.state == "shut"
+		elseif D.more[s.go] then
+			return D.more[s.go].tick(p, root, s, a, now)
 		end
 		return false
 	end
@@ -245,7 +262,7 @@ function Deeds.install(X: any): any
 		local a = s and root and mine(p, s)
 		if not a then
 			if what == "mirror" then
-				X.toast(p, "A mirror of polished salt. The whale reads them from below.")
+				X.toast(p, if X.isle[p] == "I28" then "A mirror of polished salt. The whale reads them from below." else "An old air pad. It points where the wind may go.")
 			elseif what == "bell" then
 				show(p, { deed = "ring", n = n })
 			end
@@ -258,11 +275,14 @@ function Deeds.install(X: any): any
 			a.turn[n] = (a.turn[n] + 1) % 8
 			if a.turn[n] == 0 then
 				a.lit[n] = true
-				local all = a.lit[1] and a.lit[2] and a.lit[3]
+				local all = true
+				for i in s.at do
+					all = all and a.lit[i] == true
+				end
 				if all then
 					a.doneAt = os.clock() + 1.6
 				end
-				X.toast(p, if all then "The whale can read it now." else "That one is right.")
+				X.toast(p, if all then s.all or "The whale can read it now." else "That one is right.")
 			end
 			mirrors(p, s, a)
 			X.play.point(p)
@@ -288,6 +308,8 @@ function Deeds.install(X: any): any
 			a.till = math.huge
 			cart(p, s, a)
 			return true
+		elseif D.more[s.go] and D.more[s.go].use then
+			return D.more[s.go].use(p, root, s, a, what, n)
 		end
 		return false
 	end
@@ -344,7 +366,7 @@ function Deeds.install(X: any): any
 			for _, s in q.steps do
 				if s.isle == t.isle.id and s.go == "mirrors" then
 					for i, m in s.at do
-						hand(t, "SkyMirror" .. i, place(s.isle, m[1], m[2], 3.4), "Turn", "Salt mirror", function(p)
+						hand(t, "SkyMirror" .. i, place(s.isle, m[1], m[2], 3.4), "Turn", s.thing or "Salt mirror", function(p)
 							D.use(p, "mirror", i)
 						end)
 					end
@@ -358,6 +380,8 @@ function Deeds.install(X: any): any
 					cover = hand(t, "SkyCover", place(s.isle, e[1], e[2], 3.4), "Shut the cover", "Miri's cart", function(p)
 						D.use(p, "cart", 1)
 					end)
+				elseif s.isle == t.isle.id and D.more[s.go] and D.more[s.go].onIsle then
+					D.more[s.go].onIsle(t, s, hand)
 				end
 			end
 		end

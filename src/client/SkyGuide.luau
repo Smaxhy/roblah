@@ -266,7 +266,11 @@ function Guide.step(now: number, eye: Vector3, look: Vector3, me: Vector3?)
 			a.Size = a:GetAttribute("Full") * s
 			a.CFrame = CFrame.new(at.X, lift, at.Z) * turn
 			-- (they come up out of the ground at your feet and fade far ahead)
-			a.Transparency = math.clamp((d - MOST * GAP * 0.62) / (MOST * GAP * 0.45), 0.05, 1)
+			local clear = math.clamp((d - MOST * GAP * 0.62) / (MOST * GAP * 0.45), 0.05, 1)
+			-- (nor right under the camera, where a thin line fills half the picture: whoever looks back has them behind)
+			local gap = (eye - V(at.X, lift, at.Z)).Magnitude
+			a.Transparency = math.max(clear, math.clamp((26 - gap) / 9, 0, 1))
+			show = show and gap > 17
 		end
 		a.Parent = if show then Workspace else nil
 	end

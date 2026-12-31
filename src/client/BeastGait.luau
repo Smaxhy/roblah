@@ -14,7 +14,8 @@
 
 	All in the design's own space (feet on y = 0, its head toward -Z, studs). A turn about X that is
 	positive swings a leg forward and lifts a nose.
-		Gait.of(design) -> its skeleton (or nil: it has no four legs)
+		Gait.of(design) -> its skeleton (or nil: it has no four legs, nor two)
+	A bird has two: the hind ones, one after the other whatever its pace, and wings that open in a leap (sk.two).
 		Gait.step(sk, st, dt, input, set) -> the body's own movement (for whoever sits on it)
 ]]
 local Tail = require((script.Parent :: any):WaitForChild("TailMotion")) :: any
@@ -45,12 +46,13 @@ function Gait.of(design: any, groups: any?, tail: string?): any
 	for _, j in design.joints do
 		at[j.name] = j.at
 	end
-	if not (at.Body and at.LegR1 and at.LegR2 and at.ShinR1 and at.ShinR2 and at.PawR1 and at.PawR2) then
+	local two = at.LegR1 == nil
+	if not (at.Body and at.LegR2 and at.ShinR2 and at.PawR2 and (two or (at.ShinR1 and at.PawR1))) then
 		return nil
 	end
-	local sk: any = { at = at, body = at.Body, rear = at.Rear or at.Body, legs = {} }
+	local sk: any = { at = at, body = at.Body, rear = at.Rear or at.Body, legs = {}, two = two }
 	for _, side in { "R", "L" } do
-		for k = 1, 2 do
+		for k = if two then 2 else 1, 2 do
 			local hip, knee, ankle, hock = at["Leg" .. side .. k], at["Shin" .. side .. k], at["Paw" .. side .. k], at["Hock" .. side .. k]
 			local low = if hock then hock else ankle -- (where the second bone ends)
 			-- (its sole, about the ankle: how far ahead, how far behind, how far down)
@@ -85,7 +87,7 @@ function Gait.of(design: any, groups: any?, tail: string?): any
 		l.flat = math.clamp(1.6 / l.toe, 0.12, 1)
 	end
 	sk.far = if at.HockR2 then 1 else 1.22
-	sk.L = at.LegR1.Y - at.PawR1.Y -- (how long its legs are: every size below is a share of it)
+	sk.L = if two then (at.LegR2.Y - at.PawR2.Y) * 0.8 else at.LegR1.Y - at.PawR1.Y -- (how long its legs are: every size below is a share of it)
 	return sk
 end
 
@@ -96,6 +98,8 @@ local BEAT = {
 	gallop = { R2 = 0, R1 = 0.47, L2 = 0.09, L1 = 0.57 },
 }
 -- (the shorter way round from one beat to another, so a change of pace never runs a leg backwards)
+-- (on two legs there is only one way: left, right)
+local TWO = { R2 = 0, L2 = 0.5 }
 local function mix(a: number, b: number, k: number): number
 	local d = (b - a + 0.5) % 1 - 0.5
 	return a + d * k
@@ -135,6 +139,7 @@ end
 -- -> how its back has moved from where it stands: a CFrame about the joint Body, to be laid on the rider
 function Gait.step(sk: any, st: any, dt: number, input: any, set: (string, CFrame) -> ()): CFrame
 	st.t += dt
+	st.two = sk.two
 	local t, L = st.t, sk.L
 	local heavy = input.heavy or 0
 	local turn = input.turn or 0
@@ -163,7 +168,7 @@ function Gait.step(sk: any, st: any, dt: number, input: any, set: (string, CFram
 	-- ── the trunk ──
 	local still = 1 - w
 	local live = w * (1 - st.air)
-	local bound = g * live * (1 - 0.45 * heavy)
+	local bound = g * live * (1 - 0.45 * heavy) * (if sk.two then 0.3 else 1)
 	local y = -(0.05 * g + 0.02 * tr) * L * w -- (it goes a little lower the faster it runs)
 	local pitch = 0
 	-- the gallop: low as the feet strike, high in between; its front up over the hind feet, down over the front
@@ -214,7 +219,7 @@ function Gait.step(sk: any, st: any, dt: number, input: any, set: (string, CFram
 	local scrape = if still > 0.95 and wait < 1.5 then wait / 1.5 else nil
 	for _, l in sk.legs do
 		local key = (if l.right then "R" else "L") .. (if l.front then "1" else "2")
-		local ph = mix(mix(BEAT.walk[key], BEAT.trot[key], tr / max(1e-3, tr + wa)), BEAT.gallop[key], g)
+		local ph = if sk.two then TWO[key] else mix(mix(BEAT.walk[key], BEAT.trot[key], tr / max(1e-3, tr + wa)), BEAT.gallop[key], g)
 		local f = (st.cycle - ph) % 1
 		local x, up, hock, paw = 0, 0, 0, 0 -- (x: how far ahead of where it stands)
 		if f < D then
@@ -289,6 +294,9 @@ function Gait.step(sk: any, st: any, dt: number, input: any, set: (string, CFram
 	local reach = bound * 0.15 * cos(c - 0.42 * TAU) -- (out and down as it opens, up as it gathers)
 	local nod = wa * live * 0.05 * sin(2 * c + 1.9) + tr * live * 0.025 * sin(2 * c)
 	local neck = -pitch * 0.75 - 0.13 * g * w - reach + nod + still * (sin(t * 0.61) * 0.03) + st.brake * w * 0.14 - st.air * climb * 0.08
+	if sk.two then
+		neck += 0.13 * live * max(g, tr) * sin(2 * c + 0.8) -- (a bird's head goes with every step)
+	end
 	if scrape then
 		neck -= 0.16 * sin(pi * scrape)
 	end
@@ -298,6 +306,12 @@ function Gait.step(sk: any, st: any, dt: number, input: any, set: (string, CFram
 		set("Head", CFrame.Angles(-(pitch + neck) * 0.75 + still * sin(t * 0.8 + 2) * 0.03, look * 0.75 + bendIn * 0.4 * w, shake - lean * 0.3))
 	else
 		set("Head", CFrame.Angles(-pitch * 0.8, look + bendIn * w, shake))
+	end
+	if sk.at.WingR then
+		-- (shut while it runs, a beat with every step; in a leap they are wide open)
+		local open = st.air * (0.9 + 0.25 * sin(t * 9)) + 0.10 * g * w * (0.5 + 0.5 * sin(2 * c))
+		set("WingR", CFrame.new(0.34 * open, 0, 0) * CFrame.Angles(0.15 * open, 0.2 * open, 1.1 * open))
+		set("WingL", CFrame.new(-0.34 * open, 0, 0) * CFrame.Angles(0.15 * open, -0.2 * open, -1.1 * open))
 	end
 	set("Jaw", CFrame.Angles(-(0.10 * g * w * (0.5 + 0.5 * sin(c)) + 0.03 * (0.5 + 0.5 * breath)), 0, 0))
 	-- (client/TailMotion: it stays behind in a turn, streams out at a run, drops in a leap and whips as it lands)
@@ -324,7 +338,10 @@ function Gait.strikes(st: any, from: number, to: number, fn: (string, number) ->
 	local g, tr = st.gallop, st.trot
 	local wa = max(0, 1 - g - tr)
 	for _, key in HIT do
-		local ph = mix(mix(BEAT.walk[key], BEAT.trot[key], tr / max(1e-3, tr + wa)), BEAT.gallop[key], g) % 1
+		if st.two and not TWO[key] then
+			continue
+		end
+		local ph = if st.two then TWO[key] else mix(mix(BEAT.walk[key], BEAT.trot[key], tr / max(1e-3, tr + wa)), BEAT.gallop[key], g) % 1
 		if (from <= to and ph > from and ph <= to) or (from > to and (ph > from or ph <= to)) then
 			fn(key, 0.45 * wa + 0.65 * tr + g)
 		end
