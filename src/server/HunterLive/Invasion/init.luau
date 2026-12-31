@@ -15,6 +15,7 @@
 		Waves     the Gates in the sky and what drops out of them; how many are left
 		Monarch   the boss: both forms, its attacks, its Health
 		Ruin      buildings that fall, cracks and craters; everything is put back
+		Smash     what its blows break in the street: cars, lamps, trees, walls, the road, the top of a tower
 		Scene     the shared scene at half its Health
 		Tally     who did how much, stage by stage
 		Spoils    what everybody gets, and the plate at the end
@@ -225,6 +226,8 @@ function Invasion.install(L: any): any
 	local Tally = require(script:WaitForChild("Tally")) :: any
 	local Waves = (require(script:WaitForChild("Waves")) :: any).install(I)
 	local Ruin = (require(script:WaitForChild("Ruin")) :: any).install(I)
+	local Smash = (require(script:WaitForChild("Smash")) :: any).install(I)
+	I.Smash = Smash
 	local Monarch = (require(script:WaitForChild("Monarch")) :: any).install(I)
 	local Scene = (require(script:WaitForChild("Scene")) :: any).install(I)
 	local Spoils = (require(script:WaitForChild("Spoils")) :: any).install(I)
@@ -269,6 +272,8 @@ function Invasion.install(L: any): any
 				local walls = #Ruin.near(s.pos, Config.ruins.reach)
 				-- (near counts most; a place where nothing can fall is only used when there is no other)
 				local score = far / math.max(1, #folk) + (s.plus or 0) + (if walls >= 3 then 0 else 900) + rng:NextNumber(0, 260) + (if I.lastPlace == s.label then 500 else 0)
+					-- (and with the river a good way off: it charges, and people are thrown)
+					+ (if I.Smash.dry(s.pos, 105) then 0 else 450)
 				table.insert(spots, { label = s.label, pos = s.pos, score = score })
 			end
 		end
@@ -399,6 +404,10 @@ function Invasion.install(L: any): any
 			pcall(Map.openShops, "monarch")
 		end)
 		pcall(Npcs.react, ev.home, 260, Map.shelters, Map.waypoints)
+		local ok, err = pcall(Smash.park, ev)
+		if not ok then
+			warn("[Invasion] the cars: " .. tostring(err))
+		end
 	end
 	STEP.warning = function(ev: any, now: number)
 		return if now >= ev.phaseEnds then "waves" else nil
@@ -476,6 +485,7 @@ function Invasion.install(L: any): any
 			ev.turned = true
 			I.light("monarch2_" .. ev.lord.id)
 			Ruin.fell(ev, ev.home, Config.ruins.second)
+			pcall(Smash.behead, ev)
 		end
 		return if now >= ev.phaseEnds then "stage2" else nil
 	end
@@ -509,14 +519,20 @@ function Invasion.install(L: any): any
 		Monarch.over(ev, ev.outcome == "won", now)
 		Spoils.pay(ev, ev.outcome or "over")
 		ev.healAt = now + Config.heal
+		ev.mendAt = now + Config.smash.mend.from
 	end
 	STEP.ending = function(ev: any, now: number)
+		-- (a repair crew comes, and the street is put back piece by piece before the houses are)
+		if ev.mendAt and now >= ev.mendAt then
+			Smash.mend(ev, now)
+		end
 		-- (light runs up the walls of what fell, and there it stands: client/Invasion/RuinView)
 		if ev.healAt and now >= ev.healAt then
 			ev.healAt, ev.wholeAt = nil, now + 0.7
 			Ruin.heal()
 		elseif ev.wholeAt and now >= ev.wholeAt then
-			ev.wholeAt = nil
+			ev.wholeAt, ev.mendAt = nil, nil
+			Smash.restore()
 			Ruin.restore()
 		end
 		if now >= ev.phaseEnds then
@@ -660,6 +676,7 @@ function Invasion.install(L: any): any
 		end
 		pcall(Waves.close, ev)
 		pcall(Monarch.gone, ev)
+		pcall(Smash.restore)
 		pcall(Ruin.restore)
 		I.tell({ off = true, id = ev.id })
 		I.last = { outcome = ev.outcome or outcome, lord = ev.lord and ev.lord.id, rank = ev.rank, at = os.clock(), left = if ev.bag then ev.bag:count() else 0 }

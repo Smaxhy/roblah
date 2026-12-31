@@ -558,6 +558,10 @@ local function step(now: number, dt: number)
 	if Guide then
 		Guide.step(now, cam.CFrame.Position, cam.CFrame.LookVector, me)
 	end
+	local Deeds = client("SkyDeeds")
+	if Deeds then
+		Deeds.step(now, dt, me)
+	end
 	if me then
 		local I = Land.near(Land.of(me))
 		if I and I.region ~= place then
@@ -631,9 +635,20 @@ function World.fx(d: any)
 		return
 	end
 	local Guide = client("SkyGuide")
+	local Deeds = client("SkyDeeds")
+	if Deeds and d.deed then
+		Deeds.tell(d)
+		return
+	elseif Deeds and type(d.guard) == "table" then
+		Deeds.guard(d.guard)
+		return
+	end
 	if d.come then
 		World.start(true)
 	elseif d.gone then
+		if Deeds then
+			Deeds.stop()
+		end
 		if Guide then
 			Guide.goal(nil)
 			Guide.item(nil)
@@ -654,6 +669,9 @@ function World.fx(d: any)
 	if type(d.chests) == "table" then
 		-- (which of them were yours today)
 		World.opened = {}
+		if Deeds then
+			Deeds.light = d.light == true
+		end
 		for _, id in d.chests do
 			World.opened[tostring(id)] = true
 		end
@@ -676,7 +694,7 @@ function World.fx(d: any)
 		local Film = client("SkyFilm")
 		if Film then
 			task.spawn(function()
-				pcall(Film.show, d.film)
+				pcall(Film.show, d.film, d.body)
 			end)
 		end
 	end

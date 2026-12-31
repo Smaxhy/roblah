@@ -67,10 +67,7 @@ local function pen(model: Instance, at: CFrame, detail: string): (any, any)
 			end
 		end
 		p.Name = name
-		-- (a wall you see stops your camera too: the server's own block is unseen, and Roblox's camera looks
-		-- straight through what is unseen, so it stood inside the house when you came out of it)
-		local wall = detail ~= "far" and not turn and not shape and w >= 8 and d >= 8 and h >= 6
-		p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery = true, wall, false, wall
+		p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery = true, false, false, false
 		p.CastShadow = math.max(w, h, d) > 6
 		p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
 		p.Size = V(w, h, d)
@@ -561,6 +558,7 @@ function HomeLook.outside(parent: Instance?, at: CFrame, id: string, level: numb
 	if o.works then
 		van(b, fine, z.door + 14, 19)
 	end
+	PlaceLook.hold(model, at, z.solid) -- (what stops your camera)
 	model.Parent = parent
 	return out
 end

@@ -3057,7 +3057,7 @@ function HunterLive.install(S)
 				m.model:SetAttribute("MonsterId", hitSerial)
 			end
 			fx("dmg", {
-				at = { mr.Position.X, mr.Position.Y + 2 + (m.def.size or 1) * 2, mr.Position.Z },
+				at = FoeBody.number(m, striker),
 				amount = math.floor((m.shown or amount) + 0.5), -- (shown: more was struck than one breath of it can lose, IslandBellows)
 				kind = "monster",
 				crit = crit or nil,
@@ -3510,6 +3510,7 @@ function HunterLive.install(S)
 				local hum = ch and ch:FindFirstChildOfClass("Humanoid")
 				return hum ~= nil and hum.Health > 0 and H.inStreets(player)
 					and (tonumber(ch:GetAttribute("CombatUntil")) or 0) < workspace:GetServerTimeNow()
+					and not (S.HunterLive.monarch and S.HunterLive.monarch.ev) -- (three cards never cover a Monarch's next blow)
 			end,
 			-- (in a Gate the row belongs to that Gate's own powers)
 			clear = function(player: any): boolean
@@ -5829,6 +5830,7 @@ function HunterLive.install(S)
 			rise = if Up then Up.rise(session) else 0,
 			moment = (dmgBuffOf(player) - 1) + (pas.dmg - 1) + (cs.moment or 0) + (if Up then (Up.formOf(session) or 1) - 1 else 0) + Strings.flow(st, now) * Strings.FLOW.each + (pass.moment or 0) + PW.traits.moment(player, life),
 		}) * weakened.of(player)
+		w.blowBase = base -- (what one of their plain blows is worth right now: HunterLive/Arch's wings)
 		local mult = if plunge then 2.2 else move.mult * (if move.path == "LLLL" then 1+.08*math.max(0,cs.chain-4) else 1)
 		-- the weapon's element and power colour and size its swing and its impacts (client/WeaponFx)
         local ranged,arrow=false,false
@@ -5992,7 +5994,7 @@ function HunterLive.install(S)
 					end
 					-- (right up against its side, facing it: its middle may be far off and to one side)
 					if not reaches and (not ranged or close) and not plunge then
-						reaches = bodyGap < hbReach and bodyOver < 4 and (bodyGap < 1.5 or look:Dot(flat(off)) > 0.35)
+						reaches = bodyGap < hbReach and bodyOver < 4 and (bodyGap < 1.5 or look:Dot(flat(FoeBody.toward(m, root.Position))) > 0.35)
 					end
 					-- (an air blow only finds what is up there, or right in front)
 					if reaches then

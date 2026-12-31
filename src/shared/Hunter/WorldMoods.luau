@@ -9,6 +9,7 @@
 		WorldMoods.stage(id, stage, change)                and a stage of an event there: "storm", "siege"...
 		WorldMoods.outdoor(where, hour, weather, stage?) -> mood   where: "city", "jeju", "saltwind", or a rail city's id
 		WorldMoods.smoke(mood, k) -> mood                  a street in chaos, k 0..1 (server/HunterLive/CityOrder)
+		WorldMoods.wings(mood, k) -> mood                  under the Arch Monarch's wings, k 0..1 (client/WorldLight.wings)
 		WorldMoods.interior(kind?) -> mood                 homes, halls, the sparring hall
 		WorldMoods.dungeon(theme, accent?) -> mood         accent: the place's own lamp colour
 		WorldMoods.floorLight(mood, albedo, lamps) -> number   how bright a floor comes out (0..1, on the screen)
@@ -217,6 +218,21 @@ local ROOMS = {
 	home = { ambient = rgb(156, 142, 130), tint = rgb(255, 246, 232) },
 	hall = { ambient = rgb(148, 148, 156), tint = rgb(252, 250, 246) },
 }
+-- under the six wings (client/ArchFx, your own sky alone): dusk in violet and orange, as light as before. The hour
+-- stays: the sun doesn't move
+WorldMoods.WINGS = {
+	outdoor = rgb(176, 138, 186), ambient = rgb(126, 104, 140),
+	air = { color = rgb(214, 132, 172), decay = rgb(255, 138, 84), glare = 0.32, haze = 1.5 }, grade = { tint = rgb(255, 236, 246), contrast = 0.1, saturation = 0.16 },
+}
+function WorldMoods.wings(m: any, k: number): any
+	if k <= 0.01 then
+		return m
+	end
+	local out = mix(m, WorldMoods.WINGS, math.clamp(k, 0, 1))
+	out.clock = m.clock
+	return out
+end
+
 function WorldMoods.interior(kind: string?): any
 	local R = ROOMS[kind or "home"] or ROOMS.home
 	return {

@@ -3801,7 +3801,7 @@ function HunterLive.start(opts: any?)
 			if m:GetAttribute("PackLead") and not isBoss then
 				name = "Leader: " .. name -- (the one with the crown: client/PackMoves)
 			end
-			hud:setTarget({ name = name, rank = m:GetAttribute("Rank"), hp = hum.Health, maxHp = hum.MaxHealth, locked = target.locked, boss = isBoss })
+			hud:setTarget({ name = name, rank = m:GetAttribute("Rank"), hp = hum.Health, maxHp = hum.MaxHealth, locked = target.locked, boss = isBoss, wideBar = m:GetAttribute("Monarch") ~= nil })
 		else
 			hud:setTarget(nil)
 		end
@@ -4281,8 +4281,8 @@ function HunterLive.start(opts: any?)
 								then "Fall in here and you are pulled out alive, but it counts as lost. " .. HunterLive.potionWord() .. ", back off, or pull out."
 								elseif inGate
 								then "Fall in here with nobody to help you up, and " .. HunterLive.fallCosts() .. ". " .. HunterLive.potionWord() .. ", back off, or pull out."
-								elseif hrp.Position.X > 7000
-								then "Nobody dies on the steppe, you are only set back. Back off: your Health comes back."
+								elseif hrp.Position.X > 7000 or hrp.Position.Z < -7500 -- (the Hollow Steppe, the Shattered Sky)
+								then "Nobody dies out here, you are only set back. Back off: your Health comes back."
 								else "You can die out here, and " .. HunterLive.fallCosts() .. ". Back off: your Health comes back.", { level = "warning", notice = if Notices.fighting() then "fight" else "important", hold = 2.6, title = "LOW HEALTH", key = "lowhp" })
 						end
 					elseif ratio >= LOW_HP + 0.2 and lowWarned then

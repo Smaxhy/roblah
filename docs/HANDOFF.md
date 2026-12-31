@@ -26,7 +26,7 @@ A short map of what exists now. The sections below go deeper. What the owner ask
 |---|---|---|---|
 | Ways a move plays | over a hundred kinds of behaviour, each with its forms, its own look and its own sounds; no two moves of a kit alike | `Hunter/MovePlay.luau`, `MovePlays.luau`, `Plays*.luau`, `server/HunterLive/Plays*.luau`, `client/PlayFx*.luau`, `PlayVoices.luau` | `move_play_check`, `play_fx_check` |
 | Monarchs | three for each class and a fourth for the Mage (section 34), with moves, forms, auras and outfits | `Hunter/Reigns*.luau`, `server/HunterLive/Reigns/` | `monarch_check`, `monarch_outfit_check` |
-| Monarch Invasion | a world event: warning, torn sky, waves, a towering Monarch, the ten seconds. Once an hour on every server; also from the mod menu (City) | `Hunter/Invasion/`, `server/HunterLive/Invasion/`, `client/Invasion/`, `docs/MONARCH_INVASION.md` | `invasion_check` |
+| Monarch Invasion | a world event: warning, torn sky, waves, a towering Monarch, the ten seconds. Once an hour on every server; also from the mod menu (City) | `Hunter/Invasion/`, `server/HunterLive/Invasion/` (its strength: `Monarch.luau`, what it breaks: `Smash.luau`), `client/Invasion/`, `docs/MONARCH_INVASION.md` | `invasion_check`, `invasion_smash_check` |
 | Bosses at the top | they learn, each has a trick of its own, an attack of its own, a last tenth (section 31) | `server/HunterLive/BossRules.luau`, `BossRuleBook.luau`, `BossMoves.luau` | `boss_rules_check` |
 | The endgame's story | the Monarchs against the Measure; act 1 of 5 is in (section 32, plan: `docs/ENDGAME_ARCS.md`) | `Games/BitLeveling/MeasureArc.luau`, `server/HunterLive/Measure/` | `measure_act1_check` |
 | Choices | a Gate you skip or leave has its price in the street and in your life (section 30) | `Games/BitLeveling/Fallout*.luau` | `fallout_check` |
@@ -1647,6 +1647,9 @@ Studio then can't open the game at all. Packed shapes are where they turn up. Wr
   (`HighCity.LEVEL`). `plan.tall` is how high the home is, `plan.open` puts a park by the river where the first row of
   towers stands, `plan.seed` shuffles the rest. Its Neon is held in by `HighCity` itself (marked `NeonToned`, so
   `client/LightGuard` leaves it alone). Pictures: `lune run tools/ingame/home_shots OUT 5 all 13,18,21`; `tests/high_view_check`.
+- An owned house or business on its lot: the server's block is unseen, so what each client draws there upright (walls, the
+  door) is solid for the camera (`PlaceLook.hold`), or Roblox's camera stands inside the house. Coming out of a door the
+  camera is turned once along the street (`client/PlaceSets.lookOut`). `HOUR=17 OUT=1 lune run tools/ingame/play penthouse DIR` films it.
 
 ### The dungeons' rooms
 - `DungeonSpaces.luau`: what breaks a hall up: walls and arches across it, side bays, a lower roof, fallen
@@ -1829,7 +1832,15 @@ to go to on any quiet day. Its data: `Games/BitLeveling/KettlehornArc` (tasks, b
   **3 The eruption** (`IslandBlow`): the south face opens, two old ones hold the new way up, and rocks come down it. **4 Old Bellows** (`IslandBellows`).
 - **OLD BELLOWS** sits in a lake of lava, and the stones of his floor stand in it (`KettleFloor`; numbers in `LavaRules.HEXES`). He breathes in: ribs open, hit him. He breathes
   out: the lake comes up, get on a high stone (each glows before it moves). Three valves run him out of breath. Part two: stones sink for good. Three: he stands up, stones crack
-  under you. Four: he climbs out over the rim, and the lake comes up after him. One breath can cost him only so much (`most`), so nobody burns him down between two breaths.
+  under you. Four: he climbs out over the rim, and the lake comes up after him.
+  **Rebuilt on 30 December 2026** (the owner: "weird to fight"): (1) while his ribs are open the floor is level; the stones that will stand out of the lake have a blue ring
+  (`HighSlabs`) and rise under your feet as he holds his breath (`W.raised`). Before, they stood 5.6 studs up all the time, a wall between you and him. (2) While the lake is up he
+  leans over you with one fist on a high stone (`bellows.lean`, `kv_lean`; `Arms` on his model: `FoeBody.arm`, so blows, moves and steering count there): "Hit his fist". (3) Each part
+  of a breath can cost him so much (`bellows.most`), and once it has, THAT PART ENDS (`flinch`): his ribs snap shut, his fist slips and he falls forward with his ribs open. There is no
+  time left in which you hit for a big number and nothing leaves his bar. (4) A blow's number stands where he is struck (`FoeBody.number`), not over his middle, 30 studs up. (5) Whoever
+  is alone has two valves to shut, not three. (6) Each part begins with his roar (`Roar`: `LavaMoments.roar`, ten fountains out of the lake), every blow of his runs through the stones as a
+  wave (`Wave` "x z when how high", `LavaWorld.jump`; the stones are where they are drawn, so you go up with them), both fists together every third breath (`kv_weight`), and his ribs
+  give light. (7) The camera stands farther back from a model with the attribute `Giant`. How it plays from the mod menu: `tools/ingame/scenes/bellows_own.luau` (PRESET, CLASS, TOUR=1).
   How strong: `Scaling.BELLOWS` on a quiet day, `Scaling.ISLAND` and the boss row's `times` in the arc. `tests/bellows_check [show] [only=name] [seeds=n]` plays the whole fight
   with bots of every rank on the live server; what came of it is in `docs/BALANCE.md`. Whoever he puts out while a friend still stands is let back in once (`bellows.back`);
   whoever sinks in the lake up at the rim is thrown onto a stone, for 18% of their Health (`bellows.sunk`). A stone between you and the camera is seen through
@@ -2814,6 +2825,8 @@ times: it breaks in after a boss (E), leaves its marks and strikes (D), takes so
   seconds; C 0.80 to 1.44 / 0.47 to 1.20 in 48 to 103 seconds; its den (Fighter) 1.3 to 1.55 bars in about 170 seconds.
 - **On the screen**: films in `client/GotAwayScenes.luau`; `client/GotAwayFight.luau` locks on to it on a phone and sees through what stands
   between; the power cards wait (`PowerPick`, `away`). `boss.ask` is the line under its bar.
+  To see through a piece of the place use `GotAwayFight.veil(part, amount)` and `unveil(part)`: a block under a shaped skin stays hidden, its laid
+  pieces are seen through instead, and each gets back the value it had.
 - **Tests**: `got_away_check` (half a minute; `rules` for the first part alone). How hard it is: `tools/got_away_table <e|d|c|b> <who|all>
   <difficulties|all> <classes|all> <hands> [level]`. To look at it: scenes `getaway_e`, `getaway_sign`, `getaway_d`, `getaway_c`, `getaway_b` with
   `ID=nib` for `tools/ingame/play`; `ga_nib@in:ga_e` for `tools/front/cine`; states `gotaway-card`, `gotaway-den`, `gotaway-end`.
@@ -2858,8 +2871,12 @@ last day of school). Which of the four comes is dealt by the life, and none a pl
   childhood card and of MORE. After one question it goes straight to Rank Day: `Sim:skipChildhood()` lives the years without cards (family,
   school, houses and money as in any life; what was open is let go), `handlers.skipChildhood`, `App.actions.skipToTwelve`. No reward for it.
   Test: `tests/skip_childhood_check`; screens: states `kid-card`, `kid-skip`.
+- **What it looks like**: `ChildhoodPlace.dress` gives every house what a child sees from close by (pipe, doorstep, lamp, what a
+  shop puts out). `street.wet = true` makes the road dark and shiny; a sky of "rain" rains. `client/ChildhoodLook` has the rain,
+  the puddles that splash, and `ClearView.own`: what stands between the lens and the child is seen through, solid or not.
 - **To look at it**: mod menu, NEW, "A childhood you play"; `tools/ingame/play child_siren` (V=1..4, BACK=a|b|door),
-  `child_street`, `child_race`. **Test**: `tests/childhood_check` (rules, and every version walked in the real game).
+  `child_street`, `child_race`. The tool builds the mesh kits before the walk, as a player's own reading does; `KITS=0` shows
+  the plain parts (houses with bare stripes for windows, a beast of boxes). **Test**: `tests/childhood_check` (rules, and every version walked in the real game).
 
 ## 39. The Shattered Sky (islands in the air, a region for each rank, 30 December)
 
@@ -2881,8 +2898,15 @@ Open from the first badge (12 and older). Travel desk, or the mod menu's row "Th
 - **Play** (`SkyPlay`, every number and word in `SkyRules`): Q01 to Q03 one after another (`flags.sky_quest`, `flags.sky_step`), letters and hunts
   from the board, nests, a chest on every island once a day, the island book. `SkyGuide` shows one goal at a time: a blue light over it, arrows
   on the ground, its name at the top.
-- **Its things** (`SkyItems`, taken in by `WeaponsGate`, `WearablesGate` and `CarnivalLoot`): Reed Edge, Hearth Slab, Pip Thorn, Leafsplit; `tools/blender/sky_items.py`.
+- **Its things** (`SkyItems`, taken in by `WeaponsGate`, `WearablesGate` and `CarnivalLoot`): Reed Edge, Hearth Slab, Pip Thorn, Leafsplit, Sluice Fork, Port Guard, Mending Bloom, One Drop Owed, Pocket Mill; `tools/blender/sky_items.py`.
 - **The first visit's film**: `client/SkyFilm.arrival`, played as an island's film (`ISLE_FILMS.sky`), once in a life (`flags.sky_seen`).
 - **Tests**: `sky_check` (half a minute: the land, the way there, ranks, falls, the story, what lives there, home again), `ride_seat_check longwake`.
-  Scenes for `tools/ingame/play`: `sky_quay`, `sky_ride`, `sky_arrive`, `sky_whale`, `sky_nest`.
-- **Not built yet**: what there is to do in Glasswater Reach, Vesper Groves, Rimewake and the Noon Works (they stand there to be seen).
+  Scenes for `tools/ingame/play`: `sky_quay`, `sky_ride`, `sky_arrive`, `sky_whale`, `sky_nest`, `sky_gauge`, `sky_reef`, `sky_cart`.
+- **The reef (C) and the groves (B)**: Q04 to Q07 have steps of their own, played by `SkyDeeds` (server) and drawn by `client/SkyDeeds`: three mirrors
+  that pass a beam on, a ray to follow without scaring it, a wind cart to walk beside (at a bell it needs you behind its cover). A step's `go` in
+  `SkyRules.QUESTS` names it: `mirrors`, `trail`, `guard`, `cart`.
+- **Guardians** (`SkyGuard`, numbers in `SkyRules.GUARDS`): one stands on its island until somebody of its rank has come so far in the story, gets up in a
+  film (`SkyFilm.gauge`), fights in three parts and lies down again. The place helps: Breakwater's long rush into the well costs it a piece of shell
+  (`m.onRush`, the only hook in `CarnivalMoves`). One guardian a server, for everybody on the island; beaten, it is back after a while.
+- **Ranks**: `Sky.rank(p)` opens the regions; whoever the mod menu brings sees all of them (`Sky.shown`), and is still paid by the true rank.
+- **Not built yet**: what there is to do in Rimewake and the Noon Works (they stand there to be seen).

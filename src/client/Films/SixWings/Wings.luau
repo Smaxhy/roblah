@@ -141,6 +141,11 @@ function Wings.new(X: any)
 		s += idle * 7 * sin(late * 3.3 + tier * 0.9 + 1.2)
 		local el = if u >= 0 then F.lerp(BASE[tier], UP[tier], u) else F.lerp(BASE[tier], DOWN[tier], -u)
 		el = F.lerp(el, FOLD[tier], f)
+		-- (this one strikes: it swings right round to the front, open, and home again)
+		local j = if worn and worn.jab then worn.jab(k, late) else 0
+		if j > 0.001 then
+			el, f, s = F.lerp(el, 8 - 9 * tier, j), f * (1 - j), F.lerp(s, -96, j)
+		end
 		return el, f, s + f * 14
 	end
 	-- the arm's points and what each part of it is doing

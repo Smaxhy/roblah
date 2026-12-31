@@ -29,6 +29,11 @@ KINDS = {
     "millseed": ("monsters/millseed", 1.0, "biped", 0, False, "kind", 1),
     "kilnclaw": ("monsters/kilnclaw", 1.4, "spider", 0, False, "kind", 1),
     "coalskip": ("monsters/coalskip", 1.4, "spider", 0, False, "kind", 1),
+    "prismray": ("monsters/prismray", 1.5, "flyer", 2.4, False, "kind", 0.8),
+    "coilfin": ("monsters/coilfin", 1.45, "float", 1.6, True, "kind", 0.9),
+    "nightpome": ("monsters/nightpome", 1.8, "biped", 0, True, "kind", 1),
+    "sicklestem": ("monsters/sicklestem", 1.7, "biped", 0, False, "kind", 0.9),
+    "breakwater": ("guardians/breakwater", 3.2, "quad", 0, False, "mid", 1),
     # (a beast's design is as big as it is ridden: Hunter/Rides.SEAT)
     "mount_longwake": ("mounts/longwake", 1.0, "quad", 0, True, "kind", 0.7),
 }

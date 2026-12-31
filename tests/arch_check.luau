@@ -4,8 +4,10 @@
 	  2. the form: the first time asks for the film, then it comes; its keys, its time, flight, its end
 	  3. every key holds two elements and turns over; each lights its wing; six make G the six lands
 	  4. what each move is worth on an S Gate's boss, and that the small ones are moved, frozen, mended
-	  5. a whole form against a boss, next to the crown's own: worth more, and not a boss in one go
-	Run: lune run tests/arch_check [1..5] [class]
+	  5. a whole form against a boss, next to the crown's own: about twice as much a second (the owner, December 30:
+	     "the arch monarch mode needs to be stronger"), and for a minute
+	  6. a wing strikes with every blow, each time another; half of a blow gets through; the wings shut once
+	Run: lune run tests/arch_check [1..6] [class]
 ]]
 local process = require("@lune/process")
 local Rig = require("./scaling_rig")
@@ -85,7 +87,7 @@ local function be()
 			end
 		end
 	end
-	rig.dress({ class = CLASS, rank = 6, kind = "typical", up = 3, sub = SUB })
+	rig.dress({ class = CLASS, rank = 6, kind = "typical", up = 3, sub = SUB, level = Arch.NEED.level }) -- (nobody has it before)
 	F.wake(session)
 	player.Character:PivotTo(env.roblox.CFrame.new(3000, 4, 3000))
 	hum = player.Character:FindFirstChildOfClass("Humanoid")
@@ -224,6 +226,7 @@ if want(2) then
 	end
 	check(att("ArchLit") == "000000", "no wing is lit yet", att("ArchLit"))
 	check(att("CanFly") == true, "they can fly, a " .. CLASS .. " or not")
+	check(Arch.FORM.time >= 60, "it lasts a minute", Arch.FORM.time)
 	tick(Arch.FORM.time + 1)
 	check(att("UpForm") == nil and att("ArchLit") == nil and said(from, "end") ~= nil, "over when its time is up")
 	player.Character:PivotTo(env.roblox.CFrame.new(3000, 4, 3000))
@@ -388,8 +391,98 @@ if want(5) then
 	local b, tb = fight(true)
 	print(string.format("          the crown's form: %.0f of a hundred in %.0f s; the Arch Monarch's: %.0f in %.0f s", a, ta, b, tb))
 	check(b > a * 1.6, "worth far more than a crown's", b / a)
-	check(b / tb > a / ta * 1.05, "and more each second", (b / tb) / (a / ta))
-	check(b / tb < a / ta * 2, "but not twice as much: a boss is still a fight", (b / tb) / (a / ta))
+	-- (until December 30 it was held under twice the crown's; the owner asked for more: 2 to 2.5 times is wanted)
+	print(string.format("          x%.2f a second", (b / tb) / (a / ta)))
+	check(b / tb > a / ta * 1.8, "about twice as much each second", (b / tb) / (a / ta))
+	check(b / tb < a / ta * 2.9, "and no more than that by far", (b / tb) / (a / ta))
+end
+
+print("6. its wings strike, and hold")
+if want(6) then
+	lifeOf().hlArch = { open = true, seen = true }
+	if F.of(session) then
+		F.stop(player, session, "over")
+	end
+	tick(3)
+	local near = rig.dummy(6, 6)
+	local far = rig.dummy(6, 18, nil, true)
+	local side = rig.dummy(6, 6, nil, true)
+	side.model:PivotTo(env.roblox.CFrame.new(3000, 1, 3014)) -- (behind them)
+	for _, m in { near, far, side } do
+		m.exposedUntil = 0
+		m.hum.MaxHealth, m.hum.Health = 1e6, 1e6
+	end
+	full()
+	on()
+	tick(0.5)
+	local from = mark()
+	for _ = 1, 24 do
+		send(player, "attack", { aim = AIM })
+		tick(0.35)
+	end
+	local kinds, n, round = {}, 0, 0
+	for i = from, #env.serverLog.all do
+		local e = env.serverLog.all[i]
+		if e.fx == "reign" and e.how == "cut" then
+			n += 1
+			kinds[e.kind] = true
+			round += if e.last then 1 else 0
+		end
+	end
+	local six = 0
+	for _ in kinds do
+		six += 1
+	end
+	check(n >= 10 and six == 6, "a wing strikes with every blow, all six in turn", n .. " blows, " .. six .. " elements")
+	check(round >= 2, "the last of a string goes all the way round", round)
+	check(far.hum.Health < far.hum.MaxHealth and side.hum.Health < side.hum.MaxHealth, "whoever stands behind the first is cut too, and at the end of a string whoever stands behind you", string.format("%.0f, %.0f, %s %s", far.hum.MaxHealth - far.hum.Health, side.hum.MaxHealth - side.hum.Health, tostring(far.model.PrimaryPart.Position), tostring(side.model.PrimaryPart.Position)))
+	-- (what gets through: the same blow with it and without)
+	local strike = env.S.HunterLive.buffs.strikePlayer
+	-- (the most of eight: a Healer's shield and a Tanker's guard take the first ones whole)
+	local function blow(share: number): number
+		local most = 0
+		for _ = 1, 8 do
+			tick(1)
+			hum.Health = hum.MaxHealth
+			local was = hum.Health
+			strike(near, player, hum.MaxHealth * share)
+			most = math.max(most, was - hum.Health)
+		end
+		return most
+	end
+	local with = blow(0.3)
+	F.stop(player, session, "over")
+	tick(0.5)
+	local without = blow(0.3)
+	-- (less for a class whose form guards them as well)
+	check(without > 0 and with / without < Arch.STAND.through + 0.06, "half of a blow gets through at most", string.format("%.2f", with / math.max(1, without)))
+	-- (and the wings shut once)
+	full()
+	on()
+	tick(1)
+	from = mark()
+	for _ = 1, 60 do
+		hum.Health = math.max(1, hum.MaxHealth * 0.02)
+		strike(near, player, hum.MaxHealth * 3)
+		if said(from, "bud") then
+			break
+		end
+		tick(0.6)
+	end
+	check(said(from, "bud") ~= nil and hum.Health >= hum.MaxHealth * 0.55, "where they would have fallen the wings shut round them", hum.Health / hum.MaxHealth)
+	local h0 = hum.Health
+	strike(near, player, hum.MaxHealth)
+	check(hum.Health >= h0, "nothing gets in while they are shut")
+	tick(3)
+	from = mark()
+	local fell = false
+	for _ = 1, 8 do
+		hum.Health = math.max(1, hum.MaxHealth * 0.02)
+		strike(near, player, hum.MaxHealth * 3)
+		fell = fell or hum.Health <= 0
+		tick(0.6)
+	end
+	check(said(from, "bud") == nil, "once in each form")
 end
 
 print(if failed == 0 then "ALL OK" else failed .. " FAILED")

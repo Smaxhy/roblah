@@ -1610,8 +1610,9 @@ function CombatHud:paintTarget()
 	if type(t) == "table" then
 		self:wake()
 	end
-	-- (a boss's plate is the boss bar itself)
-	if type(t) ~= "table" or (t.boss and self.boss.Visible) or self.live then
+	-- (a boss's plate is the boss bar itself; the Monarch Invasion has a wide one of its own, and what it does stands
+	-- where this plate would: client/Invasion/Hud)
+	if type(t) ~= "table" or t.wideBar or (t.boss and self.boss.Visible) or self.live then
 		if self.target.Visible then
 			self.target.Visible = false
 			self:placeTarget()

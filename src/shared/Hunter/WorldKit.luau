@@ -375,7 +375,7 @@ end
 local function lay(p: BasePart, template: any, piece: any, frame: CFrame, size: Vector3): number
 	local look = WorldKit.LOOKS[piece[2]] or WorldKit.LOOKS.self
 	local color, material, transparency = look(p)
-	if type(template) == "table" then
+	if typeof(template) ~= "Instance" then -- (a plan of plain shapes: Hunter/SolidKit)
 		return solidKit.layProp(template, {
 			name = piece[1], parent = p, weldTo = if p.Anchored then nil else p, color = color, material = material, transparency = transparency,
 			frame = frame * CFrame.new(size.X * piece[3], size.Y * piece[4], size.Z * piece[5]),

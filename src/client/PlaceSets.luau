@@ -260,9 +260,11 @@ local function comeOut(dt: number)
 	local root = ch and ch:FindFirstChild("HumanoidRootPart")
 	local cf = if root and root:IsA("BasePart") then PlaceSets.doorstep(root.CFrame.Position) else nil
 	-- (off to somewhere else, or it takes too long: it is left as it is)
-	indoors = cf == nil and since < 3
+	-- (a film that is on has the camera: after it)
 	local cam = workspace.CurrentCamera
-	if cf and cam and cam.CameraType == Enum.CameraType.Custom then
+	local free = cam ~= nil and cam.CameraType == Enum.CameraType.Custom
+	indoors = since < 6 and not (cf and free)
+	if cf and free then
 		local not_ = RaycastParams.new()
 		not_.FilterType = Enum.RaycastFilterType.Exclude
 		not_.FilterDescendantsInstances = { ch :: any }
