@@ -946,6 +946,14 @@ function States.crater(h, say: string, part: string, left: number, progress: any
 	h.assert(Gauge.state() ~= nil, "his breath has no line")
 	h.wait(0.3)
 end
+-- a hint in the middle of that fight, the way the queue says it (client/Notices "how": split, then the HUD's own line)
+function States.island(h, text: string)
+	States.crater(h, "hot", "hold", 1.6)
+	local head, rest = h.require(h.clientRoot.Notices).split(text)
+	h.combatHud:moment({ title = head, sub = rest, hold = 3.4, rank = 1 })
+	h.wait(0.3)
+	h.assert(h.findText(head) ~= nil, "the hint isn't on the screen")
+end
 -- (for a card over it: States.street)
 function States.inCity(h)
 	local hud = combat(h, "city")
@@ -3199,7 +3207,36 @@ local STATES = {
 		after = States.crowdOff,
 		run = function(h)
 			local q = h.require(h.sharedRoot.Hunter.SkyRules).QUESTS[3]
-			States.crowd(h, { { id = 99003, kind = "shattered", title = q.name, sub = q.steps[2].line, objective = q.steps[2].line, line = "To " .. q.steps[2].name, at = { 40, 0, -120 }, left = 47, mine = {} } })
+			States.crowd(h, { { id = 99003, kind = "shattered", title = q.name, sub = q.steps[2].line, objective = q.steps[2].line, line = "To " .. q.steps[2].name, at = { 40, 0, -120 }, left = 47, mine = {} } }, true)
+		end,
+	},
+	{
+		name = "sky-ask",
+		note = "Somebody in the Shattered Sky has work for you: who, how far, follow the light.",
+		pack = "BitLeveling",
+		after = States.crowdOff,
+		run = function(h)
+			local region = h.require(h.sharedRoot.Hunter.SkyLand).REGIONS.cinder.name
+			States.crowd(h, { { id = 99003, kind = "shattered", title = "Talk to Tovan", sub = region, objective = "Follow the light. A new quest starts there.", line = "To Tovan", progress = { have = 3, need = 10, label = "Islands" }, at = { 40, 0, -120 }, mine = {} } }, true)
+		end,
+	},
+	-- what the island tells you in the middle of a fight, as the fight's own line (client/Notices "how")
+	{
+		name = "island-how",
+		note = "A fight on an island: a long hint as the fight's line, the first sentence big and the rest small.",
+		pack = "BitLeveling",
+		after = States.crowdOff,
+		run = function(h)
+			States.island(h, "From the shore you hardly scratch him. Get out on the stones.")
+		end,
+	},
+	{
+		name = "island-how-long",
+		note = "The same with one sentence of 52 letters and nowhere to split it.",
+		pack = "BitLeveling",
+		after = States.crowdOff,
+		run = function(h)
+			States.island(h, "Doctor Crewe's people carried you back to the beach.")
 		end,
 	},
 	{
