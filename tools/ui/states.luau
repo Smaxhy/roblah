@@ -1951,6 +1951,39 @@ local STATES = {
 		end,
 	},
 	{
+		name = "kid-day",
+		note = "The day after SKIP TO 12: Rank Day's card, with somebody at the back of the hall who knows you, and what happened on the way.",
+		pack = "BitLeveling",
+		run = function(h)
+			if h.S == nil then -- (asked for alone: --only)
+				h.startApp()
+			end
+			h.waitFor(function()
+				return h.S ~= nil
+			end, 60, "no server yet")
+			-- (a life of its own for the picture: this one goes on being a child)
+			local sim = h.S.sim
+			local life = sim:newLife({ seed = 72011, birthEra = "under" })
+			sim:advance(life, sim.newReport())
+			local report = sim:skipChildhood(life)
+			h.assert(report and life.pending and string.find(life.pending, "aw_rankday_", 1, true), "no Rank Day")
+			local card = sim:view(life).pending
+			h.assert(card.guests and card.guests.friend and card.guests.hunter, "nobody in the hall")
+			h.assert(string.find(card.text, "day of the siren", 1, true), "nobody knows you")
+			h.ui("RankDay").build(overlay(h), { id = life.pending }, { beat = "reveal" })
+			h.wait(0.3)
+			for _, e in report.entries do
+				print("  kid-day: " .. tostring(e.text))
+			end
+		end,
+		after = function(h)
+			local o = h.realPlayerGui:FindFirstChild("UiShotOverlay")
+			if o then
+				o:Destroy()
+			end
+		end,
+	},
+	{
 		name = "event",
 		note = "An everyday card from a life (a choice, a check, a fight).",
 		run = function(h)
@@ -7416,6 +7449,48 @@ local STATES = {
 			h.assert(not T.isOpen(), "and it's gone")
 			T.show(gui, call, function() end, talk)
 			h.wait(0.4)
+		end,
+	},
+	{
+		name = "street-kid",
+		note = "Somebody from your childhood, met in the city: what they say, and what they've brought (Games/BitLeveling/ChildhoodLater). KID=street|siren|race, V=1..4, N=1..3.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.closeSheets()
+			h.quiet()
+			if h.S == nil then -- (asked for alone: --only)
+				h.startApp()
+			end
+			h.waitFor(function()
+				return h.S ~= nil
+			end, 60, "no server yet")
+			local env = require("@lune/process").env
+			local moment, v, n = env.KID or "siren", tonumber(env.V) or 2, tonumber(env.N) or 2
+			local sim = h.S.sim
+			local pack = sim.pack
+			local life = sim:newLife({ seed = 5150, birthEra = "under" })
+			life.year = 6
+			life.age = pack.childhood.AGES[moment]
+			for _, role in { "pal", "rival" } do
+				pack.lifeStory.ensure(sim, life, role)
+			end
+			life.queue, life.pending = {}, "ch_" .. moment .. "_" .. v
+			assert(sim:choose(life, n), "that can't be answered so")
+			life.age = 15
+			local w = pack.lifeStreet.next(sim, life)
+			h.assert(w and string.sub(w.key, 1, 4) == "kid:", "nobody came")
+			local face = nil
+			if w.who then
+				local d = h.require(h.sharedRoot.Engine.Scenes).dressed(w.who.name, w.who.look, w.who.age)
+				local Looks = h.require(h.sharedRoot.Hunter.Looks)
+				face = { look = Looks.clean((Looks.forPerson(d.person, d.preset, d))), age = w.who.age }
+			end
+			local T = h.ui("TalkBox")
+			T.show(overlay(h), function(_, d)
+				return { ok = true, text = pack.lifeStreet.answer(sim, life, w.key, d.n, { entries = {} }) }
+			end, function() end, { key = w.key, name = w.name, text = w.text, choices = w.choices, face = face })
+			h.wait(0.6)
+			h.assert(T.isOpen(), "nobody spoke")
 		end,
 	},
 	{

@@ -380,6 +380,9 @@ def main(designs, more=False, families=None):
         # (at most fourteen plain blocks: the biggest)
         boxes.sort(key=lambda b: -b[0])
         boxes = [b[1] for b in boxes[: d.info.get("maxblocks", 14)]]
+        # (and what must be there however small it is: what the hand holds it by. arm, group, middle, size, pivot)
+        for limb, grp, m, z, pv in d.info.get("also", ()):
+            boxes.append(" ".join([limb, *map(n3, m), *map(n3, z), col_text(d.colours[grp]), str(MATS.index(d.mats[grp])), pv or "-"]))
         pts = [" ".join([k, lb, *map(n3, p)]) for k, (lb, p) in d.points.items()]
         v3 = lambda q: ",".join(num(x) for x in q) if q else "-"
         pvs = [" ".join([k, p["limb"], *map(n3, p["at"]), v3(p["spin"]), v3(p["sway"]), v3(p["rest"]), v3(p.get("level")), num(p["bob"] or 0), num(p["period"])]) for k, p in d.pivots.items()]

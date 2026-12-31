@@ -94,7 +94,12 @@ Rig.run("sky_check", { hunters = { { "Hana", 501, 1, "fighter" }, { "Bo", 504, 2
 		end
 		-- (what stands over a road on purpose: a gate wide enough to ride through, and the dry well a guardian lies by)
 		for _, q in Land.things(I.id) do
-			local gate = q.k == "saltarch" and 9.4 * q.s - 2.5 * q.s > 11 and math.abs(math.sin(q.turn)) > 0.99
+			local post = ({ saltarch = 9.4, dawnarch = 15 } :: any)[q.k]
+			local gate = q.k == "loadcourt" -- (a floor, with its pillars far apart)
+			if post then
+				local px, pz = math.cos(q.turn) * post * q.s, -math.sin(q.turn) * post * q.s
+				gate = math.min(Land.offLane(I, q.x + px, q.z + pz, L), Land.offLane(I, q.x - px, q.z - pz, L)) > 11 and post * q.s > 13
+			end
 			if q.over and not gate and not (Rules.GUARDS.breakwater.isle == I.id and q.k == "wellruin") then
 				table.insert(bad, I.id .. " " .. q.k .. " stands in the way")
 			end

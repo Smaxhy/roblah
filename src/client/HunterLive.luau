@@ -3829,9 +3829,28 @@ function HunterLive.start(opts: any?)
 	end
 
 	-- (a boss out in the world before you is a fight too, between two blows as well: nothing small comes up over it)
+	-- (and one nobody has hit yet, that stands there and looks at you, has the stage as well: HunterLive.stage)
 	Notices.fightWhen("boss", function()
+		if HunterLive.walking ~= true then
+			return false
+		end
 		local m = target ~= nil and target.model
-		return HunterLive.walking == true and m and m.Parent ~= nil and m:GetAttribute("Boss") == true or false
+		if m and m.Parent ~= nil and m:GetAttribute("Boss") == true then
+			return true
+		end
+		local st = HunterLive.stage or { at = 0, up = false }
+		HunterLive.stage = st
+		if os.clock() - st.at > 0.5 then
+			st.at, st.up = os.clock(), false
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			for b in monsters do
+				if root and b:GetAttribute("Boss") == true then
+					local _, r = alive(b)
+					st.up = st.up or (r ~= nil and (r.Position - root.Position).Magnitude < 220)
+				end
+			end
+		end
+		return st.up
 	end)
 
 	-- (UI/FirstTips) what is going on, for the line that says what to do the first time

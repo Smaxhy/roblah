@@ -4036,7 +4036,7 @@ end
 		end
 		Prompt.show(modalColumn, {
 			title = "Skip to 12?",
-			text = "You go straight to Rank Day. You miss your childhood: its moments, friends and small rewards.",
+			text = "You go straight to Rank Day. Your childhood still happens, but you don't get to play it, and you miss its small rewards.",
 			buttons = {
 				{ label = "Not now", style = "ghost" },
 				{ label = "Skip to 12", style = "primary", onClick = function()

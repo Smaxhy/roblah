@@ -80,7 +80,7 @@ function Moves.canUse(m: any, sp: any, dist: number, ctx: any): boolean
 		return false
 	elseif a.shape == "ring" or a.at == "self" then
 		-- (whoever stands at its very feet stands in the quiet middle: no use then)
-		return dist <= a.r - 1 and dist >= (a.inner or 0) * 0.55
+		return dist <= (a.far or a.r - 1) and dist >= (a.inner or 0) * 0.55
 	elseif a.shape == "circle" then
 		return dist <= (a.range or 24)
 	end

@@ -68,7 +68,7 @@ def arm(id):
         at = v[np.unique(f[L])]
         lo, hi = at.min(0), at.max(0)
         k, pivot = name[s[L[0]]], None
-        if id == "antlerbow" and hi[1] - lo[1] > 5:
+        if o["hold"] == "bow" and hi[1] - lo[1] > 5:
             pivot, string = "String", float((lo[2] + hi[2]) / 2)  # (what is drawn back)
         elif id == "paradehook" and hi[1] / u < 2.6 and lo[1] / u > 1.7 and hi[2] / u < -0.3 and (hi[0] - lo[0]) / u < 0.1:
             pivot = "TagA" if hi[2] / u > -0.7 else "TagB"  # (its two tags and what they hang by)
@@ -92,7 +92,7 @@ def arm(id):
     if "eye" in o:
         x, y, z = np.array(o["eye"]) @ o["turn"].T * o["k"]
         d.point("Gem", (x, y + o.get("up", 0), z))
-    if id == "antlerbow":
+    if o["hold"] == "bow":
         d.point("EdgeBase", (0, -2.6, string)).point("EdgeTip", (0, 2.6, string)).point("Tip", (0, 0, string - 2.0)).point("Core", (0, 0, 0))
     if id == "pipeburst":
         # (the mouths of its three pipes, one after the other)

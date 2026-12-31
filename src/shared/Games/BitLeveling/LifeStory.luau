@@ -13,7 +13,7 @@
 	THE CAST. Four people run through all of it: the friend, the rival, the mentor (the made
 	people of Variety.luau, who are in every life now) and one person at home. A life is dealt
 	one family story of five (Events/Life_Family), one rival story of three (Life_Rival), one
-	promise scene of three, one cost of five and city scenes of thirteen, leaning away from what
+	promise scene of six, one cost of five and city scenes of thirteen, leaning away from what
 	this player met in recent lives, so two lives of the same rank tell different stories.
 	The older arcs hang off it: the opening mystery pays off in chapter 6, Saltwind falls in 3 or
 	4 and the Old Crowns in 5, the question the life is about (Story.luau) runs under all of it.
@@ -302,6 +302,19 @@ function LS.install(pack: any): any
 	local function slot(ls: any, k: string, at: number, last: number?, turn: boolean?)
 		table.insert(ls.plan, { k = k, at = at, last = last or at, turn = turn or nil })
 	end
+	local function inLine(life: any, prefix: string): boolean
+		for _, s in life.scheduled or {} do
+			if starts(s.event, prefix) then
+				return true
+			end
+		end
+		for _, id in life.queue or {} do
+			if starts(id, prefix) then
+				return true
+			end
+		end
+		return false
+	end
 	function plan(_sim: any, life: any, n: number)
 		local ls = life.ls
 		local late = LS.late(life)
@@ -312,10 +325,11 @@ function LS.install(pack: any): any
 		ls.plan = {}
 		if n == 1 then
 			slot(ls, "kin1", r(5, 7))
-			slot(ls, "promise", 9, r(10, 11), true)
+			-- (by ten: the year of eleven is the race's, Childhood)
+			slot(ls, "promise", 9, math.min(10, r(10, 11)), true)
 		elseif n == 2 then
-			if not life.flags.ls_promised then
-				-- (a childhood that was skipped: the promise is made now)
+			if not life.flags.ls_promised and not inLine(life, "ls_promise_") then
+				-- (a childhood that was skipped: the promise is made now. One a life: the first one may be standing in line)
 				slot(ls, "promise", a + 1)
 			end
 			if late then
@@ -524,11 +538,11 @@ function LS.install(pack: any): any
 			end
 			return nil
 		elseif k == "promise" then
-			if not ensure(sim, life, "pal") then
+			if life.flags.ls_promised or inLine(life, "ls_promise_") or not ensure(sim, life, "pal") then
 				return nil
 			end
 			local ids, ws = {}, {}
-			for i = 1, 3 do
+			for i = 1, 6 do
 				local id = "ls_promise_" .. i
 				if fits(life, id) then
 					table.insert(ids, id)
@@ -1012,9 +1026,9 @@ function LS.install(pack: any): any
 
 	-- ── the director: what a year holds ──
 	local BIG = { "ws_isle_", "ws_crown_" }
-	local MUST = { "cv_", "ws_isle_", "ws_crown_", "cn_", "aw_", "rd_", "ls_", "lsk_", "lsr_", "ms_", "mk_", "ws_fam_", "fyl_", "fyb_", "ot_", "sp_", "station_", "llw_rev_", "lls_results", "llt_", "sg_mon_", "mr_rakan_", "mr_sillad_", "mr_querehsha_", "mr_legia_", "mr_tarnak_", "tl_", "ch_echo_" } -- (the last six but one: a crown and its reign, eighteen years of it. It waited behind the small stories and never ended. tl_: a story you play, dealt for these very years: Tales. ch_echo_: what you did as a child, back again: Childhood)
+	local MUST = { "cv_", "sy_", "ws_isle_", "ws_crown_", "cn_", "aw_", "rd_", "ls_", "lsk_", "lsr_", "ms_", "mk_", "ws_fam_", "fyl_", "fyb_", "ot_", "sp_", "station_", "llw_rev_", "lls_results", "llt_", "sg_mon_", "mr_rakan_", "mr_sillad_", "mr_querehsha_", "mr_legia_", "mr_tarnak_", "tl_", "ch_echo_", "tide_" } -- (the last six but one: a crown and its reign, eighteen years of it. It waited behind the small stories and never ended. tl_: a story you play, dealt for these very years: Tales. ch_echo_: what you did as a child, back again: Childhood. tide_: the boat in your lunchbox at three: with one place a year for all that was due, the next part of it came when you were thirteen)
 	-- (of those, the ones that lose nothing by waiting a year, when it's already a full one)
-	local PATIENT = { "ot_", "sp_", "lsr_", "lsk_", "ls_", "ms_", "tl_", "ch_echo_" }
+	local PATIENT = { "ot_", "sp_", "lsr_", "lsk_", "ls_", "ms_", "tl_", "ch_echo_", "tide_" }
 	-- (and the story that began over your cot: its second part is about Rank Day, so it's told that year)
 	local PRESSING = { "ls_walk_", "ls_night_", "ls_morning_", "ot_locket_1", "ot_letter_1", "ot_licence_1", "ot_mark_1", "ot_compass_1" }
 	local STORY = { "ws_salt_", "lc_", "mem_", "rt_", "bn_lost", "fo_" }
@@ -1037,6 +1051,13 @@ function LS.install(pack: any): any
 			end
 		end
 		return false
+	end
+	-- a card that comes to every life by itself, or another telling of one (Variety.retell: "<id>_r2")
+	local function alwaysComes(id: string): boolean
+		local e = byId[id]
+		local base = e and not e.always and string.match(id, "^(.+)_r%d$")
+		local first = base and byId[base] or e
+		return first ~= nil and first.always == true
 	end
 	-- (asked in play, not at load: Ways hangs most of the doors on the cards after this file is done)
 	local opens: { [string]: boolean } = {}
@@ -1062,7 +1083,7 @@ function LS.install(pack: any): any
 		return any(id, GATES) and not (starts(id, "ws_far_") and string.find(id, "_thanks", 1, true) ~= nil)
 	end
 	function api.isOwn(id: string): boolean
-		return any(id, { "ls_", "lsk_", "lsr_", "lc_", "mem_", "rt_", "wy_", "ms_", "mk_", "bn_", "fy_", "fyl_", "fyb_", "fo_", "cv_" })
+		return any(id, { "ls_", "lsk_", "lsr_", "lc_", "mem_", "rt_", "wy_", "ms_", "mk_", "bn_", "fy_", "fyl_", "fyb_", "fo_", "cv_", "sy_" })
 	end
 	-- a Gate card that isn't coming: the year forgets it was about to
 	local function dropGate(life: any, id: string)
@@ -1200,7 +1221,7 @@ function LS.install(pack: any): any
 				table.insert(must, id)
 			elseif api.asksGate(id) then
 				table.insert(gates, id)
-			elseif any(id, MUST) or e.always then
+			elseif any(id, MUST) or alwaysComes(id) then
 				table.insert(must, id)
 			elseif any(id, STORY) then
 				table.insert(story, id)
@@ -1265,7 +1286,10 @@ function LS.install(pack: any): any
 		-- waited two years goes before them all, and still a year holds what it holds)
 		local order: { [string]: number } = {}
 		for i, id in patient do
-			order[id] = i + (if (deals[id] or 0) >= 2 then 100 * deals[id] else 0)
+			-- (a short story from school is only true till you're eighteen: in its last year it goes before what can
+			-- come next year just as well. In a life with the Night Carnival it stood in line and was never told)
+			local last = starts(id, "tl_") and byId[id] and byId[id].when and byId[id].when.maxAge
+			order[id] = i + (if (deals[id] or 0) >= 2 then 100 * deals[id] else 0) + (if last and life.age >= last then 10000 else 0)
 		end
 		table.sort(patient, function(x: string, y: string): boolean
 			return order[x] < order[y]

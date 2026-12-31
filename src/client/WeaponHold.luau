@@ -48,7 +48,7 @@ local WAYS: { [string]: any } = {
 	shoulder = {
 		still = { ra = { 58, 4, 0 }, aim = { 128, 4 }, swing = 0.06, rest = 1 },
 		go = { ra = { 70, 4, 0 }, aim = { 128, 4 }, swing = 0.08, rest = 1 },
-		fast = { ra = { -4, 16, 0 }, aim = { BACK + 360, 8 }, swing = 0.1 }, -- (over the shoulder and down behind)
+		fast = { ra = { 4, 16, 0 }, aim = { BACK + 360, 8 }, swing = 0.1 }, -- (over the shoulder and down behind; the arm a little ahead, or a scythe's long end runs through it)
 	},
 	plant = {
 		still = { ra = { 46, 12, 0 }, aim = { 88, 2 }, swing = 0.1, plant = 1 },
