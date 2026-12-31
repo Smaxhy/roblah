@@ -423,7 +423,7 @@ local huds: { string } = {}
 local hudAt: { number } = {}
 local defaults: any = {}
 local spent = { shot = 0, hud = 0 }
-if out then
+if out and process.env.NOPIC ~= "1" then -- (NOPIC=1: only what happens and what is said, no pictures)
 	cap = Capture.new(World, out)
 end
 
