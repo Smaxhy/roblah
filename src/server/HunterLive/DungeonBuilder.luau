@@ -3925,7 +3925,9 @@ function DungeonBuilder.layoutFor(info: any, rank: number): string
 	-- (a hall the board over the door promised: one everybody walks through, so nowhere that a fork, a run or a round
 	-- on one floor would take its place)
 	local sure = info.event ~= nil
-	if sure and (not t or type(t.layouts) ~= "table") then
+	-- (a ride that was promised, a life's fifth Gate: DungeonFirst: laid out so that one fits)
+	local rides = info.ride == true
+	if (sure or rides) and (not t or type(t.layouts) ~= "table") then
 		return "linear"
 	end
 	if not t or type(t.layouts) ~= "table" then
@@ -3934,7 +3936,7 @@ function DungeonBuilder.layoutFor(info: any, rank: number): string
 	local n = DungeonBuilder.hallsOf(info, rank)
 	local opts, ws, total = {}, {}, 0
 	for k, l in t.layouts do
-		if LAYOUT_OK[l] and not (sure and DungeonBuilder.LOSES[l]) and not (l == "rush" and rank < 5) and (DungeonBuilder.LEAST[l] or 0) <= n then
+		if LAYOUT_OK[l] and not (sure and DungeonBuilder.LOSES[l]) and not (rides and (not Ride.CHAINS[l] or l == "branch" or l == "gauntlet")) and not (l == "rush" and rank < 5) and (DungeonBuilder.LEAST[l] or 0) <= n then
 			table.insert(opts, l)
 			-- (the first a place lists is the commonest)
 			local w = (if k == 1 then 2 else 1) * ((DungeonBuilder.RANK_LAYOUT[rank] or {})[l] or 1)

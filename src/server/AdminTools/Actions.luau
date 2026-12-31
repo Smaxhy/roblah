@@ -118,6 +118,8 @@ function Actions.build(cat: any, env: any): any
 
 	-- ── New: what came lately and shows itself only now and then ──
 	if hunter then
+		add({ id = "newNth", g = "new", n = "The first five Gates", s = "A new Hunter's first, second, third, fourth or fifth Gate, each with the one thing it is remembered by.", w = "first second third fourth fifth early gate ride train got away new", me = true, p = { op = "moveGate" }, shut = true, city = true, chips = {
+			{ "1: it stumbles", { nth = 1 }, "Their first Gate" }, { "2: a sleeping heap", { nth = 2 }, "Their second Gate" }, { "3: it breaks in", { nth = 3 }, "Their third Gate" }, { "4: throw it back", { nth = 4 }, "Their fourth Gate" }, { "5: a ride", { nth = 5 }, "Their fifth Gate" } } })
 		add({ id = "newMove", g = "new", n = "A Gate opens a move", s = "Puts them back to a new Hunter's level first: then the first hall gives it.", w = "slot move power guard ultimate first gate early lesson stone new", me = true, p = { op = "moveGate" }, shut = true, city = true, chips = {
 			{ "Move (E)", { slot = "E" }, "A life's first Gate: the Move, the pup, and a boss that stumbles" }, { "Power (R)", { slot = "R" }, "The Gate that opens the Power" }, { "Guard (T)", { slot = "T" }, "The Gate that opens the Guard" }, { "Ultimate (G)", { slot = "G" }, "The Gate that opens the Ultimate" },
 		} })

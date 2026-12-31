@@ -332,8 +332,11 @@ function Gates.new(env: any): any
 	-- record, their Gates counted down to just before it, and straight inside an E-rank Gate
 	function ops.moveGate(who: any, a: any): (string?, string?)
 		local Abilities, Progression = env.mod("Abilities"), env.mod("Progression")
+		-- (nth: a life's first, second .. sixth Gate as it comes, whatever it opens: DungeonFirst says what each is
+		-- remembered by)
+		local nth = tonumber(a.nth) and math.clamp(math.floor(tonumber(a.nth) :: number), 1, 6) or nil
 		local slot = tostring(a.slot)
-		local n = Abilities and Abilities.slotGate and Abilities.slotGate[slot]
+		local n = nth or Abilities and Abilities.slotGate and Abilities.slotGate[slot]
 		if not (S.HunterLive and n and Progression) then
 			return "Pick E, R, T or G."
 		end
@@ -341,10 +344,10 @@ function Gates.new(env: any): any
 		leaveOld(who.target)
 		local st = Progression.clean(data.hlProg)
 		-- (a level of its own opens them too: down to where a new Hunter is by then)
-		st.xp = math.min(st.xp or 0, Progression.totalFor(({ E = 1, R = 4, T = 8, G = 12 })[slot]))
+		st.xp = math.min(st.xp or 0, Progression.totalFor(({ 1, 4, 6, 8, 10, 12 })[n]))
 		st.open = {}
 		for _, s in Abilities.LESSONS do
-			if s == slot then
+			if Abilities.slotGate[s] >= n then
 				break
 			end
 			st.open[s] = true
@@ -354,7 +357,12 @@ function Gates.new(env: any): any
 		local gw = life.gw
 		if type(gw) == "table" then
 			gw.counts = gw.counts or {}
-			gw.counts.raids, gw.lv0, gw.op0, gw.slotHall = n - 1, 1, {}, nil
+			gw.counts.raids, gw.lv0, gw.op0, gw.slotHall = n - 1, 1, {}, if nth == 2 then "E" else nil
+		end
+		if nth then
+			-- (from the third on something of the one that got away may come: it is as in a life that hasn't met it)
+			life.ga = nil
+			return ops.gateIn(who, { rank = if n > 3 then 2 else 1, kind = "raid", layout = a.layout, dungeon = a.dungeon })
 		end
 		return ops.gateIn(who, { rank = 1, kind = "raid", layout = a.layout or "linear", goal = if n > 1 then "clear" else nil, dungeon = a.dungeon })
 	end

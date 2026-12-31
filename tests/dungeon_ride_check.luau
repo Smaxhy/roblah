@@ -192,6 +192,39 @@ local DB = Loader.require(server.HunterLive.DungeonBuilder)
 local Ride = Loader.require(server.HunterLive.DungeonRide)
 local Types = DB.Types
 
+-- A LIFE'S FIFTH GATE HAS ONE, wherever it is and whatever the dice say (DungeonFirst.ride)
+if WHAT == nil or WHAT == "fifth" then
+	print("fifth: the Gate with a ride in it")
+	local First = Loader.require(server.HunterLive.DungeonFirst)
+	local HW = { state = function(life)
+		return life
+	end }
+	for raids = 0, 8 do
+		check((First.ride(HW, { counts = { raids = raids } }, 2) == true) == (raids == 4), "after " .. raids .. " Gates")
+	end
+	check(First.ride(HW, { counts = { raids = 4 } }, 5) == nil and First.ride(HW, {}, 1) == nil, "never a high rank's")
+	local n, without = 0, {}
+	for _, t in Types.list do
+		if t.breakOnly or not t.ranks or not t.ranks[1] or t.id == "redforest" then
+			continue
+		end
+		for _, rank in t.ranks do
+			for seed = 1, if rank <= 3 then 9 else 0 do
+				local has, all = 0, {}
+				for _, st in DB.plan({ theme = t.id, kind = "raid", rank = rank, seed = seed * 173 + #t.id * 5, ride = true, stages = { { kind = "halls" }, { kind = "boss", boss = "minotaur" } } }) do
+					has += if st.event == "ride" then 1 else 0
+					table.insert(all, st.event or st.shape or st.kind)
+				end
+				n += 1
+				if has ~= 1 then
+					table.insert(without, t.id .. " " .. rank .. " (" .. table.concat(all, " ") .. ")")
+				end
+			end
+		end
+	end
+	check(n > 100 and #without == 0, "one in every place a young Hunter is sent to", #without .. " of " .. n .. ": " .. table.concat(without, ", ", 1, math.min(8, #without)))
+end
+
 if WHAT == nil or WHAT == "built" then
 	print("built: every place that has one")
 	local n, bad, most, none, share = 0, {}, 0, 0, { 0, 0 }

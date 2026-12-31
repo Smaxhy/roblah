@@ -90,13 +90,15 @@ function Ride.choose(out: { any }, layout: string, info: any, rank: number, rand
 	if not always and (info.ride == false or rand() > Ride.CHANCE) then
 		return nil
 	end
-	local KEEP = { rest = true, vault = true, gauntlet = true } -- (a cage goes last)
+	-- (a cage goes last; a ride that was promised takes a hoard's hall sooner than not come: in a Gate of two halls
+	-- that is often the only one)
+	local KEEP = { rest = not always, vault = not always, gauntlet = true }
 	local best, score = nil, math.huge
 	for p, st in out do
 		local before, after = out[p - 1], out[p + 1]
 		if p > 1 and st.kind == "halls" and not st.mid and not st.branch and not KEEP[st.event or ""] and not (info.event and st.event == info.event) and before and after and not before.branch and not after.branch then
 			-- (past the middle, and rather where nothing else goes on)
-			local s = math.abs(p - #out * 0.62) + (if st.event == "rescue" then 4 elseif st.event then 0.8 else 0) + (if before.event == "gauntlet" or after.event == "gauntlet" then 1 else 0) + rand() * 1.2
+			local s = math.abs(p - #out * 0.62) + (if st.event == "rescue" or st.event == "vault" or st.event == "rest" then 4 elseif st.event then 0.8 else 0) + (if before.event == "gauntlet" or after.event == "gauntlet" then 1 else 0) + rand() * 1.2
 			if s < score then
 				best, score = p, s
 			end
