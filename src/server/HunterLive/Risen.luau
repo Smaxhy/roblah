@@ -518,6 +518,23 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 		end
 	end
 
+	-- an echo that lay here long before you came (the hall only a Gravecaller gets: DungeonMine): a strong one
+	function U.lay(player: any, at: Vector3, kind: string): boolean
+		local session, rank = able(player)
+		local st = session and stateOf(player)
+		local w, def = H.walking[player], Monsters.DEFS[kind]
+		if not st or not def then
+			return false
+		end
+		serial += 1
+		local e = { k = kind, r = rank, n = "Old " .. tostring(def.name or "one"), s = 1.3, e = true }
+		table.insert(st.echoes, { id = serial, at = at, e = e, till = clock.now + 60, room = w and w.dungeon })
+		st.foeAt = clock.now
+		H.tell(player, { echo = { id = serial, at = v3t(at), left = 60, size = (def.size or 1) * 1.3, name = e.n, kind = kind } })
+		st.told = nil
+		return true
+	end
+
 	-- the great one that walks with you now, from the kept ones
 	local function companion(session: any): any
 		local k = kept(session)
@@ -656,6 +673,9 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 			end
 			say(player, "raise", { at = v3t(root.Position), to = spots })
 			PW.plays.heard(player, "raised", raised)
+			if H.did then
+				H.did(player, "raised", raised)
+			end
 		end
 		st.told = nil
 		return raised + fed

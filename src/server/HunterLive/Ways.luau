@@ -47,6 +47,12 @@ function Ways.install(H: any, X: any): any
 		return sh.class, way.v, C.step(sh.rank), st
 	end
 	W.of = of
+	-- (their class's own thing, done: a hall in the Gate may be waiting for it, HunterLive/DungeonMine)
+	local function did(player: any, what: string, m: any)
+		if H.did then
+			pcall(H.did, player, what, m)
+		end
+	end
 	local function rootOf(player: any): any
 		local ch = player.Character
 		local h = ch and ch:FindFirstChildOfClass("Humanoid")
@@ -251,6 +257,7 @@ function Ways.install(H: any, X: any): any
 			return
 		end
 		st.found = nil
+		did(player, "spot", m)
 		show(player, st, 0, v.every, true)
 		W.earn(player, "way", 1, v.mp)
 		keep(player, v.keep)
@@ -345,6 +352,7 @@ function Ways.install(H: any, X: any): any
 	-- WHAT A TANKER STRIKES COMES FOR THEM (hold, threat): a common foe leaves everyone else be for some
 	-- seconds, unless another player has it; a guardian or a boss counts their blows for more (BossMind)
 	local function hold(player: any, m: any, v: any, amount: number)
+		did(player, "strike", m)
 		if m.mind then
 			BossMind.noteDealt(m.mind, player, amount * (v.threat - 1), os.clock())
 		elseif H.provoke and not (m.boss or m.mid) then
@@ -373,6 +381,7 @@ function Ways.install(H: any, X: any): any
 			return
 		end
 		if class == "fighter" and o.last and o.first and not o.flail then
+			did(player, "ender", m)
 			rouse(player, st, v)
 			st.followUntil = now + v.window
 			show(player, st, 1, 1)
@@ -385,6 +394,7 @@ function Ways.install(H: any, X: any): any
 				st.enderSpent, st.enderUntil = nil, 0
 			end
 		elseif class == "assassin" and o.back then
+			did(player, "behind", m)
 			W.earn(player, "way", 1, v.behindMp)
 			keep(player, v.keep)
 			if step >= 4 and (st.rushUntil or 0) > now then

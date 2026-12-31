@@ -29,10 +29,12 @@ local BALL, CYL = Enum.PartType.Ball, Enum.PartType.Cylinder
 local TweenService = game:GetService("TweenService")
 local Own = require(script.Parent.DungeonOwn)
 local Lesson = require(script.Parent.DungeonLesson)
+local Mine = require(script.Parent.DungeonMine)
 
 local Turns = {}
 Turns.Own = Own
 Turns.Lesson = Lesson
+Turns.Mine = Mine
 Turns.DEFS = {
 	kegs = { name = "Mana kegs", line = "Somebody left kegs of raw mana in here. Run into one and it rolls.", hint = "run into the kegs", ranks = { 1, 6 }, least = 3 },
 	runaways = { name = "Runaways", line = "Little lights, dozens of them, all running the other way. Catch some!", hint = "catch the little lights", ranks = { 1, 3 }, least = 3 },
@@ -52,6 +54,11 @@ Turns.order = { "kegs", "runaways", "statues", "gilded", "momentum", "gong", "du
 -- (the four halls made for a move that has just opened: DungeonLesson. No Gate draws one by chance)
 for slot, d in Lesson.SLOTS do
 	Turns.DEFS[Lesson.id(slot)] = { name = d.name, line = d.line, hint = d.hint, ranks = { 1, 6 }, least = 2 }
+end
+-- (and the hall of one's own class: DungeonMine)
+for _, key in Mine.ORDER do
+	local d = Mine.OF[key]
+	Turns.DEFS[Mine.id(key)] = { name = d.name, line = d.line, hint = d.hint, ranks = { 1, 6 }, least = 2 }
 end
 Turns.BOSS = { "kegs", "gong" }
 Turns.TUNE = {
@@ -1159,6 +1166,12 @@ function Turns.install(X: any): any
 	H.lesson = Lesson.install({
 		X = X, turns = G, flat = flat, people = people, nearest = nearest, alive = alive, plain = plain, posOf = posOf, label = label,
 		named = named, unname = unname, boom = boom, blast = blast, hush = hush, middle = middle, richest = richest, toughen = toughen,
+	})
+
+	-- (the hall only this Hunter's class gets)
+	H.mine = Mine.install({
+		X = X, turns = G, flat = flat, people = people, nearest = nearest, alive = alive, plain = plain, posOf = posOf, label = label, part = part, lamp = lamp,
+		named = named, unname = unname, boom = boom, blast = blast, hush = hush, middle = middle, richest = richest, spots = spots,
 	})
 
 	-- ── the hooks ──

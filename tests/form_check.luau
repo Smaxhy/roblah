@@ -662,10 +662,17 @@ if want(9) then
 	check(att("CrownTitle") == "Monarch of the Pale Winter", "their title is on them", att("CrownTitle"))
 	local before = PW.playHelpers.walking[player].baseSpeed
 	local looked, spoke = false, false
-	for _ = 1, 120 do
+	-- (whoever looked up as the form woke, a moment ago, doesn't again for up to 65 seconds: CrownStreet.LOOK_EVERY.
+	-- Whether this one had depended on where they had got to by then)
+	for i = 1, 720 do
 		tick(0.1)
 		looked = looked or c.state == "film"
 		spoke = spoke or c.model.Head:FindFirstChild("Saying") ~= nil
+		if i >= 120 and looked and spoke then
+			break
+		elseif i % 20 == 0 and not looked then
+			stand(root.Position + V3.new(2, 0, -8))
+		end
 	end
 	check(looked, "somebody near stops, steps aside and looks")
 	check(spoke, "and says something")
