@@ -72,6 +72,20 @@ Rig.run("sky_early_check", { hunters = { { "Hana", 501, 1, "fighter" } }, maxSec
 	check(P.goal[hana.p] ~= nil and P.goal[hana.p].name == "Kessa", "a light over Kessa from the first moment", P.goal[hana.p] and P.goal[hana.p].name)
 	put("I01", -96, 10)
 	P.talk(hana.p, "Kessa")
+	do
+		-- (at the edge, never having leapt: somebody says how)
+		local e = Land.lanes(Land.BY.I01)[1]
+		local m = t.mark()
+		local was = hana.p.Character:GetAttribute("Mounted")
+		check(was ~= nil, "Kessa puts her on the beast", was)
+		hana.p.Character:SetAttribute("Mounted", nil) -- (she got off again)
+		put("I01", e.x * 0.94, e.z * 0.94)
+		run(1.2)
+		check(said("Too far on foot", m), "at the edge on foot: get on your beast")
+		hana.p.Character:SetAttribute("Mounted", was)
+		run(14.5)
+		check(said("Hold JUMP", m), "and on it: how to leap")
+	end
 	put("I02", 6, 0)
 	run(0.6)
 	put("I01", -96, 10)
@@ -137,6 +151,11 @@ Rig.run("sky_early_check", { hunters = { { "Hana", 501, 1, "fighter" } }, maxSec
 	done("K2", function()
 		local spots = D.spots(Rules.EARLY[2].steps[1])
 		check(#spots == 9, "nine flags", #spots)
+		for i = 4, #spots do
+			local x, _, z = Land.of(spots[i])
+			local I = Land.BY.I05
+			check(Land.within(I, x - I.x, z - I.z) > 12, "flag " .. i .. " flies over the island, not past its edge", Land.within(I, x - I.x, z - I.z))
+		end
 		for i, s in spots do
 			if i == 4 then
 				put("I05", 0, 0)

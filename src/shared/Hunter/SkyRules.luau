@@ -61,7 +61,7 @@ Rules.EARLY = {
 		id = "K2", rank = 1, name = "Loose flags",
 		ask = "The wind has my nine flags, out by Nine Kites. Leap through them.",
 		steps = { { go = "gather", isle = "I05", r = 13, name = "The flags", line = "Leap through the nine flags", unit = "Flags",
-			at = { { "leap", "I05", 2 }, { "leap", "I05", 4 }, { "leap", "I05", 6 }, { -58, -30, 5 }, { -20, -66, 5 }, { 34, -58, 5 }, { 66, -4, 5 }, { 30, 52, 5 }, { -34, 48, 5 } } } },
+			at = { { "leap", "I05", 2 }, { "leap", "I05", 4 }, { "leap", "I05", 6 }, { 48, -26, 5 }, { 66, -4, 5 }, { 30, 52, 5 }, { -34, 44, 5 }, { -58, -30, 5 }, { -20, -56, 5 } } } },
 		done = "All nine! You ride like somebody from up here.",
 		pay = 0.8, xp = 0.16,
 	},

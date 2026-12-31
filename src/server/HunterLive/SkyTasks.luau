@@ -10,7 +10,6 @@
 		D.lee(isle, x, z, wind) -> bool     is this place behind something? (HunterLive/SkyGuard asks as well)
 ]]
 local Tasks = {}
-local V = Vector3.new
 
 local LEE = { rimepine = { 4.6, 25 }, icewall = { 17, 30 }, dawnarch = { 9, 20 } } -- (half as wide as its shadow in the wind, and how long; for one of size 1)
 

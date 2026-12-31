@@ -330,6 +330,37 @@ function Early.install(X: any, D: any)
 		end
 	end
 
+	-- ── how to get over there: said at the edge, to whoever has never leapt in this life ──
+	local saidAt: { [any]: number } = {}
+	function D.hints(now: number)
+		for p, root in X.here do
+			local f = X.play.flags(p)
+			local id = X.isle[p]
+			local ch = p.Character
+			if f and not f.sky_leapt and ch and id and not X.flies(S.sessions[p]) then
+				local I = Land.BY[id]
+				local x, y, z = Land.of(root.Position)
+				local s = X.stood[p]
+				if s and Land.stone(s.at.X, s.at.Y, s.at.Z) then
+					f.sky_leapt = true -- (they stand on a stone: they know)
+				elseif now > (saidAt[p] or 0) and math.abs(y - I.y) < 12 and X.play.goal[p] and X.play.goal[p].isle ~= id then
+					for _, e in Land.lanes(I) do
+						if (x - I.x - e.x) ^ 2 + (z - I.z - e.z) ^ 2 < 26 * 26 then
+							saidAt[p] = now + 14
+							X.toast(p, if ch:GetAttribute("Mounted") then "Hold JUMP: your beast leaps from stone to stone." else "Too far on foot. Get on your beast: V, or the MOUNT button.")
+							break
+						end
+					end
+				end
+			end
+		end
+		for p in saidAt do
+			if not X.here[p] then
+				saidAt[p] = nil
+			end
+		end
+	end
+
 	-- ── show ──
 	local show: any = {}
 	D.more.show = show

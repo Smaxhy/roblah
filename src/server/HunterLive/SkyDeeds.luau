@@ -362,6 +362,7 @@ function Deeds.install(X: any): any
 		if D.oldStep and now >= secondAt then
 			secondAt = now + 0.5
 			D.oldStep(now)
+			D.hints(now)
 		end
 		if cover then
 			local on = false

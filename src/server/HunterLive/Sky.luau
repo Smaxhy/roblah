@@ -235,7 +235,7 @@ function Sky.install(L: any, tools: any): any
 		end
 		return {
 			ok = true, moved = true, city = Land.NAME,
-			toast = if X.flies(session) then "Fly with V. The islands get higher with every rank." elseif first then "Kessa lends you a Longwake. Call it with V." else "Call your beast with V. Jump on a stone to leap to the next.",
+			toast = if X.flies(session) then "Fly: V, or the FLY button. The islands get higher with every rank." elseif first then "Kessa lends you a Longwake. Call it: V, or the MOUNT button." else "Call your beast: V, or the MOUNT button. Jump on a stone to leap to the next.",
 		}
 	end
 	function X.home(p: any, why: string?): boolean
@@ -365,7 +365,7 @@ function Sky.install(L: any, tools: any): any
 			return nil, R.name .. ". " .. R.line .. "."
 		end
 		arrive(p, false)
-		return nil, "Soft Quay. Call your beast with V."
+		return nil, "Soft Quay. Call your beast: V, or the MOUNT button."
 	end
 
 	-- ── the doors of the islands know this land too (HunterLive/Arcs) ──
