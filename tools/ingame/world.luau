@@ -504,6 +504,11 @@ local function readPart(k: number, real: any)
 	r.collide = read(real, "CanCollide", true)
 	r.query = read(real, "CanQuery", true)
 	r.wedge = r.cls == "WedgePart"
+	r.round = nil
+	if r.cls == "Part" then
+		local shape = real.Shape
+		r.round = if shape == Enum.PartType.Ball then "ball" elseif shape == Enum.PartType.Cylinder then "cylinder" else nil
+	end
 	World.fresh[k] = r
 	local mover = rootOf[k] ~= nil and not r.anchored
 	if mover ~= r.mover then
@@ -823,8 +828,59 @@ function World.refresh()
 end
 
 -- ── rays ────────────────────────────────────────────────────────────────────────────────────
+-- (a ball is round and so is a drum, axis 5: as boxes their corners stood where nothing is, and a globe on a stand threw
+-- the lens into the back of a head)
+local function roundHit(r: any, ox: number, oy: number, oz: number, dx: number, dy: number, dz: number): (number?, number, number)
+	local c = r.cf
+	local px, py, pz = ox - c[1], oy - c[2], oz - c[3]
+	local lo, hi, axis, sign = 0, 1, 0, 1
+	if r.round == "cylinder" then
+		-- (it stands along its own first axis: the two lids, then the round of it)
+		local o, d = px * c[4] + py * c[7] + pz * c[10], dx * c[4] + dy * c[7] + dz * c[10]
+		if math.abs(d) < 1e-9 then
+			if math.abs(o) > r.sx / 2 then
+				return nil, 0, 0
+			end
+		else
+			local a, b, s = (-r.sx / 2 - o) / d, (r.sx / 2 - o) / d, -1
+			if a > b then
+				a, b, s = b, a, 1
+			end
+			if a > lo then
+				lo, axis, sign = a, 1, s
+			end
+			hi = math.min(hi, b)
+		end
+		px, py, pz = px - c[4] * o, py - c[7] * o, pz - c[10] * o
+		dx, dy, dz = dx - c[4] * d, dy - c[7] * d, dz - c[10] * d
+	end
+	local rad = (if r.round == "ball" then math.min(r.sx, r.sy, r.sz) else math.min(r.sy, r.sz)) / 2
+	local A, B, C = dx * dx + dy * dy + dz * dz, px * dx + py * dy + pz * dz, px * px + py * py + pz * pz - rad * rad
+	if A < 1e-12 then
+		if C > 0 then
+			return nil, 0, 0
+		end
+	else
+		local D = B * B - A * C
+		if D < 0 then
+			return nil, 0, 0
+		end
+		local root = math.sqrt(D)
+		if (-B - root) / A > lo then
+			lo, axis = (-B - root) / A, 5
+		end
+		hi = math.min(hi, (-B + root) / A)
+	end
+	if lo > hi or axis == 0 then
+		return nil, 0, 0
+	end
+	return lo, axis, sign
+end
 -- one box against a ray -> how far along it (0..1), which face
 local function boxHit(r: any, ox: number, oy: number, oz: number, dx: number, dy: number, dz: number): (number?, number, number)
+	if r.round then
+		return roundHit(r, ox, oy, oz, dx, dy, dz)
+	end
 	local c = r.cf
 	local px, py, pz = ox - c[1], oy - c[2], oz - c[3]
 	local lo, hi, axis, sign = 0, 1, 0, 1
@@ -971,6 +1027,15 @@ function World.cast(o: any, d: any, params: any, placeOnly: boolean?): (any, num
 			if hit.axis == 4 then
 				local w = hit.r
 				return w, hit.t, (V3.new(c[5], c[8], c[11]) * w.sz - V3.new(c[6], c[9], c[12]) * w.sy).Unit
+			end
+			if hit.axis == 5 then
+				local w = hit.r
+				local off = o + d * hit.t - V3.new(c[1], c[2], c[3])
+				if w.round == "cylinder" then
+					local long = V3.new(c[4], c[7], c[10])
+					off -= long * off:Dot(long)
+				end
+				return w, hit.t, off.Unit
 			end
 			local i = hit.axis - 1
 			return hit.r, hit.t, V3.new(c[4 + i], c[7 + i], c[10 + i]) * hit.sign
