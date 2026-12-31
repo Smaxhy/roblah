@@ -2658,6 +2658,10 @@ function CombatHud:say(d: any)
 	-- (the results are up: a line stood behind their plate with only its two ends to see. What the Gate itself has to say
 	-- is on the plate; somebody's own words wait until it is closed)
 	local results = self.s.summary ~= nil
+	-- (you lie there: a tip about the fight is no use to you now, only who speaks to you)
+	if self.downPlate and self.downPlate.Visible and not voice(d) then
+		return
+	end
 	if results or (not sp and lessonWaits(self, d)) then
 		if not d.minor and (not results or voice(d)) then
 			table.insert(self.saying, { d = d, at = self.clock })
@@ -3284,6 +3288,13 @@ function CombatHud:paintDown()
 		self.s.note = nil
 		self:paintNote()
 		self.onUnseen(said.text, said.tone)
+	end
+	if on and not self.downPlate.Visible then
+		self:hush(true)
+		if self.spoken and not self.spoken.voice then
+			self.spoken.frame:Destroy()
+			self.spoken = nil
+		end
 	end
 	if on and not self.downPlate.Visible and self.picks then
 		self.picks:clear() -- (what you picked up stuck out from under the plate on a phone)

@@ -850,10 +850,14 @@ local function body()
 			local was = hud.s.dungeon
 			local d = table.clone(was)
 			d.state, d.down, d.downLeft = "fight", true, 40
+			hud:hush()
+			hud:say({ who = "This Gate", line = "Fierce: Monsters hit harder, but go down faster.", tone = "info" })
 			hud:setDungeon(d)
 			hud:setLying({ left = 40, total = 40, hope = true })
-			hud:hush()
+			local tip = hud.spoken
 			hud:say({ who = "", line = "The roof is coming down where you stand. It isn't choosy about who it lands on.", tone = "danger" })
+			check(tip == nil and hud.spoken == nil and #(hud.saying or {}) == 0, "no tip about the fight is said to somebody who is down")
+			hud:say({ who = "Mina", line = "Stay with me. Don't you dare close your eyes on me now.", tone = "party" })
 			hud:step(0.1)
 			wait(0.05)
 			local plate, said = hud.downPlate, hud.spoken.frame
