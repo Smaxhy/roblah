@@ -442,6 +442,33 @@ function States.bossMoment(h, family: string, phase: number, tip: string?)
 	h.wait(0.3)
 end
 
+-- a school story's first card for a Hunter of fourteen
+function States.school(h, id: string)
+	h.closeSheets()
+	h.clearPending()
+	h.admin({ op = "stat", stat = "age", value = 14 })
+	h.admin({ op = "event", id = "as_" .. id .. "_1" })
+	h.wait(0.8)
+	h.quiet()
+end
+-- NEXT GOAL with these words, and what a tap on it does
+function States.goal(h, goal: any)
+	h.closeSheets()
+	h.clearPending()
+	local N = h.ui("NextGoal")
+	N.set(h.ctx.hud, goal)
+	h.wait(0.4)
+	local real, pressed = h.actions[goal.action], false
+	h.actions[goal.action] = function()
+		pressed = true
+	end
+	h.press("NextGoal")
+	h.wait(0.2)
+	h.actions[goal.action] = real
+	h.assert(pressed, "a tap on NEXT GOAL doesn't open what it says")
+	N.set(h.ctx.hud, goal)
+	h.wait(0.3)
+end
 local function hunterLife(h, rankForm: string?, class: string?)
 	-- a grown-up awakened Hunter: the form is the licence (E to S), the flag the class
 	h.admin({ op = "stat", stat = "age", value = 24 })
@@ -2446,6 +2473,42 @@ local STATES = {
 			States.special(h, "gate")
 		end,
 	},
+	-- SCHOOL TOMORROW, A GATE TONIGHT (Games/BitLeveling/AfterSchool): the first card of each of its four stories
+	{
+		name = "school-band",
+		note = "Wim and the empty trumpet case.",
+		pack = "BitLeveling",
+		run = function(h)
+			States.school(h, "band")
+		end,
+	},
+	{
+		name = "school-paper",
+		note = "A friend's school paper: a picture of a boss, in focus.",
+		pack = "BitLeveling",
+		run = function(h)
+			States.school(h, "paper")
+		end,
+	},
+	{
+		name = "school-dare",
+		note = "The rival's dare: one hall without a scratch.",
+		pack = "BitLeveling",
+		run = function(h)
+			States.school(h, "dare")
+		end,
+	},
+	{
+		name = "school-soup",
+		note = "Mrs. Dot's gray soup and the blue mushrooms.",
+		pack = "BitLeveling",
+		after = function(h)
+			h.clearPending()
+		end,
+		run = function(h)
+			States.school(h, "soup")
+		end,
+	},
 	{
 		name = "hunter-hud",
 		note = "A C-rank Fighter at 24: rank badge and class on the HUD.",
@@ -2456,6 +2519,33 @@ local STATES = {
 			h.wait(0.5)
 			h.quiet()
 			States.still(h)
+		end,
+	},
+	-- NEXT GOAL from C to B (Opening.midGoal): a tap opens the board. The longest words it has
+	{
+		name = "goal-sponsor",
+		note = "NEXT GOAL: choose a sponsor, the longest reason of them all.",
+		pack = "BitLeveling",
+		run = function(h)
+			States.goal(h, { id = "sponsor", text = "Choose a sponsor", why = "People know your name. A sponsor pays on every job, and has a perk. Tap here: Jobs, then Sponsors.", action = "openJobs" })
+		end,
+	},
+	{
+		name = "goal-exam",
+		note = "NEXT GOAL: a better license, with its reward.",
+		pack = "BitLeveling",
+		run = function(h)
+			local e = h.require(h.sharedRoot.Games.BitLeveling.HunterWork).EXAMS[2]
+			States.goal(h, { id = "licence2", text = "Take the " .. e.name .. " exam", why = e.line .. " Tap here: Jobs, then Licenses.", reward = e.name, action = "openJobs" })
+		end,
+	},
+	{
+		name = "goal-rep",
+		note = "NEXT GOAL: more jobs, with how far.",
+		pack = "BitLeveling",
+		run = function(h)
+			local e = h.require(h.sharedRoot.Games.BitLeveling.HunterWork).EXAMS[2]
+			States.goal(h, { id = "rep", text = "Do more Association jobs", why = string.format("%d of %d reputation for the %s. %s", 64, e.rep, e.name, e.line), progress = 64 / e.rep, reward = e.name, action = "openJobs" })
 		end,
 	},
 	{
@@ -3510,6 +3600,33 @@ local STATES = {
 			hud:summary(d)
 			stepHud(hud, 400)
 			h.assert(h.findText("NEXT GATE") ~= nil and h.has("Continue") and h.has("MyLife"), "the three ways on")
+		end,
+	},
+	{
+		name = "combat-want",
+		note = "GATE CLEARED: the next big thing on the road under it all, \"Level 20: a beast to ride\".",
+		pack = "BitLeveling",
+		after = States.combatOff,
+		run = function(h)
+			local hud = combat(h, "won")
+			hud:powers(GATE_POWERS)
+			local d = table.clone(hud.s.summary or hud.s.dungeon)
+			d.clear = table.clone(GROUP_CLEAR)
+			d.clear.evening, d.clear.bonus = nil, { grade = 5, streak = 2 }
+			local P = h.require(h.sharedRoot.Hunter.Progression)
+			local xp = 0
+			while select(1, P.levelOf(xp)) < 18 do
+				xp += 20
+			end
+			d.clear.haul = table.clone(GROUP_CLEAR.haul)
+			d.clear.haul.xpFrom, d.clear.haul.xpTo, d.clear.haul.want = xp - 60, xp + 40, h.require(h.sharedRoot.Hunter.Milestones).want(18, "fighter")
+			d.next = { rank = "D", word = "Moderate", yes = {}, others = {}, ways = {
+				{ id = "known", name = "Oh Min-seo is in there", line = "Oh Min-seo is trapped in a cage and calls for you.", rank = "D", word = "Moderate", risk = 2, pay = "5M won and a friend for life", color = { 255, 190, 104 } },
+				{ id = "arms", name = "An armed band", line = "Elites with good weapons. The best one is for your class.", rank = "D", word = "High", risk = 3, pay = "Fighter's weapon, 2+ stars", color = { 255, 122, 92 } },
+			} }
+			hud:summary(d)
+			stepHud(hud, 400)
+			h.assert(h.findText("a beast to ride") ~= nil, "the next big thing isn't said")
 		end,
 	},
 	{
@@ -7917,6 +8034,12 @@ do
 		{ "gates", "a Gate of any rank, kind and place, and what can be done inside one" },
 		{ "city", "places, events, time and weather" },
 		{ "checks", "how the game runs here, a walk through all of it, a report to copy" },
+		{ "child", "the people from a childhood, eight buttons \"They find you\"", function(h)
+			group(h, "start")
+			h.find("Search").Text = "childhood"
+			h.wait(0.6)
+			h.assert(h.findText("They find you: Bo") ~= nil, "no They find you buttons")
+		end },
 		{ "search", "what a few letters find", function(h)
 			group(h, "start")
 			h.find("Search").Text = "ash"
