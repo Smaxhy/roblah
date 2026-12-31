@@ -22,6 +22,9 @@ end
 local function bot(o: any): (any, number, number) -> ()
 	return function(K: any, t: number, _dt: number)
 		K.now = t
+		if process.env.DBG and t > 10.5 then
+			print(string.format("   .. %.3f %d MB", t, gcinfo() // 1024)) -- (where the memory goes)
+		end
 		local r, D = K.body(), K.HL.dungeons
 		local inst = r and D.of(K.me)
 		if t < 0 or not r or not inst or not inst.rooms then
