@@ -2383,10 +2383,12 @@ function Dungeon.install(L: any)
 		local hz = Builder and Builder.HAZARDS and Builder.HAZARDS[inst.theme]
 		if not boss.floorAwake and layout.sleeping and #layout.sleeping > 0 and Dungeon.First.has(inst, "floor") then
 			local glow = (hz and hz.color) or Color3.fromRGB(255, 120, 70)
+			-- (chalk, frost and bone light are nearly white: lit as strongly as fire they were bare white boards on the floor)
+			local pale = math.clamp((math.min(glow.R, glow.G, glow.B) - 0.45) / 0.4, 0, 1)
 			for _, s in layout.sleeping do
 				for k, p in s.core or s.parts do
 					if p.Parent then
-						p.Color, p.Material, p.Transparency = glow:Lerp(Color3.new(0, 0, 0), 0.12), Enum.Material.Neon, 0.15
+						p.Color, p.Material, p.Transparency = glow:Lerp(Color3.new(0, 0, 0), 0.12 + 0.33 * pale), Enum.Material.Neon, 0.15 + 0.2 * pale
 						if k == 1 then
 							local l = Instance.new("PointLight")
 							l.Color, l.Range, l.Brightness, l.Shadows = glow, 20, 1.6, false
