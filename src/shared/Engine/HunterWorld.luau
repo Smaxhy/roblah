@@ -1609,10 +1609,15 @@ function HW.reassessNeed(sim: any, life: any, cfg: any?): any
 	if sim.pack.ways then
 		ask, often, door = sim.pack.ways.exam(life)
 	end
+	local sure, won = not lv and prank < (ra.sure or 0), counts.won or counts.raids or 0
+	local of = math.ceil(((rule.raids or ra.raids)[prank] or math.huge) * ask)
+	if sure and life.flags.hw_letter_later then
+		of = math.max(of, HW.state(life).letterAt or won + 3)
+	end
 	return {
-		rank = prank + 1, raids = counts.won or counts.raids or 0, of = math.ceil(((rule.raids or ra.raids)[prank] or math.huge) * ask),
+		rank = prank + 1, raids = won, of = of,
 		stat = main, statOf = math.ceil(((rule.stat or ra.stat)[prank] or math.huge) * math.max(0.85, ask)),
-		sure = not lv and prank < (ra.sure or 0), leveler = lv, chance = math.min(1, (rule.chance or ra.chance or 0) * often),
+		sure = sure, leveler = lv, chance = math.min(1, (rule.chance or ra.chance or 0) * often),
 		door = door,
 	}
 end
@@ -1631,10 +1636,16 @@ function HW.reassess(sim: any, life: any, cfg: any?, roll: any?): string?
 	if life.flags.hw_reassess_waiting then
 		return nil
 	end
+	-- (they said no to the last letter, and meant it: the next one comes some Gates later, not after the very next)
+	if life.flags.hw_letter_later then
+		local gw = HW.state(life)
+		gw.letterAt = gw.letterAt or ((gw.counts or {}).won or (gw.counts or {}).raids or 0) + 3
+	end
 	local need = HW.reassessNeed(sim, life, cfg)
 	if not need or need.raids < need.of or need.stat < need.statOf then
 		return nil
 	end
+	HW.state(life).letterAt, life.flags.hw_letter_later = nil, nil
 	if not need.sure and (roll == nil or life.pending or (roll or Rng.next(life)) >= need.chance) then
 		return nil
 	end
@@ -1926,6 +1937,10 @@ local function writeGate(sim: any, life: any, event: any, inc: any, role: string
 			-- its raids)
 			c.won = (tonumber(c.won) or c.raids) + (if won ~= false and not (extra and extra.carried) then 1 else 0)
 			c.raids += 1
+			-- (somebody at school wants something out of the next one: Games/BitLeveling/AfterSchool)
+			if sim.pack.afterSchool then
+				sim.pack.afterSchool.gate(sim, life, won ~= false)
+			end
 		end
 	end
 	if entry.kind == "red" and life.alive and role ~= "declined" then

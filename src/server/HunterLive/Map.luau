@@ -906,9 +906,20 @@ local function banner(at: Vector3, height: number, color: Color3, facing: string
 	role(deco({ Name = "Banner", Size = if ns then V(6, 13, 0.3) else V(0.3, 13, 6), Position = at + F.dir * 0.72 + V(0, height - 8, 0), Color = color, Material = Enum.Material.Fabric }, parent), "banner_cloth", F.turn)
 end
 
--- a shipping container (stacked: `level` 0, 1, 2)
-local function container(at: Vector3, yaw: number, level: number, parent: Instance)
-	role(part({ Name = "Container", Size = V(8, 8.5, 20), CFrame = CFrame.new(at + V(0, 4.25 + level * 8.5, 0)) * CFrame.Angles(0, yaw, 0), Color = NEON[rng:NextInteger(1, #NEON)]:Lerp(Color3.new(0.3, 0.3, 0.3), 0.5), Material = Enum.Material.CorrodedMetal }, parent), "shipping_container")
+-- a shipping container (stacked: `level` 0, 1, 2), in the paints they really have
+local function container(at: Vector3, yaw: number, level: number, parent: Instance, stacked: boolean?)
+	local PAINT = { Color3.fromRGB(150, 62, 48), Color3.fromRGB(44, 98, 118), Color3.fromRGB(186, 128, 50), Color3.fromRGB(58, 84, 124), Color3.fromRGB(66, 112, 84) } -- art: rust red, sea blue, ochre, navy, green
+	local cf = CFrame.new(at + V(0, 4.25 + level * 8.5, 0)) * CFrame.Angles(0, yaw, 0)
+	local paint = PAINT[rng:NextInteger(1, #PAINT)]
+	role(part({ Name = "Container", Size = V(8, 8.5, 20), CFrame = cf, Color = paint, Material = METAL }, parent), "shipping_container")
+	-- (till the kit draws it: a frame at each end, and three broad ribs where people walk past it)
+	for i, r in { { 9.75, 0.6, 0.55 }, { -9.75, 0.6, 0.55 }, { -5.2, 1.7, 0.8 }, { 0, 1.7, 0.8 }, { 5.2, 1.7, 0.8 } } do
+		local frame = i < 3
+		if stacked and not frame then
+			break
+		end
+		covered(deco({ Name = "ContainerRib", Size = V(if frame then 8.3 else 8.2, if frame then 8.5 else 7.7, r[2]), CFrame = cf * CFrame.new(0, 0, r[1]), Color = paint:Lerp(Color3.new(0, 0, 0), 1 - r[3]), Material = METAL }, parent))
+	end
 end
 
 -- a crane: a mast and a jib (a quay crane's jib reaches out over the water along `out`)
@@ -1408,7 +1419,7 @@ function GROUP_BUILD.yard(m, g)
 				for col = -1, 1 do
 					local h = math.floor(hash(i * 3 + col, j * 3 + row, 9) * 3)
 					for level = 0, h do
-						container(c + V(col * 13, 0, row * 22), 0, level, m)
+						container(c + V(col * 13, 0, row * 22), 0, level, m, true)
 					end
 				end
 			end

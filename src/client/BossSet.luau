@@ -505,6 +505,12 @@ function Stage:frame(dur: number, a: any, b: any?, o: any?)
 		local at = if what == "face" then V(self.foot.X, head.Y, self.foot.Z) + self.front * math.clamp((head - self.foot):Dot(self.front), -self.R, self.R)
 			elseif what == "chest" then self.foot + UP * (self.H * 0.66 + lift)
 			else self.foot + UP * (self.H * 0.5 + lift)
+		-- (a very tall hat, two long blades before the face: a scene may say where the face is, and how much more room it wants)
+		local own = if what == "face" then self.faceAt else nil
+		if own then
+			at -= UP * (self.H * (own.down or 0))
+			tall *= own.wide or 1
+		end
 		-- (one that is wider than it is tall is framed by its width: the picture is 16 by 9)
 		local wide = if what == "whole" then math.min(self.R, self.H) * 2 / 1.7 else 0
 		local narrow = self.aspect < 1

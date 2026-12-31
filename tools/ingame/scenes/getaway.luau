@@ -126,7 +126,7 @@ O.getaway_e = {
 	step = bot({ far = process.env.CLASS == "ranger" or process.env.CLASS == "mage" }),
 }
 O.getaway_sign = {
-	seconds = 46, fps = 4, seed = 5, warm = 0.5,
+	seconds = tonumber(process.env.SECS) or 46, fps = tonumber(process.env.FPS) or 4, seed = 5, warm = 0.5,
 	hunter = { first = "Remy", class = "fighter", preset = "start", age = 14 },
 	place = { setup = to("sign") },
 	camera = { zoom = 14, pitch = -11 },

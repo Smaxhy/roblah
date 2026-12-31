@@ -69,13 +69,13 @@ if SCENE:sub(1, 3) == "wb_" then
 	BossScenes.bosses[SCENE] = { kind = WORLD.kind, scale = WORLD.scale, tall = 30, hover = 0, theme = "throne", rank = 5 }
 	BEAT, WAY = BEAT or "in", WAY or "street"
 end
--- ("ga_<id>@in:ga_e|ga_d|ga_c|ga_b|ga_take": the one that got away, dressed for that meeting, client/GotAwayScenes)
+-- ("ga_<id>@in:ga_e|ga_watch|ga_d|ga_ahead|ga_c|ga_b|ga_take": the one that got away, dressed for that meeting, client/GotAwayScenes)
 local AWAY: any = nil
 if SCENE:sub(1, 3) == "ga_" then
 	local Who = Loader.require(env.shared.Games.BitLeveling.GotAwayWho)
 	BEAT, WAY = BEAT or "in", WAY or "ga_e"
 	AWAY = Who.byKind[SCENE]
-	AWAY.step = tonumber(process.env.STEP) or ({ ga_d = 2, ga_c = 3, ga_b = 4 })[WAY] or 1
+	AWAY.step = tonumber(process.env.STEP) or ({ ga_d = 2, ga_watch = 2, ga_c = 3, ga_ahead = 3, ga_b = 4 })[WAY] or 1
 	BossScenes.bosses[SCENE] = { kind = SCENE, scale = AWAY.size[AWAY.step], tall = 14, hover = 0, theme = process.env.THEME or "cavern", rank = AWAY.step }
 end
 -- (what the city sees: a street, no boss)
@@ -346,7 +346,18 @@ if bossy then
 			data.ga, data.title, data.sub, data.scale, data.score, data.seen = AWAY.id, AWAY.name, AWAY.title, scene.scale, nil, false
 			data.kicker = "SOMETHING CAME IN AFTER YOU"
 			data.hold = if take then (if AWAY.step == 1 then 6.2 else 4.6) else Loader.require(env.shared.Games.BitLeveling.BossEntrances).seconds(WAY)
-			if WAY == "ga_end" then
+			if WAY == "ga_watch" then
+				data.hold, data.plain, data.kicker, data.sub = 3.9, true, "IT NEVER LEFT", AWAY.see.watch
+			elseif WAY == "ga_ahead" then
+				data.hold, data.plain, data.kicker, data.sub, data.turn = 3.6, true, "IT HAS SANA", "Get to the last door before it does", 1
+				local how = ({ latchkey = "back", threecount = "shoulder", shears = "side", sevenlights = "side", nobody = "arm", tumbledown = "side", nib = "head", sunday = "arm" })[AWAY.id]
+				if how then
+					local who = Actors.person(env.workspace, { name = "Sana", preset = "vanguard" })
+					who:place(CF.new(V(boss.root.CFrame.Position.X, floor, boss.root.CFrame.Position.Z)))
+					env.settle({ who })
+					data.carried, data.carry = who.model, how
+				end
+			elseif WAY == "ga_end" then
 				data.fin, data.hold, data.plain, data.kicker, data.title, data.sub = process.env.FIN or "freed", 4.8, true, AWAY.name, "You let it go", "The ribbon from your first Gate is back where it belongs"
 			elseif take then
 				data.why, data.took, data.plain, data.kicker, data.title, data.sub = "held", AWAY.step == 1 or nil, true, AWAY.name, "It took " .. GA.thing({ took = { k = "ribbon" } }), "Now it has your mark. And you have its."

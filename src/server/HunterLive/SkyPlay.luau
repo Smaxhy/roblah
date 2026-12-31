@@ -853,6 +853,10 @@ function Play.install(X: any): any
 	end
 
 	-- ── the card on the right ──
+	-- (its line on the screen: "To Tovan", "To the whale")
+	local function to(name: any): string
+		return "To " .. (string.gsub(tostring(name), "^The ", "the "))
+	end
 	function P.view(p: any, card: any, root: any): boolean
 		local j = P.jobs[p]
 		if j then
@@ -868,6 +872,7 @@ function Play.install(X: any): any
 			card.title, card.sub = q.name, s.line
 			card.objective = s.line
 			local g = P.goal[p]
+			card.line = to(if g and g.name then g.name else s.name) -- (the line on the screen: who or what the light stands over)
 			card.at = if g and g.at then Kit.v3t(g.at) else card.at
 			local a = X.deeds and X.deeds.at[p]
 			if a and a.s == s and a.need and s.unit then
@@ -880,16 +885,21 @@ function Play.install(X: any): any
 		end
 		local I = Land.BY[X.isle[p] or "I01"]
 		local n, all = P.stamps(p, I.region)
-		-- (somebody has work for you: who, and how far. Nobody has: where you are, with no way to go beside it; it said how
-		-- far the first quay was, after the name of the island you stood on)
+		card.objective = string.format("Step on all %d islands of %s for a prize.", all, Land.REGIONS[I.region].name)
+		card.progress = { have = n, need = all, label = "Islands" }
+		-- (somebody has work for you: who, how far, and the light stands over them already. Nobody has: where you are, with no
+		-- way to go beside it; it said how far the first quay was, after the name of the island you stood on)
 		local g = P.goal[p]
 		if q and g and g.at and g.name then
-			card.title, card.at = (if X.rank(p) >= q.rank then "Talk to " else "Next island: ") .. g.name, Kit.v3t(g.at)
+			local yours = X.rank(p) >= q.rank
+			card.title, card.at = (if yours then "Talk to " else "Next island: ") .. g.name, Kit.v3t(g.at)
+			card.line = to(g.name)
+			if yours then
+				card.objective = "Follow the light. A new quest starts there."
+			end
 		elseif root then
 			card.at = Kit.v3t(root.Position)
 		end
-		card.objective = "Islands of " .. Land.REGIONS[I.region].name
-		card.progress = { have = n, need = all, label = "Islands" }
 		return true
 	end
 
