@@ -245,8 +245,8 @@ for i, L in RANKS do
 		})
 		table.insert(choices, {
 			label = "Turn it down for now",
-			hint = "You keep your old rank. They may call you in again later.",
-			result = { clearFlags = { "hw_on_aw_reassess_" .. L, "hw_reassess_waiting" }, willpower = 1, log = "You keep your old rank, and your old card. They say the door stays open." },
+			hint = if RankExams.defs[L] then "You keep your old rank. They ask again after a few more Gates." else "You keep your old rank. They may call you in again later.",
+			result = { setFlags = if RankExams.defs[L] then { "hw_letter_later" } else nil, clearFlags = { "hw_on_aw_reassess_" .. L, "hw_reassess_waiting" }, willpower = 1, log = "You keep your old rank, and your old card. They say the door stays open." },
 		})
 		table.insert(cards, {
 			id = "aw_reassess_" .. L,
