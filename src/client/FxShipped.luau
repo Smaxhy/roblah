@@ -1085,6 +1085,7 @@ end
 -- ── A NEON PART, AS LIGHT. Long ones are a soft-ended Beam along them, round ones a soft light, flat
 -- ones a glow lying there. `p` is only a table with a part's own names
 local THIN = 0.6 -- (thinner than this a Beam needs no soft sides)
+local STUB = 8 -- (but one shorter than so many times its width is a small block without them)
 function FxShipped.bar(props: any, dur: number, f: ((any, number) -> ())?): any?
 	local p: any = { Name = props.Name or "Light", Size = props.Size or Vector3.one, CFrame = props.CFrame or F(0, 0, 0), Color = props.Color or WHITE, Transparency = props.Transparency or 0, Material = Enum.Material.Neon }
 	local function run(k: number)
@@ -1137,7 +1138,7 @@ function FxShipped.bar(props: any, dur: number, f: ((any, number) -> ())?): any?
 			L *= 1.5
 			W = L
 		end
-		local soft = round or W >= THIN
+		local soft = round or W >= THIN or L < W * STUB
 		if soft ~= l.soft then
 			l.soft = soft
 			local texture = if soft then swap[TEX.glow] or TEX.glow else ""
@@ -1271,10 +1272,12 @@ function FxShipped.wear(p: any, all: boolean?, as: string?, world: boolean?): bo
 		local fit: () -> ()
 		local beams: { any } = {}
 		local soft, strength = true, 1
+		local refade: (() -> ())? = nil
 		if kind == "rod" then
 			local along0 = if p.Name == "Bar" or as == "Z" then "Z" elseif cylinder or L == s.X then "X" elseif L == s.Y then "Y" else "Z"
 			local a, b = spot(p), spot(p)
-			soft = W >= THIN or as == "rod"
+			local broad = W >= THIN or as == "rod"
+			soft = broad
 			beams[1] = strand(p, a, b, soft)
 			local tip = if shape == Enum.PartType.Wedge or shape == Enum.PartType.CornerWedge then 0.15 else 1
 			fit = function()
@@ -1282,6 +1285,17 @@ function FxShipped.wear(p: any, all: boolean?, as: string?, world: boolean?): bo
 				local half = size[along0] / 2
 				a.Position, b.Position = AXIS[along0] * -half, AXIS[along0] * half
 				local wide = size.X + size.Y + size.Z - size[along0] - min(size.X, size.Y, size.Z)
+				-- (a short one with hard edges is a white block, and a ring of them is a ring of blocks: it glows
+				-- to nothing at its rim instead. It may be laid out longer, or drawn in, at any moment)
+				local glows = broad or size[along0] < wide * STUB
+				if glows ~= soft then
+					soft = glows
+					beams[1].Texture = if soft then swap[TEX.glow] or TEX.glow else ""
+					beams[1].TextureMode, beams[1].TextureSpeed = Enum.TextureMode.Stretch, 0
+					if refade then
+						refade()
+					end
+				end
 				local w = max(0.02, wide * (if soft then 1.9 else 1.3))
 				beams[1].Width0, beams[1].Width1 = w, w * tip
 			end
@@ -1372,6 +1386,10 @@ function FxShipped.wear(p: any, all: boolean?, as: string?, world: boolean?): bo
 		fit()
 		fade()
 		tint()
+		refade = function()
+			seen = -1
+			fade()
+		end
 		for i, f in { fit, fade, tint } do
 			pcall(function()
 				p:GetPropertyChangedSignal(NAMES[i]):Connect(f)
