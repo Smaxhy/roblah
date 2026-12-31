@@ -39,8 +39,8 @@ end
 local WAY = {
 	latchkey = { way = "stalk", side = 0.7, sounds = "chain.clink", tint = COLD, act = "tilt" },
 	threecount = { way = "march", sounds = "heavy.hit", tint = rgb(204, 214, 246), act = "stand" },
-	thankyou = { way = "stroll", sounds = "heavy.hit", tint = WARM, act = "bow" },
-	shears = { way = "hang", sounds = "metal.clang", tint = rgb(214, 226, 214), act = "tilt" },
+	thankyou = { way = "stroll", sounds = "heavy.hit", tint = WARM, act = "bow", face = { down = 0.1, wide = 1.25 } },
+	shears = { way = "hang", sounds = "metal.clang", tint = rgb(214, 226, 214), act = "tilt", face = { down = 0, wide = 1.5 } },
 	sayagain = { way = "swoop", sounds = "flier.flap", tint = COLD, act = "peck" },
 	doorstep = { way = "wall", sounds = "boss.debris", tint = WARM, act = "slow" },
 	sevenlights = { way = "stalk", side = -0.5, sounds = "bell.ring", tint = rgb(255, 226, 186), act = "bow" },
@@ -51,7 +51,9 @@ local WAY = {
 	sunday = { way = "wall", sounds = "heavy.hit", tint = rgb(222, 226, 246), act = "yawn" },
 }
 local function wayOf(C: any): any
-	return WAY[(C.d and C.d.ga) or ""] or WAY.latchkey
+	local w = WAY[(C.d and C.d.ga) or ""] or WAY.latchkey
+	C.faceAt = w.face
+	return w
 end
 
 -- its legs, whatever it has: two, four or six
