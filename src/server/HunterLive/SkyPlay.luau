@@ -216,7 +216,7 @@ function Play.install(X: any): any
 		end
 		local s = q.steps[k]
 		if s and s.got then
-			X.toast(p, s.got)
+			X.how(p, s.got)
 		end
 		if k < #q.steps then
 			put(p, k + 1)
@@ -313,7 +313,7 @@ function Play.install(X: any): any
 					end
 				end
 				point(p)
-				X.toast(p, q.steps[1].line .. ". Follow the blue light.")
+				X.how(p, q.steps[1].line .. ". Follow the blue light.")
 				return "took"
 			end
 			local s = q.steps[k]
@@ -806,7 +806,7 @@ function Play.install(X: any): any
 			end
 			if s and s.go == "fetch" and s.secs and now - (P.since[p] or now) > s.secs then
 				put(p, s.back or 1)
-				X.toast(p, s.late)
+				X.how(p, s.late)
 				point(p)
 			elseif s and s.go == "fetch" and not P.jobs[p] then
 				local at = place(s.isle, s.at[1], s.at[2], 2)
@@ -821,7 +821,7 @@ function Play.install(X: any): any
 				end
 			elseif s and s.secs and now - (P.since[p] or now) > s.secs then
 				put(p, s.back or 1)
-				X.toast(p, s.late)
+				X.how(p, s.late)
 				point(p)
 			elseif s and (s.go == "wake" or s.go == "land") then
 				if rides then

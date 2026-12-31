@@ -203,7 +203,7 @@ function Deeds.install(X: any): any
 				-- (lost it: a fresh ring comes up in the pool before)
 				a.k = math.max(1, a.k - 1)
 				a.till = now + s.secs + 6
-				X.toast(p, s.late)
+				X.how(p, s.late)
 				trail(p, s, a)
 				X.play.point(p)
 			end
@@ -229,11 +229,11 @@ function Deeds.install(X: any): any
 							-- (a bird: the bell on the other side is lit)
 							a.state, a.bell, a.till = "dive", (a.leg - 1) % #s.bells + 1, now + s.secs
 							cart(p, s, a, { left = s.secs })
-							X.toast(p, "A bird! Ring the lit bell.")
+							X.how(p, "A bird! Ring the lit bell.")
 						else
 							a.state, a.till = "cover", now + s.secs
 							cart(p, s, a, { left = s.secs })
-							X.toast(p, "The fruit shakes. Shut the cover!")
+							X.how(p, "The fruit shakes. Shut the cover!")
 						end
 						X.play.point(p)
 						return false
@@ -252,7 +252,7 @@ function Deeds.install(X: any): any
 				a.state, a.gone, a.dived, a.rolls = "wait", 0, nil, nil
 				show(p, { deed = "spill", at = Kit.v3t(at) })
 				cart(p, s, a)
-				X.toast(p, s.late)
+				X.how(p, s.late)
 				X.play.point(p)
 			end
 			return a.state == "shut"
@@ -300,11 +300,11 @@ function Deeds.install(X: any): any
 				if n == a.bell then
 					a.state, a.rolls = "wait", nil
 					cart(p, s, a)
-					X.toast(p, "It turned away. Go on!")
+					X.how(p, "It turned away. Go on!")
 					X.play.point(p)
 					return true
 				end
-				X.toast(p, "Not that one. The lit one!")
+				X.how(p, "Not that one. The lit one!")
 			end
 			return false
 		elseif what == "cart" and s.go == "cart" and a.state == "cover" then
