@@ -598,8 +598,20 @@ end
 -- ── the marks ─────────────────────────────────────────────────────────────────────
 local marks: { [number]: any } = {}
 Fx.marks = marks
+-- (a warning has a color that says so. Rock, ash, bone and steam are gray or almost white: a blow of those warns in its
+-- second color, or in plain orange. White rings all over Old Bellows' floor said nothing)
+local PLAIN = Color3.fromRGB(255, 104, 48) -- art: a warning that has no color of its own
+function Fx.warns(a: any): Color3
+	for _, c in a.c do
+		local top = max(c[1], c[2], c[3])
+		if top > 0 and (top - math.min(c[1], c[2], c[3])) / top > 0.42 then
+			return tone(c)
+		end
+	end
+	return PLAIN
+end
 local function layShape(a: any, at: Vector3, dir: Vector3, home: any, big: boolean): any
-	local o = { color = tone(a.c[1]), heavy = big, name = "CarnivalMark" }
+	local o = { color = Fx.warns(a), heavy = big, name = "CarnivalMark" }
 	local list = {}
 	local function seat(p: Vector3, d: Vector3): any
 		if a.shape == "circle" then

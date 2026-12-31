@@ -124,32 +124,33 @@ local function kit(P: any, S: any, api: any, hue: Color3, element: string?): any
 	-- the function it gives back is called; the scene's end calls it too
 	K.unseen = function(bodies: { any }): () -> ()
 		local was: { [BasePart]: number } = {}
-		for _, body in bodies do
-			for _, q in body:GetDescendants() do
-				if q:IsA("BasePart") then
-					local ok, n = pcall(function()
-						return (q :: any).LocalTransparencyModifier
-					end)
-					was[q] = if ok then n or 0 else 0
-				end
-			end
-		end
-		-- (and what burns on them: an aura with nobody in it is a ghost)
-		local lit = {}
-		for _, body in bodies do
-			for _, q in body:GetDescendants() do
-				if (q:IsA("ParticleEmitter") or q:IsA("Light") or q:IsA("Beam") or q:IsA("Trail")) and (q :: any).Enabled then
-					table.insert(lit, q);
-					(q :: any).Enabled = false
-				end
-			end
-		end
+		local lit, ties, over = {}, {}, false
 		local function set(q: any, to: number)
 			q.LocalTransparencyModifier = to
 		end
-		local over = false
-		for q in was do
-			pcall(set, q, 1)
+		local function take(q: any)
+			if q:IsA("BasePart") then
+				if was[q] == nil then
+					local ok, n = pcall(function()
+						return if q:GetAttribute("KitHidden") then 0 else q.LocalTransparencyModifier
+					end)
+					was[q] = if ok then n or 0 else 0
+					pcall(set, q, 1)
+				end
+			elseif (q:IsA("ParticleEmitter") or q:IsA("Light") or q:IsA("Beam") or q:IsA("Trail")) and q.Enabled then
+				-- (and what burns on them: an aura with nobody in it is a ghost)
+				table.insert(lit, q)
+				q.Enabled = false
+			end
+		end
+		for _, body in bodies do
+			for _, q in body:GetDescendants() do
+				take(q)
+			end
+			-- (a boss is still being dressed when his film begins: what he puts on in it is hidden too, or he stands there twice)
+			pcall(function()
+				table.insert(ties, body.DescendantAdded:Connect(take))
+			end)
 		end
 		K.every(function()
 			-- (Roblox's own camera writes it too: said again every frame)
@@ -162,8 +163,12 @@ local function kit(P: any, S: any, api: any, hue: Color3, element: string?): any
 		local function show()
 			if not over then
 				over = true
+				for _, tie in ties do
+					tie:Disconnect()
+				end
 				for q, n in was do
-					pcall(set, q, n)
+					-- (a block that wears a model stays hidden under it: client/KitDresser)
+					pcall(set, q, if q:GetAttribute("KitHidden") then 1 else n)
 				end
 				for _, q in lit do
 					pcall(function()

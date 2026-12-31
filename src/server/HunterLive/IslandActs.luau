@@ -293,6 +293,10 @@ function Acts.install(c: any): any
 	end
 	-- (a long one ends sooner when everybody here is through with it: it is shorter on a weak device)
 	function A.seen(player: any, film: string)
+		if film == "kettle:on" or film == "kettle:off" then
+			A.bellows.watch(player, film == "kettle:on") -- (one of Old Bellows' films begins or ends on this screen)
+			return
+		end
 		local w = run.watching
 		if not w or w.film ~= film or not A.filming() then
 			return

@@ -251,6 +251,7 @@ local function wait(n: any, count: number?, front: boolean?)
 end
 
 local ensure: () -> ()
+local behind: { any } = {} -- what was opened or won while a film ran (Notices.opened)
 
 local function same(n: any): boolean
 	if cur and cur.n.key == n.key then
@@ -490,6 +491,7 @@ end
 function Notices.reset()
 	Notices.clear()
 	held = nil
+	table.clear(behind)
 	table.clear(after)
 	table.clear(places)
 	table.clear(Notices.log)
@@ -584,7 +586,22 @@ end
 -- news page as well. Notices.pop draws it (UI/ChestPop), and joins one that's still up; the other cards
 -- wait for it. If it can't be drawn, a plain card says the same.
 -- A chest that stands there opens first, on your screen, and then it's said (Notices.show: client/ChestShow).
+-- While a film runs, or a big name lies across the picture, it waits (Notices.scene: client/Cinematics.showing). What Old
+-- Bellows left came up under "THE LAST BREATH", one over the other.
+Notices.SCENE_MOST = 16
+local function inScene(): boolean
+	local fine, on = pcall(Notices.scene or function(): boolean
+		return false
+	end)
+	return fine and on == true
+end
 function Notices.opened(card: any)
+	if not card.waited and (#behind > 0 or inScene()) then
+		card.waited = true
+		table.insert(behind, { card = card, at = clock() })
+		ensure()
+		return
+	end
 	if (card.chest or card.case) and not card.seen and Notices.show then
 		card.seen = true
 		local fine, took = pcall(Notices.show, card, function()
@@ -791,6 +808,9 @@ function Notices.step()
 	if held then
 		holdStep()
 	end
+	if behind[1] and (t - behind[1].at > Notices.SCENE_MOST or not inScene()) then
+		Notices.opened(table.remove(behind, 1).card)
+	end
 	if bag then
 		sum()
 	end
@@ -821,7 +841,7 @@ ensure = function()
 	end
 	running = true
 	task.spawn(function()
-		while cur or #queue > 0 or bag or nextLine or held do
+		while cur or #queue > 0 or bag or nextLine or held or #behind > 0 do
 			task.wait(0.15)
 			local ok, err = pcall(Notices.step)
 			if not ok then

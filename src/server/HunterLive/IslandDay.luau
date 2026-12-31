@@ -145,7 +145,11 @@ function Day.install(L: any, tools: any, R: any, help: any): any
 	function D.seen(player: any, film: string): boolean
 		for id, v in D.visits do
 			local F = v.day and v.day.film
-			if F and F.id == film and v.ashore[player] then
+			local acts = v.ashore[player] and v.wild and v.wild.ops and v.wild.ops.acts
+			if acts and string.sub(film, 1, 7) == "kettle:" then
+				acts.seen(player, film)
+				return true
+			elseif F and F.id == film and v.ashore[player] then
 				D.bear(player, id)
 				local w = L.walking[player]
 				if w then

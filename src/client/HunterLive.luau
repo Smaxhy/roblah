@@ -280,6 +280,7 @@ function HunterLive.start(opts: any?)
 		local ch = player.Character
 		return HunterLive.walking == true and ch ~= nil and (ch:GetAttribute("Dungeon") ~= nil or (tonumber(ch:GetAttribute("CombatUntil")) or 0) > Workspace:GetServerTimeNow())
 	end)
+	Notices.scene = Cinematics.showing -- (what you opened or won waits for a film, and for the name across the picture)
 	Notices.busyWhen("cutscene", function()
 		return Cinematics.active() == true
 	end)
@@ -3877,6 +3878,10 @@ function HunterLive.start(opts: any?)
 	end
 
 	-- ── cutscenes and the camera: what they need to know of this client ──
+	-- (one of Old Bellows' films begins, or is over, on this screen: he waits for it)
+	(require(script.Parent:WaitForChild("LavaKettle")) :: any).say = function(word: string)
+		call("hwArcSeen", { film = word })
+	end
 	Cinematics.configure({
 		root = fxRoot,
 		-- (a boss's entrance skipped: the server lets it go when most of the party asks)
@@ -3966,15 +3971,17 @@ function HunterLive.start(opts: any?)
 					found = nil
 					local ch = player.Character
 					local hrp = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
-					if dungeon and hrp then
+					if hrp then
+						-- (out in the open too for one as tall as a house, locked on or not: from sixteen studs behind you Old
+						-- Bellows was only a belly)
 						for m in monsters do
 							local _, r = alive(m)
-							if r and m:GetAttribute("Boss") and (r.Position - hrp.Position).Magnitude < 160 then
+							if r and m:GetAttribute(if dungeon then "Boss" else "Giant") and (r.Position - hrp.Position).Magnitude < 160 then
 								found = m
 								break
 							end
 						end
-						found = found or CombatFx.findModel("Boss")
+						found = found or dungeon and CombatFx.findModel("Boss") or nil
 					end
 				end
 				return found
