@@ -57,6 +57,10 @@ Tales.LIST = {
 	{ id = "exam", first = "tl_exam_1", slots = { "school", "school2" } },
 	{ id = "drill", first = "tl_drill_1", slots = { "school", "school2" } },
 	{ id = "sign", first = "tl_sign_1", slots = { "school", "school2" } },
+	-- (six for the school years: with three, every player had met them all by their second life)
+	{ id = "coin", first = "tl_coin_1", slots = { "school", "school2" } },
+	{ id = "egg", first = "tl_egg_1", slots = { "school", "school2" } },
+	{ id = "wrong", first = "tl_wrong_1", slots = { "school", "school2" } },
 	{ id = "ring", first = "tl_ring_1", slots = { "young", "climb" } },
 	{ id = "key", first = "tl_key_1", slots = { "young", "climb", "peak", "peak2" } },
 	{ id = "loud", first = "tl_loud_1", slots = { "young", "climb" } },
@@ -157,8 +161,10 @@ function Tales.install(pack: any): any
 			return
 		end
 		for _, s in life.scheduled do
-			-- (another one is nearly here)
-			if s.age <= life.age + 1 and played(s.event) then
+			-- (another one is nearly here. One that has stood in line for two years isn't: it kept every story of the
+			-- school years away, and didn't come itself)
+			local stood = type(life.ls) == "table" and type(life.ls.wait) == "table" and life.ls.wait[s.event] or 0
+			if s.age <= life.age + 1 and played(s.event) and stood < 2 then
 				return
 			end
 		end

@@ -5849,11 +5849,14 @@ function Sim:ageUp(life: any, examOnly: boolean?)
 	-- milestones (`always = true`): turning points in the world's history that everyone
 	-- living through them sees, whatever the random roll does (gate them with `once`).
 	-- `rests = true` with it: a small one, left out of the lives right after one that had it
+	local variety = self.pack.variety
 	for _, e in self.pack.events do
 		if e.always and not (e.rests and life.stale and life.stale[e.id]) and not Util.contains(life.queue, e.id) and self:eligible(life, e) then
 			local gate = e.when and e.when.chance
-			if gate == nil or Rng.chance(life, gate) then
-				table.insert(life.queue, e.id)
+			-- (it may be told another way this time: pack.variety.retell)
+			local id = if variety and variety.retell then variety.retell(self, life, e.id, true) else e.id
+			if not Util.contains(life.queue, id) and (gate == nil or Rng.chance(life, gate)) then
+				table.insert(life.queue, id)
 			end
 		end
 	end
