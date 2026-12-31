@@ -418,12 +418,12 @@ function CUE.penny(d: any, H: any)
 	local at = v3(d.at)
 	if d.list then
 		local set: { any }? = nil
-		run("pennies" .. tagOf(d), nil, function(t: number): boolean?
+		run("pennies" .. tagOf(d) .. ":" .. tostring(d.k), nil, function(t: number): boolean?
 			if not set then
 				set = {}
 				local root = H and H.gate or Workspace:FindFirstChild("Dungeons") or Workspace
 				for _, p in root:GetDescendants() do
-					if (p.Name == "RampCoin" or p.Name == "RampCoinRim") and (p.CFrame.Position - at).Magnitude < 400 then
+					if (p.Name == "RampCoin" or p.Name == "RampCoinRim") and (p.CFrame.Position - at).Magnitude < (d.reach or 120) then
 						table.insert(set :: { any }, { part = p, at = p.CFrame.Position })
 					end
 				end
@@ -435,11 +435,11 @@ function CUE.penny(d: any, H: any)
 					c.part.CFrame = CFrame.new(c.at + V3(0, math.sin(t * 2.4 + c.at.Y) * 0.25, 0)) * CFrame.Angles(0, t * 2.6 + c.at.Y * 0.2, 0)
 				end
 			end
-			return not some or t > 90
+			return not some or t > 120
 		end)
 		return
 	end
-	sound("bell.chime", at, 0.9, 1 + (d.n or 1) * 0.07)
+	sound("bell.chime", at, 0.9, 1 + ((d.n or 1) - 1) % 12 * 0.07) -- (a tall tower has many: it begins again)
 	pcall(CombatFx.sparks, at, GOLD, 12)
 	pcall(CombatFx.flash, at, GOLD, 1.6)
 end

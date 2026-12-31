@@ -60,33 +60,67 @@ function Ramp.install(X: any, K: any): any
 		return math.clamp(math.floor(tonumber(inst.rank) or 1), 1, 6)
 	end
 	function G.place(inst: any): (any?, string?)
-		for i = #inst.rooms - 1, 1, -1 do
+		local all = {}
+		for i = 1, #inst.rooms - 1 do
 			local r = inst.rooms[i]
 			if r.layout and r.layout.ramp then
-				return { room = r, at = i, ramp = r.layout.ramp, w = Ramp.lanes(r.layout.ramp), n = 0 }
+				table.insert(all, { room = r, at = i, ramp = r.layout.ramp, w = Ramp.lanes(r.layout.ramp) })
 			end
 		end
-		return nil, "no ramp in it"
+		local last = all[#all]
+		if not last then
+			return nil, "no ramp in it"
+		end
+		return { room = last.room, at = last.at, ramp = last.ramp, w = last.w, n = 0, all = all }
 	end
-	-- (the coins: a row in one lane, a row in the next, and so on up: the way to run)
+	-- (the coins: a row in one lane, a row in the next, and so on up. On the other ramps of the tower fewer of them)
 	function G.build(inst: any, s: any)
-		local w = s.w
 		s.coins = {}
-		local lane = 2
-		local rows = 3
-		for q = 1, rows do
-			lane = if q == 1 then (if inst.id % 2 == 0 then 1 else 3) elseif q == 2 then 2 else (if inst.id % 2 == 0 then 3 else 1)
-			local from = w.len * (0.16 + (q - 1) * 0.27)
-			for k = 1, T.coins do
-				local at = s.ramp.foot + w.up * (from + (k - 1) * 6) + w.right * w.x[lane] + V3(0, 3, 0)
-				local face = CFrame.new(at) * CFrame.lookAt(V3(0, 0, 0), V3(w.up.X, 0, w.up.Z)).Rotation * CFrame.Angles(0, math.pi / 2, 0)
-				local coin = K.part(inst, "RampCoin", V3(0.5, 2.2, 2.2), face, Ramp.GOLD, M.Foil, { shape = CYL })
-				local rim = K.part(inst, "RampCoinRim", V3(0.4, 2.7, 2.7), face, rgb(196, 138, 44), M.Metal, { shape = CYL })
-				table.insert(s.coins, { at = at, parts = { coin, rim }, lane = lane })
+		for z, r in s.all do
+			local w = r.w
+			local main = r.room == s.room
+			for q = 1, if main then 3 else 2 do
+				local lane = if q == 2 and main then 2 elseif (inst.id + z + (if q == 1 then 0 else 1)) % 2 == 0 then 1 else 3
+				local from = w.len * (if main then 0.16 + (q - 1) * 0.27 else 0.22 + (q - 1) * 0.36)
+				local first = nil
+				for k = 1, if main then T.coins else 3 do
+					local at = r.ramp.foot + w.up * (from + (k - 1) * 6) + w.right * w.x[lane] + V3(0, 3, 0)
+					local face = CFrame.new(at) * CFrame.lookAt(V3(0, 0, 0), V3(w.up.X, 0, w.up.Z)).Rotation * CFrame.Angles(0, math.pi / 2, 0)
+					local coin = K.part(inst, "RampCoin", V3(0.5, 2.2, 2.2), face, Ramp.GOLD, M.Foil, { shape = CYL })
+					local rim = K.part(inst, "RampCoinRim", V3(0.4, 2.7, 2.7), face, rgb(196, 138, 44), M.Metal, { shape = CYL })
+					first = first or coin
+					table.insert(s.coins, { at = at, parts = { coin, rim }, ramp = z })
+				end
+				if first then
+					K.lamp(first, Ramp.GOLD, 16, 1.1)
+				end
 			end
-			K.lamp(s.coins[#s.coins - 1].parts[1], Ramp.GOLD, 16, 1.1)
 		end
 		s.of, s.has = #s.coins, 0
+	end
+	local function coins(inst: any, s: any, here: { any })
+		for z, r in s.all do
+			-- (its hall is won, somebody is on the way there: they begin to turn)
+			if not r.told and (r.room.state == "cleared" or r.room.state == "skipped") then
+				r.told = true
+				K.cue(inst, "penny", { at = K.v3t(r.ramp.foot + r.w.up * r.w.len / 2), reach = r.w.len / 2 + 20, k = z, n = 0, of = s.of, list = true })
+			end
+		end
+		for _, c in s.coins or {} do
+			for _, p in if c.got then {} else here do
+				if not c.got and (p.at - c.at).Magnitude < T.coin then
+					c.got = true
+					s.has += 1
+					for _, q in c.parts do
+						q:Destroy()
+					end
+					if X.mend then
+						pcall(X.mend, inst, p.player, T.mend, T.mana)
+					end
+					K.cue(inst, "penny", { at = K.v3t(c.at), n = s.has, of = s.of })
+				end
+			end
+		end
 	end
 	-- (where somebody is on it: how far up, how far to the side; nil when they are not on it at all)
 	function G.on(s: any, p: Vector3): (number?, number)
@@ -115,10 +149,11 @@ function Ramp.install(X: any, K: any): any
 		end
 	end
 	function G.tick(inst: any, s: any, now: number, _dt: number)
+		local here = K.people(inst)
+		coins(inst, s, here)
 		if s.room.state ~= "cleared" and s.room.state ~= "skipped" then
 			return
 		end
-		local here = K.people(inst)
 		local first: any, far = nil, false
 		for _, p in here do
 			p.along, p.side = G.on(s, p.at)
@@ -126,21 +161,6 @@ function Ramp.install(X: any, K: any): any
 				p.above = p.at.Y - (s.ramp.foot.Y + math.clamp(p.along / s.w.len, 0, 1) * (s.ramp.top.Y - s.ramp.foot.Y)) - 3
 				first = if first == nil or p.along > first.along then p else first
 				far = far or p.along > s.w.len * T.stop
-			end
-		end
-		for _, c in s.coins or {} do
-			for _, p in if c.got then {} else here do
-				if not c.got and (p.at - c.at).Magnitude < T.coin then
-					c.got = true
-					s.has += 1
-					for _, q in c.parts do
-						q:Destroy()
-					end
-					if X.mend then
-						pcall(X.mend, inst, p.player, T.mend, T.mana)
-					end
-					K.cue(inst, "penny", { at = K.v3t(c.at), n = s.has, of = s.of })
-				end
 			end
 		end
 		-- (whoever got up is up: what still rolls is let go, and no more of them come)
@@ -152,7 +172,6 @@ function Ramp.install(X: any, K: any): any
 			if not s.since then
 				s.since, s.due = now, now
 				X.say(inst, Ramp.LINE, "bad")
-				K.cue(inst, "penny", { at = K.v3t(s.ramp.foot), n = 0, of = s.of, list = true })
 			end
 			if far or s.n >= T.full then
 				s.over = true
