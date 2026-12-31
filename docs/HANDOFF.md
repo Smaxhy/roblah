@@ -2384,6 +2384,10 @@ The owner: "improve the modes right now z modes look bery mediocre".
   each blow). `client/FormFx` and `FormSuit` stand back for it: pale light instead of the crown's colors (`FormFx.SIX`),
   no fire round the body, the crown's armor without its own wings, tails and wheel (`plain`). The dusk is
   `WorldMoods.wings`: light and color only, never the clock (the sky must not move).
+  **Whoever wears them stays in sight:** the coming has one dim lamp and no pillar of light (six come down already);
+  what stands in the view parts (`Core`, `X.keep`), feathers and armor clear within 8 studs of the lens. Sand is dust in
+  the air with small grains in it: a grain never grows with the storm (`G` in `Acts.storm`), or it looks like a boulder.
+  A kit that is given up while it is still being made (its Hunter goes through a Gate) stops there (`Kit.stop`).
 - **To look at it:** `lune run tools/ingame/play arch_city DIR` (also `arch_hall`, `arch_isle`, `arch_room`), then
   `tools/ingame/sheet.sh DIR 20,36,60 OUT.jpg 3 640`. Its rules: `tests/arch_check`; its looks: `tests/arch_look_check`.
 - **`client/Films`** plays a film made only by code: `Films.play("sixwings" | "volcano", opts)`. A film is a
