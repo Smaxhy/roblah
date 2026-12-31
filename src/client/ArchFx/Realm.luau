@@ -384,7 +384,7 @@ function Realm.new(X: any, A: any)
 		end
 		if not q.done then
 			q.done = true
-			X.play("crash", { at = q.at, R = R, k = 6 })
+			X.play("crash", { at = q.at, R = R, k = 6, dim = 0.35 }) -- (six lights at once: whoever stands in them has to stay in sight)
 		end
 		return true
 	end
