@@ -5233,6 +5233,26 @@ local function spiral(b: any, S: any, room: any, rise: number, s: number, ex: nu
 	b:glow(room:at(xr + s * (PW / 2 - 1), 10, D + WT + PW / 2), 1.2, S.light, 36, 1.6, BALL, "flame")
 	b:glow(room:at(xr + s * (PW / 2 - 1), rise * 0.5 + 10, D / 2), 1.2, S.light, 40, 1.8, BALL, "flame")
 	b:glow(room:at(xr + s * (PW / 2 - 1), rise + 10, -WT - PW / 2), 1.2, S.light, 36, 1.6, BALL, "flame")
+	-- (stone frames the way up, each with its lit lintel: it was one bare green box two hundred studs long)
+	local bays = math.clamp(math.floor(D / 48), 2, 4)
+	for i = 1, bays do
+		local f = (i - 0.5) / bays
+		local at = room:cf(xr, rise * f, D + WT - (D + WT * 2) * f)
+		for side = -1, 1, 2 do
+			local edge = side * (PW / 2 - 0.6)
+			b:deco(V3(1.8, OH + 5, 2.4), at * CFrame.new(edge, OH / 2 + 1, 0), dark(wallC, 0.17), wallM, { name = "Rib" })
+			b:deco(V3(4, 4, 2.6), at * CFrame.new(edge - side, OH + 2, 0) * CFrame.Angles(0, 0, math.pi / 4), wallC, wallM, { name = "Spandrel" })
+			b:deco(V3(0.25, 4, 0.6), at * CFrame.new(edge - side, 5.5, 0), S.light, M.Neon, { name = "Descent lamp" })
+		end
+		b:deco(V3(PW, 2, 2), at * CFrame.new(0, OH + 3.4, 0), wallC, wallM, { name = "Portal" })
+		b:deco(V3(PW * 0.55, 0.25, 1), at * CFrame.new(0, OH + 2.3, 0), S.light, M.Neon, { name = "Threshold light" })
+	end
+	-- (and one on each side of either door, on the ramp's side of it: a landing was too dark to find the way on)
+	for side = -1, 1, 2 do
+		local x = s * ex + side * (OW / 2 + 3)
+		b:glow(room:at(x, 10, D + WT + 1.6), 1.1, S.light, 32, 1.7, BALL, "flame")
+		b:glow(room:at(x, rise + 10, -WT - 1.6), 1.1, S.light, 32, 1.7, BALL, "flame")
+	end
 end
 
 -- a floor of platforms: shores at both ends (the ways in and on), a strip along each wall (what

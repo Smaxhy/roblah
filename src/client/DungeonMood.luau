@@ -159,7 +159,7 @@ local function enter(model: Instance)
 			hollow = hollow or room:GetAttribute("Hollow") == true
 		end
 		local kind = if model:GetAttribute("Red") == true then "red" elseif hollow then "double" else nil
-		WorldLight.enter(theme, accent, kind)
+		WorldLight.enter(theme, accent, kind, tonumber(model:GetAttribute("Rank")))
 	end
 	-- the air: motes of light round the camera
 	local a = Instance.new("Part")
@@ -233,7 +233,7 @@ local function roomLight()
 			if math.abs(off.X) <= size.X / 2 and math.abs(off.Z) <= size.Z / 2 and off.Y > -8 and off.Y < size.Y + 8 then
 				if theme ~= roomTheme then
 					roomTheme = theme
-					WorldLight.enter(theme, accent, if model:GetAttribute("Red") == true then "red" else nil)
+					WorldLight.enter(theme, accent, if model:GetAttribute("Red") == true then "red" else nil, tonumber(model:GetAttribute("Rank")))
 				end
 				return
 			end
