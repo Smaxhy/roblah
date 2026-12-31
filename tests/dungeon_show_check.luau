@@ -430,15 +430,23 @@ if not ONLY or ONLY == "climb" then
 		print("          " .. line)
 	end
 	-- (never all three at once)
-	local worst = 0
+	local worst, both, last = 0, 0, nil :: { number }?
 	for k = 1, 4000 do
-		local lanes = Ramp.next(k % 3 + 1, k % 3 + 1, k % 9, k % 6 + 1, math.random)
+		local lanes = Ramp.next(last, math.random(1, 3), k % 9, k % 6 + 1, math.random)
 		worst = math.max(worst, #lanes)
 		if lanes[2] == lanes[1] then
 			worst = 9
 		end
+		local shut, n = {}, 0
+		for _, list in { last or {}, lanes } do
+			for _, lane in list do
+				n += if shut[lane] then 0 else 1
+				shut[lane] = true
+			end
+		end
+		both, last = math.max(both, n), lanes
 	end
-	check(worst == 2, "never all three lanes at once")
+	check(worst == 2 and both == 2, "never all three lanes at once, nor with the ones that came just before", worst .. " at once, " .. both .. " with the last")
 end
 print(if failures == 0 then "\ndungeon_show_check: all ok" else string.format("\ndungeon_show_check: %d FAILED", failures))
 process.exit(if failures == 0 then 0 else 1)
