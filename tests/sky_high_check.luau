@@ -282,6 +282,7 @@ Rig.run("sky_high_check", { hunters = { { "Hana", 501, 1, "fighter" } }, maxSeco
 		put("I60", 34, 112)
 		run(1.5)
 		check(Z.asleep ~= nil and Z.state == "still", "it is there again")
+		local fightMark = t.mark()
 		put("I60", 20, 46)
 		run(0.6)
 		check(Z.state == "come" and Z.asleep == nil and Z.m ~= nil, "now it lifts its head", Z.state)
@@ -352,9 +353,16 @@ Rig.run("sky_high_check", { hunters = { { "Hana", 501, 1, "fighter" } }, maxSeco
 		end
 		check(R.open > t.h.now(), "the quiet beat, and its chest is open", waited)
 		check(Z.m.model:GetAttribute("Slack") == true, "all its sails hang")
-		blow(0.5)
+		check(t.said(hana.p, fightMark, "Fit the two pins") and t.said(hana.p, fightMark, "Its chest is open"), "what to do is told as the fight's own line")
+		-- (a weak Hunter's blows: it is a latch, not another wall of Health)
+		for _ = 1, D.latch - 1 do
+			blow(0.0004)
+			run(0.2)
+		end
+		check(Z.state == "fight", "not at the first blow", Z.state)
+		blow(0.0004)
 		run(0.3)
-		check(Z.state == "rest" and Z.m.hum.Health > 0, "one blow at the latch, and it has heard you", Z.state)
+		check(Z.state == "rest" and Z.m.hum.Health > 0, "a few blows at the latch, however weak, and it has heard you", Z.state)
 		run(D.endTime + 1)
 		check(Z.state == "still" and Guard.won(hana.p, "loadbearer", 0), "it sits down for good", Z.state)
 		run(4)

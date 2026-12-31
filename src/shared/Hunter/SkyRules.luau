@@ -248,7 +248,7 @@ Rules.GUARDS = {
 		near = 96, stands = 54, from = { -24, -92 }, -- (this near the middle it gets up, so far on the other side; the menu sets you down there)
 		well = 22, notches = 3, dent = 0.14, open = 5, -- (the well in the middle; each time it runs into it: that share of its Health, seconds it lies open)
 		film = "gauge", filmTime = 11.6, scene = 4.6, calm = 240, soon = 15, alone = 12,
-		how = "When it rushes, stand behind the well", rises = "Something moves between the columns", stuck = "Into the well! It lies open: strike!", unit = "Notches", empty = "The gauge reads EMPTY. Breakwater lies down.",
+		head = "THE DRY WELL", how = "When it rushes, stand behind the well", rises = "Something moves between the columns", stuck = "Into the well! It lies open: strike!", unit = "Notches", empty = "The gauge reads EMPTY. Breakwater lies down.",
 		down = "BREAKWATER LIES DOWN", after = "It has seen it for itself: the sea is gone", log = "Breakwater read its own gauge, and lay down.",
 		first = { money = 3.6, xp = 0.9, shards = 10 }, again = { money = 0.9, xp = 0.25, shards = 2 },
 	},
@@ -258,7 +258,7 @@ Rules.GUARDS = {
 		-- (firs round the middle: it flies into one that stands between you and it, and each holds its needle once)
 		posts = { { 0, -72 }, { 64, -40 }, { 40, 68 }, { -48, 60 }, { -70, -26 } }, notches = 3, dent = 0.14, open = 5.5,
 		film = "windgauge", filmTime = 12.2, scene = 4.6, calm = 240, soon = 15, alone = 12,
-		rises = "The snow stands up", stuck = "The needle is stuck! Strike!", unit = "Needles", how = "When it flies at you, stand behind a fir", empty = "The wind pin falls out. Snowquill folds its wings.",
+		rises = "The snow stands up", stuck = "The needle is stuck! Strike!", unit = "Needles", head = "THE FIRS", how = "When it flies at you, stand behind a fir", empty = "The wind pin falls out. Snowquill folds its wings.",
 		down = "SNOWQUILL FOLDS ITS WINGS", after = "The air is still, and it lets it be", log = "Snowquill gave the wind pin back.",
 		first = { money = 4.2, xp = 1, shards = 14 }, again = { money = 1, xp = 0.25, shards = 3 },
 	},
@@ -267,7 +267,7 @@ Rules.GUARDS = {
 		isle = "I60", kind = "loadbearer", rank = 6, name = "The Loadbearer", title = "The Last Order", scale = 1, told = 11, -- (it gets up only for somebody who has done so many quests)
 		near = 66, stands = 0, from = { 34, 112 }, room = 84, notches = 0,
 		film = "order", filmTime = 13.2, endFilm = "breath", endTime = 12.4, scene = 5.2, turn = 2.8, calm = 240, soon = 12, alone = 14,
-		parts = { 0.66, 0.33, 0.03 }, dent = 0.08, held = 4, keep = 900, -- (its Health stops there till the part is done; what a pin takes off it; how long a try is remembered)
+		parts = { 0.66, 0.33, 0.03 }, latch = 3, dent = 0.08, held = 4, keep = 900, -- (its Health stops there till the part is done; blows its latch takes when the chest is open; what a pin takes off it; how long a try is remembered)
 		pins = { { -30, 0 }, { 30, 0 } }, fit = 1.1,
 		pads = { { 0, -135 }, { 135, 0 }, { 0, 135 }, { -135, 0 } }, padR = 9, press = 2.2,
 		beat = 15, open = 6.5, quiet = "sk_quiet", quietT = 2.2, -- (seconds between two quiet beats; how long its chest is open after one)
@@ -277,10 +277,10 @@ Rules.GUARDS = {
 			{ "sk_quiet", "sk_eye", "sk_updraft", "sk_crown", "sk_carry", "sk_landing" },
 		},
 		words = {
-			{ how = "Fit the two pins in the floor beside it", line = "It holds up every roof at once", spent = "It will not go down like this. Fit the pins!" },
-			{ how = "Stand on the four air pads until they blow", line = "All its sails go up", spent = "The air has to go somewhere. Open the pads!" },
-			{ how = "After its quiet beat its chest is open: strike then", line = "Its chest opens. It is only a pump", spent = "Now wait for the quiet beat, and strike the latch!" },
-			pins = { "The dry pin", "The wind pin" }, fits = "The pin sits!", blows = "The pad blows!", open = "Its chest is open. Strike the latch!",
+			{ head = "TWO PINS", how = "Fit the two pins in the floor beside it", line = "It holds up every roof at once", spent = "It will not go down like this. Fit the pins!" },
+			{ head = "FOUR AIR PADS", how = "Stand on the four air pads until they blow", line = "All its sails go up", spent = "The air has to go somewhere. Open the pads!" },
+			{ head = "THE QUIET BEAT", how = "After its quiet beat its chest is open: strike then", line = "Its chest opens. It is only a pump", spent = "Now wait for the quiet beat, and strike the latch!" },
+			pins = { "The dry pin", "The wind pin" }, fits = "THE PIN SITS", blows = "THE PAD BLOWS", now = "NOW!", open = "Its chest is open. Strike the latch!",
 		},
 		rises = "It lifts its head", unit = "", how = "", stuck = "", empty = "It has heard you. It sits down.",
 		down = "THE LOADBEARER RESTS", after = "Every roof is dry. It can stop now", log = "Told the Loadbearer that it can stop.",

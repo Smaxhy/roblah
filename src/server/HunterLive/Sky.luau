@@ -101,6 +101,11 @@ function Sky.install(L: any, tools: any): any
 		d.fx = "shattered"
 		L.event:FireClient(p, d)
 	end
+	-- something worth knowing in the middle of a fight. A toast is let go there (client/Notices), so this is the fight's own
+	-- line: a few big letters and what to do. Out of a fight the same words come as a toast. hot: act now
+	function X.say(p: any, head: string, line: string, hot: boolean?)
+		X.tell(p, { say = line, head = head, hot = hot })
+	end
 	function X.toast(p: any, text: string)
 		pcall(S.pushTo, p, { toast = text })
 	end
@@ -330,7 +335,7 @@ function Sky.install(L: any, tools: any): any
 		end
 		hum.Health = math.max(1, hum.MaxHealth * Rules.FALL.keep)
 		X.safeFor(p, Rules.FALL.safe)
-		X.toast(p, if name then name .. " knocked you down. Get up, you can do it!" else "Knocked down. Get up: they're still there.")
+		X.say(p, "GET UP!", if name then name .. " knocked you down. You can do it!" else "They're still there. You can do it!")
 		return true
 	end
 

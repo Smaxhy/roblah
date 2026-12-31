@@ -39,9 +39,9 @@ function Last.install(X: any, Z: any, F: any): any
 	local function at(q: any, up: number?): Vector3
 		return V(mid.X + q[1], mid.Y + (up or 0), mid.Z + q[2])
 	end
-	local function everyone(line: string)
+	local function everyone(head: string, line: string, hot: boolean?)
 		for _, p in Z.there() do
-			X.toast(p, line)
+			X.say(p, head, line, hot)
 		end
 	end
 	local function show(extra: any?)
@@ -79,6 +79,9 @@ function Last.install(X: any, Z: any, F: any): any
 			end
 			local most = m.hum.MaxHealth
 			local low = floor() * most
+			if low <= 0 and m.hum.Health <= D.parts[3] * most + 1 then
+				much = math.max(much, most * D.parts[3] / D.latch) -- (the latch gives way after so many blows, whoever strikes)
+			end
 			local room = math.max(0, m.hum.Health - math.max(low, 1))
 			if much > room then
 				m.shown = much
@@ -86,7 +89,7 @@ function Last.install(X: any, Z: any, F: any): any
 					R.told = true -- (the latch: it is over, and nobody ends it)
 				elseif not R.spent then
 					R.spent = true
-					everyone(D.words[R.part].spent)
+					everyone(D.words[R.part].head, D.words[R.part].spent)
 				end
 				much = room
 			end
@@ -153,7 +156,7 @@ function Last.install(X: any, Z: any, F: any): any
 		end
 		dent(D.dent, D.held)
 		show({ pin = i, at = Kit.v3t(at(D.pins[i])) })
-		everyone(string.format("%s (%d/%d)", D.words.fits, count(R.pins), #D.pins))
+		everyone(D.words.fits, string.format("%d of %d", count(R.pins), #D.pins))
 		return true
 	end
 
@@ -223,7 +226,7 @@ function Last.install(X: any, Z: any, F: any): any
 			sockets()
 		end
 		show()
-		everyone(D.words[R.part].how)
+		everyone(D.words[R.part].head, D.words[R.part].how)
 	end
 
 	-- ── part two: whoever stands on a pad presses it ──
@@ -253,7 +256,7 @@ function Last.install(X: any, Z: any, F: any): any
 						dent(D.dent / 2, 1.4)
 						F.attr("Pads", count(R.pads))
 						show({ blown = i, at = Kit.v3t(at(q)) })
-						everyone(string.format("%s (%d/%d)", D.words.blows, count(R.pads), #D.pads))
+						everyone(D.words.blows, string.format("%d of %d", count(R.pads), #D.pads))
 					end
 				elseif s.on then
 					s.on, s.t = false, 0
@@ -282,7 +285,7 @@ function Last.install(X: any, Z: any, F: any): any
 				F.stand()
 				F.attr("Slack", true)
 				show({ open = D.open })
-				everyone(D.words.open)
+				everyone(D.words.now, D.words.open, true)
 			end
 			return
 		end
@@ -350,7 +353,7 @@ function Last.install(X: any, Z: any, F: any): any
 			if now >= R.fightAt then
 				Z.state = "fight"
 				show()
-				everyone(D.words[R.part].how)
+				everyone(D.words[R.part].head, D.words[R.part].how)
 			end
 			return true
 		elseif Z.state ~= "fight" then

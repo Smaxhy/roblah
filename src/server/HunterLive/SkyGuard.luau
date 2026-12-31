@@ -150,7 +150,7 @@ function Guard.install(X: any): any
 			m.exposedUntil, m.exposeMult = now + D.open, math.max(m.exposeMult or 1, 1.5)
 			m.busyUntil = now + D.open
 			for _, p in there() do
-				X.toast(p, string.format("%s (%d/%d)", D.stuck, Z.notch, D.notches))
+				X.say(p, "NOW!", string.format("%s (%d/%d)", D.stuck, Z.notch, D.notches), true)
 			end
 			tellPosts()
 		end
@@ -204,7 +204,7 @@ function Guard.install(X: any): any
 				end
 				mh.Health = math.min(mh.MaxHealth * top, mh.Health + mh.MaxHealth * X.rules.FALL.breath)
 			end
-			X.toast(q, string.format("%s knocked you down. Get up: %s", D.name, if alone then "it's catching its breath." else "the others need you."))
+			X.say(q, "GET UP!", string.format("%s knocked you down: %s", D.name, if alone then "it's catching its breath." else "the others need you."))
 			return true
 		end
 		function Z.make(at: Vector3): any
@@ -377,6 +377,13 @@ function Guard.install(X: any): any
 					tellPosts()
 					if Z.more then
 						Z.more.start()
+					elseif D.head then
+						-- (how it goes, once it has the stage: the top-right row says it too, but nobody reads there now)
+						task.delay(1.2, function()
+							for _, p in if Z.state == "fight" then there() else {} do
+								X.say(p, D.head, D.how)
+							end
+						end)
 					end
 				end
 				return

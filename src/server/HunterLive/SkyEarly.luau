@@ -79,7 +79,7 @@ function Early.install(X: any, D: any)
 		if nest and not nest.up and X.isle[p] == s.isle and (nest.back or 0) > now + 4 then
 			nest.back = now + 4 -- (somebody was here just before, or these were the first three: nobody waits a minute for more)
 			if a.n > 0 then
-				X.toast(p, "There are more of them!")
+				X.say(p, "THREE MORE", "There are more of them!")
 			end
 		end
 		if now > (a.lookAt or 0) then
