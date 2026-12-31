@@ -160,7 +160,7 @@ function Acts.new(X: any): any
 		local wall = 1 - F.span(T * 0.92, T + 0.4, a)
 		if wall > 0.01 then
 			local c = (q.at - out * 7):Lerp(q.to, clamp(a / T, 0, 1) ^ 1.3)
-			local cols, rows = if low then 7 else 13, if low then 4 else 6
+			local cols, rows = if low then 8 else 17, if low then 5 else 7
 			for i = 1, cols do
 				local u = (i - 0.5) / cols * 2 - 1
 				for j = 1, rows do
@@ -169,9 +169,9 @@ function Acts.new(X: any): any
 					local top = R * 0.86 * born * (1 - 0.3 * u * u) * (0.85 + 0.3 * h(i, 5))
 					local y = (j - 0.7) / rows * top + R * 0.06 * sin(w)
 					local p = c + side * (u * R * 1.05) + out * (R * 0.07 * cos(w) + (j / rows) ^ 2 * R * 0.3 - R * 0.3 * u * u) + V(0, y, 0)
-					local s = R * (0.24 + 0.17 * h(id, 3)) * born
+					local s = R * (0.13 + 0.15 * h(id, 3)) * born -- (grains, not boulders)
 					local shade = clamp((j - 1) / (rows - 1) * 0.86 + 0.16 * sin(w) + 0.1 * hs(id, 4), 0, 1)
-					storm.add(CF(p) * CFrame.Angles(w * 0.5, id, id * 2), V(s * 1.25, s, s), F.ramp(STORM, shade), (if j == rows then 0.22 else 0.02) + (1 - wall))
+					storm.add(CF(p) * CFrame.Angles(w * 0.5, id, id * 2), V(s * 1.7, s * 0.8, s), F.ramp(STORM, 0.2 + 0.8 * shade), clamp((if j == rows then 0.5 else 0.12 + 0.3 * h(id, 6)) + (1 - wall), 0, 1))
 				end
 			end
 			breathe("sand", CF(c + V(0, R * 0.3, 0)), V(R * 1.6, R * 0.5, 4), 90 * wall)
@@ -185,9 +185,9 @@ function Acts.new(X: any): any
 				local up = (v + a * 0.22) % 1
 				local r = R * (0.2 + 0.72 * up ^ 0.7 + 0.05 * sin(a * 6 + i)) * (1 + 1.1 * E.out(ends)) * (1.5 - 0.5 * on)
 				local w = h(i, 307) * TAU + a * (6.4 - 3 * up)
-				local s = R * (0.22 + 0.22 * h(i, 3)) * (0.4 + 0.6 * on) * (0.7 + 0.5 * up) * (1 - 0.7 * E.into(ends)) * (1 - 0.6 * clamp((up - 0.75) / 0.25, 0, 1))
+				local s = R * (0.13 + 0.18 * h(i, 3)) * (0.4 + 0.6 * on) * (0.7 + 0.5 * up) * (1 - 0.7 * E.into(ends)) * (1 - 0.6 * clamp((up - 0.75) / 0.25, 0, 1))
 				local fade = clamp((up - 0.92) / 0.08, 0, 1) * 0.9 + clamp((0.05 - up) / 0.05, 0, 1) * 0.6
-				storm.add(CF(q.to + V(cos(w) * r, up * R * 1.3 + 0.4, sin(w) * r)) * CFrame.Angles(w, i, a * 3), V(s * 1.3, s * 0.8, s), F.ramp(STORM, clamp(up * 0.8 + 0.2 * sin(w * 2 + i), 0, 1)), clamp(fade + (if ends > 0.7 then (ends - 0.7) * 3.3 else 0), 0, 1))
+				storm.add(CF(q.to + V(cos(w) * r, up * R * 1.3 + 0.4, sin(w) * r)) * CFrame.Angles(w, i, a * 3), V(s * 1.8, s * 0.7, s), F.ramp(STORM, clamp(0.2 + up * 0.7 + 0.2 * sin(w * 2 + i), 0, 1)), clamp(0.12 + 0.28 * h(i, 6) + fade + (if ends > 0.7 then (ends - 0.7) * 3.3 else 0), 0, 1))
 			end
 			for i = 1, 6 do
 				local w = i / 6 * TAU + a * 7
