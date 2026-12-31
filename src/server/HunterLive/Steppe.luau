@@ -158,6 +158,11 @@ function Steppe.install(L: any, tools: any): any
 		if not session then
 			return 0
 		end
+		-- (the first work done out here: Games/BitLeveling/RoadOut)
+		local life = L.lifeOf(session)
+		if life and life.flags and (o.key == "job" or o.key == "race" or o.key == "pack" or o.key == "caravan") then
+			life.flags.steppe_job = true
+		end
 		local own = X.rank(p)
 		local money = math.floor(Kit.data().MISSION_PAY[own] * (o.money or 0) + 0.5)
 		if (o.money or 0) > 0 then

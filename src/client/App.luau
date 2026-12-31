@@ -4020,6 +4020,10 @@ end
 	function actions.nextGate()
 		intoCity("gate")
 	end
+	-- (NEXT GOAL is a land somebody told you about: into the city, and there at once, server hwWalk)
+	function actions.roadOut()
+		intoCity("road")
+	end
     function actions.reopenTimeline()
         local res=call("restoreTimeline",{})
         if res and res.ok then applyResponse(res) end

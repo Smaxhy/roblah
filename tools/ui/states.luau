@@ -2403,6 +2403,25 @@ local STATES = {
 		end,
 	},
 	{
+		name = "road-talk",
+		note = "One of their own tells them about a land, in the street: a face, the words, go now or not today (Games/BitLeveling/RoadOut).",
+		pack = "BitLeveling",
+		after = function(h)
+			h.ui("TalkBox").close()
+		end,
+		run = function(h)
+			States.playOff(h)
+			h.closeSheets()
+			local road = h.S.sim.pack.roads.byId.steppe
+			local Looks = h.require(h.sharedRoot.Hunter.Looks)
+			local d = h.require(h.sharedRoot.Engine.Scenes).dressed("Lei Marsh", nil, 47)
+			h.ui("TalkBox").show(States.overlay(h), h.call, function() end, { key = "road:steppe", name = "Lei", title = road.title, text = string.gsub(road.text, "{who}", "Lei"), face = { look = Looks.clean((Looks.forPerson(d.person, d.preset, d))), age = 47 }, choices = {
+				{ i = 1, label = road.go[1], hint = road.go[2], go = true }, { i = 2, label = "Not today" },
+			} })
+			h.wait(0.8)
+		end,
+	},
+	{
 		name = "card-gate",
 		note = "A Gate's card that is a turning point too: the Gate's own band stays, the roof stands over it.",
 		pack = "BitLeveling",

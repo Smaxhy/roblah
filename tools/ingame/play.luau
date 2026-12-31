@@ -782,6 +782,22 @@ World.Rig.run(h, function()
 	if not who.tips then
 		h.call("setSetting", { key = "tips", value = false })
 	end
+	-- SOMETHING ON THE LIFE SCREEN (scene.home): the life isn't out in the city yet. scene.home(K, begin) does it all, and
+	-- begin() starts the film
+	if scene.home then
+		K.HL, K.Live, K.life, K.bornAs = S.HunterLive, Live, life, bornAs
+		HL = S.HunterLive
+		scene.home(K, function()
+			World.live = true
+			K.began, rec0 = World.now(), World.now()
+			say("the film begins")
+		end)
+		while rec0 and World.now() < rec0 + seconds and not K.enough do
+			h.wait(0.25)
+		end
+		seconds = math.min(seconds, World.now() - (rec0 or 0))
+		return
+	end
 	-- A CHILDHOOD MOMENT (scene.child = { age, id, again? }): at home, with that card up, which is walked
 	-- (client/Childhood). The film begins as the picture comes up; the hands go where the play wants them
 	if scene.child then
