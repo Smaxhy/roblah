@@ -442,6 +442,29 @@ Rig.run(h, function()
 	press(card(), "Ok")
 	h.wait(1)
 
+	-- (the weapon of a whole story, among better finds: the first thing named, not "and 4 more, in your bag")
+	do
+		local gui = h.roblox.Instance.new("ScreenGui")
+		gui.Parent = pg
+		local list = { { id = Weapons.gearId(ids[3], 3), kind = "item", name = "Better One", rank = 3, n = 1, better = true } }
+		for i = 1, 3 do
+			table.insert(list, { kind = "mat", name = "Thing " .. i, rank = 1, n = 1 })
+		end
+		table.insert(list, { id = Weapons.gearId("ga_manners", 2), kind = "item", name = "Good Manners", rank = 3, n = 1 })
+		local made = HaulCard.new(gui, { grade = "S", parts = {}, haul = { money = 0, crystals = 0, items = {}, xpFrom = 0, xpTo = 0, list = list } }, { wide = true, z = 2, order = 1, most = 4, roomy = true })
+		local items = gui:FindFirstChild("Items", true)
+		local names = {}
+		for _, slot in items and items:GetChildren() or {} do
+			local n = slot:FindFirstChild("Name", true)
+			table.insert(names, { y = slot.Position.Y.Offset, text = n and n.Text or "?" })
+		end
+		table.sort(names, function(a, b)
+			return a.y < b.y
+		end)
+		check(made and names[1] and string.find(names[1].text, "Good Manners", 1, true) ~= nil and names[2] and string.find(names[2].text, "Better One", 1, true) ~= nil and #names == 3, "a weapon only one place has comes first, then what beats yours", names[1] and names[1].text)
+		gui:Destroy()
+	end
+
 	print("6. never nothing")
 	inst = enter(1)
 	h.wait(2)

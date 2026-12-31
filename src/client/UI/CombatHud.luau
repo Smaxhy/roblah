@@ -2954,7 +2954,7 @@ function CombatHud:summary(d: any)
 		if not group and d.clear then
 			f.Line.Visible = false -- (GATE CLEARED says it)
 		end
-		self.haul = HaulCard.make(f, d.clear or { haul = d.got }, { wide = self.wide, z = 21, order = 4, most = if self.h < 520 or (type(d.clear) == "table" and d.clear.few) then 4 else 6 })
+		self.haul = HaulCard.make(f, d.clear or { haul = d.got }, { wide = self.wide, z = 21, order = 4, most = if self.h < 520 or (type(d.clear) == "table" and d.clear.few) then 4 else 6, roomy = self.h >= 600 })
 		if self.s.haulShown == d.id then
 			self.haul:finish() -- (drawn again for a new window size: not played twice)
 		end

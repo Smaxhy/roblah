@@ -1538,9 +1538,14 @@ function Stage:over()
 		self:unstone(9)
 	end)
 	-- (what fell is gone for good, client/LastBlow: it is not given back whole for client/MonsterAnim to put away again)
-	local fell = self.model ~= nil and self.model:GetAttribute("Fallen") == true
+	-- (nor what walked off in it, self.leaves: the server takes it away a moment later, and it stood there again till then)
+	local fell = self.model ~= nil and (self.model:GetAttribute("Fallen") == true or self.leaves == true)
 	pcall(function()
-		if self.hidden and not fell then
+		if self.leaves then
+			self:hide(function()
+				return 0
+			end)
+		elseif self.hidden and not fell then
 			self:hide(nil)
 		end
 	end)
@@ -1573,7 +1578,7 @@ function Stage:over()
 	end
 	if self.lit then
 		self.dim = 1
-		self:lights(1)
+		self:lights(if self.leaves then 0 else 1)
 	end
 	for _, a in self.cast do
 		pcall(a.destroy, a)

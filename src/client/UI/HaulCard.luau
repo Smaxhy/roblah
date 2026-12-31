@@ -4,7 +4,7 @@
 	up, each thing you found turns over one after another, and the level bar fills. About three seconds;
 	a tap anywhere on it finishes it at once.
 
-		local card = HaulCard.new(parent, clear, { wide, z, order })
+		local card = HaulCard.new(parent, clear, { wide, z, order, roomy (a row more for a weapon only this place has) })
 		card:step(dt)      every frame (client/UI/CombatHud.step)
 		card:finish()      everything as it ends
 		card.done          it has all been shown
@@ -170,13 +170,18 @@ function HaulCard.new(parent: Instance, clear: any, o: any): any
 		local most = o.most or HaulCard.ITEMS
 		local high = if wide then 40 else 36
 		-- (two to a row. What beats the thing you have on comes first, on a row of its own: it has EQUIP on it)
-		local mine, others = {}, {}
+		-- (and before that, a weapon only this place has: the prize of a whole story was "and 4 more, in your bag")
+		local only, mine, others = {}, {}, {}
 		for _, it in list do
-			table.insert(if it.better and it.id and PutOn.go then mine else others, it)
+			table.insert(if it.id and kept(it.id) then only elseif it.better and it.id and PutOn.go then mine else others, it)
 		end
-		local first = #mine
-		list = mine
-		table.move(others, 1, #others, #mine + 1, list)
+		if #only > 0 and o.roomy then
+			most += 2
+		end
+		list = only
+		table.move(mine, 1, #mine, #list + 1, list)
+		local first = #list
+		table.move(others, 1, #others, #list + 1, list)
 		local places = {}
 		local row, col = 0, 0
 		for i = 1, #list do
