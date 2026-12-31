@@ -19,6 +19,7 @@
 	skyStory the Shattered Sky's story in a life: the card it stands at, or its last question (Games/BitLeveling/SkyStory)
 	childhood  one of the three walked moments of a childhood, for a life of any age (Games/BitLeveling/Childhood,
 	         HunterLive/Childhood)
+	kidBack  whoever finds you in the city for what you did as a child: who = pal, bo, pip, kin, ryu, hunter, warden, rival
 	gotAway  the one that got away: its first coming, its signs, its strike, its card and its den (HunterLive/GotAway)
 	down     you go down, or whoever stands nearest does: the clock, the ring, and being helped up (HunterLive/Downed)
 	The stories you play and the glowing cards are ordinary cards: `catalog` lists them, and the menu
@@ -454,6 +455,58 @@ function Latest.new(env: any): any
 			return err
 		end
 		return nil, "It begins on your life screen" .. (if live(who) then ": press LIFE." else ".")
+	end
+
+	-- who finds you in the city later, for what you did as a child (Games/BitLeveling/ChildhoodLater). who: one of
+	-- BACK. Their day is put into this life as it has to be for them to come, unless it already is
+	local BACK = {
+		pal = { m = "street", role = "pal" }, rival = { m = "race", role = "rival" }, hunter = { m = "siren", n = 1 }, warden = { m = "siren", n = 3 },
+		bo = { m = "siren", v = 1, n = 2 }, pip = { m = "siren", v = 2, n = 2 }, kin = { m = "siren", v = 3, n = 2, role = "kin" }, ryu = { m = "siren", v = 4, n = 2 },
+	}
+	L.tests.kidBack = true
+	function ops.kidBack(who: any, a: any): (string?, string?)
+		local HL = live(who)
+		local people, life, kid = HL and HL.people, who.data.life, sim.pack.childhood
+		local row = BACK[a.who]
+		if not people then
+			return OUT
+		elseif not kid or not sim.pack.childhoodLater or not row then
+			return "Nobody by that name."
+		elseif (life.age or 0) < 12 then
+			return "They find you when you're a Hunter. Be twelve or older first."
+		elseif HL.dungeons and HL.dungeons.of(who.target) then
+			return "Not inside a Gate."
+		end
+		env.clearBusy(life)
+		life.run, life.queue, life.playedAt = nil, {}, nil
+		if row.role then
+			sim.pack.lifeStory.ensure(sim, life, row.role)
+		end
+		local k = kid.state(life)
+		local d = kid.did(life, row.m)
+		if not d or (row.n and d.n ~= row.n) or (row.v and d.v ~= row.v) then
+			local v = row.v or (d and d.v) or 1
+			k.did[row.m] = { n = row.n or 1, v = v, age = kid.AGES[row.m], hunter = kid.plays[row.m][v].hunter, how = "menu" }
+		end
+		k.back = type(k.back) == "table" and k.back or {}
+		k.back[row.m], k.first = nil, row.m
+		people.drop(who.target)
+		people.skip[who.target], people.nextFor[who.target] = nil, 0
+		local ok, one = false, nil :: any
+		for _ = 1, 24 do
+			-- (it looks at eight corners each time, not at all of them)
+			ok, one = pcall(people.start, who.target)
+			if not ok or one then
+				break
+			end
+		end
+		k.first = nil
+		if not ok or type(one) ~= "table" or one.want.key ~= "kid:" .. row.m then
+			people.drop(who.target)
+			return "Nobody could stand near you here. Walk on a bit and press it again."
+		end
+		k.first = row.m -- (until you've talked)
+		return nil, one.want.name .. " is looking for you. Walk up to them and talk."
 	end
 
 	-- the one that got away (HunterLive/GotAway): a Gate where it comes at once, or its cards. id: which of the
