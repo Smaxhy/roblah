@@ -317,6 +317,12 @@ local function frame(dt: number)
 		local size = Core.SIZE * (if air then 1.15 elseif w.me then 0.92 else 1)
 		around(w, root, flat, v.Y, air, now)
 		local cam, mine = Workspace.CurrentCamera, Players.LocalPlayer and Players.LocalPlayer.Character
+		-- (a small room pushes the camera up close: your own draw in with it, or there is nothing but wings to see)
+		if w.me and cam then
+			local want = math.clamp(((cam.CFrame.Position - root.Position).Magnitude - 4) / 9, 0.4, 1)
+			w.fit = (w.fit or want) + (want - (w.fit or want)) * math.min(1, dt * 6)
+			size *= w.fit
+		end
 		local own = mine and rootOf(mine)
 		local ok, err = pcall(function()
 			X.step(math.min(dt, 0.06), {

@@ -56,7 +56,7 @@ local function show(to: string, stop: number, sky: boolean?): { any }
 end
 O.arch_hall = {
 	seconds = 13, seed = 31, warm = 2, hunter = WHO,
-	place = { gate = { rank = 6, dungeon = "citadel", layout = "linear" }, room = 2, ordinary = true, moments = false, tough = 4 },
+	place = { gate = { rank = 6, dungeon = "warcamp", layout = "linear" }, room = 2, ordinary = true, moments = false, tough = 4 },
 	camera = { zoom = 19, pitch = -13 },
 	timeline = show("foe", 6),
 }
@@ -64,7 +64,14 @@ O.arch_city = {
 	seconds = 17, seed = 17, warm = 2, hunter = WHO,
 	place = { setup = function(K: any)
 		K.h.admin({ op = "liveEvent", kind = "break", rank = 6 })
-		K.h.wait(6)
+		-- (an S-rank one takes a while to open: until somebody stands there)
+		for _ = 1, 60 do
+			K.h.wait(1)
+			if #K.HL.npcs.monsters >= 3 then
+				break
+			end
+		end
+		K.h.wait(1.5)
 		goNear(K, 26)
 	end },
 	camera = { zoom = 20, pitch = -11 },
