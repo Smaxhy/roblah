@@ -92,7 +92,20 @@ local function lens(eye: Vector3, at: Vector3, r: number): number
 	local far = math.sqrt((eye.X - at.X) ^ 2 + (eye.Z - at.Z) ^ 2) - r
 	return 1 - math.clamp((math.sqrt(far * far + (eye.Y - at.Y) ^ 2) - 5) / 7, 0, 1)
 end
+-- his films begin when their place has arrived on this device, and end when they are over or skipped: the server is told of
+-- both, and he waits with his first blow (server/HunterLive/IslandBellows: watching)
+local function films(g: any)
+	local C = if g.root:GetAttribute("Bellows") then client("Cinematics") else nil
+	local on = C ~= nil and C.active() == true
+	if on ~= (g.inFilm or false) then
+		g.inFilm = on
+		if Kettle.say then
+			pcall(Kettle.say, if on then "kettle:on" else "kettle:off")
+		end
+	end
+end
 function Kettle.step(g: any, eye: Vector3, t: number, dt: number)
+	films(g)
 	local word = g.root:GetAttribute("Valves")
 	if word ~= g.valveWord then
 		g.valveWord = word

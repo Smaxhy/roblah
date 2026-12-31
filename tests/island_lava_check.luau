@@ -618,6 +618,20 @@ Rig.run("island_lava_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 		m.hum.Health = m.hum.MaxHealth * 0.45
 		t.wait(1.2)
 		check(ops.fight.phase == 3 and films(hana.p, "rises", mark) == 1, "part three: he gets up", ops.fight.phase)
+		do
+			-- (its place came late on one device: the film runs there long after the others have seen theirs)
+			local roars = W.roars
+			hana.call("hwArcSeen", { film = "kettle:on" })
+			t.wait(7.5)
+			check(not acts.filming() and W.roars == roars, "he waits for whoever is still in his film", W.roars)
+			open(hana, true)
+			t.wait(0.3)
+			check(S.HunterLive.people.walking[hana.p].invulnUntil > vnow(), "and nothing hurts them in it")
+			open(hana, false)
+			hana.call("hwArcSeen", { film = "kettle:off" })
+			t.wait(1)
+			check(W.roars == roars + 1, "once they are through he begins", W.roars)
+		end
 		filmed(run)
 		local burning = 0
 		for _ = 1, 600 do
@@ -638,6 +652,15 @@ Rig.run("island_lava_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 		m.hum.Health = m.hum.MaxHealth * 0.2
 		t.wait(1.2)
 		check(ops.fight.phase == 4 and films(hana.p, "climbs", mark) == 1, "part four: he climbs out, in a film", ops.fight.phase)
+		t.wait(0.3)
+		do
+			local stood = 0
+			for _, w in t.who do
+				local k, up = floor.near(t.rootPos(w.p))
+				stood += if k and up > -1 and up < 5 then 1 else 0
+			end
+			check(stood == #t.who, "their stones are up there before they are: nobody falls past them", stood)
+		end
 		filmed(run)
 		heal()
 		t.wait(4)

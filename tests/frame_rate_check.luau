@@ -201,6 +201,51 @@ do
 	end
 end
 
+-- (what a press sets off may have to wait after all, and press again: that one waits for the next frame)
+do
+	local Buffer = Loader.require(client.AttackBuffer)
+	Buffer._now = function()
+		return now
+	end
+	Buffer.clear()
+	local deep, most, went = 0, 0, 0
+	local over = false
+	local function o(): any
+		return { action = "skill", sure = true, solo = true, ready = function()
+			return 0.0005
+		end, fire = function()
+			deep += 1
+			most = math.max(most, deep)
+			if not over and deep < 300 then
+				Buffer.press(o())
+			else
+				went += 1
+			end
+			deep -= 1
+		end }
+	end
+	Buffer.press(o())
+	check(most == 1 and went == 0 and Buffer.kept() == "skill", "a move that has to wait after all is kept, it doesn't call itself", most)
+	Buffer.step()
+	check(most == 1 and went == 0, "nor at the next frame", most)
+	over = true
+	Buffer.step()
+	check(went == 1 and Buffer.kept() == nil, "and goes off the frame it can", went)
+	pcall(Buffer.press, { action = "light", ready = function()
+		return 0
+	end, fire = function()
+		error("on purpose", 0)
+	end })
+	local hit = false
+	Buffer.press({ action = "light", ready = function()
+		return 0
+	end, fire = function()
+		hit = true
+	end })
+	check(hit, "one that failed doesn't keep the next from going off")
+	Buffer.clear()
+end
+
 print("4. flight")
 do
 	-- (client/Slipstream's glide and its charge, on their own: the module's effects need a place)

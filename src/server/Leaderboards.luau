@@ -82,7 +82,7 @@ function Leaderboards.setCurrency(word: string?)
 	for _, b in Leaderboards.BOARDS do
 		if b.id == "richest" then
 			b.unit = word
-			b.desc = "The most " .. word .. " held at once, in any life."
+			b.desc = "The most " .. (if string.match(word, "^million%s") then "money" else word) .. " held at once, in any life."
 		end
 	end
 end

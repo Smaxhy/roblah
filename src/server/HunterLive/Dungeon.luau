@@ -798,7 +798,7 @@ function Dungeon.install(L: any)
 		elseif inst.state == "enter" then
 			objective = "Get ready! Enemies arrive in "..math.max(0,math.ceil((inst.entryReadyAt or os.clock())-os.clock())).."s"
 		elseif inst.state == "cleared" then
-			objective = if inst.at < #inst.rooms then (D.groupLine(inst, room) or D.forkLine(room) or "The way is open: go on") else "Cleared"
+			objective = if inst.at < #inst.rooms then (D.newMove(inst, player) or D.groupLine(inst, room) or D.forkLine(room) or "The way is open: go on") else "Cleared"
 		elseif inst.state == "boss" then
 			objective = "Bring down " .. (inst.boss and inst.boss.name or "the boss")
 		elseif inst.state == "won" then
@@ -1422,7 +1422,7 @@ function Dungeon.install(L: any)
 			end
 			-- (a first Gate's come in by threes while its lesson is up: you see them, the plate counts them)
 			if not inst.maiden then
-				fxTo(inst, "story", { who = string.format("Wave %d of %d", w, #room.waves), line = if w >= 3 then "And still more of them!" else "More of them pour in!", tone = "danger" })
+				fxTo(inst, "story", { who = room.waveWho or string.format("Wave %d of %d", w, #room.waves), line = room.waveLine or (if w >= 3 then "And still more of them!" else "More of them pour in!"), tone = "danger" })
 			end
 		end
 	end
@@ -2389,10 +2389,12 @@ function Dungeon.install(L: any)
 		local hz = Builder and Builder.HAZARDS and Builder.HAZARDS[inst.theme]
 		if not boss.floorAwake and layout.sleeping and #layout.sleeping > 0 and Dungeon.First.has(inst, "floor") then
 			local glow = (hz and hz.color) or Color3.fromRGB(255, 120, 70)
+			-- (chalk, frost and bone light are nearly white: lit as strongly as fire they were bare white boards on the floor)
+			local pale = math.clamp((math.min(glow.R, glow.G, glow.B) - 0.45) / 0.4, 0, 1)
 			for _, s in layout.sleeping do
 				for k, p in s.core or s.parts do
 					if p.Parent then
-						p.Color, p.Material, p.Transparency = glow:Lerp(Color3.new(0, 0, 0), 0.12), Enum.Material.Neon, 0.15
+						p.Color, p.Material, p.Transparency = glow:Lerp(Color3.new(0, 0, 0), 0.12 + 0.33 * pale), Enum.Material.Neon, 0.15 + 0.2 * pale
 						if k == 1 then
 							local l = Instance.new("PointLight")
 							l.Color, l.Range, l.Brightness, l.Shadows = glow, 20, 1.6, false
@@ -5200,7 +5202,7 @@ function Dungeon.install(L: any)
 		if raid and Builder and type(Builder.plan) == "function" then
 			local ok, planned = pcall(Builder.plan, { first = if maiden then Dungeon.First.HALLS else nil, layout = if maiden then Dungeon.First.LAYOUT else D.forceLayout or wayPlan.layout, event = wayPlan.event, plain = plain, rank = rank, kind = kind, seed = spec.seed, stages = stages, theme = spec.theme, mode = if danger then "crisis" else "normal",
 				-- (a practice Gate has neither: they are as they always were)
-				ride = if b.practice or plain then false else D.forceRide, drop = if b.practice then false else Builder.Drops.may(HW.state(life).counts, D.forceDrop), steps = if b.practice then false else nil })
+				ride = if b.practice or plain then false elseif D.forceRide ~= nil or story then D.forceRide else Dungeon.First.ride(HW, life, rank), drop = if b.practice then false else Builder.Drops.may(HW.state(life).counts, D.forceDrop), steps = if b.practice then false else nil })
 			if ok and type(planned) == "table" and #planned >= #stages then
 				stages = planned
 				spec.stages = stages
@@ -6305,6 +6307,12 @@ function Dungeon.install(L: any)
 			return "The way on is open. More to clear here if you want it"
 		end
 		return if done == 0 then "Pick any way in" else string.format("Pick the next: %d of %d done", done, need)
+	end
+	-- (a move just opened and its stone one stands there: that first. "Go on" beside "try it on the stone one" was two
+	-- things to do at once)
+	function D.newMove(inst: any, player: any): string?
+		local les = inst.lesson
+		return if les and les.stone and player and les.who and les.who[player] then "Try your new move on the stone one" else nil
 	end
 	-- (two doors, and what is behind each: DungeonForks)
 	function D.forkLine(room: any): string?

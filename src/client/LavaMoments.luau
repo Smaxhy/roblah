@@ -215,7 +215,7 @@ function SHOW.roll(g: any, d: any)
 		local core = K.egg(V(1, 1, 1) * BIG * 0.86, F(0, -900, 0), HOT, Enum.Material.CrackedLava)
 		local fire, smoke, warns = {}, {}, {}
 		for i = 1, if K.low then 4 else 9 do
-			fire[i] = Film.puff(K, HOT:Lerp(GOLD, 0.6 * hash(i, 3)), 1, if i % 3 == 0 then "core" else "fire")
+			fire[i] = Film.puff(K, HOT:Lerp(GOLD, 0.6 * hash(i, 3)), 1, if i % 3 == 0 then "glow" else "fire")
 		end
 		for i = 1, if K.low then 3 else 7 do
 			smoke[i] = Film.puff(K, rgb(84, 74, 78):Lerp(rgb(150, 138, 136), hash(i, 4))) -- art: smoke behind it

@@ -82,7 +82,7 @@ function Hard.install(c: any): any
 			badge(made[1], "Warden", Color3.fromRGB(120, 190, 255))
 			if not X.toldWarden then
 				X.toldWarden = true
-				say("A WARDEN covers its pack: your blows hardly reach the others. Bring the blue one down first.", "danger")
+				say("A WARDEN covers its pack: your blows hardly reach the others. Bring the blue one down first.", "danger", true)
 			end
 		end
 		if (ops.stage >= 3 or (ops.threat or 1) >= 2) and made[2] and not made[2].elite then
@@ -103,7 +103,7 @@ function Hard.install(c: any): any
 				m.callAt = now + 20
 				if not X.toldCaller then
 					X.toldCaller = true
-					say("A CALLER is in this pack. Leave it standing and more will come.", "danger")
+					say("A CALLER is in this pack. Leave it standing and more will come.", "danger", true)
 				end
 			elseif now >= m.callAt then
 				m.caller -= 1

@@ -282,6 +282,7 @@ Rig.run("sky_high_check", { hunters = { { "Hana", 501, 1, "fighter" } }, maxSeco
 		put("I60", 34, 112)
 		run(1.5)
 		check(Z.asleep ~= nil and Z.state == "still", "it is there again")
+		local fightMark = t.mark()
 		put("I60", 20, 46)
 		run(0.6)
 		check(Z.state == "come" and Z.asleep == nil and Z.m ~= nil, "now it lifts its head", Z.state)
@@ -344,17 +345,40 @@ Rig.run("sky_high_check", { hunters = { { "Hana", 501, 1, "fighter" } }, maxSeco
 		put("I60", 10, 24)
 		run(D.turn + 0.5)
 		blow(0.9)
-		check(health() > 0.02 and Z.state == "fight", "it cannot be ended while its chest is shut", health())
+		check(math.abs(health() - D.shut[1]) < 0.01 and Z.state == "fight", "it cannot be ended while its chest is shut", health())
 		local waited = 0
-		while R.open <= 0 and waited < 40 do
-			run(0.2)
-			waited += 0.2
+		local function opens()
+			waited = 0
+			while R.open <= 0 and waited < 40 do
+				run(0.2)
+				waited += 0.2
+			end
 		end
+		opens()
 		check(R.open > t.h.now(), "the quiet beat, and its chest is open", waited)
+		-- (somebody far too strong: still three openings, and never more than so much of its Health in one)
+		for k = 1, 2 do
+			local before = health()
+			blow(0.9)
+			check(math.abs(health() - D.opens[k]) < 0.01 and before - health() <= D.once + 0.001 and Z.state == "fight", "opening " .. k .. " doesn't end it", health())
+			run(0.4)
+			check(R.open <= 0 and Z.m.model:GetAttribute("Slack") == nil, "and it shuts")
+			blow(0.9)
+			check(math.abs(health() - (D.shut[k + 1] or D.parts[3])) < 0.01, "shut, it holds again", health())
+			opens()
+			check(waited < 14, "the next one comes soon", waited)
+		end
 		check(Z.m.model:GetAttribute("Slack") == true, "all its sails hang")
-		blow(0.5)
+		check(t.said(hana.p, fightMark, "Fit the two pins") and t.said(hana.p, fightMark, "Its chest is open"), "what to do is told as the fight's own line")
+		-- (a weak Hunter's blows: it is a latch, not another wall of Health)
+		for _ = 1, D.latch - 1 do
+			blow(0.0004)
+			run(0.2)
+		end
+		check(Z.state == "fight", "not at the first blow", Z.state)
+		blow(0.0004)
 		run(0.3)
-		check(Z.state == "rest" and Z.m.hum.Health > 0, "one blow at the latch, and it has heard you", Z.state)
+		check(Z.state == "rest" and Z.m.hum.Health > 0, "a few blows at the latch, however weak, and it has heard you", Z.state)
 		run(D.endTime + 1)
 		check(Z.state == "still" and Guard.won(hana.p, "loadbearer", 0), "it sits down for good", Z.state)
 		run(4)

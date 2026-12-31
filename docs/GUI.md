@@ -342,6 +342,9 @@ draws a banner, a toast or a pop-up of its own (`tests/notices_check` looks for 
   on your name, your age or your money.
 - In a fight: no card. The fight has one line of its own (a phase, a broken guard, "you're down"), the
   most urgent first; a press that did nothing is a small line by the hit counter.
+- **What to do about what is in front of you** ("He is open: strike!", "Get behind it.") is level `how`: in a
+  fight it is the fight's one line, out of one a plain word. Send it from the server as
+  `{ toast = text, toastHow = true }`; a plain `toast` is let go in a fight, so never use that for a hint.
 - What you gained is added up and said once: on the results plate, or in one card after the fight. In
   the street, every 20 seconds at most.
 - **What a Gate gives you** is seen three times. In there, each pickup is one small line at the left under

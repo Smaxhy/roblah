@@ -110,6 +110,8 @@ is `docs/films/SIX_WINGS.txt`.
 - **The place answers** (`client/ArchFx/Realm.luau`): six lights fall and the ground breaks in six as it comes; a ring
   of six turns at their feet; every step leaves its element; a wheel of six colors stands over them under open sky;
   your own sky leans to dusk (`WorldMoods.wings`: color and light only, the sun and the clock never move).
+- **Its light is pale, not the crown's** (`FormFx.SIX`): no crown's fire over the wings. The crown's armor is worn with
+  its own wings, tails and wheel left off. In a small room the six draw in, so the view stays free.
 - Under the open sky it flies, whatever the class (the one exception to "only Mages fly"; not in a Gate).
 - **The first time** it plays as a film (`client/Films`, 18.5 seconds, any key after two ends it), if no foe is
   within 90 studs. After that it takes a second and a half, like every form.

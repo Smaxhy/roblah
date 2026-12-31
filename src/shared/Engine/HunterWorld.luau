@@ -430,10 +430,13 @@ function HW.pickDungeon(cfg: any, inc: any, avoid: { string }?)
 	end
 end
 
--- NO REPEATS: the kinds of place a Hunter's last four Gates were (gw.gateKinds), written down when a
--- raid's card is dealt and again on the way in (the same one twice counts once). A party goes by the
--- one who opened the Gate.
-local KINDS_KEPT = 4
+-- NO REPEATS: the kinds of place a Hunter's last fourteen Gates were (gw.gateKinds, the last one last), written
+-- down when a raid's card is dealt and again on the way in (the same one twice counts once). A Gate opened for one
+-- Hunter is none of them (HunterLive/NextGate); one that opens by itself is none of the last four of anybody who walks
+-- the city (HW.KINDS_LAST: with all fourteen of everybody there would be no kind left). A party goes by the one who
+-- opened the Gate.
+local KINDS_KEPT = 14
+HW.KINDS_LAST = 4
 function HW.kindsOf(life: any): { string }
 	local gw = HW.state(life)
 	if type(gw.gateKinds) ~= "table" then

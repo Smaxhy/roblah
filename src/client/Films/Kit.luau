@@ -678,7 +678,7 @@ function Kit:build(say: ((number) -> ())?): boolean
 	local k = self
 	local began = os.clock()
 	local function rest(always: boolean?)
-		if always or os.clock() - began > Kit.BUDGET then
+		if always or os.clock() - began > (self.budget or Kit.BUDGET) then
 			RunService.Heartbeat:Wait()
 			began = os.clock()
 		end
@@ -696,6 +696,9 @@ function Kit:build(say: ((number) -> ())?): boolean
 	for _, m in self.lives do
 		makeLive(self, m)
 		rest()
+		if self.stop then -- (nobody wants it any more: whoever builds it puts it away)
+			return
+		end
 	end
 	local busy, done = 0, 0
 	for _, name in names do
@@ -721,6 +724,9 @@ function Kit:build(say: ((number) -> ())?): boolean
 	end
 	while busy > 0 do
 		rest(true)
+	end
+	if self.stop then
+		return
 	end
 	-- the pieces
 	local count = 0
@@ -751,6 +757,9 @@ function Kit:build(say: ((number) -> ())?): boolean
 					say(0.45 + 0.35 * count / total)
 				end
 				rest()
+				if self.stop then
+					return
+				end
 			end
 		end
 	end
@@ -766,10 +775,16 @@ function Kit:build(say: ((number) -> ())?): boolean
 	for _, e in self.emitters do
 		makeEmitter(self, e)
 		rest()
+		if self.stop then
+			return
+		end
 	end
 	for _, b in self.beams do
 		makeBeam(self, b)
 		rest()
+		if self.stop then
+			return
+		end
 	end
 	for _, l in self.lights do
 		local host = Instance.new("Part")

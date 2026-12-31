@@ -624,7 +624,7 @@ local function overlay(h)
 end
 -- what a Gate gave (as server/HunterLive/ClearHaul counts it), with a very long name and a big number
 States.HAUL = {
-	money = 12450, crystals = 1284, xpFrom = 4100, xpTo = 9300, items = { "w_frostwall_3" },
+	money = 12450, crystals = 1284, xpFrom = 4100, xpTo = 9300, want = { level = 40, text = "a harder first hit" }, items = { "w_frostwall_3" },
 	list = {
 		{ kind = "weapon", id = "w_frostwall_3", name = "Frostwall Pavise of the Last Winter Watch", rank = 4, n = 1 },
 		{ kind = "core", name = "C-rank core", rank = 3, n = 2 },
@@ -900,6 +900,7 @@ end
 -- the events' own line over a Hunter walking the open world (client/LiveEvents); `open`: its whole card
 function States.crowd(h, events: { any }, open: boolean?): any
 	combat(h, "city")
+	h.combatHud:setNearby(nil) -- (no Gate of the city's out here)
 	local LiveEvents = h.require(h.clientRoot.LiveEvents)
 	local walker = {
 		GetAttribute = function(_, key)
@@ -932,8 +933,9 @@ end
 function States.crater(h, say: string, part: string, left: number, progress: any?)
 	local story = h.require(h.sharedRoot.Games.BitLeveling.KettlehornStory)
 	local T = story.bellows or story.STORY.bellows
-	States.crowd(h, { { id = 99001, kind = "isleday", title = "Kettlehorn", sub = "Old Bellows is awake", at = { 40, 0, -120 }, mine = {},
+	States.crowd(h, { { id = 99001, kind = "isleday", title = "Kettlehorn", sub = "3 in the crater", at = { 40, 0, -120 }, mine = {}, line = "Old Bellows 2/3", lineAt = { 6, 0, -30 },
 		objective = T.hud[say], progress = progress, boss = { name = "Old Bellows", hp = 412300, maxHp = 1180000, phase = 2, phases = 3 } } }, true)
+	h.combatHud:setTarget({ name = "Old Bellows", rank = 6, hp = 412300, maxHp = 1180000, locked = true, boss = true })
 	local rules = h.require(h.sharedRoot.Games.BitLeveling.LavaRules)
 	local Gauge = h.require(h.clientRoot.LavaGauge)
 	local root = { Parent = true, GetAttribute = function(_, key)
@@ -943,6 +945,14 @@ function States.crater(h, say: string, part: string, left: number, progress: any
 	Gauge.step(root, rules, 0, false)
 	h.assert(Gauge.state() ~= nil, "his breath has no line")
 	h.wait(0.3)
+end
+-- a hint in the middle of that fight, the way the queue says it (client/Notices "how": split, then the HUD's own line)
+function States.island(h, text: string)
+	States.crater(h, "hot", "hold", 1.6)
+	local head, rest = h.require(h.clientRoot.Notices).split(text)
+	h.combatHud:moment({ title = head, sub = rest, hold = 3.4, rank = 1 })
+	h.wait(0.3)
+	h.assert(h.findText(head) ~= nil, "the hint isn't on the screen")
 end
 -- (for a card over it: States.street)
 function States.inCity(h)
@@ -1168,7 +1178,7 @@ end
 local GROUP_CLEAR = {
 	grade = "A", parts = { time = 1, hits = 0.7, falls = 1 }, par = 700, seconds = 611, streak = 3, record = true, bonus = { grade = 5, streak = 2, together = 27 },
 	evening = { n = 3, of = 3, pay = true },
-	haul = { money = 9, crystals = 2, items = { "w_crystal_longsword_1" }, xpFrom = 5200, xpTo = 5370, list = { { id = "w_crystal_longsword_1", kind = "weapon", name = "Crystal Longsword", rank = 3, n = 1 }, { id = "w_antler_axe_1", kind = "weapon", name = "Autumn's Shed Crown", rank = 3, n = 1 } } },
+	haul = { money = 9, crystals = 2, items = { "w_crystal_longsword_1" }, xpFrom = 5200, xpTo = 5370, want = { level = 30, text = "one more potion" }, list = { { id = "w_crystal_longsword_1", kind = "weapon", name = "Crystal Longsword", rank = 3, n = 1 }, { id = "w_antler_axe_1", kind = "weapon", name = "Autumn's Shed Crown", rank = 3, n = 1 } } },
 }
 -- (the powers a Gate gave, for its results plate: five is the most an A-rank Gate gives)
 local GATE_POWERS = { have = { { id = "orbs", level = 2 }, { id = "charge", level = 1 }, { id = "notyet", level = 1 }, { id = "pyre", level = 1 }, { id = "freeze", level = 1 } } }
@@ -1925,13 +1935,19 @@ local STATES = {
 		note = "SKIP TO 12 pressed on a card: the question, over the card.",
 		pack = "BitLeveling",
 		after = function(h)
-			h.ui("Layers").back()
+			h.press("PromptButton1") -- (NOT NOW)
 			h.wait(0.4)
 		end,
 		run = function(h)
+			if not h.has("SkipTo12") then -- (asked for on its own)
+				h.clearPending()
+				h.admin({ op = "event", id = "lf_bully" })
+				h.wait(0.8)
+			end
 			h.press("SkipTo12")
 			h.wait(0.6)
 			h.quiet()
+			h.assert(h.findText("You go straight to Rank Day.") ~= nil, "SKIP TO 12 asks nothing")
 		end,
 	},
 	{
@@ -2403,6 +2419,25 @@ local STATES = {
 		end,
 	},
 	{
+		name = "road-talk",
+		note = "One of their own tells them about a land, in the street: a face, the words, go now or not today (Games/BitLeveling/RoadOut).",
+		pack = "BitLeveling",
+		after = function(h)
+			h.ui("TalkBox").close()
+		end,
+		run = function(h)
+			States.playOff(h)
+			h.closeSheets()
+			local road = h.S.sim.pack.roads.byId.steppe
+			local Looks = h.require(h.sharedRoot.Hunter.Looks)
+			local d = h.require(h.sharedRoot.Engine.Scenes).dressed("Lei Marsh", nil, 47)
+			h.ui("TalkBox").show(States.overlay(h), h.call, function() end, { key = "road:steppe", name = "Lei", title = road.title, text = string.gsub(road.text, "{who}", "Lei"), face = { look = Looks.clean((Looks.forPerson(d.person, d.preset, d))), age = 47 }, choices = {
+				{ i = 1, label = road.go[1], hint = road.go[2], go = true }, { i = 2, label = "Not today" },
+			} })
+			h.wait(0.8)
+		end,
+	},
+	{
 		name = "card-gate",
 		note = "A Gate's card that is a turning point too: the Gate's own band stays, the roof stands over it.",
 		pack = "BitLeveling",
@@ -2664,7 +2699,7 @@ local STATES = {
 			end
 			local none = function() end
 			local slot = h.ui("FormSlot").new(home, if touch
-				then { touch = true, size = 46, anchor = V2.new(0.5, 0.5), position = UDim2.new(1, -118, 0.36, 0), color = roblox.Color3.fromRGB(255, 190, 92), press = none }
+				then { touch = true, under = h.device.width < 700, size = 46, anchor = V2.new(0.5, 0.5), position = UDim2.new(1, -118, 0.36, 0), color = roblox.Color3.fromRGB(255, 190, 92), press = none }
 				else { size = 48, position = UDim2.new(1, 2, 1, -54), color = roblox.Color3.fromRGB(255, 190, 92), press = none })
 			slot:paint({ share = (1 + 2 / 3) / 3, key = "Z", quest = { count = "2/3", line = "Step 2: dodge or parry just in time" } })
 			h.require(h.clientRoot.Notices).fight({ title = "YOUR FORM STIRS  1/3", sub = "Next: dodge or parry just in time, 3 times", hold = 2.4, rank = 1 })
@@ -2696,7 +2731,7 @@ local STATES = {
 			end
 			local none = function() end
 			local slot = h.ui("FormSlot").new(home, if touch
-				then { touch = true, size = 46, anchor = V2.new(0.5, 0.5), position = UDim2.new(1, -118, 0.36, 0), color = roblox.Color3.fromRGB(255, 190, 92), press = none }
+				then { touch = true, under = h.device.width < 700, size = 46, anchor = V2.new(0.5, 0.5), position = UDim2.new(1, -118, 0.36, 0), color = roblox.Color3.fromRGB(255, 190, 92), press = none }
 				else { size = 48, position = UDim2.new(1, 2, 1, -54), color = roblox.Color3.fromRGB(255, 190, 92), press = none })
 			slot:lights("101100")
 			slot:paint({ on = true, share = 0.7, left = 34, key = "Z", line = "Every third blow throws a wave" })
@@ -3172,7 +3207,36 @@ local STATES = {
 		after = States.crowdOff,
 		run = function(h)
 			local q = h.require(h.sharedRoot.Hunter.SkyRules).QUESTS[3]
-			States.crowd(h, { { id = 99003, kind = "shattered", title = q.name, sub = q.steps[2].line, objective = q.steps[2].line, at = { 40, 0, -120 }, left = 47, mine = {} } })
+			States.crowd(h, { { id = 99003, kind = "shattered", title = q.name, sub = q.steps[2].line, objective = q.steps[2].line, line = "To " .. q.steps[2].name, at = { 40, 0, -120 }, left = 47, mine = {} } }, true)
+		end,
+	},
+	{
+		name = "sky-ask",
+		note = "Somebody in the Shattered Sky has work for you: who, how far, follow the light.",
+		pack = "BitLeveling",
+		after = States.crowdOff,
+		run = function(h)
+			local region = h.require(h.sharedRoot.Hunter.SkyLand).REGIONS.cinder.name
+			States.crowd(h, { { id = 99003, kind = "shattered", title = "Talk to Tovan", sub = region, objective = "Follow the light. A new quest starts there.", line = "To Tovan", progress = { have = 3, need = 10, label = "Islands" }, at = { 40, 0, -120 }, mine = {} } }, true)
+		end,
+	},
+	-- what the island tells you in the middle of a fight, as the fight's own line (client/Notices "how")
+	{
+		name = "island-how",
+		note = "A fight on an island: a long hint as the fight's line, the first sentence big and the rest small.",
+		pack = "BitLeveling",
+		after = States.crowdOff,
+		run = function(h)
+			States.island(h, "From the shore you hardly scratch him. Get out on the stones.")
+		end,
+	},
+	{
+		name = "island-how-long",
+		note = "The same with one sentence of 52 letters and nowhere to split it.",
+		pack = "BitLeveling",
+		after = States.crowdOff,
+		run = function(h)
+			States.island(h, "Doctor Crewe's people carried you back to the beach.")
 		end,
 	},
 	{
@@ -3184,7 +3248,7 @@ local STATES = {
 			local Land = h.require(h.sharedRoot.Hunter.SkyLand)
 			local I = Land.BY.I01
 			local region = Land.REGIONS[I.region].name
-			States.crowd(h, { { id = 99003, kind = "shattered", title = I.name, sub = region, objective = "Islands of " .. region, progress = { have = 3, need = 10, label = "Islands" }, at = { 40, 0, -120 }, mine = {} } }, true)
+			States.crowd(h, { { id = 99003, kind = "shattered", title = I.name, sub = region, objective = string.format("Step on all %d islands of %s for a prize.", 10, region), progress = { have = 3, need = 10, label = "Islands" }, at = { 40, 0, -120 }, mine = {} } }, true)
 		end,
 	},
 	{
@@ -4658,10 +4722,10 @@ local STATES = {
 			clearCards(h)
 			local entries = {}
 			for i, e in {
-				{ "Maximiliane Hohenfels-Oberkirch", "A Monarch's last heir, aged 118", 9999999999999, "999.9 quadrillion" },
-				{ "Seo-yun Cheon", "S-rank Hunter, aged 96", 48200000, "48.2 million" },
-				{ "Tester", "Fighter, aged 41", 1250000, "1.25 million", true },
-				{ "Bo", "Baker, aged 87", 940, "940" },
+				{ "Maximiliane Hohenfels-Oberkirch", "A Monarch's last heir, aged 118", 9999999999999, nil },
+				{ "Seo-yun Cheon", "S-rank Hunter, aged 96", 48200000, nil },
+				{ "Tester", "Fighter, aged 41", 1250000, nil, true },
+				{ "Bo", "Baker, aged 87", 940, nil },
 			} do
 				entries[i] = { rank = i, name = e[1], life = e[2], title = if i == 1 then "The One Who Stayed" else nil, value = e[3], display = e[4], you = e[5], patron = i == 2 }
 			end

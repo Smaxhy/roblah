@@ -267,7 +267,7 @@ function Bellows.install(c: any, A: any, h: any): any
 		told("BreathT0", clockNow())
 		told("BreathFor", long(what))
 		local m, P = W.m, spec()
-		W.left, W.spent = T.most[what], nil
+		W.left, W.spent, W.reels = T.most[what], nil, nil
 		W.raised = what == "hold" or what == "out"
 		if what ~= "out" then
 			leanOff()
@@ -473,7 +473,7 @@ function Bellows.install(c: any, A: any, h: any): any
 			m.exposedUntil, m.exposeMult = W.gasp, T.valve.open
 			W.left, W.spent = T.valve.most, nil
 			told("Gasp", clockNow() + T.valve.gasp)
-			note("OUT OF BREATH", "All three are shut. He can't move. Hit him with everything.", "good", T.valve.gasp)
+			note("OUT OF BREATH", "They are all shut. He can't move. Hit him with everything.", "good", T.valve.gasp)
 		else
 			W.wildUntil = now + T.valve.wild
 			m.model:SetAttribute("Empowered", true)
@@ -561,30 +561,78 @@ function Bellows.install(c: any, A: any, h: any): any
 		end
 		return pick ~= nil and c.R.lead(p, floor.at(pick) + V(0, 3.2, 0), W.m.model.PrimaryPart.CFrame.Position) == true
 	end
+	-- HIS FILMS ON EVERYBODY'S OWN SCREEN. A film waits, behind black, for its place to arrive (client/FilmPlace), so it may
+	-- begin seconds after the server sent it: he had roared and struck before anybody could see him. Each screen says when
+	-- one begins and ends there (client/LavaKettle). He waits for the last of them (never longer than `slow`), and where all
+	-- of them are through sooner, because it was skipped, he doesn't stand there for the rest of it either
+	W.eyes = {}
+	local function filmed(id: string): boolean
+		W.eyes = {}
+		W.shown = A.film(id, { body = W.m.model, kicker = if ops.wild then "KETTLEHORN" else nil }) -- (a quiet day has no acts)
+		return W.shown
+	end
+	function W.watch(player: any, on: boolean)
+		if W.state ~= "fight" or not W.shown then
+			return
+		elseif not on then
+			W.eyes[player] = if W.eyes[player] then 0 else nil -- (the end of another film isn't the end of this one)
+		elseif W.eyes[player] == nil then
+			W.eyes[player] = os.clock()
+		end
+	end
+	local function watching(now: number): boolean
+		if not W.shown then
+			return false
+		end
+		local any, done = false, true
+		for _, p in fighters() do
+			local at = W.eyes[p]
+			if at == nil then
+				done = false
+			elseif at > 0 then
+				done = false
+				if now - at < T.slow then
+					any = true
+					local w = L.walking[p]
+					if w then
+						w.invulnUntil = math.max(w.invulnUntil or 0, now + 1.2)
+					end
+				end
+			end
+		end
+		if done and #fighters() > 0 then
+			W.shown = false
+			run.hushUntil = math.min(run.hushUntil or 0, now + 0.2)
+			W.fight.openAt = math.min(W.fight.openAt or 0, now + 0.4)
+		elseif not any and not A.filming(now) and now >= (W.fight.openAt or 0) then
+			W.shown = false
+		end
+		return any
+	end
 	-- struck for all this part of his breath can cost him: it ends, and everybody sees why
-	local function flinch(now: number)
+	local function flinch(now: number): boolean
 		if (W.gasp or 0) > now then
 			W.gasp = math.min(W.gasp, now + 0.6) -- (he has his breath back: nobody strikes at one who feels nothing)
 			W.m.exposedUntil = math.min(W.m.exposedUntil or 0, W.gasp)
 			told("Gasp", clockNow() + 0.6)
-			return
+			return true
 		elseif (W.frozenUntil or 0) > now then
 			W.frozenUntil = math.min(W.frozenUntil, now + 1.2)
 			tell("KettleCold", clockNow() + 1.2)
-			return
+			return true
 		elseif W.valves then
-			return
+			return false
 		end
 		local what = W.now
 		if what == "in" then
-			W.til = math.min(W.til or math.huge, now + 0.5)
+			W.til = math.min(W.til or math.huge, now + 0.65) -- (he reels: he is big, and it takes him a moment)
 		elseif what == "out" and W.lean then
-			W.til = math.min(W.til or math.huge, now + 0.35)
+			W.til = math.min(W.til or math.huge, now + 0.5)
 			W.slips = true
 		elseif what == "rest" and not W.wantValves then
-			W.til = math.min(W.til or math.huge, now + 0.3)
+			W.til = math.min(W.til or math.huge, now + 0.4)
 		else
-			return
+			return false
 		end
 		W.flinches = (W.flinches or 0) + 1
 		told("Flinch", W.flinches) -- (client/LavaAnim throws him back, client/LavaKettle the sound)
@@ -597,6 +645,7 @@ function Bellows.install(c: any, A: any, h: any): any
 			W.saidSlip = true
 			note("HIS FIST SLIPS", "He falls forward, ribs open. Hit him!", "good", 4)
 		end
+		return true
 	end
 	local function guard(m: any)
 		-- what gets through to him, and when it is enough for one breath
@@ -632,7 +681,11 @@ function Bellows.install(c: any, A: any, h: any): any
 				amount = math.max(room, math.min(amount, most * 0.00003))
 				if not W.spent then
 					W.spent = true
-					flinch(os.clock())
+					if not W.reels and flinch(os.clock()) then
+						-- (while he reels a last bit still gets through: nobody's blow lands on nothing)
+						W.reels, W.spent = true, nil
+						W.left = T.reels + amount / most
+					end
 				end
 			end
 			W.left = (W.left or 0.01) - amount / most
@@ -670,9 +723,10 @@ function Bellows.install(c: any, A: any, h: any): any
 		end
 		lake(LAKE.rest, 1)
 		setFloor(1.5)
-		local filmed = A.film("wakes", { body = m.model })
+		W.state = "fight"
+		local seen = filmed("wakes")
 		onStones(T.stand)
-		local wait = if filmed then T.wakes else 3
+		local wait = if seen then T.wakes else 3
 		m.busyUntil = now + wait
 		fight.openAt = now + wait + 1
 		W.state, W.at = "fight", fight.openAt
@@ -704,13 +758,30 @@ function Bellows.install(c: any, A: any, h: any): any
 			glow()
 			W.lift = T.lift
 			W.high = {}
+			-- (the stones you stand on are up there first: they took three seconds, and you fell past them to the bottom of the
+			-- crater, under the lake. The rest of the floor and the lake come up in the film)
+			for _, k in P.stand do
+				floor.to(k, place(k), 0.05)
+			end
 			lake(LAKE.rest, 3.4)
 			setFloor(3.2)
-			if A.film("climbs", { body = W.m.model }) then
+			if filmed("climbs") then
 				fight.openAt = math.max(fight.openAt or 0, now + T.climbs + 0.5)
 			end
 			A.kin.seat(W.m, run.origin + V(T.rim[1], T.sits + T.lift, T.rim[2]), run.origin + V(T.over[1], T.sits + T.lift, T.over[2]))
 			onStones(P.stand)
+			-- (a dash or a fall that was under way when the film began may carry somebody off his stone: put back before it ends)
+			for _, t in { 3.4, T.climbs - 0.4 } do
+				task.delay(t, function()
+					if W.state == "fight" and W.lift > 0 and floor then
+						for _, p in fighters() do
+							if Kit.rootOf(p).Position.Y - 3 - run.origin.Y < H.floor + W.lift - 3 then
+								W.back(p)
+							end
+						end
+					end
+				end)
+			end
 			fight.home = run.origin + V(T.rim[1], T.sits + T.lift, T.rim[2])
 			told("Climbed", true)
 			W.lessFrom = W.breaths + 1
@@ -730,7 +801,7 @@ function Bellows.install(c: any, A: any, h: any): any
 			end
 			if P.gets then
 				-- he gets up out of his pit
-				if A.film("rises", { body = W.m.model }) then
+				if filmed("rises") then
 					fight.openAt = math.max(fight.openAt or 0, now + T.rises + 0.5)
 				end
 			end
@@ -828,7 +899,7 @@ function Bellows.install(c: any, A: any, h: any): any
 		local dt = math.clamp(now - (last or now), 0, 1)
 		last = now
 		local m = W.m
-		if now < (fight.openAt or 0) or A.filming(now) then
+		if watching(now) or now < (fight.openAt or 0) or A.filming(now) then
 			W.til = W.til and W.til + dt
 			W.markAt = (W.markAt or now) + dt
 			for _, list in { W.todo, W.later } do
@@ -845,7 +916,7 @@ function Bellows.install(c: any, A: any, h: any): any
 			W.roars = (W.roars or 0) + 1
 			told("Roar", W.roars)
 			tell("Wave", string.format("%.1f %.1f %.3f %.1f", T.seat[1], T.seat[2] + 40, clockNow() + 0.45, 3.8))
-			fight.openAt = math.max(fight.openAt or 0, now + 1.6)
+			fight.openAt = math.max(fight.openAt or 0, now + 2.4) -- (as long as the last fountains stand)
 			return true
 		end
 		if not W.now then
@@ -962,7 +1033,7 @@ function Bellows.install(c: any, A: any, h: any): any
 			pcall(function()
 				W.m.model:SetAttribute("Cold", true)
 			end)
-			local film = A.film("sleeps", { body = W.m.model })
+			local film = A.film("sleeps", { body = W.m.model, kicker = if ops.wild then "KETTLEHORN" else nil })
 			local up = W.lift > 0
 			W.lift = 0
 			A.lava.move("kettle", Rules.lake(LAKE.low), 3)

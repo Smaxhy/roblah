@@ -74,9 +74,10 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 		end
 		return out
 	end
-	local function say(text: string, tone: string?)
+	-- (how: it says what to do, so somebody in a fight hears it at once and not when it's over)
+	local function say(text: string, tone: string?, how: boolean?)
 		for _, p in ashore() do
-			pcall(S.pushTo, p, { toast = text, toastLevel = tone })
+			pcall(S.pushTo, p, { toast = text, toastLevel = tone, toastHow = how })
 		end
 	end
 	-- (about the fight they are in: on the screen while it lasts)
@@ -882,7 +883,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 			for _, p in ashore() do
 				tools.tell(p, { islandAsh = { state = "warn", left = warn } })
 			end
-			say(string.format("ASHFALL in %d seconds. Get under a roof, into a cave, or to a waking grandfather.", math.floor(warn)), "danger")
+			say(string.format("ASHFALL in %d seconds. Get under a roof, into a cave, or to a waking grandfather.", math.floor(warn)), "danger", true)
 		elseif ash.state == "warn" and now >= ash.untilT then
 			ash.state, ash.untilT = "fall", now + cfg.seconds
 			R.light(run.arc, "ash")
@@ -1859,7 +1860,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 			if (doneCount() >= def.need or by) and not A.waits(now) then -- (somebody in the middle of it still has to be stopped: IslandDrum)
 				X.call = nil
 				if by and doneCount() < def.need then
-					say(def.words.finale, "danger")
+					say(def.words.finale, "danger", true)
 				end
 				for i in I.rounds do
 					local g = ops.groups["round" .. i]

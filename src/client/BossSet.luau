@@ -505,6 +505,12 @@ function Stage:frame(dur: number, a: any, b: any?, o: any?)
 		local at = if what == "face" then V(self.foot.X, head.Y, self.foot.Z) + self.front * math.clamp((head - self.foot):Dot(self.front), -self.R, self.R)
 			elseif what == "chest" then self.foot + UP * (self.H * 0.66 + lift)
 			else self.foot + UP * (self.H * 0.5 + lift)
+		-- (a very tall hat, two long blades before the face: a scene may say where the face is, and how much more room it wants)
+		local own = if what == "face" then self.faceAt else nil
+		if own then
+			at -= UP * (self.H * (own.down or 0))
+			tall *= own.wide or 1
+		end
 		-- (one that is wider than it is tall is framed by its width: the picture is 16 by 9)
 		local wide = if what == "whole" then math.min(self.R, self.H) * 2 / 1.7 else 0
 		local narrow = self.aspect < 1
@@ -1163,6 +1169,11 @@ local function theirs(self: any): { any }
 		for _, l in Workspace:GetDescendants() do
 			if l:IsA("PointLight") or l:IsA("SpotLight") or l:IsA("SurfaceLight") then
 				local p = l.Parent
+				-- (a blow's flash, out of CombatFx's pool, is no lamp: dimmed and "put back" in the middle of it,
+				-- it burned on in the empty air after the scene)
+				if p and (p.Name == "FlareLight" or p.Name == "FlareSpot") then
+					continue
+				end
 				local at = p and (if p:IsA("BasePart") then p.CFrame.Position elseif p:IsA("Attachment") then p.WorldPosition else nil)
 				if at and (at - self.foot).Magnitude < 130 and not l:IsDescendantOf(self.model) and not (self.S.folder and l:IsDescendantOf(self.S.folder)) and not (self.S.char and l:IsDescendantOf(self.S.char)) then
 					table.insert(list, { l = l, b = l.Brightness, far = (at - self.foot).Magnitude, at = at })

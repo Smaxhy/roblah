@@ -9,7 +9,7 @@
 		card:finish()      everything as it ends
 		card.done          it has all been shown
 	clear: server/HunterLive/ClearHaul.view: { few? (one of their first two Gates: no line about bonuses), grade, parts, par, seconds, streak, record, first,
-	       bonus = { grade, streak, first, together }, haul = { money, crystals, items = { gearId }, xpFrom, xpTo,
+	       bonus = { grade, streak, first, together }, haul = { money, crystals, items = { gearId }, xpFrom, xpTo, want?,
 	       list = { { id?, kind, name, rank?, n, better?, wear? } } } }. No grade (you left, or lost it): the
 	       haul alone. A thing that beats what you have on (better) has EQUIP on it (UI/PutOn).
 	o: most = things shown by name (6), tall = the list scrolls inside this height
@@ -270,20 +270,25 @@ function HaulCard.new(parent: Instance, clear: any, o: any): any
 		end
 	end
 
-	-- THE LEVEL, filling (through as many as you gained)
+	-- THE LEVEL, filling (through as many as you gained), and the next big thing on that road (Hunter/Milestones.WANTS)
 	local ok = pcall(function()
 		local from, to = haul.xpFrom or 0, haul.xpTo or 0
 		local start = levelOf(from)
 		local bottom = new("Frame", { Name = "Level", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 26), LayoutOrder = 5, ZIndex = z, Parent = root })
 		local left = text({ Name = "Now", Size = UDim2.new(0.5, 0, 0, 16), TextSize = 13, ZIndex = z, Parent = bottom })
 		local right = text({ Name = "Next", Position = UDim2.fromScale(0.5, 0), Size = UDim2.new(0.5, 0, 0, 16), TextSize = 12, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = z, Parent = bottom })
+		local want = type(haul.want) == "table" and tonumber(haul.want.level) and haul.want or nil
+		if want then
+			left.Size, right.Position, right.Size = UDim2.new(0.42, 0, 0, 16), UDim2.fromScale(0.42, 0), UDim2.new(0.58, 0, 0, 16)
+			right.TextColor3 = C.text
+		end
 		local bar = Kit.bar({ parent = bottom, position = UDim2.fromOffset(0, 19), color = T.gold, height = 6, zIndex = z })
 		local seen = start
 		beat(at + 0.05, if levelOf(to) > start then 1 else 0.6, function(k)
 			local level, into, need = levelOf(from + (to - from) * out(k))
 			left.Text = if level > start then string.format("HUNTER LEVEL %d   +%d", level, level - start) else string.format("Hunter Level %d", level)
 			left.TextColor3 = if level > start then T.gold else C.text
-			right.Text = if need > 0 then string.format("%s XP to level %d", comma(math.max(0, need - into)), level + 1) else "Highest level"
+			right.Text = if want and want.level > level then string.format("Level %d: %s", want.level, tostring(want.text)) elseif need > 0 then string.format("%s XP to level %d", comma(math.max(0, need - into)), level + 1) else "Highest level"
 			bar.set(if need > 0 then into / need else 1)
 			if level > seen then
 				seen = level

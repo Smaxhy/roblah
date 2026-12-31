@@ -100,7 +100,7 @@ Over a tenth, those ten also reached the weapon's next step or met what it asks 
 | A class trial, an earned build in skilled hands | about half | 37 to 61%, in 4 to 5.7 minutes |
 | An island: twelve prepared, eight, seven or fewer | super hard | won 44%, 27%, 0% |
 | An island: twelve typical S-ranks | almost never | won 0% |
-| Old Bellows on a quiet day: one S-rank with a forged weapon, a Monarch, four such A-ranks | hardest of them all | won 43 of 48 in 6.7 minutes, 16 of 16 in 3.7, 16 of 16 in 4.8 |
+| Old Bellows on a quiet day: one S-rank with a forged weapon, a Monarch, four such A-ranks | hardest of them all | won 20 of 24 in 3.8 minutes, 8 of 8 in 2.2, 8 of 8 in 3.0 |
 | The Last Drover at the Edge of the Hollow Steppe: the same three | as hard | won 5 of 8 in 5.5 minutes, 8 of 8 in 4.0, 8 of 8 in 5.3 |
 
 **The first three ranks, at the levels people have there now** (E 6, D 15, C 35; `tests/scaling_check early`, about three minutes, 30 December). A normal player, alone, the middle of the six classes; in brackets the quickest and the slowest class:
@@ -235,18 +235,19 @@ A world boss, the lord of an island, an invasion's generals and the voice behind
 
 **An island** is written for a prepared crew (forged S weapons, a class upgrade: about three times a typical S-rank). Twelve like that take it about two times in five (three in ten with somebody on Extreme there), eight one in four, seven or fewer never; twelve typical S-ranks never (`tests/island_hard_check`).
 
-**Old Bellows on a quiet day** (Kettlehorn; `Scaling.BELLOWS`, `IslandBellows`, `tests/bellows_check`: the real fight, played by hands that see a mark after 0.4 seconds and miss some) is the one lord anybody can wake alone, so he is the hardest. What one breath can cost him has an end (8.6% of his Health): nobody is through in less than eleven, a Monarch neither. One whole blow takes 65% of your Health, so two in a row are the end, one never is. Out of eight fights each:
+**Old Bellows on a quiet day** (Kettlehorn; `Scaling.BELLOWS`, `IslandBellows`, `tests/bellows_check`: the real fight, played by hands that see a mark after 0.4 seconds and miss some) is the one lord anybody can wake alone, so he is the hardest. What one breath can cost him has an end (about 12% of his Health, each part of it its own): nobody is through in less than nine or ten, a Monarch neither. Since 31 December 2026 he is half as long and never dull: a melee Hunter can really hurt him in 60% of the fight and never waits six seconds for it. One whole blow takes 65% of your Health, so two in a row are the end, one never is. Out of eight fights each:
 
 | Who | Won | Minutes | Falls |
 |---|---|---|---|
-| a good S-rank alone, forged S weapon | 7 (21 and 22 of 24, two rounds) | 6.7 | 0.1 |
-| the same on Extreme | 3 to 4 | 6.8 to 7.8 | 0.5 |
-| a Monarch in their form (on Extreme) | 8 (6 to 8) | 3.7 (4.0) | 0 (0.1) |
-| four good A-ranks who go with his breath | 8 | 4.8 | 0.1 |
-| eight good S-ranks who play so-so | 7 to 8 | 5.5 | 7.9 |
-| a typical S-rank alone; a good B-rank; a good C-rank | 0 | (63%, 71%, 91% of him left) | 1, 0.6, 0.2 |
-| four typical A-ranks | 0 to 1 | (28% of him left after 17 to 24) | 7 |
-| a good S-rank who misses one mark in five | 0 | down after 2.9 | 1 |
+| a good S-rank alone, forged S weapon | 7 (20 of 24) | 3.8 | 0.2 |
+| four such S-ranks | 8 | 3.0 | 1.2 |
+| the first, on Extreme | 3 | 4.3 | 0.6 |
+| a Monarch in their form (on Extreme) | 8 (8) | 2.2 (2.5) | 0 (0) |
+| four good A-ranks who go with his breath | 8 | 3.0 | 0 |
+| eight good S-ranks who play so-so | 8 | 3.2 | 6.9 |
+| a typical S-rank alone; a good B-rank; a good C-rank | 0 | (37%, 45%, 89% of him left) | 1, 1, 0.6 |
+| four typical A-ranks | 4 | 12.1 (15% of him left when it goes wrong) | 5.5 |
+| a good S-rank who misses one mark in five | 0 | down after 1.6 | 1 |
 | whoever stands still | 0 | down after 0.3 | 1 |
 
 Whoever he puts out while friends still stand is let back in once, after 22 seconds, with 60% of their Health (`KettlehornStory` bellows.back). Without that, eight lost every time.

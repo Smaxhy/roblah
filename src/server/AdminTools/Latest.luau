@@ -5,6 +5,7 @@
 		L = Latest.new(env)      L.ops.<op>(who, payload) -> error?, words?      L.catalog(cat)
 
 	street   somebody in the walked city has a story for you, a "!" over them   (HunterLive/LifePeople)
+	road     one of your people walks up and tells you about a land: the sky, Jeju, the steppe, Kettlehorn   (HunterLive/RoadOut)
 	power    you are asked which power to keep                                  (HunterLive/KeepPower)
 	streets  how the part of the city you stand in is: chaos, uneasy, calm      (HunterLive/CityOrder, Fallout)
 	leave    a Gate beside you that nobody goes to if you press LEAVE IT          (HunterLive/CityOrder)
@@ -94,6 +95,44 @@ function Latest.new(env: any): any
 		end
 		L.last = one.want.card -- (pressed again: the one after)
 		return nil, one.want.name .. " has a story for you. Look for the blue \"!\"."
+	end
+
+	-- one of their own people walks up and tells them about a land (Games/BitLeveling/RoadOut)
+	L.tests.road = true
+	function ops.road(who: any, a: any): (string?, string?)
+		local HL = live(who)
+		local people, pack, life = HL and HL.people, sim.pack, who.data.life
+		local road = pack.roads and (pack.roads.byId[a.to] or pack.roads.LIST[1])
+		if not people or not road then
+			return OUT
+		elseif HL.dungeons and HL.dungeons.of(who.target) then
+			return "Not inside a Gate."
+		elseif not (HL.roads and HL.roads.open(road.to)) then
+			return "No boat goes there just now."
+		end
+		env.clearBusy(life)
+		life.run, life.queue = nil, {}
+		life.rd = if type(life.rd) == "table" then life.rd else { at = 0, told = {}, who = {}, paid = {} }
+		life.rd.ask = road.id
+		people.drop(who.target)
+		people.skip[who.target], people.nextFor[who.target] = nil, 0
+		local ok, one = false, nil
+		for _ = 1, 30 do
+			ok, one = pcall(people.start, who.target)
+			if not ok or (type(one) == "table" and one.want.travel == road.to) then
+				break
+			elseif type(one) == "table" then
+				-- (somebody else had a word for them: for this once they wait)
+				people.skip[who.target].keys[one.want.key] = true
+				people.drop(who.target)
+			end
+		end
+		if not ok or type(one) ~= "table" or one.want.travel ~= road.to then
+			people.drop(who.target)
+			life.rd.ask = nil
+			return "Nobody of theirs could stand near you here. Walk on a bit and press it again."
+		end
+		return nil, one.want.name .. " walks up to you. Talk to them."
 	end
 
 	L.tests.power = true

@@ -202,7 +202,7 @@ return {
 		shide = { p = { { "shide", "self", 0, 0, 0, 0.3, 1, 1 } } },
 		shield_round = { p = { { "shield_round", "self", 0, 0, 0, 0.8, 0.9722, 0.9722 }, { "shield_round__rim", "iron", 0, 0, 0, 2.4, 1.0444, 0.9933 } } },
 		shimenawa = { p = { { "shimenawa", "self", 0.0134, -0.9488, 0, 1.3191, 2.9089, 1.0002 } } },
-		shipping_container = { p = { { "shipping_container", "self", 0, 0, 0.0055, 0.9875, 0.9412, 0.986 }, { "shipping_container__frame", "trim", 0, 0, 0, 1.0125, 1, 1.005 }, { "shipping_container__bars", "steel", 0, 0, -0.0508, 1.0325, 0.8588, 0.9165 }, { "shipping_container__band", "pale", 0, -0.0265, 0, 1.0275, 0.5824, 0.9 }, { "shipping_container__ink", "dark", 0, -0.0065, 0, 1.04, 0.4835, 0.68 } } },
+		shipping_container = { p = { { "shipping_container", "self", 0, 0, 0.0055, 0.9875, 0.9412, 0.986 }, { "shipping_container__frame", "trim", 0, 0, 0, 1.0125, 1, 1.005 }, { "shipping_container__bars", "steel", 0, 0, -0.0508, 1.0325, 0.8588, 0.9165 }, { "shipping_container__band", "pale", 0, -0.0265, 0, 1.0275, 0.5824, 0.9 }, { "shipping_container__ink", "dark", 0, -0.0065, 0, 1.04, 0.4835, 0.68 } }, covers = true },
 		shopfront = { by = "x", bay = 6, list = { { 1, "shopfront_1" }, { 2, "shopfront_2" }, { 3, "shopfront_3" }, { 4, "shopfront_4" }, { 5, "shopfront_5" } } },
 		shopfront_1 = { p = { { "shopfront_1", "self", 0, -0.0133, -0.1, 0.85, 0.72, 0.3 }, { "shopfront_1__frame", "iron", 0, 0, -0.75, 1.0667, 1, 2.25 }, { "shopfront_1__light", "lamp", 0, 0.3493, -1.25, 0.7333, 0.0347, 0.9 } } },
 		shopfront_2 = { p = { { "shopfront_2", "self", 0, -0.0133, -0.1, 0.925, 0.72, 0.3 }, { "shopfront_2__frame", "iron", 0, 0, -0.75, 1.0333, 1, 2.25 }, { "shopfront_2__light", "lamp", 0, 0.3493, -1.25, 0.8667, 0.0347, 0.9 } } },

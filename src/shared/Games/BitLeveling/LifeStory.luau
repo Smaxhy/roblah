@@ -1026,7 +1026,7 @@ function LS.install(pack: any): any
 
 	-- ── the director: what a year holds ──
 	local BIG = { "ws_isle_", "ws_crown_" }
-	local MUST = { "cv_", "sy_", "ws_isle_", "ws_crown_", "cn_", "aw_", "rd_", "ls_", "lsk_", "lsr_", "ms_", "mk_", "ws_fam_", "fyl_", "fyb_", "ot_", "sp_", "station_", "llw_rev_", "lls_results", "llt_", "sg_mon_", "mr_rakan_", "mr_sillad_", "mr_querehsha_", "mr_legia_", "mr_tarnak_", "tl_", "ch_echo_", "tide_" } -- (the last six but one: a crown and its reign, eighteen years of it. It waited behind the small stories and never ended. tl_: a story you play, dealt for these very years: Tales. ch_echo_: what you did as a child, back again: Childhood. tide_: the boat in your lunchbox at three: with one place a year for all that was due, the next part of it came when you were thirteen)
+	local MUST = { "ga_", "cv_", "sy_", "ws_isle_", "ws_crown_", "cn_", "aw_", "rd_", "ls_", "lsk_", "lsr_", "ms_", "mk_", "ws_fam_", "fyl_", "fyb_", "ot_", "sp_", "station_", "llw_rev_", "lls_results", "llt_", "sg_mon_", "mr_rakan_", "mr_sillad_", "mr_querehsha_", "mr_legia_", "mr_tarnak_", "tl_", "ch_echo_", "tide_" } -- (the last six but one: a crown and its reign, eighteen years of it. It waited behind the small stories and never ended. tl_: a story you play, dealt for these very years: Tales. ch_echo_: what you did as a child, back again: Childhood. tide_: the boat in your lunchbox at three: with one place a year for all that was due, the next part of it came when you were thirteen. ga_: the one that got away has somebody of yours: it waits for no small story, GotAwayCards)
 	-- (of those, the ones that lose nothing by waiting a year, when it's already a full one)
 	local PATIENT = { "ot_", "sp_", "lsr_", "lsk_", "ls_", "ms_", "tl_", "ch_echo_", "tide_" }
 	-- (and the story that began over your cot: its second part is about Rank Day, so it's told that year)
@@ -1826,6 +1826,7 @@ function LS.install(pack: any): any
 		end
 		-- the first steps teach the game and stay; after them the chapter says what's next
 		-- (and a Hunter's first Gate, a new rank's letter: nothing else is as near or worth as much)
+		local MIDDLE = { claim = true, sponsor = true, arm = true, job = true, rep = true }
 		local TEACH = { over = true, open = true, year = true, ["do"] = true, upgrade = true, letter = true }
 		-- (one this year)
 		local function hunted(life: any): boolean
@@ -1860,6 +1861,13 @@ function LS.install(pack: any): any
 			-- A year starts with something of your life's own: nobody is sent into Gates by a strip)
 			if g.id == "rankup" and (g.progress or 0) < 1 and hunted(life) then
 				return g
+			end
+			-- (a land one of their own told them about: the year they heard of it and the next, and in any year of Gates)
+			if g.action == "roadOut" and (hunted(life) or life.age - ((life.rd and tonumber(life.rd.age)) or -9) <= 1) then
+				return g
+			end
+			if (MIDDLE[g.id] or string.sub(g.id, 1, 7) == "licence" and life.flags.licensed) and hunted(life) then
+				return g -- (what a Hunter's middle years have besides Gates: Opening.midGoal)
 			end
 			if g.id == "form" and hunted(life) then
 				return g -- (the small quest that wakes an S-rank's form: Hunter/Forms.QUEST)

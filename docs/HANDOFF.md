@@ -1837,10 +1837,15 @@ to go to on any quiet day. Its data: `Games/BitLeveling/KettlehornArc` (tasks, b
   (`HighSlabs`) and rise under your feet as he holds his breath (`W.raised`). Before, they stood 5.6 studs up all the time, a wall between you and him. (2) While the lake is up he
   leans over you with one fist on a high stone (`bellows.lean`, `kv_lean`; `Arms` on his model: `FoeBody.arm`, so blows, moves and steering count there): "Hit his fist". (3) Each part
   of a breath can cost him so much (`bellows.most`), and once it has, THAT PART ENDS (`flinch`): his ribs snap shut, his fist slips and he falls forward with his ribs open. There is no
-  time left in which you hit for a big number and nothing leaves his bar. (4) A blow's number stands where he is struck (`FoeBody.number`), not over his middle, 30 studs up. (5) Whoever
+  time left in which you hit for a big number and nothing leaves his bar; while he reels a last bit still gets through (`reels`). (4) A blow's number stands where he is struck (`FoeBody.number`), not over his middle, 30 studs up. (5) Whoever
   is alone has two valves to shut, not three. (6) Each part begins with his roar (`Roar`: `LavaMoments.roar`, ten fountains out of the lake), every blow of his runs through the stones as a
   wave (`Wave` "x z when how high", `LavaWorld.jump`; the stones are where they are drawn, so you go up with them), both fists together every third breath (`kv_weight`), and his ribs
-  give light. (7) The camera stands farther back from a model with the attribute `Giant`. How it plays from the mod menu: `tools/ingame/scenes/bellows_own.luau` (PRESET, CLASS, TOUR=1).
+  give light. (7) The camera stands farther back from a model with the attribute `Giant`, within 160 studs also when he isn't locked on (`HunterLive`, `PlayerCamera.start`'s `boss`). (8) His
+  films on everybody's own screen: a film waits behind black for its place (`FilmPlace`), so each screen says when one begins and ends there (`LavaKettle.say`, `kettle:on` / `kettle:off`
+  over `hwArcSeen`), and he waits for the last of them, 18 seconds at most (`IslandBellows`: `watching`); once all are through, or skipped it, he begins at once. (9) Part four: their
+  stones stand before the film does, and whoever is below them once it is over is put back (they fell 47 studs past stones that were still rising). (10) His warnings are orange and red:
+  a blow of rock, ash, bone or steam warns in its second color (`CarnivalFx.warns`), and a warm mark goes to the yellow of a flame as it comes, never to white (`FloorMarks`). (11) What he leaves
+  waits until the film and the name across the picture are gone (`Notices.scene`, for everything you open or win). How it plays from the mod menu: `tools/ingame/scenes/bellows_own.luau` (PRESET, CLASS, TOUR=1).
   How strong: `Scaling.BELLOWS` on a quiet day, `Scaling.ISLAND` and the boss row's `times` in the arc. `tests/bellows_check [show] [only=name] [seeds=n]` plays the whole fight
   with bots of every rank on the live server; what came of it is in `docs/BALANCE.md`. Whoever he puts out while a friend still stands is let back in once (`bellows.back`);
   whoever sinks in the lake up at the rim is thrown onto a stone, for 18% of their Health (`bellows.sunk`). A stone between you and the camera is seen through
@@ -2241,6 +2246,22 @@ What a player waits for, walks through or presses for nothing, and the tests tha
   lives). Levels 18 to 55 bring gear, four of them from the class's own set (`Milestones.GEAR`, `wearFor`).
   NEXT GOAL says what else there is, one at a time, once in reach: a waiting Journal reward, the better
   licences, a sponsor, a legendary weapon, jobs (`Opening.midGoal`).
+- **Somebody tells you about a place** (31 December; `Games/BitLeveling/RoadOut.luau`, `HunterLive/RoadOut.luau`). Between
+  D-rank and B-rank one of the life's own people walks up in the street and tells of a land they have never seen: the
+  Shattered Sky and Jeju from D, the steppe and Kettlehorn from C, three Gates apart. One press goes there, NEXT GOAL
+  says it too, and the first job done there counts as a Gate won. A new land: a row in `R.LIST` (when, who, the words,
+  the flag its first job leaves). `tests/road_out_check` holds it.
+- **No kind of Gate twice in fourteen** (`HunterWorld.KINDS_KEPT`): NEXT GATE looks for one the Hunter has not been in
+  lately, and opens one if none stands there. Gates that open by themselves still look at the last four only.
+- **Something to want** (`Milestones.WANTS`): over the level bar of the results stands the next big thing on the road and
+  its level ("Level 20: a beast to ride"), where the XP to the next level stood; the bar says that. A new big gift: a
+  row there, 20 letters at the most (`first_hour_check` sees that the thing is real).
+- **NEXT GOAL from C-rank to B-rank** says the next rank one time in three and in the last three Gates; between them the
+  Association's jobs, licenses, a sponsor, the Journal (`Opening.midGoal`; a tap opens the board or the Journal:
+  `actions.openJobs`, server `hwWalk` with `to = "jobs"`).
+- **Ten minutes at a time**: `tests/mid_road_check [life]` plays the road from birth to B-rank and prints what is new in
+  every ten minutes (places, foes, moves, choices, people, things to want); none may pass without three of the first
+  five, or without a choice, a person and a thing to want. Run it after any change to ranks, ways, goals or the cards of these years.
 - **A year on the life screens** gives a licensed Hunter a little Hunter XP, by rank, up to level 30
   (`Progression.XP.year`, `HunterLive/Progress.year`), so somebody who rarely walks into a Gate gets their moves.
 - Checks: `tests/mid_goal_check`, `tests/field_year_check`, `tests/dungeon_scale_check`, `tests/scale_fixed_check mids`.
@@ -2368,6 +2389,18 @@ The owner: "improve the modes right now z modes look bery mediocre".
 
 - The mode: `docs/MONARCHS.md`, "The Arch Monarch". The two films it and the lava arc start with: the owner's own
   words in `docs/films/SIX_WINGS.txt` and `docs/films/VOLCANO.txt`.
+- **What the mode is made of on the screen** (30 and 31 December): `client/ArchFx` has the wings (`Core`: how they
+  lift, fold and draw in where a room is small or the camera close), the moves (`Acts`) and what answers them (`Realm`:
+  the coming, the ring of six at their feet, what they tread on, the wheel over them, the bud, a wing's strike with
+  each blow). `client/FormFx` and `FormSuit` stand back for it: pale light instead of the crown's colors (`FormFx.SIX`),
+  no fire round the body, the crown's armor without its own wings, tails and wheel (`plain`). The dusk is
+  `WorldMoods.wings`: light and color only, never the clock (the sky must not move).
+  **Whoever wears them stays in sight:** the coming has one dim lamp and no pillar of light (six come down already);
+  what stands in the view parts (`Core`, `X.keep`), feathers and armor clear within 8 studs of the lens. Sand is dust in
+  the air with small grains in it: a grain never grows with the storm (`G` in `Acts.storm`), or it looks like a boulder.
+  A kit that is given up while it is still being made (its Hunter goes through a Gate) stops there (`Kit.stop`).
+- **To look at it:** `lune run tools/ingame/play arch_city DIR` (also `arch_hall`, `arch_isle`, `arch_room`), then
+  `tools/ingame/sheet.sh DIR 20,36,60 OUT.jpg 3 640`. Its rules: `tests/arch_check`; its looks: `tests/arch_look_check`.
 - **`client/Films`** plays a film made only by code: `Films.play("sixwings" | "volcano", opts)`. A film is a
   function of the second (`Films/SixWings`, `Films/Volcano`) that asks a kit for shapes, so any moment can be drawn
   alone. The kit in the game is `Films/Kit.luau` (every shape is made once as a mesh and copied; what can't be made
@@ -2918,7 +2951,13 @@ Open from the first badge (12 and older). Travel desk, or the mod menu's row "Th
   dresses the islands near your eye and keeps every far one as a cheap shape, so all six regions are seen from the first quay.
 - **How you get about**: only Mages fly; everybody else leaps on a beast (`SkyLeap`: hold jump, let go when it leaves the stone; numbers
   `SkyRules.LEAP`). Kessa lends a Longwake. A stone's ring shows where the next leap lands.
-- **Falling** never hurts: the wind sets you down on the lowest island of the region you are in (`Sky.fell`).
+- **Falling** never hurts: the wind sets you down where you last stood, a stone or an island (`Sky.stood`, `Sky.fell`); in a region that is still
+  shut, on the first island of your own. Beaten by what lives there: up again on the same island, by the edge (`Sky.beaten`).
+- **The first quarter of an hour: Kessa's round** (`SkyRules.EARLY`; `SkyEarly` server and client). Between Q01 and rank D an E-rank had nothing to
+  do. Now six small jobs follow each other by themselves, each on another island and each of another kind: a hunt, nine flags to leap through, a big
+  old one that gets up, a race through rings, milk that must stay warm, a look up the six stairs (film `stair`). After them the light goes to
+  whatever island is not in the book yet, and at the end somebody says what comes at rank D. State: `flags.sky_early` (how many are done),
+  `sky_estep`, `sky_run` (the best race). A step kind with `wide` runs over the stones, too. Menu: "Kessa's round" (any rank). Test: `sky_early_check`.
 - **The whale** (`SkyPath`, pure; `SkyWhale` server, `SkyWhaleView` client): six wharves, once round in five minutes, for ever. Its place comes from
   the server's clock, no word goes between them. The horn at a wharf calls it when nobody rides it. An E-rank may ride the whole round and
   look; it sets you down only where your rank is open. Its ways between islands were found by trying: `sky_check` says if one touches land.

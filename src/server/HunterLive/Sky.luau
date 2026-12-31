@@ -36,7 +36,7 @@ function Sky.install(L: any, tools: any): any
 	local S, Map = L.S, L.Map
 	local walking = L.walking
 	local ID = Land.ID
-	local X: any = { land = Land, rules = Rules, L = L, S = S, E = E, Kit = Kit, tools = tools, came = {}, here = {}, isle = {}, shown = {} }
+	local X: any = { land = Land, rules = Rules, L = L, S = S, E = E, Kit = Kit, tools = tools, came = {}, here = {}, isle = {}, shown = {}, stood = {} }
 	local PARTS = { "deeds", "guard", "play", "whale" } -- (what is built on it: server/HunterLive/SkyDeeds, SkyGuard, SkyPlay, SkyWhale)
 
 	-- ── the place, for the map, the light and the edge of the sky ──
@@ -100,6 +100,11 @@ function Sky.install(L: any, tools: any): any
 	function X.tell(p: any, d: any)
 		d.fx = "shattered"
 		L.event:FireClient(p, d)
+	end
+	-- something worth knowing in the middle of a fight. A toast is let go there (client/Notices), so this is the fight's own
+	-- line: a few big letters and what to do. Out of a fight the same words come as a toast. hot: act now
+	function X.say(p: any, head: string, line: string, hot: boolean?)
+		X.tell(p, { say = line, head = head, hot = hot })
 	end
 	function X.toast(p: any, text: string)
 		pcall(S.pushTo, p, { toast = text })
@@ -235,7 +240,7 @@ function Sky.install(L: any, tools: any): any
 		end
 		return {
 			ok = true, moved = true, city = Land.NAME,
-			toast = if X.flies(session) then "Fly with V. The islands get higher with every rank." elseif first then "Kessa lends you a Longwake. Call it with V." else "Call your beast with V. Jump on a stone to leap to the next.",
+			toast = if X.flies(session) then "Fly: V, or the FLY button. The islands get higher with every rank." elseif first then "Kessa lends you a Longwake. Call it: V, or the MOUNT button." else "Call your beast: V, or the MOUNT button. Jump on a stone to leap to the next.",
 		}
 	end
 	function X.home(p: any, why: string?): boolean
@@ -261,7 +266,7 @@ function Sky.install(L: any, tools: any): any
 	end
 	-- (they are gone from here, whichever way)
 	function X.left(p: any)
-		X.here[p], X.came[p], X.isle[p], X.shown[p] = nil, nil, nil, nil
+		X.here[p], X.came[p], X.isle[p], X.shown[p], X.stood[p] = nil, nil, nil, nil, nil
 		for _, k in PARTS do
 			if X[k] and X[k].left then
 				X[k].left(p)
@@ -274,13 +279,29 @@ function Sky.install(L: any, tools: any): any
 		local I = Land.BY[X.isle[p] or ""] or quay
 		return Land.REGIONS[I.region].hub
 	end
-	function X.fell(p: any, hum: any?): boolean
+	-- (far: not back to where they stood, but to the region's first island. A fall used to do that, and cost half a minute)
+	function X.fell(p: any, hum: any?, far: boolean?): boolean
 		local root = Kit.rootOf(p)
 		if not root or not Land.over(root.Position) then
 			return false
 		end
 		if hum then
 			hum.Health = math.max(1, hum.MaxHealth * Rules.FALL.keep)
+		end
+		local s = X.stood[p]
+		if not far and not hum and s and p.Character and os.clock() - s.t < 60 then
+			-- (facing on, the way they were going)
+			local at = Land.ORIGIN + s.at + V(0, 4.5, 0)
+			local g = X.play and X.play.goal[p]
+			local to = g and g.at or at + V(-60, 0, 0)
+			local way = V(to.X - at.X, 0, to.Z - at.Z)
+			ground.need(s.at.X, s.at.Z, os.clock())
+			p.Character:PivotTo(CFrame.lookAt(at, at + (if way.Magnitude > 1 then way.Unit else V(-1, 0, 0))))
+			pcall(function()
+				root.AssemblyLinearVelocity = Vector3.zero
+			end)
+			X.safeFor(p, Rules.FALL.safe)
+			return true
 		end
 		local id = X.lowest(p)
 		if id == "I01" then
@@ -289,6 +310,32 @@ function Sky.install(L: any, tools: any): any
 			X.put(p, id, 0, 0)
 		end
 		X.safeFor(p, Rules.FALL.safe)
+		return true
+	end
+
+	-- beaten by what lives there: up again on the same island, near the edge a road goes from, a few steps from the fight
+	function X.beaten(p: any, hum: any, id: string?, from: Vector3?, name: string?): boolean
+		local I, root = Land.BY[id or X.isle[p] or ""], Kit.rootOf(p)
+		if not I or not root or not Land.over(root.Position) then
+			return X.fell(p, hum, true)
+		end
+		local mx, _, mz = Land.of(from or root.Position)
+		local far, best = nil, -1
+		for _, e in Land.lanes(I) do
+			local d = math.max(1, math.sqrt(e.x * e.x + e.z * e.z))
+			local k = math.max(0, d - 16) / d
+			local x, z = e.x * k, e.z * k
+			local off = math.sqrt((I.x + x - mx) ^ 2 + (I.z + z - mz) ^ 2)
+			if off > best and Land.within(I, x, z) > 6 then
+				far, best = { x, z }, off
+			end
+		end
+		if not far or not X.put(p, I.id, far[1], far[2], Land.world(mx, I.y, mz)) then
+			return X.fell(p, hum, true)
+		end
+		hum.Health = math.max(1, hum.MaxHealth * Rules.FALL.keep)
+		X.safeFor(p, Rules.FALL.safe)
+		X.say(p, "GET UP!", if name then name .. " knocked you down. You can do it!" else "They're still there. You can do it!")
 		return true
 	end
 
@@ -323,7 +370,7 @@ function Sky.install(L: any, tools: any): any
 			return nil, R.name .. ". " .. R.line .. "."
 		end
 		arrive(p, false)
-		return nil, "Soft Quay. Call your beast with V."
+		return nil, "Soft Quay. Call your beast: V, or the MOUNT button."
 	end
 
 	-- ── the doors of the islands know this land too (HunterLive/Arcs) ──
@@ -470,11 +517,20 @@ function Sky.install(L: any, tools: any): any
 					local no = X.shut(p, I.region)
 					if no then
 						X.toast(p, no)
-						X.fell(p, nil)
+						X.fell(p, nil, true)
 						X.tell(p, { caught = true })
 						continue
 					end
 					X.isle[p] = I.id
+				end
+				-- (where they last stood on something: an island well inside its rim, or a stone)
+				if I and math.abs(y - I.y) < 10 and Land.within(I, x - I.x, z - I.z) > 9 then
+					X.stood[p] = { at = V(x, I.y, z), t = now }
+				elseif not I or d > 4 then
+					local s = Land.stone and Land.stone(x, y, z)
+					if s and X.rank(p) >= s.rank then
+						X.stood[p] = { at = s.p, t = now }
+					end
 				end
 				local from = Land.BY[X.isle[p] or ""] or quay
 				if y < math.min(from.y, if I then I.y else 1e9) - Land.FALL then

@@ -50,7 +50,13 @@ function Gates.new(env: any): any
 			S.HunterLive.dungeons.red.skip(inst, if inst.forest.bosses.elf and inst.forest.bosses.elf.state == "down" then "bear" else "elf")
 			return nil
 		end
-		local n = if which == "boss" then #inst.rooms elseif which == "next" then inst.at + 1 else math.floor(tonumber(which) or 1)
+		-- (the foot of a tower's last ramp, its hall just cleared: HunterLive/DungeonRamp)
+		local show = inst.show
+		local ramp = if which == "ramp" and show and show.id == "ramp" then show.ramp else nil
+		if which == "ramp" and not ramp then
+			return "No ramp in this Gate."
+		end
+		local n = if ramp then show.at + 1 elseif which == "boss" then #inst.rooms elseif which == "next" then inst.at + 1 else math.floor(tonumber(which) or 1)
 		n = math.clamp(n, 1, #inst.rooms)
 		local npcs = S.HunterLive.npcs
 		for i = 1, n - 1 do
@@ -71,6 +77,22 @@ function Gates.new(env: any): any
 				end)
 				room.door = nil
 			end
+		end
+		if ramp then
+			inst.at = show.at
+			local up = Vector3.new(ramp.top.X - ramp.foot.X, 0, ramp.top.Z - ramp.foot.Z).Unit
+			local k = 0
+			for p, st in inst.players do
+				if st == "in" and p.Character then
+					local to = ramp.foot - up * 9 + Vector3.new(0, 3.6, 0) + up:Cross(Vector3.new(0, 1, 0)) * k * 4
+					pcall(function()
+						p:RequestStreamAroundAsync(to, 2)
+					end)
+					p.Character:PivotTo(CFrame.lookAt(to, to + up))
+					k += 1
+				end
+			end
+			return nil
 		end
 		inst.at = n
 		inst.entryReadyAt = os.clock()
@@ -321,6 +343,10 @@ function Gates.new(env: any): any
 		if a.boss == true then
 			G.toRoom(who.target, "boss")
 		end
+		if a.ramp == true then
+			local no = G.toRoom(who.target, "ramp")
+			return no, "Stones roll down at you. Get out of the red lane."
+		end
 		local inst = dungeons().of(who.target)
 		if a.enchanted == true and inst then
 			inst.forceEnchanted = true
@@ -332,8 +358,11 @@ function Gates.new(env: any): any
 	-- record, their Gates counted down to just before it, and straight inside an E-rank Gate
 	function ops.moveGate(who: any, a: any): (string?, string?)
 		local Abilities, Progression = env.mod("Abilities"), env.mod("Progression")
+		-- (nth: a life's first, second .. sixth Gate as it comes, whatever it opens: DungeonFirst says what each is
+		-- remembered by)
+		local nth = tonumber(a.nth) and math.clamp(math.floor(tonumber(a.nth) :: number), 1, 6) or nil
 		local slot = tostring(a.slot)
-		local n = Abilities and Abilities.slotGate and Abilities.slotGate[slot]
+		local n = nth or Abilities and Abilities.slotGate and Abilities.slotGate[slot]
 		if not (S.HunterLive and n and Progression) then
 			return "Pick E, R, T or G."
 		end
@@ -341,10 +370,10 @@ function Gates.new(env: any): any
 		leaveOld(who.target)
 		local st = Progression.clean(data.hlProg)
 		-- (a level of its own opens them too: down to where a new Hunter is by then)
-		st.xp = math.min(st.xp or 0, Progression.totalFor(({ E = 1, R = 4, T = 8, G = 12 })[slot]))
+		st.xp = math.min(st.xp or 0, Progression.totalFor(({ 1, 4, 6, 8, 10, 12 })[n]))
 		st.open = {}
 		for _, s in Abilities.LESSONS do
-			if s == slot then
+			if Abilities.slotGate[s] >= n then
 				break
 			end
 			st.open[s] = true
@@ -354,7 +383,12 @@ function Gates.new(env: any): any
 		local gw = life.gw
 		if type(gw) == "table" then
 			gw.counts = gw.counts or {}
-			gw.counts.raids, gw.lv0, gw.op0, gw.slotHall = n - 1, 1, {}, nil
+			gw.counts.raids, gw.lv0, gw.op0, gw.slotHall = n - 1, 1, {}, if nth == 2 then "E" else nil
+		end
+		if nth then
+			-- (from the third on something of the one that got away may come: it is as in a life that hasn't met it)
+			life.ga = nil
+			return ops.gateIn(who, { rank = if n > 3 then 2 else 1, kind = "raid", layout = a.layout, dungeon = a.dungeon })
 		end
 		return ops.gateIn(who, { rank = 1, kind = "raid", layout = a.layout or "linear", goal = if n > 1 then "clear" else nil, dungeon = a.dungeon })
 	end

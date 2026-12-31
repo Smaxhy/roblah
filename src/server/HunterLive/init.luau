@@ -1123,14 +1123,21 @@ function HunterLive.install(S)
 		end
 		-- (a kind of place none of the last few city Gates of any rank were, nor the last ones anybody
 		-- walking the city was in; past S only while somebody here has the class for it)
+		-- (one opened for one Hunter, NextGate: none of all that they still have in mind)
 		local avoid, cap = table.clone(recentWorlds), 0
+		if force and force.new then
+			for _, id in HW.kindsOf(force.new) do
+				table.insert(avoid, id)
+			end
+		end
 		for p in walkers() do
 			local session = S.sessions[p]
 			local l = session and lifeOf(session)
 			if l then
 				pcall(function()
-					for _, id in HW.kindsOf(l) do
-						table.insert(avoid, id)
+					local list = HW.kindsOf(l)
+					for i = math.max(1, #list - HW.KINDS_LAST + 1), #list do
+						table.insert(avoid, list[i])
 					end
 					cap = math.max(cap, HW.plusCap(sim, l))
 				end)
@@ -4903,7 +4910,7 @@ function HunterLive.install(S)
 	-- ── DUNGEONS (server/HunterLive/Dungeon.luau): a raid is walked into and fought ──
 	if liveCfg.dungeons ~= false then
 		local ok_, err_ = pcall(function()
-			local Haul = require(script.ClearHaul)({ S = S, lifeOf = lifeOf, Forge = Forge, gear = function(id: string): any
+			local Haul = require(script.ClearHaul)({ S = S, lifeOf = lifeOf, classOf = classOf, Forge = Forge, gear = function(id: string): any
 				return sim.pack.gear and sim.pack.gear[id]
 			end, xpOf = function(session: any): number
 				return if Prog and Prog.xpOf then Prog.xpOf(session) else 0
@@ -6640,6 +6647,17 @@ function HunterLive.install(S)
                 local N=S.HunterLive.gates and S.HunterLive.gates.next
                 return {ok=true,walking=true,toast=if N then N.here(player) else nil}
             end
+            -- (NEXT GOAL is a job for the Association: its board comes up as they stand there)
+            if payload.to=="jobs" then
+                task.delay(1.2,function()
+                    if walking[player] and not walking[player].dungeon then pcall(S.pushTo,player,{openAssoc=true,assocTab="jobs"}) end
+                end)
+            end
+            -- (NEXT GOAL is a land somebody told them about: on to it, HunterLive/RoadOut)
+            if payload.to=="road" and S.HunterLive.roads then
+                local r=S.HunterLive.roads.go(player)
+                return {ok=true,walking=true,toast=if r.ok then r.toast else r.error}
+            end
 		else
             local h=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
             local w=walking[player]
@@ -7305,7 +7323,7 @@ function HunterLive.install(S)
 				end
 			end,
 		}
-		for _, spec in { { "Hunts", "hunts", true }, { "WorldTravel", "travel", false }, { "Missions", "work", false }, { "Arcs", "arcs", true }, { "Invasion", "monarch", true }, { "Association", "assoc", false }, { "StreetScenes", "scenes", false }, { "CrownStreet", "crownStreet", false }, { "CityOrder", "order", false }, { "StreetLife", "streetLife", false }, { "LifePeople", "people", false }, { "HomeTable", "table", false }, { "LifeMarks", "marks", false }, { "WithFriends", "friends", false }, { "CarnivalLoot", "carnivalLoot", false } } do
+		for _, spec in { { "Hunts", "hunts", true }, { "WorldTravel", "travel", false }, { "Missions", "work", false }, { "Arcs", "arcs", true }, { "Invasion", "monarch", true }, { "Association", "assoc", false }, { "StreetScenes", "scenes", false }, { "CrownStreet", "crownStreet", false }, { "CityOrder", "order", false }, { "StreetLife", "streetLife", false }, { "LifePeople", "people", false }, { "RoadOut", "roads", false }, { "HomeTable", "table", false }, { "LifeMarks", "marks", false }, { "WithFriends", "friends", false }, { "CarnivalLoot", "carnivalLoot", false } } do
 			local mod = script:FindFirstChild(spec[1])
 			if mod and (Ev or not spec[3]) then
 				local okW, resW = pcall(function()

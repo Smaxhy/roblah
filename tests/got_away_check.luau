@@ -390,7 +390,8 @@ do
 		local ok, err = pcall(function()
 			local late = G.CHASE.clock.run
 			if case.late then
-				G.CHASE.clock.run = 0.5
+				-- (the clock waits for the two films of it going through a door: half a second is left on top of those)
+				G.CHASE.clock.run = 0.5 - G.CHASE.ahead[1] - G.CHASE.ahead[2]
 			end
 			local inst, life = R.goDeep("c", { id = case.id, pick = case.pick, hall = 2 })
 			G.CHASE.clock.run = late

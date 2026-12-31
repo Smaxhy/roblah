@@ -561,7 +561,7 @@ function Movement.start(opts: any?)
 			end
 			slotIn = home
 			slot = FormSlot.new(home, if touch
-				then { touch = true, size = 46, anchor = Vector2.new(0.5, 0.5), position = UDim2.new(1, -118, 0.36, 0), color = color, press = goForm, hold = held.button }
+				then { touch = true, under = (require(script.Parent:WaitForChild("HudSlots")) :: any).compact(), size = 46, anchor = Vector2.new(0.5, 0.5), position = UDim2.new(1, -118, 0.36, 0), color = color, press = goForm, hold = held.button }
 				else { size = 48, position = UDim2.new(1, 2, 1, -54), color = color, press = goForm, hold = held.button })
 		end
 		slot:tint(color)
