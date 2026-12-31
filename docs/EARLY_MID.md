@@ -68,6 +68,24 @@ The one moment a player would tell a friend about. Nothing else in that Gate may
 | 4 | one winds up a blow that would flatten you, and T turns it back on all of them | `DungeonLesson` T |
 | 5 | a ride: the hall is a train, a wagon or a barge, and it leaves with you on it | `DungeonRide`, `First.RIDE` |
 
+### What your class gets that no other does
+
+The moves open one a Gate for everybody alike. In the third Gate the first hall is your class's own: it falls to what only that
+class does (`server/HunterLive/DungeonMine.luau`), and "The One That Got Away" waits in the hall behind it. It comes again now and then,
+four Gates later at the soonest. Left alone it is a fight like any other: nothing stays shut and nobody is punished.
+
+| Class | Its hall | What it asks of you |
+|---|---|---|
+| Fighter | Shields up: each hides in a shield | the last blow of a string breaks one, and its pieces hit the rest |
+| Assassin | Backs turned: they stand watch and haven't seen you | one blow from behind, and nobody hears it |
+| Ranger | A long way off: they come slowly | hit one three times from afar, and it bursts into the rest |
+| Mage | Three dark stones | each new move lights one; all three lit, the whole hall goes off |
+| Tanker | Behind your back: two people hide in there | whoever you strike leaves them alone; the fewer blows they took, the more they give you |
+| Healer | Not gone yet: a Hunter lies on the floor | heal them, and they fight beside you to the end of the Gate |
+| Gravecaller | An old grave, in the first Gate after you become one | raise what fell there long ago |
+
+`tests/class_hall_check` plays each of them. The mod menu starts any of them (Gates, "What happens in a hall").
+
 ## 5. The road from D-rank to B-rank
 
 Every ten minutes bring a new place, a new foe, and besides them a move, a choice or a person. It is built from what the

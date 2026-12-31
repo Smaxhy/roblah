@@ -482,6 +482,60 @@ function Dungeon.install(L: any)
 			hp = 100, maxHp = 100, down = false, dealt = 0, healed = 0, blocked = 0, recruit = true, look = who.look,
 		})
 	end
+	-- (one of them: a body of its own, or the one who already stands there. side: how far off beside you)
+	local function standAlly(inst: any, a: any, at: Vector3, face: Vector3, side: number, row: number, body: any?): any?
+		local ok, r = true, body
+		if not r then
+			ok, r = pcall(Npcs.responder, "hunter", at, face, lookFor(a))
+		end
+		if not ok or not r then
+			return nil
+		end
+		local rank = math.clamp(tonumber(a.rank) or 1, 1, 6)
+		r.kind = "hunter"
+		r.fighter = true
+		r.dungeon = inst.id
+		r.ally = a
+		r.rank = rank
+		-- (server/HunterLive/Allies: its class's body, blows and part in the fight; the
+		-- party's host is credited with what it puts down)
+		local cls = Npcs.dressAlly and Npcs.dressAlly(r, rank, a.class)
+		r.hostLife = inst.hostLife
+		-- (somebody close fights better at your side: Games/BitLeveling/Bonds)
+		local close = if sim.pack.bonds and a.rel then (sim.pack.bonds.beside(inst.hostLife, a.rel)) else 0
+		r.blade = (r.blade or 1) * (1 + close)
+		local maxHp = math.floor(ALLY_HP[rank] * ((cls and cls.hp) or 1) * (1 + close))
+		r.hum.MaxHealth = maxHp
+		r.hum.Health = maxHp * math.clamp((tonumber(a.hp) or 1) / math.max(1, tonumber(a.maxHp) or 1), 0.1, 1)
+		-- (what the HUD is told: kept here, so a body that is gone can still be described)
+		r.hpNow, r.maxNow = r.hum.Health, r.hum.MaxHealth
+		r.model.Name = tostring(a.name or "Hunter")
+		r.model:SetAttribute("Ally", tostring(a.name or "Hunter"))
+		r.model:SetAttribute("Rank", rank)
+		r.model:SetAttribute("Class", a.class)
+		r.slot = math.sign(side) * 3.6
+		r.row = row
+		table.insert(inst.allies, r)
+		return r
+	end
+	-- somebody you found in there comes along (DungeonMine: whom a Healer got back on their feet)
+	function D.joinAlly(inst: any, a: any, r: any): boolean
+		inst.allies = inst.allies or {}
+		if inst.done or #inst.allies >= MAX_ALLIES or not (r and r.model and r.model.Parent and r.model.PrimaryPart) then
+			return false
+		end
+		a.rank, a.power, a.hp, a.maxHp, a.down, a.recruit = inst.rank, 0, 70, 100, false, true
+		a.dealt, a.healed, a.blocked = 0, 0, 0
+		local n = #inst.allies + 1
+		local at = r.model.PrimaryPart.Position
+		local x = inst.extras and table.find(inst.extras, r)
+		if x then
+			table.remove(inst.extras, x)
+		end
+		r.hum.WalkSpeed = 20
+		r.model:SetAttribute("Captive", nil)
+		return standAlly(inst, a, at, at, if n % 2 == 0 then 1 else -1, math.floor((n - 1) / 2), r) ~= nil
+	end
 	local function bringAllies(inst: any)
 		local b = inst.hostLife and inst.hostLife.battle
 		if inst.alliesIn or not b or type(b.allies) ~= "table" or #b.allies == 0 or not Npcs.responder then
@@ -496,33 +550,7 @@ function Dungeon.install(L: any)
 			end
 			local side = (if i % 2 == 0 then 1 else -1) * (4 + math.floor((i - 1) / 2) * 4)
 			local at = (entry * CFrame.new(side, -3, 5 + math.floor((i - 1) / 2) * 3)).Position
-			local ok, r = pcall(Npcs.responder, "hunter", at, at + entry.LookVector * 20, lookFor(a))
-			if ok and r then
-				local rank = math.clamp(tonumber(a.rank) or 1, 1, 6)
-				r.fighter = true
-				r.dungeon = inst.id
-				r.ally = a
-				r.rank = rank
-				-- (server/HunterLive/Allies: its class's body, blows and part in the fight; the
-				-- party's host is credited with what it puts down)
-				local cls = Npcs.dressAlly and Npcs.dressAlly(r, rank, a.class)
-				r.hostLife = inst.hostLife
-				-- (somebody close fights better at your side: Games/BitLeveling/Bonds)
-				local close = if sim.pack.bonds and a.rel then (sim.pack.bonds.beside(inst.hostLife, a.rel)) else 0
-				r.blade = (r.blade or 1) * (1 + close)
-				local maxHp = math.floor(ALLY_HP[rank] * ((cls and cls.hp) or 1) * (1 + close))
-				r.hum.MaxHealth = maxHp
-				r.hum.Health = maxHp * math.clamp((tonumber(a.hp) or 1) / math.max(1, tonumber(a.maxHp) or 1), 0.1, 1)
-				-- (what the HUD is told: kept here, so a body that is gone can still be described)
-				r.hpNow, r.maxNow = r.hum.Health, r.hum.MaxHealth
-				r.model.Name = tostring(a.name or "Hunter")
-				r.model:SetAttribute("Ally", tostring(a.name or "Hunter"))
-				r.model:SetAttribute("Rank", rank)
-				r.model:SetAttribute("Class", a.class)
-				r.slot = math.sign(side)*3.6
-    r.row=math.floor((i-1)/2)
-				table.insert(inst.allies, r)
-			end
+			standAlly(inst, a, at, at + entry.LookVector * 20, side, math.floor((i - 1) / 2))
 		end
 	end
 	D.bringAllies = bringAllies
@@ -5189,7 +5217,7 @@ function Dungeon.install(L: any)
 		picked = if picked and D.ways and raid and kind == "raid" and not maiden and not b.practice and not plus and (picked.key == nil or picked.key == (record and record.key)) then picked else nil
 		wayPlan = picked and D.ways.plan(picked, rank) or {}
 		-- (a short Gate that opens a move, or owes a hall for one, has room for nothing else)
-		local plain = raid and D.turns and L.lesson and not maiden and kind == "raid" and not (b.practice or story or D.forceTurn) and (D.forceGoal or "clear") == "clear" and Dungeon.Turns.Lesson.busy(rank, { due = L.lesson.due(life), owed = HW.state(life).slotHall }) or nil
+		local plain = raid and D.turns and L.lesson and not maiden and kind == "raid" and not (b.practice or story or D.forceTurn) and (D.forceGoal or "clear") == "clear" and (Dungeon.Turns.Lesson.busy(rank, { due = L.lesson.due(life), owed = HW.state(life).slotHall }) or rank <= 2 and HW.state(life).mineHall == nil and D.hallDue(life, spec.seed) ~= nil) or nil
 		if raid and Builder and type(Builder.plan) == "function" then
 			local ok, planned = pcall(Builder.plan, { first = if maiden then Dungeon.First.HALLS else nil, layout = if maiden then Dungeon.First.LAYOUT else D.forceLayout or wayPlan.layout, event = wayPlan.event, plain = plain, rank = rank, kind = kind, seed = spec.seed, stages = stages, theme = spec.theme, mode = if danger then "crisis" else "normal",
 				-- (a practice Gate has neither: they are as they always were)
@@ -5348,6 +5376,21 @@ function Dungeon.install(L: any)
 			end)
 			if not ok then
 				warn("[Dungeon] no move to learn in this Gate: " .. tostring(err))
+			end
+		end
+		-- (the hall only your class gets: server/HunterLive/DungeonMine. In the third Gate of a life, and now and then after)
+		if raid and D.turns and kind == "raid" and not maiden and not (b.practice or inst.practice or story or inst.still) and not D.forceTurn then
+			local ok, err = pcall(function()
+				local key = D.hallDue(life, spec.seed)
+				local gw = HW.state(life)
+				local raids = tonumber((gw.counts or {}).raids) or 0
+				if key and Dungeon.Turns.Mine.assign(inst, key, if raids + 1 == Dungeon.Turns.Mine.FIRST then 1 else 0) then
+					gw.mineHall = raids
+					gw.mineOf = key
+				end
+			end)
+			if not ok then
+				warn("[Dungeon] no hall of their own class: " .. tostring(err))
 			end
 		end
 		if picked then
@@ -6170,6 +6213,21 @@ function Dungeon.install(L: any)
 			G.note(inst, player, { dealt = amount, kills = if killed then 1 else 0 })
 		end
 	end
+	-- whose hall this Gate has (server/HunterLive/DungeonMine), or nil: a Gravecaller's own, else their class's. Once
+	-- somebody is a Gravecaller, theirs is due at once (gw.mineOf: which one it was the last time)
+	function D.hallDue(life: any, seed: number): string?
+		local gw, Mine = HW.state(life), Dungeon.Turns.Mine
+		local key = Mine.key(L.classOf and L.classOf(life), if L.graveOf and L.graveOf(life) then "gravecaller" else nil)
+		local had = if key == "grave" and gw.mineOf ~= "grave" then nil else gw.mineHall
+		return if key and Mine.due({ raids = tonumber((gw.counts or {}).raids) or 0, had = had, seed = seed }) then key else nil
+	end
+	-- a Hunter did what only their class does (server/HunterLive/Ways, Risen)
+	function D.noteWay(player: Player, what: string, m: any)
+		local inst = byPlayer[player]
+		if inst and D.turns then
+			D.turns.mine.did(inst, player, what, m)
+		end
+	end
 	-- a move cast in a Gate (server/HunterLive castAbility): the boss sees heals and ultimates
 	function D.noteCast(player: Player, ab: any)
 		local inst = byPlayer[player]
@@ -6185,6 +6243,7 @@ function Dungeon.install(L: any)
 			if not ok then
 				warn("[Dungeon] a move learned: " .. tostring(err))
 			end
+			D.turns.mine.did(inst, player, "move", ab)
 		end
 		if inst and D.classTrial.measure and D.classTrial.measure.cast then
 			D.classTrial.measure.cast(inst, player, ab) -- (one that writes down what you do: Measure/Auditor)
@@ -8272,6 +8331,7 @@ function Dungeon.install(L: any)
 			D.goals.cleared(inst, room)
 		end
 		if room.turn and D.turns then
+			D.turns.mine.cleared(inst, room)
 			D.turns.cleared(inst, room)
 		end
 		if inst.lesson and D.turns then
@@ -8583,6 +8643,7 @@ function Dungeon.install(L: any)
 					return nil
 				end
 				r.model.Name = RESCUED[(inst.id * 3 + k) % #RESCUED + 1]
+				r.npcClass = class
 				inst.extras = inst.extras or {}
 				table.insert(inst.extras, r)
 				return r
@@ -8623,6 +8684,21 @@ function Dungeon.install(L: any)
 			end,
 			send = function(inst: any, fx: string, d: any)
 				fxTo(inst, fx, d)
+			end,
+			-- (the halls of one's own class: server/HunterLive/DungeonMine)
+			shield = function(inst: any, m: any, hp: number)
+				m.shieldMax = hp
+				raiseShield(inst, m, 1)
+			end,
+			unshield = function(m: any)
+				breakShield(m)
+			end,
+			join = function(inst: any, who: any, r: any): boolean
+				return D.joinAlly(inst, who, r)
+			end,
+			grave = function(_inst: any, player: Player, at: Vector3, kind: string?): boolean
+				local U = L.risen and L.risen()
+				return U ~= nil and kind ~= nil and U.lay ~= nil and U.lay(player, at, kind)
 			end,
 			-- (a slot opens: server/HunterLive/DungeonLesson. Who has which is the server's own: init.luau L.lesson)
 			openSlot = function(player: Player, want: string?): string?
