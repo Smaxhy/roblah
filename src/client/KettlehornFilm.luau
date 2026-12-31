@@ -832,7 +832,7 @@ function Film.wakes(P: any, S: any, d: any, api: any): boolean
 	end)
 	-- and out again: over the whole floor, and up
 	for i = 1, K.many(34, 14) do
-		local set = puff(K, HOT, 1, if i % 3 == 0 then "core" else "fire")
+		local set = puff(K, HOT, 1, if i % 3 == 0 then "glow" else "fire")
 		local a = (hash(i, 881) - 0.5) * 2.2 + pi / 2
 		local t1 = CUT3 + 0.5 * hash(i, 882)
 		K.over(t1, t1 + 1.1, function(k)
@@ -922,7 +922,7 @@ function Film.rises(P: any, S: any, d: any, api: any): boolean
 	C.drips(0.4, 4.9)
 	for i = 1, K.many(24, 10) do
 		-- (the lava stands up round him like a wall, and comes down over everything that isn't high)
-		local set = puff(K, HOT, 1, if i % 3 == 0 then "core" else "fire")
+		local set = puff(K, HOT, 1, if i % 3 == 0 then "glow" else "fire")
 		local a = i / 24 * pi * 2
 		local t1 = 1.3 + 0.25 * hash(i, 891)
 		K.over(t1, t1 + 2.4, function(k)

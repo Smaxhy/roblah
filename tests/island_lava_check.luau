@@ -638,6 +638,15 @@ Rig.run("island_lava_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 		m.hum.Health = m.hum.MaxHealth * 0.2
 		t.wait(1.2)
 		check(ops.fight.phase == 4 and films(hana.p, "climbs", mark) == 1, "part four: he climbs out, in a film", ops.fight.phase)
+		t.wait(0.3)
+		do
+			local stood = 0
+			for _, w in t.who do
+				local k, up = floor.near(t.rootPos(w.p))
+				stood += if k and up > -1 and up < 5 then 1 else 0
+			end
+			check(stood == #t.who, "their stones are up there before they are: nobody falls past them", stood)
+		end
 		filmed(run)
 		heal()
 		t.wait(4)

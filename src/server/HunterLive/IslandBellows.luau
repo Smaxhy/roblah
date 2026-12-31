@@ -577,12 +577,12 @@ function Bellows.install(c: any, A: any, h: any): any
 		end
 		local what = W.now
 		if what == "in" then
-			W.til = math.min(W.til or math.huge, now + 0.5)
+			W.til = math.min(W.til or math.huge, now + 0.8) -- (he reels: he is big, and it takes him a moment)
 		elseif what == "out" and W.lean then
-			W.til = math.min(W.til or math.huge, now + 0.35)
+			W.til = math.min(W.til or math.huge, now + 0.5)
 			W.slips = true
 		elseif what == "rest" and not W.wantValves then
-			W.til = math.min(W.til or math.huge, now + 0.3)
+			W.til = math.min(W.til or math.huge, now + 0.4)
 		else
 			return
 		end
@@ -704,6 +704,11 @@ function Bellows.install(c: any, A: any, h: any): any
 			glow()
 			W.lift = T.lift
 			W.high = {}
+			-- (the stones you stand on are up there first: they took three seconds, and you fell past them to the bottom of the
+			-- crater, under the lake. The rest of the floor and the lake come up in the film)
+			for _, k in P.stand do
+				floor.to(k, place(k), 0.05)
+			end
 			lake(LAKE.rest, 3.4)
 			setFloor(3.2)
 			if A.film("climbs", { body = W.m.model }) then
@@ -711,6 +716,18 @@ function Bellows.install(c: any, A: any, h: any): any
 			end
 			A.kin.seat(W.m, run.origin + V(T.rim[1], T.sits + T.lift, T.rim[2]), run.origin + V(T.over[1], T.sits + T.lift, T.over[2]))
 			onStones(P.stand)
+			-- (a dash or a fall that was under way when the film began may carry somebody off his stone: put back before it ends)
+			for _, t in { 3.4, T.climbs - 0.4 } do
+				task.delay(t, function()
+					if W.state == "fight" and W.lift > 0 and floor then
+						for _, p in fighters() do
+							if Kit.rootOf(p).Position.Y - 3 - run.origin.Y < H.floor + W.lift - 3 then
+								W.back(p)
+							end
+						end
+					end
+				end)
+			end
 			fight.home = run.origin + V(T.rim[1], T.sits + T.lift, T.rim[2])
 			told("Climbed", true)
 			W.lessFrom = W.breaths + 1
@@ -845,7 +862,7 @@ function Bellows.install(c: any, A: any, h: any): any
 			W.roars = (W.roars or 0) + 1
 			told("Roar", W.roars)
 			tell("Wave", string.format("%.1f %.1f %.3f %.1f", T.seat[1], T.seat[2] + 40, clockNow() + 0.45, 3.8))
-			fight.openAt = math.max(fight.openAt or 0, now + 1.6)
+			fight.openAt = math.max(fight.openAt or 0, now + 2.4) -- (as long as the last fountains stand)
 			return true
 		end
 		if not W.now then

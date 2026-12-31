@@ -3947,15 +3947,17 @@ function HunterLive.start(opts: any?)
 					found = nil
 					local ch = player.Character
 					local hrp = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
-					if dungeon and hrp then
+					if hrp then
+						-- (out in the open too for one as tall as a house, locked on or not: from sixteen studs behind you Old
+						-- Bellows was only a belly)
 						for m in monsters do
 							local _, r = alive(m)
-							if r and m:GetAttribute("Boss") and (r.Position - hrp.Position).Magnitude < 160 then
+							if r and m:GetAttribute(if dungeon then "Boss" else "Giant") and (r.Position - hrp.Position).Magnitude < 160 then
 								found = m
 								break
 							end
 						end
-						found = found or CombatFx.findModel("Boss")
+						found = found or dungeon and CombatFx.findModel("Boss") or nil
 					end
 				end
 				return found

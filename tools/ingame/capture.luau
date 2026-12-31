@@ -438,14 +438,17 @@ function Capture.new(World: any, dir: string): any
 	end
 
 	local count = 0
+	local lookedFrom: any = nil
 	function c.shot(t: number)
 		local cam = World.api.camera()
 		local cf = cam.CFrame
 		camAt = cf.Position
 		local start = written + at
 		c.n = 0
-		if count % 24 == 0 then
-			-- (what was too far may have come near)
+		if count % 24 == 0 or not lookedFrom or (camAt - lookedFrom).Magnitude > 150 then
+			-- (what was too far may have come near; at once when the camera is somewhere else: a film right after a journey
+			-- was drawn in an empty red sky for eight seconds)
+			lookedFrom = camAt
 			for k, r in World.parts do
 				if r.far ~= false and not r.sent then
 					World.fresh[k] = r

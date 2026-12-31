@@ -586,9 +586,9 @@ local function fight(team: { any }, hand: any, seed: number, o: any?): any
 				e[1] += dt
 				e[2] += if can then dt else 0
 				log.time, log.can = (log.time or 0) + dt, (log.can or 0) + (if can then dt else 0)
-				if SHOW and process.env.TRACE == "2" and clock % 0.5 < dt and clock - t0 < 90 then
+				if SHOW and clock % 0.5 < dt and (process.env.TRACE == "2" and clock - t0 < 90 or process.env.TRACE == "3" and (log.dry or 0) > 2.5) then
 					local _, on = ground(p.root.Position.X, p.root.Position.Z)
-					print(string.format("            %5.1f %-5s %4.1f  on %-3s at %4.0f %4.0f y %.0f goal %s  gap %.0f  take %.2f left %.3f%s%s", clock - t0, tostring(W.now), clock - (W.at or clock), tostring(on), p.root.Position.X, p.root.Position.Z, p.root.Position.Y, p.goal and string.format("%.0f %.0f", p.goal.X, p.goal.Z) or "-", flat(p.root.Position, boss) - T.bulk * 2, W.take(bout), W.left or -1, (if W.spent then " spent" else "") .. (if W.lean then string.format(" fist at %.0f %.0f", W.lean.at.X, W.lean.at.Z) elseif W.leans then string.format(" (fist to %.0f %.0f)", W.leans.at.X, W.leans.at.Z) else ""), if near then " NEAR" else ""))
+					print(string.format("            %5.1f %-5s %4.1f  on %-3s at %4.0f %4.0f y %.0f goal %s  gap %.0f  take %.2f left %.3f%s%s", clock - t0, tostring(W.now), clock - (W.at or clock), tostring(on), p.root.Position.X, p.root.Position.Z, p.root.Position.Y, p.goal and string.format("%.0f %.0f", p.goal.X, p.goal.Z) or "-", flat(p.root.Position, boss) - T.bulk * 2, W.take(bout), W.left or -1, string.format(" part %d, %d marks, %d%% me, dry %.1f", W.part, #marks, p.hp * 100, log.dry or 0) .. (if W.spent then " spent" else "") .. (if W.lean then string.format(" fist at %.0f %.0f", W.lean.at.X, W.lean.at.Z) elseif W.leans then string.format(" (fist to %.0f %.0f)", W.leans.at.X, W.leans.at.Z) else ""), if near then " NEAR" else ""))
 				end
 				log.dry = if can or busy then 0 else (log.dry or 0) + dt
 				if log.dry > (log.driest or 0) then
