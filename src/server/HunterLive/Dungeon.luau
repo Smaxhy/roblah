@@ -8715,6 +8715,14 @@ function Dungeon.install(L: any)
 			unshield = function(m: any)
 				breakShield(m)
 			end,
+			-- (how many moves they have on their bar)
+			moves = function(player: Player): number
+				local n = 0
+				for _, slot in { "Q", "E", "R", "T", "G" } do
+					n += if L.lesson and L.lesson.move(player, slot) then 1 else 0
+				end
+				return n
+			end,
 			join = function(inst: any, who: any, r: any): boolean
 				return D.joinAlly(inst, who, r)
 			end,

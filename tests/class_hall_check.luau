@@ -76,6 +76,7 @@ local function driver()
 		end
 		life.stats.vitality = sim:maxHealthOf(life)
 		HW.state(life).mode = "normal"
+		HW.state(life).op0 = {} -- (E and R opened in this life's own first two Gates, not in a life before)
 		session.profile.Data.life = life
 		session.profile.Data.hlProg = P.clean({ v = 1, xp = P.totalFor(level or 5), open = { E = true, R = true } })
 	end
@@ -343,8 +344,19 @@ local function driver()
 		check(r and r.model:GetAttribute("Down") == true, "somebody lies there")
 		put(room.turn.at + Vector3.new(0, 3, 10))
 		local before = #(inst.allies or {})
+		local note = D.noteCast
+		if process.args[2] == "tell" then
+			D.noteCast = function(q, ab)
+				print("noted", ab and ab.id, ab and ab.kind, ab and ab.heal, room.turn.over, room.turn.mine, inst.at, room.index, room.state)
+				note(q, ab)
+			end
+			local st = S.HunterLive.progress.stateOf(session)
+			print("open", st.open.E, st.open.R, "xp", st.xp, session.profile.Data.hlProg == st, p.Character:GetAttribute("AbilityIdQ"), p.Character:GetAttribute("AbilityIdR"))
+			print("before", p.Character:GetAttribute("AbilityIdE"), S.HunterLive.mana(p, session).cur, r.model:GetAttribute("Down"))
+		end
 		cast("E")
 		wait(2.5)
+		D.noteCast = note
 		check(r and r.model.Parent and r.model:GetAttribute("Down") == nil, "a move that heals, and they stand")
 		check(#(inst.allies or {}) == before + 1 and inst.allies[#inst.allies] == r and r.fighter and r.hum.WalkSpeed >= 15, "and come along: one more in the party", #(inst.allies or {}))
 		check(not table.find(inst.extras or {}, r), "(no longer somebody who only stands there)")

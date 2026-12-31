@@ -410,7 +410,8 @@ function Mine.install(K: any): any
 			if turn.dark or type(ab) ~= "table" or flat(turn.at, who.at) > W.reach then
 				return false
 			end
-			if turn.last == ab.id then
+			-- (one move and no more, in a life whose slots wait for its years: then each cast of it is a new one)
+			if turn.last == ab.id and X.moves(who.player) > 1 then
 				dark(turn)
 			end
 			turn.last = ab.id
