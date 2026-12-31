@@ -1169,6 +1169,11 @@ local function body()
 		sg:Destroy()
 	end
 	do
+		-- a wide ring of your own on the floor is a thin line with a color: near-white and a stud wide it was a hoop over half the picture
+		local Ship = h.require(h.clientRoot.FxShipped)
+		local c = Ship.ringHue(R.Color3.new(0.94, 0.96, 1), true)
+		local deep = math.max(c.R, c.G, c.B) - math.min(c.R, c.G, c.B)
+		check(deep > 0.3 and Ship.THIN <= 0.4 and Ship.ringHue(R.Color3.new(1, 0.4, 0.1), true) == R.Color3.new(1, 0.4, 0.1), "a wide ring on the floor: thin, and in your class's color", string.format("%.2f", deep))
 		-- a good last blow never wipes the picture out (brightness 0.55 on a light floor: a white sheet with buttons on it)
 		local Fx = h.require(h.clientRoot.CombatFx)
 		Fx.impactFrame("white")
