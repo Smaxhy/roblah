@@ -12,10 +12,6 @@
 		AttackBuffer.step()                 every frame (client/HunterLive)
 		AttackBuffer.clear()                a guard, a fall, a stun: the kept press is dropped
 		AttackBuffer.HOLD                   how long a press outside its window is kept, seconds
-
-	What `fire` does may find that it has to wait after all, and press again. That one waits for the next frame, never
-	goes off inside the first: a move asked for in the last thousandth of a blow called itself till the stack was full, and
-	was lost (the blow's own clock moves once a frame, so inside it the blow was never over).
 ]]
 local AttackBuffer = {}
 
@@ -23,9 +19,12 @@ AttackBuffer.HOLD = 0.6
 AttackBuffer.APART = 0.09 -- (closer than this is one click that bounced)
 AttackBuffer.SURE = 1.8 -- (longer than any weapon's slowest recovery)
 AttackBuffer._now = os.clock -- (tests move it)
-local firing = false -- (inside a `fire`)
 local line: { any } = {} -- (what is waiting: two at the most, so a quick "left, right" is both)
 
+-- (ONE a frame: what goes off may find that the blow before it still has a hair's breadth to go, and press
+-- itself again. That is kept for the next frame. It used to go off at once, and find the same again, thousands
+-- deep, until the engine gave up: the move was lost, and the rest of that frame with it)
+local firing = false
 local function go(o: any)
 	firing = true
 	local ok, err = pcall(o.fire)
@@ -60,6 +59,7 @@ function AttackBuffer.press(o: any): boolean
 end
 
 function AttackBuffer.step(): boolean
+	firing = false -- (whatever is still waiting inside its own fire doesn't hold up the next frame)
 	local k = line[1]
 	if not k then
 		return false

@@ -362,6 +362,24 @@ if only ~= "presets" then
 
 			print("   the page New")
 			local People = HL.people
+			-- who finds you for what you did as a child: each of the eight by name, and a life that never had that day has it now
+			do
+				local came, seen = "", 0
+				for _, id in { "pal", "bo", "pip", "kin", "ryu", "hunter", "warden", "rival" } do
+					local r = call({ op = "kidBack", who = id })
+					local kid = People and People.live[player]
+					if r.ok and kid and string.sub(kid.want.key, 1, 4) == "kid:" and #kid.want.text > 40 and not string.find(kid.want.text, "[{}]") then
+						seen += 1
+						came ..= " " .. kid.want.name
+					else
+						came ..= " (" .. id .. ": " .. tostring(r.error or (kid and kid.want.key)) .. ")"
+					end
+				end
+				check(seen == 8, "whoever finds you for what you did as a child: all eight, by name", came)
+				print("         " .. came)
+				check(not call({ op = "kidBack", who = "nobody" }).ok, "and nobody by another name")
+				L.kid.first = nil
+			end
 			yes({ op = "street", id = "tl_open_1" }, "somebody in the street has a story")
 			local one = People and People.live[player]
 			check(one ~= nil and one.want.card ~= nil and one.r.model:GetAttribute("StoryFor") == player.UserId, "they stand there now, with a mark for this Hunter alone", one and one.want.key)

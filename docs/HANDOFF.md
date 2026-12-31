@@ -2253,9 +2253,15 @@ What a player waits for, walks through or presses for nothing, and the tests tha
   the flag its first job leaves). `tests/road_out_check` holds it.
 - **No kind of Gate twice in fourteen** (`HunterWorld.KINDS_KEPT`): NEXT GATE looks for one the Hunter has not been in
   lately, and opens one if none stands there. Gates that open by themselves still look at the last four only.
-- **Ten minutes at a time**: `tests/mid_road_check [life]` plays the road from D-rank to B-rank and prints what is new in
-  every ten minutes (places, foes, moves, choices, people); no ten of them may pass without a new place, a new foe and
-  one of the other three. Run it after any change to ranks, ways, goals or the cards of these years.
+- **Something to want** (`Milestones.WANTS`): over the level bar of the results stands the next big thing on the road and
+  its level ("Level 20: a beast to ride"), where the XP to the next level stood; the bar says that. A new big gift: a
+  row there, 20 letters at the most (`first_hour_check` sees that the thing is real).
+- **NEXT GOAL from C-rank to B-rank** says the next rank one time in three and in the last three Gates; between them the
+  Association's jobs, licenses, a sponsor, the Journal (`Opening.midGoal`; a tap opens the board or the Journal:
+  `actions.openJobs`, server `hwWalk` with `to = "jobs"`).
+- **Ten minutes at a time**: `tests/mid_road_check [life]` plays the road from birth to B-rank and prints what is new in
+  every ten minutes (places, foes, moves, choices, people, things to want); none may pass without three of the first
+  five, or without a choice, a person and a thing to want. Run it after any change to ranks, ways, goals or the cards of these years.
 - **A year on the life screens** gives a licensed Hunter a little Hunter XP, by rank, up to level 30
   (`Progression.XP.year`, `HunterLive/Progress.year`), so somebody who rarely walks into a Gate gets their moves.
 - Checks: `tests/mid_goal_check`, `tests/field_year_check`, `tests/dungeon_scale_check`, `tests/scale_fixed_check mids`.
@@ -2921,6 +2927,16 @@ last day of school). Which of the four comes is dealt by the life, and none a pl
 - **What it looks like**: `ChildhoodPlace.dress` gives every house what a child sees from close by (pipe, doorstep, lamp, what a
   shop puts out). `street.wet = true` makes the road dark and shiny; a sky of "rain" rains. `client/ChildhoodLook` has the rain,
   the puddles that splash, and `ClearView.own`: what stands between the lens and the child is seen through, solid or not.
+- **After the badge, up to seventeen: "School tomorrow, a Gate tonight"** (`AfterSchool.luau`, `pack.afterSchool`; cards `Events/After_School`):
+  somebody at school wants something out of your next Gate. Four stories of three cards (Wim's band, the friend's paper, the rival's dare,
+  Mrs. Dot's soup); the first comes after the first Gate, a second from fourteen, no more. **An answer changes the next Gate**: an `ask`
+  (find a trumpet and don't get hit with it, three blue mushrooms, a pepper that only grows while the boss lives, a picture of the boss from
+  close by, a hall without a scratch, a boss that hits you five times at most, the whole Gate in time), a `pocket` (Carry: a tune, soup, a window), or no.
+  `server/HunterLive/AfterSchool` plays the ask in any plain raid, beside the hall's own goal and the way's; the models are
+  `Hunter/SchoolThings`. How it went is how the next card begins (`{asBack}`); two Gates without it and the story goes on all the same.
+  NEXT GOAL says what was asked. A new story is a table in `STORIES`, a note for every ask, and three cards. `life.asch`; mod menu "School tomorrow, a Gate
+  tonight"; `tools/ingame/play school_gate` (STORY, N, ALL=1). Test: `tests/after_school_check` (`pure`: only words and rules).
+- **A rank letter turned down** comes back three Gates later (`hw_letter_later`, `gw.letterAt`), not after every Gate.
 - **To look at it**: mod menu, NEW, "A childhood you play"; `tools/ingame/play child_siren` (V=1..4, BACK=a|b|door),
   `child_street`, `child_race`. The tool builds the mesh kits before the walk, as a player's own reading does; `KITS=0` shows
   the plain parts (houses with bare stripes for windows, a beast of boxes). **Test**: `tests/childhood_check` (rules, and every version walked in the real game).

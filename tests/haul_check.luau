@@ -238,7 +238,11 @@ Rig.run(h, function()
 		local n = pay and pay:FindFirstChild("CRYSTALS")
 		check(n and n.Value.Text == "+" .. clear.haul.crystals, "counted up to the true number", n and n.Value.Text)
 		check(p and p.Grade.Letter.Text == clear.grade and p.Grade.Letter.TextTransparency == 0, "with its grade stamped")
-		check(p and p:FindFirstChild("Level") ~= nil, "and the level bar")
+		local bar = p and p:FindFirstChild("Level")
+		check(bar ~= nil, "and the level bar")
+		local Miles, Prog = h.require(h.sharedRoot.Hunter.Milestones), h.require(h.sharedRoot.Hunter.Progression)
+		local want = Miles.want((Prog.levelOf(clear.haul.xpTo)))
+		check(want and bar and bar.Next.Text == string.format("Level %d: %s", want.level, want.text), "with the next big thing on the road, and at which level", bar and bar.Next.Text)
 	end
 	-- ── WHAT YOU GOT ──
 	local pg = h.gui.Parent

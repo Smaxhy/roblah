@@ -8,7 +8,8 @@
 
 		Ramp.LANES, Ramp.TUNE
 		Ramp.lanes(ramp) -> { up, right, len, x = { left, middle, right } }     ramp: { foot, top, width } of a hall's layout
-		Ramp.next(was, mine, n, rank, roll) -> { lane }     which lanes the next stones take (never all of them)
+		Ramp.next(was, mine, n, rank, roll) -> { lane }     which lanes the next stones take. was: those of the ones before
+		                                                    them; the two together always leave one lane free
 		Ramp.install(X, K) -> { place, build, tick }        X: DungeonShow's hands; K: { part, lamp, people, cue, v3t }
 
 	THE RULES: a stone costs a share of a Hunter's Health (the next one half as much) and never the last of it; a dash or a guard helps against it as
@@ -39,16 +40,27 @@ function Ramp.lanes(ramp: any): any
 end
 
 -- (roll: () -> 0..1. mine: the lane of whoever is first. The first stone comes down that very lane, so that what a red
--- lane means is learned once and for all; after it, two in three do)
-function Ramp.next(was: number?, mine: number, n: number, rank: number, roll: () -> number): { number }
+-- lane means is learned once and for all; after it, two in three do. With the ones before them they never shut all
+-- three: from A-rank up they come so close behind each other that nobody could have been anywhere)
+function Ramp.next(was: { number }?, mine: number, n: number, rank: number, roll: () -> number): { number }
 	local T = Ramp.TUNE
+	local before = was or {}
 	local lane = mine
-	if n > 0 and (roll() > 0.66 or was == mine and roll() > 0.5) then
+	if n > 0 and (roll() > 0.66 or before[1] == mine and roll() > 0.5) then
 		lane = math.floor(roll() * Ramp.LANES) % Ramp.LANES + 1
+	end
+	if #before > 1 and not table.find(before, lane) then
+		lane = before[if roll() < 0.5 then 1 else 2]
 	end
 	local out = { lane }
 	if n > 1 and roll() < (T.two[rank] or 0) then
-		out[2] = (lane + (if roll() < 0.5 then 0 else 1)) % Ramp.LANES + 1
+		local other = (lane + (if roll() < 0.5 then 0 else 1)) % Ramp.LANES + 1
+		for _, b in before do
+			if b ~= lane then
+				other = b
+			end
+		end
+		out[2] = other
 	end
 	return out
 end
@@ -177,8 +189,8 @@ function Ramp.install(X: any, K: any): any
 				s.over = true
 			elseif now >= s.due then
 				local mine = math.clamp(math.floor((first.side + s.ramp.width / 2) / s.w.w) + 1, 1, Ramp.LANES)
-				local lanes = Ramp.next(s.lane, mine, s.n, rankOf(inst), math.random)
-				s.lane, s.stones = lanes[1], s.stones or {}
+				local lanes = Ramp.next(s.lanes, mine, s.n, rankOf(inst), math.random)
+				s.lanes, s.stones = lanes, s.stones or {}
 				for _, lane in lanes do
 					s.n += 1
 					local side = s.w.right * s.w.x[lane]
