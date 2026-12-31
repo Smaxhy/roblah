@@ -1,10 +1,12 @@
 --[[
-	THE SHATTERED SKY'S UPPER ROAD (Hunter/SkyRules Q08 to Q11; server/HunterLive/SkyTasks, SkyGuard, SkyDeeds).
+	THE SHATTERED SKY'S UPPER ROAD (Hunter/SkyRules Q08 to Q12; server/HunterLive/SkyTasks, SkyGuard, SkyDeeds, SkyLast).
 		lune run tests/sky_high_check
 	  1. Rimewake: the wind over Split Needle carries off whoever stands in the open, and nobody behind a fir
 	  2. Snowquill: it gets up, flies at you, and its needle sticks in a fir, once in each
 	  3. the Noon Works: three slips and one stamp; the latch; four pads that blow outward
-	  4. what lives there comes from its own two regions, at the region's rank
+	  4. the Loadbearer: asleep till somebody has read the order; two pins, four pads, one quiet beat; whoever loses goes
+	     on where they were; and nobody ends it, it sits down
+	  5. what lives there comes from its own two regions, at the region's rank
 ]]
 local Rig = require("./work_rig")
 
@@ -205,7 +207,121 @@ Rig.run("sky_high_check", { hunters = { { "Hana", 501, 1, "fighter" } }, maxSeco
 		check(talk("Rusk") == "done" and hana.life.flags.sky_quest == 11, "Rusk knows")
 	end
 
-	print("4. what lives there")
+	print("4. the Loadbearer")
+	do
+		local Z = Guard.of.loadbearer
+		local D, R = Z.def, Z.more
+		local h = hana.p.Character.Humanoid
+		h.MaxHealth, h.Health = 1e7, 1e7
+		for i, q in D.pins do
+			check(Land.within(Land.BY.I60, q[1], q[2]) > 60, "pin " .. i .. " goes into the court")
+		end
+		for part, list in D.moves do
+			for _, id in list do
+				check(t.h.require(t.h.sharedRoot.Hunter.SkyAttacks).LIST[id] ~= nil, "part " .. part .. " has " .. id)
+			end
+		end
+		-- (what a blow of so much takes off it)
+		local function blow(share: number): number
+			local m = Z.m
+			local was = m.hum.Health
+			local much = m.guard(m, share * m.hum.MaxHealth, false, hana.life)
+			m.hum.Health = was - much
+			return (was - m.hum.Health) / m.hum.MaxHealth
+		end
+		local function health(): number
+			return Z.m.hum.Health / Z.m.hum.MaxHealth
+		end
+		run(1.5)
+		put("I60", 34, 112)
+		run(1.5)
+		check(Z.state == "still" and Z.asleep ~= nil and Z.asleep.model:GetAttribute("SkyRise") == 0, "it sits there asleep", Z.state)
+		put("I60", 20, 40)
+		run(1)
+		check(Z.state == "still", "and sleeps on, whoever comes: nobody told you to wake it", Z.state)
+		put("I60", 34, 112)
+		check(talk("Rusk") == "took" and step() == "Q12", "Rusk asks you to tell it")
+		put("I60", 34, 112)
+		run(1.5)
+		check(Z.asleep ~= nil and Z.state == "still", "it is there again")
+		put("I60", 20, 46)
+		run(0.6)
+		check(Z.state == "come" and Z.asleep == nil and Z.m ~= nil, "now it lifts its head", Z.state)
+		run(D.filmTime + 1)
+		check(Z.state == "fight" and R.part == 1, "part one", Z.state)
+		local function holes(): number
+			local n = 0
+			for _, box in R.spots do
+				n += if box.Parent then 1 else 0
+			end
+			return n
+		end
+		check(holes() == 2, "two holes in the floor", holes())
+		blow(0.9)
+		check(math.abs(health() - D.parts[1]) < 0.01, "it holds till the pins are in", health())
+		check(P.goal[hana.p] ~= nil and string.find(P.goal[hana.p].name, "pin") ~= nil, "the light stands over a pin", P.goal[hana.p] and P.goal[hana.p].name)
+		put("I60", 90, 0)
+		check(not R.pin(hana.p, 1), "not from over there")
+		put("I60", D.pins[1][1], D.pins[1][2] + 5)
+		run(0.3)
+		check(R.pin(hana.p, 1) and not R.pin(hana.p, 1), "the dry pin sits, once")
+		put("I60", D.pins[2][1], D.pins[2][2] + 5)
+		run(0.3)
+		check(R.pin(hana.p, 2), "the wind pin sits")
+		run(D.held + 0.6)
+		check(Z.state == "turn" and R.part == 2 and holes() == 0, "both: its sails go up", Z.state)
+		run(D.turn + 0.5)
+		check(Z.state == "fight", "part two", Z.state)
+		blow(0.9)
+		check(math.abs(health() - D.parts[2]) < 0.01, "it holds till the pads blow", health())
+		put("I60", D.pads[1][1], D.pads[1][2])
+		run(1)
+		put("I60", D.pads[1][1] + 30, D.pads[1][2])
+		run(0.4)
+		check(not R.pads[1], "a moment is not enough")
+		put("I60", D.pads[1][1], D.pads[1][2])
+		run(D.press + 0.6)
+		check(R.pads[1] == true, "stand on it, and it blows")
+		-- (she is thrown out, and comes back: it remembers)
+		put("I59", 0, 0)
+		run(D.alone + 2)
+		check(Z.state == "still" and R.kept ~= nil, "nobody there: it sits down again", Z.state)
+		put("I60", 34, 112)
+		run(D.soon + 2)
+		put("I60", 20, 46)
+		run(0.6)
+		check(Z.state == "come", "you come back", Z.state)
+		run(D.scene + 1.2)
+		check(Z.state == "fight" and R.part == 2 and R.pads[1] == true and R.pins[2] == true, "and go on at the second pad", R.part)
+		for i = 2, 4 do
+			put("I60", D.pads[i][1], D.pads[i][2])
+			run(D.press + 0.6)
+			check(R.pads[i] == true, "pad " .. i .. " blows")
+		end
+		run(2)
+		check(R.part == 3, "part three", R.part)
+		put("I60", 10, 24)
+		run(D.turn + 0.5)
+		blow(0.9)
+		check(health() > 0.02 and Z.state == "fight", "it cannot be ended while its chest is shut", health())
+		local waited = 0
+		while R.open <= 0 and waited < 40 do
+			run(0.2)
+			waited += 0.2
+		end
+		check(R.open > t.h.now(), "the quiet beat, and its chest is open", waited)
+		check(Z.m.model:GetAttribute("Slack") == true, "all its sails hang")
+		blow(0.5)
+		run(0.3)
+		check(Z.state == "rest" and Z.m.hum.Health > 0, "one blow at the latch, and it has heard you", Z.state)
+		run(D.endTime + 1)
+		check(Z.state == "still" and Guard.won(hana.p, "loadbearer", 0), "it sits down for good", Z.state)
+		run(1)
+		check(select(2, step()) == 2 and talk("Rusk") == "done", "Rusk hears it", select(2, step()))
+		check(hana.life.flags.sky_quest == 12 and hana.life.flags.sky_told == true, "all twelve are done", hana.life.flags.sky_quest)
+	end
+
+	print("5. what lives there")
 	for _, q in { { "I43", 5, "frost" }, { "I53", 6, "sun" } } do
 		local I = Land.BY[q[1]]
 		local x, z = Land.spot(q[1], 1, 24)

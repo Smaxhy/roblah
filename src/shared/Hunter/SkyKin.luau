@@ -41,6 +41,7 @@ R("chimeveil", "sky_rime", 5, "caster", "caster", "Chimeveil", { s = 1.9, gait =
 R("oathcoil", "sky_noon", 6, "ambusher", "melee", "Oathcoil", { s = 2.1, gait = "serpent", c = rgb(74, 50, 104), a = rgb(220, 58, 76), eye = rgb(110, 246, 250), atk = "bite", speed = 20 })
 R("sunvice", "sky_noon", 6, "brute", "brute", "Sunvice", { s = 2.2, gait = "float", c = rgb(74, 50, 104), a = rgb(244, 178, 62), eye = rgb(110, 246, 250), atk = "slam", speed = 14 })
 R("snowquill", "sky_guard", 5, "leader", "brute", "Snowquill, Keeper of the Draft", { s = 3.6, gait = "float", c = rgb(28, 40, 74), a = rgb(150, 224, 250), eye = rgb(255, 224, 130), atk = "swing", speed = 17 })
+R("loadbearer", "sky_guard", 6, "leader", "brute", "The Loadbearer, the Last Order", { s = 8, gait = "biped", c = rgb(74, 50, 104), a = rgb(244, 178, 62), eye = rgb(110, 246, 250), atk = "slam", speed = 9 })
 
 Kin.FAMILIES = {
 	sky_low = {
@@ -114,6 +115,7 @@ Kin.KINDS = {
 	chimeveil = { text = "A bell of ice with seven ribbons and one eye. When all seven lights are in one spot, don't be there." },
 	oathcoil = { text = "One half of its hood lights up. The bite comes from the other half. The floor never lies." },
 	sunvice = { text = "It weighs everything twice, once in each hand. The heavier hand comes down first." },
+	loadbearer = { text = "A storm pump as high as a house. Two hundred years ago somebody told it to keep every roof dry. Nobody told it to stop." },
 	snowquill = { text = "It sews the wind shut with two needles as long as boats. Behind a fir tree the needle gets stuck." },
 }
 Kin.FOES = { sky_low = "foe_plants", sky_cinder = "foe_insects", sky_reef = "foe_aquatic", sky_dusk = "foe_sporefolk", sky_guard = "foe_shellbacks", sky_rime = "foe_elementals", sky_noon = "foe_naga" }

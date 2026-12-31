@@ -648,6 +648,9 @@ function World.fx(d: any)
 	elseif d.gone then
 		if Deeds then
 			Deeds.stop()
+			pcall(function()
+				client("SkyLast").stop()
+			end)
 		end
 		if Guide then
 			Guide.goal(nil)

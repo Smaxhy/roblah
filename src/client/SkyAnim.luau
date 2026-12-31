@@ -321,5 +321,78 @@ KINDS.sunvice = {
 		sk_swing = { W = { Torso = { 4, 60, 0, 0, 0, 0.3 }, ArmR = { 60, 60, 0 }, ArmL = { 60, 40, 0 }, Head = { 0, -40 } }, S = { Torso = { -6, -64, 0, 0, 0, -0.4 }, ArmR = { 64, -40, 0 }, ArmL = { 64, -60, 0 }, Head = { 0, 40 } }, hold = 0.35 },
 	},
 }
+-- THE LOADBEARER. Its sails say which part of the fight it is (Phase): folded, half up, all the way up. A pad that blows
+-- takes the wind out of one (Pads). After its quiet beat they hang and its chest opens (Slack). SkyRise 0: it sits asleep,
+-- as it has for two hundred years; SkyRest: it has been told, and sits down for good
+local function ease(r: any, name: string, want: number, rate: number, dt: number): number
+	local at = r[name] or want
+	at += (want - at) * (1 - math.exp(-math.min(dt, 0.1) * rate))
+	r[name] = at
+	return at
+end
+local SAILS = { "SailR", "FinL", "SailL", "FinR" }
+KINDS.loadbearer = {
+	s = 8, roots = { "Torso" }, legs = { "LegR", "LegL" }, high = 5,
+	go = function(A: any, X: any)
+		local r = A.r
+		local m = r.model
+		local part = tonumber(m:GetAttribute("Phase")) or 1
+		local rise = tonumber(m:GetAttribute("SkyRise")) or 1
+		local rest = ease(r, "lbRest", if m:GetAttribute("SkyRest") then 1 else 0, 1.1, X.dt)
+		local two, three = ease(r, "lbTwo", if part == 2 then 1 else 0, 1.6, X.dt), ease(r, "lbThree", if part >= 3 then 1 else 0, 1.6, X.dt)
+		local slack = ease(r, "lbSlack", if m:GetAttribute("Slack") then 1 else 0, 7, X.dt)
+		local sits = max(1 - rise, rest)
+		local awake = 1 - sits
+		local blown = tonumber(m:GetAttribute("Pads")) or 0
+		local beat = wave(X, 0.9)
+		-- the sails
+		for i, name in SAILS do
+			local fin = string.sub(name, 1, 3) == "Fin"
+			local out = (4 + (if fin then 22 else 65) * two + (if fin then 88 else 128) * three) * awake
+			local off = ease(r, "lbOff" .. i, if part == 2 and blown >= i then 1 else 0, 3, X.dt)
+			out *= (1 - 0.85 * off) * (1 - 0.8 * slack)
+			out += (3 + 4 * two + 5 * three) * awake * wave(X, 1.3, i * 0.9)
+			A(name, 0, 0, if string.sub(name, -1) == "R" then out else -out)
+		end
+		-- the chest: shut, ajar in the third part, wide open after the quiet beat
+		local gate = (26 * three + 85 * slack) * awake + 70 * rest
+		A("ShutterR", 0, -gate)
+		A("ShutterL", 0, gate)
+		A("Core", 0, 0, (X.t * (if slack > 0.5 then 10 else 60)) % 360)
+		A("Crown", 0, 0, (r.lbCrown or 0) % 360)
+		r.lbCrown = (r.lbCrown or 0) + (8 + 26 * two + 60 * three) * awake * (1 - slack) * math.min(X.dt, 0.1)
+		-- it breathes, slow and heavy; asleep and at rest it squats with its head down, its fists on the ground
+		A("Torso", 2 * beat * awake - 12 * sits - 9 * slack - 5 * X.moving, 0, 2.4 * wave(X, 0.45) * awake, 0, 0.35 * beat * awake - 5.6 * sits - 1.2 * slack, 1.2 * sits)
+		A("Head", 3 * wave(X, 0.9, 1) * awake - 26 * sits - 14 * slack, 11 * wave(X, 0.31) * awake * (1 - X.moving))
+		A("Jaw", -3 - 18 * three * awake - 8 * slack)
+		for side, S in { [1] = "R", [-1] = "L" } do
+			A("Arm" .. S, (5 * wave(X, 0.9, 0.7) + 16 * slack) * awake + 30 * sits, 0, side * (4 + 7 * two + 22 * three * (1 - slack) + 2 * beat) * awake + side * 8 * sits)
+			A("Forearm" .. S, (8 + 10 * two) * awake - 12 * sits)
+			A("Hand" .. S, 6 * wave(X, 0.9, 1.4) * awake)
+			A("Leg" .. S, 87 * sits, 0, side * 10 * sits)
+			A("Shin" .. S, -108 * sits)
+			A("Foot" .. S, 33 * sits)
+		end
+	end,
+	acts = {
+		-- (a palm comes up, and down)
+		sk_test = { W = { Torso = { 12, -14, 0, 0, 0.8, 1.2 }, ArmR = { 142, 0, 12 }, ForearmR = { 26 }, HandR = { 40 }, Head = { 6, 10 } }, S = { Torso = { -26, 12, 0, 0, -2.4, -2 }, ArmR = { 52, 0, -8 }, ForearmR = { 6 }, HandR = { -30 }, Head = { -10 } }, hold = 0.6 },
+		sk_plumb = { W = { Torso = { 6, 20 }, ArmL = { 100, -20, -10 }, ForearmL = { 60 }, HandL = { -20 }, Head = { 0, -14 } }, S = { Torso = { -14, -12, 0, 0, -0.6, -0.8 }, ArmL = { 74, 0, 6 }, ForearmL = { 4 }, HandL = { 20 }, Head = { -8 } }, hold = 0.45 },
+		sk_roofs = { W = { Torso = { 16, 0, 0, 0, 1, 1 }, ArmR = { 168, 0, 24 }, ArmL = { 168, 0, -24 }, ForearmR = { 30 }, ForearmL = { 30 }, Head = { 14 } }, S = { Torso = { -30, 0, 0, 0, -2.6, -2 }, ArmR = { 60, 0, 6 }, ArmL = { 60, 0, -6 }, ForearmR = { 6 }, ForearmL = { 6 }, Head = { 8 } }, hold = 0.6, shake = 0.8 },
+		sk_flood = { W = { Torso = { 4, 0, 0, 0, 1.4, 0 }, LegR = { 58 }, ShinR = { -70 }, ArmR = { 20, 0, 40 }, ArmL = { 20, 0, -40 } }, S = { Torso = { -10, 0, 0, 0, -1.6, 0 }, LegR = { 6 }, ShinR = { -8 }, ArmR = { 10, 0, 24 }, ArmL = { 10, 0, -24 }, Head = { -12 } }, hold = 0.5 },
+		sk_eastsail = { W = { Torso = { 6, -40, 0, 0, 0.4, 0.6 }, SailR = { 0, -30, 50 }, ArmR = { 0, 0, 60 }, Head = { 0, 30 } }, S = { Torso = { -12, 34, 0, 0, -0.8, -1 }, SailR = { 0, 46, 20 }, ArmR = { 80, 0, 10 }, Head = { 0, -24 } }, hold = 0.55 },
+		sk_shutters = { W = { Torso = { 10, 0, 0, 0, 0.8, 0.8 }, FinR = { 0, -40, 40 }, FinL = { 0, 40, -40 }, ShutterR = { 0, -60 }, ShutterL = { 0, 60 }, ArmR = { 0, 0, 40 }, ArmL = { 0, 0, -40 } }, S = { Torso = { -16, 0, 0, 0, -1, -1 }, FinR = { 0, 60, 20 }, FinL = { 0, -60, -20 }, ArmR = { 60, 0, 6 }, ArmL = { 60, 0, -6 } }, hold = 0.55 },
+		sk_spoke = { W = { Crown = { 0, 0, 200 }, Torso = { 8 }, Head = { 16 }, ArmR = { 0, 0, 24 }, ArmL = { 0, 0, -24 } }, S = { Crown = { 0, 0, 360 }, Torso = { -14, 0, 0, 0, -0.6, -0.8 }, Head = { -20, 0, 0, 0, 0, -1 }, ArmR = { -14, 0, 20 }, ArmL = { -14, 0, -20 } }, hold = 0.4 },
+		sk_landing = { W = { Torso = { 14 }, ArmL = { 160, 0, -18 }, ForearmL = { 24 }, HandL = { 30 }, Head = { 24 } }, S = { Torso = { -22, 0, 0, 0, -2, -1.6 }, ArmL = { 44, 0, -4 }, HandL = { -20 }, Head = { -10 } }, hold = 0.6 },
+		sk_blocks = { W = { Torso = { -22, 0, 0, 0, -2.4, 0 }, ArmR = { 40, 0, 10 }, ArmL = { 40, 0, -10 }, HandR = { -20 }, HandL = { -20 }, Head = { -8 } }, S = { Torso = { 14, 0, 0, 0, 0.8, 0.6 }, ArmR = { 30, 0, 80 }, ArmL = { 30, 0, -80 }, Head = { 20 } }, hold = 0.6, shake = 1 },
+		sk_eye = { W = { Torso = { 14, 0, 0, 0, 0.6, 1 }, ShutterR = { 0, -70 }, ShutterL = { 0, 70 }, Head = { 18 }, ArmR = { -20, 0, 40 }, ArmL = { -20, 0, -40 } }, S = { Torso = { -8, 0, 0, 0, -0.6, -1 }, ShutterR = { 0, -80 }, ShutterL = { 0, 80 }, Head = { 10 }, ArmR = { -34, 0, 46 }, ArmL = { -34, 0, -46 } }, hold = 0.7, shake = 0.8 },
+		sk_updraft = { W = { Torso = { -14, 0, 0, 0, -1.6, 0 }, SailR = { 0, -40, -40 }, SailL = { 0, 40, 40 }, FinR = { 0, -30, -30 }, FinL = { 0, 30, 30 }, ArmR = { -30, 0, 20 }, ArmL = { -30, 0, -20 } }, S = { Torso = { 10, 0, 0, 0, 0.8, -0.8 }, SailR = { 0, 40, 20 }, SailL = { 0, -40, -20 }, ArmR = { 120, 0, 24 }, ArmL = { 120, 0, -24 }, Head = { 12 } }, hold = 0.6 },
+		sk_crown = { W = { Torso = { 12 }, Head = { 26, 0, 0, 0, 0.8, 0.6 }, Crown = { 0, 0, -120 } }, S = { Torso = { -24, 0, 0, 0, -1.6, -1.4 }, Head = { -34, 0, 0, 0, -0.4, -1.4 }, Crown = { 0, 0, 60 }, ArmR = { -30, 0, 30 }, ArmL = { -30, 0, -30 } }, hold = 0.6 },
+		-- (its arms go round everything, and it lifts)
+		sk_carry = { W = { Torso = { -28, 0, 0, 0, -3, -0.6 }, ArmR = { 50, 0, -14 }, ArmL = { 50, 0, 14 }, ForearmR = { 30 }, ForearmL = { 30 }, Head = { -10 } }, S = { Torso = { 18, 0, 0, 0, 1.6, 0.8 }, ArmR = { 150, 0, 16 }, ArmL = { 150, 0, -16 }, ForearmR = { 20 }, ForearmL = { 20 }, Head = { 26 } }, hold = 0.7, shake = 1.2 },
+		-- (all of it goes still)
+		sk_quiet = { W = { Torso = { -4, 0, 0, 0, 0.6, 0 }, ArmR = { 70, 0, -16 }, ArmL = { 70, 0, 16 }, ForearmR = { 50 }, ForearmL = { 50 }, Head = { -16 } }, S = { Torso = { -6, 0, 0, 0, -1, 0 }, ArmR = { 4, 0, 10 }, ArmL = { 4, 0, -10 }, Head = { -10 } }, hold = 0.4 },
+	},
+}
 
 return Anim

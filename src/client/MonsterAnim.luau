@@ -122,7 +122,7 @@ end
 -- (what a kettlekin does that no gait does: client/LavaAnim, over whatever its gait makes)
 local Kettle: any = nil
 -- (and the beasts of the Shattered Sky, client/SkyAnim: by name)
-local SKY = { burrowbud = true, millseed = true, kilnclaw = true, coalskip = true, prismray = true, coilfin = true, nightpome = true, sicklestem = true, breakwater = true, sleetback = true, chimeveil = true, snowquill = true, oathcoil = true, sunvice = true }
+local SKY = { burrowbud = true, millseed = true, kilnclaw = true, coalskip = true, prismray = true, coilfin = true, nightpome = true, sicklestem = true, breakwater = true, sleetback = true, chimeveil = true, snowquill = true, oathcoil = true, sunvice = true, loadbearer = true }
 local function kettle(kind: any): any?
 	if type(kind) ~= "string" or string.sub(kind, 1, 3) ~= "kk_" and not SKY[kind] then
 		return nil

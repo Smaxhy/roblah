@@ -372,6 +372,10 @@ pcall(function()
 	Tasks = client("SkyTasks")
 	Tasks.install(tools)
 end)
+local Final: any = nil -- (the last fight: client/SkyLast)
+pcall(function()
+	Final = client("SkyLast")
+end)
 
 -- ── what the server says ──────────────────────────────────────────────────────
 function Deeds.tell(d: any)
@@ -414,6 +418,9 @@ function Deeds.guard(d: any)
 	local at = v3(d.at)
 	if Tasks then
 		Tasks.guard(d)
+	end
+	if Final then
+		Final.guard(d)
 	end
 	if d.come and at then
 		local body = d.body
@@ -486,6 +493,9 @@ function Deeds.step(now: number, dt: number, me: Vector3?)
 	end
 	if Tasks then
 		Tasks.step(now, dt)
+	end
+	if Final then
+		Final.step(now, dt)
 	end
 end
 -- (for tests)

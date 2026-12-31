@@ -171,6 +171,16 @@ Rules.QUESTS = {
 		done = "Good. Two pins, one latch, and a road for the air. Now somebody has to walk up to the big one and tell it.",
 		pay = 2.2, xp = 1, item = "dayaxis",
 	},
+	{
+		id = "Q12", rank = 6, name = "You can stop now", giver = "Rusk",
+		ask = "It sits on the High Vent, at the very top. Fit both pins in the floor beside it. Stand on the four air pads until they blow. And when it holds its breath, strike the latch in its chest. Then it will hear you.",
+		steps = {
+			{ go = "guard", kind = "loadbearer", isle = "I60", at = { { 0, 60 } }, what = false, name = "The Loadbearer", line = "Tell the Loadbearer that it can stop", got = "The air stands still. For the first time in two hundred years." },
+			{ go = "talk", who = "Rusk", what = false, name = "Rusk", line = "Tell Rusk that it is over" },
+		},
+		done = "It sat down? By itself? Then the rest is up to us: sixty islands, and all this air. There is an empty sheet on my table. You write the first line.",
+		pay = 3.2, xp = 1.4, item = "wr_windrack",
+	},
 }
 
 -- ── the guardians: server/HunterLive/SkyGuard ─────────────────────────────────
@@ -193,6 +203,30 @@ Rules.GUARDS = {
 		rises = "The snow stands up", stuck = "The needle is stuck! Strike!", unit = "Needles", how = "When it flies at you, stand behind a fir", empty = "The wind pin falls out. Snowquill folds its wings.",
 		down = "SNOWQUILL FOLDS ITS WINGS", after = "The air is still, and it lets it be", log = "Snowquill gave the wind pin back.",
 		first = { money = 4.2, xp = 1, shards = 14 }, again = { money = 1, xp = 0.25, shards = 3 },
+	},
+	-- (three parts with something for the hands in each: server/HunterLive/SkyLast)
+	loadbearer = {
+		isle = "I60", kind = "loadbearer", rank = 6, name = "The Loadbearer", title = "The Last Order", scale = 1, told = 11, -- (it gets up only for somebody who has done so many quests)
+		near = 66, stands = 0, from = { 34, 112 }, room = 84, notches = 0,
+		film = "order", filmTime = 13.2, endFilm = "breath", endTime = 12.4, scene = 5.2, turn = 2.8, calm = 240, soon = 12, alone = 14,
+		parts = { 0.66, 0.33, 0.03 }, dent = 0.08, held = 4, keep = 900, -- (its Health stops there till the part is done; what a pin takes off it; how long a try is remembered)
+		pins = { { -30, 0 }, { 30, 0 } }, fit = 1.1,
+		pads = { { 0, -135 }, { 135, 0 }, { 0, 135 }, { -135, 0 } }, padR = 9, press = 2.2,
+		beat = 15, open = 6.5, quiet = "sk_quiet", quietT = 2.2, -- (seconds between two quiet beats; how long its chest is open after one)
+		moves = {
+			{ "sk_test", "sk_plumb", "sk_roofs", "sk_flood" },
+			{ "sk_eastsail", "sk_shutters", "sk_spoke", "sk_landing", "sk_blocks", "sk_test" },
+			{ "sk_quiet", "sk_eye", "sk_updraft", "sk_crown", "sk_carry", "sk_landing" },
+		},
+		words = {
+			{ how = "Fit the two pins in the floor beside it", line = "It holds up every roof at once", spent = "It will not go down like this. Fit the pins!" },
+			{ how = "Stand on the four air pads until they blow", line = "All its sails go up", spent = "The air has to go somewhere. Open the pads!" },
+			{ how = "After its quiet beat its chest is open: strike then", line = "Its chest opens. It is only a pump", spent = "Now wait for the quiet beat, and strike the latch!" },
+			pins = { "The dry pin", "The wind pin" }, fits = "The pin sits!", blows = "The pad blows!", open = "Its chest is open. Strike the latch!",
+		},
+		rises = "It lifts its head", unit = "", how = "", stuck = "", empty = "It has heard you. It sits down.",
+		down = "THE LOADBEARER RESTS", after = "Every roof is dry. It can stop now", log = "Told the Loadbearer that it can stop.",
+		first = { money = 5.4, xp = 1.2, shards = 20 }, again = { money = 1.2, xp = 0.3, shards = 4 },
 	},
 }
 

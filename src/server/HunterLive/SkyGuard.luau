@@ -9,6 +9,8 @@
 	Snowquill, on Quill Pass: a skater of ice with four wings. Firs stand round the middle; when it comes flying and one stands
 	between you and it, its needle sticks in the wood. Each fir holds once.
 
+	The Loadbearer, at the very top: three parts with a task each, HunterLive/SkyLast.
+
 		Guard.install(X) -> G
 		G.wake(id, player?) -> error?      it comes now (the mod menu, tests)
 		G.won(player, id, since) -> bool   did they beat it since then?
@@ -153,21 +155,10 @@ function Guard.install(X: any): any
 			tellPosts()
 		end
 
-		function Z.wake(p: any?): string?
-			if Z.state ~= "still" then
-				return D.name .. " is here already."
-			end
-			X.ground.need(I.x, I.z, os.clock())
-			local who = there()
-			if p and #who == 0 then
-				table.insert(who, p)
-			end
-			local root = who[1] and X.here[who[1]]
-			local d = if root then V(mid.X - root.Position.X, 0, mid.Z - root.Position.Z) else V(1, 0, 0)
-			-- (it gets up on the other side of the well)
-			local at = onIsle(mid + (if d.Magnitude > 4 then d.Unit else V(1, 0, 0)) * D.stands, 26)
+		-- its body, on its feet at a place
+		function Z.make(at: Vector3): any
 			local ev: any = { id = "sky_" .. id, rank = D.rank, monsters = {}, scores = {} }
-			local m = Kit.boss(L, { trackMonster = function() end, ownIncident = E.ownIncident }, ev, D.kind, at + V(0, 5, 0), {
+			return Kit.boss(L, { trackMonster = function() end, ownIncident = E.ownIncident }, ev, D.kind, at + V(0, 5, 0), {
 				rank = D.rank, scale = D.scale or 1, hp = 1, dmg = 1, name = D.name, title = D.title,
 				take = function(_, life: any): number
 					if Z.state ~= "fight" then
@@ -182,6 +173,29 @@ function Guard.install(X: any): any
 					return 1
 				end,
 			})
+		end
+
+		function Z.wake(p: any?): string?
+			if Z.state ~= "still" then
+				return D.name .. " is here already."
+			end
+			X.ground.need(I.x, I.z, os.clock())
+			local who = there()
+			if p and #who == 0 then
+				table.insert(who, p)
+			end
+			local root = who[1] and X.here[who[1]]
+			local d = if root then V(mid.X - root.Position.X, 0, mid.Z - root.Position.Z) else V(1, 0, 0)
+			-- (it gets up on the other side of the well)
+			local at = onIsle(mid + (if d.Magnitude > 4 then d.Unit else V(1, 0, 0)) * D.stands, 26)
+			local m = Z.asleep or Z.make(at)
+			if Z.asleep then
+				-- (it has sat there the whole time: it gets up where it is)
+				Z.asleep, at = nil, mid
+				pcall(function()
+					m.model:SetAttribute("Boss", true)
+				end)
+			end
 			if not m then
 				return "It didn't come. Try again."
 			end
@@ -199,6 +213,9 @@ function Guard.install(X: any): any
 			F.set(m, at)
 			Kit.fit(L, m, { rank = D.rank, near = who })
 			Z.m, Z.by, Z.notch, Z.done, Z.fight, Z.used = m, {}, 0, nil, (Z.fight or 0) + 1, {}
+			if Z.more then
+				Z.more.begin(m)
+			end
 			-- (the first time in a life its own film, after that the short one)
 			local first = false
 			for _, q in who do
@@ -239,6 +256,9 @@ function Guard.install(X: any): any
 			Z.state, Z.m = "still", nil
 			Z.fight += 1
 			Z.ready = os.clock() + (if won then D.calm else D.soon)
+			if Z.more then
+				Z.more.over(won)
+			end
 			F.tell({ gone = id, won = won, at = Kit.v3t(V(at.X, mid.Y, at.Z)) })
 			if not won then
 				if m then
@@ -270,11 +290,14 @@ function Guard.install(X: any): any
 
 		function Z.step(now: number)
 			if Z.state == "still" then
+				if Z.more then
+					Z.more.sleep(now)
+				end
 				if now < Z.ready then
 					return
 				end
 				for _, p in there() do
-					if flat(X.here[p].Position, mid) < D.near and X.rank(p) >= D.rank then
+					if flat(X.here[p].Position, mid) < D.near and X.rank(p) >= D.rank and (not Z.more or Z.more.wants(p)) then
 						Z.wake(p)
 						return
 					end
@@ -286,7 +309,7 @@ function Guard.install(X: any): any
 				over(Z.state == "fight" and Z.m ~= nil and Z.m.hum.Health <= 0)
 				return
 			end
-			if #there() > 0 then
+			if #there() > 0 or Z.state == "rest" then
 				Z.seen = now
 			elseif now - Z.seen > D.alone then
 				over(false)
@@ -297,13 +320,22 @@ function Guard.install(X: any): any
 					Z.state = "fight"
 					F.tell({ fight = id })
 					tellPosts()
+					if Z.more then
+						Z.more.start()
+					end
 				end
+				return
+			end
+			if Z.more and Z.more.step(now, m, root) then
 				return
 			end
 			local x, y, z = Land.of(root.Position)
 			if y < I.y - 14 or Land.within(I, x - I.x, z - I.z) < 2 then
 				F.set(m, onIsle(root.Position, 22))
 			end
+		end
+		if D.parts then
+			Z.more = (require(script.Parent:WaitForChild("SkyLast")) :: any).install(X, Z, F)
 		end
 		return Z
 	end
@@ -338,15 +370,25 @@ function Guard.install(X: any): any
 					out.at = nil
 					out.progress = { have = Z.notch, need = Z.def.notches, label = Z.def.unit }
 				end
+				if Z.more and Z.state ~= "come" then
+					out.at = nil
+					Z.more.view(out)
+				end
 				return true
 			end
 		end
 		return false
 	end
 	function G.menu(p: any, to: any): (boolean, string?, string?)
-		local Z = G.of[to]
+		-- ("loadbearer3": its third part at once)
+		local id, part = string.match(tostring(to), "^(%a+)(%d?)$")
+		local Z = G.of[id or to]
 		if not Z then
 			return false
+		end
+		part = tonumber(part)
+		if part and Z.more and Z.state == "still" then
+			Z.more.from(part)
 		end
 		X.put(p, Z.isle.id, Z.def.from[1], Z.def.from[2], Z.mid)
 		Z.ready = 0

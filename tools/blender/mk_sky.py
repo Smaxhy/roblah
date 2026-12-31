@@ -39,6 +39,7 @@ KINDS = {
     "oathcoil": ("monsters/oathcoil", 2.1, "serpent", 0, True, "kind", 0.9),
     "sunvice": ("monsters/sunvice", 2.2, "float", 1.4, False, "kind", 0.85),
     "snowquill": ("guardians/snowquill", 3.6, "float", 1.0, False, "mid", 0.9),
+    "loadbearer": ("boss/loadbearer", 8.0, "biped", 0, False, "boss", 0.7),
     # (a beast's design is as big as it is ridden: Hunter/Rides.SEAT)
     "mount_longwake": ("mounts/longwake", 1.0, "quad", 0, True, "kind", 0.7),
 }

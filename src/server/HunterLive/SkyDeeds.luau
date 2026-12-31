@@ -130,6 +130,13 @@ function Deeds.install(X: any): any
 			end
 			return D.cartAt(s, a), if a.state == "cover" then "Shut the cover" else s.name, s.isle
 		elseif s.go == "guard" then
+			local Z = X.guard and X.guard.of[s.kind]
+			if Z and Z.more then
+				local at, name = Z.more.point(p)
+				if at then
+					return at, name, s.isle
+				end
+			end
 			local q = s.at and s.at[1] or { 0, 0 }
 			return place(s.isle, q[1], q[2]), s.name, s.isle
 		elseif D.more[s.go] then
