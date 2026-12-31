@@ -720,6 +720,27 @@ local function body()
 			local second = foes[1].g.Enabled == true and foes[2].g.Enabled == false
 			World.mark(nil)
 			check(first and second and foes[2].g.Enabled == true, "a target's name is on its plate, not over it too, and back when you look away")
+			-- (two Throwers one behind the other: one word over the other)
+			local list = {}
+			for i = 1, 2 do
+				local g = foes[i].g
+				g.Size, g.StudsOffsetWorldSpace = R.UDim2.fromOffset(140, 18), V3(0, 4, 0)
+				local t = h.wrap(R.Instance.new("TextLabel"))
+				t.Text, t.Parent = "Thrower", g
+				list[i] = g
+			end
+			local function apart(x2: number): string
+				World.apart(list, function(at: any)
+					return if at.X < 7 then V3(400, 200, 40) else V3(x2, 206, 20), true
+				end)
+				return tostring(list[1].Enabled) .. " " .. tostring(list[2].Enabled)
+			end
+			local over, by = apart(430), apart(520)
+			check(over == "false true" and by == "true true", "two names in one line: the nearer one's is read, both again side by side", over .. ", " .. by)
+			World.mark(foes[2].m, false)
+			local plate = apart(430)
+			World.mark(nil)
+			check(plate == "true false", "one whose name is on your plate doesn't hide another's", plate)
 		end
 		World.clear()
 		for _ = 1, 4 do

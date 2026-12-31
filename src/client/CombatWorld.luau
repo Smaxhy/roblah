@@ -566,6 +566,44 @@ function CombatWorld.named(model: any)
 	end
 	CombatWorld.unnamed = model
 end
+-- two of them one behind the other were one word written over another: the nearer one keeps its name, the other's comes
+-- back as soon as they stand apart
+-- (see: a place in the world -> where it is on the screen, and is it on it)
+function CombatWorld.apart(names: { any }, see: ((Vector3) -> (Vector3, boolean))?)
+	local cam = workspace.CurrentCamera
+	if not cam then
+		return
+	end
+	local look = see or function(at: Vector3)
+		return cam:WorldToViewportPoint(at)
+	end
+	local own = CombatWorld.unnamed and rootOf(CombatWorld.unnamed)
+	local shown = {}
+	for _, g in names do
+		local on = g.Parent
+		if on and on:IsA("BasePart") and on ~= own then
+			local words = g:FindFirstChildOfClass("TextLabel")
+			local at, seen = look(on.CFrame.Position + g.StudsOffsetWorldSpace)
+			local high = g.Size.Y.Offset
+			table.insert(shown, { g = g, x = at.X, y = at.Y, z = if seen then at.Z else math.huge, high = high, half = math.min(g.Size.X.Offset, #(if words then words.Text else "") * high * 0.56) / 2 })
+		end
+	end
+	table.sort(shown, function(p: any, q: any)
+		return p.z < q.z
+	end)
+	for i, p in shown do
+		local free = true
+		for k = 1, i - 1 do
+			local q = shown[k]
+			free = free and not (q.free and p.z < math.huge and math.abs(p.x - q.x) < p.half + q.half and math.abs(p.y - q.y) < (p.high + q.high) / 2)
+		end
+		p.free = free
+		if p.g.Enabled ~= free then
+			p.g.Enabled = free
+		end
+	end
+end
+local apartIn = 0
 function CombatWorld.mark(model: any, locked: boolean?)
 	CombatWorld.named(model)
 	if marker and (marker.model ~= model or marker.locked ~= (locked == true)) then
@@ -633,6 +671,14 @@ end
 
 -- ── every frame ───────────────────────────────────────────────────────────────
 function CombatWorld.step(dt: number)
+	apartIn -= dt
+	if apartIn <= 0 then
+		apartIn = 0.12
+		local names = game:GetService("CollectionService"):GetTagged("OverName")
+		if #names > 1 then
+			CombatWorld.apart(names)
+		end
+	end
 	for id, t in telegraphs do
 		if t.done then
 			t.done += dt
