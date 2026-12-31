@@ -40,7 +40,7 @@ const jump = () => {
       for (const i of got) { if (i.kind === 'hygiene') continue; const key = [i.kind, i.path, i.other ? i.other.path : ''].join('|').replace(/#?\d+/g, 'n'), had = lint.get(key); if (had) { had.n++; had.last = at(id); } else lint.set(key, { n: 1, first: at(id), last: at(id), i }); }
       k++; continue;
     }
-    if (core && head.touch) await p.evaluate(jump);
+    if (core && head.touch) await (d.bodiless ? p.evaluate(() => { const t = document.querySelector('.core-touch'); if (t) t.remove(); }) : p.evaluate(jump));
     await p.screenshot({ path: path.join(out, String(id).padStart(4, '0') + '.png'), omitBackground: true, clip: { x: 0, y: 0, width: w, height: h } });
     if (++k % 48 === 0) console.log(`${k} of ${ids.length} screens, ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   }
