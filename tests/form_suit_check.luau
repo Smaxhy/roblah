@@ -312,6 +312,40 @@ do
 	Suit.off(real, true)
 	real:Destroy()
 end
+-- under the six wings (client/ArchFx) it leaves its own wings, tails and wheel off, whichever crown it is
+do
+	local wrong, less, most = {}, 0, 0
+	for i, x in ALL do
+		if x.reign then
+			local function count(plain: boolean): (number, number)
+				local model = body(x, i % 9) -- (near enough to be looked at)
+				local s = Suit.on(model, "form_" .. x.who, { rank = 3, plain = plain })
+				env.run(0.6, 30)
+				Suit.step(1 / 60)
+				local all, own = 0, 0
+				for _, w in s.model:GetDescendants() do
+					if w:IsA("Weld") and w.Part0 and w.Part0.Parent == s.model then
+						all += 1
+						if string.find(w.Part0.Name, "^Wing") or string.find(w.Part0.Name, "^Tail") or w.Part0.Name == "Halo" then
+							own += 1
+						end
+					end
+				end
+				Suit.off(model, true)
+				model:Destroy()
+				return all, own
+			end
+			local a, n = count(false)
+			local b, m = count(true)
+			if m > 0 or b == 0 or a - n > b then
+				table.insert(wrong, string.format("%s %d of %d, plain %d of %d", x.who, n, a, m, b))
+			end
+			less += if n > 0 then 1 else 0
+			most = math.max(most, n)
+		end
+	end
+	check(#wrong == 0 and less > 0, string.format("plain: %d crowns leave up to %d pieces of wings, tails and wheel off, and keep the rest", less, most), table.concat(wrong, "; "))
+end
 -- 6
 do
 	local without = {}
