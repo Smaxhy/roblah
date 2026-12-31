@@ -151,14 +151,25 @@ function LavaSkin.fall(w: number, h: number, seed: number): any
 	local out = { hot = new(), warm = new(), crust = new() }
 	local n = math.max(5, floor(w / 4.5))
 	local rows = math.max(4, floor(h / 6))
+	-- (a whole curtain of thick strands with a skin that cracks as it goes down; on it rags of dark crust, and thin bright
+	-- streams that cool on their way. It was a row of flat red ribbons with the wall between them)
+	local strands = {}
 	for q = 0, n - 1 do
+		table.insert(strands, { q, "warm" })
+		if (q + seed) % 3 == 1 then
+			table.insert(strands, { q, "hot" })
+		elseif (q + seed) % 3 == 0 or hash(q, seed, 40) < 0.2 then
+			table.insert(strands, { q, "crust" })
+		end
+	end
+	for _, one in strands do
+		local q, kind = one[1], one[2]
 		local u = (q + 0.5) / n
-		local kind = if (q + seed) % 3 == 1 then "hot" elseif hash(q, seed, 40) < 0.2 then "crust" else "warm"
 		local edge = math.abs(u - 0.5) * 2
 		local b = out[kind]
-		local wide = w / n * (if kind == "hot" then 0.5 else 1.12) * (1 - edge * 0.2)
+		local wide = w / n * (if kind == "hot" then 0.26 elseif kind == "crust" then 0.72 else 1.6) * (1 - edge * 0.2)
 		local deep = (1 - edge * edge) * 2.6 + hash(q, seed, 41) * 1.6 + (if kind == "hot" then 1.5 elseif kind == "crust" then 0.9 else 0)
-		local bottom = -h / 2 - 1 + (if edge > 0.7 then hash(q, seed, 42) * h * 0.2 else 0)
+		local bottom = -h / 2 - 2.5 + (if edge > 0.7 then hash(q, seed, 42) * h * 0.2 else 0)
 		local top = h / 2 + 0.8 - edge * 1.4
 		local prev: any = nil
 		for r = 0, rows do
@@ -166,9 +177,15 @@ function LavaSkin.fall(w: number, h: number, seed: number): any
 			local y = top + (bottom - top) * v
 			local sway = sin(v * 5 + q * 1.9 + seed) * 0.8
 			local bulge = deep + sin(v * 9 + q * 2.3) * 0.5 + v * v * 2.4 - (if r == 0 then 3.4 else 0)
-			local wd = wide * (0.8 + 0.3 * hash(q, r, 43)) * (if r == rows and kind == "hot" then 0.3 else 1)
+			-- (no strand is cut off straight: each runs out in a point, and the crust is torn)
+			local wd = wide * (0.8 + 0.3 * hash(q, r, 43)) * (if r == rows and (edge > 0.7 or kind ~= "warm") then 0.16 else 1)
+			if kind == "crust" then
+				wd *= math.max(0.06, sin(v * 11 + q * 2.1 + seed))
+			elseif kind == "hot" then
+				wd *= 0.45 + 0.75 * math.abs(sin(v * 6 + q))
+			end
 			local x = (u - 0.5) * w + sway
-			local tone = if kind == "crust" then ROCK:Lerp(EDGE, hash(q, r, 44) * 0.5) elseif kind == "hot" then LavaSkin.HOT else LavaSkin.WARM
+			local tone = if kind == "crust" then ROCK:Lerp(EDGE, hash(q, r, 44) * 0.5) elseif kind == "hot" then LavaSkin.HOT:Lerp(LavaSkin.WARM, v * 0.8) else LavaSkin.HOT:Lerp(LavaSkin.WARM, math.min(1, 0.25 + v * 1.4))
 			local a, m, c = add(b, V(x - wd / 2, y, bulge - 0.9), tone), add(b, V(x, y, bulge + 0.4), tone), add(b, V(x + wd / 2, y, bulge - 0.9), tone)
 			if prev then
 				tri(b, prev[1], a, m)

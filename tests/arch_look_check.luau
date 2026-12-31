@@ -324,6 +324,24 @@ for _, meshes in if process.args[2] == "meshes" then { true } elseif process.arg
 	A.KEEP = 2
 	wait(env, 7)
 	check(A.of(me) == nil and w.kit.folder.Parent == nil, "and later its pieces go too", word(env.warnings))
+	-- (their Hunter goes through a Gate while the wings are still being made: a new body, and these are put away)
+	-- (one piece of work a frame, so that it can be caught half made: this harness never waits for a Heartbeat)
+	A.KEEP, A.BUDGET = 120, -1
+	local beat = (require("./loader").globals.game :: any):GetService("RunService").Heartbeat
+	local wait1, half, n, early = beat.Wait, nil :: any, 0, false
+	beat.Wait = function(...)
+		n += 1
+		half = half or A.of(me)
+		if n == 60 and half then
+			early = half.kit ~= nil and not half.ready
+			A.forget(me)
+		end
+		return wait1(...)
+	end
+	A.ready(me)
+	wait(env, 3)
+	beat.Wait, A.BUDGET = wait1, nil
+	check(early and A.of(me) == nil and half.kit.folder.Parent == nil and half.kit.dead == true and n < 75, "gone while they were still being made: nothing is left behind", tostring(early) .. " " .. n .. " " .. word(env.warnings))
 	-- 6
 	if meshes then
 		A.KEEP = 120

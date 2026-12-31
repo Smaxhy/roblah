@@ -1837,10 +1837,15 @@ to go to on any quiet day. Its data: `Games/BitLeveling/KettlehornArc` (tasks, b
   (`HighSlabs`) and rise under your feet as he holds his breath (`W.raised`). Before, they stood 5.6 studs up all the time, a wall between you and him. (2) While the lake is up he
   leans over you with one fist on a high stone (`bellows.lean`, `kv_lean`; `Arms` on his model: `FoeBody.arm`, so blows, moves and steering count there): "Hit his fist". (3) Each part
   of a breath can cost him so much (`bellows.most`), and once it has, THAT PART ENDS (`flinch`): his ribs snap shut, his fist slips and he falls forward with his ribs open. There is no
-  time left in which you hit for a big number and nothing leaves his bar. (4) A blow's number stands where he is struck (`FoeBody.number`), not over his middle, 30 studs up. (5) Whoever
+  time left in which you hit for a big number and nothing leaves his bar; while he reels a last bit still gets through (`reels`). (4) A blow's number stands where he is struck (`FoeBody.number`), not over his middle, 30 studs up. (5) Whoever
   is alone has two valves to shut, not three. (6) Each part begins with his roar (`Roar`: `LavaMoments.roar`, ten fountains out of the lake), every blow of his runs through the stones as a
   wave (`Wave` "x z when how high", `LavaWorld.jump`; the stones are where they are drawn, so you go up with them), both fists together every third breath (`kv_weight`), and his ribs
-  give light. (7) The camera stands farther back from a model with the attribute `Giant`. How it plays from the mod menu: `tools/ingame/scenes/bellows_own.luau` (PRESET, CLASS, TOUR=1).
+  give light. (7) The camera stands farther back from a model with the attribute `Giant`, within 160 studs also when he isn't locked on (`HunterLive`, `PlayerCamera.start`'s `boss`). (8) His
+  films on everybody's own screen: a film waits behind black for its place (`FilmPlace`), so each screen says when one begins and ends there (`LavaKettle.say`, `kettle:on` / `kettle:off`
+  over `hwArcSeen`), and he waits for the last of them, 18 seconds at most (`IslandBellows`: `watching`); once all are through, or skipped it, he begins at once. (9) Part four: their
+  stones stand before the film does, and whoever is below them once it is over is put back (they fell 47 studs past stones that were still rising). (10) His warnings are orange and red:
+  a blow of rock, ash, bone or steam warns in its second color (`CarnivalFx.warns`), and a warm mark goes to the yellow of a flame as it comes, never to white (`FloorMarks`). (11) What he leaves
+  waits until the film and the name across the picture are gone (`Notices.scene`, for everything you open or win). How it plays from the mod menu: `tools/ingame/scenes/bellows_own.luau` (PRESET, CLASS, TOUR=1).
   How strong: `Scaling.BELLOWS` on a quiet day, `Scaling.ISLAND` and the boss row's `times` in the arc. `tests/bellows_check [show] [only=name] [seeds=n]` plays the whole fight
   with bots of every rank on the live server; what came of it is in `docs/BALANCE.md`. Whoever he puts out while a friend still stands is let back in once (`bellows.back`);
   whoever sinks in the lake up at the rim is thrown onto a stone, for 18% of their Health (`bellows.sunk`). A stone between you and the camera is seen through
