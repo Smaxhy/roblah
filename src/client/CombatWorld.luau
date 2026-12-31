@@ -514,7 +514,16 @@ function CombatWorld.damage(d: any)
 		if d.crit then { stroke = Color3.fromRGB(110, 36, 0), up = 3.4, fall = 1.8, tilt = 10, spread = 0.4 } else { up = 2.7, fall = 1.7, spread = 0.6, tilt = 5, stroke = if elColor then (elColor :: Color3):Lerp(Color3.new(0, 0, 0), 0.78) else nil })
 end
 
+-- (the same word again over the same one while the first still hangs there is a smear of two: STAGGERED under
+-- STAGGERED. One is enough)
+CombatWorld.AGAIN, CombatWorld.BESIDE = 1, 12
+CombatWorld.worded = {} :: { [string]: { t: number, at: Vector3 } }
 function CombatWorld.word(at: any, text: string, color: Color3?)
+	local now, last = os.clock(), CombatWorld.worded[text]
+	if last and now - last.t < CombatWorld.AGAIN and (last.at - v3(at)).Magnitude < CombatWorld.BESIDE then
+		return
+	end
+	CombatWorld.worded[text] = { t = now, at = v3(at) }
 	floater(v3(at) + Vector3.new(0, 1.5, 0), text, color or WHITE, 23, 1, 1.9, { arc = false, middle = true })
 end
 -- what your own Hunter just did (a dodge, a block): small, at their shoulder, gone in under a second. Over their

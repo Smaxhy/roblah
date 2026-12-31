@@ -3257,7 +3257,7 @@ function HunterLive.start(opts: any?)
 			-- (the word only for what is hard to stagger: on every small monster it was noise)
 			local who = CombatFx.nearestModel(v3(d.at))
 			if who and (who:GetAttribute("Elite") or who:GetAttribute("Boss") or who:GetAttribute("Mid")) then
-				CombatWorld.word(v3(d.at) + Vector3.new(0, 4, 0), "STAGGERED", K.gold)
+				CombatWorld.word(v3(d.at) + Vector3.new(0, 5.6, 0), "STAGGERED", K.gold) -- (over the numbers)
 			end
 			CombatFx.safe("stagger", v3(d.at), who, 1) -- (vfx) stars over its head
 		end

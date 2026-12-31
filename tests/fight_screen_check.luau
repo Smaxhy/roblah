@@ -733,6 +733,24 @@ local function body()
 		end
 		check(dodged == 1, "one roll through four arrows says DODGED once", dodged)
 		World.clear()
+		-- (a big one staggered twice in a row had STAGGERED under STAGGERED; another one, further off, has its own)
+		local function words(): number
+			local n = 0
+			for _, a_ in root:GetChildren() do
+				local g = a_:FindFirstChildOfClass("BillboardGui")
+				n += if g and g.Enabled then 1 else 0
+			end
+			return n
+		end
+		World.word(V3(0, 3, 0), "STAGGERED")
+		World.step(1 / 30)
+		World.word(V3(1, 3, 1), "STAGGERED")
+		World.step(1 / 30)
+		local one = words()
+		World.word(V3(30, 3, 0), "STAGGERED")
+		World.step(1 / 30)
+		check(one == 1 and words() == 2, "a word is not said twice over the same foe while it hangs there", one .. ", " .. words())
+		World.clear()
 
 		local sg = h.wrap(R.Instance.new("ScreenGui"))
 		sg.Name = "WaitsTest"
