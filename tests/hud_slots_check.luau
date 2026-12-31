@@ -321,6 +321,32 @@ local function body()
 		LiveEvents.frame()
 		local line = h.gui.LiveEvents.Panel:FindFirstChild("Line")
 		check(line and line.Title.Text == "SALTWIND", "a long name with a clock beside it: the place, not half a word", line and line.Title.Text)
+		-- (in the Shattered Sky what to do was said twice on one card, and on a phone not at all)
+		LiveEvents.reset()
+		LiveEvents.init({ gui = h.gui, world = world, character = function()
+			return ch
+		end, me = 1, screen = h.roblox.Vector2.new(1366, 768) })
+		local STEP = "Bring it back before it gets warm"
+		LiveEvents.on({ liveEvents = { { id = 7, kind = "shattered", title = "The heat ladder", sub = STEP, objective = STEP, line = "To Tovan", at = { 40, 0, -120 }, mine = {} } } })
+		LiveEvents.frame()
+		if LiveEvents.visible() == 0 then
+			LiveEvents.toggle()
+			LiveEvents.frame()
+		end
+		local said = 0
+		for _, d in (h.gui.LiveEvents :: any):GetDescendants() do
+			if d:IsA("TextLabel") and d.Text == STEP then
+				local up, seen = d, true
+				while up and up ~= h.gui do
+					if up:IsA("GuiObject") and not up.Visible then
+						seen = false
+					end
+					up = up.Parent
+				end
+				said += if seen then 1 else 0
+			end
+		end
+		check(said == 1, "a quest's card says what to do, once", said)
 		LiveEvents.reset()
 	end
 

@@ -369,6 +369,7 @@ local function paint(c: any, v: any)
 		how.Text = tostring(v.how or now or LiveEvents.JOIN[v.kind] or "Go there and help. Turning up is joining.")
 		how.Visible = not c.part
 		c.objective.Visible = c.part or how.Text ~= c.objective.Text -- (never the same line twice)
+		c.sub.Visible = c.sub.Visible and c.sub.Text ~= c.objective.Text
 	end
 end
 
