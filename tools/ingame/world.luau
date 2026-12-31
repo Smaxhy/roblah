@@ -503,6 +503,7 @@ local function readPart(k: number, real: any)
 	r.anchored = read(real, "Anchored", false)
 	r.collide = read(real, "CanCollide", true)
 	r.query = read(real, "CanQuery", true)
+	r.wedge = r.cls == "WedgePart"
 	World.fresh[k] = r
 	local mover = rootOf[k] ~= nil and not r.anchored
 	if mover ~= r.mover then
@@ -854,6 +855,25 @@ local function boxHit(r: any, ox: number, oy: number, oz: number, dx: number, dy
 			end
 		end
 	end
+	-- (a wedge is the half of its box under the slope from its low front edge to its high back one: axis 4)
+	if r.wedge then
+		local o = (px * c[5] + py * c[8] + pz * c[11]) * r.sz - (px * c[6] + py * c[9] + pz * c[12]) * r.sy
+		local d = (dx * c[5] + dy * c[8] + dz * c[11]) * r.sz - (dx * c[6] + dy * c[9] + dz * c[12]) * r.sy
+		if math.abs(d) < 1e-9 then
+			if o > 0 then
+				return nil, 0, 0
+			end
+		elseif d < 0 then
+			if -o / d > lo then
+				lo, axis, sign = -o / d, 4, 1
+			end
+		else
+			hi = math.min(hi, -o / d)
+		end
+		if lo > hi then
+			return nil, 0, 0
+		end
+	end
 	if axis == 0 then
 		return nil, 0, 0 -- (it starts inside: Roblox doesn't say so either)
 	end
@@ -948,6 +968,10 @@ function World.cast(o: any, d: any, params: any, placeOnly: boolean?): (any, num
 	for _, hit in hits do
 		if allowed(hit.r, params) then
 			local c = hit.r.cf
+			if hit.axis == 4 then
+				local w = hit.r
+				return w, hit.t, (V3.new(c[5], c[8], c[11]) * w.sz - V3.new(c[6], c[9], c[12]) * w.sy).Unit
+			end
 			local i = hit.axis - 1
 			return hit.r, hit.t, V3.new(c[4 + i], c[7 + i], c[10 + i]) * hit.sign
 		end
