@@ -1931,9 +1931,15 @@ local STATES = {
 			h.wait(0.4)
 		end,
 		run = function(h)
+			if not h.has("SkipTo12") then -- (asked for on its own)
+				h.clearPending()
+				h.admin({ op = "event", id = "lf_bully" })
+				h.wait(0.8)
+			end
 			h.press("SkipTo12")
 			h.wait(0.6)
 			h.quiet()
+			h.assert(h.findText("You go straight to Rank Day.") ~= nil, "SKIP TO 12 asks nothing")
 		end,
 	},
 	{
@@ -3141,7 +3147,7 @@ local STATES = {
 		after = States.crowdOff,
 		run = function(h)
 			local q = h.require(h.sharedRoot.Hunter.SkyRules).QUESTS[3]
-			States.crowd(h, { { id = 99003, kind = "shattered", title = q.name, sub = q.steps[2].line, objective = q.steps[2].line, line = q.steps[2].name, at = { 40, 0, -120 }, left = 47, mine = {} } })
+			States.crowd(h, { { id = 99003, kind = "shattered", title = q.name, sub = q.steps[2].line, objective = q.steps[2].line, line = "To " .. q.steps[2].name, at = { 40, 0, -120 }, left = 47, mine = {} } })
 		end,
 	},
 	{
@@ -4627,10 +4633,10 @@ local STATES = {
 			clearCards(h)
 			local entries = {}
 			for i, e in {
-				{ "Maximiliane Hohenfels-Oberkirch", "A Monarch's last heir, aged 118", 9999999999999, "999.9 quadrillion" },
-				{ "Seo-yun Cheon", "S-rank Hunter, aged 96", 48200000, "48.2 million" },
-				{ "Tester", "Fighter, aged 41", 1250000, "1.25 million", true },
-				{ "Bo", "Baker, aged 87", 940, "940" },
+				{ "Maximiliane Hohenfels-Oberkirch", "A Monarch's last heir, aged 118", 9999999999999, nil },
+				{ "Seo-yun Cheon", "S-rank Hunter, aged 96", 48200000, nil },
+				{ "Tester", "Fighter, aged 41", 1250000, nil, true },
+				{ "Bo", "Baker, aged 87", 940, nil },
 			} do
 				entries[i] = { rank = i, name = e[1], life = e[2], title = if i == 1 then "The One Who Stayed" else nil, value = e[3], display = e[4], you = e[5], patron = i == 2 }
 			end

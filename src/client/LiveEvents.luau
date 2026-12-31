@@ -313,6 +313,9 @@ local function paint(c: any, v: any)
 	end
 	local b = v.boss
 	c.bossBox.Visible = type(b) == "table"
+	-- (a phone's card is over the fight's buttons soon: the bar says how much is left)
+	c.bossHp.Visible = not st.compact
+	c.bossBox.Size = UDim2.new(1, 0, 0, if st.compact then 24 else 34)
 	if type(b) == "table" then
 		local hp, max = tonumber(b.hp) or 0, math.max(1, tonumber(b.maxHp) or 1)
 		c.bossName.Text = string.upper(tostring(b.name or "")) .. (if (tonumber(b.phases) or 1) > 1 then string.format("  ·  PHASE %d/%d", tonumber(b.phase) or 1, tonumber(b.phases) or 1) else "") .. (if b.rising then "  ·  RISING" else "")
