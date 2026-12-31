@@ -12,8 +12,8 @@ local RankNews = {}
 
 -- one line a rank: what is new to DO
 RankNews.OPENS = {
-	-- (HunterLive/Dungeon: elites from D up)
-	[2] = { "Elites hide in the halls, with better loot" },
+	-- (HunterLive/Dungeon: elites from D up; Hunter/SkyLand: the second region is a D-rank one)
+	[2] = { "Elites hide in the halls, with better loot", "Clinker Rise, in the Shattered Sky, has work for you" },
 	-- (DungeonBuilder.MID_C; DungeonGoals: the thing that follows)
 	[3] = { "Some Gates have a guardian halfway", "Something may follow you in the halls" },
 	-- (Hunter/Ladder: class upgrades from B; DungeonBuilder: a guardian in every B-rank Gate)

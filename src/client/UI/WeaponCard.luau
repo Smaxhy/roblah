@@ -88,7 +88,7 @@ function WeaponCard.enchantsOf(gearId: string?): { any }
 end
 
 function WeaponCard.stars(n: number?, shiny: boolean?): string
-	return string.format('<font color="#ffc85a">%s</font>%s', string.rep("★", math.clamp(n or 1, 1, 5)), if shiny then ' <font color="#ffc85a"><b>SHINY</b></font>' else "")
+	return string.format('<font color="' .. Kit.tone.money .. '">%s</font>%s', string.rep("★", math.clamp(n or 1, 1, 5)), if shiny then ' <font color="' .. Kit.tone.money .. '"><b>SHINY</b></font>' else "")
 end
 
 -- ── buffs: a weapon's own signature effect, as one short line ──
@@ -189,7 +189,7 @@ function WeaponCard.buffLine(parent: Instance, buff: any?, opts: any?): Frame?
 		AutomaticSize = Enum.AutomaticSize.Y,
 		RichText = true,
 		TextWrapped = true,
-		Text = string.format('%s<font color="#ffc85a"><b>%s</b></font>%s', lead, esc(buff.name), if text ~= "" then ": " .. text else ""),
+		Text = string.format('%s<font color="' .. Kit.tone.money .. '"><b>%s</b></font>%s', lead, esc(buff.name), if text ~= "" then ": " .. text else ""),
 		TextColor3 = opts.color or C.sub,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextYAlignment = Enum.TextYAlignment.Top,

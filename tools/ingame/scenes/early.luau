@@ -169,6 +169,23 @@ local function bot(o: any): (any, number, number) -> ()
 			log(K, "drinks")
 			K.press("X")
 		end
+		-- (on a ride: something slides down the deck. Two of three they jump, the third they learn it by)
+		K.leap = function(hall: any, body: any, now: number)
+			local g = hall.ride and hall.ride.log
+			local L = hall.layout
+			if not g or g.told then
+				return
+			end
+			local along = math.clamp((body.CFrame.Position.Z - (L.center.Z - L.size.Y / 2)) / L.size.Y, 0, 1)
+			if K.h.now() > g.from + along * 2.3 - 0.35 then
+				g.told = true
+				K.logs = (K.logs or 0) + 1
+				log(K, "a log: " .. (if K.logs % 3 == 1 then "stands there" else "jumps") .. " at " .. now)
+				if K.logs % 3 ~= 1 then
+					K.press("Space")
+				end
+			end
+		end
 		local foe = nil
 		for _, f in if room.state == "active" and not room.holdUntil then K.foes() else {} do
 			if not foe and f.far < 120 then
@@ -197,6 +214,32 @@ local function bot(o: any): (any, number, number) -> ()
 				end
 			end
 			K.red = red
+			K.leap(room, r, t)
+			-- (the hall made for R: up to the heap that sleeps there, and R, as the line says)
+			local nap = room.turn and room.turn.slot == "R" and room.turn.heap and not room.turn.up and room.turn.at
+			if nap and not K.napped then
+				if flat(nap - at).Magnitude > 9 then
+					K.act.move({ move = { to = nap, stop = 7 } })
+					K.act.look({ look = { at = nap, pitch = -18, pace = 3 } })
+				else
+					K.act.stop()
+					K.napAt = K.napAt or t
+					if t > K.napAt + 0.8 then
+						K.napped = true
+						log(K, "at the heap: presses R")
+						K.press("R")
+					end
+				end
+				K.last = at
+				return
+			end
+			-- (the hall made for T: as its red fills)
+			local blow = room.turn and room.turn.slot == "T" and room.turn.blow
+			if blow and not blow.met and K.h.now() > blow.at - 0.8 then
+				blow.met = true
+				log(K, "the big swing comes down: presses T")
+				K.press("T")
+			end
 			if foe.far > reach then
 				K.act.move({ move = { to = foe.at, stop = reach - 1.5 } })
 			else
@@ -214,6 +257,31 @@ local function bot(o: any): (any, number, number) -> ()
 			end
 		else
 			local to, stop = goal(K, D, inst, at)
+			-- (stones come down the ramp: over to the nearest lane that is not red)
+			local show = inst.show
+			local run = show and show.id == "ramp" and show.since and show.w and (at - show.ramp.foot):Dot(show.w.up)
+			if run and run > -2 and run < show.w.len - 3 then
+				local w = show.w
+				local side = (at - show.ramp.foot):Dot(w.right)
+				local shut = {}
+				for _, z in show.stones or {} do
+					local down = if K.h.now() < z.at then w.len else w.len - (K.h.now() - z.at) * 32
+					if down > run - 4 and down - run < 62 then
+						shut[z.lane] = true
+					end
+				end
+				local best, bd = side, 99
+				for k, x in w.x do
+					if not shut[k] and math.abs(x - side) < bd then
+						best, bd = x, math.abs(x - side)
+					end
+				end
+				if K.lane ~= best then
+					K.lane = best
+					log(K, string.format("on the ramp: over to the lane at %.0f", best))
+				end
+				to, stop = show.ramp.foot + w.up * math.min(w.len + 1, run + 9) + w.right * best, 1
+			end
 			-- (what the game itself points at: a stone one to try a new move on, the pup's mound, a ring to stand in)
 			local les = inst.lesson
 			local stone = les and les.stone and les.who[K.me] and les.stone
@@ -230,6 +298,13 @@ local function bot(o: any): (any, number, number) -> ()
 			if way and way.at then
 				to, stop = Vector3.new(way.at[1], way.at[2], way.at[3]), 3
 				log(K, "follows the mark: " .. tostring(way.word))
+			end
+			K.leap(room, r, t)
+			-- (the way forks: to the left half of the deck, two chests)
+			if room.ride and room.ride.phase == "fork" then
+				local L = room.layout
+				to, stop = Vector3.new(L.center.X - L.size.X * 0.25, at.Y, at.Z), 2
+				log(K, "stands on the left half")
 			end
 			local task = room.state == "active" and room.task
 			if task and not task.over and not way then
@@ -310,11 +385,11 @@ O.early_mage = {
 	timeline = {},
 	step = bot({ far = true }),
 }
--- the second and the third, once the first is behind them (counts: what the game goes by)
-for n = 2, 3 do
+-- the second to the fifth, once the first is behind them (counts: what the game goes by)
+for n = 2, 5 do
 	O["early_gate" .. n] = {
 		seconds = 170, fps = 4, seed = 10 + n, warm = 0.5,
-		hunter = { first = "Remy", class = if n == 2 then "assassin" else "ranger", preset = "start", age = 12, tips = true },
+		hunter = { first = "Remy", class = ({ "", "assassin", "ranger", "tanker", "fighter" })[n], preset = "start", age = 12, tips = true },
 		place = {
 			setup = function(K: any)
 				local HW = K.h.require(K.h.sharedRoot.Engine.HunterWorld)
@@ -325,11 +400,17 @@ for n = 2, 3 do
 				local st = prog.stateOf(K.session)
 				st.stats = st.stats or {}
 				st.stats.gates = n - 1
-				prog.grant(K.me, K.session, K.h.require(K.h.sharedRoot.Hunter.Progression).totalFor(n + 1), "kill")
-				for k = 1, n - 1 do
-					prog.openSlot(K.me, K.session, ({ "E", "R" })[k])
+				prog.grant(K.me, K.session, K.h.require(K.h.sharedRoot.Hunter.Progression).totalFor(if n > 3 then n * 2 else n + 1), "kill")
+				for k, slot in { "E", "R", "", "T" } do
+					if k < n and slot ~= "" then
+						prog.openSlot(K.me, K.session, slot)
+					end
 				end
 				HW.state(K.life).slotHall = ({ "E", "R" })[n - 1]
+				if n > 3 then
+					-- (D-rank by then: a year older, the exam behind them)
+					K.h.admin({ op = "rank", rank = 2 })
+				end
 				K.life.flags["hw_e_win"] = true
 				street(K)
 			end,

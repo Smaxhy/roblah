@@ -638,6 +638,9 @@ function Landmarks.arena(b: any, room: any, S: any, spare: number, stand: ((Vect
 		for sz = 0, 1 do
 			local z = if sz == 0 then 13 else room.D - 13
 			local clear = math.abs(sx * (room.W / 2 - 13)) > 34 and b:freeWall(room, if sx < 0 then "left" else "right", z, 16)
+			-- (and never before a way in or out near the corner of its own wall: a tower's ramp comes in just there, and
+			-- the door to the boss had a wall behind it with a foot of air beside it)
+			clear = clear and b:freeWall(room, if sz == 0 then "near" else "far", room.W / 2 + sx * (room.W / 2 - 9), 22)
 			for _, box in room.blocks do
 				local l = box.cf:PointToObjectSpace(room:at(sx * (room.W / 2 - 12), 0, z))
 				clear = clear and (V3(math.max(0, math.abs(l.X) - box.half.X), 0, math.max(0, math.abs(l.Z) - box.half.Z))).Magnitude > 20

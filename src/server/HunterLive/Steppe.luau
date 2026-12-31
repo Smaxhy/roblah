@@ -118,6 +118,10 @@ function Steppe.install(L: any, tools: any): any
 	function X.toast(p: any, text: string)
 		pcall(S.pushTo, p, { toast = text })
 	end
+	-- what to do in the fight they're in: its own line there (client/Notices "how"), a plain word out of one
+	function X.how(p: any, text: string)
+		pcall(S.pushTo, p, { toast = text, toastHow = true })
+	end
 	function X.rank(p: any): number
 		return math.clamp(math.max(1, E.rankOfPlayer(p)), 1, 6)
 	end
@@ -157,6 +161,11 @@ function Steppe.install(L: any, tools: any): any
 		local session = S.sessions[p]
 		if not session then
 			return 0
+		end
+		-- (the first work done out here: Games/BitLeveling/RoadOut)
+		local life = L.lifeOf(session)
+		if life and life.flags and (o.key == "job" or o.key == "race" or o.key == "pack" or o.key == "caravan") then
+			life.flags.steppe_job = true
 		end
 		local own = X.rank(p)
 		local money = math.floor(Kit.data().MISSION_PAY[own] * (o.money or 0) + 0.5)

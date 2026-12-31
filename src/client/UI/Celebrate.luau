@@ -219,7 +219,7 @@ function Celebrate.world(ctx, parent: Instance)
 	})
 	local current = nil
 	local endsAt = 0
-	strip.Activated:Connect(function()
+	local function pressed()
 		if current and ctx.prompt then
 			local buttons = { { label = "OK", style = "ghost" } }
 			if current.expedition and ctx.actions.openCrew then
@@ -229,7 +229,9 @@ function Celebrate.world(ctx, parent: Instance)
 			end
 			ctx.prompt({ title = current.name, text = current.text, buttons = buttons })
 		end
-	end)
+	end
+	strip.Activated:Connect(pressed)
+	Kit.reach(strip, 38, pressed)
 	task.spawn(function()
 		while strip.Parent do
 			task.wait(1)

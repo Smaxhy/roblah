@@ -33,6 +33,7 @@ if only ~= "city" then
 	local n = Watch.gate(R, { rank = 3, team = 3, class = "fighter", kind = "gate", seconds = 110 })
 	print("THE THREE WITH YOU")
 	under(n, "a_05_far_pct", 20, "more than 45 studs from you, % of the time")
+	under(n, "a_05b_left_s", 4.5, "far behind and stuck on one spot, seconds at a time")
 	under(n, "a_06_wall_pct", 5, "held up by a wall, %")
 	under(n, "a_07_on_each_other_pct", 6, "one inside the other, %")
 	under(n, "a_09_rooted_in_fight_pct", 25, "not a foot moved in a fight, %")

@@ -336,6 +336,51 @@ local function body()
 	-- (two buttons called LOCK, one for a target and one for the camera)
 	check(string.find(lock, 'b.Text = "SHIFT\\nLOCK"', 1, true) ~= nil and string.find(lock, "UDim2.fromOffset(58, 44)", 1, true) ~= nil, "the camera's lock says SHIFT LOCK, and a thumb can hit it")
 
+	-- (a ring lands all round you and never in the middle: the way out of it is IN. It flashed and cracked right there,
+	-- and a picky player ran back out)
+	do
+		local F = h.require(client.CombatFx)
+		local middle, band = 0, 0
+		local was = {}
+		for _, name in { "coreFlash", "decal", "needles", "groundRing", "light", "debris" } do
+			was[name] = F[name]
+			F[name] = function(at)
+				local far = (at * V3(1, 0, 1)).Magnitude
+				if far < 14 then
+					middle += 1
+				else
+					band += 1
+				end
+			end
+		end
+		World.clear()
+		World.init({ root = root })
+		cam.CFrame = R.CFrame.new(0, 8, 20)
+		World.telegraph({ id = "ring", shape = "ring", at = { 0, 0, 0 }, radius = 44, inner = 14, time = 1, source = "boss" })
+		local safe, edge, wide = 0, 0, 0
+		for _, b in root:GetDescendants() do
+			if b:IsA("Beam") and b.Name == "Safe" then
+				safe += 1
+				local bent, at = pcall(function()
+					return b.Attachment0.CFrame.Position
+				end)
+				wide = math.max(wide, ((if bent then at else b.Attachment0.Position) * V3(1, 0, 1)).Magnitude)
+			elseif b:IsA("Beam") and b.Name == "Rim" then
+				edge += 1
+			end
+		end
+		check(safe >= 8 and edge >= 8 and wide < 14, "a ring's middle is marked blue: get in there", safe .. " " .. wide)
+		World.telegraphEnd({ id = "ring", hit = false })
+		check(middle == 0 and band > 8, "and it breaks out in the band, never where you are safe", middle .. " / " .. band)
+		World.telegraph({ id = "round", shape = "circle", at = { 0, 0, 0 }, radius = 12, time = 1, source = "boss" })
+		World.telegraphEnd({ id = "round", hit = false })
+		check(middle > 0, "a round one breaks in its middle", middle)
+		for name, f in was do
+			F[name] = f
+		end
+		World.clear()
+	end
+
 	print("4. who fights for you is no target")
 	local from = string.find(turns, "local function ally(", 1, true) or 1
 	check(string.find(string.sub(turns, from, from + 900), 'SetAttribute("Tame", true)', 1, true) ~= nil, "a monster on your side is marked")
@@ -675,6 +720,27 @@ local function body()
 			local second = foes[1].g.Enabled == true and foes[2].g.Enabled == false
 			World.mark(nil)
 			check(first and second and foes[2].g.Enabled == true, "a target's name is on its plate, not over it too, and back when you look away")
+			-- (two Throwers one behind the other: one word over the other)
+			local list = {}
+			for i = 1, 2 do
+				local g = foes[i].g
+				g.Size, g.StudsOffsetWorldSpace = R.UDim2.fromOffset(140, 18), V3(0, 4, 0)
+				local t = h.wrap(R.Instance.new("TextLabel"))
+				t.Text, t.Parent = "Thrower", g
+				list[i] = g
+			end
+			local function apart(x2: number): string
+				World.apart(list, function(at: any)
+					return if at.X < 7 then V3(400, 200, 40) else V3(x2, 206, 20), true
+				end)
+				return tostring(list[1].Enabled) .. " " .. tostring(list[2].Enabled)
+			end
+			local over, by = apart(430), apart(520)
+			check(over == "false true" and by == "true true", "two names in one line: the nearer one's is read, both again side by side", over .. ", " .. by)
+			World.mark(foes[2].m, false)
+			local plate = apart(430)
+			World.mark(nil)
+			check(plate == "true false", "one whose name is on your plate doesn't hide another's", plate)
 		end
 		World.clear()
 		for _ = 1, 4 do
@@ -687,6 +753,24 @@ local function body()
 			dodged += if g and g.Enabled then 1 else 0
 		end
 		check(dodged == 1, "one roll through four arrows says DODGED once", dodged)
+		World.clear()
+		-- (a big one staggered twice in a row had STAGGERED under STAGGERED; another one, further off, has its own)
+		local function words(): number
+			local n = 0
+			for _, a_ in root:GetChildren() do
+				local g = a_:FindFirstChildOfClass("BillboardGui")
+				n += if g and g.Enabled then 1 else 0
+			end
+			return n
+		end
+		World.word(V3(0, 3, 0), "STAGGERED")
+		World.step(1 / 30)
+		World.word(V3(1, 3, 1), "STAGGERED")
+		World.step(1 / 30)
+		local one = words()
+		World.word(V3(30, 3, 0), "STAGGERED")
+		World.step(1 / 30)
+		check(one == 1 and words() == 2, "a word is not said twice over the same foe while it hangs there", one .. ", " .. words())
 		World.clear()
 
 		local sg = h.wrap(R.Instance.new("ScreenGui"))
@@ -1083,6 +1167,58 @@ local function body()
 		hud:hush(true)
 		check(hud.spoken == nil, "and what was said about the fight goes with it")
 		sg:Destroy()
+	end
+	do
+		-- a wide ring of your own on the floor is a thin line with a color: near-white and a stud wide it was a hoop over half the picture
+		local Ship = h.require(h.clientRoot.FxShipped)
+		local c = Ship.ringHue(R.Color3.new(0.94, 0.96, 1), true)
+		local deep = math.max(c.R, c.G, c.B) - math.min(c.R, c.G, c.B)
+		check(deep > 0.3 and Ship.THIN <= 0.4 and Ship.ringHue(R.Color3.new(1, 0.4, 0.1), true) == R.Color3.new(1, 0.4, 0.1), "a wide ring on the floor: thin, and in your class's color", string.format("%.2f", deep))
+		-- a good last blow never wipes the picture out (brightness 0.55 on a light floor: a white sheet with buttons on it)
+		local Fx = h.require(h.clientRoot.CombatFx)
+		Fx.impactFrame("white")
+		local g = h.service("Lighting"):FindFirstChild("CombatFxImpact")
+		local function shown(c: number): number
+			return (c - 0.5) * (1 + g.Contrast) + 0.5 + g.Brightness
+		end
+		check(g ~= nil and g.Contrast > 0.2 and shown(0.75) < 1 and shown(0.35) < 0.4 and shown(0.35) > 0.15, "the frame of a great blow: brighter where it is light, and you still see it", g and string.format("%.2f and %.2f", shown(0.75), shown(0.35)) or "nothing")
+	end
+	do
+		-- what a hall's own things wear goes where they go. (It was laid where they were made: every tree and heap of
+		-- gold beside a ride stood in one pile on its deck, and a great bell swung unseen under one that hung still)
+		local WK = h.require(h.sharedRoot.Hunter.WorldKit)
+		local T = h.require(h.clientRoot.DungeonShow).tools
+		local had = WK.ready()
+		local on = {}
+		if not had then
+			WK.useSolids({ layProp = function(_: any, o: any)
+				table.insert(on, o.weldTo or false)
+				return 1
+			end }, setmetatable({}, { __index = function()
+				return {}
+			end }))
+		end
+		local f = T.folder(nil, "dressed")
+		for _, role in { "tree_dead", "hoard_pile", "bell_great", "rock_mass" } do
+			table.clear(on)
+			local p = T.part(f, "Thing", V3(9, 24, 9), R.CFrame.new(0, 40, 0), R.Color3.fromRGB(90, 70, 50), R.Enum.Material.Wood)
+			T.dress(p, role)
+			local loose = 0
+			for _, c in p:GetChildren() do
+				if c:IsA("BasePart") then
+					local w = c:FindFirstChildOfClass("WeldConstraint")
+					table.insert(on, w and not c.Anchored and w.Part0 or false)
+				end
+			end
+			for _, to in on do
+				loose += if to == p then 0 else 1
+			end
+			check(#on > 0 and loose == 0 and p.Anchored, "what a moving thing wears hangs on it: " .. role, #on .. " meshes, " .. loose .. " loose, anchored " .. tostring(p.Anchored))
+		end
+		f:Destroy()
+		if not had then
+			WK.useSolids(nil, nil)
+		end
 	end
 end
 

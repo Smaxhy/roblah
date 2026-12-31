@@ -140,7 +140,9 @@ local KIND: { [string]: any } = {
 	speedlines = { t = "star", way = true, long = 3, fit = 0.8, several = 4 },
 	tongue = { t = "fire", fit = 1 }, fire = { t = "fire", fit = 1 }, explosion = { t = "core", fit = 1 },
 	streak = { t = "glow", long = 2.6, fit = 0.7 }, spark = { t = "glow", long = 2.4, fit = 0.6 }, ember = { t = "glow", fit = 0.7 },
-	drip = { t = "glow", long = 1.1, fit = 0.8 }, spray = { t = "smoke", fit = 1, long = 0.6 },
+	drip = { t = "glow", long = 1.1, fit = 0.8 },
+	-- (a fan of needles just thrown: as smoke, lit up, it was a white cloud over whatever had just been struck down)
+	spray = { t = "star", rays = 7, fit = 0.5, long = 2.8 },
 	puff = { t = "smoke", fit = 1.15, soft = true }, smoke = { t = "smoke", fit = 1.15, soft = true }, dust = { t = "smoke", fit = 1.15, soft = true },
 	shard = { t = "star", long = 1.1, fit = 0.8 }, flake = { t = "star", fit = 0.7 }, leaf = { t = "glow", long = 0.9, fit = 0.6 },
 	feather = { t = "glow", long = 1.4, fit = 0.6 }, bubble = { t = "ring", fit = 0.8 },
@@ -783,6 +785,33 @@ local function flatOne(tex: string, o: any, alpha: number?, set: any?): boolean
 	s.turned = if o.up == nil then true else nil
 	return throw(tex, o, 1, s)
 end
+FxShipped.WIDE, FxShipped.THIN = 10, 0.36 -- (studs across; studs thick)
+local function widest(size: any): number
+	local most = if type(size) == "number" then size else 0
+	for _, key in if type(size) == "table" then size else {} do
+		most = max(most, if type(key) == "table" then key[2] or 0 else tonumber(key) or 0)
+	end
+	return most
+end
+-- a color you can tell at a glance: what is nearly white takes the color of your class (yours), or the game's blue
+local Theme: any = nil
+function FxShipped.ringHue(c: Color3?, mine: boolean): Color3
+	local color = c or WHITE
+	local high, low = max(color.R, color.G, color.B), min(color.R, color.G, color.B)
+	if high < 0.6 or high - low > 0.3 then
+		return color
+	end
+	if Theme == nil then
+		local ok, T = pcall(function()
+			return (require :: any)(script.Parent:WaitForChild("UI"):WaitForChild("Theme"))
+		end)
+		Theme = if ok then T else false
+	end
+	local me = game:GetService("Players").LocalPlayer
+	local ch = me and me.Character
+	local to = if Theme then (if mine and ch then Theme.classColor(ch:GetAttribute("Class")) else Theme.colors.accent) else Color3.fromRGB(90, 150, 255) -- art: the game's blue
+	return color:Lerp(to, 0.75)
+end
 function FxShipped.plane(tex: string, o: any): boolean
 	local D = KIND[tex]
 	if not D or typeof(o.at) ~= "Vector3" then
@@ -805,6 +834,13 @@ function FxShipped.plane(tex: string, o: any): boolean
 		end
 	end
 	if kind == "ring" or kind == "circle" then
+		-- (one that runs out wide over the floor is a line in the color of whoever drew it. Near-white and a stud wide it
+		-- was a white hoop round the Hunter's feet, over half the picture, with every other move)
+		local wide = abs(n.Y) > 0.9 and widest(o.size) > FxShipped.WIDE and not o.dark
+		if wide then
+			o = table.clone(o)
+			o.color, o.bright = FxShipped.ringHue(o.color, whose(o.own)), min(o.bright or 0, 1.2)
+		end
 		-- (few: the engine's own ring, lying flat; it costs nothing to move)
 		if tier == "low" or o.own == false or nB > caps.beams * 0.7 then
 			return flatOne(tex, o, 0.9, { t = if kind == "circle" then "vortex" else "ring" })
@@ -833,7 +869,7 @@ function FxShipped.plane(tex: string, o: any): boolean
 		group(o, list, life, function(k, age)
 			local size = at(o.size, k, 1)
 			local r = size * 0.5 * 0.93
-			local w = clamp(size * (o.thick or D.w or 0.03) * (1 - k * 0.5), 0.05, 0.95) -- (a line of light, however far it runs: never a flat band)
+			local w = clamp(size * (o.thick or D.w or 0.03) * (1 - k * 0.5), 0.05, if wide then FxShipped.THIN else 0.95) -- (a line of light, however far it runs: never a flat band)
 			local mid = pos + (if o.follow then o.follow() else Vector3.zero)
 			local turn = a0 + math.rad(o.spin or 0) * age
 			local c = 4 / 3 * math.tan(span / 4) * r
@@ -1085,6 +1121,7 @@ end
 -- ── A NEON PART, AS LIGHT. Long ones are a soft-ended Beam along them, round ones a soft light, flat
 -- ones a glow lying there. `p` is only a table with a part's own names
 local THIN = 0.6 -- (thinner than this a Beam needs no soft sides)
+local STUB = 8 -- (but one shorter than so many times its width is a small block without them)
 function FxShipped.bar(props: any, dur: number, f: ((any, number) -> ())?): any?
 	local p: any = { Name = props.Name or "Light", Size = props.Size or Vector3.one, CFrame = props.CFrame or F(0, 0, 0), Color = props.Color or WHITE, Transparency = props.Transparency or 0, Material = Enum.Material.Neon }
 	local function run(k: number)
@@ -1137,7 +1174,7 @@ function FxShipped.bar(props: any, dur: number, f: ((any, number) -> ())?): any?
 			L *= 1.5
 			W = L
 		end
-		local soft = round or W >= THIN
+		local soft = round or W >= THIN or L < W * STUB
 		if soft ~= l.soft then
 			l.soft = soft
 			local texture = if soft then swap[TEX.glow] or TEX.glow else ""
@@ -1271,10 +1308,12 @@ function FxShipped.wear(p: any, all: boolean?, as: string?, world: boolean?): bo
 		local fit: () -> ()
 		local beams: { any } = {}
 		local soft, strength = true, 1
+		local refade: (() -> ())? = nil
 		if kind == "rod" then
 			local along0 = if p.Name == "Bar" or as == "Z" then "Z" elseif cylinder or L == s.X then "X" elseif L == s.Y then "Y" else "Z"
 			local a, b = spot(p), spot(p)
-			soft = W >= THIN or as == "rod"
+			local broad = W >= THIN or as == "rod"
+			soft = broad
 			beams[1] = strand(p, a, b, soft)
 			local tip = if shape == Enum.PartType.Wedge or shape == Enum.PartType.CornerWedge then 0.15 else 1
 			fit = function()
@@ -1282,6 +1321,17 @@ function FxShipped.wear(p: any, all: boolean?, as: string?, world: boolean?): bo
 				local half = size[along0] / 2
 				a.Position, b.Position = AXIS[along0] * -half, AXIS[along0] * half
 				local wide = size.X + size.Y + size.Z - size[along0] - min(size.X, size.Y, size.Z)
+				-- (a short one with hard edges is a white block, and a ring of them is a ring of blocks: it glows
+				-- to nothing at its rim instead. It may be laid out longer, or drawn in, at any moment)
+				local glows = broad or size[along0] < wide * STUB
+				if glows ~= soft then
+					soft = glows
+					beams[1].Texture = if soft then swap[TEX.glow] or TEX.glow else ""
+					beams[1].TextureMode, beams[1].TextureSpeed = Enum.TextureMode.Stretch, 0
+					if refade then
+						refade()
+					end
+				end
 				local w = max(0.02, wide * (if soft then 1.9 else 1.3))
 				beams[1].Width0, beams[1].Width1 = w, w * tip
 			end
@@ -1372,6 +1422,10 @@ function FxShipped.wear(p: any, all: boolean?, as: string?, world: boolean?): bo
 		fit()
 		fade()
 		tint()
+		refade = function()
+			seen = -1
+			fade()
+		end
 		for i, f in { fit, fade, tint } do
 			pcall(function()
 				p:GetPropertyChangedSignal(NAMES[i]):Connect(f)

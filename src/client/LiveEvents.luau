@@ -51,7 +51,10 @@ LiveEvents.KINDS = {
 	kettlehorn = { word = "ISLAND ARC", color = Color3.fromRGB(255, 138, 70) },
 	invasion = { word = "INVASION", color = Color3.fromRGB(196, 150, 255) },
 	isleday = { word = "QUIET DAY", color = Color3.fromRGB(150, 206, 255) }, -- (server/HunterLive/IslandDay)
+	shattered = { word = "SHATTERED SKY", color = Color3.fromRGB(96, 170, 255) }, -- (server/HunterLive/Sky)
 }
+-- (yours alone, with no crowd to join: their card says what to do now, once)
+local OWN = { isleday = true, shattered = true }
 -- HOW TO JOIN, in one line a new player understands (nobody signs up: turning up is joining)
 LiveEvents.JOIN = {
 	["break"] = "Go there and beat the monsters in the street.",
@@ -310,6 +313,9 @@ local function paint(c: any, v: any)
 	end
 	local b = v.boss
 	c.bossBox.Visible = type(b) == "table"
+	-- (a phone's card is over the fight's buttons soon: the bar says how much is left)
+	c.bossHp.Visible = not st.compact
+	c.bossBox.Size = UDim2.new(1, 0, 0, if st.compact then 24 else 34)
 	if type(b) == "table" then
 		local hp, max = tonumber(b.hp) or 0, math.max(1, tonumber(b.maxHp) or 1)
 		c.bossName.Text = string.upper(tostring(b.name or "")) .. (if (tonumber(b.phases) or 1) > 1 then string.format("  ·  PHASE %d/%d", tonumber(b.phase) or 1, tonumber(b.phases) or 1) else "") .. (if b.rising then "  ·  RISING" else "")
@@ -355,10 +361,14 @@ local function paint(c: any, v: any)
 	c.mine.Text = "Your part: " .. table.concat(bits, " · ")
 	c.mine.Visible = c.part
 	c.join.Visible = not c.part
+	-- (in a fight with an island's boss, and anywhere in the Shattered Sky, "race at the two boards" or "go there and
+	-- help" is wrong: what counts is what to do this second)
+	local now = if OWN[v.kind] and v.how == nil and (type(b) == "table" or not LiveEvents.JOIN[v.kind]) then v.objective else nil
 	local how = c.join:FindFirstChild("How")
 	if how then
-		how.Text = tostring(v.how or LiveEvents.JOIN[v.kind] or "Go there and help. Turning up is joining.")
+		how.Text = tostring(v.how or now or LiveEvents.JOIN[v.kind] or "Go there and help. Turning up is joining.")
 		how.Visible = not c.part
+		c.objective.Visible = c.part or how.Text ~= c.objective.Text -- (never the same line twice)
 	end
 end
 
@@ -436,7 +446,7 @@ local function setEvents(list: { any })
 			c.sub.Visible = false
 			c.mine.Visible = id == first and c.part == true
 			-- (how to join says what to do: the task takes its place once you have a part)
-			c.objective.Visible = not (id == first and not c.part and not (c.view and c.view.ash))
+			c.objective.Visible = c.objective.Visible and not (id == first and not c.part and not (c.view and c.view.ash))
 			if id ~= first then
 				for _, part in { c.progress, c.evac, c.bossBox, c.top, c.bounty } do
 					part.Visible = false
@@ -624,7 +634,8 @@ function LiveEvents.oneCard(here: Vector3?)
 		local at = v3(v.lineAt) or v3(v.at)
 		local way = if here and at then wayTo(here, at) else nil
 		local left = if type(v.left) == "number" then clock(v.left - (os.clock() - (c.got or os.clock()))) else ""
-		local words = if type(v.line) == "string" then v.line else c.title.Text
+		-- (a phone's line has no room for a long one: the name then)
+		local words = if type(v.line) == "string" and not (st.compact and #v.line > 20) then v.line else c.title.Text
 		if st.compact and #words > 18 and type(v.boss) == "table" and v.boss.name then
 			words = tostring(v.boss.name) -- (a phone's line has room for a colossus's name, not for its title too)
 		end
@@ -657,6 +668,9 @@ function LiveEvents.oneCard(here: Vector3?)
 		make("UIPadding", { PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) }, badge)
 		pcall(function()
 			badge.Activated:Connect(function()
+				LiveEvents.nextCard()
+			end)
+			Kit.reach(badge, 24, function()
 				LiveEvents.nextCard()
 			end)
 		end)
@@ -744,6 +758,7 @@ function LiveEvents.frame()
 		if here and at then
 			local way = wayTo(here, at)
 			c.far.Text = if way then way .. ", follow the light" else "You are here"
+			c.far.Visible = way ~= nil or not OWN[v.kind]
 			c.join.Visible = not c.part or way ~= nil
 		end
 	end

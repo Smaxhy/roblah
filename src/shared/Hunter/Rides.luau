@@ -52,6 +52,7 @@ end
 -- (nobody's own and not for sale: won once, Rides.STABLE `won`. Its body is one of the kettlekin's: Hunter/LavaPack)
 Rides.BEASTS.ram = "mount_ram"
 Rides.BEASTS.longwake = "mount_longwake" -- (lent in the Shattered Sky, and won there: Hunter/SkyPack)
+Rides.BEASTS.rushplume, Rides.BEASTS.driftsaber = "mount_rushplume", "mount_driftsaber" -- (won there too)
 -- kind: what moves (wheels, rotor, hooves). y: how much higher (or lower) the body is drawn than
 -- standing; lift: how much higher the rider really is. hover: how far off the ground it flies. x, z: where in the design the rider sits.
 -- mid, long: where the design's middle is; park: its size in a garage (what is longer than one).
@@ -81,6 +82,8 @@ Rides.SEAT = {
 	mount_dawnhart = { kind = "hooves", y = 0, z = 0.19, lift = 5.53, legs = { 16, 50 }, arms = { 40, -6 }, bow = 5, stride = 10 },
 	-- (the Shattered Sky's: Hunter/SkyPack)
 	mount_longwake = { kind = "hooves", y = 0, z = 0.1, lift = 6.05, legs = { 10, 56 }, arms = { 40, -6 }, bow = 8, stride = 11 },
+	mount_rushplume = { kind = "hooves", y = 0, z = 0.36, lift = 6.3, legs = { 10, 62 }, arms = { 40, -6 }, bow = 8, stride = 10 },
+	mount_driftsaber = { kind = "hooves", y = 0, z = 0.6, lift = 6.15, legs = { 10, 56 }, arms = { 40, -6 }, bow = 8, stride = 10 },
 	mount_ram = { kind = "hooves", y = 0, z = 0.17, lift = 4.57, legs = { 16, 50 }, arms = { 40, -6 }, bow = 5, stride = 8.5, heavy = 0.6 },
 }
 
@@ -172,6 +175,8 @@ Rides.STABLE = {
 	-- (won: any of these flags, and it is yours; how: what the button says until then)
 	{ id = "ram", name = "Kettle Ram", price = 0, great = true, won = { "bellows_asleep", "isle_kh_won" }, how = "Beat Old Bellows", line = "Its fleece is still warm in the middle." },
 	{ id = "longwake", name = "Longwake", price = 0, won = { "sky_longwake" }, how = "Ride for Kessa in the Shattered Sky", line = "Folds its ears, and then it is somewhere else." },
+	{ id = "rushplume", name = "Rushplume", price = 0, won = { "sky_rushplume" }, how = "Quest 7 in the Shattered Sky", line = "Three long steps, and it opens its wings." },
+	{ id = "driftsaber", name = "Driftsaber", price = 0, great = true, won = { "sky_driftsaber" }, how = "Tell the Loadbearer to stop, in the Shattered Sky", line = "Three tails to steer by. It always lands front paws first." },
 }
 local stable: { [string]: any } = {}
 for i, b in Rides.STABLE do

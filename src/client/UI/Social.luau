@@ -32,7 +32,7 @@ local function tabRow(parent, names, order: number, onPick)
 	local tabs = new("ScrollingFrame", {
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
-		Size = UDim2.new(1, 0, 0, 34),
+		Size = UDim2.new(1, 0, 0, if Kit.thumb() == 44 then 44 else 34),
 		CanvasSize = UDim2.new(0, 0, 0, 0),
 		AutomaticCanvasSize = Enum.AutomaticSize.X,
 		ScrollingDirection = Enum.ScrollingDirection.X,
@@ -107,11 +107,19 @@ function Social.rankings(ctx, layer: Instance, startBoard: string?)
 				ZIndex = 2,
 				Parent = rowFrame,
 			})
+			-- (money reads as it does everywhere else, "1.25 / BILLION WON"; a very long number gets the room it needs, and
+			-- the name ends before it)
+			local score, unit = e.display or Format.number(e.value), board.unit or ""
+			if string.match(unit, "^million%s") then
+				score, unit = Format.moneyParts(e.value, { meta = { currency = unit } })
+			end
+			local long = #score > 9
+			local room = 44 + 6 + (if long then 128 else 96)
 			local nameColor = if e.patron then GOLD else C.text
 			new("TextLabel", {
 				BackgroundTransparency = 1,
 				Position = UDim2.new(0, 44, 0, 7),
-				Size = UDim2.new(1, -150, 0, 20),
+				Size = UDim2.new(1, -room, 0, 20),
 				Text = string.upper(Format.escape(e.name or "?")) .. (if e.you then " (YOU)" else ""),
 				FontFace = F.displayMed,
 				TextSize = 14,
@@ -131,7 +139,7 @@ function Social.rankings(ctx, layer: Instance, startBoard: string?)
 			new("TextLabel", {
 				BackgroundTransparency = 1,
 				Position = UDim2.new(0, 44, 0, 27),
-				Size = UDim2.new(1, -150, 0, 16),
+				Size = UDim2.new(1, -room, 0, 16),
 				Text = Format.escape(table.concat(lifeLine, "  ·  ")),
 				FontFace = F.ui,
 				TextSize = 12,
@@ -145,11 +153,11 @@ function Social.rankings(ctx, layer: Instance, startBoard: string?)
 				BackgroundTransparency = 1,
 				AnchorPoint = Vector2.new(1, 0),
 				Position = UDim2.new(1, 0, 0, 0),
-				Size = UDim2.new(0, 100, 1, 0),
-				Text = Format.escape(e.display or Format.number(e.value)) .. (if (board.unit or "") ~= "" then '\n<font size="10" face="Oswald">' .. string.upper(board.unit) .. "</font>" else ""),
+				Size = UDim2.new(0, if long then 128 else 96, 1, 0),
+				Text = Format.escape(score) .. (if unit ~= "" then '\n<font size="12">' .. string.upper(unit) .. "</font>" else ""),
 				RichText = true,
 				FontFace = F.mono,
-				TextSize = 17,
+				TextSize = if long then 14 else 17,
 				TextColor3 = if e.rank <= 3 then rankColor else C.money,
 				TextXAlignment = Enum.TextXAlignment.Right,
 				ZIndex = 2,
@@ -355,7 +363,7 @@ function Social.store(ctx, layer: Instance)
 				Kit.round(), Kit.padding(0, 14, 0, 40),
 			})
 			emblem(pill, w[1], 24, UDim2.new(0, -32, 0.5, 0), Vector2.new(0, 0.5), w[4])
-			new("TextLabel", { BackgroundTransparency = 1, Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, RichText = true, Text = w[2] .. ' <font color="#' .. w[4]:ToHex() .. '" size="20">' .. Format.number(w[3]) .. "</font>", FontFace = F.display, TextSize = 12, TextColor3 = C.sub, ZIndex = 4, Parent = pill })
+			new("TextLabel", { BackgroundTransparency = 1, Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, RichText = true, Text = w[2] .. ' <font color="#' .. w[4]:ToHex() .. '" size="22">' .. Format.number(w[3]) .. "</font>", FontFace = F.display, TextSize = 12, TextColor3 = C.sub, ZIndex = 4, Parent = pill })
 		end
 		-- have a code?
 		local codeRow = new("Frame", { Name = "CodeRow", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, math.max(38, Kit.thumb())), LayoutOrder = 3, ZIndex = 3, Parent = hero })
@@ -696,7 +704,7 @@ function Social.duels(ctx, layer: Instance)
 			return
 		end
 		Kit.text({
-			Text = "Fight a friend with everything you have: your stats, your style, gear and talent. First blood wins. If you both play rough, the loser can die.",
+			Text = "Fight a friend with your real stats and gear. First blood wins. If you both play rough, the loser can die.",
 			FontFace = F.serif,
 			TextSize = 13,
 			TextColor3 = C.sub,
@@ -770,7 +778,7 @@ function Social.crew(ctx, layer: Instance)
 		else
 			Kit.text({
 				Text = if hunter
-					then "A team raids together: the leader proposes a Gate, everyone readies up, the leader makes the calls. Every extra Hunter makes the fights easier."
+					then "Raid with your team. The leader picks a Gate and everyone readies up. Every extra Hunter makes the fights easier."
 					else "A crew goes on expeditions together: the captain proposes one, everyone readies up, the captain makes the calls. Every extra crewmate adds a coin to your clashes.",
 				FontFace = F.serif,
 				TextSize = 13,

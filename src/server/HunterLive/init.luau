@@ -1123,14 +1123,21 @@ function HunterLive.install(S)
 		end
 		-- (a kind of place none of the last few city Gates of any rank were, nor the last ones anybody
 		-- walking the city was in; past S only while somebody here has the class for it)
+		-- (one opened for one Hunter, NextGate: none of all that they still have in mind)
 		local avoid, cap = table.clone(recentWorlds), 0
+		if force and force.new then
+			for _, id in HW.kindsOf(force.new) do
+				table.insert(avoid, id)
+			end
+		end
 		for p in walkers() do
 			local session = S.sessions[p]
 			local l = session and lifeOf(session)
 			if l then
 				pcall(function()
-					for _, id in HW.kindsOf(l) do
-						table.insert(avoid, id)
+					local list = HW.kindsOf(l)
+					for i = math.max(1, #list - HW.KINDS_LAST + 1), #list do
+						table.insert(avoid, list[i])
 					end
 					cap = math.max(cap, HW.plusCap(sim, l))
 				end)
@@ -3949,13 +3956,13 @@ function HunterLive.install(S)
 		if not ab then
 			Held.back(player, slot)
 			local opens = Abilities.slotOpens(slot, set)
-			deny(player, "empty" .. slot, if opens then Abilities.opensLine(slot, opens) else string.format("Nothing on %s yet. Press K (or SKILLS) to pick a move for it.", slot))
+			deny(player, "empty" .. slot, if opens then Abilities.opensLine(slot, opens) else "No move there yet. Pick one under SKILLS in the city.")
 			return
 		end
 		if not tried and not Abilities.usable(ab, class, set, prank, familyOf(life)) then
 			local why = Abilities.lockReason(ab, class, set, prank, nil, familyOf(life)) or "locked"
 			Held.back(player, slot)
-			deny(player, "locked" .. slot, string.format("You can't use %s yet (%s). Press K to change the move on %s.", tostring(ab.name), why, slot))
+			deny(player, "locked" .. slot, string.format("You can't use %s yet (%s). Pick another move under SKILLS.", tostring(ab.name), why))
 			return
 		end
 		-- (the move as this Hunter casts it: charted stars, its mastery, the title worn)
@@ -6640,6 +6647,11 @@ function HunterLive.install(S)
                 local N=S.HunterLive.gates and S.HunterLive.gates.next
                 return {ok=true,walking=true,toast=if N then N.here(player) else nil}
             end
+            -- (NEXT GOAL is a land somebody told them about: on to it, HunterLive/RoadOut)
+            if payload.to=="road" and S.HunterLive.roads then
+                local r=S.HunterLive.roads.go(player)
+                return {ok=true,walking=true,toast=if r.ok then r.toast else r.error}
+            end
 		else
             local h=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
             local w=walking[player]
@@ -7097,7 +7109,7 @@ function HunterLive.install(S)
 				model:Destroy()
 			end
 		end)
-		return { ok = true, toast = string.format("A %s-rank chest is in front of you. Hold J to open it.", HW.rankLetter(g)) }
+		return { ok = true, toast = string.format("A %s-rank chest is in front of you. Hold its button to open it.", HW.rankLetter(g)) }
 	end
 	function handlers.hwAdminSpawn(player, session, payload)
 		if not (Admin.isAdmin and Admin.isAdmin(player)) then
@@ -7305,7 +7317,7 @@ function HunterLive.install(S)
 				end
 			end,
 		}
-		for _, spec in { { "Hunts", "hunts", true }, { "WorldTravel", "travel", false }, { "Missions", "work", false }, { "Arcs", "arcs", true }, { "Invasion", "monarch", true }, { "Association", "assoc", false }, { "StreetScenes", "scenes", false }, { "CrownStreet", "crownStreet", false }, { "CityOrder", "order", false }, { "StreetLife", "streetLife", false }, { "LifePeople", "people", false }, { "HomeTable", "table", false }, { "LifeMarks", "marks", false }, { "WithFriends", "friends", false }, { "CarnivalLoot", "carnivalLoot", false } } do
+		for _, spec in { { "Hunts", "hunts", true }, { "WorldTravel", "travel", false }, { "Missions", "work", false }, { "Arcs", "arcs", true }, { "Invasion", "monarch", true }, { "Association", "assoc", false }, { "StreetScenes", "scenes", false }, { "CrownStreet", "crownStreet", false }, { "CityOrder", "order", false }, { "StreetLife", "streetLife", false }, { "LifePeople", "people", false }, { "RoadOut", "roads", false }, { "HomeTable", "table", false }, { "LifeMarks", "marks", false }, { "WithFriends", "friends", false }, { "CarnivalLoot", "carnivalLoot", false } } do
 			local mod = script:FindFirstChild(spec[1])
 			if mod and (Ev or not spec[3]) then
 				local okW, resW = pcall(function()

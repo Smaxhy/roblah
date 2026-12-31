@@ -159,7 +159,7 @@ return function(e: any): any
 			life.flags["beast_" .. id] = true
 			local res = call(player, session, life, id, true)
 			res.ok, res.error, res.bought = true, nil, id
-			res.toast = "The " .. b.name .. " is yours. Call it with V or H."
+			res.toast = "The " .. b.name .. " is yours. Press MOUNT to ride it, or V on a keyboard."
 			return answer(player, session, res)
 		end
 		local d = sim.pack.gear and sim.pack.gear[id]

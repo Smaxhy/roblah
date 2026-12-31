@@ -280,6 +280,7 @@ function HunterLive.start(opts: any?)
 		local ch = player.Character
 		return HunterLive.walking == true and ch ~= nil and (ch:GetAttribute("Dungeon") ~= nil or (tonumber(ch:GetAttribute("CombatUntil")) or 0) > Workspace:GetServerTimeNow())
 	end)
+	Notices.scene = Cinematics.showing -- (what you opened or won waits for a film, and for the name across the picture)
 	Notices.busyWhen("cutscene", function()
 		return Cinematics.active() == true
 	end)
@@ -1717,7 +1718,7 @@ function HunterLive.start(opts: any?)
 		local ab = slotMove(slot)
 		if not ab then
 			local opens = hud:opensAt(slot)
-			nudge("empty" .. slot, if opens then (if hud.touch then (string.gsub(Abilities.opensLine(slot, opens), " %(%u%)", "")) else Abilities.opensLine(slot, opens)) else string.format("Nothing on %s yet. Press K (or SKILLS) to pick a move for it.", slot))
+			nudge("empty" .. slot, if opens then (if hud.touch then (string.gsub(Abilities.opensLine(slot, opens), " %(%u%)", "")) else Abilities.opensLine(slot, opens)) else (if hud.touch then "No move here yet. Press SKILLS to pick one." else string.format("Nothing on %s yet. Press K to pick a move for it.", slot)))
 			return
 		end
 		-- (its key again while the move waits for one: nothing to pay, nothing to wait for)
@@ -3257,7 +3258,7 @@ function HunterLive.start(opts: any?)
 			-- (the word only for what is hard to stagger: on every small monster it was noise)
 			local who = CombatFx.nearestModel(v3(d.at))
 			if who and (who:GetAttribute("Elite") or who:GetAttribute("Boss") or who:GetAttribute("Mid")) then
-				CombatWorld.word(v3(d.at) + Vector3.new(0, 4, 0), "STAGGERED", K.gold)
+				CombatWorld.word(v3(d.at) + Vector3.new(0, 5.6, 0), "STAGGERED", K.gold) -- (over the numbers)
 			end
 			CombatFx.safe("stagger", v3(d.at), who, 1) -- (vfx) stars over its head
 		end
@@ -3829,9 +3830,28 @@ function HunterLive.start(opts: any?)
 	end
 
 	-- (a boss out in the world before you is a fight too, between two blows as well: nothing small comes up over it)
+	-- (and one nobody has hit yet, that stands there and looks at you, has the stage as well: HunterLive.stage)
 	Notices.fightWhen("boss", function()
+		if HunterLive.walking ~= true then
+			return false
+		end
 		local m = target ~= nil and target.model
-		return HunterLive.walking == true and m and m.Parent ~= nil and m:GetAttribute("Boss") == true or false
+		if m and m.Parent ~= nil and m:GetAttribute("Boss") == true then
+			return true
+		end
+		local st = HunterLive.stage or { at = 0, up = false }
+		HunterLive.stage = st
+		if os.clock() - st.at > 0.5 then
+			st.at, st.up = os.clock(), false
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			for b in monsters do
+				if root and b:GetAttribute("Boss") == true then
+					local _, r = alive(b)
+					st.up = st.up or (r ~= nil and (r.Position - root.Position).Magnitude < 220)
+				end
+			end
+		end
+		return st.up
 	end)
 
 	-- (UI/FirstTips) what is going on, for the line that says what to do the first time
@@ -3858,6 +3878,10 @@ function HunterLive.start(opts: any?)
 	end
 
 	-- ── cutscenes and the camera: what they need to know of this client ──
+	-- (one of Old Bellows' films begins, or is over, on this screen: he waits for it)
+	(require(script.Parent:WaitForChild("LavaKettle")) :: any).say = function(word: string)
+		call("hwArcSeen", { film = word })
+	end
 	Cinematics.configure({
 		root = fxRoot,
 		-- (a boss's entrance skipped: the server lets it go when most of the party asks)
@@ -3947,15 +3971,17 @@ function HunterLive.start(opts: any?)
 					found = nil
 					local ch = player.Character
 					local hrp = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
-					if dungeon and hrp then
+					if hrp then
+						-- (out in the open too for one as tall as a house, locked on or not: from sixteen studs behind you Old
+						-- Bellows was only a belly)
 						for m in monsters do
 							local _, r = alive(m)
-							if r and m:GetAttribute("Boss") and (r.Position - hrp.Position).Magnitude < 160 then
+							if r and m:GetAttribute(if dungeon then "Boss" else "Giant") and (r.Position - hrp.Position).Magnitude < 160 then
 								found = m
 								break
 							end
 						end
-						found = found or CombatFx.findModel("Boss")
+						found = found or dungeon and CombatFx.findModel("Boss") or nil
 					end
 				end
 				return found
@@ -4704,11 +4730,11 @@ function HunterLive.start(opts: any?)
                 end
             end
         end
-        if not closest then toast("No open gate nearby. Help a frozen civilian within 10 m.",C.sub) return end
+        if not closest then toast("Every Gate near you is shut right now. The next one shows up on your map.",C.sub) return end
         places=places or {}
         target="Gate "..tostring(closest.id)
         places[target]=v3(closest.pos)
-        toast("Route set. Approach the gate and hold E to choose your party.",C.good)
+        toast("Follow the arrow to the Gate, then hold its button to choose your party.",C.good)
    end
    function HunterLive.ferryGuide()
     local prev=gui:FindFirstChild("FirstSteps")

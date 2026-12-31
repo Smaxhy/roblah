@@ -96,6 +96,18 @@ do
 	end
 	check(#missing == 0, string.format("all %d dungeon themes have a mood of their own", #DB.themes), first(missing))
 	check(#twins == 0, "and no two are the same", first(twins))
+	-- (a new Hunter's Gates, E and D: a wall far from any lamp is seen, in the boss's room a little less)
+	local black = {}
+	for _, id in DB.themes do
+		for _, kind in { "plain", "red" } do
+			local m = Moods.dungeon(id, nil, if kind == "red" then "red" else nil)
+			local y, b = Moods.floorLight(Moods.easy(m), Moods.DARK_WALL), Moods.floorLight(Moods.easy(Moods.bossRoom(m)), Moods.DARK_WALL)
+			if y < 0.165 or b < 0.095 or y > 0.45 then
+				table.insert(black, string.format("%s %.3f, its boss's room %.3f", id, y, b))
+			end
+		end
+	end
+	check(#black == 0, "in a Gate of E or D rank no wall is black, however far from a lamp", first(black))
 	local red, plain = Moods.dungeon("crypt", nil, "red"), Moods.dungeon("crypt")
 	check(red.ambient.R > red.ambient.B and plain.ambient.B > plain.ambient.R, "a Red Gate burns red over a cold crypt")
 	local un = Moods.dungeon("a theme nobody wrote yet", C(255, 120, 60))
@@ -288,6 +300,7 @@ do
 	local hl = fs.readFile("src/client/HunterLive.luau")
 	check(string.find(hl, "WorldLight.begin()", 1, true) and string.find(hl, "WorldLight.finish", 1, true), "the walk hands the light to client/WorldLight and gets it back")
 	local mood = fs.readFile("src/client/DungeonMood.luau")
+	check(string.find(mood, 'WorldLight.enter(theme, accent, kind, tonumber(model:GetAttribute("Rank")))', 1, true) ~= nil, "and which rank: the first two are lit for somebody new")
 	check(string.find(mood, "WorldLight.enter(", 1, true) and string.find(mood, "WorldLight.leave()", 1, true), "client/DungeonMood says which dungeon")
 end
 

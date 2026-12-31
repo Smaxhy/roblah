@@ -91,8 +91,9 @@ end
 local FLOAT = { float = true, swim = true, fly = true, orbit = true, flyer = true, tentacled = true }
 local BUDGET, MESHES = 7500, 44
 -- (the last two of the endgame: one of each in the world, alone in its hall)
--- (kk_bellows is the last boss of the lava arc, one in its crater: a boss's own 10500, though it is built as a kind)
-local LAST = { measure_end = 12500, measure_long = 8000, kk_bellows = 10500 }
+-- (kk_bellows is the last boss of the lava arc, one in its crater: a boss's own 10500, though it is built as a kind. So is
+-- loadbearer, the last one of the Shattered Sky, alone on its court)
+local LAST = { measure_end = 12500, measure_long = 8000, kk_bellows = 10500, loadbearer = 10500 }
 -- (a Z mode's suit, client/FormSuit: worn by a Hunter, not a monster; tests/form_suit_check has its other rules)
 local SUIT = 16000
 local function suit(id: string): boolean

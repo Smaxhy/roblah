@@ -5,6 +5,7 @@
 		L = Latest.new(env)      L.ops.<op>(who, payload) -> error?, words?      L.catalog(cat)
 
 	street   somebody in the walked city has a story for you, a "!" over them   (HunterLive/LifePeople)
+	road     one of your people walks up and tells you about a land: the sky, Jeju, the steppe, Kettlehorn   (HunterLive/RoadOut)
 	power    you are asked which power to keep                                  (HunterLive/KeepPower)
 	streets  how the part of the city you stand in is: chaos, uneasy, calm      (HunterLive/CityOrder, Fallout)
 	leave    a Gate beside you that nobody goes to if you press LEAVE IT          (HunterLive/CityOrder)
@@ -15,6 +16,7 @@
 	         (act = 2: The Debt, the same four)
 	         (Games/BitLeveling/MeasureArc, HunterLive/Measure)
 	carnival the Night Carnival's story: the card it stands at, or the card of one of its two Gates (Games/BitLeveling/Carnival)
+	skyStory the Shattered Sky's story in a life: the card it stands at, or its last question (Games/BitLeveling/SkyStory)
 	childhood  one of the three walked moments of a childhood, for a life of any age (Games/BitLeveling/Childhood,
 	         HunterLive/Childhood)
 	gotAway  the one that got away: its first coming, its signs, its strike, its card and its den (HunterLive/GotAway)
@@ -90,6 +92,44 @@ function Latest.new(env: any): any
 		end
 		L.last = one.want.card -- (pressed again: the one after)
 		return nil, one.want.name .. " has a story for you. Look for the blue \"!\"."
+	end
+
+	-- one of their own people walks up and tells them about a land (Games/BitLeveling/RoadOut)
+	L.tests.road = true
+	function ops.road(who: any, a: any): (string?, string?)
+		local HL = live(who)
+		local people, pack, life = HL and HL.people, sim.pack, who.data.life
+		local road = pack.roads and (pack.roads.byId[a.to] or pack.roads.LIST[1])
+		if not people or not road then
+			return OUT
+		elseif HL.dungeons and HL.dungeons.of(who.target) then
+			return "Not inside a Gate."
+		elseif not (HL.roads and HL.roads.open(road.to)) then
+			return "No boat goes there just now."
+		end
+		env.clearBusy(life)
+		life.run, life.queue = nil, {}
+		life.rd = if type(life.rd) == "table" then life.rd else { at = 0, told = {}, who = {}, paid = {} }
+		life.rd.ask = road.id
+		people.drop(who.target)
+		people.skip[who.target], people.nextFor[who.target] = nil, 0
+		local ok, one = false, nil
+		for _ = 1, 30 do
+			ok, one = pcall(people.start, who.target)
+			if not ok or (type(one) == "table" and one.want.travel == road.to) then
+				break
+			elseif type(one) == "table" then
+				-- (somebody else had a word for them: for this once they wait)
+				people.skip[who.target].keys[one.want.key] = true
+				people.drop(who.target)
+			end
+		end
+		if not ok or type(one) ~= "table" or one.want.travel ~= road.to then
+			people.drop(who.target)
+			life.rd.ask = nil
+			return "Nobody of theirs could stand near you here. Walk on a bit and press it again."
+		end
+		return nil, one.want.name .. " walks up to you. Talk to them."
 	end
 
 	L.tests.power = true
@@ -349,6 +389,41 @@ function Latest.new(env: any): any
 		local card = cv.byId[life.cv.at]
 		life.cv.due = math.min(life.cv.due or life.age, life.age)
 		local report, err = sim:forceEvent(life, cv.cardOf(life, card))
+		if not report then
+			return err
+		end
+		return nil, "The card is waiting in your life: " .. card.title .. "."
+	end
+
+	-- the Shattered Sky's story, whoever's life it is: the card it stands at, or its last question
+	L.tests.skyStory = true
+	function ops.skyStory(who: any, a: any): (string?, string?)
+		local sy, life = sim.pack.skyStory, who.data.life
+		if not sy then
+			return "This game has no story of the Sky."
+		elseif life.run then
+			return "They're on an expedition."
+		elseif (life.age or 0) < 14 then
+			return "The story of the Sky begins at fourteen."
+		end
+		local cv = sim.pack.carnival
+		if cv and cv.has(life) and not life.cv.fin then
+			return "This life has the Night Carnival's story. One long story a life."
+		end
+		env.clearBusy(life)
+		life.queue = {}
+		if not sy.has(life) or life.sy.fin then
+			sy.begin(life)
+		end
+		if a.to == "end" then
+			life.sy.at = "a29"
+		else
+			-- (the years before this one are remembered)
+			sy.skipTo(sim, life, sim.newReport())
+		end
+		local card = sy.byId[life.sy.at]
+		life.sy.due = math.min(life.sy.due or life.age, life.age)
+		local report, err = sim:forceEvent(life, "sy_" .. card.id)
 		if not report then
 			return err
 		end

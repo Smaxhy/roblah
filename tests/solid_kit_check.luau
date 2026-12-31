@@ -222,6 +222,22 @@ do
 		end
 	end
 	check(laid > 0 and shapes > 4 and shapes <= SolidKit.ARM.lite * 2, string.format("somebody else's, near you: %d shapes", shapes))
+	-- a weapon on a chain stays in one piece with the few shapes it has there (tools/blender/tie_arms.luau looks at every weapon)
+	do
+		local low, high = 0, -2
+		for _, list in SolidKit.armOf("lantern_on_a_chain@L", "lite") or {} do
+			for _, q in list do
+				local half = 0
+				for _, axis in { { q.cframe.XVector, q.size.X }, { q.cframe.YVector, q.size.Y }, { q.cframe.ZVector, q.size.Z } } do
+					half += math.abs(axis[1].Y) * axis[2] / 2
+				end
+				if q.keep and half > 0.1 then
+					low, high = math.min(low, q.cframe.Y - half), math.max(high, q.cframe.Y + half)
+				end
+			end
+		end
+		check(high > -0.52 and low < -0.7, string.format("the grave-keeper's lantern hangs on its chain (%.2f to %.2f)", high, low))
+	end
 	piece = lead and who:FindFirstChild(string.sub(lead.Name, 1, -5))
 	check(piece ~= nil and KitDresser.record(piece) ~= nil, "  its piece is followed")
 	if piece and lead then

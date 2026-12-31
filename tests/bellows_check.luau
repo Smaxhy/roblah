@@ -14,9 +14,10 @@
 	  a C-rank, or anybody weaker         never
 	  whoever stands still                down in the first minute
 	  Extreme                             harder than that
-	Measured (won of 8, minutes, falls each): good S 7, 6.5, 0.1; on Extreme 4, 8.2, 0.5; Monarch 8, 3.8, 0; four good A 8,
-	4.7, 0; eight good S with so-so hands 8, 5.7, 7.5; typical S, B and C alone 0; four typical A 1, 20.6, 7.8; one mark in
-	five missed: down after 3.2 minutes; standing still: after 0.3.
+	Measured on 31 December 2026 (won, minutes, falls each): good S 20 of 24, 3.8, 0.2; on Extreme 3 of 8, 4.3, 0.6; Monarch
+	8 of 8, 2.2, 0; on Extreme 2.5; four good S 8 of 8, 3.0, 1.2; four good A 8 of 8, 3.0, 0; eight good S with so-so hands
+	8 of 8, 3.2, 6.9; typical S, B and C alone 0; four typical A 4 of 8, 12.1, 5.5; one mark in five missed: 0, down after
+	1.6 minutes; standing still: after 0.3.
 ]]
 local process = require("@lune/process")
 local Rig = require("./scaling_rig")
@@ -586,9 +587,9 @@ local function fight(team: { any }, hand: any, seed: number, o: any?): any
 				e[1] += dt
 				e[2] += if can then dt else 0
 				log.time, log.can = (log.time or 0) + dt, (log.can or 0) + (if can then dt else 0)
-				if SHOW and process.env.TRACE == "2" and clock % 0.5 < dt and clock - t0 < 90 then
+				if SHOW and clock % 0.5 < dt and (process.env.TRACE == "2" and clock - t0 < 90 or process.env.TRACE == "3" and (log.dry or 0) > 2.5) then
 					local _, on = ground(p.root.Position.X, p.root.Position.Z)
-					print(string.format("            %5.1f %-5s %4.1f  on %-3s at %4.0f %4.0f y %.0f goal %s  gap %.0f  take %.2f left %.3f%s%s", clock - t0, tostring(W.now), clock - (W.at or clock), tostring(on), p.root.Position.X, p.root.Position.Z, p.root.Position.Y, p.goal and string.format("%.0f %.0f", p.goal.X, p.goal.Z) or "-", flat(p.root.Position, boss) - T.bulk * 2, W.take(bout), W.left or -1, (if W.spent then " spent" else "") .. (if W.lean then string.format(" fist at %.0f %.0f", W.lean.at.X, W.lean.at.Z) elseif W.leans then string.format(" (fist to %.0f %.0f)", W.leans.at.X, W.leans.at.Z) else ""), if near then " NEAR" else ""))
+					print(string.format("            %5.1f %-5s %4.1f  on %-3s at %4.0f %4.0f y %.0f goal %s  gap %.0f  take %.2f left %.3f%s%s", clock - t0, tostring(W.now), clock - (W.at or clock), tostring(on), p.root.Position.X, p.root.Position.Z, p.root.Position.Y, p.goal and string.format("%.0f %.0f", p.goal.X, p.goal.Z) or "-", flat(p.root.Position, boss) - T.bulk * 2, W.take(bout), W.left or -1, string.format(" part %d, %d marks, %d%% me, dry %.1f", W.part, #marks, p.hp * 100, log.dry or 0) .. (if W.spent then " spent" else "") .. (if W.lean then string.format(" fist at %.0f %.0f", W.lean.at.X, W.lean.at.Z) elseif W.leans then string.format(" (fist to %.0f %.0f)", W.leans.at.X, W.leans.at.Z) else ""), if near then " NEAR" else ""))
 				end
 				log.dry = if can or busy then 0 else (log.dry or 0) + dt
 				if log.dry > (log.driest or 0) then

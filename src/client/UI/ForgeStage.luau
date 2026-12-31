@@ -798,6 +798,7 @@ function ForgeStage.new(parent: Instance, o: any): any
 		end
 	end
 	skipB.Activated:Connect(st.skip)
+	Kit.reach(skipB, 40, st.skip)
 	catch.MouseButton1Down:Connect(st.press)
 	local keyConn = nil
 	pcall(function()

@@ -502,7 +502,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		local ceil = tonumber(view.ceiling)
 		if view.leveler then
 			ceilLabel.Text = "No level limit"
-		elseif ceil and ceil < (view.max or P.MAX_LEVEL) then
+		elseif ceil and ceil < (view.max or P.MAX_LEVEL) and lv >= ceil - 60 then -- (a level 3 Hunter has no use for "150" yet)
 			ceilLabel.Text = string.format("%s %d%s", if narrow then "Level limit" else "Full XP to level", ceil, if lv >= ceil then (if narrow then ", 1/10 XP" else ", then a tenth") else "")
 		else
 			ceilLabel.Text = ""
@@ -512,6 +512,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		pointsLabel.Text = string.format("%d %s", avail, if narrow then (if avail == 1 then "point" else "points") elseif avail == 1 then "skill point" else "skill points")
 		pointsLabel.TextColor3 = if avail > 0 then C.accentHi else C.sub
 		shardsLabel.Text = string.format("%s %s", fmt(view.shards or (view.state and view.state.shards) or 0), if narrow then "shards" else "mana shards")
+		shardsLabel.Visible = string.sub(shardsLabel.Text, 1, 2) ~= "0 " -- (none yet: BOUNTIES tells what they are)
 		local t = view.state and view.state.title and P.titleById[view.state.title]
 		titleLabel.Text = if t then (if narrow and #t.name > 12 then "" else "Title: ") .. t.name else "" -- ("Century" alone said nothing)
 		local earned = 0
@@ -697,7 +698,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		local strip = make("Frame", { Name = "LegendStrip", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 24), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = BLACK, BackgroundTransparency = 0.3, BorderSizePixel = 0, ZIndex = Z + 10 }, vp)
 		Kit.padding(strip, 5, 10, 5, 10)
 		local legend = Kit.label(strip, { Name = "Legend", RichText = true, Size = UDim2.new(1, 0, 0, 14), AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, TextWrapped = true, ZIndex = Z + 11 })
-		legend.Text = string.format("<font color=\"#%s\">bright</font>: learned  ·  <font color=\"#%s\">blue ring</font>: can learn now  ·  <font color=\"#%s\">blue line</font>: the way to your next keystone  ·  %s%s", Kit.hex(GATE_COLOR), Kit.hex(C.mana), Kit.hex(C.mana), if narrow then "" else "diamond: keystone  ·  ", if input == "pad" then "A: read, again to learn  ·  RS: pan  ·  LB/RB: trees" elseif input == "touch" or narrow then "tap a star, then LEARN" else "click a star, then LEARN")
+		legend.Text = string.format("<font color=\"#%s\">bright</font>: learned  ·  <font color=\"#%s\">blue ring</font>: can learn now  ·  <font color=\"#%s\">blue line</font>: the way to your next keystone  ·  %s%s", Kit.hex(GATE_COLOR), Kit.hex(C.mana), Kit.hex(C.mana), if narrow or input == "pad" then "" else "diamond: keystone  ·  ", if input == "pad" then "A: read, again to learn  ·  RS: pan  ·  LB/RB: trees" elseif input == "touch" or narrow then "tap a star, then LEARN" else "click a star, then LEARN")
 		sky.view = { cx = cw / 2, cy = chh / 2, z = if narrow then 0.55 else 0.8 }
 		sky.size = Vector2.new(cw, chh)
 	end
@@ -1421,7 +1422,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 			end
 			local n = r.s.node
 			local col = TYPE_COLOR[r.s.type] or C.mana
-			local b = make("TextButton", { Name = "Found_" .. r.id, LayoutOrder = i, Size = UDim2.new(1, 0, 0, 30), BackgroundColor3 = C.panelHi, AutoButtonColor = true, RichText = true, Text = string.format("%s  <font color=\"#%s\">%s · %d pt%s</font>", esc(n.name), Kit.hex(col:Lerp(WHITE, 0.3)), string.lower(TYPE_WORD[r.s.type] or ""), n.cost, if r.s.state == "open" then " · can learn" else ""), TextColor3 = C.text, FontFace = F.uiBold, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 5 }, card.found)
+			local b = make("TextButton", { Name = "Found_" .. r.id, LayoutOrder = i, Size = UDim2.new(1, 0, 0, if narrow then 44 else 30), BackgroundColor3 = C.panelHi, AutoButtonColor = true, RichText = true, Text = string.format("%s  <font color=\"#%s\">%s · %d pt%s</font>", esc(n.name), Kit.hex(col:Lerp(WHITE, 0.3)), string.lower(TYPE_WORD[r.s.type] or ""), n.cost, if r.s.state == "open" then " · can learn" else ""), TextColor3 = C.text, FontFace = F.uiBold, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 5 }, card.found)
 			Kit.corner(b, 6)
 			Kit.padding(b, 0, 8, 0, 8)
 			b.Activated:Connect(function()
@@ -1472,7 +1473,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 			card.name.Text = "Choose a star"
 			card.name.TextColor3 = C.text
 			card.kind.Text = ""
-			card.desc.Text = "Each star makes you a little stronger, tougher or quicker. Learn one by spending points: one a Hunter Level, and more from titles. Start from the first star, then follow the lines."
+			card.desc.Text = "Each star makes you stronger. You get one point each Hunter Level, and more from titles. Start at the first star, then follow the lines."
 			card.status.Text = ""
 			card.chart.Visible = false
 		end
@@ -1490,7 +1491,9 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		end
 		local spent = P.spent(r, showTree)
 		card.tree.Text = string.format("<font color=\"#%s\">%s</font>  ·  %d of %d learned  ·  %d point%s spent", Kit.hex(treeColor(showTree)), string.upper(tree.name), charted, mine, spent, if spent == 1 then "" else "s")
-		card.blurb.Text = tree.blurb
+		-- (what the drawing in the sky looks like is there to see; only what is still to come is worth a line)
+		card.blurb.Text = if ctx.sub and showTree == ctx.class then "Each class upgrade (the S+, SS+ and SSS+ trials) adds new stars to your subclass." else ""
+		card.blurb.Visible = card.blurb.Text ~= ""
 		local cost = (view.respec and view.respec[showTree]) or (if spent > 0 then P.respecCost(r, showTree) else nil)
 		card.release.Visible = cost ~= nil and spent > 0
 		-- everything charted for this life (the Gate and its class) and the title worn, summed
@@ -1676,13 +1679,16 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 				make("Frame", { Name = "Element", Size = UDim2.new(0, 4, 1, -10), Position = UDim2.fromOffset(5, 5), BackgroundColor3 = col, BorderSizePixel = 0, ZIndex = Z + 5 }, rowF)
 				local name = if awakened then (P.evolvedName(id) or ab.name) else ab.name
 				local slot = onBar[id]
-				local tag = string.format("%s%s  ·  %s-TIER  ·  %s", if slot then (if narrow then "ON YOUR BAR  ·  " else "ON YOUR BAR [" .. slot .. "]  ·  ") else "", TYPE_WORD[row.kind] or "", Abilities.TIER_LETTER[ab.tier] or "?", (Abilities.SLOT_INFO[ab.slot] and string.upper(Abilities.SLOT_INFO[ab.slot].name)) or ab.slot)
+				-- (the slot only where it isn't the same word as the kind: ULTIMATE was said twice)
+				local kindWord = TYPE_WORD[row.kind] or ""
+				local slotWord = string.upper((Abilities.SLOT_INFO[ab.slot] and Abilities.SLOT_INFO[ab.slot].name) or tostring(ab.slot))
+				local tag = string.format("%s%s  ·  %s-TIER%s", if slot then (if narrow then "ON YOUR BAR  ·  " else "ON YOUR BAR [" .. slot .. "]  ·  ") else "", kindWord, Abilities.TIER_LETTER[ab.tier] or "?", if slotWord ~= kindWord then "  ·  " .. slotWord else "")
 				Kit.label(rowF, { Name = "Name", Text = name, FontFace = F.display, TextSize = if narrow then 14 else 17, TextColor3 = if awakened then C.accentHi elseif locked then C.sub else C.text, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(16, 6), Size = UDim2.new(1, if narrow then -24 else -250, 0, 20), ZIndex = Z + 5 })
 				Kit.label(rowF, { Name = "Tag", Text = tag, FontFace = F.uiBold, TextSize = 12, TextColor3 = (TYPE_COLOR[row.kind] or col):Lerp(WHITE, 0.4), TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(16, 26), Size = UDim2.new(1, if narrow then -24 else -250, 0, 15), ZIndex = Z + 5 })
 				local next = if locked then "Locked: " .. tostring(row.why or "not yet") .. "."
 					elseif mastered then string.format("Mastered: %s at its best. A combo brings it back a third sooner.", ab.name)
 					elseif awakened then string.format("Awakened from %s: half again as big, stronger. %s", ab.name, if rank >= Abilities.SkillKit.ENCORE_AT then "A combo brings it back a third sooner." else "At VIII a combo brings it back a third sooner.")
-					elseif row.state == "ready" then "Ready. Put it on your bar with K (SKILLS) in the city."
+					elseif row.state == "ready" then (if input == "touch" or narrow then "Ready. Put it on your bar in the city, under SKILLS." else "Ready. Put it on your bar in the city: press K.")
 					else (function(): string
 						-- (what III teaches it: Hunter/SkillKit.TWISTS)
 						local t = Abilities.SkillKit.TWISTS[ab.kind]
@@ -1844,7 +1850,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		if view.leveler then
 			note("Ceiling", "You are the Leveler. You have no ceiling: every XP counts, all the way to Level " .. fmt(view.max or P.MAX_LEVEL) .. ".", C.good)
 		else
-			note("Ceiling", string.format("Your rank levels up to %d. Past that you get only a tenth of the XP. A higher rank goes further: E 150, D 250, C 400, B 550, A 750, S 900.", ceil), if lv >= ceil then C.accentHi else C.sub)
+			note("Ceiling", string.format("Your rank goes up to level %d. After that you get only a tenth of the XP. By rank: E 150, D 250, C 400, B 550, A 750, S 900.", ceil), if lv >= ceil then C.accentHi else C.sub)
 		end
 		-- the moves the next rank opens
 		local classKey = view.classKey

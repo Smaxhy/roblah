@@ -90,13 +90,15 @@ function Ride.choose(out: { any }, layout: string, info: any, rank: number, rand
 	if not always and (info.ride == false or rand() > Ride.CHANCE) then
 		return nil
 	end
-	local KEEP = { rest = true, vault = true, gauntlet = true } -- (a cage goes last)
+	-- (a cage goes last; a ride that was promised takes a hoard's hall sooner than not come: in a Gate of two halls
+	-- that is often the only one)
+	local KEEP = { rest = not always, vault = not always, gauntlet = true }
 	local best, score = nil, math.huge
 	for p, st in out do
 		local before, after = out[p - 1], out[p + 1]
 		if p > 1 and st.kind == "halls" and not st.mid and not st.branch and not KEEP[st.event or ""] and not (info.event and st.event == info.event) and before and after and not before.branch and not after.branch then
 			-- (past the middle, and rather where nothing else goes on)
-			local s = math.abs(p - #out * 0.62) + (if st.event == "rescue" then 4 elseif st.event then 0.8 else 0) + (if before.event == "gauntlet" or after.event == "gauntlet" then 1 else 0) + rand() * 1.2
+			local s = math.abs(p - #out * 0.62) + (if st.event == "rescue" or st.event == "vault" or st.event == "rest" then 4 elseif st.event then 0.8 else 0) + (if before.event == "gauntlet" or after.event == "gauntlet" then 1 else 0) + rand() * 1.2
 			if s < score then
 				best, score = p, s
 			end
@@ -183,11 +185,17 @@ function Ride.build(b: any, room: any, S: any, mark: any)
 	end
 	-- the front of it: a lamp that looks ahead over the way out, and a brake lever beside it
 	for side = -1, 1, 2 do
-		b:solid(V3(5, 4.4, 3.4), room:cf(side * (W / 2 - 5), 2.2, D - 4), edgeC, edgeM, { name = "RideFront", role = false, cover = true })
+		b:solid(V3(5, 4.4, 3.4), room:cf(side * (W / 2 - 5), 2.2, D - 4), edgeC, edgeM, { name = "RideFront", role = "plinth", cover = true })
 		b:deco(V3(3, 3, 0.8), room:cf(side * (W / 2 - 5), 5.6, D - 3.4), L.lamp, M.Neon, { name = "RideLamp", role = "lamp_head" })
 	end
-	b:deco(V3(0.7, 6, 0.7), room:cf(-13.5, 3, D - 5) * CFrame.Angles(0.5, 0, 0), rgb(196, 62, 48), M.Metal, { name = "RideLever", role = false })
-	b:deco(V3(1.6, 1.6, 1.6), room:cf(-13.5, 5.8, D - 3.5), rgb(230, 222, 204), M.SmoothPlastic, { name = "RideLeverKnob", role = false })
+	-- (round all of it, and every piece set on the one below: its knob was a white cube that hung in the air beside it)
+	local foot = room:cf(-13.5, 0.7, D - 5) * CFrame.Angles(0.42, 0, 0)
+	local along = CFrame.Angles(0, 0, math.pi / 2)
+	local CYL, BALL = Enum.PartType.Cylinder, Enum.PartType.Ball
+	b:deco(V3(1.5, 3, 3), room:cf(-13.5, 0.7, D - 5), edgeC, M.Metal, { name = "RideLeverFoot", role = false, shape = CYL })
+	b:deco(V3(4.6, 0.6, 0.6), foot * CFrame.new(0, 2.6, 0) * along, rgb(120, 124, 132), M.Metal, { name = "RideLever", role = false, shape = CYL })
+	b:deco(V3(1.8, 0.95, 0.95), foot * CFrame.new(0, 5.4, 0) * along, rgb(196, 62, 48), M.Metal, { name = "RideLeverGrip", role = false, shape = CYL })
+	b:deco(V3(1.15, 1.15, 1.15), foot * CFrame.new(0, 6.5, 0), rgb(196, 62, 48), M.Metal, { name = "RideLeverKnob", role = false, shape = BALL })
 	-- (a mark in the middle of the floor for each half: what the fork's signs stand over later is drawn by the client)
 end
 
@@ -253,6 +261,7 @@ function Ride.install(X: any): any
 	end
 	function H.start(inst: any, room: any, now: number)
 		room.ride = { phase = "board", from = now }
+		room.waveLine = "More of them climb aboard!"
 		cue(inst, room, "ride", { since = 0 }) -- (the way it stands in, not moving yet)
 	end
 	function H.holds(room: any): boolean
@@ -348,6 +357,7 @@ function Ride.install(X: any): any
 			local n = math.max(2, math.floor((room.waves and room.waves[1] or 4) * T.gold.share + 0.5))
 			room.waves = room.waves or {}
 			table.insert(room.waves, n)
+			room.waveWho, room.waveLine = "", "The keepers of the gold climb aboard!"
 			X.more(inst, room, n)
 			s.nextLog = now + T.log.every
 		else
