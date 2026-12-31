@@ -179,6 +179,14 @@ function Guard.install(X: any): any
 					far, best = { x, z }, off
 				end
 			end
+			-- (on a big island not all the way back at its gate: near enough to be in it again in a few steps)
+			local near = X.rules.FALL.near
+			if far and best > near then
+				local x, z = mx + (I.x + far[1] - mx) * near / best - I.x, mz + (I.z + far[2] - mz) * near / best - I.z
+				if Land.within(I, x, z) > 8 then
+					far = { x, z }
+				end
+			end
 			if not far or not X.put(q, I.id, far[1], far[2], Land.world(mx, I.y, mz)) then
 				return X.fell(q, hum)
 			end

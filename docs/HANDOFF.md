@@ -2922,4 +2922,4 @@ Open from the first badge (12 and older). Travel desk, or the mod menu's row "Th
   Menu: `loadbearer`, `loadbearer2`, `loadbearer3`; scenes `sky_last`, `sky_last2`.
 - **Beasts to win** (`beast` of a quest in `SkyRules`, `won` in `Rides.STABLE`): Longwake (Q03), Rushplume (Q07), Driftsaber (Q12). Whoever did the quest
   before it gave one gets it on their next visit. The Rushplume goes on two legs: `BeastGait` `sk.two` (one step after another, wings open in a leap).
-- **Not built yet**: the life story's cards.
+- **The story in a life** (45 cards, `SkyStory`): docs/STORY.md. Its cards' pictures are `client/UI/SkyScenes`. Test: `sky_story_check`. Menu: "Its story".

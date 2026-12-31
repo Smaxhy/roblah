@@ -19,7 +19,7 @@ Rules.LENT = { beast = "longwake", level = 249 }
 Rules.LEAP = { reach = 15, edge = 34, time = 0.98, turn = 0.35, again = 0.25, most = 135 }
 -- THE FALL: nobody is hurt. The wind sets you down on the lowest island of the region you fell in
 -- (breath: how much of its Health a guardian gets back when it beats the last one standing)
-Rules.FALL = { keep = 0.75, safe = 5, breath = 0.12 }
+Rules.FALL = { keep = 0.75, safe = 5, breath = 0.12, near = 115 }
 
 -- ── who waits there, and what they say when there is nothing to do for them ───
 Rules.FOLK = {

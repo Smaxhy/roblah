@@ -168,6 +168,22 @@ come up in one life, the last at fifty-two to fifty-six, one or two a year, and 
   at birth, one point of something and a card at ten to thirteen (`CarnivalEnds.luau`).
 - **To change a card**: edit its row in `CarnivalData_*.luau` (the shape is at the top of `Carnival.luau`).
 
+## The Shattered Sky (`SkyStory.luau`, `SkyStoryData_1..2.luau`, `tests/sky_story_check`)
+
+The third kind of long story, for the lives without the Carnival and without a main story: at fourteen you sort ropes on the
+lowest of sixty islands; you find out why they never stop climbing, and at the end you say what they do with the
+wind that is left. 45 cards, about 37 in one life, the last between 52 and 56, two a year at most.
+
+- **Who gets it**: whoever has been to the land of that name by seventeen (`flags.sky_seen`), and about one life in four or five
+  besides. Not twice within three lives. While it runs, `MainStories` stays away.
+- **It never gets lost**: the same rule as the Carnival's (`life.sy.at`, `skipTo`). Its cards stand in `LifeStory`'s `MUST` list ("sy_"):
+  without that they waited for years behind the small ones.
+- **What you did in the land counts**: a flag that starts with `@` in the data is one of the game's own (`sky_longwake`, `sky_met_...`).
+- **Five ends** (`SkyStoryEnds.luau`): The Seam, Different Weather, A Street That Moves, The Long Walk, and the hidden one, Beyond The Bend.
+  The paper says so a year later, and the next life has a card of it as a child.
+- **The six** (`SkyStoryPeople.luau`) look the same in the city and in the land (`PersonLooks`, seeds `npc_sy_*`). **Pictures**: `client/UI/SkyScenes.luau`.
+- **To change a card**: edit its row in `SkyStoryData_*.luau` (the shape is at the top of `SkyStory.luau`).
+
 ## Kettlehorn (`KettlehornStory.luau`, `KettlehornArc.luau`, `Events/Tale_Kettle.luau`)
 
 The story of the third island is one sentence long: somebody very old can't sleep, because nobody remembers his song.
