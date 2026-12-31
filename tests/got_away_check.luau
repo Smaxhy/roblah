@@ -341,6 +341,7 @@ do
 				n = s.n
 				if s.seen and not seen then
 					seen, body = true, s.seen
+					check(body.model:GetAttribute("OnlySeen") == true, "and nobody aims at it")
 					check(body.guard(body, 1e6) == 0 and table.find(room.monsters, body) == nil, "it can't be hurt there, and the hall stays won")
 				end
 				if help and n == 1 then

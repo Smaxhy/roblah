@@ -3670,8 +3670,8 @@ function HunterLive.start(opts: any?)
 		end)
 	end
 	local function alive(model: any): (Humanoid?, BasePart?)
-		if not model or not model.Parent or model:GetAttribute("RisenBy") then
-			return nil, nil -- (a Gravecaller's own: nobody aims at it)
+		if not model or not model.Parent or model:GetAttribute("RisenBy") or model:GetAttribute("OnlySeen") then
+			return nil, nil -- (a Gravecaller's own, or something that is only there for a film: nobody aims at it)
 		end
 		local hum = model:FindFirstChildOfClass("Humanoid")
 		local rootPart = model.PrimaryPart or model:FindFirstChild("HumanoidRootPart")

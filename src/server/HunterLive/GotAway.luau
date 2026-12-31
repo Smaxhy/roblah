@@ -775,6 +775,7 @@ function GotAway.install(H: any): any
 			return 0, true
 		end
 		m.inertUntil = math.huge
+		m.model:SetAttribute("OnlySeen", true) -- (nobody locks on to it: whoever skipped the film fought the empty air)
 		local r = m.model.PrimaryPart
 		pcall(function()
 			local at = r.Position
