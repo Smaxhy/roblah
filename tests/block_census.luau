@@ -12,6 +12,8 @@
 	        ribbon  (a Trail that is on, wider than 1 stud and bare, too)
 	                a Beam with nothing to soften its edges, wider than 1 stud all the way along, or straight and
 	                wider than 1 anywhere (a crescent, thin at its ends and bent, is a blade of light)
+	        stub    a bare straight Beam less than six times as long as it is wide: a small white block (a ring of
+	                them stood round a Hunter's feet: a short stroke has soft sides, client/FxShipped)
 	        wide    a thing a stud across or more that you see through, or of plain colour (not stone, ice, steel,
 	                wood), or a flat sheet of any of them: water, a shield, a wall of ice are strokes of light
 	        board   a wedge of stone, ice or steel with a broad flat face, nothing lit on it: a plank of the wall it was
@@ -195,6 +197,16 @@ return function(h: any, own: ((any) -> boolean)?): any
 					end
 				end
 			elseif cls == "Beam" then
+				if d.Texture == "" and math.min(d.Width0, d.Width1) >= 0.35 and d.Attachment0 and d.Attachment1 and d.Attachment0.Parent and math.abs(d.CurveSize0) + math.abs(d.CurveSize1) < 0.05 then
+					local clear = 1
+					for _, k in d.Transparency.Keypoints do
+						clear = math.min(clear, k.Value)
+					end
+					local long = (place(d.Attachment0) - place(d.Attachment1)).Magnitude
+					if long > 0.3 and long < math.min(d.Width0, d.Width1) * 6 and clear < 0.6 and d.Enabled ~= false then
+						add("stub", d, string.format("%.2f by %.2f", long, d.Width0), long, { shape = "Beam", material = "-", color = "-" })
+					end
+				end
 				if d.Texture == "" and (math.min(d.Width0, d.Width1) > 1 or (math.max(d.Width0, d.Width1) > 1 and math.abs(d.CurveSize0) + math.abs(d.CurveSize1) < 0.05)) and d.Attachment0 and d.Attachment0.Parent then
 					local on = true
 					pcall(function()

@@ -198,6 +198,9 @@ function Look.tufts(region: string, n: number): any
 		local sx, sz = cos(turn) * wide, sin(turn) * wide
 		local lx, lz = (hash(n, q, 5) - 0.3) * h * 0.5, (hash(n, q, 6) - 0.5) * h * 0.5
 		local low_, tip = P.accent:Lerp(P.top, 0.4), P.top2:Lerp(P.bone, 0.15 + 0.3 * hash(n, q, 7))
+		if region == "sun" then
+			low_, tip = P.brass:Lerp(P.ink, 0.45), P.brass:Lerp(P.bone, 0.1 + 0.35 * hash(n, q, 7)) -- (brass filings: nothing red but what hurts)
+		end
 		local i = add(m, V(x - sx, -0.1, z - sz), low_)
 		add(m, V(x + sx, -0.1, z + sz), low_)
 		add(m, V(x + lx, h, z + lz), tip)
@@ -324,18 +327,18 @@ end
 -- ── signs ─────────────────────────────────────────────────────────────────────
 function Look.arrow(c: Color3): any
 	local m = new()
-	-- (two bars that meet in a point ahead, -Z)
-	for s = -1, 1, 2 do
-		local i = add(m, V(0, 0, -2.4), c)
-		add(m, V(0, 0, -0.9), c)
-		add(m, V(s * 2.6, 0, 1.7), c)
-		add(m, V(s * 2.6, 0, 0.2), c)
-		if s > 0 then
-			face(m, i, i + 1, i + 2)
-			face(m, i, i + 2, i + 3)
-		else
-			face(m, i, i + 2, i + 1)
-			face(m, i, i + 3, i + 2)
+	-- (two thin lines of light that meet in a point ahead, -Z, and run out to nothing; a shorter pair behind it)
+	local pale = c:Lerp(rgb(255, 255, 255), 0.4) -- art: the bright point
+	for _, q in { { -2.2, 2.3, 3.4, 0.34 }, { -0.9, 1.5, 2.2, 0.22 } } do
+		for s = -1, 1, 2 do
+			local i = add(m, V(0, 0, q[1]), pale)
+			add(m, V(0, 0, q[1] + q[4] * 1.7), pale)
+			add(m, V(s * q[2], 0, q[1] + q[3]), c)
+			if s > 0 then
+				face(m, i, i + 1, i + 2)
+			else
+				face(m, i, i + 2, i + 1)
+			end
 		end
 	end
 	return m
@@ -540,33 +543,6 @@ local function block(m: any, at: Vector3, turn: number, size: Vector3, c: Color3
 	face(m, q[1], q[3], q[2])
 	face(m, q[1], q[4], q[3])
 end
-function Look.woods(I: any): any
-	local P = Look.PAINT[I.region]
-	local m = new()
-	for _, t in Land.things(I.id) do
-		local at, s = V(t.x, t.y, t.z), t.s
-		if t.k == "leanwood" or t.k == "ribbonplum" then
-			block(m, at, t.turn, V(2.4, 13, 2.4) * s, P.ink, P.ink)
-			gem(m, at + V(0, 16 * s, 0), V(10, 7, 10) * s, P.accent, P.accent:Lerp(P.top2, 0.5))
-		elseif t.k == "rimepine" then
-			gem(m, at + V(0, 9 * s, 0), V(7, 15, 7) * s, P.body, P.top)
-		elseif t.k == "charwall" or t.k == "icewall" then
-			block(m, at, t.turn, V(29, 21, 9) * s, P.body, P.accent)
-		elseif t.k == "saltarch" or t.k == "dawnarch" then
-			local w = if t.k == "dawnarch" then 15 else 9.4
-			local side = V(cos(t.turn), 0, -sin(t.turn)) * w * s
-			block(m, at + side, t.turn, V(5, w * 1.9, 5) * s, P.bone, P.top)
-			block(m, at - side, t.turn, V(5, w * 1.9, 5) * s, P.bone, P.top)
-			block(m, at + V(0, w * 1.7, 0) * s, t.turn, V(w * 2.4, 4, 5) * s, P.brass, P.brass)
-		elseif t.k == "beacon" then
-			block(m, at, t.turn, V(3, 13, 3) * s, P.ink, P.brass)
-		elseif t.k == "skybell" or t.k == "wellruin" then
-			block(m, at, t.turn, V(17, 5, 15) * s, P.bone, P.brass)
-		end
-	end
-	return m
-end
-
 -- ── far under it ──────────────────────────────────────────────────────────────
 local function ball(m: any, at: Vector3, n: number, rows: number, out: (Vector3) -> (Vector3, Color3))
 	local ids = {}
@@ -645,6 +621,44 @@ function Look.sight(): any
 	turned(m, SIDE, { { -1.75, 0, glass }, { -1.7, 0.46, glass }, { -1.7, 0.58, brass }, { -1.45, 0.58, brass }, { -1.4, 0.48, dark }, { -0.3, 0.48, dark }, { -0.25, 0.54, brass }, { 0, 0.54, brass }, { 0.02, 0.38, brass }, { 1.2, 0.38, brass }, { 1.22, 0.46, dark }, { 1.45, 0.46, dark }, { 1.45, 0.34, glass }, { 1.5, 0, glass } }, 10)
 	return m
 end
+function Look.woods(I: any): any
+	local P = Look.PAINT[I.region]
+	local m = new()
+	for _, t in Land.things(I.id) do
+		local at, s = V(t.x, t.y, t.z), t.s
+		if t.k == "leanwood" or t.k == "ribbonplum" then
+			block(m, at, t.turn, V(2.4, 13, 2.4) * s, P.ink, P.ink)
+			gem(m, at + V(0, 16 * s, 0), V(10, 7, 10) * s, P.accent, P.accent:Lerp(P.top2, 0.5))
+		elseif t.k == "rimepine" then
+			gem(m, at + V(0, 9 * s, 0), V(7, 15, 7) * s, P.body, P.top)
+		elseif t.k == "charwall" or t.k == "icewall" then
+			block(m, at, t.turn, V(29, 21, 9) * s, P.body, P.accent)
+		elseif t.k == "saltarch" or t.k == "dawnarch" then
+			local w = if t.k == "dawnarch" then 15 else 9.4
+			local side = V(cos(t.turn), 0, -sin(t.turn)) * w * s
+			block(m, at + side, t.turn, V(5, w * 1.9, 5) * s, P.bone, P.top)
+			block(m, at - side, t.turn, V(5, w * 1.9, 5) * s, P.bone, P.top)
+			block(m, at + V(0, w * 1.7, 0) * s, t.turn, V(w * 2.4, 4, 5) * s, P.brass, P.brass)
+		elseif t.k == "beacon" then
+			block(m, at, t.turn, V(3, 13, 3) * s, P.ink, P.brass)
+		elseif t.k == "loadcourt" then
+			-- (a dark round floor with a gold edge, eight pillars with red heads)
+			turned(m, CFrame.new(at + V(0, 27.4, 0)), { { 0, 156, P.brass }, { 0.9, 148, P.brass }, { 0.9, 146, P.ink }, { 0.9, 0, P.ink } }, 24)
+			for k = 0, 11 do
+				if k % 3 ~= 0 then
+					local a = k / 12 * 2 * pi
+					local q = at + V(cos(a) * 135, 28, sin(a) * 135)
+					block(m, q, 0, V(8, 26, 8), P.body, P.brass)
+					gem(m, q + V(0, 34, 0), V(7, 13, 7), P.accent, P.accent)
+				end
+			end
+		elseif t.k == "skybell" or t.k == "wellruin" then
+			block(m, at, t.turn, V(17, 5, 15) * s, P.bone, P.brass)
+		end
+	end
+	return m
+end
+
 -- the first of the three pins: a bronze bolt with a ring to pull it by, and the sea's marks along it
 function Look.drypin(): any
 	local m = new()
@@ -685,6 +699,37 @@ function Look.drypin(): any
 	end
 	return m
 end
+-- a loose flag: a strip of cloth with a notch at its end, in a long bend, a knot at its front (it flies along z)
+function Look.flag(c: Color3): any
+	local m = new()
+	local pale = c:Lerp(rgb(255, 255, 255), 0.5) -- art: where the light is on the cloth
+	local n = 6
+	local rows = {}
+	for k = 0, n do
+		local u = k / n
+		local x = sin(u * 5.2) * 0.75 * u
+		local h = 1.25 - 0.25 * u
+		local tone = if k % 2 == 0 then c else c:Lerp(pale, 0.55)
+		rows[k] = { add(m, V(x, h, u * 6.4), tone), add(m, V(x + 0.25 * u, -h, u * 6.4 + 0.35), tone), add(m, V(x + 0.12 * u, 0, u * 6.4), pale) }
+	end
+	for k = 0, n - 1 do
+		local a, b = rows[k], rows[k + 1]
+		if k < n - 1 then
+			for _, q in { { a[1], b[1], a[3] }, { a[3], b[1], b[3] }, { a[3], b[3], a[2] }, { a[2], b[3], b[2] } } do
+				face(m, q[1], q[2], q[3])
+				face(m, q[1], q[3], q[2])
+			end
+		else
+			-- (the notch: the two tails, and nothing between them)
+			for _, q in { { a[1], b[1], a[3] }, { a[3], b[2], a[2] } } do
+				face(m, q[1], q[2], q[3])
+				face(m, q[1], q[3], q[2])
+			end
+		end
+	end
+	return m
+end
+
 -- a flower of the groves with soot on half of it
 function Look.flower(): any
 	local m = new()
@@ -901,6 +946,191 @@ function Look.bird(): any
 				face(m, ids[t[1]], ids[t[2]], ids[t[3]])
 			end
 		end
+	end
+	return m
+end
+
+-- ── the upper road: Rimewake and the Noon Works (server/HunterLive/SkyTasks) ──
+-- what the second pin looks like: a feather of white iron with a ring to pull it by
+function Look.windpin(): any
+	local m = new()
+	local iron, ice, gold = rgb(236, 248, 255), rgb(118, 208, 246), rgb(236, 176, 84) -- art: white iron, ice, brass
+	turned(m, SIDE, { { -1.9, 0, iron }, { -1.2, 0.14, iron }, { 0.8, 0.2, iron }, { 0.8, 0.34, gold }, { 1.05, 0.34, gold }, { 1.1, 0, gold } }, 8)
+	for s = -1, 1, 2 do
+		for k = 0, 3 do
+			local x = -1.4 + k * 0.52
+			local a, b, c = add(m, V(x, s * 0.12, 0), iron), add(m, V(x + 0.62, s * (0.95 - k * 0.12), 0), ice), add(m, V(x + 0.6, s * 0.12, 0), iron)
+			face(m, a, b, c)
+			face(m, a, c, b)
+		end
+	end
+	for k = 0, 7 do
+		local a = k / 8 * 2 * pi
+		gem(m, V(1.6 + cos(a) * 0.42, sin(a) * 0.42, 0), V(0.16, 0.2, 0.12), gold, gold)
+	end
+	return m
+end
+-- the old order: a brass plate with two stamps in it and a red seal that hangs
+function Look.order(): any
+	local m = new()
+	local brass, pale, red, dark = rgb(236, 176, 84), rgb(255, 238, 196), rgb(207, 64, 80), rgb(52, 60, 86) -- art: brass, its writing, the seal, ink
+	slab(m, V(-1.1, -1.4, -0.1), V(1.1, 1.4, 0.1), 0.2, brass)
+	slab(m, V(-0.88, -1.16, -0.16), V(0.88, 1.16, -0.08), 0.14, pale)
+	for k = 0, 3 do
+		slab(m, V(-0.62, 0.66 - k * 0.3, -0.2), V(0.62 - k % 2 * 0.3, 0.74 - k * 0.3, -0.14), 0.02, dark)
+	end
+	gem(m, V(-0.4, -0.72, -0.2), V(0.26, 0.26, 0.12), dark, dark)
+	gem(m, V(0.35, -0.72, -0.2), V(0.34, 0.34, 0.16), red, red)
+	return m
+end
+-- the spare latch: a hook of iron on a brass plate
+function Look.latch(): any
+	local m = new()
+	local brass, iron, red = rgb(241, 182, 75), rgb(74, 82, 118), rgb(207, 64, 80) -- art: brass, iron, a red pin
+	slab(m, V(-1.5, -0.7, -0.14), V(1.5, 0.7, 0.14), 0.22, brass)
+	slab(m, V(-1.2, -0.24, -0.5), V(1.9, 0.24, -0.1), 0.1, iron)
+	slab(m, V(1.5, -0.9, -0.5), V(1.95, 0.2, -0.1), 0.12, iron)
+	gem(m, V(-0.9, 0, -0.55), V(0.3, 0.3, 0.22), red, red)
+	for s = -1, 1, 2 do
+		gem(m, V(s * 1.2, 0.46, -0.2), V(0.16, 0.16, 0.14), iron, iron)
+		gem(m, V(s * 1.2, -0.46, -0.2), V(0.16, 0.16, 0.14), iron, iron)
+	end
+	return m
+end
+-- the four marks an order is stamped with, to be read from far: sun, drop, leaf, moon. They stand on 0, 0, 0 and shine
+Look.MARKS = 4
+function Look.mark(k: number): any
+	local m = new()
+	if k == 1 then
+		local gold = rgb(255, 206, 96) -- art: the sun
+		gem(m, V(0, 0, 0), V(1, 1, 0.5), gold, gold)
+		for i = 0, 7 do
+			local a = i / 8 * 2 * pi
+			local d, q = V(cos(a), sin(a), 0), V(-sin(a), cos(a), 0)
+			local x, y, z = add(m, d * 1.15 + q * 0.3, gold), add(m, d * 1.15 - q * 0.3, gold), add(m, d * 1.95, gold)
+			face(m, x, y, z)
+			face(m, x, z, y)
+		end
+	elseif k == 2 then
+		local blue = rgb(96, 206, 255) -- art: a drop
+		turned(m, CFrame.new(), { { -1.5, 0, blue }, { -1.3, 0.75, blue }, { -0.7, 1.1, blue }, { 0, 0.95, blue }, { 1, 0.4, blue }, { 1.9, 0, blue } }, 8)
+	elseif k == 3 then
+		local green, pale = rgb(120, 236, 140), rgb(214, 255, 196) -- art: a leaf
+		for s = -1, 1, 2 do
+			local a, b, c, d = add(m, V(0, -1.6, 0), pale), add(m, V(s * 1.15, -0.2, 0.25), green), add(m, V(0, 1.8, 0), green), add(m, V(0, 0, -0.2), pale)
+			for _, t in { { a, b, d }, { d, b, c } } do
+				face(m, t[1], t[2], t[3])
+				face(m, t[1], t[3], t[2])
+			end
+		end
+	else
+		local red = rgb(255, 110, 120) -- art: a red moon
+		local out, inn = {}, {}
+		for i = 0, 10 do
+			local a = 0.9 + i / 10 * (2 * pi - 1.8)
+			out[i] = add(m, V(cos(a) * 1.6, sin(a) * 1.6, 0), red)
+			inn[i] = add(m, V(cos(a) * (1.6 - 0.95 * sin(i / 10 * pi)), sin(a) * (1.6 - 0.95 * sin(i / 10 * pi)), 0), red)
+		end
+		for i = 0, 9 do
+			for _, t in { { out[i], out[i + 1], inn[i] }, { inn[i], out[i + 1], inn[i + 1] } } do
+				face(m, t[1], t[2], t[3])
+				face(m, t[1], t[3], t[2])
+			end
+		end
+	end
+	return m
+end
+-- what the stamp hangs on: two brass posts on a stone foot, a dark board between them
+function Look.stamp(): any
+	local m = new()
+	local stone, brass, dark = rgb(83, 62, 112), rgb(241, 182, 75), rgb(24, 34, 58) -- art: the works' stone, brass, dark plate
+	turned(m, ABOUT, { { 0, 4.4, stone }, { 0.6, 4.1, stone }, { 0.6, 3.9, brass }, { 0.9, 3.9, brass }, { 0.9, 0, stone } }, 8)
+	for s = -1, 1, 2 do
+		slab(m, V(s * 3.2 - 0.35, 0.6, -0.35), V(s * 3.2 + 0.35, 9, 0.35), 0.12, brass)
+		gem(m, V(s * 3.2, 9.6, 0), V(0.6, 0.9, 0.6), brass, brass)
+	end
+	slab(m, V(-3.1, 3.4, -0.25), V(3.1, 8.2, 0.25), 0.5, dark)
+	return m
+end
+-- a clerk's box for slips: it leans open a little
+function Look.slipbox(): any
+	local m = new()
+	local wood, brass, pale = rgb(83, 62, 112), rgb(241, 182, 75), rgb(255, 238, 196) -- art: painted wood, brass, paper
+	slab(m, V(-2.2, 0, -1.4), V(2.2, 2.3, 1.4), 0.3, wood)
+	for s = -1, 1, 2 do
+		slab(m, V(s * 1.5 - 0.22, -0.02, -1.5), V(s * 1.5 + 0.22, 2.36, 1.5), 0.06, brass)
+	end
+	slab(m, V(-0.4, 1.2, -1.62), V(0.4, 2, -1.4), 0.12, brass)
+	slab(m, V(-1.2, 2.2, -0.1), V(1.2, 3, 0.06), 0.1, pale)
+	return m
+end
+-- an air pad's arrow: flat, wide, on a round plate you can stand on
+function Look.padFoot(): any
+	local m = new()
+	local stone, brass, red = rgb(24, 34, 58), rgb(241, 182, 75), rgb(207, 64, 80) -- art: dark stone, brass, its red rim
+	turned(m, ABOUT, { { 0, 9.4, stone }, { 0.7, 9, stone }, { 0.7, 8.8, brass }, { 0.95, 8.6, brass }, { 0.95, 7.8, red }, { 0.95, 7, red }, { 0.95, 6.9, stone }, { 0.95, 0, stone } }, 16)
+	return m
+end
+local function flatArrow(m: any, y: number, thick: number, k: number, c: Color3, side: Color3)
+	local pts = { { 0, -6.4 }, { 4, -1.6 }, { 1.7, -1.6 }, { 1.7, 5.2 }, { -1.7, 5.2 }, { -1.7, -1.6 }, { -4, -1.6 } }
+	local top, low = {}, {}
+	for i, p in pts do
+		top[i], low[i] = add(m, V(p[1] * k, y + thick, p[2] * k), c), add(m, V(p[1] * k, y, p[2] * k), side)
+	end
+	for i = 1, #pts do
+		local e = i % #pts + 1
+		face(m, top[i], top[e], low[i])
+		face(m, low[i], top[e], low[e])
+	end
+	for _, t in { { 1, 7, 2 }, { 3, 6, 5 }, { 3, 5, 4 } } do
+		face(m, top[t[1]], top[t[2]], top[t[3]])
+	end
+end
+function Look.pad(): any
+	local m = new()
+	local brass, dark = rgb(241, 182, 75), rgb(120, 84, 40) -- art: brass, its shaded side
+	flatArrow(m, 1, 0.55, 1, brass, dark)
+	return m
+end
+function Look.padFace(c: Color3): any
+	local m = new()
+	flatArrow(m, 1.58, 0.06, 0.74, c, c)
+	return m
+end
+-- a breath of wind: a long thin blade that is nothing at both ends. Along z, one long
+function Look.gust(c: Color3): any
+	local m = new()
+	local rows = {}
+	for i = 0, 6 do
+		local k = i / 6
+		local w = sin(k * pi) * 0.5
+		rows[i] = { add(m, V(-w, 0, k - 0.5), c), add(m, V(w, 0.12 * sin(k * pi * 2), k - 0.5), c) }
+	end
+	for i = 0, 5 do
+		local a, b = rows[i], rows[i + 1]
+		for _, t in { { a[1], a[2], b[1] }, { b[1], a[2], b[2] } } do
+			face(m, t[1], t[2], t[3])
+			face(m, t[1], t[3], t[2])
+		end
+	end
+	return m
+end
+-- the still place behind a fir: a long soft tongue on the ground, from 0 along -z. (wide, long: 1 each)
+function Look.lee(c: Color3): any
+	local m = new()
+	local last: { number }? = nil
+	for i = 0, 8 do
+		local k = i / 8
+		local w = if k < 0.75 then 0.5 else 0.5 * sqrt(max(0, 1 - ((k - 0.75) / 0.25) ^ 2))
+		local r = { add(m, V(-w, 0, -k), c), add(m, V(w, 0, -k), c) }
+		if last then
+			local l = last :: { number }
+			for _, t in { { l[1], r[1], l[2] }, { l[2], r[1], r[2] } } do
+				face(m, t[1], t[2], t[3])
+				face(m, t[1], t[3], t[2])
+			end
+		end
+		last = r
 	end
 	return m
 end

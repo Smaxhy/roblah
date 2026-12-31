@@ -430,10 +430,13 @@ function HW.pickDungeon(cfg: any, inc: any, avoid: { string }?)
 	end
 end
 
--- NO REPEATS: the kinds of place a Hunter's last four Gates were (gw.gateKinds), written down when a
--- raid's card is dealt and again on the way in (the same one twice counts once). A party goes by the
--- one who opened the Gate.
-local KINDS_KEPT = 4
+-- NO REPEATS: the kinds of place a Hunter's last fourteen Gates were (gw.gateKinds, the last one last), written
+-- down when a raid's card is dealt and again on the way in (the same one twice counts once). A Gate opened for one
+-- Hunter is none of them (HunterLive/NextGate); one that opens by itself is none of the last four of anybody who walks
+-- the city (HW.KINDS_LAST: with all fourteen of everybody there would be no kind left). A party goes by the one who
+-- opened the Gate.
+local KINDS_KEPT = 14
+HW.KINDS_LAST = 4
 function HW.kindsOf(life: any): { string }
 	local gw = HW.state(life)
 	if type(gw.gateKinds) ~= "table" then
@@ -1133,7 +1136,12 @@ local function canonYear(sim: any, life: any, report: any, cfg: any)
 						and (c.country == nil or c.country == d.country)
 					if inPlace and life.alive and life.age >= (c.minAge or cfg.minCardAge or 13) then
 						life.flags["hw_on_" .. c.firsthand] = true
-						table.insert(life.queue, c.firsthand)
+						local variety = sim.pack.variety
+						table.insert(life.queue, if variety and variety.retell then variety.retell(sim, life, c.firsthand) else c.firsthand)
+					elseif inPlace and life.alive and c.young then
+						-- (somebody too small for the card: it goes by as one line, and the world is the same afterwards)
+						life.flags[c.young.flag] = true
+						sim:push(life, report, { kind = "log", text = c.young.text })
 					end
 				end
 			end

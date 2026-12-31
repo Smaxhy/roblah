@@ -8,6 +8,8 @@ groups, so its parts go where they count most.
     python fit_arms.py more src/shared/Hunter/WeaponSolids fitted_*.pkl       (the second pack's, in files of their own)
     python fit_arms.py carnival src/shared/Hunter/WeaponSolids fitted.pkl    (the carnival's six)
     python fit_arms.py measure src/shared/Hunter/WeaponSolids fitted.pkl     (the Measure's eighteen: mz_, mk_, ml_)
+    python fit_arms.py late src/shared/Hunter/WeaponSolids fitted.pkl        (Kettlehorn's six and what got away's twelve)
+    lune run tools/blender/tie_arms        after any of these: the rods that keep a chain and the like in one piece
     python fit_arms.py sheet out.png in_1.json fitted_1.pkl id,id,...      mesh | solids | the old blocks
 """
 import json
@@ -41,7 +43,7 @@ def fit(src, dst):
 
 
 # (each pack's pages and its index: the first pack's, the second's, the Measure's, the carnival's: carnival_items.py)
-PAGES = {"write": (1, "init"), "more": (51, "More"), "measure": (71, "Measure"), "carnival": (81, "Carnival"), "sky": (91, "Sky")}
+PAGES = {"write": (1, "init"), "more": (51, "More"), "late": (61, "Late"), "measure": (71, "Measure"), "carnival": (81, "Carnival"), "sky": (91, "Sky")}
 
 
 def write(folder, parts, which="write"):

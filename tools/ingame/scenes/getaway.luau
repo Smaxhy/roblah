@@ -61,6 +61,12 @@ local function bot(o: any): (any, number, number) -> ()
 		end
 		if not foe or (ga and ga.step ~= "on") then
 			local sign = inst.gaSign
+			if sign and o.help and sign.n >= 1 and not sign.helped and flat(sign.at - at).Magnitude < 10 then
+				K.helpAt = K.helpAt or t + 1.5
+				if t > K.helpAt then
+					D.gotAway.help(inst, K.me) -- (HELP UP, held)
+				end
+			end
 			if sign and flat(sign.at - at).Magnitude > 9 then
 				K.act.move({ move = { to = sign.at, stop = 7 } })
 				K.act.look({ look = { at = sign.at + Vector3.new(0, 4, 0), pitch = -6, pace = 3 } })
@@ -68,6 +74,9 @@ local function bot(o: any): (any, number, number) -> ()
 				K.act.stop()
 			end
 			return
+		end
+		if o.weak and foe.m.hum and foe.m.hum.Health > 2 then
+			foe.m.hum.Health = 2 -- (its fights are looked at elsewhere)
 		end
 		local reach = (if o.far then 20 else 5) + (foe.m.bulk or foe.m.def and foe.m.def.size or 1)
 		K.act.look({ look = { at = foe.at, pitch = -10, pace = 4 } })
@@ -117,12 +126,12 @@ O.getaway_e = {
 	step = bot({ far = process.env.CLASS == "ranger" or process.env.CLASS == "mage" }),
 }
 O.getaway_sign = {
-	seconds = 40, fps = 4, seed = 5, warm = 0.5,
+	seconds = 46, fps = 4, seed = 5, warm = 0.5,
 	hunter = { first = "Remy", class = "fighter", preset = "start", age = 14 },
 	place = { setup = to("sign") },
 	camera = { zoom = 14, pitch = -11 },
 	timeline = {},
-	step = bot({}),
+	step = bot({ weak = true, help = process.env.HELP ~= "0" }),
 }
 O.getaway_d = {
 	seconds = 62, fps = 4, seed = 5, warm = 0.5,

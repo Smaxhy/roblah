@@ -13,5 +13,30 @@
 "tris": 472,
 "parts": 6,
 "boxes": 14
+},
+"reeflance": {
+"tris": 488,
+"parts": 5,
+"boxes": 14
+},
+"portguard": {
+"tris": 1608,
+"parts": 9,
+"boxes": 15
+},
+"mendbloom": {
+"tris": 592,
+"parts": 6,
+"boxes": 14
+},
+"crosswind": {
+"tris": 860,
+"parts": 9,
+"boxes": 14
+},
+"dayaxis": {
+"tris": 934,
+"parts": 6,
+"boxes": 14
 }
 }

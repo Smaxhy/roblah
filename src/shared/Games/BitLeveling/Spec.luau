@@ -1370,7 +1370,9 @@ local spec = {
 				{ id = "go_gunhee", year = 12, headline = "Go Gunhee, chairman of the Korean Hunters Association, is dead. Woo Jinchul will lead the Association.", country = "korea", abroad = "The chairman of Korea's Hunter Association has died.", tone = "plain" },
 				{ id = "seoul_gate", year = 12, headline = "The largest Gate ever recorded is hanging over Seoul. It has been opening for days. The city is being evacuated.", country = "korea", abroad = "A Gate larger than any on record has appeared over Seoul.", tone = "danger", firsthand = "cn_seoul_gate", district = { "seoul_gangnam", "seoul_mapo", "seoul_guro" }, effect = { damage = { seoul_gangnam = 30, seoul_mapo = 30, seoul_guro = 30 } } },
 				{ id = "war", year = 12, headline = "Gates are opening everywhere at once. Armies of monsters, and things that command them. Every Hunter on Earth has been called up.", tone = "danger", firsthand = "cn_war", effect = { flag = "monarch_war" } },
-				{ id = "rewrite", year = 12, untilYear = 13, minAge = 0, public = false, firsthand = "cn_rewrite", notIf = "world_line_kept" },
+				{ id = "rewrite", year = 12, untilYear = 13, minAge = 13, public = false, firsthand = "cn_rewrite", notIf = "world_line_kept",
+					-- (a child was asked to answer the rescue team, at two)
+					young = { flag = "world_line_kept", text = "For one second everything went white. Then it was a Tuesday again, and your toast was still warm." } },
 			},
 
 			-- the lines incident cards are written from ({g...} tokens; HW.tokens picks one

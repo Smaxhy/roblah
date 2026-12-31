@@ -1,10 +1,11 @@
 --[[
 	THE ONE THING A LAYOUT IS REMEMBERED BY (server/HunterLive/DungeonShow), in every place that can have it.
-		lune run tests/dungeon_show_check              every kind of place, the six layouts, three ranks
+		lune run tests/dungeon_show_check              every kind of place, the seven layouts, three ranks
 		lune run tests/dungeon_show_check only <layout> [kind]
 		lune run tests/dungeon_show_check alone        (part of the whole) one Hunter by themselves at every door on two
 		                                               weights, every rank: runs for it, pushes the crate, leaves a foe on
-		                                               one, lifts it by hand, or does nothing at all; and a wave of the flood
+		                                               one, lifts it by hand, or does nothing at all; and a wave of the flood;
+		                                               and up the ramp of a tower: looking, and not looking
 		lune run tests/dungeon_show_check why          says of each Gate without one what was in its way
 	For each: does it have one; does what is built stand clear (the door fills its way through, its weights
 	on open floor and near enough to run from; the stone's lane is free from end to end and passes through
@@ -68,7 +69,7 @@ local X = {
 	end,
 }
 local S = Show.install(X)
-local LAYOUTS = { "linear", "branch", "descent", "maze", "hub", "field" }
+local LAYOUTS = { "linear", "branch", "descent", "maze", "hub", "field", "climb" }
 -- a Gate of a kind, a layout and a rank, as the city's would be laid out
 local function gate(id: string, layout: string, r: number, seed: number): any
 	local stages = DB.plan({ theme = id, rank = r, seed = seed, layout = layout, stages = { { kind = "halls" }, { kind = "boss", boss = "minotaur" } } })
@@ -313,6 +314,131 @@ if not ONLY or ONLY == "branch" then
 		inst.layout.model:Destroy()
 	end
 	check(got[1] == 1 and got[2] == 0, string.format("a wave of the flood: standing in it is hit %s times, jumping it %s", tostring(got[1]), tostring(got[2])))
+end
+-- ── UP THE RAMP OF A TOWER, BY THEMSELVES ──
+if not ONLY or ONLY == "climb" then
+	local Ramp = Loader.require(server.HunterLive.DungeonRamp)
+	local WALK, DT, SEES = 20, 0.1, 0.4 -- (0.4 s from the red to the first step: a child's)
+	local sent: { any } = {}
+	local was = X.send
+	X.send = function(_i: any, _fx: string, d: any)
+		table.insert(sent, d)
+	end
+	local tale, bad = {}, {}
+	for r = 1, 6 do
+		local inst = gate(if r < 4 then "cavern" else "crypt", "climb", r, 900 + r)
+		for _, how in { "looks", "straight", "stays" } do
+			S.clear(inst)
+			for _, room in inst.rooms do
+				room.state = "wait"
+			end
+			local why = S.place(inst)
+			local s = inst.show
+			if not s or s.id ~= "ramp" then
+				table.insert(bad, RANKS[r] .. ": no ramp (" .. tostring(why) .. ")")
+				continue
+			end
+			local w = s.w
+			local me: any = { along = -8, side = 0 }
+			local function stand()
+				local y = s.ramp.foot.Y + math.clamp(me.along / w.len, 0, 1) * (s.ramp.top.Y - s.ramp.foot.Y)
+				local p = s.ramp.foot + w.up * me.along + w.right * me.side
+				me.at = Vector3.new(p.X, y + 3, p.Z)
+			end
+			stand()
+			folk, knocks, sent = { me }, {}, {}
+			s.room.state = "cleared"
+			local clock, t0, up, free, most, coins = 100, 100, nil, true, 0, 0
+			local red: { any } = {}
+			for _ = 1, 900 do
+				clock += DT
+				local had = #sent
+				S.tick(inst, clock, DT)
+				for k = had + 1, #sent do
+					local d = sent[k]
+					if d.what == "roll" then
+						local at = Vector3.new(d.to[1], d.to[2], d.to[3]) - s.ramp.foot
+						table.insert(red, { side = at:Dot(w.right), from = clock, till = clock + d.wait + d.secs + d.more, t0 = clock + d.wait, speed = w.len / d.secs })
+					elseif d.what == "penny" and not d.list then
+						coins += 1
+					end
+				end
+				-- (which of the lanes have a stone still to come past here)
+				local shut, seen = 0, {}
+				for lane, x in w.x do
+					for _, z in red do
+						local down = w.len - math.max(0, clock - z.t0) * z.speed -- (where it is now)
+						if math.abs(z.side - x) < 1 and clock < z.till and down > me.along - 5 and down - me.along < 60 then
+							shut += if seen[lane] then 0 else 1
+							seen[lane] = if clock - z.from >= SEES then 2 else seen[lane] or 1
+						end
+					end
+				end
+				most = math.max(most, shut)
+				if how ~= "stays" then
+					me.along += WALK * DT
+				elseif me.along < w.len / 2 then
+					me.along += WALK * DT
+				end
+				if how == "looks" then
+					-- (off a red lane onto the nearest that is not; else on up)
+					local mine = math.clamp(math.floor((me.side + s.ramp.width / 2) / w.w) + 1, 1, 3)
+					if seen[mine] == 2 or me.goal then
+						local best, bd = nil, math.huge
+						for lane, x in w.x do
+							if not seen[lane] and math.abs(x - me.side) < bd then
+								best, bd = x, math.abs(x - me.side)
+							end
+						end
+						me.goal = best or me.goal
+					end
+					if me.goal then
+						local d = me.goal - me.side
+						me.side += math.clamp(d, -WALK * 0.7 * DT, WALK * 0.7 * DT)
+						me.goal = if math.abs(d) < 0.2 then nil else me.goal
+					end
+				end
+				stand()
+				if me.along > w.len + 2 and not up then
+					up = clock - t0
+					inst.rooms[s.at + 1].state = "active"
+				end
+				if s.done then
+					break
+				end
+			end
+			local hurt = 0
+			for _, share in knocks do
+				hurt += share
+			end
+			table.insert(tale, string.format("%s %s: hit %d (%d%%), %d stones, %d coins", RANKS[r], how, #knocks, hurt * 100, #red, coins))
+			if how == "looks" and #knocks > 1 or how == "straight" and (#knocks < 1 or hurt > 0.35) then
+				table.insert(bad, tale[#tale])
+			end
+			if how ~= "stays" and not s.done then
+				table.insert(bad, tale[#tale] .. ": they never stop")
+			end
+			if how == "stays" and #red > Ramp.TUNE.full + 1 then
+				table.insert(bad, tale[#tale] .. ": too many")
+			end
+		end
+		inst.layout.model:Destroy()
+	end
+	X.send = was
+	check(#bad == 0, "up a tower's ramp: whoever leaves the red lane is hit once at the most, whoever never looks pays for it and lives" .. (if #bad > 0 then "; " .. table.concat(bad, "; ") else ""))
+	for _, line in tale do
+		print("          " .. line)
+	end
+	-- (never all three at once)
+	local worst = 0
+	for k = 1, 4000 do
+		local lanes = Ramp.next(k % 3 + 1, k % 3 + 1, k % 9, k % 6 + 1, math.random)
+		worst = math.max(worst, #lanes)
+		if lanes[2] == lanes[1] then
+			worst = 9
+		end
+	end
+	check(worst == 2, "never all three lanes at once")
 end
 print(if failures == 0 then "\ndungeon_show_check: all ok" else string.format("\ndungeon_show_check: %d FAILED", failures))
 process.exit(if failures == 0 then 0 else 1)

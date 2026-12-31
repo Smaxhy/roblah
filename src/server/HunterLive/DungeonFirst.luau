@@ -24,6 +24,7 @@
 		First.waves(room, players)     how many come, and when (nil: as ever)
 		First.near(room, count, here)  where they stand in hall 1: { Vector3 }, nil: as ever
 		First.line(room)               what is said as the room wakes
+		First.ride(HW, life, rank)     true in the fifth: one of its halls is a ride, whatever the dice say (First.RIDE)
 		First.after(inst, counts)      the second and third (First.THEN): which turn one of its halls has, and
 		                               how the boss is found (returned); every one after that is dealt
 ]]
@@ -136,5 +137,18 @@ function First.after(inst: any, counts: any): string?
 		end
 	end
 	return plan.mood
+end
+-- WHAT EACH OF THE FIRST FIVE IS REMEMBERED BY (the owner: a more engaging early game). One moment each, that a player
+-- would tell a friend about:
+--   1  the boss throws off what it was, and stumbles: E on it then is a great blow (DungeonLesson.STUMBLE, BossScenes)
+--   2  a whole heap of them asleep, and R takes it at once; then the boss itself lies there asleep (Lesson R, THEN)
+--   3  something breaks in that is far too strong, takes a thing of yours and goes: The One That Got Away (GotAway.FIRST)
+--   4  one winds up a blow that would flatten you, and T turns it back on all of them (Lesson T)
+--   5  A RIDE: the hall is a train, a runaway wagon, a barge, and it leaves with you on it (DungeonRide). It came by
+--      chance, and half of all lives had none in their first ten Gates
+First.RIDE = 5
+function First.ride(HW: any, life: any, rank: number): boolean?
+	local counts = life and rank <= 3 and HW.state(life).counts
+	return if type(counts) == "table" and (tonumber(counts.raids) or 0) + 1 == First.RIDE then true else nil
 end
 return First

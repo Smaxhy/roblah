@@ -239,7 +239,11 @@ end
 Film.GAUGE = 11.4
 local WORDS: { [string]: any } = {
 	arrival = { kicker = "A LAND IN THE AIR", rank = 1 },
+	stair = { kicker = "SIX STAIRS", title = "SOMEBODY IS UP THERE", sub = "The next one opens at rank D", rank = 1 },
 	gauge = { kicker = "THE FIRST GUARDIAN", title = "BREAKWATER", sub = "The Dry Gauge", rank = 3 },
+	windgauge = { kicker = "THE SECOND GUARDIAN", title = "SNOWQUILL", sub = "Keeper of the Draft", rank = 5 },
+	order = { kicker = "THE LAST ORDER", title = "THE LOADBEARER", sub = "Keep every roof dry", rank = 6 },
+	breath = { kicker = "THE LAST ORDER", title = "IT CAN STOP NOW", sub = "Every roof is dry", rank = 6 },
 }
 function Film.gauge(P: any, S: any, d: any, api: any): boolean
 	local X, Jeju = client("SaltwindFilm"), client("JejuFilm")
@@ -394,5 +398,12 @@ function Film.show(name: string, body: any?)
 	local w = WORDS[name] or WORDS.arrival
 	return Cine.play({ kind = "islandFilm", story = "sky", film = name, rank = w.rank, kicker = w.kicker, title = w.title or string.upper(Land.NAME), sub = w.sub or "Six regions. Each rank of yours opens the next.", body = body })
 end
+pcall(function()
+	client("SkyFilmHigh").install(Film, { client = client, clamp01 = clamp01, smooth = smooth })
+	client("SkyEarly").film(Film, { client = client, clamp01 = clamp01, smooth = smooth })
+end)
+pcall(function()
+	client("SkyFilmLast").install(Film, { client = client, clamp01 = clamp01, smooth = smooth })
+end)
 local _ = cos
 return Film

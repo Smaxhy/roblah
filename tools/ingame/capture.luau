@@ -303,7 +303,8 @@ function Capture.new(World: any, dir: string): any
 					local e = World.emitterAt(o.real)
 					if e and (e.cf.Position - camAt).Magnitude < 220 then
 						local p = e.cf.Position
-						local l: any = { k, n3(p.X), n3(p.Y), n3(p.Z), n3(read(o.real, "Range", 8) or 8), n3(power), rgb(read(o.real, "Color", nil)) }
+						-- (no lamp of Roblox reaches further than 60 studs, whatever is asked of it)
+						local l: any = { k, n3(p.X), n3(p.Y), n3(p.Z), n3(math.min(read(o.real, "Range", 8) or 8, 60)), n3(power), rgb(read(o.real, "Color", nil)) }
 						if cls ~= "PointLight" then
 							local face = name(read(o.real, "Face", "Front"))
 							local way = ({ Front = -e.cf.ZVector, Back = e.cf.ZVector, Top = e.cf.YVector, Bottom = -e.cf.YVector, Left = -e.cf.XVector, Right = e.cf.XVector })[face]
@@ -438,14 +439,17 @@ function Capture.new(World: any, dir: string): any
 	end
 
 	local count = 0
+	local lookedFrom: any = nil
 	function c.shot(t: number)
 		local cam = World.api.camera()
 		local cf = cam.CFrame
 		camAt = cf.Position
 		local start = written + at
 		c.n = 0
-		if count % 24 == 0 then
-			-- (what was too far may have come near)
+		if count % 24 == 0 or not lookedFrom or (camAt - lookedFrom).Magnitude > 150 then
+			-- (what was too far may have come near; at once when the camera is somewhere else: a film right after a journey
+			-- was drawn in an empty red sky for eight seconds)
+			lookedFrom = camAt
 			for k, r in World.parts do
 				if r.far ~= false and not r.sent then
 					World.fresh[k] = r

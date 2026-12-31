@@ -91,7 +91,7 @@ function LifePeople.install(L: any): any
 			return
 		end
 		one.asked = true
-		L.event:FireClient(p, { lifeTalk = { key = w.key, name = w.name, title = w.main and w.main.title, text = w.text, choices = w.choices, face = one.look and { look = one.look, age = w.who and w.who.age } or nil } })
+		L.event:FireClient(p, { lifeTalk = { key = w.key, name = w.name, title = w.title or w.main and w.main.title, text = w.text, choices = w.choices, face = one.look and { look = one.look, age = w.who and w.who.age or w.age } or nil } })
 	end
 	-- into the story's own Gate, from where they stand: the raid card first in line, and its GO IN
 	local function goIn(p: any, session: any, life: any, go: any): boolean
@@ -139,6 +139,16 @@ function LifePeople.install(L: any): any
 		if not ok then
 			warn("[LifePeople] " .. tostring(text))
 			return { ok = false, error = "Try again in a moment." }
+		end
+		if go and go.travel then
+			-- (they told you about a land, and you said now: the boat, from where you stand)
+			X.finish(p, one)
+			local res = L.roads and L.roads.go(p, go.travel) or { ok = false }
+			if not res.ok then
+				return { ok = false, error = tostring(res.error or "Try again in a moment.") .. " It's in NEXT GOAL." }
+			end
+			pcall(S.pushTo, p, { toast = res.toast })
+			return { ok = true, went = true }
 		end
 		if go then
 			if not goIn(p, session, life, go) then
@@ -309,6 +319,11 @@ function LifePeople.install(L: any): any
 			X.skip[p] = skip
 		end
 		local want = pack.lifeStreet.next(L.sim, life, skip.keys)
+		-- (nobody tells you about a land no boat goes to today)
+		while want and want.travel and not (L.roads and L.roads.open(want.travel)) do
+			skip.keys[want.key], skip.bench = true, skip.bench or os.clock() + 240
+			want = pack.lifeStreet.next(L.sim, life, skip.keys)
+		end
 		if not want or (n >= LifePeople.MOST and not want.place) then
 			return nil
 		end
@@ -346,6 +361,16 @@ function LifePeople.install(L: any): any
 				look = Looks.clean((Looks.forPerson(d.person, d.preset, d)))
 				return
 			end
+			local rel = nil
+			for _, r in if want.rel then life.relations or {} else {} do
+				rel = if r.id == want.rel then r else rel
+			end
+			if rel then
+				-- (somebody of your own looks the way they do on your cards, and did when you were five: Engine/Party.lookOf)
+				local d = (require(Shared.Engine.Party) :: any).lookOf(L.sim, life, rel)
+				look = Looks.clean((Looks.forPerson(tostring(d.person or ("seed:" .. tostring(d.seed or 1))), d.preset, d)))
+				return
+			end
 			look = Looks.forPerson(string.format("street:%s:%s", tostring(life.id), tostring(want.seed)), nil, if want.kind == "hunter" then { mixed = true } else { civilian = true, mixed = true })
 		end)
 		local ok, r = pcall(Npcs.responder, want.kind, at, root.Position, look)
@@ -354,6 +379,16 @@ function LifePeople.install(L: any): any
 				spot.let()
 			end
 			return nil
+		end
+		local years = want.who and want.who.age
+		if years and years < 12 then
+			-- (a small child is as small as the one you were: Hunter/ChildBody)
+			pcall(function()
+				local ChildBody = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim").Hunter.ChildBody) :: any
+				r.model:ScaleTo(ChildBody.sizeOf(years))
+				ChildBody.head(r.model, ChildBody.headOf(years))
+				Npcs.plant(r, look, at.Y)
+			end)
 		end
 		local body = r.model.PrimaryPart :: BasePart
 		body.Anchored = true
@@ -474,7 +509,7 @@ function LifePeople.install(L: any): any
 				-- (somebody you walked past doesn't run after you: they've gone home for today)
 				if now > one.untilT and not one.done and X.skip[p] then
 					X.skip[p].keys[one.want.key] = true
-					if one.want.card then
+					if one.want.card or one.want.travel then
 						X.skip[p].bench = now + 240 -- (a story can wait: they're back in a while)
 					end
 				end
@@ -491,7 +526,7 @@ function LifePeople.install(L: any): any
 				-- (they've walked on: there may be a bench here)
 				skip.bench = nil
 				for key in skip.keys do
-					if string.sub(key, 1, 5) == "tale:" then
+					if string.sub(key, 1, 5) == "tale:" or string.sub(key, 1, 5) == "road:" then
 						skip.keys[key] = nil
 					end
 				end

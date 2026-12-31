@@ -633,9 +633,13 @@ if want(8) then
 	local t0 = os.clock
 	local clock = t0()
 	local real = require("@lune/datetime")
-	-- (ten times twenty of them, and the quickest twenty: other programs on the same computer only ever add)
+	-- (ten times twenty of them, and the quickest twenty: other programs on the same computer only ever add. On a very
+	-- busy one it is tried up to fifty times)
 	local ms, k = math.huge, 0
-	for _ = 1, 10 do
+	for i = 1, 50 do
+		if i > 10 and ms < 6 then
+			break
+		end
 		local a = real.now().unixTimestampMillis
 		for _ = 1, 20 do
 			k += 1

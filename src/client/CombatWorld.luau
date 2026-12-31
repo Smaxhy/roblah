@@ -187,7 +187,7 @@ function CombatWorld.telegraph(d: any): any
 	end
 	local f, grow = mark.folder, mark.grow
 	local center, reach = extent(d)
-	local t = { id = id, folder = f, grow = grow, age = 0, time = math.max(0.05, tonumber(d.time) or 1), done = nil, color = color, mark = mark, source = source, center = center, reach = reach, heavy = heavy }
+	local t = { id = id, folder = f, grow = grow, age = 0, time = math.max(0.05, tonumber(d.time) or 1), done = nil, color = color, mark = mark, source = source, center = center, reach = reach, heavy = heavy, hole = if d.shape == "ring" then mark.hole else nil }
 	-- embers rising off a heavy mark, and a light swelling under it
 	if heavy or source == "trap" then
 		pcall(function()
@@ -244,7 +244,7 @@ function CombatWorld.telegraphEnd(d: any)
         elseif t.source == "elite" then
 			Watch.try("CombatWorld: volatileBurst", F.volatileBurst, ground, t.reach)
 		else
-			Watch.try("CombatWorld: slam", F.slam, ground, t.reach, t.color, d.hit)
+			Watch.try("CombatWorld: slam", F.slam, ground, t.reach, t.color, d.hit, t.hole)
 		end
 	end
 end
@@ -514,7 +514,16 @@ function CombatWorld.damage(d: any)
 		if d.crit then { stroke = Color3.fromRGB(110, 36, 0), up = 3.4, fall = 1.8, tilt = 10, spread = 0.4 } else { up = 2.7, fall = 1.7, spread = 0.6, tilt = 5, stroke = if elColor then (elColor :: Color3):Lerp(Color3.new(0, 0, 0), 0.78) else nil })
 end
 
+-- (the same word again over the same one while the first still hangs there is a smear of two: STAGGERED under
+-- STAGGERED. One is enough)
+CombatWorld.AGAIN, CombatWorld.BESIDE = 1, 12
+CombatWorld.worded = {} :: { [string]: { t: number, at: Vector3 } }
 function CombatWorld.word(at: any, text: string, color: Color3?)
+	local now, last = os.clock(), CombatWorld.worded[text]
+	if last and now - last.t < CombatWorld.AGAIN and (last.at - v3(at)).Magnitude < CombatWorld.BESIDE then
+		return
+	end
+	CombatWorld.worded[text] = { t = now, at = v3(at) }
 	floater(v3(at) + Vector3.new(0, 1.5, 0), text, color or WHITE, 23, 1, 1.9, { arc = false, middle = true })
 end
 -- what your own Hunter just did (a dodge, a block): small, at their shoulder, gone in under a second. Over their
@@ -557,6 +566,44 @@ function CombatWorld.named(model: any)
 	end
 	CombatWorld.unnamed = model
 end
+-- two of them one behind the other were one word written over another: the nearer one keeps its name, the other's comes
+-- back as soon as they stand apart
+-- (see: a place in the world -> where it is on the screen, and is it on it)
+function CombatWorld.apart(names: { any }, see: ((Vector3) -> (Vector3, boolean))?)
+	local cam = workspace.CurrentCamera
+	if not cam then
+		return
+	end
+	local look = see or function(at: Vector3)
+		return cam:WorldToViewportPoint(at)
+	end
+	local own = CombatWorld.unnamed and rootOf(CombatWorld.unnamed)
+	local shown = {}
+	for _, g in names do
+		local on = g.Parent
+		if on and on:IsA("BasePart") and on ~= own then
+			local words = g:FindFirstChildOfClass("TextLabel")
+			local at, seen = look(on.CFrame.Position + g.StudsOffsetWorldSpace)
+			local high = g.Size.Y.Offset
+			table.insert(shown, { g = g, x = at.X, y = at.Y, z = if seen then at.Z else math.huge, high = high, half = math.min(g.Size.X.Offset, #(if words then words.Text else "") * high * 0.56) / 2 })
+		end
+	end
+	table.sort(shown, function(p: any, q: any)
+		return p.z < q.z
+	end)
+	for i, p in shown do
+		local free = true
+		for k = 1, i - 1 do
+			local q = shown[k]
+			free = free and not (q.free and p.z < math.huge and math.abs(p.x - q.x) < p.half + q.half and math.abs(p.y - q.y) < (p.high + q.high) / 2)
+		end
+		p.free = free
+		if p.g.Enabled ~= free then
+			p.g.Enabled = free
+		end
+	end
+end
+local apartIn = 0
 function CombatWorld.mark(model: any, locked: boolean?)
 	CombatWorld.named(model)
 	if marker and (marker.model ~= model or marker.locked ~= (locked == true)) then
@@ -624,6 +671,14 @@ end
 
 -- ── every frame ───────────────────────────────────────────────────────────────
 function CombatWorld.step(dt: number)
+	apartIn -= dt
+	if apartIn <= 0 then
+		apartIn = 0.12
+		local names = game:GetService("CollectionService"):GetTagged("OverName")
+		if #names > 1 then
+			CombatWorld.apart(names)
+		end
+	end
 	for id, t in telegraphs do
 		if t.done then
 			t.done += dt

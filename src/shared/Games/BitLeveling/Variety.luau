@@ -923,7 +923,8 @@ function Variety.install(pack: any): any
 
 	-- an activity scene with other tellings (Effects: result.trigger): the one this player met
 	-- least lately, and not the one this life just saw
-	function api.retell(sim: any, life: any, id: string): string
+	-- (always: a card that comes by itself every life. It is told the same way until it has come)
+	function api.retell(sim: any, life: any, id: string, always: boolean?): string
 		local list = index().tellings[id]
 		if not list then
 			return id
@@ -942,7 +943,7 @@ function Variety.install(pack: any): any
 			end
 			ws[i] = w
 		end
-		local st = { rng = Rng.seed(djb(tostring(life.id) .. "|" .. id .. "|" .. tostring(life.age)) + 11) }
+		local st = { rng = Rng.seed(djb(tostring(life.id) .. "|" .. id .. "|" .. (if always then "always" else tostring(life.age))) + 11) }
 		return list[Rng.weighted(st, ws) or 1]
 	end
 
@@ -1105,7 +1106,7 @@ function Variety.install(pack: any): any
 			-- (a long story of a life's own, by its first card, and before everything else: the next
 			-- lives are dealt another: MainStories)
 			local main = pack.mainStories and pack.mainStories.META[id]
-			if (main and main.beat == 1) or id == "cv_c01" then
+			if (main and main.beat == 1) or id == "cv_c01" or id == "sy_t01" then
 				table.insert(met, { id = id, age = -1 })
 			end
 		end
