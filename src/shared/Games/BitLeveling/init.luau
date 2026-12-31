@@ -78,6 +78,8 @@ do
 	require(script:WaitForChild("Fallout")).install(pack)
 	-- (the Night Carnival: about one life in four has this for its long story: Carnival.luau, Events/Carnival_Cards)
 	require(script:WaitForChild("Carnival")).install(pack, require(script:WaitForChild("CarnivalDeck")))
+	-- (the Shattered Sky's story, from fourteen on: SkyStory.luau, Events/SkyStory_Cards; the land itself: Hunter/SkyLand)
+	require(script:WaitForChild("SkyStory")).install(pack, require(script:WaitForChild("SkyStoryDeck")))
 	-- (every life has one monster of its own that comes back: GotAway.luau, server/HunterLive/GotAway)
 	require(script:WaitForChild("GotAway")).install(pack)
 end
@@ -97,6 +99,7 @@ require(script:WaitForChild("Estate")).install(pack)
 -- Events/Family_*. After Bonds, Carry and Estate, whose words it adds to)
 require(script:WaitForChild("Family")).install(pack)
 require(script:WaitForChild("Carnival")).late(pack)
+require(script:WaitForChild("SkyStory")).late(pack)
 -- (a childhood you play: the street at five, the siren at eight, the race at eleven: Childhood.luau,
 -- ChildhoodPlays.luau, Events/Childhood_Cards; server/HunterLive/Childhood, client/Childhood)
 require(script:WaitForChild("Childhood")).install(pack)

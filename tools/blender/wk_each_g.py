@@ -466,6 +466,8 @@ def _(d):  # the grave-keeper's: a crow-billed hook, and the light he never let 
         d.add("trim", at(box(0.045, 0.5, 0.045).move(0.25, 0, 0).rot("y", 60 * k)), "L", p)
     d.add("glow", at(lathe([(-0.2, 0.06), (-0.1, 0.15), (0.02, 0.12), (0.2, 0.004)], 6)), "L", p)
     d.info["oneEdge"] = True
+    # (the chain as a plain block too: without it the lantern floats below the hand)
+    d.info["also"] = [("L", "trim", (0.055, -0.53, 0.07), (0.09, 0.96, 0.09), p)]
     points(d, 1.0, 0.7, -0.2, -1.42)
 
 

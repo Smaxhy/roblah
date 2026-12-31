@@ -319,7 +319,21 @@ function Memory.install(pack: any): any
 					if x.why then
 						line = if x.k == "grudge" then string.format("%s is on the cordon, and won't look at you. Because %s.", x.who, x.why) else string.format("%s is already at the tape, with a coat on. Because %s.", x.who, x.why)
 					end
+					-- (two people are, one is; and "somebody" starts a sentence like anybody)
+					if string.find(x.who, " and ", 1, true) then
+						line = string.gsub(line, "^(.- and .-) is ", "%1 are ", 1)
+					end
+					line = string.upper(string.sub(line, 1, 1)) .. string.sub(line, 2)
 					slot.tokens.gScene = if slot.tokens.gScene == "" then line else slot.tokens.gScene .. " " .. line
+					-- (the one thing that's different this time is who came: where that makes a card of six
+					-- lines, how many live there is left out)
+					local t, long = slot.tokens, 0
+					for _, k in { "gScene", "gWarn", "gInside", "gStake" } do
+						long += if type(t[k]) == "string" then #t[k] else 0
+					end
+					if long > 310 and type(t.gStake) == "string" then
+						t.gStake = string.gsub(t.gStake, "^About [^.]- people live [^.]-%.%s*", "")
+					end
 					return line
 				end
 			end

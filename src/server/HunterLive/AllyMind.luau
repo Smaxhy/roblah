@@ -311,27 +311,6 @@ function Mind.install(C: any): any
 			end
 		end
 	end
-	-- held up by something: a step to the side that is open and leads there best
-	local SIDES = { 0.9, -0.9, 1.6, -1.6, 2.4, -2.4 }
-	local function round(r: any, pos: Vector3, to: Vector3, now: number): Vector3
-		if now < (r.detourUntil or 0) then
-			return r.detour
-		end
-		if (r.held or 0) > 0.55 then
-			r.held = 0
-			r.helds = (r.helds or 0) + 1
-			local want = unit(to - pos)
-			for i = 1, #SIDES do
-				local d = turned(want, SIDES[if r.helds % 2 == 0 then i else (if i % 2 == 0 then i - 1 else i + 1)])
-				if see(pos, pos + d * 7) then
-					r.detour, r.detourUntil = pos + d * 6.5, now + 0.55
-					return r.detour
-				end
-			end
-		end
-		return to
-	end
-
 	-- a way worked out, when nothing it knows is in sight (one or two at a time, for all of them)
 	local Paths = game:GetService("PathfindingService")
 	local working = 0
@@ -366,6 +345,50 @@ function Mind.install(C: any): any
 			end)
 		end
 		return nil
+	end
+
+	-- held up by something: a step to the side that is open and leads there best. Held up at the same spot again, it is
+	-- wider than that step: further along the same side, then the other way, and a way round it is worked out meanwhile.
+	-- (it was six steps left, back, six steps right, for as long as it stood there, and you were two halls on)
+	local SIDES = { 0.9, -0.9, 1.6, -1.6, 2.4, -2.4 }
+	local function round(r: any, pos: Vector3, to: Vector3, now: number): Vector3
+		if now < (r.roundUntil or 0) then
+			local wp = wayTo(r, pos, r.roundTo, now)
+			if wp then
+				return wp
+			elseif r.rounded then
+				r.roundUntil, r.rounded = 0, nil -- (walked to its end)
+			end
+			r.rounded = r.way ~= nil or nil
+		end
+		if now < (r.detourUntil or 0) then
+			return r.detour
+		end
+		if (r.held or 0) > 0.55 then
+			r.held = 0
+			r.helds = (r.helds or 0) + 1
+			if r.snagAt and now - r.snagT < 5 and flat(pos - r.snagAt).Magnitude < 12 then
+				r.snags += 1
+			else
+				r.snags, r.snagAt = 1, pos
+			end
+			r.snagT = now
+			if r.snags >= 2 then
+				r.roundTo, r.roundUntil, r.way, r.wayAt = to, now + 7, nil, 0
+				wayTo(r, pos, to, now)
+			end
+			local want = unit(to - pos)
+			local long = 6.5 * math.min(3, math.ceil(r.snags / 2) + (if r.snags > 1 then 1 else 0))
+			local other = r.snags % 4 == 3 or r.snags % 4 == 0
+			for i = 1, #SIDES do
+				local d = turned(want, SIDES[if other then (if i % 2 == 0 then i - 1 else i + 1) else i])
+				if see(pos, pos + d * (long + 0.5)) then
+					r.detour, r.detourUntil = pos + d * long, now + 0.55 * long / 6.5
+					return r.detour
+				end
+			end
+		end
+		return to
 	end
 
 	-- ── keeping up ──
@@ -507,6 +530,7 @@ function Mind.install(C: any): any
 		end)
 		r.sneaks = (r.sneaks or 0) + 1
 		r.lostAt, r.held, r.helds, r.wasAt, r.detourUntil = nil, 0, 0, nil, 0
+		r.snagAt, r.roundUntil, r.rounded, r.way = nil, 0, nil, nil
 		r.crumb = if crumb then crumb + st.off else nil
 	end
 	local function sneak(st: any, r: any, now: number): boolean

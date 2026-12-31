@@ -72,6 +72,16 @@ local STOPS: { [string]: { any } } = {
 	wellruin = { { V(17, 2.4, 17), V(0, 1.2, 0) } },
 	skybell = { { V(18, 1.6, 15), V(0, 0.8, 0) }, { V(2.4, 16, 2.4), V(-6.6, 8, -4.6) }, { V(2.4, 16, 2.4), V(6.6, 8, -4.6) }, { V(2.4, 16, 2.4), V(-6.6, 8, 4.6) }, { V(2.4, 16, 2.4), V(6.6, 8, 4.6) } },
 }
+do
+	-- (the Court of Loads: eight pillars; its floor is the ground's)
+	local list = {}
+	for _, q in { { 67.5, 116.9 }, { 116.9, 67.5 } } do
+		for _, s in { { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } } do
+			table.insert(list, { V(8.6, 42, 8.6), V(q[1] * s[1], 49, q[2] * s[2]) })
+		end
+	end
+	STOPS.loadcourt = list
+end
 Ground.STOPS = STOPS
 
 function Ground.isle(root: Instance, I: any): any

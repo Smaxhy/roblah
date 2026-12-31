@@ -28,4 +28,12 @@ return {
 	["x_windrack.dark@1"] = [[(o,uB#%0-RvtUVL>-UxBjv1bn?0u2)NFP96+l47@J&9Rom1e5tJw#Kg4#<q<t.knU5oCXYVN)BwYZS`sA(8I:a_<@)d)<*_####*]],
 	["x_windrack.dark@2"] = [[B.RQ+bP*/SDE%An^NjrM/zO*ov#Anh?=X3'*s&ftT;<BFL1HaY*0O?z/5j)d####l]],
 	["x_windrack.glow@1"] = [['U=B`e#ii*=$m4.orcKVbfy3X%QKh.W%wB0lV&5_iSd$;nZo#niRZJ;(n8f&m-:8T]],
+	["x_highsail.main@1"] = [[DCiC:G/2M*2:p^Xq^PcVKD_wA`vq#=%cJ7,79&g;`7P56-yR/nJ,hLst3dUKF-_4>D6F@8YX.-Kt;f8phI3o%g14D?hhxCNd;;xHfOh,=.kri<.WftadVu6HeS.r>eRu,Ffo1%G'G88&#####]],
+	["x_highsail.main@2"] = [[B.RLT:;G8WTw%6M`LyU36HPcT;`1TmJtvoyY-oT;)Ps4vXRNlh,0S9DLY^j@RFRGSRHKM$PNh@rTAeLhPKzvO####@]],
+	["x_highsail.deep@1"] = [[B3_y7i:H(/<Bj%+Y5?BkDpdE#gCVI8FhdpL0H>O%6L7i1x:XavJ`Ih3x:9)pOKZH&CBIqh6gFB$h&+C7^+#op/sVt$s_;2bw8N+4x*+C6EeGZPW/av,np2_1'%gkEbWZB%@nJvAd^hPy;`+p^g`T=zdXF71lhTsn6AXF:BT?s6g^7-6&usHA##$T1]],
+	["x_highsail.deep@2"] = [[B.RLTifF5^@oGuMm>QPU$i7Fb7d:xZ_f,Bjhfh@Z5FIf>RUeuV*bmaW56^HtSq/iQ?NcD'ka$r3?bm*R#GeKX]],
+	["x_highsail.gold@1"] = [[C+Nv^3?tDgc9YeXEXjx+,CoD#)uV4+;<$(l?7Msmp.;iu?8sjYvdR(S&/4zqk`xA_?A2Lh*eCfu5NE`'5/n%_aEtSI?A-xETHu0R?bm'sl$=bu##%#m]],
+	["x_highsail.gold@2"] = [[B.ROU3?tDgs;UJJ;iinxCQB1'Z1*v,&KB:x@N.?2iZUDHUWe:BLZOiYT?WMdREt)^O6M;^MuBNM#&/tb]],
+	["x_highsail.white@1"] = [[BIpUUgvd%:SyW5W`K#3-4Vp5FrKB&P`VvSb/2fKMos1@l1YUtS7QsRRcwZ=&e7tf6h.KPBfo'_Bfmh8BgjmVFgjmPLhIs+PhIKVJ###CE]],
+	["x_highsail.white@2"] = [[B.ROUgvd%:K&jkPH7zYR>9B?L1tBM_ff10r5J`OA<0t,/*bvgZ*e:XZ5U8>_?A7'ukuIu3knfaG#,PHX]],
 }

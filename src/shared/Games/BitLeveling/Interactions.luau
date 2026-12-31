@@ -1145,6 +1145,10 @@ local CAST = {
 for _, d in require(script.Parent:WaitForChild("CarnivalPeople")).CAST do
 	table.insert(CAST, d)
 end
+-- (and the Shattered Sky's six: SkyStoryPeople.luau; SkyStory.luau brings them in)
+for _, d in require(script.Parent:WaitForChild("SkyStoryPeople")).CAST do
+	table.insert(CAST, d)
+end
 
 -- which card introduces whom (Engine/Party.afterChoice): the choices it happens on, whether
 -- the clash had to be won, how close you start out, and how old they are

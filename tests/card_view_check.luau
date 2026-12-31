@@ -24,6 +24,8 @@ local function live(whole: boolean): (string, { string }, number, number)
 	local ends = {}
 	local t0 = os.clock()
 	for i = 1, N do
+		-- (a duel throws its own dice, off math.random and not off the life's: the same ones for both sides)
+		math.randomseed(700 + i * 37)
 		local life = V.startLife(ctx, V.newProfile("Yoon"), 700 + i * 37, {})
 		V.playLife(ctx, life, 70 + i, { maxAge = 90, people = true })
 		-- (the key order of a table isn't the life's: sort it)
