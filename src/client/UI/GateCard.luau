@@ -128,6 +128,7 @@ local function draw(d: any, done: () -> (), texts: { string }): any
 		TextSize = 17, TextColor3 = C.onAccent, LayoutOrder = 9, ZIndex = 21, Parent = f,
 	}, { Kit.corner(8) })
 	ok.Activated:Connect(done)
+	Kit.reach(ok, if short then 40 else 46, done)
 	Layers.open(f, { kind = "results", close = done, name = "GateCard" })
 	return handle(gui, f)
 end

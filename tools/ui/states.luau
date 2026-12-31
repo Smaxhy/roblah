@@ -651,6 +651,22 @@ function States.work(h, tab: string, answer: any)
 	end, tab)
 	h.wait(0.8)
 end
+-- CITY STORIES, answered from here
+function States.stories(h, start: number?)
+	States.still(h)
+	local CS = h.require(h.clientRoot.CityStories)
+	CS.open(overlay(h), function(_, data)
+		if data and data.id then
+			return { ok = true, name = "The last table", who = "Mrs. Gil", n = 3, total = 6, here = true, place = "Market", text = "She sets two bowls down. One of them is for somebody who hasn't come in for nine years. 'Sit,' she says. 'It gets cold.'", choices = { "Sit down and eat with her", "Ask who the second bowl is for", "Say you can't stay, and leave the money for both" } }
+		end
+		return { ok = true, list = { { name = "The last table", place = "Market", n = 3, total = 6 }, { name = "Side B", place = "Plaza", n = 1, total = 6 } } }
+	end, function() end, function() end, start)
+	h.wait(0.8)
+end
+function States.storiesOff(h)
+	h.require(h.clientRoot.CityStories).close()
+	h.wait(0.3)
+end
 function States.workOff(h)
 	h.press("Close")
 	h.wait(0.3)
@@ -880,6 +896,53 @@ local function combat(h, sceneName: string, input: string?, room: string?)
 	end, room or sceneName, dev)
 	h.combatHud = hud
 	return hud
+end
+-- the events' own line over a Hunter walking the open world (client/LiveEvents); `open`: its whole card
+function States.crowd(h, events: { any }, open: boolean?): any
+	combat(h, "city")
+	local LiveEvents = h.require(h.clientRoot.LiveEvents)
+	local walker = {
+		GetAttribute = function(_, key)
+			return key == "HunterLive" or nil
+		end,
+		FindFirstChild = function(_, name)
+			return if name == "HumanoidRootPart" then { Position = Vector3.new(0, 3, 0) } else nil
+		end,
+	}
+	local st = LiveEvents.init({ gui = h.gui, me = 1, screen = Vector2.new(h.device.width, h.device.height - h.device.inset), character = function()
+		return walker
+	end })
+	h.liveEventsGui = st and st.screen
+	LiveEvents.on({ liveEvents = events })
+	if open then
+		st.open = true
+	end
+	h.wait(0.6)
+	return st
+end
+function States.crowdOff(h)
+	pcall(function()
+		h.require(h.clientRoot.LavaGauge).stop()
+	end)
+	h.require(h.clientRoot.LiveEvents).reset()
+	h.liveEventsGui = nil
+	States.combatOff(h)
+end
+-- Old Bellows' crater: `say` a line of his story's hud, `part` of his breath with `left` seconds of it to go
+function States.crater(h, say: string, part: string, left: number, progress: any?)
+	local story = h.require(h.sharedRoot.Games.BitLeveling.KettlehornStory)
+	local T = story.bellows or story.STORY.bellows
+	States.crowd(h, { { id = 99001, kind = "isleday", title = "Kettlehorn", sub = "Old Bellows is awake", at = { 40, 0, -120 }, mine = {},
+		objective = T.hud[say], progress = progress, boss = { name = "Old Bellows", hp = 412300, maxHp = 1180000, phase = 2, phases = 3 } } }, true)
+	local rules = h.require(h.sharedRoot.Games.BitLeveling.LavaRules)
+	local Gauge = h.require(h.clientRoot.LavaGauge)
+	local root = { Parent = true, GetAttribute = function(_, key)
+		return ({ Breath = part, BreathFor = 5, BreathT0 = -(5 - left) } :: any)[key]
+	end }
+	Gauge.nextTry = 0
+	Gauge.step(root, rules, 0, false)
+	h.assert(Gauge.state() ~= nil, "his breath has no line")
+	h.wait(0.3)
 end
 -- (for a card over it: States.street)
 function States.inCity(h)
@@ -1869,6 +1932,22 @@ local STATES = {
 			h.press("SkipTo12")
 			h.wait(0.6)
 			h.quiet()
+		end,
+	},
+	{
+		name = "kid-more",
+		note = "MORE for a child: Skip to 12 among the rest.",
+		pack = "BitLeveling",
+		after = function(h)
+			h.closeSheets()
+		end,
+		run = function(h)
+			h.clearPending()
+			h.closeSheets()
+			h.actions.openMorePanel()
+			h.wait(0.6)
+			h.quiet()
+			h.assert(h.findText("Skip to 12") ~= nil, "no Skip to 12 in MORE")
 		end,
 	},
 	{
@@ -3030,6 +3109,49 @@ local STATES = {
 			} })
 			st.open = true -- (pressed: the line's whole card)
 			h.wait(0.6)
+		end,
+	},
+	-- OLD BELLOWS in his crater (server/HunterLive/IslandBellows): his Health on the events' line, what to do now, and
+	-- his own breath under it (client/LavaGauge)
+	{
+		name = "lava-bellows",
+		note = "Old Bellows holds his breath: his Health, GET ON A STONE, the seconds left of the breath.",
+		pack = "BitLeveling",
+		after = States.crowdOff,
+		run = function(h)
+			States.crater(h, "hot", "hold", 1.6)
+		end,
+	},
+	{
+		name = "lava-valves",
+		note = "Old Bellows' valves: one of two shut, his ribs open.",
+		pack = "BitLeveling",
+		after = States.crowdOff,
+		run = function(h)
+			States.crater(h, "valves", "in", 4, { have = 1, need = 2, label = "Valves shut" })
+		end,
+	},
+	-- THE SHATTERED SKY's own line (server/HunterLive/SkyPlay view): a quest's step with its clock, and the islands
+	{
+		name = "sky-quest",
+		note = "A quest in the Shattered Sky with seconds to go: its name, what to do, how far.",
+		pack = "BitLeveling",
+		after = States.crowdOff,
+		run = function(h)
+			local q = h.require(h.sharedRoot.Hunter.SkyRules).QUESTS[3]
+			States.crowd(h, { { id = 99003, kind = "shattered", title = q.name, sub = q.steps[2].line, objective = q.steps[2].line, at = { 40, 0, -120 }, left = 47, mine = {} } })
+		end,
+	},
+	{
+		name = "sky-isles",
+		note = "No quest in the Shattered Sky: how many of the region's islands you have stood on.",
+		pack = "BitLeveling",
+		after = States.crowdOff,
+		run = function(h)
+			local Land = h.require(h.sharedRoot.Hunter.SkyLand)
+			local I = Land.BY.I01
+			local region = Land.REGIONS[I.region].name
+			States.crowd(h, { { id = 99003, kind = "shattered", title = I.name, sub = region, objective = "Islands of " .. region, progress = { have = 3, need = 10, label = "Islands" }, at = { 40, 0, -120 }, mine = {} } }, true)
 		end,
 	},
 	{
@@ -4489,6 +4611,59 @@ local STATES = {
 			h.closeSheets()
 			h.actions.openCrew()
 			h.wait(0.8)
+		end,
+		after = function(h)
+			h.closeSheets()
+		end,
+	},
+	{
+		name = "rankings",
+		note = "Rankings: the best lives, with a long name, a huge number and you among them.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.closeSheets()
+			clearCards(h)
+			local entries = {}
+			for i, e in {
+				{ "Maximiliane Hohenfels-Oberkirch", "A Monarch's last heir, aged 118", 9999999999999, "999.9 quadrillion" },
+				{ "Seo-yun Cheon", "S-rank Hunter, aged 96", 48200000, "48.2 million" },
+				{ "Tester", "Fighter, aged 41", 1250000, "1.25 million", true },
+				{ "Bo", "Baker, aged 87", 940, "940" },
+			} do
+				entries[i] = { rank = i, name = e[1], life = e[2], title = if i == 1 then "The One Who Stayed" else nil, value = e[3], display = e[4], you = e[5], patron = i == 2 }
+			end
+			local real = h.actions.loadLeaderboard
+			h.actions.loadLeaderboard = function(id, done)
+				done({ id = id, desc = "The lives that scored highest, of everybody who plays.", unit = "points", entries = entries })
+			end
+			h.actions.openRankings()
+			h.wait(0.8)
+			h.actions.loadLeaderboard = real
+			h.assert(h.findText("SEO-YUN CHEON") ~= nil, "no names on the board")
+		end,
+		after = function(h)
+			h.closeSheets()
+		end,
+	},
+	{
+		name = "duels",
+		note = "Duels: a friend you can fight, one who plays rough, one who can't now, a long name.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.closeSheets()
+			clearCards(h)
+			local real = h.actions.loadDuelTargets
+			h.actions.loadDuelTargets = function(done)
+				done({
+					{ userId = 1, name = "Maximiliane Hohenfels-Oberkirch", character = "Seo-yun Cheon, B-rank Berserker, aged 34" },
+					{ userId = 2, name = "Kestrel", character = "Doyun Baek, aged 22", rough = true },
+					{ userId = 3, name = "Bo", blocked = "They are in a Gate right now." },
+				})
+			end
+			h.actions.openDuels()
+			h.wait(0.8)
+			h.actions.loadDuelTargets = real
+			h.assert(h.has("Challenge"), "nobody to challenge")
 		end,
 		after = function(h)
 			h.closeSheets()
@@ -6458,6 +6633,27 @@ local STATES = {
 			h.wait(0.4)
 			h.assert(h.findText("Change its name or logo") ~= nil and L ~= nil, "a leader can't change the logo")
 			h.assert(h.findText("Guild level 2") ~= nil and h.findText("26 more deeds") ~= nil, "it doesn't say how far the guild is")
+		end,
+	},
+	-- CITY STORIES (client/CityStories): the list, and a part of one with its choices
+	{
+		name = "stories",
+		note = "City stories: one you are in, one not begun.",
+		pack = "BitLeveling",
+		after = States.storiesOff,
+		run = function(h)
+			States.stories(h)
+			h.assert(h.findText("Go on") ~= nil, "no story to go on with")
+		end,
+	},
+	{
+		name = "stories-part",
+		note = "City stories: a part of one, with three choices.",
+		pack = "BitLeveling",
+		after = States.storiesOff,
+		run = function(h)
+			States.stories(h, 1)
+			h.assert(h.has("Option3"), "no choices")
 		end,
 	},
 	-- HUNTER WORK (client/WorkBoards), its five pages, with the longest reasons, big numbers and long

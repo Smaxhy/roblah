@@ -468,6 +468,10 @@ function H.new(opts: any?)
 		PointLight = "light", SpotLight = "light", SurfaceLight = "light", Highlight = "highlight" }
 	local ProxyInstance = { new = function(className, parent)
 		local r = roblox.Instance.new(className)
+		-- (standing still until something sets it: Lune knows no default for a body's speed and raises)
+		if r:IsA("BasePart") then
+			(r :: any).AssemblyLinearVelocity = roblox.Vector3.zero
+		end
 		if parent then
 			r.Parent = unwrap(parent)
 		end
@@ -532,6 +536,38 @@ function H.new(opts: any?)
 	local CF = setmetatable({ lookAt = lookAt }, { __index = roblox.CFrame })
 	h.lookAt = lookAt
 	local touch = O.tier == "low"
+	-- A TASK ON THE SIDE runs at once, and a short wait in it is over at once, as it always was here. But one that waits
+	-- on and on (a loop that lasts as long as a form does: client/FormSfx) hung the test for good: from its fortieth wait
+	-- in the same moment such a task waits in the test's own time
+	local sides: { [thread]: { at: number, n: number } } = setmetatable({}, { __mode = "k" }) :: any
+	local function go(co: thread, ...)
+		local ok, e = coroutine.resume(co, ...)
+		if not ok then
+			error(e, 0)
+		end
+	end
+	local function side(f, ...)
+		local co = coroutine.create(f)
+		sides[co] = { at = now, n = 0 }
+		go(co, ...)
+		return co
+	end
+	local function pause(t: number?): number
+		local mine = sides[coroutine.running()]
+		if not mine then
+			return 0
+		end
+		if mine.at ~= now then
+			mine.at, mine.n = now, 0
+		end
+		mine.n += 1
+		if mine.n < 40 then
+			return 0
+		end
+		local n = math.max(tonumber(t) or 0, 1 / 20)
+		table.insert(queue, { at = now + n, f = go, args = table.pack(coroutine.running(), n) })
+		return coroutine.yield()
+	end
 	Loader.globals = {
 		-- (sounds: client/WorldSfx loads too, for a check to listen in on)
 		Random = if O.sounds or O.random then { new = function()
@@ -569,13 +605,13 @@ function H.new(opts: any?)
 				table.insert(queue, { at = now + (t or 0), f = f, args = table.pack(...) })
 			end,
 			spawn = function(f, ...)
-				f(...)
+				return side(f, ...)
 			end,
 			defer = function(f, ...)
-				f(...)
+				return side(f, ...)
 			end,
-			wait = function()
-				return 0
+			wait = function(t)
+				return pause(t)
 			end,
 		},
 		game = { GetService = function(_, name)

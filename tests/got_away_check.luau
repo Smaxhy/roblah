@@ -37,7 +37,7 @@ do
 			end
 			seen[k][v] = true
 		end
-		for _, k in { "come", "dodge", "guard", "take", "go", "hurt", "away", "sign", "flag", "strike", "den", "two", "three", "down" } do
+		for _, k in { "watch", "tip", "come", "dodge", "guard", "take", "go", "hurt", "away", "sign", "flag", "strike", "den", "two", "three", "down" } do
 			if type(w.see[k]) ~= "string" or #w.see[k] < 4 then
 				table.insert(bad, w.id .. " has no words for " .. k)
 			end
@@ -321,23 +321,49 @@ do
 	local room = at and inst.rooms[at]
 	check(plan.what == "sign" and room and room.turn == nil and room.event == nil, "a Gate with its marks in it gives them a hall of their own", plan.what)
 	if room then
+		for i = 1, at :: number do
+			inst.rooms[i].state = "cleared"
+		end
+		inst.at = at
 		G.holds(inst, room, env.now())
 		check(inst.gaSign ~= nil and life.ga.sign == true and life.ga.next == 9, "they are there, and the next thing is three Gates off", life.ga.next)
-		local n = 0
 		local ch = player.Character:FindFirstChild("HumanoidRootPart")
-		for _ = 1, 160 do
-			if not inst.gaSign then
-				break
+		-- (up to it, and stay: how much it said, whether it was seen in the door, and whether anything stays behind)
+		local function read(help: boolean, secs: number): (number, boolean, any)
+			local n, seen, body = 0, false, nil
+			for _ = 1, secs * 10 do
+				local s = inst.gaSign
+				if not s then
+					break
+				end
+				ch.CFrame = R.CF.new(s.at + R.V3.new(0, 3, 4))
+				n = s.n
+				if s.seen and not seen then
+					seen, body = true, s.seen
+					check(body.guard(body, 1e6) == 0 and table.find(room.monsters, body) == nil, "it can't be hurt there, and the hall stays won")
+				end
+				if help and n == 1 then
+					G.help(inst, player)
+				end
+				env.tick(0.1)
 			end
-			ch.CFrame = R.CF.new(inst.gaSign.at + R.V3.new(0, 3, 4))
-			n = inst.gaSign.n
-			env.tick(0.1)
+			return n, seen, body
 		end
-		check(inst.gaSign == nil and n == 2, "walked up to, it says three things and no more", n)
+		local n, seen, body = read(false, 60)
+		check(inst.gaSign == nil and n == 3 and seen, "walked up to, it says three things, is seen in the door once, and no more", n)
+		check(body and body.model.Parent == nil and life.ga.aid == nil, "then it is gone, and nobody told you anything")
+		inst.gaDone, life.ga.sign = nil, nil
+		G.sign(inst, room, player, life)
+		n, seen, body = read(true, 60)
+		check(inst.gaSign == nil and n == 3 and seen and body.model.Parent == nil and life.ga.aid == true, "helped up, they say how it fights", n)
+		GA.clean(life)
+		check(life.ga.aid == true, "and that is kept")
 	end
 	D.leave(player)
 	local out = R.play("d", { id = "shears", hand = 0.65, gates = 6 })
 	check(out.why == "hurt" and out.life.ga.met == 2 and out.life.ga.sign == nil, string.format("then it strikes: gone at half its Health after %.0f s", out.secs), out.why)
+	out = R.play("d", { id = "shears", hand = 0.65, gates = 6, ga = { id = "shears", met = 1, next = 0, sign = true, aid = true, how = "dodge", took = { k = "ribbon" } } })
+	check(out.why == "hurt" and out.life.ga.met == 2 and out.life.ga.aid == nil, "the same with their word for it: used once", out.why)
 	inst, life = R.goIn(2, "normal", "fighter", { gates = 6, id = "shears", ga = { id = "shears", met = 1, next = 0, sign = true } })
 	inst.lesson = inst.lesson or {}
 	inst.lesson.made = "T"

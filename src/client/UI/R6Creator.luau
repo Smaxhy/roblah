@@ -83,6 +83,12 @@ local function pad(inst: Instance, l: number, t: number?, r: number?, b: number?
 	make("UIPadding", { PaddingLeft = UDim.new(0, l), PaddingTop = UDim.new(0, t or l), PaddingRight = UDim.new(0, r or l), PaddingBottom = UDim.new(0, b or t or l) }, inst)
 end
 -- (signals the test harness may not have are skipped quietly)
+-- (a phone: a low button takes a press a little above and below itself too; nothing on the page moves)
+local function reach(b: any, height: number, pressed: () -> ())
+	if okKit and Kit.reach then
+		Kit.reach(b, height, pressed)
+	end
+end
 local function connect(obj: any, event: string, fn: (...any) -> ())
 	local ok, c = pcall(function()
 		return obj[event]:Connect(fn)
@@ -299,10 +305,12 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		local b = make("TextButton", { Size = UDim2.fromOffset(if #text > 3 then 58 else (if narrow then 32 else 28), if narrow then 28 else 24), BackgroundColor3 = CARD, BackgroundTransparency = 0.15, Text = text, TextColor3 = C.text, FontFace = F.display, TextSize = 13 }, camBar)
 		corner(b, 12)
 		stroke(b, C.stroke, 0.3)
-		b.Activated:Connect(function()
+		local function pressed()
 			lastTouch = os.clock()
 			onClick()
-		end)
+		end
+		b.Activated:Connect(pressed)
+		reach(b, 28, pressed)
 		return b
 	end
 	camButton("–", function()
@@ -350,22 +358,26 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		local b = make("TextButton", { LayoutOrder = i, Size = UDim2.fromOffset(if narrow then 24 else 26, if narrow then 26 else 22), BackgroundColor3 = CARD, Text = letter, TextColor3 = C.text, FontFace = F.display, TextSize = 13, AutoButtonColor = true }, rankBar)
 		corner(b, 5)
 		rankButtons[i] = b
-		b.Activated:Connect(function()
+		local function pressed()
 			previewRank = if previewRank == i then nil else i
 			paintStage()
 			stageRebuild()
-		end)
+		end
+		b.Activated:Connect(pressed)
+		reach(b, 26, pressed)
 	end
 	for k, t in { { "pose", "STANCE" } } do
 		local b = make("TextButton", { LayoutOrder = 10 + k, Size = UDim2.fromOffset(if narrow then 64 else 76, if narrow then 26 else 22), BackgroundColor3 = CARD, Text = t[2], TextColor3 = C.text, FontFace = F.display, TextSize = 12, AutoButtonColor = true }, rankBar)
 		corner(b, 5)
 		stroke(b, C.stroke, 0.3)
 		toggles[t[1]] = b
-		b.Activated:Connect(function()
+		local function pressed()
 			posing = not posing
 			paintStage()
 			stageRebuild()
-		end)
+		end
+		b.Activated:Connect(pressed)
+		reach(b, 26, pressed)
 	end
 	connect(RunService, "RenderStepped", function(dt: number)
 		if not dragging and focus~="face" and os.clock()-lastTouch>4 then angleGoal+=math.min(dt,.05)*.23 end
