@@ -270,6 +270,25 @@ if WHAT == nil or WHAT == "built" then
 				end
 				local parts, floor, walls, rails = 0, nil, 0, 0
 				local half, D = L.size.X / 2, L.size.Y
+				-- (its brake: nothing of it a plain block, and nothing of it hanging in the air beside the rest)
+				local brake = {}
+				for _, p in L.holder:GetDescendants() do
+					if p:IsA("BasePart") and string.sub(p.Name, 1, 9) == "RideLever" then
+						table.insert(brake, p)
+					end
+				end
+				if #brake < 4 then
+					wrong("no brake")
+				end
+				for _, p in brake do
+					local near = false
+					for _, q in brake do
+						near = near or q ~= p and (q.CFrame.Position - p.CFrame.Position).Magnitude < (math.max(p.Size.X, p.Size.Y) + math.max(q.Size.X, q.Size.Y)) / 2 + 0.1
+					end
+					if p.Shape == roblox.Enum.PartType.Block or not near then
+						wrong(p.Name .. (if near then " is a plain block" else " hangs in the air"))
+					end
+				end
 				for _, p in L.holder:GetDescendants() do
 					if not p:IsA("BasePart") then
 						continue

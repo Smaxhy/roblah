@@ -1422,7 +1422,7 @@ function Dungeon.install(L: any)
 			end
 			-- (a first Gate's come in by threes while its lesson is up: you see them, the plate counts them)
 			if not inst.maiden then
-				fxTo(inst, "story", { who = string.format("Wave %d of %d", w, #room.waves), line = if w >= 3 then "And still more of them!" else "More of them pour in!", tone = "danger" })
+				fxTo(inst, "story", { who = room.waveWho or string.format("Wave %d of %d", w, #room.waves), line = room.waveLine or (if w >= 3 then "And still more of them!" else "More of them pour in!"), tone = "danger" })
 			end
 		end
 	end
