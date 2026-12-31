@@ -3454,10 +3454,39 @@ function CombatFx.volatileBurst(center: Vector3, radius: number)
 	CombatFx.shakeAt(center, 0.7, 70)
 end
 -- a boss's marked blow comes down: a slam across the mark, dust off its edge, a crack of light
-function CombatFx.slam(center: Vector3, radius: number, color: Color3?, hit: boolean?)
+-- (inner: it came down as a ring round a middle where nothing landed)
+function CombatFx.slam(center: Vector3, radius: number, color: Color3?, hit: boolean?, inner: number?)
 	local c = color or Color3.fromRGB(255, 80, 70)
 	local k = share(center)
 	if k <= 0 then
+		return
+	end
+	if inner and inner > 2 and inner < radius then
+		-- IT BREAKS WHERE IT LANDS: out in the band, all round. A flash and cracks in the safe middle told whoever had
+		-- run in there that it was the wrong place
+		local mid, band = (inner + radius) / 2, (radius - inner) / 2
+		CombatFx.shockRing(center + Vector3.new(0, 0.12, 0), c, radius * 1.03, { r0 = inner, dur = 0.42, width = math.clamp(band * 0.12, 0.3, 1), thick = 0.08 })
+		local many = math.clamp(math.floor(mid / 4), 5, 9)
+		for i = 1, many do
+			local a = (i + (i % 2) * 0.3) / many * math.pi * 2
+			local at = center + Vector3.new(math.sin(a), 0, -math.cos(a)) * (mid + (i % 3 - 1) * band * 0.3)
+			local near = share(at)
+			if near > 0 then
+				CombatFx.needles(at + Vector3.new(0, 0.5, 0), c, 5, { dir = Vector3.yAxis, spread = 0.5, len = 1.8, speed = 6, width = 0.12, dur = 0.28 })
+				puff("dust", at, 4, Color3.fromRGB(150, 140, 128), math.clamp(band * 0.3, 1, 3), near)
+				if i % 2 == 1 then
+					CombatFx.coreFlash(at + Vector3.new(0, 0.6, 0), c, math.clamp(band * 0.3, 1, 2.6), 0.2)
+					CombatFx.decal(at, CombatFx.elementOfColor(c), math.clamp(band * 0.55, 2, 7), 1.6)
+				end
+				if i % 3 == 1 then
+					CombatFx.debris(at, 2, nil, 3, 0.7)
+					CombatFx.light(at + Vector3.new(0, 2, 0), c, 4, 6, 18, 0.4)
+				end
+			end
+		end
+		if hit then
+			CombatFx.shakeAt(center, 0.5, radius + 30)
+		end
 		return
 	end
 	CombatFx.groundRing(center, c, radius, { dust = true })

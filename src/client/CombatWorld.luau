@@ -187,7 +187,7 @@ function CombatWorld.telegraph(d: any): any
 	end
 	local f, grow = mark.folder, mark.grow
 	local center, reach = extent(d)
-	local t = { id = id, folder = f, grow = grow, age = 0, time = math.max(0.05, tonumber(d.time) or 1), done = nil, color = color, mark = mark, source = source, center = center, reach = reach, heavy = heavy }
+	local t = { id = id, folder = f, grow = grow, age = 0, time = math.max(0.05, tonumber(d.time) or 1), done = nil, color = color, mark = mark, source = source, center = center, reach = reach, heavy = heavy, hole = if d.shape == "ring" then mark.hole else nil }
 	-- embers rising off a heavy mark, and a light swelling under it
 	if heavy or source == "trap" then
 		pcall(function()
@@ -244,7 +244,7 @@ function CombatWorld.telegraphEnd(d: any)
         elseif t.source == "elite" then
 			Watch.try("CombatWorld: volatileBurst", F.volatileBurst, ground, t.reach)
 		else
-			Watch.try("CombatWorld: slam", F.slam, ground, t.reach, t.color, d.hit)
+			Watch.try("CombatWorld: slam", F.slam, ground, t.reach, t.color, d.hit, t.hole)
 		end
 	end
 end

@@ -336,6 +336,51 @@ local function body()
 	-- (two buttons called LOCK, one for a target and one for the camera)
 	check(string.find(lock, 'b.Text = "SHIFT\\nLOCK"', 1, true) ~= nil and string.find(lock, "UDim2.fromOffset(58, 44)", 1, true) ~= nil, "the camera's lock says SHIFT LOCK, and a thumb can hit it")
 
+	-- (a ring lands all round you and never in the middle: the way out of it is IN. It flashed and cracked right there,
+	-- and a picky player ran back out)
+	do
+		local F = h.require(client.CombatFx)
+		local middle, band = 0, 0
+		local was = {}
+		for _, name in { "coreFlash", "decal", "needles", "groundRing", "light", "debris" } do
+			was[name] = F[name]
+			F[name] = function(at)
+				local far = (at * V3(1, 0, 1)).Magnitude
+				if far < 14 then
+					middle += 1
+				else
+					band += 1
+				end
+			end
+		end
+		World.clear()
+		World.init({ root = root })
+		cam.CFrame = R.CFrame.new(0, 8, 20)
+		World.telegraph({ id = "ring", shape = "ring", at = { 0, 0, 0 }, radius = 44, inner = 14, time = 1, source = "boss" })
+		local safe, edge, wide = 0, 0, 0
+		for _, b in root:GetDescendants() do
+			if b:IsA("Beam") and b.Name == "Safe" then
+				safe += 1
+				local bent, at = pcall(function()
+					return b.Attachment0.CFrame.Position
+				end)
+				wide = math.max(wide, ((if bent then at else b.Attachment0.Position) * V3(1, 0, 1)).Magnitude)
+			elseif b:IsA("Beam") and b.Name == "Rim" then
+				edge += 1
+			end
+		end
+		check(safe >= 8 and edge >= 8 and wide < 14, "a ring's middle is marked blue: get in there", safe .. " " .. wide)
+		World.telegraphEnd({ id = "ring", hit = false })
+		check(middle == 0 and band > 8, "and it breaks out in the band, never where you are safe", middle .. " / " .. band)
+		World.telegraph({ id = "round", shape = "circle", at = { 0, 0, 0 }, radius = 12, time = 1, source = "boss" })
+		World.telegraphEnd({ id = "round", hit = false })
+		check(middle > 0, "a round one breaks in its middle", middle)
+		for name, f in was do
+			F[name] = f
+		end
+		World.clear()
+	end
+
 	print("4. who fights for you is no target")
 	local from = string.find(turns, "local function ally(", 1, true) or 1
 	check(string.find(string.sub(turns, from, from + 900), 'SetAttribute("Tame", true)', 1, true) ~= nil, "a monster on your side is marked")
