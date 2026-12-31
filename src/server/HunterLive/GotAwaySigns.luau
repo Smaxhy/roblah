@@ -3,6 +3,7 @@
 	tore down, and somebody it left alive, sitting against it. Each of the twelve leaves marks of its own.
 
 		Signs.build(row, base) -> Model     base: on the floor, looking at whoever comes in
+		Signs.person(model, row, at, up)    whoever it left: sitting, or on their feet again
 ]]
 local V3, F, A, rgb, M = Vector3.new, CFrame.new, CFrame.Angles, Color3.fromRGB, Enum.Material
 local STONE, DARK, POLE = rgb(108, 106, 112), rgb(34, 30, 36), rgb(92, 70, 52) -- art: a wall, a cut in it, a flag's pole
@@ -117,11 +118,27 @@ function Signs.build(row: any, base: CFrame): Model
 	part(m, "Flag", V3(0.14, 1.8, 1.6), pole * F(1, 9.6 - long - 0.9, 0) * A(0, math.rad(90), math.pi), w.flag, M.Fabric, "WedgePart")
 	part(m, "Flag", V3(0.14, 1.1, 1.6), pole * F(2.6, 9.6 - long - 0.55, 0) * A(0, math.rad(-90), math.pi), w.flag, M.Fabric, "WedgePart")
 	-- and whoever it left
+	Signs.person(m, row, base * F(-2.2, 0, 0.7), false)
+	-- (their lantern: in a dark hall it is what you see first)
+	local at = base * F(-4.4, 0, -0.9)
+	part(m, "Lantern", V3(0.9, 0.24, 0.9), at * F(0, 0.12, 0), DARK, M.Metal)
+	local glass = part(m, "LanternGlass", V3(0.62, 0.8, 0.62), at * F(0, 0.64, 0), rgb(255, 214, 140), M.Neon)
+	part(m, "Lantern", V3(0.8, 0.2, 0.8), at * F(0, 1.14, 0), DARK, M.Metal)
+	local l = Instance.new("PointLight")
+	l.Range, l.Brightness, l.Color, l.Shadows = 20, 1.5, rgb(255, 214, 150), false
+	l.Parent = glass
+	return m
+end
+-- them, on the floor with their back to the stone, or on their feet again
+function Signs.person(m: Instance, row: any, at: CFrame, up: boolean)
+	local was = m:FindFirstChild("Person")
+	if was then
+		was:Destroy()
+	end
 	local Friends = require(script.Parent:WaitForChild("DungeonFriends")) :: any
 	if Friends.person then
-		Friends.person(m, base * F(-2.2, 0, 0.7), LOOKS[#row.id % #LOOKS + 1], 0.1, 86)
+		Friends.person(m, at, LOOKS[#row.id % #LOOKS + 1], if up then 1.5 else 0.1, if up then 0 else 86)
 	end
-	return m
 end
 
 -- everything it ever took, in a heap by its den's back wall, with yours on top (keep: life.ga)

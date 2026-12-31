@@ -184,9 +184,11 @@ local function put(tip: any, target: any, facts: any)
 	local plate = new("Frame", { Name = "Tip", BackgroundColor3 = C.text, BorderSizePixel = 0, AutomaticSize = Enum.AutomaticSize.Y, ZIndex = 4, Parent = g }, { Kit.corner(8), Kit.padding(9, 40, 9, 14) })
 	new("TextLabel", { Name = "Line", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Text = words(n), TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, FontFace = F.displayMed, TextSize = 14, TextColor3 = C.panelLo, ZIndex = 5, Parent = plate })
 	local x = new("TextButton", { Name = "TipClose", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 40, 0.5, 0), Size = UDim2.fromOffset(40, 40), Text = "X", FontFace = F.display, TextSize = 14, TextColor3 = C.panelLo, ZIndex = 6, Parent = plate })
-	x.Activated:Connect(function()
+	local function close()
 		away(true)
-	end)
+	end
+	x.Activated:Connect(close)
+	Kit.reach(x, 40, close)
 	local arrow = new("Frame", { Name = "Arrow", BackgroundColor3 = C.text, BorderSizePixel = 0, Rotation = 45, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(12, 12), ZIndex = 3, Parent = g })
 	shown = { tip = tip, target = target, plate = plate, ring = ring, arrow = arrow, at = os.clock(), was = facts, n = n, words = words, waits = false }
 	FirstTips.current = tip.id
