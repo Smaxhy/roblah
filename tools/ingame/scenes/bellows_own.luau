@@ -178,7 +178,7 @@ return {
 	timeline = (function(): { any }
 		local tl: { any } = { { t = 0, look = { at = "boss", pitch = tonumber(env.PITCH) or -9, pace = 3 } }, { t = 0, move = { to = think, stop = 1.6 } } }
 		if env.NOLOCK == nil then
-			table.insert(tl, { t = 9.5, lock = true })
+			table.insert(tl, { t = 11.8, lock = true }) -- (he can be locked on to once he has roared)
 		end
 		return tl
 	end)(),
@@ -206,6 +206,33 @@ return {
 			end
 			local now, at = clock(), r.CFrame.Position
 			local filming = acts.filming()
+			-- (GROUND=1: what of the crater can be seen, block or shape, every second)
+			if env.GROUND and t - (S.groundAt or -9) >= 1 then
+				S.groundAt = t
+				local n, seen, names = 0, 0, {}
+				local crater = K.HL.arcs.islands.day.visits.kettlehorn.root:FindFirstChild("Crater")
+				for _, p in crater and crater:GetDescendants() or {} do
+					if p:IsA("BasePart") then
+						n += 1
+						if p.Transparency < 0.98 and (p.LocalTransparencyModifier or 0) < 0.98 then
+							seen += 1
+						else
+							names[p.Name] = (names[p.Name] or 0) + 1
+						end
+					end
+				end
+				local list = {}
+				for name, k in names do
+					table.insert(list, name .. " " .. k)
+				end
+				table.sort(list)
+				local skin = K.h.Loader.globals.workspace:FindFirstChild("IslandSkin")
+				local tiles = {}
+				for _, m in skin and skin:GetChildren() or {} do
+					table.insert(tiles, m.Name)
+				end
+				print(string.format("  ground at %.1f: %d blocks in the crater, %d seen; hidden: %s; shapes: %d (%s)", t, n, seen, table.concat(list, ", "), #tiles, table.concat(tiles, " ")))
+			end
 			S.all += dt
 			S.film += if filming then dt else 0
 			-- his Health

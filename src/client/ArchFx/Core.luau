@@ -192,7 +192,7 @@ function Core.new(kit: any, o: any): any
 			return nil
 		end
 		ids += 1
-		q.id = q.id or ids
+		q.id, q.born = q.id or ids, X.t
 		if q.to and q.at and ev ~= "quill" then
 			-- (the foe is where it lands; a wave runs through them: half its way)
 			local far = q.to - q.at
@@ -250,8 +250,9 @@ function Core.new(kit: any, o: any): any
 		X.t = t
 		X.back, body = s.back or X.back, s.body or body
 		X.eye = s.eye or X.eye
-		-- (their coming closes round them, and is meant to)
-		eye, look = if X.find("come") then nil else s.eye, s.look
+		-- (their coming closes round them, and is meant to, until the wings break open. The lens itself stays free)
+		local coming = X.find("come")
+		eye, look = s.eye, if coming and t - coming.born < (coming.time or 0) then nil else s.look
 		if t > preyT then
 			prey = nil
 		end

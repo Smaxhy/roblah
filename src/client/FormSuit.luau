@@ -440,7 +440,7 @@ local function fadeOf(s: Suit): (number, number)
 	return fade, if ok and unseen then unseen else 0
 end
 
-local NEAR = 7 -- (studs from the camera to their middle: from here on in it fades, nearly gone at 4.5)
+local NEAR = 8.5 -- (studs from the camera to their middle: from here on in it fades, nearly gone at 6)
 function FormSuit.step(dt: number)
 	local cam = Workspace.CurrentCamera
 	local eye = if cam then cam.CFrame.Position else nil

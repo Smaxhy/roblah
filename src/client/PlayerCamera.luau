@@ -59,7 +59,10 @@ PlayerCamera.CITY_MAX = 42 -- the farthest the camera pulls out in the city
 PlayerCamera.OVER = { from = 6.6, to = 3.6, up = 2.1 } -- (a wall at your back: how near the camera is, and how far it rises for it)
 -- (near: studs to the foe; tall: one taller than this shows over you anyway; tip: degrees down for each stud up, so that
 -- your Hunter doesn't sink into the keys; hold: seconds after the last one, so it never bobs between two foes)
-PlayerCamera.FIGHT = { up = 2.1, near = 20, tall = 9, tip = 1.5, hold = 2.5, rate = 2.4, low = -45, from = -28 }
+-- (more: for a small one, all of it at `small` studs and none at `own`: a rat, a bat on the floor, a skeleton no taller
+-- than you needs a camera that much higher. A young Hunter's first Gates are fought against those, and two thirds of
+-- the time their own back hid them)
+PlayerCamera.FIGHT = { up = 2.1, small = 4, own = 7.5, more = 2.4, near = 20, tall = 9, tip = 1.5, hold = 2.5, rate = 1.7, low = -45, from = -28 }
 -- (a boss cut off at the neck was every fight with one: the camera goes back till its head is in the picture. most: studs;
 -- edge: how much of the way up to the top of the picture its head may be; from, high: degrees down, seen from there all
 -- of it is in anyway. The view itself is never turned)
@@ -491,10 +494,12 @@ function PlayerCamera.post(dt: number)
 	local foe = opts.foe and opts.foe()
 	if foe and foe.Parent and foe.PrimaryPart and (foe.PrimaryPart.CFrame.Position - root.CFrame.Position).Magnitude < B.near and heightOf(foe) < B.tall then
 		st.foeAt = clock()
+		local up = B.up + B.more * math.clamp((B.own - heightOf(foe)) / (B.own - B.small), 0, 1)
+		st.foeUp = approach(st.foeUp or up, up, 1.5, dt) -- (from a rat to an ogre, no jump)
 	end
 	-- (looked at from high above, it is seen anyway)
 	local steep = math.clamp((math.deg(pitch) - B.low) / (B.from - B.low), 0, 1)
-	st.fight = approach(st.fight, if clock() - (st.foeAt or -100) < B.hold then B.up * steep else 0, B.rate, dt)
+	st.fight = approach(st.fight, if clock() - (st.foeAt or -100) < B.hold then (st.foeUp or B.up) * steep else 0, B.rate, dt)
 	st.over = approach(st.over, PlayerCamera.OVER.up * math.clamp((PlayerCamera.OVER.from - near) / (PlayerCamera.OVER.from - PlayerCamera.OVER.to), 0, 1), 7, dt)
 	if st.shoulder < 0.01 and st.tilt < 1e-3 and st.pull < 0.01 and st.over < 0.01 and st.fight < 0.01 and lag.Magnitude < 0.01 and keep >= far then
 		return

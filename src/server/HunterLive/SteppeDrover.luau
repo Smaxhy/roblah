@@ -234,7 +234,7 @@ function SteppeDrover.install(X: any): any
 		L.fx("stagger", { at = Kit.v3t(root.Position) })
 		F.tell({ open = q.open, at = Kit.v3t(root.Position) })
 		for _, w in there() do
-			X.toast(w, if w == p then "You stopped all three. He is open: strike!" else "He is open: strike!")
+			X.how(w, if w == p then "You stopped all three. He is open: strike!" else "He is open: strike!")
 		end
 	end
 	Z.met = met
@@ -533,7 +533,7 @@ function SteppeDrover.install(X: any): any
 			Z.out[p] = now + wait
 			X.put(p, N.come.x, N.come.z, mid)
 			X.safeFor(p, 5)
-			X.toast(p, string.format("He threw you off the rock. You can go back in %d seconds.", wait))
+			X.how(p, string.format("He threw you off the rock. You can go back in %d seconds.", wait))
 			return true
 		end
 		-- (a fall is never the end: back on the middle, a little sore while he is there)

@@ -1837,10 +1837,15 @@ to go to on any quiet day. Its data: `Games/BitLeveling/KettlehornArc` (tasks, b
   (`HighSlabs`) and rise under your feet as he holds his breath (`W.raised`). Before, they stood 5.6 studs up all the time, a wall between you and him. (2) While the lake is up he
   leans over you with one fist on a high stone (`bellows.lean`, `kv_lean`; `Arms` on his model: `FoeBody.arm`, so blows, moves and steering count there): "Hit his fist". (3) Each part
   of a breath can cost him so much (`bellows.most`), and once it has, THAT PART ENDS (`flinch`): his ribs snap shut, his fist slips and he falls forward with his ribs open. There is no
-  time left in which you hit for a big number and nothing leaves his bar. (4) A blow's number stands where he is struck (`FoeBody.number`), not over his middle, 30 studs up. (5) Whoever
+  time left in which you hit for a big number and nothing leaves his bar; while he reels a last bit still gets through (`reels`). (4) A blow's number stands where he is struck (`FoeBody.number`), not over his middle, 30 studs up. (5) Whoever
   is alone has two valves to shut, not three. (6) Each part begins with his roar (`Roar`: `LavaMoments.roar`, ten fountains out of the lake), every blow of his runs through the stones as a
   wave (`Wave` "x z when how high", `LavaWorld.jump`; the stones are where they are drawn, so you go up with them), both fists together every third breath (`kv_weight`), and his ribs
-  give light. (7) The camera stands farther back from a model with the attribute `Giant`. How it plays from the mod menu: `tools/ingame/scenes/bellows_own.luau` (PRESET, CLASS, TOUR=1).
+  give light. (7) The camera stands farther back from a model with the attribute `Giant`, within 160 studs also when he isn't locked on (`HunterLive`, `PlayerCamera.start`'s `boss`). (8) His
+  films on everybody's own screen: a film waits behind black for its place (`FilmPlace`), so each screen says when one begins and ends there (`LavaKettle.say`, `kettle:on` / `kettle:off`
+  over `hwArcSeen`), and he waits for the last of them, 18 seconds at most (`IslandBellows`: `watching`); once all are through, or skipped it, he begins at once. (9) Part four: their
+  stones stand before the film does, and whoever is below them once it is over is put back (they fell 47 studs past stones that were still rising). (10) His warnings are orange and red:
+  a blow of rock, ash, bone or steam warns in its second color (`CarnivalFx.warns`), and a warm mark goes to the yellow of a flame as it comes, never to white (`FloorMarks`). (11) What he leaves
+  waits until the film and the name across the picture are gone (`Notices.scene`, for everything you open or win). How it plays from the mod menu: `tools/ingame/scenes/bellows_own.luau` (PRESET, CLASS, TOUR=1).
   How strong: `Scaling.BELLOWS` on a quiet day, `Scaling.ISLAND` and the boss row's `times` in the arc. `tests/bellows_check [show] [only=name] [seeds=n]` plays the whole fight
   with bots of every rank on the live server; what came of it is in `docs/BALANCE.md`. Whoever he puts out while a friend still stands is let back in once (`bellows.back`);
   whoever sinks in the lake up at the rim is thrown onto a stone, for 18% of their Health (`bellows.sunk`). A stone between you and the camera is seen through
@@ -2396,6 +2401,10 @@ The owner: "improve the modes right now z modes look bery mediocre".
   each blow). `client/FormFx` and `FormSuit` stand back for it: pale light instead of the crown's colors (`FormFx.SIX`),
   no fire round the body, the crown's armor without its own wings, tails and wheel (`plain`). The dusk is
   `WorldMoods.wings`: light and color only, never the clock (the sky must not move).
+  **Whoever wears them stays in sight:** the coming has one dim lamp and no pillar of light (six come down already);
+  what stands in the view parts (`Core`, `X.keep`), feathers and armor clear within 8 studs of the lens. Sand is dust in
+  the air with small grains in it: a grain never grows with the storm (`G` in `Acts.storm`), or it looks like a boulder.
+  A kit that is given up while it is still being made (its Hunter goes through a Gate) stops there (`Kit.stop`).
 - **To look at it:** `lune run tools/ingame/play arch_city DIR` (also `arch_hall`, `arch_isle`, `arch_room`), then
   `tools/ingame/sheet.sh DIR 20,36,60 OUT.jpg 3 640`. Its rules: `tests/arch_check`; its looks: `tests/arch_look_check`.
 - **`client/Films`** plays a film made only by code: `Films.play("sixwings" | "volcano", opts)`. A film is a
@@ -2921,6 +2930,16 @@ last day of school). Which of the four comes is dealt by the life, and none a pl
 - **What it looks like**: `ChildhoodPlace.dress` gives every house what a child sees from close by (pipe, doorstep, lamp, what a
   shop puts out). `street.wet = true` makes the road dark and shiny; a sky of "rain" rains. `client/ChildhoodLook` has the rain,
   the puddles that splash, and `ClearView.own`: what stands between the lens and the child is seen through, solid or not.
+- **After the badge, up to seventeen: "School tomorrow, a Gate tonight"** (`AfterSchool.luau`, `pack.afterSchool`; cards `Events/After_School`):
+  somebody at school wants something out of your next Gate. Four stories of three cards (Wim's band, the friend's paper, the rival's dare,
+  Mrs. Dot's soup); the first comes after the first Gate, a second from fourteen, no more. **An answer changes the next Gate**: an `ask`
+  (find a trumpet and don't get hit with it, three blue mushrooms, a pepper that only grows while the boss lives, a picture of the boss from
+  close by, a hall without a scratch, a boss that hits you five times at most, the whole Gate in time), a `pocket` (Carry: a tune, soup, a window), or no.
+  `server/HunterLive/AfterSchool` plays the ask in any plain raid, beside the hall's own goal and the way's; the models are
+  `Hunter/SchoolThings`. How it went is how the next card begins (`{asBack}`); two Gates without it and the story goes on all the same.
+  NEXT GOAL says what was asked. A new story is a table in `STORIES`, a note for every ask, and three cards. `life.asch`; mod menu "School tomorrow, a Gate
+  tonight"; `tools/ingame/play school_gate` (STORY, N, ALL=1). Test: `tests/after_school_check` (`pure`: only words and rules).
+- **A rank letter turned down** comes back three Gates later (`hw_letter_later`, `gw.letterAt`), not after every Gate.
 - **To look at it**: mod menu, NEW, "A childhood you play"; `tools/ingame/play child_siren` (V=1..4, BACK=a|b|door),
   `child_street`, `child_race`. The tool builds the mesh kits before the walk, as a player's own reading does; `KITS=0` shows
   the plain parts (houses with bare stripes for windows, a beast of boxes). **Test**: `tests/childhood_check` (rules, and every version walked in the real game).
@@ -2938,7 +2957,13 @@ Open from the first badge (12 and older). Travel desk, or the mod menu's row "Th
   dresses the islands near your eye and keeps every far one as a cheap shape, so all six regions are seen from the first quay.
 - **How you get about**: only Mages fly; everybody else leaps on a beast (`SkyLeap`: hold jump, let go when it leaves the stone; numbers
   `SkyRules.LEAP`). Kessa lends a Longwake. A stone's ring shows where the next leap lands.
-- **Falling** never hurts: the wind sets you down on the lowest island of the region you are in (`Sky.fell`).
+- **Falling** never hurts: the wind sets you down where you last stood, a stone or an island (`Sky.stood`, `Sky.fell`); in a region that is still
+  shut, on the first island of your own. Beaten by what lives there: up again on the same island, by the edge (`Sky.beaten`).
+- **The first quarter of an hour: Kessa's round** (`SkyRules.EARLY`; `SkyEarly` server and client). Between Q01 and rank D an E-rank had nothing to
+  do. Now six small jobs follow each other by themselves, each on another island and each of another kind: a hunt, nine flags to leap through, a big
+  old one that gets up, a race through rings, milk that must stay warm, a look up the six stairs (film `stair`). After them the light goes to
+  whatever island is not in the book yet, and at the end somebody says what comes at rank D. State: `flags.sky_early` (how many are done),
+  `sky_estep`, `sky_run` (the best race). A step kind with `wide` runs over the stones, too. Menu: "Kessa's round" (any rank). Test: `sky_early_check`.
 - **The whale** (`SkyPath`, pure; `SkyWhale` server, `SkyWhaleView` client): six wharves, once round in five minutes, for ever. Its place comes from
   the server's clock, no word goes between them. The horn at a wharf calls it when nobody rides it. An E-rank may ride the whole round and
   look; it sets you down only where your rank is open. Its ways between islands were found by trying: `sky_check` says if one touches land.

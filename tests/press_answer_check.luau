@@ -115,6 +115,27 @@ Rig.run(h, function()
 	h.wait(0.1)
 	check(count("skill") == 1, "a move that is ready goes off at once", count("skill"))
 	h.wait(1)
+	-- (a frame that falls in the last thousandth of a blow: the blow's own clock stands still till the next one)
+	do
+		local PA = h.require(h.clientRoot.PlayerAnim)
+		local phase, asked, still = PA.phase, 0, true
+		PA.phase = function()
+			asked += 1
+			if still and asked < 400 then
+				return "strike", 0.0005
+			end
+			return nil, 0
+		end
+		bar({ cooldown = { slot = "Q", left = 0 } })
+		table.clear(sent)
+		HL.useAbility("Q")
+		local n, now = asked, count("skill")
+		still = false
+		h.wait(0.1)
+		check(n <= 2 and now == 0 and count("skill") == 1, "pressed in the last breath of a blow it goes off one frame later, and never calls itself", n .. " " .. now .. " " .. count("skill"))
+		PA.phase = phase
+		h.wait(1)
+	end
 	bar({ cooldown = { slot = "Q", left = 0.3 } })
 	table.clear(sent)
 	HL.useAbility("Q")

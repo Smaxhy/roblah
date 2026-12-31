@@ -7,6 +7,7 @@
 		ga_c     it stands over somebody of yours, at the far end
 		ga_b     its den, and it was waiting
 		ga_watch it was there all the time: over your shoulder, in the dark, while you read what it left
+		ga_ahead the chase: it goes through the far door, with who it has (d.carried, d.carry)
 		ga_take  it has what it wanted, or it has had enough: it goes, and looks back once
 		ga_end   its den, afterwards: d.fin (ended, freed, third)
 
@@ -38,8 +39,8 @@ end
 local WAY = {
 	latchkey = { way = "stalk", side = 0.7, sounds = "chain.clink", tint = COLD, act = "tilt" },
 	threecount = { way = "march", sounds = "heavy.hit", tint = rgb(204, 214, 246), act = "stand" },
-	thankyou = { way = "stroll", sounds = "heavy.hit", tint = WARM, act = "bow" },
-	shears = { way = "hang", sounds = "metal.clang", tint = rgb(214, 226, 214), act = "tilt" },
+	thankyou = { way = "stroll", sounds = "heavy.hit", tint = WARM, act = "bow", face = { down = 0.1, wide = 1.25 } },
+	shears = { way = "hang", sounds = "metal.clang", tint = rgb(214, 226, 214), act = "tilt", face = { down = 0.02, wide = 2 } },
 	sayagain = { way = "swoop", sounds = "flier.flap", tint = COLD, act = "peck" },
 	doorstep = { way = "wall", sounds = "boss.debris", tint = WARM, act = "slow" },
 	sevenlights = { way = "stalk", side = -0.5, sounds = "bell.ring", tint = rgb(255, 226, 186), act = "bow" },
@@ -50,7 +51,9 @@ local WAY = {
 	sunday = { way = "wall", sounds = "heavy.hit", tint = rgb(222, 226, 246), act = "yawn" },
 }
 local function wayOf(C: any): any
-	return WAY[(C.d and C.d.ga) or ""] or WAY.latchkey
+	local w = WAY[(C.d and C.d.ga) or ""] or WAY.latchkey
+	C.faceAt = w.face
+	return w
 end
 
 -- its legs, whatever it has: two, four or six
@@ -422,9 +425,11 @@ return function(S: any, help: any)
 		-- (from in front of you, low, on the side with room: you are near and at the edge, it is far and in the middle)
 		local s = if C:room(you + UP, (toward + side * 0.4).Unit, 12) >= C:room(you + UP, (toward - side * 0.4).Unit, 12) then 1 else -1
 		local slim = C.aspect < 1
-		local eye = you + toward * (if slim then 9 else 7) + side * (s * (if slim then 1.7 else 2.9)) - UP * 0.4
-		local mid = C:p(0, 0, 0.5)
-		C:shot(cut, eye, eye - toward * 0.7 + side * (s * 0.2), mid, C:p(0, 0, 0.54), { ease = "inOut", fov = if slim then { 58, 44 } else { 48, 34 } })
+		-- (a phone held upright has no edge to stand at: there it is seen over your head)
+		local eye = you + toward * 8 + (if slim then UP * 3.4 + side * (s * 0.8) else side * (s * 5.3) - UP * 0.4)
+		local far = (C.foot - you).Magnitude + 8
+		local off = if slim then UP * (far * -0.08) else side * (s * far * -0.07)
+		C:shot(cut, eye, eye - toward * 0.8, C:p(0, 0, 0.5) + off, C:p(0, 0, 0.54) + off, { ease = "inOut", fov = if slim then { 58, 48 } else { 46, 37 } })
 		C:hide(function()
 			return 0
 		end)
@@ -449,6 +454,102 @@ return function(S: any, help: any)
 		end
 		C:finish(shape + 0.45, { plain = true, back = back })
 		grade(C, { { 0, 0, -0.1, 0.12, w.tint, 0.3 }, { lit, -0.07, -0.35, 0.16, w.tint, 0.55 }, { cut, -0.05, -0.3, 0.16, w.tint, 0.5 }, { hold, 0, 0, 0.1, WHITE, 0.15 } })
+		clearWay(C)
+	end
+
+	-- whoever it has, for as long as it can be seen: on its back, over its shoulder, under an arm, over its head, by its side
+	local function carries(C: any, who: any, how: string, facing: (number) -> Vector3, seen: (number) -> number)
+		local parts = {}
+		for _, p in who:GetDescendants() do
+			if p:IsA("BasePart") then
+				table.insert(parts, p)
+			end
+		end
+		local was = C.each
+		C.each = function(t: number, dt: number)
+			if was then
+				was(t, dt)
+			end
+			if not who.Parent then
+				return
+			end
+			local f = facing(t)
+			local right = f:Cross(UP).Unit
+			local j = C:joint("Torso") or C:joint("Body")
+			local at, size = C:where("Torso"), if j and j.Part1 then j.Part1.Size else V(4, 4, 4)
+			local cf
+			if how == "back" then
+				local p = at + UP * (size.Y * 0.2 + 0.9) - f * (size.Z * 0.24)
+				cf = CFrame.lookAt(p, p + f)
+			elseif how == "shoulder" then
+				-- (sitting on it)
+				local p = at + UP * (size.Y * 0.5 + 1.5) - right * (C.H * 0.24) + f * 0.8
+				cf = CFrame.lookAt(p, p + f) * rz(8 + sin(t * 7) * 4)
+			elseif how == "arm" then
+				local p = at + right * (size.X * 0.5 + 0.9) - UP * (size.Y * 0.12) + f * 0.6
+				cf = CFrame.lookAt(p, p - UP, f)
+			elseif how == "head" then
+				local p = C:where("Head") + UP * (C:skull().Y * 0.5 + 2.6)
+				cf = CFrame.lookAt(p, p + UP, right)
+			else
+				local p = V(at.X, C.foot.Y + 3, at.Z) + right * (math.min(C.R, C.H * 0.45) + 2)
+				cf = CFrame.lookAt(p, p + f) * rz(sin(t * 9) * 3)
+			end
+			pcall(function()
+				who:PivotTo(cf * who.PrimaryPart.CFrame:Inverse() * who:GetPivot())
+				local k = 1 - seen(t)
+				for _, p in parts do
+					p.LocalTransparencyModifier = k
+				end
+			end)
+		end
+	end
+	-- down the hall, then close to it: it looks back at you, and takes them through the door
+	S.ga_ahead = function(C)
+		local w = wayOf(C)
+		local H, you = C.H, C.S.me
+		local hold = (tonumber(C.d.hold) or 3.6) - 0.2
+		local first = C.d.turn ~= 2
+		local back = 0.5
+		local cut, zoom = hold - back, if first then 0.8 else 0.6
+		local toYou = V(you.X - C.foot.X, 0, you.Z - C.foot.Z)
+		toYou = if toYou.Magnitude > 1 then toYou.Unit else C.front
+		local turn = zoom + (if first then 1.15 else 0.45)
+		local eye = you - toYou * 2 + UP * 2
+		C:shot(zoom, eye, eye - toYou * 3, C:p(0, 0, 0.45), C:p(0, 0, 0.5), { ease = "in", fov = { 54, 24 } })
+		local s = if C:room(C:p(0, 0, 0.4), (C.front + C.side * 0.5).Unit, H * 2) >= C:room(C:p(0, 0, 0.4), (C.front - C.side * 0.5).Unit, H * 2) then 1 else -1
+		-- (somebody up on top of it: both of them in the picture, from a little more to the side)
+		local over = ({ back = 0.14, shoulder = 0.1, head = 0.22 })[tostring(C.d.carry)] or 0
+		local wide, side = 1 + over, s * (if over > 0 then 0.78 else 0.62)
+		C:shot(turn - zoom, C:out(1.35 * wide, side, 0.16), C:out(1.25 * wide, side * 0.9, 0.2), C:p(0, 0, 0.52 + over), C:p(0, 0, 0.55 + over), { ease = "out", fov = { 54, 50 } })
+		C:shot(cut - turn, C:out(1.3 * wide, side * 0.95, 0.24), C:out(1.6 * wide, s * 0.45, 0.4), C:p(-0.1, 0, 0.55 + over), C:p(-1.6, 0, 0.5 + over), { ease = "smooth", fov = { 50, 44 } })
+		if first then
+			ACT[w.act](C, zoom + 0.05)
+		end
+		C:at(zoom, function()
+			C:sound(w.sounds, C.foot, { volume = 1, pitch = 0.9 })
+			C.key = C:lamp(C:p(0.7, s * 0.6, 1), w.tint, H * 2.6, 2.4)
+		end)
+		C:move(turn, turn + 0.35, C:stand(C.foot, C.front * -1), "smooth")
+		C:move(turn + 0.35, cut + 0.3, C:stand(C:p(-2.3, 0, 0), C.front * -1), "in")
+		walks(C, turn + 0.2, cut + 0.1, 3, 26, nil, w.sounds, 0.7)
+		local function seen(t: number): number
+			return 1 - clamp01((t - cut + 0.3) / 0.35)
+		end
+		C.each = function(t: number)
+			local k = seen(t)
+			C:hide(if k < 1 then function()
+				return k
+			end else nil)
+			C:lights(1 - 0.45 * clamp01(t / zoom) + 0.45 * clamp01((t - cut) / 0.4))
+		end
+		if typeof(C.d.carried) == "Instance" then
+			carries(C, C.d.carried, tostring(C.d.carry), function(t: number): Vector3
+				return ry(180 * clamp01((t - turn) / 0.35)):VectorToWorldSpace(C.front)
+			end, seen)
+		end
+		C:finish(zoom + 0.35, { plain = true, back = back })
+		grade(C, { { 0, 0, -0.1, 0.12, w.tint, 0.3 }, { zoom, -0.04, -0.26, 0.16, w.tint, 0.5 }, { hold, 0, 0, 0.1, WHITE, 0.15 } })
 		clearWay(C)
 	end
 
