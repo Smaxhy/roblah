@@ -73,7 +73,7 @@ LS.BUDGET = { { upTo = 3, n = 1 }, { upTo = 12, n = 2 }, { upTo = 999, n = 3 } }
 -- (the family's place: this many years after the last card about them, one of theirs goes before whatever can wait a
 -- year. With the Night Carnival, the Shattered Sky and the school's short stories in the same years, one of the
 -- family's stood in line and none came in six years of ten between sixteen and eighteen)
-LS.HOME = { { upTo = 12, n = 99 }, { upTo = 21, n = 2 }, { upTo = 999, n = 3 } }
+LS.HOME = { { upTo = 12, n = 99 }, { upTo = 21, n = 2 }, { upTo = 999, n = 4 } }
 LS.GATE_CAP = { perYear = 1, window = 5, inWindow = 2 }
 LS.MAX_THREADS = 2
 
@@ -1035,6 +1035,7 @@ function LS.install(pack: any): any
 	local PATIENT = { "ot_", "sp_", "lsr_", "lsk_", "ls_", "ms_", "tl_", "ch_echo_", "tide_" }
 	-- (and the story that began over your cot: its second part is about Rank Day, so it's told that year)
 	local PRESSING = { "ls_walk_", "ls_night_", "ls_morning_", "ot_locket_1", "ot_letter_1", "ot_licence_1", "ot_mark_1", "ot_compass_1" }
+	local LONG = { "cv_", "sy_", "ms_", "mk_" }
 	local STORY = { "ws_salt_", "lc_", "mem_", "rt_", "bn_lost", "fo_" }
 	-- (a card about somebody close, Bonds: it takes the room that's left once everything that was due has
 	-- had its turn, and none at all in a year with a card in line that can open or shut a door. A door is
@@ -1325,6 +1326,14 @@ function LS.install(pack: any): any
 				end
 			end
 			if from then
+				-- (in a year with a card of a long story it comes on top of what the year holds: that story took the
+				-- place, and what else stands in line shouldn't wait longer for it)
+				for _, id in out do
+					if any(id, LONG) then
+						limit += 1
+						break
+					end
+				end
 				table.insert(out, table.remove(from, at) :: string)
 			end
 		end
