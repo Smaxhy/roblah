@@ -798,7 +798,7 @@ function Dungeon.install(L: any)
 		elseif inst.state == "enter" then
 			objective = "Get ready! Enemies arrive in "..math.max(0,math.ceil((inst.entryReadyAt or os.clock())-os.clock())).."s"
 		elseif inst.state == "cleared" then
-			objective = if inst.at < #inst.rooms then (D.groupLine(inst, room) or D.forkLine(room) or "The way is open: go on") else "Cleared"
+			objective = if inst.at < #inst.rooms then (D.newMove(inst, player) or D.groupLine(inst, room) or D.forkLine(room) or "The way is open: go on") else "Cleared"
 		elseif inst.state == "boss" then
 			objective = "Bring down " .. (inst.boss and inst.boss.name or "the boss")
 		elseif inst.state == "won" then
@@ -6286,6 +6286,12 @@ function Dungeon.install(L: any)
 			return "The way on is open. More to clear here if you want it"
 		end
 		return if done == 0 then "Pick any way in" else string.format("Pick the next: %d of %d done", done, need)
+	end
+	-- (a move just opened and its stone one stands there: that first. "Go on" beside "try it on the stone one" was two
+	-- things to do at once)
+	function D.newMove(inst: any, player: any): string?
+		local les = inst.lesson
+		return if les and les.stone and player and les.who and les.who[player] then "Try your new move on the stone one" else nil
 	end
 	-- (two doors, and what is behind each: DungeonForks)
 	function D.forkLine(room: any): string?

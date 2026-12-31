@@ -230,6 +230,7 @@ local function driver()
 				local s = les.stone
 				r.stone = s ~= nil
 				if s then
+					r.asks = D.newMove(inst, p)
 					local root = s.m.model.PrimaryPart
 					put(root.Position + Vector3.new(0, 0, 8))
 					S.HunterLive.hurt(s.m, 200, life, nil, true)
@@ -247,6 +248,7 @@ local function driver()
 					wait(2.2)
 					r.fell = D.hpOf(s.m) <= 0 or not s.m.model.Parent
 					r.back = (p.Character:GetAttribute("AbilityId" .. r.opened) ~= nil) and les.stone == nil
+					r.asksOn = D.newMove(inst, p)
 				end
 			end
 		end
@@ -269,6 +271,7 @@ local function driver()
 		if want[n] and r.opened then
 			check(not r.before[want[n]] and r.move ~= nil, "        shut on the way in, open with a move in it: " .. tostring(r.move))
 			check(r.stone and r.chipped and r.stillThere and r.fell and r.back, "        a stone one to try it on: blows don't break it, the move does", string.format("stone %s, chipped %s, still %s, fell %s, back %s", tostring(r.stone), tostring(r.chipped), tostring(r.stillThere), tostring(r.fell), tostring(r.back)))
+			check(r.asks ~= nil and r.asksOn == nil, "        and the Gate's plate asks for just that while it stands there", tostring(r.asks) .. " / " .. tostring(r.asksOn))
 			check(r.cardsWait and r.cards == (n > 1), if n == 1 then "        and no power cards at all: those are new in the second" else "        and a hall's three power cards wait until it has been tried: one thing at a time", r.cards)
 			owed[want[n]] = true
 		end

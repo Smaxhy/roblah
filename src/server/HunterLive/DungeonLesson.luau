@@ -504,6 +504,7 @@ function Lesson.install(K: any): any
 			for player, slot in les.who do
 				X.slotSaid(inst, player, slot, les.stone ~= nil)
 			end
+			X.tell(inst)
 		end
 	end
 	function L.step(inst: any, now: number)
@@ -514,12 +515,14 @@ function Lesson.install(K: any): any
 		end
 		if not s.m.model.Parent or not s.m.model.PrimaryPart or X.hp(s.m) <= 0 then
 			les.stone = nil
+			X.tell(inst)
 			return
 		end
 		s.m.lureAt, s.m.lureUntil = s.at, now + 1
 		local room = inst.rooms[inst.at]
 		if now >= s.till or (room and room.state == "active") then
 			away(les, true)
+			X.tell(inst)
 		end
 	end
 	function L.stumble(inst: any, boss: any, secs: number)
@@ -570,6 +573,7 @@ function Lesson.install(K: any): any
 				-- (the hall made for it is next: it comes back at once, and the MP with it)
 				X.fresh(player, ab.slot)
 			end)
+			X.tell(inst)
 			return
 		end
 		local room = inst.rooms[inst.at]
