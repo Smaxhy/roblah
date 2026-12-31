@@ -215,6 +215,24 @@ local function bot(o: any): (any, number, number) -> ()
 			end
 			K.red = red
 			K.leap(room, r, t)
+			-- (the hall made for R: up to the heap that sleeps there, and R, as the line says)
+			local nap = room.turn and room.turn.slot == "R" and room.turn.heap and not room.turn.up and room.turn.at
+			if nap and not K.napped then
+				if flat(nap - at).Magnitude > 9 then
+					K.act.move({ move = { to = nap, stop = 7 } })
+					K.act.look({ look = { at = nap, pitch = -18, pace = 3 } })
+				else
+					K.act.stop()
+					K.napAt = K.napAt or t
+					if t > K.napAt + 0.8 then
+						K.napped = true
+						log(K, "at the heap: presses R")
+						K.press("R")
+					end
+				end
+				K.last = at
+				return
+			end
 			-- (the hall made for T: as its red fills)
 			local blow = room.turn and room.turn.slot == "T" and room.turn.blow
 			if blow and not blow.met and K.h.now() > blow.at - 0.8 then
@@ -239,6 +257,31 @@ local function bot(o: any): (any, number, number) -> ()
 			end
 		else
 			local to, stop = goal(K, D, inst, at)
+			-- (stones come down the ramp: over to the nearest lane that is not red)
+			local show = inst.show
+			local run = show and show.id == "ramp" and show.since and show.w and (at - show.ramp.foot):Dot(show.w.up)
+			if run and run > -2 and run < show.w.len - 3 then
+				local w = show.w
+				local side = (at - show.ramp.foot):Dot(w.right)
+				local shut = {}
+				for _, z in show.stones or {} do
+					local down = if K.h.now() < z.at then w.len else w.len - (K.h.now() - z.at) * 32
+					if down > run - 4 and down - run < 62 then
+						shut[z.lane] = true
+					end
+				end
+				local best, bd = side, 99
+				for k, x in w.x do
+					if not shut[k] and math.abs(x - side) < bd then
+						best, bd = x, math.abs(x - side)
+					end
+				end
+				if K.lane ~= best then
+					K.lane = best
+					log(K, string.format("on the ramp: over to the lane at %.0f", best))
+				end
+				to, stop = show.ramp.foot + w.up * math.min(w.len + 1, run + 9) + w.right * best, 1
+			end
 			-- (what the game itself points at: a stone one to try a new move on, the pup's mound, a ring to stand in)
 			local les = inst.lesson
 			local stone = les and les.stone and les.who[K.me] and les.stone
