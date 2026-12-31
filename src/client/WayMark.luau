@@ -68,7 +68,7 @@ local function clear()
 		st.folder:Destroy()
 	end
 	st.folder, st.heads, st.board, st.pin = nil, nil, nil, nil
-	st.a, st.since, st.key = 0, 0, nil
+	st.a, st.since, st.key, st.push = 0, 0, nil, nil
 end
 WayMark.clear = clear
 
@@ -146,7 +146,25 @@ function WayMark.step(dt: number, o: any)
 		if st.word.Text ~= text then
 			st.word.Text = text
 		end
+		-- (its gem at the edge of the picture: the words stay in it, "NEXT HALL  39" was all there was)
+		local cam = Workspace.CurrentCamera
+		if cam then
+			local p = cam:WorldToViewportPoint(at + V3(0, 3, 0))
+			local push = WayMark.push(p.X, p.Z, cam.ViewportSize.X)
+			if push ~= st.push then
+				st.push = push
+				st.word.Position = UDim2.fromOffset(push, 20)
+			end
+		end
 	end
+end
+-- (x: where the gem is, z: how far before the lens, wide: the picture) -> how far the words step aside
+WayMark.HALF = 70 -- (half of "NEXT HALL  120 m", and a bit)
+function WayMark.push(x: number, z: number, wide: number): number
+	if z <= 0 or x < 0 or x > wide then
+		return 0
+	end
+	return math.floor(math.max(0, WayMark.HALF - x) - math.max(0, x + WayMark.HALF - wide) + 0.5)
 end
 
 return WayMark
