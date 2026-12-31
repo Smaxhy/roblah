@@ -6647,6 +6647,12 @@ function HunterLive.install(S)
                 local N=S.HunterLive.gates and S.HunterLive.gates.next
                 return {ok=true,walking=true,toast=if N then N.here(player) else nil}
             end
+            -- (NEXT GOAL is a job for the Association: its board comes up as they stand there)
+            if payload.to=="jobs" then
+                task.delay(1.2,function()
+                    if walking[player] and not walking[player].dungeon then pcall(S.pushTo,player,{openAssoc=true,assocTab="jobs"}) end
+                end)
+            end
             -- (NEXT GOAL is a land somebody told them about: on to it, HunterLive/RoadOut)
             if payload.to=="road" and S.HunterLive.roads then
                 local r=S.HunterLive.roads.go(player)

@@ -6,8 +6,8 @@
 		lune run tests/mid_road_check [life] [loud]     loud: a Gate at a time, with all that is said in it
 	The minutes are tests/first_hour_check's (a Gate's seconds by its rank, the ways between them); a land's first job
 	is LAND seconds of play.
-	WHAT IT HOLDS (docs/EARLY_MID.md 5): every ten minutes from D-rank to B-rank bring a new place, a new foe, and a
-	move, a choice or a person besides; no kind of place comes twice; whoever got away comes for one of theirs well before
+	WHAT IT HOLDS (docs/EARLY_MID.md 5): every ten minutes from D-rank to B-rank bring something new of at least three of
+	the five kinds (one more Gate with its own foes is two of them, and not enough); no kind of place comes twice; whoever got away comes for one of theirs well before
 	B-rank; and each land somebody tells them about is there when they go.
 ]]
 local process = require("@lune/process")
@@ -103,7 +103,7 @@ Rig.run("mid_road_check", { seed = 23 + LIFE, hunters = { { "Hana", 501, 0 } }, 
 			local d = e.payload
 			if e.player == p and type(d) == "table" then
 				if d.fx == "story" and type(d.line) == "string" then
-					if d.tone ~= "info" and d.who and #d.who > 0 and not NOBODY[d.who] and not string.find(d.who, "^Because") and not string.find(d.who, "^Wave") and not string.find(d.who, "^Round") and not string.find(d.who, "^Radio") and not (life.ga and d.who == S.Content.gotAway.of(life).name) then
+					if d.tone ~= "info" and d.who and #d.who > 0 and not NOBODY[d.who] and not string.find(d.who, "^The ") and not string.find(d.who, "^Because") and not string.find(d.who, "^Wave") and not string.find(d.who, "^Round") and not string.find(d.who, "^Radio") and not (life.ga and d.who == S.Content.gotAway.of(life).name) then
 						met("person", "said " .. d.who, d.who .. ": " .. string.sub(d.line, 1, 60))
 					end
 					table.insert(STORY, (if d.who and d.who ~= "" then d.who .. ": " else "") .. d.line)
@@ -285,8 +285,15 @@ Rig.run("mid_road_check", { seed = 23 + LIFE, hunters = { { "Hana", 501, 0 } }, 
 				if go then
 					local id = string.sub(one.want.key, 6)
 					local r = hana.call("lifeTalk", { key = one.want.key, n = 1 })
-					wait(1)
-					local there = S.HunterLive.travel.where(p)
+					-- (a day boat casts off a few seconds later)
+					local there = nil
+					for _ = 1, 40 do
+						wait(0.5)
+						there = S.HunterLive.travel.where(p)
+						if there == Lands.byId[id].name then
+							break
+						end
+					end
 					lands[id] = r.ok and there == Lands.byId[id].name
 					met("place", "land " .. id, "OUT OF THE CITY: " .. tostring(there))
 					met("choice", "land " .. id, "go there now, or not today")
@@ -468,11 +475,15 @@ Rig.run("mid_road_check", { seed = 23 + LIFE, hunters = { { "Hana", 501, 0 } }, 
 			print(string.format("    %-7s %s", g, if #by[g] > 0 then table.concat(by[g], " | ") else "-"))
 		end
 		-- (the last ten end where they are B)
-		if (ten + 1) * 600 <= to and (#by.place == 0 or #by.foe == 0 or #by.move + #by.choice + #by.person == 0) then
+		local kinds = 0
+		for _, list in by do
+			kinds += if #list > 0 then 1 else 0
+		end
+		if (ten + 1) * 600 <= to and kinds < 3 then
 			thin ..= string.format(" %d-%d", ten * 10, ten * 10 + 10)
 		end
 	end
-	check(thin == "", "every ten minutes bring a new place, a new foe, and a move, a choice or a person", thin)
+	check(thin == "", "every ten minutes bring something new of three kinds or more: a place, a foe, a move, a choice, a person", thin)
 	local twice, places = "", {}
 	for _, r in rows do
 		if places[r.place] then

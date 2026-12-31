@@ -1802,6 +1802,7 @@ function LS.install(pack: any): any
 		end
 		-- the first steps teach the game and stay; after them the chapter says what's next
 		-- (and a Hunter's first Gate, a new rank's letter: nothing else is as near or worth as much)
+		local MIDDLE = { claim = true, sponsor = true, arm = true, job = true, rep = true }
 		local TEACH = { over = true, open = true, year = true, ["do"] = true, upgrade = true, letter = true }
 		-- (one this year)
 		local function hunted(life: any): boolean
@@ -1840,6 +1841,9 @@ function LS.install(pack: any): any
 			-- (a land one of their own told them about: the year they heard of it and the next, and in any year of Gates)
 			if g.action == "roadOut" and (hunted(life) or life.age - ((life.rd and tonumber(life.rd.age)) or -9) <= 1) then
 				return g
+			end
+			if (MIDDLE[g.id] or string.sub(g.id, 1, 7) == "licence" and life.flags.licensed) and hunted(life) then
+				return g -- (what a Hunter's middle years have besides Gates: Opening.midGoal)
 			end
 			if g.id == "form" and hunted(life) then
 				return g -- (the small quest that wakes an S-rank's form: Hunter/Forms.QUEST)

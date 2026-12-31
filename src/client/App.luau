@@ -4024,6 +4024,10 @@ end
 	function actions.roadOut()
 		intoCity("road")
 	end
+	-- (NEXT GOAL is the Association's jobs: into the city, with the board open: a job is taken on the street)
+	function actions.openJobs()
+		intoCity("jobs")
+	end
     function actions.reopenTimeline()
         local res=call("restoreTimeline",{})
         if res and res.ok then applyResponse(res) end
