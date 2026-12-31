@@ -74,7 +74,7 @@ local function play(env: any, id: string, o: any?): any
 	local over = false
 	local t0 = env.now
 	env.task.spawn(function()
-		RankDay.play(ctx, gui, { id = id })
+		RankDay.play(ctx, gui, { id = id, guests = o.guests })
 		over = true
 	end)
 	local todo = table.clone(o.do_ or {})
@@ -167,6 +167,8 @@ for _, device in { "pc", "phone" } do
 		local frames, shown, looked = 0, 0, -1
 		local r = play(env, id, {
 			life = lifeOf(env, if string.find(id, "reassess") then 24 else 12),
+			-- (Rank Day itself: your friend, read the same day, and whoever carried you out of the siren. Childhood.guests)
+			guests = if string.find(id, "reassess") then nil else { friend = { age = 12, appearance = lifeOf(env, 12).relations[3].appearance }, hunter = { age = 42, appearance = lifeOf(env, 12).relations[2].appearance } },
 			every = function(t, hall, root)
 				-- (eight looks a second)
 				if t - looked < 0.12 then
@@ -239,6 +241,10 @@ for _, device in { "pc", "phone" } do
 		check(r.over and plan ~= nil and not r.flat, name .. ": plays in the hall", r.hall == nil and "no hall" or r.took)
 		if not plan then
 			continue
+		end
+		if not string.find(id, "reassess") then
+			local f, g = r.hall.friend, r.hall.guest
+			check(f ~= nil and g ~= nil, name .. ": your friend is there, and at the back whoever knows you from the day of the siren")
 		end
 		check(r.took > plan.out and r.took < plan.out + 4.2 and plan.out < 14, string.format("%s: %.1f s, and up to 2.5 s until everybody is dressed", name, plan.out), r.took)
 		check(#r.left == 0 and r.stage == nil and r.root == nil, name .. ": nothing is left of it", table.concat(r.left, ", "))

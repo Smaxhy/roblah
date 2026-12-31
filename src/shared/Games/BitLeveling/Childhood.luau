@@ -195,6 +195,42 @@ function C.install(pack: any): any
 		end
 	end
 
+	-- A CHILDHOOD THAT IS SKIPPED (Sim:skipChildhood) had these moments too: the one that was dealt to this year is
+	-- answered as it comes, one way or another
+	local AT = { [5] = "five", [8] = "eight", [9] = "nine", [10] = "ten", [11] = "eleven" }
+	function api.passed(sim: any, life: any)
+		local id = nil
+		for _, q in life.queue do
+			id = id or (Plays.byId[q] and q)
+		end
+		id = id or (Plays.byId[life.pending] and life.pending)
+		if not id then
+			return
+		end
+		life.queue, life.pending = {}, id
+		local k = state(life)
+		k.how = "skipped"
+		local e, pages = byId[id], life.ls and life.ls.pages or {}
+		local from, had = hash(tostring(life.id) .. ":" .. id), #pages
+		for i = 0, #e.choices - 1 do
+			if sim:choose(life, (from + i) % #e.choices + 1) then
+				break
+			end
+		end
+		local page = pages[had + 1]
+		if page then
+			k.told = k.told or {}
+			table.insert(k.told, "At " .. (AT[life.age] or tostring(life.age)) .. ". " .. page.text)
+		end
+	end
+	-- and a line for each of them, once: the same words as in the story of this life
+	function api.recap(life: any): { string }
+		local k = state(life)
+		local told = k.told or {}
+		k.told = nil
+		return told
+	end
+
 	-- ── what the rest of the game says about it ──
 	local DID = {
 		siren = {
@@ -227,6 +263,27 @@ function C.install(pack: any): any
 			return string.format(" At the back of the hall stands %s, from the day of the siren. '%s,' %s tells the tester, 'is %s.'", H.name, "That one", H.short, filled(d, DID.siren[d.n]))
 		end
 		return nil
+	end
+	-- WHO IS IN THE HALL FOR YOU on Rank Day (client/ExamHall): the friend, who is read the same day, and whoever carried you
+	-- out of the siren, at the back. As they looked when you were small
+	function api.guests(sim: any, life: any, card: any): any?
+		if type(card.id) ~= "string" or string.sub(card.id, 1, 11) ~= "aw_rankday_" then
+			return nil
+		end
+		local out: any = {}
+		local pal = pack.lifeStory and life.ls and pack.lifeStory.cast(sim, life, "pal")
+		if pal and pal.alive then
+			out.friend = person(sim, life, { role = "pal" })
+		end
+		local d = api.did(life, "siren")
+		local H = d and Plays.HUNTERS[d.hunter]
+		if H then
+			local look = table.clone(H.look)
+			look.preset = H.preset
+			out.hunter = person(sim, life, { name = H.name, look = look })
+			out.hunter.class = H.class
+		end
+		return if next(out) then out else nil
 	end
 	function api.fillTokens(sim: any, life: any, ctx: any)
 		local d = api.did(life, "siren")

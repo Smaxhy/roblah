@@ -91,7 +91,7 @@ function LifePeople.install(L: any): any
 			return
 		end
 		one.asked = true
-		L.event:FireClient(p, { lifeTalk = { key = w.key, name = w.name, title = w.main and w.main.title, text = w.text, choices = w.choices, face = one.look and { look = one.look, age = w.who and w.who.age } or nil } })
+		L.event:FireClient(p, { lifeTalk = { key = w.key, name = w.name, title = w.main and w.main.title, text = w.text, choices = w.choices, face = one.look and { look = one.look, age = w.who and w.who.age or w.age } or nil } })
 	end
 	-- into the story's own Gate, from where they stand: the raid card first in line, and its GO IN
 	local function goIn(p: any, session: any, life: any, go: any): boolean
@@ -364,6 +364,16 @@ function LifePeople.install(L: any): any
 				spot.let()
 			end
 			return nil
+		end
+		local years = want.who and want.who.age
+		if years and years < 12 then
+			-- (a small child is as small as the one you were: Hunter/ChildBody)
+			pcall(function()
+				local ChildBody = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim").Hunter.ChildBody) :: any
+				r.model:ScaleTo(ChildBody.sizeOf(years))
+				ChildBody.head(r.model, ChildBody.headOf(years))
+				Npcs.plant(r, look, at.Y)
+			end)
 		end
 		local body = r.model.PrimaryPart :: BasePart
 		body.Anchored = true

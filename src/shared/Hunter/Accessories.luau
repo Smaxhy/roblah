@@ -366,7 +366,7 @@ end
 for _, p in (require(script.Parent:WaitForChild("WearablesKid") :: any) :: any).PIECES do
 	local l = p[6]
 	if type(l) == "table" then
-		local id = "acc_" .. p[1]
+		local id = "acc_" .. string.sub(p[1], 4)
 		byId[id] = { id = id, name = p[2], class = "any", grade = "E", slot = Accessories.SPOTS[l.spot].slot, spot = l.spot, kind = l.kind, color = l.color, glow = l.glow, mix = {}, desc = p[5] }
 	end
 end

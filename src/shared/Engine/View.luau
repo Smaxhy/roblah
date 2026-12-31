@@ -225,6 +225,8 @@ function View.pending(self: any, life: any): any?
 			thread = self:threadOf(life, event),
 			-- (somebody of the family stands next to you in the picture: Games/BitLeveling/Family)
 			with = if pack.family then pack.family.beside(self, life, event.id) else nil,
+			-- (Rank Day: who else is in the hall for you, Games/BitLeveling/Childhood)
+			guests = if pack.childhood and pack.childhood.guests then pack.childhood.guests(self, life, event) else nil,
 			linked = event.when ~= nil and (event.when.linked == true or event.when.linkedRough == true),
 			-- (v0.13) a card of an episode shows where it is in it; a card can have a look of its own
 			episode = self:episodeTag(event),

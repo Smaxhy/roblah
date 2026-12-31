@@ -675,7 +675,7 @@ Wearables.KID = {}
 for _, n in KidWear.PIECES do
 	local w = add({
 		id = n[1], name = n[2], slot = n[3], grade = 1, rarity = "uncommon", class = "any", mix = n[4], desc = n[5],
-		source = "quest", shop = false, named = true, quest = true, look = if type(n[6]) == "string" then n[6] else "acc_" .. n[1],
+		source = "quest", shop = false, named = true, quest = true, look = if type(n[6]) == "string" then n[6] else "acc_" .. string.sub(n[1], 4),
 		color = if type(n[6]) == "table" then n[6].color else { 200, 70, 74 },
 	})
 	table.insert(Wearables.KID, w.id)

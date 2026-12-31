@@ -5659,6 +5659,7 @@ end
 
 -- SKIP TO 12 (the owner: "add the option to skip till age 12 too"): the years pass as years do (the family grows
 -- older, the world moves on), only without their cards: whatever they'd have brought is let go, the good as well.
+-- The three moments you'd have walked are kept: they went one way or another, and the life remembers which.
 -- A card that is up doesn't hold it. The first one, your family's story, is answered on the way: later parts of
 -- it build on it. At 12 it stops at Rank Day (or, for whoever was born long before the Gates, just at 12).
 function Sim:skipChildhood(life: any)
@@ -5683,6 +5684,11 @@ function Sim:skipChildhood(life: any)
 		while life.age < 11 do
 			life.queue, life.pending = {}, nil
 			self:ageUp(life)
+			-- (the big moments of it happened all the same: who you met at five, what you did when the siren went. They're
+			-- answered for you, so that somebody knows you on Rank Day: Games/BitLeveling/Childhood)
+			if life.alive and pack.childhood and pack.childhood.passed then
+				pack.childhood.passed(self, life)
+			end
 			-- (nobody dies of a childhood they didn't get to see)
 			if not life.alive then
 				break
@@ -5707,7 +5713,12 @@ function Sim:skipChildhood(life: any)
 	end
 	local report, no = self:ageUp(life, rankDay)
 	if report then
-		table.insert(report.entries, 1, { kind = "system", age = life.age, text = "You skipped your childhood. You are 12." })
+		local kid = pack.childhood
+		local lines = if kid and kid.recap then kid.recap(life) else {}
+		table.insert(report.entries, 1, { kind = "system", age = life.age, text = if #lines > 0 then "You are 12. This is what you remember of the years you skipped:" else "You skipped your childhood. You are 12." })
+		for i, text in lines do
+			table.insert(report.entries, 1 + i, { kind = "system", age = life.age, text = text })
+		end
 	end
 	return report, no
 end
@@ -5745,6 +5756,14 @@ function Sim:ageUp(life: any, examOnly: boolean?)
   HunterWorld.awakening(self,life,HunterWorld.config(pack))
   -- (the opening) the thread's Rank Day beat comes with the rank card (Games/BitLeveling/Opening)
   if pack.opening and pack.opening.rankDay then pack.opening.rankDay(self,life,report) end
+  -- (and the friend who was read the same day: the next chapter begins today, as it does for whoever lived the years)
+  if pack.lifeStory and pack.lifeStory.year then
+   pack.lifeStory.year(self,life,report)
+   for i=#life.scheduled,1,-1 do
+    local s=life.scheduled[i]
+    if s.age<=life.age and string.sub(s.event,1,3)=="ls_" then table.remove(life.scheduled,i) table.insert(life.queue,s.event) end
+   end
+  end
   self:push(life,report,{kind="system",text="Your exam is ready. Collect your license, then open Hunter Hub to enter the city."})
   self:advance(life,report)
   return report

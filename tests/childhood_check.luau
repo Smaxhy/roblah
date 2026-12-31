@@ -49,7 +49,7 @@ if what == "all" or what == "rules" then
 	-- 2. lives, year by year. n: which ending is taken, in turn
 	local LIVES, LATER = if what == "rules" and tonumber(process.args[2]) then tonumber(process.args[2]) :: number else 36, 4
 	local had, versions, plain, most, hunter, wrong, undone = 0, {}, 0, 0, {}, {}, {}
-	local notes, back, said = 0, {}, 0
+	local notes, back, said, stood = 0, {}, 0, 0
 	for i = 1, LIVES do
 		local life = V.startLife(ctx, V.newProfile("Yoon"), 61000 + i * 37, { birthEra = ({ "under", "first_gen", "gate_year" })[i % 3 + 1] })
 		local cards = 0
@@ -87,6 +87,8 @@ if what == "all" or what == "rules" then
 					local text = v.pending and v.pending.text or ""
 					if string.find(text, "day of the siren", 1, true) then
 						notes += 1
+						local g = v.pending.guests
+						stood += if g and g.friend and g.hunter and g.hunter.appearance then 1 else 0
 					end
 					-- (whichever of the year's cards it is)
 					if string.sub(id, 1, 8) == "ch_echo_" then
@@ -172,6 +174,7 @@ if what == "all" or what == "rules" then
 	check(#hunter == 0, "nothing of a Hunter before twelve", hunter[1])
 	check(plain / LIVES <= 28, string.format("%.1f plain cards before twelve, a life (%d at most in one)", plain / LIVES, most))
 	check(notes > LIVES * 0.5, "whoever came for you says so on Rank Day", notes)
+	check(stood >= notes, "and stands in the hall, with your friend", stood .. " of " .. notes)
 	local e = 0
 	for _, c in back do
 		e += c
