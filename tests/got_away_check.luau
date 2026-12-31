@@ -324,7 +324,8 @@ do
 		for i = 1, at :: number do
 			inst.rooms[i].state = "cleared"
 		end
-		inst.at = at
+		-- (as in the game: a hall that is won is behind you at once, and the next one waits)
+		inst.at = (at :: number) + 1
 		G.holds(inst, room, env.now())
 		check(inst.gaSign ~= nil and life.ga.sign == true and life.ga.next == 9, "they are there, and the next thing is three Gates off", life.ga.next)
 		local ch = player.Character:FindFirstChild("HumanoidRootPart")

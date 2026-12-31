@@ -805,6 +805,11 @@ function GotAway.install(H: any): any
 			end
 		end)
 	end
+	-- (a hall that is won counts as behind you at once: you are in it as long as the next one hasn't begun)
+	local function still(inst: any, room: any): boolean
+		local now, before = inst.rooms[inst.at], inst.rooms[inst.at - 1]
+		return now == room or before == room and now ~= nil and now.state == "wait"
+	end
 	-- AND IT IS STILL THERE: in the door you came in by, in the dark, looking at you. A look, and it goes. It hits
 	-- nobody and nothing hits it
 	local function watch(inst: any, s: any): boolean
@@ -818,7 +823,7 @@ function GotAway.install(H: any): any
 				you = you or r.Position
 			end
 		end
-		if not you or inst.done or inst.ga or inst.boss or inst.rooms[inst.at] ~= room then
+		if not you or inst.done or inst.ga or inst.boss or not still(inst, room) then
 			return false
 		end
 		-- (over your shoulder as you look at the stone: the door you came in by, or a good way toward it)
@@ -1066,7 +1071,7 @@ function GotAway.install(H: any): any
 	function G.line(inst: any): (string?, number?)
 		local ga = inst.ga
 		local s = inst.gaSign
-		if s and not ga and s.n < 3 and inst.rooms[inst.at] == s.room then
+		if s and not ga and s.n < 3 and still(inst, s.room) then
 			return "Look at what it left in this hall", nil
 		elseif not ga then
 			return G.chaseLine(inst), nil
