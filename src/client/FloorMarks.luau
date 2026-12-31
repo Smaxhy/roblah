@@ -133,11 +133,12 @@ function FloorMarks.new(kind: string, spec: any, parent: Instance?, o: any?): an
 			edgeRod(V(side * half, 0, 0), V(side * half, 0, -len), V(-side, 0, 0))
 		end
 		edgeRod(V(-half, 0, -len), V(half, 0, -len), V(0, 0, 1))
-		local front = rod("Front", min(1, wide * 1.6))
+		local front = rod("Front", min(1, wide * 1.6, half * 2 / 6.4))
 		-- (arrowheads down the middle of it, their points the way it goes)
 		local deepness = min(half * 0.8, len * 0.4)
 		local n = clamp(math.floor(len / 2.1), 2, 11)
-		local w = clamp(len / n * 0.42, 0.4, 0.95)
+		-- (never so thick that a leg of one reads as a block)
+		local w = min(clamp(len / n * 0.42, 0.4, 0.95), V(half * 0.9, 0, deepness).Magnitude / 6.4)
 		for i = 1, n do
 			local tip = deepness + (len - deepness) * (i - 0.4) / n
 			local pair = {}
