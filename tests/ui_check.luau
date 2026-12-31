@@ -861,6 +861,23 @@ local function blackGrounds(h): { string }
 	return out
 end
 
+-- a phone has no keys: what tells it to press one, click or use a mouse
+local KEY_WORDS = { "[Pp]ress %[?%u%]?[^%a]", "[Hh]old %[?%u%]?[^%a]", "[Ww]ith %u %(", "[Pp]ress Space", "[Ll]eft [Cc]lick", "[Rr]ight [Cc]lick", "^Click ", "%. Click ", "[Mm]ouse wheel" }
+local function keyWords(h): { string }
+	local out = {}
+	for _, d in all(h) do
+		if d:IsA("TextLabel") or d:IsA("TextButton") then
+			for _, word in KEY_WORDS do
+				if string.find(d.Text .. " ", word) then
+					table.insert(out, d.Name .. ": " .. string.sub(d.Text, 1, 90))
+					break
+				end
+			end
+		end
+	end
+	return out
+end
+
 -- the look itself: the pack's style, and every screen in it
 local function lookChecks(h)
 	local Theme = h.ui("Theme")
@@ -964,6 +981,10 @@ Rig.run(h, function()
 			end
 			if HUNTER then
 				local okB, black = pcall(blackGrounds, h)
+				if DEVICE ~= "pc" and string.sub(DEVICE, 1, 5) == "phone" then
+					local told = keyWords(h)
+					check(#told == 0, "a phone isn't told to press a key" .. (if #told > 0 then ": " .. told[1] else ""))
+				end
 				check(okB and #black == 0, "no ground is black by mistake" .. (if okB then (if #black > 0 then ": " .. black[1] else "") else ": " .. tostring(black)))
 			end
 			local e = EXPECT[s.name]
