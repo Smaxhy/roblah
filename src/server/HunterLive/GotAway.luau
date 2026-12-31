@@ -20,6 +20,9 @@ local Signs = require(script.Parent:WaitForChild("GotAwaySigns")) :: any
 
 local GotAway = {}
 
+-- the look in the door after its sign at D (ga_watch). Off: whoever it left alive still says how it comes, and the hall goes on
+GotAway.WATCH = false
+
 GotAway.TUNE = {
 	-- hp, dmg: its Health and its plainest blow on Medium, for one Hunter (tools/got_away_table measures them). floor: it
 	-- goes when this much is left. rest: seconds between two moves. secs: the clock. least: it stays this long at the least
@@ -54,7 +57,7 @@ end
 function GotAway.install(H: any): any
 	local D, L, S, HW, Npcs, Monsters, Scaling = H.D, H.L, H.S, H.HW, H.Npcs, H.Monsters, H.Scaling
 	local T = GotAway.TUNE
-	local G: any = { TUNE = T, GA = GA, insideTele = H.insideTele }
+	local G: any = { TUNE = T, GA = GA, insideTele = H.insideTele, WATCH = GotAway.WATCH }
 	local Talk = require(script.Parent:WaitForChild("NpcTalk")) :: any
 
 	local function gatesOf(life: any): number
@@ -813,6 +816,9 @@ function GotAway.install(H: any): any
 	-- AND IT IS STILL THERE: in the door you came in by, in the dark, looking at you. A look, and it goes. It hits
 	-- nobody and nothing hits it
 	local function watch(inst: any, s: any): boolean
+		if not G.WATCH then
+			return false
+		end
 		local room, lay = s.room, s.room.layout
 		local near: { any } = {}
 		local you: Vector3? = nil

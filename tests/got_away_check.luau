@@ -350,6 +350,8 @@ do
 			end
 			return n, seen, body
 		end
+		-- (its look in the door can be switched off: GotAway.WATCH)
+		G.WATCH = true
 		local n, seen, body = read(false, 60)
 		check(inst.gaSign == nil and n == 3 and seen, "walked up to, it says three things, is seen in the door once, and no more", n)
 		check(body and body.model.Parent == nil and life.ga.aid == nil, "then it is gone, and nobody told you anything")
@@ -359,6 +361,11 @@ do
 		check(inst.gaSign == nil and n == 3 and seen and body.model.Parent == nil and life.ga.aid == true, "helped up, they say how it fights", n)
 		GA.clean(life)
 		check(life.ga.aid == true, "and that is kept")
+		inst.gaDone, life.ga.sign, life.ga.aid = nil, nil, nil
+		G.WATCH = false
+		G.sign(inst, room, player, life)
+		n, seen, body = read(true, 60)
+		check(inst.gaSign == nil and n == 3 and not seen and life.ga.aid == true, "without its look in the door they say it all the same, and nothing is left waiting", n)
 	end
 	D.leave(player)
 	local out = R.play("d", { id = "shears", hand = 0.65, gates = 6 })
