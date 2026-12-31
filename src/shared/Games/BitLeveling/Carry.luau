@@ -46,6 +46,10 @@ C.LIST = {
 	{ k = "watched", door = "A man by the tape writes down the time you went in. He's not from the Association.", gives = "You find less.", edge = { fortune = -0.05 }, tone = "danger" },
 	{ k = "owing", door = "You owe the bank. You look twice in every corner.", gives = FIND, edge = { fortune = 0.06 } },
 	{ k = "coin", door = "{who} lent you a lucky coin. 'I want that back,' said {who}.", gives = FIND, edge = { fortune = 0.05 }, turn = "{who} wants that coin back.", heal = 0.2 },
+	-- (from school, for the next Gate only: AfterSchool)
+	{ k = "tune", pocket = true, door = "You've still got {who}'s tune in your head. All the wrong notes too.", gives = HEAL, edge = { heal = 0.08 }, turn = "BAAARP, goes the tune in your head. Up.", heal = 0.25 },
+	{ k = "window", pocket = true, door = "It's six o'clock. Somewhere far away, {who} is opening a window.", gives = MANA, edge = { mana = 0.04 }, turn = "From very far away, through a wall and a Gate: BAAARP. Up.", heal = 0.4, mana = 0.5 },
+	{ k = "soup", pocket = true, door = "You're full of {who}'s soup. You're humming.", gives = GUARD, edge = { guardPts = 0.05 }, turn = "The soup says 'mmm.' It means: up.", heal = 0.25 },
 }
 C.KEY = {}
 for _, row in C.LIST do
@@ -87,6 +91,9 @@ function C.install(pack: any): any
 		local out: { any } = {}
 		local function add(k: string, who: string?)
 			table.insert(out, { k = k, who = who or st.who or "them" })
+		end
+		if type(st.pocket) == "table" and C.KEY[st.pocket.k] then
+			add(st.pocket.k, st.pocket.who)
 		end
 		if st.vow == "promise" then
 			add(if over then "broke" else "promise")
@@ -149,11 +156,14 @@ function C.install(pack: any): any
 			return nil
 		end
 		-- (a promise broken is always felt; the rest take turns)
-		local pick = if all[1].k == "broke" then all[1] else all[1 + st.n % #all]
+		local pocket = C.KEY[all[1].k].pocket
+		local pick = if all[1].k == "broke" or pocket then all[1] else all[1 + st.n % #all]
 		st.n += 1
 		st.now, st.name = pick.k, pick.who
 		local row = C.KEY[pick.k]
-		if st.said[pick.k] == life.age then
+		if pocket then
+			st.pocket = nil
+		elseif st.said[pick.k] == life.age then
 			return nil
 		end
 		st.said[pick.k] = life.age
