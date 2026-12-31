@@ -137,6 +137,8 @@ function NextGate.install(X: any): any
 			out.rank = up ~= nil and (tonumber(up.progress) or 0) >= 0.55
 		end)
 		local rec = inst.recs and inst.recs[player]
+		local book = type(life.gw) == "table" and life.gw.ways
+		out.people = type(book) == "table" and (tonumber(book.alone) or 0) >= 2
 		out.rest = rec ~= nil and (tonumber(rec.downs) or 0) > 0 or (tonumber(type(life.clears) == "table" and life.clears.streak) or 0) <= 1 and (tonumber(life.flags.raidWins) or 0) > 1
 		return out
 	end
@@ -159,7 +161,7 @@ function NextGate.install(X: any): any
 		local people = W.people(X.sim, life)
 		local ids = if S.HunterLive.forceWays then S.HunterLive.forceWays else WaysOn.pair({
 			rank = rank, rival = people.rival, known = people.known, owed = people.owed, need = needs(player, life, rank, inst),
-			seen = book.seen, last = book.last, was = inst.way and inst.way.id or book.was,
+			alone = book.alone, seen = book.seen, last = book.last, was = inst.way and inst.way.id or book.was,
 		}, Random.new())
 		if not ids[1] or not ids[2] then
 			return nil
@@ -386,6 +388,7 @@ function NextGate.install(X: any): any
 			pcall(function()
 				local book = S.Engine.HunterWorld.state(life).ways
 				book.was = o.id
+				book.alone = if WaysOn.PEOPLE[o.id] then 0 else math.min(9, (tonumber(book.alone) or 0) + 1)
 				book.seen[o.id] = (tonumber(book.seen[o.id]) or 0) + 1
 			end)
 			for _, other in inst.ways do

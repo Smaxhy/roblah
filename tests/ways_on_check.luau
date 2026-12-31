@@ -110,6 +110,21 @@ Rig.run("ways_on_check", { hunters = { { "Hana", 501, 3, "fighter" } }, maxSecon
 	check(wants > plain * 1.8, string.format("a Hunter who needs a weapon meets the armed band more often (%d%% of the time, %d%% else)", wants * 100, plain * 100))
 	plain, wants = share({}, all, "champion"), share({ rank = true }, all, "champion")
 	check(wants > plain * 1.7, string.format("one close to a rank meets the champion more often (%d%%, %d%% else)", wants * 100, plain * 100))
+	local some = 0
+	for _ = 1, 600 do
+		local two = WaysOn.pair({ rank = 2, rival = {}, known = {}, alone = WaysOn.ALONE, seen = all }, rng)
+		some += if WaysOn.PEOPLE[two[1]] or WaysOn.PEOPLE[two[2]] then 1 else 0
+	end
+	check(some == 600, "after three Gates with nobody in them, one of the two has somebody in it", some)
+	local book, picked, old = {}, 0, 0
+	local w0, l0 = nil, nil
+	for _ = 1, 13 do
+		local two = WaysOn.pair({ rank = 2, rival = {}, known = {}, owed = {}, seen = book, was = w0, last = l0 }, rng)
+		local one = if not book[two[1]] then two[1] else two[2]
+		old += if book[one] then 1 else 0
+		book[one], w0, l0, picked = 1, one, two, picked + 1
+	end
+	check(old <= 1, "thirteen doors in a row, and something never seen behind one of the two each time", old)
 	local new = table.clone(all)
 	new.stones = 0
 	plain, wants = share({}, all, "stones"), share({}, new, "stones")
@@ -375,7 +390,7 @@ Rig.run("ways_on_check", { hunters = { { "Hana", 501, 3, "fighter" } }, maxSecon
 		for _, v in views do
 			told = if type(v.dungeon) == "table" then v.dungeon else told
 		end
-		check(told and type(told.way) == "table" and type(told.way.name) == "string", "    the plate knows what it was picked for", told and tostring(told.way and told.way.name))
+		check(told and type(told.picked) == "table" and type(told.picked.name) == "string", "    the plate knows what it was picked for", told and tostring(told.picked and told.picked.name))
 		-- (the first hall wakes)
 		local r1 = inst.rooms[1]
 		for _ = 1, 40 do

@@ -48,6 +48,10 @@ Rig.run("mid_road_check", { seed = 23 + LIFE, hunters = { { "Hana", 501, 0 } }, 
 	-- (kind: place, foe, move, choice, person, thing)
 	local function met(kind: string, id: string, words: string?): boolean
 		local key = kind .. "|" .. id
+		-- (what they want needn't be new, only be there: each ten minutes says once what it is)
+		if kind == "want" then
+			key ..= "|" .. at // 600
+		end
 		seen[key] = (seen[key] or 0) + 1
 		if seen[key] > 1 then
 			return false

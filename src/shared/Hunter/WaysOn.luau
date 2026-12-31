@@ -10,9 +10,11 @@
 		WaysOn.order       every id, in order
 		WaysOn.fits(id, info) -> boolean     info = { rank, rival = bool, known = bool }
 		WaysOn.weight(id, info) -> number    what fits the Hunter now comes more often: info.need = { weapon, rank,
-		                                     crystals, parts, rest }, info.seen = { [id] = times }
+		                                     crystals, parts, people, rest }, info.seen = { [id] = times }
 		WaysOn.pair(info, rng) -> { a, b }   two of them: never the last two again (info.last), never the one just
-		                                     walked (info.was), and never two that bring the same sort of thing
+		                                     walked (info.was), and never two that bring the same sort of thing. After
+		                                     ALONE Gates with nobody in them (info.alone) one of the two has somebody in it.
+		                                     While there is a kind they have never seen, one of the two is one
 		WaysOn.pay(id, rank, class) -> pay   { crystals, money, weapon = class, xp, parts = { [id] = n }, core, wear,
 		                                     scroll, bond }: the sign's words and the chest are read off this one table
 		WaysOn.part(pay, share) -> pay       what is left of it when the race was lost or the clock ran out
@@ -229,6 +231,7 @@ WaysOn.NEED = {
 	rank = { champion = 3, breaking = 1.6, rival = 1.6 },
 	crystals = { vein = 2.5, feud = 2.5 },
 	parts = { quiet = 2, hunt = 1.6 },
+	people = { captives = 2.5, known = 2, owed = 2, rival = 1.6 }, -- (two Gates with nobody in them)
 	rest = { owed = 2.5, quiet = 1.8, pup = 1.6, stones = 1.4 }, -- (they fell in the last one)
 }
 function WaysOn.weight(id: string, info: any): number
@@ -241,16 +244,20 @@ function WaysOn.weight(id: string, info: any): number
 	local seen = tonumber(info.seen and info.seen[id]) or 0
 	return w * (if seen == 0 then WaysOn.NEW elseif seen >= 4 then 0.8 else 1)
 end
+-- (the ways with somebody in them. After ALONE Gates without one, one of the two always has: a long run of Gates with
+-- nothing but monsters is what an hour of them used to feel like)
+WaysOn.PEOPLE = { captives = true, known = true, owed = true, rival = true }
+WaysOn.ALONE = 3
 local function key(a: string, b: string): string
 	return if a < b then a .. "+" .. b else b .. "+" .. a
 end
 WaysOn.key = key
 function WaysOn.pair(info: any, rng: any): { string }
 	local last = info.last and #info.last == 2 and key(info.last[1], info.last[2]) or nil
-	local function draw(but: { [string]: boolean }, not_: string?): string?
+	local function draw(but: { [string]: boolean }, not_: string?, some: { [string]: boolean }?): string?
 		local list, total = {}, 0
 		for _, id in WaysOn.order do
-			if WaysOn.fits(id, info) and not but[id] then
+			if WaysOn.fits(id, info) and not but[id] and (some == nil or some[id]) then
 				local other = not_ and WaysOn.DEFS[not_]
 				if not other or (WaysOn.DEFS[id].pays ~= other.pays and key(id, not_ :: string) ~= last) then
 					local w = WaysOn.weight(id, info)
@@ -272,8 +279,19 @@ function WaysOn.pair(info: any, rng: any): { string }
 	if info.was then
 		was[info.was] = true
 	end
-	local a = draw(was, nil)
-	local b = a and draw(was, a)
+	-- (as long as there is a kind they have never seen, one of the two is one: played from D-rank to B-rank, there were
+	-- ten minutes with two old ones at every door)
+	local fresh: { [string]: boolean } = {}
+	for _, id in WaysOn.order do
+		fresh[id] = if (tonumber(info.seen and info.seen[id]) or 0) == 0 then true else nil
+	end
+	local a = if (tonumber(info.alone) or 0) >= WaysOn.ALONE then draw(was, nil, WaysOn.PEOPLE) else nil
+	a = a or draw(was, nil, fresh) or draw(was, nil)
+	local b = a and (if fresh[a :: string] then nil else draw(was, a, fresh)) or draw(was, a)
+	-- (the new one isn't always on the same side)
+	if rng:NextNumber() < 0.5 then
+		a, b = b, a
+	end
 	return { a :: string, b :: string }
 end
 
