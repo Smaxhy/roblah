@@ -230,7 +230,8 @@ function NpcRig.new(o: any?): any
 	local shutParts = 0
 	function R.path(from: any, goal: any, radius: number?): { any }?
 		local r = math.clamp(radius or 1.6, 1, 4)
-		local rk = math.floor(r * 2)
+		-- (by height too: what is open to somebody up on a ledge is the ledge's own side to those below)
+		local rk = math.floor(r * 2) + 100 * math.floor((from.Y - 3) / 2 + 0.5)
 		local known = free[rk]
 		if not known then
 			known = {}
@@ -436,6 +437,19 @@ function NpcRig.new(o: any?): any
 		local feet = m._feet or at.Y - 3
 		local nx, nz = at.X + ux * step, at.Z + uz * step
 		local hit = R.blocked(nx, nz, feet, half)
+		-- (a jump: up onto whatever is no higher than it carries)
+		local jumps, power = false, 50
+		if hit and m.ally then
+			pcall(function()
+				jumps, hum.Jump = hum.Jump == true, false
+				power = tonumber(hum.JumpPower) or 50
+			end)
+		end
+		if jumps and hit.y1 - feet < power ^ 2 / 392.4 and not R.blocked(nx, nz, hit.y1, half) then
+			m._moved = step
+			root.CFrame = CF.lookAt(V3.new(nx, hit.y1 + 3, nz), V3.new(nx + ux, hit.y1 + 3, nz + uz))
+			return
+		end
 		if hit and not R.blocked(at.X, at.Z, feet, half) then
 			if math.abs(ux) > 0.15 and not R.blocked(nx, at.Z, feet, half) then
 				nz = at.Z
@@ -671,6 +685,16 @@ function NpcRig.new(o: any?): any
 					local floor = room.layout.floorY or at.Y - 3
 					if not y or (not turn and d.Magnitude < 3 and math.abs(y - floor) > 3.5) then
 						y = floor
+					end
+					-- (up onto a ledge with a jump; what is higher than that stops it. It walked into the ledge's side, and
+					-- those who came with it were left before a trail that went on inside the stone)
+					local wall = R.blocked(x, z, at.Y - 3, 0.6)
+					if wall and not R.blocked(at.X, at.Z, at.Y - 3, 0.6) then
+						if wall.y1 - (at.Y - 3) < 7.6 then
+							y = wall.y1
+						else
+							x, y, z, step = at.X, at.Y - 3, at.Z, 0
+						end
 					end
 					root.CFrame = CF.lookAt(V3.new(x, y + 3, z), V3.new(x + d.X, y + 3, z + d.Z))
 					R.me.moved = step

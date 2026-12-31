@@ -352,7 +352,12 @@ function Mind.install(C: any): any
 	-- (it was six steps left, back, six steps right, for as long as it stood there, and you were two halls on)
 	local SIDES = { 0.9, -0.9, 1.6, -1.6, 2.4, -2.4 }
 	local function round(r: any, pos: Vector3, to: Vector3, now: number): Vector3
-		if now < (r.roundUntil or 0) then
+		local barred = false
+		if now < (r.roundUntil or 0) and (r.held or 0) > 0.55 then
+			-- (held up on that way too: something stands in it. A step to the side first, and a new way from there)
+			barred = true
+			r.roundUntil, r.rounded, r.way, r.wayAt = 0, nil, nil, 0
+		elseif now < (r.roundUntil or 0) then
 			local wp = wayTo(r, pos, r.roundTo, now)
 			if wp then
 				return wp
@@ -373,7 +378,7 @@ function Mind.install(C: any): any
 				r.snags, r.snagAt = 1, pos
 			end
 			r.snagT = now
-			if r.snags >= 2 then
+			if r.snags >= 2 and not barred then
 				r.roundTo, r.roundUntil, r.way, r.wayAt = to, now + 7, nil, 0
 				wayTo(r, pos, to, now)
 			end
@@ -624,7 +629,15 @@ function Mind.install(C: any): any
 		else
 			pace = math.clamp(st.speed + (left - 5) * 0.9, 9, math.max(st.speed + 16, 34))
 		end
-		to = round(r, pos, to, now)
+		-- (you went up on a ledge: up after you with a jump. They ran against its side until you were out of sight)
+		local rise = to.Y - pos.Y
+		if rise > 2.5 and rise < 8.5 and flat(to - pos).Magnitude < 9 and (r.held or 0) > 0.15 and (r.held or 0) < 1.3 then
+			r.hum.JumpPower = math.max(r.hum.JumpPower, 64)
+			r.hum.Jump = true
+			pace = math.max(pace, 24)
+		else
+			to = round(r, pos, to, now)
+		end
 		-- (a gap in the floor on the way: over it, as you went)
 		local ahead = pos + unit(to - pos) * math.min(5, flat(to - pos).Magnitude)
 		if left > 4 and not floorAt(ahead) then
