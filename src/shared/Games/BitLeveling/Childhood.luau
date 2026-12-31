@@ -334,6 +334,11 @@ function C.install(pack: any): any
 
 	-- (the files whose cards are about what goes on at home)
 	local HOME = { Act_Family = 1, House_Stories = 1, Life_Family = 1, Loop_Home = 1, WS_Family = 1, Family_Acts = 1, Family_Alone = 1, Family_Big = 1, Family_Days = 1, Family_Last = 1, Family_Near = 1, Family_Next = 1 }
+	-- is this card about who's at home? (LifeStory keeps a place in the year for one: LS.HOME)
+	function api.isHome(id: string): boolean
+		local e = byId[id]
+		return e ~= nil and HOME[e.source] ~= nil
+	end
 	-- has anything of home been told to this child yet? (LifeLoops asks: the one small card of a childhood is home's then)
 	function api.home(life: any): boolean
 		for id in life.history or {} do

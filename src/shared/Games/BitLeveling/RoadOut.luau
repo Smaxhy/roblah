@@ -77,7 +77,8 @@ for _, d in R.LIST do
 	R.byId[d.id] = d
 end
 R.FIRST = 4 -- (so many Gates won before the first of them: the first ones open your moves)
-R.APART = 3 -- (Gates from one to the next)
+R.APART = 5 -- (Gates from one to the next: every other time they come home for a year, and the others have the rest)
+R.BY = 6 -- (and at so many the first of them waits for nobody: not even for a main story's people: street.first)
 R.TELLS = 2 -- (times somebody comes about the same land)
 R.TOP = 5 -- (from this rank on nobody has to be told: they have the travel desk)
 
@@ -208,10 +209,15 @@ function R.install(pack: any): any
 		return out
 	end
 
-	-- (after whoever a main story or a choice of yours brought round, before a story on a bench)
+	-- (right after a main story's people. It used to stand behind whoever is alive because of you, who come once in
+	-- every year of the life: played from D-rank to B-rank in years of three Gates, nobody ever told them)
 	local street = pack.lifeStreet
 	if street and street.sources then
-		table.insert(street.sources, math.max(1, #street.sources - 1), api.want)
+		table.insert(street.sources, math.min(2, #street.sources + 1), api.want)
+		street.first = function(sim: any, life: any, skip: any?): any?
+			local st = type(life.rd) == "table" and life.rd or nil
+			return if (st == nil or (tonumber(st.at) or 0) == 0) and gates(life) >= R.BY then api.want(sim, life, skip) else nil
+		end
 		street.answers.road = function(sim: any, life: any, id: string, n: number)
 			return api.answer(sim, life, id, n)
 		end
