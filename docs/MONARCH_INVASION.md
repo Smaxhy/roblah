@@ -76,6 +76,7 @@ All new files are in folders of their own. The parts that exist are used as they
 | `Duel.luau` | The scene (`Cinematics`, `BossSet`). |
 | `SmashView.luau` | How cars fly, lamps fall, walls burst, the road opens and a tower's top slides off; what burns there until the end (at most 7 fires, 2 on a weak device). |
 | `RuinView.luau` | Smoke, dust and falling pieces, fewer on weak devices. |
+| `Clear.luau` | What the Monarch broke and lies between the camera and you, or right before the lens, is seen through (a fifth of it stays) as long as it lies there. Only the event's own folder. |
 
 ## What travels between server and players
 

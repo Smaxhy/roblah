@@ -1,8 +1,8 @@
 --[[
 	THE MONARCH INVASION, as somebody in the street sees it: its first form breaks the street, the scene, its second.
 		LORD=corrow|isaura|marrowen|saverne     FROM=44: how far off you stand     UP=-6: how high you look
-		ZOOM=17: how far behind you the camera is     HOUSE=1: the nearest house falls as well, at second 6
-		OLD=1: an older build, which has no charge and no stamp     PART=2: from its second form on
+		SECS=12: how long     ZOOM=17: how far behind you the camera is     HOUSE=1: the nearest house falls as well, at second 6
+		LOOK=house: one 45 studs off or more falls, and you turn to it     OLD=1: an older build, which has no charge and no stamp     PART=2: from its second form on
 ]]
 local process = require("@lune/process")
 local env = process.env
@@ -11,7 +11,11 @@ local PART = tonumber(env.PART) or 1
 local function its(K: any): any
 	return K.HL.monarch
 end
+local house: any = nil
 local function where(K: any): any
+	if house then
+		return house.center + K.h.roblox.Vector3.new(0, house.h * 0.4, 0)
+	end
 	local ev = its(K).ev
 	return ev and (ev.root and ev.root.Parent and ev.root.CFrame.Position or ev.home)
 end
@@ -21,7 +25,7 @@ if env.HOUSE then
 	table.insert(PLAN, { 6, "house" })
 end
 return {
-	seconds = if PART == 1 then 12 else 30, fps = tonumber(env.FPS) or 4, warm = 1.5, seed = 31, far = 1200, farFx = 700,
+	seconds = tonumber(env.SECS) or (if PART == 1 then 12 else 30), fps = tonumber(env.FPS) or 4, warm = 1.5, seed = 31, far = 1200, farFx = 700,
 	hunter = { first = "Isha", class = env.CLASS or "ranger", preset = "typicalA", gender = "f", age = 22 },
 	place = { setup = function(K: any)
 		local I, h = its(K), K.h
@@ -59,6 +63,19 @@ return {
 		for i, row in PLAN do
 			if not did[i] and t >= row[1] and row[2] == "house" then
 				did[i] = true
+				if env.LOOK == "house" then
+					local me = K.me.Character:GetPivot().Position
+					for _, b in I.Ruin.near(me, 160) do
+						if not house and (b.center - me).Magnitude > 45 and I.Ruin.empty(b) then
+							house = b
+						end
+					end
+					print("  it turns to a house " .. tostring(house and (house.center - me).Magnitude) .. " " .. tostring(house and house.h))
+					if house then
+						I.Ruin.one(ev, house, ev.home, 0)
+						return
+					end
+				end
 				print("  a house: " .. tostring(I.Ruin.fell(ev, K.me.Character:GetPivot().Position:Lerp(ev.home, 0.5), 1)))
 			elseif not did[i] and t >= row[1] and ev.active and not ev.attack then
 				did[i] = true
