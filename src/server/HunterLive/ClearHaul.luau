@@ -3,13 +3,13 @@
 	Hunter walks out with. The haul is never added up from messages: what they had is written down as
 	they come in and taken off what they have at the end, so the plate says exactly what they got.
 
-		local Haul = require(script.ClearHaul)({ S, lifeOf, Forge, sim, xpOf })
+		local Haul = require(script.ClearHaul)({ S, lifeOf, classOf, Forge, gear, xpOf })
 		Haul.start(inst, player)                     on the way in (once)
 		Haul.won(inst, player, life, rank, base) -> crystals on top of `base`, paid by the caller
 		Haul.lost(life)                              a fall: the streak is over
 		Haul.view(inst, player) -> the plate's `clear` (nil if the Gate wasn't cleared)
 		Haul.now(inst, player) -> what they have more than they came in with, counted now:
-		    { money, crystals, xpFrom, xpTo, items = { gearId }, list = { { id?, kind, name, rank?, n } } }
+		    { money, crystals, xpFrom, xpTo, want = { level, text }?, items = { gearId }, list = { { id?, kind, name, rank?, n } } }
 		    (on the plate and on the card outside each thing also says better, on and wear: Opened.mark)
 		Haul.tick(inst, player, potions) -> what came since the last tick, for one small line each; and its list
 		Haul.said(inst, player, potions) -> the same, but it was named already (a chest's pop-up): the sum only;
@@ -21,6 +21,8 @@
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Grade = require((ReplicatedStorage :: any):WaitForChild("LifeSim").Hunter.ClearGrade)
+local Milestones = require((ReplicatedStorage :: any):WaitForChild("LifeSim").Hunter.Milestones)
+local Progression = require((ReplicatedStorage :: any):WaitForChild("LifeSim").Hunter.Progression)
 local Opened = require((ReplicatedStorage :: any):WaitForChild("LifeSim").Hunter.Opened) -- (what a bag has now over what it had)
 
 return function(L: any)
@@ -43,12 +45,16 @@ return function(L: any)
 		end
 		local now = Opened.have(life)
 		now.xp = L.xpOf(session) or 0
+		local ok, class = pcall(L.classOf, life)
+		now.class = if ok and type(class) == "string" then Progression.classKey(class) else nil
 		return now
 	end
 	-- what `b` has over `a`
 	local function over(a: any, b: any): any
 		local got = Opened.over(a, b, L.gear)
 		got.xpFrom, got.xpTo = a.xp, b.xp
+		-- (and what the road has for them next, to look forward to)
+		got.want = Milestones.want((Progression.levelOf(b.xp or 0)), b.class)
 		return got
 	end
 	function Haul.start(inst: any, player: any)

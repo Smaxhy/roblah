@@ -252,7 +252,16 @@ local function bot(o: any): (any, number, number) -> ()
 				if t > (K.move or 6) then
 					K.move = t + 5
 					K.slot = ((K.slot or 0) % 4) + 1
-					K.press(({ "Q", "E", "R", "T" })[K.slot])
+					-- (a key that is still shut is tried once, read, and left alone)
+					local slot = ({ "Q", "E", "R", "T" })[K.slot]
+					local has = tostring(K.me.Character:GetAttribute("AbilityId" .. slot) or "") ~= ""
+					K.shut = K.shut or {}
+					if has or not K.shut[slot] then
+						K.shut[slot] = not has
+						K.press(slot)
+					else
+						K.move = t + 0.4
+					end
 				end
 			end
 		else

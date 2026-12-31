@@ -6,8 +6,8 @@
 		lune run tests/mid_road_check [life] [loud]     loud: a Gate at a time, with all that is said in it
 	The minutes are tests/first_hour_check's (a Gate's seconds by its rank, the ways between them); a land's first job
 	is LAND seconds of play.
-	WHAT IT HOLDS (docs/EARLY_MID.md 5): every ten minutes from D-rank to B-rank bring a new place, a new foe, and a
-	move, a choice or a person besides; no kind of place comes twice; whoever got away comes for one of theirs well before
+	WHAT IT HOLDS (docs/EARLY_MID.md 5): every ten minutes from D-rank to B-rank bring something new of at least three of
+	the five kinds (one more Gate with its own foes is two of them, and not enough); no kind of place comes twice; whoever got away comes for one of theirs well before
 	B-rank; and each land somebody tells them about is there when they go.
 ]]
 local process = require("@lune/process")
@@ -75,17 +75,31 @@ Rig.run("mid_road_check", { seed = 23 + LIFE, hunters = { { "Hana", 501, 0 } }, 
 			end
 		end)
 	end
-	life = t.grown(hana, 7000 + LIFE * 131, 12, { chosenClass = "fighter" })
+	-- (the first eight minutes: born, twelve birthdays and Rank Day, as many minutes as first_hour_check counts)
+	local Miles = h.require(h.sharedRoot.Hunter.Milestones)
+	local function wanted(extra: any?): any
+		local g = sim.pack.opening.nextGoal(sim, life, extra)
+		-- (the next rank is always there: something to want is what comes besides it)
+		if g and g.id ~= "rankup" and g.id ~= "letter" and g.id ~= "between" and g.id ~= "live" then
+			met("want", "goal " .. g.id, g.text)
+		end
+		return g
+	end
+	life = t.grown(hana, 7000 + LIFE * 131, 12, { chosenClass = "fighter" }, function(id: string, title: string)
+		life = hana.life
+		at = math.min(12, life.age or 0) / 12 * 7.5 * 60
+		if met("card", id, title) then
+			met("choice", "card " .. id, title)
+		end
+		people()
+		wanted()
+	end)
 	if HW.playerRank(sim, life) ~= 1 then
 		life.form = "hunter_e"
 	end
 	life.flags.awakened, life.flags.licensed, life.flags.leveler = true, true, nil
 	print(string.format("  (%s, %d years old, year %s, %s)", life.first, life.age, tostring(life.year), tostring(life.origin)))
 	people()
-	for _, e in new do
-		e.old = true
-	end
-	table.clear(new)
 
 	local gates, xpAt = 0, 0
 	local since = 0
@@ -103,7 +117,7 @@ Rig.run("mid_road_check", { seed = 23 + LIFE, hunters = { { "Hana", 501, 0 } }, 
 			local d = e.payload
 			if e.player == p and type(d) == "table" then
 				if d.fx == "story" and type(d.line) == "string" then
-					if d.tone ~= "info" and d.who and #d.who > 0 and not NOBODY[d.who] and not string.find(d.who, "^Because") and not string.find(d.who, "^Wave") and not string.find(d.who, "^Round") and not string.find(d.who, "^Radio") and not (life.ga and d.who == S.Content.gotAway.of(life).name) then
+					if d.tone ~= "info" and d.who and #d.who > 0 and not NOBODY[d.who] and not string.find(d.who, "^The ") and not string.find(d.who, "^Because") and not string.find(d.who, "^Wave") and not string.find(d.who, "^Round") and not string.find(d.who, "^Radio") and not (life.ga and d.who == S.Content.gotAway.of(life).name) then
 						met("person", "said " .. d.who, d.who .. ": " .. string.sub(d.line, 1, 60))
 					end
 					table.insert(STORY, (if d.who and d.who ~= "" then d.who .. ": " else "") .. d.line)
@@ -285,8 +299,15 @@ Rig.run("mid_road_check", { seed = 23 + LIFE, hunters = { { "Hana", 501, 0 } }, 
 				if go then
 					local id = string.sub(one.want.key, 6)
 					local r = hana.call("lifeTalk", { key = one.want.key, n = 1 })
-					wait(1)
-					local there = S.HunterLive.travel.where(p)
+					-- (a day boat casts off a few seconds later)
+					local there = nil
+					for _ = 1, 40 do
+						wait(0.5)
+						there = S.HunterLive.travel.where(p)
+						if there == Lands.byId[id].name then
+							break
+						end
+					end
 					lands[id] = r.ok and there == Lands.byId[id].name
 					met("place", "land " .. id, "OUT OF THE CITY: " .. tostring(there))
 					met("choice", "land " .. id, "go there now, or not today")
@@ -364,6 +385,11 @@ Rig.run("mid_road_check", { seed = 23 + LIFE, hunters = { { "Hana", 501, 0 } }, 
 		end
 		local was = Prog.levelOf(progress.xpOf(session))
 		setLevel(rank)
+		-- (what the results plate says is next on the road: Milestones.WANTS, HaulCard)
+		local next = Miles.want((Prog.levelOf(progress.xpOf(session))), "fighter")
+		if next then
+			met("want", "level " .. next.level, string.format("Level %d: %s", next.level, next.text))
+		end
 		for l = was + 1, Prog.levelOf(progress.xpOf(session)) do
 			if LEVEL_MOVES[l] then
 				met("move", "level" .. l, LEVEL_MOVES[l])
@@ -382,9 +408,9 @@ Rig.run("mid_road_check", { seed = 23 + LIFE, hunters = { { "Hana", 501, 0 } }, 
 		pcall(function()
 			local extra = nil
 			pcall(function()
-				extra = S.Opening and S.Opening.extraOf and S.Opening.extraOf(session, life)
+				extra = h.require(h.serverRoot.Opening).extraOf(session, life)
 			end)
-			goal = S.Content.opening.nextGoal(sim, life, extra)
+			goal = wanted(extra)
 		end)
 		table.insert(rows, { g = gates, rank = rank, at = from, level = level, place = Types.title(inst.theme), layout = inst.layout.kind, way = way, goal = inst.goal and inst.goal.id, turns = table.concat(inst.turns or {}, ","), ga = life.ga and life.ga.met, n0 = n0, n1 = #new, story = table.clone(STORY), next = goal and (goal.id .. ": " .. tostring(goal.text)) })
 		-- on: by one of the doors, or home
@@ -441,7 +467,7 @@ Rig.run("mid_road_check", { seed = 23 + LIFE, hunters = { { "Hana", 501, 0 } }, 
 		end
 	end
 	-- ── ten minutes at a time ──
-	local GROUP = { place = "place", boss = "foe", guardian = "foe", own = "foe", foe = nil, move = "move", way = "choice", choice = "choice", person = "person", rank = "move" }
+	local GROUP = { place = "place", boss = "foe", guardian = "foe", own = "foe", foe = nil, move = "move", way = "choice", choice = "choice", person = "person", rank = "move", want = "want" }
 	local from, to = nil, nil
 	for _, e in new do
 		if e.kind == "rank" then
@@ -455,8 +481,9 @@ Rig.run("mid_road_check", { seed = 23 + LIFE, hunters = { { "Hana", 501, 0 } }, 
 	end
 	print(string.format("D-rank at minute %.0f, B-rank at minute %.0f, %d Gates", from / 60, to / 60, gates))
 	local thin = ""
-	for ten = from // 600, to // 600 do
-		local by: any = { place = {}, foe = {}, move = {}, choice = {}, person = {} }
+	local dull = ""
+	for ten = 0, to // 600 do
+		local by: any = { place = {}, foe = {}, move = {}, choice = {}, person = {}, want = {} }
 		for _, e in new do
 			local g = GROUP[e.kind]
 			if g and e.t // 600 == ten then
@@ -464,15 +491,26 @@ Rig.run("mid_road_check", { seed = 23 + LIFE, hunters = { { "Hana", 501, 0 } }, 
 			end
 		end
 		print(string.format("  minutes %d to %d", ten * 10, ten * 10 + 10))
-		for _, g in { "place", "foe", "move", "choice", "person" } do
+		for _, g in { "place", "foe", "move", "choice", "person", "want" } do
 			print(string.format("    %-7s %s", g, if #by[g] > 0 then table.concat(by[g], " | ") else "-"))
 		end
 		-- (the last ten end where they are B)
-		if (ten + 1) * 600 <= to and (#by.place == 0 or #by.foe == 0 or #by.move + #by.choice + #by.person == 0) then
+		local kinds, lacks = 0, ""
+		for g, list in by do
+			kinds += if #list > 0 and g ~= "want" then 1 else 0
+			if #list == 0 and (g == "choice" or g == "person" or g == "want") then
+				lacks ..= " " .. g
+			end
+		end
+		if (ten + 1) * 600 <= to and lacks ~= "" then
+			dull ..= string.format(" %d-%d without%s;", ten * 10, ten * 10 + 10, lacks)
+		end
+		if (ten + 1) * 600 <= to and kinds < 3 then
 			thin ..= string.format(" %d-%d", ten * 10, ten * 10 + 10)
 		end
 	end
-	check(thin == "", "every ten minutes bring a new place, a new foe, and a move, a choice or a person", thin)
+	check(thin == "", "every ten minutes bring something new of three kinds or more: a place, a foe, a move, a choice, a person", thin)
+	check(dull == "", "and in every ten of them a choice, a person and a thing to want", dull)
 	local twice, places = "", {}
 	for _, r in rows do
 		if places[r.place] then

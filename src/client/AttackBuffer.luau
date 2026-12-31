@@ -21,13 +21,26 @@ AttackBuffer.SURE = 1.8 -- (longer than any weapon's slowest recovery)
 AttackBuffer._now = os.clock -- (tests move it)
 local line: { any } = {} -- (what is waiting: two at the most, so a quick "left, right" is both)
 
+-- (ONE a frame: what goes off may find that the blow before it still has a hair's breadth to go, and press
+-- itself again. That is kept for the next frame. It used to go off at once, and find the same again, thousands
+-- deep, until the engine gave up: the move was lost, and the rest of that frame with it)
+local firing = false
+local function go(o: any)
+	firing = true
+	local ok, err = pcall(o.fire)
+	firing = false
+	if not ok then
+		error(err, 0)
+	end
+end
+
 function AttackBuffer.press(o: any): boolean
 	if o.solo then
 		table.clear(line) -- (a dodge or a move: whatever blows were waiting are not wanted now)
 	end
 	local ok, wait = pcall(o.ready)
-	if #line == 0 and (not ok or (tonumber(wait) or 0) <= 0.001) then
-		o.fire()
+	if #line == 0 and not firing and (not ok or (tonumber(wait) or 0) <= 0.001) then
+		go(o)
 		return true
 	end
 	local last = line[#line]
@@ -46,6 +59,7 @@ function AttackBuffer.press(o: any): boolean
 end
 
 function AttackBuffer.step(): boolean
+	firing = false -- (whatever is still waiting inside its own fire doesn't hold up the next frame)
 	local k = line[1]
 	if not k then
 		return false
@@ -61,7 +75,7 @@ function AttackBuffer.step(): boolean
 			line[1].at = AttackBuffer._now()
 			line[1].o.sure = true -- (its turn is next: however slow this weapon is, it comes)
 		end
-		k.o.fire()
+		go(k.o)
 		return true
 	end
 	-- (kept no longer than HOLD, unless it is due in the next breath)

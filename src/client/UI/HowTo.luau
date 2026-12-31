@@ -87,11 +87,11 @@ HowTo.CARDS = {
 			Kit.raise(b, 7)
 		end
 	end },
-	{ icon = "act.shield", scene = "gate_cave", foe = "goblin", title = "Fight in strings", text = "Mix light and heavy hits. Skills cost MP. Dodge out of the red marks on the floor.", show = function(row)
-		local touch = keyOf("dodge") == nil
+	{ icon = "act.shield", scene = "gate_cave", foe = "goblin", title = "Fight in strings", text = "Mix light and heavy hits. Skills cost MP. Dash out of the red marks on the floor.", show = function(row)
+		local touch = keyOf("dash") == nil
 		plate(row, 1, if touch then "ATTACK" else "LEFT CLICK")
 		plate(row, 2, if touch then "HEAVY" else "RIGHT CLICK", { ink = C.accentHi })
-		pressed(row, 3, "DODGE", "dodge")
+		pressed(row, 3, "DASH", "dash") -- (the name its button has in the fight)
 	end },
 	{ icon = "act.gym", scene = "hunter_training", title = "Get stronger", text = "Gates give levels, points and gear. Spend points in Class and skills. The Forge makes weapons better.", show = function(row)
 		plate(row, 1, "+1 LEVEL")

@@ -225,6 +225,14 @@ local function play(i: number): any
 		local counts = HW.state(life).counts
 		counts.raids = (counts.raids or 0) + 1
 		since += 1
+		-- (what somebody at school wanted out of this one, and the card it brings: as HunterWorld's writeGate says it)
+		if pack.afterSchool then
+			if pack.afterSchool.ask(sim, life) then
+				pack.afterSchool.result(life, gates % 2 + 1)
+				new("school", "something in a Gate for somebody at school")
+			end
+			pack.afterSchool.gate(sim, life, true)
+		end
 		-- (every Gate pays a little of the main stat, and two years pass for every five Gates)
 		life.stats.strength = math.min(sim:statCap(life, "strength"), (life.stats.strength or 0) + 3)
 		if HW.reassess then
@@ -332,6 +340,16 @@ for l, g in Miles.GEAR do
 	end
 end
 check(wrong == "" and pieces >= 100, "every gift is a real piece, of a grade for its level", wrong)
+	do
+		local bad = {}
+		for l, text in Miles.WANTS do
+			-- (what the results plate promises at a level is there, and short enough for half a phone's plate)
+			if #Miles.at(l) == 0 or #text > 20 or not (Miles.GEAR[l] or l % 5 == 0) then
+				table.insert(bad, l)
+			end
+		end
+		check(#bad == 0 and Miles.want(1).level == 6 and Miles.want(12).level == 15 and Miles.want(19, "mage").text ~= Miles.want(19).text and Miles.want(600) == nil, "and the next big thing on the road is a thing that comes", table.concat(bad, " "))
+	end
 print(string.format("mean: license %.1f min, first Gate %.1f min, D %.0f min, C %.0f min", licence / n / 60, fight / n / 60, d / n / 60, c / n / 60))
 check(firstWalk <= 90, string.format("on their own feet %.0f seconds after being born, at the latest", firstWalk))
 check(most <= 28, string.format("%d plain cards to the license, at most", most))

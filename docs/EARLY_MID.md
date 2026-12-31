@@ -86,9 +86,10 @@ four Gates later at the soonest. Left alone it is a fight like any other: nothin
 
 `tests/class_hall_check` plays each of them. The mod menu starts any of them (Gates, "What happens in a hall").
 
-## 5. The road from D-rank to B-rank
+## 5. The road from birth to B-rank, ten minutes at a time
 
-Every ten minutes bring a new place, a new foe, and besides them a move, a choice or a person. It is built from what the
+Every ten minutes bring something new of at least three kinds: a place, a foe, a move, a choice, a person. (One more Gate
+with its own foes is two of them, and not enough.) And in each of them a choice, somebody new, and a thing to want. It is built from what the
 game has: no kind of Gate twice, four lands that your own people send you to (the sky, Jeju, the steppe, Kettlehorn), a power to
 keep at levels 15, 25, 35 and 45, a beast at 20, and whoever got away, back for somebody of yours soon after C-rank.
 

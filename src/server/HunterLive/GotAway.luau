@@ -765,6 +765,46 @@ function GotAway.install(H: any): any
 			s.tipAt = math.max(os.clock() + 0.2, (s.goneAt or s.watchAt or 0) + 0.5)
 		end
 	end
+	-- a film of it where no fight goes with it: it stands where it is, nothing hurts it, and it is gone when the film is
+	-- (o: staging, face, to = players, hold, kicker, sub, plus = what else that staging wants to know)
+	function G.film(inst: any, m: any, row: any, o: any)
+		m.guard = function(): (number, boolean?)
+			return 0, true
+		end
+		m.inertUntil = math.huge
+		local r = m.model.PrimaryPart
+		pcall(function()
+			local at = r.Position
+			m.model:PivotTo(CFrame.lookAt(at, Vector3.new(o.face.X, at.Y, o.face.Z)))
+			r.Anchored = true
+		end)
+		local data: any = {
+			fx = "cine", kind = "bossIntro", boss = row.kind, theme = inst.theme, staging = o.staging, seen = false, at = H.v3t(r.Position), look = H.v3t(o.face), body = m.model,
+			title = row.name, sub = o.sub, kicker = o.kicker, rank = inst.rank, monster = row.kind, scale = row.size[GA.STAGE[o.stage]], hold = o.hold, ga = row.id, plain = true,
+			encounter = string.format("ga_%s_%s_%d", row.id, tostring(inst.id), math.floor(os.clock() * 1000)),
+		}
+		pcall(function()
+			local frame, big = m.model:GetBoundingBox()
+			data.center, data.extent = H.v3t(frame.Position), H.v3t(big)
+		end)
+		for k, v in o.plus or {} do
+			data[k] = v
+		end
+		for _, p in o.to do
+			L.event:FireClient(p, data)
+		end
+		-- (by its own clock: the Gate may be over before that)
+		task.delay(o.hold, function()
+			local root = m.model and m.model.PrimaryPart
+			if root then
+				H.fxTo(inst, "gaGone", { at = H.v3t(root.Position) })
+			end
+			pcall(Npcs.removeMonster, m)
+			if o.after then
+				o.after()
+			end
+		end)
+	end
 	-- AND IT IS STILL THERE: in the door you came in by, in the dark, looking at you. A look, and it goes. It hits
 	-- nobody and nothing hits it
 	local function watch(inst: any, s: any): boolean
@@ -824,37 +864,10 @@ function GotAway.install(H: any): any
 			table.remove(room.monsters, i)
 		end
 		room.total = math.max(0, (room.total or 1) - 1)
-		m.guard = function(): (number, boolean?)
-			return 0, true
-		end
-		m.inertUntil = math.huge
 		s.seen = m
-		pcall(function()
-			local r = m.model.PrimaryPart
-			m.model:PivotTo(CFrame.lookAt(Vector3.new(best.X, r.Position.Y, best.Z), Vector3.new((you :: Vector3).X, r.Position.Y, (you :: Vector3).Z)))
-			r.Anchored = true
-		end)
-		local data: any = {
-			fx = "cine", kind = "bossIntro", boss = s.row.kind, theme = inst.theme, staging = "ga_watch", seen = false, at = H.v3t(best), look = H.v3t(you :: Vector3), body = m.model,
-			title = s.row.name, sub = s.row.see.watch, kicker = "IT NEVER LEFT", rank = inst.rank, monster = s.row.kind, scale = s.row.size[GA.STAGE.d], hold = T.watch, ga = s.row.id, plain = true,
-			encounter = game:GetService("HttpService"):GenerateGUID(false),
-		}
-		pcall(function()
-			local frame, big = m.model:GetBoundingBox()
-			data.center, data.extent = H.v3t(frame.Position), H.v3t(big)
-		end)
-		for _, p in near do
-			L.event:FireClient(p, data)
-		end
-		-- (by its own clock: the Gate may be over before that)
-		task.delay(T.watch, function()
-			local r = m.model and m.model.PrimaryPart
-			if r then
-				H.fxTo(inst, "gaGone", { at = H.v3t(r.Position) })
-			end
-			pcall(Npcs.removeMonster, m)
+		G.film(inst, m, s.row, { staging = "ga_watch", stage = "d", face = you, to = near, hold = T.watch, kicker = "IT NEVER LEFT", sub = s.row.see.watch, after = function()
 			s.seen = nil
-		end)
+		end })
 		return true
 	end
 	local function readSign(inst: any, now: number)
