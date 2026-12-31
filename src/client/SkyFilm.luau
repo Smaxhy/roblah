@@ -239,6 +239,7 @@ end
 Film.GAUGE = 11.4
 local WORDS: { [string]: any } = {
 	arrival = { kicker = "A LAND IN THE AIR", rank = 1 },
+	stair = { kicker = "SIX STAIRS", title = "SOMEBODY IS UP THERE", sub = "The next one opens at rank D", rank = 1 },
 	gauge = { kicker = "THE FIRST GUARDIAN", title = "BREAKWATER", sub = "The Dry Gauge", rank = 3 },
 	windgauge = { kicker = "THE SECOND GUARDIAN", title = "SNOWQUILL", sub = "Keeper of the Draft", rank = 5 },
 	order = { kicker = "THE LAST ORDER", title = "THE LOADBEARER", sub = "Keep every roof dry", rank = 6 },
@@ -399,6 +400,7 @@ function Film.show(name: string, body: any?)
 end
 pcall(function()
 	client("SkyFilmHigh").install(Film, { client = client, clamp01 = clamp01, smooth = smooth })
+	client("SkyEarly").film(Film, { client = client, clamp01 = clamp01, smooth = smooth })
 end)
 pcall(function()
 	client("SkyFilmLast").install(Film, { client = client, clamp01 = clamp01, smooth = smooth })
