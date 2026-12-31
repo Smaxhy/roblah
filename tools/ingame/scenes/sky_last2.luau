@@ -16,7 +16,7 @@ return {
 			end)
 		end },
 		{ t = 0, look = { at = "boss", pitch = 4, pace = 6 } },
-		{ t = 1, move = { to = "boss", stop = 26 } },
+		{ t = 1, move = { to = "boss", stop = 5 } },
 		{ t = 5.5, call = function(K)
 			local Z = K.HL.arcs.sky.guard.of.loadbearer
 			local q = Z.def.pads[2]
@@ -29,7 +29,7 @@ return {
 				R.pads[i] = true
 			end
 		end },
-		{ t = 17, move = { to = "boss", stop = 18 } },
+		{ t = 17, move = { to = "boss", stop = 4 } },
 		{ t = 17.5, look = { at = "boss", pitch = 6, pace = 6 } },
 		{ t = 21, blows = 60, every = 0.4 },
 		{ t = 30, call = function(K)

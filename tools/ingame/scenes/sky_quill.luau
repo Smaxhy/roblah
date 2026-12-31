@@ -14,7 +14,7 @@ return {
 			end)
 		end },
 		{ t = 13.4, look = { at = "boss", pitch = -12, pace = 5 } },
-		{ t = 14, move = { to = "boss", stop = 14 } },
+		{ t = 14, move = { to = "boss", stop = 4 } },
 		{ t = 16, blows = 12, every = 0.4 },
 		{ t = 22, call = function(K)
 			-- (behind a fir, and it comes flying)
@@ -34,7 +34,7 @@ return {
 			end
 		end },
 		{ t = 22.2, look = { at = "boss", pitch = -14, pace = 9 } },
-		{ t = 26.5, move = { to = "boss", stop = 12 } },
+		{ t = 26.5, move = { to = "boss", stop = 4 } },
 		{ t = 27.5, blows = 10, every = 0.4 },
 	},
 	music = false,

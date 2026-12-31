@@ -13,7 +13,7 @@ return {
 			end)
 		end },
 		{ t = 13.6, look = { at = "boss", pitch = 2, pace = 6 } },
-		{ t = 14, move = { to = "boss", stop = 20 } },
+		{ t = 14, move = { to = "boss", stop = 4 } },
 		{ t = 18.5, blows = 8, every = 0.4 },
 		{ t = 22, call = function(K)
 			local Z = K.HL.arcs.sky.guard.of.loadbearer

@@ -52,6 +52,31 @@ Rig.run("sky_high_check", { hunters = { { "Hana", 501, 1, "fighter" } }, maxSeco
 		local I = Land.BY[id]
 		return (t.rootPos(hana.p) * V3.new(1, 0, 1) - Land.world(I.x + x, 0, I.z + z) * V3.new(1, 0, 1)).Magnitude
 	end
+	-- a real blow, from where somebody can stand before it: does it land? (how far its body goes is its picture's, not
+	-- its root's: `stand` studs from its middle)
+	local fire = t.h.signalsOf[t.h.sharedRoot.Remotes.HunterLive].OnServerEvent
+	local function lands(Z: any, name: string)
+		local m = Z.m
+		local root, hum = m.model.PrimaryPart, hana.p.Character:FindFirstChildOfClass("Humanoid")
+		hum.MaxHealth, hum.Health = 1e6, 1e6
+		local gaps = {}
+		for _, stand in { root.Size.Z / 2 + 2, root.Size.Z / 2 + 5, (m.def.size or 1) * 2 + 5 } do
+			m.busyUntil, m.cool = t.h.now() + 4, t.h.now() + 4
+			local way = root.CFrame.LookVector * V3.new(1, 0, 1)
+			local at = root.Position + way.Unit * stand
+			t.put(hana.p, V3.new(at.X, Land.world(0, Land.BY[Z.def.isle].y + 3, 0).Y, at.Z))
+			run(0.3)
+			local was = m.hum.Health
+			for _ = 1, 3 do
+				fire:Fire(hana.p, "attack", { aim = { root.Position.X, root.Position.Y, root.Position.Z } })
+				run(0.6)
+			end
+			table.insert(gaps, string.format("%.0f studs: %d", stand, was - m.hum.Health))
+			check(m.hum.Health < was, name .. ": a blow lands", gaps[#gaps])
+			m.hum.Health = was
+		end
+		print("        " .. table.concat(gaps, ", ") .. ", its root " .. tostring(root.Size))
+	end
 	hana.life.form = "hunter_s"
 	hana.life.flags = hana.life.flags or {}
 	t.walk(hana)
@@ -140,6 +165,7 @@ Rig.run("sky_high_check", { hunters = { { "Hana", 501, 1, "fighter" } }, maxSeco
 			mh.Health = mh.MaxHealth
 			put(D.isle, 78, 20)
 		end
+		lands(Z, "Snowquill")
 		local wide = { wide = 10 }
 		local function through(i: number, behind: boolean): number
 			-- (from the far side of a fir, with somebody behind it or not)
@@ -269,6 +295,9 @@ Rig.run("sky_high_check", { hunters = { { "Hana", 501, 1, "fighter" } }, maxSeco
 			return n
 		end
 		check(holes() == 2, "two holes in the floor", holes())
+		lands(Z, "The Loadbearer")
+		put("I60", 20, 46)
+		h.MaxHealth, h.Health = 1e7, 1e7
 		blow(0.9)
 		check(math.abs(health() - D.parts[1]) < 0.01, "it holds till the pins are in", health())
 		check(P.goal[hana.p] ~= nil and string.find(P.goal[hana.p].name, "pin") ~= nil, "the light stands over a pin", P.goal[hana.p] and P.goal[hana.p].name)
