@@ -20,6 +20,9 @@
 		fight       about the fight you're in (Notices.fight draws it as the fight's one line)
 		important   you'd be sorry to miss it. A small card at the top, one at a time; in a fight it waits.
 		say         something plain the game says to you: shown if the screen is free, else let go
+		how         what to do about what is in front of you ("The window turns your blow. Get behind it."). In a
+		            fight it is the fight's one line (as a "say" it was let go there, and mostly said only once);
+		            out of one it is a "say", or an "important" if it's urgent (tone warning or danger)
 		place       a district's name, the first time you walk in
 		small       a gain. Never a card of its own: gathered into ONE summary (after the fight, or
 		            every GATHER seconds in the street). Notices.gain{} is the same with numbers.
@@ -56,6 +59,7 @@ Notices.ASIDE = 1 -- how long a card has been up before it steps aside for one o
 Notices.QUEUE = 4 -- how many may wait; the rest go to the news page
 Notices.STALE = { important = 45, say = 6, place = 4, news = 10 } -- how long one may wait for its turn
 Notices.AGAIN = 25 -- the same key inside this many seconds isn't shown again
+Notices.TOLD = 6 -- (and what to do in a fight: it may be said again when it happens again)
 Notices.GATHER = { all = 2.5, important = 20, quiet = 1e9 } -- seconds between two summaries in the street
 Notices.HOLD = { reply = 2.6, important = 5, say = 3.2, place = 2.6, news = 3.2 }
 Notices.LOG = 60
@@ -63,7 +67,7 @@ Notices.LOG = 60
 local clock: () -> number = os.clock
 local serverNow: () -> number = os.time :: any
 local rank = { danger = 1, warning = 2, good = 3, info = 3 }
-local LEVELS = { reply = true, fight = true, important = true, say = true, place = true, small = true, news = true }
+local LEVELS = { reply = true, fight = true, important = true, say = true, how = true, place = true, small = true, news = true }
 
 local fights: { [string]: () -> boolean } = {}
 local busy: { [string]: () -> boolean } = {}
@@ -73,6 +77,7 @@ local cur: any = nil -- { n, card, untilT, count, at }
 local queue: { any } = {}
 local gone: { [string]: number } = {} -- key -> when it was last on the screen
 local places: { [string]: boolean } = {}
+local told: { [string]: number } = {} -- (a "how" said in this fight, and when)
 local freeAt = 0
 local bag: any = nil -- the gains gathered so far
 local lastSum = -1000
@@ -271,6 +276,19 @@ local function same(n: any): boolean
 end
 
 -- one thing the game wants to say -> what became of it
+-- a line of the game's own as the fight says it: a few big words, and the rest small under them. "The window turns your
+-- blow. Get behind it." -> "The window turns your blow", "Get behind it."
+function Notices.split(text: string): (string, string?)
+	for _, stop in { "[.!?] ", ": " } do
+		local a, b = string.find(text, stop)
+		if a and b and a > 3 and a <= 42 and b < #text then
+			local mark = string.sub(text, a, a)
+			local rest = string.sub(text, b + 1)
+			return string.sub(text, 1, if mark == "." or mark == ":" then a - 1 else a), string.upper(string.sub(rest, 1, 1)) .. string.sub(rest, 2)
+		end
+	end
+	return (string.gsub(text, "%.$", "")), nil
+end
 function Notices.send(n: any): string
 	if type(n) ~= "table" then
 		return "drop"
@@ -282,6 +300,24 @@ function Notices.send(n: any): string
 	n.level = if LEVELS[n.level] then n.level else "say"
 	n.tone = if rank[n.tone] then n.tone else "info"
 	n.key = tostring(n.key or (n.tone .. "|" .. tostring(n.title or "") .. "|" .. n.text))
+	if n.level == "how" then
+		if Notices.fighting() then
+			local t = clock()
+			if told[n.key] and t - told[n.key] < Notices.TOLD then
+				Notices.stats.merged += 1
+				return "merged"
+			end
+			told[n.key] = t
+			local head, rest = Notices.split(n.text)
+			if n.title then
+				head, rest = n.title, n.text
+			end
+			local hot = rank[n.tone] <= 2
+			Notices.fight({ title = head, sub = rest, color = n.color, hold = n.hold or math.clamp(#n.text * 0.055, 2, 3.6), rank = if hot then 2 else 1 })
+			return "fight"
+		end
+		n.level = if rank[n.tone] <= 2 then "important" else "say"
+	end
 	local mode, level = Notices.mode, n.level
 	if level == "news" then
 		note(n)
@@ -447,6 +483,7 @@ function Notices.clear()
 		shut(cur)
 	end
 	table.clear(gone)
+	table.clear(told)
 	freeAt = 0
 	lastSum = -1000
 end

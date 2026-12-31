@@ -112,6 +112,28 @@ do
 	run(6)
 	check(card ~= nil and card.key == "a", "then what waited")
 
+	-- what to do about what's in front of you (level "how"): the fight's own line while you fight, else a plain word
+	fresh()
+	table.clear(lines)
+	fighting = true
+	check(N.send({ level = "how", text = "The window turns your blow. Get behind it." }) == "fight" and lines[1] and lines[1].title == "The window turns your blow" and lines[1].sub == "Get behind it.",
+		"what to do in a fight is the fight's line, the short of it big", lines[1] and lines[1].title)
+	check(N.send({ level = "how", text = "The window turns your blow. Get behind it." }) == "merged" and #lines == 1, "not twice in a breath")
+	run(7)
+	N.send({ level = "how", text = "The window turns your blow. Get behind it." })
+	check(#lines == 2, "but again when it happens again")
+	run(7)
+	N.send({ level = "how", tone = "danger", text = "A CALLER is in this pack. Leave it standing and more will come." })
+	check(lines[3] and lines[3].rank == 2 and lines[3].sub == "Leave it standing and more will come." and N.waiting() == 0, "a danger too, at once, and never after the fight", lines[3] and lines[3].sub)
+	run(7)
+	N.send({ level = "how", text = "Four long beats at your feet: strike every time you see one of the rings close on you" })
+	check(lines[4] and lines[4].title ~= "" and string.len(lines[4].title) <= 42, "a long line is cut where it can be", lines[4] and lines[4].title)
+	check(open == 0, "and none of it was a card")
+	fighting = false
+	run(2)
+	N.send({ level = "how", text = "Fit the pins." })
+	check(card and card.text == "Fit the pins.", "out of a fight it is an ordinary word", card and card.text)
+
 	-- a chest opened inside a Gate (all of it counts as a fight): said at once, and it stays to be read
 	fresh()
 	fighting = true

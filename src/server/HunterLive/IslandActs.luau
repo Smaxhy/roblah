@@ -1016,14 +1016,15 @@ function Acts.install(c: any): any
 		v3 = function(p: Vector3): { number }
 			return { p.X, p.Y, p.Z }
 		end,
+		-- (both say what to do next: in a fight they're the fight's own line, client/Notices "how")
 		note = function(text: string)
 			for _, p in ashore() do
-				pcall(S.pushTo, p, { toast = text })
+				pcall(S.pushTo, p, { toast = text, toastHow = true })
 			end
 		end,
 	}
 	help.toast = function(player: any, text: string)
-		pcall(S.pushTo, player, { toast = text })
+		pcall(S.pushTo, player, { toast = text, toastHow = true })
 	end
 	A.tide = Tide.install(c, A, help)
 	-- (on Jeju: nobody sees further than their own lamp)
