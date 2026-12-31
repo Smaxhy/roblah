@@ -135,7 +135,7 @@ function Whale.install(X: any): any
 			end
 		else
 			X.isle[p] = r.from
-			X.fell(p, nil)
+			X.fell(p, nil, true)
 			X.tell(p, { caught = true })
 			X.toast(p, why or "The wind carries you back.")
 		end
