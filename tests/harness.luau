@@ -1302,6 +1302,8 @@ end
 function Methods.SetStateEnabled(p, ...)
 	local _ = realOf[p]
 end
+-- (particles thrown by hand: nobody draws them here)
+function Methods.Emit(_p) end
 function Methods.Stop(p)
 	local _ = realOf[p]
 end
