@@ -3,8 +3,10 @@
 		lune run tests/invasion_screen_check             a computer, and a weak phone
 		lune run tests/invasion_screen_check -- phone    only the weak phone (pc: only the computer)
 		lune run tests/invasion_screen_check -- words    only where the words stand, on four screens
+		lune run tests/invasion_screen_check -- clear    only what lies between the camera and you
 	  - the crack, the letters under it and the low plate never lie over each other
 	  - while it is on: the words, the wide bar, the scene and its music are there, and nothing of it breaks
+	  - a piece of a fallen house between the camera and you is seen through, and whole again when it isn't
 	  - after it: the world, the screen, the light, the camera and the music are what they were before it
 	  - after six in a row the memory is what it was after the third
 	  - how many parts, beams and particle makers it puts on the screen at its worst moment
@@ -548,6 +550,66 @@ local function places(name: string, W: number, H: number, device: string)
 		end
 	end
 	check(plate.y > H * 0.45 and plate.y + plate.h <= H, name .. ": the plate is low in the picture", plate.y)
+end
+-- WHAT LIES BETWEEN THE CAMERA AND YOU (client/Invasion/Clear)
+local function between()
+	print("BETWEEN THE CAMERA AND YOU")
+	local env = Stage.new({ device = "pc", loud = true })
+	local Clear = env.load("Invasion", "Clear")
+	local cam = env.camera
+	local world = roblox.Instance.new("Folder")
+	world.Name, world.Parent = "MonarchInvasion", env.workspace
+	local function model(name: string): any
+		local m = roblox.Instance.new("Model")
+		m.Name, m.Parent = name, world
+		return m
+	end
+	local function part(m: any, name: string, size: any, cf: any): any
+		local p = roblox.Instance.new("Part")
+		p.Name, p.Size, p.CFrame = name, size, cf
+		p.Position = cf.Position
+		p.Parent = m
+		return p
+	end
+	local me = part(env.workspace, "Me", V(2, 2, 1), CF.new(0, 3, 0))
+	local ruin, heap, crew = model("Ruin"), model("Heap"), model("Repair Crew")
+	local wall = part(ruin, "Wall", V(20, 14, 1.6), CF.new(0, 7, 12))
+	local aside = part(ruin, "Wall", V(1.6, 14, 20), CF.new(24, 7, 4))
+	local floor = part(ruin, "Floor", V(60, 0.5, 60), CF.new(0, 0.4, 0))
+	local chunk = part(heap, "Piece", V(7, 5, 6), CF.new(1, 12, 23) * CF.Angles(0.4, 0.7, 0))
+	local man = part(crew, "Torso", V(2, 2, 1), CF.new(0, 5, 8))
+	roblox.Instance.new("Humanoid").Parent = crew
+	local it = Clear.new({ kit = { me = function()
+		return me
+	end } })
+	local function look(at: any, to: any)
+		cam.CFrame = CF.lookAt(at, to)
+		for _ = 1, 12 do
+			it:step(0.1)
+			env.now += 0.1
+		end
+	end
+	local function thin(p: any): boolean
+		-- (Lune hands out the same part under more than one key)
+		for q, s in it.thin do
+			if q == p and s.want == 1 and s.k > 0.8 then
+				return true
+			end
+		end
+		return false
+	end
+	look(V(0, 12, 28), V(0, 4, 0))
+	check(thin(wall), "a wall that still stands, on the line to you, is seen through")
+	check(thin(chunk), "so is what lies right before the lens")
+	check(not thin(aside) and not thin(floor) and not thin(man), "nothing beside it is, nor the floor, nor who mends the street")
+	look(V(0, 12, -28), V(0, 4, 0))
+	check(next(it.thin) == nil, "from the other side, all of it is whole again")
+	look(V(0, 12, 28), V(0, 4, 0))
+	it:clear()
+	check(next(it.thin) == nil, "and when it is over")
+end
+if only == nil or only == "clear" then
+	between()
 end
 if only == nil or only == "words" then
 	places("1920 x 1080", 1920, 1080, "pc")
