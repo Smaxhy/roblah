@@ -160,7 +160,7 @@ local K = {
 		sunk = 0.18, -- (up at the rim the lake is deep: what falling in costs before it throws you back onto a stone)
 		share = 0.65, open = 1.35, shut = 0.5, fresh = 0.012, shore = 0.12, cunning = 1.2,
 		rise = 2.6, bomb = 0.16, hot = 0.12, air = 0.16, pound = 5.5, steam = 1.5,
-		most = { ["in"] = 0.053, hold = 0.006, out = 0.023, rest = 0.017 }, reels = 0.005, least = { ["in"] = 2.15, out = 2.2, rest = 2 }, hits = { ["in"] = 1, hold = 0.5, out = 0.8, rest = 1 },
+		most = { ["in"] = 0.053, hold = 0.006, out = 0.018, rest = 0.012 }, reels = 0.003, least = { ["in"] = 2.1, out = 2.1, rest = 2 }, hits = { ["in"] = 1, hold = 0.5, out = 0.8, rest = 1 },
 		-- HIS FIST: while the lake is up he leans over you, one fist on a high stone in front of him (one: which, r: how near
 		-- counts as at it, by: how far to his side and before him it comes down: client/LavaAnim's pose puts it right there)
 		lean = { after = 0.2, side = 21, ahead = 41.25, r = 9, stones = { R = 14, L = 15 }, slip = 2.4 },
