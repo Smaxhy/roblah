@@ -37,7 +37,7 @@ return {
 		{ t = -4, press = "V" },
 		{ t = -3, look = { at = goal, pitch = -10, pace = 9 } },
 		{ t = 0, move = { ahead = 1, side = 0 } },
-		{ t = 0.6, hold = "Space" },
+		{ t = 0.6, hold = "Space", long = 9.4 },
 		{ t = 10, letgo = "Space" },
 		{ t = 10.4, stop = true },
 		{ t = 11, call = at(6, function(K, X)
