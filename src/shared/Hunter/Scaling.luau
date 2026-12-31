@@ -573,7 +573,7 @@ end
 -- S-ranks; hp: times that (Scaling.OPEN's time); adds: his sparks
 Scaling.KETTLE = { hp = { 1.1, 1.3, 1.6, 2, 2.6, 3.6 }, bite = { 0.9, 1, 1.15, 1.3, 1.5, 1.9 } }
 -- each: what every Hunter after the first adds to it (four of them are quicker than one)
-Scaling.BELLOWS = { floor = 1, hp = 2.4, each = 0.57, adds = { hp = 1.6, bite = 1.3 }, pay = { first = { xp = 0.9, money = 7, glass = 4, stars = 3 }, again = { xp = 0.3, money = 2.2, glass = 1, stars = 2 } } }
+Scaling.BELLOWS = { floor = 1, hp = 2.4, each = 0.53, adds = { hp = 1.6, bite = 1.3 }, pay = { first = { xp = 0.9, money = 7, glass = 4, stars = 3 }, again = { xp = 0.3, money = 2.2, glass = 1, stars = 2 } } }
 
 -- THE RED GATE'S FOREST (server/HunterLive/RedForest; tests/red_hard_check plays it out). The Gate is
 -- already a rank worse inside than it read (HunterLive/Hunts); one that read as what it is, an S-rank,

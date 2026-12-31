@@ -280,6 +280,7 @@ function HunterLive.start(opts: any?)
 		local ch = player.Character
 		return HunterLive.walking == true and ch ~= nil and (ch:GetAttribute("Dungeon") ~= nil or (tonumber(ch:GetAttribute("CombatUntil")) or 0) > Workspace:GetServerTimeNow())
 	end)
+	Notices.scene = Cinematics.showing -- (what you opened or won waits for a film, and for the name across the picture)
 	Notices.busyWhen("cutscene", function()
 		return Cinematics.active() == true
 	end)

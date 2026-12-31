@@ -124,6 +124,26 @@ do
 	check(card == nil and open == 0, "then goes")
 	N.opened({})
 	check(card ~= nil and card.text ~= "", "one whose list never came still says something")
+	fresh()
+	local film = true
+	N.scene = function()
+		return film
+	end
+	N.opened({ title = "OLD BELLOWS SLEEPS", money = 3, list = {} })
+	N.opened({ title = "CHEST OPENED", crystals = 2, list = {} })
+	run(4)
+	check(card == nil and open == 0, "what you won waits while a film runs, or its name lies across the picture")
+	film = false
+	run(0.15)
+	check(card ~= nil and card.title == "OLD BELLOWS SLEEPS", "and comes once it is gone", card and card.title)
+	run(1)
+	check(card ~= nil and card.title == "CHEST OPENED", "then the next", card and card.title)
+	fresh()
+	film = true
+	N.opened({ title = "CHEST OPENED", money = 3, list = {} })
+	run(N.SCENE_MOST + 1)
+	check(card ~= nil, "a film that never ends doesn't keep it")
+	N.scene = nil
 
 	-- (the title screen is up: what a life brought waits for the life)
 	fresh()

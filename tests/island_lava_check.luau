@@ -618,6 +618,20 @@ Rig.run("island_lava_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 		m.hum.Health = m.hum.MaxHealth * 0.45
 		t.wait(1.2)
 		check(ops.fight.phase == 3 and films(hana.p, "rises", mark) == 1, "part three: he gets up", ops.fight.phase)
+		do
+			-- (its place came late on one device: the film runs there long after the others have seen theirs)
+			local roars = W.roars
+			hana.call("hwArcSeen", { film = "kettle:on" })
+			t.wait(7.5)
+			check(not acts.filming() and W.roars == roars, "he waits for whoever is still in his film", W.roars)
+			open(hana, true)
+			t.wait(0.3)
+			check(S.HunterLive.people.walking[hana.p].invulnUntil > vnow(), "and nothing hurts them in it")
+			open(hana, false)
+			hana.call("hwArcSeen", { film = "kettle:off" })
+			t.wait(1)
+			check(W.roars == roars + 1, "once they are through he begins", W.roars)
+		end
 		filmed(run)
 		local burning = 0
 		for _ = 1, 600 do
