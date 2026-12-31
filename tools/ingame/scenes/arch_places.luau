@@ -70,8 +70,8 @@ local function show(to: string, stop: number, sky: boolean?): { any }
 	return tl
 end
 O.arch_hall = {
-	seconds = 13, seed = 31, warm = 2, hunter = WHO,
-	place = { gate = { rank = 6, dungeon = "lair", layout = "linear", goal = "clear" }, room = 2, moments = false },
+	seconds = 13, seed = 77, warm = 1.5, hunter = { first = "Rowan", class = "fighter", monarch = "furnace", tier = 3, arch = true },
+	place = { gate = { rank = 6 }, room = 2 },
 	camera = { zoom = 19, pitch = -13 },
 	timeline = show("foe", 6),
 }
