@@ -12,6 +12,10 @@
 		AttackBuffer.step()                 every frame (client/HunterLive)
 		AttackBuffer.clear()                a guard, a fall, a stun: the kept press is dropped
 		AttackBuffer.HOLD                   how long a press outside its window is kept, seconds
+
+	What `fire` does may find that it has to wait after all, and press again. That one waits for the next frame, never
+	goes off inside the first: a move asked for in the last thousandth of a blow called itself till the stack was full, and
+	was lost (the blow's own clock moves once a frame, so inside it the blow was never over).
 ]]
 local AttackBuffer = {}
 
@@ -19,15 +23,25 @@ AttackBuffer.HOLD = 0.6
 AttackBuffer.APART = 0.09 -- (closer than this is one click that bounced)
 AttackBuffer.SURE = 1.8 -- (longer than any weapon's slowest recovery)
 AttackBuffer._now = os.clock -- (tests move it)
+local firing = false -- (inside a `fire`)
 local line: { any } = {} -- (what is waiting: two at the most, so a quick "left, right" is both)
+
+local function go(o: any)
+	firing = true
+	local ok, err = pcall(o.fire)
+	firing = false
+	if not ok then
+		error(err, 0)
+	end
+end
 
 function AttackBuffer.press(o: any): boolean
 	if o.solo then
 		table.clear(line) -- (a dodge or a move: whatever blows were waiting are not wanted now)
 	end
 	local ok, wait = pcall(o.ready)
-	if #line == 0 and (not ok or (tonumber(wait) or 0) <= 0.001) then
-		o.fire()
+	if #line == 0 and not firing and (not ok or (tonumber(wait) or 0) <= 0.001) then
+		go(o)
 		return true
 	end
 	local last = line[#line]
@@ -61,7 +75,7 @@ function AttackBuffer.step(): boolean
 			line[1].at = AttackBuffer._now()
 			line[1].o.sure = true -- (its turn is next: however slow this weapon is, it comes)
 		end
-		k.o.fire()
+		go(k.o)
 		return true
 	end
 	-- (kept no longer than HOLD, unless it is due in the next breath)
