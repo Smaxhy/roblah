@@ -781,7 +781,7 @@ function GotAway.install(H: any): any
 		local data: any = {
 			fx = "cine", kind = "bossIntro", boss = row.kind, theme = inst.theme, staging = o.staging, seen = false, at = H.v3t(r.Position), look = H.v3t(o.face), body = m.model,
 			title = row.name, sub = o.sub, kicker = o.kicker, rank = inst.rank, monster = row.kind, scale = row.size[GA.STAGE[o.stage]], hold = o.hold, ga = row.id, plain = true,
-			encounter = game:GetService("HttpService"):GenerateGUID(false),
+			encounter = string.format("ga_%s_%s_%d", row.id, tostring(inst.id), math.floor(os.clock() * 1000)),
 		}
 		pcall(function()
 			local frame, big = m.model:GetBoundingBox()

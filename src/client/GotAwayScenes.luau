@@ -423,9 +423,11 @@ return function(S: any, help: any)
 		-- (from in front of you, low, on the side with room: you are near and at the edge, it is far and in the middle)
 		local s = if C:room(you + UP, (toward + side * 0.4).Unit, 12) >= C:room(you + UP, (toward - side * 0.4).Unit, 12) then 1 else -1
 		local slim = C.aspect < 1
-		local eye = you + toward * (if slim then 9 else 7) + side * (s * (if slim then 1.7 else 2.9)) - UP * 0.4
-		local mid = C:p(0, 0, 0.5)
-		C:shot(cut, eye, eye - toward * 0.7 + side * (s * 0.2), mid, C:p(0, 0, 0.54), { ease = "inOut", fov = if slim then { 58, 44 } else { 48, 34 } })
+		-- (a phone held upright has no edge to stand at: there it is seen over your head)
+		local eye = you + toward * 8 + (if slim then UP * 3.4 + side * (s * 0.8) else side * (s * 5.3) - UP * 0.4)
+		local far = (C.foot - you).Magnitude + 8
+		local off = if slim then UP * (far * -0.08) else side * (s * far * -0.07)
+		C:shot(cut, eye, eye - toward * 0.8, C:p(0, 0, 0.5) + off, C:p(0, 0, 0.54) + off, { ease = "inOut", fov = if slim then { 58, 48 } else { 46, 37 } })
 		C:hide(function()
 			return 0
 		end)
@@ -475,11 +477,12 @@ return function(S: any, help: any)
 			local at, size = C:where("Torso"), if j and j.Part1 then j.Part1.Size else V(4, 4, 4)
 			local cf
 			if how == "back" then
-				local p = at + UP * (size.Y * 0.5 + 1.3) - f * (size.Z * 0.05)
+				local p = at + UP * (size.Y * 0.2 + 0.9) - f * (size.Z * 0.24)
 				cf = CFrame.lookAt(p, p + f)
 			elseif how == "shoulder" then
-				local p = at + UP * (size.Y * 0.5 + 0.9) + right * (size.X * 0.3)
-				cf = CFrame.lookAt(p, p - UP, -f)
+				-- (sitting on it)
+				local p = at + UP * (size.Y * 0.5 + 1.5) - right * (C.H * 0.24) + f * 0.8
+				cf = CFrame.lookAt(p, p + f) * rz(8 + sin(t * 7) * 4)
 			elseif how == "arm" then
 				local p = at + right * (size.X * 0.5 + 0.9) - UP * (size.Y * 0.12) + f * 0.6
 				cf = CFrame.lookAt(p, p - UP, f)
@@ -513,8 +516,11 @@ return function(S: any, help: any)
 		local eye = you - toYou * 2 + UP * 2
 		C:shot(zoom, eye, eye - toYou * 3, C:p(0, 0, 0.45), C:p(0, 0, 0.5), { ease = "in", fov = { 54, 24 } })
 		local s = if C:room(C:p(0, 0, 0.4), (C.front + C.side * 0.5).Unit, H * 2) >= C:room(C:p(0, 0, 0.4), (C.front - C.side * 0.5).Unit, H * 2) then 1 else -1
-		C:shot(turn - zoom, C:out(1.35, s * 0.62, 0.16), C:out(1.25, s * 0.56, 0.2), C:p(0, 0, 0.52), C:p(0, 0, 0.55), { ease = "out", fov = { 54, 50 } })
-		C:shot(cut - turn, C:out(1.3, s * 0.6, 0.24), C:out(1.6, s * 0.45, 0.4), C:p(-0.1, 0, 0.55), C:p(-1.6, 0, 0.5), { ease = "smooth", fov = { 50, 44 } })
+		-- (somebody up on top of it: both of them in the picture, from a little more to the side)
+		local over = ({ back = 0.14, shoulder = 0.1, head = 0.22 })[tostring(C.d.carry)] or 0
+		local wide, side = 1 + over, s * (if over > 0 then 0.78 else 0.62)
+		C:shot(turn - zoom, C:out(1.35 * wide, side, 0.16), C:out(1.25 * wide, side * 0.9, 0.2), C:p(0, 0, 0.52 + over), C:p(0, 0, 0.55 + over), { ease = "out", fov = { 54, 50 } })
+		C:shot(cut - turn, C:out(1.3 * wide, side * 0.95, 0.24), C:out(1.6 * wide, s * 0.45, 0.4), C:p(-0.1, 0, 0.55 + over), C:p(-1.6, 0, 0.5 + over), { ease = "smooth", fov = { 50, 44 } })
 		if first then
 			ACT[w.act](C, zoom + 0.05)
 		end

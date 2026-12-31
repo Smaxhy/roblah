@@ -145,7 +145,7 @@ function Chase.install(H: any, G: any, K: any)
 				if carry then
 					holder = Instance.new("Folder")
 					holder.Name = "GotAwayCarried"
-					Signs.somebody(holder, CFrame.new(at - way * 6), H.lookFor(lookOf(run.life, run.rel)), carry == "back")
+					Signs.somebody(holder, CFrame.new(at - way * 6), H.lookFor(lookOf(run.life, run.rel)), carry == "back" or carry == "shoulder")
 					holder.Parent = inst.layout.model or workspace
 				end
 				H.hold(inst, room, secs)
