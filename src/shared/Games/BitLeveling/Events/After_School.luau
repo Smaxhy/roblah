@@ -3,10 +3,12 @@
 	Hunter's Gates). Four small stories in three cards. What you answer on the first two is something to do in your next
 	Gate (server/HunterLive/AfterSchool), or something that goes in there with you (Carry), or nothing at all; and what came of it
 	is how the next card begins: {asBack}. The rows of answers are AfterSchool.STORIES', in the same order.
+	Wim and Mrs. Dot are met once more, years later (as_later_*, scheduled by the third card), with something for a Gate again.
 ]]
 
 local K = require(script.Parent.Parent:WaitForChild("LifeStoryKit"))
 local card = K.card
+local LATER = { gate = true, minAge = 18, tags = { "story" } }
 local AGES = { gate = true, minAge = 12, maxAge = 18, flags = { "licensed" }, tags = { "story", "school" } }
 
 return {
@@ -22,8 +24,8 @@ return {
 		{ "'Play it out of the window.'", { willpower = 1, log = "'It's a long way,' says Wim. She thinks about it. 'I'll play LOUD.'" }, "Next Gate: if it goes badly in there, you'll hear her." },
 	}, AGES),
 	card("as_band_3", "school", "The Spare One", "{asBack} Now Wim is at your desk again. She holds out something small and shiny. 'It's the spare bit,' she says. 'The bit you blow in. I've washed it.'", {
-		{ "Hang it round your neck", { sanity = 2, page = "You looked for a trumpet in a Gate, for a girl called Wim. She gave you the spare bit.", log = "You can feel it there all through math. If you breathe out hard it goes 'pip'. You breathe out hard a lot." }, "{asGift}" },
-		{ "'Keep it. Teach me.'", { charisma = 3, sanity = 4, page = "A girl called Wim taught you one note on the trumpet.", log = "It takes eleven lunches. You can play one note now. Wim says that it's a good one, and that you should stop there." }, "You learn something" },
+		{ "Hang it round your neck", { sanity = 2, page = "You looked for a trumpet in a Gate, for a girl called Wim. She gave you the spare bit.", schedule = { event = "as_later_band", inYears = 9 }, log = "You can feel it there all through math. If you breathe out hard it goes 'pip'. You breathe out hard a lot." }, "{asGift}" },
+		{ "'Keep it. Teach me.'", { charisma = 3, sanity = 4, page = "A girl called Wim taught you one note on the trumpet.", schedule = { event = "as_later_band", inYears = 9 }, log = "It takes eleven lunches. You can play one note now. Wim says that it's a good one, and that you should stop there." }, "You learn something" },
 	}, AGES),
 
 	-- ── the school paper ──
@@ -70,7 +72,17 @@ return {
 		{ "'Tell him what's in it.'", { willpower = 2, sanity = 2, log = "'Mushrooms, out of a Gate,' says Mrs. Dot. He puts down his pen. 'My mother used to hum,' he says." } },
 	}, AGES),
 	card("as_soup_3", "school", "Soup Day", "{asBack} Today the soup's as blue as the sky. The whole school is humming, and the teachers are pretending that they aren't. Mrs. Dot comes out from behind the hatch. Nobody has ever seen her feet before. She pins something on you.", {
-		{ "Wear it", { vitality = 1, page = "You brought Mrs. Dot things for the soup. You're in the Order of the Ladle.", log = "ORDER OF THE LADLE, it says. There are two members. The other one is her cousin." }, "{asGift}" },
-		{ "'What was in the GRAY one?'", { sanity = 6, vitality = 2, page = "You brought Mrs. Dot things for the soup. She told you what was in the gray one.", log = "'Love,' says Mrs. Dot. You look at her. 'And a sock, once,' says Mrs. Dot. 'But that was in the winter.'" }, "You may be sorry" },
+		{ "Wear it", { vitality = 1, page = "You brought Mrs. Dot things for the soup. You're in the Order of the Ladle.", schedule = { event = "as_later_soup", inYears = 10 }, log = "ORDER OF THE LADLE, it says. There are two members. The other one is her cousin." }, "{asGift}" },
+		{ "'What was in the GRAY one?'", { sanity = 6, vitality = 2, page = "You brought Mrs. Dot things for the soup. She told you what was in the gray one.", schedule = { event = "as_later_soup", inYears = 10 }, log = "'Love,' says Mrs. Dot. You look at her. 'And a sock, once,' says Mrs. Dot. 'But that was in the winter.'" }, "You may be sorry" },
 	}, AGES),
+
+	-- ── years later ──
+	card("as_later_band", "street", "The Empty Seat", "There's a poster in your street. WIM AND THE BIG NOISE, it says. SOLD OUT. Under it somebody is sitting on a trumpet case, with a sandwich. It takes you a moment. She's as tall as you now. 'I've kept you a seat,' says Wim. 'In every town. It's always been empty. The band thinks I made you up.'", {
+		{ "Sit in it tonight", { sanity = 5, page = "Wim has a band now. You sat in the seat she kept for you.", log = "She plays the second song slowly. In the middle it goes BAAARP, on purpose. Two thousand people stand up, because you have." }, "Next Gate: you've got her tune in your head. Healing does you more good." },
+		{ "'Play the triangle one.'", { charisma = 3, sanity = 3, page = "Wim has a band now. The song with the triangle was your idea.", log = "'That's not a song,' says Wim. 'That's a triangle.' She stops chewing. 'They'd LOVE that,' she says. They do. It's on the radio all summer. It's one 'ting'." }, "She may even do it" },
+	}, LATER),
+	card("as_later_soup", "street", "Members Don't Wait", "There's a line of Hunters right round the corner. It ends at a blue door, and behind the door is Mrs. Dot, with one pot and four cousins. ORDER OF THE LADLE, says the sign. MEMBERS DON'T WAIT. Everybody in the line turns around and looks at you.", {
+		{ "Walk in, and have a bowl", { vitality = 2, sanity = 3, page = "Mrs. Dot has a shop now. Members of the Order don't wait.", log = "It's as blue as it ever was. The whole room hums. A very big man with an axe is crying into his. 'It tastes like Thursdays,' he says." }, "Next Gate: you're full of soup. Blows hurt you less." },
+		{ "Stand in the line like everybody", { charisma = 2, sanity = 5, page = "Mrs. Dot has a shop now. You stood in the line, and heard all about yourself.", log = "It takes an hour. You hear eleven stories about that soup. You're in four of them. In one of them you're a mushroom." }, "It's a long line" },
+	}, LATER),
 }

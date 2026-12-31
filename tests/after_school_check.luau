@@ -71,6 +71,26 @@ Rig.run("after_school_check", { hunters = { { "Mina", 501, 3, "fighter" }, { "Ka
 			end
 		end
 	end
+	-- (and years later: each of them is waiting for a life that finished their story, and has something for its next Gate)
+	do
+		local met = 0
+		for id, row in X.LATER do
+			local life = child(77)
+			life.asch = { s = string.sub(id, 10), step = 3, ans = { 1, 1 }, res = { 2, 2 }, done = {}, open = true }
+			life.pending = "as_" .. string.sub(id, 10) .. "_3"
+			sim:choose(life, 1)
+			local waits = false
+			for _, s in life.scheduled do
+				waits = waits or (s.event == id and s.age >= 20)
+			end
+			life.age, life.asch = 24, nil
+			look(life, id)
+			sim:choose(life, 1)
+			local p = pack.carry.state(life).pocket
+			met += if waits and p and p.k == row.pocket and pack.carry.KEY[p.k] then 1 else 0
+		end
+		check(met == 2, "Wim and Mrs. Dot again, years later, with something for a Gate", met)
+	end
 	check(cards == #X.ORDER * 3 and bad == "", string.format("%d cards, read in %d ways: no gaps in them, and what they promise for the next Gate is there", cards, seen), bad)
 	check(long <= 95, "none is longer than a page", long)
 
