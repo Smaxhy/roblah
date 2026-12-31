@@ -558,7 +558,9 @@ local function between()
 	local Clear = env.load("Invasion", "Clear")
 	local cam = env.camera
 	local world = roblox.Instance.new("Folder")
-	world.Name, world.Parent = "MonarchInvasion", env.workspace
+	local city = roblox.Instance.new("Folder")
+	city.Name, city.Parent = "HunterCity", env.workspace
+	world.Name, world.Parent = "MonarchInvasion", city
 	local function model(name: string): any
 		local m = roblox.Instance.new("Model")
 		m.Name, m.Parent = name, world
@@ -577,6 +579,12 @@ local function between()
 	local aside = part(ruin, "Wall", V(1.6, 14, 20), CF.new(24, 7, 4))
 	local floor = part(ruin, "Floor", V(60, 0.5, 60), CF.new(0, 0.4, 0))
 	local chunk = part(heap, "Piece", V(7, 5, 6), CF.new(1, 12, 23) * CF.Angles(0.4, 0.7, 0))
+	-- (a street lamp of the city, beside the lens; and a block that wears its shaped model already)
+	local lamp = roblox.Instance.new("Model")
+	lamp.Name, lamp.Parent = "Lamp7", city
+	local pole = part(lamp, "Pole", V(0.5, 16, 0.5), CF.new(3, 8, 23.6))
+	local block = part(heap, "Block", V(6, 6, 6), CF.new(0, 7, 15))
+	block:SetAttribute("KitHidden", true)
 	local man = part(crew, "Torso", V(2, 2, 1), CF.new(0, 5, 8))
 	roblox.Instance.new("Humanoid").Parent = crew
 	local it = Clear.new({ kit = { me = function()
@@ -601,6 +609,8 @@ local function between()
 	look(V(0, 12, 28), V(0, 4, 0))
 	check(thin(wall), "a wall that still stands, on the line to you, is seen through")
 	check(thin(chunk), "so is what lies right before the lens")
+	check(thin(pole), "and a lamp post beside it")
+	check(not thin(block), "a plain block under its shaped model stays as it is: given back, it would show")
 	check(not thin(aside) and not thin(floor) and not thin(man), "nothing beside it is, nor the floor, nor who mends the street")
 	look(V(0, 12, -28), V(0, 4, 0))
 	check(next(it.thin) == nil, "from the other side, all of it is whole again")
