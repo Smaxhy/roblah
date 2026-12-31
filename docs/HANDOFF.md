@@ -2891,6 +2891,16 @@ last day of school). Which of the four comes is dealt by the life, and none a pl
 - **What it looks like**: `ChildhoodPlace.dress` gives every house what a child sees from close by (pipe, doorstep, lamp, what a
   shop puts out). `street.wet = true` makes the road dark and shiny; a sky of "rain" rains. `client/ChildhoodLook` has the rain,
   the puddles that splash, and `ClearView.own`: what stands between the lens and the child is seen through, solid or not.
+- **After the badge, up to seventeen: "School tomorrow, a Gate tonight"** (`AfterSchool.luau`, `pack.afterSchool`; cards `Events/After_School`):
+  somebody at school wants something out of your next Gate. Four stories of three cards (Wim's band, the friend's paper, the rival's dare,
+  Mrs. Dot's soup); the first comes after the first Gate, a second from fourteen, no more. **An answer changes the next Gate**: an `ask`
+  (find a trumpet and don't get hit with it, three blue mushrooms, a pepper that only grows while the boss lives, a picture of the boss from
+  close by, a hall without a scratch, a boss that hits you five times at most, the whole Gate in time), a `pocket` (Carry: a tune, soup, a window), or no.
+  `server/HunterLive/AfterSchool` plays the ask in any plain raid, beside the hall's own goal and the way's; the models are
+  `Hunter/SchoolThings`. How it went is how the next card begins (`{asBack}`); two Gates without it and the story goes on all the same.
+  NEXT GOAL says what was asked. A new story is a table in `STORIES`, a note for every ask, and three cards. `life.asch`; mod menu "School tomorrow, a Gate
+  tonight"; `tools/ingame/play school_gate` (STORY, N, ALL=1). Test: `tests/after_school_check` (`pure`: only words and rules).
+- **A rank letter turned down** comes back three Gates later (`hw_letter_later`, `gw.letterAt`), not after every Gate.
 - **To look at it**: mod menu, NEW, "A childhood you play"; `tools/ingame/play child_siren` (V=1..4, BACK=a|b|door),
   `child_street`, `child_race`. The tool builds the mesh kits before the walk, as a player's own reading does; `KITS=0` shows
   the plain parts (houses with bare stripes for windows, a beast of boxes). **Test**: `tests/childhood_check` (rules, and every version walked in the real game).

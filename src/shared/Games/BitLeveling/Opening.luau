@@ -598,6 +598,13 @@ function Opening.install(pack: any): any
 				g.action, g.reward = "nextGate", extra.slot .. " move"
 				return g
 			end
+			-- (somebody at school wants something out of it: AfterSchool)
+			local want = sim.pack.afterSchool and sim.pack.afterSchool.goal(life)
+			if want then
+				local g = goal("school", want.text, want.why)
+				g.action = "nextGate"
+				return g
+			end
 			for tier = 3, 1, -1 do
 				if f["up_ready_" .. tier] then
 					return goal("upgrade", "Take your class UPGRADE trial", "Your constellation is full. Enter City and open Class.")

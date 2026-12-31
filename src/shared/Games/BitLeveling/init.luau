@@ -105,6 +105,9 @@ require(script:WaitForChild("SkyStory")).late(pack)
 require(script:WaitForChild("Childhood")).install(pack)
 -- (and who comes back to say so, in the walked city, with something for you to wear: ChildhoodLater.luau)
 require(script:WaitForChild("ChildhoodLater")).install(pack)
+-- (school tomorrow, a Gate tonight: what somebody at school wants out of your next Gate: AfterSchool.luau,
+-- Events/After_School; server/HunterLive/AfterSchool)
+require(script:WaitForChild("AfterSchool")).install(pack)
 -- (who sells at the Auction House beside the players: MarketFolk.luau, server/AuctionHouse/City)
 pack.marketFolk = require(script:WaitForChild("MarketFolk"))
 -- (the life creator) clothes a piece at a time: a top, bottoms and shoes, each in its colour

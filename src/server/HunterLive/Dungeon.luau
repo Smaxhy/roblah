@@ -1988,6 +1988,12 @@ function Dungeon.install(L: any)
 		if D.coins then
 			pcall(D.coins.wake, inst, room)
 		end
+		if inst.school then
+			local okA, errA = pcall(D.school.wake, inst, room)
+			if not okA then
+				warn("[Dungeon] what school wanted, in a hall: " .. tostring(errA))
+			end
+		end
 		if inst.way and D.ways then
 			local okW, errW = pcall(D.ways.wake, inst, room, os.clock())
 			if not okW then
@@ -4748,6 +4754,9 @@ function Dungeon.install(L: any)
 				sim.pack.carry.leave(lifeOfPlayer(player))
 			end
 		end
+		if D.school and outcome == "won" then
+			pcall(D.school.over, inst)
+		end
 		inst.done = true
 		inst.state = outcome
 		inst.ended = table.clone(inst.players) -- (who was there to the end, and how: going home after it is no leaving)
@@ -5649,6 +5658,13 @@ function Dungeon.install(L: any)
 		if D.memory then
 			pcall(D.memory.enters, inst, player)
 		end
+		-- (what somebody at school wants out of this one: server/HunterLive/AfterSchool)
+		if D.school then
+			local okA, errA = pcall(D.school.enters, inst, player)
+			if not okA then
+				warn("[Dungeon] what school wanted, at the door: " .. tostring(errA))
+			end
+		end
 		if inst.way and D.ways then
 			local okW, errW = pcall(D.ways.enters, inst, player)
 			if not okW then
@@ -6218,6 +6234,9 @@ function Dungeon.install(L: any)
 			inst.taken += amount
 			G.note(inst, player, { taken = amount })
 			carried(inst, player)
+			if inst.school then
+				pcall(D.school.took, inst, player, amount)
+			end
 		end
 	end
 
@@ -8263,6 +8282,9 @@ function Dungeon.install(L: any)
 		if room.task and D.goals then
 			D.goals.cleared(inst, room)
 		end
+		if inst.school then
+			pcall(D.school.cleared, inst, room)
+		end
 		if room.turn and D.turns then
 			D.turns.cleared(inst, room)
 		end
@@ -8672,6 +8694,7 @@ function Dungeon.install(L: any)
 				return names
 			end)(),
 		}, { __index = hands }))
+		D.school = (require(script.Parent:WaitForChild("AfterSchool")) :: any).install(setmetatable({ L = L, D = D }, { __index = hands }))
 		D.last = Dungeon.Last.install(setmetatable({
 			outdoors = function(inst: any, room: any?): boolean
 				return Builder ~= nil and Builder.describe((room and room.layout.place) or inst.theme).outdoors == true
@@ -8790,6 +8813,13 @@ function Dungeon.install(L: any)
 				if not ok then
 					warn("[Dungeon] the loose stone: " .. tostring(err))
 					inst.secret = nil
+				end
+			end
+			if inst.school then
+				local okA, errA = pcall(D.school.tick, inst, now)
+				if not okA then
+					warn("[Dungeon] what school wanted: " .. tostring(errA))
+					inst.school = nil
 				end
 			end
 			if inst.way and D.ways then

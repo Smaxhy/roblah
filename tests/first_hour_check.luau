@@ -225,6 +225,14 @@ local function play(i: number): any
 		local counts = HW.state(life).counts
 		counts.raids = (counts.raids or 0) + 1
 		since += 1
+		-- (what somebody at school wanted out of this one, and the card it brings: as HunterWorld's writeGate says it)
+		if pack.afterSchool then
+			if pack.afterSchool.ask(sim, life) then
+				pack.afterSchool.result(life, gates % 2 + 1)
+				new("school", "something in a Gate for somebody at school")
+			end
+			pack.afterSchool.gate(sim, life, true)
+		end
 		-- (every Gate pays a little of the main stat, and two years pass for every five Gates)
 		life.stats.strength = math.min(sim:statCap(life, "strength"), (life.stats.strength or 0) + 3)
 		if HW.reassess then

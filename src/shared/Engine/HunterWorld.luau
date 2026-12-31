@@ -1934,6 +1934,10 @@ local function writeGate(sim: any, life: any, event: any, inc: any, role: string
 			-- its raids)
 			c.won = (tonumber(c.won) or c.raids) + (if won ~= false and not (extra and extra.carried) then 1 else 0)
 			c.raids += 1
+			-- (somebody at school wants something out of the next one: Games/BitLeveling/AfterSchool)
+			if sim.pack.afterSchool then
+				sim.pack.afterSchool.gate(sim, life, won ~= false)
+			end
 		end
 	end
 	if entry.kind == "red" and life.alive and role ~= "declined" then

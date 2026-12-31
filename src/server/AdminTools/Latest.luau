@@ -19,6 +19,8 @@
 	childhood  one of the three walked moments of a childhood, for a life of any age (Games/BitLeveling/Childhood,
 	         HunterLive/Childhood)
 	kidBack  whoever finds you in the city for what you did as a child: who = pal, bo, pip, kin, ryu, hunter, warden, rival
+	school   what somebody at school wants out of a Gate, from 12 to 17: one of the four stories from its first card, or an
+	         E-rank's Gate with something of theirs in it (Games/BitLeveling/AfterSchool, HunterLive/AfterSchool)
 	gotAway  the one that got away: its first coming, its signs, its strike, its card and its den (HunterLive/GotAway)
 	down     you go down, or whoever stands nearest does: the clock, the ring, and being helped up (HunterLive/Downed)
 	The stories you play and the glowing cards are ordinary cards: `catalog` lists them, and the menu
@@ -468,6 +470,45 @@ function Latest.new(env: any): any
 		end
 		k.first = row.m -- (until you've talked)
 		return nil, one.want.name .. " is looking for you. Walk up to them and talk."
+	end
+
+	-- somebody at school wants something out of a Gate: s which of the four, gate: straight into one with it (n: which answer)
+	L.tests.school = true
+	function ops.school(who: any, a: any): (string?, string?)
+		local X, life = sim.pack.afterSchool, who.data.life
+		if not X then
+			return "This game has no school."
+		elseif (life.age or 0) < 12 or not life.flags.licensed then
+			return "It's for a Hunter with a license. Be twelve or older first."
+		elseif life.run then
+			return "They're on an expedition."
+		end
+		local id = if X.STORIES[a.s] then a.s else "band"
+		local step = if a.step == 2 then 2 else 1
+		env.clearBusy(life)
+		life.queue = {}
+		local st: any = { s = id, step = step, ans = if step == 2 then { 1 } else {}, res = if step == 2 then { 2 } else {}, done = {}, n = 0, open = true }
+		life.asch = st
+		local young = life.age <= 17
+		if a.gate then
+			local n = math.clamp(math.floor(tonumber(a.n) or 1), 1, 3)
+			local ask = X.STORIES[id].asks[step][n]
+			if not ask then
+				return "That answer asks for nothing."
+			end
+			env.tools.gates.leaveOld(who.target)
+			st.ans[step], st.open, st.ask = n, nil, table.clone(ask)
+			local err = select(1, env.tools.gates.ops.gateIn(who, { rank = 1, goal = "clear", layout = "linear", turn = nil }))
+			if err then
+				return err
+			end
+			return nil, "The note says what there is to do." .. (if young then "" else " (The card after it only comes up to 17.)")
+		end
+		local report, err = sim:forceEvent(life, "as_" .. id .. "_" .. step)
+		if not report then
+			return err
+		end
+		return nil, "The card is waiting in your life." .. (if young then "" else " (The ones after it only come up to 17.)")
 	end
 
 	-- the one that got away (HunterLive/GotAway): a Gate where it comes at once, or its cards. id: which of the
