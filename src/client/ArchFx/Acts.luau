@@ -19,7 +19,7 @@ local TAU = pi * 2
 local UP = V(0, 1, 0)
 
 local Acts = {}
-local STORM = { rgb(74, 46, 24), rgb(132, 84, 42), rgb(202, 142, 74), rgb(250, 204, 122), rgb(255, 228, 164) }
+local STORM = { rgb(150, 106, 62), rgb(194, 142, 84), rgb(226, 174, 104), rgb(250, 212, 136), rgb(255, 232, 178) }
 local HOT = { rgb(255, 244, 178), rgb(255, 200, 70), rgb(255, 122, 26), rgb(222, 46, 16) }
 local PINK = { rgb(255, 140, 184), rgb(255, 186, 210), rgb(255, 224, 232) }
 local FROST = { rgb(116, 188, 236), rgb(176, 224, 250), rgb(240, 251, 255) }
@@ -33,9 +33,9 @@ function Acts.new(X: any): any
 	end
 
 	-- ═════ THE PIECES ═════
-	local storm = X.pile({ mesh = "billow2", n = 330, mat = "Sand", cast = false })
-	local foam = X.pile({ mesh = "billow1", n = 360, mat = "Snow", cast = false })
-	local smoke = X.pile({ mesh = "billow1", n = 130, mat = "Slate", cast = false })
+	local storm = X.pile({ mesh = "billow2", n = 330, mat = "Sand", cast = false, cloud = true })
+	local foam = X.pile({ mesh = "billow1", n = 360, mat = "Snow", cast = false, cloud = true })
+	local smoke = X.pile({ mesh = "billow1", n = 130, mat = "Slate", cast = false, cloud = true })
 	local splint = X.pile({ mesh = "shard", n = 170, mat = "Glass", color = rgb(206, 238, 255), clear = 0.06, shine = 0.4, cast = false })
 	local spear = X.pile({ mesh = "spear", firm = true, n = 110, mat = "Ice", color = rgb(176, 220, 246), shine = 0.4 })
 	local jet = X.pile({ mesh = "ripple", n = 80, mat = "Glass", color = rgb(110, 206, 226), clear = 0.12, cast = false })
@@ -745,8 +745,11 @@ function Acts.new(X: any): any
 				local y = max(-1, up * 4 * (a / 0.95) * (1 - a / 0.95) * 0.9)
 				local p = q.at + o * r + V(0, y, 0)
 				if kind == "sand" then
-					local z = R * (0.09 + 0.08 * h(id, 4)) * (0.5 + 0.6 * k) * (1 - E.into(fade))
-					storm.add(CF(p) * CFrame.Angles(a * 4, id, 0), V(z * 1.2, z, z), F.ramp(STORM, h(id, 5)), 0)
+					-- (a burst of sand: many small ones that thin out as they fly, never a few balls)
+					for n = 0, 1 do
+						local z = R * (0.045 + 0.05 * h(id + n, 4)) * (0.5 + 0.7 * k) * (1 - E.into(fade))
+						storm.add(CF(p + F.hv(id + n * 7) * R * 0.12) * CFrame.Angles(a * 4, id + n, 0), V(z * 1.4, z, z), F.ramp(STORM, 0.3 + 0.7 * h(id + n, 5)), 0.1 + 0.5 * k)
+					end
 				elseif kind == "water" then
 					local z = R * 0.62 * strong * (0.5 + 0.6 * h(id, 4)) * sin(clamp(a / 0.95, 0, 1) * pi)
 					jet.add(F.along(q.at + o * r * 0.85 - V(0, 0.5, 0), UP + o * 0.75, o), V(z * 0.75, z + 0.1, z * 0.5), F.mix(rgb(60, 168, 206), rgb(200, 244, 248), h(id, 5)), 0.08 + 0.9 * fade)

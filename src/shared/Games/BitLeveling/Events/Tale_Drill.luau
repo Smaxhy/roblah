@@ -102,11 +102,11 @@ return {
 	T.card({
 		id = "tl_drill_ilho", art = "alley",
 		title = "What?",
-		text = "A poster on a wall. A band called WHAT? It's their first night, in a cellar, and the drummer's got one ear and no shirt. It's Ilho. He sees you from the stage. He stops the song.",
+		text = "A poster on a wall. A band called WHAT? It's their first night, in a cellar, and the drummer's got no shirt, and one big headphone. It's Ilho. He sees you from the stage. He stops the song.",
 		play = {
 			kind = "talk", who = T.who("Ilho", "Drummer", 26, ILHO_, { hair = "k_ponytail_high", top = "tank", topColor = "black", extra = "headband" }), start = "a",
 			nodes = {
-				a = { say = "Everybody! This is who DIDN'T come and get me! If they had, I'd have two ears, and I'd be an accountant!", mood = "grin", replies = {
+				a = { say = "Everybody! This is who DIDN'T come and get me! If they had, I'd hear on BOTH sides, and I'd be an accountant!", mood = "grin", replies = {
 					{ "(Take a bow.)", to = "b", warm = 1 },
 					{ "'I'm sorry, Ilho!'", to = "c", warm = 1 },
 					{ "(Hide behind the tall man.)", ends = 2 },
@@ -122,8 +122,8 @@ return {
 			},
 		},
 		choices = {
-			{ label = "He gave you the sticks", result = { charisma = 2, sanity = 4, addRelation = { kind = "friend", name = "Ilho", age = 26, bond = 58 }, log = "You played one song. You were awful. He couldn't hear it on the left, and he said that was the side to be on. He's never once let you pay to get in.", page = "Ilho lost an ear on the day of the Gate, and started a band. You've played with them once.", setFlags = { "tl_drill_friend", "tl_k_sticks" } } },
-			{ label = "You listened from the back", result = { willpower = 1, sanity = 1, log = "They were very good, and very loud. He played the last song straight at you, all the way through. You couldn't tell what he meant by it. You still can't.", page = "Ilho lost an ear on the day of the Gate, and started a band. You stood at the back." } },
+			{ label = "He gave you the sticks", result = { charisma = 2, sanity = 4, addRelation = { kind = "friend", name = "Ilho", age = 26, bond = 58 }, log = "You played one song. You were awful. He couldn't hear it on the left, and he said that was the side to be on. He's never once let you pay to get in.", page = "Ilho went deaf on one side on the day of the Gate, and started a band. You've played with them once.", setFlags = { "tl_drill_friend", "tl_k_sticks" } } },
+			{ label = "You listened from the back", result = { willpower = 1, sanity = 1, log = "They were very good, and very loud. He played the last song straight at you, all the way through. You couldn't tell what he meant by it. You still can't.", page = "Ilho went deaf on one side on the day of the Gate, and started a band. You stood at the back." } },
 		},
 	}),
 }

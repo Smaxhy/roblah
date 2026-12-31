@@ -118,7 +118,9 @@ return function(model: any, o: any?): { string }
 		p:SetAttribute("ContractId", nil)
 		if isLimb[id] then continue end
 		local f = {}
-		if p.CanCollide then table.insert(f, "collides") end
+		-- (the upright box on the root is what a body stands on the ground with, instead of its torso: Hunter/Steady)
+		local box = p.Name == "Solid" and p.Transparency >= 1 and (p.CollisionGroup == "HunterSolid" or p.CollisionGroup == "PeopleSolid")
+		if p.CanCollide and not box then table.insert(f, "collides") end
 		if p.CanQuery then table.insert(f, "answers rays") end
 		if p.CanTouch then table.insert(f, "answers touches") end
 		if not p.Massless then table.insert(f, "has weight") end

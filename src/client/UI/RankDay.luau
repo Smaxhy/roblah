@@ -280,7 +280,7 @@ local function sizeOf(age: any): number
 end
 -- who is there: you as you are now, and who came with you (your mother and father at twelve, your own
 -- family at a second reading). Plain data for client/ExamHall
-function RankDay.cast(life: any, kind: string): any
+function RankDay.cast(life: any, kind: string, guests: any?): any
 	local RigView = near("RigView", true)
 	local look = life and life.appearance and RigView and RigView.lookOf(life.appearance)
 	if not look then
@@ -307,7 +307,14 @@ function RankDay.cast(life: any, kind: string): any
 			end
 		end
 	end
-	return { you = you, kin = kin }
+	-- (and who else is there for you: the friend from your street, and the Hunter from the day of the siren)
+	local function guest(g: any): any
+		local ok, l = pcall(function()
+			return g and g.appearance and RigView.lookOf(g.appearance)
+		end)
+		return if ok and l then { look = l, scale = sizeOf(g.age) } else nil
+	end
+	return { you = you, kin = kin, friend = guest(guests and guests.friend), guest = guest(guests and guests.hunter) }
 end
 
 -- true: it has played (or was skipped) in the hall; false: there is no hall to be had
@@ -318,7 +325,7 @@ local function inTheHall(ctx: any, layer: Instance, pending: any): boolean
 	if not (World3D and ExamHall and life and World3D.available(ctx)) then
 		return false
 	end
-	local cast = RankDay.cast(life, kind)
+	local cast = RankDay.cast(life, kind, pending and pending.guests)
 	if not cast then
 		return false
 	end
@@ -343,7 +350,7 @@ local function inTheHall(ctx: any, layer: Instance, pending: any): boolean
 		end
 	end
 	local hall = ExamHall.new({
-		parent = w.folder, kind = S.kind, rank = S.rank, you = cast.you, kin = cast.kin, lite = lite, calm = reduced,
+		parent = w.folder, kind = S.kind, rank = S.rank, you = cast.you, kin = cast.kin, friend = cast.friend, guest = cast.guest, lite = lite, calm = reduced,
 		aspect = if size and size.Y > 0 then size.X / size.Y else nil,
 		color = function(i: number): Color3
 			return Theme.rankColors[i] or WHITE

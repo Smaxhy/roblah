@@ -394,10 +394,11 @@ function Wings.new(X: any)
 					flash = max(flash, w.hot * math.exp(-((reach * 1.15 - w.at) / 0.2) ^ 2))
 				end
 				if worn then
-					-- (dark until its element was used; then it burns)
+					-- (its element's own color from the first second, so that six can be told apart from afar; once the
+					-- element was used it burns)
 					local heat = worn.heat(k, t)
-					c = F.times(c, 0.5 + 0.5 * heat)
-					flash = max(flash, 0.26 * heat)
+					c = F.times(c, 0.78 + 0.26 * heat)
+					flash = max(flash, 0.32 * heat)
 				end
 				if flash > 0.01 then
 					c = F.mix(c, F.mix(X.GLOW[kind], C3(1, 1, 1), 0.35), 0.85 * flash)

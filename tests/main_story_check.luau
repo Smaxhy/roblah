@@ -189,6 +189,8 @@ local function reader(seed: number, id: string, form: string?): any
 		life.form = form
 		life.flags.licensed = true
 	end
+	-- (a life has one long story: this one's is the story read here, not the Carnival or the Shattered Sky)
+	life.cvOdds, life.syOdds = 0, 0
 	pack.lifeStory.year(sim, life, nil)
 	life.scheduled = {}
 	life.ms = life.ms or { done = {}, n = 0 }
