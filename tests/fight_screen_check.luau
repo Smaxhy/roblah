@@ -232,6 +232,33 @@ local function body()
 			check(most >= 4 and worst < 0.2, string.format("from %d studs: up to %d at once, none on another", far, most), string.format("%d%% of one is covered (%s)", worst * 100, words))
 	end
 	World.clear()
+	do -- (a film takes the camera in the middle of a string, and gives it back)
+		local Cin = h.require(client.Cinematics)
+		local was, on = Cin.active, false
+		Cin.active = function(): boolean
+			return on
+		end
+		local function shown(): number
+			local k = 0
+			for _, a in root:GetChildren() do
+				local g = a:FindFirstChildOfClass("BillboardGui")
+				k += if g and g.Enabled then 1 else 0
+			end
+			return k
+		end
+		World.damage({ at = V3(0, 3, 0), amount = 90, mine = true })
+		World.step(1 / 30)
+		local before = shown()
+		on = true
+		World.damage({ at = V3(2, 3, 0), amount = 95, mine = true })
+		World.step(1 / 30)
+		local during = shown()
+		on = false
+		World.step(1 / 30)
+		check(before == 1 and during == 0 and shown() == 2, "no number of a blow hangs in a film", before .. " before, " .. during .. " in it, " .. shown() .. " after")
+		Cin.active = was
+		World.clear()
+	end
 
 	-- (a boss's move is written across the screen, right where your blows land)
 	do

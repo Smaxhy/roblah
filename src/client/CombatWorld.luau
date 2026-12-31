@@ -42,6 +42,18 @@ local function fx(): any
 	return CombatFx or nil
 end
 
+-- (a film has the camera: "8!" hung beside the boss's face while it turned into what it is)
+local Cin: any = nil
+local function filming(): boolean
+	if Cin == nil then
+		local ok, m = pcall(function()
+			return require(script.Parent:FindFirstChild("Cinematics") :: any)
+		end)
+		Cin = if ok and m then m else false
+	end
+	return Cin and Cin.active() == true
+end
+
 local FloorMarks = require(script.Parent:WaitForChild("FloorMarks")) :: any
 local WARN = Color3.fromRGB(255, 160, 60)
 local DANGER = Color3.fromRGB(255, 64, 76)
@@ -398,7 +410,7 @@ local function floater(at: Vector3, text: string, color: Color3, size: number, l
 	end
 	at = lower(at, math.max(1, #text) * size * 0.66, size * 1.15)
 	n.anchor.CFrame = CFrame.new(at)
-	n.gui.Enabled = true
+	n.gui.Enabled = not filming()
 	n.label.Text = text
 	n.label.TextSize = size
 	n.label.TextColor3 = color
@@ -703,9 +715,13 @@ function CombatWorld.step(dt: number)
 			end
 		end
 	end
+	local film = #numbers > 0 and filming()
 	for i = #numbers, 1, -1 do
 		local n = numbers[i]
 		n.age += dt
+		if n.gui.Enabled == film then
+			n.gui.Enabled = not film
+		end
 		local u = n.age / n.life
 		if u >= 1 then
 			n.gui.Enabled = false
