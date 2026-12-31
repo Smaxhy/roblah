@@ -20,8 +20,8 @@ local Signs = require(script.Parent:WaitForChild("GotAwaySigns")) :: any
 
 local GotAway = {}
 
--- the look in the door after its sign at D (ga_watch). Off: whoever it left alive still says how it comes, and the hall goes on
-GotAway.WATCH = false
+-- the look in the door after its sign at D (ga_watch). false: whoever it left alive still says how it comes, and the hall goes on
+GotAway.WATCH = true
 
 GotAway.TUNE = {
 	-- hp, dmg: its Health and its plainest blow on Medium, for one Hunter (tools/got_away_table measures them). floor: it
