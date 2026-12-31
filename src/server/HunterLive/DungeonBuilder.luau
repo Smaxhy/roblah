@@ -5211,6 +5211,7 @@ local function spiral(b: any, S: any, room: any, rise: number, s: number, ex: nu
 	f1:SetAttribute("Floor", true)
 	local ramp = b:solid(V3(PW, rise, D + WT * 2), room:cf(xr, rise / 2, D / 2), S.floor[1], S.floor[2], { wedge = true, name = "Ramp", role = false })
 	ramp:SetAttribute("Floor", true)
+	room.ramp = { foot = room:at(xr, 0, D + WT), top = room:at(xr, rise, -WT), width = PW } -- (server/HunterLive/DungeonRamp: what rolls down it)
 	local f2 = b:solid(V3(c - a, 4, PW), room:cf((a + c) / 2, rise - 2, -WT - PW / 2), S.floor[1], S.floor[2], { name = "Landing", role = false })
 	f2:SetAttribute("Floor", true)
 	-- (treads on the ramp)
@@ -6503,7 +6504,7 @@ function DungeonBuilder.build(spec: any): any
 			ledge = ledge,
 			highSpawns = high,
 			hazards = extra.hazards,
-			ride = room.ride, wide = room.wide, fork = room.fork, pits = Drops.world(room), fires = room.fires,
+			ride = room.ride, wide = room.wide, fork = room.fork, pits = Drops.world(room), fires = room.fires, ramp = room.ramp,
 			rugs = room.rugs, -- (laid last of all, when it is known what the budget has left)
 			-- (a boss's room: what wakes in its floor, and the pillars that can come down)
 			sleeping = room.sleeping,

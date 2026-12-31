@@ -229,14 +229,10 @@ function CUE.open(d: any)
 end
 
 -- ── the stone ──
-function CUE.stone(d: any, H: any)
-	local from, to = v3(d.at), v3(d.to)
-	local r = d.r or 6.5
-	local dir = (to - from).Unit
-	local f = folder(H, "stone")
+-- (a ball of broken rock, with the heat of the rolling in its cracks: never a plain sphere)
+local function boulder(f: Model, r: number): BasePart
 	local body = part(f, "Stone", V3(r * 2, r * 2, r * 2), CFrame.new(0, -500, 0), STONE, M.Slate, nil, Enum.PartType.Ball)
 	f.PrimaryPart = body
-	-- (a ball of broken rock, with the heat of the rolling in its cracks: never a plain sphere)
 	for k = 1, 14 do
 		local a, b = k * 2.399, math.asin(1 - 2 * (k - 0.5) / 14)
 		local out = CFrame.Angles(0, a, 0) * CFrame.Angles(b, 0, 0)
@@ -249,6 +245,14 @@ function CUE.stone(d: any, H: any)
 			part(f, "Seam", V3(size * 0.9, 0.35, r * 0.42), body.CFrame * out * CFrame.new(0, size * 0.44, -r * 0.88), rgb(255, 146, 60), M.Neon)
 		end
 	end
+	return body
+end
+function CUE.stone(d: any, H: any)
+	local from, to = v3(d.at), v3(d.to)
+	local r = d.r or 6.5
+	local dir = (to - from).Unit
+	local f = folder(H, "stone")
+	local body = boulder(f, r)
 	light(body, rgb(255, 160, 84), 26, 2)
 	local wait, secs = d.wait or 1.6, d.secs or 5
 	local noise = nil
@@ -310,6 +314,134 @@ function CUE.stone(d: any, H: any)
 	end, function()
 		hush(noise, 0.3)
 	end)
+end
+
+-- ── the ramp ──
+local RED = rgb(255, 70, 62)
+-- (d.at at the top, d.to where the ramp ends, d.on over the landing; d.w: how wide its lane is)
+function CUE.roll(d: any, H: any)
+	local from, to, on = v3(d.at), v3(d.to), v3(d.on)
+	local r, wait, secs, more = d.r or 3.4, d.wait or 1.4, d.secs or 4, d.more or 0.3
+	local f = folder(H, "roll")
+	local body = boulder(f, r)
+	light(body, rgb(255, 160, 84), 20, 1.8)
+	local lane = folder(H, "lane")
+	local way = to - from
+	local len, dir = way.Magnitude, way.Unit
+	local lie = CFrame.lookAt(from, to)
+	-- (its lane, red on the slope: what is left of it is what the stone still has to come down)
+	local bed = part(lane, "RollLane", V3(d.w or 7, 0.12, len), lie * CFrame.new(0, 0.12, -len / 2), RED, M.Neon, 1)
+	local rims, arrows = {}, {}
+	for side = -1, 1, 2 do
+		table.insert(rims, { part = part(lane, "RollRim", V3(0.32, 0.16, len), lie * CFrame.new(side * (d.w or 7) / 2, 0.16, -len / 2), RED, M.Neon, 1), x = side * (d.w or 7) / 2 })
+	end
+	for z = 8, len - 4, 15 do
+		for side = -1, 1, 2 do
+			-- (two bars that meet: the way it comes)
+			local bar = part(lane, "RollArrow", V3(0.5, 0.14, 3), lie * CFrame.new(side * 0.95, 0.2, -z) * CFrame.Angles(0, side * math.rad(40), 0), RED, M.Neon, 1)
+			table.insert(arrows, { part = bar, z = z })
+		end
+	end
+	local noise, puff, bang = nil, 0, false
+	sound("rumble", from, 0.8, 1.05)
+	run("roll" .. tagOf(d) .. ":" .. tostring(d.k), f, function(t: number, dt: number): boolean?
+		-- (it comes up quickly, and beats until the stone is on its way)
+		local seen = math.clamp(t / 0.2, 0, 1)
+		local beat = 0.5 + 0.5 * math.sin(t * 9)
+		local gone = math.clamp((t - wait) / secs, 0, 1)
+		local left = len * (1 - gone)
+		if left < 1 then
+			lane:Destroy()
+		else
+			bed.Size, bed.CFrame = V3(bed.Size.X, 0.12, left), lie * CFrame.new(0, 0.12, -(len - left / 2))
+			bed.Transparency = 1 - seen * (0.24 + 0.1 * beat)
+			for _, m in rims do
+				m.part.Size, m.part.CFrame = V3(0.32, 0.16, left), lie * CFrame.new(m.x, 0.16, -(len - left / 2))
+				m.part.Transparency = 1 - seen * 0.85
+			end
+			for _, a in arrows do
+				-- (a light that runs down them, the way the stone will)
+				a.part.Transparency = if a.z < len - left then 1 else 1 - seen * (0.35 + 0.6 * math.clamp(1 - math.abs((t * 70) % (len + 30) - a.z) / 22, 0, 1))
+			end
+		end
+		if t < wait then
+			return
+		end
+		local along = t - wait
+		if not noise then
+			noise = loop("earth.rumble", body, 0.8, 1.2)
+			sound("boss.debris", from, 0.8, 1)
+			pcall(CombatFx.dust, from, 3, 12)
+		end
+		local at: Vector3
+		if along <= secs then
+			at = from + way * (along / secs)
+		else
+			at = to:Lerp(on, math.clamp((along - secs) / more, 0, 1))
+		end
+		if along >= secs + more then
+			if not bang then
+				bang = true
+				local mid = at + V3(0, r, 0)
+				sound("earth.burst", mid, 0.8, 1.1)
+				pcall(CombatFx.debris, mid, 12, STONE, 16, 1.4)
+				pcall(CombatFx.dust, at, 4, 16)
+				shake(mid, 0.5, 60)
+			end
+			return true
+		end
+		-- (it hops a little: a stone, not a ball on a rail)
+		at += V3(0, r - 0.15 + math.abs(math.sin(along * 6 + (d.k or 0))) * 0.5, 0)
+		f:PivotTo(CFrame.new(at) * CFrame.fromAxisAngle(V3(0, 1, 0):Cross(dir).Unit, along * len / secs / r))
+		puff -= dt
+		if puff <= 0 then
+			puff = 0.2
+			pcall(CombatFx.dust, at - V3(0, r - 0.4, 0) - dir * 2, 1.8, 4)
+			shake(at, 0.22, 40)
+		end
+		return
+	end, function()
+		hush(noise, 0.3)
+		lane:Destroy()
+	end)
+end
+-- one of them has run into somebody
+function CUE.bump(d: any)
+	local at = v3(d.at)
+	sound("earth.burst", at, 1, 0.9)
+	pcall(CombatFx.debris, at, 10, STONE, 16, 1.1)
+	pcall(CombatFx.dust, at - V3(0, 2, 0), 3, 14)
+	shake(at, 0.9, 40)
+end
+-- the coins up the ramp: they turn; each one taken rings a step higher than the last
+function CUE.penny(d: any, H: any)
+	local at = v3(d.at)
+	if d.list then
+		local set: { any }? = nil
+		run("pennies" .. tagOf(d), nil, function(t: number): boolean?
+			if not set then
+				set = {}
+				local root = H and H.gate or Workspace:FindFirstChild("Dungeons") or Workspace
+				for _, p in root:GetDescendants() do
+					if (p.Name == "RampCoin" or p.Name == "RampCoinRim") and (p.CFrame.Position - at).Magnitude < 400 then
+						table.insert(set :: { any }, { part = p, at = p.CFrame.Position })
+					end
+				end
+			end
+			local some = false
+			for _, c in set :: { any } do
+				if c.part.Parent then
+					some = true
+					c.part.CFrame = CFrame.new(c.at + V3(0, math.sin(t * 2.4 + c.at.Y) * 0.25, 0)) * CFrame.Angles(0, t * 2.6 + c.at.Y * 0.2, 0)
+				end
+			end
+			return not some or t > 90
+		end)
+		return
+	end
+	sound("bell.chime", at, 0.9, 1 + (d.n or 1) * 0.07)
+	pcall(CombatFx.sparks, at, GOLD, 12)
+	pcall(CombatFx.flash, at, GOLD, 1.6)
 end
 
 -- ── the doorkeeper ──
