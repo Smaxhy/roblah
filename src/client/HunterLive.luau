@@ -3858,6 +3858,10 @@ function HunterLive.start(opts: any?)
 	end
 
 	-- ── cutscenes and the camera: what they need to know of this client ──
+	-- (one of Old Bellows' films begins, or is over, on this screen: he waits for it)
+	(require(script.Parent:WaitForChild("LavaKettle")) :: any).say = function(word: string)
+		call("hwArcSeen", { film = word })
+	end
 	Cinematics.configure({
 		root = fxRoot,
 		-- (a boss's entrance skipped: the server lets it go when most of the party asks)
