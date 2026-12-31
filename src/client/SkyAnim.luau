@@ -199,4 +199,127 @@ KINDS.sicklestem = {
 	},
 }
 
+-- ── Rimewake ──
+KINDS.sleetback = {
+	s = 1.9, roots = { "Torso" }, high = 7,
+	go = function(A: any, X: any)
+		-- (heavy: its head swings low from side to side, as if it read the snow)
+		A("Torso", 1.4 * wave(X, 1), 0, 0, 0, 0.12 * wave(X, 1))
+		A("Head", 6 + 4 * wave(X, 0.9), 14 * wave(X, 0.42) * (1 - X.moving), 5 * wave(X, 0.42, 1) * (1 - X.moving))
+		A("Tail", 6 * wave(X, 1.3), 16 * wave(X, 0.8))
+	end,
+	acts = {
+		sk_plow = { W = { Torso = { -10, 0, 0, 0, -0.3, 1.1 }, Head = { -26 }, ArmR = { 26 }, ArmL = { 26 }, Tail = { 24 } }, S = { Torso = { -4, 0, 0, 0, 0, -0.9 }, Head = { -14 }, Tail = { -10 } }, hold = 0.45, shake = 3 },
+		sk_hook = { W = { Torso = { 0, 34, 8, 0, 0, 0.5 }, Head = { -8, 38, 22 } }, S = { Torso = { 0, -36, -8, 0, 0, -0.5 }, Head = { 10, -44, -26 } }, hold = 0.25 },
+		sk_mantle = { W = { Torso = { 0, 0, 0, 0, -0.9, 0 }, Head = { -24, 0, 0, 0, 0, 0.5 }, ArmR = { -18 }, ArmL = { -18 }, LegR = { 18 }, LegL = { 18 }, Tail = { 34 } }, S = { Torso = { 0, 0, 0, 0, 0.6, 0 }, Head = { 20 }, Tail = { -20 } }, shake = 4, hold = 0.3 },
+		sk_bank = { W = { Torso = { 34, 0, 0, 0, 1.4, 0.8 }, ArmR = { 64 }, ArmL = { 64 }, ForearmR = { -40 }, ForearmL = { -40 }, Head = { 14 } }, S = { Torso = { -8, 0, 0, 0, -0.5, -0.5 }, ArmR = { -14 }, ArmL = { -14 }, Head = { -18 } }, hold = 0.4 },
+	},
+}
+KINDS.chimeveil = {
+	s = 1.9, roots = { "Torso" }, high = 9,
+	go = function(A: any, X: any)
+		-- (a bell that breathes: down a little, up a little, and seven ribbons that follow one after the other)
+		local beat = wave(X, 1.5)
+		A("Torso", 4 * wave(X, 0.7) - 10 * X.moving, 0, 5 * wave(X, 0.9), 0, 0.55 * beat)
+		A("Head", 5 * wave(X, 1.1), 12 * wave(X, 0.5) * (1 - X.moving))
+		for k = 1, 7 do
+			A("Ribbon" .. k, 9 * wave(X, 1.5, -0.6 - k * 0.5) + 16 * X.moving, 0, 7 * wave(X, 1.1, k * 0.9))
+			A("Ribbon" .. k .. "Tip", 12 * wave(X, 1.5, -1.3 - k * 0.5), 0, 8 * wave(X, 1.1, k * 0.9 - 0.7))
+		end
+	end,
+	acts = {
+		sk_chord = { W = { Torso = { 0, 0, 0, 0, 1.6, 0 }, Head = { 40 } }, S = { Torso = { 0, 0, 0, 0, -0.9, 0 }, Head = { -10 } }, shake = 2, hold = 0.3 },
+		-- (it spins: the ribbons stand out like a skirt)
+		sk_skirt = { W = { Torso = { 0, -80, 0, 0, 0.5, 0 }, Ribbon1 = { 0, 0, 30 }, Ribbon2 = { 30 }, Ribbon3 = { 30 }, Ribbon4 = { 0, 0, -30 }, Ribbon5 = { -30 }, Ribbon6 = { -30 }, Ribbon7 = { -20 } }, S = { Torso = { 0, 340, 0, 0, -0.4, 0 }, Ribbon1 = { 0, 0, 64 }, Ribbon2 = { 60 }, Ribbon3 = { 60 }, Ribbon4 = { 0, 0, -64 }, Ribbon5 = { -60 }, Ribbon6 = { -60 }, Ribbon7 = { -50 } }, hold = 0.4 },
+		sk_string = { W = { Torso = { 12, 0, 0, 0, 0.2, 0.6 }, Head = { -8, 0, 0, 0, 0, -0.2 } }, S = { Torso = { -14, 0, 0, 0, 0, -0.8 }, Head = { 6 } }, shake = 2 },
+		sk_tassels = { W = { Torso = { 0, 46, 14, 0, 0.3, 0.3 } }, S = { Torso = { -22, -50, -14, 0, 0, -0.6 }, Ribbon1 = { 50 }, Ribbon2 = { 64 }, Ribbon3 = { 64 }, Ribbon4 = { 50 } }, hold = 0.25 },
+	},
+}
+KINDS.snowquill = {
+	s = 3.6, roots = { "Torso", "LegR", "LegL" }, high = 16,
+	go = function(A: any, X: any)
+		-- (it stands on two points of gold and never quite still: a skater before the first step. Four wings steer)
+		local slow = wave(X, 0.8)
+		local up = 1 - (tonumber(A.r.model:GetAttribute("SkyRise")) or 1) -- (it stood there with its wings shut, like a heap of snow)
+		local low = math.clamp(up * 1.6, 0, 1) -- (the low wings open first)
+		if up > 0.01 then
+			A("Torso", -16 * up, 0, 0, 0, -1.6 * up)
+			A("Head", -34 * up)
+			A("WingR", 0, 62 * up, -36 * up)
+			A("WingL", 0, -62 * up, 36 * up)
+			A("LowerWingR", 0, 58 * low, 30 * low)
+			A("LowerWingL", 0, -58 * low, -30 * low)
+			A("ArmR", 30 * up, -40 * up, 0)
+			A("ArmL", 30 * up, 40 * up, 0)
+			return
+		end
+		A("Torso", 2 * slow - 12 * X.moving, 0, 3 * wave(X, 0.5), 0, 0.3 * wave(X, 0.8))
+		A("Head", 4 * wave(X, 0.8, 1), 20 * wave(X, 0.33) * (1 - X.moving), 8 * wave(X, 0.33) * (1 - X.moving))
+		A("WingR", 0, 6 * slow, 8 * slow + 10 * X.moving)
+		A("WingL", 0, -6 * slow, -8 * slow - 10 * X.moving)
+		A("LowerWingR", 0, 5 * wave(X, 0.8, -0.8), 6 * wave(X, 0.8, -0.8) - 8 * X.moving)
+		A("LowerWingL", 0, -5 * wave(X, 0.8, -0.8), -6 * wave(X, 0.8, -0.8) + 8 * X.moving)
+		A("TrainR", 8 * wave(X, 1, -1.2) + 18 * X.moving, 0, 5 * wave(X, 0.7))
+		A("TrainL", 8 * wave(X, 1, -1.4) + 18 * X.moving, 0, 5 * wave(X, 0.7))
+		A("ArmR", 6 * wave(X, 0.8, 0.6), 0, 6)
+		A("ArmL", 6 * wave(X, 0.8, 0.9), 0, -6)
+		A("LegR", 14 * X.moving * wave(X, 3.2))
+		A("LegL", -14 * X.moving * wave(X, 3.2))
+	end,
+	acts = {
+		sk_stitch = { W = { Torso = { 8, 40, 0, 0, 0, 0.8 }, ArmR = { 96, 30, 20 }, ForearmR = { 50 }, Head = { 0, -36 }, WingR = { 0, -20, 24 } }, S = { Torso = { -8, -34, 0, 0, 0, -0.8 }, ArmR = { 40, -50, 0 }, ForearmR = { 4 }, Head = { 0, 30 }, WingR = { 0, 26, -10 } }, hold = 0.3 },
+		sk_shear = { W = { Torso = { 12, 0, 0, 0, 0.7, 0.9 }, WingR = { 0, -40, 40 }, WingL = { 0, 40, -40 }, LowerWingR = { 0, -30, 20 }, LowerWingL = { 0, 30, -20 }, ArmR = { 0, 0, 60 }, ArmL = { 0, 0, -60 } }, S = { Torso = { -16, 0, 0, 0, 0, -1 }, WingR = { 0, 56, -10 }, WingL = { 0, -56, 10 }, LowerWingR = { 0, 40, 0 }, LowerWingL = { 0, -40, 0 }, ArmR = { 70, 0, 10 }, ArmL = { 70, 0, -10 } }, hold = 0.45 },
+		sk_hem = { W = { Torso = { 0, -90, 0, 0, -0.5, 0 }, WingR = { 0, 0, -30 }, WingL = { 0, 0, 30 }, TrainR = { -20 }, TrainL = { -20 } }, S = { Torso = { 0, 330, 0, 0, 0.6, 0 }, WingR = { 0, 0, 26 }, WingL = { 0, 0, -26 }, TrainR = { 60 }, TrainL = { 60 } }, hold = 0.4 },
+		sk_pinfall = { W = { Torso = { 14, 0, 0, 0, 1, 0 }, ArmL = { 170, 0, -10 }, ForearmL = { 10 }, Head = { 30 } }, S = { Torso = { -12, 0, 0, 0, -0.5, 0 }, ArmL = { 30, 0, -10 }, ForearmL = { 40 }, Head = { -16 } }, hold = 0.4 },
+		sk_front = { W = { Torso = { 10, 0, 0, 0, 0.3, 1.2 }, LowerWingR = { 0, -46, 0 }, LowerWingL = { 0, 46, 0 }, WingR = { 0, 0, 40 }, WingL = { 0, 0, -40 } }, S = { Torso = { -20, 0, 0, 0, -0.4, -1.2 }, LowerWingR = { 0, 60, -10 }, LowerWingL = { 0, -60, 10 }, WingR = { 0, 30, -20 }, WingL = { 0, -30, 20 } }, hold = 0.45 },
+		-- (it looks back, and comes the way it came)
+		sk_back = { W = { Torso = { 6, 150, 0, 0, -0.2, 0.4 }, Head = { 0, 26 }, ArmR = { 40, 0, 40 }, ArmL = { 40, 0, -40 } }, S = { Torso = { -30, 0, 0, 0, -0.6, 0 }, ArmR = { -30, 0, 50 }, ArmL = { -30, 0, -50 }, WingR = { 0, -30, 6 }, WingL = { 0, 30, -6 }, TrainR = { 40 }, TrainL = { 40 }, LegR = { -20 }, LegL = { 30 } }, hold = 0.35 },
+	},
+}
+
+-- ── the Noon Works ──
+KINDS.oathcoil = {
+	s = 2.1, roots = { "Torso" }, high = 10,
+	go = function(A: any, X: any)
+		-- (it weaves: head, neck and hood each a little later; when it moves it lies lower and the hood shuts)
+		local w = wave(X, 1.1)
+		A("Torso", 3 * wave(X, 0.7) - 12 * X.moving, 5 * w, 0, 0.35 * w, -0.4 * X.moving)
+		A("Head", 5 * wave(X, 0.7, 1) + 9 * X.moving, -8 * w, 4 * w)
+		A("HoodR", 0, 6 * wave(X, 0.9) + 26 * X.moving)
+		A("HoodL", 0, -6 * wave(X, 0.9) - 26 * X.moving)
+		A("Jaw", -3 - 3 * math.max(0, wave(X, 2.1)))
+		A("Tail1", 0, 14 * wave(X, 1.1, -1) * (1 + X.moving))
+		A("Tail2", 0, 20 * wave(X, 1.1, -1.8) * (1 + X.moving))
+	end,
+	acts = {
+		-- (one half of the hood lights up; the bite comes from the other side)
+		sk_oath = { W = { Torso = { 10, -26, 0, 0.8, 0, 0.8 }, Head = { 10, 20 }, HoodR = { 0, -40 }, HoodL = { 0, -20 }, Jaw = { -20 } }, S = { Torso = { -24, 22, 0, -0.6, -0.4, -1.3 }, Head = { -10, -10 }, HoodR = { 0, 20 }, HoodL = { 0, -20 }, Jaw = { -6 } }, hold = 0.2 },
+		sk_lock = { W = { Torso = { 0, -50, 0, 0, -0.9, 0 }, Head = { -10 }, Tail1 = { 0, 60 }, Tail2 = { 0, 70 } }, S = { Torso = { 0, 300, 0, 0, 0.4, 0 }, Head = { 16 }, HoodR = { 0, -30 }, HoodL = { 0, 30 }, Tail1 = { 0, -50 }, Tail2 = { 0, -60 } }, hold = 0.4 },
+		sk_fang = { W = { Torso = { 26, 0, 0, 0, 0.2, 1.8 }, Head = { -20 }, HoodR = { 0, -30 }, HoodL = { 0, 30 }, Jaw = { -30 } }, S = { Torso = { -52, 0, 0, 0, -1.2, -1.2 }, Head = { 40 }, HoodR = { 0, 40 }, HoodL = { 0, -40 }, Jaw = { -40 } }, hold = 0.35 },
+		sk_wake = { W = { Torso = { 12, 0, 0, 0, 0.5, 0.6 }, HoodR = { 0, -62 }, HoodL = { 0, 62 }, Head = { 14 } }, S = { Torso = { -14, 0, 0, 0, -0.2, -0.7 }, HoodR = { 0, 54 }, HoodL = { 0, -54 }, Head = { -10 } }, hold = 0.35 },
+	},
+}
+KINDS.sunvice = {
+	s = 2.2, roots = { "Torso" }, high = 11,
+	go = function(A: any, X: any)
+		-- (the dial behind it turns the whole time, and its arms hang like weights on a scale)
+		local r = A.r
+		local busy = r.cast ~= nil or r.charge ~= nil
+		r.dial = (r.dial or 0) + (if busy then 220 else 40) * math.min(X.dt, 0.1)
+		A("Dial", 0, 0, r.dial % 360)
+		A("Torso", 3 * wave(X, 0.8) - 9 * X.moving, 0, 5 * wave(X, 0.6), 0, 0.4 * wave(X, 1.2))
+		A("Head", 4 * wave(X, 0.8, 1), 14 * wave(X, 0.4) * (1 - X.moving))
+		A("ArmR", 8 * wave(X, 0.9), 0, 5 + 5 * wave(X, 0.6))
+		A("ArmL", -8 * wave(X, 0.9), 0, -5 + 5 * wave(X, 0.6))
+		A("ForearmR", 6 + 5 * wave(X, 0.9, -0.7))
+		A("ForearmL", 6 - 5 * wave(X, 0.9, -0.7))
+	end,
+	acts = {
+		sk_weight = { W = { Torso = { 12, 20, 0, 0, 0.6, 0.4 }, ArmR = { 165, 0, 14 }, ForearmR = { 20 }, Head = { 10, -14 } }, S = { Torso = { -22, -16, 0, 0, -0.7, -0.6 }, ArmR = { 36, 0, 0 }, ForearmR = { 6 }, Head = { -8 } }, hold = 0.35 },
+		sk_beam = { W = { Torso = { 6, 0, 0, 0, 0.3, 0.5 }, ArmR = { 84, -34, 0 }, ArmL = { 84, 34, 0 }, ForearmR = { 26 }, ForearmL = { 26 } }, S = { Torso = { -8, 0, 0, 0, 0, -0.7 }, ArmR = { 90, 6, 0 }, ArmL = { 90, -6, 0 }, ForearmR = { 0 }, ForearmL = { 0 } }, shake = 3, hold = 0.2 },
+		sk_dial = { W = { Torso = { 0, 0, 0, 0, 1.6, 0 }, ArmR = { 0, 0, 86 }, ArmL = { 0, 0, -86 }, Head = { 24 } }, S = { Torso = { 0, 0, 0, 0, -1, 0 }, ArmR = { 30, 0, 14 }, ArmL = { 30, 0, -14 }, Head = { -12 } }, hold = 0.45 },
+		sk_swing = { W = { Torso = { 4, 60, 0, 0, 0, 0.3 }, ArmR = { 60, 60, 0 }, ArmL = { 60, 40, 0 }, Head = { 0, -40 } }, S = { Torso = { -6, -64, 0, 0, 0, -0.4 }, ArmR = { 64, -40, 0 }, ArmL = { 64, -60, 0 }, Head = { 0, 40 } }, hold = 0.35 },
+	},
+}
+
 return Anim

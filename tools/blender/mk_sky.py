@@ -34,6 +34,11 @@ KINDS = {
     "nightpome": ("monsters/nightpome", 1.8, "biped", 0, True, "kind", 1),
     "sicklestem": ("monsters/sicklestem", 1.7, "biped", 0, False, "kind", 0.9),
     "breakwater": ("guardians/breakwater", 3.2, "quad", 0, False, "mid", 1),
+    "sleetback": ("monsters/sleetback", 1.9, "quad", 0, False, "kind", 0.9),
+    "chimeveil": ("monsters/chimeveil", 1.9, "float", 1.8, True, "kind", 0.9),
+    "oathcoil": ("monsters/oathcoil", 2.1, "serpent", 0, True, "kind", 0.9),
+    "sunvice": ("monsters/sunvice", 2.2, "float", 1.4, False, "kind", 0.85),
+    "snowquill": ("guardians/snowquill", 3.6, "float", 1.0, False, "mid", 0.9),
     # (a beast's design is as big as it is ridden: Hunter/Rides.SEAT)
     "mount_longwake": ("mounts/longwake", 1.0, "quad", 0, True, "kind", 0.7),
 }

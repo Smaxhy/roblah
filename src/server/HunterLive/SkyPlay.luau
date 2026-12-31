@@ -761,8 +761,8 @@ function Play.install(X: any): any
 			X.put(p, m.isle, m.look[1], m.look[2], place(m.isle, m.at[1], m.at[2], 0))
 			point(p)
 			return true, nil, Rules.QUESTS[n].name .. ": talk to " .. m.name .. "."
-		elseif to == "nest" or to == "nest2" or to == "nest3" or to == "nest4" then
-			local I = Land.BY[({ nest = "I06", nest2 = "I17", nest3 = "I24", nest4 = "I35" } :: any)[to]]
+		elseif type(to) == "string" and string.sub(to, 1, 4) == "nest" then
+			local I = Land.BY[({ nest = "I06", nest2 = "I17", nest3 = "I24", nest4 = "I35", nest5 = "I43", nest6 = "I53" } :: any)[to] or "I06"]
 			local x, z = Land.spot(I.id, 1, 24)
 			local d = math.max(1, math.sqrt(x * x + z * z))
 			X.put(p, I.id, x - x / d * 44, z - z / d * 44, place(I.id, x, z, 0))

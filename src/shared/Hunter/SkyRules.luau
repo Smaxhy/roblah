@@ -37,6 +37,12 @@ Rules.FOLK = {
 	{ name = "Miri", isle = "I31", at = { 152, 12 }, look = { 110, 0 }, seed = "sky:miri", female = true, say = {
 		"It's always evening here. You get used to it.", "Don't sleep under the fruit. Some of it isn't fruit.", "Every bell here has a job. Mostly scaring birds.",
 	} },
+	{ name = "Nel", isle = "I41", at = { 100, -14 }, look = { 60, 0 }, seed = "sky:nel", female = true, say = {
+		"Look at the ice on the firs. It points away from the wind.", "The wind takes a breath first. Then you have a second.", "I came up here for one winter. That was nine years ago.",
+	} },
+	{ name = "Rusk", isle = "I51", at = { 26, -98 }, look = { 14, -60 }, seed = "sky:rusk", say = {
+		"Every order has two marks. One mark is a mistake.", "It's always noon up here. Lunch is hard to plan.", "The big one never sleeps. It was told not to.",
+	} },
 }
 
 -- ── the story, one after another ──────────────────────────────────────────────
@@ -122,6 +128,49 @@ Rules.QUESTS = {
 		done = "Not one jar broken! But soot, on a flower? That blew down from above the snow. Somebody should go and look.",
 		pay = 1.8, xp = 0.8, item = "wr_windrack",
 	},
+	{
+		id = "Q08", rank = 5, name = "Letters in the snow", giver = "Miri",
+		ask = "Take this flower up to Nel in the snow. Go over Split Needle. The wind blows hard there. When it howls, stand behind a fir!",
+		steps = {
+			-- (from: where the wind puts you before the first mark; at: the lee of four firs; wind: where it blows to)
+			{ go = "gust", isle = "I48", from = { -30, 50 }, at = { { -60, 13 }, { -28, -63 }, { 63, -17 }, { 33, 57 } }, wind = { 0.6, 0.8 }, r = 8, calm = 5.5, told = 1.7, blow = 2.6, what = "flower", name = "A marked fir", line = "When it howls, stand behind a fir", got = "All the ice points the same way: down, to one spot.", late = "The wind took you back. Stand right behind a fir!" },
+			{ go = "talk", who = "Nel", what = "flower", name = "Nel", line = "Bring the black flower to Nel" },
+		},
+		done = "Soot from below, and all the ice bent to one place. The air runs into a hole that should be shut. Let me think.",
+		pay = 1.8, xp = 0.8,
+	},
+	{
+		id = "Q09", rank = 5, name = "Still air", giver = "Nel",
+		ask = "The wind pin sits under the wing of Snowquill, up on Quill Pass. When it comes flying at you, stand behind a fir. Its needle gets stuck!",
+		steps = {
+			{ go = "guard", kind = "snowquill", isle = "I50", at = { { 96, 22 } }, what = false, name = "Snowquill", line = "Beat Snowquill on Quill Pass", got = "The wind pin comes loose. It is light as a feather." },
+			{ go = "talk", who = "Nel", what = "windpin", name = "Nel", line = "Bring the wind pin to Nel" },
+		},
+		done = "One pin says: the sea is gone. One says: the air goes up. So why does the pump still run? Ask Rusk, at the very top.",
+		pay = 2.4, xp = 1, item = "crosswind",
+	},
+	{
+		id = "Q10", rank = 6, name = "The missing order", giver = "Rusk",
+		ask = "Somebody told the pump to run. I have three old slips, and one is the real order. Look at the stamp by the wharf. The real slip has both its marks.",
+		steps = {
+			-- (stamp: where it stands; at: the three slips)
+			{ go = "pick", isle = "I51", stamp = { 14, 158 }, at = { { 6, -128 }, { 30, -142 }, { 54, -128 } }, what = false, name = "The slips", line = "Open the slip with both marks", got = "KEEP EVERY ROOF DRY, it says. Nobody ever wrote: stop.", late = "Only one mark was right. Look at the stamp again." },
+			{ go = "talk", who = "Rusk", what = "order", name = "Rusk", line = "Show Rusk the order" },
+		},
+		done = "Keep every roof dry. And nobody ever told it that the sea is gone. It has worked all this time, for nothing.",
+		pay = 2, xp = 0.9, item = "wr_highsail",
+	},
+	{
+		id = "Q11", rank = 6, name = "Give the air a road", giver = "Rusk",
+		ask = "If we stop it, all that air has to go somewhere. Get my spare latch from Upper Draft. Then turn the four pads on the High Vent so they blow outward.",
+		steps = {
+			{ go = "fetch", isle = "I56", at = { -92, 60 }, what = "latch", name = "The spare latch", line = "Get the latch on Upper Draft", got = "Heavy. And still oiled, after all this time." },
+			{ go = "mirrors", look = "pad", out = true, isle = "I60", up = 0.8, at = { { 0, -135 }, { 135, 0 }, { 0, 135 }, { -135, 0 } }, start = { 5, 2, 6, 3 }, what = "latch", each = "Air pad ", thing = "Air pad", all = "Now the air has a way out.", name = "Air pads", line = "Turn all four pads outward", got = "The wind runs out past the houses, not through them." },
+			{ go = "talk", who = "Rusk", what = "latch", name = "Rusk", line = "Tell Rusk the pads are right" },
+		},
+		done = "Good. Two pins, one latch, and a road for the air. Now somebody has to walk up to the big one and tell it.",
+		pay = 2.2, xp = 1, item = "dayaxis",
+	},
 }
 
 -- ── the guardians: server/HunterLive/SkyGuard ─────────────────────────────────
@@ -131,9 +180,19 @@ Rules.GUARDS = {
 		near = 96, stands = 54, from = { -24, -92 }, -- (this near the middle it gets up, so far on the other side; the menu sets you down there)
 		well = 22, notches = 3, dent = 0.14, open = 5, -- (the well in the middle; each time it runs into it: that share of its Health, seconds it lies open)
 		film = "gauge", filmTime = 11.6, scene = 4.6, calm = 240, soon = 15, alone = 12,
-		how = "When it rushes, stand behind the well", empty = "The gauge reads EMPTY. Breakwater lies down.",
+		how = "When it rushes, stand behind the well", rises = "Something moves between the columns", stuck = "Into the well! It lies open: strike!", unit = "Notches", empty = "The gauge reads EMPTY. Breakwater lies down.",
 		down = "BREAKWATER LIES DOWN", after = "It has seen it for itself: the sea is gone", log = "Breakwater read its own gauge, and lay down.",
 		first = { money = 3.6, xp = 0.9, shards = 10 }, again = { money = 0.9, xp = 0.25, shards = 2 },
+	},
+	snowquill = {
+		isle = "I50", kind = "snowquill", rank = 5, name = "Snowquill", title = "Keeper of the Draft", scale = 1,
+		near = 92, stands = 40, from = { 104, 26 },
+		-- (firs round the middle: it flies into one that stands between you and it, and each holds its needle once)
+		posts = { { 0, -72 }, { 64, -40 }, { 40, 68 }, { -48, 60 }, { -70, -26 } }, notches = 3, dent = 0.14, open = 5.5,
+		film = "windgauge", filmTime = 12.2, scene = 4.6, calm = 240, soon = 15, alone = 12,
+		rises = "The snow stands up", stuck = "The needle is stuck! Strike!", unit = "Needles", how = "When it flies at you, stand behind a fir", empty = "The wind pin falls out. Snowquill folds its wings.",
+		down = "SNOWQUILL FOLDS ITS WINGS", after = "The air is still, and it lets it be", log = "Snowquill gave the wind pin back.",
+		first = { money = 4.2, xp = 1, shards = 14 }, again = { money = 1, xp = 0.25, shards = 3 },
 	},
 }
 
@@ -142,11 +201,11 @@ Rules.JOBS = {
 	{ id = "post", name = "Sky post", line = "Bring a letter to another island", verb = "Take a letter", pay = 0.7, xp = 0.16 },
 	{ id = "hunt", name = "Too many of them", line = "End five of what lives on these islands", verb = "Take the hunt", need = 5, pay = 0.95, xp = 0.2 },
 }
-Rules.BOARD = { I01 = { -30, -58, 0.35 }, I11 = { 60, 24, 2.3 }, I21 = { -34, -106, 0.3 }, I31 = { 84, -88, 0.6 } } -- (x, z, turn)
+Rules.BOARD = { I01 = { -30, -58, 0.35 }, I11 = { 60, 24, 2.3 }, I21 = { -34, -106, 0.3 }, I31 = { 84, -88, 0.6 }, I41 = { 106, -58, 1.2 }, I51 = { 62, -94, 2.6 } } -- (x, z, turn)
 
 -- ── what lives there: a few on every island but the hubs. They come back a while after the last one fell ──
 Rules.NEST = {
-	kinds = { low = { "burrowbud", "burrowbud", "millseed" }, cinder = { "coalskip", "kilnclaw", "coalskip" }, reef = { "coilfin", "prismray", "coilfin" }, fruit = { "sicklestem", "nightpome", "sicklestem" } },
+	kinds = { low = { "burrowbud", "burrowbud", "millseed" }, cinder = { "coalskip", "kilnclaw", "coalskip" }, reef = { "coilfin", "prismray", "coilfin" }, fruit = { "sicklestem", "nightpome", "sicklestem" }, frost = { "chimeveil", "sleetback", "chimeveil" }, sun = { "oathcoil", "sunvice", "oathcoil" } },
 	n = { sod80 = 2, basin240 = 3, lagoon480 = 5, mesa900 = 6 },
 	near = 230, far = 520, -- (studs from the rim: they stand up, and are put away)
 	again = 50, pay = 0.16, xp = 0.05,

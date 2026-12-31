@@ -6,6 +6,8 @@
 	like any boss, and there is a second way to end it: it rushes, and in the middle of its island lies the dry well. Stand so
 	that the well is between you and it, and it runs into the rim: it lies open for a while and its gauge drops a notch.
 	Three notches and it has seen for itself that the sea is gone.
+	Snowquill, on Quill Pass: a skater of ice with four wings. Firs stand round the middle; when it comes flying and one stands
+	between you and it, its needle sticks in the wood. Each fir holds once.
 
 		Guard.install(X) -> G
 		G.wake(id, player?) -> error?      it comes now (the mod menu, tests)
@@ -53,10 +55,48 @@ function Guard.install(X: any): any
 			return V(at.X, mid.Y, at.Z)
 		end
 
+		-- (or posts all round: the first that still holds and has somebody behind it)
+		local function posts(cast: any, from: Vector3, far: number): number?
+			local best, which = nil, nil
+			for i, q in D.posts do
+				if not Z.used[i] then
+					local dx, dz = mid.X + q[1] - from.X, mid.Z + q[2] - from.Z
+					local along, side = dx * cast.dir.X + dz * cast.dir.Z, math.abs(-dx * cast.dir.Z + dz * cast.dir.X)
+					if along > 0 and along < far and side < cast.a.wide / 2 + 3.5 and (not best or along < best) then
+						local behind = false
+						for _, p in there() do
+							local r = X.here[p].Position
+							local px, pz = r.X - from.X, r.Z - from.Z
+							behind = behind or (px * cast.dir.X + pz * cast.dir.Z > along and math.abs(-px * cast.dir.Z + pz * cast.dir.X) < cast.a.wide)
+						end
+						if behind then
+							best, which = along, i
+						end
+					end
+				end
+			end
+			if best and which then
+				Z.used[which] = true
+				local stop = math.max(4, best - 8)
+				task.delay(stop / 46 + 0.1, function()
+					Z.hit(which)
+				end)
+				return stop
+			end
+			local keep = far
+			while keep > 12 and Land.within(I, from.X + cast.dir.X * keep - mid.X, from.Z + cast.dir.Z * keep - mid.Z) < 12 do
+				keep -= 4
+			end
+			return keep
+		end
+
 		-- the rush, and what stands in its way: how far it gets
 		local function rush(cast: any, from: Vector3, far: number): number?
-			if not D.well or Z.state ~= "fight" then
+			if Z.state ~= "fight" then
 				return nil
+			end
+			if D.posts then
+				return posts(cast, from, far)
 			end
 			local d = V(mid.X - from.X, 0, mid.Z - from.Z)
 			local along = d.X * cast.dir.X + d.Z * cast.dir.Z
@@ -75,7 +115,18 @@ function Guard.install(X: any): any
 			end)
 			return stop
 		end
-		function Z.hit()
+		-- (which posts still hold, for those who see it)
+		local function tellPosts()
+			if D.posts then
+				local list = {}
+				for i, q in D.posts do
+					list[i] = { at = Kit.v3t(V(mid.X + q[1], mid.Y, mid.Z + q[2])), used = Z.used[i] == true }
+				end
+				F.tell({ posts = list })
+			end
+		end
+		Z.tellPosts = tellPosts
+		function Z.hit(_which: number?)
 			local m, root = body()
 			if not m or Z.state ~= "fight" then
 				return
@@ -97,8 +148,9 @@ function Guard.install(X: any): any
 			m.exposedUntil, m.exposeMult = now + D.open, math.max(m.exposeMult or 1, 1.5)
 			m.busyUntil = now + D.open
 			for _, p in there() do
-				X.toast(p, string.format("Into the well! It lies open: strike! (%d/%d)", Z.notch, D.notches))
+				X.toast(p, string.format("%s (%d/%d)", D.stuck, Z.notch, D.notches))
 			end
+			tellPosts()
 		end
 
 		function Z.wake(p: any?): string?
@@ -146,7 +198,7 @@ function Guard.install(X: any): any
 			end
 			F.set(m, at)
 			Kit.fit(L, m, { rank = D.rank, near = who })
-			Z.m, Z.by, Z.notch, Z.done, Z.fight = m, {}, 0, nil, (Z.fight or 0) + 1
+			Z.m, Z.by, Z.notch, Z.done, Z.fight, Z.used = m, {}, 0, nil, (Z.fight or 0) + 1, {}
 			-- (the first time in a life its own film, after that the short one)
 			local first = false
 			for _, q in who do
@@ -244,6 +296,7 @@ function Guard.install(X: any): any
 				if now >= Z.fightAt then
 					Z.state = "fight"
 					F.tell({ fight = id })
+					tellPosts()
 				end
 				return
 			end
@@ -280,10 +333,10 @@ function Guard.install(X: any): any
 		for _, Z in G.of do
 			if Z.state ~= "still" and X.isle[p] == Z.isle.id then
 				out.title, out.sub = Z.def.name, Z.def.title
-				out.objective = if Z.state == "come" then "Something moves between the columns" else Z.def.how
+				out.objective = if Z.state == "come" then Z.def.rises else Z.def.how
 				if Z.state == "fight" then
 					out.at = nil
-					out.progress = { have = Z.notch, need = Z.def.notches, label = "Notches" }
+					out.progress = { have = Z.notch, need = Z.def.notches, label = Z.def.unit }
 				end
 				return true
 			end

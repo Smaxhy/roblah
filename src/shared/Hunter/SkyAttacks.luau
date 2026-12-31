@@ -18,6 +18,7 @@ local C = {
 	pollen = { 255, 214, 92 }, leaf = { 126, 214, 104 }, root = { 150, 104, 66 }, straw = { 240, 206, 120 }, petal = { 250, 246, 226 }, teal = { 44, 150, 130 },
 	glass = { 62, 204, 214 }, foam = { 226, 250, 250 }, deep = { 48, 84, 176 }, coral = { 240, 124, 126 }, pearl = { 252, 240, 214 },
 	plum = { 118, 52, 136 }, amber = { 244, 156, 62 }, rose = { 222, 68, 132 }, dusk = { 76, 48, 112 },
+	snow = { 240, 248, 255 }, ice = { 128, 206, 246 }, navy = { 40, 84, 156 }, sun = { 255, 206, 96 }, ruby = { 220, 58, 76 }, noon = { 255, 246, 216 }, violet = { 92, 62, 128 },
 	hot = { 255, 176, 72 }, coal = { 226, 84, 48 }, char = { 96, 62, 74 }, ash = { 214, 190, 176 },
 }
 Attacks.COLORS = C
@@ -69,7 +70,7 @@ A("coilfin", "loop", "Brine Loop", "ring", { inner = 6, r = 14 }, 1.35, C.glass,
 A("coilfin", "pipette", "Pipette", "line", { len = 32, wide = 3 }, 1.15, C.foam, C.glass, { follow = 0.55, mult = 1.35, cd = 6, look = "pipette" })
 A("coilfin", "pearls", "Pearl Rain", "circle", { r = 8 }, 1.8, C.pearl, C.coral, { range = 30, hits = 3, gap = 0.28, mult = 0.6, cd = 10, look = "pearls" })
 A("coilfin", "spines", "Spine Cast", "cone", { len = 14, angle = 100 }, 1.3, C.coral, C.deep, { mult = 1.3, cd = 7, look = "spines" })
--- (the guardian of the reef: stood up by the reef itself, server/HunterLive/SkyBreakwater)
+-- (the guardian of the reef: stood up by the reef itself, server/HunterLive/SkyGuard)
 A("breakwater", "sluice", "Sluice Run", "line", { len = 48, wide = 12 }, 2.0, C.deep, C.foam, { go = "run", mult = 1.6, cd = 12, look = "sluice" })
 A("breakwater", "stopper", "Well Stopper", "circle", { r = 13 }, 1.9, C.foam, C.glass, { at = "self", mult = 1.4, cd = 11, look = "stopper" })
 A("breakwater", "breakers", "Breakers", "cone", { len = 28, angle = 110 }, 1.6, C.glass, C.foam, { mult = 1.4, cd = 8, look = "breakers" })
@@ -86,6 +87,33 @@ A("sicklestem", "sweep", "Harvest Sweep", "cone", { len = 17, angle = 126 }, 1.2
 A("sicklestem", "split", "Stem Split", "line", { len = 26, wide = 4 }, 0.95, C.rose, C.dusk, { mult = 1.4, cd = 6, look = "split" })
 A("sicklestem", "spores", "Cap Spores", "circle", { r = 7 }, 1.45, C.amber, C.plum, { range = 28, mult = 0.9, cd = 10, pool = { 3, 0.7, 0.25 }, look = "spores" })
 A("sicklestem", "sheaf", "Cut Sheaf", "line", { len = 25, wide = 21 }, 1.65, C.plum, C.rose, { mult = 1.4, cd = 12, look = "sheaf" })
+
+-- ── A: Rimewake ──
+A("sleetback", "plow", "Plow Run", "line", { len = 40, wide = 8 }, 1.6, C.ice, C.snow, { go = "run", mult = 1.6, cd = 9, look = "plow" })
+A("sleetback", "hook", "Hook Turn", "cone", { len = 19, angle = 120 }, 1.3, C.snow, C.ice, { mult = 1.4, cd = 6, look = "hook" })
+A("sleetback", "mantle", "Frozen Mantle", "ring", { inner = 9, r = 20 }, 1.8, C.ice, C.navy, { mult = 1.4, cd = 11, status = "chill", look = "mantle" })
+A("sleetback", "bank", "Hard Landing", "line", { len = 32, wide = 24 }, 1.75, C.snow, C.ice, { mult = 1.4, cd = 12, look = "bank" })
+A("chimeveil", "chord", "Falling Chord", "circle", { r = 10 }, 1.7, C.ice, C.snow, { range = 36, hits = 2, gap = 0.3, mult = 0.8, cd = 9, look = "chord" })
+A("chimeveil", "skirt", "Ice Skirt", "ring", { inner = 8, r = 22 }, 1.65, C.snow, C.ice, { mult = 1.4, cd = 11, status = "chill", look = "skirt" })
+A("chimeveil", "string", "Blue String", "line", { len = 42, wide = 5 }, 1.2, C.ice, C.navy, { follow = 0.55, mult = 1.4, cd = 6, look = "string" })
+A("chimeveil", "tassels", "Loose Tassels", "cone", { len = 24, angle = 88 }, 1.4, C.snow, C.navy, { mult = 1.4, cd = 7, look = "tassels" })
+-- (the guardian of the snow: whoever stands behind a fir is out of its needle's way, server/HunterLive/SkyGuard)
+A("snowquill", "stitch", "Straight Stitch", "line", { len = 60, wide = 6 }, 1.4, C.snow, C.ice, { follow = 0.5, mult = 1.6, cd = 6, look = "stitch" })
+A("snowquill", "shear", "Sail Shear", "cone", { len = 35, angle = 100 }, 1.8, C.ice, C.navy, { mult = 1.5, cd = 9, look = "shear" })
+A("snowquill", "hem", "Hem of Snow", "ring", { inner = 14, r = 35 }, 2.0, C.snow, C.ice, { mult = 1.4, cd = 13, status = "chill", look = "hem" })
+A("snowquill", "pinfall", "Pin Fall", "circle", { r = 12 }, 1.6, C.sun, C.snow, { range = 60, follow = 0.45, mult = 1.5, cd = 9, look = "pinfall" })
+A("snowquill", "front", "Folded Front", "line", { len = 48, wide = 39 }, 1.95, C.snow, C.navy, { mult = 1.4, cd = 15, look = "front" })
+A("snowquill", "back", "Return Stitch", "line", { len = 46, wide = 10 }, 1.6, C.navy, C.snow, { go = "run", mult = 1.6, cd = 10, look = "back" })
+
+-- ── S: the Noon Works ──
+A("oathcoil", "oath", "Divided Oath", "cone", { len = 25, angle = 78 }, 1.2, C.ruby, C.violet, { mult = 1.5, cd = 6, look = "oath" })
+A("oathcoil", "lock", "Coil Lock", "ring", { inner = 9, r = 26 }, 1.7, C.sun, C.violet, { mult = 1.5, cd = 11, look = "lock" })
+A("oathcoil", "fang", "White Fang", "line", { len = 46, wide = 6 }, 1.3, C.noon, C.ruby, { go = "run", follow = 0.5, mult = 1.6, cd = 7, look = "fang" })
+A("oathcoil", "wake", "Royal Wake", "line", { len = 34, wide = 27 }, 1.8, C.sun, C.noon, { mult = 1.5, cd = 13, look = "wake" })
+A("sunvice", "weight", "Counterweight", "circle", { r = 11 }, 1.6, C.ruby, C.sun, { range = 34, follow = 0.45, mult = 1.6, cd = 8, look = "weight" })
+A("sunvice", "beam", "Balance Beam", "line", { len = 44, wide = 9 }, 1.3, C.noon, C.sun, { follow = 0.55, mult = 1.5, cd = 7, look = "beam" })
+A("sunvice", "dial", "Dial Fall", "ring", { inner = 11, r = 29 }, 1.9, C.sun, C.ruby, { mult = 1.5, cd = 12, look = "dial" })
+A("sunvice", "swing", "Pendulum", "line", { len = 38, wide = 31 }, 1.75, C.violet, C.sun, { mult = 1.5, cd = 13, look = "swing" })
 
 function Attacks.of(kind: string): { string }
 	return BY[kind] or {}

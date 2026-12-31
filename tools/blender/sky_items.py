@@ -30,11 +30,14 @@ C.ARMS = {
     "reeflance": dict(family="spear", hold="pole", turn=C.EDGE_LEFT, k=0.86, up=0.9, piece={"accent": "wing"}),
     "portguard": dict(family="shield", hold="shieldblade", k=0.6, piece={"accent": "steel"}),
     "mendbloom": dict(family="scepter", hold="rod", turn=np.eye(3), k=0.84, up=0.16, piece={"accent": "wing"}, eye=(0, 1.86, -0.6)),
+    "crosswind": dict(family="recurve", hold="bow", turn=C.EDGE_LEFT, k=0.8, piece={"cloth": "wing"}, info=dict(view="bow")),
+    "dayaxis": dict(family="staff", hold="pole", turn=np.eye(3), k=0.8, up=0.7, piece={"accent": "steel"}, eye=(0, 3.79, -0.3)),
 }
 C.WORN = {
     "x_leafsplit": dict(src="rootcloak", limb="torso", k=0.78, at=(0, 0.7, 0.48), slots={"cloth": "main", "accent": "leaf", "ink": "dark", "brass": "gold", "bone": "white"}),
     "x_raindebt": dict(src="raindebt", limb="torso", k=0.72, at=(0, 0.92, 0.04), slots={"accent": "main", "cloth": "ring", "brass": "band", "bone": "white", "glow": "glow"}),
     "x_windrack": dict(src="windrack", limb="torso", k=0.56, at=(0, 0.12, 0.6), slots={"brass": "main", "accent": "red", "bone": "white", "cloth": "dusk", "ink": "dark", "glow": "glow"}),
+    "x_highsail": dict(src="cloudhelm", limb="head", k=0.74, at=(0, 0.34, 0.02), slots={"accent": "main", "cloth": "deep", "brass": "gold", "bone": "white"}),
 }
 FOLDER = {**{i: "weapons" for i in C.ARMS}, **{o["src"]: "wearables" for o in C.WORN.values()}}
 

@@ -217,6 +217,11 @@ function Actions.build(cat: any, env: any): any
 			{ "Reef monsters", { to = "nest3" }, "The Shattered Sky: Glasswater Reach, where they live" }, { "Grove monsters", { to = "nest4" }, "The Shattered Sky: Vesper Groves, where they live" },
 			{ "Quest 4", { to = "q4" }, "The Shattered Sky: An upside-down map" }, { "Quest 5", { to = "q5" }, "The Shattered Sky: The pearl courier" }, { "Quest 6", { to = "q6" }, "The Shattered Sky: The empty sea" }, { "Quest 7", { to = "q7" }, "The Shattered Sky: Under the hanging rows" },
 		} })
+		add({ id = "newShatteredHigh", g = "new", n = "The Shattered Sky, high up", s = "The two highest regions: snow and wind (rank A), and the old pump at the very top (rank S).", w = "shattered sky islands high rimewake snow ice noon works snowquill guardian boss nel rusk wind fir slips stamp air pads sleetback chimeveil oathcoil sunvice quest new", me = true, p = { op = "shattered", to = "frost" }, shut = true, city = true, chips = {
+			{ "Rimewake", { to = "frost" }, "The Shattered Sky: Frost Landing" }, { "The Noon Works", { to = "sun" }, "The Shattered Sky: Index Wharf" }, { "Snowquill", { to = "snowquill" }, "The Shattered Sky: the second guardian gets up" },
+			{ "Snow monsters", { to = "nest5" }, "The Shattered Sky: Rimewake, where they live" }, { "Noon monsters", { to = "nest6" }, "The Shattered Sky: the Noon Works, where they live" },
+			{ "Quest 8", { to = "q8" }, "The Shattered Sky: Letters in the snow" }, { "Quest 9", { to = "q9" }, "The Shattered Sky: Still air" }, { "Quest 10", { to = "q10" }, "The Shattered Sky: The missing order" }, { "Quest 11", { to = "q11" }, "The Shattered Sky: Give the air a road" },
+		} })
 	end
 
 	-- ── Me ──
