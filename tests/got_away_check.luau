@@ -324,7 +324,8 @@ do
 		for i = 1, at :: number do
 			inst.rooms[i].state = "cleared"
 		end
-		inst.at = at
+		-- (as in the game: a hall that is won is behind you at once, and the next one waits)
+		inst.at = (at :: number) + 1
 		G.holds(inst, room, env.now())
 		check(inst.gaSign ~= nil and life.ga.sign == true and life.ga.next == 9, "they are there, and the next thing is three Gates off", life.ga.next)
 		local ch = player.Character:FindFirstChild("HumanoidRootPart")
@@ -340,6 +341,7 @@ do
 				n = s.n
 				if s.seen and not seen then
 					seen, body = true, s.seen
+					check(body.model:GetAttribute("OnlySeen") == true, "and nobody aims at it")
 					check(body.guard(body, 1e6) == 0 and table.find(room.monsters, body) == nil, "it can't be hurt there, and the hall stays won")
 				end
 				if help and n == 1 then
@@ -349,6 +351,8 @@ do
 			end
 			return n, seen, body
 		end
+		-- (its look in the door can be switched off: GotAway.WATCH)
+		G.WATCH = true
 		local n, seen, body = read(false, 60)
 		check(inst.gaSign == nil and n == 3 and seen, "walked up to, it says three things, is seen in the door once, and no more", n)
 		check(body and body.model.Parent == nil and life.ga.aid == nil, "then it is gone, and nobody told you anything")
@@ -358,6 +362,11 @@ do
 		check(inst.gaSign == nil and n == 3 and seen and body.model.Parent == nil and life.ga.aid == true, "helped up, they say how it fights", n)
 		GA.clean(life)
 		check(life.ga.aid == true, "and that is kept")
+		inst.gaDone, life.ga.sign, life.ga.aid = nil, nil, nil
+		G.WATCH = false
+		G.sign(inst, room, player, life)
+		n, seen, body = read(true, 60)
+		check(inst.gaSign == nil and n == 3 and not seen and life.ga.aid == true, "without its look in the door they say it all the same, and nothing is left waiting", n)
 	end
 	D.leave(player)
 	local out = R.play("d", { id = "shears", hand = 0.65, gates = 6 })

@@ -654,7 +654,7 @@ def tree_trunk():
     return [("self", xup(merge((v, f), roots, branches)))]
 
 
-@role("shipping_container", (8, 8.5, 20), smooth=30)
+@role("shipping_container", (8, 8.5, 20), covers=True, smooth=30)
 def shipping_container():
     w, h, d = 8, 8.5, 20
     core = box(w - 0.4, h - 0.4, d - 0.2)
