@@ -2849,7 +2849,7 @@ times: it breaks in after a boss (E), leaves its marks and strikes (D), takes so
 - **Its signs** (`GotAwaySigns`, `G.sign`, `readSign`): what it left is read as you stand by it, whoever it left has a line. HELP UP (a prompt)
   puts them on their feet. Then `watch`: it stands in the door you came in by, a film over your shoulder (`ga_watch`, 3.9 s), hurt by nothing, and
   goes. Helped, they say how it comes (`see.tip`, for its first move at D, `row.d[1]`): `life.ga.aid`. When it strikes you hear it again, and that first
-  move is a fifth slower. Used once.
+  move is a fifth slower. Used once. While somebody stands there and reads, an arena's next round waits (`quiet`).
 - **Its card, its chase and its den** (`GotAwayCards`, `Events/GotAway_Cards`, `server/HunterLive/GotAwayChase.luau`): story Gates
   `ga_run_`, `ga_team_`, `ga_trade_`, `ga_den_<id>`. Alone and too late, or beaten: that person is lost for good. With help: only if you are
   too late. The trade: they walk free, and it is a little stronger in its den. Nobody is lost at E or D. Leave or fall in its den: come back.
@@ -2860,6 +2860,9 @@ times: it breaks in after a boss (E), leaves its marks and strikes (D), takes so
 - **Measured on Medium**, a typical Hunter of that rank who gets out of a mark one time in three / two in three, in Health bars and
   without a potion (all six classes): E at level 6 0.40 to 1.05 / 0.20 to 0.69 in its 40 seconds; D 0.24 to 0.57 / 0.09 to 0.34 in 20 to 34
   seconds; C 0.80 to 1.44 / 0.47 to 1.20 in 48 to 103 seconds; its den (Fighter) 1.3 to 1.55 bars in about 170 seconds.
+- **The chase opens with a film** (`ga_ahead`: it, far ahead, with whoever it carries; `Chase.CARRY` says how). The chase's clock waits for it.
+  In a film: `C.leaves = true` when it is gone for good at the end (else its body stands there again for a moment), `C.faceAt = { down, wide }`
+  when a head sits lower or wider than most. A hall that is won is behind you at once: ask `still(inst, room)`, not `inst.at`.
 - **On the screen**: films in `client/GotAwayScenes.luau`; `client/GotAwayFight.luau` locks on to it on a phone and sees through what stands
   between; the power cards wait (`PowerPick`, `away`). `boss.ask` is the line under its bar.
   To see through a piece of the place use `GotAwayFight.veil(part, amount)` and `unveil(part)`: a block under a shaped skin stays hidden, its laid

@@ -410,11 +410,20 @@ local function play(name: string, o: any)
 		end
 		check(diff(before, after) == nil, round .. ": the world, the screen, the light, the camera and the music are as before", diff(before, after))
 		env.forgetButtons()
-		table.insert(held, memory())
+		-- (twice, the lower: on a busy computer the sweep isn't through at the first, 151 and then 165 MB for what was
+		-- 112. What is really kept is there both times)
+		table.insert(held, math.min(memory(), memory()))
 		print(string.format("        memory %.1f MB, waiting %d, easing %d", held[#held], #env.delayed, #env.tweens))
 	end
 	-- (the first two fill the game's own stores of shapes and pictures; from there on it has to stay level:
 	-- eight in a row once held 90.0, 88.5, 88.5, 88.3, 88.3, 87.9 MB from the third on)
+	for _ = 1, 3 do
+		if held[6] - held[3] < 1.5 then
+			break
+		end
+		held[6] = math.min(held[6], memory())
+		print(string.format("        looked at again: %.1f MB", held[6]))
+	end
 	check(held[6] - held[3] < 1.5, string.format("the memory after six (%.1f MB) is what it was after three (%.1f MB)", held[6], held[3]), held[6] - held[3])
 	check(#env.errors == 0, "nothing broke on the way", env.errors[1])
 	local bad = {}

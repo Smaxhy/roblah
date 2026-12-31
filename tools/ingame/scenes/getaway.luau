@@ -22,6 +22,9 @@ end
 local function bot(o: any): (any, number, number) -> ()
 	return function(K: any, t: number, _dt: number)
 		K.now = t
+		if process.env.DBG and t > 10.5 then
+			print(string.format("   .. %.3f %d MB", t, gcinfo() // 1024)) -- (where the memory goes)
+		end
 		local r, D = K.body(), K.HL.dungeons
 		local inst = r and D.of(K.me)
 		if t < 0 or not r or not inst or not inst.rooms then
@@ -55,7 +58,7 @@ local function bot(o: any): (any, number, number) -> ()
 		end
 		local foe = nil
 		for _, f in if not room.holdUntil or os.clock() > room.holdUntil then K.foes() else {} do
-			if not foe and f.far < 120 and (not ga or f.m == ga.m) then
+			if not foe and f.far < 120 and not f.m.model:GetAttribute("OnlySeen") and (not ga or f.m == ga.m) then
 				foe = f
 			end
 		end
@@ -74,6 +77,11 @@ local function bot(o: any): (any, number, number) -> ()
 				K.act.stop()
 			end
 			return
+		end
+		if o.weak and process.env.QUICK then
+			for _, f in K.foes() do
+				f.m.hum.Health = 0 -- (QUICK=1: straight to what the scene is about)
+			end
 		end
 		if o.weak and foe.m.hum and foe.m.hum.Health > 2 then
 			foe.m.hum.Health = 2 -- (its fights are looked at elsewhere)

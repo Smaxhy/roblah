@@ -20,6 +20,9 @@ local Signs = require(script.Parent:WaitForChild("GotAwaySigns")) :: any
 
 local GotAway = {}
 
+-- the look in the door after its sign at D (ga_watch). false: whoever it left alive still says how it comes, and the hall goes on
+GotAway.WATCH = true
+
 GotAway.TUNE = {
 	-- hp, dmg: its Health and its plainest blow on Medium, for one Hunter (tools/got_away_table measures them). floor: it
 	-- goes when this much is left. rest: seconds between two moves. secs: the clock. least: it stays this long at the least
@@ -54,7 +57,7 @@ end
 function GotAway.install(H: any): any
 	local D, L, S, HW, Npcs, Monsters, Scaling = H.D, H.L, H.S, H.HW, H.Npcs, H.Monsters, H.Scaling
 	local T = GotAway.TUNE
-	local G: any = { TUNE = T, GA = GA, insideTele = H.insideTele }
+	local G: any = { TUNE = T, GA = GA, insideTele = H.insideTele, WATCH = GotAway.WATCH }
 	local Talk = require(script.Parent:WaitForChild("NpcTalk")) :: any
 
 	local function gatesOf(life: any): number
@@ -772,6 +775,7 @@ function GotAway.install(H: any): any
 			return 0, true
 		end
 		m.inertUntil = math.huge
+		m.model:SetAttribute("OnlySeen", true) -- (nobody locks on to it: whoever skipped the film fought the empty air)
 		local r = m.model.PrimaryPart
 		pcall(function()
 			local at = r.Position
@@ -805,9 +809,17 @@ function GotAway.install(H: any): any
 			end
 		end)
 	end
+	-- (a hall that is won counts as behind you at once: you are in it as long as the next one hasn't begun)
+	local function still(inst: any, room: any): boolean
+		local now, before = inst.rooms[inst.at], inst.rooms[inst.at - 1]
+		return now == room or before == room and now ~= nil and now.state == "wait"
+	end
 	-- AND IT IS STILL THERE: in the door you came in by, in the dark, looking at you. A look, and it goes. It hits
 	-- nobody and nothing hits it
 	local function watch(inst: any, s: any): boolean
+		if not G.WATCH then
+			return false
+		end
 		local room, lay = s.room, s.room.layout
 		local near: { any } = {}
 		local you: Vector3? = nil
@@ -818,7 +830,7 @@ function GotAway.install(H: any): any
 				you = you or r.Position
 			end
 		end
-		if not you or inst.done or inst.ga or inst.boss or inst.rooms[inst.at] ~= room then
+		if not you or inst.done or inst.ga or inst.boss or not still(inst, room) then
 			return false
 		end
 		-- (over your shoulder as you look at the stone: the door you came in by, or a good way toward it)
@@ -870,8 +882,28 @@ function GotAway.install(H: any): any
 		end })
 		return true
 	end
+	-- (an arena's next round comes up on the same floor: not while somebody stands there and reads, and not before they
+	-- have had the time to walk over)
+	local function quiet(inst: any, s: any, now: number)
+		local nx = inst.rooms[inst.at]
+		if not nx or nx == s.room or nx.state ~= "wait" then
+			return
+		end
+		s.from = s.from or now
+		local hold_ = s.n == 0 and now - s.from < 9 and D.insideRoom(nx.layout, s.at + Vector3.new(0, 3, 0))
+		if not hold_ and (s.n < 3 or s.watchAt or s.seen or s.tipAt) then
+			for _, p in H.standing(inst) do
+				local r = rootOf(p)
+				hold_ = hold_ or r ~= nil and flat(r.Position - s.at).Magnitude < 20
+			end
+		end
+		if hold_ then
+			nx.readyAt = math.max(nx.readyAt or 0, now + 1.2)
+		end
+	end
 	local function readSign(inst: any, now: number)
 		local s = inst.gaSign
+		quiet(inst, s, now)
 		if s.n >= 3 then
 			if s.watchAt and now >= s.watchAt then
 				s.watchAt = nil
@@ -1066,7 +1098,7 @@ function GotAway.install(H: any): any
 	function G.line(inst: any): (string?, number?)
 		local ga = inst.ga
 		local s = inst.gaSign
-		if s and not ga and s.n < 3 and inst.rooms[inst.at] == s.room then
+		if s and not ga and s.n < 3 and still(inst, s.room) then
 			return "Look at what it left in this hall", nil
 		elseif not ga then
 			return G.chaseLine(inst), nil

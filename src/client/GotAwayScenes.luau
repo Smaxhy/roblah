@@ -415,6 +415,7 @@ return function(S: any, help: any)
 	-- you, looking at what it left. Then what is behind you
 	S.ga_watch = function(C)
 		local w = wayOf(C)
+		C.leaves = true
 		local H, you = C.H, C.S.me
 		local hold = (tonumber(C.d.hold) or 3.9) - 0.2
 		local back, lit, shape = 0.5, 0.55, 1.15
@@ -507,6 +508,7 @@ return function(S: any, help: any)
 	-- down the hall, then close to it: it looks back at you, and takes them through the door
 	S.ga_ahead = function(C)
 		local w = wayOf(C)
+		C.leaves = true
 		local H, you = C.H, C.S.me
 		local hold = (tonumber(C.d.hold) or 3.6) - 0.2
 		local first = C.d.turn ~= 2
@@ -587,6 +589,7 @@ return function(S: any, help: any)
 	end
 	S.ga_take = function(C)
 		local w = wayOf(C)
+		C.leaves = true
 		-- (near: who it let go of. The last look is at them)
 		local near = if type(C.d.near) == "table" then V(C.d.near[1], C.d.near[2], C.d.near[3]) else nil
 		local tail = if near then 1.9 else 0
@@ -697,6 +700,7 @@ return function(S: any, help: any)
 	-- how it ends, the way you said (d.fin: ended, freed, third)
 	S.ga_end = function(C)
 		local w = wayOf(C)
+		C.leaves = true
 		local H, hold = C.H, (tonumber(C.d.hold) or 4.8) - 0.3
 		local fin = C.d.fin or "freed"
 		local low = { Torso = rx(-30), Body = rx(-6), Head = rx(-26), ArmR = rx(20), ArmL = rx(20), LegR = rx(-20), LegL = rx(-20) }
