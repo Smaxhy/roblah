@@ -9,12 +9,14 @@
 			t.S, t.sim, t.HW, t.W (HunterWork), t.who[i] = { name, call, p, session, life, rank }
 			t.wait(seconds), t.put(p, pos), t.walk(w), t.pushesTo(p, since), t.said(p, since, needle)
 			t.fxTo(p, key, since)   -- pushes with payload[key] ~= nil
+			t.grown(who, seed, age) -- a life of their own lived to that age, with people in it; t.answer(life) its cards
 		end)
 	Exit code 1 on any failure.
 ]]
 
 local process = require("@lune/process")
 local Harness = require("./harness")
+local Loader = require("./loader")
 
 local Rig = {}
 
@@ -125,6 +127,57 @@ function Rig.run(name: string, opts: any, body: (any) -> ())
 	function t.rootPos(p: any): any
 		local root = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
 		return root and root.CFrame.Position
+	end
+
+	-- a life lived card by card to an age, by the first answer to everything, with the people it met on the way:
+	-- what sim:newLife gives has nobody in it. met(id, title) hears of every card
+	function t.answer(life: any, met: ((string, string) -> ())?)
+		local sim = t.sim
+		for _ = 1, 40 do
+			if life.battle then
+				life.stats.vitality = sim:maxHealthOf(life)
+				Loader.finishBattle(sim, life)
+			end
+			if life.run then
+				Loader.finishRun(sim, life)
+			end
+			life.duel = nil
+			if not life.pending then
+				break
+			end
+			local id = life.pending
+			local pend = sim:view(life).pending
+			local n = nil
+			for _, c in (pend and pend.choices) or {} do
+				if c.enabled then
+					n = n or c.index
+				end
+			end
+			if met then
+				met(id, tostring(pend and pend.title or id))
+			end
+			if not n or not sim:choose(life, n) then
+				life.pending = nil
+			end
+		end
+	end
+	function t.grown(w: any, seed: number, age: number, opts: any?, met: any?): any
+		local sim = t.sim
+		local o = table.clone(opts or {})
+		o.seed, o.difficulty = seed, o.difficulty or "normal"
+		local life = sim:newLife(o)
+		life.first = w.name
+		w.session.profile.Data.life, w.life = life, life
+		t.answer(life, met)
+		for _ = 1, 60 do
+			if life.age >= age or not life.alive then
+				break
+			end
+			life.stats.vitality = sim:maxHealthOf(life)
+			Loader.ageUp(sim, life)
+			t.answer(life, met)
+		end
+		return life
 	end
 
 	local ended = false

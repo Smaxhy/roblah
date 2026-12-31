@@ -91,7 +91,7 @@ function LifePeople.install(L: any): any
 			return
 		end
 		one.asked = true
-		L.event:FireClient(p, { lifeTalk = { key = w.key, name = w.name, title = w.main and w.main.title, text = w.text, choices = w.choices, face = one.look and { look = one.look, age = w.who and w.who.age } or nil } })
+		L.event:FireClient(p, { lifeTalk = { key = w.key, name = w.name, title = w.title or w.main and w.main.title, text = w.text, choices = w.choices, face = one.look and { look = one.look, age = w.who and w.who.age } or nil } })
 	end
 	-- into the story's own Gate, from where they stand: the raid card first in line, and its GO IN
 	local function goIn(p: any, session: any, life: any, go: any): boolean
@@ -139,6 +139,16 @@ function LifePeople.install(L: any): any
 		if not ok then
 			warn("[LifePeople] " .. tostring(text))
 			return { ok = false, error = "Try again in a moment." }
+		end
+		if go and go.travel then
+			-- (they told you about a land, and you said now: the boat, from where you stand)
+			X.finish(p, one)
+			local res = L.roads and L.roads.go(p, go.travel) or { ok = false }
+			if not res.ok then
+				return { ok = false, error = tostring(res.error or "Try again in a moment.") .. " It's in NEXT GOAL." }
+			end
+			pcall(S.pushTo, p, { toast = res.toast })
+			return { ok = true, went = true }
 		end
 		if go then
 			if not goIn(p, session, life, go) then
@@ -309,6 +319,11 @@ function LifePeople.install(L: any): any
 			X.skip[p] = skip
 		end
 		local want = pack.lifeStreet.next(L.sim, life, skip.keys)
+		-- (nobody tells you about a land no boat goes to today)
+		while want and want.travel and not (L.roads and L.roads.open(want.travel)) do
+			skip.keys[want.key], skip.bench = true, skip.bench or os.clock() + 240
+			want = pack.lifeStreet.next(L.sim, life, skip.keys)
+		end
 		if not want or (n >= LifePeople.MOST and not want.place) then
 			return nil
 		end
@@ -474,7 +489,7 @@ function LifePeople.install(L: any): any
 				-- (somebody you walked past doesn't run after you: they've gone home for today)
 				if now > one.untilT and not one.done and X.skip[p] then
 					X.skip[p].keys[one.want.key] = true
-					if one.want.card then
+					if one.want.card or one.want.travel then
 						X.skip[p].bench = now + 240 -- (a story can wait: they're back in a while)
 					end
 				end
@@ -491,7 +506,7 @@ function LifePeople.install(L: any): any
 				-- (they've walked on: there may be a bench here)
 				skip.bench = nil
 				for key in skip.keys do
-					if string.sub(key, 1, 5) == "tale:" then
+					if string.sub(key, 1, 5) == "tale:" or string.sub(key, 1, 5) == "road:" then
 						skip.keys[key] = nil
 					end
 				end

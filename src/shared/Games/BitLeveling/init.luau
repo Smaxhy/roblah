@@ -87,6 +87,8 @@ require(script:WaitForChild("Matters")).install(pack)
 -- that start with somebody in the walked city (StreetTales.luau)
 require(script:WaitForChild("Tales")).install(pack)
 require(script:WaitForChild("StreetTales")).install(pack)
+-- (somebody of yours tells you about a land you have never seen, D-rank to B: RoadOut.luau, server/HunterLive/RoadOut)
+require(script:WaitForChild("RoadOut")).install(pack)
 -- (old cards that matter, played now and then instead of read: Played.luau)
 require(script:WaitForChild("Played")).install(pack)
 -- (the estate) the Hunter Association's standing and rules, mana crystals as crafting

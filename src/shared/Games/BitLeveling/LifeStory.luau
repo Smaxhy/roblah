@@ -1012,7 +1012,7 @@ function LS.install(pack: any): any
 
 	-- ── the director: what a year holds ──
 	local BIG = { "ws_isle_", "ws_crown_" }
-	local MUST = { "cv_", "ws_isle_", "ws_crown_", "cn_", "aw_", "rd_", "ls_", "lsk_", "lsr_", "ms_", "mk_", "ws_fam_", "fyl_", "fyb_", "ot_", "sp_", "station_", "llw_rev_", "lls_results", "llt_", "sg_mon_", "mr_rakan_", "mr_sillad_", "mr_querehsha_", "mr_legia_", "mr_tarnak_", "tl_", "ch_echo_" } -- (the last six but one: a crown and its reign, eighteen years of it. It waited behind the small stories and never ended. tl_: a story you play, dealt for these very years: Tales. ch_echo_: what you did as a child, back again: Childhood)
+	local MUST = { "ga_", "cv_", "ws_isle_", "ws_crown_", "cn_", "aw_", "rd_", "ls_", "lsk_", "lsr_", "ms_", "mk_", "ws_fam_", "fyl_", "fyb_", "ot_", "sp_", "station_", "llw_rev_", "lls_results", "llt_", "sg_mon_", "mr_rakan_", "mr_sillad_", "mr_querehsha_", "mr_legia_", "mr_tarnak_", "tl_", "ch_echo_" } -- (the last six but one: a crown and its reign, eighteen years of it. It waited behind the small stories and never ended. tl_: a story you play, dealt for these very years: Tales. ch_echo_: what you did as a child, back again: Childhood. ga_: the one that got away has somebody of yours: it waits for no small story, GotAwayCards)
 	-- (of those, the ones that lose nothing by waiting a year, when it's already a full one)
 	local PATIENT = { "ot_", "sp_", "lsr_", "lsk_", "ls_", "ms_", "tl_", "ch_echo_" }
 	-- (and the story that began over your cot: its second part is about Rank Day, so it's told that year)

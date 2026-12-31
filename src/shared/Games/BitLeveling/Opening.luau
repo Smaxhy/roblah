@@ -617,6 +617,13 @@ function Opening.install(pack: any): any
 					return goal("points", string.format("Spend %s", plural(extra.free, "skill point", "skill points")), "Enter City → Skill Tree. Each star makes you stronger.")
 				end
 			end
+			-- (a land somebody told them about: first in line right after, then every other Gate: RoadOut)
+			local road = pack.roads and pack.roads.goal(sim, life)
+			if road and (cleared - ((life.rd and tonumber(life.rd.at)) or 0) <= 1 or cleared % 2 == 0) then
+				local g = goal(road.id, road.text, road.why)
+				g.action, g.reward = road.action, road.reward
+				return g
+			end
 			-- the next rank, and what it still asks (Engine/HunterWorld.reassessNeed): while it's near
 			local up = Opening.rankUp(sim, life)
 			if up and up.rank <= 3 then

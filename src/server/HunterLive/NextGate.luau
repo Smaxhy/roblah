@@ -40,6 +40,7 @@ NextGate.TUNE = {
 	out = 17, -- studs from its middle: clear of the light that takes you in (7)
 	near = 14, far = 45, -- (ground to stand on: a sidewalk point no nearer and no further than this)
 	levels = 60, -- (the next gift is said up to here: Hunter/Milestones, the road to a B-rank's middle)
+	known = 2.5, -- (a kind of place they were in lately counts as so many ranks further off)
 	per = 240, -- studs further off is worth one rank nearer your own
 }
 local LETTERS = { "E", "D", "C", "B", "A", "S" }
@@ -93,10 +94,12 @@ function NextGate.install(X: any): any
 		local best, score = nil, math.huge
 		local session = S.sessions[player]
 		local done = session and session.gatesDone or {}
+		local kinds = S.Engine.HunterWorld.kindsOf(life)
 		for _, inc in X.incidents do
 			-- (never one they've already cleared, or already answered)
 			if inc ~= but and Next.fits(life, inc, rank) and not done[inc.key or ""] and not (inc.responded and inc.responded[player.UserId]) then
-				local s = flat(inc.pos, at) / T.per + (rank - (inc.readRank or 1))
+				-- (a place they haven't been to lately is worth a walk)
+				local s = flat(inc.pos, at) / T.per + (rank - (inc.readRank or 1)) + (if table.find(kinds, inc.dungeon or "") then T.known else 0)
 				if s < score then
 					best, score = inc, s
 				end
@@ -113,7 +116,7 @@ function NextGate.install(X: any): any
 		if not site then
 			return nil
 		end
-		return S.HunterLive.spawn({ site = site, rank = if but then math.min(rank, pacer.cfg.posted.top) else math.min(rank, Pacing.postedRank(pacer, rank)), kind = "gate", posted = true })
+		return S.HunterLive.spawn({ site = site, rank = if but then math.min(rank, pacer.cfg.posted.top) else math.min(rank, Pacing.postedRank(pacer, rank)), kind = "gate", posted = true, new = life })
 	end
 	-- what this Hunter could do with now (Hunter/WaysOn.NEED: those ways come more often)
 	local function needs(player: any, life: any, rank: number, inst: any): any
