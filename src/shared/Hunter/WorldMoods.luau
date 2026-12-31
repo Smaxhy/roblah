@@ -218,11 +218,11 @@ local ROOMS = {
 	home = { ambient = rgb(156, 142, 130), tint = rgb(255, 246, 232) },
 	hall = { ambient = rgb(148, 148, 156), tint = rgb(252, 250, 246) },
 }
--- under the six wings (client/ArchFx, your own sky alone): dusk in violet and orange, as light as before. The hour
--- stays: the sun doesn't move
+-- under the six wings (client/ArchFx, your own sky alone): the day draws back to a deep blue with gold low in the sky,
+-- so that the six are the brightest thing there is. The hour stays: the sun doesn't move
 WorldMoods.WINGS = {
-	outdoor = rgb(176, 138, 186), ambient = rgb(126, 104, 140),
-	air = { color = rgb(214, 132, 172), decay = rgb(255, 138, 84), glare = 0.32, haze = 1.5 }, grade = { tint = rgb(255, 236, 246), contrast = 0.1, saturation = 0.16 },
+	brightness = 1.15, outdoor = rgb(118, 132, 186), ambient = rgb(92, 102, 146),
+	air = { color = rgb(84, 104, 172), decay = rgb(255, 176, 104), glare = 0.3, haze = 1.5 }, grade = { tint = rgb(238, 241, 255), contrast = 0.14, saturation = 0.1 },
 }
 function WorldMoods.wings(m: any, k: number): any
 	if k <= 0.01 then

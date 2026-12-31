@@ -6,7 +6,9 @@
 		FormSuit.idFor(reign, class)       "form_edges", or nil when the pack has none
 		FormSuit.expect(ch)                it will be wanted soon (the slot is filling): its meshes are made ready
 		FormSuit.on(ch, id, o)             it closes round them. o = { rank, arrive = seconds it takes to come
-		                                   (nil: it is simply there), landed = (where, part) -> (), low }
+		                                   (nil: it is simply there), landed = (where, part) -> (), low,
+		                                   plain = without its own wings, tails and wheel (six others are out:
+		                                   client/ArchFx) }
 		FormSuit.open(ch)                  wings, tails and the wheel come out
 		FormSuit.off(ch, now)              it breaks off them and is gone (now: at once)
 		FormSuit.of(ch)                    the suit that is on
@@ -209,6 +211,23 @@ local function gone(s: Suit)
 	end
 end
 
+-- (plain: what hangs on those joints goes. Its meshes come later than its first shapes, so it's looked at again
+-- whenever the suit has changed)
+local function trim(s: any)
+	local all = s.model:GetDescendants()
+	if not s.plain or #all == s.count then
+		return
+	end
+	for _, p in all do
+		local w = p:IsA("BasePart") and p:FindFirstChildOfClass("Weld")
+		local host = w and w.Part0
+		if host and s.plain[host.Name] and host.Parent == s.model then
+			p:Destroy()
+		end
+	end
+	s.count = #s.model:GetDescendants()
+end
+
 function FormSuit.on(ch: Model, id: string, o: any?): Suit?
 	local opt = o or {}
 	local k = kit()
@@ -276,6 +295,13 @@ function FormSuit.on(ch: Model, id: string, o: any?): Suit?
 	local okD, err = pcall(k.dress, model)
 	if not okD then
 		warn("[FormSuit] " .. id .. ": " .. tostring(err))
+	end
+	if opt.plain then
+		(s :: any).plain = {}
+		for name in s.joints do
+			(s :: any).plain[name] = string.find(name, "^Wing") ~= nil or string.find(name, "^Tail") ~= nil or name == "Halo"
+		end
+		trim(s)
 	end
 	if not loop then
 		loop = RunService.RenderStepped:Connect(FormSuit.step)
@@ -414,6 +440,7 @@ local function fadeOf(s: Suit): (number, number)
 	return fade, if ok and unseen then unseen else 0
 end
 
+local NEAR = 7 -- (studs from the camera to their middle: from here on in it fades, nearly gone at 4.5)
 function FormSuit.step(dt: number)
 	local cam = Workspace.CurrentCamera
 	local eye = if cam then cam.CFrame.Position else nil
@@ -464,12 +491,15 @@ function FormSuit.step(dt: number)
 		if s.checkT <= 0 then
 			-- (clothes changed while it is on, a limb made anew, a body that fades: it goes with it)
 			s.checkT = 0.25
+			trim(s)
 			if not s.arrive and not s.going then
 				hang(s)
 				hide(s)
 			end
 		end
 		local fade, unseen = fadeOf(s)
+		-- (a wall behind the camera pushes it up against them: spikes and shoulders thin out before they fill the screen)
+		unseen = math.max(unseen, math.floor(math.clamp((NEAR - d) / 2.5, 0, 1) * 0.9 * 8 + 0.5) / 8)
 		if unseen ~= (s.unseen or 0) then
 			-- (a scene shows a double in their place: neither of them wears it twice)
 			s.unseen = unseen
@@ -503,7 +533,7 @@ end
 function FormSuit.copy(from: Model, to: Model)
 	local s = suits[from]
 	if s and not s.going then
-		local c = FormSuit.on(to, s.id, { rank = s.model:GetAttribute("MonsterRank"), low = s.low })
+		local c = FormSuit.on(to, s.id, { rank = s.model:GetAttribute("MonsterRank"), low = s.low, plain = (s :: any).plain ~= nil })
 		if c then
 			c.open, c.wing, c.spin, c.early = 1, s.wing, s.spin, os.clock() + 4
 		end

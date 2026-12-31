@@ -2368,6 +2368,14 @@ The owner: "improve the modes right now z modes look bery mediocre".
 
 - The mode: `docs/MONARCHS.md`, "The Arch Monarch". The two films it and the lava arc start with: the owner's own
   words in `docs/films/SIX_WINGS.txt` and `docs/films/VOLCANO.txt`.
+- **What the mode is made of on the screen** (30 and 31 December): `client/ArchFx` has the wings (`Core`: how they
+  lift, fold and draw in where a room is small or the camera close), the moves (`Acts`) and what answers them (`Realm`:
+  the coming, the ring of six at their feet, what they tread on, the wheel over them, the bud, a wing's strike with
+  each blow). `client/FormFx` and `FormSuit` stand back for it: pale light instead of the crown's colors (`FormFx.SIX`),
+  no fire round the body, the crown's armor without its own wings, tails and wheel (`plain`). The dusk is
+  `WorldMoods.wings`: light and color only, never the clock (the sky must not move).
+- **To look at it:** `lune run tools/ingame/play arch_city DIR` (also `arch_hall`, `arch_isle`, `arch_room`), then
+  `tools/ingame/sheet.sh DIR 20,36,60 OUT.jpg 3 640`. Its rules: `tests/arch_check`; its looks: `tests/arch_look_check`.
 - **`client/Films`** plays a film made only by code: `Films.play("sixwings" | "volcano", opts)`. A film is a
   function of the second (`Films/SixWings`, `Films/Volcano`) that asks a kit for shapes, so any moment can be drawn
   alone. The kit in the game is `Films/Kit.luau` (every shape is made once as a mesh and copied; what can't be made
