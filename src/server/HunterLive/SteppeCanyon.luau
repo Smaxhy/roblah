@@ -143,7 +143,7 @@ function Canyon.install(X: any): any
 			local who = X.near(Land.at(at[1], at[2], 0), 500)
 			G.away(C.eater)
 			for _, p in who do
-				X.toast(p, "It ate every light. Light them again and it comes back.")
+				X.how(p, "It ate every light. Light them again and it comes back.")
 			end
 			C.calm = now + 20
 			C.darkTill = now + 8 -- (whoever stands by one lights it again, but not at once: you see that it won)

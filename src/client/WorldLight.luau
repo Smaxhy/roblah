@@ -17,7 +17,7 @@
 	client/LightGuard keeps the ceilings on bloom, rays and exposure.
 
 		WorldLight.begin() / WorldLight.finish()     client/HunterLive, as you start and stop walking
-		WorldLight.enter(theme, accent, kind) / WorldLight.leave()
+		WorldLight.enter(theme, accent, kind, rank) / WorldLight.leave()
 		WorldLight.step(dt)                          its own loop calls it, fifteen times a second
 		WorldLight.place() -> string                 "city", "jeju", "dungeon:crypt", "home"... (tests)
 		WorldLight.mood() -> the mood on the screen
@@ -150,8 +150,9 @@ function WorldLight.active(): boolean
 	return saved ~= nil
 end
 
-function WorldLight.enter(theme: string?, accent: Color3?, kind: string?)
-	dungeon = { theme = theme, accent = accent, kind = kind }
+-- (rank: 1 is E. The first two are never black: WorldMoods.easy)
+function WorldLight.enter(theme: string?, accent: Color3?, kind: string?, rank: number?)
+	dungeon = { theme = theme, accent = accent, kind = kind, easy = rank ~= nil and rank <= 2 }
 	-- (a room you have just been put in is never seen in the last place's light)
 	now = nil
 end
@@ -266,7 +267,8 @@ function place(): any
 			return Moods.redForest(dungeon.light)
 		end
 		local m = Moods.dungeon(dungeon.theme, dungeon.accent, dungeon.kind)
-		return if dungeon.boss then Moods.bossRoom(m) else m
+		m = if dungeon.boss then Moods.bossRoom(m) else m
+		return if dungeon.easy then Moods.easy(m) else m
 	end
 	local folder = cityFolder()
 	if folder and (regions == nil or #regions == 0 or os.clock() - regionsAt > 5) then

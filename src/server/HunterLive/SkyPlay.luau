@@ -24,7 +24,7 @@ function Play.install(X: any): any
 	local Talk = require(script.Parent:WaitForChild("NpcTalk")) :: any
 	local Rides = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Rides")) :: any
 	local BLUE = Color3.fromRGB(96, 170, 255)
-	local P: any = { goal = {}, jobs = {}, since = {}, folk = {}, nests = {}, said = {}, items = {} }
+	local P: any = { goal = {}, jobs = {}, since = {}, folk = {}, nests = {}, said = {}, items = {}, asked = {}, called = {}, on10 = {} }
 
 	local function place(id: string, x: number, z: number, up: number?): Vector3
 		local I = Land.BY[id]
@@ -113,11 +113,25 @@ function Play.install(X: any): any
 			return nil, 0
 		end
 		local q = Rules.QUESTS[(tonumber(f.sky_quest) or 0) + 1]
+		-- (Kessa's round: after the first quest, while the next one waits for a higher rank. It goes on by itself)
+		if (tonumber(f.sky_quest) or 0) >= 1 and (f.sky_round or X.rank(p, true) < 2) then
+			local e = Rules.EARLY[(tonumber(f.sky_early) or 0) + 1]
+			if e then
+				return e, math.clamp(tonumber(f.sky_estep) or 1, 1, #e.steps)
+			end
+		end
 		return q, math.clamp(tonumber(f.sky_step) or 0, 0, if q then #q.steps else 0)
 	end
 	local function put(p: any, step: number)
 		local f = flagsOf(p)
-		if f then
+		local q = P.quest(p)
+		if f and q and q.early then
+			f.sky_estep = if step > 1 then step else nil
+			P.since[p] = os.clock()
+			if X.deeds then
+				X.deeds.clear(p)
+			end
+		elseif f then
 			f.sky_step = if step > 0 then step else nil
 			P.since[p] = os.clock()
 			if X.deeds then
@@ -158,7 +172,13 @@ function Play.install(X: any): any
 			return
 		end
 		if not q or not Land.OPEN[Land.ORDER[q.rank]] or X.rank(p) < q.rank then
-			send(p, nil)
+			-- (nobody has work for them: the nearest island of this region they have not been to)
+			local I = P.newIsle(p)
+			if I then
+				send(p, place(I.id, 0, 0, 0), I.name, I.id)
+			else
+				send(p, nil)
+			end
 			item(p, nil)
 			return
 		end
@@ -172,7 +192,7 @@ function Play.install(X: any): any
 		if s.go == "fetch" then
 			local at = place(s.isle, s.at[1], s.at[2], 0)
 			send(p, at, s.name, s.isle)
-			item(p, s.what, at + V(0, 2.2, 0))
+			item(p, s.what, if s.carry then nil else at + V(0, 2.2, 0))
 			return
 		end
 		item(p, s.what or if q.steps[1].what and s.what ~= false then q.steps[1].what else nil)
@@ -200,11 +220,48 @@ function Play.install(X: any): any
 		end
 		if k < #q.steps then
 			put(p, k + 1)
+		elseif q.early then
+			P.finish(p, q)
+			return
 		end
 		point(p)
 	end
 	P.on = on
+	-- one of Kessa's is done: paid where you stand, and she calls the next one after you
+	local function early(p: any, q: any)
+		local f = flagsOf(p)
+		if not f then
+			return
+		end
+		local a = X.deeds and X.deeds.at[p]
+		local more = a and a.pay or 1
+		f.sky_early = (tonumber(f.sky_early) or 0) + 1
+		f.sky_estep = nil
+		P.since[p] = os.clock()
+		if X.deeds then
+			X.deeds.clear(p)
+		end
+		local root = X.here[p]
+		if root then
+			X.tell(p, { stamp = true, at = Kit.v3t(root.Position - V(0, 2.4, 0)) })
+		end
+		P.prize(p, { region = "low", pay = q.pay * more, xp = q.xp, shards = q.shards, chance = q.chance, stars = q.stars, title = string.upper(q.name), line = q.name, log = string.format("%s: done, in the Shattered Sky.", q.name) })
+		P.asked[p] = os.clock() + 1.2
+		task.delay(1.2, function()
+			if X.here[p] then
+				X.toast(p, "Kessa: " .. q.done)
+				P.asked[p] = os.clock() + 4.5
+			end
+		end)
+		if not P.quest(p).early then
+			f.sky_round = nil
+		end
+		point(p)
+	end
 	local function finish(p: any, q: any)
+		if q.early then
+			return early(p, q)
+		end
 		local f = flagsOf(p)
 		if not f then
 			return
@@ -224,12 +281,15 @@ function Play.install(X: any): any
 			local b = Rides.beast(q.beast)
 			X.toast(p, string.format("The %s is yours. V calls it, in the city too.", b and b.name or "beast"))
 		end
+		P.asked[p] = os.clock() + 5
 		point(p)
 		local nextOne = P.quest(p)
 		if nextOne and X.rank(p) < nextOne.rank then
 			X.toast(p, string.format("%s has work for you at rank %s.", nextOne.giver, Land.LETTER[nextOne.rank]))
 		end
 	end
+	P.finish = finish
+	P.flags = flagsOf
 	function P.talk(p: any, name: string): string?
 		local man = manOf(name)
 		local q, k = P.quest(p)
@@ -416,6 +476,25 @@ function Play.install(X: any): any
 	end
 
 	-- ── the island book ──
+	-- the nearest island of the region they are in that they have not set foot on (a region still shut to them has none)
+	function P.newIsle(p: any): any
+		local from = Land.BY[X.isle[p] or "I01"]
+		local root = X.here[p]
+		if X.rank(p) < Land.REGIONS[from.region].rank or not Land.OPEN[from.region] then
+			return nil
+		end
+		local best, far = nil, 1e9
+		for _, I in Land.ISLANDS do
+			if I.region == from.region and not P.knows(p, I) then
+				local at = place(I.id, 0, 0, 0)
+				local d = if root then Kit.flat(root.Position, at) else I.n
+				if d < far then
+					best, far = I, d
+				end
+			end
+		end
+		return best
+	end
 	local function bit(I: any): (string, number)
 		return if I.n <= 30 then "sky_book" else "sky_book2", 2 ^ ((I.n - 1) % 30)
 	end
@@ -452,6 +531,13 @@ function Play.install(X: any): any
 			end
 			P.pay(p, { region = I.region, money = Rules.BOOK.pay, xp = Rules.BOOK.xp, title = string.upper(I.name), text = string.format("New island %d of %d", n, all), key = "book", level = "small" })
 		end
+		if n == all then
+			local q = P.quest(p)
+			if q and not q.early and X.rank(p) < q.rank then
+				task.delay(6, X.toast, p, string.format("That's all of %s. %s waits for you at rank %s. Until then: notes on the board, and a chest on every island, every day.", Land.REGIONS[I.region].name, q.giver, Land.LETTER[q.rank]))
+			end
+		end
+		point(p)
 	end
 
 	-- ── what lives there ──
@@ -468,9 +554,10 @@ function Play.install(X: any): any
 		end
 		return best, who
 	end
-	-- (a killing blow out here sets you down on the quay, and never ends anything)
-	local function spare(_: any, p: any, hum: any): boolean
-		return X.fell(p, hum)
+	-- (a killing blow out here sets you down at the edge of the same island, and never ends anything)
+	local function spare(m: any, p: any, hum: any): boolean
+		local nest, root = m and m.sky, m and m.model and m.model.PrimaryPart
+		return X.beaten(p, hum, nest and nest.isle and nest.isle.id, root and root.Position)
 	end
 	local function clear(nest: any)
 		for _, m in nest.list do
@@ -532,7 +619,7 @@ function Play.install(X: any): any
 		for p in X.here do
 			local q, k = P.quest(p)
 			local s = q and k > 0 and q.steps[k]
-			if s and s.isle == id and s.go ~= "guard" and X.deeds and X.deeds.GO[s.go] then
+			if s and s.isle == id and s.go ~= "guard" and X.deeds and X.deeds.GO[s.go] and s.go ~= "hunt" then
 				return true
 			end
 		end
@@ -646,7 +733,8 @@ function Play.install(X: any): any
 		end
 	end
 	function P.left(p: any)
-		P.goal[p], P.jobs[p], P.since[p], P.items[p], P.met = nil, nil, nil, nil, P.met
+		P.goal[p], P.jobs[p], P.since[p], P.items[p] = nil, nil, nil, nil
+		P.asked[p], P.called[p], P.on10[p] = nil, nil, nil
 	end
 
 	-- ── the whale says who stepped on and who got off ──
@@ -689,13 +777,26 @@ function Play.install(X: any): any
 				continue
 			end
 			if not P.goal[p] then
+				P.asked[p] = P.asked[p] or now + 3
 				point(p)
 				tellChests(p)
+			elseif second and P.on10[p] ~= X.isle[p] then
+				P.on10[p] = X.isle[p]
+				point(p)
 			end
 			local q, k = P.quest(p)
 			local s = q and k > 0 and q.steps[k] or nil
 			local rides = X.whale and X.whale.rides(p)
-			if s and s.go == "fetch" and not P.jobs[p] then
+			-- (what she calls after you, once the last thing on the screen has been read)
+			if q and q.early and P.asked[p] and now >= P.asked[p] and P.called[p] ~= q.id then
+				P.called[p] = q.id
+				X.toast(p, "Kessa: " .. q.ask)
+			end
+			if s and s.go == "fetch" and s.secs and now - (P.since[p] or now) > s.secs then
+				put(p, s.back or 1)
+				X.toast(p, s.late)
+				point(p)
+			elseif s and s.go == "fetch" and not P.jobs[p] then
 				local at = place(s.isle, s.at[1], s.at[2], 2)
 				if (root.Position - at).Magnitude < 13 then
 					X.tell(p, { got = true, at = Kit.v3t(at) })
@@ -740,6 +841,10 @@ function Play.install(X: any): any
 	end
 
 	-- ── the card on the right ──
+	-- (its line on the screen: "To Tovan", "To the whale")
+	local function to(name: any): string
+		return "To " .. (string.gsub(tostring(name), "^The ", "the "))
+	end
 	function P.view(p: any, card: any, root: any): boolean
 		local j = P.jobs[p]
 		if j then
@@ -755,7 +860,12 @@ function Play.install(X: any): any
 			card.title, card.sub = q.name, s.line
 			card.objective = s.line
 			local g = P.goal[p]
+			card.line = to(if g and g.name then g.name else s.name) -- (the line on the screen: who or what the light stands over)
 			card.at = if g and g.at then Kit.v3t(g.at) else card.at
+			local a = X.deeds and X.deeds.at[p]
+			if a and a.s == s and a.need and s.unit then
+				card.progress = { have = a.n, need = a.need, label = s.unit }
+			end
 			if s.secs then
 				card.left = math.max(0, math.ceil(s.secs - (os.clock() - (P.since[p] or os.clock()))))
 			end
@@ -763,21 +873,42 @@ function Play.install(X: any): any
 		end
 		local I = Land.BY[X.isle[p] or "I01"]
 		local n, all = P.stamps(p, I.region)
-		-- (somebody has work for you: who, and how far. Nobody has: where you are, with no way to go beside it; it said how
-		-- far the first quay was, after the name of the island you stood on)
+		card.objective = string.format("Step on all %d islands of %s for a prize.", all, Land.REGIONS[I.region].name)
+		card.progress = { have = n, need = all, label = "Islands" }
+		-- (somebody has work for you: who, how far, and the light stands over them already. Nobody has: where you are, with no
+		-- way to go beside it; it said how far the first quay was, after the name of the island you stood on)
 		local g = P.goal[p]
 		if q and g and g.at and g.name then
-			card.title, card.at = "Talk to " .. g.name, Kit.v3t(g.at)
+			local yours = X.rank(p) >= q.rank
+			card.title, card.at = (if yours then "Talk to " else "Next island: ") .. g.name, Kit.v3t(g.at)
+			card.line = to(g.name)
+			if yours then
+				card.objective = "Follow the light. A new quest starts there."
+			end
 		elseif root then
 			card.at = Kit.v3t(root.Position)
 		end
-		card.objective = "Islands of " .. Land.REGIONS[I.region].name
-		card.progress = { have = n, need = all, label = "Islands" }
 		return true
 	end
 
 	-- ── the mod menu ──
 	function P.menu(p: any, to: any): (boolean, string?, string?)
+		if to == "round" then
+			-- (Kessa's round from its start, whatever the rank)
+			local f = flagsOf(p)
+			if not f then
+				return true, "Nobody is there."
+			end
+			f.sky_quest, f.sky_step, f.sky_early, f.sky_estep, f.sky_round = math.max(1, tonumber(f.sky_quest) or 0), nil, nil, nil, true
+			P.jobs[p], P.goal[p], P.called[p], P.asked[p] = nil, nil, nil, os.clock() + 2
+			if X.deeds then
+				X.deeds.clear(p)
+			end
+			local m = manOf("Kessa")
+			X.put(p, m.isle, m.look[1], m.look[2], place(m.isle, m.at[1], m.at[2], 0))
+			point(p)
+			return true, nil, "Kessa's round: six small jobs on the first ten islands."
+		end
 		local n = type(to) == "string" and tonumber(string.match(to, "^q(%d+)$"))
 		if n and Rules.QUESTS[n] then
 			local f = flagsOf(p)

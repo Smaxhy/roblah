@@ -1552,6 +1552,7 @@ function Kit.cityLine(o: any): any
 		f.Text, f.AutoButtonColor = "", false
 		Motion.attach(f)
 		f.Activated:Connect(o.onClick)
+		Kit.reach(f, Kit.LINE_H, o.onClick)
 	end
 	local line: any = { frame = f, title = title, value = value }
 	function line.set(text: string, right: string?, color: Color3?)

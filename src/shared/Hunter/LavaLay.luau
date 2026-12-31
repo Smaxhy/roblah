@@ -76,7 +76,7 @@ end
 function Lay.fall(p: any, k: number): { any }
 	local s = LavaSkin.fall(p.size.X, p.size.Y, k)
 	return {
-		{ kind = "fall", b = s.warm, mat = "Neon", color = LavaSkin.WARM, cf = p.cf, scale = ONE, part = p },
+		{ kind = "fall", b = s.warm, mat = "CrackedLava", color = LavaSkin.WARM, cf = p.cf, scale = ONE, part = p },
 		{ kind = "fall", b = s.hot, mat = "Neon", color = LavaSkin.HOT, cf = p.cf, scale = ONE, part = p },
 		{ kind = "fall", b = s.crust, mat = "Basalt", cf = p.cf, scale = ONE, part = p },
 	}

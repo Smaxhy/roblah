@@ -141,6 +141,22 @@ function Land.steps(R: any): { Vector3 }
 	end
 	return R.steps
 end
+-- the stone somebody stands on. -> { p = its top (the land's own place), rank = its road's }
+function Land.stone(x: number, y: number, z: number): any
+	for _, R in Land.ROADS do
+		local mx, mz = (R.a.X + R.b.X) / 2, (R.a.Z + R.b.Z) / 2
+		local half = (R.b - R.a).Magnitude / 2 + 20
+		if (x - mx) ^ 2 + (z - mz) ^ 2 < half * half then
+			for _, s in R.stones do
+				local r = Land.STONE[s.kind].r
+				if (x - s.p.X) ^ 2 + (z - s.p.Z) ^ 2 < r * r and y - s.p.Y > -3 and y - s.p.Y < 12 then
+					return { p = s.p, rank = R.rank }
+				end
+			end
+		end
+	end
+	return nil
+end
 -- THE LEAP: where it goes from here. foot: where the beast stands (the land's own place); dir: which way somebody pushes,
 -- or looks. o: Hunter/SkyRules.LEAP. -> { at, road, k, isle? }
 function Land.hop(foot: Vector3, dir: Vector3, o: any): any

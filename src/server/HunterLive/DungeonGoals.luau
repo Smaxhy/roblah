@@ -318,6 +318,9 @@ function Goals.install(X: any): any
 		t.TextStrokeTransparency = 0.45
 		t.Parent = g
 		g.Parent = p
+		pcall(function()
+			g:AddTag("OverName") -- (client/CombatWorld.apart: two in one line are not written over each other)
+		end)
 		return t
 	end
 	local function ring(inst: any, task: any, at: Vector3, r: number, color: Color3, clear: number?): BasePart

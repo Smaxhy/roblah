@@ -118,6 +118,10 @@ function Steppe.install(L: any, tools: any): any
 	function X.toast(p: any, text: string)
 		pcall(S.pushTo, p, { toast = text })
 	end
+	-- what to do in the fight they're in: its own line there (client/Notices "how"), a plain word out of one
+	function X.how(p: any, text: string)
+		pcall(S.pushTo, p, { toast = text, toastHow = true })
+	end
 	function X.rank(p: any): number
 		return math.clamp(math.max(1, E.rankOfPlayer(p)), 1, 6)
 	end
