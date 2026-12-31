@@ -897,6 +897,53 @@ local function combat(h, sceneName: string, input: string?, room: string?)
 	h.combatHud = hud
 	return hud
 end
+-- the events' own line over a Hunter walking the open world (client/LiveEvents); `open`: its whole card
+function States.crowd(h, events: { any }, open: boolean?): any
+	combat(h, "city")
+	local LiveEvents = h.require(h.clientRoot.LiveEvents)
+	local walker = {
+		GetAttribute = function(_, key)
+			return key == "HunterLive" or nil
+		end,
+		FindFirstChild = function(_, name)
+			return if name == "HumanoidRootPart" then { Position = Vector3.new(0, 3, 0) } else nil
+		end,
+	}
+	local st = LiveEvents.init({ gui = h.gui, me = 1, screen = Vector2.new(h.device.width, h.device.height - h.device.inset), character = function()
+		return walker
+	end })
+	h.liveEventsGui = st and st.screen
+	LiveEvents.on({ liveEvents = events })
+	if open then
+		st.open = true
+	end
+	h.wait(0.6)
+	return st
+end
+function States.crowdOff(h)
+	pcall(function()
+		h.require(h.clientRoot.LavaGauge).stop()
+	end)
+	h.require(h.clientRoot.LiveEvents).reset()
+	h.liveEventsGui = nil
+	States.combatOff(h)
+end
+-- Old Bellows' crater: `say` a line of his story's hud, `part` of his breath with `left` seconds of it to go
+function States.crater(h, say: string, part: string, left: number, progress: any?)
+	local story = h.require(h.sharedRoot.Games.BitLeveling.KettlehornStory)
+	local T = story.bellows or story.STORY.bellows
+	States.crowd(h, { { id = 99001, kind = "isleday", title = "Kettlehorn", sub = "Old Bellows is awake", at = { 40, 0, -120 }, mine = {},
+		objective = T.hud[say], progress = progress, boss = { name = "Old Bellows", hp = 412300, maxHp = 1180000, phase = 2, phases = 3 } } }, true)
+	local rules = h.require(h.sharedRoot.Games.BitLeveling.LavaRules)
+	local Gauge = h.require(h.clientRoot.LavaGauge)
+	local root = { Parent = true, GetAttribute = function(_, key)
+		return ({ Breath = part, BreathFor = 5, BreathT0 = -(5 - left) } :: any)[key]
+	end }
+	Gauge.nextTry = 0
+	Gauge.step(root, rules, 0, false)
+	h.assert(Gauge.state() ~= nil, "his breath has no line")
+	h.wait(0.3)
+end
 -- (for a card over it: States.street)
 function States.inCity(h)
 	local hud = combat(h, "city")
@@ -1885,6 +1932,22 @@ local STATES = {
 			h.press("SkipTo12")
 			h.wait(0.6)
 			h.quiet()
+		end,
+	},
+	{
+		name = "kid-more",
+		note = "MORE for a child: Skip to 12 among the rest.",
+		pack = "BitLeveling",
+		after = function(h)
+			h.closeSheets()
+		end,
+		run = function(h)
+			h.clearPending()
+			h.closeSheets()
+			h.actions.openMorePanel()
+			h.wait(0.6)
+			h.quiet()
+			h.assert(h.findText("Skip to 12") ~= nil, "no Skip to 12 in MORE")
 		end,
 	},
 	{
@@ -3046,6 +3109,49 @@ local STATES = {
 			} })
 			st.open = true -- (pressed: the line's whole card)
 			h.wait(0.6)
+		end,
+	},
+	-- OLD BELLOWS in his crater (server/HunterLive/IslandBellows): his Health on the events' line, what to do now, and
+	-- his own breath under it (client/LavaGauge)
+	{
+		name = "lava-bellows",
+		note = "Old Bellows holds his breath: his Health, GET ON A STONE, the seconds left of the breath.",
+		pack = "BitLeveling",
+		after = States.crowdOff,
+		run = function(h)
+			States.crater(h, "hot", "hold", 1.6)
+		end,
+	},
+	{
+		name = "lava-valves",
+		note = "Old Bellows' valves: one of two shut, his ribs open.",
+		pack = "BitLeveling",
+		after = States.crowdOff,
+		run = function(h)
+			States.crater(h, "valves", "in", 4, { have = 1, need = 2, label = "Valves shut" })
+		end,
+	},
+	-- THE SHATTERED SKY's own line (server/HunterLive/SkyPlay view): a quest's step with its clock, and the islands
+	{
+		name = "sky-quest",
+		note = "A quest in the Shattered Sky with seconds to go: its name, what to do, how far.",
+		pack = "BitLeveling",
+		after = States.crowdOff,
+		run = function(h)
+			local q = h.require(h.sharedRoot.Hunter.SkyRules).QUESTS[3]
+			States.crowd(h, { { id = 99003, kind = "shattered", title = q.name, sub = q.steps[2].line, objective = q.steps[2].line, at = { 40, 0, -120 }, left = 47, mine = {} } })
+		end,
+	},
+	{
+		name = "sky-isles",
+		note = "No quest in the Shattered Sky: how many of the region's islands you have stood on.",
+		pack = "BitLeveling",
+		after = States.crowdOff,
+		run = function(h)
+			local Land = h.require(h.sharedRoot.Hunter.SkyLand)
+			local I = Land.BY.I01
+			local region = Land.REGIONS[I.region].name
+			States.crowd(h, { { id = 99003, kind = "shattered", title = I.name, sub = region, objective = "Islands of " .. region, progress = { have = 3, need = 10, label = "Islands" }, at = { 40, 0, -120 }, mine = {} } }, true)
 		end,
 	},
 	{
