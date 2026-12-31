@@ -1102,8 +1102,10 @@ function CombatHud:paintTracker()
 		local room = d.room
 		self.trackRoom.Visible = room ~= nil
 		Pickups.paint(self.gotRow, if d.state ~= "won" or self.wide then self.s.got else nil)
-		self.trackLeft.Visible = room ~= nil and (room.total ~= nil or self.wide and self.gotRow.Visible)
-		self.leftBack.Visible = room ~= nil and room.total ~= nil
+		-- (a hall nobody has come out in yet has no count: "CLEAR" stood there while the foes were on their way)
+		local counts = room ~= nil and room.total ~= nil and ((tonumber(room.total) or 0) > 0 or (tonumber(room.left) or 0) > 0)
+		self.trackLeft.Visible = counts or room ~= nil and self.wide and self.gotRow.Visible
+		self.leftBack.Visible = counts
 		if not self.leftBack.Visible then
 			self.leftLabel.Text = ""
 		end
@@ -1115,7 +1117,7 @@ function CombatHud:paintTracker()
 			end
 			-- (a phone has room for the count; the boss room's pip is the red one)
 			self.roomLabel.Text = if self.wide then string.format("%s %d / %d", ROOM_WORD[room.kind or "halls"] or string.upper(tostring(room.name or "ROOM")), room.index or 1, room.count or 1) else string.format("%d / %d", room.index or 1, room.count or 1)
-			if room.total then
+			if counts then
 				local left = math.max(0, tonumber(room.left) or 0)
 				self.leftLabel.Text = if left == 0 then "CLEAR" else string.format("%d LEFT", left)
 				self.leftLabel.TextColor3 = if left == 0 then K.heal else C.text

@@ -1033,7 +1033,34 @@ local function body()
 		check(W.st.folder == nil, "a moment to look round first")
 		go(1.6, { on = true, way = way })
 		check(W.st.folder ~= nil and W.st.board.Enabled and W.st.word.Text == "NEXT HALL  40 m", "then arrowheads at your feet and a mark at the place", W.st.word and W.st.word.Text)
-		check(W.push(640, 20, 1280) == 0 and W.push(1270, 20, 1280) == -60 and W.push(12, 20, 1280) == 58 and W.push(1300, 20, 1280) == 0 and W.push(12, -3, 1280) == 0, "at the edge of the picture its words stay in it")
+		-- (the mark steps aside at the edge of the picture and before the plates in its corners, on every screen)
+		do
+			local Slots = h.require(h.clientRoot.HudSlots)
+			local a, b = W.push(640, 300, 20, 1280, 720)
+			check(a == 0 and b == 0, "in the open it stands where the place is")
+			local bad = {}
+			for _, v in { { 1280, 720 }, { 1920, 1080 }, { 1024, 768 }, { 844, 390 }, { 390, 844 }, { 360, 640 } } do
+				local places = Slots.reserved(v[1], v[2], true, false)
+				for x = 1, v[1], 12 do
+					for y = 1, v[2] * 0.75, 12 do
+						local dx, dy = W.push(x, y, 20, v[1], v[2])
+						local nx, ny = x + dx, y + dy
+						for _, name in { "self", "tracker", "party" } do
+							local r = places[name]
+							if r and nx + 70 > r.x and nx - 70 < r.x + r.w and ny + 22 > r.y and ny - 22 < r.y + r.h then
+								table.insert(bad, string.format("%dx%d at %d %d: over %s", v[1], v[2], x, y, name))
+							end
+						end
+						if nx < 70 or nx > v[1] - 70 then
+							table.insert(bad, string.format("%dx%d at %d %d: cut off", v[1], v[2], x, y))
+						end
+					end
+				end
+			end
+			check(#bad == 0, "the way's mark never lies over a plate and is never cut off", #bad .. ": " .. tostring(bad[1]))
+			a, b = W.push(1300, 300, 20, 1280, 720)
+			check(a == 0 and b == 0 and W.push(12, 300, -3, 1280, 720) == 0, "out of the picture it is left alone")
+		end
 		me.CFrame = R.CFrame.new(0, 3, -28)
 		go(1, { on = true, way = way })
 		check(W.st.folder == nil, "nearly there: gone")

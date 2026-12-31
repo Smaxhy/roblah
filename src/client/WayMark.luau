@@ -12,10 +12,12 @@
 			on     boolean                              nothing else has the screen
 ]]
 local CollectionService = game:GetService("CollectionService")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 local UI = script.Parent:WaitForChild("UI")
 local Theme = require(UI:WaitForChild("Theme")) :: any
 local Kit = require(UI:WaitForChild("Kit")) :: any
+local HudSlots = require(script.Parent:WaitForChild("HudSlots")) :: any
 
 local WayMark = {}
 WayMark.NEAR = 17 -- (this near you see it yourself)
@@ -24,6 +26,7 @@ WayMark.HEADS = 3
 
 local C, F, new = Theme.colors, Theme.fonts, Kit.new
 local V3 = Vector3.new
+local BOARD = Vector2.new(150, 46)
 local st: any = { since = 0, a = 0, clock = 0 }
 WayMark.st = st
 
@@ -55,7 +58,7 @@ local function build()
 	pin.Anchored, pin.CanCollide, pin.CanQuery, pin.CanTouch, pin.CastShadow = true, false, false, false, false
 	pin.Size, pin.Transparency = V3(0.2, 0.2, 0.2), 1
 	pin.Parent = folder
-	local board = new("BillboardGui", { Name = "WayBoard", AlwaysOnTop = true, LightInfluence = 0, MaxDistance = 400, Size = UDim2.fromOffset(150, 46), Adornee = pin, Enabled = false })
+	local board = new("BillboardGui", { Name = "WayBoard", AlwaysOnTop = true, LightInfluence = 0, MaxDistance = 400, Size = UDim2.fromOffset(BOARD.X, BOARD.Y), Adornee = pin, Enabled = false })
 	new("Frame", { Name = "Gem", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(75, 9), Size = UDim2.fromOffset(11, 11), Rotation = 45, BackgroundColor3 = C.accent, BorderSizePixel = 0, Parent = board }, { Kit.stroke(Theme.tint.white, 1.5, 0) })
 	st.word = new("TextLabel", { Name = "Word", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 20), Size = UDim2.new(1, 0, 0, 16), Text = "", FontFace = F.title, TextSize = 14, TextColor3 = Theme.tint.white, TextStrokeTransparency = 0.45, Parent = board })
 	board.Parent = pin
@@ -68,7 +71,7 @@ local function clear()
 		st.folder:Destroy()
 	end
 	st.folder, st.heads, st.board, st.pin = nil, nil, nil, nil
-	st.a, st.since, st.key, st.push = 0, 0, nil, nil
+	st.a, st.since, st.key, st.dx, st.dy = 0, 0, nil, nil, nil
 end
 WayMark.clear = clear
 
@@ -146,27 +149,48 @@ function WayMark.step(dt: number, o: any)
 		if st.word.Text ~= text then
 			st.word.Text = text
 		end
-		-- (its gem at the edge of the picture: the words stay in it, "NEXT HALL  39" was all there was)
-		local ok, p, wide = pcall(function()
+		-- (at the edge of the picture, or behind the plates in its corners, it steps aside: "NEXT HALL  39" was all
+		-- there was, and "THE BOSS  191 m" ran through your MP)
+		local ok, p, size = pcall(function()
 			local cam = Workspace.CurrentCamera :: any
-			return cam:WorldToViewportPoint(at + V3(0, 3, 0)), cam.ViewportSize.X
+			return cam:WorldToViewportPoint(at + V3(0, 3, 0)), cam.ViewportSize
 		end)
 		if ok then
-			local push = WayMark.push(p.X, p.Z, wide)
-			if push ~= st.push then
-				st.push = push
-				st.word.Position = UDim2.fromOffset(push, 20)
-			end
+			local dx, dy = WayMark.push(p.X, p.Y, p.Z, size.X, size.Y)
+			local k = if st.dx then math.min(1, dt * 12) else 1
+			st.dx = (st.dx or 0) + (dx - (st.dx or 0)) * k
+			st.dy = (st.dy or 0) + (dy - (st.dy or 0)) * k
+			st.board.SizeOffset = Vector2.new(st.dx / BOARD.X, -st.dy / BOARD.Y)
 		end
 	end
 end
--- (x: where the gem is, z: how far before the lens, wide: the picture) -> how far the words step aside
-WayMark.HALF = 70 -- (half of "NEXT HALL  120 m", and a bit)
-function WayMark.push(x: number, z: number, wide: number): number
-	if z <= 0 or x < 0 or x > wide then
-		return 0
+-- (x, y: where the mark is, z: how far before the lens, W, H: the picture) -> how far it steps aside, right and down
+WayMark.HALF, WayMark.TALL = 72, 24 -- (half of "NEXT HALL  120 m" and of the mark's height, and a bit)
+WayMark.PLATES = { "self", "tracker", "party", "moves", "movesTop" } -- (client/HudSlots: the fight HUD's own places)
+function WayMark.push(x: number, y: number, z: number, W: number, H: number): (number, number)
+	if z <= 0 or x < 0 or x > W or y < 0 or y > H then
+		return 0, 0 -- (not in the picture)
 	end
-	return math.floor(math.max(0, WayMark.HALF - x) - math.max(0, x + WayMark.HALF - wide) + 0.5)
+	local half, tall = WayMark.HALF, WayMark.TALL
+	local nx, ny = math.clamp(x, half, W - half), math.clamp(y, tall, H - tall)
+	local places = HudSlots.reserved(W, H, true, UserInputService.TouchEnabled)
+	for _, name in WayMark.PLATES do
+		local r = places[name]
+		if r and nx + half > r.x and nx - half < r.x + r.w and ny + tall > r.y and ny - tall < r.y + r.h then
+			-- (to the side that is nearest and has room for it, or under it; what is at the bottom: over it)
+			local left, right = r.x - half, r.x + r.w + half
+			local down = if r.y > H / 2 then r.y - tall else r.y + r.h + tall
+			local a = if left >= half then nx - left else math.huge
+			local b = if right <= W - half then right - nx else math.huge
+			-- (a phone upright: the plates share the whole top, so only under them)
+			if W >= HudSlots.COMPACT_UNDER and math.min(a, b) < math.abs(down - ny) * 2 then
+				nx = if a < b then left else right
+			else
+				ny = down
+			end
+		end
+	end
+	return math.floor(nx - x + 0.5), math.floor(ny - y + 0.5)
 end
 
 return WayMark

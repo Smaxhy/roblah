@@ -798,7 +798,7 @@ function Dungeon.install(L: any)
 		elseif inst.state == "enter" then
 			objective = "Get ready! Enemies arrive in "..math.max(0,math.ceil((inst.entryReadyAt or os.clock())-os.clock())).."s"
 		elseif inst.state == "cleared" then
-			objective = if inst.at < #inst.rooms then (D.newMove(inst, player) or D.groupLine(inst, room) or D.forkLine(room) or "The way is open: go on") else "Cleared"
+			objective = if inst.at < #inst.rooms then (D.newMove(inst, player) or D.groupLine(inst, room) or D.forkLine(room) or "The way is open: go on") elseif room and room.kind == "boss" then "Go on: the boss is next" else "The way is open: go on"
 		elseif inst.state == "boss" then
 			objective = "Bring down " .. (inst.boss and inst.boss.name or "the boss")
 		elseif inst.state == "won" then
