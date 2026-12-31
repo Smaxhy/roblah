@@ -517,11 +517,22 @@ function Play.install(X: any): any
 			end
 		end
 	end
+	-- (somebody has both hands full there: a cart, mirrors, a trail, the wind. What lives there keeps away)
+	local function busy(id: string): boolean
+		for p in X.here do
+			local q, k = P.quest(p)
+			local s = q and k > 0 and q.steps[k]
+			if s and s.isle == id and s.go ~= "guard" and X.deeds and X.deeds.GO[s.go] then
+				return true
+			end
+		end
+		return false
+	end
 	local function stepNest(nest: any, now: number)
 		local I = nest.isle
 		local d = near(I)
 		if not nest.up then
-			if d < Rules.NEST.near and now >= (nest.back or 0) and X.ground.stands(I.id) then
+			if d < Rules.NEST.near and now >= (nest.back or 0) and X.ground.stands(I.id) and not busy(I.id) then
 				hatch(nest)
 			end
 			return

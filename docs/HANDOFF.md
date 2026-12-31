@@ -2901,7 +2901,7 @@ Open from the first badge (12 and older). Travel desk, or the mod menu's row "Th
 - **Its things** (`SkyItems`, taken in by `WeaponsGate`, `WearablesGate` and `CarnivalLoot`): Reed Edge, Hearth Slab, Pip Thorn, Leafsplit, Sluice Fork, Port Guard, Mending Bloom, One Drop Owed, Pocket Mill; `tools/blender/sky_items.py`.
 - **The first visit's film**: `client/SkyFilm.arrival`, played as an island's film (`ISLE_FILMS.sky`), once in a life (`flags.sky_seen`).
 - **Tests**: `sky_check` (half a minute: the land, the way there, ranks, falls, the story, what lives there, home again), `ride_seat_check longwake`.
-  Scenes for `tools/ingame/play`: `sky_quay`, `sky_ride`, `sky_arrive`, `sky_whale`, `sky_nest`, `sky_gauge`, `sky_reef`, `sky_cart`.
+  Scenes for `tools/ingame/play`: `sky_quay`, `sky_ride`, `sky_arrive`, `sky_whale`, `sky_nest`, `sky_gauge`, `sky_reef`, `sky_cart`, `sky_look`.
 - **The reef (C) and the groves (B)**: Q04 to Q07 have steps of their own, played by `SkyDeeds` (server) and drawn by `client/SkyDeeds`: three mirrors
   that pass a beam on, a ray to follow without scaring it, a wind cart to walk beside (at a bell it needs you behind its cover). A step's `go` in
   `SkyRules.QUESTS` names it: `mirrors`, `trail`, `guard`, `cart`.
@@ -2909,4 +2909,10 @@ Open from the first badge (12 and older). Travel desk, or the mod menu's row "Th
   film (`SkyFilm.gauge`), fights in three parts and lies down again. The place helps: Breakwater's long rush into the well costs it a piece of shell
   (`m.onRush`, the only hook in `CarnivalMoves`). One guardian a server, for everybody on the island; beaten, it is back after a while.
 - **Ranks**: `Sky.rank(p)` opens the regions; whoever the mod menu brings sees all of them (`Sky.shown`), and is still paid by the true rank.
-- **Not built yet**: what there is to do in Rimewake and the Noon Works (they stand there to be seen).
+- **Rimewake (A) and the Noon Works (S)**: Q08 to Q11. Their steps are `SkyTasks` (server and client; `SkyDeeds` hands them over through `D.more`):
+  `gust` (a calm, a warning, then the wind: only behind a fir or a rock you stay, `lee` says where that is; whoever stands open is set back to the
+  last mark, unhurt) and `pick` (look at a stamp, take the slip that has the same one). Mirrors are general now: any number, on an island's rim too,
+  as mirrors or as pads (`look`, `out`, `up` in the step). Snowquill's place helps by its five firs (`posts` in `GUARDS`: rush into one and its crest
+  cracks). Its film is `client/SkyFilmHigh.windgauge`. Test: `sky_high_check`; scenes `sky_quill`, `sky_gust`; menu row "The Shattered Sky, high up".
+- **While somebody has a task of the hands on an island** (cart, mirrors, a trail, the wind) no new nest gets up there (`busy` in `SkyPlay`).
+- **Not built yet**: the last guardian on the Loadcourt (Q12), the life story's cards, three more beasts of the pack.

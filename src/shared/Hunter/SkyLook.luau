@@ -324,18 +324,18 @@ end
 -- ── signs ─────────────────────────────────────────────────────────────────────
 function Look.arrow(c: Color3): any
 	local m = new()
-	-- (two bars that meet in a point ahead, -Z)
-	for s = -1, 1, 2 do
-		local i = add(m, V(0, 0, -2.4), c)
-		add(m, V(0, 0, -0.9), c)
-		add(m, V(s * 2.6, 0, 1.7), c)
-		add(m, V(s * 2.6, 0, 0.2), c)
-		if s > 0 then
-			face(m, i, i + 1, i + 2)
-			face(m, i, i + 2, i + 3)
-		else
-			face(m, i, i + 2, i + 1)
-			face(m, i, i + 3, i + 2)
+	-- (two thin lines of light that meet in a point ahead, -Z, and run out to nothing; a shorter pair behind it)
+	local pale = c:Lerp(rgb(255, 255, 255), 0.4) -- art: the bright point
+	for _, q in { { -2.2, 2.3, 3.4, 0.34 }, { -0.9, 1.5, 2.2, 0.22 } } do
+		for s = -1, 1, 2 do
+			local i = add(m, V(0, 0, q[1]), pale)
+			add(m, V(0, 0, q[1] + q[4] * 1.7), pale)
+			add(m, V(s * q[2], 0, q[1] + q[3]), c)
+			if s > 0 then
+				face(m, i, i + 1, i + 2)
+			else
+				face(m, i, i + 2, i + 1)
+			end
 		end
 	end
 	return m
