@@ -88,8 +88,8 @@ Arch.VOLLEY = { worth = 1, range = 60, wait = 0.25, gap = 0.6 } -- (plain blows 
 -- a wing strikes with every blow: plain blows it is worth, how far, how wide (the cosine of half of it), how soon
 -- after the hand. `round`: the last blow of a string, all the way round them
 Arch.CUT = { worth = 0.5, range = 24, wide = 0.2, wait = 0.1, round = 28, last = 1, most = 14,
-	-- (whose own blows are small: their wings strike harder)
-	by = { healer = 1.25 } }
+	-- (a Fighter lives by the string, and a Healer's own blows are small: their wings strike harder)
+	by = { fighter = 1.8, healer = 1.25 } }
 -- what gets through to them (on top of all they wear), what comes back of their Health each second, and the bud: once
 -- in each form, where they would have fallen, the wings shut round them. Back to `up` of it, `safe` seconds, and what
 -- they throw off as they open (plain blows, studs)
@@ -101,7 +101,7 @@ Arch.ROWS = {
 	{ Arch.MOVE.stone, "Keys of Basalt", "Q", "earth", "stone", 1.6 },
 	{ Arch.MOVE.ice, "Field of Spears", "E", "frost", "ice", 1.6 },
 	{ Arch.MOVE.water, "The Sea Stands Up", "E", "water", "water", 1.6 },
-	{ Arch.MOVE.fire, "Caldera", "R", "fire", "fire", 1.38 },
+	{ Arch.MOVE.fire, "Caldera", "R", "fire", "fire", 1.1 },
 	{ Arch.MOVE.leaf, "The Great Tree", "R", "life", "leaf", 1.6 },
 	{ Arch.DIVE, "Comet", "T", "mana", "dive", 1.4 },
 	{ Arch.LANDS, "Six Living Lands", "G", "mana", "lands", nil },
@@ -122,7 +122,7 @@ Arch.PLAY = {
 }
 -- (each measured on one S Gate's boss, tests/arch_check 4: five or six of a hundred for a key, eleven for the
 -- comet, thirty for the lands)
-Arch.POWER = { sand = 0.95, stone = 0.6, ice = 0.76, water = 1.2, fire = 0.34, leaf = 0.7, dive = 0.52, lands = 0.92 } -- (all of them x1.35 on top: Abilities.pathPower)
+Arch.POWER = { sand = 1.3, stone = 0.4, ice = 0.88, water = 1.9, fire = 0.3, leaf = 1.05, dive = 0.32, lands = 0.92 } -- (all of them x1.35 on top: Abilities.pathPower)
 
 function Arch.wingOf(class: string?): number
 	return Arch.CUT.by[class or ""] or 1

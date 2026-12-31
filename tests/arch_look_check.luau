@@ -45,6 +45,34 @@ local function fresh(meshes: boolean): any
 	Loader.globals.RaycastParams = { new = function()
 		return {}
 	end }
+	-- (the harness runs a spawned task to its end at once and never waits: a loop that waits, like client/FormSfx's
+	-- tone while a form is on, would hang the test for good. In here such a task waits in the test's own time)
+	local T, mine = table.clone(Loader.globals.task), {}
+	T.spawn = function(f, ...)
+		local co = coroutine.create(f)
+		mine[co] = true
+		local ok, e = coroutine.resume(co, ...)
+		if not ok then
+			error(e, 0) -- (as the harness's own did: into the pcall round it, if there is one)
+		end
+		return co
+	end
+	local wait0 = T.wait
+	T.wait = function(t: number?)
+		local co = coroutine.running()
+		if not mine[co] then
+			return wait0(t)
+		end
+		local n = math.max(tonumber(t) or 0, 1 / 20)
+		h.at(h.now() + n, function()
+			local ok, e = coroutine.resume(co, n)
+			if not ok then
+				h.onError(e)
+			end
+		end)
+		return coroutine.yield()
+	end
+	Loader.globals.task = T
 	h.SkillFx.init({
 		sound = function(id)
 			env.sounds[id] = (env.sounds[id] or 0) + 1
@@ -236,6 +264,18 @@ for _, meshes in if process.args[2] == "meshes" then { true } elseif process.arg
 	check(over == "", "three moves and a volley at once: no pool runs over", over)
 	me:SetAttribute("ArchLit", "111111")
 	check(env.FormFx.on({ ev = "form", how = "six", player = 1, at = { 100, 3, 50 } }), "all six lit is said")
+	-- a wing with each blow, and the wings that shut round them
+	for k, kind in { "sand", "water", "ice", "fire", "leaf", "stone" } do
+		local before = env.sounds
+		env.sounds = {}
+		check(env.FormFx.on({ ev = "form", how = "cut", player = 1, at = { 100, 3, 50 }, dir = { 0, 0, -1 }, kind = kind, k = k, radius = if k == 6 then 28 else 24, last = k == 6 }), "the " .. kind .. " wing strikes")
+		wait(env, 0.35)
+		check(next(env.sounds) ~= nil, "with a sound")
+		env.sounds = before
+	end
+	check(env.FormFx.on({ ev = "form", how = "bud", player = 1, at = { 100, 3, 50 }, radius = 34, time = 1.1 }), "the wings shut round them")
+	wait(env, 3)
+	check(w.seal ~= nil and w.crown ~= nil, "the ring at their feet and the wheel over them stay on")
 	wait(env, 5)
 	check(#env.errors == 0 and #env.warnings == 0, "nothing breaks in it", word(env.errors) .. word(env.warnings))
 	-- the view: from the camera to the Hunter and to a foe right in front of them stands nothing solid

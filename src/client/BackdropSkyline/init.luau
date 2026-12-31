@@ -892,7 +892,7 @@ local function weatherParts()
 	rain.EmissionDirection = Enum.NormalId.Bottom
 	rain.SpreadAngle = Vector2.new(5, 5)
 	rain.Size = NumberSequence.new(0.2)
-	rain.Squash = NumberSequence.new(-3)
+	rain.Squash = NumberSequence.new(3)
 	rain.Orientation = Enum.ParticleOrientation.VelocityParallel
 	rain.Color = ColorSequence.new(rgb(190, 206, 230))
 	rain.Transparency = NumberSequence.new(0.35)
