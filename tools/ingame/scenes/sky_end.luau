@@ -1,6 +1,6 @@
 -- The Shattered Sky: the end of it. The Loadbearer is at its last, its chest opens, one blow in there, and it sits down.
 return {
-	seconds = 30, warm = 17, seed = 93, far = 9000,
+	seconds = 25, warm = 17, seed = 93, far = 9000,
 	hunter = { first = "Rowan", class = "fighter", gender = "f", age = 27, rank = 6 },
 	place = { setup = function(K)
 		K.h.admin({ op = "shattered", to = "sun" })
@@ -26,13 +26,13 @@ return {
 		{ t = 0.5, call = function(K)
 			local Z = K.HL.arcs.sky.guard.of.loadbearer
 			if Z.m and Z.state == "fight" then
-				Z.m.hum.Health = math.min(Z.m.hum.Health, Z.m.hum.MaxHealth * 0.035)
+				Z.m.hum.Health = math.min(Z.m.hum.Health, Z.m.hum.MaxHealth * 0.0299)
 				-- (its quiet beat comes at once, and its chest opens)
 				Z.more.spent, Z.more.quietAt, Z.more.n = true, K.h.now() + 1.5, 2
 			end
 		end },
 		{ t = 1, move = { to = "boss", stop = 4 } },
-		{ t = 5.4, blows = 24, every = 0.4 },
+		{ t = 5.4, blows = 14, every = 0.4 },
 	},
 	music = false,
 }
