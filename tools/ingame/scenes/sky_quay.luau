@@ -1,8 +1,10 @@
 -- The Shattered Sky: on the first quay, the lent Longwake called, and the ring of islands before you.
 return {
-	seconds = 8, warm = 16, seed = 77, far = 9000,
+	seconds = 5, warm = 16, seed = 77, far = 9000,
 	hunter = { first = "Rowan", class = "fighter", gender = "m", age = 14, rank = 1 },
 	place = { setup = function(K)
+		local X = K.HL.arcs.sky
+		X.L.lifeOf(X.S.sessions[K.me]).flags.sky_seen = true -- (no first film: this is about what comes after it)
 		K.h.admin({ op = "shattered", to = "low" })
 	end },
 	camera = { zoom = 21, pitch = -8 },

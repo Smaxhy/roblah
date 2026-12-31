@@ -255,6 +255,10 @@ function Play.install(X: any): any
 		end)
 		if not P.quest(p).early then
 			f.sky_round = nil
+			local n, all = P.stamps(p, "low")
+			if n == all then
+				P.allDone(p, "low")
+			end
 		end
 		point(p)
 	end
@@ -476,6 +480,16 @@ function Play.install(X: any): any
 	end
 
 	-- ── the island book ──
+	-- (nothing new is left here for this rank: say what comes next, and what there is till then)
+	function P.allDone(p: any, region: string)
+		local q = P.quest(p)
+		if q and not q.early and X.rank(p) < q.rank then
+			task.delay(6, Kit.notice, L, { p }, {
+				key = "sky:all:" .. region, level = "important", tone = "good", hold = 8, title = "ALL OF " .. string.upper(Land.REGIONS[region].name),
+				text = string.format("%s waits for you at rank %s. Till then: notes on the board, and a chest on every island each day.", q.giver, Land.LETTER[q.rank]),
+			})
+		end
+	end
 	-- the nearest island of the region they are in that they have not set foot on (a region still shut to them has none)
 	function P.newIsle(p: any): any
 		local from = Land.BY[X.isle[p] or "I01"]
@@ -532,10 +546,7 @@ function Play.install(X: any): any
 			P.pay(p, { region = I.region, money = Rules.BOOK.pay, xp = Rules.BOOK.xp, title = string.upper(I.name), text = string.format("New island %d of %d", n, all), key = "book", level = "small" })
 		end
 		if n == all then
-			local q = P.quest(p)
-			if q and not q.early and X.rank(p) < q.rank then
-				task.delay(6, X.toast, p, string.format("That's all of %s. %s waits for you at rank %s. Until then: notes on the board, and a chest on every island, every day.", Land.REGIONS[I.region].name, q.giver, Land.LETTER[q.rank]))
-			end
+			P.allDone(p, I.region)
 		end
 		point(p)
 	end
@@ -790,7 +801,8 @@ function Play.install(X: any): any
 			-- (what she calls after you, once the last thing on the screen has been read)
 			if q and q.early and P.asked[p] and now >= P.asked[p] and P.called[p] ~= q.id then
 				P.called[p] = q.id
-				X.toast(p, "Kessa: " .. q.ask)
+				-- (a card that waits its turn: a plain word was let go while what the last job gave still lay on the screen)
+				Kit.notice(L, { p }, { key = "sky:ask:" .. q.id, level = "important", title = "KESSA", text = q.ask, tone = "info", hold = 6 })
 			end
 			if s and s.go == "fetch" and s.secs and now - (P.since[p] or now) > s.secs then
 				put(p, s.back or 1)

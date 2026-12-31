@@ -396,6 +396,23 @@ do
 	if id then
 		answer(life, id, #sim.eventsById[id].choices)
 		check(life.form == "hunter_d" and not life.flags.hw_reassess_waiting, "turning it down keeps the old rank (one rank on record)")
+		-- (and nobody asks again after the very next Gate: some Gates later, and the goal says how many)
+		if life.flags.hw_letter_later then
+			life.queue, life.pending = {}, nil
+			local counts, came = HW.state(life).counts, 0
+			local first = HW.reassessNeed(sim, life, cfg)
+			for gate = 1, 6 do
+				counts.raids = (counts.raids or 0) + 1
+				counts.won = if counts.won then counts.won + 1 else nil
+				if HW.reassess(sim, life, cfg) then
+					came = gate
+					break
+				end
+			end
+			check(came >= 3 and came <= 4, "turned down, the letter comes again three or four Gates later", came)
+			check(first and first.of > first.raids, "and until then the goal says how many Gates that is")
+			check(not life.flags.hw_letter_later and HW.state(life).letterAt == nil, "and nothing of it stays")
+		end
 	end
 	-- the old second awakening: keeping the old licence keeps the old rank too
 	local old = sim.eventsById.aw_reawaken_B

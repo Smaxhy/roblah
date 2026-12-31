@@ -14,6 +14,7 @@ Rig.run("field_year_check", { hunters = { { "Mina", 501, 1, "fighter" } } }, fun
 		return (data.hlProg and data.hlProg.xp) or 0
 	end
 	local function year(): boolean
+		t.wait(1) -- (a person's pace: the server turns away a press right after a press)
 		life.pending, life.queue, life.battle, life.run = nil, {}, nil, nil
 		life.stats.health = 100
 		local r = w.call("ageUp", {})
