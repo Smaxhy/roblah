@@ -297,6 +297,22 @@ Rig.run("after_school_check", { hunters = { { "Mina", 501, 3, "fighter" }, { "Ka
 			check(found >= 1 and lines(since, "HONK. That was a dent.") == 1 and life.asch.res[1] == 1, "hit with it in your hands: HONK, and it has a dent", found .. " / " .. tostring(life.asch.res[1]))
 		end
 	end
+	do -- its hall is cleared: it's wrapped up, and no blow gets at it after that
+		local since = t.mark()
+		local inst, life = into("band", 1, 1)
+		if inst then
+			local safe, late = 0, 0
+			through(inst, function(i)
+				if life.asch.ask and life.asch.ask.q and lines(since, "wrap it up in your jacket") == 1 then
+					late += 1
+					blow(0.1)
+				end
+				safe += take(inst)
+			end)
+			check(safe == 1 and late >= 1 and lines(since, "HONK") == 0 and life.asch.res[1] == 2, "clear the hall with it, and it's safe: a blow after that is only a blow", string.format("%d found, %d blows, %d, %s", safe, late, lines(since, "HONK"), tostring(life.asch.res[1])))
+			check(lines(since, "Something gold shines in this hall") == 1, "and somebody says which hall it shines in", lines(since, "Something gold"))
+		end
+	end
 	do -- mushrooms, and a pepper before the boss falls
 		local inst, life = into("soup", 1, 1)
 		if inst then
@@ -424,6 +440,13 @@ Rig.run("after_school_check", { hunters = { { "Mina", 501, 3, "fighter" }, { "Ka
 				end
 			end)
 			check(far == 1 and near == 2 and lines(since, "count its teeth") == 1, "stand still: click, from far off; closer, and it's a better one", tostring(far) .. ", " .. tostring(near))
+			local clicks, aims, good = 0, 0, false
+			for _, e in t.fxTo(mina.p, "fx", since) do
+				clicks += if e.fx == "schoolShot" and e.k == "click" then 1 else 0
+				aims += if e.fx == "schoolShot" and e.k == "aim" then 1 else 0
+				good = good or (e.k == "click" and e.good == true and e.model ~= nil)
+			end
+			check(clicks == 2 and aims >= 2 and good, "and it's seen: the finder, the flash, and the picture", clicks .. " clicks, " .. aims .. " aims")
 		end
 	end
 	-- whoever wasn't asked for anything finds a Gate like any other

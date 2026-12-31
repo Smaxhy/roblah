@@ -3292,6 +3292,10 @@ function HunterLive.start(opts: any?)
 			CombatFx.shake(0.12)
 		end
 	end
+	-- (the school paper's camera, round your neck: Games/BitLeveling/AfterSchool)
+	function COMBAT_FX.schoolShot(d: any)
+		(require(script.Parent:WaitForChild("SchoolCamera")) :: any).on(d, sound)
+	end
 	function COMBAT_FX.breakGuard(d)
         local p=v3(d.at)
         Notices.fight({ rank = 2,title="GUARD BROKEN",color=K.heal,hold=1.35}) -- (what it is good for, the line under its bar says)
