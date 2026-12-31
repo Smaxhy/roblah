@@ -881,8 +881,28 @@ function GotAway.install(H: any): any
 		end })
 		return true
 	end
+	-- (an arena's next round comes up on the same floor: not while somebody stands there and reads, and not before they
+	-- have had the time to walk over)
+	local function quiet(inst: any, s: any, now: number)
+		local nx = inst.rooms[inst.at]
+		if not nx or nx == s.room or nx.state ~= "wait" then
+			return
+		end
+		s.from = s.from or now
+		local hold_ = s.n == 0 and now - s.from < 9 and D.insideRoom(nx.layout, s.at + Vector3.new(0, 3, 0))
+		if not hold_ and (s.n < 3 or s.watchAt or s.seen or s.tipAt) then
+			for _, p in H.standing(inst) do
+				local r = rootOf(p)
+				hold_ = hold_ or r ~= nil and flat(r.Position - s.at).Magnitude < 20
+			end
+		end
+		if hold_ then
+			nx.readyAt = math.max(nx.readyAt or 0, now + 1.2)
+		end
+	end
 	local function readSign(inst: any, now: number)
 		local s = inst.gaSign
+		quiet(inst, s, now)
 		if s.n >= 3 then
 			if s.watchAt and now >= s.watchAt then
 				s.watchAt = nil

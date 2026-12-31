@@ -2849,7 +2849,7 @@ times: it breaks in after a boss (E), leaves its marks and strikes (D), takes so
 - **Its signs** (`GotAwaySigns`, `G.sign`, `readSign`): what it left is read as you stand by it, whoever it left has a line. HELP UP (a prompt)
   puts them on their feet. Then `watch`: it stands in the door you came in by, a film over your shoulder (`ga_watch`, 3.9 s), hurt by nothing, and
   goes. Helped, they say how it comes (`see.tip`, for its first move at D, `row.d[1]`): `life.ga.aid`. When it strikes you hear it again, and that first
-  move is a fifth slower. Used once.
+  move is a fifth slower. Used once. While somebody stands there and reads, an arena's next round waits (`quiet`).
 - **Its card, its chase and its den** (`GotAwayCards`, `Events/GotAway_Cards`, `server/HunterLive/GotAwayChase.luau`): story Gates
   `ga_run_`, `ga_team_`, `ga_trade_`, `ga_den_<id>`. Alone and too late, or beaten: that person is lost for good. With help: only if you are
   too late. The trade: they walk free, and it is a little stronger in its den. Nobody is lost at E or D. Leave or fall in its den: come back.
