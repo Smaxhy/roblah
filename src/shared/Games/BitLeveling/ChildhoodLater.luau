@@ -21,7 +21,7 @@ local Later = {}
 
 -- (their age: as they were on the day of the siren)
 local BO = { name = "Bo", age = 36, look = { preset = "chef", figure = "masculine", build = "broad", hair = "k_buzz", hairDye = "dark_brown", beard = "none", extra = "none", marks = "none" } }
-local PIP = { name = "Pip", age = 5, look = { preset = "student", figure = "masculine", hair = "k_messy", hairDye = "chestnut", beard = "none", extra = "none", headwear = "none", marks = "none" } }
+local PIP = { name = "Pip", age = 5, look = { figure = "masculine", hair = "k_messy", hairDye = "chestnut", skin = "warm", eyes = "dark", eyeShape = "round", face = "curious", build = "slim", top = "puffer", topColor = "gold", bottom = "jeans", bottomColor = "denim", beard = "none", extra = "none", headwear = "none", back = "none", marks = "none" } }
 local RYU = { name = "Mrs. Ryu", age = 73, look = { figure = "feminine", hair = "k_bun_low", hairDye = "silver", skin = "fair", eyes = "dark", eyeShape = "gentle", build = "slim", top = "cardigan", topColor = "plum", bottom = "long_skirt", shoes = "loafers", extra = "round_glasses", headwear = "none", beard = "none", marks = "none" } }
 local WARDEN = { name = "Mr. Nam", age = 53, look = { figure = "masculine", hair = "k_slick", hairDye = "ash_blonde", skin = "tan", eyes = "dark", build = "broad", top = "jacket", topColor = "orange", bottom = "slacks", extra = "cap", beard = "moustache", headwear = "none", marks = "none" } }
 
@@ -74,7 +74,7 @@ Later.LATER = {
 				give = { "wr_kid_bo_token", "wr_kid_pip_ticket", "wr_kid_long_gloves", "wr_kid_ryu_shawl" },
 				say = {
 					"'THIS,' Bo tells the whole street, 'is who CARRIED me!' You didn't, really. He leaned. He still limps when it rains. He holds out a brass token from his shop. GOOD FOR ONE BOWL, it says.",
-					"'Is this the 12?' says somebody with very big ears. You say it is. He holds on to your ear, like that day. 'I kept the ticket,' says Pip. He has written on the back, in crayon: FOR THE BUS THAT RAN.",
+					"'Is this the 12?' says somebody in a yellow coat that's still too big. You say it is. He holds on to your sleeve, like that day. 'I kept the ticket,' says Pip. He has written on the back, in crayon: FOR THE BUS THAT RAN.",
 					"'You took my hand, and you PULLED,' says {who}. 'You were eight. I've told the postman. I've told him twice.' {who} holds out a pair of mittens. They were knitted very small, and then let out, and then let out again.",
 					"Mrs. Ryu is standing up. 'I don't sit any more,' she says. 'Not since somebody held out a hand and said please.' She takes off her shawl. 'It's run from five of them now. It's lucky. Take it.'",
 				},

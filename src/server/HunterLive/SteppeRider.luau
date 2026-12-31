@@ -188,7 +188,7 @@ function SteppeRider.install(X: any): any
 		L.fx("stagger", { at = Kit.v3t(root.Position) })
 		tell({ open = o.open, at = Kit.v3t(root.Position) })
 		for _, q in there() do
-			X.toast(q, if q == p then "You met his run. He is open: strike!" else "He is open: strike!")
+			X.how(q, if q == p then "You met his run. He is open: strike!" else "He is open: strike!")
 		end
 	end
 	Z.thrown = thrown
@@ -364,7 +364,7 @@ function SteppeRider.install(X: any): any
 			tell({ two = true })
 			attr("Phase", 2)
 			for _, p in there() do
-				X.toast(p, "The one in the water rides too.")
+				X.how(p, "The one in the water rides too.")
 			end
 		end
 		F.stepRuns(now, thrown)

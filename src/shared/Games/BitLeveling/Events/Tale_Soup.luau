@@ -87,7 +87,7 @@ return {
 			},
 		},
 		choices = {
-			{ label = "General Soup lives at the river", result = { charisma = 1, sanity = 3, log = "The whole class went down to the river after school, with a strawberry each. He was in it up to his chin, with his eyes shut. Nobody said anything. Miss Oh blew her nose for about a minute.", page = "General Soup, the class tortoise, went to live at the river. You had something to do with it.", setFlags = { "tl_soup_river" }, schedule = { event = "tl_soup_5", inYears = 27 } } },
+			{ label = "General Soup lives at the river", result = { charisma = 1, sanity = 3, log = "The whole class went down to the river after school, with a strawberry each. He was in it up to his chin, with his eyes shut. Nobody said anything. Miss Oh had something in her eye for about a minute.", page = "General Soup, the class tortoise, went to live at the river. You had something to do with it.", setFlags = { "tl_soup_river" }, schedule = { event = "tl_soup_5", inYears = 27 } } },
 			{ label = "A dictionary on the lid", result = { willpower = 1, sanity = -1, log = "So General Soup stayed in Class Four, with a dictionary on his lid. Every spring he pushed at it for a month. Then he gave up, and had a strawberry. You never could quite look him in the eye.", page = "General Soup, the class tortoise, stayed in his tank. You put the dictionary on the lid.", setFlags = { "tl_soup_lid" }, schedule = { event = "tl_soup_6", inYears = 27 } } },
 		},
 	}),

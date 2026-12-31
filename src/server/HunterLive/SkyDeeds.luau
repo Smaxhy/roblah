@@ -9,6 +9,7 @@
 	  cart      a cart that rolls while you walk beside it. A shadow comes down on it at each stop: ring the bell that
 	            is lit, in time; at the last stop shut its cover
 	  gust pick the upper road's: HunterLive/SkyTasks
+	  hunt gather race old show    the first ten islands': HunterLive/SkyEarly
 
 		Deeds.install(X) -> D        D.GO[go] = true
 		D.point(p, step)             where the light stands now. -> place?, name?, isle?
@@ -22,8 +23,9 @@ local V = Vector3.new
 
 function Deeds.install(X: any): any
 	local Land, Rules, Kit = X.land, X.rules, X.Kit
-	local D: any = { GO = { mirrors = true, trail = true, guard = true, cart = true, gust = true, pick = true }, at = {}, more = {} }
+	local D: any = { GO = { mirrors = true, trail = true, guard = true, cart = true, gust = true, pick = true, hunt = true, gather = true, race = true, old = true, show = true }, at = {}, more = {} }
 	;(require(script.Parent:WaitForChild("SkyTasks")) :: any).install(X, D)
+	;(require(script.Parent:WaitForChild("SkyEarly")) :: any).install(X, D)
 
 	local function place(id: string, x: number, z: number, up: number?): Vector3
 		local I = Land.BY[id]
@@ -111,7 +113,9 @@ function Deeds.install(X: any): any
 	-- ── where the light stands ──
 	function D.point(p: any, s: any): (Vector3?, string?, string?)
 		local a = mine(p, s)
-		if X.isle[p] ~= s.isle then
+		if D.more[s.go] and D.more[s.go].wide then
+			return D.more[s.go].point(p, s, a)
+		elseif X.isle[p] ~= s.isle then
 			local q = s.at and s.at[1] or { 0, 0 }
 			return place(s.isle, q[1], q[2]), s.name, s.isle
 		end
@@ -148,6 +152,9 @@ function Deeds.install(X: any): any
 	-- ── ten times a second ──
 	function D.tick(p: any, root: any, s: any, now: number): boolean
 		local a = mine(p, s)
+		if D.more[s.go] and D.more[s.go].wide then
+			return D.more[s.go].tick(p, root, s, a, now) -- (it goes on over the stones, too)
+		end
 		if X.isle[p] ~= s.isle then
 			a.new = true
 			return false
@@ -350,7 +357,13 @@ function Deeds.install(X: any): any
 	end
 	-- (the cover can be shut only while there is a cart with fruit over it)
 	local cover: any = nil
-	function D.step()
+	local secondAt = 0
+	function D.step(now: number)
+		if D.oldStep and now >= secondAt then
+			secondAt = now + 0.5
+			D.oldStep(now)
+			D.hints(now)
+		end
 		if cover then
 			local on = false
 			for _, a in D.at do

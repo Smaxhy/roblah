@@ -4020,6 +4020,10 @@ end
 	function actions.nextGate()
 		intoCity("gate")
 	end
+	-- (NEXT GOAL is a land somebody told you about: into the city, and there at once, server hwWalk)
+	function actions.roadOut()
+		intoCity("road")
+	end
     function actions.reopenTimeline()
         local res=call("restoreTimeline",{})
         if res and res.ok then applyResponse(res) end
@@ -4476,7 +4480,8 @@ end
 			-- (an older server line: a warning or a danger is worth waiting for, the rest is only
 			-- said when the screen is free)
 			local loud = payload.toastLevel == "warning" or payload.toastLevel == "danger"
-			toast(payload.toast, { notice = if loud then "important" else "say", level = if type(payload.toastLevel) == "string" then payload.toastLevel else nil, title = if type(payload.toastTitle) == "string" then payload.toastTitle else nil })
+			-- (toastHow: what to do about what's in front of you. In a fight it's the fight's own line)
+			toast(payload.toast, { notice = if payload.toastHow then "how" elseif loud then "important" else "say", level = if type(payload.toastLevel) == "string" then payload.toastLevel else nil, title = if type(payload.toastTitle) == "string" then payload.toastTitle else nil })
 		end
 		-- (v0.20) a forge station in the city opened the Forge for us
 		if payload.openForge then

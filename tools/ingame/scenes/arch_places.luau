@@ -1,7 +1,7 @@
 --[[
 	THE ARCH MONARCH WHERE PEOPLE MEET HIM, as scenes (README.md; arch_monarch and arch_colosseum are the long ones):
 
-		arch_hall    a pack in a Gate's hall: the coming, plain blows, a step aside, two moves
+		arch_hall    a boss's hall in a Gate: the coming, plain blows, a step aside, two moves
 		arch_city    a Gate has broken in the street: the coming under open sky, blows, up into the air and down again
 		arch_isle    the last fight on Saltwind
 		arch_room    at home, in a small room: the wings draw in, and the view stays free
@@ -70,10 +70,10 @@ local function show(to: string, stop: number, sky: boolean?): { any }
 	return tl
 end
 O.arch_hall = {
-	seconds = 13, seed = 77, warm = 1.5, hunter = { first = "Rowan", class = "fighter", monarch = "furnace", tier = 3, arch = true },
-	place = { gate = { rank = 6 }, room = 2 },
+	seconds = 13, seed = 31, warm = 2, hunter = WHO,
+	place = { gate = { rank = 6, dungeon = "celestial", layout = "climb", boss = true }, ordinary = true, moments = false },
 	camera = { zoom = 19, pitch = -13 },
-	timeline = show("foe", 6),
+	timeline = show("boss", 9),
 }
 O.arch_city = {
 	seconds = 17, seed = 17, warm = 2, hunter = WHO,

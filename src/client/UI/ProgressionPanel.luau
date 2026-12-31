@@ -698,7 +698,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		local strip = make("Frame", { Name = "LegendStrip", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 24), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = BLACK, BackgroundTransparency = 0.3, BorderSizePixel = 0, ZIndex = Z + 10 }, vp)
 		Kit.padding(strip, 5, 10, 5, 10)
 		local legend = Kit.label(strip, { Name = "Legend", RichText = true, Size = UDim2.new(1, 0, 0, 14), AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, TextWrapped = true, ZIndex = Z + 11 })
-		legend.Text = string.format("<font color=\"#%s\">bright</font>: learned  ·  <font color=\"#%s\">blue ring</font>: can learn now  ·  <font color=\"#%s\">blue line</font>: the way to your next keystone  ·  %s%s", Kit.hex(GATE_COLOR), Kit.hex(C.mana), Kit.hex(C.mana), if narrow then "" else "diamond: keystone  ·  ", if input == "pad" then "A: read, again to learn  ·  RS: pan  ·  LB/RB: trees" elseif input == "touch" or narrow then "tap a star, then LEARN" else "click a star, then LEARN")
+		legend.Text = string.format("<font color=\"#%s\">bright</font>: learned  ·  <font color=\"#%s\">blue ring</font>: can learn now  ·  <font color=\"#%s\">blue line</font>: the way to your next keystone  ·  %s%s", Kit.hex(GATE_COLOR), Kit.hex(C.mana), Kit.hex(C.mana), if narrow or input == "pad" then "" else "diamond: keystone  ·  ", if input == "pad" then "A: read, again to learn  ·  RS: pan  ·  LB/RB: trees" elseif input == "touch" or narrow then "tap a star, then LEARN" else "click a star, then LEARN")
 		sky.view = { cx = cw / 2, cy = chh / 2, z = if narrow then 0.55 else 0.8 }
 		sky.size = Vector2.new(cw, chh)
 	end

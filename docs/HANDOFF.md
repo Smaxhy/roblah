@@ -2246,6 +2246,16 @@ What a player waits for, walks through or presses for nothing, and the tests tha
   lives). Levels 18 to 55 bring gear, four of them from the class's own set (`Milestones.GEAR`, `wearFor`).
   NEXT GOAL says what else there is, one at a time, once in reach: a waiting Journal reward, the better
   licences, a sponsor, a legendary weapon, jobs (`Opening.midGoal`).
+- **Somebody tells you about a place** (31 December; `Games/BitLeveling/RoadOut.luau`, `HunterLive/RoadOut.luau`). Between
+  D-rank and B-rank one of the life's own people walks up in the street and tells of a land they have never seen: the
+  Shattered Sky and Jeju from D, the steppe and Kettlehorn from C, three Gates apart. One press goes there, NEXT GOAL
+  says it too, and the first job done there counts as a Gate won. A new land: a row in `R.LIST` (when, who, the words,
+  the flag its first job leaves). `tests/road_out_check` holds it.
+- **No kind of Gate twice in fourteen** (`HunterWorld.KINDS_KEPT`): NEXT GATE looks for one the Hunter has not been in
+  lately, and opens one if none stands there. Gates that open by themselves still look at the last four only.
+- **Ten minutes at a time**: `tests/mid_road_check [life]` plays the road from D-rank to B-rank and prints what is new in
+  every ten minutes (places, foes, moves, choices, people); no ten of them may pass without a new place, a new foe and
+  one of the other three. Run it after any change to ranks, ways, goals or the cards of these years.
 - **A year on the life screens** gives a licensed Hunter a little Hunter XP, by rank, up to level 30
   (`Progression.XP.year`, `HunterLive/Progress.year`), so somebody who rarely walks into a Gate gets their moves.
 - Checks: `tests/mid_goal_check`, `tests/field_year_check`, `tests/dungeon_scale_check`, `tests/scale_fixed_check mids`.
@@ -2921,7 +2931,13 @@ Open from the first badge (12 and older). Travel desk, or the mod menu's row "Th
   dresses the islands near your eye and keeps every far one as a cheap shape, so all six regions are seen from the first quay.
 - **How you get about**: only Mages fly; everybody else leaps on a beast (`SkyLeap`: hold jump, let go when it leaves the stone; numbers
   `SkyRules.LEAP`). Kessa lends a Longwake. A stone's ring shows where the next leap lands.
-- **Falling** never hurts: the wind sets you down on the lowest island of the region you are in (`Sky.fell`).
+- **Falling** never hurts: the wind sets you down where you last stood, a stone or an island (`Sky.stood`, `Sky.fell`); in a region that is still
+  shut, on the first island of your own. Beaten by what lives there: up again on the same island, by the edge (`Sky.beaten`).
+- **The first quarter of an hour: Kessa's round** (`SkyRules.EARLY`; `SkyEarly` server and client). Between Q01 and rank D an E-rank had nothing to
+  do. Now six small jobs follow each other by themselves, each on another island and each of another kind: a hunt, nine flags to leap through, a big
+  old one that gets up, a race through rings, milk that must stay warm, a look up the six stairs (film `stair`). After them the light goes to
+  whatever island is not in the book yet, and at the end somebody says what comes at rank D. State: `flags.sky_early` (how many are done),
+  `sky_estep`, `sky_run` (the best race). A step kind with `wide` runs over the stones, too. Menu: "Kessa's round" (any rank). Test: `sky_early_check`.
 - **The whale** (`SkyPath`, pure; `SkyWhale` server, `SkyWhaleView` client): six wharves, once round in five minutes, for ever. Its place comes from
   the server's clock, no word goes between them. The horn at a wharf calls it when nobody rides it. An E-rank may ride the whole round and
   look; it sets you down only where your rank is open. Its ways between islands were found by trying: `sky_check` says if one touches land.

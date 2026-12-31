@@ -24,6 +24,7 @@ local G: any = nil
 local Core: any, Kit: any = nil, nil
 local wear: { [Model]: any } = {}
 ArchFx.KEEP = 120 -- (seconds a kit waits for the next time)
+ArchFx.BUDGET = nil :: number? -- (seconds of a frame its making may take; nil: Films/Kit's own)
 local guessed: string? = nil
 
 local function mine(ch: Model): boolean
@@ -112,7 +113,9 @@ local function forget(ch: Model)
 				(require(script.Parent:WaitForChild("WorldLight")) :: any).wings(false)
 			end)
 		end
-		if w.kit then
+		if w.kit and not w.ready and not w.failed then
+			w.kit.stop = true -- (still being built, and its Hunter is gone, through a Gate for one: `raise` puts it away)
+		elseif w.kit then
 			local ok, err = pcall(w.kit.destroy, w.kit)
 			if not ok then
 				warn("[ArchFx] putting it away: " .. tostring(err))
@@ -172,7 +175,7 @@ local function raise(ch: Model): any
 			end
 			local kit = Kit.new({ tier = tier, origin = root.Position, bare = true })
 			local X = Core.new(kit, { low = tier == "low", n = if tier == "high" then 1 elseif tier == "mid" then 0.62 elseif me then 0.42 else 0.34, rows = Core.ROWS[tier] })
-			w.kit = kit
+			w.kit, kit.budget = kit, ArchFx.BUDGET
 			kit:build()
 			if w.dead then
 				kit:destroy()

@@ -699,6 +699,37 @@ function Look.drypin(): any
 	end
 	return m
 end
+-- a loose flag: a strip of cloth with a notch at its end, in a long bend, a knot at its front (it flies along z)
+function Look.flag(c: Color3): any
+	local m = new()
+	local pale = c:Lerp(rgb(255, 255, 255), 0.5) -- art: where the light is on the cloth
+	local n = 6
+	local rows = {}
+	for k = 0, n do
+		local u = k / n
+		local x = sin(u * 5.2) * 0.75 * u
+		local h = 1.25 - 0.25 * u
+		local tone = if k % 2 == 0 then c else c:Lerp(pale, 0.55)
+		rows[k] = { add(m, V(x, h, u * 6.4), tone), add(m, V(x + 0.25 * u, -h, u * 6.4 + 0.35), tone), add(m, V(x + 0.12 * u, 0, u * 6.4), pale) }
+	end
+	for k = 0, n - 1 do
+		local a, b = rows[k], rows[k + 1]
+		if k < n - 1 then
+			for _, q in { { a[1], b[1], a[3] }, { a[3], b[1], b[3] }, { a[3], b[3], a[2] }, { a[2], b[3], b[2] } } do
+				face(m, q[1], q[2], q[3])
+				face(m, q[1], q[3], q[2])
+			end
+		else
+			-- (the notch: the two tails, and nothing between them)
+			for _, q in { { a[1], b[1], a[3] }, { a[3], b[2], a[2] } } do
+				face(m, q[1], q[2], q[3])
+				face(m, q[1], q[3], q[2])
+			end
+		end
+	end
+	return m
+end
+
 -- a flower of the groves with soot on half of it
 function Look.flower(): any
 	local m = new()

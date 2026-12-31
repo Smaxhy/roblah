@@ -211,7 +211,7 @@ P.siren = {
 		start = { 2, 2 },
 		people = {
 			a = { role = "pal" },
-			b = { name = "Pip", look = { preset = "student", figure = "masculine", hair = "k_messy", hairDye = "chestnut", beard = "none", extra = "none", headwear = "none", marks = "none" }, scale = 0.5, child = true },
+			b = { name = "Pip", look = { figure = "masculine", hair = "k_messy", hairDye = "chestnut", skin = "warm", eyes = "dark", eyeShape = "round", face = "curious", build = "slim", top = "puffer", topColor = "gold", bottom = "jeans", bottomColor = "denim", beard = "none", extra = "none", headwear = "none", back = "none", marks = "none" }, scale = 0.5, child = true },
 		},
 		spots = { a = { -14, 158, 0.6 }, b = { 17.4, 205, 0.7 }, calm = { 17.2, 23, 0.7 } },
 		marks = { a = { -14, 158, 9 }, b = { 17.4, 205, 9 }, door = { 0, 236, 9 } },
@@ -442,7 +442,7 @@ P.race = {
 			ready = { "Last one to the bell cleans the board. For ever.", "Three. Two. GO!" },
 			play = "RACE {rival} TO THE BELL", jump = "Mind the puddle! Ha!", under = "Wet shoes! You've got wet shoes!",
 			fall = "My shoe! It went down the DRAIN!", ask = "HELP {rival}, OR RUN ON?", stay = "LEND THEM A SHOE", home = "THE BELL",
-			helpA = "That's YOUR shoe. What will you run in?", endA = { "One shoe each. That's a draw.", "I'm giving it back. Tomorrow. Maybe." }, endB = { "You won. I had ONE SHOE.", "I'd still like you to say the shoe part." }, endC = { "I won with one shoe. ONE.", "Say it. Out loud. Say the shoe part." }, lose = "You take it. I've got water in my ears.",
+			helpA = "That's YOUR shoe. What will you run in?", endA = { "One shoe each. That's a draw.", "I'm giving it back. Tomorrow. Maybe." }, endB = { "You won. I had ONE SHOE.", "I'd still like you to say the shoe part." }, endC = { "I won with one shoe. ONE.", "Say it. Out loud. Say the shoe part." }, lose = "You take it. I've got water in my shoes.",
 			shape = { "...What is that?", "It's looking this way.", "Don't move. Don't move." },
 		},
 	},
