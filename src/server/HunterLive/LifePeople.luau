@@ -346,6 +346,16 @@ function LifePeople.install(L: any): any
 				look = Looks.clean((Looks.forPerson(d.person, d.preset, d)))
 				return
 			end
+			local rel = nil
+			for _, r in if want.rel then life.relations or {} else {} do
+				rel = if r.id == want.rel then r else rel
+			end
+			if rel then
+				-- (somebody of your own looks the way they do on your cards, and did when you were five: Engine/Party.lookOf)
+				local d = (require(Shared.Engine.Party) :: any).lookOf(L.sim, life, rel)
+				look = Looks.clean((Looks.forPerson(tostring(d.person or ("seed:" .. tostring(d.seed or 1))), d.preset, d)))
+				return
+			end
 			look = Looks.forPerson(string.format("street:%s:%s", tostring(life.id), tostring(want.seed)), nil, if want.kind == "hunter" then { mixed = true } else { civilian = true, mixed = true })
 		end)
 		local ok, r = pcall(Npcs.responder, want.kind, at, root.Position, look)

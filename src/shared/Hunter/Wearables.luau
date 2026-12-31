@@ -78,6 +78,7 @@ local BodyGear = require(script.Parent:WaitForChild("BodyGear")) :: any
 local Drops = require(script.Parent:WaitForChild("Drops")) :: any
 -- (what the Gates give: sets that do something in a fight, small companions, and more) Hunter/WearablesGate
 local GateWear = require(script.Parent:WaitForChild("WearablesGate")) :: any
+local KidWear = require(script.Parent:WaitForChild("WearablesKid")) :: any
 
 local Wearables = {}
 Wearables.Builds = Builds
@@ -668,6 +669,16 @@ for _, n in JOURNAL do
 		color = { 200, 170, 110 },
 	})
 	table.insert(Wearables.JOURNAL, w.id)
+end
+-- (what a childhood leaves you: Hunter/WearablesKid, handed over in the street by whoever was there)
+Wearables.KID = {}
+for _, n in KidWear.PIECES do
+	local w = add({
+		id = n[1], name = n[2], slot = n[3], grade = 1, rarity = "uncommon", class = "any", mix = n[4], desc = n[5],
+		source = "quest", shop = false, named = true, quest = true, look = if type(n[6]) == "string" then n[6] else "acc_" .. n[1],
+		color = if type(n[6]) == "table" then n[6].color else { 200, 70, 74 },
+	})
+	table.insert(Wearables.KID, w.id)
 end
 
 Wearables.list = list

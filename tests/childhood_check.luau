@@ -179,7 +179,79 @@ if what == "all" or what == "rules" then
 	check(e >= LATER - 1, string.format("%d cards about it, years later, in %d lives", e, LATER))
 	check(said >= LIVES, "the friend and the rival talk about it", said)
 
-	-- 3. an old save: a life that began before there was any of this
+	-- 3. every one of the walks, with every ending it has: somebody who was there comes back once, says what you did and
+	-- has something for you to wear; and the siren and the bell come back as a card about that very ending
+	local none, given = {}, {}
+	local walks, things = 0, 0
+	for _, m in MOMENTS do
+		for v, play in Plays[m[1]] do
+			for n = 1, #play.ends do
+				walks += 1
+				local tag = play.id .. ", ending " .. n
+				local life = sim:newLife({ seed = 5000 + walks * 31 })
+				life.year, life.age = 6, m[2]
+				life.queue, life.pending, life.scheduled = {}, play.id, {}
+				for _, w in play.people do
+					if w.role then
+						pack.lifeStory.ensure(sim, life, w.role)
+					end
+				end
+				if not sim:choose(life, n) then
+					table.insert(none, tag .. ": can't be answered")
+					continue
+				end
+				if m[1] ~= "street" then
+					local card = nil
+					for _, s in life.scheduled do
+						card = if string.sub(s.event, 1, 8) == "ch_echo_" then sim.eventsById[s.event] else card
+					end
+					local words = card and sim:view(life) and card.text
+					if not card then
+						table.insert(none, tag .. ": no card comes of it")
+					else
+						life.pending = card.id
+						life.age = 20
+						words = sim:view(life).pending.text
+						if string.find(words, "{", 1, true) then
+							table.insert(none, tag .. ": " .. words)
+						end
+						life.pending = nil
+					end
+				end
+				local text, who = nil, nil
+				for age = 12, 16 do
+					life.age = age
+					local want = pack.lifeStreet.next(sim, life)
+					if want and string.sub(want.key, 1, 4) == "kid:" then
+						who = want.name
+						text = pack.lifeStreet.answer(sim, life, want.key, 1, { entries = {} })
+						-- (once: nobody says it twice)
+						if pack.lifeStreet.answer(sim, life, want.key, 1, { entries = {} }) then
+							table.insert(none, tag .. ": said twice")
+						end
+						break
+					end
+				end
+				if not text or string.find(text, "{", 1, true) or not who then
+					table.insert(none, tag .. ": nobody comes, or " .. tostring(text))
+				else
+					local row = pack.childhoodLater.row(life, m[1])
+					local on = pack.wearables.isWearable(row.give) and table.find(life.wardrobe or {}, row.give) ~= nil
+					for _, id in life.gear or {} do
+						on = on or id == row.give
+					end
+					things += if on then 1 else 0
+					if not on then
+						table.insert(given, tag .. ": " .. tostring(row.give))
+					end
+				end
+			end
+		end
+	end
+	check(#none == 0, string.format("after each of the %d walks and endings somebody comes back for you", walks), table.concat(none, "; "))
+	check(#given == 0, string.format("with something to wear (%d of %d)", things, walks), table.concat(given, "; "))
+
+	-- 4. an old save: a life that began before there was any of this
 	local life = V.startLife(ctx, V.newProfile("Yoon"), 999, {})
 	life.kid, life.pending, life.queue = nil, nil, {}
 	life.age = 12

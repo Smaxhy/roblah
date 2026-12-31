@@ -100,6 +100,8 @@ require(script:WaitForChild("Carnival")).late(pack)
 -- (a childhood you play: the street at five, the siren at eight, the race at eleven: Childhood.luau,
 -- ChildhoodPlays.luau, Events/Childhood_Cards; server/HunterLive/Childhood, client/Childhood)
 require(script:WaitForChild("Childhood")).install(pack)
+-- (and who comes back to say so, in the walked city, with something for you to wear: ChildhoodLater.luau)
+require(script:WaitForChild("ChildhoodLater")).install(pack)
 -- (who sells at the Auction House beside the players: MarketFolk.luau, server/AuctionHouse/City)
 pack.marketFolk = require(script:WaitForChild("MarketFolk"))
 -- (the life creator) clothes a piece at a time: a top, bottoms and shoes, each in its colour
