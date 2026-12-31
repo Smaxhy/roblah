@@ -241,6 +241,22 @@ function Lesson.install(K: any): any
 	}
 
 	-- ── R: THE HEAP ──
+	-- (a heap lies. They stood upright in it, wide awake, under the word "Zzz": client/PackMoves draws the act)
+	local function lie(m: any, k: number)
+		local model = m.model
+		local act = if k % 3 == 0 then "sleep" else "heap"
+		if model and model:GetAttribute("PackAct") ~= act then
+			model:SetAttribute("PackAct", act)
+			model:SetAttribute("PackAt", workspace:GetServerTimeNow() - 30)
+		end
+	end
+	local function getUp(m: any)
+		local model = m.model
+		if model and model.Parent then
+			model:SetAttribute("PackAct", if X.hp(m) > 0 then "start" else nil)
+			model:SetAttribute("PackAt", workspace:GetServerTimeNow())
+		end
+	end
 	G.R = {
 		wake = function(_inst: any, room: any, turn: any, now: number)
 			local W = Lesson.SLOTS.R
@@ -252,6 +268,7 @@ function Lesson.install(K: any): any
 				local r = math.min(6.5, 1.6 + 1.5 * math.sqrt(k))
 				put(m, at + V3(math.cos(a) * r, 0, math.sin(a) * r))
 				turn.heap[k] = { m = m, hp = X.hp(m) }
+				lie(m, k)
 			end
 			turn.over = #turn.heap < 2
 			if turn.heap[1] then
@@ -270,10 +287,11 @@ function Lesson.install(K: any): any
 			local _, d = nearest(people(inst), turn.at)
 			up = up or d <= W.near
 			if up and not turn.cast then
-				-- (awake: they are slow to their feet)
-				turn.up = true
+				-- (awake: they are slow to their feet. And the plate stops saying "R on the heap": there is none)
+				turn.up, turn.over = true, true
 				for _, h in turn.heap do
 					h.m.lureUntil = 0
+					getUp(h.m)
 				end
 				if turn.words then
 					pcall(function()
@@ -283,9 +301,10 @@ function Lesson.install(K: any): any
 				boom(turn.at, 9, rgb(190, 190, 200), inst, "crack")
 				return
 			end
-			for _, h in turn.heap do
+			for k, h in turn.heap do
 				if X.hp(h.m) > 0 then
 					hush(h.m, now + 0.6)
+					lie(h.m, k)
 				end
 			end
 		end,

@@ -172,6 +172,13 @@ local function driver()
 						put(t.m.model.PrimaryPart.Position + Vector3.new(0, 0, -20))
 					elseif slot == "R" then
 						put(turn.at + Vector3.new(0, 3, 11))
+						-- (a heap that is asleep lies there)
+						r.lying = 0
+						for _, m in alive do
+							local a_ = m.model:GetAttribute("PackAct")
+							r.lying += if a_ == "sleep" or a_ == "heap" then 1 else 0
+						end
+						r.heaped = #alive
 					elseif slot == "T" then
 						ready = turn.blow ~= nil and turn.blow.at - h.now() < 1.2
 						put(turn.m.model.PrimaryPart.Position + Vector3.new(6, 1, 0))
@@ -201,6 +208,10 @@ local function driver()
 						end
 						if process.args[1] == "tell" then
 							print(slot, "used", turn.used, "held", turn.held, "took", was - left, was, turn.guard and turn.guard[p], h.now())
+						end
+						if slot == "R" then
+							-- (it is up, or gone: nothing on the plate asks for R on a heap any more)
+							r.hint = not turn.over
 						end
 						if (turn.used or 0) > 0 or (turn.held or 0) > 0 then
 							r.made[slot] = { took = was - left, of = was, open = still, held = turn.held }
@@ -274,6 +285,9 @@ local function driver()
 			check(r.asks ~= nil and r.asksOn == nil, "        and the Gate's plate asks for just that while it stands there", tostring(r.asks) .. " / " .. tostring(r.asksOn))
 			check(r.cardsWait and r.cards == (n > 1), if n == 1 then "        and no power cards at all: those are new in the second" else "        and a hall's three power cards wait until it has been tried: one thing at a time", r.cards)
 			owed[want[n]] = true
+		end
+		if r.made.R then
+			check((r.lying or 0) >= 2 and r.lying == r.heaped and r.hint == false, string.format("        the heap lies there asleep, all %d of it, and is up afterwards", r.heaped or 0), tostring(r.lying) .. " lie, hint " .. tostring(r.hint))
 		end
 		for slot, m in r.made do
 			check(owed[slot], string.format("        the hall made for %s: it takes %.1f of %.1f healths off them (%d stand open)", slot, m.took, m.of, m.open), "before the slot was open")
