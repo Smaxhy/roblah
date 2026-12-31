@@ -81,7 +81,7 @@ function Clear.new(env: any): any
 		if not (folder and cam and root) then
 			return
 		end
-		local who = root.Position
+		local who = root.CFrame.Position
 		local eye, way = cam.CFrame.Position, cam.CFrame.LookVector
 		local head, feet = who + V(0, 1.6, 0), who - V(0, 1.6, 0)
 		if (eye - who).Magnitude > Clear.NEAR then
@@ -95,7 +95,7 @@ function Clear.new(env: any): any
 		for _, m in folder:GetChildren() do
 			if m:IsA("Model") then
 				for _, p in listOf(m, t) do
-					local at, big = p.Position, p.Size.Magnitude
+					local at, big = p.CFrame.Position, p.Size.Magnitude
 					-- (never the ground you both stand on)
 					if p.Parent and at.Y + math.min(p.Size.Y, big * 0.5) * 0.5 > who.Y - 2.4 and (at - eye).Magnitude < 60 + big * 0.5 and (crosses(p, eye, head, 0.4) or crosses(p, eye, feet, 0.2) or crosses(p, eye, eye + way * Clear.LENS, 1.6)) then
 						local s = thin[p] or { k = 0, want = 0 }
