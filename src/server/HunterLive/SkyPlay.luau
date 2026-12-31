@@ -878,7 +878,15 @@ function Play.install(X: any): any
 			if a and a.s == s and a.need and s.unit then
 				card.progress = { have = a.n, need = a.need, label = s.unit }
 			end
-			if s.secs then
+			-- (you are there: what to do and how much is left of it, not where to go. The line has room for 20 letters)
+			if s.there and X.isle[p] == s.isle or (s.go == "race" and a and a.t0) then
+				local n, need = a and a.n or 0, a and a.need or 0
+				if s.go == "race" and a then
+					n, need = a.k - 1, #s.at
+				end
+				card.line = if string.find(s.there, "%%d") then string.format(s.there, n, need) else s.there
+			end
+			if s.secs and not (X.deeds and X.deeds.GO[s.go]) then
 				card.left = math.max(0, math.ceil(s.secs - (os.clock() - (P.since[p] or os.clock()))))
 			end
 			return true

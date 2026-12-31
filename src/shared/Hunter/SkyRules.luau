@@ -53,14 +53,14 @@ Rules.EARLY = {
 	{
 		id = "K1", rank = 1, name = "Rope thieves",
 		ask = "Burrowbuds chew my ropes on Flax Steps. Try that blade on them.",
-		steps = { { go = "hunt", isle = "I03", need = 6, at = { { 0, 0 } }, name = "Flax Steps", line = "End six of them on Flax Steps", unit = "Ended" } },
+		steps = { { go = "hunt", isle = "I03", need = 6, at = { { 0, 0 } }, name = "Flax Steps", line = "End six of them on Flax Steps", unit = "Ended", there = "End them: %d of %d" } },
 		done = "I heard that from here. Good arm!",
 		pay = 0.8, xp = 0.16,
 	},
 	{
 		id = "K2", rank = 1, name = "Loose flags",
 		ask = "The wind has my nine flags, out by Nine Kites. Leap through them.",
-		steps = { { go = "gather", isle = "I05", r = 13, name = "The flags", line = "Leap through the nine flags", unit = "Flags",
+		steps = { { go = "gather", isle = "I05", r = 13, name = "The flags", line = "Leap through the nine flags", unit = "Flags", there = "Flags: %d of %d",
 			at = { { "leap", "I05", 2 }, { "leap", "I05", 4 }, { "leap", "I05", 6 }, { 48, -26, 5 }, { 66, -4, 5 }, { 30, 52, 5 }, { -34, 44, 5 }, { -58, -30, 5 }, { -20, -56, 5 } } } },
 		done = "All nine! You ride like somebody from up here.",
 		pay = 0.8, xp = 0.16,
@@ -68,14 +68,14 @@ Rules.EARLY = {
 	{
 		id = "K3", rank = 1, name = "Old Mossback",
 		ask = "Something big sleeps on Turnback, and it ate my best rope. Wake it up.",
-		steps = { { go = "old", isle = "I08", kind = "burrowbud", scale = 2.5, hp = 24, dmg = 2.6, at = { { 0, 0 } }, name = "Old Mossback", title = "The Rope Eater", line = "Beat Old Mossback on Turnback" } },
+		steps = { { go = "old", isle = "I08", kind = "burrowbud", scale = 2.5, hp = 24, dmg = 2.6, at = { { 0, 0 } }, name = "Old Mossback", title = "The Rope Eater", line = "Beat Old Mossback on Turnback", there = "Beat Old Mossback" } },
 		done = "He'll sleep for a year now. That thing in the moss is yours.",
 		pay = 1.4, xp = 0.3, chance = 1, stars = 3,
 	},
 	{
 		id = "K4", rank = 1, name = "The bell run",
 		ask = "Now a race. Rings, from the quay to the bell on Bellgrass. The clock starts at the first one.",
-		steps = { { go = "race", isle = "I06", from = "I01", r = 14, miss = 2, gold = 27, silver = 36, most = 100, name = "The bell", line = "Ride through the rings to the bell",
+		steps = { { go = "race", isle = "I06", from = "I01", r = 14, miss = 2, gold = 27, silver = 36, most = 100, name = "The bell", line = "Ride through the rings to the bell", there = "Rings: %d of %d",
 			at = { { "leap", "I06", 1 }, { "leap", "I06", 2 }, { "leap", "I06", 3 }, { "leap", "I06", 4 }, { "leap", "I06", 5 }, { "leap", "I06", 6 }, { 120, -70, 6 }, { 60, -130, 6 }, { -30, -120, 6 }, { -110, -50, 6 }, { -96, 50, 6 }, { -10, 60, 6 } } } },
 		done = "I counted. Ask me tomorrow and I'll say you were slower.",
 		pay = 0.9, xp = 0.18,
@@ -93,7 +93,7 @@ Rules.EARLY = {
 	{
 		id = "K6", rank = 1, name = "The first knot",
 		ask = "One more. The first rope of all was tied on First Post. Stand by it, and look up.",
-		steps = { { go = "show", isle = "I09", at = { { 0, -6 } }, hold = 10.5, name = "The first post", line = "Stand by the first post" } },
+		steps = { { go = "show", isle = "I09", at = { { 0, -6 } }, hold = 10.5, name = "The first post", line = "Stand by the first post", there = "Stand by the post" } },
 		done = "Six stairs, and somebody still works at the top. Yours is the first one.",
 		pay = 1.4, xp = 0.3, shards = 3,
 	},
@@ -126,7 +126,7 @@ Rules.QUESTS = {
 		id = "Q02", rank = 2, name = "Read the wake", giver = "Varo",
 		ask = "This brass case goes to Tovan at Rivet Market. Take the whale. And look back on the way.",
 		steps = {
-			{ go = "board", isle = "I01", what = "case", name = "The whale", line = "Step on the whale at the wharf" },
+			{ go = "board", isle = "I01", what = "case", name = "The whale", line = "Step on the whale at the wharf", there = "Step on the whale" },
 			{ go = "wake", what = "case", name = "The old river", line = "Look back over the clouds", got = "There it is: the old river. It bent right here." },
 			{ go = "land", isle = "I11", what = "case", name = "Rivet Market", line = "Ride on to Rivet Market" },
 			{ go = "talk", who = "Tovan", what = "case", name = "Tovan", line = "Bring the case to Tovan" },
@@ -149,7 +149,7 @@ Rules.QUESTS = {
 		ask = "One pin reads the water, and it's up in the reef. Cross at Hot Ladder to Reef Door. Turn the three mirrors there.",
 		steps = {
 			-- (at: the mirrors; start: how far each is turned from right, in steps of 45 degrees; the last one shines home)
-			{ go = "mirrors", isle = "I28", at = { { 62, 22 }, { -12, -74 }, { -66, 26 } }, start = { 5, 3, 6 }, last = "I21", what = false, name = "Reef Door", line = "Turn each mirror to the next one", got = "The light runs to Salt Berth. Follow it." },
+			{ go = "mirrors", isle = "I28", at = { { 62, 22 }, { -12, -74 }, { -66, 26 } }, start = { 5, 3, 6 }, last = "I21", what = false, name = "Reef Door", line = "Turn each mirror to the next one", there = "Turn each mirror", got = "The light runs to Salt Berth. Follow it." },
 			{ go = "talk", who = "Sella", what = false, name = "Sella", line = "Follow the light to Sella" },
 		},
 		done = "So that was you! The light came right over my roof. Now the whale can read the way.",
@@ -159,7 +159,7 @@ Rules.QUESTS = {
 		id = "Q05", rank = 3, name = "The pearl courier", giver = "Sella",
 		ask = "A Coilfin took my glass sight. It thinks it's a pearl! Follow its bubbles over Empty Sound. Stand still in the last ring.",
 		steps = {
-			{ go = "trail", isle = "I26", at = { { -20, 50 }, { 70, 10 }, { 30, -95 }, { -62, -62 }, { -64, 14 } }, r = 9, secs = 12, hold = 3, what = false, name = "Bubbles", line = "Follow the bubbles", got = "It gave you the glass sight.", late = "The trail is cold. Look, a fresh ring." },
+			{ go = "trail", isle = "I26", at = { { -20, 50 }, { 70, 10 }, { 30, -95 }, { -62, -62 }, { -64, 14 } }, r = 9, secs = 12, hold = 3, what = false, name = "Bubbles", line = "Follow the bubbles", there = "Follow the bubbles", got = "It gave you the glass sight.", late = "The trail is cold. Look, a fresh ring." },
 			{ go = "talk", who = "Sella", what = "sight", name = "Sella", line = "Bring the glass sight to Sella" },
 		},
 		done = "Look through it. Down there is an old shore, and it ends at a well.",
@@ -180,7 +180,7 @@ Rules.QUESTS = {
 		ask = "My pollen cart has to cross the Hanging Rows, and the birds want it. Walk beside it. When a bell lights up, ring it!",
 		steps = {
 			-- (at: the cart's stops; bells: where they stand; near: it rolls while you are this close)
-			{ go = "cart", isle = "I40", at = { { 142, 54 }, { 52, 60 }, { -40, 58 }, { -132, 44 } }, bells = { { 60, 136 }, { -44, -34 } }, near = 34, speed = 11, secs = 11, what = false, name = "Miri's cart", line = "Walk beside the cart", got = "Every jar is whole. One flower is black with soot.", late = "Spilled! Miri sends fresh jars. Again." },
+			{ go = "cart", isle = "I40", at = { { 142, 54 }, { 52, 60 }, { -40, 58 }, { -132, 44 } }, bells = { { 60, 136 }, { -44, -34 } }, near = 34, speed = 11, secs = 11, what = false, name = "Miri's cart", line = "Walk beside the cart", there = "Walk with the cart", got = "Every jar is whole. One flower is black with soot.", late = "Spilled! Miri sends fresh jars. Again." },
 			{ go = "talk", who = "Miri", what = "flower", name = "Miri", line = "Show Miri the black flower" },
 		},
 		done = "Not one jar broken! But soot, on a flower? That blew down from above the snow. Somebody should go and look.",
@@ -191,7 +191,7 @@ Rules.QUESTS = {
 		ask = "Take this flower up to Nel in the snow. Go over Split Needle. The wind blows hard there. When it howls, stand behind a fir!",
 		steps = {
 			-- (from: where the wind puts you before the first mark; at: the lee of four firs; wind: where it blows to)
-			{ go = "gust", isle = "I48", from = { -30, 50 }, at = { { -60, 13 }, { -28, -63 }, { 63, -17 }, { 33, 57 } }, wind = { 0.6, 0.8 }, r = 8, calm = 5.5, told = 1.7, blow = 2.6, what = "flower", name = "A marked fir", line = "When it howls, stand behind a fir", got = "All the ice points the same way: down, to one spot.", late = "The wind took you back. Stand right behind a fir!" },
+			{ go = "gust", isle = "I48", from = { -30, 50 }, at = { { -60, 13 }, { -28, -63 }, { 63, -17 }, { 33, 57 } }, wind = { 0.6, 0.8 }, r = 8, calm = 5.5, told = 1.7, blow = 2.6, what = "flower", name = "A marked fir", line = "When it howls, stand behind a fir", there = "Hide behind a fir", got = "All the ice points the same way: down, to one spot.", late = "The wind took you back. Stand right behind a fir!" },
 			{ go = "talk", who = "Nel", what = "flower", name = "Nel", line = "Bring the black flower to Nel" },
 		},
 		done = "Soot from below, and all the ice bent to one place. The air runs into a hole that should be shut. Let me think.",
@@ -212,7 +212,7 @@ Rules.QUESTS = {
 		ask = "Somebody told the pump to run. I have three old slips, and one is the real order. Look at the stamp by the wharf. The real slip has both its marks.",
 		steps = {
 			-- (stamp: where it stands; at: the three slips)
-			{ go = "pick", isle = "I51", stamp = { 14, 158 }, at = { { 6, -128 }, { 30, -142 }, { 54, -128 } }, what = false, name = "The slips", line = "Open the slip with both marks", got = "KEEP EVERY ROOF DRY, it says. Nobody ever wrote: stop.", late = "Only one mark was right. Look at the stamp again." },
+			{ go = "pick", isle = "I51", stamp = { 14, 158 }, at = { { 6, -128 }, { 30, -142 }, { 54, -128 } }, what = false, name = "The slips", line = "Open the slip with both marks", there = "Open the right slip", got = "KEEP EVERY ROOF DRY, it says. Nobody ever wrote: stop.", late = "Only one mark was right. Look at the stamp again." },
 			{ go = "talk", who = "Rusk", what = "order", name = "Rusk", line = "Show Rusk the order" },
 		},
 		done = "Keep every roof dry. And nobody ever told it that the sea is gone. It has worked all this time, for nothing.",
@@ -223,7 +223,7 @@ Rules.QUESTS = {
 		ask = "If we stop it, all that air has to go somewhere. Get my spare latch from Upper Draft. Then turn the four pads on the High Vent so they blow outward.",
 		steps = {
 			{ go = "fetch", isle = "I56", at = { -92, 60 }, what = "latch", name = "The spare latch", line = "Get the latch on Upper Draft", got = "Heavy. And still oiled, after all this time." },
-			{ go = "mirrors", look = "pad", out = true, isle = "I60", up = 0.8, at = { { 0, -135 }, { 135, 0 }, { 0, 135 }, { -135, 0 } }, start = { 5, 2, 6, 3 }, what = "latch", each = "Air pad ", thing = "Air pad", all = "Now the air has a way out.", name = "Air pads", line = "Turn all four pads outward", got = "The wind runs out past the houses, not through them." },
+			{ go = "mirrors", look = "pad", out = true, isle = "I60", up = 0.8, at = { { 0, -135 }, { 135, 0 }, { 0, 135 }, { -135, 0 } }, start = { 5, 2, 6, 3 }, what = "latch", each = "Air pad ", thing = "Air pad", all = "Now the air has a way out.", name = "Air pads", line = "Turn all four pads outward", there = "Turn all four pads", got = "The wind runs out past the houses, not through them." },
 			{ go = "talk", who = "Rusk", what = "latch", name = "Rusk", line = "Tell Rusk the pads are right" },
 		},
 		done = "Good. Two pins, one latch, and a road for the air. Now somebody has to walk up to the big one and tell it.",

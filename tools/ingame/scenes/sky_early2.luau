@@ -21,7 +21,9 @@ return {
 	hunter = { first = "Rowan", class = "fighter", gender = "m", age = 13, rank = 1 },
 	place = { setup = function(K)
 		local X = K.HL.arcs.sky
-		X.L.lifeOf(X.S.sessions[K.me]).flags.sky_seen = true -- (no first film: this is about what comes after it)
+		local life = X.L.lifeOf(X.S.sessions[K.me])
+		life.form = "hunter_e"
+		life.flags.sky_seen, life.flags.sky_quest = true, 1 -- (no first film: this is about what comes after it)
 		K.h.admin({ op = "shattered", to = "low" })
 	end },
 	camera = { zoom = 21, pitch = -12 },
