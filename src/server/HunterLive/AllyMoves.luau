@@ -93,6 +93,9 @@ Moves.WANT = {
 	mountain = { crowd = 0.35, moves = true }, whitesky = { crowd = 0.35 }, constellation = { crowd = 0.35, moves = true }, leafpage = { crowd = 0.35, moves = true }, twinsuns = { crowd = 0.3, moves = true },
 	bellows = { near = true, crowd = 0.25, moves = true }, horizon = { crowd = 0.25, moves = true }, skycrack = { crowd = 0.35, moves = true }, ninth = { crowd = 0.25, big = 0.4, moves = true }, icecrown = { near = true, crowd = 0.3, moves = true },
 	gusts = { crowd = 0.35, moves = true }, spearline = { crowd = 0.25, moves = true },
+	-- (a Gravecaller's)
+	["bones/cage"] = { crowd = 0.35, moves = true }, ["bones/wall"] = { crowd = 0.25, moves = true, wall = true }, ["bones/hands"] = { crowd = 0.35 }, ["bones/coat"] = { near = true, held = 0.5 },
+	["bones/hand"] = { crowd = 0.3, big = 0.3 }, ["bones/gate"] = { crowd = 0.35 }, ["point/one"] = { big = 0.4 }, ["point/rush"] = { crowd = 0.3 },
 	-- (moves without a play: by their shape)
 	nova = { near = true, crowd = 0.3 }, shockwave = { near = true, crowd = 0.3 }, slash = { near = true }, cone = { near = true, crowd = 0.2 }, orbit = { near = true, crowd = 0.2 },
 	dash = { far = true }, leap = { far = true }, blink = { far = true }, taunt = { near = true, held = 0.4 }, field = { crowd = 0.3 }, rain = { crowd = 0.3 },
