@@ -2000,6 +2000,58 @@ local STATES = {
 		end,
 	},
 	{
+		name = "kid-years",
+		note = "Right after SKIP TO 12: the years before, a line at a time, and then the chapter of the day.",
+		pack = "BitLeveling",
+		run = function(h)
+			if h.S == nil then -- (asked for alone: --only)
+				h.startApp()
+			end
+			h.waitFor(function()
+				return h.S ~= nil
+			end, 60, "no server yet")
+			local sim = h.S.sim
+			local life = sim:newLife({ seed = 72011, birthEra = "under" })
+			sim:advance(life, sim.newReport())
+			local report = sim:skipChildhood(life)
+			local card = nil
+			for _, e in (report and report.entries) or {} do
+				card = if e.kind == "chapter" and e.before then e else card
+			end
+			h.assert(card and #card.before == 3, "three moments, and no line for each")
+			h.vtask.spawn(function()
+				h.ui("ChapterCard").play({}, overlay(h), card)
+			end)
+			h.wait(5.4)
+			h.assert(h.findText("AT FIVE") ~= nil and h.findText("AT ELEVEN") ~= nil, "the years aren't told")
+		end,
+		after = function(h)
+			local o = h.realPlayerGui:FindFirstChild("UiShotOverlay")
+			if o then
+				o:Destroy()
+			end
+		end,
+	},
+	{
+		name = "school-card",
+		note = "Somebody at school wants something out of a Gate (S=band|paper|dare|soup, STEP=1|2).",
+		pack = "BitLeveling",
+		run = function(h)
+			local env = require("@lune/process").env
+			local story, step = env.S or "band", tonumber(env.STEP) or 1
+			States.play(h, "as_" .. story .. "_" .. step, 13, nil, function(life)
+				life.form, life.flags.licensed, life.flags.rank_day = "hunter_e", true, true
+				for _, role in { "pal", "rival" } do
+					h.S.sim.pack.lifeStory.ensure(h.S.sim, life, role)
+				end
+				life.asch = { s = story, step = step, ans = if step == 2 then { 1 } else {}, res = if step == 2 then { 2 } else {}, done = {}, n = 0, open = true }
+			end)
+			h.wait(0.6)
+			h.quiet()
+			h.assert(h.findText("Next Gate") ~= nil, "nothing about the next Gate on it")
+		end,
+	},
+	{
 		name = "event",
 		note = "An everyday card from a life (a choice, a check, a fight).",
 		run = function(h)

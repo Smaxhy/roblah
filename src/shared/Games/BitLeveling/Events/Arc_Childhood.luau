@@ -199,37 +199,37 @@ do
 			when=if opening then {minAge=3,maxAge=3,notFlags={"vx_notin"}} else {},tags={"tide"}})
 	end
 	card("tin","The ocean in a lunchbox",
-		"Your lunchbox rings. Inside, a tiny boat sails across your soup. A girl on deck waves both arms. 'Quick! I can only hear you while the soup is hot!'",
+		"Your lunchbox rings. Inside, a tiny boat sails across your soup. A girl on deck waves both arms. 'Captain Iseul here! Quick! I can only hear you while the soup is hot!'",
 		{
 			choice("Tap a tune on the lid  •  Learn a code","intelligence","tideCode","Two taps. A pause. One more. She tapped back so hard you felt it in your teeth.","radio",2),
 			choice("Fold a paper rescue boat  •  Make a friend","charisma","tideCrew","You gave her a boat made from your drawing. She sent back a wet paper hat signed 'Captain Iseul'.","paper",2),
 		})
 	card("radio","A voice in the pipes",
-		"Every tap in the house plays your old tune. Iseul whispers, 'My lighthouse went out. Can you keep tapping till I reach shore?' You have school in the morning.",
+		"Every tap in the house plays your old tune. It's Iseul, the girl from the tiny boat in your soup. 'My lighthouse went out,' she whispers. 'Can you keep tapping till I reach shore?' You have school in the morning.",
 		{
 			choice("Stay up to guide her  •  Lose some calm","willpower","tideWatch","You fell asleep at breakfast. In your cup lay a warm brass key.", "key",4,-2),
 			choice("Build a tapping clock  •  Risk a wrong turn","intelligence","tideClock","The clock skipped a beat. Iseul landed on a reef and found a second lighthouse.","reef",4),
 		})
 	card("paper","The paper fleet",
-		"Your paper boat comes back through a puddle. Six tiny passengers sit inside. Iseul is still out at sea. Your last sheet of paper is a prize drawing.",
+		"Your paper boat comes back through a puddle. Six tiny passengers sit inside. Iseul, the captain from your soup, is still out at sea, they say. Your last sheet of paper is a prize drawing.",
 		{
 			choice("Fold the drawing  •  Lose some calm","willpower","tideFleet","Your prize dragon sailed away. It came back carrying Iseul and a brass key.","key",4,-2),
 			choice("Ask the class for scraps  •  Share the secret","charisma","tideClass","Your whole class launched a fleet. One boat got stuck on a reef beside a second lighthouse.","reef",4),
 		})
 	card("key","The key with no teeth",
-		"The brass key fits a hole in your lunchbox. A light shines on the ceiling. It shows a tower in the sea and a bell with two ropes. Which rope will you pull?",
+		"The brass key you've had since you were seven fits a hole in your old lunchbox. A light shines on the ceiling. It shows a tower in the sea and a bell with two ropes. Which rope will you pull?",
 		{
 			choice("Gold  •  Call the lost boats home","charisma","tideGold","A horn sounded, a very long way out. Then six more, one after another, like people answering a register."),
 			choice("Green  •  Hear the missing captain","intelligence","tideGreen","'I'm still here,' said the bell. The voice was yours, only older. It sounded quite cheerful about it."),
 		})
 	card("reef","Two towers, one shadow",
-		"Iseul sends a picture of the reef. One tower is real. One is a reflection. In the reflection you are the captain. Your ship is sinking.",
+		"Iseul, the captain from your soup, sends you a picture of her reef. One tower is real. One is a reflection. In the reflection you are the captain. Your ship is sinking.",
 		{
 			choice("Send your boats through the mirror","willpower","tideGreen","Your reflection caught a rope, and winked at you. You hadn't winked."),
 			choice("Break the mirror to free the ship","strength","tideGold","A golden bell fell out of the glass, the size of a thimble. Somewhere far away, another one rang."),
 		})
 	card("home","One last crossing",
-		"The morning after you rang the bell in the tower, your old lunchbox opens. Iseul steps out, as tall as you. 'Your turn to be captain.' She offers you a paper hat.",
+		"The morning after you rang the bell in the tower, your old lunchbox opens. Iseul, the captain from your soup, steps out, as tall as you. 'Your turn to be captain.' She offers you a paper hat.",
 		{
 			choice("Take the night shift  •  Lose some calm","willpower","tideCaptain","At midnight you heard a spoon on a lid. A little kid needed directions. You knew the tune.",nil,nil,-2),
 			choice("Start a ferry school  •  Teach the tune","charisma","tideSchool","The first lesson was how to fold a boat. The second was how to listen when someone taps back."),

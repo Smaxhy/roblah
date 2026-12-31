@@ -61,15 +61,15 @@ for i, L in RANKS do
 		})
 	end
 end
--- the shortcut: something you and your friend ({lsPal}) made up at eight, and need at thirteen
+-- the shortcut: something you and your friend ({lsPal}) made up at seven, and need at thirteen
 table.insert(cards,{id="station_key",title="The last bus",weight=0,art="bus",
  text="The town siren goes on the way home. It's only the monthly test, but {lsPal} doesn't know that, and has stopped dead at the bus stop. The shelter is two streets away. The last bus is coming. What do you do?",
  choices={
  {label="Draw a shortcut on their hand",result={intelligence=1,setFlags={"station_map"},log="{lsPal} wouldn't wash that hand for a week. Years later, you can both still draw it from memory."}},
  {label="Ring your bike bell to follow",result={charisma=1,setFlags={"station_bell"},log="Two rings for 'follow me'. It's been your secret signal ever since."}}}})
 for _,route in {true,false} do
- table.insert(cards,{id=if route then "station_route" else "station_signal",title="The last bus, five years later",weight=0,art="bus",
- text=if route then "{lsPal} unfolds an old bus ticket. On the back is the map you drew on their hand, copied out. 'The school wants a new way to the shelter,' they say. 'I told them we'd had one since we were eight.'" else "Two rings outside your window. It's {lsPal}, with twenty small children in a line. The school wants somebody to teach them the way to the shelter. 'I told them we had a signal,' says {lsPal}.",
+ table.insert(cards,{id=if route then "station_route" else "station_signal",title="The last bus, years later",weight=0,art="bus",
+ text=if route then "{lsPal} unfolds an old bus ticket. On the back is the map you drew on their hand, copied out. 'The school wants a new way to the shelter,' they say. 'I told them we'd had one since we were seven.'" else "Two rings outside your window. It's {lsPal}, with twenty small children in a line. The school wants somebody to teach them the way to the shelter. 'I told them we had a signal,' says {lsPal}.",
  choices={
  {label=if route then "Walk it, and mark the doors" else "Lead the practice run",result={vitality=2,log="Every kid made it before the timer rang. {lsPal} gave you the whistle, very solemnly, in front of everybody."}},
  {label="Stay with the kid at the back",result={charisma=2,log="She walked slowly on purpose, to see if you'd wait. You waited. She told you so at the end."}}}})

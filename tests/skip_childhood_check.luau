@@ -123,6 +123,14 @@ for seed = 1, LIVES do
 			if told < 2 then
 				no("told", seed, told)
 			end
+			-- (and the chapter's card opens with the same lines: UI/ChapterCard, before)
+			local before = 0
+			for _, e in report.entries do
+				before += if e.kind == "chapter" and type(e.before) == "table" then #e.before else 0
+			end
+			if before ~= told then
+				no("told", seed, before .. " of " .. told .. " before the chapter")
+			end
 		end
 		answer(life)
 		if not life.flags["class_" .. want] then

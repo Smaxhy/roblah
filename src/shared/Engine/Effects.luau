@@ -637,7 +637,8 @@ function Effects.apply(engine, life, result, report, extraCtx)
 		if engine.pack.variety and engine.pack.variety.retell then
 			trig = engine.pack.variety.retell(engine, life, trig)
 		end
-		table.insert(life.queue, trig)
+		-- (what comes of an answer comes next: behind the rest of the year, a story was torn in two by strangers' cards)
+		table.insert(life.queue, 1, trig)
 		if type(life.scene) == "string" and life.scene ~= "" then
 			engine:setWhy(life, trig, string.format("This follows from \"%s\".", tostring(life.scene)))
 		end

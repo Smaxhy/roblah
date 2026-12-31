@@ -29,7 +29,7 @@ local D = {}
 -- who hands over the thread's thing, {lost} an aunt or uncle). origin: weight x4 for these births.
 D.TIES = {
 	{ id = "dreams", eras = { before = true }, text = "Your grandmother keeps dreaming of a blue door in the sky. Everyone laughs. Not for long." },
-	{ id = "quiet", eras = { before = true }, text = "For now, your family's life is quiet and ordinary. The sky is just the sky." },
+	{ id = "quiet", eras = { before = true }, text = "For now, your family's life is quiet. In summer nobody shuts the front door." },
 	{ id = "watcher", eras = { before = true }, text = "{kinC} is a light sleeper, and some nights stands at the window, watching the sky, not sure why." },
 	{ id = "saw_first", eras = { gate = true, after = true }, text = "Your grandfather saw the first Gate open from a bus stop. He still tells the story every New Year." },
 	{ id = "nurse", eras = { gate = true, after = true }, origin = { "doctor" }, text = "{kinC} was a nurse on the night the first Gate opened, and never talks about it." },

@@ -1,7 +1,9 @@
 --[[
 	Canto and Intervallo title cards (v0.8).
 		ChapterCard.play(ctx, layer, entry)   -- yields ~3 s; a tap skips
-	entry: a log entry { kind = "chapter" | "intervallo", word, num, title, text }.
+	entry: a log entry { kind = "chapter" | "intervallo", word, num, title, text, before? }.
+	before: { "At five. You met Yuna.", ... } what came before it, a line at a time, for whoever skipped those years
+	(a tap shows all of them, the next one goes on).
 	A Canto: black, a red numeral, a red line that cuts across, the title, one line under it.
 	An Intervallo: an interlude between Cantos, quieter: a gold numeral, the title in italics,
 	a small ornament.
@@ -18,6 +20,69 @@ local new = Kit.new
 local ChapterCard = {}
 
 local GOLD = Theme.tint.gold
+
+-- the years before, one after the other: their age, small, and what happened under it
+local function yearsBefore(root: any, lines: { any }, tapped: () -> boolean)
+	local list = new("Frame", {
+		Name = "Before", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.84, 0),
+		AutomaticSize = Enum.AutomaticSize.Y, ZIndex = 62, Parent = root,
+	}, {
+		new("UISizeConstraint", { MaxSize = Vector2.new(620, math.huge) }),
+		new("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 22) }),
+	})
+	local rows = {}
+	for i, text in lines do
+		local at, rest = string.match(tostring(text), "^([^.]+)%.%s*(.+)$")
+		local row = new("Frame", { Name = "Year" .. i, BackgroundTransparency = 1, Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = i, ZIndex = 62, Parent = list }, {
+			new("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 4) }),
+		})
+		local function words(name: string, order: number, size: number, font: any, color: Color3, said: string): any
+			return new("TextLabel", {
+				Name = name, BackgroundTransparency = 1, Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, Text = Format.escape(said), TextWrapped = true, FontFace = font,
+				TextSize = size, TextColor3 = color, TextXAlignment = Enum.TextXAlignment.Left, TextTransparency = 1, LayoutOrder = order, ZIndex = 63, Parent = row,
+			})
+		end
+		rows[i] = { words("At", 1, Theme.type.body, F.display, C.crimsonHi, string.upper(at or "")), words("Says", 2, Theme.type.title, F.serif, C.text, rest or tostring(text)) }
+	end
+	local shown = 0
+	local function show()
+		shown += 1
+		for _, l in rows[shown] do
+			Kit.tween(l, 0.45, { TextTransparency = 0 })
+		end
+	end
+	-- (seconds until the next one, or a tap)
+	local function rest(most: number): boolean
+		local t0 = os.clock()
+		while os.clock() - t0 < most and root.Parent do
+			if tapped() then
+				return true
+			end
+			task.wait(0.05)
+		end
+		return false
+	end
+	rest(0.35)
+	while shown < #rows and root.Parent do
+		show()
+		if rest(if shown == #rows then 2.6 else 1.9) and shown < #rows then
+			while shown < #rows do
+				show()
+			end
+			rest(4)
+		end
+	end
+	if not root.Parent then
+		return
+	end
+	for _, row in rows do
+		for _, l in row do
+			Kit.tween(l, 0.3, { TextTransparency = 1 })
+		end
+	end
+	task.wait(0.32)
+	list:Destroy()
+end
 
 function ChapterCard.play(ctx, layer: Instance, entry)
 	if type(entry) ~= "table" then
@@ -45,6 +110,14 @@ function ChapterCard.play(ctx, layer: Instance, entry)
 		skip = true
 	end)
 	Kit.tween(root, 0.3, { BackgroundTransparency = 0 })
+
+	if type(entry.before) == "table" and #entry.before > 0 then
+		yearsBefore(root, entry.before, function(): boolean
+			local was = skip
+			skip = false
+			return was
+		end)
+	end
 
 	-- letterbox bars slide in
 	for _, top in { true, false } do

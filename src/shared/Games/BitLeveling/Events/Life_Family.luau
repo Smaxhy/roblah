@@ -17,7 +17,7 @@ local card = K.card
 
 return {
 	-- ── the shop ──
-	card("lsk_shop_1", "market", "Table Nine", "{lsKinWhoC} runs a noodle shop with nine tables. Number nine wobbles. The same old man sits there every night, orders nothing, and leaves a coin. '{lsKinWhoC} says leave him be,' the cook tells you.", {
+	card("lsk_shop_1", "market", "Table Nine", "{lsKin} runs a noodle shop with nine tables. Number nine wobbles. The same old man sits there every night, orders nothing, and leaves a coin. '{lsKinWhoC} says leave him be,' the cook tells you.", {
 		{ "Take him a bowl anyway", { charisma = 1, setFlags = { "lsk_shop_fed" }, page = "You fed the old man at table nine.", log = "He ate all of it. The next night he turned up early and fixed the table. It wobbles the other way now." } },
 		{ "Ask him why he comes", { intelligence = 1, setFlags = { "lsk_shop_asked" }, page = "You asked the old man at table nine why he came.", log = "'It was my daughter's table,' he said. You put a flower on it after that. He never mentioned it. He never missed a night." } },
 		{ "Fold a napkin under the leg", { agility = 1, page = "You tried to fix table nine with a napkin.", log = "It still wobbled. He laughed, and the whole kitchen came out to look, because nobody had ever heard him do it." } },
@@ -39,7 +39,7 @@ return {
 	}, { flags = { "lsk_shop_closed" } }),
 
 	-- ── the night shift ──
-	card("lsk_nights_1", "home", "The Note on the Fridge", "{lsKinWhoC} cleans the big hospital at night. You're asleep when they get in and at school when they wake up, so you mostly meet on the fridge. Today's note says: 'Proud of you. Eat the green thing.'", {
+	card("lsk_nights_1", "home", "The Note on the Fridge", "{lsKin} cleans the big hospital at night. You're asleep when they get in and at school when they wake up, so you mostly meet on the fridge. Today's note says: 'Proud of you. Eat the green thing.'", {
 		{ "Write back a joke", { charisma = 1, setFlags = { "lsk_nights_jokes" }, page = "You and {lsKin} wrote jokes to each other on the fridge.", log = "In the morning there was a worse one underneath. It went on for years. Neither of you ever said it was a competition." } },
 		{ "Stay up to see them", { willpower = 1, page = "You stayed up to see {lsKin} come home.", log = "You lasted until four. They found you asleep on the doormat and carried you to bed with their coat still on." } },
 		{ "Eat the green thing", { vitality = 1, page = "You ate the green thing.", log = "Most of it. You drew a face with the rest and left it in the fridge with a note: 'He says thank you.'" } },
@@ -61,7 +61,7 @@ return {
 	}, { flags = { "lsk_nights_quiet" } }),
 
 	-- ── the silver trousers ──
-	card("lsk_band_1", "hall", "Saturday Trousers", "{lsKinWhoC} counts other people's money, Monday to Friday. On Saturdays {lsKin} puts on silver trousers and plays the trumpet at weddings. Tonight there was nobody to leave you with. So you're at a wedding. You don't know anybody.", {
+	card("lsk_band_1", "hall", "Saturday Trousers", "{lsKin} counts other people's money, Monday to Friday. On Saturdays, though, {lsKin} puts on silver trousers and plays the trumpet at weddings. Tonight there was nobody to leave you with. So you're at a wedding. You don't know anybody.", {
 		{ "Eat cake under the table", { luck = 1, page = "You ate somebody's wedding cake, under somebody's table.", log = "A girl in a stiff dress was hiding there already. You had four slices each. When she got married herself, she asked you to come. The card said: 'Under the table. Bring a fork.'" } },
 		{ "Dance with everybody", { charisma = 1, setFlags = { "lsk_band_danced" }, page = "You danced at a wedding with a hundred and ten strangers.", log = "A hundred and ten people, and a coat stand. You're in the wedding album of a family who've spent years asking each other who you are." } },
 		{ "Hold the music up", { willpower = 1, person = { role = "kin", bond = 6 }, page = "You held {lsKin}'s music up for five hours.", log = "Five hours. Your arms went to sleep before you did. After every song {lsKin} bowed, and pointed at you." } },
@@ -105,7 +105,7 @@ return {
 	}, { flags = { "lsk_two_stayed" }, gate = true }),
 
 	-- ── the grandmother ──
-	card("lsk_gran_1", "home", "The Queen in the Slipper", "{lsKinWhoC} cheats at cards, and she's very good at it. 'In this house,' says {lsKin}, dealing, 'you win by noticing.' You've noticed. There's a queen in her slipper.", {
+	card("lsk_gran_1", "home", "The Queen in the Slipper", "{lsKin} cheats at cards, and she's very good at it. 'In this house,' says {lsKin}, dealing, 'you win by noticing.' You've noticed. There's a queen in her slipper.", {
 		{ "Point at the slipper", { intelligence = 1, setFlags = { "lsk_gran_point" }, page = "You caught your grandmother with a queen in her slipper.", log = "She took it out, bowed, and gave it to you. 'Now you're dangerous,' she said." } },
 		{ "Put a king in yours", { agility = 1, setFlags = { "lsk_gran_king" }, page = "You learned to cheat at cards from your grandmother.", log = "You both put them down at the same time. She laughed so hard that the neighbors knocked." } },
 		{ "Let her win", { charisma = 1, setFlags = { "lsk_gran_let" }, page = "You let your grandmother win at cards.", log = "'You saw,' she said, at bedtime. 'I saw you see.' She gave you the biggest piece of cake for a month." } },
@@ -122,7 +122,7 @@ return {
 	}),
 
 	-- ── the company ──
-	card("lsk_money_1", "hall", "The Long Table", "Your family eats at a table made for twenty. There are not twenty of you. {lsKinWhoC} sits at the far end and reads the company's numbers out loud, like a bedtime story. They build shelter walls.", {
+	card("lsk_money_1", "hall", "The Long Table", "Your family eats at a table made for twenty. There are not twenty of you. {lsKin} sits at the far end and reads the company's numbers out loud, like a bedtime story. They build shelter walls.", {
 		{ "Slide your plate all the way down", { charisma = 1, page = "You moved to {lsKin}'s end of the long table.", log = "It took a while and made a terrible noise. {lsKin} stopped reading. Then they moved their papers over to make room." } },
 		{ "Ask what the numbers mean", { intelligence = 1, setFlags = { "lsk_money_numbers" }, page = "{lsKin} taught you to read the company's numbers.", log = "'This one is how thick the walls are,' said {lsKin}. 'This one is what thick costs.' You remembered that." } },
 		{ "Eat in the kitchen with the cook", { vitality = 1, page = "You ate in the kitchen, with the cook.", log = "The cook's kitchen was warm and loud and had a radio. You ate there every Tuesday until you left home." } },

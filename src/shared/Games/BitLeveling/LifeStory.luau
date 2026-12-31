@@ -291,7 +291,7 @@ function LS.install(pack: any): any
 			ws[i] = stale(life, "lsr_" .. line .. "_1")
 		end
 		ls.rivalLine = RIVAL_LINES[Rng.weighted(ls, ws) or 1]
-		-- (the last bus at eight, and what came of it at thirteen: a secret some friends have)
+		-- (the last bus at seven, and what came of it at thirteen: a secret some friends have)
 		life.flags.ls_station = if Rng.chance(ls, 0.4 * stale(life, "station_key")) then true else nil
 		return ls
 	end
@@ -1290,6 +1290,11 @@ function LS.install(pack: any): any
 			-- come next year just as well. In a life with the Night Carnival it stood in line and was never told)
 			local last = starts(id, "tl_") and byId[id] and byId[id].when and byId[id].when.maxAge
 			order[id] = i + (if (deals[id] or 0) >= 2 then 100 * deals[id] else 0) + (if last and life.age >= last then 10000 else 0)
+			-- (the second part of your own mystery comes in the year it's due: you've had one card of it since you were born,
+			-- and it stood behind other people's until eighteen)
+			if string.match(id, "^ot_%a+_2$") then
+				order[id] = 20000
+			end
 		end
 		table.sort(patient, function(x: string, y: string): boolean
 			return order[x] < order[y]
@@ -1691,6 +1696,8 @@ function LS.install(pack: any): any
 		ctx.lsKinB = cap(ctx.lsKinA)
 		-- (and what you call them: Mum, Gran, Yejun)
 		ctx.lsKinC = if kin and pack.fallout then pack.fallout.callName(life, kin) else ctx.lsKin
+		-- (everywhere else too: "On Saturdays Lena puts on silver trousers", and nobody knew that Lena was their mother)
+		ctx.lsKin = ctx.lsKinC
 		ctx.lsPromise = if f.ls_p_together then "stick together" elseif f.ls_p_out then "get out of here" elseif f.ls_p_street then "look after the street" else "do something that mattered"
 		local day = life.gw and life.gw.rankDay
 		local r = (day and day.rank) or tonumber(table.find({ "e", "d", "c", "b", "a", "s" }, letterOf(life) or "")) or 1

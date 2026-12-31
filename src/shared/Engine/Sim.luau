@@ -5719,6 +5719,15 @@ function Sim:skipChildhood(life: any)
 		for i, text in lines do
 			table.insert(report.entries, 1 + i, { kind = "system", age = life.age, text = text })
 		end
+		-- (and before the chapter of that day opens, on its own card: who was there, so that you know them in the hall)
+		for i, e in report.entries do
+			if e.kind == "chapter" and #lines > 0 then
+				local card = table.clone(e)
+				card.before = lines
+				report.entries[i] = card
+				break
+			end
+		end
 	end
 	return report, no
 end
@@ -5789,7 +5798,8 @@ function Sim:ageUp(life: any, examOnly: boolean?)
    self:push(life,report,{kind="log",text="Your city property earned "..rent.." million won.",deltas={money=rent}})
   end
   if life.age==6 and self.eventsById.kid_dream and life.alive and not life.flags.vx_nodream then table.insert(life.queue,"kid_dream") end
-  local card=if life.age==8 then (if pack.lifeStory==nil or life.flags.ls_station then "station_key" else nil) elseif life.age==13 then (if life.flags.station_map then "station_route" elseif life.flags.station_bell then "station_signal" else nil) else nil
+  -- (the drill, the year before the real siren: Games/BitLeveling/Childhood. The same year it was one tale told twice)
+  local card=if life.age==7 then (if pack.lifeStory==nil or life.flags.ls_station then "station_key" else nil) elseif life.age==13 then (if life.flags.station_map then "station_route" elseif life.flags.station_bell then "station_signal" else nil) else nil
   if card and self.eventsById[card] and life.alive then table.insert(life.queue,1,card) end
   local tip=({[11]="Next birthday is Rank Day. The orb reads everyone.",[12]="You have your license. Press ENTER CITY to find your first Gate.",[13]="E moves now open at level 3.",[14]="R moves now open at level 5.",[15]="T moves now open at level 8.",[16]="Ultimate moves now open at level 12. Check your rank and skills in Combat moves."})[life.age]
   if life.age>=12 and not life.flags.licensed then tip=nil end

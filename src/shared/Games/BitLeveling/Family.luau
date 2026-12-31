@@ -1907,6 +1907,13 @@ function F.install(pack: any): any
 			if text == nil or string.find(text, "{f[ya]", 1) then
 				api.fillTokens(sim, life, ctx)
 			end
+			-- (nobody calls their mother Dana: {mother}, {father} and {grandparent} are what you call them)
+			for _, kind in { "mother", "father", "grandparent" } do
+				if text ~= nil and string.find(text, "{" .. kind .. "}", 1, true) then
+					local r = sim:firstRelation(life, kind)
+					ctx[kind] = if r then call(life, r) else ctx[kind]
+				end
+			end
 		end
 	end
 	-- (what your life lends you, said on the Gate's own card: the family's part of it too)
