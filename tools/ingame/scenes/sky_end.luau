@@ -28,7 +28,7 @@ return {
 			if Z.m and Z.state == "fight" then
 				Z.m.hum.Health = math.min(Z.m.hum.Health, Z.m.hum.MaxHealth * 0.035)
 				-- (its quiet beat comes at once, and its chest opens)
-				Z.more.spent, Z.more.quietAt = true, K.h.now() + 1.5
+				Z.more.spent, Z.more.quietAt, Z.more.n = true, K.h.now() + 1.5, 2
 			end
 		end },
 		{ t = 1, move = { to = "boss", stop = 4 } },
