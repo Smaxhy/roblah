@@ -571,6 +571,17 @@ local function body()
 			hud:step(0.1)
 		end
 		check(lines() == 0 and hud.target.Visible, name .. "then the plate is back")
+		-- (an island's hint, client/Notices "how": it ran out over its own shade and the fight on a phone)
+		for _, long in { { "From the shore you hardly scratch him", "Get out on the stones." }, { "Doctor Crewe's people carried you back to the beach", nil } } do
+			hud:moment({ title = long[1], sub = long[2], hold = 1 })
+			local t, wide = hud.live.title, hud.live.frame.Size.X.Offset
+			local rows = math.floor(t.Size.Y.Offset / t.TextSize)
+			check(#t.Text * t.TextSize * 0.5 <= rows * wide and (rows == 1 or t.TextWrapped), name .. "a long hint stays in its own place", #t.Text .. " letters of " .. t.TextSize .. " in " .. rows .. " x " .. wide)
+			check(long[2] == nil or hud.live.sub.Position.Y.Offset >= t.Size.Y.Offset, name .. "and what follows stands under it")
+			for _ = 1, 20 do
+				hud:step(0.1)
+			end
+		end
 
 		-- a card while the keys are up (GATE CLEARED lay across the move bar, and hung over both edges of a phone)
 		do

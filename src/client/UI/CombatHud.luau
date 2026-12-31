@@ -2600,9 +2600,14 @@ function CombatHud:moment(m: any)
 	local wide, boss = self.wide, self.boss.Visible
 	local color: Color3 = m.color or C.accentHi
 	local words, more = string.upper(tostring(m.title or "")), tostring(m.sub or "")
-	-- (a phone: under a boss's bar clear of SHIFT LOCK; with none, beside the Gate's own plate)
-	local room = if wide then self.w * 0.44 elseif boss then self.w - 2 * self.m - 80 else self.target.Size.X.Offset
+	-- (a phone: under a boss's bar clear of SHIFT LOCK; with none, beside the Gate's own plate, and where that isn't up as
+	-- wide as under a boss)
+	local room = if wide then self.w * 0.44 elseif boss or not self.tracker.Visible then self.w - 2 * self.m - 80 else self.target.Size.X.Offset
 	local size = math.floor(math.clamp(room / math.max(1, #words) / 0.66, 12, if not wide then 15 elseif boss then 18 else 22))
+	-- (a whole sentence on a phone: two lines that can be read, not one in the smallest letters)
+	if not wide and #words > 28 then
+		size = math.floor(math.clamp(room * 1.8 / #words / 0.62, 12, 15))
+	end
 	local small = if wide then 14 else 12
 	local rows = if more == "" and not m.sequence then 0 elseif wide then 1 else math.clamp(math.ceil(#more * small * 0.56 / room), if m.sequence then 2 else 1, 3)
 	local h = size + 5 + rows * (small + 3)
@@ -2613,7 +2618,22 @@ function CombatHud:moment(m: any)
 		new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, if wide then 1 else 0), NumberSequenceKeypoint.new(0.25, 0), NumberSequenceKeypoint.new(0.75, 0), NumberSequenceKeypoint.new(1, 1) }) }),
 	})
 	local title = label({ Name = "Title", Text = words, Size = UDim2.new(1, 0, 0, size + 3), FontFace = F.title, TextSize = size, TextColor3 = color:Lerp(WHITE, 0.3), TextXAlignment = side, TextStrokeTransparency = 0.4, Parent = f })
-	local sub = label({ Name = "Sub", Text = more, Position = UDim2.fromOffset(0, size + 3), Size = UDim2.new(1, 0, 0, rows * (small + 3)), FontFace = F.uiBold, TextSize = small, TextColor3 = C.text, TextXAlignment = side, TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true, TextStrokeTransparency = 0.5, Visible = rows > 0, Parent = f })
+	-- (a sentence too long for a phone's line goes on under itself: an island's hint ran out over its shade and the fight)
+	local down = size + 3
+	if not wide then
+		local long = math.max(title.TextBounds.X, #words * size * 0.54)
+		local lines = math.clamp(math.ceil(long / (room * 0.96)), 1, 3)
+		if lines > 1 then
+			local extra = (lines - 1) * (size + 2)
+			down += extra
+			h += extra
+			w = room
+			title.TextWrapped, title.TextYAlignment, title.Size = true, Enum.TextYAlignment.Top, UDim2.new(1, 0, 0, down)
+			f.Size = UDim2.new(0, room, 0, h)
+			shade.Size = UDim2.fromOffset(w + 60, h + 4)
+		end
+	end
+	local sub = label({ Name = "Sub", Text = more, Position = UDim2.fromOffset(0, down), Size = UDim2.new(1, 0, 0, rows * (small + 3)), FontFace = F.uiBold, TextSize = small, TextColor3 = C.text, TextXAlignment = side, TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true, TextStrokeTransparency = 0.5, Visible = rows > 0, Parent = f })
 	self.live = { frame = f, shade = shade, title = title, sub = sub, age = 0, hold = m.hold or 1.8, h = h, w = w }
 	self:paintTarget()
 	self:placeTarget()
