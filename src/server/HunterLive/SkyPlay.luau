@@ -734,6 +734,7 @@ function Play.install(X: any): any
 			card.title, card.sub = q.name, s.line
 			card.objective = s.line
 			local g = P.goal[p]
+			card.line = if g and g.name then g.name else s.name -- (the line on the screen: who or what the light stands over)
 			card.at = if g and g.at then Kit.v3t(g.at) else card.at
 			if s.secs then
 				card.left = math.max(0, math.ceil(s.secs - (os.clock() - (P.since[p] or os.clock()))))
@@ -742,8 +743,14 @@ function Play.install(X: any): any
 		end
 		local I = Land.BY[X.isle[p] or "I01"]
 		local n, all = P.stamps(p, I.region)
-		card.objective = "Islands of " .. Land.REGIONS[I.region].name
+		card.objective = string.format("Step on all %d islands of %s for a prize.", all, Land.REGIONS[I.region].name)
 		card.progress = { have = n, need = all, label = "Islands" }
+		-- (somebody waits with the next quest: the light stands over them already)
+		local g = P.goal[p]
+		if q and g and g.at then
+			card.objective = string.format("Follow the light to %s. A new quest starts there.", tostring(g.name))
+			card.line, card.at = g.name, Kit.v3t(g.at)
+		end
 		return true
 	end
 
