@@ -228,7 +228,7 @@ function GuildWar.open(parent: Instance, call: any, toast: any)
 			row("Go to the battle", function()
 				act("gwGo", {}, true)
 			end, "primary")
-			row("Stand on a glowing point to take it. A point with a gold outline gives double and moves every 25 seconds. Beat their Hunters and their guild master.")
+			row("Stand on a glowing point to take it. The one with a gold outline gives double. Beat their Hunters and their guild master.")
 			if d.leader then
 				head("Offer peace")
 				for _, t in d.terms or {} do
@@ -240,7 +240,7 @@ function GuildWar.open(parent: Instance, call: any, toast: any)
 		else
 			if d.house then
 				if not ch then
-					row(string.format("%s's master decides its wars. When a rival wants one, it's in your Alerts, and here. You fight beside your guild's own people.", tostring(d.house)))
+					row(string.format("%s's master decides its wars. When a rival wants one, you see it here and in your Alerts.", tostring(d.house)))
 				end
 				head("The Guild Quarter")
 				for _, r in d.rivals or {} do
@@ -302,7 +302,7 @@ function GuildWar.open(parent: Instance, call: any, toast: any)
 						end
 					end
 				end
-				row("Win: money, your guild's standing, and that district's Gate rights for the season. Nobody dies in a guild war: a Hunter who goes down is carried off the field.")
+				row("Win money, standing for your guild, and the district's Gates for the season. Nobody dies in a guild war.")
 			end
 		end
 	end

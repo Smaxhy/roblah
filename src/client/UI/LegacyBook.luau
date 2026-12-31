@@ -395,7 +395,7 @@ function LegacyBook.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		local top = card(GOLD)
 		Kit.text({ Name = "BookTotal", Text = string.format("<b>%d of %d</b> found across every life  ·  %d%%", bk.have or 0, bk.total or 0, bk.pct or 0), FontFace = F.uiMedium, TextSize = 17, TextColor3 = C.text, LayoutOrder = 1, Parent = top })
 		HunterUi.bar(top, { value = (bk.have or 0) / math.max(1, bk.total or 1), color = GOLD, height = 10, order = 2 })
-		Kit.text({ Name = "BookNote", Text = "No single life can fill it. Every section pays your houses at 25, 50, 75 and 100 percent: renown, perks for the next life, wearables, titles.", FontFace = F.ui, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 3, Parent = top })
+		Kit.text({ Name = "BookNote", Text = "It takes many lives to fill. Every section pays you at 25, 50, 75 and 100 percent.", FontFace = F.ui, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 3, Parent = top })
 		local grid = new("Frame", { Name = "Sections", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = nextOrder(), Parent = body }, {
 			new("UIGridLayout", { CellSize = UDim2.new(if narrow then 1 else 0.5, -8, 0, if narrow then 100 else 88), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
 		})

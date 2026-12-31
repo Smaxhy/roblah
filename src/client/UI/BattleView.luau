@@ -850,7 +850,7 @@ function BattleView:set(view)
 	elseif nx.target == "all" then
 		self.teleTarget.Text = "Aimed at <b>everyone</b>  ·  " .. tostring(nx.power or 0) .. " power"
 	elseif mine then
-		self.teleTarget.Text = "Aimed at <b><font color=\"#e2564c\">you</font></b>  ·  " .. tostring(nx.power or 0) .. " power"
+		self.teleTarget.Text = "Aimed at <b><font color=\"" .. Kit.tone.bad .. "\">you</font></b>  ·  " .. tostring(nx.power or 0) .. " power"
 	else
 		self.teleTarget.Text = "Aimed at <b>" .. tostring(nx.targetName or "someone") .. "</b>  ·  " .. tostring(nx.power or 0) .. " power"
 	end

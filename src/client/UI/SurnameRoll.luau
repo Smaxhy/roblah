@@ -352,7 +352,7 @@ function SurnameRoll.open(ctx, layer: Instance, initial)
 				Kit.text({ Text = (if t.count then tostring(t.count) .. " names, such as " else "e.g. ") .. Format.escape(table.concat(t.examples, ", ")), FontFace = F.ui, TextSize = 12, TextColor3 = C.faint, LayoutOrder = 3, ZIndex = 2, Parent = says })
 			end
 		end
-		Kit.text({ Name = "HowTo", Text = "Every new life takes this name. You earn rolls by playing: one a day for showing up, one for every life you finish, and more for big moments.", FontFace = F.ui, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 39, ZIndex = 2, Parent = content })
+		Kit.text({ Name = "HowTo", Text = "Every new life takes this name. You get a roll each day you play, one for every life you finish, and more for big moments.", FontFace = F.ui, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 39, ZIndex = 2, Parent = content })
 		-- every name there is
 		if state.album and ctx.actions.surnameAlbum then
 			Kit.button({

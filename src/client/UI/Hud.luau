@@ -207,7 +207,7 @@ local function statBar(parent, def, order, key: string?)
 	local last: any = nil
 	local function say()
 		if last then
-			value.Text = if last.max and last.max ~= 100 and not tight then string.format('%d<font size="11" color="#808691">/%d</font>', last.v, last.max) else tostring(last.v)
+			value.Text = if last.max and last.max ~= 100 and not tight then string.format('%d<font size="12" color="' .. Kit.tone.sub .. '">/%d</font>', last.v, last.max) else tostring(last.v)
 		end
 	end
 	return {
@@ -2121,10 +2121,10 @@ function Hud:refreshButtons()
 		mood = if alive and not self.busy then "decide" else "busy"
 	elseif life and crewAge and crewAge.youReady then
 		-- waiting on the crew: press again to take it back
-		self.ageLabel.Text = string.format('READY %d/%d\n<font size="11">WAITING FOR YOUR CREW</font>', crewAge.ready or 0, crewAge.total or 0)
+		self.ageLabel.Text = string.format('READY %d/%d\n<font size="12">WAITING FOR YOUR CREW</font>', crewAge.ready or 0, crewAge.total or 0)
 		mood = "busy"
 	elseif life and crewAge then
-		self.ageLabel.Text = string.format('+1 YEAR\n<font size="11">CREW READY %d/%d</font>', crewAge.ready or 0, crewAge.total or 0)
+		self.ageLabel.Text = string.format('+1 YEAR\n<font size="12">CREW READY %d/%d</font>', crewAge.ready or 0, crewAge.total or 0)
 		mood = if canAct then "idle" else "busy"
 	elseif life then
 		local nextStep=self:previewText(false)
@@ -2796,9 +2796,11 @@ function Hud:setCompanions(relations)
 			LayoutOrder = 2,
 			Parent = chip,
 		})
-		chip.Activated:Connect(function()
+		local function pressed()
 			self.ctx.actions.openLife("Friends")
-		end)
+		end
+		chip.Activated:Connect(pressed)
+		Kit.reach(chip, 34, pressed)
 	end
 end
 
