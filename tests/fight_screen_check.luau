@@ -1169,6 +1169,16 @@ local function body()
 		sg:Destroy()
 	end
 	do
+		-- a good last blow never wipes the picture out (brightness 0.55 on a light floor: a white sheet with buttons on it)
+		local Fx = h.require(h.clientRoot.CombatFx)
+		Fx.impactFrame("white")
+		local g = h.service("Lighting"):FindFirstChild("CombatFxImpact")
+		local function shown(c: number): number
+			return (c - 0.5) * (1 + g.Contrast) + 0.5 + g.Brightness
+		end
+		check(g ~= nil and g.Contrast > 0.2 and shown(0.75) < 1 and shown(0.35) < 0.4 and shown(0.35) > 0.15, "the frame of a great blow: brighter where it is light, and you still see it", g and string.format("%.2f and %.2f", shown(0.75), shown(0.35)) or "nothing")
+	end
+	do
 		-- what a hall's own things wear goes where they go. (It was laid where they were made: every tree and heap of
 		-- gold beside a ride stood in one pile on its deck, and a great bell swung unseen under one that hung still)
 		local WK = h.require(h.sharedRoot.Hunter.WorldKit)

@@ -2592,6 +2592,8 @@ local function gradeFx(): ColorCorrectionEffect?
 	return grade
 end
 local impactGen = 0
+CombatFx.FRAME_REST = 0.6
+local frameAt = -9
 -- one or two frames of an anime impact frame: black-on-white, or blown out white
 function CombatFx.impactFrame(kind: string?)
 	local q = quality()
@@ -2610,10 +2612,25 @@ function CombatFx.impactFrame(kind: string?)
 	if not g then
 		return
 	end
+	-- (in a fight the picture is never wiped out: blown out white, every good last blow was a white sheet with only the
+	-- buttons left on it. The light part of it jumps and the dark part goes darker: a blow you feel and still see. A
+	-- film, which knows what it shows next, has the white one. And never two within FRAME_REST)
+	local Cin = sibling("Cinematics")
+	local filmed = Cin ~= nil and Cin.active ~= nil and Cin.active() == true
+	if not filmed then
+		if os.clock() - frameAt < CombatFx.FRAME_REST then
+			return
+		end
+		frameAt = os.clock()
+	end
 	impactGen += 1
 	local gen = impactGen
 	if kind == "white" then
-		g.Brightness, g.Contrast, g.Saturation = 0.55, 0.5, -0.6
+		if filmed then
+			g.Brightness, g.Contrast, g.Saturation = 0.55, 0.5, -0.6
+		else
+			g.Brightness, g.Contrast, g.Saturation = 0.03, 0.6, -0.35
+		end
 	else
 		g.Brightness, g.Contrast, g.Saturation = -0.1, 1.9, -1
 	end
