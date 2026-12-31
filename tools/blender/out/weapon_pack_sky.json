@@ -28,5 +28,15 @@
 "tris": 592,
 "parts": 6,
 "boxes": 14
+},
+"crosswind": {
+"tris": 860,
+"parts": 9,
+"boxes": 14
+},
+"dayaxis": {
+"tris": 934,
+"parts": 6,
+"boxes": 14
 }
 }

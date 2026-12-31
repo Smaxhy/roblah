@@ -5,6 +5,7 @@
 		mirrors   three salt mirrors on Reef Door, each with the ray it throws; the last one's goes all the way to the camp
 		trail     a ring of bubbles in the next pool, and bubbles on their way to it
 		cart      Miri's wind cart on its way through the trees; a dark bird that comes down on it; the bell that is lit
+		gust pick the upper road's, and the firs round Snowquill: client/SkyTasks
 		guard     what the fight with a guardian writes on the ground (HunterLive/SkyGuard): a notch, a fall
 
 		Deeds.tell(d)        Deeds.step(now, dt, me?)        Deeds.stop()
@@ -103,6 +104,8 @@ end
 function SHOW.mirrors(d: any)
 	local st = start("mirrors")
 	local fresh = st.list == nil
+	local pad = d.look == "pad" -- (air pads: the same work, with arrows on the ground and wind for light)
+	st.high = if pad then 2.4 else 6
 	st.list = st.list or {}
 	for i, q in d.list or {} do
 		local at, to = v3(q.at), v3(q.to)
@@ -132,9 +135,9 @@ function SHOW.mirrors(d: any)
 		task.spawn(function()
 			local Look = require(Hunter:WaitForChild("SkyLook")) :: any
 			for _, m in st.list do
-				m.foot = make(st, Look.mirrorFoot())
-				m.body = make(st, Look.mirror())
-				m.face = make(st, Look.mirrorFace(LIGHT), true)
+				m.foot = make(st, if pad then Look.padFoot() else Look.mirrorFoot())
+				m.body = make(st, if pad then Look.pad() else Look.mirror())
+				m.face = make(st, if pad then Look.padFace(LIGHT) else Look.mirrorFace(LIGHT), true)
 				m.ray = make(st, Look.ray(LIGHT), true)
 				if state ~= st then
 					return
@@ -145,7 +148,7 @@ function SHOW.mirrors(d: any)
 				end
 			end
 			-- (where the first one has its light from: straight out of the sun)
-			st.sun = make(st, Look.ray(WARM), true)
+			st.sun = if pad then nil else make(st, Look.ray(WARM), true)
 			if st.sun then
 				st.sun.Transparency = 0.6
 				ray(st.sun, st.list[1].at + V(-90, 210, 60), st.list[1].at + V(0, 6, 0), 2.6)
@@ -164,12 +167,12 @@ function STEP.mirrors(st: any, now: number, dt: number)
 			m.face.Color = if m.lit then WARM else LIGHT
 		end
 		if m.ray then
-			local from = m.at + V(0, 6, 0)
+			local from = m.at + V(0, st.high, 0)
 			local look = cf.LookVector
 			if m.lit and on then
 				-- (it runs all the way, in a moment)
 				local k = min(1, (st.t - m.litAt) / 0.7)
-				ray(m.ray, from, from:Lerp(m.to + V(0, 6, 0), k), 1.5 + 0.15 * sin(now * 5))
+				ray(m.ray, from, from:Lerp(m.to + V(0, st.high, 0), k), 1.5 + 0.15 * sin(now * 5))
 				m.ray.Color, m.ray.Transparency = WARM, 0.35
 			else
 				ray(m.ray, from, from + V(look.X, 0, look.Z).Unit * 46, 1.2)
@@ -360,6 +363,23 @@ function STEP.cart(st: any, now: number, dt: number)
 	set(st.beam, if lit and st.dive then CFrame.new(lit) else GONE)
 end
 
+-- ── the upper road's (client/SkyTasks) ──
+local Tasks: any = nil
+local tools = { SHOW = SHOW, STEP = STEP, start = start, make = make, set = set, ray = ray, ring = ring, sound = sound, v3 = v3, yawTo = yawTo, client = client, GONE = GONE, now = function(): any
+	return state
+end }
+pcall(function()
+	Tasks = client("SkyTasks")
+	Tasks.install(tools)
+end)
+pcall(function()
+	client("SkyEarly").install(tools, Tasks) -- (Kessa's round: the first ten islands)
+end)
+local Final: any = nil -- (the last fight: client/SkyLast)
+pcall(function()
+	Final = client("SkyLast")
+end)
+
 -- ── what the server says ──────────────────────────────────────────────────────
 function Deeds.tell(d: any)
 	local name = d.deed
@@ -385,6 +405,8 @@ function Deeds.tell(d: any)
 			state.off, state.offAt, state.dive = state.birdAt, state.t, nil
 			state.k, state.show = 0, nil
 		end
+	elseif Tasks and Tasks.TELL[name] then
+		Tasks.TELL[name](d, at)
 	elseif type(name) == "string" and SHOW[name] then
 		if state and state.idle and state.kind ~= name then
 			Deeds.stop()
@@ -397,6 +419,12 @@ end
 -- the fight with a guardian
 function Deeds.guard(d: any)
 	local at = v3(d.at)
+	if Tasks then
+		Tasks.guard(d)
+	end
+	if Final then
+		Final.guard(d)
+	end
 	if d.come and at then
 		local body = d.body
 		if body and not d.long then
@@ -465,6 +493,12 @@ function Deeds.step(now: number, dt: number, me: Vector3?)
 	if st then
 		st.t += dt
 		STEP[st.kind](st, now, dt)
+	end
+	if Tasks then
+		Tasks.step(now, dt)
+	end
+	if Final then
+		Final.step(now, dt)
 	end
 end
 -- (for tests)

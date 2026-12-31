@@ -430,10 +430,13 @@ function HW.pickDungeon(cfg: any, inc: any, avoid: { string }?)
 	end
 end
 
--- NO REPEATS: the kinds of place a Hunter's last four Gates were (gw.gateKinds), written down when a
--- raid's card is dealt and again on the way in (the same one twice counts once). A party goes by the
--- one who opened the Gate.
-local KINDS_KEPT = 4
+-- NO REPEATS: the kinds of place a Hunter's last fourteen Gates were (gw.gateKinds, the last one last), written
+-- down when a raid's card is dealt and again on the way in (the same one twice counts once). A Gate opened for one
+-- Hunter is none of them (HunterLive/NextGate); one that opens by itself is none of the last four of anybody who walks
+-- the city (HW.KINDS_LAST: with all fourteen of everybody there would be no kind left). A party goes by the one who
+-- opened the Gate.
+local KINDS_KEPT = 14
+HW.KINDS_LAST = 4
 function HW.kindsOf(life: any): { string }
 	local gw = HW.state(life)
 	if type(gw.gateKinds) ~= "table" then
@@ -1133,7 +1136,12 @@ local function canonYear(sim: any, life: any, report: any, cfg: any)
 						and (c.country == nil or c.country == d.country)
 					if inPlace and life.alive and life.age >= (c.minAge or cfg.minCardAge or 13) then
 						life.flags["hw_on_" .. c.firsthand] = true
-						table.insert(life.queue, c.firsthand)
+						local variety = sim.pack.variety
+						table.insert(life.queue, if variety and variety.retell then variety.retell(sim, life, c.firsthand) else c.firsthand)
+					elseif inPlace and life.alive and c.young then
+						-- (somebody too small for the card: it goes by as one line, and the world is the same afterwards)
+						life.flags[c.young.flag] = true
+						sim:push(life, report, { kind = "log", text = c.young.text })
 					end
 				end
 			end
@@ -1601,10 +1609,15 @@ function HW.reassessNeed(sim: any, life: any, cfg: any?): any
 	if sim.pack.ways then
 		ask, often, door = sim.pack.ways.exam(life)
 	end
+	local sure, won = not lv and prank < (ra.sure or 0), counts.won or counts.raids or 0
+	local of = math.ceil(((rule.raids or ra.raids)[prank] or math.huge) * ask)
+	if sure and life.flags.hw_letter_later then
+		of = math.max(of, HW.state(life).letterAt or won + 3)
+	end
 	return {
-		rank = prank + 1, raids = counts.won or counts.raids or 0, of = math.ceil(((rule.raids or ra.raids)[prank] or math.huge) * ask),
+		rank = prank + 1, raids = won, of = of,
 		stat = main, statOf = math.ceil(((rule.stat or ra.stat)[prank] or math.huge) * math.max(0.85, ask)),
-		sure = not lv and prank < (ra.sure or 0), leveler = lv, chance = math.min(1, (rule.chance or ra.chance or 0) * often),
+		sure = sure, leveler = lv, chance = math.min(1, (rule.chance or ra.chance or 0) * often),
 		door = door,
 	}
 end
@@ -1623,10 +1636,16 @@ function HW.reassess(sim: any, life: any, cfg: any?, roll: any?): string?
 	if life.flags.hw_reassess_waiting then
 		return nil
 	end
+	-- (they said no to the last letter, and meant it: the next one comes some Gates later, not after the very next)
+	if life.flags.hw_letter_later then
+		local gw = HW.state(life)
+		gw.letterAt = gw.letterAt or ((gw.counts or {}).won or (gw.counts or {}).raids or 0) + 3
+	end
 	local need = HW.reassessNeed(sim, life, cfg)
 	if not need or need.raids < need.of or need.stat < need.statOf then
 		return nil
 	end
+	HW.state(life).letterAt, life.flags.hw_letter_later = nil, nil
 	if not need.sure and (roll == nil or life.pending or (roll or Rng.next(life)) >= need.chance) then
 		return nil
 	end

@@ -32,6 +32,8 @@ env.task.spawn(function()
 		color = function(i) return Theme.rankColors[i] end, gold = Theme.tint.gold,
 		you = { look = look("you_test", "female"), scale = if kind == "reassess" then 1 else 0.86 },
 		kin = { { look = look("mum_test", "female") }, { look = look("dad_test", "male") } },
+		friend = if process.env.ALONE then nil else { look = look("friend_test", "male"), scale = 0.86 },
+		guest = if process.env.ALONE then nil else { look = (L.forPerson("Nara Quist", nil, { class = "assassin", mixed = true, gender = "female" })) },
 	})
 	if not hall then print("NO HALL", err) end
 	if hall then

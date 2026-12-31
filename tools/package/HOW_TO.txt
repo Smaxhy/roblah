@@ -55,10 +55,19 @@ HOW TO TEST IT, FROM START TO END (about 30 minutes)
         A Gate opens a move           the first hall gives E, R, T or G, with a stone one to try it on
                                       ("Move (E)" is a life's first Gate: a pup that shows you where to dig, and a
                                       boss that stumbles at half its Health. Press E then)
+        The first five Gates          each as a new Hunter meets it, with the one thing it is remembered by: 1 the boss
+                                      stumbles, 2 a heap of them asleep, 3 something far too strong breaks in, 4 you
+                                      throw a great blow back, 5 the hall is a train or a wagon and leaves with you on it
+        Stones on the ramp            the last way up in a tower, just before its boss: round stones roll down at
+                                      you. Get out of the red lane, and pick up the coins between them
         The ways on                   the two doors of a cleared Gate, or straight into one of the fifteen kinds
         The rank exams                the walked tests for D, C and B rank, each against a Hunter of its own
         Stories you play              you talk, look around, hold on, choose in time
         Somebody in the street        walk up to the person with the blue "!"
+        Somebody tells you about      one of your own people walks up in the city and tells you about the Shattered
+        a land                        Sky, Jeju, the Hollow Steppe or Kettlehorn. Say yes and you are there;
+                                      your first job there counts as a Gate for your next rank. Without the menu: it
+                                      comes by itself after your fourth Gate
         Cards that glow               family, loss, a turning point
         The streets around you        Chaos, Uneasy or Calm: what missed Gates do to a district
         A power to keep               three to pick from, in the city
@@ -108,6 +117,15 @@ HOW TO TEST IT, FROM START TO END (about 30 minutes)
                                       wharf, "Monsters" an island they live on, "Quest 1" to "Quest 7" the story.
                                       "Glasswater Reach" (rank C) and "Vesper Groves" (rank B) come next, and
                                       "Breakwater" is their first guardian: stand behind the dry well when it rushes
+                                      "Kessa's round" is what a new Hunter does there first: six small jobs, one after
+                                      another (a hunt, flags to leap through, Old Mossback, a race, warm milk, a look up)
+                                      "Its story" is a long story in your life, from the age of fourteen on
+        The Shattered Sky, high up    its two highest regions: "Rimewake" (rank A) with snow, wind and the guardian
+                                      "Snowquill" (when it flies at you, stand behind a fir), and "The Noon Works"
+                                      (rank S) at the very top. "Quest 8" to "Quest 12" go on with the story.
+                                      "The Loadbearer" is the last boss: put the two pins into the floor, stand on
+                                      the four pads, then hit the open chest. "Its second part" and "Its third
+                                      part" begin there. Two more beasts are won on the way (Quests 7 and 12)
                                       Without the menu: a taxi or a travel desk, from your Hunter badge on
         Saltwind, from the air        fly or ride all over the island: no wind pulls you away any more
         Jeju on a quiet day           Hunters of every rank: a taxi or a travel desk > Jeju Island, or the boat at

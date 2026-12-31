@@ -12,6 +12,7 @@
 		WorldMoods.wings(mood, k) -> mood                  under the Arch Monarch's wings, k 0..1 (client/WorldLight.wings)
 		WorldMoods.interior(kind?) -> mood                 homes, halls, the sparring hall
 		WorldMoods.dungeon(theme, accent?) -> mood         accent: the place's own lamp colour
+		WorldMoods.easy(mood) -> mood           the same for a Gate of E or D rank: its walls are never black
 		WorldMoods.floorLight(mood, albedo, lamps) -> number   how bright a floor comes out (0..1, on the screen)
 
 	A mood = { clock, brightness, ambient, outdoor, exposure, diffuse, specular,
@@ -218,11 +219,11 @@ local ROOMS = {
 	home = { ambient = rgb(156, 142, 130), tint = rgb(255, 246, 232) },
 	hall = { ambient = rgb(148, 148, 156), tint = rgb(252, 250, 246) },
 }
--- under the six wings (client/ArchFx, your own sky alone): dusk in violet and orange, as light as before. The hour
--- stays: the sun doesn't move
+-- under the six wings (client/ArchFx, your own sky alone): the day draws back to a deep blue with gold low in the sky,
+-- so that the six are the brightest thing there is. The hour stays: the sun doesn't move
 WorldMoods.WINGS = {
-	outdoor = rgb(176, 138, 186), ambient = rgb(126, 104, 140),
-	air = { color = rgb(214, 132, 172), decay = rgb(255, 138, 84), glare = 0.32, haze = 1.5 }, grade = { tint = rgb(255, 236, 246), contrast = 0.1, saturation = 0.16 },
+	brightness = 1.15, outdoor = rgb(118, 132, 186), ambient = rgb(92, 102, 146),
+	air = { color = rgb(84, 104, 172), decay = rgb(255, 176, 104), glare = 0.3, haze = 1.5 }, grade = { tint = rgb(238, 241, 255), contrast = 0.14, saturation = 0.1 },
 }
 function WorldMoods.wings(m: any, k: number): any
 	if k <= 0.01 then
@@ -387,6 +388,31 @@ function WorldMoods.dungeon(theme: string?, accent: Color3?, kind: string?): any
 		m[k] = v
 	end
 	return m
+end
+
+-- the Gates of a Hunter's first weeks (E and D) are never black: a wall as dark as the builder lays them comes out at
+-- WALL or more with no lamp near, so that whoever is new sees where the room ends and where its door is. The place
+-- keeps its hue; only its shade is lifted. A boss's room stays darker: its fires draw it. (`WorldMoods.FLOOR` holds
+-- everywhere, and is for floors)
+WorldMoods.WALL, WorldMoods.BOSS_WALL = 0.17, 0.1
+WorldMoods.DARK_WALL = Color3.new(0.3, 0.3, 0.3)
+function WorldMoods.easy(m: any): any
+	local least = if m.bossRoom then WorldMoods.BOSS_WALL else WorldMoods.WALL
+	if WorldMoods.floorLight(m, WorldMoods.DARK_WALL) >= least then
+		return m
+	end
+	local out = table.clone(m)
+	for step = 1, 30 do
+		local k = 1 + step * 0.05
+		for _, name in { "ambient", "outdoor" } do
+			local c = m[name]
+			out[name] = Color3.new(math.min(1, c.R * k), math.min(1, c.G * k), math.min(1, c.B * k))
+		end
+		if WorldMoods.floorLight(out, WorldMoods.DARK_WALL) >= least then
+			break
+		end
+	end
+	return out
 end
 
 -- the forest a Red Gate opens onto (server/HunterLive/RedForest): a dungeon under a night sky. The snow

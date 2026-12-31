@@ -7,6 +7,7 @@
 	(client/KingHold; server/HunterLive/Measure/KingCall): the line beside it says so while a boss is up.
 
 		local slot = FormSlot.new(parent, { touch, size, position, color, press })
+		    o.under: its line stands under it, not to its left (a phone held upright)
 		    o.hold(down, spent): a finger went down on it: down() while it is; spent() if that turned out to be no press
 		slot:paint({ share 0..1, full?, on?, left? seconds, key?, line?, call?, quest? })     cheap: only what changed is written
 		    quest = { count, line }: it still sleeps. It fills with the quest that wakes it, counts the step they
@@ -54,6 +55,12 @@ function FormSlot.new(parent: Instance, o: any): any
 		Size = UDim2.fromOffset(if o.touch then 132 else 150, 34), FontFace = F.uiBold, TextSize = if o.touch then 12 else 13, TextWrapped = true, TextColor3 = C.text, TextStrokeTransparency = 0.4,
 		TextXAlignment = if o.touch then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left, Text = "", Visible = false, ZIndex = 6, Parent = b,
 	})
+	-- (a phone held upright: the party stands to the left of the button, so its line goes under it, narrow, clear of
+	-- the hits at the right edge)
+	if o.touch and o.under then
+		line.AnchorPoint, line.Position, line.Size = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 1, 7), UDim2.fromOffset(104, 46)
+		line.TextXAlignment, line.TextYAlignment = Enum.TextXAlignment.Center, Enum.TextYAlignment.Top
+	end
 	local down, spent = false, false
 	if o.hold then
 		b.MouseButton1Down:Connect(function()

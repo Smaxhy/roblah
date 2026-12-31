@@ -39,7 +39,7 @@ Land.REGIONS = {
 	sun = { name = "The Noon Works", rank = 6, hub = "I51", line = "Where the old pump still works" },
 } :: { [string]: any }
 Land.LETTER = { "E", "D", "C", "B", "A", "S" }
-Land.OPEN = { low = true, cinder = true, reef = true, fruit = true } -- (what is built so far; the others are there to be seen)
+Land.OPEN = { low = true, cinder = true, reef = true, fruit = true, frost = true, sun = true }
 
 -- ── the islands ───────────────────────────────────────────────────────────────
 Land.ISLANDS = {} :: { any }
@@ -140,6 +140,22 @@ function Land.steps(R: any): { Vector3 }
 		R.steps = list
 	end
 	return R.steps
+end
+-- the stone somebody stands on. -> { p = its top (the land's own place), rank = its road's }
+function Land.stone(x: number, y: number, z: number): any
+	for _, R in Land.ROADS do
+		local mx, mz = (R.a.X + R.b.X) / 2, (R.a.Z + R.b.Z) / 2
+		local half = (R.b - R.a).Magnitude / 2 + 20
+		if (x - mx) ^ 2 + (z - mz) ^ 2 < half * half then
+			for _, s in R.stones do
+				local r = Land.STONE[s.kind].r
+				if (x - s.p.X) ^ 2 + (z - s.p.Z) ^ 2 < r * r and y - s.p.Y > -3 and y - s.p.Y < 12 then
+					return { p = s.p, rank = R.rank }
+				end
+			end
+		end
+	end
+	return nil
 end
 -- THE LEAP: where it goes from here. foot: where the beast stands (the land's own place); dir: which way somebody pushes,
 -- or looks. o: Hunter/SkyRules.LEAP. -> { at, road, k, isle? }
@@ -353,6 +369,49 @@ HAND.I40 = {
 	{ k = "ribbonplum", x = -64, z = -84, turn = 0.9, s = 1.6 }, { k = "ribbonplum", x = -132, z = -66, turn = 1.8, s = 1.4 }, { k = "ribbonplum", x = 14, z = -128, turn = 2.7, s = 1.5 }, { k = "ribbonplum", x = 150, z = -52, turn = 3.6, s = 1.4 },
 	{ k = "skybell", x = 60, z = 136, turn = 0.5, s = 1 }, { k = "skybell", x = -44, z = -34, turn = 2.2, s = 1 }, { k = "chartchest", x = 0, z = 178, turn = 3, s = 0.95 },
 }
+-- (the snow's quay: rows of firs, walls of ice where the wind comes from)
+HAND.I41 = {
+	{ k = "couriercamp", x = 138, z = -40, turn = 1.85, s = 1.15 }, { k = "chartchest", x = 122, z = -74, turn = 1.7, s = 0.95 },
+	{ k = "icewall", x = -146, z = -92, turn = 0.75, s = 1.35 }, { k = "icewall", x = -112, z = 78, turn = 2.6, s = 1.25 }, { k = "icewall", x = 4, z = 194, turn = 0.2, s = 1.1 },
+	{ k = "rimepine", x = -20, z = -186, turn = 0.4, s = 1.6 }, { k = "rimepine", x = -48, z = -158, turn = 1.4, s = 1.8 }, { k = "rimepine", x = -12, z = -134, turn = 2.4, s = 1.3 }, { k = "rimepine", x = -74, z = -178, turn = 3.1, s = 1.4 },
+	{ k = "rimepine", x = 84, z = -148, turn = 3.4, s = 1.7 }, { k = "rimepine", x = 174, z = -12, turn = 4.4, s = 1.5 }, { k = "rimepine", x = 164, z = -84, turn = 5.4, s = 1.7 },
+	{ k = "rimepine", x = -196, z = 0, turn = 0.9, s = 1.5 }, { k = "rimepine", x = -166, z = -6, turn = 1.9, s = 1.2 }, { k = "rimepine", x = -62, z = 60, turn = 2.9, s = 1.6 }, { k = "rimepine", x = -70, z = 98, turn = 3.9, s = 1.3 },
+	{ k = "rimepine", x = -14, z = 156, turn = 4.9, s = 1.4 }, { k = "rimepine", x = 152, z = 76, turn = 5.9, s = 1.6 },
+	{ k = "waylamp", x = 88, z = 142, turn = 2.4 }, { k = "waylamp", x = 66, z = 172, turn = -0.6 }, { k = "waylamp", x = 88, z = -30, turn = 0.6 },
+}
+-- (Split Needle: firs and walls to stand behind when it blows: Hunter/SkyRules, Q08)
+HAND.I48 = {
+	{ k = "rimepine", x = -66, z = 5, turn = 0.4, s = 1.6 }, { k = "rimepine", x = -34, z = -71, turn = 1.4, s = 1.6 }, { k = "rimepine", x = 57, z = -25, turn = 2.4, s = 1.6 }, { k = "rimepine", x = 27, z = 49, turn = 3.4, s = 1.6 },
+	{ k = "icewall", x = -82, z = -32, turn = 0.95, s = 0.85 }, { k = "rimepine", x = -10, z = 84, turn = 5.4, s = 1.2 }, { k = "rimepine", x = 86, z = 18, turn = 0.8, s = 1.25 },
+	{ k = "chartchest", x = 74, z = 32, turn = 2.2, s = 0.95 },
+}
+-- (Quill Pass: five firs round a round of clean snow, and the needle sticks in each of them once: SkyRules.GUARDS)
+HAND.I50 = {
+	{ k = "rimepine", x = 0, z = -72, turn = 0.3, s = 2 }, { k = "rimepine", x = 64, z = -40, turn = 1.3, s = 2 }, { k = "rimepine", x = 40, z = 68, turn = 2.3, s = 2 }, { k = "rimepine", x = -48, z = 60, turn = 3.3, s = 2 }, { k = "rimepine", x = -70, z = -26, turn = 4.3, s = 2 },
+	{ k = "icewall", x = -92, z = -134, turn = 0.6, s = 1.5 }, { k = "icewall", x = -174, z = 12, turn = 1.5, s = 1.5 }, { k = "icewall", x = 40, z = -166, turn = -0.2, s = 1.4 }, { k = "icewall", x = 8, z = 176, turn = 0.1, s = 1.4 },
+	{ k = "icewall", x = 150, z = -70, turn = -1.1, s = 1.3 }, { k = "rimepine", x = -142, z = -86, turn = 5.3, s = 1.4 }, { k = "rimepine", x = -128, z = 66, turn = 0.6, s = 1.5 }, { k = "rimepine", x = 86, z = 136, turn = 1.6, s = 1.5 },
+	{ k = "rimepine", x = 126, z = -112, turn = 2.6, s = 1.6 }, { k = "chartchest", x = -30, z = 154, turn = 3, s = 0.95 },
+}
+-- (the works' quay: arches, lamps, a clerk's camp. The stamp stands by the wharf, the slips by the camp: Q10)
+HAND.I51 = {
+	{ k = "couriercamp", x = 34, z = -168, turn = 2.95, s = 1.1 }, { k = "chartchest", x = 80, z = -132, turn = 2.4, s = 0.95 },
+	{ k = "dawnarch", x = -122, z = -4, turn = 1.55, s = 1 }, { k = "dawnarch", x = 150, z = -2, turn = 1.55, s = 1 }, { k = "dawnarch", x = -94, z = -150, turn = 0.6, s = 0.9 }, { k = "dawnarch", x = 98, z = 122, turn = 2.4, s = 0.95 },
+	{ k = "beacon", x = -24, z = 186, turn = 0, s = 1.2 }, { k = "beacon", x = 28, z = 188, turn = 1, s = 1.2 }, { k = "beacon", x = -168, z = 22, turn = 2, s = 1.1 }, { k = "beacon", x = 176, z = 12, turn = 3, s = 1.1 },
+	{ k = "waylamp", x = -16, z = -110, turn = 0.5 }, { k = "waylamp", x = 76, z = -106, turn = 2.6 },
+}
+-- (Upper Draft: old gates in two rows, and what was forgotten there)
+HAND.I56 = {
+	{ k = "dawnarch", x = -40, z = -92, turn = 0.45, s = 0.95 }, { k = "dawnarch", x = -76, z = -10, turn = 0.45, s = 0.95 }, { k = "dawnarch", x = -112, z = 72, turn = 0.45, s = 0.85 },
+	{ k = "dawnarch", x = 102, z = 14, turn = 0.45, s = 1 }, { k = "dawnarch", x = 60, z = 104, turn = 0.45, s = 1 }, { k = "beacon", x = -110, z = 48, turn = 1, s = 1.2 }, { k = "beacon", x = -74, z = 74, turn = 2, s = 1.2 },
+	{ k = "beacon", x = 130, z = -96, turn = 3, s = 1.1 }, { k = "beacon", x = -156, z = -40, turn = 4, s = 1.1 }, { k = "chartchest", x = 24, z = 156, turn = 3, s = 0.95 },
+}
+-- (the High Vent: the Court of Loads lies in the ground, its floor as high as the grass. What holds the pump stands in it)
+HAND.I60 = {
+	{ k = "loadcourt", x = 0, z = 0, y = -28.1, turn = 0, s = 1, over = true },
+	{ k = "dawnarch", x = 54, z = 268, turn = 0.2, s = 1.7, over = true }, { k = "dawnarch", x = -262, z = 96, turn = 1.9, s = 1.4 }, { k = "dawnarch", x = 248, z = -60, turn = 1.3, s = 1.4 }, { k = "dawnarch", x = -60, z = -282, turn = 0.2, s = 1.6 },
+	{ k = "beacon", x = 6, z = 232, turn = 0, s = 1.5 }, { k = "beacon", x = 92, z = 214, turn = 1, s = 1.5 }, { k = "beacon", x = -210, z = -170, turn = 2, s = 1.4 }, { k = "beacon", x = 216, z = 168, turn = 3, s = 1.4 }, { k = "beacon", x = -190, z = 200, turn = 4, s = 1.4 },
+	{ k = "chartchest", x = 170, z = 252, turn = 2.5, s = 1 },
+}
 local HABIT: { [string]: any } = {
 	low = { many = 9, kinds = { { "leanwood", 5, 1.0, 1.7 }, { "waylamp", 1, 1, 1 } } },
 	cinder = { many = 9, kinds = { { "charwall", 4, 0.8, 1.3 }, { "beacon", 3, 0.9, 1.2 } } },
@@ -362,7 +421,7 @@ local HABIT: { [string]: any } = {
 	sun = { many = 5, kinds = { { "dawnarch", 2, 0.8, 1 }, { "beacon", 2, 1, 1.2 } } },
 }
 local FEW = { sod80 = 0.34, basin240 = 0.8, lagoon480 = 1.7, mesa900 = 2.4 }
-local ROOM = { wharf = 20, couriercamp = 22, chartchest = 5, leanwood = 13, ribbonplum = 13, rimepine = 9, charwall = 17, icewall = 20, saltarch = 15, wellruin = 14, dawnarch = 23, skybell = 13, beacon = 4, waylamp = 6 }
+local ROOM = { wharf = 20, couriercamp = 22, chartchest = 5, leanwood = 13, ribbonplum = 13, rimepine = 9, charwall = 17, icewall = 20, saltarch = 15, wellruin = 14, dawnarch = 23, skybell = 13, beacon = 4, waylamp = 6, loadcourt = 156 }
 local laid: { [string]: { any } } = {}
 function Land.things(id: string): { any }
 	if laid[id] then

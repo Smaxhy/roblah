@@ -192,6 +192,39 @@ local DB = Loader.require(server.HunterLive.DungeonBuilder)
 local Ride = Loader.require(server.HunterLive.DungeonRide)
 local Types = DB.Types
 
+-- A LIFE'S FIFTH GATE HAS ONE, wherever it is and whatever the dice say (DungeonFirst.ride)
+if WHAT == nil or WHAT == "fifth" then
+	print("fifth: the Gate with a ride in it")
+	local First = Loader.require(server.HunterLive.DungeonFirst)
+	local HW = { state = function(life)
+		return life
+	end }
+	for raids = 0, 8 do
+		check((First.ride(HW, { counts = { raids = raids } }, 2) == true) == (raids == 4), "after " .. raids .. " Gates")
+	end
+	check(First.ride(HW, { counts = { raids = 4 } }, 5) == nil and First.ride(HW, {}, 1) == nil, "never a high rank's")
+	local n, without = 0, {}
+	for _, t in Types.list do
+		if t.breakOnly or not t.ranks or not t.ranks[1] or t.id == "redforest" then
+			continue
+		end
+		for _, rank in t.ranks do
+			for seed = 1, if rank <= 3 then 9 else 0 do
+				local has, all = 0, {}
+				for _, st in DB.plan({ theme = t.id, kind = "raid", rank = rank, seed = seed * 173 + #t.id * 5, ride = true, stages = { { kind = "halls" }, { kind = "boss", boss = "minotaur" } } }) do
+					has += if st.event == "ride" then 1 else 0
+					table.insert(all, st.event or st.shape or st.kind)
+				end
+				n += 1
+				if has ~= 1 then
+					table.insert(without, t.id .. " " .. rank .. " (" .. table.concat(all, " ") .. ")")
+				end
+			end
+		end
+	end
+	check(n > 100 and #without == 0, "one in every place a young Hunter is sent to", #without .. " of " .. n .. ": " .. table.concat(without, ", ", 1, math.min(8, #without)))
+end
+
 if WHAT == nil or WHAT == "built" then
 	print("built: every place that has one")
 	local n, bad, most, none, share = 0, {}, 0, 0, { 0, 0 }
@@ -237,6 +270,25 @@ if WHAT == nil or WHAT == "built" then
 				end
 				local parts, floor, walls, rails = 0, nil, 0, 0
 				local half, D = L.size.X / 2, L.size.Y
+				-- (its brake: nothing of it a plain block, and nothing of it hanging in the air beside the rest)
+				local brake = {}
+				for _, p in L.holder:GetDescendants() do
+					if p:IsA("BasePart") and string.sub(p.Name, 1, 9) == "RideLever" then
+						table.insert(brake, p)
+					end
+				end
+				if #brake < 4 then
+					wrong("no brake")
+				end
+				for _, p in brake do
+					local near = false
+					for _, q in brake do
+						near = near or q ~= p and (q.CFrame.Position - p.CFrame.Position).Magnitude < (math.max(p.Size.X, p.Size.Y) + math.max(q.Size.X, q.Size.Y)) / 2 + 0.1
+					end
+					if p.Shape == roblox.Enum.PartType.Block or not near then
+						wrong(p.Name .. (if near then " is a plain block" else " hangs in the air"))
+					end
+				end
 				for _, p in L.holder:GetDescendants() do
 					if not p:IsA("BasePart") then
 						continue

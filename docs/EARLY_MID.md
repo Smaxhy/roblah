@@ -55,7 +55,26 @@ nobody has mapped. What you pick is a real Gate with that in it. Never the same 
 Gate 1 opens the Move slot, Gate 2 the Power slot, Gate 4 the Guard slot, Gate 6 the Ultimate, each with one line, one try on something that
 stands still, and a hall made for it. About level 32 after an hour. Never more than four minutes with nothing new up to B-rank.
 
+### What each of the first five is remembered by
+
+The one moment a player would tell a friend about. Nothing else in that Gate may be louder. The mod menu starts each
+("The first five Gates"); where it is said in the code: `server/HunterLive/DungeonFirst.luau`.
+
+| Gate | The moment | Where it comes from |
+|---|---|---|
+| 1 | the boss throws off what it was, then stumbles: E on it is one great blow | `BossSet`, `DungeonLesson.STUMBLE` |
+| 2 | a whole heap of them asleep, and R takes it at once; the boss is asleep too | `DungeonLesson` R, `First.THEN` |
+| 3 | something far too strong breaks in, takes a thing of yours and goes | `GotAway` (`GotAway.FIRST`) |
+| 4 | one winds up a blow that would flatten you, and T turns it back on all of them | `DungeonLesson` T |
+| 5 | a ride: the hall is a train, a wagon or a barge, and it leaves with you on it | `DungeonRide`, `First.RIDE` |
+
+## 5. The road from D-rank to B-rank
+
+Every ten minutes bring a new place, a new foe, and besides them a move, a choice or a person. It is built from what the
+game has: no kind of Gate twice, four lands that your own people send you to (the sky, Jeju, the steppe, Kettlehorn), a power to
+keep at levels 15, 25, 35 and 45, a beast at 20, and whoever got away, back for somebody of yours soon after C-rank.
+
 ## Checks
 
-`tests/first_hour_check` (cards to the license, the slots' Gates, the longest wait), `tests/childhood_check`,
+`tests/mid_road_check` (the road, ten minutes at a time), `tests/road_out_check` (the lands), `tests/first_hour_check` (cards to the license, the slots' Gates, the longest wait), `tests/childhood_check`,
 `tests/got_away_check`, `tests/ways_on_check`.

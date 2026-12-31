@@ -413,6 +413,18 @@ local function grass(G: any, me: Vector3)
 					local ox, oz = px - dock.x, pz - dock.z
 					bare = bare or (ox * dock.out.X + oz * dock.out.Z > -29 and math.abs(ox * dock.out.Z - oz * dock.out.X) < 24)
 				end
+				-- (at the top it is only filings, blown together along the edge and round what stands in the middle:
+				-- strewn all over a dark floor they hid the marks)
+				if not bare and I.region == "sun" then
+					local edge = 1 - math.clamp((Land.within(I, px, pz) - 8) / 46, 0, 1)
+					local feet = 0
+					if I.id == "I60" then
+						local r = math.sqrt(px * px + pz * pz)
+						feet = 1 - math.clamp(math.min(math.max(0, r - 30), math.abs(r - 158)) / 16, 0, 1)
+					end
+					local blown = hash(math.floor(i / 3), math.floor(k / 3), 17)
+					bare = hash(i, k, 18) > (0.07 + 0.8 * math.max(edge, feet)) * (0.35 + blown)
+				end
 				if not bare and Land.within(I, px, pz) > 6 and Land.offLane(I, px, pz, L) > 9 + hash(i, k, 3) * 7 then
 					local kind = set.from[1 + math.floor(hash(i, k, 4) * #set.from)]
 					local p = nil
@@ -648,6 +660,9 @@ function World.fx(d: any)
 	elseif d.gone then
 		if Deeds then
 			Deeds.stop()
+			pcall(function()
+				client("SkyLast").stop()
+			end)
 		end
 		if Guide then
 			Guide.goal(nil)
@@ -662,6 +677,17 @@ function World.fx(d: any)
 		if Guide then
 			local q = type(d.item) == "table" and d.item or {}
 			Guide.item(if type(q.what) == "string" then q.what else nil, v3(q.at))
+		end
+	elseif type(d.say) == "string" then
+		-- (in a fight: its one line, long enough to read it. Else a plain word)
+		local Notices = client("Notices")
+		if Notices then
+			local fight = Notices.fighting()
+			Notices.send({
+				key = "sky:" .. tostring(d.head), level = if fight then "fight" else "say", tone = if d.hot then "danger" else "info",
+				title = if fight then d.head else nil, text = d.say, hold = math.clamp(#d.say * 0.055, 2, 3.6),
+				color = if d.hot then rgb(255, 206, 104) else rgb(150, 206, 255), -- art: gold for now, blue for how
+			})
 		end
 	elseif d.caught then
 		sound("wind.big", nil, { volume = 0.9 })

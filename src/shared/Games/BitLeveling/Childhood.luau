@@ -32,7 +32,7 @@ C.AGES = { street = 5, siren = 8, race = 11 }
 -- dream and the family's first Gate have their years; else one)
 C.BUDGET = { [4] = 1, [5] = 0, [6] = 1, [7] = 1, [8] = 0, [9] = 1, [10] = 1, [11] = 0 }
 C.ORDER = { "street", "siren", "race" }
-C.TOKENS = { chWho = 1, chHunter = 1, chDid = 1, chRace = 1 }
+C.TOKENS = { chWho = 1, chHunter = 1, chDid = 1, chRace = 1, chSaved = 1 }
 
 local function hash(s: string): number
 	local h = 5381
@@ -178,12 +178,15 @@ function C.install(pack: any): any
 		local d = { n = n, v = play.v, age = api.ageOf(life, play.moment), who = if who then castName(sim, life, who) else nil, role = if who then who.role else nil, how = k.how, hunter = play.hunter }
 		k.did[play.moment] = d
 		k.how, k.seen = nil, nil
+		if type(k.back) == "table" then
+			k.back[play.moment] = nil -- (played again from the mod menu: whoever was in it comes again, ChildhoodLater)
+		end
 		if play.moment == "siren" then
 			-- (whoever came at the last moment carried you out of it: they're in one of your Gates, one day)
 			local H = Plays.HUNTERS[play.hunter]
 			local x = memory.add(sim, life, { k = "debt", who = H.name, what = "the night of the siren", where = "the street, on the day of the siren", by = event.id })
 			x.cls, x.says = H.class, "I know you. You were this high, and you ran like the wind. Let's see it again."
-			life.flags["ch_siren_" .. n] = true
+			life.flags["ch_siren_" .. n], life.flags.ch_siren = true, true
 		end
 		if play.far and (life.year or 0) >= 0 then
 			-- (the big shape with the mark on it: it has seen you too. GotAway asks for this: api.marked(life))
@@ -195,11 +198,54 @@ function C.install(pack: any): any
 		end
 	end
 
+	-- A CHILDHOOD THAT IS SKIPPED (Sim:skipChildhood) had these moments too: the one that was dealt to this year is
+	-- answered as it comes, one way or another
+	local AT = { [5] = "five", [8] = "eight", [9] = "nine", [10] = "ten", [11] = "eleven" }
+	function api.passed(sim: any, life: any)
+		local id = nil
+		for _, q in life.queue do
+			id = id or (Plays.byId[q] and q)
+		end
+		id = id or (Plays.byId[life.pending] and life.pending)
+		if not id then
+			return
+		end
+		life.queue, life.pending = {}, id
+		local k = state(life)
+		k.how = "skipped"
+		local e, pages = byId[id], life.ls and life.ls.pages or {}
+		local from, had = hash(tostring(life.id) .. ":" .. id), #pages
+		for i = 0, #e.choices - 1 do
+			if sim:choose(life, (from + i) % #e.choices + 1) then
+				break
+			end
+		end
+		local page = pages[had + 1]
+		if page then
+			k.told = k.told or {}
+			table.insert(k.told, "At " .. (AT[life.age] or tostring(life.age)) .. ". " .. page.text)
+		end
+	end
+	-- and a line for each of them, once: the same words as in the story of this life
+	function api.recap(life: any): { string }
+		local k = state(life)
+		local told = k.told or {}
+		k.told = nil
+		return told
+	end
+
 	-- ── what the rest of the game says about it ──
 	local DID = {
 		siren = {
 			"the kid who ran back for {who}", "the kid who ran back for {who}", "the kid who got everybody to hold the door",
 		},
+	}
+	-- what you remember of the bell, by which of the four it was and how it ended ("You remember ...")
+	local RACE = {
+		{ "that you stopped, and it was a draw", "that it was you", "saying it out loud" },
+		{ "a hand, holding on very tight", "the view, and a small voice one floor down", "two pairs of cold hands" },
+		{ "one flame between the two of you", "a very wet candle", "the one that went out by itself" },
+		{ "hopping", "that it was you, with both your shoes on", "slowing down" },
 	}
 	local function filled(d: any, text: string): string
 		return (string.gsub(text, "{who}", d.who or "somebody"))
@@ -221,13 +267,45 @@ function C.install(pack: any): any
 		end
 		return nil
 	end
-	function api.fillTokens(_sim: any, life: any, ctx: any)
+	-- WHO IS IN THE HALL FOR YOU on Rank Day (client/ExamHall): the friend, who is read the same day, and whoever carried you
+	-- out of the siren, at the back. As they looked when you were small
+	function api.guests(sim: any, life: any, card: any): any?
+		if type(card.id) ~= "string" or string.sub(card.id, 1, 11) ~= "aw_rankday_" then
+			return nil
+		end
+		local out: any = {}
+		local pal = pack.lifeStory and life.ls and pack.lifeStory.cast(sim, life, "pal")
+		if pal and pal.alive then
+			out.friend = person(sim, life, { role = "pal" })
+		end
+		local d = api.did(life, "siren")
+		local H = d and Plays.HUNTERS[d.hunter]
+		if H then
+			local look = table.clone(H.look)
+			look.preset = H.preset
+			out.hunter = person(sim, life, { name = H.name, look = look })
+			out.hunter.class = H.class
+		end
+		return if next(out) then out else nil
+	end
+	function api.fillTokens(sim: any, life: any, ctx: any)
 		local d = api.did(life, "siren")
 		local H = d and Plays.HUNTERS[d.hunter]
 		ctx.chHunter = if H then H.name else "the Hunter"
 		ctx.chWho = if d and d.who then d.who else "nobody"
 		local r = api.did(life, "race")
-		ctx.chRace = if not r then "it differently" elseif r.n == 1 then "that you stopped, and it was a draw" elseif r.n == 2 then "that it was you" else "saying it out loud"
+		ctx.chRace = r and RACE[r.v or 1] and RACE[r.v or 1][r.n] or "it differently"
+		-- (whoever you went back for, when it wasn't one of the two: your own family one may be gone by then)
+		local saved = d and d.n == 2 and d.who
+		if saved and d.v == 3 then
+			local kin = pack.lifeStory and life.ls and pack.lifeStory.cast(sim, life, "kin")
+			saved = kin and kin.alive and kin.first
+		end
+		if not saved then
+			local pal = pack.lifeStory and life.ls and pack.lifeStory.cast(sim, life, "pal")
+			saved = pal and pal.first or "somebody you know"
+		end
+		ctx.chSaved = saved
 		ctx.chDid = if d then filled(d, DID.siren[d.n]) else "the kid from the shelter"
 	end
 
@@ -269,18 +347,22 @@ function C.install(pack: any): any
 	-- WHO GOES FIRST. Before twelve the street, the friend and the rival are walked, and what's read is about who's at home:
 	-- with one place a year it stood behind every notebook and every neighbor's cat until they were fourteen. So the first
 	-- card of the family's own line (lsk_) goes before a short story's; at school the short story you play (Tales) that has
-	-- been dealt does. (3 years of waiting is LifeStory's word for "now")
+	-- been dealt does. The promise you make with your friend is a childhood's too: at nine or ten it goes before them all.
+	-- (3 years of waiting is LifeStory's word for "now")
 	local function first(life: any)
 		local ls = life.ls
-		local want = if (C.BUDGET[life.age] or 0) > 0 then "^lsk_%a+_1$" elseif life.age >= 13 and life.age <= 21 then "^tl_%a+_1$" else nil
-		if not ls or not want then
+		local young = (C.BUDGET[life.age] or 0) > 0
+		local wants = if young then { "^ls_promise_%d$", "^lsk_%a+_1$" } elseif life.age >= 13 and life.age <= 21 then { "^tl_%a+_1$" } else {}
+		if not ls then
 			return
 		end
-		for _, id in life.queue do
-			if string.match(id, want) and not (life.history and life.history[id]) then
-				ls.wait = ls.wait or {}
-				ls.wait[id] = math.max(ls.wait[id] or 0, 3)
-				return
+		for _, want in wants do
+			for _, id in life.queue do
+				if string.match(id, want) and not (life.history and life.history[id]) then
+					ls.wait = ls.wait or {}
+					ls.wait[id] = math.max(ls.wait[id] or 0, 3)
+					return
+				end
 			end
 		end
 	end
@@ -360,11 +442,11 @@ function C.install(pack: any): any
 			if not own then
 				return n
 			end
-			-- (a life with the Night Carnival in it has two of its cards every year from six on: the year a short
-			-- story is dealt to has a place for that one too, or it would stand in line until they're fourteen)
+			-- (a life with the Night Carnival in it has two of its cards every year from six on: the year a short story or
+			-- the promise is dealt to has a place for that one too, or it would stand in line until they're fourteen)
 			if own > 0 and pack.carnival and pack.carnival.has(life) then
 				for _, id in life.queue do
-					if string.sub(id, 1, 3) == "tl_" then
+					if string.sub(id, 1, 3) == "tl_" or string.sub(id, 1, 11) == "ls_promise_" then
 						own += 1
 						n += 1
 						break

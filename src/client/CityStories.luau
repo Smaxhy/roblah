@@ -18,6 +18,8 @@ function M.open(gui,call,toast,route,start)
     local list=w.body
     local head=w.title
     local who=Kit.new("TextLabel",{Name="Who",BackgroundTransparency=1,Size=UDim2.new(1,0,0,18),Text="",FontFace=Theme.fonts.display,TextSize=14,TextColor3=C.accent,TextXAlignment=Enum.TextXAlignment.Left,LayoutOrder=1,ZIndex=list.ZIndex+1,Parent=list})
+    who:GetPropertyChangedSignal("Text"):Connect(function()who.Visible=who.Text~=""end) -- (nobody speaks: no empty line)
+    who.Visible=false
     local words=Kit.note(list,"",2,C.text)
     words.Name="Words" words.TextSize=14 words.LineHeight=1.15
     local hint=Kit.note(list,"",3)
