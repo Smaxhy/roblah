@@ -626,13 +626,17 @@ function Bellows.install(c: any, A: any, h: any): any
 			return false
 		end
 		local what = W.now
+		-- (never over before it could be seen: a Monarch was through a part of his breath in half a second)
+		local function over(after: number)
+			W.til = math.min(W.til or math.huge, math.max(now + after, W.at + (T.least[what] or 0)))
+		end
 		if what == "in" then
-			W.til = math.min(W.til or math.huge, now + 0.65) -- (he reels: he is big, and it takes him a moment)
+			over(0.65) -- (he reels: he is big, and it takes him a moment)
 		elseif what == "out" and W.lean then
-			W.til = math.min(W.til or math.huge, now + 0.5)
+			over(0.5)
 			W.slips = true
 		elseif what == "rest" and not W.wantValves then
-			W.til = math.min(W.til or math.huge, now + 0.4)
+			over(0.4)
 		else
 			return false
 		end

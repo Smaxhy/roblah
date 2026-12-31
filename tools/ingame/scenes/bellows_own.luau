@@ -233,6 +233,29 @@ return {
 				end
 				print(string.format("  ground at %.1f: %d blocks in the crater, %d seen; hidden: %s; shapes: %d (%s)", t, n, seen, table.concat(list, ", "), #tiles, table.concat(tiles, " ")))
 			end
+			-- (COUNT=1: what there is most of in the world, every second: whoever looks for something that is never put away)
+			if env.COUNT and t - (S.countAt or -9) >= 1 then
+				S.countAt = t
+				local names, n = {}, 0
+				for _, d in K.h.Loader.globals.workspace:GetDescendants() do
+					local key = d.ClassName .. " " .. d.Name
+					names[key] = (names[key] or 0) + 1
+					n += 1
+				end
+				S.counted = S.counted or names
+				local list = {}
+				for key, k in names do
+					table.insert(list, { key, k - (S.counted[key] or 0) })
+				end
+				table.sort(list, function(a, b)
+					return a[2] > b[2]
+				end)
+				local words = {}
+				for i = 1, math.min(8, #list) do
+					words[i] = list[i][1] .. " +" .. list[i][2]
+				end
+				print(string.format("  count at %.1f: %d things, %.0f MB of Luau; most new: %s", t, n, gcinfo() / 1024, table.concat(words, ", ")))
+			end
 			S.all += dt
 			S.film += if filming then dt else 0
 			-- his Health
