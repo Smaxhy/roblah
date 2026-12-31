@@ -1717,7 +1717,7 @@ function HunterLive.start(opts: any?)
 		local ab = slotMove(slot)
 		if not ab then
 			local opens = hud:opensAt(slot)
-			nudge("empty" .. slot, if opens then (if hud.touch then (string.gsub(Abilities.opensLine(slot, opens), " %(%u%)", "")) else Abilities.opensLine(slot, opens)) else string.format("Nothing on %s yet. Press K (or SKILLS) to pick a move for it.", slot))
+			nudge("empty" .. slot, if opens then (if hud.touch then (string.gsub(Abilities.opensLine(slot, opens), " %(%u%)", "")) else Abilities.opensLine(slot, opens)) else (if hud.touch then "No move here yet. Press SKILLS to pick one." else string.format("Nothing on %s yet. Press K to pick a move for it.", slot)))
 			return
 		end
 		-- (its key again while the move waits for one: nothing to pay, nothing to wait for)
@@ -3829,9 +3829,28 @@ function HunterLive.start(opts: any?)
 	end
 
 	-- (a boss out in the world before you is a fight too, between two blows as well: nothing small comes up over it)
+	-- (and one nobody has hit yet, that stands there and looks at you, has the stage as well: HunterLive.stage)
 	Notices.fightWhen("boss", function()
+		if HunterLive.walking ~= true then
+			return false
+		end
 		local m = target ~= nil and target.model
-		return HunterLive.walking == true and m and m.Parent ~= nil and m:GetAttribute("Boss") == true or false
+		if m and m.Parent ~= nil and m:GetAttribute("Boss") == true then
+			return true
+		end
+		local st = HunterLive.stage or { at = 0, up = false }
+		HunterLive.stage = st
+		if os.clock() - st.at > 0.5 then
+			st.at, st.up = os.clock(), false
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			for b in monsters do
+				if root and b:GetAttribute("Boss") == true then
+					local _, r = alive(b)
+					st.up = st.up or (r ~= nil and (r.Position - root.Position).Magnitude < 220)
+				end
+			end
+		end
+		return st.up
 	end)
 
 	-- (UI/FirstTips) what is going on, for the line that says what to do the first time
@@ -4710,11 +4729,11 @@ function HunterLive.start(opts: any?)
                 end
             end
         end
-        if not closest then toast("No open gate nearby. Help a frozen civilian within 10 m.",C.sub) return end
+        if not closest then toast("Every Gate near you is shut right now. The next one shows up on your map.",C.sub) return end
         places=places or {}
         target="Gate "..tostring(closest.id)
         places[target]=v3(closest.pos)
-        toast("Route set. Approach the gate and hold E to choose your party.",C.good)
+        toast("Follow the arrow to the Gate, then hold its button to choose your party.",C.good)
    end
    function HunterLive.ferryGuide()
     local prev=gui:FindFirstChild("FirstSteps")

@@ -22,7 +22,7 @@ local function add(e: any)
 	table.insert(out, e)
 end
 
--- ══ 1. SMALL THINGS: the promise (three places it can happen; one a life) ══
+-- ══ 1. SMALL THINGS: the promise (six places it can happen; one a life) ══
 local function promise(id: string, art: string, title: string, text: string, logs: { string })
 	add(card(id, art, title, text, {
 		{ "'We stick together.'", { charisma = 1, setFlags = { "ls_p_together", "ls_promised" }, person = { role = "pal", bond = 15 }, page = "You and {lsPal} promised to stick together.", log = logs[1] } },
@@ -44,6 +44,21 @@ promise("ls_promise_3", "home", "Between Floors", "The lift stops between four a
 	"When the doors opened, half the building was there. You were holding hands. You both said you weren't.",
 	"'Somewhere with no lifts,' said {lsPal}. You wrote it on the wall, very small, under the buttons.",
 	"You pressed the alarm and asked if anybody else was stuck. Somebody was. You talked to her till the engineer came.",
+})
+promise("ls_promise_4", "park", "The Highest Swing", "You and {lsPal} are on the swings, going as high as the chains let you. At the top you can see over the wall. 'Whatever you say at the top is a promise,' says {lsPal}. 'That's the rule. I just made it up.'", {
+	"You had to say it four times. You were never at the top at the same moment. The fifth time you were.",
+	"{lsPal} let go at the top, to show you how far. It was nine feet, and then the nurse. 'Further than that,' they said.",
+	"From up there you could see which street light was broken. You told the town office. They said four weeks. You went in every day to ask. It took two.",
+})
+promise("ls_promise_5", "school", "A Hundred Times", "You're both kept in after school, for laughing. The board says I WILL NOT LAUGH, and you have to write it a hundred times. {lsPal} is at forty. 'Let's promise something better,' they whisper, and turn the paper over.", {
+	"You wrote it a hundred times, on the back. The teacher read it, coughed, and said you could both go home early.",
+	"{lsPal} drew a map instead. The school was very small on it. So was the town. There was a lot of sea.",
+	"You started with the classroom. Every chair up, the board clean. The teacher looked for ten minutes for what was wrong with it.",
+})
+promise("ls_promise_6", "clinic", "The Same Tree", "You and {lsPal} fell out of the same tree, so you've each got a cast, on the same arm. {lsPal} has a pen. 'It stays on for six weeks,' they say. 'So write something that lasts longer.'", {
+	"It went across both casts, half on each. You have to stand side by side to read it. When they came off, you kept both halves.",
+	"You drew a road. It goes round your arm and on along {lsPal}'s, and off at the elbow. 'And then?' said the doctor. 'That's the point,' said {lsPal}.",
+	"You wrote on everybody's cast in the waiting room, so nobody had an empty one. Eleven people, and a cat.",
 })
 
 -- ══ 2. THE ORB: the walk home. {gRank} is yours ══
@@ -74,7 +89,7 @@ add(card("ls_walk_low_2", "home", "On the News", "The orb gave you {lsRank}. It 
 	{ "Hold up a sign", { intelligence = 1, person = { role = "pal", bond = 12 }, page = "{lsPal} got the better rank. You held up a sign.", log = "It said YOUR SHOES ARE ON THE WRONG FEET. They weren't. {lsPal} checked anyway, in front of four million people." } },
 	{ "Go home by yourself", { willpower = 1, sanity = -2, person = { role = "pal", bond = 2 }, page = "{lsPal} got the better rank. You went home by yourself.", log = "There was a knock at bedtime. {lsPal}, in a jacket with a guild's name on it, three sizes too big. 'You left,' they said." } },
 }, { gate = true }))
-add(card("ls_walk_same_2", "underpass", "Four for a Coin", "{lsRank} for you, and exactly the same for {lsPal}. {lsPal} drags you into the photo booth at the station. 'For when we're famous,' they say. You've got one coin. That's four pictures.", {
+add(card("ls_walk_same_2", "underpass", "Four for a Coin", "You got {lsRank}, and {lsPal} got exactly the same. {lsPal} drags you into the photo booth at the station. 'For when we're famous,' they say. You've got one coin. That's four pictures.", {
 	{ "Look serious in all four", { willpower = 1, person = { role = "pal", bond = 12 }, page = "You and {lsPal} got the same rank, and took four very serious photos.", log = "You look like two people who've lost a cat. {lsPal} has carried theirs in every wallet they've ever owned." } },
 	{ "Swap hats every time", { agility = 1, person = { role = "pal", bond = 14 }, page = "You and {lsPal} got the same rank, and swapped hats for the camera.", log = "In the third one, neither of you is in it at all. It's a picture of two hats. It's the best one." } },
 	{ "Keep two for later", { luck = 1, person = { role = "pal", bond = 12 }, page = "You and {lsPal} saved two photos for later.", log = "The machine didn't do 'later'. It took a picture of you both arguing about it, and one of the curtain." } },

@@ -303,7 +303,8 @@ function Capture.new(World: any, dir: string): any
 					local e = World.emitterAt(o.real)
 					if e and (e.cf.Position - camAt).Magnitude < 220 then
 						local p = e.cf.Position
-						local l: any = { k, n3(p.X), n3(p.Y), n3(p.Z), n3(read(o.real, "Range", 8) or 8), n3(power), rgb(read(o.real, "Color", nil)) }
+						-- (no lamp of Roblox reaches further than 60 studs, whatever is asked of it)
+						local l: any = { k, n3(p.X), n3(p.Y), n3(p.Z), n3(math.min(read(o.real, "Range", 8) or 8, 60)), n3(power), rgb(read(o.real, "Color", nil)) }
 						if cls ~= "PointLight" then
 							local face = name(read(o.real, "Face", "Front"))
 							local way = ({ Front = -e.cf.ZVector, Back = e.cf.ZVector, Top = e.cf.YVector, Bottom = -e.cf.YVector, Left = -e.cf.XVector, Right = e.cf.XVector })[face]

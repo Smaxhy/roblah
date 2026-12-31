@@ -10,7 +10,8 @@
 		RuinKit.rift(o) -> Model          o = { at, to, w, rng }: the street torn open along a line
 		RuinKit.wound(o) -> Model         o = { at (on the wall), out (away from it), w, h, foot (the street's height), color,
 		                                        brick?, rng, corner? }: a hole in a wall that still stands, and what fell out of it
-		RuinKit.heap(o) -> Model          o = { at, r, n, color, brick?, rng }: pieces of a house, where they came to lie
+		RuinKit.heap(o) -> Model          o = { at, r, n, color, brick?, rng, big?, tall? }: pieces of a house, where they came to lie
+		                                  (a tower's top: `big` times the size, piled `tall` high in the middle)
 	Everything is anchored; only the standing walls can be walked into.
 ]]
 local RuinKit = {}
@@ -198,10 +199,13 @@ function RuinKit.heap(o: any): Model
 	model.Name = "Heap"
 	local put = maker(model, 26)
 	local mat = if o.brick then M.Brick else M.Concrete
-	for i = 1, o.n or 8 do
-		local a, r = i * 2.399, o.r * math.sqrt((i - 0.6) / (o.n or 8))
-		local s = rng:NextNumber(2.4, 5) * (if i <= 2 then 1.7 else 1)
-		chunk(put, F(o.at + V(math.cos(a) * r, s * 0.26, math.sin(a) * r)) * tumble(rng), s, o.color:Lerp(BLACK, rng:NextNumber(0.05, 0.35)), mat, rng, i <= 2)
+	local n, big = o.n or 8, o.big or 1
+	local huge = math.max(2, if big > 1 then n // 4 else 0)
+	for i = 1, n do
+		local out = math.sqrt((i - 0.6) / n)
+		local a, r = i * 2.399, o.r * out
+		local s = rng:NextNumber(2.4, 5) * (if i <= huge then 1.7 else 1) * (1 + (big - 1) * (1 - out * 0.6))
+		chunk(put, F(o.at + V(math.cos(a) * r, s * 0.26 + (o.tall or 0) * (1 - out) ^ 2, math.sin(a) * r)) * tumble(rng), s, o.color:Lerp(BLACK, rng:NextNumber(0.05, 0.35)), mat, rng, i <= huge)
 	end
 	return model
 end

@@ -830,17 +830,9 @@ function Kit.button(opts)
 		end
 	end
 	btn.Activated:Connect(pressed)
-	-- (a phone: a low button takes a press a little above and below itself too, a thumb is wider than it
-	-- looks. In a folder, so a list inside the button doesn't count it as one of its rows)
 	local size = btn.Size
-	if opts.onClick and size.Y.Scale == 0 and size.Y.Offset >= 20 and size.Y.Offset < 44 and opts.autoSize ~= Enum.AutomaticSize.Y and opts.autoSize ~= Enum.AutomaticSize.XY and Kit.thumb() >= 44 then
-		local more = math.min(8, math.ceil((44 - size.Y.Offset) / 2))
-		-- (two strips, above and below: over the button itself they would take the press from its own light)
-		local thumb = new("Folder", { Name = "Thumb", Parent = btn })
-		for _, up in { true, false } do
-			local reach = new("TextButton", { Name = "Reach", Text = "", BackgroundTransparency = 1, AutoButtonColor = false, Selectable = false, AnchorPoint = Vector2.new(0, if up then 1 else 0), Position = UDim2.fromScale(0, if up then 0 else 1), Size = UDim2.new(1, 0, 0, more), ZIndex = 0, Parent = thumb })
-			reach.Activated:Connect(pressed)
-		end
+	if opts.onClick and size.Y.Scale == 0 and opts.autoSize ~= Enum.AutomaticSize.Y and opts.autoSize ~= Enum.AutomaticSize.XY then
+		Kit.reach(btn, size.Y.Offset, pressed)
 	end
 
 	local function setEnabled(v: boolean)
@@ -3340,6 +3332,27 @@ function Kit.thumb(): number
 		return input.TouchEnabled and not input.KeyboardEnabled
 	end)
 	return if ok and touch then 44 else 40
+end
+-- a color of UI/Theme for words inside a text: '<font color="' .. Kit.tone.money .. '">'
+Kit.tone = setmetatable({}, {
+	__index = function(_, name: string)
+		return "#" .. ((C :: any)[name] or C.text):ToHex()
+	end,
+}) :: any
+-- a phone: a low button (`height` 20 to 43) takes a press a little above and below itself too, a thumb is
+-- wider than it looks. Kit.button does this by itself; a button made by hand asks for it here.
+function Kit.reach(btn: any, height: number, pressed: () -> ())
+	if height < 20 or height >= 44 or Kit.thumb() < 44 then
+		return
+	end
+	local more = math.min(8, math.ceil((44 - height) / 2))
+	-- (two strips, above and below: over the button itself they would take the press from its own light. In
+	-- a folder, so a list inside the button doesn't count them as its rows)
+	local thumb = Kit.new("Folder", { Name = "Thumb", Parent = btn })
+	for _, up in { true, false } do
+		local strip = Kit.new("TextButton", { Name = "Reach", Text = "", BackgroundTransparency = 1, AutoButtonColor = false, Selectable = false, AnchorPoint = Vector2.new(0, if up then 1 else 0), Position = UDim2.fromScale(0, if up then 0 else 1), Size = UDim2.new(1, 0, 0, more), ZIndex = 0, Parent = thumb })
+		strip.Activated:Connect(pressed)
+	end
 end
 -- the X of every window and sheet: drawn with two bars on a small dark plate (over a window's
 -- picture the bare lines were lost among its shelves and lamps), 40 px to press, 44 for a thumb

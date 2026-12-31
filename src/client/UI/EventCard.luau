@@ -1371,7 +1371,7 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 				AutoButtonColor = false,
 				BackgroundColor3 = C.paperHi,
 				BorderSizePixel = 0,
-				Size = UDim2.new(0, 0, 0, 22),
+				Size = UDim2.new(0, 0, 0, if Kit.thumb() >= 44 then 28 else 22),
 				AutomaticSize = Enum.AutomaticSize.X,
 				Text = string.upper(Format.escape(t.term)),
 				FontFace = F.displayMed,
@@ -1382,7 +1382,7 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 				Parent = row,
 			}, { Kit.corner(3), Kit.padding(0, 8, 0, 8), Kit.stroke(C.paperEdge, 1, 0) })
 			Tip.attach(chip, t.term, t.text)
-			chip.Activated:Connect(function()
+			local function pressed()
 				if open == i then
 					open = nil
 					explain.Visible = false
@@ -1391,7 +1391,9 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 					explain.Text = "<b>" .. Format.escape(t.term) .. ".</b> " .. Format.escape(t.text or "")
 					explain.Visible = true
 				end
-			end)
+			end
+			chip.Activated:Connect(pressed)
+			Kit.reach(chip, 28, pressed)
 		end
 	end
 
@@ -1550,7 +1552,7 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 			Name = "SkipDialogue",
 			AutoButtonColor = false,
 			BackgroundTransparency = 1,
-			Size = UDim2.new(0, 120, 0, 18),
+			Size = UDim2.new(0, 120, 0, if Kit.thumb() >= 44 then 28 else 18),
 			Text = "SKIP TO CHOICES",
 			FontFace = F.display,
 			TextSize = 12,
@@ -1560,11 +1562,13 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 			ZIndex = 2,
 			Parent = body,
 		})
-		skipButton.Activated:Connect(function()
+		local function skipAll()
 			typing = false
 			skipButton:Destroy()
 			finish()
-		end)
+		end
+		skipButton.Activated:Connect(skipAll)
+		Kit.reach(skipButton, 28, skipAll)
 		box:GetPropertyChangedSignal("Visible"):Connect(function()
 			if not box.Visible and skipButton.Parent then
 				skipButton:Destroy()

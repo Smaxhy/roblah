@@ -29,7 +29,7 @@ Matters.list = {
 		"hc_12_won", "hc_12_won_k",
 		"^hc_coda_",
 		"^sp_%l+_answer$", -- the question of this life, answered
-		"cn_first_gates",
+		"cn_first_gates", "^cn_first_gates_r%d$", -- (and its other tellings: VarietyData)
 	},
 	turn = {
 		"hc_01_raid", "hc_01_raid_k", -- the first Gate

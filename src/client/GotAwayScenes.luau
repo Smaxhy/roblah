@@ -6,6 +6,7 @@
 		ga_d     it hits a hall you were fighting in: no time to look at it for long
 		ga_c     it stands over somebody of yours, at the far end
 		ga_b     its den, and it was waiting
+		ga_watch it was there all the time: over your shoulder, in the dark, while you read what it left
 		ga_take  it has what it wanted, or it has had enough: it goes, and looks back once
 		ga_end   its den, afterwards: d.fin (ended, freed, third)
 
@@ -406,6 +407,49 @@ return function(S: any, help: any)
 		C:finish(3.7)
 		grade(C, { { 0, -0.1, -0.3, 0.16, w.tint, 0.55 }, { 2.5, -0.03, -0.14, 0.14, w.tint, 0.4 }, { 3.8, 0, 0, 0.12, WHITE, 0.2 } })
 		show(C, 3.72)
+	end
+
+	-- you, looking at what it left. Then what is behind you
+	S.ga_watch = function(C)
+		local w = wayOf(C)
+		local H, you = C.H, C.S.me
+		local hold = (tonumber(C.d.hold) or 3.9) - 0.2
+		local back, lit, shape = 0.5, 0.55, 1.15
+		local cut = hold - back
+		local toward = V(you.X - C.foot.X, 0, you.Z - C.foot.Z)
+		toward = if toward.Magnitude > 1 then toward.Unit else C.front
+		local side = V(-toward.Z, 0, toward.X)
+		-- (from in front of you, low, on the side with room: you are near and at the edge, it is far and in the middle)
+		local s = if C:room(you + UP, (toward + side * 0.4).Unit, 12) >= C:room(you + UP, (toward - side * 0.4).Unit, 12) then 1 else -1
+		local slim = C.aspect < 1
+		local eye = you + toward * (if slim then 9 else 7) + side * (s * (if slim then 1.7 else 2.9)) - UP * 0.4
+		local mid = C:p(0, 0, 0.5)
+		C:shot(cut, eye, eye - toward * 0.7 + side * (s * 0.2), mid, C:p(0, 0, 0.54), { ease = "inOut", fov = if slim then { 58, 44 } else { 48, 34 } })
+		C:hide(function()
+			return 0
+		end)
+		C:at(lit, function()
+			C:sound(w.sounds, C.foot, { volume = 1, pitch = 0.85 })
+		end)
+		C:at(shape, function()
+			C.key = C:lamp(C:p(-0.7, 0.5, 1.1), w.tint, H * 2.4, 2.6)
+		end)
+		ACT[w.act](C, shape + 0.5)
+		C.each = function(t: number)
+			-- (its eyes, then the shape round them; and then not even that)
+			local gone = clamp01((t - cut + 0.25) / 0.3)
+			C:hide(function()
+				return clamp01((t - shape) / 0.6) * (1 - gone)
+			end)
+			C:eyes(clamp01((t - lit) / 0.2) * (1 - clamp01((t - cut) / 0.25)))
+			C:lights(1 - 0.8 * clamp01(t / 0.4) + 0.8 * clamp01((t - cut) / 0.4))
+			if C.key then
+				C.key.Brightness = 2.6 * (1 - gone)
+			end
+		end
+		C:finish(shape + 0.45, { plain = true, back = back })
+		grade(C, { { 0, 0, -0.1, 0.12, w.tint, 0.3 }, { lit, -0.07, -0.35, 0.16, w.tint, 0.55 }, { cut, -0.05, -0.3, 0.16, w.tint, 0.5 }, { hold, 0, 0, 0.1, WHITE, 0.15 } })
+		clearWay(C)
 	end
 
 	-- a locket on a ribbon, going from you to it

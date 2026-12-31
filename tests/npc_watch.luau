@@ -270,6 +270,13 @@ function Watch.gate(R: any, o: any): any
 						A.bossNear += dt
 					end
 				end
+				-- (left behind: far off, and it hasn't got away from one spot)
+				if gap > 55 and s.leftAt and flat(p - s.leftAt).Magnitude < 9 then
+					s.left += dt
+					A.leftMost = math.max(A.leftMost or 0, s.left)
+				else
+					s.left, s.leftAt = 0, p
+				end
 				if gap > 45 then
 					A.far += dt
 				end
@@ -629,6 +636,7 @@ function Watch.gate(R: any, o: any): any
 		n.a_03_gap_walking = if A.behindN > 0 then A.behind / A.behindN else 0
 		n.a_04_gap_most = A.farMost
 		n.a_05_far_pct = pct(A.far, A.t)
+		n.a_05b_left_s = A.leftMost or 0
 		n.a_06_wall_pct = pct(A.wall, A.t)
 		n.a_07_on_each_other_pct = pct(A.stack, A.t)
 		n.a_08_in_your_way_s_per_min = 60 * A.way / math.max(1, spent)

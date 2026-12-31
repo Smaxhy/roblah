@@ -15,6 +15,7 @@
 	         (act = 2: The Debt, the same four)
 	         (Games/BitLeveling/MeasureArc, HunterLive/Measure)
 	carnival the Night Carnival's story: the card it stands at, or the card of one of its two Gates (Games/BitLeveling/Carnival)
+	skyStory the Shattered Sky's story in a life: the card it stands at, or its last question (Games/BitLeveling/SkyStory)
 	childhood  one of the three walked moments of a childhood, for a life of any age (Games/BitLeveling/Childhood,
 	         HunterLive/Childhood)
 	gotAway  the one that got away: its first coming, its signs, its strike, its card and its den (HunterLive/GotAway)
@@ -349,6 +350,41 @@ function Latest.new(env: any): any
 		local card = cv.byId[life.cv.at]
 		life.cv.due = math.min(life.cv.due or life.age, life.age)
 		local report, err = sim:forceEvent(life, cv.cardOf(life, card))
+		if not report then
+			return err
+		end
+		return nil, "The card is waiting in your life: " .. card.title .. "."
+	end
+
+	-- the Shattered Sky's story, whoever's life it is: the card it stands at, or its last question
+	L.tests.skyStory = true
+	function ops.skyStory(who: any, a: any): (string?, string?)
+		local sy, life = sim.pack.skyStory, who.data.life
+		if not sy then
+			return "This game has no story of the Sky."
+		elseif life.run then
+			return "They're on an expedition."
+		elseif (life.age or 0) < 14 then
+			return "The story of the Sky begins at fourteen."
+		end
+		local cv = sim.pack.carnival
+		if cv and cv.has(life) and not life.cv.fin then
+			return "This life has the Night Carnival's story. One long story a life."
+		end
+		env.clearBusy(life)
+		life.queue = {}
+		if not sy.has(life) or life.sy.fin then
+			sy.begin(life)
+		end
+		if a.to == "end" then
+			life.sy.at = "a29"
+		else
+			-- (the years before this one are remembered)
+			sy.skipTo(sim, life, sim.newReport())
+		end
+		local card = sy.byId[life.sy.at]
+		life.sy.due = math.min(life.sy.due or life.age, life.age)
+		local report, err = sim:forceEvent(life, "sy_" .. card.id)
 		if not report then
 			return err
 		end
