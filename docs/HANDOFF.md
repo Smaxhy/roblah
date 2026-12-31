@@ -2855,7 +2855,15 @@ last day of school). Which of the four comes is dealt by the life, and none a pl
 - **Nothing of a Hunter**: a body of its own (attribute `Child`, no `HunterLive`), no weapon, no moves, no fight screens. The film's
   bars and SKIP are the walk's own (top corner, in the phone's top bar), because it is one scene from beginning to end.
 - **It comes back**: the Hunter of the siren speaks on Rank Day and is a `MemoryGates` debt (one Gate, from 14), friend and rival
-  talk about it in the street (`LifeStreet`, `kid = { moment, ending, role }`), and two cards years later (`ch_echo_*`).
+  talk about it in the street (`LifeStreet`, `kid = { moment, ending, role }`), and cards years later (`ch_echo_siren`, `_2`, `_3` by
+  how the siren ended, `ch_echo_race`, `_2` to `_4` by which race it was; the plain ids are also what older saves have waiting).
+- **Who comes back** (`ChildhoodLater.luau`, `pack.childhoodLater`): each of the three is met again once in the walked city, first in
+  `LifeStreet.sources`: the friend from twelve, somebody from the siren from thirteen (its Hunter, whoever you went back for, or the
+  warden), the rival from fifteen. They say what you did and have something to wear: thirteen small E-grade things in
+  `Hunter/WearablesKid` (their looks are shapes that were there, in colors of their own), never dropped or sold in a shop.
+  `life.kid.back[moment]` is the age they came. `childhood_check` walks all 32 endings and asks for the person, the thing and the card.
+- **Rank Day's hall** (`ExamHall`): the friend stands behind you and runs up to you, the siren's Hunter stands at the back
+  (`Childhood.guests`, sent as `pending.guests`).
 - **The big shape** at eleven: `life.kid.mark` is the age they saw it, `pack.childhood.marked(life)` asks for it, and
   `pack.childhood.gotAway(sim, life)` says what it looks like: `pack.gotAway.look(life)` (GotAway.luau), or a shape of our own
   if that isn't there. The name isn't sent: a child sees a wolf with one white eye, not Latchkey. The page of that year says it too.
@@ -2869,11 +2877,16 @@ last day of school). Which of the four comes is dealt by the life, and none a pl
   nobody walks out before they've met somebody at home). `tests/tales_check` counts the family's years.
 - **Pages**: a life keeps sixty (`LifeStory` `api.page`). Over that, the chapter with the most loses its oldest small one; it
   used to be the oldest page of all, and a long life forgot its childhood.
+- **Not the same childhood twice** (`variety_check`): six promises (`ls_promise_1` to `_6`, one a life, at nine or ten), six stories
+  you play at school (`Tales`), and other tellings (`VarietyData.RETELL`) also for cards every life gets: `Variety.retell` hands
+  `Sim` (cards with `always`) and `HunterWorld` (the canon) the telling this player hasn't had. A new telling keeps the first one's place in line.
 - **Another version** is a table in `ChildhoodPlays.luau` and a card with as many choices as it has `ends`; the last ending
   asks for no mark. A play with a new kind of game needs a function in `client/ChildhoodPlays.luau` (`GAME`, `Plays.race`).
 - **SKIP TO 12**: before twelve the CITY button of the life screen says SKIP TO 12 (phone: SKIP), and so does the last row of every
   childhood card and of MORE. After one question it goes straight to Rank Day: `Sim:skipChildhood()` lives the years without cards (family,
-  school, houses and money as in any life; what was open is let go), `handlers.skipChildhood`, `App.actions.skipToTwelve`. No reward for it.
+  school, houses and money as in any life; what was open is let go), `handlers.skipChildhood`, `App.actions.skipToTwelve`. The three moments
+  happen all the same, one way or another (`Childhood.passed`), and the day says in a line each how they went (`Childhood.recap`):
+  so Rank Day has the same friend, Hunter and walk home in it (`ls_walk_*`), and the street the same people. No other reward for it.
   Test: `tests/skip_childhood_check`; screens: states `kid-card`, `kid-skip`.
 - **What it looks like**: `ChildhoodPlace.dress` gives every house what a child sees from close by (pipe, doorstep, lamp, what a
   shop puts out). `street.wet = true` makes the road dark and shiny; a sky of "rain" rains. `client/ChildhoodLook` has the rain,

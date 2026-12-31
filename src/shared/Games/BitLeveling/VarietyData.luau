@@ -1035,7 +1035,7 @@ function D.peopleCards(): { any }
 end
 
 -- other tellings of activity scenes: the scene's own choices, a new title and opening.
--- `lists` are the event lists the scenes are in (Events/Act_*.luau).
+-- `lists` are the event lists the scenes are in, by the name of their file (Events/Act_*.luau).
 local function deepCopy(t: any): any
 	if type(t) ~= "table" then
 		return t
@@ -1046,12 +1046,36 @@ local function deepCopy(t: any): any
 	end
 	return out
 end
-function D.retellCards(lists: { any }): { any }
-	local byId = {}
-	for _, list in lists do
+-- (cards that come to nearly every life, and read the same in each: the day the first Gates opened, the war, a new
+-- Hunter's first Saturday and first year. "_k" is a card's twin on the kept line: it is told the same ways)
+D.RETELL.cn_first_gates = {
+	{ "Blue Light on the Ceiling", "You wake up, and the ceiling is blue. So is the whole street. There's a tear in the air over the bakery, as tall as a house, and it isn't making a sound. There's a face in every window. Every phone in the building is ringing at once." },
+	{ "Everybody Looked Up", "The bus stops in the middle of the road, and the driver gets out and just stands there. So does everybody else. Very high up, over the roofs, the air has come open. It's blue at the edges. Somebody's shopping rolls away down the hill, and nobody goes after it." },
+	{ "Nobody Knows the Word for It", "Every screen in the house is on, and they're all showing the same thing: a hole in the sky, with blue edges, and a man in a helmet walking up to it with a stick. Nobody knows what to call it. Then somebody shouts from the street. There's one three roads from here." },
+}
+D.RETELL.cn_war = {
+	{ "The Sky Full of Doors", "You count eleven of them from your window, and then you stop. Every one is open. What comes out walks in rows, and what walks in front of the rows can talk. Every Hunter on Earth has been called up. Everybody else has been told to find a shelter, and to stay in it." },
+	{ "Every Siren at Once", "Every siren in the city goes at the same time. Then, on the radio, you can hear all the other cities. They aren't monsters this time. They're armies, and somebody is giving them orders. Hunters are to go to the front. Everybody else is to get under something, and stay there." },
+}
+D.RETELL.tq_wake_child = {
+	{ "The Girl on the Ceiling", "There's a gym behind the Association with thick mats on the floor, and on the walls, and on the ceiling. That's for the girl who floats. Twelve of you go there on Saturday mornings, all of you awakened young. The teacher has got a whistle and two games: Tag, and Statues." },
+	{ "Bring Soft Shoes", "YOUTH PROGRAM, says the letter. SATURDAYS. BRING SOFT SHOES. There's a scorch mark on one wall, and a hole in the other with a picture hung over it. 'That was Thursday's group,' says the teacher. 'We're careful.' Then she sorts you out, for Tag and for Statues." },
+	{ "Everybody Here Says Sorry", "A boy sneezes, and all the lights go out. 'Sorry,' he says. It's the Association's Saturday club for awakened children, and everybody in it has got a 'sorry' like that. You haven't needed yours yet. The teacher claps her hands. 'Tag on this side. Statues on that.'" },
+}
+D.RETELL.tq_year_1 = {
+	{ "Mangil Ryu's Whistle", "One year on the license means one morning in the refresher yard. Mangil Ryu runs it. He used to be a B-rank, he's got a bad shoulder, and he blows his whistle at pigeons. 'You get one habit from me,' he says. 'One. People who want two go home with none. Pick.'" },
+	{ "First-Years, in the Rain", "It's raining on the refresher yard, and nobody has been told to go in. Twenty first-years stand in a row. Old Mangil Ryu walks along it with his whistle, and stops at you. 'You're still here,' he says. 'So one thing's working. Let's make it two. Which?'" },
+}
+for _, id in { "tq_wake_child", "tq_year_1" } do
+	D.RETELL[id .. "_k"] = D.RETELL[id]
+end
+
+function D.retellCards(lists: { [string]: any }): { any }
+	local byId, from = {}, {}
+	for name, list in lists do
 		for _, e in list do
 			if type(e) == "table" and type(e.id) == "string" then
-				byId[e.id] = e
+				byId[e.id], from[e.id] = e, name
 			end
 		end
 	end
@@ -1063,9 +1087,10 @@ function D.retellCards(lists: { any }): { any }
 				local copy = deepCopy(e)
 				copy.id = id .. "_r" .. i
 				copy.title = tell[1]
-				copy.text = tell[2]
+				copy.text = tell[2] .. (string.match(tostring(e.text), " %(non%-canon%)$") or "")
 				copy.weight = 0
-				copy.source = nil
+				copy.source = from[id] -- (told another way it's still about the family, if it was)
+				copy.always = nil -- (it comes in the first one's place, not next to it)
 				copy.scene, copy.cutscene, copy.dialogue = nil, nil, nil
 				table.insert(out, copy)
 			end
