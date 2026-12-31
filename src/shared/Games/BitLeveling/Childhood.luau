@@ -178,6 +178,9 @@ function C.install(pack: any): any
 		local d = { n = n, v = play.v, age = api.ageOf(life, play.moment), who = if who then castName(sim, life, who) else nil, role = if who then who.role else nil, how = k.how, hunter = play.hunter }
 		k.did[play.moment] = d
 		k.how, k.seen = nil, nil
+		if type(k.back) == "table" then
+			k.back[play.moment] = nil -- (played again from the mod menu: whoever was in it comes again, ChildhoodLater)
+		end
 		if play.moment == "siren" then
 			-- (whoever came at the last moment carried you out of it: they're in one of your Gates, one day)
 			local H = Plays.HUNTERS[play.hunter]

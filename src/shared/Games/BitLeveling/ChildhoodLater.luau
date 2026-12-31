@@ -208,7 +208,7 @@ function Later.install(pack: any): any
 		local item = pack.gear and pack.gear[row.give]
 		return { key = "kid:" .. moment, name = who.name, who = who.who, kind = who.kind, seed = if who.rel then "rel" .. tostring(who.rel.id) else who.name, open = row.open, a = "Talk",
 			rel = who.rel and who.rel.id, age = who.rel and who.rel.age, text = said(row.say, who, life.age - row.did.age),
-			choices = { { i = 1, label = row.a, hint = item and (item.name .. ": " .. tostring(item.effect or "to wear")) or nil, go = true }, { i = 2, label = row.b } } }
+			choices = { { i = 1, label = row.a, hint = item and (item.name .. ": " .. (string.gsub(tostring(item.effect or "to wear"), "%.$", ""))) or nil, go = true }, { i = 2, label = row.b } } }
 	end
 	function api.answer(sim: any, life: any, moment: string, n: number?, report: any?): string?
 		local now, row, who = next(sim, life)
