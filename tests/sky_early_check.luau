@@ -249,6 +249,13 @@ Rig.run("sky_early_check", { hunters = { { "Hana", 501, 1, "fighter" } }, maxSec
 	check(said("Varo waits for you at rank D", since), "somebody says what comes next")
 	check(hana.life.flags.sky_early == 6 and hana.life.flags.sky_quest == 1, "it is written down")
 
+	-- (the mod menu's button: once more from the start, for a Hunter of any rank)
+	hana.life.form = "hunter_s"
+	local why, words = X.menu(hana.p, "round")
+	run(3)
+	check(why == nil and P.quest(hana.p).id == "K1" and P.goal[hana.p].isle == "I03" and isle() == "I01", "the menu's Kessa's round begins it again, for an S-rank too", tostring(why) .. " " .. tostring(words) .. " " .. tostring(P.quest(hana.p).id))
+	hana.life.form = "hunter_e"
+
 	print("5. how long")
 	local talk = 7 * 6 -- (reading what she says)
 	print(string.format("        about %.0f minutes of riding, fighting and reading, without chests", (spent + talk + 25) / 60))
