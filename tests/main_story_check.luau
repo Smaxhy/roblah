@@ -402,9 +402,14 @@ do
 			table.insert(past, got)
 			-- (one life in four has the Night Carnival for its long story instead: that one has to be told to its end)
 			local carnival = pack.carnival and pack.carnival.has(life)
+			-- (and some have the Shattered Sky's: the same rule)
+			local sky = pack.skyStory and pack.skyStory.has(life)
+			if sky and (#done > 0 or (life.age >= 64 and not life.sy.fin)) then
+				table.insert(none, string.format("%s %d: the Sky's story at %s, and %d others, by %d", kind, i, tostring(life.sy.at), #done, life.age))
+			end
 			if carnival and (#done > 0 or (life.age >= 62 and not life.cv.fin)) then
 				table.insert(none, string.format("%s %d: the Carnival at %s, and %d others, by %d", kind, i, tostring(life.cv.at), #done, life.age))
-			elseif life.age >= 62 and #done < 2 and not carnival then
+			elseif life.age >= 62 and #done < 2 and not carnival and not sky then
 				table.insert(none, string.format("%s %d: %d by %d (%s)", kind, i, #done, life.age, serde.encode("json", life.ms)))
 			end
 			print(string.format("        %s %d: to %d, %d told: %s", kind, i, life.age, #done, table.concat((function()

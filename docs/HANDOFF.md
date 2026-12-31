@@ -2863,7 +2863,15 @@ last day of school). Which of the four comes is dealt by the life, and none a pl
 - **Nothing of a Hunter**: a body of its own (attribute `Child`, no `HunterLive`), no weapon, no moves, no fight screens. The film's
   bars and SKIP are the walk's own (top corner, in the phone's top bar), because it is one scene from beginning to end.
 - **It comes back**: the Hunter of the siren speaks on Rank Day and is a `MemoryGates` debt (one Gate, from 14), friend and rival
-  talk about it in the street (`LifeStreet`, `kid = { moment, ending, role }`), and two cards years later (`ch_echo_*`).
+  talk about it in the street (`LifeStreet`, `kid = { moment, ending, role }`), and cards years later (`ch_echo_siren`, `_2`, `_3` by
+  how the siren ended, `ch_echo_race`, `_2` to `_4` by which race it was; the plain ids are also what older saves have waiting).
+- **Who comes back** (`ChildhoodLater.luau`, `pack.childhoodLater`): each of the three is met again once in the walked city, first in
+  `LifeStreet.sources`: the friend from twelve, somebody from the siren from thirteen (its Hunter, whoever you went back for, or the
+  warden), the rival from fifteen. They say what you did and have something to wear: thirteen small E-grade things in
+  `Hunter/WearablesKid` (their looks are shapes that were there, in colors of their own), never dropped or sold in a shop.
+  `life.kid.back[moment]` is the age they came. `childhood_check` walks all 32 endings and asks for the person, the thing and the card.
+- **Rank Day's hall** (`ExamHall`): the friend stands behind you and runs up to you, the siren's Hunter stands at the back
+  (`Childhood.guests`, sent as `pending.guests`).
 - **The big shape** at eleven: `life.kid.mark` is the age they saw it, `pack.childhood.marked(life)` asks for it, and
   `pack.childhood.gotAway(sim, life)` says what it looks like: `pack.gotAway.look(life)` (GotAway.luau), or a shape of our own
   if that isn't there. The name isn't sent: a child sees a wolf with one white eye, not Latchkey. The page of that year says it too.
@@ -2877,11 +2885,16 @@ last day of school). Which of the four comes is dealt by the life, and none a pl
   nobody walks out before they've met somebody at home). `tests/tales_check` counts the family's years.
 - **Pages**: a life keeps sixty (`LifeStory` `api.page`). Over that, the chapter with the most loses its oldest small one; it
   used to be the oldest page of all, and a long life forgot its childhood.
+- **Not the same childhood twice** (`variety_check`): six promises (`ls_promise_1` to `_6`, one a life, at nine or ten), six stories
+  you play at school (`Tales`), and other tellings (`VarietyData.RETELL`) also for cards every life gets: `Variety.retell` hands
+  `Sim` (cards with `always`) and `HunterWorld` (the canon) the telling this player hasn't had. A new telling keeps the first one's place in line.
 - **Another version** is a table in `ChildhoodPlays.luau` and a card with as many choices as it has `ends`; the last ending
   asks for no mark. A play with a new kind of game needs a function in `client/ChildhoodPlays.luau` (`GAME`, `Plays.race`).
 - **SKIP TO 12**: before twelve the CITY button of the life screen says SKIP TO 12 (phone: SKIP), and so does the last row of every
   childhood card and of MORE. After one question it goes straight to Rank Day: `Sim:skipChildhood()` lives the years without cards (family,
-  school, houses and money as in any life; what was open is let go), `handlers.skipChildhood`, `App.actions.skipToTwelve`. No reward for it.
+  school, houses and money as in any life; what was open is let go), `handlers.skipChildhood`, `App.actions.skipToTwelve`. The three moments
+  happen all the same, one way or another (`Childhood.passed`), and the day says in a line each how they went (`Childhood.recap`):
+  so Rank Day has the same friend, Hunter and walk home in it (`ls_walk_*`), and the street the same people. No other reward for it.
   Test: `tests/skip_childhood_check`; screens: states `kid-card`, `kid-skip`.
 - **What it looks like**: `ChildhoodPlace.dress` gives every house what a child sees from close by (pipe, doorstep, lamp, what a
   shop puts out). `street.wet = true` makes the road dark and shiny; a sky of "rain" rains. `client/ChildhoodLook` has the rain,
@@ -2913,7 +2926,7 @@ Open from the first badge (12 and older). Travel desk, or the mod menu's row "Th
 - **Its things** (`SkyItems`, taken in by `WeaponsGate`, `WearablesGate` and `CarnivalLoot`): Reed Edge, Hearth Slab, Pip Thorn, Leafsplit, Sluice Fork, Port Guard, Mending Bloom, One Drop Owed, Pocket Mill; `tools/blender/sky_items.py`.
 - **The first visit's film**: `client/SkyFilm.arrival`, played as an island's film (`ISLE_FILMS.sky`), once in a life (`flags.sky_seen`).
 - **Tests**: `sky_check` (half a minute: the land, the way there, ranks, falls, the story, what lives there, home again), `ride_seat_check longwake`.
-  Scenes for `tools/ingame/play`: `sky_quay`, `sky_ride`, `sky_arrive`, `sky_whale`, `sky_nest`, `sky_gauge`, `sky_reef`, `sky_cart`.
+  Scenes for `tools/ingame/play`: `sky_quay`, `sky_ride`, `sky_arrive`, `sky_whale`, `sky_nest`, `sky_gauge`, `sky_reef`, `sky_cart`, `sky_look`.
 - **The reef (C) and the groves (B)**: Q04 to Q07 have steps of their own, played by `SkyDeeds` (server) and drawn by `client/SkyDeeds`: three mirrors
   that pass a beam on, a ray to follow without scaring it, a wind cart to walk beside (at a bell it needs you behind its cover). A step's `go` in
   `SkyRules.QUESTS` names it: `mirrors`, `trail`, `guard`, `cart`.
@@ -2921,4 +2934,17 @@ Open from the first badge (12 and older). Travel desk, or the mod menu's row "Th
   film (`SkyFilm.gauge`), fights in three parts and lies down again. The place helps: Breakwater's long rush into the well costs it a piece of shell
   (`m.onRush`, the only hook in `CarnivalMoves`). One guardian a server, for everybody on the island; beaten, it is back after a while.
 - **Ranks**: `Sky.rank(p)` opens the regions; whoever the mod menu brings sees all of them (`Sky.shown`), and is still paid by the true rank.
-- **Not built yet**: what there is to do in Rimewake and the Noon Works (they stand there to be seen).
+- **Rimewake (A) and the Noon Works (S)**: Q08 to Q11. Their steps are `SkyTasks` (server and client; `SkyDeeds` hands them over through `D.more`):
+  `gust` (a calm, a warning, then the wind: only behind a fir or a rock you stay, `lee` says where that is; whoever stands open is set back to the
+  last mark, unhurt) and `pick` (look at a stamp, take the slip that has the same one). Mirrors are general now: any number, on an island's rim too,
+  as mirrors or as pads (`look`, `out`, `up` in the step). Snowquill's place helps by its five firs (`posts` in `GUARDS`: rush into one and its crest
+  cracks). Its film is `client/SkyFilmHigh.windgauge`. Test: `sky_high_check`; scenes `sky_quill`, `sky_gust`; menu row "The Shattered Sky, high up".
+- **While somebody has a task of the hands on an island** (cart, mirrors, a trail, the wind) no new nest gets up there (`busy` in `SkyPlay`).
+- **The Loadbearer** (Q12, island I60, 66 studs high; `SkyLast` server and client, hung on `SkyGuard`'s `Z.more`): it does not fall by blows alone.
+  Part one: two brass pins to set into the floor (`SkySocket1/2`), part two: four pads to stand on for 2.2 s each, part three: its quiet beat
+  (`sk_quiet`) opens its chest, and only a blow in there counts for the end (the floors are `parts` in `GUARDS`). It rests then, it does not die.
+  Asleep for everybody but who has Q12 (`D.told = 11`). A lost try is kept 15 minutes. Films `client/SkyFilmLast`: `order`, `breath`.
+  Menu: `loadbearer`, `loadbearer2`, `loadbearer3`; scenes `sky_last`, `sky_last2`.
+- **Beasts to win** (`beast` of a quest in `SkyRules`, `won` in `Rides.STABLE`): Longwake (Q03), Rushplume (Q07), Driftsaber (Q12). Whoever did the quest
+  before it gave one gets it on their next visit. The Rushplume goes on two legs: `BeastGait` `sk.two` (one step after another, wings open in a leap).
+- **The story in a life** (45 cards, `SkyStory`): docs/STORY.md. Its cards' pictures are `client/UI/SkyScenes`. Test: `sky_story_check`. Menu: "Its story".

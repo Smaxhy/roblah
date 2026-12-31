@@ -5,6 +5,7 @@
 	  - you are 12, alive and well, with your Rank Day card up (born long before the Gates: just 12), nothing else waiting
 	  - the class picked in the creator is the class you wake up as, and no rank or licence came before that card
 	  - the family is as old as after twelve lived years, and the later parts of your family's story still come
+	  - the three moments of a childhood happened all the same: that day has the same people in it as after playing them
 	  - and the life goes on from there like any other
 	Exit code 1 on any failure.
 ]]
@@ -38,7 +39,7 @@ local function answer(life: any)
 		end
 	end
 end
-local rankDays, later, slowest = 0, 0, 0
+local rankDays, later, slowest, full = 0, 0, 0, 0
 for seed = 1, LIVES do
 	local era = if seed % 4 == 0 then "before" elseif seed % 4 == 1 then "under" else nil
 	local life = sim:newLife({ seed = 77000 + seed, birthEra = era, affinities = { CLASSES[seed % 6 + 1] } })
@@ -97,6 +98,32 @@ for seed = 1, LIVES do
 			no("card", seed, life.pending)
 		end
 		local want = CLASSES[seed % 6 + 1]
+		-- (the day is as full as after a childhood that was played: whoever came on the day of the siren stands at the back,
+		-- the friend was read the same day, and the friend is out in the street. Nothing says it wasn't you)
+		local kid = pack.childhood
+		local known = kid.did(life, "street") and kid.did(life, "race") and (kid.did(life, "siren") or life.year < 5)
+		if was < 5 and era ~= "before" then
+			full += 1
+			local note = string.find(sim:view(life).pending.text, "from the day of the siren", 1, true)
+			local walk = false
+			for _, id in life.queue do
+				walk = walk or string.sub(id, 1, 8) == "ls_walk_"
+			end
+			local there = sim:view(life).pending.guests
+			if not there or not there.friend or (kid.did(life, "siren") and not there.hunter) then
+				no("full", seed, "nobody in the hall")
+			end
+			if not known or not walk or (kid.did(life, "siren") and not note) then
+				no("full", seed, "known " .. tostring(known) .. ", the friend " .. tostring(walk))
+			end
+			local told = 0
+			for _, e in report.entries do
+				told += if type(e.text) == "string" and string.match(e.text, "^At %a+%. ") then 1 else 0
+			end
+			if told < 2 then
+				no("told", seed, told)
+			end
+		end
 		answer(life)
 		if not life.flags["class_" .. want] then
 			local got = {}
@@ -143,6 +170,9 @@ say("class", "and you wake up as the class you picked")
 say("family", "the family is as much older as you are")
 say("goes on", "the life goes on from there")
 say("again", "there is nothing to skip after 12")
+say("full", string.format("somebody remembers you on Rank Day, and your friend was read the same day (%d lives)", full))
+say("told", "and it says in a line each what happened at five, eight and eleven")
+check(full > LIVES * 0.2, "enough lives to tell", full)
 say("clean", "nothing of the skipping is kept in the life")
 check(later > LIVES * 0.4, string.format("your family's story goes on at sixteen (%d of %d)", later, LIVES))
 check(rankDays > LIVES * 0.5, string.format("%d of the %d had their Rank Day at 12", rankDays, LIVES))

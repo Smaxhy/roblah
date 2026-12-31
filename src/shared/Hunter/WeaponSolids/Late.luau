@@ -1,0 +1,22 @@
+-- MADE BY tools/blender/fit_arms.py, never by hand: weapons as Roblox's own shapes (Hunter/ArmSolids).
+return {
+	["eel_spine_bow"] = 61,
+	["ga_again"] = 61,
+	["ga_count"] = 61,
+	["ga_doorknock"] = 61,
+	["ga_doorknock@L"] = 61,
+	["ga_downpour"] = 61,
+	["ga_echo"] = 61,
+	["ga_fitting"] = 61,
+	["ga_ladle"] = 61,
+	["ga_lastlight"] = 61,
+	["ga_manners"] = 61,
+	["ga_offbeat"] = 61,
+	["ga_wakeup"] = 61,
+	["ga_whiteeye"] = 61,
+	["last_breath"] = 61,
+	["last_lamp"] = 61,
+	["long_beat"] = 61,
+	["lowharbor_hooks"] = 61,
+	["pane_captains_glaive"] = 61,
+}

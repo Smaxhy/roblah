@@ -399,6 +399,21 @@ function Hall:people(o: any): boolean
 			a:snap(if i % 3 == 0 then "ease" elseif i % 2 == 0 then "huddle" else "relax")
 		end
 	end
+	-- (your friend, read the same day: just behind you, where you see each other. And at the back, beside a pillar, whoever
+	-- carried you out of the siren: Games/BitLeveling/Childhood.guests)
+	if o.friend and type(o.friend.look) == "table" then
+		self.friend = self:person("Friend", V(-5.6, 0, -9.4), ORB, { look = o.friend.look, civilian = true, scale = o.friend.scale or self.scale })
+		if self.friend then
+			self.friend:snap("huddle")
+			self.friend:look(V(0, DAIS + 4, self.standZ))
+		end
+	end
+	if o.guest and type(o.guest.look) == "table" then
+		self.guest = self:person("Guest", V(4, 0, -0.8), ORB, { look = o.guest.look, scale = 1 })
+		if self.guest then
+			self.guest:snap("ease")
+		end
+	end
 	for i, k in o.kin or {} do
 		if i <= 2 and type(k.look) == "table" then
 			local a = self:person("Kin" .. i, V(5.1 + i * 1.7, 0, -15.9 - i), ORB, { look = k.look, civilian = true, scale = k.scale or 1 })
@@ -604,6 +619,16 @@ function Hall:cues()
 			a:look(RING)
 			a:mood(if wild then "curious" elseif warm then "joy" else "soft")
 		end
+		if self.friend then
+			self.friend:pose(if wild or warm then POSES.cheer else "wonder", 8)
+			self.friend:look(RING)
+			self.friend:mood(if wild then "curious" elseif warm then "joy" else "smile")
+		end
+		if self.guest then
+			-- (they've seen you run. It doesn't surprise them)
+			self.guest:pose("proud", 4)
+			self.guest:mood("smile")
+		end
 		for i, a in self.seated or {} do
 			if wild then
 				-- (nobody stays on a bench for that)
@@ -658,6 +683,16 @@ function Hall:cues()
 				other:look(V(0, DAIS + 4 * self.scale, self.standZ))
 				other:mood(if wild or warm then "joy" else "smile")
 			end
+		end
+		local friend = self.friend
+		if friend then
+			-- (and up the steps two at a time: whatever it said, it's you)
+			friend:walk(V(-2.7, DAIS, self.standZ + 0.15), 0.8, { ease = "out", after = function()
+				friend:face(V(0.6, 0, self.standZ + 3.4), 9)
+				friend:pose(if wild or warm then POSES.fist else "relax", 8)
+			end })
+			friend:look(V(0, DAIS + 4 * self.scale, self.standZ))
+			friend:mood("joy")
 		end
 		for i, a in self.line or {} do
 			a:look(V(0, DAIS + 4, self.standZ))
