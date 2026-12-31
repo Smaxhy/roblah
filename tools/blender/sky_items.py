@@ -56,7 +56,8 @@ def shield(id):
     o = C.ARMS[id]
     p, ink = C.G.single(os.path.join(C.SRC, id + ".glb"))
     k = o["k"]
-    v = np.stack([-p["v"][:, 2] * k + 0.06, p["v"][:, 1] * k + 0.1, p["v"][:, 0] * k], 1)
+    # (its handle against the arm, where the game's own shields have theirs: 0.06 left it hanging beside it)
+    v = np.stack([-p["v"][:, 2] * k - 0.14, p["v"][:, 1] * k + 0.1, p["v"][:, 0] * k], 1)
     f, s = p["f"], p["s"]
     d = C.Design(id, o["hold"])
     name = {q: o["piece"].get(q, C.PIECE[q]) for q in ink}
@@ -74,6 +75,7 @@ def shield(id):
         d.add(back.get(g, g), m, limb, pivot=pv)
     d.points.update(q.points)
     d.point("ShieldFace", (0.3, 0, 0), "L")
+    d.info["also"] = [("L", name["cloth"], (-0.14, 0.1, 0), (0.17, 0.88, 0.16), None)]
     return d
 
 

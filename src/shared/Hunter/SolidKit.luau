@@ -40,6 +40,28 @@ end
 -- ── weapons ──
 local arms: any = nil
 local taken: { [string]: { [string]: any } } = { full = {}, lite = {} }
+-- the rods that keep a weapon in one piece where the shapes between were left out (a chain's links)
+local ties: any = nil
+function SolidKit.ties(t: any?)
+	ties = t
+	taken = { full = {}, lite = {} }
+end
+local function tie(out: { [number]: { any } }, text: string)
+	for row in string.gmatch(text, "[^;]+") do
+		local v = {}
+		for x in string.gmatch(row, "%S+") do
+			table.insert(v, tonumber(x) :: number)
+		end
+		local a, b = Vector3.new(v[2], v[3], v[4]) / 1000, Vector3.new(v[5], v[6], v[7]) / 1000
+		local w, along = v[8] / 1000, (b - a).Unit
+		local side = along:Cross(if math.abs(along.Y) < 0.9 then Vector3.yAxis else Vector3.xAxis).Unit
+		out[v[1]] = out[v[1]] or {}
+		table.insert(out[v[1]], {
+			shape = "Cylinder", group = v[1] - 1, paint = v[1] - 1, tone = v[9] / 1000, keep = true, clear = 0, look = "",
+			cframe = CFrame.fromMatrix((a + b) / 2, along, side), size = Vector3.new((b - a).Magnitude + w * 0.5, w, w),
+		})
+	end
+end
 -- a whole weapon's solids, no more than its level has, by the piece they belong to
 local function armOf(name: string, level: string): { [number]: { any } }?
 	local have = taken[level] and taken[level][name]
@@ -57,16 +79,27 @@ local function armOf(name: string, level: string): { [number]: { any } }?
 			end
 		end
 	end
+	if ties == nil then
+		local more = home and home:FindFirstChild("Ties")
+		ties = if more then (require :: any)(more) else {}
+	end
 	local file = arms[name]
 	local page = file and home and home:FindFirstChild(string.format("Arms%02d", file))
 	local list = page and solids().of((require :: any)(page), name)
 	local out: any = false
 	if list then
 		out = {}
-		for _, s in solids().take(list, SolidKit.ARM[level]) do
+		local mine = ties[name]
+		mine = mine and mine[level]
+		-- (a hand never has more than its level: the rods come instead of what counts least)
+		local _, rods = string.gsub(mine or "", "[^;]+", "")
+		for _, s in solids().take(list, if level == "full" then SolidKit.ARM.full - rods else SolidKit.ARM[level]) do
 			local g = s.group + 1
 			out[g] = out[g] or {}
 			table.insert(out[g], s)
+		end
+		if mine then
+			tie(out, mine)
 		end
 	end
 	taken[level][name] = out
