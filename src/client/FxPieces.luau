@@ -968,10 +968,18 @@ function FxPieces.readyFrame(P: any, models: { any })
 		end
 	end
 end
+-- (a film has the camera, close to somebody: their shape filled the picture, one white blot that was nothing)
+local function filmed(): boolean
+	local ok, on = pcall(function()
+		return (require((script.Parent :: any).Cinematics) :: any).active()
+	end)
+	return ok and on == true
+end
+FxPieces.FILLS = 0.6 -- (nor in a fight: a piece of a body this much of the picture high is left out of the frame)
 function FxPieces.impactFrame(P: any, at: Vector3, models: { any }?): boolean
 	local q = Fx.quality()
 	local now = os.clock()
-	if not P.me or q.reduced or not q.effects or now - lastFrame < FxPieces.FRAME_EVERY then
+	if not P.me or q.reduced or not q.effects or now - lastFrame < FxPieces.FRAME_EVERY or filmed() then
 		return false
 	end
 	local info = nil
@@ -990,8 +998,11 @@ function FxPieces.impactFrame(P: any, at: Vector3, models: { any }?): boolean
 		local cam = Workspace.CurrentCamera :: any
 		f.cam.CFrame = cam.CFrame
 		f.cam.FieldOfView = cam.FieldOfView
+		local half = math.tan(math.rad(cam.FieldOfView) / 2)
 		for _, b in f.bodies do
 			b.copy.CFrame = b.of.CFrame
+			local far_ = (b.of.CFrame.Position - cam.CFrame.Position).Magnitude
+			b.copy.Transparency = if b.of.Size.Magnitude * 0.6 > 2 * half * far_ * FxPieces.FILLS then 1 else 0
 		end
 		local size = cam.ViewportSize
 		local p = cam:WorldToViewportPoint(at)

@@ -1273,7 +1273,7 @@ function CombatFx.streak(a: Vector3, b: Vector3, color: Color3, width: number?, 
 		return
 	end
 	local gen = r.gen
-	local w = math.min(width or 0.5, 0.95) -- (a line of light, never a band)
+	local w = math.min(width or 0.5, 0.95, (b - a).Magnitude / 6.2) -- (a line of light, never a band, nor a block where it is short)
 	local d = dur or 0.25
 	local dir = (b - a).Unit
 	r.part.CFrame = CFrame.new(a)
