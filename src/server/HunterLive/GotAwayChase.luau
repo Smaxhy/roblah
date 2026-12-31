@@ -19,6 +19,7 @@ local Chase = {}
 Chase.TUNE = {
 	clock = { run = 170, team = 130 }, -- seconds, from the first hall to the last door
 	glimpse = 2.6, -- (how long you see it at the far door)
+	ahead = { 3.6, 2.7 }, -- (and filmed: in the first hall, in the second)
 	turn = 3, -- (its change, filmed)
 	fall = 0.05, -- (of its Health: then it is down)
 	ask = 45, -- (seconds to say how it ends; then it is let go)
@@ -27,6 +28,8 @@ Chase.TUNE = {
 	fed = 1.15, -- (its Health at the den, when you gave it what it wanted)
 }
 Chase.HELP = { "Big Anouk", "Corporal Dace", "Sister Ferro", "Young Pim", "Tall Ottilie", "Barge Mikkel" }
+-- how it carries whoever it has, on its way through the halls (client/GotAwayScenes, ga_ahead). Not in here: they can't be seen
+Chase.CARRY = { latchkey = "back", threecount = "shoulder", shears = "side", sevenlights = "side", nobody = "arm", tumbledown = "side", nib = "head", sunday = "arm" }
 Chase.FIN = { "ended", "freed", "third" }
 
 function Chase.install(H: any, G: any, K: any)
@@ -133,6 +136,32 @@ function Chase.install(H: any, G: any, K: any)
 				table.remove(room.monsters, i)
 			end
 			room.total = math.max(0, (room.total or 1) - 1)
+			if run.how ~= "trade" then
+				-- (down the hall and close to it, as it goes through the door with them: nobody in here moves meanwhile,
+				-- and the clock waits)
+				local secs = T.ahead[k]
+				local holder = nil
+				local carry = Chase.CARRY[run.row.id]
+				if carry then
+					holder = Instance.new("Folder")
+					holder.Name = "GotAwayCarried"
+					Signs.somebody(holder, CFrame.new(at - way * 6), H.lookFor(lookOf(run.life, run.rel)), carry == "back")
+					holder.Parent = inst.layout.model or workspace
+				end
+				H.hold(inst, room, secs)
+				run.untilT = run.untilT and run.untilT + secs
+				G.film(inst, m, run.row, {
+					staging = "ga_ahead", stage = "c", face = near, to = H.standing(inst), hold = secs, kicker = if k == 1 then "IT HAS " .. string.upper(run.who) else "STILL AHEAD OF YOU",
+					sub = if k == 1 then "Get to the last door before it does" else "Don't stop for anything", plus = { carried = holder and holder:FindFirstChild("Person"), carry = carry, turn = k },
+					after = function()
+						if holder then
+							holder:Destroy()
+						end
+					end,
+				})
+				say(inst, "", G.words(run, run.tale.ahead[k]), "danger")
+				return
+			end
 			m.guard = function(): (number, boolean?)
 				return 0, true
 			end

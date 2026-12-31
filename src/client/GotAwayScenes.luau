@@ -7,6 +7,7 @@
 		ga_c     it stands over somebody of yours, at the far end
 		ga_b     its den, and it was waiting
 		ga_watch it was there all the time: over your shoulder, in the dark, while you read what it left
+		ga_ahead the chase: it goes through the far door, with who it has (d.carried, d.carry)
 		ga_take  it has what it wanted, or it has had enough: it goes, and looks back once
 		ga_end   its den, afterwards: d.fin (ended, freed, third)
 
@@ -449,6 +450,98 @@ return function(S: any, help: any)
 		end
 		C:finish(shape + 0.45, { plain = true, back = back })
 		grade(C, { { 0, 0, -0.1, 0.12, w.tint, 0.3 }, { lit, -0.07, -0.35, 0.16, w.tint, 0.55 }, { cut, -0.05, -0.3, 0.16, w.tint, 0.5 }, { hold, 0, 0, 0.1, WHITE, 0.15 } })
+		clearWay(C)
+	end
+
+	-- whoever it has, for as long as it can be seen: on its back, over its shoulder, under an arm, over its head, by its side
+	local function carries(C: any, who: any, how: string, facing: (number) -> Vector3, seen: (number) -> number)
+		local parts = {}
+		for _, p in who:GetDescendants() do
+			if p:IsA("BasePart") then
+				table.insert(parts, p)
+			end
+		end
+		local was = C.each
+		C.each = function(t: number, dt: number)
+			if was then
+				was(t, dt)
+			end
+			if not who.Parent then
+				return
+			end
+			local f = facing(t)
+			local right = f:Cross(UP).Unit
+			local j = C:joint("Torso") or C:joint("Body")
+			local at, size = C:where("Torso"), if j and j.Part1 then j.Part1.Size else V(4, 4, 4)
+			local cf
+			if how == "back" then
+				local p = at + UP * (size.Y * 0.5 + 1.3) - f * (size.Z * 0.05)
+				cf = CFrame.lookAt(p, p + f)
+			elseif how == "shoulder" then
+				local p = at + UP * (size.Y * 0.5 + 0.9) + right * (size.X * 0.3)
+				cf = CFrame.lookAt(p, p - UP, -f)
+			elseif how == "arm" then
+				local p = at + right * (size.X * 0.5 + 0.9) - UP * (size.Y * 0.12) + f * 0.6
+				cf = CFrame.lookAt(p, p - UP, f)
+			elseif how == "head" then
+				local p = C:where("Head") + UP * (C:skull().Y * 0.5 + 2.6)
+				cf = CFrame.lookAt(p, p + UP, right)
+			else
+				local p = V(at.X, C.foot.Y + 3, at.Z) + right * (math.min(C.R, C.H * 0.45) + 2)
+				cf = CFrame.lookAt(p, p + f) * rz(sin(t * 9) * 3)
+			end
+			pcall(function()
+				who:PivotTo(cf * who.PrimaryPart.CFrame:Inverse() * who:GetPivot())
+				local k = 1 - seen(t)
+				for _, p in parts do
+					p.LocalTransparencyModifier = k
+				end
+			end)
+		end
+	end
+	-- down the hall, then close to it: it looks back at you, and takes them through the door
+	S.ga_ahead = function(C)
+		local w = wayOf(C)
+		local H, you = C.H, C.S.me
+		local hold = (tonumber(C.d.hold) or 3.6) - 0.2
+		local first = C.d.turn ~= 2
+		local back = 0.5
+		local cut, zoom = hold - back, if first then 0.8 else 0.6
+		local toYou = V(you.X - C.foot.X, 0, you.Z - C.foot.Z)
+		toYou = if toYou.Magnitude > 1 then toYou.Unit else C.front
+		local turn = zoom + (if first then 1.15 else 0.45)
+		local eye = you - toYou * 2 + UP * 2
+		C:shot(zoom, eye, eye - toYou * 3, C:p(0, 0, 0.45), C:p(0, 0, 0.5), { ease = "in", fov = { 54, 24 } })
+		local s = if C:room(C:p(0, 0, 0.4), (C.front + C.side * 0.5).Unit, H * 2) >= C:room(C:p(0, 0, 0.4), (C.front - C.side * 0.5).Unit, H * 2) then 1 else -1
+		C:shot(turn - zoom, C:out(1.35, s * 0.62, 0.16), C:out(1.25, s * 0.56, 0.2), C:p(0, 0, 0.52), C:p(0, 0, 0.55), { ease = "out", fov = { 54, 50 } })
+		C:shot(cut - turn, C:out(1.3, s * 0.6, 0.24), C:out(1.6, s * 0.45, 0.4), C:p(-0.1, 0, 0.55), C:p(-1.6, 0, 0.5), { ease = "smooth", fov = { 50, 44 } })
+		if first then
+			ACT[w.act](C, zoom + 0.05)
+		end
+		C:at(zoom, function()
+			C:sound(w.sounds, C.foot, { volume = 1, pitch = 0.9 })
+			C.key = C:lamp(C:p(0.7, s * 0.6, 1), w.tint, H * 2.6, 2.4)
+		end)
+		C:move(turn, turn + 0.35, C:stand(C.foot, C.front * -1), "smooth")
+		C:move(turn + 0.35, cut + 0.3, C:stand(C:p(-2.3, 0, 0), C.front * -1), "in")
+		walks(C, turn + 0.2, cut + 0.1, 3, 26, nil, w.sounds, 0.7)
+		local function seen(t: number): number
+			return 1 - clamp01((t - cut + 0.3) / 0.35)
+		end
+		C.each = function(t: number)
+			local k = seen(t)
+			C:hide(if k < 1 then function()
+				return k
+			end else nil)
+			C:lights(1 - 0.45 * clamp01(t / zoom) + 0.45 * clamp01((t - cut) / 0.4))
+		end
+		if typeof(C.d.carried) == "Instance" then
+			carries(C, C.d.carried, tostring(C.d.carry), function(t: number): Vector3
+				return ry(180 * clamp01((t - turn) / 0.35)):VectorToWorldSpace(C.front)
+			end, seen)
+		end
+		C:finish(zoom + 0.35, { plain = true, back = back })
+		grade(C, { { 0, 0, -0.1, 0.12, w.tint, 0.3 }, { zoom, -0.04, -0.26, 0.16, w.tint, 0.5 }, { hold, 0, 0, 0.1, WHITE, 0.15 } })
 		clearWay(C)
 	end
 
