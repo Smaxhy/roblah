@@ -1163,6 +1163,11 @@ local function theirs(self: any): { any }
 		for _, l in Workspace:GetDescendants() do
 			if l:IsA("PointLight") or l:IsA("SpotLight") or l:IsA("SurfaceLight") then
 				local p = l.Parent
+				-- (a blow's flash, out of CombatFx's pool, is no lamp: dimmed and "put back" in the middle of it,
+				-- it burned on in the empty air after the scene)
+				if p and (p.Name == "FlareLight" or p.Name == "FlareSpot") then
+					continue
+				end
 				local at = p and (if p:IsA("BasePart") then p.CFrame.Position elseif p:IsA("Attachment") then p.WorldPosition else nil)
 				if at and (at - self.foot).Magnitude < 130 and not l:IsDescendantOf(self.model) and not (self.S.folder and l:IsDescendantOf(self.S.folder)) and not (self.S.char and l:IsDescendantOf(self.S.char)) then
 					table.insert(list, { l = l, b = l.Brightness, far = (at - self.foot).Magnitude, at = at })
