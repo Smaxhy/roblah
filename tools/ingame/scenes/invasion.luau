@@ -2,7 +2,8 @@
 	THE MONARCH INVASION, as somebody in the street sees it: its first form breaks the street, the scene, its second.
 		LORD=corrow|isaura|marrowen|saverne     FROM=44: how far off you stand     UP=-6: how high you look
 		SECS=12: how long     ZOOM=17: how far behind you the camera is     HOUSE=1: the nearest house falls as well, at second 6
-		LOOK=house: one 45 studs off or more falls, and you turn to it     OLD=1: an older build, which has no charge and no stamp     PART=2: from its second form on
+		LOOK=house: one 45 studs off or more falls, and you turn to it; road: the
+		road it ran down, from the side, from second 8.6 on     OLD=1: an older build, which has no charge and no stamp     PART=2: from its second form on
 ]]
 local process = require("@lune/process")
 local env = process.env
@@ -11,9 +12,11 @@ local PART = tonumber(env.PART) or 1
 local function its(K: any): any
 	return K.HL.monarch
 end
-local house: any = nil
+local house: any, road: any, stood: any = nil, nil, nil
 local function where(K: any): any
-	if house then
+	if road then
+		return road
+	elseif house then
 		return house.center + K.h.roblox.Vector3.new(0, house.h * 0.4, 0)
 	end
 	local ev = its(K).ev
@@ -40,6 +43,7 @@ return {
 		local at = V3.new(spot.X, ev.floorY + 4, spot.Z)
 		K.me.Character:PivotTo(CF.new(at) * CF.Angles(0, math.atan2(at.X - ev.home.X, at.Z - ev.home.Z), 0))
 		local hum = K.me.Character:FindFirstChildOfClass("Humanoid")
+		stood = at
 		hum.MaxHealth *= 60
 		hum.Health = hum.MaxHealth
 		h.wait(8.4)
@@ -59,6 +63,17 @@ return {
 		local hum = K.me.Character and K.me.Character:FindFirstChildOfClass("Humanoid")
 		if hum and hum.Health < hum.MaxHealth * 0.5 then
 			hum.Health = hum.MaxHealth
+		end
+		if env.LOOK == "road" and t > 8.6 then
+			local V3, CF = K.h.roblox.Vector3, K.h.roblox.CFrame
+			local mid = ev.home:Lerp(stood, 0.5)
+			local way = (stood - ev.home) * V3.new(1, 0, 1)
+			local side = V3.new(-way.Z, 0, way.X).Unit * (tonumber(env.SIDE) or 34)
+			if not road then
+				local at = V3.new(mid.X + side.X, ev.floorY + 4, mid.Z + side.Z)
+				K.me.Character:PivotTo(CF.new(at) * CF.Angles(0, math.atan2(at.X - mid.X, at.Z - mid.Z), 0))
+			end
+			road = V3.new(mid.X, ev.floorY, mid.Z)
 		end
 		for i, row in PLAN do
 			if not did[i] and t >= row[1] and row[2] == "house" then

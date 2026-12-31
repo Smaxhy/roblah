@@ -906,9 +906,10 @@ local function banner(at: Vector3, height: number, color: Color3, facing: string
 	role(deco({ Name = "Banner", Size = if ns then V(6, 13, 0.3) else V(0.3, 13, 6), Position = at + F.dir * 0.72 + V(0, height - 8, 0), Color = color, Material = Enum.Material.Fabric }, parent), "banner_cloth", F.turn)
 end
 
--- a shipping container (stacked: `level` 0, 1, 2)
+-- a shipping container (stacked: `level` 0, 1, 2), in the paints they really have
 local function container(at: Vector3, yaw: number, level: number, parent: Instance)
-	role(part({ Name = "Container", Size = V(8, 8.5, 20), CFrame = CFrame.new(at + V(0, 4.25 + level * 8.5, 0)) * CFrame.Angles(0, yaw, 0), Color = NEON[rng:NextInteger(1, #NEON)]:Lerp(Color3.new(0.3, 0.3, 0.3), 0.5), Material = Enum.Material.CorrodedMetal }, parent), "shipping_container")
+	local PAINT = { Color3.fromRGB(150, 62, 48), Color3.fromRGB(44, 98, 118), Color3.fromRGB(186, 128, 50), Color3.fromRGB(58, 84, 124), Color3.fromRGB(66, 112, 84) } -- art: rust red, sea blue, ochre, navy, green
+	role(part({ Name = "Container", Size = V(8, 8.5, 20), CFrame = CFrame.new(at + V(0, 4.25 + level * 8.5, 0)) * CFrame.Angles(0, yaw, 0), Color = PAINT[rng:NextInteger(1, #PAINT)], Material = METAL }, parent), "shipping_container")
 end
 
 -- a crane: a mast and a jib (a quay crane's jib reaches out over the water along `out`)

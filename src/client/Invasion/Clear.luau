@@ -4,7 +4,9 @@
 	A fight in a street full of fallen houses: a standing wall made Roblox's camera jump to the back of your head, and
 	the loose pieces (torn edges, hanging floors, a tower's top), which no camera minds, filled the whole picture. So
 	what lies on the line from the camera to you, or right before the lens, is seen through as long as it lies there.
-	Only this screen, only what the Monarch broke (its folder in the world); a house that still stands is a wall as ever.
+	Only this screen, only what the Monarch broke (its folder in the world) and the street lamps round it, standing or
+	thrown (a black pole right before the lens); a house that still stands is a wall as ever.
+	A plain block that wears its shaped model (KitHidden, client/KitDresser) is never touched: given back, it would show.
 ]]
 local V = Vector3.new
 local AXES = { "X", "Y", "Z" }
@@ -13,6 +15,8 @@ local Clear = {}
 Clear.THIN = 0.8 -- how much of it goes
 Clear.NEAR = 95 -- nothing farther from the camera than this is asked (a tower's top is long)
 Clear.LENS = 5 -- studs before the lens where nothing may be
+Clear.SLIM = 7 -- and nothing slim (a pole, a beam) this near it, wherever in the picture it stands
+Clear.LAMPS = 420 -- street lamps this near the Monarch are asked too
 
 -- does the line from a to b go through this part, made `r` bigger on every side?
 local function crosses(p: any, a: Vector3, b: Vector3, r: number): boolean
@@ -39,17 +43,32 @@ local function crosses(p: any, a: Vector3, b: Vector3, r: number): boolean
 	return true
 end
 Clear.crosses = crosses
+-- how far a point is from a part
+local function away(p: any, a: Vector3): number
+	local o, h = p.CFrame:PointToObjectSpace(a), p.Size * 0.5
+	return (o - V(math.clamp(o.X, -h.X, h.X), math.clamp(o.Y, -h.Y, h.Y), math.clamp(o.Z, -h.Z, h.Z))).Magnitude
+end
+local function slim(size: Vector3): boolean
+	local a, b, c = size.X, size.Y, size.Z
+	return a + b + c - math.max(a, b, c) < 3.2
+end
+local function worn(p: any): boolean
+	return p:GetAttribute("KitHidden") == true
+end
 
 function Clear.new(env: any): any
 	local it: any = {}
 	local thin: { [any]: { k: number, want: number } } = {}
 	local pieces: { [any]: { at: number, list: { any } } } = {}
 	local folder: any = nil
+	local lamps: { any }? = nil
 	local nextAt = 0
 
 	local function set(p: any, k: number)
 		pcall(function()
-			p.LocalTransparencyModifier = k * Clear.THIN
+			if not worn(p) then
+				p.LocalTransparencyModifier = k * Clear.THIN
+			end
 		end)
 	end
 	local function listOf(m: any, t: number): { any }
@@ -68,10 +87,24 @@ function Clear.new(env: any): any
 		end
 		return own.list
 	end
+	-- (once, as it begins: the city's lamps don't move till it throws them)
+	local function lampsNear(at: Vector3): { any }
+		local out = {}
+		local city = folder.Parent
+		if city and city ~= workspace then
+			for _, d in city:GetDescendants() do
+				if d.Name == "Pole" and d:IsA("BasePart") and d.Parent and string.sub(d.Parent.Name, 1, 4) == "Lamp" and (d.CFrame.Position - at).Magnitude < Clear.LAMPS then
+					table.insert(out, { m = d.Parent, at = d.CFrame.Position })
+				end
+			end
+		end
+		return out
+	end
 	local function look(t: number)
 		if not folder or not folder.Parent then
 			folder = workspace:FindFirstChild("MonarchInvasion", true)
 			table.clear(pieces)
+			lamps = nil
 		end
 		local cam = workspace.CurrentCamera
 		local root = env.kit.me()
@@ -92,12 +125,20 @@ function Clear.new(env: any): any
 				pieces[m] = nil
 			end
 		end
-		for _, m in folder:GetChildren() do
+		lamps = lamps or lampsNear(who)
+		local all = folder:GetChildren()
+		for _, l in lamps :: any do
+			if l.m.Parent and (l.at - eye).Magnitude < 50 then
+				table.insert(all, l.m)
+			end
+		end
+		for _, m in all do
 			if m:IsA("Model") then
 				for _, p in listOf(m, t) do
 					local at, big = p.CFrame.Position, p.Size.Magnitude
 					-- (never the ground you both stand on)
-					if p.Parent and at.Y + math.min(p.Size.Y, big * 0.5) * 0.5 > who.Y - 2.4 and (at - eye).Magnitude < 60 + big * 0.5 and (crosses(p, eye, head, 0.4) or crosses(p, eye, feet, 0.2) or crosses(p, eye, eye + way * Clear.LENS, 1.6)) then
+					local near = slim(p.Size) and away(p, eye) < Clear.SLIM
+					if p.Parent and not worn(p) and (near or at.Y + math.min(p.Size.Y, big * 0.5) * 0.5 > who.Y - 2.4 and (at - eye).Magnitude < 60 + big * 0.5 and (crosses(p, eye, head, 0.4) or crosses(p, eye, feet, 0.2) or crosses(p, eye, eye + way * Clear.LENS, 1.6))) then
 						local s = thin[p] or { k = 0, want = 0 }
 						s.want = 1
 						thin[p] = s
