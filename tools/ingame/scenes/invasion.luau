@@ -1,6 +1,7 @@
 --[[
 	THE MONARCH INVASION, as somebody in the street sees it: its first form breaks the street, the scene, its second.
 		LORD=corrow|isaura|marrowen|saverne     FROM=44: how far off you stand     UP=-6: how high you look
+		ZOOM=17: how far behind you the camera is     HOUSE=1: the nearest house falls as well, at second 6
 		OLD=1: an older build, which has no charge and no stamp     PART=2: from its second form on
 ]]
 local process = require("@lune/process")
@@ -16,6 +17,9 @@ local function where(K: any): any
 end
 local did: { [number]: boolean } = {}
 local PLAN: { any } = if PART == 1 then { { 0.5, "rush" }, { 3.5, "swing" }, { 6.5, "rush" }, { 9.5, "stamp" } } else { { 14, "rush" }, { 19, "swing" }, { 24, "rush" } }
+if env.HOUSE then
+	table.insert(PLAN, { 6, "house" })
+end
 return {
 	seconds = if PART == 1 then 12 else 30, fps = tonumber(env.FPS) or 4, warm = 1.5, seed = 31, far = 1200, farFx = 700,
 	hunter = { first = "Isha", class = env.CLASS or "ranger", preset = "typicalA", gender = "f", age = 22 },
@@ -40,7 +44,7 @@ return {
 		end
 		print("  the invasion: " .. tostring(ev.phase) .. " at " .. tostring(ev.home))
 	end },
-	camera = { zoom = 17, pitch = tonumber(env.UP) or 3 },
+	camera = { zoom = tonumber(env.ZOOM) or 17, pitch = tonumber(env.UP) or 3 },
 	timeline = { { t = -1.4, look = { at = where, pitch = tonumber(env.UP) or 3, pace = 4 } } },
 	step = function(K: any, t: number, _dt: number)
 		local I = its(K)
@@ -53,7 +57,10 @@ return {
 			hum.Health = hum.MaxHealth
 		end
 		for i, row in PLAN do
-			if not did[i] and t >= row[1] and ev.active and not ev.attack then
+			if not did[i] and t >= row[1] and row[2] == "house" then
+				did[i] = true
+				print("  a house: " .. tostring(I.Ruin.fell(ev, K.me.Character:GetPivot().Position:Lerp(ev.home, 0.5), 1)))
+			elseif not did[i] and t >= row[1] and ev.active and not ev.attack then
 				did[i] = true
 				I.Monarch.attack(ev, if env.OLD and row[2] == "rush" then "toll" elseif env.OLD and row[2] == "stamp" then "handbells" else row[2], os.clock(), K.me)
 				print(string.format("  %.1f %s: %s", t, row[2], ev.phase))

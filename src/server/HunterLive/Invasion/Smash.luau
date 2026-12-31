@@ -527,6 +527,18 @@ function Smash.install(I: any): any
 			local far = Kit.flat(b.center, ev.home)
 			if b.repairable and b.model.Parent and not b.repairing and b.h >= C.tower and not b.hurt and far < 300 and far > math.max(b.w, b.d) / 2 + 16 and I.Ruin.empty(b) then
 				local score = b.h - math.abs(far - 120) * 0.35
+				-- (one that is seen from where they fight: no other tower in front of it)
+				local eye, cut = ev.home + V(0, 6, 0), b.center + V(0, b.h * 0.6, 0)
+				for _, c in if score > most then Map.buildings else {} do
+					local along = c ~= b and (c.center - eye):Dot((cut - eye) / (cut - eye).Magnitude ^ 2) or 0
+					if along > 0.05 and along < 0.95 then
+						local p = eye + (cut - eye) * along
+						if math.abs(p.X - c.center.X) < c.w / 2 and math.abs(p.Z - c.center.Z) < c.d / 2 and p.Y < c.center.Y + c.h then
+							score -= 45
+							break
+						end
+					end
+				end
 				if score > most then
 					best, most = b, score
 				end
@@ -588,7 +600,7 @@ function Smash.install(I: any): any
 		task.delay(lands - I.serverNow(), function()
 			top:Destroy()
 			if live(ev) then
-				local heap = RuinKit.heap({ at = spot, r = math.max(b.w, b.d) * 0.55, n = 18, color = color, brick = brick, rng = rng })
+				local heap = RuinKit.heap({ at = spot, r = math.max(b.w, b.d) * 0.55, n = 25, big = 2, tall = 6, color = color, brick = brick, rng = rng })
 				for name, v in { X = spot.X, Y = spot.Y, Z = spot.Z } do
 					heap:SetAttribute(name, v)
 				end
