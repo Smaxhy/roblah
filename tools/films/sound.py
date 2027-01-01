@@ -112,6 +112,20 @@ def score(name, beats, length):
     return out
 
 
+def casting():
+    """what a scene plays for a chime, a sparkle, a beep: { sound: (film sound, level, pitch, seconds) or None }"""
+    bank = re.sub(r"--[^\n]*", "", open(os.path.join(FILMS, "..", "FilmBank.luau"), encoding="utf-8").read())
+    table = bank[bank.index("local VOICES"):]
+    row = r'\{ "([\w.]+)", ' + ", ".join([NUM] * 3) + r" \}"
+    short = {}
+    for names, body in re.findall(r"local ([\w, ]+?) = (.*)", table):
+        for n, r in zip(names.split(","), re.findall(row, body)):
+            short[n.strip()] = (r[0], float(r[1]), float(r[2]), float(r[3]))
+    out = {s: None if b == "false" else short[b] for s, b in re.findall(r'\["([\w.]+)"\] = (\w+),', table[:table.index("loop = {")])}
+    out.update({s: (a, float(b), float(c), float(d)) for s, a, b, c, d in re.findall(r'\["([\w.]+)"\] = ' + row, table[:table.index("loop = {")])})
+    return out, {s: float(v) for s, v in re.findall(r'\nS\("([\w.]+)", \{ vol = ([\d.]+)', bank)}
+
+
 def breaths(name):
     text = read("Score.luau")
     text = text[text.index("Score.AT = {"):]
@@ -161,11 +175,18 @@ def main(name, out):
     of = {}
     for b, row in re.findall(r"\n\t\t(\w+) = \{ (.*) \},", table):
         of[b] = [(s, float(v), float(p), float(w or 0)) for s, v, p, w in re.findall(r'\{ "([\w.]+)", ([\d.]+), ([\d.]+)(?:, ([\d.]+))? \}', row)]
-    sounds = []
+    sounds, said = [], {}
+    cast, vol = casting()
     for t, b in beats:
         if b not in of:
             sys.exit(f"no sound for the beat {b}")
         for s, v, p, later in of[b]:
+            # (a chime is never heard in a scene: client/FilmBank's last table says what is)
+            if s in cast:
+                if not cast[s] or t + later - said.get(cast[s][0], -99) < cast[s][3]:
+                    continue
+                said[cast[s][0]] = t + later
+                s, v, p = cast[s][0], max(.25, v) ** .7 * cast[s][1] * vol[cast[s][0]] / UNDER_IT, cast[s][2]
             sounds.append({"name": s, "t": t + later, "vol": [[t, v * UNDER_IT]], "speed": p, "looped": False})
     sounds += score(name, beats, length)
     for s, a, z, v, p in BED[name]:
@@ -174,7 +195,14 @@ def main(name, out):
         json.dump({"fps": 24, "seconds": length, "sounds": sounds, "music": SONG[name], "hall": 2.4, "voice": .25}, open(d + "/head.json", "w"))
         with open(d + "/fx.jsonl", "w") as f:
             f.write((json.dumps({"cam": [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]}) + "\n") * int(length * 24 + 1))
-        synth.main(d, out)
+        players = None
+        if os.environ.get("SYNTH_REAL"):
+            sys.path.insert(0, HERE)
+            import orchestra
+            import real
+            real.SRC = os.environ["SYNTH_SRC"]
+            players = orchestra.score
+        synth.main(d, out, players)
     clear(out)
     holds = re.search(r"Sound.HOLD = \{(.*?)\n\}", read("Sound.luau"), re.S)
     row = holds and re.search(r"\b" + name.lower() + r" = \{(.*?)\}", holds[1])

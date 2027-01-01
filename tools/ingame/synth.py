@@ -6,6 +6,7 @@ below, by what the name says ("fire.explode": fire and an explosion). Place and 
 left/right, loudness and how much of the hall is heard. Under it lies music made here too (our own notes).
 
 numpy only. 48 kHz, stereo, about -16 LUFS, never over -1 dB."""
+import glob
 import json
 import os
 import re
@@ -797,6 +798,14 @@ def limit(x, top=.89):
 
 def kept(name, take, looped):
     """made once: the slow ones are kept in SYNTH_KEEP (a folder), as long as what makes them stays the same"""
+    bank = os.environ.get("SYNTH_REAL") # (real recordings: tools/films/real.py)
+    if bank:
+        got = sorted(glob.glob(os.path.join(bank, glob.escape(name) + "__*.npz")))
+        if got:
+            q = np.load(got[take % len(got)])
+            return q["x"].astype(float), float(q["kind"]), float(q["room"])
+        FORMULA.add(name)
+
     def new():
         return make(name, looped, np.random.default_rng(zlib.crc32(f"{name}{take}".encode())))
     folder = os.environ.get("SYNTH_KEEP")
@@ -812,8 +821,12 @@ def kept(name, take, looped):
     return x, kind, room
 
 
-def main(folder, out):
+FORMULA = set() # (what no recording was found for)
+
+
+def main(folder, out, players=None):
     head = json.load(open(folder + "/head.json"))
+    head["players"] = players
     fps, seconds = head["fps"], head["seconds"]
     cams = [json.loads(l)["cam"] for l in open(folder + "/fx.jsonl")]
     n = n_of(seconds + 1)
@@ -903,7 +916,10 @@ def main(folder, out):
     if plan is not False:
         plan = plan or {"parts": [{"t": 0, "level": 1}, {"t": seconds * .4, "level": 2}]}
         for cue, curve in cues(songs, n).items():
-            m = (won(seconds, float(np.argmax(curve > 0)) / SR) if cue == "won" else music(seconds, plan, cue))[:, :n]
+            if head.get("players"):
+                m = head["players"](seconds, plan)[:, :n] # (tools/films/orchestra.py)
+            else:
+                m = (won(seconds, float(np.argmax(curve > 0)) / SR) if cue == "won" else music(seconds, plan, cue))[:, :n]
             song[:, :m.shape[1]] += (m + hall(m, 2.6)[:, :m.shape[1]] * .3) * curve[:m.shape[1]]
     # (a film keeps its depth and its quiet: "voice" < 1)
     sfx, song = voiced(sfx, head.get("voice", 1.)), voiced(song, head.get("voice", 1.))
@@ -931,6 +947,8 @@ def main(folder, out):
             break
         x = limit(x * 10 ** ((-16 - l) / 20))
     print(f"all together {lufs(x):.1f} LUFS, peak {20 * np.log10(np.abs(x).max() + 1e-9):.1f} dB")
+    if os.environ.get("SYNTH_REAL"):
+        print("made by formula all the same:", ", ".join(sorted(FORMULA)) or "nothing")
     if UNKNOWN:
         print("no recipe of their own:", ", ".join(sorted(UNKNOWN)))
     with wave.open(out, "wb") as w:

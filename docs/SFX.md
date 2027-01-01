@@ -604,9 +604,12 @@ Generated from the bank and the Creator Store (name, creator and length in secon
 | `film.braam` | 1837831744 | BRAAAMS-Low Brass Braaam 02 | APMOfficial | 7 |
 | `film.braam` | 1837831763 | BRAAAMS-Low Brass Braaam 03 | APMOfficial | 7 |
 | `film.braam` | 1837831956 | BRAAAMS-Low Brass Braaam 04 | APMOfficial | 6 |
+| `film.braam` | 131557850414701 | Juggernaut Braam | APMOfficial | 11 |
+| `film.braam` | 140437543928805 | Heavy Industry Braam | APMOfficial | 9 |
 | `film.braam.dark` | 1837831813 | BRAAAMS-Dissonant Boom 01 | APMOfficial | 6 |
 | `film.braam.dark` | 1837831828 | BRAAAMS-Dissonant Boom 02 | APMOfficial | 10 |
 | `film.braam.dark` | 1837831782 | BRAAAMS-Resonant Boom | APMOfficial | 8 |
+| `film.braam.dark` | 140528689236462 | Cosmic Dust Braam | APMOfficial | 9 |
 | `film.braam.horn` | 1837832133 | BRAAAMS-Crazed Horn | APMOfficial | 14 |
 | `film.braam.horn` | 1837831811 | BRAAAMS-Nasal Horn | APMOfficial | 16 |
 | `film.braam.horn` | 1837831799 | BRAAAMS-Resonant Call | APMOfficial | 12 |
@@ -622,6 +625,8 @@ Generated from the bank and the Creator Store (name, creator and length in secon
 | `film.boom.deep` | 1837830236 | BOOM-Deep Boom 08 | APMOfficial | 4 |
 | `film.boom.deep` | 1837830248 | BOOM-Deep Boom 09 | APMOfficial | 4 |
 | `film.boom.deep` | 1837830267 | BOOM-Deep Boom 10 | APMOfficial | 4 |
+| `film.boom.deep` | 1843025542 | Deep Impact | APMOfficial | 7 |
+| `film.boom.deep` | 1843023670 | Rumble Slam | APMOfficial | 7 |
 | `film.boom.far` | 1837829891 | BOOM-Air Boom 01 | APMOfficial | 9 |
 | `film.boom.far` | 1837829899 | BOOM-Air Boom 02 | APMOfficial | 10 |
 | `film.boom.far` | 1837830030 | BOOM-Air Boom 03 | APMOfficial | 7 |
@@ -646,6 +651,14 @@ Generated from the bank and the Creator Store (name, creator and length in secon
 | `film.hits.end` | 1837833184 | Orchestral End Hits - D | APMOfficial | 20 |
 | `film.hits.end` | 1837833263 | Orchestral End Hits - G# | APMOfficial | 20 |
 | `film.hits.end` | 1837833139 | Orchestral End Hits - C | APMOfficial | 20 |
+| `film.orch` | 1843054136 | Orchestra Hit C (No Choir) | APMOfficial | 9 |
+| `film.orch` | 1843054270 | Orchestra Hit D (No Choir) | APMOfficial | 10 |
+| `film.orch` | 1843054324 | Orchestra Hit E (No Choir) | APMOfficial | 10 |
+| `film.orch` | 1843054400 | Orchestra Hit F (No Choir) | APMOfficial | 10 |
+| `film.orch` | 1843054460 | Orchestra Hit G (No Choir) | APMOfficial | 9 |
+| `film.perc` | 1841318049 | Cinematic Percussion Hits 1 | APMOfficial | 13 |
+| `film.perc` | 1841318074 | Cinematic Percussion Hits 2 | APMOfficial | 14 |
+| `film.perc` | 1841318097 | Cinematic Percussion Hits 4 | APMOfficial | 18 |
 | `film.drum` | 9120032750 | Tibetan Instrument 1 (SFX) | ProSoundEffects | 9 |
 | `film.drum` | 9120032667 | Tibetan Instrument 2 (SFX) | ProSoundEffects | 7 |
 | `film.drum` | 9120033014 | Tibetan Instrument 3 (SFX) | ProSoundEffects | 8 |
@@ -744,20 +757,28 @@ Generated from the bank and the Creator Store (name, creator and length in secon
 | `film.rock.split` | 9114219688 | Earthquake Cracking 2 (SFX) | ProSoundEffects | 7 |
 | `film.rock.split` | 9114220331 | Earthquake Cracking 3 (SFX) | ProSoundEffects | 8 |
 | `film.rock.split` | 9114220333 | Earthquake Cracking 4 (SFX) | ProSoundEffects | 10 |
-| `film.holy.chorus` | 9125601854 | Heavenly Harmonic Presence Choral Ethereal T (SFX) | ProSoundEffects | 36 |
-| `film.holy.chorus` | 9125601864 | Heavenly Harmonic Presence Choral Ethereal T (SFX) | ProSoundEffects | 36 |
-| `film.holy.chorus` | 9125601903 | Heavenly Harmonic Presence Choral Ethereal T (SFX) | ProSoundEffects | 36 |
+| `film.holy.chorus` | 1846114947 | Conflicts Of Opinion D | APMOfficial | 8 |
+| `film.holy.chorus` | 1848098909 | Cloudy Skies M | APMOfficial | 13 |
+| `film.holy.chorus` | 1846114039 | Senseweaves B | APMOfficial | 15 |
+| `film.holy.chorus` | 1848124042 | Broken Syntax | APMOfficial | 14 |
 | `film.holy.choir` | 9114791989 | Heavenly Presence Thick Melodic Choir Pad 1 (SFX) | ProSoundEffects | 36 |
 | `film.holy.choir` | 9114791988 | Heavenly Presence Thick Melodic Choir Pad 2 (SFX) | ProSoundEffects | 36 |
 | `film.holy.choir` | 9114792002 | Heavenly Presence Thick Melodic Choir Pad 3 (SFX) | ProSoundEffects | 36 |
 | `film.holy.shout` | 9039598193 | Ad Mortem (sting a) | APMOfficial | 7 |
 | `film.holy.shout` | 1841323713 | Angelic Ah Sting | APMOfficial | 8 |
+| `film.holy.shout` | 1836704972 | Soul Hunter | APMOfficial | 10 |
+| `film.holy.shout` | 1836246033 | Dark Avenger | APMOfficial | 9 |
+| `film.holy.shout` | 1846902441 | Drama Sting 7 | APMOfficial | 7 |
+| `film.holy.wrath` | 1842438785 | Days of Wrath (a edit 1) | APMOfficial | 28 |
+| `film.holy.wrath` | 1836222451 | Requiem, Dies Irae - Theme 2 To End | APMOfficial | 33 |
+| `film.holy.chant` | 9043351479 | GREGORIAN 01 | APMOfficial | 36 |
+| `film.holy.chant` | 9043351784 | GREGORIAN 02 | APMOfficial | 34 |
+| `film.holy.chant` | 9043351765 | GREGORIAN 03 | APMOfficial | 17 |
+| `film.holy.chant` | 9043351958 | GREGORIAN 06 | APMOfficial | 15 |
 | `film.holy.arrive` | 1836222453 | Requiem, Sanctus | APMOfficial | 15 |
-| `film.holy.burst` | 9113122694 | Angel Sparkle 1 (SFX) | ProSoundEffects | 6 |
-| `film.holy.burst` | 9113122722 | Angel Sparkle 2 (SFX) | ProSoundEffects | 8 |
-| `film.holy.burst` | 9113122760 | Angel Sparkle 3 (SFX) | ProSoundEffects | 7 |
-| `film.holy.power` | 9113121493 | Angel Power Tone Accelerating 1 (SFX) | ProSoundEffects | 18 |
-| `film.holy.power` | 9113121988 | Angel Power Tone Accelerating 1 (SFX) | ProSoundEffects | 18 |
+| `film.holy.burst` | 9039598670 | Only Light (sting) | APMOfficial | 7 |
+| `film.holy.burst` | 1836246033 | Dark Avenger | APMOfficial | 9 |
+| `film.holy.power` | 9046341885 | Black Dawn Orch Swell | APMOfficial | 11 |
 | `film.holy.bell` | 9126005605 | Sting Rumble Deep Church Bell Ringing Hummin (SFX) | ProSoundEffects | 22 |
 | `film.holy.bell` | 9126005610 | Sting Rumble Deep Church Bell Ringing Hummin (SFX) | ProSoundEffects | 23 |
 | `film.holy.bell` | 9126005637 | Sting Rumble Deep Church Bell Ringing Hummin (SFX) | ProSoundEffects | 22 |
@@ -767,18 +788,20 @@ Generated from the bank and the Creator Store (name, creator and length in secon
 | `film.holy.toll` | 9113804189 | Church Bell Single Hits Double At Head 3 (SFX) | ProSoundEffects | 8 |
 | `film.holy.wail` | 9120358057 | Unhappy Angels Discordant Choral Wail Airy 1 (SFX) | ProSoundEffects | 18 |
 | `film.holy.wail` | 9120358061 | Unhappy Angels Discordant Choral Wail Airy 2 (SFX) | ProSoundEffects | 26 |
-| `film.holy.glow` | 9113122866 | Angel Sparkle 4 (SFX) | ProSoundEffects | 6 |
-| `film.holy.glow` | 9113122880 | Angel Sparkle 5 (SFX) | ProSoundEffects | 4 |
+| `film.holy.glow` | 1846114466 | Secret Hopes B | APMOfficial | 13 |
+| `film.holy.glow` | 1846115298 | A Human Touch B | APMOfficial | 19 |
+| `film.holy.glow` | 9113802577 | Choral Wind Group Ahs Eerie Whisper Like 1 (SFX) | ProSoundEffects | 18 |
+| `film.holy.glow` | 9113802588 | Choral Wind Group Ahs Eerie Whisper Like 2 (SFX) | ProSoundEffects | 18 |
 | `film.bed.dread` | 1837835491 | DRONE-Dark Waters | APMOfficial | 48 |
 | `film.bed.dread` | 1837835575 | DRONE-Hidden Evil Thoughts | APMOfficial | 54 |
 | `film.bed.machine` | 1837835371 | DRONE-Groaning Ghost Machine | APMOfficial | 29 |
 | `film.bed.machine` | 9114353374 | Evil Drone Deep Unsetting Rumbly Keening 3 (SFX) | ProSoundEffects | 74 |
-| `film.bed.chorus` | 9125601934 | Heavenly Harmonic Presence Choral Ethereal T (SFX) | ProSoundEffects | 53 |
-| `film.bed.chorus` | 9125601854 | Heavenly Harmonic Presence Choral Ethereal T (SFX) | ProSoundEffects | 36 |
+| `film.bed.chorus` | 1846114196 | Floating Beauty B | APMOfficial | 38 |
+| `film.bed.chorus` | 1846115972 | Without Walls | APMOfficial | 34 |
 | `film.bed.choir` | 9114792221 | Heavenly Presence Thick Melodic Choir Pad 4 (SFX) | ProSoundEffects | 52 |
 | `film.bed.choir` | 9114791989 | Heavenly Presence Thick Melodic Choir Pad 1 (SFX) | ProSoundEffects | 36 |
 | `film.bed.dark` | 9125604611 | Heavenly Presence Lower Pitch Choral Drone E (SFX) | ProSoundEffects | 36 |
-| `film.bed.dark` | 9125603019 | Heavenly Presence Eerie Choral Tones Dark Ru (SFX) | ProSoundEffects | 36 |
+| `film.bed.dark` | 9043351784 | GREGORIAN 02 | APMOfficial | 34 |
 | `film.bed.quake` | 9112775181 | Earthquake Rumble 2 (SFX) | ProSoundEffects | 49 |
 | `film.bed.quake` | 9112775165 | Earthquake Rumble 1 (SFX) | ProSoundEffects | 36 |
 | `blade.swish` | 9119749145 | Sword Swish 102 (SFX) | ProSoundEffects | 1 |
@@ -1604,7 +1627,7 @@ EAR=1 lune run tests/<any test that plays scenes>     (EAR=long: every sound and
 ### The cinema (`client/MovieSfx`, `client/FilmBank`, Jan 1)
 
 The user: "as if it was a movie: bam, rocks crashing down, holy sounds, make it match the scenario". On top of the layer
-above every cutscene has a film's sound. 58 sounds (`film.*`, 181 recordings) are chosen by what is on the screen:
+above every cutscene has a film's sound. 58 sounds (`film.*`, 204 recordings) are chosen by what is on the screen:
 
 | What you see | What you hear |
 |---|---|
@@ -1629,3 +1652,12 @@ above every cutscene has a film's sound. 58 sounds (`film.*`, 181 recordings) ar
 lune run tests/movie_sfx_check                    every name, beat and second; each film by its clock; skipped half way
 SYNTH_KEEP=folder python3 tools/films/sound.py System out.wav      the stand-in track of a preview video
 ```
+
+**No chime in a scene.** While a cutscene is on (`WorldSfx.film(seconds)`, set by `SceneSfx.open` and the opening), and for every
+sound of a mode, an ultimate, a film, a Gate's birth or THE SYSTEM's fight (`opts.cast = true`), no chime, sparkle, beep or synth
+is heard. `FilmBank`'s last table says what is heard instead: voices, a church bell, a deep stroke, or nothing (`WorldSfx.CAST`;
+`.loop` for what lies under a scene, `.ui` for a window's sounds while a scene is on). Six chimes in a row are one breath of voices.
+`tests/movie_sfx_check` part 5 asks for every sound and cue in the bank during a scene and fails if one of them is a pling by its
+recording's own name. Outside of scenes the game's small sounds are what they were.
+
+The films' *videos* can't have these recordings (they only play inside Roblox): see `docs/films/PREVIEW_SOUNDS.md`.
