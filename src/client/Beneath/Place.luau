@@ -30,7 +30,7 @@ local Config = require(Shared:WaitForChild("Config")) :: any
 local Stone = require(script.Parent:WaitForChild("Stone")) :: any
 
 local Place: any = { state = { on = false, meshes = 0, parts = 0 } }
-Place.NEAR, Place.SEEN = 210, 130 -- studs from a stretch: it is built, it is shown. Two behind you it goes
+Place.NEAR, Place.SEEN = 210, { low = 80, medium = 120, high = 130 } -- studs from a stretch: it is built, it is shown. Two behind you it goes
 Place.WHITEFLOOR = Color3.fromRGB(104, 100, 122) -- the black stone in the white: darker yet, there is light enough
 Place.LEAVE = 12 -- seconds without a Hunter (dead, coming back) before it is taken down; somewhere else: at once
 local V, V2, CF, A = Vector3.new, Vector2.new, CFrame.new, CFrame.Angles
@@ -124,7 +124,7 @@ local function kit(key: string, fn: () -> any, mat: Enum.Material?): any
 end
 -- WHAT STANDS TOO FAR OFF IS NOT THERE. A stretch's stone lies in cells along the way (and down it), and only those near your
 -- eye are in the world; its walls (and the doors: what you walk toward) always are. studs, on each level, for stretch 1 to 3
-Place.REACH = { low = { 300, 170, 160 }, medium = { 420, 250, 260 }, high = { 520, 400, 420 } }
+Place.REACH = { low = { 170, 170, 150 }, medium = { 420, 250, 260 }, high = { 420, 320, 340 } }
 local CELL = 60
 local function cellOf(G: any, into: any, p: Vector3): any
 	local cells, wall_ = G.cells[into], 0
@@ -328,12 +328,85 @@ local function shaft(G: any, top: Vector3, foot: Vector3, wide: number, into: an
 	return part
 end
 
-function Place.statue(G: any, q: any, into: any)
+-- WHO STANDS ON THE PLINTHS. Some are foes that step down once you have gone past (the server's; how many: Stand1, Stand3 on the
+-- Gate), the others are only stone, and nobody can tell which: a stone one is the very same body, in the very same pose, each
+-- joint set once and never moved again
+local WHO = "sys_vigil"
+local function vigil(G: any, at: CFrame): any
+	local m = nil
+	local ok = pcall(function()
+		local hunter = ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter")
+		local Kit = require(hunter:WaitForChild("MonsterKit")) :: any
+		local Anim = require(script.Parent:WaitForChild("Anim")) :: any
+		if not Kit.has(WHO) then
+			return
+		end
+		local def = (require(hunter:WaitForChild("Monsters")) :: any).DEFS[WHO] or {}
+		if not G.tall then
+			G.tall = def.size or 1.6
+			G.pose = Anim.at(WHO, "statue", 1, { size = G.tall / Anim.SIZE[WHO] })
+		end
+		local one = Instance.new("Model")
+		one.Name = "Statue"
+		Kit.body(one, WHO, G.tall, at)
+		one:SetAttribute("Gait", def.gait or "biped") -- (client/KitDresser gives it its meshes, near and far, as it does for the living)
+		one:SetAttribute("Kind", WHO)
+		one:SetAttribute("Size", G.tall)
+		local motors, welds = {}, {}
+		for _, d in one:GetDescendants() do
+			if d:IsA("Motor6D") then
+				motors[string.gsub(d.Name, "Joint$", "")] = d
+			elseif d:IsA("Weld") then
+				table.insert(welds, d)
+			elseif d:IsA("BasePart") then
+				plain(d)
+			end
+		end
+		for _, name in Anim.body(WHO).order do
+			local d = motors[name]
+			if d then
+				d.C0 *= G.pose[name] or CF()
+				d.Part1.CFrame = d.Part0.CFrame * d.C0 * d.C1:Inverse()
+			end
+		end
+		for _, w in welds do
+			w.Part1.CFrame = w.Part0.CFrame * w.C0 * w.C1:Inverse()
+		end
+		m = one
+	end)
+	if not ok and m then
+		m:Destroy()
+		m = nil
+	end
+	return m
+end
+Place.vigil = vigil
+function Place.statue(G: any, q: any): any
+	local at = G.cf * q.top
+	local m = vigil(G, at)
+	if m then
+		return m
+	end
 	local v = q.i % 6 + 1
 	local one = kit("statue" .. v, function()
 		return Stone.statue(v, { high = 7.5 })
 	end)
-	lay(G, one, G.cf * q.top, q.tall / 7.5, Color3.fromRGB(206, 203, 228), into)
+	return (lay(G, one, at, q.tall / 7.5, Color3.fromRGB(206, 203, 228), nil))
+end
+-- Once the server has said how many are its own, the stone ones on those plinths go: behind your back or far off, or the
+-- moment that one wakes. look: which way the eye looks
+local function seen(at: Vector3, eye: Vector3, look: Vector3?): boolean
+	local to = at - eye
+	return to.Magnitude < 90 and (look == nil or to.Magnitude < 1 or to.Unit:Dot(look) > 0.25)
+end
+local function statuesStep(G: any, eye: Vector3, look: Vector3?)
+	for _, s in G.statues do
+		local n = tonumber(G.model:GetAttribute("Stand" .. s.zone))
+		if s.thing and n and s.wakes and s.wakes <= n and not seen(s.at, eye, look) then
+			s.thing:Destroy()
+			s.thing = nil
+		end
+	end
 end
 
 -- the server's blocks of one stretch, each in its stone
@@ -372,7 +445,7 @@ local function blocks(G: any, zone: number, into: any)
 					end
 					wall(G, foot * CF(sg * (Ways.HALL.long / 2 - 23), 0, 0), 46, 64, into)
 					wall(G, foot * CF(sg * (-Ways.HALL.long / 2 + 25), 0, 0), 50, 64, into)
-					wall(G, foot * CF(0, 64, 0), s.Z, s.Y - 72, into, { seed = 1 })
+					wall(G, foot * CF(0, 64, 0), s.Z, s.Y - 72, into, { seed = 1, s = if G.level == "low" then 1.7 else 1 })
 				elseif look == "well" then
 					wall(G, f, s.Z, s.Y, into, { s = if G.level == "low" then 3.2 else 2.3, fade = -230 })
 				elseif look == "gallery" then
@@ -387,7 +460,7 @@ local function blocks(G: any, zone: number, into: any)
 				end
 			elseif look == "plinth" then
 				local one = kit(string.format("plinth%d_%.0f", (b.n or 0) % 3, s.X), function()
-					return Stone.plinth((b.n or 0) % 3 + 1, { w = s.X, high = s.Y })
+					return Stone.plinth((b.n or 0) % 3 + 1, { w = s.X, high = s.Y, lean = G.level == "low" })
 				end)
 				if lay(G, one, cf * CF(0, -s.Y / 2, 0), nil, L.pillar, into) then
 					covered(G, n)
@@ -440,11 +513,21 @@ local function blocks(G: any, zone: number, into: any)
 			end
 		end
 	end
-	-- who stands on the plinths. Those the server woke are its own (model attribute Stand1, Stand3: how many); nobody can
-	-- tell one from the other
 	for _, q in P.plinths do
-		if q.zone == zone and not (q.wakes and q.wakes <= (tonumber(G.model:GetAttribute("Stand" .. zone)) or 99)) then
-			Place.statue(G, q, into)
+		if q.zone == zone and not (q.wakes and q.wakes <= (tonumber(G.model:GetAttribute("Stand" .. zone)) or 0)) then
+			local thing = Place.statue(G, q)
+			if st ~= G then
+				if thing then
+					thing:Destroy()
+				end
+				return
+			end
+			if thing then
+				local at = (G.cf * q.top).Position
+				thing.Parent = cellOf(G, into, at)
+				table.insert(G.statues, { thing = thing, at = at, zone = zone, wakes = q.wakes })
+			end
+			rest()
 		end
 	end
 	for k, q in P.steps do
@@ -471,13 +554,13 @@ build[1] = function(G: any, into: any)
 	local H = Ways.HALL
 	-- arches from pillar to pillar, over the aisle and along it
 	local over = kit("arch72", function()
-		return Stone.arch(1, { span = 72, thick = 7, deep = 8 })
+		return Stone.arch(1, { lean = G.level == "low", span = 72, thick = 7, deep = 8 })
 	end)
 	local broke = kit("arch72b", function()
-		return Stone.arch(5, { span = 72, thick = 7, deep = 8, broken = 0.3 })
+		return Stone.arch(5, { lean = G.level == "low", span = 72, thick = 7, deep = 8, broken = 0.3 })
 	end)
 	local along = kit("arch32", function()
-		return Stone.arch(2, { span = 32, thick = 5, deep = 6, n = 9 })
+		return Stone.arch(2, { lean = G.level == "low", span = 32, thick = 5, deep = 6, n = 9 })
 	end)
 	for k = 0, 6 do
 		lay(G, if k == 2 or k == 5 then broke else over, G.cf * CF(0, 112, -46 - k * 44), nil, L.pillar, into)
@@ -586,7 +669,7 @@ build[3] = function(G: any, into: any)
 	-- the colonnade that stands on the side wall goes on over your head, with arches between
 	local out = pillarOf(G, 1, 6, 56, { hang = true })
 	local arch = kit("arch32", function()
-		return Stone.arch(2, { span = 32, thick = 5, deep = 6, n = 9 })
+		return Stone.arch(2, { lean = G.level == "low", span = 32, thick = 5, deep = 6, n = 9 })
 	end)
 	for row = 1, 2 do
 		for k = 0, 5 do
@@ -603,7 +686,7 @@ build[3] = function(G: any, into: any)
 	end
 	-- in front of the doors: an arch as high as they are, and light from nowhere on them
 	local great = kit("archdoors", function()
-		return Stone.arch(3, { span = 74, thick = 9, deep = 10, n = 13 })
+		return Stone.arch(3, { lean = G.level == "low", span = 74, thick = 9, deep = 10, n = 13 })
 	end)
 	local post = kit("doorpost", function()
 		local m = Stone.new()
@@ -1329,6 +1412,11 @@ local function fell(G: any, n: number)
 	if n == 3 then
 		table.clear(G.wheels)
 	end
+	for i = #G.statues, 1, -1 do
+		if G.statues[i].zone == n then
+			table.remove(G.statues, i)
+		end
+	end
 	for i = #G.lamps, 1, -1 do
 		if G.lamps[i].zone == n then
 			table.remove(G.lamps, i)
@@ -1445,7 +1533,7 @@ local function rim(G: any, eye: Vector3)
 	end
 end
 
-function Place.step(dt: number, now: number, eye: Vector3, me: Vector3?)
+function Place.step(dt: number, now: number, eye: Vector3, me: Vector3?, look: Vector3?)
 	local G = st
 	if not G then
 		return
@@ -1477,7 +1565,7 @@ function Place.step(dt: number, now: number, eye: Vector3, me: Vector3?)
 			if z then
 				cellsStep(G, n, z, eye)
 				-- (from the Well you see into the Gallery only at the bottom of it)
-				local yes = n == zone or d < Place.SEEN and not (n == 3 and zone == 2 and p.Y - G.o.Y > Ways.WELL.down + 80) and not (n == 2 and zone == 3 and p.Y - G.o.Y > Ways.WELL.down + 50)
+				local yes = n == zone or d < Place.SEEN[G.level] and not (n == 3 and zone == 2 and p.Y - G.o.Y > Ways.WELL.down + 80) and not (n == 2 and zone == 3 and p.Y - G.o.Y > Ways.WELL.down + 50)
 				if z.shown ~= yes then
 					z.shown = yes
 					z.folder.Parent = if yes then G.folder else nil
@@ -1486,6 +1574,7 @@ function Place.step(dt: number, now: number, eye: Vector3, me: Vector3?)
 		end
 		lampsStep(G, p)
 		wayStep(G, p)
+		statuesStep(G, eye, look)
 		-- (the dark goes along with your eye: it is never nearer, and never ends)
 		if G.void and G.void[1] and (G.voidAt == nil or (G.voidAt - eye).Magnitude > 24) then
 			G.voidAt = eye
@@ -1541,7 +1630,7 @@ function Place.dress(model: any): boolean
 	local lv = Place.level or level()
 	local G: any = {
 		model = model, o = o, cf = CF(o), plan = Ways.plan(model:GetAttribute("Seed")), folder = folder, level = lv, draw = Config.DRAW[lv],
-		kit = {}, cells = {}, walls = {}, covers = {}, blocks = {}, zones = {}, lamps = {}, lights = {}, rims = {}, marks = {}, wheels = {}, things = {}, slabs = {}, busy = {}, pool = {}, pieceKit = {}, broken = 0,
+		kit = {}, cells = {}, walls = {}, covers = {}, blocks = {}, zones = {}, lamps = {}, lights = {}, rims = {}, marks = {}, statues = {}, wheels = {}, things = {}, slabs = {}, busy = {}, pool = {}, pieceKit = {}, broken = 0,
 		step = 1, zone = 0, slow = 0, tenth = 0, w = 0, v = 0, place = "dark", placeT = 9, settled = true, slabColor = L.black, crack = L.crack, cons = {},
 	}
 	st = G
@@ -1698,6 +1787,11 @@ function Place.undress()
 		return
 	end
 	st = nil
+	Place.state.on, Place.state.zone = false, nil
+	-- (the light first: whatever else may go wrong here, you are never left without a sky)
+	pcall(function()
+		(client("DungeonMood") :: any).force(nil)
+	end)
 	for _, c in G.cons do
 		pcall(function()
 			c:Disconnect()
@@ -1736,10 +1830,6 @@ function Place.undress()
 			end
 		end
 	end
-	pcall(function()
-		(client("DungeonMood") :: any).force(nil)
-	end)
-	Place.state.on, Place.state.zone = false, nil
 end
 function Place.parts(): any
 	return st
@@ -1774,9 +1864,38 @@ function Place.ask(dt: number, me: Vector3?)
 	elseif st then
 		away += dt
 		if me or away > Place.LEAVE or not st.model.Parent then
-			Place.undress()
+			local folder = st.folder
+			local ok, err = pcall(Place.undress)
+			if not ok then
+				warn("[Beneath] taking the place down: " .. tostring(err))
+				pcall(function()
+					folder:Destroy()
+				end)
+			end
 		end
 	end
+end
+
+-- a statue steps down: no stone one may be left standing where it stood, and its dust falls
+function Place.on(d: any)
+	local G = st
+	if not G or d.cue ~= "wake" then
+		return
+	end
+	local ok, at = pcall(function()
+		return d.body:GetPivot().Position
+	end)
+	if not ok then
+		return
+	end
+	for _, s in G.statues do
+		if s.thing and s.wakes and V(s.at.X - at.X, 0, s.at.Z - at.Z).Magnitude < 7 then
+			s.thing:Destroy()
+			s.thing = nil
+		end
+	end
+	dust(G, at, 16)
+	sound("golem.crack", at, { vol = 0.5 })
 end
 
 local con: any = nil
@@ -1797,7 +1916,7 @@ function Place.start()
 		end
 		if st then
 			local cam = Workspace.CurrentCamera
-			local ok, err = pcall(Place.step, dt, Workspace:GetServerTimeNow(), if cam then cam.CFrame.Position else me or Vector3.zero, me)
+			local ok, err = pcall(Place.step, dt, Workspace:GetServerTimeNow(), if cam then cam.CFrame.Position else me or Vector3.zero, me, if cam then cam.CFrame.LookVector else nil)
 			if not ok and os.clock() > told then
 				told = os.clock() + 20
 				warn("[Beneath] the place: " .. tostring(err))

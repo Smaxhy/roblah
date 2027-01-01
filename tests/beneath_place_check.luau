@@ -8,7 +8,7 @@
 	  4. stone: every shape is whole and small enough; a slab looks exactly as wide as what holds you
 	  5. look: the client lays it all over the server's blocks, moves only what is on its way, follows the plate's states,
 	     and takes all of it away; and you can see where you walk in every light of it
-		lune run tests/beneath_place_check [plate|place|pull|stone|look]
+		lune run tests/beneath_place_check [plate|place|pull|stone|look [low|medium|high]|sky]
 ]]
 local roblox = require("@lune/roblox")
 local process = require("@lune/process")
@@ -710,7 +710,12 @@ if not only or only == "look" then
 	local k = Stone.LOOK.black
 	check("the floor's color in the light's sums is the stone's", math.abs(Mood.FLOOR.R - k.R * Stone.FLOOR) < 0.02 and math.abs(Mood.FLOOR.B - k.B * Stone.FLOOR) < 0.02)
 	for name, m in Mood.STAGES do
-		local y = Moods.floorLight(m, Mood.FLOOR)
+		local f = Mood.FLOOR
+		if name == "white" then -- (its stone is darker there)
+			local w, b = Loader.require(client.Beneath.Place).WHITEFLOOR, Stone.LOOK.black
+			f = roblox.Color3.new(f.R * w.R / b.R, f.G * w.G / b.G, f.B * w.B / b.B)
+		end
+		local y = Moods.floorLight(m, f)
 		check("you can see where you walk: " .. name, y >= Moods.FLOOR, string.format("%.3f", y))
 	end
 
@@ -733,8 +738,18 @@ if not only or only == "look" then
 		p:SetAttribute("Veil", n)
 	end
 	local _ = veil
-	local most = { low = { 450, 52000 }, medium = { 750, 100000 }, high = { 1100, 160000 } }
+	local most = { low = { 620, 52000 }, medium = { 950, 100000 }, high = { 1300, 160000 } }
+	-- (and the statues in their meshes: as many as client/KitDresser dresses at once, within so many studs)
+	local worn = { low = { 5, 55 }, medium = { 12, 90 }, high = { 64, 170 } }
+	local Kit = Loader.require(shared.Hunter.MonsterKit)
+	local heavy = 0
+	for _, g in Kit.groups("sys_vigil") do
+		heavy += g.nt
+	end
 	for _, lv in { "low", "medium", "high" } do
+		if process.args[2] and process.args[2] ~= lv then
+			continue
+		end
 		View.level = lv
 		local L = build(7)
 		local began = #World:GetDescendants()
@@ -742,7 +757,7 @@ if not only or only == "look" then
 		check(lv .. ": it is laid over the Gate", View.dress(L.model))
 		G = View.parts()
 		local O = L.at
-		local parts, tris = 0, 0
+		local parts, tris, body, worst = 0, 0, 0, ""
 		local bare: { string } = {}
 		for _, s in L.ways.steps do
 			local me = O + s.at + V3.new(0, 3, 0)
@@ -754,6 +769,17 @@ if not only or only == "look" then
 					t += p:GetAttribute("Tris") or 12
 				end
 			end
+			local dressed = 0
+			for _, q in G.statues do
+				if q.thing and dressed < worn[lv][1] and (q.at - me).Magnitude < worn[lv][2] then
+					dressed += 1
+				end
+			end
+			body = math.max(body, dressed)
+			t += dressed * heavy
+			if t > tris then
+				worst = string.format("stretch %d, %d studs along", s.zone, -s.at.Z)
+			end
 			parts, tris = math.max(parts, n), math.max(tris, t)
 			for _, p in L.model:GetChildren() do
 				local b = p:IsA("BasePart") and L.ways.blocks[p:GetAttribute("N") or 0]
@@ -762,8 +788,50 @@ if not only or only == "look" then
 				end
 			end
 		end
+		-- the statues (one on every plinth; the first few go once the server has said how many it woke)
+		do
+			View.undress()
+			View.dress(L.model)
+			G = View.parts()
+			local spot = O + L.ways.steps[1].at + V3.new(0, 5, 0)
+			local function standing(): number
+				local n = 0
+				for _, q in G.statues do
+					n += if q.zone == 1 and q.thing then 1 else 0
+				end
+				return n
+			end
+			View.step(0.3, clock, spot, spot, V3.new(0, 0, -1))
+			local all = standing()
+			local mine
+			for _, q in G.statues do
+				mine = if q.wakes == 1 and q.zone == 1 then q else mine
+			end
+			check("  a statue on every plinth of the Hall", all == 12 and mine ~= nil, all)
+			L.model:SetAttribute("Stand1", 4)
+			local near = mine.at + V3.new(0, 2, 24)
+			View.step(0.3, clock, near, near, V3.new(0, 0, -1))
+			check("  four of them are foes: one you look at from near doesn't change", mine.thing ~= nil, standing())
+			View.step(0.3, clock, near, near, V3.new(0, 0, 1))
+			check("  and behind your back it does, just those four", mine.thing == nil and standing() == 8, standing())
+			L.model:SetAttribute("Stand1", 6)
+			for _, q in G.statues do
+				mine = if q.wakes == 6 and q.zone == 1 then q else mine
+			end
+			near = mine.at + V3.new(0, 2, 24)
+			View.step(0.3, clock, near, near, V3.new(0, 0, -1))
+			local held = mine.thing ~= nil
+			View.on({ cue = "wake", body = { GetPivot = function()
+				return CF.new(mine.at + V3.new(1, 4, 0))
+			end } })
+			check("  more players, more of them; one that steps down leaves an empty plinth", held and mine.thing == nil)
+			L.model:SetAttribute("Stand1", nil)
+			View.undress()
+			View.dress(L.model)
+			G = View.parts()
+		end
 		check("  the whole way down, no plain block is left to be seen", #bare == 0, table.concat(bare, ", "))
-		check("  and never more than this device can bear", parts < most[lv][1] and tris < most[lv][2], parts .. " parts, " .. tris .. " triangles")
+		check("  and never more than this device can bear", parts < most[lv][1] and tris < most[lv][2], parts .. " parts, " .. tris .. " triangles, with up to " .. body .. " statues of " .. heavy .. ", most at " .. worst)
 		-- the plate
 		local me = L.plate + V3.new(0, 3, 60)
 		local eye = me + V3.new(0, 8, 16)
@@ -855,6 +923,180 @@ if not only or only == "look" then
 		L.tiles.stop()
 		L.model:Destroy()
 	end
+end
+
+-- ═════ THE SKY COMES BACK ═════ however the place is left
+if not only or only == "sky" then
+	print("THE SKY")
+	local client = Loader.preload(Loader.node("src/client", "Client", nil))
+	-- a city's sky, as a player has it up there
+	local Lighting, Terrain = I.new("Folder"), I.new("Folder")
+	local sky, clouds, air = I.new("Sky"), I.new("Clouds"), I.new("Atmosphere")
+	sky.CelestialBodiesShown, sky.StarCount, sky.SunAngularSize = true, 2400, 11
+	clouds.Enabled, clouds.Cover = true, 0.44
+	sky.Parent, air.Parent, clouds.Parent = Lighting, Lighting, Terrain
+	local me: any = { at = nil }
+	local real = Loader.globals.game.GetService
+	local space = setmetatable({ Terrain = Terrain, GetServerTimeNow = function()
+		return clock
+	end, FindFirstChild = function()
+		return nil
+	end }, { __index = World })
+	local light = setmetatable({}, { __index = function(_, k)
+		local v = (rawget(me, "light") or {})[k]
+		if v ~= nil then
+			return v
+		end
+		local f = (Lighting :: any)[k]
+		return if type(f) == "function" then function(_, ...)
+			return f(Lighting, ...)
+		end else f
+	end, __newindex = function(_, k, v)
+		me.light = me.light or {}
+		me.light[k] = v
+	end }) :: any
+	for k, v in { ClockTime = 14, Brightness = 2, ExposureCompensation = 0, EnvironmentDiffuseScale = 1, EnvironmentSpecularScale = 1, FogStart = 0, FogEnd = 9000, Ambient = roblox.Color3.new(0.5, 0.5, 0.5), OutdoorAmbient = roblox.Color3.new(0.5, 0.5, 0.5), FogColor = roblox.Color3.new(1, 1, 1) } do
+		light[k] = v
+	end
+	Loader.globals.game = { GetService = function(a, name)
+		if name == "Lighting" then
+			return light
+		elseif name == "Workspace" and not me.built then
+			return space
+		end
+		return real(a, name)
+	end }
+	local WL = Loader.require(client.WorldLight)
+	WL.begin()
+	local function looks(): string
+		return string.format("clouds %s, sun and stars %s, hour %.1f", tostring(clouds.Enabled), tostring(sky.CelestialBodiesShown), light.ClockTime)
+	end
+	local function bare(): boolean
+		return clouds.Enabled == false and sky.CelestialBodiesShown == false
+	end
+	local function up(): boolean
+		return clouds.Enabled == true and sky.CelestialBodiesShown == true and sky.StarCount == 2400 and sky.SunAngularSize == 11
+	end
+	WL.step(0.1)
+	check("in the city there is a sky", up(), looks())
+	local city = light.ClockTime
+	local function down(stage: string?)
+		WL.enter("beneath", nil, nil, 6)
+		WL.stretch(stage)
+		WL.step(0.1)
+	end
+	for _, name in { "hall", "well", "gallery", "doors", "dark", "white", "over" } do
+		down(name)
+		for _ = 1, 40 do
+			WL.step(0.1)
+		end
+		check("no sky in any light down there: " .. name, bare(), looks())
+	end
+	WL.leave()
+	WL.step(0.1)
+	check("the way out: it is back at the first look", up() and math.abs(light.ClockTime - city) < 0.01, looks())
+	down("white")
+	WL.enter("redforest", nil, nil, 6)
+	WL.step(0.1)
+	check("another Gate right after: it has its own again", up(), looks())
+	WL.leave()
+	down("dark")
+	WL.finish()
+	check("the whole light switched off down there: it is back", up() and light.ClockTime == 14, looks())
+	WL.begin()
+	-- (clouds somebody had turned off before stay off)
+	clouds.Enabled = false
+	down("dark")
+	WL.leave()
+	WL.step(0.1)
+	check("clouds that were off before are still off after", clouds.Enabled == false and sky.CelestialBodiesShown == true)
+	clouds.Enabled = true
+
+	-- who takes it down, and when: client/Beneath/Place.ask, with the dungeon's light as client/DungeonMood would set it
+	me.built = true -- (what is built down there needs a real one to stand in)
+	local View = Loader.require(client.Beneath.Place)
+	local forced: any = nil
+	local Mood = Loader.require(client.DungeonMood)
+	Mood.force = function(m: any)
+		forced = m
+		if m then
+			WL.enter("beneath", nil, nil, 6)
+		else
+			WL.leave()
+		end
+	end
+	View.still, View.level = true, "low"
+	View.make = function(m: any)
+		local p = I.new("MeshPart")
+		p.Size = V3.new(4, 4, 4)
+		p:SetAttribute("Mid", V3.zero)
+		p:SetAttribute("Tris", #m.t / 3)
+		return p
+	end
+	View.veil = function() end
+	local function visit(): any
+		local L = build(9)
+		L.model:AddTag("Beneath")
+		View.find = function(p: any)
+			return if L.model.Parent and (p - L.at).Magnitude < 4000 then L.model else nil
+		end
+		local at = L.at + L.ways.steps[2].at + V3.new(0, 3, 0)
+		View.ask(0.5, at)
+		View.step(0.3, clock, at, at)
+		WL.step(0.1)
+		return L
+	end
+	local function over(L: any)
+		if L.model.Parent then
+			L.tiles.stop()
+			L.model:Destroy()
+		end
+	end
+	local HOME = V3.new(90000, 10, 0)
+	local function gone(): boolean
+		WL.step(0.1)
+		return View.parts() == nil and forced == nil and up()
+	end
+	local L = visit()
+	check("you are in: it is dressed, and there is no sky", View.parts() ~= nil and bare(), looks())
+	View.ask(0.5, HOME)
+	check("dead, and back in the city: the sky is there in half a second", gone(), looks())
+	over(L)
+	L = visit()
+	for _ = 1, 10 do
+		View.ask(0.5, nil)
+	end
+	check("dead for five seconds, not yet back: it waits for you", View.parts() ~= nil and bare())
+	View.ask(0.5, L.at + V3.new(0, 3, -20))
+	check("  and you come back into it", View.parts() ~= nil and bare())
+	for _ = 1, 26 do
+		View.ask(0.5, nil)
+	end
+	check("nobody for thirteen seconds: it is taken down", gone(), looks())
+	over(L)
+	L = visit()
+	L.tiles.stop()
+	L.model:Destroy()
+	View.ask(0.5, nil)
+	check("the Gate is closed while you lie there: at once", gone(), looks())
+	over(L)
+	-- something in it breaks
+	L = visit()
+	local G = View.parts()
+	G.lamps = nil
+	local fine = pcall(View.step, 0.3, clock, L.at, L.at)
+	check("(a part of it is broken on purpose, and it does fail)", not fine)
+	View.ask(0.5, HOME)
+	check("something in it has broken: you leave, and the sky is back", gone(), looks())
+	over(L)
+	L = visit()
+	G = View.parts()
+	G.cells, G.kit = nil, nil
+	pcall(View.ask, 0.5, HOME)
+	check("even what takes it down has broken: the sky is back", gone(), looks())
+	over(L)
+	WL.finish()
+	Loader.globals.game = { GetService = real }
 end
 
 print(string.format("beneath_place_check: %d ok, %d failed", good, bad))
