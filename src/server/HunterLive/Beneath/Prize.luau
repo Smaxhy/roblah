@@ -34,6 +34,18 @@ function Prize.install(L: any): any
 		if not def then
 			return nil
 		end
+		-- (something worn: on at once if its place is free, else in the wardrobe. Never sold to a broker for want of room)
+		local wear = sim.pack.wearables
+		if wear and wear.isWearable(gear) then
+			local w = wear.Wearables.find(gear)
+			life.gear, life.wardrobe = life.gear or {}, life.wardrobe or {}
+			if life.gear[w.slot] == nil then
+				wear.give(sim, life, gear, nil)
+			else
+				table.insert(life.wardrobe, gear)
+			end
+			return def.name
+		end
 		life.stash = life.stash or {}
 		table.insert(life.stash, gear)
 		return def.name
