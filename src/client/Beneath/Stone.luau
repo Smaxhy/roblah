@@ -735,7 +735,7 @@ function Stone.pillar(seed: number, o_: any?): any
 			local yAxis = out3.Unit
 			local xAxis = V(0, 1, 0):Cross(yAxis)
 			local plane = CFrame.fromMatrix(V(mid.X, (y + y1) / 2, mid.Y), xAxis, yAxis, xAxis:Cross(yAxis))
-			if not o.bare and k == 2 then
+			if not o.bare and k == 2 and not (o.lean and i % 2 == 0) then
 				write(m, plane, i * 3 + seed, V2(0, 0), wide * 0.3, r * 0.05, false, r * 0.012)
 			end
 			if k == 1 + seed % max(1, drums - 1) and i == 1 + seed % 12 or (k == 3 and i == 7) then
@@ -764,6 +764,9 @@ end
 function Stone.arch(seed: number, o_: any?): any
 	local o = o_ or {}
 	local R, thick, deep, n = (o.span or 72) / 2, o.thick or 7, o.deep or 8, o.n or 11
+	if o.lean then
+		n = max(7, n - 4) -- (an odd number: one of them is the key)
+	end
 	local point = o.point or 1.15
 	local m = new()
 	for k = 1, n do
@@ -889,7 +892,7 @@ function Stone.plinth(seed: number, o_: any?): any
 	prism(m, rect(w, w, w * 0.14), high * 0.8, high, { ch = 0.28, chb = 0.3 })
 	for k = 0, 3 do
 		local cf = A(0, k * pi / 2, 0) * CF(0, high * 0.5, w * 0.45) * A(pi / 2, 0, 0)
-		for q = -1, 1 do
+		for q = if o.lean then 0 else -1, if o.lean then 0 else 1 do
 			write(m, cf, seed * 7 + k * 3 + q, V2(q * w * 0.24, 0), high * 0.17, 0.16, k == seed % 4 and q == 0, 0.03)
 		end
 	end

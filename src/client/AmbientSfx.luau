@@ -181,6 +181,7 @@ local THEME: { [string]: string } = {
 -- (the newer places: the sound of their own, or the older place's they take after)
 THEME.pantry, THEME.luggage, THEME.papergarden, THEME.leviathan, THEME.upturned = "hall", "tunnel", "dream", "deep", "dream"
 THEME.eclipse, THEME.glasswood, THEME.glasssea, THEME.choir, THEME.kingsroad = "desert", "dream", "deep", "holy", "crypt"
+THEME.beneath = "stars" -- (the dungeon beneath: an emptiness that rings)
 require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("PlaceKin")).fill(THEME)
 AmbientSfx.THEME = THEME
 
