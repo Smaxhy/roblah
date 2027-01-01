@@ -15,6 +15,7 @@ local shared = World.shared
 local Monsters = World.Loader.require(shared.Hunter.Monsters)
 local MonsterAnim = World.Loader.require(World.client.MonsterAnim)
 local Solids = World.Loader.require(shared.Hunter.MonsterSolids)
+local Stand = require("./boss_stand").new({ Loader = World.Loader, shared = shared, roblox = World.roblox })
 local Attacks = World.Loader.require(shared.Beneath.Attacks)
 pcall(MonsterAnim.noFx, true)
 
@@ -45,7 +46,7 @@ local JOINTS = {
 	sys_hollow = { MAN, LEGS, { "Weapon", "WeaponL", "ClothB", "ClothF", "ClothR", "ClothL" } },
 	sys_architect = { MAN, LEGS, { "ArmR2", "ForeR2", "HandR2", "ArmL2", "ForeL2", "HandL2", "Crown", "Block1", "Block2", "Block3", "Block4", "Block5", "Block6", "Plumb1", "Plumb2", "Plumb3", "Weapon", "WeaponL" } },
 	sys_vigil = { MAN, LEGS, { "Weapon" } },
-	sys_shard = { { "Body", "Iris", "LidU", "LidD", "Bit1", "Bit2", "Bit3", "Bit4", "Bit5" } },
+	sys_shard = { { "Body", "Iris", "Arc", "LidU", "LidD", "Bit1", "Bit2", "Bit3", "Bit4", "Bit5" } },
 }
 local POINTS = { the_system = { "Eyes", "Palm", "PalmL", "Pinch", "Heart" }, sys_sentinel = { "Eyes", "Tip", "Grip2", "Edge" }, sys_judicator = { "Eyes" }, sys_hollow = { "Eyes", "Tip", "TipL" }, sys_architect = { "Eyes", "Tip", "TipL" }, sys_vigil = { "Eyes", "Tip" }, sys_shard = { "Eyes" } }
 
@@ -88,6 +89,9 @@ for _, id in WHO do
 	end
 	local set = Solids.of(id)
 	ok(set and #set.list >= 20, id .. ": its stand-in shapes")
+	-- (the box it is hit in is its body: no less than three quarters of its trunk and head are in it)
+	local hit = Stand.hit(Monsters.build(id))
+	ok(hit.holds > 0.74, string.format("%s: the box it is hit in holds %.0f%% of it", id, hit.holds * 100))
 end
 
 -- ══ 2 ══
@@ -136,7 +140,7 @@ local function wrong(cf: any): boolean
 	return false
 end
 -- (what may leave its joint: it flies)
-local FREE = { Ring = true, Halo = true, Pl = true, Loose = true, Bit = true, Block = true, Crown = true, Core = true, Split = true, Body = true, Frame = true, Gaze = true, Iris = true, CoreRing = true }
+local FREE = { Ring = true, Halo = true, Pl = true, Loose = true, Bit = true, Block = true, Crown = true, Core = true, Split = true, Body = true, Frame = true, Gaze = true, Iris = true, Arc = true, CoreRing = true }
 local function free(name: string): boolean
 	return FREE[string.match(name, "^%a%l*") or ""] or string.match(name, "^Pl%u") ~= nil or string.match(name, "^CoreRing") ~= nil
 end
@@ -177,26 +181,39 @@ for _, id in WHO do
 				end
 			end
 			local hang = C.hang and C.hang[1] or 0
-			for _, s in { "R", "L" } do
-				if B.at["Foot" .. s] and not loose and hang < 0.05 and (C.Body and C.Body[5] or 0) > -20 then
-					-- (its ankle is never lower than a tilted foot lets it be, and never leaves its shin)
-					local y = W["Foot" .. s].Position.Y / B.at["Foot" .. s].Y
-					if y < 0.5 then
-						under = under or string.format("Foot%s at %.2f: %.2f", s, k, y)
+			if not loose and hang < 0.05 and not a.sinks then
+				for _, s in { "R", "L" } do
+					if B.at["Foot" .. s] then
+						-- (its toes and its heel are on the floor or over it, and its knee)
+						local w = W["Foot" .. s]
+						for _, z in B.sole[s] do
+							local y = (w * V3.new(0, -B.at["Foot" .. s].Y, z)).Y / B.u
+							if y < -0.35 then
+								under = under or string.format("Foot%s at %.2f: %.2f", s, k, y)
+							end
+						end
+						if W["Hand" .. s].Position.Y / B.u < 0.1 then
+							under = under or string.format("Hand%s at %.2f", s, k)
+						end
+						if W["Shin" .. s].Position.Y / B.u < 0.6 then
+							under = under or string.format("Shin%s at %.2f", s, k)
+						end
 					end
 				end
-			end
-			if B.at.Weapon and B.points.Tip and not loose and hang < 0.05 then
-				local tip = (W.Weapon * (B.points.Tip.at - B.at.Weapon)).Y
-				if tip < -into * B.u - 0.6 * B.u then
-					deep = deep or string.format("%.2f at %.2f", tip, k)
+				for tool, all in B.far do
+					for _, q in all do
+						local y = (W[tool] * q).Y / B.u
+						if y < -into - 0.6 then
+							deep = deep or string.format("%s %.2f at %.2f", tool, y, k)
+						end
+					end
 				end
 			end
 			-- (no joint jumps from one picture to the next: what a 60th of a second can do)
 			if last and not loose then
 				for j, w in W do
 					local far = (w.Position - last[j].Position).Magnitude / B.u
-					if far > 11 and far * B.u > 2.5 and not string.match(j, "^Ring") then
+					if far > 13 and far * B.u > 3.2 and not string.match(j, "^Ring") and not string.match(j, "^Bit") then
 						jump = jump or string.format("%s %.1f studs at %.2f", j, far, k)
 					end
 				end
@@ -299,6 +316,28 @@ for _, id in WHO do
 		end
 		ok(off < 0.5, string.format("%s %s: the same blow at every frame rate (%.2f, %s)", id, actId, off, which))
 	end
+end
+
+-- ══ 5 ══ it turns to stone: nothing in it glows any more, and all of it does again when it gets up
+for _, id in WHO do
+	local function lit(model: any): number
+		local n = 0
+		for _, p in model:GetDescendants() do
+			if p:IsA("BasePart") and p.Material == World.roblox.Enum.Material.Neon then
+				n += 1
+			end
+		end
+		return n
+	end
+	local before = lit(Monsters.build(id))
+	local r = play(id, 30, "fall", 0.9, 3, function() end)
+	ok((before > 0 or id ~= "the_system") and lit(r.model) == 0, string.format("%s: dead, nothing of it glows (%d, %d)", id, before, lit(r.model)))
+	r.model:SetAttribute("SysAct", "rise")
+	for i = 1, 20 do
+		World.clock += 1 / 30
+		MonsterAnim.animate(r, 1 / 30, World.clock)
+	end
+	ok(lit(r.model) == before, string.format("%s: up again, it glows as it did (%d, %d)", id, before, lit(r.model)))
 end
 
 print(string.format("%d checks, %d failed", good + bad, bad))

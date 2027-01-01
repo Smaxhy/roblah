@@ -11,13 +11,15 @@ return {
 		local r = K.h.admin({ op = "beneath", to = "boss" })
 		print("  down: " .. tostring(r and (r.error or r.toast or r.ok)))
 		K.h.wait(3)
-		-- (here it is only what is written that counts: nobody falls)
-		K.h.admin({ op = "god", on = true })
 	end },
 	camera = { zoom = 16, pitch = -12 },
 	timeline = (function()
 		local function say(t: number, d: (any) -> any): any
 			return { t = t, call = function(K)
+				local hum = K.me.Character and K.me.Character:FindFirstChildOfClass("Humanoid")
+				if hum then
+					hum.Health = hum.MaxHealth -- (here it is only what is written that counts)
+				end
 				K.h.require(K.h.clientRoot.Beneath.Panel).on(d(K.h.require(K.h.sharedRoot.Beneath.Words)))
 			end }
 		end

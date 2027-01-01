@@ -33,7 +33,7 @@ Mood.STAGES = {
 	doors = M(rgb(204, 202, 222), rgb(74, 72, 104), rgb(28, 25, 46), 0.28, 1.2),
 	dark = M(rgb(200, 196, 224), rgb(36, 30, 60), rgb(12, 9, 24), 0.18, 0.6, { brightness = 1.6, exposure = 0.46 }),
 	-- (by day, so that the air is white too: client/WorldLight goes dark for a blink on the way from one hour to another)
-	white = M(rgb(246, 244, 254), rgb(244, 242, 252), rgb(206, 198, 236), 0.07, 0.2, { clock = 14, brightness = 1.2, exposure = 0.5, grade = { tint = rgb(250, 249, 255), brightness = 0, contrast = 0.12, saturation = 0 } }),
+	white = M(rgb(246, 244, 254), rgb(244, 242, 252), rgb(206, 198, 236), 0.07, 0.2, { clock = 14, brightness = 1.2, exposure = 0.5, grade = { tint = rgb(252, 251, 255), brightness = 0.05, contrast = 0.34, saturation = 0.1 } }),
 	over = M(rgb(212, 208, 232), rgb(64, 56, 96), rgb(26, 20, 48), 0.22, 1, { clock = 14, brightness = 1.1 }),
 }
 function Mood.get(name: string?): any

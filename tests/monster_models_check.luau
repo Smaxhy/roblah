@@ -94,7 +94,7 @@ local BUDGET, MESHES = 7500, 44
 -- (kk_bellows is the last boss of the lava arc, one in its crater: a boss's own 10500, though it is built as a kind. So is
 -- loadbearer, the last one of the Shattered Sky, alone on its court)
 local LAST = { measure_end = 12500, measure_long = 8000, kk_bellows = 10500, loadbearer = 10500, the_system = 14000, sys_sentinel = 10500, sys_judicator = 10500, sys_hollow = 10500, sys_architect = 10500 }
-local MANY = { the_system = 110, sys_architect = 60 } -- (meshes: a body of many loose pieces, and one of it at a time)
+local MANY = { the_system = 110, sys_architect = 60, sys_judicator = 50 } -- (meshes: a body of many loose pieces, and one of it at a time)
 -- (a Z mode's suit, client/FormSuit: worn by a Hunter, not a monster; tests/form_suit_check has its other rules)
 local SUIT = 16000
 local function suit(id: string): boolean

@@ -5535,7 +5535,7 @@ function Dungeon.install(L: any)
 			local tr = story.trial
 			inst.trial = tr
 			inst.setFor = tonumber(tr.lead) or Scaling.SET.trial[math.clamp(math.floor(tonumber(tr.tier) or 1), 1, 3)] -- (lead: written for somebody by name)
-			inst.twists = { { id = "trial", name = if tr.exam then "Rank exam" else "Sealed Gate", line = tostring(tr.line or "Everything in here is far stronger than its rank."), hp = tonumber(tr.hp) or 1.5, dmg = tonumber(tr.dmg) or 1.3 } }
+			inst.twists = { { id = "trial", name = tr.name or (if tr.exam then "Rank exam" else "Sealed Gate"), line = tostring(tr.line or "Everything in here is far stronger than its rank."), hp = tonumber(tr.hp) or 1.5, dmg = tonumber(tr.dmg) or 1.3 } }
 		end
 		b.physical = true
 		b.checkpoint = nil
