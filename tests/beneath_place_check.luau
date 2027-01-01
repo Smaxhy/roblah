@@ -788,6 +788,7 @@ if not only or only == "look" then
 		local O = L.at
 		local parts, tris, body, worst = 0, 0, 0, ""
 		local bare: { string } = {}
+		local unseen, walls = 0, 0 -- (blocks under our stone; those of them the camera still takes for a wall or a floor)
 		for _, s in L.ways.steps do
 			local me = O + s.at + V3.new(0, 3, 0)
 			View.step(0.3, clock, me + V3.new(0, 6, 12), me)
@@ -814,6 +815,10 @@ if not only or only == "look" then
 				local b = p:IsA("BasePart") and L.ways.blocks[p:GetAttribute("N") or 0]
 				if b and b.zone == s.zone and p:GetAttribute("Veil") ~= 1 and #bare < 4 then
 					table.insert(bare, p.Name)
+				end
+				if b and p:GetAttribute("Veil") == 1 then
+					unseen += 1
+					walls += if p:GetAttribute("KitHidden") then 1 else 0
 				end
 			end
 		end
@@ -891,7 +896,15 @@ if not only or only == "look" then
 				View.step(0.05, clock, eye, me)
 			end
 		end
+		check("  what isn't seen under our stone still stops the camera", unseen > 0 and walls == unseen, walls .. " of " .. unseen)
 		frames(1)
+		do
+			local lying = 0
+			for _, d in L.model:GetDescendants() do
+				lying += if d.Name == "Block" and d:GetAttribute("KitHidden") then 1 else 0
+			end
+			check("  and so does the plate", lying > 30, lying)
+		end
 		check("  behind you it has gone: only the plate is there", G.zones[1] == nil and G.zones[2] == nil and G.zones[3] == nil and G.zones[4] ~= nil)
 		check("  a slab that lies still is never moved", next(G.busy) == nil)
 		local function at(i: number): any
