@@ -461,6 +461,7 @@ function Progress.install(L: any): any
 	end
 	-- (gateEnd says who it's for: a Hunter who pulled out is no longer in the Gate)
 	local carryNow: any, carryInst: any = nil, nil
+	local foeNow: any = nil -- (what fell, while its XP is given)
 	local function carryOf(player: Player): (any, any)
 		if carryInst then
 			return carryNow, carryInst
@@ -525,6 +526,11 @@ function Progress.install(L: any): any
 	grant = function(player: Player, session: any, amount: number, why: string, extra: any?): number
 		local st = stateOf(session)
 		local B = bonusesOf(session)
+		-- (a Leveler is paid by how far it stood over them: HunterLive/Leveler)
+		local lev = P.leveler and P.leveler.of(session)
+		if lev then
+			amount = P.leveler.worth(player, session, amount, why, foeNow, carryInst)
+		end
 		-- (a training hall, an island, a relic: Games/BitLeveling/Assets, through server/HunterEstate)
 		local own = 0
 		if S.estateFx then
@@ -543,7 +549,10 @@ function Progress.install(L: any): any
 		-- (past the life's rank's ceiling only a tenth counts; the Leveler has no ceiling)
 		local raw = gain
 		gain = Progression.ceilingGain(st.xp, gain, rankOf(session), levelerOf(session))
-		local capped = gain < raw
+		if lev then
+			gain = P.leveler.wall(session, st.xp, gain)
+		end
+		local capped = gain < raw and not lev
 		local before = Progression.levelOf(st.xp)
 		st.xp = math.min(Progression.totalFor(Progression.MAX_LEVEL), st.xp + gain)
 		local msg = summary(session)
@@ -582,6 +591,10 @@ function Progress.install(L: any): any
 		msg.nextUp = Milestones.next(msg.level)
 		if carried then
 			msg.carried = true -- (group: the client says it was a carried share)
+		end
+		if lev then
+			local wall = P.leveler.stands(session)
+			msg.wall = if wall then { at = wall.at, name = wall.name } else nil
 		end
 		if capped then
 			msg.ceiling = ceilingOf(session) -- (the client says the rank's ceiling slowed it)
@@ -839,7 +852,12 @@ function Progress.install(L: any): any
 					bump(st, "elites")
 				end
 			end
-			grant(killer, session, worth, if m.boss then "boss" else "kill")
+			foeNow = m
+			local ok, err = pcall(grant, killer, session, worth, if m.boss then "boss" else "kill")
+			foeNow = nil
+			if not ok then
+				error(err)
+			end
 		end
 		-- the others who hurt it badly enough
 		local max = math.max(1, m.hum and m.hum.MaxHealth or 1)
@@ -848,7 +866,12 @@ function Progress.install(L: any): any
 			local s2 = S.sessions[p]
 			if p ~= killer and s2 and walking[p] and dealt >= max * XP.assistShare then
 				bump(stateOf(s2), "assists")
-				grant(p, s2, worth * XP.assist, "assist")
+				foeNow = m
+				local ok, err = pcall(grant, p, s2, worth * XP.assist, "assist")
+				foeNow = nil
+				if not ok then
+					error(err)
+				end
 			end
 		end
 		hurtBy[m] = nil
@@ -1020,7 +1043,7 @@ function Progress.install(L: any): any
 	-- t: their ticket { rank, red?, carried? }; share: of what a clear of it is worth
 	function P.halls(player: Player, session: any, t: any, share: number): number
 		-- (carried in there: the same share as every other pay of that Gate)
-		carryNow, carryInst = if t.carried then { own = math.clamp(rankOf(session), 1, 6), share = t.carried } else nil, {}
+		carryNow, carryInst = if t.carried then { own = math.clamp(rankOf(session), 1, 6), share = t.carried } else nil, { rank = t.rank }
 		local ok, n = pcall(grant, player, session, XP.gate[math.clamp(t.rank, 1, 6)] * (if t.red then XP.red else 1) * share, "halls")
 		carryNow, carryInst = nil, nil
 		if not ok then

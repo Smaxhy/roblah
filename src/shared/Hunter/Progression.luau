@@ -1005,6 +1005,7 @@ end
 Progression.Abilities = Abilities
 Progression.Powers = require(script.Parent:WaitForChild("GatePowers")) :: any
 Progression.Graves = require(script.Parent:WaitForChild("Graves")) :: any
+Progression.Leveler = require(script.Parent:WaitForChild("Leveler")) :: any
 function Progression.newState(): any
 	return {
 		v = 1, xp = 0, shards = 0, alloc = {}, asc = {}, mastery = {}, titles = {}, title = nil, bonus = 0, stats = {}, seen = {}, up = {}, pts = {},
@@ -1108,7 +1109,7 @@ function Progression.clean(raw: any): any
 			local own = {}
 			for stat, n_ in pts_ do
 				if type(stat) == "string" and #stat <= 16 and type(n_) == "number" and n_ == n_ and n_ >= 1 then
-					own[stat] = math.floor(math.min(n_, 400))
+					own[stat] = math.floor(math.min(n_, 2000)) -- (a Leveler's have no limit but how many there are)
 				end
 			end
 			s.pts[key] = own
@@ -1127,6 +1128,8 @@ function Progression.clean(raw: any): any
 	-- (the great ones a Gravecaller keeps: Hunter/Graves, server/HunterLive/Risen)
 	local kept = Progression.Graves.clean(raw.graves)
 	s.graves = if #kept.list > 0 then kept else nil
+	-- (a Leveler's own: walls, tasks, what they overcame: Hunter/Leveler, server/HunterLive/Leveler)
+	s.lev = Progression.Leveler.clean(raw.lev)
 	return s
 end
 
