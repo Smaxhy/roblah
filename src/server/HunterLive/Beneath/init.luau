@@ -94,7 +94,7 @@ function Beneath.install(D: any, X: any): any
 			local life = X.lifeOf(player)
 			local flags = life and life.flags
 			local key = "bn_saw_" .. film.id
-			B.tell(player, "film", { name = film.id, n = serial, long = film.secs, again = film.again, from = if flags and flags[key] then film.again else nil, stats = numbers(life) })
+			B.tell(player, "film", { name = film.id, n = serial, long = film.secs, most = film.most, again = film.again, from = if flags and flags[key] then film.again else nil, stats = numbers(life) })
 			if flags then
 				flags[key] = true
 			end
