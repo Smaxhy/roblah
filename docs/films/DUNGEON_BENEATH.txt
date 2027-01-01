@@ -1,0 +1,337 @@
+New secret event i want
+
+Create an entirely new endgame Roblox arc called THE SYSTEM — THE DUNGEON BENEATH.
+
+This must not feel like an ordinary dungeon, boss fight, or repetitive raid. It should feel like the player has discovered something that was never supposed to exist within the world itself.
+
+The discovery
+
+After completing an exceptionally difficult dungeon, the player discovers that the exit has disappeared. Behind the defeated boss, an enormous ancient gate begins to emerge from the stone wall.
+
+The gate is covered in unfamiliar symbols, rotating stone mechanisms, ancient inscriptions and thin, glowing cracks of pale blue light.
+
+Beyond the gate lies a second dungeon that does not appear on any map and has no registered difficulty.
+
+The deeper the player travels, the more unnatural the environment becomes. Gravity behaves strangely, floating fragments of stone hang motionless in the air, and the architecture appears impossibly large.
+
+At the end of the passage stands a colossal set of doors.
+
+Behind them waits THE SYSTEM.
+
+The awakening — Opening cinematic
+
+The doors open into an enormous underground cathedral built from ancient black stone. Its ceiling is so high that it disappears into darkness. Hundreds of pillars stretch upwards, surrounded by floating debris and faint shafts of white light.
+
+Gigantic humanoid statues stand along both sides of the chamber. Each possesses a different appearance, weapon and purpose. Some are kneeling, others are holding enormous stone weapons, while others appear to be guarding something.
+
+At the centre of everything stands an enormous, muscular humanoid entity made from fractured black stone, ancient metallic armour and unnatural energy.
+
+It has no ordinary face. Beneath its fractured mask are two piercing white eyes. Behind its body float several enormous broken rings, each slowly rotating independently.
+
+This entity is known as THE SYSTEM.
+
+It does not immediately attack. It observes.
+
+Make this cinematic as intimidating, mysterious and visually overwhelming as possible. The player must feel insignificant inside the chamber. Every movement from THE SYSTEM should feel as though the dungeon itself is responding to its presence.
+
+Cinematic timing
+
+0.0 to 2.5 seconds — The entrance
+
+The player stands before the colossal sealed gate. Dust falls from the ceiling as individual mechanisms within the door begin rotating.
+
+Ancient symbols illuminate one after another, starting from the floor and travelling hundreds of studs upwards.
+
+The camera slowly moves behind the player and tilts upwards, revealing the enormous scale of the entrance.
+
+2.5 to 5.0 seconds — The opening
+
+The doors unlock and slowly separate. Thick fog pours through the opening and travels across the floor.
+
+The player cautiously walks forward.
+
+As they enter, enormous pillars become visible through the darkness. Small particles of suspended dust drift through narrow beams of light.
+
+The camera remains behind the player, making the discovery feel personal.
+
+5.0 to 8.0 seconds — The watchers
+
+One by one, the statues along the chamber illuminate.
+
+Their eyes begin glowing faintly. Stone dust falls from their shoulders. Several statues slowly turn their heads towards the player.
+
+One enormous statue lowers its weapon, blocking the entrance behind the player.
+
+Another drives its weapon into the ground, sending a fracture through the cathedral floor.
+
+The player stops walking and instinctively reaches for their weapon.
+
+8.0 to 11.0 seconds — The forbidden intelligence
+
+Every light in the cathedral suddenly goes out.
+
+Only the player remains illuminated by a faint overhead light.
+
+Two enormous white eyes appear in the darkness.
+
+The camera slowly rises to reveal THE SYSTEM standing silently at the far end of the chamber.
+
+The entity’s floating rings begin rotating. Ancient engravings across its body illuminate, revealing energy moving underneath its fractured armour like veins.
+
+11.0 to 13.5 seconds — Evaluation
+
+THE SYSTEM slowly raises one hand.
+
+The player is surrounded by several transparent geometric interfaces that scan their body, weapons and energy.
+
+The player’s statistics briefly appear before becoming corrupted and disappearing.
+
+A single message materialises:
+
+UNREGISTERED ENTITY DETECTED.
+
+A second message follows:
+
+COMMENCING ASCENSION TRIAL.
+
+The surrounding statues simultaneously lower themselves into a kneeling position.
+
+13.5 to 16.0 seconds — Reality fractures
+
+THE SYSTEM closes its hand.
+
+The floor underneath the player shatters into hundreds of individual fragments. Instead of falling, the fragments float upwards.
+
+Gravity disappears throughout the chamber.
+
+The camera rotates around the player as pillars break apart, weapons begin levitating and entire sections of architecture rearrange themselves.
+
+The player falls through the collapsing floor into an impossible space beneath the cathedral.
+
+16.0 to 19.0 seconds — The arena beneath
+
+The player lands heavily on an enormous floating platform.
+
+The camera pulls backwards, revealing an endless black void filled with floating ruins, broken staircases, enormous chains and distant geometric structures.
+
+THE SYSTEM descends slowly from above without moving its limbs.
+
+The surrounding fragments begin orbiting its body.
+
+Several colossal guardian statues land around the arena, creating enormous shockwaves upon impact.
+
+19.0 to 22.0 seconds — The first encounter
+
+One guardian charges directly towards the player.
+
+The player dodges its enormous stone blade, slides underneath its arm and delivers a powerful counterattack.
+
+The impact creates a burst of white energy, shattering fragments of its armour.
+
+A second guardian attacks from behind, forcing the player to turn and redirect its weapon into the ground.
+
+Movement must feel fast, deliberate and professionally choreographed. Every attack should have convincing anticipation, weight and impact.
+
+22.0 to 25.0 seconds — The difference in power
+
+THE SYSTEM suddenly appears directly in front of the player.
+
+No lengthy teleportation animation. Reality briefly distorts, and it is simply there.
+
+The player attempts a powerful strike.
+
+THE SYSTEM catches the weapon with two fingers.
+
+Everything becomes completely still.
+
+The entity flicks its wrist, unleashing an enormous distortion wave that launches the player across the arena and destroys several floating structures behind them.
+
+25.0 to 28.0 seconds — The administrator
+
+THE SYSTEM extends both arms.
+
+Its floating rings expand into enormous geometric structures surrounding the entire arena.
+
+Gravity returns violently. Floating ruins crash together. White lightning travels through the void, and the guardians begin rebuilding their damaged bodies.
+
+Fragments of ancient armour assemble around THE SYSTEM, revealing its true combat form.
+
+28.0 to 30.0 seconds — The trial begins
+
+The player slowly rises from the fractured ground, bleeding energy and gripping their weapon.
+
+THE SYSTEM stands in the distance, surrounded by rotating weapons, broken rings and enormous pillars of white energy.
+
+The camera moves behind the player’s shoulder.
+
+A final interface appears:
+
+THE SYSTEM
+
+WORLD ADMINISTRATOR
+
+THREAT LEVEL: UNDEFINED
+
+The cinematic seamlessly transitions into actual gameplay.
+
+The boss fight
+
+THE SYSTEM must be one of the strongest endgame bosses in the entire game.
+
+It should not simply possess an enormous health pool. Its danger must come from intelligence, adaptability, unpredictable attacks and its ability to manipulate the rules of the arena.
+
+Phase I — The Guardians
+
+The player must defeat four ancient guardians, each possessing unique combat behaviours and abilities.
+
+* The Sentinel: A heavily armoured guardian carrying an enormous execution blade.
+* The Judicator: A guardian capable of summoning geometric energy beams and restricting movement.
+* The Hollow: A fast, faceless statue that moves through shadows and attacks from unexpected directions.
+* The Architect: A guardian capable of reshaping the battlefield and constructing obstacles.
+
+Every guardian should have distinctive animations, destruction effects and attack patterns.
+
+THE SYSTEM watches silently throughout this phase.
+
+Phase II — The Administrator
+
+THE SYSTEM begins fighting personally.
+
+Its abilities include:
+
+* Authority: Temporarily reverses gravity, forcing players to fight across floating platforms.
+* Nullification: Creates an expanding distortion field that temporarily disables active abilities.
+* Execution Protocol: Summons enormous geometric blades that strike across the arena.
+* Spatial Fracture: Breaks sections of the battlefield into floating fragments.
+* Replication: Creates imperfect energy manifestations of previously defeated players.
+* Correction: Rewinds selected sections of the battlefield, reconstructing destroyed structures.
+* Absolute Command: Suspends debris in midair before launching it towards the player at incredible speed.
+
+Every dangerous attack must have a readable warning, allowing skilled players to react rather than relying entirely on luck.
+
+THE SYSTEM should occasionally adapt to repeated player attacks, forcing players to change their strategies.
+
+Phase III — System Failure
+
+At 20% health, THE SYSTEM stops moving.
+
+Its armour breaks apart, revealing a brilliant unstable core beneath its chest.
+
+The arena begins collapsing.
+
+The background changes from complete darkness into an enormous, fractured white space filled with corrupted symbols and unstable dimensional rifts.
+
+Its attacks become faster, more aggressive and increasingly destructive.
+
+Parts of its body repeatedly disintegrate and reconstruct themselves during combat.
+
+Its final attack should create an enormous sphere of condensed energy above the battlefield, capable of destroying almost the entire arena unless the player successfully interrupts the attack.
+
+The final cinematic — Authority broken
+
+0.0 to 2.0 seconds
+
+The player’s final strike pierces THE SYSTEM’s exposed core.
+
+A blinding white fracture spreads across its entire body.
+
+All movement stops.
+
+The floating structures surrounding the arena become motionless.
+
+2.0 to 4.5 seconds
+
+THE SYSTEM falls onto one knee.
+
+Its enormous rings begin breaking apart, dropping fragments of glowing energy into the void.
+
+The surrounding guardians collapse into lifeless stone.
+
+4.5 to 7.0 seconds
+
+The entity reaches towards the player for the final time.
+
+Instead of attacking, it opens its hand.
+
+A small, impossibly bright geometric core emerges from its palm.
+
+The dungeon begins evaluating whether the player is compatible with the remaining authority.
+
+7.0 to 10.0 seconds
+
+The entire arena dissolves into thousands of floating particles.
+
+The player stands alone in complete darkness, surrounded by the remaining fragments of THE SYSTEM.
+
+A final interface appears:
+
+ADMINISTRATOR DEFEATED.
+
+EVALUATING SUCCESSION COMPATIBILITY…
+
+The Leveler — Secret inheritance
+
+Defeating THE SYSTEM grants players valuable endgame rewards, rare equipment, exclusive materials and a unique title.
+
+However, there is an exceptionally small chance, initially set to 0.01%, of inheriting its authority and unlocking a hidden progression path known as The Leveler.
+
+This chance must be configurable.
+
+If the player successfully inherits the authority, an entirely exclusive cinematic plays.
+
+The floating core travels towards the player’s chest. Their body begins emitting brilliant white and dark violet energy.
+
+Several transparent rings form around their body before compressing into a single symbol.
+
+The player’s eyes briefly illuminate.
+
+Entire sections of their former interface disintegrate before reconstructing themselves with a new appearance.
+
+SUCCESSOR IDENTIFIED.
+
+AUTHORITY TRANSFERRED.
+
+THE SYSTEM NOW ANSWERS TO YOU.
+
+The Leveler unlocks a completely new progression system, including personal trials, evolving abilities, exclusive missions, additional character progression and the ability to surpass ordinary progression limitations through difficult accomplishments.
+
+It must not immediately grant infinite strength. The player must earn their authority through further progression.
+
+Visual direction
+
+* The cathedral must feel ancient, enormous, intimidating and architecturally believable.
+* Statues must have individually designed weapons, fractured surfaces, engravings, layered armour and distinct silhouettes.
+* THE SYSTEM must have an original appearance, combining ancient stone, supernatural intelligence and impossible geometric energy.
+* Energy effects must contain multiple layers of particles, distortion, lightning, glowing fragments and realistic environmental illumination.
+* Destruction must feel physical. Stone should fracture, rotate, fall, collide and produce dust upon impact.
+* Avoid excessive neon, flat glowing surfaces, repetitive blocks and cheap-looking particle spam.
+* Maintain cinematic contrast between black stone, pale white energy, deep violet highlights and darkness.
+* The player must remain visually distinguishable throughout every major cinematic moment.
+* Camera movement should feel professionally directed, with slow reveals, dramatic perspectives, controlled shake and smooth transitions.
+* Combat animations must demonstrate anticipation, momentum, body rotation, convincing weight and recovery.
+* Everything must be an original design, without directly reproducing characters, environments or assets from existing anime or games.
+
+Technical requirements
+
+* Develop everything for Roblox Studio using Luau code.
+* Generate the dungeon, statues, boss, environmental destruction, VFX, interfaces, animations and cinematic camera movements procedurally.
+* No external asset IDs, uploaded models, textures or audio.
+* Support both R6 and R15 characters where possible.
+* Separate server-authoritative gameplay, boss AI and reward systems from client-side cinematic effects.
+* Ensure cinematic transitions into combat are seamless.
+* Include configurable graphics settings, particle limits, render distances and effect quality.
+* Use object pooling, efficient spatial queries and distance-based effect simplification to maintain performance.
+* Clean up temporary effects and connections when the encounter finishes.
+* Secure the secret inheritance reward against client-side manipulation.
+* Integrate with the existing game without replacing unrelated content or progression systems.
+* Ask about my computer specifications and existing game architecture before making assumptions that could negatively affect performance or compatibility.
+* Provide complete implementation scripts, indicate exactly where each script belongs in Roblox Studio, and explain step by step how to activate and test the entire arc.
+
+The final result should feel like discovering a hidden intelligence that has existed underneath the world since its creation — and defeating something that was never designed to be defeated.
+
+---
+The owner's answers and additions (1 January 2027):
+- Computer: "Not sure": built for a normal laptop first, more on stronger computers.
+- The Leveler: "Keep both (Recommended)": Rank Day's stays; THE SYSTEM is a second way, and only it opens the new path.
+- How long: "Forever (Recommended)": it belongs to the player, every later life, its progress kept.
+- "Also change progression for the leveler different tasks, different experience overall stats etc"
