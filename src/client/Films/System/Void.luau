@@ -61,7 +61,7 @@ function Void.new(X: any, o: any): any
 	local stair = pile({ mesh = "stair", n = 11, mat = "Basalt", color = rgb(134, 130, 156), cast = false, fixed = true })
 	local eight = pile({ mesh = "frameEight", n = 5, mat = "Slate", color = rgb(52, 54, 68), cast = false, fixed = true })
 	local cube = pile({ mesh = "frameCube", n = 5, mat = "Slate", color = rgb(52, 54, 68), cast = false, fixed = true })
-	local link = pile({ mesh = "link", n = if low then 90 else 170, mat = "Basalt", color = rgb(150, 146, 172), cast = false, fixed = true })
+	local link = pile({ mesh = "link", n = if low then 200 else 330, mat = "Basalt", color = rgb(150, 146, 172), cast = false, fixed = true })
 	local chip = {}
 	for n = 1, 4 do
 		chip[n] = pile({ mesh = "chip" .. n, n = if low then 90 else 190, mat = "Basalt", color = rgb(190, 186, 212), cast = false, fixed = true })
@@ -175,7 +175,7 @@ function Void.new(X: any, o: any): any
 			end
 		end
 		for i, c in CHAINS do
-			local n = floor((c[1] - c[2]).Magnitude / (c[4] * 0.62))
+			local n = floor((c[1] - c[2]).Magnitude / (c[4] * (if low then 0.82 else 0.62)))
 			local last = nil
 			for k = 0, n do
 				local x = k / n
@@ -197,8 +197,8 @@ function Void.new(X: any, o: any): any
 	end
 
 	-- ═════ BLOWS ═════
-	local line = pile({ mesh = "shardLine", n = 120, mat = "Slate", color = rgb(14, 15, 20), cast = false })
-	local seam = pile({ mesh = "shardLine", n = 120, mat = "Neon", color = X.PALE, cast = false })
+	local line = pile({ mesh = "shardLine", n = 200, mat = "Slate", color = rgb(14, 15, 20), cast = false, fixed = true })
+	local seam = pile({ mesh = "shardLine", n = 200, mat = "Neon", color = X.PALE, cast = false, fixed = true })
 	local dust = kit:emitter({ tex = "smoke", color = rgb(168, 174, 192), size = { { 0, 2.5 }, { 0.3, 8 }, { 1, 15 } }, clear = { { 0, 0.62 }, { 0.3, 0.72 }, { 1, 1 } }, life = { 0.9, 1.9 }, speed = { 22, 60 }, side = true, spread = { 180, 9 }, drag = 2.6, accel = V(0, 2, 0), spin = { -50, 50 }, emission = 0.14, box = V(6, 1, 6) })
 	local puff = kit:emitter({ tex = "smoke", color = rgb(168, 174, 192), size = { { 0, 1.5 }, { 0.4, 5 }, { 1, 9 } }, clear = { { 0, 0.55 }, { 0.3, 0.7 }, { 1, 1 } }, life = { 0.7, 1.5 }, speed = { 8, 26 }, spread = { 60, 60 }, drag = 2, accel = V(0, -4, 0), spin = { -60, 60 }, emission = 0.14, box = V(3, 1, 3) })
 	function Q.hit(t0: number, p: Vector3, size: number, more: any?)

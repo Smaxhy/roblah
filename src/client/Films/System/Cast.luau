@@ -93,7 +93,7 @@ function Cast.new(X: any): any
 		a:line(keys, { still = true })
 	end
 	local shaft = pile({ shape = "cyl", n = 4, mat = "Basalt", color = rgb(74, 76, 96), fixed = true })
-	local crumbs = pile({ mesh = "chip3", n = 90, mat = "Basalt", color = rgb(226, 222, 240), cast = false })
+	local crumbs = pile({ mesh = "chip3", n = 72, mat = "Basalt", color = rgb(226, 222, 240), cast = false, fixed = true })
 	local function statue(q: any, t: number)
 		if q.way == "bar" and ((t > 7.0 and t < 11.72) or t > 12.9) then
 			q.a:off() -- (the camera stands behind its blade now)
