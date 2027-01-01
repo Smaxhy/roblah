@@ -252,7 +252,11 @@ function Cut.new(kit: any, X: any): any
 			local d = (p1 - p0).Magnitude * 0.34
 			local u0, u1 = a - p0, p1 - c
 			if d > 0.02 and u0.Magnitude > 1e-4 and u1.Magnitude > 1e-4 then
-				b:set(p0, p1, u0.Unit * d, u1.Unit * d, 2.6 * (1 - k0) * (0.5 + much), 2.6 * (1 - k1) * (0.5 + much), F.mix(DEEP, RIM, 1 - k0), 1 - 0.62 * much * (1 - 0.6 * k0))
+				-- (near the lens it stays narrow too, and it begins as a point at the tip: a wide one would stand there as a pane)
+				local function wide(k: number, at: Vector3): number
+					return 2.6 * (1 - k) * (0.5 + much) * min(1, 0.05 + 5 * k) * clamp((at - X.eye).Magnitude / 15 - 0.1, 0.06, 1)
+				end
+				b:set(p0, p1, u0.Unit * d, u1.Unit * d, wide(k0, p0), wide(k1, p1), F.mix(DEEP, RIM, 1 - k0), 1 - 0.62 * much * (1 - 0.6 * k0))
 			else
 				b:off()
 			end
