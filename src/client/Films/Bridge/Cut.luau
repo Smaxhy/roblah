@@ -223,7 +223,7 @@ function Cut.new(kit: any, X: any): any
 	local corners = table.create(#sheet.v)
 	local function trail(t: number, T: number)
 		-- (how long a stretch of its way still shines, and how much of the blade's length it is wide)
-		local long = 0.13 * F.bump(2.38, 2.44, 2.6, 2.72, t) + 0.1 * F.bump(3.02, 3.3, 3.5, 3.6, t) + 0.1 * F.bump(3.56, 3.72, 4.4, 4.6, t) + 0.09 * F.bump(4.8, 4.95, 5.4, 5.5, t)
+		local long = 0.13 * F.bump(2.38, 2.44, 2.6, 2.72, t) + 0.1 * F.bump(3.02, 3.3, 3.5, 3.6, t) + 0.1 * F.bump(3.56, 3.72, 4.4, 4.6, t) + 0.035 * F.bump(4.8, 4.95, 5.4, 5.5, t)
 		if long < 0.01 then
 			edge:off()
 			for _, b in soft do
@@ -237,6 +237,7 @@ function Cut.new(kit: any, X: any): any
 			local k = i / ROWS
 			local g, p = blade(t - long * k)
 			local w = (1 - k) ^ 1.3 * (0.03 + 0.43 * much * much)
+			w *= clamp((p - X.eye).Magnitude / 15 - 0.1, 0.06, 1) -- (near the lens it stays a line)
 			corners[i * 2 + 1] = p + (p - g) * 0.02 - mid
 			corners[i * 2 + 2] = p:Lerp(g, w) - mid
 		end

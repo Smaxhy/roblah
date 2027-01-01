@@ -252,6 +252,7 @@ function Place.new(kit: any, X: any): any
 		return CF(p.X, up - foot, p.Z) * A(rock, turn, 0) * A(0, 0, roll + rock * 0.6), s
 	end
 
+	local LANDS = V(-3.3, 0, -28) -- (client/Films/Bridge, his path at T.land)
 	-- ── the plates of the road ── each goes down toward what struck it, is drawn along when the hand closes, heaves, stays
 	local PL = {}
 	for i, q in Forms.PLATES do
@@ -264,6 +265,10 @@ function Place.new(kit: any, X: any): any
 		if q.mid.Z > -30 then
 			e.free *= clamp((q.mid.X + 13) / 8, 0.06, 1)
 		end
+		-- (and where he slides after the cut, and between him and the lens: nothing stands up before him)
+		local way = V(-5.8, 0, -13) - LANDS
+		local off = q.mid - (LANDS + way * clamp((q.mid - LANDS):Dot(way) / way.Magnitude ^ 2, 0, 1))
+		e.free *= clamp((off.Magnitude - 3) / 4.5, 0.08, 1)
 		for k, c in CLAWS do
 			local d = q.mid - c[1]
 			local along = q.mid - c[1]:Lerp(c[2], clamp((q.mid - c[1]):Dot(c[2] - c[1]) / (c[2] - c[1]).Magnitude ^ 2, 0, 1))

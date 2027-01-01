@@ -92,8 +92,8 @@ local POSES = {
 	{ K.draw, { rx = -18, ty = -32, ll = 58, rl = -40, lo = 8, ro = 10, la = 74, ls = 16, ra = 178, rs = 16, wx = 40, hx = 20, hy = 44 } }, { 2.49, { rx = -34, ty = 10, ll = 66, rl = -38, lo = 8, ro = 10, la = 34, ls = 40, ra = 84, rs = 26, wx = 26, hx = 26, hy = 14 } },
 	{ 2.6, COIL }, { 2.69, { rx = -56, ty = -30, ll = -6, rl = -66, lo = 5, ro = 7, la = 24, ls = 30, ra = -50, rs = 28, wx = 64, hx = 48, hy = 20 } },
 	{ K.dodge, { rx = -66, rz = 10, ty = -46, ll = 96, rl = -34, lo = 6, ro = 12, la = 10, ls = 40, ra = -62, rs = 20, wx = 74, hx = 46, hy = 30 } },
-	{ 2.99, { rx = -42, ty = -26, ll = -26, rl = 70, lo = 4, ro = 4, la = 56, ls = 10, ra = -40, rs = 28, wx = 60, hx = 34, hy = 14 } }, { 3.1, { rx = -32, ty = -22, ll = 66, rl = -42, lo = 4, ro = 4, la = -24, ls = 14, ra = -28, rs = 30, wx = 56, hx = 32, hy = 10 } },
-	{ 3.21, { rx = -30, ty = -28, ll = -40, rl = 64, lo = 4, ro = 4, la = 50, ls = 12, ra = -38, rs = 30, wx = 58, hx = 34, hy = 12 } }, { 3.33, { rx = -30, ty = -48, ll = 74, rl = -34, lo = 5, ro = 6, la = 66, lc = 20, ra = -54, rs = 30, wx = 62, hx = 40, hy = 30 } },
+	{ 2.99, { rx = -42, ty = -26, ll = -26, rl = 70, lo = 4, ro = 4, la = 56, ls = 10, ra = -70, rs = 20, wx = 72, hx = 34, hy = 14 } }, { 3.1, { rx = -32, ty = -22, ll = 66, rl = -42, lo = 4, ro = 4, la = -24, ls = 14, ra = -60, rs = 22, wx = 70, hx = 32, hy = 10 } },
+	{ 3.21, { rx = -30, ty = -28, ll = -40, rl = 64, lo = 4, ro = 4, la = 50, ls = 12, ra = -66, rs = 24, wx = 68, hx = 34, hy = 12 } }, { 3.33, { rx = -30, ty = -48, ll = 74, rl = -34, lo = 5, ro = 6, la = 66, lc = 20, ra = -54, rs = 30, wx = 62, hx = 40, hy = 30 } },
 	{ 3.42, { rx = -6, ty = -52, ll = -32, rl = 56, lo = 5, ro = 6, la = 96, lc = 20, ra = -58, rs = 34, wx = 64, hx = 34, hy = 36 } }, { K.turn, { rx = 2, ty = -66, ll = 46, rl = 66, lo = 8, ro = 8, la = 76, lc = 52, ra = -42, rs = 46, wx = 66, hx = 20, hy = 50 } },
 	{ 3.76, { rx = 0, ty = -34, ll = 44, rl = 18, lo = 12, ro = 14, la = 26, ls = 62, ra = 18, rs = 74, wx = 78, hx = 14, hy = 34 } }, { K.hit, { rx = 6, ty = 20, ll = -14, rl = 44, lo = 10, ro = 12, la = -26, ls = 58, ra = 96, rs = 30, wx = 80, hx = 22, hy = -14 } },
 	{ K.blast, { rx = 16, ty = 54, ll = 26, rl = -26, lo = 12, ro = 14, la = -34, ls = 66, ra = 166, rs = 40, wx = 82, hx = 10, hy = -30 } }, { 4.48, { rx = -6, ty = 6, ll = 64, rl = 40, lo = 12, ro = 12, la = 52, ls = 70, ra = 52, rs = 84, wx = 64, hx = -6 } },
@@ -121,7 +121,7 @@ end
 --   hand falls at us · round him to his face, while it stands over him · beside him, under the claws, along the road · behind him as he
 --   leaves the ground, and round to his other side: the cut, before the sunset · behind him, and after him
 local LINE: { any } = {
-	{ 0, V(4.4, 3.1, 31), V(-1.1, 1.2, -10) }, { K.pass, V(2.6, 2.8, 20.5), V(-0.8, 1.2, -10) }, { 0.36, V(2.3, 2.1, 11.8), V(-0.6, 2.8, -10) }, { 0.52, V(2.6, 1.7, 8.2), V(-1.1, 4.4, -10) }, { 0.72, V(2.5, 1.5, 7.6), V(-1.5, 4.9, -10) }, { 0.95, V(2.0, 1.2, 8.0), V(-1.5, 5, -10) },
+	{ 0, V(-3, 17, 41), V(-9.5, -1.7, -10) }, { 0.1, V(1.6, 9.2, 30.5), V(-6.2, -0.5, -10) }, { K.pass, V(3.0, 3.3, 20.9), V(-2.2, 1.0, -10) }, { 0.36, V(2.3, 2.1, 11.8), V(-0.6, 2.8, -10) }, { 0.52, V(2.6, 1.7, 8.2), V(-1.1, 4.4, -10) }, { 0.72, V(2.5, 1.5, 7.6), V(-1.5, 4.9, -10) }, { 0.95, V(2.0, 1.2, 8.0), V(-1.5, 5, -10) },
 	{ 1.1, V(1.5, 0.9, 9), V(-1, 6.4, -10) }, { 1.24, V(1.1, 0.72, 10.4), V(-0.8, 7.2, -10) }, { K.slam, V(0.6, 0.68, 12), V(-0.9, 4.6, -10) }, { 1.54, V(-2.8, 0.66, 14.8), V(0.9, 3.5, -10) }, { K.eyes, V(-6.4, 0.68, 14.6), V(2.6, 4.2, -10) }, { 1.86, V(-8.5, 0.72, 13), V(4.2, 4.5, -9.5) },
 	{ 2.04, V(-10.0, 0.8, 10), V(7.4, 3.6, -6.6) }, { 2.2, V(-10.5, 0.92, 7.2), V(9.6, 3.0, -2.2) }, { 2.36, V(-10.7, 1.05, 5.4), V(10, 2.9, 0.4) }, { 2.5, V(-10.9, 1.05, 4.2), V(10, 2.6, 1.3) }, { 2.62, V(-11.1, 1.0, 3.4), V(10, 2.0, 1.6) },
 	{ 2.72, V(-11.3, 0.8, 0.9), V(10, 2.2, 1.2) }, { K.dodge, V(-11.2, 0.7, -4.0), V(10, 2.4, -0.4) }, { K.charge, V(-11.6, 1.0, -14.6), V(10, 1.9, -1.4) }, { 3.24, V(-12, 1.3, -23.6), V(10, 1.8, -2.4) }, { 3.4, V(-11.4, 1.4, -23.6), V(9, 3, -5) },
@@ -230,7 +230,8 @@ function Film.new(kit: any): any
 			more = { ll = 7 * sin(t * 23), rl = -7 * sin(t * 23), la = 5 * sin(t * 19) }
 		end
 		if inside(T) then
-			root += SHIFT
+			-- (after the white the dark is empty but for the pieces: he is behind the lens)
+			root += if T > K.title + 0.03 then SHIFT + V(0, 0, 90) else SHIFT
 		end
 		bothHands(hunter.at(root, t, more), t)
 		X.P = root.Position
@@ -304,7 +305,7 @@ function Film.new(kit: any): any
 			-- (the white doesn't turn gray on its way to the dark: what still burns in it stays white to the last)
 			state.exposure += 2.4 * white ^ 0.5
 		end
-		state.clouds, state.stars, state.bloom = if beyond then 0 else 0.34, 0, if beyond then 0.45 else 0.4
+		state.clouds, state.stars, state.bloom = if inside(T) then 0 else 0.34, 0, if beyond then 0.45 else 0.4
 		state.focus, state.shadow = X.P, if beyond then 60 elseif T < 1 then 90 else 120
 		kit:env(state)
 		-- the sun is ahead of the lens: what we see of him is his shadow side. A soft light goes along on the lens's side of
