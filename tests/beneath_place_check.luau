@@ -1038,6 +1038,7 @@ end
 -- ═════ THE SKY COMES BACK ═════ however the place is left
 if not only or only == "sky" then
 	print("THE SKY")
+	Loader.clear() -- (WorldLight takes its sky when it is loaded: not the one of the parts before)
 	local client = Loader.preload(Loader.node("src/client", "Client", nil))
 	-- a city's sky, as a player has it up there
 	local Lighting, Terrain = I.new("Folder"), I.new("Folder")
