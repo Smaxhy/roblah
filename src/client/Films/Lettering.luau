@@ -10,7 +10,8 @@
 	A block: { lines = { { text, from, kind = "head"|"line"|"stat", rot?, value? } }, t, leaves?, x?, y?, look?, rot?, plain? }
 		t, from, leaves   seconds: now, when that line begins, when all of it goes
 		x, y              the middle of it, as a share of the screen (0.5, 0.24)        rot   0..1 letters that are wrong
-		look = "heir"     how it is written once it answers to somebody                  plain  no lines, no strip (a list of numbers)
+		look = "heir"     how it is written once it answers to somebody ("old": the game's own pages)                  plain  no lines, no strip (a list of numbers)
+		whole = true      it is all there at once, no letter after another
 		side = "left"     its lines begin at x instead of standing round it
 ]]
 local L: any = {}
@@ -19,6 +20,8 @@ local rgb = Color3.fromRGB
 L.LETTER, L.WRONG, L.GOES, L.OPENS = 0.028, 0.05, 0.25, 0.18
 L.LOOK = {
 	own = { ink = rgb(232, 238, 255), wrong = "a884ff", rule = rgb(206, 220, 250), edge = rgb(8, 8, 16) },
+	-- (how the game itself writes: what a Hunter has known all along, before it goes)
+	old = { ink = rgb(222, 228, 240), wrong = "8ea6dc", rule = rgb(150, 166, 200), edge = rgb(10, 12, 20), font = "plain" },
 	heir = { ink = rgb(240, 232, 255), wrong = "d6deff", rule = rgb(150, 118, 255), edge = rgb(12, 6, 22) },
 }
 local SIZE = { head = { 0.075, 22, 54 }, line = { 0.042, 15, 30 }, stat = { 0.034, 13, 22 } }
@@ -90,8 +93,8 @@ function L.at(b: any, w: number, h: number): any
 		local age = b.t - (q.from or 0)
 		if age > 0 then
 			table.insert(out.texts, {
-				text = L.spell(q.text, age, gone, max(b.rot or 0, q.rot or 0), look.wrong, i * 7), x = floor(cx), y = floor(cy - tall / 2 + rows[i].y), size = rows[i].size,
-				color = look.ink, edge = look.edge, side = b.side,
+				text = L.spell(q.text, if b.whole then 99 + b.t else age, gone, max(b.rot or 0, q.rot or 0), look.wrong, i * 7), x = floor(cx), y = floor(cy - tall / 2 + rows[i].y), size = rows[i].size,
+				color = look.ink, edge = look.edge, side = b.side, font = look.font,
 			})
 		end
 	end

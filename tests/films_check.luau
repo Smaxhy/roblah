@@ -35,6 +35,9 @@ local RULES: any = {
 	-- (beats: the owner's own times, docs/films/DUNGEON_BENEATH.txt, and what must begin there)
 	system = { module = "System", length = 30, clear = {}, land = {}, deep = true, watched = { { 8.95, 11.72 }, { 25.3, 28.1 } },
 		beats = { unlock = 2.5, watch = 5, dark = 8, hand = 11, close = 13.5, land = 16, charge = 19, there = 22, arms = 25, stand = 28 } },
+	systemend = { module = "SystemEnd", length = 10, clear = {}, land = {}, deep = true, watched = {}, beats = { start = 0, knee = 2, reach = 4.5, dissolve = 7 } },
+	inherit = { module = "Inherit", length = 14, clear = {}, land = {}, deep = true, watched = {}, face = { 6.95, 8.1 },
+		beats = { enters = 2.6, rings = 3.9, symbol = 6.3, eyes = 7.35, breaks = 8.5, anew = 9.3, found = 10.7, given = 11.4, answers = 12.1 } },
 	sixwings = { module = "SixWings", length = 18.5, clear = { { 0, 4.1 }, { 15.75, 18.5 } }, land = { dune = 1, spear = 1, rock1 = 1, rock2 = 1, trunk = 1, limb = 1, column = 1, cone = 1, coneLava = 1, tuft = 1, tongue = 1, far_sand = 1, far_water = 1, far_ice = 1, far_fire = 1, far_leaf = 1, far_stone = 1 } },
 	volcano = { module = "Volcano", length = 15.5, clear = { { 0, 1.9 } }, dry = 1.2, land = { mountHi1 = 1, mountHi2 = 1, mountHi3 = 1, mountMid1 = 1, mountMid2 = 1, mountMid3 = 1, mountLo1 = 1, mountLo2 = 1, mountLo3 = 1, crag1 = 1, crag2 = 1, crag3 = 1, lavaLump = 1, coldLump = 1, crust = 1, jet1 = 1, jet2 = 1, strand = 1, bubble = 1, crack1 = 1, crack2 = 1, hoop = 1, flame = 1 } },
 }
@@ -172,7 +175,8 @@ local function sums(name: string, rule: any)
 			do -- the Hunter is in the picture, on a wide screen, from the head to the middle of the legs
 				local lens = math.tan(math.rad(kit.fov) / 2)
 				lowest = math.min(lowest, kit.camera.Position.Y)
-				for _, q in { { "head", 0.6 }, { "torso", 0 }, { "torso", -1.8 } } do
+				local close = rule.face ~= nil and t >= rule.face[1] and t <= rule.face[2] -- (his face fills the picture: that is all of him there has to be)
+				for _, q in if close then { { "head", 0.6 }, { "head", -0.5 } } else { { "head", 0.6 }, { "torso", 0 }, { "torso", -1.8 } } do
 					local p = kit.camera:PointToObjectSpace((kit.limbs[q[1]] * CF.new(0, q[2], 0)).Position)
 					local x, y = p.X / (-p.Z * lens * 16 / 9), p.Y / (-p.Z * lens)
 					if p.Z >= 0 or math.abs(x) > 0.95 or math.abs(y) > 0.98 then

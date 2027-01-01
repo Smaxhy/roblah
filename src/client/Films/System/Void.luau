@@ -4,6 +4,9 @@
 	THE PLACE BENEATH (film "system", 15 to 30 s; "systemend" too): the plate of 37 slabs (Beneath/Lay), what floats round
 	it in the dark (ruins, stairs, chains, frames), what the blows do to it, lightning, the pillars of light.
 		Void.new(X, { slam, flick, pillars, from }) -> v     v.at(t)
+		o.tile(tile, t) -> up, turn?, gone?     where a slab is (nil: it isn't there any more)
+		o.bare(place, t) -> boolean             there is no floor there any more, so no crack in it
+		o.melt(place, size, t, id) -> 0..1      how much of a floating thing has gone to dust
 		v.hit(t0, place, size, o?)      once, while it is built: a blow on the floor at t0 (ring, crack, chips, dust)
 ]]
 local F = require(script.Parent.Parent:WaitForChild("FilmMath"))
@@ -28,7 +31,7 @@ function Void.new(X: any, o: any): any
 	end
 	local function plate(t: number)
 		for _, q in Lay.TILES do
-			local y, tip = 0, CF()
+			local y, tip, gone = 0, CF(), nil
 			for _, b in Q.hits do
 				local u = t - b.t
 				if u > 0 and u < 1.6 and b.size > 5 then
@@ -40,16 +43,16 @@ function Void.new(X: any, o: any): any
 				end
 			end
 			if o.tile then
-				local dy, turn = o.tile(q, t)
+				local dy, turn, away = o.tile(q, t)
 				if dy == nil then
 					continue
 				end
 				y += dy
-				tip = turn or tip
+				tip, gone = turn or tip, away
 			end
 			local cf = CF(q.x, y, q.z) * tip
-			hex[q.i % 6 + 1].add(cf, 1, F.mix(rgb(160, 156, 186), rgb(124, 120, 146), h(q.i, 3)))
-			vein[q.i % 6 + 1].add(cf, 1, F.mix(rgb(20, 24, 32), rgb(150, 196, 230), 0.3 + 0.12 * sin(t * 1.4 + q.i)))
+			hex[q.i % 6 + 1].add(cf, 1, F.mix(rgb(160, 156, 186), rgb(124, 120, 146), h(q.i, 3)), gone)
+			vein[q.i % 6 + 1].add(cf, 1, F.mix(rgb(20, 24, 32), rgb(150, 196, 230), 0.3 + 0.12 * sin(t * 1.4 + q.i)), gone)
 		end
 	end
 
@@ -130,7 +133,9 @@ function Void.new(X: any, o: any): any
 		local q = V(sin(a + 1.1) * (r + 90), -130 + 60 * hs(i, 2), cos(a + 1.1) * (r + 90))
 		CHAINS[i] = { p, q, 60 + 40 * h(i, 3), 15 + 5 * h(i, 4) }
 	end
+	local melt = o.melt
 	local function floats(t: number)
+		local now = t
 		t = X.still(t)
 		-- weight comes back at SLAM: everything drops, swings, hangs lower
 		local u = t - X.still(SLAM)
@@ -158,17 +163,23 @@ function Void.new(X: any, o: any): any
 				cf = CF(p) * A(0.5 * hs(i, 5) + spin * 0.6, q.a0 + spin, 0.5 * hs(i, 6))
 			end
 			local tone = F.mix(rgb(176, 172, 200), rgb(98, 84, 146), F.span(200, 620, q.p.Magnitude))
+			local gone = if melt then melt(cf.Position, q.s, now, i) else nil
+			if gone and gone >= 1 then
+				continue
+			end
 			if q.k == "stair" then
-				stair.add(cf, q.s * 1.5, tone)
+				stair.add(cf, q.s * 1.5, tone, gone)
 			else
-				ruin[q.k].add(cf, q.s, tone)
+				ruin[q.k].add(cf, q.s, tone, gone)
 			end
 		end
 		for _, c in PAIRS do
 			burst(c.m, c.at, min(c.a.s, c.b.s), c.a.id, t, V(0, 10, 0), if low then 8 else 15)
 		end
 		for _, q in WRECK do
-			if t < X.still(q.at) then
+			if melt and melt(q.p, q.s, now, q.id) > 0.5 then
+				continue
+			elseif t < X.still(q.at) then
 				ruin[q.k].add(CF(q.p + V(0, 2 * sin(t * 0.4 + q.id), 0)) * A(0.2 * hs(q.id, 1), q.a0, 0.2 * hs(q.id, 2)), q.s)
 			else
 				burst(q.p, X.still(q.at), q.s * 0.9, q.id, t, V(0, 12, 130), if low then 12 else 26)
@@ -181,9 +192,10 @@ function Void.new(X: any, o: any): any
 				local x = k / n
 				local sag = V(0, -c[3] * 4 * x * (1 - x), 0) + V(6 * sin(t * 0.5 + i + x * 3), 0, 6 * sin(t * 0.4 + i * 2 + x * 2)) * sin(x * pi) * (1 + (if u > 0 then 3 * exp(-u * 1.5) else 0))
 				local p = c[1]:Lerp(c[2], x) + sag - V(0, fall * 0.5, 0)
-				if last then
+				local gone = if melt then melt(p, 0, now, k) else nil
+				if last and (gone or 0) < 1 then
 					local d = p - last
-					link.add(F.along((p + last) / 2, d, if k % 2 == 0 then V(1, 0.1, 0.2) else V(0.2, 0.1, 1)), V(c[4] * 1.5, d.Magnitude * 1.5, c[4] * 1.5))
+					link.add(F.along((p + last) / 2, d, if k % 2 == 0 then V(1, 0.1, 0.2) else V(0.2, 0.1, 1)), V(c[4] * 1.5, d.Magnitude * 1.5, c[4] * 1.5), nil, gone)
 				end
 				last = p
 			end
@@ -191,8 +203,12 @@ function Void.new(X: any, o: any): any
 		for i = 1, 5 do
 			local a = i * 1.257 + 0.7
 			local r = 560 + 130 * (i % 2)
-			eight.add(CF(sin(a) * r, 60 + 120 * hs(i, 4) - fall * 0.3, cos(a) * r) * A(t * 0.05 + i, t * 0.07, 0), 120 + 40 * h(i, 6))
-			cube.add(CF(sin(a + 0.6) * (r + 60), 20 + 190 * hs(i, 5) - fall * 0.3, cos(a + 0.6) * (r + 60)) * A(i, t * 0.06 + i, t * 0.04), 130 + 60 * h(i, 7))
+			local gone = if melt then melt(V(0, 0, -560), 0, now, i) else nil
+			if gone and gone >= 1 then
+				continue
+			end
+			eight.add(CF(sin(a) * r, 60 + 120 * hs(i, 4) - fall * 0.3, cos(a) * r) * A(t * 0.05 + i, t * 0.07, 0), 120 + 40 * h(i, 6), nil, gone)
+			cube.add(CF(sin(a + 0.6) * (r + 60), 20 + 190 * hs(i, 5) - fall * 0.3, cos(a + 0.6) * (r + 60)) * A(i, t * 0.06 + i, t * 0.04), 130 + 60 * h(i, 7), nil, gone)
 		end
 	end
 
@@ -221,8 +237,8 @@ function Void.new(X: any, o: any): any
 				-- the ring that runs over the floor: a low edge of air, then a second, slower one
 				if u < 0.7 and not b.o.quiet then
 					local R = b.size * (1 + 7 * E.out3(u / 0.9))
-					X.ring(CF(b.p + V(0, 0.6, 0)), R, 0.8 + b.size * 0.12, rgb(206, 216, 240), (u / 0.7) ^ 0.6, 0.5)
-					X.ring(CF(b.p + V(0, 1.2 + b.size * 0.1 * u, 0)), R * 0.62, 1.2 + b.size * 0.18, rgb(180, 188, 214), (u / 0.7) ^ 0.5, 0.35)
+					X.ring(CF(b.p + V(0, 0.6, 0)), R, 0.8 + b.size * 0.12, rgb(206, 216, 240), (u / 0.7) ^ 0.6, 0.5 * (b.o.ring or 1))
+					X.ring(CF(b.p + V(0, 1.2 + b.size * 0.1 * u, 0)), R * 0.62, 1.2 + b.size * 0.18, rgb(180, 188, 214), (u / 0.7) ^ 0.5, 0.35 * (b.o.ring or 1))
 				end
 				-- the floor splits outwards from it and stays split
 				local arms = b.o.arms or min(9, 4 + floor(b.size / 4))
@@ -236,7 +252,7 @@ function Void.new(X: any, o: any): any
 							dir += 0.5 * hs(k0, s + 6)
 							local q = p + V(sin(dir), 0, cos(dir)) * len
 							local k = E.out(F.span(0.03 * s, 0.03 * s + 0.07, u))
-							if k > 0 and X.onPlate(q) then
+							if k > 0 and X.onPlate(q) and not (o.bare and o.bare(q, t)) then
 								local cf = CFrame.lookAt((p + q) / 2, q) + V(0, 0.07, 0)
 								local w = b.size * 0.085 * (1.2 - 0.3 * s)
 								line.add(cf, V(w * k, 0.12, len * 1.15))

@@ -476,6 +476,37 @@ function Forms.shapes(Shapes: any)
 		end
 		return m
 	end)
+	-- THE SIGN OF AN HEIR: an upright line through a cut stone, in a ring that is open at both ends. 1 from end to end, flat
+	add("heirSign", function()
+		local m = new()
+		local function line(list: { Vector3 }, w: number)
+			for i = 1, #list - 1 do
+				tube(m, { { list[i], w }, { list[i + 1], w } }, 4, 1)
+			end
+		end
+		for s = -1, 1, 2 do
+			local bow, thin = {}, {}
+			for i = 0, 14 do
+				local a = s * (pi / 2) + (i / 14 - 0.5) * 2.1
+				table.insert(bow, V(sin(a), cos(a), 0) * 0.34)
+			end
+			for i = 0, 10 do
+				local a = s * (pi / 2) + (i / 10 - 0.5) * 1.1
+				table.insert(thin, V(sin(a), cos(a), 0) * 0.42)
+			end
+			line(bow, 0.024)
+			line(thin, 0.01)
+			-- (the ends of the ring turn in, toward the line)
+			line({ bow[1], bow[1] * 0.72 }, 0.02)
+			line({ bow[15], bow[15] * 0.72 }, 0.02)
+			line({ V(0, s * 0.2, 0), V(0, s * 0.5, 0) }, 0.022)
+			line({ V(s * 0.06, s * 0.4, 0), V(0, s * 0.46, 0) }, 0.012)
+			line({ V(-s * 0.06, s * 0.4, 0), V(0, s * 0.46, 0) }, 0.012)
+		end
+		line({ V(0, 0.2, 0), V(0.13, 0, 0), V(0, -0.2, 0), V(-0.13, 0, 0), V(0, 0.2, 0) }, 0.02)
+		slab(m, CF(), { { 0, 0.11 }, { 0.07, 0 }, { 0, -0.11 }, { -0.07, 0 } }, 0.02, 0.012, 1)
+		return m
+	end)
 	-- great frames far off: an eight-sided stone outline, a cube in a cube
 	local function beamTo(m: any, a: Vector3, b: Vector3, w: number, shade: number)
 		local d = b - a
@@ -654,6 +685,33 @@ function Forms.shapes(Shapes: any)
 		end
 		return m
 	end)
+	-- A SWARM: what is left of a stone when it lets go: splinters, all of them one mesh, so that thousands hang in the air
+	-- for the price of a few dozen pieces. swarm1: over a six-sided slab (1 across, 1 high), swarm2: a loose ball
+	for n = 1, 2 do
+		add("swarm" .. n, function()
+			local m = new()
+			for i = 1, if n == 1 then 240 else 160 do
+				local p
+				if n == 1 then
+					local x, z = hs(i, 1) * 0.5, hs(i, 2) * 0.57
+					if abs(z) > 0.577 - abs(x) / sqrt(3) then
+						z *= 0.5
+					end
+					p = V(x, hs(i, 3) * 0.5, z)
+				else
+					p = F.hv(i) * 0.5 * F.h(i, 4) ^ 0.6
+				end
+				local s = 0.0026 + 0.0085 * F.h(i, 5) ^ 3
+				local cf = CF(p) * CFrame.fromAxisAngle(F.hv(i + 300), i)
+				local a, b, c, d = cf * V(0, s * 1.5, 0), cf * V(s, -s * 0.5, 0), cf * V(-s * 0.6, -s * 0.5, s * 0.7), cf * V(-s * 0.5, -s * 0.4, -s)
+				flat(m, { a, c, b }, 1)
+				flat(m, { a, b, d }, 0.75)
+				flat(m, { a, d, c }, 0.6)
+				flat(m, { b, c, d }, 0.45)
+			end
+			return m
+		end)
+	end
 	-- an eye: a slit cut with two strokes, 1 wide, its outer end higher
 	add("eye", function()
 		local m = new()

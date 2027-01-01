@@ -4,8 +4,9 @@
 	THE DUNGEON BENEATH, the opening film (client/Films; the owner's text: docs/films/DUNGEON_BENEATH.txt). 30 seconds: a
 	gate, a cathedral of black stone, watchers that turn their heads, THE SYSTEM, the floor that breaks, the plate beneath,
 	the first blows, two fingers on a blade; and then the fight, from where the camera stands.
-	This file: the clock of it all, the Hunter, the camera, the light. Beside it: Hall (the cathedral), Void (the plate and
-	what floats round it), Cast (who is in it), Signs (thin lines, rings, the wave, the armor), Forms (the shapes).
+	This file: the clock of it all, the Hunter, the camera, the light. Beside it: Stage (what all three films down here
+	share), Hall (the cathedral), Void (the plate and what floats round it), Cast (who is in it), Signs (thin lines, rings,
+	the wave, the armor), Forms (the shapes).
 
 		Film.new(kit, o) -> film     film.at(t), film.length, film.beats
 		Film.END = { cam, fov, root }     the last picture: the camera as seen from the Hunter's root, its lens, and where
@@ -14,10 +15,8 @@
 ]]
 local Films = script.Parent
 local F = require(Films:WaitForChild("FilmMath"))
-local Piles = require(Films:WaitForChild("Piles"))
 local Hunter = require(Films:WaitForChild("Hunter"))
-local Bodies = require(Films:WaitForChild("Bodies"))
-local Forms = require(script:WaitForChild("Forms"))
+local Stage = require(script:WaitForChild("Stage"))
 local Hall = require(script:WaitForChild("Hall"))
 local Void = require(script:WaitForChild("Void"))
 local Cast = require(script:WaitForChild("Cast"))
@@ -164,9 +163,7 @@ local SHOTS: { any } = {
 		to = { { 28.06, V(0, 7.5, 70) }, { 28.7, V(0, 6.5, 74) }, { 29.55, LAST_TO + LAST }, { 30, LAST_TO + LAST } },
 		fov = { { 28.06, 60 }, { 28.7, 62 }, { 29.5, 69.4 }, { 29.7, 70 }, { 30, 70 } } },
 }
-for _, s: any in SHOTS do
-	s.at, s.to, s.fov, s.lean = F.at(s.at), F.at(s.to), F.at(s.fov), if s.lean then F.at(s.lean) else nil
-end
+local _, CUTS = Stage.shots(SHOTS)
 Film.SHOTS = SHOTS
 local SHAKES = { { 0.12, 0.1, 0.5 }, { 2.5, 0.5, 0.25 }, { 3.0, 0.16, 1.2 }, { 6.88, 0.7, 0.2 }, { 7.1, 1.1, 0.28 }, { 7.3, 0.5, 0.2 }, { 8.85, 0.12, 0.5 }, { 13.5, 0.4, 0.2 }, { 13.6, 1.3, 0.35 }, { 14.1, 0.5, 0.5 }, { 15.1, 0.5, 0.5 }, { 16.0, 2.0, 0.24 }, { 17.5, 1.3, 0.25 }, { 17.85, 0.9, 0.25 }, { 18.15, 0.9, 0.22 }, { 18.4, 0.9, 0.22 }, { 19.4, 0.25, 0.3 }, { 19.93, 0.9, 0.16 }, { 20.56, 1.5, 0.14 }, { 21.24, 1.2, 0.16 }, { 22.0, 0.5, 0.1 }, { 23.66, 2.4, 0.3 }, { 24.39, 1.1, 0.14 }, { 24.76, 0.6, 0.14 }, { 25.9, 1.9, 0.4 }, { 26.3, 0.5, 0.5 } }
 
@@ -185,38 +182,10 @@ local LOOK = {
 local WHEN: { any } = { { 0, "gate" }, { 2.6, "gate" }, { 4.6, "hall" }, { 7.95, "hall" }, { 8.0, "dark" }, { 9.4, "dark" }, { 10.7, "wake" }, { 13.55, "wake" }, { 14.0, "falls" }, { 15.3, "falls" }, { 16.0, "below" }, { 30, "below" } }
 
 function Film.new(kit: any, o: any): any
-	local low = kit.tier == "low"
-	local X: any = { kit = kit, low = low, n = if low then 0.42 elseif kit.tier == "high" then 1 else 0.7, t = 0, Forms = Forms, Bodies = Bodies, HALL = CF(0, HIGH, 0) }
+	local X = Stage.new(kit, o)
+	local low, pile, spark, dome = X.low, X.pile, X.spark, X.dome
+	X.HALL = CF(0, HIGH, 0)
 	X.BREAK, X.LAND, X.BACK, X.DRIVE, X.KNEEL, X.EYES, X.THERE, X.FLICK, X.SLAM, X.ARMOR, X.SCAN = 13.6, 16.0, 11.42, 7.1, 12.95, 8.85, 22.0, 23.65, 25.9, 27.6, 11.45
-	X.PALE, X.WHITE, X.BLUE = rgb(206, 220, 250), rgb(242, 247, 255), rgb(150, 196, 255)
-	X.Lay = o and o.Lay or require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Beneath"):WaitForChild("Lay")) :: any
-	X.Words = o and o.Words or require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Beneath"):WaitForChild("Words")) :: any
-	Forms.shapes(kit.Shapes)
-	local pile, flush = Piles.new(kit, X)
-	X.pile = pile
-
-	-- bows of rings with a thin light in them; rings of pressed air
-	X.BOWS = { Forms.BOW[1][1], Forms.BOW[2][1], Forms.BOW[3][1] }
-	local bow, glow = {}, {}
-	for i, n in { 26, 16, 22 } do
-		bow[i] = pile({ mesh = "bow" .. i, n = n, mat = "Basalt", color = rgb(150, 146, 176), cast = false, fixed = true })
-		glow[i] = pile({ mesh = "bow" .. i .. "Light", n = n, mat = "Neon", color = X.PALE, cast = false, fixed = true })
-	end
-	function X.bow(i: number, cf: CFrame, s: any, c: Color3?, lit: number?)
-		bow[i].add(cf, s, c)
-		if (lit or 0) > 0.04 then
-			glow[i].add(cf, s, F.mix(rgb(14, 15, 20), X.PALE, lit :: number))
-		end
-	end
-	local hoop = pile({ mesh = "hoop", n = if low then 36 else 64, mat = "Neon", cast = false, fixed = true })
-	function X.ring(cf: CFrame, w: number, thick: number, c: Color3, s: number, much: number?)
-		w = min(w, 990)
-		for i = 0, 2 do
-			hoop.add(cf, V(w * (1 - 0.04 * i), thick * (1 + 0.5 * i), w * (1 - 0.04 * i)), c, 1 - (1 - s) ^ 1.3 * (0.4 - 0.1 * i) * (much or 1))
-		end
-	end
-	local spark = pile({ shape = "ball", n = 8, mat = "Neon", cast = false, fixed = true })
-	local dome = pile({ mesh = "dome", n = 1, mat = "Neon", color = rgb(4, 4, 7), cast = false, fixed = true })
 
 	-- one beat of a heart, far down in the stone
 	function X.pulse(t: number): number
@@ -228,10 +197,6 @@ function Film.new(kit: any, o: any): any
 	-- the time of everything that only floats: at the catch it stands still with the rest of the world
 	function X.still(t: number): number
 		return if t < 22.8 then t elseif t < 23.66 then 22.8 + 0.02 * (t - 22.8) else t - 0.84
-	end
-	local REACH_ = X.Lay.REACH - 6
-	function X.onPlate(p: Vector3): boolean
-		return p.X * p.X + p.Z * p.Z < REACH_ * REACH_ and X.Lay.tileAt(p.X, p.Z) ~= nil
 	end
 
 	local hall = Hall.new(X)
@@ -377,104 +342,40 @@ function Film.new(kit: any, o: any): any
 	-- ── the camera ──
 	X.FACE = S + V(0, 0.93 * X.Lay.TALL.system, 0)
 	local function camera(t: number)
-		local shot: any = SHOTS[1]
-		for _, s: any in SHOTS do
-			if t >= s.from then
-				shot = s
-			end
-		end
-		local eye, look = shot.at(t), shot.to(t)
-		if shot.near then
-			-- (its weight: it follows a little late)
-			local late = place(max(0, t - 0.05))
-			local p = if t > 15.05 and t < 16.02 then X.P else X.P:Lerp(late, 0.6)
-			eye, look = eye + p, look + p
-		elseif shot.hall then
-			eye, look = eye + V(0, HIGH, 0), look + V(0, HIGH, 0)
-		elseif shot.there then
-			local p = if shot.face then X.FACE else S
-			eye, look = eye + p, look + p
-		end
-		local s = 0
-		for _, k in SHAKES do
-			if t >= k[1] then
-				s += k[2] * exp(-(t - k[1]) / k[3])
-			end
-		end
 		-- (the catch: not even the hand that holds the camera moves)
-		local still = 1 - F.bump(22.8, 22.86, 23.6, 23.65, t)
-		local calm = still * (1 - E.io(F.span(29.3, 29.7, t)))
-		s *= calm
-		local hold = 0.05 * calm
-		local n = V(math.noise(t * 14, 1), math.noise(t * 14, 2), math.noise(t * 14, 3)) * s * 1.1 + V(math.noise(t * 0.9, 4), math.noise(t * 0.9, 5), math.noise(t * 0.9, 6)) * hold * 6
-		local cf = CFrame.lookAt(eye + n, look + n * 0.4)
-		local lean = (if shot.lean then shot.lean(t) else 0) + 0.02 * s * math.noise(t * 12, 9)
-		cf *= A(0, 0, lean)
-		kit:cam(cf, shot.fov(t))
-		X.cam, X.eye = cf, cf.Position
+		local calm = (1 - F.bump(22.8, 22.86, 23.6, 23.65, t)) * (1 - E.io(F.span(29.3, 29.7, t)))
+		X.shoot(SHOTS, SHAKES, t, { calm = calm, from = function(shot: any): Vector3?
+			if shot.near then
+				-- (its weight: it follows a little late)
+				return if t > 15.05 and t < 16.02 then X.P else X.P:Lerp(place(max(0, t - 0.05)), 0.6)
+			end
+			return if shot.hall then V(0, HIGH, 0) elseif shot.there then (if shot.face then X.FACE else S) else nil
+		end })
 	end
 
 	-- ── air ── wide soft sheets of pale haze between what is near and what is far: dark shapes stand out before them
-	local sheets = {}
-	for i = 1, if low then 5 else 7 do
-		sheets[i] = kit:beam({ emission = 0.35, fade = 0.3 })
-	end
 	local function mists(t: number)
-		for i, b in sheets do
-			local k, p, wide, high, c
-			if t < 16 then
-				local z = ({ -88, -150, -222, -300, -380, -196, -60 })[i]
-				local wakes = t > 9.5
-				if wakes then
-					z = -262 - 34 * i
-				end
-				p, wide, high = V((if i % 2 == 0 then 30 else -30) + 8 * sin(t * 0.15 + i), HIGH + (if wakes then 128 else 34) + 7 * i, z), 620 + 40 * i, (if wakes then 250 else 130) + 24 * i
-				c = rgb(120, 140, 184)
-				k = 0.095 * (0.45 * F.bump(2.6, 3.6, 7.94, 8.0, t) + 0.55 * F.bump(2.6, 3.6, 7.94, 8.0, t) * (1 - 0.1 * i) + 2.6 * F.bump(9.7, 11.0, 14, 15.2, t) + 0.16 * F.bump(7.95, 8.02, 9.5, 11, t))
-			else
-				local a = -0.5 + i * 0.9
-				p = X.eye + V(sin(a) * 760, -60 + 50 * hs(i, 3), -cos(a) * 760)
-				p = V(p.X, 30 + 50 * hs(i, 3), p.Z)
-				wide, high, c, k = 900, 260 + 60 * (i % 3), if i % 3 == 0 then rgb(110, 92, 180) else rgb(96, 108, 168), 0.15 + 0.1 * (void.flash or 0)
-			end
-			if k > 0.01 then
-				local across = if t < 16 then V(1, 0, 0) else ((p - X.eye) * V(1, 0, 1)).Unit:Cross(V(0, 1, 0))
-				b:set(p - across * wide / 2, p + across * wide / 2, V(0, 0, 0), V(0, 0, 0), high, high, c, 1 - k)
-			else
-				b:off()
-			end
+		if t >= 16 then
+			X.haze(t, 0.15 + 0.1 * (void.flash or 0))
+			return
 		end
-	end
-
-	-- nothing between the lens and him: what floats there is pushed aside, as far as it is large
-	function X.aside(p: Vector3, size: number, k: number): Vector3
-		local a = X.eye
-		local d = X.P - a
-		local s = math.clamp((p - a):Dot(d) / max(1, d:Dot(d)), -0.15, 1)
-		local off = p - (a + d * s)
-		local r, need = off.Magnitude, 2.6 + 0.75 * size + 2 * (1 - s)
-		if r >= need or k <= 0 then
-			return p
+		for i = 1, X.SHEETS do
+			local z = ({ -88, -150, -222, -300, -380, -196, -60 })[i]
+			local wakes = t > 9.5
+			if wakes then
+				z = -262 - 34 * i
+			end
+			local p, wide = V((if i % 2 == 0 then 30 else -30) + 8 * sin(t * 0.15 + i), HIGH + (if wakes then 128 else 34) + 7 * i, z), 620 + 40 * i
+			local k = 0.095 * (0.45 * F.bump(2.6, 3.6, 7.94, 8.0, t) + 0.55 * F.bump(2.6, 3.6, 7.94, 8.0, t) * (1 - 0.1 * i) + 2.6 * F.bump(9.7, 11.0, 14, 15.2, t) + 0.16 * F.bump(7.95, 8.02, 9.5, 11, t))
+			X.sheet(i, p - V(wide / 2, 0, 0), p + V(wide / 2, 0, 0), (if wakes then 250 else 130) + 24 * i, rgb(120, 140, 184), k)
 		end
-		return p + (if r > 0.01 then off / r else V(1, 0, 0)) * (need - r) * k
 	end
 
 	-- ── the light ──
 	local key, rim, glare = kit:light(), kit:light(), kit:light()
 	local lamp = { kit:beam({ emission = 0.7, fade = 0.4 }), kit:beam({ emission = 0.7, fade = 0.4 }) }
-	local state: any = {}
 	local function light(t: number)
-		local i = 1
-		while WHEN[i + 1] and WHEN[i + 1][1] <= t do
-			i += 1
-		end
-		local a: any, b: any = LOOK[WHEN[i][2]], LOOK[(WHEN[i + 1] or WHEN[i])[2]]
-		local k = if WHEN[i + 1] then E.io(F.span(WHEN[i][1], WHEN[i + 1][1], t)) else 0
-		for name, x in a do
-			local y = b[name]
-			state[name] = if typeof(x) == "Color3" then F.mix(x, y, k) else x + (y - x) * k
-		end
-		state.sun = state.sun.Unit
+		local state = X.light(LOOK, WHEN, t)
 		local flashes = (void.flash or 0)
 		local white = 0.9 * F.hit(t - 20.56, 0.05) + 0.5 * F.hit(t - 21.24, 0.04) + 0.3 * F.hit(t - 22.0, 0.05) + 1.0 * F.hit(t - X.FLICK, 0.06) + 0.35 * F.hit(t - X.SLAM, 0.12) + 0.5 * F.hit(t - 16.0, 0.05)
 		-- (the stillness: the color goes out of the world)
@@ -485,13 +386,8 @@ function Film.new(kit: any, o: any): any
 		state.contrast = 0.03 + 0.05 * hush
 		state.bright = 0.1 * white
 		state.bloom = 0.5 + 0.7 * white + 0.25 * flashes
-		state.fog = { state.fogNear, state.fogFar }
-		state.top, state.horizon, state.below = state.haze, state.haze, state.haze
-		state.clouds, state.stars = 0, 0
 		state.focus = X.P
 		state.shadow = if t < 2.6 then 130 elseif t < 8 then 150 elseif t < 16 then 190 elseif t < 19 then 150 elseif t < 23.6 then 46 else 150
-		state.clock, state.latitude = 11.2, 18
-		state.air = { 0.28, 0, 0.9, 0 }
 		kit:env(state)
 		-- (far off: pale along the edge of the world, black over and under it)
 		local void_ = F.span(13.6, 14, t)
@@ -559,11 +455,7 @@ function Film.new(kit: any, o: any): any
 		kit:panel(list, if t > 28.3 then 0.7 else nil)
 	end
 
-	local cuts = {}
-	for i = 2, #SHOTS do
-		cuts[i - 1] = SHOTS[i].from
-	end
-	local film: any = { length = Film.LENGTH, beats = Film.beats, cuts = cuts, X = X, END = Film.END }
+	local film: any = { length = Film.LENGTH, beats = Film.beats, cuts = CUTS, X = X, END = Film.END }
 	function film.at(t: number)
 		X.t = t
 		body(t)
@@ -576,7 +468,7 @@ function Film.new(kit: any, o: any): any
 		light(t)
 		page(t)
 		X.was = t
-		flush()
+		X.flush()
 	end
 	function film.trial(): number
 		-- (its two heaviest moments: how long this computer needs for the sums)
