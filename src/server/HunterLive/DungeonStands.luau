@@ -85,6 +85,12 @@ end
 do
 	local WOOD, GREEN, ORANGE, CHALK = rgb(128, 82, 48), rgb(30, 72, 58), rgb(184, 98, 30), rgb(182, 186, 174)
 	local NAVY, BLUE, STEEL = rgb(32, 48, 78), rgb(44, 88, 146), rgb(96, 102, 112)
+	local GLOBE: { { any } } = {
+		{ -24, 40, 7.4 }, { 2, 24, 5 }, { 16, -8, 6.4 }, { 20, -34, 4.6 }, -- (two joined by a narrow neck)
+		{ 118, 44, 8 }, { 158, 46, 7.6 }, { 192, 34, 6.4 }, { 104, 8, 7, false, true }, { 114, -18, 5.4 }, { 164, 16, 4.8 }, -- (the great one, its south dry)
+		{ 214, -26, 6, false, true }, { 230, 2, 4 },
+		{ 0, 90, 6.4, true }, { 0, -90, 7, true }, -- (the ice)
+	}
 	KIND.nightschool = {
 		-- desks in two rows, as they were left, one chair pushed back. (never bigger than a pupil's: as tall as the hall
 		-- made them, the backs of their chairs hid you and all you fought)
@@ -115,13 +121,15 @@ do
 				c.deco(V3(2.6, 0.3, 1.9), cf * F(-8 + k * 3.2, 0.1, -6 - (k % 3) * 0.7) * A(0, k * 1.3, 0), BOOKS[k % 4 + 1], M.Fabric, "Book")
 			end
 		end },
-		-- the globe from the geography room, as tall as a door
-		{ 6, 6, 9, 16, function(c, cf)
+		-- the globe from the geography room, as tall as a door. Its lands are smaller balls that come a hand's breadth out
+		-- of the big one, a few to each, so they have coasts; way round and way up in degrees, then how big the ball is
+		{ 6, 6, 18, 16, function(c, cf)
 			c.solid(V3(2.4, 9, 9), cf * F(0, 1.2, 0) * UP, WOOD, M.Wood, "GlobeFoot", CYL)
 			c.solid(V3(10, 10, 10), cf * F(0, 8.6, 0), rgb(28, 86, 116), M.SmoothPlastic, "Globe", BALL)
 			c.deco(V3(0.8, 13, 13), cf * F(0, 8.6, 0) * A(0, 0, 0.4), ORANGE, M.Metal, "Meridian", CYL)
-			for k = 0, 3 do
-				c.deco(V3(5.6, 4 + k % 2, 0.8), cf * F(0, 8.6, 0) * A((k % 2 - 0.5) * 0.7, k * math.pi / 2, 0) * F(0, 0, -4.8), rgb(66, 116, 62), M.Grass, "Land")
+			for _, l in GLOBE do
+				local size, ice = l[3], l[4]
+				c.deco(V3(size, size, size), cf * F(0, 8.6, 0) * A(0, math.rad(l[1]), 0) * A(math.rad(l[2]), 0, 0) * F(0, 0, -5.3 + size / 2), if ice then rgb(206, 220, 226) elseif l[5] then rgb(150, 132, 78) else rgb(66, 116, 62), if ice then M.Snow else M.Grass, "Land", BALL)
 			end
 			c.deco(V3(1.2, 5, 1.2), cf * F(0, 3, 0), WOOD, M.Wood, "GlobeStem")
 		end },
