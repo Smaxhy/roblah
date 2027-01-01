@@ -204,6 +204,12 @@ function Climb.new(env: any, presets: any): any
 		local up = math.clamp(math.floor(tonumber(a.tier) or 3), 1, 3)
 		presets.build(who.data.life, who.data, { class = sub.class, rank = 6, kind = "best", up = up, sub = sub })
 		flags(who.data.life, up)
+		-- (and its form on Z is awake and full: until January 2027 a Monarch from here had that quest still before them)
+		pcall(function()
+			local F = S.HunterLive.power.reigns.forms
+			F.wake(who.session)
+			F.gauge(who.session, 100)
+		end)
 		return nil, sub.monarch.title .. ". It ends when you leave."
 	end
 

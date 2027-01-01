@@ -2,6 +2,7 @@
 --	SHOT="sen_cleave@1,sen_sweep@6"   what is done, and when: ids of shared/Beneath/Attacks, or: fell (the guardian in front
 --	                                  falls), cut (the corner stones / threads break), broken (the sphere is broken)
 --	PART=1|2|3   SECS=12   CLASS=fighter   ZOOM=24 PITCH=-12   AT="0,26" (where the Hunter stands)   MOVE=1 (keeps walking aside)
+--	FILM=1       the film plays first, whole (slow): what the fight looks like after it
 --	LIVE=1       nothing is staged: it fights by itself
 --	ARCH=1       the Hunter is a Monarch with the Arch Monarch's form (MONARCH=furnace is whose crown)
 --	KEYS=1       the Hunter fights it: every move as soon as it is ready, blows in between (how much that is, a second)
@@ -34,12 +35,14 @@ return {
 		arch = if env.ARCH then true else nil, met = true, admin = { { op = "beneath", to = "ready" } } },
 	place = { setup = function(K)
 		local h = K.h
-		h.require(h.clientRoot.Cinematics).film = function() end -- (the film itself: client/Films, another scene)
-		K.life.flags.bn_saw_system = true
-		h.admin({ op = "beneath", to = "boss" })
+		if not env.FILM then
+			h.require(h.clientRoot.Cinematics).film = function() end -- (the film itself: client/Films, another scene)
+			K.life.flags.bn_saw_system = true
+		end
+		h.admin({ op = "beneath", to = "boss", film = env.FILM ~= nil })
 		local D = K.HL.dungeons
 		local inst = D.of(K.me)
-		for _ = 1, 300 do
+		for _ = 1, if env.FILM then 900 else 300 do
 			h.wait(0.1)
 			if inst and inst.boss and inst.boss.system and inst.boss.system.seated then
 				break

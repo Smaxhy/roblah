@@ -712,7 +712,7 @@ function Latest.new(env: any): any
 			local said = ""
 			if tier >= 2 then
 				st.xp = math.max(st.xp or 0, P.totalFor(700))
-				(require(script.Parent:WaitForChild("Climb")) :: any).sky(st, key, crown, P)
+				;(require(script.Parent:WaitForChild("Climb")) :: any).sky(st, key, crown, P)
 				said = "Your own crown stays."
 			else
 				local err, words = env.tools.ops.monarch(who, { id = crown.monarch.id, tier = 2 })
