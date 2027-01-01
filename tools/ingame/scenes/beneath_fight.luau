@@ -5,6 +5,7 @@
 --	FILM=1       the film plays first, whole (slow): what the fight looks like after it
 --	LIVE=1       nothing is staged: it fights by itself
 --	ARCH=1       the Hunter is a Monarch with the Arch Monarch's form (MONARCH=furnace is whose crown)
+--	ARM=1        THE SYSTEM's own weapon of their class in the hand (with ARCH=1: one with the wings)
 --	GFX=low      Settings > Display > Graphics (what Auto falls to on a slow laptop)
 --	KEYS=1       the Hunter fights it: every move as soon as it is ready, blows in between (how much that is, a second)
 local process = require("@lune/process")
@@ -17,6 +18,7 @@ for id, at in string.gmatch(env.SHOT or "sen_cleave@1", "([%w_]+)@([%d%.]+)") do
 end
 local part = tonumber(env.PART) or 1
 local px, pz = string.match(env.AT or "0,26", "([%-%d%.]+),([%-%d%.]+)")
+local ARMS = { fighter = "bn_last_rule", tanker = "bn_shut_door", assassin = "bn_no_face", ranger = "bn_broken_orbit", mage = "bn_bare_core", healer = "bn_undo" }
 local WHO = { sen = "sentinel", jud = "judicator", hol = "hollow", arc = "architect" }
 local S_: any = {}
 local hands: { any } = { { t = -2.5, look = { yaw = tonumber(env.YAW) or 0, pitch = tonumber(env.PITCH) or -12, pace = 9 } } }
@@ -39,6 +41,19 @@ return {
 		if not env.FILM then
 			h.require(h.clientRoot.Cinematics).film = function() end -- (the film itself: client/Films, another scene)
 			K.life.flags.bn_saw_system = true
+		end
+		if env.ARM then
+			-- (the testers' menu puts it in the bag: from there into the hand)
+			local base = ARMS[env.CLASS or "fighter"]
+			h.admin({ op = "weaponNamed", base = base, stars = 5 })
+			for i, x in K.life.stash or {} do
+				if string.find(x, base, 1, true) then
+					table.remove(K.life.stash, i)
+					K.life.gear.weapon = x
+					break
+				end
+			end
+			h.wait(1)
 		end
 		h.admin({ op = "beneath", to = "boss", film = env.FILM ~= nil })
 		local D = K.HL.dungeons

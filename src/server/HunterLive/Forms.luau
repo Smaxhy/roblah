@@ -436,7 +436,7 @@ function Forms.install(PW: any, H: any, L: any, T: any, R: any): any
 		end
 	end
 	local step = P.step
-	local nextT = 0
+	local nextT, heldT = 0, 0
 	function P.step(now: number)
 		step(now)
 		-- (their class's own rule: a swing and a dash are answered at once)
@@ -453,6 +453,8 @@ function Forms.install(PW: any, H: any, L: any, T: any, R: any): any
 			return
 		end
 		nextT = now + 0.2
+		local held = math.clamp(now - heldT, 0, 1)
+		heldT = now
 		for player, w in H.walking do
 			local session = L.sessions[player]
 			if not session then
@@ -485,6 +487,13 @@ function Forms.install(PW: any, H: any, L: any, T: any, R: any): any
 				end
 				s.duel = duel
 				local on = s.on
+				if on and not on.duel and L.waits and L.waits(player) then
+					-- (a film over the whole room, or a boss that is changing: nobody can use it meanwhile, so none of it goes)
+					on.untilT += held
+					if ch then
+						ch:SetAttribute("FormUntil", workspace:GetServerTimeNow() + on.untilT - now)
+					end
+				end
 				if on then
 					local h = ch and ch:FindFirstChildOfClass("Humanoid")
 					if ch ~= on.ch or not h or h.Health <= 0 then
