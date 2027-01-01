@@ -31,7 +31,7 @@ Words.POWERS = {
 	command = { "ABSOLUTE COMMAND: HOLD", "Everything stops in the air. When it turns to you, it flies. Move!" },
 }
 -- it has seen a move too often
-Words.LEARNED = "PATTERN RECOGNISED: %s. COUNTERMEASURE ACTIVE."
+Words.LEARNED = "PATTERN RECOGNIZED: %s. COUNTERMEASURE ACTIVE."
 -- at a fifth of its Health
 Words.FAILURE = { "INTEGRITY: 20%", "SYSTEM FAILURE", "CANNOT... CORRECT..." }
 Words.SPHERE = { "FINAL DIRECTIVE: DELETE ALL", "It's making one last thing. Break the core before it lets go!" }
