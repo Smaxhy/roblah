@@ -951,6 +951,7 @@ function Kit:build(say: ((number) -> ())?): boolean
 		local first = if from then from:Clone() else standIn(d)
 		plainPart(first)
 		first.Name = d.mesh or d.shape or "piece"
+		first:SetAttribute("NeonToned", true) -- (a film says itself how bright it is: client/LightGuard would turn its light into plain plastic)
 		pcall(function()
 			first.Material = (Enum.Material :: any)[d.mat or "SmoothPlastic"]
 		end)

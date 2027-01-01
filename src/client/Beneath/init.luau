@@ -84,6 +84,7 @@ function Beneath.dark(): number
 end
 
 -- ── a film for everybody ──
+local stats: any = nil
 local function film(d: any)
 	local Cinematics = require(script.Parent:WaitForChild("Cinematics")) :: any
 	local most = tonumber(d.most) or 40
@@ -104,8 +105,9 @@ local function film(d: any)
 		end
 		local ok, err = pcall(function()
 			local Films = require(script.Parent:WaitForChild("Films")) :: any
+			stats = d.stats or stats -- (the heir's own film comes without them)
 			Films.facts = function()
-				return d.stats
+				return stats
 			end
 			Cinematics.film(d.name, {
 				from = if Cinematics.mode() == "short" then d.again else d.from,
