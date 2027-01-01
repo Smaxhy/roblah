@@ -1910,7 +1910,7 @@ function Dungeon.install(L: any)
 			secs = math.min(secs, 3) -- (a class trial's keeper, or a crown's: you came for the fight, and may come three times)
 		end
 		local film = inst.storyDef and inst.storyDef.film -- (THE SYSTEM's way in: server/HunterLive/Beneath, client/Films)
-		hold(inst, room, if film then film.most else secs)
+		hold(inst, room, if not film then secs elseif inst.noFilm then 1.5 else film.most) -- (noFilm: the mod menu, straight into the fight)
 		if inst.mood and D.turns then
 			pcall(D.turns.boss, inst, room, inst.boss, os.clock() + secs) -- (how it is found this time)
 		end
@@ -1936,7 +1936,9 @@ function Dungeon.install(L: any)
 		end)
 		local root = m.model.PrimaryPart
 		if film then
-			D.beneath.film(inst, room, film)
+			if not inst.noFilm then
+				D.beneath.film(inst, room, film)
+			end
 			return
 		end
 		cineTo(inst, { kind = "bossIntro", boss = room.bossId, theme = inst.theme, staging = way, seen = seen, asleep = asleep, at = v3t(if root then root.Position else at), look = lookAt(room), score=inst.boss.score, title = name, sub = title, rank = inst.rank, monster = kind, scale = scale, hold = secs, red = inst.kind == "red" or nil })

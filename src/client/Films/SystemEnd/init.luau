@@ -17,6 +17,7 @@ local Actor = require(Films:WaitForChild("Actor"))
 local Bodies = require(Films:WaitForChild("Bodies"))
 local Stage = require(System:WaitForChild("Stage"))
 local Void = require(System:WaitForChild("Void"))
+local White = require(script:WaitForChild("White"))
 local Remains = require(System:WaitForChild("Remains"))
 local V, CF, rgb = Vector3.new, CFrame.new, Color3.fromRGB
 local A = CFrame.Angles
@@ -81,12 +82,14 @@ Film.SHOTS = SHOTS
 local SHAKES = { { HIT, 1.1, 0.16 }, { 0.5, 0.35, 0.4 }, { FLOOR, 1.5, 0.28 }, { 3.2, 0.4, 0.4 }, { 3.6, 0.3, 0.3 }, { 4.1, 0.5, 0.3 }, { 7.1, 0.25, 0.8 } }
 
 local LOOK = {
+	-- (the white space the end of the fight is fought in: bright all round, and what stands in it is black)
+	open = { ambient = rgb(206, 204, 224), ambientLow = rgb(168, 162, 194), ambientPower = 1.9, sun = V(0.45, 0.66, 0.5), sunColor = rgb(244, 244, 255), sunPower = 4.6, haze = rgb(188, 184, 206), fogNear = 120, fogFar = 1700, exposure = 0.27 },
 	fight = { ambient = rgb(166, 170, 208), ambientLow = rgb(108, 100, 142), ambientPower = 1.7, sun = V(0.45, 0.66, 0.5), sunColor = rgb(226, 230, 252), sunPower = 4.4, haze = rgb(42, 42, 64), fogNear = 110, fogFar = 1500, exposure = 0.28 },
 	white = { ambient = rgb(196, 200, 226), ambientLow = rgb(120, 116, 150), ambientPower = 1.7, sun = V(0.3, 0.5, 0.6), sunColor = rgb(236, 240, 255), sunPower = 4.4, haze = rgb(58, 58, 86), fogNear = 90, fogFar = 1300, exposure = 0.27 },
 	after = { ambient = rgb(160, 164, 204), ambientLow = rgb(104, 96, 140), ambientPower = 1.6, sun = V(0.5, 0.6, 0.4), sunColor = rgb(220, 226, 252), sunPower = 4.2, haze = rgb(40, 40, 62), fogNear = 90, fogFar = 1400, exposure = 0.27 },
 	alone = { ambient = rgb(150, 152, 196), ambientLow = rgb(96, 84, 134), ambientPower = 1.25, sun = V(0.5, 0.5, 0.5), sunColor = rgb(206, 212, 250), sunPower = 2.6, haze = rgb(22, 21, 36), fogNear = 40, fogFar = 420, exposure = 0.24 },
 }
-local WHEN: { any } = { { 0, "fight" }, { 0.34, "fight" }, { 0.9, "white" }, { 2.0, "white" }, { 2.8, "after" }, { 7.1, "after" }, { 9.0, "alone" }, { 10, "alone" } }
+local WHEN: { any } = { { 0, "open" }, { 0.34, "open" }, { 1.5, "white" }, { 2.0, "white" }, { 2.8, "after" }, { 7.1, "after" }, { 9.0, "alone" }, { 10, "alone" } }
 
 function Film.new(kit: any, o: any): any
 	local X = Stage.new(kit, o)
@@ -136,12 +139,14 @@ function Film.new(kit: any, o: any): any
 		return 1.6 * u, A(0.1 * hs(q.i, 1) * u, 0, 0.1 * hs(q.i, 2) * u), E.io(u / 0.5)
 	end
 	local function melt(p: Vector3, size: number, t: number, id: number): number
-		local t0 = 6.9 + 0.7 * h(id, 32)
+		-- (a chain goes link after link, from its upper end)
+		local t0 = 6.9 + 0.7 * (if size > 0 then h(id, 32) else id)
 		if size > 0 and t > t0 then
 			dust(2, p, V(1, 1, 1) * size * 1.3, t0, t, id)
 		end
 		return E.io(F.span(t0, t0 + 0.5, t))
 	end
+	local sky = White.new(X)
 	local void = Void.new(X, { from = -1, tile = tile, melt = melt, bare = function(p: Vector3, t: number): boolean
 		return t > 6.9 and t > goes(p, 1) + 0.1
 	end, motes = function(t: number): number
@@ -479,27 +484,31 @@ function Film.new(kit: any, o: any): any
 
 	-- ── the light ──
 	local key, rim, lamp = kit:light(), kit:light(), kit:light()
+	local blaze, small = X.glow(17, rgb(226, 232, 255)), X.glow(5.4, rgb(206, 212, 255))
 	local function light(t: number)
 		local s = X.light(LOOK, WHEN, t)
+		local bright = sky(t)
 		local hit = F.hit(t - HIT, 0.1)
 		local hush = F.bump(STILL, STILL + 0.1, LOOSE - 0.05, LOOSE + 0.1, t)
 		local seen = F.hit(t - 5.62, 0.16)
-		s.exposure += 0.5 * hit + 0.1 * hush + 0.25 * seen
+		s.exposure += (0.5 - 0.42 * bright) * hit + 0.1 * hush + 0.25 * seen
 		s.saturation = 0.04 - 0.45 * hush
 		s.contrast = 0.03 + 0.05 * hush
-		s.bright = 0.12 * hit
-		s.bloom = 0.5 + 0.8 * hit + 0.1 * F.bump(HIT, 0.6, 1.9, 2.4, t) + 0.3 * seen
+		s.bright = (0.12 - 0.1 * bright) * hit
+		s.bloom = 0.5 - 0.34 * bright * (1 - F.span(HIT, 0.6, t)) + (0.8 - 0.6 * bright) * hit + 0.1 * F.bump(HIT, 0.6, 1.9, 2.4, t) + 0.3 * seen
 		s.focus = X.P
 		s.shadow = if t < 1 then 60 elseif t < 4.5 then 150 elseif t < 7 then 60 else 150
 		kit:env(s)
 		local black = E.io(F.span(7.6, 9.2, t))
 		X.dome.add(CF(X.eye), V(960, 960, 960), F.mix(rgb(38, 38, 60), rgb(20, 18, 32), black))
-		X.haze(t, 0.15 - 0.08 * black)
+		X.haze(t, (0.15 - 0.08 * black) * (1 - bright))
 		local P = X.P
 		local toCam = (X.eye - P) * V(1, 0, 1)
 		toCam = if toCam.Magnitude > 0.1 then toCam.Unit else V(0, 0, 1)
 		key:set(P + V(2, 9, 3), rgb(226, 234, 255), 0.9 + 0.5 * black, 28)
 		rim:set(P - toCam * 5.5 + V(toCam.Z, 0, -toCam.X) * 3 + V(0, 4, 0), rgb(176, 166, 255), 0.8 + 0.5 * black, 18)
+		blaze(heart, 1.15 * F.bump(HIT - 0.02, HIT + 0.05, 1.9, 2.5, t), 3)
+		small(X.core, F.bump(5.58, 5.7, 20, 21, t), 0.8)
 		if t < 2.6 then
 			lamp:set(heart + V(0, 0, 3), X.WHITE, 1.1 * F.bump(HIT - 0.02, HIT + 0.06, 1.9, 2.6, t) + 0.7 * hit, 60)
 		elseif X.core then

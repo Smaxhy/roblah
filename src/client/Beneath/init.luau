@@ -45,6 +45,7 @@ function Beneath.curtain(k: number, secs: number?, most: number?, say: string?)
 	if not black then
 		local gui = Instance.new("ScreenGui")
 		gui.Name, gui.IgnoreGuiInset, gui.ResetOnSpawn, gui.DisplayOrder = "BeneathCurtain", true, false, 900
+		gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 		local f = Instance.new("Frame")
 		f.Name, f.Size, f.BorderSizePixel = "Black", UDim2.fromScale(1, 1), 0
 		f.BackgroundColor3, f.BackgroundTransparency = Color3.new(0, 0, 0), 1
@@ -84,6 +85,7 @@ function Beneath.dark(): number
 end
 
 -- ── a film for everybody ──
+local stats: any = nil
 local function film(d: any)
 	local Cinematics = require(script.Parent:WaitForChild("Cinematics")) :: any
 	local most = tonumber(d.most) or 40
@@ -104,8 +106,9 @@ local function film(d: any)
 		end
 		local ok, err = pcall(function()
 			local Films = require(script.Parent:WaitForChild("Films")) :: any
+			stats = d.stats or stats -- (the heir's own film comes without them)
 			Films.facts = function()
-				return d.stats
+				return stats
 			end
 			Cinematics.film(d.name, {
 				from = if Cinematics.mode() == "short" then d.again else d.from,
@@ -140,6 +143,7 @@ function warm(on: boolean)
 	end
 	if not on then
 		Films.forget()
+		;(require(script.Parent:WaitForChild("Cinematics")) :: any).setBelow(false) -- (back in the city: a new rank is shown again)
 		return
 	end
 	task.spawn(Films.warm, "system")
@@ -176,7 +180,7 @@ function Beneath.on(d: any)
 		end
 		film(d)
 	elseif cue == "doors" then
-		Beneath.curtain(1, 0.5, 20, "The doors are opening")
+		Beneath.curtain(1, 0.5, if d.quick then 1.8 else 20, "The doors are opening") -- (quick: no film comes after it)
 	elseif cue == "down" then
 		Beneath.curtain(1, 0.6, 5)
 		;(require(script.Parent:WaitForChild("Cinematics")) :: any).setBelow(true)

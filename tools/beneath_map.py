@@ -16,7 +16,7 @@ SIDES = {"shared": "Shared", "server": "Server", "client": "Client"}
 # (what it is called in the list, the files, what each does). "*": every script under that folder
 GROUPS = [
     ("NUMBERS AND WORDS (change these first)", [
-        ("src/shared/Beneath/Config.luau", "Every number: how often it is found, the boss's Health, the 0.01% chance, how much debris and light each kind of computer gets."),
+        ("src/shared/Beneath/Config.luau", "How often it is found, the 0.01% chance, and how much debris and light each kind of computer gets."),
         ("src/shared/Beneath/Words.luau", "Every line THE SYSTEM says."),
         ("src/shared/Beneath/Lay.luau", "Where everything stands, and the floor of 37 slabs."),
         ("src/shared/Beneath/Ways.luau", "The three stretches on the way down: every step, stair and gap."),
@@ -31,7 +31,7 @@ GROUPS = [
         ("src/server/HunterLive/Beneath/Place.luau", "Builds the dungeon below, the cathedral's doors and the arena."),
         ("src/server/HunterLive/Beneath/Plain.luau", "A plain version of the place, used if the real one can't be built."),
         ("src/server/HunterLive/Beneath/Tiles.luau", "The slabs of the floor: crack, fall, hang, come back."),
-        ("src/server/HunterLive/Beneath/Fight.luau", "The fight from its first second to its last."),
+        ("src/server/HunterLive/Beneath/Fight.luau", "The fight from its first second to its last. Its Health is at the top (TUNE.hp)."),
         ("src/server/HunterLive/Beneath/FightKit.luau", "What every attack is made of: marks on the floor, blows, pushes, things of stone."),
         ("src/server/HunterLive/Beneath/Guardians.luau", "Phase one: Sentinel, Judicator, Hollow, Architect."),
         ("src/server/HunterLive/Beneath/Powers.luau", "Phase two: the seven powers of the Administrator."),
@@ -85,6 +85,11 @@ HOW TO START IT
         Go down          straight to the first stretch of the dungeon below.
         The doors        in front of the great doors: the whole opening film, then the fight.
         The fight        the fight at once, without the film.
+        Its powers       the second part: THE SYSTEM itself fights.
+        It breaks        the third part, from 20% Health.
+        The last sphere  nearly beaten: break the core, win, and see how it ends.
+        Watch the ending only the ending film.
+     The row below it, "THE SYSTEM's heir", has "Watch the film": what only 1 in 10,000 winners see.
      Nobody else in the game can press these, only whoever is in the admin list.
 
 HOW PLAYERS FIND IT
@@ -102,8 +107,12 @@ WHAT TO TEST, IN THIS ORDER
   7. With a friend: both go down together, both see the film, the fight waits for both.
 
 NUMBERS YOU MAY WANT TO CHANGE
-  All in Shared > Beneath > Config. INHERIT.chance = 0.0001 is the 0.01%. For a test set it to 1,
-  win once, and put it back.
+  How often it is found:  Shared > Beneath > Config, FIND.
+  The 0.01% chance:       Shared > Beneath > Config, INHERIT.chance = 0.0001. For a test set it to 1, win
+                          once, and put it back.
+  Debris and light:       Shared > Beneath > Config, DRAW (low, medium and high computers).
+  The boss's Health:      Server > HunterLive > Beneath > Fight, TUNE.hp = 1.8. Bigger is a longer fight.
+  Damage and warnings:    Shared > Beneath > Attacks.
 
 WHERE EVERY SCRIPT SITS
   They are all in the file already: you don't have to paste anything. In Studio's Explorer they start at

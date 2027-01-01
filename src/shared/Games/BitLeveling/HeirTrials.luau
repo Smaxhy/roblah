@@ -126,7 +126,9 @@ local gates: { [string]: any } = {
 	},
 }
 for i = 1, 5 do
-	gates["heir_" .. i].heir = i
+	gates["heir_" .. i].heir, gates["heir_" .. i].safe = i, true -- (who falls in one is carried out alive)
+	-- (its rooms are its stages, as in a class's trial: every written Gate has them)
+	gates["heir_" .. i].rooms = gates["heir_" .. i].stages
 end
 
 return { gates = gates }

@@ -729,6 +729,13 @@ function Latest.new(env: any): any
 		if life.run then
 			return "They're on an expedition."
 		end
+		if to == "ending" then
+			if D.of(who.target) then
+				return "Not while they're in a Gate."
+			end
+			B.show(who.target, "systemend", 10)
+			return nil, "How it ends."
+		end
 		local old = D.of(who.target)
 		if old then
 			pcall(D.abandon, old)
@@ -741,22 +748,30 @@ function Latest.new(env: any): any
 		if err then
 			return err
 		end
+		-- (into the fight, and on to its powers, its failure or its last sphere)
+		local later = if to == "powers" or to == "breaks" or to == "last" then to else nil
+		to = if later then "boss" else to
 		if to == "boss" or to == "doors" then
+			if a.film or later == "last" then
+				life.flags.bn_saw_systemend = nil
+			end
 			if a.film then
-				life.flags.bn_saw_system, life.flags.bn_saw_systemend = nil, nil
+				life.flags.bn_saw_system = nil
 			end
 			local inst = D.of(who.target)
+			inst.noFilm = to == "boss"
 			local bad = env.tools.gates.toRoom(who.target, if to == "boss" then "boss" else 3)
 			if bad then
 				return bad
 			end
+			inst.systemSkip = later
 			local at = inst.layout.doorsAt
 			if to == "doors" and at then
 				pcall(function()
 					who.target.Character:PivotTo(CFrame.new(at.Position + Vector3.new(0, 4, 48)))
 				end)
 			end
-			return nil, if to == "boss" then "THE SYSTEM." else "Walk up to the doors."
+			return nil, if later then ({ powers = "THE SYSTEM stands up.", breaks = "THE SYSTEM breaks apart.", last = "The last sphere. Break its core." })[later] elseif to == "boss" then "THE SYSTEM." else "Walk up to the doors."
 		end
 		return nil, "No Record: the first stretch."
 	end
@@ -833,6 +848,14 @@ function Latest.new(env: any): any
 			return shown(if A.has(session) then "Back to what was there before: an heir all the same." else "Taken away. The account is as it was.")
 		elseif not env.classOf(life) then
 			return "Give them a class first."
+		end
+		if to == "film" then
+			local D = S.HunterLive.dungeons
+			if D and D.of(player) or not (D and D.beneath and live(who)) then
+				return "In the city, and not in a Gate."
+			end
+			D.beneath.show(player, "inherit", 14)
+			return nil, "What only an heir sees. Nothing was given."
 		end
 		if to == "roll" then
 			if A.has(session) then

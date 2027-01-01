@@ -643,6 +643,9 @@ function Intro.play(ctx, gui: ScreenGui, intro, onDone, opts)
 		if ctx.sfx then
 			ctx.sfx("intro")
 		end
+		pcall(function()
+			(require((script.Parent.Parent :: any):WaitForChild("MovieSfx")) :: any).play("film.big", { volume = 0.9 })
+		end)
 		if ctx.music then
 			ctx.music("intro")
 		end

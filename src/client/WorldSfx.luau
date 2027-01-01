@@ -48,6 +48,8 @@
 	                UI sets (2022-2024)
 	  PSE           ProSoundEffects (user 7462895450): Roblox's licensed sound-effects partner
 	                from the March 2022 audio update, free for every experience
+	  APM           APM Music (user 7462718749, "APMOfficial"), Roblox's licensed music partner: the
+	                trailer tools and choirs of client/FilmBank (cutscenes only)
 	  built in      files that ship inside the Roblox client today (content/sounds in
 	                rbxManifest.txt, client 0.748)
 	Each variant below is { id, "its name in the Creator Store" }; tools/sfx/verify_ids.py
@@ -66,6 +68,7 @@ WorldSfx.BUSES = {
 	foley = { name = "Foley", vol = 0.8, max = 10 },
 	amb = { name = "Ambience", vol = 0.55, max = 6 },
 	boss = { name = "Boss", vol = 1.1, max = 10 },
+	film = { name = "Film", vol = 1.7, max = 22 }, -- (client/FilmBank: cutscenes, in a big hall)
 }
 WorldSfx.MAX_BEDS = 9 -- ambience beds at once (client/AmbientSfx keeps to 4; a scene brings its own, client/SceneSfx)
 WorldSfx.REPEAT = 0.3 -- the same sound again within this many seconds plays a touch softer and off-pitch
@@ -1531,6 +1534,10 @@ WorldSfx.CUES = CUES
 local function C(name: string, layers: any)
 	CUES[name] = layers
 end
+-- (what cutscenes sound like: its own file)
+pcall(function()
+	require(script.Parent:WaitForChild("FilmBank"))(S, C)
+end)
 
 -- ·· weapons: a category per family (Hunter/Weapons.FAMILIES); unknown families fall back by
 -- their swing style (fx), then their class, then a word in their name ··
@@ -2023,6 +2030,11 @@ WorldSfx.KIND_FAMILY = {
 	kk_slagling = "elemental", kk_tumbler = "demon", kk_slaghulk = "golem", kk_cindereel = "aquatic", kk_rivermaw = "aquatic",
 	kk_paneknight = "golem", kk_lamplighter = "undead", kk_hookhand = "undead", kk_thumper = "giant", kk_thrum = "giant",
 	kk_glazier = "giant", kk_bellows = "golem",
+	-- (the dungeon beneath: all of it stone that was never alive)
+	the_system = "golem", sys_architect = "golem", sys_judicator = "golem", sys_sentinel = "golem", sys_vigil = "golem",
+	-- (the Shattered Sky's, and the ones that got away)
+	burrowbud = "plant", millseed = "plant", sicklestem = "plant", nightpome = "flier", loadbearer = "golem",
+	ga_threecount = "orc", ga_thankyou = "goblinoid", ga_shears = "undead", ga_raincoat = "undead", ga_nobody = "undead", ga_nib = "goblinoid",
 }
 -- the bestiary's families (Hunter/Monsters: a kind's `family`), each to the voice it uses here
 WorldSfx.BESTIARY_FAMILY = {
@@ -2389,6 +2401,19 @@ function WorldSfx.start()
 					comp.Attack = 0.01
 					comp.Release = 0.3
 					comp.Parent = child
+				elseif key == "film" then
+					-- (a cinema: a hall round it, brass and falling rock held together)
+					local hall = Instance.new("ReverbSoundEffect")
+					hall.DecayTime, hall.Density, hall.Diffusion = 3.4, 1, 0.9
+					hall.DryLevel, hall.WetLevel = 0, -13
+					hall.Priority = 2
+					hall.Parent = child
+					local comp = Instance.new("CompressorSoundEffect")
+					comp.Threshold, comp.Ratio = -14, 3
+					comp.Attack, comp.Release = 0.012, 0.25
+					comp.GainMakeup = 2
+					comp.Priority = 1
+					comp.Parent = child
 				end
 			end)
 			child.Parent = g
@@ -2407,6 +2432,10 @@ function WorldSfx.start()
 	if S and S.onVolume then
 		pcall(S.onVolume, applyLevel)
 	end
+	-- (and a little later what every cutscene is made of)
+	task.delay(20, function()
+		WorldSfx.preload({ "film.braam", "film.boom", "film.boom.deep", "film.hit", "film.slam", "film.stop", "film.rock.crash", "film.rock.hit", "film.rock.shower", "film.holy.burst" })
+	end)
 	-- load the sounds of a fight in the background, so the first swing isn't silent
 	WorldSfx.preload({ "blade.swish", "blade.hit", "heavy.whoosh", "heavy.hit", "fist.hit", "fist.whoosh", "spell.whoosh", "gate.open", "gate.hum", "city.siren", "fire.burst", "monster.growl" })
 end
@@ -2617,8 +2646,8 @@ local function pick(name: string, def: any): any
 end
 
 -- the bus a sound plays on: its own `bus`, else by its name (step.* Foley, amb.* Ambience,
--- boss.* Boss), else Combat
-local BUS_PREFIX = { step = "foley", amb = "amb", boss = "boss" }
+-- boss.* Boss, film.* Film), else Combat
+local BUS_PREFIX = { step = "foley", amb = "amb", boss = "boss", film = "film" }
 local function busOf(name: string, def: any): string
 	if def and def.bus and WorldSfx.BUSES[def.bus] then
 		return def.bus
@@ -2701,6 +2730,16 @@ local function playSound(name: string, at: any, vol: number, pitch: number, loop
 			end)
 		end
 		s:Play()
+		if bus == "film" and not loop then
+			-- (not loaded yet: it comes in where it would be by then, never late)
+			pcall(function()
+				if s.IsLoaded == false then
+					s.Loaded:Once(function()
+						s.TimePosition = math.max(0, (now() - t) * s.PlaybackSpeed)
+					end)
+				end
+			end)
+		end
 	end)
 	if not ok then
 		WorldSfx.stats.failed += 1

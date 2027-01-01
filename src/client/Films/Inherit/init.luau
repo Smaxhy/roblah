@@ -320,6 +320,7 @@ function Film.new(kit: any, o: any): any
 	local glare = { kit:beam({ emission = 1, fade = 0.5 }), kit:beam({ emission = 1, fade = 0.5 }) }
 	local function eyes(t: number)
 		local k = E.out3(F.span(EYES, EYES + 0.16, t)) * (1 - 0.75 * E.io(F.span(8.2, 9.2, t))) + 0.2 * E.io(F.span(11.9, 12.4, t))
+		X.eyes, X.seeing = hunter_ and hunter_.head, F.bump(EYES, EYES + 0.08, 8.0, 8.6, t) + 0.12 * E.io(F.span(11.9, 12.4, t))
 		if k <= 0.02 or not hunter_ then
 			glare[1]:off()
 			glare[2]:off()
@@ -465,6 +466,9 @@ function Film.new(kit: any, o: any): any
 
 	-- ── the light ──
 	local key, rim, lamp = kit:light(), kit:light(), kit:light()
+	local small, chestGlow, far, flash = X.glow(5.4, rgb(206, 212, 255)), X.glow(5.5, rgb(214, 206, 255), 0.8), X.glow(13, rgb(96, 58, 190), 0.55), X.glow(13, rgb(214, 204, 255), 0.8)
+	local nearer = X.glow(2.3, rgb(206, 212, 255))
+	local sees = { X.glow(1.15, rgb(220, 212, 255)), X.glow(1.15, rgb(220, 212, 255)) }
 	local function light(t: number)
 		local s = X.light(LOOK, WHEN, t)
 		local hit = (F.hit(t - IN, 0.12) + 0.9 * F.hit(t - SIGN, 0.09))
@@ -486,6 +490,14 @@ function Film.new(kit: any, o: any): any
 		local across = V(toCam.Z, 0, -toCam.X)
 		key:set(P + toCam * 6 + across * 3 + V(0, 5, 0), rgb(226, 228, 255), 0.75 - 0.4 * F.span(6.9, 7.0, t), 24)
 		rim:set(P - toCam * 5 + across * 2.5 + V(0, 4, 0), rgb(160, 126, 255), 1.0 + 0.6 * full, 18)
+		small(X.core, F.bump(-1, 0, 0.9, 1.7, t), 0.8)
+		nearer(X.core, F.bump(1.0, 1.7, IN, IN + 0.1, t), 0.5)
+		chestGlow(X.heart, F.bump(IN - 0.05, IN + 0.1, SIGN, 7.0, t) * min(1, k + 0.3), 0.7)
+		far(P + V(0, 0.5, 0), 0.9 * F.bump(IN, IN + 0.3, PRESS + 0.3, 6.95, t), -1.5)
+		flash(P + V(0, 0.4, 0), F.bump(IN - 0.02, IN + 0.04, IN + 0.14, IN + 0.3, t) + 0.8 * F.bump(SIGN - 0.12, SIGN - 0.03, SIGN + 0.02, SIGN + 0.06, t), 2)
+		for i, s in { -1, 1 } do
+			sees[i](if X.eyes then (X.eyes * CF(s * 0.2, 0.07, -0.66)).Position else nil, 1.2 * (X.seeing or 0), 0.15)
+		end
 		if X.core then
 			lamp:set(X.core, rgb(214, 220, 255), 0.9, 22)
 		else

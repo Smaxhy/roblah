@@ -540,6 +540,18 @@ if part(6) then
 	check(c.step == 5 and c.form.read == 3 and c.done.read2 == 10, "a broken save is cut to size")
 end
 
+-- the last thing their screen was told of one kind, and how often since `from`
+local function told(ev: string, from: number?): (any, number)
+	local log, last, n = env.serverLog.one, nil, 0
+	for i = (from or 0) + 1, #log do
+		local d = log[i].player == player and type(log[i].data) == "table" and log[i].data.heir
+		if type(d) == "table" and d.ev == ev then
+			last, n = d, n + 1
+		end
+	end
+	return last, n
+end
+
 if part(7) then
 	print("7. the five trials")
 	for n = 1, 5 do
@@ -554,10 +566,13 @@ if part(7) then
 		local r = S.handlers.hwHeir(player, session, { op = "trial" })
 		check(not low.ok and r.ok and life.pending == "bl_" .. t.id, t.name .. ": its card, from level " .. t.level .. " on", r.error or low.error)
 		life.pending = nil
+		local from = #env.serverLog.one
 		local inst = G.into({ card = "bl_" .. t.id })
-		check(inst.storyDef and inst.storyDef.heir == n and #inst.rooms == 3, t.name .. ": two halls and its keeper", #inst.rooms)
+		check(inst.storyDef and inst.storyDef.heir == n and inst.storyDef.safe == true and #inst.rooms == 3, t.name .. ": two halls and its keeper, and nobody dies in there", #inst.rooms)
 		stand(inst.rooms[1].layout.center + V3.new(0, 3, 0))
-		G.tick(3)
+		local _, secs = G.filled(inst.rooms[1])
+		check(secs <= 4, "  its first hall is full after the three seconds every Gate waits", secs)
+		G.tick(0.4)
 		local list = {}
 		for _, m in inst.rooms[1].monsters do
 			if m.hum.Health > 0 then
@@ -609,7 +624,15 @@ if part(7) then
 			x.hum.Health = 1
 		end
 		player.Character:FindFirstChildOfClass("Humanoid").Health = 1e9
+		-- (the fourth: its cooldown was wiped by this check, and the screen is told again)
+		local lent, times = told("lent", from)
+		check(lent and lent.n == n and times == (if n == 4 then 2 else 1), "  their key is told once what it means in here", times)
 		G.play(inst)
+		G.tick(1)
+		local new, once = told("opened", from)
+		check(new and new.n == n and new.view.step == n and once == 1, "  and THE SYSTEM says it once", once)
+		lent = told("lent", from)
+		check(lent and lent.n == nil, "  nothing is lent any more")
 		check(inst.done and inst.outcome ~= "lost" and rec().step == n and rec().form[A.ABILITIES[n].id] == 1, "  won: " .. A.ABILITIES[n].name .. " is theirs", string.format("%s %s, hall %s %s, %s left", tostring(inst.outcome), tostring(rec().step), tostring(inst.at), tostring(inst.rooms[inst.at].state), tostring(#inst.rooms[inst.at].monsters)))
 		G.out()
 	end
@@ -620,7 +643,10 @@ if part(7) then
 	G.play(inst)
 	check(rec().step == 1, "the fourth door opens nothing for who has only the first", rec().step)
 	G.out()
+	local before = #env.serverLog.one
 	data().authority = nil
+	G.tick(1)
+	check(select(2, told("gone", before)) == 1, "who is an heir no more: the key is told so, once")
 	inst = G.into({ card = "bl_heir_1" })
 	G.play(inst)
 	check(data().authority == nil, "nor for somebody who was never chosen")

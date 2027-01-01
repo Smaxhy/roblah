@@ -12,6 +12,11 @@ HOW TO START IT
         Go down          straight to the first stretch of the dungeon below.
         The doors        in front of the great doors: the whole opening film, then the fight.
         The fight        the fight at once, without the film.
+        Its powers       the second part: THE SYSTEM itself fights.
+        It breaks        the third part, from 20% Health.
+        The last sphere  nearly beaten: break the core, win, and see how it ends.
+        Watch the ending only the ending film.
+     The row below it, "THE SYSTEM's heir", has "Watch the film": what only 1 in 10,000 winners see.
      Nobody else in the game can press these, only whoever is in the admin list.
 
 HOW PLAYERS FIND IT
@@ -29,8 +34,12 @@ WHAT TO TEST, IN THIS ORDER
   7. With a friend: both go down together, both see the film, the fight waits for both.
 
 NUMBERS YOU MAY WANT TO CHANGE
-  All in Shared > Beneath > Config. INHERIT.chance = 0.0001 is the 0.01%. For a test set it to 1,
-  win once, and put it back.
+  How often it is found:  Shared > Beneath > Config, FIND.
+  The 0.01% chance:       Shared > Beneath > Config, INHERIT.chance = 0.0001. For a test set it to 1, win
+                          once, and put it back.
+  Debris and light:       Shared > Beneath > Config, DRAW (low, medium and high computers).
+  The boss's Health:      Server > HunterLive > Beneath > Fight, TUNE.hp = 1.8. Bigger is a longer fight.
+  Damage and warnings:    Shared > Beneath > Attacks.
 
 WHERE EVERY SCRIPT SITS
   They are all in the file already: you don't have to paste anything. In Studio's Explorer they start at
@@ -39,7 +48,7 @@ WHERE EVERY SCRIPT SITS
 
   NUMBERS AND WORDS (change these first)
     Shared > Beneath > Config
-        Every number: how often it is found, the boss's Health, the 0.01% chance, how much debris and light each kind of computer gets.
+        How often it is found, the 0.01% chance, and how much debris and light each kind of computer gets.
     Shared > Beneath > Words
         Every line THE SYSTEM says.
     Shared > Beneath > Lay
@@ -67,7 +76,7 @@ WHERE EVERY SCRIPT SITS
     Server > HunterLive > Beneath > Tiles
         The slabs of the floor: crack, fall, hang, come back.
     Server > HunterLive > Beneath > Fight
-        The fight from its first second to its last.
+        The fight from its first second to its last. Its Health is at the top (TUNE.hp).
     Server > HunterLive > Beneath > FightKit
         What every attack is made of: marks on the floor, blows, pushes, things of stone.
     Server > HunterLive > Beneath > Guardians
@@ -110,10 +119,16 @@ WHERE EVERY SCRIPT SITS
         The ancient gate coming out of the wall.
     Client > Beneath > Panel
         THE SYSTEM's own words on the screen.
-    Client > Films > System  (and 5 more inside it)
+    Client > Films > System  (and 7 more inside it)
         The opening film, 30 seconds.
+    Client > Films > SystemEnd  (and 1 more inside it)
+        The ending film, 10 seconds.
+    Client > Films > Inherit
+        The film only an heir sees.
     Client > UI > LevelerPanel
         The Leveler's window.
+    Client > UI > AuthorityPage
+        The Authority's page in it.
 
   THE BODIES (shared by server and players)
     Shared > Hunter > SystemKin

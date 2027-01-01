@@ -15,7 +15,7 @@ session on it. It is kept up to date after every merge, so whatever is on the br
 
 ---
 
-## 0. State of the game (Dec 28)
+## 0. State of the game (Jan 1, 2027)
 
 A short map of what exists now. The sections below go deeper. What the owner asked for and where each thing stands:
 `docs/REQUESTS.md`, section 0. What is half done: section 29.
@@ -37,6 +37,8 @@ A short map of what exists now. The sections below go deeper. What the owner ask
 | Drawn without meshes | where a place may not build meshes, people, monsters, weapons and the city stand in Roblox's own shapes, fitted to the real ones | `Hunter/SolidKit.luau`, `GarbWedges.luau`, `MonsterKit.luau`, `client/FxShipped.luau` | `solid_kit_check`, `garb_wedges_check`, `monster_solids_check`, `plain_fx_check` |
 | Friends | a server of their own, one party, the next Gate by one press, three Gates in an evening (`docs/FRIENDS.md`) | `server/HunterLive/WithFriends.luau`, `NextGate.luau`, `Together.luau` | `two_friends_check`, `with_friends_check` |
 | Music | one style, never silent in a Gate, a mood for each kind of moment (`docs/MUSIC.md`) | `Hunter/Score.luau`, `client/Music.luau`, `MusicWatch.luau` | `music_check` |
+| THE SYSTEM, the dungeon beneath | a secret arc: an old gate behind the boss of an S Gate or harder, a dungeon on no map, a 30-second film, four guardians, THE SYSTEM in two more phases, an ending film, a prize, and one chance in 10,000 to inherit (`docs/DUNGEON_BENEATH.md`; every number to change: `shared/Beneath/Config.luau`; for the owner: `tools/package/THE_SYSTEM.txt`) | `server/HunterLive/Beneath/`, `client/Beneath/`, `client/Films/{System,SystemEnd,Inherit}`, `shared/Beneath/` | `beneath_*_check`, `films_check`, `heir_menu_check` |
+| The Leveler's own progression | its own tasks, experience and stats, for everybody who is the Leveler; and the Authority on top, only from THE SYSTEM: five trials, five abilities that grow, ten missions, kept for ever (`docs/LEVELER.md`) | `shared/Hunter/{Leveler,Authority}.luau`, `server/HunterLive/{Leveler,Authority}.luau`, `client/UI/LevelerPanel.luau` | `leveler_*_check`, `authority_check` |
 | Store | seven things for Crystals, no Robux needed | `Games/BitLeveling/Store.luau`, `server/Store.luau`, `client/UI/Social.luau` | `store_check` |
 
 **What was there before**

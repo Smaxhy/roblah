@@ -119,7 +119,7 @@ table.insert(cards, {
 	choices = {
 		{
 			label = "Keep it quiet",
-			hint = "Your license comes with it. Re-tested as you grow, all the way to S; no level ceiling.",
+			hint = "Your license comes with it. Re-tested as you grow, all the way to S. No level ceiling, but walls you break yourself.",
 			result = { form = "hunter_e", setFlags = { "awakened", "licensed", "leveler_quiet" }, clearFlags = { "hw_on_aw_leveler", "unregistered" }, willpower = 2, codex = { "lore_kha", "lore_rank_day", "lore_leveler", "lore_ranks", "lore_classes" }, log = "Your license says E. The note under it says UNBOUNDED. You fold the note very small and keep it in your shoe." },
 		},
 		{

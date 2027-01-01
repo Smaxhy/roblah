@@ -134,6 +134,9 @@ function Films.play(name: string, o: any?): boolean
 				end
 				beat += 1
 			end
+			if o.onTime then
+				o.onTime(t)
+			end
 		end)
 		step = true
 		while not done do

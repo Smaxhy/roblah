@@ -7,7 +7,7 @@
     python3 tools/sfx/verify_ids.py --music    # the music only, and its Markdown table (docs/MUSIC.md)
 
 What it reads:
-  src/client/WorldSfx.luau   every variant `{ <id>, "<Creator Store name>" }`
+  src/client/WorldSfx.luau, FilmBank.luau   every variant `{ <id>, "<Creator Store name>" }`
   src/client/UiSounds.luau   every id in it (if any)
   src/shared/Config.luau     every id in the `sfx = { ... }` table, and in music.moods
   src/shared/Hunter/Score.luau  every track: the id, name, artist and length written there must be
@@ -34,7 +34,7 @@ ROOT = __file__.rsplit("/tools/", 1)[0] if "/tools/" in __file__ else "."
 API = "https://apis.roblox.com/toolbox-service/v1/items/details?assetIds="
 ROBLOX, PSE = 1, 7462895450
 ALLOWED = {ROBLOX: "Roblox", PSE: "ProSoundEffects"}
-ALLOWED_EXTRA = {}  # creator id -> name, for any other creator the team decides to trust
+ALLOWED_EXTRA = {7462718749: "APMOfficial"}  # creator id -> name: the trailer tools of client/FilmBank
 # the music (Config.music.moods): Roblox's licensed libraries (APM, DistroKid) or Roblox
 MUSIC_ALLOWED = {1: "Roblox", 7462718749: "APMOfficial", 7135127272: "DistrokidOfficial"}
 BUILT_IN = {
@@ -137,7 +137,7 @@ def collect():
     named = {}  # id -> expected name (WorldSfx)
     where = {}  # id -> set of files
     paths = {}  # rbxasset path -> set of files
-    ws = read("src/client/WorldSfx.luau")
+    ws = read("src/client/WorldSfx.luau") + read("src/client/FilmBank.luau")
     for m in re.finditer(r"\{\s*(\d{6,}),\s*\"([^\"]+)\"\s*\}", ws):
         named[int(m.group(1))] = m.group(2)
         where.setdefault(int(m.group(1)), set()).add("WorldSfx")

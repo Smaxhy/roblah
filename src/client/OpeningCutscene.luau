@@ -250,6 +250,9 @@ function OpeningCutscene.prepare(pref: string?, who: any?): any
 			end
 		end
 	end)
+	pcall(function()
+		(require(script.Parent:WaitForChild("MovieSfx")) :: any).ready((require(script.Parent:WaitForChild("OpeningScore")) :: any).names())
+	end)
 	-- (its music: asked for now, and waited for a few seconds, never for good)
 	task.spawn(function()
 		task.delay(6, function()
@@ -403,6 +406,14 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 		end
 		return nil
 	end
+	-- (the cinema: client/OpeningScore. Gone with the film if it is skipped)
+	local function cinema(name: string, volume: number, pitch: number?, side: number?)
+		pcall(function()
+			(require(script.Parent:WaitForChild("MovieSfx")) :: any).play(name, { volume = volume, pitch = pitch, side = side ~= 0 and side or nil, alive = function()
+				return live
+			end })
+		end)
+	end
 	local function ui(name: string, volume: number?)
 		if UiSounds and live then
 			pcall(UiSounds.play, name, { volume = volume or 0.5 })
@@ -544,6 +555,7 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 			pref = if full then "full" else "short",
 			set = set, cast = prep.cast, folder = prep.folder, lite = prep.lite, calm = calm,
 			ui = ui, level = level, leap = leap, say = say,
+			film = cinema,
 			snd = function(fn: (any) -> any?): any
 				return snd(function()
 					return fn(WorldSfx)

@@ -3,12 +3,15 @@
 	films' own beats. client/Cinematics.film plays them. The films in a place of their own are silent.
 		Sound.open(film, length)    it begins: what lies under it, the music made ready
 		Sound.beat(film, beat)      one beat, where the camera is
+		Sound.time(film, t)         the film's clock, every frame: what has a second of its own (Score.AT)
 		Sound.close(film, skipped)
+		Sound.ready(film)           loads its cinema sounds (client/Films/Score), well before it plays
 	A beat: a list of { name, volume, pitch, later? }. UNDER: from that beat on these ambiences lie under the film.
 	RISE: a recording that ends exactly so many seconds after the beat. SONG: the music starts with that beat and
 	its biggest part begins so many seconds later.
 ]]
 local Workspace = game:GetService("Workspace")
+local Score = require(script.Parent:WaitForChild("Score")) :: any
 local Sound = {}
 Sound.OF = {
 	sixwings = {
@@ -106,8 +109,9 @@ Sound.OF = {
 		fight = { { "blade.draw", 0.5, 0.9 } },
 	},
 	systemend = {
-		start = { { "ab.hit.heavy", 1, 0.7 }, { "glassbreak.wav", 0.7, 0.45 } },
-		pierce = { { "ab.boom.big", 1, 0.5 }, { "holy.swell", 0.8, 0.7 } },
+		start = { { "heavy.whoosh", 1, 0.6 }, { "armor.rattle", 0.5, 0.9 } },
+		-- (the blade goes in, and the white sky cracks from end to end)
+		pierce = { { "ab.hit.heavy", 1, 0.7 }, { "ab.boom.big", 1, 0.5 }, { "glassbreak.wav", 0.9, 0.42, 0.06 }, { "golem.crack", 0.8, 0.5, 0.3 } },
 		still = { { "void.reverse", 0.5, 0.5 } },
 		knee = { { "step.giant", 1, 0.5 }, { "golem.grind", 0.9, 0.4 } },
 		impact = { { "golem.smash", 1, 0.5 }, { "earth.quake", 0.9, 0.55 } },
@@ -224,11 +228,43 @@ local function near(name: string): any
 	return if ok then m else nil
 end
 local begun = false
+local due = 1 -- (the next row of Score.AT)
+-- what lies under it from this beat on: the game's own air and the cinema's
+local function under(film: string, beat: string): any
+	local a, b = Sound.UNDER[film] and Sound.UNDER[film][beat], Score.UNDER[film] and Score.UNDER[film][beat]
+	if not a or not b then
+		return a or b
+	end
+	local list = table.clone(a)
+	for _, row in b do
+		table.insert(list, row)
+	end
+	return list
+end
+function Sound.ready(film: string)
+	local Movie = near("MovieSfx")
+	local names = {}
+	for _, list in Score.OF[film] or {} do
+		for _, s in list do
+			table.insert(names, s[1])
+		end
+	end
+	for _, r in Score.RISE[film] or {} do
+		table.insert(names, r[2])
+	end
+	for _, s in Score.AT[film] or {} do
+		table.insert(names, s[2])
+	end
+	if Movie then
+		pcall(Movie.ready, names)
+	end
+end
 function Sound.open(film: string, length: number)
 	local Scene, Music = near("SceneSfx"), near("Music")
-	begun = true
+	begun, due = true, 1
+	Sound.ready(film)
 	if Scene then
-		pcall(Scene.open, { kind = "film", length = length }, { film = film, floor = Sound.UNDER[film].start })
+		pcall(Scene.open, { kind = "film", length = length }, { film = film, floor = under(film, "start") })
 	end
 	if Music and Sound.SONG[film] then
 		pcall(Music.prepare, Sound.SONG[film].cue)
@@ -249,11 +285,23 @@ function Sound.close(film: string, skipped: boolean?)
 	end
 	begun = false
 end
+function Sound.time(film: string, t: number)
+	local list = Score.AT[film]
+	while begun and list and list[due] and list[due][1] <= t do
+		local s = list[due]
+		due += 1
+		local Movie = near("MovieSfx")
+		-- (a film that starts in the middle doesn't make up for what came before)
+		if Movie and t - s[1] < 0.3 then
+			pcall(Movie.play, s[2], { volume = s[3], pitch = s[4], side = s[5] ~= 0 and s[5] or nil })
+		end
+	end
+end
 function Sound.beat(film: string, beat: string)
 	local Scene = near("SceneSfx")
-	local under, rise, song = Sound.UNDER[film] and Sound.UNDER[film][beat], Sound.RISE[film] and Sound.RISE[film][beat], Sound.SONG[film]
-	if Scene and under and beat ~= "start" then
-		pcall(Scene.floor, under, if beat == "burst" or beat == "erupt" or beat == "crash" then 0.12 else 0.45)
+	local bed, rise, song = under(film, beat), Sound.RISE[film] and Sound.RISE[film][beat], Sound.SONG[film]
+	if Scene and bed and beat ~= "start" then
+		pcall(Scene.floor, bed, if beat == "burst" or beat == "erupt" or beat == "crash" then 0.12 else 0.45)
 	end
 	local hold = Sound.HOLD[film] and Sound.HOLD[film][beat]
 	if hold and hold > 0 then
@@ -272,6 +320,17 @@ function Sound.beat(film: string, beat: string)
 	end
 	if Scene and rise then
 		pcall(Scene.rise, rise[1], { volume = rise.volume })
+	end
+	local up = Score.RISE[film] and Score.RISE[film][beat]
+	if Scene and up then
+		pcall(Scene.rise, up[1], { sound = up[2], volume = up[3] })
+	end
+	-- the cinema: gone with the film if it is skipped
+	local Movie, on = near("MovieSfx"), Scene and Scene.on()
+	for _, s in (Movie and Score.OF[film] and Score.OF[film][beat]) or {} do
+		pcall(Movie.play, s[1], { volume = s[2], pitch = s[3], delay = s[4], side = s[5], alive = function()
+			return begun and Scene.on() == on
+		end })
 	end
 	if song and song.at == beat then
 		local Music = near("Music")

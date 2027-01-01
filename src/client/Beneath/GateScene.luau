@@ -73,6 +73,7 @@ local function sound(name: string, at: any, volume: number, pitch: number, later
 	local function go()
 		pcall(function()
 			client("WorldSfx").play(name, at, { volume = volume, pitch = pitch })
+			client("MovieSfx").with(name, at, volume, nil, true)
 		end)
 	end
 	if later then
@@ -80,6 +81,12 @@ local function sound(name: string, at: any, volume: number, pitch: number, later
 	else
 		go()
 	end
+end
+-- (and what a film would lay under it: client/MovieSfx)
+local function film(name: string, at: Vector3, volume: number, later: number?, pitch: number?)
+	pcall(function()
+		client("MovieSfx").play(name, { at = at, volume = volume, delay = later, pitch = pitch })
+	end)
 end
 local function shake(at: Vector3, amount: number)
 	pcall(function()
@@ -473,8 +480,10 @@ local function step(G: any, dt: number)
 			sound("earth.scrape", mid, 1, 0.5 + 0.06 * i)
 			sound("earth.quake", mid, 0.8, 0.8)
 			sound("ab.debris", mid, 0.7, 0.8, 0.2)
+			film("film.rockfall", mid, 0.7 + 0.1 * i, 0.15, 1.02 - 0.04 * i)
 			if i == 3 then
 				sound("ab.boom.big", mid, 0.9, 0.5, 0.35)
+				film("film.big.stone", mid, 1, 0.3)
 			end
 			shake(mid, 0.3 + 0.14 * i)
 			if G.puff then
@@ -493,18 +502,29 @@ local function step(G: any, dt: number)
 	once("crack", 0.25, function()
 		sound("earth.rumble", mid, 0.9, 0.7)
 		sound("earth.crack", mid, 0.8, 0.8, 0.1)
+		film("film.crackrun", mid, 1)
+		film("film.horn", mid, 0.7, 0.5)
 		shake(mid, 0.22)
 	end)
 	once("wheels", GateScene.WHEELS, function()
 		sound("earth.scrape", mid, 0.8, 0.42)
 		sound("ab.charge.big", mid, 0.35, 0.5)
+		film("film.rock.tomb", mid, 1)
+		film("film.groan", mid, 0.8, 0.4)
 	end)
 	once("lit", GateScene.LIT + 0.3, function()
 		sound("holy.choir", mid, 0.3, 0.55)
+		film("film.holy.choir", mid, 0.9)
+		film("film.holy.bell", mid, 0.8)
 	end)
 	once("done", GateScene.DONE, function()
 		sound("ab.bassdrop", mid, 0.9, 0.7)
 		sound("gate.enter", mid, 0.4, 0.55)
+		film("film.judge", mid, 1)
+		pcall(function()
+			-- (the film behind its doors is loaded while you walk there)
+			(require(((script.Parent :: any).Parent :: any):WaitForChild("Films"):WaitForChild("Sound")) :: any).ready("system")
+		end)
 		shake(mid, 0.4)
 		if G.fall then
 			G.fall.e.Rate = 2

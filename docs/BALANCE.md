@@ -1063,3 +1063,5 @@ crown does in its form, a minute long. Level 700 (where it opens), typical gear,
 They play by other rules (docs/LEVELER.md): XP by what was hard, walls, a point with every level, and Overcome, a group of its own in
 `Scaling` (`own`: knee 35%, room 25%). Blows against another Hunter of the same level and gear: 0.98 up to level 40, 1.10 at 130,
 1.23 at 300, 1.42 at 700, 1.60 at 1000. Knobs: `Leveler.FELT` (how points bend) and `Leveler.OVER`; `tests/leveler_path_check 7` holds them.
+THE SYSTEM's heir has up to 20% more on every blow (2% a step, 1% a form; half of it on Health), in the same group, once all of the
+path is walked: `Authority.STEP_SHARE`, `FORM_SHARE`. A Monarch loses nothing by it.

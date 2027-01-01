@@ -1,7 +1,7 @@
 """A film's sound for its video: python3 tools/films/sound.py SixWings|Volcano|System|SystemEnd|Inherit OUT.wav
 
 The beats are the film's own (client/Films/NAME: Film.beats), what sounds on each is what the game plays there
-(client/Films/Sound). The recordings are Roblox's and can't be had here, so tools/ingame/synth makes a stand-in
+(client/Films/Sound, and the cinema's: client/Films/Score, whose cues are spelled out in client/FilmBank). The recordings are Roblox's and can't be had here, so tools/ingame/synth makes a stand-in
 for every name, and the music. For the video alone: in the game the film has the game's sounds."""
 import json
 import os
@@ -34,6 +34,58 @@ BED = {
 }
 
 
+# (an ordinary sound the cinema now says better: a little lower, so that each blow has one voice)
+UNDER_IT = .62
+SIDE = 26 # (client/MovieSfx: how far left and right of the lens)
+NUM = r"(-?[\d.]+)"
+
+
+def score(name, beats, length):
+    """client/Films/Score, as synth takes it"""
+    text = read("Score.luau")
+    bank = re.sub(r"--[^\n]*", "", open(os.path.join(FILMS, "..", "FilmBank.luau"), encoding="utf-8").read())
+    cues = {c: [(s, float(v), float(p), float(d or 0)) for s, v, p, d in re.findall(r'\{ "([\w.]+)", ' + NUM + ", " + NUM + "(?:, " + NUM + r")? \}", body)]
+            for c, body in re.findall(r'\nC\("([\w.]+)", \{(.*?)\}\)(?=\n)', bank, re.S)}
+    vol = {s: float(v) for s, v in re.findall(r'\nS\("([\w.]+)", \{ vol = ([\d.]+)', bank)}
+
+    def part(what):
+        t = text[text.index("Score." + what + " = {"):]
+        t = t[:t.index("\n}")]
+        m = re.search(r"\n\t" + name.lower() + r" = \{(.*?)\n\t\}", t, re.S) or re.search(r"\n\t" + name.lower() + r" = \{(.*)\},?\n?", t)
+        return m[1] if m else ""
+
+    out = []
+
+    def add(s, t, v, p, side=0.):
+        for s2, v2, p2, d2 in cues.get(s, [(s, 1, 1, 0)]):
+            if s2 not in vol:
+                sys.exit(f"{s2} is in no bank")
+            row = {"name": s2, "t": t + d2, "vol": [[t, v * v2 * vol[s2]]], "speed": p * p2, "looped": False}
+            if side:
+                row.update(at=[[t, side * SIDE, 4, -SIDE * .6]], min=50, max=900)
+            out.append(row)
+
+    at = {"start": 0., **{b: t for t, b in beats}}
+    for b, row in re.findall(r"(\w+) = \{ (\{ \".*?\}) \}", part("OF")):
+        if b not in at:
+            sys.exit(f"the score has a beat {b} that the film hasn't")
+        for t, bb in beats:
+            if bb == b:
+                for s, v, p, later, side in re.findall(r'\{ "([\w.]+)", ' + NUM + ", " + NUM + "(?:, " + NUM + ")?(?:, " + NUM + r")? \}", row):
+                    add(s, t + float(later or 0), float(v), float(p), float(side or 0))
+    for t, s, v, p, side in re.findall(r"\{ " + NUM + r', "([\w.]+)", ' + NUM + ", " + NUM + "(?:, " + NUM + r")? \}", part("AT")):
+        add(s, float(t), float(v), float(p), float(side or 0))
+    for b, secs, s, v in re.findall(r"(\w+) = \{ " + NUM + r', "([\w.]+)", ' + NUM + r" \}", part("RISE")):
+        out.append({"name": s, "t": at[b], "stop": at[b] + float(secs), "vol": [[at[b], float(v) * vol[s]]], "speed": 1, "looped": False, "from": max(.02, synth.LONG - float(secs))})
+    beds = sorted((at[b], re.findall(r'\{ "([\w.]+)", ' + NUM + ", " + NUM + r" \}", row)) for b, row in re.findall(r"(\w+) = \{ (\{ \".*?\}) \}", part("UNDER")))
+    for i, (t, rows) in enumerate(beds):
+        end = beds[i + 1][0] + .5 if i + 1 < len(beds) else length
+        for s, v, p in rows:
+            v = float(v) * vol[s] * 1.5
+            out.append({"name": s, "t": t, "stop": end, "vol": [[t, 0], [t + .5, v], [max(t + .6, end - .5), v], [end, 0]], "speed": float(p), "looped": True})
+    return out
+
+
 def read(path):
     return re.sub(r"--[^\n]*", "", open(os.path.join(FILMS, path), encoding="utf-8").read())
 
@@ -43,7 +95,7 @@ def clear(path):
     with wave.open(path) as w:
         x = np.frombuffer(w.readframes(w.getnframes()), "<i2").reshape(-1, 2).T / 32768
     f = np.maximum(np.fft.rfftfreq(x.shape[1], 1 / synth.SR), 10)
-    db = np.interp(np.log2(f), np.log2([10, 30, 60, 110, 220, 450, 900, 2500, 6000, 12000, 24000]), [-24, -11, -8.5, -6, -1, 2, 4.5, 5.5, 4, 1, -4])
+    db = np.interp(np.log2(f), np.log2([10, 30, 60, 110, 220, 450, 900, 2500, 6000, 12000, 24000]), [-24, -7, -3.5, -2.5, -.5, 1, 2.5, 3.5, 3, .5, -4])
     x = np.array([np.fft.irfft(np.fft.rfft(c) * 10 ** (db / 20), x.shape[1]) for c in x])
     for _ in range(4):
         x = synth.limit(x * 10 ** ((-16 - synth.lufs(x)) / 20))
@@ -80,11 +132,12 @@ def main(name, out):
         if b not in of:
             sys.exit(f"no sound for the beat {b}")
         for s, v, p, later in of[b]:
-            sounds.append({"name": s, "t": t + later, "vol": [[t, v]], "speed": p, "looped": False})
+            sounds.append({"name": s, "t": t + later, "vol": [[t, v * UNDER_IT]], "speed": p, "looped": False})
+    sounds += score(name, beats, length)
     for s, a, z, v, p in BED[name]:
         sounds.append({"name": s, "t": a, "stop": z, "vol": [[a, 0], [a + .5, v], [z - .5, v], [z, 0]], "speed": p, "looped": True})
     with tempfile.TemporaryDirectory() as d:
-        json.dump({"fps": 24, "seconds": length, "sounds": sounds, "music": SONG[name], "hall": 2.8}, open(d + "/head.json", "w"))
+        json.dump({"fps": 24, "seconds": length, "sounds": sounds, "music": SONG[name], "hall": 3.4}, open(d + "/head.json", "w"))
         with open(d + "/fx.jsonl", "w") as f:
             f.write((json.dumps({"cam": [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]}) + "\n") * int(length * 24 + 1))
         synth.main(d, out)

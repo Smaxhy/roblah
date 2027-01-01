@@ -101,6 +101,8 @@ local FAMILY = {
 	forest_elves = "tactician", lizardfolk = "tactician", gremlins = "tactician", aquatic = "caster",
 	-- (these had no line here, so a lich, a wraith and a hollow king all fought like a giant)
 	undead = "caster", totems = "caster", orreries = "caster", driftjellies = "caster", anglers = "caster", glassborn = "caster", glimmersnails = "caster",
+	-- (the Shattered Sky's, the one that got away and the steppe's last: as they always thought, now said)
+	sky_low = "brute", sky_cinder = "brute", sky_reef = "brute", sky_rime = "brute", sky_dusk = "brute", sky_noon = "brute", sky_guard = "brute", ga_cast = "brute", steppe_last = "brute",
 	rollbacks = "brute", gourdlings = "brute", cinderfolk = "brute", kettlekin = "brute", kettle_lords = "brute", steppe_cast = "brute", lowharbor = "tactician", hermits = "brute", gloomhorns = "beast", woolhorns = "beast",
 	skyrays = "flier", foldwings = "flier", rimemoths = "flier", wasps = "swarm", masques = "tactician", marionettes = "tactician", carnival = "tactician", carnival_cast = "tactician",
 }

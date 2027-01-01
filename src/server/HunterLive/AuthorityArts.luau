@@ -188,7 +188,7 @@ function Arts.install(L: any, A: any): any
 			if m.what == what and have < m.need and Data.form(rec, n) >= m.form - 1 and Data.form(rec, n) > 0 then
 				rec.done[m.id] = math.min(m.need, have + (k or 1))
 				if rec.done[m.id] >= m.need then
-					note(player, session, m.name .. ": done.")
+					note(player, session, "Mission, " .. m.name .. ": done.")
 				end
 				grow(player, session, n)
 			end

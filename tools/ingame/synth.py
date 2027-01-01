@@ -7,12 +7,15 @@ left/right, loudness and how much of the hall is heard. Under it lies music made
 
 numpy only. 48 kHz, stereo, about -16 LUFS, never over -1 dB."""
 import json
+import os
 import re
 import sys
 import wave
 import zlib
 
 import numpy as np
+
+import filmsynth
 
 SR = 48000
 RNG = np.random.default_rng(11)
@@ -224,7 +227,7 @@ def chimes(r, s=1.6, count=9, base=1174.7, up=True):
     return norm(mix(*[(bell_(r, base * scale[k], .9, .5), r.uniform(.4, 1) * (1 - .4 * i / len(ks)), i * s * .5 / len(ks)) for i, k in enumerate(ks)]))
 
 
-FORM = {"ah": [(730, 1, 90), (1090, .5, 110), (2440, .25, 160), (3300, .15, 220)], "oh": [(520, 1, 80), (880, .45, 100), (2400, .12, 160), (3200, .07, 220)], "ee": [(320, 1, 70), (2200, .4, 150), (2900, .3, 200), (3500, .12, 240)]}
+FORM = {"ah": [(730, 1, 90), (1090, .5, 110), (2440, .25, 160), (3300, .15, 220)], "oh": [(520, 1, 80), (880, .45, 100), (2400, .12, 160), (3200, .07, 220)], "oo": [(310, 1., 90), (760, .35, 120), (2300, .03, 300)], "ee": [(320, 1, 70), (2200, .4, 150), (2900, .3, 200), (3500, .12, 240)]}
 
 
 def voice(f0, s, vowel="ah", r=None, breath=.05, people=5):
@@ -348,6 +351,9 @@ def fold(x, s):
 def make(name, looped, r):
     """a sound for this name -> (samples, how loud its kind is, how much hall)"""
     n = name.lower().split(":")[-1] if ":" in name else name.lower()
+    cinema = filmsynth.film(n, looped, r, sys.modules[__name__])
+    if cinema:
+        return cinema
     p = re.split(r"[._ \-]", n)
     has = lambda *w: any(x in p for x in w)
     inn = lambda *w: any(x in n for x in w)
@@ -789,6 +795,23 @@ def limit(x, top=.89):
     return x * g
 
 
+def kept(name, take, looped):
+    """made once: the slow ones are kept in SYNTH_KEEP (a folder), as long as what makes them stays the same"""
+    def new():
+        return make(name, looped, np.random.default_rng(zlib.crc32(f"{name}{take}".encode())))
+    folder = os.environ.get("SYNTH_KEEP")
+    if not folder:
+        return new()
+    code = "".join(open(m.__file__, encoding="utf-8").read() for m in (filmsynth,)) if name.lower().startswith("film.") else open(__file__, encoding="utf-8").read()
+    path = os.path.join(folder, f"{name}_{take}_{int(looped)}_{zlib.crc32(code.encode()):08x}.npz".replace("/", "_").replace(":", "_"))
+    if os.path.exists(path):
+        q = np.load(path)
+        return q["x"].astype(float), float(q["kind"]), float(q["room"])
+    x, kind, room = new()
+    np.savez(path, x=x.astype(np.float32), kind=kind, room=room)
+    return x, kind, room
+
+
 def main(folder, out):
     head = json.load(open(folder + "/head.json"))
     fps, seconds = head["fps"], head["seconds"]
@@ -805,7 +828,7 @@ def main(folder, out):
         count[name] = count.get(name, 0) + 1
         key = (name, take, s["looped"])
         if key not in made:
-            x, kind, room = make(name, s["looped"], np.random.default_rng(zlib.crc32(f"{name}{take}".encode())))
+            x, kind, room = kept(name, take, s["looped"])
             made[key] = (norm(x), kind, room)
         x, kind, room = made[key]
         t0 = s["t"]

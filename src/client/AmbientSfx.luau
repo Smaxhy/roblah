@@ -268,6 +268,16 @@ AmbientSfx.CARD = {
 	carnival_tent = "carnival", carnival_lot = "carnival", carnival_gate = "carnival", carnival_bus = "night_bus",
 	carnival_maze = { { "amb.eerie", 0.28 }, { "amb.wind", 0.14 } },
 	mask_shop = { { "amb.eerie", 0.16 }, { "amb.hum", 0.08 } },
+	-- (the Shattered Sky: client/UI/SkyScenes)
+	skyc_quay = { { "amb.wind", 0.3 }, { "amb.birds", 0.16 } },
+	skyc_whale = { { "amb.wind", 0.36 } },
+	skyc_stones = "skyc_whale", skyc_herd = "skyc_whale", skyc_field = "skyc_quay",
+	skyc_forge = { { "amb.fire", 0.24 }, { "amb.wind", 0.16 } },
+	skyc_grove = { { "amb.birds", 0.24 }, { "amb.wind", 0.2 } },
+	skyc_reef = { { "amb.water.lap", 0.28 }, { "amb.wind", 0.2 } },
+	skyc_snow = { { "amb.wind.cold", 0.32 } },
+	skyc_office = "office",
+	skyc_court = { { "amb.machine", 0.24 }, { "amb.wind", 0.2 } },
 } :: { [string]: any }
 local AFTER_DARK = { ["amb.city.day"] = "amb.city.night", ["amb.birds"] = "amb.crickets" }
 local INDOORS = { home = true, apartment = true, office = true, hall = true, library = true, clinic = true, workshop = true, cafe = true, school = true, theater = true, training_hall = true, clock_shop = true }

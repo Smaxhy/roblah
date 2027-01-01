@@ -208,17 +208,19 @@ local function lay(G: any, one: any, cf: CFrame, s: any?, color: Color3?, into: 
 end
 
 -- ═════ THE SERVER'S BLOCKS ═════ unseen where our stone lies
-local function hide(p: any)
+-- (wall: still a wall or a floor to the camera, which looks past whatever isn't seen: client/PlayerCamera, hiddenWall)
+local function hide(p: any, wall: boolean?)
 	pcall(function()
 		Place.veil(p, 1)
 		p.CastShadow = false
+		p:SetAttribute("KitHidden", if wall then true else nil)
 	end)
 end
 local function covered(G: any, n: number)
 	G.covers[n] = true
 	local p = G.blocks[n]
 	if p then
-		hide(p)
+		hide(p, true)
 	end
 end
 local function came(G: any, p: any)
@@ -229,7 +231,7 @@ local function came(G: any, p: any)
 	if n then
 		G.blocks[n] = p
 		if G.covers[n] then
-			hide(p)
+			hide(p, true)
 		end
 	elseif p.Name == "Block" and G.slabsDrawn then
 		hide(p)
@@ -1090,6 +1092,12 @@ local function slabStep(G: any, s: any, now: number): boolean
 	if new then
 		s.was, s.wasCf = s.now or "on", s.cf
 		s.now, s.seen = state, n
+		-- (lying in the plate it is the floor, to the camera too; one that hangs behind you only goes thin: thinStep)
+		for _, p in m:GetChildren() do
+			if p.Name == "Block" and p:IsA("BasePart") then
+				p:SetAttribute("KitHidden", if state == "on" or state == "warn" then true else nil)
+			end
+		end
 	end
 	local cf = slabAt(s)
 	if state == "warn" then
@@ -1941,6 +1949,7 @@ function Place.undress()
 	for _, p in G.blocks do
 		pcall(function()
 			Place.veil(p, 0)
+			p:SetAttribute("KitHidden", nil)
 		end)
 	end
 	for _, z in G.zones do
