@@ -154,9 +154,9 @@ local function lay()
 	ui.title.TextSize, ui.title.Size, ui.title.Position = size, UDim2.fromOffset(wide, size + 8), UDim2.new(0.5, 0, 0, y)
 	ui.hint.TextSize, ui.hint.Size, ui.hint.Position = small, UDim2.fromOffset(floor(min(w * 0.84, 760)), small * 2 + 10), UDim2.new(0.5, 0, 0, y + floor(size * 0.5) + 16)
 	local long = now and now.hint
-	ui.strip.Size, ui.strip.Position = UDim2.fromOffset(floor(wide * 1.5), size + (if long then small + 46 else 30)), UDim2.new(0.5, 0, 0, y + (if long then floor(small * 0.5) + 8 else 0))
+	ui.strip.Size, ui.strip.Position = UDim2.fromOffset(floor(min(wide * 1.5, w * 0.66)), size + (if long then small + 46 else 30)), UDim2.new(0.5, 0, 0, y + (if long then floor(small * 0.5) + 8 else 0))
 	ui.hush.TextSize, ui.hush.Size, ui.hush.Position = floor(clamp(u * 0.026, 13, 20)), UDim2.fromOffset(400, 26), UDim2.new(0.5, 0, 0, floor(high * 0.7))
-	return y, size, wide, thick
+	return y, size, floor(min(wide, w * 0.6)), thick -- (its lines end before the card with the Gate's task)
 end
 local function hidden(): boolean
 	local ok, yes = pcall(function()
