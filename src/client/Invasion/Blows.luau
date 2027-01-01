@@ -616,7 +616,7 @@ function Blows.new(env: any): any
 			return left <= 0
 		end, "panes")
 		say("frost.shatter", at + dir * d.length / 2, 0.9, 0.7)
-		say("glassbreak.wav", at + dir * d.length / 2, 0.5, 0.7)
+		say("frost.shatter", at + dir * d.length / 2, 0.5, 0.7)
 		shake(at + dir * d.length / 2, 0.22, 90)
 		if not kit.low() then
 			for i = 1, 2 do

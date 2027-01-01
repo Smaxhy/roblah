@@ -593,7 +593,7 @@ function Sky.new(env: any): any
 			build(d)
 			if not late then
 				kit.sound("warning", "thunder", nil, 0.9, 0.75)
-				kit.sound(nil, "glassbreak.wav", nil, 0.5, 0.5)
+				kit.sound(nil, "frost.shatter", nil, 0.5, 0.5)
 				kit.fx("shake", 0.45)
 			end
 			S.hum = kit.hum("tear", "gate.redDrone", nil, 0.28, 0.6)

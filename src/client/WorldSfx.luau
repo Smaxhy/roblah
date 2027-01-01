@@ -94,7 +94,6 @@ S("blade.swish", { vol = 0.6, pitch = { 0.94, 1.12 }, range = 120, v = {
 	{ 9119749931, "Sword Swishes 2 (SFX)" }, -- PSE
 	{ 9119750447, "Sword Swishes 9 (SFX)" }, -- PSE
 	{ 9126013644, "Swish Med High End Sharp Swords Fast Punches (SFX)" }, -- PSE
-	{ 12222216, "swordslash.wav" }, -- Roblox (the classic sword slash)
 } })
 S("heavy.whoosh", { vol = 0.65, pitch = { 0.82, 0.98 }, range = 130, v = {
 	{ 9120742729, "Whoosh Thick Quick Multiple Variations 1 (SFX)" }, -- PSE
@@ -103,7 +102,6 @@ S("heavy.whoosh", { vol = 0.65, pitch = { 0.82, 0.98 }, range = 130, v = {
 	{ 9126229927, "Whoosh By Fast Airy Swooshing Whipping Thuds (SFX)" }, -- PSE
 } })
 S("thrust.swish", { vol = 0.6, pitch = { 0.95, 1.15 }, range = 110, v = {
-	{ 12222208, "swordlunge.wav" }, -- Roblox (the classic sword lunge)
 	{ 9119699577, "Swish High End Thin Sharp Thick 1 (SFX)" }, -- PSE
 	{ 9119691969, "Swish Brass Rod Airy Sharp Sword 8 (SFX)" }, -- PSE
 } })
@@ -132,7 +130,6 @@ S("crossbow.fire", { vol = 0.6, pitch = { 0.92, 1.08 }, range = 130, v = {
 	{ 9114001362, "Crossbow Fire 14 (SFX)" }, -- PSE
 } })
 S("thrown.whoosh", { vol = 0.55, pitch = { 1.0, 1.2 }, range = 110, v = {
-	{ 12222200, "swoosh.wav" }, -- Roblox
 	{ 9116904947, "Metal Tube Swishes Single And Multiple 16 (SFX)" }, -- PSE
 	{ 9113166206, "Arrow Out Whooshing Pass By 1 (SFX)" }, -- PSE
 } })
@@ -187,7 +184,6 @@ S("blunt.hit", { vol = 0.75, pitch = { 0.85, 1.0 }, range = 150, v = {
 	{ 9125672726, "Metal Impact Sledge Hammer Hits On 5 Ft I- B (SFX)" }, -- PSE
 	{ 9116675967, "Metal Impact Railroad Hammer 1 (SFX)" }, -- PSE
 	{ 9117969687, "Punch Kit Beefy Hit 2 (SFX)" }, -- PSE
-	{ 12221984, "collide.wav" }, -- Roblox
 } })
 S("arrow.hit", { vol = 0.6, pitch = { 0.95, 1.1 }, range = 110, v = {
 	{ 9113162981, "Arrow In And Hit 6 (SFX)" }, -- PSE
@@ -259,7 +255,6 @@ S("frost.shatter", { vol = 0.65, pitch = { 0.95, 1.18 }, range = 140, v = {
 	{ 9114855626, "Ice Block Drop To Concrete Shatter 1 (SFX)" }, -- PSE
 	{ 9114856749, "Ice Block Drop To Concrete Shatter 9 (SFX)" }, -- PSE
 	{ 9114855643, "Ice Block Drop To Concrete Shatter 2 (SFX)" }, -- PSE
-	{ 12222005, "glassbreak.wav" }, -- Roblox
 } })
 S("frost.cracks", { vol = 0.6, pitch = { 0.85, 1.0 }, range = 160, life = 7, v = {
 	{ 9114858761, "Ice Cracks 2 (SFX)" }, -- PSE
@@ -286,8 +281,6 @@ S("volt.crack", { vol = 0.75, pitch = { 0.9, 1.05 }, range = 220, prio = 3, v = 
 	{ 9126067628, "Synth Lightning Crack Sharp Some Rolling Tai (SFX)" }, -- PSE
 } })
 S("thunder", { vol = 0.8, pitch = { 0.9, 1.05 }, range = 600, min = 60, prio = 3, life = 9, v = {
-	{ 12222030, "HalloweenThunder.wav" }, -- Roblox
-	{ 12222019, "HalloweenLightning.wav" }, -- Roblox
 	{ 9120016738, "Thunder Distant Boom Thud Rapid Hits 2 (SFX)" }, -- PSE
 	{ 9120016256, "Thunder Cracks Big Rumbling Blasts Booming 3 (SFX)" }, -- PSE
 } })
@@ -713,7 +706,6 @@ S("city.radio", { vol = 0.45, pitch = { 0.95, 1.08 }, range = 90, v = {
 S("city.beep", { vol = 0.4, pitch = { 0.95, 1.1 }, range = 80, v = {
 	{ 9118777437, "Scanner Beeps 10 (SFX)" }, -- PSE
 	{ 9117060349, "Nasa Transmission Beep 2 (SFX)" }, -- PSE
-	{ 12221990, "electronicpingshort.wav" }, -- Roblox
 } })
 S("city.brake", { vol = 0.7, pitch = { 0.95, 1.05 }, range = 200, min = 20, prio = 3, life = 5, v = {
 	{ 9126104015, "Tire Chirp Engine Car In Short Punchy Skids  (SFX)" }, -- PSE
@@ -756,7 +748,6 @@ S("cine.zoom", { vol = 0.55, pitch = { 1.0, 1.1 }, range = 200, life = 5, v = {
 	{ 9113168250, "Arrow Pass Bys Zooming Past 10 (SFX)" }, -- PSE
 } })
 S("cine.meteor", { vol = 0.6, pitch = { 0.85, 1.05 }, range = 600, min = 60, max = 6, life = 7, v = {
-	{ 12222095, "Rocket whoosh 01.wav" }, -- Roblox
 	{ 9114428748, "Fireball Burning Whoosh By 2 (SFX)" }, -- PSE
 } })
 S("cine.impact", { vol = 0.7, pitch = { 0.85, 1.05 }, range = 600, min = 60, max = 6, life = 5, v = {
