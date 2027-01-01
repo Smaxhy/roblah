@@ -108,7 +108,7 @@ function Tiles.new(model: Instance, centre: Vector3, o: any?): any
 		m:SetAttribute("N", 0)
 		m:SetAttribute("D", 0)
 		m:SetAttribute("A", Vector3.zero)
-		CollectionService:AddTag(m, Tiles.TAG)
+		m:AddTag(Tiles.TAG)
 		m.Parent = model
 		slabs[t.i] = s
 	end

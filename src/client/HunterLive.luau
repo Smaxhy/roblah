@@ -1565,6 +1565,8 @@ function HunterLive.start(opts: any?)
 	pcall(HunterLive.measure.start)
 	HunterLive.lastFight = require(script.Parent:WaitForChild("EndLook")) :: any -- (act 5: the slide, the shout, and no numbers)
 	pcall(HunterLive.lastFight.start)
+	HunterLive.beneath = require(script.Parent:WaitForChild("Beneath")) :: any -- (the dungeon under everything, and THE SYSTEM)
+	pcall(HunterLive.beneath.start, { call = call })
 	function HunterLive.stepDown(dt: number)
 		HunterLive.rings.step(dt)
 		HunterLive.measure.step(dt)
@@ -2673,6 +2675,10 @@ function HunterLive.start(opts: any?)
 	-- the Hollow Steppe: its land goes up when you come, its wind, what runs in its grass
 	function COMBAT_FX.steppe(d: any)
 		(require(script.Parent:WaitForChild("SteppeWorld")) :: any).fx(d)
+	end
+	-- the dungeon under everything: its films, its gravity, its floor (docs/DUNGEON_BENEATH.md)
+	function COMBAT_FX.beneath(d: any)
+		HunterLive.beneath.on(d)
 	end
 	-- the Shattered Sky: its islands, its leaps, the whale
 	function COMBAT_FX.shattered(d: any)

@@ -43,7 +43,7 @@ end
 function Beneath.begin(inst: any)
 	local l = inst.layout
 	inst.tiles = l.tiles
-	inst.groundAt, inst.firmAt = l.groundAt or inst.groundAt, l.firmAt or inst.firmAt
+	inst.groundAt, inst.firmAt, inst.backAt = l.groundAt or inst.groundAt, l.firmAt or inst.firmAt, l.backAt
 	if l.model then
 		l.model:SetAttribute("SysPlace", "dark")
 		l.model:AddTag("Beneath")
@@ -85,7 +85,7 @@ function Beneath.install(D: any, X: any): any
 			local life = X.lifeOf(player)
 			local flags = life and life.flags
 			local key = "bn_saw_" .. film.id
-			B.tell(player, "film", { name = film.id, n = serial, from = if flags and flags[key] then film.again else nil })
+			B.tell(player, "film", { name = film.id, n = serial, long = film.secs, again = film.again, from = if flags and flags[key] then film.again else nil })
 			if flags then
 				flags[key] = true
 			end
@@ -112,7 +112,7 @@ function Beneath.install(D: any, X: any): any
 			inst.bnFilm = nil
 			D.endIntro(inst)
 		else
-			B.tell(player, "wait")
+			L.event:FireClient(player, { fx = "story", who = "", line = "Waiting for the others." })
 		end
 	end
 	if S.handlers then

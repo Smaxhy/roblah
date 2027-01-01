@@ -145,6 +145,9 @@ function Way.install(B: any): any
 		if not b then
 			return why or "It won't open."
 		end
+		-- (only whoever went down with them; and the fight's own list is opened, or nobody could follow: server/Battles)
+		b.inviteOnly = true
+		pcall(S.battleViewFor, player, life)
 		local ok, went = pcall(S.HunterLive.enterDungeon, player, session)
 		if not ok or not went then
 			life.battle = nil

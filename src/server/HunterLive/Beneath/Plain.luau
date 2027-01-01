@@ -33,28 +33,18 @@ function Plain.layout(spec: any): any
 		for k = 1, 8 do
 			table.insert(spawns, c + V3(if k % 2 == 0 then 34 else -34, 0, LONG / 2 - 30 - k * 12))
 		end
-		table.insert(rooms, { center = c, size = Vector2.new(WIDE, LONG), floorY = o.Y, height = HIGH, H = HIGH, near = V3(o.X, o.Y, z - 6), spawns = spawns, name = spec.stages[i].name })
+		table.insert(rooms, { center = c, size = Vector2.new(WIDE, LONG), floorY = o.Y, height = HIGH, H = HIGH, near = V3(o.X, o.Y, z - 14), spawns = spawns, name = spec.stages[i].name })
 		z -= LONG
 	end
 	block("Doors", V3(WIDE, HIGH + 30, 6), CFrame.new(o.X, o.Y + (HIGH + 30) / 2, z - 3), DARK)
 	-- the plate: far from everything
 	local c = V3(o.X, o.Y, z - 1500)
-	local plate = Instance.new("Folder")
-	plate.Name = "Plate"
-	plate.Parent = model
-	for _, t in Lay.TILES do
-		local slab = Instance.new("Model")
-		slab.Name = "Slab" .. t.i
-		for _, b in Lay.blocks(t.i) do
-			block("Hold", V3(b.size[1], b.size[2], b.size[3]), CFrame.new(c + V3(t.x, -Lay.THICK / 2, t.z)) * CFrame.Angles(0, b.yaw, 0), STONE, slab)
-		end
-		slab.Parent = plate
-	end
+	local tiles = (require(script.Parent:WaitForChild("Tiles")) :: any).new(model, c)
 	local function ground(p: Vector3): number?
 		if p.Z > z - 20 then
 			return if math.abs(p.X - o.X) < WIDE / 2 and p.Z < o.Z and p.Y > o.Y - 6 then o.Y else nil
 		end
-		return if Lay.tileAt(p.X - c.X, p.Z - c.Z) and p.Y > c.Y - 6 then c.Y else nil
+		return tiles.ground(p)
 	end
 	local size = Vector2.new(Lay.REACH * 2 + 40, Lay.REACH * 2 + 40)
 	table.insert(rooms, {
@@ -65,8 +55,12 @@ function Plain.layout(spec: any): any
 	return {
 		model = model, kind = "beneath", entry = CFrame.lookAt(V3(o.X, o.Y + 3, o.Z - 8), V3(o.X, o.Y + 3, o.Z - 40)), exit = V3(o.X, o.Y, o.Z - 3), rooms = rooms,
 		doorsBox = { cf = CFrame.new(o.X, o.Y + 10, z + 10), size = V3(60, 30, 22) }, doorsAt = CFrame.new(o.X, o.Y, z), plate = c,
-		groundAt = ground, firmAt = function(_p: Vector3): boolean
-			return true
+		tiles = tiles, groundAt = ground,
+		firmAt = function(p: Vector3): boolean
+			return p.Z > z - 20 or tiles.firm(p)
+		end,
+		backAt = function(p: Vector3, last: Vector3?): Vector3?
+			return if p.Z > z - 20 then last else tiles.safe(p)
 		end,
 	}
 end

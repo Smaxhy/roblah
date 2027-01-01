@@ -1,0 +1,207 @@
+--[[
+	THE WAY DOWN (docs/DUNGEON_BENEATH.md; server/HunterLive/Beneath): found behind a boss, gone into, walked, and out
+	again, on the live server.
+	  1. most Gates are only Gates; who isn't strong enough is never shown it; the sure one comes
+	  2. no way out, then the gate, then the way down; nobody goes: the way out is there again
+	  3. down: the same life, a new Gate of four parts; the doors; the plate; the fight waits for the film
+	  4. both of a party: one presses, the other has time to; a film is over when it is for both
+	  5. it is won: the last film, the way out, and nobody is left anywhere
+	Run: lune run tests/beneath_frame_check
+]]
+local Rig = require("./work_rig")
+Rig.run("beneath_frame_check", { maxSeconds = 60000, hunters = { { "Kai", 941, 6, "fighter" }, { "Mira", 942, 6, "mage" } } }, function(t)
+	local check, S, sim = t.check, t.S, t.sim
+	local V = t.Vector3
+	local HL = S.HunterLive
+	local D = HL.dungeons
+	local B = D.beneath
+	local kai, mira = t.who[1], t.who[2]
+	local function pushed(cue: string, n0: number, who: any?): any
+		for i = n0 + 1, #t.h.pushes do
+			local q = t.h.pushes[i]
+			if type(q.payload) == "table" and q.payload.fx == "beneath" and q.payload.cue == cue and (not who or q.player == who.p) then
+				return q.payload
+			end
+		end
+		return nil
+	end
+	local function waitFor(secs: number, fn: () -> any): any
+		for _ = 1, math.floor(secs / 0.1) do
+			local x = fn()
+			if x then
+				return x
+			end
+			t.wait(0.1)
+		end
+		return nil
+	end
+	local function heal(w: any)
+		local h = w.p.Character and w.p.Character:FindFirstChildOfClass("Humanoid")
+		if h then
+			h.Health = h.MaxHealth
+		end
+	end
+	check(B ~= nil and B.way ~= nil, "the dungeon beneath is part of the live game")
+	if not B then
+		return
+	end
+	-- ── 1. who, and how often ──
+	local level = 1000
+	HL.upgrades.levelOf = function()
+		return level
+	end
+	local function fake(plus: number?): any
+		local room = { layout = { center = V.new(0, 0, 0), size = t.h.wrap and Vector2 and Vector2.new(80, 90) or nil, floorY = 0, near = V.new(0, 0, 45), height = 50 } }
+		return { raid = true, kind = "raid", rank = 6, plus = plus, rooms = { room }, battle = {}, players = { [kai.p] = "in" }, layout = {} }
+	end
+	do
+		local X = B.X
+		local random = X.random
+		local found, n = 0, 400
+		X.random = random
+		local book = B.way.bookOf(kai.life)
+		local standing = X.standing
+		X.standing = function()
+			return { kai.p }
+		end
+		local longest = 0
+		for _ = 1, n do
+			local was = book.n or 0
+			if B.way.found(fake(2)) then
+				found += 1
+				longest = math.max(longest, was + 1)
+			end
+		end
+		check(found > n / 14 and found < n / 4.5, string.format("above S it is found about once in eight: %d of %d", found, n))
+		check(longest <= B.Config.FIND.sure, "and by the twenty-fifth for certain", longest)
+		X.random = function()
+			return 0.999
+		end
+		book.n = 0
+		level = 300
+		local low = 0
+		for _ = 1, 60 do
+			low += if B.way.found(fake(2)) then 1 else 0
+		end
+		check(low == 0, "a Hunter under level " .. B.Config.FIND.level .. " never sees it", low)
+		level = 1000
+		local e = fake(2)
+		e.rank = 3
+		check(not B.way.found(e), "nor does a C-rank Gate have it")
+		local red = fake(2)
+		red.kind = "red"
+		check(not B.way.found(red), "nor a Red Gate")
+		X.random, X.standing = random, standing
+		book.n = 0
+	end
+	-- ── 2. found ──
+	local function raid(w: any): any
+		local inst = t.enterGate and t.enterGate(w, { rank = 6 }) or nil
+		return inst
+	end
+	local _ = raid
+	local n0 = #t.h.pushes
+	local err = B.way.enter(kai.p)
+	check(err == nil, "straight down", err)
+	local inst = D.of(kai.p)
+	check(inst ~= nil and inst.story == "beneath_1" and #inst.rooms == 4, "a Gate of four parts", inst and inst.story)
+	if not inst then
+		return
+	end
+	check(inst.title == "No Record", "it has no record", inst.title)
+	check(inst.groundAt ~= nil and inst.tiles ~= nil and inst.backAt ~= nil, "its ground is known to the fall net")
+	t.wait(3)
+	-- ── 3. walked ──
+	local function at(w: any, to: any)
+		w.p.Character:PivotTo(t.CFrame.new(to + V.new(0, 3.5, 0)))
+	end
+	for k = 1, 2 do
+		local ok = waitFor(20, function()
+			heal(kai)
+			return inst.rooms[k].state == "active"
+		end)
+		check(ok, "stretch " .. k .. " wakes", inst.rooms[k].state)
+		local foes = inst.rooms[k].trial and inst.rooms[k].trial.foes or {}
+		check(#foes > 0, "  something lives in it: " .. #foes)
+		if k == 1 then
+			local still = true
+			for _, m in foes do
+				still = still and m.asleep == true
+			end
+			check(still, "  the statues stand, till you have gone past")
+		end
+		at(kai, inst.rooms[k + 1].layout.near)
+		local done = waitFor(8, function()
+			heal(kai)
+			return inst.rooms[k].state == "cleared"
+		end)
+		check(done, "  and it is behind you once you are across")
+	end
+	waitFor(20, function()
+		heal(kai)
+		return inst.rooms[3].state == "active"
+	end)
+	local box = inst.layout.doorsBox
+	at(kai, box.cf.Position - V.new(0, box.size.Y / 2 - 1, 0))
+	local down = waitFor(8, function()
+		return pushed("doors", n0, kai) ~= nil
+	end)
+	check(down, "the doors open")
+	local film = waitFor(8, function()
+		return pushed("film", n0, kai)
+	end)
+	check(film and film.name == "system" and film.from == nil, "the film begins, from its start", film and film.name)
+	local p = kai.p.Character.PrimaryPart.Position
+	local c = inst.layout.plate
+	check(math.abs(p.Z - (c.Z + B.Lay.START[2])) < 12 and math.abs(p.X - c.X) < 12, "they stand where it will leave them", tostring(p - c))
+	check(inst.boss ~= nil and inst.boss.own == "system", "THE SYSTEM is there, and runs itself", inst.boss and inst.boss.own)
+	check(inst.rooms[4].holdUntil ~= nil, "the fight waits")
+	t.wait(5)
+	check(inst.rooms[4].holdUntil ~= nil, "  and goes on waiting")
+	S.handlers.hwBeneath(kai.p, kai.session or S.sessions[kai.p], { n = film and film.n })
+	t.wait(1.5)
+	check(inst.rooms[4].holdUntil == nil, "  till it is over on their screen")
+	-- ── 5. won ──
+	local n1 = #t.h.pushes
+	inst.boss.m.hum.Health = 0
+	local last = waitFor(6, function()
+		return pushed("film", n1, kai)
+	end)
+	check(last and last.name == "systemend", "it falls: the last film", last and last.name)
+	t.wait(1)
+	check(not inst.done, "nothing is over while it plays")
+	S.handlers.hwBeneath(kai.p, S.sessions[kai.p], { n = last and last.n })
+	local won = waitFor(6, function()
+		return inst.done
+	end)
+	check(won and inst.state == "won", "then it is won", inst.state)
+	check(inst.exitGate ~= nil, "and there is a way out")
+	D.leave(kai.p)
+	t.wait(4)
+	check(D.of(kai.p) == nil and kai.life.battle == nil, "and nobody is left down there")
+	-- ── 4. two of them, seen before ──
+	local n2 = #t.h.pushes
+	check(B.way.enter(kai.p, { mira.p }) == nil, "two go down")
+	t.wait(2)
+	check(D.of(mira.p) ~= nil and D.of(mira.p) == D.of(kai.p), "into the same place")
+	local two = D.of(kai.p)
+	if two and D.of(mira.p) == two then
+		B.drop(two, two.rooms[4])
+		two.at = 4
+		for i = 1, 3 do
+			two.rooms[i].state = "cleared"
+		end
+		local f1 = waitFor(8, function()
+			return pushed("film", n2, kai)
+		end)
+		local f2 = pushed("film", n2, mira)
+		check(f1 and f1.from == 24, "who has seen it sees its end", f1 and f1.from)
+		check(f2 and f2.from == nil, "who hasn't, all of it", f2 and f2.from)
+		S.handlers.hwBeneath(kai.p, S.sessions[kai.p], { n = f1 and f1.n })
+		t.wait(2)
+		check(two.rooms[4].holdUntil ~= nil, "one of them is back: the fight waits for the other")
+		D.leave(mira.p)
+		D.leave(kai.p)
+		t.wait(3)
+	end
+end)
