@@ -55,7 +55,7 @@ HOW TO TEST IT, FROM START TO END (about 30 minutes)
   4. Press the ` key (under Esc) or the MOD button: the mod menu. Its page "New" starts the
      newest things with one press, so you don't have to wait for the right age or for luck:
         THE SYSTEM, the dungeon       a dungeon on no map, under the world. Every button makes your Hunter strong
-        beneath                       enough first (Level 700, all of your class, until you leave). "Find it" puts you in a Gate you just won: the way out is gone, and
+        beneath                       enough first (Level 700, all of your class; it stays). "Find it" puts you in a Gate you just won: the way out is gone, and
                                       after about 15 seconds something comes out of the wall. "Go down" starts at its first stretch, "The doors"
                                       in front of the doors, with the whole film, "The fight" at the fight itself,
                                       "Its powers", "It breaks" and "The last sphere" at its later parts. "Watch the

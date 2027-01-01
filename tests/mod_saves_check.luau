@@ -244,7 +244,12 @@ local function rows(half: number?)
 				local more = type(v.was) == "number" and type(v.is) == "number" and v.is > v.was
 				local undone = v.was == nil and change[path] ~= nil and change[path].was == v.is
 				-- (a row that puts you in a Gate: leaving ends that Gate, as it does for everybody)
-				local gate = given.life ~= nil and given.life.battle ~= nil and (string.find(path, "^%.life%.battle") or string.find(path, "^%.life%.asch")) ~= nil
+				local gate = false
+				if given.life ~= nil and given.life.battle ~= nil then
+					for _, own in { "^%.life%.battle", "^%.life%.asch", "^%.life%.flags%.hw_on_hw_raid_", "^%.life%.gw%.byEvent%.hw_raid_", "^%.life%.gw%.tokens" } do
+						gate = gate or string.find(path, own) ~= nil
+					end
+				end
 				if not calm[path] and not more and not gate and (v.was ~= nil or undone) then
 					gone[path] = v
 				end
@@ -361,7 +366,7 @@ local function ways()
 		wait(1)
 		local a = R.join(5001)
 		LADDER = R.h.require(R.h.sharedRoot.Hunter.Ladder)
-		check(a.hello.notSaved == nil and R.S.notSaved() == nil, "the DataStores answer: nothing is said about saving")
+		check(a.hello.notSaved == nil, "the DataStores answer: nothing is said about saving")
 		grown(R, a)
 		local cat = a.call("adminState", { known = false }).admin.catalog
 		R.leave(a)

@@ -2381,7 +2381,7 @@ end
 				end
 			end
 			if S.adminLeft then
-				pcall(S.adminLeft, player, session) -- (a test preset doesn't outlive the visit)
+				pcall(S.adminLeft, player, session) -- (its fight switches end; what it gave stays)
 			end
 			sessions[player] = nil
 			session.profile:EndSession()
