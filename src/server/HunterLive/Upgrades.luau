@@ -570,6 +570,9 @@ function Upgrades.install(L: any): any
 		if U.measure then
 			U.measure.gateEnd(inst, outcome)
 		end
+		if U.beneath then
+			U.beneath.gateEnd(inst, outcome)
+		end
 		local story = type(inst.story) == "string" and inst.story or nil
 		local tier = story and tonumber(string.match(story, "^trial_(%d)$"))
 		if not tier then
@@ -616,6 +619,15 @@ function Upgrades.install(L: any): any
 			U.measure = m
 		else
 			warn("[Upgrades] the Measure: " .. tostring(m))
+		end
+		-- (and THE SYSTEM, under all of it: what it leaves, and the one roll in ten thousand)
+		local okB, b = pcall(function()
+			return require(script.Parent:WaitForChild("Beneath"):WaitForChild("Prize")).install({ S = S, sim = sim, event = event, lifeOf = lifeOf, classOf = classOf, stars = okM and m.stars or nil })
+		end)
+		if okB then
+			U.beneath = b
+		else
+			warn("[Upgrades] the dungeon beneath: " .. tostring(b))
 		end
 	end
 	function handlers.hwLadder(player, session)

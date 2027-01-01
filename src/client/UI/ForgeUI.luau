@@ -255,6 +255,13 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 		if (cost.cores or 0) > 0 then
 			table.insert(cells, { (LETTERS[cost.coreGrade or 1] or "E") .. " cores", tostring(cost.cores), tostring(have), have >= cost.cores, CORE })
 		end
+		-- (what is short is one Admin Core Shard, for whoever has one: Hunter/Forge byShard)
+		if (view.admin or 0) > 0 then
+			local short = ((cost.crystals or 0) > (view.crystals or 0)) or ((cost.cores or 0) > have)
+			if short then
+				cells = { cells[1], { "core shard", "1", tostring(view.admin), true, CORE } }
+			end
+		end
 		local f = new("Frame", { Name = "Cost", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 52), LayoutOrder = order(), ZIndex = Z + 14, Parent = foot })
 		for i, c in cells do
 			local cell = new("Frame", { Name = "Cell_" .. c[1], BackgroundColor3 = if c[4] then C.panelHi else C.crimsonHi:Lerp(C.panelLo, 0.72), BorderSizePixel = 0, Position = UDim2.new((i - 1) / #cells, if i > 1 then 3 else 0, 0, 0), Size = UDim2.new(1 / #cells, -4, 1, 0), ZIndex = Z + 14, Parent = f }, { Kit.corner(8) })

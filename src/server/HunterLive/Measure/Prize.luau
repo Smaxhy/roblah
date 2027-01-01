@@ -192,6 +192,9 @@ function Prize.install(L: any): any
 		if not def or not def.measure or outcome ~= "won" then
 			return
 		end
+		if def.beneath then
+			return -- (THE SYSTEM's is HunterLive/Beneath/Prize's)
+		end
 		if def.act == 4 then
 			return P.floor(inst, def)
 		end
