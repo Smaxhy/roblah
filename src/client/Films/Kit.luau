@@ -169,7 +169,13 @@ local function meshPart(m: any, keep: boolean?): (any, any, any)
 	return part, em, ids
 end
 local function make(name: string)
-	local ok, part = pcall(meshPart, Shapes.get(name))
+	-- (a shape that can't be worked out is a stand-in, and not the end of the whole film)
+	local ok, part = pcall(function()
+		return (meshPart(Shapes.get(name)))
+	end)
+	if not ok then
+		warn("[Films] the shape " .. name .. ": " .. tostring(part))
+	end
 	made[name] = if ok and part then part else false
 	Shapes.drop(name)
 end

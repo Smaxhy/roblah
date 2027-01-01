@@ -7,7 +7,8 @@
 		3  Gates         straight in, room by room, the boss and its phases, the end
 		4  city, life    the clock and the sky, places, years, people, sagas, a cutscene
 		5  checks        the quick checks (with something broken they say so), the walk, the report
-		6  the visit     a preset comes off when the tester leaves; a tested life sets no record
+		6  the visit     the switches end when the tester leaves, and what was given stays given; a tested life sets no
+		                 record (that it is saved and comes back: tests/mod_saves_check)
 
 		lune run tests/mod_tools_check [presets | server]
 ]]
@@ -574,9 +575,10 @@ if only ~= "presets" then
 
 			print("6. the visit")
 			check(#Tools.view(player).on == 3, "three switches are on", #Tools.view(player).on)
+			local age1, money1, xp1, form1 = data.life.age, data.life.money, data.hlProg and data.hlProg.xp, data.life.form
 			S.adminLeft(player, session)
 			check(S.testing == nil, "they leave: every switch is off")
-			check(data.life.age == age0 and data.life.money == money0 and data.life.tested == nil and data.hlProg ~= prog0, "and the preset is off: the life is as it was", data.life.age)
+			check(age1 ~= age0 and data.life.age == age1 and data.life.money == money1 and data.life.tested == true and data.hlProg and data.hlProg.xp == xp1 and data.life.form == form1, "and everything that was given stays given", data.life.age)
 		end)
 		if not okAll then
 			crashed = errAll

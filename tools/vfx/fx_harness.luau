@@ -71,6 +71,7 @@ function H.new(opts: any?)
 	end }
 
 	-- ── the recorder ──
+	h.heartbeat = signal
 	local rec: any = { on = false, depth = 0, events = {}, phaseOf = nil, layerOf = nil }
 	h.rec = rec
 	-- (an anonymous function is named after the definition it sits in: E.cleave, SHAPES.pillar)

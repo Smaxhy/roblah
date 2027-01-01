@@ -541,12 +541,14 @@ function Forms.shapes(Shapes: any)
 	-- wants to place it in; what glows in it is a shape of its own: NAME .. "Light")
 	local Stone = Forms.Stone or require(script.Parent.Parent.Parent:WaitForChild("Beneath"):WaitForChild("Stone"))
 	Forms.Stone = Stone
+	local SPECK = { v = { V(0, 0, 0), V(0.01, 0, 0), V(0, 0.01, 0) }, c = { Color3.new(), Color3.new(), Color3.new() }, t = { 1, 2, 3 } }
 	local function of(name: string, make: () -> any, scale: number?, move: Vector3?, dim: number?)
 		local kept: any = nil
 		local function part(light: boolean): any
 			local m = if kept then kept else make()
 			kept = if kept then nil else m
-			local src = if light then m.light else m
+			-- (a stone without anything that glows: a speck nobody sees)
+			local src = if light then m.light or SPECK else m
 			local o = new()
 			for i, q in src.v do
 				o.v[i] = (q + (move or V(0, 0, 0))) * (scale or 1)

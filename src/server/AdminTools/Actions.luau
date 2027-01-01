@@ -266,13 +266,13 @@ function Actions.build(cat: any, env: any): any
 		{ "10 " .. env.glow, { op = "glow", amount = 10 }, "Give 10 " .. env.glow },
 		{ "200 " .. env.premium, { op = "lunacy", amount = 200 }, "Give 200 " .. env.premium },
 	} })
-	add({ id = "restore", g = "me", n = "Put my life back", s = "Exactly as it was before your first test change.", w = "undo reset restore snapshot", me = true, p = { op = "restore" }, ask = "Everything since then is lost." })
+	add({ id = "restore", g = "me", n = "Put my life back", s = "As it was before this menu first changed it in this visit. Only this button undoes anything.", w = "undo reset restore snapshot", me = true, p = { op = "restore" }, ask = "Everything since then is lost." })
 	add({ id = "kill", g = "me", n = "End this life", s = "To see the end of a life.", w = "die death kill", me = true, p = { op = "kill" }, ask = "This ends the life for good.", danger = true, shut = true })
 
 	-- ── Build ──
 	if hunter then
 		if has("presets") then
-			add({ id = "presets", g = "build", sec = "Whole Hunters", n = "Ready-made Hunters", s = "Rank, stats, gear, moves, all at once. Off when you leave.", w = "preset build typical perfect beginner rich end game", list = "presets", each = "Test Hunter: %s", me = true, p = { op = "preset" }, k = { "class" } })
+			add({ id = "presets", g = "build", sec = "Whole Hunters", n = "Ready-made Hunters", s = "Rank, stats, gear, moves, all at once. It stays yours.", w = "preset build typical perfect beginner rich end game", list = "presets", each = "Test Hunter: %s", me = true, p = { op = "preset" }, k = { "class" } })
 			add({ id = "presetsClass", g = "build", sec = "Whole Hunters", n = "Every class, every upgrade", s = "Up to each Monarch.", w = "preset monarch upgrade s+ ss+ sss+", list = "presetsClass", each = "Test Hunter: %s", me = true, p = { op = "preset" } })
 			add({ id = "presetSave", g = "build", sec = "Whole Hunters", n = "Save this Hunter", s = "To put it on again later. Six fit.", w = "preset store keep", p = { op = "presetSave" }, inp = { "name", "Its name", true } })
 			add({ id = "presetLoad", g = "build", sec = "Whole Hunters", n = "My saved ones", w = "preset load", list = "mine", each = "My saved: %s", me = true, p = { op = "presetLoad" }, fresh = true })
@@ -416,7 +416,7 @@ function Actions.build(cat: any, env: any): any
 
 	-- ── Life ──
 	if hunter then
-		add({ id = "opening", g = "life", sec = "Cutscenes", n = "The opening", w = "intro cinematic film scene title", c = "opening", shut = true, s = "Seven seconds, with their own Hunter.", chips = { { "Play", { story = false }, "The opening" }, { "Story film", { story = true }, "The older film, half a minute" } } })
+		add({ id = "opening", g = "life", sec = "Cutscenes", n = "The opening", w = "intro cinematic film scene title", c = "opening", shut = true, chips = { { "Whole", { full = true }, "The opening, whole" }, { "Short", { full = false }, "The opening, short" } } })
 		add({ id = "upScene", g = "life", sec = "Cutscenes", n = "A class upgrade", s = "They get it for real: take it off in Build.", w = "crowning monarch s+ scene cutscene", me = true, p = { op = "upgrade" }, shut = true, city = true, chips = { { "S+", { tier = 1 }, "Scene: class upgrade S+" }, { "SS+", { tier = 2 }, "Scene: class upgrade SS+" }, { "SSS+", { tier = 3 }, "Scene: class upgrade to Monarch" } } })
 		add({ id = "bossMoments", g = "life", sec = "Cutscenes", n = "In a boss fight now", w = "phase change last blow scene cutscene boss", me = true, p = { op = "bossPhase" }, shut = true, city = true, chips = { { "Phase 2", { phase = 2 }, "Scene: the boss changes, phase 2" }, { "Phase 3", { phase = 3 }, "Scene: the boss changes, phase 3" }, { "Last blow", { op = "foeHealth", dead = true }, "Scene: the last blow on the boss" } } })
 		add({ id = "scene", g = "life", sec = "Cutscenes", n = "Play a cutscene", s = "On your own screen, where you stand.", w = "cinematic film scene replay", list = "scenes", each = "Cutscene: %s", c = "scene", shut = true, city = true })
