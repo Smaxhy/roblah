@@ -111,7 +111,9 @@ for _, layout in DB.LAYOUT_KINDS do
 						end
 						for _, pt in pts do
 							local o = q.cf:PointToObjectSpace(pt)
-							if math.abs(o.X) < q.half.X and math.abs(o.Y) < q.half.Y and math.abs(o.Z) < q.half.Z then
+							-- (a ramp is a slope that rises toward its +Z: over it there is air, and its foot is walked on)
+							local top = if q.p:IsA("WedgePart") then q.half.Y * (o.Z / q.half.Z) else q.half.Y
+							if math.abs(o.X) < q.half.X and o.Y > -q.half.Y and o.Y < top and math.abs(o.Z) < q.half.Z then
 								local deep = (cf:PointToObjectSpace(pt)).Z
 								table.insert(what, string.format("%s %.0fx%.0fx%.0f, %.0f in", q.p.Name, q.size.X, q.size.Y, q.size.Z, deep))
 								break
