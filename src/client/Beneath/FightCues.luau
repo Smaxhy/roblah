@@ -445,14 +445,14 @@ return function(Fx: any)
 				local top = e.at + UP * (y + 0.5)
 				hex(e.hex, top, 0.92)
 				for _, l in e.hex do
-					l.look(BLUE, 0.5, if t < d.wind then 0.15 + 0.3 * (0.5 + 0.5 * sin(t * 9)) else 0.1)
+					l.look(BLUE, 0.36, if t < d.wind then 0.15 + 0.3 * (0.5 + 0.5 * sin(t * 9)) elseif t < d.wind + 2.5 then 0.15 else 0.5)
 				end
 				for n, l in e.up do
 					if t < d.wind + 1 then
 						local k = (t * 0.9 + e.i * 0.13 + n * 0.5) % 1
 						local o = out(n * 2.4 + e.i) * 7
 						l.set(top + o + UP * k * 16, top + o + UP * (k * 16 + 5))
-						l.look(BLUE, 0.34, k)
+						l.look(BLUE, 0.24, k)
 					else
 						l.beam.Enabled = false
 					end
