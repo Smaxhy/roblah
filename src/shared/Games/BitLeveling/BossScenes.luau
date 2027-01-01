@@ -307,6 +307,8 @@ BossScenes.bosses.measure_long = { kind = "measure_long", tall = 45, scale = 2.2
 BossScenes.bosses.measure_crown = { kind = "measure_crown", tall = 44, scale = 2.7, rank = 6, theme = "stairhall", entrance = "stand", dais = 1.2 }
 BossScenes.bosses.measure_gatewright = { kind = "measure_gatewright", tall = 44, scale = 2.2, rank = 6, theme = "stairhall", entrance = "stand", dais = 1.2 }
 BossScenes.bosses.measure_end = { kind = "measure_end", tall = 44, scale = 2, rank = 6, theme = "measureroom", entrance = "stand", dais = 1.2 }
+-- (the dungeon beneath: BeneathGate.luau, Bosses_System.luau. Its way in is a film: client/Films/System)
+BossScenes.bosses.the_system = { kind = "the_system", tall = 32, scale = 1, rank = 6, theme = "beneath", entrance = "stand", dais = 1.2, light = { 232, 230, 246 } }
 
 -- a boss nobody wrote a scene for (a new one added to Bosses.luau): its Gate's rank from its
 -- title, an everyday cavern, a monster of that rank

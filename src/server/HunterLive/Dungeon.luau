@@ -226,6 +226,7 @@ Dungeon.Turns = require(script.Parent:WaitForChild("DungeonTurns")) :: any
 Dungeon.Ways = require(script.Parent:WaitForChild("DungeonWays")) :: any -- (what the next Gate was picked for)
 Dungeon.Fall = require(script.Parent:WaitForChild("DungeonFall")) :: any
 Dungeon.Ready = require(script.Parent:WaitForChild("GateReady")) :: any
+Dungeon.Beneath = require(script.Parent:WaitForChild("Beneath")) :: any -- (the secret Gate under the others: THE SYSTEM)
 Dungeon.First = require(script.Parent:WaitForChild("DungeonFirst")) :: any
 -- (the one thing a layout is remembered by: a flood, a lift, a star through the roof)
 Dungeon.Show = require(script.Parent:WaitForChild("DungeonShow")) :: any
@@ -1533,6 +1534,14 @@ function Dungeon.install(L: any)
 		end
 		local by = boss.m.felledBy
 		by = if by and inst.players[by] == "in" then by else nil
+		local film = inst.storyDef and inst.storyDef.filmEnd
+		if film then
+			hold(inst, room, film.most, true)
+			room.endUntil = os.clock() + film.most
+			inst.filmedEnd = true
+			D.beneath.film(inst, room, film)
+			return film.secs
+		end
 		local seen = knows(inst, tostring(boss.id or boss.kind) .. "!")
 		local secs = if seen then Entrances.FALL_SEEN else Entrances.FALL
 		if secs > 0 then
@@ -1560,6 +1569,14 @@ function Dungeon.install(L: any)
 		end
 		if yes * 2 <= all then
 			cineTo(inst, { kind = "cineVote", encounter = it.encounter, votes = yes, of = math.floor(all / 2) + 1 })
+			return
+		end
+		D.endIntro(inst)
+	end
+	-- (the scene is over for everybody: the fight goes on. Also HunterLive/Beneath, whose films say so themselves)
+	function D.endIntro(inst: any)
+		local it, now = inst.intro, os.clock()
+		if not it or it.over or now >= it.untilT - 0.5 then
 			return
 		end
 		it.over = true
@@ -1885,7 +1902,8 @@ function Dungeon.install(L: any)
 			way = inst.storyDef.way or way -- (a person doesn't come in the way the card's monster would)
 			secs = math.min(secs, 3) -- (a class trial's keeper, or a crown's: you came for the fight, and may come three times)
 		end
-		hold(inst, room, secs)
+		local film = inst.storyDef and inst.storyDef.film -- (THE SYSTEM's way in: server/HunterLive/Beneath, client/Films)
+		hold(inst, room, if film then film.most else secs)
 		if inst.mood and D.turns then
 			pcall(D.turns.boss, inst, room, inst.boss, os.clock() + secs) -- (how it is found this time)
 		end
@@ -1910,6 +1928,10 @@ function Dungeon.install(L: any)
                 end
 		end)
 		local root = m.model.PrimaryPart
+		if film then
+			D.beneath.film(inst, room, film)
+			return
+		end
 		cineTo(inst, { kind = "bossIntro", boss = room.bossId, theme = inst.theme, staging = way, seen = seen, asleep = asleep, at = v3t(if root then root.Position else at), look = lookAt(room), score=inst.boss.score, title = name, sub = title, rank = inst.rank, monster = kind, scale = scale, hold = secs, red = inst.kind == "red" or nil })
 	end
 	D.spawnBoss = spawnBoss
@@ -4928,7 +4950,7 @@ function Dungeon.install(L: any)
 			end
 		end
 		inst.closeAt = os.clock() + (if outcome == "won" then EXIT_AFTER else 6)
-		if outcome == "won" then
+		if outcome == "won" and not (D.beneath and D.beneath.way.found(inst)) then
 			pcall(exitGate, inst)
 		end
 		if inst.storyDef then
@@ -5253,6 +5275,9 @@ function Dungeon.install(L: any)
 				warn("[Dungeon] the red forest failed, using rooms: " .. tostring(res))
 			end
 		end
+		if story and story.beneath then
+			layout, spec.theme = Dungeon.Beneath.layout(spec), story.theme
+		end
 		if Builder and not layout then
 			local ok, res = pcall(function()
 				spec.theme = spec.theme or Builder.themeFor({ boss = if last.kind == "boss" then last.boss else nil, kind = kind, rank = rank })
@@ -5517,6 +5542,9 @@ function Dungeon.install(L: any)
 		end
 		if ownTrial then
 			inst.storyDef = ownTrial
+			if ownTrial.beneath then
+				Dungeon.Beneath.begin(inst)
+			end
 			D.classTrial.begin(inst, life)
 		end
 		instances[inst.id] = inst
@@ -8870,6 +8898,9 @@ function Dungeon.install(L: any)
 				if inst.freeUntil then
 					D.classTrial.stepFree(inst, now)
 				end
+				if inst.beneath then
+					D.beneath.way.step(inst, now)
+				end
 				if now >= (inst.closeAt or 0) then
 					destroy(inst)
 				else
@@ -9035,6 +9066,29 @@ function Dungeon.install(L: any)
 		end
 	end
 
+	-- (what is under it all: server/HunterLive/Beneath)
+	D.beneath = Dungeon.Beneath.install(D, {
+		L = L, S = S, sim = sim, HW = HW, Battle = Battle, Monsters = Monsters, standing = standing, lifeOf = lifeOfPlayer, hpOf = hpOf, spawnInto = spawnInto,
+		fxTo = fxTo, nameOf = nameOf, telegraph = telegraph, v3t = v3t, EXIT_AFTER = EXIT_AFTER,
+		random = function(): number
+			return math.random()
+		end,
+		playersAt = function(inst: any): { any }
+			local out = {}
+			for _, player in standing(inst) do
+				local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+				if root then
+					table.insert(out, { player = player, at = root.Position })
+				end
+			end
+			return out
+		end,
+		stream = function(player: Player, at: Vector3)
+			task.spawn(pcall, function()
+				(player :: any):RequestStreamAroundAsync(at, 4)
+			end)
+		end,
+	})
 	-- (a class's own trial: what its halls ask, its keeper's guards, the crown)
 	D.classTrial = require(script.Parent:WaitForChild("ClassTrial")).install({
 		D = D, L = L, sessions = S.sessions, fxTo = fxTo, tell = tell, standing = standing, spawnInto = spawnInto, hpOf = hpOf, guardHit = guardHit, removeMonster = Npcs.removeMonster, npcs = Npcs, Monsters = Monsters,

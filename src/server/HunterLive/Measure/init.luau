@@ -36,9 +36,15 @@ function Measure.install(X: any): any
 	end
 	-- (one that is nobody's story: the Night Carnival's host, met in its last show)
 	own.guest = require(script.Parent:WaitForChild("CarnivalGuest")).install(X)
+	-- (THE SYSTEM, under everything: server/HunterLive/Beneath)
+	local beneath = X.D() and X.D().beneath
+	if beneath then
+		own.system = beneath.fight.install(X, Kit, beneath)
+	end
 	local rules = require(script:WaitForChild("Rules")).install(X, Kit)
 	M.own, M.rules = own, rules
 	M.halls = require(script:WaitForChild("Halls")).install(X)
+	M.halls.beneath = beneath and beneath.hall
 	M.weigher, M.auditor = own.weigher, own.auditor
 	-- (act 3: the Monarch and its world, Kings; its boss, Plumb)
 	local kings = require(script:WaitForChild("Kings")).install(X)

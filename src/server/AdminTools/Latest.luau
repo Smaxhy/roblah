@@ -673,6 +673,55 @@ function Latest.new(env: any): any
 		return nil, if climb then "The stair: floor " .. floor .. (if to == "raid" then ", again." else ".") elseif to == "raid" then "The raid: the same halls, and more in them." elseif last then "The last step, and the door." elseif kings then "A finished world: three halls, and the Plumb Line." elseif debt then "The Ledger Halls: three of them, and the Auditor." else "The exam center, folded: three halls, and the Weigher."
 	end
 
+	-- THE SYSTEM (server/HunterLive/Beneath): `to` "found": the next Gate they win has the way down behind its boss;
+	-- "down": its first stretch; "doors": in front of the doors; "boss": the film, and the fight
+	L.tests.beneath = true
+	function ops.beneath(who: any, a: any): (string?, string?)
+		local HL = live(who)
+		local D = HL and HL.dungeons
+		local B = D and D.beneath
+		if not B then
+			return OUT
+		end
+		local to, life = tostring(a.to or "down"), who.data.life
+		if to == "found" then
+			B.way.force = true
+			return nil, "Win any Gate now. There will be no way out of it, and then there will."
+		end
+		if life.run then
+			return "They're on an expedition."
+		end
+		local old = D.of(who.target)
+		if old then
+			pcall(D.abandon, old)
+		end
+		env.clearBusy(life)
+		life.flags = life.flags or {}
+		life.flags.licensed = true
+		local err = B.way.enter(who.target)
+		if err then
+			return err
+		end
+		if to == "boss" or to == "doors" then
+			if a.film then
+				life.flags.bn_saw_system, life.flags.bn_saw_systemend = nil, nil
+			end
+			local inst = D.of(who.target)
+			local bad = env.tools.gates.toRoom(who.target, if to == "boss" then "boss" else 3)
+			if bad then
+				return bad
+			end
+			local at = inst.layout.doorsAt
+			if to == "doors" and at then
+				pcall(function()
+					who.target.Character:PivotTo(CFrame.new(at.Position + Vector3.new(0, 4, 48)))
+				end)
+			end
+			return nil, if to == "boss" then "THE SYSTEM." else "Walk up to the doors."
+		end
+		return nil, "No Record: the first stretch."
+	end
+
 	-- the Hollow Steppe, at the place picked (server/HunterLive/Steppe)
 	L.tests.steppe = true
 	function ops.steppe(who: any, a: any): (string?, string?)
