@@ -22,7 +22,7 @@ Fight.TUNE = {
 	-- (how hard each of them strikes, a second of fighting: less than `of`, and their blows go deeper. Better gear makes it
 	-- quicker, not four times as quick: an ordinary Hunter is there for eleven minutes, one with the best of everything for
 	-- seven. `far`: and whoever is over even that, with a weapon of its own and six wings, for five at the least)
-	even = { of = 75000, curve = 0.82, most = 2.4, over = 45, rich = 0.5, least = 0.7, far = 0.8 },
+	even = { of = 75000, curve = 0.82, most = 2.4, over = 45, rich = 0.5, least = 0.7, far = 0.9, soon = 10 },
 	breath = 0.35, -- (so much of their Health everybody gets back where a part is over, and a potion; Guardians: for each that falls)
 	parts = { 0.78, 0.2 }, -- (Bosses_System's own two)
 	watch = 1.4, -- (so long till the guardians begin, once everybody is there)
@@ -152,14 +152,16 @@ function Fight.install(X: any, _Kit: any, B: any): any
 				p.sum, p.secs = p.sum * k, p.secs * k + dt
 			end
 			p.sum += amount
-			local k = 1
+			local k, E, n = 1, T.even, math.max(1, #F.people())
 			if p.secs > 4 then
-				local rate = p.sum / p.secs / math.max(1, #F.people())
+				local rate = p.sum / p.secs / n
 				local r = T.even.of / math.max(1, rate)
 				k = math.clamp(r ^ (if r > 1 then T.even.curve else T.even.rich), T.even.least, T.even.most)
-				k *= math.min(1, r / T.even.least ^ (1 / T.even.rich)) ^ T.even.far
 				k = 1 + (k - 1) * math.min(1, (p.secs - 4) / 10)
 			end
+			-- (and whoever is far over all that, from the first blow on: a third of it would be gone before it was noticed)
+			local over = p.sum / math.max(p.secs, E.soon) / n * E.least ^ (1 / E.rich) / E.of
+			k *= math.max(1, over) ^ -E.far
 			g.takes = k
 			return amount * k * F.wear()
 		end

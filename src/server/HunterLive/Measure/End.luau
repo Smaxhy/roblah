@@ -40,6 +40,7 @@ End.TUNE = {
 	shout = { need = 100, second = 1.1, blow = 2.2, once = 0.25, most = 90 },
 	help = { all = 2, few = 4, blows = 1, far = 8 },
 	see = { 2, 2, 2 }, hold = 60,
+	least = 37, -- (and no stage but the last is over sooner than this, whatever anybody brings: two minutes for all of it)
 	keep = { 0, 0, 0 },
 }
 End.STAGES = { 0.72, 0.44, 0.16 } -- (the same as its phases in Bosses_Measure)
@@ -225,7 +226,8 @@ function End.install(X: any, Kit: any): any
 				return math.max(got, hp), soaked
 			end
 			-- (no stage ends before what it does has been seen; and nobody jumps over one)
-			local seen = g.told["seen" .. stage] or now - (g.since[stage] or now) > T.hold
+			local gone = now - (g.since[stage] or now)
+			local seen = (g.told["seen" .. stage] and gone > T.least) or gone > T.hold
 			local least = if stage == 4 then 0.02 elseif not seen then End.STAGES[stage] + 0.004 else (End.STAGES[stage + 1] or 0.02) + 0.004
 			return math.max(0, math.min(got, hp - boss.maxHp * least)), soaked
 		end

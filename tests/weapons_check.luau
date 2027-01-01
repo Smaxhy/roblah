@@ -205,7 +205,8 @@ end
 check(#fewElements == 0, "every element has at least eight weapons", table.concat(fewElements, ", "))
 local powerOk = true
 for _, w in Weapons.list do
-	if Weapons.power(w.id, 1, false) ~= Weapons.POWER[w.grade] then
+	-- (THE SYSTEM's six have a number of their own, above every grade's: tests/strongest_check)
+	if Weapons.power(w.id, 1, false) ~= (w.over or Weapons.POWER[w.grade]) or (w.over and w.over <= Weapons.POWER.S) then
 		powerOk = false
 	end
 end
