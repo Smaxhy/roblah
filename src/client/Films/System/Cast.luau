@@ -171,6 +171,7 @@ function Cast.new(X: any): any
 	end
 	local face = kit:beam({ emission = 1, fade = 0.3 })
 	local face2 = kit:beam({ emission = 1, fade = 0.3 })
+	local burn, burns = X.glow(64, rgb(190, 208, 255), 0.75), X.glow(64, rgb(190, 208, 255), 0.75)
 	local eyes = pile({ mesh = "eye", n = 2, mat = "Neon", color = rgb(246, 250, 255), cast = false, fixed = true })
 	local SIT, STAND_ = V(Lay.SEAT[1], Lay.SEAT[2], Lay.SEAT[3]), V(Lay.STAND[1], 0, Lay.STAND[2])
 	local down = F.at({ { 15.9, 250 }, { 16.3, 236 }, { 18.5, 30 }, { 19.0, 26 } })
@@ -223,6 +224,8 @@ function Cast.new(X: any): any
 			for _, s in { -1, 1 } do
 				eyes.add((CF(c) * head) * CF(s * (0.03 + 0.1 * big) * tall, 0, -0.012 * tall) * A(0, pi, 0), V(-s * w, w * (0.35 + 0.65 * wake) * 1.3, w), nil, F.span(10.5, 11, t))
 			end
+			burn((CF(c) * head * CF(0.11 * tall, 0, 0)).Position, min(1, 2.4 * glare) * big, 0.1 * tall)
+			burns((CF(c) * head * CF(-0.11 * tall, 0, 0)).Position, min(1, 2.4 * glare) * big, 0.1 * tall)
 			if glare > 0.02 then
 				face:set(c - right * 0.5 * tall, c + right * 0.5 * tall, V(0, 0, 0), V(0, 0, 0), 0.03 * tall, 0.03 * tall, rgb(214, 228, 255), 1 - 0.2 * min(1, glare))
 				face2:set(c - right * 0.3 * tall, c + right * 0.3 * tall, V(0, 0, 0), V(0, 0, 0), 0.34 * tall, 0.34 * tall, rgb(214, 228, 255), 1 - 0.07 * min(1, glare))
@@ -231,6 +234,8 @@ function Cast.new(X: any): any
 				face2:off()
 			end
 		else
+			burn(nil, 0)
+			burns(nil, 0)
 			face:off()
 			face2:off()
 		end

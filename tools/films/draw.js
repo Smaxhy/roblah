@@ -1,6 +1,6 @@
 // Draws a film's frames (tools/films/shoot.luau) with three.js in a headless browser: a stand-in for
 // Roblox's own renderer, good for judging shape, place, timing, color and what covers what.
-//   node tools/films/draw.js DIR [--three PATH/node_modules/three] [--w 960] [--h 540] [--only a,b] [--shadow 0] [--part 0/2]
+//   node tools/films/draw.js DIR [--three PATH/node_modules/three] [--w 960] [--h 540] [--only a,b] [--shadow 0] [--bloom 1] [--part 0/2]
 const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
 const A = process.argv.slice(2), dir = path.resolve(A[0]), o = (k, d) => { const i = A.indexOf('--' + k); return i < 0 ? d : A[i + 1]; };
@@ -17,7 +17,7 @@ const type = { '.js': 'text/javascript', '.html': 'text/html', '.json': 'applica
   const p = await b.newPage({ viewport: { width: w, height: h } });
   p.on('console', m => { if (m.type() === 'error' || m.text().includes('THREE')) console.log(m.text().slice(0, 700)); });
   p.on('pageerror', e => console.log('ERR', String(e).slice(0, 500)));
-  await p.goto(`http://127.0.0.1:${srv.address().port}/view.html?w=${w}&h=${h}&shadow=${o('shadow', '1')}`);
+  await p.goto(`http://127.0.0.1:${srv.address().port}/view.html?w=${w}&h=${h}&shadow=${o('shadow', '1')}&bloom=${o('bloom', '')}`);
   await p.waitForFunction('window.ready');
   // (the letters of the game's interface, if they are here: FILM_FONT = a .woff2 of Jura Bold; else the browser's own)
   if (process.env.FILM_FONT) await p.evaluate(() => window.font('/font')).catch(e => console.log('no font', String(e).slice(0, 200)));
