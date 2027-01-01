@@ -94,8 +94,14 @@ end
 -- end, which the server is told ({ begun = true }). Once it was one clock for both, and a slow computer was thrown out of
 -- the film in the middle of it.
 Beneath.ROOM = { 1.6, 4 } -- (from its first picture: so many times its length, and seconds. The server's B.ROOM is longer)
+-- (under the black, while it is being built: nobody is to think the game has stopped)
+local SAID = { system = "The doors are opening", systemend = "It is coming apart", inherit = "Something of it is left" }
+Beneath.NEXT = 1.1 -- (seconds it may still stay black after the ending: the heir's own film comes right behind it)
 local stats: any = nil
+local asked = 0 -- (how many films so far)
 local function film(d: any)
+	asked += 1
+	local mine = asked
 	local Cinematics = require(script.Parent:WaitForChild("Cinematics")) :: any
 	local Films = require(script.Parent:WaitForChild("Films")) :: any
 	local most = tonumber(d.most) or 60
@@ -115,7 +121,7 @@ local function film(d: any)
 		end)
 	end
 	-- (black until its first picture, however long this computer needs for it; and nobody walks about behind it)
-	Beneath.curtain(1, 0.35, most + 12, if d.name == "system" then "The doors are opening" else "")
+	Beneath.curtain(1, 0.35, most + 12, SAID[d.name] or "")
 	late(most - 1, function()
 		return not begun
 	end)
@@ -146,7 +152,7 @@ local function film(d: any)
 					over = function(skipped: boolean)
 						-- (the first one ends in the very look the fight begins with. After the others the place is seen out of the dark)
 						if d.name ~= "system" or skipped then
-							Beneath.curtain(1, 0, 1)
+							Beneath.curtain(1, 0, if d.name == "systemend" then Beneath.NEXT + 1 else 1)
 						end
 					end,
 				})
@@ -160,8 +166,17 @@ local function film(d: any)
 			warn("[Beneath] the film " .. tostring(d.name) .. ": " .. tostring(err or why))
 		end
 		over = true
-		Beneath.curtain(0, 0.5)
 		tell({})
+		if d.name == "systemend" and ok and not why then
+			-- (no glimpse of the place between the ending and the heir's film)
+			local by = os.clock() + Beneath.NEXT
+			while asked == mine and os.clock() < by do
+				task.wait()
+			end
+		end
+		if asked == mine then
+			Beneath.curtain(0, 0.5)
+		end
 	end)
 end
 

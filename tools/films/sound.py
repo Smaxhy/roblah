@@ -23,7 +23,7 @@ SONG = {
     "System": {"bpm": 120, "hit": 25.6, "end": 30, "parts": [{"t": 0, "level": 0}, {"t": 8.5, "level": 1}, {"t": 13.5, "level": 2}, {"t": 15, "level": 1}, {"t": 19, "level": 2}, {"t": 22, "level": 0}, {"t": 25.6, "level": 3}]},
     "SystemEnd": {"bpm": 80, "hit": 7, "end": 9, "parts": [{"t": 0, "level": 0}, {"t": 7, "level": 1}, {"t": 8.5, "level": 0}]},
     "Inherit": {"bpm": 96, "hit": 6.3, "end": 13, "parts": [{"t": 0, "level": 0}, {"t": 2.6, "level": 1}, {"t": 6.3, "level": 2}, {"t": 12.1, "level": 3}]},
-    "Bridge": {"bpm": 144, "hit": 4.16, "end": 6.9, "parts": [{"t": 0, "level": 0}, {"t": 1.02, "level": 1}, {"t": 2.2, "level": 2}, {"t": 3.8, "level": 0}, {"t": 4.16, "level": 3}, {"t": 6.3, "level": 3}]},
+    "Bridge": {"bpm": 144, "hit": 4.24, "end": 6.9, "parts": [{"t": 0, "level": 0}, {"t": 1.02, "level": 1}, {"t": 2.2, "level": 2}, {"t": 3.86, "level": 0}, {"t": 4.24, "level": 3}, {"t": 6.3, "level": 3}]},
 }
 # what lies under it all the way: name, from, to, how loud, how fast
 BED = {

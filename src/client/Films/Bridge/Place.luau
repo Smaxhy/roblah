@@ -59,6 +59,7 @@ local CLAWS = {
 	{ V(-2.5, 0, -9), V(0, 0, -16), T.slam }, { V(6.4, 0, -6.5), V(7, 0, -14), T.slam + 0.012 }, { V(16.4, 0, -8), V(14.6, 0, -15), T.slam + 0.034 }, { V(24, 0, -15), V(22, 0, -20), T.rail + 0.08 },
 }
 local FISTS = V(8, 0, -10)
+local LANDS = V(-3.3, 0, -28) -- (client/Films/Bridge, his path at T.land)
 
 -- a kick: it starts when the blow gets there, throws the thing off and lets it slide out
 local function kick(c: any, from: Vector3, t0: number, speed: number, far: number, high: number, turn: number, roll: number): any
@@ -462,6 +463,10 @@ function Place.new(kit: any, X: any): any
 		if q.mid.Z > -30 then
 			e.free *= clamp((q.mid.X + 13) / 8, 0.06, 1)
 		end
+		-- (and where he slides after the cut, and between him and the lens: nothing stands up before him)
+		local way = V(-5.8, 0, -13) - LANDS
+		local off2 = q.mid - (LANDS + way * clamp((q.mid - LANDS):Dot(way) / way.Magnitude ^ 2, 0, 1))
+		e.free *= clamp((off2.Magnitude - 3) / 4.5, 0.08, 1)
 		local when = {}
 		local function at(from: number, to: number)
 			table.insert(when, from)
