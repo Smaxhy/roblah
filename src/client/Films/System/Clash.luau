@@ -26,7 +26,7 @@ local Actor = require(script.Parent.Parent:WaitForChild("Actor"))
 local ClashForms = require(script.Parent:WaitForChild("ClashForms"))
 local V, CF, rgb = Vector3.new, CFrame.new, Color3.fromRGB
 local A = CFrame.Angles
-local sin, cos, pi, max, min, abs, clamp, floor, rad, exp = math.sin, math.cos, math.pi, math.max, math.min, math.abs, math.clamp, math.floor, math.rad, math.exp
+local sin, cos, pi, max, min, abs, clamp, floor, exp = math.sin, math.cos, math.pi, math.max, math.min, math.abs, math.clamp, math.floor, math.exp
 local E, h, hs, hv = F.ease, F.h, F.hs, F.hv
 local UP = V(0, 1, 0)
 
@@ -53,11 +53,6 @@ local LEAP2 = { rx = -18, ty = 14, ll = -46, rl = 62, lo = 6, ro = 6, la = -30, 
 local OVER = { rx = 20, ty = -6, la = 172, lc = -12, ra = 188, rc = -8, ll = -18, rl = 52, lo = 5, ro = 6, hx = 26, wx = 64 }
 local CROUCH = { rx = -34, ty = 10, la = 58, ls = 24, ra = -12, rs = 84, ll = 98, rl = -14, lo = 9, ro = 8, hx = -14, wx = 66 }
 local HELD = { rx = -4, ty = 6, la = 96, lc = -24, ls = 2, ra = 96, rc = -16, rs = 2, ll = 34, rl = -22, lo = 3, ro = 3, hx = 8, wx = 64 }
-
-local function toward(a: Vector3, b: Vector3): number
-	local d = b - a
-	return math.atan2(-d.X, -d.Z)
-end
 
 local TAKES: { any } = {
 	-- ═══ he gets up ═══ the floor jumps with its steps; he takes his weapon low
@@ -351,7 +346,7 @@ local TAKES: { any } = {
 				for e = 0, 5 do
 					local a0, a1 = turn + e * pi / 3, turn + (e + 1) * pi / 3
 					if w < 0.455 then
-						S.line(base * V(cos(a0) * r, sin(a0) * r, -5.3), base * V(cos(a1) * r, sin(a1) * r, -5.3), 0.09, 0.25, if i == 2 then VIOLET else PALE)
+						S.line(base * V(cos(a0) * r, sin(a0) * r, -5.3), base * V(cos(a1) * r, sin(a1) * r, -5.3), 0.09, 0.25, if i == 2 then S.VIOLET else S.PALE)
 					end
 				end
 			end

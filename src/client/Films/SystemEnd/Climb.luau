@@ -11,11 +11,8 @@
 		Climb.BEATS                    { the ending's second, name }
 ]]
 local Films = script.Parent.Parent
-local F = require(Films:WaitForChild("FilmMath"))
 local Clash = require(Films:WaitForChild("System"):WaitForChild("Clash"))
 local V, CF = Vector3.new, CFrame.new
-local A = CFrame.Angles
-local pi, sin = math.pi, math.sin
 local function like(base: any, more: any): any
 	local q = table.clone(base)
 	for k, x in more do

@@ -24,7 +24,7 @@ local Signs = require(script:WaitForChild("Signs"))
 local Clash = require(script:WaitForChild("Clash"))
 local V, CF, rgb = Vector3.new, CFrame.new, Color3.fromRGB
 local A = CFrame.Angles
-local sin, cos, pi, max, min, abs, floor, rad, exp, sqrt = math.sin, math.cos, math.pi, math.max, math.min, math.abs, math.floor, math.rad, math.exp, math.sqrt
+local sin, cos, pi, max, abs, floor, rad = math.sin, math.cos, math.pi, math.max, math.abs, math.floor, math.rad
 local E, h, hs = F.ease, F.h, F.hs
 
 local Film: any = {}
@@ -171,7 +171,7 @@ local WHEN: { any } = { { 0, "gate" }, { 2.6, "gate" }, { 4.6, "hall" }, { 7.95,
 
 function Film.new(kit: any, o: any): any
 	local X = Stage.new(kit, o)
-	local low, pile, spark, dome = X.low, X.pile, X.spark, X.dome
+	local pile, dome = X.pile, X.dome
 	X.HALL = CF(0, HIGH, 0)
 	X.BREAK, X.LAND, X.BACK, X.DRIVE, X.KNEEL, X.EYES, X.SLAM, X.ARMOR, X.SCAN = 13.6, 16.0, 11.42, 7.1, 12.95, 8.85, 25.9, 27.6, 11.45
 	X.LOOK = LOOK
