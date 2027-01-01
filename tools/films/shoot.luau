@@ -193,10 +193,14 @@ for _, w in want do
 			print(string.format("  %5.2f %-22s %7.1f %7.1f %7.1f", w, n, p.X, p.Y, p.Z))
 		end
 		say("hunter", X.P)
-		if X.hunter then
-			say("hunter's tip", X.hunter.tip)
+		local C = X.clash -- (a fight in the middle of it, with actors of its own)
+		if C and (w < C.from or w >= C.to) then
+			C = nil
 		end
-		for n, a in X.cast.actors or {} do
+		if X.hunter then
+			say("hunter's tip", (if C then C.hunter else X.hunter).tip)
+		end
+		for n, a in (if C then C.actors else X.cast.actors) or {} do
 			if a.root then
 				say(n .. " head", a:point("Eyes"))
 				say(n .. " hand", (a.r:at("HandR", a.i) * CF.new()).Position)

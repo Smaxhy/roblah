@@ -35,7 +35,7 @@ function Void.new(X: any, o: any): any
 			local y, tip, gone = 0, CF(), nil
 			for _, b in Q.hits do
 				local u = t - b.t
-				if u > 0 and u < 1.6 and b.size > 5 then
+				if u > 0 and u < 1.6 and b.size > 5 and not (b.o.till and t >= b.o.till) then
 					local d = sqrt((q.x - b.p.X) ^ 2 + (q.z - b.p.Z) ^ 2)
 					local w = u - d / 190
 					if w > 0 then
@@ -225,6 +225,9 @@ function Void.new(X: any, o: any): any
 	local function blows(t: number)
 		for _, b in Q.hits do
 			local u = t - b.t
+			if b.o.till and t >= b.o.till then
+				continue -- (the camera is somewhere else by now: its cracks and stones are not needed any more)
+			end
 			if u >= 0 and (X.was or 0) < b.t and u < 0.2 then
 				if not b.o.dry then
 					dust.at = CF(b.p + V(0, 1, 0))

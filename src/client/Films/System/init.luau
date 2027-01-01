@@ -165,7 +165,7 @@ local LOOK = {
 	falls = { ambient = rgb(160, 166, 206), ambientLow = rgb(96, 94, 132), ambientPower = 1.7, sun = V(-0.3, 0.66, -0.66), sunColor = rgb(214, 224, 255), sunPower = 4.8, haze = rgb(44, 46, 74), fogNear = 90, fogFar = 1500, exposure = 0.28 },
 	below = { ambient = rgb(166, 170, 208), ambientLow = rgb(108, 100, 142), ambientPower = 1.7, sun = V(-0.45, 0.66, -0.5), sunColor = rgb(226, 230, 252), sunPower = 4.6, haze = rgb(42, 42, 64), fogNear = 110, fogFar = 1500, exposure = 0.28 },
 	-- (the first fight: a dark place, and one strong light from behind: what is fought over stands out before it)
-	duel = { ambient = rgb(126, 130, 176), ambientLow = rgb(70, 62, 106), ambientPower = 1.05, sun = V(-0.45, 0.5, -0.74), sunColor = rgb(222, 228, 255), sunPower = 6.4, haze = rgb(34, 34, 58), fogNear = 70, fogFar = 980, exposure = 0.3 },
+	duel = { ambient = rgb(146, 144, 176), ambientLow = rgb(84, 76, 110), ambientPower = 1.5, sun = V(-0.45, 0.5, -0.74), sunColor = rgb(222, 228, 255), sunPower = 6.4, haze = rgb(42, 40, 60), fogNear = 50, fogFar = 760, exposure = 0.34 },
 }
 local WHEN: { any } = { { 0, "gate" }, { 2.6, "gate" }, { 4.6, "hall" }, { 7.95, "hall" }, { 8.0, "dark" }, { 9.4, "dark" }, { 10.7, "wake" }, { 13.55, "wake" }, { 14.0, "falls" }, { 15.3, "falls" }, { 16.0, "below" }, { 30, "below" } }
 

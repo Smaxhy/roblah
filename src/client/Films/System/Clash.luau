@@ -28,6 +28,8 @@ local sin, cos, pi, max, min, abs, clamp, floor, rad, exp = math.sin, math.cos, 
 local E, h, hs, hv = F.ease, F.h, F.hs, F.hv
 local UP = V(0, 1, 0)
 
+-- (how tall the boss and its four are)
+local TALL: { [string]: number } = { system = 32, sentinel = 19, judicator = 17, hollow = 13, architect = 16 }
 local Clash: any = { FROM = 18.95 }
 
 -- ── how he stands, now and again ──
@@ -68,31 +70,34 @@ local TAKES: { any } = {
 		end },
 	-- ═══ it comes ═══ over his hip: a door that falls, running
 	{ id = "charge", len = 0.95, sun = V(0.35, 0.5, -0.8), key = 0.5,
-		cam = { at = { { 0, V(4.6, 1.5, 15) }, { 0.95, V(3.5, 1.2, 13) } }, to = { { 0, V(-2, 8, -20) }, { 0.7, V(-1.6, 9, -20) }, { 0.95, V(-1, 10, -14) } }, fov = { { 0, 50 }, { 0.95, 66 } }, lean = { { 0, -0.03 }, { 0.95, 0.06 } } },
+		cam = { at = { { 0, V(4.6, 1.5, 15) }, { 0.95, V(3.5, 1.2, 13) } }, to = { { 0, V(2.6, 6, -20) }, { 0.7, V(3, 7.6, -20) }, { 0.95, V(3, 9.6, -14) } }, fov = { { 0, 50 }, { 0.95, 66 } }, lean = { { 0, -0.03 }, { 0.95, 0.06 } } },
 		shakes = { { 0.16, 0.3, 0.07 }, { 0.32, 0.42, 0.07 }, { 0.48, 0.55, 0.07 }, { 0.64, 0.7, 0.07 }, { 0.8, 0.9, 0.08 } },
 		pos = { { 0, V(0.4, 2.5, 6) }, { 0.7, V(0.4, 2.4, 6) }, { 0.95, V(0.5, 2.3, 5.2) } }, yaw = { { 0, 0 }, { 1, 0 } },
 		poses = { { 0, LOW }, { 0.7, like(LOW, { rx = -20 }) }, { 0.95, like(LOW, { rx = -30, ll = 54, rl = -50 }) } },
-		foes = { sentinel = { at = { { 0, V(-9, 0, -66), V(5, 0, 54) }, { 0.95, V(-2.4, 0, -12), V(8, 0, 60) } }, turn = { { 0, pi - 0.12 }, { 0.95, pi - 0.1 } }, lit = 1, keys = function(a: any, S: any): any
+		foes = { sentinel = { at = { { 0, V(12, 0, -56), V(-6, 0, 46) }, { 0.95, V(5.6, 0, -9), V(-6, 0, 54) } }, turn = { { 0, pi - 0.16 }, { 0.95, pi - 0.26 } }, lit = 1, keys = function(a: any, S: any): any
 			local out = {}
 			for k = 0, 5 do
 				S.stride(a, out, k * 0.16, if k % 2 == 0 then "L" else "R", if k >= 5 then a.pose("sweep", 1) else nil)
 			end
 			return out
 		end } },
-		hits = { { 0.16, V(-7.6, 0, -50), 5, { whole = true, chips = 8 } }, { 0.32, V(-6.4, 0, -42), 5, { whole = true, chips = 8 } }, { 0.48, V(-5.2, 0, -33), 6, { whole = true, chips = 9 } }, { 0.64, V(-4.2, 0, -25), 7, { arms = 4, chips = 10 } }, { 0.8, V(-3, 0, -16), 8, { arms = 5, chips = 12 } } } },
+		hits = { { 0.16, V(10.6, 0, -45), 5, { whole = true, chips = 8 } }, { 0.32, V(9.4, 0, -37), 5, { whole = true, chips = 8 } }, { 0.48, V(8.4, 0, -29), 6, { arms = 4, chips = 10 } }, { 0.64, V(7.4, 0, -21), 7, { arms = 5, chips = 12 } }, { 0.8, V(6.4, 0, -12), 8, { arms = 6, chips = 14 } } },
+		fx = function(w: number, _: number, S: any)
+			S.glare(S.foe("sentinel"):point("Heart") + V(-5, 2, 7), 1.1)
+		end },
 	-- ═══ under the blade ═══ from the side; the world slows down while it goes over his face
-	{ id = "under", len = 1.5, sun = V(-0.75, 0.4, -0.35), key = 0.85, rim = 1.3,
-		warp = { { 0, 0 }, { 0.3, 0.3 }, { 0.42, 0.37 }, { 1.12, 0.545 }, { 1.24, 0.62 }, { 1.5, 0.88 } },
-		cam = { at = { { 0, V(19, 2.4, 4) }, { 0.4, V(16, 2.0, 0) }, { 1.12, V(13.6, 2.2, -4.5) }, { 1.5, V(13.5, 3.2, -13) } }, to = { { 0, V(0, 5.0, 1) }, { 0.4, V(1, 4.6, -2) }, { 1.12, V(2, 4.2, -5) }, { 1.5, V(2, 5, -12) } }, fov = { { 0, 60 }, { 0.4, 56 }, { 1.12, 50 }, { 1.5, 58 } }, lean = { { 0, 0 }, { 0.5, 0.04 }, { 1.12, 0.07 }, { 1.5, -0.03 } } },
+	{ id = "under", len = 1.04, sun = V(0.42, 0.4, 0.82), key = 1.0, rim = 1.3,
+		warp = { { 0, 0 }, { 0.3, 0.3 }, { 0.42, 0.37 }, { 1.12, 0.545 }, { 1.2, 0.6 }, { 1.36, 0.74 } },
+		cam = { at = { { 0, V(-3.4, 2.6, -4.6) }, { 0.36, V(-2.6, 1.5, -5.4) }, { 1.12, V(-1.5, 1.15, -6.2) }, { 1.36, V(-1.9, 1.5, -6.6) } }, to = { { 0, V(2.0, 3.0, 9) }, { 0.36, V(2.0, 2.9, 2) }, { 1.12, V(2.4, 2.2, -1.6) }, { 1.24, V(3.0, 2.0, -3.6) }, { 1.36, V(3.4, 1.8, -7.6) } }, fov = { { 0, 62 }, { 0.36, 64 }, { 1.12, 60 }, { 1.36, 66 } }, lean = { { 0, -0.03 }, { 0.5, 0.05 }, { 1.12, 0.1 }, { 1.36, 0 } } },
 		shakes = { { 0, 0.5, 0.1 }, { 1.2, 0.35, 0.15 } },
-		pos = { { 0, V(2.4, 2.5, 9), V(0, 0, -42) }, { 0.2, V(2.8, 2.3, 1.2), V(0, -3, -38) }, { 0.32, V(3.2, 1.5, -3.2), V(0, -2, -34) }, { 0.5, V(3.5, 1.3, -9), V(0, 0, -30) }, { 0.66, V(3.6, 1.35, -13.2), V(0, 1, -20) }, { 0.88, V(3.4, 2.1, -16), V(0, 2, -4) } },
+		pos = { { 0, V(2.0, 2.5, 15), V(2, 0, -40) }, { 0.2, V(2.6, 2.2, 7.6), V(2, -4, -34) }, { 0.31, V(3.0, 1.4, 4.0), V(2, -2, -30) }, { 0.44, V(3.2, 1.25, 0.6), V(1, 0, -26) }, { 0.54, V(3.4, 1.25, -2.2), V(1, 0, -30) }, { 0.68, V(3.6, 1.35, -7.4), V(0, 1, -34) }, { 0.88, V(3.6, 2.0, -13), V(0, 2, -14) } },
 		yaw = { { 0, 0 }, { 0.6, 0 }, { 0.72, 0.5 }, { 0.88, 1.9 } },
 		poses = { { 0, like(LOW, { rx = -30 }) }, { 0.16, like(LOW, { rx = -26, ll = -30, rl = 40 }) }, { 0.26, like(SLIDE, { rx = 24, ll = 60, rl = 80 }) }, { 0.36, SLIDE }, { 0.56, like(SLIDE, { rx = 58 }) }, { 0.68, like(SLIDE, { rx = 20, ty = -30, ra = 40, ll = 70, rl = 30, hx = 0 }) }, { 0.88, COIL } },
 		run = { 0, 0.22, 5 },
 		foes = { sentinel = { at = { { 0, V(0, 0, -16), V(0, 0, 40) }, { 0.3, V(0, 0, -9.4), V(0, 0, 3) }, { 0.9, V(0, 0, -8.6) } }, turn = { { 0, pi - 0.2 }, { 0.3, pi - 0.1 }, { 0.9, pi + 0.1 } }, lit = 1, keys = function(a: any): any
-			return { { 0, a.pose("sweep", 1) }, { 0.24, a.pose("sweep", 1, { Body = { -4, -54, 0, 0, -3.4, -0.6 } }) }, { 0.44, a.pose("sweep", 2, { Body = { -12, 6, 0, 0, -5.2, 1.4 }, R = { -0.02, -0.66, 0.78 }, GR = { -3, 4, -84 } }) }, { 0.58, a.pose("sweep", 3, { Body = { -12, 50, 0, 0, -5.2, 0.8 }, R = { -0.5, -0.6, 0.5 } }) }, { 0.9, a.pose("sweep", 4) } }
+			return { { 0, a.pose("sweep", 1) }, { 0.24, a.pose("sweep", 1, { Body = { -4, -54, 0, 0, -3.0, -0.6 } }) }, { 0.44, a.pose("sweep", 2, { Body = { -12, 6, 0, 0, -4.6, 1.4 }, R = { -0.02, -0.56, 0.78 }, GR = { -14, 4, -84 } }) }, { 0.58, a.pose("sweep", 3, { Body = { -12, 50, 0, 0, -5.2, 0.8 }, R = { -0.5, -0.54, 0.5 }, GR = { -8, 40, -84 } }) }, { 0.9, a.pose("sweep", 4) } }
 		end } },
-		hits = { { 0.3, V(0, 0, -6), 7, { chips = 10, arms = 4 } } },
+		hits = { { 0.3, V(-1, 0, -10), 7, { chips = 8, arms = 4, dry = true, dust = 0 } } },
 		fx = function(w: number, u: number, S: any)
 			-- (his own weapon lies against the underside of it as it goes over: a seam of sparks)
 			local on = F.bump(0.38, 0.4, 0.54, 0.57, w)
@@ -101,7 +106,7 @@ local TAKES: { any } = {
 			end
 			S.trail(w, 0.62, 0.9)
 			S.rush(w, 0.1, 0.62, V(0, 0, -1))
-			S.scrape(w, 0.3, 0.8)
+			S.scrape(w, 0.3, 0.5)
 		end },
 	-- ═══ the counter ═══ from low: up its side, and its armor goes
 	{ id = "counter", len = 1.3, sun = V(-0.6, 0.5, -0.62), key = 0.6, rim = 1.2,
@@ -281,7 +286,7 @@ local TAKES: { any } = {
 		flash = { { 0.57, 1.0 } },
 		fx = function(w: number, u: number, S: any)
 			local at = V(0, 8.6, -2.6)
-			S.trail(w, 0.46, 0.68)
+			S.trail(w, 0.51, 0.68)
 			S.arc(w - 0.55, CF(0, 8.4, -4) * A(0, pi / 2, 0) * A(0, 0, -0.5), 8, 0.32, 2)
 			S.star(w - 0.57, 20, at, V(0.6, 0.3, 1), 1.6)
 			S.stone(w - 0.574, at, V(6, 10, 14), 26, 1.1, 5)
@@ -291,8 +296,8 @@ local TAKES: { any } = {
 			S.sparks(u, 0.78, at, 36, 1)
 		end },
 	-- ═══ the columns ═══ the floor stands up under him, and he runs up it
-	{ id = "columns", len = 1.5, sun = V(0.55, 0.5, -0.66), key = 0.7, rim = 1.1,
-		cam = { at = { { 0, V(17, 3, 15) }, { 0.5, V(19, 11, 4) }, { 1.0, V(19, 21, -8) }, { 1.5, V(15, 29, -18) } }, to = { { 0, V(-2, 6, -4) }, { 0.5, V(-1, 13, -12) }, { 1.0, V(0, 23, -26) }, { 1.5, V(0, 31, -42) } }, fov = { { 0, 62 }, { 1.0, 66 }, { 1.5, 60 } }, lean = { { 0, 0.04 }, { 0.5, -0.06 }, { 1.0, 0.07 }, { 1.5, 0 } } },
+	{ id = "columns", len = 1.5, near = true, sun = V(0.55, 0.5, -0.66), key = 0.7, rim = 1.1, fillOn = 1.3,
+		cam = { at = { { 0, V(12, 0.5, 8) }, { 0.45, V(12, -4, 4) }, { 0.95, V(11, -2, -6) }, { 1.5, V(7, -5, -10) } }, to = { { 0, V(-2, 3, -4) }, { 0.45, V(-1, 1.4, -3) }, { 0.95, V(-0.5, 0.6, -1) }, { 1.5, V(0, 1.6, 3) } }, fov = { { 0, 62 }, { 0.5, 66 }, { 1.0, 64 }, { 1.5, 60 } }, lean = { { 0, 0.04 }, { 0.5, -0.08 }, { 1.0, 0.1 }, { 1.5, 0 } } },
 		shakes = { { 0.1, 0.9, 0.16 }, { 0.38, 0.8, 0.16 }, { 0.7, 0.8, 0.16 }, { 1.0, 0.8, 0.16 } },
 		pos = { { 0, V(-2, 2.7, 6), V(0, 2, -34) }, { 0.14, V(-2.6, 4.4, 1.2), V(-2, 34, -26) }, { 0.3, V(-3, 14.4, -4), V(0, 54, -28) }, { 0.44, V(-1, 20, -8.4), V(18, 20, -34) }, { 0.6, V(3, 19, -14.6), V(16, -6, -34) }, { 0.66, V(3.6, 18.9, -16), V(6, 20, -30) }, { 0.8, V(1.4, 24.8, -20.6), V(-20, 26, -34) }, { 0.95, V(-2.8, 25.4, -26.4), V(-16, -6, -36) }, { 1.01, V(-3.2, 25.3, -28), V(0, 22, -32) }, { 1.2, V(-1.6, 32, -34), V(6, 26, -34) }, { 1.5, V(0, 35.6, -44), V(4, 4, -32) } },
 		yaw = { { 0, 0 }, { 0.44, -0.35 }, { 0.8, 0.35 }, { 1.2, -0.1 }, { 1.5, 0 } },
@@ -315,7 +320,7 @@ local TAKES: { any } = {
 			S.ghost(w, 0.7, 0.96)
 		end },
 	-- ═══ the block ═══ seen from behind it: nothing but stone; a line; and he comes through
-	{ id = "block", len = 1.65, sun = V(0.12, 0.42, 0.9), key = 0.8, rim = 1.5,
+	{ id = "block", len = 1.65, sun = V(0.12, 0.42, 0.9), key = 0.8, rim = 1.5, fill = { V(-16, 48, -76), 3.2, 60 },
 		warp = { { 0, 0 }, { 0.42, 0.42 }, { 0.5, 0.45 }, { 0.58, 0.455 }, { 0.68, 0.5 }, { 1.4, 0.74 }, { 1.65, 0.95 } },
 		cam = { at = { { 0, V(2.4, 27, -76) }, { 0.5, V(1.8, 26, -73) }, { 1.4, V(0.6, 26.4, -70) }, { 1.65, V(0.2, 27, -69) } }, to = { { 0, V(0, 34, -52) }, { 0.5, V(0, 32.5, -50) }, { 1.65, V(0, 31, -50) } }, fov = { { 0, 66 }, { 0.5, 60 }, { 1.4, 62 }, { 1.65, 70 } }, lean = { { 0, 0.03 }, { 0.5, 0 }, { 1.4, -0.05 }, { 1.65, -0.08 } } },
 		shakes = { { 0.46, 1.4, 0.2 }, { 1.5, 0.4, 0.15 } },
@@ -337,6 +342,16 @@ local TAKES: { any } = {
 				local a, b = base * V(1.8, 15, -5.4), base * V(-1.6, -15, -5.4)
 				local e = E.out(k / 0.03)
 				S.line(a, a:Lerp(b, e), 0.5 * (1 - k / 0.3) ^ 1.4 + 0.04, E.into(k / 0.3))
+			end
+			-- (what it was made with is still written on it, until it is cut)
+			for i = 1, 3 do
+				local r, turn = 2.6 + 3.1 * i, i * 0.5 + w * (if i % 2 == 0 then 0.5 else -0.4)
+				for e = 0, 5 do
+					local a0, a1 = turn + e * pi / 3, turn + (e + 1) * pi / 3
+					if w < 0.455 then
+						S.line(base * V(cos(a0) * r, sin(a0) * r, -5.3), base * V(cos(a1) * r, sin(a1) * r, -5.3), 0.09, 0.25, if i == 2 then VIOLET else PALE)
+					end
+				end
 			end
 			S.star(w - 0.455, 30, V(0, 32, -55), V(0, 0.1, -1), 2)
 			S.shock(w - 0.455, CF(0, 32, -49) * A(pi / 2, 0, 0), 26)
@@ -392,7 +407,7 @@ local TAKES: { any } = {
 	-- ═══ everything he has ═══ it lets him
 	{ id = "assault", len = 2.0, sun = V(-0.45, 0.5, -0.74), key = 0.7, rim = 1.2,
 		warp = { { 0, 0 }, { 1.0, 1.0 }, { 1.5, 1.3 }, { 2.0, 1.74 } },
-		cam = { at = { { 0, V(27, 4, 15) }, { 1.0, V(24, 13, 21) }, { 1.5, V(18, 22, 25) }, { 2.0, V(12, 23, 19) } }, to = { { 0, V(1, 9, -12) }, { 0.9, V(0, 19, -16) }, { 1.5, V(0, 32, -12) }, { 2.0, V(-2, 24, -10) } }, fov = { { 0, 62 }, { 1.0, 60 }, { 1.5, 62 }, { 2.0, 58 } }, lean = { { 0, -0.04 }, { 1.0, 0.06 }, { 2.0, -0.05 } } },
+		cam = { at = { { 0, V(20, 4, 11) }, { 0.5, V(18, 13, 9) }, { 1.0, V(17, 21, 12) }, { 1.5, V(14, 30, 15) }, { 2.0, V(9, 25, 11) } }, to = { { 0, V(1, 6, -12) }, { 0.3, V(0, 11, -14) }, { 0.6, V(0, 19, -14) }, { 0.86, V(0, 23, -13) }, { 1.16, V(0, 33, -8) }, { 1.5, V(0, 35, -8) }, { 2.0, V(-3, 19, -9) } }, fov = { { 0, 62 }, { 1.0, 62 }, { 1.5, 64 }, { 2.0, 58 } }, lean = { { 0, -0.05 }, { 0.5, 0.05 }, { 1.0, 0.08 }, { 2.0, -0.05 } } },
 		shakes = { { 0.2, 0.5, 0.07 }, { 0.36, 0.5, 0.07 }, { 0.52, 0.6, 0.07 }, { 0.68, 0.7, 0.07 }, { 0.84, 0.9, 0.1 } },
 		pos = { { 0, V(0, 2.3, 6) }, { 0.12, V(0, 2.1, 5.6) }, { 0.2, V(5.6, 7, -12.4) }, { 0.28, V(6.8, 9, -11.6) }, { 0.36, V(-6.4, 15.6, -12.6) }, { 0.44, V(-7.6, 17, -12) }, { 0.52, V(7, 19.6, -13) }, { 0.6, V(8.2, 21.6, -12.6) }, { 0.68, V(-5.6, 25.6, -12.8) }, { 0.76, V(-6.6, 27, -12) }, { 0.84, V(0.6, 21, -11.6) }, { 0.94, V(0.4, 25, -7), V(-2, 50, 18) }, { 1.16, V(-0.6, 38, -2.6), V(-3, 20, 6) }, { 1.34, V(-1.6, 40.6, -1.6), V(-4, 0, 0) }, { 1.5, V(-2.4, 36, -2.2), V(-4, -66, -6) }, { 1.74, V(-3.3, 17.6, -5), V(0, -90, -10) } },
 		yaw = { { 0, 0 }, { 0.2, 0.5 }, { 0.36, -0.6 }, { 0.52, 0.5 }, { 0.68, -0.5 }, { 0.84, 0 }, { 1.74, 0 } },
@@ -420,7 +435,7 @@ local TAKES: { any } = {
 		end },
 	-- ═══ two fingers ═══ and everything stands still
 	{ id = "catch", len = 1.5, still = { 0.08, 1.2 }, sun = V(-0.7, 0.45, -0.2), key = 0.75, rim = 1.2,
-		cam = { at = { { 0, V(5.4, 15.6, 5.6) }, { 0.14, V(4.8, 15.8, 4.6) }, { 1.16, V(3.6, 16.4, 2.6) }, { 1.24, V(5, 15.6, 3) }, { 1.5, V(9, 14, 1) } }, to = { { 0, V(-4, 18.6, -7.6) }, { 1.16, V(-3.8, 18.8, -8) }, { 1.24, V(-3.4, 18, -2) }, { 1.5, V(-2, 15, 20) } }, fov = { { 0, 62 }, { 0.14, 56 }, { 1.16, 46 }, { 1.24, 66 }, { 1.5, 74 } }, lean = { { 0, 0.05 }, { 1.16, 0.03 }, { 1.5, -0.08 } } },
+		cam = { at = { { 0, V(7.4, 18.9, -1.6) }, { 0.14, V(5.8, 18.7, -4) }, { 1.16, V(3.2, 18.5, -5.4) }, { 1.24, V(6.5, 16, 1) }, { 1.5, V(10, 14, 4) } }, to = { { 0, V(-3.8, 18.2, -8.4) }, { 0.14, V(-3.8, 18.1, -7.8) }, { 1.16, V(-3.7, 18.0, -7.3) }, { 1.24, V(-3.4, 17.6, -1) }, { 1.5, V(-2, 15.4, 24) } }, fov = { { 0, 62 }, { 0.14, 52 }, { 1.16, 46 }, { 1.24, 64 }, { 1.5, 72 } }, lean = { { 0, 0.08 }, { 1.16, 0.02 }, { 1.5, -0.08 } } },
 		shakes = { { 0, 1.0, 0.05 }, { 1.2, 1.8, 0.2 } },
 		pos = { { 0, V(-3.3, 17, -5.2) }, { 1.2, V(-3.3, 17, -5.2) }, { 1.24, V(-3.2, 17.3, -3), V(2, 6, 120) }, { 1.5, V(-2.4, 16.4, 34), V(2, -6, 146) } }, yaw = { { 0, 0 }, { 1.5, 0 } },
 		flip = { { 1.22, 0 }, { 1.36, 0.16, 1.9 }, { 1.5, 0.5 } },
@@ -439,7 +454,7 @@ local TAKES: { any } = {
 		end },
 	-- ═══ he flies ═══ ahead of him as he comes, backwards, with the wave behind him and ruins in his way
 	{ id = "flies", len = 1.05, near = true, sun = V(0.3, 0.5, -0.8), key = 0.9, rim = 1.3,
-		cam = { at = { { 0, V(5, -0.5, 13) }, { 0.5, V(-3, 1.4, 12) }, { 1.05, V(-6, 3.0, 14) } }, to = { { 0, V(0, 0.6, -6) }, { 1.05, V(0, 0.4, -6) } }, fov = { { 0, 78 }, { 0.5, 70 }, { 1.05, 74 } }, lean = { { 0, 0.16 }, { 0.5, -0.1 }, { 1.05, 0.06 } } },
+		cam = { at = { { 0, V(20, 0, 10) }, { 0.5, V(19, -1.5, 12) }, { 1.05, V(15, 2.5, 15) } }, to = { { 0, V(0, 0.5, 2) }, { 1.05, V(0, 0, 0) } }, fov = { { 0, 62 }, { 0.3, 54 }, { 1.05, 52 } }, lean = { { 0, 0.14 }, { 0.5, -0.08 }, { 1.05, 0.05 } } },
 		shakes = { { 0, 0.9, 0.3 }, { 0.3, 1.5, 0.14 }, { 0.62, 1.7, 0.16 } },
 		pos = { { 0, V(-2.4, 17, 0), V(1, 4, 120) }, { 0.3, V(-2, 17.6, 30), V(1, 0, 86) }, { 0.62, V(-1.4, 15.4, 55), V(1, -16, 70) }, { 1.05, V(-1, 3.0, 80), V(0, -40, 54) } }, yaw = { { 0, 0 }, { 1.05, 0.2 } },
 		flip = { { 0, 0.05 }, { 0.3, 0.2, 0.9 }, { 0.64, 0.72, 2.2 }, { 1.05, 1.66, 2.2 } },
@@ -459,7 +474,7 @@ local TAKES: { any } = {
 	-- ═══ the edge ═══ he hits, he rolls, he drives his weapon into the floor and it holds
 	{ id = "edge", len = 1.9, sun = V(0.5, 0.42, -0.75), key = 1.0, rim = 1.4,
 		warp = { { 0, 0 }, { 0.62, 0.62 }, { 1.3, 1.06 }, { 1.9, 1.62 } },
-		cam = { at = { { 0, V(-9, 1.6, 104) }, { 0.6, V(-7.5, 1.5, 104.5) }, { 1.3, V(-4.6, 1.5, 105) }, { 1.9, V(-3.8, 1.9, 103.4) } }, to = { { 0, V(0, 4, 72) }, { 0.35, V(-0.5, 3, 80) }, { 0.9, V(0, 3.2, 90) }, { 1.9, V(0.3, 4.0, 90) } }, fov = { { 0, 62 }, { 0.6, 60 }, { 1.3, 54 }, { 1.9, 48 } }, lean = { { 0, 0.08 }, { 0.6, -0.05 }, { 1.9, 0 } } },
+		cam = { at = { { 0, V(-8.4, 1.3, 88) }, { 0.3, V(-7.6, 1.3, 95) }, { 0.7, V(-6, 1.4, 101) }, { 1.3, V(-4.6, 1.5, 103) }, { 1.9, V(-3.8, 1.9, 101.6) } }, to = { { 0, V(0, 4, 72) }, { 0.35, V(-0.5, 3, 80) }, { 0.9, V(0, 3.2, 90) }, { 1.9, V(0.3, 4.0, 90) } }, fov = { { 0, 62 }, { 0.6, 60 }, { 1.3, 54 }, { 1.9, 48 } }, lean = { { 0, 0.08 }, { 0.6, -0.05 }, { 1.9, 0 } } },
 		shakes = { { 0.06, 1.8, 0.16 }, { 0.3, 1.1, 0.14 }, { 0.56, 0.8, 0.3 } },
 		pos = { { 0, V(-1, 3.4, 70), V(0, -40, 54) }, { 0.06, V(-1, 1.5, 73), V(0, 22, 50) }, { 0.18, V(-0.8, 4.0, 78.4), V(0, 0, 42) }, { 0.3, V(-0.6, 1.5, 82.6), V(0, 12, 30) }, { 0.42, V(-0.4, 2.4, 85.4), V(0, 0, 20) }, { 0.54, V(-0.2, 1.8, 87.6), V(0, 0, 14) }, { 0.9, V(0, 1.75, 91), V(0, 0, 5) }, { 1.1, V(0, 1.75, 91.6) }, { 1.62, V(0, 1.85, 91.6) } }, yaw = { { 0, 0.2 }, { 0.5, 0 }, { 1.62, 0 } },
 		flip = { { 0, 0.6 }, { 0.06, 0.74, 2.2 }, { 0.3, 1.34, 2.2 }, { 0.52, 2, 0.8 }, { 1.62, 2 } },
@@ -531,7 +546,7 @@ function Clash.new(X: any): any
 	-- ── what it is made of ──
 	local bows = pile({ mesh = "clashBow", n = 6, mat = "Neon", color = WHITE, cast = false, fixed = true })
 	local torn = pile({ mesh = "clashTorn", n = 8, mat = "Neon", color = PALE, cast = false, fixed = true })
-	local lines = pile({ mesh = "clashLine", n = if low then 60 else 130, mat = "Neon", color = WHITE, cast = false, fixed = true })
+	local lines = pile({ mesh = "clashLine", n = if low then 90 else 200, mat = "Neon", color = WHITE, cast = false, fixed = true })
 	local blades = pile({ mesh = "shardLine", n = if low then 40 else 70, mat = "Neon", color = WHITE, cast = false, fixed = true })
 	local cut = { pile({ mesh = "plateA1", n = 14, mat = "Slate", color = rgb(138, 142, 158), fixed = true }), pile({ mesh = "plateA2", n = 14, mat = "Slate", color = rgb(124, 128, 144), fixed = true }) }
 	local column = pile({ mesh = "clashColumn", n = 12, mat = "Basalt", color = rgb(150, 146, 176), fixed = true })
@@ -541,6 +556,7 @@ function Clash.new(X: any): any
 	local embers = pile({ mesh = "shardLine", n = 40, mat = "Neon", color = PALE, cast = false, fixed = true })
 	local ghosts = pile({ shape = "block", n = if low then 12 else 24, mat = "Neon", color = rgb(150, 156, 235), cast = false, fixed = true })
 	local heads = pile({ shape = "cyl", n = if low then 2 else 4, mat = "Neon", color = rgb(150, 156, 235), cast = false, fixed = true })
+	local wire = pile({ mesh = "lineRing", n = 12, mat = "Neon", color = PALE, cast = false, fixed = true })
 	local hex = pile({ mesh = "lineHex", n = 12, mat = "Neon", color = PALE, cast = false, fixed = true })
 	local ink = pile({ mesh = "shardLine", n = 30, mat = "SmoothPlastic", color = rgb(8, 6, 15), cast = false, fixed = true })
 	local wisps = pile({ mesh = "shardLine", n = 26, mat = "Neon", color = PALE, cast = false, fixed = true })
@@ -548,10 +564,8 @@ function Clash.new(X: any): any
 	for i = 1, 5 do
 		rays[i] = { kit:beam({ emission = 1, fade = 0.02 }), kit:beam({ emission = 0.9, fade = 0.02 }) }
 	end
-	local star = kit:emitter({ tex = "star", colors = { rgb(255, 255, 255), rgb(190, 206, 255) }, size = { { 0, 0.8 }, { 1, 0.08 } }, clear = { { 0, 0 }, { 0.6, 0.2 }, { 1, 1 } }, life = { 0.18, 0.6 }, speed = { 18, 70 }, ball = true, drag = 3, accel = V(0, -60, 0), emission = 1 })
-	local seam = kit:emitter({ tex = "star", colors = { rgb(255, 255, 255), rgb(214, 220, 255) }, size = { { 0, 0.5 }, { 1, 0.05 } }, clear = { { 0, 0 }, { 0.7, 0.2 }, { 1, 1 } }, life = { 0.14, 0.42 }, speed = { 16, 46 }, spread = { 26, 26 }, drag = 1, accel = V(0, -70, 0), emission = 1 })
 	local puff = kit:emitter({ tex = "smoke", color = rgb(150, 154, 176), size = { { 0, 0.8 }, { 0.4, 2.6 }, { 1, 4.6 } }, clear = { { 0, 0.5 }, { 0.3, 0.7 }, { 1, 1 } }, life = { 0.35, 0.8 }, speed = { 2, 9 }, spread = { 60, 60 }, drag = 2, accel = V(0, 3, 0) })
-	local glare = kit:light()
+	local glare, fill = kit:light(), kit:light()
 	local key, rim = X.key, X.rim
 
 	-- where the blade was: a strip along its way, bright at the point
@@ -600,6 +614,7 @@ function Clash.new(X: any): any
 	local takes = {}
 	for i, q in TAKES do
 		local k: any = { q = q, from = Clash.FROM + q.from, hunter = Hunter.new(kit, q.poses), foes = {} }
+		k.actors = {}
 		k.at, k.to, k.fov, k.lean = F.at(q.cam.at), F.at(q.cam.to), F.at(q.cam.fov), line(q.cam.lean)
 		k.warp, k.pos, k.yaw, k.flip, k.cart = line(q.warp), F.at(q.pos), F.at(q.yaw), line(q.flip), line(q.cart)
 		if k.warp and q.warp then
@@ -633,6 +648,7 @@ function Clash.new(X: any): any
 		for name, f in q.foes or {} do
 			local a = Actor.on(rigOf[name], "sys_" .. name, 1)
 			a:line(f.keys(a, S))
+			k.actors[name] = a
 			k.foes[name] = { a = a, q = f, at = F.at(f.at), turn = F.at(f.turn) }
 		end
 		for name, p in q.heaps or {} do
@@ -644,10 +660,11 @@ function Clash.new(X: any): any
 		if q.sys then
 			local a = Actor.on(rigOf.system, "the_system", 1)
 			a:line(q.sys.keys(a))
-			k.sys = a
+			k.sys, k.actors.sys = a, a
 		end
 		for _, b in q.hits or {} do
 			local more = b[4] and table.clone(b[4]) or {}
+			more.dust, more.ring = 0.35 * (more.dust or 1), 0.4 * (more.ring or 1)
 			more.till = k.from + q.len + 0.02 -- (the next take looks at another place)
 			void.hit(k.from + k.real(b[1]), b[2], b[3], more)
 		end
@@ -726,23 +743,54 @@ function Clash.new(X: any): any
 			local off = (0.5 + 6.5 * E.out(c / 0.28)) * size
 			blades.add(CFrame.lookAt(p + dir * (off + len * 0.35), p + dir * (off + len)), V(0.42 * k * size, 0.18 * k, len), nil, 1 - k)
 		end
-		X.spark.add(CF(p), 2.4 * size * (1 - E.out(c / 0.1) * 0.92) + 0.01, WHITE, 0.05 + 0.95 * c / 0.32)
+		X.spark.add(CF(p), 1.3 * size * (1 - E.out(c / 0.08) * 0.94) + 0.01, WHITE, 0.05 + 0.95 * c / 0.32)
 	end
+	-- (cf: its axis is y) air pushed aside: rings as thin as a hair, one in another
 	function S.shock(c: number, cf: CFrame, r: number)
 		if c > 0 and c < 0.42 then
-			X.ring(cf, r * (0.12 + 0.88 * E.out3(c / 0.36)), 0.1 + r * 0.012, WHITE, c / 0.42, 0.85)
-			X.ring(cf, r * 0.7 * (0.1 + 0.9 * E.out3(c / 0.42)), 0.1 + r * 0.01, VIOLET, c / 0.42, 0.5)
+			local k = c / 0.42
+			for i = 0, 2 do
+				local R = r * (1 - 0.13 * i) * (0.12 + 0.88 * E.out3(min(1, k * (1.15 - 0.14 * i))))
+				wire.add(cf * CF(0, 0.05 * r * i * k, 0) * A(pi / 2, 0, i), V(R, R, 1 + R * 0.1), if i == 1 then VIOLET else WHITE, 1 - (1 - k) ^ 1.6 * (0.8 - 0.22 * i))
+			end
 		end
 	end
-	function S.sparks(u: number, t0: number, p: Vector3, n: number, _: any)
-		if u >= t0 and u < t0 + 0.15 and (X.was or 0) < take.from + t0 then
-			star.at = CF(p)
-			star:burst(floor(n * many))
+	-- hot splinters of steel: each a short bright line along its own way, slowed by the air, pulled down, cooling
+	local function splinter(c: number, life: number, p: Vector3, v: Vector3, w: number)
+		if c <= 0 or c >= life then
+			return
+		end
+		local drag = 3.2
+		local function at(s: number): Vector3
+			return p + v * ((1 - exp(-s * drag)) / drag) - V(0, 34 * s * s, 0)
+		end
+		local a, b = at(c), at(max(0, c - 0.024))
+		if a.Y > 0.05 then
+			local k = c / life
+			S.line(a, b + (a - b).Unit * -0.12, w * (1 - 0.5 * k), 0.05 + 0.95 * k ^ 2.2, F.mix(WHITE, VIOLET, k * 0.8))
 		end
 	end
-	local ground, groundAt = 0, CF()
-	function S.grind(_: number, p: Vector3, way: Vector3, k: number)
-		ground, groundAt = max(ground, 190 * clamp(k, 0, 1.2) * many), F.along(p, way, V(0, 0, 1))
+	function S.sparks(u: number, t0: number, p: Vector3, n: number, seed: number)
+		local c = u - t0
+		if c > 0 and c < 0.75 then
+			for i = 1, floor(n * (0.4 + 0.6 * many)) do
+				local d = hv(i * 3 + seed * 41)
+				splinter(c, 0.25 + 0.5 * h(i, seed), p, (d + V(0, 0.35, 0)) * (18 + 62 * h(i, seed + 2) ^ 1.5), 0.13)
+			end
+		end
+	end
+	-- steel drawn along something: a stream of them out of one place
+	function S.grind(u: number, p: Vector3, way: Vector3, k: number)
+		if k <= 0 then
+			return
+		end
+		local d = way.Unit
+		for i = 1, floor(34 * many) do
+			local life = 0.16 + 0.24 * h(i, 1)
+			local n = floor(u / life + h(i, 2))
+			local c = (u / life + h(i, 2)) % 1 * life
+			splinter(c, life, p, (d + hv(i + n * 13) * 0.45) * (22 + 46 * h(i + n * 7, 3)), 0.12 * min(1, k))
+		end
 		S.glare(p, 0.9 * k)
 	end
 	local dusty, dustAt = 0, CF()
@@ -788,7 +836,7 @@ function Clash.new(X: any): any
 				local root, more = rootAt(take, s)
 				if (root.Position - X.P).Magnitude > 1.3 * i ^ 0.5 then
 					local L = take.hunter.pose(root, s, more)
-					local clear = 0.62 + 0.09 * i
+					local clear = 0.8 + 0.045 * i
 					local c = F.mix(rgb(176, 186, 255), VIOLET, i / 4)
 					for name, size in SIZES do
 						ghosts.add(L[name], size * (1 - 0.05 * i), c, clear)
@@ -962,7 +1010,7 @@ function Clash.new(X: any): any
 		for i = 0, 1 do
 			hex.add(cf * A(0, 0, i * 0.5 + 0.4 * k) * CF(0, 0, -0.4 * i), r * (0.5 + 0.12 * i + 0.5 * E.out3(k)) * (1 - 0.35 * i), if i == 0 then WHITE else VIOLET, 0.15 + 0.85 * k)
 		end
-		X.ring(cf * A(pi / 2, 0, 0), r * (0.3 + 1.2 * E.out3(k)), 0.12, PALE, k, 0.8)
+		S.shock(c, cf * A(pi / 2, 0, 0), r * 1.5)
 	end
 	-- from one blow to the next: a line, no way in between
 	function S.hop(w: number, from: { number }, secs: number)
@@ -1035,7 +1083,7 @@ function Clash.new(X: any): any
 				local at = p + hv(j + i * 9) * size * 0.28 + v * c - V(0, 17 * c * c, 0)
 				void.scrap(CF(X.aside(at, s, 1)) * CFrame.fromAxisAngle(hv(j), c * 7 * hs(j, 2) + j), s, nil, E.into(F.span(0.8, 1.2, c)))
 			end
-			X.ring(CF(p) * A(pi / 2, 0, 0), size * (0.4 + 2 * E.out3(c / 0.5)), 0.5, rgb(206, 214, 240), clamp(c / 0.5, 0, 1), 0.7)
+			S.shock(c * 0.8, CF(p) * A(pi / 2, 0, 0), size * 1.7)
 		end
 	end
 	function S.wave(c: number)
@@ -1106,8 +1154,30 @@ function Clash.new(X: any): any
 		-- (from beside the lens, a little over him; and a cold edge from behind)
 		key:set(P + toCam * 5 + V(-toCam.Z, 0, toCam.X) * 3.5 + V(0, 3.5, 0), rgb(232, 236, 255), 0.95 * (q.key or 0.6), 20)
 		rim:set(P - toCam * 4.5 + V(toCam.Z, 0, -toCam.X) * 3 + V(0, 4, 0), rgb(170, 172, 255), 1.0 * (q.rim or 1), 16)
+		-- (and one on whoever he fights, from our side and above: big, cold, soft; without it they are holes in the dark)
+		local at, tall = nil, 0
+		for name, f in k.foes do
+			if f.q.keys then
+				at, tall = f.at(w), TALL[name]
+				if f.q.out then
+					tall *= 1 - 0.3 * F.span(f.q.out[1], f.q.out[2], w)
+				end
+			end
+		end
+		if q.sys and u >= q.sys.from then
+			at, tall = q.sys.at.Position, TALL.system
+		end
+		if q.fill then
+			fill:set(q.fill[1], rgb(220, 220, 250), q.fill[2], q.fill[3])
+		elseif at then
+			local out = (X.eye - at) * V(1, 0, 1)
+			out = if out.Magnitude > 0.1 then out.Unit else V(0, 0, 1)
+			fill:set(at + out * tall * 0.85 + V(out.Z, 0, -out.X) * tall * 0.55 + V(0, tall * 1.05, 0), rgb(214, 216, 250), q.fillOn or 2.6, min(60, tall * 2.6))
+		else
+			fill:off()
+		end
 		if glareOn > 0.03 then
-			glare:set(glareP, rgb(214, 222, 255), min(5, 1.4 * glareOn), 34)
+			glare:set(glareP, rgb(214, 222, 255), min(4, 1.1 * glareOn), 30)
 		else
 			glare:off()
 		end
@@ -1128,7 +1198,7 @@ function Clash.new(X: any): any
 		local q = take.q
 		local u = t - take.from
 		local w = if take.warp then take.warp(u) else u
-		Q.w, Q.u = w, u
+		Q.w, Q.u, Q.actors = w, u, take.actors
 		-- him
 		local root, more = rootAt(take, w)
 		local man = take.hunter
@@ -1176,17 +1246,14 @@ function Clash.new(X: any): any
 			signs.fragments(t, V(0, 26, -112), 84, 0.7, 1, 0)
 		end
 		-- what flies
-		trailed, ground, dusty, glareOn = false, 0, 0, 0
+		trailed, dusty, glareOn = false, 0, 0
 		if q.fx then
 			q.fx(w, u, S)
 		end
 		if not trailed then
 			edge:off()
 		end
-		seam.rate, puff.rate = ground, dusty
-		if ground > 0 then
-			seam.at = groundAt
-		end
+		puff.rate = dusty
 		if dusty > 0 then
 			puff.at = dustAt
 		end
@@ -1202,7 +1269,8 @@ function Clash.new(X: any): any
 	function Q.off()
 		edge:off()
 		glare:off()
-		seam.rate, puff.rate = 0, 0
+		fill:off()
+		puff.rate = 0
 		for _, r in rays do
 			r[1]:off()
 			r[2]:off()
