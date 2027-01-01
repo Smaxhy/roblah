@@ -17,7 +17,7 @@ local F = require(script.Parent.Parent:WaitForChild("FilmMath"))
 local Plan = require(script.Parent:WaitForChild("Plan"))
 local V, CF, C3, rgb = Vector3.new, CFrame.new, Color3.new, Color3.fromRGB
 local A = CFrame.Angles
-local sin, cos, pi, max, min, abs, clamp, exp, sqrt, floor = math.sin, math.cos, math.pi, math.max, math.min, math.abs, math.clamp, math.exp, math.sqrt, math.floor
+local sin, cos, pi, max, min, abs, clamp, exp, floor = math.sin, math.cos, math.pi, math.max, math.min, math.abs, math.clamp, math.exp, math.floor
 local E, h, hs, hv = F.ease, F.h, F.hs, F.hv
 local T, C, GATE = Plan.T, Plan.C, Plan.GATE
 
@@ -388,7 +388,6 @@ function Tear.new(kit: any, X: any): any
 		rim(t, k)
 
 		-- the loose pieces: thrown off where it rips, then they hang and turn
-		local eye = X.eye or V(0, 9, 30)
 		for _, q in LOOSE do
 			local u = t - q.t
 			if u > 0 then
@@ -454,7 +453,6 @@ function Tear.new(kit: any, X: any): any
 		motes.rate = 34 + 130 * clamp(k - 0.4, 0, 1)
 		smoke.at = FRAME * CF(edge(u, -s, t) * 0.9, FOOT + u * TALL * 0.8, 0.8) * A(pi / 2, 0, 0)
 		smoke.rate = (9 + 30 * F.hit(t - T.burst, 0.2) + 24 * F.hit(t - T.blast, 0.2)) * F.io(T.tear, T.open, t)
-		local _ = { eye, sqrt }
 	end
 	return G
 end
