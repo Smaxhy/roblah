@@ -409,6 +409,10 @@ function LiveRig.boot(opts: any?): any
 	env.flush = function()
 		flush(nil)
 	end
+	-- (what os.clock says to the game's own code. The machine's clock has nothing to do with it)
+	env.clock = function(): number
+		return fakeNow
+	end
 
 	local shared = Loader.preload(Loader.node("src/shared", "LifeSim", nil))
 	env.shared = shared

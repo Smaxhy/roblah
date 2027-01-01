@@ -1210,7 +1210,7 @@ function CombatHud:paintTracker()
 		-- (cleared: the button is the way home, green, one press)
 		self.gateCleared = d.state == "won"
 		if self.gateCleared then
-			self.leaveBtn.Visible = d.kind ~= "duel"
+			self.leaveBtn.Visible = d.kind ~= "duel" and not d.exitLocked -- (won, and the way out is gone: Beneath/Way)
 			self.leaveBtn.Text = if self.wide then "EXIT GATE" else "EXIT"
 			self.leaveBtn.BackgroundColor3 = C.accent
 			self.leaveBtn.TextColor3 = C.onAccent

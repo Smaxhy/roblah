@@ -20,6 +20,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local LifeSim = ReplicatedStorage:WaitForChild("LifeSim")
 local Data = require(LifeSim:WaitForChild("Hunter"):WaitForChild("Authority")) :: any
 local Config = require(LifeSim:WaitForChild("Beneath"):WaitForChild("Config")) :: any
+local Progression = require(LifeSim:WaitForChild("Hunter"):WaitForChild("Progression")) :: any
 
 local Authority: any = { Data = Data }
 local rng = Random.new()
@@ -103,6 +104,10 @@ function Authority.grant(player: any, session: any, by: string): boolean
 	clean[session] = data.authority
 	Authority.take(player, session, true)
 	Authority.save(session)
+	-- (whoever is about hears that it happened, and not to whom)
+	if by == "system" and Authority.heard then
+		pcall(Authority.heard, "Something under the world has changed hands.")
+	end
 	return true
 end
 
@@ -157,7 +162,144 @@ function Authority.view(session: any): any?
 	end
 	local trial = Data.TRIALS[rec.step + 1]
 	out.trial = if trial then { id = trial.id, name = trial.name, level = trial.level, line = trial.line } else nil
+	local st = session.profile.Data.hlProg
+	out.level = (Progression.levelOf(type(st) == "table" and tonumber(st.xp) or 0))
+	out.back = if session.heirTest then Data.STEPS else Data.back(out.level)
 	return out
+end
+
+-- ══ on the live server ══════════════════════════════════════════════════════
+--[[	Handler hwHeir { op, n?, aim? }, for an heir alone; what comes back always has ok:
+		use    one of the five (HunterLive/AuthorityArts asks everything again)
+		pick   which of them the key means
+		trial  the next step's Gate: its card comes up in the life
+		wake   a later life takes it up
+		view   what the page shows
+	Nothing in here makes an heir of somebody who isn't one.
+	A LATER LIFE is asked once by a card, after its license: yes, not yet (again five years on), or not in this life. ]]
+function Authority.install(L: any): any
+	local S, sim = L.S, L.sim
+	local Arts = (require(script.Parent:WaitForChild("AuthorityArts")) :: any).install(L, Authority)
+	local PW, D = S.HunterLive.power, L.dungeons
+	local W: any = { arts = Arts, kill = Arts.kill, gateEnd = Arts.gateEnd }
+	if PW then
+		PW.heir = Arts
+	end
+	if D and D.classTrial then
+		D.classTrial.heir = Arts.rule
+	end
+	function Authority.heard(text: string)
+		L.event:FireAllClients({ fx = "story", who = "", line = text, tone = "strange" })
+	end
+
+	local function push(player: any, session: any, report: any)
+		if S.pushTo and S.lifeResponse then
+			pcall(function()
+				S.pushTo(player, S.lifeResponse(session, report))
+			end)
+		end
+	end
+	local OPS: { [string]: (any, any, any) -> any } = {}
+	function OPS.use(player, session, payload)
+		return Arts.use(player, session, payload)
+	end
+	function OPS.view(player, session)
+		return { ok = true, heir = Authority.view(session), cools = Arts.cools(player) }
+	end
+	function OPS.pick(_, session, payload)
+		local rec, n = Authority.record(session), tonumber(payload.n)
+		if not Authority.awake(session) or not n or n ~= math.floor(n) or n < 1 or n > rec.step then
+			return { ok = false, error = "That one isn't yours yet." }
+		end
+		rec.pick = n
+		return { ok = true, heir = Authority.view(session) }
+	end
+	function OPS.trial(player, session)
+		local rec, life = Authority.record(session), lifeOf(session)
+		local t = Data.TRIALS[rec.step + 1]
+		if not Authority.awake(session) or not life or not t then
+			return { ok = false, error = "There is no door left." }
+		end
+		local v = Authority.view(session)
+		if v.level < t.level and not session.heirTest then
+			return { ok = false, error = string.format("This door opens at Hunter Level %d.", t.level) }
+		end
+		local report, err = sim:forceEvent(life, "bl_" .. t.id)
+		if not report then
+			return { ok = false, error = err or "The door stays shut right now." }
+		end
+		push(player, session, report)
+		return { ok = true, toast = t.name .. ": the door is waiting in your life." }
+	end
+	function OPS.wake(player, session)
+		local life = lifeOf(session)
+		if not life or Authority.awake(session) then
+			return { ok = false, error = "It is awake already." }
+		end
+		if life.flags.licensed ~= true then
+			return { ok = false, error = "First this life needs its Hunter License." }
+		end
+		Authority.take(player, session, false)
+		Authority.save(session)
+		return { ok = true, heir = Authority.view(session), toast = "It was waiting for you." }
+	end
+	function S.handlers.hwHeir(player: any, session: any, payload: any): any
+		local op = type(payload) == "table" and type(payload.op) == "string" and OPS[payload.op] or nil
+		if not op or not Authority.has(session) then
+			return { ok = false, error = "Nothing answers." }
+		end
+		return op(player, session, payload)
+	end
+
+	-- a later life: asked by a card, and what it said
+	local nextAsk = 0
+	local function ask(now: number)
+		if now < nextAsk then
+			return
+		end
+		nextAsk = now + 3
+		for player, session in S.sessions do
+			local life = lifeOf(session)
+			if not life or life.alive == false or type(life.flags) ~= "table" or life.flags.heir or not Authority.has(session) then
+				continue
+			end
+			local fl = life.flags
+			if fl.heir_yes then
+				fl.heir_yes = nil
+				Authority.take(player, session, false)
+				Authority.save(session)
+			elseif fl.heir_later then
+				fl.heir_later, fl.heir_asked = nil, nil
+				fl.heir_wait = (tonumber(life.year) or 0) + 5
+			elseif fl.licensed and not fl.heir_no and not fl.heir_asked and (fl.heir_wait == nil or (tonumber(life.year) or 0) >= (tonumber(fl.heir_wait) or 0)) then
+				fl.heir_asked = true
+				life.queue = if type(life.queue) == "table" then life.queue else {}
+				table.insert(life.queue, 1, "bl_heir_again")
+			end
+		end
+	end
+	function W.step(now: number)
+		Arts.step(now)
+		ask(now)
+	end
+	-- (tests and the mod menu: an heir who has opened the first n steps. Never for somebody who isn't one)
+	function W.testStep(player: any, session: any, n: number)
+		local rec = Authority.record(session)
+		if not rec then
+			return
+		end
+		n = math.clamp(math.floor(n), 0, Data.STEPS)
+		rec.step, rec.pick = n, if n > 0 then n else nil
+		for i, a in Data.ABILITIES do
+			rec.form[a.id] = if i <= n then math.max(1, rec.form[a.id] or 1) else nil
+		end
+		session.heirTest = true
+		if PW and PW.sync then
+			PW.sync(session)
+		end
+		Authority.save(session)
+	end
+	return W
 end
 
 return Authority
