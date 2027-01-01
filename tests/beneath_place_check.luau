@@ -5,7 +5,10 @@
 	  2. place: what Dungeon.create asks for, a place for every foe, nothing near the plate, who falls is put back
 	  3. pull: the same at 20, 60 and 144 pictures a second; and a body walks from the way in to the doors, with a C-rank's
 	     legs and with an S-rank's, and is never put back
-		lune run tests/beneath_place_check [plate|place|pull]
+	  4. stone: every shape is whole and small enough; a slab looks exactly as wide as what holds you
+	  5. look: the client lays it all over the server's blocks, moves only what is on its way, follows the plate's states,
+	     and takes all of it away; and you can see where you walk in every light of it
+		lune run tests/beneath_place_check [plate|place|pull|stone|look]
 ]]
 local roblox = require("@lune/roblox")
 local process = require("@lune/process")
@@ -695,6 +698,163 @@ if not only or only == "pull" then
 	end
 	clean()
 	local _ = cframes
+end
+
+-- ═════ WHAT THE CLIENT LAYS OVER IT ═════
+if not only or only == "look" then
+	print("THE LOOK")
+	local client = Loader.preload(Loader.node("src/client", "Client", nil))
+	local Mood = Loader.require(shared.Beneath.Mood)
+	local Moods = Loader.require(shared.Hunter.WorldMoods)
+	local Stone = Loader.require(client.Beneath.Stone)
+	local k = Stone.LOOK.black
+	check("the floor's color in the light's sums is the stone's", math.abs(Mood.FLOOR.R - k.R * Stone.FLOOR) < 0.02 and math.abs(Mood.FLOOR.B - k.B * Stone.FLOOR) < 0.02)
+	for name, m in Mood.STAGES do
+		local y = Moods.floorLight(m, Mood.FLOOR)
+		check("you can see where you walk: " .. name, y >= Moods.FLOOR, string.format("%.3f", y))
+	end
+
+	local View = Loader.require(client.Beneath.Place)
+	local veil: { [string]: boolean } = {}
+	View.still = true
+	View.make = function(m: any, mat: any): any
+		local lo, hi = m.v[1], m.v[1]
+		for _, p in m.v do
+			lo = V3.new(math.min(lo.X, p.X), math.min(lo.Y, p.Y), math.min(lo.Z, p.Z))
+			hi = V3.new(math.max(hi.X, p.X), math.max(hi.Y, p.Y), math.max(hi.Z, p.Z))
+		end
+		local p = I.new("MeshPart")
+		p.Size, p.Material = hi - lo, mat
+		p:SetAttribute("Mid", (lo + hi) / 2)
+		p:SetAttribute("Tris", #m.t / 3)
+		return p
+	end
+	View.veil = function(p: any, n: number)
+		p:SetAttribute("Veil", n)
+	end
+	local _ = veil
+	local most = { low = { 620, 52000 }, medium = { 950, 130000 }, high = { 1300, 200000 } }
+	for _, lv in { "low", "medium", "high" } do
+		View.level = lv
+		local L = build(7)
+		local began = #World:GetDescendants()
+		local G
+		check(lv .. ": it is laid over the Gate", View.dress(L.model))
+		G = View.parts()
+		local O = L.at
+		local parts, tris = 0, 0
+		local bare: { string } = {}
+		for _, s in L.ways.steps do
+			local me = O + s.at + V3.new(0, 3, 0)
+			View.step(0.3, clock, me + V3.new(0, 6, 12), me)
+			local n, t = 0, 0
+			for _, p in G.folder:GetDescendants() do
+				if p:IsA("BasePart") and p.Transparency < 1 then
+					n += 1
+					t += p:GetAttribute("Tris") or 12
+				end
+			end
+			parts, tris = math.max(parts, n), math.max(tris, t)
+			for _, p in L.model:GetChildren() do
+				local b = p:IsA("BasePart") and L.ways.blocks[p:GetAttribute("N") or 0]
+				if b and b.zone == s.zone and p:GetAttribute("Veil") ~= 1 and #bare < 4 then
+					table.insert(bare, p.Name)
+				end
+			end
+		end
+		check("  the whole way down, no plain block is left to be seen", #bare == 0, table.concat(bare, ", "))
+		check("  and never more than this device can bear", parts < most[lv][1] and tris < most[lv][2], parts .. " parts, " .. tris .. " triangles")
+		-- the plate
+		local me = L.plate + V3.new(0, 3, 60)
+		local eye = me + V3.new(0, 8, 16)
+		local function frames(secs: number)
+			for _ = 1, math.floor(secs / 0.05 + 0.5) do
+				pass(0.05)
+				View.step(0.05, clock, eye, me)
+			end
+		end
+		frames(1)
+		check("  behind you it has gone: only the plate is there", G.zones[1] == nil and G.zones[2] == nil and G.zones[3] == nil and G.zones[4] ~= nil)
+		check("  a slab that lies still is never moved", next(G.busy) == nil)
+		local function at(i: number): any
+			local s = G.slabs[i]
+			return s.part.CFrame.Position - (s.turn * CF.new(s.mid)).Position
+		end
+		local function out(i: number): number
+			local s = G.slabs[i]
+			local p = L.tiles.top(i)
+			return (V3.new(p.X, p.Y, p.Z) - (s.part.CFrame * CF.new(-s.mid)).Position).Magnitude
+		end
+		local far = 0
+		for i in Lay.TILES do
+			far = math.max(far, out(i))
+		end
+		check("  every slab is drawn where it holds you", far < 0.01, far)
+		L.tiles.warn(3, 1)
+		G.busy[3] = true -- (attributes say so by themselves in the game)
+		frames(0.5)
+		check("  one that is about to go shows it: its cracks burn, it trembles", G.slabs[3].web ~= nil and out(3) < 0.4 and out(3) > 0.001, out(3))
+		L.tiles.drop(3)
+		G.busy[3] = true
+		frames(0.4)
+		local set = G.slabs[3].pieces
+		check("  it breaks along its cracks and falls", set ~= nil and #set >= 6 and set[1].part.CFrame.Position.Y < L.plate.Y - 8 and G.slabs[3].part:GetAttribute("Veil") == 1)
+		frames(2.5)
+		check("  and is gone", G.slabs[3].pieces == nil and next(G.busy) == nil and set[1].part:GetAttribute("Veil") == 1)
+		L.tiles.mend(3, 1)
+		G.busy[3] = true
+		frames(0.6)
+		check("  its pieces fly back", G.slabs[3].pieces ~= nil)
+		frames(2)
+		check("  and it is whole", G.slabs[3].pieces == nil and G.slabs[3].part:GetAttribute("Veil") == 0 and out(3) < 0.01, out(3))
+		L.tiles.hang(5, 16, { tilt = 9, turn = 40, secs = 0.8 })
+		G.busy[5] = true
+		frames(3)
+		check("  one that hangs is drawn where it can be stood on", out(5) < 0.01 and L.tiles.top(5).Y > L.plate.Y + 15, out(5))
+		-- all of them at once
+		for i = 1, 34 do
+			L.tiles.drop(i, { back = 3 })
+			G.busy[i] = true
+		end
+		frames(0.5)
+		local pieces = 0
+		for _, s in G.slabs do
+			pieces += if s.pieces then #s.pieces else 0
+		end
+		check("  nearly all of them at once: no more pieces than this device can bear", pieces <= ({ low = 50, medium = 120, high = 340 })[lv], pieces)
+		pass(3)
+		for i = 1, 34 do
+			G.busy[i] = true
+		end
+		frames(4)
+		far = 0
+		for i in Lay.TILES do
+			far = math.max(far, out(i))
+		end
+		check("  and all of them lie where they belong again", far < 0.01 and G.broken == 0, far)
+		-- its states
+		L.model:SetAttribute("SysPlace", "white")
+		frames(4)
+		local seen = 0
+		for _, q in G.things do
+			seen += if q.part.Transparency < 0.5 then 1 else 0
+		end
+		check("  the white: signs, tears, and parts of the place are gone", G.white ~= nil and G.w == 1 and #G.white.signs >= 5 and #G.white.rifts >= 3 and G.white.shell.Transparency < 0.05 and seen < #G.things * 0.7, seen .. " of " .. #G.things)
+		L.model:SetAttribute("SysPlace", "over")
+		frames(9)
+		seen = 0
+		for _, q in G.things do
+			seen += if q.part.Transparency < 0.98 then 1 else 0
+		end
+		check("  over: it has all come apart, but for the floor under you", seen == 0 and G.white.shell.Transparency > 0.95 and G.slabs[1].part.Transparency == 0, seen)
+		L.model:SetAttribute("SysPlace", "dark")
+		frames(9)
+		check("  and the dark again, for the next try", G.w == 0 and G.v == 0 and G.things[1].part.Transparency < 0.05 and G.settled)
+		View.undress()
+		check("  all of it goes, and the server's blocks are as they were", #World:GetDescendants() == began, #World:GetDescendants() - began)
+		L.tiles.stop()
+		L.model:Destroy()
+	end
 end
 
 print(string.format("beneath_place_check: %d ok, %d failed", good, bad))

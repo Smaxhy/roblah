@@ -52,7 +52,7 @@ local function make(s: any): any
 	return p
 end
 local function put(m: any, cf: any, color: any, mat: any): number
-	local p = make({ pos = m.v, col = m.c, tri = m.t })
+	local p = make({ pos = m.v, col = m.c, tri = m.t, nrm = m.n })
 	if p then
 		p.CFrame = cf * CF.new(p:GetAttribute("Mid"))
 		p.Color, p.Material = color, mat
@@ -131,6 +131,102 @@ if what == "stone" then
 	end, V3.new(-14, 34, 36), V3.new(0, 44, 0), 75)
 end
 
+-- ═════ THE PLACE ═════
+local Moods: any = nil
+local hidden: { [any]: boolean } = {}
+if what == "place" then
+	local server = Loader.preload(Loader.node("src/server", "Server", nil))
+	Loader.globals.workspace = setmetatable({ GetServerTimeNow = function() return 0 end }, { __index = workspace })
+	local stages = Loader.require(shared.Games.BitLeveling.BeneathGate).gates.beneath_1.stages
+	local Lay = Loader.require(shared.Beneath.Lay)
+	Moods = Loader.require(shared.Beneath.Mood)
+	local built = Loader.require(server.HunterLive.Beneath.Place).layout({ origin = V3.zero, here = true, parent = workspace, seed = tonumber(process.env.SEED) or 5, rank = 6, stages = stages })
+	local Place = Loader.require(client.Beneath.Place)
+	Place.still, Place.level = true, process.env.LEVEL or "high"
+	Place.make = function(m: any, mat: any)
+		local p = make({ pos = m.v, col = m.c, tri = m.t, nrm = m.n })
+		if p then
+			p.Material = mat
+		end
+		return p
+	end
+	Place.veil = function(p: any, k: number)
+		p:SetAttribute("Veil", k)
+	end
+	built.model:SetAttribute("Stand1", tonumber(process.env.WOKE) or 0) -- (WOKE=4: the plinths the server's own statues stand on are empty)
+	built.model:SetAttribute("Stand3", tonumber(process.env.WOKE) or 0)
+	Place.dress(built.model)
+	local G = Place.parts()
+	-- somebody to see it by: about a Hunter's size
+	local function hunter(at: any, yaw: number)
+		for _, q in { { 0, 0, 2, 2, 1, { 70, 78, 110 } }, { 0, 1.5, 1.25, 1.2, 1.2, { 224, 186, 158 } }, { -1.5, 0, 1, 2, 1, { 224, 186, 158 } }, { 1.5, 0, 1, 2, 1, { 224, 186, 158 } }, { -0.5, -2, 1, 2, 1, { 46, 48, 62 } }, { 0.5, -2, 1, 2, 1, { 46, 48, 62 } } } do
+			local p = I.new("Part")
+			p.Name = "Body"
+			p.Size = V3.new(q[3], q[4], q[5])
+			p.CFrame = CF.new(at + V3.new(0, 3, 0)) * CF.Angles(0, yaw, 0) * CF.new(q[1], q[2], 0)
+			p.Color = C3.fromRGB(q[6][1], q[6][2], q[6][3])
+			p.Material = roblox.Enum.Material.SmoothPlastic
+			p.Parent = workspace
+		end
+	end
+	local W = built.ways
+	local P = W.plate
+	local function up(k: number): any
+		return W.steps[k].at
+	end
+	-- { name, where the Hunter stands, the eye from there, what it looks at from there, field, state of the plate }
+	local SHOTS: { any } = {
+		{ "hall", V3.new(0, 0, -30), V3.new(6, 7, 16), V3.new(0, 14, -60), 70 },
+		{ "hallup", V3.new(4, 0, -130), V3.new(-10, 3, 14), V3.new(10, 60, -60), 80 },
+		{ "statues", V3.new(18, 0, -112), V3.new(-16, 7, 12), V3.new(24, 8, -8), 70 },
+		{ "hallend", V3.new(0, 0, -300), V3.new(8, 7, 16), V3.new(0, 14, -70), 70 },
+		{ "well", up(5) + V3.new(0, 6, -400 - up(5).Z), V3.new(6, 9, 15), V3.new(10, -50, -90), 75 },
+		{ "welldown", up(9), V3.new(10, 8, 16), V3.new(-20, -30, -40), 75 },
+		{ "wellmid", up(15), V3.new(-14, 9, 14), V3.new(30, 0, -40), 80 },
+		{ "gallery", V3.new(0, -186, -738), V3.new(8, 8, 15), V3.new(0, 40, -80), 75 },
+		{ "side", V3.new(20, -136, -854), V3.new(-14, 8, 16), V3.new(30, 8, -40), 75 },
+		{ "highg", V3.new(-36, -74, -986), V3.new(12, 10, 18), V3.new(0, 20, -70), 80 },
+		{ "doors", V3.new(10, -146, -1210), V3.new(-10, 8, 20), V3.new(-10, 34, -80), 75 },
+		{ "doorsnear", V3.new(6, -146, -1280), V3.new(10, 5, 16), V3.new(-10, 40, -30), 80 },
+		{ "plate", P + V3.new(0, 0, 92), V3.new(8, 10, 20), V3.new(0, 10, -80), 75 },
+		{ "plateair", P + V3.new(0, 0, 60), V3.new(160, 190, 240), V3.new(0, -20, -90), 65 },
+		{ "plateunder", P + V3.new(0, 0, 60), V3.new(150, -70, 170), V3.new(0, -20, -60), 75 },
+		{ "warn", P + V3.new(0, 0, 60), V3.new(14, 26, 44), V3.new(0, -4, -50), 75 },
+		{ "white", P + V3.new(0, 0, 92), V3.new(8, 10, 20), V3.new(0, 14, -80), 75, "white" },
+		{ "whiteair", P + V3.new(0, 0, 60), V3.new(160, 190, 240), V3.new(0, -20, -90), 65, "white" },
+		{ "over", P + V3.new(0, 0, 92), V3.new(8, 10, 20), V3.new(0, 14, -80), 75, "over" },
+	}
+	local now = 100
+	for _, s in SHOTS do
+		if not only or only == "all" or string.find("," .. only .. ",", "," .. s[1] .. ",", 1, true) then
+			local eye, at = s[2] + s[3], s[2] + s[4]
+			table.insert(list, { s[1], eye, at, s[5], me = s[2] + V3.new(0, 3, 0), state = s[6], ready = function()
+				hunter(s[2], 0)
+				built.model:SetAttribute("SysPlace", s[6] or "dark")
+				if s[1] == "warn" then
+					-- (one of every kind)
+					for i, q in { [3] = { "warn", 0, 0.8, 1 }, [4] = { "off", 0, 0.35, 1 }, [10] = { "off", 0, 0.9, 1 }, [5] = { "hang", 14, 0.45, 0.9 }, [6] = { "hang", 10, 3, 0.9 }, [12] = { "mend", 0, 0.7, 1.2 }, [2] = { "off", 0, 9, 1 } } do
+						local m = workspace:FindFirstChild("Slab" .. i, true)
+						m:SetAttribute("Y", q[2])
+						m:SetAttribute("D", q[4])
+						m:SetAttribute("A", if q[1] == "hang" then V3.new(9, 40, 0) else V3.zero)
+						m:SetAttribute("T", now - q[3])
+						m:SetAttribute("N", 1)
+						m:SetAttribute("S", q[1])
+						G.busy[i] = true
+					end
+				end
+				for k = 1, if s[6] then 120 else 3 do
+					Place.step(if s[6] then 0.1 else 0.3, if s[6] then now + k * 0.1 else now, eye, s[2] + V3.new(0, 3, 0))
+				end
+			end })
+		end
+	end
+	hidden = setmetatable({}, { __index = function(_, p)
+		return p:GetAttribute("Veil") == 1
+	end }) :: any
+end
+
 -- ═════ WRITTEN DOWN ═════
 local mats, matOf = {}, {}
 local function mat(name: string): number
@@ -147,12 +243,20 @@ local function rgb(c: any)
 end
 for n, s in list do
 	local eye, at = s[2], s[3]
+	if s.ready then
+		for _, p in workspace:GetChildren() do
+			if p.Name == "Body" then
+				p:Destroy()
+			end
+		end
+		s.ready()
+	end
 	local back = (eye - at).Unit
 	local right = V3.new(0, 1, 0):Cross(back).Unit
 	local cf = CF.fromMatrix(eye, right, back:Cross(right), back)
 	local parts = {}
 	for _, p in workspace:GetDescendants() do
-		if p:IsA("BasePart") and p.Transparency < 0.98 and (what ~= "stone" or math.abs(p.CFrame.Position.X - at.X) < 1900) then
+		if p:IsA("BasePart") and p.Transparency < 0.98 and not hidden[p] and (what ~= "stone" or math.abs(p.CFrame.Position.X - at.X) < 1900) then
 			table.insert(parts, p)
 		end
 	end
@@ -189,6 +293,47 @@ for n, s in list do
 		top = { 0, 0, 0 }, diffuse = 1, specular = 0.6, atmo = { density = 0.1, offset = 0, color = { 0.1, 0.1, 0.16 }, decay = { 0.05, 0.05, 0.1 }, glare = 0, haze = 0 },
 		post = { { "cc", 0, 0.05, 0, rgb(C3.new(1, 1, 1)) }, { "bloom", 0.3, 20, 1.6 } },
 	}
+	if Moods then
+		local m = Moods.get(s.state or ({ hall = "hall", hallup = "hall", statues = "hall", hallend = "hall", well = "well", welldown = "well", wellmid = "well", gallery = "gallery", side = "gallery", highg = "gallery", doors = "doors", doorsnear = "doors" })[s[1]] or "dark")
+		line.env = {
+			clock = m.clock, lat = 41, ambient = rgb(m.ambient), outdoor = rgb(m.outdoor), brightness = m.brightness, exposure = m.exposure, fog = rgb(m.air.color), fogStart = m.fogStart, fogEnd = m.fogEnd, shadows = true,
+			top = { 0, 0, 0 }, diffuse = m.diffuse, specular = m.specular, atmo = { density = m.air.density, offset = m.air.offset, color = rgb(m.air.color), decay = rgb(m.air.decay), glare = m.air.glare, haze = m.air.haze },
+			post = { { "cc", m.grade.brightness, m.grade.contrast, m.grade.saturation, rgb(m.grade.tint) }, { "bloom", m.bloom.intensity, m.bloom.size, m.bloom.threshold } },
+		}
+		local k = 0
+		for _, l in workspace:GetDescendants() do
+			if l:IsA("PointLight") and l.Enabled then
+				k += 1
+				local p = l.Parent.CFrame.Position
+				table.insert(line.li, { k, p.X, p.Y, p.Z, l.Range, l.Brightness, rgb(l.Color) })
+			end
+		end
+	end
+	local defs = {}
+	for _, e in workspace:GetDescendants() do
+		if e:IsA("Beam") then
+			local function keys(q: any, color: boolean?)
+				local o = {}
+				for _, k in q.Keypoints do
+					table.insert(o, if color then { k.Time, k.Value.R, k.Value.G, k.Value.B } else { k.Time, k.Value, k.Envelope })
+				end
+				return o
+			end
+			local id = #defs + 1
+			table.insert(defs, { id, { k = "Beam", tex = "", color = keys(e.Color, true), clear = keys(e.Transparency), w0 = e.Width0, w1 = e.Width1, c0 = 0, c1 = 0, segs = e.Segments, face = e.FaceCamera, emission = e.LightEmission, influence = e.LightInfluence, len = 1, mode = "Stretch", speed = 0, brightness = 1, z = e.ZOffset } })
+			local host = e.Parent.CFrame
+			table.insert(line.be, { id, id, { (host * CF.new(e.Attachment0.CFrame.Position)):GetComponents() }, { (host * CF.new(e.Attachment1.CFrame.Position)):GetComponents() } })
+		end
+	end
+	if #defs > 0 then
+		line.defs = defs
+	end
+	local tris = 0
+	for _, p in parts do
+		local id = p:GetAttribute("Shape")
+		tris += if id then #shapes[id].s.tri / 3 else 12
+	end
+	print(string.format("%-10s %d parts, %d triangles, %d lights", s[1], #parts, tris, #line.li))
 	table.insert(lines, serde.encode("json", line, false))
 end
 fs.writeFile(dir .. "/parts.bin", table.concat(chunks))
