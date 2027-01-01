@@ -180,6 +180,7 @@ function Failure.new(F: any, P: any): any
 		local wind = F.wind("fail_hands")
 		local times = row.covers.times
 		local who = F.pick(here).player
+		local struck = {} -- (one of the five at most: who was caught once has it behind them)
 		for k = 0, times - 1 do
 			F.after(k * 0.58, function()
 				local all = F.people()
@@ -189,10 +190,10 @@ function Failure.new(F: any, P: any): any
 				end
 				if p then
 					F.act(m, "fail_hands", wind, p.at)
-					F.mark("fail_hands", m, { at = floor(p.at) })
+					F.mark("fail_hands", m, { at = floor(p.at), struck = struck })
 					local other = #all > 1 and all[k % #all + 1]
 					if other and other.player ~= p.player and flat(other.at, p.at) > 16 then
-						F.mark("fail_hands", m, { at = floor(other.at) })
+						F.mark("fail_hands", m, { at = floor(other.at), struck = struck })
 					end
 				end
 			end)

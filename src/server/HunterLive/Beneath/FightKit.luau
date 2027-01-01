@@ -26,6 +26,7 @@ local FightKit = {}
 local V3 = Vector3.new
 
 FightKit.FINE = 0.1 -- (seconds between two looks at what moves)
+FightKit.AGAIN = 1.6 -- (seconds after a blow in which the next one on the same Hunter goes half as deep)
 FightKit.PRESS = 2.2 -- (what you wear counts, but not to where nothing of its is felt: a blow is never less than this times
 -- its `most` of your Health before your armor is taken off it)
 FightKit.STONES = 26 -- (never more of them than this)
@@ -468,8 +469,14 @@ function FightKit.new(X: any, B: any, inst: any, room: any, boss: any): any
 		end)
 		return wind
 	end
+	F.lastBlow = {} :: { [Player]: number }
 	function F.strike(id: string, m: any, player: Player, k: number?): number
 		local row = A[id]
+		-- (never down by two blows on top of one another: right after one, the next goes half as deep)
+		local now = os.clock()
+		if now - (F.lastBlow[player] or -99) < FightKit.AGAIN then
+			k = (k or 1) * 0.5
+		end
 		m.bite = row.most * (k or 1)
 		local ch = player.Character
 		local hum = ch and ch:FindFirstChildOfClass("Humanoid")
@@ -479,6 +486,9 @@ function FightKit.new(X: any, B: any, inst: any, room: any, boss: any): any
 		if not ok then
 			warn("[Beneath] a blow failed: " .. tostring(took))
 			return 0
+		end
+		if took > 0 then
+			F.lastBlow[player] = now
 		end
 		return took
 	end

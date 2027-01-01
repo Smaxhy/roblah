@@ -3,7 +3,7 @@
 	client is sent, the slabs, and where everybody stands. It knows them a quarter of a second after they came, walks as
 	fast as a Hunter does, and hits as hard as it is told to. One that doesn't read walks straight to what it hits.
 
-		local b = Bot.new(t, w, inst, { dps, reach, reads, speed, name })
+		local b = Bot.new(t, w, inst, { dps, reach, reads, speed, name, react = seconds until it sees a mark, slip = share of them it never sees })
 		b.tick(dt)   b.stats   b.dead()
 ]]
 local Bot = {}
@@ -39,7 +39,7 @@ function Bot.new(t: any, w: any, inst: any, o: any): any
 			if q.player == w.p and type(q.payload) == "table" then
 				local d = q.payload
 				if d.fx == "telegraph" then
-					b.marks[d.id] = { d = d, at = V.new(d.at[1], d.at[2], d.at[3]), dir = d.dir and V.new(d.dir[1], 0, d.dir[3]), land = now() + d.time, seen = now() + react }
+					b.marks[d.id] = { d = d, at = V.new(d.at[1], d.at[2], d.at[3]), dir = d.dir and V.new(d.dir[1], 0, d.dir[3]), land = now() + d.time, seen = now() + (if o.slip and math.random() < o.slip then 9 else react) }
 				elseif d.fx == "telegraphEnd" then
 					b.marks[d.id] = nil
 				elseif d.fx == "beneath" and d.cue then
@@ -225,7 +225,7 @@ function Bot.new(t: any, w: any, inst: any, o: any): any
 				for k = 1, n do
 					local q = me:Lerp(V.new(p.X, me.Y, p.Z), k / n)
 					gap = if ground(q) then 0 else gap + 4
-					if gap > 16 then
+					if gap > 11 then
 						return
 					end
 				end
