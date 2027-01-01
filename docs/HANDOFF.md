@@ -1095,6 +1095,11 @@ What this batch added, and where to look.
   sink (`WorldSfx.boss`). Every id is a Roblox or ProSoundEffects library upload
   (`python3 tools/sfx/verify_ids.py` re-checks them against the Creator Store).
   Tests: `tests/sfx_check` (section 8), `tests/ability_sfx_check`.
+- **Cutscenes sound like a film** (1 January; the user: "as if it was a movie", then "still sound very basic and boring with
+  basic pling sounds"). `client/FilmBank` holds the recordings (brass, booms, falling rock, choirs, bells), `client/MovieSfx`
+  says which scene gets which, `Films/Score` is the five films' own. No chime, sparkle, beep or synth is heard in a scene or a
+  mode: `FilmBank`'s last table says what is heard instead, and `tests/movie_sfx_check` part 5 holds every sound in the bank to
+  it. New sounds for a scene: take `film.*`. The preview videos play other real recordings (`docs/films/PREVIEW_SOUNDS.md`).
 - **17 new monster families, 124 kinds** (`Hunter/MonsterKin` holds their rows, looks, foes,
   homes and trophies; `Hunter/MonsterKinBodies` builds their bodies): gloomhorns, cinderfolk,
   hermits, glassborn, rollbacks, marionettes, anglers, skyrays, masques, rimemoths, orreries,
