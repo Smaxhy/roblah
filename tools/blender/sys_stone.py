@@ -386,3 +386,124 @@ def along(g, a, b, slot, weight=1.0, ref=(1, 0, 0)):
     """the same, for a limb from a to b"""
     g.boxes = boxed(g, slot, weight, K.basis(unit(A(b) - A(a)), x=unit(A(ref) - unit(A(b) - A(a)) * float(A(ref) @ unit(A(b) - A(a))))))
     return g
+
+
+# ── old metal: plates that follow a form ─────────────────────────────────────
+def sheet(slot, f, nu=3, nv=3, t=0.2, edge="edge", ew=0.12, eh=0.08, rise=0.5, out=None, back=True, tone=1.0, worn=0.0, seed=1, box=0.6, facet=0.05, sides=True):
+    """a plate over the surface f(u, v) (u across it, v down it, both 0..1), t thick: a border so wide (ew of its width,
+    eh of its length) that stands `rise` of its thickness higher. out(point): which way is out (else: away from its own
+    middle's inside). worn: how far its rim is eaten away (of ew)"""
+    rng = random.Random(seed)
+    us = [0.0, ew] + [ew + (1 - 2 * ew) * i / nu for i in range(1, nu)] + [1 - ew, 1.0]
+    vs = [0.0, eh] + [eh + (1 - 2 * eh) * i / nv for i in range(1, nv)] + [1 - eh, 1.0]
+    nU, nV = len(us), len(vs)
+
+    def n_at(u, v):
+        e = 0.02
+        a = A(f(min(1, u + e), v)) - A(f(max(0, u - e), v))
+        b = A(f(u, min(1, v + e))) - A(f(u, max(0, v - e)))
+        n = unit(np.cross(a, b))
+        o = out(A(f(u, v))) if out is not None else None
+        return -n if o is not None and n @ o < 0 else n
+
+    V, F, S, T = [], [], [], []
+    at, low = {}, {}
+    flip = None
+    for j, v in enumerate(vs):
+        for i, u in enumerate(us):
+            bu, bv = i in (0, 1, nU - 2, nU - 1), j in (0, 1, nV - 2, nV - 1)
+            uu, vv = u, v
+            if worn and (i in (0, nU - 1) or j in (0, nV - 1)):
+                uu = min(1, max(0, u + (rng.uniform(0, 1) ** 3) * worn * ew * (1 if i == 0 else -1 if i == nU - 1 else 0)))
+                vv = min(1, max(0, v + (rng.uniform(0, 1) ** 3) * worn * eh * (1 if j == 0 else -1 if j == nV - 1 else 0)))
+            p, n = A(f(uu, vv)), n_at(u, v)
+            at[i, j] = len(V)
+            V.append(p + n * (t * (1 + rise) if bu or bv else t))
+            if i in (0, nU - 1) or j in (0, nV - 1):
+                low[i, j] = len(V)
+                V.append(p)
+    q0 = [V[at[0, 0]], V[at[1, 0]], V[at[1, 1]], V[at[0, 1]]]
+    fn = np.cross(q0[1] - q0[0], q0[3] - q0[0])
+    flip = float(fn @ n_at(0.5 * ew, 0.5 * eh)) < 0
+
+    def put(q, s, tn):
+        F.append(q[::-1] if flip else q)
+        S.append(s)
+        T.append(tn)
+
+    for j in range(nV - 1):
+        for i in range(nU - 1):
+            b = i in (0, nU - 2) or j in (0, nV - 2)
+            put([at[i, j], at[i + 1, j], at[i + 1, j + 1], at[i, j + 1]], edge if b else slot, tone * (1 + (rng.uniform(-facet, facet) if not b else 0)))
+    if sides:
+        for i in range(nU - 1):
+            put([low[i, 0], low[i + 1, 0], at[i + 1, 0], at[i, 0]], edge, 0.8)
+            put([at[i, nV - 1], at[i + 1, nV - 1], low[i + 1, nV - 1], low[i, nV - 1]], edge, 0.8)
+        for j in range(nV - 1):
+            put([at[0, j], at[0, j + 1], low[0, j + 1], low[0, j]], edge, 0.8)
+            put([low[nU - 1, j], low[nU - 1, j + 1], at[nU - 1, j + 1], at[nU - 1, j]], edge, 0.8)
+    if back:
+        k = {}
+        for j, v in enumerate((0.0, 0.5, 1.0)):
+            for i, u in enumerate((0.0, 0.5, 1.0)):
+                k[i, j] = len(V)
+                V.append(A(f(u, v)))
+        for j in range(2):
+            for i in range(2):
+                put([k[i, j + 1], k[i + 1, j + 1], k[i + 1, j], k[i, j]], "deep", 1.0)
+    g = G(V, F, S, T)
+    g.boxes = []
+    if box:
+        m = n_at(0.5, 0.5)
+        y = unit(A(f(0.5, 1)) - A(f(0.5, 0)))
+        y = unit(y - m * float(y @ m))
+        g.boxes = boxed(g, slot, box, K.basis(y, z=m))
+    return g
+
+
+def etch(slot, f, path, w, t=0.2, out=None, lift=0.03, tone=1.0):
+    """a line cut (or set) into such a plate: path [(u, v)], w wide (studs): flat strips, two triangles each"""
+    V, F = [], []
+    for a, b in zip(path, path[1:]):
+        p, q = A(f(*a)), A(f(*b))
+        d = unit(q - p)
+        e = 0.03
+        u, v = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
+        n = unit(np.cross(A(f(min(1, u + e), v)) - A(f(max(0, u - e), v)), A(f(u, min(1, v + e))) - A(f(u, max(0, v - e)))))
+        if out is not None and n @ out((p + q) / 2) < 0:
+            n = -n
+        s = np.cross(n, d) * w / 2
+        h = n * (t + lift)
+        d = d * w * 0.4
+        i = len(V)
+        V += [p - d - s + h, q + d - s + h, q + d + s + h, p - d + s + h]
+        f0 = [i, i + 1, i + 2, i + 3]
+        F.append(f0 if np.cross(V[i + 1] - V[i], V[i + 3] - V[i]) @ n > 0 else f0[::-1])
+    g = G(V, F, [slot] * len(F), [tone] * len(F))
+    g.boxes = []
+    return g
+
+
+def wrap(a, b, ra, rb, a0, a1, ref=(0, 0, -1), deep=1.0, bow=0.0, ridge=0.0, hem=None, top=None, flare=0.0, sharp=1.0):
+    """f(u, v) for a plate round a limb from a to b: so far from its middle at each end, over the degrees a0..a1 from
+    `ref`; bow: it swells in the middle; ridge: it comes to an edge along its own middle; hem(u), top(u): how far its
+    lower and upper edge go past the end (studs); deep: how far toward ref against sideways"""
+    a, b = A(a), A(b)
+    d = unit(b - a)
+    L = float(np.linalg.norm(b - a))
+    fr = unit(A(ref) - d * float(A(ref) @ d))
+    s = np.cross(d, fr)
+    if s @ A((1, 0, 0)) < 0:
+        s = -s
+
+    def f(u, v):
+        an = math.radians(a0 + (a1 - a0) * u)
+        y = -(top(u) if top else 0) * (1 - v) + (L + (hem(u) if hem else 0)) * v
+        r = ra + (rb - ra) * v + bow * math.sin(math.pi * min(1, max(0, v))) + flare * v * v + ridge * max(0.0, 1 - abs(2 * u - 1)) ** sharp
+        return a + d * y + fr * math.cos(an) * r * deep + s * math.sin(an) * r
+
+    def out(p):
+        w = p - a
+        return unit(w - d * float(w @ d))
+
+    return f, out

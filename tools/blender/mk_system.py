@@ -10,7 +10,7 @@ along pale veins, and old dark metal over it. Packs of their own beside the othe
     <venv>/bin/python tools/blender/mk_system.py write out.pkl      the second: written down
     <venv>/bin/python tools/blender/mk_system.py sheet out.png [ids]       mesh, stand-ins, from afar
     <venv>/bin/python tools/blender/mk_system.py view out.png [ids] [views=0:4,-35:8] [form=calm|combat|broken] [px=300]
-    <venv>/bin/python tools/blender/mk_system.py poses in.json out.png     what tests/system_poses.luau wrote
+    <venv>/bin/python tools/blender/mk_system.py poses in.json out.png [px=190] [view=-35:8] [span=1.5] [no=Ring]   what tests/system_poses.luau wrote
 
 The stone itself: sys_stone.py. They are drawn in real studs (THE SYSTEM is 32 tall) and made smaller by `s` at the end.
 A piece's `phase` says in which look it is there (Hunter/MonsterKit.shows): 0 always, 10 until it breaks (calm, combat),
@@ -28,8 +28,8 @@ sys.path.insert(0, HERE)
 import numpy as np
 
 import mk_core as K
-from mk_core import A, G, Mon, UP, basis, blob, block, both, gem, hull, join, limb, lerp, plate, ring, rotm, spike, unit
-from sys_stone import Form, along, boxed, stone
+from mk_core import A, G, Mon, UP, basis, blob, block, both, gem, hull, join, limb, lerp, ring, rotm, spike, unit
+from sys_stone import Form, along, boxed, etch, sheet, stone, wrap
 
 sn = lambda a: math.sin(math.radians(a))  # noqa: E731
 cs = lambda a: math.cos(math.radians(a))  # noqa: E731
@@ -45,13 +45,13 @@ KINDS = {
     "sys_vigil": (8, 1.6, "biped", 0, "kind"),
     "sys_shard": (4, 1.1, "float", 2.2, "kind"),
 }
-NEAR = {"kind": 60, "mid": 68, "boss": 74, "system": 120}
+NEAR = {"kind": 58, "mid": 62, "boss": 62, "system": 106}
 FIRST = {"kind": 30, "mid": 40, "boss": 46, "system": 60}
 CALM, COMBAT, BROKEN, WHOLE = 11, 4, 2, 10
 
 INK = dict(
     stone=(58, 56, 68), stone2=(74, 72, 86), deep=(16, 14, 22), pale=(168, 164, 172), pale2=(126, 122, 134),
-    iron=(92, 88, 92), iron2=(62, 60, 68), edge=(146, 140, 138), gold=(128, 112, 88),
+    iron=(74, 70, 69), iron2=(52, 49, 52), edge=(132, 124, 116), gold=(166, 144, 106),
     vein=(226, 228, 255), violet=(150, 112, 236), eye=(255, 255, 255), core=(244, 244, 255), cloth=(40, 37, 50),
 )
 DESIGNS = {}
@@ -71,6 +71,11 @@ def new(k):
     m.glow = {"vein", "violet", "eye", "core"}
     m.solid = {"iron", "iron2", "edge", "gold"}
     return m
+
+
+def plate(slot, o, at=(0, 0, 0), u=(1, 0, 0), v=UP, *a, **kw):
+    """mk_core's, but its raised border looks forward when u is the body's right"""
+    return K.plate(slot, [(-x, y) for x, y in o][::-1], at, A(u) * -1, v, *a, **kw)
 
 
 # ── pieces ───────────────────────────────────────────────────────────────────
@@ -133,15 +138,28 @@ def shell(slot, a, b, ra, rb, a0, a1, t=0.3, n=5, ref=(0, 0, -1), edge="edge", e
     return g
 
 
-def hoop(slot, c, r, w, t, arcs, n=28, axis=(0, 0, 1), chan="iron2", edge="edge", marks=None, mark="vein", every=1, lit=0.3, seed=1, broken=True, step=0.0, tone=1.0):
+def strip(slot, a, b, n, w, tone=1.0):
+    """a flat line from a to b, w wide, seen from n: two triangles"""
+    a, b = A(a), A(b)
+    d = unit(b - a)
+    x = np.cross(unit(n), d) * w / 2
+    g = G([a - x, b - x, b + x, a + x], [[0, 1, 2, 3]], [slot], [tone])
+    if np.cross(b - a, x) @ A(n) < 0:
+        g.f = [[3, 2, 1, 0]]
+    g.boxes = []
+    return g
+
+
+def hoop(slot, c, r, w, t, arcs, n=28, axis=(0, 0, 1), chan="iron2", edge="edge", mark="vein", every=1, lit=0.3, seed=1, broken=True, step=0.0, tone=1.0, teeth=0):
     """a broken ring: r across its middle, w wide (outward), t thick (along its axis), only over the degrees of `arcs`,
-    a channel cut in its face with marks in it, its ends torn. step: some of its stones slipped out of the round"""
+    a channel cut in its face with marks in it, its ends torn. step: some of its stones slipped out of the round;
+    teeth: every so many-th stone stands out of its rim"""
     rng = random.Random(seed)
     R = basis(axis)
     out = []
     for a0, a1 in arcs:
         k = max(2, int(round(n * (a1 - a0) / 360)))
-        sec = [(-0.5, -0.5), (0.5, -0.5), (0.5, 0.5), (0.24, 0.5), (0.18, 0.34), (-0.18, 0.34), (-0.24, 0.5), (-0.5, 0.5)]
+        sec = [(-0.5, -0.5), (0.5, -0.5), (0.5, 0.5), (0.27, 0.5), (0.2, 0.30), (-0.2, 0.30), (-0.27, 0.5), (-0.5, 0.5)]
         slot_of = [slot, slot, edge, slot, chan, slot, edge, slot]
         V, F, S, T = [], [], [], []
         ms = len(sec)
@@ -150,14 +168,14 @@ def hoop(slot, c, r, w, t, arcs, n=28, axis=(0, 0, 1), chan="iron2", edge="edge"
             slip = (rng.uniform(-step, step) if 0 < i < k else 0)
             e = 0 if 0 < i < k or not broken else 1
             for j, (x, y) in enumerate(sec):
-                aa = a + (rng.uniform(-0.5, 0.5) * 360 / n * 0.55 if e else 0)
+                aa = a + (rng.uniform(-0.5, 0.5) * 360 / n * 0.75 if e else 0)
                 rr = r + x * w + slip
                 V.append(A((math.sin(math.radians(aa)) * rr, y * t, -math.cos(math.radians(aa)) * rr)))
         for i in range(k):
             for j in range(ms):
                 F.append([i * ms + j, i * ms + (j + 1) % ms, (i + 1) * ms + (j + 1) % ms, (i + 1) * ms + j])
                 S.append(slot_of[j])
-                T.append(tone * (1.0 + 0.10 * ((i * 7 + j) % 3 - 1)))
+                T.append(tone * (1.0 + 0.13 * ((i * 7 + j // 3) % 3 - 1)))
         F.append(list(range(ms))[::-1])
         F.append([k * ms + j for j in range(ms)])
         S += ["deep", "deep"]
@@ -166,33 +184,31 @@ def hoop(slot, c, r, w, t, arcs, n=28, axis=(0, 0, 1), chan="iron2", edge="edge"
         P = np.array([V[i] for i in F[1]])
         if np.cross(P[1] - P[0], P[2] - P[0]) @ A((V[0][0], 0, V[0][2])) < 0:
             g.f = [q[::-1] for q in g.f]
+        th = w * 0.055
         for i in range(k):
-            if i % every:
-                continue
             a = a0 + (a1 - a0) * (i + 0.5) / k
             d = A((math.sin(math.radians(a)), 0, -math.cos(math.radians(a))))
             x = A((math.cos(math.radians(a)), 0, math.sin(math.radians(a))))
+            half = r * math.radians((a1 - a0) / k) / 2
+            at = lambda o, q: d * (r + o * w) + x * q * half + UP * (t * 0.33)  # noqa: E731,B023
+            if teeth and i % teeth == 1:
+                o = d * (r + w * 0.5)
+                g = g + block(slot, o + d * w * 0.16, (half * 1.1, t * 0.8, w * 0.42), 0, basis(UP, x=x), top=0.8, box=0)
+            if i % every:
+                continue
             kind = (i * 5 + seed) % 4
             s_ = mark if rng.random() < lit else edge
-            L = w * 0.30
-            th = w * 0.045
-            put = lambda c_, z, ang=0: block(s_, d * (r + c_[0]) + x * c_[1] + UP * (t * 0.36), z, 0, basis(UP, x=d) @ rotm("y", ang), box=0)  # noqa: E731,B023
-            if kind == 0:
-                g = g + put((0, 0), (L, t * 0.1, th * 2)) + put((L * 0.3, w * 0.12), (th * 2, t * 0.1, w * 0.22))
-            elif kind == 1:
-                g = g + put((0, 0), (L, t * 0.1, th * 2), 35)
-            elif kind == 2:
-                g = g + put((L * 0.3, 0), (th * 2, t * 0.1, L)) + put((-L * 0.3, 0), (th * 2, t * 0.1, L * 0.6))
-            else:
-                g = g + put((0, 0), (L * 0.35, t * 0.1, L * 0.35), 45)
+            line = {0: [((0.13, -0.6), (0.13, 0.5)), ((0.13, 0.5), (-0.13, 0.5))], 1: [((-0.14, -0.6), (0.14, 0.0)), ((0.14, 0.0), (-0.14, 0.6))],
+                    2: [((0.14, 0), (-0.14, 0)), ((0.0, -0.55), (0.0, 0.55))], 3: [((0.15, -0.4), (-0.15, -0.4)), ((0.15, 0.4), (-0.15, 0.4))]}[kind]
+            for p, q in line:
+                g = g + strip(s_, at(*p), at(*q), UP, th)
         # (splinters where it broke)
         if broken:
             for a, sgn in ((a0, -1), (a1, 1)):
-                for q in range(2):
-                    aa = a + sgn * (4 + 5 * q) * 16 / r
-                    c_ = A((math.sin(math.radians(aa)), 0, -math.cos(math.radians(aa)))) * (r + rng.uniform(-0.25, 0.25) * w)
-                    z = w * (0.34 - 0.14 * q)
-                    g = g + K.rock(slot, c_, (z, t * 0.3, z * 1.3), seed=seed * 9 + q, seg=(3, 5), jag=0.25, box=0)
+                aa = a + sgn * 5 * 16 / r
+                c_ = A((math.sin(math.radians(aa)), 0, -math.cos(math.radians(aa)))) * (r + rng.uniform(-0.25, 0.25) * w)
+                z = w * 0.30
+                g = g + K.rock(slot, c_, (z, t * 0.28, z * 1.3), seed=seed * 9 + int(a), seg=(3, 4), jag=0.25, box=0)
         out.append(g)
     g = join(out)
     g.boxes = []
@@ -203,6 +219,89 @@ def hoop(slot, c, r, w, t, arcs, n=28, axis=(0, 0, 1), chan="iron2", edge="edge"
             o, x = A((math.sin(a), 0, -math.cos(a))), A((math.cos(a), 0, math.sin(a)))
             g.boxes.append((o * r, basis(x, x=o), A((w * 0.95, 2 * r * math.sin(math.radians((a1 - a0) / k / 2)) * 1.02, t)), slot, 0.35, "Block"))
     return g.turn(R).move(A(c))
+
+
+# ── old metal, worked to the body under it ───────────────────────────────────
+peak = lambda h, p=1.0: lambda u: h * max(0.0, 1 - abs(2 * u - 1)) ** p  # noqa: E731
+
+
+def guard(slot, a, b, ra, rb, a0, a1, ref=(0, 0, -1), t=0.22, top=0.0, hem=0.0, ridge=0.3, bow=0.15, flare=0.0, edge="edge", nu=4, nv=2, marks="gold", torn=None, worn=0.0, seed=1, box=0.5, tone=1.0, deep=1.0, back=True):
+    """a greave, a bracer: a plate round the front of a limb, that comes to an edge in its middle, higher there at the
+    top (top, studs), longer at the bottom (hem), with a figure cut in it"""
+    f, out = wrap(a, b, ra, rb, a0, a1, ref, deep=deep, bow=bow, ridge=ridge, top=peak(top), hem=peak(hem), flare=flare)
+    g = sheet(slot, f, nu, nv, t, edge, 0.10, 0.10, out=out, worn=worn, seed=seed, box=box, tone=tone, back=back)
+    if marks:
+        w = float(np.linalg.norm(A(b) - A(a))) * 0.034
+        for q in ((0.30, 0.20), (0.70, 0.20)):
+            g = g + etch(marks, f, [q, (0.5, 0.46), (0.5, 0.84)] if q[0] < 0.5 else [q, (0.5, 0.46)], w, t, out)
+    if torn:
+        g = g + crackle(f, torn, float(np.linalg.norm(A(b) - A(a))) * 0.05, t, out, seed)
+    return g
+
+
+def crackle(f, path, w, t, out, seed=1, slot="vein"):
+    """light through a crack in such a plate: it jumps from side to side and thins out"""
+    rng = random.Random(seed)
+    g = G()
+    P = [path[0]]
+    for a, b in zip(path, path[1:]):
+        for q in (0.5, 1.0):
+            P.append((a[0] + (b[0] - a[0]) * q + rng.uniform(-0.05, 0.05) * (q < 1), a[1] + (b[1] - a[1]) * q + rng.uniform(-0.05, 0.05) * (q < 1)))
+    for i, (a, b) in enumerate(zip(P, P[1:])):
+        g = g + etch(slot, f, [a, b], w * (1 - 0.75 * i / max(1, len(P) - 1)), t, out)
+    return g
+
+
+def lame(slot, c, r, th0, th1, ph=78, t=0.24, out=1.0, edge="edge", nu=3, nv=2, point=0.0, worn=0.0, seed=1, box=0.5, tone=1.0, back=True, marks=None):
+    """one plate of a shoulder: from th0 to th1 degrees off straight up, outward (x), ph to the front and back, on an egg
+    r round c; point: its lower edge comes down so many degrees more in the middle; out: how it swells toward its hem"""
+    c, r = A(c), A(r)
+
+    def f(u, v):
+        p = math.radians(ph * (2 * u - 1))
+        a = math.radians(th0 + (th1 - th0) * v + point * v * max(0.0, 1 - abs(2 * u - 1)))
+        q = 1 + (out - 1) * v
+        return c + r * A((math.sin(a) * math.cos(p), math.cos(a) * math.cos(p * 0.55), -math.sin(p))) * q
+
+    o = lambda p: unit((p - c) / r)  # noqa: E731
+    g = sheet(slot, f, nu, nv, t, edge, 0.09, 0.14, out=o, worn=worn, seed=seed, box=box, tone=tone, back=back)
+    if marks:
+        g = g + etch(marks, f, [(0.28, 0.62), (0.5, 0.80), (0.72, 0.62)], t * 0.45, t, o)
+    return g
+
+
+def stump(slot, a, b, r0, r1, n=6, seed=1, band="iron", lit=None, box=0.5, turn=0.5):
+    """a broken pillar: fluted, its top torn off, an iron band round it"""
+    rng = random.Random(seed)
+    a, b = A(a), A(b)
+    d = unit(b - a)
+    L = float(np.linalg.norm(b - a))
+    R = basis(d)
+    V, F, S, T = [], [], [], []
+    m = n * 2
+    for q, (y, r) in enumerate(((0, r0), (L * 0.62, lerp(A(r0), A(r1), 0.7)), (L, r1))):
+        for i in range(m):
+            w = 2 * math.pi * (i + turn) / m
+            rr = float(r) * (1.0 if i % 2 == 0 else 0.84)
+            V.append(a + R @ A((math.cos(w) * rr, y + (rng.uniform(-0.20, 0.16) * L if q == 2 else 0), math.sin(w) * rr)))
+    for q in range(2):
+        for i in range(m):
+            F.append([q * m + i, q * m + (i + 1) % m, (q + 1) * m + (i + 1) % m, (q + 1) * m + i])
+            S.append(slot)
+            T.append(1.0 if i % 2 else 0.86)
+    V.append(a + d * L * 0.80)
+    for i in range(m):
+        F.append([2 * m + i, 2 * m + (i + 1) % m, 3 * m])
+        S.append("pale2" if lit is None else lit if i % 3 == 0 else "pale2")
+        T.append(0.9)
+    g = G(V, F, S, T)
+    P = np.array([V[i] for i in F[0]])
+    if np.cross(P[1] - P[0], P[2] - P[0]) @ (P.mean(0) - a - d * float((P.mean(0) - a) @ d)) < 0:
+        g.f = [q[::-1] for q in g.f]
+    g.boxes = [((a + b) / 2, R, A((r0 * 1.8, L, r0 * 1.8)), slot, box, "Block")]
+    if band:
+        g = g + K.lathe(band, [(-0.16, r0 * 1.02), (-0.16, r0 * 1.14), (0.16, r0 * 1.14), (0.16, r0 * 1.02)], n=8, R=R, at=a + d * L * 0.30, box=0, cap=(False, False))
+    return g
 
 
 def rubble(slot, at, n, r, size, seed=1, dark=None):
@@ -226,13 +325,13 @@ def finger(m, S, name, hand, base, L, r, side=(0, 0, -1), out=(1, 0, 0), phase=0
     a1, a2 = name + S, name + S + "2"
     m.joint(a1, hand + S, b * f)
     m.joint(a2, a1, mid * f)
-    g1 = limb(slot, [b + A((0, r * 0.3, 0)), lerp(b, mid, 0.5), mid], [r * 1.08, r, r * 1.02], n=6, sq=0.5, cap=(0.3, 0.3), box=0.5) + blob("iron2", b + A((r * 0.35, 0.05, 0)), (r * 0.9, r * 0.75, r * 0.8), seg=(3, 6), k=4, box=0)
-    g2 = limb(slot, [mid, lerp(mid, tip, 0.55), tip], [r * 0.98, r * 0.86, r * 0.55 if not claw else r * 0.2], n=6, sq=0.5, cap=(0.3, 0.4), box=0.4)
+    g1 = limb(slot, [b + A((0, r * 0.3, 0)), mid], [r * 1.10, r * 0.98], n=6, sq=0.5, cap=(0.3, 0.3), box=0.5)
+    g2 = limb(slot, [mid, tip], [r * 1.0, r * 0.62 if not claw else r * 0.2], n=6, sq=0.5, cap=(0.3, 0.4), box=0.4)
     for j, g in ((a1, g1), (a2, g2)):
         m.add(j, g if S == "R" else g.mirror(), phase=phase)
 
 
-def hand(m, S, w, k=1.0, fingers=("Index", "Middle", "Rest"), phase=0, slot="stone", fat=1.0, tris=70, seed=5, claw=False):
+def hand(m, S, w, k=1.0, fingers=("Index", "Middle", "Rest"), phase=0, slot="stone", fat=1.0, tris=54, seed=5, claw=False):
     """a hand hanging from the wrist w, its palm to the thigh: a palm, two fingers of their own, the last two as one,
     a thumb. k: its size (1: THE SYSTEM's)"""
     f = A((1 if S == "R" else -1, 1, 1))
@@ -266,11 +365,15 @@ def foot(slot, c, z, tris=70, seed=4, k=1.0, metal=True, floor=0.0):
     fm = Form(0.3 * k).slab(c + A((0, h * 0.5, 0)), (w, h, L), rnd=0.35 * k).cone(c + A((0, h * 1.25, L * 0.22)), c + A((0, h * 0.5, L * 0.1)), w * 0.46, w * 0.5)
     fm = fm.slab(c + A((0, h * 0.34, -L * 0.40)), (w * 1.12, h * 0.68, L * 0.42), rnd=0.3 * k)
     g = stone(fm, tris, 12, crack=0.06 * k, deep=0.14 * k, seed=seed, n=32, slot=slot, hide=lambda p, n: n[1] < -0.8 and p[1] < floor + 0.2 * k)
-    lo = min(p[1] for p in g.v)
+    lo = float(np.quantile([p[1] for p in g.v], 0.12))
     g = g.move(0, floor - lo, 0)
+    g.v = [A((p[0], max(p[1], floor), p[2])) for p in g.v]
     if metal:
-        o = [(-0.60 * w, 0), (0.60 * w, 0), (0.5 * w, 0.42 * L), (0.0, 0.56 * L), (-0.5 * w, 0.42 * L)]
-        g = g + plate("iron", o, c + A((0, h * 0.80, -L * 0.16)), (1, 0, 0), unit(A((0, -0.42, -1))), 0.10 * k, 0.05 * k, edge="edge", edge_w=0.22 * k, crown=0.25 * k, box=0.3)
+        def f(u, v):
+            q = math.pi * (1 - u)
+            return c + A((math.cos(q) * w * (0.61 - 0.17 * v * v), 0.02 * h + math.sin(q) ** 0.7 * h * (1.12 - 0.42 * v), -L * (0.14 + 0.44 * v + 0.10 * v * math.sin(q))))
+
+        g = g + sheet("iron", f, 3, 1, 0.16 * k, "edge", 0.14, 0.16, out=lambda p: unit(p - c - A((0, 0, -L * 0.3))), box=0.3)
     g.boxes = [(c + A((0, h * 0.5, -L * 0.1)), np.eye(3), A((w * 1.05, h, L)), slot, 1.0, "Block")]
     return g
 
@@ -310,11 +413,11 @@ def the_system(k):
     chest = Form(0.9).egg((0, 23.3, 0.5), (4.5, 4.3, 3.2)).cone((4.5, 23.9, 1.2), (2.5, 18.9, 0.9), 1.9, 1.3).egg((2.45, 24.3, -2.05), (2.65, 1.9, 1.5), rotm("z", -8)).cone((1.3, 27.2, 1.0), (4.9, 26.1, 0.7), 1.35, 1.5).egg((2.7, 24.4, 3.0), (2.2, 2.7, 1.3)).egg((1.5, 20.6, 2.6), (1.5, 2.4, 1.0))
     chest = chest.both().cone((0, 26.0, 0.7), (0, 28.9, 0.1), 1.9, 1.6)
     chest.cut((0, 24.2, -4.35), (0.45, 2.6, 1.2)).cut((0, 23.5, 4.9), (0.5, 4.2, 1.1))
-    veins = near_line([(0, 25.0, -3.4), (0.3, 22.0, -3.2), (1.2, 20.0, -2.6)], 1.15)
-    arms = near_line([(0.4, 23.6, -3.6), (2.6, 22.6, -3.4), (4.6, 24.4, -2.0), (6.0, 25.5, -0.6)], 0.95)
+    veins = lambda c: abs(c[0]) < 0.75 and 19 < c[1] < 25.4 and c[2] < 0  # noqa: E731
+    arms = near_line([(0.5, 25.2, -3.0), (2.0, 26.6, -2.2), (4.0, 26.9, -0.9), (5.6, 26.3, -0.4)], 0.75)
     spine = near_line([(0, 27.0, 3.0), (0, 19.0, 3.4)], 1.0)
     both_ = lambda fs: lambda c, r: any(f(A((abs(c[0]), c[1], c[2]))) for f in fs)  # noqa: E731
-    g = stone(chest, 330, 42, crack=0.10, deep=0.34, seed=11, lit=both_([veins, arms, spine]), lift=0.10, half=True, n=52, gap=lambda p: 1.25 if arms(A((abs(p[0]), p[1], p[2]))) or veins(A((abs(p[0]), p[1], p[2]))) else 1)
+    g = stone(chest, 256, 30, crack=0.11, deep=0.34, seed=11, lit=both_([veins, arms, spine]), lift=0.10, half=True, n=52, gap=lambda p: 1.25 if arms(A((abs(p[0]), p[1], p[2]))) or veins(A((abs(p[0]), p[1], p[2]))) else 1)
     g.boxes = [(A((0, 23.4, 0.4)), np.eye(3), A((9.6, 7.6, 6.4)), "stone", 1.0, "Block"), (A((0, 27.0, 0.6)), np.eye(3), A((5.4, 2.4, 3.2)), "stone", 0.6, "Block")]
     m.add("Chest", g, phase=WHOLE)
     # ── the belly ──
@@ -323,12 +426,12 @@ def the_system(k):
         belly.egg((1.05, y, -1.75), (w, 0.82, 0.85))
     belly = belly.both()
     vb = near_line([(0, 21.0, -2.4), (0, 16.6, -2.4)], 0.5)
-    g = stone(belly, 170, 24, crack=0.09, deep=0.26, seed=5, lit=both_([vb]), half=True, n=40)
+    g = stone(belly, 150, 20, crack=0.09, deep=0.26, seed=5, lit=both_([vb]), half=True, n=40)
     g.boxes = [(A((0, 18.5, 0.3)), np.eye(3), A((6.8, 4.6, 4.4)), "stone", 1.0, "Block")]
     m.add("Torso", g)
     # ── the hips ──
     hips = Form(0.7).egg((0, 15.7, 0.3), (3.5, 1.9, 2.3)).egg((1.8, 14.6, 1.5), (1.9, 1.9, 1.5)).cone((3.0, 16.6, -0.6), (0.6, 14.2, -1.5), 0.9, 0.9).both()
-    g = stone(hips, 130, 16, crack=0.09, deep=0.26, seed=8, half=True, n=36)
+    g = stone(hips, 100, 12, crack=0.09, deep=0.26, seed=8, half=True, n=36)
     g.boxes = [(A((0, 15.3, 0.4)), np.eye(3), A((7.0, 3.4, 4.6)), "stone", 1.0, "Block")]
     m.add("Body", g)
     # ── arms ──
@@ -336,8 +439,8 @@ def the_system(k):
     va = near_line([(6.0, 25.2, -2.2), (7.0, 22.6, -2.0), (8.0, 19.6, -0.8)], 0.8)
     fore = Form(0.5).cone(EL, WR, 1.45, 0.98).egg((8.75, 17.9, -0.25), (1.25, 2.5, 1.35)).egg((7.75, 17.6, 0.5), (1.2, 2.3, 1.2)).egg(EL + A((0.1, 0, 0.7)), (0.95, 1.1, 0.9))
     vf = near_line([(7.9, 19.6, -1.0), (8.5, 16.6, -1.7), (8.8, 13.9, -1.5)], 0.75)
-    m.pair("Arm*", along(stone(arm, 200, 26, crack=0.10, deep=0.28, seed=3, lit=lambda c, r: va(c), n=40), SH, EL, "stone"))
-    m.pair("Fore*", along(stone(fore, 170, 22, crack=0.09, deep=0.26, seed=6, lit=lambda c, r: vf(c), n=40), EL, WR, "stone"))
+    m.pair("Arm*", along(stone(arm, 165, 17, crack=0.11, deep=0.28, seed=3, lit=lambda c, r: va(c), n=40), SH, EL, "stone"))
+    m.pair("Fore*", along(stone(fore, 130, 14, crack=0.10, deep=0.26, seed=6, lit=lambda c, r: vf(c), n=40), EL, WR, "stone"))
     for S in "RL":
         hand(m, S, WR, 1.0)
     # ── legs ──
@@ -345,17 +448,20 @@ def the_system(k):
     shin = Form(0.45).cone(KN, AN, 1.4, 0.95).egg((3.5, 6.4, 1.0), (1.35, 2.4, 1.25)).egg(KN + A((0, 0.1, -1.0)), (1.05, 1.15, 0.75)).cone(KN + A((0.1, -1, -0.9)), AN + A((0, 1, -0.7)), 0.55, 0.45)
     vl = near_line([(2.2, 15.2, -2.2), (3.0, 12.0, -2.4), (3.0, 9.4, -1.6)], 0.7)
     vs = near_line([(3.9, 8.6, -1.4), (4.2, 5.6, -0.8), (4.0, 2.6, -0.4)], 0.6)
-    m.pair("Leg*", along(stone(leg, 210, 26, crack=0.10, deep=0.28, seed=9, lit=lambda c, r: vl(c), n=42), HI, KN, "stone"))
-    m.pair("Shin*", along(stone(shin, 180, 22, crack=0.09, deep=0.26, seed=12, lit=lambda c, r: vs(c), n=42), KN, AN, "stone"))
+    m.pair("Leg*", along(stone(leg, 165, 17, crack=0.11, deep=0.28, seed=9, lit=lambda c, r: vl(c), n=42), HI, KN, "stone"))
+    m.pair("Shin*", along(stone(shin, 140, 15, crack=0.10, deep=0.26, seed=12, lit=lambda c, r: vs(c), n=42), KN, AN, "stone"))
     m.pair("Foot*", foot("stone", (3.6, 0, -0.5), (2.5, 1.5, 4.8)))
     # ── the head: a broken mask, two eyes, no more ──
     skull = Form(0.4).egg((0, 30.1, 0.1), (1.45, 1.9, 1.7)).egg((0, 31.0, 0.6), (1.4, 1.0, 1.5)).cone((0, 28.0, 0.1), (0, 29.4, 0.1), 1.35, 1.2)
-    g = stone(skull, 90, 12, crack=0.06, deep=0.15, seed=2, half=True, n=30)
+    g = stone(skull, 70, 9, crack=0.06, deep=0.15, seed=2, half=True, n=30)
     g.boxes = [(A((0, 30.1, 0.1)), np.eye(3), A((2.8, 3.6, 3.0)), "stone", 1.0, "Block")]
     mask = Form(0.25).egg((0, 30.1, -0.5), (1.5, 2.0, 1.45)).cone((0, 31.6, -1.35), (0, 28.6, -1.75), 0.55, 0.4).cone((0.2, 30.7, -1.6), (1.35, 31.15, -0.9), 0.42, 0.4).cone((1.05, 29.9, -1.3), (0.4, 28.5, -1.5), 0.5, 0.35).both()
     mask.cut((0.72, 30.25, -1.98), (0.62, 0.3, 0.5), rotm("z", 14)).cut((-0.72, 30.25, -1.98), (0.62, 0.3, 0.5), rotm("z", -14))
     vm = near_line([(0.5, 32.0, -1.0), (0.2, 31.0, -2.0), (0.9, 29.6, -1.8), (0.6, 28.4, -1.6)], 0.34)
-    g = g + stone(mask, 210, 20, crack=0.045, deep=0.16, seed=21, slot="pale", lit=lambda c, r: vm(c), n=46, hide=lambda c, n_: c[2] > -0.25, slots=lambda M, N, r: "pale" if r < 0.62 else "pale2", flat=0.25, box=0)
+    face = dict(slot="pale", n=46, slots=lambda M, N, r: "pale" if r < 0.62 else "pale2", flat=0.25, box=0, seed=21)
+    m.add("Head", stone(mask, 170, 15, crack=0.045, deep=0.16, lit=lambda c, r: vm(c), hide=lambda c, n_: c[2] > -0.25, **face), phase=WHOLE)
+    gone = lambda c: (c[0] < -0.15 and c[1] < 29.75) or (c[0] > 0.35 and c[1] > 30.75)  # noqa: E731
+    m.add("Head", stone(mask, 170, 15, crack=0.085, deep=0.2, lit=lambda c, r: vm(c) or r.random() < 0.3, hide=lambda c, n_: c[2] > -0.25 or gone(c), lift=0.08, **face), phase=BROKEN)
     J("Gaze", "Head", (0, 30.24, -1.5))
     for s in (1, -1):
         o = [(-0.52, -0.05), (-0.30, -0.17), (0.34, -0.06), (0.58, 0.13), (0.1, 0.10), (-0.40, 0.06)]
@@ -363,34 +469,33 @@ def the_system(k):
         m.add("Gaze", plate("eye", o, (s * 0.72, 30.24, -1.74), unit(A((1, s * 0.24, 0.30 * s))), UP, 0.10, 0.02, box=0.05))
     m.add("Head", g)
     m.point("Eyes", "Head", (0, 30.24, -2.1))
-    # ── old metal it always wears: a collar, a belt with a broken seal, bracers, greaves ──
+    # ── old metal, until it breaks: a collar, a belt with a broken seal, bracers, greaves ──
     for s in (1, -1):
-        for i in range(2):
-            m.add("Chest", shell("iron" if i == 0 else "iron2", (0, 26.6 + 0.55 * i, 0.5), (0, 27.7 + 0.55 * i, 0.35), 3.5 - 0.8 * i, 2.7 - 0.6 * i, s * 18, s * 168, 0.22, 6, ew=0.25, box=0.2, flare=0.25), phase=WHOLE)
-    for s in (1, -1):
-        m.add("Body", shell("iron", (0, 15.6, 0.2), (0, 16.9, 0.25), 3.55, 3.45, s * 12, s * 172, 0.26, 6, ew=0.25, deep=0.78, box=0.3))
-        for i, a in enumerate((38, 74, 112, 148)):
+        f, o = wrap((0, 26.5, 0.5), (0, 28.9, 0.25), 3.75, 2.75, s * 14, s * 172, deep=0.92, top=lambda u: 0.5 * abs(2 * u - 1), hem=lambda u: 0.7 * sn(180 * u))
+        m.add("Chest", sheet("iron", f, 4, 1, 0.24, "edge", 0.07, 0.16, out=o, box=0.3, worn=0.6, seed=3 + s), phase=WHOLE)
+        f, o = wrap((0, 17.0, 0.25), (0, 15.5, 0.2), 3.62, 3.72, s * 9, s * 176, deep=0.80)
+        m.add("Body", sheet("iron", f, 4, 1, 0.24, "edge", 0.05, 0.18, out=o, box=0.3, back=False))
+        for i, a in enumerate((40, 78, 116, 152)):
             d = A((s * sn(a), 0, -cs(a)))
-            c = A((d[0] * 3.75, 15.7, 0.2 + d[2] * 3.0))
-            L = (4.2, 3.4, 3.4, 4.4)[i]
-            m.add("Body", plate("iron2" if i % 2 else "iron", [(-0.95, 0), (0.95, 0), (1.05, -L * 0.72), (0.2, -L), (-1.05, -L * 0.8)], c, (d[2] * -1, 0, d[0]) if True else 0, unit(A((d[0] * -0.16, 1, d[2] * -0.16))), 0.12, 0.05, edge="edge", edge_w=0.22, box=0.3))
-    m.add("Body", hoop("iron", (0, 15.9, -3.0), 0.95, 0.55, 0.5, [(20, 305)], n=12, axis=unit(A((0, 0.06, -1))), marks=1, lit=0.5, seed=4).plain() + gem("pale2", (0, 15.9, -2.95), 0.62, 0.62, 0.4, n=6))
-    m.pair("Fore*", shell("iron", lerp(EL, WR, 0.52), lerp(EL, WR, 0.98), 1.62, 1.25, -150, 150, 0.2, 8, ref=(1, 0, 0), ew=0.28, box=0.3))
-    m.pair("Shin*", shell("iron", lerp(KN, AN, 0.16), lerp(KN, AN, 0.92), 1.62, 1.30, -78, 78, 0.22, 6, ew=0.3, box=0.3))
+            L = (4.4, 3.5, 3.5, 4.6)[i]
+            m.add("Body", plate("iron2" if i % 2 else "iron", [(-0.95, 0), (0.95, 0), (1.15, -L * 0.72), (0.2, -L), (-1.15, -L * 0.8)], A((d[0] * 3.8, 15.7, 0.2 + d[2] * 3.1)), (-d[2], 0, d[0]), unit(A((d[0] * -0.16, 1, d[2] * -0.16))), 0.12, 0.05, edge="edge", edge_w=0.22, box=0.3, back=False), phase=WHOLE if i in (0, 3) else CALM)
+    m.add("Body", K.ring("iron", (0, 15.9, -3.05), 0.95, 0.5, n=9, axis=unit(A((0, 0.06, -1))), w=0.4, arc=(30, 320), m=4) + gem("pale2", (0, 15.9, -3.0), 0.66, 0.66, 0.4, n=6, box=0.1), phase=WHOLE)
+    m.pair("Fore*", guard("iron", lerp(EL, WR, 0.44), lerp(EL, WR, 0.99), 1.74, 1.20, -150, 150, (1, 0, -0.15), 0.2, top=1.7, ridge=0.2, flare=0.12, nu=6, worn=0.5, seed=5), phase=CALM)
+    m.pair("Shin*", guard("iron", lerp(KN, AN, 0.10), lerp(KN, AN, 0.95), 1.66, 1.06, -88, 88, (0.05, 0, -1), 0.22, top=2.4, hem=0.9, ridge=0.55, bow=0.10, nu=4, worn=0.5, seed=6), phase=CALM)
     # ── THE RINGS, each broken in its own way ──
     H = (0, 24.0, 5.6)
-    for i, (r, w, t, arcs, n, ax, slot, lit_, step, ev) in enumerate((
-        (8.6, 1.7, 1.5, [(-150, 64), (92, 176)], 22, (0.10, 0.06, 1), "stone", 0.35, 0.0, 1),
-        (12.4, 0.8, 0.7, [(-28, 118), (140, 300)], 36, (-0.16, 0.10, 1), "iron", 0.25, 0.0, 1),
-        (16.0, 2.3, 1.0, [(-96, 20), (48, 148), (172, 236)], 34, (0.05, -0.14, 1), "stone2", 0.3, 0.12, 1),
-        (19.6, 1.1, 1.3, [(20, 96), (120, 250), (286, 352)], 40, (-0.06, 0.16, 1), "iron2", 0.2, 0.0, 2))):
+    for i, (r, w, t, arcs, n, ax, slot, lit_, step, ev, teeth) in enumerate((
+        (8.6, 1.7, 1.5, [(-150, 64), (92, 176)], 22, (0.10, 0.06, 1), "stone", 0.35, 0.0, 1, 4),
+        (12.4, 0.8, 0.7, [(-28, 118), (140, 300)], 32, (-0.16, 0.10, 1), "iron", 0.25, 0.0, 1, 0),
+        (16.0, 2.3, 1.0, [(-96, 20), (48, 148), (172, 236)], 34, (0.05, -0.14, 1), "stone2", 0.3, 0.14, 1, 0),
+        (19.6, 1.1, 1.3, [(20, 96), (120, 250), (286, 352)], 34, (-0.06, 0.16, 1), "iron2", 0.2, 0.0, 2, 3))):
         c, R = A(H) + A((0, 0, 0.9 * i)), basis(unit(A(ax)) * -1)
         J("Ring%d" % (i + 1), "Halo", c)
         # (each torn piece of it on a joint of its own, at its middle: a ring can come apart)
         for q, (a0, a1) in enumerate(arcs):
             am = (a0 + a1) / 2
             J("Ring%d%s" % (i + 1, "abc"[q]), "Ring%d" % (i + 1), c + R @ (A((sn(am), 0, -cs(am))) * r))
-            m.add("Ring%d%s" % (i + 1, "abc"[q]), hoop(slot, c, r, w, t, [(a0, a1)], n, unit(A(ax)) * -1, lit=lit_, seed=10 * i + q + 2, step=step, every=ev))
+            m.add("Ring%d%s" % (i + 1, "abc"[q]), hoop(slot, c, r, w, t, [(a0, a1)], n, unit(A(ax)) * -1, lit=lit_, seed=10 * i + q + 2, step=step, every=ev, teeth=teeth))
     mantle(m)
     risen(m, SH, EL, WR, HI, KN, AN)
     bare(m, SH, EL, WR, HI, KN, AN)
@@ -402,41 +507,64 @@ def the_system(k):
 
 
 def mantle(m):
-    """calm: slabs of stone and metal over its shoulders, down its back to the calves, two narrow ones before"""
+    """calm: a pelerine of stone slabs over its shoulders, a cloak of them down its back to the calves, two narrow ones
+    before"""
     J = m.joint
     J("Mantle", "Chest", (0, 26.6, 1.0))
-    q = G()
+
+    def round_(a0, a1, q0, q1, lift, tear):
+        # (from its neck out over the shoulder and down: a its way round it from the front, q how far out)
+        def f(u, v):
+            a = a0 + (a1 - a0) * u
+            q = q0 + (q1 - q0) * v + tear[0] * v * sn(180 * u) + tear[1] * v * (2 * u - 1)
+            side = abs(sn(a))
+            r = 2.3 + 6.2 * q
+            return A((sn(a) * r, 28.7 + lift - 3.9 * q ** 1.7 - (1 - side) * 1.3 * q + 0.35 * side * sn(180 * min(1, q)), 0.55 - cs(a) * (2.0 + (2.9 if abs(a) < 90 else 3.5) * min(1.0, q ** 0.7))))
+
+        return f
+
+    up = lambda p: unit(A((p[0] * 0.5, 4.0, (p[2] - 0.5) * 0.9)))  # noqa: E731
     for s in (1, -1):
-        # (the shoulders: three slabs over one another, sloping out and down)
-        for i, (x0, x1, y0, y1, z0, z1, sl) in enumerate(((1.6, 6.4, 28.1, 27.2, -2.7, 3.6, "iron"), (5.0, 9.4, 27.5, 25.9, -2.9, 3.5, "stone2"), (8.3, 10.8, 26.2, 23.0, -2.5, 3.1, "iron2"))):
-            u = unit(A((x1 - x0, y1 - y0, 0)))
-            w, L = (z1 - z0) / 2, float(np.hypot(x1 - x0, y1 - y0)) / 2
-            o = [(-L, -w * 0.8), (L * 0.5, -w), (L, -w * 0.55), (L * 0.9, w * 0.4), (L * 0.6, w), (-L, w * 0.9)]
-            o = o if s > 0 else [(-a, b) for a, b in o][::-1]
-            q = q + plate(sl, o, (s * (x0 + x1) / 2, (y0 + y1) / 2 + 0.2, (z0 + z1) / 2), u * A((1, s, 1)) if s > 0 else A((u[0], -u[1], 0)), (0, 0, -1) if True else 0, 0.26, 0.1, edge="edge", edge_w=0.32, box=0.7)
-    m.add("Mantle", q, phase=CALM)
+        for i, (a0, a1, q1, tear) in enumerate(((24, 66, 0.72, (0.06, 0.16)), (63, 112, 1.22, (0.10, -0.06)), (109, 176, 0.92, (-0.02, -0.16)))):
+            m.add("Mantle", sheet("stone2" if i == 1 else "iron2", round_(s * a0, s * a1, 0.16, q1, 0.10 * (i % 2), tear), 2, 3 if i == 1 else 2, 0.34, "iron", 0.08, 0.07, out=up, worn=0.9, seed=7 * i + 3 + s, box=0.6), phase=CALM)
+        f = round_(s * 20, s * 168, 0.08, 0.46, 0.42, (0.05, -0.05))
+        g = sheet("iron", f, 4, 1, 0.3, "edge", 0.05, 0.16, out=up, worn=0.5, seed=11 + s, box=0.3)
+        for i in range(3):
+            g = g + etch("gold", f, [(0.22 + 0.24 * i, 0.3), (0.30 + 0.24 * i, 0.72), (0.38 + 0.24 * i, 0.3)], 0.10, 0.3, up)
+        m.add("Mantle", g, phase=CALM)
     # (down its back: five long slabs in two rows, the upper over the lower)
     J("Drape", "Mantle", (0, 27.0, 3.6))
     J("Drape2", "Drape", (0, 17.0, 5.4))
     for i, x in enumerate((-6.6, -3.3, 0, 3.3, 6.6)):
         a = x * 3.2
         u, L = unit(A((cs(a), 0, -sn(a) * 0.9))), 10.6 - abs(x) * 0.22
-        o = [(-1.72, 0), (1.72, 0), (1.9, -L * 0.9), (0.5, -L), (-1.9, -L * 0.94)]
+        o = [(-1.60, 0), (1.60, 0), (1.72, -L * 0.9), (0.5, -L), (-1.72, -L * 0.94)]
         z = 4.3 - abs(x) * 0.18
-        m.add("Drape", plate("stone2" if i % 2 else "iron2", o, (x, 27.0 - abs(x) * 0.14, z), u * -1, unit(A((-x * 0.018, 1, -0.16))), 0.22, 0.08, edge="iron", edge_w=0.26, box=0.6), phase=CALM)
+        v = unit(A((-x * 0.018, 1, -0.16)))
+        c, n = A((x, 27.0 - abs(x) * 0.14, z)), unit(np.cross(u * -1, v))
+        n = n if n[2] > 0 else -n
+        on = lambda p, q: c + u * p + v * q + n * 0.30  # noqa: E731,B023
+        g = plate("stone2" if i % 2 else "iron2", o, c, u * -1, v, 0.22, 0.10, edge="iron", edge_w=0.26, box=0.6)
+        if i in (1, 3):
+            sg = 1 if i == 3 else -1
+            g = g + strip("edge", on(0, -1.6), on(0, -7.6), n, 0.14) + strip("edge", on(0, -3.0), on(sg * -0.9, -4.2), n, 0.14) + strip("gold", on(0, -5.2), on(sg * 0.9, -6.4), n, 0.14)
+        elif i == 2:
+            g = g + join([strip("edge", on(0.95 * sn(q), -4.6 + 0.95 * cs(q)), on(0.95 * sn(q + 60), -4.6 + 0.95 * cs(q + 60)), n, 0.16) for q in (0, 60, 120, 180, 240)]) + strip("gold", on(0, -3.0), on(0, -8.0), n, 0.16)
+        m.add("Drape", g, phase=CALM)
         L2 = 11.2 - (i % 2) * 1.3 - abs(x) * 0.25
-        o = [(-1.85, 0.6), (1.85, 0.6), (2.0, -L2 * 0.72), (0.9, -L2), (-0.4, -L2 * 0.8), (-1.95, -L2 * 0.93)]
-        m.add("Drape2", plate("iron2" if i % 2 else "stone2", o, (x * 1.05, 17.1 - abs(x) * 0.1, z + 1.35), u * -1, unit(A((-x * 0.018, 1, -0.10))), 0.2, 0.08, edge="iron", edge_w=0.24, box=0.6), phase=CALM)
+        o = [(-1.72, 0.6), (1.72, 0.6), (1.86, -L2 * 0.72), (0.9, -L2), (-0.4, -L2 * 0.8), (-1.84, -L2 * 0.93)]
+        m.add("Drape2", plate("iron2" if i % 2 else "stone2", o, (x * 1.05, 17.1 - abs(x) * 0.1, z + 1.35), u * -1, unit(A((-x * 0.018, 1, -0.10))), 0.2, 0.10, edge="iron", edge_w=0.24, box=0.6), phase=CALM)
     for s in (1, -1):
         S = "R" if s > 0 else "L"
         J("Stole" + S, "Mantle", (s * 2.5, 27.2, -2.6))
-        L = 15.5 if s > 0 else 13.2
-        o = [(-1.0, 0), (1.0, 0), (1.05, -L * 0.94), (0.2, -L), (-1.05, -L * 0.9)]
-        g = plate("cloth", o, (s * 2.5, 27.4, -3.6), (1, 0, 0), unit(A((0, 1, 0.04))), 0.14, 0.05, edge="iron", edge_w=0.2, box=0.5)
-        for i in range(5):
-            y = 25.2 - 2.5 * i
-            z = -3.62 - 0.04 * (27.4 - y) - 0.16
-            g = g + (block("gold", (s * 2.5, y, z), (1.1, 0.14, 0.1), 0, box=0) + block("gold", (s * (2.5 + 0.3 * (-1) ** i), y - 0.5, z), (0.14, 0.9, 0.1), 0, box=0) if i % 2 == 0 else gem("gold", (s * 2.5, y, z), 0.42, 0.62, 0.12, n=4, box=0))
+        L = 13.0 if s > 0 else 9.5
+        # (over the edge of the breast, then straight down beside the belly)
+        f = lambda u, v, s=s, L=L: A((s * 3.75 + (u - 0.5) * s * (1.7 + 0.3 * v), 26.9 - L * v - (1.1 * abs(u - 0.3)) * v, -3.1 - 1.15 * sn(90 * min(1, v * 3)) + 0.9 * v + 0.45 * (u - 0.5) * 2 * (1 - v)))  # noqa: E731
+        o = lambda p: A((0, 0.1, -1))  # noqa: E731
+        g = sheet("cloth", f, 1, 4, 0.16, "iron", 0.13, 0.03, out=o, worn=0.4, seed=5 + s, box=0.5)
+        for i in range(4):
+            y = 0.22 + 0.19 * i
+            g = g + (etch("gold", f, [(0.28, y), (0.72, y), (0.72, y + 0.05)], 0.12, 0.2, o) if i % 2 == 0 else etch("gold", f, [(0.5, y - 0.03), (0.5, y + 0.05)], 0.2, 0.2, o))
         m.add("Stole" + S, g, phase=CALM)
 
 
@@ -444,59 +572,79 @@ def risen(m, SH, EL, WR, HI, KN, AN):
     """combat: plates that come up round the body and stand off it a little, each on its own joint"""
     J = m.joint
     P = COMBAT
+    # (the shoulders: three plates opening like a bud over the arm, and on them what is left of two pillars)
     m.jpair("PlSh*", "Chest", SH + A((0.6, 1.6, 0)))
-    g = G()
-    for i in range(3):
-        g = g + shell("iron" if i % 2 == 0 else "iron2", (5.0 + 0.9 * i, 28.0 - 0.2 * i, 0.2), (7.6 + 1.1 * i, 25.0 - 0.9 * i, 0.3), 2.5 + 0.25 * i, 3.1 - 0.1 * i, -100, 100, 0.34, 7, ref=(0.5, 1, 0), ew=0.34, box=0.7 if i == 0 else 0.4)
-    # (three horns of stone, as a torn battlement)
-    for i, (z, h, out) in enumerate(((-2.0, 4.2, 1.3), (0.2, 6.6, 2.2), (2.3, 4.8, 1.8))):
-        b = A((7.4 + 0.2 * i, 28.0, z))
-        g = g + spike("stone2", b, b + A((out, h, 0.5 * z)), 0.95, n=4, flat=0.55, bend=(0.7, 0, 0), box=0.6) + spike("edge", b + A((0.35, 0.2, 0)), b + A((out * 0.7 + 0.25, h * 0.55, 0.3 * z)), 0.35, n=4, flat=0.6, box=0)
+    C = SH + A((0.1, -0.1, 0))
+    g = lame("iron", C, (3.3, 3.3, 3.5), 62, 116, 70, 0.34, out=1.16, point=10, worn=0.5, seed=2, box=0.6)
+    g = g + lame("iron2", C, (3.6, 3.6, 3.7), 26, 78, 74, 0.34, out=1.10, point=8, worn=0.4, seed=3, box=0.5, marks="gold")
+    g = g + lame("iron", C, (3.9, 3.9, 3.8), -26, 40, 72, 0.36, out=1.04, point=7, worn=0.3, seed=4, box=0.7)
+    g = g + stump("stone", SH + A((-0.5, 3.3, 0.5)), SH + A((0.7, 8.6, 1.0)), 1.45, 1.15, 5, seed=5, lit="vein", box=0.9) + stump("stone2", SH + A((1.9, 2.7, 0.9)), SH + A((3.5, 6.0, 1.4)), 0.95, 0.78, 4, seed=9, box=0.6)
     m.pair("PlSh*", g, phase=P)
-    # (the breast: two plates, a slit of light between them)
+    # (the breast: two plates on the muscle, a slit of light between them)
     m.jpair("PlCh*", "Chest", (2.6, 24.0, -3.2))
-    o = [(0.35, 2.9), (3.4, 3.3), (5.0, 1.4), (4.4, -1.4), (2.6, -3.5), (0.9, -4.6), (0.35, -2.4)]
-    g = plate("iron", o, (0, 24.0, -4.35), unit(A((1, 0, 0.34))), unit(A((0, 1, -0.10))), 0.26, 0.1, edge="edge", edge_w=0.38, box=0.9)
-    o2 = [(0.9, 2.0), (2.9, 2.3), (3.6, 1.0), (2.2, -0.6), (0.9, -0.9)]
-    g = g + plate("iron2", o2, (0, 24.0, -4.75), unit(A((1, 0, 0.34))), unit(A((0, 1, -0.10))), 0.16, 0.06, edge="edge", edge_w=0.18, box=0)
-    for i in range(3):
-        g = g + block("vein" if i == 1 else "edge", A((1.5 + 0.55 * i, 21.9 - 0.55 * i, -4.35 + 0.16 * i)), (0.85, 0.12, 0.16), 0, rotm("z", 28) @ rotm("y", -19), box=0)
+
+    def breast(u, v):
+        w = np.interp(v, (0, 0.18, 0.42, 0.62, 0.82, 1.0), (3.1, 4.6, 4.9, 3.8, 2.4, 1.1))
+        x, y = 0.34 + w * u, 27.0 - 8.0 * v + 0.7 * u * (1 - v)
+        D = np.interp(y, (18.5, 20.5, 22.5, 24.5, 26.5, 27.5), (2.9, 3.2, 3.95, 4.35, 3.5, 2.9))
+        return A((x, y, 0.1 - D * math.sqrt(max(0.05, 1 - (x / 6.4) ** 2)) - 0.25 * (1 - u)))
+
+    o = lambda p: unit(A((p[0] * 0.25, 0.1, -1)))  # noqa: E731
+    g = sheet("iron", breast, 3, 4, 0.34, "edge", 0.10, 0.05, out=o, worn=0.4, seed=6, box=0.9)
+    g = g + etch("gold", breast, [(0.24, 0.16), (0.62, 0.22), (0.72, 0.42), (0.40, 0.56)], 0.16, 0.34, o)
     m.pair("PlCh*", g, phase=P)
-    # (the forearms: a long guard over the back of the hand, two fins)
+    m.add("PlChR", crackle(breast, [(0.02, 0.52), (0.30, 0.42), (0.52, 0.20), (0.90, 0.10)], 0.42, 0.34, o, 3), phase=P)
+    # (the forearms: a long guard over the back of the hand, and a shard that stands back past the elbow)
     m.jpair("PlFo*", "Fore*", lerp(EL, WR, 0.4) + A((1.0, 0, 0)))
-    g = shell("iron", lerp(EL, WR, 0.02) + A((0.35, 0.5, 0)), lerp(EL, WR, 1.12) + A((0.35, 0, 0)), 2.05, 1.72, -95, 95, 0.34, 7, ref=(1, 0, -0.25), ew=0.36, box=0.8)
-    for i in range(2):
-        b = lerp(EL, WR, 0.25 + 0.36 * i) + A((2.1, 0, 0.3))
-        g = g + plate("iron2", [(-0.5, -1.7), (0.9, 0.4), (3.0 - 0.7 * i, 2.9 - 0.5 * i), (0.9, 1.9), (-0.5, 1.2)], b, unit(A((1, 0.1, 0.2))), UP, 0.16, 0.08, edge="edge", edge_w=0.2, box=0.4)
+    g = guard("iron", lerp(EL, WR, -0.02) + A((0.25, 0, 0)), lerp(EL, WR, 1.10) + A((0.25, 0, 0)), 2.2, 1.34, -96, 96, (1, 0, -0.25), 0.34, top=2.6, hem=1.7, ridge=0.55, bow=0.15, nu=4, nv=3, marks="gold", torn=[(0.10, 0.18), (0.30, 0.42), (0.34, 0.78)], worn=0.7, seed=12, box=0.8)
+    b = lerp(EL, WR, 0.62) + A((2.3, 0, 0.5))
+    g = g + plate("stone2", [(-0.75, -2.9), (0.15, -2.4), (1.0, 1.9), (1.9, 4.6), (1.0, 6.2), (0.55, 4.9), (-0.55, 4.2), (-0.85, 1.0)], b, unit(A((0.8, 0.0, 0.75))), unit(A((0.18, 1, 0.14))), 0.34, 0.2, edge="edge", edge_w=0.22, box=0.5)
     m.pair("PlFo*", g, phase=P)
     # (thighs and shins)
     m.jpair("PlTh*", "Leg*", lerp(HI, KN, 0.3) + A((1.6, 0, -1.0)))
-    g = shell("iron", lerp(HI, KN, 0.10) + A((0.3, 0, -0.2)), lerp(HI, KN, 0.78) + A((0.2, 0, -0.3)), 2.75, 2.05, -62, 74, 0.32, 6, ref=(0.5, 0, -1), ew=0.34, box=0.7)
-    m.pair("PlTh*", g + shell("iron2", lerp(HI, KN, -0.02) + A((0.6, 0.3, 0)), lerp(HI, KN, 0.34) + A((0.7, 0, 0)), 3.0, 3.1, 0, 110, 0.3, 5, ref=(0.5, 0, -1), ew=0.3, box=0.3), phase=P)
+    g = guard("iron", lerp(HI, KN, 0.14) + A((0.25, 0, -0.2)), lerp(HI, KN, 0.80) + A((0.15, 0, -0.3)), 2.7, 1.8, -62, 80, (0.5, 0, -1), 0.32, top=0.6, hem=1.7, ridge=0.45, nu=4, nv=2, worn=0.6, seed=15, box=0.7)
+    m.pair("PlTh*", g + guard("iron2", lerp(HI, KN, -0.06) + A((0.7, 0, 0.1)), lerp(HI, KN, 0.42) + A((1.0, 0, 0.1)), 2.9, 3.2, -52, 58, (1, 0, 0.1), 0.34, top=0.9, hem=1.9, ridge=0.3, nu=2, nv=1, marks=None, worn=0.7, seed=16, box=0.5), phase=P)
     m.jpair("PlSn*", "Shin*", lerp(KN, AN, 0.3) + A((0, 0, -1.4)))
-    g = shell("iron", lerp(KN, AN, 0.05) + A((0, 0, -0.1)), lerp(KN, AN, 1.05), 2.0, 1.95, -96, 96, 0.34, 7, ew=0.36, flare=0.35, box=0.8)
-    g = g + hull("iron2", [KN + A(p) for p in ((-1.0, 1.1, -1.5), (1.0, 1.1, -1.5), (-1.2, -0.9, -1.6), (1.2, -0.9, -1.6), (0, 3.0, -2.6), (0, 0.4, -3.3), (0, -1.5, -2.5))], box=0.5)
+    g = guard("iron", lerp(KN, AN, 0.12), lerp(KN, AN, 1.08), 1.84, 1.14, -90, 90, (0.05, 0, -1), 0.32, top=1.2, hem=0.9, ridge=0.9, bow=0.2, flare=0.25, nu=4, nv=3, torn=[(0.92, 0.28), (0.72, 0.55), (0.60, 0.9)], worn=0.6, seed=14, box=0.8)
+    f = lambda u, v: KN + A((math.sin(math.radians(150 * (u - 0.5))) * (1.85 - 0.55 * abs(v - 0.5)), 3.1 * (1 - v) * (0.55 + 0.45 * (1 - abs(2 * u - 1))) - 1.7 * v * (0.6 + 0.4 * (1 - abs(2 * u - 1))), -0.55 - 1.75 * math.cos(math.radians(150 * (u - 0.5))) - 0.55 * sn(180 * v)))  # noqa: E731
+    g = g + sheet("iron2", f, 2, 2, 0.32, "edge", 0.12, 0.10, out=lambda p: unit(A((p[0] - KN[0], 0, p[2] - KN[2]))), box=0.5)
     m.pair("PlSn*", g, phase=P)
-    # (the back frame: half of a gate it carries, its arms out past its shoulders)
+    # (the back frame: two leaves of a broken gate standing up behind its shoulders, two stubs below)
     J("PlBack", "Chest", (0, 24.5, 4.2))
     g = G()
     for s in (1, -1):
-        for i, (x, y, L, w, a) in enumerate(((2.3, 25.5, 9.8, 1.5, 24), (3.6, 23.4, 9.0, 1.3, 52), (3.6, 21.0, 7.4, 1.1, 84), (2.9, 18.8, 5.8, 1.0, 116))):
-            d = A((s * sn(a), cs(a), 0.16))
-            o = [(-w * 0.5, 0), (w * 0.5, 0), (w * 0.62, L * 0.55), (w * 0.2, L * 0.62), (w * 0.34, L), (-w * 0.3, L * 0.86), (-w * 0.62, L * 0.5)]
-            o = o if s > 0 else [(-p, q_) for p, q_ in o][::-1]
-            g = g + plate("iron" if i % 2 == 0 else "stone2", o, (s * x, y, 4.6), unit(np.cross(d, A((0, 0, 1)))) * 1, unit(d), 0.34, 0.14, edge="edge", edge_w=0.26, box=0.5)
-    g = g + block("iron2", (0, 22.6, 4.5), (3.0, 10.5, 1.3), 0.3, box=0.6)
-    for i in range(4):
-        g = g + block("vein" if i % 2 == 0 else "gold", (0, 26.4 - 2.3 * i, 5.2), (1.5, 0.18, 0.16), 0, rotm("z", 45 if i % 2 else 0), box=0)
+        for i, (x, y, L, w, a) in enumerate(((2.1, 21.6, 15.2, 2.5, 19), (4.0, 22.4, 10.8, 1.7, 47), (2.6, 20.4, 7.0, 1.5, 128))):
+            d = unit(A((s * sn(a), cs(a), -0.05)))
+            x_ = unit(np.cross(d, A((0, 0, 1))))
+            w_ = w / 2
+            L = L - (1.8 if s < 0 and i == 0 else 0)
+            o = [(-w_ * 0.8, 0), (w_ * 0.8, 0), (w_, L * 0.60), (w_ * 0.55, L * 0.64), (w_ * 0.62, L * 0.93), (w_ * 0.05, L * 0.86), (-w_ * 0.35, L), (-w_, L * 0.9)]
+            at = A((s * x, y, 4.5))
+            o = o if s * x_[0] > 0 else [(-p, q_) for p, q_ in o][::-1]
+            g = g + plate("stone2" if i == 0 else "iron" if i == 1 else "iron2", o, at, x_, d, 0.42, 0.2, edge="edge" if i else "iron", edge_w=0.26, box=0.6)
+            for z in (1, -1):
+                n = A((0, 0, z))
+                if i < 2:
+                    g = g + strip("deep", at + d * L * 0.10 + n * 0.45, at + d * L * 0.56 + n * 0.45, n, w * 0.24) + strip("vein" if i == 0 else "gold", at + d * L * 0.14 + n * 0.47, at + d * L * 0.50 + n * 0.47, n, w * 0.07)
+    g = g + block("iron2", (0, 22.2, 4.5), (3.0, 9.6, 1.5), 0.3, box=0.6)
+    for i in range(3):
+        g = g + strip("vein" if i == 1 else "gold", (-0.8, 25.0 - 2.4 * i, 5.28), (0.8, 25.0 - 2.4 * i, 5.28), (0, 0, 1), 0.2)
     m.add("PlBack", g, phase=P)
-    # (and over the mask a brow that closes, three points on it)
+    # (and over the mask a brow that closes, and a crown of five slabs, one of them broken short)
     J("PlHead", "Head", (0, 31.2, -0.4))
-    g = G()
+    f, o = wrap((0, 32.5, 0.15), (0, 31.1, 0.1), 1.72, 1.98, -128, 128, deep=1.0, hem=lambda u: 0.75 * max(0, 1 - abs(2 * u - 1) * 3.2), ridge=0.18, top=peak(0.3))
+    g = sheet("iron", f, 6, 1, 0.24, "edge", 0.04, 0.2, out=o, box=0.4)
+    for a, L, w in ((-82, 2.5, 1.0), (-42, 3.6, 1.15), (0, 5.2, 1.3), (42, 1.5, 1.15), (82, 2.5, 1.0)):
+        d = A((sn(a), 0, -cs(a)))
+        at = A((0, 31.9, 0.15)) + d * 1.92
+        w_ = w / 2
+        o = [(-w_ * 0.8, 0), (w_ * 0.8, 0), (w_, L * 0.55), (w_ * 0.2, L), (-w_ * 0.55, L * 0.84), (-w_, L * 0.5)]
+        U, n_ = A((-d[2], 0, d[0])), unit(d - UP * 0.20)
+        P_ = [at + U * p + unit(UP + d * 0.20) * q for p, q in o]
+        c_ = lerp(sum(P_) / len(P_), at, 0.3)
+        g = g + hull("stone2" if a else "pale", P_ + [c_ + n_ * 0.26, c_ - n_ * 0.24], box=0.3) + (strip("vein", at + UP * 0.9 + d * 0.38, at + UP * 3.4 + d * 0.86, d, 0.13) if a == 0 else G())
     for s in (1, -1):
-        g = g + shell("iron", (0, 29.6, 0.1), (0, 32.3, 0.3), 2.0, 1.6, s * 40, s * 165, 0.24, 5, ew=0.24, box=0.3)
-        g = g + spike("iron2", (s * 1.5, 31.6, -0.6), (s * 2.5, 35.0, 0.6), 0.42, n=4, flat=0.5, bend=(s * 0.5, 0, 0), box=0.4)
-    g = g + plate("iron", [(-1.35, 0.1), (0, -0.55), (1.35, 0.1), (0.9, 1.1), (0, 2.5), (-0.9, 1.1)], (0, 31.25, -1.72), (1, 0, 0), unit(A((0, 1, 0.34))), 0.16, 0.06, edge="edge", edge_w=0.2, box=0.4)
+        g = g + plate("iron", flip([(-0.6, 1.5), (0.62, 1.2), (0.55, -0.6), (-0.1, -2.3), (-0.5, -0.9)], s), (s * 1.62, 30.0, -0.75), unit(A((s * 0.35, 0, 1))) * (-1 if s > 0 else 1), unit(A((s * 0.14, 1, 0.10))), 0.13, 0.06, edge="edge", edge_w=0.14, box=0.2)
     m.add("PlHead", g, phase=P)
 
 
@@ -508,9 +656,10 @@ def bare(m, SH, EL, WR, HI, KN, AN):
         S = "R" if s > 0 else "L"
         J("Split" + S, "Chest", (s * 2.2, 20.8, 2.4))
         f = Form(0.8).egg((s * 1.9, 23.3, 0.9), (3.0, 4.2, 2.8)).cone((s * 4.6, 23.9, 1.2), (s * 2.6, 18.9, 0.9), 1.9, 1.2).egg((s * 3.0, 24.4, -1.8), (2.2, 1.9, 1.4), rotm("z", -8 * s)).cone((s * 1.5, 27.0, 1.0), (s * 4.9, 26.1, 0.7), 1.2, 1.5).egg((s * 2.7, 24.4, 3.0), (2.1, 2.7, 1.2))
-        f.cut((0, 23.2, -2.0), (2.3, 3.6, 3.4), k=0.3).cut((s * 0.2, 25.9, -2.6), (0.9, 1.9, 2.0), k=0.2)
-        inner = lambda c, r, s=s: np.linalg.norm((c - A((0, 23.2, -1.8))) / A((3.0, 4.4, 3.8))) < 1.02 or r.random() < 0.10  # noqa: E731
-        g = stone(f, 250, 30, crack=0.17, deep=0.42, seed=31 if s > 0 else 32, lit=inner, lift=0.28, n=46, vary=0.2)
+        f.cut((0, 23.1, -2.2), (2.75, 3.9, 3.9), k=0.25).cut((s * 0.5, 26.0, -2.6), (1.1, 1.9, 2.2), k=0.2)
+        hole = lambda c, q: np.linalg.norm((c - A((0, 23.2, -2.2))) / A((2.9, 4.1, 4.1))) < q  # noqa: E731
+        inner = lambda c, r: hole(c, 1.16) or r.random() < 0.12  # noqa: E731
+        g = stone(f, 190, 20, crack=0.18, deep=0.42, seed=31 if s > 0 else 32, lit=inner, lift=0.28, n=46, vary=0.2, slots=lambda M, N, r: "deep" if hole(M, 1.04) else "stone")
         g.boxes = [(A((s * 2.9, 23.5, 0.8)), np.eye(3), A((4.4, 7.4, 5.6)), "stone", 1.0, "Block")]
         m.add("Split" + S, g, phase=P)
     # (the neck goes with neither)
@@ -524,11 +673,11 @@ def bare(m, SH, EL, WR, HI, KN, AN):
         g = g + gem("violet" if i % 2 else "core", c + d * 1.45, 0.34, 1.1, n=4, R=basis(unit(d + UP * 1.5)), box=0)
     m.add("Core", g, phase=P)
     J("CoreRing", "Core", c)
-    m.add("CoreRing", hoop("stone2", c, 2.1, 0.42, 0.34, [(-140, -20), (10, 120), (140, 205)], n=16, axis=(0.2, 1, 0.1), lit=0.5, seed=8).plain(), phase=P)
+    m.add("CoreRing", join([K.ring("stone2", c, 2.5, 0.22, n=12, axis=(0.3, 0.35, 1), w=0.34, arc=q, m=4, box=0) for q in ((-140, -20), (10, 120), (140, 205))]), phase=P)
     for i, (at, r, par) in enumerate((((9.6, 27.4, -0.6), 1.25, "Chest"), ((-10.2, 24.6, 0.8), 1.5, "Chest"), ((5.6, 20.4, -4.4), 0.9, "Chest"), ((-4.8, 28.9, 2.6), 1.0, "Chest"), ((-5.6, 18.6, -3.6), 1.0, "Torso"), ((6.4, 12.4, -2.6), 1.15, "Body"), ((-6.6, 9.8, -1.6), 0.95, "Body"), ((2.4, 29.9, 3.2), 0.85, "Chest"))):
         J("Loose%d" % (i + 1), par, at)
-        g = stone(Form(0.3).slab(at, (r * 1.7, r * 2.1, r * 1.2), rotm("z", 20 * i) @ rotm("x", 31 * i), rnd=0.2).egg(A(at) + A((r * 0.4, r * 0.5, 0)), r * 0.9), 46, 7, crack=0.09, deep=0.24, seed=40 + i, n=22, lit=lambda c, q: q.random() < 0.22, flat=0.6, box=0.6)
-        m.add("Loose%d" % (i + 1), g + rubble("stone2", at, 3, r * 1.7, r * 0.26, seed=i + 3), phase=P)
+        g = stone(Form(0.3).slab(at, (r * 1.7, r * 2.1, r * 1.2), rotm("z", 20 * i) @ rotm("x", 31 * i), rnd=0.2).egg(A(at) + A((r * 0.4, r * 0.5, 0)), r * 0.9), 34, 5, crack=0.09, deep=0.24, seed=40 + i, n=22, lit=lambda c, q: q.random() < 0.22, flat=0.6, box=0.6)
+        m.add("Loose%d" % (i + 1), g + rubble("stone2", at, 2, r * 1.7, r * 0.26, seed=i + 3), phase=P)
 
 
 # ══ THE GUARDIANS ════════════════════════════════════════════════════════════
@@ -627,28 +776,35 @@ def held(b, gr, edge=1):
 
 
 def blade(slot, L, w, t, chips=6, seed=1, tip=0.0, edge="edge", runes=0, y0=0.0):
-    """a slab of a blade standing on the origin, flat to the front, its edges eaten away. tip: how much its end slopes"""
+    """a slab of a blade standing on the origin, flat to the front: a thick back, a ground edge with pieces bitten out of
+    it, a blunt end that slopes (tip), a broad channel with marks, one crack with light in it"""
     rng = random.Random(seed)
-    R_, L_ = [], []
-    n = 7
-    for i in range(n + 1):
-        u = i / n
-        for side, out in ((1, R_), (-1, L_)):
-            x = side * w * 0.5 * (1.0 if 0 < i else 0.86)
-            out.append((x + (rng.uniform(-0.12, 0.03) * w * side if 0 < i < n else 0), y0 + (L - (tip * w if side > 0 else 0)) * u))
-    for q in range(chips):
-        side = R_ if rng.random() < 0.7 else L_
-        i = rng.randint(1, n - 2)
-        p = side[i]
-        sg = 1 if p[0] > 0 else -1
-        side[i] = (p[0] - sg * w * rng.uniform(0.07, 0.15), p[1])
-    o = R_ + L_[::-1]
-    g = plate(slot, o, (0, 0, 0), (1, 0, 0), UP, t * 0.5, t * 0.42, rim=t * 0.06, box=0)
+    x0, x1 = -w * 0.5, w * 0.5
+    front = [(x1 * 0.80, y0), (x1, y0 + L * 0.05)]
+    ys = sorted(rng.uniform(0.12, 0.88) for _ in range(chips))
+    for i, y in enumerate(ys):
+        if i and y - ys[i - 1] < 0.07:
+            continue
+        q, z = w * rng.uniform(0.07, 0.16), L * rng.uniform(0.010, 0.022)
+        front += [(x1, y0 + L * y - z), (x1 - q, y0 + L * y + z * 0.3), (x1 - q * 0.2, y0 + L * y + z * 1.5)]
+    front += [(x1, y0 + L * 0.95 - tip * w), (x1 - w * 0.10, y0 + L * 0.985 - tip * w)]
+    back = [(x0 + w * 0.22, y0 + L), (x0 + w * 0.05, y0 + L * 0.97), (x0, y0 + L * 0.62), (x0 + w * 0.09, y0 + L * 0.60), (x0 + w * 0.09, y0 + L * 0.50), (x0, y0 + L * 0.48), (x0, y0 + L * 0.05), (x0 * 0.80, y0)]
+    o = front + back
+    g = plate(slot, o, (0, 0, 0), (1, 0, 0), UP, t * 0.5, t * 0.40, rim=t * 0.06, edge=edge, edge_w=w * 0.09, box=0)
     for s in (1, -1):
-        g = g + plate("deep", [(-w * 0.10, y0 + L * 0.06), (w * 0.10, y0 + L * 0.06), (w * 0.10, y0 + L * 0.76), (0, y0 + L * 0.82), (-w * 0.10, y0 + L * 0.76)], (0, 0, -s * t * 0.5), (s, 0, 0), UP, 0.02, 0.0, box=0)
+        z = -s * (t * 0.5 + 0.10)
+        n = A((0, 0, -s))
+        at = lambda x, y: A((x * w, y0 + L * y, z))  # noqa: E731,B023
+        g = g + strip("deep", at(-0.10, 0.05), at(-0.10, 0.80), n, w * 0.24)
         for i in range(runes):
-            y = y0 + L * (0.12 + 0.62 * i / max(1, runes - 1))
-            g = g + block("vein" if i % 3 == 1 else edge, (0, y, -s * (t * 0.5 + 0.03)), (w * 0.13, L * 0.012, 0.06), 0, rotm("z", 45 * ((i * 3) % 4)), box=0)
+            y = 0.10 + 0.64 * i / max(1, runes - 1)
+            s_ = "vein" if i % 3 == 1 else "gold"
+            n2 = n * 1.0
+            lift = n * 0.03
+            g = g + strip(s_, at(-0.18, y) + lift, at(-0.02, y + (0.016 if i % 2 else 0)) + lift, n2, w * 0.035) + strip(s_, at(-0.10, y - 0.018) + lift, at(-0.10 + (0.06 if i % 2 else 0), y + 0.028) + lift, n2, w * 0.035)
+        P = [at(0.47, 0.66), at(0.22, 0.69), at(0.24, 0.74), at(0.04, 0.78)]
+        for i, (a, b) in enumerate(zip(P, P[1:])):
+            g = g + strip("vein", a + n * 0.02, b + n * 0.02, n, w * (0.05 - 0.013 * i))
     g.boxes = [(A((0, y0 + L / 2, 0)), np.eye(3), A((w, L, t)), slot, 1.0, "Block")]
     return g
 
@@ -659,45 +815,64 @@ def sentinel(k):
     m = new(k)
     P = dict(hip=(0, 8.6, 0.1), belly=(0, 9.4, 0.2), chest=(0, 11.2, 0.3), neck=(0, 15.9, 0.0), sh=(3.9, 14.6, 0.2), el=(5.1, 11.2, 0.3), wr=(5.6, 8.0, -0.5), leg=(1.7, 8.5, 0.1), knee=(2.3, 4.8, -0.2), ankle=(2.5, 1.3, 0.3), w=2.9, d=2.0, t=1.15, tl=1.4, hand=0.66, foot=(1.9, 1.1, 3.3))
     SH, EL, WR, HI, KN, AN = man(m, P, 0.9, veins=0.05, seed=50)
+    # (the helm: a stone bucket with a slit, a broken crest standing on it from front to back)
     c = A((0, 17.3, -0.1))
-    sec = lambda y, r, z: [A((x * r, y, c[2] + q * z)) for x, q in ((-0.55, -1.0), (0.55, -1.0), (1.0, -0.25), (0.95, 0.75), (0.4, 1.0), (-0.4, 1.0), (-0.95, 0.75), (-1.0, -0.25))]  # noqa: E731
-    pts = [p for y, r, z in ((15.7, 1.05, 1.25), (16.6, 1.25, 1.45), (17.9, 1.22, 1.42), (18.6, 1.0, 1.15), (19.0, 0.5, 0.6)) for p in sec(y, r, z)]
+    sec = lambda y, r, z: [A((x * r, y, c[2] + q * z)) for x, q in ((-0.45, -1.0), (0.45, -1.0), (1.0, -0.25), (0.95, 0.75), (0.4, 1.0), (-0.4, 1.0), (-0.95, 0.75), (-1.0, -0.25))]  # noqa: E731
+    pts = [p for y, r, z in ((15.5, 1.15, 1.45), (16.6, 1.25, 1.55), (17.9, 1.22, 1.45), (18.7, 0.95, 1.1)) for p in sec(y, r, z)]
     g = hull("iron", pts, box=1.0)
-    g = g + block("deep", (0, 17.35, -1.42), (1.9, 0.34, 0.5), 0.05, box=0) + block("eye", (0, 17.35, -1.60), (1.35, 0.12, 0.2), 0, box=0.1)
-    g = g + plate("iron2", [(-0.22, -1.6), (0.22, -1.6), (0.3, 1.2), (0, 1.9), (-0.3, 1.2)], (0, 17.2, -1.62), (1, 0, 0), unit(A((0, 1, 0.12))), 0.12, 0.05, edge="edge", edge_w=0.1, box=0)
+    g = g + block("deep", (0, 17.35, -1.47), (2.0, 0.40, 0.5), 0.05, box=0) + block("eye", (0, 17.35, -1.66), (1.5, 0.13, 0.2), 0, box=0.1)
+    g = g + plate("edge", [(-0.16, -1.9), (0.16, -1.9), (0.34, 0.5), (0.2, 1.7), (-0.2, 1.7), (-0.34, 0.5)], (0, 17.2, -1.66), (1, 0, 0), unit(A((0, 1, 0.14))), 0.12, 0.06, box=0)
     for s in (1, -1):
         for i in range(3):
-            g = g + block("deep", (s * (0.45 + 0.22 * i), 16.4, -1.48 + 0.10 * i), (0.09, 0.6, 0.12), 0, box=0)
-        g = g + plate("iron2", [(-0.5, 0), (0.6, -0.2), (0.9, 1.4), (0.3, 2.3), (-0.3, 1.2)], (s * 1.25, 17.4, 0.3), (0, 0, 1), unit(A((s * 0.22, 1, 0))), 0.10, 0.10, edge="edge", edge_w=0.12, box=0.2)
+            g = g + strip("deep", (s * (0.50 + 0.20 * i), 16.9 - 0.12 * i, -1.66 + 0.24 * i), (s * (0.42 + 0.18 * i), 15.9, -1.62 + 0.22 * i), (s * 0.5, 0, -1), 0.10)
+        g = g + plate("iron2", flip([(-0.9, 0.6), (0.75, 0.9), (0.95, -0.4), (0.3, -2.1), (-0.5, -1.5)], s), (s * 1.28, 17.4, -0.1), (0, 0, s), unit(A((-s * 0.10, 1, 0))), 0.10, 0.08, edge="edge", edge_w=0.13, box=0.2)
+    g = g + plate("stone2", [(-1.75, 0), (-1.5, 0.9), (-0.5, 1.7), (-0.15, 1.2), (0.7, 2.0), (1.6, 1.1), (1.9, -0.6), (1.5, -1.6), (1.1, 0)], (0, 18.5, -0.1), (0, 0, 1), UP, 0.20, 0.12, box=0.3)
     m.add("Head", g)
     m.point("Eyes", "Head", (0, 17.35, -1.9))
     T = lambda g: m.add("Chest", g, gear=True)  # noqa: E731
+
+    def breast(u, v):
+        w = np.interp(v, (0, 0.2, 0.5, 0.8, 1.0), (2.5, 3.1, 3.2, 2.1, 1.1))
+        x, y = -0.05 + w * u, 15.9 - 5.4 * v + 0.4 * u * (1 - v)
+        D = np.interp(y, (10.4, 12.0, 14.0, 15.5, 16.2), (1.75, 2.15, 2.60, 2.35, 1.9))
+        return A((x, y, 0.1 - D * math.sqrt(max(0.05, 1 - (x / 4.1) ** 2)) - 0.30 * (1 - u) ** 2))
+
+    o = lambda p: unit(A((p[0] * 0.3, 0.1, -1)))  # noqa: E731
     for s in (1, -1):
-        T(plate("iron", flip([(0.05, 2.2), (0.05, -2.9), (1.6, -2.3), (2.9, -0.9), (3.3, 1.0), (2.3, 2.4)], s), (0, 13.6, -2.45), unit(A((1, 0, s * 0.34))), unit(A((0, 1, -0.08))), 0.20, 0.08, edge="edge", edge_w=0.26, box=0.6))
-        T(plate("iron2", flip([(0.3, 1.4), (0.3, -0.7), (1.3, -0.5), (2.3, 0.7), (1.9, 1.6)], s), (0, 13.8, -2.75), unit(A((1, 0, s * 0.34))), unit(A((0, 1, -0.08))), 0.12, 0.05, edge="edge", edge_w=0.14, box=0))
-        T(shell("iron", (0, 14.9, 0.2), (0, 16.9, 0.1), 2.1, 1.9, s * 24, s * 172, 0.2, 6, ew=0.2, flare=0.3, box=0.3))
+        f = (lambda u, v: breast(u, v)) if s > 0 else (lambda u, v: breast(u, v) * A((-1, 1, 1)))
+        g = sheet("iron", f, 3, 3, 0.28, "edge", 0.09, 0.07, out=o, worn=0.5, seed=6 + s, box=0.7) + etch("gold", f, [(0.30, 0.16), (0.62, 0.30), (0.30, 0.50)], 0.13, 0.28, o)
+        T(g + (crackle(f, [(0.9, 0.30), (0.55, 0.50), (0.25, 0.86)], 0.24, 0.28, o, 4) if s < 0 else G()))
+        f, q = wrap((0, 15.5, 0.2), (0, 17.1, 0.15), 2.35, 2.1, s * 26, s * 172, deep=1.0, top=lambda u: 0.4 * abs(2 * u - 1))
+        T(sheet("iron2", f, 3, 1, 0.2, "edge", 0.07, 0.2, out=q, worn=0.7, seed=9 + s, box=0.3))
         T(plate("iron2", [(-1.3, 2.0), (-1.1, -1.6), (0.2, -2.6), (1.5, -1.0), (1.3, 2.3)], (s * 1.5, 13.4, 2.25), (-1, 0, 0), unit(A((0, 1, 0.06))), 0.2, 0.08, edge="edge", edge_w=0.22, box=0.5))
+    # (shoulders like a wall: four plates one over another, and on the left what is left of a pillar)
     m.jpair("PlSh*", "Chest", SH + A((0.3, 0.8, 0)))
+    C = SH + A((0.15, -0.35, 0))
     g = G()
-    for i in range(3):
-        g = g + shell("iron" if i % 2 == 0 else "iron2", (3.1 + 0.55 * i, 16.4 - 0.25 * i, 0.15), (4.7 + 0.75 * i, 14.2 - 0.75 * i, 0.15), 1.75 + 0.18 * i, 2.2 - 0.02 * i, -104, 104, 0.24, 7, ref=(0.55, 1, 0), ew=0.24, box=0.7 if i == 0 else 0.4)
-    g = g + hull("stone2", [A((4.0, 17.0, 0.1)) + A(p) for p in ((-0.9, -0.6, -1.3), (0.9, -1.2, -1.3), (-0.9, -0.6, 1.3), (0.9, -1.2, 1.3), (-0.7, 0.7, -0.9), (0.2, 0.9, -0.5), (-0.7, 0.5, 0.9), (0.3, 0.6, 0.4))], box=0.3)
+    for i, (r, t0, t1, sl) in enumerate(((2.15, 92, 128, "iron2"), (2.45, 62, 102, "iron"), (2.75, 28, 74, "iron2"), (3.0, -38, 42, "iron"))):
+        g = g + lame(sl, C, (r, r, r * 1.02), t0, t1, 74, 0.26, out=1.12, point=8, nu=3, nv=1 if i < 3 else 2, worn=0.6, seed=20 + i, box=0.5, marks="gold" if i == 1 else None)
     m.pair("PlSh*", g, gear=True)
-    m.pair("Fore*", shell("iron", lerp(EL, WR, 0.06), lerp(EL, WR, 1.0), 1.22, 1.0, -140, 140, 0.18, 8, ref=(1, 0, -0.3), ew=0.22, box=0.5), gear=True)
-    m.add("Body", shell("iron2", (0, 8.5, 0.1), (0, 9.3, 0.1), 2.5, 2.35, -180, 180, 0.18, 14, ew=0.16, deep=0.8, box=0.4), gear=True)
+    m.add("PlShL", stump("stone", SH * A((-1, 1, 1)) + A((0.5, 2.2, 0.3)), SH * A((-1, 1, 1)) + A((-0.5, 5.0, 0.7)), 1.0, 0.85, 5, seed=3, box=0.5), gear=True)
+    f, q = wrap(SH + A((-0.9, 2.0, 0.1)), SH + A((-0.5, 4.3, 0.1)), 1.9, 2.1, -70, 70, (1, 0, 0), deep=0.55)
+    m.add("PlShR", sheet("iron", f, 2, 1, 0.26, "edge", 0.10, 0.14, out=q, worn=0.9, seed=31, box=0.4), gear=True)
+    m.pair("Fore*", guard("iron", lerp(EL, WR, 0.02), lerp(EL, WR, 1.0), 1.28, 0.92, -140, 140, (1, 0, -0.3), 0.2, top=1.1, ridge=0.25, flare=0.1, nu=4, worn=0.5, seed=8), gear=True)
+    for s in (1, -1):
+        f, q = wrap((0, 9.5, 0.15), (0, 8.3, 0.1), 2.45, 2.6, s * 2, s * 178, deep=0.8)
+        m.add("Body", sheet("iron2", f, 4, 1, 0.2, "edge", 0.04, 0.18, out=q, box=0.3, back=False), gear=True)
     for i in range(8):
         a = 22.5 + 45 * i
         d = A((sn(a), 0, -cs(a)))
-        L = 3.3 if abs(cs(a)) > 0.5 else 2.7
-        m.add("Body", plate("iron" if i % 2 else "iron2", [(-0.95, 0), (-1.15, -L * 0.8), (0, -L), (1.15, -L * 0.8), (0.95, 0)], A((d[0] * 2.65, 8.6, 0.1 + d[2] * 2.1)), (-d[2], 0, d[0]), unit(A((-d[0] * 0.22, 1, -d[2] * 0.22))), 0.13, 0.05, edge="edge", edge_w=0.2, box=0.3), gear=True)
-    m.pair("Leg*", shell("iron", lerp(HI, KN, 0.3), lerp(HI, KN, 0.95), 1.55, 1.35, -90, 100, 0.18, 6, ref=(0.3, 0, -1), ew=0.2, box=0.4), gear=True)
-    m.pair("Shin*", shell("iron", lerp(KN, AN, 0.0), lerp(KN, AN, 1.02), 1.32, 1.22, -110, 110, 0.2, 7, ew=0.22, flare=0.25, box=0.5) + hull("iron2", [KN + A(p) for p in ((-0.7, 0.7, -1.0), (0.7, 0.7, -1.0), (-0.8, -0.6, -1.0), (0.8, -0.6, -1.0), (0, 1.5, -1.5), (0, 0.1, -2.0), (0, -1.0, -1.5))], box=0.2), gear=True)
+        L = (4.3 if i in (0, 7) else 4.0) if abs(cs(a)) > 0.5 else 3.0
+        m.add("Body", plate("iron" if i % 2 else "iron2", [(-0.90, 0), (-1.12, -L * 0.8), (0.1, -L), (1.12, -L * 0.74), (0.90, 0)], A((d[0] * 2.7, 8.6, 0.1 + d[2] * 2.15)), (-d[2], 0, d[0]), unit(A((-d[0] * 0.20, 1, -d[2] * 0.20))), 0.13, 0.05, edge="edge", edge_w=0.2, box=0.3, back=False), gear=True)
+    m.pair("Leg*", guard("iron", lerp(HI, KN, 0.32), lerp(HI, KN, 0.90), 1.62, 1.28, -80, 92, (0.3, 0, -1), 0.2, top=0.3, hem=0.9, ridge=0.25, nu=2, nv=1, marks=None, worn=0.6, seed=12), gear=True)
+    f = lambda u, v: KN + A((sn(150 * (u - 0.5)) * (1.25 - 0.35 * abs(v - 0.5)), 1.9 * (1 - v) * (1.05 - 0.45 * abs(2 * u - 1)) - 1.1 * v, -0.35 - 1.15 * cs(150 * (u - 0.5)) - 0.35 * sn(180 * v)))  # noqa: E731
+    m.pair("Shin*", guard("iron", lerp(KN, AN, 0.10), lerp(KN, AN, 1.02), 1.34, 0.98, -98, 98, (0.05, 0, -1), 0.22, top=0.4, hem=0.5, ridge=0.45, flare=0.2, nu=4, worn=0.5, seed=14) + sheet("iron2", f, 2, 2, 0.22, "edge", 0.13, 0.12, out=lambda p: unit(A((p[0] - KN[0], 0, p[2] - KN[2]))), box=0.3), gear=True)
     gr = m.points["GripR"][1]
     m.joint("Weapon", "HandR", gr)
     b = blade("iron", 12.2, 3.1, 0.62, chips=7, seed=4, tip=0.16, runes=7, y0=1.3)
-    b = b + block("iron2", (0, 0.95, 0), (3.9, 0.7, 1.0), 0.18, box=0.5) + block("edge", (0, 1.45, 0), (2.6, 0.4, 0.86), 0.1, box=0) + limb("deep", [(0, 0.8, 0), (0, -3.6, 0)], 0.26, n=7, sq=0, box=0.4) + blob("iron", (0, -3.9, 0), (0.55, 0.55, 0.55), seg=(4, 6), k=4, box=0.2)
-    for i in range(5):
-        b = b + ring("iron2", (0, 0.2 - 0.75 * i, 0), 0.27, 0.06, n=7, box=0)
+    b = b + block("iron2", (0, 0.95, 0), (4.1, 0.8, 1.1), 0.18, box=0.5) + block("edge", (0, 1.5, 0), (2.6, 0.4, 0.86), 0.1, box=0) + limb("deep", [(0, 0.8, 0), (0, -3.6, 0)], 0.26, n=6, sq=0, box=0.4) + blob("iron", (0, -3.9, 0), (0.6, 0.55, 0.6), seg=(4, 6), k=4, box=0.2)
+    for i in range(4):
+        b = b + K.lathe("iron2", [(-0.07, 0.27), (0, 0.36), (0.07, 0.27)], n=6, at=(0, 0.1 - 0.9 * i, 0), box=0, cap=(False, False))
     m.add("Weapon", held(b, gr), gear=True)
     m.point("Tip", "Weapon", gr + A((0, 0, -13.4))).point("Grip2", "Weapon", gr + A((0, 0, 2.3))).point("Edge", "Weapon", gr + A((0, -1.5, -8)))
     return m
@@ -718,9 +893,21 @@ def judicator(k):
     g = g + block("vein", (0, 15.1, -0.66), (0.10, 2.5, 0.16), 0, box=0.1) + along(stone(Form(0.3).egg((0, 15.1, 0.1), (0.85, 1.6, 0.85)).cone((0, 13.3, 0), (0, 14.6, 0), 0.55, 0.6), 56, 9, crack=0.05, deep=0.12, seed=3, n=24, half=True), (0, 13.6, 0), (0, 16.6, 0), "stone", 1.0)
     m.add("Head", g)
     m.point("Eyes", "Head", (0, 15.1, -1.0))
-    for s in (1, -1):
-        m.add("Chest", plate("iron", flip([(-1.9, -0.35), (1.7, -0.5), (2.1, 0.25), (0.2, 0.6), (-1.9, 0.5)], s), (s * 2.0, 13.75, 0.0), (1, 0, 0), (0, 0, -1), 0.16, 0.06, edge="edge", edge_w=0.16, box=0.4), gear=True)
-        m.add("Chest", plate("iron2", flip([(0, 0), (0, -2.9), (0.5, -3.3), (1.35, -2.4), (1.25, 0)], s), (s * 0.15, 13.2, -1.35), unit(A((1, 0, s * 0.3))), UP, 0.12, 0.05, edge="edge", edge_w=0.14, box=0.3), gear=True)
+    # (the beam of a balance, of stone, lies across its shoulders: bands of metal, its left end broken off)
+    for s, L in ((1, 5.2), (-1, 4.3)):
+        o = [(0, -0.50), (L * 0.55, -0.46), (L, -0.24), (L * 0.98, 0.30), (L * 0.5, 0.50), (0, 0.56)] if s > 0 else [(0, -0.50), (L * 0.55, -0.46), (L * 0.93, -0.40), (L * 0.84, 0.0), (L, 0.22), (L * 0.5, 0.50), (0, 0.56)]
+        g = plate("stone2", flip(o, s), (0, 13.75, 0.35), (1, 0, 0), UP, 0.44, 0.16, box=0.5)
+        for x in (1.15, L * 0.62):
+            g = g + block("iron", (s * x, 13.77, 0.35), (0.34, 1.14, 1.06), 0.06, box=0)
+        for i in range(3):
+            g = g + strip("vein" if i == 1 else "gold", (s * (1.65 + 0.42 * i), 13.55, -0.12), (s * (1.65 + 0.42 * i), 13.98, -0.12), (0, 0, -1), 0.10)
+        m.add("Chest", g, gear=True)
+        # (slabs hung from it over the chest and the back, and long ones over its arms: sleeves of stone)
+        m.add("Chest", plate("iron2", flip([(0, 0), (0, -3.5), (0.5, -4.0), (1.45, -2.9), (1.5, 0)], s), (s * 0.12, 13.2, -1.42), unit(A((1, 0, s * 0.3))), UP, 0.13, 0.05, edge="edge", edge_w=0.15, box=0.3) + plate("stone2", flip([(-0.1, 0), (0.0, -4.2), (1.0, -4.8), (1.7, -3.7), (1.6, 0)], s), (s * 0.05, 13.1, 1.35), (-1, 0, 0) if False else (1, 0, 0), unit(A((0, 1, -0.05))), 0.14, 0.05, edge="iron", edge_w=0.15, box=0.4), gear=True)
+    f, q = wrap(lerp(EL, WR, -0.10), lerp(EL, WR, 1.02), 0.78, 1.30, -128, 128, (1, 0, 0.25), top=peak(0.7), hem=lambda u: 1.3 * u, ridge=0.18)
+    m.pair("Fore*", sheet("stone2", f, 4, 2, 0.14, "iron", 0.07, 0.07, out=q, worn=0.7, seed=5, box=0.6) + etch("gold", f, [(0.5, 0.2), (0.5, 0.7)], 0.10, 0.14, q) + etch("gold", f, [(0.36, 0.62), (0.5, 0.80), (0.64, 0.62)], 0.10, 0.14, q), gear=True)
+    f, q = wrap(lerp(SH, EL, 0.02), lerp(SH, EL, 0.72), 1.02, 1.05, -98, 98, (1, 0.2, 0), top=peak(0.3), hem=peak(0.8), ridge=0.2)
+    m.pair("Arm*", sheet("iron2", f, 2, 1, 0.14, "edge", 0.09, 0.10, out=q, worn=0.6, seed=6, box=0.4), gear=True)
     for n, a0 in (("RobeF", 0), ("RobeR", 90), ("RobeB", 180), ("RobeL", 270)):
         d = A((sn(a0), 0, -cs(a0)))
         m.joint(n, "Body", A((0, 7.7, 0.1)) + d * 1.0)
@@ -741,7 +928,7 @@ def judicator(k):
     return m
 
 
-def strut(slot, a, b, w=0.22, d=0.3, lit=None):
+def strut(slot, a, b, w=0.36, d=0.40, lit=None):
     """a straight bar of a figure, torn at one end, a line of light in it"""
     a, b = A(a), A(b)
     R = basis(unit(b - a), x=np.cross(unit(b - a), A((0, 0, 1))) if abs(unit(b - a)[2]) < 0.9 else (1, 0, 0))
@@ -749,7 +936,7 @@ def strut(slot, a, b, w=0.22, d=0.3, lit=None):
     g = block(slot, (a + b) / 2, (w, L, d), 0.05, R, box=0.6)
     if lit:
         for s in (1, -1):
-            g = g + block(lit, (a + b) / 2 + R @ A((0, 0, s * d * 0.5)), (w * 0.3, L * 0.72, 0.06), 0, R, box=0)
+            g = g + strip(lit, a + (b - a) * 0.12 + R @ A((0, 0, s * (d * 0.5 + 0.02))), a + (b - a) * 0.84 + R @ A((0, 0, s * (d * 0.5 + 0.02))), R @ A((0, 0, s)), w * 0.28)
     return g + K.rock(slot, b + unit(b - a) * w * 1.3, (w * 0.5, w * 0.5, w * 0.4), seed=int(L * 100) % 97, seg=(3, 5), jag=0.2, box=0)
 
 
@@ -762,7 +949,7 @@ def figures(m, h, WR):
     m.add("FrameHead", strut("iron", h + q[0], h + lerp(q[0], q[1], 0.96), lit="vein") + strut("iron", h + q[2], h + lerp(q[2], q[1], 0.62), lit="vein") + strut("iron", h + q[2], h + lerp(q[2], q[3], 0.95)) + strut("iron", h + q[0], h + lerp(q[0], q[3], 0.5), lit="vein"), gear=True)
     R = 4.3
     t = [A((R * sn(a), R * cs(a) - 0.2, 0.5)) for a in (0, 120, 240)]
-    m.add("FrameHead2", strut("edge", h + lerp(t[0], t[1], 0.12), h + lerp(t[0], t[1], 0.9), 0.16, 0.2) + strut("edge", h + lerp(t[2], t[0], 0.05), h + lerp(t[2], t[0], 0.55), 0.16, 0.2) + strut("edge", h + lerp(t[1], t[2], 0.3), h + lerp(t[1], t[2], 0.95), 0.16, 0.2), gear=True)
+    m.add("FrameHead2", strut("edge", h + lerp(t[0], t[1], 0.12), h + lerp(t[0], t[1], 0.9), 0.26, 0.28) + strut("edge", h + lerp(t[2], t[0], 0.05), h + lerp(t[2], t[0], 0.55), 0.26, 0.28) + strut("edge", h + lerp(t[1], t[2], 0.3), h + lerp(t[1], t[2], 0.95), 0.26, 0.28), gear=True)
     for s in (1, -1):
         S = "R" if s > 0 else "L"
         c = (WR + A((0, -1.7, 0))) * A((s, 1, 1))
@@ -771,8 +958,41 @@ def figures(m, h, WR):
         r = 1.9
         for i, (a, f) in enumerate(((0, 1.0), (60, 1.0), (120, 0.6), (240, 0.9), (300, 0.45))):
             p, e = A((r * sn(a), 0, -r * cs(a))), A((r * sn(a + 60), 0, -r * cs(a + 60)))
-            g = g + strut("iron", c + p, c + lerp(p, e, 0.94 * f), 0.17, 0.17, lit="vein" if i in (0, 3) else None)
+            g = g + strut("iron", c + p, c + lerp(p, e, 0.94 * f), 0.25, 0.25, lit="vein" if i in (0, 3) else None)
         m.add("Frame" + S, g, gear=True)
+
+
+def hook():
+    """a half moon on a short grip, its back thick, its inner edge ground, its point toward what it is for"""
+    V, F, S, T = [], [], [], []
+    st = []
+    n = 8
+    for i in range(n + 1):
+        u = i / n
+        a = math.radians(-62 + 196 * u)
+        w = 0.50 * (1 - u) ** 0.6 * (0.55 + 0.45 * min(1, u * 4)) + 0.03
+        bite = 0.09 if i in (3, 6) else 0
+        c, o = A((1.50, 2.05, 0)), A((-math.cos(a), math.sin(a), 0))
+        st.append((c + o * 1.72 * A((1, 1.08, 1)), c + o * (1.72 - w + bite) * A((1, 1.08, 1)), 0.11 * (1 - 0.75 * u)))
+    for o, q, t in st:
+        m = lerp(o, q, 0.45)
+        V += [o + A((0, 0, t * 0.7)), m + A((0, 0, t)), q, m - A((0, 0, t)), o - A((0, 0, t * 0.7))]
+    for i in range(n):
+        for j in range(5):
+            F.append([i * 5 + j, i * 5 + (j + 1) % 5, (i + 1) * 5 + (j + 1) % 5, (i + 1) * 5 + j])
+            S.append("pale2" if j in (1, 2) else "iron")
+            T.append(1.0 if j in (1, 2) else 0.9 + 0.1 * (i % 2))
+    F.append([4, 3, 2, 1, 0])
+    S.append("iron")
+    T.append(1)
+    g = G(V, F, S, T)
+    P = np.array([V[i] for i in F[0]])
+    if np.cross(P[1] - P[0], P[2] - P[0])[2] < 0:
+        g.f = [x[::-1] for x in g.f]
+    R = lambda q: rotm("z", q)  # noqa: E731
+    g.boxes = [(A((0.12, 1.5, 0)), R(-8), A((0.5, 1.9, 0.2)), "iron", 0.9, "Block"), (A((0.75, 3.25, 0)), R(-52), A((0.36, 1.5, 0.18)), "iron", 0.7, "Block"), (A((2.2, 3.5, 0)), R(-112), A((0.24, 1.3, 0.14)), "edge", 0.5, "Block")]
+    # (the grip, and a band of metal where the blade goes into it)
+    return g + block("iron2", (0.28, 0.58, 0), (0.62, 0.30, 0.34), 0.05, box=0)
 
 
 @design("sys_hollow")
@@ -795,22 +1015,25 @@ def hollow(k):
     m.point("Eyes", "Head", c + A((0, 0, -0.9)))
     for s in (1, -1):
         m.add("Chest", plate("cloth", flip([(0, 0), (0, -1.5), (0.4, -2.6), (0.9, -1.3), (1.3, -2.2), (2.0, -0.9), (1.5, 0.1)], s), (s * 0.1, 10.9, -1.05), unit(A((1, 0, s * 0.45))), unit(A((0, 1, 0.12))), 0.08, 0.03, edge="stone2", edge_w=0.09, box=0.4), gear=True)
-        m.add("Chest", shell("cloth", (0, 10.0, -0.1), (0, 11.2, -0.4), 1.55, 0.95, s * 20, s * 178, 0.12, 5, ew=0.12, edge="stone2", box=0.3), gear=True)
+        f, q = wrap((0, 11.35, -0.45), (0, 9.7, -0.05), 0.85, 1.75, s * 14, s * 180, deep=0.85, hem=lambda u: 1.5 * (0.5 + 0.5 * cs(u * 360 * 2.5)) + 0.7 * u, top=lambda u: 0.25 * u)
+        m.add("Chest", sheet("cloth", f, 6, 1, 0.08, "stone2", 0.05, 0.05, out=q, worn=0.5, seed=7, box=0.4), gear=True)
     for n, at, L, w, out, lean in (("ClothB", (0, 10.3, 1.0), 6.4, 0.9, (0, 0, 1), 0.16), ("ClothF", (0, 6.6, -0.9), 3.7, 0.62, (0, 0, -1), 0.05), ("ClothR", (0.95, 6.6, 0.3), 4.3, 0.55, (1, 0, 0.3), 0.10), ("ClothL", (-0.95, 6.6, 0.3), 3.3, 0.55, (-1, 0, 0.3), 0.10)):
         out = unit(A(out))
         m.joint(n, "Chest" if n == "ClothB" else "Body", at)
         u = np.cross(UP, out)
         o = [(-w * 0.8, 0), (-w * 1.05, -L * 0.62), (-w * 0.35, -L * 0.95), (w * 0.05, -L * 0.78), (w * 0.62, -L), (w * 0.55, -L * 0.72), (w, -L * 0.6), (w * 0.8, 0)]
-        m.add(n, plate("cloth", o, A(at) + out * 0.08, u, unit(UP - out * lean), 0.08, 0.03, edge="stone2", edge_w=0.09, box=0.6), gear=True)
-    m.pair("Fore*", shell("iron2", lerp(EL, WR, 0.35), lerp(EL, WR, 0.98), 0.50, 0.42, -130, 130, 0.08, 6, ref=(1, 0, -0.2), ew=0.1, box=0.2), gear=True)
+        m.add(n, plate("cloth", o, A(at) + out * 0.08, -u, unit(UP - out * lean), 0.08, 0.03, edge="stone2", edge_w=0.09, box=0.6), gear=True)
+        if n == "ClothB":
+            for sd, k_ in ((1, 0.82), (-1, 0.66)):
+                m.add(n, plate("cloth", flip([(-0.5, 0), (-0.6, -L * 0.7 * k_), (-0.1, -L * k_), (0.25, -L * 0.72 * k_), (0.6, -L * 0.86 * k_), (0.5, 0)], sd), A(at) + A((sd * 1.05, 0.05, -0.12)), -u, unit(UP - out * lean - A((sd * 0.10, 0, 0))), 0.07, 0.03, edge="stone2", edge_w=0.08, box=0.4), gear=True)
+    m.pair("Fore*", guard("iron2", lerp(EL, WR, 0.20), lerp(EL, WR, 1.0), 0.45, 0.35, -130, 130, (1, 0, -0.2), 0.07, top=0.6, hem=0.3, ridge=0.08, bow=0.05, edge="stone2", nu=4, marks=None, worn=0.7, seed=3, box=0.2), gear=True)
     for s in (1, -1):
         gr = m.points["Grip" + ("R" if s > 0 else "L")][1]
         n = "Weapon" if s > 0 else "WeaponL"
         m.joint(n, "Hand" + ("R" if s > 0 else "L"), gr)
-        o = [(-0.10, -0.55), (0.10, -0.55), (0.14, 0.5), (0.46, 0.7), (0.50, 2.2), (0.16, 3.1), (-0.75, 3.75), (-1.55, 3.55), (-0.72, 3.15), (-0.34, 2.4), (-0.30, 1.0), (-0.14, 0.5)]
-        b = plate("iron", o, (0, 0, 0), (1, 0, 0), UP, 0.10, 0.09, edge="edge", edge_w=0.10, box=0.9) + limb("deep", [(0, -0.9, 0), (0, 0.5, 0)], 0.13, n=6, box=0)
+        b = hook() + limb("deep", [(0, -0.9, 0), (0, 0.5, 0)], 0.13, n=6, box=0)
         m.add(n, held(b, gr), gear=True)
-        m.point("Tip" if s > 0 else "TipL", n, gr + A((0, 1.3, -3.6)))
+        m.point("Tip" if s > 0 else "TipL", n, gr + A((0, -2.6, -3.4)))
     return m
 
 
@@ -835,7 +1058,7 @@ def architect(k):
     for s in (1, -1):
         m.add("Chest", block("stone2", (s * 2.9, 12.5, 0.1), (2.6, 0.9, 2.9), 0.2, rotm("z", -s * 9), box=0.6) + block("iron", (s * 2.9, 13.05, 0.1), (1.5, 0.22, 3.1), 0.05, rotm("z", -s * 9), box=0.1), gear=True)
     m.add("Chest", plate("iron", [(-1.5, 1.1), (-1.1, -1.6), (0, -2.5), (1.1, -1.6), (1.5, 1.1)], (0, 10.9, -1.72), (1, 0, 0), UP, 0.14, 0.05, edge="edge", edge_w=0.18, box=0.3), gear=True)
-    m.add("Chest", strut("gold", (-0.8, 9.6, -1.95), (0.0, 11.5, -1.95), 0.13, 0.1) + strut("gold", (0.8, 9.6, -1.95), (0.0, 11.5, -1.95), 0.13, 0.1) + gem("vein", (0, 10.3, -1.95), 0.24, 0.4, 0.14, n=4, box=0), gear=True)
+    m.add("Chest", strip("gold", (-0.85, 11.35, -1.97), (0.85, 11.35, -1.97), (0, 0, -1), 0.15) + strip("gold", (0, 11.35, -1.97), (0, 10.1, -1.97), (0, 0, -1), 0.10) + plate("gold", [(-0.32, 0), (0.32, 0), (0, -0.85)], (0, 10.1, -1.95), (1, 0, 0), UP, 0.06, 0.03, box=0) + strip("vein", (-0.20, 9.92, -2.06), (0.20, 9.92, -2.06), (0, 0, -1), 0.10), gear=True)
     for n, at, out in (("RobeF", (0, 6.3, -1.5), -1), ("RobeB", (0, 6.3, 1.6), 1)):
         m.joint(n, "Body", at)
         for i in range(3):
@@ -902,16 +1125,30 @@ def vigil(k):
     c = A((0, 7.35, -0.05))
     g = along(stone(Form(0.15).egg(c, (0.52, 0.66, 0.6)).cone((0, 6.5, 0), (0, 7.0, 0), 0.34, 0.34), 50, 8, crack=0.03, deep=0.08, seed=4, n=24, half=True), (0, 6.7, 0), (0, 8, 0), "stone", 1.0)
     g = g + plate("stone2", [(-0.46, -0.55), (0, -0.85), (0.46, -0.55), (0.52, 0.3), (0, 0.62), (-0.52, 0.3)], c + A((0, 0.02, -0.52)), (1, 0, 0), unit(A((0, 1, 0.06))), 0.09, 0.03, edge="pale2", edge_w=0.08, box=0.3)
-    g = g + plate("stone2", [(-0.6, 0), (0.5, 0.2), (0.9, 0.75), (0.2, 1.0), (-0.5, 0.62)], c + A((0, 0.5, 0.1)), (0, 0, 1), UP, 0.10, 0.10, edge="pale2", edge_w=0.08, box=0.3)
+    g = g + plate("stone2", [(-0.62, -0.1), (-0.5, 0.42), (-0.1, 0.72), (0.05, 0.45), (0.35, 0.80), (0.62, 0.34), (0.66, -0.5), (0.45, -0.1)], c + A((0, 0.52, 0.05)), (0, 0, 1), UP, 0.09, 0.05, box=0.3)
     for s in (1, -1):
         g = g + block("eye", c + A((s * 0.2, 0.08, -0.62)), (0.22, 0.06, 0.06), 0, rotm("z", s * 10), box=0)
     m.add("Head", g)
     m.point("Eyes", "Head", c + A((0, 0.08, -0.7)))
     for s in (1, -1):
-        m.add("Chest", shell("stone2", (s * 1.0, 6.75, 0.05), (s * 1.75, 5.95, 0.05), 0.62, 0.78, -95, 95, 0.1, 5, ref=(s * 0.5, 1, 0), ew=0.1, edge="pale2", box=0.4), gear=True)
+        C = SH * A((s, 1, 1)) + A((s * 0.04, -0.05, 0))
+        g = G()
+        for i, (r, t0, t1) in enumerate(((0.80, 66, 112), (0.95, 30, 80), (1.06, -34, 46))):
+            f = lame("stone2" if i != 1 else "iron2", SH + A((0.04, -0.05, 0)), (r, r, r), t0, t1, 72, 0.09, out=1.12, point=8, nu=2, nv=1, worn=0.9 if s > 0 else 0.5, seed=40 + i + s, edge="pale2", box=0.3)
+            if not (s < 0 and i == 2):  # (one of its left ones is gone)
+                g = g + (f if s > 0 else f.mirror())
+        m.add("Chest", g, gear=True)
         L = 2.9 if s > 0 else 2.6
         m.add("Body", plate("stone2", [(-0.5, 0), (-0.55, -L * 0.97), (0.1, -L * 0.88), (0.58, -L), (0.5, 0)], (0, 3.95, 0.05 + s * 0.72), (-s, 0, 0), unit(A((0, 1, -s * 0.12))), 0.09, 0.04, edge="pale2", edge_w=0.1, box=0.4), gear=True)
-    m.add("Chest", plate("stone2", [(-0.95, 0.75), (-1.0, -0.3), (0, -1.2), (1.0, -0.3), (0.95, 0.75)], (0, 5.85, -0.80), (1, 0, 0), UP, 0.1, 0.04, edge="pale2", edge_w=0.11, box=0.3), gear=True)
+    def breast(u, v):
+        w = np.interp(v, (0, 0.25, 0.55, 1.0), (1.5, 2.0, 1.9, 0.5))
+        x, y = (u - 0.5) * w, 6.75 - 2.25 * v
+        return A((x, y, 0.05 - np.interp(y, (4.5, 5.2, 6.1, 6.8), (0.72, 0.84, 0.98, 0.80)) * math.sqrt(max(0.05, 1 - (x / 1.5) ** 2))))
+
+    o = lambda p: unit(A((p[0] * 0.5, 0, -1)))  # noqa: E731
+    m.add("Chest", sheet("stone2", breast, 4, 3, 0.10, "pale2", 0.06, 0.07, out=o, worn=0.7, seed=4, box=0.4) + etch("iron2", breast, [(0.24, 0.20), (0.5, 0.42), (0.76, 0.20)], 0.07, 0.10, o) + etch("iron2", breast, [(0.5, 0.42), (0.5, 0.80)], 0.07, 0.10, o) + crackle(breast, [(0.95, 0.42), (0.70, 0.55), (0.60, 0.85)], 0.09, 0.10, o, 5), gear=True)
+    m.pair("Shin*", guard("stone2", lerp(KN, AN, 0.0), lerp(KN, AN, 0.96), 0.45, 0.31, -85, 85, (0, 0, -1), 0.07, top=0.34, hem=0.2, ridge=0.16, bow=0.04, edge="pale2", nu=2, marks=None, worn=0.6, seed=9, box=0.3), gear=True)
+    m.pair("Fore*", guard("stone2", lerp(EL, WR, 0.15), lerp(EL, WR, 1.0), 0.41, 0.31, -120, 120, (1, 0, -0.3), 0.06, top=0.3, ridge=0.08, bow=0.03, edge="pale2", nu=3, nv=1, marks=None, worn=0.6, seed=8, box=0.3), gear=True)
     gr = m.points["GripR"][1]
     m.joint("Weapon", "HandR", gr)
     b = limb("iron2", [(0, -3.3, 0), (0, 4.4, 0)], 0.10, n=6, box=0.8) + plate("iron", [(0.1, 3.3), (0.9, 2.9), (1.45, 3.7), (1.25, 4.7), (0.6, 4.3), (0.1, 4.4)], (0, 0, 0), (1, 0, 0), UP, 0.08, 0.07, edge="edge", edge_w=0.1, box=0.8) + plate("iron", [(-0.1, 3.6), (-0.1, 4.1), (-0.9, 3.95)], (0, 0, 0), (1, 0, 0), UP, 0.07, 0.05, box=0.2) + spike("iron", (0, 4.3, 0), (0, 5.9, 0), 0.17, n=4, flat=0.5, box=0.3)
@@ -928,19 +1165,23 @@ def shard(k):
     m.joint("Body", None, c)
     m.add("Body", blob("deep", c, (1.05, 0.95, 1.0), seg=(5, 9), box=0.4))
     m.joint("Iris", "Body", c)
-    m.add("Iris", gem("eye", c + A((0, 0, -0.92)), 0.62, 0.62, 0.5, n=8, box=0.3) + ring("violet", c + A((0, 0, -0.92)), 0.50, 0.06, n=12, axis=(0, 0, 1), box=0) + ring("iron", c + A((0, 0, -0.84)), 0.66, 0.1, n=12, axis=(0, 0, 1), box=0.1))
+    f = c + A((0, 0, -0.92))
+    lens = K.lathe("eye", [(0.30, 0.10), (0.20, 0.30), (0, 0.42)], n=10, R=basis((0, 0, -1)), at=f, box=0.3, cap=(True, False))
+    m.add("Iris", lens + plate("deep", [(0, -0.36), (0.09, 0), (0, 0.36), (-0.09, 0)], f + A((0, 0, -0.30)), (1, 0, 0), UP, 0.05, 0.02, box=0) + ring("violet", f, 0.50, 0.07, n=12, axis=(0, 0, 1), box=0) + ring("iron", f + A((0, 0, 0.08)), 0.66, 0.11, n=12, axis=(0, 0, 1), box=0.1))
     m.point("Eyes", "Iris", c + A((0, 0, -1.3)))
     for n, s in (("LidU", 1), ("LidD", -1)):
         m.joint(n, "Body", c)
         f = Form(0.2).egg(c, (1.62, 1.42, 1.5))
         f.cut(c + A((0, -s * 0.95, -0.5)), (3.0, 1.0, 3.0), k=0.1).cut(c + A((0, 0, -1.6)), (0.95, 0.62, 1.2), k=0.1)
         m.add(n, along(stone(f, 150, 20, crack=0.045, deep=0.13, seed=6 + s, n=36, lit=lambda q, r: r.random() < 0.10, lift=0.07, flat=0.5), c + A((0, s * 0.2, 0)), c + A((0, s * 1.4, 0)), "stone", 1.0))
-    for i in range(3):
-        m.add("LidU", spike("stone2", c + A((-0.7 + 0.7 * i, 1.1, 0.1)), c + A((-1.1 + 1.1 * i, 2.5 - 0.3 * abs(i - 1), 0.5)), 0.30, n=4, flat=0.6, box=0.2))
-    m.add("LidD", spike("stone2", c + A((0, -1.1, 0.2)), c + A((0.1, -2.1, 0.4)), 0.32, n=4, flat=0.6, box=0.2))
+    for x, h, t_ in ((-0.55, 0.75, -14), (0.10, 1.15, 4), (0.70, 0.55, 18)):
+        m.add("LidU", plate("stone2", [(-0.26, 0), (0.26, 0), (0.30, h * 0.5), (0.02, h), (-0.22, h * 0.7)], c + A((x, 1.15 - 0.16 * abs(x), 0.1)), (1, 0, 0), unit(A((sn(t_), cs(t_), 0.15))), 0.12, 0.08, box=0.2))
+    # (half of a small ring round it, in two pieces: whose it is, is plain)
+    m.joint("Arc", "Body", c)
+    m.add("Arc", hoop("stone2", c, 2.05, 0.34, 0.30, [(-158, -20), (18, 96)], n=22, axis=(0.1, 0.12, -1), lit=0.5, seed=5, every=2))
     for i in range(5):
         a = 72 * i + 20
-        at = c + A((sn(a) * 2.25, 0.5 * sn(a * 2), -cs(a) * 2.25))
+        at = c + A((sn(a) * 2.5, 0.5 * sn(a * 2), -cs(a) * 2.5))
         m.joint("Bit%d" % (i + 1), "Body", at)
         z = 0.36 - 0.03 * i
         m.add("Bit%d" % (i + 1), hull("stone" if i % 2 else "stone2", [at + A(p) * z for p in ((-0.8, 0.1, -0.5), (0.7, 0.5, -0.4), (0.1, 1.9, 0), (-0.4, -1.6, 0.2), (0.6, -0.8, 0.5), (-0.5, 0.6, 0.7))], box=0.5))
@@ -990,7 +1231,7 @@ def kit():
     return mk, P, S, have
 
 
-AROUND = ("Ring", "Halo", "Pl", "Loose", "Core", "Drape", "Stole", "Mantle", "Frame", "Block", "Plumb", "Bit", "Robe", "Cloth", "Weapon", "Index", "Middle", "Rest", "Thumb", "Gaze")
+AROUND = ("Ring", "Halo", "Pl", "Loose", "Core", "Drape", "Stole", "Mantle", "Frame", "Block", "Plumb", "Bit", "Robe", "Cloth", "Weapon", "Index", "Middle", "Rest", "Thumb", "Gaze", "Arc")
 
 
 def main():
@@ -1024,12 +1265,12 @@ def main():
 SHOWN = {"calm": (0, 10, 11), "combat": (0, 10, 4), "broken": (0, 2), "all": tuple(range(16))}
 
 
-def shapes_of(m, form="calm", M=None, only=None):
+def shapes_of(m, form="calm", M=None, only=None, no=None):
     """for mk_paint: what shows in a look, each joint moved by M[joint] (4x4)"""
     flip = A((-1, 1, -1))
     res = []
     for j, g, r, p, _ in m.pieces:
-        if p not in SHOWN[form] or (only and j not in only) or not g.f:
+        if p not in SHOWN[form] or (only and j not in only) or (no and j.startswith(no)) or not g.f:
             continue
         v = np.array(g.v)
         if M is not None:
@@ -1108,7 +1349,7 @@ def poses(src, out, opt):
                 X[:3, :3] = A(q[3:]).reshape(3, 3)
                 X[:3, 3] = A(q[:3]) / s - X[:3, :3] @ A(m.joints[j]["at"] if "at" in m.joints[j] else m.joints[j])
                 M[j] = X
-            sh = shapes_of(m, row.get("form", "calm"), M)
+            sh = shapes_of(m, row.get("form", "calm"), M, no=tuple(opt["no"].split(",")) if "no" in opt else None)
             # (always the same ground and the same size: a frame of the body's own height)
             h = KINDS[i][0] / s
             sh.append((A([(-h, 0, -h), (h, 0, -h), (h, 0, h), (-h, 0, h)]) * A((0.5, 1, 0.5)) * span, [[0, 1, 2, 3]], [(150, 152, 168)], (255, 255, 255), "SmoothPlastic"))
