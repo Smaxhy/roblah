@@ -418,7 +418,7 @@ return {
 	},
 	-- (client/UiSounds: what a window plays, when a scene asks for it)
 	ui = {
-		shimmer = { "film.holy.glow", 0.9, 1 }, unlock = { "film.light", 0.8, 1 }, rankUp = { "film.holy.choir", 0.9, 1 }, ending = { "film.judge", 0.9, 1 }, slam = { "film.end", 0.9, 1 },
+		shimmer = false, unlock = { "film.light", 0.8, 1 }, rankUp = { "film.holy.choir", 0.9, 1 }, ending = { "film.judge", 0.9, 1 }, slam = { "film.slam", 0.9, 1 },
 		whoosh = { "film.boom.far", 0.5, 1 }, card = { "film.boom.far", 0.5, 1 }, tick = { "film.hit", 0.25, 1 }, letter = { "film.hit", 0.3, 0.95 },
 		toast = false, notify = false, notifyLow = false, alertInfo = false, alertGood = false, tile = false, hover = false, pickup = false, pop = false, year = false, yearTick = false,
 	},
