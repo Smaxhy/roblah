@@ -1,7 +1,7 @@
 --[[
 	THE FILMS (client/Films), offline: each one's sums from the first to the last second, then the whole thing on
 	the Roblox kit in a stand-in client.
-		lune run tests/films_check [-- sixwings | volcano | system | systemend | inherit] [--sums | --stage]
+		lune run tests/films_check [-- sixwings | volcano | system | systemend | inherit | bridge] [--sums | --stage]
 	Sums: nothing breaks at any moment, on a strong and on a weak computer; no pool is asked for more than it
 	holds; the last picture is the first; no piece of what comes later is there before its time or after it.
 	Stage: with meshes, without them, and stopped half way: it always ends, and everything is given back (the
@@ -38,6 +38,9 @@ local RULES: any = {
 	systemend = { module = "SystemEnd", length = 10, clear = {}, land = {}, deep = true, watched = {}, beats = { start = 0, knee = 2, reach = 4.5, dissolve = 7 } },
 	inherit = { module = "Inherit", length = 14, clear = {}, land = {}, deep = true, watched = {}, face = { 6.95, 8.1 },
 		beats = { enters = 2.6, rings = 3.9, symbol = 6.3, eyes = 7.35, breaks = 8.5, anew = 9.3, found = 10.7, given = 11.4, answers = 12.1 } },
+	-- (the opening, docs/films/OPENING_BRIDGE.txt; after the white there is nothing but the dark, under the game's own name)
+	bridge = { module = "Bridge", length = 7, clear = {}, land = {}, watched = { { 6.2, 7 } },
+		beats = { tear = 0.35, burst = 1, slam = 1.3, sweep = 2.3, launch = 2.55, jump = 3.4, hit = 3.9, land = 4.7, dive = 5.4, white = 6.2, title = 6.3 } },
 	sixwings = { module = "SixWings", length = 18.5, clear = { { 0, 4.1 }, { 15.75, 18.5 } }, land = { dune = 1, spear = 1, rock1 = 1, rock2 = 1, trunk = 1, limb = 1, column = 1, cone = 1, coneLava = 1, tuft = 1, tongue = 1, far_sand = 1, far_water = 1, far_ice = 1, far_fire = 1, far_leaf = 1, far_stone = 1 } },
 	volcano = { module = "Volcano", length = 15.5, clear = { { 0, 1.9 } }, dry = 1.2, land = { mountHi1 = 1, mountHi2 = 1, mountHi3 = 1, mountMid1 = 1, mountMid2 = 1, mountMid3 = 1, mountLo1 = 1, mountLo2 = 1, mountLo3 = 1, crag1 = 1, crag2 = 1, crag3 = 1, lavaLump = 1, coldLump = 1, crust = 1, jet1 = 1, jet2 = 1, strand = 1, bubble = 1, crack1 = 1, crack2 = 1, hoop = 1, flame = 1 } },
 }
