@@ -48,6 +48,10 @@ Rig.run("mid_road_check", { seed = 23 + LIFE, hunters = { { "Hana", 501, 0 } }, 
 	-- (kind: place, foe, move, choice, person, thing)
 	local function met(kind: string, id: string, words: string?): boolean
 		local key = kind .. "|" .. id
+		-- (what they want needn't be new, only be there: each ten minutes says once what it is)
+		if kind == "want" then
+			key ..= "|" .. at // 600
+		end
 		seen[key] = (seen[key] or 0) + 1
 		if seen[key] > 1 then
 			return false
@@ -111,6 +115,33 @@ Rig.run("mid_road_check", { seed = 23 + LIFE, hunters = { { "Hana", 501, 0 } }, 
 	end
 	-- ── what the player was told ──
 	local STORY: { string } = {}
+	-- ── their points, spent as they come: the biggest star in reach first (client/UI/ProgressionPanel) ──
+	local function spend()
+		local st = session.profile.Data.hlProg
+		local class = life.gw and life.gw.class or "fighter"
+		for _ = 1, 40 do
+			local best, worth = nil, -1
+			if st and Prog.available(st, class) > 0 then
+				for id, node in Prog.nodes do
+					if (node.tree == class or node.tree == "general") and (Prog.canAllocate(st, class, id)) then
+						local w = (if node.subclass then 9 elseif node.kind == "keystone" then 6 elseif node.kind == "notable" then 4 else 1) + (if node.tree == class then 0.5 else 0) - #id / 100
+						if w > worth or w == worth and id < best then
+							best, worth = id, w
+						end
+					end
+				end
+			end
+			if not best or not hana.call("hwProgChart", { star = best }).ok then
+				return
+			end
+			local node = Prog.nodes[best]
+			if node.subclass then
+				met("choice", "subclass", "a subclass: " .. node.name)
+			elseif node.kind == "keystone" or node.kind == "notable" then
+				met("move", "star " .. best, "a star: " .. node.name)
+			end
+		end
+	end
 	local function told()
 		for i = since + 1, #h.pushes do
 			local e = h.pushes[i]
@@ -401,6 +432,7 @@ Rig.run("mid_road_check", { seed = 23 + LIFE, hunters = { { "Hana", 501, 0 } }, 
 				met("move", slot, "their " .. slot .. " move, and a hall made for it")
 			end
 		end
+		spend()
 		wait(3)
 		told()
 		local ways = inst.ways

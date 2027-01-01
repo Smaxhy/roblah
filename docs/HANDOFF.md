@@ -2205,8 +2205,9 @@ What a player waits for, walks through or presses for nothing, and the tests tha
   moved. The taxi has "The nearest Gate" too, and so does the map's button. EXIT comes out where you went in.
 - **TWO WAYS ON** (30 December). It leads to two of them: two doors beside EXIT, each with a sculpture and a board, and
   the same two as cards on the results. Fifteen kinds (`shared/Hunter/WaysOn.luau`: words, pay, danger, and which two:
-  never the pair before, never the kind just walked, never two that pay the same; what the Hunter needs and what they
-  have never seen come more often). What the board says is really in there (`HunterLive/DungeonWays.luau`: veins, a
+  never the pair before, never the kind just walked, never two that pay the same; one of the two is a kind they have
+  never seen as long as there is one; what the Hunter needs comes more often, and after three Gates with nobody in them
+  one of the two has somebody in it). What the board says is really in there (`HunterLive/DungeonWays.luau`: veins, a
   cage with somebody of their own life, a rival's race, a clock, few monsters and a sleeper ...), its sign stands inside
   the way in (`Hunter/WayShapes.luau`), one line opens it, the corner of the screen keeps count, and its pay lies in a
   chest of its own beside the boss's. Too late (the race, the clock) pays a third. A new kind: a row in `DEFS` and
@@ -2248,7 +2249,8 @@ What a player waits for, walks through or presses for nothing, and the tests tha
   licences, a sponsor, a legendary weapon, jobs (`Opening.midGoal`).
 - **Somebody tells you about a place** (31 December; `Games/BitLeveling/RoadOut.luau`, `HunterLive/RoadOut.luau`). Between
   D-rank and B-rank one of the life's own people walks up in the street and tells of a land they have never seen: the
-  Shattered Sky and Jeju from D, the steppe and Kettlehorn from C, three Gates apart. One press goes there, NEXT GOAL
+  Shattered Sky and Jeju from D, the steppe and Kettlehorn from C, five Gates apart, the first of them by the sixth Gate
+  at the latest (`R.BY`, `lifeStreet.first`: before anybody of a main story). One press goes there, NEXT GOAL
   says it too, and the first job done there counts as a Gate won. A new land: a row in `R.LIST` (when, who, the words,
   the flag its first job leaves). `tests/road_out_check` holds it.
 - **No kind of Gate twice in fourteen** (`HunterWorld.KINDS_KEPT`): NEXT GATE looks for one the Hunter has not been in
@@ -2259,6 +2261,10 @@ What a player waits for, walks through or presses for nothing, and the tests tha
 - **NEXT GOAL from C-rank to B-rank** says the next rank one time in three and in the last three Gates; between them the
   Association's jobs, licenses, a sponsor, the Journal (`Opening.midGoal`; a tap opens the board or the Journal:
   `actions.openJobs`, server `hwWalk` with `to = "jobs"`).
+- **The family's place in a year** (`LifeStory.LS.HOME`): with the Night Carnival, the Shattered Sky and the school's short
+  stories in the same years, one of the family's cards stood in line and none came in six years of ten between sixteen
+  and eighteen. Two years after the last one (four from twenty-two on) one of theirs goes before whatever can wait, and
+  on top of what the year holds when a long story has a card in it. `tests/tales_check`, `tests/skip_childhood_check`.
 - **Ten minutes at a time**: `tests/mid_road_check [life]` plays the road from birth to B-rank and prints what is new in
   every ten minutes (places, foes, moves, choices, people, things to want); none may pass without three of the first
   five, or without a choice, a person and a thing to want. Run it after any change to ranks, ways, goals or the cards of these years.

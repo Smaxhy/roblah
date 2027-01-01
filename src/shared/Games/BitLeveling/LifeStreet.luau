@@ -208,6 +208,11 @@ function L.install(pack: any): any
 		if type(life) ~= "table" or not life.alive then
 			return nil
 		end
+		-- (RoadOut: somebody who has waited too long for their turn goes before all of them)
+		local first = api.first and api.first(sim, life, skip)
+		if first and not (skip and skip[first.key]) then
+			return first
+		end
 		for _, f in api.sources do
 			local want = f(sim, life, skip)
 			if want and not (skip and skip[want.key]) then

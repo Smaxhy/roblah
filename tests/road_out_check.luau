@@ -48,6 +48,22 @@ Rig.run("road_out_check", { hunters = { { "Hana", 501, 2, "fighter" } }, maxSeco
 	local rel = w and sim:relationById(life, w.rel)
 	check(rel and rel.first == w.name and string.find(w.text, rel.first, 1, true), "from somebody of their own: " .. tostring(w and w.name) .. " (" .. tostring(w and w.role) .. ")")
 
+	-- (somebody of a main story is there in every year of it, and goes first; but at the sixth Gate this waits no longer)
+	local every = pack.lifeStreet.sources
+	local line = table.clone(every)
+	table.insert(line, 2, function(): any?
+		return { key = "main:test", name = "Someone", kind = "civilian", open = "Hello.", a = "Talk" }
+	end)
+	pack.lifeStreet.sources = line
+	life.rd = nil
+	setWon(R.BY - 1)
+	local before = pack.lifeStreet.next(sim, life, {})
+	setWon(R.BY)
+	local by = pack.lifeStreet.next(sim, life, {})
+	check(before and before.key == "main:test" and by and by.key == "road:sky", "by the sixth Gate at the latest it goes before everybody", tostring(before and before.key) .. ", then " .. tostring(by and by.key))
+	pack.lifeStreet.sources = every
+	setWon(4)
+
 	-- ── 3. in the street: they come over, and one press goes ──
 	local function meet(): any
 		life.pending, life.battle, life.run = nil, nil, nil
@@ -90,11 +106,11 @@ Rig.run("road_out_check", { hunters = { { "Hana", 501, 2, "fighter" } }, maxSeco
 	check(r.ok and string.find(tostring(r.text), rel.first, 1, true), "\"Not today\": they have a word for that", r.error or r.text)
 	local goal = pack.opening.nextGoal(sim, life, { level = 20 })
 	check(goal and goal.id == "road_sky" and goal.action == "roadOut", "and NEXT GOAL keeps it, one tap away", goal and goal.id)
-	setWon(6)
-	check(Roads.want(sim, life) == nil, "nobody comes about it again two Gates later")
-	setWon(7)
+	setWon(4 + R.APART - 1)
+	check(Roads.want(sim, life) == nil, "nobody comes about it again in the next Gates")
+	setWon(4 + R.APART)
 	w = Roads.want(sim, life)
-	check(w and w.key == "road:sky", "three Gates later somebody does, once more")
+	check(w and w.key == "road:sky", "a few Gates later somebody does, once more")
 	-- (now they say yes)
 	one = meet()
 	t.put(p, one.at + t.Vector3.new(0, 3, 5))
@@ -124,7 +140,7 @@ Rig.run("road_out_check", { hunters = { { "Hana", 501, 2, "fighter" } }, maxSeco
 	check(goal and goal.id ~= "road_sky", "and NEXT GOAL goes on to something else", goal and goal.id)
 
 	-- ── 5. the others, and not when no boat goes ──
-	setWon(10)
+	setWon(4 + R.APART * 2)
 	w = Roads.want(sim, life)
 	check(w and w.key == "road:jeju", "the next is Jeju", w and w.key)
 	life.form = "hunter_c"
