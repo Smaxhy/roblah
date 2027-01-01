@@ -120,7 +120,7 @@ function Rig.new(rig: any): any
 							if not told.boss then
 								told.boss = true
 								if o.secs then
-									inst.boss.startedAt = os.clock() - o.secs
+									inst.boss.startedAt = env.clock() - o.secs -- (the game's own clock: the machine's has nothing to do with it)
 								end
 								if o.boss then
 									o.boss(m)
