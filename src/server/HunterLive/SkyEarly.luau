@@ -189,7 +189,7 @@ function Early.install(X: any, D: any)
 			a.k, a.missed, a.t0 = 1, 0, nil
 			rings(p, s, a)
 			X.play.point(p)
-			X.toast(p, "The rings wait at the quay again.")
+			X.how(p, "The rings wait at the quay again.")
 			return false
 		end
 		-- (a ring further on counts too, and each one left out costs)
@@ -347,7 +347,11 @@ function Early.install(X: any, D: any)
 					for _, e in Land.lanes(I) do
 						if (x - I.x - e.x) ^ 2 + (z - I.z - e.z) ^ 2 < 26 * 26 then
 							saidAt[p] = now + 14
-							X.toast(p, if ch:GetAttribute("Mounted") then "Hold JUMP: your beast leaps from stone to stone." else "Too far on foot. Get on your beast: V, or the MOUNT button.")
+							if ch:GetAttribute("Mounted") then
+								X.how(p, "Ride at the first stone and keep jump held. Your beast leaps from stone to stone.", "HOLD JUMP")
+							else
+								X.how(p, "It's too far on foot. V calls it, or the MOUNT button.", "GET ON YOUR BEAST")
+							end
 							break
 						end
 					end

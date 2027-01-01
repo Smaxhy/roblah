@@ -67,9 +67,12 @@ Rig.run("sky_early_check", { hunters = { { "Hana", 501, 1, "fighter" } }, maxSec
 	hana.life.form = "hunter_e"
 	hana.life.flags = hana.life.flags or {}
 	t.walk(hana)
+	local first = t.mark()
 	check(X.board(hana.p).ok, "she goes there")
 	run(1)
 	check(P.goal[hana.p] ~= nil and P.goal[hana.p].name == "Kessa", "a light over Kessa from the first moment", P.goal[hana.p] and P.goal[hana.p].name)
+	run(14)
+	check(said("She waits under the blue light", first), "once the first film is over a card says where to go")
 	put("I01", -96, 10)
 	P.talk(hana.p, "Kessa")
 	do
@@ -81,10 +84,10 @@ Rig.run("sky_early_check", { hunters = { { "Hana", 501, 1, "fighter" } }, maxSec
 		hana.p.Character:SetAttribute("Mounted", nil) -- (she got off again)
 		put("I01", e.x * 0.94, e.z * 0.94)
 		run(1.2)
-		check(said("Too far on foot", m), "at the edge on foot: get on your beast")
+		check(said("too far on foot", m), "at the edge on foot: get on your beast")
 		hana.p.Character:SetAttribute("Mounted", was)
 		run(14.5)
-		check(said("Hold JUMP", m), "and on it: how to leap")
+		check(said("keep jump held", m), "and on it: how to leap")
 	end
 	put("I02", 6, 0)
 	run(0.6)
@@ -101,6 +104,19 @@ Rig.run("sky_early_check", { hunters = { { "Hana", 501, 1, "fighter" } }, maxSec
 	local card = X.view(hana.p, hana.p.Character.HumanoidRootPart)
 	check(card.title == "Rope thieves" and card.progress and card.progress.need == 6, "it stands at the top right, with how many are left", card.title)
 
+	check(card.line == "To Flax Steps", "from far off its line says where to go", card.line)
+	local long = {}
+	for _, list in { Rules.EARLY, Rules.QUESTS } do
+		for _, q in list do
+			for _, s in q.steps do
+				if s.there and #string.format(s.there, 9, 12) > 20 then
+					table.insert(long, s.there)
+				end
+			end
+		end
+	end
+	check(#long == 0, "what to do at each place fits on the line", table.concat(long, ", "))
+
 	print("2. a fall, and a knock-out")
 	local R = Land.way("I01", "I03")
 	local stone = Land.ORIGIN + R.stones[4].p
@@ -115,20 +131,26 @@ Rig.run("sky_early_check", { hunters = { { "Hana", 501, 1, "fighter" } }, maxSec
 	run(1.5)
 	local nest = P.nests.I03
 	check(nest ~= nil and nest.up and #nest.list == 3, "three of them are up on Flax Steps", nest and #nest.list)
+	check(X.view(hana.p, hana.p.Character.HumanoidRootPart).line == "End them: 0 of 6", "and there it says what to do, and how many are left", X.view(hana.p, hana.p.Character.HumanoidRootPart).line)
 	local h = hum()
 	check(nest.list[1].onLethal(nest.list[1], hana.p, h) == true and isle() == "I03" and h.Health > h.MaxHealth * 0.7, "knocked out: up again on the same island", isle())
 
 	print("3. the six jobs")
 	local paid = {}
+	local function line(): (string, any)
+		local c = X.view(hana.p, hana.p.Character.HumanoidRootPart)
+		return tostring(c.line), c.left
+	end
 	local function done(id: string, f: () -> ())
 		local a = P.quest(hana.p)
-		local money, xp = hana.life.money, S.sessions[hana.p].profile.Data.hunterXp
+		local money, xp, since = hana.life.money, S.sessions[hana.p].profile.Data.hunterXp, t.mark()
 		check(a and a.id == id, id .. " is what she is at", a and a.id)
 		f()
 		local b = P.quest(hana.p)
 		check(b.id ~= id, id .. " is done", b.id)
 		table.insert(paid, string.format("%s +%d", id, hana.life.money - money))
 		run(7)
+		check(said(a.done .. (if b.early then " " .. b.ask else ""), since), "her thanks" .. (if b.early then " and what is next stand" else " stands") .. " on one card that waits its turn")
 	end
 	local function fell(m: any)
 		-- (the way a last blow ends one)
@@ -163,6 +185,9 @@ Rig.run("sky_early_check", { hunters = { { "Hana", 501, 1, "fighter" } }, maxSec
 			end
 			to(s)
 			run(0.25)
+			if i == 5 then
+				check(line() == "Flags: 5 of 9", "how many flags she has stands on the line", line())
+			end
 		end
 		spent += 20
 		run(0.3)
@@ -192,6 +217,9 @@ Rig.run("sky_early_check", { hunters = { { "Hana", 501, 1, "fighter" } }, maxSec
 			if i ~= 3 then
 				to(s)
 				run(1.7)
+				if i == 1 then
+					check(line() == "Rings: 1 of 12", "how many rings she has too", line())
+				end
 			end
 		end
 		local best = hana.life.flags.sky_run
@@ -204,6 +232,8 @@ Rig.run("sky_early_check", { hunters = { { "Hana", 501, 1, "fighter" } }, maxSec
 		run(0.4)
 		local _, s = P.quest(hana.p)
 		check(s == 2 and P.goal[hana.p].isle == "I10", "the milk is on her back", s)
+		local words, left = line()
+		check(words == "To Leeward Yard" and left and left > 50 and left <= 55, "with a clock beside the way there", words .. " " .. tostring(left))
 		put("I01", 0, 0)
 		run(Rules.EARLY[5].steps[2].secs + 2)
 		_, s = P.quest(hana.p)
@@ -248,6 +278,13 @@ Rig.run("sky_early_check", { hunters = { { "Hana", 501, 1, "fighter" } }, maxSec
 	run(8)
 	check(said("Varo waits for you at rank D", since), "somebody says what comes next")
 	check(hana.life.flags.sky_early == 6 and hana.life.flags.sky_quest == 1, "it is written down")
+
+	-- (the mod menu's button: once more from the start, for a Hunter of any rank)
+	hana.life.form = "hunter_s"
+	local why, words = X.menu(hana.p, "round")
+	run(3)
+	check(why == nil and P.quest(hana.p).id == "K1" and P.goal[hana.p].isle == "I03" and isle() == "I01", "the menu's Kessa's round begins it again, for an S-rank too", tostring(why) .. " " .. tostring(words) .. " " .. tostring(P.quest(hana.p).id))
+	hana.life.form = "hunter_e"
 
 	print("5. how long")
 	local talk = 7 * 6 -- (reading what she says)

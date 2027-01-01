@@ -74,7 +74,7 @@ function Tasks.install(X: any, D: any)
 			a.took = true
 			local back = s.at[a.k - 1] or s.from
 			X.tell(p, { deed = "took", at = Kit.v3t(root.Position), to = Kit.v3t(place(s.isle, back[1], back[2])) })
-			X.toast(p, s.late)
+			X.how(p, s.late)
 			task.spawn(X.put, p, s.isle, back[1], back[2], place(s.isle, s.at[a.k][1], s.at[a.k][2]))
 			return false
 		end
@@ -85,7 +85,7 @@ function Tasks.install(X: any, D: any)
 			if a.k > #s.at then
 				return true
 			end
-			X.toast(p, string.format("The ice points away from the wind. (%d/%d)", a.k - 1, #s.at))
+			X.how(p, string.format("The ice points away from the wind. (%d/%d)", a.k - 1, #s.at))
 			windTell(p, s, a, now)
 			X.play.point(p)
 		end
@@ -136,7 +136,7 @@ function Tasks.install(X: any, D: any)
 		end
 		if not a.seen and Kit.flat(root.Position, place(s.isle, s.stamp[1], s.stamp[2])) < 17 then
 			a.seen = true
-			X.toast(p, "Two marks. One slip has both.")
+			X.how(p, "Two marks. One slip has both.")
 			pickTell(p, s, a)
 			X.play.point(p)
 		end
@@ -151,7 +151,7 @@ function Tasks.install(X: any, D: any)
 			pickTell(p, s, a, { open = n })
 			return true
 		end
-		X.toast(p, s.late)
+		X.how(p, s.late)
 		deal(a)
 		pickTell(p, s, a, { wrong = n })
 		return true

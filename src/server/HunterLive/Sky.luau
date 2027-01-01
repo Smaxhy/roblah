@@ -109,6 +109,15 @@ function Sky.install(L: any, tools: any): any
 	function X.toast(p: any, text: string)
 		pcall(S.pushTo, p, { toast = text })
 	end
+	-- (what to do about what is in front of you. In a fight it is the fight's own line. With a head it is a card
+	-- that waits for its turn: for what somebody new has to know)
+	function X.how(p: any, text: string, head: string?)
+		if head then
+			Kit.notice(L, { p }, { key = "sky:how:" .. head, level = "important", tone = "info", hold = 6, title = head, text = text })
+		else
+			pcall(S.pushTo, p, { toast = text, toastHow = true })
+		end
+	end
 	-- (own: their true one. Somebody the mod menu brought may see every region till they leave)
 	function X.rank(p: any, own: boolean?): number
 		return math.clamp(math.max(1, if own then 0 else X.shown[p] or 0, E.rankOfPlayer(p)), 1, 6)
@@ -237,10 +246,20 @@ function Sky.install(L: any, tools: any): any
 			-- (the first look at it: client/SkyFilm. Nothing touches you while it runs)
 			X.safeFor(p, 18)
 			task.delay(0.8, X.tell, p, { film = "arrival" })
+			-- (once it is over: where to go first. It was said under the film, where nobody could read it)
+			task.delay(14, function()
+				local q, k = nil, nil
+				if X.here[p] and X.play then
+					q, k = X.play.quest(p)
+				end
+				if q and k == 0 and q.ride then
+					Kit.notice(L, { p }, { key = "sky:first", level = "important", tone = "info", hold = 7, title = "TALK TO KESSA", text = "She waits under the blue light, and she lends you a beast that leaps from island to island." })
+				end
+			end)
 		end
 		return {
 			ok = true, moved = true, city = Land.NAME,
-			toast = if X.flies(session) then "Fly: V, or the FLY button. The islands get higher with every rank." elseif first then "Kessa lends you a Longwake. Call it: V, or the MOUNT button." else "Call your beast: V, or the MOUNT button. Jump on a stone to leap to the next.",
+			toast = if X.flies(session) then "Fly: V, or the FLY button. The islands get higher with every rank." elseif first then nil else "Call your beast: V, or the MOUNT button. Jump on a stone to leap to the next.",
 		}
 	end
 	function X.home(p: any, why: string?): boolean

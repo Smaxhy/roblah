@@ -2995,6 +2995,7 @@ Open from the first badge (12 and older). Travel desk, or the mod menu's row "Th
 - **Guardians** (`SkyGuard`, numbers in `SkyRules.GUARDS`): one stands on its island until somebody of its rank has come so far in the story, gets up in a
   film (`SkyFilm.gauge`), fights in three parts and lies down again. The place helps: Breakwater's long rush into the well costs it a piece of shell
   (`m.onRush`, the only hook in `CarnivalMoves`). One guardian a server, for everybody on the island; beaten, it is back after a while.
+- **What is said in a fight** goes through `X.say(p, head, line, hot?)`: the fight's own line, or a plain word outside one. Never `X.toast`: that is dropped.
 - **Ranks**: `Sky.rank(p)` opens the regions; whoever the mod menu brings sees all of them (`Sky.shown`), and is still paid by the true rank.
 - **Rimewake (A) and the Noon Works (S)**: Q08 to Q11. Their steps are `SkyTasks` (server and client; `SkyDeeds` hands them over through `D.more`):
   `gust` (a calm, a warning, then the wind: only behind a fir or a rock you stay, `lee` says where that is; whoever stands open is set back to the
@@ -3004,7 +3005,8 @@ Open from the first badge (12 and older). Travel desk, or the mod menu's row "Th
 - **While somebody has a task of the hands on an island** (cart, mirrors, a trail, the wind) no new nest gets up there (`busy` in `SkyPlay`).
 - **The Loadbearer** (Q12, island I60, 66 studs high; `SkyLast` server and client, hung on `SkyGuard`'s `Z.more`): it does not fall by blows alone.
   Part one: two brass pins to set into the floor (`SkySocket1/2`), part two: four pads to stand on for 2.2 s each, part three: its quiet beat
-  (`sk_quiet`) opens its chest, and only a blow in there counts for the end (the floors are `parts` in `GUARDS`). It rests then, it does not die.
+  (`sk_quiet`) opens its chest, and only a blow in there counts for the end (the floors are `parts` in `GUARDS`). Part three takes three openings
+  at least (`once`, `opens`, `shut`: how much one may take, where Health stops); at the last 3 % `latch` blows end it, however weak. It rests then, it does not die.
   Asleep for everybody but who has Q12 (`D.told = 11`). A lost try is kept 15 minutes. Films `client/SkyFilmLast`: `order`, `breath`.
   Menu: `loadbearer`, `loadbearer2`, `loadbearer3`; scenes `sky_last`, `sky_last2`.
 - **Beasts to win** (`beast` of a quest in `SkyRules`, `won` in `Rides.STABLE`): Longwake (Q03), Rushplume (Q07), Driftsaber (Q12). Whoever did the quest

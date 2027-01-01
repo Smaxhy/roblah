@@ -24,7 +24,7 @@ function Play.install(X: any): any
 	local Talk = require(script.Parent:WaitForChild("NpcTalk")) :: any
 	local Rides = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Rides")) :: any
 	local BLUE = Color3.fromRGB(96, 170, 255)
-	local P: any = { goal = {}, jobs = {}, since = {}, folk = {}, nests = {}, said = {}, items = {}, asked = {}, called = {}, on10 = {} }
+	local P: any = { goal = {}, jobs = {}, since = {}, folk = {}, nests = {}, said = {}, items = {}, asked = {}, called = {}, thanks = {}, on10 = {} }
 
 	local function place(id: string, x: number, z: number, up: number?): Vector3
 		local I = Land.BY[id]
@@ -216,7 +216,7 @@ function Play.install(X: any): any
 		end
 		local s = q.steps[k]
 		if s and s.got then
-			X.toast(p, s.got)
+			X.how(p, s.got)
 		end
 		if k < #q.steps then
 			put(p, k + 1)
@@ -246,15 +246,14 @@ function Play.install(X: any): any
 			X.tell(p, { stamp = true, at = Kit.v3t(root.Position - V(0, 2.4, 0)) })
 		end
 		P.prize(p, { region = "low", pay = q.pay * more, xp = q.xp, shards = q.shards, chance = q.chance, stars = q.stars, title = string.upper(q.name), line = q.name, log = string.format("%s: done, in the Shattered Sky.", q.name) })
-		P.asked[p] = os.clock() + 1.2
-		task.delay(1.2, function()
-			if X.here[p] then
-				X.toast(p, "Kessa: " .. q.done)
-				P.asked[p] = os.clock() + 4.5
-			end
-		end)
+		-- (what she says about it stands before what she asks next, on one card that waits till the prize has been seen: said on
+		-- its own it was a plain word, and those are let go while the prize lies on the screen)
+		P.thanks[p] = q.done
+		P.asked[p] = os.clock() + 1.6
 		if not P.quest(p).early then
 			f.sky_round = nil
+			P.thanks[p] = nil
+			Kit.notice(L, { p }, { key = "sky:done:" .. q.id, level = "important", title = "KESSA", text = q.done, tone = "good", hold = 5 })
 			local n, all = P.stamps(p, "low")
 			if n == all then
 				P.allDone(p, "low")
@@ -314,7 +313,7 @@ function Play.install(X: any): any
 					end
 				end
 				point(p)
-				X.toast(p, q.steps[1].line .. ". Follow the blue light.")
+				X.how(p, q.steps[1].line .. ". Follow the blue light.")
 				return "took"
 			end
 			local s = q.steps[k]
@@ -745,7 +744,7 @@ function Play.install(X: any): any
 	end
 	function P.left(p: any)
 		P.goal[p], P.jobs[p], P.since[p], P.items[p] = nil, nil, nil, nil
-		P.asked[p], P.called[p], P.on10[p] = nil, nil, nil
+		P.asked[p], P.called[p], P.on10[p], P.thanks[p] = nil, nil, nil, nil
 	end
 
 	-- ── the whale says who stepped on and who got off ──
@@ -802,11 +801,12 @@ function Play.install(X: any): any
 			if q and q.early and P.asked[p] and now >= P.asked[p] and P.called[p] ~= q.id then
 				P.called[p] = q.id
 				-- (a card that waits its turn: a plain word was let go while what the last job gave still lay on the screen)
-				Kit.notice(L, { p }, { key = "sky:ask:" .. q.id, level = "important", title = "KESSA", text = q.ask, tone = "info", hold = 6 })
+				Kit.notice(L, { p }, { key = "sky:ask:" .. q.id, level = "important", title = "KESSA", text = (if P.thanks[p] then P.thanks[p] .. " " else "") .. q.ask, tone = "info", hold = if P.thanks[p] then 8 else 6 })
+				P.thanks[p] = nil
 			end
 			if s and s.go == "fetch" and s.secs and now - (P.since[p] or now) > s.secs then
 				put(p, s.back or 1)
-				X.toast(p, s.late)
+				X.how(p, s.late)
 				point(p)
 			elseif s and s.go == "fetch" and not P.jobs[p] then
 				local at = place(s.isle, s.at[1], s.at[2], 2)
@@ -821,7 +821,7 @@ function Play.install(X: any): any
 				end
 			elseif s and s.secs and now - (P.since[p] or now) > s.secs then
 				put(p, s.back or 1)
-				X.toast(p, s.late)
+				X.how(p, s.late)
 				point(p)
 			elseif s and (s.go == "wake" or s.go == "land") then
 				if rides then
@@ -878,7 +878,15 @@ function Play.install(X: any): any
 			if a and a.s == s and a.need and s.unit then
 				card.progress = { have = a.n, need = a.need, label = s.unit }
 			end
-			if s.secs then
+			-- (you are there: what to do and how much is left of it, not where to go. The line has room for 20 letters)
+			if s.there and X.isle[p] == s.isle or (s.go == "race" and a and a.t0) then
+				local n, need = a and a.n or 0, a and a.need or 0
+				if s.go == "race" and a then
+					n, need = a.k - 1, #s.at
+				end
+				card.line = if string.find(s.there, "%%d") then string.format(s.there, n, need) else s.there
+			end
+			if s.secs and not (X.deeds and X.deeds.GO[s.go]) then
 				card.left = math.max(0, math.ceil(s.secs - (os.clock() - (P.since[p] or os.clock()))))
 			end
 			return true
