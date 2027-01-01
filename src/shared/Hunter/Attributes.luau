@@ -426,9 +426,10 @@ function A.spent(pts: any): number
 	return n
 end
 -- a saved table made safe: known stats, whole numbers, no more than the level gives
-function A.clean(pts: any, level: number, rank: number?): any
-	local out, left = {}, A.points(level)
-	local cap = A.CAP[math.clamp(math.floor(rank or 6), 0, 6)]
+-- (total, most: a Leveler has more points and another limit, Hunter/Leveler)
+function A.clean(pts: any, level: number, rank: number?, total: number?, most: number?): any
+	local out, left = {}, total or A.points(level)
+	local cap = most or A.CAP[math.clamp(math.floor(rank or 6), 0, 6)]
 	for _, k in A.STATS do
 		local n = math.clamp(math.floor(tonumber(type(pts) == "table" and pts[k]) or 0), 0, math.min(cap, left))
 		if n > 0 then

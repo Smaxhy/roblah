@@ -134,5 +134,6 @@ end
 table.insert(ModelParts.PACKS, "SteppePack")
 table.insert(ModelParts.PACKS, "GotAwayPack")
 table.insert(ModelParts.PACKS, "SkyPack")
+table.insert(ModelParts.PACKS, "SystemPack")
 
 return ModelParts

@@ -1105,6 +1105,10 @@ function HunterLive.start(opts: any?)
 		if d.noticeEnd then
 			Notices.finish(d.noticeEnd)
 		end
+		-- (the Leveler's: what was done just now, all of it in one card. server/HunterLive/Leveler)
+		if type(d.levNote) == "table" then
+			step("a Leveler's task", Notices.send, { level = "important", tone = "good", key = "lev|" .. tostring(d.levNote.text), title = d.levNote.title, text = tostring(d.levNote.text), color = C.accentHi, icon = "act.star" })
+		end
 		if d.transit and HunterLive.walking then
     local old=gui:FindFirstChild("CityLine")
     if old then old:Destroy() end
@@ -5125,6 +5129,11 @@ function HunterLive.start(opts: any?)
 	-- CLASS AND SKILLS: your class and what comes next, the skill tree, your moves: three pages under
 	-- one row of tabs (client/UI/PageTabs), each still on its own key
 	local PageTabs = require(script.Parent.UI:WaitForChild("PageTabs"))
+	function HunterLive.openLeveler(tab: string?)
+		(require(script.Parent.UI:WaitForChild("LevelerPanel")) :: any).open(gui, { call = call, toast = toast, tab = tab, onSpend = function()
+			ProgressionPanel.open(gui, { call = call, toast = toast, input = CombatInput.kind(), onView = seeRecord, tab = "build" })
+		end })
+	end
 	local classPages = PageTabs.new(gui, { name = "ClassPages", tabs = {
 		{ id = "class", title = "Class", name = "LadderPanel", open = function()
 			local open = (require(script.Parent:WaitForChild("Movement")) :: any).openPanel
@@ -5141,6 +5150,14 @@ function HunterLive.start(opts: any?)
 			HunterLive.openLoadout()
 		end, close = function()
 			panel.Visible = false
+		end },
+		-- (the Leveler's own page: docs/LEVELER.md)
+		{ id = "leveler", title = "Leveler", name = "LevelerPanel", when = function()
+			return type(prog) == "table" and prog.leveler == true
+		end, open = function()
+			HunterLive.openLeveler()
+		end, close = function()
+			(require(script.Parent.UI:WaitForChild("LevelerPanel")) :: any).close()
 		end },
 	} })
 	-- (K: whichever of the three is up, the same key closes it)

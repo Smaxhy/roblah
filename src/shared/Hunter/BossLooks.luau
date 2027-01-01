@@ -393,6 +393,8 @@ local BOSS = {
 	measure_crown = { asMade = true, pal = {}, aura = "motes" },
 	measure_gatewright = { asMade = true, pal = {}, aura = "dust" },
 	measure_end = { asMade = true, pal = {}, aura = "motes" },
+	-- (THE SYSTEM, the dungeon beneath: Hunter/SystemKin)
+	the_system = { asMade = true, pal = {}, aura = "dust" },
 	labyrinth_lord = { pal = { c = rgb(90, 60, 40), a = rgb(200, 170, 110), e = rgb(255, 210, 120) }, "horns.great", "pauldrons.great", "chains" },
 	-- the story's Gates
 	hc_brassjaw = { pal = { c = rgb(100, 120, 70), a = rgb(30, 30, 40), e = rgb(255, 230, 140) }, "eyes.button", "collar.trinkets", "crest.feather" },
