@@ -2841,7 +2841,7 @@ function HunterLive.start(opts: any?)
             local shade=Color3.fromRGB(180,146,255)
             CombatFx.shockRing(p,shade,d.radius,{r0=d.inner or .7,dur=.21,width=.42,thick=.12})
             sound("gate.red",p,.58)
-        elseif d.dir then
+        elseif d.dir and d.length then
             local edge=p+v3(d.dir)*d.length
             local beam=d.motion=="prism"
             local tint=if beam then Color3.fromRGB(93,217,255) elseif d.motion=="talons" then Color3.fromRGB(253,115,122) else Color3.fromRGB(255,174,75)

@@ -23,7 +23,7 @@ local max, min, clamp, floor = math.max, math.min, math.clamp, math.floor
 local rgb = Color3.fromRGB
 
 Panel.LETTER, Panel.WRONG, Panel.GOES = 0.028, 0.05, 0.25 -- seconds: each letter, how long it is a wrong one, all of it gone
-Panel.Y = 0.235 -- of the screen's height: the middle of its words
+Panel.Y = 0.265 -- of the screen's height: the middle of its words
 local PALE, VIOLET, LINE, DARK = rgb(232, 238, 255), "a884ff", rgb(206, 220, 250), rgb(8, 8, 16)
 local ODD = { "X", "7", "/", "\\", "|", "-", "+", "&lt;", "&gt;", "#" }
 
