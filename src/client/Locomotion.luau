@@ -37,7 +37,7 @@
 		                                     studs a second ahead and to its right, up, its heading
 		                                     (radians), feet on the ground
 		Locomotion.pose(L, clock) -> body, arms      (the pose tables of client/PlayerAnim)
-		Locomotion.dash(L, clock, kind, fwd, side)   kind: "dash" | "airdash" | "slide"
+		Locomotion.dash(L, clock, kind, fwd, side, style)   kind: "roll" | "dash" | "airdash" | "slide"; style: DodgeMoves
 		Locomotion.hit(L, clock, amount, fwd, side)  where the blow came from, the body's own
 		Locomotion.knockback(L, clock, power)
 		Locomotion.knockdown(L, clock, seconds)
@@ -85,6 +85,19 @@ local POSES = {
 	stun = { root = { 12, 0, 0, 0.08 }, neck = { 26, 0, 0 }, ra = { 4, 6, 0 }, la = { 4, 6, 0 }, rl = { 0, 5 }, ll = { 0, 5 } },
 }
 Locomotion.POSES = POSES
+
+-- (the dodges themselves: client/DodgeMoves; tests hand it over with useDodges)
+local dodgesMod: any = nil
+function Locomotion.useDodges(mod: any)
+	dodgesMod = mod
+end
+local function dodges(): any
+	if not dodgesMod then
+		dodgesMod = require((script.Parent :: any):WaitForChild("DodgeMoves"))
+	end
+	return dodgesMod
+end
+Locomotion.dodges = dodges
 
 local BODY_KEYS = { "root", "neck", "rl", "ll" }
 local ARM_KEYS = { "ra", "la" }
@@ -295,11 +308,20 @@ local function current(L: any, slot: string): any
 	return nil
 end
 Locomotion.current = current
-function Locomotion.dash(L: any, clock: number, kind: string?, fwd: number?, side: number?)
+-- style: how this Hunter does it (client/DodgeMoves; none: the plain tuck and lunge)
+function Locomotion.dash(L: any, clock: number, kind: string?, fwd: number?, side: number?, style: string?)
 	local k = if kind == "airdash" or kind == "slide" or kind == "roll" then kind else "dash"
 	local f, s = fwd or 1, side or 0
 	local n = math.max(math.abs(f), math.abs(s), 1e-3)
-	Locomotion.start(L, clock, { slot = "dash", kind = k, fwd = f / n, side = s / n, dur = Locomotion.TIME[k] })
+	local clip, mirror = nil, false
+	if style then
+		-- (two soon after each other are never the same one)
+		local soon = L.dodgedAt ~= nil and clock - L.dodgedAt < 3.5
+		L.dodgedAgain = soon and not L.dodgedAgain
+		L.dodgedAt = clock
+		clip, mirror = dodges().pick(style, k, f / n, s / n, L.dodgedAgain)
+	end
+	Locomotion.start(L, clock, { slot = "dash", kind = k, fwd = f / n, side = s / n, dur = if clip then clip.time else Locomotion.TIME[k], clip = clip, mirror = mirror })
 end
 function Locomotion.hit(L: any, clock: number, amount: number?, fwd: number?, side: number?)
 	-- (fwd, side: where the blow came from. From ahead by default: the body jolts back)
@@ -397,6 +419,25 @@ local function play(L: any, m: any, clock: number, t: number, body: any, arms: a
 	local keep = if m.cut then keepOf(m, clock) else room
 	local slot = m.slot
 	if slot == "dash" then
+		if m.clip then
+			-- (a turn once begun is always finished, whatever cuts it short: only the limbs let go)
+			local pose = dodges().sample(m.clip, e, m.mirror)
+			local rootKeep = if m.clip.turns then 1 else keep
+			for i = 1, 5 do
+				body.root[i] += pose.root[i] * rootKeep
+			end
+			for i = 1, 3 do
+				body.neck[i] += pose.neck[i] * keep
+				arms.ra[i] += pose.ra[i] * keep
+				arms.la[i] += pose.la[i] * keep
+			end
+			for i = 1, 2 do
+				body.rl[i] += pose.rl[i] * keep
+				body.ll[i] += pose.ll[i] * keep
+			end
+			local w = env(e, 0.1, 0.84) * keep
+			return w, w, 0
+		end
 		if m.kind == "roll" then
 			-- (tucked and turned over once: forward rolls over, sideways cartwheels)
 			local tuck = math.sin(e * math.pi) * keep
@@ -489,7 +530,7 @@ function Locomotion.pose(L: any, clock: number): (any, any)
 	end
 	for i = #moves, 1, -1 do
 		local m = moves[i]
-		local turning = (m.kind == "roll" or m.roll) and clock - m.at < m.dur
+		local turning = (m.kind == "roll" or m.roll or (m.clip and m.clip.turns)) and clock - m.at < m.dur
 		if clock - m.at >= m.dur or (m.cut and clock - m.cut >= Locomotion.CUT and not turning) then
 			table.remove(moves, i)
 		else

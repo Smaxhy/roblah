@@ -1082,7 +1082,7 @@ World.Rig.run(h, function()
 			inst.boss.maxHp = b.m.hum.MaxHealth
 		end
 	end
-	for _, s in scene.monsters or {} do
+	for _, s in ipairs(scene.monsters or {}) do -- (ipairs: `only` is no foe)
 		for i = 1, #s.at do
 			local at = face:PointToWorldSpace(V3.new(s.at[i][1], 0, -s.at[i][2]))
 			local hit = h.Loader.globals.TestRaycast(at + V3.new(0, 6, 0), V3.new(0, -40, 0), nil)

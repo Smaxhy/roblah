@@ -2252,11 +2252,15 @@ function PlayerAnim.windup(model: Model, time: number?, move: string?)
 	PlayerAnim.swing(model, { node = "H", heavy = true, hit = math.max(0.15, time or 0.45), move = move })
 end
 -- which way a move goes, the body's own (ahead, to its right), from a direction in the world
-local function localDir(model: Model, dir: Vector3?): (number, number)
+local function localDir(model: Model, dir: Vector3?, face: Vector3?): (number, number)
 	local fwd, side = 1, 0
 	local root = model:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if dir and dir.Magnitude > 0.1 and root then
-		local l = root.CFrame:VectorToObjectSpace(dir.Unit)
+		local cf = root.CFrame
+		if face and Vector3.new(face.X, 0, face.Z).Magnitude > 0.05 then
+			cf = CFrame.lookAt(Vector3.zero, Vector3.new(face.X, 0, face.Z))
+		end
+		local l = cf:VectorToObjectSpace(dir.Unit)
 		fwd, side = -l.Z, l.X
 		local n = math.max(math.abs(fwd), math.abs(side), 1e-3)
 		fwd, side = fwd / n, side / n
@@ -2269,16 +2273,18 @@ end
 --   "airdash"  the same in the air, laid out flat
 --   "slide"    low on the ground, leaning back, one leg leading
 PlayerAnim.DASH_KINDS = { roll = true, dash = true, airdash = true, slide = true }
-function PlayerAnim.dodge(model: Model, dir: Vector3?, kind: string?)
+-- (each in its own way: client/DodgeMoves, by what is in the hands and by the class. face: the way the body is
+-- being turned to meanwhile, for your own, which keeps its eyes on the foe)
+function PlayerAnim.dodge(model: Model, dir: Vector3?, kind: string?, face: Vector3?)
 	local t = PlayerAnim.attach(model)
 	if not t then
 		return
 	end
 	fight(t)
 	PlayerAnim.cancel(model)
-	local fwd, side = localDir(model, dir)
+	local fwd, side = localDir(model, dir, face)
 	local k = if kind and PlayerAnim.DASH_KINDS[kind] then kind else "roll"
-	loco().dash(t.loco, clock, k, fwd, side)
+	loco().dash(t.loco, clock, k, fwd, side, loco().dodges().style(kindOfModel(model), model:GetAttribute("Class")))
 	emit("dodge", model, dir, k)
 	emit("dash", model, dir, k)
 end
