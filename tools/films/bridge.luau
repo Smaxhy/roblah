@@ -2,7 +2,10 @@
 	THE OPENING'S BRIDGE, ALONE (client/Films/Bridge: Place, Beyond), to look at without its Director: the place with its own
 	light, from a few fixed lenses.
 		lune run tools/films/bridge -- DIR hero,eye,back [--t=0.2] [--low] [--bare]      LENS below; --bare: no meshes at all
-		lune run tools/films/bridge -- DIR count      how many shapes, triangles, pieces, how long a frame takes
+		lune run tools/films/bridge -- DIR count      how many shapes, triangles, pieces
+		lune run tools/films/bridge -- DIR seen       which pieces the film's own lens ever sees, and how near it comes to them
+		lune run tools/films/bridge -- DIR time       how long the whole film needs for a frame, and each of its parts: the
+		                                              best of three runs (thousandths of a second; a busy computer is slower)
 	then tools/films/draw.js DIR, as for any film
 ]]
 local fs = require("@lune/fs")
@@ -86,6 +89,128 @@ local function to(want: number)
 	Y.at(t, t, 0)
 	flush()
 	kit.now = t
+end
+if args[2] == "time" then
+	local Film = Loader.require(Bridge)
+	local best: { [string]: { [string]: number } } = {} -- (second -> part -> time)
+	local seconds = {}
+	for _ = 1, 3 do
+		local film = Film.new(PK.new({ Shapes = Shapes, V = V.new, CF = CF, tier = if low then "low" else "high", many = 0.2 }))
+		local spent: { [string]: number } = {}
+		for n, m in film.X do
+			if type(m) == "table" and type(rawget(m, "at")) == "function" and n ~= "kit" then
+				local was = m.at
+				m.at = function(...)
+					local c = os.clock()
+					was(...)
+					spent[n] = (spent[n] or 0) + os.clock() - c
+				end
+			end
+		end
+		local k2 = film.X.kit
+		local c = 0
+		for _, n in { "cam", "env" } do
+			local was = k2[n]
+			k2[n] = function(...)
+				was(...)
+				spent["to " .. n] = os.clock() - c
+			end
+		end
+		for i = 0, 7 * 30 - 1 do
+			table.clear(spent)
+			c = os.clock()
+			film.at(i / 30)
+			spent.all = os.clock() - c
+			local key = string.format("%.2f", i / 30)
+			if not best[key] then
+				best[key] = {}
+				table.insert(seconds, key)
+			end
+			for n, x in spent do
+				best[key][n] = math.min(best[key][n] or 1e9, x)
+			end
+		end
+	end
+	local parts = { "all", "place", "beyond", "beast", "tear", "cut", "hunter", "to cam", "to env" }
+	print("second  " .. table.concat(parts, "  "))
+	local most: { [string]: { any } } = {}
+	for i, key in seconds do
+		local line = key
+		for _, n in parts do
+			local x = (best[key][n] or 0) * 1000
+			line ..= string.format("  %6.1f", x)
+			if not most[n] or x > most[n][1] then
+				most[n] = { x, key }
+			end
+		end
+		if i % 6 == 1 then
+			print(line)
+		end
+	end
+	for _, n in parts do
+		print(string.format("  most %-8s %5.1f ms at %s", n, most[n][1], most[n][2]))
+	end
+	return
+end
+if args[2] == "seen" then
+	-- what of it the film's own lens ever has in its picture (a wide phone's: 2.3 to 1), and how near it comes
+	local k2 = PK.new({ Shapes = Shapes, V = V.new, CF = CF, tier = if low then "low" else "high", many = 0 })
+	local film = Loader.require(Bridge).new(k2)
+	local near: any = {}
+	for i = 0, math.floor(Plan.T.title * 30) do
+		film.at(i / 30)
+		local lens = math.tan(math.rad(k2.fov / 2))
+		local inv = k2.camera:Inverse()
+		for _, p in k2.pools do
+			near[p] = near[p] or {}
+			local mid = if p.def.mesh then Shapes.box(p.def.mesh).mid else V.new(0, 0, 0)
+			for j = 1, p.top do
+				if p.on[j] and p.t[j] < 0.98 then
+					local cf = inv * p.cf[j]
+					local half, c = p.s[j] * p.size / 2, mid * p.s[j]
+					-- (out of it: all eight corners on the far side of one of its planes)
+					local out = { 0, 0, 0, 0, 0 }
+					local d = 1e9
+					for e = 0, 7 do
+						local q = cf * (c + V.new(if e % 2 == 0 then half.X else -half.X, if e % 4 < 2 then half.Y else -half.Y, if e < 4 then half.Z else -half.Z))
+						local w = -q.Z * lens
+						out[1] += if q.Z > -0.1 then 1 else 0
+						out[2] += if q.X > w * 2.3 then 1 else 0
+						out[3] += if q.X < -w * 2.3 then 1 else 0
+						out[4] += if q.Y > w then 1 else 0
+						out[5] += if q.Y < -w then 1 else 0
+						d = math.min(d, q.Magnitude)
+					end
+					local seen = out[1] < 8 and out[2] < 8 and out[3] < 8 and out[4] < 8 and out[5] < 8
+					if seen and not near[p][j] and p.def.mesh and p.size.Magnitude > 15 then
+						-- (a large box may reach round the corner of the picture: some of its own corners have to be in it)
+						seen, d = false, 1e9
+						local v = Shapes.get(p.def.mesh).v
+						for e = 1, #v, math.max(1, math.floor(#v / 400)) do
+							local q = cf * (c + v[e] * p.s[j])
+							local w = -q.Z * lens * 1.1
+							if q.Z < 0 and math.abs(q.X) < w * 2.3 and math.abs(q.Y) < w then
+								seen, d = true, math.min(d, q.Magnitude)
+							end
+						end
+					end
+					if seen then
+						near[p][j] = math.min(near[p][j] or 1e9, d)
+					end
+				end
+			end
+		end
+	end
+	for _, p in k2.pools do
+		local line, n = "", 0
+		for j = 1, p.top do
+			local d = near[p][j]
+			n += if d then 1 else 0
+			line ..= if d then string.format(" %.0f", d) else " -"
+		end
+		print(string.format("  %-12s %3d of %3d seen; nearest:%s", p.def.mesh or p.def.shape, n, p.top, string.sub(line, 1, 150)))
+	end
+	return
 end
 if args[2] == "count" then
 	to(when or 0.2)
