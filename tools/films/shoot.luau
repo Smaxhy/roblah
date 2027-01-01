@@ -6,7 +6,7 @@
 		lune run tools/films/shoot -- shapes DIR                  all shapes, side by side
 		lune run tools/films/shoot -- reel:sand DIR 0.2,0.6       a move of the Arch Monarch's (tools/films/Reel.luau)
 		lune run tools/films/shoot -- bodies DIR measure_end,golem_lord [--stone]      great bodies, side by side
-	--low: as a weak phone gets it. --cam=x,y,z,tx,ty,tz: another place to look from
+	--from=18: begins there instead of at 0 (quick looks at a late part).  --low: as a weak phone gets it. --cam=x,y,z,tx,ty,tz: another place to look from
 ]]
 local fs = require("@lune/fs")
 local process = require("@lune/process")
@@ -19,6 +19,7 @@ Loader.globals = {
 	task = { wait = function() end, delay = function() end, spawn = function(f, ...) f(...) end }, debug = debug, os = os,
 }
 local timed = false
+local from = 0
 local args, low, eye, stone, points, who, page = {}, false, nil, false, false, 1, { 1280, 720 }
 for _, a in process.args do
 	if a == "--low" then
@@ -36,6 +37,8 @@ for _, a in process.args do
 		page = { tonumber(w) :: number, tonumber(h) :: number }
 	elseif a == "--time" then
 		timed = true -- (what each of its modules costs, in thousandths of a second)
+	elseif string.sub(a, 1, 7) == "--from=" then
+		from = tonumber(string.sub(a, 8)) :: number -- (jumps there first: a film is worked out from its second alone; only what was thrown before is missing)
 	elseif a == "--points" then
 		points = true -- (where the heads, hands and blades of a film's actors are: to put the next thing in the right place)
 	else
@@ -164,6 +167,10 @@ end
 table.sort(want)
 local t, step = 0, 1 / 30
 film.at(0)
+if from > 0 then
+	t = from
+	film.at(t)
+end
 local first = true
 local clock = os.clock()
 local worst, worstAt = 0, 0

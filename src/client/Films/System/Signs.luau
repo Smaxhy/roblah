@@ -100,7 +100,7 @@ function Signs.new(X: any): any
 		-- (still as stone until it wakes, one after another; they jerk when it does something)
 		local t0 = 9.55 + 0.16 * i
 		local u = max(0, t - t0)
-		return i * 1.1 + ROLL[i] * 2.1 * (u - 0.4 * (1 - exp(-u * 2.5))) + 0.5 * (1 - exp(-max(0, t - X.THERE) * 3)) + 1.6 * E.io(F.span(25.1, 26.2, t))
+		return i * 1.1 + ROLL[i] * 2.1 * (u - 0.4 * (1 - exp(-u * 2.5))) + 1.6 * E.io(F.span(25.1, 26.2, t))
 	end
 	local own = X.cast.sys.r.J.Ring1 ~= nil
 	local function rings(t: number)
@@ -153,33 +153,9 @@ function Signs.new(X: any): any
 		end
 	end
 
-	-- ═════ WHERE REALITY SLIPS ═════ a moment before it is there; and the wave from one finger
-	local function slip(t: number)
-		local u = t - X.THERE
-		if u > -0.12 and u < 0.5 then
-			local c = CF(X.cast.place(t).Position + V(0, 15, 6))
-			local k = F.span(-0.12, 0.5, u)
-			-- (six-cornered, one in the other, opening: thin as hairs)
-			for i = 0, 2 do
-				local R = 5 + 30 * E.out3(k) + i * 5
-				local turn = c * A(0, 0, i * 0.5 + u * 3)
-				for e = 0, 5 do
-					local a0, a1 = e * pi / 3, (e + 1) * pi / 3
-					stroke(turn * V(cos(a0) * R, sin(a0) * R, 0), turn * V(cos(a1) * R, sin(a1) * R, 0), 0.14, if i == 1 then rgb(160, 130, 255) else X.PALE, 1 - 0.8 * (1 - k))
-				end
-			end
-			-- the picture is torn in slices for a blink
-			for i = 1, 7 do
-				if u < 0.14 then
-					local y = -14 + i * 4.4
-					local x = 26 * hs(i, 1)
-					stroke(c * V(x - 9 * h(i, 2), y, 2), c * V(x + 9 * h(i, 4), y, 2), 0.07, X.PALE, 0.35 + 4 * abs(u))
-				end
-			end
-		end
-		u = t - X.FLICK
+	-- ═════ THE WAVE FROM ONE FINGER ═════ (System/Clash: u seconds after it, from there)
+	function Q.wave(u: number, from: Vector3)
 		if u > 0 and u < 1.5 then
-			local from = X.cast.catch + V(0, 0, 2)
 			-- pressed air: thin rings, one after another, wider and wider, and a six-cornered frame that turns between them
 			for i = 0, 5 do
 				local w = u - 0.04 * i
@@ -278,32 +254,27 @@ function Signs.new(X: any): any
 	end
 
 	-- the fragments that go round it as it comes down
-	local function orbit(t: number)
-		if t < 16.1 or t > 25.2 then
-			return
-		end
-		local at, tall = X.cast.place(t)
-		local now = t
-		t = X.still(t)
-		local n = if low then 22 else 54
-		local come, go = E.io(F.span(16.2, 17.6, t)), E.into(F.span(21.85, 22.0, t))
-		if now >= X.THERE then
-			come, go, n = E.out3(F.span(22.1, 22.6, t)), E.into(F.span(24.3, 25.1, now)), floor(n * 0.6)
-		end
-		for i = 1, n do
+	function Q.fragments(t: number, at: Vector3, tall: number, much: number, come: number, clear: number)
+		for i = 1, floor((if low then 22 else 54) * much) do
 			local a = i * 2.39996 + t * (0.5 + 0.7 * h(i, 2)) * (if i % 7 == 0 then -1 else 1)
 			local r = tall * (0.55 + 0.75 * h(i, 3)) + 90 * (1 - come)
 			local y = tall * (0.05 + 1.05 * h(i, 4)) + 3 * sin(t + i)
-			local p = at.Position + V(sin(a) * r, y + 0.2 * r * sin(a + i % 3), cos(a) * r)
+			local p = at + V(sin(a) * r, y + 0.2 * r * sin(a + i % 3), cos(a) * r)
 			local size = (0.8 + 4.4 * h(i, 6) ^ 2.4) * (tall / 64) ^ 0.5
-			X.void.scrap(CF(X.aside(p, size * 1.5, 1)) * CFrame.fromAxisAngle(hv(i), t * (0.4 + h(i, 5)) + i), size, nil, 1 - come * (1 - go))
+			X.void.scrap(CF(X.aside(p, size * 1.5, 1)) * CFrame.fromAxisAngle(hv(i), t * (0.4 + h(i, 5)) + i), size, nil, clear)
+		end
+	end
+	local function orbit(t: number)
+		if t > 16.1 and t < 20 then
+			local at, tall = X.cast.place(t)
+			local come = E.io(F.span(16.2, 17.6, t))
+			Q.fragments(t, at.Position, tall, 1, come, 1 - come)
 		end
 	end
 
 	function Q.at(t: number)
 		scan(t)
 		rings(t)
-		slip(t)
 		armor(t)
 		armory(t)
 		orbit(t)

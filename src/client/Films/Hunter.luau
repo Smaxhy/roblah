@@ -11,6 +11,7 @@
 	o.draw      when the weapon leaves the back (else it is in the hand all along)
 	hunter.hold: what kind of weapon it is ("one" "two" "pole" "dual" "shield" "fist" "bow" "focus" "thrown")
 	hunter.tip, hunter.grip, hunter.fist   places, after at()
+	hunter.pose(root, t, more?)   the same table as at(), only worked out: where a blade was a moment ago
 ]]
 local F = require(script.Parent:WaitForChild("FilmMath"))
 local V, CF = Vector3.new, CFrame.new
@@ -37,7 +38,8 @@ function Hunter.new(kit: any, poses: { any }, o: any?): any
 	local mid = math.max(0, (long - tail) / 2 - 1.25)
 	local BACK = CF(0.82, 0.95, 0.66) * A(0, 0, rad(142)) * A(0, rad(4), 0) * CF(0, -mid * (if gear and gear.hold == "pole" then 1 else 0.35), 0)
 	local BACKL = CF(-0.82, 0.95, 0.74) * A(0, 0, rad(-142)) * A(0, rad(4), 0)
-	function Q.at(root: CFrame, t: number, more: any?): any
+	-- (where everything of him would be at that second: sums only, nothing is moved by it)
+	function Q.pose(root: CFrame, t: number, more: any?): any
 		more = more or {}
 		local function a(j: string): number
 			return P[j](t) + (more[j] or 0)
@@ -66,6 +68,10 @@ function Hunter.new(kit: any, poses: { any }, o: any?): any
 		if gear and gear.left then
 			L.weaponL = hold(L.left, BACKL, -1)
 		end
+		return L
+	end
+	function Q.at(root: CFrame, t: number, more: any?): any
+		local L = Q.pose(root, t, more)
 		kit:body(L)
 		Q.limbs = L
 		Q.fist = (L.right * CF(0, -1, 0)).Position
