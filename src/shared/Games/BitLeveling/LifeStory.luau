@@ -1036,6 +1036,7 @@ function LS.install(pack: any): any
 	-- (and the story that began over your cot: its second part is about Rank Day, so it's told that year)
 	local PRESSING = { "ls_walk_", "ls_night_", "ls_morning_", "ot_locket_1", "ot_letter_1", "ot_licence_1", "ot_mark_1", "ot_compass_1" }
 	local LONG = { "cv_", "sy_", "ms_", "mk_" }
+	local RIGHT = { "cn_", "ws_", "ot_", "aw_", "rd_", "sp_", "ls", "station_" }
 	local STORY = { "ws_salt_", "lc_", "mem_", "rt_", "bn_lost", "fo_" }
 	-- (a card about somebody close, Bonds: it takes the room that's left once everything that was due has
 	-- had its turn, and none at all in a year with a card in line that can open or shut a door. A door is
@@ -1327,14 +1328,17 @@ function LS.install(pack: any): any
 			end
 			if from then
 				-- (in a year with a card of a long story it comes on top of what the year holds: that story took the
-				-- place, and what else stands in line shouldn't wait longer for it)
-				for _, id in out do
-					if any(id, LONG) then
-						limit += 1
-						break
-					end
-				end
+				-- place, and what else stands in line shouldn't wait longer for it. A year still has no more than three
+				-- besides the ones that come to a life by their own right)
 				table.insert(out, table.remove(from, at) :: string)
+				local long, right = false, false
+				for _, id in out do
+					long = long or any(id, LONG)
+					right = right or any(id, RIGHT)
+				end
+				if long and right then
+					limit += 1
+				end
 			end
 		end
 		for i = #patient, 1, -1 do
