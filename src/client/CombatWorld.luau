@@ -622,7 +622,8 @@ function CombatWorld.mark(model: any, locked: boolean?)
 		marker.folder:Destroy()
 		marker = nil
 	end
-	if not model or not root or marker then
+	-- (away: a cutscene has the camera, and nobody aims in it)
+	if not model or not root or marker or CombatWorld.away then
 		return
 	end
 	local hrp = rootOf(model)

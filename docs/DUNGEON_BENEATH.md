@@ -81,8 +81,14 @@ server moves everybody it owns. Boxes with a pull of their own in the stretches:
 hands each cue to the part that knows it.
 
 **Films**: `Films.play("system" | "systemend" | "inherit")`. The first ends with the camera where the game's own stands
-behind a Hunter at `Lay.START` who looks toward -Z, and THE SYSTEM at `Lay.STAND` in `combat`, rings wide. Seen before:
-6 seconds of it (its last ones). Everybody in the Gate sees it at the same time; most of a party can skip it.
+behind a Hunter at `Lay.START` who looks toward -Z, and THE SYSTEM at `Lay.STAND` in `combat`, rings wide. The game goes on
+from there: the Hunter is put where the film left them, the light and the camera come from its last look (`Film.END`).
+Everybody in the Gate sees them, whole, every time (on "Cutscenes: short" the first one's last 6 seconds), each on their own
+screen: Enter, B or SKIP ends it there. Two clocks: `most` is how long a computer may take to its first picture (it has to be
+built), and from that picture on, which the server is told (`hwBeneath { n, begun = true }`), it has 1.6 times its length and
+6 seconds. The fight is held for whoever takes longest (`D.holdOn`). Nothing of the game's screen lies over a film.
+Its two changes of part are 4.6 seconds each, whole every time (`client/Beneath/PhaseScenes`, `BossEntrances.phaseSecs`).
+`tests/beneath_film_check`, `tests/beneath_frame_check`; live: `tools/ingame/scenes/beneath_cuts` (every cut) and `beneath_film`.
 
 ## Rules for every part
 

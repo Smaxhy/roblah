@@ -275,7 +275,7 @@ Rig.run("beneath_frame_check", { maxSeconds = 60000, hunters = { { "Kai", 941, 6
 		S.handlers.hwBeneath(mira.p, S.sessions[mira.p], { n = e and e.n, begun = true })
 		t.wait(12)
 		check(not two.done, "the ending waits for who is still watching it")
-		waitFor(14, function()
+		waitFor(30, function()
 			return two.done
 		end)
 		check(two.done, "  and not for ever")
