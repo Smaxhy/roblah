@@ -264,8 +264,8 @@ local function ground(G: any, seed: number, cf: CFrame, w: number, l: number, o:
 	end
 end
 local function pillarOf(G: any, v: number, r: number, high: number, o: any?): any
-	return kit(string.format("pillar%d_%.1f_%.0f_%s", v, r, high, o and (o.broken and "b" or o.hang and "h") or ""), function()
-		return Stone.pillar(v, { high = high, r = r, broken = o and o.broken, hang = o and o.hang, bare = o and o.bare, lean = G.level == "low" })
+	return kit(string.format("pillar%d_%.1f_%.0f_%s", v, r, high, o and (o.broken and "b" or o.hang and "h" or o.below and "u") or ""), function()
+		return Stone.pillar(v, { high = high, r = r, below = o and o.below, broken = o and o.broken, hang = o and o.hang, bare = o and o.bare, lean = G.level == "low" })
 	end)
 end
 local function rubbleOf(k: number): any
@@ -483,7 +483,7 @@ local function blocks(G: any, zone: number, into: any)
 				end
 				covered(G, n)
 			elseif look == "pillar" then
-				if lay(G, pillarOf(G, (b.n or 0) % 3 + 1, s.X / 2, s.Y), cf * CF(0, -s.Y / 2, 0) * A(0, (b.n or 0) * 1.3, 0), nil, L.pillar, into) then
+				if lay(G, pillarOf(G, (b.n or 0) % 3 + 1, s.X / 2, s.Y, { below = zone == 1 and G.level == "low" }), cf * CF(0, -s.Y / 2, 0) * A(0, (b.n or 0) * 1.3, 0), nil, L.pillar, into) then
 					covered(G, n)
 				end
 			elseif look == "plinth" then
