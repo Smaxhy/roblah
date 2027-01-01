@@ -747,7 +747,8 @@ function Kit.join(K: any, T: any): any
 			for _, side in { -1, 1 } do
 				local own = w / 2 - side * cut - 0.07
 				local q = (i * 3 + side) % 5
-				local size = V(own, thick * (0.85 + q * 0.09), step * (0.93 + q * 0.015))
+				-- (a flag, however small the floor it came from: never as thick as a cube)
+				local size = V(own, min(thick * (0.85 + q * 0.09), math.max(own, step) * 0.34), step * (0.93 + q * 0.015))
 				local cf = F(side * (w / 2 - own / 2), -thick / 2 + (q - 2) * 0.08, z + (q - 2) * step * 0.02) * A(math.rad((q - 2) * 1.5), math.rad((q - 2) * side * 1.3), math.rad((2 - q) * 1.7))
 				add("block", size, cf, 0.02 + 0.07 * q)
 				-- (broken off at the sides, not sawn)
