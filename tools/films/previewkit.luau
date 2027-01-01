@@ -98,26 +98,90 @@ end
 function Kit:cam(cf: any, fov: number)
 	self.camera, self.fov = cf, fov
 end
--- (a stand-in Hunter: a dark coat, light edges, so the figure can be judged)
+-- (stand-in Hunters. In the game the player's own body is copied, with what it wears and holds; these show that the
+-- pictures work with more than one: --who=1 a dark coat and a long blade, 2 a pale hood and a staff, 3 bare hands)
+local C = function(r, g, b)
+	return Color3.new(r / 255, g / 255, b / 255)
+end
+local DRESS = {
+	{ hold = "one", tip = 4.1, tail = 0.8, coat = C(38, 41, 54), trim = C(196, 168, 104), leg = C(46, 48, 60), boot = C(28, 28, 34), hair = C(58, 40, 32), skin = C(236, 196, 166), chest = C(206, 210, 222), glove = C(30, 30, 38), long = true },
+	{ hold = "pole", tip = 3.9, tail = 2.9, coat = C(206, 208, 220), trim = C(96, 132, 196), leg = C(70, 84, 120), boot = C(96, 70, 52), hair = C(226, 214, 186), skin = C(196, 142, 108), chest = C(84, 108, 168), glove = C(206, 208, 220), robe = true },
+	{ hold = "fist", tip = 0, tail = 0, coat = C(168, 52, 50), trim = C(30, 30, 36), leg = C(38, 46, 74), boot = C(222, 222, 226), hair = C(24, 22, 26), skin = C(224, 178, 140), chest = C(232, 232, 236), glove = C(44, 44, 52) },
+}
+function Kit:gear(): any
+	self.armed = true
+	local d = DRESS[self.who or 1]
+	return { hold = d.hold, tip = d.tip, tail = d.tail, left = false }
+end
+function Kit:panel(list: any?)
+	self.words = list
+end
 function Kit:body(list: any)
 	self.limbs = list
+	local d = DRESS[self.who or 1]
 	if not self.figure then
-		self.figure = self:pool({ shape = "block", n = 12, mat = "Fabric", color = Color3.new(0.1, 0.11, 0.15) })
-		self.face = self:pool({ shape = "ball", n = 2, mat = "SmoothPlastic", color = Color3.new(0.93, 0.78, 0.66) })
+		self.figure = self:pool({ shape = "block", n = 40, mat = "Fabric", color = d.coat })
+		self.face = self:pool({ shape = "ball", n = 2, mat = "SmoothPlastic", color = d.skin })
+		self.steel = self:pool({ shape = "block", n = 8, mat = "Metal", color = C(214, 220, 234), shine = 0.3 })
+		self.gem = self:pool({ shape = "ball", n = 2, mat = "Neon", color = C(150, 190, 255), cast = false })
 	end
 	local V, CF, f = self.V, self.CF, self.figure
-	local gold = Color3.new(0.92, 0.76, 0.42)
-	f:set(1, list.torso, V(2, 2, 1))
-	f:set(2, list.left, V(0.98, 2, 0.98))
-	f:set(3, list.right, V(0.98, 2, 0.98))
-	f:set(4, list.leftLeg, V(0.98, 2, 0.98), Color3.new(0.16, 0.16, 0.2))
-	f:set(5, list.rightLeg, V(0.98, 2, 0.98), Color3.new(0.16, 0.16, 0.2))
-	f:set(6, list.torso * CF.new(0, -0.78, 0), V(2.06, 0.22, 1.06), gold)
-	f:set(7, list.left * CF.new(0, -0.8, 0), V(1.04, 0.22, 1.04), gold)
-	f:set(8, list.right * CF.new(0, -0.8, 0), V(1.04, 0.22, 1.04), gold)
-	f:set(9, list.torso * CF.new(0, 0.2, -0.5), V(0.5, 1.5, 0.06), Color3.new(0.86, 0.87, 0.9))
-	f:set(10, list.head * CF.new(0, 0.42, 0.12), V(1.3, 0.55, 1.2), Color3.new(0.2, 0.14, 0.12))
-	self.face:set(1, list.head, V(1.24, 1.2, 1.24))
+	local n = 0
+	local function put(at: any, size: any, c: any)
+		n += 1
+		f:set(n, at, size, c)
+	end
+	local T = list.torso
+	put(T, V(2, 2, 1), d.coat)
+	put(T * CF.new(0, 0.12, -0.5), V(0.62, 1.6, 0.07), d.chest)
+	put(T * CF.new(-0.42, 0.1, -0.52), V(0.12, 1.75, 0.08), d.trim)
+	put(T * CF.new(0.42, 0.1, -0.52), V(0.12, 1.75, 0.08), d.trim)
+	put(T * CF.new(0, -0.82, 0), V(2.06, 0.26, 1.08), d.boot)
+	put(T * CF.new(0, -0.82, -0.54), V(0.34, 0.3, 0.08), d.trim)
+	put(T * CF.new(0, 0.94, 0.06), V(1.5, 0.24, 1.14), d.trim)
+	if d.long or d.robe then -- (the coat's tails hang over the legs)
+		for _, s in { -1, 1 } do
+			put((if s < 0 then list.leftLeg else list.rightLeg) * CF.new(s * 0.04, if d.robe then 0.2 else 0.45, 0.06), V(1.08, if d.robe then 1.6 else 1.1, 1.14), d.coat)
+			put((if s < 0 then list.leftLeg else list.rightLeg) * CF.new(s * 0.04, if d.robe then -0.56 else -0.06, 0.06), V(1.1, 0.12, 1.16), d.trim)
+		end
+	end
+	for _, s in { -1, 1 } do
+		local arm, leg = if s < 0 then list.left else list.right, if s < 0 then list.leftLeg else list.rightLeg
+		put(arm, V(0.98, 2, 0.98), d.coat)
+		put(arm * CF.new(0, 0.86, 0), V(1.12, 0.36, 1.12), d.trim)
+		put(arm * CF.new(0, -0.62, 0), V(1.04, 0.16, 1.04), d.trim)
+		put(arm * CF.new(0, -0.86, 0), V(1.02, 0.34, 1.02), d.glove)
+		put(leg, V(0.98, 2, 0.98), d.leg)
+		put(leg * CF.new(0, -0.72, -0.04), V(1.05, 0.6, 1.1), d.boot)
+	end
+	local H = list.head
+	self.face:set(1, H, V(1.22, 1.22, 1.22))
+	put(H * CF.new(0, 0.44, 0.08), V(1.34, 0.5, 1.26), d.hair)
+	put(H * CF.new(0, 0.1, 0.5), V(1.3, 0.9, 0.42), d.hair)
+	for _, s in { -1, 1 } do
+		put(H * CF.new(s * 0.56, 0.16, 0.16), V(0.26, 0.7, 0.8), d.hair)
+		put(H * CF.new(s * 0.22, 0.02, -0.57), V(0.13, 0.24, 0.08), C(24, 24, 32))
+		put(H * CF.new(s * 0.32, 0.36, -0.5) * CF.Angles(0, 0, s * -0.3), V(0.5, 0.24, 0.3), d.hair)
+	end
+	if d.robe then
+		put(H * CF.new(0, 0.2, 0.34), V(1.5, 1.5, 0.9), d.coat)
+	end
+	local W = list.weapon
+	if W then
+		if d.hold == "pole" then
+			self.steel:set(1, W * CF.new(0, 0.3, 0), V(0.2, 6.2, 0.2), C(120, 92, 70))
+			self.steel:set(2, W * CF.new(0, 3.5, 0), V(0.9, 0.16, 0.24), C(222, 190, 110))
+			self.steel:set(3, W * CF.new(-0.42, 3.9, 0), V(0.14, 0.9, 0.2), C(222, 190, 110))
+			self.steel:set(4, W * CF.new(0.42, 3.9, 0), V(0.14, 0.9, 0.2), C(222, 190, 110))
+			self.gem:set(1, W * CF.new(0, 3.95, 0), 0.5)
+		else
+			self.steel:set(1, W * CF.new(0, -0.25, 0), V(0.2, 1.1, 0.26), C(40, 36, 44))
+			self.steel:set(2, W * CF.new(0, 0.34, 0), V(0.22, 0.14, 0.86), C(214, 184, 110))
+			self.steel:set(3, W * CF.new(0, 2.1, 0), V(0.1, 3.4, 0.4))
+			self.steel:set(4, W * CF.new(0, 3.86, 0.06) * CF.Angles(0.5, 0, 0), V(0.1, 0.5, 0.26))
+			self.steel:set(5, W * CF.new(0, 2.1, 0.05), V(0.14, 3.2, 0.1), C(120, 128, 150))
+		end
+	end
 end
 function Kit:land(fn: any, o: any)
 	self.landFn, self.landO = fn, o
@@ -359,7 +423,13 @@ function Kit:shot(file: string)
 	end
 	local env = plain(self.state)
 	local cam = { self.camera:GetComponents() }
-	fs.writeFile(file .. ".json", serde.encode("json", { n = out, total = total, particles = parts, beams = beams, lights = lights, lives = lives, env = env, cam = cam, fov = self.fov, t = self.now }))
+	-- (what is written, laid out for a screen of this size: view.html makes it larger or smaller with the picture)
+	local page = self.pageSize or { 1280, 720 }
+	local words = { w = page[1], h = page[2], blocks = {} }
+	for _, b in self.words or {} do
+		table.insert(words.blocks, plain((self.Lettering :: any).at(b, page[1], page[2])))
+	end
+	fs.writeFile(file .. ".json", serde.encode("json", { n = out, total = total, particles = parts, beams = beams, lights = lights, lives = lives, env = env, cam = cam, fov = self.fov, t = self.now, words = words }))
 	return total, #parts, #beams
 end
 return Kit

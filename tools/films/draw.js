@@ -9,7 +9,7 @@ const type = { '.js': 'text/javascript', '.html': 'text/html', '.json': 'applica
 (async () => {
   const srv = http.createServer((q, r) => {
     const u = decodeURIComponent(q.url.split('?')[0]);
-    const f = u.startsWith('/three/') ? path.join(three, u.slice(7)) : u.startsWith('/d/') ? path.join(dir, u.slice(3)) : path.join(__dirname, u);
+    const f = u === '/font' ? process.env.FILM_FONT || '' : u.startsWith('/three/') ? path.join(three, u.slice(7)) : u.startsWith('/d/') ? path.join(dir, u.slice(3)) : path.join(__dirname, u);
     fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': type[path.extname(f)] || 'application/octet-stream' }); r.end(e ? '' : b); });
   }).listen(0, '127.0.0.1');
   await new Promise(r => srv.on('listening', r));
@@ -19,6 +19,8 @@ const type = { '.js': 'text/javascript', '.html': 'text/html', '.json': 'applica
   p.on('pageerror', e => console.log('ERR', String(e).slice(0, 500)));
   await p.goto(`http://127.0.0.1:${srv.address().port}/view.html?w=${w}&h=${h}&shadow=${o('shadow', '1')}`);
   await p.waitForFunction('window.ready');
+  // (the letters of the game's interface, if they are here: FILM_FONT = a .woff2 of Jura Bold; else the browser's own)
+  if (process.env.FILM_FONT) await p.evaluate(() => window.font('/font')).catch(e => console.log('no font', String(e).slice(0, 200)));
   await p.evaluate(() => window.setup('/d'));
   let list = fs.readdirSync(dir).filter(f => f.endsWith('.bin')).map(f => f.slice(0, -4)).sort();
   if (o('only')) list = list.filter(f => o('only').split(',').includes(f));
@@ -27,7 +29,7 @@ const type = { '.js': 'text/javascript', '.html': 'text/html', '.json': 'applica
   const t0 = Date.now();
   for (const f of list) {
     const tris = await p.evaluate(f => window.draw('/d', f), f);
-    await p.locator('canvas').screenshot({ path: path.join(dir, f + '.' + (o('jpg') ? 'jpg' : 'png')), ...(o('jpg') ? { type: 'jpeg', quality: 92 } : {}) });
+    await p.screenshot({ path: path.join(dir, f + '.' + (o('jpg') ? 'jpg' : 'png')), ...(o('jpg') ? { type: 'jpeg', quality: 92 } : {}) });
     if (!o('quiet')) console.log(f, tris, 'triangles');
   }
   console.log(list.length + ' frames, ' + ((Date.now() - t0) / 1000).toFixed(1) + ' s');

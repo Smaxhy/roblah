@@ -124,7 +124,7 @@ function Bodies.rig(kit: any, id: string, o: any?): any
 		end
 	end
 	local s = if o.tall then o.tall / tall else 1
-	local r: any = { id = id, s = s, J = J, n = N, tall = tall * s, height = (hi - min(lo, 0)) * s, pieces = {}, now = {}, hurt = false, glow = 1, light = {}, clear = {}, tone = nil, design = d, boxes = boxes, own = tall }
+	local r: any = { id = id, s = s, J = J, n = N, tall = tall * s, height = (hi - min(lo, 0)) * s, pieces = {}, now = {}, look = "calm", glow = 1, light = {}, clear = {}, tone = nil, design = d, boxes = boxes, own = tall }
 	local stone = o.stone
 	for i, g in groups do
 		local name = "rig_" .. id .. (if stone then "_stone" .. tostring(o.key or "") else "") .. "_" .. i
@@ -193,7 +193,7 @@ function Bodies.rig(kit: any, id: string, o: any?): any
 	end
 
 	local function shows(phase: number): boolean
-		return phase == 0 or (phase >= 8) ~= r.hurt
+		return phase == 0 or MK.shows(phase, r.look or "calm")
 	end
 	-- another size from now on (floor to the top of the head)
 	function r:size(high: number)
@@ -257,7 +257,7 @@ function Bodies.rig(kit: any, id: string, o: any?): any
 		end
 	end
 	function r:form(name: string)
-		r.look, r.hurt = name, name == "combat" or name == "broken"
+		r.look = name -- (two at once while one turns into the other: "calm combat")
 	end
 	function r:fade(k: number, i: number?)
 		r.clear[i or 1] = k

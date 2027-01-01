@@ -80,18 +80,25 @@ function Void.new(X: any, o: any): any
 		if abs(y) < 40 and r < 250 then
 			y += 70
 		end
-		LOOSE[i] = { p = V(sin(a) * r, y, cos(a) * r), s = (16 + 46 * h(i, 4) ^ 1.6) * (0.7 + r / 500), k = if i % 5 == 0 then "stair" else (i % 4) + 1, w = hv(i + 40), id = i, a0 = i * 1.3 }
+		local x, z = sin(a) * r, cos(a) * r
+		if z < 0 and abs(x) < 130 then
+			x = (if x < 0 then -1 else 1) * (130 + 0.5 * abs(x)) -- (nothing hangs where THE SYSTEM comes down)
+		end
+		LOOSE[i] = { p = V(x, y, z), s = (16 + 46 * h(i, 4) ^ 1.6) * (0.7 + r / 500), k = if i % 5 == 0 then "stair" else (i % 4) + 1, w = hv(i + 40), id = i, a0 = i * 1.3 }
 	end
 	-- pairs that crash into each other when weight comes back: the second of each goes to the first
 	local PAIRS = {}
 	for i = 1, 9 do
 		local a, b = LOOSE[i * 3], LOOSE[i * 3 + 1]
 		local m = (a.p + b.p) / 2
+		if m.Z < 0 and abs(m.X) < 150 then
+			m = V(if i % 2 == 0 then 170 else -170, m.Y, m.Z) -- (not before THE SYSTEM)
+		end
 		-- (they have been near each other all along)
 		local d = (a.p - b.p)
 		d = if d.Magnitude > 1 then d.Unit else V(1, 0, 0)
 		a.p, b.p = m + d * (a.s * 0.9 + 14), m - d * (b.s * 0.9 + 14)
-		local c = { a = a, b = b, at = SLAM + 0.16 + 0.085 * i, m = m - V(0, 40, 0), d = d }
+		local c = { a = a, b = b, at = X.still(SLAM) + 0.16 + 0.085 * i, m = m - V(0, 40, 0), d = d }
 		a.pair, b.pair = c, c
 		table.insert(PAIRS, c)
 	end
@@ -124,8 +131,9 @@ function Void.new(X: any, o: any): any
 		CHAINS[i] = { p, q, 60 + 40 * h(i, 3), 15 + 5 * h(i, 4) }
 	end
 	local function floats(t: number)
+		t = X.still(t)
 		-- weight comes back at SLAM: everything drops, swings, hangs lower
-		local u = t - SLAM
+		local u = t - X.still(SLAM)
 		local fall = if u > 0 then 46 * (1 - exp(-u * 3.4) * cos(u * 4.2)) else 0
 		for i, q in LOOSE do
 			local p = q.p + V(0, 3 * sin(t * 0.3 + i) - fall * (0.6 + 0.8 * h(i, 8)), 0)
@@ -133,7 +141,7 @@ function Void.new(X: any, o: any): any
 			local c = q.pair
 			if c and u > 0 then
 				local other = if c.a == q then 1 else -1
-				local k = E.into(F.span(SLAM, c.at, t))
+				local k = E.into(F.span(X.still(SLAM), c.at, t))
 				p = (q.p + V(0, 3 * sin(t * 0.3 + i), 0)):Lerp(c.m + c.d * other * q.s * 0.42, k)
 				if t > c.at then
 					local w = t - c.at
@@ -160,10 +168,10 @@ function Void.new(X: any, o: any): any
 			burst(c.m, c.at, min(c.a.s, c.b.s), c.a.id, t, V(0, 10, 0), if low then 8 else 15)
 		end
 		for _, q in WRECK do
-			if t < q.at then
+			if t < X.still(q.at) then
 				ruin[q.k].add(CF(q.p + V(0, 2 * sin(t * 0.4 + q.id), 0)) * A(0.2 * hs(q.id, 1), q.a0, 0.2 * hs(q.id, 2)), q.s)
 			else
-				burst(q.p, q.at, q.s * 0.9, q.id, t, V(0, 12, 130), if low then 12 else 26)
+				burst(q.p, X.still(q.at), q.s * 0.9, q.id, t, V(0, 12, 130), if low then 12 else 26)
 			end
 		end
 		for i, c in CHAINS do
@@ -202,19 +210,19 @@ function Void.new(X: any, o: any): any
 			if u >= 0 and (X.was or 0) < b.t and u < 0.2 then
 				if not b.o.dry then
 					dust.at = CF(b.p + V(0, 1, 0))
-					dust:burst(floor(8 + b.size * 1.5))
+					dust:burst(floor((8 + b.size * 1.5) * (b.o.dust or 1)))
 				end
 				if b.size < 12 then
 					puff.at = CF(b.p + V(0, 0.5, 0))
-					puff:burst(floor(6 + b.size))
+					puff:burst(floor((6 + b.size) * (b.o.dust or 1)))
 				end
 			end
 			if u > 0 then
 				-- the ring that runs over the floor: a low edge of air, then a second, slower one
-				if u < 1 and not b.o.quiet then
-					local R = b.size * (1 + 9 * E.out3(u / 0.9))
-					X.ring(CF(b.p + V(0, 0.6, 0)), R, 1.3 + b.size * 0.16, rgb(206, 216, 240), u, 0.55)
-					X.ring(CF(b.p + V(0, 1.2 + b.size * 0.1 * u, 0)), R * 0.62, 2 + b.size * 0.24, rgb(180, 188, 214), min(1, u * 1.25), 0.35)
+				if u < 0.7 and not b.o.quiet then
+					local R = b.size * (1 + 7 * E.out3(u / 0.9))
+					X.ring(CF(b.p + V(0, 0.6, 0)), R, 0.8 + b.size * 0.12, rgb(206, 216, 240), (u / 0.7) ^ 0.6, 0.5)
+					X.ring(CF(b.p + V(0, 1.2 + b.size * 0.1 * u, 0)), R * 0.62, 1.2 + b.size * 0.18, rgb(180, 188, 214), (u / 0.7) ^ 0.5, 0.35)
 				end
 				-- the floor splits outwards from it and stays split
 				local arms = b.o.arms or min(9, 4 + floor(b.size / 4))
@@ -265,7 +273,7 @@ function Void.new(X: any, o: any): any
 						end
 						local s = (0.5 + 1.9 * h(k, 4) ^ 2) * (0.35 + b.size * 0.06)
 						local at = b.p + V(sin(a), 0, cos(a)) * (b.size * 0.3 + vh * go) + V(0, y + s * 0.25, 0)
-						scrap(CF(at) * A(go * 9 * hs(k, 5), a, go * 8 * hs(k, 6)), s, nil, E.into(F.span(1.9, 2.6, u)))
+						scrap(CF(X.aside(at, s, 1)) * A(go * 9 * hs(k, 5), a, go * 8 * hs(k, 6)), s, nil, E.into(F.span(1.9, 2.6, u)))
 					end
 				end
 			end
