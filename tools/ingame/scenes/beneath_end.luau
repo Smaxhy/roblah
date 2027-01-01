@@ -1,6 +1,7 @@
 --[[
 	HOW IT ENDS: the last sphere, the last blow, the ending film in the live game, what it leaves, and the way out.
 		RIG_REAL=1 FPS=2 lune run tools/ingame/play beneath_end OUTDIR       CLASS, SECS, HEIR=1 (chosen: the heir's film too)
+		AFTER=1   no films: what stands there once it is won, and where
 	The films are played in rounded pieces, and only from FROM seconds before their end (their look: tools/films).
 ]]
 local process = require("@lune/process")
@@ -29,6 +30,10 @@ return {
 		end
 		C.film = function(name, o)
 			print("  film " .. tostring(name) .. " asked for")
+			if env.AFTER then
+				h.wait(0.5)
+				return true
+			end
 			local made = K.World.editable
 			K.World.editable = function()
 				error("no shapes in this run", 0)
@@ -61,6 +66,18 @@ return {
 			m.felledBy = K.me
 			m.hum.Health = 0
 			print(string.format("  %5.1f s  the last blow", t))
+		end
+		if env.AFTER and inst and inst.state == "won" and inst.exitGate and not said.after then
+			said.after = true
+			local root = K.me.Character.PrimaryPart
+			local function rel(what, p)
+				print(string.format("  %5.1f s  %s: %.0f to the right, %.0f ahead, %.0f up, %.0f studs away", t, what, p.X - root.Position.X, root.Position.Z - p.Z, p.Y - root.Position.Y, (p - root.Position).Magnitude))
+			end
+			for _, c in inst.chests or {} do
+				rel("a chest" .. (if c.big then " (the boss's)" else ""), c.model:GetPivot().Position)
+			end
+			local g = inst.exitGate
+			rel("the way out", if g:IsA("Model") then g:GetPivot().Position else g.Position)
 		end
 		local C = K.h.require(K.h.clientRoot.Cinematics)
 		local line = string.format("film %s, black %.1f, %s, way out %s", tostring((C.current() or {}).kind or C.blocking()), K.h.require(K.h.clientRoot.Beneath).dark(),
