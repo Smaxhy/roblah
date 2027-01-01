@@ -501,7 +501,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		end
 		local ceil = tonumber(view.ceiling)
 		if view.leveler then
-			ceilLabel.Text = "No level limit"
+			ceilLabel.Text = "No rank limit"
 		elseif ceil and ceil < (view.max or P.MAX_LEVEL) and lv >= ceil - 60 then -- (a level 3 Hunter has no use for "150" yet)
 			ceilLabel.Text = string.format("%s %d%s", if narrow then "Level limit" else "Full XP to level", ceil, if lv >= ceil then (if narrow then ", 1/10 XP" else ", then a tenth") else "")
 		else
@@ -1848,7 +1848,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		head("CeilingHead", "YOUR LEVEL CEILING")
 		local ceil = tonumber(view.ceiling) or P.ceilingOf(rank, view.leveler)
 		if view.leveler then
-			note("Ceiling", "You are the Leveler. You have no ceiling: every XP counts, all the way to Level " .. fmt(view.max or P.MAX_LEVEL) .. ".", C.good)
+			note("Ceiling", "You are the Leveler. Your rank sets no limit. Walls do: the Leveler page says what breaks the next one.", C.good)
 		else
 			note("Ceiling", string.format("Your rank goes up to level %d. After that you get only a tenth of the XP. By rank: E 150, D 250, C 400, B 550, A 750, S 900.", ceil), if lv >= ceil then C.accentHi else C.sub)
 		end

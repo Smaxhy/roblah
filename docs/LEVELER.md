@@ -16,25 +16,39 @@ Two ways to become the Leveler: Rank Day (about 1 life in 250, as before) and th
 | two over (or SS+) | all | two and a quarter |
 | three over (or SSS+) | all | three |
 
-On top, when a Gate is won, for what nobody else would try (shares of the Gate's own XP, times the row above):
-a hall without being hit 12% (five at most), a boss before its time 50%, alone 50%, no potion 25%, the whole Gate unhurt 100%,
-won from under 15% Health 30%. And their own tasks. Crystals, cards and the Association's board are worth a quarter.
+On top, when a Gate is won, for what nobody else would try (shares of everything that Gate paid, 150% at most):
+a hall without being hit 6% (five at most), a boss before its time 20%, alone 20%, no potion 10%, not one blow from the boss 15%,
+never hit at all 40%, won from under 15% Health 15%. And their own tasks. Crystals, cards and the Association's board are worth a
+quarter. Measured on the live server, a B-rank in a B-rank Gate: another Hunter 1, a careless Leveler 0.75, one who plays it well
+1.2; in a D-rank Gate 0.2; alone and unhurt in an A-rank one 3.4.
 
-**The level.** It has no ceiling, and it stands before a *wall*: at 50, 100, 200, 300, 450, 600 and 800 it stops until one hard
-thing is done (two to choose from). XP earned at a wall isn't lost: half of it waits behind it, up to three levels' worth. A broken
-wall gives 12 points, and the limit on one stat with it (+40 each; after the fourth there is none). It is shown as
-"LEVEL 312, 4 walls down", with a pale white line.
+**The level.** No rank limits it, and it stands before a *wall*: at 50, 100, 200, 300, 450, 600 and 800 it stops until one hard
+thing is done (two to choose from; they count from 25 levels before it). XP earned at a wall isn't lost: half of it waits behind it,
+up to three levels' worth. A broken wall gives 8 points and 40 more room for each stat; after the fourth there is no limit. It is
+shown as "LEVEL 312, 4 of 7 walls down", with a pale white line.
 
-**Stats.** One free point with *every* level, for ever (others: one in three after 100). And a line nobody else has,
-**Overcome**: what you brought down that should have stopped you. It makes every blow, and your Health, a little more; it bends, so
-it never runs away. The stats page says where each came from: born and lived, worn, your levels, the walls.
+**Stats.** One free point with *every* level, for ever (others: one in three after 100). The first 65% of the ordinary limit count in
+full, what comes after bends (`Leveler.felt`): all of it helps, none of it runs away. And a line nobody else has, **Overcome**: what
+you brought down that should have stopped you. It makes every blow, and your Health, a little more, and bends too. The stats page says
+where each came from: your life, gear, points.
 
 **Tasks.** Three a day, all three count by themselves; the one you choose pays half again as much. They are dealt by what this life
-is: a class's own, by rank, never what yesterday's were, and a Hunter who was always alone yesterday is asked to bring somebody.
-One a week, longer. Six *standing* ones with three steps each, for the whole life.
+is: one of the class's own, one hard one, one way of going about it, by rank, never what yesterday's were, and a Hunter who was always
+alone yesterday is asked to bring somebody. One a week, longer. Six *standing* ones with three steps each, for the whole life.
 
 **Lives that were Levelers before this:** no level and no point is lost. Walls below their level count as broken, and Overcome starts
 at what such a level usually has, less a third.
+
+**How strong**, against another Hunter of the same level in the same gear (mean of the six classes, `tests/leveler_path_check 7`).
+Bosses keep their own fixed strength; nothing of a Monarch was touched.
+
+| Level, rank | 8 E | 20 D | 40 C | 130 B | 230 A | 300 S | 500 SS+ | 700 SSS+ | 1000 SSS+ |
+|---|---|---|---|---|---|---|---|---|---|
+| blows | 0.98 | 0.98 | 0.98 | 1.10 | 1.17 | 1.23 | 1.31 | 1.42 | 1.60 |
+| Health | 1.00 | 0.99 | 0.99 | 1.01 | 1.04 | 1.04 | 1.02 | 1.00 | 1.02 |
+
+Where: `client/UI/LevelerPanel` (the city's Class pages, last tab; the goal strip). Knobs: `Hunter/Leveler` GAP, FEATS, WALLS, FELT,
+OVER, PAY. Checks: `tests/leveler_path_check`, `tests/leveler_ui_check`.
 
 ## B. The Authority (`Hunter/Authority`, `server/HunterLive/Authority`, kept in `profile.Data.authority`: the player's, for ever)
 
