@@ -111,6 +111,14 @@ local function later(s: number, name: string, at: any, volume: number, pitch: nu
 	task.delay(s, play, name, at, volume, pitch, who)
 end
 
+-- (the strongest of yours also get what a film would give them: client/MovieSfx)
+local function cinema(part: string, who: any)
+	local M = mod("MovieSfx")
+	if M then
+		pcall(M.mode, part, who.tier or 0, who.look and who.look.rise)
+	end
+end
+
 -- ══ the draw ══
 -- (a recording that builds up to its own last moment: entered so that this moment is the burst. One that
 -- isn't loaded yet is moved there as soon as it is)
@@ -162,6 +170,9 @@ function FormSfx.coming(_ch: Model, root: BasePart, who: any)
 	if M then
 		pcall(M.duck, 0.6, burst * 1.6)
 	end
+	if tier >= 3 then
+		rush("film.stop", root, burst, 0.8, 1, who)
+	end
 	if tier >= 3 and W and burst > 0.3 then
 		task.delay(burst - 0.11, function()
 			pcall(W.breath, 0.1)
@@ -196,6 +207,9 @@ function FormSfx.burst(_ch: Model, root: BasePart, who: any)
 		later(0.1, "holy.swell", at, 0.7, 0.92, who)
 	end
 	later(0.3, "ab.debris", at, 0.35, 1, who)
+	if who.own and tier >= 3 then
+		cinema("burst", who)
+	end
 	if who.own then
 		local M = mod("Music")
 		if M then
@@ -376,6 +390,9 @@ function FormSfx.finish(ch: Model, root: BasePart, who: any, seconds: number)
 		end
 		later(0.05, "cine.impact", at, 0.6, 0.85, who)
 		later(0.3, "ab.debris", at, 0.5, 0.9, who)
+		if who.own and (who.tier or 0) >= 3 then
+			cinema("finish", who)
+		end
 	end)
 end
 
@@ -417,6 +434,9 @@ function FormSfx.ready(root: BasePart, who: any)
 			end
 		end
 		pcall(W.preload, names)
+		if (who.tier or 0) >= 3 then
+			cinema("ready", who)
+		end
 	end
 end
 -- a step of the quest: each one a note higher

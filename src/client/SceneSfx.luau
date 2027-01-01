@@ -4,7 +4,7 @@
 
 		SceneSfx.open(plan, data)      a scene starts          SceneSfx.close(skipped)   it is over
 		SceneSfx.step(t, dt, cf, sh)   a frame of it: its second, the lens, the shot
-		SceneSfx.heard()               the scene played a sound of its own just now
+		SceneSfx.heard(name?, at?, v?) the scene played a sound of its own just now (and a film's goes under it)
 		SceneSfx.drawn(what, at, o)    an effect was drawn: it gets its sound, unless something was heard
 		                               within NEAR of it. o: { size?, delay?, element? }
 		SceneSfx.fx(what, ...)         the same, with what the drawing itself was given
@@ -21,11 +21,13 @@
 	  the lens     air, when it really flies
 	  what is seen every ring, blow, bolt and broken floor has one (DRAWN), lower the bigger the thing
 	The scene's own sounds go first: whatever a scene plays itself is never doubled.
+	  the film     client/MovieSfx: brass, weight, falling rock and voices under all of it, by the scene's
+	               mood (whose it is, what it is about); from C-rank on with brass
 ]]
 local SceneSfx = {}
 
 SceneSfx.NEAR = 0.12 -- (something heard this close to it: what is drawn has its sound)
-SceneSfx.LEAD = 1.5 -- (seconds a rise takes at most)
+SceneSfx.LEAD = 2 -- (seconds a rise takes at most)
 SceneSfx.FAST = 46 -- (studs a second from which a lens is heard)
 SceneSfx.AIR = 0.8 -- (seconds between two of those)
 SceneSfx._now = os.clock
@@ -128,9 +130,19 @@ local function clear(h: any, fade: number)
 	end)
 end
 
-function SceneSfx.heard()
-	if live then
-		live.last = SceneSfx._now()
+local function alive(me: any): () -> boolean
+	return function()
+		return live == me
+	end
+end
+function SceneSfx.heard(name: string?, at: any?, volume: number?)
+	local me = live
+	if me then
+		me.last = SceneSfx._now()
+		local F = name and mod("MovieSfx")
+		if F then
+			pcall(F.with, name, at, (volume or 1) * me.film, alive(me))
+		end
 	end
 end
 function SceneSfx.play(name: string, at: any, volume: number?, pitch: number?, delay: number?)
@@ -251,7 +263,24 @@ function SceneSfx.open(plan: any, d: any)
 	local kind = plan.kind
 	local me = { plan = plan, data = d, kind = kind, beds = {}, held = {}, last = -9, from = SceneSfx._now(), aired = -9, level = 0.7, element = d.element } :: any
 	live = me
-	SceneSfx.floor(d.floor or SceneSfx.floorOf(kind, d), 0.35)
+	-- (what kind of film it is, and how big)
+	local F = mod("MovieSfx")
+	local rank = tonumber(d.rank) or 1
+	me.rank, me.film, me.drum = rank, if rank <= 2 then 0.8 else 1, -9
+	local list = d.floor or SceneSfx.floorOf(kind, d)
+	if F then
+		me.mood = F.moodOf(familyOf(d), kind, d)
+		pcall(F.ready, { me.mood })
+		local bed = (F.MOOD[me.mood] or {}).bed
+		if bed and rank >= 3 then
+			list = table.clone(list)
+			table.insert(list, { bed, 0.9, 1 })
+		end
+		if rank >= 3 and me.mood ~= "calm" then
+			F.play("film.boom.far", { volume = 0.6, pitch = 0.95, delay = 0.02, alive = alive(me) })
+		end
+	end
+	SceneSfx.floor(list, 0.35)
 	-- (the place's own sounds step back for it)
 	local A = mod("AmbientSfx")
 	if A then
@@ -282,9 +311,13 @@ function SceneSfx.step(t: number, dt: number, cf: any, sh: any?)
 			me.rose = true
 			if left > 0.3 then
 				local r = plan.rise or {}
-				SceneSfx.rise(left, r)
+				local F, rank = mod("MovieSfx"), me.rank
+				local up = F and me.mood and F.MOOD[me.mood].rise
+				SceneSfx.rise(left, if up and not r.sound then { at = r.at, volume = 0.42, pitch = r.pitch } else r)
+				if up then
+					SceneSfx.rise(left, { sound = up, volume = if rank <= 2 then 0.6 else 0.9 })
+				end
 				lay(me, 1.15, left)
-				local rank = tonumber(me.data.rank) or 1
 				local W = mod("WorldSfx")
 				-- (the music lets go a moment before it, and is back on it)
 				task.delay(math.max(0, left - 0.3), function()
@@ -293,10 +326,11 @@ function SceneSfx.step(t: number, dt: number, cf: any, sh: any?)
 						pcall(M.duck, if rank >= 5 then 0.65 else 0.45, 0.8)
 					end
 				end)
-				if rank >= 5 and W then
-					task.delay(left - 0.09, function()
+				local hush = if rank >= 5 then 0.16 elseif rank >= 3 then 0.1 else 0
+				if hush > 0 and W then
+					task.delay(left - hush, function()
 						if live == me then
-							pcall(W.breath, 0.09)
+							pcall(W.breath, hush)
 						end
 					end)
 				end
@@ -305,6 +339,12 @@ function SceneSfx.step(t: number, dt: number, cf: any, sh: any?)
 	elseif hit and not me.after and t > hit + 0.05 then
 		me.after = true
 		lay(me, 0.6, 0.5)
+		-- (a scene without a name over it has its blow all the same)
+		local F = mod("MovieSfx")
+		if F and me.mood and not me.blown then
+			me.blown = true
+			pcall(F.blow, me.mood, me.rank, { volume = 0.8, alive = alive(me), kind = me.kind })
+		end
 	end
 	-- the lens
 	local was = me.lens
@@ -322,6 +362,14 @@ function SceneSfx.step(t: number, dt: number, cf: any, sh: any?)
 		elseif sh and sh.blur and me.shot ~= sh then
 			me.aired = SceneSfx._now()
 			SceneSfx.play("ab.whoosh.big", nil, 0.45, 0.9)
+		end
+	end
+	-- (a cut: a drum far down, as trailers have it; not in a scene that sings)
+	if sh and me.shot and me.shot ~= sh and me.rank >= 4 and me.mood ~= "holy" and me.mood ~= "calm" and not me.after and SceneSfx._now() - me.drum > 0.9 then
+		local F = mod("MovieSfx")
+		if F then
+			me.drum = SceneSfx._now()
+			F.play("film.drum", { volume = 0.6, pitch = 0.95, alive = alive(me) })
 		end
 	end
 	me.shot = sh
@@ -370,6 +418,10 @@ function SceneSfx.drawn(what: string, at: any, o: any?)
 	task.delay(wait + 0.03, function()
 		if live ~= me then
 			return
+		end
+		local F = mod("MovieSfx")
+		if F then
+			pcall(F.seen, what, tonumber((o :: any).size) or 8, at, alive(me))
 		end
 		local quiet = SceneSfx._now() - me.last
 		if quiet < (if row.small then SceneSfx.SMALL else SceneSfx.NEAR) then
@@ -423,6 +475,11 @@ function SceneSfx.named(spec: any)
 	end
 	local rank = math.clamp(math.floor(tonumber(spec.rank) or tonumber(me.data.rank) or 1), 1, 7)
 	SceneSfx.play("cine.boom", nil, 0.5 + rank * 0.04, 1.12 - rank * 0.05)
+	local F = mod("MovieSfx")
+	if F and me.mood and not me.blown then
+		me.blown = true
+		pcall(F.blow, me.mood, rank, { alive = alive(me), kind = me.kind })
+	end
 	if spec.style == "badge" then
 		SceneSfx.play("ab.whoosh", nil, 0.5, 0.85, 0.16) -- (it comes in from far too big; the stamp is its own)
 	end

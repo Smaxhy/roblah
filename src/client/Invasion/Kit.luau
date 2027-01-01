@@ -414,6 +414,11 @@ function Kit.new(env: any): any
 			env.sound(mine, at or kit.eye(), vol or 0.8, 1)
 		elseif cue then
 			env.sound(cue, at, vol or 1, pitch or 1)
+			-- (what a film would lay under it: everywhere if it is, else where it happens)
+			local M = sibling("MovieSfx")
+			if M then
+				pcall(M.with, cue, at, vol, nil, at ~= nil)
+			end
 		end
 	end
 	function kit.hum(key: string?, cue: string?, at: Vector3?, vol: number?, pitch: number?): (number?) -> ()

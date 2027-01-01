@@ -35,6 +35,7 @@ local StageFx = require(script.Parent:WaitForChild("StageFx")) :: any
 local Set = require(script.Parent:WaitForChild("OpeningSet")) :: any
 local Fight = require(script.Parent:WaitForChild("OpeningFight")) :: any
 local Morning = require(script.Parent:WaitForChild("OpeningMorning")) :: any
+local OpeningScore = require(script.Parent:WaitForChild("OpeningScore")) :: any
 
 local V, F, A = Vector3.new, CFrame.new, CFrame.Angles
 local rgb = Color3.fromRGB
@@ -758,6 +759,7 @@ do
 	local kit = { rail = rail, on = on, bar = bar, handAt = handAt, HELD = HELD, holdRoad = holdRoad, SIDE = SIDE }
 	Fight.add(OpeningFilm, kit)
 	Morning.add(OpeningFilm, kit)
+	OpeningScore.join(SHOTS)
 end
 
 -- (a second number: that shot is entered so many seconds late)
@@ -780,7 +782,7 @@ local function quiet() end
 function OpeningFilm.new(o: any): any
 	local self: any = setmetatable({
 		set = o.set, cast = o.cast, folder = o.folder, lite = o.lite == true, calm = o.calm == true,
-		snd = o.snd or quiet, ui = o.ui or quiet, level = o.level or quiet, leap = o.leap or quiet, say = o.say or quiet, wash = o.wash or quiet,
+		snd = o.snd or quiet, film = o.film or quiet, ui = o.ui or quiet, level = o.level or quiet, leap = o.leap or quiet, say = o.say or quiet, wash = o.wash or quiet,
 		night = o.pref == "full",
 		plan = OpeningFilm.plan(o.pref), p = {}, t = 0, now = 0, s = 0, cueAt = 1, shake = 0, die = 5, gust = V(0, 0, 0),
 		rng = Random.new(41), air = {}, airAt = 0, time = 0, slow = 1,

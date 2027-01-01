@@ -1029,6 +1029,10 @@ function Fx.on(d: any)
 	if f then
 		Fx.awake()
 		f(d)
+		local M = client("MovieSfx")
+		if M then
+			pcall(M.moment, d.cue, d.at, d.secs or d.time)
+		end
 	end
 end
 function Fx.start(cfg: any)
