@@ -4949,7 +4949,7 @@ function Dungeon.install(L: any)
 				end
 			end
 		end
-		inst.closeAt = os.clock() + (if outcome == "won" then EXIT_AFTER else 6)
+		inst.closeAt = os.clock() + (if outcome == "won" then EXIT_AFTER + (inst.openFor or 0) else 6) -- (openFor: Beneath/Prize, a film still to come)
 		if outcome == "won" and not (D.beneath and D.beneath.way.found(inst)) then
 			pcall(exitGate, inst)
 		end

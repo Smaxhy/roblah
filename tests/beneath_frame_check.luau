@@ -256,7 +256,7 @@ Rig.run("beneath_frame_check", { maxSeconds = 60000, hunters = { { "Kai", 941, 6
 			return false
 		end
 		check(heirs(mira) and not heirs(kai), "whoever inherits sees it, and nobody else does")
-		check((two.closeAt or 0) - t.h.now() > 50, "and the place stays open for that long", two.closeAt)
+		check((two.closeAt or 0) - t.h.now() > 60, "and the place stays open for that long", (two.closeAt or 0) - t.h.now())
 		D.leave(mira.p)
 		D.leave(kai.p)
 		t.wait(3)
