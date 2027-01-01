@@ -16,7 +16,7 @@ stud at the kind's size 1, joints' from the ground's middle, all else in the sam
     u8 colours: u8 slot, u8 x 3
     u8 meshes:  u16 mesh * 2 + mirrored, u8 joint, u8 what (0 painted, 1 glowing, 2 clear, 3 metal),
                 u8 slot, u8 rank * 16 + phase, i16 x 3 middle, u16 x 3 size
-                (phase 2: only from phase 2; 10: only until then)
+                (phase 2: only from phase 2; 10: only until then. 11 and 4: a body of three looks, mk_system.py)
     u8 blocks:  u8 joint, u8 slot, u8 tone * 126, u8 shape + what * 4 + the joint's own * 16,
                 u8 rank * 16 + phase, i16 x 3 middle, u16 x 3 size, i16 x 3 turn (radians * 10000)
                 (what the server builds and a blow finds; what is seen where no mesh may be built is
@@ -247,7 +247,7 @@ def squeeze(raw):
 
 def bare(m, rows, rest, want=0.74, more=14):
     """what sprawls gets a few more plain blocks, those that cover the most of what still shows bare"""
-    P = np.concatenate([np.array([np.mean([g.v[i] for i in f], 0) for f in g.f]) for _, g, _, p, _ in m.pieces if p in (0, 10) and g.f])
+    P = np.concatenate([np.array([np.mean([g.v[i] for i in f], 0) for f in g.f]) for _, g, _, p, _ in m.pieces if p in (0, 10, 11) and g.f])
     P = P[:: max(1, len(P) // 700)]
     pad = 0.2 * max(1, (P[:, 1].max() - P[:, 1].min()) / 5)
 
@@ -256,9 +256,9 @@ def bare(m, rows, rest, want=0.74, more=14):
 
     over = np.zeros(len(P), bool)
     for _, q, _ in rows:
-        if q[7] in (0, 10) and q[4] is not None:
+        if q[7] in (0, 10, 11) and q[4] is not None:
             over |= inside(q)
-    left = [(ji, q, inside(q)) for _, ji, q in rest if q[7] in (0, 10)]
+    left = [(ji, q, inside(q)) for _, ji, q in rest if q[7] in (0, 10, 11)]
     out = []
     while left and over.mean() < want and len(out) < more:
         k = max(range(len(left)), key=lambda i: (left[i][2] & ~over).sum())
@@ -280,9 +280,9 @@ def holding(m):
         if not J.startswith(("Arm", "Fore", "Hand")) or any(m.joints[c]["parent"] == J and c.startswith(("Fore", "Hand")) for c in m.order):
             continue
         at = np.asarray(m.joints[J]["at"], float)
-        flesh = [np.asarray(g.v, float) - at for j, g, r, p, e in m.pieces if j == J and not e and not r and p in (0, 10) and g.v]
+        flesh = [np.asarray(g.v, float) - at for j, g, r, p, e in m.pieces if j == J and not e and not r and p in (0, 10, 11) and g.v]
         if J.startswith("Hand") and not flesh:
-            out += [i for i, (j, g, r, p, e) in enumerate(m.pieces) if j == J and not r and p in (0, 10) and g.v]
+            out += [i for i, (j, g, r, p, e) in enumerate(m.pieces) if j == J and not r and p in (0, 10, 11) and g.v]
             continue
         if not flesh:
             continue
@@ -292,7 +292,7 @@ def holding(m):
         way = way / np.linalg.norm(way)
         out_ = lambda V: float(np.linalg.norm(V - np.outer(V @ way, way), axis=1).max())  # noqa: E731,B023
         for i, (j, g, r, p, e) in enumerate(m.pieces):
-            if j == J and e and not r and p in (0, 10) and g.v:
+            if j == J and e and not r and p in (0, 10, 11) and g.v:
                 V = np.asarray(g.v, float) - at
                 past = float((V @ way).max() - (flesh @ way).max()) > max(0.4, 0.2 * long)
                 if past or float(np.linalg.norm(np.ptp(V, 0))) > (0.8 if sling and J.endswith("R") else 1.6) * long or out_(V) > max(0.7, 1.6 * out_(flesh)):
@@ -386,16 +386,16 @@ def joined(m, rows, rest, near=0.4):
             if side is None:
                 continue
             ji = m.order.index(side)
-            have = min([offbox(q, j["at"]) for i, q, _ in rows if i == ji and q[7] in (0, 10)] + [offbox(q, j["at"]) for i, q in out if i == ji])
-            L = [(offbox(q, j["at"]), k) for k, (_, i, q) in enumerate(rest) if i == ji and not q[6] and q[7] in (0, 10) and not any(q is x for _, x in out)]
+            have = min([offbox(q, j["at"]) for i, q, _ in rows if i == ji and q[7] in (0, 10, 11)] + [offbox(q, j["at"]) for i, q in out if i == ji])
+            L = [(offbox(q, j["at"]), k) for k, (_, i, q) in enumerate(rest) if i == ji and not q[6] and q[7] in (0, 10, 11) and not any(q is x for _, x in out)]
             if have > near and L and min(L)[0] < have - 0.15:
                 out.append((ji, rest[min(L)[1]][2]))
             # none has one there, but the model does reach it: a strut from the nearest block
-            have = min([offbox(q, j["at"]) for i, q, _ in rows if i == ji and q[7] in (0, 10)] + [offbox(q, j["at"]) for i, q in out if i == ji])
+            have = min([offbox(q, j["at"]) for i, q, _ in rows if i == ji and q[7] in (0, 10, 11)] + [offbox(q, j["at"]) for i, q in out if i == ji])
             if have > 0.7:
-                V = [np.asarray(g.v, float) for J, g, r, p, _ in m.pieces if J == side and p in (0, 10) and r == 0 and g.v]
+                V = [np.asarray(g.v, float) for J, g, r, p, _ in m.pieces if J == side and p in (0, 10, 11) and r == 0 and g.v]
                 if V and float(np.linalg.norm(np.concatenate(V) - np.asarray(j["at"], float), axis=1).min()) < 0.75:
-                    q = min([q for i, q, _ in rows if i == ji and q[7] in (0, 10) and q[4]] + [q for i, q in out if i == ji], key=lambda q: offbox(q, j["at"]), default=None)
+                    q = min([q for i, q, _ in rows if i == ji and q[7] in (0, 10, 11) and q[4]] + [q for i, q in out if i == ji], key=lambda q: offbox(q, j["at"]), default=None)
                     if q is not None:
                         T, at = np.asarray(q[2], float), np.asarray(j["at"], float)
                         near_ = np.asarray(q[1], float) + T @ np.clip((at - np.asarray(q[1], float)) @ T, -np.asarray(q[3], float) / 2, np.asarray(q[3], float) / 2)
@@ -419,7 +419,7 @@ def blocks(m, hands=True):
     rows, extra = [], []
     for ji in range(len(m.order)):
         L = sorted(bx.get(ji, []), key=lambda q: -q[0])
-        own = next((q for q in L if not q[6] and q[7] in (0, 10)), None)
+        own = next((q for q in L if not q[6] and q[7] in (0, 10, 11)), None)
         if own is None:
             own = (0, m.joints[m.order[ji]]["at"], np.eye(3), np.full(3, 0.1), None, "Block", 0, 0)
         rows.append((ji, own, 1))
@@ -481,7 +481,7 @@ def cells(rows, root=(0, 0, 0)):
     """a shape as tools/vfx/family_shape reads it"""
     out = {}
     for ji, q, own in rows:
-        if q[4] is None or q[7] not in (0, 10):
+        if q[4] is None or q[7] not in (0, 10, 11):
             continue
         k = (ji if own else -1, q[5], *np.floor(np.asarray(q[3]) / 0.25 + 0.5).astype(int), *np.floor((np.asarray(q[1], float) - np.asarray(root, float)) / 0.5 + 0.5).astype(int))
         out[k] = out.get(k, 0) + 1
@@ -513,7 +513,7 @@ def apart(ms, fam, most=0.70, more=9):
             for i in near:
                 if i not in lumps:
                     m = ms[i]
-                    lumps[i] = [(m.order.index(j), c, z, s, sig(c, z)) for j, g, r, p, _ in m.pieces if r == 0 and p in (0, 10) for c, z, s in bits(g) if max(z) > 0.3]
+                    lumps[i] = [(m.order.index(j), c, z, s, sig(c, z)) for j, g, r, p, _ in m.pieces if r == 0 and p in (0, 10, 11) for c, z, s in bits(g) if max(z) > 0.3]
                     lumps[i] = sorted(lumps[i], key=lambda x: -float(np.prod(np.maximum(x[2], 0.12))))[:60]
             for i in sorted(near):
                 theirs = {x[4] for o in near if o != i for x in lumps[o]}

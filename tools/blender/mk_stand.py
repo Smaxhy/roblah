@@ -25,14 +25,14 @@ def low(g):
 
 def feet(m):
     """the lowest of its feet; None if it has none"""
-    L = [low(g) for j, g, r, p, e in m.pieces if j.startswith(LEG) and p in (0, 10) and r == 0 and g.v]
+    L = [low(g) for j, g, r, p, e in m.pieces if j.startswith(LEG) and p in (0, 10, 11) and r == 0 and g.v]
     return min(L) if L else None
 
 
 def fist(m, J):
     """the middle of the hand on an arm's last joint, and the joint itself"""
     at = np.asarray(m.joints[J]["at"], float)
-    V = [np.asarray(g.v, float) for j, g, r, p, e in m.pieces if j == J and not e and p in (0, 10) and g.v]
+    V = [np.asarray(g.v, float) for j, g, r, p, e in m.pieces if j == J and not e and p in (0, 10, 11) and g.v]
     if not V:
         return at, at
     V = np.concatenate(V)
@@ -47,13 +47,13 @@ def fists_up(m):
         for j in m.order:
             if m.joints[j]["parent"] in kids and j not in kids:
                 kids.append(j)
-        flesh = lambda: [low(g) for j, g, r, p, e in m.pieces if j in kids and not e and p in (0, 10) and g.v]  # noqa: E731,B023
+        flesh = lambda: [low(g) for j, g, r, p, e in m.pieces if j in kids and not e and p in (0, 10, 11) and g.v]  # noqa: E731,B023
         if not flesh() or min(flesh()) > -0.03:
             continue
         for turnat in [j for j in kids if j.startswith("Fore")][:1] + [J]:
             part = [turnat] + [j for j in kids[kids.index(turnat) + 1:]] if turnat in kids else kids
             at = np.asarray(m.joints[turnat]["at"], float)
-            V = np.concatenate([np.asarray(g.v, float) for j, g, r, p, e in m.pieces if j in part and not e and p in (0, 10) and g.v]) - at
+            V = np.concatenate([np.asarray(g.v, float) for j, g, r, p, e in m.pieces if j in part and not e and p in (0, 10, 11) and g.v]) - at
             a = next((a for a in np.radians(np.arange(2, 74, 2)) if (V @ rx(a).T)[:, 1].min() + at[1] > 0.02), None)
             if a is None:
                 continue
@@ -125,7 +125,7 @@ def skin(m, want, even=False):
     each face to its corners, as tests/boss_stand strews them)"""
     P, A_ = [], []
     for j, g, r, p, e in m.pieces:
-        if p not in (0, 10) or r > 3 or not g.f or not want(j, e):
+        if p not in (0, 10, 11) or r > 3 or not g.f or not want(j, e):
             continue
         for Q in corners(g):
             n = Q.shape[1]
@@ -164,7 +164,7 @@ def rods(m, far=0.7):
         at = np.asarray(j["at"], float)
         V, S = [], {}
         for J, g, r, p, e in m.pieces:
-            if J == pa and r == 0 and p in (0, 10) and g.f:
+            if J == pa and r == 0 and p in (0, 10, 11) and g.f:
                 V.append(np.asarray(g.v, float))
                 for q in corners(g):
                     V += [q.mean(1), ((q + np.roll(q, 1, 1)) / 2).reshape(-1, 3)]
@@ -200,7 +200,7 @@ def soles(m):
             if more:
                 line.append(nxt)
         J = line[-1]
-        V = [np.asarray(g.v, float) for j, g, r, p, e in m.pieces if j == J and p in (0, 10) and r <= 3 and g.v]
+        V = [np.asarray(g.v, float) for j, g, r, p, e in m.pieces if j == J and p in (0, 10, 11) and r <= 3 and g.v]
         if not V:
             continue
         V = np.concatenate(V)
