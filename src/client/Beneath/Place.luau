@@ -399,12 +399,32 @@ local function seen(at: Vector3, eye: Vector3, look: Vector3?): boolean
 	local to = at - eye
 	return to.Magnitude < 90 and (look == nil or to.Magnitude < 1 or to.Unit:Dot(look) > 0.25)
 end
+-- how far beside it the living one stands (nil: that one isn't here yet)
+function Place.twin(at: Vector3): number?
+	local world = Workspace:FindFirstChild("BitLevelingLive")
+	local folder = world and world:FindFirstChild("LiveNPCs")
+	local best: number? = nil
+	for _, m in if folder then folder:GetChildren() else {} do
+		if m:GetAttribute("Kind") == WHO then
+			local p = (m :: any):GetPivot().Position
+			local d = V(p.X - at.X, 0, p.Z - at.Z).Magnitude
+			if d < 8 and abs(p.Y - at.Y) < 12 and (best == nil or d < best) then
+				best = d
+			end
+		end
+	end
+	return best
+end
 local function statuesStep(G: any, eye: Vector3, look: Vector3?)
 	for _, s in G.statues do
 		local n = tonumber(G.model:GetAttribute("Stand" .. s.zone))
-		if s.thing and n and s.wakes and s.wakes <= n and not seen(s.at, eye, look) then
-			s.thing:Destroy()
-			s.thing = nil
+		if s.thing and n and s.wakes and s.wakes <= n then
+			local off = Place.twin(s.at)
+			-- (one a step beside the other is worse than a change somebody may see)
+			if off and off > 0.3 or not seen(s.at, eye, look) then
+				s.thing:Destroy()
+				s.thing = nil
+			end
 		end
 	end
 end

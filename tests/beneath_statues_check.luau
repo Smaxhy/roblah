@@ -91,10 +91,13 @@ for _, p in parts(stone) do
 	held = held and p.Anchored and not p.CanCollide and not p.CanQuery and not p.CanTouch
 end
 check("a stone one never moves, and nothing runs into it or hits it", held)
--- what the server calls it (server/HunterLive/Beneath): the same act
-for name, act in { stand = "statue", step_down = "wake" } do
-	check("the server's \"" .. name .. "\" is the body's \"" .. act .. "\"", Anim.act("sys_vigil", name) == Anim.act("sys_vigil", act))
+-- what the server asks of it (server/HunterLive/Beneath): acts this body has. One it doesn't know would be its plain blow
+local n = 0
+for name in string.gmatch(require("@lune/fs").readFile("src/server/HunterLive/Beneath/init.luau"), 'SetAttribute%("SysAct", "([%w_]+)"%)') do
+	n += 1
+	check("the server's \"" .. name .. "\" is an act of this body", Anim.ACTS.sys_vigil[name] ~= nil)
 end
+check("  (and the server does say so)", n >= 2, n)
 print(string.format("beneath_statues_check: %d ok, %d failed", good, bad))
 if bad > 0 then
 	process.exit(1)

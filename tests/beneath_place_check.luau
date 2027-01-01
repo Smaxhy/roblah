@@ -812,6 +812,15 @@ if not only or only == "look" then
 			local near = mine.at + V3.new(0, 2, 24)
 			View.step(0.3, clock, near, near, V3.new(0, 0, -1))
 			check("  four of them are foes: one you look at from near doesn't change", mine.thing ~= nil, standing())
+			do
+				local real = View.twin
+				View.twin = function(p: any)
+					return if (p - mine.at).Magnitude < 1 then 0.05 else nil
+				end
+				View.step(0.3, clock, near, near, V3.new(0, 0, -1))
+				check("  nor while the living one stands in the very same place", mine.thing ~= nil)
+				View.twin = real
+			end
 			View.step(0.3, clock, near, near, V3.new(0, 0, 1))
 			check("  and behind your back it does, just those four", mine.thing == nil and standing() == 8, standing())
 			L.model:SetAttribute("Stand1", 6)
@@ -821,6 +830,18 @@ if not only or only == "look" then
 			near = mine.at + V3.new(0, 2, 24)
 			View.step(0.3, clock, near, near, V3.new(0, 0, -1))
 			local held = mine.thing ~= nil
+			for _, q in G.statues do
+				if q.wakes == 5 and q.zone == 1 then
+					local real = View.twin
+					View.twin = function(p: any)
+						return if (p - q.at).Magnitude < 1 then 2.4 else nil
+					end
+					local by = q.at + V3.new(0, 2, 24)
+					View.step(0.3, clock, by, by, V3.new(0, 0, -1))
+					View.twin = real
+					check("  but never two side by side on one plinth", q.thing == nil)
+				end
+			end
 			View.on({ cue = "wake", body = { GetPivot = function()
 				return CF.new(mine.at + V3.new(1, 4, 0))
 			end } })
@@ -1020,7 +1041,7 @@ if not only or only == "sky" then
 	Mood.force = function(m: any)
 		forced = m
 		if m then
-			WL.enter("beneath", nil, nil, 6)
+			WL.enter(m:GetAttribute("Theme"), m:GetAttribute("RoomTint"), nil, tonumber(m:GetAttribute("Rank"))) -- (as DungeonMood's enter does)
 		else
 			WL.leave()
 		end
