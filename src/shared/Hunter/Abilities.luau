@@ -1345,8 +1345,9 @@ function Abilities.problems(): { string }
 		if ab.slot == "G" and ab.cd < 30 then
 			table.insert(out, where .. ": an ultimate needs a long cooldown")
 		end
-		if ab.power and (ab.power < 0.3 or ab.power > 2.2) then
-			table.insert(out, where .. ": power is a small factor (0.3..2.2)")
+		-- (as little as a fifth: a land that strikes a dozen times is worth what one great blow is)
+		if ab.power and (ab.power < 0.2 or ab.power > 2.2) then
+			table.insert(out, where .. ": power is a small factor (0.2..2.2)")
 		end
 	end
 	return out
