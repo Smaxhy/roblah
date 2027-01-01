@@ -205,7 +205,7 @@ function Beast.new(kit: any, X: any): any
 	local cold, fill = kit:light(), kit:light()
 	local plate = pile({ mesh = "bhPlate", n = if low then 14 else 44, mat = "Slate", color = HIDE, fixed = true })
 
-	local furrow = pile({ mesh = "bhFurrow", n = 4, mat = "Slate", color = F.times(C.road, 1.25), fixed = true, cast = false })
+	local furrow = pile({ mesh = "bhFurrow", n = 4, mat = "Slate", color = F.times(C.road, 1.9), fixed = true, cast = false })
 	local eye = pile({ mesh = "bhEye", n = 7, mat = "Neon", color = C.eye, fixed = true, cast = false })
 	local pupil = pile({ mesh = "bhPupil", n = 7, mat = "SmoothPlastic", color = rgb(4, 3, 8), fixed = true, cast = false })
 	local lid = pile({ mesh = "bhLid", n = 7, mat = "Neon", color = F.times(C.deep, 0.42), fixed = true, cast = false })
@@ -317,7 +317,7 @@ function Beast.new(kit: any, X: any): any
 			local look = E.out3((t - a - 0.13) / 0.05)
 			local dx, dy = -0.1 + 0.07 * hs(i, 3) + (0.13 - 0.07 * hs(i, 3)) * look, 0.02 - 0.05 * look
 			lid.add(cf * CF(0, 0, -0.02), V(size, size * (0.5 + 0.5 * wide), size))
-			eye.add(cf * CF(0, 0, 0.1 * k), V(size, size * wide, size), F.times(C.eye, 0.62 + 0.38 * wide))
+			eye.add(cf * CF(0, 0, 0.1 * k), V(size, size * wide, size), F.times(C.eye, 0.5 + 0.3 * wide))
 			pupil.add(cf * CF(dx * size, dy * size * wide, 0.14 * size), V(size * (0.62 - 0.26 * look), size * 0.4 * min(1, wide * 1.1), 1))
 		end
 	end
@@ -358,7 +358,7 @@ function Beast.new(kit: any, X: any): any
 				wristCut.add(P.joint, 1)
 				local wide = V(1, 0.06 + 0.94 * E.out((t - T.hit) / 0.055), 1)
 				local k = 1 - 0.4 * F.io(T.blast, T.gone, t)
-				cut.add(P.joint, wide, F.mix(C.ember, C.pale, 0.75 * F.hit(t - T.hit, 0.25) + 0.15 * sin(t * 31) * k), 0)
+				cut.add(P.joint, wide, F.mix(C.ember, C.pale, (0.5 * F.hit(t - T.hit, 0.2) + 0.12 + 0.08 * sin(t * 31)) * k), 0)
 				lips.add(P.joint, V(1, wide.Y, 1))
 			else
 				wrist.add(P.joint, 1)

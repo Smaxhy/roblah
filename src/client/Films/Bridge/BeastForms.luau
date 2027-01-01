@@ -63,7 +63,7 @@ function Forms.shapes(Shapes: any, coarse: boolean?)
 		return
 	end
 	done[Shapes] = coarse == true
-	local LARGE = if coarse then 1.75 else 1
+	local LARGE = if coarse then 2.3 else 1
 	local T = Shapes.tools
 	local new, vert, tri, quad, flat = T.new, T.vert, T.tri, T.quad, T.flat
 	local add = Shapes.add
@@ -280,7 +280,7 @@ function Forms.shapes(Shapes: any, coarse: boolean?)
 		local function build()
 			body, light = new(), new()
 			local cracks = if o.line then { o.line } else burst(o, o.seed)
-			skin(body, S, o.rows, if coarse then max(8, floor((o.na or 14) * 0.6)) else o.na or 14, function(v, a)
+			skin(body, S, o.rows, if coarse then max(7, floor((o.na or 14) * 0.5)) else o.na or 14, function(v, a)
 				local d = toCrack(o, cracks, v, a)
 				local s = (if o.shade then o.shade(v, a) else 0.34) * (if d < 0.8 then 0.22 else 1)
 				return C3(s, s * 0.97, s * 1.04)
@@ -537,7 +537,7 @@ function Forms.shapes(Shapes: any, coarse: boolean?)
 			end
 			if last then
 				for k = 1, 4 do
-					quad(m, last[k], last[k + 1], ring[k + 1], ring[k])
+					quad(m, last[k], ring[k], ring[k + 1], last[k + 1])
 				end
 			end
 			last = ring
