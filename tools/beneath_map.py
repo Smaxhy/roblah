@@ -85,6 +85,11 @@ HOW TO START IT
         Go down          straight to the first stretch of the dungeon below.
         The doors        in front of the great doors: the whole opening film, then the fight.
         The fight        the fight at once, without the film.
+        Its powers       the second part: THE SYSTEM itself fights.
+        It breaks        the third part, from 20% Health.
+        The last sphere  nearly beaten: break the core, win, and see how it ends.
+        Watch the ending only the ending film.
+     The row below it, "THE SYSTEM's heir", has "Watch the film": what only 1 in 10,000 winners see.
      Nobody else in the game can press these, only whoever is in the admin list.
 
 HOW PLAYERS FIND IT

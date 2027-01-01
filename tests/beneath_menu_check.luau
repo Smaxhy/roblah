@@ -57,4 +57,39 @@ Rig.run("beneath_menu_check", { maxSeconds = 60000, hunters = { { "Kai", 961, 1,
 	check(err == nil and inst ~= nil and inst.beneath ~= nil and not inst.portal and not B.way.force, "FIND IT: a Gate that is won, and no way out of it", err or (inst and tostring(inst.beneath) .. ", " .. tostring(inst.portal)))
 	t.wait(14)
 	check(inst and inst.beneath and inst.beneath.at == "stands" and inst.beneath.part ~= nil, "  and then the gate stands there", inst and inst.beneath and inst.beneath.at)
+	D.leave(kai.p)
+	t.wait(3)
+	-- the later parts, and the films
+	for _, x in { { "powers", 2 }, { "breaks", 3 }, { "last", 3 } } do
+		err = op(x[1])
+		inst = D.of(kai.p)
+		local g = nil
+		for _ = 1, 240 do
+			t.wait(0.5)
+			g = inst and inst.boss and inst.boss.system
+			if g and g.part == x[2] and not inst.systemSkip and (x[1] ~= "last" or g.S and g.S.sphere) then
+				break
+			end
+		end
+		check(err == nil and g ~= nil and g.part == x[2] and not inst.systemSkip, string.upper(x[1]) .. ": straight to part " .. x[2], err, g and g.part, inst and inst.systemSkip)
+		if x[1] == "last" then
+			check(g and g.S and g.S.sphere ~= nil, "  and its last sphere is there", g and g.S and g.S.spheres)
+		end
+		D.leave(kai.p)
+		t.wait(3)
+	end
+	local tell, shown = B.tell, {}
+	B.tell = function(p: any, cue: string, d: any)
+		if cue == "film" then
+			shown[d.name] = d
+		end
+		return tell(p, cue, d)
+	end
+	err = op("ending")
+	check(err == nil and shown.systemend ~= nil and D.of(kai.p) == nil, "WATCH THE ENDING: the film alone, no Gate", err)
+	t.wait(1.5)
+	local r = kai.call("admin", { op = "heir", to = "film" })
+	check(r and r.ok and shown.inherit ~= nil and shown.inherit.stats ~= nil, "WATCH THE FILM: the heir's, with their own numbers", r and r.error)
+	check(not HL.authority.Authority.has(S.sessions[kai.p]), "  and nobody is an heir by watching it")
+	B.tell = tell
 end)
