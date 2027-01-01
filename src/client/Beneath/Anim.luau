@@ -473,11 +473,11 @@ local hol = function(id, o)
 end
 hol("sink", { stay = true, hit = 0.5, sinks = true, keys = {
 	{ 0.16, { Body = { -24, 0, 0, 0, -5.0, 0 }, Torso = { -20, 0, 0 }, Head = { 10, 0, 0 }, B = { 0.4, -0.7, 0.5 }, hang = 0.4, look = 0 } },
-	{ 0.50, { Body = { -8, 0, 0, 0, -36, 0 }, Torso = { -10, 0, 0 }, Head = { 20, 0, 0 }, B = { 0.3, 0.86, 0.1 }, hang = 1 } },
+	{ 0.50, { Body = { -8, 0, 0, 0, -50, 0 }, Torso = { -10, 0, 0 }, Head = { 20, 0, 0 }, B = { 0.3, 0.86, 0.1 }, hang = 1 } },
 } })
-hol("under", { stay = true, loop = true, sinks = true, hit = 0.1, total = 1, keys = { { 0, { Body = { -8, 0, 0, 0, -36, 0 }, Torso = { -10, 0, 0 }, B = { 0.3, 0.86, 0.1 }, hang = 1, look = 0 } }, { 1, { Body = { -8, 0, 0, 0, -36, 0 }, Torso = { -10, 0, 0 }, B = { 0.3, 0.86, 0.1 }, hang = 1, look = 0 } } } })
+hol("under", { stay = true, loop = true, sinks = true, hit = 0.1, total = 1, keys = { { 0, { Body = { -8, 0, 0, 0, -50, 0 }, Torso = { -10, 0, 0 }, B = { 0.3, 0.86, 0.1 }, hang = 1, look = 0 } }, { 1, { Body = { -8, 0, 0, 0, -50, 0 }, Torso = { -10, 0, 0 }, B = { 0.3, 0.86, 0.1 }, hang = 1, look = 0 } } } })
 hol("emerge", { top = 0.74, hit = 0.88, total = 2.0, sinks = true, keys = {
-	{ 0, { Body = { -40, 0, 0, 0, -34, 0 }, Torso = { -30, 0, 0 }, R = { 0.3, 0.8, 0.3 }, L = { 0.3, 0.5, 0.6 }, hang = 1 } },
+	{ 0, { Body = { -40, 0, 0, 0, -48, 0 }, Torso = { -30, 0, 0 }, R = { 0.3, 0.8, 0.3 }, L = { 0.3, 0.5, 0.6 }, hang = 1 } },
 	{ 0.40, { Body = { -44, 0, 0, 0, -8.6, 0 }, Torso = { -34, -6, 0 }, Chest = { -16, -10, 0 }, Head = { 40, 0, 0 }, PL = { 2.4, 1.4, 6, 1 }, L = { 0.3, -0.6, 0.6 }, R = { 0.6, 0.1, -0.2 }, GR = { 40, -30, 0 }, hang = 0 } },
 	{ 0.74, { Body = { -14, -22, 0, 0, -3.4, -0.6 }, Torso = { -10, -24, 0 }, Chest = { -6, -26, 0 }, Head = { 10, 60, 0 }, PL = { 2.4, 4, 6, 0 }, R = { 0.66, 0.36, -0.56, 20 }, GR = { 60, -60, -60 }, L = { 0.3, -0.5, 0.6 } } },
 	{ 0.88, { Body = { -26, 26, 0, 0, -4.6, 2.6 }, Torso = { -18, 22, 0 }, Chest = { -16, 24, 0 }, Head = { 26, -40, 0 }, R = { -0.10, -0.30, 0.94 }, GR = { -10, 40, -70 }, L = { 0.6, -0.4, -0.5 }, FootR = { 1.0, 0, 3.6, 0, -6 }, FootL = { 1.2, 0, -3.4, -20, -16 } } },
@@ -512,8 +512,8 @@ arc("raise_wall", { top = 0.55, hit = 1.05, total = 1.7, crown = 0.6, keys = {
 } })
 arc("drop_block", { top = 0.95, hit = 1.15, total = 2.3, jolt = 1.4, crown = 2, keys = {
 	{ 0.90, { Body = { 8, 0, 0, 0, 1.4, 0 }, Torso = { 8, 0, 0 }, Chest = { 8, 0, 0 }, Head = { 14, 0, 0 }, B = { 0.10, 0.94, 0.10 }, GR = { 110, 0, 0 }, GL = { 120, 0, 0 }, B2 = { 80, 0, 0 }, Feet = { 0.8, 0.6, 0, -16, -10 } } },
-	{ 1.15, { Body = { -30, 0, 0, 0, -5.4, 1.6 }, Torso = { -26, 0, 0 }, Chest = { -10, 0, 0 }, Head = { 20, 0, 0 }, B = { 0.20, -0.30, 0.88 }, L = { 0.24, -0.10, 0.94 }, GR = { 40, 0, 0 }, GL = { 50, 0, 0 }, B2 = { -10, 0, 0 }, Feet = { 1.6, 0, 0, 0, -18 }, FootL = { 1.6, 0, 2.6, 0, -18 } } },
-	{ 1.65, { Body = { -30, 0, 0, 0, -5.6, 1.6 }, Torso = { -26, 0, 0 }, B = { 0.20, -0.32, 0.86 }, L = { 0.24, -0.12, 0.92 }, GR = { 40, 0, 0 }, GL = { 50, 0, 0 } } },
+	{ 1.15, { Body = { -30, 0, 0, 0, -5.4, 1.6 }, Torso = { -26, 0, 0 }, Chest = { -10, 0, 0 }, Head = { 20, 0, 0 }, R = { 0.34, 0.52, 0.66 }, L = { 0.24, 0.16, 0.92 }, GR = { 60, -50, 0 }, GL = { 50, 0, 0 }, B2 = { -10, 0, 0 }, Feet = { 1.6, 0, 0, 0, -18 }, FootL = { 1.6, 0, 2.6, 0, -18 } } },
+	{ 1.65, { Body = { -30, 0, 0, 0, -5.6, 1.6 }, Torso = { -26, 0, 0 }, R = { 0.34, 0.50, 0.66 }, L = { 0.24, 0.14, 0.90 }, GR = { 62, -50, 0 }, GL = { 50, 0, 0 } } },
 } })
 arc("pull_row", { top = 0.85, hit = 1.20, total = 2.2, jolt = 0.6, crown = 1, keys = {
 	{ 0.70, { Torso = { 6, 0, 0 }, Head = { 4, 0, 0 }, B = { 0.95, 0.10, 0.14 }, GR = { 60, -70, 0 }, GL = { 30, -70, 0 }, B2 = { 20, -50, 0 } } },
@@ -722,6 +722,9 @@ local function sample(who: string, a: any, t: number): any
 	local u = if t <= a.hit then t / max(a.hit, 1e-3) else (t - a.hit) / max(a.total - a.hit, 1e-3)
 	local bump = sin(clamp(u, 0, 1) * pi)
 	for name, line in lines(who, a) do
+		if (name == "GR" or name == "GL") and not C[name] then
+			continue -- (it holds nothing)
+		end
 		local late = LEAD[name]
 		C[name] = along(line, if late then clamp(t + late * bump, 0, a.total) else t)
 	end
@@ -831,8 +834,8 @@ local function solve(who: string, B: any, C: any, X: any): any
 	if X.lift and up > 0 then
 		up *= X.lift
 	end
-	if up < 0 and not at.FootR and get(C, "hang") < 0.5 then
-		up *= 0.3 -- (a robe to the floor: it can't go far down)
+	if up < 0 and not at.FootR then
+		up *= 0.3 + 0.7 * clamp(get(C, "hang") * 2, 0, 1) -- (a robe to the floor: it can't go far down)
 	end
 	put("Body", CF((b[4] or 0) * u, up * u, -(b[6] or 0) * u) * deg(b))
 	if who == "sys_shard" then
@@ -887,6 +890,8 @@ local function solve(who: string, B: any, C: any, X: any): any
 		put("Gaze", if v then CF(clamp(v.X / m, -0.6, 0.6) * 0.24, clamp(v.Y / m, -0.6, 0.6) * 0.14, 0) else ID)
 	end
 
+	-- (what hangs in the air or comes out of the floor isn't kept over it: how far under it may be)
+	local free = clamp(get(C, "hang") - 0.06, 0, 1) * 64 * u
 	-- the arms
 	local gripR: CFrame? = nil
 	for i, s in { "R", "L" } do
@@ -910,9 +915,9 @@ local function solve(who: string, B: any, C: any, X: any): any
 				local g = chest:Inverse() * V(at["Arm" .. s].X * 0.55 + sd * (plant[1] or 0) * u, (plant[2] or 0) * u, -(plant[3] or 0) * u)
 				to = to:Lerp(g, min(1, on))
 			end
-			if get(C, "hang") < 0.5 then -- (and never in the floor, except what is planted there)
+			do -- (and never in the floor, except what is planted there)
 				local w = chest * to
-				local least = 1.3 * u * (1 - min(1, on))
+				local least = 1.3 * u * (1 - min(1, on)) - free
 				if w.Y < least then
 					to = chest:Inverse() * V(w.X, least, w.Z)
 				end
@@ -937,10 +942,10 @@ local function solve(who: string, B: any, C: any, X: any): any
 			put("Fore" .. s, R1:Inverse() * R2)
 			if hold then
 				local tool = if s == "R" then "Weapon" else "WeaponL"
-				if B.far[tool] and get(C, "hang") < 0.5 then
+				if B.far[tool] then
 					-- (no corner of what it holds is in the floor, or only as deep as it may be)
 					local rot = chest.Rotation * hold
-					local floor_ = -get(C, "deep") * u + 0.15 * u
+					local floor_ = (0.15 - get(C, "deep")) * u - free
 					for _ = 1, 5 do
 						local y0 = (chest * tip + rot * (at[tool] - at["Hand" .. s])).Y
 						local turn, axis = 0, nil
@@ -1001,10 +1006,10 @@ local function solve(who: string, B: any, C: any, X: any): any
 				pole = pole:Lerp(W.Body.Rotation * pole, hang)
 			end
 			-- (never with its ankle, its toes or its heel in the floor: a foot that tips goes up on them)
-			if hang < 0.5 then
+			do
 				local sole, a = B.sole[s], rad(f[4] or 0)
 				local low = at["Foot" .. s].Y * cos(a) + (if sole then max(sole[1] * sin(a), sole[2] * sin(a), 0) else 0)
-				goal = V(goal.X, max(goal.Y, low), goal.Z)
+				goal = V(goal.X, max(goal.Y, low - free), goal.Z)
 			end
 			local Rb = W.Body.Rotation:Inverse()
 			local R1, R2 = reach(L, hip, goal, pole)

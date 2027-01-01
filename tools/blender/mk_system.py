@@ -45,7 +45,7 @@ KINDS = {
     "sys_vigil": (8, 1.6, "biped", 0, "kind"),
     "sys_shard": (4, 1.1, "float", 2.2, "kind"),
 }
-NEAR = {"kind": 58, "mid": 62, "boss": 62, "system": 106}
+NEAR = {"kind": 54, "mid": 50, "boss": 50, "system": 92}
 FIRST = {"kind": 30, "mid": 40, "boss": 46, "system": 60}
 CALM, COMBAT, BROKEN, WHOLE = 11, 4, 2, 10
 

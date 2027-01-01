@@ -10,14 +10,15 @@
 	JOINTS (the same in every one that has them): Body (the hips) > Torso > Chest > Head; ArmR > ForeR > HandR;
 	LegR > ShinR > FootR, and the same with L; Weapon in the right hand, WeaponL in the left.
 		the_system     IndexR > IndexR2, MiddleR, RestR (the last two fingers), ThumbR, and with L
-		               Halo > Ring1 Ring2 Ring3 Ring4            the rings, from the smallest to the largest
+		               Halo > Ring1 Ring2 Ring3 Ring4            the rings, from the smallest to the largest, each
+		               in the pieces it is broken into (Ring1a Ring1b, Ring2a b, Ring3a b c, Ring4a b c); Gaze: its eyes
 		               Mantle > Drape > Drape2, StoleR, StoleL   calm
 		               PlSh* PlCh* PlFo* PlTh* PlSn* PlBack PlHead (* = R, L)   combat: its armour
 		               SplitR SplitL Core > CoreRing, Loose1 .. Loose8   broken
 		sys_sentinel   PlSh*                                     sys_judicator  RobeF RobeB RobeR RobeL, FrameHead,
 		sys_hollow     ClothB ClothF ClothR ClothL                              FrameHead2, FrameR, FrameL, and fingers
 		sys_architect  ArmR2 > ForeR2 > HandR2 and L2, Crown > Block1 .. Block6, Plumb1 .. Plumb3, RobeF RobeB
-		sys_shard      Body > Iris, LidU, LidD, Bit1 .. Bit5
+		sys_shard      Body > Iris, LidU, LidD, Bit1 .. Bit5, Arc (the half ring round it)
 	POINTS (Attachments by these names): Eyes; the_system Palm PalmL Pinch Heart; Tip (a weapon's end), TipL,
 	sys_sentinel Grip2 Edge.
 ]]
