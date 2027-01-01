@@ -69,6 +69,20 @@ function Stage.new(kit: any, o: any): any
 	X.spark = pile({ shape = "ball", n = 8, mat = "Neon", cast = false, fixed = true })
 	X.dome = pile({ mesh = "dome", n = 1, mat = "Neon", color = rgb(4, 4, 7), cast = false, fixed = true })
 
+	-- light round a thing that burns, soft to its edge: the running game holds every bloom down (client/LightGuard), so
+	-- what has to shine brings its own. glow(where or nil, 0..1, how far it stands before the thing, toward us)
+	function X.glow(size: number, c: Color3, much: number?): (Vector3?, number, number?) -> ()
+		local a = 1 - 0.42 * (much or 1)
+		local e = kit:emitter({ tex = "glow", color = c, size = { { 0, size * 0.9 }, { 0.5, size }, { 1, size * 0.94 } }, clear = { { 0, 1 }, { 0.35, a }, { 0.65, a }, { 1, 1 } }, life = { 0.24, 0.36 }, speed = { 0, 0 }, emission = 0.9 })
+		local share = kit.T and kit.T.rate or 1
+		return function(p: Vector3?, k: number, near: number?)
+			if p and k > 0.02 then
+				e.at, e.rate = CF(p + (X.eye - p).Unit * (near or 0)), 16 * k / max(0.1, share)
+			else
+				e.rate = 0
+			end
+		end
+	end
 	function X.still(t: number): number
 		return t
 	end

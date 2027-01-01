@@ -483,6 +483,7 @@ function Film.new(kit: any, o: any): any
 
 	-- ── the light ──
 	local key, rim, lamp = kit:light(), kit:light(), kit:light()
+	local blaze, small = X.glow(17, rgb(226, 232, 255)), X.glow(5.4, rgb(206, 212, 255))
 	local function light(t: number)
 		local s = X.light(LOOK, WHEN, t)
 		local bright = sky(t)
@@ -505,6 +506,8 @@ function Film.new(kit: any, o: any): any
 		toCam = if toCam.Magnitude > 0.1 then toCam.Unit else V(0, 0, 1)
 		key:set(P + V(2, 9, 3), rgb(226, 234, 255), 0.9 + 0.5 * black, 28)
 		rim:set(P - toCam * 5.5 + V(toCam.Z, 0, -toCam.X) * 3 + V(0, 4, 0), rgb(176, 166, 255), 0.8 + 0.5 * black, 18)
+		blaze(heart, 1.15 * F.bump(HIT - 0.02, HIT + 0.05, 1.9, 2.5, t), 3)
+		small(X.core, F.bump(5.58, 5.7, 20, 21, t), 0.8)
 		if t < 2.6 then
 			lamp:set(heart + V(0, 0, 3), X.WHITE, 1.1 * F.bump(HIT - 0.02, HIT + 0.06, 1.9, 2.6, t) + 0.7 * hit, 60)
 		elseif X.core then
