@@ -626,6 +626,25 @@ one("a guardian half way", "elite", {}, "mid")
 one("a boss of rank C", "bossMid", { rank = 3 }, true)
 one("a boss of rank A", "bossHigh", { rank = 5 }, true)
 one("a boss above S", "bossTop", { rank = 6, mark = "S+" }, true)
+one("THE SYSTEM's guardians (it only watches)", "systemGuards", { rank = 6, mark = "SSS+", theme = "beneath" }, true)
+g = theGate({ rank = 6, mark = "SSS+", theme = "beneath" })
+g.state = "fight"
+g.boss = { name = "THE SYSTEM", hp = 78, maxHp = 100, phase = 2, phases = 3 }
+run(3)
+check(done().cue == "systemBoss", "THE SYSTEM comes down: its own piece", done().cue)
+g.boss = { name = "THE SYSTEM", hp = 19, maxHp = 100, phase = 3, phases = 3 }
+run(3)
+check(done().cue == "bossLast" or done().cue == "systemBoss", "and its failure takes that piece to its biggest part, or the next one", done().cue)
+g.boss, g.state, g.room = nil, "enter", { index = 2, count = 4 }
+g.id = "beneath_again"
+run(8)
+check(done().cue == "beneathWalk", "the way there has its own", done().cue)
+kill()
+g = theGate({ rank = 6, exitLocked = true })
+g.state = "won"
+run(9)
+check(done().cue == "quiet" or done().cue == nil, "won, and no way out: nothing plays", done().cue)
+kill()
 one("a duel", "duel", { kind = "duel" })
 dungeon.state = "won"
 run(2)

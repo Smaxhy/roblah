@@ -170,6 +170,85 @@ local function wallCracks(high: number, wide: number): any
 	return m.light
 end
 
+-- the light that runs over its leaves once its wheels have turned, and the seam between them (in the shapes' own studs)
+local function veins(): any
+	local m = Stone.new()
+	local up = A(pi / 2, 0, 0)
+	local D = Stone.DOOR
+	local cy = D.high / 2
+	for k = 1, 10 do
+		local a = (k - 0.5) / 10 * pi * 2 + 0.16 * hs(k, 931)
+		local d = V2(cos(a), sin(a))
+		local r = min((D.wide / 2 - 2) / max(0.01, math.abs(d.X)), (cy - 3) / max(0.01, math.abs(d.Y))) * (0.72 + 0.26 * h(k, 932))
+		local p0, p1 = d * 20.5, d * max(r, 23)
+		local line = Stone.jag(V2(p0.X, -cy - p0.Y), V2(p1.X, -cy - p1.Y), 7, k * 5, 0.13)
+		Stone.glow(m, up, line, 0.85, 0)
+		if r > 30 then
+			Stone.glow(m, up, Stone.jag(line[4], line[4] + V2(hs(k, 933) * 9, hs(k, 934) * 9), 4, k * 9, 0.2), 0.5, 0)
+		end
+	end
+	Stone.glow(m, up, Stone.jag(V2(0, -1), V2(0, -cy + 20), 6, 77, 0.01), 0.7, 0)
+	Stone.glow(m, up, Stone.jag(V2(0, -cy - 20), V2(0, -D.high + 1), 6, 78, 0.01), 0.7, 0)
+	return m.light
+end
+-- and round its edge, from behind: the wall lets light through before it lets the gate through
+local function outline(high: number, wide: number): any
+	local m = Stone.new()
+	local up = A(pi / 2, 0, 0)
+	local W, foot = wide * 0.5, high * 0.6
+	local pts = { V2(-W, -0.3), V2(-W, -foot * 0.5), V2(-W, -foot) }
+	for k = 1, 11 do
+		local a = pi - pi * k / 12
+		table.insert(pts, V2(cos(a) * W, -foot - sin(a) * (high * 0.97 - foot)))
+	end
+	table.insert(pts, V2(W, -foot))
+	table.insert(pts, V2(W, -foot * 0.5))
+	table.insert(pts, V2(W, -0.3))
+	for i = 1, #pts - 1 do
+		Stone.glow(m, up, Stone.jag(pts[i], pts[i + 1], 3, i * 3, 0.07), 0.3, 0.1)
+	end
+	return m.light
+end
+-- what the room had standing where it comes through (nothing anybody walks on): broken by it, on this device
+local function inTheWay(G: any): { any }
+	local out = {}
+	local all = Workspace:FindFirstChild("Dungeons")
+	local back = G.foot:Inverse()
+	local n = 0
+	for _, p in if all then all:GetDescendants() else {} do
+		n += 1
+		if n % 500 == 0 then
+			task.wait()
+			if st ~= G then
+				return out
+			end
+		end
+		if p:IsA("BasePart") and not p.CanCollide and p.Transparency < 1 then
+			local q = back * p.Position
+			if math.abs(q.X) < G.high * 0.34 and q.Y > 1 and q.Y < G.high * 1.02 and q.Z > -4 and q.Z < 11 then
+				local z = p.Size
+				local a, b, c = max(z.X, z.Y, z.Z), min(z.X, z.Y, z.Z), z.X + z.Y + z.Z
+				if a < G.high and c - a - b < G.high * 0.9 then
+					table.insert(out, { p = p, was = p.Transparency })
+				end
+			end
+		end
+	end
+	return out
+end
+-- the wall's own color and stone, for what falls out of it
+local function wallLook(G: any): (Color3, any)
+	local color, mat = Color3.fromRGB(150, 146, 158), L.material
+	pcall(function()
+		local from = (G.foot * CF(G.high * 0.3, G.high * 0.5, 14)).Position
+		local hit = Workspace:Raycast(from, -G.foot.ZVector * 30)
+		if hit and hit.Instance and hit.Instance:IsA("BasePart") then
+			color, mat = hit.Instance.Color, hit.Instance.Material
+		end
+	end)
+	return color, mat
+end
+
 local function dust(G: any, props: any, size: Vector3): any
 	local p = Instance.new("Part")
 	p.Name, p.Transparency, p.Size = "Dust", 1, size
@@ -212,6 +291,10 @@ local function build(G: any, d: any)
 	G.cracks = shape(G, { v = {}, c = {}, t = {}, light = wallCracks(high, high * 0.62) }, 1, L.black)
 	place(G.cracks, G.foot * CF(0, 0, 0.4))
 	glowOf(G.cracks, 0)
+	G.edge = shape(G, { v = {}, c = {}, t = {}, light = outline(high, high * 0.62) }, 1, L.black)
+	place(G.edge, G.foot * CF(0, 0, 0.3))
+	glowOf(G.edge, 0)
+	G.broken = inTheWay(G)
 	local sm = "rbxasset://textures/particles/smoke_main.dds"
 	local fade = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.15, 0.55), NumberSequenceKeypoint.new(1, 1) })
 	local grow = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2.5), NumberSequenceKeypoint.new(1, 9) })
@@ -230,14 +313,15 @@ local function build(G: any, d: any)
 		end
 		local post = Stone.new()
 		Stone.block(post, CF(), V(7, 96, 11), 0.7)
-		Stone.write(post, CF(0, 20, 5.5) * A(pi / 2, 0, 0), 11 + side, V2(0, 0), 2.1, 0.3, true, 0.06)
+		Stone.write(post, CF(0, 20, 5.5) * A(pi / 2, 0, 0), 11 + side, V2(0, 0), 2.5, 0.62, true, 0.06)
 		Stone.write(post, CF(0, 2, 5.5) * A(pi / 2, 0, 0), 23 + side, V2(0, 0), 2.1, 0.3, false, 0.06)
-		Stone.write(post, CF(0, -16, 5.5) * A(pi / 2, 0, 0), 31 + side, V2(0, 0), 2.1, 0.3, true, 0.06)
+		Stone.write(post, CF(0, -16, 5.5) * A(pi / 2, 0, 0), 31 + side, V2(0, 0), 2.5, 0.62, true, 0.06)
 		add(post, CF(side * 33.5, 47, 1), L.pillar, { { V(7, 96, 11), Vector3.zero } })
 		if st ~= G then
 			return
 		end
 	end
+	add({ v = {}, c = {}, t = {}, light = veins() }, CF(0, 0, 2.85), L.black)
 	local arch = {}
 	for k = 1, 9 do
 		local a = pi * (k - 0.5) / 9
@@ -265,20 +349,26 @@ local function build(G: any, d: any)
 	-- the stones of the wall it breaks through: they stand in the wall round its edge, and fall as it comes
 	local many = if low then 9 elseif G.level == "medium" then 16 else 24
 	local kinds = {}
-	for v = 1, 3 do
-		kinds[v] = shape(G, Stone.rubble(v + 40), 1, L.black, { { V(1.7, 1.5, 1.8), Vector3.zero } })
+	local wallColor, wallMat = wallLook(G)
+	for v = 1, 4 do
+		-- (three of four are the wall it came through, the fourth is its own black stone)
+		local own = v == 4
+		kinds[v] = shape(G, Stone.rubble(v + 40, if own then nil else { shade = 0.72 }), 1, if own then L.black else wallColor:Lerp(Color3.new(1, 1, 1), 0.12), { { V(1.7, 1.5, 1.8), Vector3.zero } })
 		for _, q in kinds[v] do
 			q.part.Parent = nil
+			if not own then
+				q.part.Material = wallMat
+			end
 		end
 	end
 	for k = 1, many do
-		local from = kinds[(k - 1) % 3 + 1]
+		local from = kinds[(k - 1) % 4 + 1]
 		if #from > 0 then
 			-- (round its outline: up one side, over, and down the other)
 			local u = (k - 0.5) / many
 			local a = pi * 1.24 * u - pi * 0.12
 			local x, y = cos(a) * wide * 0.56, high * 0.4 + sin(a) * high * 0.55
-			local size = high * (0.045 + 0.05 * h(k, 911))
+			local size = high * (0.03 + 0.05 * h(k, 911) ^ 2)
 			local p = from[1].part:Clone()
 			p.Size = p.Size * V(size * 1.3, size, size * 0.6)
 			p.Parent = folder
@@ -322,6 +412,17 @@ local function step(G: any, dt: number)
 	local crack = clamp((t - 0.25) / 1.2, 0, 1) * (if t > 3.9 then max(0, 1 - (t - 3.9) / 0.8) else 1)
 	if G.cracks then
 		glowOf(G.cracks, crack * (0.75 + 0.25 * sin(t * 23)))
+	end
+	if G.edge then
+		glowOf(G.edge, clamp((t - 1.1) / 0.5, 0, 1) * (if out < 1 then 0.55 + 0.45 * heave else max(0, 1 - (t - 4.4) / 0.8)))
+	end
+	if G.broken and t >= GateScene.HEAVES[1][1] + 0.1 and not G.swept then
+		G.swept = true
+		for _, q in G.broken do
+			if q.p.Parent then
+				q.p.Transparency = 1
+			end
+		end
 	end
 	G.turned += dt * wheels
 	local jolt = heave * 0.16
@@ -420,6 +521,11 @@ function GateScene.close()
 	if G.conn then
 		G.conn:Disconnect()
 	end
+	for _, q in if G.swept then G.broken or {} else {} do
+		if q.p.Parent then
+			q.p.Transparency = q.was
+		end
+	end
 	if G.folder then
 		G.folder:Destroy()
 	end
@@ -486,14 +592,14 @@ function GateScene.film(P: any, MOVES: any, o: any)
 	local e0 = free(o.me + up * 3, o.me - to * 13 + across * 5 + up * 6)
 	P:shot(1.45, MOVES.dolly(e0, e0 + to * 2.5 + up * 0.5, mid - up * H * 0.1, mid), { ease = "smooth", fov = { 58, 52 }, collide = false })
 	-- low by its foot, as it comes
-	local e1 = free(base + ahead * 8 + up * 3, base + ahead * (H * 0.62) + side * (H * 0.4) + up * 2.2)
-	P:shot(2.95, MOVES.dolly(e1, e1 + ahead * (H * 0.07) + up * 0.6, mid - up * H * 0.14, mid + up * H * 0.06), { ease = "smooth", fov = { 62, 70 }, roll = { -3, 1 }, collide = false })
+	local e1 = free(base + ahead * 8 + up * 3, base + ahead * (H * 0.66) + side * (H * 0.36) + up * (H * 0.12))
+	P:shot(2.95, MOVES.dolly(e1, e1 + ahead * (H * 0.07) + up * 0.6, mid - up * H * 0.04, mid + up * H * 0.08), { ease = "smooth", fov = { 62, 70 }, roll = { -3, 1 }, collide = false })
 	-- its wheels
 	local hub = base + up * (45 * H / TALL)
 	local e2 = hub + ahead * (H * 0.34) - side * (H * 0.13) - up * (H * 0.06)
 	P:shot(1.5, MOVES.dolly(e2, e2 - ahead * (H * 0.05), hub + up * 0.5, hub), { ease = "smooth", fov = { 46, 42 }, roll = { 3, 0 }, collide = false })
 	-- all of it
-	local e3 = free(base + ahead * 10 + up * 6, base + ahead * (H * 1.25) + up * (H * 0.16))
+	local e3 = free(base + ahead * 10 + up * 6, base + ahead * (H * 1.02) + up * (H * 0.1))
 	P:shot(1.4, MOVES.dolly(e3 - ahead * (H * 0.14), e3, mid + up * H * 0.04, mid + up * H * 0.02), { ease = "out", fov = { 62, 66 }, collide = false })
 end
 

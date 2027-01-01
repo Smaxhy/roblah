@@ -39,6 +39,10 @@ function Place.layout(spec: any): any
 	model:SetAttribute("Origin", o)
 	model:SetAttribute("Seed", tonumber(spec.seed) or 0)
 	model:SetAttribute("SysPlace", "dark")
+	-- (client/DungeonMood and WorldLight: whose light it is. Without it a place has any dungeon's, and the city's sky)
+	model:SetAttribute("Theme", "beneath")
+	model:SetAttribute("Rank", tonumber(spec.rank) or 6)
+	model:SetAttribute("RoomTint", Color3.fromRGB(176, 168, 226))
 	local first = Instance.new("Part")
 	first.Name, first.Anchored, first.CanCollide, first.CanQuery, first.CanTouch, first.Transparency = "Origin", true, false, false, false, 1
 	first.Size, first.CFrame = V(1, 1, 1), CF(o)

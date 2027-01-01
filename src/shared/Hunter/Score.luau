@@ -189,6 +189,9 @@ Score.CUES = {
 
 	fight = { kind = "fight", level = 0.95, own = "Breach", tracks = { "combatReady", "hunting", "lunar", "escape" }, say = "a fight, ranks E to C" },
 	fightHigh = { kind = "fight", level = 1, own = "Breach", tracks = { "artifact", "aboutToBeLost", "hades", "lastStanding", "formation" }, back = "fight", say = "a fight, rank B and up" },
+	beneathWalk = { kind = "bed", through = true, level = 0.8, rest = WALK, tracks = { "abyss", "adMortem" }, back = "doubleWalk", say = "the dungeon under the world" },
+	systemGuards = { kind = "fight", boss = true, level = 1.08, own = "LastLight", tracks = { "darkness" }, back = "bossTop", say = "THE SYSTEM's four guardians" },
+	systemBoss = { kind = "fight", boss = true, level = 1.14, own = "LastLight", tracks = { "antigenesis" }, back = "bossTop", say = "THE SYSTEM itself" },
 	elite = { kind = "fight", level = 1, own = "Breach", tracks = { "thirst", "lurking", "nightfall" }, back = "fightHigh", say = "an elite or a Gate's guardian" },
 	redFight = { kind = "fight", level = 1, own = "Breach", tracks = { "forever", "darkness" }, back = "fightHigh", say = "a fight in a Red Gate" },
 	doubleFight = { kind = "fight", level = 1, own = "Breach", tracks = { "gameOfPower" }, back = "fightHigh", say = "a fight in a Double Dungeon" },
@@ -256,7 +259,9 @@ end
 
 -- the walk of a Gate: by its family, and uneasy in its second half
 function Score.walk(theme: string?, kind: string?, room: any?): string
-	if kind == "red" then
+	if theme == "beneath" then
+		return "beneathWalk"
+	elseif kind == "red" then
 		return "redWalk"
 	elseif kind == "double" then
 		return "doubleWalk"

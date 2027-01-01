@@ -4,7 +4,7 @@
 	server's own `hurt`, and a check can do something to them on the way (be struck, drink, wait).
 
 		local G = require("./leveler_rig").new(rig)
-		G.into({ rank, plus?, kind?, story? }) -> inst         inside
+		G.into({ rank, plus?, kind?, story? } | { card }) -> inst     inside
 		G.play(inst, { hall = function(room, n) end, boss = function(m) end, secs = n }) -> inst     to its end, won
 		G.out()                                                  back in the street
 		G.struck(amount)                                         a monster's blow on them, as the fight deals it
@@ -39,7 +39,16 @@ function Rig.new(rig: any): any
 		HW.state(l).counts = counts
 		counts.raids = math.max(6, counts.raids or 0)
 		l.pending, l.queue, l.scheduled, l.battle = nil, {}, {}, nil
-		if o.story then
+		if o.card then
+			-- (a card of the life's own that leads into a Gate: its first answer that goes)
+			l.pending = o.card
+			local go = nil
+			for i, c in sim.eventsById[o.card].choices do
+				go = go or (c.go and i)
+			end
+			sim:choose(l, go, nil)
+			assert(l.battle, "no Gate behind " .. o.card)
+		elseif o.story then
 			l.battle = { v = 1, boss = "goblin_chief", hp = 10, maxHp = 10, phase = 1, turn = 1, fighters = {}, physical = true, story = o.story, title = o.title or o.story }
 		else
 			local _, mode = HW.modeOf(sim, l)
@@ -120,7 +129,7 @@ function Rig.new(rig: any): any
 							if not told.boss then
 								told.boss = true
 								if o.secs then
-									inst.boss.startedAt = os.clock() - o.secs
+									inst.boss.startedAt = env.clock() - o.secs -- (the game's own clock: the machine's has nothing to do with it)
 								end
 								if o.boss then
 									o.boss(m)
