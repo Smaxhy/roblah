@@ -1,0 +1,127 @@
+--[[
+	THE OPENING'S BRIDGE, ALONE (client/Films/Bridge: Place, Beyond), to look at without its Director: the place with its own
+	light, from a few fixed lenses.
+		lune run tools/films/bridge -- DIR hero,eye,back [--t=0.2] [--low] [--bare]      LENS below; --bare: no meshes at all
+		lune run tools/films/bridge -- DIR count      how many shapes, triangles, pieces, how long a frame takes
+	then tools/films/draw.js DIR, as for any film
+]]
+local fs = require("@lune/fs")
+local process = require("@lune/process")
+local roblox = require("@lune/roblox")
+local Loader = require("../../tests/loader")
+local CF = require("../../tests/cframe")
+local V = roblox.Vector3
+Loader.globals = {
+	Vector3 = V, CFrame = CF, Color3 = roblox.Color3, Vector2 = roblox.Vector2, Enum = roblox.Enum, Instance = roblox.Instance, math = math, warn = print, typeof = roblox.typeof or typeof,
+	task = { wait = function() end, delay = function() end, spawn = function(f, ...) f(...) end }, debug = debug, os = os,
+}
+local args, low, when = {}, false, nil
+for _, a in process.args do
+	if a == "--low" then
+		low = true
+	elseif string.sub(a, 1, 4) == "--t=" then
+		when = tonumber(string.sub(a, 5))
+	elseif a ~= "--" then
+		table.insert(args, a)
+	end
+end
+local films = Loader.preload(Loader.node("src/client/Films", "Films", nil))
+local Shapes = Loader.require(films.Shapes)
+local Piles = Loader.require(films.Piles)
+local Bridge = films:FindFirstChild("Bridge")
+local Place, Plan = Loader.require(Bridge:FindFirstChild("Place")), Loader.require(Bridge:FindFirstChild("Plan"))
+local PK = require("./previewkit")
+local kit = PK.new({ Shapes = Shapes, V = V.new, CF = CF, tier = if low then "low" else "high", many = if low then 0.45 else 1 })
+local X: any = { low = low, n = if low then 0.42 else 1, pal = Plan.C }
+local flush
+X.pile, flush = Piles.new(kit, X)
+local P = Place.new(kit, X)
+-- eye, what it looks at, field, when
+local LENS: { [string]: any } = {
+	hero = { V.new(17, 4.2, 27), V.new(-3, 5, -20), 70, 0.05 },
+	pass = { V.new(3.4, 3.8, 20), V.new(6, 4, -10), 72, 0.12 },
+	door = { V.new(2.2, 4.1, 11.5), V.new(9, 2.8, 15), 70, 0.12 },
+	nose = { V.new(6.4, 4.4, 4), V.new(9.4, 2.4, 15), 66, 0.12 },
+	eye = { V.new(3, 4.6, 9), V.new(-4, 14, -60), 74, 0.25 },
+	left = { V.new(4, 5, 4), V.new(-60, 22, -50), 74, 0.25 },
+	sun = { V.new(6, 6, 8), V.new(-74, 20, -66), 60, 0.25 },
+	right = { V.new(-6, 5, 6), V.new(60, 16, -50), 74, 0.25 },
+	back = { V.new(-5, 4, -14), V.new(3, 9, 40), 70, 0.25 },
+	high = { V.new(46, 62, 52), V.new(-8, 0, -50), 70, 0.25 },
+	over = { V.new(-90, 70, 60), V.new(0, 20, -70), 72, 0.25 },
+	side = { V.new(150, 6, 10), V.new(0, 20, -70), 72, 0.25 },
+	hand = { V.new(-6, 7, 6), V.new(12, 0, -34), 66, 0.25 },
+	low = { V.new(-3, 1.6, 7), V.new(6, 9, -60), 78, 0.25 },
+	jump = { V.new(14, 40, 12), V.new(-10, 18, -70), 74, 3.5 },
+}
+local dir = args[1]
+pcall(fs.writeDir, dir)
+local t = 0
+local function to(want: number)
+	while t < want - 1e-6 do
+		local d = math.min(1 / 60, want - t)
+		t += d
+		P.at(t, t)
+		flush()
+		kit:step(d)
+	end
+	P.at(t, t)
+	flush()
+	kit.now = t
+end
+if args[2] == "count" then
+	to(0.2)
+	local shapes, tris, pieces = {}, 0, 0
+	local per = {}
+	for _, p in kit.pools do
+		local n = 0
+		for i = 1, p.top do
+			if p.on[i] then
+				n += 1
+			end
+		end
+		pieces += n
+		local name = p.def.mesh or p.def.shape
+		local e = if p.def.mesh then #Shapes.get(p.def.mesh).t / 3 else 300
+		if p.def.mesh then
+			shapes[name] = e
+		end
+		tris += n * e
+		table.insert(per, { name, n, e, n * e })
+	end
+	table.sort(per, function(x, y)
+		return x[4] > y[4]
+	end)
+	for _, q in per do
+		print(string.format("  %-12s %4d x %5d = %6d", q[1], q[2], q[3], q[4]))
+	end
+	for _, l in kit.lives do
+		shapes[l.name] = #l.shape.t / 3
+		tris += #l.shape.t / 3
+		print(string.format("  %-12s live %5d triangles %5d corners", l.name, #l.shape.t / 3, #l.shape.v))
+	end
+	local n, most = 0, 0
+	for _, e in shapes do
+		n += 1
+		most = math.max(most, e)
+	end
+	print(string.format("%d shapes (the largest %d), %d triangles, %d pieces, %d emitters, %d beams", n, most, tris, pieces, #kit.emitters, #kit.beams))
+	return
+end
+local names = string.split(args[2], ",")
+table.sort(names, function(x, y)
+	return (when or LENS[x][4]) < (when or LENS[y][4])
+end)
+kit:env(Place.light(0))
+local first = true
+for _, n in names do
+	local l = LENS[n] or error("no lens " .. n)
+	to(when or l[4])
+	kit:env(Place.light(t))
+	kit:cam(CF.lookAt(l[1], l[2]), l[3])
+	if first then
+		kit:head(dir)
+		first = false
+	end
+	print(n, kit:shot(dir .. "/" .. n .. (if when then string.format("%.2f", when) else "")))
+end

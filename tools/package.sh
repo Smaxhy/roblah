@@ -27,7 +27,7 @@ out, top = sys.argv[1], sys.argv[2]
 bridge = [(f, f"studio_bridge/{f.relative_to('tools/studio_bridge')}") for f in sorted(pathlib.Path("tools/studio_bridge").rglob("*"))
           if f.is_file() and "__pycache__" not in f.parts]
 packs = {
-    out + ".zip": (top, [("build/BitLeveling.rbxlx", "BitLeveling.rbxlx"), ("tools/package/HOW_TO.txt", "HOW_TO.txt"), ("tools/package/THE_SYSTEM.txt", "THE_SYSTEM.txt")]),
+    out + ".zip": (top, [("build/BitLeveling.rbxlx", "BitLeveling.rbxlx"), ("tools/package/HOW_TO.txt", "HOW_TO.txt"), ("tools/package/THE_SYSTEM.txt", "THE_SYSTEM.txt"), ("tools/package/THE_OPENING.txt", "THE_OPENING.txt")]),
     out + "_studio.zip": (top + "_studio", [("build/BitLevelingStudio.rbxmx", "BitLevelingStudio.rbxmx"), ("build/BitLevelingKit.rbxmx", "BitLevelingKit.rbxmx")] + bridge),
 }
 for path, (folder, files) in packs.items():
