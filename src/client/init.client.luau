@@ -192,16 +192,16 @@ if loadingScreen then
 				return false, 0
 			end
 			if not openingPrep then
-				-- (who is in it: the Hunter of your own save, where there is one)
+				-- (who walks out at its end: the Hunter of your own save, where there is one)
 				local movie = require(script:WaitForChild("OpeningCutscene", 5) :: any)
 				local ok, Boot = pcall(function()
 					return require(script:FindFirstChild("Boot") :: any) :: any
 				end)
 				local hello = if ok then Boot.hello else nil
-				openingPrep = (require(script:WaitForChild("OpeningSeven", 5) :: any) :: any).prepare(movie.mine(hello and hello.life))
+				openingPrep = movie.prepare(pref, movie.mine(hello and hello.life))
 			end
-			local d, t = openingPrep.count()
-			return openingPrep.whole(), d / math.max(1, t)
+			local d, t = openingPrep.count(pref)
+			return openingPrep.whole(pref), d / math.max(1, t)
 		end
 		local Boot: any = nil
 		pcall(function()
@@ -296,8 +296,10 @@ if loadingScreen then
 		end
 	end)
 end
--- (the opening plays every time you come in, unless your settings say off or you come to a friend: server/init. SKIP ends it
--- at any moment. The loading screen lifts once its first picture stands, or the title is up where there is no opening)
+-- (the owner's opening: the street Gate, the party arriving, the raid; "short" unless the
+-- settings say otherwise, SKIP INTRO any time. The loading screen lifts once the opening's first
+-- shot is ready (its reveal), or the title is up where there's no opening)
+-- (the server says which cut you get once your save is open: the whole one the first time)
 if openingNext then
 	local by = os.clock() + 4
 	while me:GetAttribute("IntroPref") == nil and os.clock() < by do
@@ -314,19 +316,58 @@ end
 if loadingScreen then
 	task.spawn(function()
 		pcall(loadingScreen.finish, function()
-			return revealed or (not playOpening and titleUp())
-		end, if playOpening then 45 else 15)
+			return revealed or titleUp()
+		end, if playOpening then 25 else 15)
 	end)
+end
+if playOpening then
+	-- (in a thread of its own, with a time it must be over by: nothing in it can keep the menu away)
+	local over, called = false, false
+	task.spawn(function()
+		start("opening", function()
+			pcall(function()
+				require(script:WaitForChild("Sfx")).setVolume(me:GetAttribute("EffectsVolume") or 0.8)
+			end)
+			local movie = require(script:WaitForChild("OpeningCutscene", 10))
+			movie.play(introPref, function()
+				return called
+			end, function()
+				revealed = true
+			end, { ready = titleUp, prep = openingPrep })
+			local cam = game:GetService("Workspace").CurrentCamera
+			Health.ok("opening", string.format("played and ended; the camera is %s again", if cam then cam.CameraType.Name else "?"))
+		end)
+		over = true
+	end)
+	local by = os.clock() + 60
+	while not over and os.clock() < by do
+		task.wait()
+	end
+	if not over then
+		called = true
+		warn("[BitLeveling] the opening didn't end by itself: the menu goes on without it")
+		task.wait(1)
+		pcall(function()
+			local left = me.PlayerGui:FindFirstChild("OpeningCutsceneGui")
+			if left then
+				left:Destroy()
+			end
+		end)
+	end
+	revealed = true
+	if openingPrep then
+		pcall(openingPrep.destroy)
+	end
+	-- (the opening's logo stays on the dark until the title is up: OpeningCutscene, opts.ready)
 end
 -- THE MENU FIRST, THEN THE STREET. The city's own code, flying and swinging cloth used to be started here,
 -- before the menu: on a slow computer the title waited in the dark for things nobody had asked for yet.
 -- They start once the app has made its first screen (it often still waits for its figure then), and
 -- after ten seconds whatever happens
 local menuMade = false
-local filming = playOpening -- (and nothing heavy begins while the opening plays)
 task.spawn(function()
-	local by = os.clock() + (if playOpening then 30 else 10)
-	while (not menuMade or filming) and os.clock() < by do
+	local by = os.clock() + 10
+	while not menuMade and os.clock() < by do
 		task.wait()
 	end
 	-- (BitLeveling) capes, robe tails and scarves made with bones swing (SmartBone-style)
@@ -357,62 +398,6 @@ task.spawn(function()
 		end)
 	end
 end)
--- THE OPENING (client/OpeningSeven): seven seconds, with the way into the menu in them. So the menu is made first, under the
--- loading screen; then the film plays over it, and its last moment lifts off a title that stands there ready. It runs in a
--- thread of its own, with a time it must be over by: nothing in it can keep anybody from the menu
-if playOpening then
-	task.spawn(function()
-		local until_ = os.clock() + 12
-		while not titleUp() and os.clock() < until_ do
-			task.wait()
-		end
-		local over, called = false, false
-		task.spawn(function()
-			start("opening", function()
-				pcall(function()
-					require(script:WaitForChild("Sfx")).setVolume(me:GetAttribute("EffectsVolume") or 0.8)
-				end)
-				local good = (require(script:WaitForChild("OpeningSeven", 10) :: any) :: any).play({
-					prep = openingPrep,
-					reveal = function()
-						revealed = true
-						-- (until its curtain is really gone: it would lie over the first second)
-						local gone = os.clock() + 2
-						while loadingScreen and loadingScreen.gui and loadingScreen.gui.Parent and os.clock() < gone do
-							task.wait()
-						end
-					end,
-					cancelled = function()
-						return called
-					end,
-				})
-				local cam = game:GetService("Workspace").CurrentCamera
-				Health.ok("opening", string.format("%s; the camera is %s again", if good then "played" else "skipped or not shown", if cam then cam.CameraType.Name else "?"))
-			end)
-			over = true
-		end)
-		local by = os.clock() + 30
-		while not over and os.clock() < by do
-			task.wait()
-		end
-		if not over then
-			called = true
-			warn("[BitLeveling] the opening didn't end by itself: the menu goes on without it")
-			task.wait(1)
-			pcall(function()
-				local left = me.PlayerGui:FindFirstChild("OpeningSevenGui")
-				if left then
-					left:Destroy()
-				end
-			end)
-		end
-		revealed = true
-		filming = false
-		if openingPrep then
-			pcall(openingPrep.destroy)
-		end
-	end)
-end
 -- THE MENU COMES UP, WHATEVER HAPPENS. The app is started; if it breaks before its first screen, or
 -- shows none for a long while, what it made is cleared and it starts again, once by itself, then
 -- each time TRY AGAIN is pressed.

@@ -45,6 +45,7 @@ return {
 		local inst = D.of(K.me)
 		if env.FILM then
 			inst.noFilm = nil
+			h.require(h.clientRoot.HunterLive).walking = true -- (the button WALK, pressed in the city)
 			local C = h.require(h.clientRoot.Cinematics)
 			local film = C.film
 			C.film = function(...)
