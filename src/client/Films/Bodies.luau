@@ -13,8 +13,9 @@
 		r:pose({ joint = CFrame }, root, i?)   root: the floor's middle under it. A joint's CFrame turns it about its own
 		                                       pivot, as Motor6D.Transform does; what isn't named rests
 		r:form("calm" | "combat" | "broken")   which of its looks (pieces that come on and off)
+		r:size(tall)      as high as this from now on
 		r:fade(k, i?)     0 there .. 1 gone
-		r:lit(k)          0 its lights are out .. 1 they burn
+		r:lit(k, i?)      0 its lights are out .. 1 they burn
 		r:tint(c, k)      all of it toward a color (0..1): the white of a break, the dark of a hall
 		r:off(i?)
 		r:at(joint, i?)   the CFrame of a joint as it stands now; r:put(joint, V) a place on it, in studs of its own size
@@ -104,8 +105,26 @@ function Bodies.rig(kit: any, id: string, o: any?): any
 		end
 	end
 	local tall = if headTop > 0 then headTop else hi
+	-- where hands and soles are when a body has no joint for them: the far end of the forearm and of the shin
+	local boxes = {}
+	for _, j in list do
+		if string.sub(j.name, 1, 4) == "Fore" or string.sub(j.name, 1, 4) == "Shin" then
+			local low, mid, n = 1e9, V(0, 0, 0), 0
+			for _, g in groups do
+				if d.joints[g.joint].name == j.name and g.phase == 0 then
+					low = min(low, g.at.Y - g.size.Y / 2)
+					mid += g.at * g.nt
+					n += g.nt
+				end
+			end
+			if n > 0 then
+				local foot = string.sub(j.name, 1, 4) == "Shin"
+				table.insert(boxes, { j.name, V(if foot then j.at.X else mid.X / n, if foot then low else low + (j.at.Y - low) * 0.16, if foot then j.at.Z else mid.Z / n) })
+			end
+		end
+	end
 	local s = if o.tall then o.tall / tall else 1
-	local r: any = { id = id, s = s, J = J, n = N, tall = tall * s, height = (hi - min(lo, 0)) * s, pieces = {}, now = {}, hurt = false, glow = 1, clear = {}, tone = nil, design = d }
+	local r: any = { id = id, s = s, J = J, n = N, tall = tall * s, height = (hi - min(lo, 0)) * s, pieces = {}, now = {}, hurt = false, glow = 1, light = {}, clear = {}, tone = nil, design = d, boxes = boxes, own = tall }
 	local stone = o.stone
 	for i, g in groups do
 		local name = "rig_" .. id .. (if stone then "_stone" .. tostring(o.key or "") else "") .. "_" .. i
@@ -123,8 +142,13 @@ function Bodies.rig(kit: any, id: string, o: any?): any
 		if stone and g.what == 1 then
 			own = o.eyes or C3(0.9, 0.95, 1)
 		end
-		local p = kit:pool({ mesh = name, n = N, mat = if g.what == 1 then "Neon" elseif stone then (o.mat or "Slate") else (o.mat or "SmoothPlastic"), color = own, clear = if g.what == 2 then g.clear else 0, cast = g.what == 0 and g.nt > 200, fixed = true, rig = id })
-		table.insert(r.pieces, { p = p, joint = g.joint, what = g.what, phase = g.phase, color = own, clear = if g.what == 2 then g.clear else 0, rank = g.rank })
+		-- (of a statue only the eyes can burn: the rest of its light was never lit)
+		local what = if stone and g.what ~= 0 and d.joints[g.joint].name ~= "Head" then 0 else g.what
+		if what ~= g.what then
+			own = stone[1]:Lerp(stone[2], 0.5)
+		end
+		local p = kit:pool({ mesh = name, n = N, mat = if what == 1 then "Neon" elseif stone then (o.mat or "Slate") else (o.mat or "SmoothPlastic"), color = own, clear = if what == 2 then g.clear else 0, cast = g.what == 0 and g.nt > 200, fixed = true, rig = id })
+		table.insert(r.pieces, { p = p, joint = g.joint, what = what, phase = g.phase, color = own, clear = if what == 2 then g.clear else 0, rank = g.rank })
 	end
 	-- (when its meshes can't be made: client/Films/Kit calls this while it builds, and the fitted shapes come in their place)
 	function r.solids(): boolean
@@ -171,6 +195,15 @@ function Bodies.rig(kit: any, id: string, o: any?): any
 	local function shows(phase: number): boolean
 		return phase == 0 or (phase >= 8) ~= r.hurt
 	end
+	-- another size from now on (floor to the top of the head)
+	function r:size(high: number)
+		if abs(high - r.tall) > 0.01 then
+			r.height *= high / r.tall
+			r.was = r.was or s
+			s = high / r.own
+			r.s, r.tall = s, high
+		end
+	end
 	local W: { any } = {}
 	for i = 1, N do
 		W[i] = {}
@@ -191,22 +224,23 @@ function Bodies.rig(kit: any, id: string, o: any?): any
 	function r:draw(n: number)
 		local w = W[n]
 		local gone = r.clear[n] or 0
+		local glow = r.light[n] or r.glow
 		for _, q in r.pieces do
-			if gone >= 0.99 or not shows(q.phase) or not w[q.joint] or (q.what == 1 and r.glow <= 0.01) then
+			if gone >= 0.99 or not shows(q.phase) or not w[q.joint] or (q.what == 1 and glow <= 0.01 and not stone) then
 				if q.p then
 					q.p:off(if q.each then (n - 1) * q.each + q.at else n)
 				end
 			elseif q.p then
 				local c, t = q.color, q.clear
-				if q.what == 1 and r.glow < 1 then
-					c = C3(c.R * r.glow, c.G * r.glow, c.B * r.glow)
+				if q.what == 1 and glow < 1 then
+					c = C3(0.06, 0.065, 0.08):Lerp(c, glow)
 				end
 				local tone = r.tone
 				if tone and tone[2] > 0 then
 					c = c:Lerp(tone[1], tone[2])
 				end
 				if q.rel then
-					q.p:set((n - 1) * q.each + q.at, w[q.joint] * q.rel, q.size, c, t + (1 - t) * gone)
+					q.p:set((n - 1) * q.each + q.at, w[q.joint] * (if r.was then CFrame.new(q.rel.Position * (s / r.was)) * q.rel.Rotation else q.rel), if r.was then q.size * (s / r.was) else q.size, c, t + (1 - t) * gone)
 				else
 					q.p:set(n, w[q.joint], s, c, t + (1 - t) * gone)
 				end
@@ -228,8 +262,12 @@ function Bodies.rig(kit: any, id: string, o: any?): any
 	function r:fade(k: number, i: number?)
 		r.clear[i or 1] = k
 	end
-	function r:lit(k: number)
-		r.glow = k
+	function r:lit(k: number, i: number?)
+		if i then
+			r.light[i] = k
+		else
+			r.glow = k
+		end
 	end
 	function r:tint(c: Color3, k: number)
 		r.tone = if k > 0.001 then { c, k } else nil

@@ -51,7 +51,7 @@ local DAY = { sun = V.new(0.4, 0.75, 0.5), sunColor = roblox.Color3.new(1, 0.96,
 -- (the shapes a film brings along: named after it, "Volcano:shapes")
 local of, what = string.match(name, "^(%a+):(%a+)$")
 if of and of ~= "reel" then
-	Loader.require(films:FindFirstChild(of):FindFirstChild("Mount")).shapes(Shapes)
+	Loader.require(films:FindFirstChild(of):FindFirstChild("Mount") or films:FindFirstChild(of):FindFirstChild("Forms")).shapes(Shapes)
 	name = what
 end
 if name == "shapes" then
