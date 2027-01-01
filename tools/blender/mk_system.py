@@ -466,7 +466,10 @@ def the_system(k):
     for s in (1, -1):
         o = [(-0.52, -0.05), (-0.30, -0.17), (0.34, -0.06), (0.58, 0.13), (0.1, 0.10), (-0.40, 0.06)]
         o = o if s > 0 else [(-x, y) for x, y in o][::-1]
-        m.add("Gaze", plate("eye", o, (s * 0.72, 30.24, -1.74), unit(A((1, s * 0.24, 0.30 * s))), UP, 0.10, 0.02, box=0.05))
+        across = unit(A((1, s * 0.24, 0.30 * s)))
+        # (in a dark hollow each: white on a pale mask is no look)
+        m.add("Gaze", plate("deep", [(x * 1.34, (y + 0.01) * 2.5 + 0.01) for x, y in o], (s * 0.72, 30.24, -1.765), across, UP, 0.07, 0.0, box=0, back=False))
+        m.add("Gaze", plate("eye", [(x, y * 1.25) for x, y in o], (s * 0.72, 30.24, -1.82), across, UP, 0.10, 0.02, box=0.05))
     m.add("Head", g)
     m.point("Eyes", "Head", (0, 30.24, -2.1))
     # ── old metal, until it breaks: a collar, a belt with a broken seal, bracers, greaves ──

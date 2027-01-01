@@ -127,9 +127,11 @@ local function body(id: string): any
 	B.arm2 = { R = limb(at, "ArmR2", "ForeR2", "HandR2"), L = limb(at, "ArmL2", "ForeL2", "HandL2") }
 	B.leg = { R = limb(at, "LegR", "ShinR", "FootR", -X), L = limb(at, "LegL", "ShinL", "FootL", -X) }
 	-- (the outermost corners of what it holds, and how far a sole goes before and behind the ankle)
-	B.far, B.sole = {}, {}
+	-- (and how thick each piece is: how high it lies when it lies there)
+	B.far, B.sole, B.thick = {}, {}, {}
 	for _, x in d.blocks do
 		local name = d.joints[x.joint].name
+		B.thick[name] = max(B.thick[name] or 0, min(x.size.X, x.size.Y, x.size.Z) * s / 2)
 		local foot = string.match(name, "^Foot([RL])$")
 		if name == "Weapon" or name == "WeaponL" or foot then
 			for i = 0, 7 do
@@ -296,7 +298,7 @@ local function sweepOf(a: string, s: number): any
 		{ 0.36, { Body = { 2, -10 * s, 0, 0, -0.4, 0 }, Torso = { 2, -12 * s, 0 }, Chest = { 2, -18 * s, 0 }, Head = { 0, 26 * s, 0 }, [a] = { 0.72, -0.30, 0.10, 10 }, ["H" .. a] = { 0, 20, 0 } } },
 		{ 0.72, { Body = { 4, -24 * s, 0, 0, -1.2, -0.8 }, Torso = { 3, -20 * s, 0 }, Chest = { 4, -28 * s, -5 * s }, Head = { 0, 52 * s, 0 }, [a] = { 0.84, 0.14, -0.34, 18 }, ["H" .. a] = { -10, 30, 0 }, ["F" .. a] = { 0.1, 0.1, 0.15, 0 }, ["Foot" .. a] = { 0.9, 0, -2.4, 0, -30 } } },
 		{ 0.98, { Body = { -6, 14 * s, 0, 0, -2.0, 1.4 }, Torso = { -8, 16 * s, 0 }, Chest = { -10, 24 * s, 6 * s }, Head = { -2, -26 * s, 0 }, [a] = { 0.30, -0.26, 0.88 }, ["H" .. a] = { 0, 20, 0 }, [o] = { 0.5, -0.70, -0.30 } } },
-		{ 1.16, { Body = { -6, 32 * s, 0, 0, -2.0, 1.0 }, Torso = { -8, 26 * s, 0 }, Chest = { -8, 38 * s, 4 * s }, Head = { -2, -60 * s, 0 }, [a] = { -0.50, -0.24, 0.66 }, ["H" .. a] = { 10, 10, 0 }, [o] = { 0.56, -0.6, -0.44 } } },
+		{ 1.16, { Body = { -6, 24 * s, 0, 0, -2.0, 1.0 }, Torso = { -8, 18 * s, 0 }, Chest = { -8, 27 * s, 4 * s }, Head = { -2, -44 * s, 0 }, [a] = { -0.50, -0.24, 0.66 }, ["H" .. a] = { 10, 10, 0 }, [o] = { 0.56, -0.6, -0.44 } } },
 	} }
 end
 sys("sweep_right", sweepOf("R", 1))
@@ -1185,7 +1187,7 @@ local function pieces(who: string, B: any, P: any, apart: number, crumble: numbe
 			if crumble > 0 then
 				local when = (if who == "sys_architect" then p.Y / tall * 0.55 else (1 - p.Y / tall) * 0.30) + 0.06 * (s1 + 1)
 				local T = max(0, crumble * 1.7 - when)
-				local lie = (0.5 + 0.5 * abs(s3)) * B.u * 1.4
+				local lie = max((B.thick[name] or 0) * 0.9, 0.6 * B.u) + 0.5 * abs(s3) * B.u
 				local h = max(0, p.Y - lie)
 				local all = sqrt(2 * h / (120 * B.u)) -- (until it lies)
 				local e = min(T, all)
@@ -1209,6 +1211,9 @@ local function scaled(P: any, k: number): any
 end
 
 local MODE = { calm = { 1, 0, 0 }, wide = { 1.5, 1, 0 }, fast = { 5.5, 0.35, 0 }, stop = { 0, 0, 0 }, ["break"] = { 0.25, 0.3, 1 } }
+-- (where nobody says so with SysRings: by its look, and by what it does. That they stand still is the worst sign)
+local BY_LOOK = { calm = "calm", combat = "wide", broken = "break" }
+local BY_ACT = { close_fist = "stop", one_knee = "stop", offer = "stop", kneel = "stop", fall = "stop", stagger = "stop", hold_open = "fast", call_core = "fast", throw_open = "fast", ring_drop = "fast", come_together = "fast" }
 
 -- the blow's own shudder: the whole weight comes down, and comes back (seconds after it)
 local function jolt(C: any, a: any, after: number)
@@ -1330,6 +1335,36 @@ local function clockOf(a: any, S: any, t: number): (number, number)
 	return t - S.at, 0
 end
 
+-- what glows in it (eyes, cracks, the heart) goes out as it turns to stone, and comes back if it gets up
+local DEAD = Color3.fromRGB(50, 48, 57)
+local function light(model: Instance, S: any, on: boolean, t: number)
+	if on then
+		if S.out then
+			for p, was in S.out do
+				if was == true then
+					p.Enabled = true
+				else
+					p.Material, p.Color = Enum.Material.Neon, was
+				end
+			end
+			S.out = nil
+		end
+		return
+	end
+	if S.out and t < S.outAt then
+		return
+	end
+	S.out, S.outAt = S.out or {}, t + 0.5 -- (looked through again: its meshes may only just have come)
+	for _, p in model:GetDescendants() do
+		if p:IsA("BasePart") and p.Material == Enum.Material.Neon then
+			S.out[p] = p.Color
+			p.Material, p.Color = Enum.Material.SmoothPlastic, DEAD
+		elseif p:IsA("Light") and p.Enabled then
+			S.out[p] = true
+			p.Enabled = false
+		end
+	end
+end
 function Anim.pose(r: any, show: any, X: any): { [string]: CFrame }
 	local who = show.id
 	local B = body(who)
@@ -1392,6 +1427,8 @@ function Anim.pose(r: any, show: any, X: any): { [string]: CFrame }
 			S.was, S.w, S.fade = S.now, 1, 0.2
 		end
 	end
+	local dies = a ~= nil and a.id == "fall"
+	light(model, S, not (dies and (at > 0.86 or (at > 0.24 and sin(at * 46) < 0.1))), t) -- (it flickers first)
 	if a then
 		C = sample(who, a, at)
 		jolt(C, a, at - a.hit)
@@ -1465,7 +1502,8 @@ function Anim.pose(r: any, show: any, X: any): { [string]: CFrame }
 	S.cf = cf.Position
 
 	if who == "the_system" then
-		local m = MODE[tostring(model:GetAttribute("SysRings"))] or MODE.calm
+		local said = model:GetAttribute("SysRings")
+		local m = MODE[said or (a and BY_ACT[a.id]) or BY_LOOK[model:GetAttribute("SysForm") or "calm"]] or MODE.calm
 		local e = 1 - math.exp(-dt * 2.2)
 		S.turn += (m[1] - S.turn) * e
 		S.wide += (m[2] - S.wide) * e

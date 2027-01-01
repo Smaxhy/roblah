@@ -318,6 +318,28 @@ for _, id in WHO do
 	end
 end
 
+-- ══ 5 ══ it turns to stone: nothing in it glows any more, and all of it does again when it gets up
+for _, id in WHO do
+	local function lit(model: any): number
+		local n = 0
+		for _, p in model:GetDescendants() do
+			if p:IsA("BasePart") and p.Material == World.roblox.Enum.Material.Neon then
+				n += 1
+			end
+		end
+		return n
+	end
+	local before = lit(Monsters.build(id))
+	local r = play(id, 30, "fall", 0.9, 3, function() end)
+	ok((before > 0 or id ~= "the_system") and lit(r.model) == 0, string.format("%s: dead, nothing of it glows (%d, %d)", id, before, lit(r.model)))
+	r.model:SetAttribute("SysAct", "rise")
+	for i = 1, 20 do
+		World.clock += 1 / 30
+		MonsterAnim.animate(r, 1 / 30, World.clock)
+	end
+	ok(lit(r.model) == before, string.format("%s: up again, it glows as it did (%d, %d)", id, before, lit(r.model)))
+end
+
 print(string.format("%d checks, %d failed", good + bad, bad))
 if bad > 0 then
 	process.exit(1)
