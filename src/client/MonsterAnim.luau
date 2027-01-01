@@ -2892,32 +2892,26 @@ function MonsterAnim.stones(list: { any }, eye: Vector3, head: Vector3?, dt: num
 		end
 	end
 end
--- YOUR OWN BACK. With a wall behind you the camera comes in to a few feet, and on a phone held upright your Hunter was
--- the whole picture: from about their own height away they are seen through a little, more the nearer it is. (Under
--- two studs it is Roblox's own camera that lets them go.)
-local own: any = { by = 0 }
-MonsterAnim.OWN = { from = 6.4, to = 3.4, most = 0.72 }
-function MonsterAnim.own(model: any, eye: Vector3, head: Vector3?, dt: number)
+-- YOUR OWN BODY IS WHOLE OR NOT THERE, never half seen. What is seen through a little is drawn by how far its middle is,
+-- so skin came out over the coat, the hair and the weapon before it: zoomed in, your clothes were gone. With a wall behind
+-- you the camera looks over your head instead (PlayerCamera.OVER). Under two studs Roblox's own camera lets you go.
+-- Here: what a scene put back half seen is made whole.
+local own: any = {}
+function MonsterAnim.own(model: any, eye: Vector3, head: Vector3?)
 	if own.model ~= model then
-		own = { model = model, by = 0 }
+		own = { model = model }
 	end
-	local O = MonsterAnim.OWN
-	local far = if head then (head - eye).Magnitude else math.huge
-	-- (a scene had them: what it gave back is what it found, and that may have been half seen)
 	local swept = head ~= nil and own.away == true
-	own.away = head == nil
-	if far < 2 then
+	if head == nil then
+		own.away = true
+	end
+	if not swept or (head :: Vector3 - eye).Magnitude < 2 then
 		return
 	end
-	local want = O.most * math.clamp((O.from - far) / (O.from - O.to), 0, 1)
-	local now = own.by + math.clamp(want - own.by, -dt * 3, dt * 4)
-	if math.abs(now - own.by) < 0.004 and not swept then
-		return
-	end
-	own.by = now
+	own.away = false
 	for _, d in model:GetDescendants() do
-		if (d:IsA("BasePart") or d:IsA("Decal")) and (d :: any).LocalTransparencyModifier < 0.99 then
-			(d :: any).LocalTransparencyModifier = now
+		if (d:IsA("BasePart") or d:IsA("Decal")) and (d :: any).LocalTransparencyModifier > 0 and (d :: any).LocalTransparencyModifier < 0.99 then
+			(d :: any).LocalTransparencyModifier = 0
 		end
 	end
 end
@@ -2987,7 +2981,7 @@ function MonsterAnim.start(folderName: string?)
 		local head = if mine and cam and cam.CameraType ~= Enum.CameraType.Scriptable then mine.CFrame.Position + Vector3.new(0, 1.2, 0) else nil
 		local me = Players.LocalPlayer
 		if me and me.Character then
-			pcall(MonsterAnim.own, me.Character, eye, head, dt)
+			pcall(MonsterAnim.own, me.Character, eye, head)
 		end
 		pcall(function()
 			MonsterAnim.stones(game:GetService("CollectionService"):GetTagged("SeeThrough"), eye, head, dt)

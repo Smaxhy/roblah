@@ -715,12 +715,17 @@ local function body()
 		local head = V3(0, 5, 0)
 		local function at(far: number, scene: boolean?): number
 			for _ = 1, 40 do
-				MonsterAnim.own(body_, V3(0, 5, far), if scene then nil else head, 1 / 60)
+				MonsterAnim.own(body_, V3(0, 5, far), if scene then nil else head)
 			end
 			return coat.LocalTransparencyModifier
 		end
 		check(at(12) == 0 and at(7) == 0, "your Hunter is whole where the camera usually is")
-		check(at(3.6) > 0.6 and kit.LocalTransparencyModifier == 1, "and seen through with a wall behind you, what is hidden stays hidden", coat.LocalTransparencyModifier)
+		-- (half seen, skin is drawn over the clothes before it: "it happens if u zoom in")
+		local most = 0
+		for far = 12, 2, -0.5 do
+			most = math.max(most, at(far))
+		end
+		check(most == 0 and kit.LocalTransparencyModifier == 1, "and whole however near it comes, what is hidden stays hidden", most)
 		check(at(3.6, true) == 0, "a scene has them whole")
 		coat.LocalTransparencyModifier = 0.7 -- (a scene puts back what it found)
 		check(at(12) == 0, "and they are whole after it, whatever it put back", coat.LocalTransparencyModifier)
