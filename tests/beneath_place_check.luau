@@ -82,7 +82,8 @@ Loader.globals = {
 			table.insert(forces, f)
 		end
 		return f
-	end }, Vector3 = V3, Vector2 = roblox.Vector2, CFrame = CF, Color3 = roblox.Color3, Enum = roblox.Enum, warn = print,
+	end }, NumberRange = roblox.NumberRange, NumberSequence = roblox.NumberSequence, NumberSequenceKeypoint = roblox.NumberSequenceKeypoint, ColorSequence = roblox.ColorSequence, ColorSequenceKeypoint = roblox.ColorSequenceKeypoint,
+	Vector3 = V3, Vector2 = roblox.Vector2, CFrame = CF, Color3 = roblox.Color3, Enum = roblox.Enum, warn = print,
 	workspace = { GetServerTimeNow = function()
 		return clock
 	end },
@@ -935,10 +936,18 @@ if not only or only == "look" then
 		for _, q in G.things do
 			seen += if q.part.Transparency < 0.98 then 1 else 0
 		end
+		for _, q in G.hung do
+			seen += if q.part.Transparency < 0.98 then 1 else 0
+		end
+		local most = 0
+		for _, q in G.rise do
+			most += if q.e.Enabled then q.e.Rate * 5.5 else 0
+		end
+		check("  over: it goes up in bits, as many as this device can bear", most > ({ low = 500, medium = 1000, high = 1500 })[lv] and most < 2400, math.floor(most))
 		check("  over: it has all come apart, but for the floor under you", seen == 0 and G.white.shell.Transparency > 0.95 and G.slabs[1].part.Transparency == 0, seen)
 		L.model:SetAttribute("SysPlace", "dark")
 		frames(9)
-		check("  and the dark again, for the next try", G.w == 0 and G.v == 0 and G.things[1].part.Transparency < 0.05 and G.settled)
+		check("  and the dark again, for the next try", G.w == 0 and G.v == 0 and G.things[1].part.Transparency < 0.05 and G.hung[1].part.Transparency < 0.05 and not G.rise[1].e.Enabled and G.settled)
 		View.undress()
 		check("  all of it goes, and the server's blocks are as they were", #World:GetDescendants() == began, #World:GetDescendants() - began)
 		L.tiles.stop()
@@ -1012,6 +1021,22 @@ if not only or only == "sky" then
 			WL.step(0.1)
 		end
 		check("no sky in any light down there: " .. name, bare(), looks())
+	end
+	do
+		-- (the plate turns white in the middle of a fight, and back: a screen that goes dark then is a death)
+		local Own = Loader.require(shared.Beneath.Mood)
+		down("dark")
+		local least, hour = math.huge, 0
+		for _, name in { "white", "over", "dark", "white" } do
+			WL.stretch(name)
+			for _ = 1, 60 do
+				WL.step(1 / 30)
+				least = math.min(least, light.ExposureCompensation)
+			end
+			hour = math.max(hour, math.abs(light.ClockTime - Own.get(name).clock))
+		end
+		check("the plate turns white and dark again: never a dark moment in between", least > 0.3, string.format("least %.2f", least))
+		check("  its hour is there at once, and the places' own lists are as they were", hour < 0.01 and Own.get("dark").clock == 0 and Own.get("white").clock == 14, hour)
 	end
 	WL.leave()
 	WL.step(0.1)

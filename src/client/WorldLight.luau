@@ -408,6 +408,8 @@ function WorldLight.step(dt: number)
 		return
 	end
 	local want = wanted()
+	-- (no sky before and none after: nobody sees the sun jump, so nothing has to go dark for it. In a fight that is a life)
+	local unseen = now ~= nil and now.noSky == true and want.noSky == true
 	noSky(want.noSky == true)
 	-- (from one place to another at once: a trip fades to black anyway; within a place, slowly)
 	local jump = now == nil or lastPlace ~= where and (string.find(where, "dungeon", 1, true) ~= nil or string.find(lastPlace, "dungeon", 1, true) ~= nil or where == "home" or where == "hall" or lastPlace == "home" or lastPlace == "hall")
@@ -420,7 +422,12 @@ function WorldLight.step(dt: number)
 		-- (round the clock the short way: 23.9 to 0.1 is a few minutes)
 		local d = (clock - now.clock + 12) % 24 - 12
 		if not blink and math.abs(d) > WorldLight.SLOW then
-			blink, jumped = 0, false
+			if unseen then
+				now = table.clone(now) -- (it can be the place's own list)
+				now.clock, d = clock, 0
+			else
+				blink, jumped = 0, false
+			end
 		end
 		if blink then
 			blink += dt
@@ -440,7 +447,7 @@ function WorldLight.step(dt: number)
 		if not blink or jumped then
 			local at = if math.abs(d) < 0.02 then clock else (now.clock + math.clamp(d, -WorldLight.WALK * dt, WorldLight.WALK * dt)) % 24
 			now = Moods.mix(now, want, 1 - math.exp(-dt * 1.4))
-			now.clock = at
+			now.clock, now.noSky = at, want.noSky
 		end
 	end
 	local m = now
