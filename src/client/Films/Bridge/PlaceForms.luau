@@ -5,7 +5,7 @@
 	the river under it and a city round it. Worked out here on the player's own device; no ids, nothing uploaded. All own
 	designs.
 		Forms.shapes(Shapes)        adds them to the films' common ones (once)
-		Forms.PLATES                the piece of road that will break: its plates, { mid, v = { first, last }, size }
+		Forms.PLATES[name]          the piece of road that will break: the plates of that shape, { mid, first, last, size }
 		Forms.road(x, z)            is that place of the road one of the plates'?
 	Everything stands in the bridge's own studs: the road is y = 0, it runs along Z. A vehicle's nose is at -Z, its wheels
 	stand on y = 0. Every color is baked in, made for a piece of the color Forms.BASE[name] (white if there is none): a
@@ -39,7 +39,9 @@ function Forms.cable(z: number): number
 	return top + (2 - top) * k - 26 * k * (1 - k)
 end
 -- the piece of the road that will break: from, to
-Forms.BREAK = { x0 = -16, x1 = 30, z0 = -62, z1 = -2 }
+Forms.BREAK = { x0 = -16, x1 = 30, z0 = -62, z1 = 1 }
+Forms.CENTRES = { { 8, -12, 13 }, { 4, -46, 7 } } -- (where it breaks small: x, z, how far round: under the claws, under the cut)
+Forms.TORN = TOWER.z[1] + BAY * 13 -- (the railing is torn off for a bay each way from here, and the hanger that stood here)
 function Forms.road(x: number, z: number): boolean
 	local b = Forms.BREAK
 	return x > b.x0 and x < b.x1 and z > b.z0 and z < b.z1
@@ -228,12 +230,13 @@ function Forms.shapes(Shapes: any)
 				end
 				face(m, hi, lit, Y)
 				-- the plates it is riveted together with
-				local n = max(2, floor((q[1] - p[1]) / 15))
+				local n = max(2, floor((q[1] - p[1]) / 17))
 				for k = 0, n do
 					local y = p[1] + (q[1] - p[1]) * k / n
 					if y > -92 then
-						box(m, CF(x, y, 0), V(p[2] * 0.72, if k == 0 then 3.4 else 1.5, p[3] + 0.5), if k == 0 then lit else c)
-						box(m, CF(x, y, 0), V(p[2] + 0.5, if k == 0 then 3.4 else 1.5, p[3] * 0.56), if k == 0 then lit else c)
+						local hide = if k > 0 and y > 8 then { ["y+"] = true } else nil -- (too high to see its upper side)
+						box(m, CF(x, y, 0), V(p[2] * 0.72, if k == 0 then 3.4 else 1.5, p[3] + 0.5), if k == 0 then lit else c, hide)
+						box(m, CF(x, y, 0), V(p[2] + 0.5, if k == 0 then 3.4 else 1.5, p[3] * 0.56), if k == 0 then lit else c, hide)
 					end
 				end
 			end
@@ -287,9 +290,9 @@ function Forms.shapes(Shapes: any)
 				face(m, { V(-4.6, mid, e * 1), V(0, mid - 3.6, e * 1), V(4.6, mid, e * 1), V(0, mid + 3.6, e * 1) }, lit, V(0, 0, e))
 			end
 		end
-		cross(58, 98, 14)
-		cross(105, 141, 14)
-		cross(-88, -20, 16)
+		cross(58, 98, 10)
+		cross(105, 141, 10)
+		cross(-88, -20, 10)
 		return m
 	end)
 	-- what it stands on: a concrete pier with a sharp nose against the stream
@@ -336,16 +339,6 @@ function Forms.shapes(Shapes: any)
 			rod(m, a, b, 1.75, 1.75, 7, dim(STEEL, 1.2))
 		end
 	end
-	add("brCable", nil, function()
-		local m = new()
-		cable(m, TOWER.z[1], TOWER.z[2], 40, 20)
-		return m
-	end)
-	add("brCableEnd", nil, function() -- (from the far tower to its anchor; the near one is the same, turned round)
-		local m = new()
-		cable(m, ROAD.far - 4, TOWER.z[1], 14, 10)
-		return m
-	end)
 	-- the hangers: pairs of ropes from the cable to the road's edge, all of one side but where bay `gap` begins
 	local function hangers(z0: number, n: number, step: number, gap: { [number]: boolean }?)
 		local m = new()
@@ -365,15 +358,23 @@ function Forms.shapes(Shapes: any)
 		end
 		return m
 	end
-	Forms.LOOSE = 12 -- (which hanger of the right side is torn off: the one at the hand)
+	add("brCable", nil, function()
+		local m = new()
+		cable(m, TOWER.z[1], TOWER.z[2], 40, 20)
+		return m
+	end)
+	add("brCableEnd", nil, function() -- (from the far tower to its anchor; the near one is the same, turned round)
+		local m = new()
+		cable(m, ROAD.far - 4, TOWER.z[1], 14, 10)
+		T.join(m, hangers(ROAD.far, 10, BAY))
+		return m
+	end)
+	Forms.LOOSE = 13 -- (which hanger of the right side is torn off: the one at the hand)
 	add("brHangL", nil, function()
 		return hangers(TOWER.z[1], 19, BAY)
 	end)
 	add("brHangR", nil, function()
 		return hangers(TOWER.z[1], 19, BAY, { [Forms.LOOSE] = true })
-	end)
-	add("brHangEnd", nil, function()
-		return hangers(ROAD.far, 10, BAY)
 	end)
 	-- one of them alone, 1 long (it will be stretched): from its foot up
 	add("brRope", STEEL, function()
@@ -411,10 +412,9 @@ function Forms.shapes(Shapes: any)
 			local z = -L / 2 + (i + 0.5) * BAY
 			box(m, CF(0, -5, z), V(68, 3.6, 1.4), dim(c, 0.85))
 			box(m, CF(0, lo, z), V(68, 1.2, 1.2), dim(c, 0.8))
-			bar(m, V(-34, lo, z - BAY / 2), V(34, lo, z + BAY / 2), 0.8, 0.8, dim(c, 0.75))
-			bar(m, V(34, lo, z - BAY / 2), V(-34, lo, z + BAY / 2), 0.8, 0.8, dim(c, 0.75))
+			bar(m, V(-34 * (i * 2 - 1), lo, z - BAY / 2), V(34 * (i * 2 - 1), lo, z + BAY / 2), 0.8, 0.8, dim(c, 0.75))
 		end
-		for _, x in { -22, -11, 0, 11, 22 } do
+		for _, x in { -20, 0, 20 } do
 			box(m, CF(x, -3.6, 0), V(0.9, 1.8, L), dim(c, 0.7), { ["z+"] = true, ["z-"] = true, ["y+"] = true })
 		end
 		rod(m, V(-27, -7.4, -L / 2), V(-27, -7.4, L / 2), 0.9, 0.9, 6, rgb(92, 92, 96))
@@ -563,7 +563,7 @@ function Forms.shapes(Shapes: any)
 	-- the plates of the piece that breaks: cells round scattered points, close together where the hand comes down. One mesh
 	-- whose corners are moved plate by plate
 	add("brPlates", nil, function()
-		return Forms.plates(new, vert, tri, tone, paint)
+		return Forms.plates("brPlates", new, vert, tri, tone, paint)
 	end)
 
 	-- ══ RAILING, LAMPS ═════════════════════════════════════════════════
@@ -578,8 +578,9 @@ function Forms.shapes(Shapes: any)
 		for i = 0, posts - 1 do
 			local z = -L / 2 + (i + 0.5) * L / posts
 			box(m, CF(0, 2.5, z), V(0.55, 4.2, 0.7), c, { ["y-"] = true })
-			box(m, CF(0, 4.7, z), V(0.8, 0.3, 0.95), dim(c, 1.15))
-			box(m, CF(0, 0.65, z), V(1, 0.4, 1.1), dim(c, 0.9), { ["y-"] = true })
+			if L < BAY * 2 then
+				box(m, CF(0, 4.7, z), V(0.8, 0.3, 0.95), dim(c, 1.15))
+			end
 		end
 		for _, q in { { 4.25, 0.5, 0.32 }, { 3.55, 0.22, 0.2 }, { 1.15, 0.26, 0.22 } } do
 			box(m, CF(0, q[1], 0), V(q[2], q[3], L), c, { ["z+"] = true, ["z-"] = true })
@@ -591,12 +592,68 @@ function Forms.shapes(Shapes: any)
 	end
 	add("brRail", nil, function()
 		local m = new()
-		rail(m, BAY, 3, 18, true)
+		rail(m, BAY, 3, 14, true)
 		return m
 	end)
 	add("brRailFar", nil, function()
 		local m = new()
 		rail(m, BAY * 4, 6, 10, true)
+		return m
+	end)
+	-- two bays as the claw leaves them: drawn in toward the road like a bow, twisted, both ends torn. Its x is how far it has
+	-- been drawn (made for 1; 0.1 and it still stands nearly straight)
+	add("brRailTorn", nil, function()
+		local a = new()
+		rail(a, BAY, 3, 14, false)
+		local m = new()
+		for e = -1, 1, 2 do
+			T.join(m, a, CF(0, 0, e * BAY / 2))
+		end
+		for i, p in m.v do
+			local k = 1 - abs(p.Z) / BAY
+			local draw = k * k * (3 - 2 * k)
+			local a2 = -1.15 * draw + 0.25 * sin(p.Z * 0.5)
+			local y = p.Y - 0.6
+			m.v[i] = V(-10.5 * draw + p.X * cos(a2) - y * sin(a2) * 0.9, 0.6 - 0.4 * draw + y * cos(a2) + p.X * sin(a2), p.Z * (1 - 0.14 * draw) + 0.35 * hs(floor(p.Z * 2), 3) * (1 - k))
+		end
+		return m
+	end)
+	-- and the kerb they stood on, bitten off in the middle
+	add("brKerbTorn", nil, function()
+		local m = new()
+		local pale, face2 = rgb(150, 138, 126), rgb(112, 102, 98)
+		for e = -1, 1, 2 do
+			for i = 1, 4 do
+				local z0, z1 = BAY * (i - 1) / 4 + (if i == 1 then 3.4 else 0.1), BAY * i / 4 - 0.1
+				local low = if i < 3 then -0.5 * (3 - i) * h(i, e + 7) else 0
+				local cf = CF(0, low, e * (z0 + z1) / 2) * CFrame.Angles(0.05 * hs(i, e), 0.06 * hs(i, e + 3), 0.1 * (if i < 3 then hs(i, e + 5) else 0))
+				box(m, cf * CF(-2.3, -0.2, 0), V(1.2, 1.65, z1 - z0), pale)
+				box(m, cf * CF(-0.1, -0.35, 0), V(3.4, 1.6, z1 - z0), face2)
+				box(m, cf * CF(1.7, -1.6, 0), V(0.6, 3.6, z1 - z0), dim(STEEL, 0.9))
+			end
+		end
+		for i = 1, 5 do -- (bent iron out of the stone)
+			local z = -3 + i * 1.1
+			bar(m, V(-2, -0.4 - 0.2 * i % 2, z * 1.3), V(-2 + 2.2 * h(i, 4), 0.9 * h(i, 5), z * 0.6), 0.16, 0.16, rgb(104, 62, 48))
+		end
+		return m
+	end)
+	-- a piece of the road: dark above, pale where it broke; about 1 across
+	add("brChunk", nil, function()
+		local m = new()
+		local up, low = {}, {}
+		for i = 1, 6 do
+			local w = i / 6 * 2 * pi + 0.3 * hs(i, 6)
+			local r = 0.46 + 0.13 * hs(i, 7)
+			up[i] = V(cos(w) * r, 0.2 + 0.05 * hs(i, 8), sin(w) * r * 0.86)
+			low[i] = V(cos(w + 0.2) * r * 0.74, -0.24 - 0.14 * h(i, 9), sin(w + 0.2) * r * 0.7)
+		end
+		for i = 1, 6 do
+			local j = i % 6 + 1
+			face(m, { V(0.03, 0.24, 0), up[i], up[j] }, dim(ROADC, 0.95), Y)
+			face(m, { up[i], up[j], low[j], low[i] }, { dim(ROADC, 0.7), dim(ROADC, 0.7), rgb(158, 142, 130), rgb(158, 142, 130) }, V(up[i].X + up[j].X, 0, up[i].Z + up[j].Z))
+		end
+		face(m, low, rgb(120, 106, 98), -Y)
 		return m
 	end)
 	-- a lamp: a fluted foot, a mast that bends over the road (to -x), a shade like a boat turned over
@@ -635,16 +692,18 @@ function Forms.shapes(Shapes: any)
 end
 
 -- ══ THE PLATES ═════════════════════════════════════════════════════════
-function Forms.plates(new: any, vert: any, tri: any, tone: any, paint: any): any
-	local B, G = Forms.BREAK, Plan.HAND.grip
+function Forms.plates(name: string, new: any, vert: any, tri: any, tone: any, paint: any): any
+	local B = Forms.BREAK
 	local m = new()
 	local sites: { Vector2 } = {}
 	local i = 0
-	while i < 2600 and #sites < 58 do
+	while i < 2600 and #sites < 60 do
 		i += 1
 		local p = V2(B.x0 + (B.x1 - B.x0) * h(i, 1), B.z0 + (B.z1 - B.z0) * h(i, 2))
-		local d = (p - V2(G.X, G.Z)).Magnitude
-		local free = 4.6 + 6 * clamp((d - 9) / 22, 0, 1)
+		local free = 10.5
+		for _, q in Forms.CENTRES do
+			free = min(free, 4.3 + 6.2 * clamp(((p - V2(q[1], q[2])).Magnitude - q[3]) / 15, 0, 1))
+		end
 		local ok = true
 		for _, q in sites do
 			if (q - p).Magnitude < free then
@@ -675,7 +734,8 @@ function Forms.plates(new: any, vert: any, tri: any, tone: any, paint: any): any
 		return (abs(a.X - b.X) < 1e-3 and (abs(a.X - B.x0) < 1e-3 or abs(a.X - B.x1) < 1e-3)) or (abs(a.Y - b.Y) < 1e-3 and (abs(a.Y - B.z0) < 1e-3 or abs(a.Y - B.z1) < 1e-3))
 	end
 	local lines = paint(Forms.NEAR[1], Forms.NEAR[2])
-	table.clear(Forms.PLATES)
+	local out = {}
+	Forms.PLATES[name] = out
 	for k, s in sites do
 		local poly = { V2(B.x0, B.z0), V2(B.x1, B.z0), V2(B.x1, B.z1), V2(B.x0, B.z1) }
 		for j, q in sites do
@@ -690,7 +750,11 @@ function Forms.plates(new: any, vert: any, tri: any, tone: any, paint: any): any
 			local b = poly[j % #poly + 1]
 			table.insert(rim, a)
 			local L = (b - a).Magnitude
-			if L > 2.4 and not onEdge(a, b) then
+			local near = false
+			for _, q in Forms.CENTRES do
+				near = near or ((a + b) / 2 - V2(q[1], q[2])).Magnitude < q[3] * 0.8
+			end
+			if L > 3.4 and near and not onEdge(a, b) then
 				local turn = a.X + a.Y * 1.37 > b.X + b.Y * 1.37
 				local d = (if turn then a - b else b - a).Unit
 				local mid = (a + b) / 2
@@ -704,10 +768,11 @@ function Forms.plates(new: any, vert: any, tri: any, tone: any, paint: any): any
 		for _, p in rim do
 			c += p / n
 		end
-		local hub = vert(m, V(c.X, 0, c.Y), tone(c.X, c.Y))
+		local own = 0.94 + 0.12 * h(k, 17) -- (each a little lighter or darker than its neighbor: old joints show)
+		local hub = vert(m, V(c.X, 0, c.Y), dim(tone(c.X, c.Y), own))
 		local top, edge, foot = {}, {}, {}
 		for j, p in rim do
-			top[j] = vert(m, V(p.X, 0, p.Y), tone(p.X, p.Y))
+			top[j] = vert(m, V(p.X, 0, p.Y), dim(tone(p.X, p.Y), own))
 			edge[j] = vert(m, V(p.X, 0, p.Y), dim(ROADC, 0.5))
 			local q = c + (p - c) * (0.82 + 0.12 * h(k, j))
 			foot[j] = vert(m, V(q.X, -2 - 0.9 * h(j, k), q.Y), rgb(126, 114, 106))
@@ -717,6 +782,37 @@ function Forms.plates(new: any, vert: any, tri: any, tone: any, paint: any): any
 			tri(m, hub, top[o], top[j])
 			tri(m, edge[j], edge[o], foot[o])
 			tri(m, edge[j], foot[o], foot[j])
+		end
+		-- a crack across it, a dark place where something dripped
+		if h(k, 18) > 0.25 then
+			local a = c:Lerp(rim[1 + floor(h(k, 19) * (n - 0.01))], 0.97)
+			local b = c:Lerp(rim[1 + (floor(h(k, 19) * (n - 0.01)) + floor(n / 2)) % n], 0.9)
+			local d = (b - a)
+			local side = V2(-d.Y, d.X).Unit
+			local last: any = nil
+			for j = 0, 4 do
+				local p = a:Lerp(b, j / 4) + side * (if j == 0 or j == 4 then 0 else hs(k, j + 20) * 0.9)
+				local w = 0.13 * (1 - j / 4) + 0.03
+				local now = { vert(m, V(p.X + side.X * w, 0.035, p.Y + side.Y * w), dim(ROADC, 0.38)), vert(m, V(p.X - side.X * w, 0.035, p.Y - side.Y * w), dim(ROADC, 0.38)) }
+				if last then
+					tri(m, last[1], now[1], now[2])
+					tri(m, last[1], now[2], last[2])
+				end
+				last = now
+			end
+		end
+		if h(k, 25) > 0.72 then
+			local r = 1.1 + 1.1 * h(k, 26)
+			local o = c + V2(hs(k, 27), hs(k, 28)) * 0.8
+			local spot = {}
+			for j = 1, 7 do
+				local w = j / 7 * 2 * pi
+				local r2 = r * (0.7 + 0.5 * h(k, j + 30))
+				spot[j] = vert(m, V(o.X + cos(w) * r2, 0.025, o.Y + sin(w) * r2), dim(ROADC, 0.66))
+			end
+			for j = 2, 6 do
+				tri(m, spot[1], spot[j + 1], spot[j])
+			end
 		end
 		-- the lines that were painted across it
 		for _, q in lines do
@@ -742,7 +838,7 @@ function Forms.plates(new: any, vert: any, tri: any, tone: any, paint: any): any
 		for _, p in rim do
 			size = max(size, (p - c).Magnitude)
 		end
-		table.insert(Forms.PLATES, { mid = V(c.X, 0, c.Y), first = first, last = #m.v, size = size })
+		table.insert(out, { mid = V(c.X, 0, c.Y), first = first, last = #m.v, size = size })
 	end
 	return m
 end

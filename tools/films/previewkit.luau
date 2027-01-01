@@ -10,6 +10,7 @@
 ]]
 local fs = require("@lune/fs")
 local serde = require("@lune/serde")
+local process = require("@lune/process")
 local Color3 = require("@lune/roblox").Color3
 local Kit = {}
 Kit.__index = Kit
@@ -31,7 +32,13 @@ function Kit:pool(d: any): any
 	local size = if d.mesh then self.Shapes.box(d.mesh).size else self.V(1, 1, 1)
 	local V = self.V
 	local base, baseT = d.color or Color3.new(1, 1, 1), d.clear or 0
+	-- (as in the game: a pool that isn't there, with meshes or without them, costs nothing)
+	local bare = process.env.PLAIN == "1"
+	p.none = d.instead ~= nil and not bare or d.only == true and d.mesh ~= nil and bare
 	function p:set(i: number, cf: any, s: any, c: any, t: any)
+		if p.none then
+			return
+		end
 		if i > d.n then
 			error("pool " .. tostring(d.mesh or d.shape) .. " holds " .. d.n .. ", asked for " .. i)
 		end
@@ -303,8 +310,12 @@ function Kit:head(dir: string)
 	end
 	local pools = {}
 	for _, p in self.pools do
-		put(p.def.mesh)
-		table.insert(pools, { mesh = p.def.mesh or "", shape = p.def.shape or "block", mat = p.def.mat or "SmoothPlastic", n = p.def.n, cast = p.def.cast ~= false, shine = p.def.shine or 0 })
+		-- (PLAIN=1: where no mesh can be made, as client/Films/Kit stands in for them)
+		local plain = process.env.PLAIN == "1" and p.def.mesh ~= nil
+		if not plain then
+			put(p.def.mesh)
+		end
+		table.insert(pools, { mesh = if plain then "" else p.def.mesh or "", shape = if plain then p.def.like or "ball" else p.def.shape or "block", mat = p.def.mat or "SmoothPlastic", n = p.def.n, cast = p.def.cast ~= false, shine = p.def.shine or 0 })
 	end
 	local lives = {}
 	for _, l in self.lives do
@@ -345,7 +356,20 @@ function Kit:shot(file: string)
 	for i, p in self.pools do
 		local n = 0
 		local mid = if p.def.mesh then self.Shapes.box(p.def.mesh).mid else self.V(0, 0, 0)
-		for k = 1, p.top do
+		local plain = process.env.PLAIN == "1" and p.def.mesh ~= nil
+		local full = if plain then self.Shapes.box(p.def.mesh).size else self.V(1, 1, 1)
+		local tone = { 1, 1, 1 }
+		if plain then
+			local sum, n = { 0, 0, 0 }, 0
+			for _, q in self.Shapes.get(p.def.mesh).c do
+				sum[1] += q.R
+				sum[2] += q.G
+				sum[3] += q.B
+				n += 1
+			end
+			tone = { sum[1] / n, sum[2] / n, sum[3] / n }
+		end
+		for k = 1, if plain and p.def.only or p.def.instead and process.env.PLAIN ~= "1" then 0 else p.top do
 			if p.on[k] and p.t[k] < 0.995 then
 				n += 1
 				local s = p.s[k]
@@ -366,12 +390,12 @@ function Kit:shot(file: string)
 				push(g)
 				push(hh)
 				push(ii)
-				push(s.X)
-				push(s.Y)
-				push(s.Z)
-				push(c.R)
-				push(c.G)
-				push(c.B)
+				push(s.X * full.X)
+				push(s.Y * full.Y)
+				push(s.Z * full.Z)
+				push(c.R * tone[1])
+				push(c.G * tone[2])
+				push(c.B * tone[3])
 				push(p.t[k])
 			end
 		end
@@ -421,7 +445,8 @@ function Kit:shot(file: string)
 	end
 	local lives = {}
 	for _, l in self.lives do
-		if l.now then
+		-- (PLAIN=1: what moves by itself is there in tiles where it says how it lies, and else not at all)
+		if l.now and (process.env.PLAIN ~= "1" or l.def.grid) then
 			local v = {}
 			for _, p in l.now[2] do
 				local q = l.now[1]:PointToWorldSpace(p)

@@ -255,7 +255,7 @@ local function meshes(H)
 			return n
 		end
 		local em = {}
-		for _, k in { "AddVertex", "AddNormal", "AddColor", "AddTriangle", "AddUV", "SetFaceNormals", "SetFaceColors", "SetFaceUVs" } do
+		for _, k in { "AddVertex", "AddNormal", "AddColor", "AddTriangle", "AddUV", "SetFaceNormals", "SetFaceColors", "SetFaceUVs", "SetPosition", "SetColor" } do
 			em[k] = id
 		end
 		function em.Destroy()

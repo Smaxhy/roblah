@@ -517,26 +517,27 @@ function Forms.shapes(Shapes: any, coarse: boolean?)
 		return 3.6
 	end, wide = 1, step = 0.58, lift = 0.24, shade = armShade, line = cutLine })
 
-	-- the cut across it, on the palm's side: torn lips, and what it has inside
+	-- the cut across it, clean through: one straight slit from flank to flank, deep, with a white-hot line at the bottom of it
 	local function cut(u: number, x: number): Vector3 -- (u -1..1 along it, x -1..1 across)
-		local a = pi + 0.5 + u * 1.45
-		local p = wrist(0.5 - 0.3 * u, a)
-		local open = (1 - u * u) ^ 0.7
+		local a = pi + 0.35 + u * 1.9
+		local p = wrist(0.5 - 0.34 * u, a)
+		local open = (1 - abs(u) ^ 5) ^ 0.8 * (0.82 + 0.18 * (1 - u) / 2)
 		local n = V(p.X / 150, 0, p.Z / 90).Unit
-		return p + V(0, x * 2.7 * open * (1 + 0.25 * hs(floor(u * 9 + 20), 3)), 0) + n * (0.45 + 0.75 * abs(x))
+		return p + V(0, x * 2.3 * open * (1 + 0.1 * hs(floor(u * 9 + 20), 3)), 0) + n * (0.15 + 1.05 * abs(x) ^ 0.7)
 	end
-	add("bhCut", function() -- (bright along its middle, dark to its lips)
+	add("bhCut", function() -- (white along its middle, violet beside it, black to its lips)
 		local m = new()
 		local last: any = nil
-		for i = 0, 22 do
-			local u = -1 + i / 11
+		local LIT = { { -1, 0.02 }, { -0.62, 0.07 }, { -0.3, 0.26 }, { -0.13, 1 }, { 0.13, 1 }, { 0.3, 0.26 }, { 0.62, 0.07 }, { 1, 0.02 } }
+		for i = 0, 30 do
+			local u = -1 + i / 15
 			local ring = {}
-			for k, x in { -1, -0.45, 0, 0.45, 1 } do
-				local s = ({ 0.12, 0.34, 1, 0.34, 0.12 })[k] * (0.6 + 0.4 * h(i, k))
-				ring[k] = vert(m, cut(u, x) - V(0, 0, 0), C3(s, s, s))
+			for k, q in LIT do
+				local s = q[2] * (if q[2] == 1 then 1 else 0.75 + 0.5 * h(i, k))
+				ring[k] = vert(m, cut(u, q[1]), C3(s * (if q[2] == 1 then 1 else 0.8), s * (if q[2] == 1 then 1 else 0.62), s))
 			end
 			if last then
-				for k = 1, 4 do
+				for k = 1, #LIT - 1 do
 					quad(m, last[k], ring[k], ring[k + 1], last[k + 1])
 				end
 			end
@@ -547,14 +548,14 @@ function Forms.shapes(Shapes: any, coarse: boolean?)
 	add("bhLips", function()
 		local m = new()
 		for _, side in { -1, 1 } do
-			for i = 0, 15 do
-				local u0, u1 = -1 + i / 8, -1 + (i + 1.25) / 8
+			for i = 0, 19 do
+				local u0, u1 = -1 + i / 10, -1 + (i + 1.25) / 10
 				local um = (u0 + u1) / 2 + 0.03 * hs(i, side + 4)
 				local out = cut(um, 0)
 				out = V(out.X / 150, 0, out.Z / 90).Unit
 				local a, b = cut(u0, side * 0.96), cut(min(1, u1), side * 0.96)
 				local up = V(0, side, 0)
-				local tall = (1.6 + 2 * h(i, side + 7)) * (1 - um * um * 0.7)
+				local tall = (0.9 + 1.5 * h(i, side + 7)) * (1 - um * um * 0.7)
 				local top = cut(um, side * 1.05) + out * tall + up * tall * 0.55
 				local base = cut(um, side * 1.25) + up * (1.4 + tall * 0.5) - out * 0.4
 				flat(m, { a, b, top }, { C3(0.5, 0.48, 0.56), C3(0.42, 0.4, 0.48), C3(1, 0.97, 1) })
@@ -579,6 +580,25 @@ function Forms.shapes(Shapes: any, coarse: boolean?)
 				flat(m, { p, q, b, a }, { s, e, 0.7, 0.55 })
 			end
 			flat(m, { q, p, low }, { 0.34, 0.34, 0.2 })
+		end
+		return m
+	end)
+
+	-- a lump of the road: a broken slab, black on top, paler where it broke
+	add("bhLump", function()
+		local m = new()
+		local top, low = {}, {}
+		for i = 1, 6 do
+			local a = (i + 0.3 * hs(i, 21)) / 6 * 2 * pi
+			local r = 0.5 * (0.72 + 0.28 * h(i, 22))
+			top[i], low[i] = V(cos(a) * r, 0.14 + 0.05 * hs(i, 23), sin(a) * r), V(cos(a + 0.2) * r * 0.66, -0.17 - 0.09 * h(i, 24), sin(a + 0.2) * r * 0.66)
+		end
+		for i = 1, 6 do
+			local j = i % 6 + 1
+			local s = 0.75 + 0.25 * h(i, 25)
+			flat(m, { top[i], top[j], low[j], low[i] }, C3(s, s * 0.94, s * 0.88))
+			flat(m, { top[j], top[i], V(0, 0.18, 0) }, 0.42)
+			flat(m, { low[i], low[j], V(0, -0.3, 0) }, C3(0.5, 0.46, 0.43))
 		end
 		return m
 	end)
@@ -640,7 +660,7 @@ function Forms.shapes(Shapes: any, coarse: boolean?)
 	add("bhEye", function() -- (1 wide; looks along +Z)
 		local m = new()
 		local n = 22
-		local mid = vert(m, V(0, 0, 0.09), C3(0.62, 0.6, 0.7))
+		local mid = vert(m, V(0, 0, 0.09), C3(1, 0.96, 1))
 		local last: any = nil
 		for r = 1, 5 do
 			local ring = {}
@@ -649,11 +669,13 @@ function Forms.shapes(Shapes: any, coarse: boolean?)
 				local ax, ay = almond(a)
 				-- (a round iris inside, the almond outside)
 				local q = r / 5
-				local rx, ry = cos(a) * 0.17, sin(a) * 0.17
+				local rx, ry = cos(a) * 0.2, sin(a) * 0.2
 				local x = if q <= 0.6 then rx * q / 0.6 else rx + (ax - rx) * (q - 0.6) / 0.4
 				local y = if q <= 0.6 then ry * q / 0.6 else ry + (ay - ry) * (q - 0.6) / 0.4
-				local sh = if r == 1 then 0.75 elseif r == 2 then 0.95 - 0.35 * h(k, 2) elseif r == 3 then 0.4 - 0.2 * h(k, 3) elseif r == 4 then 0.16 else 0.05
-				ring[k + 1] = vert(m, V(x, clamp(y, -abs(ay) - 0.02, abs(ay) + 0.02), 0.09 * (1 - q * q)), C3(sh, sh * 0.96, sh))
+				-- (hot round the slit, violet to the rim of the iris, the ball itself all but black)
+				local sh = if r == 1 then 1 elseif r == 2 then 0.86 - 0.1 * h(k, 2) elseif r == 3 then 0.34 - 0.06 * h(k, 3) elseif r == 4 then 0.07 else 0.03
+				local red, green = if r <= 1 then 1 elseif r == 2 then 0.8 else 0.66, if r <= 1 then 0.96 elseif r == 2 then 0.62 else 0.42
+				ring[k + 1] = vert(m, V(x, clamp(y, -abs(ay) - 0.02, abs(ay) + 0.02), 0.09 * (1 - q * q)), C3(sh * red, sh * green, sh))
 			end
 			for k = 1, n do
 				local q = k % n + 1
@@ -667,10 +689,10 @@ function Forms.shapes(Shapes: any, coarse: boolean?)
 		end
 		return m
 	end)
-	add("bhPupil", function() -- (a slit that is broken in the middle; 1 high)
+	add("bhPupil", function() -- (a slit, waisted in the middle; 1 high)
 		local m = new()
 		for _, s in { -1, 1 } do
-			local pts = { V(0, 0.03, 0), V(0.14, 0.13, 0), V(0.085, 0.3, 0), V(0.02, 0.5, 0), V(-0.05, 0.3, 0), V(-0.1, 0.12, 0) }
+			local pts = { V(0, -0.01, 0), V(0.055, -0.01, 0), V(0.1, 0.15, 0), V(0.065, 0.33, 0), V(0.012, 0.5, 0), V(-0.05, 0.33, 0), V(-0.085, 0.15, 0), V(-0.055, -0.01, 0) }
 			for i = 2, #pts - 1 do
 				local a, b, c = pts[1], pts[i], pts[i + 1]
 				flat(m, if s > 0 then { a, b, c } else { a * V(1, -1, 1), c * V(1, -1, 1), b * V(1, -1, 1) }, 1)

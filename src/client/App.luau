@@ -3369,15 +3369,11 @@ function App.start()
 			on = {
     replay=function()
      if not title or not title.gui.Visible then return end
-     local current=title
-     current.hide()
-     -- (with your own Hunter in it, as they are now)
+     -- (with your own Hunter in it, as they are now; the title stands behind it and comes back by itself)
      local ok,err=pcall(function()
-      local film=require(script.Parent.OpeningCutscene)
-      film.play("full",nil,nil,{you=film.mine(state.life)})
+      require(script.Parent.OpeningSeven).play({you=require(script.Parent.OpeningCutscene).mine(state.life)})
      end)
      if not ok then warn(err) end
-     if title==current then current.showAgain() end
     end,
     continue = function()
 					showScreen("hud")
@@ -3808,6 +3804,20 @@ function App.start()
 
 	-- the join cinematic: the full one the first time, a short title sting after that
 	-- (Settings: intro = "full" | "short" | "off"); it hands over to the mode select
+	-- (BitLeveling) the opening again, or the longer story film: with your own Hunter, over whatever is on the screen
+	function actions.watchOpening(story: boolean?)
+		local ok, err = pcall(function()
+			local film = require(script.Parent:FindFirstChild("OpeningCutscene") :: any) :: any
+			if story then
+				film.play("full", nil, nil, { you = film.mine(state.life) })
+			else
+				(require(script.Parent:FindFirstChild("OpeningSeven") :: any) :: any).play({ you = film.mine(state.life) })
+			end
+		end)
+		if not ok then
+			warn("[BitLeveling] the opening: " .. tostring(err))
+		end
+	end
 	function actions.playIntro(firstTime: boolean?, toMenu: boolean?)
 		Intro.play(ctx, introGui, state.info.intro, function()
 			if firstTime then

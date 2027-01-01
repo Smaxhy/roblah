@@ -178,13 +178,13 @@ function Cut.new(kit: any, X: any): any
 	local low = X.low
 	local pile = X.pile
 	local many = X.n
-	local bow = pile({ mesh = "cutBow", n = 1, mat = "Neon", color = RIM, cast = false, fixed = true })
-	local torn = pile({ mesh = "cutTorn", n = 2, mat = "Neon", color = RIM, cast = false, fixed = true })
+	local bow = pile({ mesh = "cutBow", only = true, n = 1, mat = "Neon", color = RIM, cast = false, fixed = true })
+	local torn = pile({ mesh = "cutTorn", only = true, n = 2, mat = "Neon", color = RIM, cast = false, fixed = true })
 	local sliver = pile({ mesh = "cutSliver", n = 84, mat = "Neon", color = PALE, cast = false })
-	local bolt = pile({ mesh = "cutBolt", n = 14, mat = "Neon", color = PALE, cast = false })
-	local scale = pile({ mesh = "cutScale", n = 26, mat = "Slate", color = C.scale })
-	local crack = pile({ mesh = "cutCrack", n = 9, mat = "Slate", color = rgb(17, 15, 18), cast = false, fixed = true })
-	local slab = pile({ mesh = "cutSlab", n = if low then 56 else 76, mat = "Concrete", color = ROAD, fixed = true })
+	local bolt = pile({ mesh = "cutBolt", only = true, n = 14, mat = "Neon", color = PALE, cast = false })
+	local scale = pile({ mesh = "cutScale", like = "Wedge", n = 26, mat = "Slate", color = C.scale })
+	local crack = pile({ mesh = "cutCrack", only = true, n = 9, mat = "Slate", color = rgb(17, 15, 18), cast = false, fixed = true })
+	local slab = pile({ mesh = "cutSlab", like = "plate", n = if low then 56 else 76, mat = "Concrete", color = ROAD, fixed = true })
 
 	-- ── where the blade has been ──
 	local FROM, STEP = 2.3, 1 / 120
@@ -215,7 +215,7 @@ function Cut.new(kit: any, X: any): any
 			end
 		end
 	end
-	local edge = kit:live("cutEdge", sheet, { mat = "Neon", box = V(90, 70, 90) })
+	local edge = kit:live("cutEdge", sheet, { mat = "Neon", box = V(90, 70, 90), grid = { ROWS + 1, 2 } })
 	local soft = {}
 	for i = 1, if low then 5 else 9 do
 		soft[i] = kit:beam({ emission = 0.75 })
@@ -223,7 +223,7 @@ function Cut.new(kit: any, X: any): any
 	local corners = table.create(#sheet.v)
 	local function trail(t: number, T: number)
 		-- (how long a stretch of its way still shines, and how much of the blade's length it is wide)
-		local long = 0.13 * F.bump(2.38, 2.44, 2.6, 2.72, t) + 0.1 * F.bump(3.02, 3.3, 3.5, 3.6, t) + 0.1 * F.bump(3.56, 3.72, 4.4, 4.6, t) + 0.09 * F.bump(4.8, 4.95, 5.4, 5.5, t)
+		local long = 0.13 * F.bump(2.38, 2.44, 2.6, 2.72, t) + 0.1 * F.bump(3.02, 3.3, 3.5, 3.6, t) + 0.1 * F.bump(3.56, 3.72, 4.4, 4.6, t) + 0.035 * F.bump(4.8, 4.95, 5.4, 5.5, t)
 		if long < 0.01 then
 			edge:off()
 			for _, b in soft do
@@ -237,6 +237,7 @@ function Cut.new(kit: any, X: any): any
 			local k = i / ROWS
 			local g, p = blade(t - long * k)
 			local w = (1 - k) ^ 1.3 * (0.03 + 0.43 * much * much)
+			w *= clamp((p - X.eye).Magnitude / 15 - 0.1, 0.06, 1) -- (near the lens it stays a line)
 			corners[i * 2 + 1] = p + (p - g) * 0.02 - mid
 			corners[i * 2 + 2] = p:Lerp(g, w) - mid
 		end
@@ -325,9 +326,58 @@ function Cut.new(kit: any, X: any): any
 	for i = 1, if low then 4 else 7 do
 		air[i] = kit:beam({ emission = 0.5 })
 	end
+	-- (a ring of pressed air that goes out from a place, in `air`: its frame, how wide, how thick, how strong)
+	local function ring(o: CFrame, w: number, thick: number, c: Color3, strong: number)
+		local n = #air
+		for i, b in air do
+			local a0, a1 = (i - 1) / n * 2 * pi, i / n * 2 * pi
+			local d = w * (a1 - a0) / 3
+			b:set(o * V(sin(a0) * w, cos(a0) * w, 0), o * V(sin(a1) * w, cos(a1) * w, 0), o:VectorToWorldSpace(V(cos(a0), -sin(a0), 0)) * d, o:VectorToWorldSpace(V(cos(a1), -sin(a1), 0)) * d, thick, thick, c, 1 - strong * (0.6 + 0.4 * h(i, 111)))
+		end
+	end
+
+	-- ── the sky rips ── what is behind it bursts out along both its edges: splinters of light, lightning that forks off into
+	-- the air, and the blow that goes out from it
+	local RIFT = CF(Plan.GATE.at) * A(0, Plan.GATE.yaw, 0)
+	local function rim(u: number, side: number, t: number): (Vector3, Vector3)
+		local y = Plan.GATE.foot + u * Plan.GATE.high
+		local l, q = X.tear.edge(y, t)
+		return RIFT * V(if side < 0 then l else q, y - Plan.GATE.at.Y, 1), RIFT:VectorToWorldSpace(V(side, (u - 0.4) * 1.1, 0.5)).Unit
+	end
+	local function rip(t: number)
+		if t < K.tear or t > K.burst + 0.3 then
+			return
+		end
+		for i = 1, floor(46 * many) do
+			local born = K.tear + 0.02 + 0.5 * h(i, 121) ^ 1.4
+			local a = (t - born) / (0.16 + 0.2 * h(i, 122))
+			if a > 0 and a < 1 then
+				local p, out = rim(0.08 + 0.84 * h(i, 123), if i % 2 == 0 then 1 else -1, born)
+				local way = (out + hv(i + 500) * 0.45).Unit
+				local long = (5 + 9 * h(i, 124)) * (1 - 0.6 * a)
+				sliver.add(F.along(p + way * (2 + 34 * E.out(a) * (0.5 + 0.5 * h(i, 125))), way, V(0, 0, 1)), V(15, long * 1.5, 15) * (1 - 0.5 * a), F.mix(PALE, if i % 3 == 0 then DEEP else RIM, min(1, a * 2)), a * a)
+			end
+		end
+		local much = F.bump(K.tear, K.tear + 0.06, K.open, K.burst + 0.3, t)
+		for i = 1, if low then 3 else 7 do
+			local tick = floor(t * 22 + i * 0.4) + i * 41
+			if h(tick, 131) < 0.25 + 0.6 * much then
+				local p, out = rim(0.1 + 0.8 * h(tick, 132), if h(tick, 133) < 0.5 then 1 else -1, t)
+				local long = (14 + 24 * h(tick, 134)) * (0.4 + 0.6 * much)
+				local way = (out + hv(tick) * 0.5).Unit
+				bolt.add(F.along(p + way * long * 0.45, way, hv(tick + 3)) * A(0, h(tick, 135) * 6, 0), V(long * 2.1, long, long * 2.1), F.mix(RIM, PALE, h(tick, 136)), 0.1 + 0.5 * ((t * 22 + i * 0.4) % 1))
+			end
+		end
+	end
+
 	local function crescent(T: number)
 		local k = F.span(K.hit, 4.5, T)
 		if k <= 0 or k >= 1 then
+			local u = F.span(K.wave, K.wave + 0.3, T)
+			if u > 0 and u < 1 then -- (the blow of the tear, over the bridge and over us)
+				ring(RIFT * CF(0, -8, 4 + 30 * u), 16 + 96 * u ^ 0.8, 5 + 12 * u, F.mix(PALE, RIM, 0.3 + 0.7 * u), 0.4 * (1 - u) ^ 1.1)
+				return
+			end
 			for _, b in air do
 				b:off()
 			end
@@ -346,14 +396,13 @@ function Cut.new(kit: any, X: any): any
 		local n = #air
 		local far = r * 1.13
 		local at = bowAt(r, turn)
+		if burst > 0 then -- (the blow presses it out from the wrist, all round)
+			local w = 10 + 62 * burst ^ 0.75
+			ring(CF(WRIST) * FRAME * A(0.2, -0.3, 0), w, 2 + w * 0.12, F.mix(PALE, RIM, 0.3 + 0.7 * burst), 0.42 * (1 - burst) ^ 1.1)
+		end
 		for i, b in air do
-			if burst > 0 then -- (the blow presses it out from the wrist, all round)
-				local w = 12 + 62 * E.out(burst)
-				local o = CF(WRIST) * FRAME * A(0.2, -0.3, 0)
-				local a0, a1 = (i - 1) / n * 2 * pi, i / n * 2 * pi
-				local c = w * (a1 - a0) / 3
-				b:set(o * V(sin(a0) * w, cos(a0) * w, 0), o * V(sin(a1) * w, cos(a1) * w, 0), o:VectorToWorldSpace(V(cos(a0), -sin(a0), 0)) * c, o:VectorToWorldSpace(V(cos(a1), -sin(a1), 0)) * c, 5 + w * 0.3, 5 + w * 0.3, F.mix(PALE, RIM, burst), 1 - 0.17 * (1 - burst) ^ 1.5 * (0.5 + 0.5 * h(i, 111)))
-				continue
+			if burst > 0 then
+				break
 			end
 			local a0, a1 = rad(-88 + 176 * (i - 1) / n), rad(-88 + 176 * i / n)
 			local function point(a: number): (Vector3, Vector3, number)
@@ -473,9 +522,9 @@ function Cut.new(kit: any, X: any): any
 			if u >= 0 and T < K.inside then
 				local wide, at = q[3], q[2]
 				if once(T, q[1]) then
-					-- (what he kicks up stays behind him, never before the lens)
-					dust.at = CF(at + V(0, 0.5, if n == 1 then -3 else 3))
-					dust:burst(if n == 1 then 5 else 5 + floor(q[4] * 0.6))
+					-- (what he kicks up stays behind him; the first is before the lens: a little, low, and to his side)
+					dust.at = CF(at + (if n == 1 then V(5, 0.1, -2) else V(0, 0.5, 3)))
+					dust:burst(if n == 1 then 2 else 5 + floor(q[4] * 0.6))
 				end
 				local k = E.out3(F.span(0, 0.09, u))
 				crack.add(CF(at + V(0, 0.05 + 0.006 * n, 0)) * A(0, n * 1.3, 0), V(wide * k, 1, wide * k))
@@ -559,6 +608,7 @@ function Cut.new(kit: any, X: any): any
 		if T < WAS then
 			WAS = T
 		end
+		rip(t)
 		trail(t, T)
 		fill(t, T)
 		crescent(T)

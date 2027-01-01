@@ -723,12 +723,12 @@ local function driver()
 	do
 		local LS = h.ui("LoadingScreen")
 		local FR = h.require(h.clientRoot.FigureReady)
-		local OC = h.require(h.clientRoot.OpeningCutscene)
+		local OC = h.require(h.clientRoot.OpeningSeven)
 		local watch: (() -> ())? = nil -- (9: looked at every moment on the way in)
 		local function boot(name: string, fault: (() -> (() -> ())?)?, max: number)
 			fresh()
 			for _, d in h.realPlayerGui:GetChildren() do
-				if d.Name == "BitLevelingLoading" or d.Name == "BitLevelingRescue" or d.Name == "OpeningCutsceneGui" then
+				if d.Name == "BitLevelingLoading" or d.Name == "BitLevelingRescue" or d.Name == "OpeningSevenGui" then
 					d:Destroy()
 				end
 			end
@@ -804,7 +804,7 @@ local function driver()
 			end
 			return if #bad > 0 then table.concat(bad, ", ") else nil
 		end
-		local OPENING = { "OpeningCutsceneGui", "BitLevelingLoading", "BitLevelingRescue", "BitLevelingCurtain", "TitleWipe" }
+		local OPENING = { "OpeningSevenGui", "OpeningCutsceneGui", "BitLevelingLoading", "BitLevelingRescue", "BitLevelingCurtain", "TitleWipe" }
 		local function pillOver(): string?
 			local mine, pills = {}, {}
 			for _, d in h.realPlayerGui:GetDescendants() do
@@ -841,9 +841,10 @@ local function driver()
 			end
 			return nil
 		end
-		OC.play = function(_p, _c, reveal)
-			reveal()
+		OC.play = function(o)
+			o.reveal()
 			h.vtask.wait(3)
+			return true
 		end
 		-- (the rig has no street of its own: it stands at once)
 		h.require(h.clientRoot.BackdropSkyline).isReady = function()
@@ -879,12 +880,12 @@ local function driver()
 		watch = function()
 			if h.has("BitLevelingLoading") then
 				sceneClick = sceneClick or only({ "BitLevelingLoading" })
-			elseif h.realPlayerGui:FindFirstChild("OpeningCutsceneGui") then
+			elseif h.realPlayerGui:FindFirstChild("OpeningSevenGui") then
 				sceneSeen = true
-				if not h.realPlayerGui.OpeningCutsceneGui.Fade.Active then
+				if not h.realPlayerGui.OpeningSevenGui.Dark.Active then
 					return -- (its last half second, fading over a title that is up: the title's turn)
 				end
-				sceneClick = sceneClick or only({ "OpeningCutsceneGui" })
+				sceneClick = sceneClick or only({ "OpeningSevenGui" })
 			end
 		end
 		local t9 = h.now()
@@ -913,9 +914,10 @@ local function driver()
 		end
 		check(h.has("QuickStart") and titleLeft == nil, "in the creator nothing of the title shows", titleLeft or "no creator")
 		check(only({ "LifeSimMain", "LifeSimQuickBar" }) == nil, "in the creator nothing else takes clicks", only({ "LifeSimMain", "LifeSimQuickBar" }))
-		OC.play = function(_p, _c, reveal)
-			reveal()
+		OC.play = function(o)
+			o.reveal()
 			h.vtask.wait(3)
+			return true
 		end
 		local KFD = h.require(h.sharedRoot.Hunter.KitFromData)
 		local G = h.require(h.sharedRoot.Hunter.GarbClient)
@@ -936,8 +938,9 @@ local function driver()
 		end
 		local _, t3 = boot("a hanging opening", nil, 120)
 		check(t3 ~= nil and t3 < 100, "the opening never ends: the menu comes up a minute later", t3)
-		OC.play = function(_p, _c, reveal)
-			reveal()
+		OC.play = function(o)
+			o.reveal()
+			return true
 		end
 		local Hud = h.require(h.clientRoot.UI.Hud)
 		local _, t4 = boot("the app breaking once", function()
