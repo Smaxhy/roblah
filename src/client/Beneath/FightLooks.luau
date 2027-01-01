@@ -514,7 +514,7 @@ return function(Fx: any)
 		thread(q, VIOLET, q.long, "Heart", 0.66)
 	end, land = function(q)
 		local p = if q.body then spot(q.body, "Heart", 0.66) else q.at + UP * 18
-		beam(p, q.at + q.dir * q.long + UP, 0.7)
+		beam(p, q.at + q.dir * q.long + UP, 0.42)
 		beam(q.at + UP * 0.8, q.at + q.dir * q.long + UP * 0.8, 0.4)
 		erupt(along(q, 7, 0.1, 0.45), { stand = 0.25, color = BONE })
 		shake(q.at, 0.3, 60)
