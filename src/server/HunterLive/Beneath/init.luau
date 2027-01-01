@@ -113,6 +113,10 @@ function Beneath.install(D: any, X: any): any
 			end)
 		end
 	end
+	-- one of its films for somebody by themselves (the mod menu)
+	function B.show(player: Player, id: string, secs: number)
+		B.tell(player, "film", { name = id, long = secs, most = secs + 20, stats = numbers(X.lifeOf(player)) })
+	end
 	-- THE BLOW THAT ENDS IT, before the ending film: everybody sees it land (client/Beneath/FightCues, sysLast). -> seconds
 	B.BLOW = 1.2
 	function B.lastBlow(inst: any, boss: any, by: Player?): number
@@ -280,7 +284,7 @@ function Beneath.install(D: any, X: any): any
 			return
 		end
 		inst.bnDown = true
-		B.cue(inst, "doors")
+		B.cue(inst, "doors", { quick = inst.noFilm })
 		local c = room.layout.center
 		local y = room.layout.floorY
 		for player in inst.players do

@@ -267,6 +267,35 @@ function Fight.install(X: any, _Kit: any, B: any): any
 		end
 	end
 
+	-- (the mod menu: on to a later part of it. "powers", "breaks", "last": the last sphere at once, and then the end)
+	local function skip(g: any, inst: any, room: any)
+		if room.holdUntil or not g.seated then
+			return
+		end
+		local function health(k: number)
+			g.m.hum.Health = math.floor(g.boss.maxHp * k)
+			g.m.lastHp = g.m.hum.Health
+		end
+		if g.part == 1 then
+			g.fell = true
+		elseif g.part == 2 and g.began then
+			if inst.systemSkip == "powers" then
+				inst.systemSkip = nil
+				return
+			end
+			for _, id in Powers.ORDER do
+				g.P.seen[id] = true
+			end
+			g.P.seenAll, g.P.now = true, nil
+			health(T.parts[2] - 0.001)
+		elseif g.part == 3 then
+			if inst.systemSkip == "last" then
+				health(0.037) -- (Failure.TUNE.sphere.at: it comes now)
+			end
+			inst.systemSkip = nil
+		end
+	end
+
 	function W.step(inst: any, room: any, boss: any, now: number)
 		local g = boss.system
 		if not g or g.over then
@@ -276,6 +305,9 @@ function Fight.install(X: any, _Kit: any, B: any): any
 		room.progressAt = now -- (nobody is stuck in here: who stands where is the fight's own)
 		if not g.seated and g.part == 1 then
 			seat(g)
+		end
+		if inst.systemSkip then
+			skip(g, inst, room)
 		end
 		watch(g, inst, now)
 		F.tend(now)

@@ -172,10 +172,10 @@ Film.END = { cam = CFrame.lookAt(LAST_AT, LAST_TO), fov = 70, root = CF(LAST) }
 -- ── the light: the gate, the hall, the dark, the hall by its own light, the place beneath ──
 -- (black stone is seen by what is behind it: a pale air a hundred studs on, and a light that comes from there)
 local LOOK = {
-	gate = { ambient = rgb(176, 184, 208), ambientLow = rgb(112, 116, 134), ambientPower = 1.5, sun = V(0.62, 0.55, 0.62), sunColor = rgb(214, 224, 250), sunPower = 3.6, haze = rgb(56, 64, 86), fogNear = 50, fogFar = 760, exposure = 0.3 },
-	hall = { ambient = rgb(168, 176, 202), ambientLow = rgb(104, 108, 128), ambientPower = 1.75, sun = V(0.5, 0.74, -0.45), sunColor = rgb(216, 226, 252), sunPower = 4.6, haze = rgb(66, 76, 102), fogNear = 50, fogFar = 660, exposure = 0.28 },
-	dark = { ambient = rgb(120, 128, 164), ambientLow = rgb(64, 68, 92), ambientPower = 0.3, sun = V(0.1, 0.7, -0.7), sunColor = rgb(190, 206, 250), sunPower = 0.5, haze = rgb(20, 23, 36), fogNear = 40, fogFar = 460, exposure = 0.15 },
-	wake = { ambient = rgb(156, 164, 200), ambientLow = rgb(92, 94, 122), ambientPower = 1.6, sun = V(-0.3, 0.6, -0.74), sunColor = rgb(208, 218, 252), sunPower = 4.6, haze = rgb(62, 69, 98), fogNear = 60, fogFar = 800, exposure = 0.26 },
+	gate = { ambient = rgb(176, 184, 208), ambientLow = rgb(112, 116, 134), ambientPower = 1.5, sun = V(0.62, 0.55, 0.62), sunColor = rgb(214, 224, 250), sunPower = 3.6, haze = rgb(56, 64, 86), fogNear = 50, fogFar = 760, exposure = 0.33 },
+	hall = { ambient = rgb(168, 176, 202), ambientLow = rgb(104, 108, 128), ambientPower = 1.75, sun = V(0.5, 0.74, -0.45), sunColor = rgb(216, 226, 252), sunPower = 4.6, haze = rgb(66, 76, 102), fogNear = 50, fogFar = 660, exposure = 0.3 },
+	dark = { ambient = rgb(120, 128, 164), ambientLow = rgb(64, 68, 92), ambientPower = 0.3, sun = V(0.1, 0.7, -0.7), sunColor = rgb(190, 206, 250), sunPower = 0.5, haze = rgb(20, 23, 36), fogNear = 40, fogFar = 460, exposure = 0.18 },
+	wake = { ambient = rgb(156, 164, 200), ambientLow = rgb(92, 94, 122), ambientPower = 1.6, sun = V(-0.3, 0.6, -0.74), sunColor = rgb(208, 218, 252), sunPower = 4.6, haze = rgb(62, 69, 98), fogNear = 60, fogFar = 800, exposure = 0.3 },
 	falls = { ambient = rgb(160, 166, 206), ambientLow = rgb(96, 94, 132), ambientPower = 1.7, sun = V(-0.3, 0.66, -0.66), sunColor = rgb(214, 224, 255), sunPower = 4.8, haze = rgb(44, 46, 74), fogNear = 90, fogFar = 1500, exposure = 0.28 },
 	below = { ambient = rgb(166, 170, 208), ambientLow = rgb(108, 100, 142), ambientPower = 1.7, sun = V(-0.45, 0.66, -0.5), sunColor = rgb(226, 230, 252), sunPower = 4.6, haze = rgb(42, 42, 64), fogNear = 110, fogFar = 1500, exposure = 0.28 },
 }
@@ -401,7 +401,8 @@ function Film.new(kit: any, o: any): any
 		key:set(P + V(1.5, 9 + 2 * dark, 2), rgb(226, 234, 255), 0.55 + 0.75 * dark + 0.5 * (1 - hallway), 26)
 		local toCam = (X.eye - P) * V(1, 0, 1)
 		toCam = if toCam.Magnitude > 0.1 then toCam.Unit else V(0, 0, 1)
-		rim:set(P - toCam * 5.5 + V(toCam.Z, 0, -toCam.X) * 3 + V(0, 4, 0), rgb(176, 186, 255), 0.75 * (1 - 0.55 * dark) + 0.35 * F.bump(25, 26, 29.5, 30, t), 18)
+		-- (while it is weighed he is seen from the front, and the doors are close behind him: no spot of light on them)
+		rim:set(P - toCam * 5.5 + V(toCam.Z, 0, -toCam.X) * 3 + V(0, 4, 0), rgb(176, 186, 255), 0.75 * (1 - 0.55 * dark) * (1 - 0.75 * F.bump(11.4, 11.42, 12.94, 12.96, t)) + 0.35 * F.bump(25, 26, 29.5, 30, t), 18)
 		if t < 8 then
 			-- the light of the signs on the stone in front of him
 			if t > 6.3 and t < 7.0 then

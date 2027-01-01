@@ -47,8 +47,10 @@ HOW TO TEST IT, FROM START TO END (about 30 minutes)
         THE SYSTEM, the dungeon       a dungeon on no map, under the world. Every button makes your Hunter strong
         beneath                       enough first (Level 700, all of your class, until you leave). "Find it" puts you in a Gate you just won: the way out is gone, and
                                       after about 15 seconds something comes out of the wall. "Go down" starts at its first stretch, "The doors"
-                                      in front of the doors, with the whole film, "The fight" at the fight itself
-        THE SYSTEM's heir             what one in ten thousand who beat it become. "Make me the heir" stays ON THE ACCOUNT, for
+                                      in front of the doors, with the whole film, "The fight" at the fight itself,
+                                      "Its powers", "It breaks" and "The last sphere" at its later parts. "Watch the
+                                      ending" is only the ending film. More in THE_SYSTEM.txt
+        THE SYSTEM's heir             what one in ten thousand who beat it become. "Watch the film" shows what only they see. "Make me the heir" stays ON THE ACCOUNT, for
                                       every later life, until you press "Take it away again": then it is as it was before.
                                       "1 Reading" to "5 Order" open the abilities: tap 4 to use one (LT + R3 on a gamepad, the
                                       round button on a phone), hold it for the next. "Open a trial" puts you into the next of
