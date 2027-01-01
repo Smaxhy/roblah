@@ -856,6 +856,23 @@ function Shapes.get(name: string): any
 	end
 	return kept[name]
 end
+function Shapes.has(name: string): boolean
+	return make[name] ~= nil
+end
+-- a great body's shape (client/Films/Bodies): how big it will be is known long before it is worked out
+local boxes: { [string]: any } = {}
+function Shapes.expect(name: string, box: any)
+	boxes[name] = box
+end
+function Shapes.box(name: string): any
+	return kept[name] or boxes[name] or Shapes.get(name)
+end
+-- (worked out again when it is asked for: a body's are big, and once its mesh is made nobody needs them)
+function Shapes.drop(name: string)
+	if boxes[name] and kept[name] then
+		kept[name] = nil
+	end
+end
 -- for shapes other films add (client/Films/Volcano)
 Shapes.tools = { new = new, vert = vert, tri = tri, quad = quad, flat = flat, facet = facet, join = join, tube = tube, ball = ball, blade = blade, needle = needle, boulder = boulder }
 return Shapes
