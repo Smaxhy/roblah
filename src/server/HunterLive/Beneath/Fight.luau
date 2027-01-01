@@ -22,7 +22,7 @@ Fight.TUNE = {
 	-- (how hard each of them strikes, a second of fighting: less than `of`, and their blows go deeper. Better gear makes it
 	-- quicker, not four times as quick: an ordinary Hunter is there for eleven minutes, one with the best of everything for
 	-- seven. `far`: and whoever is over even that, with a weapon of its own and six wings, for five at the least)
-	even = { of = 75000, curve = 0.82, most = 2.4, over = 45, rich = 0.5, least = 0.7, far = 0.9, soon = 10 },
+	even = { of = 75000, curve = 0.82, most = 2.4, over = 45, rich = 0.5, least = 0.7, far = 1, soon = 10 },
 	breath = 0.35, -- (so much of their Health everybody gets back where a part is over, and a potion; Guardians: for each that falls)
 	parts = { 0.78, 0.2 }, -- (Bosses_System's own two)
 	watch = 1.4, -- (so long till the guardians begin, once everybody is there)
