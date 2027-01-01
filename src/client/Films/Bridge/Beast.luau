@@ -188,27 +188,28 @@ function Beast.new(kit: any, X: any): any
 	local pile = X.pile
 	local B: any = { LAND = Beast.LAND }
 	local HIDE = F.times(C.scale, 1.3)
-	local function hide(mesh: string, n: number): any
-		return pile({ mesh = mesh, n = n, mat = "Slate", color = HIDE, fixed = true })
+	-- (where no mesh can be made: bones as columns, the palm a ball, claws as spikes. No light in its cracks then)
+	local function hide(mesh: string, n: number, like: string?): any
+		return pile({ mesh = mesh, n = n, mat = "Slate", color = HIDE, fixed = true, like = like })
 	end
 	local function lit(mesh: string, n: number): any
-		return pile({ mesh = mesh .. "Lit", n = n, mat = "Neon", color = C.ember, fixed = true, cast = false })
+		return pile({ mesh = mesh .. "Lit", n = n, mat = "Neon", color = C.ember, fixed = true, cast = false, only = true })
 	end
 	local palm, palmLit = hide("bhPalm", 1), lit("bhPalm", 1)
-	local root, wrist, wristCut = hide("bhRoot", 1), hide("bhWrist", 1), hide("bhWristCut", 1)
-	local pro, proLit, mid, midLit, tail, tailLit = hide("bhPro", 5), lit("bhPro", 5), hide("bhMid", 4), lit("bhMid", 4), hide("bhEnd", 5), lit("bhEnd", 5)
-	local claw = pile({ mesh = "bhClaw", n = 5, mat = "Basalt", color = F.times(C.claw, 1.9), fixed = true, shine = 0.12 })
-	local arm = { hide("bhArm1", 3), hide("bhArm2", 3) }
+	local root, wrist, wristCut = hide("bhRoot", 1), hide("bhWrist", 1, "column"), hide("bhWristCut", 1, "column")
+	local pro, proLit, mid, midLit, tail, tailLit = hide("bhPro", 5, "column"), lit("bhPro", 5), hide("bhMid", 4, "column"), lit("bhMid", 4), hide("bhEnd", 5, "column"), lit("bhEnd", 5)
+	local claw = pile({ mesh = "bhClaw", n = 5, mat = "Basalt", color = F.times(C.claw, 1.9), fixed = true, shine = 0.12, like = "CornerWedge" })
+	local arm = { hide("bhArm1", 3, "column"), hide("bhArm2", 3, "column") }
 	local armLit = { lit("bhArm1", 3), lit("bhArm2", 3) }
-	local cut = pile({ mesh = "bhCut", n = 1, mat = "Neon", color = C.ember, fixed = true, cast = false })
-	local lips = hide("bhLips", 1)
+	local cut = pile({ mesh = "bhCut", n = 1, mat = "Neon", color = C.ember, fixed = true, cast = false, only = true })
+	local lips = pile({ mesh = "bhLips", n = 1, mat = "Slate", color = HIDE, fixed = true, only = true })
 	local cold, fill = kit:light(), kit:light()
 	local plate = pile({ mesh = "bhPlate", n = if low then 14 else 44, mat = "Slate", color = HIDE, fixed = true })
 
-	local furrow = pile({ mesh = "bhFurrow", n = 4, mat = "Slate", color = F.times(C.road, 1.9), fixed = true, cast = false })
+	local furrow = pile({ mesh = "bhFurrow", n = 4, mat = "Slate", color = F.times(C.road, 1.9), fixed = true, cast = false, only = true })
 	local eye = pile({ mesh = "bhEye", n = 7, mat = "Neon", color = C.eye, fixed = true, cast = false })
 	local pupil = pile({ mesh = "bhPupil", n = 7, mat = "SmoothPlastic", color = rgb(4, 3, 8), fixed = true, cast = false })
-	local lid = pile({ mesh = "bhLid", n = 7, mat = "Neon", color = F.times(C.deep, 0.42), fixed = true, cast = false })
+	local lid = pile({ mesh = "bhLid", n = 7, mat = "Neon", color = F.times(C.deep, 0.42), fixed = true, cast = false, only = true })
 
 	-- (asked for the same moment several times: worked out once)
 	local kept: any, keptAt = nil, nil
