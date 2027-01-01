@@ -45,6 +45,7 @@ function Beneath.curtain(k: number, secs: number?, most: number?, say: string?)
 	if not black then
 		local gui = Instance.new("ScreenGui")
 		gui.Name, gui.IgnoreGuiInset, gui.ResetOnSpawn, gui.DisplayOrder = "BeneathCurtain", true, false, 900
+		gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 		local f = Instance.new("Frame")
 		f.Name, f.Size, f.BorderSizePixel = "Black", UDim2.fromScale(1, 1), 0
 		f.BackgroundColor3, f.BackgroundTransparency = Color3.new(0, 0, 0), 1
