@@ -182,8 +182,8 @@ end
 
 function Kit:pool(d: any): any
 	local k = self
-	local size = if d.mesh then Shapes.get(d.mesh).size else V(1, 1, 1)
-	local mid = if d.mesh then Shapes.get(d.mesh).mid else V(0, 0, 0)
+	local size = if d.mesh then Shapes.box(d.mesh).size else V(1, 1, 1)
+	local mid = if d.mesh then Shapes.box(d.mesh).mid else V(0, 0, 0)
 	local centred = mid.Magnitude < 1e-4
 	local base, baseT = d.color or C3(1, 1, 1), d.clear or 0
 	local O = self.O

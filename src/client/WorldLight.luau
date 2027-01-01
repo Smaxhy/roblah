@@ -38,6 +38,10 @@ local Moods: any = nil
 pcall(function()
 	Moods = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("WorldMoods"))
 end)
+local Deep: any = nil -- (the dungeon beneath has its own)
+pcall(function()
+	Deep = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Beneath"):WaitForChild("Mood"))
+end)
 
 local PROPS = { "ClockTime", "Brightness", "Ambient", "OutdoorAmbient", "ExposureCompensation", "EnvironmentDiffuseScale", "EnvironmentSpecularScale", "FogStart", "FogEnd", "FogColor" }
 local AIR = { "Density", "Haze", "Glare", "Offset", "Color", "Decay" }
@@ -162,6 +166,12 @@ function WorldLight.bossRoom(on: boolean)
 		(dungeon :: any).boss = on
 	end
 end
+-- (a place with lights of its own along the way: which of them it is now. client/Beneath/Place)
+function WorldLight.stretch(name: string?)
+	if dungeon then
+		(dungeon :: any).light = name
+	end
+end
 function WorldLight.leave()
 	dungeon = nil
 	now = nil
@@ -265,6 +275,8 @@ function place(): any
 			return Moods.coast()
 		elseif dungeon.theme == "redforest" then
 			return Moods.redForest(dungeon.light)
+		elseif dungeon.theme == "beneath" and Deep then
+			return Deep.get(dungeon.light)
 		end
 		local m = Moods.dungeon(dungeon.theme, dungeon.accent, dungeon.kind)
 		m = if dungeon.boss then Moods.bossRoom(m) else m

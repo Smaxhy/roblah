@@ -618,6 +618,13 @@ function Opening.install(pack: any): any
 				g.action = "nextGate"
 				return g
 			end
+			-- (the Leveler's own: a wall first, and every other Gate the task of today that is furthest along)
+			local lev = type(extra) == "table" and extra.lev or nil
+			if type(lev) == "table" and (lev.wall or cleared % 2 == 0) then
+				local g = goal("leveler", lev.text, lev.why, lev.progress)
+				g.action = "openLeveler" -- (client/UI/NextGoal: their own window)
+				return g
+			end
 			if type(extra) == "table" then
 				-- (a point or two can wait: every level brings one, and the way to the next rank would never be said)
 				if (extra.free or 0) >= 4 then

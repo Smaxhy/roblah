@@ -148,6 +148,12 @@ function Opening.install(S: any)
 		end
 		if res.life and life and life.alive then
 			local ok, extra = pcall(extraOf, session, life)
+			-- (a Leveler's wall, or the task of theirs that is furthest along: HunterLive/Leveler)
+			local own = S.HunterLive and S.HunterLive.leveler
+			if ok and type(extra) == "table" and own and own.goal then
+				local okL, g = pcall(own.goal, session)
+				extra.lev = if okL then g else nil
+			end
 			res.life.nextGoal = api.nextGoal(sim, life, if ok then extra else nil)
 		end
 		local snap = session.openingSnap

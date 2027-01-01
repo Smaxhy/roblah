@@ -5,6 +5,7 @@
 		lune run tools/films/shoot -- NAME DIR 0-18.5/12          every twelfth of a second
 		lune run tools/films/shoot -- shapes DIR                  all shapes, side by side
 		lune run tools/films/shoot -- reel:sand DIR 0.2,0.6       a move of the Arch Monarch's (tools/films/Reel.luau)
+		lune run tools/films/shoot -- bodies DIR measure_end,golem_lord [--stone]      great bodies, side by side
 	--low: as a weak phone gets it. --cam=x,y,z,tx,ty,tz: another place to look from
 ]]
 local fs = require("@lune/fs")
@@ -14,13 +15,15 @@ local Loader = require("../../tests/loader")
 local CF = require("../../tests/cframe")
 local V = roblox.Vector3
 Loader.globals = {
-	Vector3 = V, CFrame = CF, Color3 = roblox.Color3, Vector2 = roblox.Vector2, Enum = roblox.Enum, math = math, warn = print, typeof = roblox.typeof or typeof,
-	task = { wait = function() end, spawn = function(f, ...) f(...) end }, debug = debug, os = os,
+	Vector3 = V, CFrame = CF, Color3 = roblox.Color3, Vector2 = roblox.Vector2, Enum = roblox.Enum, Instance = roblox.Instance, math = math, warn = print, typeof = roblox.typeof or typeof,
+	task = { wait = function() end, delay = function() end, spawn = function(f, ...) f(...) end }, debug = debug, os = os,
 }
-local args, low, eye = {}, false, nil
+local args, low, eye, stone = {}, false, nil, false
 for _, a in process.args do
 	if a == "--low" then
 		low = true
+	elseif a == "--stone" then
+		stone = true
 	elseif a == "--" then
 		continue
 	elseif string.sub(a, 1, 6) == "--cam=" then
@@ -29,11 +32,23 @@ for _, a in process.args do
 		table.insert(args, a)
 	end
 end
+local shared = Loader.preload(Loader.node("src/shared", "LifeSim", nil))
+Loader.globals.game = { GetService = function(_, service)
+	return { WaitForChild = function(_, what)
+		return if service == "ReplicatedStorage" and what == "LifeSim" then shared else nil
+	end, FindFirstChild = function()
+		return nil
+	end }
+end }
 local client = Loader.node("src/client", "Client", nil)
 local films = Loader.preload(client:FindFirstChild("Films"))
 local Shapes = Loader.require(films.Shapes)
 local F = Loader.require(films.FilmMath)
 local PK = require("./previewkit")
+local hunter = Loader.node("src/shared/Hunter", "Hunter", nil)
+PK.Bodies = Loader.require(films.Bodies)
+PK.Bodies.MonsterKit = Loader.require(hunter:FindFirstChild("MonsterKit"))
+PK.Bodies.MonsterSolids = Loader.require(hunter:FindFirstChild("MonsterSolids"))
 PK.Ramp = function(list, k)
 	return F.ramp(list, k)
 end
@@ -44,7 +59,7 @@ local DAY = { sun = V.new(0.4, 0.75, 0.5), sunColor = roblox.Color3.new(1, 0.96,
 -- (the shapes a film brings along: named after it, "Volcano:shapes")
 local of, what = string.match(name, "^(%a+):(%a+)$")
 if of and of ~= "reel" then
-	Loader.require(films:FindFirstChild(of):FindFirstChild("Mount")).shapes(Shapes)
+	Loader.require(films:FindFirstChild(of):FindFirstChild("Mount") or films:FindFirstChild(of):FindFirstChild("Forms")).shapes(Shapes)
 	name = what
 end
 if name == "shapes" then
@@ -66,6 +81,24 @@ if name == "shapes" then
 	kit:cam(CF.new(0, -(down - 1) * 2, across * 2.1), 60)
 	kit:head(dir)
 	kit:shot(dir .. "/shapes")
+	return
+end
+if name == "bodies" then
+	kit:env(DAY)
+	kit:env({ shadow = 90, focus = V.new(0, 10, 0) })
+	local ids = string.split(args[3], ",")
+	local across = math.min(8, #ids)
+	local C = roblox.Color3.fromRGB
+	for i, id in ids do
+		local r = kit:rig(id, { tall = 16, stone = if stone then { C(20, 22, 28), C(150, 154, 170) } else nil })
+		if r then
+			r:pose({}, CF.new(((i - 1) % across - (across - 1) / 2) * 15, -math.floor((i - 1) / across) * 21, 0) * CF.Angles(0, math.pi + 0.45, 0))
+		end
+	end
+	local down = math.ceil(#ids / across)
+	kit:cam(CF.new(0, 9 - (down - 1) * 10.5, math.max(across * 11.5, down * 20)), 60)
+	kit:head(dir)
+	kit:shot(dir .. "/bodies")
 	return
 end
 local film: any

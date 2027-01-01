@@ -1,0 +1,100 @@
+THE SYSTEM, THE DUNGEON BENEATH
+================================
+
+HOW TO START IT
+  1. Unzip the folder. Open BitLeveling.rbxlx in Roblox Studio (File > Open from File).
+  2. Once only: Home > Game Settings > Security > switch on "Allow Mesh / Image APIs". Without it
+     everything still works, but with simpler shapes.
+  3. Press Play (F5). Make a Hunter, or go on with one you have.
+  4. Press the ` key (under Esc) or the MOD button, page "New", row "THE SYSTEM, the dungeon beneath":
+        Ready            Level 700 and everything of your class, until you leave. Press this first.
+        Find it          win any Gate after this. Behind its boss there is no way out, and then there is.
+        Go down          straight to the first stretch of the dungeon below.
+        The doors        in front of the great doors: the whole opening film, then the fight.
+        The fight        the fight at once, without the film.
+     Nobody else in the game can press these, only whoever is in the admin list.
+
+HOW PLAYERS FIND IT
+  Nobody is told. An S-rank Hunter of Level 600 or more wins a Gate above S (1 time in 8, for sure by the
+  25th) or an S Gate (1 in 30). The light of the way out doesn't come. Whoever doesn't want to go down
+  waits 75 seconds, and the way out is back.
+
+WHAT TO TEST, IN THIS ORDER
+  1. Find it: does the gate come out of the wall behind the boss, and can you walk through it?
+  2. Go down: can you reach the end of each of the three stretches? Fall once on purpose: you are put back.
+  3. The doors: does the film run from start to end, and do you stand in the fight right after it?
+  4. The fight: the four guardians, then the seven powers, then the end below 20% Health.
+  5. Use the same move ten times in a row: it learns it. Change moves and it stops working on you.
+  6. Win, and look in your bag, at the Forge and in your titles. Lose once too: you can go again.
+  7. With a friend: both go down together, both see the film, the fight waits for both.
+
+NUMBERS YOU MAY WANT TO CHANGE
+  All in Shared > Beneath > Config. INHERIT.chance = 0.0001 is the 0.01%. For a test set it to 1,
+  win once, and put it back.
+
+WHERE EVERY SCRIPT SITS
+  They are all in the file already: you don't have to paste anything. In Studio's Explorer they start at
+  ServerScriptService > LifeSimKit. Every one of them is a ModuleScript. When you press Play, the game copies "Shared" to
+  ReplicatedStorage and "Client" to each player by itself.
+
+  NUMBERS AND WORDS (change these first)
+    Shared > Beneath > Config
+        Every number: how often it is found, the boss's Health, the 0.01% chance, how much debris and light each kind of computer gets.
+    Shared > Beneath > Words
+        Every line THE SYSTEM says.
+    Shared > Beneath > Lay
+        Where everything stands, and the floor of 37 slabs.
+    Shared > Beneath > Ways
+        The three stretches on the way down: every step, stair and gap.
+    Shared > Beneath > Attacks
+        Every attack: its warning, its time, its reach, its damage.
+    Shared > Games > BitLeveling > BeneathGate
+        What makes it a Gate of the game: its stages, its films, its prize.
+    Shared > Games > BitLeveling > Bosses_System
+        THE SYSTEM in the list of bosses.
+
+  THE SERVER (decides everything: Health, damage, who won, who inherits)
+    Server > HunterLive > Beneath
+        Puts the parts below together.
+    Server > HunterLive > Beneath > Way
+        How it is found: no way out, the wall breaks, the ancient gate, going down together.
+    Server > HunterLive > Beneath > Place
+        Builds the dungeon below, the cathedral's doors and the arena.
+    Server > HunterLive > Beneath > Plain
+        A plain version of the place, used if the real one can't be built.
+    Server > HunterLive > Beneath > Tiles
+        The slabs of the floor: crack, fall, hang, come back.
+    Server > HunterLive > Beneath > Fight
+        The fight from its first second to its last.
+    Server > HunterLive > Beneath > Prize
+        The weapon, the ring, the shards, the title, and the one roll for the inheritance.
+    Server > HunterLive > Authority
+        The Authority: who has it, its trials, missions and abilities.
+    Server > HunterLive > Leveler
+        The Leveler's own XP, walls and tasks.
+
+  THE PLAYER'S COMPUTER (only what is seen and heard)
+    Client > Beneath
+        Starts and stops everything below when you go in and come out.
+    Client > Beneath > Stone
+        Shapes the black stone: pillars, doors, statues, chains.
+    Client > Beneath > Gravity
+        Falling slowly, or up.
+    Client > Beneath > Anim
+        How THE SYSTEM, the guardians and the small ones move.
+    Client > Films > System  (and 5 more inside it)
+        The opening film, 30 seconds.
+    Client > UI > LevelerPanel
+        The Leveler's window.
+
+  THE BODIES (shared by server and players)
+    Shared > Hunter > SystemKin
+        THE SYSTEM, its guardians and the two small ones: sizes, colors, kinds.
+    Shared > Hunter > SystemPack  (and 3 more inside it)
+        Their models as data. Nothing to upload.
+    Shared > Hunter > SystemSolids  (and 1 more inside it)
+        Simple shapes for a computer that can't build the models.
+    Shared > Hunter > Authority
+        The Authority's steps, trials and abilities as data.
+    Shared > Hunter > Leveler
+        The Leveler's rules as data.
