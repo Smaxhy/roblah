@@ -19,6 +19,10 @@ local F = require(Films:WaitForChild("FilmMath"))
 local Hunter = require(Films:WaitForChild("Hunter"))
 local Piles = require(Films:WaitForChild("Piles"))
 local Plan = require(script:WaitForChild("Plan"))
+local Place = require(script:WaitForChild("Place"))
+local Beast = require(script:WaitForChild("Beast"))
+local Tear = require(script:WaitForChild("Tear"))
+local Beyond = require(script:WaitForChild("Beyond"))
 local Cut = require(script:WaitForChild("Cut"))
 local V, CF, rgb = Vector3.new, CFrame.new, Color3.fromRGB
 local A = CFrame.Angles
@@ -136,19 +140,9 @@ local LOOKS: any = {
 	dusk = { top = rgb(84, 96, 150), horizon = rgb(255, 190, 132), below = rgb(120, 104, 112), haze = C.haze, sunColor = S.color, ambient = rgb(190, 170, 190), ambientLow = rgb(176, 146, 138), sunPower = 2.5, ambientPower = 1.7, hazeDensity = 0.0011, exposure = 0.12, saturation = 0.08, contrast = 0.03, bright = 0 },
 	torn = { top = rgb(70, 78, 142), horizon = rgb(244, 172, 124), below = rgb(106, 92, 112), haze = rgb(222, 172, 148), sunColor = S.color, ambient = rgb(172, 168, 206), ambientLow = rgb(160, 142, 158), sunPower = 2.3, ambientPower = 1.65, hazeDensity = 0.0012, exposure = 0.12, saturation = 0.08, contrast = 0.05, bright = 0 },
 	cut = { top = rgb(54, 64, 130), horizon = rgb(190, 160, 170), below = rgb(90, 90, 120), haze = rgb(170, 160, 190), sunColor = rgb(232, 206, 196), ambient = rgb(186, 204, 255), ambientLow = rgb(130, 140, 200), sunPower = 1.5, ambientPower = 1.7, hazeDensity = 0.0012, exposure = 0.06, saturation = 0.02, contrast = 0.1, bright = 0 },
-	beyond = { top = rgb(20, 18, 48), horizon = rgb(46, 40, 92), below = rgb(12, 10, 30), haze = rgb(42, 38, 88), sunColor = rgb(160, 176, 255), ambient = rgb(136, 142, 220), ambientLow = rgb(110, 92, 170), sunPower = 1.6, ambientPower = 1.7, hazeDensity = 0.0032, exposure = 0.1, saturation = 0.05, contrast = 0.06, bright = 0 },
 	dark = { top = rgb(7, 8, 14), horizon = rgb(10, 11, 19), below = rgb(5, 5, 9), haze = rgb(9, 10, 17), sunColor = rgb(160, 176, 230), ambient = rgb(70, 76, 110), ambientLow = rgb(40, 40, 60), sunPower = 0.7, ambientPower = 0.6, hazeDensity = 0.006, exposure = 0, saturation = 0, contrast = 0.1, bright = 0 },
 }
-local WHEN = { { 0, "dusk" }, { K.tear, "dusk" }, { K.open, "torn" }, { K.hit - 0.06, "torn" }, { K.hit + 0.04, "cut" }, { K.blast + 0.08, "cut" }, { 4.6, "torn" }, { K.inside - 0.02, "torn" }, { K.inside, "beyond" }, { K.title + 0.02, "beyond" }, { K.title + 0.05, "dark" } }
-
--- (a part of the film; while its file isn't here, a plain thing in its place)
-local function part(name: string): any
-	local m = script:FindFirstChild(name)
-	if m then
-		return require(m) :: any
-	end
-	return (require(script:WaitForChild("Stand")) :: any)[name]
-end
+local WHEN = { { 0, "dusk" }, { K.tear, "dusk" }, { K.open, "torn" }, { K.hit - 0.06, "torn" }, { K.hit + 0.04, "cut" }, { K.blast + 0.08, "cut" }, { 4.6, "torn" }, { K.title, "torn" }, { K.title + 0.03, "dark" } }
 
 function Film.new(kit: any): any
 	local low = kit.tier == "low"
@@ -293,13 +287,24 @@ function Film.new(kit: any): any
 			state[name] = if typeof(x) == "Color3" then F.mix(x, y, k) else x + (y - x) * k
 		end
 		local beyond = inside(T)
-		state.aim = true -- (the sun stands exactly there: Kit looks for the hour and the latitude)
-		state.sun = if beyond then V(-0.2, 0.5, -0.8).Unit else S.toward
+		-- (the sun stands exactly there: Kit looks for the hour and the latitude)
+		state.aim, state.sun, state.air, state.clock, state.latitude, state.tint = true, if beyond then V(-0.4, 0.6, 0.7).Unit else S.toward, nil, nil, nil, nil -- (in the dark at the end: from behind the lens)
+		if beyond and T < K.title + 0.03 then
+			-- (behind the tear the light is the lightning's: Beyond says what it is)
+			state.aim = nil
+			for name, x in Beyond.light(t) do
+				state[name] = x
+			end
+		end
 		-- (a breath of cold light with the tear, with the cut, with its blow; the skin of the tear as he goes through)
 		local flash = 0.1 * F.hit(T - K.tear, 0.07) + 0.06 * F.hit(T - K.burst, 0.06) + 0.1 * F.hit(T - K.hit, 0.05) + 0.3 * F.hit(T - K.blast, 0.025) + 0.34 * F.hit(math.abs(T - K.inside), 0.03)
-		local white = if T < K.title + 0.06 then E.into(F.span(K.gather + 0.1, K.title - 0.01, T)) else 1 - E.io(F.span(K.title + 0.06, K.title + 0.2, T))
+		local white = if T < K.title + 0.04 then E.into(F.span(K.gather + 0.1, K.title - 0.01, T)) else (1 - F.span(K.title + 0.04, K.title + 0.16, T)) ^ 3
 		state.bright = min(1, flash + white)
-		state.clouds, state.stars, state.bloom = if beyond then 0 else 0.34, 0, 0.4
+		if T > K.title + 0.04 then
+			-- (the white doesn't turn gray on its way to the dark: what still burns in it stays white to the last)
+			state.exposure += 2.4 * white ^ 0.5
+		end
+		state.clouds, state.stars, state.bloom = if beyond then 0 else 0.34, 0, if beyond then 0.45 else 0.4
 		state.focus, state.shadow = X.P, if beyond then 60 elseif T < 1 then 90 else 120
 		kit:env(state)
 		-- the sun is ahead of the lens: what we see of him is his shadow side. A soft light goes along on the lens's side of
@@ -317,10 +322,10 @@ function Film.new(kit: any): any
 	end
 
 	-- ── all of it ──
-	local place = part("Place").new(kit, X)
-	local beyond = part("Beyond").new(kit, X)
-	local beast = part("Beast").new(kit, X)
-	local tear = part("Tear").new(kit, X)
+	local place = Place.new(kit, X)
+	local beyond = Beyond.new(kit, X)
+	local beast = Beast.new(kit, X)
+	local tear = Tear.new(kit, X)
 	X.beast, X.tear = beast, tear
 	local cut = Cut.new(kit, X)
 	local BY = { place = place, beyond = beyond, beast = beast, tear = tear, cut = cut }

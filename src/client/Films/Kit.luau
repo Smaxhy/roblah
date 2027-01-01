@@ -1014,7 +1014,8 @@ function Kit:build(say: ((number) -> ())?): boolean
 		end
 	end
 	seen = {}
-	-- the shapes some pools need, four at a time
+	-- the shapes some pools need, four at a time (fewer where much moves by itself: eight meshes open at once is the most)
+	local hands = math.clamp(8 - #self.lives, 2, 4)
 	local function shapes(list: { any })
 		local busy = 0
 		for _, p in list do
@@ -1023,7 +1024,7 @@ function Kit:build(say: ((number) -> ())?): boolean
 				continue
 			end
 			seen[name] = true
-			while busy >= 4 do
+			while busy >= hands do
 				rest(true)
 			end
 			if made[name] == nil then
