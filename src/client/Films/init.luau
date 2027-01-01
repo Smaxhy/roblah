@@ -18,7 +18,7 @@ local Players = game:GetService("Players")
 local FilmKit = require(script:WaitForChild("Kit"))
 
 local Films: any = { playing = nil, tier = nil :: string?, last = nil }
-local WHERE = { sixwings = "SixWings", volcano = "Volcano", system = "System", systemend = "SystemEnd", inherit = "Inherit" }
+local WHERE = { sixwings = "SixWings", volcano = "Volcano", system = "System", systemend = "SystemEnd", inherit = "Inherit", bridge = "Bridge" }
 Films.NAMES = WHERE
 -- what is known of this Hunter, for a film that writes it down: a function -> { strength = 120, agility = ... }
 Films.facts = nil :: (() -> any)?
