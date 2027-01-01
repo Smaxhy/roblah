@@ -166,7 +166,7 @@ local K = {
 		lean = { after = 0.2, side = 21, ahead = 41.25, r = 9, stones = { R = 14, L = 15 }, slip = 2.4 },
 		weight = 40, -- (both fists: how far before him they come down)
 		-- seconds of each part of one breath, and how much quicker by the part of the fight
-		breath = { ["in"] = 9, hold = 1.9, out = 5.4, rest = 4 }, pace = { 1, 1, 0.94, 0.88 },
+		breath = { ["in"] = 9.6, hold = 1.9, out = 5.4, rest = 3.6 }, pace = { 1, 1, 0.94, 0.88 },
 		marks = { 60, 48, 42, 42 }, -- (seconds between two that ask for all of you)
 		valve = { need = 2.2, r = 10, time = 34, gasp = 9, open = 1.7, most = 0.052, wild = 22, hits = 1.25 },
 		cracks = { after = 3.6, warn = 2.2, back = 7, every = 4.5 },

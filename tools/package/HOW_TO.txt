@@ -58,6 +58,10 @@ HOW TO TEST IT, FROM START TO END (about 30 minutes)
         The first five Gates          each as a new Hunter meets it, with the one thing it is remembered by: 1 the boss
                                       stumbles, 2 a heap of them asleep, 3 something far too strong breaks in, 4 you
                                       throw a great blow back, 5 the hall is a train or a wagon and leaves with you on it
+        A hall of your own class      a life's third Gate has a hall only your class gets: a Fighter's string breaks
+                                      their shields, an Assassin strikes from behind unheard, a Ranger bursts them
+                                      from afar, a Mage lights three stones, a Tanker guards two people, a Healer
+                                      heals somebody who then fights beside you, a Gravecaller raises an old grave
         Stones on the ramp            the last way up in a tower, just before its boss: round stones roll down at
                                       you. Get out of the red lane, and pick up the coins between them
         The ways on                   the two doors of a cleared Gate, or straight into one of the fifteen kinds

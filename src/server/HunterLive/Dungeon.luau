@@ -6234,9 +6234,12 @@ function Dungeon.install(L: any)
 	end
 	-- whose hall this Gate has (server/HunterLive/DungeonMine), or nil: a Gravecaller's own, else their class's. Once
 	-- somebody is a Gravecaller, theirs is due at once (gw.mineOf: which one it was the last time)
+	function D.classHall(life: any): string?
+		return Dungeon.Turns.Mine.key(L.classOf and L.classOf(life), if L.graveOf and L.graveOf(life) then "gravecaller" else nil)
+	end
 	function D.hallDue(life: any, seed: number): string?
 		local gw, Mine = HW.state(life), Dungeon.Turns.Mine
-		local key = Mine.key(L.classOf and L.classOf(life), if L.graveOf and L.graveOf(life) then "gravecaller" else nil)
+		local key = D.classHall(life)
 		local had = if key == "grave" and gw.mineOf ~= "grave" then nil else gw.mineHall
 		return if key and Mine.due({ raids = tonumber((gw.counts or {}).raids) or 0, had = had, seed = seed }) then key else nil
 	end

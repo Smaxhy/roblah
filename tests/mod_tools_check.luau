@@ -537,6 +537,15 @@ if only ~= "presets" then
 			local dn = D.of(player)
 			check(dn and dn.done and dn.wayDoors and #dn.wayDoors == 2, "both stand", dn and dn.state)
 			check(call({ op = "wayGate", way = "nonsense" }).ok ~= true, "and no such kind is refused")
+			-- the hall only one class gets: that class, and at its door
+			for _, class in { "mage", "tanker" } do
+				h.clearPending()
+				yes({ op = "classHall", class = class }, "a " .. class .. "'s own hall")
+				h.wait(1)
+				local there = D.of(player)
+				local room = there and there.rooms[there.at]
+				check(room and room.turn and room.turn.id == "mine_" .. class, "it is " .. class .. "'s, and they stand at it", room and room.turn and room.turn.id)
+			end
 			D.leave(player)
 			h.wait(0.5)
 

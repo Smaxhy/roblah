@@ -2262,7 +2262,7 @@ What a player waits for, walks through or presses for nothing, and the tests tha
   at the latest (`R.BY`, `lifeStreet.first`: before anybody of a main story). One press goes there, NEXT GOAL
   says it too, and the first job done there counts as a Gate won. A new land: a row in `R.LIST` (when, who, the words,
   the flag its first job leaves). `tests/road_out_check` holds it.
-- **No kind of Gate twice in fourteen** (`HunterWorld.KINDS_KEPT`): NEXT GATE looks for one the Hunter has not been in
+- **No kind of Gate twice in twenty** (`HunterWorld.KINDS_KEPT`): NEXT GATE looks for one the Hunter has not been in
   lately, and opens one if none stands there. Gates that open by themselves still look at the last four only.
 - **Something to want** (`Milestones.WANTS`): over the level bar of the results stands the next big thing on the road and
   its level ("Level 20: a beast to ride"), where the XP to the next level stood; the bar says that. A new big gift: a

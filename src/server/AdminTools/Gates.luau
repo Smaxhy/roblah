@@ -398,6 +398,38 @@ function Gates.new(env: any): any
 		return ops.gateIn(who, { rank = 1, kind = "raid", layout = a.layout or "linear", goal = if n > 1 then "clear" else nil, dungeon = a.dungeon })
 	end
 
+	-- the hall only one class gets (HunterLive/DungeonMine): in an E-rank Gate, at its door. class: that class first
+	function ops.classHall(who: any, a: any): (string?, string?)
+		local D = dungeons()
+		if not (S.HunterLive and D and D.classHall) then
+			return "The city isn't running."
+		end
+		if a.class then
+			local report, no = env.Admin.lifeOps.class(who.data.life, { id = a.class }, { player = who.target, session = who.session, data = who.data })
+			if not report then
+				return no
+			end
+		end
+		local key = D.classHall(who.data.life)
+		if not key then
+			return "They have no class yet."
+		end
+		local err, said = ops.gateIn(who, { rank = 1, kind = "raid", layout = "linear", goal = "clear", turn = "mine_" .. key })
+		local inst = if err then nil else D.of(who.target)
+		if not inst then
+			return err or "No Gate opened."
+		end
+		for _, room in inst.rooms do
+			if room.turn and room.turn.id == "mine_" .. key then
+				if room.index > 1 then
+					G.toRoom(who.target, room.index)
+				end
+				return nil, "Their class's own hall. " .. tostring(said)
+			end
+		end
+		return "No hall of this Gate had room for it. Press again."
+	end
+
 	-- the ways on (Hunter/WaysOn, HunterLive/DungeonWays): straight into a Gate of one kind, or a cleared one with its
 	-- two doors standing (doors: true)
 	function ops.wayGate(who: any, a: any): (string?, string?)

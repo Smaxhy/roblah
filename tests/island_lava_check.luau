@@ -590,7 +590,7 @@ Rig.run("island_lava_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 			for _ = 1, 700 do
 				local now = W.now
 				heal()
-				if seen[now] == nil and (now == "in" or now == "out" and W.lean and not slipped) and vnow() - W.at > 1.2 then
+				if seen[now] == nil and (now == "in" or now == "out" and W.lean and not slipped) and vnow() - W.at > 1.6 then -- (no part is over before two seconds: struck where the rest is his to shorten)
 					if now == "out" then
 						local FoeBody = t.h.require(t.h.sharedRoot.Hunter.FoeBody)
 						local gap, over = FoeBody.off(m, W.lean.at + Vector3.new(0, 3, 0))

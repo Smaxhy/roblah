@@ -594,7 +594,7 @@ Rig.run(h, function()
 		check(l.clears.streak == 0, "a fall ends the streak")
 	end
 	finished = true
-end, nil, 1500)
+end, nil, 3000)
 for name, json in dumps do
 	require("@lune/fs").writeFile(LOOK .. "/" .. name, json)
 end

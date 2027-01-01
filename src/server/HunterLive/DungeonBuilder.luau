@@ -1925,7 +1925,14 @@ THEMES.snowfield = {
 		for sx = -1, 1, 2 do
 			b:brazier(room:cf(sx * (room.W / 2), 0, room.D * 0.25) * CFrame.Angles(0, sx * math.pi / 2, 0), rgb(255, 170, 90), 9, 4)
 			b:brazier(room:cf(sx * (room.W / 2), 0, room.D * 0.75) * CFrame.Angles(0, sx * math.pi / 2, 0), rgb(255, 170, 90), 9, 4)
-			b:crystals(room:at(sx * (room.W / 2 - 5), 0, room.D * 0.5), r(7, 10), b.accent, 40, true)
+			-- (a way in or on may open in the middle of a side: then they stand beside it, or nowhere)
+			local size = r(7, 10)
+			for _, along in { 0.5, 0.38, 0.62 } do
+				if b:freePost(room, sx, room.D * along, 6) then
+					b:crystals(room:at(sx * (room.W / 2 - 5), 0, room.D * along), size, b.accent, 40, true)
+					break
+				end
+			end
 		end
 		for _ = 1, 5 do
 			b:disc(room:at(r(-room.W / 3, room.W / 3), 0, r(16, room.D - 16)), r(14, 30), rgb(62, 70, 92), M.Snow, 0)
