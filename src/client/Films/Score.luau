@@ -135,7 +135,7 @@ Score.OF = {
 	-- hole in the sound before each: the sky that splits, the hand that comes down, the cut, the other side
 	bridge = {
 		crack = { { "film.rock.crack", 0.7, 1.2 } },
-		tear = { { "film.tear", 1, 1 }, { "film.big.stone", 0.8, 1.02 } },
+		tear = { { "film.tear", 1, 1 }, { "film.big.stone", 0.8, 1.02 }, { "film.suck", 0.7, 0.86, 0.12 } }, -- (the last: it begins to turn, and pulls the air in)
 		wave = { { "film.boom", 1, 1 }, { "film.hit.metal", 0.5, 0.95, 0.06, 0.6 }, { "film.rock.shower", 0.5, 1.05, 0.1 } },
 		burst = { { "film.braam", 1, 1 }, { "film.break", 0.8, 0.95 } },
 		slam = { { "film.landing", 0.9, 0.95 }, { "film.slam", 0.8, 0.95 }, { "film.rock.break", 0.8, 0.95, 0.02, 0.4 } },
