@@ -446,7 +446,7 @@ local function stage(name: string, rule: any)
 			check(not bare, what .. ": something lies under every beat of it", bare)
 			check(most <= World.MAX_BEDS - 4, what .. ": and the place keeps its own four", most)
 			for _, set in { "UNDER", "RISE" } do
-				for beat in Sound[set][name] do
+				for beat in Sound[set][name] or {} do -- (a film may keep its rises in Score alone)
 					local known = beat == "start"
 					for _, b in (env.load("Films", rule.module) :: any).beats do
 						known = known or b[2] == beat
