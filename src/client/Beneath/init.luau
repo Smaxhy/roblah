@@ -107,8 +107,10 @@ function Beneath.on(d: any)
 		Beneath.curtain(1, 0.5, 14)
 	elseif cue == "down" then
 		Beneath.curtain(1, 0.6, 5)
+		;(require(script.Parent:WaitForChild("Cinematics")) :: any).setBelow(true)
 	elseif cue == "up" then
 		Beneath.curtain(0, 0.4)
+		;(require(script.Parent:WaitForChild("Cinematics")) :: any).setBelow(false)
 	end
 	for _, name in PARTS do
 		local p = part(name)
