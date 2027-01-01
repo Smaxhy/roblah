@@ -126,9 +126,13 @@ function Tiles.new(model: Instance, centre: Vector3, o: any?): any
 		m:SetAttribute("S", state)
 		return s.n
 	end
+	-- (the Gate can be gone while a slab is still on its way: then there is nothing left to move)
+	local function lost(s: any): boolean
+		return T.stopped or s.model.Parent == nil
+	end
 	local function later(s: any, n: number, secs: number, f: () -> ())
 		delay_(math.max(0, secs), function()
-			if not T.stopped and s.n == n then
+			if not lost(s) and s.n == n then
 				f()
 			end
 		end)
@@ -198,7 +202,7 @@ function Tiles.new(model: Instance, centre: Vector3, o: any?): any
 	end
 	function T.warn(i: number, secs: number?, next_: any?): boolean
 		local s = slabs[i]
-		if T.stopped or not s or not s.holds then
+		if not s or lost(s) or not s.holds then
 			return false
 		end
 		local d = secs or 1
@@ -227,7 +231,7 @@ function Tiles.new(model: Instance, centre: Vector3, o: any?): any
 	end
 	function T.drop(i: number, a: any?): boolean
 		local s = slabs[i]
-		if T.stopped or not s or s.s == "off" or (s.holds and spare() <= Tiles.LEAST) then
+		if not s or lost(s) or s.s == "off" or (s.holds and spare() <= Tiles.LEAST) then
 			return false
 		end
 		a = if type(a) == "table" then a else {}
@@ -242,7 +246,7 @@ function Tiles.new(model: Instance, centre: Vector3, o: any?): any
 	end
 	function T.hang(i: number, up: number, a: any?): boolean
 		local s = slabs[i]
-		if T.stopped or not s or (s.holds and spare() <= Tiles.LEAST) then
+		if not s or lost(s) or (s.holds and spare() <= Tiles.LEAST) then
 			return false
 		end
 		a = if type(a) == "table" then a else {}
@@ -263,7 +267,7 @@ function Tiles.new(model: Instance, centre: Vector3, o: any?): any
 		return true
 	end
 	local function mend(s: any, secs: number?)
-		if s.s == "on" or s.s == "mend" then
+		if lost(s) or s.s == "on" or s.s == "mend" then
 			return
 		end
 		if s.s == "warn" and s.was ~= "hang" then
@@ -364,8 +368,10 @@ function Tiles.new(model: Instance, centre: Vector3, o: any?): any
 		T.stopped = true
 		for _, s in slabs do
 			s.holds = false
-			s.model:RemoveTag(Tiles.TAG)
-			s.model:Destroy()
+			if s.model.Parent ~= nil then -- (else it went with its Gate)
+				s.model:RemoveTag(Tiles.TAG)
+				s.model:Destroy()
+			end
 		end
 	end
 	return T

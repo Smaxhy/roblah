@@ -849,6 +849,9 @@ function Stone.wall(seed: number, o: any): any
 			if nw > 0 and y < nh then
 				plate(x, min(x1, -nw), y, y + t, z)
 				plate(max(x, nw), x1, y, y + t, z)
+				if y + t > nh and x <= 0 and x1 > 0 then
+					plate(-nw, nw, nh, y + t, z) -- (over the niche it is whole again)
+				end
 			else
 				plate(x, x1, y, y + t, z)
 			end
