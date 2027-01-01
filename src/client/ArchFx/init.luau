@@ -23,7 +23,8 @@ local KIND = { "sand", "water", "ice", "fire", "leaf", "stone" }
 local G: any = nil
 local Core: any, Kit: any = nil, nil
 local wear: { [Model]: any } = {}
-ArchFx.KEEP = 120 -- (seconds a kit waits for the next time)
+ArchFx.KEEP = 120 -- (seconds a kit waits for the next time; yours stays as long as the form is yours)
+ArchFx.AGAIN = { 2, 4, 8, 15, 30 } -- (seconds until it is tried again after something went wrong, the last one over and over)
 ArchFx.BUDGET = nil :: number? -- (seconds of a frame its making may take; nil: Films/Kit's own)
 local guessed: string? = nil
 
@@ -142,8 +143,8 @@ local function forget(ch: Model)
 				(require(script.Parent:WaitForChild("WorldLight")) :: any).wings(false)
 			end)
 		end
-		if w.kit and not w.ready and not w.failed then
-			w.kit.stop = true -- (still being built, and its Hunter is gone, through a Gate for one: `raise` puts it away)
+		if w.kit and not w.kit.built then
+			w.kit.stop = true -- (still being built, and its Hunter is gone, through a Gate for one: `make` puts it away)
 		elseif w.kit then
 			local ok, err = pcall(w.kit.destroy, w.kit)
 			if not ok then
@@ -175,8 +176,26 @@ local function raise(ch: Model): any
 	if not me and others() >= (if low then 1 else 2) then
 		return nil
 	end
-	w = { ch = ch, me = me, ready = false, on = false, at = os.clock() }
+	w = { ch = ch, me = me, ready = false, on = false, at = os.clock(), tries = 0 }
 	wear[ch] = w
+	ArchFx.make(w, root, low)
+	return w
+end
+-- something of it went wrong: put away, and made anew in a moment. Nobody goes without wings because of one bad frame
+local function broke(w: any, err: any)
+	warn("[ArchFx] " .. tostring(err))
+	w.failed, w.ready, w.X = true, false, nil
+	w.seal, w.crown, w.wake = nil, nil, nil
+	if w.kit then
+		pcall(w.kit.destroy, w.kit)
+	end
+	w.kit = nil
+	w.tries += 1
+	w.again = os.clock() + ArchFx.AGAIN[math.min(w.tries, #ArchFx.AGAIN)]
+end
+function ArchFx.make(w: any, root: BasePart, low: boolean)
+	local ch, me = w.ch, w.me
+	w.failed, w.again = false, nil
 	task.spawn(function()
 		local ok, err = pcall(function()
 			local Films = script.Parent:WaitForChild("Films")
@@ -203,29 +222,45 @@ local function raise(ch: Model): any
 				return
 			end
 			local kit = Kit.new({ tier = tier, origin = root.Position, bare = true })
+			w.kit = kit
 			local X = Core.new(kit, { low = tier == "low", n = if tier == "high" then 1 elseif tier == "mid" then 0.62 elseif me then 0.42 else 0.34, rows = Core.ROWS[tier] })
-			w.kit, kit.budget = kit, ArchFx.BUDGET
+			-- (somebody stands there and waits for them: twice the time of a frame)
+			kit.budget = ArchFx.BUDGET or (if w.on then Kit.BUDGET * 2 else nil)
+			-- the wings are whole: worn from now on, while what their moves need is built behind them
+			function kit.soon()
+				if w.dead then
+					return
+				end
+				w.X, w.ready = X, true
+				if w.on then
+					-- (they come now, as they would have: not simply there from one picture to the next. Never before the
+					-- ground has given way under them)
+					task.delay(math.max(0, (w.opens or 0) - os.clock()), function()
+						if w.on and not w.dead and w.X == X and root.Parent then
+							X.wear(true)
+							X.motion("come", 1.18)
+							X.pulse()
+							ArchFx.settle(w, true)
+							hear("open", root.Position)
+						end
+					end)
+				end
+			end
 			kit:build()
 			if w.dead then
 				kit:destroy()
 				return
 			end
-			w.X, w.ready = X, true
-			if w.on then
-				X.wear(true) -- (they were waiting for it)
-				X.motion("flick")
-				ArchFx.settle(w, true)
+			if w.kit == kit then
+				kit:heal()
 			end
 		end)
-		if not ok then
-			warn("[ArchFx] " .. tostring(err))
-			w.failed = true
-			if w.kit then
-				pcall(w.kit.destroy, w.kit)
-			end
+		if not ok and not w.dead then
+			broke(w, err)
+		elseif not ok and w.kit then
+			pcall(w.kit.destroy, w.kit)
 		end
 	end)
-	return w
 end
 function ArchFx.of(ch: Model): any
 	return wear[ch]
@@ -321,9 +356,14 @@ end
 local function frame(dt: number)
 	local now = os.clock()
 	for ch, w in wear do
-		if not ch.Parent or w.failed then
-			if not ch.Parent then
-				forget(ch)
+		if not ch.Parent then
+			forget(ch)
+			continue
+		end
+		if w.failed then
+			local r = if now > (w.again or 0) then rootOf(ch) else nil
+			if r then
+				ArchFx.make(w, r, G ~= nil and G.low())
 			end
 			continue
 		end
@@ -336,7 +376,7 @@ local function frame(dt: number)
 			continue
 		end
 		if not w.on and X.idle() then
-			if now - w.at > (if w.me and ch:GetAttribute("FormTier") == 4 then ArchFx.KEEP * 3 else ArchFx.KEEP) then
+			if now - w.at > ArchFx.KEEP and not (w.me and ch:GetAttribute("FormTier") == 4) then
 				forget(ch)
 			end
 			continue
@@ -364,9 +404,7 @@ local function frame(dt: number)
 			w.kit:flush()
 		end)
 		if not ok then
-			warn("[ArchFx] " .. tostring(err))
-			w.failed = true
-			pcall(w.kit.destroy, w.kit)
+			broke(w, err)
 		end
 	end
 	if next(wear) == nil then
@@ -401,7 +439,7 @@ function ArchFx.put(ch: Model, wait: number?)
 		return
 	end
 	run()
-	w.on, w.at = true, os.clock()
+	w.on, w.at, w.opens = true, os.clock(), os.clock() + (wait or 0)
 	local root = rootOf(ch)
 	if not w.ready or not root then
 		return
@@ -417,7 +455,7 @@ function ArchFx.put(ch: Model, wait: number?)
 			hear("dawn", root.Position)
 		end
 		task.delay(wait, function()
-			if w.on and not w.dead and root.Parent then
+			if w.on and w.ready and not w.dead and root.Parent then
 				w.X.wear(true)
 				w.X.pulse()
 				settle(w, true)
@@ -440,6 +478,9 @@ function ArchFx.take(ch: Model)
 	local w = wear[ch]
 	if w and w.on then
 		w.on, w.at = false, os.clock()
+		if w.me and not w.ready then
+			light(false) -- (they went wrong a moment ago and aren't back yet: the day comes back all the same)
+		end
 		if w.ready then
 			w.X.wear(false)
 			settle(w, false)

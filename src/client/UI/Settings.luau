@@ -511,9 +511,16 @@ function Settings.open(ctx, layer: Instance)
 			ctx.actions.setSetting("cutscenes", id)
 			Kit.cineLength = if id == "short" then "short" else "full"
 		end, "Short: names only, the camera stays yours.")
-		Settings.choice(content, nextOrder(), "Intro when you join", { { id = "full", name = "Full" }, { id = "short", name = "Short" }, { id = "off", name = "Off" } }, settings.intro or "short", function(id)
-			ctx.actions.setSetting("intro", id)
-		end)
+		if Theme.isHunter() then
+			-- (client/OpeningSeven: seven seconds; whatever was chosen before, it is on or off now)
+			Settings.choice(content, nextOrder(), "Opening when you join", { { id = "short", name = "On" }, { id = "off", name = "Off" } }, if settings.intro == "off" then "off" else "short", function(id)
+				ctx.actions.setSetting("intro", id)
+			end, "Seven seconds. SKIP or Space ends it.")
+		else
+			Settings.choice(content, nextOrder(), "Intro when you join", { { id = "full", name = "Full" }, { id = "short", name = "Short" }, { id = "off", name = "Off" } }, settings.intro or "short", function(id)
+				ctx.actions.setSetting("intro", id)
+			end)
+		end
 		-- back to the title and the main menu (the life waits: Continue picks it up again)
 		if ctx.actions.toMainMenu then
 			Sheets.row(content, nextOrder(), { title = "Main menu", desc = "Back to the title screen. Your life waits for you.", accent = C.accent, onClick = function()
@@ -611,9 +618,18 @@ function Settings.open(ctx, layer: Instance)
 		link("Tutorial", "Quick tour", "The tour of the screen again.", function()
 			ctx.actions.startTutorial()
 		end)
-		link("Intro", "Watch the intro", "The full opening again.", function()
-			ctx.actions.playIntro(true)
-		end)
+		if Theme.isHunter() and ctx.actions.watchOpening then
+			link("Intro", "Watch the opening", "Seven seconds on the bridge, with your own Hunter.", function()
+				ctx.actions.watchOpening()
+			end)
+			link("StoryFilm", "Watch the story film", "The night you were six. Half a minute.", function()
+				ctx.actions.watchOpening(true)
+			end)
+		else
+			link("Intro", "Watch the intro", "The full opening again.", function()
+				ctx.actions.playIntro(true)
+			end)
+		end
 		if ctx.info and (ctx.info.storeOpen or (ctx.info.storeOpen == nil and not ctx.info.fanWork)) then
 			link("Store", "Store", if Theme.isHunter() then string.format("%s, boosts and looks.", (ctx.info and ctx.info.lunacy) or "Crystals") else "Lunacy, family-name rolls, boosts, passes and looks.", function()
 				ctx.actions.openStore()

@@ -78,12 +78,43 @@ local function fill(em: any, m: any): { any }
 	return ids
 end
 local OPTS = { CollisionFidelity = Enum.CollisionFidelity.Box, RenderFidelity = Enum.RenderFidelity.Precise }
-local function meshPart(m: any, keep: boolean?): (any, any, any)
-	local okE, em = pcall(function()
+Kit.refused = false -- (this game or device isn't allowed to make meshes at all: no use asking again)
+local worked, short = false, false
+-- (the whole game shares one small memory for editable meshes: with none left for a moment Roblox gives nil, and a moment
+-- later there is room. Hunter/MeshTry asks again; a film also runs in a place without it)
+local Try: any = nil
+local function editable(): any
+	if Try == nil then
+		local ok, m = pcall(function()
+			return require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("MeshTry"))
+		end)
+		Try = if ok and m then m else false
+	end
+	local function ask(): any
 		return (AssetService :: any):CreateEditableMesh()
-	end)
-	if not okE or em == nil then
-		Kit.WHY = if okE then "no memory left for editable meshes" else tostring(em)
+	end
+	if Try then
+		-- (one that had no room in spite of waiting for it: the rest doesn't wait for theirs one after the other, or a
+		-- Hunter stood there half a minute without wings. Kit:heal asks for them again later)
+		local em, why, msg = Try.make(ask, { worked = worked, tries = if short then 1 else 4 })
+		short = em == nil
+		if em == nil then
+			Kit.refused = why == "refused"
+			Kit.WHY = if why == "short" then "no memory left for editable meshes" else tostring(msg)
+		end
+		return em
+	end
+	local ok, em = pcall(ask)
+	if not ok or em == nil then
+		Kit.refused = not ok
+		Kit.WHY = if ok then "no memory left for editable meshes" else tostring(em)
+		return nil
+	end
+	return em
+end
+local function meshPart(m: any, keep: boolean?): (any, any, any)
+	local em = editable()
+	if em == nil then
 		return nil
 	end
 	local okF, ids = pcall(fill, em, m)
@@ -114,9 +145,16 @@ local function meshPart(m: any, keep: boolean?): (any, any, any)
 		end
 	end
 	if part == nil then
-		local okP, p = pcall(function()
-			return (AssetService :: any):CreateMeshPartAsync(content(em), OPTS)
-		end)
+		local okP, p = false, nil :: any
+		for i = 1, 3 do
+			okP, p = pcall(function()
+				return (AssetService :: any):CreateMeshPartAsync(content(em), OPTS)
+			end)
+			if okP and p then
+				break
+			end
+			task.wait(0.15 * i)
+		end
 		if not okP or not p then
 			Kit.WHY = tostring(p)
 			pcall(em.Destroy, em)
@@ -127,7 +165,13 @@ local function meshPart(m: any, keep: boolean?): (any, any, any)
 	pcall(function()
 		part.DoubleSided = true -- (Hunter/MeshTry.both; a film also runs in a place without it)
 	end)
+	worked = true
 	return part, em, ids
+end
+local function make(name: string)
+	local ok, part = pcall(meshPart, Shapes.get(name))
+	made[name] = if ok and part then part else false
+	Shapes.drop(name)
 end
 -- what stands in for a shape when no mesh can be made: rounded, thin or tall, never a bare block
 local ROUND = { plate = false, column = false, trunk = false, limb = false }
@@ -207,6 +251,9 @@ function Kit:pool(d: any): any
 				waiting[i] = { cf, scale, c, t }
 			end
 			return
+		end
+		if not k.built then
+			waiting[i] = nil
 		end
 		on[i] = true
 		move(k, part, (if centred then cf else cf * CF(mid * scale)) + O)
@@ -843,7 +890,61 @@ function Kit:rig(id: string, o: any): any
 	return r
 end
 
--- ═════ BUILDING IT ═════ a little a frame
+-- the first piece of a pool: out of its mesh, or what stands in for it
+function Kit:piece(p: any, from: any): any
+	local d = p.def
+	local first = if from then from:Clone() else standIn(d)
+	plainPart(first)
+	first.Name = d.mesh or d.shape or "piece"
+	first:SetAttribute("NeonToned", true) -- (a film says itself how bright it is: client/LightGuard would turn its light into plain plastic)
+	pcall(function()
+		first.Material = (Enum.Material :: any)[d.mat or "SmoothPlastic"]
+	end)
+	first.Color = d.color or C3(1, 1, 1)
+	first.Transparency = d.clear or 0
+	first.Reflectance = (d.shine or 0) * 0.25
+	first.CastShadow = d.cast ~= false and self.T.shadows
+	first.Size = V(0.2, 0.2, 0.2)
+	first.CFrame = CF(self.O + PARK)
+	return first
+end
+-- what had no room for its mesh gets it as soon as there is some, while it is worn (client/ArchFx: a wing of balls for the
+-- rest of the visit was the worst of it). Yields; over when all of them have theirs
+function Kit:heal()
+	local poor = self.poor or {}
+	local i = 0
+	while #poor > 0 and not self.dead and not Kit.refused and i < 20 do
+		i += 1
+		task.wait(1 + 0.5 * i)
+		for n = #poor, 1, -1 do
+			if self.dead then
+				return
+			end
+			local p = poor[n]
+			local name = p.def.mesh
+			if not made[name] then
+				make(name)
+			end
+			if made[name] and not self.dead then
+				local first = self:piece(p, made[name])
+				for k, old in p.parts do
+					local q = first:Clone()
+					q.Color, q.Transparency, q.Size, q.CFrame = old.Color, old.Transparency, old.Size, old.CFrame
+					q.Parent = self.folder
+					p.parts[k] = q
+					old:Destroy()
+				end
+				first:Destroy()
+				table.remove(poor, n)
+				self.report.standIns -= 1
+				self.report.meshes += 1
+			end
+		end
+	end
+end
+
+-- ═════ BUILDING IT ═════ a little a frame. early = so many of its pools come first, whole, and soon() is called: from then
+-- on it may be moved and flushed, and the rest comes in behind it
 function Kit:build(say: ((number) -> ())?): boolean
 	local k = self
 	local began = os.clock()
@@ -892,17 +993,108 @@ function Kit:build(say: ((number) -> ())?): boolean
 			rest()
 		end
 	end
-	local names, seen, total = {}, {}, 0
+	local total = 0
 	for _, p in self.pools do
-		if p.none or p.mould then
-			-- (a body's piece)
-		elseif p.def.mesh and not seen[p.def.mesh] then
-			seen[p.def.mesh] = true
-			table.insert(names, p.def.mesh)
-		end
 		total += p.def.n
+		if p.def.mesh and made[p.def.mesh] == false and not Kit.refused then
+			made[p.def.mesh] = nil -- (there was no room the last time)
+		end
 	end
-	-- the shapes, four at a time (what moves by itself first: it is the one that must have a mesh)
+	local seen, asked, kinds = {}, 0, 0
+	for _, p in self.pools do
+		if p.def.mesh and not p.none and not p.mould and not seen[p.def.mesh] then
+			seen[p.def.mesh] = true
+			kinds += 1
+		end
+	end
+	seen = {}
+	-- the shapes some pools need, four at a time
+	local function shapes(list: { any })
+		local busy = 0
+		for _, p in list do
+			local name = p.def.mesh
+			if p.none or p.mould or not name or seen[name] then
+				continue
+			end
+			seen[name] = true
+			while busy >= 4 do
+				rest(true)
+			end
+			if made[name] == nil then
+				busy += 1
+				task.spawn(function()
+					make(name)
+					busy -= 1
+				end)
+			end
+			asked += 1
+			if say then
+				say(0.45 * asked / kinds)
+			end
+			rest()
+		end
+		while busy > 0 do
+			rest(true)
+		end
+	end
+	-- and their pieces
+	local count = 0
+	local poor: { any } = {}
+	self.poor = poor
+	local function pieces(list: { any })
+		for _, p in list do
+			if p.none then
+				continue
+			end
+			local d = p.def
+			local from = p.mould or d.mesh and made[d.mesh]
+			if d.mesh and not from then
+				self.report.standIns += 1
+				table.insert(poor, p)
+			else
+				self.report.meshes += 1
+			end
+			local first = self:piece(p, from)
+			for i = 1, d.n do
+				local q = if i == 1 then first else first:Clone()
+				q.Parent = self.folder
+				p.parts[i] = q
+				p.lastC[i], p.lastT[i] = first.Color, first.Transparency
+				count += 1
+				if count % 20 == 0 then
+					if say then
+						say(0.45 + 0.35 * count / total)
+					end
+					rest()
+					if self.stop then
+						return
+					end
+				end
+			end
+		end
+	end
+	-- (what is asked for first, whole, before anything else of it: a Hunter's wings before their moves)
+	local later = self.pools
+	local early = self.early
+	if early and early > 0 then
+		local now = {}
+		later = {}
+		for i, p in self.pools do
+			table.insert(if i <= early then now else later, p)
+		end
+		shapes(now)
+		if self.stop then
+			return
+		end
+		pieces(now)
+		if self.stop then
+			return
+		end
+		if self.soon then
+			self.soon()
+		end
+	end
+	-- (what moves by itself first: it is the one that must have a mesh)
 	for _, m in self.lives do
 		makeLive(self, m)
 		rest()
@@ -910,73 +1102,13 @@ function Kit:build(say: ((number) -> ())?): boolean
 			return
 		end
 	end
-	local busy, done = 0, 0
-	for _, name in names do
-		while busy >= 4 do
-			rest(true)
-		end
-		if made[name] == nil then
-			busy += 1
-			task.spawn(function()
-				local ok, part, em = pcall(meshPart, Shapes.get(name))
-				made[name] = if ok and part then part else false
-				Shapes.drop(name)
-				if ok and part and em then
-					self.kept = self.kept or {}
-				end
-				busy -= 1
-			end)
-		end
-		done += 1
-		if say then
-			say(0.45 * done / #names)
-		end
-		rest()
-	end
-	while busy > 0 do
-		rest(true)
-	end
+	shapes(later)
 	if self.stop or self.only then
 		return
 	end
-	-- the pieces
-	local count = 0
-	for _, p in self.pools do
-		if p.none then
-			continue
-		end
-		local d = p.def
-		local from = p.mould or d.mesh and made[d.mesh]
-		self.report[if d.mesh and not from then "standIns" else "meshes"] += 1
-		local first = if from then from:Clone() else standIn(d)
-		plainPart(first)
-		first.Name = d.mesh or d.shape or "piece"
-		first:SetAttribute("NeonToned", true) -- (a film says itself how bright it is: client/LightGuard would turn its light into plain plastic)
-		pcall(function()
-			first.Material = (Enum.Material :: any)[d.mat or "SmoothPlastic"]
-		end)
-		first.Color = d.color or C3(1, 1, 1)
-		first.Transparency = d.clear or 0
-		first.Reflectance = (d.shine or 0) * 0.25
-		first.CastShadow = d.cast ~= false and self.T.shadows
-		first.Size = V(0.2, 0.2, 0.2)
-		first.CFrame = CF(self.O + PARK)
-		for i = 1, d.n do
-			local q = if i == 1 then first else first:Clone()
-			q.Parent = self.folder
-			p.parts[i] = q
-			p.lastC[i], p.lastT[i] = first.Color, first.Transparency
-			count += 1
-			if count % 20 == 0 then
-				if say then
-					say(0.45 + 0.35 * count / total)
-				end
-				rest()
-				if self.stop then
-					return
-				end
-			end
-		end
+	pieces(later)
+	if self.stop then
+		return
 	end
 	self.report.parts = count
 	self.report.why = Kit.WHY
@@ -1253,6 +1385,10 @@ function Kit:flush()
 	local O = self.O
 	for _, e in self.emitters do
 		local p, at = e.p, e.at
+		if p == nil then
+			e.owed = 0 -- (still being built, behind what is on the screen already: Kit.early)
+			continue
+		end
 		if at then
 			move(self, e.host, (if e.def.side then at * SIDE else at) + O)
 		end
@@ -1279,12 +1415,17 @@ function Kit:flush()
 		end
 	end
 	for _, b in self.beams do
-		layBeam(b)
+		if b.i then
+			layBeam(b)
+		end
 	end
 	for _, m in self.lives do
 		layLive(self, m)
 	end
 	for _, l in self.lights do
+		if l.i == nil then
+			continue
+		end
 		if l.on then
 			move(self, l.host, CF(l.p + O))
 			l.i.Color, l.i.Brightness, l.i.Range = l.c, l.b * 1.5, min(60, l.r)
@@ -1399,10 +1540,18 @@ function Kit:destroy()
 end
 
 -- a guess at what this computer can do: phones and slow pictures low, the rest by the frames of the last moments
-function Kit.guess(): string
+-- quick: by what is known alone. While the game is still loading every picture is slow, on the best computer too
+function Kit.guess(quick: boolean?): string
 	local input = game:GetService("UserInputService")
 	if input.TouchEnabled and not input.KeyboardEnabled then
 		return "low"
+	end
+	if quick then
+		local set = 0
+		pcall(function()
+			set = (UserSettings() :: any):GetService("UserGameSettings").SavedQualityLevel.Value
+		end)
+		return if set == 0 then "mid" elseif set <= 3 then "low" elseif set >= 8 then "high" else "mid"
 	end
 	local n, t0 = 0, os.clock()
 	while os.clock() - t0 < 0.5 do

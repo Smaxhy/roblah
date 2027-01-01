@@ -675,7 +675,7 @@ function Latest.new(env: any): any
 		return nil, if climb then "The stair: floor " .. floor .. (if to == "raid" then ", again." else ".") elseif to == "raid" then "The raid: the same halls, and more in them." elseif last then "The last step, and the door." elseif kings then "A finished world: three halls, and the Plumb Line." elseif debt then "The Ledger Halls: three of them, and the Auditor." else "The exam center, folded: three halls, and the Weigher."
 	end
 
-	-- THE SYSTEM (server/HunterLive/Beneath): `to` "found": the next Gate they win has the way down behind its boss;
+	-- THE SYSTEM (server/HunterLive/Beneath): `to` "arm": its weapon for their class, in the hand; "found": the next Gate they win has the way down behind its boss;
 	-- "down": its first stretch; "doors": in front of the doors; "boss": the film, and the fight
 	L.tests.beneath = true
 	function ops.beneath(who: any, a: any): (string?, string?)
@@ -715,6 +715,27 @@ function Latest.new(env: any): any
 			if (env.mod("Progression").levelOf((who.data.hlProg or {}).xp or 0)) < 600 then
 				ops.beneath(who, { to = "ready" })
 			end
+		end
+		if to == "arm" then
+			-- (the weapon of their class as it is handed over down there, finished, and straight into the hand)
+			local Gate = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("BeneathGate")) :: any
+			local base = Gate.ARM[env.classOf(life) or ""]
+			if not base then
+				return "Give them a class first."
+			end
+			if life.run or D.of(who.target) then
+				return "Not while they're in a Gate."
+			end
+			life.flags = life.flags or {}
+			life.flags.armFinished = true
+			-- (the one they have already, if they do: nobody could sell a second)
+			local Weapons, id = env.mod("Weapons"), nil
+			for _, x in { (life.gear or {}).weapon or false, table.unpack(life.stash or {}) } do
+				id = id or (x and Weapons.parse(x) == base and x or nil)
+			end
+			id = id or env.mod("Forge").finished(base, Gate.STARS, false)
+			sim:giveGear(life, id, {}, true)
+			return nil, tostring(Content.gear[id] and Content.gear[id].name or base) .. " is in your hand."
 		end
 		if to == "found" then
 			strong()

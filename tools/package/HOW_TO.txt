@@ -31,7 +31,7 @@ STEP 3: IF YOU CAN'T TURN THE SWITCH ON
      without the switch.
 
 HOW TO TEST IT, FROM START TO END (about 30 minutes)
-  1. Press Play. The opening film runs, then the title. Press PLAY, make a character
+  1. Press Play. The opening runs (seven seconds), then the title. Press PLAY, make a character
      and pick your class on the Class page. BE BORN.
   2. Press +1 YEAR and answer the cards until you are 12, or press SKIP TO 12 (beside +1 YEAR, and
      under every childhood card). That is Rank Day: walk up and lay your
@@ -49,7 +49,8 @@ HOW TO TEST IT, FROM START TO END (about 30 minutes)
                                       after about 15 seconds something comes out of the wall. "Go down" starts at its first stretch, "The doors"
                                       in front of the doors, with the whole film, "The fight" at the fight itself,
                                       "Its powers", "It breaks" and "The last sphere" at its later parts. "Watch the
-                                      ending" is only the ending film. More in THE_SYSTEM.txt
+                                      ending" is only the ending film, "Its weapon" puts the strongest weapon of your class into
+                                      your hand. More in THE_SYSTEM.txt
         THE SYSTEM's heir             what one in ten thousand who beat it become. "Watch the film" shows what only they see. "Make me the heir" stays ON THE ACCOUNT, for
                                       every later life, until you press "Take it away again": then it is as it was before.
                                       "1 Reading" to "5 Order" open the abilities: tap 4 to use one (LT + R3 on a gamepad, the

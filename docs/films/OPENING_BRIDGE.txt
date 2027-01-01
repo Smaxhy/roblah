@@ -1,0 +1,122 @@
+The owner, Jan 1 2027 ~09:05 UTC, word for word:
+
+After this give me the game file updated then work on this
+
+Create a fast-paced, visually spectacular opening cinematic for a Roblox dungeon-based RPG that automatically plays when players enter the game.
+
+The entire cinematic must last a maximum of 7 seconds, including the transition into the game. Every second must have purpose, delivering immediate action, enormous scale and a memorable introduction.
+
+Setting
+
+An enormous suspension bridge overlooking a modern metropolitan city at sunset. Skyscrapers stretch across the horizon, sunlight reflects off the river, abandoned vehicles cover sections of the bridge and dust drifts across the damaged asphalt.
+
+Use the player's actual in-game character, including their appearance, clothing and equipped weapon. If unavailable, use an original preset hunter wearing a dark combat outfit and wielding a sword.
+
+Cinematic timing
+
+0.0 to 1.0 seconds - The fracture
+
+Begin with a dynamic camera movement sweeping past an abandoned vehicle towards the player, revealing the city skyline and suspension bridge.
+
+An enormous vertical fracture suddenly tears open in front of the player, rapidly expanding into a dimensional gate.
+
+Blue and violet energy erupts around its edges. A shockwave sends dust, loose asphalt and debris across the bridge.
+
+The player immediately reaches for their weapon.
+
+1.0 to 2.2 seconds - The emergence
+
+A gigantic monstrous hand violently bursts through the gate.
+
+Its enormous claws grip the bridge, crushing the asphalt and tearing through the metal railings.
+
+Behind the arm, several glowing eyes briefly become visible within the darkness of the portal.
+
+The creature attempts to force its way into the city.
+
+The camera moves lower, emphasizing the monstrous hand's enormous size compared to the player.
+
+2.2 to 3.4 seconds - The hunter's charge
+
+The creature swings its hand towards the player.
+
+The player draws their sword in one fluid motion, lowers their body and explosively launches forward.
+
+The ground fractures beneath their feet as they narrowly dodge the approaching claws.
+
+Energy gathers around their weapon while the camera rapidly tracks alongside them.
+
+3.4 to 4.7 seconds - The slash
+
+The player jumps towards the creature's exposed wrist, rotating their entire body into a devastating upward slash.
+
+For a fraction of a second, time slows.
+
+A massive crescent of concentrated energy tears through the air, illuminating the bridge, surrounding buildings and the monster's arm.
+
+The impact creates an explosive shockwave of sparks, shattered scales, distorted energy and flying debris.
+
+The monster is violently forced backwards into the gate.
+
+4.7 to 5.5 seconds - The pursuit
+
+The player lands, sliding across the fractured asphalt.
+
+Without hesitation, they push off the ground again and leap directly towards the dimensional gate, weapon held firmly at their side.
+
+The camera rapidly follows from behind.
+
+5.5 to 6.3 seconds - Beyond the gate
+
+The player dives through the unstable portal.
+
+The camera follows them into an enormous dimensional tunnel filled with lightning, floating ruins, distorted landscapes and brief silhouettes of gigantic monsters.
+
+Energy rapidly converges around the player before the entire screen flashes white.
+
+6.3 to 7.0 seconds - The beginning
+
+The white flash transforms into the game's official title against a dark background surrounded by drifting dimensional fragments.
+
+The title dissolves into the main menu, character creation or the player's spawn location.
+
+The entire sequence ends within seven seconds.
+
+Visual direction
+
+* A detailed metropolitan skyline with realistic sunset lighting, atmospheric depth and reflections.
+* An enormous suspension bridge with convincing architecture, abandoned vehicles and environmental destruction.
+* A dimensional gate that resembles a violent tear in reality, with genuine depth, layered energy and spatial distortion.
+* An anatomically detailed monstrous hand with articulated claws, overlapping scales and glowing fractures.
+* Heavy, physically convincing impacts that damage the surrounding environment.
+* Cinematic contrast between warm sunset lighting and cold supernatural energy.
+* Layered sword-slash effects with lightning, expanding shockwaves, glowing fragments and motion trails.
+* No excessive neon, flat glowing surfaces, repetitive blocks or cheap-looking particle spam.
+* Everything must be an original design.
+
+Animation and camera
+
+The player must move like a highly trained hunter. Every action must demonstrate convincing weight, momentum, anticipation and body rotation.
+
+The entire cinematic should feel like one continuous, expertly choreographed action sequence.
+
+Use dynamic camera tracking, dramatic low-angle perspectives, controlled camera shake, brief slow motion and seamless transitions.
+
+Despite the short duration, every important action must remain visually readable.
+
+Technical requirements
+
+* Maximum duration of seven seconds, regardless of graphics quality.
+* Automatically play when entering the game.
+* Support personalized characters and a fallback preset.
+* Generate everything through Roblox Studio Luau code without external assets, uploaded models or animation IDs.
+* Use procedurally animated character movement and camera choreography.
+* Preload essential cinematic elements to prevent visible loading or unfinished geometry.
+* Disable player controls during the cinematic and restore them immediately afterwards.
+* Include configurable graphics quality, optimized geometry, particle limits and object pooling.
+* Allow returning players to skip or disable the cinematic.
+* Automatically remove temporary cinematic objects after completion.
+* Preserve all existing game systems.
+* Provide complete scripts and step-by-step installation instructions.
+
+The opening should feel like a high-budget RPG cinematic compressed into seven seconds. No unnecessary waiting, walking or lengthy establishing shots. Immediate spectacle, powerful combat and a seamless introduction into the game.

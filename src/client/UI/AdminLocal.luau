@@ -117,17 +117,26 @@ function L.unseen()
 		M.forget()
 	end
 end
--- the opening, over whatever is on the screen (client/OpeningCutscene; Skip ends it)
+-- the opening, over whatever is on the screen (client/OpeningSeven; story: client/OpeningCutscene; Skip ends it)
 function L.run.opening(ctx: any, job: any): any
 	local ok, film = pcall(function()
 		return require(script.Parent.Parent:FindFirstChild("OpeningCutscene") :: any)
 	end)
-	if not (ok and film and film.play) then
+	local okSeven, seven = pcall(function()
+		return require(script.Parent.Parent:FindFirstChild("OpeningSeven") :: any)
+	end)
+	if not (ok and film and film.play and okSeven and seven) then
 		return { ok = false, error = "The opening isn't here." }
 	end
-	local full = not (job.payload and job.payload.full == false)
+	local story = job.payload ~= nil and job.payload.story == true
+	local you = film.mine(ctx.state and ctx.state.life)
 	task.delay(0.4, function()
-		local good, why = pcall(film.play, if full then "full" else "short")
+		local good, why
+		if story then
+			good, why = pcall(film.play, "full", nil, nil, { you = you })
+		else
+			good, why = pcall(seven.play, { you = you })
+		end
 		if not good then
 			warn("[mod menu] the opening: " .. tostring(why))
 			if ctx.toast then

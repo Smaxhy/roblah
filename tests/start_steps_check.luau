@@ -35,8 +35,8 @@ local CASES: { any } = {
 	{ "few_meshes", device = "phone", env = { MESH_ROOM = "40" }, what = "a phone with room for forty meshes" },
 	{ "late_models", device = "pc1366", env = { MODELS = "asked" }, what = "the models' data comes when it is asked for" },
 	{ "lost_models", device = "pc1366", env = { MODELS = "lost" }, what = "the models' data never comes" },
-	{ "skip_new", device = "pc1366", skips = { 0, 0.3, 1, 2.5, 5, 9, 14, 20, 26, 31, 35.5 }, what = "SKIP at every moment of the whole film" },
-	{ "skip_lived", device = "phone", life = true, skips = { 0, 0.4, 1.5, 4, 6.5 }, what = "SKIP at every moment of the short one, on a phone" },
+	{ "skip_new", device = "pc1366", skips = { 0, 0.3, 1, 1.8, 2.6, 3.5, 4.1, 4.9, 5.7, 6.2, 6.6 }, what = "SKIP at every moment of it" },
+	{ "skip_lived", device = "phone", life = true, skips = { 0, 0.4, 1.5, 4, 6.5 }, what = "SKIP with a life to go back to, on a phone" },
 }
 
 if not args.case then
@@ -147,9 +147,9 @@ local function look(): Look
 	end
 	-- (the film is what is behind its screen, while its people and places are in the world: after them the
 	-- same screen shows its closing words, or nothing)
-	local g = h.realPlayerGui:FindFirstChild("OpeningCutsceneGui")
-	local fade = g and g:FindFirstChild("Fade")
-	out.film = fade ~= nil and fade.BackgroundTransparency > 0.3 and coverAt == nil and h.service("Workspace"):FindFirstChild("OpeningCutscene") ~= nil
+	local g = h.realPlayerGui:FindFirstChild("OpeningSevenGui")
+	local fade = g and g:FindFirstChild("Dark")
+	out.film = fade ~= nil and (fade.BackgroundTransparency > 0.3 or not fade.Visible) and coverAt == nil and h.service("Workspace"):FindFirstChild("Film") ~= nil
 	return out
 end
 -- (something to look at: words, a picture, a drawing of many shapes, or the film)
@@ -163,7 +163,7 @@ local function people(root: any): { any }
 	local out = {}
 	for _, m in root:GetDescendants() do
 		-- (a monster has limbs of its own kind)
-		if m:IsA("Model") and m:GetAttribute("Actor") and m:GetAttribute("Gait") == nil and m:FindFirstChild("Torso") and m:FindFirstChild("Head") then
+		if m:IsA("Model") and (m:GetAttribute("Actor") or m.Name == "FilmHunter") and m:GetAttribute("Gait") == nil and m:FindFirstChild("Torso") and m:FindFirstChild("Head") then
 			table.insert(out, m)
 		end
 	end
@@ -205,7 +205,7 @@ local function up(name: string): any
 end
 local ws: any = nil
 local function filmFolder(): any
-	return ws:FindFirstChild("OpeningCutscene") or ws:FindFirstChild("OpeningWings")
+	return ws:FindFirstChild("Film")
 end
 
 local function list(t: { [string]: any }): string
@@ -222,7 +222,7 @@ local function run(name: string, pref: string, skipAt: number?): any
 	pcall(App.reset)
 	Boot.hello, Boot.asked = nil, false
 	for _, d in h.realPlayerGui:GetChildren() do
-		if string.find(d.Name, "^BitLeveling") or d.Name == "OpeningCutsceneGui" then
+		if string.find(d.Name, "^BitLeveling") or d.Name == "OpeningSevenGui" then
 			d:Destroy()
 		end
 	end
@@ -294,7 +294,7 @@ local function run(name: string, pref: string, skipAt: number?): any
 	local by = h.now() + 150
 	while h.now() < by do
 		see()
-		local g = up("OpeningCutsceneGui")
+		local g = up("OpeningSevenGui")
 		if g and not r.openAt then
 			r.openAt = h.now()
 		end
@@ -328,7 +328,7 @@ local function run(name: string, pref: string, skipAt: number?): any
 			r.stopped = true
 			break
 		end
-		if menuUp() and not up("BitLevelingLoading") and not up("OpeningCutsceneGui") and not up("BitLevelingRescue") then
+		if menuUp() and not up("BitLevelingLoading") and not up("OpeningSevenGui") and not up("BitLevelingRescue") then
 			r.menu = h.now() - r.t0
 			break
 		end
@@ -347,7 +347,7 @@ local function run(name: string, pref: string, skipAt: number?): any
 end
 local function leftOver(): { string }
 	local out = {}
-	for _, n in { "OpeningCutsceneGui", "BitLevelingLoading", "BitLevelingRescue", "BitLevelingCurtain", "TitleWipe" } do
+	for _, n in { "OpeningSevenGui", "BitLevelingLoading", "BitLevelingRescue", "BitLevelingCurtain", "TitleWipe" } do
 		if up(n) then
 			table.insert(out, n)
 		end

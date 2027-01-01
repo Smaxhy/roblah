@@ -8,6 +8,11 @@
 			o.say        (0..1) while it is being built
 			o.from, o.to  only that stretch of it (seconds): moves use one
 			o.onDone     when it is over, whatever happened
+			o.wall       by the clock on the wall: as long as it says, however slow the computer (else a hitch stops it)
+			o.made       one that Films.make got ready
+		Films.make(name, o?) -> made?         builds all of it, hidden (yields), to be played later; made.drop() puts it away
+			o.quick      the size by what is known of this computer, nothing measured (under a loading screen all is slow)
+			o.stop       () -> boolean: nobody wants it any more
 		Films.warm(name) makes its shapes beforehand (yields)       Films.forget() lets all kept shapes go
 		Films.stop()     ends the one that plays, everything given back
 		Films.playing    its name, or nil
@@ -18,7 +23,7 @@ local Players = game:GetService("Players")
 local FilmKit = require(script:WaitForChild("Kit"))
 
 local Films: any = { playing = nil, tier = nil :: string?, last = nil }
-local WHERE = { sixwings = "SixWings", volcano = "Volcano", system = "System", systemend = "SystemEnd", inherit = "Inherit" }
+local WHERE = { sixwings = "SixWings", volcano = "Volcano", system = "System", systemend = "SystemEnd", inherit = "Inherit", bridge = "Bridge" }
 Films.NAMES = WHERE
 -- what is known of this Hunter, for a film that writes it down: a function -> { strength = 120, agility = ... }
 Films.facts = nil :: (() -> any)?
@@ -31,14 +36,15 @@ function Films.stop()
 	stopping = Films.playing ~= nil
 end
 -- makes its shapes beforehand, a few thousandths of a second a frame, and keeps them: then it starts at once when it is played
-function Films.warm(name: string): boolean
+-- (quick: under a loading screen, where nothing else moves)
+function Films.warm(name: string, quick: boolean?): boolean
 	if Films.playing or not Films.has(name) then
 		return false
 	end
 	local kit: any = nil
 	local ok, why = pcall(function()
-		kit = FilmKit.new({ tier = Films.tier or FilmKit.guess(), bare = true })
-		kit.only, kit.budget = "meshes", 0.002
+		kit = FilmKit.new({ tier = Films.tier or FilmKit.guess(quick), bare = true })
+		kit.only, kit.budget = "meshes", if quick then 0.012 else 0.002
 		require(script:WaitForChild(WHERE[name])).new(kit)
 		kit:build()
 	end)
@@ -56,26 +62,33 @@ function Films.forget()
 		FilmKit.forget()
 	end
 end
-function Films.play(name: string, o: any?): boolean
-	o = o or {}
-	if Films.playing or not Films.has(name) then
-		return false
-	end
-	Films.playing, stopping = name, false
+-- builds a film's stage: a size smaller when its heaviest moment would be too much for this computer
+local function stage(name: string, o: any, tier: string, asked: string?, stop: () -> boolean): (any, any, string)
+	local kit: any, film: any = nil, nil
 	local player = Players.LocalPlayer
-	local kit, film, show = nil, nil, nil
-	local step: any = nil
 	local good, why = pcall(function()
-		local asked = o.tier or Films.tier
-		local tier = asked or FilmKit.guess()
 		while true do
 			kit = FilmKit.new({ tier = tier, character = o.character or (player and player.Character), origin = o.origin })
+			kit.budget = o.budget
 			if Films.facts then
 				local ok, facts = pcall(Films.facts)
 				kit.facts = if ok then facts else nil
 			end
 			film = require(script:WaitForChild(WHERE[name])).new(kit)
-			if not kit:build(o.say) or stopping then
+			local watch = if o.stop then task.spawn(function()
+				while not kit.built and not kit.dead do
+					if stop() then
+						kit.stop = true
+						return
+					end
+					task.wait(0.1)
+				end
+			end) else nil
+			local built = kit:build(o.say)
+			if watch then
+				pcall(task.cancel, watch)
+			end
+			if not built or stop() then
 				error("stopped", 0)
 			end
 			-- (its heaviest moment is worked out once beforehand: too slow here, and it is built a size smaller)
@@ -86,6 +99,61 @@ function Films.play(name: string, o: any?): boolean
 			kit:destroy()
 			tier = if tier == "high" and cost < 0.02 then "mid" else "low"
 			Films.tier = tier
+		end
+	end)
+	if not good then
+		if kit then
+			pcall(kit.destroy, kit)
+		end
+		error(why, 0)
+	end
+	return kit, film, tier
+end
+function Films.make(name: string, o: any?): any
+	o = o or {}
+	if Films.playing or not Films.has(name) then
+		return nil
+	end
+	local asked = o.tier or Films.tier
+	local kit: any, film: any, tier: any = nil, nil, nil
+	local good, why = pcall(function()
+		kit, film, tier = stage(name, o, asked or FilmKit.guess(o.quick), asked, o.stop or function()
+			return false
+		end)
+	end)
+	if not good then
+		if why ~= "stopped" then
+			warn("[Films] " .. name .. ", getting it ready: " .. tostring(why))
+		end
+		return nil
+	end
+	local made: any = { name = name, kit = kit, film = film, tier = tier }
+	function made.drop()
+		if not made.gone then
+			made.gone = true
+			pcall(kit.destroy, kit)
+		end
+	end
+	return made
+end
+function Films.play(name: string, o: any?): boolean
+	o = o or {}
+	if Films.playing or not Films.has(name) or (o.made and (o.made.gone or o.made.name ~= name)) then
+		return false
+	end
+	Films.playing, stopping = name, false
+	local kit, film, show = nil, nil, nil
+	local step: any = nil
+	local good, why = pcall(function()
+		local tier: string
+		if o.made then
+			o.made.gone = true -- (it is this one's now, and put away with it)
+			kit, film, tier = o.made.kit, o.made.film, o.made.tier
+		else
+			local asked = o.tier or Films.tier
+			kit, film, tier = stage(name, o, asked or FilmKit.guess(), asked, function()
+				return stopping
+			end)
 		end
 		if o.hud then
 			local ok, back = pcall(o.hud)
@@ -105,6 +173,7 @@ function Films.play(name: string, o: any?): boolean
 		end
 		local done = false
 		local slow = 0
+		local began: number? = nil -- (o.wall: when its first picture was shown)
 		local failed: string? = nil
 		film.at(t)
 		kit:flush()
@@ -113,7 +182,12 @@ function Films.play(name: string, o: any?): boolean
 				return
 			end
 			-- (a hitch stops the clock for its length: no moment is ever skipped)
-			t += math.min(dt, 0.07)
+			if o.wall then
+				began = began or os.clock() - t
+				t = os.clock() - (began :: number)
+			else
+				t += math.min(dt, 0.07)
+			end
 			slow = slow * 0.95 + dt * 0.05
 			if t >= over or stopping then
 				done = true

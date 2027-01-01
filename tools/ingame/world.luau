@@ -1847,15 +1847,22 @@ G.methods = function(M: any, api: any)
 			land.clear(region)
 		end
 	end
-	-- meshes: what is built stays readable
+	-- meshes: what is built stays readable. From the moment a scene sets World.scene (scenes/arch_press): MESH_TIME=0.3 each
+	-- takes so long, as on a slow computer; MESH_FULL=8 for 8 seconds there's no memory left for one (Roblox gives nil
+	-- then); MESH_FULL=never there never is
+	local env = require("@lune/process").env
+	local takes, full = tonumber(env.MESH_TIME), env.MESH_FULL
 	function M.CreateEditableMesh()
+		if full and World.scene and (full == "never" or World.now() - World.scene < (tonumber(full) :: number)) then
+			return nil
+		end
 		return World.editable()
 	end
 	function M.CreateDataModelContentAsync(_, content)
 		return content
 	end
 	function M.CreateMeshPartAsync(_, content)
-		api.task.wait()
+		api.task.wait(if World.scene then takes else nil)
 		local em = type(content) == "table" and content.em
 		assert(em, "only a mesh built here can be a MeshPart here")
 		local real = roblox.Instance.new("MeshPart")
