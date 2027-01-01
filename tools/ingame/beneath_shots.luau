@@ -21,7 +21,11 @@ Loader.globals = {
 	UDim = roblox.UDim, UDim2 = roblox.UDim2, Vector2 = roblox.Vector2, Vector3 = V3, CFrame = CF, Color3 = C3, Enum = roblox.Enum, Font = roblox.Font, workspace = workspace, task = task, warn = print,
 }
 local shared = Loader.preload(Loader.node("src/shared", "LifeSim", nil))
+local players: { any } = {} -- (the one who stands in the picture: the light that goes along with a Hunter)
 Loader.globals.game = { GetService = function(_, name)
+	if name == "Players" then
+		return { GetPlayers = function() return players end }
+	end
 	if name == "ReplicatedStorage" then
 		return { WaitForChild = function() return shared end, FindFirstChild = function() return nil end }
 	elseif name == "Workspace" then
@@ -189,12 +193,14 @@ if what == "place" then
 		{ "doors", V3.new(10, -146, -1210), V3.new(-10, 8, 20), V3.new(-10, 34, -80), 75 },
 		{ "doorsnear", V3.new(6, -146, -1280), V3.new(10, 5, 16), V3.new(-10, 40, -30), 80 },
 		{ "plate", P + V3.new(0, 0, 92), V3.new(8, 10, 20), V3.new(0, 10, -80), 75 },
+		{ "above", P + V3.new(0, 0, 40), V3.new(0, 52, 34), V3.new(0, 0, -6), 70 },
+		{ "whiteabove", P + V3.new(0, 0, 40), V3.new(0, 52, 34), V3.new(0, 0, -6), 70, "white" },
 		{ "plateair", P + V3.new(0, 0, 60), V3.new(160, 190, 240), V3.new(0, -20, -90), 65 },
 		{ "plateunder", P + V3.new(0, 0, 60), V3.new(150, -70, 170), V3.new(0, -20, -60), 75 },
-		{ "warn", P + V3.new(0, 0, 60), V3.new(14, 26, 44), V3.new(0, -4, -50), 75 },
 		{ "white", P + V3.new(0, 0, 92), V3.new(8, 10, 20), V3.new(0, 14, -80), 75, "white" },
 		{ "whiteair", P + V3.new(0, 0, 60), V3.new(160, 190, 240), V3.new(0, -20, -90), 65, "white" },
 		{ "over", P + V3.new(0, 0, 92), V3.new(8, 10, 20), V3.new(0, 14, -80), 75, "over" },
+		{ "warn", P + V3.new(0, 0, 60), V3.new(14, 26, 44), V3.new(0, -4, -50), 75 },
 	}
 	local now = 100
 	for _, s in SHOTS do
@@ -202,6 +208,7 @@ if what == "place" then
 			local eye, at = s[2] + s[3], s[2] + s[4]
 			table.insert(list, { s[1], eye, at, s[5], me = s[2] + V3.new(0, 3, 0), state = s[6], ready = function()
 				hunter(s[2], 0)
+				players[1] = { Character = { FindFirstChild = function() return { Position = s[2] + V3.new(0, 3, 0) } end } }
 				built.model:SetAttribute("SysPlace", s[6] or "dark")
 				if s[1] == "warn" then
 					-- (one of every kind)
@@ -216,8 +223,9 @@ if what == "place" then
 						G.busy[i] = true
 					end
 				end
-				for k = 1, if s[6] then 120 else 3 do
-					Place.step(if s[6] then 0.1 else 0.3, if s[6] then now + k * 0.1 else now, eye, s[2] + V3.new(0, 3, 0))
+				local long = s[6] or G.w > 0 or G.v > 0
+				for k = 1, if long then 120 else 3 do
+					Place.step(if long then 0.1 else 0.3, if long then now + k * 0.1 else now, eye, s[2] + V3.new(0, 3, 0))
 				end
 			end })
 		end

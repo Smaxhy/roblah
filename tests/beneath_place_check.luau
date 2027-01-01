@@ -733,7 +733,7 @@ if not only or only == "look" then
 		p:SetAttribute("Veil", n)
 	end
 	local _ = veil
-	local most = { low = { 620, 52000 }, medium = { 950, 130000 }, high = { 1300, 200000 } }
+	local most = { low = { 450, 52000 }, medium = { 750, 100000 }, high = { 1100, 160000 } }
 	for _, lv in { "low", "medium", "high" } do
 		View.level = lv
 		local L = build(7)
@@ -839,7 +839,7 @@ if not only or only == "look" then
 		for _, q in G.things do
 			seen += if q.part.Transparency < 0.5 then 1 else 0
 		end
-		check("  the white: signs, tears, and parts of the place are gone", G.white ~= nil and G.w == 1 and #G.white.signs >= 5 and #G.white.rifts >= 3 and G.white.shell.Transparency < 0.05 and seen < #G.things * 0.7, seen .. " of " .. #G.things)
+		check("  the white: signs, tears, and parts of the place are gone", G.white ~= nil and G.w == 1 and #G.white.signs >= 5 and #G.white.rifts >= 3 and G.white.shell.Transparency < 0.05 and G.far.Transparency > 0.95 and seen < #G.things * 0.7, seen .. " of " .. #G.things)
 		L.model:SetAttribute("SysPlace", "over")
 		frames(9)
 		seen = 0

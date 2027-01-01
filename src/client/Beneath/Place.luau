@@ -31,7 +31,8 @@ local Stone = require(script.Parent:WaitForChild("Stone")) :: any
 
 local Place: any = { state = { on = false, meshes = 0, parts = 0 } }
 Place.NEAR, Place.SEEN = 210, 130 -- studs from a stretch: it is built, it is shown. Two behind you it goes
-Place.LEAVE = 6 -- seconds away from it before it is taken down
+Place.WHITEFLOOR = Color3.fromRGB(104, 100, 122) -- the black stone in the white: darker yet, there is light enough
+Place.LEAVE = 12 -- seconds without a Hunter (dead, coming back) before it is taken down; somewhere else: at once
 local V, V2, CF, A = Vector3.new, Vector2.new, CFrame.new, CFrame.Angles
 local pi, sin, cos, max, min, abs, floor, sqrt = math.pi, math.sin, math.cos, math.max, math.min, math.abs, math.floor, math.sqrt
 local clamp = math.clamp
@@ -121,6 +122,52 @@ local function kit(key: string, fn: () -> any, mat: Enum.Material?): any
 	rest()
 	return one
 end
+-- WHAT STANDS TOO FAR OFF IS NOT THERE. A stretch's stone lies in cells along the way (and down it), and only those near your
+-- eye are in the world; its walls (and the doors: what you walk toward) always are. studs, on each level, for stretch 1 to 3
+Place.REACH = { low = { 300, 170, 160 }, medium = { 420, 250, 260 }, high = { 520, 400, 420 } }
+local CELL = 60
+local function cellOf(G: any, into: any, p: Vector3): any
+	local cells, wall_ = G.cells[into], 0
+	if not cells then
+		local own = G.walls[into]
+		if not own then
+			return into
+		end
+		cells, wall_ = own, 500000
+	end
+	local y, z = floor((p.Y - G.o.Y) / CELL), floor((p.Z - G.o.Z) / CELL)
+	local key = y * 1000 + z + wall_
+	local c = cells.by[key]
+	if not c then
+		local f = Instance.new("Folder")
+		f.Name = "Cell"
+		c = { folder = f, lo = V2(z, y) * CELL, on = false, wall = wall_ > 0 }
+		cells.by[key] = c
+	end
+	return c.folder
+end
+local function always(G: any, into: any): any
+	local cells = G.cells[into]
+	return if cells then cells.always else into
+end
+local function cellsStep(G: any, n: number, z: any, eye: Vector3)
+	local cells = G.cells[z.folder]
+	if not cells then
+		return
+	end
+	local y, l = eye.Y - G.o.Y, eye.Z - G.o.Z
+	local reach = Place.REACH[G.level][n]
+	for _, c in cells.by do
+		local dz, dy = max(0, c.lo.X - l, l - c.lo.X - CELL), max(0, c.lo.Y - y, y - c.lo.Y - CELL)
+		local d = sqrt(dz * dz + dy * dy)
+		-- (what is there goes a little later than it came: nothing flickers at the line)
+		local on = d < reach + (if c.on then 24 else 0) or c.wall and n == G.zone
+		if on ~= c.on then
+			c.on = on
+			c.folder.Parent = if on then z.folder else nil
+		end
+	end
+end
 -- a copy of it at a place. s: its size against the shape's own (a number or x, y, z)
 local function lay(G: any, one: any, cf: CFrame, s: any?, color: Color3?, into: any): (any, any)
 	if not one or st ~= G then
@@ -139,7 +186,7 @@ local function lay(G: any, one: any, cf: CFrame, s: any?, color: Color3?, into: 
 			if i == 1 and color then
 				p.Color = color
 			end
-			p.Parent = into
+			p.Parent = cellOf(G, into, cf.Position)
 			out[i] = p
 			Place.state.parts += 1
 		end
@@ -178,7 +225,8 @@ end
 
 -- ═════ WHAT EVERY STRETCH IS MADE OF ═════
 -- a wall of courses over a face: at = the middle of its foot, looking along its +z
-local function wall(G: any, at: CFrame, w: number, high: number, into: any, o_: any?)
+local function wall(G: any, at: CFrame, w: number, high: number, into_: any, o_: any?)
+	local into = always(G, into_)
 	local o = o_ or {}
 	local s = o.s or 1
 	local nx, ny = max(1, floor(w / (44 * s) + 0.5)), max(1, floor(high / (64 * s) + 0.5))
@@ -187,7 +235,7 @@ local function wall(G: any, at: CFrame, w: number, high: number, into: any, o_: 
 		for i = 0, nx - 1 do
 			local key = (i * 7 + j * 3 + (o.seed or 0)) % 3 + 1
 			local one = kit("wall" .. key, function()
-				return Stone.wall(key, { w = 44, high = 64, crack = key == 1 })
+				return Stone.wall(key, { w = 44, high = 64, crack = key == 1, lean = G.level ~= "high" })
 			end)
 			local cf = at * CF((i + 0.5) * cw - w / 2, j * ch, 0)
 			if (i + j) % 2 == 1 then
@@ -209,7 +257,7 @@ local function ground(G: any, seed: number, cf: CFrame, w: number, l: number, o:
 		for j = 0, nz - 1 do
 			local v = if nx * nz > 2 then (i * 2 + j + seed) % 3 + 1 else seed
 			local one = kit(string.format("land%d_%.1f_%.1f_%d", v, cw, cl, o.deep or 0), function()
-				return Stone.land(v, { w = cw, l = cl, deep = o.deep, lines = o.lines, each = o.each, thick = o.thick, light = o.light })
+				return Stone.land(v, { w = cw, l = cl, deep = o.deep, lines = o.lines and o.lines * (if G.level == "low" then 0.4 else 1), each = (o.each or 15) * (if G.level == "low" then 1.6 else 1), thick = o.thick, light = o.light })
 			end)
 			lay(G, one, cf * CF((i + 0.5) * cw - w / 2, 0, (j + 0.5) * cl - l / 2) * A(0, if (i + j) % 2 == 1 then pi else 0, 0), nil, nil, into)
 		end
@@ -217,7 +265,7 @@ local function ground(G: any, seed: number, cf: CFrame, w: number, l: number, o:
 end
 local function pillarOf(G: any, v: number, r: number, high: number, o: any?): any
 	return kit(string.format("pillar%d_%.1f_%.0f_%s", v, r, high, o and (o.broken and "b" or o.hang and "h") or ""), function()
-		return Stone.pillar(v, { high = high, r = r, broken = o and o.broken, hang = o and o.hang, bare = o and o.bare })
+		return Stone.pillar(v, { high = high, r = r, broken = o and o.broken, hang = o and o.hang, bare = o and o.bare, lean = G.level == "low" })
 	end)
 end
 local function rubbleOf(k: number): any
@@ -249,12 +297,11 @@ local function lamp(G: any, zone: number, at: Vector3, o: any?)
 	table.insert(G.lamps, l)
 end
 -- a soft shaft of pale light from above
-local function shaft(G: any, top: Vector3, foot: Vector3, wide: number, into: any)
-	if G.draw.bits < 0.5 then
-		return
-	end
+local function shaft(G: any, top: Vector3, foot: Vector3, wide: number, into: any, faint: number?): any
+	local part = nil
 	pcall(function()
 		local p = Instance.new("Part")
+		part = p
 		p.Name, p.Transparency, p.Size = "Shaft", 1, V(1, 1, 1)
 		plain(p)
 		p.CFrame = G.cf * CF(foot)
@@ -262,7 +309,7 @@ local function shaft(G: any, top: Vector3, foot: Vector3, wide: number, into: an
 		a.CFrame, b.CFrame = CF(top - foot), CF()
 		a.Parent, b.Parent = p, p
 		-- (one over the other, each narrower: its edges are soft without a picture)
-		local n = if G.level == "high" then 8 else 5
+		local n = if G.level == "high" then 8 elseif G.level == "medium" then 5 else 3
 		for k = 1, n do
 			local m = Instance.new("Beam")
 			m.Attachment0, m.Attachment1 = a, b
@@ -271,13 +318,14 @@ local function shaft(G: any, top: Vector3, foot: Vector3, wide: number, into: an
 			m.Width0, m.Width1 = w * 0.55, w
 			m.Color = ColorSequence.new(Color3.fromRGB(206, 208, 236))
 			m.LightEmission, m.LightInfluence = 0.9, 0
-			local c = 1 - 0.1 / n
+			local c = 1 - 0.1 * (faint or 1) / n
 			m.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, c), NumberSequenceKeypoint.new(0.7, c), NumberSequenceKeypoint.new(1, 1) })
 			m.ZOffset = k * 0.05
 			m.Parent = p
 		end
 		p.Parent = into
 	end)
+	return part
 end
 
 function Place.statue(G: any, q: any, into: any)
@@ -314,19 +362,19 @@ local function blocks(G: any, zone: number, into: any)
 					local one = {}
 					for v = 1, 2 do
 						one[v] = kit("niche" .. v, function()
-							return Stone.wall(v + 3, { w = 44, high = 64, niche = 17, nicheHigh = 36, crack = v == 2 })
+							return Stone.wall(v + 3, { w = 44, high = 64, niche = 17, nicheHigh = 36, crack = v == 2, lean = G.level ~= "high" })
 						end)
 					end
 					local foot = f * CF(0, 8, 0)
 					local sg = math.sign(at.X)
 					for k = 0, 5 do
-						lay(G, one[k % 2 + 1], foot * CF(sg * (-68 - k * 44 + Ways.HALL.long / 2), 0, 0), nil, nil, into)
+						lay(G, one[k % 2 + 1], foot * CF(sg * (-68 - k * 44 + Ways.HALL.long / 2), 0, 0), nil, nil, always(G, into))
 					end
 					wall(G, foot * CF(sg * (Ways.HALL.long / 2 - 23), 0, 0), 46, 64, into)
 					wall(G, foot * CF(sg * (-Ways.HALL.long / 2 + 25), 0, 0), 50, 64, into)
 					wall(G, foot * CF(0, 64, 0), s.Z, s.Y - 72, into, { seed = 1 })
 				elseif look == "well" then
-					wall(G, f, s.Z, s.Y, into, { s = 2.3, fade = -230 })
+					wall(G, f, s.Z, s.Y, into, { s = if G.level == "low" then 3.2 else 2.3, fade = -230 })
 				elseif look == "gallery" then
 					wall(G, f, s.Z, s.Y, into, { s = 1.7, fade = -250 })
 				else
@@ -347,7 +395,7 @@ local function blocks(G: any, zone: number, into: any)
 			elseif look == "stone" then
 				local v = (b.n or 0) % 3 + 1
 				local one = kit("stone" .. v, function()
-					return Stone.stone(v, { r = 13 })
+					return Stone.stone(v, { r = 13, lean = G.level == "low" })
 				end)
 				local k = s.X / 26
 				if lay(G, one, top * A(0, (b.n or 0) * 1.1, 0), V(k, 0.9 + 0.3 * h(n, 5), k), nil, into) then
@@ -367,7 +415,7 @@ local function blocks(G: any, zone: number, into: any)
 					covered(G, n)
 				end
 			elseif look == "doors" then
-				if G.doors(into) then
+				if G.doors(always(G, into)) then
 					covered(G, n)
 				end
 			elseif look == "none" then
@@ -482,10 +530,10 @@ build[2] = function(G: any, into: any)
 		end
 	end
 	local link = kit("link", function()
-		return Stone.link(1)
+		return Stone.link(1, { lean = G.level == "low" })
 	end)
 	local torn = kit("linkb", function()
-		return Stone.link(2, { broken = true })
+		return Stone.link(2, { broken = true, lean = G.level == "low" })
 	end)
 	for c, q in { { -118, -424, 7, 150 }, { 126, -660, 9, 190 }, { -124, -664, 5, 120 } } do
 		for k = 0, q[3] do
@@ -563,9 +611,9 @@ build[3] = function(G: any, into: any)
 		return m
 	end)
 	for s = -1, 1, 2 do
-		lay(G, post, at(s * 33, Ways.DOORS.floor + 47, Ways.DOORS.at + 1), nil, L.pillar, into)
+		lay(G, post, at(s * 33, Ways.DOORS.floor + 47, Ways.DOORS.at + 1), nil, L.pillar, always(G, into))
 	end
-	lay(G, great, at(0, Ways.DOORS.floor + 74, Ways.DOORS.at - 7), nil, L.pillar, into)
+	lay(G, great, at(0, Ways.DOORS.floor + 74, Ways.DOORS.at - 7), nil, L.pillar, always(G, into))
 	shaft(G, V(0, b + 290, z0 - 500), V(0, b + 40, z0 - 560), 70, into)
 	debris(G, G.draw.debris, into, function(k)
 		local x, s, y = hs(k, 31) * 88, 20 + h(k, 32) * 560, -60 + h(k, 33) * 330
@@ -619,6 +667,7 @@ end
 
 -- ═════ THE PLATE ═════
 local SLAB_TURN = pi / 3
+local FAR = Color3.fromRGB(150, 138, 206)
 build[4] = function(G: any, into: any)
 	local c = G.cf * CF(G.plan.plate)
 	G.centre = c
@@ -672,10 +721,10 @@ build[4] = function(G: any, into: any)
 		rest()
 	end
 	local link = kit("link", function()
-		return Stone.link(1)
+		return Stone.link(1, { lean = G.level == "low" })
 	end)
 	local torn = kit("linkb", function()
-		return Stone.link(2, { broken = true })
+		return Stone.link(2, { broken = true, lean = G.level == "low" })
 	end)
 	local chains = { { 0.5, 210, 60, 11, 2.6, 0.5 }, { 2.5, 240, 100, 10, 3, -0.4 }, { 4.1, 200, -30, 12, 2.4, 0.3 }, { 5.3, 260, 30, 9, 3.4, -0.6 } }
 	for n, q in chains do
@@ -691,6 +740,18 @@ build[4] = function(G: any, into: any)
 				dir = (dir + V(0, 0.07, 0) + V(hs(n, 47), 0, hs(n, 48)) * 0.05).Unit
 			end
 			rest()
+		end
+	end
+	-- and farther yet: only shapes, all round, and a few faint shafts of light that fall past them into nothing
+	local away = kit("far", function()
+		return Stone.far(4)
+	end, Enum.Material.SmoothPlastic)
+	G.far = lay(G, away, c, nil, FAR, into)
+	G.shafts = {}
+	for k, q in { { 0.9, 300, 74, 0.9 }, { 2.9, 380, 110, 1 }, { 4.75, 330, 86, 0.8 }, { 5.7, 460, 130, 0.9 } } do
+		if k <= (if G.level == "low" then 2 else 4) then
+			local p = G.plan.plate + V(cos(q[1]) * q[2], 0, sin(q[1]) * q[2])
+			table.insert(G.shafts, shaft(G, p + V(60, 430, 20), p + V(-20, -330, 0), q[3], into, q[4]))
 		end
 	end
 	-- great figures nobody built: rings that stand in the dark
@@ -1012,7 +1073,12 @@ local function doors(G: any): (any) -> boolean
 	end
 end
 
-local VOID, VOID_WHITE, VOID_OVER = Color3.fromRGB(50, 42, 82), Color3.fromRGB(236, 232, 250), Color3.fromRGB(56, 48, 90)
+local VOID, VOID_WHITE, VOID_OVER = Color3.fromRGB(58, 42, 86), Color3.fromRGB(58, 40, 104), Color3.fromRGB(56, 48, 90)
+local function colored(part: any, c: Color3)
+	if part then
+		part.Color = c
+	end
+end
 -- ═════ THE WHITE ═════ what stands round the plate in its last state, made the first time it is asked for
 local function whiteThings(G: any)
 	if G.white then
@@ -1026,7 +1092,8 @@ local function whiteThings(G: any)
 	local shell = kit("shell", function()
 		return Stone.shell(7)
 	end, Enum.Material.SmoothPlastic)
-	W.shell, W.shellLight = lay(G, shell, c * CF(0, -40, 0), nil, Color3.fromRGB(236, 234, 248), into)
+	W.shell, W.shellLight = lay(G, shell, c * CF(0, -40, 0), nil, Color3.fromRGB(240, 238, 250), into)
+	colored(W.shellLight, Color3.fromRGB(110, 76, 190))
 	rest()
 	local nSigns = if G.level == "low" then 5 elseif G.level == "medium" then 10 else 18
 	for k = 1, nSigns do
@@ -1082,11 +1149,6 @@ local function gone(part: any, k: number)
 		part.Transparency = k
 	end
 end
-local function colored(part: any, c: Color3)
-	if part then
-		part.Color = c
-	end
-end
 -- the state it is in, and how far along. Ten times a second while something changes, and then no more
 local function stateStep(G: any, now: number, dt: number)
 	local z = G.zones[4]
@@ -1117,9 +1179,9 @@ local function stateStep(G: any, now: number, dt: number)
 		G.w, G.v = to(G.w, white, 2.2), to(G.v, over, 7)
 		local w, v = G.w, G.v
 		-- (the floor stays black in all that white: you see where you can stand)
-		G.slabColor = L.black:Lerp(Color3.fromRGB(150, 146, 170), w):Lerp(Color3.fromRGB(186, 183, 210), v)
-		if G.void then
-			G.void.Color = VOID:Lerp(VOID_WHITE, w):Lerp(VOID_OVER, v)
+		G.slabColor = L.black:Lerp(Place.WHITEFLOOR, w):Lerp(Color3.fromRGB(186, 183, 210), v)
+		for _, p in G.void or {} do
+			p.Color = VOID:Lerp(VOID_WHITE, w):Lerp(VOID_OVER, v)
 		end
 		G.crack = L.crack:Lerp(Color3.fromRGB(150, 110, 235), w)
 		for _, s in G.slabs do
@@ -1137,7 +1199,8 @@ local function stateStep(G: any, now: number, dt: number)
 		for _, q in G.things do
 			if q.part then
 				q.color = q.color or q.part.Color
-				q.part.Color = q.color:Lerp(L.pale, w * 0.9)
+				-- (the black stone stays black, and stands out against all that white)
+				q.part.Color = q.color:Lerp(Place.WHITEFLOOR, w)
 				-- (every other one is simply no longer there)
 				local lost = if q.k % 2 == 0 then w else 0
 				local when = h(q.k, 81) * 0.7
@@ -1149,6 +1212,16 @@ local function stateStep(G: any, now: number, dt: number)
 				local k = max(lost, dies)
 				gone(q.part, k)
 				gone(q.light, k)
+			end
+		end
+		if G.far then
+			gone(G.far, clamp(max(w, v * 1.6), 0, 1))
+		end
+		for _, p in G.shafts or {} do
+			for _, b in p:GetChildren() do
+				if b:IsA("Beam") then
+					b.Enabled = w < 0.4 and v < 0.6
+				end
 			end
 		end
 		if W then
@@ -1212,6 +1285,13 @@ local function raise(G: any, n: number)
 	local f = Instance.new("Folder")
 	f.Name = "Stretch" .. n
 	z = { folder = f, done = false, shown = true }
+	if n < 4 then
+		local a = Instance.new("Folder")
+		a.Name = "Always"
+		a.Parent = f
+		G.cells[f] = { by = {}, always = a }
+		G.walls[a] = G.cells[f]
+	end
 	G.zones[n] = z
 	f.Parent = G.folder
 	local function work()
@@ -1228,13 +1308,24 @@ local function raise(G: any, n: number)
 		task.spawn(work)
 	end
 end
+local function drop(G: any, z: any) -- (the cells that aren't in the world just now, too)
+	local cells = G.cells[z.folder]
+	G.cells[z.folder] = nil
+	if cells then
+		G.walls[cells.always] = nil
+	end
+	for _, c in if cells then cells.by else {} do
+		c.folder:Destroy()
+	end
+	z.folder:Destroy()
+end
 local function fell(G: any, n: number)
 	local z = G.zones[n]
 	if not z or not z.done then
 		return
 	end
 	G.zones[n] = nil
-	z.folder:Destroy()
+	drop(G, z)
 	if n == 3 then
 		table.clear(G.wheels)
 	end
@@ -1326,7 +1417,8 @@ local function wayStep(G: any, p: Vector3)
 	Place.state.step = G.step
 end
 
--- a pale light behind you, from over your shoulder: you can always be told from the black stone
+-- a soft pale light that goes along with every Hunter, over and behind them: an edge of light on them, and a paler round
+-- of floor under them, so they can be told from the black stone from every side
 local function rim(G: any, eye: Vector3)
 	local list = {}
 	pcall(function()
@@ -1342,7 +1434,7 @@ local function rim(G: any, eye: Vector3)
 		if p then
 			local away = V(p.X - eye.X, 0, p.Z - eye.Z)
 			away = if away.Magnitude > 0.5 then away.Unit else V(0, 0, -1)
-			local to = p + away * 4.5 + V(0, 5.5, 0)
+			local to = p + away * 3.4 + V(0, 7, 0)
 			if (q.part.CFrame.Position - to).Magnitude > 0.25 then
 				q.part.CFrame = CF(to)
 			end
@@ -1383,6 +1475,7 @@ function Place.step(dt: number, now: number, eye: Vector3, me: Vector3?)
 			end
 			local z = G.zones[n]
 			if z then
+				cellsStep(G, n, z, eye)
 				-- (from the Well you see into the Gallery only at the bottom of it)
 				local yes = n == zone or d < Place.SEEN and not (n == 3 and zone == 2 and p.Y - G.o.Y > Ways.WELL.down + 80) and not (n == 2 and zone == 3 and p.Y - G.o.Y > Ways.WELL.down + 50)
 				if z.shown ~= yes then
@@ -1393,8 +1486,13 @@ function Place.step(dt: number, now: number, eye: Vector3, me: Vector3?)
 		end
 		lampsStep(G, p)
 		wayStep(G, p)
-		if G.void and (G.void.CFrame.Position - eye).Magnitude > 24 then
-			G.void.CFrame = CF(eye)
+		-- (the dark goes along with your eye: it is never nearer, and never ends)
+		if G.void and G.void[1] and (G.voidAt == nil or (G.voidAt - eye).Magnitude > 24) then
+			G.voidAt = eye
+			for _, p in G.void do
+				local off = p:GetAttribute("Off")
+				p.CFrame = if off then CFrame.lookAt(eye + off, eye, if abs(off.Y) > 1 then V(0, 0, 1) else V(0, 1, 0)) else CF(eye)
+			end
 		end
 		-- the dust that falls up, round your eye
 		if G.air then
@@ -1443,7 +1541,7 @@ function Place.dress(model: any): boolean
 	local lv = Place.level or level()
 	local G: any = {
 		model = model, o = o, cf = CF(o), plan = Ways.plan(model:GetAttribute("Seed")), folder = folder, level = lv, draw = Config.DRAW[lv],
-		kit = {}, covers = {}, blocks = {}, zones = {}, lamps = {}, lights = {}, rims = {}, marks = {}, wheels = {}, things = {}, slabs = {}, busy = {}, pool = {}, pieceKit = {}, broken = 0,
+		kit = {}, cells = {}, walls = {}, covers = {}, blocks = {}, zones = {}, lamps = {}, lights = {}, rims = {}, marks = {}, wheels = {}, things = {}, slabs = {}, busy = {}, pool = {}, pieceKit = {}, broken = 0,
 		step = 1, zone = 0, slow = 0, tenth = 0, w = 0, v = 0, place = "dark", placeT = 9, settled = true, slabColor = L.black, crack = L.crack, cons = {},
 	}
 	st = G
@@ -1511,7 +1609,7 @@ function Place.dress(model: any): boolean
 		lit("Lamp", G.lights, { Shadows = false, Enabled = false })
 	end
 	for _ = 1, 4 do
-		lit("Rim", G.rims, { Shadows = false, Enabled = false, Range = 15, Brightness = 1.7, Color = Color3.fromRGB(226, 224, 255) })
+		lit("Rim", G.rims, { Shadows = false, Enabled = false, Range = 20, Brightness = 4, Color = Color3.fromRGB(226, 224, 255) })
 	end
 	-- dust: what falls up everywhere, what a slab throws, the small lights at the end
 	pcall(function()
@@ -1563,8 +1661,24 @@ function Place.dress(model: any): boolean
 		local one = kit("void", function()
 			return Stone.void(2)
 		end, Enum.Material.SmoothPlastic)
-		if st == G and one then
-			G.void = lay(G, one, CF(o), nil, VOID, folder)
+		if st ~= G then
+			return
+		end
+		if one then
+			G.void = { (lay(G, one, CF(o), nil, VOID, folder)) }
+			return
+		end
+		-- (no mesh of our own: six dark walls far off do as well)
+		G.void = {}
+		for k = 1, 6 do
+			local p = Instance.new("Part")
+			p.Name, p.Size, p.Material, p.Color = "Void", V(1900, 1900, 2), Enum.Material.SmoothPlastic, VOID
+			plain(p)
+			p.CastShadow = false
+			p:SetAttribute("Off", V(if k == 1 then 949 elseif k == 2 then -949 else 0, if k == 3 then 949 elseif k == 4 then -949 else 0, if k == 5 then 949 elseif k == 6 then -949 else 0))
+			p.CFrame = CF(o)
+			p.Parent = folder
+			table.insert(G.void, p)
 		end
 	end
 	if Place.still then
@@ -1574,19 +1688,6 @@ function Place.dress(model: any): boolean
 	end
 	pcall(function()
 		(client("DungeonMood") :: any).force(model)
-	end)
-	-- no stars, no moon, down here
-	pcall(function()
-		local sky = game:GetService("Lighting"):FindFirstChildOfClass("Sky") :: any
-		if sky then
-			G.sky = { sky, sky.StarCount, sky.MoonAngularSize, sky.SunAngularSize }
-			sky.StarCount, sky.MoonAngularSize, sky.SunAngularSize = 0, 0, 0
-		end
-		local clouds = Workspace.Terrain:FindFirstChildOfClass("Clouds") :: any
-		if clouds and clouds.Enabled then
-			G.clouds = clouds
-			clouds.Enabled = false
-		end
 	end)
 	return true
 end
@@ -1609,13 +1710,13 @@ function Place.undress()
 	end
 	for _, z in G.zones do
 		pcall(function()
-			z.folder:Destroy()
+			drop(G, z)
 		end)
 	end
 	pcall(function()
 		G.folder:Destroy()
 	end)
-	local function drop(p: any)
+	local function lose(p: any)
 		if p then
 			pcall(function()
 				p:Destroy()
@@ -1624,26 +1725,17 @@ function Place.undress()
 	end
 	for _, one in G.kit do
 		if one then
-			drop(one.part)
-			drop(one.light)
+			lose(one.part)
+			lose(one.light)
 		end
 	end
 	for _, set in G.pieceKit do
 		if set then
 			for _, q in set do
-				drop(q.part)
+				lose(q.part)
 			end
 		end
 	end
-	pcall(function()
-		if G.sky then
-			local s = G.sky
-			s[1].StarCount, s[1].MoonAngularSize, s[1].SunAngularSize = s[2], s[3], s[4]
-		end
-		if G.clouds then
-			G.clouds.Enabled = true
-		end
-	end)
 	pcall(function()
 		(client("DungeonMood") :: any).force(nil)
 	end)
@@ -1667,12 +1759,33 @@ function Place.find(p: Vector3): any
 	return nil
 end
 
+-- whose Gate it is, asked twice a second. me: where your Hunter is, nil while there is none
+local away = 0
+function Place.ask(dt: number, me: Vector3?)
+	local m = me and Place.find(me)
+	if m then
+		away = 0
+		if not st or st.model ~= m then
+			local ok, err = pcall(Place.dress, m)
+			if not ok then
+				warn("[Beneath] the place: " .. tostring(err))
+			end
+		end
+	elseif st then
+		away += dt
+		if me or away > Place.LEAVE or not st.model.Parent then
+			Place.undress()
+		end
+	end
+end
+
 local con: any = nil
 function Place.start()
 	if con then
 		return
 	end
-	local look, away, told = 0, 0, 0
+	local look, told = 0, 0
+	away = 0
 	con = RunService.Heartbeat:Connect(function(dt)
 		local ch = Players.LocalPlayer and Players.LocalPlayer.Character
 		local root = ch and ch:FindFirstChild("HumanoidRootPart")
@@ -1680,21 +1793,7 @@ function Place.start()
 		look -= dt
 		if look <= 0 then
 			look = 0.5
-			local m = me and Place.find(me)
-			if m then
-				away = 0
-				if not st or st.model ~= m then
-					local ok, err = pcall(Place.dress, m)
-					if not ok then
-						warn("[Beneath] the place: " .. tostring(err))
-					end
-				end
-			elseif st then
-				away += 0.5
-				if away > Place.LEAVE or not st.model.Parent then
-					Place.undress()
-				end
-			end
+			Place.ask(0.5, me)
 		end
 		if st then
 			local cam = Workspace.CurrentCamera

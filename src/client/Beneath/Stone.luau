@@ -61,7 +61,10 @@ local function unlit(m: any): any
 	m.n = table.create(#m.v, V(0, -1, 0))
 	return m
 end
-local function grey(s: number): Color3
+local function grey(s: any): Color3
+	if typeof(s) == "Color3" then
+		return s
+	end
 	s = math.clamp(s, 0, 1)
 	return C3(s, s, s)
 end
@@ -633,7 +636,10 @@ function Stone.stone(seed: number, o: any): any
 		seeds[k] = V2(cos(a), sin(a)) * (r * (0.5 + 0.14 * h(k, seed, 53)))
 	end
 	local cells, cracks = shatter(out, seeds)
-	local lines: { any } = { { arcLine(r * 0.78, 0, 2 * pi, 24), 0.42 }, { arcLine(r * 0.7, 0, 2 * pi, 24), 0.24 } }
+	local lines: { any } = { { arcLine(r * 0.78, 0, 2 * pi, if o.lean then 12 else 24), 0.42 } }
+	if not o.lean then
+		table.insert(lines, { arcLine(r * 0.7, 0, 2 * pi, 24), 0.24 })
+	end
 	signLines(lines, seed * 5, V2(0, 0), r * 0.42, 0.5)
 	local m = new()
 	for i, cell in cells do
@@ -682,7 +688,7 @@ function Stone.pillar(seed: number, o_: any?): any
 	end
 	local cap = r * 1.7
 	local top = if o.broken then high * (0.35 + 0.4 * h(seed, 61)) else high - cap
-	local drums = max(2, floor((top - y) / (r * 4.2) + 0.5))
+	local drums = max(2, floor((top - y) / (r * (if o.lean then 7.5 else 4.2)) + 0.5))
 	local each = (top - y) / drums
 	local turn = seed * 0.7
 	local at = V2(0, 0)
@@ -691,7 +697,7 @@ function Stone.pillar(seed: number, o_: any?): any
 		local y1 = y + each
 		turn += hs(seed, k, 62) * 0.1
 		at = V2(hs(seed, k, 63), hs(seed, k, 64)) * (r * 0.035)
-		local poly = flute(r, 6, 0.87, turn)
+		local poly = flute(r, if o.lean then 4 else 6, 0.87, turn)
 		for i, p in poly do
 			poly[i] = p + at
 		end
@@ -801,18 +807,21 @@ function Stone.wall(seed: number, o: any): any
 		local inside = V(cx, cy, z - 3)
 		local a = { V(x0, y0, z - ch), V(x1, y0, z - ch), V(x1, y1, z - ch), V(x0, y1, z - ch) }
 		local f = { V(x0 + ch, y0 + ch, z), V(x1 - ch, y0 + ch, z), V(x1 - ch, y1 - ch, z), V(x0 + ch, y1 - ch, z) }
-		local g = { V(x0, y0, z - out), V(x1, y0, z - out), V(x1, y1, z - out), V(x0, y1, z - out) }
 		face(b, f, shade or FACE * 0.9, inside)
 		band(b, a, f, EDGE * 0.55, inside)
-		band(b, g, a, SIDE * 0.7, inside)
 		join(m, b)
 	end
 	local y, row = 0, 0
 	local half = w / 2
+	local lean = if o.lean then 1.75 else 1 -- (fewer, greater courses)
+	do
+		-- (the dark behind the joints: its courses have no sides of their own)
+		face(m, { V(-half, 0, -0.4), V(half, 0, -0.4), V(half, high, -0.4), V(-half, high, -0.4) }, CUT, nil, V(0, 0, 1))
+	end
 	local nw, nh = (o.niche or 0) / 2, if o.niche then o.nicheHigh or high * 0.62 else 0
 	while y < high - 1 do
 		row += 1
-		local t = min(high - y, 7 + 7 * h(row, seed, 81))
+		local t = min(high - y, (7 + 7 * h(row, seed, 81)) * lean)
 		if high - y - t < 3 then
 			t = high - y
 		end
@@ -820,7 +829,7 @@ function Stone.wall(seed: number, o: any): any
 		local k = 0
 		while x < half - 0.5 do
 			k += 1
-			local long = 11 + 13 * h(row, k, seed + 82)
+			local long = (11 + 13 * h(row, k, seed + 82)) * lean
 			if half - x - long < 5 then
 				long = half - x
 			end
@@ -918,7 +927,7 @@ function Stone.link(seed: number, o_: any?): any
 	local broken = o_ and o_.broken
 	local m = new()
 	local path = {}
-	local n = 9
+	local n = if o_ and o_.lean then 6 else 9
 	for s = -1, 1, 2 do
 		for k = 0, n - 1 do
 			local a = pi * k / (n - 1)
@@ -1292,7 +1301,7 @@ function Stone.void(seed: number, o_: any?): any
 			local low = max(0, 1 - abs(i / rows - 0.54) * 4)
 			local q = 0.5 + 0.5 * sin(b * 2 + seed + 1.3 * sin(b * 3 + i * 0.7))
 			local r = low * (0.25 + 0.75 * q * q)
-			table.insert(m.c, C3(0.28 + 0.5 * r, 0.26 + 0.34 * r, 0.34 + 0.66 * r))
+			table.insert(m.c, C3(0.26 + 0.6 * r, 0.22 + 0.24 * r, 0.3 + 0.62 * r))
 			id[i][k] = #m.v
 		end
 	end
@@ -1301,6 +1310,90 @@ function Stone.void(seed: number, o_: any?): any
 			local j = (k + 1) % n
 			for _, x in { id[i][k], id[i + 1][j], id[i][j], id[i][k], id[i + 1][k], id[i + 1][j] } do
 				table.insert(m.t, x)
+			end
+		end
+	end
+	return unlit(m)
+end
+-- what stands so far off that it is only a shape: broken towers, gates, a bridge that ends, stairs, figures nobody built,
+-- all round, out of the dark below and pale along their tops. One piece. About 560 to 730. origin: the middle of the ring
+function Stone.far(seed: number): any
+	local m = new()
+	-- (from: how high the dark reaches up it)
+	local function box(cf: CFrame, size: Vector3, k: number)
+		local x, y, z = size.X / 2, size.Y / 2, size.Z / 2
+		local P = {}
+		for i, q in { { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, 1 } } do
+			P[i], P[i + 4] = cf * V(q[1] * x, -y, q[2] * z), cf * V(q[1] * x, y, q[2] * z)
+		end
+		local c = cf.Position
+		local function lit(p: Vector3, s: number): Color3
+			local u = math.clamp((p.Y + 190) / 330, 0, 1)
+			local g = s * (0.1 + 0.9 * u * u)
+			return C3(min(1, g * 0.9), min(1, g * 0.84), min(1, g * 1.14))
+		end
+		for i, q in { { 1, 2, 6, 5 }, { 2, 3, 7, 6 }, { 3, 4, 8, 7 }, { 4, 1, 5, 8 }, { 5, 6, 7, 8 }, { 4, 3, 2, 1 } } do
+			local pts = { P[q[1]], P[q[2]], P[q[3]], P[q[4]] }
+			local mid = (pts[1] + pts[2] + pts[3] + pts[4]) / 4
+			-- (only the sides that look in at you)
+			local out = mid - c
+			if out:Dot(-mid) > 0 then
+				local cols = {}
+				local s = k * (if i == 5 then 1.5 elseif i % 2 == 0 then 1 else 0.72)
+				for j, p in pts do
+					cols[j] = lit(p, s)
+				end
+				face(m, pts, cols, c)
+			end
+		end
+	end
+	for k = 0, 13 do
+		local a = (k + 0.35 * hs(k, seed, 171)) / 14 * 2 * pi
+		local r = 560 + 170 * h(k, seed, 172)
+		local s = 0.34 - 0.16 * (r - 560) / 170
+		local at = CFrame.lookAt(V(cos(a) * r, hs(k, seed, 173) * 90 - 30, sin(a) * r), V(0, -30, 0)) * A(0, hs(k, seed, 174) * 0.5, hs(k, seed, 175) * 0.16)
+		local kind = k % 7
+		if kind == 0 or kind == 4 then
+			-- a tower of turned tiers, its head broken off
+			local y = -170
+			for i = 0, 5 do
+				local w, t = 62 - i * 8, 74 - i * 7
+				box(at * CF(hs(i, k, 176) * 5, y + t / 2, 0) * A(0, i * 0.42 + k, if i == 5 then 0.3 else 0), V(w, t - 3, w), s)
+				y += t
+			end
+		elseif kind == 1 then
+			-- a gate with nothing behind it
+			for q = -1, 1, 2 do
+				box(at * CF(q * 62, -20, 0), V(30, if q > 0 then 300 else 230, 30), s)
+			end
+			box(at * CF(0, 142, 0) * A(0, 0, 0.05), V(190, 26, 34), s)
+			box(at * CF(0, 172, 0) * A(0, 0, -0.03), V(120, 18, 26), s)
+		elseif kind == 2 or kind == 6 then
+			-- a bridge on high feet, that ends in the air
+			for q = 0, 5 do
+				if q ~= 3 then
+					box(at * CF(-150 + q * 56, 32 - q * q * 1.4, 0) * A(0, 0, -0.05 * q), V(53, 12, 26), s)
+				end
+				if q % 2 == 0 then
+					box(at * CF(-150 + q * 56, -90 - q * 6, 0), V(15, 232, 15), s * 0.8)
+				end
+			end
+		elseif kind == 3 then
+			-- stairs to nowhere
+			for q = 0, 11 do
+				box(at * CF(-90 + q * 15, -100 + q * 19, 0), V(18, 19, 64), s)
+			end
+			box(at * CF(104, 26, 0), V(44, 262, 70), s * 0.8)
+		else
+			-- a figure: squares one in the other, each turned
+			for i = 1, 3 do
+				local w = 60 + i * 52
+				local cf = at * CF(0, 40, 0) * A(0, i * 0.35, i * 0.3)
+				for q = 0, 3 do
+					if not (i == 3 and q == 1) then
+						box(cf * A(0, 0, q * pi / 2) * CF(0, w / 2, 0), V(w + 9, 9, 12), s * 1.15)
+					end
+				end
 			end
 		end
 	end
@@ -1333,7 +1426,7 @@ function Stone.shell(seed: number, o_: any?): any
 			pane(x, y, z, deep - 1)
 			return
 		end
-		if h(n, seed, 152) < 0.1 then
+		if h(n, seed, 152) < 0.06 then
 			return -- (this one is gone)
 		end
 		local r = R * (0.97 + 0.09 * h(n, seed, 153))
@@ -1342,16 +1435,28 @@ function Stone.shell(seed: number, o_: any?): any
 		local turn = CFrame.fromAxisAngle(if axis.Magnitude > 0.1 then axis.Unit else V(0, 1, 0), 0.05 * hs(n, seed, 157))
 		local pts = {}
 		for i, p in { a, b, c } do
-			pts[i] = (c0 * r) + turn * ((p - c0) * r * (0.9 + 0.07 * h(n, i, seed)))
+			pts[i] = (c0 * r) + turn * ((p - c0) * r * (0.962 + 0.03 * h(n, i, seed)))
 		end
-		local s = 0.74 + 0.26 * h(n, seed, 158)
-		face(m, pts, { s, s * 0.95, s * 1.02 }, nil, -c0)
+		local s = 0.88 + 0.12 * h(n, seed, 158)
+		face(m, pts, { s, s * 0.96, s }, nil, -c0)
+		-- (a break that runs in from its edge and forks: dark, thin)
+		if h(n, seed, 160) < 0.6 then
+			local y = -c0.Unit
+			local from, to = pts[1]:Lerp(pts[2], 0.3 + 0.4 * h(n, seed, 161)), pts[3]:Lerp(c0 * r, 0.3 + 0.9 * h(n, seed, 162))
+			local x = (to - from).Unit
+			local z = x:Cross(y).Unit
+			local cf = CFrame.fromMatrix(from, x, z:Cross(x), z)
+			local long = (to - from).Magnitude
+			local line = jag(V2(0, 0), V2(long, 0), 7, n + seed, 0.07)
+			stroke(m, cf, line, 2.3, 0.05, 0.1, 2)
+			stroke(m, cf, jag(line[4], line[4] + V2(long * 0.3, long * 0.24 * (if n % 2 == 0 then 1 else -1)), 4, n, 0.09), 1.5, 0.08, 0.14, 2.2)
+		end
 		if h(n, seed, 159) < 0.24 then
 			local p, q = pts[1], pts[2]
 			local y = -c0.Unit
 			local x = (q - p).Unit
 			local z = x:Cross(y).Unit
-			stroke(m.light, CFrame.fromMatrix(p, x, z:Cross(x), z), jag(V2(0, 0), V2((q - p).Magnitude, 0), 5, n, 0.02), 2.2, 1, 0.8, 1.5)
+			stroke(m.light, CFrame.fromMatrix(p, x, z:Cross(x), z), jag(V2(0, 0), V2((q - p).Magnitude, 0), 5, n, 0.02), 3, 1, 0.8, 1.5)
 		end
 	end
 	for i = 1, #t, 3 do
