@@ -57,6 +57,7 @@ return {
 	timeline = {
 		{ t = 0, lock = true },
 		{ t = 1, move = { to = "boss", stop = 12 }, long = 2 },
+		if env.AFTER then { t = 9, look = { yaw = 180, pitch = -8, pace = 3 } } else nil,
 	},
 	step = function(K, t)
 		local inst = K.HL.dungeons.of(K.me)
