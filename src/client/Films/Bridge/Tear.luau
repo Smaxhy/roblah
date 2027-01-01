@@ -167,12 +167,12 @@ function Tear.new(kit: any, X: any): any
 		local k = (j - 1) / (LIPS - 1)
 		local tone = 0.3 + 0.42 * k + 0.22 * hs(i * 3 + j, 50)
 		return F.mix(F.mix(C.deep, C.dark, 0.55), F.times(sky, tone), E.io(k * 1.5))
-	end, ROWS), { box = V(190, 190, 90), grid = { ROWS * 2, LIPS }, mat = "SmoothPlastic" })
+	end, ROWS), { box = V(190, 190, 90), grid = { ROWS * 2, LIPS, ROWS }, mat = "SmoothPlastic" })
 	-- what burns along them: thin, and not everywhere
 	local hot = kit:live("tearHem", grid(ROWS * 2, 3, function(i, j)
 		local k = if j == 2 then 1 else 0.12
 		return F.times(F.mix(C.rim, C.pale, if j == 2 then 0.45 * h(i, 60) else 0), k)
-	end, ROWS), { box = V(190, 190, 90), grid = { ROWS * 2, 3 }, mat = "Neon" })
+	end, ROWS), { box = V(190, 190, 90), grid = { ROWS * 2, 3, ROWS }, mat = "Neon" })
 
 	-- ── pieces of the sky that came off and hang there ──
 	local Shapes = kit.Shapes
@@ -247,10 +247,10 @@ function Tear.new(kit: any, X: any): any
 	end
 	local shard = {}
 	for n = 1, 2 do
-		shard[n] = X.pile({ mesh = "tearShard" .. n, n = if low then 6 else 16, mat = "Glass", color = C.haze, shine = 0.25, fixed = true, cast = false })
+		shard[n] = X.pile({ mesh = "tearShard" .. n, n = if low then 6 else 16, mat = "Glass", color = C.haze, shine = 0.25, fixed = true, cast = false, like = "CornerWedge" })
 	end
 	local slit = X.pile({ mesh = "tearSlit", n = if low then 4 else 9, mat = "Neon", color = C3(1, 1, 1), fixed = true, cast = false })
-	local air = X.pile({ mesh = "tearAir", n = if low then 4 else 10, mat = "Glass", color = C.pale, clear = 0.9, fixed = true, cast = false })
+	local air = X.pile({ mesh = "tearAir", n = if low then 4 else 10, mat = "Glass", color = C.pale, clear = 0.9, fixed = true, cast = false, only = true })
 	local LOOSE = {}
 	for i = 1, shard[1].def.n * 2 do
 		local s = if i % 2 == 0 then 1 else -1

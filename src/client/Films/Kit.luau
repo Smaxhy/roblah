@@ -179,14 +179,34 @@ local function make(name: string)
 	made[name] = if ok and part then part else false
 	Shapes.drop(name)
 end
--- what stands in for a shape when no mesh can be made: rounded, thin or tall, never a bare block
+-- a shape's own colours lie in its corners; what stands in for it has none, and would be white: it gets the mean of them
+local tones: { [string]: Color3 } = {}
+local function toneOf(name: string): Color3
+	local tone = tones[name]
+	if not tone then
+		local r, g, b, n = 0, 0, 0, 0
+		pcall(function()
+			for _, c in Shapes.get(name).c do
+				r, g, b, n = r + c.R, g + c.G, b + c.B, n + 1
+			end
+		end)
+		tone = if n > 0 then C3(r / n, g / n, b / n) else C3(1, 1, 1)
+		tones[name] = tone
+		Shapes.drop(name)
+	end
+	return tone
+end
+-- what stands in for a shape when no mesh can be made: rounded, thin or tall, never a bare block.
+-- def.like: what it is most like ("column", "ball", "Wedge", "CornerWedge"). def.only: nothing stands in for it (cracks full
+-- of light, a cut, a sheet of air: as anything else they would be a glowing lump over the thing they lie on)
 local ROUND = { plate = false, column = false, trunk = false, limb = false }
 local function standIn(d: any): any
-	if d.shape == "Wedge" or d.shape == "CornerWedge" then
-		return Instance.new(if d.shape == "Wedge" then "WedgePart" else "CornerWedgePart")
+	local wedge = d.like or d.shape
+	if wedge == "Wedge" or wedge == "CornerWedge" then
+		return Instance.new(if wedge == "Wedge" then "WedgePart" else "CornerWedgePart")
 	end
 	local p = Instance.new("Part")
-	local name = d.mesh or d.shape
+	local name = d.like or d.mesh or d.shape
 	if d.shape == "Cylinder" or d.shape == "cyl" or d.shape == "Ball" then -- (a cylinder lies along X)
 		p.Shape = (Enum.PartType :: any)[if d.shape == "Ball" then "Ball" else "Cylinder"]
 	elseif name == "trunk" or name == "limb" or name == "column" then
@@ -270,6 +290,11 @@ function Kit:pool(d: any): any
 			part.Size = size * scale
 		end
 		local color = c or base
+		local tone = p.tone
+		if tone then
+			p.raw[i] = color -- (what its mesh will wear, should it still come: Kit:heal)
+			color = C3(color.R * tone.R, color.G * tone.G, color.B * tone.B)
+		end
 		local old = lastC[i]
 		if old ~= color and (old == nil or abs(color.R - old.R) + abs(color.G - old.G) + abs(color.B - old.B) > 0.035) then
 			lastC[i] = color
@@ -448,7 +473,8 @@ function Kit:light(): any
 end
 
 -- a surface whose corners move: one mesh kept alive; without it, thin tiles over the same grid
--- (def.grid = { across, up }: the shape's corners run row by row; def.box: the room it moves in)
+-- (def.grid = { across, up, gap? }: the shape's corners run row by row, and after row `gap` another sheet begins, which
+-- no tile may reach over to; def.box: the room it moves in)
 function Kit:live(name: string, shape: any, d: any): any
 	local m: any = { name = name, shape = shape, def = d or {}, ready = false }
 	-- (still = true: its corners are where they were, nothing to write)
@@ -497,6 +523,9 @@ local function makeLive(k: any, m: any)
 	end
 	local step = if k.tier == "low" then 4 else 2
 	for i = 1, grid[1] - step, step do
+		if grid[3] and i <= grid[3] and i + step > grid[3] then
+			continue
+		end
 		for j = 1, grid[2] - 1 do
 			local p = Instance.new("Part")
 			plainPart(p)
@@ -933,14 +962,24 @@ function Kit:heal()
 			end
 			if made[name] and not self.dead then
 				local first = self:piece(p, made[name])
-				for k, old in p.parts do
+				if p.none then -- (nothing stood in for it: it is there from its next p:set on)
+					p.none = nil
+					for k = 1, p.def.n do
+						local q = first:Clone()
+						q.Parent = self.folder
+						p.parts[k] = q
+					end
+				end
+				for k, old in if p.tone then p.parts else {} do
 					local q = first:Clone()
-					q.Color, q.Transparency, q.Size, q.CFrame = old.Color, old.Transparency, old.Size, old.CFrame
+					q.Color, q.Transparency, q.Size, q.CFrame = p.raw[k] or first.Color, old.Transparency, old.Size, old.CFrame
 					q.Parent = self.folder
 					p.parts[k] = q
 					old:Destroy()
 				end
 				first:Destroy()
+				p.tone, p.raw = nil, nil
+				table.clear(p.lastC)
 				table.remove(poor, n)
 				self.report.standIns -= 1
 				self.report.meshes += 1
@@ -1014,8 +1053,8 @@ function Kit:build(say: ((number) -> ())?): boolean
 		end
 	end
 	seen = {}
-	-- the shapes some pools need, four at a time (fewer where much moves by itself: eight meshes open at once is the most)
-	local hands = math.clamp(8 - #self.lives, 2, 4)
+	-- the shapes some pools need, four at a time (fewer beside surfaces that stay alive: a game has room for eight)
+	local together = clamp(8 - #self.lives, 1, 4)
 	local function shapes(list: { any })
 		local busy = 0
 		for _, p in list do
@@ -1024,7 +1063,7 @@ function Kit:build(say: ((number) -> ())?): boolean
 				continue
 			end
 			seen[name] = true
-			while busy >= hands do
+			while busy >= together do
 				rest(true)
 			end
 			if made[name] == nil then
@@ -1055,8 +1094,14 @@ function Kit:build(say: ((number) -> ())?): boolean
 			end
 			local d = p.def
 			local from = p.mould or d.mesh and made[d.mesh]
-			if d.mesh and not from then
+			if d.only and not from then
+				p.none = true
 				self.report.standIns += 1
+				table.insert(poor, p)
+				continue
+			elseif d.mesh and not from then
+				self.report.standIns += 1
+				p.tone, p.raw = toneOf(d.mesh), {}
 				table.insert(poor, p)
 			else
 				self.report.meshes += 1
