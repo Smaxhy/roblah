@@ -340,6 +340,17 @@ function Server.start()
 	push.Parent = remotes
 
 	local store = ProfileStore.New(Config.dataStoreName, TEMPLATE)
+	-- (in Studio a place saves only when it is published and lets Studio at its DataStores: with either missing
+	-- everything plays and nothing is kept, and only the Output said so. Why, or nil; client/UI/SaveNotice)
+	local function notSaved(): string?
+		local state = ProfileStore.DataStoreState
+		if state == "NoInternet" then
+			return "internet"
+		elseif state == "NoAccess" then
+			return if (tonumber(game.GameId) or 0) == 0 then "publish" else "switch"
+		end
+		return nil
+	end
 	local sessions: { [Player]: any } = {}
 	-- players on their way to another server (server/FriendServers): their save is let go here,
 	-- so nothing is read or written for them until they're gone, or back: { session, open }
@@ -1148,6 +1159,7 @@ function Server.start()
 		res.dailyEvent = City.dailyInfo()
 		res.surnames = Surnames.state(data)
 		res.isAdmin = Admin.isAdmin(player)
+		res.notSaved = notSaved()
 		res.talent = Progress.talentState(player, session)
 		return res
 	end
@@ -2032,6 +2044,7 @@ startHunterRecord(data)
 		Engine = Engine,
 		handlers = handlers,
 		sessions = sessions,
+		notSaved = notSaved,
 		moving = moving,
 		sessionOf = sessionOf,
 		pushTo = pushTo,

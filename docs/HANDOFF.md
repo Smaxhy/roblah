@@ -1984,8 +1984,16 @@ without them loads. Tests: `life_choice_check`, `life_people_check`, `main_story
   search, the pins and "again" know it by themselves. Ops are in `Presets`, `Fight`, `Gates`, `World`, `Checks`.
 - **The screen**: `client/UI/AdminMenu` (only the rows in sight exist), `AdminIndex` (the search),
   `AdminLocal` (slow motion, the dummy's numbers, cutscenes), `AdminChecks` (numbers, the walk, the report).
-- **Nothing leaks**: a test copies the life first ("Put my life back") and marks it `life.tested`; no board or
-  record counts such a life. `S.testing` is nil unless a switch is on, and everything ends in `S.adminLeft`.
+- **What it gives stays** (the owner: "it doesnt always save if i make myself monarch or give yourself stuff with mod
+  menu"): a preset, a Monarch, a class upgrade and a difficulty used to come off when the tester left, and the whole
+  life went back with them to before the first press of that visit. Nothing does that any more. Only the button "Put my
+  life back" undoes, for the life it's pressed in (`Snapshot` keeps one copy a life, in memory, never in a save).
+  `life.tested` marks such a life; no board or record counts it. `S.testing` is nil unless a switch is on, and the
+  switches end in `S.adminLeft`. After every press the save is asked for within seconds (`S.saveSoon`, `server/SaveMoves`:
+  one save for many presses, seven seconds apart, tried again until it lands).
+- **A place that saves nothing says so**: an unpublished place, or "Enable Studio Access to API Services" off
+  (`server/init` `notSaved`, `client/UI/SaveNotice`, and under every press in the menu). Check of all of it:
+  `tests/mod_saves_check` (`tests/saves_rig`: the real server on the real ProfileStore, over a DataStore that keeps text).
 - **Tests**: `mod_menu_check` (door, search, screen; also with `phone`), `mod_tools_check` (the tools on the real server),
   `admin_check`, `admin_ui_check`. Pictures of it alone: `lune run tools/ui/mod_sheet`.
 - A new part of the game wants a line in `Actions.WALK`, so the walk-through goes there.

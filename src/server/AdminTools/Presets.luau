@@ -7,8 +7,7 @@
 		typical   the main stat at half the rank's cap, a plain weapon of the rank, the first skills
 		perfect   every stat at the cap, a Shiny five-star S weapon with six enchants at V, mastery X
 		start     somebody who just woke up as an E-rank
-	A preset is worn until the tester leaves the server (AdminTools.left puts their life back) or
-	presses "Put my life back".
+	A preset stays, as everything the menu gives does. "Put my life back" takes it off in the same visit.
 
 		P = Presets.new(env)       env = { sim, Content, mod = hunterMod(name) }
 			P.list() -> { { id, name, sub } }
@@ -310,7 +309,7 @@ function Presets.new(env: any): any
 			end)
 			title = if ok and type(words) == "string" and words ~= "" then " (" .. words .. ")" else ""
 		end
-		return nil, s.name .. title .. ". It ends when you leave."
+		return nil, s.name .. title .. ". It stays."
 	end
 
 	-- ── their own ──
@@ -442,7 +441,7 @@ function Presets.new(env: any): any
 		for _, k in Presets.PROG do
 			data[k] = if k == "hlProg" then unfold(s.data[k]) else deep(s.data[k])
 		end
-		return nil, s.name .. ". It ends when you leave."
+		return nil, s.name .. ". It stays."
 	end
 	function P.drop(id: any, from: any): (string?, string?)
 		local shelf = shelfOf(from)

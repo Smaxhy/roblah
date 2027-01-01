@@ -27,6 +27,7 @@ local Format = require(script.Parent.Format)
 local Sheets = require(script.Parent.Sheets)
 local Layout = require(script.Parent.Layout)
 local Index = require(script.Parent.AdminIndex)
+local SaveNotice = require(script.Parent.SaveNotice)
 
 local C = Theme.colors
 local F = Theme.fonts
@@ -213,6 +214,9 @@ local function wordsOf(ctx: any, res: any): string
 	local words = res.toast or "Done."
 	if res.card and ctx.inCity and ctx.inCity() then
 		words ..= " The card waits in your life: press MY LIFE."
+	end
+	if mem.state and mem.state.notSaved then
+		words ..= " " .. SaveNotice.SHORT
 	end
 	return words
 end

@@ -204,7 +204,7 @@ function Climb.new(env: any, presets: any): any
 		local up = math.clamp(math.floor(tonumber(a.tier) or 3), 1, 3)
 		presets.build(who.data.life, who.data, { class = sub.class, rank = 6, kind = "best", up = up, sub = sub })
 		flags(who.data.life, up)
-		return nil, sub.monarch.title .. ". It ends when you leave."
+		return nil, sub.monarch.title .. ". It stays."
 	end
 
 	function ops.difficulty(who: any, a: any): (string?, string?)
