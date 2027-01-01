@@ -2,7 +2,11 @@
 --	SHOT="sen_cleave@1,sen_sweep@6"   what is done, and when: ids of shared/Beneath/Attacks, or: fell (the guardian in front
 --	                                  falls), cut (the corner stones / threads break), broken (the sphere is broken)
 --	PART=1|2|3   SECS=12   CLASS=fighter   ZOOM=24 PITCH=-12   AT="0,26" (where the Hunter stands)   MOVE=1 (keeps walking aside)
+--	FILM=1       the film plays first, whole (slow): what the fight looks like after it
 --	LIVE=1       nothing is staged: it fights by itself
+--	ARCH=1       the Hunter is a Monarch with the Arch Monarch's form (MONARCH=furnace is whose crown)
+--	ARM=1        THE SYSTEM's own weapon of their class in the hand (with ARCH=1: one with the wings)
+--	GFX=low      Settings > Display > Graphics (what Auto falls to on a slow laptop)
 --	KEYS=1       the Hunter fights it: every move as soon as it is ready, blows in between (how much that is, a second)
 local process = require("@lune/process")
 local roblox = require("@lune/roblox")
@@ -14,6 +18,7 @@ for id, at in string.gmatch(env.SHOT or "sen_cleave@1", "([%w_]+)@([%d%.]+)") do
 end
 local part = tonumber(env.PART) or 1
 local px, pz = string.match(env.AT or "0,26", "([%-%d%.]+),([%-%d%.]+)")
+local ARMS = { fighter = "bn_last_rule", tanker = "bn_shut_door", assassin = "bn_no_face", ranger = "bn_broken_orbit", mage = "bn_bare_core", healer = "bn_undo" }
 local WHO = { sen = "sentinel", jud = "judicator", hol = "hollow", arc = "architect" }
 local S_: any = {}
 local hands: { any } = { { t = -2.5, look = { yaw = tonumber(env.YAW) or 0, pitch = tonumber(env.PITCH) or -12, pace = 9 } } }
@@ -29,15 +34,44 @@ if env.KEYS then
 end
 return {
 	seconds = tonumber(env.SECS) or 12, warm = 3, seed = tonumber(env.SEED) or 31, far = 900, farFx = 900,
-	hunter = { first = "Rowan", class = env.CLASS or "fighter", age = 27, rank = 6, admin = { { op = "beneath", to = "ready" } } },
+	hunter = { first = "Rowan", class = env.CLASS or "fighter", age = 27, rank = 6, monarch = if env.ARCH then env.MONARCH or "furnace" else env.MONARCH, tier = 3,
+		arch = if env.ARCH then true else nil, met = true, admin = { { op = "beneath", to = "ready" } } },
 	place = { setup = function(K)
 		local h = K.h
-		h.require(h.clientRoot.Cinematics).film = function() end -- (the film itself: client/Films, another scene)
-		K.life.flags.bn_saw_system = true
-		h.admin({ op = "beneath", to = "boss" })
+		if not env.FILM then
+			h.require(h.clientRoot.Cinematics).film = function() end -- (the film itself: client/Films, another scene)
+			K.life.flags.bn_saw_system = true
+		end
+		if env.ARM then
+			-- (the testers' menu puts it in the bag: from there into the hand)
+			local base = ARMS[env.CLASS or "fighter"]
+			h.admin({ op = "weaponNamed", base = base, stars = 5 })
+			for i, x in K.life.stash or {} do
+				if string.find(x, base, 1, true) then
+					table.remove(K.life.stash, i)
+					K.life.gear.weapon = x
+					break
+				end
+			end
+			h.wait(1)
+		end
+		h.admin({ op = "beneath", to = "boss", film = env.FILM ~= nil })
 		local D = K.HL.dungeons
 		local inst = D.of(K.me)
-		for _ = 1, 300 do
+		if env.FILM then
+			inst.noFilm = nil
+			h.require(h.clientRoot.HunterLive).walking = true -- (the button WALK, pressed in the city)
+			local C = h.require(h.clientRoot.Cinematics)
+			local film = C.film
+			C.film = function(...)
+				local from = h.now()
+				print("  a film is asked for")
+				local out = table.pack(film(...))
+				print(string.format("  and it gave %s after %.1f s", tostring(out[1]), h.now() - from))
+				return table.unpack(out, 1, out.n)
+			end
+		end
+		for _ = 1, if env.FILM then 900 else 300 do
 			h.wait(0.1)
 			if inst and inst.boss and inst.boss.system and inst.boss.system.seated then
 				break
@@ -77,6 +111,13 @@ return {
 			g.S.nextAt = math.huge
 		end
 		print("  part " .. g.part .. " is staged")
+		if env.MESH_FULL or env.MESH_TIME then
+			local World = require("../world") :: any
+			World.scene = World.now() -- (tools/ingame/world: from now on no memory for shapes, or each takes its time)
+		end
+		if env.GFX then
+			h.require(h.clientRoot.Graphics).set(env.GFX)
+		end
 	end },
 	camera = { zoom = tonumber(env.ZOOM) or 24, pitch = tonumber(env.PITCH) or -12 },
 	timeline = hands,

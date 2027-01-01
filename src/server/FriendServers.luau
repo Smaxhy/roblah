@@ -495,7 +495,7 @@ function FriendServers.install(S: any, opts: any?): any
 		end
 		push(p, { friendTrip = { on = true, text = if dest.public then "Going to a public server" elseif dest.own then "Going to your own server" else "On your way" } })
 		if S.adminLeft then
-			pcall(S.adminLeft, p, session) -- (a test preset doesn't travel)
+			pcall(S.adminLeft, p, session) -- (its fight switches end; what it gave travels with them)
 		end
 		for _, fn in S.leaveHooks or {} do
 			pcall(fn, p, session)

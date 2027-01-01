@@ -1493,6 +1493,36 @@ function Dungeon.install(L: any)
 		end
 		inst.intro = { room = room, untilT = untilT, votes = {}, midFight = midFight }
 	end
+	-- (it takes longer on somebody's screen than was thought: everything that waits goes on waiting. Never shorter.
+	-- HunterLive/Beneath, whose films have to be built first, which takes one computer two seconds and another thirty)
+	function D.holdOn(inst: any, untilT: number)
+		local it = inst.intro
+		if not it or it.over or inst.done or untilT <= it.untilT then
+			return
+		end
+		local more, was = untilT - math.max(it.untilT, os.clock() - 1), it.untilT
+		for _, m in it.room.monsters or {} do
+			m.inertUntil = math.max(m.inertUntil or 0, untilT)
+			m.busyUntil = math.max(m.busyUntil or 0, untilT)
+			m.cool = math.max(m.cool or 0, untilT + 0.4)
+		end
+		it.room.holdUntil = untilT
+		if it.room.endUntil then
+			it.room.endUntil = math.max(it.room.endUntil, untilT)
+		end
+		if inst.boss then
+			inst.boss.nextPattern = math.max(inst.boss.nextPattern or 0, untilT + (if it.midFight then 1.2 else 2))
+			inst.boss.startedAt = if it.midFight and inst.boss.startedAt then inst.boss.startedAt + more else untilT
+		end
+		for _, player in standing(inst) do
+			local w = L.walking[player]
+			if w and (w.introUntil or 0) >= was then
+				w.introUntil = untilT + 0.6
+				w.invulnUntil = math.max(w.invulnUntil or 0, w.introUntil)
+			end
+		end
+		it.untilT = untilT
+	end
 	-- HOW IT COMES IN: its way, and how long it is held. A boss everyone here has met (on this life,
 	-- by its id) only says its name.
 	local function knows(inst: any, key: string): boolean
@@ -1523,7 +1553,9 @@ function Dungeon.install(L: any)
 	-- Returns how long it is held.
 	local function phaseScene(inst: any, room: any, boss: any, line: string?): number
 		local seen = knows(inst, string.format("%s#%d", tostring(boss.id or boss.kind), boss.phase))
-		local secs = if seen then Entrances.PHASE_SEEN else Entrances.PHASE
+		local own = Entrances.phaseSecs[boss.id or ""]
+		seen = seen and not own
+		local secs = own or (if seen then Entrances.PHASE_SEEN else Entrances.PHASE)
 		hold(inst, room, secs, true)
 		local root = boss.m.model.PrimaryPart
 		cineTo(inst, { kind = "bossPhase", boss = boss.id, theme = inst.theme, seen = seen, at = if root then v3t(root.Position) else nil, score = boss.score, title = boss.name, line = line, phase = boss.phase, of = boss.phases, rank = inst.rank, monster = boss.kind, hold = secs, red = inst.kind == "red" or nil })
@@ -1547,7 +1579,7 @@ function Dungeon.install(L: any)
 			task.delay(blow, function()
 				D.beneath.film(inst, room, film)
 			end)
-			return blow + film.secs
+			return blow + 0.3 -- (its body goes behind the black the film comes out of: whoever skips it doesn't find it standing there)
 		end
 		local seen = knows(inst, tostring(boss.id or boss.kind) .. "!")
 		local secs = if seen then Entrances.FALL_SEEN else Entrances.FALL
@@ -7650,6 +7682,10 @@ function Dungeon.install(L: any)
 		local at0 = os.clock()
 		inst.downAt[player] = at0
 		task.delay(BLEED_OUT, function()
+			-- (not while a scene holds the fight: nobody could come to them, and the last one may end it well for them too)
+			while inst.intro and not inst.intro.over and os.clock() < inst.intro.untilT and not inst.done do
+				task.wait(0.5)
+			end
 			if inst.done or inst.players[player] ~= "down" or (inst.downAt and inst.downAt[player]) ~= at0 then
 				return
 			end

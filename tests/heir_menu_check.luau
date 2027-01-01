@@ -41,7 +41,6 @@ Rig.run("heir_menu_check", { maxSeconds = 60000, hunters = { { "Kai", 971, 6, "f
 	check(err == nil and data.authority ~= nil and data.authority.step == 0 and data.authority.by == "test", "MAKE ME THE HEIR: on the account, no step walked", err)
 	check(life().flags.sys_heir == true and life().flags.leveler == true, "  and this life is the Leveler's")
 	check(data.authorityWas ~= nil and data.authorityWas.rec == false, "  what was there before is kept beside it: nothing")
-	-- (they leave and come back with a preset worn: the life goes back, the heir stays)
 	err = press(kai, { op = "heir", to = "step", n = 3 })
 	check(err == nil and data.authority.step == 3 and data.authority.pick == 3, "3 HUSH: three abilities", err)
 	t.wait(1)

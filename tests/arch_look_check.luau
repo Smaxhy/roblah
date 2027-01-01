@@ -1,6 +1,6 @@
 --[[
 	THE ARCH MONARCH ON THE SCREEN (client/ArchFx, client/FormFx, client/PlayFx, client/UI/FormSlot), offline:
-		lune run tests/arch_look_check [high|mid|low] [meshes|none]
+		lune run tests/arch_look_check [high|mid|low] [meshes|none|late|back]
 	  1. your gauge nears full: its pieces are made beforehand, and nothing of them is seen
 	  2. the form comes: its burst, the wings on your back, its name; six lights on the Z slot
 	  3. every move's beats, as the server says them: each is drawn at its place, no pool runs over, nothing
@@ -11,6 +11,8 @@
 	  7. where no mesh can be made it all still draws, and no piece is a plain block
 	  8. a slow computer, no memory left for a while, and something going wrong: the wings come all the same, late
 	     but with their own opening, out of their own shapes as soon as there's room, and again after a mistake
+	  9. whatever takes a form's look off a body (a coming that went wrong, a body out of the world for a moment),
+	     it is put back within seconds; and not once the form is over
 	Exit code 1 on any failure.
 ]]
 local process = require("@lune/process")
@@ -76,6 +78,10 @@ local function fresh(meshes: boolean): any
 		return coroutine.yield()
 	end
 	Loader.globals.task = T
+	-- (and who waits for the next frame waits for one: with shapes that take their time it would ask for ever)
+	h.heartbeat.Wait = function()
+		return if mine[coroutine.running()] then T.wait(0) else 0
+	end
 	h.SkillFx.init({
 		sound = function(id)
 			env.sounds[id] = (env.sounds[id] or 0) + 1
@@ -86,7 +92,9 @@ local function fresh(meshes: boolean): any
 		end,
 	})
 	local Sfx = h.optional("WorldSfx")
-	env.has = Sfx.has
+	env.has = function(name: string): boolean
+		return Sfx.has(name) or Sfx.CUES[name] ~= nil -- (one sound, or several that sound as one)
+	end
 	Sfx.play = function(name)
 		env.sounds[name] = (env.sounds[name] or 0) + 1
 		return true
@@ -166,7 +174,7 @@ local MOVES: { any } = {
 	{ "dive", { { 0, "rise", { at = { 100, 3, 50 }, to = { 100, 0, 20 }, time = 1, radius = 11 } }, { 0.4, "mark", { at = { 100, 0, 22 }, radius = 11 } }, { 0.5, "mark", { at = { 100, 0, 20 }, radius = 11 } }, { 1, "dive", { at = { 100, 40, 50 }, to = { 100, 0, 20 }, time = 0.3, radius = 11 } }, { 1.3, "crash", { at = { 100, 0, 20 }, radius = 11, k = 3 } } }, 4 },
 	{ "lands", { { 0, "break", { at = { 100, 0, 50 }, radius = 24, time = 4, dir = { 0, 0, -1 }, turn = 0 } }, { 0.75, "strike", { at = { 110, 0, 50 }, radius = 9, k = 1, turn = 0, kind = "sand" } }, { 1.25, "strike", { at = { 105, 0, 58 }, radius = 9, k = 2, turn = 0, kind = "water" } }, { 1.75, "strike", { at = { 95, 0, 58 }, radius = 9, k = 3, turn = 0, kind = "ice" } }, { 2.25, "strike", { at = { 90, 0, 50 }, radius = 9, k = 4, turn = 0, kind = "fire" } }, { 2.75, "strike", { at = { 95, 0, 42 }, radius = 9, k = 5, turn = 0, kind = "leaf" } }, { 3.25, "strike", { at = { 105, 0, 42 }, radius = 9, k = 6, turn = 0, kind = "stone" } }, { 4, "beat", { at = { 100, 0, 50 }, radius = 24, dir = { 0, 0, -1 } } } }, 7 },
 }
-for _, meshes in if process.args[2] == "meshes" then { true } elseif process.args[2] == "none" then { false } else { true, false } do
+for _, meshes in if process.args[2] == "meshes" then { true } elseif process.args[2] == "none" then { false } elseif process.args[2] == "late" or process.args[2] == "back" then {} else { true, false } do
 	print(if meshes then "== with meshes, " .. TIER else "== without any mesh")
 	local env = fresh(meshes)
 	local me = env.people[1]
@@ -360,37 +368,49 @@ for _, meshes in if process.args[2] == "meshes" then { true } elseif process.arg
 			env.FormFx.see(p)
 		end
 		wait(env, 14)
-		local has = 0
+		-- (which of the three go without is a matter of who came into view first)
+		local has, with, without = 0, 2, 4
 		for id = 2, 4 do
 			local o = A.of(env.people[id])
-			has += if o and o.ready then 1 else 0
+			if o and o.ready then
+				has += 1
+				with = id
+			else
+				without = id
+			end
 		end
 		check(has == (if TIER == "low" then 1 else 2), "other people's: no more than " .. (if TIER == "low" then "one" else "two"), has)
 		local before = #env.workspace:GetDescendants()
 		local ok = true
 		for _, m in MOVES do
 			for _, b in m[2] do
-				ok = say(env, 4, b[2], table.clone(b[3])) and ok
+				ok = say(env, without, b[2], table.clone(b[3])) and ok
 				env.step(1 / 30)
 			end
 		end
 		check(ok and #env.errors == 0 and #env.warnings == 0, "and the next one's moves are drawn out of the game's plain pieces", word(env.errors) .. word(env.warnings))
 		check(#env.workspace:GetDescendants() > before, "(they are there)")
-		env.people[2]:Destroy()
+		env.people[with]:Destroy()
 		wait(env, 0.5)
-		check(A.of(env.people[2]) == nil, "somebody who leaves takes theirs along")
+		check(A.of(env.people[with]) == nil, "somebody who leaves takes theirs along")
 	end
 end
 -- 8
-if process.args[2] ~= "none" then
+if process.args[2] == nil or process.args[2] == "late" then
 	print("== slow, full, and gone wrong, " .. TIER)
+	-- (ten pictures a second: a slow computer, and half the work for this test)
+	local function wait(env: any, t: number)
+		for _ = 1, math.ceil(t * 10) do
+			env.step(1 / 10)
+		end
+	end
 	local function coming(env: any, me: any, most: number): (number?, any)
 		me:SetAttribute("UpForm", 4)
 		env.ArchFx.put(me, 1.2)
 		local t = 0
 		while t < most do
-			env.step(1 / 20)
-			t += 1 / 20
+			env.step(1 / 10)
+			t += 1 / 10
 			local w = env.ArchFx.of(me)
 			if w and w.ready and shown(w) > 20 then
 				return t, w
@@ -431,6 +451,14 @@ if process.args[2] ~= "none" then
 		wait(env, 20)
 		check(w.ready and not w.failed and shown(w) > 20, "and they are back a few seconds later", string.format("ready %s, %d shown", tostring(w.ready), if w.kit then shown(w) else 0))
 	end
+	-- another film's shape that can't be worked out (THE SYSTEM's, December 2026: no wings in front of it)
+	env = fresh(true)
+	me = env.people[1]
+	env.h.optional("Films/Shapes").add("somebodyElses", function()
+		error("no such thing")
+	end)
+	t, w = coming(env, me, 20)
+	check(t and t < 5 and #env.errors == 0 and #env.warnings == 0, "another film's broken shape is no matter of theirs", word(env.errors) .. word(env.warnings))
 	-- no room for meshes, for twelve seconds
 	env = fresh(true)
 	me = env.people[1]
@@ -446,6 +474,53 @@ if process.args[2] ~= "none" then
 	wait(env, 25)
 	check(w and w.kit.report.standIns == 0 and shown(w) > 20, "and out of their own as soon as there's room", w and w.kit.report.standIns)
 	check(#env.errors == 0, "without one error", word(env.errors))
+end
+-- ══ 9: nobody is in a form that isn't seen ══ for a crown's and for the Arch Monarch's
+if process.args[2] == nil or process.args[2] == "back" then
+	for _, tier in { 3, 4 } do
+		print("== put back, the form of tier " .. tier)
+		local env = fresh(true)
+		local me = env.people[1]
+		local F = env.FormFx
+		me:SetAttribute("Reign", "codex")
+		local function dressed(): boolean
+			local w = env.ArchFx.of(me)
+			return F.out() == 1 and env.h.unwrap(me):FindFirstChild("FormLook") ~= nil and (tier < 4 or (w ~= nil and w.on and w.ready and shown(w) > 20))
+		end
+		-- its coming goes wrong half way
+		local X = env.h.optional("ReignFx").tools().X
+		local was = X.gather
+		X.gather = function()
+			error("made up")
+		end
+		me:SetAttribute("UpForm", tier)
+		F.see(me)
+		F.on({ ev = "form", how = "go", player = 1, tier = tier, id2 = "codex", class = "mage", burst = 0.8, radius = 26 })
+		X.gather = was
+		wait(env, 8)
+		check(dressed(), "its coming went wrong: what it looks like is there all the same", F.out())
+		-- the body is out of the world for a moment
+		local body = env.h.unwrap(me)
+		local home = body.Parent
+		body.Parent = nil
+		wait(env, 0.5)
+		body.Parent = home
+		wait(env, 8)
+		check(dressed(), "the body was out of the world for a moment: it's put back", F.out())
+		-- what it wears is taken off it
+		local look = body:FindFirstChild("FormLook")
+		if look then
+			look.Parent = nil
+		end
+		wait(env, 6)
+		check(dressed(), "its pieces were taken off it: they're put back", F.out())
+		me:SetAttribute("UpForm", nil)
+		F.see(me)
+		wait(env, 8)
+		local w = env.ArchFx.of(me)
+		check(F.out() == 0 and (not w or not w.on), "and when it is over it stays over", F.out())
+		check(#env.errors == 0, "without one error", word(env.errors))
+	end
 end
 print(string.format("arch_look_check: %d good, %d FAILED", good, bad))
 if bad > 0 then

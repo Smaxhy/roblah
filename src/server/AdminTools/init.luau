@@ -9,7 +9,7 @@
 			ops        op -> fn(who, payload) -> error?, words?, data?      who = { admin, target, session, data }
 			snap       the copies of lives (Snapshot)
 			counted    runs a gift and remembers how much it gave
-			left       a player went: what they were testing with ends
+			left       a player went: the switches they had on end, and the copies of their lives go
 		}
 ]]
 
@@ -34,7 +34,6 @@ function Tools.install(env: any): any
 	local T: any = { ops = ops, snap = snap, env = env, tests = {}, own = {} }
 	env.tools = T
 	env.mod = env.hunterMod
-	local worn: { [any]: boolean } = {} -- who is wearing a preset
 
 	-- the life on their screen and in the city again, after the save changed under it
 	function T.refresh(player: any, session: any, words: string?)
@@ -70,11 +69,10 @@ function Tools.install(env: any): any
 	end
 
 	function ops.restore(who: any, _a: any): (string?, string?)
-		if not snap.has(who.target) then
-			return "Nothing was changed yet."
+		if not snap.has(who.target, who.data) then
+			return if snap.has(who.target) then "This life wasn't changed. The one that was is in MY LIVES." else "Nothing was changed yet."
 		end
 		snap.restore(who.target, who.data)
-		worn[who.target] = nil
 		if T.latest and T.latest.restored then
 			T.latest.restored(who)
 		end
@@ -116,7 +114,6 @@ function Tools.install(env: any): any
 			if err then
 				return err, nil
 			end
-			worn[who.target] = true
 			local life = who.data.life
 			life.pending, life.battle = nil, nil
 			T.refresh(who.target, who.session, words)
@@ -152,15 +149,13 @@ function Tools.install(env: any): any
 			return T.presets.drop(a.id, mine(who))
 		end
 		T.tests.preset, T.tests.presetLoad = true, true
-		-- (what a life is past S: put on like a preset, and off like one)
+		-- (what a life is past S: put on like a preset)
 		for op, fn in T.climb.ops do
 			T.tests[op] = true
 			ops[op] = function(who: any, a: any): (string?, string?)
 				if op == "difficulty" then
 					-- (nothing on the screen changes: what waits there, waits on)
-					local err, words = fn(who, a)
-					worn[who.target] = worn[who.target] or err == nil or nil
-					return err, words
+					return fn(who, a)
 				elseif inGate(who) then
 					return "Not inside a Gate. Leave it first (Gates, Leave)."
 				end
@@ -221,15 +216,13 @@ function Tools.install(env: any): any
 		}
 	end
 
-	-- a player goes: what they tested with ends with the visit, and a preset comes off
-	function T.left(player: any, session: any)
+	-- a player goes: the switches they had on are off again. WHAT THE MENU GAVE STAYS GIVEN: nothing here or
+	-- anywhere else takes it back (only ops.restore does, when it's pressed). A preset, a Monarch or a difficulty
+	-- used to come off here, and the whole life with it was put back to before the first press of that visit
+	function T.left(player: any, _session: any)
 		if T.fight then
 			pcall(T.fight.off, player)
 		end
-		if worn[player] and session then
-			snap.restore(player, session.profile.Data)
-		end
-		worn[player] = nil
 		snap.forget(player)
 	end
 	S.adminLeft = T.left

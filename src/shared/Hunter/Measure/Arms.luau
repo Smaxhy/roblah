@@ -18,7 +18,7 @@ local Arms = {}
 -- what THE SYSTEM's weapon of each class counts as, where a plain S counts 14 (Hunter/Weapons.POWER). Each a good third
 -- over the best other weapon its class can hold, in damage a second on the live server; a greatsword is slower than a
 -- pair of fists, so they are not all the same. Measured: tests/strongest_check
-Arms.OVER = { fighter = 40, tanker = 38, assassin = 32, ranger = 37, mage = 28, healer = 32 }
+Arms.OVER = { fighter = 40, tanker = 38, assassin = 32, ranger = 37, mage = 29.2, healer = 32 }
 
 -- and what is on it the day it is handed over (Hunter/Forge.finish): as strong as an enchant gets, and two pairs of them
 Arms.ENCHANTS = { { id = "gatebreaker", lv = 5 }, { id = "keen", lv = 5 }, { id = "precision", lv = 5 }, { id = "ruin", lv = 5 } }

@@ -16,9 +16,9 @@ local F = require(script.Parent.Parent:WaitForChild("FilmMath"))
 local Plan = require(script.Parent:WaitForChild("Plan"))
 local Forms = require(script.Parent:WaitForChild("BeastForms"))
 local Tear = require(script.Parent:WaitForChild("Tear"))
-local V, CF, C3, rgb = Vector3.new, CFrame.new, Color3.new, Color3.fromRGB
+local V, CF, rgb = Vector3.new, CFrame.new, Color3.fromRGB
 local A = CFrame.Angles
-local sin, cos, pi, max, min, abs, clamp, exp, sqrt, atan2 = math.sin, math.cos, math.pi, math.max, math.min, math.abs, math.clamp, math.exp, math.sqrt, math.atan2
+local sin, cos, pi, max, min, abs, clamp, sqrt, atan2 = math.sin, math.cos, math.pi, math.max, math.min, math.abs, math.clamp, math.sqrt, math.atan2
 local E, h, hs, hv = F.ease, F.h, F.hs, F.hv
 local T, C, H = Plan.T, Plan.C, Forms.HAND
 
@@ -31,11 +31,11 @@ Beast.LAND = { T.slam - 0.005, T.slam + 0.012, T.slam + 0.034, T.slam + 0.062, T
 local wristAt = F.at({
 	{ 0.9, V(3, 46, -112) }, { T.burst - 0.02, V(3, 47, -104) }, -- (drawn back once more)
 	{ 1.13, V(4, 56, -62), V(0, 40, 330) }, { 1.24, V(6, 60, -46), V(20, 0, 60) },
-	{ T.slam, V(8, 60, -37.5), V(0, -280, 0) }, { 1.42, V(8, 51, -38.5), V(0, 0, 0) }, { T.crush, V(8, 52.5, -39) },
-	{ 1.62, V(9, 54, -41) }, { 1.78, V(8, 53, -42) }, { T.push - 0.05, V(7, 48.5, -47) }, -- (it gathers itself)
-	{ 2.07, V(9.5, 57, -32) }, { T.lift - 0.02, V(10, 56, -32) },
+	{ T.slam, V(10.5, 60, -37.5), V(0, -280, 0) }, { 1.42, V(10.5, 51, -38.5), V(0, 0, 0) }, { T.crush, V(10.5, 52.5, -39) },
+	{ 1.62, V(11.5, 54, -41) }, { 1.78, V(10.5, 53, -42) }, { T.push - 0.05, V(9.5, 48.5, -47) }, -- (it gathers itself)
+	{ 2.07, V(12, 57, -32) }, { T.lift - 0.02, V(12.5, 56, -32) },
 	{ 2.34, V(15.5, 38, -50) }, { T.sweep + 0.02, V(17, 35, -51.5) },
-	{ 2.66, V(13, 26, -51), V(-50, -55, 0) }, { T.dodge, V(3.5, 20, -51), V(-56, -4, 0) }, { 3.02, V(-5, 22, -51), V(-38, 32, 0) }, { 3.16, V(-8, 26, -53) },
+	{ 2.66, V(15, 31, -53), V(-40, -40, 0) }, { T.dodge, V(6, 24, -53.5), V(-56, -4, 0) }, { 3.02, V(-4, 28, -53), V(-38, 20, 0) }, { 3.16, V(-8, 28, -54) },
 	{ 3.42, V(-1, 27, -53) }, { 3.7, V(4.6, 26, -47.5) }, { T.hit, Plan.HAND.wrist, V(0, -6, 2) },
 	{ T.hit + 0.06, V(5, 26.5, -47.5) }, { T.blast, V(5.5, 33, -52) }, { T.thrown, V(5.2, 37, -58), V(-3, 30, -150) }, { 4.5, V(4.4, 40, -86), V(-8, 12, -210) }, { T.gone, V(3, 42, -134), V(0, 0, -220) },
 })
@@ -43,7 +43,7 @@ local wayAt = F.at({
 	{ 0.9, V(0, 0.05, 1) }, { T.burst, V(0, 0.1, 1) }, { 1.13, V(0.02, 0.62, 0.8) }, { 1.24, V(0.04, 0.42, 0.95) }, { T.slam, V(0.08, -0.9, 0.42) }, { 1.43, V(0.08, -0.88, 0.45) },
 	{ T.crush, V(0.08, -0.88, 0.45) }, { 1.64, V(0.12, -0.9, 0.42) }, { T.push - 0.05, V(0.08, -0.8, 0.6) }, { 2.07, V(0.05, -0.97, 0.2) }, { T.lift - 0.02, V(0.08, -0.94, 0.28) },
 	{ 2.34, V(0.62, -0.1, 0.8) }, { T.sweep + 0.02, V(0.78, 0, 0.66) },
-	{ 2.66, V(0.52, -0.16, 0.86) }, { T.dodge, V(-0.08, -0.16, 1) }, { 3.02, V(-0.72, 0, 0.72) }, { 3.16, V(-0.85, 0.12, 0.55) },
+	{ 2.56, V(0.72, 0.08, 0.7) }, { 2.66, V(0.55, -0.02, 0.84) }, { T.dodge, V(-0.05, -0.3, 0.95) }, { 3.02, V(-0.72, 0.14, 0.72) }, { 3.16, V(-0.85, 0.12, 0.55) },
 	{ 3.42, V(-0.3, 0.72, 0.62) }, { 3.7, V(-0.02, 0.97, 0.3) }, { T.hit, V(0, 0.9, 0.5) },
 	{ T.hit + 0.06, V(0.04, 0.97, 0.25) }, { T.blast, V(0.1, 0.9, 0.45) }, { T.thrown, V(0.1, 0.62, 0.8) }, { 4.48, V(0.06, 0.15, 1) }, { T.gone, V(0, 0.05, 1) },
 })
@@ -63,7 +63,7 @@ local elbowAt = F.at({
 local held = {}
 do
 	local keys = {
-		{ 0.9, 0.12, 0.3, -0.9 }, { T.burst, 0.1, 0.35, -0.9 }, { 1.13, -0.18, 0.5, 0.9 }, { 1.22, -0.5, 0.35, 1.9 }, { 1.31, -0.2, 0.75, 1.5 }, { 1.4, 0.3, 0.9, 1.1 }, { 1.7, 0.75, 1.15, 0.8 },
+		{ 0.9, 0.12, 0.3, -0.9 }, { T.burst, 0.1, 0.35, -0.9 }, { 1.13, -0.18, 0.5, 0.9 }, { 1.22, -0.5, 0.35, 1.9 }, { 1.31, -0.2, 0.75, 1.5 }, { 1.4, 0.3, 0.9, 1.1 }, { 1.7, 0.45, 1, 1.05 },
 		{ T.lift, 0.55, 1.05, 0.9 }, { 2.34, 0.1, 0.75, 0.9 }, { T.sweep + 0.03, -0.3, 0.55, 1.6 }, { 2.66, 0.2, 0.72, 1.3 }, { T.dodge, 0.42, 0.82, 1.1 }, { 3.02, 0.75, 1.05, 0.7 }, { 3.16, 0.55, 0.95, 0.8 },
 		{ 3.42, 0, 0.7, 1.2 }, { 3.7, -0.38, 0.72, 1.7 }, { T.hit, -0.1, 0.85, 1.6 }, { T.hit + 0.035, -0.6, 0.25, 2.2 }, { T.hit + 0.08, -0.5, 0.35, 2.1 }, { T.blast, 0.7, 1.3, 0.7 }, { T.thrown, 0.5, 1, 1.2 }, { 4.5, 0.1, 0.55, 1.8 }, { T.gone, 0.1, 0.45, 1 },
 	}
@@ -77,14 +77,21 @@ do
 end
 local LATE = { 0, 0.012, 0.028, 0.045, 0.02 } -- (one after the other)
 -- where each holds the road from when it lands: { time, place }; then the hand closes, and what it holds comes along
-local G = Plan.HAND.grip
 local hold = {
-	F.at({ { T.slam, V(-2.5, -1.6, -9) }, { T.crush, V(-2.5, -1.6, -9) }, { 1.68, V(0, -2.4, -16) }, { T.push, V(0, -2.4, -16.5) }, { 2.12, V(0.2, -2.2, -13) }, { 2.3, V(1, 6, -15) } }),
-	F.at({ { T.slam, V(6.4, -1.8, -6.5) }, { T.crush + 0.01, V(6.4, -1.8, -6.5) }, { 1.71, V(7, -2.6, -14) }, { T.push, V(7, -2.6, -14.5) }, { 2.12, V(7.4, -2.4, -11) }, { 2.3, V(9, 6, -13) } }),
-	F.at({ { T.slam, V(16.4, -1.7, -8) }, { T.crush + 0.03, V(16.4, -1.7, -8) }, { 1.74, V(14.6, -2.5, -15) }, { T.push, V(14.4, -2.5, -15.5) }, { 2.12, V(15, -2.3, -13) }, { 2.3, V(19, 6, -15) } }),
+	F.at({ { T.slam, V(-0.2, -1.6, -9) }, { T.crush, V(-0.2, -1.6, -9) }, { 1.68, V(2.3, -2.4, -16) }, { T.push, V(2.3, -2.4, -16.5) }, { 2.12, V(2.5, -2.2, -13) }, { 2.3, V(3.3, 6, -15) } }),
+	F.at({ { T.slam, V(8.7, -1.8, -6.5) }, { T.crush + 0.01, V(8.7, -1.8, -6.5) }, { 1.71, V(9.3, -2.6, -14) }, { T.push, V(9.3, -2.6, -14.5) }, { 2.12, V(9.7, -2.4, -11) }, { 2.3, V(11.3, 6, -13) } }),
+	F.at({ { T.slam, V(18.7, -1.7, -8) }, { T.crush + 0.03, V(18.7, -1.7, -8) }, { 1.74, V(16.9, -2.5, -15) }, { T.push, V(16.7, -2.5, -15.5) }, { 2.12, V(17.3, -2.3, -13) }, { 2.3, V(21.3, 6, -15) } }),
 	-- (the outermost lies on the railing, and takes it along)
-	F.at({ { T.slam, V(34, 3, -15) }, { T.rail - 0.03, V(34, 2.6, -15.5) }, { T.rail + 0.12, V(23.5, 0.8, -20), V(-26, 0, -14) }, { T.push, V(22, -1.8, -20.5) }, { 2.12, V(22.6, -1.8, -18) }, { 2.3, V(28, 8, -18) } }),
+	F.at({ { T.slam, V(34, 3.4, -27) }, { T.rail - 0.03, V(34, 3, -27.5) }, { T.rail + 0.12, V(23.5, 0.8, -25), V(-26, 0, 6) }, { T.push, V(22, -1.8, -24.5) }, { 2.12, V(22.6, -1.8, -22) }, { 2.3, V(28, 8, -20) } }),
 }
+
+-- and how they go over him in the sweep: each tip along a flat bow, lowest where he lies under it. { when it is over him, how high, how far along the road }
+local OVER = { { T.dodge - 0.035, 3.7, -1.2 }, { T.dodge - 0.015, 3.9, -4.6 }, { T.dodge + 0.035, 5.2, -9.5 }, { T.dodge + 0.085, 7.5, -15 } }
+local function over(i: number, t: number): Vector3
+	local q = OVER[i]
+	local x = -128 * (t - q[1])
+	return V(x - 4, q[2] + 0.009 * x * x, q[3] - 0.011 * x * x)
+end
 
 local BONE = H.bones
 local TIPY, TIPZ = H.claw + H.tip.Y, H.tip.Z
@@ -148,9 +155,11 @@ local function pose(t: number): any
 		end
 		-- how much it is bound to its place on the road
 		local on = if thumb then 0 else E.io((t - Beast.LAND[i] + 0.09) / 0.09) * (1 - E.io((t - T.lift + 0.03 - LATE[i]) / 0.12))
+		local low = if thumb then 0 else F.bump(T.sweep + 0.2, T.dodge - 0.13, T.dodge + 0.07, T.dodge + 0.2, t)
 		local base = free
-		if on > 0 then
-			local at = hold[i](t)
+		if on > 0 or low > 0 then
+			local at = if low > 0 then over(i, t) else hold[i](t)
+			on = max(on, low)
 			local to = at - knuckle.Position
 			local far = to.Magnitude
 			local c = bendFor(l1, l2, far, s)
@@ -178,7 +187,7 @@ function Beast.new(kit: any, X: any): any
 	Forms.shapes(kit.Shapes, low)
 	local pile = X.pile
 	local B: any = { LAND = Beast.LAND }
-	local HIDE, DARK = F.times(C.scale, 1.3), C.hide
+	local HIDE = F.times(C.scale, 1.3)
 	local function hide(mesh: string, n: number): any
 		return pile({ mesh = mesh, n = n, mat = "Slate", color = HIDE, fixed = true })
 	end
@@ -186,15 +195,20 @@ function Beast.new(kit: any, X: any): any
 		return pile({ mesh = mesh .. "Lit", n = n, mat = "Neon", color = C.ember, fixed = true, cast = false })
 	end
 	local palm, palmLit = hide("bhPalm", 1), lit("bhPalm", 1)
-	local root, wrist = hide("bhRoot", 1), hide("bhWrist", 1)
-	local pro, proLit, mid, midLit, tail = hide("bhPro", 5), lit("bhPro", 5), hide("bhMid", 4), lit("bhMid", 4), hide("bhEnd", 5)
+	local root, wrist, wristCut = hide("bhRoot", 1), hide("bhWrist", 1), hide("bhWristCut", 1)
+	local pro, proLit, mid, midLit, tail, tailLit = hide("bhPro", 5), lit("bhPro", 5), hide("bhMid", 4), lit("bhMid", 4), hide("bhEnd", 5), lit("bhEnd", 5)
 	local claw = pile({ mesh = "bhClaw", n = 5, mat = "Basalt", color = F.times(C.claw, 1.9), fixed = true, shine = 0.12 })
 	local arm = { hide("bhArm1", 3), hide("bhArm2", 3) }
 	local armLit = { lit("bhArm1", 3), lit("bhArm2", 3) }
 	local cut = pile({ mesh = "bhCut", n = 1, mat = "Neon", color = C.ember, fixed = true, cast = false })
 	local lips = hide("bhLips", 1)
 	local cold, fill = kit:light(), kit:light()
-	local plate = pile({ mesh = "bhPlate", n = if low then 12 else 34, mat = "Slate", color = HIDE, fixed = true })
+	local plate = pile({ mesh = "bhPlate", n = if low then 14 else 44, mat = "Slate", color = HIDE, fixed = true })
+
+	local furrow = pile({ mesh = "bhFurrow", n = 4, mat = "Slate", color = F.times(C.road, 1.9), fixed = true, cast = false })
+	local eye = pile({ mesh = "bhEye", n = 7, mat = "Neon", color = C.eye, fixed = true, cast = false })
+	local pupil = pile({ mesh = "bhPupil", n = 7, mat = "SmoothPlastic", color = rgb(4, 3, 8), fixed = true, cast = false })
+	local lid = pile({ mesh = "bhLid", n = 7, mat = "Neon", color = F.times(C.deep, 0.42), fixed = true, cast = false })
 
 	-- (asked for the same moment several times: worked out once)
 	local kept: any, keptAt = nil, nil
@@ -230,7 +244,7 @@ function Beast.new(kit: any, X: any): any
 		local a = 2 * pi * h(i, 3)
 		local from = if i <= plate.def.n * 0.55 then P.joint * V(sin(a) * 12, hs(i, 4) * 5, -abs(cos(a)) * 9) else P.arm * V(sin(a) * 12, -8 - 22 * h(i, 5), cos(a) * 11)
 		local out = (from - P.wrist).Unit
-		LOST[i] = { t = when, p = from, v = out * (14 + 30 * h(i, 6)) + V(10 * hs(i, 7), 22 + 26 * h(i, 8), 16 + 34 * h(i, 9)), w = hv(i + 9), r = (4 + 9 * h(i, 10)) * (if h(i, 11) < 0.5 then -1 else 1), s = V(3.4, 4.2, 4.6) * (0.55 + 0.75 * h(i, 12) ^ 1.5) }
+		LOST[i] = { t = when, p = from, v = out * (14 + 30 * h(i, 6)) + V(10 * hs(i, 7), 22 + 26 * h(i, 8), 16 + 34 * h(i, 9)), w = hv(i + 9), r = (4 + 9 * h(i, 10)) * (if h(i, 11) < 0.5 then -1 else 1), s = V(3, 4.1, 3.4) * (0.45 + 0.65 * h(i, 12) ^ 2) }
 	end
 	local DROP = 62
 	for _, q in LOST do
@@ -256,7 +270,61 @@ function Beast.new(kit: any, X: any): any
 		end
 	end
 
+	-- where its claws have gone into the road, and been drawn through it: it stays so
+	local WENT = {}
+	for i = 1, 3 do
+		WENT[i] = hold[i](T.slam) * V(1, 0, 1)
+	end
+	local function road(t: number)
+		for i, p in WENT do
+			local u = t - B.LAND[i]
+			if u > 0 and t < T.dive + 0.1 then
+				local q = hold[i](min(t, T.push)) * V(1, 0, 1)
+				local d = q - p
+				local way = if d.Magnitude > 0.05 then d.Unit else V(-0.3, 0, -1).Unit
+				local y = if X.place and X.place.road then X.place.road(p.X, p.Z, t) else 0
+				local k = E.out(u / 0.05)
+				furrow.add(F.along(p - way * 1.4 + V(0, y, 0), way, V(0, 1, 0)), V(1.15 * k, 3.4 + d.Magnitude, 1.15 * k))
+			end
+		end
+	end
+
+	-- ═════ WHAT LOOKS OUT OF THE DARK ═════
+	-- { where, in the tear's own frame (from its middle; how deep behind it), how wide, when after T.eyes, leaning }
+	local EYES = {
+		{ V(-16, 1, -15), 29, 0, 0.12 }, { V(-18, 27, -19), 19, 0.05, -0.28 }, { V(-11, 45, -24), 20, 0.09, 0.16 }, { V(-22, -19, -17), 14, 0.03, 0.42 },
+		{ V(-27, 14, -22), 10, 0.12, 0.5 }, { V(-20, 41, -20), 9, 0.14, -0.5 }, { V(-10, -19, -14), 10, 0.17, -0.25 },
+	}
+	local function eyes(t: number)
+		local again = F.bump(T.blast - 0.01, T.blast + 0.04, T.blast + 0.1, T.blast + 0.22, t) -- (once more, wide, when it is hurt)
+		if (t < T.eyes or t > T.lift + 0.16) and again <= 0 then
+			return
+		end
+		local from = X.eye or V(0, 6, 24)
+		for i, q in EYES do
+			if low and i > 4 then
+				break
+			end
+			local a = T.eyes + q[3]
+			local wide = max(E.out3((t - a) / 0.07) * (1 - E.io((t - T.lift + 0.04 - 0.3 * q[3]) / 0.09)) * (1 - 0.9 * F.bump(a + 0.2, a + 0.23, a + 0.24, a + 0.28, t) * (if i % 3 == 1 then 1 else 0)), again)
+			if wide <= 0.02 then
+				continue
+			end
+			local p, k = Tear.through(GF * q[1], from)
+			local size = q[2] * k
+			local cf = CFrame.lookAt(p, from) * A(0, pi, 0) * A(0, 0, q[4])
+			-- (first past us, then, all at once, at him)
+			local look = E.out3((t - a - 0.13) / 0.05)
+			local dx, dy = -0.1 + 0.07 * hs(i, 3) + (0.13 - 0.07 * hs(i, 3)) * look, 0.02 - 0.05 * look
+			lid.add(cf * CF(0, 0, -0.02), V(size, size * (0.5 + 0.5 * wide), size))
+			eye.add(cf * CF(0, 0, 0.1 * k), V(size, size * wide, size), F.times(C.eye, 0.5 + 0.3 * wide))
+			pupil.add(cf * CF(dx * size, dy * size * wide, 0.14 * size), V(size * (0.62 - 0.26 * look), size * 0.4 * min(1, wide * 1.1), 1))
+		end
+	end
+
 	function B.at(t: number, _T: number?)
+		road(t)
+		eyes(t)
 		if t < T.burst - 0.06 or t > T.gone + 0.05 then
 			plates(t)
 			cold:off()
@@ -272,25 +340,28 @@ function Beast.new(kit: any, X: any): any
 		local flare = 0.55 * F.hit(t - T.slam, 0.12) + 0.45 * F.bump(1.8, T.push, T.push + 0.1, 2.3, t) + 0.35 * F.bump(3.4, 3.8, T.hit, T.hit + 0.1, t) + F.hit(t - T.hit, 0.1)
 		local hurt = B.hurt(t)
 		local function ember(i: number, much: number?): Color3
-			local k = (0.5 + 0.2 * sin(t * 5.2 - i * 0.9) + 0.08 * sin(t * 13 + i * 2.1)) * (1 - 0.45 * hurt) * (much or 1) + flare * 0.5
-			return F.mix(F.times(C.ember, clamp(k, 0.08, 1)), C.pale, clamp(k - 0.8, 0, 0.5))
+			local k = (0.68 + 0.2 * sin(t * 5.2 - i * 0.9) + 0.08 * sin(t * 13 + i * 2.1)) * (1 - 0.3 * hurt * F.io(T.blast, T.gone, t)) * (much or 1) + flare * 0.45
+			return F.mix(F.times(C.ember, clamp(k * 1.1, 0.1, 1)), C.pale, 0.22 * clamp(k, 0, 1) + clamp(k - 0.9, 0, 0.4))
 		end
 		-- the tear's cold light on its back, always behind and above it; a weak one from where we stand
 		local from = P.hand.Position
 		local there = F.io(T.burst - 0.02, 1.14, t) * (1 - F.io(T.thrown + 0.1, T.gone, t))
 		cold:set(from + V(-9, 30, -6), F.mix(C.rim, C.pale, 0.2), (4.2 + 3 * flare) * there, 60)
-		fill:set(from + V(-14, -6, 40), rgb(236, 210, 196), 1.5 * there, 60)
+		fill:set(from + V(-14, -6, 40), rgb(236, 210, 196), 1.5 * there * (1 - F.io(T.sweep, T.sweep + 0.2, t) * (1 - F.io(T.charge, T.jump, t))), 60)
+		local gape = V(1 + 0.055 * hurt, 1, 1 + 0.055 * hurt)
 		if out(P.hand.Position, 12) then
 			palm.add(P.hand, 1)
-			palmLit.add(P.hand, 1, ember(0))
+			palmLit.add(P.hand, gape, ember(0))
 		end
 		if out(P.wrist, 6) then
-			wrist.add(P.joint, 1)
 			if hurt > 0 then
-				local wide = V(1, 0.1 + 0.9 * E.out3((t - T.hit) / 0.1), 1)
+				wristCut.add(P.joint, 1)
+				local wide = V(1, 0.06 + 0.94 * E.out((t - T.hit) / 0.055), 1)
 				local k = 1 - 0.4 * F.io(T.blast, T.gone, t)
-				cut.add(P.joint, wide, F.mix(C.ember, C.pale, 0.75 * F.hit(t - T.hit, 0.25) + 0.15 * sin(t * 31) * k), 0)
+				cut.add(P.joint, wide, F.mix(C.ember, C.pale, (0.5 * F.hit(t - T.hit, 0.2) + 0.12 + 0.08 * sin(t * 31)) * k), 0)
 				lips.add(P.joint, V(1, wide.Y, 1))
+			else
+				wrist.add(P.joint, 1)
 			end
 		end
 		for i, q in P.fingers do
@@ -313,6 +384,7 @@ function Beast.new(kit: any, X: any): any
 			end
 			if out(q.last.Position, 3) then
 				tail.add(q.last, q.size)
+				tailLit.add(q.last, q.size, ember(i + 1.5))
 			end
 			if out(q.claw.Position, 2) then
 				claw.add(q.claw, q.size)
@@ -324,12 +396,11 @@ function Beast.new(kit: any, X: any): any
 				local s = 0.78 + 0.08 * i
 				local k = i % 2 + 1
 				arm[k].add(cf, V(s, 1.02, s))
-				armLit[k].add(cf, V(s, 1.02, s), ember(-i))
+				armLit[k].add(cf, V(s, 1.02, s) * gape, ember(-i))
 			end
 		end
 		plates(t)
 	end
-	local _ = { Tear, rgb, C3, exp, DARK, G }
 	return B
 end
 return Beast

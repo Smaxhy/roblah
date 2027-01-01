@@ -944,6 +944,40 @@ ON.shatter = {
 		land(I, I.at, 8, 1.2)
 	end,
 }
+-- A WHEEL OF STEEL, STONE OR ICE: six blades out of one hub, broad at the root, running out to a point and leaning
+-- back from the way they turn, each with the light along the edge that cuts. (Six bars through the middle were
+-- planks round anything as big as a house. Where the element is light itself, client/FxFigure draws those.)
+-- Each blade is two spikes, one after the other in the list: the body, then its edge. (A corner wedge runs out thin
+-- both ways. You mostly stand behind this wheel and look along it: a blade as thick at its tip is a plank again)
+local function firmWheel(I: any, w: number): boolean
+	local B = K.body(I, 1)
+	return not Figure.light({ Size = V(0.5, w * 1.5, 0.7), Material = B.material or Enum.Material.SmoothPlastic, Transparency = B.transparency }, nil)
+end
+local function wheelBlade(I: any, parts: { BasePart }, life: number)
+	local B = K.body(I, 1)
+	local cf = CFrame.new(I.at)
+	table.insert(parts, solid({ Name = "WheelBlade", Shape = Enum.PartType.CornerWedge, Size = V(0.1, 0.1, 0.1), CFrame = cf, Color = B.color, Material = B.material or Enum.Material.SmoothPlastic }, life))
+	table.insert(parts, solid({ Name = "WheelEdge", Shape = Enum.PartType.CornerWedge, Size = V(0.1, 0.1, 0.1), CFrame = cf, Color = I.pal.glow, Material = Enum.Material.Neon }, life))
+end
+-- hub: its middle, looking along the axle. They grow out of it, turn, and draw back into it (k 0..1)
+local LEAN, PITCH = 0.2, 0.5
+local function turnWheel(hub: CFrame, parts: { BasePart }, w: number, a: number, k: number)
+	local long = math.max(0.2, w * 0.78 * k)
+	local wide = math.clamp(w * 0.15, 0.3, 2.6) * (0.4 + 0.6 * k)
+	for i = 1, #parts, 2 do
+		-- (+Y runs out along the blade, -X is the way it turns, and each is turned a little in its root, as a
+		-- propeller's are. A corner wedge's point stands over its +X, -Z corner: half a turn, and that is the front)
+		local root = hub * CFrame.Angles(0, 0, (i // 2) * math.pi / 3 + a) * CFrame.Angles(0, 0, -LEAN) * CFrame.Angles(0, PITCH, 0)
+		local thick = math.max(0.2, wide * 0.4)
+		local body, edge_ = parts[i], parts[i + 1]
+		body.Size = V(wide, long, thick)
+		body.CFrame = root * CFrame.new(wide * 0.3, long / 2, 0) * CFrame.Angles(0, math.pi, 0)
+		if edge_ then
+			edge_.Size = V(math.max(0.12, wide * 0.22), long * 1.05, thick * 0.5)
+			edge_.CFrame = root * CFrame.new(-wide * 0.24, long * 0.525, thick * 0.3)
+		end
+	end
+end
 ON.roller = {
 	roll = function(d, I)
 		local time = d.time or 1
@@ -954,8 +988,14 @@ ON.roller = {
 				table.insert(parts, made(I, V(w * 0.95, 6 - math.abs(i) * 0.9, 3), CFrame.new(I.at), time + 1, "petal"))
 			end
 		elseif d.form == "wheel" then
-			for i = 1, 6 do
-				table.insert(parts, made(I, V(0.5, w * 1.5, 0.7), CFrame.new(I.at), time + (d.left or 2) + 1))
+			if firmWheel(I, w) then
+				for i = 1, 6 do
+					wheelBlade(I, parts, time + (d.left or 2) + 1)
+				end
+			else
+				for i = 1, 6 do
+					table.insert(parts, made(I, V(0.5, w * 1.5, 0.7), CFrame.new(I.at), time + (d.left or 2) + 1))
+				end
 			end
 			-- (it stays there and grinds, and from behind it is a line: the ring is how far it reaches)
 			stand(d, "edge", edge(I, I.to, math.max(3.5, w), time + (d.left or 2), I.pal.glow), time + (d.left or 2))
@@ -965,8 +1005,14 @@ ON.roller = {
 		local side = V(-I.dir.Z, 0, I.dir.X)
 		stand(d, "roll", parts, time + (d.left or 0) + 0.3, function(h, dt, t)
 			local at = I.ground(I.at:Lerp(I.to, math.min(1, t / time)))
+			if d.form == "wheel" and h.parts[1] and h.parts[1].Name == "WheelBlade" then
+				local all = time + (d.left or 0) + 0.3
+				turnWheel(CFrame.lookAt(at + V(0, w * 0.8, 0), at + V(0, w * 0.8, 0) + side), h.parts, w, t * 16, math.clamp(math.min(t / 0.16, (all - t) / 0.22), 0, 1))
+			end
 			for i, p in h.parts do
-				if d.form == "tide" then
+				if p.Name == "WheelBlade" or p.Name == "WheelEdge" then
+					continue
+				elseif d.form == "tide" then
 					p.CFrame = CFrame.lookAt(at + side * (i - 3) * w * 0.5 + V(0, 2 + math.sin(t * 9 + i) * 0.6, 0), at + side * (i - 3) * w * 0.5 + V(0, 2, 0) - I.dir) * CFrame.Angles(0.35, 0, 0)
 				elseif d.form == "wheel" then
 					p.CFrame = CFrame.lookAt(at + V(0, w * 0.8, 0), at + V(0, w * 0.8, 0) + side) * CFrame.Angles(0, 0, i * math.pi / 6 + t * 16)

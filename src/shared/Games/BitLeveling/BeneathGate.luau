@@ -51,8 +51,8 @@ M.gates = {
 	beneath_1 = {
 		id = "beneath_1", measure = true, beneath = true, safe = true, own = "system", act = 6, theme = "beneath", title = "No Record",
 		bossName = "THE SYSTEM", bossTitle = "World Administrator", bossKind = "the_system", bossScale = 1,
-		-- (its films: client/Films. `most` is how long the fight waits for everybody at most, `again` from which second
-		-- whoever has seen it sees it)
+		-- (its films: client/Films. `most` is how long a computer may take to its first picture: from there on it has all the
+		-- time it needs, HunterLive/Beneath. `again`: where its end begins, for who has Cutscenes on short)
 		film = { id = "system", secs = 30, again = 24, most = 72 },
 		filmEnd = { id = "systemend", secs = 10, again = 0, most = 34 },
 		trial = { tier = 3, hp = 5.2, dmg = 2, lead = 7.8, name = "Unregistered", line = "Nobody has ever measured this place." },

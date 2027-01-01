@@ -375,7 +375,7 @@ function Admin.install(S)
 			local session = S.sessions[p]
 			local data = session and session.profile.Data
 			local life = data and data.life
-			local entry = { userId = p.UserId, name = p.DisplayName, saved = Admin.tools ~= nil and Admin.tools.snap.has(p) or nil }
+			local entry = { userId = p.UserId, name = p.DisplayName, saved = Admin.tools ~= nil and data ~= nil and Admin.tools.snap.has(p, data) or nil }
 			if life then
 				local form = Content.forms and Content.forms[life.form or ""]
 				entry.life = {
@@ -460,6 +460,7 @@ function Admin.install(S)
 			daily = sim.dailyId,
 			codes = if S.Codes then S.Codes.list() else {}, -- (v0.17)
 			tools = if Admin.tools and who then Admin.tools.view(who) else nil,
+			notSaved = if S.notSaved then S.notSaved() else nil, -- (Studio without DataStores: said under every press)
 			hunter = hunter or nil,
 			studio = RunService:IsStudio() or nil,
 			liveCity = (S.HunterLive ~= nil) or nil,
@@ -1959,6 +1960,13 @@ function Admin.install(S)
 		if not okRun then
 			warn("[LifeSim admin] " .. op .. " broke: " .. tostring(res))
 			return { ok = false, error = "It broke: " .. string.sub(string.match(tostring(res), "^[^\n]*") or "?", 1, 160) }
+		end
+		if res.ok and not wide and S.saveSoon then
+			-- (what was given is in the store within seconds: Stop, a crash or a closed window right after loses nothing)
+			S.saveSoon(target)
+			if target ~= player then
+				S.saveSoon(player)
+			end
 		end
 		if res.ok then
 			-- (it put a card into the admin's own life: UI/AdminMenu says where to find it)

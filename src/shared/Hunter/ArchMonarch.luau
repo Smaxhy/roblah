@@ -99,7 +99,10 @@ Arch.STAND = { through = 0.4, mend = 0.02, bud = { up = 0.75, safe = 2.5, at = 1
 -- holds it as light for as long as the form lasts, and what it is worth counts `gear` times. And the one thing only the
 -- two together can do: every fourth blow that strikes calls down a GIANT one on whoever was struck, `worth` plain blows to
 -- all around them, no sooner than every `gap` seconds
-Arch.MERGE = { gear = 1.04, line = "Every fourth blow calls down a giant one.",
+-- (line: the one line of it, on the fight's screen; card: on the weapon's own card; page: on the form's page)
+Arch.MERGE = { gear = 1.04, line = "Every fourth blow calls down a giant one",
+	card = { "One with the six wings", "Turn into the Arch Monarch with it in hand: it changes, and every fourth blow calls down a giant one." },
+	page = "<b>Turn with THE SYSTEM's weapon in hand</b> and the two are one: stronger, in the color of the element you used last, and every fourth blow calls down a giant one.",
 	giant = { every = 4, worth = 1.2, radius = 13, wait = 0.45, gap = 1.1, most = 12, by = { fighter = 0.7, assassin = 2 } } }
 
 -- one row each: id, name, key, element, the play's form, what it hits for (x its key's)
