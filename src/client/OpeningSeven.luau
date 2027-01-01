@@ -343,7 +343,8 @@ function OpeningSeven.play(o: any?): boolean
 				Sound.open(OpeningSeven.FILM, OpeningSeven.LENGTH)
 			end
 		end)
-		good = Films.play(OpeningSeven.FILM, {
+		-- (SKIP while the curtain went: there was no film yet to stop, so it doesn't begin)
+		good = not skipped and Films.play(OpeningSeven.FILM, {
 			made = made,
 			wall = true,
 			to = OpeningSeven.UNDER,
@@ -363,6 +364,9 @@ function OpeningSeven.play(o: any?): boolean
 				end
 				if o.cancelled and o.cancelled() then
 					skip()
+				end
+				if skipped then
+					Films.stop()
 				end
 				if t >= OpeningSeven.NAME and not named then
 					named = true
