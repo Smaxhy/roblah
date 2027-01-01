@@ -35,6 +35,8 @@ local Workspace = game:GetService("Workspace")
 
 local LightGuard = {}
 
+-- (a property is stored less exactly than it is written: without this much room a value just put right still counts as too high)
+local NEAR = 1e-4
 local MAX_INTENSITY = 0.13 -- shared by every bloom that's on
 local MIN_THRESHOLD = 1.7
 local MAX_SIZE = 22
@@ -101,13 +103,13 @@ local function apply()
 		end
 		local cap = bloomCap(on)
 		for _, b in list do
-			if b.Intensity > cap then
+			if b.Intensity > cap + NEAR then
 				b.Intensity = cap
 			end
-			if b.Threshold < MIN_THRESHOLD then
+			if b.Threshold < MIN_THRESHOLD - NEAR then
 				b.Threshold = MIN_THRESHOLD
 			end
-			if b.Size > MAX_SIZE then
+			if b.Size > MAX_SIZE + NEAR then
 				b.Size = MAX_SIZE
 			end
 		end
@@ -120,11 +122,11 @@ local function apply()
 		end
 		local rcap = MAX_RAYS / math.max(1, raysOn)
 		for _, r in rays do
-			if r.Intensity > rcap then
+			if r.Intensity > rcap + NEAR then
 				r.Intensity = rcap
 			end
 		end
-		if Lighting.ExposureCompensation > MAX_EXPOSURE then
+		if Lighting.ExposureCompensation > MAX_EXPOSURE + NEAR then
 			Lighting.ExposureCompensation = MAX_EXPOSURE
 		end
 		-- (for whoever animates them: aim inside these)

@@ -142,6 +142,7 @@ function warm(on: boolean)
 	end
 	if not on then
 		Films.forget()
+		;(require(script.Parent:WaitForChild("Cinematics")) :: any).setBelow(false) -- (back in the city: a new rank is shown again)
 		return
 	end
 	task.spawn(Films.warm, "system")
