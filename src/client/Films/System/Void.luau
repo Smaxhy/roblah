@@ -6,7 +6,8 @@
 		Void.new(X, { slam, flick, pillars, from }) -> v     v.at(t)
 		o.tile(tile, t) -> up, turn?, gone?     where a slab is (nil: it isn't there any more)
 		o.bare(place, t) -> boolean             there is no floor there any more, so no crack in it
-		o.melt(place, size, t, id) -> 0..1      how much of a floating thing has gone to dust
+		o.melt(place, size, t, id) -> 0..1      how much of a floating thing has gone to dust. size 0: a link of a chain or a
+		                                       far frame, no dust of its own; id is then its turn, 0..1
 		v.hit(t0, place, size, o?)      once, while it is built: a blow on the floor at t0 (ring, crack, chips, dust)
 ]]
 local F = require(script.Parent.Parent:WaitForChild("FilmMath"))
@@ -192,7 +193,8 @@ function Void.new(X: any, o: any): any
 				local x = k / n
 				local sag = V(0, -c[3] * 4 * x * (1 - x), 0) + V(6 * sin(t * 0.5 + i + x * 3), 0, 6 * sin(t * 0.4 + i * 2 + x * 2)) * sin(x * pi) * (1 + (if u > 0 then 3 * exp(-u * 1.5) else 0))
 				local p = c[1]:Lerp(c[2], x) + sag - V(0, fall * 0.5, 0)
-				local gone = if melt then melt(p, 0, now, k) else nil
+				-- (size 0: a link of a chain; its id is how far down the chain it is, 0..1)
+				local gone = if melt then melt(p, 0, now, x) else nil
 				if last and (gone or 0) < 1 then
 					local d = p - last
 					link.add(F.along((p + last) / 2, d, if k % 2 == 0 then V(1, 0.1, 0.2) else V(0.2, 0.1, 1)), V(c[4] * 1.5, d.Magnitude * 1.5, c[4] * 1.5), nil, gone)
@@ -203,7 +205,7 @@ function Void.new(X: any, o: any): any
 		for i = 1, 5 do
 			local a = i * 1.257 + 0.7
 			local r = 560 + 130 * (i % 2)
-			local gone = if melt then melt(V(0, 0, -560), 0, now, i) else nil
+			local gone = if melt then melt(V(0, 0, -560), 0, now, i / 6) else nil
 			if gone and gone >= 1 then
 				continue
 			end
