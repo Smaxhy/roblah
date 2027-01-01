@@ -16,7 +16,9 @@ local Fight = {}
 local V3 = Vector3.new
 
 Fight.TUNE = {
-	hp = 1.5, -- (times what its Gate gives it: Games/BitLeveling/BeneathGate)
+	hp = 1.8, -- (times what its Gate gives it: Games/BitLeveling/BeneathGate)
+	party = 0.22, -- (and so much more for each Hunter after the first: two aren't done in half the time)
+	wear = { from = 560, over = 280, most = 1.3 }, -- (after so many seconds blows go deeper and deeper: nobody is at it all evening)
 	parts = { 0.78, 0.2 }, -- (Bosses_System's own two)
 	watch = 1.4, -- (so long till the guardians begin, once everybody is there)
 }
@@ -79,6 +81,7 @@ function Fight.install(X: any, _Kit: any, B: any): any
 					amount *= g.P.fieldTakes(player)
 				end
 				local id = x.byCast and x.byCast.id
+				amount *= F.wear()
 				local k = if player and id then g.M.takes(player, id) else 1
 				if k < 1 then
 					amount *= k
@@ -103,8 +106,13 @@ function Fight.install(X: any, _Kit: any, B: any): any
 	end
 	function W.boss(inst: any, room: any, boss: any)
 		local m = boss.m
-		if T.hp ~= 1 then
-			m.hum.MaxHealth *= T.hp
+		local many = 0
+		for _, state in inst.players do
+			many += if state == "in" then 1 else 0
+		end
+		local times = T.hp * (1 + T.party * math.max(0, many - 1))
+		if times ~= 1 then
+			m.hum.MaxHealth *= times
 			m.hum.Health = m.hum.MaxHealth
 			boss.maxHp = math.floor(m.hum.MaxHealth)
 		end
@@ -123,6 +131,15 @@ function Fight.install(X: any, _Kit: any, B: any): any
 		F.form(m, "combat")
 		F.act(m, "idle", 0)
 		guard(g)
+		-- (how much deeper a blow goes by now)
+		function F.wear(): number
+			local t = os.clock() - (g.from or os.clock()) - T.wear.from
+			if t <= 0 then
+				return 1
+			end
+			F.once("wear", "There are cracks in its stone. Every blow goes deeper now.", "good")
+			return 1 + T.wear.most * math.min(1, t / T.wear.over)
+		end
 		g.G = Guardians.new(F, function()
 			g.fell = true
 		end)
@@ -142,6 +159,7 @@ function Fight.install(X: any, _Kit: any, B: any): any
 		F.act(g.m, "watch", 0)
 		g.seated = true
 		local now = os.clock()
+		g.from = now
 		for k, q in g.G.list do
 			q.m.inertUntil = nil
 			q.nextAt = now + T.watch + (k - 1) * 1.6

@@ -108,6 +108,14 @@ return {
 				q = q or g.G.land(who)
 				q.nextAt = math.huge
 				F.stand(q.b)
+				-- (and the others out of the picture)
+				for k, o in g.G.list do
+					if o ~= q and not o.down then
+						F.stand(o.b)
+						F.put(o.b, F.place(if k % 2 == 0 then 92 else -92, 84), nil, true)
+					end
+				end
+				S_.front = q
 				local far = if who == "sentinel" then 24 elseif who == "hollow" then 26 else 40
 				F.put(q.b, F.place(tonumber(px) or 0, (tonumber(pz) or 26) - far), V3(0, 0, 1), true)
 				F.act(q.m, "idle", 0)
@@ -121,7 +129,7 @@ return {
 					print(string.format("  %.1f  %s: %.2f s", t, s.id, g.G.DO[s.id](s.q, p, here)))
 				elseif s.id == "fell" then
 					for _, q in g.G.list do
-						if not q.down and (q.b.at - p.at).Magnitude < 60 then
+						if q == S_.front then
 							q.m.guard(q.m, 1e12, false, nil)
 							print("  falls: " .. q.who)
 							break

@@ -89,6 +89,7 @@ function Guardians.new(F: any, done: () -> ()): any
 			if q.down or (m.inertUntil or 0) > now then
 				return 0, false
 			end
+			amount *= F.wear()
 			if q.who == "sentinel" and not q.stuck then
 				local k = T.armor.broken
 				if not q.bare then

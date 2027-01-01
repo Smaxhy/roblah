@@ -76,7 +76,7 @@ return function(Fx: any)
 				local e = a:Lerp(b, soft(k))
 				if low[i] then
 					low[i].set(a + UP * 0.35, e + UP * 0.35)
-					low[i].look(RED, if up then 0.6 else 0.34)
+					low[i].look(RED, if up then 0.5 else 0.3)
 				end
 				if high[i] then
 					high[i].set(a + UP * 7.5, e + UP * 7.5)
@@ -294,7 +294,7 @@ return function(Fx: any)
 		local key = "open" .. tostring(m:GetAttribute("SysWho")) .. tostring(m.Name)
 		local j = run(d.secs, function(k)
 			if m.Parent and m.PrimaryPart then
-				local p = m.PrimaryPart.Position
+				local p = m.PrimaryPart.CFrame.Position
 				local yes, y = Fx.there(p)
 				circle(list, V(p.X, (if yes then y else centre().Y) + 0.35, p.Z), r, 0, 1 - k)
 				for _, l in list do

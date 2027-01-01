@@ -178,7 +178,8 @@ function Fx.centre(): Vector3
 	for _, m in Tags:GetTagged("BeneathSlab") do
 		if m:GetAttribute("I") == 1 and m.PrimaryPart and m:IsDescendantOf(Workspace) then
 			local p = m.PrimaryPart
-			Fx.at = V(p.Position.X, p.Position.Y + p.Size.Y / 2 - (m:GetAttribute("Y") or 0), p.Position.Z)
+			local o = p.CFrame.Position
+			Fx.at = V(o.X, o.Y + p.Size.Y / 2 - (m:GetAttribute("Y") or 0), o.Z)
 			return Fx.at
 		end
 	end
@@ -479,7 +480,7 @@ function Fx.spot(m: any, name: string, k: number?): Vector3
 		end
 		local who = m:GetAttribute("SysWho") or "system"
 		local tall = Lay.TALL[who] or 6
-		return m.PrimaryPart.Position + UP * (tall * (k or 0.6) - (if Lay.TALL[who] then tall / 2 else 3))
+		return m.PrimaryPart.CFrame.Position + UP * (tall * (k or 0.6) - (if Lay.TALL[who] then tall / 2 else 3))
 	end)
 	return if ok and p then p else centre() + UP * 10
 end
@@ -499,12 +500,14 @@ local function stepBodies(dt: number)
 		end
 		local snap = m:GetAttribute("SysSnap")
 		if snap ~= b.snap or not b.at then
-			b.snap, b.at, b.face = snap, at, face
+			b.snap, b.at, b.face, b.goal = snap, at, face, at
 			root.CFrame = CFrame.lookAt(at, at + face)
 			continue
 		end
-		local far = (at - b.at).Magnitude
-		if far < 0.01 and face:Dot(b.face) > 0.9999 then
+		if at ~= b.goal then
+			-- (it takes as long as till the next place comes: that is an even walk)
+			b.p0, b.goal, b.t = b.at, at, 0
+		elseif (b.t or 1) >= 1 and face:Dot(b.face) > 0.9999 then
 			if b.moved then
 				b.moved = nil
 				root.CFrame = CFrame.lookAt(at, at + face)
@@ -512,8 +515,8 @@ local function stepBodies(dt: number)
 			continue
 		end
 		b.moved = true
-		-- (so fast that it is there as the next place comes: a tenth of a second)
-		b.at = b.at:Lerp(at, 1 - math.exp(-dt * (if far > 9 then 26 else 15)))
+		b.t = min(1, (b.t or 1) + dt / 0.105)
+		b.at = (b.p0 or b.at):Lerp(at, b.t)
 		local f = b.face:Lerp(face, 1 - math.exp(-dt * 12))
 		b.face = if f.Magnitude > 0.05 then f.Unit else face
 		root.CFrame = CFrame.lookAt(b.at, b.at + b.face)
@@ -536,7 +539,7 @@ local function stoneIn(m: any)
 			table.insert(s.parts, { p = p, cf = p.CFrame })
 		end
 	end
-	s.at = root.Position - UP * root.Size.Y / 2
+	s.at = root.CFrame.Position - UP * root.Size.Y / 2
 	s.tall, s.long = root.Size.Y, max(root.Size.X, root.Size.Z)
 	sound("earth.rumble", s.at, 0.7, 1.1)
 	if look == "thread" then
@@ -547,6 +550,7 @@ local function stoneIn(m: any)
 		s.lines = lines(6)
 	end
 end
+Fx.stoneIn = stoneIn
 local function stepStones(now: number)
 	local clock = Fx.clock
 	for m, s in stones do
