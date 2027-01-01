@@ -29,6 +29,7 @@ local function at(az: number, r: number, y: number): Vector3
 	return V(-sin(a) * r, y, -cos(a) * r)
 end
 City.at = at
+City.PARTS = { "brShore", "brShoreB", "brTown1", "brTown2", "brTown3", "brTown4" }
 City.EDGE = 1000 -- (how far the river's own piece goes)
 -- what is `r` away and `tall` over the water's shore, brought to `to`: how tall it is there, seen from the bridge
 local EYE = 5
@@ -44,6 +45,7 @@ return function(add: any, K: any): any
 	end
 
 	-- ── a building ── m: its walls, L: its lit windows; air = how much haze lies before it
+	local record: { any }? = nil -- (City.blocks: where they are, how large, what color; nothing is built)
 	local function town(m: any, L: any?, air: number)
 		local T: any = {}
 		local function see(c: Color3, y: number): Color3
@@ -271,6 +273,10 @@ return function(add: any, K: any): any
 				kind = b.kind or ({ "bands", "fins", "holes", "pairs" })[1 + floor(h(b.seed, 4) * 3.999)], wall = b.wall or WALLS[1 + floor(h(b.seed, 5) * 7.999)], glass = b.glass or GLASS[1 + floor(h(b.seed, 6) * 3.999)],
 				floor = (b.floor or 1) * (11 + 6 * h(b.seed, 7)), room = (b.room or 1) * (9 + 6 * h(b.seed, 8)), lit = b.lit, lift = b.lift,
 			}
+			if record then
+				table.insert(record, { b = b, c = see(mix(o.wall, o.glass, 0.42), b.y + b.tall * 0.6), top = see(o.wall, b.y + b.tall) })
+				return
+			end
 			ways[b.way](b, o)
 		end
 		return T
@@ -495,6 +501,98 @@ return function(add: any, K: any): any
 			end
 			return m
 		end)
+	end
+	-- ══ THE SAME CITY IN BLOCKS ═══ for where no mesh can be made (client/Films/Bridge/PlaceSpare). Made of the same list:
+	-- { block = { { cf, size, color } .. }, Wedge = .., lit = .. }
+	function City.blocks(): { [string]: { any } }
+		local out: { [string]: { any } } = { block = {}, Wedge = {}, lit = {} }
+		local list: { any } = {}
+		record = list
+		near[1](new())
+		local close = #list
+		town2(new(), nil, -66, 100)
+		record = nil
+		local function put(shape: string, cf: CFrame, size: Vector3, c: Color3)
+			table.insert(out[shape], { cf, size, c })
+		end
+		local small = 0
+		for i, q in list do
+			local b = q.b
+			local base = CFrame.new(b.x, b.y, b.z) * CFrame.Angles(0, -b.turn, 0)
+			-- k0 .. k1 of its height, so much of its width
+			local function part(k0: number, k1: number, w: number, d: number, c: Color3, x: number?)
+				put("block", base * CFrame.new(x or 0, b.tall * (k0 + k1) / 2 - 2, 0), V(b.w * w, b.tall * (k1 - k0) + 4, b.d * d), c)
+			end
+			if i > close then
+				if i % 7 < 2 then
+					part(0, 0.7, 1.4, 1, q.c)
+					part(0.66, 1, 0.8, 0.7, q.top)
+				elseif i % 7 < 4 then
+					part(0, 1, 1.5, 1, q.c)
+				end
+			elseif b.tall < 64 then
+				small += 1
+				if small % 4 == 0 then
+					part(0, 1.1, 2.8, 1.4, q.c)
+				end
+			else
+				if b.way == "steps" or b.way == "stack" then
+					part(0, 0.46, 1, 1, q.c)
+					part(0.44, 0.75, 0.76, 0.76, q.c)
+					part(0.73, 1, 0.5, 0.5, q.top)
+				elseif b.way == "needle" then
+					part(0, 0.5, 0.95, 0.95, q.c)
+					part(0.48, 0.84, 0.72, 0.72, q.c)
+					part(0.82, 1.08, 0.22, 0.22, q.top)
+				elseif b.way == "twin" then
+					part(0, 1, 0.5, 0.6, q.c, -b.w * 0.5)
+					part(0, 0.86, 0.5, 0.6, q.c, b.w * 0.5)
+				elseif b.way == "slope" or b.way == "old" then
+					part(0, 0.78, 1, 0.8, q.c)
+					put("Wedge", base * CFrame.new(0, b.tall * 0.88, 0), V(b.w, b.tall * 0.2, b.d * 0.8), q.top)
+				else
+					part(0, 0.94, 0.95, 0.7, q.c)
+					part(0.92, 1, 0.6, 0.5, q.top)
+				end
+				-- a few storeys where the light is on, on the side that looks at the bridge
+				if i % 2 == 0 then
+					local out2 = base.LookVector
+					local face2 = if out2:Dot(V(b.x, 0, b.z)) < 0 then -1 else 1
+					local deep = (if b.way == "slope" or b.way == "old" then 0.8 elseif b.way == "twin" then 0.6 elseif b.way == "slab" or b.way == "round" or b.way == "twist" then 0.7 else 1) * b.d / 2
+					for k = 1, 2 do
+						local w = b.w * (0.14 + 0.2 * h(i, k))
+						put("lit", base * CFrame.new(b.w * 0.24 * hs(i, k + 2), b.tall * (0.12 + 0.3 * h(i, k + 4)), face2 * (deep + 0.6)), V(w, 2.4, 1), mix(rgb(255, 204, 136), HAZE, 0.3))
+					end
+				end
+			end
+		end
+		-- the shore they stand on, and the blocks that hold the great cables
+		for _, q in { { -62, 37, 620, 5 }, { 60, 100, 812, 2 } } do
+			for i = 1, q[4] do
+				local az = q[1] + (q[2] - q[1]) * (i - 0.5) / q[4]
+				local p = at(az, (q[3] + 1000) / 2, WATER + 3)
+				put("block", CFrame.lookAt(p, V(0, p.Y, 0)), V(2 * 1000 * math.tan(rad((q[2] - q[1]) / q[4] / 2)), 10, 1000 - q[3]), mix(rgb(84, 76, 76), HAZE, 0.3))
+			end
+		end
+		local z0, stone = Plan.ROAD.far, rgb(112, 100, 96)
+		for e = -1, 1, 2 do
+			put("block", CFrame.new(e * 37, (WATER + 13) / 2, z0 - 14), V(12, 13 - WATER, 34), stone)
+		end
+		put("block", CFrame.new(0, -6, z0 - 130), V(66, 12, 232), stone)
+		for i = 0, 3 do
+			put("block", CFrame.new(0, (WATER - 12) / 2, z0 - 30 - i * 58), V(58, -12 - WATER, 11), dim(stone, 0.85))
+		end
+		-- hills far behind: two wedges back to back are one
+		for i = 0, 7 do
+			local az = -66 + i * 22 + 5 * hs(i, 3)
+			local tall, w = 60 + 110 * h(i, 5), 260 + 120 * h(i, 6)
+			local p = at(az, 1390 + 14 * (i % 3), WATER + tall / 2)
+			local cf = CFrame.lookAt(p, V(0, p.Y, 0)) * CFrame.Angles(0, pi / 2, 0)
+			local c = mix(rgb(96, 92, 120), HAZE, 0.84)
+			put("Wedge", cf * CFrame.new(0, 0, -w / 2), V(20, tall, w), c)
+			put("Wedge", cf * CFrame.new(0, 0, w / 2) * CFrame.Angles(0, pi, 0), V(20, tall, w), c)
+		end
+		return out
 	end
 	return City
 end

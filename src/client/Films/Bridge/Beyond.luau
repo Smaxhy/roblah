@@ -14,6 +14,7 @@
 local F = require(script.Parent.Parent:WaitForChild("FilmMath"))
 local Plan = require(script.Parent:WaitForChild("Plan"))
 local Forms = require(script.Parent:WaitForChild("BeyondForms"))
+local Spare = require(script.Parent:WaitForChild("BeyondSpare"))
 local PlaceForms = require(script.Parent:WaitForChild("PlaceForms"))
 local V, CF, A, C3, rgb = Vector3.new, CFrame.new, CFrame.Angles, Color3.new, Color3.fromRGB
 local sin, cos, pi, max, min, clamp, rad, exp = math.sin, math.cos, math.pi, math.max, math.min, math.clamp, math.rad, math.exp
@@ -23,7 +24,8 @@ local O = Plan.BEYOND
 local WHITE = C3(1, 1, 1)
 
 local Beyond: any = {}
-Beyond.FROM, Beyond.TO, Beyond.FREE = T.dive - 0.04, T.title + 0.02, 14
+Beyond.FROM, Beyond.TO, Beyond.FREE = T.inside, T.title + 0.02, 14
+local WARMS = T.inside - 0.5 -- (its dust is there when the lens comes in)
 -- the strokes: { when, how bright }
 local BEATS = { { T.inside + 0.03, 0.55 }, { T.bolts, 1 }, { T.bolts + 0.05, 0.6 }, { 5.79, 0.9 }, { 5.9, 1 }, { 5.94, 0.55 }, { T.gather + 0.02, 0.9 }, { 6.11, 1 } }
 
@@ -56,6 +58,11 @@ local function axis(d: number): Vector3
 	local e = max(0, d)
 	return O + V(BX * e * e, BY * e * e, -d)
 end
+-- a place beside it: x to the right, y up (the way bends so little that its own right and up are nearly the world's)
+local function beside(d: number, x: number, y: number): Vector3
+	local e = max(0, d)
+	return O + V(BX * e * e + x, BY * e * e + y, 2 * e * (BX * x + BY * y) - d)
+end
 local function along(d: number): CFrame
 	local p = axis(d)
 	local e = max(0, d)
@@ -80,7 +87,8 @@ function Beyond.new(kit: any, X: any): any
 	local pile = X.pile
 	local Y: any = { flash = flash }
 	local function thing(name: string, n: number, mat: string, o: any?): any
-		local d: any = { mesh = name, n = n, mat = mat, fixed = true, cast = false }
+		-- (only: where it can't be made BeyondSpare stands there)
+		local d: any = { mesh = name, n = n, mat = mat, fixed = true, cast = false, only = true }
 		for a, b in o or {} do
 			d[a] = b
 		end
@@ -92,8 +100,13 @@ function Beyond.new(kit: any, X: any): any
 	local DARK = rgb(20, 14, 36)
 	local beasts = { beWhale = thing("beWhale", 1, "SmoothPlastic", { color = DARK }), beAntler = thing("beAntler", 1, "SmoothPlastic", { color = DARK }), beStrider = thing("beStrider", 1, "SmoothPlastic", { color = DARK }) }
 	local eyes = pile({ mesh = "beStreak", n = 3, mat = "Neon", color = rgb(236, 226, 255), cast = false, fixed = true })
-	local ruins = { thing("beShaft", if low then 5 else 11, "Limestone"), thing("beArch", if low then 2 else 5, "Limestone"), thing("rock1", if low then 10 else 26, "Slate", { color = rgb(168, 152, 190) }), thing("rock2", if low then 8 else 22, "Slate", { color = rgb(146, 132, 178) }), thing("brCarFar", 3, "SmoothPlastic"), thing("brLamp", 2, "SmoothPlastic", { color = rgb(255, 255, 255) }) }
-	local streak = pile({ mesh = "beStreak", n = 44, mat = "Neon", color = rgb(190, 200, 255), clear = 0.35, cast = false })
+	local ruins = { thing("beShaft", if low then 5 else 11, "Limestone"), thing("beArch", if low then 2 else 5, "Limestone"), thing("rock1", if low then 10 else 26, "Slate", { color = rgb(168, 152, 190), only = false, like = "CornerWedge" }), thing("rock2", if low then 8 else 22, "Slate", { color = rgb(146, 132, 178), only = false, like = "Wedge" }), thing("brCarFar", 3, "SmoothPlastic"), thing("brLamp", 2, "SmoothPlastic", { color = rgb(255, 255, 255) }) }
+	local streak = pile({ mesh = "beStreak", like = "plate", n = 44, mat = "Neon", color = rgb(190, 200, 255), clear = 0.35, cast = false })
+	local KIND = { "beShaft", "beArch", false, false, "brCarFar", "brLamp" } :: { any }
+	local spare = Spare.new(kit, {
+		beBones = if low then 1 else 2, beFrost = if low then 1 else 2, beHold = if low then 1 else 2, beBolt = 4, beWhale = 1, beAntler = 1, beStrider = 1,
+		beShaft = ruins[1].def.n, beArch = ruins[2].def.n, brCarFar = 3, brLamp = 2,
+	})
 	local back = { kit:beam({ emission = 0.8 }), kit:beam({ emission = 0.8 }) }
 	local lamp = kit:light()
 	local mist = kit:emitter({ tex = "smoke", at = along(190) * A(pi / 2, 0, 0), box = V(170, 30, 170), colors = { rgb(168, 156, 226), rgb(96, 82, 170) }, size = { { 0, 20 }, { 1, 46 } }, clear = { { 0, 1 }, { 0.3, 0.86 }, { 1, 1 } }, life = { 0.5, 0.8 }, speed = { 190, 300 }, spread = { 4, 4 }, spin = { -20, 20 }, rot = { 0, 360 }, emission = 0.25 })
@@ -114,11 +127,17 @@ function Beyond.new(kit: any, X: any): any
 			local size = if kind == 1 then 0.9 + 0.7 * h(id, 10) elseif kind == 2 then 0.9 + 0.5 * h(id, 10) elseif rock then 4 + 13 * h(id, 10) ^ 2 else 1
 			local half = if kind == 1 then 9 * size elseif kind == 2 then 14 * size elseif rock then size * 0.6 elseif kind == 5 then 8 else 15
 			FLY[id] = {
-				p = p, w = w, r = Beyond.FREE + half + (if rock then 62 else 26) * h(id, 2) ^ 1.2, d = 40 + 540 * ((i - 0.5 + 0.4 * hs(id, 3)) / p.def.n), fast = 0.9 + 0.5 * h(id, 4),
+				p = p, kind = KIND[kind], w = w, r = Beyond.FREE + half + (if rock then 62 else 26) * h(id, 2) ^ 1.2, d = 40 + 540 * ((i - 0.5 + 0.4 * hs(id, 3)) / p.def.n), fast = 0.9 + 0.5 * h(id, 4),
 				turn = A(h(id, 5) * 6, h(id, 6) * 6, h(id, 7) * 6), axis = F.hv(id + 3), spin = (0.8 + 2.2 * h(id, 8)) * (if h(id, 9) > 0.5 then 1 else -1), late = 0.35 * h(id, 11), size = size,
 				color = if kind == 5 then ({ rgb(214, 104, 74), rgb(132, 168, 204), rgb(222, 196, 156) })[i] else p.def.color or WHITE,
 			}
 		end
+	end
+
+	local LINES = {}
+	for i = 1, streak.def.n do
+		local w, r = i * 2.39996, 15 + 72 * h(i, 71)
+		LINES[i] = { x = cos(w) * r, y = sin(w) * r, d = h(i, 72) * 420, late = 0.35 + 0.6 * h(i, 73), long = 16 + 34 * h(i, 74) }
 	end
 
 	-- the three, each for as long as its flash lasts: { shape, from, to, place at the start, place at the end, size, turned, eyes }
@@ -137,11 +156,20 @@ function Beyond.new(kit: any, X: any): any
 		end
 	end
 
+	-- (the colors of a kind: as they are, and as they are in a flash)
+	local DIM, BRIGHT = {}, {}
+	for i, q in FLY do
+		DIM[i], BRIGHT[i] = F.times(q.color, 0.86), mix(q.color, WHITE, 0.45)
+	end
 	local on = false
 	function Y.at(t: number, _clock: number?, _k: number?)
 		if t < Beyond.FROM or t > Beyond.TO then
-			if on then
+			if t >= WARMS and t < Beyond.FROM then
+				on = true
+				mist.rate, motes.rate = 46, 90
+			elseif on then
 				on = false
+				spare.flush()
 				mist.rate, motes.rate = 0, 0
 				back[1]:off()
 				back[2]:off()
@@ -150,6 +178,7 @@ function Beyond.new(kit: any, X: any): any
 			return
 		end
 		on = true
+		local bare = spare.wanted()
 		local u0 = t - T.inside
 		local s, f = flow(t), flash(t)
 		-- it runs together: toward a place a little before him
@@ -170,38 +199,46 @@ function Beyond.new(kit: any, X: any): any
 					cf = CF((goal - cf.Position) * 0.25 * g * g) * cf
 				end
 				lands[q[1]].add(cf, V(squeeze, squeeze, 1), tone)
+				if bare and i < 7 then
+					spare.put(q[1], cf, V(squeeze, squeeze, 1), tone)
+				end
 			end
 		end
 		veil.add(CF(axis(-70)) * CFrame.lookAt(V(0, 0, 0), axis(900) - axis(-70)) * A(0, 0, 0.9 * u0 + g), V(330 * (1 - 0.3 * g), 330 * (1 - 0.3 * g), 1150), mix(rgb(206, 200, 232), WHITE, max(0.7 * f, g)))
 		-- what flies
-		for _, q in FLY do
+		local pale = max(f, g)
+		local swing, whirl = 0.35 * u0, u0 * (1 + 3 * g)
+		for i, q in FLY do
 			local d = q.d - s * q.fast
 			if d < -30 then
 				continue
 			end
-			local w = q.w + 0.35 * u0
-			local p = along(d) * V(cos(w) * q.r, sin(w) * q.r, 0)
+			local w = q.w + swing
+			local p = beside(d, cos(w) * q.r, sin(w) * q.r)
 			local size = q.size
-			local k = E.into(clamp((g - q.late * 0.5) / (1 - q.late * 0.5), 0, 1))
-			if k > 0 then
+			if g > 0 then
+				local k = E.into(clamp((g - q.late * 0.5) / (1 - q.late * 0.5), 0, 1))
 				p = p:Lerp(goal, k)
 				size *= 1 - 0.85 * k
 			end
-			q.p.add(CF(p) * q.turn * CFrame.fromAxisAngle(q.axis, q.spin * u0 * (1 + 3 * g)), size, mix(F.times(q.color, 0.86), mix(q.color, WHITE, 0.45), max(f, g)))
+			local cf, c = CF(p) * CFrame.fromAxisAngle(q.axis, q.spin * whirl) * q.turn, DIM[i]:Lerp(BRIGHT[i], pale)
+			q.p.add(cf, size, c)
+			if bare and q.kind then
+				spare.put(q.kind, cf, size, c)
+			end
 		end
 		-- lines of light: they show how fast it goes
-		for i = 1, streak.def.n do
-			local w = i * 2.39996
-			local r = 15 + 72 * h(i, 71)
-			local d = (h(i, 72) * 420 - s * 1.9) % 420 - 20
-			local c = along(d)
-			local p = c * V(cos(w) * r, sin(w) * r, 0)
-			local way = c.LookVector
+		for _, q in LINES do
+			local d = (q.d - s * 1.9) % 420 - 20
+			local p = beside(d, q.x, q.y)
+			local cf
 			if g > 0 then
-				p = p:Lerp(goal, g * (0.35 + 0.6 * h(i, 73)))
-				way = (goal - p).Unit
+				p = p:Lerp(goal, g * q.late)
+				cf = CFrame.lookAt(p, goal)
+			else
+				cf = CF(p) * A(2 * BY * max(0, d), -2 * BX * max(0, d), 0)
 			end
-			streak.add(CFrame.lookAt(p, p + way), V(0.2, 0.2, (16 + 34 * h(i, 74)) * (1 - 0.4 * g)), nil, 0.5 - 0.3 * max(f, g) + 0.5 * clamp((40 - d) / 60, 0, 0.6))
+			streak.add(cf, V(0.2, 0.2, q.long * (1 - 0.4 * g)), nil, 0.5 - 0.3 * pale + 0.5 * clamp((40 - d) / 60, 0, 0.6))
 		end
 		-- those who live here; the light stands behind them
 		local n = 0
@@ -211,6 +248,9 @@ function Beyond.new(kit: any, X: any): any
 				local p = O + q[4]:Lerp(q[5], u)
 				local cf = CF(p) * q[7] * A(0.03 * sin(t * 9), 0, 0.03 * sin(t * 7))
 				beasts[q[1]].add(cf, q[6])
+				if bare then
+					spare.put(q[1], cf, q[6], DARK)
+				end
 				for _, e in q[8] do
 					eyes.add(cf * CF(e * q[6]), q[6] * 0.016)
 				end
@@ -234,7 +274,11 @@ function Beyond.new(kit: any, X: any): any
 				local L = d.Magnitude
 				local up = d.Unit
 				local side = up:Cross(V(0, 0, 1)).Unit
-				bolts.add(CFrame.fromMatrix((q.p + q.q) / 2, side, up, side:Cross(up)) * A(0, q.roll, 0), L, nil, (u / 0.085) ^ 2 * 0.9)
+				local cf = CFrame.fromMatrix((q.p + q.q) / 2, side, up, side:Cross(up)) * A(0, q.roll, 0)
+				bolts.add(cf, L, nil, (u / 0.085) ^ 2 * 0.9)
+				if bare then
+					spare.put("beBolt", cf, L, rgb(226, 230, 255))
+				end
 				if q.k > best then
 					best, where = q.k, (q.p + q.q) / 2
 				end
@@ -246,6 +290,7 @@ function Beyond.new(kit: any, X: any): any
 		else
 			lamp:off()
 		end
+		spare.flush()
 	end
 	return Y
 end
