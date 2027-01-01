@@ -487,12 +487,51 @@ end
 -- (the server moves them ten times a second: here it is one movement)
 local bodies: { [any]: any } = {}
 Fx.bodies = bodies
+-- THE HOLLOW gives no light, and on black stone nobody finds it: while it isn't doing anything a thin pale edge is round
+-- it, and a thin line round its feet. As it goes into a shadow both go out
+local function rim(m: any, b: any, dt: number)
+	local act = m:GetAttribute("SysAct")
+	local over = Workspace:GetServerTimeNow() - (m:GetAttribute("SysImpact") or 0) > 0.15 -- (its blow has landed)
+	local seen = act ~= "sink" and act ~= "under" and act ~= "down" and (over or act == "hol_hands")
+	b.rimK = clamp((b.rimK or 0) + (if seen then dt * 3 else -dt * 9), 0, 1)
+	if not b.rim then
+		local hl = Instance.new("Highlight")
+		hl.Name = "SysRim"
+		hl.FillTransparency, hl.OutlineColor, hl.OutlineTransparency = 1, PALE, 1
+		hl.DepthMode = Enum.HighlightDepthMode.Occluded
+		hl.Parent = m
+		b.rim, b.feet = hl, Fx.lines(10)
+	end
+	if b.rimK ~= b.rimWas then
+		b.rimWas = b.rimK
+		b.rim.OutlineTransparency = 1 - 0.75 * b.rimK
+	end
+	local yes, y = there(b.at)
+	Fx.circle(b.feet, V(b.at.X, (if yes then y else centre().Y) + 0.3, b.at.Z), 4.2, Fx.clock * 0.3)
+	for _, l in b.feet do
+		l.look(PALE, 0.16, 1 - 0.6 * b.rimK)
+	end
+end
+local function unrim(b: any)
+	if b.feet then
+		Fx.off(b.feet)
+		b.feet = nil
+	end
+	if b.rim then
+		b.rim:Destroy()
+		b.rim = nil
+	end
+end
 local function stepBodies(dt: number)
 	for m, b in bodies do
 		local root = m.PrimaryPart
 		if not m.Parent or not root then
 			bodies[m] = nil
+			unrim(b)
 			continue
+		end
+		if b.at and m:GetAttribute("SysWho") == "hollow" then
+			rim(m, b, dt)
 		end
 		local at, face = m:GetAttribute("SysAt"), m:GetAttribute("SysFace")
 		if not at or not face then
@@ -526,6 +565,35 @@ end
 -- ── stones that stand there ──
 local stones: { [any]: any } = {}
 Fx.stones = stones
+local function dress(m: any, s: any, root: any, name: string, flat_: boolean?)
+	local n = 0
+	for _, p in m:GetChildren() do
+		if p:IsA("BasePart") and p ~= root then
+			pcall(function()
+				p.LocalTransparencyModifier = 1
+			end)
+			if p.ClassName == "Part" then
+				n += 1
+				if n % 3 == 1 then
+					local own = Shapes.own(name)
+					local size = p.Size
+					table.insert(s.parts, {
+						p = own,
+						cf = if flat_ then p.CFrame * CF(0, size.Y / 2, 0) else p.CFrame * CF(0, -size.Y / 2, 0) * ANG(0, (#s.parts % 6) * pi / 3, 0),
+						size = if name == "span" then 1 elseif name == "column" then V(size.X / 7, size.Y / 16.6, size.X / 7) * own.size else V(size.X / 2.6, size.Y / 9, size.X / 2.6) * own.size,
+					})
+				end
+			end
+		end
+	end
+end
+local function undress(s: any)
+	for _, e in s.parts do
+		Shapes.give(e.p)
+	end
+	s.parts = {}
+end
+local DRESS = { color = STONE, light = PALE }
 local function stoneIn(m: any)
 	local root = m.PrimaryPart
 	if stones[m] or not root then
@@ -534,11 +602,8 @@ local function stoneIn(m: any)
 	local look = m:GetAttribute("SysStone") or "pillar"
 	local s: any = { m = m, look = look, parts = {}, from = m:GetAttribute("UpFrom") or 0, secs = m:GetAttribute("UpSecs") or 0, hits = m:GetAttribute("Hits"), lines = {} }
 	stones[m] = s
-	for _, p in m:GetChildren() do
-		if p:IsA("BasePart") and p ~= root then
-			table.insert(s.parts, { p = p, cf = p.CFrame })
-		end
-	end
+	-- (the server stands up three blocks and a broken head for each column: ours goes over them, just as wide and as high)
+	dress(m, s, root, if look == "pillar" or look == "wall" then "column" else "obelisk")
 	s.at = root.CFrame.Position - UP * root.Size.Y / 2
 	s.tall, s.long = root.Size.Y, max(root.Size.X, root.Size.Z)
 	sound("earth.rumble", s.at, 0.7, 1.1)
@@ -557,6 +622,7 @@ local function stepStones(now: number)
 		if not m.Parent then
 			stones[m] = nil
 			off(s.lines)
+			undress(s)
 			continue
 		end
 		local k = if s.secs > 0 then clamp((now - s.from) / s.secs, 0, 1) else 1
@@ -578,7 +644,7 @@ local function stepStones(now: number)
 			local down = s.tall * (1 - sqrt(k)) * 1.02
 			local x = if sh < 0.3 then sin(clock * 90) * 0.22 * (1 - sh / 0.3) elseif k < 1 then sin(clock * 70) * 0.12 else 0
 			for _, e in s.parts do
-				e.p.CFrame = CF(x, -down, 0) * e.cf
+				Shapes.put(e.p, CF(x, -down, 0) * e.cf, e.size, DRESS)
 			end
 			s.up = k >= 1 and sh >= 0.3
 		end
@@ -595,6 +661,29 @@ local function stepStones(now: number)
 			for _, l in s.lines do
 				l.look(PALE, 0.2, 0.25)
 			end
+		end
+	end
+end
+
+-- ── the Architect's bridges ── (the same: our stone over the server's blocks)
+local bridges: { [any]: any } = {}
+Fx.bridges = bridges
+local function bridgeIn(m: any)
+	if bridges[m] then
+		return
+	end
+	local s: any = { parts = {} }
+	bridges[m] = s
+	dress(m, s, nil, "span", true)
+	for _, e in s.parts do
+		Shapes.put(e.p, e.cf, 1, DRESS)
+	end
+end
+local function stepBridges()
+	for m, s in bridges do
+		if not m.Parent then
+			bridges[m] = nil
+			undress(s)
 		end
 	end
 end
@@ -716,6 +805,30 @@ function Fx.land(d: any)
 	end
 end
 
+-- the whole floor is marked: one mark, and it is the floor. -> its way out: off(landed)
+function Fx.floorMark(secs: number): ((boolean) -> ())?
+	local FM = client("FloorMarks")
+	if not FM then
+		return nil
+	end
+	local ok, mk = pcall(FM.new, "circle", { at = centre() + UP * 0.16, radius = Lay.REACH - 8 }, Shapes.folder(), { color = Color3.fromRGB(255, 64, 76), heavy = true })
+	if not ok then
+		return nil
+	end
+	local j = run(secs, function(k)
+		mk.grow(k)
+	end)
+	return function(landed: boolean)
+		j.over = true
+		mk.land(landed)
+		run(0.3, function(k)
+			mk.fade(k)
+		end, function()
+			mk.destroy()
+		end)
+	end
+end
+
 -- ═════ WORDS ═════ are its own interface's (client/Beneath/Panel, which hears the same cues). Without it: the game's own line
 function Fx.write(title: string, sub: string?, secs: number?)
 	if Fx.panel and Fx.panel() then
@@ -748,8 +861,17 @@ local function stepHush(dt: number)
 end
 
 -- ═════ ITS LOOP ═════
+local lookAt = 0
 function Fx.step(dt: number)
 	Fx.clock += dt
+	if Fx.clock > lookAt then
+		lookAt = Fx.clock + 0.3
+		local white = false
+		for _, m in Tags:GetTagged("Beneath") do
+			white = white or m:GetAttribute("SysPlace") == "white"
+		end
+		Shapes.white = white
+	end
 	for _, j in table.clone(jobs) do
 		if not j.over then
 			j.t += dt
@@ -769,6 +891,7 @@ function Fx.step(dt: number)
 	end
 	stepBodies(dt)
 	stepStones(Workspace:GetServerTimeNow())
+	stepBridges()
 	stepCopies()
 	stepHush(dt)
 end
@@ -780,7 +903,7 @@ function Fx.clear()
 	Fx.hush = 0
 end
 function Fx.busy(): boolean
-	return next(bodies) ~= nil or next(stones) ~= nil or next(copies) ~= nil or next(live) ~= nil or #jobs > 0 or (Fx.hushK or 0) > 0
+	return next(bodies) ~= nil or next(stones) ~= nil or next(copies) ~= nil or next(bridges) ~= nil or next(live) ~= nil or #jobs > 0 or (Fx.hushK or 0) > 0
 end
 local loop: any = nil
 function Fx.awake()
@@ -817,8 +940,13 @@ function Fx.stop()
 	table.clear(jobs)
 	for _, s in stones do
 		off(s.lines)
+		undress(s)
 	end
 	table.clear(stones)
+	table.clear(bridges)
+	for _, b in bodies do
+		unrim(b)
+	end
 	table.clear(bodies)
 	table.clear(slabs)
 	Fx.at, Fx.hushK = nil, 0
@@ -861,6 +989,7 @@ function Fx.start(cfg: any)
 	end)
 	watch("SysStone", stoneIn)
 	watch("SysCopy", copyIn)
+	watch("SysBridge", bridgeIn)
 end
 
 (require(script.Parent:WaitForChild("FightLooks")) :: any)(Fx);
