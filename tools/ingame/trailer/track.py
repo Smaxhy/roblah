@@ -47,7 +47,7 @@ for s in h["sounds"]:
     if s["looped"] or s["name"] in("heart",) or s["t"]<1.4 or s.get("group")=="LifeSimMusic": continue
     q=place("fight",s["t"])
     if q: cue(s["name"],q[0],0,s["speed"]); out[-1]["vol"]=[[q[0],max(v for _,v in s["vol"])*.5]]; kept+=1
-for t,v in ((.62,1),(1.5,.7)): cue("film.slam",at["f1"]+t,v); cue("film.hit.metal",at["f1"]+t+.03,v*.8); cue("film.rock.chips",at["f1"]+t+.1,.6)
+rise("film.suck",at["f1b"]-.03,.7,.5); cue("film.slam",at["f1b"],1); cue("film.hit.metal",at["f1b"]+.03,.8); cue("film.rock.chips",at["f1b"]+.1,.6); cue("heavy.whoosh",at["f1b"]+.25,.6)
 cue("film.slam",at["f2"]+.3,.9); cue("film.hit.metal",at["f2"]+.33,.7,.9); cue("film.rock.shower",at["f2"]+.4,.6)
 cue("heavy.whoosh",at["f3"]+.05,1,.9); cue("film.sonic",at["f3"]+.12,.55)
 for i in range(4): t=at["f4"]+.33+i*.4; cue("heavy.whoosh",t-.1,.8,1.1+.05*i); cue("film.hit.metal" if i%2 else "film.hit",t,.75+.08*i,1+.04*i); cue("blade.hit",t,.7)
@@ -69,7 +69,7 @@ hit=place("end2",.34)[0]; rise("film.riser",hit,1.3,.7)
 cue("film.sonic",hit,1.1); cue("film.boom.deep",hit+.02,1.3); cue("film.braam",hit+.02,.8,.85); cue("ab.bassdrop",at["e1b"]+.1,.9)
 cue("film.holy.choir",at["e5"]-.1,.5)
 T=E+.18; rise("film.riser",T,1.2,.5); cue("film.braam.horn",T,1); cue("film.boom.deep",T,1.2); cue("film.hits.end",T,.9); cue("film.drum.big",T,1)
-W=E+3.05
+W=E+2.95
 bed("wind.night",0,17,.3,.7); bed("earth.rumble",8,17.3,.35,.6); bed("wind.big",at["g9"]+1.3,at["g10"]+.3,.9,.9); bed("wind.night",17,at["f1"],.4,.75); bed("earth.rumble",at["g17"],at["e1"],.45,.7); bed("film.bed.quake",at["f1"],at["e1"],.25); bed("wind.night",at["e1"],W-.5,.35,.7); bed("earth.rumble",at["e2"],at["e4"],.6,.7)
 hit3=at["g17"]+.3; bar=(at["f1"]-hit3)/3
 song={"bpm":240/bar,"hit":at["f1"],"end":at["e5"]+.1,"parts":[{"t":0,"level":0},{"t":at["g5b"]-.2,"level":1},{"t":at["g9"]+.02,"level":2},{"t":at["g10"]-.9,"level":1},{"t":at["g10"]+.05,"level":0},{"t":at["g11"],"level":1},{"t":at["g12"]-.4,"level":2},{"t":at["g14"]+.6,"level":0},{"t":hit3,"level":3},{"t":at["g18"]+.1,"level":1},{"t":at["f1"],"level":3},{"t":hit+.05,"level":0},{"t":at["e3"],"level":1},{"t":at["e4"],"level":2},{"t":at["e5"],"level":0}]}
