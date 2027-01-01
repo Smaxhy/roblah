@@ -4,7 +4,7 @@
 	WHAT THE THREE FILMS UNDER THE WORLD SHARE (client/Films: "system", "systemend", "inherit"): bows of stone with a thin
 	light in them, rings of pressed air, the dark with its pale edge, the camera's shots, the light from one look to the next.
 		local X = Stage.new(kit, o)        kit, low, n, Lay, Words, Forms, Bodies, pile, flush; PALE, WHITE, BLUE
-		X.bow(i, cf, size, color?, lit?)   X.ring(cf, wide, thick, color, 0..1 gone, much?)     X.spark, X.dome: piles
+		X.bow(i, cf, size, color?, lit?, clear?, light?)   X.ring(cf, wide, thick, color, 0..1 gone, much?)     X.spark, X.dome: piles
 		X.still(t)                         the time of everything that only floats (a film may stop it)
 		X.onPlate(place)                   X.aside(place, size, k): out of the way between the lens and him
 		X.shoot(shots, shakes, t, o)       o = { from(shot, late) -> Vector3 what its places are told from, calm 0..1 }
@@ -53,10 +53,10 @@ function Stage.new(kit: any, o: any): any
 		bow[i] = pile({ mesh = "bow" .. i, n = n, mat = "Basalt", color = rgb(150, 146, 176), cast = false, fixed = true })
 		glow[i] = pile({ mesh = "bow" .. i .. "Light", n = n, mat = "Neon", color = X.PALE, cast = false, fixed = true })
 	end
-	function X.bow(i: number, cf: CFrame, s: any, c: Color3?, lit: number?, clear: number?)
+	function X.bow(i: number, cf: CFrame, s: any, c: Color3?, lit: number?, clear: number?, own: Color3?)
 		bow[i].add(cf, s, c, clear)
 		if (lit or 0) > 0.04 then
-			glow[i].add(cf, s, F.mix(rgb(14, 15, 20), X.PALE, lit :: number), clear)
+			glow[i].add(cf, s, F.mix(rgb(14, 15, 20), own or X.PALE, lit :: number), clear)
 		end
 	end
 	local hoop = pile({ mesh = "hoop", n = if low then 36 else 64, mat = "Neon", cast = false, fixed = true })

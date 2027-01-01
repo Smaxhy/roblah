@@ -17,6 +17,7 @@ local Actor = require(Films:WaitForChild("Actor"))
 local Bodies = require(Films:WaitForChild("Bodies"))
 local Stage = require(System:WaitForChild("Stage"))
 local Void = require(System:WaitForChild("Void"))
+local Remains = require(System:WaitForChild("Remains"))
 local V, CF, rgb = Vector3.new, CFrame.new, Color3.fromRGB
 local A = CFrame.Angles
 local sin, cos, pi, max, min, abs, floor, clamp, exp, sqrt = math.sin, math.cos, math.pi, math.max, math.min, math.abs, math.floor, math.clamp, math.exp, math.sqrt
@@ -68,8 +69,8 @@ local SHOTS, CUTS = Stage.shots({
 		to = { { 3.58, V(10, 9, -17) }, { 4.5, V(8, 7, -17) } },
 		fov = { { 3.58, 60 }, { 4.5, 57 } } },
 	{ from = 4.5, -- over his shoulder: the hand, and what comes out of it; round to the side of both
-		at = { { 4.5, V(5.4, 4.2, 16) }, { 5.3, V(5.8, 4.6, 14.4) }, { 6.0, V(13.6, 7.0, 6.6) }, { 7.05, V(12.2, 6.4, 7.4) } },
-		to = { { 4.5, V(-2.2, 11.5, -18) }, { 5.3, V(-2.2, 9.6, -12) }, { 6.0, V(-1.6, 7.3, -3.6) }, { 7.05, V(-1.4, 7.0, -2.6) } },
+		at = { { 4.5, V(5.4, 4.2, 16) }, { 5.3, V(5.8, 4.6, 14.4) }, { 5.62, V(9.6, 5.9, 11.4) }, { 6.0, V(13.6, 7.0, 6.6) }, { 7.05, V(12.2, 6.4, 7.4) } },
+		to = { { 4.5, V(-2.2, 11.5, -18) }, { 5.3, V(-2.2, 9.6, -12) }, { 5.62, V(-2.0, 8.2, -8) }, { 6.0, V(-1.6, 7.3, -3.6) }, { 7.05, V(-1.4, 7.0, -2.6) } },
 		fov = { { 4.5, 64 }, { 5.3, 60 }, { 6.0, 58 }, { 7.05, 55 } } },
 	{ from = 7.05, -- from high: the place goes; then down to the one who is left
 		at = { { 7.05, V(34, 27, 46) }, { 7.9, V(29, 24, 41) }, { 9.0, V(10, 9, 20) }, { 10, V(6, 5.4, 15) } },
@@ -180,51 +181,13 @@ function Film.new(kit: any, o: any): any
 	local heart = V(0, 22, -16)
 	local heart0 = heart
 	local turns = { 0.4, 1.5, 2.6, 3.7 }
-	-- at the end its pieces don't fall: each lets go of the others and comes to hang round him. Told from where he stands,
-	-- as the last picture sees it: { to the right, up, away }
-	local AWAY = V(-6, 0, -19).Unit
-	local RIGHT = AWAY:Cross(V(0, 1, 0))
-	local ROUND: { [string]: any } = {
-		Head = { 6.6, 1.2, 8 }, ForeR = { -7.6, -2.6, 6 }, Chest = { 15, 2.5, 15 }, SplitR = { 12, 7, 11 }, SplitL = { -13, 0, 15 }, Core = { 5.5, 6.4, 15 }, ArmR = { -11, 8, 18 }, ForeL = { 10.5, -3.2, 6 }, ArmL = { 15, 9, 17 },
-		Torso = { 2.5, -5, 15 }, Body = { -4, -7, 12 }, LegR = { -15, -5, 20 }, ShinR = { -10, -6, 9 }, LegL = { 15, -6, 19 }, ShinL = { 8, -7, 10 },
-	}
-	local WITH = { Index = true, Middle = true, Rest = true, Thumb = true, Hand = true, Gaze = true, Foot = true, CoreRing = true }
-	local order = {}
-	for _, j in sys.r.J do
-		table.insert(order, j)
-	end
-	table.sort(order, function(a: any, b: any): boolean
-		return a.k < b.k
-	end)
+	local remains = Remains.new(sys)
 	local function scatter(t: number)
-		if t < 7.4 then
-			return
+		if t > 7.4 then
+			remains(t, function(i: number): number
+				return E.io(F.span(7.45 + 0.6 * h(i, 51), 8.9 + 0.7 * h(i, 51), t))
+			end, t - 7.4)
 		end
-		local r = sys.r
-		local W = r.W[1]
-		local old = table.clone(W)
-		for i, j in order do
-			local part = string.match(j.name, "^%a%l+") or j.name
-			local cf = old[j.k]
-			if j.parent ~= 0 and (WITH[part] or WITH[j.name] or string.match(j.name, "^Ring%d%a")) then
-				W[j.k] = W[j.parent] * (old[j.parent]:Inverse() * cf)
-				continue
-			end
-			local k = E.io(F.span(7.45 + 0.6 * h(i, 51), 8.9 + 0.7 * h(i, 51), t))
-			local to = ROUND[j.name]
-			local ringed = string.match(j.name, "^Ring(%d)$")
-			if ringed then
-				to = { 3 * hs(i, 52), 5 + 2 * hs(i, 53), 19 + 3 * tonumber(ringed) :: number }
-			elseif not to then
-				local a = i * 2.4
-				to = { 13 * cos(a), 1 + 8 * sin(a), 4 + 13 * h(i, 54) }
-			end
-			local p = V(0, 5, 3) + RIGHT * to[1] + V(0, to[2] + 0.4 * sin(t * 0.8 + i), 0) + AWAY * to[3]
-			local turn = if j.name == "Head" then CFrame.lookAt(p, V(0, 4, 4)).Rotation * A(0.1, 0.2, 0.24) elseif j.name == "ForeR" then CFrame.lookAt(p, V(0, 4, 3)).Rotation * A(1.9, 0, 0.3) else cf.Rotation * A(0.5 * hs(i, 55), 0.7 * hs(i, 56), 0.5 * hs(i, 57))
-			local now = cf:Lerp(CF(p) * turn, k)
-			W[j.k] = now * CFrame.fromAxisAngle(hv(i), 0.09 * (t - 7.4) * k) + V(0, 2.5 * sin(k * pi), 0)
-		end
-		r:draw(1)
 	end
 	local function system(t: number)
 		local r = sys.r
