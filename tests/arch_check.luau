@@ -4,10 +4,12 @@
 	  2. the form: the first time asks for the film, then it comes; its keys, its time, flight, its end
 	  3. every key holds two elements and turns over; each lights its wing; six make G the six lands
 	  4. what each move is worth on an S Gate's boss, and that the small ones are moved, frozen, mended
-	  5. a whole form against a boss, next to the crown's own: about twice as much a second (the owner, December 30:
-	     "the arch monarch mode needs to be stronger"), and for a minute
-	  6. a wing strikes with every blow, each time another; half of a blow gets through; the wings shut once
-	Run: lune run tests/arch_check [1..6] [class]
+	  5. a whole form against a boss, next to the crown's own: two and a half times as much a second (the owner, December
+	     30: "the arch monarch mode needs to be stronger", and again on January 1), and for a minute
+	  6. a wing strikes with every blow, each time another; less than half of a blow gets through; the wings shut once
+	  7. with THE SYSTEM's weapon in hand the two are one (ArchMonarch.MERGE): next to the best other weapon there is, as
+	     far along, about a third more; a giant one with every fourth blow; and it is over when the form is
+	Run: lune run tests/arch_check [1..7] [class]
 ]]
 local process = require("@lune/process")
 local Rig = require("./scaling_rig")
@@ -50,6 +52,7 @@ for s, r in A.Reign.byId do
 	end
 end
 local hum: any, root: any
+local WEAPON: string? = nil -- (section 7: what is in their hand)
 local function be()
 	rig.onDress = function(_life, st, _o)
 		local P = rig.P
@@ -87,7 +90,7 @@ local function be()
 			end
 		end
 	end
-	rig.dress({ class = CLASS, rank = 6, kind = "typical", up = 3, sub = SUB, level = Arch.NEED.level }) -- (nobody has it before)
+	rig.dress({ class = CLASS, rank = 6, kind = "typical", up = 3, sub = SUB, level = Arch.NEED.level, weapon = WEAPON, wlevel = if WEAPON then 20 else nil }) -- (nobody has it before)
 	F.wake(session)
 	player.Character:PivotTo(env.roblox.CFrame.new(3000, 4, 3000))
 	hum = player.Character:FindFirstChildOfClass("Humanoid")
@@ -146,6 +149,7 @@ local function on()
 	return r
 end
 
+print(string.format("(an S Gate's boss: %.0f)", HEALTH))
 print("1. who")
 if want(1) then
 	local l: any = { flags = {} }
@@ -316,10 +320,10 @@ if want(3) or want(4) then
 		print(string.format("          %-6s %5.1f of a hundred of an S Gate's boss", k, worth[k]))
 	end
 	for _, k in Arch.KINDS do
-		check(worth[k] > 2 and worth[k] < 12, k .. ": worth 2 to 12 of a hundred", worth[k])
+		check(worth[k] > 5 and worth[k] < 18, k .. ": worth 5 to 18 of a hundred", worth[k])
 	end
-	check(worth.dive > 4 and worth.dive < 16, "the comet: 4 to 16", worth.dive)
-	check(worth.lands > 25 and worth.lands < 50, "the six lands: 25 to 50", worth.lands)
+	check(worth.dive > 10 and worth.dive < 26, "the comet: 10 to 26", worth.dive)
+	check(worth.lands > 25 and worth.lands < 58, "the six lands: 25 to 58", worth.lands)
 	-- the end of a string
 	if not F.of(session) then
 		on()
@@ -334,9 +338,10 @@ if want(3) or want(4) then
 end
 
 print("5. a whole form")
-if want(5) then
+local fight: (boolean) -> (number, number)
+if want(5) or want(7) then
 	lifeOf().hlArch = { open = true, seen = true }
-	local function fight(arch: boolean): number
+	function fight(arch: boolean): (number, number)
 		lifeOf().hlArch = if arch then { open = true, seen = true } else nil
 		if F.of(session) then
 			F.stop(player, session, "over")
@@ -387,14 +392,17 @@ if want(5) then
 		end
 		return dealt(from) / HEALTH * 100, t
 	end
+end
+if want(5) then
 	local a, ta = fight(false)
 	local b, tb = fight(true)
 	print(string.format("          the crown's form: %.0f of a hundred in %.0f s; the Arch Monarch's: %.0f in %.0f s", a, ta, b, tb))
 	check(b > a * 1.6, "worth far more than a crown's", b / a)
-	-- (until December 30 it was held under twice the crown's; the owner asked for more: 2 to 2.5 times is wanted)
+	-- (1.9 to 2.7 until January 1, when the owner asked for more again: every class at least 2.2. An Assassin's own crown
+	-- does the least of all, so theirs is the most times that: measured at 2.9)
 	print(string.format("          x%.2f a second", (b / tb) / (a / ta)))
-	check(b / tb > a / ta * 1.8, "about twice as much each second", (b / tb) / (a / ta))
-	check(b / tb < a / ta * 2.9, "and no more than that by far", (b / tb) / (a / ta))
+	check(b / tb > a / ta * 2.2, "well over twice as much each second", (b / tb) / (a / ta))
+	check(b / tb < a / ta * (if CLASS == "assassin" then 3.3 else 2.95), "and no more than that by far", (b / tb) / (a / ta))
 end
 
 print("6. its wings strike, and hold")
@@ -455,7 +463,7 @@ if want(6) then
 	tick(0.5)
 	local without = blow(0.3)
 	-- (less for a class whose form guards them as well)
-	check(without > 0 and with / without < Arch.STAND.through + 0.06, "half of a blow gets through at most", string.format("%.2f", with / math.max(1, without)))
+	check(without > 0 and with / without < Arch.STAND.through + 0.06 and Arch.STAND.through <= 0.4, "four tenths of a blow get through at most", string.format("%.2f", with / math.max(1, without)))
 	-- (and the wings shut once)
 	full()
 	on()
@@ -483,6 +491,51 @@ if want(6) then
 		tick(0.6)
 	end
 	check(said(from, "bud") == nil, "once in each form")
+end
+
+print("7. one with the weapon")
+if want(7) then
+	local Weapons, Gate = rig.Weapons, env.Loader.require(env.shared.Games.BitLeveling.BeneathGate)
+	local FULL = { { id = "keen", lv = 5 }, { id = "infuse", param = "fire", lv = 5 }, { id = "ruin", lv = 5 }, { id = "precision", lv = 5 }, { id = "gatebreaker", lv = 5 }, { id = "momentum", lv = 5 } }
+	local FIVE = table.clone(FULL)
+	table.remove(FIVE)
+	-- (the best other one of the class, as tests/strongest_check 3 finds it)
+	local OTHER = { fighter = "aegis", tanker = "voidmoon_glaive", assassin = "night_needle", ranger = "starbind_bolas", mage = "first_word_quill", healer = "eclipse_mirror" }
+	local function hold(gear: string)
+		WEAPON = gear
+		be()
+	end
+	hold(Weapons.gearId(OTHER[CLASS], 5, true, FULL))
+	local a, ta = fight(true)
+	check(att("ArchArm") == nil, "any other weapon stays what it is")
+	F.stop(player, session, "over")
+	local own = Gate.ARM[CLASS]
+	hold(Weapons.gearId(own, 5, false, FIVE))
+	local from = mark()
+	local b, tb = fight(true)
+	local n, arm = 0, nil
+	for i = from, #env.serverLog.all do
+		local e = env.serverLog.all[i]
+		if e.fx == "reign" and e.how == "giant" then
+			n += 1
+			arm = e.arm
+		end
+	end
+	print(string.format("          %s: %.0f of a hundred in %.0f s; %s: %.0f in %.0f s, and %d giant ones", OTHER[CLASS], a, ta, own, b, tb, n))
+	print(string.format("          x%.2f a second", (b / tb) / (a / ta)))
+	check(b / tb > a / ta * 1.22 and b / tb < a / ta * 1.6, "about a third more with it than with the best other there is", (b / tb) / (a / ta))
+	check(n >= 8 and arm == own, "every fourth blow calls down a giant one", n)
+	F.stop(player, session, "over")
+	on()
+	check(att("ArchArm") == own and PW.wings[lifeOf()] == Arch.MERGE.gear, "its name is on them for everybody to see", att("ArchArm"))
+	lifeOf().gear.weapon = Weapons.gearId(OTHER[CLASS], 5, true, FULL)
+	tick(0.3)
+	check(att("ArchArm") == nil and PW.wings[lifeOf()] == 1, "another one taken in the middle of it: apart again")
+	lifeOf().gear.weapon = Weapons.gearId(own, 5, false, FIVE)
+	tick(0.3)
+	check(att("ArchArm") == own, "and back")
+	F.stop(player, session, "over")
+	check(att("ArchArm") == nil and PW.wings[lifeOf()] == nil and PW.room(lifeOf()) == env.Loader.require(env.shared.Hunter.Scaling).ROOM.over, "and with the form it is over", att("ArchArm"))
 end
 
 print(if failed == 0 then "ALL OK" else failed .. " FAILED")

@@ -741,7 +741,7 @@ function Arsenal.wearing(ctx, content: Instance, refresh, layer: Instance, nextO
 	else
 		local list = table.clone(wr)
 		-- best first: grade (the letters don't sort, so by number), then rarity, then name
-		local GRADE = { E = 1, D = 2, C = 3, B = 4, A = 5, S = 6 }
+		local GRADE = { E = 1, D = 2, C = 3, B = 4, A = 5, S = 6, SYSTEM = 7 }
 		table.sort(list, function(a, b)
 			local ga, gb = GRADE[a.grade or "E"] or 0, GRADE[b.grade or "E"] or 0
 			if ga ~= gb then

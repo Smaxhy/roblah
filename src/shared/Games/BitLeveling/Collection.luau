@@ -83,7 +83,7 @@ function Collection.sections(pack: any): { any }
 			if not w.unique then
 				continue
 			end
-			table.insert(arms, { id = w.id, name = w.name, sub = Weapons.GRADES[w.grade] .. " " .. ((Weapons.FAMILIES[w.family] and Weapons.FAMILIES[w.family].name) or w.family) })
+			table.insert(arms, { id = w.id, name = w.name, sub = Weapons.gradeWord(w) .. " " .. ((Weapons.FAMILIES[w.family] and Weapons.FAMILIES[w.family].name) or w.family) })
 		end
 	end
 	table.insert(out, { id = "arms", name = "Legendary Arms", entries = arms })

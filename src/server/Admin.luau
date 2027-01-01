@@ -215,7 +215,7 @@ function Admin.install(S)
 		if Weapons then
 			catalog.weapons = {}
 			for _, w in Weapons.list do
-				table.insert(catalog.weapons, { id = w.id, name = w.name, grade = w.grade, sub = Weapons.GRADES[w.grade] .. "-rank  ·  " .. tostring(Weapons.CLASS_NAMES[Weapons.classOf(w.id) or ""] or "") })
+				table.insert(catalog.weapons, { id = w.id, name = w.name, grade = w.grade, sub = Weapons.gradeWord(w) .. (if w.over then "  ·  " else "-rank  ·  ") .. tostring(Weapons.CLASS_NAMES[Weapons.classOf(w.id) or ""] or "") })
 			end
 			table.sort(catalog.weapons, function(a, b)
 				if a.grade ~= b.grade then

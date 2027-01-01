@@ -1490,7 +1490,7 @@ function Kit.itemTile(o: any): (TextButton, Frame)
 		Kit.raise(mark, z + 1)
 	end
 	if o.letter then
-		new("TextLabel", { Name = "Grade", BackgroundColor3 = C.panelLo, BackgroundTransparency = 0.15, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -3, 0, 3), Size = UDim2.fromOffset(if #o.letter > 1 then 24 else 17, 17), Text = o.letter, FontFace = F.title, TextSize = 13, TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.35), ZIndex = z + 3, Parent = t }, { new("UICorner", { CornerRadius = Theme.round(5) }) })
+		new("TextLabel", { Name = "Grade", BackgroundColor3 = C.panelLo, BackgroundTransparency = 0.15, BorderSizePixel = 0, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -3, 0, 3), Size = UDim2.fromOffset(if #o.letter > 2 then 31 elseif #o.letter > 1 then 24 else 17, 17), Text = string.sub(o.letter, 1, 3), FontFace = F.title, TextSize = 13, TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.35), ZIndex = z + 3, Parent = t }, { new("UICorner", { CornerRadius = Theme.round(5) }) })
 	end
 	if o.note and px >= 48 then
 		new("TextLabel", { Name = "Note", BackgroundColor3 = C.panelLo, BackgroundTransparency = if o.empty then 1 else 0.15, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -3), Size = UDim2.new(1, if o.empty or px < 56 then 0 else -6, 0, 16), Text = o.note, FontFace = F.uiMedium, TextSize = 12, TextColor3 = if o.empty then C.faint else C.text, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 3, Parent = t })

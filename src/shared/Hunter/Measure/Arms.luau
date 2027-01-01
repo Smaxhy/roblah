@@ -3,12 +3,25 @@
 	time the Weigher falls each Hunter who was in there gets the one for their class, and a raid that is won puts
 	one more star on it (Games/BitLeveling/MeasureArc: ARM, STARS, BEST; server/HunterLive/Measure/Prize).
 	The Auditor's six are given the same way (MeasureDebt), and the Plumb Line's six (MeasureKings). No Gate, shelf, blueprint or auction has one (unique). Brass, white paint and black ticks, all of them.
+
+	THE SYSTEM's six (act 6, `bn_`) are ABOVE S, the strongest weapons there are: each has `over`, its own number in the place
+	of its grade's (Hunter/Weapons.power), is as far grown as a weapon gets from the first day (Hunter/WeaponLevels), and is
+	nobody's to sell (`keep`). In the hand of the Arch Monarch they come apart and come back as light
+	(Hunter/ArchMonarch.MERGE). tests/strongest_check holds every other weapon in the game under them.
 ]]
 local BRASS, OLD, PAPER, INK, LIT, WINE, GREEN = { 206, 162, 84 }, { 110, 82, 46 }, { 240, 236, 224 }, { 44, 42, 50 }, { 255, 246, 220 }, { 104, 34, 42 }, { 46, 98, 78 }
 
 local STONE, STEEL, PALE, VIOLET = { 38, 38, 46 }, { 126, 130, 142 }, { 232, 238, 255 }, { 88, 58, 142 }
 
 local Arms = {}
+
+-- what THE SYSTEM's weapon of each class counts as, where a plain S counts 14 (Hunter/Weapons.POWER). Each a good third
+-- over the best other weapon its class can hold, in damage a second on the live server; a greatsword is slower than a
+-- pair of fists, so they are not all the same. Measured: tests/strongest_check
+Arms.OVER = { fighter = 40, tanker = 38, assassin = 32, ranger = 37, mage = 28, healer = 32 }
+
+-- and what is on it the day it is handed over (Hunter/Forge.finish): as strong as an enchant gets, and two pairs of them
+Arms.ENCHANTS = { { id = "gatebreaker", lv = 5 }, { id = "keen", lv = 5 }, { id = "precision", lv = 5 }, { id = "ruin", lv = 5 } }
 
 Arms.WEAPONS = {
 	{ id = "mz_longbeam", class = "fighter", name = "The Long Beam", family = "greatsword", element = "earth", c = { PAPER, INK, BRASS, LIT }, p = { len = 4.7, width = 0.75 }, desc = "The beam of the Weigher, ground to an edge. It still tries to hang level." },
@@ -67,8 +80,13 @@ Arms.BUFFS = {
 }
 Arms.OF = {} :: { [string]: string } -- [class] = its weapon's id
 Arms.IDS = {} :: { [string]: boolean }
+Arms.DONE = {} :: { [string]: boolean } -- (THE SYSTEM's: Hunter/WeaponLevels)
 for _, w in Arms.WEAPONS do
 	w.grade, w.unique = 6, true
+	if w.act == 6 then
+		w.over, w.keep = Arms.OVER[w.class], true
+		Arms.DONE[w.id] = true
+	end
 	if not w.act then
 		Arms.OF[w.class] = w.id
 	end

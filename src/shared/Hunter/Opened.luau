@@ -98,7 +98,7 @@ function Opened.judge(sim: any, life: any, id: string, had: any): (string?, bool
 	if base and Weapons.byId[base] then
 		local w = Weapons.byId[base]
 		local fam = Weapons.FAMILIES[w.family]
-		local what = string.format("%s-rank %s", LETTER[w.grade] or "E", string.lower(fam and fam.name or "weapon")) .. (if w.place then ", only this kind of place has it" else "")
+		local what = string.format("%s %s", if w.over then Weapons.gradeWord(w) .. "-grade" else (LETTER[w.grade] or "E") .. "-rank", string.lower(fam and fam.name or "weapon")) .. (if w.place then ", only this kind of place has it" else "")
 		if gear.weapon == id then
 			return what .. ". It's in your hand now.", nil, true
 		end

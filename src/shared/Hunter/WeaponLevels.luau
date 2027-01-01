@@ -22,6 +22,9 @@
 		WL.GAIN                  what each thing is worth
 ]]
 
+-- (THE SYSTEM's six came finished: they are at the top from the first day, whoever's life they turn up in)
+local DONE = (require(script.Parent:WaitForChild("Measure"):WaitForChild("Arms")) :: any).DONE
+
 local WL = {}
 
 WL.MAX = 20
@@ -69,7 +72,19 @@ local function isWeapon(id: any): boolean
 	return type(id) == "string" and string.sub(id, 1, 2) == "w_"
 end
 
+local top = 0 -- (all the XP there is to have)
+for lv = 1, WL.MAX - 1 do
+	top += WL.need(lv)
+end
+WL.TOP = top
+function WL.done(id: any): boolean
+	return isWeapon(id) and DONE[string.match(id, "^w_(.-)_%d") or ""] == true
+end
+
 function WL.xp(life: any, id: any): number
+	if WL.done(id) then
+		return top
+	end
 	if type(life) ~= "table" or not isWeapon(id) or type(life.weaponXp) ~= "table" then
 		return 0
 	end

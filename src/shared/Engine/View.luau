@@ -359,7 +359,7 @@ function View.view(self: any, life: any): any
 	for _, g in self:gearIn(life) do
 		-- (builds) what's worn has a page of its own (v.wearables)
 		if not (wear and wear.isWearable(g.id)) then
-			table.insert(v.gear, { slot = g.slot, id = g.id, name = g.def.name, desc = g.def.desc, effect = g.def.effect, rarity = g.def.rarity, unique = g.def.unique == true, look = g.def.look, set = g.def.set, level = if type(pack.gearLevel) == "function" then pack.gearLevel(life, g.id) else nil })
+			table.insert(v.gear, { slot = g.slot, id = g.id, name = g.def.name, grade = g.def.weapon and g.def.weapon.word or nil, desc = g.def.desc, effect = g.def.effect, rarity = g.def.rarity, unique = g.def.unique == true, look = g.def.look, set = g.def.set, level = if type(pack.gearLevel) == "function" then pack.gearLevel(life, g.id) else nil })
 		end
 	end
 	-- (builds) the life's build and archetype (pack.builds), and what it wears (pack.wearables)

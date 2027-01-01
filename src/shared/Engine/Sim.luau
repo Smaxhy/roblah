@@ -1753,7 +1753,7 @@ function Sim:giveGear(life, id: string, extra, selected: boolean?)
 	if at then
 		table.remove(life.stash, at)
 	end
-	if old and self.pack.gear[old] and #life.stash < Bag.cap(life) and not table.find(life.stash, old) then
+	if old and self.pack.gear[old] and (#life.stash < Bag.cap(life) or self.pack.gear[old].keep) and not table.find(life.stash, old) then
 		table.insert(life.stash, old)
 		table.insert(extra, { kind = "system", tone = "good", text = "You now carry " .. aOrAn(def.name) .. ". Your " .. self.pack.gear[old].name .. " goes in your stash." })
 	elseif old and self.pack.gear[old] then
@@ -1795,8 +1795,13 @@ function Sim:loseGear(life, which, extra)
 	end
 	local id = slot and life.gear[slot]
 	if id then
-		life.gear[slot] = nil
 		local def = self.pack.gear[id]
+		if def and def.keep and def.weapon then
+			-- (THE SYSTEM's weapons are nobody else's: Hunter/Measure/Arms)
+			table.insert(extra, { kind = "system", tone = "good", text = def.name .. " came back to your hand." })
+			return
+		end
+		life.gear[slot] = nil
 		table.insert(extra, { kind = "system", tone = "bad", text = "You lost your " .. (if def then def.name else id) .. "." })
 	end
 end
@@ -2124,7 +2129,7 @@ function Sim:stashView(life): any
 	for _, id in life.stash or {} do
 		local def = self.pack.gear and self.pack.gear[id]
 		if def then
-			table.insert(out, { id = id, name = def.name, slot = def.slot, rarity = def.rarity or "common", effect = def.effect, desc = def.desc, value = if def.keep then nil else self:gearValue(id), look = def.look, unique = def.unique == true, set = def.set, level = if type((self.pack :: any).gearLevel) == "function" then (self.pack :: any).gearLevel(life, id) else nil })
+			table.insert(out, { id = id, name = def.name, slot = def.slot, rarity = def.rarity or "common", effect = def.effect, desc = def.desc, value = if def.keep then nil else self:gearValue(id), grade = def.weapon and def.weapon.word or nil, look = def.look, unique = def.unique == true, set = def.set, level = if type((self.pack :: any).gearLevel) == "function" then (self.pack :: any).gearLevel(life, id) else nil })
 		end
 	end
 	return out

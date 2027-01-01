@@ -123,6 +123,9 @@ function Items.bind(Weapons: any, Forge: any, gearDefs: any, Bag: any?)
 			if type(raw.gear) ~= "string" or #raw.gear > 120 or not Weapons.parse(raw.gear) or not gearDefs[raw.gear] then
 				return nil, "That isn't a weapon."
 			end
+			if gearDefs[raw.gear].keep then
+				return nil, "Nobody would buy that. You wouldn't sell it." -- (and it is nobody's to give away: a trade asks here too)
+			end
 			return { k = "w", g = raw.gear }, nil
 		elseif kind == "crystals" then
 			local q = int(raw.qty)
@@ -334,7 +337,7 @@ function Items.bind(Weapons: any, Forge: any, gearDefs: any, Bag: any?)
 					label = Weapons.label(base, stars, shiny),
 					stars = stars,
 					shiny = shiny,
-					grade = GRADES[w.grade],
+					grade = Weapons.gradeWord(w),
 					family = fam and fam.name or w.family,
 					class = w.class,
 					element = Weapons.elementFor(base, list),

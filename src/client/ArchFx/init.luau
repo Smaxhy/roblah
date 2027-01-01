@@ -59,6 +59,7 @@ local SOUND: { [string]: { any } } = {
 	bud = { { "wind.suck", 1, 0.9 }, { "ab.charge.big", 0.8, 0.9 } },
 	burst = { { "ab.bassdrop", 1, 1.05 }, { "ab.boom.big", 1, 0.7 }, { "holy.chime", 0.8, 0.8 } },
 	land = { { "ab.boom.big", 0.55, 1.05 }, { "earth.burst", 0.5, 1.1 } },
+	giant = { { "ab.boom.big", 0.6, 0.95 }, { "earth.burst", 0.55, 0.95 } },
 	cut_sand = { { "wind.burst", 0.42, 1.25 } }, cut_water = { { "water.boom", 0.4, 1.35 } }, cut_ice = { { "frost.shatter", 0.42, 1.15 } },
 	cut_fire = { { "fire.whoosh", 0.55, 1.05 } }, cut_leaf = { { "wind.burst", 0.3, 1.6 }, { "holy.chime", 0.16, 1.7 } }, cut_stone = { { "earth.crack", 0.5, 1.05 } },
 }
@@ -455,6 +456,24 @@ function ArchFx.bud(ch: Model, d: any)
 		if root.Parent then
 			hear("burst", root.Position)
 			shake(mine(ch), "burst")
+		end
+	end)
+end
+-- a giant one comes down on whoever the fourth blow struck (ArchMonarch.MERGE: the weapon and the wings are one)
+function ArchFx.giant(ch: Model, d: any)
+	local w = wear[ch]
+	if type(d.at) ~= "table" then
+		return
+	end
+	local at = V(d.at[1], (w and w.floorY) or d.at[2] - 3, d.at[3])
+	task.delay(tonumber(d.time) or 0.45, function()
+		if not ch.Parent then
+			return
+		end
+		hear("giant", at, if mine(ch) then 1 else 0.6)
+		shake(mine(ch), "land")
+		if w and w.ready and not w.dead then
+			w.X.play("crash", { at = at - w.kit.O, R = tonumber(d.radius) or 13, k = 6 })
 		end
 	end)
 end

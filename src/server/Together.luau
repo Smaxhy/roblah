@@ -558,7 +558,9 @@ function Together.install(s: any)
 			local okN, name = pcall(function()
 				return I.name({ k = "w", g = id })
 			end)
-			table.insert(out.mine, { gear = id, name = if okN then name else id })
+			if I.fromRequest({ gear = id }) then -- (not what is nobody's to give away)
+				table.insert(out.mine, { gear = id, name = if okN then name else id })
+			end
 		end
 		out.money = life and math.floor(life.money or 0) or 0
 		return out

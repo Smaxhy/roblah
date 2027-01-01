@@ -12,6 +12,7 @@
 		Kit       what act 4's three share: Twins (Long and Short), Crown (the Empty Crown), Gatewright
 		End       act 5: the Measure itself (End.after: whoever writes what comes after it)
 		Rules     what a risen boss has on top      StairHall    act 4's place ("stairhall")
+		Even      how deep a blow goes, for a Hunter far stronger than any of these were made for
 
 		local M = Measure.install(H)     H: ClassTrial's helpers { say, hpOf, npcs, playersAt, send, H, L, Arc }
 		M.begin(inst, life)              the Gate is built: whose it is, and what their morning's choice is worth
@@ -42,6 +43,7 @@ function Measure.install(X: any): any
 		own.system = beneath.fight.install(X, Kit, beneath)
 	end
 	local rules = require(script:WaitForChild("Rules")).install(X, Kit)
+	local Even = require(script:WaitForChild("Even")) :: any
 	M.own, M.rules = own, rules
 	M.halls = require(script:WaitForChild("Halls")).install(X)
 	M.halls.beneath = beneath and beneath.hall
@@ -154,6 +156,11 @@ function Measure.install(X: any): any
 	function M.boss(inst: any, room: any, boss: any)
 		own[boss.own].boss(inst, room, boss)
 		rules.boss(inst, room, boss)
+		if boss.own ~= "system" and boss.own ~= "guest" and boss.m then
+			Even.hold(boss.m, function(): number
+				return #X.H.standing(inst)
+			end, X.H.guardHit)
+		end
 	end
 	function M.step(inst: any, room: any, boss: any, now: number)
 		own[boss.own].step(inst, room, boss, now)

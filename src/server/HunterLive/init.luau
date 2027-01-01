@@ -1856,6 +1856,7 @@ function HunterLive.install(S)
                 elseif sim.pack.gear[id] and sim:giveGear(life,id,{}) then life.flags.classKitIssued=true end
             end
         end
+		Forge.finish(life) -- (one of THE SYSTEM's weapons from before they came finished)
 		local look, o, wornAttr = figureOf(session)
 		local dress = PW.dressKey(session, look, o, wornAttr)
 		local hair = nil
@@ -3009,11 +3010,12 @@ function HunterLive.install(S)
 		if not exact then
 			amount *= Scaling.target(target)
 			if by or life then
-				local cr, cu = by or 1, 0
+				local cr, cu, room = by or 1, 0, 1
 				if not by then
 					cr, cu = PW.ceiling(life)
+					room = PW.room(life)
 				end
-				amount = Scaling.landed(amount, cr, cu, weight)
+				amount = Scaling.landed(amount, cr, cu, (weight or Scaling.WEIGHT.blow) * room)
 				local had = PW.castOf -- (a move's hit: what the whole cast has landed on each so far. Read once: it is this blow's)
 				if had then
 					PW.castOf = nil
