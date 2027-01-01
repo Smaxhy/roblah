@@ -207,6 +207,8 @@ function Beast.new(kit: any, X: any): any
 	local plate = pile({ mesh = "bhPlate", n = if low then 14 else 44, mat = "Slate", color = HIDE, fixed = true })
 
 	local furrow = pile({ mesh = "bhFurrow", n = 4, mat = "Slate", color = F.times(C.road, 1.9), fixed = true, cast = false, only = true })
+	local lump = pile({ mesh = "bhLump", n = if low then 12 else 40, mat = "Slate", color = F.times(C.road, 1.7), fixed = true })
+	local dust = kit:emitter({ tex = "smoke", colors = { F.times(C.haze, 0.78), F.times(C.haze, 0.55) }, size = { { 0, 2.5 }, { 0.3, 7 }, { 1, 10 } }, clear = { { 0, 0.5 }, { 0.35, 0.68 }, { 1, 1 } }, life = { 0.22, 0.42 }, speed = { 16, 50 }, spread = { 84, 84 }, drag = 6, accel = V(0, -12, 0), spin = { -60, 60 }, box = V(3, 1, 3), emission = 0 })
 	local eye = pile({ mesh = "bhEye", n = 7, mat = "Neon", color = C.eye, fixed = true, cast = false })
 	local pupil = pile({ mesh = "bhPupil", n = 7, mat = "SmoothPlastic", color = rgb(4, 3, 8), fixed = true, cast = false })
 	local lid = pile({ mesh = "bhLid", n = 7, mat = "Neon", color = F.times(C.deep, 0.42), fixed = true, cast = false, only = true })
@@ -290,6 +292,55 @@ function Beast.new(kit: any, X: any): any
 		end
 	end
 
+	-- what each claw throws out of it: lumps that fly, come down, and lie there; and dust, once from each, low and soon
+	-- gone: the eyes open behind it at T.eyes
+	local THROWN = {}
+	for i = 1, lump.def.n do
+		local n = (i - 1) % 3 + 1
+		local a = 2 * pi * h(i, 30)
+		local out = V(cos(a), 0, sin(a) * 0.8 + 0.25)
+		local size = (0.7 + 2.3 * h(i, 31) ^ 2.2) * (if low then 1.3 else 1)
+		local v = out * (9 + 20 * h(i, 32)) / sqrt(size) + V(0, (26 + 26 * h(i, 33)) / sqrt(size), 0)
+		THROWN[i] = { t = B.LAND[n] + 0.02 * h(i, 34), p = WENT[n] + out * 2.2, v = v, w = hv(i + 60), r = (5 + 9 * h(i, 35)) * (if h(i, 36) < 0.5 then -1 else 1), s = V(size, size * (0.7 + 0.5 * h(i, 37)), size), land = 2 * v.Y / DROP }
+	end
+	local function lumps(t: number)
+		if t < T.slam - 0.02 or t > T.dive + 0.1 then
+			return
+		end
+		for _, q in THROWN do
+			local u = t - q.t
+			if u > 0 then
+				local k = min(u, q.land)
+				local p = q.p + q.v * k + V(0, -DROP / 2 * k * k + 0.1 * q.s.X, 0)
+				local turn = CFrame.fromAxisAngle(q.w, q.r * k)
+				if u > q.land then
+					-- (one short hop, and it lies)
+					local s = min((u - q.land) / 0.22, 1)
+					p += V(q.v.X, 0, q.v.Z) * 0.1 * E.out(s) + V(0, q.s.X * 0.7 * 4 * s * (1 - s), 0)
+					turn = CFrame.fromAxisAngle(q.w, q.r * (q.land + 0.08 * s)):Lerp(A(0, q.r, 0.12 * hs(q.r, 3)), s * s)
+				end
+				lump.add(CF(p) * turn, q.s * E.out(u / 0.02))
+			end
+		end
+	end
+	local puffed, before = {}, 0
+	local function puffs(t: number)
+		if t < before then
+			table.clear(puffed)
+		end
+		before = t
+		for i, p in WENT do
+			if not puffed[i] and t >= B.LAND[i] then
+				puffed[i] = true
+				if t < B.LAND[i] + 0.2 then
+					dust.at = CF(p + V(0, 0.8, 0)) -- (up, and out to all sides)
+					dust:burst(if low then 7 else 18)
+				end
+				break -- (it can be in one place a frame: the next claw's comes in the next)
+			end
+		end
+	end
+
 	-- ═════ WHAT LOOKS OUT OF THE DARK ═════
 	-- { where, in the tear's own frame (from its middle; how deep behind it), how wide, when after T.eyes, leaning }
 	local EYES = {
@@ -325,6 +376,8 @@ function Beast.new(kit: any, X: any): any
 
 	function B.at(t: number, _T: number?)
 		road(t)
+		lumps(t)
+		puffs(t)
 		eyes(t)
 		if t < T.burst - 0.06 or t > T.gone + 0.05 then
 			plates(t)
