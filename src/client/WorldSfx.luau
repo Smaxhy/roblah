@@ -2716,6 +2716,9 @@ local function playSound(name: string, at: any, vol: number, pitch: number, loop
 		if t - (castAt[to[1]] or -99) < (to[4] or 0.9) then
 			return nil -- (six chimes in a row are one breath of voices)
 		end
+		if to[1] == "film.holy.glow" and t - math.max(lastAt["film.boom"] or -9, lastAt["film.slam"] or -9) < 0.2 then
+			return nil -- (under a blow nobody hears it)
+		end
 		castAt[to[1]] = t
 		name, vol, pitch = to[1], math.clamp(vol, 0.25, 1.4) ^ 0.7 * to[2], to[3] * math.clamp(1 + (pitch - 1) * 0.2, 0.9, 1.08)
 		opts = if opts then table.clone(opts) else {}
