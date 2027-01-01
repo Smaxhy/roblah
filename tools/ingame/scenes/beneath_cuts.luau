@@ -2,7 +2,7 @@
 	EVERY CUT OF THE DUNGEON BENEATH, in the live game, and what lies over it: PART=doors (into the opening film and out of it), two,
 	three (the fight's next parts), last (the last blow, the ending film, the results), heir (and the heir's film).
 		RIG_REAL=1 FPS=2 PART=doors lune run tools/ingame/play beneath_cuts OUTDIR       CLASS, SECS, FROM (the films from this
-		many seconds before their end: 3), SLOW=6 (so many seconds a film needs to be built), FPSCAP
+		many seconds before their end: 3), MONARCH=edges (whose outfit), WEAPON=starfall_edge, SLOW=6 (so many seconds a film needs to be built), FPSCAP
 	Ten times a second it writes down what has changed: which cutscene has the camera, how black it is, which of the game's
 	screens can be seen over it and what they say, and how many sounds of the place are on.
 ]]
@@ -41,7 +41,7 @@ end
 
 return {
 	seconds = tonumber(env.SECS) or 30, warm = 1, seed = 31, far = 1400, farFx = 900,
-	hunter = { first = "Rowan", class = env.CLASS or "fighter", age = 27, rank = 6, form = "hunter_s", admin = if part == "doors" then nil else { { op = "beneath", to = "ready" } } },
+	hunter = { first = "Rowan", class = env.CLASS or "fighter", age = 27, rank = 6, form = if env.MONARCH then nil else "hunter_s", monarch = env.MONARCH, tier = if env.MONARCH then 3 else nil, met = true, admin = if part == "doors" then nil else { { op = "beneath", to = "ready" } } },
 	place = { setup = function(K)
 		local h = K.h
 		local C, F = h.require(h.clientRoot.Cinematics), h.require(h.clientRoot.Films)
@@ -53,6 +53,10 @@ return {
 			h.require(h.sharedRoot.Beneath.Config).INHERIT.chance = 1
 		end
 		-- (in rounded pieces, and only the end of it: how they look is tools/films' business)
+		if env.WEAPON then
+			K.life.gear.weapon = h.require(h.sharedRoot.Hunter.Weapons).gearId(env.WEAPON, 5, false)
+			h.wait(1)
+		end
 		local film, play = C.film, F.play
 		F.play = function(n, q)
 			local hud = q.hud
