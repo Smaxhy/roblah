@@ -168,7 +168,7 @@ for _, w in want do
 		for n, a in X.cast.actors or {} do
 			if a.root then
 				say(n .. " head", a:point("Eyes"))
-				for _, q in { "Tip", "TipL", "Palm" } do
+				for _, q in { "Tip", "TipL", "Palm", "Pinch", "Heart" } do
 					if a.r.design.points and a.r.design.points[q] then
 						say(n .. " " .. q, a:point(q))
 					end

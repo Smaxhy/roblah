@@ -162,15 +162,22 @@ function Signs.new(X: any): any
 		if u > -0.12 and u < 0.5 then
 			local c = CF(X.cast.place(t).Position + V(0, 15, 6))
 			local k = F.span(-0.12, 0.5, u)
+			-- (six-cornered, one in the other, opening: thin as hairs)
 			for i = 0, 2 do
-				six.add(c * A(0, 0, i * 0.5 + u * 3), 6 + 34 * E.out3(k) + i * 5, if i == 1 then rgb(160, 130, 255) else X.PALE, 1 - 0.7 * (1 - k))
+				local R = 5 + 30 * E.out3(k) + i * 5
+				local turn = c * A(0, 0, i * 0.5 + u * 3)
+				for e = 0, 5 do
+					local a0, a1 = e * pi / 3, (e + 1) * pi / 3
+					stroke(turn * V(cos(a0) * R, sin(a0) * R, 0), turn * V(cos(a1) * R, sin(a1) * R, 0), 0.14, if i == 1 then rgb(160, 130, 255) else X.PALE, 1 - 0.8 * (1 - k))
+				end
 			end
-			shell.add(c, 10 + 62 * E.out3(k), nil, 0.55 + 0.45 * k)
+			shell.add(c, 10 + 62 * E.out3(k), nil, 0.72 + 0.28 * k)
 			-- the picture is torn in slices for a blink
-			for i = 1, 9 do
-				if u < 0.16 then
-					local y = -14 + i * 3.4
-					stroke(c * V(-30 * h(i, 1), y, 2), c * V(30 * h(i, 2), y + hs(i, 3), 2), 0.12, X.PALE, 0.3 + 4 * abs(u))
+			for i = 1, 7 do
+				if u < 0.14 then
+					local y = -14 + i * 4.4
+					local x = 26 * hs(i, 1)
+					stroke(c * V(x - 9 * h(i, 2), y, 2), c * V(x + 9 * h(i, 4), y, 2), 0.07, X.PALE, 0.35 + 4 * abs(u))
 				end
 			end
 		end

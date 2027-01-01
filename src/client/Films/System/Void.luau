@@ -80,7 +80,11 @@ function Void.new(X: any, o: any): any
 		if abs(y) < 40 and r < 250 then
 			y += 70
 		end
-		LOOSE[i] = { p = V(sin(a) * r, y, cos(a) * r), s = (16 + 46 * h(i, 4) ^ 1.6) * (0.7 + r / 500), k = if i % 5 == 0 then "stair" else (i % 4) + 1, w = hv(i + 40), id = i, a0 = i * 1.3 }
+		local x, z = sin(a) * r, cos(a) * r
+		if z < 0 and abs(x) < 130 then
+			x = (if x < 0 then -1 else 1) * (130 + 0.5 * abs(x)) -- (nothing hangs where THE SYSTEM comes down)
+		end
+		LOOSE[i] = { p = V(x, y, z), s = (16 + 46 * h(i, 4) ^ 1.6) * (0.7 + r / 500), k = if i % 5 == 0 then "stair" else (i % 4) + 1, w = hv(i + 40), id = i, a0 = i * 1.3 }
 	end
 	-- pairs that crash into each other when weight comes back: the second of each goes to the first
 	local PAIRS = {}
@@ -265,7 +269,7 @@ function Void.new(X: any, o: any): any
 						end
 						local s = (0.5 + 1.9 * h(k, 4) ^ 2) * (0.35 + b.size * 0.06)
 						local at = b.p + V(sin(a), 0, cos(a)) * (b.size * 0.3 + vh * go) + V(0, y + s * 0.25, 0)
-						scrap(CF(at) * A(go * 9 * hs(k, 5), a, go * 8 * hs(k, 6)), s, nil, E.into(F.span(1.9, 2.6, u)))
+						scrap(CF(X.aside(at, s, 1)) * A(go * 9 * hs(k, 5), a, go * 8 * hs(k, 6)), s, nil, E.into(F.span(1.9, 2.6, u)))
 					end
 				end
 			end
