@@ -111,6 +111,10 @@ return {
 			g.S.nextAt = math.huge
 		end
 		print("  part " .. g.part .. " is staged")
+		if env.MESH_FULL or env.MESH_TIME then
+			local World = require("../world") :: any
+			World.scene = World.now() -- (tools/ingame/world: from now on no memory for shapes, or each takes its time)
+		end
 		if env.GFX then
 			h.require(h.clientRoot.Graphics).set(env.GFX)
 		end
