@@ -708,7 +708,14 @@ function Latest.new(env: any): any
 			st.xp = math.max(st.xp or 0, P.totalFor(700))
 			return nil, "Ready: Level 700, everything of their class. " .. tostring(said)
 		end
+		-- (nobody is put down there with a Hunter who falls at the first blow)
+		local function strong()
+			if (env.mod("Progression").levelOf((who.data.hlProg or {}).xp or 0)) < 600 then
+				ops.beneath(who, { to = "ready" })
+			end
+		end
 		if to == "found" then
+			strong()
 			-- (a Gate that is won already: its way out is gone, and then it comes. Nobody fights a boss to see a wall move)
 			B.way.force = true
 			local err = env.tools.ops.wayGate(who, { doors = true })
@@ -725,6 +732,7 @@ function Latest.new(env: any): any
 			pcall(D.abandon, old)
 		end
 		env.clearBusy(life)
+		strong()
 		life.flags = life.flags or {}
 		life.flags.licensed = true
 		local err = B.way.enter(who.target)

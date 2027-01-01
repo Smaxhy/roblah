@@ -48,7 +48,9 @@ GROUPS = [
         ("src/client/Beneath/Place.luau", "The cathedral and the arena as you see them, light and dust included."),
         ("src/client/Beneath/Gravity.luau", "Falling slowly, or up."),
         ("src/client/Beneath/Anim.luau", "How THE SYSTEM, the guardians and the small ones move."),
-        ("src/client/Beneath/FightFx.luau", "The effects of every attack."),
+        ("src/client/Beneath/FightFx.luau", "Runs the effects of the fight: stones, lines, marks on the floor."),
+        ("src/client/Beneath/FightLooks.luau", "What every single attack looks and sounds like."),
+        ("src/client/Beneath/FightCues.luau", "The big moments: its powers, its failure, the last sphere."),
         ("src/client/Beneath/FightShapes.luau", "The shapes those effects are made of."),
         ("src/client/Beneath/GateScene.luau", "The ancient gate coming out of the wall."),
         ("src/client/Beneath/Panel.luau", "THE SYSTEM's own words on the screen."),
@@ -78,7 +80,7 @@ HOW TO START IT
      everything still works, but with simpler shapes.
   3. Press Play (F5). Make a Hunter, or go on with one you have.
   4. Press the ` key (under Esc) or the MOD button, page "New", row "THE SYSTEM, the dungeon beneath":
-        Ready            Level 700 and everything of your class, until you leave. Press this first.
+        Ready            Level 700 and everything of your class, until you leave. The next four do it too.
         Find it          puts you in a Gate you just won. Stay in the boss room and wait about 15 seconds.
         Go down          straight to the first stretch of the dungeon below.
         The doors        in front of the great doors: the whole opening film, then the fight.

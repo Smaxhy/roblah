@@ -145,7 +145,7 @@ function Actions.build(cat: any, env: any): any
 			{ "Chaos", { how = "chaos" }, "The streets here: chaos" }, { "Uneasy", { how = "uneasy" }, "The streets here: uneasy" }, { "Calm", { how = "calm" }, "The streets here: calm" },
 		} })
 		add({ id = "newLeave", g = "new", n = "A Gate to leave to others", s = "LEAVE IT on its card, and nobody else goes.", w = "skip gate choice consequences break new", me = true, p = { op = "leave" }, shut = true, city = true })
-		add({ id = "newBeneath", g = "new", n = "THE SYSTEM, the dungeon beneath", s = "A dungeon on no map, and what runs the world at the bottom of it. Press Ready first, then pick a part.", w = "system administrator dungeon beneath under secret boss cathedral guardian sentinel judicator hollow architect leveler inherit endgame arc film doors raid new", me = true, p = { op = "beneath" }, shut = true, city = true, chips = {
+		add({ id = "newBeneath", g = "new", n = "THE SYSTEM, the dungeon beneath", s = "A dungeon on no map, and what runs the world at the bottom of it. Pick a part: your Hunter is made strong enough first.", w = "system administrator dungeon beneath under secret boss cathedral guardian sentinel judicator hollow architect leveler inherit endgame arc film doors raid new", me = true, p = { op = "beneath" }, shut = true, city = true, chips = {
 			{ "Ready", { to = "ready" }, "THE SYSTEM: make me strong enough" }, { "Find it", { to = "found" }, "THE SYSTEM: a Gate you just won" }, { "Go down", { to = "down" }, "THE SYSTEM: the dungeon" },
 			{ "The doors", { to = "doors", film = true }, "THE SYSTEM: the doors, and the whole film" }, { "The fight", { to = "boss" }, "THE SYSTEM: the fight" },
 		} })

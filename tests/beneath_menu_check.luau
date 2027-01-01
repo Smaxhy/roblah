@@ -7,7 +7,7 @@
 	Run: lune run tests/beneath_menu_check
 ]]
 local Rig = require("./work_rig")
-Rig.run("beneath_menu_check", { maxSeconds = 60000, hunters = { { "Kai", 961, 1, "ranger" } } }, function(t)
+Rig.run("beneath_menu_check", { maxSeconds = 60000, hunters = { { "Kai", 961, 1, "ranger" }, { "Mina", 962, 1, "healer" } } }, function(t)
 	local check, S = t.check, t.S
 	local HL = S.HunterLive
 	local D = HL.dungeons
@@ -18,6 +18,16 @@ Rig.run("beneath_menu_check", { maxSeconds = 60000, hunters = { { "Kai", 961, 1,
 	S.Config.admin.users = S.Config.admin.users or {}
 	table.insert(S.Config.admin.users, kai.p.UserId)
 	t.walk(kai)
+	do
+		local mina = t.who[2]
+		table.insert(S.Config.admin.users, mina.p.UserId)
+		t.walk(mina)
+		t.wait(1.5)
+		local r = mina.call("admin", { op = "beneath", to = "down" })
+		local st = S.sessions[mina.p].profile.Data.hlProg
+		check(r and r.ok and D.of(mina.p) ~= nil and (P.levelOf(st.xp)) >= 700, "straight down, without READY: strong enough all the same", r and r.error, P.levelOf(st.xp))
+		D.leave(mina.p)
+	end
 	local function op(to: string, film: boolean?): (string?, string?)
 		t.wait(1.5)
 		local r = kai.call("admin", { op = "beneath", to = to, film = film })
