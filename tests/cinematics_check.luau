@@ -901,6 +901,20 @@ do
 		check(not Cinematics.active(), string.format("  %s skips", if how[2] == "Gamepad1" then how[1] else how[2]))
 		run(1)
 	end
+	-- (a boss's turn and its last blow come while you strike)
+	for _, kind in { "bossPhase", "lastBlow" } do
+		resetCamera()
+		Cinematics.play({ kind = kind, at = BOSS_AT, look = { 0, 3, 0 }, title = "Kargash", rank = 3, hold = 3.5 })
+		run(0.6)
+		local was = Cinematics.active()
+		key("Unknown", "MouseButton1")
+		key("Unknown", "Touch")
+		key("Q")
+		check(was and Cinematics.active(), "  " .. kind .. ": the blows you were dealing don't end it")
+		key("Return")
+		check(not Cinematics.active(), "  " .. kind .. ": Enter does")
+		run(1)
+	end
 	check(inputBegan:count() == 0, "  the skip's listener goes when nothing plays")
 end
 

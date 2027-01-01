@@ -68,7 +68,8 @@
 	    alone (Cinematics.metBefore).
 	  - Nothing holds the camera while you are being hurt: the first hit ends the scene.
 	  - Any key, a click, a tap, or a controller's B or Start skips (not in its first moment, so
-	    a held attack doesn't), and the key that skipped does nothing else.
+	    a held attack doesn't), and the key that skipped does nothing else. A boss's turn and its
+	    last blow come in the middle of your blows: those only by Enter, B, Start or SKIP.
 	  - The HUD, the controls and the camera come back as they were: the camera eases back to
 	    your character from where the shot ended, facing what it was about. An error anywhere
 	    puts everything back at once.
@@ -1249,6 +1250,11 @@ local function meant(input: any): boolean
 	return kc == Enum.KeyCode.Return or kc == Enum.KeyCode.KeypadEnter or kc == Enum.KeyCode.ButtonB or kc == Enum.KeyCode.ButtonStart
 end
 
+-- (and a boss's turn or its last blow comes while you strike: the blow you were just dealing ends neither)
+local function firm(plan: any): boolean
+	return plan.screenOnly or plan.calm or plan.kind == "bossPhase" or plan.kind == "lastBlow"
+end
+
 -- ── the player ─────────────────────────────────────────────────────────────────────────
 local back: any = nil -- the camera easing back to the player
 local queue: { any } = {}
@@ -1296,7 +1302,7 @@ local function listen()
 		skipConn = UserInputService.InputBegan:Connect(function(input, gp)
 			if cur and cur.t >= (cur.plan.grace or GRACE) and isSkip(input, gp == true) then
 				-- (a card-only one leaves you playing: only Enter, or a pad's B or Start, puts it away)
-				if (cur.plan.screenOnly or cur.plan.calm) and not meant(input) then
+				if firm(cur.plan) and not meant(input) then
 					return
 				end
 				Cinematics.skip(true)
@@ -1493,7 +1499,7 @@ local function start(item: any): boolean
 			back = nil
 		end
 	end
-	if plan.calm and ui then
+	if firm(plan) and ui then
 		Cinematics.sayHow(ui, nil, true)
 	end
 	met[metKey(d)] = true
