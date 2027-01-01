@@ -1073,7 +1073,7 @@ do
 		check(got ~= nil and got.gain == P.ceilingGain(edgeXp, full, 3) and got.gain < full and got.ceiling == P.ceilingOf(3), string.format("past a C-rank's ceiling a kill gives a tenth (%s of %d), and the client is told why", tostring(got and got.gain), full))
 		life.flags.leveler = true
 		local got2 = killAt(edgeXp)
-		check(got2 ~= nil and got2.gain == full and got2.ceiling == nil and H.hwProg(player, session).prog.leveler == true, "the Leveler's kill counts in full: no ceiling (" .. tostring(got2 and got2.gain) .. ")")
+		check(got2 ~= nil and got2.gain > got.gain * 3 and got2.ceiling == nil and H.hwProg(player, session).prog.leveler == true, "the Leveler's kill isn't cut to a tenth: no ceiling (what it is worth to one: Hunter/Leveler) (" .. tostring(got2 and got2.gain) .. ")")
 		life.flags.leveler = nil
 		-- the ascendant climb through the server
 		rec().xp = P.totalFor(260)

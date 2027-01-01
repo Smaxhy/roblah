@@ -1057,3 +1057,9 @@ crown does in its form, a minute long. Level 700 (where it opens), typical gear,
 - What it means for a Fighter, seconds with every blow landing (own crown, before, now): an S Gate's boss 15, 8, 6; a boss of the Measure 38 to 54, 20 to 29, 17 to 24; its last Gate 117, 62, 51; the invasion's Monarch alone 58, 31, 26; Old Bellows on a quiet day 157, 83, 69; a world boss alone 224, 119, 98.
 - Only the ordinary S Gate's boss falls in seconds, and it did before.
 - Knobs: `ArchMonarch.POWER` (its moves; `tests/arch_check` 4 keeps each under its share of a boss), `CUT` and `VOLLEY` (the wings), `STAND` (what it holds), `FORM.by` (does little past 1.8: `Scaling`'s `moment` flattens there).
+
+## The Leveler (January 1)
+
+They play by other rules (docs/LEVELER.md): XP by what was hard, walls, a point with every level, and Overcome, a group of its own in
+`Scaling` (`own`: knee 35%, room 25%). Blows against another Hunter of the same level and gear: 0.98 up to level 40, 1.10 at 130,
+1.23 at 300, 1.42 at 700, 1.60 at 1000. Knobs: `Leveler.FELT` (how points bend) and `Leveler.OVER`; `tests/leveler_path_check 7` holds them.

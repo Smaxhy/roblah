@@ -2631,6 +2631,11 @@ function App.start()
 			PlacesUI.open(estateGui(), call, toast, if type(view) == "table" then view else nil, at)
 		end
 	end
+	-- the Leveler's own page, from the goal strip (client/UI/LevelerPanel)
+	function actions.openLeveler()
+		sound("click")
+		;(require(UI:WaitForChild("LevelerPanel")) :: any).open(estateGui(), { call = call, toast = toast })
+	end
 	function actions.openCraft()
 		local okF, Forge = pcall(function()
 			return require(UI:WaitForChild("ForgeUI", 2)) :: any

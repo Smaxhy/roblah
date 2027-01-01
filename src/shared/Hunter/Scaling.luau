@@ -61,6 +61,7 @@ Scaling.GROUPS = {
 	moment = { knee = 0.4, room = 0.4 },
 	target = { knee = 0.5, room = 0.7 },
 	health = { knee = 0.5, room = 0.7 },
+	own = { knee = 0.35, room = 0.25 }, -- (what only a Leveler has: Hunter/Leveler `own`, and an heir's path)
 }
 local function group(name: string, x: number): number
 	local g = Scaling.GROUPS[name]
@@ -233,9 +234,10 @@ function Scaling.unit(h: any): (number, any)
 		training = 1 + group("training", h.training or 0),
 		rise = 1 + group("rise", h.rise or 0),
 		moment = 1 + group("moment", h.moment or 0),
+		own = 1 + group("own", h.own or 0),
 	}
 	-- (hands: what their class puts into a blow or into a move, Hunter/ClassWays.HANDS)
-	return base * (h.hands or 1) * f.stat * f.gear * f.training * f.rise * f.moment, f
+	return base * (h.hands or 1) * f.stat * f.gear * f.training * f.rise * f.moment * f.own, f
 end
 
 -- ── CRITS ──
