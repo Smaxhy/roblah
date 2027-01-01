@@ -7,7 +7,8 @@ HOW TO START IT
      everything still works, but with simpler shapes.
   3. Press Play (F5). Make a Hunter, or go on with one you have.
   4. Press the ` key (under Esc) or the MOD button, page "New", row "THE SYSTEM, the dungeon beneath":
-        Ready            Level 700 and everything of your class. It stays. The next four do it too.
+        Ready            Level 700 and everything of your class, and it stays. Your own crown stays too.
+                         The next four do it too.
         Find it          puts you in a Gate you just won. Stay in the boss room and wait about 15 seconds.
         Go down          straight to the first stretch of the dungeon below.
         The doors        in front of the great doors: the whole opening film, then the fight.

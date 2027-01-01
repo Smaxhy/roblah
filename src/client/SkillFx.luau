@@ -1847,7 +1847,7 @@ end
 -- (how moves play: client/PlayFx draws with the same tools)
 SkillFx.kit = {
 	part = part, tween = tween, light = light, flash = flash, ghost = ghost, body = body, info = info, landSound = landSound,
-	Q = Q, v3 = v3, flat = flat, root = root,
+	Q = Q, v3 = v3, flat = flat, root = root, disc = disc,
 	debris = function(p: Instance, t: number)
 		Debris:AddItem(p, t)
 	end,

@@ -209,6 +209,9 @@ function Arsenal.tile(parent: Instance, item: any, order: number, opts: any): Fr
 	if buff then
 		WeaponCard.buffLine(tile, buff, { order = 3, zIndex = 3 })
 	end
+	if opts.big and okCard and WeaponCard then
+		WeaponCard.buffLine(tile, WeaponCard.winged(item.id), { order = 3, zIndex = 3, name = "Winged" })
+	end
 	-- (fixed-height text areas, so every tile in a grid lines up and nothing spills)
 	local effect = if buff then WeaponCard.withoutBuff(item.effect, buff) else item.effect
 	if effect and effect ~= "" then

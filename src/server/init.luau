@@ -2353,8 +2353,7 @@ end
 			end
 		end
         local prefs=profile.Data.settings or {}
-        -- (the opening, seven seconds, every time they come in, unless it's turned off: client/OpeningSeven. What the cut is called
-        -- here only says that it plays; the older story film is watched from the settings)
+        -- (the whole opening the first time, the short way in after that, unless it's turned off)
         local newHere=not (profile.Data.flags and profile.Data.flags.seenIntro)
         -- (somebody who joined to be with a friend gets to them: no film, or its seven seconds the first time)
         local okFriend,followed=pcall(function() return player.FollowUserId end)

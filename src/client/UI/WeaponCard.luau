@@ -8,6 +8,8 @@
 		WeaponCard.buffOf(gearId)            a weapon's buff (Hunter/WeaponBuffs): { id, name, text, kind }
 		WeaponCard.buffLine(parent, buff, o) the buff as one row: a mark for its kind, its name in
 		                                     gold, then its one short line (it wraps, never cuts)
+		WeaponCard.winged(gearId)            one of THE SYSTEM's six: what it does with the Arch Monarch's
+		                                     wings, as another such row (nil for any other weapon)
 		WeaponCard.withoutBuff(effect, buff) an effect line with the buff's own words taken out
 		                                     (for a card that shows the buff line under it)
 		WeaponCard.fightsWith(gearId)        how the weapon fights, in a few words ("Long thrusts,
@@ -105,6 +107,24 @@ function WeaponCard.buffOf(gearId: string?): any?
 	return { id = b.id, name = b.name, text = b.text or "", kind = b.kind }
 end
 
+-- THE SYSTEM's weapons (the ones above S: Hunter/Measure/Arms) and the Arch Monarch belong together: one row that says so
+function WeaponCard.winged(gearId: string?): any?
+	local W = weapons()
+	if not W or type(gearId) ~= "string" then
+		return nil
+	end
+	local ok, row = pcall(function(): any
+		local w = W.byId[W.parse(gearId)]
+		if not w or not w.over then
+			return nil
+		end
+		local Hunter = (ReplicatedStorage :: any):FindFirstChild("LifeSim"):FindFirstChild("Hunter")
+		local card = (require(Hunter:FindFirstChild("ArchMonarch")) :: any).MERGE.card
+		return { id = "winged", name = card[1], text = card[2], kind = "winged" }
+	end)
+	return if ok then row else nil
+end
+
 -- each kind's mark and colour (plain marks every font has; no emoji)
 local BUFF_MARK: { [string]: { any } } = {
 	nova = { "*", Theme.tint.orange },
@@ -120,6 +140,7 @@ local BUFF_MARK: { [string]: { any } } = {
 	mana = { "●", Theme.tint.mana },
 	fury = { "▲", Theme.tint.orange },
 	precision = { "◇", Theme.tint.text },
+	winged = { "◆", Theme.tint.gold },
 }
 local BUFF_DEFAULT = { "*", Theme.tint.gold }
 WeaponCard.BUFF_MARK = BUFF_MARK

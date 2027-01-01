@@ -3568,6 +3568,17 @@ function HunterLive.install(S)
 			arena = function(): any
 				return Ar
 			end,
+			-- (a film has the room they are in, and the fight waits for it: a form's time waits with it)
+			waits = function(p: Player): boolean
+				local inst = D and D.of(p)
+				if not inst then
+					return false
+				elseif inst.bnFilm and os.clock() < (inst.bnFilm.untilT or 0) then
+					return true -- (never longer than the film may take: somebody whose computer says nothing holds no form open)
+				end
+				local room = inst.rooms and inst.rooms[inst.at]
+				return room ~= nil and (room.holdUntil or 0) > os.clock()
+			end,
 			prog = function(): any
 				return Prog
 			end,

@@ -223,6 +223,7 @@ function GearPage.page(ctx: any, content: any, refresh: () -> (), layer: Instanc
 		if buff then
 			WeaponCard.buffLine(card, buff, { order = 7, zIndex = z })
 		end
+		WeaponCard.buffLine(card, WeaponCard.winged(item.id), { order = 7, zIndex = z, name = "Winged" })
 		local effect = if buff then WeaponCard.withoutBuff(item.effect, buff) else item.effect
 		if effect and effect ~= "" then
 			-- (one thing a line: what it gives, then what its enchants do. What it needs and grows

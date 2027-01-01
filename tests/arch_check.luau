@@ -513,20 +513,27 @@ if want(7) then
 	hold(Weapons.gearId(own, 5, false, FIVE))
 	local from = mark()
 	local b, tb = fight(true)
-	local n, arm = 0, nil
+	local n, arm, marks, odd = 0, nil, 0, 0
 	for i = from, #env.serverLog.all do
 		local e = env.serverLog.all[i]
 		if e.fx == "reign" and e.how == "giant" then
 			n += 1
 			arm = e.arm
+		elseif e.fx == "reign" and e.how == "armHit" then
+			marks += 1
+			odd += if table.find(Arch.KINDS, e.kind) and type(e.at) == "table" then 0 else 1
 		end
 	end
+	local hue = att("ArchHue")
 	print(string.format("          %s: %.0f of a hundred in %.0f s; %s: %.0f in %.0f s, and %d giant ones", OTHER[CLASS], a, ta, own, b, tb, n))
 	print(string.format("          x%.2f a second", (b / tb) / (a / ta)))
 	check(b / tb > a / ta * 1.22 and b / tb < a / ta * 1.6, "about a third more with it than with the best other there is", (b / tb) / (a / ta))
 	check(n >= 8 and arm == own, "every fourth blow calls down a giant one", n)
+	check(marks >= n * 4 and marks < n * 5.5 and odd == 0, "every blow that strikes leaves the weapon's own mark, in an element's color", string.format("%d marks, %d giants, %d odd", marks, n, odd))
+	check(table.find(Arch.KINDS, hue or "") ~= nil, "everybody is told which element they used last", hue)
 	F.stop(player, session, "over")
 	on()
+	check(att("ArchHue") == nil, "a new form begins without one", att("ArchHue"))
 	check(att("ArchArm") == own and PW.wings[lifeOf()] == Arch.MERGE.gear, "its name is on them for everybody to see", att("ArchArm"))
 	lifeOf().gear.weapon = Weapons.gearId(OTHER[CLASS], 5, true, FULL)
 	tick(0.3)

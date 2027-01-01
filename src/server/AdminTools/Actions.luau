@@ -416,7 +416,7 @@ function Actions.build(cat: any, env: any): any
 
 	-- ── Life ──
 	if hunter then
-		add({ id = "opening", g = "life", sec = "Cutscenes", n = "The opening", w = "intro cinematic film scene title", c = "opening", shut = true, s = "Seven seconds, with their own Hunter.", chips = { { "Play", { story = false }, "The opening" }, { "Story film", { story = true }, "The older film, half a minute" } } })
+		add({ id = "opening", g = "life", sec = "Cutscenes", n = "The opening", w = "intro cinematic film scene title", c = "opening", shut = true, chips = { { "Whole", { full = true }, "The opening, whole" }, { "Short", { full = false }, "The opening, short" } } })
 		add({ id = "upScene", g = "life", sec = "Cutscenes", n = "A class upgrade", s = "They get it for real: take it off in Build.", w = "crowning monarch s+ scene cutscene", me = true, p = { op = "upgrade" }, shut = true, city = true, chips = { { "S+", { tier = 1 }, "Scene: class upgrade S+" }, { "SS+", { tier = 2 }, "Scene: class upgrade SS+" }, { "SSS+", { tier = 3 }, "Scene: class upgrade to Monarch" } } })
 		add({ id = "bossMoments", g = "life", sec = "Cutscenes", n = "In a boss fight now", w = "phase change last blow scene cutscene boss", me = true, p = { op = "bossPhase" }, shut = true, city = true, chips = { { "Phase 2", { phase = 2 }, "Scene: the boss changes, phase 2" }, { "Phase 3", { phase = 3 }, "Scene: the boss changes, phase 3" }, { "Last blow", { op = "foeHealth", dead = true }, "Scene: the last blow on the boss" } } })
 		add({ id = "scene", g = "life", sec = "Cutscenes", n = "Play a cutscene", s = "On your own screen, where you stand.", w = "cinematic film scene replay", list = "scenes", each = "Cutscene: %s", c = "scene", shut = true, city = true })
