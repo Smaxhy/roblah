@@ -1,6 +1,7 @@
 // Draws what tools/ingame/play wrote down with three.js in a headless browser: a stand-in for Roblox's
 // own renderer.
 //   node tools/ingame/draw.js DIR [--w 1280] [--h 720] [--from 0] [--to 99] [--only 12,40] [--step n] [--out DIR/pic]
+//        [--cams cams.json]  other cameras than the one it was played with: { picture: [x, y, z, 9 of the turn, lens] }
 //        [--blame 30,90 [--box 600,640,120,80]]  what covers most of those pictures, or of that part of them
 // (THREE_DIR: where three is, its node_modules/three)
 const http = require('http'), fs = require('fs'), path = require('path');
@@ -27,6 +28,7 @@ const type = { '.js': 'text/javascript', '.html': 'text/html', '.json': 'applica
   await p.goto(`http://127.0.0.1:${srv.address().port}/view.html?w=${w * dpr}&h=${h * dpr}&aa=${o('aa', 4)}&shadow=${o('shadow', 2048)}`);
   await p.waitForFunction('window.ready');
   const n = await p.evaluate(() => window.setup());
+  if (o('cams')) await p.evaluate(c => { window.CAMS = c; }, JSON.parse(fs.readFileSync(o('cams'), 'utf8')));
   let list = []; for (let i = +o('from', 0); i < Math.min(n, +o('to', n)); i += +o('step', 1)) list.push(i);
   if (o('only')) list = o('only').split(',').map(Number);
   if (o('keep')) list = list.filter(i => !fs.existsSync(path.join(out, String(i).padStart(4, '0') + '.jpg')));

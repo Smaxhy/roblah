@@ -216,7 +216,18 @@ function air(e) {
   Object.assign(grade, { b: 0, c: 0, s: 0, tint: [1, 1, 1], bloom: 0, blur: 0 }); for (const p of e.post) { if (p[0] === 'cc') { grade.b += p[1]; grade.c += p[2]; grade.s += p[3]; grade.tint = grade.tint.map((x, i) => x * p[4][i]); } else if (p[0] === 'bloom') grade.bloom += p[1]; else if (p[0] === 'blur') grade.blur = Math.max(grade.blur, p[1]); }
   G.uEnv.value = .55 + e.specular * .6;
 }
-const rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: +(Q.get('aa') || 4) }); const comp = new EffectComposer(R, rt); comp.addPass(new RenderPass(scene, cam)); const bloom = new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), .5, .55, 1.0); comp.addPass(bloom);
+const rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: +(Q.get('aa') || 4) }); rt.depthTexture = new THREE.DepthTexture(W, H, THREE.UnsignedIntType); const comp = new EffectComposer(R, rt); comp.addPass(new RenderPass(scene, cam));
+// (a film's lens, only with a camera of its own (CAMS): sharp at one distance, soft before and behind it)
+const lens = new ShaderPass({ uniforms: { tDiffuse: { value: null }, tDepth: { value: null }, q: { value: new THREE.Vector4(10, 0, .25, 6000) }, sz: { value: new THREE.Vector3(1 / W, 1 / H, W / 1920) } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
+  fragmentShader: `uniform sampler2D tDiffuse,tDepth;uniform vec4 q;uniform vec3 sz;varying vec2 u;float far(vec2 p){float z=texture2D(tDepth,p).r*2.-1.;return 2.*q.z*q.w/(q.w+q.z-z*(q.w-q.z));}
+  float soft(float d){return min(22.,q.y*abs(d-q.x)/max(d,.3)*max(0.,1.-.0*d));}
+  void main(){float d=far(u),c=soft(d);vec3 a=min(texture2D(tDiffuse,u).rgb,vec3(6.));float w=1.;vec2 g=mod(gl_FragCoord.xy,4.);float j=(mod(g.x*5.+g.y*3.,16.)+mod(g.x+g.y*2.,4.)*.25)/16.*6.2832,z=mod(g.x*7.+g.y*11.,16.)/16.;
+  for(int i=0;i<56;i++){float r=sqrt((float(i)+z)/56.)*22.,t=float(i)*2.39996+j;vec2 p=u+vec2(cos(t),sin(t))*r*sz.xy*sz.z;float e=far(p),s=soft(e);if(e>d)s=min(s,c*1.6);float k=smoothstep(r-2.,r+2.,s);a+=min(texture2D(tDiffuse,p).rgb,vec3(6.))*k;w+=k;}gl_FragColor=vec4(a/w,max(c,w>4.?3.:0.));}` });
+// (each pixel looked at other places than its fifteen neighbors: together they have seen all of it)
+const tidy = new ShaderPass({ uniforms: { tDiffuse: { value: null }, sz: { value: new THREE.Vector2(1 / W, 1 / H) } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
+  fragmentShader: `uniform sampler2D tDiffuse;uniform vec2 sz;varying vec2 u;void main(){vec4 m=texture2D(tDiffuse,u);vec3 a=vec3(0.);float w=0.;for(int y=-2;y<2;y++)for(int x=-2;x<2;x++){vec4 q=texture2D(tDiffuse,u+(vec2(x,y))*sz);float k=smoothstep(.8,2.5,q.a);a+=q.rgb*k;w+=k;}gl_FragColor=vec4(mix(m.rgb,a/max(w,.001),smoothstep(.8,2.5,m.a)*step(.01,w)),1.);}` }); tidy.enabled = false;
+lens.enabled = false; { const was = lens.render.bind(lens); lens.render = (r, out, inp, ...x) => { lens.uniforms.tDepth.value = inp.depthTexture; was(r, out, inp, ...x); }; } comp.addPass(lens); comp.addPass(tidy);
+ const bloom = new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), .5, .55, 1.0); comp.addPass(bloom);
 const last = new ShaderPass({ uniforms: { tDiffuse: { value: null }, g: { value: new THREE.Vector4() }, tint: { value: new THREE.Vector3(1, 1, 1) }, sz: { value: new THREE.Vector2(1 / W, 1 / H) } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
   fragmentShader: `uniform sampler2D tDiffuse;uniform vec4 g;uniform vec3 tint;uniform vec2 sz;varying vec2 u;vec3 s(vec3 c){return mix(c*12.92,1.055*pow(max(c,0.),vec3(1./2.4))-.055,step(.0031308,c));}
   void main(){vec3 c=texture2D(tDiffuse,u).rgb;if(g.w>0.){vec3 a=c;float w=1.;for(int i=0;i<12;i++){float q=float(i)*2.4,r=sqrt(float(i)+.5)*g.w*.32;a+=texture2D(tDiffuse,u+vec2(cos(q),sin(q))*r*sz).rgb;w+=1.;}c=a/w;}
@@ -229,7 +240,7 @@ function run(i) { const L = JSON.parse(LINES[i]); for (const k of ['em', 'bu', '
 window.seek = i => { while (at < i - 1) run(at + 1); };
 let lastFocus = null;
 window.draw = i => {
-  window.seek(i); const L = run(i), c = L.cam; G.uTime.value = L.t; cam.matrix.set(c[3], c[4], c[5], c[0], c[6], c[7], c[8], c[1], c[9], c[10], c[11], c[2], 0, 0, 0, 1); cam.matrixWorld.copy(cam.matrix); cam.position.set(c[0], c[1], c[2]); cam.matrixWorldInverse.copy(cam.matrixWorld).invert(); cam.fov = L.fov; cam.updateProjectionMatrix();
+  window.seek(i); const L = run(i), own = window.CAMS && window.CAMS[i], c = own || L.cam; if (own) L.fov = own[12]; lens.enabled = tidy.enabled = !!(own && own[14]); if (lens.enabled) lens.uniforms.q.value.set(own[13], own[14], cam.near, cam.far); G.uTime.value = L.t; cam.matrix.set(c[3], c[4], c[5], c[0], c[6], c[7], c[8], c[1], c[9], c[10], c[11], c[2], 0, 0, 0, 1); cam.matrixWorld.copy(cam.matrix); cam.position.set(c[0], c[1], c[2]); cam.matrixWorldInverse.copy(cam.matrixWorld).invert(); cam.fov = L.fov; cam.updateProjectionMatrix();
   const X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(); cam.matrixWorld.extractBasis(X, Y, Z); const f = cam.position.clone().addScaledVector(Z, -45); // (what is before the camera casts the shadows)
   const d = G.uSunD.value, T = sun.target.position; const step = sunBox * 2 / SH * 8; T.set(Math.round(f.x / step) * step, Math.round(f.y / step) * step, Math.round(f.z / step) * step); sun.position.copy(T).addScaledVector(d, 500); const sc = sun.shadow.camera; Object.assign(sc, { left: -sunBox, right: sunBox, top: sunBox, bottom: -sunBox, near: 100, far: 900 }); sc.updateProjectionMatrix();
   sky.position.copy(cam.position); layParts(cam.position, f);

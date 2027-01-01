@@ -1,6 +1,7 @@
 -- ONE OF THE EVENT'S FILMS AS A PLAYER GETS IT (client/Beneath, client/Cinematics, client/Films): asked for by the server,
 -- in the Gate, with the game's own screen round it. What plays, from which second, for how long, and what stands after it.
 --	FILM=system|systemend   SEEN=1 (a second time)   CUT=short|full   SECS=36   CLASS=fighter
+--	MONARCH=edges (whose crown, and with it whose outfit)   WEAPON=starfall_edge (what is in the hand)
 local process = require("@lune/process")
 local env = process.env
 local S_: any = {}
@@ -31,6 +32,10 @@ return {
 		end
 		h.require(h.clientRoot.HunterLive).walking = true -- (the button WALK, pressed in the city)
 		K.life.flags.bn_saw_system = env.SEEN and true or nil
+		if env.WEAPON then
+			K.life.gear.weapon = h.require(h.sharedRoot.Hunter.Weapons).gearId(env.WEAPON, 5, false)
+			h.wait(1)
+		end
 		h.admin({ op = "beneath", to = "boss", film = not env.SEEN })
 		local inst = K.HL.dungeons.of(K.me)
 		inst.noFilm = nil
