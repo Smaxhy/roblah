@@ -850,6 +850,8 @@ for name in make do
 	table.insert(Shapes.names, name)
 end
 table.sort(Shapes.names)
+-- (the ones of this file, and none another film adds later: what the Hunter's own wings are made of is in here)
+Shapes.own = table.clone(Shapes.names)
 function Shapes.get(name: string): any
 	if not kept[name] then
 		kept[name] = Shapes.finish((make[name] or error("no shape " .. name))())

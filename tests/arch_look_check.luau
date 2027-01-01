@@ -76,6 +76,10 @@ local function fresh(meshes: boolean): any
 		return coroutine.yield()
 	end
 	Loader.globals.task = T
+	-- (and who waits for the next frame waits for one: with shapes that take their time it would ask for ever)
+	h.heartbeat.Wait = function()
+		return if mine[coroutine.running()] then T.wait(0) else 0
+	end
 	h.SkillFx.init({
 		sound = function(id)
 			env.sounds[id] = (env.sounds[id] or 0) + 1
@@ -439,6 +443,14 @@ if process.args[2] == nil or process.args[2] == "late" then
 		wait(env, 20)
 		check(w.ready and not w.failed and shown(w) > 20, "and they are back a few seconds later", string.format("ready %s, %d shown", tostring(w.ready), if w.kit then shown(w) else 0))
 	end
+	-- another film's shape that can't be worked out (THE SYSTEM's, December 2026: no wings in front of it)
+	env = fresh(true)
+	me = env.people[1]
+	env.h.optional("Films/Shapes").add("somebodyElses", function()
+		error("no such thing")
+	end)
+	t, w = coming(env, me, 20)
+	check(t and t < 5 and #env.errors == 0 and #env.warnings == 0, "another film's broken shape is no matter of theirs", word(env.errors) .. word(env.warnings))
 	-- no room for meshes, for twelve seconds
 	env = fresh(true)
 	me = env.people[1]

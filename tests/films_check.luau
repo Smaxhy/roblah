@@ -82,6 +82,19 @@ local function sums(name: string, rule: any)
 		local kit = PK.new({ Shapes = Shapes, V = V.new, CF = CF, tier = tier, many = 0.2 })
 		local film = Loader.require(films:FindFirstChild(rule.module)).new(kit)
 		check(film.length == rule.length, name .. " " .. tier .. ": lasts " .. rule.length .. " s", film.length)
+		if tier == "low" then
+			-- (every shape it brings can be worked out: one that can't took the Arch Monarch's wings with it, January 2027)
+			local broken = {}
+			for _, id in Shapes.names do
+				if not string.find(id, "^far_") then
+					local fine, why = pcall(Shapes.get, id)
+					if not fine then
+						table.insert(broken, id .. ": " .. tostring(why))
+					end
+				end
+			end
+			check(#broken == 0, name .. ": every shape can be worked out, " .. #Shapes.names .. " of them", broken[1])
+		end
 		if film.trial and tier == "low" then
 			film.trial() -- (it must leave no trace)
 		end
