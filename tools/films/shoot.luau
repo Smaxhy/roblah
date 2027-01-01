@@ -49,6 +49,7 @@ local hunter = Loader.node("src/shared/Hunter", "Hunter", nil)
 PK.Bodies = Loader.require(films.Bodies)
 PK.Bodies.MonsterKit = Loader.require(hunter:FindFirstChild("MonsterKit"))
 PK.Bodies.MonsterSolids = Loader.require(hunter:FindFirstChild("MonsterSolids"))
+Loader.require(films.Actor).Anim = Loader.require(client:FindFirstChild("Beneath"):FindFirstChild("Anim"))
 PK.Ramp = function(list, k)
 	return F.ramp(list, k)
 end
@@ -90,9 +91,20 @@ if name == "bodies" then
 	local across = math.min(8, #ids)
 	local C = roblox.Color3.fromRGB
 	for i, id in ids do
-		local r = kit:rig(id, { tall = 16, stone = if stone then { C(20, 22, 28), C(150, 154, 170) } else nil })
-		if r then
-			r:pose({}, CF.new(((i - 1) % across - (across - 1) / 2) * 15, -math.floor((i - 1) / across) * 21, 0) * CF.Angles(0, math.pi + 0.45, 0))
+		-- (the_system@raise_hand@1@calm: in a pose of client/Beneath/Anim, so far into it, in that form)
+		local w = string.split(id, "@")
+		local root = CF.new(((i - 1) % across - (across - 1) / 2) * 15, -math.floor((i - 1) / across) * 21, 0) * CF.Angles(0, math.pi + 0.45, 0)
+		local o = { tall = 16, stone = if stone then { C(20, 22, 28), C(150, 154, 170) } else nil }
+		if w[2] then
+			local a = Loader.require(films.Actor).new(kit, w[1], o)
+			a:line({ { 0, a.pose("idle") }, { 1, a.pose(w[2]) } })
+			a.r:form(w[4] or "calm")
+			a:at(tonumber(w[3]) or 1, root)
+		else
+			local r = kit:rig(id, o)
+			if r then
+				r:pose({}, root)
+			end
 		end
 	end
 	local down = math.ceil(#ids / across)
