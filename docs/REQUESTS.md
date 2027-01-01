@@ -185,6 +185,10 @@ Updated Dec 15. Key: **DONE** = in the game (latest zip) · **NOW** = a helper i
 - DONE (Dec 30): A video with sound of the Arch Monarch in a real fight (`tools/ingame`: the real game played offline and drawn; the sounds in a video are stand-ins).
 - DONE (Dec 30): Better sounds for the modes: every crown, every class and the Arch Monarch has its own draw, burst, hum, blow and end, and its own music (`docs/SFX.md`, FormSfx). TEST by ear.
 - DONE (Dec 30): Better sounds for every cutscene: something under each scene from start to end, a rise into its big moment, a weight under the name, and a sound for whatever you see. The two big films have the music's biggest part on their biggest moment (`docs/SFX.md`, SceneSfx). TEST by ear.
+- DONE (Jan 1), only tested outside Roblox Studio: The secret endgame arc THE SYSTEM, THE DUNGEON BENEATH (`docs/DUNGEON_BENEATH.md`; the player's steps and where every script is: `THE_SYSTEM.txt` in the zip): the way in, the walked dungeon, the 30-second opening, four guardians, the fight in three phases, the ending, the reward, and the 0.01 % chance to become the Leveler with its own film. TEST in Studio, and with 3 to 8 Hunters.
+- DONE (Jan 1): The Leveler has an own way to grow: own tasks, own experience, own numbers.
+- DONE (Jan 1): Every cutscene sounds like a movie: brass and booms, rock that comes down, bells and choirs, by what is on the screen (`docs/SFX.md`, The cinema). TEST by ear.
+- NOW (Jan 1): THE SYSTEM's six weapons are the strongest in the game, merge with the Arch Monarch and change color; the Arch Monarch is stronger, and stronger still with one.
 - NOW (Dec 29): How ordinary fights look; every other screen on PC and phone; the whole test sweep.
 - NOW (Dec 29): The first ultra-big land, the Hollow Steppe, for riders.
 - DONE: The mod menu rebuilt for this game (Dec 24), and a page "New" that starts the newest things.

@@ -51,7 +51,8 @@ def score(name, beats, length):
     def part(what):
         t = text[text.index("Score." + what + " = {"):]
         t = t[:t.index("\n}")]
-        m = re.search(r"\n\t" + name.lower() + r" = \{(.*?)\n\t\}", t, re.S) or re.search(r"\n\t" + name.lower() + r" = \{(.*)\},?\n?", t)
+        # (on one line, or over several)
+        m = re.search(r"\n\t" + name.lower() + r" = \{([^\n]+)\},?(?=\n|$)", t) or re.search(r"\n\t" + name.lower() + r" = \{\n(.*?)\n\t\}", t, re.S)
         return m[1] if m else ""
 
     out = []
@@ -74,6 +75,8 @@ def score(name, beats, length):
                 for s, v, p, later, side in re.findall(r'\{ "([\w.]+)", ' + NUM + ", " + NUM + "(?:, " + NUM + ")?(?:, " + NUM + r")? \}", row):
                     add(s, t + float(later or 0), float(v), float(p), float(side or 0))
     for t, s, v, p, side in re.findall(r"\{ " + NUM + r', "([\w.]+)", ' + NUM + ", " + NUM + "(?:, " + NUM + r")? \}", part("AT")):
+        if s == "breath":
+            continue
         add(s, float(t), float(v), float(p), float(side or 0))
     for b, secs, s, v in re.findall(r"(\w+) = \{ " + NUM + r', "([\w.]+)", ' + NUM + r" \}", part("RISE")):
         out.append({"name": s, "t": at[b], "stop": at[b] + float(secs), "vol": [[at[b], float(v) * vol[s]]], "speed": 1, "looped": False, "from": max(.02, synth.LONG - float(secs))})
@@ -81,9 +84,53 @@ def score(name, beats, length):
     for i, (t, rows) in enumerate(beds):
         end = beds[i + 1][0] + .5 if i + 1 < len(beds) else length
         for s, v, p in rows:
-            v = float(v) * vol[s] * 1.5
+            v = float(v) * vol[s] * .8
             out.append({"name": s, "t": t, "stop": end, "vol": [[t, 0], [t + .5, v], [max(t + .6, end - .5), v], [end, 0]], "speed": float(p), "looped": True})
+    # quiet, then the blow: what still rings of a kind sinks when the next of it speaks (client/MovieSfx: KIND)
+    mix = open(os.path.join(FILMS, "..", "MovieSfx.luau"), encoding="utf-8").read()
+    kinds = [(k, float(a), float(to), float(f)) for k, a, to, f in re.findall(r'\{ "(film\.\w+)", ' + ", ".join([NUM] * 4)[:-len(NUM) - 2] + r" \}", mix[mix.index("local KIND"):mix.index("local BRASS")])]
+    brass, weight = ("film.braam", "film.horn", "film.hits"), ("film.boom", "film.slam", "film.hit", "film.sonic", "film.tear")
+
+    def kind(s):
+        return next((k for k in kinds if s.startswith(k[0])), None)
+
+    out.sort(key=lambda s: s["t"])
+    for i, e in enumerate(out):
+        k = kind(e["name"])
+        if e["looped"] or not k or e.get("stop"):
+            continue
+        for o in out[:i]:
+            q = kind(o["name"])
+            if o["looped"] or not q or o.get("stop"):
+                continue
+            age, now = e["t"] - o["t"], o["vol"][-1][1]
+            full = o["vol"][0][1]
+            same = q == k or (k[0] in brass and q[0] in brass) or (k[0] in weight and q[0] in weight)
+            to, fade = (k[2], k[3]) if same and age >= k[1] else ((.25, .25) if k[0] in brass and age >= .5 else (1, 0))
+            if full * to < now - 1e-6:
+                o["vol"] += [[max(e["t"], o["vol"][-1][0] + 1e-3), now], [e["t"] + fade + 2e-3, full * to]]
     return out
+
+
+def casting():
+    """what a scene plays for a chime, a sparkle, a beep: { sound: (film sound, level, pitch, seconds) or None }"""
+    bank = re.sub(r"--[^\n]*", "", open(os.path.join(FILMS, "..", "FilmBank.luau"), encoding="utf-8").read())
+    table = bank[bank.index("local VOICES"):]
+    row = r'\{ "([\w.]+)", ' + ", ".join([NUM] * 3) + r" \}"
+    short = {}
+    for names, body in re.findall(r"local ([\w, ]+?) = (.*)", table):
+        for n, r in zip(names.split(","), re.findall(row, body)):
+            short[n.strip()] = (r[0], float(r[1]), float(r[2]), float(r[3]))
+    out = {s: None if b == "false" else short[b] for s, b in re.findall(r'\["([\w.]+)"\] = (\w+),', table[:table.index("loop = {")])}
+    out.update({s: (a, float(b), float(c), float(d)) for s, a, b, c, d in re.findall(r'\["([\w.]+)"\] = ' + row, table[:table.index("loop = {")])})
+    return out, {s: float(v) for s, v in re.findall(r'\nS\("([\w.]+)", \{ vol = ([\d.]+)', bank)}
+
+
+def breaths(name):
+    text = read("Score.luau")
+    text = text[text.index("Score.AT = {"):]
+    row = re.search(r"\n\t" + name.lower() + r" = \{(.*?)(?=\n\t\w+ = \{|\n\})", text, re.S)
+    return [(float(t), float(t) + float(s)) for t, s in re.findall(r"\{ " + NUM + r', "breath", ' + NUM, row[1] if row else "")]
 
 
 def read(path):
@@ -91,14 +138,15 @@ def read(path):
 
 
 def clear(path):
-    """most of these beats are booms: less of the deepest, more of what a phone or a laptop can play"""
+    """only what no speaker plays is taken out, and a little of what a laptop can play put in"""
     with wave.open(path) as w:
         x = np.frombuffer(w.readframes(w.getnframes()), "<i2").reshape(-1, 2).T / 32768
     f = np.maximum(np.fft.rfftfreq(x.shape[1], 1 / synth.SR), 10)
-    db = np.interp(np.log2(f), np.log2([10, 30, 60, 110, 220, 450, 900, 2500, 6000, 12000, 24000]), [-24, -7, -3.5, -2.5, -.5, 1, 2.5, 3.5, 3, .5, -4])
+    db = np.interp(np.log2(f), np.log2([10, 30, 60, 110, 220, 450, 900, 2500, 6000, 12000, 24000]), [-24, -4, -1, -1, 0, .5, 1, 1, .5, 0, -3])
     x = np.array([np.fft.irfft(np.fft.rfft(c) * 10 ** (db / 20), x.shape[1]) for c in x])
-    for _ in range(4):
-        x = synth.limit(x * 10 ** ((-16 - synth.lufs(x)) / 20))
+    # (a film, not a wall: its blows stand out of it)
+    for _ in range(2):
+        x = synth.limit(x * 10 ** ((-18.5 - synth.lufs(x)) / 20))
     with wave.open(path, "wb") as w:
         w.setnchannels(2), w.setsampwidth(2), w.setframerate(synth.SR)
         w.writeframes((np.clip(x.T, -1, 1) * 32767).astype("<i2").tobytes())
@@ -127,26 +175,40 @@ def main(name, out):
     of = {}
     for b, row in re.findall(r"\n\t\t(\w+) = \{ (.*) \},", table):
         of[b] = [(s, float(v), float(p), float(w or 0)) for s, v, p, w in re.findall(r'\{ "([\w.]+)", ([\d.]+), ([\d.]+)(?:, ([\d.]+))? \}', row)]
-    sounds = []
+    sounds, said = [], {}
+    cast, vol = casting()
     for t, b in beats:
         if b not in of:
             sys.exit(f"no sound for the beat {b}")
         for s, v, p, later in of[b]:
+            # (a chime is never heard in a scene: client/FilmBank's last table says what is)
+            if s in cast:
+                if not cast[s] or t + later - said.get(cast[s][0], -99) < cast[s][3]:
+                    continue
+                said[cast[s][0]] = t + later
+                s, v, p = cast[s][0], max(.25, v) ** .7 * cast[s][1] * vol[cast[s][0]] / UNDER_IT, cast[s][2]
             sounds.append({"name": s, "t": t + later, "vol": [[t, v * UNDER_IT]], "speed": p, "looped": False})
     sounds += score(name, beats, length)
     for s, a, z, v, p in BED[name]:
         sounds.append({"name": s, "t": a, "stop": z, "vol": [[a, 0], [a + .5, v], [z - .5, v], [z, 0]], "speed": p, "looped": True})
     with tempfile.TemporaryDirectory() as d:
-        json.dump({"fps": 24, "seconds": length, "sounds": sounds, "music": SONG[name], "hall": 3.4}, open(d + "/head.json", "w"))
+        json.dump({"fps": 24, "seconds": length, "sounds": sounds, "music": SONG[name], "hall": 2.4, "voice": .25}, open(d + "/head.json", "w"))
         with open(d + "/fx.jsonl", "w") as f:
             f.write((json.dumps({"cam": [0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]}) + "\n") * int(length * 24 + 1))
-        synth.main(d, out)
-    clear(out)
+        players = None
+        if os.environ.get("SYNTH_REAL"):
+            sys.path.insert(0, HERE)
+            import orchestra
+            import real
+            real.SRC = os.environ["SYNTH_SRC"]
+            players = orchestra.score
+        synth.main(d, out, players)
+    if not os.environ.get("SYNTH_REAL"): # (the real ones have had their own desk)
+        clear(out)
     holds = re.search(r"Sound.HOLD = \{(.*?)\n\}", read("Sound.luau"), re.S)
     row = holds and re.search(r"\b" + name.lower() + r" = \{(.*?)\}", holds[1])
-    if row:
-        at = {b: t for t, b in beats}
-        hold(out, [(at[b] + .1, at[b] + float(s)) for b, s in re.findall(r"(\w+) = ([\d.]+)", row[1])])
+    at = {b: t for t, b in beats}
+    hold(out, [(at[b] + .1, at[b] + float(s)) for b, s in re.findall(r"(\w+) = ([\d.]+)", row[1] if row else "")] + breaths(name))
 
 
 if __name__ == "__main__":

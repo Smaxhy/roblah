@@ -68,7 +68,9 @@ local function sound(name: string, at: any, o: any?)
 		Place.heard(name, o and o.volume) -- (checks)
 	end
 	pcall(function()
-		client("WorldSfx").play(name, at, o or {})
+		o = if o then table.clone(o) else {}
+		o.cast = true -- (client/FilmBank: no chime down here)
+		client("WorldSfx").play(name, at, o)
 	end)
 end
 

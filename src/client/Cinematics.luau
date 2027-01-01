@@ -2724,7 +2724,7 @@ DIRECT.gateEnter = function(d, S, P)
 		end)
 	end
 	P:at(if quick then 0 else math.max(0, shut - 0.1), function()
-		sound("gate.enter", nil, { rank = rank })
+		sound("gate.enter", nil, { rank = rank, cast = true })
 	end)
 end
 

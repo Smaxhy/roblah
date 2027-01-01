@@ -1535,9 +1535,11 @@ local function C(name: string, layers: any)
 	CUES[name] = layers
 end
 -- (what cutscenes sound like: its own file)
+local CAST: any = {} -- (what a scene plays for a chime, a sparkle or a beep: its last table)
 pcall(function()
-	require(script.Parent:WaitForChild("FilmBank"))(S, C)
+	CAST = require(script.Parent:WaitForChild("FilmBank"))(S, C) or CAST
 end)
+WorldSfx.CAST = CAST
 
 -- ·· weapons: a category per family (Hunter/Weapons.FAMILIES); unknown families fall back by
 -- their swing style (fx), then their class, then a word in their name ··
@@ -2083,6 +2085,13 @@ local GAIT_FAMILY = { flyer = "flier", blob = "slime", golem = "golem", spider =
 C("gate.hum", { { "gate.hum" } })
 C("gate.open", { { "gate.open" }, { "gate.swoosh", 0.6, 1, 0.05 }, { "wind.big", 0.5, 0.85, 0.35 } })
 C("gate.surge", { { "gate.whomp" }, { "wind.big", 0.45, 0.8, 0.02 } })
+-- (asked for by scenes under these names)
+C("earth.slam", { { "earth.burst", 0.9, 0.85 }, { "ab.slam", 0.8, 0.9, 0.01 }, { "ab.debris", 0.5, 1, 0.12 } })
+C("steps.land", { { "step.hard", 1, 0.85 }, { "ab.slam", 0.3, 1.2, 0.01 } })
+C("wind.gust", { { "wind.burst", 0.8, 0.85 }, { "wind.big", 0.35, 1.05, 0.05 } })
+C("ab.zap", { { "volt.zap" }, { "volt.static", 0.4, 1, 0.05 } })
+C("beast.bite", { { "beast.attack", 0.9, 1.1 }, { "ab.crack", 0.35, 1.3, 0.08 } })
+C("giant.fist", { { "earth.burst", 1, 0.7 }, { "boss.crash", 0.9, 0.8, 0.02 }, { "earth.quake", 0.5, 0.9, 0.08 } })
 C("gate.break", { { "gate.quake" }, { "void.blast", 0.7, 0.9, 0.05 }, { "frost.shatter", 0.45, 0.62, 0.02 } })
 C("gate.close", { { "gate.suck" }, { "gate.down", 0.5, 1, 0.4 } })
 C("gate.red", { { "gate.alarm" }, { "void.boom", 0.6, 0.85, 0.05 } })
@@ -2576,6 +2585,23 @@ local function release(entry: any)
 	end
 end
 
+-- what is still ringing makes way: every sound played once on this bus that `is(name)` and is older than `age`
+-- seconds sinks to `to` of its level in `fade` seconds (0: and is let go)
+function WorldSfx.yield(bus: string, is: (string) -> boolean, age: number, to: number, fade: number)
+	local t = now()
+	for _, e in table.clone(active) do
+		if e.bus == bus and not e.loop and not e.gone and t - e.t >= age and is(e.name) and (e.sunk or 1) > to then
+			e.sunk = to
+			pcall(function()
+				service("TweenService"):Create(e.sound, TweenInfo.new(fade), { Volume = (e.baseVolume or 0) * to }):Play()
+			end)
+			if to <= 0.01 then
+				task.delay(fade + 0.05, release, e)
+			end
+		end
+	end
+end
+
 -- sounds whose holder went away (a Gate's model destroyed with its hum on it) let go of their place
 local function prune()
 	for i = #active, 1, -1 do
@@ -2608,11 +2634,14 @@ local function makeRoom(name: string, def: any, prio: number?, bus: string?): bo
 	end
 	local cap = bus and WorldSfx.BUSES[bus] and WorldSfx.BUSES[bus].max
 	if cap and (perBus[bus] or 0) >= cap then
-		for _, e in active do
-			if e.bus == bus and not e.loop then
-				release(e)
-				break
+		local old = nil
+		for _, e in active do -- (one that already sinks before one that is still heard)
+			if e.bus == bus and not e.loop and (old == nil or (e.sunk and not old.sunk)) then
+				old = e
 			end
+		end
+		if old then
+			release(old)
 		end
 	end
 	if #active < WorldSfx.MAX_VOICES then
@@ -2621,7 +2650,8 @@ local function makeRoom(name: string, def: any, prio: number?, bus: string?): bo
 	prio = prio or def.prio or 2
 	local victim = nil
 	for _, e in active do
-		if not e.loop and (e.prio or 2) <= prio and (victim == nil or (e.prio or 2) < (victim.prio or 2) or ((e.prio or 2) == (victim.prio or 2) and e.t < victim.t)) then
+		local mine, other = if e.sunk then 0 else e.prio or 2, if victim == nil then 9 elseif victim.sunk then 0 else victim.prio or 2
+		if not e.loop and mine <= prio and (mine < other or (mine == other and victim and e.t < victim.t)) then
 			victim = e
 		end
 	end
@@ -2660,7 +2690,37 @@ WorldSfx.busOf = function(name: string): string
 end
 
 -- one sound, once (or looping); returns its entry
+-- ── a cutscene is on ──
+-- While it is (and for a sound with opts.cast: your own mode, a Gate's birth, a film) no chime, sparkle or beep
+-- is heard: what a film would play there instead is (CAST). `seconds`: at most so long; nothing: it is over.
+local filmed = -1
+local castAt: { [string]: number } = {}
+function WorldSfx.film(seconds: number?)
+	filmed = if seconds then now() + seconds else -1
+end
+function WorldSfx.filming(): boolean
+	return now() < filmed
+end
+local function castOf(name: string, opts: any): any
+	if now() < filmed or (opts and opts.cast) then
+		return CAST[name]
+	end
+	return nil
+end
 local function playSound(name: string, at: any, vol: number, pitch: number, loop: boolean?, opts: any?): any?
+	local to = if loop then nil else castOf(name, opts)
+	if to == false then
+		return nil
+	elseif to then
+		local t = now()
+		if t - (castAt[to[1]] or -99) < (to[4] or 0.9) then
+			return nil -- (six chimes in a row are one breath of voices)
+		end
+		castAt[to[1]] = t
+		name, vol, pitch = to[1], math.clamp(vol, 0.25, 1.4) ^ 0.7 * to[2], to[3] * math.clamp(1 + (pitch - 1) * 0.2, 0.9, 1.08)
+		opts = if opts then table.clone(opts) else {}
+		opts.bus, opts.prio = nil, 3
+	end
 	local def = SOUNDS[name]
 	if not def or not WorldSfx.enabled then
 		return nil
@@ -2795,7 +2855,7 @@ local function playLayers(layers: any, at: any, opts: any, element: string?)
 				if string.sub(name, 1, 1) == "@" then
 					local sub = WorldSfx.magicCue(element or "arcane", string.sub(name, 2))
 					if sub then
-						playLayers(sub, at, { volume = volume * lv, pitch = pitch * lp, near = opts and opts.near, far = opts and opts.far })
+						playLayers(sub, at, { volume = volume * lv, pitch = pitch * lp, near = opts and opts.near, far = opts and opts.far, cast = opts and opts.cast })
 					end
 				else
 					playSound(name, at, volume * lv, pitch * lp, nil, opts)
@@ -3063,10 +3123,15 @@ end
 function WorldSfx.loop(name: string, at: any?, opts: any?): any?
 	local layers = CUES[name]
 	local soundName = if layers then layers[1][1] else name
+	local o = withSize(opts)
+	-- (in a scene a glassy tone is voices, or something low)
+	local under = if CAST.loop and (now() < filmed or o.cast) then CAST.loop[soundName] else nil
+	if under then
+		soundName, o.volume, o.pitch = under[1], (o.volume or 1) * under[2], under[3]
+	end
 	if not SOUNDS[soundName] then
 		return nil
 	end
-	local o = withSize(opts)
 	local entry = playSound(soundName, at, (o.volume or 1) * ((layers and layers[1][2]) or 1), o.pitch or 1, true, o)
 	if not entry then
 		return nil

@@ -296,6 +296,9 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 
 	local live = true
 	local skipped = false
+	if WorldSfx and WorldSfx.film then
+		WorldSfx.film(240) -- (no chime, sparkle or beep while it runs; over in finish)
+	end
 	local bin: { any } = {} -- what's put away at the end, whatever happens
 
 	-- ── the screen: black until the first frame is ready ──
@@ -466,6 +469,9 @@ function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal
 		end
 		ended = true
 		live = false
+		if WorldSfx and WorldSfx.film then
+			WorldSfx.film()
+		end
 		pcall(function()
 			RunService:UnbindFromRenderStep(STEP)
 		end)

@@ -9,20 +9,24 @@
 	  PSE   ProSoundEffects (user 7462895450)
 	  APM   APM Music (user 7462718749, "APMOfficial"): its trailer tools and a few choirs
 	Each is { id, "its name in the Creator Store" }, checked by tools/sfx/verify_ids.py.
+	It hands back what a scene plays for a chime, a sparkle or a beep of the ordinary bank: never that.
 	Names: film.<what>.  film.stop.* end on their own last moment: only SceneSfx.rise plays those right.
 ]]
-return function(S: (string, any) -> (), C: (string, any) -> ())
+return function(S: (string, any) -> (), C: (string, any) -> ()): any
 -- ·· the trailer's own: brass, weight, what ends in nothing ··
-S("film.braam", { vol = 0.8, pitch = { 0.97, 1.0 }, range = 600, min = 60, max = 2, prio = 3, life = 10.8, v = { -- (low brass, all of it at once)
+S("film.braam", { vol = 0.8, pitch = { 0.97, 1.0 }, range = 600, min = 60, max = 2, prio = 3, life = 12.5, v = { -- (low brass, all of it at once)
 	{ 1837831737, "BRAAAMS-Low Brass Braaam 01" }, -- APM, 9 s
 	{ 1837831744, "BRAAAMS-Low Brass Braaam 02" }, -- APM, 7 s
 	{ 1837831763, "BRAAAMS-Low Brass Braaam 03" }, -- APM, 7 s
 	{ 1837831956, "BRAAAMS-Low Brass Braaam 04" }, -- APM, 6 s
+	{ 131557850414701, "Juggernaut Braam" }, -- APM, 11 s
+	{ 140437543928805, "Heavy Industry Braam" }, -- APM, 9 s
 } })
 S("film.braam.dark", { vol = 0.75, pitch = { 0.95, 1.0 }, range = 600, min = 60, max = 2, prio = 3, life = 12.1, v = { -- (the same gone wrong)
 	{ 1837831813, "BRAAAMS-Dissonant Boom 01" }, -- APM, 6 s
 	{ 1837831828, "BRAAAMS-Dissonant Boom 02" }, -- APM, 10 s
 	{ 1837831782, "BRAAAMS-Resonant Boom" }, -- APM, 8 s
+	{ 140528689236462, "Cosmic Dust Braam" }, -- APM, 9 s
 } })
 S("film.braam.horn", { vol = 0.7, pitch = { 0.95, 1.0 }, range = 600, min = 60, max = 2, prio = 3, life = 11.2, cut = 9, v = { -- (a horn that means it)
 	{ 1837832133, "BRAAAMS-Crazed Horn" }, -- APM, 14 s
@@ -40,12 +44,14 @@ S("film.boom", { vol = 0.95, pitch = { 0.95, 1.02 }, range = 600, min = 60, max 
 	{ 1837830108, "BOOM-Sub Boom 07" }, -- APM, 7 s
 	{ 1837830157, "BOOM-Sub Boom 11" }, -- APM, 8 s
 } })
-S("film.boom.deep", { vol = 0.9, pitch = { 0.93, 1.03 }, range = 600, min = 60, max = 4, prio = 3, life = 7.0, v = {
+S("film.boom.deep", { vol = 0.9, pitch = { 0.93, 1.03 }, range = 600, min = 60, max = 4, prio = 3, life = 8.5, v = {
 	{ 1837830231, "BOOM-Deep Boom 07" }, -- APM, 5 s
 	{ 1837830221, "BOOM-Deep Boom 05" }, -- APM, 4 s
 	{ 1837830236, "BOOM-Deep Boom 08" }, -- APM, 4 s
 	{ 1837830248, "BOOM-Deep Boom 09" }, -- APM, 4 s
 	{ 1837830267, "BOOM-Deep Boom 10" }, -- APM, 4 s
+	{ 1843025542, "Deep Impact" }, -- APM, 7 s
+	{ 1843023670, "Rumble Slam" }, -- APM, 7 s
 } })
 S("film.boom.far", { vol = 0.7, pitch = { 0.95, 1.02 }, range = 600, min = 60, max = 2, prio = 3, life = 12.1, v = { -- (with air round it)
 	{ 1837829891, "BOOM-Air Boom 01" }, -- APM, 9 s
@@ -84,6 +90,18 @@ S("film.hits.end", { vol = 0.7, pitch = { 1, 1 }, range = 600, min = 60, max = 1
 	{ 1837833184, "Orchestral End Hits - D" }, -- APM, 20 s
 	{ 1837833263, "Orchestral End Hits - G#" }, -- APM, 20 s
 	{ 1837833139, "Orchestral End Hits - C" }, -- APM, 20 s
+} })
+S("film.orch", { vol = 0.7, pitch = { 1, 1 }, range = 600, min = 60, max = 2, prio = 3, life = 11.5, v = { -- (a whole orchestra, once)
+	{ 1843054136, "Orchestra Hit C (No Choir)" }, -- APM, 9 s
+	{ 1843054270, "Orchestra Hit D (No Choir)" }, -- APM, 10 s
+	{ 1843054324, "Orchestra Hit E (No Choir)" }, -- APM, 10 s
+	{ 1843054400, "Orchestra Hit F (No Choir)" }, -- APM, 10 s
+	{ 1843054460, "Orchestra Hit G (No Choir)" }, -- APM, 9 s
+} })
+S("film.perc", { vol = 0.75, pitch = { 0.97, 1.0 }, range = 600, min = 60, max = 1, prio = 3, life = 10.3, cut = 7, v = { -- (a film's drums)
+	{ 1841318049, "Cinematic Percussion Hits 1" }, -- APM, 13 s
+	{ 1841318074, "Cinematic Percussion Hits 2" }, -- APM, 14 s
+	{ 1841318097, "Cinematic Percussion Hits 4" }, -- APM, 18 s
 } })
 S("film.drum", { vol = 0.75, pitch = { 0.9, 1.0 }, range = 600, min = 60, max = 4, prio = 3, life = 11.6, v = { -- (a low kettledrum)
 	{ 9120032750, "Tibetan Instrument 1 (SFX)" }, -- PSE, 9 s
@@ -247,31 +265,43 @@ S("film.rock.split", { vol = 0.8, pitch = { 0.88, 1.0 }, range = 600, min = 60, 
 } })
 
 -- ·· holy ··
-S("film.holy.chorus", { vol = 0.8, pitch = { 0.95, 1.0 }, range = 600, min = 60, max = 2, prio = 3, life = 10.2, cut = 8, v = { -- (high voices, all together)
-	{ 9125601854, "Heavenly Harmonic Presence Choral Ethereal T (SFX)" }, -- PSE, 36 s
-	{ 9125601864, "Heavenly Harmonic Presence Choral Ethereal T (SFX)" }, -- PSE, 36 s
-	{ 9125601903, "Heavenly Harmonic Presence Choral Ethereal T (SFX)" }, -- PSE, 36 s
+S("film.holy.chorus", { vol = 0.8, pitch = { 0.95, 1.0 }, range = 600, min = 60, max = 2, prio = 3, life = 10.4, cut = 7, v = { -- (real voices, all together)
+	{ 1846114947, "Conflicts Of Opinion D" }, -- APM, 8 s
+	{ 1848098909, "Cloudy Skies M" }, -- APM, 13 s
+	{ 1846114039, "Senseweaves B" }, -- APM, 15 s
+	{ 1848124042, "Broken Syntax" }, -- APM, 14 s
 } })
 S("film.holy.choir", { vol = 0.8, pitch = { 0.92, 1.0 }, range = 600, min = 60, max = 2, prio = 3, life = 11.6, cut = 9, v = { -- (the same, deep and full)
 	{ 9114791989, "Heavenly Presence Thick Melodic Choir Pad 1 (SFX)" }, -- PSE, 36 s
 	{ 9114791988, "Heavenly Presence Thick Melodic Choir Pad 2 (SFX)" }, -- PSE, 36 s
 	{ 9114792002, "Heavenly Presence Thick Melodic Choir Pad 3 (SFX)" }, -- PSE, 36 s
 } })
-S("film.holy.shout", { vol = 0.7, pitch = { 0.92, 1.0 }, range = 600, min = 60, max = 2, prio = 3, life = 10.3, v = { -- (one chord, sung)
+S("film.holy.shout", { vol = 0.75, pitch = { 0.94, 1.0 }, range = 600, min = 60, max = 2, prio = 3, life = 12.1, v = { -- (one chord, sung)
 	{ 9039598193, "Ad Mortem (sting a)" }, -- APM, 7 s
 	{ 1841323713, "Angelic Ah Sting" }, -- APM, 8 s
+	{ 1836704972, "Soul Hunter" }, -- APM, 10 s
+	{ 1836246033, "Dark Avenger" }, -- APM, 9 s
+	{ 1846902441, "Drama Sting 7" }, -- APM, 7 s
+} })
+S("film.holy.wrath", { vol = 0.7, pitch = { 1, 1 }, range = 600, min = 60, max = 1, prio = 3, life = 10.0, cut = 7, v = { -- (a whole choir and its orchestra)
+	{ 1842438785, "Days of Wrath (a edit 1)" }, -- APM, 28 s
+	{ 1836222451, "Requiem, Dies Irae - Theme 2 To End" }, -- APM, 33 s
+} })
+S("film.holy.chant", { vol = 0.7, pitch = { 0.92, 1.0 }, range = 600, min = 60, max = 1, prio = 3, life = 12.9, cut = 9, v = { -- (monks, in a stone room)
+	{ 9043351479, "GREGORIAN 01" }, -- APM, 36 s
+	{ 9043351784, "GREGORIAN 02" }, -- APM, 34 s
+	{ 9043351765, "GREGORIAN 03" }, -- APM, 17 s
+	{ 9043351958, "GREGORIAN 06" }, -- APM, 15 s
 } })
 S("film.holy.arrive", { vol = 0.7, pitch = { 1, 1 }, range = 600, min = 60, max = 1, prio = 3, life = 12.7, cut = 11, v = { -- (choir, trumpets and kettledrums)
 	{ 1836222453, "Requiem, Sanctus" }, -- APM, 15 s
 } })
-S("film.holy.burst", { vol = 0.75, pitch = { 0.92, 1.03 }, range = 600, min = 60, max = 3, prio = 3, life = 10.3, v = { -- (light, as it arrives)
-	{ 9113122694, "Angel Sparkle 1 (SFX)" }, -- PSE, 6 s
-	{ 9113122722, "Angel Sparkle 2 (SFX)" }, -- PSE, 8 s
-	{ 9113122760, "Angel Sparkle 3 (SFX)" }, -- PSE, 7 s
+S("film.holy.burst", { vol = 0.75, pitch = { 0.94, 1.0 }, range = 600, min = 60, max = 2, prio = 3, life = 11.1, v = { -- (light, as it arrives: sung, never a chime)
+	{ 9039598670, "Only Light (sting)" }, -- APM, 7 s
+	{ 1836246033, "Dark Avenger" }, -- APM, 9 s
 } })
-S("film.holy.power", { vol = 0.6, pitch = { 0.95, 1.02 }, range = 600, min = 60, max = 1, prio = 3, life = 10.2, cut = 8, v = {
-	{ 9113121493, "Angel Power Tone Accelerating 1 (SFX)" }, -- PSE, 18 s
-	{ 9113121988, "Angel Power Tone Accelerating 1 (SFX)" }, -- PSE, 18 s
+S("film.holy.power", { vol = 0.65, pitch = { 0.95, 1.0 }, range = 600, min = 60, max = 1, prio = 3, life = 13.1, v = { -- (an orchestra that swells)
+	{ 9046341885, "Black Dawn Orch Swell" }, -- APM, 11 s
 } })
 S("film.holy.bell", { vol = 0.85, pitch = { 0.9, 1.0 }, range = 600, min = 60, max = 2, prio = 3, life = 15.2, cut = 12, v = { -- (a great bell, far down)
 	{ 9126005605, "Sting Rumble Deep Church Bell Ringing Hummin (SFX)" }, -- PSE, 22 s
@@ -288,9 +318,11 @@ S("film.holy.wail", { vol = 0.6, pitch = { 0.85, 0.95 }, range = 600, min = 60, 
 	{ 9120358057, "Unhappy Angels Discordant Choral Wail Airy 1 (SFX)" }, -- PSE, 18 s
 	{ 9120358061, "Unhappy Angels Discordant Choral Wail Airy 2 (SFX)" }, -- PSE, 26 s
 } })
-S("film.holy.glow", { vol = 0.5, pitch = { 0.95, 1.1 }, range = 600, min = 60, max = 3, prio = 3, life = 7.9, v = {
-	{ 9113122866, "Angel Sparkle 4 (SFX)" }, -- PSE, 6 s
-	{ 9113122880, "Angel Sparkle 5 (SFX)" }, -- PSE, 4 s
+S("film.holy.glow", { vol = 0.5, pitch = { 0.95, 1.02 }, range = 600, min = 60, max = 2, prio = 3, life = 6.8, cut = 3.5, v = { -- (a breath of voices; what other games do with a chime)
+	{ 1846114466, "Secret Hopes B" }, -- APM, 13 s
+	{ 1846115298, "A Human Touch B" }, -- APM, 19 s
+	{ 9113802577, "Choral Wind Group Ahs Eerie Whisper Like 1 (SFX)" }, -- PSE, 18 s
+	{ 9113802588, "Choral Wind Group Ahs Eerie Whisper Like 2 (SFX)" }, -- PSE, 18 s
 } })
 
 -- ·· what lies under it (beds) ··
@@ -302,9 +334,9 @@ S("film.bed.machine", { vol = 0.34, pitch = { 1, 1 }, bed = true, v = {
 	{ 1837835371, "DRONE-Groaning Ghost Machine" }, -- APM, 29 s
 	{ 9114353374, "Evil Drone Deep Unsetting Rumbly Keening 3 (SFX)" }, -- PSE, 74 s
 } })
-S("film.bed.chorus", { vol = 0.36, pitch = { 0.95, 1.0 }, bed = true, v = {
-	{ 9125601934, "Heavenly Harmonic Presence Choral Ethereal T (SFX)" }, -- PSE, 53 s
-	{ 9125601854, "Heavenly Harmonic Presence Choral Ethereal T (SFX)" }, -- PSE, 36 s
+S("film.bed.chorus", { vol = 0.36, pitch = { 0.97, 1.0 }, bed = true, v = { -- (a choir that hums)
+	{ 1846114196, "Floating Beauty B" }, -- APM, 38 s
+	{ 1846115972, "Without Walls" }, -- APM, 34 s
 } })
 S("film.bed.choir", { vol = 0.36, pitch = { 0.95, 1.0 }, bed = true, v = {
 	{ 9114792221, "Heavenly Presence Thick Melodic Choir Pad 4 (SFX)" }, -- PSE, 52 s
@@ -312,7 +344,7 @@ S("film.bed.choir", { vol = 0.36, pitch = { 0.95, 1.0 }, bed = true, v = {
 } })
 S("film.bed.dark", { vol = 0.36, pitch = { 0.9, 0.95 }, bed = true, v = {
 	{ 9125604611, "Heavenly Presence Lower Pitch Choral Drone E (SFX)" }, -- PSE, 36 s
-	{ 9125603019, "Heavenly Presence Eerie Choral Tones Dark Ru (SFX)" }, -- PSE, 36 s
+	{ 9043351784, "GREGORIAN 02" }, -- APM, 34 s
 } })
 S("film.bed.quake", { vol = 0.5, pitch = { 0.9, 1.0 }, bed = true, v = {
 	{ 9112775181, "Earthquake Rumble 2 (SFX)" }, -- PSE, 49 s
@@ -321,12 +353,12 @@ S("film.bed.quake", { vol = 0.5, pitch = { 0.9, 1.0 }, bed = true, v = {
 
 -- ══ blows, layered ══ { sound, level, pitch, seconds after, chance }
 -- (one cue for one thing that happens; what it is made of decides what it is)
-C("film.big", { { "film.braam", 1, 1 }, { "film.boom", 1, 1 }, { "film.hit", 0.8, 0.95 } })
+C("film.big", { { "film.braam", 1, 1 }, { "film.boom", 1, 1 }, { "film.orch", 0.9, 1, 0.01 }, { "film.hit", 0.8, 0.95 } })
 C("film.big.dark", { { "film.braam.dark", 1, 1 }, { "film.horn", 0.8, 1, 0.02 }, { "film.boom", 0.9, 0.95 }, { "film.hit.metal", 0.7, 0.9 } })
 C("film.big.hot", { { "film.braam.magma", 1, 1 }, { "film.boom.deep", 1, 0.9 }, { "film.slam", 0.9, 1 }, { "film.rock.shower", 0.5, 1, 0.35 } })
 C("film.big.stone", { { "film.braam", 0.9, 0.97 }, { "film.boom.deep", 1, 0.95 }, { "film.rock.crash", 1, 0.95 }, { "film.rock.shower", 0.6, 1, 0.3 } })
 C("film.big.steel", { { "film.braam", 0.8, 1 }, { "film.hit.metal", 1, 1 }, { "film.hit.ring", 0.8, 1, 0.03 }, { "film.boom", 0.8, 1 } })
-C("film.big.holy", { { "film.holy.shout", 1, 1 }, { "film.holy.bell", 0.9, 1 }, { "film.boom.far", 0.9, 1 }, { "film.holy.burst", 0.6, 1, 0.05 } })
+C("film.big.holy", { { "film.holy.shout", 1, 1 }, { "film.holy.bell", 0.9, 1 }, { "film.boom", 0.9, 1 }, { "film.orch", 0.7, 1, 0.01 } })
 -- (a lower rank's: no brass yet)
 C("film.small", { { "film.hit", 0.9, 1 }, { "film.boom.deep", 0.8, 1 } })
 C("film.small.dark", { { "film.hit.metal", 0.8, 0.9 }, { "film.boom.deep", 0.8, 0.95 } })
@@ -351,12 +383,44 @@ C("film.crackrun", { { "film.rock.split", 1, 1 }, { "film.rock.crack", 0.8, 0.9 
 -- ══ holy ══
 C("film.light", { { "film.holy.burst", 1, 1 }, { "film.holy.chorus", 0.9, 1, 0.05 }, { "film.boom.far", 0.8, 1 } })
 C("film.heaven", { { "film.holy.arrive", 1, 1 }, { "film.holy.choir", 0.8, 1, 0.1 }, { "film.holy.bell", 0.8, 1 }, { "film.boom", 0.8, 1 } })
-C("film.judge", { { "film.holy.bell", 1, 0.92 }, { "film.holy.choir", 0.8, 0.92, 0.1 }, { "film.horn", 0.6, 1, 0.05 }, { "film.boom", 0.8, 0.95 } })
+C("film.judge", { { "film.holy.wrath", 1, 1 }, { "film.holy.bell", 1, 0.92 }, { "film.horn", 0.6, 1, 0.05 }, { "film.boom", 0.9, 0.95 } })
 
 -- ══ air and sky ══
 C("film.sky", { { "film.tear", 1, 1 }, { "film.boom.far", 0.9, 0.95 }, { "film.sonic", 0.7, 0.9, 0.05 } })
 C("film.break", { { "film.sonic", 0.9, 1 }, { "film.boom.deep", 0.8, 1 } })
 
 -- ══ drums ══ (somebody is coming)
-C("film.drums", { { "film.drum", 1, 1 }, { "film.drum.big", 0.7, 1 }, { "film.drum", 0.8, 1, 0.62 }, { "film.drum", 1, 0.96, 1.24 }, { "film.drum.big", 0.8, 0.96, 1.24 } })
+C("film.drums", { { "film.perc", 1, 1 }, { "film.drum", 1, 1 }, { "film.drum.big", 0.7, 1 }, { "film.drum", 0.8, 1, 0.62 }, { "film.drum", 1, 0.96, 1.24 }, { "film.drum.big", 0.8, 0.96, 1.24 } })
+
+-- ══ no chime in a scene ══
+-- What the game otherwise plays with a chime, a sparkle, a beep or a synth, as a cutscene and a great power play
+-- it: { film sound, level, pitch, seconds before it is heard again }; false: not at all. Asked by client/WorldSfx
+-- while a scene is on (WorldSfx.film) or for a sound that says so (opts.cast).
+local VOICES, TOLL, BELL = { "film.holy.glow", 1, 1, 1.1 }, { "film.holy.toll", 0.7, 1, 1.6 }, { "film.holy.bell", 0.8, 1, 2.5 }
+local SUCK, FAR, HIT = { "film.suck", 0.6, 1, 0.9 }, { "film.boom.far", 0.8, 1, 0.5 }, { "film.hit", 0.6, 1, 0.3 }
+local ONCE = { "film.sonic", 0.5, 1, 0.5 }
+return {
+	["holy.chime"] = VOICES, ["holy.ding"] = VOICES, ["cine.shimmer"] = VOICES, ["heal.sparkle"] = VOICES, ["heal.fall"] = VOICES, ["heal.aura"] = VOICES,
+	["ab.heal"] = VOICES, ["ab.buff"] = { "film.holy.chorus", 0.7, 1, 3 }, ["holy.rise"] = { "film.holy.chorus", 0.9, 1, 2 }, ["ab.life.windup"] = VOICES,
+	["bell.chime"] = TOLL, ["ab.flourish.bell"] = TOLL, ["bell.hit"] = BELL,
+	["arcane.shimmer"] = FAR, ["arcane.rise"] = SUCK, ["arcane.morph"] = { "film.groan", 0.7, 1, 1.2 }, ["arcane.burst"] = ONCE, ["arcane.beam"] = FAR,
+	["spell.whoosh"] = FAR, ["spell.hit"] = HIT, ["magic.poof"] = HIT,
+	["cine.whomp"] = { "film.boom", 0.9, 1, 0.5 }, ["gate.whomp"] = FAR,
+	["ab.charge"] = SUCK, ["ab.arcane.windup"] = SUCK, ["ab.sonic.windup"] = SUCK, ["ab.void.windup"] = SUCK, ["ab.frost.windup"] = SUCK,
+	["ab.shield"] = { "film.hit.ring", 0.7, 0.92, 0.5 }, ["ab.teleport"] = ONCE, ["ab.whoosh"] = FAR, ["ab.flourish.magic"] = FAR, ["ab.beam.start"] = ONCE,
+	["ab.proc.mark"] = HIT, ["ab.proc.mark.set"] = false, ["ab.proc.echo"] = false, ["ab.proc.burst"] = HIT, ["volt.zap"] = { "film.sonic", 0.4, 1, 0.6 },
+	["ab.beam.holy"] = { "film.holy.chorus", 0.8, 1, 2 }, ["ab.beam.arcane"] = FAR, ["ab.beam.frost"] = FAR, ["ab.beam.void"] = { "film.groan", 0.6, 0.9, 1.5 }, ["equip.gear"] = { "film.hit.ring", 0.35, 0.9, 0.5 },
+	["city.beep"] = false, ["ab.ui.ready"] = false, ["ab.ui.ready.chime"] = false, ["ab.ui.fizzle"] = false, ["ab.ui.nomana"] = false,
+	-- (what lies under it)
+	loop = {
+		["ab.beam.holy"] = { "film.bed.choir", 1, 1 }, ["ab.beam.arcane"] = { "film.bed.dark", 1, 1 }, ["ab.beam.frost"] = { "film.bed.dark", 0.9, 1 },
+		["ab.beam.void"] = { "film.bed.dark", 1, 0.95 }, ["ab.beam.energy"] = { "film.bed.dread", 1, 1 }, ["ab.ward.loop"] = { "film.bed.chorus", 0.9, 1 },
+	},
+	-- (client/UiSounds: what a window plays, when a scene asks for it)
+	ui = {
+		shimmer = false, unlock = { "film.light", 0.8, 1 }, rankUp = { "film.holy.choir", 0.9, 1 }, ending = { "film.judge", 0.9, 1 }, slam = { "film.slam", 0.9, 1 },
+		whoosh = { "film.boom.far", 0.5, 1 }, card = { "film.boom.far", 0.5, 1 }, tick = { "film.hit", 0.25, 1 }, letter = { "film.hit", 0.3, 0.95 },
+		toast = false, notify = false, notifyLow = false, alertInfo = false, alertGood = false, tile = false, hover = false, pickup = false, pop = false, year = false, yearTick = false,
+	},
+}
 end

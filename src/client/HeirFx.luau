@@ -627,7 +627,7 @@ function HeirFx.fx(d: any)
 		heard[d.what] = now
 		for _, l in say do
 			task.delay(l[4] or 0, function()
-				pcall(Sfx.play, l[1], at, { volume = l[2], pitch = l[3] })
+				pcall(Sfx.play, l[1], at, { volume = l[2], pitch = l[3], cast = true })
 			end)
 		end
 	end

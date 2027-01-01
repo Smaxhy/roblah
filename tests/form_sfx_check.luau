@@ -296,7 +296,8 @@ do
 		for _, p in since(t0) do
 			small += if p.looped then 0 else 1
 		end
-		local tone = since(t0, F.WHO[id].loop[1])[1]
+		local hum = F.WHO[id].loop[1] -- (a beep's or a synth's hum is played by what FilmBank says instead)
+		local tone = since(t0, (W.CAST.loop or {})[hum] and W.CAST.loop[hum][1] or hum)[1]
 		local mid = tone and tone.s.Volume or 0
 		local s0 = tone and tone.s.PlaybackSpeed or 0
 		runFor(3.7)

@@ -421,7 +421,7 @@ function RiseScene.rank(P: any, S: any, d: any, api: any): boolean
 	local touch = C1 - 0.42
 	-- (what is heard: your boots on the stair, each stone as it wakes a note higher, your hand on yours, and
 	-- its own voice when it takes: client/SceneSfx has the floor under it, the rise and the weight)
-	P.hit, P.rise = C1, { sound = if rank >= 5 then "cine.whiteout" elseif rank >= 3 then "ab.charge.big" else "holy.rise", pitch = 1.1 - rank * 0.03, volume = 0.55 }
+	P.hit, P.rise = C1, { sound = if rank >= 5 then "film.stop.choir" else "film.stop.holy", pitch = 1.1 - rank * 0.03, volume = 0.55 }
 	for i = 0, 5 do
 		K.cue(0.12 + i * 0.43, function()
 			api.call("WorldSfx", "step", "hard", a.ground.Position, { volume = 2.4, prio = 3, pitch = 0.94 + (i % 2) * 0.08 })
@@ -763,7 +763,7 @@ function RiseScene.class(P: any, S: any, d: any, api: any): boolean
 	local D1 = 1.45 + tier * 0.1
 	-- (heard: the thing in the water, the stones, the light going up it, and what your class is made of)
 	local el = if type(d.element) == "string" then d.element else "steel"
-	P.hit, P.rise = C1, { sound = if tier >= 3 then "cine.whiteout" else "ab.charge.big", pitch = 1.08 - tier * 0.05, volume = 0.55 }
+	P.hit, P.rise = C1, { sound = if tier >= 3 then "film.stop.choir" else "film.stop.holy", pitch = 1.08 - tier * 0.05, volume = 0.55 }
 	local far = K.at(0, 8, -14)
 	K.cue(0.02, function()
 		api.sound("water.boom", far, { volume = 0.6, pitch = 0.65 })
