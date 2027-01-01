@@ -130,7 +130,22 @@ function Powers.new(F: any): any
 				p, bd = q, d
 			end
 		end
-		local to = F.firm(p.at + toward(p.at, F.b.at) * 15)
+		-- (never nearer than that, and never so that the way out of it is over the edge: a place beside them is tried
+		-- before one where nobody could get away in time)
+		local u = toward(p.at, F.b.at)
+		local to, second = nil, nil
+		for _, turn in { 0, 30, -30, 60, -60, 90, -90, 120, -120, 150, -150, 180 } do
+			local a = math.rad(turn)
+			local d = V3(u.X * math.cos(a) - u.Z * math.sin(a), 0, u.X * math.sin(a) + u.Z * math.cos(a))
+			if F.holds(p.at + d * 15) then
+				second = second or p.at + d * 15
+				if F.holds(p.at - d * 6) and F.holds(p.at - d * 12) then
+					to = p.at + d * 15
+					break
+				end
+			end
+		end
+		to = F.firm(to or second or p.at + u * 15)
 		P.there(to, toward(to, p.at))
 		F.act(m, "sys_there", wind, p.at)
 		F.mark("sys_there", m, { at = floor(to) })

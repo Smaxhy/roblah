@@ -1,6 +1,7 @@
 --[[
 	THE FIGHT WITH THE SYSTEM, FOUGHT (docs/DUNGEON_BENEATH.md; server/HunterLive/Beneath/Fight), on the live server code,
 	by Hunters who see only what a player's client is sent (tests/beneath_bot).
+	  four      (only when asked for) four who read
 	  alone     one who reads the marks wins; how long each part took; every power came; nothing is left over
 	  two       the same with two
 	  blind     one who walks straight at it and reads nothing loses
@@ -22,7 +23,7 @@ local function want(part: string): boolean
 end
 local DPS = tonumber(args.dps) or 83600
 
-Rig.run("beneath_fight_check", { seed = tonumber(args.seed) or 23, maxSeconds = 90000, hunters = { { "Kai", 941, 6, "fighter" }, { "Mira", 942, 6, "mage" } } }, function(t)
+Rig.run("beneath_fight_check", { seed = tonumber(args.seed) or 23, maxSeconds = 90000, hunters = { { "Kai", 941, 6, "fighter" }, { "Mira", 942, 6, "mage" }, if want("four") then { "Juno", 943, 6, "assassin" } else nil :: any, if want("four") then { "Otto", 944, 6, "tanker" } else nil :: any } }, function(t)
 	local check, S = t.check, t.S
 	local V = t.Vector3
 	local D = S.HunterLive.dungeons
@@ -113,11 +114,10 @@ Rig.run("beneath_fight_check", { seed = tonumber(args.seed) or 23, maxSeconds = 
 		print(string.format("        its Health %.1f M, a blow of its body %d; a Hunter has %d, walks at %.0f", boss.maxHp / 1e6, boss.m.def.dmg, who[1].p.Character:FindFirstChildOfClass("Humanoid").MaxHealth, who[1].p.Character:FindFirstChildOfClass("Humanoid").WalkSpeed))
 		local bots = {}
 		for k, w in who do
-			table.insert(bots, Bot.new(t, w, inst, { dps = (o.dps or DPS), reach = if k == 2 then 45 else 11, reads = o.reads ~= false, speed = o.speed or tonumber(args.speed) or 30, same = o.same, says = args.say ~= nil }))
+			table.insert(bots, Bot.new(t, w, inst, { dps = (o.dps or DPS), reach = if k % 2 == 0 then 45 else 11, reads = o.reads ~= false, speed = o.speed or tonumber(args.speed) or 30, same = o.same, says = args.say ~= nil }))
 		end
 		local from, last = now(), now()
 		local r: any = { inst = inst, g = g, bots = bots, parts = { 0, 0, 0 }, hits = {} }
-		local heals = o.heals or 0
 		-- (how long before each blow that hit somebody its mark was there)
 		local strike, mark, zone = g.F.strike, g.F.mark, g.F.zone
 		local told_: { [string]: { any } } = {}
@@ -178,15 +178,13 @@ Rig.run("beneath_fight_check", { seed = tonumber(args.seed) or 23, maxSeconds = 
 			end
 			for _, b in bots do
 				b.tick(dt)
-				-- (a potion, as a Hunter has them: a few in the whole fight)
+				-- (the potions this Gate gives each of them, by the game's own rule)
 				local h = b.hum()
 				if h and h.Health <= 0 and inst.players[b.w.p] == "in" then
 					D.onDown(b.w.p)
 				end
-				if h and heals > 0 and h.Health > 0 and h.Health < h.MaxHealth * 0.4 and now() > (b.drank or 0) then
-					b.drank = now() + 12
-					heals -= 1
-					h.Health = math.min(h.MaxHealth, h.Health + h.MaxHealth * 0.5)
+				if h and h.Health > 0 and h.Health < h.MaxHealth * 0.5 and D.potion(b.w.p) then
+					b.stats.drank = (b.stats.drank or 0) + 1
 				end
 			end
 			if o.each and o.each(r) then
@@ -214,7 +212,7 @@ Rig.run("beneath_fight_check", { seed = tonumber(args.seed) or 23, maxSeconds = 
 		end
 		for k, b in bots do
 			local s = b.stats
-			print(string.format("        %s: struck %d times, lost %.1f bars in all, lowest %.0f%%, fell %d times; %s", who[k].name, s.struck, s.lost or 0, s.lowest * 100, s.fell, if b.dead() then "down" else "up"))
+			print(string.format("        %s: struck %d times, lost %.1f bars in all, lowest %.0f%%, fell %d times, drank %d; %s", who[k].name, s.struck, s.lost or 0, s.lowest * 100, s.fell, s.drank or 0, if b.dead() then "down" else "up"))
 		end
 		print(string.format("        %s after %.0f s (%.1f min): guardians %.0f s, administrator %.0f s, failure %.0f s; its Health %.1f%%; %d marks; blows go %.2f times as deep", if r.won then "won" else "not won (" .. tostring(inst.state) .. ")", r.took, r.took / 60, r.parts[1], r.parts[2], r.parts[3], boss.m.hum.Health / boss.maxHp * 100, g.F.marks, g.takes or 1))
 		return r
@@ -257,7 +255,7 @@ Rig.run("beneath_fight_check", { seed = tonumber(args.seed) or 23, maxSeconds = 
 	end
 	if want("alone") then
 		print("  -- one who reads")
-		local r = fight({ kai }, { heals = 4 })
+		local r = fight({ kai }, {})
 		counts(r)
 		check(r.won, "one who reads what it shows wins alone", r.inst.state)
 		seen(r)
@@ -266,16 +264,26 @@ Rig.run("beneath_fight_check", { seed = tonumber(args.seed) or 23, maxSeconds = 
 	end
 	if want("two") then
 		print("  -- two who read")
-		local r = fight({ kai, mira }, { heals = 8 })
+		local r = fight({ kai, mira }, {})
 		counts(r)
 		check(r.won, "two win", r.inst.state)
 		seen(r)
 		check(left(r.inst) == nil, "  nothing is left over", left(r.inst))
 		out({ kai, mira }, r.inst)
 	end
+	if args.part and want("four") then
+		print("  -- four who read")
+		local who = { kai, mira, t.who[3], t.who[4] }
+		local r = fight(who, {})
+		counts(r)
+		check(r.won, "four win", r.inst.state)
+		seen(r)
+		check(left(r.inst) == nil, "  nothing is left over", left(r.inst))
+		out(who, r.inst)
+	end
 	if want("blind") then
 		print("  -- one who reads nothing")
-		local r = fight({ kai }, { reads = false, heals = 4 })
+		local r = fight({ kai }, { reads = false })
 		counts(r)
 		check(not r.won, "who ignores it all loses", r.inst.state)
 		t.wait(1)

@@ -149,6 +149,26 @@ function FightKit.new(X: any, B: any, inst: any, room: any, boss: any): any
 	function F.cue(cue: string, data: any?)
 		B.cue(inst, cue, data)
 	end
+	-- A BREATH: it is a long fight, and nobody is meant to go through it on two potions. Everybody who stands gets some of
+	-- their Health back (a share of all of it), and a potion more where a part of it is over
+	function F.breath(share: number, potion: boolean?)
+		for _, p in F.people() do
+			pcall(function()
+				local ch = p.player.Character
+				local h = ch:FindFirstChildOfClass("Humanoid")
+				local w = X.L.walking[p.player]
+				if potion and w and (w.potions or 0) < 4 then
+					w.potions = (w.potions or 0) + 1
+					ch:SetAttribute("Potions", w.potions)
+				end
+				local got = math.min(h.MaxHealth - h.Health, h.MaxHealth * share)
+				if h.Health > 0 and got > 1 then
+					h.Health += got
+					X.H.fxTo(inst, "potion", { player = p.player.UserId, at = F.v(p.at), amount = math.floor(got) })
+				end
+			end)
+		end
+	end
 	function F.v(v: Vector3): { number }
 		return { v.X, v.Y, v.Z }
 	end

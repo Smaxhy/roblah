@@ -32,6 +32,7 @@ Guardians.TUNE = {
 	-- how many of them at once, by how many of you; and how hurt those before must be till the next one comes
 	join = { { two = true }, { most = 2 }, { most = 3, at = 0.55 }, { most = 3, at = 0.75 }, { most = 4, at = 0.7 } },
 	down = 2.2,
+	breath = 0.12, -- (of their Health, for everybody, when one of the four falls)
 }
 
 function Guardians.new(F: any, done: () -> ()): any
@@ -69,6 +70,8 @@ function Guardians.new(F: any, done: () -> ()): any
 			end
 		end
 		G.fell += 1
+		F.breath(T.breath)
+		F.once("breath", "Each guardian that falls gives you some of your Health back.", "good")
 		F.after(T.down, function()
 			F.drop(q.b)
 			m.summoned = true -- (nothing to collect from it: what it was worth is THE SYSTEM's own)

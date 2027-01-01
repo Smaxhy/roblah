@@ -244,7 +244,8 @@ function Bot.new(t: any, w: any, inst: any, o: any): any
 						end
 					elseif inside(m, at, 1.6) then
 						score -= 1000 - math.min(300, left * 90)
-					elseif left > 0.5 and inside(m, p, 1.2) then
+					elseif (left > 0.5 or left < 0.3) and inside(m, p, 1.2) then
+						-- (nor back onto it in the very moment it lands: it waits until it has seen the blow)
 						score -= 400
 					end
 				end
