@@ -94,6 +94,8 @@ end
 -- end, which the server is told ({ begun = true }). Once it was one clock for both, and a slow computer was thrown out of
 -- the film in the middle of it.
 Beneath.ROOM = { 1.6, 4 } -- (from its first picture: so many times its length, and seconds. The server's B.ROOM is longer)
+-- (under the black, while it is being built: nobody is to think the game has stopped)
+local SAID = { system = "The doors are opening", systemend = "It is coming apart", inherit = "Something of it is left" }
 local stats: any = nil
 local function film(d: any)
 	local Cinematics = require(script.Parent:WaitForChild("Cinematics")) :: any
@@ -115,7 +117,7 @@ local function film(d: any)
 		end)
 	end
 	-- (black until its first picture, however long this computer needs for it; and nobody walks about behind it)
-	Beneath.curtain(1, 0.35, most + 12, if d.name == "system" then "The doors are opening" else "")
+	Beneath.curtain(1, 0.35, most + 12, SAID[d.name] or "")
 	late(most - 1, function()
 		return not begun
 	end)
