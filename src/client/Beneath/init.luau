@@ -81,6 +81,10 @@ local function film(d: any)
 			task.wait(0.1)
 		end
 		local ok, err = pcall(function()
+			local Films = require(script.Parent:WaitForChild("Films")) :: any
+			Films.facts = function()
+				return d.stats
+			end
 			Cinematics.film(d.name, {
 				from = if Cinematics.mode() == "short" then d.again else d.from,
 				long = d.long,
@@ -99,8 +103,39 @@ local function film(d: any)
 	end)
 end
 
+-- the film's shapes, made while the gate is looked at and the way down is walked (client/Films.warm)
+local warmed = false
+local warm: (boolean) -> ()
+function warm(on: boolean)
+	if on == warmed then
+		return
+	end
+	warmed = on
+	local Films = require(script.Parent:WaitForChild("Films")) :: any
+	if not on then
+		Films.forget()
+		return
+	end
+	task.spawn(Films.warm, "system")
+	-- (let go again once they are back in the city)
+	task.spawn(function()
+		local out = 0
+		while warmed do
+			task.wait(5)
+			local body = Players.LocalPlayer.Character
+			out = if body and body:GetAttribute("Dungeon") == nil and not Films.playing then out + 1 else 0
+			if out >= 4 then
+				warm(false)
+			end
+		end
+	end)
+end
+
 function Beneath.on(d: any)
 	local cue = d.cue
+	if cue == "gate" or cue == "down" then
+		warm(true)
+	end
 	if cue == "film" then
 		film(d)
 	elseif cue == "doors" then

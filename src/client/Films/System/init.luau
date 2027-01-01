@@ -540,7 +540,7 @@ function Film.new(kit: any, o: any): any
 	for i, k in STATS do
 		-- (his own numbers; where nobody told them, a number it makes up itself)
 		local v = tonumber(facts[k]) or floor(60 + 340 * h(i, 77))
-		stats[i] = { text = string.upper(k) .. "   " .. floor(v), from = 11.5 + 0.035 * i, kind = "stat" }
+		stats[i] = { text = (if k == "willpower" then "MANA" else string.upper(k)) .. "   " .. floor(v), from = 11.5 + 0.035 * i, kind = "stat" }
 	end
 	local found = { { text = W.FOUND[1], from = 12.2, kind = "line" }, { text = W.FOUND[2], from = 12.75, kind = "line" } }
 	local title = { { text = W.NAME, from = 28.35, kind = "head" }, { text = W.TITLE, from = 28.6, kind = "line" }, { text = table.concat(W.THREAT, " "), from = 29.0, kind = "line" } }

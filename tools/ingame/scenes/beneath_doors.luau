@@ -1,6 +1,6 @@
 --[[
 	THE DOORS: walked up to by hand, the opening film in the live game, and the fight that stands there when it ends.
-		RIG_REAL=1 FPS=1 lune run tools/ingame/play beneath_doors OUTDIR       CLASS, SECS
+		RIG_REAL=1 FPS=1 lune run tools/ingame/play beneath_doors OUTDIR       CLASS, SECS, TIER (the film's size)
 	It says when the film begins and ends on the client, what the server thinks meanwhile, and where the camera is.
 ]]
 local process = require("@lune/process")
@@ -14,6 +14,7 @@ return {
 		K.h.wait(2)
 		local C = K.h.require(K.h.clientRoot.Cinematics)
 		local film = C.film
+		K.h.require(K.h.clientRoot.Films).tier = process.env.TIER or "low" -- (this computer builds every shape by hand)
 		C.film = function(name, o)
 			local t0 = os.clock()
 			print("  film " .. tostring(name) .. " asked for; mode " .. tostring(C.mode()) .. ", now " .. tostring((C.current() or {}).kind))
