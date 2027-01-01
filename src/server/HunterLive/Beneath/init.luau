@@ -149,6 +149,20 @@ function Beneath.install(D: any, X: any): any
 		end
 		return m
 	end
+	-- (till it wakes nothing tells it from the stone ones: it looks where they look, and has no name and no bar over it)
+	local function stone(inst: any, room: any, m: any, k: number)
+		m.model:SetAttribute("SysAct", "statue")
+		m.shown = { m.hum.DisplayDistanceType, m.hum.HealthDisplayType }
+		m.hum.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+		m.hum.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
+		local zone = table.find(inst.rooms, room)
+		for _, q in inst.layout.plinths or {} do
+			if q.zone == zone and q.wakes == k then
+				local root = m.root or m.model.PrimaryPart
+				root.CFrame = CFrame.new(root.Position) * q.top.Rotation
+			end
+		end
+	end
 	function halls.fill(inst: any, room: any, stage: any, T: any)
 		T.foes, T.woken = {}, 0
 		for k = 1, stage.foes + math.max(0, T.players - 1) do
@@ -159,9 +173,7 @@ function Beneath.install(D: any, X: any): any
 					-- (it stands like the others on its plinth, till somebody has gone past)
 					m.inertUntil, m.busyUntil, m.noTurn = math.huge, math.huge, true
 					m.asleep = true
-					pcall(function()
-						m.model:SetAttribute("SysAct", "stand")
-					end)
+					pcall(stone, inst, room, m, k)
 				end
 			end
 		end
@@ -174,10 +186,14 @@ function Beneath.install(D: any, X: any): any
 	end
 	local function wake(inst: any, m: any)
 		m.asleep = nil
+		if m.shown then
+			m.hum.DisplayDistanceType, m.hum.HealthDisplayType = m.shown[1], m.shown[2]
+			m.shown = nil
+		end
 		local free = os.clock() + 1.1
 		m.inertUntil, m.busyUntil, m.noTurn = free, free, nil
 		pcall(function()
-			m.model:SetAttribute("SysAct", "step_down")
+			m.model:SetAttribute("SysAct", "wake")
 			m.model:SetAttribute("SysWind", 1.1)
 			m.model:SetAttribute("SysImpact", workspace:GetServerTimeNow() + 1.1)
 		end)
