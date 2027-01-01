@@ -525,6 +525,35 @@ function Forge.replace(life: any, old: string, new: string): boolean
 	return false
 end
 
+-- THE SYSTEM's WEAPONS COME FINISHED (Hunter/Measure/Arms): at their last level (Hunter/WeaponLevels), with every slot of
+-- the day filled. This is that id; and a life that got its own before that was so has it put right, once
+local Arms = require(script.Parent:WaitForChild("Measure"):WaitForChild("Arms")) :: any
+function Forge.finished(base: string, stars: number, shiny: boolean?): string
+	local list = {}
+	for i = 1, math.min(#Arms.ENCHANTS, Enchants.slots(stars, shiny)) do
+		list[i] = table.clone(Arms.ENCHANTS[i])
+	end
+	return Weapons.gearId(base, stars, shiny, list)
+end
+function Forge.finish(life: any)
+	if type(life) ~= "table" or type(life.flags) ~= "table" or life.flags.armFinished then
+		return
+	end
+	local mine = { type(life.gear) == "table" and life.gear.weapon or nil }
+	for _, id in life.stash or {} do
+		table.insert(mine, id)
+	end
+	for _, id in mine do
+		if Weapons.isOver(id) then
+			local base, stars, shiny, list = Weapons.parse(id)
+			life.flags.armFinished = true
+			if #(list or {}) == 0 then -- (what somebody chose for it themselves stays)
+				Forge.replace(life, id, Forge.finished(base :: string, stars :: number, shiny))
+			end
+		end
+	end
+end
+
 local function owned(life: any, gearId: any): (string?, number?, boolean?, { any }?, string?)
 	if type(life) ~= "table" or not life.alive then
 		return nil, nil, nil, nil, "This life is over."
@@ -683,7 +712,7 @@ function Forge.stats(gearId: string, level: number?): any?
 		-- (the number a weapon shows, growing with everything done to it: Hunter/Scaling.rating)
 		power = Scaling.rating(power, level, live.dmg - 1),
 		raw = power,
-		damage = math.floor(Scaling.gearGroup({ rank = 6, power = power, level = level, enchant = live.dmg - 1 }) * 100 + 0.5),
+		damage = math.floor(Scaling.gearGroup({ rank = 6, power = power, level = level, enchant = live.dmg - 1, over = w.over ~= nil }) * 100 + 0.5),
 		attack = attack,
 		stat = Weapons.STAT_NAMES[fam.stat] or fam.stat,
 		hit = def.heads or 0,
@@ -902,7 +931,7 @@ function Forge.weaponView(life: any, gearId: string, equipped: boolean): any?
 		base = base,
 		stars = stars,
 		shiny = shiny,
-		grade = Weapons.GRADES[g],
+		grade = Weapons.gradeWord(w),
 		gradeN = g,
 		family = Weapons.FAMILIES[w.family].name,
 		class = w.class,

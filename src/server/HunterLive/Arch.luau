@@ -7,6 +7,8 @@
 		K.felled(player, session, m)       a boss fell while a crown's form was on: one wing is lit
 		K.film(player, session)            the first time, in a quiet place: the film plays first
 		K.begin / K.step / K.volley / K.stop   called by Forms (step: a wing strikes with every blow, and they mend)
+	THE SYSTEM's weapon in hand is one with the wings while it lasts (ArchMonarch.MERGE): ArchArm on the character is
+	its id, for everybody's screen; every fourth blow that strikes calls down a giant one (how = "giant").
 	Its plays are P.R.arch: every blow goes through c.hit, so through Hunter/Scaling. client/ArchFx draws them.
 	On the character while it is on: ArchLit ("101000", in the order of ArchMonarch.KINDS). Always, for one who
 	could become it: ArchQuest (0..6, wings lit so far), and nothing once it is awake.
@@ -17,6 +19,9 @@ function Arch.install(P: any, H: any, L: any, T: any, F: any): any
 	local LifeSim = game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")
 	local Data = require(LifeSim:WaitForChild("Hunter"):WaitForChild("ArchMonarch")) :: any
 	local Forms = F.Data
+	local PW = F.PW
+	local Weapons = require(LifeSim.Hunter:WaitForChild("Weapons")) :: any
+	local Feel = require(LifeSim.Hunter:WaitForChild("WeaponFeel")) :: any
 	local V = Vector3.new
 	local K: any = { Data = Data }
 	local KINDS = Data.KINDS
@@ -115,17 +120,43 @@ function Arch.install(P: any, H: any, L: any, T: any, F: any): any
 		end
 		H.tell(player, { cooldown = { slot = slot, left = math.max(0, readyAt - os.clock()), id = id } })
 	end
-	function K.begin(_player: any, _session: any, on: any)
+	-- (what is in their hand: one of THE SYSTEM's becomes one with the wings. Asked again at every step, for they may
+	-- take another in the middle of it)
+	local function arm(session: any, on: any)
+		local life = L.lifeOf(session)
+		local id = life and type(life.gear) == "table" and life.gear.weapon or nil
+		if on.armId == id and on.armLife == life then
+			return
+		end
+		if on.armLife then
+			PW.wings[on.armLife] = nil
+		end
+		on.armId, on.armLife = id, life
+		on.arm = if Weapons.isOver(id) then (Weapons.parse(id)) else nil
+		if life and not on.duel then
+			PW.wings[life] = if on.arm then Data.MERGE.gear else 1
+		end
+		if on.ch and on.ch.Parent then
+			on.ch:SetAttribute("ArchArm", on.arm)
+		end
+	end
+	function K.begin(_player: any, session: any, on: any)
 		on.lit, on.count, on.landsAt = {}, 0, 0
 		on.crownUlt = on.moves.G
 		show(on)
+		arm(session, on)
 	end
 	function K.stop(on: any)
+		if on.armLife then
+			PW.wings[on.armLife] = nil
+		end
 		if on.ch and on.ch.Parent then
 			on.ch:SetAttribute("ArchLit", nil)
+			on.ch:SetAttribute("ArchArm", nil)
 		end
 	end
 	local function light(player: any, session: any, on: any, kind: string)
+		on.hue = kind -- (the last element they used: the color of a merged weapon)
 		if on.lit[kind] then
 			return
 		end
@@ -161,10 +192,40 @@ function Arch.install(P: any, H: any, L: any, T: any, F: any): any
 		end
 		return h, root
 	end
-	-- (what a plain blow of theirs is worth right now, with everything that is true for the moment)
+	-- (what a plain blow of theirs is worth right now, with everything that is true for the moment; a slow weapon's as
+	-- much more as it is slower, or six wings would be made for fists alone)
 	local function blow(player: any, life: any): number
 		local w = H.walking[player]
-		return w and w.blowBase or H.unit(life)
+		local ch = player.Character
+		return (w and w.blowBase or H.unit(life)) * Feel.of(ch and ch:GetAttribute("WeaponFamily")).tempo
+	end
+	-- A GIANT ONE: with the weapon and the wings as one, every fourth blow that strikes brings it down on whoever was struck
+	local function giant(player: any, session: any, on: any, m: any)
+		local now, M = os.clock(), Data.MERGE.giant
+		local at = on.arm and m and not m.removed and H.monsterPos(m)
+		if not at or now < (on.giantAt or 0) then
+			return
+		end
+		on.giantAt = now + M.gap
+		local kind = on.hue or KINDS[((on.cutN or 1) - 1) % #KINDS + 1]
+		H.fx("reign", { ev = "form", how = "giant", player = player.UserId, at = T.v3t(at), arm = on.arm, kind = kind, radius = M.radius, time = M.wait })
+		task.delay(M.wait, function()
+			local _, root = alive(player, session, on)
+			local life = L.lifeOf(session)
+			if not root or not life then
+				return
+			end
+			local n = 0
+			for _, x in H.monstersIn(at, M.radius) do
+				if x.hum.Health > 0 and n < M.most then
+					n += 1
+					H.as(player, H.hurt, x, blow(player, life) * M.worth * (M.by[on.class] or 1), life, nil, true, Data.ELEMENT[kind])
+					if small(x) then
+						H.push(x, at, { knock = 20, launch = true })
+					end
+				end
+			end
+		end)
 	end
 	local function cut(player: any, session: any, on: any, last: boolean)
 		local C = Data.CUT
@@ -190,13 +251,14 @@ function Arch.install(P: any, H: any, L: any, T: any, F: any): any
 			if not now or not life then
 				return
 			end
-			local at, n = now.Position, 0
+			local at, n, first = now.Position, 0, nil :: any
 			for _, m in H.monstersIn(at, reach) do
 				local mp = H.monsterPos(m)
 				if mp and m.hum.Health > 0 and n < C.most then
 					local off = V(mp.X - at.X, 0, mp.Z - at.Z)
 					if last or off.Magnitude < 7 or off.Unit:Dot(dir) > C.wide then
 						n += 1
+						first = first or m
 						H.as(player, H.hurt, m, blow(player, life) * (if last then C.last else C.worth) * Data.wingOf(on.class), life, nil, true, Data.ELEMENT[kind])
 						if small(m) then
 							H.push(m, at, { knock = if last then 24 else 9 })
@@ -204,10 +266,17 @@ function Arch.install(P: any, H: any, L: any, T: any, F: any): any
 					end
 				end
 			end
+			if first and on.arm then
+				on.struckN = (on.struckN or 0) + 1
+				if on.struckN % Data.MERGE.giant.every == 0 then
+					giant(player, session, on, first)
+				end
+			end
 		end)
 	end
 	-- (every step of the server: a blow begun, and once a second what comes back to them)
 	function K.step(player: any, session: any, on: any, w: any, now: number)
+		arm(session, on)
 		if w.blowId ~= on.cutId then
 			local first = on.cutId == nil and now - on.at < 0.3
 			on.cutId = w.blowId

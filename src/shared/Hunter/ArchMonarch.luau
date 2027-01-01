@@ -9,7 +9,7 @@
 	WHILE IT IS ON (a full minute):
 	  - EVERY BLOW: a wing strikes with your hand, a cut of the next element right through whoever is before you;
 	    the end of a string goes all the way round, and a feather of every lit wing flies after the foes near you
-	  - NOTHING STOPS THEM: half of a blow gets through, they mend all the while, and once in each form the wings
+	  - NOTHING STOPS THEM: less than half of a blow gets through (two fifths), they mend all the while, and once in each form the wings
 	    close round them where they would have fallen (Arch.STAND)
 	  - Q, E, R each hold TWO elements and turn over after every cast: sand / stone, ice / water, fire / leaf
 	  - each element that was used lights its wing. All six lit: G becomes SIX LIVING LANDS, ready at once
@@ -68,10 +68,10 @@ end
 
 -- ══ the form ══ (a row of Hunter/Forms.TIERS)
 Arch.FORM = { mark = "ARCH", word = "ARCH MONARCH", time = 60, power = 1.5, cool = 0.3, cost = 0.3, mp = 0.6,
-	-- (what a move asks of these classes' MP, where it isn't `cost`: set so that the form does 1.5 to 1.8 times what
-	-- each class's own crown does a second. tests/arch_check 5, every class; its Hunter walks back to the foe)
+	-- (what a move asks of these classes' MP, where it isn't `cost`: and `by`: set so that the form does 2.2 to 2.8 times
+	-- what each class's own crown does a second. tests/arch_check 5, every class; its Hunter walks back to the foe)
 	costBy = { tanker = 0.2 },
-	by = { fighter = 2.1, tanker = 1.55, mage = 2.05, assassin = 2, ranger = 1.95, healer = 2.35 } }
+	by = { fighter = 2.5, tanker = 1.25, mage = 1.7, assassin = 1.35, ranger = 1.3, healer = 1.9 } }
 Arch.SAFE = 1.9 -- (its coming takes a little longer than a crown's: 1.2 to the burst)
 Arch.BURST = 1.2
 Arch.FILM = 24 -- (seconds nothing can touch them while the film plays, the first time)
@@ -84,16 +84,23 @@ Arch.MOVE = { sand = V .. "sandstorm", stone = V .. "basalt", ice = V .. "spears
 Arch.DIVE, Arch.LANDS = V .. "comet", V .. "six_lands"
 Arch.REST = 20 -- (seconds before the six lands can be called again; the wings can be lit again meanwhile)
 Arch.TURN = 0.2 -- (a key turns over this long after its cast)
-Arch.VOLLEY = { worth = 1, range = 60, wait = 0.25, gap = 0.6 } -- (plain blows a feather is worth; how far; how soon)
+Arch.VOLLEY = { worth = 1.3, range = 60, wait = 0.25, gap = 0.6 } -- (plain blows a feather is worth; how far; how soon)
 -- a wing strikes with every blow: plain blows it is worth, how far, how wide (the cosine of half of it), how soon
 -- after the hand. `round`: the last blow of a string, all the way round them
-Arch.CUT = { worth = 0.5, range = 24, wide = 0.2, wait = 0.1, round = 28, last = 1, most = 14,
+Arch.CUT = { worth = 0.65, range = 24, wide = 0.2, wait = 0.1, round = 28, last = 1.3, most = 14,
 	-- (a Fighter lives by the string, and a Healer's own blows are small: their wings strike harder)
-	by = { fighter = 1.8, healer = 1.25 } }
+	by = { fighter = 1.7, tanker = 1.3, assassin = 0.8, ranger = 0.8, healer = 1.15 } }
 -- what gets through to them (on top of all they wear), what comes back of their Health each second, and the bud: once
 -- in each form, where they would have fallen, the wings shut round them. Back to `up` of it, `safe` seconds, and what
 -- they throw off as they open (plain blows, studs)
-Arch.STAND = { through = 0.5, mend = 0.015, bud = { up = 0.6, safe = 2.2, at = 1.1, worth = 6, radius = 34 } }
+Arch.STAND = { through = 0.4, mend = 0.02, bud = { up = 0.75, safe = 2.5, at = 1.1, worth = 8, radius = 34 } }
+
+-- THE WEAPON AND THE WINGS ARE ONE: whoever turns with THE SYSTEM's weapon of their class in hand (Hunter/Measure/Arms: `over`)
+-- holds it as light for as long as the form lasts, and what it is worth counts `gear` times. And the one thing only the
+-- two together can do: every fourth blow that strikes calls down a GIANT one on whoever was struck, `worth` plain blows to
+-- all around them, no sooner than every `gap` seconds
+Arch.MERGE = { gear = 1.04, line = "Every fourth blow calls down a giant one.",
+	giant = { every = 4, worth = 1.2, radius = 13, wait = 0.45, gap = 1.1, most = 12, by = { fighter = 0.7, assassin = 2 } } }
 
 -- one row each: id, name, key, element, the play's form, what it hits for (x its key's)
 Arch.ROWS = {
@@ -120,9 +127,9 @@ Arch.PLAY = {
 		lands = { ask = "place", timing = "wait", def = { radius = 24, count = 6, tick = 0.5 }, words = "The ground breaks into six living lands, and each strikes in its turn: sand, sea, ice, fire, the great tree, stone. Then one beat of six wings sweeps it all away." },
 	},
 }
--- (each measured on one S Gate's boss, tests/arch_check 4: five or six of a hundred for a key, eleven for the
--- comet, thirty for the lands)
-Arch.POWER = { sand = 1.3, stone = 0.4, ice = 0.88, water = 1.9, fire = 0.3, leaf = 1.05, dive = 0.32, lands = 0.92 } -- (all of them x1.35 on top: Abilities.pathPower)
+-- (each measured on one S Gate's boss, tests/arch_check 4: eight to fifteen of a hundred for a key, about eighteen for
+-- the comet, about forty for the lands)
+Arch.POWER = { sand = 1, stone = 0.35, ice = 0.82, water = 1.45, fire = 0.24, leaf = 0.8, dive = 0.21, lands = 0.62 } -- (all of them x1.35 on top: Abilities.pathPower)
 
 function Arch.wingOf(class: string?): number
 	return Arch.CUT.by[class or ""] or 1

@@ -13,16 +13,17 @@
 	  6. no stage can be jumped, and a Hunter who does as it is said is never brought down by it
 	  7. everybody on the stair: the last shout fills twice as fast. Nobody: the numbers it calls are smaller
 	  8. how long it takes, for one and for two, played out from its first call to its last blow
-	Run: lune run tests/measure_act5_check          (part=fight | screen | slide | raid | help | pace; hp=5 with pace: what if its Gate had
+	Run: lune run tests/measure_act5_check          (part=fight | screen | slide | raid | help | pace; row=5: that row of PACE alone; hp=5 with pace: what if its Gate had
 	that much Health, `trial.hp` in MeasureEndGate)
 ]]
 local fs = require("@lune/fs")
 local serde = require("@lune/serde")
 local process = require("@lune/process")
-local only: string?, whatIf: number? = nil, nil
+local only: string?, whatIf: number?, row: number? = nil, nil, nil
 for _, a in process.args do
 	whatIf = tonumber(string.match(a, "^hp=(.+)$") or "") or whatIf
 	only = string.match(a, "^part=(.+)$") or only
+	row = tonumber(string.match(a, "^row=(%d+)$") or "") or row
 end
 -- (what they do to it in a second, fight long, with all three upgrades: how they are dressed, and from where)
 -- (typical: what most wear by then. good: three quarters of everything there is. best: all of it)
@@ -31,6 +32,9 @@ local PACE = {
 	{ "Fighter, good", 83600, true },
 	{ "Fighter, best", 132400, true },
 	{ "Mage, best", 172400, false },
+	-- (and with THE SYSTEM's weapon, x1.3, and the Arch Monarch with it for half of the fight, x4 and more while it is on:
+	-- tests/strongest_check, tests/arch_check 7. Two minutes at the least, whatever anybody brings)
+	{ "Mage, everything at once", 620000, false, least = 2 },
 }
 local function want(part: string): boolean
 	return only == nil or only == part
@@ -1118,9 +1122,14 @@ Rig.run("measure_act5_check", { maxSeconds = 60000, hunters = { { "Kai", 741, 6,
 			end
 			return mins
 		end
-		for _, q in PACE do
+		for i, q in PACE do
 			for _, two in { false, true } do
-				pace(q[1] .. (if two then ", two of them" else ", alone"), q[2], q[3], two)
+				if not row or row == i then
+					local mins = pace(q[1] .. (if two then ", two of them" else ", alone"), q[2], q[3], two)
+					if q.least and not two then
+						check(mins and mins >= q.least, "and still not under " .. q.least .. " minutes", mins)
+					end
+				end
 			end
 		end
 	end

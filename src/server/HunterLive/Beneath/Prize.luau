@@ -67,8 +67,22 @@ function Prize.install(L: any): any
 		local class = L.classOf and L.classOf(life) or "fighter"
 		local id = Gate.ARM[class] or Gate.ARM.fighter
 		local had = starsOf(life, id)
-		if had < Gate.BEST then
-			table.insert(out, add(life, Weapons.gearId(id, if had == 0 then Gate.STARS else math.min(had + 1, Gate.BEST), false)))
+		if had == 0 then
+			life.flags.armFinished = true
+			table.insert(out, add(life, Forge.finished(id, Gate.STARS, false)))
+		elseif had < Gate.BEST then
+			-- (a star more on the one they have, wherever it is, with all that is on it: nobody can sell a second one)
+			for _, x in { life.gear and life.gear.weapon or false, table.unpack(life.stash or {}) } do
+				local base, stars, shiny, list = Weapons.parse(x or nil)
+				if base == id and stars == had then
+					local new = Weapons.gearId(id, had + 1, shiny, list)
+					if Forge.replace(life, x, new) then
+						local def = sim.pack.gear and sim.pack.gear[new]
+						table.insert(out, def and def.name)
+						break
+					end
+				end
+			end
 		end
 		if not has(life, Gate.RING) then
 			table.insert(out, add(life, Gate.RING))

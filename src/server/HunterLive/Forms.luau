@@ -601,7 +601,7 @@ function Forms.install(PW: any, H: any, L: any, T: any, R: any): any
 	end
 
 	require(script.Parent:WaitForChild("Reigns"):WaitForChild("FormUlts")).install(P, H, T, R, F)
-	F.traits = PW.traits
+	F.traits, F.PW = PW.traits, PW
 	F.arch = (require(script.Parent:WaitForChild("Arch")) :: any).install(P, H, L, T, F) -- (six wings: Hunter/ArchMonarch)
 	up()
 	return F

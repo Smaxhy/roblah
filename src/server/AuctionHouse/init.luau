@@ -1268,6 +1268,11 @@ function AuctionHouse.new(S: any, opts: any?): any
 				local item = { k = "w", g = gearId }
 				local v = items.view(item)
 				v.equipped = equipped
+				if Content.gear[gearId].keep then
+					-- (nobody's to sell: it isn't in the list. In the hand it is still what the others are held against)
+					out.held = if equipped then v else out.held
+					return
+				end
 				v.suggest = suggest(item)
 				v.value = v.suggest.prefill
 				v.quick = ah.quickPrice(item) -- (SELL NOW: what the house pays on the spot)

@@ -862,6 +862,9 @@ end
 function ON.cut(d, ch, _root)
 	arch().cut(ch, d)
 end
+function ON.giant(d, ch, _root)
+	arch().giant(ch, d)
+end
 function ON.bud(d, ch, _root)
 	arch().bud(ch, d)
 	if mine(ch) then

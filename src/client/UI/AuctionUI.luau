@@ -133,7 +133,7 @@ local function gradeIndex(g: any): number
 	if type(g) == "number" then
 		return math.clamp(g, 1, 6)
 	end
-	return table.find(LETTERS, tostring(g or "E")) or 1
+	return table.find(LETTERS, tostring(g or "E")) or (if g == "SYSTEM" then 7 else 1) -- (above S: Hunter/Weapons.OVER)
 end
 -- what a listing's item looks like to ItemPreview
 local function previewItem(v: any): any
@@ -309,7 +309,7 @@ local function equippedOf(market: any): any?
 			return w
 		end
 	end
-	return nil
+	return market and market.sellables and market.sellables.held -- (one that can't be sold: THE SYSTEM's)
 end
 -- (builds) what you wear in a wearable's slot, from what you could sell (the compare's other
 -- side); of two (rings, earrings), the one it would take the place of: the weaker

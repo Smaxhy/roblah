@@ -189,7 +189,7 @@ function Power.install(L: any): any
 			trait = WeaponTraits.of(base), traitRank = WeaponTraits.rank(steps, met),
 			id = id, base = base, stars = stars, grade = def.grade, family = def.family, shape = fam.shape, class = def.class,
 			letters = letters, needs = needs, short = short, why = why,
-			power = Weapons.power(base, stars, shiny),
+			power = Weapons.power(base, stars, shiny), over = def.over ~= nil,
 			level = if Forge.Levels then Forge.Levels.mult(life, id) - 1 else 0,
 			enchant = en.dmg - 1,
 		}
@@ -201,7 +201,7 @@ function Power.install(L: any): any
 		return if ok and type(v) == "number" then v else 0
 	end
 	local function gearOf(life: any, w: any): number
-		return Scaling.gearGroup({ rank = math.max(1, HW.playerRank(sim, life)), power = w.power, level = w.level, enchant = w.enchant, steps = w.steps, met = w.met, short = w.short, scroll = scrollOf(life) })
+		return Scaling.gearGroup({ rank = math.max(1, HW.playerRank(sim, life)), power = w.power, level = w.level, enchant = w.enchant, steps = w.steps, met = w.met, short = w.short, scroll = scrollOf(life), over = w.over })
 	end
 	-- the armour worn: its weight, what it asks
 	local function armourOf(life: any, stats: any): any
@@ -335,6 +335,8 @@ function Power.install(L: any): any
 		end
 		return n
 	end
+	-- [life] while its six wings are out (HunterLive/Arch): how many times what is in their hand counts (1, or ArchMonarch.MERGE)
+	PW.wings = setmetatable({}, { __mode = "k" }) :: any
 	function PW.unit(life: any, kind: string, more: any?): (number, any)
 		local sh = PW.sheet(life)
 		local m = more or {}
@@ -342,7 +344,7 @@ function Power.install(L: any): any
 			rank = math.max(1, m.rank or sh.rank),
 			hands = ClassWays.hands(sh.class, kind, sh.rank),
 			stat = if kind == "skill" then sh.moveStat else sh.blowStat,
-			gear = sh.gear,
+			gear = (1 + sh.gear) * (life and PW.wings[life] or 1) - 1,
 			training = training(life, sh, kind) + (m.training or 0),
 			rise = m.rise or 0,
 			moment = m.moment or 0,
@@ -416,6 +418,12 @@ function Power.install(L: any): any
 		local session = sessionOf(life)
 		local Up = L.up()
 		return math.max(1, PW.sheet(life).rank), if session and Up then Up.tierOf(session) else 0
+	end
+
+	-- (how many times that is its room right now: a weapon above S, and six wings)
+	function PW.room(life: any): number
+		local R, over = Scaling.ROOM, PW.sheet(life).weapon.over
+		return if life and PW.wings[life] then (if over then R.both else R.wings) elseif over then R.over else 1
 	end
 
 	-- ══ the Build page ═══════════════════════════════════════════════════════════════════════

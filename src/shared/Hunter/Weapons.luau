@@ -188,6 +188,16 @@ Weapons.FAMILY_ORDER = {
 
 -- base power by grade (E..S): what a ★ weapon adds to its stat's base in a clash
 Weapons.POWER = { 2, 3, 5, 7, 10, 14 }
+-- ABOVE S: a weapon with a number of its own (`over`: THE SYSTEM's six, Hunter/Measure/Arms) goes by that one, and is
+-- called by a word where every other says its letter. (its `grade` stays 6: what it asks, the Forge's prices, its light)
+Weapons.OVER = { word = "SYSTEM", color = { 196, 176, 255 }, line = "Above S-grade. The strongest weapon of its class." }
+function Weapons.gradeWord(w: any): string
+	return if w and w.over then Weapons.OVER.word else Weapons.GRADES[w and w.grade or 1] or "E"
+end
+function Weapons.isOver(gearId: string?): boolean -- (of a weapon in a bag: its gear id)
+	local base = Weapons.parse(gearId)
+	return base ~= nil and Weapons.byId[base].over ~= nil
+end
 
 -- c: colours (blade/head, grip, trim, glow); p: shape knobs the model reads; price: in the
 -- workshops (★ only, grades E..C); element: what it throws off (Weapons.ELEMENTS)
@@ -1052,7 +1062,7 @@ function Weapons.power(base: string, stars: number, shiny: boolean?): number
 	if not w then
 		return 0
 	end
-	local p = Weapons.POWER[w.grade] * Weapons.STARS[stars].mult
+	local p = (w.over or Weapons.POWER[w.grade]) * Weapons.STARS[stars].mult
 	if shiny then
 		p *= Weapons.SHINY.mult
 	end
@@ -1139,11 +1149,12 @@ function Weapons.gearList(): { any }
 					unique = not (w.price and st.stars == 1 and not shiny),
 					minAge = 12, -- (a licence at twelve: what a Hunter wins or buys, a Hunter can hold)
 					rarity = if shiny then (if st.stars >= 3 then "unreal" else "legendary") else st.rarity,
-					desc = w.desc .. (if w.where then " It only turns up in " .. w.where .. "." else "") .. " (" .. Weapons.GRADES[w.grade] .. "-grade " .. (if w.element ~= "none" then string.lower(Weapons.ELEMENTS[w.element].name) .. " " else "") .. string.lower(fam.name) .. ")",
+					desc = w.desc .. (if w.where then " It only turns up in " .. w.where .. "." else "") .. " (" .. Weapons.gradeWord(w) .. "-grade " .. (if w.element ~= "none" then string.lower(Weapons.ELEMENTS[w.element].name) .. " " else "") .. string.lower(fam.name) .. ")",
 					clash = clash,
 					fight = if next(fight) then fight else nil,
 					look = { kind = fam.kind, color = w.c[1] },
-					weapon = { base = w.id, stars = st.stars, shiny = shiny, power = power, grade = w.grade, family = w.family, element = w.element, class = w.class },
+					keep = w.keep, -- (nobody would buy it, and nobody gives it away: Engine/Sim, AuctionHouse/Items)
+					weapon = { base = w.id, stars = st.stars, shiny = shiny, power = power, grade = w.grade, word = if w.over then Weapons.OVER.word else nil, family = w.family, element = w.element, class = w.class },
 				}
 				if fam.shape == "guard" then
 					item.toughness = 1 - math.min(0.4, 0.06 * w.grade * st.mult)

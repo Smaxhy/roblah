@@ -46,7 +46,7 @@ local SLOT: { [string]: any } = {
 local function slotIcon(kind: string): string
 	return "slot." .. kind
 end
-local GRADE = { E = 1, D = 2, C = 3, B = 4, A = 5, S = 6 }
+local GRADE = { E = 1, D = 2, C = 3, B = 4, A = 5, S = 6, SYSTEM = 7 } -- (the last: a weapon above S, Hunter/Weapons.OVER)
 
 -- where you were: the page is drawn again after every change (and the next time you open it)
 local at = { part = "worn", slot = "weapon", item = nil :: string?, filter = "all", odds = false }

@@ -21,8 +21,8 @@ Fight.TUNE = {
 	wear = { from = 560, over = 280, most = 1.3 }, -- (after so many seconds blows go deeper and deeper: nobody is at it all evening)
 	-- (how hard each of them strikes, a second of fighting: less than `of`, and their blows go deeper. Better gear makes it
 	-- quicker, not four times as quick: an ordinary Hunter is there for eleven minutes, one with the best of everything for
-	-- seven)
-	even = { of = 75000, curve = 0.82, most = 2.4, over = 45, rich = 0.5, least = 0.7 },
+	-- seven. `far`: and whoever is over even that, with a weapon of its own and six wings, for five at the least)
+	even = { of = 75000, curve = 0.82, most = 2.4, over = 45, rich = 0.5, least = 0.7, far = 0.8 },
 	parts = { 0.78, 0.2 }, -- (Bosses_System's own two)
 	watch = 1.4, -- (so long till the guardians begin, once everybody is there)
 }
@@ -156,6 +156,7 @@ function Fight.install(X: any, _Kit: any, B: any): any
 				local rate = p.sum / p.secs / math.max(1, #F.people())
 				local r = T.even.of / math.max(1, rate)
 				k = math.clamp(r ^ (if r > 1 then T.even.curve else T.even.rich), T.even.least, T.even.most)
+				k *= math.min(1, r / T.even.least ^ (1 / T.even.rich)) ^ T.even.far
 				k = 1 + (k - 1) * math.min(1, (p.secs - 4) / 10)
 			end
 			g.takes = k

@@ -200,8 +200,10 @@ end
 -- (each a little over what the best weapon of the rank's own grade comes to: with that, everything
 -- done to it counts)
 Scaling.CHANNEL = { 1.3, 2, 3.4, 5, 7.6, 11.5 }
+-- (a weapon above S, Hunter/Weapons.OVER, lets more of itself through, whoever holds it. g.over)
+Scaling.CHANNEL_OVER = 2.4
 -- g: { rank, power, level (share), enchant (share), steps (stat steps reached), met (it asks for
--- something, and has it), short, scroll (share), worn (share) }
+-- something, and has it), short, scroll (share), worn (share), over (it is above S) }
 -- a weapon's own part, before its rank's limit: what a weapon page shows a Hunter growing
 function Scaling.weaponOwn(g: any): number
 	local more = (g.level or 0) + (g.enchant or 0) + (g.steps or 0) * Scaling.STEP + (if g.met then Scaling.MET else 0)
@@ -212,7 +214,7 @@ function Scaling.weaponOwn(g: any): number
 end
 function Scaling.gearGroup(g: any): number
 	g = g or {}
-	local own = math.min(Scaling.weaponOwn(g), Scaling.CHANNEL[math.clamp(math.floor(g.rank or 6), 1, 6)])
+	local own = math.min(Scaling.weaponOwn(g), Scaling.CHANNEL[math.clamp(math.floor(g.rank or 6), 1, 6)] * (if g.over then Scaling.CHANNEL_OVER else 1))
 	return group("gear", own + (g.scroll or 0) + (g.worn or 0))
 end
 -- THE NUMBER ON A WEAPON'S PAGE: its power as it is now, stars, shine, level and enchants and all
@@ -271,6 +273,9 @@ Scaling.CEILING_UP = { [0] = 1, 1.15, 1.27, 1.45 }
 function Scaling.ceiling(rank: number, up: number?): number
 	return Scaling.CEILING[math.clamp(math.floor(rank or 1), 1, 6)] * (Scaling.CEILING_UP[math.clamp(math.floor(up or 0), 0, 3)] or 1)
 end
+-- (and two have more room than that: whoever holds a weapon above S, Hunter/Weapons.OVER, and the Arch Monarch while the
+-- six wings are out. An S-rank's alone: RANKED_MOST is everybody else's lid, whatever they hold)
+Scaling.ROOM = { over = 2, wings = 3, both = 4.2 }
 -- (an ultimate has all of it; a move and a plain blow less, so an ultimate stays the biggest)
 Scaling.WEIGHT = { Q = 0.5, E = 0.5, R = 0.65, T = 0.65, G = 1.7, blow = 0.4 } -- (G: with Abilities.ULT)
 Scaling.WEIGHT_ULT_A = 1.1 -- (an A-rank's ultimate bends sooner: a typical one is nowhere near it, only the best gear there is)
