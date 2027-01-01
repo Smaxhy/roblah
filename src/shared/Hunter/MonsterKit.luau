@@ -23,7 +23,8 @@
 		MonsterKit.strip(model)              -- its blocks (before its body or colours are changed)
 	Everything of one joint is one mesh, painted, however many pieces it was packed in; what glows is
 	another. A boss's design may have pieces that come off or appear once it is badly hurt (the model's
-	Enraged, or Phase 2 and up).
+	Enraged, or Phase 2 and up). A body of three looks (the model's SysForm: "calm", "combat", "broken") says by the
+	same number which of them a piece belongs to (LOOKS).
 ]]
 
 local MonsterKit = {}
@@ -389,12 +390,30 @@ end
 MonsterKit.shade = shade
 
 -- ── the body, in blocks (the server's) ───────────────────────────────────────
-local function hurtNow(model: Instance): boolean
+-- (a boolean; or the name of its look, for one that has three. SysLook: what this machine shows meanwhile, the client's
+-- word alone: client/Beneath/Anim, as one look turns into the next it may be two of them, "calm combat")
+local function hurtNow(model: Instance): any
+	local look = model:GetAttribute("SysLook") or model:GetAttribute("SysForm")
+	if type(look) == "string" and look ~= "" then
+		return look
+	end
 	local ph = model:GetAttribute("Phase")
 	return model:GetAttribute("Enraged") == true or (type(ph) == "number" and ph >= 2)
 end
-local function shows(phase: number, hurt: boolean): boolean
-	return phase == 0 or (phase >= 8) ~= hurt
+local LOOKS = { [10] = { calm = true, combat = true }, [11] = { calm = true }, [4] = { combat = true }, [2] = { broken = true } } :: { [number]: any }
+local FORMS = { "Enraged", "Phase", "SysForm", "SysLook" } -- (what changes it)
+local function shows(phase: number, hurt: any): boolean
+	if phase == 0 then
+		return true
+	elseif type(hurt) == "string" then
+		for word in string.gmatch(hurt, "%a+") do
+			if LOOKS[phase] and LOOKS[phase][word] then
+				return true
+			end
+		end
+		return false
+	end
+	return phase ~= 4 and (phase >= 8) ~= (hurt == true)
 end
 MonsterKit.hurtNow, MonsterKit.shows = hurtNow, shows
 
@@ -494,7 +513,7 @@ local function lay(model: Model, d: any, s: number, base: CFrame, root: BasePart
 	if changes then
 		-- (pcall: the offline tests' models have no signals)
 		pcall(function()
-			for _, name in { "Enraged", "Phase" } do
+			for _, name in FORMS do
 				model:GetAttributeChangedSignal(name):Connect(function()
 					phaseBlocks(model)
 				end)
@@ -1086,7 +1105,7 @@ local function cover(model: Model)
 	local u = { conns = {}, key = MonsterKit.keyOf(model) }
 	under[model] = u
 	pcall(function() -- (the offline tests' models have no signals)
-		for _, a in { "Enraged", "Phase" } do
+		for _, a in FORMS do
 			table.insert(u.conns, model:GetAttributeChangedSignal(a):Connect(function()
 				phased(model)
 				task.delay(0.2, phased, model)
@@ -1547,7 +1566,7 @@ end
 -- how near a unit wears its meshes (client/KitDresser)
 function MonsterKit.reach(model: Instance, base: number, phone: boolean?): number
 	local design = model:GetAttribute("MonsterDesign")
-	if type(design) == "string" and string.sub(design, 1, 4) == "inv_" then
+	if design == "the_system" or type(design) == "string" and string.sub(design, 1, 4) == "inv_" then -- (THE SYSTEM hangs far off, and is seen)
 		return MonsterKit.REACH_MONARCH
 	end
 	if design == nil or model:GetAttribute("Boss") then
@@ -1559,5 +1578,6 @@ end
 table.insert(MonsterKit.PACKS, "SteppePack") -- (the Hollow Steppe's: tools/blender/mk_steppe.py)
 table.insert(MonsterKit.PACKS, "GotAwayPack") -- (the ones that got away: tools/blender/mk_gotaway.py)
 table.insert(MonsterKit.PACKS, "SkyPack") -- (the Shattered Sky's: tools/blender/mk_sky.py)
+table.insert(MonsterKit.PACKS, "SystemPack") -- (what is beneath: tools/blender/mk_system.py)
 
 return MonsterKit
