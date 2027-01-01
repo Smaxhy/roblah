@@ -40,13 +40,33 @@ Plan.T = {
 	crack = 0.3, tear = 0.42, open = 0.86, wave = 0.5, reach = 0.72, -- a hairline; it rips; it is a gate; its blow over the road; his hand at the hilt
 	burst = 1.02, slam = 1.36, crush = 1.5, rail = 1.62, eyes = 1.7, push = 1.95, -- the hand comes, strikes the road, closes, tears the railing; eyes behind it; it shoves
 	lift = 2.2, sweep = 2.42, draw = 2.38, launch = 2.62, dodge = 2.86, charge = 3.05, -- it lifts and sweeps; he draws, goes off, slips under its claws; the blade fills
-	jump = 3.4, turn = 3.58, slow = 3.8, hit = 3.98, fast = 4.14, blast = 4.16, thrown = 4.3, gone = 4.72, -- up; round; time slows; the cut; time again; the blow; the hand flung back in
+	jump = 3.4, turn = 3.58, slow = 3.86, hit = 3.92, fast = 4.12, blast = 4.24, thrown = 4.34, gone = 4.72, -- up; round; the breath before it; the cut, and time slows; time again; the blow; the hand flung back in
 	land = 4.74, slide = 4.8, off = 5.14, dive = 5.5, -- he lands and slides; pushes off; goes through
 	inside = 5.52, bolts = 5.66, gather = 6.0, white = 6.24, -- in the tunnel; lightning; it all runs together; white
 	title = 6.3, melt = 6.78, done = 7, -- the name; it comes apart; the menu is there
 }
--- (time itself: how fast the picture's own clock runs. 1 but for the cut)
-Plan.SLOW = { from = 3.8, to = 4.14, least = 0.16 }
+-- time itself. The picture's own time is the clock's but for the cut: from the touch of the blade (`from`) it all but stands,
+-- at `to` it lets go and runs, at `even` (the blow) it is where the clock is. So every key of Plan.T but `fast` is the same
+-- moment in both, and what a part does "at T.blast" comes at T.blast by the clock.
+Plan.SLOW = { from = 3.92, to = 4.12, even = 4.24, least = 0.14 }
+local S = Plan.SLOW
+local EASE = 0.04 -- (the breath it takes to slow down)
+local held = S.from + EASE * (0.5 + 0.5 * S.least) + (S.to - S.from - EASE) * S.least -- (the picture's time when it lets go)
+function Plan.time(T: number): number
+	if T <= S.from or T >= S.even then
+		return T
+	elseif T < S.from + EASE then
+		local k = T - S.from
+		return S.from + k - (1 - S.least) * k * k / (2 * EASE)
+	elseif T <= S.to then
+		return held - (S.to - T) * S.least
+	end
+	-- (from a standstill to faster than it was, and there)
+	local w = S.even - S.to
+	local k = (T - S.to) / w
+	local a, b = S.least * w, 1.6 * w
+	return held * (1 - k * k * (3 - 2 * k)) + S.even * k * k * (3 - 2 * k) + a * k * (1 - k) * (1 - k) - b * k * k * (1 - k)
+end
 
 -- ── colors ──
 Plan.C = {
