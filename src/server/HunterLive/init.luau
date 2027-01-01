@@ -3507,6 +3507,11 @@ function HunterLive.install(S)
 			local inst = D and D.of and D.of(player)
 			return type(inst) == "table" and inst.foe or nil
 		end
+		H.did = function(player: any, what: string, m: any) -- (what only their class does: the Gate has a hall for it, DungeonMine)
+			if D and D.noteWay then
+				D.noteWay(player, what, m)
+			end
+		end
 		PW.ways = require(script.Ways).install(H, PW.traits)
 		-- (the powers each Hunter picks for the Gate they're in: in front of both; and the ones they
 		-- keep in every Gate, one each at levels 15, 25, 35 and 45)
@@ -4940,6 +4945,18 @@ function HunterLive.install(S)
 				dropCrystal = dropCrystal,
 				hurt = hurt, -- (DungeonTurns: a keg's burst is a blow of whoever kicked it)
 				fx = fx,
+				-- (a Gravecaller's own hall, DungeonMine: is this life one, and their raising)
+				risen = function(): any
+					return PW.risen
+				end,
+				graveOf = function(life: any): boolean
+					for player, session in S.sessions do
+						if PW.risen and lifeOf(session) == life then
+							return (PW.risen.able(player)) ~= nil
+						end
+					end
+					return false
+				end,
 				-- (a Gate opens a slot: DungeonLesson. due(life): which one this Hunter's next Gate opens)
 				lesson = {
 					due = function(life: any): string?

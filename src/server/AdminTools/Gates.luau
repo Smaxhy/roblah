@@ -280,6 +280,11 @@ function Gates.new(env: any): any
 		for _, id in (Turns and Turns.order) or {} do
 			table.insert(cat.turns, { id = id, name = Turns.DEFS[id].name, sub = (string.gsub(Turns.DEFS[id].line, "[{}]", "")) })
 		end
+		-- (the halls of a class: they answer only to somebody of it)
+		for _, key in (Turns and Turns.Mine and Turns.Mine.ORDER) or {} do
+			local d = Turns.Mine.OF[key]
+			table.insert(cat.turns, { id = Turns.Mine.id(key), name = d.name, sub = d.line })
+		end
 		if Turns and Turns.Own then
 			table.insert(cat.turns, { id = "own", name = "The place's own", sub = "What only this kind of place does." })
 			for _, how in Turns.Own.HOW do

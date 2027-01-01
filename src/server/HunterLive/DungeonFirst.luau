@@ -125,7 +125,7 @@ function First.after(inst: any, counts: any): string?
 	end
 	local free = nil
 	for _, room in inst.rooms do
-		if room.turn and not room.turn.boss and not room.turn.slot then
+		if room.turn and not (room.turn.boss or room.turn.slot or room.turn.mine) then
 			if room.turn.id == plan.turn then
 				return plan.mood
 			end

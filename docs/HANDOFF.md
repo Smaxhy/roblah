@@ -2231,6 +2231,15 @@ What a player waits for, walks through or presses for nothing, and the tests tha
   XP is never as much as the same thing pays at their own rank (`Progression.carried`). Whoever makes a C-rank Gate shorter or longer moves all
   of this: run `play_pace_check tour 3 11 13`, put the seconds into `first_hour_check` and look again.
   A new Hunter's first two results show the grade, what they got and the two ways on, and nothing else.
+- **A hall of your own class** (31 December; `HunterLive/DungeonMine.luau`, numbers and words in `Mine.OF`). Until then nothing in the
+  first five Gates knew which class you had picked: the same moves opened, the same halls came. Now the third Gate's first hall falls
+  to what only your class does, and it comes again now and then (`Mine.AGAIN`: four Gates apart at the least). The table is in
+  `docs/EARLY_MID.md`, section 4. `HunterLive/Ways` tells the Gate what a Hunter did (`did`: a string's end, a blow from behind, a weak
+  spot, a Tanker's blow), `Dungeon.noteWay` and `noteCast` hand it to the hall. The life remembers it (`life.gw.mineHall`, `mineOf`); a
+  third Gate without two free halls gives it to the next one. That Gate has no goal, vault or ride (`plain`, as for a new move), and
+  "The One That Got Away" takes the hall behind it (`GotAway.hallFor` leaves a class's hall alone). Whoever a Healer gets back on their
+  feet joins the party there and then (`D.joinAlly`), if it has room. A new class or subclass: a row in `Mine.OF` and `ORDER`, its
+  branch in `Mine.install`, and `tests/class_hall_check` asks for the rest. Seen with `HALL=mage FPS=4 lune run tools/ingame/play class_hall DIR`.
 - **In a Gate**: 3 seconds before the first hall (`Dungeon.TUNING.ENTRY_WAIT`), a quarter of one as you walk
   into the next (`APPROACH_WAIT`; none at a boss's door, whose entrance follows), and a 1.6 times run (`RUSH`) for up
   to 7 seconds after a cleared hall, over as a hall wakes, and for 2 seconds after a boss's entrance (`CHARGE`).

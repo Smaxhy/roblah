@@ -410,7 +410,7 @@ if want(6) then
 	side.model:PivotTo(env.roblox.CFrame.new(3000, 1, 3014)) -- (behind them)
 	for _, m in { near, far, side } do
 		m.exposedUntil = 0
-		m.hum.MaxHealth, m.hum.Health = 1e6, 1e6
+		m.hum.MaxHealth, m.hum.Health = 1e8, 1e8 -- (nobody falls: with the first one down the Hunter walked on to the next, and out of reach of the one behind)
 	end
 	full()
 	on()

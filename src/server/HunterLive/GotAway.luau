@@ -690,7 +690,7 @@ function GotAway.install(H: any): any
 		end
 		local best, score = want or 0, -1
 		for _, room in if want then {} else inst.rooms do
-			local made = room.turn and string.sub(room.turn.id, 1, 5) == "made_"
+			local made = room.turn and (string.sub(room.turn.id, 1, 5) == "made_" or room.turn.mine ~= nil)
 			if room.kind == "halls" and room.index >= inst.at and room.state ~= "active" and room.state ~= "cleared" and not room.mid and not room.task and not room.captive and not room.isSide and not room.alt and not room.champion and not made
 				and (room.event == nil or GIVES[room.event]) and room.layout.islands == nil and not room.layout.grove and #(room.layout.spawns or {}) >= 4 then
 				local s = (if room.index >= 2 then 4 else 0) + (if room.turn == nil then 2 else 0) + (if room.event == nil then 1 else 0) - room.index * 0.1
