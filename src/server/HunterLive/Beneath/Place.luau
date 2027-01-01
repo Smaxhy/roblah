@@ -15,7 +15,6 @@
 	nobody falls for ten seconds, and nobody skips half the way by stepping off.
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local CollectionService = game:GetService("CollectionService")
 local V, CF = Vector3.new, CFrame.new
 
 local Place = {}
@@ -84,7 +83,7 @@ function Place.layout(spec: any): any
 			p:SetAttribute("Push", q.push)
 			p:SetAttribute("Top", o.Y + q.top)
 		end
-		CollectionService:AddTag(p, "BeneathPull")
+		p:AddTag("BeneathPull")
 		p.Parent = model
 	end
 

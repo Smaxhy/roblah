@@ -28,7 +28,6 @@
 	change), N (how often it changed), D (seconds the change takes), A (Vector3: lean, side, 0; degrees).
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local CollectionService = game:GetService("CollectionService")
 local Lay = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Beneath"):WaitForChild("Lay")) :: any
 
 local Tiles = {}
@@ -365,7 +364,7 @@ function Tiles.new(model: Instance, centre: Vector3, o: any?): any
 		T.stopped = true
 		for _, s in slabs do
 			s.holds = false
-			CollectionService:RemoveTag(s.model, Tiles.TAG)
+			s.model:RemoveTag(Tiles.TAG)
 			s.model:Destroy()
 		end
 	end

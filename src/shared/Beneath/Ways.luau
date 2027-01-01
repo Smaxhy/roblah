@@ -11,7 +11,8 @@
 		  P.air       { Vector3 }           where the stone eyes hang in the Well
 		  P.pulls     { { cf, size, G, max, push?, zone, up? } }   the pull in there (client/Beneath/Gravity):
 		                G: what you fall by in there, studs a second a second, up is more than 0 (the world's own is -196)
-		  P.steps     { { at = Vector3, zone } }   the way, step by step: the pale lights stand on these
+		  P.steps     { { at = Vector3, zone, lift? } }   the way, step by step: the pale lights stand on these (lift: in a
+		                column that carries you up)
 		  P.rooms     { { center, size, floorY, height, near } } x 3
 		  P.entry, P.exit, P.doors = { cf (their foot, between the two), wide, high, box = { cf, size } }, P.plate = Vector3
 ]]
@@ -22,7 +23,7 @@ Ways.HALL = { wide = 156, long = 360, high = 190 }
 Ways.WELL = { wide = 300, from = -384, to = -700, ledge = 46, down = -186, top = 210, deep = 520, G = -78, max = 62 }
 Ways.GALLERY = { wide = 196, from = -724, long = 600, high = 300, deep = 150 }
 Ways.DOORS = { wide = 60, high = 90, at = 596, floor = 40 }
-Ways.PLATE = Vector3.new(0, 0, -2560) -- (1,100 studs of nothing between the doors and its edge)
+Ways.PLATE = Vector3.new(0, 0, -2700) -- (1,200 studs of nothing between the doors and its edge)
 Ways.OPEN = { wide = 30, high = 40 } -- the ways through
 
 -- the Well's stones: x, y, z, how far from the middle to the edge
@@ -70,8 +71,8 @@ function Ways.plan(seed: number?): any
 			put(zone, "Wall", V(way[2], y - y0, thick), CF(0, (y0 + y) / 2, mid), { look = "under" })
 		end
 	end
-	local function step(zone: number, x: number, y: number, z: number)
-		table.insert(P.steps, { at = V(x, y, z), zone = zone })
+	local function step(zone: number, x: number, y: number, z: number, lift: boolean?)
+		table.insert(P.steps, { at = V(x, y, z), zone = zone, lift = lift })
 	end
 	local GO = Ways.OPEN
 
@@ -177,7 +178,7 @@ function Ways.plan(seed: number?): any
 	plinth(-34, 0, 40, -math.pi / 2, 1)
 	plinth(34, 0, 62, math.pi / 2, 4)
 	step(3, 0, b, G.from - 30)
-	step(3, 0, b, G.from - 84)
+	step(3, 0, b, G.from - 84, true)
 	column(0, 84, -4, 62, 30, V(0, 0, -26))
 	-- up: the landing under the great stair that hangs from the other hall's floor
 	ledge("Landing", -50, 50, 50, 106, 150, 9, { look = "ledge" })
@@ -192,18 +193,20 @@ function Ways.plan(seed: number?): any
 	end
 	ledge("Landing", 36, w, 62, 242, 282, 9, { look = "ledge" })
 	step(3, 54, b + 62, G.from - 262)
+	step(3, 19, b + 62, G.from - 262, true)
 	column(19, 262, 50, 124, 32, V(-26, 0, 0))
 	ledge("Landing", -76, 0, 112, 240, 286, 9, { look = "ledge" })
 	step(3, -36, b + 112, G.from - 262)
 	plinth(-66, 112, 250, -math.pi / 2, 5)
-	-- steps that hang, each a little lower than the last
+	-- steps that hang, each a little lower than the last (a hand wide apart: you walk them, nobody trips)
 	for k = 0, 4 do
-		ledge("HungStep", -54, -26, 109.5 - k * 2.5, 290 + k * 12, 299 + k * 12, 4, { look = "hungstep", n = k })
+		ledge("HungStep", -54, -26, 109.5 - k * 2.4, 286.3 + k * 12.8, 298.8 + k * 12.8, 4, { look = "hungstep", n = k })
 	end
 	step(3, -40, b + 104.5, G.from - 318)
 	ledge("Landing", -76, -8, 98, 350, 394, 9, { look = "ledge" })
 	plinth(-66, 98, 372, -math.pi / 2, 3)
 	step(3, -36, b + 98, G.from - 372)
+	step(3, 9, b + 98, G.from - 372, true)
 	column(9, 372, 86, 156, 32, V(26, 0, 0))
 	ledge("Landing", 27, 92, 144, 350, 396, 9, { look = "ledge" })
 	step(3, 60, b + 144, G.from - 374)
@@ -234,7 +237,7 @@ function Ways.plan(seed: number?): any
 	end
 	put(3, "Wall", V(frame * 2, b + G.high - foot - D.high, 8), CF(0, (foot + D.high + b + G.high) / 2, zd - 4), { look = "doorover" })
 	put(3, "Doors", V(frame * 2, D.high, 6), CF(0, foot + D.high / 2, zd - 5), { look = "doors" })
-	step(3, 0, foot, zd + 34)
+	step(3, 0, foot, zd + 22)
 	P.doors = { cf = CF(0, foot, zd), wide = D.wide, high = D.high, box = { cf = CF(0, foot + 13, zd + 19), size = V(72, 34, 36) } }
 	table.insert(P.rooms, { center = V(0, b, G.from - G.long / 2 + 4), size = Vector2.new(G.wide, G.long + 20), floorY = b, height = 280, near = V(0, b, G.from - 10) })
 
