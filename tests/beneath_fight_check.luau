@@ -248,7 +248,7 @@ Rig.run("beneath_fight_check", { seed = tonumber(args.seed) or 23, maxSeconds = 
 				short, which = secs, id
 			end
 		end
-		check(short >= 0.6, "no blow landed without a warning of at least 0.6 s", string.format("shortest %.2f s, %s", if short > 90 then 0 else short, which))
+		check(short >= 0.6, string.format("no blow landed without a warning of at least 0.6 s (the shortest: %.2f s, %s)", if short > 90 then 0 else short, which))
 	end
 	local function seen(r: any)
 		for _, id in { "authority", "nullify", "execution", "fracture", "replicate", "correct", "command" } do
