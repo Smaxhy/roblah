@@ -620,7 +620,7 @@ function Powers.new(F: any): any
 			P.last, P.seen[id] = id, true
 			P.now, P.nowUntil = id, nil
 			F.cue("sysPower", { id = id, title = w[1], line = if F.told["p_" .. id] then nil else w[2] })
-			F.once("p_" .. id, w[2], "danger")
+			F.told["p_" .. id] = true -- (what to do about it is said once)
 		end
 		return DO[id](here)
 	end
