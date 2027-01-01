@@ -32,6 +32,14 @@ for _, a in process.args do
 		table.insert(args, a)
 	end
 end
+local shared = Loader.preload(Loader.node("src/shared", "LifeSim", nil))
+Loader.globals.game = { GetService = function(_, service)
+	return { WaitForChild = function(_, what)
+		return if service == "ReplicatedStorage" and what == "LifeSim" then shared else nil
+	end, FindFirstChild = function()
+		return nil
+	end }
+end }
 local client = Loader.node("src/client", "Client", nil)
 local films = Loader.preload(client:FindFirstChild("Films"))
 local Shapes = Loader.require(films.Shapes)
