@@ -89,6 +89,7 @@ HOW TO START IT
         It breaks        the third part, from 20% Health.
         The last sphere  nearly beaten: break the core, win, and see how it ends.
         Watch the ending only the ending film.
+        Its weapon       the weapon it leaves for your class, finished, straight into your hand.
      The row below it, "THE SYSTEM's heir", has "Watch the film": what only 1 in 10,000 winners see.
      Nobody else in the game can press these, only whoever is in the admin list.
 
@@ -105,6 +106,13 @@ WHAT TO TEST, IN THIS ORDER
   5. Use the same move ten times in a row: it learns it. Change moves and that wears off.
   6. Win, and look in your bag, at the Forge and in your titles. Lose once too: you can go again.
   7. With a friend: both go down together, both see the film, the fight waits for both.
+
+ITS SIX WEAPONS, THE STRONGEST IN THE GAME
+  One for each class. Each does about 1.2 to 1.4 times what the next best weapon of that class does. They come
+  finished (last level, every slot filled), a second win adds a star, and nobody can sell, trade or lose them.
+  The Arch Monarch is stronger too, and stronger still with one of these in the hand: every fourth blow
+  then calls down a giant one. To try it: "Its weapon", then the row "The Arch Monarch": "Awake", then Z
+  in a fight. (It needs a life that is the Leveler; "Awake" takes care of that.)
 
 NUMBERS YOU MAY WANT TO CHANGE
   How often it is found:  Shared > Beneath > Config, FIND.

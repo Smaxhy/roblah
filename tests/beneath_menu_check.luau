@@ -85,6 +85,19 @@ Rig.run("beneath_menu_check", { maxSeconds = 60000, hunters = { { "Kai", 961, 1,
 		D.leave(kai.p)
 		t.wait(3)
 	end
+	do
+		local Weapons = t.h.require(t.h.sharedRoot.Hunter.Weapons)
+		local life = S.sessions[kai.p].profile.Data.life
+		err = op("arm")
+		local base, _, _, list = Weapons.parse(life.gear and life.gear.weapon)
+		check(err == nil and Weapons.isOver(life.gear.weapon) and Weapons.byId[base].class == "ranger" and #(list or {}) >= 3, "ITS WEAPON: a Ranger's, finished, in the hand", err, life.gear and life.gear.weapon)
+		err = op("arm")
+		local n = 0
+		for _, x in life.stash or {} do
+			n += if Weapons.isOver(x) then 1 else 0
+		end
+		check(err == nil and n == 0, "  and never a second one", err, n)
+	end
 	local tell, shown = B.tell, {}
 	B.tell = function(p: any, cue: string, d: any)
 		if cue == "film" then
