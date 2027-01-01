@@ -1399,10 +1399,18 @@ function Kit:destroy()
 end
 
 -- a guess at what this computer can do: phones and slow pictures low, the rest by the frames of the last moments
-function Kit.guess(): string
+-- quick: by what is known alone. While the game is still loading every picture is slow, on the best computer too
+function Kit.guess(quick: boolean?): string
 	local input = game:GetService("UserInputService")
 	if input.TouchEnabled and not input.KeyboardEnabled then
 		return "low"
+	end
+	if quick then
+		local set = 0
+		pcall(function()
+			set = (UserSettings() :: any):GetService("UserGameSettings").SavedQualityLevel.Value
+		end)
+		return if set == 0 then "mid" elseif set <= 3 then "low" elseif set >= 8 then "high" else "mid"
 	end
 	local n, t0 = 0, os.clock()
 	while os.clock() - t0 < 0.5 do

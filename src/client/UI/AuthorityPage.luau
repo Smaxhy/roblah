@@ -76,7 +76,7 @@ local function ability(body: Instance, e: any, n: number, Panel: any, repaint: (
 	mark.Position = UDim2.fromOffset(0, 2)
 	mark.Parent = top
 	Kit.raise(mark, inside.ZIndex + 1)
-	new("TextLabel", { Name = "Name", BackgroundTransparency = 1, Position = UDim2.fromOffset(40, 0), Size = UDim2.new(1, -134, 1, 0), Text = a.name, TextSize = 18, FontFace = F.uiBold, TextColor3 = if form > 0 then C.text else C.sub, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = inside.ZIndex + 1, Parent = top })
+	new("TextLabel", { Name = "Name", BackgroundTransparency = 1, Position = UDim2.fromOffset(40, 0), Size = UDim2.new(1, -134, 1, 0), Text = a.name, TextSize = 17, FontFace = F.uiBold, TextColor3 = if form > 0 then C.text else C.sub, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = inside.ZIndex + 1, Parent = top })
 	new("TextLabel", { Name = "Form", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0, 92, 1, 0), Text = if form > 0 then "Form " .. ROMAN[form] else "Not yours", TextSize = 14, FontFace = F.uiBold, TextColor3 = if form > 0 then TEXT else C.sub, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = inside.ZIndex + 1, Parent = top })
 	Panel.text(inside, "Say", a.say, 14, if form > 0 then C.text else C.sub, 2)
 	if form == 0 then

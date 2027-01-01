@@ -1,0 +1,63 @@
+THE OPENING, SEVEN SECONDS
+===========================
+
+HOW TO SEE IT
+  1. Unzip the folder. Open BitLeveling.rbxlx in Roblox Studio (File > Open from File).
+  2. Once only: Home > Game Settings > Security > switch on "Allow Mesh / Image APIs". Without it
+     everything still works, but with simpler shapes.
+  3. Press Play (F5). It starts by itself as soon as the loading screen goes, every time you come in.
+  4. SKIP, Space, Escape, Enter, or A, B or Start on a gamepad ends it at any moment.
+
+  To see it again:  the title > SETTINGS > "Watch the opening", or the mod menu (the ` key under Esc),
+                    page Life, row "The opening" > Play. "Story film" is the older, longer one.
+  To turn it off:   Settings > "Opening when you join" > Off. Each player chooses for themselves, and it is saved.
+
+WHO IS IN IT
+  You: your own character as it is in your save, in the clothes you wear and with the weapon you hold. Whoever
+  has no character yet sees a Hunter of the game's own in dark clothes with a sword.
+
+HOW LONG IT IS
+  Seven seconds by the clock, on every computer. A slow one shows fewer pictures, never a longer film. The
+  title screen is built before it starts, so the name at the end dissolves straight into the menu.
+
+WHAT TO TEST, IN THIS ORDER
+  1. Come in with no character yet, then again with one that wears armor: is it you on the bridge?
+  2. Press SKIP early, in the middle and near the end: the menu has to be there at once, and the camera right.
+  3. Try it with a bow, a staff and daggers too, if you have them.
+  4. Turn it off, leave and come back. Turn it on again.
+  5. On a phone (Studio: Test > Device): is it smooth?
+
+NUMBERS YOU MAY WANT TO CHANGE
+  When each thing happens, and where:  Client > Films > Bridge > Plan. T is the times, in seconds.
+  Its colors:                          the same file, C.
+  How many things it draws:            Client > Films > Kit, TIER (low, mid, high). It picks one by the player's own graphics
+                                       setting in Roblox. Phones always get low.
+  Its sound:                           Client > Films > Score and Sound, the rows named "bridge".
+  Off unless a player turns it on:     ServerScriptService > LifeSimKit > Server, near the top: intro = "short"  ->  intro = "off"
+
+WHERE EVERY SCRIPT SITS
+  They are all in the file already: you don't have to paste anything. In Studio's Explorer they start at
+  ServerScriptService > LifeSimKit > Client. Every one of them is a ModuleScript. When you press Play, the game
+  copies "Client" to each player by itself.
+
+    OpeningSeven            gets it ready, plays it by the clock, SKIP, the name, the way into the menu
+    Films                   plays any of the game's films and puts everything back after it
+    Films > Bridge          this film: the clock, your Hunter's movement, the camera, the light
+    Films > Bridge > Plan        every time, place and color in it
+    Films > Bridge > Place       the bridge, the cars, the river, the city, and what breaks
+    Films > Bridge > Tear        the sky that splits
+    Films > Bridge > Beast       the hand, and the eyes behind it
+    Films > Bridge > Cut         the slash, its light, sparks and pieces
+    Films > Bridge > Beyond      the tunnel on the other side
+    Films > Kit, Shapes, Piles, Actor, Hunter, FilmMath    what all films share
+    Films > Score, Sound    what you hear
+    init.client             starts it: the part "THE OPENING"
+  On the server, only whether it plays:  ServerScriptService > LifeSimKit > Server, the line with "IntroPref".
+
+  To put it into ANOTHER game: copy Films and OpeningSeven into StarterPlayerScripts, and call
+  require(OpeningSeven).play({}) from a LocalScript. It needs the folder UI (Theme, Logo) and Actors beside it, and "Shared" in
+  ReplicatedStorage > LifeSim for the character's clothes.
+
+WHAT HASN'T BEEN TRIED
+  It was played and measured outside Roblox, in the same program that tests the rest of the game. Roblox Studio itself, a
+  real phone and real speakers are yours to try.

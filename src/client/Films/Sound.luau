@@ -142,6 +142,33 @@ Sound.OF = {
 		answers = { { "void.whisper", 0.8, 0.4 }, { "cine.gong", 0.9, 0.45 }, { "holy.choir", 0.8, 0.7 } },
 		rest = { { "heart", 0.7, 0.8 }, { "wind.night", 0.4, 0.8 } },
 	},
+	-- the seven seconds of the opening: what is near the lens (the great things are client/Films/Score)
+	bridge = {
+		pass = { { "heavy.whoosh", 0.6, 1.1 } },
+		tear = { { "void.blast", 0.8, 0.8 }, { "volt.crack", 0.6, 0.8 } },
+		wave = { { "frost.shatter", 0.7, 1.05, 0.05 }, { "wind.burst", 0.9, 0.9 } },
+		reach = { { "armor.rattle", 0.4, 1.1 } },
+		burst = { { "void.blast", 1, 0.6 }, { "monster.vocal", 0.5, 0.5 } },
+		slam = { { "step.giant", 1, 0.6 }, { "earth.burst", 1, 0.7 } },
+		crush = { { "earth.crack", 1, 0.8 }, { "ab.debris", 0.8, 0.85, 0.08 } },
+		rail = { { "metal.clang", 1, 0.5 }, { "boss.metal", 0.7, 0.8, 0.05 } },
+		eyes = { { "golem.roar", 0.6, 0.5 } },
+		sweep = { { "heavy.whoosh", 1, 0.55 } },
+		draw = { { "blade.draw", 0.9, 0.95 } },
+		launch = { { "earth.crack", 0.8, 1.1 }, { "ab.launch", 0.8, 1 } },
+		dodge = { { "ab.whoosh.big", 1, 0.75 }, { "earth.scrape", 0.7, 1.2 } },
+		charge = { { "ab.charge.big", 0.8, 1 } },
+		jump = { { "earth.burst", 0.7, 1.1 } },
+		turn = { { "heavy.whoosh", 0.7, 1.15 } },
+		hit = { { "blade.hit", 1, 0.8 } },
+		blast = { { "ab.boom.big", 1, 0.6 }, { "void.blast", 0.8, 0.8 }, { "ab.debris", 0.9, 0.8, 0.12 } },
+		thrown = { { "golem.roar", 1, 0.65 }, { "step.giant", 0.8, 0.7, 0.2 } },
+		land = { { "ab.hit.heavy", 0.6, 1 }, { "earth.scrape", 0.9, 1.05 } },
+		off = { { "earth.burst", 0.7, 1.15 }, { "ab.launch", 0.9, 0.95 } },
+		dive = { { "void.suck", 0.9, 1 } },
+		bolts = { { "bolt.hit", 0.8, 0.8 }, { "thunder", 0.8, 0.8, 0.12 } },
+		gather = { { "void.reverse", 0.9, 1 } },
+	},
 }
 Sound.UNDER = {
 	sixwings = {
@@ -192,6 +219,11 @@ Sound.UNDER = {
 		dissolve = { { "amb.choir", 0.7, 0.6 }, { "amb.wind.cold", 0.6, 0.7 } },
 		alone = { { "amb.space", 0.6, 0.6 } },
 	},
+	bridge = {
+		start = { { "amb.wind", 0.8, 1 }, { "amb.water.lap", 0.4, 0.8 } },
+		tear = { { "amb.wind", 1, 1.05 }, { "amb.hum", 0.7, 0.6 } },
+		inside = { { "amb.space", 1, 0.9 }, { "amb.thunder", 1, 0.9 } },
+	},
 	inherit = {
 		start = { { "amb.space", 0.6, 0.6 } },
 		comes = { { "amb.space", 0.6, 0.6 }, { "amb.choir", 0.5, 0.7 } },
@@ -218,6 +250,7 @@ Sound.SONG = {
 	sixwings = { cue = "archMode", at = "sprout", lands = 11.2 }, -- (the burst: the mode plays on with it)
 	volcano = { cue = "worldBoss", at = "crack", lands = 5.5 }, -- (the eruption)
 	system = { cue = "bossTop", at = "eyes", lands = 17.05 }, -- (its biggest part: when weight comes back; the fight goes on with it)
+	bridge = { cue = "opening", at = "start", lands = 4.16 }, -- (the blow; Avenger Fate, as the older opening has it)
 	inherit = { cue = "awakening", at = "start", lands = 6.3 }, -- (the symbol)
 }
 local G: any = nil
