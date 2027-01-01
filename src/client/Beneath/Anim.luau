@@ -126,6 +126,45 @@ local function body(id: string): any
 	B.arm = { R = limb(at, "ArmR", "ForeR", "HandR", X), L = limb(at, "ArmL", "ForeL", "HandL", X) }
 	B.arm2 = { R = limb(at, "ArmR2", "ForeR2", "HandR2"), L = limb(at, "ArmL2", "ForeL2", "HandL2") }
 	B.leg = { R = limb(at, "LegR", "ShinR", "FootR", -X), L = limb(at, "LegL", "ShinL", "FootL", -X) }
+	-- (the outermost corners of what it holds, and how far a sole goes before and behind the ankle)
+	-- (and how thick each piece is: how high it lies when it lies there)
+	B.far, B.sole, B.thick = {}, {}, {}
+	for _, x in d.blocks do
+		local name = d.joints[x.joint].name
+		B.thick[name] = max(B.thick[name] or 0, min(x.size.X, x.size.Y, x.size.Z) * s / 2)
+		local foot = string.match(name, "^Foot([RL])$")
+		if name == "Weapon" or name == "WeaponL" or foot then
+			for i = 0, 7 do
+				local h = x.size / 2
+				local p = (x.cf * V(if i % 2 == 0 then h.X else -h.X, if i // 2 % 2 == 0 then h.Y else -h.Y, if i // 4 == 0 then h.Z else -h.Z)) * s - at[name]
+				if foot then
+					local q = B.sole[foot] or { 0, 0 }
+					B.sole[foot] = { min(q[1], p.Z), max(q[2], p.Z) }
+				else
+					B.far[name] = B.far[name] or {}
+					table.insert(B.far[name], p)
+				end
+			end
+		end
+	end
+	for name, all in B.far do
+		local keep, known = {}, {}
+		for i = 0, 25 do
+			local way = V(i % 3 - 1, i // 3 % 3 - 1, i // 9 - 1)
+			local best, which = -1, nil
+			for k, p in all do
+				local q = p:Dot(way)
+				if q > best then
+					best, which = q, k
+				end
+			end
+			if which and not known[which] and all[which].Magnitude > 0.5 * B.u then
+				known[which] = true
+				table.insert(keep, all[which])
+			end
+		end
+		B.far[name] = keep
+	end
 	BODIES[id] = B
 	return B
 end
@@ -156,8 +195,16 @@ local function act(who: string, id: string, o: any)
 	ACTS[who] = ACTS[who] or {}
 	o.id = id
 	o.keys = o.keys or {}
-	for _, key in o.keys do
+	for i, key in o.keys do
 		key[2] = spread(key[2])
+		-- (a hand goes to the floor from where the pose before has it: not all the way from the beginning)
+		local was = i > 1 and o.keys[i - 1][2]
+		for _, name in BOTH.P do
+			local v = key[2][name]
+			if was and v and (v[4] or 0) > 0 and not was[name] then
+				was[name] = { v[1], v[2], v[3], 0 }
+			end
+		end
 	end
 	local last = if #o.keys > 0 then o.keys[#o.keys][1] else 1
 	o.total = o.total or (if o.stay then last else last + 0.35)
@@ -173,8 +220,8 @@ end
 stance("the_system", { R = { 0.24, -0.93, 0.12 }, L = { 0.24, -0.93, 0.10 }, F = { 0.22, 0.28, 0.34, 0.2 }, HR = { 4, 0, 0 }, HL = { 4, 0, 0 }, Chest = { 3, 0, 0 }, Head = { -7, 0, 0 }, Feet = { 0.3, 0, 0, 0, -8 }, look = 0.5 })
 stance("sys_sentinel", { Body = { 0, -14, 0, 0, -0.9, 0 }, Torso = { -5, 4, 0 }, Chest = { -3, 6, 0 }, Head = { 2, 8, 0 }, R = { -0.10, -0.74, 0.40 }, L = { 0.1, -0.7, 0.4 }, GR = { -38, 26, -18 }, GL = { -38, 26, -18 }, two = 1, FootR = { 0.8, 0, -1.8, 0, -24 }, FootL = { 0.6, 0, 1.8, 0, -6 }, look = 0.7 })
 stance("sys_judicator", { R = { 0.66, -0.52, 0.18, 8 }, L = { 0.66, -0.52, 0.18, 8 }, H = { 12, -70, 0 }, F = { 0.12, 0.18, 0.26, 0.1 }, Head = { -6, 0, 0 }, look = 0.6 })
-stance("sys_hollow", { Body = { -16, 0, 0, 0, -2.6, -0.6 }, Torso = { -14, 0, 0 }, Chest = { -10, 0, 0 }, Head = { 22, 0, 0 }, B = { 0.34, -0.80, 0.34, 10 }, G = { -28, 12, 0 }, FootR = { 1.2, 0, -2.4, 0, -14 }, FootL = { 1.0, 0, 1.8, 0, -4 }, look = 0.9 })
-stance("sys_architect", { Torso = { -3, 0, 0 }, R = { 0.34, -0.66, 0.42 }, L = { 0.34, -0.80, 0.24 }, GR = { 74, -6, 0 }, GL = { -52, 6, 0 }, B2 = { 0, 0, 0 }, FootR = { 0.5, 0, -0.6, 0, -12 }, FootL = { 0.5, 0, 0.6, 0, -8 }, look = 0.6 })
+stance("sys_hollow", { Body = { -16, 0, 0, 0, -2.6, -0.6 }, Torso = { -14, 0, 0 }, Chest = { -10, 0, 0 }, Head = { 22, 0, 0 }, B = { 0.36, -0.72, 0.40, 10 }, G = { 34, 14, 0 }, FootR = { 1.2, 0, -2.4, 0, -14 }, FootL = { 1.0, 0, 1.8, 0, -4 }, look = 0.9 })
+stance("sys_architect", { Torso = { -3, 0, 0 }, R = { 0.56, -0.56, 0.36 }, L = { 0.34, -0.80, 0.24 }, GR = { 80, -14, 0 }, GL = { -52, 6, 0 }, B2 = { 0, 0, 0 }, FootR = { 0.5, 0, -0.6, 0, -12 }, FootL = { 0.5, 0, 0.6, 0, -8 }, look = 0.6 })
 stance("sys_vigil", { R = { 0.22, -0.58, 0.56 }, L = { 0.18, -0.9, 0.18 }, GR = { 84, 0, 0 }, GL = { 0, 0, 0 }, FootR = { 0.3, 0, -0.8, 0, -12 }, FootL = { 0.3, 0, 0.8, 0, -4 }, look = 0.6 })
 stance("sys_shard", { look = 0.9 })
 
@@ -199,8 +246,8 @@ act("all", "rise", { hit = 0.55, total = 1.15, keys = {
 act("all", "land", { top = 0.10, hit = 0.42, total = 1.5, jolt = 1.6, keys = {
 	{ 0, { Body = { 10, 0, 0, 0, 46, 0 }, Torso = { -10, 0, 0 }, Head = { -20, 0, 0 }, R = { 0.5, 0.7, 0.1 }, L = { 0.7, -0.1, -0.2 }, Feet = { 0.6, 1.5, -0.5, -30, 0 }, hang = 1, F = { 0.9, 0.9, 0.9, 0.8 } } },
 	{ 0.10, { Body = { 4, 0, 0, 0, 34, 0 }, hang = 1 } },
-	{ 0.42, { Body = { -14, 10, 0, 0, -7.2, 0 }, Torso = { -26, 8, 0 }, Chest = { -22, 10, 0 }, Head = { -10, 0, 0 }, PR = { 1.4, 1.9, 5.6, 1 }, R = { 0.1, -0.9, 0.4 }, L = { 0.66, -0.2, -0.62 }, FootR = { 0.8, 0.5, -7.0, -66, -8 }, FootL = { 1.4, 0, 4.6, 0, -12 }, hang = 0, look = 0 } },
-	{ 0.72, { Body = { -16, 10, 0, 0, -7.6, 0 }, Torso = { -28, 8, 0 }, Chest = { -22, 10, 0 }, Head = { -18, 0, 0 }, PR = { 1.4, 1.9, 5.6, 1 }, R = { 0.1, -0.9, 0.4 }, L = { 0.6, -0.5, -0.4 }, FootR = { 0.8, 0.5, -7.0, -66, -8 }, FootL = { 1.4, 0, 4.6, 0, -12 } } },
+	{ 0.42, { Body = { -14, 10, 0, 0, -7.2, 0 }, Torso = { -26, 8, 0 }, Chest = { -22, 10, 0 }, Head = { -10, 0, 0 }, PR = { 1.4, 1.9, 5.6, 1 }, R = { 0.1, -0.9, 0.4 }, GR = { 62, -96, 90 }, two = 0, L = { 0.66, -0.2, -0.62 }, GL = { 40, 30, 0 }, FootR = { 0.8, 0.5, -7.0, -66, -8 }, FootL = { 1.4, 0, 4.6, 0, -12 }, hang = 0, look = 0 } },
+	{ 0.72, { Body = { -16, 10, 0, 0, -7.6, 0 }, Torso = { -28, 8, 0 }, Chest = { -22, 10, 0 }, Head = { -18, 0, 0 }, PR = { 1.4, 1.9, 5.6, 1 }, R = { 0.1, -0.9, 0.4 }, GR = { 64, -96, 90 }, two = 0, L = { 0.6, -0.5, -0.4 }, GL = { 30, 30, 0 }, FootR = { 0.8, 0.5, -7.0, -66, -8 }, FootL = { 1.4, 0, 4.6, 0, -12 } } },
 	{ 1.05, { Body = { -8, 4, 0, 0, -3.0, 0 }, Torso = { -10, 2, 0 }, Chest = { -4, 0, 0 }, Head = { 8, 0, 0 }, PR = { 1.4, 3, 5.0, 0 }, FootR = { 0.5, 1.0, -2.6, -20, -8 } } },
 } })
 act("all", "fall", { stay = true, hit = 0.9, keys = {
@@ -251,7 +298,7 @@ local function sweepOf(a: string, s: number): any
 		{ 0.36, { Body = { 2, -10 * s, 0, 0, -0.4, 0 }, Torso = { 2, -12 * s, 0 }, Chest = { 2, -18 * s, 0 }, Head = { 0, 26 * s, 0 }, [a] = { 0.72, -0.30, 0.10, 10 }, ["H" .. a] = { 0, 20, 0 } } },
 		{ 0.72, { Body = { 4, -24 * s, 0, 0, -1.2, -0.8 }, Torso = { 3, -20 * s, 0 }, Chest = { 4, -28 * s, -5 * s }, Head = { 0, 52 * s, 0 }, [a] = { 0.84, 0.14, -0.34, 18 }, ["H" .. a] = { -10, 30, 0 }, ["F" .. a] = { 0.1, 0.1, 0.15, 0 }, ["Foot" .. a] = { 0.9, 0, -2.4, 0, -30 } } },
 		{ 0.98, { Body = { -6, 14 * s, 0, 0, -2.0, 1.4 }, Torso = { -8, 16 * s, 0 }, Chest = { -10, 24 * s, 6 * s }, Head = { -2, -26 * s, 0 }, [a] = { 0.30, -0.26, 0.88 }, ["H" .. a] = { 0, 20, 0 }, [o] = { 0.5, -0.70, -0.30 } } },
-		{ 1.16, { Body = { -6, 32 * s, 0, 0, -2.0, 1.0 }, Torso = { -8, 26 * s, 0 }, Chest = { -8, 38 * s, 4 * s }, Head = { -2, -60 * s, 0 }, [a] = { -0.50, -0.24, 0.66 }, ["H" .. a] = { 10, 10, 0 }, [o] = { 0.56, -0.6, -0.44 } } },
+		{ 1.16, { Body = { -6, 24 * s, 0, 0, -2.0, 1.0 }, Torso = { -8, 18 * s, 0 }, Chest = { -8, 27 * s, 4 * s }, Head = { -2, -44 * s, 0 }, [a] = { -0.50, -0.24, 0.66 }, ["H" .. a] = { 10, 10, 0 }, [o] = { 0.56, -0.6, -0.44 } } },
 	} }
 end
 sys("sweep_right", sweepOf("R", 1))
@@ -259,9 +306,9 @@ sys("sweep_left", sweepOf("L", -1))
 sys("slam_both", { top = 0.85, hit = 1.05, total = 2.3, jolt = 1.5, keys = {
 	{ 0.30, { Body = { -4, 0, 0, 0, -1.6, 0 }, Torso = { -8, 0, 0 }, B = { 0.3, -0.7, 0.4 }, F = { 0.7, 0.7, 0.7, 0.6 } } },
 	{ 0.85, { Body = { 8, 0, 0, 0, 1.0, -1.2 }, Torso = { 12, 0, 0 }, Chest = { 16, 0, 0 }, Head = { 6, 0, 0 }, B = { -0.16, 0.88, -0.10, 10 }, F = { 1, 1, 1, 1 }, Feet = { 0.8, 0.5, 0, -14, -10 } } },
-	{ 1.05, { Body = { -34, 0, 0, 0, -6.6, 1.6 }, Torso = { -34, 0, 0 }, Chest = { -28, 0, 0 }, Head = { 30, 0, 0 }, P = { 2.6, 2.6, 10.5, 1 }, B = { 0.1, -0.6, 0.7 }, F = { 1, 1, 1, 1 }, FootR = { 2.2, 0, -3.0, 0, -24 }, FootL = { 2.2, 0, 1.0, 0, -18 } } },
-	{ 1.50, { Body = { -34, 0, 0, 0, -6.9, 1.6 }, Torso = { -34, 0, 0 }, Chest = { -26, 0, 0 }, Head = { 24, 0, 0 }, P = { 2.6, 2.6, 10.5, 1 }, F = { 1, 1, 1, 1 }, FootR = { 2.2, 0, -3.0, 0, -24 }, FootL = { 2.2, 0, 1.0, 0, -18 } } },
-	{ 1.85, { Body = { -14, 0, 0, 0, -3.0, 0.8 }, P = { 2.6, 6, 8, 0 }, B = { 0.3, -0.8, 0.3 } } },
+	{ 1.05, { Body = { -26, 0, 0, 0, -6.4, 1.4 }, Torso = { -22, 0, 0 }, Chest = { -16, 0, 0 }, Head = { 40, 0, 0 }, P = { 2.6, 2.6, 11.5, 1 }, B = { 0.1, -0.6, 0.7 }, F = { 1, 1, 1, 1 }, FootR = { 2.2, 0, -3.0, 0, -24 }, FootL = { 2.2, 0, 1.0, 0, -18 } } },
+	{ 1.50, { Body = { -26, 0, 0, 0, -6.8, 1.4 }, Torso = { -23, 0, 0 }, Chest = { -14, 0, 0 }, Head = { 34, 0, 0 }, P = { 2.6, 2.6, 11.5, 1 }, F = { 1, 1, 1, 1 }, FootR = { 2.2, 0, -3.0, 0, -24 }, FootL = { 2.2, 0, 1.0, 0, -18 } } },
+	{ 1.85, { Body = { -14, 0, 0, 0, -3.0, 0.8 }, P = { 2.6, 4, 10, 0 }, B = { 0.3, -0.8, 0.3 } } },
 } })
 sys("pull_up", { stay = true, top = 0.55, hit = 1.0, jolt = 0.3, keys = {
 	{ 0.50, { Body = { -5, 0, 0, 0, -2.0, 0.4 }, Torso = { -10, 0, 0 }, Chest = { -8, 0, 0 }, Head = { -6, 0, 0 }, B = { 0.34, -0.82, 0.34 }, H = { 20, -80, 0 }, F = { 0.4, 0.4, 0.45, 0.3 } } },
@@ -317,7 +364,7 @@ sys("one_knee", { stay = true, hit = 0.8, jolt = 1, keys = {
 sys("offer", { stay = true, hit = 1.4, keys = {
 	{ 0, { Body = { -10, 8, 3, 0, -7.3, 0 }, Torso = { -18, 6, 2 }, Chest = { -14, 8, 0 }, Head = { -24, 0, 4 }, FootR = { 0.6, 0.5, -7.2, -66, -8 }, FootL = { 1.2, 0, 4.4, 0, -10 }, L = { -0.34, -0.44, 0.40, 14 }, R = { 0.1, -0.95, 0.3 } } },
 	{ 0.60, { R = { -0.30, -0.44, 0.36, 10 }, HR = { 0, -10, 0 }, FR = { 0.9, 0.9, 0.9, 0.7 }, Chest = { -12, 2, 0 }, Head = { -26, 0, 0 } } },
-	{ 1.40, { Body = { -8, 4, 0, 0, -7.3, 0 }, Torso = { -14, 2, 0 }, Chest = { -6, 10, 0 }, Head = { -8, -6, 0 }, R = { 0.06, -0.46, 0.78 }, HR = { 14, -84, 0 }, FR = { 0.15, 0.18, 0.24, 0.05 }, L = { 0.24, -0.86, 0.30 }, FootR = { 0.6, 0.5, -7.2, -66, -8 }, FootL = { 1.2, 0, 4.4, 0, -10 }, look = 0.8 } },
+	{ 1.40, { Body = { -8, 4, 0, 0, -7.3, 0 }, Torso = { -14, 2, 0 }, Chest = { -6, 10, 0 }, Head = { -8, -6, 0 }, R = { 0.06, -0.06, 0.86 }, HR = { 14, -84, 0 }, FR = { 0.15, 0.18, 0.24, 0.05 }, L = { 0.24, -0.86, 0.30 }, FootR = { 0.6, 0.5, -7.2, -66, -8 }, FootL = { 1.2, 0, 4.4, 0, -10 }, look = 0.8 } },
 } })
 -- (what the fight asks for besides: Beneath/Attacks)
 sys("ring_drop", { top = 0.75, hit = 1.05, total = 1.9, jolt = 0.5, keys = {
@@ -361,7 +408,7 @@ local sen = function(id, o)
 end
 sen("overhead", { top = 0.85, hit = 1.05, total = 2.2, jolt = 1.3, keys = {
 	{ 0.35, { Body = { -4, -6, 0, 0, -2.4, -0.6 }, Torso = { -8, -6, 0 }, Chest = { -6, -6, 0 }, R = { -0.04, -0.50, 0.62 }, GR = { 20, 6, 0 } } },
-	{ 0.85, { Body = { 8, -4, 0, 0, 0.6, -1.6 }, Torso = { 12, -4, 0 }, Chest = { 16, -2, 0 }, Head = { -10, 4, 0 }, R = { -0.34, 0.80, 0.06, 20 }, GR = { 134, 0, 0 }, FootR = { 1.0, 0.2, -2.6, -10, -24 }, FootL = { 0.8, 0, 2.0, 0, -8 } } },
+	{ 0.85, { Body = { 8, -4, 0, 0, 0.6, -1.6 }, Torso = { 12, -4, 0 }, Chest = { 16, -2, 0 }, Head = { -10, 4, 0 }, R = { -0.34, 0.80, 0.06, 20 }, GR = { 134, 0, 0 }, deep = 1.4, FootR = { 1.0, 0.2, -2.6, -10, -24 }, FootL = { 0.8, 0, 2.0, 0, -8 } } },
 	{ 1.05, { Body = { -22, 4, 0, 0, -5.4, 2.4 }, Torso = { -24, 4, 0 }, Chest = { -20, 2, 0 }, Head = { 22, 0, 0 }, R = { -0.34, -0.52, 0.74 }, GR = { 30, 0, 0 }, deep = 1.4, FootR = { 1.2, 0, -3.0, -8, -28 }, FootL = { 1.0, 0, 4.6, 0, -8 } } },
 	{ 1.60, { Body = { -22, 4, 0, 0, -5.8, 2.4 }, Torso = { -24, 4, 0 }, Chest = { -18, 2, 0 }, Head = { 14, 0, 0 }, R = { -0.34, -0.54, 0.72 }, GR = { 30, 0, 0 }, deep = 1.4, FootR = { 1.2, 0, -3.0, -8, -28 }, FootL = { 1.0, 0, 4.6, 0, -8 } } },
 } })
@@ -375,9 +422,9 @@ sen("sweep", { top = 0.80, hit = 1.02, total = 2.0, jolt = 0.5, keys = {
 	{ 1.50, { Body = { -6, 52, 0, 0, -3.6, 0.4 }, R = { -0.50, -0.50, 0.50 }, GR = { -6, 70, -70 } } },
 } })
 sen("thrust_ground", { top = 0.70, hit = 0.88, total = 2.0, jolt = 1.2, keys = {
-	{ 0.70, { Body = { 4, 0, 0, 0, 0.8, 0 }, Torso = { 6, 0, 0 }, Chest = { 8, 0, 0 }, Head = { -8, 0, 0 }, R = { -0.40, 0.46, 0.62, 30 }, GR = { -92, 0, 0 } } },
-	{ 0.88, { Body = { -10, 0, 0, 0, -5.0, 0.6 }, Torso = { -14, 0, 0 }, Chest = { -12, 0, 0 }, Head = { -6, 0, 0 }, R = { -0.40, -0.30, 0.72, 20 }, GR = { -56, 0, 0 }, deep = 5, FootR = { 1.8, 0, -1.4, 0, -26 }, FootL = { 1.8, 0, 1.4, 0, -22 } } },
-	{ 1.40, { Body = { -10, 0, 0, 0, -5.2, 0.6 }, R = { -0.40, -0.32, 0.72, 20 }, GR = { -56, 0, 0 }, deep = 5 } },
+	{ 0.70, { Body = { 4, 0, 0, 0, 0.8, 0 }, Torso = { 6, 0, 0 }, Chest = { 8, 0, 0 }, Head = { -8, 0, 0 }, R = { -0.40, 0.46, 0.62, 30 }, GR = { -92, 0, 0 }, deep = 6 } },
+	{ 0.88, { Body = { -10, 0, 0, 0, -5.0, 0.6 }, Torso = { -14, 0, 0 }, Chest = { -12, 0, 0 }, Head = { -6, 0, 0 }, R = { -0.40, -0.30, 0.72, 20 }, GR = { -56, 0, 0 }, deep = 6, FootR = { 1.8, 0, -1.4, 0, -26 }, FootL = { 1.8, 0, 1.4, 0, -22 } } },
+	{ 1.40, { Body = { -10, 0, 0, 0, -5.2, 0.6 }, R = { -0.40, -0.32, 0.72, 20 }, GR = { -56, 0, 0 }, deep = 6 } },
 } })
 sen("charge", { stay = true, hold = 0.9, top = 0.9, hit = 1.05, total = 1.4, run = true, keys = {
 	{ 0.60, { Body = { -10, 30, 0, 0, -3.2, -0.4 }, Torso = { -14, 12, 0 }, Chest = { -10, 10, 0 }, Head = { 14, -40, 0 }, R = { 0.30, -0.78, -0.34 }, GR = { -8, 190, 0 }, two = 0, L = { 0.02, -0.34, 0.50, 20 }, GL = { 30, 40, 0 }, FootR = { 0.8, 0, -4.0, -14, -20 }, FootL = { 0.8, 0, 2.6, 0, -6 } } },
@@ -428,11 +475,11 @@ local hol = function(id, o)
 end
 hol("sink", { stay = true, hit = 0.5, sinks = true, keys = {
 	{ 0.16, { Body = { -24, 0, 0, 0, -5.0, 0 }, Torso = { -20, 0, 0 }, Head = { 10, 0, 0 }, B = { 0.4, -0.7, 0.5 }, hang = 0.4, look = 0 } },
-	{ 0.50, { Body = { -8, 0, 0, 0, -36, 0 }, Torso = { -10, 0, 0 }, Head = { 20, 0, 0 }, B = { 0.3, 0.86, 0.1 }, hang = 1 } },
+	{ 0.50, { Body = { -8, 0, 0, 0, -50, 0 }, Torso = { -10, 0, 0 }, Head = { 20, 0, 0 }, B = { 0.3, 0.86, 0.1 }, hang = 1 } },
 } })
-hol("under", { stay = true, loop = true, sinks = true, hit = 0.1, total = 1, keys = { { 0, { Body = { -8, 0, 0, 0, -36, 0 }, Torso = { -10, 0, 0 }, B = { 0.3, 0.86, 0.1 }, hang = 1, look = 0 } }, { 1, { Body = { -8, 0, 0, 0, -36, 0 }, Torso = { -10, 0, 0 }, B = { 0.3, 0.86, 0.1 }, hang = 1, look = 0 } } } })
+hol("under", { stay = true, loop = true, sinks = true, hit = 0.1, total = 1, keys = { { 0, { Body = { -8, 0, 0, 0, -50, 0 }, Torso = { -10, 0, 0 }, B = { 0.3, 0.86, 0.1 }, hang = 1, look = 0 } }, { 1, { Body = { -8, 0, 0, 0, -50, 0 }, Torso = { -10, 0, 0 }, B = { 0.3, 0.86, 0.1 }, hang = 1, look = 0 } } } })
 hol("emerge", { top = 0.74, hit = 0.88, total = 2.0, sinks = true, keys = {
-	{ 0, { Body = { -40, 0, 0, 0, -34, 0 }, Torso = { -30, 0, 0 }, R = { 0.3, 0.8, 0.3 }, L = { 0.3, 0.5, 0.6 }, hang = 1 } },
+	{ 0, { Body = { -40, 0, 0, 0, -48, 0 }, Torso = { -30, 0, 0 }, R = { 0.3, 0.8, 0.3 }, L = { 0.3, 0.5, 0.6 }, hang = 1 } },
 	{ 0.40, { Body = { -44, 0, 0, 0, -8.6, 0 }, Torso = { -34, -6, 0 }, Chest = { -16, -10, 0 }, Head = { 40, 0, 0 }, PL = { 2.4, 1.4, 6, 1 }, L = { 0.3, -0.6, 0.6 }, R = { 0.6, 0.1, -0.2 }, GR = { 40, -30, 0 }, hang = 0 } },
 	{ 0.74, { Body = { -14, -22, 0, 0, -3.4, -0.6 }, Torso = { -10, -24, 0 }, Chest = { -6, -26, 0 }, Head = { 10, 60, 0 }, PL = { 2.4, 4, 6, 0 }, R = { 0.66, 0.36, -0.56, 20 }, GR = { 60, -60, -60 }, L = { 0.3, -0.5, 0.6 } } },
 	{ 0.88, { Body = { -26, 26, 0, 0, -4.6, 2.6 }, Torso = { -18, 22, 0 }, Chest = { -16, 24, 0 }, Head = { 26, -40, 0 }, R = { -0.10, -0.30, 0.94 }, GR = { -10, 40, -70 }, L = { 0.6, -0.4, -0.5 }, FootR = { 1.0, 0, 3.6, 0, -6 }, FootL = { 1.2, 0, -3.4, -20, -16 } } },
@@ -440,10 +487,10 @@ hol("emerge", { top = 0.74, hit = 0.88, total = 2.0, sinks = true, keys = {
 	{ 1.60, { Body = { -30, 30, 0, 0, -5.4, 2.2 }, Torso = { -26, 16, 0 }, Chest = { -20, 12, 0 }, Head = { -6, -10, 0 }, R = { -0.10, -0.80, 0.50 }, L = { 0.2, -0.86, 0.4 }, GR = { -50, 30, -20 }, FootR = { 1.0, 0, 3.6, 0, -6 }, FootL = { 1.2, 0, -3.4, -20, -16 } } },
 } })
 hol("dash_cut", { top = 0.62, hit = 0.76, total = 1.4, run = true, keys = {
-	{ 0.50, { Body = { -46, 0, 0, 0, -8.0, -1.0 }, Torso = { -24, 0, 0 }, Chest = { -6, 0, 0 }, Head = { 56, 0, 0 }, P = { 2.2, 1.2, 5.4, 1 }, B = { 0.5, -0.6, 0.5 }, FootR = { 1.4, 0, -5.4, -34, -10 }, FootL = { 1.4, 0, -1.0, -10, -10 } } },
-	{ 0.62, { Body = { -48, 0, 0, 0, -8.6, -1.6 }, P = { 2.2, 1.2, 5.4, 1 } } },
-	{ 0.76, { Body = { -56, 8, 0, 0, -5.6, 4.6 }, Torso = { -14, 10, 0 }, Chest = { -6, 10, 0 }, Head = { 58, -14, 0 }, P = { 3, 4, 6, 0 }, R = { 0.72, -0.10, 0.60 }, L = { 0.66, -0.2, -0.60 }, GR = { -6, -50, -80 }, GL = { -6, 150, -80 }, FootR = { 0.6, 1.0, -7.2, -50, 0 }, FootL = { 0.6, 0, 5.0, 0, 0 } } },
-	{ 0.98, { Body = { -40, 14, 0, 0, -5.8, 3.0 }, R = { -0.3, -0.4, 0.7 }, GR = { -10, 60, -80 }, FootR = { 1.0, 0, -4.6, -30, -10 } } },
+	{ 0.50, { Body = { -46, 0, 0, 0, -8.0, -1.0 }, Torso = { -24, 0, 0 }, Chest = { -6, 0, 0 }, Head = { 56, 0, 0 }, P = { 2.2, 1.4, 5.4, 1 }, B = { 0.5, -0.6, 0.5 }, G = { 74, -40, 84 }, FootR = { 1.4, 0, -5.4, -34, -10 }, FootL = { 1.4, 0, -1.0, -10, -10 } } },
+	{ 0.62, { Body = { -48, 0, 0, 0, -8.6, -1.6 }, P = { 2.2, 1.4, 5.4, 1 }, G = { 74, -40, 84 } } },
+	{ 0.76, { Body = { -56, 8, 0, 0, -5.6, 4.6 }, Torso = { -14, 10, 0 }, Chest = { -6, 10, 0 }, Head = { 58, -14, 0 }, P = { 3, 4, 6, 0 }, R = { 0.40, 0.74, 0.20 }, L = { 0.50, -0.70, -0.24 }, GR = { 66, -14, -76 }, GL = { 30, 150, -80 }, FootR = { 0.6, 1.0, -7.2, -50, 0 }, FootL = { 0.6, 0, 5.0, 0, 0 } } },
+	{ 0.98, { Body = { -40, 14, 0, 0, -5.8, 3.0 }, R = { -0.34, 0.30, 0.56 }, GR = { 20, 70, -80 }, FootR = { 1.0, 0, -4.6, -30, -10 } } },
 } })
 hol("cross_cut", { top = 0.55, hit = 0.68, total = 1.4, keys = {
 	{ 0.55, { Body = { -2, 0, 0, 0, -1.0, -1.0 }, Torso = { 6, 0, 0 }, Chest = { 12, 0, 0 }, Head = { 6, 0, 0 }, B = { 0.70, 0.58, -0.26, 14 }, G = { 70, -40, -40 } } },
@@ -462,13 +509,13 @@ arc("build", { top = 0.75, hit = 0.98, total = 1.9, jolt = 0.3, crown = 1, keys 
 	{ 1.35, { Body = { 5, 0, 0, 0, 0.6, 0 }, B = { 0.50, 0.36, 0.66 }, GR = { 88, 0, 0 }, GL = { 46, 0, 0 }, B2 = { 58, 0, 0 } } },
 } })
 arc("raise_wall", { top = 0.55, hit = 1.05, total = 1.7, crown = 0.6, keys = {
-	{ 0.50, { Body = { -8, 10, 0, 0, -2.0, 0 }, Torso = { -10, 6, 0 }, Head = { -10, -6, 0 }, L = { 0.30, -0.80, 0.50 }, GL = { -70, 0, 0 }, L2 = { -30, 10, 0 }, R2 = { -20, -10, 0 } } },
+	{ 0.50, { Body = { -8, 10, 0, 0, -2.0, 0 }, Torso = { -10, 6, 0 }, Head = { -10, -6, 0 }, L = { 0.34, -0.62, 0.54 }, GL = { -46, 0, 0 }, L2 = { -30, 10, 0 }, R2 = { -20, -10, 0 } } },
 	{ 1.05, { Body = { 4, 2, 0, 0, 0.3, 0 }, Torso = { 6, 0, 0 }, Head = { 8, -4, 0 }, L = { 0.30, 0.30, 0.80 }, GL = { 20, 0, 0 }, L2 = { 50, 0, 0 }, R2 = { 30, 0, 0 } } },
 } })
 arc("drop_block", { top = 0.95, hit = 1.15, total = 2.3, jolt = 1.4, crown = 2, keys = {
 	{ 0.90, { Body = { 8, 0, 0, 0, 1.4, 0 }, Torso = { 8, 0, 0 }, Chest = { 8, 0, 0 }, Head = { 14, 0, 0 }, B = { 0.10, 0.94, 0.10 }, GR = { 110, 0, 0 }, GL = { 120, 0, 0 }, B2 = { 80, 0, 0 }, Feet = { 0.8, 0.6, 0, -16, -10 } } },
-	{ 1.15, { Body = { -30, 0, 0, 0, -5.4, 1.6 }, Torso = { -26, 0, 0 }, Chest = { -10, 0, 0 }, Head = { 20, 0, 0 }, B = { 0.14, -0.50, 0.84 }, GR = { 20, 0, 0 }, GL = { 10, 0, 0 }, B2 = { -10, 0, 0 }, Feet = { 1.6, 0, 0, 0, -18 }, FootL = { 1.6, 0, 2.6, 0, -18 } } },
-	{ 1.65, { Body = { -30, 0, 0, 0, -5.6, 1.6 }, Torso = { -26, 0, 0 }, B = { 0.14, -0.52, 0.82 }, GR = { 20, 0, 0 }, GL = { 10, 0, 0 } } },
+	{ 1.15, { Body = { -30, 0, 0, 0, -5.4, 1.6 }, Torso = { -26, 0, 0 }, Chest = { -10, 0, 0 }, Head = { 20, 0, 0 }, R = { 0.34, 0.52, 0.66 }, L = { 0.24, 0.16, 0.92 }, GR = { 60, -50, 0 }, GL = { 50, 0, 0 }, B2 = { -10, 0, 0 }, Feet = { 1.6, 0, 0, 0, -18 }, FootL = { 1.6, 0, 2.6, 0, -18 } } },
+	{ 1.65, { Body = { -30, 0, 0, 0, -5.6, 1.6 }, Torso = { -26, 0, 0 }, R = { 0.34, 0.50, 0.66 }, L = { 0.24, 0.14, 0.90 }, GR = { 62, -50, 0 }, GL = { 50, 0, 0 } } },
 } })
 arc("pull_row", { top = 0.85, hit = 1.20, total = 2.2, jolt = 0.6, crown = 1, keys = {
 	{ 0.70, { Torso = { 6, 0, 0 }, Head = { 4, 0, 0 }, B = { 0.95, 0.10, 0.14 }, GR = { 60, -70, 0 }, GL = { 30, -70, 0 }, B2 = { 20, -50, 0 } } },
@@ -510,8 +557,10 @@ sha("glare", { top = 0.7, hit = 0.9, total = 1.5, keys = {
 	{ 0.90, { Body = { -8, 0, 0, 0, 0, 3.4 }, lids = { 1.7 }, bits = { 2.0 } } },
 } })
 sha("burst", { top = 0.75, hit = 0.9, total = 1.6, keys = {
-	{ 0.70, { Body = { 0, 0, 0, 0, 2.0, 0 }, lids = { -0.6 }, bits = { 0.3 } } },
-	{ 0.90, { Body = { 0, 180, 0, 0, 0, 0 }, lids = { 2.0 }, bits = { 2.8 } } },
+	{ 0.40, { Body = { 0, 60, 0, 0, 1.6, 0 }, lids = { -0.4 }, bits = { 0.5 } } },
+	{ 0.75, { Body = { 0, 260, 0, 0, 2.2, 0 }, lids = { -0.8 }, bits = { 0.2 } } },
+	{ 0.90, { Body = { 0, 360, 0, 0, 0, 0 }, lids = { 2.0 }, bits = { 2.4 } } },
+	{ 1.20, { Body = { 0, 360, 0 }, lids = { 1.6 }, bits = { 2.0 } } },
 	{ 1.6, { Body = { 0, 360, 0 } } },
 } })
 
@@ -675,6 +724,9 @@ local function sample(who: string, a: any, t: number): any
 	local u = if t <= a.hit then t / max(a.hit, 1e-3) else (t - a.hit) / max(a.total - a.hit, 1e-3)
 	local bump = sin(clamp(u, 0, 1) * pi)
 	for name, line in lines(who, a) do
+		if (name == "GR" or name == "GL") and not C[name] then
+			continue -- (it holds nothing)
+		end
 		local late = LEAD[name]
 		C[name] = along(line, if late then clamp(t + late * bump, 0, a.total) else t)
 	end
@@ -784,12 +836,18 @@ local function solve(who: string, B: any, C: any, X: any): any
 	if X.lift and up > 0 then
 		up *= X.lift
 	end
+	if up < 0 and not at.FootR then
+		up *= 0.3 + 0.7 * clamp(get(C, "hang") * 2, 0, 1) -- (a robe to the floor: it can't go far down)
+	end
 	put("Body", CF((b[4] or 0) * u, up * u, -(b[6] or 0) * u) * deg(b))
 	if who == "sys_shard" then
 		local lids, bits = get(C, "lids"), get(C, "bits")
 		local blink = max(0, 1 - abs((t * 0.31 % 1) - 0.5) * 60)
 		local o = (3 + 11 * lids) * (1 - blink)
 		put("LidU", ANG(rad(-blink * 9 + o), 0, 0))
+		if at.Arc then
+			put("Arc", ANG(rad(7 * sin(t * 0.6)), rad(9 * sin(t * 0.43 + 1)), t * (0.35 + 1.5 * (X.busy or 0))))
+		end
 		put("LidD", ANG(rad(blink * 9 - o), 0, 0))
 		if X.look then
 			local v = P.Body:Inverse() * (X.look - at.Body)
@@ -834,6 +892,8 @@ local function solve(who: string, B: any, C: any, X: any): any
 		put("Gaze", if v then CF(clamp(v.X / m, -0.6, 0.6) * 0.24, clamp(v.Y / m, -0.6, 0.6) * 0.14, 0) else ID)
 	end
 
+	-- (what hangs in the air or comes out of the floor isn't kept over it: how far under it may be)
+	local free = clamp(get(C, "hang") - 0.06, 0, 1) * 64 * u
 	-- the arms
 	local gripR: CFrame? = nil
 	for i, s in { "R", "L" } do
@@ -857,6 +917,13 @@ local function solve(who: string, B: any, C: any, X: any): any
 				local g = chest:Inverse() * V(at["Arm" .. s].X * 0.55 + sd * (plant[1] or 0) * u, (plant[2] or 0) * u, -(plant[3] or 0) * u)
 				to = to:Lerp(g, min(1, on))
 			end
+			do -- (and never in the floor, except what is planted there)
+				local w = chest * to
+				local least = 1.3 * u * (1 - min(1, on)) - free
+				if w.Y < least then
+					to = chest:Inverse() * V(w.X, least, w.Z)
+				end
+			end
 			-- (the elbow: out and back as it hangs, out and forward over the head)
 			local y = clamp(o.Y, -1, 1)
 			local pole = V(sd * (0.62 + 0.3 * max(0, y)), -0.45 + 0.1 * y, 0.62 - 1.0 * max(0, y + 0.1))
@@ -876,20 +943,32 @@ local function solve(who: string, B: any, C: any, X: any): any
 			put("Arm" .. s, R1)
 			put("Fore" .. s, R1:Inverse() * R2)
 			if hold then
-				if s == "R" and at.Weapon and B.points.Tip then
-					-- (its weapon is over the floor, or as deep in it as it may be)
+				local tool = if s == "R" then "Weapon" else "WeaponL"
+				if B.far[tool] then
+					-- (no corner of what it holds is in the floor, or only as deep as it may be)
 					local rot = chest.Rotation * hold
-					local w0 = chest * (tip + hold * (at.Weapon - at.HandR))
-					local arm = B.points.Tip.at - at.Weapon
-					local d = rot * arm.Unit
-					local least = (-get(C, "deep") * u + 0.25 * u - w0.Y) / arm.Magnitude
-					if d.Y < least and abs(least) < 0.98 then
-						local axis = d:Cross(V(0, 1, 0))
-						if axis.Magnitude > 1e-3 then
-							rot = CFrame.fromAxisAngle(axis.Unit, math.asin(least) - math.asin(clamp(d.Y, -1, 1))) * rot
-							hold = chest.Rotation:Inverse() * rot
+					local floor_ = (0.15 - get(C, "deep")) * u - free
+					for _ = 1, 5 do
+						local y0 = (chest * tip + rot * (at[tool] - at["Hand" .. s])).Y
+						local turn, axis = 0, nil
+						for _, q in B.far[tool] do
+							local m = q.Magnitude
+							local d = (rot * q).Y / m
+							local least = (floor_ - y0) / m
+							if d < least - 1e-4 then
+								local e = math.asin(min(least, 0.98)) - math.asin(clamp(d, -1, 1))
+								if e > turn then
+									turn, axis = e, (rot * q):Cross(V(0, 1, 0))
+									axis = if axis.Magnitude > 0.02 * m then axis else rot.RightVector -- (it points straight down)
+								end
+							end
 						end
+						if not axis or axis.Magnitude < 1e-3 then
+							break
+						end
+						rot = CFrame.fromAxisAngle(axis.Unit, min(turn, 1.2)) * rot
 					end
+					hold = chest.Rotation:Inverse() * rot
 				end
 				put("Hand" .. s, R2:Inverse() * hold :: CFrame)
 				if s == "R" and at.Weapon then
@@ -928,15 +1007,30 @@ local function solve(who: string, B: any, C: any, X: any): any
 				rot = rot:Lerp(W.Body.Rotation * rot, hang)
 				pole = pole:Lerp(W.Body.Rotation * pole, hang)
 			end
-			-- (never with its ankle in the floor)
-			if hang < 0.5 then
-				goal = V(goal.X, max(goal.Y, at["Foot" .. s].Y * 0.55), goal.Z)
+			-- (never with its ankle, its toes or its heel in the floor: a foot that tips goes up on them)
+			do
+				local sole, a = B.sole[s], rad(f[4] or 0)
+				local low = at["Foot" .. s].Y * cos(a) + (if sole then max(sole[1] * sin(a), sole[2] * sin(a), 0) else 0)
+				goal = V(goal.X, max(goal.Y, low - free), goal.Z)
 			end
 			local Rb = W.Body.Rotation:Inverse()
 			local R1, R2 = reach(L, hip, goal, pole)
 			put("Leg" .. s, Rb * R1)
 			put("Shin" .. s, R1:Inverse() * R2)
 			put("Foot" .. s, R2:Inverse() * rot)
+		end
+	end
+
+	-- (the plates of a shoulder go up with the arm under them, by less than half)
+	for _, s in { "R", "L" } do
+		if at["PlSh" .. s] and P["Arm" .. s] then
+			local was = (at["Fore" .. s] - at["Arm" .. s]).Unit
+			local now = P["Arm" .. s]:VectorToWorldSpace(was)
+			local ax = was:Cross(now)
+			if ax.Magnitude > 1e-3 then
+				local a = math.atan2(ax.Magnitude, was:Dot(now))
+				put("PlSh" .. s, CFrame.fromAxisAngle(ax.Unit, math.min(a * 0.38, 0.75)))
+			end
 		end
 	end
 
@@ -1055,7 +1149,7 @@ local function solve(who: string, B: any, C: any, X: any): any
 			local sd = if string.sub(name, -1) == "R" then 1 elseif string.sub(name, -1) == "L" then -1 else 0
 			local breath = 0.05 + 0.05 * sin(t * 1.15 - k * 0.3)
 			local away = V(sd * (breath + (1 - q) * (4 + k % 3 * 2)), (1 - q) * -(10 + k), (1 - q) * 7 - (if name == "PlChR" or name == "PlChL" then breath else 0))
-			put(name, CF(away) * ANG((1 - q) * 1.9, sd * (1 - q) * 1.4, (1 - q) * sd * 0.9))
+			put(name, CF(away) * ANG((1 - q) * 1.9, sd * (1 - q) * 1.4, (1 - q) * sd * 0.9) * (P[name] or ID))
 		end
 	end
 	return P
@@ -1093,7 +1187,7 @@ local function pieces(who: string, B: any, P: any, apart: number, crumble: numbe
 			if crumble > 0 then
 				local when = (if who == "sys_architect" then p.Y / tall * 0.55 else (1 - p.Y / tall) * 0.30) + 0.06 * (s1 + 1)
 				local T = max(0, crumble * 1.7 - when)
-				local lie = (0.5 + 0.5 * abs(s3)) * B.u * 1.4
+				local lie = max((B.thick[name] or 0) * 0.9, 0.6 * B.u) + 0.5 * abs(s3) * B.u
 				local h = max(0, p.Y - lie)
 				local all = sqrt(2 * h / (120 * B.u)) -- (until it lies)
 				local e = min(T, all)
@@ -1117,11 +1211,14 @@ local function scaled(P: any, k: number): any
 end
 
 local MODE = { calm = { 1, 0, 0 }, wide = { 1.5, 1, 0 }, fast = { 5.5, 0.35, 0 }, stop = { 0, 0, 0 }, ["break"] = { 0.25, 0.3, 1 } }
+-- (where nobody says so with SysRings: by its look, and by what it does. That they stand still is the worst sign)
+local BY_LOOK = { calm = "calm", combat = "wide", broken = "break" }
+local BY_ACT = { close_fist = "stop", one_knee = "stop", offer = "stop", kneel = "stop", fall = "stop", stagger = "stop", hold_open = "fast", call_core = "fast", throw_open = "fast", ring_drop = "fast", come_together = "fast" }
 
 -- the blow's own shudder: the whole weight comes down, and comes back (seconds after it)
 local function jolt(C: any, a: any, after: number)
 	if a.jolt and after > 0 and after < 1 then
-		local w = a.jolt * math.exp(-after * 7) * cos(after * 26)
+		local w = a.jolt * smooth(after / 0.04) * math.exp(-after * 7) * cos(after * 26)
 		plus(C, "Body", -1.6 * w, 0, 0, 0, -0.55 * w, 0)
 		plus(C, "Chest", -2.0 * w)
 		plus(C, "Head", 3.2 * w)
@@ -1165,6 +1262,8 @@ function Anim.at(who: string, id: string, k: number, o: any?): { [string]: CFram
 	local C = sample(who, a, t)
 	if a.walk then
 		stride(who, B, C, k % 1, 1, opt.far or 13)
+	elseif a.run and a.stay then -- (a charge runs, once it is drawn back)
+		stride(who, B, C, (clock * 1.7) % 1, smooth((t - a.top * 0.7) / max(0.05, a.top * 0.3)), opt.far or 17)
 	end
 	if not a.still then
 		breathe(who, B, C, clock, if a.loop or t <= 0 or t >= a.total then 1 else 0.5)
@@ -1236,6 +1335,36 @@ local function clockOf(a: any, S: any, t: number): (number, number)
 	return t - S.at, 0
 end
 
+-- what glows in it (eyes, cracks, the heart) goes out as it turns to stone, and comes back if it gets up
+local DEAD = Color3.fromRGB(50, 48, 57)
+local function light(model: Instance, S: any, on: boolean, t: number)
+	if on then
+		if S.out then
+			for p, was in S.out do
+				if was == true then
+					p.Enabled = true
+				else
+					p.Material, p.Color = Enum.Material.Neon, was
+				end
+			end
+			S.out = nil
+		end
+		return
+	end
+	if S.out and t < S.outAt then
+		return
+	end
+	S.out, S.outAt = S.out or {}, t + 0.5 -- (looked through again: its meshes may only just have come)
+	for _, p in model:GetDescendants() do
+		if p:IsA("BasePart") and p.Material == Enum.Material.Neon then
+			S.out[p] = p.Color
+			p.Material, p.Color = Enum.Material.SmoothPlastic, DEAD
+		elseif p:IsA("Light") and p.Enabled then
+			S.out[p] = true
+			p.Enabled = false
+		end
+	end
+end
 function Anim.pose(r: any, show: any, X: any): { [string]: CFrame }
 	local who = show.id
 	local B = body(who)
@@ -1298,6 +1427,8 @@ function Anim.pose(r: any, show: any, X: any): { [string]: CFrame }
 			S.was, S.w, S.fade = S.now, 1, 0.2
 		end
 	end
+	local dies = a ~= nil and a.id == "fall"
+	light(model, S, not (dies and (at > 0.86 or (at > 0.24 and sin(at * 46) < 0.1))), t) -- (it flickers first)
 	if a then
 		C = sample(who, a, at)
 		jolt(C, a, at - a.hit)
@@ -1371,7 +1502,8 @@ function Anim.pose(r: any, show: any, X: any): { [string]: CFrame }
 	S.cf = cf.Position
 
 	if who == "the_system" then
-		local m = MODE[tostring(model:GetAttribute("SysRings"))] or MODE.calm
+		local said = model:GetAttribute("SysRings")
+		local m = MODE[said or (a and BY_ACT[a.id]) or BY_LOOK[model:GetAttribute("SysForm") or "calm"]] or MODE.calm
 		local e = 1 - math.exp(-dt * 2.2)
 		S.turn += (m[1] - S.turn) * e
 		S.wide += (m[2] - S.wide) * e

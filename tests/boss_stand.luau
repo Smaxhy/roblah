@@ -334,7 +334,7 @@ function M.new(env: any)
 	-- off by more than a quarter of the body, + the body stands out of the box, - the box past all of it.
 	-- `holds`: the share of its trunk and head that is in the box.
 	local THIN = { "Wing", "Tail", "Tent", "Ant", "Sway", "Lure", "Look", "Pulse" }
-	local ROUND = { "Orb", "Whirl", "Tumble" }
+	local ROUND = { "Orb", "Whirl", "Tumble", "Halo", "Ring", "Loose", "Drape", "PlBack", "PlSh", "PlFo", "PlTh", "PlSn" } -- (what goes round a body is not the body)
 	local LIMB = { "Arm", "Fore", "Hand", "Leg", "Shin", "Foot", "Mand", "Jaw" }
 	local function one(list: any, n: string): boolean
 		for _, w in list do

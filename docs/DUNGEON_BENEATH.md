@@ -64,6 +64,9 @@ Its right hand can close two fingers on a blade.
 `rise`, `stagger`), `SysWind` (seconds until it lands), `SysImpact` (`workspace:GetServerTimeNow()` of it) and, where it
 matters, `SysAim` (a place). `client/Beneath/Anim` turns that into a pose: anticipation, the blow, the follow-through, the
 way back, at any frame rate. Nobody else moves its joints.
+THE SYSTEM's looks are `SysForm` (`calm`, `combat`, `broken`); its rings go by that and by the act, unless `SysRings`
+(`calm`, `wide`, `fast`, `stop`, `break`) says otherwise. A new act is one row of poses in `Anim.luau`; an id of `Attacks`
+without one of its own gets one in `Anim.IDS`. Joints: top of `Hunter/SystemKin`. Look: `tools/blender/mk_system.py`.
 
 **The plate** (`Beneath/Tiles`, server): `T.warn(i, secs)`, `T.drop(i, o)`, `T.hang(i, up, o)`, `T.mend(i?)`, `T.solid()`,
 `T.at(p)`, `T.ground(p)`, `T.safe(p)`. Each slab is a Model `Slab<i>` tagged `BeneathSlab` with the attributes `S`

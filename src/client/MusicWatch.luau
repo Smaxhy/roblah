@@ -110,6 +110,11 @@ local function isTrial(g: any): boolean
 	return type(g.twists) == "string" and string.find(g.twists, "Sealed Gate", 1, true) ~= nil
 end
 local function bossOf(g: any, mid: boolean?): string
+	if g.theme == "beneath" then
+		-- (THE SYSTEM watches while its guardians fight: its own piece begins as it comes down. server/HunterLive/Beneath/Fight)
+		local b = type(g.boss) == "table" and g.boss or {}
+		return if (tonumber(b.hp) or 1) / math.max(1, tonumber(b.maxHp) or 1) > 0.782 then "systemGuards" else "systemBoss"
+	end
 	return if mid then "elite" elseif isTrial(g) then "trial" else Score().boss(g.rank, g.mark)
 end
 -- (a duel fought for real comes the same way, as a Gate of kind "duel")
@@ -120,6 +125,12 @@ local function inGate(g: any, look: any, now: number): string
 	-- hoard to pick up, the way out)
 	local over = state == "won" or state == "cleared" or state == "lost" or state == "fled"
 	if over then
+		-- (won, and the way out is gone: no fanfare, and nothing plays while something comes out of the wall. Beneath/Way)
+		if state == "won" and g.exitLocked then
+			S.done[g.id] = true
+			S.boss, S.fight = nil, nil
+			return Music.QUIET
+		end
 		if state == "lost" then
 			finish(g.id, "lose")
 		elseif state ~= "fled" then

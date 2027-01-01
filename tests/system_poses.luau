@@ -1,5 +1,5 @@
 --[[ THE SYSTEM AND ITS GUARDIANS IN THEIR ACTS (client/Beneath/Anim.at), for a picture: where each joint is.
-		lune run tests/system_poses -- out.json design[:form] act,act,..|all [n=6] [rings=calm]
+		lune run tests/system_poses -- out.json design[:form] act,act,..|all [n=8] [rings=calm]
 	then: mk_system.py poses out.json out.png [px=190] [view=-35:8] ]]
 local fs = require("@lune/fs")
 local process = require("@lune/process")
@@ -33,14 +33,25 @@ for _, who in string.split(args[2], ",") do
 		local a = Anim.act(design, id)
 		local total, hit = Anim.secs(design, id)
 		local ks = {}
-		local n = tonumber(opt.n or "6") :: number
+		local n = tonumber(opt.n or "8") :: number
 		if a.loop then
 			for i = 0, n - 1 do
 				table.insert(ks, i / n)
 			end
 		else
-			-- (the blow, what is right before and after it, and the rest evenly)
-			ks = { 0, a.top / total * 0.5, a.top / total, (a.top + hit) / 2 / total, hit / total, (hit + (total - hit) * 0.35) / total, (hit + (total - hit) * 0.7) / total, 1 }
+			-- (drawing back, the blow, what is right before and after it, and the way home; an act that stays ends at its blow)
+			local late = total - hit
+			ks = { a.top * 0.3, a.top * 0.65, a.top, (a.top + hit) / 2, hit }
+			if late > 0.05 then
+				for _, q in { 0.15, 0.45, 0.8 } do
+					table.insert(ks, hit + late * q)
+				end
+			else
+				table.insert(ks, 1, 0)
+			end
+			for i, t in ks do
+				ks[i] = t / total
+			end
 			while #ks > n do
 				table.remove(ks, 1)
 			end
@@ -48,7 +59,7 @@ for _, who in string.split(args[2], ",") do
 		local frames = {}
 		for _, k in ks do
 			local t = 3 + k * total
-			local P = Anim.at(design, id, k, { t = t, form = form, rings = opt.rings, aim = World.V3.new(-6, 4, -60), look = World.V3.new(-6, 4, -60), lift = tonumber(opt.lift or "1") })
+			local P = Anim.at(design, id, k, { t = t, form = form, rings = opt.rings, aim = World.V3.new(-4, 12, -60), look = World.V3.new(-4, 8, -60), lift = tonumber(opt.lift or "1") })
 			table.insert(frames, { name = string.format("%.2f", k * total) .. (if math.abs(k * total - hit) < 1e-3 then " HIT" else ""), joints = World.worlds(design, P) })
 		end
 		table.insert(rows, { design = design, form = if form == "" then "calm" else form, act = id, frames = frames })
