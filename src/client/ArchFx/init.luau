@@ -80,6 +80,9 @@ local STRIKE = { sand = "storm", water = "wave", ice = "spears", fire = "cone", 
 ArchFx.SOUND = SOUND
 ArchFx.QUIET = 0.15 -- (seconds without a sound before the wings burst open)
 local function hear(name: string, at: Vector3, share: number?)
+	if not G then
+		return -- (client/PlayFx hasn't started: no sound is better than no wings)
+	end
 	if name == "keys" then
 		-- (a run up the keys: the same stone, each a step higher)
 		for i = 0, 7 do
@@ -203,9 +206,11 @@ function ArchFx.make(w: any, root: BasePart, low: boolean)
 			-- (the shapes are worked out a few at a time: nobody should feel it)
 			local Shapes = require(Films:WaitForChild("Shapes")) :: any
 			local t0 = os.clock()
-			for _, name in Shapes.names do
+			-- (this file's own, not every film's: until January 2027 it was all of them, and in front of THE SYSTEM, whose film
+			-- has one that can't be worked out, that was the end of everybody's wings)
+			for _, name in Shapes.own do
 				if not string.find(name, "^far_") then
-					Shapes.get(name)
+					pcall(Shapes.get, name)
 				end
 				if os.clock() - t0 > 0.004 then
 					RunService.Heartbeat:Wait()

@@ -5,6 +5,7 @@
 --	FILM=1       the film plays first, whole (slow): what the fight looks like after it
 --	LIVE=1       nothing is staged: it fights by itself
 --	ARCH=1       the Hunter is a Monarch with the Arch Monarch's form (MONARCH=furnace is whose crown)
+--	GFX=low      Settings > Display > Graphics (what Auto falls to on a slow laptop)
 --	KEYS=1       the Hunter fights it: every move as soon as it is ready, blows in between (how much that is, a second)
 local process = require("@lune/process")
 local roblox = require("@lune/roblox")
@@ -42,6 +43,18 @@ return {
 		h.admin({ op = "beneath", to = "boss", film = env.FILM ~= nil })
 		local D = K.HL.dungeons
 		local inst = D.of(K.me)
+		if env.FILM then
+			inst.noFilm = nil
+			local C = h.require(h.clientRoot.Cinematics)
+			local film = C.film
+			C.film = function(...)
+				local from = h.now()
+				print("  a film is asked for")
+				local out = table.pack(film(...))
+				print(string.format("  and it gave %s after %.1f s", tostring(out[1]), h.now() - from))
+				return table.unpack(out, 1, out.n)
+			end
+		end
 		for _ = 1, if env.FILM then 900 else 300 do
 			h.wait(0.1)
 			if inst and inst.boss and inst.boss.system and inst.boss.system.seated then
@@ -82,6 +95,9 @@ return {
 			g.S.nextAt = math.huge
 		end
 		print("  part " .. g.part .. " is staged")
+		if env.GFX then
+			h.require(h.clientRoot.Graphics).set(env.GFX)
+		end
 	end },
 	camera = { zoom = tonumber(env.ZOOM) or 24, pitch = tonumber(env.PITCH) or -12 },
 	timeline = hands,
