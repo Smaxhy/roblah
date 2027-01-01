@@ -1813,6 +1813,17 @@ function HunterLive.start(opts: any?)
 	-- for a moment; moving the character is this client's job, so Dash keeps the same rules and
 	-- the move starts the instant the button goes down. The Dash key: a burst (a slide at a
 	-- sprint); the Dodge key: a roll; either in the air, from Hunter Level 10: an air dash.
+	local function alive(model: any): (Humanoid?, BasePart?)
+		if not model or not model.Parent or model:GetAttribute("RisenBy") or model:GetAttribute("OnlySeen") then
+			return nil, nil -- (a Gravecaller's own, or something that is only there for a film: nobody aims at it)
+		end
+		local hum = model:FindFirstChildOfClass("Humanoid")
+		local rootPart = model.PrimaryPart or model:FindFirstChild("HumanoidRootPart")
+		if hum and rootPart and hum.Health > 0 then
+			return hum, rootPart :: BasePart
+		end
+		return nil, nil
+	end
 	local plungeAt = 0
 	-- (you dodge with your eyes on the foe: back and to the side the body stays turned to it, so a flip back is a flip
 	-- back. Straight at it, or with nobody near, you go the way you face, as ever)
@@ -3742,17 +3753,6 @@ function HunterLive.start(opts: any?)
 				monsters[inst] = nil
 			end)
 		end)
-	end
-	local function alive(model: any): (Humanoid?, BasePart?)
-		if not model or not model.Parent or model:GetAttribute("RisenBy") or model:GetAttribute("OnlySeen") then
-			return nil, nil -- (a Gravecaller's own, or something that is only there for a film: nobody aims at it)
-		end
-		local hum = model:FindFirstChildOfClass("Humanoid")
-		local rootPart = model.PrimaryPart or model:FindFirstChild("HumanoidRootPart")
-		if hum and rootPart and hum.Health > 0 then
-			return hum, rootPart :: BasePart
-		end
-		return nil, nil
 	end
 	-- (what a chest held is one small line while something that bites is this close: UI/ChestPop)
 	;(require(script.Parent.UI.ChestPop) :: any).near = function(studs: number): boolean

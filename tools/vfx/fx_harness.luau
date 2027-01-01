@@ -634,6 +634,17 @@ function H.new(opts: any?)
 				return it
 			elseif name == "Lighting" then
 				return wrap(lighting)
+			elseif name == "CollectionService" then
+				-- (nothing in these little scenes carries a tag)
+				return { GetTagged = function()
+					return {}
+				end, GetInstanceAddedSignal = function()
+					return signal
+				end, GetInstanceRemovedSignal = function()
+					return signal
+				end, HasTag = function()
+					return false
+				end, AddTag = function() end, RemoveTag = function() end }
 			elseif name == "AssetService" then
 				return AssetService
 			elseif name == "UserInputService" then
