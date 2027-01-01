@@ -4,6 +4,7 @@
 		lune run tools/films/bridge -- DIR hero,eye,back [--t=0.2] [--low] [--bare]      LENS below; --bare: no meshes at all
 		lune run tools/films/bridge -- DIR count      how many shapes, triangles, pieces
 		lune run tools/films/bridge -- DIR seen       which pieces the film's own lens ever sees, and how near it comes to them
+		lune run tools/films/bridge -- DIR lens       where the film's lens is, and which stones come within four studs of it
 		lune run tools/films/bridge -- DIR time       how long the whole film needs for a frame, and each of its parts: the
 		                                              best of three runs (thousandths of a second; a busy computer is slower)
 	then tools/films/draw.js DIR, as for any film
@@ -219,6 +220,36 @@ if args[2] == "seen" then
 			name = (p.def.instead or name) .. " as " .. (p.def.like or p.def.shape or "ball")
 		end
 		print(string.format("  %-20s %3d of %3d seen; nearest:%s", name, n, p.top, string.sub(line, 1, 420)))
+	end
+	return
+end
+if args[2] == "lens" then
+	-- where the film's own lens is, and what flies or lies within four studs of it
+	local k2 = PK.new({ Shapes = Shapes, V = V.new, CF = CF, tier = if low then "low" else "high", many = 0 })
+	local film = Loader.require(Bridge).new(k2)
+	for i = 0, math.floor(Plan.T.title * 30) do
+		film.at(i / 30)
+		local e = k2.camera.Position
+		local line = ""
+		local inv = k2.camera:Inverse()
+		for _, p in k2.pools do
+			if p.none then
+				continue
+			end
+			for j = 1, p.top do
+				if p.on[j] and p.t[j] < 0.98 and (p.def.mesh == "brChunk" or p.def.mesh == "rock1" or p.def.mesh == "rock2" or p.def.shape == "cyl") then
+					local r = p.s[j].Magnitude * 0.45 * (if p.def.shape then 1 else p.size.X)
+					local q = inv * p.cf[j].Position
+					local d = q.Magnitude - r
+					if d < 4 and q.Z < r then
+						line ..= string.format("  %s %d: %.1f (%.1f across)", p.def.mesh or p.def.shape, j, d, r * 2)
+					end
+				end
+			end
+		end
+		if line ~= "" or i % 6 == 0 then
+			print(string.format("%.2f  %.1f %.1f %.1f%s", i / 30, e.X, e.Y, e.Z, line))
+		end
 	end
 	return
 end

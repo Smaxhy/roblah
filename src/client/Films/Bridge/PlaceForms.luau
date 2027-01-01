@@ -406,49 +406,23 @@ function Forms.shapes(Shapes: any)
 	end)
 
 	-- ══ THE DECK ═══════════════════════════════════════════════════════
-	-- two bays (the small one: four) of what carries the road: a stiffening truss on each side, girders across, stringers, a pipe
+	-- four bays of what carries the road: two beams on each side, tied by braces, and girders across. (The lens is always over
+	-- the road: of this it sees an edge now and then, so there is no more of it than that)
 	add("brDeck", nil, function(less: boolean?)
 		local m = new()
-		if less then
-			local c, L = dim(STEEL, 0.96), BAY * 4
-			for s = -1, 1, 2 do
-				for _, y in { -3.2, -19 } do
-					box(m, CF(s * 34.4, y, 0), V(1.7, 1.9, L), c, { ["z+"] = true, ["z-"] = true })
-				end
-				for i = 0, 3 do
-					local z, d = (i - 1.5) * BAY, if i % 2 == 0 then BAY / 2 else -BAY / 2
-					bar(m, V(s * 34.4, -19, z - d), V(s * 34.4, -3.2, z + d), 1.2, 1.3, c)
-				end
-			end
-			for i = 0, 3 do
-				box(m, CF(0, -5, (i - 1.5) * BAY), V(68, 3.6, 1.4), dim(c, 0.85), { ["y+"] = true, ["x-"] = true, ["x+"] = true })
-			end
-			return m
-		end
-		local c, lo, hi = dim(STEEL, 0.96), -19, -3.2
-		local L = BAY * 2
+		local c, L = dim(STEEL, 0.96), BAY * 4
 		for s = -1, 1, 2 do
-			local x = s * 34.4
-			box(m, CF(x, hi, 0), V(1.7, 1.9, L), c, { ["z+"] = true, ["z-"] = true })
-			box(m, CF(x, lo, 0), V(1.7, 1.9, L), c, { ["z+"] = true, ["z-"] = true })
-			for i = 0, 3 do
-				local z = -L / 2 + (i + 0.5) * L / 4
-				local d = if i % 2 == 0 then 1 else -1
-				bar(m, V(x, lo, z - d * L / 8), V(x, hi, z + d * L / 8), 1, 1.15, c)
-				bar(m, V(x, lo, z + L / 8), V(x, hi, z + L / 8), 0.8, 0.8, dim(c, 0.9))
-				face(m, { V(x + s * 0.9, if d > 0 then hi - 2.6 else lo + 2.6, z + L / 8), V(x + s * 0.9, if d > 0 then hi else lo, z + L / 8 - 3), V(x + s * 0.9, if d > 0 then hi else lo, z + L / 8 + 3) }, dim(c, 1.15), V(s, 0, 0))
+			for _, y in { -3.2, -19 } do
+				box(m, CF(s * 34.4, y, 0), V(1.7, 1.9, L), c, { ["z+"] = true, ["z-"] = true })
+			end
+			for i = 0, if less then -1 else 3 do
+				local z, d = (i - 1.5) * BAY, if i % 2 == 0 then BAY / 2 else -BAY / 2
+				bar(m, V(s * 34.4, -19, z - d), V(s * 34.4, -3.2, z + d), 1.2, 1.3, c)
 			end
 		end
-		for i = 0, 1 do
-			local z = -L / 2 + (i + 0.5) * BAY
-			box(m, CF(0, -5, z), V(68, 3.6, 1.4), dim(c, 0.85))
-			box(m, CF(0, lo, z), V(68, 1.2, 1.2), dim(c, 0.8))
-			bar(m, V(-34 * (i * 2 - 1), lo, z - BAY / 2), V(34 * (i * 2 - 1), lo, z + BAY / 2), 0.8, 0.8, dim(c, 0.75))
+		for i = 0, if less then -1 else 3 do
+			box(m, CF(0, -5, (i - 1.5) * BAY), V(68, 3.6, 1.4), dim(c, 0.85), { ["y+"] = true, ["x-"] = true, ["x+"] = true })
 		end
-		for _, x in { -20, 0, 20 } do
-			box(m, CF(x, -3.6, 0), V(0.9, 1.8, L), dim(c, 0.7), { ["z+"] = true, ["z-"] = true, ["y+"] = true })
-		end
-		rod(m, V(-27, -7.4, -L / 2), V(-27, -7.4, L / 2), 0.9, 0.9, 6, rgb(92, 92, 96))
 		return m
 	end, true)
 
@@ -637,7 +611,7 @@ function Forms.shapes(Shapes: any)
 	end, true)
 	add("brRailFar", nil, function(less: boolean?)
 		local m = new()
-		rail(m, BAY * 4, if less then 8 else 6, if less then 0 else 10, true)
+		rail(m, BAY * 4, if less then 5 else 6, if less then 0 else 10, true)
 		return m
 	end, true)
 	-- two bays as the claw leaves them: drawn in toward the road like a bow, twisted, both ends torn. Its x is how far it has

@@ -16,7 +16,7 @@ local Plan = require(script.Parent:WaitForChild("Plan"))
 local Forms = require(script.Parent:WaitForChild("PlaceForms"))
 local Spare = require(script.Parent:WaitForChild("PlaceSpare"))
 local V, CF, A, C3, rgb = Vector3.new, CFrame.new, CFrame.Angles, Color3.new, Color3.fromRGB
-local sin, cos, pi, max, min, abs, sqrt, floor, clamp, rad, exp = math.sin, math.cos, math.pi, math.max, math.min, math.abs, math.sqrt, math.floor, math.clamp, math.rad, math.exp
+local sin, cos, pi, max, min, abs, sqrt, floor, ceil, clamp, exp = math.sin, math.cos, math.pi, math.max, math.min, math.abs, math.sqrt, math.floor, math.ceil, math.clamp, math.exp
 local h, hs, mix, E, span = F.h, F.hs, F.mix, F.ease, F.span
 local T, C, ROAD, TOWER, GATE, HAND = Plan.T, Plan.C, Plan.ROAD, Plan.TOWER, Plan.GATE, Plan.HAND
 local BAY = Forms.BAY
@@ -62,6 +62,13 @@ local CLAWS = {
 }
 local FISTS = V(8, 0, -10)
 local LANDS = V(-3.3, 0, -28) -- (client/Films/Bridge, his path at T.land)
+
+-- where the lens is while it is low over the road (client/Films/Bridge; tools/films/bridge DIR lens): { when, place }
+local LENS = {
+	{ 0.6, V(2.6, 1.6, 7.6) }, { 1, V(1.9, 1.2, 8.2) }, { 1.2, V(1.2, 0.7, 10) }, { 1.5, V(-2.2, 0.9, 14.4) }, { 1.8, V(-7.8, 0.7, 13.8) }, { 2.2, V(-10.6, 0.9, 7.3) }, { 2.6, V(-11, 0.9, 3.6) },
+	{ 2.8, V(-11.3, 0.7, -1.4) }, { 3, V(-11.5, 0.8, -12) }, { 3.3, V(-12.1, 1.3, -24.8) }, { 3.4, V(-11.4, 1.5, -23.6) }, { 3.54, V(-6, 1.9, -17.2) },
+}
+local lensAt = F.at(LENS)
 
 -- a kick: it starts when the blow gets there, throws the thing off and lets it slide out
 local function kick(c: any, from: Vector3, t0: number, speed: number, far: number, high: number, turn: number, roll: number): any
@@ -121,9 +128,8 @@ function Place.new(kit: any, X: any): any
 	one("brHangL", STEEL, nil, { { CF(-TOWER.x, 0, 0), 1 } })
 	one("brHangR", STEEL, nil, { { CF(TOWER.x, 0, 0), 1 } })
 	local list = {}
-	local bays = if low then 4 else 2 -- (how long one piece is)
-	for i = 0, if low then 8 else 16 do
-		list[i + 1] = { CF(0, 0, ROAD.far + (i + 0.5) * BAY * bays), 1 }
+	for i = 0, 8 do
+		list[i + 1] = { CF(0, 0, ROAD.far + (i + 0.5) * BAY * 4), 1 }
 	end
 	one("brDeck", STEEL, { cast = false }, list)
 	one("brRoad", "Asphalt", { cast = false }) -- (at so low a sun it would only darken itself)
@@ -691,11 +697,27 @@ function Place.new(kit: any, X: any): any
 		q.hop = clamp((G * q.a - v.Y) * 0.26, 0, 16)
 		q.b = 2 * q.hop / G
 		q.turn = A(0, h(i, 33) * 6, 0) * A(0.25 * hs(i, 34), 0, 0.25 * hs(i, 35))
-		-- (none of the large ones comes to rest where the lens goes, low over the road)
+		-- (none of the large ones comes to rest where the lens goes, low over the road; and right under it only grit)
 		if into == chunk then
-			local x, z = p.X + v.X * (q.a + 0.06), p.Z + v.Z * (q.a + 0.06)
-			if x > -16 and x < 4 and z > (if x < -7 then -28 else 2) and z < 14 then
-				q.s = s * min(1, 0.5 / s.X)
+			local rest = V(p.X + v.X * (q.a + 0.06), 0, p.Z + v.Z * (q.a + 0.06))
+			local most = if rest.X > -16 and rest.X < 4 and rest.Z > (if rest.X < -7 then -28 else 2) and rest.Z < 14 then 0.5 else s.X
+			-- (how large it may be, so far from the lens)
+			local function near(off: number)
+				most = min(most, max(0.14, 0.2 * off - 0.1))
+			end
+			for k = 1, #LENS - 1 do
+				local a2 = V(LENS[k][2].X, 0, LENS[k][2].Z)
+				local d = V(LENS[k + 1][2].X, 0, LENS[k + 1][2].Z) - a2
+				near((rest - a2 - d * clamp((rest - a2):Dot(d) / d:Dot(d), 0, 1)).Magnitude)
+			end
+			for k = ceil(max(when, LENS[1][1]) * 30), floor(min(when + q.a + q.b, LENS[#LENS][1]) * 30) do -- (and on its way)
+				local cf = flyAt(q, k / 30)
+				if cf then
+					near((cf.Position - lensAt(k / 30)).Magnitude)
+				end
+			end
+			if most < s.X then
+				q.s = s * (most / s.X)
 				q.foot = floorY + q.s.Y * 0.16
 			end
 		end
