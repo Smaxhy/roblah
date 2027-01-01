@@ -127,7 +127,7 @@ local LIST: { any } = {
 	},
 	{
 		id = "sys_flick", who = "system", part = 2, name = "Dismiss", wind = 1.05, fast = 0.8, after = 1.0,
-		covers = { shape = "cone", r = 64, angle = 46 }, share = 2.0, most = 0.32,
+		covers = { shape = "cone", r = 64, angle = 36 }, share = 2.0, most = 0.32,
 		how = "Step out of the cone: sideways, not back.",
 		body = "two fingers bent against the thumb, the arm slowly straight at you; a flick of the wrist, nothing else",
 	},
@@ -235,8 +235,8 @@ local LIST: { any } = {
 		body = "the chest opens, its head goes back, it holds on to its own ribs",
 	},
 	{
-		id = "fail_hands", who = "system", part = 3, name = "Delete, Delete", wind = 0.8, fast = 0.8, after = 1.0,
-		covers = { shape = "circle", r = 12, times = 5 }, share = 1.6, most = 0.26,
+		id = "fail_hands", who = "system", part = 3, name = "Delete, Delete", wind = 0.95, fast = 0.95, after = 1.0,
+		covers = { shape = "circle", r = 10, times = 5 }, share = 1.6, most = 0.26,
 		how = "Five in a row, each where you are. Don't stop walking.",
 		body = "one hand after the other, each comes off at the wrist as it lands and is back for the next",
 	},

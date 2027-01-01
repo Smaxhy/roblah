@@ -180,6 +180,7 @@ function Failure.new(F: any, P: any): any
 		local wind = F.wind("fail_hands")
 		local times = row.covers.times
 		local who = F.pick(here).player
+		local struck = {} -- (one of the five at most: who was caught once has it behind them)
 		for k = 0, times - 1 do
 			F.after(k * 0.58, function()
 				local all = F.people()
@@ -189,10 +190,10 @@ function Failure.new(F: any, P: any): any
 				end
 				if p then
 					F.act(m, "fail_hands", wind, p.at)
-					F.mark("fail_hands", m, { at = floor(p.at) })
+					F.mark("fail_hands", m, { at = floor(p.at), struck = struck })
 					local other = #all > 1 and all[k % #all + 1]
 					if other and other.player ~= p.player and flat(other.at, p.at) > 16 then
-						F.mark("fail_hands", m, { at = floor(other.at) })
+						F.mark("fail_hands", m, { at = floor(other.at), struck = struck })
 					end
 				end
 			end)
@@ -235,9 +236,11 @@ function Failure.new(F: any, P: any): any
 		F.after(away + T.scatter.gone, function()
 			local to = floor(F.top(i))
 			F.put(F.b, to, toward(to, (F.nearest(to) or p).at), true)
+			wind = F.windAt("fail_gather", to)
+			m.inertUntil = os.clock() + wind
 			F.act(m, "fail_gather", wind, to)
 			F.cue("sysGather", { body = m.model, at = F.v(to), secs = wind })
-			F.mark("fail_gather", m, { at = to, done = function()
+			F.mark("fail_gather", m, { at = to, wind = wind, done = function()
 				S.away = nil
 				S.goes = nil
 				m.inertUntil = nil

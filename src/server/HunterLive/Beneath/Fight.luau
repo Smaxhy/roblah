@@ -23,6 +23,7 @@ Fight.TUNE = {
 	-- quicker, not four times as quick: an ordinary Hunter is there for eleven minutes, one with the best of everything for
 	-- seven. `far`: and whoever is over even that, with a weapon of its own and six wings, for five at the least)
 	even = { of = 75000, curve = 0.82, most = 2.4, over = 45, rich = 0.5, least = 0.7, far = 0.8 },
+	breath = 0.35, -- (so much of their Health everybody gets back where a part is over, and a potion; Guardians: for each that falls)
 	parts = { 0.78, 0.2 }, -- (Bosses_System's own two)
 	watch = 1.4, -- (so long till the guardians begin, once everybody is there)
 }
@@ -216,6 +217,7 @@ function Fight.install(X: any, _Kit: any, B: any): any
 		local m = g.m
 		m.hum.Health = math.floor(g.boss.maxHp * T.parts[1]) - 1
 		m.lastHp = m.hum.Health
+		F.breath(T.breath, true)
 	end
 	local function failure(g: any)
 		local F = g.F
@@ -227,6 +229,7 @@ function Fight.install(X: any, _Kit: any, B: any): any
 			F.put(F.b, F.firm(F.b.at), nil, true)
 		end
 		F.form(g.m, "broken")
+		F.breath(T.breath, true)
 	end
 
 	-- what each of you does, for what it learns; and who has gone down before it
