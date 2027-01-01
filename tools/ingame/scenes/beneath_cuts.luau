@@ -12,7 +12,7 @@ local part = env.PART or "doors"
 local FROM = tonumber(env.FROM) or 3
 local said: { [string]: any } = {}
 local S_: any = {}
-local LONG = { system = 47, systemend = 10, inherit = 14 }
+local LONG = { system = 47, systemend = 13.6, inherit = 14 }
 
 local function words(K: any, g: any): string
 	local out = {}

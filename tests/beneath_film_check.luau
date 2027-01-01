@@ -65,7 +65,7 @@ Films.tier = "low"
 local END = { cam = CF.new(3, 4, 14), fov = 52 }
 for name, mod in { system = "System", systemend = "SystemEnd" } do
 	env.load("Films", mod).new = function()
-		return { length = if name == "system" then LONG else 10, beats = {}, END = if name == "system" then END else nil, at = function(t: number)
+		return { length = if name == "system" then LONG else 13.6, beats = {}, END = if name == "system" then END else nil, at = function(t: number)
 			if not seen then
 				seen, began = { from = t, shown = 0 }, env.now
 			end

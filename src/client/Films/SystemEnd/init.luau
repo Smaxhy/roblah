@@ -1,8 +1,9 @@
 --!native
 --!optimize 2
 --[[
-	AUTHORITY BROKEN, the ending of the dungeon beneath (client/Films; the owner's text: docs/films/DUNGEON_BENEATH.txt). 10
-	seconds: the last blow goes into the open core, a white fracture runs over all of THE SYSTEM and everything stops; one
+	AUTHORITY BROKEN, the ending of the dungeon beneath (client/Films; the owner's text: docs/films/DUNGEON_BENEATH.txt). First
+	the last way up (Climb, 3.6 seconds: its fist, its arm, over its head), and then the owner's ten seconds, told here on a
+	clock of their own that is 0 at the end of the climb: the last blow goes into the open core, a white fracture runs over all of THE SYSTEM and everything stops; one
 	knee, the great rings come down, its guardians are stone again; a hand that opens, and what lies in it; the place goes to
 	dust, and somebody stands alone in the dark.
 	The bodies are the fight's own (client/Beneath/Anim), the place is the opening film's (System/Void, System/Stage).
@@ -19,16 +20,27 @@ local Stage = require(System:WaitForChild("Stage"))
 local Void = require(System:WaitForChild("Void"))
 local White = require(script:WaitForChild("White"))
 local Remains = require(System:WaitForChild("Remains"))
+local Climb = require(script:WaitForChild("Climb"))
 local V, CF, rgb = Vector3.new, CFrame.new, Color3.fromRGB
 local A = CFrame.Angles
 local sin, cos, pi, max, min, abs, floor, clamp, exp, sqrt = math.sin, math.cos, math.pi, math.max, math.min, math.abs, math.floor, math.clamp, math.exp, math.sqrt
 local E, h, hs, hv = F.ease, F.h, F.hs, F.hv
 
-local Film: any = { LENGTH = 10 }
+local PRE = Climb.LONG -- (the film's second at which the clock of everything below is 0)
+local Film: any = { LENGTH = PRE + 10, PRE = PRE }
 Film.beats = {
 	{ 0.03, "start" }, { 0.34, "pierce" }, { 1.2, "still" }, { 2.0, "knee" }, { 2.74, "impact" }, { 2.95, "rings" }, { 3.6, "guards" }, { 4.5, "reach" }, { 5.3, "open" }, { 5.62, "core" },
 	{ 6.2, "judge" }, { 7.0, "dissolve" }, { 8.15, "alone" }, { 8.3, "down" }, { 8.95, "asks" },
 }
+for _, q in Climb.BEATS do
+	table.insert(Film.beats, q)
+end
+table.sort(Film.beats, function(a: any, b: any): boolean
+	return a[1] < b[1]
+end)
+for _, q in Film.beats do
+	q[1] += PRE
+end
 local HIT, STILL, LOOSE, FLOOR = 0.34, 1.15, 2.0, 2.74
 local C = V(0, 0, -20) -- where it stands; the Hunter ends in the middle of the plate
 local TALL = 32
@@ -46,8 +58,9 @@ local CROUCH = { rx = -30, ty = -12, la = 60, ls = 22, ra = -20, rs = 34, ll = 9
 local WARY = { rx = -7, ty = -16, ll = 22, rl = -20, lo = 5, ro = 6, la = 30, ls = 12, ra = 42, rs = 16, wx = 34, hx = 22, hy = 12 }
 local STAND = { rx = 1, ty = -4, ll = 5, rl = -5, lo = 4, ro = 4, la = 4, ls = 8, ra = 6, rs = 10, hx = 20, hy = 2, wx = 8 }
 local POSES = {
-	{ 0, { rx = 8, ty = -38, la = 120, ls = 10, ra = 20, rs = 40, ll = 30, rl = -40, lo = 5, ro = 6, hx = 16, hy = 20, wx = 60 } },
-	{ 0.2, { rx = 14, ty = -46, la = 130, ls = 12, ra = 24, rs = 36, ll = 46, rl = -30, lo = 5, ro = 6, hx = 12, hy = 24, wx = 74 } },
+	-- (out of the air, from over its head)
+	{ 0, { rx = -66, ty = 12, la = 120, lc = -18, ls = 4, ra = 118, rc = -12, rs = 4, ll = -20, rl = -44, lo = 4, ro = 6, hx = 30, wx = 84 } },
+	{ 0.24, { rx = -50, ty = 4, la = 124, lc = -18, ls = 4, ra = 122, rc = -12, rs = 4, ll = 10, rl = -40, lo = 4, ro = 6, hx = 26, wx = 84 } },
 	{ 0.34, THRUST }, { 0.44, like(THRUST, { rx = -18, ty = 28 }) }, { 1.0, like(THRUST, { rx = -16, ty = 26, ll = -2, rl = -34 }) }, { 2.0, like(THRUST, { rx = -16, ty = 26, ll = -2, rl = -34 }) },
 	{ 2.14, { rx = 16, ty = 6, la = 110, ls = 40, ra = 92, rs = 30, ll = 46, rl = 20, lo = 8, ro = 9, hx = -6, wx = 56 } }, { 2.5, { rx = 20, ty = -6, la = 70, ls = 74, ra = 64, rs = 66, ll = 30, rl = 44, lo = 9, ro = 10, hx = -16, wx = 50 } },
 	{ 2.72, { rx = -8, la = 46, ls = 60, ra = 40, rs = 60, ll = 60, rl = 22, lo = 8, ro = 9, hx = -14, wx = 40 } }, { 2.84, CROUCH }, { 3.1, like(CROUCH, { rx = -32, hx = 34 }) },
@@ -58,8 +71,8 @@ local POSES = {
 -- ── the camera: always from the same side of them ──
 local SHOTS, CUTS = Stage.shots({
 	{ from = 0, -- with him, into it
-		at = { { 0, V(10, 15, 0) }, { 0.34, V(8.6, 19.5, -5) }, { 1.02, V(10.2, 21.4, -3) } },
-		to = { { 0, V(1, 15, -10) }, { 0.3, V(0.4, 22, -14.6) }, { 1.02, V(0, 22.6, -15.4) } },
+		at = { { 0, V(11, 25, -1) }, { 0.34, V(8.6, 20.5, -5) }, { 1.02, V(10.2, 21.4, -3) } },
+		to = { { 0, V(1, 27, -11) }, { 0.3, V(0.4, 22, -14.6) }, { 1.02, V(0, 22.6, -15.4) } },
 		fov = { { 0, 62 }, { 0.34, 54 }, { 0.5, 58 }, { 1.02, 52 } } },
 	{ from = 1.02, -- all of it, and nothing moves; then it goes down, and what stood over it comes after
 		at = { { 1.02, V(13, 2.6, 11) }, { 2.0, V(11.6, 2.6, 11) }, { 2.74, V(10, 2.5, 17) }, { 3.58, V(7.4, 2.3, 19.5) } },
@@ -147,7 +160,7 @@ function Film.new(kit: any, o: any): any
 		return E.io(F.span(t0, t0 + 0.5, t))
 	end
 	local sky = White.new(X)
-	local void = Void.new(X, { from = -1, tile = tile, melt = melt, bare = function(p: Vector3, t: number): boolean
+	local void = Void.new(X, { from = -PRE - 1, tile = tile, melt = melt, bare = function(p: Vector3, t: number): boolean
 		return t > 6.9 and t > goes(p, 1) + 0.1
 	end, motes = function(t: number): number
 		return 34 + 150 * F.bump(7, 8, 10, 11, t)
@@ -475,7 +488,7 @@ function Film.new(kit: any, o: any): any
 		heart0 = heart
 		local S = heart + V(0.6, -1.6, 4.6)
 		path = F.at({
-			{ 0, S + V(2.4, -9, 11), V(-5, 30, -30) }, { HIT, S, V(0, 4, -8) }, { LOOSE, S, V(0, 0, 0) }, { 2.14, S + V(0.1, 0.4, 2.4), V(0, 2, 22) }, { 2.4, V(0.5, S.Y - 2.4, -5.4), V(0, -26, 20) }, { 2.8, V(0.4, 1.75, 1.2), V(0, -52, 9) }, { 2.84, V(0.4, 1.6, 1.6), V(0, 0, 8) }, { 3.15, V(0.3, 1.7, 2.9), V(0, 0, 0) },
+			{ 0, S + V(1.2, 10, 5), V(-2, -40, -16) }, { HIT, S, V(0, -12, -8) }, { LOOSE, S, V(0, 0, 0) }, { 2.14, S + V(0.1, 0.4, 2.4), V(0, 2, 22) }, { 2.4, V(0.5, S.Y - 2.4, -5.4), V(0, -26, 20) }, { 2.8, V(0.4, 1.75, 1.2), V(0, -52, 9) }, { 2.84, V(0.4, 1.6, 1.6), V(0, 0, 8) }, { 3.15, V(0.3, 1.7, 2.9), V(0, 0, 0) },
 			{ 3.5, V(0.2, 2.86, 2.9) }, { 4.5, V(0.1, 2.86, 2.8) }, { 5.0, V(0, 2.88, 3.5) }, { 5.5, V(0, 2.9, 3.5) }, { 6.0, V(0, 2.97, 3.1) }, { 7, V(0, 3, 3) }, { 10, V(0, 3, 3) },
 		})
 		sys:off()
@@ -484,6 +497,31 @@ function Film.new(kit: any, o: any): any
 
 	-- ── the light ──
 	local key, rim, lamp = kit:light(), kit:light(), kit:light()
+	X.key, X.rim = key, rim
+	X.LOOK = { duel = LOOK.open }
+	local climb = Climb.new(X, {
+		sys = sys, home = HOME,
+		show = function(a: any, w: number, t: number, at: CFrame)
+			local r = sys.r
+			r:form("broken")
+			r:lit(1)
+			for i = 1, 4 do
+				turns[i] = i * 1.1 + 0.5 * (if i % 2 == 0 then -1 else 1) * X.still(t)
+			end
+			a:at(w, at, { rings = turns, look = X.P + V(0, 1, 0), breath = X.still(t) })
+		end,
+		-- (it is bright here already: a blow darkens more than it whitens)
+		lit = function(s: any, white: number)
+			s.exposure = LOOK.open.exposure + 0.12 * white
+			s.saturation, s.contrast, s.bright, s.bloom = 0.04, 0.05 + 0.12 * white, 0.02 * white, 0.16 + 0.1 * white
+			s.shadow = 150
+		end,
+		sky = function(t: number)
+			X.dome.add(CF(X.eye), V(960, 960, 960), rgb(38, 38, 60))
+			X.haze(t, 0.15 * (1 - sky(t)))
+		end,
+	})
+	X.clash = climb
 	local blaze, small = X.glow(17, rgb(226, 232, 255)), X.glow(5.4, rgb(206, 212, 255))
 	local function light(t: number)
 		local s = X.light(LOOK, WHEN, t)
@@ -526,9 +564,36 @@ function Film.new(kit: any, o: any): any
 	end
 
 	X.ready()
-	local film: any = { length = Film.LENGTH, beats = Film.beats, cuts = CUTS, X = X }
-	function film.at(t: number)
+	local cuts = { PRE }
+	for _, at in climb.cuts do
+		table.insert(cuts, at + PRE)
+	end
+	for _, at in CUTS do
+		table.insert(cuts, at + PRE)
+	end
+	table.sort(cuts)
+	local film: any = { length = Film.LENGTH, beats = Film.beats, cuts = cuts, X = X, before = PRE }
+	local climbing = false
+	function film.at(second: number)
+		local t = second - PRE
 		X.t = t
+		if t < 0 then
+			climbing = true
+			climb.at(t)
+			rings(t)
+			guards(t)
+			void.at(t)
+			core(t)
+			X.was = t
+			X.flush()
+			return
+		elseif climbing then
+			climbing = false
+			climb.off()
+			for _, k in climb.takes do
+				k.sys:off()
+			end
+		end
 		if t < 0.9 then
 			system(t) -- (the core first: his hands go to it)
 		end
@@ -550,9 +615,10 @@ function Film.new(kit: any, o: any): any
 	end
 	function film.trial(): number
 		local clock = os.clock()
-		film.at(1.5)
-		film.at(7.9)
-		local cost = (os.clock() - clock) / 2
+		film.at(0.9)
+		film.at(PRE + 1.5)
+		film.at(PRE + 7.9)
+		local cost = (os.clock() - clock) / 3
 		X.was = 0
 		film.at(0)
 		return cost

@@ -34,8 +34,9 @@ local RULES: any = {
 	-- (watched: in these the camera looks away from the Hunter on purpose: a face, a gate, a guardian that rises)
 	-- (beats: the owner's own times, docs/films/DUNGEON_BENEATH.txt, and what must begin there)
 	system = { module = "System", length = 47, clear = {}, land = {}, deep = true, watched = { { 8.95, 11.72 }, { 42.3, 45.1 } },
-		beats = { unlock = 2.5, watch = 5, dark = 8, hand = 11, close = 13.5, land = 16, charge = 19, there = 22, arms = 25, stand = 28 } },
-	systemend = { module = "SystemEnd", length = 10, clear = {}, land = {}, deep = true, watched = {}, beats = { start = 0, knee = 2, reach = 4.5, dissolve = 7 } },
+		-- (from `charge` on later than in that text: he asked for a far better fight, and it is 17 seconds longer)
+		beats = { unlock = 2.5, watch = 5, dark = 8, hand = 11, close = 13.5, land = 16, charge = 19.9, there = 35.2, arms = 42.2, stand = 45 } },
+	systemend = { module = "SystemEnd", length = 13.6, clear = {}, land = {}, deep = true, watched = {}, beats = { strike = 0, fist = 0.5, start = 3.6, knee = 5.6, reach = 8.1, dissolve = 10.6 } },
 	inherit = { module = "Inherit", length = 14, clear = {}, land = {}, deep = true, watched = {}, face = { 6.95, 8.1 },
 		beats = { enters = 2.6, rings = 3.9, symbol = 6.3, eyes = 7.35, breaks = 8.5, anew = 9.3, found = 10.7, given = 11.4, answers = 12.1 } },
 	-- (the opening, docs/films/OPENING_BRIDGE.txt; after the white there is nothing but the dark, under the game's own name)

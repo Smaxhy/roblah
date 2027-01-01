@@ -775,7 +775,7 @@ function Latest.new(env: any): any
 			if D.of(who.target) then
 				return "Not while they're in a Gate."
 			end
-			B.show(who.target, "systemend", 10)
+			B.show(who.target, "systemend", 13.6)
 			return nil, "How it ends."
 		end
 		local old = D.of(who.target)

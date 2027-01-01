@@ -133,6 +133,12 @@ Sound.OF = {
 		fight = { { "blade.draw", 0.5, 0.9 } },
 	},
 	systemend = {
+		strike = { { "golem.roar", 0.9, 0.55 }, { "heavy.whoosh", 1, 0.45, 0.34 } },
+		fist = { { "golem.smash", 1, 0.5 }, { "earth.quake", 1, 0.6 }, { "ab.boom.big", 1, 0.5 }, { "boss.debris", 1, 0.7, 0.15 } },
+		arm = { { "ab.dash", 0.9, 0.95 }, { "heavy.whoosh", 1, 0.5, 0.38 }, { "golem.grind", 0.8, 0.5, 0.5 } },
+		over = { { "ab.launch", 1, 0.9 }, { "ab.whoosh.big", 0.9, 0.9 } },
+		high = { { "void.reverse", 0.7, 0.6 }, { "blade.swish", 0.8, 0.6, 0.2 } },
+		fall = { { "ab.drop.sweep", 1, 0.95 }, { "wind.big", 0.9, 1.15 } },
 		start = { { "heavy.whoosh", 1, 0.6 }, { "armor.rattle", 0.5, 0.9 } },
 		-- (the blade goes in, and the white sky cracks from end to end)
 		pierce = { { "ab.hit.heavy", 1, 0.7 }, { "ab.boom.big", 1, 0.5 }, { "frost.shatter", 0.9, 0.42, 0.06 }, { "golem.crack", 0.8, 0.5, 0.3 } },
@@ -253,6 +259,7 @@ Sound.UNDER = {
 		stand = { { "amb.space", 1, 0.75 }, { "amb.thunder", 0.6, 0.8 } },
 	},
 	systemend = {
+		strike = { { "amb.space", 0.9, 0.7 }, { "amb.thunder", 0.7, 0.8 } },
 		start = { { "amb.space", 0.9, 0.7 }, { "amb.thunder", 0.4, 0.8 } },
 		still = { { "amb.space", 0.5, 0.5 } },
 		knee = { { "amb.space", 0.9, 0.6 }, { "amb.hum", 0.5, 0.4 } },

@@ -124,6 +124,13 @@ Score.OF = {
 		fight = { { "film.hit.ring", 0.6, 1.05 } },
 	},
 	systemend = {
+		-- (the last way up: its fist, its arm, over its head)
+		strike = { { "film.horn", 0.9, 0.92 }, { "film.drums", 1, 1.08 } },
+		fist = { { "film.end", 1, 1.04 }, { "film.big.stone", 1, 0.94 }, { "film.slam", 1, 0.9 }, { "film.rock.big", 0.9, 1, 0.08 } },
+		arm = { { "film.drums", 1, 1.14 }, { "film.sonic", 0.5, 1.1 } },
+		over = { { "film.sonic", 1, 1 }, { "film.suck", 0.5, 1.15, 0.05 } },
+		high = { { "film.holy.power", 1, 1 }, { "film.holy.glow", 0.7, 1, 0.1 } },
+		fall = { { "film.fall", 1, 1.15 }, { "film.braam.horn", 0.8, 1 } },
 		start = { { "film.suck", 0.8, 1.1 } },
 		pierce = { { "film.big.holy", 1, 1 }, { "film.slam", 1, 1 }, { "film.tear", 1, 1, 0.05 }, { "film.rock.split", 0.8, 1, 0.08 } },
 		knee = { { "film.landing", 1, 0.92 }, { "film.groan", 0.8, 0.8, 0.1 } },
@@ -190,7 +197,7 @@ Score.UNDER = {
 		charge = { { "film.bed.quake", 0.7, 1 } }, hush = { { "film.bed.dark", 0.8, 0.9 } }, there = { { "film.bed.dread", 1.2, 0.9 } }, flick = { { "film.bed.quake", 1, 1 } }, breath = { { "film.bed.dark", 0.9, 0.9 } },
 		arms = { { "film.bed.machine", 1, 0.9 }, { "film.bed.quake", 1, 0.95 } }, stand = { { "film.bed.choir", 1, 0.95 } },
 	},
-	systemend = { start = { { "film.bed.choir", 0.9, 1 } }, knee = { { "film.bed.quake", 1, 1 } }, core = { { "film.bed.chorus", 1.1, 1 } }, dissolve = { { "film.bed.chorus", 1, 1 } }, alone = { { "film.bed.dark", 0.7, 0.9 } } },
+	systemend = { strike = { { "film.bed.quake", 0.9, 1 } }, high = { { "film.bed.choir", 0.7, 1 } }, start = { { "film.bed.choir", 0.9, 1 } }, knee = { { "film.bed.quake", 1, 1 } }, core = { { "film.bed.chorus", 1.1, 1 } }, dissolve = { { "film.bed.chorus", 1, 1 } }, alone = { { "film.bed.dark", 0.7, 0.9 } } },
 	bridge = { tear = { { "film.bed.dread", 0.9, 1 } }, slam = { { "film.bed.quake", 1, 1 } }, inside = { { "film.bed.choir", 1.1, 1 } } },
 	inherit = { comes = { { "film.bed.chorus", 0.7, 1 } }, enters = { { "film.bed.choir", 1, 1 } }, press = { { "film.bed.quake", 0.9, 1 } }, symbol = { { "film.bed.choir", 1.2, 1 } }, found = { { "film.bed.dark", 0.8, 1 } }, rest = { { "film.bed.dread", 0.6, 1 } } },
 }
@@ -233,14 +240,18 @@ Score.AT = {
 		{ 45.32, "film.sonic", 0.7, 1, -1 }, { 45.46, "film.break", 0.7, 1.03, 0.9 }, { 45.6, "film.sonic", 0.7, 1.06, 0.2 }, { 45.74, "film.break", 0.7, 1.09, -0.2 },
 	},
 	systemend = {
+		-- (the climb: a held breath before the fist, his feet on its arm, stones of its hand, a held breath up there)
+		{ 0.4, "breath", 0.1, 1, 0 }, { 0.16, "film.groan", 0.8, 0.8, -0.3 }, { 0.72, "film.rock.crash", 0.9, 0.9, -0.7 }, { 0.86, "film.rock.slide", 0.9, 0.95, 0.3 }, { 1.02, "film.rock.crash", 0.8, 0.86, 0.8 },
+		{ 1.2, "film.step", 0.9, 1.1, -0.2 }, { 1.34, "film.step", 0.9, 1.14, 0.1 }, { 1.48, "film.step", 0.9, 1.18, -0.1 }, { 1.6, "film.step", 0.9, 1.22, 0.1 }, { 1.5, "film.groan", 0.9, 0.9, 0.5 },
+		{ 1.78, "film.hit.metal", 1, 0.85, 0.2 }, { 1.8, "film.rock.break", 0.9, 1, 0.1 }, { 1.95, "film.rock.chips", 0.8, 1, 0 }, { 2.06, "film.landing", 0.9, 1.1, 0 }, { 2.9, "breath", 0.3, 1, 0 },
 		-- (held breaths)
-		{ 0.24, "breath", 0.1, 1, 0 }, { 2.62, "breath", 0.12, 1, 0 }, { 8.72, "breath", 0.23, 1, 0 },
-		{ 0.86, "film.hit.ring", 0.6, 1.1, 0.8 }, { 2.53, "film.rock.tumble", 0.8, 1, 0 }, { 2.76, "film.hit.ring", 0.5, 1.02, -0.7 }, { 2.84, "film.rock.hit", 0.6, 1, 0 },
-		{ 2.88, "film.hit.ring", 0.5, 1.06, 0.7 }, { 3.08, "film.hit.ring", 0.5, 1.1, -0.7 }, { 3.2, "film.hit.ring", 0.5, 1.14, 0.7 }, { 3.35, "film.hit.ring", 0.5, 1.18, -0.7 },
-		{ 3.49, "film.rock.hit", 0.85, 0.84, -0.8 }, { 3.58, "film.hit.ring", 0.5, 1.22, 0.7 }, { 3.64, "film.rock.hit", 0.85, 0.86, 1 }, { 3.92, "film.rock.hit", 0.85, 0.88, 0.8 },
-		{ 4.17, "film.rock.hit", 0.85, 0.9, 0 }, { 4.25, "film.rock.crash", 0.9, 0.86, 0 }, { 4.31, "film.rock.crash", 0.9, 0.88, 0.6 }, { 4.37, "film.rock.crash", 0.9, 0.9, 0.9 },
-		{ 4.44, "film.rock.hit", 0.85, 0.84, 0.7 }, { 4.51, "film.rock.crash", 0.9, 0.89, -0.8 }, { 4.88, "film.rock.hit", 0.85, 0.86, 0.9 }, { 5.39, "film.rock.hit", 0.85, 0.88, -0.9 },
-		{ 6.97, "film.rock.slide", 0.7, 1, 0 }, { 7.74, "film.rock.tumble", 0.5, 1.0, 0.8 }, { 7.87, "film.rock.tumble", 0.5, 1.05, 0 }, { 7.97, "film.rock.tumble", 0.5, 1.1, -0.8 },
+		{ 3.84, "breath", 0.1, 1, 0 }, { 6.22, "breath", 0.12, 1, 0 }, { 12.32, "breath", 0.23, 1, 0 },
+		{ 4.46, "film.hit.ring", 0.6, 1.1, 0.8 }, { 6.13, "film.rock.tumble", 0.8, 1, 0 }, { 6.36, "film.hit.ring", 0.5, 1.02, -0.7 }, { 6.44, "film.rock.hit", 0.6, 1, 0 },
+		{ 6.48, "film.hit.ring", 0.5, 1.06, 0.7 }, { 6.68, "film.hit.ring", 0.5, 1.1, -0.7 }, { 6.8, "film.hit.ring", 0.5, 1.14, 0.7 }, { 6.95, "film.hit.ring", 0.5, 1.18, -0.7 },
+		{ 7.09, "film.rock.hit", 0.85, 0.84, -0.8 }, { 7.18, "film.hit.ring", 0.5, 1.22, 0.7 }, { 7.24, "film.rock.hit", 0.85, 0.86, 1 }, { 7.52, "film.rock.hit", 0.85, 0.88, 0.8 },
+		{ 7.77, "film.rock.hit", 0.85, 0.9, 0 }, { 7.85, "film.rock.crash", 0.9, 0.86, 0 }, { 7.91, "film.rock.crash", 0.9, 0.88, 0.6 }, { 7.97, "film.rock.crash", 0.9, 0.9, 0.9 },
+		{ 8.04, "film.rock.hit", 0.85, 0.84, 0.7 }, { 8.11, "film.rock.crash", 0.9, 0.89, -0.8 }, { 8.48, "film.rock.hit", 0.85, 0.86, 0.9 }, { 8.99, "film.rock.hit", 0.85, 0.88, -0.9 },
+		{ 10.57, "film.rock.slide", 0.7, 1, 0 }, { 11.34, "film.rock.tumble", 0.5, 1.0, 0.8 }, { 11.47, "film.rock.tumble", 0.5, 1.05, 0 }, { 11.57, "film.rock.tumble", 0.5, 1.1, -0.8 },
 	},
 	inherit = {
 		-- (held breaths)

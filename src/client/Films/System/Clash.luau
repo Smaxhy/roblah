@@ -7,6 +7,8 @@
 		Clash.new(X) -> c      c.at(t) (the film's seconds), c.from, c.to, c.cuts, c.hunter
 		Clash.LONG             how many seconds all of it takes;  Clash.BEATS: the film's seconds of what is heard
 		Clash.start(id)        when a take begins
+		Clash.new(X, set)      other takes, told the same way (SystemEnd/Climb): { FROM, TAKES, LONG }, set.lit(state) for a
+		                       light of its own, set.sky(t) for what is round it. Clash.lay(set) says when each begins
 	A take: len, cam { at, to, fov, lean } over its own seconds u (near = true: told from the Hunter).
 		warp { { u, w } }      its action goes by w: slow where it should be seen, still where a blow lands
 		pos, yaw, flip, cart   the Hunter's middle, his front (0 looks along -Z, pi along +Z), turns over backwards, sideways
@@ -60,7 +62,7 @@ end
 local TAKES: { any } = {
 	-- ═══ he gets up ═══ the floor jumps with its steps; he takes his weapon low
 	{ id = "ready", len = 1.0, sun = V(-0.5, 0.42, 0.75), key = 0.75,
-		cam = { at = { { 0, V(4.6, 2.1, -4.4) }, { 1.0, V(3.0, 2.7, -1.4) } }, to = { { 0, V(-0.6, 3.1, 6) }, { 1.0, V(-0.4, 4.1, 6) } }, fov = { { 0, 52 }, { 1.0, 46 } }, lean = { { 0, 0.05 }, { 1.0, -0.03 } } },
+		cam = { at = { { 0, V(4.6, 2.1, -4.4) }, { 1.0, V(3.0, 2.7, -1.4) } }, to = { { 0, V(-0.6, 3.1, 6) }, { 1.0, V(-0.4, 3.75, 6) } }, fov = { { 0, 52 }, { 1.0, 46 } }, lean = { { 0, 0.05 }, { 1.0, -0.03 } } },
 		shakes = { { 0.2, 0.25, 0.09 }, { 0.5, 0.4, 0.09 }, { 0.8, 0.6, 0.1 } },
 		pos = { { 0, V(0, 2.7, 6) }, { 0.45, V(0, 2.85, 6) }, { 0.8, V(0, 2.5, 6) }, { 1, V(0, 2.45, 6) } }, yaw = { { 0, -0.15 }, { 1, 0.05 } },
 		poses = { { 0, like(GUARD, { hx = -8 }) }, { 0.2, GUARD }, { 0.42, { rx = -2, ty = 16, ll = 18, rl = -16, lo = 5, ro = 6, la = 28, ls = 10, ra = 104, rs = -6, rc = 30, wx = 14, wz = -40, hx = 6, hy = -10 } }, { 0.74, LOW }, { 1, like(LOW, { rx = -19, hx = 22 }) } },
@@ -213,7 +215,7 @@ local TAKES: { any } = {
 	-- ═══ the shadow ═══ it opens behind him, and he doesn't look round
 	{ id = "shadow", len = 0.95, sun = V(0.5, 0.45, -0.75), key = 0.9, rim = 1.2,
 		warp = { { 0, 0 }, { 0.62, 0.62 }, { 0.7, 0.7 }, { 0.8, 0.704 }, { 0.95, 0.8 } },
-		cam = { at = { { 0, V(-3.6, 3.0, 15.5) }, { 0.66, V(-3.0, 2.5, 13.8) }, { 0.95, V(-3.0, 2.4, 13.2) } }, to = { { 0, V(0.6, 4.2, 5) }, { 0.4, V(0.9, 5.2, 4) }, { 0.66, V(0.8, 6.0, 4) }, { 0.95, V(0.8, 5.8, 4) } }, fov = { { 0, 46 }, { 0.66, 56 }, { 0.95, 54 } }, lean = { { 0, 0 }, { 0.66, -0.06 }, { 0.95, -0.02 } } },
+		cam = { at = { { 0, V(-3.6, 3.0, 15.5) }, { 0.66, V(-3.0, 2.5, 13.8) }, { 0.95, V(-3.0, 2.4, 13.2) } }, to = { { 0, V(0.6, 4.2, 5) }, { 0.4, V(0.9, 5.2, 4) }, { 0.66, V(0.8, 5.3, 4) }, { 0.95, V(0.8, 4.9, 4) } }, fov = { { 0, 46 }, { 0.66, 56 }, { 0.95, 54 } }, lean = { { 0, 0 }, { 0.66, -0.06 }, { 0.95, -0.02 } } },
 		shakes = { { 0.7, 1.1, 0.16 } },
 		pos = { { 0, V(0, 2.95, 6) }, { 0.62, V(0, 2.9, 6) }, { 0.72, V(0, 2.35, 6.3) }, { 0.8, V(0, 2.35, 6.4) } }, yaw = { { 0, pi + 0.1 }, { 0.8, pi + 0.16 } },
 		poses = { { 0, { rx = -2, ty = -10, ll = 12, rl = -14, lo = 5, ro = 6, la = 4, ls = 10, ra = 2, rs = 20, wx = 24, hx = -4, hy = 10 } }, { 0.34, { rx = -3, ty = -12, ll = 12, rl = -14, lo = 5, ro = 6, la = 6, ls = 12, ra = 0, rs = 22, wx = 26, hx = -2, hy = -14 } }, { 0.54, { rx = -4, ty = -10, ll = 20, rl = -20, lo = 6, ro = 8, la = 20, ls = 22, ra = 60, rs = 40, wx = 20, hx = -2, hy = -30 } },
@@ -435,7 +437,7 @@ local TAKES: { any } = {
 		end },
 	-- ═══ two fingers ═══ and everything stands still
 	{ id = "catch", len = 1.5, still = { 0.08, 1.2 }, sun = V(-0.7, 0.45, -0.2), key = 0.75, rim = 1.2,
-		cam = { at = { { 0, V(7.4, 18.9, -1.6) }, { 0.14, V(5.8, 18.7, -4) }, { 1.16, V(3.2, 18.5, -5.4) }, { 1.24, V(6.5, 16, 1) }, { 1.5, V(10, 14, 4) } }, to = { { 0, V(-3.8, 18.2, -8.4) }, { 0.14, V(-3.8, 18.1, -7.8) }, { 1.16, V(-3.7, 18.0, -7.3) }, { 1.24, V(-3.4, 17.6, -1) }, { 1.5, V(-2, 15.4, 24) } }, fov = { { 0, 62 }, { 0.14, 52 }, { 1.16, 46 }, { 1.24, 64 }, { 1.5, 72 } }, lean = { { 0, 0.08 }, { 1.16, 0.02 }, { 1.5, -0.08 } } },
+		cam = { at = { { 0, V(7.4, 18.9, -1.6) }, { 0.14, V(5.8, 18.7, -4) }, { 1.16, V(3.4, 18.3, -5.4) }, { 1.3, V(6.5, 16.4, -1) }, { 1.5, V(11, 14, 3) } }, to = { { 0, V(-3.8, 18.2, -8.4) }, { 0.14, V(-3.8, 18.1, -7.8) }, { 1.16, V(-3.7, 17.5, -7.2) }, { 1.3, V(-3.2, 17.4, 4) }, { 1.5, V(-2, 15.8, 24) } }, fov = { { 0, 62 }, { 0.14, 52 }, { 1.16, 47 }, { 1.3, 62 }, { 1.5, 74 } }, lean = { { 0, 0.08 }, { 1.16, 0.02 }, { 1.5, -0.08 } } },
 		shakes = { { 0, 1.0, 0.05 }, { 1.2, 1.8, 0.2 } },
 		pos = { { 0, V(-3.3, 17, -5.2) }, { 1.2, V(-3.3, 17, -5.2) }, { 1.24, V(-3.2, 17.3, -3), V(2, 6, 120) }, { 1.5, V(-2.4, 16.4, 34), V(2, -6, 146) } }, yaw = { { 0, 0 }, { 1.5, 0 } },
 		flip = { { 1.22, 0 }, { 1.36, 0.16, 1.9 }, { 1.5, 0.5 } },
@@ -503,12 +505,18 @@ local LIGHTNING = {
 	{ "columns", 0.7, V(-240, 420, -200), V(-300, -80, -260), 2.2, 0.6 }, { "block", 0.5, V(-60, 420, 210), V(-20, -90, 260), 2.6, 1 }, { "block", 0.74, V(90, 420, 240), V(130, -90, 200), 2.4, 0.9 }, { "down", 0.3, V(-260, 420, -120), V(-320, -60, -60), 2.4, 1 },
 	{ "stands", 1.14, V(60, 420, -300), V(130, -80, -340), 2.2, 0.6 }, { "assault", 1.5, V(-170, 430, -260), V(-120, -80, -330), 2.4, 0.9 }, { "flies", 0.02, V(-60, 420, -300), V(-130, -80, -260), 2.6, 1 }, { "flies", 0.4, V(190, 420, -240), V(150, -80, -300), 2.4, 0.8 },
 }
-local long = 0
-for _, q in TAKES do
-	q.from = long
-	long += q.len
+-- one take after another
+function Clash.lay(set: any): any
+	local long = 0
+	for _, q in set.TAKES do
+		q.from = long
+		long += q.len
+	end
+	set.LONG = long
+	return set
 end
-Clash.TAKES, Clash.LONG = TAKES, long
+Clash.TAKES = TAKES
+Clash.lay(Clash)
 function Clash.start(id: string): number
 	for _, q in TAKES do
 		if q.id == id then
@@ -535,10 +543,14 @@ for i, q in HEARD do
 end
 
 -- ═════════════════════════════════════════════════════════════════════════════════════════════════════════════
-function Clash.new(X: any): any
+function Clash.new(X: any, other: any?): any
 	local kit, pile, low = X.kit, X.pile, X.low
 	ClashForms.shapes(kit.Shapes)
-	local Q: any = { from = Clash.FROM, to = Clash.FROM + Clash.LONG, cuts = {} }
+	local set: any = other or Clash
+	local Q: any = { from = set.FROM, to = set.FROM + set.LONG, cuts = if other then {} else { set.FROM } }
+	local function some(n: number): number
+		return if other then 1 else n -- (what only the first fight needs)
+	end
 	local cast, void, signs = X.cast, X.void, X.signs
 	local WHITE, PALE, VIOLET = X.WHITE, X.PALE, rgb(150, 122, 255)
 	local many = if low then 0.5 else 1
@@ -548,8 +560,8 @@ function Clash.new(X: any): any
 	local torn = pile({ mesh = "clashTorn", n = 8, mat = "Neon", color = PALE, cast = false, fixed = true })
 	local lines = pile({ mesh = "clashLine", n = if low then 90 else 200, mat = "Neon", color = WHITE, cast = false, fixed = true })
 	local blades = pile({ mesh = "shardLine", n = if low then 40 else 70, mat = "Neon", color = WHITE, cast = false, fixed = true })
-	local cut = { pile({ mesh = "plateA1", n = 14, mat = "Slate", color = rgb(138, 142, 158), fixed = true }), pile({ mesh = "plateA2", n = 14, mat = "Slate", color = rgb(124, 128, 144), fixed = true }) }
-	local column = pile({ mesh = "clashColumn", n = 12, mat = "Basalt", color = rgb(150, 146, 176), fixed = true })
+	local cut = { pile({ mesh = "plateA1", n = some(14), mat = "Slate", color = rgb(138, 142, 158), fixed = true }), pile({ mesh = "plateA2", n = some(14), mat = "Slate", color = rgb(124, 128, 144), fixed = true }) }
+	local column = pile({ mesh = "clashColumn", n = some(12), mat = "Basalt", color = rgb(150, 146, 176), fixed = true })
 	local half = { pile({ mesh = "clashHalfL", n = 1, mat = "Basalt", color = rgb(146, 142, 170), fixed = true }), pile({ mesh = "clashHalfR", n = 1, mat = "Basalt", color = rgb(146, 142, 170), fixed = true }) }
 	local wreck = { pile({ mesh = "ruin1", n = 1, mat = "Basalt", color = rgb(150, 146, 172), fixed = true }), pile({ mesh = "ruin3", n = 1, mat = "Basalt", color = rgb(150, 146, 172), fixed = true }) }
 	local scorch = pile({ mesh = "shardLine", n = 40, mat = "Slate", color = rgb(12, 12, 17), cast = false, fixed = true })
@@ -557,9 +569,9 @@ function Clash.new(X: any): any
 	local ghosts = pile({ shape = "block", n = if low then 12 else 24, mat = "Neon", color = rgb(150, 156, 235), cast = false, fixed = true })
 	local heads = pile({ shape = "cyl", n = if low then 2 else 4, mat = "Neon", color = rgb(150, 156, 235), cast = false, fixed = true })
 	local wire = pile({ mesh = "lineRing", n = 12, mat = "Neon", color = PALE, cast = false, fixed = true })
-	local hex = pile({ mesh = "lineHex", n = 12, mat = "Neon", color = PALE, cast = false, fixed = true })
+	local hex = pile({ mesh = "lineHex", n = some(12), mat = "Neon", color = PALE, cast = false, fixed = true })
 	local ink = pile({ mesh = "shardLine", n = 30, mat = "SmoothPlastic", color = rgb(8, 6, 15), cast = false, fixed = true })
-	local wisps = pile({ mesh = "shardLine", n = 26, mat = "Neon", color = PALE, cast = false, fixed = true })
+	local wisps = pile({ mesh = "shardLine", n = some(26), mat = "Neon", color = PALE, cast = false, fixed = true })
 	local rays = {}
 	for i = 1, 5 do
 		rays[i] = { kit:beam({ emission = 1, fade = 0.02 }), kit:beam({ emission = 0.9, fade = 0.02 }) }
@@ -612,8 +624,8 @@ function Clash.new(X: any): any
 		table.insert(out, { t + 0.08, air })
 	end
 	local takes = {}
-	for i, q in TAKES do
-		local k: any = { q = q, from = Clash.FROM + q.from, hunter = Hunter.new(kit, q.poses), foes = {} }
+	for i, q in set.TAKES do
+		local k: any = { q = q, from = set.FROM + q.from, hunter = Hunter.new(kit, q.poses), foes = {} }
 		k.actors = {}
 		k.at, k.to, k.fov, k.lean = F.at(q.cam.at), F.at(q.cam.to), F.at(q.cam.fov), line(q.cam.lean)
 		k.warp, k.pos, k.yaw, k.flip, k.cart = line(q.warp), F.at(q.pos), F.at(q.yaw), line(q.flip), line(q.cart)
@@ -665,7 +677,7 @@ function Clash.new(X: any): any
 		for _, b in q.hits or {} do
 			local more = b[4] and table.clone(b[4]) or {}
 			more.dust, more.ring = 0.35 * (more.dust or 1), 0.4 * (more.ring or 1)
-			more.till = k.from + q.len + 0.02 -- (the next take looks at another place)
+			more.till = if more.stay then nil else k.from + q.len + 0.02 -- (the next take looks at another place)
 			void.hit(k.from + k.real(b[1]), b[2], b[3], more)
 		end
 		if i > 1 then
@@ -1145,9 +1157,16 @@ function Clash.new(X: any): any
 		state.clock, state.latitude = 11.2, 18
 		state.air = { 0.28, 0, 0.9, 0 }
 		state.shadow = if q.sys then 90 else 70
+		if set.lit then
+			set.lit(state, white)
+		end
 		kit:env(state)
-		X.dome.add(CF(X.eye), V(960, 960, 960), F.mix(state.haze, rgb(20, 20, 36), 0.6))
-		X.haze(0, 0.17 + 0.1 * flashes)
+		if set.sky then
+			set.sky(take.from + u)
+		else
+			X.dome.add(CF(X.eye), V(960, 960, 960), F.mix(state.haze, rgb(20, 20, 36), 0.6))
+			X.haze(0, 0.17 + 0.1 * flashes)
+		end
 		local P = X.P
 		local toCam = (X.eye - P) * V(1, 0, 1)
 		toCam = if toCam.Magnitude > 0.1 then toCam.Unit else V(0, 0, 1)

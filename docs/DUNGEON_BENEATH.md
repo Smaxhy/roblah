@@ -21,7 +21,7 @@ leveler different tasks, different experience overall stats etc".
 5. **Phase II, the Administrator.** Seven powers. It learns what you do too often.
 6. **Phase III, failure**, from 20%: no armour, the core bare, the dark gone white, the plate falling apart. One last
    sphere that takes almost all of the floor unless the core is broken in time.
-7. **The ending film**, 10 seconds. Then the prize, the title, a way out. One Hunter in ten thousand inherits: a film of
+7. **The ending film**, 13.6 seconds (its fist, up its arm, over its head and down into the core; then the owner's ten). Then the prize, the title, a way out. One Hunter in ten thousand inherits: a film of
    its own, and the Authority.
 
 It is a story Gate (`beneath_1`) run by the dungeon code like the Measure's: Health, falls, downs, revives, parties,

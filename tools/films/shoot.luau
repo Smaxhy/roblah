@@ -194,14 +194,18 @@ for _, w in want do
 		end
 		say("hunter", X.P)
 		local C = X.clash -- (a fight in the middle of it, with actors of its own)
-		if C and (w < C.from or w >= C.to) then
+		local own = w - (film.before or 0) -- (a film whose own clock begins later)
+		if C and (own < C.from or own >= C.to) then
 			C = nil
 		end
-		if X.hunter then
+		if C and C.hunter or X.hunter then
 			say("hunter's tip", (if C then C.hunter else X.hunter).tip)
 		end
-		for n, a in (if C then C.actors else X.cast.actors) or {} do
+		for n, a in (if C then C.actors elseif X.cast then X.cast.actors else nil) or {} do
 			if a.root then
+				for _, j in { "ArmR", "ForeR", "ArmL", "ForeL", "HandL", "Chest", "Head" } do
+					say(n .. " " .. j, a.r:at(j, a.i).Position)
+				end
 				say(n .. " head", a:point("Eyes"))
 				say(n .. " hand", (a.r:at("HandR", a.i) * CF.new()).Position)
 				for _, q in { "Tip", "TipL", "Palm", "Pinch", "Heart" } do
