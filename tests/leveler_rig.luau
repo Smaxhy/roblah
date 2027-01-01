@@ -6,6 +6,7 @@
 		local G = require("./leveler_rig").new(rig)
 		G.into({ rank, plus?, kind?, story? } | { card }) -> inst     inside
 		G.play(inst, { hall = function(room, n) end, boss = function(m) end, secs = n }) -> inst     to its end, won
+		G.filled(room) -> room, seconds                                when its monsters stand in it
 		G.out()                                                  back in the street
 		G.struck(amount)                                         a monster's blow on them, as the fight deals it
 ]]
@@ -30,6 +31,17 @@ function Rig.new(rig: any): any
 		end
 	end
 	G.tick = tick
+	-- until what lives in a hall stands in it. (The first hall of a Gate waits three seconds for whoever comes along,
+	-- Dungeon.TUNING.ENTRY_WAIT: a check that waits just as long is early or late by how the clock rounds)
+	function G.filled(room: any): (any, number)
+		for i = 0, 59 do
+			if room.monsters and #room.monsters > 0 then
+				return room, i * 0.2
+			end
+			env.tick(0.2)
+		end
+		error("nobody came into hall " .. tostring(room.index) .. " in twelve seconds", 2)
+	end
 	function G.into(o: any): any
 		local l = life()
 		local flags = l.flags
