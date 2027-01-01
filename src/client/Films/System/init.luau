@@ -401,7 +401,8 @@ function Film.new(kit: any, o: any): any
 		key:set(P + V(1.5, 9 + 2 * dark, 2), rgb(226, 234, 255), 0.55 + 0.75 * dark + 0.5 * (1 - hallway), 26)
 		local toCam = (X.eye - P) * V(1, 0, 1)
 		toCam = if toCam.Magnitude > 0.1 then toCam.Unit else V(0, 0, 1)
-		rim:set(P - toCam * 5.5 + V(toCam.Z, 0, -toCam.X) * 3 + V(0, 4, 0), rgb(176, 186, 255), 0.75 * (1 - 0.55 * dark) + 0.35 * F.bump(25, 26, 29.5, 30, t), 18)
+		-- (while it is weighed he is seen from the front, and the doors are close behind him: no spot of light on them)
+		rim:set(P - toCam * 5.5 + V(toCam.Z, 0, -toCam.X) * 3 + V(0, 4, 0), rgb(176, 186, 255), 0.75 * (1 - 0.55 * dark) * (1 - 0.75 * F.bump(11.4, 11.42, 12.94, 12.96, t)) + 0.35 * F.bump(25, 26, 29.5, 30, t), 18)
 		if t < 8 then
 			-- the light of the signs on the stone in front of him
 			if t > 6.3 and t < 7.0 then
