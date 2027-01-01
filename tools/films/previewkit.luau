@@ -363,7 +363,7 @@ function Kit:shot(file: string)
 			end
 			tone = { sum[1] / n, sum[2] / n, sum[3] / n }
 		end
-		for k = 1, if plain and p.def.only then 0 else p.top do
+		for k = 1, if plain and p.def.only or p.def.instead and process.env.PLAIN ~= "1" then 0 else p.top do
 			if p.on[k] and p.t[k] < 0.995 then
 				n += 1
 				local s = p.s[k]
@@ -439,7 +439,8 @@ function Kit:shot(file: string)
 	end
 	local lives = {}
 	for _, l in self.lives do
-		if l.now then
+		-- (PLAIN=1: what moves by itself is there in tiles where it says how it lies, and else not at all)
+		if l.now and (process.env.PLAIN ~= "1" or l.def.grid) then
 			local v = {}
 			for _, p in l.now[2] do
 				local q = l.now[1]:PointToWorldSpace(p)

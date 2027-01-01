@@ -215,7 +215,7 @@ function Cut.new(kit: any, X: any): any
 			end
 		end
 	end
-	local edge = kit:live("cutEdge", sheet, { mat = "Neon", box = V(90, 70, 90) })
+	local edge = kit:live("cutEdge", sheet, { mat = "Neon", box = V(90, 70, 90), grid = { ROWS + 1, 2 } })
 	local soft = {}
 	for i = 1, if low then 5 else 9 do
 		soft[i] = kit:beam({ emission = 0.75 })

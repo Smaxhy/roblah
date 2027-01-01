@@ -198,7 +198,9 @@ local function toneOf(name: string): Color3
 end
 -- what stands in for a shape when no mesh can be made: rounded, thin or tall, never a bare block.
 -- def.like: what it is most like ("column", "ball", "Wedge", "CornerWedge"). def.only: nothing stands in for it (cracks full
--- of light, a cut, a sheet of air: as anything else they would be a glowing lump over the thing they lie on)
+-- of light, a cut, a sheet of air: as anything else they would be a glowing lump over the thing they lie on).
+-- def.instead = the name of a shape: these pieces are only there where that shape could NOT be made (a car of a few plain
+-- blocks, in place of the car's mesh, which says only = true)
 local ROUND = { plate = false, column = false, trunk = false, limb = false }
 local function standIn(d: any): any
 	local wedge = d.like or d.shape
@@ -1093,6 +1095,10 @@ function Kit:build(say: ((number) -> ())?): boolean
 				continue
 			end
 			local d = p.def
+			if d.instead and made[d.instead] then
+				p.none = true
+				continue
+			end
 			local from = p.mould or d.mesh and made[d.mesh]
 			if d.only and not from then
 				p.none = true
