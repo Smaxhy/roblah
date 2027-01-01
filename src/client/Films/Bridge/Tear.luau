@@ -267,7 +267,7 @@ function Tear.new(kit: any, X: any): any
 	for n = 1, 2 do
 		shard[n] = X.pile({ mesh = "tearShard" .. n, n = if low then 6 else 16, mat = "Glass", color = C.haze, shine = 0.25, fixed = true, cast = false, like = "CornerWedge" })
 	end
-	local air = X.pile({ mesh = "tearAir", n = if low then 4 else 10, mat = "Glass", color = C.pale, clear = 0.9, fixed = true, cast = false, only = true })
+	local air = X.pile({ mesh = "tearAir", n = if low then 4 else 10, mat = "Neon", color = C.pale, clear = 0.94, fixed = true, cast = false, only = true })
 	local LOOSE = {}
 	for i = 1, shard[1].def.n * 2 do
 		local size = (2.2 + 5.5 * h(i, 2) ^ 2) * (if low then 1.2 else 1)
@@ -464,7 +464,7 @@ function Tear.new(kit: any, X: any): any
 			if born > T.tear + 0.02 then
 				local a = (if i % 2 == 0 then 0 else pi) + 0.5 * hs(i, 110)
 				local far = 1 + 0.55 * E.out(u)
-				air.add(FRAME * CF(0, MID, 2 + 5 * h(i, 111)) * A(0, 0, a), V(2.3 * BROAD * far, 2.15 * HIGH * far, 30), nil, 1 - 0.13 * sin(pi * u))
+				air.add(FRAME * CF(0, MID, 2 + 5 * h(i, 111)) * A(0, 0, a), V(2.3 * BROAD * far, 2.15 * HIGH * far, 30), nil, 1 - 0.07 * sin(pi * u)) -- (light, no glass: the sun stood in that as white blades)
 			end
 		end
 		-- its blow over the road

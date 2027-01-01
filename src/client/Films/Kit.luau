@@ -226,6 +226,9 @@ end
 local function plainPart(p: any)
 	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.Massless = true, false, false, false, true
 	p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+	-- (a film says itself how bright it is: client/LightGuard would turn its light into plain plastic. Said here, for
+	-- what moves by its corners too: the Gate over the bridge stood there lit by the sun, a brown plate)
+	p:SetAttribute("NeonToned", true)
 end
 -- forget the kept shapes (their memory)
 function Kit.forget()
@@ -933,7 +936,6 @@ function Kit:piece(p: any, from: any): any
 	local first = if from then from:Clone() else standIn(d)
 	plainPart(first)
 	first.Name = d.mesh or d.shape or "piece"
-	first:SetAttribute("NeonToned", true) -- (a film says itself how bright it is: client/LightGuard would turn its light into plain plastic)
 	pcall(function()
 		first.Material = (Enum.Material :: any)[d.mat or "SmoothPlastic"]
 	end)

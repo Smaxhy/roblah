@@ -1544,7 +1544,11 @@ function Stage:over()
 	end)
 	-- (what fell is gone for good, client/LastBlow: it is not given back whole for client/MonsterAnim to put away again)
 	-- (nor what walked off in it, self.leaves: the server takes it away a moment later, and it stood there again till then)
-	local fell = self.model ~= nil and (self.model:GetAttribute("Fallen") == true or self.leaves == true)
+	-- (asked carefully: a boss already taken away may not answer, and the room's lamps come after this)
+	local asked, gone = pcall(function()
+		return self.model:GetAttribute("Fallen") == true
+	end)
+	local fell = self.leaves == true or (asked and gone)
 	pcall(function()
 		if self.leaves then
 			self:hide(function()
