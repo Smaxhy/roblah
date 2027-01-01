@@ -133,11 +133,12 @@ local function wall(body: Instance, v: any)
 	Kit.section(body, if w.here then "You stand at a wall" else "The next wall", 10, if w.here then nil else "at level " .. w.at)
 	local inside = card(body, "Wall", 11, nil, w.here)
 	text(inside, "Name", w.name, 20, if w.here then PALE else C.text, 1, F.title)
-	text(inside, "Say", w.line .. " " .. (if w.here then "Your level stands still until you do one of these." elseif w.near then "What you do from now on counts for it." else "You can begin 25 levels before it."), 14, C.sub, 2)
+	text(inside, "Say", w.line .. " " .. (if w.here then "Your level stands still until you do one of these." elseif w.near then "What you do from now on counts for it." else string.format("What you do counts for it from level %d on.", w.at - Lev.before(w.at))), 14, C.sub, 2)
 	for i, d in w.deeds do
 		count(inside, 2 + i, d.say, math.min(d.have, d.need), d.need, PALE)
 	end
-	text(inside, "Gives", string.format("Breaking it: %d points, and every stat can take %d more.", Lev.WALL_POINTS, Lev.WALL_ROOM), 13, C.sub, 9)
+	local more = if w.n < Lev.FREE_AT then string.format(", and every stat can take %d more.", Lev.WALL_ROOM) elseif w.n == Lev.FREE_AT then ", and no stat has a limit any more." else ", and the way on."
+	text(inside, "Gives", string.format("Breaking it: %d points%s", Lev.WALL_POINTS, more), 13, C.sub, 9)
 end
 
 local function tasks(body: Instance, v: any, narrow: boolean)
@@ -231,7 +232,7 @@ local function stats(body: Instance, v: any, narrow: boolean)
 		end
 		new("TextLabel", { Name = "From", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 29), Size = UDim2.new(1, 0, 0, 16), Text = if #words > 0 then table.concat(words, ", ") .. (if s.put > s.felt then string.format(" (%d put in)", s.put) else "") else "nothing yet", TextSize = 12, FontFace = F.uiMedium, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = inside.ZIndex + 1, Parent = row })
 	end
-	text(body, "Limit", if v.cap then string.format("You get a point with every level. Each stat takes up to %d now, and %d more with every wall.", v.cap, Lev.WALL_ROOM) else "You get a point with every level, and there is no limit to what a stat can take. The first ones count most.", 13, C.sub, 30)
+	text(body, "Limit", if v.cap then string.format("You get a point with every level. Each stat takes up to %d now, and %s.", v.cap, if v.walls + 1 < Lev.FREE_AT then string.format("%d more with the next wall", Lev.WALL_ROOM) else "as much as you like after the next wall") else "You get a point with every level, and there is no limit to what a stat can take. The first ones count most.", 13, C.sub, 30)
 	if st.o.onSpend then
 		Kit.button({ text = if v.left > 0 then "Spend your points" else "To your build", name = "Spend", style = if v.left > 0 then "primary" else "secondary", order = 31, size = UDim2.new(1, 0, 0, 46), zIndex = (body :: any).ZIndex + 1, onClick = function()
 			Panel.close()

@@ -124,6 +124,10 @@ function Page.paint(body: any, v: any, Panel: any, st: any)
 		end
 		Panel.paint()
 	end
+	local whole = e.step >= Data.STEPS -- (every door, and every last form)
+	for _, a in e.abilities do
+		whole = whole and a.form >= Data.FORMS
+	end
 	if not e.awake then
 		written(body, "SUCCESSOR FOUND.", "THE SYSTEM chose you in an earlier life, and it still means you. This life hasn't taken it up yet.")
 		local inside = Panel.card(body, "Wake", 5, nil, true)
@@ -137,7 +141,7 @@ function Page.paint(body: any, v: any, Panel: any, st: any)
 	elseif e.step == 0 then
 		written(body, "THE SYSTEM NOW ANSWERS TO YOU.", "Not much, yet. There are five doors. Each one teaches you one thing it could do.")
 	else
-		written(body, if e.step >= Data.STEPS then "AUTHORITY: COMPLETE." else string.format("AUTHORITY: %d OF %d.", e.step, Data.STEPS), string.format("The path itself: +%.0f%% to every blow, +%.0f%% Health. Nothing in it costs points. It grows when you use it.", e.own * 100, e.health * 100))
+		written(body, if whole then "AUTHORITY: COMPLETE." else string.format("AUTHORITY: %d OF %d.", e.step, Data.STEPS), string.format("The path itself: +%.0f%% to every blow, +%.0f%% Health. Nothing in it costs points. It grows when you use it.", e.own * 100, e.health * 100))
 	end
 	if e.awake then
 		door(body, e, Panel)
