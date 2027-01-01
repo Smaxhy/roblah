@@ -51,7 +51,7 @@ Plan.SLOW = { from = 3.8, to = 4.14, least = 0.16 }
 -- ── colors ──
 Plan.C = {
 	rim = rgb(126, 158, 255), deep = rgb(92, 62, 190), pale = rgb(224, 232, 255), dark = rgb(9, 8, 20), -- the tear
-	hide = rgb(44, 42, 58), scale = rgb(66, 62, 84), claw = rgb(24, 22, 30), ember = rgb(150, 116, 255), eye = rgb(214, 196, 255), -- the beast
+	hide = rgb(84, 78, 104), scale = rgb(128, 122, 144), claw = rgb(64, 58, 70), ember = rgb(150, 116, 255), eye = rgb(214, 196, 255), -- the beast
 	steel = rgb(132, 66, 50), road = rgb(74, 70, 72), line = rgb(206, 190, 160), water = rgb(70, 76, 96), -- the bridge (its steel is painted rust-red)
 	haze = rgb(246, 190, 146), sky = rgb(120, 132, 172),
 }
