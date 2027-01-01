@@ -3573,8 +3573,8 @@ function HunterLive.install(S)
 				local inst = D and D.of(p)
 				if not inst then
 					return false
-				elseif inst.bnFilm then
-					return true
+				elseif inst.bnFilm and os.clock() < (inst.bnFilm.untilT or 0) then
+					return true -- (never longer than the film may take: somebody whose computer says nothing holds no form open)
 				end
 				local room = inst.rooms and inst.rooms[inst.at]
 				return room ~= nil and (room.holdUntil or 0) > os.clock()
