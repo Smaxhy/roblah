@@ -8,6 +8,7 @@
 			o.say        (0..1) while it is being built
 			o.from, o.to  only that stretch of it (seconds): moves use one
 			o.onDone     when it is over, whatever happened
+			o.onEnd      (END) when it is over, skipped too: how its last picture stands to the Hunter, if it is the game's own
 			o.wall       by the clock on the wall: as long as it says, however slow the computer (else a hitch stops it)
 			o.made       one that Films.make got ready
 		Films.make(name, o?) -> made?         builds all of it, hidden (yields), to be played later; made.drop() puts it away
@@ -25,6 +26,8 @@ local FilmKit = require(script:WaitForChild("Kit"))
 local Films: any = { playing = nil, tier = nil :: string?, last = nil }
 local WHERE = { sixwings = "SixWings", volcano = "Volcano", system = "System", systemend = "SystemEnd", inherit = "Inherit", bridge = "Bridge" }
 Films.NAMES = WHERE
+Films.STEP = 0.2 -- seconds: one picture never brings it further than this
+Films.SETTLE = 1.1 -- seconds: so long a film that has an END takes to come to the light of the place it ends in
 -- what is known of this Hunter, for a film that writes it down: a function -> { strength = 120, agility = ... }
 Films.facts = nil :: (() -> any)?
 local stopping = false
@@ -75,7 +78,8 @@ local function stage(name: string, o: any, tier: string, asked: string?, stop: (
 				kit.facts = if ok then facts else nil
 			end
 			film = require(script:WaitForChild(WHERE[name])).new(kit)
-			local watch = if o.stop then task.spawn(function()
+			-- (stopped while it is being built: the building hears it, and doesn't go on for another minute)
+			local watch = task.spawn(function()
 				while not kit.built and not kit.dead do
 					if stop() then
 						kit.stop = true
@@ -83,11 +87,9 @@ local function stage(name: string, o: any, tier: string, asked: string?, stop: (
 					end
 					task.wait(0.1)
 				end
-			end) else nil
+			end)
 			local built = kit:build(o.say)
-			if watch then
-				pcall(task.cancel, watch)
-			end
+			pcall(task.cancel, watch)
 			if not built or stop() then
 				error("stopped", 0)
 			end
@@ -181,12 +183,14 @@ function Films.play(name: string, o: any?): boolean
 			if done then
 				return
 			end
-			-- (a hitch stops the clock for its length: no moment is ever skipped)
+			-- (a hitch stops the clock for its length: no moment is ever skipped. But a computer that is slow all the time
+			-- shows fewer pictures, not a longer film: at ten a second thirty seconds were forty-three, and the sound was
+			-- over before it)
 			if o.wall then
 				began = began or os.clock() - t
 				t = os.clock() - (began :: number)
 			else
-				t += math.min(dt, 0.07)
+				t += math.min(dt, Films.STEP)
 			end
 			slow = slow * 0.95 + dt * 0.05
 			if t >= over or stopping then
@@ -194,6 +198,8 @@ function Films.play(name: string, o: any?): boolean
 				kit.finished = not stopping
 				return
 			end
+			-- (one the game goes on from: no jump from its light to the place's)
+			kit.settle = if film.END and over == film.length then math.clamp((t - over) / Films.SETTLE + 1, 0, 1) else 0
 			local ok, err = pcall(function()
 				film.at(t)
 				kit:flush()
@@ -217,6 +223,9 @@ function Films.play(name: string, o: any?): boolean
 			RunService.Heartbeat:Wait()
 		end
 		Films.last = { name = name, tier = tier, t = t, frame = slow, report = kit.report }
+		if o.onEnd and film.END then
+			o.onEnd(film.END)
+		end
 		if failed then
 			error(failed, 0)
 		end

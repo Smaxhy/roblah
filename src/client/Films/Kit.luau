@@ -1354,6 +1354,7 @@ local function aim(to: Vector3): (number, number)
 	aimed[key] = best
 	return best[1], best[2]
 end
+local SETTLES = { "Brightness", "Ambient", "OutdoorAmbient", "ColorShift_Top", "ExposureCompensation" }
 function Kit:sky()
 	local s = self.state
 	if not s or not self.taken then
@@ -1376,6 +1377,15 @@ function Kit:sky()
 	L.OutdoorAmbient, L.Ambient = low, low
 	L.ColorShift_Top = times(s.sunColor, 0.28)
 	L.ExposureCompensation = clamp(s.exposure or 0, -3, 3)
+	-- (its last second, when the game goes on from its last picture: its light becomes the place's own, Films.play)
+	local own = self.settle or 0
+	if own > 0 then
+		local was = self.taken.props
+		for _, p in SETTLES do
+			local a, b = L[p], was[p]
+			L[p] = if typeof(a) == "Color3" then a:Lerp(b, own) else a + (b - a) * own
+		end
+	end
 	local a = self.air
 	-- (in the day hardly anything; at dusk the haze carries the colors of the sky)
 	local dusk = clamp(((s.hazeDensity or 0.0004) - 0.0004) / 0.00022, 0, 1)

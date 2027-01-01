@@ -93,7 +93,7 @@ E.own = {
 	last_guest = "seat",
 }
 -- the ones whose changes are their own too, by their kind: { at the second stage, at the third } (client/BossPhases)
-E.ownPhase = { measure_weigher = { "pan", "nought" }, measure_auditor = { "pens", "reads" }, measure_plumb = { "quarters", "swings" }, measure_long = { "trade", "shed" }, measure_crown = { "snuff", "dark" }, measure_gatewright = { "gates", "shed" }, measure_end = { "takes", "tips", "cant" }, last_guest = { "fans", "split" }, last_drover = { "team", "breaks" } }
+E.ownPhase = { measure_weigher = { "pan", "nought" }, measure_auditor = { "pens", "reads" }, measure_plumb = { "quarters", "swings" }, measure_long = { "trade", "shed" }, measure_crown = { "snuff", "dark" }, measure_gatewright = { "gates", "shed" }, measure_end = { "takes", "tips", "cant" }, last_guest = { "fans", "split" }, last_drover = { "team", "breaks" }, the_system = { "administrator", "failing" } }
 -- a class trial's keeper, by its tier (`trial` on the scene; held for E.seconds of it)
 E.trials = { "dark", "souls", "fall" }
 -- the two island bosses, by their island (server/HunterLive/IslandOps holds them for ISLAND seconds)
@@ -174,6 +174,8 @@ end
 -- (whole the first time a life sees this boss's phase, or brings this boss down; after that the
 -- change is only its roar and its words, and the fall is one short look)
 E.PHASE, E.PHASE_SEEN = 3, 1.1
+-- (whose change is longer, and is whole every time: client/Beneath/PhaseScenes)
+E.phaseSecs = { the_system = 4.6 }
 E.FALL, E.FALL_SEEN = 3.75, 0
 local GROWS = { cave_bear = true, sabre_cat = true, wyvern = true, storm_wyvern = true, thunderbird = true, basilisk = true, ice_bear_alpha = true, kraken_spawn = true, elder_treant = true, treant = true, phase_spider = true, weaver_spider = true, ironback_centipede = true, bog_toad = true, dragonkin = true }
 local ARMS = { warlord = true, demon_knight = true, hollow_king = true, demon_noble = true, grave_knight = true, orc_warchief = true, minotaur_champion = true, frost_giant_jarl = true, ice_elf_warchief = true, hobgoblin = true, blade_mantis = true, dwarf_forgelord = true }

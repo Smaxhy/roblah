@@ -14,6 +14,7 @@
 		local B = Beneath.install(D, X)      once, by Dungeon (X: its helpers)
 			B.own, B.hall                    joined to the Measure's (HunterLive/Measure)
 			B.film(inst, room, film)         everybody in there sees it; the fight waits for all of them
+			B.begun(player, n)               its first picture is on this one's screen: from here it may run to its end
 			B.seen(player, n)                it is over on this one's screen
 			B.pull(inst, g, secs, after?)    the ground's pull: studs a second a second, up is more than 0
 			B.way                            Way
@@ -86,19 +87,36 @@ function Beneath.install(D: any, X: any): any
 		end
 		return out
 	end
+	-- (a film has to be built on each computer first, and a slow one shows fewer pictures a second. So there are two clocks:
+	-- film.most, how long a screen may take to its first picture, and from that picture on this much for the film itself)
+	B.ROOM = { 1.6, 6 } -- (times its length, and seconds)
+	local function waits(f: any)
+		-- (till whoever takes longest: only those who are still in there, and haven't seen the end of it)
+		local till = f.since
+		for _, player in X.standing(f.inst) do
+			if not f.seen[player] then
+				local b = f.begun[player]
+				till = math.max(till, if b then b + f.film.secs * B.ROOM[1] + B.ROOM[2] else f.since + f.film.most)
+			end
+		end
+		f.untilT = math.max(f.untilT, till)
+		D.holdOn(f.inst, f.untilT)
+	end
 	function B.film(inst: any, room: any, film: any)
 		serial += 1
 		local now = os.clock()
-		inst.bnFilm = { n = serial, film = film, seen = {}, untilT = now + film.most, room = room }
-		for _, player in X.standing(inst) do
-			local life = X.lifeOf(player)
-			local flags = life and life.flags
-			local key = "bn_saw_" .. film.id
-			B.tell(player, "film", { name = film.id, n = serial, long = film.secs, most = film.most, again = film.again, from = if flags and flags[key] then film.again else nil, stats = numbers(life) })
-			if flags then
-				flags[key] = true
+		inst.bnFilm = { n = serial, inst = inst, film = film, seen = {}, begun = {}, since = now, untilT = now + film.most, room = room }
+		-- (whoever lies there sees it too, and nobody waits for them)
+		for player, st in inst.players do
+			if (st == "in" or st == "down") and player.Parent then
+				local at = inst.bnStand and inst.bnStand[player]
+				B.tell(player, "film", {
+					name = film.id, n = serial, long = film.secs, most = film.most, again = film.again, stats = numbers(X.lifeOf(player)),
+					stand = if at and film.id == B.Gate.gates[B.Gate.ID].film.id then { at:GetComponents() } else nil,
+				})
 			end
 		end
+		waits(inst.bnFilm)
 		-- (it is over, and everybody is back from the film: what was built for this comes apart in lights)
 		if film.id == B.Gate.gates[B.Gate.ID].filmEnd.id then
 			local mine = serial
@@ -113,9 +131,17 @@ function Beneath.install(D: any, X: any): any
 			end)
 		end
 	end
+	function B.begun(player: Player, n: any)
+		local inst = D.of(player)
+		local f = inst and inst.bnFilm
+		if f and f.n == n and not f.begun[player] and not f.seen[player] then
+			f.begun[player] = os.clock()
+			waits(f)
+		end
+	end
 	-- one of its films for somebody by themselves (the mod menu)
 	function B.show(player: Player, id: string, secs: number)
-		B.tell(player, "film", { name = id, long = secs, most = secs + 20, stats = numbers(X.lifeOf(player)) })
+		B.tell(player, "film", { name = id, long = secs, most = 60, stats = numbers(X.lifeOf(player)) })
 	end
 	-- THE BLOW THAT ENDS IT, before the ending film: everybody sees it land (client/Beneath/FightCues, sysLast). -> seconds
 	B.BLOW = 1.2
@@ -155,7 +181,11 @@ function Beneath.install(D: any, X: any): any
 	if S.handlers then
 		S.handlers.hwBeneath = function(player: Player, _session: any, a: any): any
 			if type(a) == "table" and type(a.n) == "number" then
-				B.seen(player, a.n)
+				if a.begun == true then
+					B.begun(player, a.n)
+				else
+					B.seen(player, a.n)
+				end
 			end
 			return { ok = true }
 		end
@@ -311,6 +341,9 @@ function Beneath.install(D: any, X: any): any
 						ch:PivotTo(CFrame.lookAt(at, at + V3(0, 0, -1)))
 						local root = ch:FindFirstChild("HumanoidRootPart")
 						if root then
+							-- (where the film leaves them: client/Beneath puts them back there after it, wherever they have run to)
+							inst.bnStand = inst.bnStand or {}
+							inst.bnStand[player] = CFrame.lookAt(at, at + V3(0, 0, -1)) - V3(0, 0.5, 0)
 							root.AssemblyLinearVelocity = Vector3.zero
 						end
 					end)

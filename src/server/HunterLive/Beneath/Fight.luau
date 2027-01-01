@@ -340,12 +340,15 @@ function Fight.install(X: any, _Kit: any, B: any): any
 				failure(g)
 				g.S.start()
 			elseif boss.phase >= 2 then
-				if not g.began then
+				-- (not in the step that lets its scene begin: it was stood upright in the middle of getting up)
+				if not g.began and not F.held() then
 					g.began = true
 					F.act(m, "idle", 0)
 					g.P.start()
 				end
-				g.P.step(now)
+				if g.began then
+					g.P.step(now)
+				end
 			end
 		elseif g.part == 3 then
 			g.S.step(now)
