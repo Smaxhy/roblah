@@ -83,7 +83,7 @@ Leveler.GATE = { 115, 140, 860, 1750, 2750, 4500 }
 Leveler.HOW = {
 	"What is weaker than you is worth almost nothing. What is stronger is worth far more.",
 	"A hall without being hit, a boss before its time, alone, no potion: each pays again.",
-	"Your own tasks pay most. Three a day count by themselves.",
+	"Your own tasks pay on top of it. Three a day count by themselves.",
 	"At a wall your level stands still until you have done one hard thing.",
 }
 
@@ -94,15 +94,15 @@ Leveler.HOW = {
 Leveler.WALLS = {
 	{ at = 50, name = "The First No", line = "So far it was only practice.", deeds = {
 		{ id = "w1a", on = "gate", want = { gap = 1 }, need = 1, say = "Clear a Gate one rank above yours." },
-		{ id = "w1b", on = "boss", want = { gap = 0, alone = true, dry = true }, need = 1, say = "Bring down a boss of your rank alone, with no potion." },
+		{ id = "w1b", on = "boss", want = { gap = 0, alone = true, dry = true }, need = 1, say = "Bring down a boss of your rank or higher alone, with no potion." },
 	} },
 	{ at = 100, name = "Every Hall of It", line = "Strong is not enough here. Be careful.", deeds = {
-		{ id = "w2a", on = "gate", want = { gap = 0, clean = 4 }, need = 1, say = "In one Gate of your rank, clear 4 halls without being hit." },
-		{ id = "w2b", on = "gate", want = { gap = 0, alone = true, low = 0.15 }, need = 1, say = "Win a Gate of your rank alone, from under 15% Health." },
+		{ id = "w2a", on = "gate", want = { gap = 0, clean = 4 }, need = 1, say = "In one Gate of your rank or higher, clear 4 halls without being hit." },
+		{ id = "w2b", on = "gate", want = { gap = 0, alone = true, low = 0.15 }, need = 1, say = "Win a Gate of your rank or higher alone, from under 15% Health." },
 	} },
 	{ at = 200, name = "Before It Wakes", line = "It was never going to be a fair fight. Make it a short one.", deeds = {
-		{ id = "w3a", on = "boss", want = { gap = 0, alone = true, early = true }, need = 2, say = "Bring down 2 bosses of your rank alone, each before its time." },
-		{ id = "w3b", on = "boss", want = { gap = 0, still = true }, need = 2, say = "Bring down 2 bosses of your rank without one blow from them." },
+		{ id = "w3a", on = "boss", want = { gap = 0, alone = true, early = true }, need = 2, say = "Bring down 2 bosses of your rank or higher alone, each before its time." },
+		{ id = "w3b", on = "boss", want = { gap = 0, still = true }, need = 2, say = "Bring down 2 bosses of your rank or higher without one blow from them." },
 	} },
 	{ at = 300, name = "Two Steps Too High", line = "Nobody would let you in there. Go in.", deeds = {
 		{ id = "w4a", on = "gate", want = { gap = 2 }, need = 1, say = "Clear a Gate two ranks above yours (at S: SS+)." },
@@ -110,11 +110,11 @@ Leveler.WALLS = {
 	} },
 	{ at = 450, name = "Nothing to Drink", line = "What keeps you up has to be you.", deeds = {
 		{ id = "w5a", on = "gate", want = { gap = 1, dry = true }, need = 3, row = true, say = "Clear 3 Gates above your rank in a row with no potion." },
-		{ id = "w5b", on = "gate", want = { gap = 0, kind = "red", alone = true, dry = true }, need = 1, say = "Clear a Red Gate of your rank alone, with no potion." },
+		{ id = "w5b", on = "gate", want = { gap = 0, kind = "red", alone = true, dry = true }, need = 1, say = "Clear a Red Gate of your rank or higher alone, with no potion." },
 	} },
 	{ at = 600, name = "Not One Scratch", line = "They all get you once. Not today.", deeds = {
 		{ id = "w6a", on = "boss", want = { gap = 1, still = true }, need = 1, say = "Bring down a boss above your rank without one blow from it." },
-		{ id = "w6b", on = "gate", want = { gap = 0, unhurt = true }, need = 1, say = "Clear a Gate of your rank without being hit once." },
+		{ id = "w6b", on = "gate", want = { gap = 0, unhurt = true }, need = 1, say = "Clear a Gate of your rank or higher without being hit once." },
 	} },
 	{ at = 800, name = "The Last Ordinary One", line = "After this nobody has a word for what you are.", deeds = {
 		{ id = "w7a", on = "gate", want = { gap = 3, alone = true }, need = 1, say = "Clear a Gate three ranks above yours (at S: SSS+), alone." },
@@ -193,6 +193,10 @@ end
 -- ══ 3. POINTS ══════════════════════════════════════════════════════════════
 Leveler.WALL_POINTS = 8
 Leveler.WALL_ROOM = 40 -- (how much more one stat can take with each wall down)
+-- its deeds count from so many levels before it, so that nobody has to do a hard thing twice
+function Leveler.before(at: number): number
+	return math.max(5, math.floor(at * 0.1))
+end
 Leveler.FREE_AT = 4 -- (from this wall on there is no limit but the points themselves)
 function Leveler.points(level: number, lev: any): number
 	local l = math.max(0, math.floor(level))
@@ -246,17 +250,17 @@ Leveler.DAY = {
 	{ id = "d_mend", kind = "own", class = "healer", on = "mend", need = { 8, 10, 14, 16, 18, 20 }, name = "On Your Feet", say = "Use %d moves that heal in a fight." },
 	-- hard
 	{ id = "d_above", kind = "hard", on = "gate", want = { gap = 1 }, need = { 1, 1, 1, 1, 1, 1 }, name = "One Up", say = "Clear a Gate above your rank." },
-	{ id = "d_halls", kind = "hard", on = "hall", want = { gap = 0, clean = true }, need = { 2, 2, 3, 3, 4, 4 }, name = "Nobody Touched Me", say = "Clear %d halls of your rank without being hit." },
-	{ id = "d_early", kind = "hard", on = "boss", want = { gap = 0, early = true }, need = { 1, 1, 1, 1, 2, 2 }, name = "Over Already", one = "Bring down a boss of your rank before its time.", say = "Bring down %d bosses of your rank before their time." },
+	{ id = "d_halls", kind = "hard", on = "hall", want = { gap = 0, clean = true }, need = { 2, 2, 3, 3, 4, 4 }, name = "Nobody Touched Me", say = "Clear %d halls of your rank or higher without being hit." },
+	{ id = "d_early", kind = "hard", on = "boss", want = { gap = 0, early = true }, need = { 1, 1, 1, 1, 2, 2 }, name = "Over Already", one = "Bring down a boss of your rank or higher before its time.", say = "Bring down %d bosses of your rank or higher before their time." },
 	{ id = "d_elite", kind = "hard", on = "foe", want = { gap = 0, elite = true }, need = { 2, 3, 3, 4, 5, 6 }, name = "The Marked Ones First", say = "Bring down %d elites of your rank or higher." },
-	{ id = "d_still", kind = "hard", on = "boss", want = { gap = 0, still = true }, need = { 1, 1, 1, 1, 1, 1 }, name = "It Never Reached You", say = "Bring down a boss of your rank without one blow from it." },
+	{ id = "d_still", kind = "hard", on = "boss", want = { gap = 0, still = true }, need = { 1, 1, 1, 1, 1, 1 }, name = "It Never Reached You", say = "Bring down a boss of your rank or higher without one blow from it." },
 	{ id = "d_over", kind = "hard", on = "foe", want = { gap = 1 }, need = { 4, 6, 8, 10, 12, 15 }, name = "Bigger Than You", say = "Bring down %d foes that stand above your rank." },
 	{ id = "d_slip", kind = "hard", on = "slip", need = { 4, 5, 7, 8, 10, 12 }, name = "By a Hair", say = "Dodge %d blows at the last moment." },
 	-- how you go about it
-	{ id = "d_alone", kind = "way", on = "gate", want = { gap = 0, alone = true }, need = { 1, 1, 1, 1, 1, 1 }, name = "Nobody Else", say = "Clear a Gate of your rank alone." },
-	{ id = "d_with", kind = "way", on = "gate", want = { gap = 0, company = true }, need = { 1, 1, 1, 1, 1, 1 }, name = "Bring Somebody", say = "Clear a Gate of your rank with somebody beside you." },
-	{ id = "d_dry", kind = "way", on = "gate", want = { gap = 0, dry = true }, need = { 1, 1, 1, 2, 2, 2 }, name = "Leave the Bottle Shut", one = "Clear a Gate of your rank with no potion.", say = "Clear %d Gates of your rank with no potion." },
-	{ id = "d_bare", kind = "way", on = "hall", want = { gap = 0, bare = true }, need = { 1, 1, 2, 2, 2, 3 }, name = "With the Weapon Alone", one = "Clear a hall of your rank without one move.", say = "Clear %d halls of your rank without one move." },
+	{ id = "d_alone", kind = "way", on = "gate", want = { gap = 0, alone = true }, need = { 1, 1, 1, 1, 1, 1 }, name = "Nobody Else", say = "Clear a Gate of your rank or higher alone." },
+	{ id = "d_with", kind = "way", on = "gate", want = { gap = 0, company = true }, need = { 1, 1, 1, 1, 1, 1 }, name = "Bring Somebody", say = "Clear a Gate of your rank or higher with somebody beside you." },
+	{ id = "d_dry", kind = "way", on = "gate", want = { gap = 0, dry = true }, need = { 1, 1, 1, 2, 2, 2 }, name = "Leave the Bottle Shut", one = "Clear a Gate of your rank or higher with no potion.", say = "Clear %d Gates of your rank or higher with no potion." },
+	{ id = "d_bare", kind = "way", on = "hall", want = { gap = 0, bare = true }, need = { 1, 1, 2, 2, 2, 3 }, name = "With the Weapon Alone", one = "Clear a hall of your rank or higher without one move.", say = "Clear %d halls of your rank or higher without one move." },
 	{ id = "d_turn", kind = "way", on = "turn", need = { 2, 3, 4, 5, 6, 7 }, name = "Back to Sender", say = "Turn %d blows with your guard at the last moment." },
 	{ id = "d_held", kind = "way", on = "held", need = { 1, 1, 1, 1, 1, 1 }, name = "Nobody Gets Past", say = "Hold a broken Gate in the streets until it closes." },
 	{ id = "d_help", kind = "way", on = "help", need = { 2, 2, 3, 3, 4, 4 }, name = "Move, All of You", say = "Get %d people who froze out of the way." },
@@ -265,18 +269,18 @@ Leveler.DAY = {
 Leveler.WEEK = {
 	{ id = "k_seven", on = "gate", want = { gap = 0 }, need = 7, name = "Seven Doors", say = "Clear 7 Gates, none of them below your rank." },
 	{ id = "k_above", on = "gate", want = { gap = 1 }, need = 3, name = "Wrong Door, Right Hunter", say = "Clear 3 Gates above your rank." },
-	{ id = "k_halls", on = "hall", want = { gap = 0, clean = true }, need = 14, name = "Fourteen Quiet Rooms", say = "Clear 14 halls of your rank without being hit." },
-	{ id = "k_bosses", on = "boss", want = { gap = 0, alone = true }, need = 5, name = "Just You and It", say = "Bring down 5 bosses of your rank alone." },
-	{ id = "k_dry", on = "gate", want = { gap = 0, dry = true }, need = 4, row = true, name = "Thirsty", say = "Clear 4 Gates of your rank in a row with no potion." },
-	{ id = "k_early", on = "boss", want = { gap = 0, early = true }, need = 6, name = "No Time for This", say = "Bring down 6 bosses of your rank before their time." },
+	{ id = "k_halls", on = "hall", want = { gap = 0, clean = true }, need = 14, name = "Fourteen Quiet Rooms", say = "Clear 14 halls of your rank or higher without being hit." },
+	{ id = "k_bosses", on = "boss", want = { gap = 0, alone = true }, need = 5, name = "Just You and It", say = "Bring down 5 bosses of your rank or higher alone." },
+	{ id = "k_dry", on = "gate", want = { gap = 0, dry = true }, need = 4, row = true, name = "Thirsty", say = "Clear 4 Gates of your rank or higher in a row with no potion." },
+	{ id = "k_early", on = "boss", want = { gap = 0, early = true }, need = 6, name = "No Time for This", say = "Bring down 6 bosses of your rank or higher before their time." },
 } :: { any }
 -- for the whole life, three steps each
 Leveler.STAND = {
 	{ id = "s_above", on = "gate", want = { gap = 1 }, need = { 5, 25, 100 }, name = "Above Your Mark", say = "Gates above your rank cleared" },
-	{ id = "s_clean", on = "hall", want = { gap = 0, clean = true }, need = { 15, 90, 400 }, name = "Untouched", say = "halls of your rank without being hit" },
-	{ id = "s_alone", on = "boss", want = { gap = 0, alone = true }, need = { 10, 60, 250 }, name = "One Against One", say = "bosses of your rank brought down alone" },
+	{ id = "s_clean", on = "hall", want = { gap = 0, clean = true }, need = { 15, 90, 400 }, name = "Untouched", say = "halls of your rank or higher without being hit" },
+	{ id = "s_alone", on = "boss", want = { gap = 0, alone = true }, need = { 10, 60, 250 }, name = "One Against One", say = "bosses of your rank or higher brought down alone" },
 	{ id = "s_early", on = "boss", want = { gap = 0, early = true }, need = { 10, 60, 250 }, name = "Ahead of the Clock", say = "bosses brought down before their time" },
-	{ id = "s_dry", on = "gate", want = { gap = 0, dry = true }, need = { 10, 60, 250 }, name = "The Bottle Is Full", say = "Gates of your rank with no potion" },
+	{ id = "s_dry", on = "gate", want = { gap = 0, dry = true }, need = { 10, 60, 250 }, name = "The Bottle Is Full", say = "Gates of your rank or higher with no potion" },
 	{ id = "s_brink", on = "gate", want = { gap = 0, low = 0.15 }, need = { 3, 12, 40 }, name = "Nearly", say = "Gates won from under 15% Health" },
 } :: { any }
 Leveler.taskById = {} :: { [string]: any }

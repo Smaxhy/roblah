@@ -23,7 +23,7 @@ quarter. Measured on the live server, a B-rank in a B-rank Gate: another Hunter 
 1.2; in a D-rank Gate 0.2; alone and unhurt in an A-rank one 3.4.
 
 **The level.** No rank limits it, and it stands before a *wall*: at 50, 100, 200, 300, 450, 600 and 800 it stops until one hard
-thing is done (two to choose from; they count from 25 levels before it). XP earned at a wall isn't lost: half of it waits behind it,
+thing is done (two to choose from; they count from a little before it: a tenth of its level, 5 at least). XP earned at a wall isn't lost: half of it waits behind it,
 up to three levels' worth. A broken wall gives 8 points and 40 more room for each stat; after the fourth there is no limit. It is
 shown as "LEVEL 312, 4 of 7 walls down", with a pale white line.
 
@@ -86,4 +86,4 @@ it for the next. THE SYSTEM writes what is new, in its own hand (`Beneath/Panel`
 Where: `client/Heir` (the key and what is told), `UI/HeirSlot` (the button), `HeirFx` (the looks), `UI/AuthorityPage` (the
 Leveler's window, last tab), `HunterLive/AuthorityArts` (what the abilities do), `Games/BitLeveling/HeirTrials`. The mod menu: page
 New, "THE SYSTEM's heir" (it stays on the account until "Take it away again") and "The Leveler's own rules". Checks:
-`tests/authority_check`, `tests/heir_menu_check`, `tests/leveler_ui_check`; pictures of the looks: `tools/vfx/heir_sheet`.
+`tests/authority_check`, `tests/heir_menu_check`, `tests/leveler_ui_check`, and two evenings played and read, `tests/leveler_evening_check`; pictures of the looks: `tools/vfx/heir_sheet`.

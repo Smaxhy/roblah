@@ -272,7 +272,7 @@ function Leveler.install(L: any): any
 	end
 	local function near(level: number, wall: any): boolean
 		-- (its deeds count a little before you stand there: nobody has to do a hard thing twice)
-		return level >= wall.at - math.max(5, math.floor(wall.at * 0.1))
+		return level >= wall.at - Lev.before(wall.at)
 	end
 
 	local function broken(player: any, session: any, lev: any, wall: any)
@@ -321,7 +321,7 @@ function Leveler.install(L: any): any
 		t.picked = picked or nil
 		raise(lev, "task", Lev.MARKS.day)
 		local got = Prog.grant(player, session, Lev.pay(math.max(1, rankOf(session)), "day", picked), "task", { task = t.id })
-		note(player, session, string.format("%s: done. +%s XP", Lev.taskById[t.id].name, Lv.comma(got)), "good")
+		note(player, session, string.format("Today's, %s: done. +%s XP", Lev.taskById[t.id].name, Lv.comma(got)), "good")
 	end
 	local function weekDone(player: any, session: any, lev: any, w: any)
 		local d = Lev.taskById[w.id]
@@ -417,7 +417,7 @@ function Leveler.install(L: any): any
 					lev.extra = (lev.extra or 0) + Lev.PAY.standPoints[at + 1]
 					raise(lev, "task", Lev.MARKS.stand[at + 1])
 					Prog.grant(player, session, Lev.pay(rank, "stand", at + 1), "task", { task = d.id })
-					note(player, session, string.format("%s, step %d of 3. +%d points", d.name, at + 1, Lev.PAY.standPoints[at + 1]), "good")
+					note(player, session, string.format("Always there, %s: step %d of 3. +%d points", d.name, at + 1, Lev.PAY.standPoints[at + 1]), "good")
 				end
 			end
 		end
