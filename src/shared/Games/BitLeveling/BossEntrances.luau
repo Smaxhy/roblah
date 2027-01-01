@@ -175,7 +175,7 @@ end
 -- change is only its roar and its words, and the fall is one short look)
 E.PHASE, E.PHASE_SEEN = 3, 1.1
 -- (whose change is longer, and is whole every time: client/Beneath/PhaseScenes)
-E.phaseSecs = { the_system = 4.6 }
+E.phaseSecs = { the_system = 6.4 }
 E.FALL, E.FALL_SEEN = 3.75, 0
 local GROWS = { cave_bear = true, sabre_cat = true, wyvern = true, storm_wyvern = true, thunderbird = true, basilisk = true, ice_bear_alpha = true, kraken_spawn = true, elder_treant = true, treant = true, phase_spider = true, weaver_spider = true, ironback_centipede = true, bog_toad = true, dragonkin = true }
 local ARMS = { warlord = true, demon_knight = true, hollow_king = true, demon_noble = true, grave_knight = true, orc_warchief = true, minotaur_champion = true, frost_giant_jarl = true, ice_elf_warchief = true, hobgoblin = true, blade_mantis = true, dwarf_forgelord = true }

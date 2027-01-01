@@ -33,7 +33,7 @@ end
 local RULES: any = {
 	-- (watched: in these the camera looks away from the Hunter on purpose: a face, a gate, a guardian that rises)
 	-- (beats: the owner's own times, docs/films/DUNGEON_BENEATH.txt, and what must begin there)
-	system = { module = "System", length = 30, clear = {}, land = {}, deep = true, watched = { { 8.95, 11.72 }, { 25.3, 28.1 } },
+	system = { module = "System", length = 47, clear = {}, land = {}, deep = true, watched = { { 8.95, 11.72 }, { 42.3, 45.1 } },
 		beats = { unlock = 2.5, watch = 5, dark = 8, hand = 11, close = 13.5, land = 16, charge = 19, there = 22, arms = 25, stand = 28 } },
 	systemend = { module = "SystemEnd", length = 10, clear = {}, land = {}, deep = true, watched = {}, beats = { start = 0, knee = 2, reach = 4.5, dissolve = 7 } },
 	inherit = { module = "Inherit", length = 14, clear = {}, land = {}, deep = true, watched = {}, face = { 6.95, 8.1 },

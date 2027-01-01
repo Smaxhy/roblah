@@ -2846,6 +2846,9 @@ local function playLayers(layers: any, at: any, opts: any, element: string?)
 		local name, lv, lp, ld, chance = layer[1], layer[2] or 1, layer[3] or 1, layer[4] or 0, layer[5]
 		if chance == nil or rng:NextNumber() < chance then
 			local function go()
+				if opts and opts.alive and not opts.alive() then
+					return -- (what it belonged to is over, skipped: its later parts don't come)
+				end
 				if string.sub(name, 1, 1) == "@" then
 					local sub = WorldSfx.magicCue(element or "arcane", string.sub(name, 2))
 					if sub then

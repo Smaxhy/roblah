@@ -132,7 +132,7 @@ WHERE EVERY SCRIPT SITS
     Client > Beneath > Panel
         THE SYSTEM's own words on the screen.
     Client > Films > System  (and 7 more inside it)
-        The opening film, 30 seconds.
+        The opening film, 47 seconds, with your first fight in it.
     Client > Films > SystemEnd  (and 1 more inside it)
         The ending film, 10 seconds.
     Client > Films > Inherit

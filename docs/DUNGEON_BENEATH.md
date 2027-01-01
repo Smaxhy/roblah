@@ -15,7 +15,7 @@ leveler different tasks, different experience overall stats etc".
    the way out doesn't come. Behind the fallen boss the wall breaks open and an ancient gate comes out of it. Nobody is ever
    told that this can happen. Nobody goes down for 75 seconds: the way out is there again. Numbers: `Config.FIND`.
 2. **Down.** A second dungeon that is on no map: three stretches, each stranger than the last. It ends at colossal doors.
-3. **The opening film**, 30 seconds: the cathedral, the watchers, THE SYSTEM, the fall, the plate beneath, the first blows.
+3. **The opening film**, 47 seconds: the cathedral, the watchers, THE SYSTEM, the fall, the plate beneath, and the first fight (seventeen shots, one guardian after another, then THE SYSTEM itself: `client/Films/System/Clash`).
    It ends where the fight begins, behind your own shoulder.
 4. **Phase I, the guardians.** Sentinel, Judicator, Hollow, Architect. THE SYSTEM hangs over the far edge and watches.
 5. **Phase II, the Administrator.** Seven powers. It learns what you do too often.

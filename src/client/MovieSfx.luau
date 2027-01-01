@@ -152,7 +152,7 @@ function MovieSfx.play(name: string, o: any?)
 		for _, l in cue or { { name } } do
 			room(W, l[1])
 		end
-		pcall(W.play, name, at, { volume = o.volume or 1, pitch = o.pitch or 1, prio = 3, bus = "film", near = at and 50 or nil, far = at and 900 or nil })
+		pcall(W.play, name, at, { volume = o.volume or 1, pitch = o.pitch or 1, prio = 3, bus = "film", alive = o.alive, near = at and 50 or nil, far = at and 900 or nil })
 	end
 	local d = tonumber(o.delay) or 0
 	if d > 0.01 then

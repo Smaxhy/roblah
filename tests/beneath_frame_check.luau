@@ -249,7 +249,7 @@ Rig.run("beneath_frame_check", { maxSeconds = 60000, hunters = { { "Kai", 941, 6
 		end)
 		local f2 = pushed("film", n2, mira)
 		check(f1 and f1.from == nil and f2 and f2.from == nil, "who has seen it sees all of it again, as who hasn't", f1 and f1.from)
-		check(f1 and f1.again == 24 and f1.long == 30, "  (and is told where its end begins, for who wants them short)", f1 and f1.again)
+		check(f1 and f1.again == 37.6 and f1.long == 47, "  (and is told where its end begins, for who wants them short)", f1 and f1.again)
 		S.handlers.hwBeneath(kai.p, S.sessions[kai.p], { n = f1 and f1.n })
 		t.wait(2)
 		check(two.rooms[4].holdUntil ~= nil, "one of them is back: the fight waits for the other")

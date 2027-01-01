@@ -43,7 +43,7 @@ env.settle({ me })
 
 -- the stand-in: its stage needs `builds` seconds, and it writes down which seconds of it were shown
 local builds, seen, began = 1, nil :: any, 0
-local LONG = 30 -- (and from the third on a shorter one: it is stepped through picture by picture)
+local LONG = 47 -- (and from the third on a shorter one: it is stepped through picture by picture)
 Kit.new = function()
 	local k: any = { built = false }
 	function k.build()

@@ -348,6 +348,9 @@ function Film.new(kit: any, o: any): any
 			end
 		elseif t > 11.4 and t < 13.7 then
 			glare:set(P + V(0, 0.5, 0) + toCam * 3.4, rgb(196, 206, 255), 0.26 * F.bump(11.45, 11.8, 13.3, 13.65, t), 16)
+		elseif t > 25.2 and t < 26.88 then
+			-- (it throws its arms open: black before a black sky, it is lit from the front)
+			glare:set(S + V(-15, 30, 27), rgb(214, 216, 250), 4.8 * F.span(25.2, 25.5, t), 60)
 		elseif t > 25.9 then
 			glare:set(S + V(0, 40, -16), rgb(206, 212, 255), 0.9 * E.io(F.span(25.9, 26.8, t)), 60)
 		else
@@ -389,7 +392,13 @@ function Film.new(kit: any, o: any): any
 		kit:panel(list, if t > 28.3 then 0.7 else nil)
 	end
 
-	local film: any = { length = Film.LENGTH, beats = Film.beats, cuts = CUTS, X = X, END = Film.END }
+	-- (every cut there is: its own, and the first fight's)
+	local cuts = table.clone(clash.cuts)
+	for _, at in CUTS do
+		table.insert(cuts, if at < clash.from then at else at + LATER)
+	end
+	table.sort(cuts)
+	local film: any = { length = Film.LENGTH, beats = Film.beats, cuts = cuts, X = X, END = Film.END }
 	-- (t: the film's own seconds. What comes after the first fight is told in the seconds it would have without it)
 	function film.at(t: number)
 		if t >= clash.from and t < clash.to then
