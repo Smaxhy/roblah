@@ -178,13 +178,13 @@ function Cut.new(kit: any, X: any): any
 	local low = X.low
 	local pile = X.pile
 	local many = X.n
-	local bow = pile({ mesh = "cutBow", n = 1, mat = "Neon", color = RIM, cast = false, fixed = true })
-	local torn = pile({ mesh = "cutTorn", n = 2, mat = "Neon", color = RIM, cast = false, fixed = true })
+	local bow = pile({ mesh = "cutBow", only = true, n = 1, mat = "Neon", color = RIM, cast = false, fixed = true })
+	local torn = pile({ mesh = "cutTorn", only = true, n = 2, mat = "Neon", color = RIM, cast = false, fixed = true })
 	local sliver = pile({ mesh = "cutSliver", n = 84, mat = "Neon", color = PALE, cast = false })
-	local bolt = pile({ mesh = "cutBolt", n = 14, mat = "Neon", color = PALE, cast = false })
+	local bolt = pile({ mesh = "cutBolt", only = true, n = 14, mat = "Neon", color = PALE, cast = false })
 	local scale = pile({ mesh = "cutScale", n = 26, mat = "Slate", color = C.scale })
-	local crack = pile({ mesh = "cutCrack", n = 9, mat = "Slate", color = rgb(17, 15, 18), cast = false, fixed = true })
-	local slab = pile({ mesh = "cutSlab", n = if low then 56 else 76, mat = "Concrete", color = ROAD, fixed = true })
+	local crack = pile({ mesh = "cutCrack", only = true, n = 9, mat = "Slate", color = rgb(17, 15, 18), cast = false, fixed = true })
+	local slab = pile({ mesh = "cutSlab", like = "plate", n = if low then 56 else 76, mat = "Concrete", color = ROAD, fixed = true })
 
 	-- ── where the blade has been ──
 	local FROM, STEP = 2.3, 1 / 120
@@ -521,10 +521,9 @@ function Cut.new(kit: any, X: any): any
 			local u = t - q[1]
 			if u >= 0 and T < K.inside then
 				local wide, at = q[3], q[2]
-				if once(T, q[1]) then
-					-- (what he kicks up stays behind him, never before the lens)
-					dust.at = CF(at + V(0, 0.5, if n == 1 then -3 else 3))
-					dust:burst(if n == 1 then 5 else 5 + floor(q[4] * 0.6))
+				if n > 1 and once(T, q[1]) then -- (the first is right before the lens: no dust there)
+					dust.at = CF(at + V(0, 0.5, 3)) -- (what he kicks up stays behind him)
+					dust:burst(5 + floor(q[4] * 0.6))
 				end
 				local k = E.out3(F.span(0, 0.09, u))
 				crack.add(CF(at + V(0, 0.05 + 0.006 * n, 0)) * A(0, n * 1.3, 0), V(wide * k, 1, wide * k))
