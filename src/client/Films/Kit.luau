@@ -745,6 +745,11 @@ end
 function Kit:panel(list: any?, after: number?)
 	self.words, self.after = list, after
 end
+-- (the screen it is written on)
+function Kit:screen(): Vector2
+	local cam = Workspace.CurrentCamera
+	return if cam then cam.ViewportSize else Vector2.new(1280, 720)
+end
 local function write(k: any)
 	local list = k.words
 	local ui = k.page
@@ -764,12 +769,11 @@ local function write(k: any)
 		local gui = Instance.new("ScreenGui")
 		gui.Name, gui.IgnoreGuiInset, gui.ResetOnSpawn, gui.DisplayOrder, gui.ZIndexBehavior = "FilmWords", true, false, 88, Enum.ZIndexBehavior.Sibling
 		gui.Parent = home
-		ui = { gui = gui, texts = {}, rules = {}, strips = {}, font = Font.new("rbxasset://fonts/families/Jura.json", Enum.FontWeight.Bold) }
+		ui = { gui = gui, texts = {}, rules = {}, strips = {}, font = Font.new("rbxasset://fonts/families/Jura.json", Enum.FontWeight.Bold), plain = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Medium) }
 		k.page = ui
 	end
 	ui.gui.Enabled = true
-	local cam = Workspace.CurrentCamera
-	local size = if cam then cam.ViewportSize else Vector2.new(1280, 720)
+	local size = k:screen()
 	local nt, nr, ns = 0, 0, 0
 	local function frame(into: any, n: number, q: any, z: number): any
 		local f = into[n]
@@ -815,6 +819,7 @@ local function write(k: any)
 			l.TextXAlignment = if left then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center
 			l.Position, l.Size = UDim2.fromOffset(q.x, q.y), UDim2.fromOffset(floor(size.X * 0.92), q.size + 8)
 			l.TextSize, l.TextColor3, l.Visible = q.size, q.color, true
+			l.FontFace = if q.font == "plain" then ui.plain else ui.font
 			l.UIStroke.Color = q.edge
 			if l.Text ~= q.text then
 				l.Text = q.text

@@ -19,6 +19,10 @@ function Kit.new(o: any): any
 	return k
 end
 -- one of the game's great bodies (client/Films/Bodies: the same pack, the same pieces as in the game)
+function Kit:screen(): any
+	local page = self.pageSize or { 1280, 720 }
+	return { X = page[1], Y = page[2] }
+end
 function Kit:rig(id: string, o: any): any
 	return self.Bodies.rig(self, id, o)
 end
@@ -160,7 +164,7 @@ function Kit:body(list: any)
 	put(H * CF.new(0, 0.1, 0.5), V(1.3, 0.9, 0.42), d.hair)
 	for _, s in { -1, 1 } do
 		put(H * CF.new(s * 0.56, 0.16, 0.16), V(0.26, 0.7, 0.8), d.hair)
-		put(H * CF.new(s * 0.22, 0.02, -0.57), V(0.13, 0.24, 0.08), C(24, 24, 32))
+		put(H * CF.new(s * 0.2, 0.06, -0.58), V(0.13, 0.24, 0.08), C(24, 24, 32))
 		put(H * CF.new(s * 0.32, 0.36, -0.5) * CF.Angles(0, 0, s * -0.3), V(0.5, 0.24, 0.3), d.hair)
 	end
 	if d.robe then

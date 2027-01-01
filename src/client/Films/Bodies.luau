@@ -68,6 +68,88 @@ local function shapeOf(MK: any, d: any, g: any, pivot: Vector3): any
 	end
 	return o
 end
+-- WHERE A BODY WOULD CRACK: lines that run along the edges of its own stones, away from `from` (a point of it, in its own
+-- size). n of them, at most `long` pieces each. Every piece: { joint, a, b (from that joint's pivot), far (studs along the
+-- line, from `from`), line, step }
+function Bodies.cracks(id: string, from: Vector3, n: number, long: number): { any }
+	local MK = shared_("MonsterKit")
+	local d = MK and MK.design(id)
+	local out = {}
+	if not d then
+		return out
+	end
+	local parts, sum, high = {}, 0, 1
+	for _, g in MK.groups(id) do
+		high = math.max(high, g.at.Y + g.size.Y / 2)
+		if g.what == 0 and g.phase == 0 and g.rank <= 2 and g.nt >= 40 and not string.find(d.joints[g.joint].name, "Ring") then
+			local big = g.size.X * g.size.Y + g.size.Y * g.size.Z + g.size.X * g.size.Z
+			sum += big
+			table.insert(parts, { g = g, big = big })
+		end
+	end
+	for index, q in parts do
+		local g = q.g
+		local pivot = d.joints[g.joint].at
+		local m = MK.mesh(d, g)
+		local lo = g.at - g.size / 2
+		-- (corners that lie in one place are one corner)
+		local seen: { [string]: number }, at: { Vector3 }, of, near: { { number } } = {}, {}, {}, {}
+		for i = 0, m.nv - 1 do
+			local p = lo + V(buffer.readu16(m.buf, i * 2) / 65535 * g.size.X, buffer.readu16(m.buf, 2 * m.nv + i * 2) / 65535 * g.size.Y, buffer.readu16(m.buf, 4 * m.nv + i * 2) / 65535 * g.size.Z)
+			local key = math.floor(p.X * 50) .. "," .. math.floor(p.Y * 50) .. "," .. math.floor(p.Z * 50)
+			if not seen[key] then
+				table.insert(at, p)
+				near[#at] = {}
+				seen[key] = #at
+			end
+			of[i] = seen[key]
+		end
+		for k = 0, m.nt - 1 do
+			local a, b, c = of[buffer.readu32(m.tri, k * 12)], of[buffer.readu32(m.tri, k * 12 + 4)], of[buffer.readu32(m.tri, k * 12 + 8)]
+			for _, e in { { a, b }, { b, c }, { c, a } } do
+				if e[1] ~= e[2] then
+					table.insert(near[e[1]], e[2])
+					table.insert(near[e[2]], e[1])
+				end
+			end
+		end
+		local lines = math.max(1, math.floor(n * q.big / sum + 0.5))
+		for l = 1, lines do
+			local seed = index * 131 + l * 17
+			local function some(k: number): number
+				local x = math.sin(seed * 12.9898 + k * 78.233) * 43758.5453
+				return x - math.floor(x)
+			end
+			local here = math.floor(some(1) * #at) + 1
+			local far = (at[here] - from).Magnitude
+			local way = (at[here] - from) + V(some(2) - 0.5, some(3) - 0.5, some(4) - 0.5) * far
+			local been = { [here] = true }
+			for step = 1, long do
+				local best, much = nil, 0.15
+				for k, other in near[here] do
+					local e = at[other] - at[here]
+					local len = e.Magnitude
+					if not been[other] and len > 0.006 * high then
+						local fit = e.Unit:Dot(way.Unit) + 0.9 * some(step * 7 + k) - 0.6 * len / (0.1 * high)
+						if fit > much then
+							best, much = other, fit
+						end
+					end
+				end
+				if not best then
+					break
+				end
+				local a, b = at[here], at[best]
+				table.insert(out, { joint = d.joints[g.joint].name, a = a - pivot, b = b - pivot, far = far, line = l + index * 100, step = step })
+				far += (b - a).Magnitude
+				been[best] = true
+				way = way.Unit * 0.5 + (b - a).Unit
+				here = best
+			end
+		end
+	end
+	return out
+end
 -- its colors as stone: how bright each was stays, what it was doesn't
 local function petrify(m: any, dark: Color3, light: Color3): any
 	for i, c in m.c do
