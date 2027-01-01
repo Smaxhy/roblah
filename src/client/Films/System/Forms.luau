@@ -5,6 +5,7 @@
 	metal, thin lines. Worked out here, on the player's own device; no ids, nothing uploaded. All of them own designs.
 		Forms.shapes(Shapes)      adds them to the films' common ones (once)
 		Forms.GLYPHS              how many different signs there are (glyph1 ..)
+	Most of the stone is client/Beneath/Stone's: the hall in the film and the hall you walk are one place.
 	What stands on a floor stands on y = 0. Sizes are in studs where a thing has one size; "1" means it is made to be
 	stretched. Shades: 1 is a lit edge, 0.35 the bottom of a groove; the color comes from whoever places it.
 ]]
@@ -13,7 +14,7 @@ local V, CF = Vector3.new, CFrame.new
 local sin, cos, pi, max, min, abs, sqrt, floor, clamp = math.sin, math.cos, math.pi, math.max, math.min, math.abs, math.sqrt, math.floor, math.clamp
 local h, hs = F.h, F.hs
 
-local Forms: any = { GLYPHS = 10, CHIPS = 4, RUINS = 4 }
+local Forms: any = { GLYPHS = 10, GATE = 2.6, BOW = { { 1.1, 0.16 }, { 0.62, 0.13 }, { 1.7, 0.1 } } }
 local done: any = setmetatable({}, { __mode = "k" })
 
 function Forms.shapes(Shapes: any)
@@ -367,90 +368,7 @@ function Forms.shapes(Shapes: any)
 		slab(m, CFrame.Angles(-pi / 2, 0, 0), { { 0, 0.5 }, { 0.3, 0.26 }, { 0.5, 0.02 }, { 0.26, -0.3 }, { 0, -0.5 }, { -0.22, -0.24 }, { -0.5, 0.05 }, { -0.34, 0.3 } }, 0.5, 0.06, 1)
 		return m
 	end)
-	-- a step-sided block a statue stands on: 1 wide, 1 high
-	add("plinth", function()
-		local m = new()
-		block(m, CF(0, 0.1, 0), V(1, 0.2, 1), 0.02, 0.9)
-		block(m, CF(0, 0.5, 0), V(0.84, 0.6, 0.84), 0.03, 0.85)
-		block(m, CF(0, 0.9, 0), V(0.95, 0.2, 0.95), 0.025, 1)
-		for k = 0, 3 do
-			local cf = CFrame.Angles(0, k * pi / 2, 0) * CF(0, 0.5, 0.421)
-			for i = -1, 1 do
-				local w = 0.09
-				flat(m, { cf * V(i * 0.24 - w, -0.2, 0), cf * V(i * 0.24 + w, -0.2, 0), cf * V(i * 0.24 + w, 0.2, 0), cf * V(i * 0.24 - w, 0.2, 0) }, 0.4)
-			end
-		end
-		return m
-	end)
-
 	-- ══ THE GATE ═══════════════════════════════════════════════════════════
-	-- one leaf of the door: 44 wide, 262 high, its hinge at x = 0 (leafL reaches to +x, leafR to -x), its front toward +Z
-	local LW, LH = 44, 262
-	Forms.LEAF = V(LW, LH, 9)
-	for side = -1, 1, 2 do
-		add(if side < 0 then "leafL" else "leafR", function()
-			local m = new()
-			local function X(x: number): number
-				return if side < 0 then x else -x
-			end
-			local function field(x0: number, x1: number, y0: number, y1: number, z: number, sh: number, b: number)
-				block(m, CF(X((x0 + x1) / 2), (y0 + y1) / 2, z / 2), V(x1 - x0, y1 - y0, 7 + z), b, sh)
-			end
-			block(m, CF(X(LW / 2), LH / 2, -0.5), V(LW - 0.3, LH, 7), 0.6, 0.62)
-			field(0.3, 5.5, 0, LH, 2, 0.95, 0.9)
-			field(LW - 5, LW - 0.3, 0, LH, 2, 0.95, 0.9)
-			for _, y in { 0, 52, 104, 158, 210, LH - 7 } do
-				field(5, LW - 4.5, y, y + 7, 2.6, 1, 0.9)
-			end
-			-- what is set into each field: a stepped pane, and a ridge in the form of a spear
-			for i, y in { 7, 59, 111, 165, 217 } do
-				local top = ({ 52, 104, 158, 210, LH - 7 })[i]
-				field(8, LW - 7.5, y + 3, top - 3, 0.9, 0.78, 1.4)
-				field(13, LW - 12.5, y + 9, top - 9, 1.7, 0.86, 1.2)
-				local cx, cy, hh = LW / 2, (y + top) / 2, (top - y) / 2 - 10
-				slab(m, CF(X(cx), cy, 4.4), { { -4.2, -hh * 0.5 }, { 0, -hh }, { 4.2, -hh * 0.5 }, { 2.6, 0 }, { 4.2, hh * 0.5 }, { 0, hh }, { -4.2, hh * 0.5 }, { -2.6, 0 } }, 1.5, 1, 1.05, false)
-			end
-			for i = 0, 12 do -- (studs of metal along its free edge)
-				block(m, CF(X(LW - 2.6), 12 + i * 20, 5.2) * CFrame.Angles(0, 0, pi / 4), V(3.6, 3.6, 2.4), 0.8, 1.1)
-			end
-			return m
-		end)
-	end
-	-- a wheel of stone with teeth, 1 from its middle (thick 0.12 along z); a ring with marks; what sits in a lock's middle
-	add("wheel", function()
-		local m = new()
-		arc(m, CF(), 0.66, 0.9, 0, 2 * pi, 0.06, 48, 0.018, 1, function(i)
-			return if i % 4 < 2 then 0.1 else 0
-		end)
-		arc(m, CF(0, 0, -0.012), 0.2, 0.36, 0, 2 * pi, 0.05, 20, 0.02, 0.9)
-		for k = 0, 5 do
-			block(m, CFrame.Angles(0, 0, k / 6 * 2 * pi) * CF(0.51, 0, -0.01), V(0.36, 0.1, 0.07), 0.016, 0.85)
-		end
-		return m
-	end)
-	add("dial", function()
-		local m = new()
-		arc(m, CF(), 0.84, 1, 0, 2 * pi, 0.05, 60, 0.016, 1)
-		for k = 0, 23 do
-			block(m, CFrame.Angles(0, 0, k / 24 * 2 * pi) * CF(0.92, 0, 0.05), V(if k % 3 == 0 then 0.11 else 0.06, 0.02, 0.02), 0.006, 0.4)
-		end
-		for k = 0, 2 do
-			block(m, CFrame.Angles(0, 0, k / 3 * 2 * pi) * CF(0.77, 0, 0), V(0.18, 0.13, 0.08), 0.02, 1.05)
-		end
-		return m
-	end)
-	add("boss", function()
-		local m = new()
-		local pts = {}
-		for k = 0, 15 do
-			local a = k / 16 * 2 * pi
-			local r = if k % 2 == 0 then 1 else 0.72
-			table.insert(pts, { cos(a) * r, sin(a) * r })
-		end
-		slab(m, CF(), pts, 0.12, 0.06, 0.95)
-		slab(m, CF(0, 0, 0.1), { { 0, 0.5 }, { 0.3, 0 }, { 0, -0.5 }, { -0.3, 0 } }, 0.12, 0.08, 1.1)
-		return m
-	end)
 	-- the frame round the door: one side of it, 280 high, the opening toward -x
 	add("jamb", function()
 		local m = new()
@@ -460,25 +378,6 @@ function Forms.shapes(Shapes: any)
 		for i = 0, 6 do
 			block(m, CF(30, 12 + i * 42, 0), V(56, 5, 30), 1.4, 1.05)
 		end
-		return m
-	end)
-	-- its head: a pointed arch over the opening (88 wide), cut from one stone
-	add("lintel", function()
-		local m = new()
-		for q = 0, 2 do
-			local r, z = 44 + q * 12, 9 - q * 6
-			local pts, inner = {}, {}
-			for i = 0, 10 do
-				local a = i / 10 * pi
-				local k = 1 + 0.34 * sin(a) ^ 3
-				table.insert(pts, { cos(a) * (r + 13), sin(a) * (r + 13) * k })
-				table.insert(inner, { cos(a) * r, sin(a) * r * k })
-			end
-			for i = 1, 10 do
-				slab(m, CF(0, 0, z), { inner[i], pts[i], pts[i + 1], inner[i + 1] }, 9, 1.1, 0.98 - 0.08 * q)
-			end
-		end
-		block(m, CF(0, 70, 18) * CFrame.Angles(0, 0, pi / 4), V(17, 17, 12), 3, 1.1)
 		return m
 	end)
 	-- a course of the wall beside it: big blocks, none like the other (120 wide, 100 high, thick 30)
@@ -498,34 +397,6 @@ function Forms.shapes(Shapes: any)
 		end
 		return m
 	end)
-	-- a thing of thin strokes, about 1 x 1.4: signs nobody can read, each from a few lines on a little grid
-	local SIGNS = {
-		{ { 1, 0, 1, 3 }, { 1, 3, 2, 2 }, { 1, 1.5, 0, 0.5 }, { 2, 2, 2, 1 } },
-		{ { 0, 0, 0, 3 }, { 0, 3, 2, 3 }, { 2, 3, 2, 1.5 }, { 2, 1.5, 1, 0.5 } },
-		{ { 1, 0, 0, 1 }, { 0, 1, 1, 2 }, { 1, 2, 2, 1 }, { 2, 1, 1, 0 }, { 1, 2, 1, 3 } },
-		{ { 0, 3, 2, 3 }, { 1, 3, 1, 0 }, { 0, 1, 2, 2 } },
-		{ { 0, 0, 1, 3 }, { 1, 3, 2, 0 }, { 0.5, 1.2, 2, 2.2 } },
-		{ { 2, 3, 0, 2 }, { 0, 2, 2, 1 }, { 2, 1, 0, 0 } },
-		{ { 0, 0, 0, 2 }, { 0, 2, 1, 3 }, { 1, 3, 2, 2 }, { 2, 2, 2, 0 }, { 1, 2, 1, 1 } },
-		{ { 1, 3, 1, 0 }, { 0, 2.4, 2, 2.4 }, { 0, 0.8, 2, 0.8 }, { 0, 2.4, 0, 1.6 }, { 2, 0.8, 2, 1.6 } },
-		{ { 0, 3, 1, 1.5 }, { 2, 3, 1, 1.5 }, { 1, 1.5, 1, 0 }, { 0, 0, 2, 0 } },
-		{ { 0, 1.5, 1, 3 }, { 1, 3, 2, 1.5 }, { 2, 1.5, 1, 0 }, { 1, 0, 0, 1.5 }, { 0, 1.5, 2, 1.5 } },
-	}
-	Forms.SIGNS = SIGNS
-	for g = 1, Forms.GLYPHS do
-		add("glyph" .. g, function()
-			local m = new()
-			for _, q in SIGNS[(g - 1) % #SIGNS + 1] do
-				local a, b = Vector2.new((q[1] - 1) * 0.42, (q[2] - 1.5) * 0.42), Vector2.new((q[3] - 1) * 0.42, (q[4] - 1.5) * 0.42)
-				local d = b - a
-				local x = V(d.X, d.Y, 0).Unit
-				block(m, CFrame.fromMatrix(V((a.X + b.X) / 2, (a.Y + b.Y) / 2, 0), x, V(-x.Y, x.X, 0)), V(d.Magnitude + 0.07, 0.085, 0.06), 0.02, 1)
-			end
-			block(m, CF((h(g, 3) - 0.5) * 0.9, 0.78 * (if g % 2 == 0 then 1 else -1), 0) * CFrame.Angles(0, 0, pi / 4), V(0.11, 0.11, 0.06), 0.02, 1)
-			return m
-		end)
-	end
-
 	-- ══ WHAT THE STATUES HOLD ═════════════════════════════════════════════
 	-- each 1 long, its grip at 0, its point up +Y, flat toward +Z
 	add("sBlade", function()
@@ -575,32 +446,6 @@ function Forms.shapes(Shapes: any)
 	end)
 
 	-- ══ THE RINGS ═════════════════════════════════════════════════════════
-	-- bows of broken rings, 1 from their middle, all in the plane x y: three widths, each with its own work on it
-	local BOW = { { 1.1, 0.16 }, { 0.62, 0.13 }, { 1.7, 0.1 } }
-	for i, b in BOW do
-		local marks = math.ceil(b[1] * 5)
-		add("bow" .. i, function()
-			local m = new()
-			arc(m, CF(), 1 - b[2], 1, -b[1] / 2, b[1] / 2, 0.035, math.ceil(b[1] * 14), 0.014, 0.95, function(k)
-				return if i == 1 and k % 5 == 2 then 0.05 elseif i == 3 and k % 6 == 3 then 0.035 else 0
-			end)
-			for k = 0, marks - 1 do
-				local a = -b[1] / 2 + (k + 0.5) / marks * b[1]
-				block(m, CFrame.Angles(0, 0, a) * CF(1 - b[2] / 2, 0, 0.034), V(b[2] * 0.36, if k % 2 == 0 then 0.02 else 0.05, 0.014), 0.005, 0.38)
-			end
-			return m
-		end)
-		add("bowLine" .. i, function() -- (the light in its groove)
-			local m = new()
-			local path = {}
-			for k = 0, 10 do
-				local a = -b[1] / 2 * 0.94 + k / 10 * b[1] * 0.94
-				table.insert(path, { V(cos(a), sin(a), 0) * (1 - b[2] * 0.82) + V(0, 0, 0.036), 0.0052 * (1 - abs(k - 5) / 7) })
-			end
-			tube(m, path, 4, 1)
-			return m
-		end)
-	end
 	-- thin lines in the air: whole rings, a six-sided one, a three-sided one, and a measuring ring with marks
 	local function wire(n: number, r: number, thick: number, turn: number?): any
 		local m = new()
@@ -660,162 +505,90 @@ function Forms.shapes(Shapes: any)
 		return m
 	end)
 
-	-- ══ THE PLATE BENEATH ═════════════════════════════════════════════════
-	-- one slab of it (Beneath/Lay: 40 from flat side to flat side, its corners at Lay.corner): worked stone on top with a
-	-- border and a sign cut into it, broken rock under it
-	local SIDE = 40 / sqrt(3)
-	for n = 1, 3 do
-		add("hex" .. n, function()
-			local m = new()
-			local function C(k: number, r: number, y: number): Vector3
-				local a = pi / 6 + k * pi / 3
-				return V(cos(a) * SIDE * r, y, sin(a) * SIDE * r)
-			end
-			local function band(r0: number, y0: number, r1: number, y1: number, s: number)
-				for k = 0, 5 do
-					flat(m, { C(k + 1, r0, y0), C(k + 1, r1, y1), C(k, r1, y1), C(k, r0, y0) }, s * (0.94 + 0.06 * (k % 2)))
-				end
-			end
-			band(0.975, 0, 0.995, -0.35, 1.15)
-			band(0.995, -0.35, 0.995, -6, 0.72)
-			band(0.87, 0, 0.975, 0, 0.94)
-			band(0.862, -0.28, 0.87, 0, 0.5)
-			band(0.83, -0.28, 0.862, -0.28, 0.4)
-			band(0.822, 0, 0.83, -0.28, 0.6)
-			band(0.36, 0, 0.822, 0, 0.9)
-			band(0.352, -0.22, 0.36, 0, 0.5)
-			band(0.325, -0.22, 0.352, -0.22, 0.4)
-			band(0.317, 0, 0.325, -0.22, 0.6)
-			for k = 0, 5 do
-				flat(m, { V(0, 0, 0), C(k + 1, 0.317, 0), C(k, 0.317, 0) }, 0.96)
-				-- (a worn line from the middle field to each second corner)
-				if (k + n) % 2 == 0 then
-					local a, b = C(k, 0.36, 0.012), C(k, 0.8, 0.012)
-					local w = V(-(b - a).Z, 0, (b - a).X).Unit * 0.3
-					flat(m, { a + w, b + w, b - w, a - w }, 0.45)
-				end
-			end
-			-- the rock it was torn out of
+	-- ══ WHAT THE PLACE ITSELF IS MADE OF ═════════════════════════════════
+	-- (client/Beneath/Stone: the same slabs, doors, chains, ruins and writing you walk on and past. Each in the size a film
+	-- wants to place it in; what glows in it is a shape of its own: NAME .. "Light")
+	local Stone = Forms.Stone or require(script.Parent.Parent.Parent:WaitForChild("Beneath"):WaitForChild("Stone"))
+	Forms.Stone = Stone
+	local function of(name: string, make: () -> any, scale: number?, move: Vector3?)
+		local kept: any = nil
+		local function part(light: boolean): any
+			local m = if kept then kept else make()
+			kept = if kept then nil else m
+			local src = if light then m.light else m
 			local o = new()
-			local rows = { { 0.99, -6, 1 }, { 0.93, -9, 2 }, { 0.72, -14, 3 }, { 0.42, -21, 5 }, { 0.12, -28, 4 } }
-			local id = {}
-			for i, r in rows do
-				id[i] = {}
-				for k = 0, 11 do
-					local a = pi / 6 + k * pi / 6
-					local edge = if k % 2 == 0 then 1 else cos(pi / 6)
-					local j = if i == 1 then 0 else 0.2 * hs(k + n * 13, i)
-					local rr = SIDE * edge * r[1] * (1 + j)
-					id[i][k] = vert(o, V(cos(a) * rr, r[2] - (if i == 1 then 0 else r[3] * 1.5 * h(k * 3 + n, i)), sin(a) * rr), 0.62 - 0.05 * i)
-				end
+			for i, q in src.v do
+				o.v[i] = (q + (move or V(0, 0, 0))) * (scale or 1)
+				o.c[i] = src.c[i]
 			end
-			for i = 1, #rows - 1 do
-				for k = 0, 11 do
-					local q = (k + 1) % 12
-					quad(o, id[i][q], id[i][k], id[i + 1][k], id[i + 1][q])
-				end
-			end
-			local tip = vert(o, V(2 * hs(n, 1), -33 - 5 * h(n, 2), 2 * hs(n, 3)), 0.35)
-			for k = 0, 11 do
-				tri(o, id[#rows][(k + 1) % 12], id[#rows][k], tip)
-			end
-			join(m, facet(o, 0.3))
-			return m
+			o.t = src.t
+			return o
+		end
+		add(name, function()
+			return part(false)
 		end)
+		add(name .. "Light", function()
+			return part(true)
+		end)
+	end
+	for n = 1, 6 do
+		of("hex" .. n, function()
+			return Stone.slab(n)
+		end)
+	end
+	for g = 1, Forms.GLYPHS do
+		of("glyph" .. g, function() -- (1.5 high)
+			return Stone.sign(g, {})
+		end, 1 / 11, V(0, 2.5, 0))
+	end
+	for n = 1, 4 do
+		of("ruin" .. n, function() -- (1 across)
+			return Stone.ruin(n)
+		end, 1 / 110)
+		of("chip" .. n, function()
+			return Stone.rubble(n * 3)
+		end, 0.55)
+	end
+	of("stair", function()
+		return Stone.stair(3, { broken = 0.14 })
+	end, 1 / 38, V(0, -12, 18))
+	of("link", function() -- (1 long along y)
+		return Stone.link(2)
+	end, 1 / 51)
+	of("splinter", function() -- (1 long along y)
+		return Stone.shard(4)
+	end, 1 / 6.6)
+	of("plinth", function() -- (1 wide, 1 high when it is given as V(w, h, w))
+		return Stone.plinth(2, { w = 11, high = 6 })
+	end, 1 / 11)
+	of("watcher", function() -- (1 high, its back to +z: what stands far off in the aisles)
+		return Stone.statue(3, { high = 1 })
+	end)
+	-- the doors: 60 by 90 as the place has them, GATE times as large here. Their origin is the foot of the crack
+	local K = Forms.GATE
+	for s = -1, 1, 2 do
+		of(if s < 0 then "leafL" else "leafR", function()
+			return Stone.leaf(s)
+		end, K)
+	end
+	for i, q in { { R = 19, wide = 5, thick = 4.4, teeth = true }, { R = 13.6, wide = 4.2, thick = 5 }, { R = 9, wide = 3.2, thick = 5.8, core = true }, { R = 4.6, wide = 1.7, thick = 3, teeth = true, core = true } } do
+		of("gear" .. i, function() -- (1 from its middle)
+			return Stone.gear(i, q)
+		end, 1 / q.R)
+	end
+	of("bolt", function()
+		return Stone.bolt(1, { long = 15, r = 1.35 })
+	end, K)
+	of("arch", function()
+		return Stone.arch(2, { span = 62 * K, thick = 8 * K, deep = 9 * K, n = 13, point = 1.22 })
+	end)
+	-- bows of broken rings, 1 from their middle, in the plane x y, the middle of each on +x
+	for i, b in Forms.BOW do
+		of("bow" .. i, function()
+			return Stone.ring(i, { R = 20, wide = b[2] * 20, thick = 1.5, arc = b[1], from = -b[1] / 2, teeth = i == 1, n = 26 })
+		end, 1 / 20)
 	end
 
-	-- ══ WHAT FLOATS IN THE DARK ═══════════════════════════════════════════
-	for n = 1, Forms.CHIPS do
-		add("chip" .. n, function()
-			-- a splinter of worked stone: one of its sides still flat, the others broken
-			local m = boulder(n * 13 + 4, 1)
-			for i, p in m.v do
-				local q = p
-				if n % 2 == 0 and q.Y > 0.2 then
-					q = V(q.X, 0.2, q.Z)
-				end
-				m.v[i] = V(q.X * (1.25 - 0.2 * (n % 3)), q.Y * (0.62 + 0.12 * n), q.Z)
-			end
-			return m
-		end)
-	end
-	add("ruin1", function() -- a corner of a hall: two walls of blocks that end in the air, a window in one (about 1)
-		local m = new()
-		for row = 0, 5 do
-			local w = 0.56 - 0.05 * row + 0.07 * hs(row, 1)
-			for i = 0, 3 do
-				if not (row >= 2 and row <= 3 and i == 1) and not (row == 5 and i == 2) then
-					block(m, CF(-0.4 + (i + 0.5) / 4 * w * 1.4, -0.3 + row * 0.115, -0.36), V(w * 1.4 / 4 - 0.012, 0.108, 0.14), 0.012, 0.75 + 0.25 * h(row, i), 0.008, row * 9 + i)
-				end
-				if i < 3 - row * 0.4 then
-					block(m, CF(-0.4, -0.3 + row * 0.115, -0.22 + (i + 0.5) / 4 * 0.66), V(0.14, 0.108, 0.15), 0.012, 0.72 + 0.25 * h(row, i + 9), 0.008, row * 7 + i)
-				end
-			end
-		end
-		block(m, CF(0, -0.4, 0), V(1, 0.09, 0.92), 0.02, 0.9, 0.03, 3)
-		join(m, (boulder(31, 1)), CF(0.02, -0.56, 0), V(0.96, 0.42, 0.9))
-		return m
-	end)
-	add("ruin2", function() -- a pillar broken off twice, on the piece of floor it stood on
-		local m = new()
-		block(m, CF(0, -0.42, 0), V(0.8, 0.1, 0.74), 0.02, 0.9, 0.03, 5)
-		join(m, (boulder(47, 1)), CF(0, -0.6, 0), V(0.78, 0.5, 0.7))
-		lathe(m, { { 0.2, -0.37 }, { 0.2, -0.3 }, { 0.155, -0.26 }, { 0.15, 0.2 }, { 0.17, 0.24, 1 }, { 0.15, 0.28 }, { 0.14, 0.5 } }, 16, function(a)
-			return 1 + 0.08 * cos(a * 8)
-		end)
-		for i = 0, 7 do
-			local a = i / 8 * 2 * pi
-			block(m, CF(cos(a) * 0.09, 0.5 + 0.05 * h(i, 2), sin(a) * 0.09) * CFrame.Angles(hs(i, 1) * 0.3, a, hs(i, 3) * 0.3), V(0.08, 0.1, 0.08), 0.012, 0.85, 0.01, i)
-		end
-		return m
-	end)
-	add("ruin3", function() -- an arch that holds nothing any more
-		local m = new()
-		for i = 0, 10 do
-			local a = i / 10 * pi
-			if i ~= 7 then
-				block(m, CF(cos(a) * 0.38, sin(a) * 0.42 - 0.02, 0) * CFrame.Angles(0, 0, a), V(0.13, 0.13, 0.19), 0.014, 0.8 + 0.2 * h(i, 3), 0.008, i)
-			end
-		end
-		for _, s in { -1, 1 } do
-			for k = 0, 2 do
-				block(m, CF(0.38 * s, -0.12 - k * 0.12, 0), V(0.15, 0.112, 0.21), 0.014, 0.78 + 0.2 * h(k, s + 4), 0.01, k * 3 + s)
-			end
-			join(m, (boulder(60 + s, 1)), CF(0.4 * s, -0.5, 0), V(0.4, 0.3, 0.42))
-		end
-		return m
-	end)
-	add("ruin4", function() -- a rock with worked stone still in it
-		local m = new()
-		join(m, (boulder(77, 2)), CF(), V(1, 0.9, 0.95))
-		block(m, CF(0.12, 0.33, 0.05) * CFrame.Angles(0.1, 0.4, 0.12), V(0.5, 0.18, 0.44), 0.025, 1, 0.02, 2)
-		block(m, CF(-0.2, 0.3, -0.1) * CFrame.Angles(0.3, 0.1, -0.2), V(0.26, 0.3, 0.24), 0.025, 0.9, 0.02, 4)
-		return m
-	end)
-	add("stair", function() -- a flight of steps from nowhere to nowhere, 1 long
-		local m = new()
-		for i = 0, 11 do
-			if i ~= 8 then
-				local k = i / 11
-				block(m, CF(0.012 * hs(i, 2), -0.3 + k * 0.6, -0.42 + k * 0.84) * CFrame.Angles(0, 0, 0.03 * hs(i, 5)), V(0.42 - (if i > 8 then 0.09 * (i - 8) else 0), 0.055, 0.1), 0.01, 0.8 + 0.2 * h(i, 3), 0.006, i)
-				block(m, CF(0, -0.38 + k * 0.58, -0.4 + k * 0.82), V(0.3, 0.12, 0.09), 0.012, 0.6, 0.012, i + 20)
-			end
-		end
-		return m
-	end)
-	add("link", function() -- one link of a chain, 1 long along y (the next one is turned a quarter)
-		local m = new()
-		local path = {}
-		for k = 0, 16 do
-			local a = k / 16 * 2 * pi
-			local x, y = cos(a) * 0.2, sin(a) * 0.2
-			table.insert(path, { V(x, y + (if y > 0.001 then 0.24 elseif y < -0.001 then -0.24 else 0), 0), 0.066 })
-		end
-		tube(m, path, 7, function(_, k)
-			return 0.72 + 0.28 * abs(sin(k * 7 + 0.6))
-		end)
-		return m
-	end)
 	-- a piece of armor: a bent plate with a raised edge, about 1 (what comes off, what goes on)
 	for n = 1, 2 do
 		add("plateA" .. n, function()

@@ -21,9 +21,10 @@ function Void.new(X: any, o: any): any
 	local SLAM, FLICK = o.slam or 1e9, o.flick or 1e9
 
 	-- ═════ THE PLATE ═════
-	local hex = {}
-	for n = 1, 3 do
-		hex[n] = pile({ mesh = "hex" .. n, n = 14, mat = "Slate", color = rgb(96, 100, 116), fixed = true })
+	local hex, vein = {}, {}
+	for n = 1, 6 do
+		hex[n] = pile({ mesh = "hex" .. n, n = 7, mat = "Basalt", color = rgb(150, 146, 176), fixed = true })
+		vein[n] = pile({ mesh = "hex" .. n .. "Light", n = 7, mat = "Neon", color = rgb(150, 196, 230), fixed = true, cast = false })
 	end
 	local function plate(t: number)
 		for _, q in Lay.TILES do
@@ -46,22 +47,24 @@ function Void.new(X: any, o: any): any
 				y += dy
 				tip = turn or tip
 			end
-			hex[q.i % 3 + 1].add(CF(q.x, y, q.z) * tip, 1, F.mix(rgb(92, 96, 112), rgb(72, 76, 92), h(q.i, 3)))
+			local cf = CF(q.x, y, q.z) * tip
+			hex[q.i % 6 + 1].add(cf, 1, F.mix(rgb(160, 156, 186), rgb(124, 120, 146), h(q.i, 3)))
+			vein[q.i % 6 + 1].add(cf, 1, F.mix(rgb(20, 24, 32), rgb(150, 196, 230), 0.3 + 0.12 * sin(t * 1.4 + q.i)))
 		end
 	end
 
 	-- ═════ WHAT FLOATS ═════
 	local ruin = {}
 	for n = 1, 4 do
-		ruin[n] = pile({ mesh = "ruin" .. n, n = 15, mat = "Slate", color = rgb(74, 78, 92), cast = false, fixed = true })
+		ruin[n] = pile({ mesh = "ruin" .. n, n = 15, mat = "Basalt", color = rgb(128, 124, 150), cast = false, fixed = true })
 	end
-	local stair = pile({ mesh = "stair", n = 11, mat = "Slate", color = rgb(78, 82, 97), cast = false, fixed = true })
+	local stair = pile({ mesh = "stair", n = 11, mat = "Basalt", color = rgb(134, 130, 156), cast = false, fixed = true })
 	local eight = pile({ mesh = "frameEight", n = 5, mat = "Slate", color = rgb(52, 54, 68), cast = false, fixed = true })
 	local cube = pile({ mesh = "frameCube", n = 5, mat = "Slate", color = rgb(52, 54, 68), cast = false, fixed = true })
-	local link = pile({ mesh = "link", n = if low then 90 else 170, mat = "Metal", color = rgb(70, 72, 84), cast = false, fixed = true })
+	local link = pile({ mesh = "link", n = if low then 90 else 170, mat = "Basalt", color = rgb(150, 146, 172), cast = false, fixed = true })
 	local chip = {}
 	for n = 1, 4 do
-		chip[n] = pile({ mesh = "chip" .. n, n = if low then 90 else 190, mat = "Slate", color = rgb(108, 112, 128), cast = false, fixed = true })
+		chip[n] = pile({ mesh = "chip" .. n, n = if low then 90 else 190, mat = "Basalt", color = rgb(190, 186, 212), cast = false, fixed = true })
 	end
 	local turn = 0
 	local function scrap(cf: CFrame, s: any, c: Color3?, clear: number?)
@@ -146,7 +149,7 @@ function Void.new(X: any, o: any): any
 			if type(q.k) == "number" and i % 3 ~= 0 then
 				cf = CF(p) * A(0.5 * hs(i, 5) + spin * 0.6, q.a0 + spin, 0.5 * hs(i, 6))
 			end
-			local tone = F.mix(rgb(84, 88, 104), rgb(40, 41, 56), F.span(200, 640, q.p.Magnitude))
+			local tone = F.mix(rgb(176, 172, 200), rgb(98, 84, 146), F.span(200, 620, q.p.Magnitude))
 			if q.k == "stair" then
 				stair.add(cf, q.s * 1.5, tone)
 			else
@@ -172,7 +175,7 @@ function Void.new(X: any, o: any): any
 				local p = c[1]:Lerp(c[2], x) + sag - V(0, fall * 0.5, 0)
 				if last then
 					local d = p - last
-					link.add(F.along((p + last) / 2, d, if k % 2 == 0 then V(1, 0.1, 0.2) else V(0.2, 0.1, 1)), V(c[4], d.Magnitude * 1.5, c[4]))
+					link.add(F.along((p + last) / 2, d, if k % 2 == 0 then V(1, 0.1, 0.2) else V(0.2, 0.1, 1)), V(c[4] * 1.5, d.Magnitude * 1.5, c[4] * 1.5))
 				end
 				last = p
 			end
@@ -314,7 +317,7 @@ function Void.new(X: any, o: any): any
 	for i = 1, #PILLARS do
 		cores[i] = { kit:beam({ emission = 0.9, fade = 0.1 }), kit:beam({ emission = 0.9, fade = 0.1 }) }
 	end
-	local base = pile({ mesh = "bow1", n = 30, mat = "Slate", color = rgb(104, 108, 124), cast = false, fixed = true })
+	local base = pile({ mesh = "bow1", n = 30, mat = "Basalt", color = rgb(160, 156, 186), cast = false, fixed = true })
 	local function pillars(t: number)
 		for i, q in PILLARS do
 			local k = E.out3(F.span(q[1], q[1] + 0.5, t))

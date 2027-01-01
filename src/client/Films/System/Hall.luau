@@ -3,7 +3,7 @@
 --[[
 	THE CATHEDRAL (film "system", 0 to 16 s): the gate, the nave, hundreds of pillars, the floor that breaks, the shafts
 	of light and the dust in them. It stands X.HALL over the plate beneath. The Hunter comes in from +Z and stops over 0.
-		Hall.new(X) -> h     h.at(t), h.leaf(side, t) -> CFrame of a door leaf, h.POSTS (where the watchers stand)
+		Hall.new(X) -> h     h.at(t), h.leaf(side, t) -> where a leaf of the door is, Hall.POSTS (where the watchers stand)
 ]]
 local F = require(script.Parent.Parent:WaitForChild("FilmMath"))
 local V, CF, C3, rgb = Vector3.new, CFrame.new, Color3.new, Color3.fromRGB
@@ -34,126 +34,129 @@ function Hall.new(X: any): any
 	local GZ = Hall.GATE
 	local BREAK, GONE = X.BREAK, X.LAND
 
-	-- ═════ THE GATE ═════
-	local leaf = { pile({ mesh = "leafL", n = 1, mat = "Slate", color = rgb(74, 79, 94), fixed = true }), pile({ mesh = "leafR", n = 1, mat = "Slate", color = rgb(74, 79, 94), fixed = true }) }
+	-- ═════ THE GATE ═════ the place's own doors (Beneath/Stone), many times as large; they draw apart into the wall
+	local K = Forms.GATE
+	local WIDE, HIGH = 30 * K, 90 * K
+	local DOOR = rgb(150, 146, 176)
+	local leaf = { pile({ mesh = "leafL", n = 1, mat = "Basalt", color = DOOR, fixed = true }), pile({ mesh = "leafR", n = 1, mat = "Basalt", color = DOOR, fixed = true }) }
+	local leafLight = { pile({ mesh = "leafLLight", n = 1, mat = "Neon", color = X.BLUE, fixed = true, cast = false }), pile({ mesh = "leafRLight", n = 1, mat = "Neon", color = X.BLUE, fixed = true, cast = false }) }
 	local jamb = pile({ mesh = "jamb", n = 2, mat = "Slate", color = STONE, fixed = true })
-	local lintel = pile({ mesh = "lintel", n = 1, mat = "Slate", color = STONE, fixed = true })
-	local wall = pile({ mesh = "wall", n = 34, mat = "Slate", color = DARK, fixed = true, cast = false })
-	local wheel = pile({ mesh = "wheel", n = 18, mat = "Slate", color = rgb(96, 101, 116), fixed = true })
-	local dial = pile({ mesh = "dial", n = 8, mat = "Slate", color = rgb(104, 109, 124), fixed = true })
-	local bossP = pile({ mesh = "boss", n = 12, mat = "Slate", color = rgb(112, 117, 132), fixed = true })
+	local arch = pile({ mesh = "arch", n = 1, mat = "Basalt", color = DOOR, fixed = true })
+	local wall = pile({ mesh = "wall", n = 30, mat = "Slate", color = DARK, fixed = true, cast = false })
+	local gear, gearLight = {}, {}
+	for i = 1, 4 do
+		gear[i] = pile({ mesh = "gear" .. i, n = if i == 4 then 12 else 3, mat = "Basalt", color = rgb(164, 160, 190), fixed = true })
+		gearLight[i] = pile({ mesh = "gear" .. i .. "Light", n = if i == 4 then 12 else 3, mat = "Neon", color = X.BLUE, fixed = true, cast = false })
+	end
+	local bolt = pile({ mesh = "bolt", n = 8, mat = "Basalt", color = rgb(164, 160, 190), fixed = true })
 	local glyph = {}
 	for g = 1, Forms.GLYPHS do
-		glyph[g] = pile({ mesh = "glyph" .. g, n = 20, mat = "Neon", color = PALE, cast = false, fixed = true })
+		glyph[g] = pile({ mesh = "glyph" .. g, n = 12, mat = "Neon", color = X.BLUE, cast = false, fixed = true })
 	end
 	Q.glyph = glyph
-	local open = F.at({ { 2.5, 0 }, { 2.75, 0.02 }, { 3.2, 0.1 }, { 4.6, 0.86 }, { 5.0, 0.93 }, { 5.6, 0.95 }, { 6.1, 0.94 }, { 7.15, 0.06 }, { 7.3, 0 } })
-	-- (the leaves turn into the hall about their outer edges; before that they jump apart by a hand's breadth)
+	local OPEN = 0.62 -- (of a leaf's width: a gap of 97 studs)
+	local open = F.at({ { 2.5, 0 }, { 2.62, 0.035 }, { 2.9, 0.05 }, { 3.25, 0.14, 0.34 }, { 4.5, 0.9 }, { 4.9, 1 }, { 5.9, 1 }, { 6.2, 0.98 }, { 7.1, 0.06, -0.9 }, { 7.18, 0 } })
 	function Q.leaf(s: number, t: number): CFrame
-		local k = open(t)
-		local jolt = 0.5 * F.bump(2.5, 2.56, 2.9, 3.4, t) + 0.25 * F.hit(t - 7.3, 0.07)
-		return O * CF(s * (44 + jolt), 0, GZ) * A(0, s * k * rad(96), 0)
+		return O * CF(s * open(t) * OPEN * WIDE, 0.25 * F.hit(t - 2.5, 0.1), GZ)
 	end
-	-- its wheels: { leaf or 0, x, y, radius, from when, how fast }
-	local WHEELS = {
-		{ -1, 22, 33, 15, 0.1, 1 }, { 1, 22, 33, 15, 0.16, -1 }, { -1, 33, 82, 9, 0.35, -1.7 }, { 1, 33, 82, 9, 0.42, 1.7 }, { -1, 14, 88, 11, 0.5, 1.3 }, { 1, 14, 88, 11, 0.55, -1.3 },
-		{ -1, 22, 138, 17, 0.75, -0.9 }, { 1, 22, 138, 17, 0.8, 0.9 }, { -1, 30, 188, 10, 1.05, 1.5 }, { 1, 30, 188, 10, 1.1, -1.5 }, { -1, 15, 236, 12, 1.35, 1.1 }, { 1, 15, 236, 12, 1.4, -1.1 },
-	}
 	-- its signs, from the floor up: each lights when the climb comes by
 	local SIGNS = {}
 	do
 		local n = 0
 		local function sign(s: number, x: number, y: number, size: number, z: number)
 			n += 1
-			SIGNS[n] = { s = s, x = x, y = y, size = size, z = z, g = (n * 7) % Forms.GLYPHS + 1, on = 0.12 + 2.15 * (y / 350) ^ 0.78 + 0.1 * h(n, 2) }
+			SIGNS[n] = { s = s, x = x, y = y, size = size, z = z, g = (n * 7) % Forms.GLYPHS + 1, on = 0.14 + 2.2 * (y / 360) ^ 0.72 + 0.09 * h(n, 2) }
 		end
-		for row = 0, 16 do -- up the two sides of the frame
-			local y = 9 + row * 16.2
-			sign(-2, 54, y, 7.4, 20)
-			sign(2, 54, y, 7.4, 20)
+		for row = 0, 13 do -- up the two sides of the frame
+			local y = 7 + row * 17.4
+			sign(-2, WIDE + 9, y, 8.6, 20.4)
+			sign(2, WIDE + 9, y, 8.6, 20.4)
 			if row % 2 == 0 then
-				sign(-2, 72, y + 8, 5.4, 11.6)
-				sign(2, 72, y + 8, 5.4, 11.6)
+				sign(-2, WIDE + 25, y + 9, 6.4, 10)
+				sign(2, WIDE + 25, y + 9, 6.4, 10)
 			end
 		end
-		for i = 0, 10 do -- round the arch over it
-			local a = pi * (i / 10)
-			local k = 1 + 0.34 * sin(a) ^ 3
-			sign(0, cos(a) * 50, 262 + sin(a) * 50 * k, 7.2, 19.2)
+		for i = 0, 12 do -- on every stone of the arch over it
+			local a = pi * (i + 0.5) / 13
+			sign(0, cos(a) * 92, HIGH + sin(a) * 92 * 1.22, 10, 15)
 		end
-		for row = 0, 11 do -- up the edges where the leaves meet
-			sign(-1, 39.2, 13 + row * 20.6, 5, 7)
-			sign(1, 39.2, 13 + row * 20.6, 5, 7)
+		for row = 0, 3 do -- where the leaves meet, under the great wheels and over them
+			for _, y in { 9 + row * 15, 178 + row * 14 } do
+				sign(-1, -6.5, y, 5.4, 6.6)
+				sign(1, 6.5, y, 5.4, 6.6)
+			end
 		end
-		for i = 0, 5 do -- the lowest ones, along the sill
-			sign(if i < 3 then -1 else 1, 8 + (i % 3) * 13, 3.6, 4.2, 5.6)
+		for i = 0, 5 do -- along the sill
+			local s = if i < 3 then -1 else 1
+			sign(s, s * (20 + (i % 3) * 20), 5.5, 6, 6.6)
 		end
 	end
 	Q.signs = SIGNS
+	-- a lock's wheel doesn't run, it steps: a start, a click, a start
+	local function steps(u: number, each: number): number
+		local n = floor(u / each)
+		return n + E.io5(clamp((u % each) / (each * 0.62), 0, 1))
+	end
 	local function gate(t: number)
-		if t > 8.05 and t < X.BACK then
+		if (t > 8.05 and t < X.BACK) or t > 15.7 then
 			return -- (in the dark nobody sees that it isn't there: the camera stands where it was)
 		end
-		if t > 15.7 then
-			return
-		end
-		local tone = 1
+		local glow = F.bump(0.9, 2.1, 7.9, 8.02, t) * (0.42 + 0.1 * sin(t * 2)) + 0.5 * F.bump(2.3, 2.5, 2.6, 3.4, t)
 		for i, s in { -1, 1 } do
-			leaf[i].add(Q.leaf(s, t) * CF(0, 0, 0), 1)
-			jamb.add(O * CF(s * 45, 0, GZ) * (if s > 0 then CF() else A(0, pi, 0) * CF(0, 0, 0)), V(1, 1, 1))
+			leaf[i].add(Q.leaf(s, t), 1)
+			if glow > 0.02 then
+				leafLight[i].add(Q.leaf(s, t), 1, F.mix(rgb(18, 20, 27), X.BLUE, glow))
+			end
+			jamb.add(O * CF(s * (WIDE + 1), 0, GZ + 3) * (if s > 0 then CF() else A(0, pi, 0)), V(1, 0.9, if s > 0 then 1 else 1))
 		end
-		lintel.add(O * CF(0, 262, GZ), 1)
-		-- the round window over the doors: a great wheel in front of blocks
-		local w = t * 0.35
-		dial.add(O * CF(0, 292, GZ - 1) * A(0, 0, w), V(40, 40, 60))
-		wheel.add(O * CF(0, 292, GZ + 1) * A(0, 0, -w * 1.6), V(27, 27, 50))
-		bossP.add(O * CF(0, 292, GZ + 3) * A(0, 0, w * 2), V(9, 9, 14))
-		for i = 1, #WHEELS do
-			local q = WHEELS[i]
-			local run = max(0, min(t, 2.75) - q[5])
-			-- (each turns in steps, as a lock does: a start, a click, a start)
-			local steps = floor(run / 0.34)
-			local turn = (steps + E.io5(clamp((run % 0.34) / 0.22, 0, 1))) * 0.42 * q[6]
-			local x = if q[1] < 0 then q[2] else -q[2]
-			local cf = Q.leaf(q[1], t) * CF(x, q[3], 5.4) * A(0, 0, turn)
-			wheel.add(cf, V(q[4], q[4], 26))
-			if q[4] > 10 then
-				bossP.add(cf * CF(0, 0, 1.4) * A(0, 0, -2 * turn), V(q[4] * 0.34, q[4] * 0.34, 9))
+		arch.add(O * CF(0, HIGH - 2, GZ + 3), 1)
+		-- the great wheels over the crack: three, one in the other. They turn, stop, and the crack runs through them: half of
+		-- each goes with its leaf (the wheels draw back into the left one)
+		local run = max(0, min(t, 2.5) - 0.12)
+		local off = E.io5(F.span(2.3, 2.62, t))
+		local lit = glow
+		local function wheel(i: number, cf: CFrame, r: number, turn: number, thick: number)
+			local q = cf * A(0, 0, turn)
+			gear[i].add(q, V(r, r, thick))
+			if lit > 0.02 then
+				gearLight[i].add(q, V(r, r, thick), F.mix(rgb(18, 20, 27), X.BLUE, lit))
 			end
 		end
-		-- the lock in the middle: two halves of a ring that draw apart
-		local pull = E.io5(F.span(2.05, 2.5, t))
+		local base = Q.leaf(-1, t) * CF(-15 * K * off, 45 * K, 0)
+		wheel(1, base * CF(0, 0, 1.6 * K), 19 * K, steps(run, 0.5) * 0.5 + 0.4 * off, 19 * K)
+		wheel(2, base * CF(0, 0, 2.1 * K), 13.6 * K, -steps(max(0, run - 0.3), 0.37) * 0.6 - 0.6 * off, 13.6 * K)
+		wheel(3, base * CF(0, 0, 2.6 * K), 9 * K, steps(max(0, run - 0.55), 0.3) * 0.7 + 0.8 * off, 9 * K)
 		for _, s in { -1, 1 } do
-			local x = if s < 0 then 44 else -44
-			for k = 0, 1 do
-				X.bow(1, Q.leaf(s, t) * CF(x + s * -3.5 * pull * -1, 130, 6.5) * A(0, 0, (if s < 0 then pi else 0) + (k - 0.5) * 1.35 + t * 0.0), V(19, 19, 40), rgb(112, 117, 132), 0.8 * F.bump(1.1, 1.5, 7, 8, t))
+			for k, y in { 31, 59 } do
+				wheel(4, Q.leaf(s, t) * CF(s * 24 * K, y * K, 1.8 * K), 4.6 * K, s * (if k == 1 then 1 else -1) * steps(max(0, run - 0.16 * k), 0.26) * 0.8, 4.6 * K)
 			end
+			for k, y in { 11, 22.5, 67.5, 79 } do -- (the bars that hold the leaves together draw out, one after the other)
+				local out = E.io5(F.span(0.5 + 0.38 * k, 0.5 + 0.38 * k + 0.3, t)) * (1 - E.io(F.span(7.0, 7.3, t)))
+				bolt.add(Q.leaf(s, t) * CF(s * (7.2 + 11 * out) * K, y * K, 2.3 * K) * A(out * 1.2, 0, 0), 1)
+			end
+			-- and two wheels high up under the arch
+			wheel(4, O * CF(s * 34, HIGH + 32, GZ + 1), 21, s * steps(max(0, run - 0.9), 0.3) * 0.7, 21)
 		end
-		-- the wall it is set into, and the one over it
+		wheel(4, O * CF(0, HIGH + 66, GZ + 1), 26, -steps(max(0, run - 1.1), 0.34) * 0.6, 26)
+		-- the wall it is set into, and the one behind its arch
 		for _, s in { -1, 1 } do
-			for row = 0, 4 do
-				for c = 0, (if row < 4 then 1 else 1) do
-					wall.add(O * CF(s * (178 + c * 120), row * 100, GZ - 4) * A(0, if (row + c) % 2 == 0 then pi else 0, 0), V(1, 1, 1))
-				end
+			for row = 0, 3 do
+				wall.add(O * CF(s * (WIDE + 128), row * 130, GZ - 2) * A(0, if row % 2 == 0 then pi else 0, 0), V(1.2, 1.3, 1))
+				wall.add(O * CF(s * (WIDE + 272), row * 130, GZ - 2) * A(0, if row % 2 == 0 then 0 else pi, 0), V(1.2, 1.3, 1))
 			end
-		end
-		for row = 0, 1 do
-			for c = -1, 1 do
-				wall.add(O * CF(c * 120, 345 + row * 100, GZ - 4) * A(0, if (row + c) % 2 == 0 then pi else 0, 0), V(1, 1, 1))
-			end
+			wall.add(O * CF(s * 65, HIGH - 4, GZ - 12), V(1.09, 1.35, 1))
+			wall.add(O * CF(s * 65, HIGH + 131, GZ - 6) * A(0, pi, 0), V(1.09, 1.35, 1))
 		end
 		-- the signs
-		local out = F.bump(-1, 0, 7.9, 8.02, t)
+		local out = 1 - E.io(F.span(7.9, 8.02, t))
 		for _, q in SIGNS do
-			local lit = E.out(F.span(q.on, q.on + 0.16, t))
+			local on = E.out(F.span(q.on, q.on + 0.16, t))
 			local flash = F.hit(t - q.on, 0.22)
-			local base = if abs(q.s) == 1 then Q.leaf(q.s, t) else O * CF(0, 0, GZ)
-			local x = if q.s == -2 then -q.x elseif q.s == 1 then -q.x else q.x
-			local calm = 0.5 + 0.12 * sin(t * 1.7 + q.y * 0.3)
-			local k = lit * (calm + 0.75 * flash) * out * (if t > 11 then 0 else 1)
-			glyph[q.g].add(base * CF(x, q.y, q.z + 0.3), V(q.size, q.size, q.size * 1.6), F.mix(rgb(20, 22, 28), if flash > 0.3 then X.WHITE else X.BLUE, k), 0)
+			local base2 = if abs(q.s) == 1 then Q.leaf(q.s, t) else O * CF(0, 0, GZ)
+			local x = if q.s == -2 then -q.x else q.x
+			local k = on * (0.5 + 0.12 * sin(t * 1.7 + q.y * 0.3) + 0.75 * flash) * out * (if t > 11 then 0 else 1)
+			glyph[q.g].add(base2 * CF(x, q.y, q.z), V(q.size, q.size, q.size * 1.6), F.mix(rgb(20, 21, 28), if flash > 0.3 then X.WHITE else X.BLUE, k), 0)
 		end
-		return tone
 	end
 
 	-- ═════ THE PILLARS ═════
@@ -302,7 +305,7 @@ function Hall.new(X: any): any
 
 	-- ═════ THE CRACK ONE OF THEM DRIVES INTO THE FLOOR ═════ from under its blade past the Hunter's feet
 	local seam = pile({ mesh = "shardLine", n = 40, mat = "Slate", color = rgb(10, 11, 15), fixed = true, cast = false })
-	local wedge = pile({ mesh = "chip2", n = 46, mat = "Slate", color = rgb(96, 100, 114), cast = false })
+	local wedge = pile({ mesh = "chip2", n = 46, mat = "Basalt", color = rgb(190, 186, 212), cast = false })
 	local glow = pile({ mesh = "shardLine", n = 40, mat = "Neon", color = PALE, fixed = true, cast = false })
 	local CRACK = {}
 	do
@@ -358,11 +361,11 @@ function Hall.new(X: any): any
 	local motes = kit:emitter({ tex = "star", color = rgb(226, 234, 250), size = { { 0, 0 }, { 0.3, 0.22 }, { 0.7, 0.22 }, { 1, 0 } }, clear = { { 0, 1 }, { 0.3, 0.35 }, { 0.7, 0.4 }, { 1, 1 } }, life = { 2.4, 4.5 }, speed = { 0.2, 1 }, spread = { 180, 180 }, accel = V(0.15, -0.18, 0), emission = 0.7, box = V(44, 20, 50) })
 	local fog = kit:emitter({ tex = "smoke", color = rgb(150, 160, 182), size = { { 0, 5 }, { 0.4, 13 }, { 1, 20 } }, clear = { { 0, 1 }, { 0.25, 0.82 }, { 0.6, 0.88 }, { 1, 1 } }, life = { 1.6, 2.8 }, speed = { 12, 24 }, spread = { 12, 20 }, drag = 1, accel = V(0, -0.6, 0), spin = { -18, 18 }, emission = 0.12, box = V(30, 2, 4) })
 	local sift = kit:emitter({ tex = "smoke", color = rgb(150, 154, 168), size = { { 0, 0.8 }, { 0.5, 3 }, { 1, 5 } }, clear = { { 0, 0.72 }, { 0.4, 0.84 }, { 1, 1 } }, life = { 1.6, 2.6 }, speed = { 2, 5 }, spread = { 6, 6 }, accel = V(0, -20, 0), drag = 0.8, spin = { -40, 40 }, emission = 0.08, box = V(80, 2, 4) })
-	local grit = pile({ mesh = "chip1", n = 60, mat = "Slate", color = rgb(110, 114, 128), cast = false })
+	local grit = pile({ mesh = "chip1", n = 60, mat = "Basalt", color = rgb(190, 186, 212), cast = false })
 	-- what hangs in the air before anything has happened: stones that don't fall
 	local hang = {}
 	for n = 1, 4 do
-		hang[n] = pile({ mesh = "chip" .. n, n = 26, mat = "Slate", color = rgb(70, 74, 88), cast = false })
+		hang[n] = pile({ mesh = "chip" .. n, n = 26, mat = "Basalt", color = rgb(170, 166, 196), cast = false })
 	end
 	local HANG = {}
 	for i = 1, 96 do
@@ -388,7 +391,7 @@ function Hall.new(X: any): any
 		motes.at = CF(P + V(0, 7, -14))
 		motes.rate = if t < 16 then 26 * F.bump(3.6, 4.6, 15, 15.6, t) else 0
 		fog.at = O * CF(0, 1.4, GZ - 2) * A(rad(84), 0, 0)
-		fog.def.box = V(14 + 64 * open(t), 2, 4)
+		fog.def.box = V(8 + 84 * open(t), 2, 4)
 		fog.rate = 34 * F.bump(2.55, 3.0, 4.5, 5.6, t)
 		sift.at = O * CF(0, 120, GZ + 9) * A(pi, 0, 0)
 		sift.rate = 16 * F.bump(0, 0.1, 2.2, 3, t) + (if t > 2.5 and t < 3.2 then 20 else 0)

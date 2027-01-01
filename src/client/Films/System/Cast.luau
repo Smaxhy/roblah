@@ -51,12 +51,12 @@ function Cast.new(X: any): any
 		rigs[k] = kit:rig(Cast.STATUES[k], { tall = TALL, n = n, stone = { rgb(20, 22, 28), rgb(140, 146, 162) }, eyes = rgb(222, 234, 255), rank = if X.low then 1 else 2 })
 		pups[k] = Puppet.new(rigs[k])
 	end
-	local plinth = pile({ mesh = "plinth", n = many, mat = "Slate", color = rgb(64, 68, 80), fixed = true })
+	local plinth = pile({ mesh = "plinth", n = many, mat = "Basalt", color = rgb(140, 136, 164), fixed = true })
 	local W = {}
 	for _, w in { { "blade", "sBlade" }, { "halberd", "sHalberd" }, { "maul", "sMaul" }, { "spear", "sSpear" }, { "shield", "sShield" } } do
 		W[w[1]] = pile({ mesh = w[2], n = 12, mat = "Slate", color = rgb(104, 109, 124), fixed = true })
 	end
-	local crumbs = pile({ mesh = "chip3", n = 70, mat = "Slate", color = rgb(104, 108, 122), cast = false })
+	local crumbs = pile({ mesh = "chip3", n = 70, mat = "Basalt", color = rgb(190, 186, 212), cast = false })
 	local P0 = V(0, 4, 8)
 	local function statue(q: any, t: number)
 		local side = if q.x > 0 then 1 else -1
@@ -71,7 +71,7 @@ function Cast.new(X: any): any
 		if u > 0 then
 			base = CF(0, 16 * u * u + 5 * u, 0) * base * A(0.1 * u * hs(q.i, 1), 0.06 * u, 0.12 * u * hs(q.i, 2))
 		end
-		plinth.add(O * CF(q.x, if u > 0 then -6 * u * u else 0, q.z), V(38, 13, 38))
+		plinth.add(O * CF(q.x, if u > 0 then -6 * u * u else 0, q.z), V(38, 23.8, 38))
 		-- its head goes round to the one who came in
 		local notice = E.io5(F.span(q.eyes + 0.15, q.eyes + 1.15 + 0.3 * h(q.i, 3), t)) * (if h(q.i, 4) > 0.24 then 1 else 0)
 		local to = base:PointToObjectSpace(O * P0)
