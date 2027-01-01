@@ -39,12 +39,14 @@ end
 Beyond.flash = flash
 
 function Beyond.light(t: number): any
+	-- (the light stands behind the lens and over it, whatever the sky looks like: what faces us has its shape, and those who
+	-- live there, dark by themselves, stand before the mist)
 	local k = flash(t)
-	local haze = mix(rgb(104, 92, 176), rgb(168, 170, 232), 0.55 * k)
+	local haze = mix(rgb(118, 106, 190), rgb(180, 180, 238), 0.55 * k)
 	return {
-		sun = V(0.25, 0.55, -0.8).Unit, sunColor = rgb(196, 204, 255), sunPower = 1.9 + 1.6 * k, ambient = mix(rgb(158, 150, 226), rgb(222, 226, 255), k), ambientLow = rgb(120, 96, 176), ambientPower = 1.5 + 0.7 * k,
-		top = rgb(40, 32, 88), horizon = haze, below = rgb(36, 26, 72), haze = haze, hazeDensity = 0.0021, clouds = 0, stars = 0, exposure = 0.1, saturation = 0.06, contrast = 0.1, bright = 0, tint = WHITE, bloom = 0.45, shadow = 90,
-		clock = 0, latitude = 0, air = { 0.5, 0, 2.4, 0 },
+		aim = true, sun = V(-0.42, 0.58, 0.7).Unit, sunColor = mix(rgb(206, 196, 255), rgb(232, 238, 255), k), sunPower = 2.5 + 1.3 * k, ambient = mix(rgb(168, 160, 232), rgb(226, 230, 255), k), ambientLow = rgb(132, 110, 190), ambientPower = 1.55 + 0.5 * k,
+		top = rgb(44, 36, 98), horizon = haze, below = rgb(44, 32, 86), haze = haze, hazeDensity = 0.0019, clouds = 0, stars = 0, exposure = 0.12, saturation = 0.06, contrast = 0.08, bright = 0, tint = WHITE, bloom = 0.45, shadow = 60,
+		air = { 0.46, 0, 2.2, 0 },
 	}
 end
 
@@ -84,7 +86,7 @@ function Beyond.new(kit: any, X: any): any
 		end
 		return pile(d)
 	end
-	local lands = { beBones = thing("beBones", if low then 1 else 3, "Sandstone"), beFrost = thing("beFrost", if low then 1 else 2, "SmoothPlastic"), beHold = thing("beHold", if low then 1 else 2, "Slate") }
+	local lands = { beBones = thing("beBones", if low then 1 else 3, "Sandstone"), beFrost = thing("beFrost", if low then 1 else 2, "SmoothPlastic"), beHold = thing("beHold", if low then 1 else 2, "Concrete") }
 	local veil = thing("beVeil", 1, "Neon")
 	local bolts = thing("beBolt", 4, "Neon", { color = rgb(226, 230, 255) })
 	local DARK = rgb(20, 14, 36)

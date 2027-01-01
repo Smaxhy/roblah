@@ -154,7 +154,7 @@ function Forms.shapes(Shapes: any)
 		end
 		ground(m, 176, 20, 26, high, function(u, z, y)
 			return mix(shade, sand, clamp((y - 3) / 17, 0, 1))
-		end, rgb(112, 92, 118))
+		end, rgb(138, 114, 146))
 		-- a spine that runs along it, and the ribs that arch over it
 		for i = 0, 7 do
 			local z = -84 + i * 21
@@ -225,7 +225,7 @@ function Forms.shapes(Shapes: any)
 		end
 		ground(m, 172, 18, 22, high, function(_, _, y)
 			return if y < 4.5 then ice else mix(blue, snow, clamp((y - 4) / 12, 0, 1))
-		end, rgb(78, 88, 128))
+		end, rgb(104, 116, 164))
 		local n = 0
 		for i = 1, 130 do
 			local u, z = hs(i, 41) * 80, hs(i, 42) * 116
@@ -253,14 +253,16 @@ function Forms.shapes(Shapes: any)
 	-- ══ THE BROKEN CITADEL ═════════════════════════════════════════════
 	add("beHold", function()
 		local m = new()
-		local stone, dark, roof, lit = rgb(176, 162, 190), rgb(92, 80, 112), rgb(96, 70, 128), rgb(255, 206, 136)
+		local stone, dark, roof, lit = rgb(226, 212, 226), rgb(138, 122, 160), rgb(142, 104, 186), rgb(255, 212, 146)
 		local function high(u: number, z: number): number
 			local d = sqrt((u / 74) ^ 2 + (z / 104) ^ 2)
 			return 4 + 24 * (floor(clamp(1.15 - d, 0, 0.99) * 3.2) / 3) + 3 * fbm(u * 0.04, z * 0.04, 4)
 		end
-		ground(m, 170, 20, 24, high, function(_, _, y)
-			return mix(dark, rgb(140, 128, 150), clamp(y / 30, 0, 1))
-		end, rgb(74, 64, 92))
+		ground(m, 170, 20, 24, high, function(u, z, y)
+			-- (streets between what stood there: dark lanes, pale heaps)
+			local lane = min(abs((u + 6) % 26 - 13), abs((z + 9) % 34 - 17)) / 6
+			return dim(mix(dark, rgb(184, 168, 192), clamp(y / 30, 0, 1)), (0.66 + 0.34 * clamp(lane, 0, 1)) * (0.86 + 0.3 * h(floor(u), floor(z))))
+		end, rgb(112, 98, 138))
 		local function windows(cf: CFrame, r: number, tall: number, seed: number)
 			for k = 1, 5 do
 				if h(seed, k) > 0.35 then
