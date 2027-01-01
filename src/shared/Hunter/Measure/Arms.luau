@@ -6,6 +6,8 @@
 ]]
 local BRASS, OLD, PAPER, INK, LIT, WINE, GREEN = { 206, 162, 84 }, { 110, 82, 46 }, { 240, 236, 224 }, { 44, 42, 50 }, { 255, 246, 220 }, { 104, 34, 42 }, { 46, 98, 78 }
 
+local STONE, STEEL, PALE, VIOLET = { 38, 38, 46 }, { 126, 130, 142 }, { 232, 238, 255 }, { 88, 58, 142 }
+
 local Arms = {}
 
 Arms.WEAPONS = {
@@ -28,9 +30,22 @@ Arms.WEAPONS = {
 	{ id = "mk_straight_down", act = 3, class = "ranger", name = "Straight Down", family = "longbow", element = "wind", c = { PAPER, BRASS, OLD, LIT }, p = { len = 5.4 }, desc = "Strung with its own line. What it lets go of falls sideways." },
 	{ id = "mk_crown_shard", act = 3, class = "mage", name = "Crown Without A World", family = "orb", element = "void", c = { BRASS, WINE, PAPER, LIT }, p = { size = 1 }, desc = "A splinter of a crown, and the last bit of color that world had. It's warm." },
 	{ id = "mk_cut_loose", act = 3, class = "healer", name = "Cut Loose", family = "bell", element = "holy", c = { BRASS, PAPER, OLD, LIT }, p = {}, desc = "A brass bob with the line cut off. It swings any way it likes now, and it hums." },
+	-- THE SYSTEM's, from under everything (Games/BitLeveling/BeneathGate: ARM): black stone, old steel, a pale crack
+	{ id = "bn_last_rule", act = 6, class = "fighter", name = "The Last Rule", family = "greatsword", element = "void", c = { STONE, STEEL, VIOLET, PALE }, p = { len = 5, width = 0.9 }, desc = "An execution blade, broken in three. The pieces still know where they belong." },
+	{ id = "bn_shut_door", act = 6, class = "tanker", name = "The Shut Door", family = "towershield", element = "earth", c = { STONE, STEEL, PALE, VIOLET }, p = {}, desc = "A leaf of the doors down there. It was made to keep something in. It doesn't mind which way round." },
+	{ id = "bn_no_face", act = 6, class = "assassin", name = "No Face", family = "daggers", element = "void", c = { STONE, PALE, STEEL, VIOLET }, p = { len = 1.7 }, desc = "Two halves of a mask with nobody behind it. Look through the gap and things look back slower." },
+	{ id = "bn_broken_orbit", act = 6, class = "ranger", name = "Broken Orbit", family = "longbow", element = "lightning", c = { STEEL, STONE, PALE, VIOLET }, p = { len = 5.6 }, desc = "A third of one of its rings. It still wants to turn. Let it, and the arrow goes." },
+	{ id = "bn_bare_core", act = 6, class = "mage", name = "What It Ran On", family = "orb", element = "void", c = { PALE, STONE, STEEL, VIOLET }, p = { size = 1.05 }, desc = "A piece of the light in its chest, with the stone still trying to close round it." },
+	{ id = "bn_undo", act = 6, class = "healer", name = "Undo", family = "bell", element = "holy", c = { STONE, PALE, STEEL, VIOLET }, p = {}, desc = "It rings a moment before you swing it. Whoever hears it is how they were." },
 	{ id = "mz_true_bell", class = "healer", name = "The True Weight", family = "bell", element = "holy", c = { BRASS, OLD, PAPER, LIT }, p = {}, desc = "A brass weight with a tongue in it. It rings the same for everybody." },
 }
 Arms.BUFFS = {
+	bn_last_rule = { "No Appeal", "finisher" },
+	bn_shut_door = { "Nothing Gets Out", "ward" },
+	bn_no_face = { "Nobody Was Here", "echo", { chance = 0.35 } },
+	bn_broken_orbit = { "Full Turn", "precision" },
+	bn_bare_core = { "Unstable", "nova", { every = 3 } },
+	bn_undo = { "As You Were", "lifesteal" },
 	mz_longbeam = { "Off Balance", "finisher" },
 	mz_even_ground = { "Counterweight", "ward" },
 	mz_two_grains = { "Both Pans", "echo", { chance = 0.3 } },

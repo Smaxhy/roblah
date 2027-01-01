@@ -148,6 +148,9 @@ T.WEAPON = {
 	ml_two_nibs = "carry", ml_strike_out = "armslength", ml_open_page = "clearmind", ml_reading_lamp = "clearmind",
 	mk_dead_weight = "ironroot", mk_white_ground = "armslength", mk_two_cuts = "blindside", mk_straight_down = "secondbell",
 	mk_crown_shard = "moons", mk_cut_loose = "overflow",
+	-- and THE SYSTEM's
+	bn_last_rule = "grudge", bn_shut_door = "ironroot", bn_no_face = "afterimage", bn_broken_orbit = "ricochet",
+	bn_bare_core = "secondbell", bn_undo = "mercy",
 }
 
 for id, trait in Gate.TRAIT_OF do

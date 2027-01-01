@@ -162,6 +162,12 @@ Rig.run("beneath_frame_check", { maxSeconds = 60000, hunters = { { "Kai", 941, 6
 	t.wait(1.5)
 	check(inst.rooms[4].holdUntil == nil, "  till it is over on their screen")
 	-- ── 5. won ──
+	local Authority = t.h.require(t.h.serverRoot.HunterLive.Authority)
+	local rolls, roll = 0, Authority.roll
+	Authority.roll = function(...)
+		rolls += 1
+		return roll(...)
+	end
 	local n1 = #t.h.pushes
 	inst.boss.m.hum.Health = 0
 	local last = waitFor(6, function()
@@ -176,10 +182,36 @@ Rig.run("beneath_frame_check", { maxSeconds = 60000, hunters = { { "Kai", 941, 6
 	end)
 	check(won and inst.state == "won", "then it is won", inst.state)
 	check(inst.exitGate ~= nil, "and there is a way out")
+	do
+		-- (its prize)
+		local life = kai.life
+		local Forge = t.h.require(t.h.sharedRoot.Hunter.Forge)
+		local arm, ring = nil, nil
+		for _, g in life.stash or {} do
+			arm = if string.find(g, "bn_last_rule", 1, true) then g else arm
+			ring = if g == "wr_bn_ring" then g else ring
+		end
+		check(arm ~= nil and sim.pack.gear[arm] ~= nil, "their class's weapon is theirs", arm)
+		check(ring ~= nil and sim.pack.gear[ring] ~= nil, "and the ring it lost", ring)
+		check((Forge.mats(life).admin or 0) == 5, "and five shards of its core", Forge.mats(life).admin)
+		check(life.flags.title_uncorrected == true and life.flags.bn_wins == 1, "and the title")
+		check(rolls == 1, "one roll for the Authority", rolls)
+		check(B.way.bookOf(life).won == 1, "the way down knows they have won")
+		-- (a shard pays for a step nobody has the rest for, and only then)
+		local cost = { money = 10, crystals = 9999, cores = 50, coreGrade = 6 }
+		life.money = 1000
+		local ok = Forge.afford(life, cost)
+		Forge.take(life, cost)
+		check(ok == true and Forge.mats(life).admin == 4 and life.money == 990, "a shard is all of the crystals and cores of a step", Forge.mats(life).admin)
+	end
 	D.leave(kai.p)
 	t.wait(4)
 	check(D.of(kai.p) == nil and kai.life.battle == nil, "and nobody is left down there")
 	-- ── 4. two of them, seen before ──
+	-- (and if the roll is a yes: their film, and only theirs)
+	Authority.roll = function(p: any)
+		return p == mira.p
+	end
 	local n2 = #t.h.pushes
 	check(B.way.enter(kai.p, { mira.p }) == nil, "two go down")
 	t.wait(2)
@@ -200,6 +232,31 @@ Rig.run("beneath_frame_check", { maxSeconds = 60000, hunters = { { "Kai", 941, 6
 		S.handlers.hwBeneath(kai.p, S.sessions[kai.p], { n = f1 and f1.n })
 		t.wait(2)
 		check(two.rooms[4].holdUntil ~= nil, "one of them is back: the fight waits for the other")
+		S.handlers.hwBeneath(mira.p, S.sessions[mira.p], { n = f2 and f2.n })
+		t.wait(1.5)
+		check(two.rooms[4].holdUntil == nil, "  and goes on when both are")
+		local n3 = #t.h.pushes
+		two.boss.m.hum.Health = 0
+		local e = waitFor(6, function()
+			return pushed("film", n3, kai)
+		end)
+		S.handlers.hwBeneath(kai.p, S.sessions[kai.p], { n = e and e.n })
+		S.handlers.hwBeneath(mira.p, S.sessions[mira.p], { n = e and e.n })
+		waitFor(6, function()
+			return two.done
+		end)
+		t.wait(0.5)
+		local function heirs(w: any): boolean
+			for i = n3 + 1, #t.h.pushes do
+				local q = t.h.pushes[i]
+				if q.player == w.p and type(q.payload) == "table" and q.payload.fx == "beneath" and q.payload.name == "inherit" then
+					return true
+				end
+			end
+			return false
+		end
+		check(heirs(mira) and not heirs(kai), "whoever inherits sees it, and nobody else does")
+		check((two.closeAt or 0) - t.h.now() > 50, "and the place stays open for that long", two.closeAt)
 		D.leave(mira.p)
 		D.leave(kai.p)
 		t.wait(3)
