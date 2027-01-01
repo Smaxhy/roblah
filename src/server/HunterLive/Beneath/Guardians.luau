@@ -171,8 +171,7 @@ function Guardians.new(F: any, done: () -> ()): any
 			F.act(q.m, "land", 0)
 		end)
 		F.mark("sen_stamp", q.m, { at = at, r = 20, wind = 1.1, motion = "sys_land" })
-		local w = F.B.Words.GUARDIANS[who]
-		F.say(string.format("%s. %s.", w[1], w[2]), "danger")
+		-- (its name is written by client/Beneath/Panel as it lands)
 		return q
 	end
 	function G.start()

@@ -2916,6 +2916,9 @@ function HunterLive.install(S)
         if (m.exposedUntil or 0) > os.clock() then
 			target += (m.exposeMult or 1) - 1
 		end
+		if m.heirRead and life and not by and PW.heir then
+			target += PW.heir.edge(m, life) -- (an heir has read it: its weak side, HunterLive/AuthorityArts)
+		end
 		-- (an armored elite: a light blow glances off; a crit, a heavy blow or a skill gets through)
 		if m.armor and not crit and not m.armorOpen then
 			amount *= m.armor
@@ -7340,7 +7343,7 @@ function HunterLive.install(S)
 				end
 			end,
 		}
-		for _, spec in { { "Hunts", "hunts", true }, { "WorldTravel", "travel", false }, { "Missions", "work", false }, { "Arcs", "arcs", true }, { "Invasion", "monarch", true }, { "Association", "assoc", false }, { "StreetScenes", "scenes", false }, { "CrownStreet", "crownStreet", false }, { "CityOrder", "order", false }, { "StreetLife", "streetLife", false }, { "LifePeople", "people", false }, { "RoadOut", "roads", false }, { "HomeTable", "table", false }, { "LifeMarks", "marks", false }, { "WithFriends", "friends", false }, { "CarnivalLoot", "carnivalLoot", false }, { "Leveler", "leveler", false } } do
+		for _, spec in { { "Hunts", "hunts", true }, { "WorldTravel", "travel", false }, { "Missions", "work", false }, { "Arcs", "arcs", true }, { "Invasion", "monarch", true }, { "Association", "assoc", false }, { "StreetScenes", "scenes", false }, { "CrownStreet", "crownStreet", false }, { "CityOrder", "order", false }, { "StreetLife", "streetLife", false }, { "LifePeople", "people", false }, { "RoadOut", "roads", false }, { "HomeTable", "table", false }, { "LifeMarks", "marks", false }, { "WithFriends", "friends", false }, { "CarnivalLoot", "carnivalLoot", false }, { "Leveler", "leveler", false }, { "Authority", "authority", false } } do
 			local mod = script:FindFirstChild(spec[1])
 			if mod and (Ev or not spec[3]) then
 				local okW, resW = pcall(function()
