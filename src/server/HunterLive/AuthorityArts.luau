@@ -737,6 +737,12 @@ function Arts.install(L: any, A: any): any
 	function X.reset(player: any)
 		state[player] = nil
 	end
+	-- (their screen is told again how things stand, with the next step)
+	function X.tell(player: any)
+		if state[player] then
+			state[player].hands = nil
+		end
+	end
 
 	-- ══ a trial's own guard, and what happens in it ══
 	function X.rule(rule: string, m: any, player: any): boolean

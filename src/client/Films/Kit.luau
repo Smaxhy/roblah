@@ -38,6 +38,7 @@ local abs, max, min, clamp, floor, ceil, rad = math.abs, math.max, math.min, mat
 local Kit: any = {}
 Kit.__index = Kit
 Kit.HEIGHT = 3000 -- (over the map; a multiple of four: the ground is laid in cells of four studs)
+Kit.PATIENCE = 12 -- (seconds a film waits for the game's great bodies)
 Kit.BUDGET = 0.006 -- (seconds of a frame that building may take)
 Kit.WHY = nil :: string? -- why the last mesh couldn't be made
 
@@ -131,12 +132,17 @@ end
 -- what stands in for a shape when no mesh can be made: rounded, thin or tall, never a bare block
 local ROUND = { plate = false, column = false, trunk = false, limb = false }
 local function standIn(d: any): any
+	if d.shape == "Wedge" or d.shape == "CornerWedge" then
+		return Instance.new(if d.shape == "Wedge" then "WedgePart" else "CornerWedgePart")
+	end
 	local p = Instance.new("Part")
 	local name = d.mesh or d.shape
-	if d.shape == "cyl" or name == "trunk" or name == "limb" or name == "column" then
+	if d.shape == "Cylinder" or d.shape == "cyl" or d.shape == "Ball" then -- (a cylinder lies along X)
+		p.Shape = (Enum.PartType :: any)[if d.shape == "Ball" then "Ball" else "Cylinder"]
+	elseif name == "trunk" or name == "limb" or name == "column" then
 		local m = Instance.new("CylinderMesh")
 		m.Parent = p
-	elseif d.shape == "block" or ROUND[name] == false then
+	elseif d.shape == "block" or d.shape == "Block" or ROUND[name] == false then
 		-- (a plate of the floor, a line of light)
 	else
 		local m = Instance.new("SpecialMesh")
@@ -762,7 +768,8 @@ local function write(k: any)
 		k.page = ui
 	end
 	ui.gui.Enabled = true
-	local size = ui.gui.AbsoluteSize
+	local cam = Workspace.CurrentCamera
+	local size = if cam then cam.ViewportSize else Vector2.new(1280, 720)
 	local nt, nr, ns = 0, 0, 0
 	local function frame(into: any, n: number, q: any, z: number): any
 		local f = into[n]
@@ -822,6 +829,7 @@ local function write(k: any)
 end
 -- one of the game's great bodies (client/Films/Bodies); how it moves: client/Films/Actor
 function Kit:rig(id: string, o: any): any
+	self.moulds = true
 	local r = (require(script.Parent:WaitForChild("Bodies")) :: any).rig(self, id, o)
 	if r then
 		self.rigs = self.rigs or {}
@@ -840,16 +848,56 @@ function Kit:build(say: ((number) -> ())?): boolean
 			began = os.clock()
 		end
 	end
+	self.folder.Parent = Workspace
+	-- the great bodies: the game makes their meshes itself (Hunter/MonsterKit); a body it can't make comes in plain shapes
+	if self.rigs then
+		local MK: any = nil
+		pcall(function()
+			MK = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("MonsterKit"))
+		end)
+		if MK then
+			for _, r in self.rigs do
+				MK.arm(r.id)
+			end
+		end
+		local till = os.clock() + Kit.PATIENCE
+		for _, r in self.rigs do
+			while MK and not MK.mould(r.id) and not MK.off() and os.clock() < till do
+				rest(true)
+				if self.stop then
+					return
+				end
+			end
+			local of: { [string]: any } = {}
+			for _, q in MK and MK.mould(r.id) or {} do
+				of[q.g.name] = q.part
+			end
+			local whole = true
+			for _, q in r.pools do
+				q.p.mould = of[q.group]
+				whole = whole and q.p.mould ~= nil
+			end
+			if not whole then
+				for _, q in r.pools do
+					q.p.none = true
+				end
+				r.solids()
+				self.report.why = self.report.why or ("no meshes of " .. r.id)
+			end
+			rest()
+		end
+	end
 	local names, seen, total = {}, {}, 0
 	for _, p in self.pools do
-		if p.def.mesh and not seen[p.def.mesh] then
+		if p.none or p.mould then
+			-- (a body's piece)
+		elseif p.def.mesh and not seen[p.def.mesh] then
 			seen[p.def.mesh] = true
 			table.insert(names, p.def.mesh)
 		end
 		total += p.def.n
 	end
 	-- the shapes, four at a time (what moves by itself first: it is the one that must have a mesh)
-	self.folder.Parent = Workspace
 	for _, m in self.lives do
 		makeLive(self, m)
 		rest()
@@ -867,6 +915,7 @@ function Kit:build(say: ((number) -> ())?): boolean
 			task.spawn(function()
 				local ok, part, em = pcall(meshPart, Shapes.get(name))
 				made[name] = if ok and part then part else false
+				Shapes.drop(name)
 				if ok and part and em then
 					self.kept = self.kept or {}
 				end
@@ -882,14 +931,17 @@ function Kit:build(say: ((number) -> ())?): boolean
 	while busy > 0 do
 		rest(true)
 	end
-	if self.stop then
+	if self.stop or self.only then
 		return
 	end
 	-- the pieces
 	local count = 0
 	for _, p in self.pools do
+		if p.none then
+			continue
+		end
 		local d = p.def
-		local from = d.mesh and made[d.mesh]
+		local from = p.mould or d.mesh and made[d.mesh]
 		self.report[if d.mesh and not from then "standIns" else "meshes"] += 1
 		local first = if from then from:Clone() else standIn(d)
 		plainPart(first)
@@ -1140,7 +1192,7 @@ function Kit:sky()
 	L.ExposureCompensation = clamp(s.exposure or 0, -3, 3)
 	local a = self.air
 	-- (in the day hardly anything; at dusk the haze carries the colors of the sky)
-	local dusk = clamp((s.hazeDensity - 0.0004) / 0.00022, 0, 1)
+	local dusk = clamp(((s.hazeDensity or 0.0004) - 0.0004) / 0.00022, 0, 1)
 	a.Density, a.Offset = 0.2 + 0.09 * dusk, 0.1 + 0.15 * dusk
 	a.Color, a.Decay = s.horizon, s.top
 	a.Haze, a.Glare = 0.8 + 1.6 * dusk, 0.35 * dusk

@@ -5186,7 +5186,7 @@ function HunterLive.start(opts: any?)
 		end },
 		-- (the Leveler's own page: docs/LEVELER.md)
 		{ id = "leveler", title = "Leveler", name = "LevelerPanel", when = function()
-			return type(prog) == "table" and prog.leveler == true
+			return type(prog) == "table" and (prog.leveler == true or prog.heir == true)
 		end, open = function()
 			HunterLive.openLeveler()
 		end, close = function()

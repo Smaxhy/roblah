@@ -216,6 +216,9 @@ function Hall.new(X: any): any
 			headP.add(base * CF(0, 490 + (if s > 0 then 14 * s * s else 0), 0), 1)
 		end
 		for i, q in others do
+			if i > far.def.n then
+				break -- (the nearest first: a weak computer has the fewer aisles)
+			end
 			local cf = O * CF(q.x, 0, q.z)
 			local s = t - (BREAK + 0.3 + 0.5 * q.k)
 			if s > 0 then
@@ -243,7 +246,7 @@ function Hall.new(X: any): any
 		split[c] = pile({ mesh = "split" .. c, n = N * 8, mat = "Slate", color = rgb(86, 90, 104), fixed = true })
 	end
 	local flag = pile({ mesh = "flag", n = 90, mat = "Slate", color = rgb(68, 72, 86), fixed = true, cast = false })
-	local flagCut = pile({ mesh = "flagCut", n = 60, mat = "Slate", color = rgb(74, 78, 92), fixed = true, cast = false })
+	local flagCut = pile({ mesh = "flagCut", n = 62, mat = "Slate", color = rgb(74, 78, 92), fixed = true, cast = false })
 	local EDGE_R = R1 * RATIO ^ RINGS
 	local flags = {}
 	local S = 48
@@ -314,7 +317,7 @@ function Hall.new(X: any): any
 
 	-- ═════ THE CRACK ONE OF THEM DRIVES INTO THE FLOOR ═════ from under its blade past the Hunter's feet
 	local seam = pile({ mesh = "shardLine", n = 40, mat = "Slate", color = rgb(10, 11, 15), fixed = true, cast = false })
-	local wedge = pile({ mesh = "chip2", n = 46, mat = "Basalt", color = rgb(190, 186, 212), cast = false })
+	local wedge = pile({ mesh = "chip2", n = 58, mat = "Basalt", color = rgb(190, 186, 212), cast = false, fixed = true })
 	local glow = pile({ mesh = "shardLine", n = 40, mat = "Neon", color = PALE, fixed = true, cast = false })
 	local CRACK = {}
 	do
@@ -370,14 +373,14 @@ function Hall.new(X: any): any
 	local motes = kit:emitter({ tex = "star", color = rgb(226, 234, 250), size = { { 0, 0 }, { 0.3, 0.22 }, { 0.7, 0.22 }, { 1, 0 } }, clear = { { 0, 1 }, { 0.3, 0.35 }, { 0.7, 0.4 }, { 1, 1 } }, life = { 2.4, 4.5 }, speed = { 0.2, 1 }, spread = { 180, 180 }, accel = V(0.15, -0.18, 0), emission = 0.7, box = V(44, 20, 50) })
 	local fog = kit:emitter({ tex = "smoke", color = rgb(150, 160, 182), size = { { 0, 4 }, { 0.4, 9 }, { 1, 14 } }, clear = { { 0, 1 }, { 0.25, 0.9 }, { 0.6, 0.94 }, { 1, 1 } }, life = { 1.4, 2.4 }, speed = { 6, 13 }, spread = { 10, 20 }, drag = 1, accel = V(0, -0.6, 0), spin = { -18, 18 }, emission = 0.12, box = V(30, 2, 4) })
 	local sift = kit:emitter({ tex = "smoke", color = rgb(150, 154, 168), size = { { 0, 0.8 }, { 0.5, 3 }, { 1, 5 } }, clear = { { 0, 0.72 }, { 0.4, 0.84 }, { 1, 1 } }, life = { 1.6, 2.6 }, speed = { 2, 5 }, spread = { 6, 6 }, accel = V(0, -20, 0), drag = 0.8, spin = { -40, 40 }, emission = 0.08, box = V(80, 2, 4) })
-	local grit = pile({ mesh = "chip1", n = 60, mat = "Basalt", color = rgb(190, 186, 212), cast = false })
+	local grit = pile({ mesh = "chip1", n = 72, mat = "Basalt", color = rgb(190, 186, 212), cast = false })
 	-- what hangs in the air before anything has happened: stones that don't fall
 	local hang = {}
 	for n = 1, 4 do
-		hang[n] = pile({ mesh = "chip" .. n, n = 26, mat = "Basalt", color = rgb(170, 166, 196), cast = false })
+		hang[n] = pile({ mesh = "chip" .. n, n = if low then 11 else 24, mat = "Basalt", color = rgb(170, 166, 196), cast = false, fixed = true })
 	end
 	local HANG = {}
-	for i = 1, 96 do
+	for i = 1, if low then 44 else 96 do
 		local z = 4 - 330 * h(i, 1) ^ 1.1
 		local near = z > -40
 		HANG[i] = { p = V((if near then 24 else 14) * (if h(i, 2) > 0.5 then 1 else -1) + 62 * hs(i, 3), 11 + 105 * h(i, 4) ^ 1.3, z), s = 1.2 + 5.5 * h(i, 5) ^ 2.5, w = hv(i) }
@@ -430,10 +433,12 @@ function Hall.new(X: any): any
 	function Q.at(t: number)
 		Q.open = open(t)
 		if t < GONE then
-			gate(t)
-			pillars(t)
+			if t < 15.3 then -- (then he is under it, and looks down)
+				gate(t)
+				pillars(t)
+				crack(t)
+			end
 			floorAt(t)
-			crack(t)
 		end
 		air(t)
 	end

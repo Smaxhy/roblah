@@ -126,8 +126,8 @@ local SHOTS: { any } = {
 		fov = { { 6.4, 80 }, { 7.02, 74 } } },
 	{ from = 7.0, hall = true, -- over his shoulder: another drives its weapon into the floor, and the floor splits, up to his feet; his hand goes to the hilt
 		at = { { 7.0, V(-11, 3.4, 17.5) }, { 7.3, V(-10.6, 3.4, 17.8) }, { 8.0, V(-6.2, 4.4, 21.4) }, { 9.2, V(-6.2, 4.5, 21.8) }, { 9.7, V(-9, 9, 33) }, { 10.9, V(-25, 47, 101) }, { 11.72, V(-26.5, 51, 107) } },
-		to = { { 7.0, V(34, 30, -50) }, { 7.3, V(30, 22, -46) }, { 7.65, V(12, 9, -18) }, { 8.0, V(3.4, 8.1, -7) }, { 8.8, V(3.2, 11, -12) }, { 9.3, V(1.5, 24, -46) }, { 10.0, V(0, 56, -130) }, { 11.0, V(0, 76, -200) }, { 11.72, V(0, 80, -200) } },
-		fov = { { 7.0, 76 }, { 7.4, 74 }, { 8.0, 60 }, { 9.2, 55 }, { 10.9, 52 }, { 11.72, 49 } } },
+		to = { { 7.0, V(34, 30, -50) }, { 7.3, V(30, 22, -46) }, { 7.65, V(12, 9, -18) }, { 8.0, V(3.4, 8.1, -7) }, { 8.8, V(3.2, 10.2, -12) }, { 9.3, V(1.5, 24, -46) }, { 10.0, V(0, 56, -130) }, { 11.0, V(0, 76, -200) }, { 11.72, V(0, 80, -200) } },
+		fov = { { 7.0, 76 }, { 7.4, 74 }, { 8.0, 61 }, { 9.2, 60 }, { 10.9, 52 }, { 11.72, 49 } } },
 	{ from = 11.72, near = true, hall = true, -- the lines that read him
 		at = { { 11.72, V(6.4, 1.2, -10.4) }, { 12.3, V(3.0, 1.0, -11) }, { 12.9, V(-3.5, 1.2, -10.4) } },
 		to = { { 11.72, V(0, 0.6, 0) }, { 12.9, V(0, 0.9, 0) } }, fov = { { 11.72, 50 }, { 12.9, 54 } } },
@@ -143,9 +143,9 @@ local SHOTS: { any } = {
 		at = { { 17.42, V(4.5, 2.6, 27) }, { 18.5, V(3.4, 3.0, 26) }, { 19.0, V(1, 3.8, 29) }, { 19.4, V(-4, 4.4, 31) }, { 19.8, V(-5.5, 3.4, 27.5) }, { 20.2, V(-9.5, 3.2, 27) }, { 20.56, V(-11, 3.8, 24) }, { 20.9, V(-10.5, 4.6, 25.5) }, { 21.24, V(-12, 3.8, 25) }, { 21.6, V(-9, 4.4, 20.5) }, { 21.95, V(-5.4, 5.0, 23.5) }, { 22.06, V(-5.2, 5.2, 24.4) }, { 22.3, V(-5.2, 4.0, 23.4) }, { 22.5, V(-10, 7, 16), V(-34, 24, -52) }, { 22.78, V(-21, 14.5, 0.5), V(-8, 4, -14) }, { 22.92, V(-21, 15, -1.2) }, { 23.62, V(-14.6, 15.6, -3.4) },
 			-- (and along with him, all across the plate)
 			{ 23.72, V(-17, 16.4, 1), V(-60, 2, 80) }, { 23.95, V(-31, 15, 26), V(-30, -10, 124) }, { 24.2, V(-32, 10, 52), V(14, -14, 104) }, { 24.45, V(-24, 6, 76) }, { 24.85, V(-12, 3.6, 99) }, { 25.3, V(-6.5, 3.4, 106.5) } },
-		to = { { 17.42, V(0, 15, -20) }, { 18.5, V(-1, 14, -20) }, { 19.0, V(-7, 9, -6) }, { 19.4, V(-7, 7.6, 1) }, { 19.8, V(-5, 6.4, 3) }, { 20.2, V(-8.4, 6.2, 4) }, { 20.56, V(-7.6, 6.4, 3) }, { 20.9, V(-9, 6.6, 2) }, { 21.24, V(-14, 5.6, 6) }, { 21.6, V(-8, 6, 0) }, { 21.95, V(-1, 9, -12) }, { 22.08, V(0, 15, -20) }, { 22.35, V(0, 14.5, -18) }, { 22.55, V(-1, 15, -12) }, { 22.78, V(-1.4, 19.4, -11) }, { 23.62, V(-1.7, 21.4, -11.2) },
+		to = { { 17.42, V(0, 15, -20) }, { 18.5, V(-1, 14, -20) }, { 19.0, V(-7, 9, -6) }, { 19.4, V(-7, 7.6, 1) }, { 19.8, V(-5, 6.4, 3) }, { 20.2, V(-8.4, 6.2, 4) }, { 20.56, V(-7.6, 6.4, 3) }, { 20.9, V(-9, 6.6, 2) }, { 21.24, V(-14, 5.6, 6) }, { 21.6, V(-8, 6, 0) }, { 21.95, V(-1, 9, -12) }, { 22.08, V(0, 15, -20) }, { 22.35, V(0, 14.5, -18) }, { 22.55, V(-1, 15, -12) }, { 22.78, V(-1.4, 19.4, -11) }, { 23.62, V(-1.7, 20.9, -11.0) },
 			{ 23.72, V(-3, 17.4, -1), V(0, 0, 90) }, { 23.95, V(-2, 14, 30), V(0, -12, 110) }, { 24.2, V(0, 9, 51) }, { 24.45, V(0, 4, 69) }, { 24.85, V(0, 4, 80) }, { 25.3, V(0, 9, 40) } },
-		fov = { { 17.42, 70 }, { 18.5, 68 }, { 19.4, 62 }, { 20.56, 58 }, { 21.24, 56 }, { 21.95, 66 }, { 22.2, 70 }, { 22.78, 58 }, { 23.0, 52 }, { 23.62, 46 }, { 23.8, 66 }, { 24.2, 74 }, { 25.3, 62 } },
+		fov = { { 17.42, 70 }, { 18.5, 68 }, { 19.4, 62 }, { 20.56, 58 }, { 21.24, 56 }, { 21.95, 66 }, { 22.2, 70 }, { 22.78, 58 }, { 23.0, 53 }, { 23.62, 48 }, { 23.8, 66 }, { 24.2, 74 }, { 25.3, 62 } },
 		lean = { { 17.42, 0 }, { 19.5, 0 }, { 19.9, 0.05 }, { 20.3, -0.04 }, { 20.9, 0 }, { 23.7, 0 }, { 23.95, -0.09 }, { 24.5, 0 }, { 25.3, 0 } } },
 	{ from = 25.3, there = true, -- at its feet: the arms, the rings, the weight of everything
 		at = { { 25.3, V(-13, 2.2, 27) }, { 25.9, V(-10.5, 2.0, 27) }, { 26.72, V(-6.5, 2.6, 27) } },
@@ -262,6 +262,7 @@ function Film.new(kit: any, o: any): any
 	void.hit(24.77, V(-0.7, 0, 82), 4.5, { chips = 9, arms = 4, quiet = true, dust = 0.3 })
 	void.hit(X.SLAM, S, 24, { chips = 30, arms = 9 })
 	local signs = Signs.new(X)
+	X.signs = signs
 	cast.ready()
 
 	-- ── the Hunter ──
@@ -478,10 +479,10 @@ function Film.new(kit: any, o: any): any
 		local white = 0.9 * F.hit(t - 20.56, 0.05) + 0.5 * F.hit(t - 21.24, 0.04) + 0.3 * F.hit(t - 22.0, 0.05) + 1.0 * F.hit(t - X.FLICK, 0.06) + 0.35 * F.hit(t - X.SLAM, 0.12) + 0.5 * F.hit(t - 16.0, 0.05)
 		-- (the stillness: the color goes out of the world)
 		local hush = F.bump(22.79, 22.86, 23.6, 23.66, t)
-		state.exposure += 0.85 * white + 0.35 * flashes - 0.1 * hush
+		state.exposure += 0.85 * white + 0.35 * flashes + 0.12 * hush
 		state.ambientPower += 0.3 * flashes
 		state.saturation = 0.04 - 0.5 * hush
-		state.contrast = 0.03 + 0.12 * hush
+		state.contrast = 0.03 + 0.05 * hush
 		state.bright = 0.1 * white
 		state.bloom = 0.5 + 0.7 * white + 0.25 * flashes
 		state.fog = { state.fogNear, state.fogFar }
@@ -539,7 +540,7 @@ function Film.new(kit: any, o: any): any
 	for i, k in STATS do
 		-- (his own numbers; where nobody told them, a number it makes up itself)
 		local v = tonumber(facts[k]) or floor(60 + 340 * h(i, 77))
-		stats[i] = { text = string.upper(k) .. "   " .. floor(v), from = 11.5 + 0.035 * i, kind = "stat" }
+		stats[i] = { text = (if k == "willpower" then "MANA" else string.upper(k)) .. "   " .. floor(v), from = 11.5 + 0.035 * i, kind = "stat" }
 	end
 	local found = { { text = W.FOUND[1], from = 12.2, kind = "line" }, { text = W.FOUND[2], from = 12.75, kind = "line" } }
 	local title = { { text = W.NAME, from = 28.35, kind = "head" }, { text = W.TITLE, from = 28.6, kind = "line" }, { text = table.concat(W.THREAT, " "), from = 29.0, kind = "line" } }
@@ -558,7 +559,11 @@ function Film.new(kit: any, o: any): any
 		kit:panel(list, if t > 28.3 then 0.7 else nil)
 	end
 
-	local film: any = { length = Film.LENGTH, beats = Film.beats, X = X, END = Film.END }
+	local cuts = {}
+	for i = 2, #SHOTS do
+		cuts[i - 1] = SHOTS[i].from
+	end
+	local film: any = { length = Film.LENGTH, beats = Film.beats, cuts = cuts, X = X, END = Film.END }
 	function film.at(t: number)
 		X.t = t
 		body(t)

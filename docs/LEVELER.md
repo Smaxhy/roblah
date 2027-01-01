@@ -53,17 +53,37 @@ OVER, PAY. Checks: `tests/leveler_path_check`, `tests/leveler_ui_check`.
 ## B. The Authority (`Hunter/Authority`, `server/HunterLive/Authority`, kept in `profile.Data.authority`: the player's, for ever)
 
 `Authority.roll(player, session, inst)` once for each Hunter when THE SYSTEM falls. It is rolled on the server, with the server's
-own dice, once for each win; nothing a client sends leads to it; it is saved at once and written in the log. Every later life of
-that player can take it up again (the Hunter record, from Rank Day on) where it was left.
+own dice, once for each win; nothing a client sends leads to it; it is saved at once and written in the log. The whole server hears
+one line, without a name. This life's mark is `flags.sys_heir` (`flags.heir` is another thing: a life that goes on as the last
+one's child). A later life is asked once, by a card, after its license; "not yet" asks again in five years, and the page can do it
+at any time. What was opened comes back with the level (1, 60, 140, 220, 320), not all at once.
 
-| Step | The trial | What it opens | From level |
+| Step | The trial, and what opens the foes in it | What it gives | From level |
 |---|---|---|---|
-| 1 | What Comes Next | The Reading: a foe's weak side, and what it does next | 1 |
-| 2 | Nothing On the Floor | The Lift: foes leave the ground, and fly where you point | 150 |
-| 3 | The Loud One | The Hush: a foe's special is taken away for a moment | 350 |
-| 4 | The Same Hour Twice | Four Seconds: back to where you were, with the Health you had | 550 |
-| 5 | The Empty Seat | The Order: the whole field stands still, then pays | 800 |
+| 1 | What Comes Next: only a blow into the weak side counts | The Reading: a foe's weak side, and what it does next | 130 |
+| 2 | Nothing On the Floor: only what you throw counts | The Lift: foes leave the ground, and fly where you point | 230 |
+| 3 | The Loud One: for six seconds after you hushed it | The Hush: a foe's special is taken away for a moment | 350 |
+| 4 | The Same Hour Twice: for eight seconds after you went back | Four Seconds: where you were, with the Health you had | 550 |
+| 5 | The Empty Seat: for seven seconds after the Order | The Order: the whole field stands still, then pays | 800 |
 
-Each has three forms. The next one comes when it was used often enough *and* its mission is done: ten missions only an heir has. No
+A trial is a story Gate of its own, alone, with foes of the Gate's rank; its ability is lent for as long as you are in there.
+
+| | Waits (form I, II, III) | MP | Form I | Form III |
+|---|---|---|---|---|
+| The Reading | 14, 12, 10 s | 6% | 1 foe, 8 s, weak side +10% | 8 foes, 15 s, +20% |
+| The Lift | 20, 18, 16 s | 14% | 2 small foes | 9, and a boss loses its footing |
+| The Hush | 28, 25, 22 s | 18% | 1 foe for 2.5 s, a boss for 1.2 s | 12 for 4.5 s, a boss for 2.4 s |
+| Four Seconds | 75, 65, 55 s | 22% | half the lost Health | all of it, moves 4 s further on |
+| The Order | 150, 135, 120 s | 50% | 2.2 s, a boss for 1 s | 3.8 s, a boss for 2 s |
+
+A form comes when the ability was used often enough on foes worth it *and* its mission is done: ten missions only an heir has. No
 points go into it. The path itself adds 2% for each step and 1% for each form, 20% in all. An heir also has two walls more, at
 900 and 1,000.
+
+**In the hand.** One key for all five: 4, LT + R3 on a gamepad, a round button on a phone. Tap it to use the one that is on it, hold
+it for the next. THE SYSTEM writes what is new, in its own hand (`Beneath/Panel`), in the heir's colors (`Authority.HAND`).
+
+Where: `client/Heir` (the key and what is told), `UI/HeirSlot` (the button), `HeirFx` (the looks), `UI/AuthorityPage` (the
+Leveler's window, last tab), `HunterLive/AuthorityArts` (what the abilities do), `Games/BitLeveling/HeirTrials`. The mod menu: page
+New, "THE SYSTEM's heir" (it stays on the account until "Take it away again") and "The Leveler's own rules". Checks:
+`tests/authority_check`, `tests/heir_menu_check`, `tests/leveler_ui_check`; pictures of the looks: `tools/vfx/heir_sheet`.
