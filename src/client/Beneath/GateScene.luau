@@ -72,7 +72,7 @@ end
 local function sound(name: string, at: any, volume: number, pitch: number, later: number?)
 	local function go()
 		pcall(function()
-			client("WorldSfx").play(name, at, { volume = volume, pitch = pitch })
+			client("WorldSfx").play(name, at, { volume = volume, pitch = pitch, cast = true })
 			client("MovieSfx").with(name, at, volume, nil, true)
 		end)
 	end

@@ -61,7 +61,7 @@ function Fx.sound(name: string, at: any, vol: number?, pitch: number?)
 	end
 	local S = client("WorldSfx")
 	if S then
-		pcall(S.play, name, at, { volume = vol or 1, pitch = pitch or 1 })
+		pcall(S.play, name, at, { volume = vol or 1, pitch = pitch or 1, cast = true })
 	end
 end
 local sound = Fx.sound

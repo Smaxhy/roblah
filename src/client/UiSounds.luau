@@ -308,9 +308,28 @@ local function hush(o: any)
 	end
 end
 
+local bank: any = nil
+local function world(): any
+	if bank == nil then
+		bank = false
+		pcall(function()
+			bank = require((script.Parent :: any):FindFirstChild("WorldSfx") :: any)
+		end)
+	end
+	return bank or nil
+end
 function UiSounds.play(name: string, opts: any?)
 	if not CUES[name] and ALIAS[name] then
 		name = ALIAS[name]
+	end
+	-- (in a cutscene a window's chime is the scene's own sound, or nothing)
+	local W = world()
+	local to = if W and W.filming() then ((W.CAST or {}).ui or {})[name] else nil
+	if to == false then
+		return
+	elseif to then
+		pcall(W.play, to[1], nil, { volume = to[2] * math.clamp((opts and opts.volume) or 1, 0.4, 1.2), pitch = to[3], prio = 3 })
+		return
 	end
 	local cue = CUES[name]
 	if not cue then

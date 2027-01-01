@@ -263,6 +263,7 @@ function SceneSfx.open(plan: any, d: any)
 	local kind = plan.kind
 	local me = { plan = plan, data = d, kind = kind, beds = {}, held = {}, last = -9, from = SceneSfx._now(), aired = -9, level = 0.7, element = d.element } :: any
 	live = me
+	pcall(W.film, (tonumber(plan.length) or 12) + 0.5) -- (no chime, sparkle or beep until it is over)
 	-- (what kind of film it is, and how big)
 	local F = mod("MovieSfx")
 	local rank = tonumber(d.rank) or 1
@@ -385,6 +386,10 @@ function SceneSfx.close(skipped: boolean?)
 	if not me then
 		return
 	end
+	local W = mod("WorldSfx")
+	if W then
+		pcall(W.film)
+	end
 	for _, b in me.beds do
 		clear(b[1], if skipped then 0.15 else 0.6)
 	end
@@ -465,10 +470,8 @@ function SceneSfx.named(spec: any)
 		local soft = spec.style ~= "banner"
 		task.delay(0.05, function()
 			if live == me and SceneSfx._now() - me.last > SceneSfx.SMALL then
-				SceneSfx.play("bell.chime", nil, if soft then 0.4 else 0.5, if soft then 0.6 else 0.5)
-				if not soft then
-					SceneSfx.play("gate.whomp", nil, 0.5, 0.75)
-				end
+				SceneSfx.play("film.holy.toll", nil, if soft then 0.4 else 0.55, 1)
+				SceneSfx.play("film.boom.far", nil, if soft then 0.5 else 0.8, 0.95)
 			end
 		end)
 		return

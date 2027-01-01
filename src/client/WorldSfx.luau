@@ -1535,9 +1535,11 @@ local function C(name: string, layers: any)
 	CUES[name] = layers
 end
 -- (what cutscenes sound like: its own file)
+local CAST: any = {} -- (what a scene plays for a chime, a sparkle or a beep: its last table)
 pcall(function()
-	require(script.Parent:WaitForChild("FilmBank"))(S, C)
+	CAST = require(script.Parent:WaitForChild("FilmBank"))(S, C) or CAST
 end)
+WorldSfx.CAST = CAST
 
 -- ·· weapons: a category per family (Hunter/Weapons.FAMILIES); unknown families fall back by
 -- their swing style (fx), then their class, then a word in their name ··
@@ -2688,7 +2690,37 @@ WorldSfx.busOf = function(name: string): string
 end
 
 -- one sound, once (or looping); returns its entry
+-- ── a cutscene is on ──
+-- While it is (and for a sound with opts.cast: your own mode, a Gate's birth, a film) no chime, sparkle or beep
+-- is heard: what a film would play there instead is (CAST). `seconds`: at most so long; nothing: it is over.
+local filmed = -1
+local castAt: { [string]: number } = {}
+function WorldSfx.film(seconds: number?)
+	filmed = if seconds then now() + seconds else -1
+end
+function WorldSfx.filming(): boolean
+	return now() < filmed
+end
+local function castOf(name: string, opts: any): any
+	if now() < filmed or (opts and opts.cast) then
+		return CAST[name]
+	end
+	return nil
+end
 local function playSound(name: string, at: any, vol: number, pitch: number, loop: boolean?, opts: any?): any?
+	local to = if loop then nil else castOf(name, opts)
+	if to == false then
+		return nil
+	elseif to then
+		local t = now()
+		if t - (castAt[to[1]] or -99) < (to[4] or 0.9) then
+			return nil -- (six chimes in a row are one breath of voices)
+		end
+		castAt[to[1]] = t
+		name, vol, pitch = to[1], math.clamp(vol, 0.25, 1.4) ^ 0.7 * to[2], to[3] * math.clamp(1 + (pitch - 1) * 0.2, 0.9, 1.08)
+		opts = if opts then table.clone(opts) else {}
+		opts.bus, opts.prio = nil, 3
+	end
 	local def = SOUNDS[name]
 	if not def or not WorldSfx.enabled then
 		return nil
@@ -2823,7 +2855,7 @@ local function playLayers(layers: any, at: any, opts: any, element: string?)
 				if string.sub(name, 1, 1) == "@" then
 					local sub = WorldSfx.magicCue(element or "arcane", string.sub(name, 2))
 					if sub then
-						playLayers(sub, at, { volume = volume * lv, pitch = pitch * lp, near = opts and opts.near, far = opts and opts.far })
+						playLayers(sub, at, { volume = volume * lv, pitch = pitch * lp, near = opts and opts.near, far = opts and opts.far, cast = opts and opts.cast })
 					end
 				else
 					playSound(name, at, volume * lv, pitch * lp, nil, opts)
@@ -3091,10 +3123,15 @@ end
 function WorldSfx.loop(name: string, at: any?, opts: any?): any?
 	local layers = CUES[name]
 	local soundName = if layers then layers[1][1] else name
+	local o = withSize(opts)
+	-- (in a scene a glassy tone is voices, or something low)
+	local under = if CAST.loop and (now() < filmed or o.cast) then CAST.loop[soundName] else nil
+	if under then
+		soundName, o.volume, o.pitch = under[1], (o.volume or 1) * under[2], under[3]
+	end
 	if not SOUNDS[soundName] then
 		return nil
 	end
-	local o = withSize(opts)
 	local entry = playSound(soundName, at, (o.volume or 1) * ((layers and layers[1][2]) or 1), o.pitch or 1, true, o)
 	if not entry then
 		return nil

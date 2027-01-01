@@ -220,17 +220,18 @@ function MovieSfx.rocks(n: number, seconds: number, o: any?)
 end
 
 -- ══ what a film lays under an ordinary sound ══ { film sound, level, pitch, from this loud on }
+-- (a chime, a sparkle, a synth isn't here: a scene never plays those, client/FilmBank's last table)
 local WITH: { [string]: any } = {
-	["cine.boom"] = { "film.boom", 0.9, 1, 0.4 }, ["ab.boom"] = { "film.boom.deep", 0.8, 1, 0.5 }, ["cine.whomp"] = { "film.hit", 0.6, 0.95, 0.5 }, ["gate.whomp"] = { "film.boom.far", 0.7, 1, 0.5 },
+	["cine.boom"] = { "film.boom", 0.9, 1, 0.4 }, ["ab.boom"] = { "film.boom.deep", 0.8, 1, 0.5 },
 	["ab.bassdrop"] = { "film.boom.deep", 0.9, 0.95, 0.4 }, ["ab.ult.stinger"] = { "film.braam", 0.8, 1, 0.3 }, ["cine.gong"] = { "film.holy.bell", 0.75, 1, 0.4 },
 	["earth.quake"] = { "film.quake", 0.8, 1, 0.5 }, ["earth.rumble"] = { "film.rock.shower", 0.6, 1, 0.5 }, ["earth.crack"] = { "film.rock.crack", 0.8, 1, 0.45 },
 	["earth.burst"] = { "film.rock.break", 0.8, 1, 0.45 }, ["earth.scrape"] = { "film.rock.drag", 0.8, 1, 0.5 }, ["earth.slam"] = { "film.landing", 0.7, 1, 0.5 }, ["ab.debris"] = { "film.rock.hit", 0.6, 1, 0.5 },
-	["holy.swell"] = { "film.holy.chorus", 0.8, 1, 0.35 }, ["cine.shimmer"] = { "film.holy.glow", 0.5, 1, 0.55 }, ["bell.chime"] = { "film.holy.toll", 0.5, 1, 0.6 },
+	["holy.swell"] = { "film.holy.chorus", 0.8, 1, 0.35 },
 	["metal.clang"] = { "film.hit.ring", 0.6, 1, 0.6 }, ["boss.metal"] = { "film.hit.metal", 0.7, 1, 0.5 }, ["ab.launch"] = { "film.break", 0.6, 1, 0.6 }, ["volt.crack"] = { "film.sonic", 0.5, 1, 0.7 },
 	["boss.crash"] = { "film.rock.crash", 0.9, 0.95, 0.4 }, ["boss.avalanche"] = { "film.rock.slide", 0.9, 1, 0.4 }, ["boss.debris"] = { "film.rock.big", 0.7, 1, 0.5 }, ["boss.boom"] = { "film.boom", 0.8, 0.95, 0.5 }, ["boss.quake"] = { "film.boom.deep", 0.9, 0.92, 0.5 },
 	["ab.boom.big"] = { "film.slam", 0.8, 1, 0.45 }, ["ab.slam"] = { "film.small.stone", 0.7, 0.97, 0.5 }, ["ab.nova"] = { "film.break", 0.6, 1, 0.5 }, ["ab.crack"] = { "film.rock.crack", 0.6, 1, 0.5 }, ["cine.impact"] = { "film.slam", 0.8, 0.97, 0.3 },
 	["fire.explode"] = { "film.small.hot", 0.8, 1, 0.5 }, ["void.boom"] = { "film.small.dark", 0.8, 0.95, 0.45 }, ["void.suck"] = { "film.suck", 0.7, 0.85, 0.45 }, ["wind.suck"] = { "film.suck", 0.6, 1, 0.5 }, ["ab.charge.big"] = { "film.suck", 0.6, 0.9, 0.5 },
-	["holy.choir"] = { "film.holy.choir", 0.8, 1, 0.4 }, ["holy.rise"] = { "film.holy.chorus", 0.7, 1, 0.4 }, ["bell.hit"] = { "film.holy.bell", 0.8, 1, 0.45 }, ["bell.ring"] = { "film.holy.toll", 0.7, 1, 0.5 },
+	["holy.choir"] = { "film.holy.choir", 0.8, 1, 0.4 }, ["bell.ring"] = { "film.holy.toll", 0.7, 1, 0.5 },
 	["frost.cracks"] = { "film.rock.crack", 0.5, 1.15, 0.5 }, ["gate.down"] = { "film.boom.far", 0.8, 0.95, 0.3 }, ["wind.big"] = { "film.boom.far", 0.5, 1, 0.7 }, ["cine.whiteout"] = { "film.holy.burst", 0.5, 1, 0.7 },
 	["gate.open"] = { "film.sky", 0.8, 1, 0.5 }, ["gate.break"] = { "film.big.stone", 0.8, 1, 0.4 }, ["gate.red"] = { "film.big.dark", 0.8, 1, 0.3 },
 }

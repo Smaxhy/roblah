@@ -413,7 +413,14 @@ function Kit.new(env: any): any
 		if mine then
 			env.sound(mine, at or kit.eye(), vol or 0.8, 1)
 		elseif cue then
-			env.sound(cue, at, vol or 1, pitch or 1)
+			-- (never a chime: client/FilmBank says what a film plays there, or nothing)
+			local W = sibling("WorldSfx")
+			local to = if W and W.CAST then W.CAST[cue] else nil
+			if to then
+				env.sound(to[1], at, (vol or 1) * to[2], to[3])
+			elseif to == nil then
+				env.sound(cue, at, vol or 1, pitch or 1)
+			end
 			-- (what a film would lay under it: everywhere if it is, else where it happens)
 			local M = sibling("MovieSfx")
 			if M then
