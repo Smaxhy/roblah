@@ -284,7 +284,7 @@ function Beneath.install(D: any, X: any): any
 			return
 		end
 		inst.bnDown = true
-		B.cue(inst, "doors")
+		B.cue(inst, "doors", { quick = inst.noFilm })
 		local c = room.layout.center
 		local y = room.layout.floorY
 		for player in inst.players do

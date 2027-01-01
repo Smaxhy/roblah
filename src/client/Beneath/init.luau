@@ -179,7 +179,7 @@ function Beneath.on(d: any)
 		end
 		film(d)
 	elseif cue == "doors" then
-		Beneath.curtain(1, 0.5, 20, "The doors are opening")
+		Beneath.curtain(1, 0.5, if d.quick then 1.8 else 20, "The doors are opening") -- (quick: no film comes after it)
 	elseif cue == "down" then
 		Beneath.curtain(1, 0.6, 5)
 		;(require(script.Parent:WaitForChild("Cinematics")) :: any).setBelow(true)

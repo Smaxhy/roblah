@@ -50,6 +50,13 @@ Rig.run("beneath_menu_check", { maxSeconds = 60000, hunters = { { "Kai", 961, 1,
 	err = op("boss")
 	inst = D.of(kai.p)
 	check(err == nil and inst ~= nil and inst.at == #inst.rooms, "THE FIGHT: in the last room", err, inst and inst.at)
+	for _ = 1, 40 do
+		t.wait(0.5)
+		if inst.boss and inst.boss.system and inst.boss.system.seated and not inst.rooms[#inst.rooms].holdUntil then
+			break
+		end
+	end
+	check(inst.boss and inst.boss.system and inst.boss.system.seated and not inst.bnFilm, "  at once, and no film first")
 	D.leave(kai.p)
 	t.wait(3)
 	err = op("found")

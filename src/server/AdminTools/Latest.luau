@@ -757,10 +757,9 @@ function Latest.new(env: any): any
 			end
 			if a.film then
 				life.flags.bn_saw_system = nil
-			elseif later then
-				life.flags.bn_saw_system = true
 			end
 			local inst = D.of(who.target)
+			inst.noFilm = to == "boss"
 			local bad = env.tools.gates.toRoom(who.target, if to == "boss" then "boss" else 3)
 			if bad then
 				return bad
