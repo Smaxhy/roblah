@@ -1,6 +1,6 @@
 --[[
 	A FIGHT TO LOOK AT: a pack in a big hall, a string to its end, and a dodge every way there is. Five seconds each:
-		PART=string|perfect|left|right|back|through|skill CLASS=fighter|tanker|assassin|ranger|mage|healer RANK=4 \
+		PART=reel|string|perfect|left|right|back|through|skill CLASS=fighter|tanker|assassin|ranger|mage|healer RANK=4 \
 			lune run tools/ingame/play combat_show OUT
 ]]
 local process = require("@lune/process")
@@ -39,6 +39,30 @@ elseif part == "perfect" then
 	end })
 	table.insert(tl, { t = 1.9, move = { to = "foe", stop = near } })
 	blows(2.1, 4)
+elseif part == "reel" then
+	-- (one fight from the first blow to the last foe, for a video: SECS=17 TOUGH=1)
+	local function struck(t: number, side: number)
+		table.insert(tl, { t = t, move = { ahead = -0.3, side = side }, long = 0.5 })
+		table.insert(tl, { t = t + 0.05, press = roll })
+		table.insert(tl, { t = t + 0.17, call = function(K)
+			local f = K.foes()[1]
+			if f then
+				K.HL.buffs.strikePlayer(f.m, K.me, 20)
+			end
+		end })
+		table.insert(tl, { t = t + 0.95, move = { to = "foe", stop = near } })
+	end
+	blows(0.1, 4, true)
+	away(2.3, { side = -1 }, roll)
+	blows(3.2, 3)
+	struck(4.4, 1)
+	blows(5.5, 4, true)
+	table.insert(tl, { t = 7.7, cast = "Q", tries = 6 })
+	away(9.2, { ahead = -1 }, dash)
+	table.insert(tl, { t = 10.2, cast = "R", tries = 6 })
+	away(11.7, { ahead = 1 }, roll)
+	blows(12.6, 4, true)
+	table.insert(tl, { t = 14.6, cast = "G", tries = 8 })
 elseif part == "skill" then
 	table.insert(tl, { t = 0.2, cast = "Q", tries = 6 })
 	table.insert(tl, { t = 2.2, cast = "R", tries = 6 })
