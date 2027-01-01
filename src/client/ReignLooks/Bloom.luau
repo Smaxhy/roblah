@@ -3,6 +3,7 @@
 ]]
 local V = Vector3.new
 local BARK = Color3.fromRGB(92, 70, 48)
+local DEEP = Color3.fromRGB(66, 49, 36) -- (the other side of a root, and what lies in its shadow)
 local LEAF = Color3.fromRGB(92, 168, 84)
 local YOUNG = Color3.fromRGB(150, 208, 110)
 local BLOSSOM = Color3.fromRGB(255, 206, 220)
@@ -16,12 +17,25 @@ return function(G: any): any
 		local y = (d.floor or at.Y - 3) + 0.05
 		local r, left = d.radius or 8, d.left or 5
 		local parts, rest = {}, {}
-		-- (a root lies along its way and runs out to a point; a leaf the same, flat)
+		-- (a leaf lies along its way, flat, and runs out to a point. A root does it both ways at once, as thick as it is
+		-- wide where it starts, in a rough bark without a grain: flat and of grained wood,
+		-- and as long as a Monarch's are, they were boards somebody had laid out)
 		local LAID = CFrame.Angles(-math.pi / 2, 0, 0)
-		local function add(size: Vector3, cf: CFrame, color: Color3, up: boolean?)
-			local s = if up then size else V(size.X * (if color == LEAF then 1.7 else 1.25), size.Z, size.Y * (if color == LEAF then 0.4 else 1))
-			local own = if up then cf else cf * LAID
-			table.insert(parts, solid({ Size = s, As = if up then "stone" elseif #parts % 2 == 0 then "blade" else "edge", CFrame = own - V(0, 5, 0), Color = color, Material = if color == BARK then Enum.Material.Wood else Enum.Material.Grass }, left + 3))
+		local function add(size: Vector3, cf: CFrame, color: Color3)
+			local s = V(size.X * (if color == LEAF then 1.7 else 1.25), size.Z, size.Y * (if color == LEAF then 0.4 else 1))
+			local own = cf * LAID
+			if color == BARK then
+				local thick, long = math.max(size.X, size.Y) * 1.4, size.Z * 1.25
+				s = V(thick, long, thick * 0.9)
+				-- (out of the floor: the cut end stays under it and the point comes up. Each on another of its
+				-- corners, so that no two lie alike)
+				local rise = math.min(0.35, 1.25 * thick / long)
+				own = cf * CFrame.new(0, math.sin(rise) * long / 2 - thick * 0.5, size.Z * 0.12) * CFrame.Angles(rise, 0, 0) * LAID * CFrame.Angles(0, (#parts % 4) * math.pi / 2 + 0.5, 0)
+				table.insert(parts, solid({ Size = s, As = "stone", CFrame = own - V(0, 5, 0), Color = if #parts % 3 == 1 then DEEP else BARK:Lerp(DEEP, 0.5), Material = Enum.Material.Slate }, left + 3))
+				table.insert(rest, own)
+				return
+			end
+			table.insert(parts, solid({ Size = s, As = if #parts % 2 == 0 then "blade" else "edge", CFrame = own - V(0, 5, 0), Color = color, Material = Enum.Material.Grass }, left + 3))
 			table.insert(rest, own)
 		end
 		local few = G.low() or not G.me(d.player)
@@ -48,20 +62,17 @@ return function(G: any): any
 				local len = r * 0.55
 				local mid = V(at.X, y, at.Z) + dir * (r - len / 2)
 				local roll, color = CFrame.Angles(math.rad(4), 0, (i % 3 - 1) * 0.3), if i % 3 == 0 then LEAF else BARK
-				local tip = V(at.X, y, at.Z) + dir * r * 0.97
-				if wide then
-					-- (a long root bends on its way: a thick length, then a thinner one off to one side)
-					local bend = CFrame.Angles(0, if i % 2 == 0 then 0.17 else -0.17, 0):VectorToWorldSpace(dir)
-					local knee = V(at.X, y, at.Z) + dir * (r - len * 0.5)
-					local near, far = mid - dir * len * 0.2, knee + bend * len * 0.25
-					add(V(1.5, 1.4, len * 0.6), CFrame.lookAt(near, near + dir) * roll, color)
-					add(V(1.05, 1, len * 0.5), CFrame.lookAt(far, far + bend) * roll, color)
-					tip = knee + bend * len * 0.46
+				if wide or (color == BARK and not few) then
+					-- (a root bends on its way: a thick length, then a thinner one off to one side, no two as long as each
+					-- other. The ends of all of them lie on the edge of it)
+					local bend = CFrame.Angles(0, (if i % 2 == 0 then 1 else -1) * (if wide then 0.17 + (i % 5) * 0.05 else 0.4 + (i % 3) * 0.12), 0):VectorToWorldSpace(dir)
+					local part, k = 0.5 + ((i * 5) % 7 - 3) * 0.03, if wide then 1 else 0.62
+					local knee = V(at.X, y, at.Z) + dir * (r - len * part)
+					local near, far = mid - dir * len * 0.2, knee + bend * len * part * 0.5
+					add(V(1.5, 1.4, len * 0.6) * V(k, k, 1), CFrame.lookAt(near, near + dir) * roll, color)
+					add(V(1.05, 1, len * part) * V(k, k, 1), CFrame.lookAt(far, far + bend) * roll, color)
 				else
 					add(V(0.7, 0.7, len), CFrame.lookAt(mid, mid + dir) * roll, color)
-				end
-				if i % 2 == 0 and not few then
-					add(V(0.5, 1.6, 0.5), CFrame.new(tip + V(0, 0.6, 0)) * CFrame.Angles(math.rad(14) * dir.Z, 0, -math.rad(14) * dir.X), BARK, true)
 				end
 			end
 		end
