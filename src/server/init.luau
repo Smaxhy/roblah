@@ -45,6 +45,7 @@ local TEMPLATE = {
 	records = {}, -- [recordId] = os.time() when first earned
 	cosmetics = {}, -- ["category:id"] = true for cosmetics unlocked (Glow, store, streaks)
 	lastLook = nil, -- the look picked for the last life (the creator starts from it)
+	authority = nil, -- (BitLeveling) the Authority THE SYSTEM left somebody: the player's, for every life (HunterLive/Authority)
 	owned = {}, -- [store item key] = true
 	receipts = {}, -- recent store PurchaseIds, so a receipt is never granted twice
 	daily = { lastDay = 0, streak = 0 },
