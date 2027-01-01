@@ -947,7 +947,32 @@ local function putWhole(s: any, cf: CFrame)
 	at(s.part, cf * s.turn * CF(s.mid))
 	at(s.light, cf * s.turn * CF(s.lmid))
 end
--- its pieces, from those that lie about (or new ones). nil: too many are out already
+-- what a slab of this kind breaks into. Making it takes a moment (a mesh is waited for), and the plate goes on meanwhile:
+-- one makes it, and until it is there a slab goes whole. (Two at once each had their own pieces, and one lot of them
+-- stayed in the air for ever)
+local function makePieces(G: any, v: any)
+	G.making = G.making or {}
+	if G.making[v] then
+		return
+	end
+	G.making[v] = true
+	task.spawn(function()
+		local from: any = {}
+		for n, q in Stone.slabPieces(v) do
+			local p = Place.make(q.mesh, L.material)
+			if not p then
+				from = false
+				break
+			end
+			plain(p)
+			p.CastShadow = false
+			p.Color = L.black
+			from[n] = { part = p, at = q.at, mid = p:GetAttribute("Mid") or Vector3.zero }
+		end
+		G.pieceKit[v] = from
+	end)
+end
+-- its pieces, from those that lie about (or new ones). nil: too many are out already, or they aren't made yet
 local function piecesOf(G: any, s: any): any
 	if s.pieces then
 		return s.pieces
@@ -959,25 +984,10 @@ local function piecesOf(G: any, s: any): any
 	local pool = G.pool[s.v]
 	local set = table.remove(pool)
 	if not set then
-		local from = G.pieceKit[s.v]
-		if from == nil then
-			from = {}
-			for n, q in Stone.slabPieces(s.v) do
-				local p = Place.make(q.mesh, L.material)
-				if not p then
-					from = false
-					break
-				end
-				plain(p)
-				p.CastShadow = false
-				p.Color = L.black
-				from[n] = { part = p, at = q.at, mid = p:GetAttribute("Mid") or Vector3.zero }
-			end
-			if st ~= G then
-				return nil
-			end
-			G.pieceKit[s.v] = from
+		if G.pieceKit[s.v] == nil then
+			makePieces(G, s.v)
 		end
+		local from = G.pieceKit[s.v]
 		if not from then
 			return nil
 		end
