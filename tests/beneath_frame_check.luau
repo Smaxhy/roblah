@@ -132,6 +132,8 @@ Rig.run("beneath_frame_check", { maxSeconds = 60000, hunters = { { "Kai", 941, 6
 					check(m.model:GetAttribute("SysAct") == "statue" and string.find(tostring(m.hum.HealthDisplayType), "AlwaysOff") ~= nil and string.find(tostring(m.hum.DisplayDistanceType), "None") ~= nil,
 						"a statue that will wake has no name and no bar, and stands like the others")
 					check(not top or (m.root or m.model.PrimaryPart).CFrame.LookVector:Dot(top.LookVector) > 0.99, "and looks where its plinth looks")
+					local at = (m.root or m.model.PrimaryPart).Position
+					check(not top or (at - top.Position).Magnitude < 40 and math.abs(at.X - top.X) + math.abs(at.Z - top.Z) < 0.1, "in the middle of it", top and at.X - top.X)
 				end
 			end
 			check(inst.layout.model:GetAttribute("Stand" .. k) == #foes, "and a player's computer knows how many statues are more than stone", tostring(inst.layout.model:GetAttribute("Stand" .. k)))
