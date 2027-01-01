@@ -346,7 +346,7 @@ for _, id in MonsterKit.ids() do
 	if a.n < 14 or f.n < 9 then
 		table.insert(few, string.format("%s %d/%d", id, a.n, f.n))
 	end
-	if a.n > (if kind then 80 else 150) then
+	if a.n > (if kind and id ~= "the_system" then 80 else 150) then -- (THE SYSTEM: three looks, one at a time)
 		table.insert(many, string.format("%s %d", id, a.n))
 	end
 	if (a.front + a.side) / 2 < 0.62 or math.min(a.front, a.side) < 0.52 then

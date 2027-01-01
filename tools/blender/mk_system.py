@@ -45,7 +45,7 @@ KINDS = {
     "sys_vigil": (8, 1.6, "biped", 0, "kind"),
     "sys_shard": (4, 1.1, "float", 2.2, "kind"),
 }
-NEAR = {"kind": 54, "mid": 50, "boss": 50, "system": 92}
+NEAR = {"kind": 54, "mid": 50, "boss": 50, "system": 112}
 FIRST = {"kind": 30, "mid": 40, "boss": 46, "system": 60}
 CALM, COMBAT, BROKEN, WHOLE = 11, 4, 2, 10
 
@@ -1204,6 +1204,77 @@ def make(i):
     return m.scaled(1 / KINDS[i][1])
 
 
+def faces(i):
+    """what the fit leaves out of a face, for it is too small to be worth a shape by its size: the mask and the eyes.
+    (joint, phase, shape, slot, where, how big, turned about z), in studs as it is drawn"""
+    eyes = lambda x, y, z, w, h, a, j: [(j, 0, "Block", "eye", (s * x, y, z), (w, h, 0.16), s * a) for s in (1, -1)]  # noqa: E731
+    if i == "the_system":
+        return [
+            ("Head", WHOLE, "Ball", "pale", (0, 30.05, -0.72), (2.9, 4.0, 2.3), 0),
+            ("Head", WHOLE, "Ball", "pale", (0, 29.0, -1.15), (1.5, 1.6, 1.5), 0),
+            ("Head", BROKEN, "Ball", "pale", (-0.42, 30.75, -0.72), (2.0, 2.7, 2.3), -12),
+            ("Head", BROKEN, "Ball", "pale2", (0.55, 29.3, -0.95), (1.1, 1.7, 1.4), 10),
+            *[("Head", 0, "Block", "stone", (s * 0.70, 30.27, -1.62), (1.25, 0.62, 0.36), s * 13) for s in (1, -1)],
+            *eyes(0.72, 30.24, -1.84, 0.92, 0.24, 14, "Gaze"),
+        ]
+    return eyes(0.2, 7.42, -0.66, 0.24, 0.08, 10, "Head")  # (sys_vigil)
+
+
+def bands(m, one, at):
+    """its rings as what they are, bent bands: a flat piece every few degrees of each part of them (the fit makes
+    planks of them)"""
+    out = []
+    for j, g, r, p, _ in m.pieces:
+        if not j.startswith("Ring") or not g.f:
+            continue
+        hub = A(m.joints[j[:5]]["at"])
+        v = A(g.v) - hub
+        n_ = np.linalg.svd(v, full_matrices=False)[2][2]
+        x = unit(v[0] - n_ * (v[0] @ n_))
+        y = np.cross(n_, x)
+        t, rad = np.degrees(np.arctan2(v @ y, v @ x)), np.hypot(v @ x, v @ y)
+        r0, r1 = np.percentile(rad, (10, 90))
+        d0, d1 = np.percentile(v @ n_, (10, 90))
+        on = np.unique(np.round(t[(rad > r0 - 0.02) & (rad < r1 + 0.02)] / 2).astype(int) % 180)
+        if len(on) < 3:
+            continue
+        k = int(np.argmax(np.diff(np.append(on, on[0] + 180))))  # (begin after the widest gap)
+        on = np.append(on[k + 1 :], on[: k + 1] + 180) * 2.0
+        cut = np.split(on, np.flatnonzero(np.diff(on) > 14) + 1)
+        slot = max(set(g.s) - m.glow, key=lambda s_: sum(1 for q in g.s if q == s_))
+        for c in cut:
+            if c[-1] - c[0] < 8:
+                continue
+            k = max(1, int(round((c[-1] - c[0]) / 21)))
+            w = (c[-1] - c[0]) / k
+            for h in range(k):
+                a = math.radians(c[0] + w * (h + 0.5))
+                e = x * math.cos(a) + y * math.sin(a)
+                mid = (r0 + r1) / 2
+                R = np.stack([np.cross(n_, e), e, np.cross(np.cross(n_, e), e)], 1)
+                out.append(dict(one, group=at[(j, p)], shape="Block", slot=slot, c=hub + e * mid * math.cos(math.radians(w / 2)) ** 0.5 + n_ * (d0 + d1) / 2, R=R, z=A((2 * r1 * math.tan(math.radians(w / 2)) * 0.98, r1 - r0, max(0.05, d1 - d0))), tone=1.0 if h % 2 else 0.94, hoop=0, keep=True))
+    return out
+
+
+def faced(i):
+    def more(m, rows, first, gs):
+        from mk_core import rotm
+
+        at = {(m.order[j], p): k for k, (j, r, p) in enumerate(gs)}
+        rows = [q for q in rows if q["slot"] != "eye" or i != "sys_vigil"]
+        s = KINDS[i][1]
+        own = [dict(rows[0], group=at[(j, p)], shape=shape, slot=slot, c=A(c) / s, z=A(z) / s, R=np.eye(3) if shape == "Ball" and not a else np.asarray(rotm("z", a), float), tone=1.0, hoop=0, keep=True) for j, p, shape, slot, c, z, a in faces(i)]
+        if i == "the_system":
+            ring = [not m.order[gs[q["group"]][0]].startswith("Ring") for q in rows]
+            first = sum(ring[:first])
+            rows = [q for q, on in zip(rows, ring) if on]
+            own += bands(m, rows[0], at)
+        first = min(first, len(rows))
+        return rows[:first] + own + rows[first:], first + len(own)
+
+    return more
+
+
 def kit():
     import mk_kinds as mk
     import mk_pack as P
@@ -1224,7 +1295,7 @@ def kit():
     S.DEST = os.path.join(P.ROOT, "src", "shared", "Hunter", "SystemSolids")
     S.NEAR, S.FIRST = NEAR, FIRST
     MR.size_of = lambda i, kinds: KINDS[i][4]
-    S.OWN = {}
+    S.OWN = {i: faced(i) for i in ("the_system", "sys_vigil")}
     # (what hangs round a body isn't what a blow is measured to)
     ST.THIN = ST.THIN + AROUND
     MR.LOOSE = MR.LOOSE + AROUND

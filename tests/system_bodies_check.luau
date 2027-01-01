@@ -15,6 +15,7 @@ local shared = World.shared
 local Monsters = World.Loader.require(shared.Hunter.Monsters)
 local MonsterAnim = World.Loader.require(World.client.MonsterAnim)
 local Solids = World.Loader.require(shared.Hunter.MonsterSolids)
+local Stand = require("./boss_stand").new({ Loader = World.Loader, shared = shared, roblox = World.roblox })
 local Attacks = World.Loader.require(shared.Beneath.Attacks)
 pcall(MonsterAnim.noFx, true)
 
@@ -88,6 +89,9 @@ for _, id in WHO do
 	end
 	local set = Solids.of(id)
 	ok(set and #set.list >= 20, id .. ": its stand-in shapes")
+	-- (the box it is hit in is its body: no less than three quarters of its trunk and head are in it)
+	local hit = Stand.hit(Monsters.build(id))
+	ok(hit.holds > 0.74, string.format("%s: the box it is hit in holds %.0f%% of it", id, hit.holds * 100))
 end
 
 -- ══ 2 ══
