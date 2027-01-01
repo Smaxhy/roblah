@@ -289,6 +289,7 @@ end
 -- ── materials ───────────────────────────────────────────────────────────────
 Forge.MATERIALS = {
 	crystals = { name = "Mana Crystals", one = "mana crystal", desc = "Shards of the crystals monsters carry. Every Gate has them." },
+	admin = { name = "Admin Core Shards", one = "Admin Core Shard", desc = "From the core of THE SYSTEM. When crystals or cores are short for a step at the Forge, one shard is all of them." },
 	cores = { name = "Monster Cores", one = "monster core", desc = "The core of a Gate's boss, graded by the Gate. A step on a weapon takes cores of its grade or better." },
 }
 function Forge.mats(life: any): any
@@ -298,6 +299,7 @@ function Forge.mats(life: any): any
 		life.mats = m
 	end
 	m.crystals = math.max(0, math.floor(tonumber(m.crystals) or 0))
+	m.admin = if m.admin then math.max(0, math.floor(tonumber(m.admin) or 0)) else nil
 	if type(m.cores) ~= "table" then
 		m.cores = { 0, 0, 0, 0, 0, 0 }
 	end
@@ -340,10 +342,20 @@ function Forge.coresFrom(life: any, g: number): number
 	end
 	return n
 end
+-- ADMIN CORE SHARDS (what THE SYSTEM leaves: HunterLive/Beneath/Prize). Whenever crystals or cores are short for a
+-- step, one shard is all of them. It is never used while you have the rest. (true: this cost would take one)
+function Forge.byShard(life: any, cost: any): boolean
+	local m = Forge.mats(life)
+	local short = m.crystals < (cost.crystals or 0) or ((cost.cores or 0) > 0 and Forge.coresFrom(life, cost.coreGrade) < cost.cores)
+	return short and (m.admin or 0) >= 1
+end
 -- can this life pay it? (and what's short, in words)
 function Forge.afford(life: any, cost: any): (boolean, string?)
 	if (life.money or 0) < cost.money then
 		return false, string.format("You need %s (you have %s). Gates, bounties and city events pay.", cash(cost.money), cash(math.floor(life.money or 0)))
+	end
+	if Forge.byShard(life, cost) then
+		return true, nil
 	end
 	local m = Forge.mats(life)
 	if m.crystals < cost.crystals then
@@ -357,6 +369,11 @@ end
 -- take it (the lowest cores that will do go first)
 function Forge.take(life: any, cost: any)
 	local m = Forge.mats(life)
+	if Forge.byShard(life, cost) then
+		life.money -= cost.money
+		m.admin -= 1
+		return
+	end
 	life.money -= cost.money
 	m.crystals -= cost.crystals
 	local need = cost.cores or 0
@@ -1021,7 +1038,7 @@ function Forge.view(life: any): any
 	local m = Forge.mats(life)
 	local out = {
 		money = math.floor(life.money or 0),
-		crystals = m.crystals,
+		crystals = m.crystals, admin = m.admin,
 		cores = table.clone(m.cores),
 		weapons = {},
 		catalog = Forge.catalog(),
