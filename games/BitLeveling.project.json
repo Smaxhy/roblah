@@ -13,6 +13,7 @@
           "Engine": { "$path": "../src/shared/Engine" },
           "Hunter": { "$path": "../src/shared/Hunter" },
           "Base": { "$path": "../src/shared/Base" },
+          "Beneath": { "$path": "../src/shared/Beneath" },
           "Games": {
             "$className": "Folder",
             "BitLeveling": { "$path": "../src/shared/Games/BitLeveling" }
