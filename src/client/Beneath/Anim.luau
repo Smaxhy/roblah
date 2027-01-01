@@ -1390,7 +1390,8 @@ function Anim.pose(r: any, show: any, X: any): { [string]: CFrame }
 	if type(id) ~= "string" or id == "" then
 		id = nil
 	end
-	if r.deathT then
+	-- (a guardian has lain there for a moment when its Health goes: it doesn't stand up to fall again)
+	if r.deathT and id ~= "down" then
 		id, impact = "down", nil
 	end
 	if id == "hold" then

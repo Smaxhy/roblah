@@ -172,8 +172,8 @@ return {
 				elseif s.id == "broken" then
 					-- (somebody's last blow)
 					local m = S_.inst.boss.m
-					m.hum.Health = 1
-					K.HL.combat.hit(K.me, m, 1e9)
+					m.felledBy = here[1] and here[1].player
+					m.hum.Health = 0
 				elseif g.S and (g.S.DO[s.id] or s.id == "sphere") then
 					if s.id == "sphere" then
 						g.S.cast(os.clock())

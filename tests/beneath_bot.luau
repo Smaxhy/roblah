@@ -381,6 +381,11 @@ function Bot.new(t: any, w: any, inst: any, o: any): any
 		local step = math.min(go.Magnitude, speed * dt)
 		local next_ = if go.Magnitude > 0.05 then me + go.Unit * step else me
 		b.stats.moved += step
+		-- (the floor ends here and it goes on over there: it jumps, as anybody would)
+		if not b.air and not b.lift and pg < 0 and step > 0.01 and not tiles.ground(V.new(next_.X + go.Unit.X * 1.5, feet + 1.5, next_.Z + go.Unit.Z * 1.5)) then
+			b.vy, b.air = 52, true
+			y = feet + b.vy * dt
+		end
 		local look = f and V.new(f.at.X - next_.X, 0, f.at.Z - next_.Z) or V.new(0, 0, -1)
 		local at = V.new(next_.X, y + 3, next_.Z)
 		w.p.Character:PivotTo(t.CFrame.lookAt(at, at + (if look.Magnitude > 0.1 then look.Unit else V.new(0, 0, -1))))

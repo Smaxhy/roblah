@@ -1028,7 +1028,7 @@ return function(Fx: any)
 		-- the plate cracks away from it, all the way
 		local foot = V(core.X, centre().Y, core.Z)
 		later(0.18, function()
-			cracks(foot, 120, 16, { inner = 4, secs = secs + 0.4, color = WHITE })
+			cracks(foot, 120, 16, { inner = 4, secs = secs + 0.4, color = WHITE, w = 0.55 })
 			ringOut(foot, 6, 120, 0.7, WHITE, 0.8)
 		end)
 		Fx.glow(core, WHITE, 5, 60, secs)
@@ -1046,11 +1046,13 @@ return function(Fx: any)
 		local cc = Instance.new("ColorCorrectionEffect")
 		cc.Name = "SysFlash"
 		cc.Parent = Lighting
-		local top = if calm then 0.12 else 0.62
+		local top = if calm then 0.1 else 0.46
 		run(secs + 0.5, function(_, _, t)
-			cc.Saturation = -0.85 * clamp(t / 0.1, 0, 1)
-			cc.Contrast = 0.12 * clamp(t / 0.1, 0, 1)
-			cc.Brightness = top * clamp((t - secs * 0.6) / (secs * 0.4), 0, 1) ^ 2
+			-- (and it goes again by itself, should no film come)
+			local on = clamp(t / 0.1, 0, 1) * clamp((secs + 0.5 - t) / 0.45, 0, 1)
+			cc.Saturation = -0.85 * on
+			cc.Contrast = 0.12 * on
+			cc.Brightness = top * on * clamp((t - secs * 0.6) / (secs * 0.4), 0, 1) ^ 2
 		end, function()
 			cc:Destroy()
 		end)
