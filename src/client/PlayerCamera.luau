@@ -351,6 +351,15 @@ end
 local function approach(cur: number, want: number, rate: number, dt: number): number
 	return cur + (want - cur) * math.min(1, dt * rate)
 end
+-- the way the player really looks: Roblox's own camera, without what is laid over it (a shot of client/FightCam turns
+-- the picture by up to 40 degrees and gives it back)
+function PlayerCamera.look(): CFrame?
+	local c = Workspace.CurrentCamera
+	if c and st.wrote and st.base then
+		return st.base
+	end
+	return c and c.CFrame
+end
 function PlayerCamera.post(dt: number)
 	dt = math.min(dt, 0.1)
 	local c = Workspace.CurrentCamera

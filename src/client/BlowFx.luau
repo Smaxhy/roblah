@@ -113,6 +113,9 @@ local function bodyOf(inst: any): any
 end
 BlowFx.bodyOf = bodyOf
 local params: RaycastParams? = nil
+-- (what only lies on a floor, or is no stuff at all: under it is stone, and that is what breaks. A carpet or a lit strip
+-- torn up came out as white shards, brighter than the blow: client/FxFigure draws whatever is not firm as light)
+local LAID = { Fabric = true, Carpet = true, Leather = true, Rubber = true, Cardboard = true, Foil = true, Neon = true, ForceField = true, SmoothPlastic = true, Plastic = true }
 function BlowFx.surface(at: Vector3): (Color3, Enum.Material, number)
 	local color, material, y = Color3.fromRGB(96, 92, 92), Enum.Material.Slate, at.Y
 	pcall(function()
@@ -152,6 +155,12 @@ function BlowFx.surface(at: Vector3): (Color3, Enum.Material, number)
 				color = Workspace.Terrain:GetMaterialColor(hit.Material)
 			else
 				color = (hit.Instance :: any).Color
+			end
+			if LAID[material.Name] then
+				material = Enum.Material.Slate
+				color = Color3.fromRGB(104, 102, 106):Lerp(color, 0.25)
+			elseif material == Enum.Material.Glass then
+				material = Enum.Material.Ice
 			end
 		end
 	end)

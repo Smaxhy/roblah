@@ -3788,7 +3788,8 @@ function HunterLive.start(opts: any?)
 		if not hrp then
 			return nil
 		end
-		local look = if cam then cam.CFrame.LookVector else hrp.CFrame.LookVector
+		local own = PlayerCamera.look()
+		local look = if own then own.LookVector elseif cam then cam.CFrame.LookVector else hrp.CFrame.LookVector
 		local best, bestScore = nil, math.huge
 		local function consider(model: any)
 			-- (one that fights for you, or a tame one, is never your target: the lock and the plate went to it)

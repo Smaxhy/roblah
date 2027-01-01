@@ -3037,11 +3037,15 @@ The owner: "Change the combat make it more cinematic and flashier make it look r
 | A dodge to the side or back keeps the body turned to the foe | `eyesOn` in `client/HunterLive.luau`, `BlowSteer.face` |
 | Ghosts, the weapon's light, wind and dust of a dodge; the perfect dodge; the long cut at a string's end; the last of a pack; heat | `client/FightShow.luau`. `heat()` is 0 to 1: blows, finishers, kills and perfect dodges warm it, a blow taken or 2.6 quiet seconds cool it; your own arcs grow with it (`WeaponFx.drawBlow`) |
 | The picture leans with your blows, comes in on a finisher, turns a little round you on a perfect dodge | `client/FightCam.luau`, put on in `PlayerCamera.post` before the walls are looked for. Off: Settings > Controls > "Cinematic fights", Reduced motion, effects off. It never turns more than 12 degrees: the keys walk by the picture |
+| Your ultimate: the picture goes back; a beam or a cone is seen from 42 or 34 degrees beside **the way it goes** (not beside where you looked: that could end up straight behind it). One with a play of its own (held, aimed, steered) never turns your view | `FightCam.ult`, called by `UltFx.call`; `PlayerCamera.look()` is the way the player really looks |
 | The body hangs while time is slow | `PlayerAnim.slow(model, seconds, rate)` |
 
 - **A fault found on the way, in the game since 30 December:** `FoeBody.arm` asks a foe's model for an attribute, and `BlowSteer` and `HitFeel` handed
   it a bare `{ PrimaryPart = ... }`. Every blow of yours died on it inside a `pcall`: no turn to the foe, no step in. They hand over `FoeBody.seen(model, root)`
   now, and `tests/blow_steer_check` runs with the real `FoeBody`.
-- Look at it: `lune run tools/ingame/play combat_show OUT` with `PART=string|perfect|left|right|back|through|skill CLASS=...`; `TRACE=1` prints which way you
+- **Two more:** a beam ultimate began behind your own back, so the rule that keeps effects from covering you (`inWay`) made the whole beam see-through 0.3 s
+  after it came; it opens out of your hands now (`lane` in `UltFx`). And floors of cobblestone, asphalt, brick, earth and sand broke into white shards of
+  light (`FIRM` in `FxFigure`).
+- Look at it: `lune run tools/ingame/play combat_show OUT` with `PART=string|perfect|left|right|back|through|skill|ult CLASS=... RANK=1..6` (`HELD=1.3`: hold the key; `ULTS=1`: what an ultimate asks for); `TRACE=1` prints which way you
   face against every foe near you. All dodges on one sheet: `lune run tools/avatar/dodge_sheet.luau -- all OUT.json`.
 - Tests: `fight_show_check`, `blow_steer_check`, `anim_check`.

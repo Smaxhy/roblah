@@ -722,38 +722,47 @@ function Kit.join(K: any, T: any): any
 		local stone, mat = rgb(128, 124, 120), Enum.Material.Slate
 		pcall(function()
 			local X = require(script.Parent:WaitForChild("FxPieces")) :: any
-			stone = X.floorColor(at):Lerp(rgb(140, 134, 128), 0.45)
+			local c, m = X.blows().surface(at)
+			-- (of the floor's own stone: paler than the floor and dead flat it was a row of boards)
+			stone = c:Lerp(rgb(140, 134, 128), 0.12)
+			if not string.find((m :: any).Name, "Neon") and not string.find((m :: any).Name, "Glass") then
+				mat = m
+			end
 		end)
 		local s: any = { parts = {}, rel = {}, size = {}, glow = {}, long = 1, k = 0.05 }
-		local n = clamp(math.ceil(long / (wide * 0.5)), 3, 9)
+		local function add(kind: string, size: Vector3, cf: CFrame, tone: number)
+			table.insert(s.parts, piece(kind, size * s.k, F(at) * cf, stone:Lerp(BLACK, tone), mat, life))
+			table.insert(s.rel, cf)
+			table.insert(s.size, size)
+		end
+		local n = clamp(math.ceil(long / (wide * 0.5)), 3, 7)
 		local step = long / n
 		local thick = clamp(wide * 0.22, 0.5, 1.3)
 		for i = 1, n do
 			local z = (i - 0.5) * step - long / 2
 			local u = math.abs((i - 0.5) / n * 2 - 1)
-			local w = wide * (1 - u * u * 0.26)
-			local x = wide * 0.04 * ((i * 7) % 5 - 2)
-			local size = V(w, thick * (1 + (i % 2) * 0.16), step * 1.03)
-			local cf = F(x, -size.Y / 2 + (i % 2) * 0.06, z)
-			table.insert(s.parts, piece("block", size * s.k, F(at) * cf, stone:Lerp(BLACK, 0.07 * (i % 3)), mat, life))
-			table.insert(s.rel, cf)
-			table.insert(s.size, size)
-			-- (broken off at the sides, not sawn)
+			local w = wide * (1 - u * u * 0.3)
+			-- (two flags to a row, split off the middle, each at its own height and lean)
+			local cut = wide * 0.09 * ((i * 7) % 5 - 2)
 			for _, side in { -1, 1 } do
-				local size2 = V(step * 0.94, size.Y, wide * (0.13 + ((i + side) % 3) * 0.05))
-				local cf2 = o(V(x + side * (w / 2 + size2.Z / 2 - 0.05), -size.Y / 2 + (i % 2) * 0.06, z), X_ * side, -Y_)
-				table.insert(s.parts, piece("wedge", size2 * s.k, F(at) * cf2, stone:Lerp(BLACK, 0.18), mat, life))
-				table.insert(s.rel, cf2)
-				table.insert(s.size, size2)
+				local own = w / 2 - side * cut - 0.07
+				local q = (i * 3 + side) % 5
+				local size = V(own, thick * (0.85 + q * 0.09), step * (0.93 + q * 0.015))
+				local cf = F(side * (w / 2 - own / 2), -thick / 2 + (q - 2) * 0.08, z + (q - 2) * step * 0.02) * A(math.rad((q - 2) * 1.5), math.rad((q - 2) * side * 1.3), math.rad((2 - q) * 1.7))
+				add("block", size, cf, 0.02 + 0.07 * q)
+				-- (broken off at the sides, not sawn)
+				local size2 = V(step * (0.6 + q * 0.07), thick * 0.9, wide * (0.1 + q * 0.035))
+				add("wedge", size2, o(V(side * (w / 2 + size2.Z / 2 - 0.08), -thick / 2 + (q - 2) * 0.06, z + (q - 2) * step * 0.07), X_ * side, -Y_), 0.2 + q * 0.03)
+			end
+			-- (and what tore loose with it hangs under it)
+			if i % 2 == 0 or n < 5 then
+				add("wedge", V(w * 0.5, thick * 1.5, step * 0.9), o(V(cut * 1.6, -thick * 1.45, z), -Y_, X_ * (if i % 4 == 0 then 1 else -1)), 0.5)
 			end
 		end
 		-- (both ends run out thin)
 		for _, e in { -1, 1 } do
-			local size = V(wide * 0.66, thick * 0.9, step * 0.7)
-			local cf = o(V(0, -size.Y / 2, e * (long / 2 + size.Z / 2 - 0.04)), Z_ * e, -Y_)
-			table.insert(s.parts, piece("wedge", size * s.k, F(at) * cf, stone:Lerp(BLACK, 0.12), mat, life))
-			table.insert(s.rel, cf)
-			table.insert(s.size, size)
+			local size = V(wide * 0.58, thick * 0.9, step * 0.7)
+			add("wedge", size, o(V(wide * 0.05 * e, -size.Y / 2, e * (long / 2 + size.Z / 2 - 0.04)), Z_ * e, -Y_), 0.16)
 		end
 		return s
 	end

@@ -997,13 +997,21 @@ local function mendLine(m: any, who: any, sp: any, ctx: any)
 		local a = new("Attachment", "MendFrom", from)
 		a.Position = Vector3.new(0, (m.def.size or 1) * 1.2, 0)
 		if who ~= m then
-			local b, line = new("Attachment", "MendTo", to), new("Beam", "MendLine", from)
-			line.Attachment0, line.Attachment1 = a, b
-			line.Width0, line.Width1 = 0.45, 0.9
-			line.FaceCamera, line.Segments = true, 1
-			line.LightEmission, line.LightInfluence = 1, 0
-			line.Color = ColorSequence.new(GREEN)
-			line.Transparency = NumberSequence.new(0.15)
+			-- (a thread of light that swings up and over: a bright core inside a soft glow. One straight flat strip
+			-- lay across the floor like tape)
+			local b = new("Attachment", "MendTo", to)
+			local up = CFrame.Angles(0, 0, math.pi / 2)
+			a.CFrame, b.CFrame = CFrame.new(a.Position) * up, up * CFrame.Angles(0, 0, math.pi)
+			for i, d in { { 0.1, 0.22, 0 }, { 0.3, 0.6, 0.72 } } do
+				local line = new("Beam", if i == 1 then "MendLine" else "MendGlow", from)
+				line.Attachment0, line.Attachment1 = a, b
+				line.Width0, line.Width1 = d[1], d[2]
+				line.CurveSize0, line.CurveSize1 = 5, 5
+				line.FaceCamera, line.Segments = true, 14
+				line.LightEmission, line.LightInfluence = 1, 0
+				line.Color = ColorSequence.new(if i == 1 then GREEN:Lerp(Color3.new(1, 1, 1), 0.55) else GREEN)
+				line.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.12, d[3]), NumberSequenceKeypoint.new(0.88, d[3]), NumberSequenceKeypoint.new(1, 1) })
+			end
 		end
 		local lit = new("Highlight", "MendLit", m.model)
 		lit.FillColor, lit.OutlineColor = GREEN, GREEN

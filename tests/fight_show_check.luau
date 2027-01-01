@@ -164,6 +164,47 @@ for _, fps in { 60, 20 } do
 	m, after = run(2.5, fps)
 	check(after == nil and m.yaw > math.rad(4) and m.yaw <= math.rad(Cam.YAW_MOST) + 1e-6 and m.pull > 3, string.format("a perfect dodge turns it %.0f degrees, no more than %d", math.deg(m.yaw), Cam.YAW_MOST))
 end
+for _, kind in { "lane", "fan", "disc" } do
+	Cam.clear()
+	local turned = Cam.ult(V(0, 0, 0), V(0, 0, -1), kind, 0.3)
+	local back = 0
+	local most, last = 0, nil
+	for _ = 1, 180 do
+		clock += 1 / 60
+		last = Cam.step(1 / 60)
+		if last then
+			most, back = math.max(most, math.abs(last.yaw)), math.max(back, last.pull)
+		end
+	end
+	check(turned and last == nil and most > math.rad(15) and most <= math.rad(46) and back > 6, string.format("your ultimate (%s) is seen from %.0f degrees to the side and %.0f studs further back, then it lets go", kind, math.deg(most), back))
+end
+Cam.clear()
+Cam.ult(V(0, 0, 0), V(1, 0, 0), "play", 0.3)
+do
+	local turned, back = 0, 0
+	for _ = 1, 150 do
+		clock += 1 / 60
+		local now = Cam.step(1 / 60)
+		if now then
+			turned, back = math.max(turned, math.abs(now.yaw)), math.max(back, now.pull)
+		end
+	end
+	check(turned < 1e-3 and back > 6, string.format("an ultimate you aim yourself never turns your view (%.1f degrees), it only stands %.0f studs further back", math.deg(turned), back))
+end
+-- (wherever you looked when you cast it: never from straight behind the beam, where it is a dot)
+for _, off in { -70, -42, -20, 0, 20, 42, 70 } do
+	Cam.clear()
+	local way = math.rad(off)
+	Cam.ult(V(0, 0, 0), V(-math.sin(way), 0, -math.cos(way)), "lane", 0.3)
+	local seen = 0
+	for _ = 1, 40 do
+		clock += 1 / 60
+		local now = Cam.step(1 / 60)
+		seen = if now then math.abs(now.yaw - way) else seen
+	end
+	check(seen > math.rad(25) and seen < math.rad(75), string.format("a beam %d degrees off your view is seen from %.0f degrees beside it", off, math.deg(seen)))
+end
+run(3, 60)
 local gui = frames[1]
 check(gui ~= nil and #frames == 1 and gui.Enabled == false and gui.DisplayOrder < 0, "the black bars were there once, behind everything, and are gone")
 Cam.beat("last")

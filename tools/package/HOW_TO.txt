@@ -56,6 +56,8 @@ HOW TO TEST IT, FROM START TO END (about 30 minutes)
      the side you keep facing the foe. Every class and weapon has dodges of its own, two for each way.
      Dodge just as a blow lands: everything hangs for a moment, and your next blow is the strongest you have.
      The last blow of a string, and the last foe of a group, get their own picture.
+     Your ultimate (G): the picture goes back, and you see a beam from the side. One you hold and aim never
+     turns your view.
      Too much camera for you? Settings > Controls > "Cinematic fights".
   4. Press the ` key (under Esc) or the MOD button: the mod menu. Its page "New" starts the
      newest things with one press, so you don't have to wait for the right age or for luck:

@@ -1868,6 +1868,10 @@ function UltFx.call(I: any, t: number)
 	local R = if kind == "disc" and own(I) then a elseif kind == "disc" then clamp(a, 5, 13) else clamp(b, 5, 13)
 	if P.me then
 		X.dim(P, 0.75, t + 0.25)
+		-- (and the picture goes round to where you see it whole: client/FightCam)
+		pcall(function()
+			(require((script.Parent :: any).FightCam) :: any).ult(I.at, S.dir, if I.def.play then "play" else kind, t)
+		end)
 	end
 	sigil(S, at, R, t, 0.32)
 	tell("call", I, at, R)
@@ -1922,6 +1926,9 @@ end
 local function kick(P: any, at: Vector3, k: number)
 	if P.me then
 		Fx.shake(0.3 * k)
+		pcall(function()
+			(require((script.Parent :: any).FightCam) :: any).struck()
+		end)
 	else
 		Fx.shakeAt(at, 0.3 * k, UltFx.SHAKE)
 	end
@@ -2089,6 +2096,12 @@ local function lane(I: any, from: Vector3, d: Vector3, L: number, W: number, o: 
 	end
 	tell("land", I, far, L)
 	-- the column: a dark skin, its colour, and a hard white middle that is soon gone
+	-- (it opens out of your hands: thin in front of you and wide from there on. One that began at your back lay between
+	-- you and the camera, and the whole of it went see-through a quarter of a second after it came)
+	local lead, slim = min(6, L * 0.3), min(W * 0.3, 3.4)
+	local function reach(w: Vector3, to: number): Vector3
+		return base + w * max(lead + 1, to)
+	end
 	local dark = el == "void"
 	if o.wall then
 		-- (one that stands: a low curtain of it, from end to end)
@@ -2101,22 +2114,27 @@ local function lane(I: any, from: Vector3, d: Vector3, L: number, W: number, o: 
 	else
 		line(S, { life = hold, soft = true, le = 0, b = 1, c0 = P.deep, a = { { 0, 0.7 }, { 0.6, 0.6 }, { 1, 0 } }, f = function(k, t)
 			local e, w = ease(t), aim(t)
-			return base - w * L * 0.06, base + w * L * 1.1 * e, W * 1.35 * (1 - k * k * 0.7), W * 1.5 * (1 - k * k * 0.7)
+			return base + w * lead, reach(w, L * 1.1 * e), slim * 1.35 * (1 - k * k * 0.7), W * 1.5 * (1 - k * k * 0.7)
 		end })
 		line(S, { life = hold, soft = true, le = 0.3, b = 2, c0 = P.hot:Lerp(P.hue, 0.6), c1 = P.hue, a = { { 0, 1 }, { 0.6, 0.95 }, { 1, 0 } }, f = function(k, t)
 			local e, w = ease(t), aim(t)
-			return base - w * L * 0.05, base + w * L * 1.08 * e, W * (1 + sin(t * 30) * 0.04) * (1 - k * k * 0.8), W * 1.12 * (1 - k * k * 0.8)
+			return base + w * lead, reach(w, L * 1.08 * e), slim * (1 + sin(t * 30) * 0.08) * (1 - k * k * 0.8), W * 1.12 * (1 + sin(t * 30) * 0.04) * (1 - k * k * 0.8)
 		end })
 		line(S, { life = hold * 0.8, soft = true, le = if dark then 0 else 0.8, b = if dark then 1 else 3.4, c0 = if dark then BLACK else WHITE:Lerp(P.hot, 0.45), c1 = if dark then P.deep:Lerp(BLACK, 0.7) else P.hot, z = 0.3, a = { { 0, 1 }, { 0.5, 0.9 }, { 1, 0 } }, f = function(k, t)
 			local e, w = ease(t), aim(t)
-			return base - w * L * 0.04, base + w * L * 1.05 * e, W * 0.42 * (1 - k * 0.9), W * 0.3 * (1 - k * 0.9)
+			return base + w * lead, reach(w, L * 1.05 * e), slim * 0.6 * (1 - k * 0.8), W * 0.42 * (1 - k * 0.8)
+		end })
+		-- (from your hands to where it opens)
+		line(S, { life = hold * 0.8, soft = true, le = if dark then 0 else 0.8, b = if dark then 1 else 3, c0 = if dark then P.deep else WHITE:Lerp(P.hot, 0.5), c1 = P.hue, a = { { 0, 1 }, { 0.5, 0.9 }, { 1, 0 } }, f = function(k, t)
+			local w = aim(t)
+			return base + w * 1.4, base + w * (lead + 0.6), 0.8 * (1 - k * 0.6), slim * 1.1 * (1 - k * 0.7)
 		end })
 		-- (and its two edges, bright and thin: where it ends to either side)
 		for _, s in { -1, 1 } do
 			line(S, { life = hold, le = 0.5, b = 3, segs = 1, c0 = P.hot, c1 = P.hue, a = { { 0, 1 }, { 0.7, 0.9 }, { 1, 0 } }, f = function(k, t)
 				local e, w = ease(t), aim(t)
 				local off = side(w) * s * W * 0.46 * (1 - k * k * 0.6)
-				return base + off * 0.5, base + w * L * e + off, 0.25, 0.7 * (1 - k * 0.6)
+				return base + w * lead + side(w) * s * slim * 0.5, reach(w, L * e) + off, 0.25, 0.7 * (1 - k * 0.6)
 			end })
 		end
 	end

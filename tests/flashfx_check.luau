@@ -237,6 +237,17 @@ Loader.globals = {
 				end
 				return nil
 			end })
+		elseif name == "CollectionService" then
+			-- (nothing in these little scenes carries a tag)
+			return { GetTagged = function()
+				return {}
+			end, GetInstanceAddedSignal = function()
+				return signal
+			end, GetInstanceRemovedSignal = function()
+				return signal
+			end, HasTag = function()
+				return false
+			end, AddTag = function() end, RemoveTag = function() end }
 		elseif name == "Debris" then
 			return { AddItem = function(_, inst)
 				unwrap(inst):SetAttribute("TestDebris", true)

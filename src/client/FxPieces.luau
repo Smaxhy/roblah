@@ -1099,7 +1099,8 @@ local BREAK = {
 	-- shape, thick, how upright (0 lies flat, 1 stands), how high, how many, does dust come
 	stone = { shape = "Wedge", thick = 0.4, stand = 0.84, tall = 1.45, n = 1.15 },
 	street = { shape = "Block", thick = 0.3, stand = 0.78, tall = 1.35, n = 1.2 },
-	ice = { shape = "CornerWedge", thick = 0.4, stand = 0.85, tall = 1.25, n = 1, clear = 0.18 },
+	-- (never see-through: FxFigure.wide draws a box you can see through as light, and a broken ice floor was white shards)
+	ice = { shape = "CornerWedge", thick = 0.4, stand = 0.85, tall = 1.25, n = 1 },
 	dirt = { shape = "Ball", thick = 0.8, stand = 0.3, tall = 0.6, n = 0.9, dust = 1.6 },
 	plank = { shape = "Block", thick = 0.12, stand = 0.7, tall = 1.15, n = 1, narrow = 0.45 },
 }

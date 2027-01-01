@@ -41,7 +41,12 @@ elseif part == "perfect" then
 	blows(2.1, 4)
 elseif part == "ult" then
 	blows(0.05, 2)
-	table.insert(tl, { t = 1, cast = "G", tries = 8 })
+	table.insert(tl, { t = 0.95, look = {} }) -- (the hand leaves the mouse alone while it goes off)
+	if env.HELD then
+		table.insert(tl, { t = 1, press = "G", long = tonumber(env.HELD) })
+	else
+		table.insert(tl, { t = 1, cast = "G", tries = 8 })
+	end
 elseif part == "skill" then
 	table.insert(tl, { t = 0.2, cast = "Q", tries = 6 })
 	table.insert(tl, { t = 2.2, cast = "R", tries = 6 })
@@ -70,6 +75,50 @@ if env.LIT then
 		end
 		for k, e in seen do
 			print("      LIT " .. k .. " x" .. e.n .. "  " .. e.s)
+		end
+	end })
+end
+-- ULTS=1: what an ultimate asks the picture for: its name, its way against the way you look, and the turn it gets
+if env.ULTS then
+	table.insert(tl, 1, { t = -1.55, call = function(K)
+		local U, C = K.h.require(K.h.clientRoot.UltFx), K.h.require(K.h.clientRoot.FightCam)
+		local function deg(v)
+			return if v then math.floor(math.deg(math.atan2(-v.X, -v.Z)) + 0.5) else "none"
+		end
+		for name, f in U do
+			if type(f) == "function" and (name == "call" or name == "land" or name == "play" or name == "left") then
+				U[name] = function(I, ...)
+					local got = f(I, ...)
+					print(string.format("      ULT %s %s shape %s way %s R %s L %s -> %s", name, tostring(type(I) == "table" and I.def and I.def.id), tostring(type(I) == "table" and I.def and I.def.shape), tostring(type(I) == "table" and deg(I.dir)), tostring(type(I) == "table" and I.radius), tostring(type(I) == "table" and I.length), tostring(got)))
+					return got
+				end
+			end
+		end
+		local real = C.ult
+		C.ult = function(at, dir, kind, t)
+			local P = K.h.require(K.h.clientRoot.PlayerCamera)
+			local got = real(at, dir, kind, t)
+			print(string.format("      ULT camera %s way %s look %s t %s -> side %s turn %s", tostring(kind), tostring(deg(dir)), tostring(deg(P.look().LookVector)), tostring(t), tostring(C.st.side), tostring(C.st.beat and C.st.beat.def.yaw)))
+			return got
+		end
+	end })
+end
+-- BIG=1.2: at that moment, every piece over six studs long within 40 that was not there at the start, by name
+if env.BIG then
+	local was: any = {}
+	table.insert(tl, 1, { t = -1.55, call = function(K)
+		for _, p in K.h.service("Workspace"):GetDescendants() do
+			was[p] = true
+		end
+	end })
+	table.insert(tl, { t = tonumber(env.BIG), call = function(K)
+		local at = K.body().Position
+		for _, p in K.h.service("Workspace"):GetDescendants() do
+			pcall(function()
+				if not was[p] and p:IsA("BasePart") and p.Transparency < 0.9 and math.max(p.Size.X, p.Size.Y, p.Size.Z) > 6 and (p.Position - at).Magnitude < 40 then
+					print(string.format("      BIG %s<%s<%s %s %s  %.1f %.1f %.1f", p.Name, p.Parent.Name, p.Parent.Parent.Name, p.Material.Name, p.ClassName, p.Size.X, p.Size.Y, p.Size.Z))
+				end
+			end)
 		end
 	end })
 end

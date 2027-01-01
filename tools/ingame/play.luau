@@ -158,7 +158,9 @@ local function camYaw(): (number, number)
 	if World.cam.at then
 		return World.cam.at[1], World.cam.at[2]
 	end
-	local l = World.api.camera().CFrame.LookVector
+	-- (your own way of looking, without the shot a fight lays over it: nobody steers against that)
+	local own = hand.own and hand.own()
+	local l = (own or World.api.camera().CFrame).LookVector
 	return math.atan2(-l.X, -l.Z), math.asin(math.clamp(l.Y, -1, 1))
 end
 local function turnTo(now: number, to: number): number
@@ -773,6 +775,7 @@ World.Rig.run(h, function()
 	h.pushLife()
 	local Live = h.require(C.HunterLive)
 	hand.touched = h.require(C.PlayerCamera).touched
+	hand.own = h.require(C.PlayerCamera).look
 	h.vtask.spawn(function()
 		Live.start({ backdrops = {} })
 	end)

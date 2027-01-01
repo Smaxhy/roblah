@@ -8,6 +8,8 @@
 	  a dodge          the picture leans into it and lets you slip away a little
 	  a perfect dodge  in close and low, a slow turn round you, slim black bars top and bottom
 	  the last of a pack falls     the same, longer
+	  your ultimate    back, low and well over to one side, black bars, till it has landed (you see it whole, not your
+	                   own back), to whichever side has room and nobody standing in the picture
 
 	PlayerCamera.post asks step(dt) each frame and puts it on before it looks for walls, so it never goes through one.
 	Off with "Cinematic fights" (Settings > Controls), with Reduced motion and with effects off; the lean of a blow
@@ -16,6 +18,9 @@
 		FightCam.blow(dir, { ender, heavy, crit, kill, counter, force, step })    dir: the way it went, in the world
 		FightCam.dodge(dir, kind)
 		FightCam.beat(name)          "perfect" | "last" | "counter" | "ender"
+		FightCam.ult(at, dir, kind, t)   your ultimate is called: where you stand, which way it goes, what it is
+		                             (client/UltFx.reach: "lane" | "fan" | "disc") and how long till it goes off
+		FightCam.struck()            it has gone off: the picture jolts back
 		FightCam.step(dt) -> { roll, yaw (radians), pull, drop (studs) } | nil     nil: nothing to put on
 		FightCam.on                  the switch
 ]]
@@ -29,7 +34,11 @@ FightCam.BEATS = {
 	counter = { rank = 2, pull = 3.2, drop = 0.6, roll = 4.5, yaw = 5, rise = 0.05, hold = 0.18, fall = 0.42, bars = 0 },
 	perfect = { rank = 3, pull = 4.2, drop = 1.1, roll = 5.5, yaw = 11, rise = 0.1, hold = 0.38, fall = 0.45, bars = 1 },
 	last = { rank = 4, pull = 4.6, drop = 1.0, roll = 4, yaw = 12, rise = 0.12, hold = 0.55, fall = 0.6, bars = 1 },
+	-- (most: how far it may turn. Further than the others: for this second the keys matter less than what you let loose)
+	ult = { rank = 5, pull = -7, drop = 1.2, roll = 3, yaw = 42, most = 72, rise = 0.24, hold = 0.7, fall = 0.55, bars = 1 },
 }
+-- (one that goes off all round you, or far away: less to the side, more from further back)
+FightCam.ULT = { play = { yaw = 0, pull = -8, drop = 1 }, lane = { yaw = 42, pull = -7, drop = 1.2 }, fan = { yaw = 34, pull = -7, drop = 1 }, disc = { yaw = 20, pull = -10, drop = 0 } }
 
 local mods: { [string]: any } = {}
 local function mod(name: string): any
@@ -92,6 +101,82 @@ function FightCam.beat(name: string, dir: Vector3?): boolean
 	st.t = 0
 	st.last = name
 	return true
+end
+
+-- how far a camera standing at `yaw` (radians) round `at` could go back before something is in its way
+local function free(at: Vector3, yaw: number, far: number): number
+	local c = workspace.CurrentCamera
+	if not c then
+		return 0
+	end
+	local o = c.CFrame.Position - at
+	local to = CFrame.Angles(0, yaw, 0) * Vector3.new(o.X, math.max(o.Y, 2), o.Z)
+	if to.Magnitude < 0.5 then
+		return 0
+	end
+	local p = RaycastParams.new()
+	p.FilterType = Enum.RaycastFilterType.Exclude
+	local me = (game:GetService("Players").LocalPlayer :: any).Character
+	p.FilterDescendantsInstances = { c, me }
+	local all = to.Magnitude + far
+	local least = all
+	local side = Vector3.new(-to.Z, 0, to.X)
+	side = if side.Magnitude > 0.1 then side.Unit * 3 else Vector3.zero
+	-- (three abreast: a foe beside the middle one fills the picture as well as one in it)
+	for i = -1, 1 do
+		local hit = workspace:Raycast(at + side * i, to.Unit * all, p)
+		if hit then
+			least = math.min(least, (hit.Position - at).Magnitude)
+		end
+	end
+	return least
+end
+function FightCam.ult(at: Vector3, dir: Vector3?, kind: string?, t: number?)
+	if share() <= 0 then
+		return false
+	end
+	local b = FightCam.BEATS.ult
+	local way = FightCam.ULT[kind or "disc"] or FightCam.ULT.disc
+	local def = table.clone(b)
+	for k, v in way do
+		def[k] = v
+	end
+	def.hold = math.clamp((t or 0.3) + 0.55, 0.6, 1.5)
+	local now = st.beat
+	local from = if now then FightCam._k() else 0
+	-- (counted from the way it goes, not from where you looked: turned a fixed step off your own view it could end up
+	-- straight behind a beam, which is a dot from there. And to the side with room: a wall or a foe fills the picture)
+	local off = 0
+	local P = mod("PlayerCamera")
+	local own = (P and P.look and P.look()) or (workspace.CurrentCamera and workspace.CurrentCamera.CFrame)
+	if (kind == "lane" or kind == "fan") and dir and own and Vector3.new(dir.X, 0, dir.Z).Magnitude > 0.1 then
+		local l = own.LookVector
+		off = (math.atan2(-dir.X, -dir.Z) - math.atan2(-l.X, -l.Z) + math.pi) % (2 * math.pi) - math.pi
+	end
+	local most = math.rad(def.most)
+	local yaw = math.rad(def.yaw)
+	local a, b2 = math.clamp(off + yaw, -most, most), math.clamp(off - yaw, -most, most)
+	local left, right = 0, 0
+	pcall(function()
+		left, right = free(at + Vector3.yAxis, a, -def.pull), free(at + Vector3.yAxis, b2, -def.pull)
+	end)
+	local go = if math.abs(left - right) > 4 then (if left > right then a else b2) elseif math.abs(math.abs(a) - math.abs(b2)) > 0.1 then (if math.abs(a) < math.abs(b2) then a else b2) elseif st.side > 0 then a else b2
+	local room = math.max(left, right)
+	-- (no room on either side: it stays more behind you)
+	if room > 0 then
+		go *= math.clamp((room - 5) / 9, 0.25, 1)
+	end
+	st.side = if go >= 0 then 1 else -1
+	def.yaw = math.deg(math.abs(go))
+	st.beat = { def = def, side = st.side, from = from }
+	st.t = 0
+	st.last = "ult"
+	return true
+end
+function FightCam.struck()
+	if share() > 0 then
+		st.pullV = math.clamp(st.pullV + 15 * shaking(), -20, 20)
+	end
 end
 
 function FightCam.blow(dir: Vector3?, o: any)
@@ -185,6 +270,15 @@ function FightCam.clear()
 	bars(0)
 end
 
+-- (while you walk the keys go by the picture: it turns less then, or W would take you off at an angle)
+local function walking(): boolean
+	local ok, yes = pcall(function()
+		local ch = (game:GetService("Players").LocalPlayer :: any).Character
+		local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+		return hum ~= nil and hum.MoveDirection.Magnitude > 0.1
+	end)
+	return ok and yes == true
+end
 function FightCam.step(dt: number): any
 	if st.beat == nil and st.bars == 0 and math.abs(st.roll) + math.abs(st.pull) < 1e-3 and math.abs(st.rollV) + math.abs(st.pullV) < 1e-2 then
 		return nil
@@ -214,7 +308,9 @@ function FightCam.step(dt: number): any
 	end
 	out.roll = math.rad(st.roll + (if d then d.roll * k * side else 0))
 	-- (it goes on turning, slowly, for as long as it lasts)
-	out.yaw = if d and k > 0 then math.rad(math.min(FightCam.YAW_MOST, d.yaw) * k * side * math.clamp(0.45 + st.t / (d.rise + d.hold + d.fall), 0, 1)) else 0
+	st.turn = math.clamp((st.turn or 1) + (if walking() then -5 else 3) * dt, 0.3, 1)
+	out.yaw = if d and k > 0 then math.rad(math.min(d.most or FightCam.YAW_MOST, d.yaw) * k * side * math.clamp((if d.most then 0.8 else 0.45) + st.t / (d.rise + d.hold + d.fall), 0, 1)) else 0
+	out.yaw *= if d and d.most then st.turn else 1
 	out.pull = st.pull - (if d then d.pull * k else 0)
 	out.drop = if d then d.drop * k else 0
 	local want = if d then d.bars * k else 0
