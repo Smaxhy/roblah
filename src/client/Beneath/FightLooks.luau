@@ -193,8 +193,12 @@ return function(Fx: any)
 				end
 			end
 		end
-		q.off = function()
+		local red = Fx.floorMark(q.time)
+		q.off = function(landed)
 			Fx.off(list)
+			if red then
+				red(landed)
+			end
 		end
 	end, land = function(q)
 		for k = 1, 5 do

@@ -52,6 +52,93 @@ Sound.OF = {
 		wind = { { "wind.big", 1, 0.8 } },
 		calm = { { "water.flow", 0.35, 0.9 }, { "wind.big", 0.3, 0.9 } },
 	},
+	-- the dungeon beneath: stone, iron, a heart a long way down, voices that were never anybody's
+	system = {
+		start = { { "golem.grind", 0.3, 0.5 }, { "void.whisper", 0.25, 0.6 } },
+		locks = { { "golem.grind", 0.7, 0.55 }, { "chain.rattle", 0.4, 0.6 }, { "metal.clang", 0.35, 0.45, 0.35 } },
+		climb = { { "arcane.rise", 0.45, 0.6 }, { "earth.scrape", 0.6, 0.6 }, { "metal.clang", 0.3, 0.5, 0.5 } },
+		unlock = { { "ab.slam", 0.8, 0.5 }, { "metal.clang", 0.7, 0.35 }, { "bell.hit", 0.5, 0.35, 0.05 } },
+		doors = { { "earth.scrape", 1, 0.45 }, { "golem.grind", 0.9, 0.45 }, { "wind.night", 0.6, 0.7, 0.5 } },
+		pulse = { { "heart", 0.9, 0.62 }, { "heart", 0.6, 0.55, 0.26 } },
+		watch = { { "golem.grind", 0.6, 0.7 }, { "void.whisper", 0.5, 0.7, 0.2 }, { "earth.scrape", 0.4, 0.8, 0.6 } },
+		bar = { { "earth.scrape", 0.9, 0.7 }, { "heavy.whoosh", 0.9, 0.45, 0.3 } },
+		barred = { { "metal.clang", 1, 0.4 }, { "ab.slam", 0.9, 0.6 }, { "gate.down", 0.6, 0.6 } },
+		drive = { { "golem.smash", 1, 0.6 }, { "earth.burst", 1, 0.65 }, { "earth.crack", 0.9, 0.7, 0.12 } },
+		reach = { { "armor.rattle", 0.5, 1 } },
+		dark = { { "void.suck", 0.8, 0.6 }, { "cine.whomp", 0.7, 0.6 } },
+		eyes = { { "cine.boom", 0.8, 0.5 }, { "void.whisper", 0.7, 0.5 }, { "heart", 0.8, 0.6, 0.3 } },
+		rise = { { "earth.rumble", 0.7, 0.55 }, { "monster.vocal", 0.35, 0.35, 0.2 } },
+		rings = { { "golem.grind", 0.8, 0.4 }, { "arcane.morph", 0.5, 0.5 }, { "volt.static", 0.3, 0.6, 0.4 } },
+		hand = { { "earth.scrape", 0.6, 0.5 }, { "void.reverse", 0.5, 0.7 } },
+		scan = { { "arcane.shimmer", 0.6, 0.8 }, { "arcane.beam", 0.35, 1.2 } },
+		corrupt = { { "volt.static", 0.7, 0.7 }, { "ab.ui.fizzle", 0.6, 0.6 } },
+		found = { { "void.whisper", 0.8, 0.45 }, { "cine.gong", 0.45, 0.6 } },
+		trial = { { "monster.vocal", 0.4, 0.4 }, { "cine.gong", 0.6, 0.5 } },
+		kneel = { { "step.giant", 1, 0.6 }, { "golem.grind", 0.8, 0.5 }, { "boss.metal", 0.5, 0.5, 0.25 } },
+		close = { { "void.suck", 0.9, 0.9 }, { "golem.crack", 0.8, 0.7 } },
+		shatter = { { "earth.burst", 1, 0.55 }, { "ab.boom.big", 1, 0.55 }, { "glassbreak.wav", 0.5, 0.5 }, { "boss.debris", 0.9, 0.7, 0.2 } },
+		fall = { { "ab.drop.sweep", 0.9, 0.7 }, { "wind.big", 1, 0.8 } },
+		land = { { "ab.slam", 1, 0.6 }, { "ab.hit.heavy", 0.8, 0.7 }, { "ab.debris", 0.7, 0.8, 0.12 } },
+		descend = { { "cine.tunnel", 0.5, 0.6 }, { "golem.grind", 0.5, 0.35 } },
+		guard1 = { { "step.giant", 1, 0.7 }, { "golem.smash", 1, 0.6 } },
+		guard2 = { { "step.giant", 1, 0.62 }, { "boss.metal", 0.9, 0.6 }, { "ab.debris", 0.6, 0.7, 0.1 } },
+		guard3 = { { "step.giant", 1, 0.75 }, { "earth.burst", 0.8, 0.7 } },
+		guard4 = { { "step.giant", 1, 0.58 }, { "golem.smash", 0.9, 0.5 } },
+		charge = { { "golem.roar", 0.7, 0.6 }, { "step.giant", 1, 0.9, 0.2 }, { "step.giant", 1, 0.95, 0.45 } },
+		swing = { { "heavy.whoosh", 1, 0.5 }, { "ab.whoosh.big", 0.9, 0.7 } },
+		slide = { { "earth.scrape", 0.8, 1.1 }, { "metal.clang", 0.7, 0.5 } },
+		counter = { { "ab.hit.heavy", 1, 0.8 }, { "holy.ding", 0.6, 0.7 }, { "golem.crack", 1, 0.8 }, { "ab.debris", 0.8, 0.8, 0.15 } },
+		leap = { { "heavy.whoosh", 0.9, 0.6 }, { "golem.grind", 0.5, 0.9 } },
+		turn = { { "metal.clang", 1, 0.75 }, { "blade.hit", 0.7, 0.8 }, { "golem.smash", 0.8, 0.7, 0.05 } },
+		there = { { "void.reverse", 0.8, 0.8 }, { "ab.teleport", 0.7, 0.5 } },
+		strike = { { "ab.launch", 0.8, 1 }, { "heavy.whoosh", 0.9, 0.9, 0.15 } },
+		-- (at the catch everything stops: HOLD)
+		catch = { { "holy.ding", 0.5, 0.5 } },
+		flick = { { "ab.boom.big", 1, 0.5 }, { "cine.impact", 1, 0.6 }, { "void.blast", 0.9, 0.6 }, { "ab.bassdrop", 1, 0.8 } },
+		wreck = { { "boss.avalanche", 0.8, 0.7 }, { "earth.burst", 0.9, 0.5 }, { "boss.crash", 0.8, 0.6, 0.15 } },
+		tumble = { { "ab.hit.heavy", 0.9, 0.8 }, { "ab.hit", 0.7, 0.7, 0.38 }, { "earth.scrape", 0.7, 1, 0.45 } },
+		arms = { { "golem.grind", 1, 0.35 }, { "void.reverse", 0.7, 0.5 }, { "chain.rattle", 0.5, 0.5, 0.2 } },
+		weight = { { "ab.boom.big", 1, 0.45 }, { "earth.quake", 1, 0.6 }, { "boss.avalanche", 1, 0.6, 0.1 } },
+		rebuild = { { "thunder", 0.9, 0.7 }, { "volt.crack", 0.8, 0.7 }, { "golem.grind", 0.9, 0.7, 0.4 } },
+		armor = { { "boss.metal", 1, 0.55 }, { "metal.clang", 0.9, 0.45, 0.2 }, { "metal.clang", 0.9, 0.38, 0.42 } },
+		stand = { { "thunder", 0.5, 0.6 }, { "heart", 0.7, 0.8 }, { "armor.rattle", 0.4, 0.9, 0.3 } },
+		title = { { "cine.gong", 0.9, 0.45 }, { "monster.vocal", 0.4, 0.3 }, { "void.whisper", 0.7, 0.4, 0.3 } },
+		fight = { { "blade.draw", 0.5, 0.9 } },
+	},
+	systemend = {
+		start = { { "heavy.whoosh", 1, 0.6 }, { "armor.rattle", 0.5, 0.9 } },
+		-- (the blade goes in, and the white sky cracks from end to end)
+		pierce = { { "ab.hit.heavy", 1, 0.7 }, { "ab.boom.big", 1, 0.5 }, { "glassbreak.wav", 0.9, 0.42, 0.06 }, { "golem.crack", 0.8, 0.5, 0.3 } },
+		still = { { "void.reverse", 0.5, 0.5 } },
+		knee = { { "step.giant", 1, 0.5 }, { "golem.grind", 0.9, 0.4 } },
+		impact = { { "golem.smash", 1, 0.5 }, { "earth.quake", 0.9, 0.55 } },
+		rings = { { "golem.crack", 1, 0.6 }, { "boss.crash", 0.8, 0.6, 0.2 }, { "metal.clang", 0.7, 0.35, 0.55 } },
+		guards = { { "golem.crumble", 1, 0.6 }, { "golem.crumble", 0.9, 0.5, 0.35 }, { "ab.debris", 0.8, 0.6, 0.2 } },
+		reach = { { "earth.scrape", 0.6, 0.5 }, { "monster.vocal", 0.3, 0.3 } },
+		open = { { "golem.grind", 0.5, 0.8 }, { "void.whisper", 0.5, 0.6 } },
+		core = { { "holy.rise", 0.7, 0.8 }, { "holy.chime", 0.6, 0.6 } },
+		judge = { { "arcane.shimmer", 0.6, 0.7 }, { "arcane.morph", 0.5, 0.7 } },
+		dissolve = { { "wind.suck", 0.9, 0.6 }, { "holy.swell", 0.6, 0.6 } },
+		alone = { { "heart", 0.8, 0.65 }, { "heart", 0.5, 0.58, 0.26 } },
+		down = { { "void.whisper", 0.7, 0.45 }, { "cine.gong", 0.5, 0.5 } },
+		asks = { { "volt.static", 0.35, 0.6 }, { "void.whisper", 0.6, 0.6 } },
+	},
+	inherit = {
+		start = { { "heart", 0.8, 0.7 }, { "holy.chime", 0.4, 0.5 } },
+		comes = { { "holy.rise", 0.6, 0.7 }, { "arcane.rise", 0.4, 0.7 } },
+		enters = { { "ab.bassdrop", 1, 0.7 }, { "holy.swell", 0.9, 0.7 }, { "heart", 1, 0.55, 0.1 } },
+		light = { { "ab.charge.big", 0.7, 0.6 }, { "void.reverse", 0.7, 0.6 } },
+		rings = { { "golem.grind", 0.6, 0.6 }, { "arcane.morph", 0.7, 0.6 }, { "metal.clang", 0.5, 0.5, 0.3 } },
+		press = { { "wind.suck", 1, 0.7 }, { "void.suck", 0.8, 0.7 } },
+		symbol = { { "ab.boom.big", 1, 0.5 }, { "ab.nova", 0.8, 0.7 }, { "cine.gong", 0.8, 0.6 } },
+		eyes = { { "cine.boom", 0.8, 0.6 }, { "heart", 1, 0.6 } },
+		breaks = { { "glassbreak.wav", 0.8, 0.6 }, { "ab.ui.fizzle", 0.7, 0.5 }, { "volt.static", 0.6, 0.6 } },
+		anew = { { "arcane.shimmer", 0.8, 0.8 }, { "ab.ui.ready.chime", 0.6, 0.6, 0.3 } },
+		found = { { "void.whisper", 0.6, 0.5 }, { "cine.gong", 0.5, 0.7 } },
+		given = { { "void.whisper", 0.6, 0.45 }, { "cine.gong", 0.6, 0.6 } },
+		answers = { { "void.whisper", 0.8, 0.4 }, { "cine.gong", 0.9, 0.45 }, { "holy.choir", 0.8, 0.7 } },
+		rest = { { "heart", 0.7, 0.8 }, { "wind.night", 0.4, 0.8 } },
+	},
 }
 Sound.UNDER = {
 	sixwings = {
@@ -80,14 +167,55 @@ Sound.UNDER = {
 		stone = { { "amb.wind", 0.8, 0.8 }, { "amb.fire", 0.4, 0.8 } },
 		calm = { { "amb.water.lap", 0.8, 0.95 }, { "amb.wind", 0.4, 0.9 } },
 	},
+	system = {
+		start = { { "amb.cave", 0.8, 0.7 }, { "amb.hum", 0.5, 0.5 } },
+		doors = { { "amb.cave", 0.9, 0.7 }, { "amb.gears", 0.5, 0.5 }, { "amb.wind.cold", 0.4, 0.7 } },
+		watch = { { "amb.cave", 0.8, 0.65 }, { "amb.eerie", 0.9, 0.8 } },
+		dark = { { "amb.evil", 0.7, 0.6 } },
+		rings = { { "amb.evil", 0.9, 0.6 }, { "amb.hum", 1, 0.45 } },
+		scan = { { "amb.hum", 1, 0.9 }, { "amb.evil", 0.7, 0.6 } },
+		shatter = { { "amb.space", 0.9, 0.7 }, { "amb.hum", 0.6, 0.4 } },
+		fall = { { "amb.wind", 1.2, 1.1 }, { "amb.space", 0.9, 0.7 } },
+		land = { { "amb.space", 1, 0.7 }, { "amb.hum", 0.6, 0.45 } },
+		flick = { { "amb.space", 1, 0.8 }, { "amb.wind", 1, 1 } },
+		arms = { { "amb.space", 1, 0.7 }, { "amb.thunder", 0.9, 0.8 }, { "amb.hum", 0.9, 0.5 } },
+		stand = { { "amb.space", 1, 0.75 }, { "amb.thunder", 0.6, 0.8 } },
+	},
+	systemend = {
+		start = { { "amb.space", 0.9, 0.7 }, { "amb.thunder", 0.4, 0.8 } },
+		still = { { "amb.space", 0.5, 0.5 } },
+		knee = { { "amb.space", 0.9, 0.6 }, { "amb.hum", 0.5, 0.4 } },
+		core = { { "amb.choir", 0.8, 0.7 }, { "amb.hum", 0.6, 0.6 } },
+		dissolve = { { "amb.choir", 0.7, 0.6 }, { "amb.wind.cold", 0.6, 0.7 } },
+		alone = { { "amb.space", 0.6, 0.6 } },
+	},
+	inherit = {
+		start = { { "amb.space", 0.6, 0.6 } },
+		comes = { { "amb.space", 0.6, 0.6 }, { "amb.choir", 0.5, 0.7 } },
+		enters = { { "amb.choir", 0.9, 0.7 }, { "amb.hum", 1, 0.5 } },
+		press = { { "amb.hum", 1.2, 0.8 }, { "amb.choir", 0.8, 0.8 } },
+		symbol = { { "amb.choir", 1, 0.8 }, { "amb.space", 0.7, 0.7 } },
+		found = { { "amb.choir", 0.7, 0.7 }, { "amb.space", 0.8, 0.7 } },
+		rest = { { "amb.space", 0.7, 0.7 }, { "amb.wind", 0.3, 0.9 } },
+	},
+}
+-- HOLD: at that beat everything stops for so long (seconds), the music nearly; the next beat's UNDER brings it back
+Sound.HOLD = {
+	system = { catch = 0.86 },
+	systemend = { still = 0.7 },
 }
 Sound.RISE = {
 	sixwings = { dive = { 0.85, volume = 0.6 }, close = { 1.2, volume = 0.8 } },
 	volcano = { boil = { 0.8, volume = 0.6 }, hush = { 1, volume = 0.8 } },
+	system = { eyes = { 1.6, volume = 0.6 }, trial = { 0.85, volume = 0.8 }, descend = { 1, volume = 0.5 }, arms = { 0.85, volume = 0.8 } },
+	systemend = { core = { 1.2, volume = 0.5 } },
+	inherit = { comes = { 1.6, volume = 0.6 }, press = { 0.9, volume = 0.8 } },
 }
 Sound.SONG = {
 	sixwings = { cue = "archMode", at = "sprout", lands = 11.2 }, -- (the burst: the mode plays on with it)
 	volcano = { cue = "worldBoss", at = "crack", lands = 5.5 }, -- (the eruption)
+	system = { cue = "bossTop", at = "eyes", lands = 17.05 }, -- (its biggest part: when weight comes back; the fight goes on with it)
+	inherit = { cue = "awakening", at = "start", lands = 6.3 }, -- (the symbol)
 }
 local G: any = nil
 local function near(name: string): any
@@ -127,6 +255,21 @@ function Sound.beat(film: string, beat: string)
 	local under, rise, song = Sound.UNDER[film] and Sound.UNDER[film][beat], Sound.RISE[film] and Sound.RISE[film][beat], Sound.SONG[film]
 	if Scene and under and beat ~= "start" then
 		pcall(Scene.floor, under, if beat == "burst" or beat == "erupt" or beat == "crash" then 0.12 else 0.45)
+	end
+	local hold = Sound.HOLD[film] and Sound.HOLD[film][beat]
+	if hold and hold > 0 then
+		local World, Music = near("WorldSfx"), near("Music")
+		if Scene then
+			pcall(Scene.floor, {}, 0.05)
+		end
+		if World then
+			task.delay(0.07, function() -- (the small sound of it is still heard)
+				pcall(World.breath, hold - 0.07)
+			end)
+		end
+		if Music then
+			pcall(Music.duck, 0.65, hold * 2.2)
+		end
 	end
 	if Scene and rise then
 		pcall(Scene.rise, rise[1], { volume = rise.volume })

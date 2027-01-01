@@ -18,6 +18,7 @@ Loader.globals = {
 	Vector3 = V, CFrame = CF, Color3 = roblox.Color3, Vector2 = roblox.Vector2, Enum = roblox.Enum, Instance = roblox.Instance, math = math, warn = print, typeof = roblox.typeof or typeof,
 	task = { wait = function() end, delay = function() end, spawn = function(f, ...) f(...) end }, debug = debug, os = os,
 }
+local timed = false
 local args, low, eye, stone, points, who, page = {}, false, nil, false, false, 1, { 1280, 720 }
 for _, a in process.args do
 	if a == "--low" then
@@ -33,6 +34,8 @@ for _, a in process.args do
 	elseif string.sub(a, 1, 7) == "--page=" then
 		local w, h = string.match(a, "=(%d+)x(%d+)") -- (the screen its words are laid out for: --page=844x390)
 		page = { tonumber(w) :: number, tonumber(h) :: number }
+	elseif a == "--time" then
+		timed = true -- (what each of its modules costs, in thousandths of a second)
 	elseif a == "--points" then
 		points = true -- (where the heads, hands and blades of a film's actors are: to put the next thing in the right place)
 	else
@@ -132,6 +135,19 @@ else
 	local Film = Loader.require(films:FindFirstChild(name))
 	film = Film.new(kit, { seed = 1, at = CF.new(0, 0, 0) })
 end
+local spent: { [string]: number } = {}
+if timed then
+	for n, m in film.X do
+		if type(m) == "table" and type(rawget(m, "at")) == "function" then
+			local was = m.at
+			m.at = function(...)
+				local c = os.clock()
+				was(...)
+				spent[n] = (spent[n] or 0) + os.clock() - c
+			end
+		end
+	end
+end
 local want = {}
 local a, b, fps = string.match(args[3], "^([%d%.]+)%-([%d%.]+)/(%d+)$")
 if a then
@@ -195,6 +211,16 @@ for _, w in want do
 	if first then
 		kit:head(dir)
 		first = false
+	end
+	if timed then
+		table.clear(spent)
+		local c = os.clock()
+		film.at(w)
+		local line = string.format("  %5.2f all %.1f", w, (os.clock() - c) * 1000)
+		for n, x in spent do
+			line ..= string.format("  %s %.1f", n, x * 1000)
+		end
+		print(line)
 	end
 	local pieces, parts, beams = kit:shot(string.format("%s/t%05.2f", dir, w))
 	print(string.format("%5.2f  %5d pieces  %4d particles  %3d beams", w, pieces, parts, beams))

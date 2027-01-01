@@ -12,7 +12,8 @@
 		Shapes.line() -> l?               a thin line of light: l.set(a, b), l.look(color, width, seen), l.off()
 		Shapes.out() -> n, lines          how many are out now
 		Shapes.stop()                     all of it away
-	names: shard1..3 rubble1..3 blade hand ringseg rib spike orb
+		Shapes.own(name) -> p             one that stands for something of the server's: not counted, and always there
+	names: shard1..3 rubble1..3 blade hand ringseg rib spike orb column obelisk span
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -31,6 +32,16 @@ Shapes.DEEP = Color3.fromRGB(78, 50, 148)
 Shapes.STONE = Color3.fromRGB(178, 172, 206) -- (the shapes' own greys make it dark stone: Stone.LOOK.pillar)
 Shapes.BONE = Color3.fromRGB(226, 224, 238)
 Shapes.BLUE = Color3.fromRGB(104, 178, 255) -- (where it is safe: client/FloorMarks' own)
+
+Shapes.INK = Color3.fromRGB(44, 30, 84)
+Shapes.white = false -- (the place has gone white: client/Beneath/Place, SysPlace)
+Shapes.floorY = 0
+function Shapes.ink(color: Color3): Color3
+	if not Shapes.white then
+		return color
+	end
+	return if color == Shapes.PALE then Shapes.INK elseif color == Shapes.VIOLET then Shapes.DEEP else color
+end
 
 -- ── the shapes ──
 local MAKE: { [string]: () -> any } = {}
@@ -177,6 +188,66 @@ function MAKE.spike()
 	Stone.join(m, small, CF(1.3, 0, 0.7) * ANG(rad(10), 0, rad(-16)))
 	return m
 end
+-- what the Architect builds with: a six-sided column, 7 across and 18 high, of three drums that don't sit quite true, its
+-- head broken off, and a crack up two of its sides. (a wall of his is a row of them)
+function MAKE.column()
+	local m = Stone.new()
+	local function drum(y0: number, y1: number, r: number, turn: number, x: number, z: number, shade: number, top: number?)
+		local q = Stone.new()
+		Stone.prism(q, Stone.gon(6, r, pi / 6 + turn), y0, y1, { ch = 0.34, chb = 0.2, shade = shade, top = top })
+		Stone.join(m, q, CF(x, 0, z))
+	end
+	drum(-1, 1.5, 4.25, 0, 0, 0, 0.24)
+	drum(1.5, 2.5, 3.95, 0.02, 0, 0, 0.3)
+	drum(2.5, 7.4, 3.6, 0.03, 0.08, -0.05, 0.26, 0.98)
+	drum(7.4, 12.6, 3.55, -0.05, -0.12, 0.08, 0.29, 0.97)
+	drum(12.6, 15.6, 3.45, 0.06, 0.1, 0.1, 0.25, 0.96)
+	-- (the broken head: three splinters that lean apart)
+	for k, q in { { 1.5, 0.6, 3.0, 0.3 }, { -1.2, 1.0, 2.2, 2.5 }, { 0, -1.5, 1.5, 4.4 } } do
+		local b = Stone.new()
+		Stone.prism(b, Stone.gon(5, 1.75 - k * 0.12, k), -0.4, q[3], { ch = 0.2, top = 0.42, shade = 0.3 })
+		Stone.join(m, b, CF(q[1], 15.4, q[2]) * ANG(0.16 * sin(q[4]), 0, 0.16 * cos(q[4])))
+	end
+	-- (cut lines round it, and a slit in each side)
+	for k = 0, 5 do
+		local a = k * pi / 3
+		local face = ANG(0, a, 0) * CF(0, 7.5, -3.13) * ANG(-pi / 2, 0, 0)
+		Stone.stroke(m, face, { V2(-0.9, 3.9), V2(-0.9, -3.4), V2(0.9, -3.4), V2(0.9, 3.9) }, 0.24, 0.02, 0.5, 0.03)
+	end
+	m.light = Stone.new()
+	for _, k in { 1, 4 } do
+		local face = ANG(0, k * pi / 3, 0) * CF(0, 7.5, -3.16) * ANG(-pi / 2, 0, 0)
+		Stone.stroke(m.light, face, { V2(0.1, 4.8), V2(-0.35, 2.2), V2(0.3, 0.1), V2(-0.1, -2.1), V2(0.4, -4.4) }, 0.17, 1, 0.9, 0.05)
+	end
+	return m
+end
+-- a corner stone, or what a thread is tied to: 2.6 across and 9 high, four-sided, pointed, a ring of cut stone round it
+function MAKE.obelisk()
+	local m = Stone.new()
+	Stone.prism(m, Stone.gon(4, 1.95, pi / 4), -1, 0.9, { ch = 0.18, shade = 0.24 })
+	Stone.prism(m, Stone.gon(4, 1.35, pi / 4), 0.9, 7.2, { ch = 0.12, top = 0.66, shade = 0.3 })
+	Stone.prism(m, Stone.gon(4, 0.86, pi / 4), 7.2, 9.2, { ch = 0.08, top = 0.1, shade = 0.4 })
+	for k = 0, 5 do
+		Stone.block(m, CF(0, 5.4, 0) * ANG(0.2, k * pi / 3, 0.12) * CF(0, 0, 1.9), V(1.5, 0.5, 0.42), 0.12, 0.34)
+	end
+	m.light = Stone.new()
+	for k = 0, 3 do
+		local face = ANG(0, k * pi / 2, 0) * CF(0, 3.6, -0.86) * ANG(-pi / 2 + 0.045, 0, 0)
+		Stone.stroke(m.light, face, { V2(0, 2.2), V2(0, 0.5), V2(0.34, 0), V2(0, -0.5), V2(0, -2.2) }, 0.15, 1, 0.9, 0.05)
+	end
+	return m
+end
+-- a seventh of a bridge: 8 across, 2.4 thick, its top is 0, flat to walk on and broken under it
+function MAKE.span()
+	local m = Stone.new()
+	Stone.prism(m, Stone.gon(6, 4.55, 0), -1.3, 0, { ch = 0.16, shade = 0.28, face = Stone.FLOOR })
+	for k, q in { { -1.5, 0.8, 2.6 }, { 1.4, -1, 2.1 }, { 0.3, 1.8, 3.1 } } do
+		local b = Stone.new()
+		Stone.prism(b, Stone.gon(5, 1.9 - k * 0.2, k), 0, q[3], { ch = 0.1, top = 0.35, shade = 0.22 })
+		Stone.join(m, b, CF(q[1], -1.2, q[2]) * ANG(pi, k, 0))
+	end
+	return m
+end
 -- the last sphere: eighty faces, no two alike. 1 from its middle to its side
 function MAKE.orb()
 	local m = Stone.new()
@@ -314,8 +385,11 @@ local function fresh(name: string): any
 	table.insert(all, p)
 	return p
 end
-function Shapes.take(name: string): any?
-	if out >= Shapes.level().debris then
+function Shapes.own(name: string): any
+	return Shapes.take(name, true)
+end
+function Shapes.take(name: string, own: boolean?): any?
+	if not own and out >= Shapes.level().debris then
 		return nil
 	end
 	local list = free[name]
@@ -324,7 +398,11 @@ function Shapes.take(name: string): any?
 		p = nil
 	end
 	p = p or fresh(name)
-	out += 1
+	if own then
+		p.own = true
+	else
+		out += 1
+	end
 	p.out = true
 	p.seen = 0
 	return p
@@ -347,12 +425,14 @@ function Shapes.put(p: any, cf: CFrame, size: any?, look: any?)
 		p.glow.CFrame = cf * CF(p.glowMid * s)
 	end
 	if look then
-		if look.color and p.color ~= look.color then
-			p.color = look.color
+		local color = if Shapes.white and look.color == Shapes.BONE then Shapes.STONE else look.color
+		if color and p.color ~= color then
+			p.color = color
 			-- (a wedge that stands in has no greys of its own)
-			p.part.Color = if p.plain then look.color:Lerp(Color3.new(0, 0, 0), 0.6) else look.color
+			p.part.Color = if p.plain then color:Lerp(Color3.new(0, 0, 0), 0.6) else color
 		end
-		if look.light and p.glow then
+		if look.light and p.glow and p.light ~= look.light then
+			p.light = look.light
 			p.glow.Color = look.light
 		end
 	end
@@ -370,7 +450,11 @@ function Shapes.give(p: any)
 		return
 	end
 	p.out = nil
-	out -= 1
+	if p.own then
+		p.own = nil
+	else
+		out -= 1
+	end
 	p.part.CFrame = AWAY
 	if p.glow then
 		p.glow.CFrame = AWAY
@@ -411,9 +495,18 @@ function Shapes.line(): any?
 			part.CFrame = CF(p0)
 			a.Position, b.Position = Vector3.zero, p1 - p0
 			beam.Enabled = true
+			-- (the floor stays black in the white space, so what is low is before it)
+			l.high = (p0.Y + p1.Y) / 2 - Shapes.floorY > 12
 		end
 		function l.look(color: Color3, w: number, seen: number?, w1: number?)
-			beam.Color = ColorSequence.new(color)
+			-- (in its white space a pale line in the air isn't there: it is drawn dark)
+			local ink = l.high and Shapes.white
+			color = if ink then Shapes.ink(color) else color
+			if l.color ~= color then
+				l.color = color
+				beam.Color = ColorSequence.new(color)
+				beam.LightEmission = if ink or l.isDark then 0 else 0.4
+			end
 			beam.Width0, beam.Width1 = w, w1 or w
 			local t = math.clamp(seen or 0, 0, 1)
 			if l.t ~= t then
@@ -422,6 +515,7 @@ function Shapes.line(): any?
 			end
 		end
 		function l.dark(yes: boolean)
+			l.isDark = yes
 			beam.LightEmission = if yes then 0 else 0.4
 		end
 		function l.off()
@@ -429,7 +523,7 @@ function Shapes.line(): any?
 				l.on = nil
 				linesOut -= 1
 				beam.Enabled = false
-				beam.LightEmission = 0.4
+				l.isDark, l.color = nil, nil
 				table.insert(ropes, l)
 			end
 		end

@@ -53,8 +53,8 @@ M.gates = {
 		bossName = "THE SYSTEM", bossTitle = "World Administrator", bossKind = "the_system", bossScale = 1,
 		-- (its films: client/Films. `most` is how long the fight waits for everybody at most, `again` from which second
 		-- whoever has seen it sees it)
-		film = { id = "system", secs = 30, again = 24, most = 42 },
-		filmEnd = { id = "systemend", secs = 10, again = 0, most = 20 },
+		film = { id = "system", secs = 30, again = 24, most = 72 },
+		filmEnd = { id = "systemend", secs = 10, again = 0, most = 34 },
 		trial = { tier = 3, hp = 5.2, dmg = 2, lead = 7.8, name = "Unregistered", line = "Nobody has ever measured this place." },
 		stages = STAGES, rooms = STAGES,
 		-- (nobody talks to you down there)

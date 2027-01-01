@@ -312,6 +312,19 @@ local function seconds(s: number): string
 end
 
 -- ── the HUD ───────────────────────────────────────────────────────────────────
+-- a place as white as paper (the end of THE SYSTEM's fight): what stands over it gets a darker ground
+function CombatHud:setBright(on: boolean)
+	if self.bright == on then
+		return
+	end
+	self.bright = on
+	local f = self.vitals
+	local g = f and f:FindFirstChild("Shade") and f.Shade:FindFirstChild("Vitals")
+	if g then
+		local P = NumberSequenceKeypoint.new
+		g.Transparency = NumberSequence.new(if on then { P(0, 0.08), P(0.62, 0.14), P(1, 1) } else { P(0, 0.42), P(0.55, 0.66), P(1, 1) })
+	end
+end
 function CombatHud.new(gui: Instance, opts: any?): any
 	local o = opts or {}
 	local self = setmetatable({}, CombatHud)
@@ -541,8 +554,9 @@ function CombatHud:buildVitals()
 	local x = mark + 10
 	local f = new("Frame", { Name = "Vitals", BackgroundTransparency = 1, Position = UDim2.fromOffset(self.m, self.m), Size = UDim2.fromOffset(w, if wide then 80 else 68), Parent = self.root })
 	new("Frame", { Name = "Shade", BackgroundColor3 = C.shade, BorderSizePixel = 0, Position = UDim2.fromOffset(-self.m, -10), Size = UDim2.new(1, self.m + 60, 1, 18), ZIndex = 0, Parent = f }, {
-		new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.42), NumberSequenceKeypoint.new(0.55, 0.66), NumberSequenceKeypoint.new(1, 1) }) }),
+		new("UIGradient", { Name = "Vitals", Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.42), NumberSequenceKeypoint.new(0.55, 0.66), NumberSequenceKeypoint.new(1, 1) }) }),
 	})
+	self.vitals = f
 	local id = new("Frame", { Name = "Identity", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, mark), Parent = f })
 	self.badgeAt = new("Frame", { Name = "Badge", BackgroundTransparency = 1, Size = UDim2.fromOffset(mark, mark), Parent = id })
 	self.nameLabel = label({ Name = "Name", Position = UDim2.fromOffset(x, -1), Size = UDim2.new(1, -x - 86, 0, 17), FontFace = F.title, TextSize = if wide then 17 else 13, TextStrokeTransparency = 0.6, TextTruncate = Enum.TextTruncate.AtEnd, Parent = id })

@@ -20,11 +20,13 @@ function Piles.new(kit: any, X: any): (any, any)
 		d.n = math.ceil(d.n * (if d.fixed then 1 else X.n))
 		local p = kit:pool(d)
 		local most = d.n
-		local q: any = { n = 0, last = 0, lost = 0, def = d }
+		local q: any = { n = 0, last = 0, lost = 0, over = 0, worst = 0, def = d } -- (worst: how many it was short of at once)
 		local unit, mid, base = p.size, p.mid or Vector3.zero, d.clear or 0
 		function q.add(cf: CFrame, s: any, c: any?, t: number?)
 			if q.n >= most then
 				q.lost += 1
+				q.over += 1
+				q.worst = math.max(q.worst, q.over)
 				return
 			end
 			local keep = X.keep
@@ -47,7 +49,7 @@ function Piles.new(kit: any, X: any): (any, any)
 			for i = q.n + 1, q.last do
 				p:off(i)
 			end
-			q.last, q.n = q.n, 0
+			q.last, q.n, q.over = q.n, 0, 0
 		end
 		table.insert(piles, q)
 		return q

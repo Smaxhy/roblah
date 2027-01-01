@@ -1539,11 +1539,15 @@ function Dungeon.install(L: any)
 		by = if by and inst.players[by] == "in" then by else nil
 		local film = inst.storyDef and inst.storyDef.filmEnd
 		if film then
-			hold(inst, room, film.most, true)
-			room.endUntil = os.clock() + film.most
+			-- (the blow itself is seen first, then the film: server/HunterLive/Beneath)
+			local blow = D.beneath.lastBlow(inst, boss, by)
+			hold(inst, room, blow + film.most, true)
+			room.endUntil = os.clock() + blow + film.most
 			inst.filmedEnd = true
-			D.beneath.film(inst, room, film)
-			return film.secs
+			task.delay(blow, function()
+				D.beneath.film(inst, room, film)
+			end)
+			return blow + film.secs
 		end
 		local seen = knows(inst, tostring(boss.id or boss.kind) .. "!")
 		local secs = if seen then Entrances.FALL_SEEN else Entrances.FALL

@@ -118,10 +118,34 @@ Rig.run("beneath_fight_check", { seed = tonumber(args.seed) or 23, maxSeconds = 
 		local from, last = now(), now()
 		local r: any = { inst = inst, g = g, bots = bots, parts = { 0, 0, 0 }, hits = {} }
 		local heals = o.heals or 0
-		local strike = g.F.strike
+		-- (how long before each blow that hit somebody its mark was there)
+		local strike, mark, zone = g.F.strike, g.F.mark, g.F.zone
+		local told_: { [string]: { any } } = {}
+		r.least = {}
+		local function tell(id: string, secs: number)
+			told_[id] = told_[id] or {}
+			table.insert(told_[id], { from = now(), land = now() + secs })
+		end
+		g.F.mark = function(id: string, m: any, o: any): number
+			local secs = mark(id, m, o)
+			tell(id, secs)
+			return secs
+		end
+		g.F.zone = function(id: string, m: any, secs: number, test: any, done: any)
+			tell(id, secs)
+			return zone(id, m, secs, test, done)
+		end
 		g.F.strike = function(id: string, m: any, player: any, k: any): number
 			local took = strike(id, m, player, k)
 			if took > 0 then
+				-- (the youngest mark that is through by now; for what stays and burns, the one that is there)
+				local lead = 0
+				for _, e in told_[id] or {} do
+					if e.land <= now() + 0.06 and now() - e.land < 9 then
+						lead = e.land - e.from
+					end
+				end
+				r.least[id] = math.min(r.least[id] or 99, lead)
 				r.hits[id] = (r.hits[id] or 0) + 1
 				if args.say then
 					print(string.format("          %.1f s: %s struck for %d", now() - from, id, took))
@@ -192,7 +216,7 @@ Rig.run("beneath_fight_check", { seed = tonumber(args.seed) or 23, maxSeconds = 
 			local s = b.stats
 			print(string.format("        %s: struck %d times, lost %.1f bars in all, lowest %.0f%%, fell %d times; %s", who[k].name, s.struck, s.lost or 0, s.lowest * 100, s.fell, if b.dead() then "down" else "up"))
 		end
-		print(string.format("        %s after %.0f s (%.1f min): guardians %.0f s, administrator %.0f s, failure %.0f s; its Health %.1f%%; %d marks", if r.won then "won" else "not won (" .. tostring(inst.state) .. ")", r.took, r.took / 60, r.parts[1], r.parts[2], r.parts[3], boss.m.hum.Health / boss.maxHp * 100, g.F.marks))
+		print(string.format("        %s after %.0f s (%.1f min): guardians %.0f s, administrator %.0f s, failure %.0f s; its Health %.1f%%; %d marks; blows go %.2f times as deep", if r.won then "won" else "not won (" .. tostring(inst.state) .. ")", r.took, r.took / 60, r.parts[1], r.parts[2], r.parts[3], boss.m.hum.Health / boss.maxHp * 100, g.F.marks, g.takes or 1))
 		return r
 	end
 	local function counts(r: any)
@@ -218,6 +242,13 @@ Rig.run("beneath_fight_check", { seed = tonumber(args.seed) or 23, maxSeconds = 
 		end
 		table.sort(list)
 		print("        what struck them: " .. table.concat(list, ", "))
+		local short, which = 99, "none"
+		for id, secs in r.least do
+			if secs < short then
+				short, which = secs, id
+			end
+		end
+		check(short >= 0.6, string.format("no blow landed without a warning of at least 0.6 s (the shortest: %.2f s, %s)", if short > 90 then 0 else short, which))
 	end
 	local function seen(r: any)
 		for _, id in { "authority", "nullify", "execution", "fracture", "replicate", "correct", "command" } do

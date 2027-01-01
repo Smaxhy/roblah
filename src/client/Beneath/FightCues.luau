@@ -8,6 +8,7 @@
 		system failure    the armour goes, it falls to pieces and comes together, the last sphere
 ]]
 local Lighting = game:GetService("Lighting")
+local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Lay = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Beneath"):WaitForChild("Lay")) :: any
 local Shapes = require(script.Parent:WaitForChild("FightShapes")) :: any
@@ -223,22 +224,26 @@ return function(Fx: any)
 			end
 		end)
 	end
-	-- it pulls the slab up under you, and drops it: lines say how far it will go
+	-- two slabs beside yours go up, and both come down on it: lines from their corners to where
 	function CUE.sysPress(d)
 		local at = slabAt(d.slab)
-		local posts = lines(6)
-		run(d.secs, function(k, _, t)
-			local _, y = slabState(d.slab)
-			for i, l in posts do
-				local x, z = Lay.corner(i)
-				local p = at + V(x * 0.95, 0, z * 0.95)
-				l.set(p + UP * y, p + UP * (d.up or 14))
-				l.look(if k > 0.6 then RED else VIOLET, 0.26, 0.25 + 0.2 * sin(t * 12 + i))
-			end
-		end, function()
-			off(posts)
-		end)
-		sound("golem.grind", at, 0.9, 0.7)
+		for _, i in d.up or {} do
+			local from = slabAt(i)
+			local posts = lines(6)
+			run(d.secs, function(k, _, t)
+				local _, y = slabState(i)
+				for n, l in posts do
+					local x, z = Lay.corner(n)
+					local o = V(x * 0.9, 0, z * 0.9)
+					l.set(from + o + UP * (y - 4) * min(1, t / 0.6), at + o * 0.9 + UP * 0.4)
+					l.look(if k > 0.55 then RED else VIOLET, 0.2, 0.35 + 0.25 * sin(t * 12 + n))
+				end
+			end, function()
+				off(posts)
+			end)
+			burst(from, 4, { kind = "rubble", size = 0.9, speed = 8, up = 6, from = 15, secs = 1.2 })
+			sound("golem.grind", from, 0.9, 0.7)
+		end
 	end
 	-- stone that lifts round somebody who gathers strength
 	local function gather(m: any, secs: number, n: number, r: number, color: Color3)
@@ -441,14 +446,14 @@ return function(Fx: any)
 				local top = e.at + UP * (y + 0.5)
 				hex(e.hex, top, 0.92)
 				for _, l in e.hex do
-					l.look(BLUE, 0.5, if t < d.wind then 0.15 + 0.3 * (0.5 + 0.5 * sin(t * 9)) else 0.1)
+					l.look(BLUE, 0.36, if t < d.wind then 0.15 + 0.3 * (0.5 + 0.5 * sin(t * 9)) elseif t < d.wind + 2.5 then 0.15 else 0.5)
 				end
 				for n, l in e.up do
 					if t < d.wind + 1 then
 						local k = (t * 0.9 + e.i * 0.13 + n * 0.5) % 1
 						local o = out(n * 2.4 + e.i) * 7
 						l.set(top + o + UP * k * 16, top + o + UP * (k * 16 + 5))
-						l.look(BLUE, 0.34, k)
+						l.look(BLUE, 0.24, k)
 					else
 						l.beam.Enabled = false
 					end
@@ -491,28 +496,13 @@ return function(Fx: any)
 		drop("lift")
 		sound("gate.down", nil, 0.9, 0.8)
 	end
-	-- the whole floor is marked: one mark, and it is the floor
 	function CUE.sysPlate(d)
-		local FM = Fx.client("FloorMarks")
-		if not FM then
-			return
-		end
-		local ok, mk = pcall(FM.new, "circle", { at = centre() + UP * 0.16, radius = Lay.REACH - 8 }, Shapes.folder(), { color = RED, heavy = true })
-		if not ok then
-			return
-		end
-		local j = run(d.time, function(k)
-			mk.grow(k)
-		end)
-		keep("plate", function()
-			j.over = true
-			mk.land(false)
-			run(0.3, function(k)
-				mk.fade(k)
-			end, function()
-				mk.destroy()
+		local out_ = Fx.floorMark(d.time)
+		if out_ then
+			keep("plate", function()
+				out_(false)
 			end)
-		end)
+		end
 		sound("ab.charge.big", nil, 0.8, 0.7)
 	end
 	function CUE.sysPlateEnd(_d)
@@ -957,6 +947,113 @@ return function(Fx: any)
 		end
 		sound("ab.boom.big", nil, 1, 0.7)
 		sound("cine.impact", nil, 1, 0.7)
+	end
+	-- ══ THE LAST BLOW ══ (before the ending film, `secs` long): your blow goes through its core, everything stands still, and
+	-- a white break runs from the core over its whole body and out into the plate
+	function CUE.sysLast(d)
+		local core = spot(d.body, "Heart", 0.66)
+		local from = if d.from then v3(d.from) else core + V(0, -12, 26)
+		local secs = d.secs or 1.2
+		local WHITE = Color3.new(1, 1, 1)
+		local way = core - from
+		way = if way.Magnitude > 1 then way.Unit else V(0, 0.3, -1).Unit
+		-- through it, and out behind
+		flash(from + way * 2, core, WHITE, 0.9, 0.5, 0.3)
+		flash(core, core + way * 46, WHITE, 1.3, 0.75, 0.1)
+		for k = 1, 3 do
+			local o = V(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)) * 1.6
+			flash(core + o, core + o + way * rnd(18, 34), PALE, 0.35, 0.6, 0.05)
+		end
+		burst(core + way * 3, 16, { size = 0.9, speed = 46, up = 10, color = BONE, secs = 2, g = 40 })
+		-- where its body is: a line of breaks to each part of it, over the side you see
+		local eye = from
+		pcall(function()
+			eye = Workspace.CurrentCamera.CFrame.Position
+		end)
+		local ends: { Vector3 } = {}
+		pcall(function()
+			for _, p in d.body:GetDescendants() do
+				if p:IsA("BasePart") and p.Size.Magnitude > 2.5 then
+					local at = p.CFrame.Position
+					local off = at - core
+					if off.Magnitude > 3 and off.Magnitude < 34 then
+						table.insert(ends, at)
+					end
+				end
+			end
+		end)
+		if #ends < 6 then
+			for k = 1, 8 do
+				table.insert(ends, core + V(math.cos(k * 0.8) * 7, math.sin(k * 0.8) * 11, 1))
+			end
+		end
+		table.sort(ends, function(a, b)
+			return (a - core).Magnitude < (b - core).Magnitude
+		end)
+		local many = math.min(#ends, if Shapes.level().bits < 0.5 then 9 else 18)
+		local webs = {}
+		for n = 1, many do
+			local goal = ends[math.ceil(n / many * #ends)]
+			local parts = {}
+			local p = core
+			for k = 1, 4 do
+				local q = core:Lerp(goal, k / 4) + V(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)) * (if k < 4 then 1.5 else 0.4)
+				-- (before it, not in it)
+				q += (eye - q).Unit * 3.2
+				local l = Shapes.line()
+				if not l then
+					break
+				end
+				table.insert(parts, { l = l, a = p, b = q, k = k })
+				p = q
+			end
+			table.insert(webs, { parts = parts, t0 = n / many * secs * 0.25 })
+		end
+		run(secs + 0.5, function(_, _, t)
+			for _, w in webs do
+				for _, e in w.parts do
+					local u = clamp((t - 0.12 - w.t0) / 0.07 - (e.k - 1), 0, 1)
+					e.l.set(e.a, e.a:Lerp(e.b, u))
+					local grow = 0.14 + 0.5 * clamp(t / secs, 0, 1) ^ 2
+					e.l.look(WHITE, grow * (1.25 - e.k * 0.2), if u <= 0 then 1 else 0, grow * (1.05 - e.k * 0.2))
+				end
+			end
+		end, function()
+			for _, w in webs do
+				for _, e in w.parts do
+					e.l.off()
+				end
+			end
+		end)
+		-- the plate cracks away from it, all the way
+		local foot = V(core.X, centre().Y, core.Z)
+		later(0.18, function()
+			cracks(foot, 120, 16, { inner = 4, secs = secs + 0.4, color = WHITE })
+			ringOut(foot, 6, 120, 0.7, WHITE, 0.8)
+		end)
+		Fx.glow(core, WHITE, 5, 60, secs)
+		shake(core, 1.5, 260)
+		sound("ab.boom.big", nil, 1, 0.8)
+		later(0.14, function()
+			sound("frost.shatter", nil, 1, 0.45)
+		end)
+		later(0.5, function()
+			sound("golem.crack", nil, 1, 0.5)
+		end)
+		-- a breath without colour, then white over all of it: the film comes out of that
+		local F = Fx.cfx()
+		local calm = F and F.quality and F.quality().reduced
+		local cc = Instance.new("ColorCorrectionEffect")
+		cc.Name = "SysFlash"
+		cc.Parent = Lighting
+		local top = if calm then 0.12 else 0.62
+		run(secs + 0.5, function(_, _, t)
+			cc.Saturation = -0.85 * clamp(t / 0.1, 0, 1)
+			cc.Contrast = 0.12 * clamp(t / 0.1, 0, 1)
+			cc.Brightness = top * clamp((t - secs * 0.6) / (secs * 0.4), 0, 1) ^ 2
+		end, function()
+			cc:Destroy()
+		end)
 	end
 	function CUE.sysClear(_d)
 		Fx.clear()

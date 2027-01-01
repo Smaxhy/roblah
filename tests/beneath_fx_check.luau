@@ -213,6 +213,9 @@ local function pass(secs: number, fps: number, each: any?)
 end
 local function left(): string?
 	local o, l = Shapes.out()
+	for _, b in Fx.bodies do
+		l -= #(b.feet or {}) -- (the line round the Hollow's feet is there as long as it is)
+	end
 	local out = {}
 	for what, n in { stones = o, lines = l, jobs = #Fx.jobs, marks = marks } :: any do
 		if n ~= 0 then
@@ -313,7 +316,7 @@ local CUES: { { any } } = {
 	{ "sysFigure", { n = 1, pts = { p3(-20, 0), p3(20, 0), p3(20, 40), p3(-20, 40) }, up = 1.5, judge = 4, stays = 7, body = bodies.judicator }, 4 }, { "sysJudged", { n = 1, hit = true }, 1 }, { "sysFigureEnd", { n = 1, cut = true }, 2 },
 	{ "sysBurn", { at = p3(3, 3) } }, { "sysLand", { at = p3(0, 0), who = "architect" } }, { "sysStuck", { at = p3(0, 0), secs = 2.8, body = bodies.sentinel } },
 	{ "sysSink", { at = p3(0, 0) } }, { "sysShadow", { from = p3(0, 0), to = p3(40, 20), secs = 1 } }, { "sysHand", { from = p3(0, -80), to = p3(0, 0), secs = 1.2, r = 11 } },
-	{ "sysBridge", { at = p3(40, 0), secs = 1 } }, { "sysPress", { slab = 3, up = 14, secs = 1.4 } }, { "sysLoad", { at = p3(0, 0), secs = 2.4, body = bodies.architect } },
+	{ "sysBridge", { at = p3(40, 0), secs = 1 } }, { "sysPress", { slab = 3, up = { 9, 10 }, secs = 1.4 } }, { "sysLoad", { at = p3(0, 0), secs = 2.4, body = bodies.architect } },
 	{ "sysBreak", { at = p3(0, 0), tall = 15, wide = 5, long = 34, yaw = 1, look = "wall" } }, { "sysBreak", { at = p3(0, 0), tall = 8, wide = 2, long = 2, yaw = 0, look = "thread", quiet = true } },
 	{ "sysOpen", { body = bodies.system, secs = 3 } }, { "sysFell", { who = "sentinel", body = bodies.sentinel, at = p3(0, 0), secs = 2.2 } }, { "sysFell", { who = "judicator", body = bodies.judicator, at = p3(0, 0), secs = 2.2 } },
 	{ "sysFell", { who = "hollow", body = bodies.hollow, at = p3(0, 0), secs = 2.2 } }, { "sysFell", { who = "architect", body = bodies.architect, at = p3(0, 0), secs = 2.2 } }, { "sysPlates", { at = p3(0, 0), body = bodies.sentinel } },
@@ -324,7 +327,7 @@ local CUES: { { any } } = {
 	{ "sysCorrect", { slabs = { 12, 13 }, wind = 1.5, secs = 8 }, 4 }, { "sysThreadCut", { left = 1 }, 0.2 }, { "sysCorrectEnd", { cut = true }, 2 }, { "sysCorrect", { slabs = { 12, 13 }, wind = 1.5, secs = 3 } }, { "sysCorrectEnd", { cut = false } },
 	{ "sysStones", { n = 4, hold = 1.6, list = { { C.X, C.Y + 14, C.Z, 7 }, { C.X + 9, C.Y + 16, C.Z, 6 } } }, 2.4 }, { "sysStoneFly", { n = 4, k = 1, to = p3(0, 60), at = p3(0, 40), time = 0.9 }, 2 },
 	{ "sysFailure", { at = p3(0, 0), body = bodies.system } }, { "sysLeak", { body = bodies.system, secs = 1 } }, { "sysScatter", { at = p3(0, 0), secs = 3, body = bodies.system }, 2 }, { "sysGather", { at = p3(40, 0), secs = 1.2 } },
-	{ "sysCannot", { slabs = { 9, 10 } } }, { "sysSphere", { safe = 9, time = 6, at = p3(0, 0), body = bodies.system, r = 140 }, 6 }, { "sysSphereEnd", { hit = 1 } }, { "sysSphere", { safe = 9, time = 6, at = p3(0, 0), body = bodies.system, r = 140 }, 3 }, { "sysClear", {} },
+	{ "sysCannot", { slabs = { 9, 10 } } }, { "sysSphere", { safe = 9, time = 6, at = p3(0, 0), body = bodies.system, r = 140 }, 6 }, { "sysSphereEnd", { hit = 1 } }, { "sysSphere", { safe = 9, time = 6, at = p3(0, 0), body = bodies.system, r = 140 }, 3 }, { "sysClear", {} }, { "sysLast", { body = bodies.system, from = p3(0, 20), secs = 1.2 } },
 }
 for _, fps in { 20, 60, 144 } do
 	local dirty: { string } = {}
