@@ -139,9 +139,14 @@ function Beneath.install(D: any, X: any): any
 			waits(f)
 		end
 	end
-	-- one of its films for somebody by themselves (the mod menu)
-	function B.show(player: Player, id: string, secs: number)
-		B.tell(player, "film", { name = id, long = secs, most = 60, stats = numbers(X.lifeOf(player)) })
+	-- its films for somebody by themselves (the mod menu): each { its id, its seconds }, one after the other
+	function B.show(player: Player, ...: { any })
+		local first: any = nil
+		for i = select("#", ...), 1, -1 do
+			local q = (select(i, ...))
+			first = { name = q[1], long = q[2], most = 60, stats = numbers(X.lifeOf(player)), after = first }
+		end
+		B.tell(player, "film", first)
 	end
 	-- THE BLOW THAT ENDS IT, before the ending film: everybody sees it land (client/Beneath/FightCues, sysLast). -> seconds
 	B.BLOW = 1.2

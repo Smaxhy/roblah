@@ -109,7 +109,9 @@ return {
 		end
 		if part == "end" then
 			h.vtask.spawn(function()
-				Films.play("systemend", {})
+				-- (through client/Cinematics, as in the game: Films.play alone has no sound)
+				h.require(h.clientRoot.HunterLive).walking = true
+				C.film("systemend", { first = true, long = 13.6 })
 			end)
 			for _ = 1, 900 do
 				if Films.playing then

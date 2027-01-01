@@ -380,7 +380,8 @@ function SceneSfx.step(t: number, dt: number, cf: any, sh: any?)
 		lay(me, 0.25, 0.4)
 	end
 end
-function SceneSfx.close(skipped: boolean?)
+-- (tail: so many seconds what lies under it takes to go, for a scene after which it is quiet)
+function SceneSfx.close(skipped: boolean?, tail: number?)
 	local me = live
 	live = nil
 	if not me then
@@ -391,7 +392,7 @@ function SceneSfx.close(skipped: boolean?)
 		pcall(W.film)
 	end
 	for _, b in me.beds do
-		clear(b[1], if skipped then 0.15 else 0.6)
+		clear(b[1], if skipped then 0.15 else tail or 0.6)
 	end
 	if skipped then
 		for _, h in me.held do

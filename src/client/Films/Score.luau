@@ -252,6 +252,8 @@ Score.AT = {
 		{ 7.77, "film.rock.hit", 0.85, 0.9, 0 }, { 7.85, "film.rock.crash", 0.9, 0.86, 0 }, { 7.91, "film.rock.crash", 0.9, 0.88, 0.6 }, { 7.97, "film.rock.crash", 0.9, 0.9, 0.9 },
 		{ 8.04, "film.rock.hit", 0.85, 0.84, 0.7 }, { 8.11, "film.rock.crash", 0.9, 0.89, -0.8 }, { 8.48, "film.rock.hit", 0.85, 0.86, 0.9 }, { 8.99, "film.rock.hit", 0.85, 0.88, -0.9 },
 		{ 10.57, "film.rock.slide", 0.7, 1, 0 }, { 11.34, "film.rock.tumble", 0.5, 1.0, 0.8 }, { 11.47, "film.rock.tumble", 0.5, 1.05, 0 }, { 11.57, "film.rock.tumble", 0.5, 1.1, -0.8 },
+		-- (the last chord, under its last words: it rings on over the black)
+		{ 12.95, "film.boom.deep", 1, 0.9, 0 }, { 12.95, "film.holy.chorus", 0.8, 0.94, 0 }, { 13, "film.holy.glow", 0.8, 0.9, 0 },
 	},
 	inherit = {
 		-- (held breaths)

@@ -108,6 +108,12 @@ Rig.run("beneath_menu_check", { maxSeconds = 60000, hunters = { { "Kai", 961, 1,
 	err = op("ending")
 	check(err == nil and shown.systemend ~= nil and D.of(kai.p) == nil, "WATCH THE ENDING: the film alone, no Gate", err)
 	t.wait(1.5)
+	shown = {}
+	err = op("all")
+	local first = shown.system
+	check(err == nil and first ~= nil and first.long == 47 and D.of(kai.p) == nil, "WATCH IT ALL: the opening film first, no Gate", err)
+	check(first and first.after and first.after.name == "systemend" and first.after.long == 13.6 and first.after.stats ~= nil and first.after.after == nil, "  and the ending right behind it")
+	t.wait(1.5)
 	local r = kai.call("admin", { op = "heir", to = "film" })
 	check(r and r.ok and shown.inherit ~= nil and shown.inherit.stats ~= nil, "WATCH THE FILM: the heir's, with their own numbers", r and r.error)
 	check(not HL.authority.Authority.has(S.sessions[kai.p]), "  and nobody is an heir by watching it")

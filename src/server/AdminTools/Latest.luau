@@ -771,11 +771,15 @@ function Latest.new(env: any): any
 		if life.run then
 			return "They're on an expedition."
 		end
-		if to == "ending" then
+		if to == "ending" or to == "all" then
 			if D.of(who.target) then
 				return "Not while they're in a Gate."
 			end
-			B.show(who.target, "systemend", 13.6)
+			if to == "all" then
+				B.show(who.target, { "system", 47 }, { "systemend", 13.6 })
+				return nil, "From the doors to the end of it."
+			end
+			B.show(who.target, { "systemend", 13.6 })
 			return nil, "How it ends."
 		end
 		local old = D.of(who.target)
@@ -896,7 +900,7 @@ function Latest.new(env: any): any
 			if D and D.of(player) or not (D and D.beneath and live(who)) then
 				return "In the city, and not in a Gate."
 			end
-			D.beneath.show(player, "inherit", 14)
+			D.beneath.show(player, { "inherit", 14 })
 			return nil, "What only an heir sees. Nothing was given."
 		end
 		if to == "roll" then

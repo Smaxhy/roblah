@@ -99,7 +99,8 @@ local SAID = { system = "The doors are opening", systemend = "It is coming apart
 Beneath.NEXT = 1.1 -- (seconds it may still stay black after the ending: the heir's own film comes right behind it)
 local stats: any = nil
 local asked = 0 -- (how many films so far)
-local function film(d: any)
+local film: (any) -> ()
+function film(d: any)
 	asked += 1
 	local mine = asked
 	local Cinematics = require(script.Parent:WaitForChild("Cinematics")) :: any
@@ -151,7 +152,7 @@ local function film(d: any)
 					end,
 					over = function(skipped: boolean)
 						-- (the first one ends in the very look the fight begins with. After the others the place is seen out of the dark)
-						if d.name ~= "system" or skipped then
+						if d.name ~= "system" or skipped or d.after then
 							Beneath.curtain(1, 0, if d.name == "systemend" then Beneath.NEXT + 1 else 1)
 						end
 					end,
@@ -167,6 +168,11 @@ local function film(d: any)
 		end
 		over = true
 		tell({})
+		-- (one after the other: the mod menu's "Watch it all")
+		if type(d.after) == "table" and asked == mine and ok then
+			film(d.after)
+			return
+		end
 		if d.name == "systemend" and ok and not why then
 			-- (no glimpse of the place between the ending and the heir's film)
 			local by = os.clock() + Beneath.NEXT

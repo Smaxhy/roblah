@@ -287,6 +287,8 @@ Sound.HOLD = {
 	system = { catch = 1.15 },
 	systemend = { still = 0.7 },
 }
+-- TAIL: after a film that ends in the dark nothing stops dead: what lies under it goes in so many seconds (its last chord is in Score.AT)
+Sound.TAIL = { systemend = 3.4, inherit = 2.4 }
 Sound.RISE = {
 	sixwings = { dive = { 0.85, volume = 0.6 }, close = { 1.2, volume = 0.8 } },
 	volcano = { boil = { 0.8, volume = 0.6 }, hush = { 1, volume = 0.8 } },
@@ -360,7 +362,7 @@ function Sound.close(film: string, skipped: boolean?)
 	end
 	local Scene, Music = near("SceneSfx"), near("Music")
 	if Scene then
-		pcall(Scene.close, skipped)
+		pcall(Scene.close, skipped, Sound.TAIL[film])
 	end
 	-- (the music goes on for a breath: whatever comes next may take it over)
 	if Music and Sound.SONG[film] then
