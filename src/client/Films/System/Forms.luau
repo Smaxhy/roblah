@@ -654,6 +654,33 @@ function Forms.shapes(Shapes: any)
 		end
 		return m
 	end)
+	-- A SWARM: what is left of a stone when it lets go: splinters, all of them one mesh, so that thousands hang in the air
+	-- for the price of a few dozen pieces. swarm1: over a six-sided slab (1 across, 1 high), swarm2: a loose ball
+	for n = 1, 2 do
+		add("swarm" .. n, function()
+			local m = new()
+			for i = 1, if n == 1 then 240 else 160 do
+				local p
+				if n == 1 then
+					local x, z = hs(i, 1) * 0.5, hs(i, 2) * 0.57
+					if abs(z) > 0.577 - abs(x) / sqrt(3) then
+						z *= 0.5
+					end
+					p = V(x, hs(i, 3) * 0.5, z)
+				else
+					p = F.hv(i) * 0.5 * F.h(i, 4) ^ 0.6
+				end
+				local s = 0.0026 + 0.0085 * F.h(i, 5) ^ 3
+				local cf = CF(p) * CFrame.fromAxisAngle(F.hv(i + 300), i)
+				local a, b, c, d = cf * V(0, s * 1.5, 0), cf * V(s, -s * 0.5, 0), cf * V(-s * 0.6, -s * 0.5, s * 0.7), cf * V(-s * 0.5, -s * 0.4, -s)
+				flat(m, { a, c, b }, 1)
+				flat(m, { a, b, d }, 0.75)
+				flat(m, { a, d, c }, 0.6)
+				flat(m, { b, c, d }, 0.45)
+			end
+			return m
+		end)
+	end
 	-- an eye: a slit cut with two strokes, 1 wide, its outer end higher
 	add("eye", function()
 		local m = new()

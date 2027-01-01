@@ -9,7 +9,8 @@
 		                         the whole film of it: poses at their seconds, one smooth line between them
 		a.pose(act, n?, more?)   the n-th pose of one of its acts (else the last one), and what is different here
 		a:at(t, root, o?)        puts it there. root: the floor's middle under it, it looks along -Z. o (all may be missing):
-		                         look, aim = places in the world; rings = four turns; wide, broke, rise, swing = as in Anim
+		                         look, aim = places in the world; rings = four turns; wide, broke, rise, swing = as in Anim;
+		                         breath = the time of its breath, when that isn't the film's (everything stands still)
 		a:off(), a.r             the rig itself (form, lit, tint, fade, size)
 		a:point("Tip")           a place of its body now (Eyes, Palm, PalmL, Pinch, Heart, Tip, TipL, Grip2, Edge)
 	Needs Actor.Anim (in the game it finds client/Beneath/Anim by itself).
@@ -89,7 +90,7 @@ function Actor:at(t: number, root: CFrame, o: any?)
 	end
 	local k = math.clamp((t - self.from) / self.long, 0, 1)
 	local pose = A.at(self.design, self.key, k, {
-		t = t, size = size, look = own(o.look), aim = own(o.aim), angles = o.rings, wide = o.wide, broke = o.broke, rise = o.rise, swing = o.swing, lift = 1,
+		t = o.breath or t, size = size, look = own(o.look), aim = own(o.aim), angles = o.rings, wide = o.wide, broke = o.broke, rise = o.rise, swing = o.swing, lift = 1,
 	})
 	if o.more then
 		for name, cf in o.more do
