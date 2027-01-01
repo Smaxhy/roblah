@@ -41,7 +41,7 @@ local Grips, Feel, Strings = Loader.require(shared.Hunter.WeaponGrips), Loader.r
 local Steer = Loader.require(client.BlowSteer)
 
 local function part(at: any): any
-	local p: any = { Anchored = false, Parent = true, AssemblyMass = 12, AssemblyLinearVelocity = V(0, 0, 0), CFrame = CF.new(at) }
+	local p: any = { Size = V(2, 2, 1), Anchored = false, Parent = true, AssemblyMass = 12, AssemblyLinearVelocity = V(0, 0, 0), CFrame = CF.new(at) }
 	function p.FindFirstChild()
 		return nil
 	end
@@ -65,7 +65,8 @@ local function body(at: any, family: string?): any
 	return m
 end
 local tracked: any = {}
-Steer.use({ MonsterAnim = { tracked = tracked }, WeaponGrips = Grips, WeaponFeel = Feel })
+-- (the real body sizes too: left out of here, a fault in them stopped every turn and step in the game for two days)
+Steer.use({ MonsterAnim = { tracked = tracked }, WeaponGrips = Grips, WeaponFeel = Feel, FoeBody = Loader.require(shared.Hunter.FoeBody) })
 
 local turned, reached, slid, past, kept, shots = {}, {}, {}, {}, {}, {}
 local n = 0

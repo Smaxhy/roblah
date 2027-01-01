@@ -384,6 +384,7 @@ function Settings.openControls(ctx, layer: Instance, opts: any?)
 	onOff("fovFx", "Speed zoom (the view widens when you sprint or dash)")
 	onOff("landShake", "Landing shake")
 	onOff("camLag", "Soft camera follow")
+	onOff("fightCam", "Cinematic fights (the camera moves with your blows and dodges)")
 
 	Kit.button({
 		name = "ResetControls",

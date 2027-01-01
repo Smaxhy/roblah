@@ -80,8 +80,9 @@ Controls.OPTIONS = {
 	fovFx = { default = true, kind = "bool", name = "Speed zoom" },
 	landShake = { default = true, kind = "bool", name = "Landing shake" },
 	camLag = { default = true, kind = "bool", name = "Soft camera follow" },
+	fightCam = { default = true, kind = "bool", name = "Cinematic fights" },
 }
-Controls.OPTION_ORDER = { "shiftLock", "sprintMode", "sensitivity", "fovFx", "landShake", "camLag" }
+Controls.OPTION_ORDER = { "shiftLock", "sprintMode", "sensitivity", "fovFx", "landShake", "camLag", "fightCam" }
 
 -- keys the game keeps for itself (moving, jumping, the Roblox menu, chat)
 Controls.RESERVED = {

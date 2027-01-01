@@ -546,6 +546,10 @@ local SPRITE_TRAIL = {
 	bash = { tex = "glow", size = 1.2, life = 0.2, every = 0.025 },
 }
 WeaponFx.SPRITE_TRAIL = SPRITE_TRAIL
+-- the weapon draws its light for a moment though it strikes nothing (a dodge: client/FightShow)
+function WeaponFx.glint(model: Instance, seconds: number)
+	trailsOn(model, math.clamp(seconds, 0.05, 0.6), nil)
+end
 local function tipsOf(model: Instance): { Attachment }
 	local out = {}
 	for _, d in model:GetDescendants() do
@@ -1021,6 +1025,16 @@ local function letGo(s: any, force: number)
 		CombatFx.shockRing(s.root.Position - Vector3.new(0, 2.8, 0), s.pal.color, 4 + force * 0.8, { dur = 0.45, width = 0.4 })
 	end
 end
+local showMod: any = nil
+local function hotness(): number
+	if showMod == nil then
+		local ok, m = pcall(function()
+			return require((script.Parent :: any):FindFirstChild("FightShow"))
+		end)
+		showMod = if ok and m then m else false
+	end
+	return if showMod then showMod.heat() else 0
+end
 local function drawBlow(model: Model, s: any, info: any, force: number): Vector3?
 	local B = blowFx()
 	if not B then
@@ -1032,6 +1046,10 @@ local function drawBlow(model: Model, s: any, info: any, force: number): Vector3
 	local chest = s.root.Position + Vector3.new(0, 0.7, 0)
 	local line: Vector3? = nil
 	local last = isLast(info)
+	-- (your own grow as the fight goes well: client/FightShow.heat)
+	local heat = if s.mine then hotness() else 0
+	local grow = 1 + (if s.mine then 0.14 else 0) + 0.2 * heat
+	local echo = if s.mine then 0.35 + 0.65 * heat else nil
 	for _, side in { "right", "left" } do
 		local arc = info.arc and info.arc[side]
 		if not arc then
@@ -1055,7 +1073,7 @@ local function drawBlow(model: Model, s: any, info: any, force: number): Vector3
 			ahead = if ahead.Magnitude > 0.1 then ahead.Unit else s.dir
 			local cf = CFrame.fromMatrix(shoulder + s.dir * 1.1, ahead:Cross(axis), axis, -ahead)
 			local span = math.clamp(turned * 1.15, 110, 200)
-			local blow = { radius = if last then math.max(4.3, (1.55 + len) * 1.25) else 1.55 + len, span = span, path = turned / span, blade = bladeOf(model, if side == "right" then "Right" else "Left"), width = (0.34 + 0.07 * s.stars) * (if last then 1.4 else 1), color = color, light = light, force = force, sweep = info.time, follow = s.follow }
+			local blow = { echo = echo, radius = (if last then math.max(4.3, (1.55 + len) * 1.25) else 1.55 + len) * grow, span = span, path = turned / span, blade = bladeOf(model, if side == "right" then "Right" else "Left"), width = (0.34 + 0.07 * s.stars) * (if last then 1.4 else 1), color = color, light = light, force = force, sweep = info.time, follow = s.follow }
 			B.crescent(cf, blow)
 			if last and info.weight == "light" then
 				-- (a small blade ends on a second cut across the first)
@@ -1078,7 +1096,7 @@ local function drawBlow(model: Model, s: any, info: any, force: number): Vector3
 		-- back, whatever way the weapon itself went)
 		local tilt = if info.mirror then -14 else 14
 		B.crescent(CFrame.lookAt(chest - Vector3.new(0, 0.5, 0) + s.dir * 1.4, chest - Vector3.new(0, 0.5, 0) + s.dir * 9) * CFrame.Angles(0, 0, math.rad(tilt)), {
-			radius = 5 + force * 0.7, span = 172, width = 0.46 + force * 0.1, color = color, light = light, force = force, sweep = info.time, follow = s.follow, mirror = info.mirror == true,
+			echo = echo, radius = (5 + force * 0.7) * grow, span = 172, width = 0.46 + force * 0.1, color = color, light = light, force = force, sweep = info.time, follow = s.follow, mirror = info.mirror == true,
 		})
 	end
 	return line
@@ -1163,6 +1181,7 @@ function WeaponFx.swing(model: Model, opts: any?): Vector3?
 		hit = opts.hit,
 	}
 	s.model = model
+	s.mine = opts.me == true
 	-- (feel) drawn along the weapon's own way, and a heavy attack in its own shape
 	local info = opts.info
 	if info then

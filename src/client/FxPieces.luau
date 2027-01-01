@@ -1394,6 +1394,8 @@ function FxPieces.spikes(P: any, at: Vector3, R: number, kind: string, o: any?)
 				if K.dark then
 					color = P.deep:Lerp(BLACK, 0.45):Lerp(P.hue, rnd() * 0.25)
 				end
+				-- (somebody else's petals stay behind your own blows: a healer's lay on the floor brighter than any cut)
+				local veil = if P.me then 0.35 else 0.66
 				local size = if K.flat then V(w, h, h * 0.42) elseif K.turn then V(w, h, h * 0.6) elseif K.thin then V(w * 0.35, h, w * 1.4) elseif K.edge then V(w, h, 0.35) else V(w, h, w)
 				local still = false
 				local sm = if K.own then mat else (M_ :: any)[K.mat]
@@ -1409,7 +1411,7 @@ function FxPieces.spikes(P: any, at: Vector3, R: number, kind: string, o: any?)
 						-- (a petal's light goes out of it while it stands)
 						local c = clamp((t - 0.34) / max(0.1, life - 0.34), 0, 1)
 						p.Color = color:Lerp(PETAL:Lerp(P.hue, 0.45), c)
-						p.Transparency = 0.35 + 0.35 * c
+						p.Transparency = veil + (0.94 - veil) * c
 						return
 					end
 					if t > 0.34 and sink == 0 then

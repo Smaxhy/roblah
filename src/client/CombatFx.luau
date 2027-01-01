@@ -2405,7 +2405,7 @@ function CombatFx.playerHit(pos: Vector3, rank: number?, mine: boolean?, color: 
 		pcall(function()
 			local ch = Players.LocalPlayer.Character
 			if ch then
-				CombatFx.flashModel(ch, Color3.fromRGB(255, 70, 60), 0.16)
+				CombatFx.flashModel(ch, Color3.fromRGB(255, 70, 60), 0.16, 0.74) -- (a tint: painted red all over, you lost sight of what you were doing)
 			end
 		end)
 	end
@@ -4779,7 +4779,8 @@ end
 
 -- ── a model struck: a white flash over it (a Highlight, a few at once) ──────────────────────
 local flashing = 0
-function CombatFx.flashModel(model: Instance?, color: Color3?, dur: number?): boolean
+-- (thin: how much of the body still shows through it, 0 to 1)
+function CombatFx.flashModel(model: Instance?, color: Color3?, dur: number?, thin: number?): boolean
 	if not model or flashing >= 10 then
 		return false
 	end
@@ -4793,14 +4794,15 @@ function CombatFx.flashModel(model: Instance?, color: Color3?, dur: number?): bo
 		h.Name = "FxHitFlash"
 		h.FillColor = color or WHITE
 		h.OutlineColor = WHITE
-		h.FillTransparency = 0.05
+		local seen = thin or 0.05
+		h.FillTransparency = seen
 		h.OutlineTransparency = 0
 		h.DepthMode = Enum.HighlightDepthMode.Occluded
 		h.Parent = model
 		flashing += 1
 		local d = dur or 0.14
 		animate(d, function(k)
-			h.FillTransparency = 0.05 + 0.95 * k * k
+			h.FillTransparency = seen + (1 - seen) * k * k
 			h.OutlineTransparency = k
 		end, function()
 			if h.Parent then

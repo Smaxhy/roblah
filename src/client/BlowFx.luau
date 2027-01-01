@@ -548,12 +548,15 @@ function BlowFx.crescent(cf: CFrame, o: any?): boolean
 		S.plane(tex, { follow = if from then gone else nil, at = cf.Position, normal = n, up = cf.LookVector, offset = 0.15, size = { { 0, L * k }, { 1, L * k * 1.05 } }, life = life, wipe = if headAt then sweep * 1.6 else sweep, headAt = headAt, wipeBack = tex == "crescent_l", delay = delay, alpha = alpha, color = c, bright = br, lift = lift })
 	end
 	if not q.low then
-		lay(1.05, dur * 1.2, ink(color, 0.82), { { 0, 0.7 }, { 0.6, 0.5 }, { 1, 0 } }, nil, -0.02) -- (its dark)
+		lay(1.1, dur * 1.25, ink(color, 0.86), { { 0, 0.85 }, { 0.6, 0.62 }, { 1, 0 } }, nil, -0.02) -- (its dark: against a pale foe it is what shows the light)
 	end
 	lay(1, dur * 1.05, color, { { 0, 1 }, { 0.6, 0.9 }, { 1, 0 } }, F.bright(2), 0.01)
 	lay(0.985, dur * 0.7, light, { { 0, 1 }, { 0.5, 0.8 }, { 1, 0 } }, F.bright(3), 0.03)
 	if f >= 1.7 and not q.low and whole then
 		lay(1.14, dur * 1.35, color, { { 0, 0.55 }, { 1, 0 } }, F.bright(1.3), 0, 0.03) -- (a heavy blow drags the air)
+	end
+	if o.echo and not q.low then
+		lay(1.3, dur * 1.5, color, { { 0, 0.6 * o.echo }, { 0.4, 0.45 * o.echo }, { 1, 0 } }, F.bright(1.6), 0, 0.045) -- (and the wind of it goes on)
 	end
 	-- sparks off the end of it, the way it was going
 	F.later(sweep * (if headAt then 1.3 else 0.9), function()

@@ -338,6 +338,16 @@ local function shiftLock(): any
 	end
 	return ShiftLock
 end
+local FightCam: any = nil
+local function fightCam(): any
+	if FightCam == nil then
+		local ok, m = pcall(function()
+			return require(script.Parent:FindFirstChild("FightCam") :: any)
+		end)
+		FightCam = if ok and m then m else false
+	end
+	return FightCam
+end
 local function approach(cur: number, want: number, rate: number, dt: number): number
 	return cur + (want - cur) * math.min(1, dt * rate)
 end
@@ -354,6 +364,9 @@ function PlayerCamera.post(dt: number)
 	if blocked or not root then
 		st.shoulder, st.lift, st.tilt, st.pull, st.over, st.fight = 0, 0, 0, 0, 0, 0
 		st.lagAt, st.fovAdd, st.keep = nil, 0, nil
+		if fightCam() then
+			FightCam.clear()
+		end
 		local SL = shiftLock()
 		if SL then
 			pcall(SL.step, dt, c, ch, true, false)
@@ -501,7 +514,9 @@ function PlayerCamera.post(dt: number)
 	local steep = math.clamp((math.deg(pitch) - B.low) / (B.from - B.low), 0, 1)
 	st.fight = approach(st.fight, if clock() - (st.foeAt or -100) < B.hold then (st.foeUp or B.up) * steep else 0, B.rate, dt)
 	st.over = approach(st.over, PlayerCamera.OVER.up * math.clamp((PlayerCamera.OVER.from - near) / (PlayerCamera.OVER.from - PlayerCamera.OVER.to), 0, 1), 7, dt)
-	if st.shoulder < 0.01 and st.tilt < 1e-3 and st.pull < 0.01 and st.over < 0.01 and st.fight < 0.01 and lag.Magnitude < 0.01 and keep >= far then
+	-- (a fight shot as in a film: client/FightCam)
+	local show = if fightCam() then FightCam.step(dt) else nil
+	if not show and st.shoulder < 0.01 and st.tilt < 1e-3 and st.pull < 0.01 and st.over < 0.01 and st.fight < 0.01 and lag.Magnitude < 0.01 and keep >= far then
 		return
 	end
 	-- 3. put on (and taken off before Roblox's next update), out of walls
@@ -509,6 +524,12 @@ function PlayerCamera.post(dt: number)
 	local at = if keep < far then base - base.LookVector * (keep - far) else base
 	local want = at * CFrame.new(st.shoulder, st.lift, st.pull) * CFrame.Angles(st.tilt - math.rad(B.tip) * math.max(0, st.fight - st.over), 0, 0)
 	want = want + lag + Vector3.yAxis * math.max(st.over, st.fight)
+	if show then
+		-- (never nearer than your own shoulders, whatever it asks for)
+		local room = math.max(0, (want.Position - focus).Magnitude - 6.5)
+		local about = CFrame.new(focus) * CFrame.Angles(0, show.yaw, 0) * CFrame.new(-focus)
+		want = about * want * CFrame.new(0, 0, math.max(-room, show.pull)) * CFrame.Angles(0, 0, show.roll) + Vector3.new(0, -show.drop * math.clamp(room / 4, 0, 1), 0)
+	end
     local d = want.Position - focus
 	if d.Magnitude > 0.5 then
 		local hit = cast(focus, d, ignoreList(), true)
@@ -606,6 +627,9 @@ function PlayerCamera.setActive(on: boolean)
 	else
 		PlayerCamera.pre()
 		unbind()
+		if fightCam() then
+			FightCam.clear()
+		end
 		st.shoulder, st.lift, st.tilt, st.pull, st.over, st.fight = 0, 0, 0, 0, 0, 0
 		st.lagAt, st.fovAdd, st.keep = nil, 0, nil
 		local SL = shiftLock()

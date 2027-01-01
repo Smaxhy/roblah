@@ -393,7 +393,12 @@ function HitFeel.lastOne(at: Vector3)
 	end
 	beatAt = now
 	table.clear(felled)
-	F.slowmo(0.25, 0.3)
+	local Show = mod("FightShow")
+	if Show then
+		Show.last(at)
+	else
+		F.slowmo(0.25, 0.3)
+	end
 end
 -- a body thrown into a wall, or over another (fx "thrown", server/HunterLive/Thrown)
 function HitFeel.thrown(d: any)
@@ -592,6 +597,12 @@ function HitFeel.landed(d: any, now: boolean?)
 		if big then
 			Watch.try("HitFeel: punch", F.punch, 0.5 + amt * 1.5)
 		end
+		local Show = mod("FightShow")
+		if Show and not small then
+			Watch.try("HitFeel: show", Show.landed, {
+				at = v3(list[1]), line = mem and mem.line, dir = dir, color = color, force = force, ender = ender and not mashed, heavy = heavy, crit = worst, kill = killed, step = step, floor = from.Y - 2.9,
+			})
+		end
 		if force >= 1.5 or worst then
 			Watch.try("HitFeel: shake", F.shake, 0.08 + force * 0.09 + (if worst then 0.1 else 0))
 		end
@@ -754,6 +765,10 @@ function HitFeel.taken(at: Vector3, from: Vector3?, rank: number?, mine: boolean
 		if H then
 			Watch.try("HitFeel: touch", H.touch, "hurt")
 		end
+		local Show = mod("FightShow")
+		if Show then
+			Show.hurt()
+		end
 		Watch.try("HitFeel: nudge", F.nudge, way or Vector3.new(0, -1, 0), 0.7 + r * 0.2)
 	end
 end
@@ -787,7 +802,7 @@ function HitFeel.reach(model: any, info: any): boolean
 			end
 			-- (a boss's body, met at its edge as the server counts it: Hunter/FoeBody)
 			if B then
-				local body = { model = { PrimaryPart = mr } }
+				local body = B.seen(m, mr)
 				local d, up = B.off(body, root.Position)
 				local off = mr.Position - root.Position
 				local flat = Vector3.new(off.X, 0, off.Z)
@@ -825,7 +840,7 @@ function HitFeel.stepIn(model: any, heavy: boolean?)
 			if flat.Magnitude > 0.5 and look:Dot(flat.Unit) > 0.7 then
 				local g = flat.Magnitude - (tonumber((m :: any):GetAttribute("Size")) or 1) * 1.6
 				if B then
-					g = math.min(g, (B.off({ model = { PrimaryPart = mr } }, root.Position)))
+					g = math.min(g, (B.off(B.seen(m, mr), root.Position)))
 				end
 				if not gap or g < gap then
 					gap = g

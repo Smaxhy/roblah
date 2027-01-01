@@ -8,7 +8,7 @@
 	timing, the cooldowns and the poses stay where they are.
 
 	  hook                 when                                     placeholder
-	  dashAfterimage       a dash, a roll, a slide, an air dash     client/CombatFx.afterimage, pale blue
+	  dashAfterimage       a dash, a roll, a slide, an air dash     client/FightShow.dodge (a slide: one pale ghost)
 	    (model, dir, kind, from)   begins, for every Hunter near
 	  dashSpeedLines       YOUR dash begins (the screen)            thin white lines from the screen's
 	    (kind, power)                                               edges, gone in a quarter second
@@ -110,6 +110,12 @@ end
 -- ── THE HOOKS (placeholders: the art pass makes these look great) ──
 MoveFx.hooks = {
 	dashAfterimage = function(model: any, dir: Vector3?, kind: string, from: Vector3?)
+		-- (the row of ghosts, the weapon's light, the wind and the dust of it)
+		local Show = sibling("FightShow")
+		if Show and kind ~= "slide" then
+			Show.dodge(model, dir, kind, from, opts.isLocal ~= nil and opts.isLocal(model))
+			return
+		end
 		local CombatFx = sibling("CombatFx")
 		local hrp = rootOf(model)
 		if CombatFx and CombatFx.afterimage and hrp then

@@ -3027,3 +3027,21 @@ Open from the first badge (12 and older). Travel desk, or the mod menu's row "Th
 - **Beasts to win** (`beast` of a quest in `SkyRules`, `won` in `Rides.STABLE`): Longwake (Q03), Rushplume (Q07), Driftsaber (Q12). Whoever did the quest
   before it gave one gets it on their next visit. The Rushplume goes on two legs: `BeastGait` `sk.two` (one step after another, wings open in a leap).
 - **The story in a life** (45 cards, `SkyStory`): docs/STORY.md. Its cards' pictures are `client/UI/SkyScenes`. Test: `sky_story_check`. Menu: "Its story".
+
+## 40. How a fight looks (1 January)
+The owner: "Change the combat make it more cinematic and flashier make it look really impressive overall dodging animations too".
+
+| What | Where |
+|---|---|
+| 22 dodges: flips, rolls, spins, skids, glides; which one by your weapon and class, the way you go, and whether you just did one | `client/DodgeMoves.luau` (key poses; `STYLES` says who has which); played by `client/Locomotion.dash(L, clock, kind, fwd, side, style)`. A clip's height over the floor is found the first time it is played, so no limb goes under it. `lands`, `skid`, `still` on a clip tell the effects when its feet come down |
+| A dodge to the side or back keeps the body turned to the foe | `eyesOn` in `client/HunterLive.luau`, `BlowSteer.face` |
+| Ghosts, the weapon's light, wind and dust of a dodge; the perfect dodge; the long cut at a string's end; the last of a pack; heat | `client/FightShow.luau`. `heat()` is 0 to 1: blows, finishers, kills and perfect dodges warm it, a blow taken or 2.6 quiet seconds cool it; your own arcs grow with it (`WeaponFx.drawBlow`) |
+| The picture leans with your blows, comes in on a finisher, turns a little round you on a perfect dodge | `client/FightCam.luau`, put on in `PlayerCamera.post` before the walls are looked for. Off: Settings > Controls > "Cinematic fights", Reduced motion, effects off. It never turns more than 12 degrees: the keys walk by the picture |
+| The body hangs while time is slow | `PlayerAnim.slow(model, seconds, rate)` |
+
+- **A fault found on the way, in the game since 30 December:** `FoeBody.arm` asks a foe's model for an attribute, and `BlowSteer` and `HitFeel` handed
+  it a bare `{ PrimaryPart = ... }`. Every blow of yours died on it inside a `pcall`: no turn to the foe, no step in. They hand over `FoeBody.seen(model, root)`
+  now, and `tests/blow_steer_check` runs with the real `FoeBody`.
+- Look at it: `lune run tools/ingame/play combat_show OUT` with `PART=string|perfect|left|right|back|through|skill CLASS=...`; `TRACE=1` prints which way you
+  face against every foe near you. All dodges on one sheet: `lune run tools/avatar/dodge_sheet.luau -- all OUT.json`.
+- Tests: `fight_show_check`, `blow_steer_check`, `anim_check`.

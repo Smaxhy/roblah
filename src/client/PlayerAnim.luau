@@ -1817,6 +1817,16 @@ function PlayerAnim.step(dt: number)
 			loco().shift(t.loco, dt)
 			continue
 		end
+		if t.slowUntil and clock < t.slowUntil then
+			local held = dt * (1 - t.slowRate)
+			for _, key in HELD do
+				local mv = t[key]
+				if mv then
+					mv.at += held
+				end
+			end
+			loco().shift(t.loco, held)
+		end
 		local root = model:FindFirstChild("HumanoidRootPart") :: BasePart?
 		local from = if eye and root then root.CFrame.Position - eye else nil
 		local dist = if from then from.Magnitude else 0
@@ -2287,6 +2297,19 @@ function PlayerAnim.dodge(model: Model, dir: Vector3?, kind: string?, face: Vect
 	loco().dash(t.loco, clock, k, fwd, side, loco().dodges().style(kindOfModel(model), model:GetAttribute("Class")))
 	emit("dodge", model, dir, k)
 	emit("dash", model, dir, k)
+end
+-- the clip of the dodge being made (client/DodgeMoves), if there is one
+function PlayerAnim.dodgeClip(model: Model): any
+	local t = tracked[model]
+	local m = t and loco().dashing(t.loco)
+	return m and m.clip
+end
+-- THE BODY HANGS: for `seconds` every move of it goes on at `rate` of its speed (a perfect dodge, the last of a pack)
+function PlayerAnim.slow(model: Model, seconds: number, rate: number)
+	local t = tracked[model]
+	if t then
+		t.slowUntil, t.slowRate = clock + math.clamp(seconds, 0, 1), math.clamp(rate, 0.1, 1)
+	end
 end
 function PlayerAnim.dash(model: Model, dir: Vector3?, kind: string?)
 	PlayerAnim.dodge(model, dir, kind or "dash")

@@ -426,14 +426,17 @@ function PlayerFx.flinch(model: Model, color: Color3?): boolean
 	if many(1, 1) == 0 then
 		return false
 	end
-	local h = highlight(model, { FillColor = WHITE, FillTransparency = 0.25, OutlineTransparency = 1 })
+	-- (its edge burns and the body shows through: painted red all over, you lost sight of your own blows in a crowd)
+	local h = highlight(model, { FillColor = WHITE, FillTransparency = 0.5, OutlineColor = WHITE, OutlineTransparency = 0.1 })
 	if not h then
 		return false
 	end
 	local hit = color or Color3.fromRGB(255, 70, 70)
 	run(0.22, function(k)
 		h.FillColor = WHITE:Lerp(hit, math.min(1, k * 3))
-		h.FillTransparency = 0.25 + 0.75 * k
+		h.FillTransparency = 0.5 + 0.5 * math.min(1, k * 1.6)
+		h.OutlineColor = WHITE:Lerp(hit, math.min(1, k * 3))
+		h.OutlineTransparency = 0.1 + 0.9 * k
 	end, function()
 		unhighlight(h)
 	end)

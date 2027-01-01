@@ -19,6 +19,7 @@
 		BlowSteer.rush()          one of yours fell: for RUSH seconds the next blow carries you further,
 		                          so you go from one foe into the next without a walk between
 		BlowSteer.step(dt)        every frame
+		BlowSteer.face(model, foe, seconds) -> Vector3?    a dodge: turned to the foe meanwhile
 		BlowSteer.stop()          a dash, a stun: let go of everything at once
 		BlowSteer.pick(model, look, reach, o) -> model?, Vector3?    the foe a blow would go for
 ]]
@@ -96,7 +97,7 @@ function BlowSteer.pick(model: any, look: Vector3, reach: number, o: any?): (any
 			-- (a big body is met at its edge, as the server counts it: Hunter/FoeBody)
 			local B = shared("FoeBody")
 			if B then
-				local bd, bu = B.off({ model = { PrimaryPart = mr } }, root.Position)
+				local bd, bu = B.off(B.seen(m, mr), root.Position)
 				d, up = math.min(d, bd), math.min(up, bu)
 			end
 			if d < reach and up < 16 then
@@ -127,7 +128,7 @@ function BlowSteer.wide(model: any, foe: any): number
 	if B and mr and mr.Parent and root then
 		local to = flat(root.Position - mr.Position)
 		if to.Magnitude > 0.1 then
-			size = math.max(size, B.across({ model = { PrimaryPart = mr } }, to.Unit))
+			size = math.max(size, B.across(B.seen(foe, mr), to.Unit))
 		end
 	end
 	return size
@@ -249,6 +250,30 @@ function BlowSteer.blow(model: any, move: any, aim: any, o: any?): { number }?
 	end
 	now = s
 	return send
+end
+
+-- A DODGE KEEPS ITS EYES ON THE FOE: for `seconds` the body is turned to it, whatever way the legs go
+function BlowSteer.face(model: any, foe: any, seconds: number): Vector3?
+	release()
+	local root = model and model:FindFirstChild("HumanoidRootPart")
+	local hum = model and model:FindFirstChildOfClass("Humanoid")
+	local fr = foe and (foe:FindFirstChild("HumanoidRootPart") or foe.PrimaryPart)
+	if not root or not hum or not fr or root.Anchored or root:FindFirstChild("FlightFacing") then
+		return nil
+	end
+	local to = flat(fr.Position - root.Position)
+	if to.Magnitude < 2 then
+		return nil
+	end
+	local s: any = { model = model, root = root, hum = hum, dir = to.Unit, t = 0, hit = seconds, last = seconds, hold = seconds, foe = foe, move = {}, rotate = hum.AutoRotate ~= false, turned = false }
+	pcall(function()
+		if s.rotate then
+			hum.AutoRotate = false
+			s.turned = true
+		end
+	end)
+	now = s
+	return s.dir
 end
 
 function BlowSteer.step(dt: number)

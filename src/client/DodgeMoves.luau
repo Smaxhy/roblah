@@ -218,6 +218,21 @@ C.blinkAhead = clip(0.44, {
 	K(0.7, { -10, 0, 0, 0.35, 0 }, { 30, 58 }, { 34, 60 }, { 26, 4 }, { 8, 4 }, { 8 }),
 })
 
+-- what its effects answer (client/FightShow), 0 to 1 along the clip: lands: the feet come down; skid: they begin to
+-- slide; still: nothing swings, so the weapon draws no light
+for name, m in {
+	flipOver = { lands = 0.76 }, corkscrew = { lands = 0.78 }, backflip = { lands = 0.76 }, aerial = { lands = 0.78 }, butterfly = { lands = 0.78 },
+	diveRoll = { lands = 0.28 }, spinUnder = { skid = 0.2 }, skidBack = { lands = 0.44, skid = 0.46 }, spinStep = { lands = 0.76 }, cartwheel = { lands = 0.8 },
+	shoulder = { lands = 0.74, skid = 0.3 }, guardBack = { lands = 0.52, skid = 0.55, still = true }, barrel = { lands = 0.24 },
+	glide = { lands = 0.86 }, drift = { lands = 0.88, still = true }, pirouette = { lands = 0.84 },
+	kneeSlide = { skid = 0.2, still = true }, sideRoll = { lands = 0.26 },
+	flashAhead = { lands = 0.6, skid = 0.58 }, flashBack = { lands = 0.58, skid = 0.58 }, flashSide = { lands = 0.6, skid = 0.5 }, blinkAhead = { lands = 0.8 },
+} do
+	for k, v in m :: any do
+		C[name][k] = v
+	end
+end
+
 -- who moves how: the way they go, and another for the second in a row
 local STYLES: { [string]: any } = {
 	swift = { fwd = { "flipOver", "corkscrew" }, back = { "backflip" }, side = { "aerial", "butterfly" } },

@@ -52,6 +52,11 @@ HOW TO TEST IT, FROM START TO END (about 30 minutes)
      A cleared Gate has two ways on: two doors beside EXIT, and the same two as cards on the results.
      Each says what is in there and what it pays. Press one and you are in it.
      MY LIFE brings you back to your life at any time.
+     How a fight goes now: C with a way pressed (W, A, S or D) dodges that way, LEFT SHIFT dashes. Back and to
+     the side you keep facing the foe. Every class and weapon has dodges of its own, two for each way.
+     Dodge just as a blow lands: everything hangs for a moment, and your next blow is the strongest you have.
+     The last blow of a string, and the last foe of a group, get their own picture.
+     Too much camera for you? Settings > Controls > "Cinematic fights".
   4. Press the ` key (under Esc) or the MOD button: the mod menu. Its page "New" starts the
      newest things with one press, so you don't have to wait for the right age or for luck:
         THE SYSTEM, the dungeon       a dungeon on no map, under the world. Every button makes your Hunter strong

@@ -39,8 +39,18 @@ function FoeBody.off(m: any, from: Vector3): (number, number)
 	end
 	return gap, over
 end
+-- a foe as a client knows it: its model, and the part its body hangs on (client/BlowSteer, client/HitFeel). They
+-- handed over the part alone once, and every blow of yours died on it without a word: no turn, no step in
+function FoeBody.seen(model: any, root: any): any
+	return { model = { PrimaryPart = root, GetAttribute = function(_: any, name: string): any
+		return model:GetAttribute(name)
+	end } }
+end
 -- the attribute "Arms" on a model, "x y z r": a hand of it that can be struck where it lies (IslandBellows)
 function FoeBody.arm(m: any): any?
+	if type(m.model) == "table" and m.model.GetAttribute == nil then
+		return nil -- (only a place, no model)
+	end
 	local word = m.model:GetAttribute("Arms")
 	if type(word) ~= "string" then
 		return nil

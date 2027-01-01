@@ -1814,6 +1814,23 @@ function HunterLive.start(opts: any?)
 	-- the move starts the instant the button goes down. The Dash key: a burst (a slide at a
 	-- sprint); the Dodge key: a roll; either in the air, from Hunter Level 10: an air dash.
 	local plungeAt = 0
+	-- (you dodge with your eyes on the foe: back and to the side the body stays turned to it, so a flip back is a flip
+	-- back. Straight at it, or with nobody near, you go the way you face, as ever)
+	local dodgeFoe: any = nil
+	local function eyesOn(kind: string, dir: Vector3, ch: Model): Vector3?
+		dodgeFoe = nil
+		local root = ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not root or (kind ~= "roll" and kind ~= "dash") or not target or not alive(target.model) then
+			return nil
+		end
+		local _, r = alive(target.model)
+		local to = if r then Vector3.new(r.Position.X - root.Position.X, 0, r.Position.Z - root.Position.Z) else Vector3.zero
+		if to.Magnitude < 2 or to.Magnitude > (if target.locked then 60 else 26) or dir:Dot(to.Unit) > 0.55 then
+			return nil
+		end
+		dodgeFoe = target.model
+		return to.Unit
+	end
 	Dash.start({
 		character = function()
 			return player.Character
@@ -1825,7 +1842,7 @@ function HunterLive.start(opts: any?)
 			-- (your own is drawn the instant you press it: the pose, then its effects through
 			-- client/MoveFx's hooks, then the camera)
 			pcall(function()
-				require(script.Parent:FindFirstChild("PlayerAnim") :: any).dodge(ch, dir, kind)
+				require(script.Parent:FindFirstChild("PlayerAnim") :: any).dodge(ch, dir, kind, eyesOn(kind, dir, ch))
 			end)
 			PlayerCamera.kick(kind)
 		end,
@@ -1875,6 +1892,9 @@ function HunterLive.start(opts: any?)
 				end
 				anim.stringEvent(if kind == "roll" then "roll" else "dash")
 				Steer.stop()
+				if dodgeFoe then
+					Steer.face(ch, dodgeFoe, 0.46)
+				end
 			elseif Dash.wait() > 0 then
 				hud:refuse("dodge")
 				abilitySfx("notReady", "dodge")
@@ -3053,7 +3073,8 @@ function HunterLive.start(opts: any?)
 				CombatFx.safe(function()
 					(require(script.Parent.PlayerAnim) :: any).stringEvent("counter")
 					StringsHud.counter()
-					CombatFx.slowmo(0.16, 0.45)
+					local Show = require(script.Parent.FightShow) :: any
+					Show.perfect(v3(d.at))
 					hitMoment("perfect", v3(d.at), true)
 				end)
 			end
@@ -3063,7 +3084,11 @@ function HunterLive.start(opts: any?)
 			end
             if d.riposte then
                 CombatFx.safe("emitAt","ring",CFrame.new(v3(d.at)),1,Color3.fromRGB(255,190,85),1.45)
-                if d.player==player.UserId then sound("bell.chime",nil,.32,1.42) end
+                if d.player==player.UserId then
+					sound("bell.chime",nil,.32,1.42)
+					local Show = require(script.Parent.FightShow) :: any
+					CombatFx.safe(Show.counter, v3(d.at))
+				end
             end
 			CombatFx.safe("emitAt", "ring", CFrame.new(v3(d.at) + Vector3.new(0, 1, 0)), 1, C.accentHi, 0.8) -- (vfx)
 		end
@@ -4671,6 +4696,8 @@ function HunterLive.start(opts: any?)
 		PlayerCamera.fx.fov = Binds.opt("fovFx") ~= false
 		PlayerCamera.fx.lag = Binds.opt("camLag") ~= false
 		PlayerCamera.fx.landShake = Binds.opt("landShake") ~= false
+		local FightCam = require(script.Parent.FightCam) :: any
+		FightCam.on = Binds.opt("fightCam") ~= false
 		ShiftLock.setEnabled(Binds.opt("shiftLock") ~= false)
 		pcall(function()
 			UserInputService.MouseDeltaSensitivity = math.clamp(tonumber(Binds.opt("sensitivity")) or 1, 0.2, 3)

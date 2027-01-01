@@ -1,0 +1,226 @@
+--[[
+	THE CAMERA IN A FIGHT, AS IN A FILM (BitLeveling, client). Small moves of the picture that answer what you do, on
+	top of client/PlayerCamera's framing and never instead of it: the player's own heading and zoom are untouched,
+	and it is all gone again within a second.
+
+	  a blow           a degree or so over to the side it went, the other way for the next
+	  the last of a string, a heavy blow, a counter     in close, over to one side, and back
+	  a dodge          the picture leans into it and lets you slip away a little
+	  a perfect dodge  in close and low, a slow turn round you, slim black bars top and bottom
+	  the last of a pack falls     the same, longer
+
+	PlayerCamera.post asks step(dt) each frame and puts it on before it looks for walls, so it never goes through one.
+	Off with "Cinematic fights" (Settings > Controls), with Reduced motion and with effects off; the lean of a blow
+	follows "Screen shake and flashes". The turn round you is small (YAW_MOST): the keys walk by the picture.
+
+		FightCam.blow(dir, { ender, heavy, crit, kill, counter, force, step })    dir: the way it went, in the world
+		FightCam.dodge(dir, kind)
+		FightCam.beat(name)          "perfect" | "last" | "counter" | "ender"
+		FightCam.step(dt) -> { roll, yaw (radians), pull, drop (studs) } | nil     nil: nothing to put on
+		FightCam.on                  the switch
+]]
+local FightCam = {}
+
+FightCam.on = true
+FightCam.YAW_MOST = 12
+-- pull: studs nearer; drop: lower; roll, yaw: degrees (each to a side of its own); rise, hold, fall: seconds
+FightCam.BEATS = {
+	ender = { rank = 1, pull = 2.4, drop = 0.3, roll = 3, yaw = 0, rise = 0.05, hold = 0.1, fall = 0.34, bars = 0 },
+	counter = { rank = 2, pull = 3.2, drop = 0.6, roll = 4.5, yaw = 5, rise = 0.05, hold = 0.18, fall = 0.42, bars = 0 },
+	perfect = { rank = 3, pull = 4.2, drop = 1.1, roll = 5.5, yaw = 11, rise = 0.1, hold = 0.38, fall = 0.45, bars = 1 },
+	last = { rank = 4, pull = 4.6, drop = 1.0, roll = 4, yaw = 12, rise = 0.12, hold = 0.55, fall = 0.6, bars = 1 },
+}
+
+local mods: { [string]: any } = {}
+local function mod(name: string): any
+	if mods[name] == nil then
+		mods[name] = false
+		pcall(function()
+			mods[name] = require((script.Parent :: any):FindFirstChild(name) :: any)
+		end)
+	end
+	return mods[name] or nil
+end
+-- (tests hand them over)
+function FightCam.use(t: any)
+	for k, v in t do
+		mods[k] = v
+	end
+end
+
+local st: any = { roll = 0, rollV = 0, pull = 0, pullV = 0, beat = nil, t = 0, side = 1, bars = 0, last = nil }
+FightCam.st = st
+local out = { roll = 0, yaw = 0, pull = 0, drop = 0 }
+
+-- how much of it there may be: 0 none
+local function share(): number
+	if not FightCam.on then
+		return 0
+	end
+	local F = mod("CombatFx")
+	local q = F and F.quality and F.quality()
+	if q and (not q.effects or q.reduced) then
+		return 0
+	end
+	return 1
+end
+local function shaking(): number
+	local F = mod("CombatFx")
+	return if F and F.shakeScale then math.clamp(F.shakeScale(), 0, 1) else 1
+end
+-- which side of the picture a way in the world goes to (-1 left .. 1 right)
+local function across(dir: Vector3?): number
+	local c = workspace.CurrentCamera
+	if not dir or not c or dir.Magnitude < 1e-3 then
+		return 0
+	end
+	return math.clamp(dir.Unit:Dot(c.CFrame.RightVector), -1, 1)
+end
+
+function FightCam.beat(name: string, dir: Vector3?): boolean
+	local b = FightCam.BEATS[name]
+	if not b or share() <= 0 then
+		return false
+	end
+	local now = st.beat
+	if now and now.def.rank > b.rank and st.t < now.def.rise + now.def.hold then
+		return false -- (a greater one is still being shown)
+	end
+	local side = across(dir)
+	st.side = if math.abs(side) > 0.25 then math.sign(side) else -st.side
+	st.beat = { def = b, side = st.side, from = if now then FightCam._k() else 0 }
+	st.t = 0
+	st.last = name
+	return true
+end
+
+function FightCam.blow(dir: Vector3?, o: any)
+	if share() <= 0 then
+		return
+	end
+	local heavy = o.ender or o.heavy
+	if o.counter then
+		FightCam.beat("counter", dir)
+	elseif heavy and (o.force or 1) >= 1 then
+		FightCam.beat("ender", dir)
+	end
+	-- (from one side to the other down the string)
+	local side = across(dir)
+	side = if math.abs(side) > 0.3 then math.sign(side) elseif (o.step or 1) % 2 == 0 then -1 else 1
+	local deg = (if heavy then 1.6 else 0.75) * (if o.crit then 1.35 else 1) * shaking()
+	st.rollV = math.clamp(st.rollV - side * deg * 24, -90, 90)
+end
+
+function FightCam.dodge(dir: Vector3?, kind: string?)
+	if share() <= 0 then
+		return
+	end
+	local k = shaking()
+	local side = across(dir)
+	st.rollV = math.clamp(st.rollV - side * 62 * k, -90, 90)
+	st.pullV = math.clamp(st.pullV + (if kind == "roll" then 9 else 12) * k, -20, 20)
+end
+
+-- how much of the beat there is now (0 to 1)
+function FightCam._k(): number
+	local b = st.beat
+	if not b then
+		return 0
+	end
+	local d, t = b.def, st.t
+	local function soft(x: number): number
+		x = math.clamp(x, 0, 1)
+		return x * x * (3 - 2 * x)
+	end
+	if t < d.rise then
+		return b.from + (1 - b.from) * soft(t / d.rise)
+	elseif t < d.rise + d.hold then
+		return 1
+	end
+	return 1 - soft((t - d.rise - d.hold) / d.fall)
+end
+
+-- ── the slim black bars (behind the buttons, never over them) ──
+local gui: any = nil
+FightCam.BAR = 0.075 -- (of the screen's height, each)
+local function bars(k: number)
+	if k <= 0.001 then
+		if gui then
+			gui.Enabled = false
+		end
+		return
+	end
+	pcall(function()
+		if not gui or not gui.Parent then
+			local pg = (game:GetService("Players").LocalPlayer :: any):FindFirstChildOfClass("PlayerGui")
+			if not pg then
+				return
+			end
+			gui = Instance.new("ScreenGui")
+			gui.Name = "FightBars"
+			gui.IgnoreGuiInset = true
+			gui.ResetOnSpawn = false
+			gui.DisplayOrder = -40
+			for _, name in { "Top", "Bottom" } do
+				local f = Instance.new("Frame")
+				f.Name = name
+				f.BackgroundColor3 = Color3.new(0, 0, 0)
+				f.BorderSizePixel = 0
+				f.Active = false
+				f.AnchorPoint = Vector2.new(0, if name == "Top" then 0 else 1)
+				f.Position = UDim2.fromScale(0, if name == "Top" then 0 else 1)
+				f.Parent = gui
+			end
+			gui.Parent = pg
+		end
+		gui.Enabled = true
+		for _, f in gui:GetChildren() do
+			f.Size = UDim2.fromScale(1, FightCam.BAR * k)
+		end
+	end)
+end
+
+function FightCam.clear()
+	st.roll, st.rollV, st.pull, st.pullV, st.beat, st.t, st.bars = 0, 0, 0, 0, nil, 0, 0
+	bars(0)
+end
+
+function FightCam.step(dt: number): any
+	if st.beat == nil and st.bars == 0 and math.abs(st.roll) + math.abs(st.pull) < 1e-3 and math.abs(st.rollV) + math.abs(st.pullV) < 1e-2 then
+		return nil
+	end
+	if share() <= 0 then
+		FightCam.clear()
+		return nil
+	end
+	-- (two springs, stepped finely so a slow frame never throws them)
+	local left = math.min(dt, 0.1)
+	while left > 1e-5 do
+		local h = math.min(left, 1 / 120)
+		left -= h
+		st.rollV += (-st.roll * 190 - st.rollV * 19) * h
+		st.roll += st.rollV * h
+		st.pullV += (-st.pull * 110 - st.pullV * 17) * h
+		st.pull += st.pullV * h
+	end
+	local k, d, side = 0, nil, 1
+	if st.beat then
+		st.t += dt
+		d, side = st.beat.def, st.beat.side
+		k = FightCam._k()
+		if st.t >= d.rise + d.hold + d.fall then
+			st.beat, k = nil, 0
+		end
+	end
+	out.roll = math.rad(st.roll + (if d then d.roll * k * side else 0))
+	-- (it goes on turning, slowly, for as long as it lasts)
+	out.yaw = if d and k > 0 then math.rad(math.min(FightCam.YAW_MOST, d.yaw) * k * side * math.clamp(0.45 + st.t / (d.rise + d.hold + d.fall), 0, 1)) else 0
+	out.pull = st.pull - (if d then d.pull * k else 0)
+	out.drop = if d then d.drop * k else 0
+	local want = if d then d.bars * k else 0
+	st.bars = if want > st.bars then math.min(want, st.bars + dt * 9) else math.max(want, st.bars - dt * 5)
+	bars(st.bars)
+	return out
+end
+
+return FightCam
