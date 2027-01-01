@@ -53,7 +53,20 @@ local function level(): string
 	end)
 	return if ok and Config.DRAW[l] then l else "high"
 end
+-- (a whole ring of slabs may go at once: two of one sound are enough to say so, and never louder than a blow of THE SYSTEM's)
+local heard: { [string]: { number } } = {}
+Place.TWO = 0.15
+Place.clock = os.clock
 local function sound(name: string, at: any, o: any?)
+	local t = Place.clock()
+	local last = heard[name] or { -9, -9 }
+	if t - last[1] < Place.TWO then
+		return
+	end
+	heard[name] = { last[2], t }
+	if Place.heard then
+		Place.heard(name, o and o.volume) -- (checks)
+	end
 	pcall(function()
 		client("WorldSfx").play(name, at, o or {})
 	end)
@@ -1060,7 +1073,7 @@ local function slabStep(G: any, s: any, now: number): boolean
 		putAway(G, s)
 		whole(s, true)
 		if new then
-			sound("earth.crack", (cf * CF(0, 1, 0)).Position, { vol = 0.5 })
+			sound("earth.crack", (cf * CF(0, 1, 0)).Position, { volume = 0.4 })
 			s.nextDust = 0
 		end
 		local k = clamp(t / max(secs, 0.05), 0, 1)
@@ -1083,7 +1096,7 @@ local function slabStep(G: any, s: any, now: number): boolean
 	cracked(G, s, 0)
 	if state == "off" then
 		if new and t < 1 then
-			sound("golem.crumble", cf.Position, { vol = 0.6 })
+			sound("golem.crumble", cf.Position, { volume = 0.34 })
 			dust(G, (cf * CF(0, -3, 0)).Position, 16)
 		end
 		local set = if t < 2.4 then piecesOf(G, s) else s.pieces
@@ -1109,7 +1122,7 @@ local function slabStep(G: any, s: any, now: number): boolean
 			local set = piecesOf(G, s)
 			local u = (1 - ease(k)) * 1.5
 			if new then
-				sound("golem.crack", cf.Position, { vol = 0.5, pitch = 0.8 })
+				sound("golem.crack", cf.Position, { volume = 0.38, pitch = 0.8 })
 			end
 			if set then
 				whole(s, false)
@@ -1128,7 +1141,7 @@ local function slabStep(G: any, s: any, now: number): boolean
 		local k = clamp(t / d, 0, 1)
 		if k < 1 then
 			if new then
-				sound("golem.crack", cf.Position, { vol = 0.6 })
+				sound("golem.crack", cf.Position, { volume = 0.42 })
 				dust(G, (s.wasCf * CF(0, -4, 0)).Position, 10)
 			end
 			local set = piecesOf(G, s)
@@ -1959,7 +1972,7 @@ function Place.on(d: any)
 		end
 	end
 	dust(G, at, 16)
-	sound("golem.crack", at, { vol = 0.5 })
+	sound("golem.crack", at, { volume = 0.42 })
 end
 
 local con: any = nil
