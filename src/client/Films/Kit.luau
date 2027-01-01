@@ -1610,7 +1610,7 @@ function Kit:destroy()
 	local was = self.taken
 	if was then
 		self.taken = nil
-		for _, x in self.own do
+		for _, x in self.own or {} do -- (it may have stopped halfway through the taking)
 			x:Destroy()
 		end
 		for x, host in was.gone do
@@ -1627,7 +1627,7 @@ function Kit:destroy()
 			(Lighting :: any)[p] = v
 		end
 		local cam: any = Workspace.CurrentCamera
-		if cam then
+		if cam and was.cam then
 			for p, v in { CFrame = was.cam.cf, FieldOfView = was.cam.fov, CameraSubject = was.cam.subject, CameraType = was.cam.type } do
 				pcall(function()
 					cam[p] = v
