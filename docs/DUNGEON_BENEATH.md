@@ -87,7 +87,7 @@ Everybody in the Gate sees them, whole, every time (on "Cutscenes: short" the fi
 screen: Enter, B or SKIP ends it there. Two clocks: `most` is how long a computer may take to its first picture (it has to be
 built), and from that picture on, which the server is told (`hwBeneath { n, begun = true }`), it has 1.6 times its length and
 6 seconds. The fight is held for whoever takes longest (`D.holdOn`). Nothing of the game's screen lies over a film.
-Its two changes of part are 4.6 seconds each, whole every time (`client/Beneath/PhaseScenes`, `BossEntrances.phaseSecs`).
+Its two changes of part are 6.4 seconds each, whole every time, and each has a blow in it that comes at you (`client/Beneath/PhaseScenes`, `BossEntrances.phaseSecs`).
 `tests/beneath_film_check`, `tests/beneath_frame_check`; live: `tools/ingame/scenes/beneath_cuts` (every cut) and `beneath_film`.
 
 ## Rules for every part
