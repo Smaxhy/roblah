@@ -68,8 +68,8 @@ local SHOTS, CUTS = Stage.shots({
 		to = { { 6.98, V(0, 1.1, 0) }, { 8.08, V(0, 1.42, 0) } },
 		fov = { { 6.98, 42 }, { 8.08, 38 } } },
 	{ from = 8.08, near = true, -- what he has always had, on both sides of him; then from lower and farther, what there is now
-		at = { { 8.08, V(0, 1.5, -13) }, { 8.5, V(0, 1.4, -12.8) }, { 10.2, V(0, 0.9, -13.6) }, { 11.6, V(1.4, -1.0, -14.5) }, { 13.3, V(2.2, -1.6, -16) }, { 14, V(2.2, -1.6, -16.3) } },
-		to = { { 8.08, V(0, 1.1, 0) }, { 10.2, V(0, 1.6, 0) }, { 11.6, V(0, 2.8, 0) }, { 13.3, V(0, 3.9, 0) }, { 14, V(0, 3.9, 0) } },
+		at = { { 8.08, V(0, 1.5, -13) }, { 8.5, V(0, 1.4, -12.8) }, { 10.2, V(0, 0.9, -13.6) }, { 11.6, V(1.3, -1.0, -14) }, { 13.3, V(1.9, -1.9, -13.6) }, { 14, V(1.9, -1.9, -13.7) } },
+		to = { { 8.08, V(0, 1.1, 0) }, { 10.2, V(0, 1.6, 0) }, { 11.6, V(0, 2.8, 0) }, { 13.3, V(0, 3.5, 0) }, { 14, V(0, 3.5, 0) } },
 		fov = { { 8.08, 56 }, { 10.2, 56 }, { 11.6, 60 }, { 13.3, 62 }, { 14, 62 } } },
 })
 Film.SHOTS = SHOTS
@@ -182,7 +182,7 @@ function Film.new(kit: any, o: any): any
 		bands[i] = kit:beam({ emission = if i % 3 == 0 then 1 else 0.55, fade = 0.3 })
 	end
 	local function power(t: number): number
-		return F.bump(IN, IN + 0.25, PRESS + 0.3, SIGN, t) + 0.9 * F.bump(SIGN, SIGN + 0.05, SIGN + 0.3, 7.2, t) + 0.34 * E.io(F.span(10.6, 11.6, t))
+		return F.bump(IN, IN + 0.25, PRESS + 0.3, SIGN, t) + 0.9 * F.bump(SIGN, SIGN + 0.05, SIGN + 0.25, 6.92, t) + 0.34 * E.io(F.span(10.6, 11.6, t))
 	end
 	local function energy(t: number)
 		local k = power(t)
@@ -270,10 +270,10 @@ function Film.new(kit: any, o: any): any
 			fine.add(CF(0, 0.03, 3) * A(pi / 2, 0, 0), 4.6, nil, 1 - 0.5 * stands)
 			fine.add(CF(0, 0.02, 3) * A(pi / 2, 0, 0), 7.4, VIO, 1 - 0.4 * stands)
 		end
-		if t > 3.85 and t < SIGN + 0.05 then
+		if t > 3.8 and t < SIGN + 0.05 then
 			local face = CF(X.P + V(0, 0.4, -1.9)) -- (the sign stands before his chest, and looks at us)
 			for i, q in RINGS do
-				local come = E.out3(F.span(3.85 + 0.17 * i, 4.5 + 0.17 * i, t))
+				local come = E.out3(F.span(3.75 + 0.14 * i, 4.35 + 0.14 * i, t))
 				if come > 0 then
 					-- (pressed: first they slow, tremble, then all at once, the widest last)
 					local k = E.into(F.span(PRESS + 0.05 * i, SIGN - 0.03 * (5 - i), t))
@@ -499,8 +499,8 @@ function Film.new(kit: any, o: any): any
 	local was, now = {}, {}
 	for i, name in STATS do
 		local v = floor(tonumber(facts[name]) or (60 + 340 * h(i, 77)))
-		was[i] = { text = string.upper(string.sub(name, 1, 1)) .. string.sub(name, 2) .. "   " .. v, from = 8.05, kind = "stat" }
-		now[i] = { text = string.upper(name) .. "   " .. v, from = 9.42 + 0.04 * i, kind = "stat" }
+		was[i] = { text = (if name == "willpower" then "Mana" else string.upper(string.sub(name, 1, 1)) .. string.sub(name, 2)) .. "   " .. v, from = 8.05, kind = "stat" }
+		now[i] = { text = (if name == "willpower" then "MANA" else string.upper(name)) .. "   " .. v, from = 9.42 + 0.04 * i, kind = "stat" }
 	end
 	local menu, menu2 = {}, {}
 	for i, w in { "Status", "Skills", "Bag", "Quests", "Guild" } do
