@@ -9,6 +9,8 @@
 	  5. the form goes: the wings fold away, and later the pieces too
 	  6. somebody else's: at most two at a time; the third is drawn out of the game's plain pieces
 	  7. where no mesh can be made it all still draws, and no piece is a plain block
+	  8. a slow computer, no memory left for a while, and something going wrong: the wings come all the same, late
+	     but with their own opening, out of their own shapes as soon as there's room, and again after a mistake
 	Exit code 1 on any failure.
 ]]
 local process = require("@lune/process")
@@ -31,7 +33,8 @@ local function fresh(meshes: boolean): any
 	local env: any = { errors = {}, warnings = {}, sounds = {}, people = {} }
 	local me: any = { Name = "Tester", UserId = 1, DisplayName = "Tester" }
 	require("./loader").clear()
-	local h = H.new({ tier = if TIER == "low" then "low" else "high", step = 1 / 20, noImages = not meshes, random = true, livePlayer = me, floor = true })
+	env.options = { tier = if TIER == "low" then "low" else "high", step = 1 / 20, noImages = not meshes, random = true, livePlayer = me, floor = true }
+	local h = H.new(env.options)
 	env.h, env.workspace = h, h.workspace
 	h.onError = function(e)
 		table.insert(env.errors, tostring(e))
@@ -322,6 +325,9 @@ for _, meshes in if process.args[2] == "meshes" then { true } elseif process.arg
 	wait(env, 3)
 	check(shown(w) == 0, "the form goes: nothing of the wings is left", shown(w))
 	A.KEEP = 2
+	wait(env, 4)
+	check(A.of(me) == w, "yours stay made while the form is yours")
+	me:SetAttribute("FormTier", 3)
 	wait(env, 7)
 	check(A.of(me) == nil and w.kit.folder.Parent == nil, "and later its pieces go too", word(env.warnings))
 	-- (their Hunter goes through a Gate while the wings are still being made: a new body, and these are put away)
@@ -332,16 +338,17 @@ for _, meshes in if process.args[2] == "meshes" then { true } elseif process.arg
 	beat.Wait = function(...)
 		n += 1
 		half = half or A.of(me)
-		if n == 60 and half then
+		if n == 12 and half then
 			early = half.kit ~= nil and not half.ready
 			A.forget(me)
 		end
 		return wait1(...)
 	end
+	me:SetAttribute("FormTier", 4)
 	A.ready(me)
 	wait(env, 3)
 	beat.Wait, A.BUDGET = wait1, nil
-	check(early and A.of(me) == nil and half.kit.folder.Parent == nil and half.kit.dead == true and n < 75, "gone while they were still being made: nothing is left behind", tostring(early) .. " " .. n .. " " .. word(env.warnings))
+	check(early and A.of(me) == nil and half.kit.folder.Parent == nil and half.kit.dead == true and n < 27, "gone while they were still being made: nothing is left behind", tostring(early) .. " " .. n .. " " .. word(env.warnings))
 	-- 6
 	if meshes then
 		A.KEEP = 120
@@ -373,6 +380,72 @@ for _, meshes in if process.args[2] == "meshes" then { true } elseif process.arg
 		wait(env, 0.5)
 		check(A.of(env.people[2]) == nil, "somebody who leaves takes theirs along")
 	end
+end
+-- 8
+if process.args[2] ~= "none" then
+	print("== slow, full, and gone wrong, " .. TIER)
+	local function coming(env: any, me: any, most: number): (number?, any)
+		me:SetAttribute("UpForm", 4)
+		env.ArchFx.put(me, 1.2)
+		local t = 0
+		while t < most do
+			env.step(1 / 20)
+			t += 1 / 20
+			local w = env.ArchFx.of(me)
+			if w and w.ready and shown(w) > 20 then
+				return t, w
+			end
+		end
+		return nil, env.ArchFx.of(me)
+	end
+	local env = fresh(true)
+	local me = env.people[1]
+	local wait0 = (require("./loader").globals.task :: any).wait
+	env.options.meshWait = function()
+		wait0(0.35) -- (a third of a second for each shape)
+	end
+	local t, w = coming(env, me, 30)
+	check(t and t < 5, "slow, and the form was pressed at once: the wings are there within five seconds", string.format("%s s", tostring(t)))
+	check(w and not w.kit.built, "before all the moves' pieces are")
+	wait(env, 1)
+	check(w and w.seal ~= nil, "and the place answers to them")
+	local ok = true
+	for _, m in MOVES do
+		for _, b in m[2] do
+			ok = say(env, 1, b[2], table.clone(b[3])) and ok
+			env.step(1 / 20)
+		end
+	end
+	check(ok and #env.errors == 0 and #env.warnings == 0, "every move can be used meanwhile", word(env.errors) .. word(env.warnings))
+	wait(env, 40)
+	check(w and w.kit and w.kit.built and w.kit.report.standIns == 0, "and then it's all made, out of its own shapes")
+	-- it goes wrong in one frame
+	local X = w and w.X
+	if X then
+		X.step = function()
+			error("made up")
+		end
+		env.step(1 / 20)
+		check(w.failed and not w.ready, "a mistake in one frame puts them away")
+		env.warnings = {}
+		wait(env, 20)
+		check(w.ready and not w.failed and shown(w) > 20, "and they are back a few seconds later", string.format("ready %s, %d shown", tostring(w.ready), if w.kit then shown(w) else 0))
+	end
+	-- no room for meshes, for twelve seconds
+	env = fresh(true)
+	me = env.people[1]
+	local full = true
+	env.options.meshRoom = function()
+		return not full
+	end
+	t, w = coming(env, me, 30)
+	check(t and t < 6, "no memory for meshes: there are wings all the same", string.format("%s s", tostring(t)))
+	check(w and w.kit.report.standIns > 5, "(out of plain shapes)", w and w.kit.report.standIns)
+	wait(env, 6)
+	full = false
+	wait(env, 25)
+	check(w and w.kit.report.standIns == 0 and shown(w) > 20, "and out of their own as soon as there's room", w and w.kit.report.standIns)
+	check(#env.errors == 0, "without one error", word(env.errors))
 end
 print(string.format("arch_look_check: %d good, %d FAILED", good, bad))
 if bad > 0 then
