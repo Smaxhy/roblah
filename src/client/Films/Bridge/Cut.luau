@@ -521,9 +521,10 @@ function Cut.new(kit: any, X: any): any
 			local u = t - q[1]
 			if u >= 0 and T < K.inside then
 				local wide, at = q[3], q[2]
-				if n > 1 and once(T, q[1]) then -- (the first is right before the lens: no dust there)
-					dust.at = CF(at + V(0, 0.5, 3)) -- (what he kicks up stays behind him)
-					dust:burst(5 + floor(q[4] * 0.6))
+				if once(T, q[1]) then
+					-- (what he kicks up stays behind him; the first is before the lens: a little, low, and to his side)
+					dust.at = CF(at + (if n == 1 then V(5, 0.1, -2) else V(0, 0.5, 3)))
+					dust:burst(if n == 1 then 2 else 5 + floor(q[4] * 0.6))
 				end
 				local k = E.out3(F.span(0, 0.09, u))
 				crack.add(CF(at + V(0, 0.05 + 0.006 * n, 0)) * A(0, n * 1.3, 0), V(wide * k, 1, wide * k))
