@@ -40,6 +40,8 @@ function Power.install(L: any): any
 	local Attributes = require(hunter:WaitForChild("Attributes")) :: any
 	local Progression = require(hunter:WaitForChild("Progression")) :: any
 	local Forge = require(hunter:WaitForChild("Forge")) :: any
+	local Leveler = require(hunter:WaitForChild("Leveler")) :: any
+	local Heir = require(hunter:WaitForChild("Authority")) :: any
 	local Milestones = require(hunter:WaitForChild("Milestones")) :: any
 	local WeaponFeel = require(hunter:WaitForChild("WeaponFeel")) :: any
 	local WeaponTraits = require(hunter:WaitForChild("WeaponTraits")) :: any
@@ -94,6 +96,35 @@ function Power.install(L: any): any
 		local c = L.classOf(life)
 		return if c then Progression.classKey(c) else nil
 	end
+	-- a Leveler's own record (Hunter/Leveler), or nil for every other Hunter
+	function PW.levOf(session: any): any?
+		local life, st = L.lifeOf(session), recordOf(session)
+		return if life and type(life.flags) == "table" and life.flags.leveler == true and st and type(st.lev) == "table" then st.lev else nil
+	end
+	-- how many points this Hunter has in all, what one stat can take, and the level the next comes at
+	function PW.allow(session: any): (number, number, number?)
+		local level, usual = levelOf(session), Attributes.CAP[math.clamp(L.rankOf(session), 0, 6)]
+		local lev = PW.levOf(session)
+		if not lev then
+			return Attributes.points(level), usual, Attributes.nextPoint(level)
+		end
+		return math.max(Attributes.points(level), Leveler.points(level, lev)), Leveler.cap(usual, lev), if level < Progression.MAX_LEVEL then level + 1 else nil
+	end
+	-- what only a Leveler has on top, as shares of a blow and of Health: what they overcame, and an heir's path
+	function PW.ownOf(life: any): (number, number)
+		if not (type(life) == "table" and type(life.flags) == "table" and life.flags.leveler == true) then
+			return 0, 0
+		end
+		local session = sessionOf(life)
+		local st = recordOf(session)
+		local own, health = Leveler.own(st and type(st.lev) == "table" and st.lev.over or 0)
+		if life.flags.heir == true then
+			local a, b = Heir.share(session.profile.Data.authority)
+			own += a
+			health += b
+		end
+		return own, health
+	end
 	-- the points spent, as this rank may use them, onto the life (so the life's checks count them)
 	function PW.sync(session: any)
 		local life = L.lifeOf(session)
@@ -103,7 +134,8 @@ function Power.install(L: any): any
 		local st = recordOf(session)
 		local key = classKey(life)
 		local pts = st and key and type(st.pts) == "table" and st.pts[key] or nil
-		life.trained = if pts and next(pts) ~= nil then Attributes.clean(pts, levelOf(session), L.rankOf(session)) else nil
+		local total, cap = PW.allow(session)
+		life.trained = if pts and next(pts) ~= nil then Attributes.clean(pts, levelOf(session), L.rankOf(session), total, cap) else nil
 		cache[life] = nil
 		-- (which build is complete, for the life's cards: Engine/Conditions `build`)
 		local on = PW.sheet(life).build
@@ -120,6 +152,7 @@ function Power.install(L: any): any
 		local out = {}
 		local worn = live.stats or {}
 		local trained = life.trained or {}
+		local usual = if type(life.flags) == "table" and life.flags.leveler == true then Attributes.CAP[math.clamp(HW.playerRank(sim, life), 0, 6)] else nil
 		for _, k in Attributes.STATS do
 			local own = math.max(0, tonumber(life.stats and life.stats[k]) or 0)
 			if k == "vitality" then
@@ -128,7 +161,7 @@ function Power.install(L: any): any
 				end)
 				own = (if ok then max else 100) * VITAL_SHARE
 			end
-			out[k] = own + (tonumber(worn[k]) or 0) + (tonumber(trained[k]) or 0)
+			out[k] = own + (tonumber(worn[k]) or 0) + (if usual then Leveler.felt(trained[k], usual) else tonumber(trained[k]) or 0)
 		end
 		return out
 	end
@@ -242,6 +275,7 @@ function Power.install(L: any): any
 			-- (a move is mostly the Hunter's own craft: Attributes.moveStat)
 			moveStat = Attributes.moveStat(class, stats, w.letters, rank),
 			gear = gearOf(life, w),
+			own = (PW.ownOf(life)),
 		}
 	end
 	function PW.sheet(life: any): any
@@ -312,6 +346,7 @@ function Power.install(L: any): any
 			training = training(life, sh, kind) + (m.training or 0),
 			rise = m.rise or 0,
 			moment = m.moment or 0,
+			own = sh.own,
 		})
 	end
 	-- the shares a fight's own numbers add (init's combatOf, the stars, the upgrade)
@@ -363,6 +398,7 @@ function Power.install(L: any): any
 		if life.flags and life.flags.raidPath == "Vanguard" then
 			more += 0.1
 		end
+		more += select(2, PW.ownOf(life))
 		more += (if PW.perk(session, "body") then 0.05 else 0) + (if PW.perk(session, "body2") then 0.05 else 0)
 		return Scaling.health(sh.rank, sh.stats.vitality, more, sh.class)
 	end
@@ -388,11 +424,11 @@ function Power.install(L: any): any
 	end
 	local function blowOf(session: any, life: any, sh: any): number
 		local attack, _, rise = standing(session, life)
-		return Scaling.unit({ rank = math.max(1, sh.rank), hands = ClassWays.hands(sh.class, "attack", sh.rank), stat = sh.blowStat, gear = sh.gear, training = training(life, sh, "attack") + attack, rise = rise })
+		return Scaling.unit({ rank = math.max(1, sh.rank), hands = ClassWays.hands(sh.class, "attack", sh.rank), stat = sh.blowStat, gear = sh.gear, training = training(life, sh, "attack") + attack, rise = rise, own = sh.own })
 	end
 	local function moveOf(session: any, life: any, sh: any): number
 		local _, skill, rise = standing(session, life)
-		return Scaling.unit({ rank = math.max(1, sh.rank), hands = ClassWays.hands(sh.class, "skill", sh.rank), stat = sh.moveStat, gear = sh.gear, training = training(life, sh, "skill") + skill, rise = rise })
+		return Scaling.unit({ rank = math.max(1, sh.rank), hands = ClassWays.hands(sh.class, "skill", sh.rank), stat = sh.moveStat, gear = sh.gear, training = training(life, sh, "skill") + skill, rise = rise, own = sh.own })
 	end
 	-- what a weapon would do in this Hunter's hands: { name?, letters, needs, why, blow, now, change }
 	function PW.compare(life: any, gearId: any): any
@@ -485,8 +521,8 @@ function Power.install(L: any): any
 		local level = levelOf(session)
 		local key = classKey(life)
 		local pts = life.trained or {}
-		local total, spent = Attributes.points(level), Attributes.spent(pts)
-		local cap = Attributes.CAP[math.clamp(sh.rank, 0, 6)]
+		local total, cap, nextAt = PW.allow(session)
+		local spent = Attributes.spent(pts)
 		local rows = {}
 		local blow, move, hp = blowOf(session, life, sh), moveOf(session, life, sh), PW.health(session)
 		local mp = if L.pool then L.pool(session) else 0
@@ -550,7 +586,7 @@ function Power.install(L: any): any
 			level = level, road = Milestones.road(level, 3), class = sh.class, classKey = key, rank = sh.rank,
 			-- (the powers they keep in every Gate: server/HunterLive/KeepPower)
 			keep = PW.keep and PW.keep.list(session) or nil,
-			points = { total = total, spent = spent, left = math.max(0, total - spent), cap = cap, next = Attributes.nextPoint(level), reset = if spent <= 0 then nil elseif PW.perk(session, "respec") then 0 else Attributes.RESPEC[math.clamp(sh.rank, 0, 6)] },
+			points = { total = total, spent = spent, left = math.max(0, total - spent), cap = cap, next = nextAt, reset = if spent <= 0 then nil elseif PW.perk(session, "respec") then 0 else Attributes.RESPEC[math.clamp(sh.rank, 0, 6)] },
 			stats = rows, builds = builds,
 			build = sh.build and { id = sh.build.id, name = sh.build.name, bonus = Attributes.buildText(sh.build) } or nil,
 			weapon = if type(wid) == "string" then PW.compare(life, wid) else nil,
@@ -597,15 +633,15 @@ function Power.install(L: any): any
 			return { ok = false, error = "No such stat." }
 		end
 		st.pts = type(st.pts) == "table" and st.pts or {}
-		local pts = Attributes.clean(st.pts[key], levelOf(session))
-		local left = Attributes.points(levelOf(session)) - Attributes.spent(pts)
+		local total, cap = PW.allow(session)
+		local pts = Attributes.clean(st.pts[key], levelOf(session), nil, total, math.max(cap, Attributes.CAP[6]))
+		local left = total - Attributes.spent(pts)
 		if left <= 0 then
 			return { ok = false, error = "No points left. The next comes with your Hunter Level.", build = PW.view(session) }
 		end
-		local cap = Attributes.CAP[math.clamp(L.rankOf(session), 0, 6)]
 		local room = cap - (pts[stat] or 0)
 		if room <= 0 then
-			return { ok = false, error = string.format("%s can take %d points at your rank.", Attributes.NAMES[stat], cap), build = PW.view(session) }
+			return { ok = false, error = string.format(if PW.levOf(session) then "%s can take %d points. A wall down gives it more room." else "%s can take %d points at your rank.", Attributes.NAMES[stat], cap), build = PW.view(session) }
 		end
 		n = math.min(n, left, room)
 		local was = PW.hands(session)

@@ -145,6 +145,10 @@ function Actions.build(cat: any, env: any): any
 			{ "Chaos", { how = "chaos" }, "The streets here: chaos" }, { "Uneasy", { how = "uneasy" }, "The streets here: uneasy" }, { "Calm", { how = "calm" }, "The streets here: calm" },
 		} })
 		add({ id = "newLeave", g = "new", n = "A Gate to leave to others", s = "LEAVE IT on its card, and nobody else goes.", w = "skip gate choice consequences break new", me = true, p = { op = "leave" }, shut = true, city = true })
+		add({ id = "newBeneath", g = "new", n = "THE SYSTEM, the dungeon beneath", s = "A dungeon on no map, and what runs the world at the bottom of it. Press Ready first, then pick a part.", w = "system administrator dungeon beneath under secret boss cathedral guardian sentinel judicator hollow architect leveler inherit endgame arc film doors raid new", me = true, p = { op = "beneath" }, shut = true, city = true, chips = {
+			{ "Ready", { to = "ready" }, "THE SYSTEM: make me strong enough" }, { "Find it", { to = "found" }, "THE SYSTEM: a Gate you just won" }, { "Go down", { to = "down" }, "THE SYSTEM: the dungeon" },
+			{ "The doors", { to = "doors", film = true }, "THE SYSTEM: the doors, and the whole film" }, { "The fight", { to = "boss" }, "THE SYSTEM: the fight" },
+		} })
 		add({ id = "newMeasure", g = "new", n = "The Number Over Your Head", s = "The Monarchs against the Measure, act one: an empty exam center, and the Weigher.", w = "endgame arc act measure weigher boss scales exam number story raid new", me = true, p = { op = "measure" }, shut = true, city = true, chips = {
 			{ "The card", { to = "card" }, "The Measure, act one: the morning" }, { "The halls", { to = "halls" }, "The Measure, act one: the exam center" }, { "The Weigher", { to = "boss" }, "The Measure, act one: the Weigher" }, { "The raid", { to = "raid" }, "The Measure, act one: the raid" },
 		} })

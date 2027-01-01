@@ -122,6 +122,20 @@ Rig.run("beneath_frame_check", { maxSeconds = 60000, hunters = { { "Kai", 941, 6
 		end)
 		check(ok, "stretch " .. k .. " wakes", inst.rooms[k].state)
 		local foes = inst.rooms[k].trial and inst.rooms[k].trial.foes or {}
+		if k ~= 2 then
+			for n, m in foes do
+				local top = nil
+				for _, q in inst.layout.plinths or {} do
+					top = if q.zone == k and q.wakes == n then q.top else top
+				end
+				if m.asleep then
+					check(m.model:GetAttribute("SysAct") == "statue" and string.find(tostring(m.hum.HealthDisplayType), "AlwaysOff") ~= nil and string.find(tostring(m.hum.DisplayDistanceType), "None") ~= nil,
+						"a statue that will wake has no name and no bar, and stands like the others")
+					check(not top or (m.root or m.model.PrimaryPart).CFrame.LookVector:Dot(top.LookVector) > 0.99, "and looks where its plinth looks")
+				end
+			end
+			check(inst.layout.model:GetAttribute("Stand" .. k) == #foes, "and a player's computer knows how many statues are more than stone", tostring(inst.layout.model:GetAttribute("Stand" .. k)))
+		end
 		check(#foes > 0, "  something lives in it: " .. #foes)
 		if k == 1 then
 			local still = true
@@ -192,7 +206,12 @@ Rig.run("beneath_frame_check", { maxSeconds = 60000, hunters = { { "Kai", 941, 6
 			ring = if g == "wr_bn_ring" then g else ring
 		end
 		check(arm ~= nil and sim.pack.gear[arm] ~= nil, "their class's weapon is theirs", arm)
-		check(ring ~= nil and sim.pack.gear[ring] ~= nil, "and the ring it lost", ring)
+		ring = if life.gear.back == "wr_bn_ring" or table.find(life.wardrobe or {}, "wr_bn_ring") then "wr_bn_ring" else nil
+		check(ring ~= nil and sim.pack.gear[ring] ~= nil, "and the ring it lost: worn, or in the wardrobe, never loose in the bag", ring)
+		do
+			local ids, attr = sim.pack.wearables.visuals(sim, { gear = { back = "wr_bn_ring" } })
+			check(table.find(ids, "acc_x_bn_ring") ~= nil and string.find(attr, "bn_ring", 1, true) ~= nil, "and it shows on the body", table.concat(ids, ",") .. " / " .. attr)
+		end
 		check((Forge.mats(life).admin or 0) == 5, "and five shards of its core", Forge.mats(life).admin)
 		check(life.flags.title_uncorrected == true and life.flags.bn_wins == 1, "and the title")
 		check(rolls == 1, "one roll for the Authority", rolls)

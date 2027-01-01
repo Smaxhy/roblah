@@ -18,9 +18,13 @@ function Kit.new(o: any): any
 	local k = setmetatable({ Shapes = o.Shapes, tier = o.tier or "high", many = o.many or 1, pools = {}, emitters = {}, beams = {}, lights = {}, lives = {}, now = 0, state = {}, camera = nil, fov = 70, limbs = {}, V = o.V, CF = o.CF }, Kit)
 	return k
 end
+-- one of the game's great bodies (client/Films/Bodies: the same pack, the same pieces as in the game)
+function Kit:rig(id: string, o: any): any
+	return self.Bodies.rig(self, id, o)
+end
 function Kit:pool(d: any): any
 	local p = { def = d, n = d.n, cf = {}, s = {}, c = {}, t = {}, on = {}, top = 0 }
-	local size = if d.mesh then self.Shapes.get(d.mesh).size else self.V(1, 1, 1)
+	local size = if d.mesh then self.Shapes.box(d.mesh).size else self.V(1, 1, 1)
 	local V = self.V
 	local base, baseT = d.color or Color3.new(1, 1, 1), d.clear or 0
 	function p:set(i: number, cf: any, s: any, c: any, t: any)
@@ -253,7 +257,7 @@ function Kit:shot(file: string)
 	end
 	for i, p in self.pools do
 		local n = 0
-		local mid = if p.def.mesh then self.Shapes.get(p.def.mesh).mid else self.V(0, 0, 0)
+		local mid = if p.def.mesh then self.Shapes.box(p.def.mesh).mid else self.V(0, 0, 0)
 		for k = 1, p.top do
 			if p.on[k] and p.t[k] < 0.995 then
 				n += 1

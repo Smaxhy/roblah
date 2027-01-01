@@ -10,6 +10,7 @@
 			tabs = { { id, title, name = "LadderPanel", open = fn, close = fn }, ... },
 			    name: the window's name in `gui` (a modal, a Kit.window or a frame that hides)
 			    match?: (Instance) -> boolean     only this one of that name
+			    when?: () -> boolean              it has a tab only while this is true
 		})
 		set.open(id?)     that page, or the one that was open last
 		set.at() -> id?   which one is open
@@ -135,7 +136,9 @@ function PageTabs.new(gui: Instance, o: any): any
 			strip = new("Frame", { Name = o.name or "PageTabs", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, y), Size = if narrow then UDim2.new(1, -12, 0, PageTabs.H) else UDim2.fromOffset(math.min(420, 140 * #o.tabs), PageTabs.H), BackgroundColor3 = C.panel, BorderSizePixel = 0, ZIndex = PageTabs.Z, Parent = gui }, { Kit.corner(10), Kit.stroke(C.strokeHi, 1, Kit.KEYLINE) })
 			local items = {}
 			for _, tab in o.tabs do
-				table.insert(items, { tab.id, tab.title })
+				if not tab.when or tab.when() then
+					table.insert(items, { tab.id, tab.title })
+				end
 			end
 			Kit.segments({ parent = strip, items = items, at = at, zIndex = PageTabs.Z + 1, size = UDim2.fromScale(1, 1), onPick = function(id: string)
 				set.open(id)
@@ -154,7 +157,7 @@ function PageTabs.new(gui: Instance, o: any): any
 	function set.open(id: string?)
 		local want = nil
 		for _, tab in o.tabs do
-			if tab.id == (id or set.last) then
+			if tab.id == (id or set.last) and (not tab.when or tab.when()) then
 				want = tab
 			end
 		end
