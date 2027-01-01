@@ -448,7 +448,7 @@ Rig.run(h, function()
 
 	-- (the weapon of a whole story, among better finds: the first thing named, not "and 4 more, in your bag")
 	do
-		local gui = h.roblox.Instance.new("ScreenGui")
+		local gui = h.wrap(h.roblox.Instance.new("ScreenGui"))
 		gui.Parent = pg
 		local list = { { id = Weapons.gearId(ids[3], 3), kind = "item", name = "Better One", rank = 3, n = 1, better = true } }
 		for i = 1, 3 do
@@ -465,7 +465,13 @@ Rig.run(h, function()
 		table.sort(names, function(a, b)
 			return a.y < b.y
 		end)
-		check(made and names[1] and string.find(names[1].text, "Good Manners", 1, true) ~= nil and names[2] and string.find(names[2].text, "Better One", 1, true) ~= nil and #names == 3, "a weapon only one place has comes first, then what beats yours", names[1] and names[1].text)
+		check(made and names[1] and string.find(names[1].text, "Good Manners", 1, true) ~= nil and names[2] and string.find(names[2].text, "Better One", 1, true) ~= nil and #names == 4, "a weapon only one place has comes first, then what beats yours", (function()
+			local said = {}
+			for _, q in names do
+				table.insert(said, q.text .. " " .. q.y)
+			end
+			return table.concat(said, ", ")
+		end)())
 		gui:Destroy()
 	end
 
@@ -601,6 +607,7 @@ end
 
 if not finished then
 	check(false, "the check ran to the end")
+	print("  " .. string.sub(tostring(h.errors and h.errors[#h.errors]), 1, 900)) -- (what stopped it)
 end
 if fails > 0 then
 	print(string.format("\nhaul_check: %d FAILED", fails))
