@@ -51,7 +51,8 @@ def score(name, beats, length):
     def part(what):
         t = text[text.index("Score." + what + " = {"):]
         t = t[:t.index("\n}")]
-        m = re.search(r"\n\t" + name.lower() + r" = \{(.*?)\n\t\}", t, re.S) or re.search(r"\n\t" + name.lower() + r" = \{(.*)\},?\n?", t)
+        # (on one line, or over several)
+        m = re.search(r"\n\t" + name.lower() + r" = \{([^\n]+)\},?(?=\n|$)", t) or re.search(r"\n\t" + name.lower() + r" = \{\n(.*?)\n\t\}", t, re.S)
         return m[1] if m else ""
 
     out = []

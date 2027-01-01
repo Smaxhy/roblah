@@ -600,6 +600,187 @@ Generated from the bank and the Creator Store (name, creator and length in secon
 
 | sound | id | Creator Store name | creator | s |
 |---|---|---|---|---|
+| `film.braam` | 1837831737 | BRAAAMS-Low Brass Braaam 01 | APMOfficial | 9 |
+| `film.braam` | 1837831744 | BRAAAMS-Low Brass Braaam 02 | APMOfficial | 7 |
+| `film.braam` | 1837831763 | BRAAAMS-Low Brass Braaam 03 | APMOfficial | 7 |
+| `film.braam` | 1837831956 | BRAAAMS-Low Brass Braaam 04 | APMOfficial | 6 |
+| `film.braam.dark` | 1837831813 | BRAAAMS-Dissonant Boom 01 | APMOfficial | 6 |
+| `film.braam.dark` | 1837831828 | BRAAAMS-Dissonant Boom 02 | APMOfficial | 10 |
+| `film.braam.dark` | 1837831782 | BRAAAMS-Resonant Boom | APMOfficial | 8 |
+| `film.braam.horn` | 1837832133 | BRAAAMS-Crazed Horn | APMOfficial | 14 |
+| `film.braam.horn` | 1837831811 | BRAAAMS-Nasal Horn | APMOfficial | 16 |
+| `film.braam.horn` | 1837831799 | BRAAAMS-Resonant Call | APMOfficial | 12 |
+| `film.braam.magma` | 9039690185 | Magma Braam | APMOfficial | 7 |
+| `film.braam.magma` | 1837831700 | BRAAAMS-Electrified Air | APMOfficial | 6 |
+| `film.braam.magma` | 1837832188 | BRAAAMS-Grind Blaster | APMOfficial | 5 |
+| `film.boom` | 1837830075 | BOOM-Sub Boom 04 | APMOfficial | 9 |
+| `film.boom` | 1837830087 | BOOM-Sub Boom 06 | APMOfficial | 7 |
+| `film.boom` | 1837830108 | BOOM-Sub Boom 07 | APMOfficial | 7 |
+| `film.boom` | 1837830157 | BOOM-Sub Boom 11 | APMOfficial | 8 |
+| `film.boom.deep` | 1837830231 | BOOM-Deep Boom 07 | APMOfficial | 5 |
+| `film.boom.deep` | 1837830221 | BOOM-Deep Boom 05 | APMOfficial | 4 |
+| `film.boom.deep` | 1837830236 | BOOM-Deep Boom 08 | APMOfficial | 4 |
+| `film.boom.deep` | 1837830248 | BOOM-Deep Boom 09 | APMOfficial | 4 |
+| `film.boom.deep` | 1837830267 | BOOM-Deep Boom 10 | APMOfficial | 4 |
+| `film.boom.far` | 1837829891 | BOOM-Air Boom 01 | APMOfficial | 9 |
+| `film.boom.far` | 1837829899 | BOOM-Air Boom 02 | APMOfficial | 10 |
+| `film.boom.far` | 1837830030 | BOOM-Air Boom 03 | APMOfficial | 7 |
+| `film.slam` | 9117876720 | Power Explosions Big Heavy Searing Boom 1 (SFX) | ProSoundEffects | 8 |
+| `film.slam` | 9117876706 | Power Explosions Big Heavy Searing Boom 2 (SFX) | ProSoundEffects | 5 |
+| `film.hit` | 1837829355 | HIT-Power Hit 01 | APMOfficial | 6 |
+| `film.hit` | 1837829395 | HIT-Power Hit 06 | APMOfficial | 6 |
+| `film.hit` | 1837829574 | HIT-Hard Hit 02 | APMOfficial | 4 |
+| `film.hit` | 1837829576 | HIT-Hard Hit 03 | APMOfficial | 4 |
+| `film.hit` | 1837829604 | HIT-Hard Hit 05 | APMOfficial | 4 |
+| `film.hit.metal` | 1837829140 | HIT-Metal Hit 02 | APMOfficial | 7 |
+| `film.hit.metal` | 1837829133 | HIT-Metal Hit 03 | APMOfficial | 6 |
+| `film.hit.metal` | 1837829144 | HIT-Metal Hit 04 | APMOfficial | 6 |
+| `film.hit.metal` | 1837829196 | HIT-Metal Hit 10 | APMOfficial | 7 |
+| `film.hit.ring` | 1837829449 | HIT-Metallic Ring Hit 01 | APMOfficial | 7 |
+| `film.hit.ring` | 1837829443 | HIT-Metallic Ring Hit 02 | APMOfficial | 7 |
+| `film.hit.ring` | 1837829481 | HIT-Metallic Ring Hit 10 | APMOfficial | 7 |
+| `film.hit.ring` | 1837829496 | HIT-Metallic Ring Hit 12 | APMOfficial | 7 |
+| `film.hit.ring` | 1837829551 | HIT-Metallic Ring Hit 16 | APMOfficial | 10 |
+| `film.hit.door` | 1837829564 | HIT-Door Slam 01 | APMOfficial | 6 |
+| `film.hit.door` | 1837829565 | HIT-Door Slam 02 | APMOfficial | 4 |
+| `film.hits.end` | 1837833184 | Orchestral End Hits - D | APMOfficial | 20 |
+| `film.hits.end` | 1837833263 | Orchestral End Hits - G# | APMOfficial | 20 |
+| `film.hits.end` | 1837833139 | Orchestral End Hits - C | APMOfficial | 20 |
+| `film.drum` | 9120032750 | Tibetan Instrument 1 (SFX) | ProSoundEffects | 9 |
+| `film.drum` | 9120032667 | Tibetan Instrument 2 (SFX) | ProSoundEffects | 7 |
+| `film.drum` | 9120033014 | Tibetan Instrument 3 (SFX) | ProSoundEffects | 8 |
+| `film.drum` | 9120032991 | Tibetan Instrument 4 (SFX) | ProSoundEffects | 7 |
+| `film.drum` | 9120033190 | Tibetan Instrument 5 (SFX) | ProSoundEffects | 8 |
+| `film.drum.big` | 9113343298 | Bass Drum Various Hits 2 (SFX) | ProSoundEffects | 8 |
+| `film.drum.big` | 9113343212 | Bass Drum Various Hits 1 (SFX) | ProSoundEffects | 5 |
+| `film.sonic` | 9119382258 | Sonic Boom 1 (SFX) | ProSoundEffects | 5 |
+| `film.sonic` | 9119382493 | Sonic Boom 1 (SFX) | ProSoundEffects | 8 |
+| `film.sonic` | 9119382515 | Sonic Boom 2 (SFX) | ProSoundEffects | 7 |
+| `film.sonic` | 9119382752 | Sonic Boom 3 (SFX) | ProSoundEffects | 6 |
+| `film.horn` | 9119077417 | Ship Horn Uss Constellation 1 (SFX) | ProSoundEffects | 5 |
+| `film.horn` | 9119077419 | Ship Horn Uss Constellation 2 (SFX) | ProSoundEffects | 5 |
+| `film.tear` | 1837835093 | ONESHOT FX-Tear The Sky | APMOfficial | 9 |
+| `film.groan` | 9116636433 | Metal Groans 1 (SFX) | ProSoundEffects | 8 |
+| `film.groan` | 9116636731 | Metal Groans 2 (SFX) | ProSoundEffects | 8 |
+| `film.groan` | 9116637654 | Metal Groans 8 (SFX) | ProSoundEffects | 5 |
+| `film.groan` | 9116637795 | Metal Groans 9 (SFX) | ProSoundEffects | 7 |
+| `film.stop` | 1837834244 | REVERSE HARD STOP-Noise Build 02 | APMOfficial | 4 |
+| `film.stop` | 1837834264 | REVERSE HARD STOP-Noise Build 03 | APMOfficial | 4 |
+| `film.stop` | 1837834271 | REVERSE HARD STOP-Noise Build 04 | APMOfficial | 4 |
+| `film.stop` | 1837834298 | REVERSE HARD STOP-Noise Build 07 | APMOfficial | 4 |
+| `film.stop` | 1837834330 | REVERSE HARD STOP-Noise Build 10 | APMOfficial | 4 |
+| `film.stop.metal` | 1837834355 | REVERSE HARD STOP-Metal Build 01 | APMOfficial | 4 |
+| `film.stop.metal` | 1837834352 | REVERSE HARD STOP-Metal Build 02 | APMOfficial | 4 |
+| `film.stop.grit` | 1837834368 | REVERSE HARD STOP-Gritty Build 01 | APMOfficial | 5 |
+| `film.stop.grit` | 1837834373 | REVERSE HARD STOP-Gritty Build 02 | APMOfficial | 4 |
+| `film.stop.grit` | 1837834390 | REVERSE HARD STOP-Gritty Build 03 | APMOfficial | 4 |
+| `film.stop.holy` | 9125626498 | Light Cone Suck Synth And Reverse Cymbal Bui (SFX) | ProSoundEffects | 6 |
+| `film.stop.holy` | 9125626578 | Light Cone Suck Synth And Reverse Cymbal Bui (SFX) | ProSoundEffects | 6 |
+| `film.stop.holy` | 9125626779 | Light Cone Suck Synth And Reverse Cymbal Bui (SFX) | ProSoundEffects | 6 |
+| `film.stop.holy` | 9125626784 | Light Cone Suck Synth And Reverse Cymbal Bui (SFX) | ProSoundEffects | 6 |
+| `film.stop.choir` | 9040286410 | Sacred Ground | APMOfficial | 18 |
+| `film.riser` | 1837834530 | RISER-High Pulse Riser | APMOfficial | 13 |
+| `film.riser` | 1837834536 | RISER-Peristent Riser | APMOfficial | 13 |
+| `film.fall` | 1837832370 | LONG TRANSITIONS-Fall Into Abyss | APMOfficial | 13 |
+| `film.suck` | 9120698917 | Whoosh By Reverse Thick Airy Swoosh In 1 (SFX) | ProSoundEffects | 6 |
+| `film.suck` | 9120699643 | Whoosh By Reverse Thick Airy Swoosh In 2 (SFX) | ProSoundEffects | 6 |
+| `film.suck` | 9120698965 | Whoosh By Reverse Thick Airy Swoosh In 3 (SFX) | ProSoundEffects | 6 |
+| `film.suck` | 9120699211 | Whoosh By Reverse Thick Airy Swoosh In 4 (SFX) | ProSoundEffects | 6 |
+| `film.rock.crash` | 9113216642 | Avalanche Crashing 1 (SFX) | ProSoundEffects | 4 |
+| `film.rock.crash` | 9113216640 | Avalanche Crashing 2 (SFX) | ProSoundEffects | 3 |
+| `film.rock.crash` | 9113217346 | Avalanche Crashing 4 (SFX) | ProSoundEffects | 3 |
+| `film.rock.crash` | 9113219393 | Avalanche Rock Debris Crashing 1 (SFX) | ProSoundEffects | 3 |
+| `film.rock.crash` | 9113219402 | Avalanche Rock Debris Crashing 2 (SFX) | ProSoundEffects | 2 |
+| `film.rock.crash` | 9125366799 | Avalanche Crashing 5 (SFX) | ProSoundEffects | 3 |
+| `film.rock.big` | 9113215872 | Avalanche Crashing 1 (SFX) | ProSoundEffects | 6 |
+| `film.rock.big` | 9113224030 | Avalanche Rumbling 2 (SFX) | ProSoundEffects | 6 |
+| `film.rock.big` | 9113224141 | Avalanche Rumbling 4 (SFX) | ProSoundEffects | 7 |
+| `film.rock.big` | 9114219864 | Earthquake Cracking 3 (SFX) | ProSoundEffects | 5 |
+| `film.rock.slide` | 9113224527 | Avalanche Very Deep Crumbling 3 (SFX) | ProSoundEffects | 17 |
+| `film.rock.slide` | 9113224606 | Avalanche Very Deep Crumbling 4 (SFX) | ProSoundEffects | 17 |
+| `film.rock.slide` | 9113224719 | Avalanche Very Deep Crumbling 5 (SFX) | ProSoundEffects | 17 |
+| `film.rock.slide` | 9113218937 | Avalanche Deep Crumbling 3 (SFX) | ProSoundEffects | 16 |
+| `film.rock.slide` | 9113219268 | Avalanche Deep Crumbling 9 (SFX) | ProSoundEffects | 16 |
+| `film.rock.hit` | 9118610078 | Rock Impact 10 (SFX) | ProSoundEffects | 2 |
+| `film.rock.hit` | 9118613208 | Rock Impact 11 (SFX) | ProSoundEffects | 2 |
+| `film.rock.hit` | 9118613444 | Rock Impact 15 (SFX) | ProSoundEffects | 2 |
+| `film.rock.hit` | 9118613457 | Rock Impact 16 (SFX) | ProSoundEffects | 3 |
+| `film.rock.hit` | 9118613697 | Rock Impact 18 (SFX) | ProSoundEffects | 2 |
+| `film.rock.hit` | 9118614718 | Rock Impact 1 (SFX) | ProSoundEffects | 3 |
+| `film.rock.hit` | 9118616096 | Rock Impact 11 (SFX) | ProSoundEffects | 2 |
+| `film.rock.drop` | 9125392275 | Big Rocks Drop Interior Muffled Some Debris  (SFX) | ProSoundEffects | 5 |
+| `film.rock.drop` | 9125392392 | Big Rocks Drop Interior Muffled Some Debris  (SFX) | ProSoundEffects | 5 |
+| `film.rock.drop` | 9125392421 | Big Rocks Drop Interior Muffled Some Debris  (SFX) | ProSoundEffects | 5 |
+| `film.rock.drop` | 9125392439 | Big Rocks Drop Interior Muffled Some Debris  (SFX) | ProSoundEffects | 6 |
+| `film.rock.crack` | 9118584956 | Rock Cracks Big Boulder Hits 1 (SFX) | ProSoundEffects | 3 |
+| `film.rock.crack` | 9118585294 | Rock Cracks Big Boulder Hits 5 (SFX) | ProSoundEffects | 2 |
+| `film.rock.crack` | 9118615857 | Rock Impact 10 (SFX) | ProSoundEffects | 2 |
+| `film.rock.crack` | 9118613688 | Rock Impact 17 (SFX) | ProSoundEffects | 2 |
+| `film.rock.break` | 9114221862 | Earthquake Debris Rock Bursts Scattering 1 (SFX) | ProSoundEffects | 5 |
+| `film.rock.break` | 9114221908 | Earthquake Debris Rock Bursts Scattering 2 (SFX) | ProSoundEffects | 6 |
+| `film.rock.break` | 9114222038 | Earthquake Debris Rock Bursts Scattering 3 (SFX) | ProSoundEffects | 5 |
+| `film.rock.break` | 9114222042 | Earthquake Debris Rock Bursts Scattering 4 (SFX) | ProSoundEffects | 7 |
+| `film.rock.shower` | 9113218105 | Avalanche Debris 1 (SFX) | ProSoundEffects | 10 |
+| `film.rock.chips` | 9118582938 | Rock Crack Crackling Debris Splattering 1 (SFX) | ProSoundEffects | 2 |
+| `film.rock.chips` | 9118582917 | Rock Crack Crackling Debris Splattering 2 (SFX) | ProSoundEffects | 2 |
+| `film.rock.chips` | 9118582978 | Rock Crack Crackling Debris Splattering 3 (SFX) | ProSoundEffects | 3 |
+| `film.rock.chips` | 9118583402 | Rock Crack Crackling Debris Splattering 7 (SFX) | ProSoundEffects | 3 |
+| `film.rock.tomb` | 9118582585 | Rock Crack 2 (SFX) | ProSoundEffects | 6 |
+| `film.rock.tomb` | 9118582680 | Rock Crack 4 (SFX) | ProSoundEffects | 5 |
+| `film.rock.tomb` | 9113219397 | Avalanche Rock Cracks 2 (SFX) | ProSoundEffects | 4 |
+| `film.rock.drag` | 9125883248 | Rock Scrape Huge Boulder Movement Across Dir (SFX) | ProSoundEffects | 9 |
+| `film.rock.drag` | 9125883255 | Rock Scrape Huge Boulder Movement Across Dir (SFX) | ProSoundEffects | 6 |
+| `film.rock.drag` | 9125883506 | Rock Scrape Huge Boulder Movement Across Dir (SFX) | ProSoundEffects | 7 |
+| `film.rock.drag` | 9125883521 | Rock Scrape Huge Boulder Movement Across Dir (SFX) | ProSoundEffects | 6 |
+| `film.rock.slab` | 9125878961 | Rock Scrape Deep Clunky Slides Rumbling Thun (SFX) | ProSoundEffects | 4 |
+| `film.rock.slab` | 9125880551 | Rock Scrape Deep Clunky Slides Rumbling Thun (SFX) | ProSoundEffects | 4 |
+| `film.rock.slab` | 9125880790 | Rock Scrape Deep Clunky Slides Rumbling Thun (SFX) | ProSoundEffects | 4 |
+| `film.rock.slab` | 9125878391 | Rock Scrape Deep Clunky Slides Rumbling Thun (SFX) | ProSoundEffects | 3 |
+| `film.rock.tumble` | 9118694978 | Rock Tumble Ravine Crack Over Boulder 8 (SFX) | ProSoundEffects | 4 |
+| `film.rock.tumble` | 9118694686 | Rock Tumble Ravine Crack Over Boulder 7 (SFX) | ProSoundEffects | 6 |
+| `film.quake` | 9114222747 | Earthquake Deep Subterranean Booms 3 (SFX) | ProSoundEffects | 46 |
+| `film.quake` | 9114223844 | Earthquake Deep Subterranean Booms 3 (SFX) | ProSoundEffects | 40 |
+| `film.rock.split` | 9114219690 | Earthquake Cracking 1 (SFX) | ProSoundEffects | 8 |
+| `film.rock.split` | 9114219688 | Earthquake Cracking 2 (SFX) | ProSoundEffects | 7 |
+| `film.rock.split` | 9114220331 | Earthquake Cracking 3 (SFX) | ProSoundEffects | 8 |
+| `film.rock.split` | 9114220333 | Earthquake Cracking 4 (SFX) | ProSoundEffects | 10 |
+| `film.holy.chorus` | 9125601854 | Heavenly Harmonic Presence Choral Ethereal T (SFX) | ProSoundEffects | 36 |
+| `film.holy.chorus` | 9125601864 | Heavenly Harmonic Presence Choral Ethereal T (SFX) | ProSoundEffects | 36 |
+| `film.holy.chorus` | 9125601903 | Heavenly Harmonic Presence Choral Ethereal T (SFX) | ProSoundEffects | 36 |
+| `film.holy.choir` | 9114791989 | Heavenly Presence Thick Melodic Choir Pad 1 (SFX) | ProSoundEffects | 36 |
+| `film.holy.choir` | 9114791988 | Heavenly Presence Thick Melodic Choir Pad 2 (SFX) | ProSoundEffects | 36 |
+| `film.holy.choir` | 9114792002 | Heavenly Presence Thick Melodic Choir Pad 3 (SFX) | ProSoundEffects | 36 |
+| `film.holy.shout` | 9039598193 | Ad Mortem (sting a) | APMOfficial | 7 |
+| `film.holy.shout` | 1841323713 | Angelic Ah Sting | APMOfficial | 8 |
+| `film.holy.arrive` | 1836222453 | Requiem, Sanctus | APMOfficial | 15 |
+| `film.holy.burst` | 9113122694 | Angel Sparkle 1 (SFX) | ProSoundEffects | 6 |
+| `film.holy.burst` | 9113122722 | Angel Sparkle 2 (SFX) | ProSoundEffects | 8 |
+| `film.holy.burst` | 9113122760 | Angel Sparkle 3 (SFX) | ProSoundEffects | 7 |
+| `film.holy.power` | 9113121493 | Angel Power Tone Accelerating 1 (SFX) | ProSoundEffects | 18 |
+| `film.holy.power` | 9113121988 | Angel Power Tone Accelerating 1 (SFX) | ProSoundEffects | 18 |
+| `film.holy.bell` | 9126005605 | Sting Rumble Deep Church Bell Ringing Hummin (SFX) | ProSoundEffects | 22 |
+| `film.holy.bell` | 9126005610 | Sting Rumble Deep Church Bell Ringing Hummin (SFX) | ProSoundEffects | 23 |
+| `film.holy.bell` | 9126005637 | Sting Rumble Deep Church Bell Ringing Hummin (SFX) | ProSoundEffects | 22 |
+| `film.holy.bell` | 9126005781 | Sting Rumble Deep Church Bell Ringing Hummin (SFX) | ProSoundEffects | 22 |
+| `film.holy.toll` | 9113803913 | Church Bell Single Hits Double At Head 1 (SFX) | ProSoundEffects | 12 |
+| `film.holy.toll` | 9113804175 | Church Bell Single Hits Double At Head 2 (SFX) | ProSoundEffects | 9 |
+| `film.holy.toll` | 9113804189 | Church Bell Single Hits Double At Head 3 (SFX) | ProSoundEffects | 8 |
+| `film.holy.wail` | 9120358057 | Unhappy Angels Discordant Choral Wail Airy 1 (SFX) | ProSoundEffects | 18 |
+| `film.holy.wail` | 9120358061 | Unhappy Angels Discordant Choral Wail Airy 2 (SFX) | ProSoundEffects | 26 |
+| `film.holy.glow` | 9113122866 | Angel Sparkle 4 (SFX) | ProSoundEffects | 6 |
+| `film.holy.glow` | 9113122880 | Angel Sparkle 5 (SFX) | ProSoundEffects | 4 |
+| `film.bed.dread` | 1837835491 | DRONE-Dark Waters | APMOfficial | 48 |
+| `film.bed.dread` | 1837835575 | DRONE-Hidden Evil Thoughts | APMOfficial | 54 |
+| `film.bed.machine` | 1837835371 | DRONE-Groaning Ghost Machine | APMOfficial | 29 |
+| `film.bed.machine` | 9114353374 | Evil Drone Deep Unsetting Rumbly Keening 3 (SFX) | ProSoundEffects | 74 |
+| `film.bed.chorus` | 9125601934 | Heavenly Harmonic Presence Choral Ethereal T (SFX) | ProSoundEffects | 53 |
+| `film.bed.chorus` | 9125601854 | Heavenly Harmonic Presence Choral Ethereal T (SFX) | ProSoundEffects | 36 |
+| `film.bed.choir` | 9114792221 | Heavenly Presence Thick Melodic Choir Pad 4 (SFX) | ProSoundEffects | 52 |
+| `film.bed.choir` | 9114791989 | Heavenly Presence Thick Melodic Choir Pad 1 (SFX) | ProSoundEffects | 36 |
+| `film.bed.dark` | 9125604611 | Heavenly Presence Lower Pitch Choral Drone E (SFX) | ProSoundEffects | 36 |
+| `film.bed.dark` | 9125603019 | Heavenly Presence Eerie Choral Tones Dark Ru (SFX) | ProSoundEffects | 36 |
+| `film.bed.quake` | 9112775181 | Earthquake Rumble 2 (SFX) | ProSoundEffects | 49 |
+| `film.bed.quake` | 9112775165 | Earthquake Rumble 1 (SFX) | ProSoundEffects | 36 |
 | `blade.swish` | 9119749145 | Sword Swish 102 (SFX) | ProSoundEffects | 1 |
 | `blade.swish` | 9119749263 | Sword Swish 5 (SFX) | ProSoundEffects | 1 |
 | `blade.swish` | 9119749931 | Sword Swishes 2 (SFX) | ProSoundEffects | 1 |
@@ -1405,7 +1586,7 @@ Every scene of `client/Cinematics` goes through one sound layer, so none of them
    (`DRAWN`: rings, dust, flashes, cracks, sparks). It stays quiet if the scene has just played its own.
 5. **The lens.** A fast flight of the camera has air in it.
 
-The two big films (`client/Films`) are laid out in `Films/Sound`: `OF` (the hits of each beat), `UNDER` (what lies
+The films (`client/Films`) are laid out in `Films/Sound`: `OF` (the hits of each beat), `UNDER` (what lies
 under it from that beat on), `RISE` (a recording that ends so many seconds later) and `SONG` (`Music.build`: the
 track is entered so that its biggest part begins on the burst, or on the eruption).
 
@@ -1418,4 +1599,33 @@ left over:
 ```
 lune run tests/scene_sound_check [long] [ways|changes|last|you|gates|big] [name]
 EAR=1 lune run tests/<any test that plays scenes>     (EAR=long: every sound and its time)
+```
+
+### The cinema (`client/MovieSfx`, `client/FilmBank`, Jan 1)
+
+The user: "as if it was a movie: bam, rocks crashing down, holy sounds, make it match the scenario". On top of the layer
+above every cutscene has a film's sound. 58 sounds (`film.*`, 181 recordings) are chosen by what is on the screen:
+
+| What you see | What you hear |
+|---|---|
+| a name, a giant, a turning point | brass (`film.braam`, `film.horn`), a boom that goes through the floor, an orchestra's hit |
+| stone that breaks, slides or comes down | a crack, blocks one after the other left and right, then the small stuff |
+| metal, locks, chains, doors | a ring, a groan, a slam |
+| light, judgment, a crown, a win | bells, an organ, one voice, then the choir |
+| just before any of them | a build that stops dead, or a held breath: nothing at all |
+
+- **The mood.** `MOOD`: wild, dark, hot, stone, steel, calm, holy. A scene has one from its kind, its film or its monster's
+  family (`moodOf`), and that picks its blow, its build, its bed and what is still coming down afterwards.
+- **What comes along.** `WITH`: an ordinary sound that is loud enough brings its film sound (an earthquake its falling
+  rock, a gong its bell). `SEEN`: so does what is drawn (a shock ring, a split in the ground, shafts of light).
+- **Quiet, then the blow.** `KIND`: brass, weight, rock and voices have one voice each at a time. What still rings of the
+  last one sinks when the next one speaks (`WorldSfx.yield`), so a blow stands out of what was before it.
+- **The five films** have a score of their own (`Films/Score`): `OF` by beat, `AT` by the second (every bar, wheel, drum and
+  plate that comes down, on its side of the picture), `UNDER`, `RISE`, and the held breaths (`{ second, "breath", seconds }`).
+  The opening film has `OpeningScore`. THE SYSTEM's fight has `MovieSfx.MOMENT`. Your own mode's burst from S+ up, a Monarch's
+  invasion and the title get it too.
+
+```
+lune run tests/movie_sfx_check                    every name, beat and second; each film by its clock; skipped half way
+SYNTH_KEEP=folder python3 tools/films/sound.py System out.wav      the stand-in track of a preview video
 ```
