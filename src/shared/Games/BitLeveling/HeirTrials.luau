@@ -18,10 +18,10 @@ local gates: { [string]: any } = {
 	heir_1 = {
 		theme = "ruin", title = "What Comes Next", bossName = "The Patient One", bossTitle = "It has all the time there is",
 		bossKind = "rune_sentinel", bossScale = 2.4,
-		trial = { tier = 1, hp = 1.15, dmg = 1.7, lead = 2.2, line = "Something in here tells you what will happen. It is never wrong." },
+		trial = { tier = 1, hp = 1, dmg = 2.2, lead = 1.5, line = "Something in here tells you what will happen. It is never wrong." },
 		stages = {
-			{ name = "Two Who Wait", goal = "duel", foes = { 1, 1 }, hp = 3.4, dmg = 1.6, kind = "dragonkin_knight", rule = "weak", say = "One side of it is lit, and only you can see it. Strike there.", tip = "Walk round it. The pale side is the weak one, and it changes." },
-			{ name = "Two at Once", goal = "duel", foes = { 2 }, hp = 3, dmg = 1.5, kind = "minotaur_champion", rule = "weak", say = "Two of them. You know both, so use that.", tip = "Keep them apart. Each has a side of its own." },
+			{ name = "Two Who Wait", goal = "duel", foes = { 1, 1 }, hp = 8, dmg = 1.3, kind = "orc_warchief", rule = "weak", say = "One side of it is lit, and only you can see it. Strike there.", tip = "Walk round it. The pale side is the weak one, and it changes." },
+			{ name = "Two at Once", goal = "duel", foes = { 2 }, hp = 7, dmg = 1.2, kind = "naga_myrmidon", rule = "weak", say = "Two of them. You know both, so use that.", tip = "Keep them apart. Each has a side of its own." },
 			{ name = "The Room Without Clocks" },
 		},
 		keeper = {
@@ -39,10 +39,11 @@ local gates: { [string]: any } = {
 	heir_2 = {
 		theme = "ridge", title = "Nothing On the Floor", bossName = "Old Ballast", bossTitle = "No blade has ever marked it",
 		bossKind = "mountainback", bossScale = 1.5,
-		trial = { tier = 2, hp = 1.05, dmg = 1.6, lead = 2.6, line = "You can't scratch it. What it calls up can." },
+		helpers = { "dwarf_thane", "dwarf_stonebinder", "ice_elf_hunter" }, -- (who it calls up: all of them light enough)
+		trial = { tier = 2, hp = 1, dmg = 2.2, lead = 1.8, line = "You can't scratch it. What it calls up can." },
 		stages = {
-			{ name = "Loose Things", goal = "duel", foes = { 2, 2 }, hp = 2.6, dmg = 1.4, kind = "barrow_wight", rule = "thrown", say = "Lift them. Then press again, and throw one into the other.", tip = "Lift first, press again to throw. What was thrown can be hurt for five seconds." },
-			{ name = "Three in the Air", goal = "duel", foes = { 3 }, hp = 2.6, dmg = 1.4, kind = "ghoul", rule = "thrown", say = "Three. It is the same thing, only quicker.", tip = "Throw two at the third." },
+			{ name = "Loose Things", goal = "duel", foes = { 2, 2 }, hp = 7.5, dmg = 1.3, kind = "dwarf_thane", rule = "thrown", say = "Lift them. Then press again, and throw one into the other.", tip = "Lift first, press again to throw. What was thrown can be hurt for five seconds." },
+			{ name = "Three in the Air", goal = "duel", foes = { 3 }, hp = 8, dmg = 1.3, kind = "ice_elf_hunter", rule = "thrown", say = "Three. It is the same thing, only quicker.", tip = "Throw two at the third." },
 			{ name = "The Scales" },
 		},
 		keeper = {
@@ -60,10 +61,10 @@ local gates: { [string]: any } = {
 	heir_3 = {
 		theme = "throne", title = "The Loud One", bossName = "Mother Clamor", bossTitle = "Whoever hears all of it forgets their own name",
 		bossKind = "storm_bell", bossScale = 2,
-		trial = { tier = 3, hp = 1.1, dmg = 1.6, lead = 3.2, line = "It wins by what it says. Don't let it finish." },
+		trial = { tier = 3, hp = 1.3, dmg = 2, lead = 2.3, line = "It wins by what it says. Don't let it finish." },
 		stages = {
-			{ name = "A Quarrel", goal = "duel", foes = { 1, 1 }, hp = 3, dmg = 1.5, kind = "crypt_bellringer", rule = "hushed", say = "When it draws breath, hush it. Then it is open.", tip = "Keep the Hush for the breath. It opens for six seconds." },
-			{ name = "Two Voices", goal = "duel", foes = { 2 }, hp = 2.6, dmg = 1.4, kind = "dark_elf_inquisitor", rule = "hushed", say = "Two of them, and one breath between them.", tip = "Hush whoever draws breath, and strike that one." },
+			{ name = "A Quarrel", goal = "duel", foes = { 1, 1 }, hp = 10, dmg = 1.3, kind = "ice_elf_warchief", rule = "hushed", say = "When it draws breath, hush it. Then it is open.", tip = "Keep the Hush for the breath. It opens for six seconds." },
+			{ name = "Two Voices", goal = "duel", foes = { 2 }, hp = 9, dmg = 1.3, kind = "dark_elf_inquisitor", rule = "hushed", say = "Two of them, and one breath between them.", tip = "Hush whoever draws breath, and strike that one." },
 			{ name = "The Listening Hall" },
 		},
 		keeper = {
@@ -81,10 +82,10 @@ local gates: { [string]: any } = {
 	heir_4 = {
 		theme = "crypt", title = "The Same Hour Twice", bossName = "The Gravedigger", bossTitle = "It has buried you once already",
 		bossKind = "grave_knight", bossScale = 2.3,
-		trial = { tier = 3, hp = 1.05, dmg = 1.6, lead = 3.9, line = "You lose this one. Then you don't." },
+		trial = { tier = 3, hp = 1.3, dmg = 2, lead = 3, line = "You lose this one. Then you don't." },
 		stages = {
-			{ name = "The First Time", goal = "duel", foes = { 1 }, hp = 3.6, dmg = 1.5, kind = "dragonkin_knight", rule = "undone", say = "It will hit you, and you can't help that. Go back, and strike while it wonders.", tip = "Wait for the blow nobody can dodge. Then go four seconds back: it is open for eight." },
-			{ name = "The Second Time", goal = "duel", foes = { 2 }, hp = 2.8, dmg = 1.4, kind = "barrow_wight", rule = "undone", say = "You have been here before. So have they.", tip = "One Four Seconds opens both." },
+			{ name = "The First Time", goal = "duel", foes = { 1 }, hp = 9, dmg = 1.3, kind = "dwarf_deepking", rule = "undone", say = "It will hit you, and you can't help that. Go back, and strike while it wonders.", tip = "Wait for the blow nobody can dodge. Then go four seconds back: it is open for eight." },
+			{ name = "The Second Time", goal = "duel", foes = { 2 }, hp = 7, dmg = 1.3, kind = "ice_elf_warchief", rule = "undone", say = "You have been here before. So have they.", tip = "One Four Seconds opens both." },
 			{ name = "An Open Grave" },
 		},
 		keeper = {
@@ -102,11 +103,12 @@ local gates: { [string]: any } = {
 	heir_5 = {
 		theme = "throne", title = "The Empty Seat", bossName = "The One Before", bossTitle = "They chose this one, too",
 		bossKind = "glass_sovereign", bossScale = 1,
+		helpers = { "dark_elf_inquisitor", "ice_elf_warchief", "ice_elf_rimesinger" },
 		hunter = { class = "mage", sub = "tempest_weaver", tier = 3, name = "The One Before" },
-		trial = { tier = 3, hp = 1.1, dmg = 1.65, lead = 4.8, line = "The last one who sat there wants to see who comes." },
+		trial = { tier = 3, hp = 1.3, dmg = 2, lead = 3.4, line = "The last one who sat there wants to see who comes." },
 		stages = {
-			{ name = "The Petitioners", goal = "duel", foes = { 3 }, hp = 2.6, dmg = 1.4, kind = "dark_elf_inquisitor", rule = "ordered", say = "Nobody here listens to a blade. Tell them to stand still.", tip = "Give the Order, then strike them while they stand." },
-			{ name = "The Guard of the Seat", goal = "duel", foes = { 4 }, hp = 2.4, dmg = 1.4, kind = "dragonkin_knight", rule = "ordered", say = "They were given an order once. Give them a better one.", tip = "All of them at once, then strike. Keep the other four for when it is away." },
+			{ name = "The Petitioners", goal = "duel", foes = { 3 }, hp = 5.5, dmg = 1.3, kind = "dark_elf_inquisitor", rule = "ordered", say = "Nobody here listens to a blade. Tell them to stand still.", tip = "Give the Order, then strike them while they stand." },
+			{ name = "The Guard of the Seat", goal = "duel", foes = { 4 }, hp = 4, dmg = 1.3, kind = "dragonkin_knight", rule = "ordered", say = "They were given an order once. Give them a better one.", tip = "All of them at once, then strike. Keep the other four for when it is away." },
 			{ name = "The Empty Seat" },
 		},
 		keeper = {

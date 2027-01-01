@@ -688,6 +688,9 @@ function Arts.install(L: any, A: any): any
 		local st = of(player)
 		local raw = type(payload) == "table" and payload.aim or nil
 		local c: any = { player = player, session = session, life = life, w = w, root = root, hum = hum, inst = inst, now = now, a = Data.of(n, form), rank = rankOf(session), raw = raw, lent = lent }
+		if lent and n == 4 then
+			c.a.keep = 1 -- (in there all of it comes back: without that nobody would see the end of it)
+		end
 		if n == 2 and st.held then
 			local held = st.held
 			if now - (held.untilT - held.a.hold) < 0.25 then
@@ -998,8 +1001,12 @@ function Arts.install(L: any, A: any): any
 				end
 			end
 			if n and TW[n] and not inst.done and inst.players[player] == "in" then
-				local t = trials[inst] or {}
-				trials[inst] = t
+				local t = trials[inst]
+				if not t then
+					t = {}
+					trials[inst] = t
+					inst.kinds = inst.storyDef.helpers or inst.kinds
+				end
 				if t.by == nil or t.by == player then
 					t.by = player
 					local ok, err = pcall(TW[n], inst, player, t, now)
