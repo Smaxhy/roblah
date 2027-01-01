@@ -29,6 +29,7 @@ local function at(az: number, r: number, y: number): Vector3
 	return V(-sin(a) * r, y, -cos(a) * r)
 end
 City.at = at
+City.PARTS = { "brShore", "brShoreB", "brTown1", "brTown2", "brTown3", "brTown4" }
 City.EDGE = 1000 -- (how far the river's own piece goes)
 -- what is `r` away and `tall` over the water's shore, brought to `to`: how tall it is there, seen from the bridge
 local EYE = 5

@@ -23,7 +23,8 @@ local O = Plan.BEYOND
 local WHITE = C3(1, 1, 1)
 
 local Beyond: any = {}
-Beyond.FROM, Beyond.TO, Beyond.FREE = T.dive - 0.04, T.title + 0.02, 14
+Beyond.FROM, Beyond.TO, Beyond.FREE = T.inside, T.title + 0.02, 14
+local WARMS = T.inside - 0.5 -- (its dust is there when the lens comes in)
 -- the strokes: { when, how bright }
 local BEATS = { { T.inside + 0.03, 0.55 }, { T.bolts, 1 }, { T.bolts + 0.05, 0.6 }, { 5.79, 0.9 }, { 5.9, 1 }, { 5.94, 0.55 }, { T.gather + 0.02, 0.9 }, { 6.11, 1 } }
 
@@ -55,6 +56,11 @@ local BX, BY = 0.00017, 0.0001
 local function axis(d: number): Vector3
 	local e = max(0, d)
 	return O + V(BX * e * e, BY * e * e, -d)
+end
+-- a place beside it: x to the right, y up (the way bends so little that its own right and up are nearly the world's)
+local function beside(d: number, x: number, y: number): Vector3
+	local e = max(0, d)
+	return O + V(BX * e * e + x, BY * e * e + y, 2 * e * (BX * x + BY * y) - d)
 end
 local function along(d: number): CFrame
 	local p = axis(d)
@@ -121,6 +127,12 @@ function Beyond.new(kit: any, X: any): any
 		end
 	end
 
+	local LINES = {}
+	for i = 1, streak.def.n do
+		local w, r = i * 2.39996, 15 + 72 * h(i, 71)
+		LINES[i] = { x = cos(w) * r, y = sin(w) * r, d = h(i, 72) * 420, late = 0.35 + 0.6 * h(i, 73), long = 16 + 34 * h(i, 74) }
+	end
+
 	-- the three, each for as long as its flash lasts: { shape, from, to, place at the start, place at the end, size, turned, eyes }
 	local SEEN = {
 		{ "beWhale", 5.6, 6.0, V(70, 66, -262), V(-58, 52, -236), 236, A(0.1, 0.25, -0.12), { V(-0.4, 0.07, 0.055) } },
@@ -137,10 +149,18 @@ function Beyond.new(kit: any, X: any): any
 		end
 	end
 
+	-- (the colors of a kind: as they are, and as they are in a flash)
+	local DIM, BRIGHT = {}, {}
+	for i, q in FLY do
+		DIM[i], BRIGHT[i] = F.times(q.color, 0.86), mix(q.color, WHITE, 0.45)
+	end
 	local on = false
 	function Y.at(t: number, _clock: number?, _k: number?)
 		if t < Beyond.FROM or t > Beyond.TO then
-			if on then
+			if t >= WARMS and t < Beyond.FROM then
+				on = true
+				mist.rate, motes.rate = 46, 90
+			elseif on then
 				on = false
 				mist.rate, motes.rate = 0, 0
 				back[1]:off()
@@ -174,34 +194,35 @@ function Beyond.new(kit: any, X: any): any
 		end
 		veil.add(CF(axis(-70)) * CFrame.lookAt(V(0, 0, 0), axis(900) - axis(-70)) * A(0, 0, 0.9 * u0 + g), V(330 * (1 - 0.3 * g), 330 * (1 - 0.3 * g), 1150), mix(rgb(206, 200, 232), WHITE, max(0.7 * f, g)))
 		-- what flies
-		for _, q in FLY do
+		local pale = max(f, g)
+		local swing, whirl = 0.35 * u0, u0 * (1 + 3 * g)
+		for i, q in FLY do
 			local d = q.d - s * q.fast
 			if d < -30 then
 				continue
 			end
-			local w = q.w + 0.35 * u0
-			local p = along(d) * V(cos(w) * q.r, sin(w) * q.r, 0)
+			local w = q.w + swing
+			local p = beside(d, cos(w) * q.r, sin(w) * q.r)
 			local size = q.size
-			local k = E.into(clamp((g - q.late * 0.5) / (1 - q.late * 0.5), 0, 1))
-			if k > 0 then
+			if g > 0 then
+				local k = E.into(clamp((g - q.late * 0.5) / (1 - q.late * 0.5), 0, 1))
 				p = p:Lerp(goal, k)
 				size *= 1 - 0.85 * k
 			end
-			q.p.add(CF(p) * q.turn * CFrame.fromAxisAngle(q.axis, q.spin * u0 * (1 + 3 * g)), size, mix(F.times(q.color, 0.86), mix(q.color, WHITE, 0.45), max(f, g)))
+			q.p.add(CF(p) * CFrame.fromAxisAngle(q.axis, q.spin * whirl) * q.turn, size, DIM[i]:Lerp(BRIGHT[i], pale))
 		end
 		-- lines of light: they show how fast it goes
-		for i = 1, streak.def.n do
-			local w = i * 2.39996
-			local r = 15 + 72 * h(i, 71)
-			local d = (h(i, 72) * 420 - s * 1.9) % 420 - 20
-			local c = along(d)
-			local p = c * V(cos(w) * r, sin(w) * r, 0)
-			local way = c.LookVector
+		for _, q in LINES do
+			local d = (q.d - s * 1.9) % 420 - 20
+			local p = beside(d, q.x, q.y)
+			local cf
 			if g > 0 then
-				p = p:Lerp(goal, g * (0.35 + 0.6 * h(i, 73)))
-				way = (goal - p).Unit
+				p = p:Lerp(goal, g * q.late)
+				cf = CFrame.lookAt(p, goal)
+			else
+				cf = CF(p) * A(2 * BY * max(0, d), -2 * BX * max(0, d), 0)
 			end
-			streak.add(CFrame.lookAt(p, p + way), V(0.2, 0.2, (16 + 34 * h(i, 74)) * (1 - 0.4 * g)), nil, 0.5 - 0.3 * max(f, g) + 0.5 * clamp((40 - d) / 60, 0, 0.6))
+			streak.add(cf, V(0.2, 0.2, q.long * (1 - 0.4 * g)), nil, 0.5 - 0.3 * pale + 0.5 * clamp((40 - d) / 60, 0, 0.6))
 		end
 		-- those who live here; the light stands behind them
 		local n = 0

@@ -5,7 +5,7 @@
 	the river under it and a city round it. Worked out here on the player's own device; no ids, nothing uploaded. All own
 	designs.
 		Forms.shapes(Shapes)        adds them to the films' common ones (once)
-		Forms.PLATES                the piece of road that will break: its plates, { mid, v = { first, last }, size }
+		Forms.PLATES[name]          the piece of road that will break: the plates of that shape, { mid, first, last, size }
 		Forms.road(x, z)            is that place of the road one of the plates'?
 	Everything stands in the bridge's own studs: the road is y = 0, it runs along Z. A vehicle's nose is at -Z, its wheels
 	stand on y = 0. Every color is baked in, made for a piece of the color Forms.BASE[name] (white if there is none): a
@@ -563,7 +563,7 @@ function Forms.shapes(Shapes: any)
 	-- the plates of the piece that breaks: cells round scattered points, close together where the hand comes down. One mesh
 	-- whose corners are moved plate by plate
 	add("brPlates", nil, function()
-		return Forms.plates(new, vert, tri, tone, paint)
+		return Forms.plates("brPlates", new, vert, tri, tone, paint)
 	end)
 
 	-- ══ RAILING, LAMPS ═════════════════════════════════════════════════
@@ -692,7 +692,7 @@ function Forms.shapes(Shapes: any)
 end
 
 -- ══ THE PLATES ═════════════════════════════════════════════════════════
-function Forms.plates(new: any, vert: any, tri: any, tone: any, paint: any): any
+function Forms.plates(name: string, new: any, vert: any, tri: any, tone: any, paint: any): any
 	local B = Forms.BREAK
 	local m = new()
 	local sites: { Vector2 } = {}
@@ -734,7 +734,8 @@ function Forms.plates(new: any, vert: any, tri: any, tone: any, paint: any): any
 		return (abs(a.X - b.X) < 1e-3 and (abs(a.X - B.x0) < 1e-3 or abs(a.X - B.x1) < 1e-3)) or (abs(a.Y - b.Y) < 1e-3 and (abs(a.Y - B.z0) < 1e-3 or abs(a.Y - B.z1) < 1e-3))
 	end
 	local lines = paint(Forms.NEAR[1], Forms.NEAR[2])
-	table.clear(Forms.PLATES)
+	local out = {}
+	Forms.PLATES[name] = out
 	for k, s in sites do
 		local poly = { V2(B.x0, B.z0), V2(B.x1, B.z0), V2(B.x1, B.z1), V2(B.x0, B.z1) }
 		for j, q in sites do
@@ -837,7 +838,7 @@ function Forms.plates(new: any, vert: any, tri: any, tone: any, paint: any): any
 		for _, p in rim do
 			size = max(size, (p - c).Magnitude)
 		end
-		table.insert(Forms.PLATES, { mid = V(c.X, 0, c.Y), first = first, last = #m.v, size = size })
+		table.insert(out, { mid = V(c.X, 0, c.Y), first = first, last = #m.v, size = size })
 	end
 	return m
 end
