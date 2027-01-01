@@ -870,7 +870,7 @@ function Fx.step(dt: number)
 		for _, m in Tags:GetTagged("Beneath") do
 			white = white or m:GetAttribute("SysPlace") == "white"
 		end
-		Shapes.white = white
+		Shapes.white, Shapes.floorY = white, Fx.centre().Y
 	end
 	for _, j in table.clone(jobs) do
 		if not j.over then

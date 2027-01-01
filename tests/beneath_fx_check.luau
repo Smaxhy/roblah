@@ -327,7 +327,7 @@ local CUES: { { any } } = {
 	{ "sysCorrect", { slabs = { 12, 13 }, wind = 1.5, secs = 8 }, 4 }, { "sysThreadCut", { left = 1 }, 0.2 }, { "sysCorrectEnd", { cut = true }, 2 }, { "sysCorrect", { slabs = { 12, 13 }, wind = 1.5, secs = 3 } }, { "sysCorrectEnd", { cut = false } },
 	{ "sysStones", { n = 4, hold = 1.6, list = { { C.X, C.Y + 14, C.Z, 7 }, { C.X + 9, C.Y + 16, C.Z, 6 } } }, 2.4 }, { "sysStoneFly", { n = 4, k = 1, to = p3(0, 60), at = p3(0, 40), time = 0.9 }, 2 },
 	{ "sysFailure", { at = p3(0, 0), body = bodies.system } }, { "sysLeak", { body = bodies.system, secs = 1 } }, { "sysScatter", { at = p3(0, 0), secs = 3, body = bodies.system }, 2 }, { "sysGather", { at = p3(40, 0), secs = 1.2 } },
-	{ "sysCannot", { slabs = { 9, 10 } } }, { "sysSphere", { safe = 9, time = 6, at = p3(0, 0), body = bodies.system, r = 140 }, 6 }, { "sysSphereEnd", { hit = 1 } }, { "sysSphere", { safe = 9, time = 6, at = p3(0, 0), body = bodies.system, r = 140 }, 3 }, { "sysClear", {} },
+	{ "sysCannot", { slabs = { 9, 10 } } }, { "sysSphere", { safe = 9, time = 6, at = p3(0, 0), body = bodies.system, r = 140 }, 6 }, { "sysSphereEnd", { hit = 1 } }, { "sysSphere", { safe = 9, time = 6, at = p3(0, 0), body = bodies.system, r = 140 }, 3 }, { "sysClear", {} }, { "sysLast", { body = bodies.system, from = p3(0, 20), secs = 1.2 } },
 }
 for _, fps in { 20, 60, 144 } do
 	local dirty: { string } = {}
