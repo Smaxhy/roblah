@@ -272,8 +272,8 @@ function Forms.shapes(Shapes: any)
 				end
 			end
 		end
-		-- towers: { u, z, width, height, broken, roofed }
-		for i, q in { { 0, 4, 10.5, 66, 0, true }, { -18, -14, 7, 50, 0.35, false }, { 17, -18, 6.4, 46, 0, true }, { 20, 22, 7.6, 40, 0.5, false }, { -21, 25, 6, 52, 0, true }, { -46, -44, 6.4, 34, 0.45, false }, { 44, -50, 6, 38, 0, true }, { 48, 40, 6.8, 30, 0.6, false }, { -48, 52, 6, 36, 0, true }, { -4, -62, 7.4, 32, 0.3, false }, { 6, 74, 7, 36, 0, true } } do
+		-- towers: { u, z, width, height, broken, roofed } (none as high as the middle of the tunnel: he flies there)
+		for i, q in { { 0, 4, 9.5, 36, 0, true }, { -18, -14, 7, 46, 0.35, false }, { 17, -18, 6.4, 34, 0, true }, { 20, 22, 7.6, 38, 0.5, false }, { -21, 25, 6, 38, 0, true }, { -46, -44, 6.4, 34, 0.45, false }, { 44, -50, 6, 38, 0, true }, { 48, 40, 6.8, 30, 0.6, false }, { -48, 52, 6, 36, 0, true }, { -4, -62, 7.4, 32, 0.3, false }, { 6, 74, 7, 36, 0, true } } do
 			local y = high(q[1], q[2])
 			local cf = onWall(q[1], q[2], y - 3) * A(0.05 * hs(i, 3), h(i, 4) * 3, 0.06 * hs(i, 5))
 			drum(m, cf, q[3] * 1.1, q[3] * 0.92, q[4], 8, stone, q[5], true)
@@ -316,7 +316,7 @@ function Forms.shapes(Shapes: any)
 	add("beVeil", function()
 		local m = new()
 		local n, rows = 30, 15
-		local a0, a1, a2 = rgb(30, 22, 66), rgb(92, 76, 168), rgb(206, 212, 252)
+		local a0, a1, a2 = rgb(26, 18, 56), rgb(104, 86, 184), rgb(206, 212, 252)
 		local last: any = nil
 		for j = 0, rows do
 			local k = j / rows
@@ -325,7 +325,9 @@ function Forms.shapes(Shapes: any)
 				local w = i % n / n * 2 * pi
 				-- (long rags of light, wound like water down a drain)
 				local s = fbm(cos(w + k * 2.4) * 1.5, sin(w + k * 2.4) * 1.5, k * 2.2)
-				local c = F.ramp({ a0, a1, a2 }, clamp(k * 0.94 + s * 0.3 * sin(k * pi) ^ 0.7 - 0.02, 0, 1))
+				-- (dark further in, so that what stands there by the lightning shows; the light at its end is one small place)
+				local dark = 0.4 - 0.34 * clamp(k / 0.3, 0, 1) + clamp((k - 0.82) / 0.18, 0, 1) ^ 2
+				local c = F.ramp({ a0, a1, a2 }, clamp(dark + s * 0.5 * (1 - 0.5 * k), 0, 1))
 				local r = 1 - 0.9 * k ^ 1.4
 				id[i] = vert(m, V(cos(w) * r, sin(w) * r, -k), c)
 			end
@@ -499,7 +501,7 @@ function Forms.shapes(Shapes: any)
 				local x = i * 0.11
 				local knee = V(x * 2.3 + 0.03 * e, 0.46 + 0.04 * hs(i, e + 2), e * 0.2)
 				local foot = V(x * 3.6 + 0.05 * e, -0.5, e * 0.3)
-				limb(m, { { V(x, 0.28, e * 0.05), 0.034 }, { V(x, 0.28, e * 0.05):Lerp(knee, 0.6) + V(0, 0.03, 0), 0.024 }, { knee, 0.021 }, { knee:Lerp(foot, 0.4) + V(0, 0, e * 0.03), 0.014 }, { foot, 0.004 } }, 5)
+				limb(m, { { V(x, 0.28, e * 0.05), 0.042 }, { V(x, 0.28, e * 0.05):Lerp(knee, 0.6) + V(0, 0.03, 0), 0.032 }, { knee, 0.029 }, { knee:Lerp(foot, 0.4) + V(0, 0, e * 0.03), 0.021 }, { foot, 0.007 } }, 5)
 				spike(m, knee, knee + V(0.02 * i, 0.1, e * 0.04), 0.012)
 			end
 		end

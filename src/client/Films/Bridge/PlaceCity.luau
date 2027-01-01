@@ -5,8 +5,9 @@
 	shore with their floors and lit windows, the town behind them, and roofs and hills that are hardly more than haze. Each
 	depth is one shape in the bridge's own studs; the haze between is in its colors already (the air of the game adds to it).
 	The towers have nine ways to be built and none has its double. Where the sun stands the town is low and the river opens.
-		brShore, brShoreB     the near shore: ahead and to the left; behind us
-		brTown1..4            what lies behind it, a quarter of the way round each: the town, the last roofs, hills, water
+		brShore               the near shore, ahead and to the left
+		brTown1..3            what lies behind it: the town, the last roofs, hills, water. 1 = to the right (and the shore
+		                      there), 2 = ahead, 3 = to the left. Behind the lens there is nothing: no moment of the film looks there
 		brLit      the windows where somebody left the light on
 		brRiver, brGlint (the sun on the water: used three times over, each lot bright in its turn)
 	Roblox draws no piece longer than 2,048 studs: that is why it is cut up, and why what would stand at 3,000 studs stands at
@@ -29,7 +30,7 @@ local function at(az: number, r: number, y: number): Vector3
 	return V(-sin(a) * r, y, -cos(a) * r)
 end
 City.at = at
-City.PARTS = { "brShore", "brShoreB", "brTown1", "brTown2", "brTown3", "brTown4" }
+City.PARTS = { "brShore", "brTown1", "brTown2", "brTown3" }
 City.EDGE = 1000 -- (how far the river's own piece goes)
 -- what is `r` away and `tall` over the water's shore, brought to `to`: how tall it is there, seen from the bridge
 local EYE = 5
@@ -46,7 +47,7 @@ return function(add: any, K: any): any
 
 	-- ── a building ── m: its walls, L: its lit windows; air = how much haze lies before it
 	local record: { any }? = nil -- (City.blocks: where they are, how large, what color; nothing is built)
-	local function town(m: any, L: any?, air: number)
+	local function town(m: any, L: any?, air: number, less: boolean?)
 		local T: any = {}
 		local function see(c: Color3, y: number): Color3
 			local k = air + (1 - air) * 0.42 * exp(-(y - WATER) / 75)
@@ -273,6 +274,12 @@ return function(add: any, K: any): any
 				kind = b.kind or ({ "bands", "fins", "holes", "pairs" })[1 + floor(h(b.seed, 4) * 3.999)], wall = b.wall or WALLS[1 + floor(h(b.seed, 5) * 7.999)], glass = b.glass or GLASS[1 + floor(h(b.seed, 6) * 3.999)],
 				floor = (b.floor or 1) * (11 + 6 * h(b.seed, 7)), room = (b.room or 1) * (9 + 6 * h(b.seed, 8)), lit = b.lit, lift = b.lift,
 			}
+			if less then
+				-- (every window is too much: broad ribs and bands say "floors" too)
+				o.kind = if o.kind == "holes" then "bands" elseif o.kind == "pairs" then "fins" else o.kind
+				o.floor *= if o.kind == "bands" then 2.6 else 9
+				o.room *= if o.kind == "fins" then 2.2 else 9
+			end
 			if record then
 				table.insert(record, { b = b, c = see(mix(o.wall, o.glass, 0.42), b.y + b.tall * 0.6), top = see(o.wall, b.y + b.tall) })
 				return
@@ -289,16 +296,16 @@ return function(add: any, K: any): any
 		{ "needle", 25, 890, 78, 78, 548, 0.5, "fins" }, { "steps", 14.5, 730, 74, 66, 318, 0.25, "holes" }, { "round", 31.5, 820, 62, 62, 262, 0, "bands" }, { "slab", 19.5, 760, 92, 70, 236, 0.9, "bands" },
 		{ "twist", 8.6, 800, 58, 58, 352, 0.2, "bands" }, { "old", 11.4, 690, 56, 50, 170, 0.1, "holes" }, { "stack", 35.2, 905, 72, 72, 214, 0.4, "pairs" }, { "slope", 22.4, 700, 54, 54, 150, 0.7, "pairs" }, { "twin", 4.4, 905, 84, 60, 292, 0.1, "fins" },
 		{ "slab", -5.5, 790, 84, 62, 212, -0.3, "fins" }, { "steps", -10.5, 860, 68, 60, 286, -0.1, "fins" }, { "slope", -15.6, 760, 60, 56, 186, -0.6, "bands" }, { "round", -20.5, 850, 54, 54, 232, 0, "fins" }, { "stack", -26, 800, 66, 60, 158, -0.5, "holes" },
-		{ "twin", 66, 1010, 88, 64, 330, 1.2, "bands" }, { "needle", 74, 930, 64, 64, 404, 1, "bands" }, { "slab", 79.5, 860, 90, 66, 246, 1.5, "pairs" }, { "round", 86, 940, 66, 66, 300, 0, "fins" }, { "steps", 93, 880, 72, 64, 274, 1.5, "fins" }, { "old", 70, 870, 60, 56, 160, 1.1, "holes" }, { "slope", 100, 900, 58, 58, 210, 1.7, "bands" }, { "twist", 106, 980, 62, 62, 318, 1.4, "bands" },
-		{ "steps", 158, 830, 74, 64, 272, 0.2, "fins" }, { "slab", 166, 760, 86, 60, 214, 0, "pairs" }, { "round", 174, 850, 62, 62, 306, 0, "bands" }, { "slope", 186, 770, 60, 54, 190, -0.2, "holes" }, { "needle", 193, 900, 70, 70, 420, 0.3, "fins" }, { "old", 201, 790, 58, 52, 168, 0.1, "holes" }, { "twin", 210, 880, 80, 58, 262, 0.4, "fins" },
+		{ "twin", 66, 1010, 88, 64, 330, 1.2, "bands" }, { "needle", 74, 930, 64, 64, 404, 1, "bands" }, { "slab", 79.5, 860, 90, 66, 246, 1.5, "pairs" }, { "round", 86, 940, 66, 66, 300, 0, "fins" }, { "steps", 93, 880, 72, 64, 274, 1.5, "fins" }, { "old", 70, 870, 60, 56, 160, 1.1, "holes" },
+		{ "old", 201, 790, 58, 52, 168, 0.1, "holes" }, { "twin", 210, 880, 80, 58, 262, 0.4, "fins" },
 	}
 	local near: any = {}
 	for half = 1, 2 do
-		near[half] = function(one: any, lit: any?)
+		near[half] = function(one: any, lit: any?, less: boolean?)
 			local function mine(az: number): boolean
 				return (az > 140 and az < 300) == (half == 2)
 			end
-			local T = town(one, lit, 0.24)
+			local T = town(one, lit, 0.24, less)
 			for i, q in NEAR do
 				if mine(q[2]) then
 					T.put({ way = q[1], az = q[2], r = q[3], w = q[4], d = q[5], tall = q[6], turn = q[7], kind = q[8], seed = i * 7 + 2, lit = 0.035, floor = if q[8] == "holes" then 1.35 else 1, room = if q[8] == "holes" or q[8] == "pairs" then 1.25 else 1 })
@@ -307,7 +314,7 @@ return function(add: any, K: any): any
 			local see = T.see
 			-- the quay and the low town along it
 			local WALL, LAND = rgb(98, 86, 82), rgb(78, 70, 70)
-			for _, q in { { -62, 37, 604 }, { 60, 118, 800 }, { 146, 224, 590 } } do
+			for _, q in { { -62, 37, 604 }, { 60, 98, 800 }, { 196, 224, 590 } } do
 				if not mine(q[1]) then
 					continue
 				end
@@ -319,19 +326,21 @@ return function(add: any, K: any): any
 					local up = V(0, 9, 0)
 					face(one, { p, s, s + up, p + up }, { see(dim(WALL, 0.6), WATER), see(dim(WALL, 0.6), WATER), see(WALL, WATER + 30), see(WALL, WATER + 30) }, -p)
 					face(one, { p + up, s + up, at(a1, City.EDGE, WATER + 8), at(a0, City.EDGE, WATER + 8) }, { see(LAND, WATER + 40), see(LAND, WATER + 40), HAZE, HAZE }, V(0, 1, 0))
-					for k = 1, 3 do
+					for k = 1, if less then 1 else 3 do
 						local az = a0 + (a1 - a0) * h(i * 5 + k, q[3])
 						local tall = 16 + 44 * h(i * 5 + k, 8) ^ 2
-						if within(az, 0) > 4.5 and within(az, 180) > 4.5 then
+						if within(az, 0) > 4.5 and not (less and i % 2 == 0) then
 							T.put({ way = if h(i, k) > 0.3 then "slab" else "slope", az = az, r = q[3] + 42 + k * 24, w = 24 + 26 * h(i + k, 9), d = 40, tall = tall, seed = i * 13 + k + q[3], kind = if k == 1 then "pairs" else "none", lit = if k == 1 then 0.06 else nil, floor = 1.3, room = 1.3 })
 						end
 					end
 				end
 			end
-			-- where the bridge comes ashore, both ends: the blocks that hold its cables, then arches
+			if half == 2 then
+				return
+			end
+			-- where the bridge comes ashore: the blocks that hold its cables, then arches
 			do
-				local e = if half == 1 then -1 else 1
-				local z0 = if e < 0 then Plan.ROAD.far else Plan.TOWER.z[1] + Plan.TOWER.z[2] - Plan.ROAD.far
+				local e, z0 = -1, Plan.ROAD.far
 				local stone = rgb(118, 104, 98)
 				local function wallBox(x: number, y0: number, y1: number, z: number, w: number, d: number, c: Color3)
 					local lo, hi = see(dim(c, 0.72), y0 + 30), see(c, y1 + 60)
@@ -350,9 +359,6 @@ return function(add: any, K: any): any
 					wallBox(0, WATER, -12, z0 + e * (30 + i * 58), 58, 11, stone)
 				end
 			end
-			if half == 2 then
-				return
-			end
 			-- a freight boat on its way to where it will not get today
 			local b, bz = at(41, 560, WATER), 0
 			box(one, CFrame.new(b) * CFrame.Angles(0, 0.9, 0) * CFrame.new(0, 2.6, bz), V(13, 5.4, 62), see(rgb(70, 46, 44), WATER + 70))
@@ -363,16 +369,11 @@ return function(add: any, K: any): any
 		end
 	end
 	-- (which windows: those ahead and on the city's side; behind us the sun is on the walls)
-	add("brShore", nil, function()
+	add("brShore", nil, function(less: boolean?)
 		local m = new()
-		near[1](m, nil)
+		near[1](m, nil, less)
 		return m
-	end)
-	add("brShoreB", nil, function()
-		local m = new()
-		near[2](m, nil)
-		return m
-	end)
+	end, true)
 
 	-- ══ THE TOWN BEHIND ════════════════════════════════════════════════
 	local WAY = { "steps", "slab", "round", "needle", "slope", "stack", "old", "twin", "slab" }
@@ -380,8 +381,8 @@ return function(add: any, K: any): any
 		return (1 - 0.8 * exp(-(within(az, City.SUN + 1) / 10) ^ 2)) * (1 - 0.45 * exp(-(within(az, -70) / 34) ^ 2))
 	end
 	local wet: any
-	local function town2(m: any, L: any?, from: number, to: number)
-		local T = town(m, L, 0.56)
+	local function town2(m: any, L: any?, from: number, to: number, less: boolean?)
+		local T = town(m, L, 0.56, less)
 		local i, az = 0, -66
 		while az < 262 do
 			i += 1
@@ -390,20 +391,23 @@ return function(add: any, K: any): any
 				local rise = 0.42 + 0.58 * clamp(0.5 + 0.9 * F.noise(az * 0.045, 11, 4), 0, 1)
 				local tall = (110 + 330 * h(i, 21) ^ 1.6) * open(az) * rise + 24
 				local r, r2 = 1160 + 420 * h(i, 23), 1050 + 250 * h(i, 23)
-				T.put({ way = WAY[1 + (i * 4 + floor(h(i, 22) * 3)) % #WAY], az = az, r = r2, w = (62 + 44 * h(i, 24)) * r2 / r, d = 62 + 30 * h(i, 25), tall = far(r, r2, tall), seed = i * 11 + 5, lit = 0.02, kind = if i % 4 == 0 then "fins" elseif i % 4 == 2 then "bands" else "none", floor = 2.6, room = 2, lift = 2 })
+				T.put({ way = WAY[1 + (i * 4 + floor(h(i, 22) * 3)) % #WAY], az = az, r = r2, w = (62 + 44 * h(i, 24)) * r2 / r, d = 62 + 30 * h(i, 25), tall = far(r, r2, tall), seed = i * 11 + 5, lit = 0.02, kind = if less then "none" elseif i % 4 == 0 then "fins" elseif i % 4 == 2 then "bands" else "none", floor = 2.6, room = 2, lift = 2 })
 			end
 			az += 2.5 + 2.5 * h(i, 26)
 		end
 	end
-	for quarter = 1, 4 do
-		local from, to = -66 + (quarter - 1) * 90, -66 + quarter * 90
-		add("brTown" .. quarter, nil, function()
+	for part, q in { { 195, 285 }, { -75, 15 }, { 15, 100 } } do
+		local from, to = q[1], q[2]
+		add("brTown" .. part, nil, function(less: boolean?)
 			local m = new()
-			town2(m, nil, from, to)
+			town2(m, nil, from, to, less)
+			if part == 1 then
+				near[2](m, nil, less)
+			end
 			local T = town(m, nil, 0.78)
 			for i = 1, 74 do
 				local az = -75 + 335 * i / 74 + hs(i, 31) * 1.6
-				if az >= from and az < to then
+				if az >= from and az < to and not (less and i % 2 == 0) then
 					local r, r2 = 1900 + 500 * h(i, 32), 1310 + 45 * h(i, 32)
 					local tall = (90 + 330 * h(i, 34) ^ 2) * (0.35 + 0.65 * open(az)) + 22
 					T.put({ way = ({ "slab", "needle", "slope", "slab", "old" })[1 + i % 5], az = az, r = r2, w = (80 + 60 * h(i, 33)) * r2 / r, d = 40, tall = far(r, r2, tall), seed = i * 17 + 3, kind = "none" })
@@ -413,7 +417,7 @@ return function(add: any, K: any): any
 			for k, q in { { 2500, 1385, 150, 0.86 }, { 2900, 1408, 250, 0.93 } } do
 				local last: any = nil
 				local c = mix(rgb(96, 92, 120), HAZE, q[4])
-				local n = math.ceil((to - from) / 5)
+				local n = math.ceil((to - from) / (if less then 9 else 5))
 				for i = 0, n do
 					local az = from + (to - from) * i / n
 					local y = 20 + q[3] * clamp(0.55 + 0.8 * F.fbm(cos(rad(az)) * 2.1 + k * 7, sin(rad(az)) * 2.1, 5), 0.12, 1.3) * (1 - 0.35 * exp(-(within(az, City.SUN) / 14) ^ 2))
@@ -425,7 +429,7 @@ return function(add: any, K: any): any
 				end
 			end
 			-- and the water out there
-			local n = math.ceil((to - from) / 8)
+			local n = math.ceil((to - from) / (if less then 15 else 8))
 			for i = 0, n - 1 do
 				local a0, a1 = from + (to - from) * i / n, from + (to - from) * (i + 1) / n
 				for _, q in { { City.EDGE - 4, 1200 }, { 1200, 1412 } } do
@@ -433,14 +437,16 @@ return function(add: any, K: any): any
 				end
 			end
 			return m
-		end)
+		end, true)
 	end
-	add("brLit", nil, function()
+	add("brLit", nil, function(less: boolean?)
 		local m = new()
 		near[1](new(), m)
-		town2(new(), m, -14, 104)
+		if not less then
+			town2(new(), m, -14, 104)
+		end
 		return m
-	end)
+	end, true)
 
 	-- ══ THE RIVER ══════════════════════════════════════════════════════
 	local DEEP, WARM = mix(Plan.C.water, rgb(48, 84, 138), 0.6), rgb(255, 196, 138)
@@ -451,10 +457,10 @@ return function(add: any, K: any): any
 		local sun = exp(-(within(az, City.SUN) / (9 + 15 * exp(-r / 500))) ^ 2)
 		return mix(c, WARM, 0.42 * sun * clamp(r / 420, 0.25, 1))
 	end
-	add("brRiver", nil, function()
+	add("brRiver", nil, function(less: boolean?)
 		local m = new()
-		local rings = { 0, 70, 150, 260, 390, 540, 690, 840, City.EDGE }
-		local n = 45
+		local rings = if less then { 0, 120, 300, 600, City.EDGE } else { 0, 70, 150, 260, 390, 540, 690, 840, City.EDGE }
+		local n = if less then 30 else 45
 		local last = nil
 		for _, r in rings do
 			local id = {}
@@ -471,7 +477,7 @@ return function(add: any, K: any): any
 			last = id
 		end
 		-- the run of the water: long thin marks across the line of sight, lighter and darker than what they lie on
-		for i = 1, 640 do
+		for i = 1, if less then 110 else 640 do
 			local r = 120 + 860 * h(i, 71) ^ 1.2
 			local az = h(i, 72) * 360
 			local p = at(az, r, WATER + 0.5 + 0.0012 * r)
@@ -482,12 +488,12 @@ return function(add: any, K: any): any
 			face(m, { p - u, p - f, p + u, p + f }, if h(i, 76) > 0.45 then mix(c, HAZE, 0.3) else dim(c, 0.8), V(0, 1, 0))
 		end
 		return m
-	end)
+	end, true)
 	-- the sun on it: small bright scales in its road, closer together toward its middle
 	do
-		add("brGlint", WARM, function()
+		add("brGlint", WARM, function(less: boolean?)
 			local m = new()
-			for i = 1, 270 do
+			for i = 1, if less then 110 else 270 do
 				local s = i + 1000
 				local r = 190 + 1030 * h(s, 81) ^ 1.2
 				local wide = 3.2 + 9.5 * exp(-r / 620)
@@ -500,7 +506,7 @@ return function(add: any, K: any): any
 				face(m, { p - u, p - f, p + u, p + f }, mix(WARM, rgb(255, 232, 198), h(s, 85)), V(0, 1, 0))
 			end
 			return m
-		end)
+		end, true)
 	end
 	-- ══ THE SAME CITY IN BLOCKS ═══ for where no mesh can be made (client/Films/Bridge/PlaceSpare). Made of the same list:
 	-- { block = { { cf, size, color } .. }, Wedge = .., lit = .. }

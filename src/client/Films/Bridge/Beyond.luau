@@ -44,10 +44,10 @@ function Beyond.light(t: number): any
 	-- (the light stands behind the lens and over it, whatever the sky looks like: what faces us has its shape, and those who
 	-- live there, dark by themselves, stand before the mist)
 	local k = flash(t)
-	local haze = mix(rgb(84, 112, 200), rgb(168, 192, 242), 0.55 * k)
+	local haze = mix(rgb(50, 74, 150), rgb(136, 162, 224), 0.55 * k)
 	return {
 		aim = true, sun = V(-0.42, 0.58, 0.7).Unit, sunColor = mix(rgb(194, 206, 255), rgb(232, 238, 255), k), sunPower = 2.5 + 1.3 * k, ambient = mix(rgb(148, 170, 238), rgb(222, 232, 255), k), ambientLow = rgb(132, 110, 190), ambientPower = 1.55 + 0.5 * k,
-		top = rgb(20, 38, 108), horizon = haze, below = rgb(20, 30, 90), haze = haze, hazeDensity = 0.0019, clouds = 0, stars = 0, exposure = 0.12, saturation = 0.06, contrast = 0.08, bright = 0, tint = WHITE, bloom = 0.45, shadow = 60,
+		top = rgb(12, 26, 80), horizon = haze, below = rgb(12, 20, 66), haze = haze, hazeDensity = 0.0019, clouds = 0, stars = 0, exposure = 0.12, saturation = 0.06, contrast = 0.08, bright = 0, tint = WHITE, bloom = 0.45, shadow = 60,
 		air = { 0.46, 0, 2.2, 0 },
 	}
 end
@@ -75,9 +75,10 @@ local function flow(t: number): number
 end
 
 -- { shape, turned to (0 = under us, 90 = on the right, 180 = over us), where at the start, how it turns on }
+-- (they leave a window for each of the three who live here: above at first, then on the left, then higher on the left)
 local LANDS = {
-	{ "beBones", -46, 92, 10 }, { "beFrost", 172, 165, 14 }, { "beHold", 70, 236, -8 },
-	{ "beFrost", -88, 395, 12 }, { "beBones", 104, 470, -12 }, { "beHold", 196, 560, 10 }, { "beBones", 4, 640, 8 },
+	{ "beBones", -42, 92, 10 }, { "beHold", 82, 190, -8 }, { "beFrost", 12, 312, 10 },
+	{ "beFrost", 152, 410, 10 }, { "beHold", -88, 520, 8 }, { "beBones", 104, 590, -10 }, { "beBones", 196, 690, 10 },
 }
 
 function Beyond.new(kit: any, X: any): any
@@ -100,14 +101,20 @@ function Beyond.new(kit: any, X: any): any
 	local DARK = rgb(20, 14, 36)
 	local beasts = { beWhale = thing("beWhale", 1, "SmoothPlastic", { color = DARK }), beAntler = thing("beAntler", 1, "SmoothPlastic", { color = DARK }), beStrider = thing("beStrider", 1, "SmoothPlastic", { color = DARK }) }
 	local eyes = pile({ mesh = "beStreak", n = 3, mat = "Neon", color = rgb(236, 226, 255), cast = false, fixed = true })
-	local ruins = { thing("beShaft", if low then 5 else 11, "Limestone"), thing("beArch", if low then 2 else 5, "Limestone"), thing("rock1", if low then 10 else 26, "Slate", { color = rgb(168, 152, 190), only = false, like = "CornerWedge" }), thing("rock2", if low then 8 else 22, "Slate", { color = rgb(146, 132, 178), only = false, like = "Wedge" }), thing("brCarFar", 3, "SmoothPlastic"), thing("brLamp", 2, "SmoothPlastic", { color = rgb(255, 255, 255) }) }
+	local ruins = { thing("beShaft", if low then 5 else 11, "Limestone"), thing("beArch", if low then 2 else 5, "Limestone"), thing("rock1", if low then 7 else 26, "Slate", { color = rgb(168, 152, 190), only = false, like = "CornerWedge" }), thing("rock2", if low then 5 else 22, "Slate", { color = rgb(146, 132, 178), only = false, like = "Wedge" }), thing("brCarFar", 3, "SmoothPlastic"), thing("brLamp", 2, "SmoothPlastic", { color = rgb(255, 255, 255) }) }
 	local streak = pile({ mesh = "beStreak", like = "plate", n = 44, mat = "Neon", color = rgb(190, 200, 255), clear = 0.35, cast = false })
 	local KIND = { "beShaft", "beArch", false, false, "brCarFar", "brLamp" } :: { any }
 	local spare = Spare.new(kit, {
 		beBones = if low then 1 else 2, beFrost = if low then 1 else 2, beHold = if low then 1 else 2, beBolt = 4, beWhale = 1, beAntler = 1, beStrider = 1,
 		beShaft = ruins[1].def.n, beArch = ruins[2].def.n, brCarFar = 3, brLamp = 2,
 	})
-	local back = { kit:beam({ emission = 0.8 }), kit:beam({ emission = 0.8 }) }
+	local GLOW = { emission = 0.8, fade = 0.5 } -- (soft all round: a light in the mist, no window)
+	local back, core = { kit:beam(GLOW), kit:beam(GLOW) }, kit:beam(GLOW)
+	-- (told where it bends though it is straight: so its picture lies evenly along it, and both its ends are soft)
+	local function glow(b: any, mid: Vector3, half: number, wide: number, c: Color3, clear: number)
+		local up = V(0, half, 0)
+		b:set(mid - up, mid + up, up * 0.667, up * 0.667, wide, wide, c, clear)
+	end
 	local lamp = kit:light()
 	local mist = kit:emitter({ tex = "smoke", at = along(190) * A(pi / 2, 0, 0), box = V(170, 30, 170), colors = { rgb(136, 164, 232), rgb(56, 84, 172) }, size = { { 0, 20 }, { 1, 46 } }, clear = { { 0, 1 }, { 0.3, 0.86 }, { 1, 1 } }, life = { 0.5, 0.8 }, speed = { 190, 300 }, spread = { 4, 4 }, spin = { -20, 20 }, rot = { 0, 360 }, emission = 0.25 })
 	local motes = kit:emitter({ tex = "glow", at = along(170) * A(pi / 2, 0, 0), box = V(110, 20, 110), color = rgb(214, 222, 255), size = { { 0, 0.1 }, { 0.3, 0.8 }, { 1, 0.5 } }, clear = { { 0, 1 }, { 0.2, 0.1 }, { 1, 0.4 } }, life = { 0.35, 0.6 }, speed = { 280, 420 }, spread = { 3, 3 }, emission = 0.9 })
@@ -142,9 +149,9 @@ function Beyond.new(kit: any, X: any): any
 
 	-- the three, each for as long as its flash lasts: { shape, from, to, place at the start, place at the end, size, turned, eyes }
 	local SEEN = {
-		{ "beWhale", 5.6, 6.0, V(70, 66, -262), V(-58, 52, -236), 236, A(0.1, 0.25, -0.12), { V(-0.4, 0.07, 0.055) } },
-		{ "beAntler", 5.74, 6.1, V(-106, -34, -262), V(-96, -26, -226), 196, A(0.05, pi - 0.5, 0.06), { V(-0.022, 0.18, -0.2), V(0.022, 0.18, -0.2) } },
-		{ "beStrider", 5.86, 6.22, V(112, -12, -272), V(92, -18, -232), 190, A(0, 0.3, 0.12), {} },
+		{ "beWhale", 5.56, 5.76, V(66, 64, -170), V(-26, 54, -150), 150, A(0.16, 0.25, -0.1), { V(-0.4, 0.07, 0.055) } },
+		{ "beAntler", 5.73, 5.94, V(-104, -26, -186), V(-86, -16, -164), 146, A(0.05, pi - 0.45, 0.04), { V(-0.022, 0.18, -0.2), V(0.022, 0.18, -0.2) } },
+		{ "beStrider", 5.9, 6.14, V(-122, 20, -214), V(-96, 14, -190), 168, A(0, pi - 0.35, 0.06), {} },
 	}
 	local STROKES = {}
 	for i, b in BEATS do
@@ -173,6 +180,7 @@ function Beyond.new(kit: any, X: any): any
 				mist.rate, motes.rate = 0, 0
 				back[1]:off()
 				back[2]:off()
+				core:off()
 				lamp:off()
 			end
 			return
@@ -254,17 +262,20 @@ function Beyond.new(kit: any, X: any): any
 				for _, e in q[8] do
 					eyes.add(cf * CF(e * q[6]), q[6] * 0.016)
 				end
-				local k = F.bump(0, 0.12, 0.7, 1, u) * (0.35 + 0.65 * f)
+				local k = F.bump(0, 0.15, 0.75, 1, u) * (0.5 + 0.5 * f)
 				if n < 2 and k > 0.03 then
 					n += 1
-					local off = (p - O).Unit * 70
-					back[n]:set(p + off - V(0, 0.62 * q[6], 0), p + off + V(0, 0.62 * q[6], 0), V(0, 0, 0), V(0, 0, 0), q[6] * 1.25, q[6] * 1.25, rgb(196, 196, 255), 1 - 0.62 * k)
+					local mid = p + (p - O).Unit * 60 + V(0, 0.06 * q[6], 0)
+					glow(back[n], mid, 1.05 * q[6], q[6] * 1.9, rgb(150, 156, 255), 1 - 0.9 * k)
 				end
 			end
 		end
 		for i = n + 1, 2 do
 			back[i]:off()
 		end
+		-- (and a light a long way off, where it all runs to: he is never dark before the dark)
+		local far = axis(430 - 240 * g)
+		glow(core, far, 170, 300, mix(rgb(150, 140, 232), rgb(214, 220, 255), max(f, g)), 0.5 - 0.3 * max(f, g))
 		-- lightning
 		local best, where = 0, nil
 		for _, q in STROKES do

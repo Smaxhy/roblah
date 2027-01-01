@@ -385,13 +385,13 @@ return function(add: any, K: any): any
 		return m
 	end)
 	-- a delivery van, its nose pushed in, its rear doors open and what it carried on the road behind it
-	add("brVan", nil, function()
+	add("brVan", nil, function(less: boolean?)
 		local m = new()
 		car(m, m, {
 			L = 18.4, W = 7.2, top = { { -9.2, 3.1 }, { -8.6, 3.6 }, { -6.3, 4.1 }, { -2.2, 4.1 }, { 4, 4.1 }, { 9.2, 4.1 } },
 			sill = 0.95, crease = 2.5, wheels = { -5.9, 5.7 }, r = 1.3, arch = 1.56, cab = { -6.3, -4.1, 9.0, 9.2 }, roof = 8.1, foot = 3.34, head = 3.02,
 			posts = { -1.6 }, panel = -1.6, seams = { -1.7, 2.6 }, handles = { -2.3, 2 }, panes = { front = "gone", l1 = "star", back = "open" }, dent = 1.5, dentSide = 1,
-		})
+		}, less)
 		-- a stripe along it, and its load room, black
 		for side = -1, 1, 2 do
 			face(m, { V(side * 3.66, 2.5, -1.4), V(side * 3.66, 2.5, 9), V(side * 3.6, 3.1, 9), V(side * 3.6, 3.1, -1.4) }, rgb(150, 84, 58), V(side, 0, 0))
@@ -409,7 +409,7 @@ return function(add: any, K: any): any
 			box(m, CF(q[1], q[3] / 2, q[2]) * CFrame.Angles(0, i * 1.1, 0), V(q[3] * 1.3, q[3], q[3]), dim(rgb(138, 104, 74), 0.9))
 		end
 		return m
-	end)
+	end, true)
 	-- a city bus: rounded corners, a band of windows, doors folded open, its front glass starred
 	add("brBus", nil, function()
 		local m = new()

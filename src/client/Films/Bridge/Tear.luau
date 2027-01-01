@@ -383,7 +383,7 @@ function Tear.new(kit: any, X: any): any
 				local w = i / (LONG - 1)
 				local r = min(1, head * exp(0.62 * w))
 				local a = a0 + spin - TWIST * math.log(r) - 0.5 * w * (1 - r)
-				local d = thick * sin(pi * min(1, w * 1.02 + 0.04)) ^ 0.8 * (1 - 0.55 * w) * (0.45 + 0.75 * r) / HIGH
+				local d = thick * sin(pi * min(1, w * 1.02 + 0.04)) ^ 0.8 * (1 - 0.55 * w) * (0.55 + 0.3 * r) / HIGH
 				local o = (n * LONG + i) * 3
 				tv[o + 1], tv[o + 2], tv[o + 3] = spot(r - d, a, 0.6), spot(r, a, 1), spot(min(1, r + d), a, 0.6)
 			end
