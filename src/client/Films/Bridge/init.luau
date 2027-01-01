@@ -99,6 +99,19 @@ local POSES = {
 	{ 6.2, { rx = -30, ll = 66, rl = 48, lo = 6, ro = 6, la = 70, lc = 30, ra = 60, rc = 20, wx = 70, hx = -10 } }, { 6.34, { rx = 10, ll = 20, rl = -6, lo = 14, ro = 14, la = 60, ls = 80, ra = 60, rs = 84, wx = 70, hx = 30 } },
 }
 
+-- (with bare hands there is no hilt over his shoulder: the fist is drawn back at his hip instead, and comes forward)
+local function barehanded(poses: { any }): { any }
+	local out = {}
+	for i, p in poses do
+		local q = p[2]
+		if p[1] >= K.reach and p[1] <= K.draw and q.ra and q.ra > 60 then
+			q = like(q, { ra = if p[1] < 0.8 then 10 else -42, rs = 24, rc = 0 })
+		end
+		out[i] = { p[1], q }
+	end
+	return out
+end
+
 -- ── the lens: { clock, its place, the way it looks }. Places are the stage's; between two of them it is carried along with him ──
 --   past the car at the height of its doors · low behind his hip, his hand at the hilt, the tear over him · down on the road, and the
 --   hand falls at us · round him to his face, while it stands over him · beside him, under the claws, along the road · behind him as he
@@ -175,16 +188,40 @@ function Film.new(kit: any): any
 		local r = ROLL(t)
 		return if r == 0 then CFrame.identity else A(0, 0, rad(r))
 	end
-	local hunter = Hunter.new(kit, POSES, { draw = K.draw })
-	X.hunter = hunter
-	-- (where his blade is at any moment, without drawing him: for everything it leaves behind)
 	local gear = if kit.gear then kit:gear() else nil
+	local bare = gear ~= nil and (gear.tip or 0) <= 0.5 -- (fists, an orb: nothing to reach for and nothing to point)
+	local poses = if bare then barehanded(POSES) else POSES
+	local hunter = Hunter.new(kit, poses, { draw = K.draw })
+	X.hunter = hunter
+	-- (where his blade is at any moment, without drawing him: for everything it leaves behind. Of a bare hand: as if one
+	-- stood out of his fist)
 	local ghost = Hunter.new({ gear = function()
 		return gear
-	end, body = function() end }, POSES, { draw = K.draw })
+	end, body = function() end }, poses, { draw = K.draw })
 	function X.blade(t: number): (Vector3, Vector3)
 		ghost.at(X.root(t), t)
-		return ghost.grip.Position, ghost.tip
+		local grip = ghost.grip
+		return grip.Position, if bare then grip * V(0, -2.6, 0) else ghost.tip
+	end
+	-- a weapon for two hands: the other one lies on it as well, wherever it can reach it
+	local second = if gear and not bare and not gear.left and (gear.hold == "two" or gear.hold == "pole") then (if gear.hold == "two" then -0.7 else 1.5) else nil
+	local function bothHands(L: any, t: number)
+		if second and t > K.draw + 0.09 then
+			local shoulder = L.torso * V(-1, 0.5, 0)
+			local to = L.weapon * V(0, second, 0) - shoulder
+			local k = E.io(F.span(3.1, 2.3, to.Magnitude))
+			if k > 0 then
+				local y = -to.Unit
+				local z = L.torso.ZVector
+				local x = y:Cross(z)
+				if x.Magnitude > 0.2 then
+					x = x.Unit
+					local arm = CFrame.fromMatrix(shoulder, x, y, x:Cross(y)) * CF(-0.5, -0.5, 0)
+					L.left = L.left:Lerp(arm, k)
+					kit:body(L)
+				end
+			end
+		end
 	end
 	local function inside(T: number): boolean
 		return T >= K.inside
@@ -201,7 +238,7 @@ function Film.new(kit: any): any
 		if inside(T) then
 			root += SHIFT
 		end
-		hunter.at(root, t, more)
+		bothHands(hunter.at(root, t, more), t)
 		X.P = root.Position
 	end
 
