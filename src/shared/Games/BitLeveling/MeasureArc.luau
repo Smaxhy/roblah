@@ -122,6 +122,11 @@ M.last = require(script.Parent:WaitForChild("MeasureEnd")) :: any
 for id, g in M.last.gates do
 	M.gates[id] = g
 end
+-- (not the Measure's at all, but a Gate of the same make: the dungeon beneath, BeneathGate.luau)
+M.beneath = require(script.Parent:WaitForChild("BeneathGate")) :: any
+for id, g in M.beneath.gates do
+	M.gates[id] = g
+end
 
 -- what the choice on that morning does, in there (server/HunterLive/Measure reads the flag of whoever leads)
 M.HELP = {
@@ -187,7 +192,7 @@ function M.mayEnd(life: any): boolean
 end
 -- which act a Gate of these is from: its own table of picks, pieces and stars
 function M.actOf(def: any): any
-	return if def and def.act == 5 then M.last elseif def and def.act == 4 then M.climb elseif def and def.act == 3 then M.kings elseif def and def.act == 2 then M.debt else M
+	return if def and def.act == 6 then M.beneath elseif def and def.act == 5 then M.last elseif def and def.act == 4 then M.climb elseif def and def.act == 3 then M.kings elseif def and def.act == 2 then M.debt else M
 end
 
 -- (a card waiting already?)

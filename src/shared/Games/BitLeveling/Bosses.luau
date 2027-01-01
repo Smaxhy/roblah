@@ -661,5 +661,11 @@ for id, def in require(script.Parent:WaitForChild("Bosses_Measure")) do
 		BOSSES[id] = def
 	end
 end
+-- THE SYSTEM (Bosses_System.luau; its Gate: BeneathGate.luau)
+for id, def in require(script.Parent:WaitForChild("Bosses_System")) do
+	if BOSSES[id] == nil then
+		BOSSES[id] = def
+	end
+end
 
 return BOSSES
