@@ -674,6 +674,25 @@ function FightKit.new(X: any, B: any, inst: any, room: any, boss: any): any
 		end
 		return out
 	end
+	-- has everybody something to get behind, no farther from them than they walk in time?
+	function F.canHide(from: Vector3, far: number): boolean
+		local all = F.hides()
+		for _, p in F.people() do
+			local yes = false
+			for _, h in all do
+				local at = V3(h.x, c.Y, h.z)
+				local spot = at + FightKit.toward(from, at) * (h.r + 3)
+				if FightKit.flat(p.at, spot) <= far and F.holds(spot) then
+					yes = true
+					break
+				end
+			end
+			if not yes then
+				return false
+			end
+		end
+		return true
+	end
 	function F.smash(s: any, quiet: boolean?)
 		if s.gone then
 			return

@@ -239,7 +239,7 @@ function Bot.new(t: any, w: any, inst: any, o: any): any
 					local k = if d > 0.1 then math.clamp(speed * left / d, 0, 1) else 1
 					local at = me:Lerp(p, k)
 					if m.d.plain and m.d.motion == "arc_sentence" then
-						if not g.F.covered(m.at, at) then
+						if not g.F.covered(m.at, at) or left < 0.3 and not g.F.covered(m.at, p) then
 							score -= 900 - math.min(200, left * 30)
 						end
 					elseif inside(m, at, 1.6) then
@@ -378,6 +378,19 @@ function Bot.new(t: any, w: any, inst: any, o: any): any
 			end
 		end
 		local to = if o.reads then (choose(me, want, speed)) else want or me
+		if o.trace then
+			for _, k in b.marks do
+				if k.d.motion == o.trace then
+					local rest = ""
+					for _, e in b.marks do
+						if e ~= k then
+							rest ..= string.format(" + %s %.2f left, %.0f off", tostring(e.d.motion), e.land - now(), (V.new(e.at.X - me.X, 0, e.at.Z - me.Z)).Magnitude)
+						end
+					end
+					print(string.format("          %s: %.2f left, %.0f off it (%s), goes to %.0f off it%s", o.trace, k.land - now(), (V.new(k.at.X - me.X, 0, k.at.Z - me.Z)).Magnitude, tostring(k.d.radius), (V.new(k.at.X - to.X, 0, k.at.Z - to.Z)).Magnitude, rest))
+				end
+			end
+		end
 		local go = V.new(to.X - me.X, 0, to.Z - me.Z)
 		local step = math.min(go.Magnitude, speed * dt)
 		local next_ = if go.Magnitude > 0.05 then me + go.Unit * step else me

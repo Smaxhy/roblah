@@ -795,6 +795,12 @@ function Guardians.new(F: any, done: () -> ()): any
 		local wind = F.wind("arc_sentence")
 		F.act(q.m, "arc_sentence", wind)
 		F.say("It is about to put its weight on all of this. Get behind something it built!", "danger")
+		-- (and nothing you hide behind goes by itself before it is over)
+		for _, s in F.stones do
+			if s.dies and (s.look == "pillar" or s.look == "wall") then
+				s.dies = math.max(s.dies, os.clock() + wind + 0.8)
+			end
+		end
 		F.cue("sysLoad", { at = F.v(q.b.at), secs = wind, body = q.m.model })
 		F.mark("arc_sentence", q.m, { at = floor(q.b.at), plain = true, cover = true, tall = 60 })
 		F.after(wind, function()
@@ -840,8 +846,9 @@ function Guardians.new(F: any, done: () -> ()): any
 			return if q.last == "hol_behind" then F.pick({ "hol_run", "hol_hands" }) else "hol_behind"
 		end,
 		architect = function(q: any): string
+			-- (only when each of you has something near enough to get behind: if not, it builds some where you are)
 			if built() >= 3 and (q.since or 0) >= 3 then
-				return "arc_sentence"
+				return if F.canHide(q.b.at, 40) then "arc_sentence" else "arc_pillars"
 			end
 			if built() < 2 then
 				return "arc_pillars"
@@ -958,6 +965,10 @@ function Guardians.new(F: any, done: () -> ()): any
 			count(id)
 			local took = DO[id](q, p, here)
 			q.busyUntil = now + took
+			-- (alone: nothing of another one's between the steps of a move that has more than one)
+			if F.most() == 1 and id ~= "jud_figure" and #F.slots > 0 then
+				F.slots[#F.slots] = math.max(F.slots[#F.slots], now + took - (A[id].after or 0))
+			end
 			q.nextAt = math.max(if q.nextAt > now then q.nextAt else 0, q.busyUntil + (if share(q) < 0.5 then T.rest[2] else T.rest[1]) * (0.8 + F.random() * 0.4))
 			q.p = nil
 			F.after(took, function()

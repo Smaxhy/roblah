@@ -114,7 +114,7 @@ Rig.run("beneath_fight_check", { seed = tonumber(args.seed) or 23, maxSeconds = 
 		print(string.format("        its Health %.1f M, a blow of its body %d; a Hunter has %d, walks at %.0f", boss.maxHp / 1e6, boss.m.def.dmg, who[1].p.Character:FindFirstChildOfClass("Humanoid").MaxHealth, who[1].p.Character:FindFirstChildOfClass("Humanoid").WalkSpeed))
 		local bots = {}
 		for k, w in who do
-			table.insert(bots, Bot.new(t, w, inst, { dps = (o.dps or DPS), reach = if k % 2 == 0 then 45 else 11, reads = o.reads ~= false, speed = o.speed or tonumber(args.speed) or 30, same = o.same, react = tonumber(args.react), slip = tonumber(args.slip), says = args.say ~= nil }))
+			table.insert(bots, Bot.new(t, w, inst, { dps = (o.dps or DPS), reach = if k % 2 == 0 then 45 else 11, reads = o.reads ~= false, speed = o.speed or tonumber(args.speed) or 30, same = o.same, react = tonumber(args.react), slip = tonumber(args.slip), trace = args.trace, says = args.say ~= nil }))
 		end
 		local from, last = now(), now()
 		local r: any = { inst = inst, g = g, bots = bots, parts = { 0, 0, 0 }, hits = {} }

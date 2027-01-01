@@ -127,7 +127,7 @@ local LIST: { any } = {
 	},
 	{
 		id = "sys_flick", who = "system", part = 2, name = "Dismiss", wind = 1.05, fast = 0.8, after = 1.0,
-		covers = { shape = "cone", r = 64, angle = 46 }, share = 2.0, most = 0.32,
+		covers = { shape = "cone", r = 64, angle = 36 }, share = 2.0, most = 0.32,
 		how = "Step out of the cone: sideways, not back.",
 		body = "two fingers bent against the thumb, the arm slowly straight at you; a flick of the wrist, nothing else",
 	},
