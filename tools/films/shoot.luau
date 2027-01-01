@@ -18,7 +18,7 @@ Loader.globals = {
 	Vector3 = V, CFrame = CF, Color3 = roblox.Color3, Vector2 = roblox.Vector2, Enum = roblox.Enum, Instance = roblox.Instance, math = math, warn = print, typeof = roblox.typeof or typeof,
 	task = { wait = function() end, delay = function() end, spawn = function(f, ...) f(...) end }, debug = debug, os = os,
 }
-local args, low, eye, stone = {}, false, nil, false
+local args, low, eye, stone, points = {}, false, nil, false, false
 for _, a in process.args do
 	if a == "--low" then
 		low = true
@@ -28,6 +28,8 @@ for _, a in process.args do
 		continue
 	elseif string.sub(a, 1, 6) == "--cam=" then
 		eye = string.split(string.sub(a, 7), ",")
+	elseif a == "--points" then
+		points = true -- (where the heads, hands and blades of a film's actors are: to put the next thing in the right place)
 	else
 		table.insert(args, a)
 	end
@@ -154,6 +156,26 @@ for _, w in want do
 		kit:step(d)
 	end
 	kit.now = t
+	if points then
+		local X = film.X
+		local function say(n: string, p: any)
+			print(string.format("  %5.2f %-22s %7.1f %7.1f %7.1f", w, n, p.X, p.Y, p.Z))
+		end
+		say("hunter", X.P)
+		if X.hunter then
+			say("hunter's tip", X.hunter.tip)
+		end
+		for n, a in X.cast.actors or {} do
+			if a.root then
+				say(n .. " head", a:point("Eyes"))
+				for _, q in { "Tip", "TipL", "Palm" } do
+					if a.r.design.points and a.r.design.points[q] then
+						say(n .. " " .. q, a:point(q))
+					end
+				end
+			end
+		end
+	end
 	if eye then
 		local E = {}
 		for i, x in eye do

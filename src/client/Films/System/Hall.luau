@@ -15,12 +15,12 @@ local Hall = {}
 Hall.GATE = 26 -- (z of the doors)
 -- the watchers: { x, z, whose body, what it does, when its eyes light, how tall }
 Hall.POSTS = {
-	{ -64, -4, "vigil", "bar", 5.9, 92 }, { 64, -14, "judicator", "stand", 5.4, 92 },
-	{ 62, -66, "sentinel", "drive", 5.55, 92 }, { -62, -62, "architect", "stand", 5.25, 92 },
-	{ -62, -124, "hollow", "kneel", 5.7, 92 }, { 62, -130, "vigil", "stand", 5.8, 92 },
-	{ -62, -186, "sentinel", "guard", 6.0, 92 }, { 62, -192, "judicator", "hands", 6.1, 92 },
-	{ -210, -96, "vigil", "stand", 6.3, 92 }, { 210, -160, "sentinel", "stand", 6.4, 92 }, { -210, -230, "judicator", "stand", 6.5, 92 }, { 210, -40, "architect", "lean", 6.6, 92 },
-	{ 210, -290, "hollow", "stand", 6.7, 92 }, { -210, -330, "architect", "stand", 6.8, 92 },
+	{ -43, 2, "vigil", "bar", 5.9, 92 }, { 52, -42, "sentinel", "drive", 5.4, 92 },
+	{ -62, -66, "hollow", "stand", 5.55, 92 }, { 70, -116, "judicator", "stand", 5.25, 92 },
+	{ -76, -132, "architect", "stand", 5.7, 92 }, { 196, -60, "vigil", "stand", 5.8, 92 },
+	{ -196, -60, "sentinel", "guard", 6.0, 92 }, { 200, -140, "hollow", "kneel", 6.1, 92 },
+	{ -204, -160, "vigil", "stand", 6.3, 92 }, { 208, -230, "sentinel", "stand", 6.4, 92 }, { -210, -250, "judicator", "hands", 6.5, 92 }, { 84, -206, "architect", "lean", 6.6, 92 },
+	{ -88, -214, "hollow", "stand", 6.7, 92 }, { 210, -320, "judicator", "stand", 6.8, 92 },
 }
 
 function Hall.new(X: any): any
@@ -28,7 +28,7 @@ function Hall.new(X: any): any
 	local Forms = X.Forms
 	local O = X.HALL -- (a point of the hall -> a point of the stage)
 	local Q: any = {}
-	local STONE, DARK, EDGE = rgb(58, 62, 74), rgb(38, 41, 50), rgb(92, 97, 112)
+	local STONE, DARK, EDGE = rgb(84, 88, 104), rgb(58, 62, 76), rgb(100, 104, 120)
 	local PALE = X.PALE
 	local GZ = Hall.GATE
 	local BREAK, GONE = X.BREAK, X.LAND
@@ -36,7 +36,7 @@ function Hall.new(X: any): any
 	-- ═════ THE GATE ═════ the place's own doors (Beneath/Stone), many times as large; they draw apart into the wall
 	local K = Forms.GATE
 	local WIDE, HIGH = 30 * K, 90 * K
-	local DOOR = rgb(150, 146, 176)
+	local DOOR = rgb(214, 214, 238)
 	local leaf = { pile({ mesh = "leafL", n = 1, mat = "Basalt", color = DOOR, fixed = true }), pile({ mesh = "leafR", n = 1, mat = "Basalt", color = DOOR, fixed = true }) }
 	local leafLight = { pile({ mesh = "leafLLight", n = 1, mat = "Neon", color = X.BLUE, fixed = true, cast = false }), pile({ mesh = "leafRLight", n = 1, mat = "Neon", color = X.BLUE, fixed = true, cast = false }) }
 	local jamb = pile({ mesh = "jamb", n = 2, mat = "Slate", color = STONE, fixed = true })
@@ -44,17 +44,17 @@ function Hall.new(X: any): any
 	local wall = pile({ mesh = "wall", n = 30, mat = "Slate", color = DARK, fixed = true, cast = false })
 	local gear, gearLight = {}, {}
 	for i = 1, 4 do
-		gear[i] = pile({ mesh = "gear" .. i, n = if i == 4 then 12 else 3, mat = "Basalt", color = rgb(164, 160, 190), fixed = true })
+		gear[i] = pile({ mesh = "gear" .. i, n = if i == 4 then 12 else 3, mat = "Basalt", color = rgb(222, 220, 242), fixed = true })
 		gearLight[i] = pile({ mesh = "gear" .. i .. "Light", n = if i == 4 then 12 else 3, mat = "Neon", color = X.BLUE, fixed = true, cast = false })
 	end
-	local bolt = pile({ mesh = "bolt", n = 8, mat = "Basalt", color = rgb(164, 160, 190), fixed = true })
+	local bolt = pile({ mesh = "bolt", n = 8, mat = "Basalt", color = rgb(222, 220, 242), fixed = true })
 	local glyph = {}
 	for g = 1, Forms.GLYPHS do
 		glyph[g] = pile({ mesh = "glyph" .. g, n = 12, mat = "Neon", color = X.BLUE, cast = false, fixed = true })
 	end
 	Q.glyph = glyph
 	local OPEN = 0.62 -- (of a leaf's width: a gap of 97 studs)
-	local open = F.at({ { 2.5, 0 }, { 2.62, 0.035 }, { 2.9, 0.05 }, { 3.25, 0.14, 0.34 }, { 4.5, 0.9 }, { 4.9, 1 }, { 5.9, 1 }, { 6.2, 0.98 }, { 7.1, 0.06, -0.9 }, { 7.18, 0 } })
+	local open = F.at({ { 2.5, 0 }, { 2.62, 0.035 }, { 2.9, 0.05 }, { 3.25, 0.14, 0.34 }, { 4.5, 0.9 }, { 4.9, 1 }, { 5.9, 1 }, { 6.25, 0.94 }, { 6.94, 0.05, -0.9 }, { 7.02, 0 } })
 	function Q.leaf(s: number, t: number): CFrame
 		return O * CF(s * open(t) * OPEN * WIDE, 0.25 * F.hit(t - 2.5, 0.1), GZ)
 	end
@@ -97,8 +97,8 @@ function Hall.new(X: any): any
 		return n + E.io5(clamp((u % each) / (each * 0.62), 0, 1))
 	end
 	local function gate(t: number)
-		if (t > 8.05 and t < X.BACK) or t > 15.7 then
-			return -- (in the dark nobody sees that it isn't there: the camera stands where it was)
+		if (t > 7.0 and t < 11.72) or t > 12.9 then
+			return -- (behind the camera, which now stands where it was)
 		end
 		local glow = F.bump(0.9, 2.1, 7.9, 8.02, t) * (0.42 + 0.1 * sin(t * 2)) + 0.5 * F.bump(2.3, 2.5, 2.6, 3.4, t)
 		for i, s in { -1, 1 } do
@@ -160,7 +160,8 @@ function Hall.new(X: any): any
 
 	-- ═════ THE PILLARS ═════
 	local foot = pile({ mesh = "pillarFoot", n = 14, mat = "Slate", color = STONE, fixed = true })
-	local drum = pile({ mesh = "pillarDrum", n = 14 * 5, mat = "Slate", color = STONE, fixed = true })
+	local drum = pile({ mesh = "pillarDrum", n = 14 * 2, mat = "Slate", color = STONE, fixed = true })
+	local upper = pile({ mesh = "pillarDrum", n = 14 * 3, mat = "Slate", color = STONE, fixed = true, cast = false }) -- (without shadows: the light comes in under the ceiling)
 	local headP = pile({ mesh = "pillarHead", n = 14, mat = "Slate", color = STONE, fixed = true, cast = false })
 	local far = pile({ mesh = "pillarFar", n = 190, mat = "Slate", color = DARK, cast = false })
 	local rib = pile({ mesh = "rib", n = 14, mat = "Slate", color = DARK, cast = false, fixed = true })
@@ -175,6 +176,13 @@ function Hall.new(X: any): any
 		for c = 1, 8 do
 			for _, s in { -1, 1 } do
 				table.insert(others, { x = s * (108 + c * 92), z = -32 - i * 74 + 14 * hs(i * 9 + c, s), k = h(i * 13 + c, s + 3), d = 0 })
+			end
+		end
+	end
+	for i = 0, 3 do
+		for c = 0, 2 do
+			for _, s in { -1, 1 } do
+				table.insert(others, { x = s * (46 + c * 74), z = 128 + i * 66, k = h(i * 5 + c, s + 7), d = 0 })
 			end
 		end
 	end
@@ -202,7 +210,7 @@ function Hall.new(X: any): any
 					cf = cf * CF(0, 45, 0)
 					cf = CF(out) * cf * A(0.55 * u * hs(n * 7 + j, 1), 0.3 * u * hs(n * 7 + j, 2), 0.5 * u * hs(n * 7 + j, 3)) * CF(0, -45, 0)
 				end
-				drum.add(cf, 1)
+				(if j < 2 then drum else upper).add(cf, 1, F.mix(STONE, rgb(40, 43, 56), j / 4)) -- (up there it gets dark: nobody sees where they end)
 			end
 			headP.add(base * CF(0, 490 + (if s > 0 then 14 * s * s else 0), 0), 1)
 		end
@@ -214,7 +222,7 @@ function Hall.new(X: any): any
 				local way = if floor(q.k * 97) % 2 == 0 then 1 else -1
 				cf = cf * CF(0, way * 46 * s * s + 8 * s, 30 * way * s) * A(0.1 * s * hs(i, 1), 0, 0.16 * s * hs(i, 2))
 			end
-			far.add(cf, V(0.9 + 0.35 * q.k, 1, 0.9 + 0.35 * q.k), F.mix(DARK, rgb(28, 30, 40), q.k))
+			far.add(cf, V(0.9 + 0.35 * q.k, 1, 0.9 + 0.35 * q.k), F.mix(DARK, rgb(44, 48, 62), q.k))
 		end
 		for i = 0, 6 do
 			for _, s in { -1, 1 } do
@@ -228,13 +236,13 @@ function Hall.new(X: any): any
 	local RATIO, N = kit.Shapes.RATIO, kit.Shapes.PLATES
 	local RINGS = if low then 8 else 10
 	local R1 = 5.2
-	local plates = pile({ mesh = "plate", n = N * (RINGS + 1), mat = "Slate", color = rgb(84, 88, 102), fixed = true, cast = false })
+	local plates = pile({ mesh = "plate", n = N * (RINGS + 1), mat = "Slate", color = rgb(76, 80, 94), fixed = true, cast = false })
 	local split = {}
 	for c = 1, Forms.CUTS do
-		split[c] = pile({ mesh = "split" .. c, n = N * 8, mat = "Slate", color = rgb(92, 96, 110), fixed = true })
+		split[c] = pile({ mesh = "split" .. c, n = N * 8, mat = "Slate", color = rgb(86, 90, 104), fixed = true })
 	end
-	local flag = pile({ mesh = "flag", n = 90, mat = "Slate", color = rgb(70, 74, 86), fixed = true, cast = false })
-	local flagCut = pile({ mesh = "flagCut", n = 60, mat = "Slate", color = rgb(78, 82, 95), fixed = true, cast = false })
+	local flag = pile({ mesh = "flag", n = 90, mat = "Slate", color = rgb(68, 72, 86), fixed = true, cast = false })
+	local flagCut = pile({ mesh = "flagCut", n = 60, mat = "Slate", color = rgb(74, 78, 92), fixed = true, cast = false })
 	local EDGE_R = R1 * RATIO ^ RINGS
 	local flags = {}
 	local S = 48
@@ -252,7 +260,7 @@ function Hall.new(X: any): any
 			plate[id] = { a = (i - 0.5 + (ring % 2) * 0.5) * 2 * pi / N, r = r, ring = ring, go = BREAK + 0.012 * ring * ring ^ 0.4 + 0.05 * h(id, 1), id = id }
 		end
 	end
-	local middle = pile({ shape = "cyl", n = 1, mat = "Slate", color = rgb(92, 96, 110), fixed = true })
+	local middle = pile({ shape = "cyl", n = 1, mat = "Slate", color = rgb(86, 90, 104), fixed = true })
 	-- what a piece does when nothing weighs anything: a jolt, then it drifts up, turns, slows
 	local function drift(u: number, id: number, r: number): (Vector3, CFrame)
 		local go = 1 - exp(-u * 2.6)
@@ -295,7 +303,8 @@ function Hall.new(X: any): any
 						end
 					else
 						local d, turn = drift(u, id, p.r)
-						split[c].add(O * CF(d) * A(0, p.a, 0) * CF(m * p.r) * turn * CF(-m * p.r), V(p.r, thick, p.r), nil, gone)
+						local at = (O * CF(d) * A(0, p.a, 0) * CF(m * p.r)).Position
+						split[c].add(CF(X.aside(at, 0.34 * p.r, F.span(0, 0.4, u))) * A(0, p.a, 0) * turn * CF(-m * p.r), V(p.r, thick, p.r), nil, gone)
 					end
 				end
 			end
@@ -308,11 +317,11 @@ function Hall.new(X: any): any
 	local glow = pile({ mesh = "shardLine", n = 40, mat = "Neon", color = PALE, fixed = true, cast = false })
 	local CRACK = {}
 	do
-		local from, to = V(30, 0, -56), V(-44, 0, 15)
+		local from, to = V(-7, 0, -61), V(-38, 0, 17)
 		local last = from
 		for i = 1, 22 do
 			local k = i / 22
-			local p = from:Lerp(to, k) + V(0.69, 0, 0.72) * 6.5 * hs(i, 3) * (1 - 0.35 * k) + V(7, 0, 0) * sin(k * pi)
+			local p = from:Lerp(to, k) + V(0.93, 0, 0.37) * 6.5 * hs(i, 3) * (1 - 0.35 * k) + V(22, 0, 4) * sin(k * pi) ^ 1.2
 			table.insert(CRACK, { a = last, b = p, on = X.DRIVE + 0.03 + 0.34 * k ^ 0.8, w = 2.6 * (1 - 0.6 * k) })
 			last = p
 			if i % 5 == 0 and i < 20 then
@@ -355,10 +364,10 @@ function Hall.new(X: any): any
 	local shafts = {}
 	local SHAFT = { { -34, -46, 22 }, { 40, -84, 30 }, { -8, -130, 18 }, { 56, -28, 15 }, { -66, -96, 26 }, { 22, -196, 34 }, { -40, -232, 24 }, { 70, -168, 20 }, { -90, -30, 20 }, { 0, -300, 46 } }
 	for i = 1, if low then 6 else #SHAFT do
-		shafts[i] = { kit:beam({ emission = 0.75, fade = 0.12 }), kit:beam({ emission = 0.75, fade = 0.12 }) }
+		shafts[i] = { kit:beam({ emission = 0.7, fade = 0.34 }), kit:beam({ emission = 0.7, fade = 0.34 }) }
 	end
 	local motes = kit:emitter({ tex = "star", color = rgb(226, 234, 250), size = { { 0, 0 }, { 0.3, 0.22 }, { 0.7, 0.22 }, { 1, 0 } }, clear = { { 0, 1 }, { 0.3, 0.35 }, { 0.7, 0.4 }, { 1, 1 } }, life = { 2.4, 4.5 }, speed = { 0.2, 1 }, spread = { 180, 180 }, accel = V(0.15, -0.18, 0), emission = 0.7, box = V(44, 20, 50) })
-	local fog = kit:emitter({ tex = "smoke", color = rgb(150, 160, 182), size = { { 0, 5 }, { 0.4, 13 }, { 1, 20 } }, clear = { { 0, 1 }, { 0.25, 0.82 }, { 0.6, 0.88 }, { 1, 1 } }, life = { 1.6, 2.8 }, speed = { 12, 24 }, spread = { 12, 20 }, drag = 1, accel = V(0, -0.6, 0), spin = { -18, 18 }, emission = 0.12, box = V(30, 2, 4) })
+	local fog = kit:emitter({ tex = "smoke", color = rgb(150, 160, 182), size = { { 0, 4 }, { 0.4, 9 }, { 1, 14 } }, clear = { { 0, 1 }, { 0.25, 0.9 }, { 0.6, 0.94 }, { 1, 1 } }, life = { 1.4, 2.4 }, speed = { 6, 13 }, spread = { 10, 20 }, drag = 1, accel = V(0, -0.6, 0), spin = { -18, 18 }, emission = 0.12, box = V(30, 2, 4) })
 	local sift = kit:emitter({ tex = "smoke", color = rgb(150, 154, 168), size = { { 0, 0.8 }, { 0.5, 3 }, { 1, 5 } }, clear = { { 0, 0.72 }, { 0.4, 0.84 }, { 1, 1 } }, life = { 1.6, 2.6 }, speed = { 2, 5 }, spread = { 6, 6 }, accel = V(0, -20, 0), drag = 0.8, spin = { -40, 40 }, emission = 0.08, box = V(80, 2, 4) })
 	local grit = pile({ mesh = "chip1", n = 60, mat = "Basalt", color = rgb(190, 186, 212), cast = false })
 	-- what hangs in the air before anything has happened: stones that don't fall
@@ -378,7 +387,7 @@ function Hall.new(X: any): any
 			local q = SHAFT[i]
 			local k = lit * (0.8 + 0.2 * sin(t * 0.7 + i * 2))
 			if k > 0.01 then
-				local top, foot2 = O * V(q[1] + 74, 430, q[2] - 40), O * V(q[1], 0, q[2])
+				local top, foot2 = O * V(q[1] + 88, 420, q[2] - 66), O * V(q[1] - 14, -60, q[2] + 10)
 				b[1]:set(top, foot2, V(0, 0, 0), V(0, 0, 0), q[3] * 0.35, q[3], rgb(206, 218, 244), 1 - 0.11 * k)
 				b[2]:set(top, foot2, V(0, 0, 0), V(0, 0, 0), q[3] * 0.14, q[3] * 0.45, rgb(226, 234, 250), 1 - 0.15 * k)
 			else
@@ -412,7 +421,7 @@ function Hall.new(X: any): any
 				if t > BREAK then
 					p += V(0, (16 + 20 * h(i, 9)) * (t - BREAK), 0)
 				end
-				hang[(i - 1) % 4 + 1].add(O * CF(p) * CFrame.fromAxisAngle(q.w, i + t * 0.12 + 0.8 * max(0, t - BREAK)), q.s)
+				hang[(i - 1) % 4 + 1].add(CF(X.aside(O * p, q.s, 1)) * CFrame.fromAxisAngle(q.w, i + t * 0.12 + 0.8 * max(0, t - BREAK)), q.s)
 			end
 		end
 	end

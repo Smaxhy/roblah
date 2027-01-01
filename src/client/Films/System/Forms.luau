@@ -653,9 +653,15 @@ function Forms.shapes(Shapes: any)
 	end)
 	-- the inside of a great ball: whatever is beyond it isn't there
 	add("dome", function()
-		local m = T.ball(2)
+		local m = T.ball(3)
 		for k = 1, #m.t, 3 do
 			m.t[k + 1], m.t[k + 2] = m.t[k + 2], m.t[k + 1]
+		end
+		-- (pale along the edge of the world, dark over and under it)
+		for k, p in m.v do
+			local y = p.Y / p.Magnitude
+			local g = 0.1 + 0.9 * math.exp(-((y - 0.06) / 0.3) ^ 2)
+			m.c[k] = Color3.new(g, g, g)
 		end
 		return m
 	end)

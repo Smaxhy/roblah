@@ -16,7 +16,7 @@ local sin, cos, pi, max, min, abs, clamp, floor, rad, exp = math.sin, math.cos, 
 local E, h, hs = F.ease, F.h, F.hs
 
 local Cast = {}
-Cast.DUEL = { there = V(-6, 0, -20) } -- (where it stands when it is suddenly there)
+Cast.DUEL = { there = V(0, 0, -20) } -- (where it stands when it is suddenly there)
 local function yawTo(a: Vector3, b: Vector3): number
 	local d = b - a
 	return math.atan2(-d.X, -d.Z)
@@ -26,7 +26,7 @@ function Cast.new(X: any): any
 	local kit, pile, low = X.kit, X.pile, X.low
 	local Lay = X.Lay
 	local O = X.HALL
-	local Q: any = {}
+	local Q: any = { actors = {} }
 
 	-- ═════ THE WATCHERS ═════ each its own body, weapon and bearing. They don't breathe: they are stone
 	local WHO = { vigil = "sys_vigil", sentinel = "sys_sentinel", judicator = "sys_judicator", hollow = "sys_hollow", architect = "sys_architect" }
@@ -46,6 +46,11 @@ function Cast.new(X: any): any
 	for _, q in posts do
 		local a = Actor.on(rigs[q.id], q.id, q.n)
 		q.a = a
+		if q.way == "bar" then
+			local tip = a.r.design.points.Tip
+			q.out = (tip.at - a.r.design.joints[tip.joint].at).Unit
+		end
+		Q.actors[q.way .. q.i] = a
 		local e, K = q.eyes, X.KNEEL + 0.05 * h(q.i, 6)
 		local kneel = a.pose("kneel", nil, { look = 0 })
 		local stand = a.pose(({ vigil = "statue", sentinel = "idle", judicator = "idle", hollow = "still", architect = "idle" })[Hall.POSTS[q.i][3]] or "idle", nil, { look = 0 })
@@ -61,13 +66,13 @@ function Cast.new(X: any): any
 		if q.way == "bar" then
 			-- the one whose halberd comes down across the way out
 			local up = with(stand, { look = 0.9, R = { 0.5, -0.1, 0.62 }, GR = { 104, 0, 0 }, Chest = { 4, -8, 0 }, Torso = { 2, -6, 0 } })
-			local down = with(stand, { look = 0.9, Body = { -6, -6, 0, 0, -2.2, 1.0 }, Torso = { -12, -14, 0 }, Chest = { -8, -10, 0 }, R = { 0.66, -0.66, 0.62 }, GR = { -7, -12, 0 }, L = { 0.1, -0.5, 0.7 }, FootR = { 0.9, 0, 3.4, 0, -16 }, FootL = { 0.6, 0, -2.2, 0, -10 } })
-			keys = { { 0, stand }, { e, stand }, { 6.15, with(stand, seen) }, { 6.5, up }, { 6.62, up }, { 6.86, down }, { 6.95, with(down, { GR = { -4, -12, 0 } }) }, { 7.05, down }, { K, down }, { K + 0.62, with(kneel, { GR = { -4, 0, 0 } }) } }
+			local down = with(stand, { look = 0.9, Body = { -6, -6, 0, 0, -2.2, 1.0 }, Torso = { -12, -14, 0 }, Chest = { -8, -10, 0 }, R = { 0.5, -0.62, 0.72 }, GR = { -23, 52, 0 }, L = { 0.1, -0.5, 0.7 }, FootR = { 0.9, 0, 3.4, 0, -16 }, FootL = { 0.6, 0, -2.2, 0, -10 } })
+			keys = { { 0, stand }, { e, stand }, { 6.15, with(stand, seen) }, { 6.5, up }, { 6.62, up }, { 6.86, down }, { 6.93, with(down, { GR = { -19, 52, 0 } }) }, { 7.05, down }, { K, down }, { K + 0.62, with(kneel, { GR = { -10, 50, 0 } }) } }
 		elseif q.way == "drive" then
 			-- the one that drives its blade into the floor
 			local held = a.pose("thrust_ground", 2, { look = 0, Body = { -2, 0, 0, 0, -0.6, 0 }, Torso = { -4, 0, 0 }, Chest = { -2, 0, 0 }, Head = { -8, 0, 0 }, R = { -0.4, -0.12, 0.66, 20 }, GR = { -86, 0, 0 }, deep = { 0.5 } })
 			local up = a.pose("thrust_ground", 1, { look = 0.6, Body = { 6, 0, 0, 0, 1.4, 0 }, R = { -0.40, 0.62, 0.56, 30 } })
-			local down = a.pose("thrust_ground", 2, { look = 0.5, deep = { 7 } })
+			local down = a.pose("thrust_ground", 2, { look = 0.5, deep = { 7 }, GR = { -30, 0, 0 } })
 			keys = { { 0, held }, { e, held }, { e + 0.7, with(held, { look = { 0.9 } }) }, { 6.62, with(held, { look = { 0.8 } }) }, { 6.97, up }, { 7.02, up }, { X.DRIVE, down }, { 7.35, with(down, { Body = { -11, 0, 0, 0, -5.6, 0.6 } }) }, { K, down }, { K + 0.6, with(down, { Body = { -6, 4, 0, 0, -7.2, 0 }, Head = { -30, 0, 0 }, look = { 0 }, FootR = kneel.FootR, FootL = kneel.FootL }) } }
 		else
 			local alive = with(stand, { look = { seen.look } })
@@ -89,9 +94,13 @@ function Cast.new(X: any): any
 	end
 	local crumbs = pile({ mesh = "chip3", n = 90, mat = "Basalt", color = rgb(226, 222, 240), cast = false })
 	local function statue(q: any, t: number)
+		if q.way == "bar" and ((t > 7.98 and t < 11.72) or t > 12.9) then
+			q.a:off() -- (the camera stands behind its blade now)
+			return
+		end
 		local side = if q.x > 0 then 1 else -1
 		-- (they stand with their backs to the pillars and look across the nave, a little toward the way in)
-		local yaw = side * (pi / 2) + side * (if q.way == "bar" then 0 elseif q.i <= 2 then -0.3 else -0.55)
+		local yaw = side * (pi / 2) + side * (if q.way == "bar" then 0.3 elseif q.i <= 2 then -0.3 else -0.55)
 		local base = O * CF(q.x, 13, q.z) * A(0, yaw, 0)
 		local u = t - X.BREAK - 0.1 - 0.05 * q.i
 		if u > 0 then
@@ -102,7 +111,9 @@ function Cast.new(X: any): any
 		local again = E.io(F.span(10.0, 10.8, t)) * 0.85
 		local r = q.a.r
 		r:lit((lit * (0.8 + 0.5 * F.hit(t - q.eyes - 0.1, 0.3)) + again) * (0.9 + 0.1 * sin(t * 3 + q.i)), q.n)
-		q.a:at(t, base, { look = O * (X.P - V(0, X.HIGH, 0) + V(0, 2, 0)) })
+		-- (the one at the door lets the shaft run through its hand: it reaches right across)
+		local more = if q.way == "bar" then { Weapon = CF(q.out * 40 * E.io(F.span(6.5, 6.86, t)) * (1 - E.io(F.span(X.KNEEL, X.KNEEL + 0.5, t)))) } else nil
+		q.a:at(t, base, { look = O * (X.P - V(0, X.HIGH, 0) + V(0, 2, 0)), more = more })
 		-- dust and crumbs off its shoulders when it moves for the first time in an age
 		for c = 1, 7 do
 			local id = q.i * 9 + c
@@ -122,8 +133,9 @@ function Cast.new(X: any): any
 	end
 
 	-- ═════ THE SYSTEM ═════
-	local sys = Actor.new(kit, "the_system", { tall = 190 })
+	local sys = Actor.new(kit, "the_system", { tall = 214 })
 	Q.sys = sys
+	Q.actors.sys = sys
 	local pose = sys.pose
 	do
 		local rest = pose("idle", nil, { look = 0.7 })
@@ -150,10 +162,10 @@ function Cast.new(X: any): any
 	local down = F.at({ { 15.9, 250 }, { 16.3, 236 }, { 18.5, 30 }, { 19.0, 26 } })
 	function Q.place(t: number): (CFrame, number)
 		if t < X.LAND - 0.1 then
-			return O * CF(0, 6, -252) * A(0, pi, 0), 190
+			return O * CF(0, 2, -216) * A(0, pi, 0), 214
 		elseif t < X.THERE then
 			-- (near enough to be a presence over all of it; the seat of the fight is farther off)
-			return CF(0, down(t), -128) * A(0, pi, 0), 64
+			return CF(0, down(t), -112) * A(0, pi, 0), 84
 		elseif t < 24.35 then
 			return CF(Cast.DUEL.there) * A(0, pi, 0), Lay.TALL.system
 		end
@@ -191,13 +203,15 @@ function Cast.new(X: any): any
 			local head = r:at("Head").Rotation
 			local glare = F.hit(t - X.EYES, 0.5) + 0.35 * wake * (1 - 0.6 * F.span(9.8, 11, t))
 			local right = head.RightVector
-			local w = tall * 0.05 * wake
+			-- (far too large for the head they belong to, until the rest of it can be seen)
+			local big = 1 - E.io(F.span(9.9, 10.9, t))
+			local w = tall * (0.05 + 0.13 * big) * wake
 			for _, s in { -1, 1 } do
-				eyes.add((CF(c) * head) * CF(s * 0.03 * tall, 0, -0.012 * tall) * A(0, pi, 0), V(-s * w, w * (0.5 + 0.5 * wake) * 1.3, w), nil, F.span(10.4, 11, t))
+				eyes.add((CF(c) * head) * CF(s * (0.03 + 0.1 * big) * tall, 0, -0.012 * tall) * A(0, pi, 0), V(-s * w, w * (0.35 + 0.65 * wake) * 1.3, w), nil, F.span(10.5, 11, t))
 			end
 			if glare > 0.02 then
-				face:set(c - right * 0.34 * tall, c + right * 0.34 * tall, V(0, 0, 0), V(0, 0, 0), 0.05 * tall, 0.05 * tall, rgb(214, 228, 255), 1 - 0.4 * min(1, glare))
-				face2:set(c - right * 0.11 * tall, c + right * 0.11 * tall, V(0, 0, 0), V(0, 0, 0), 0.15 * tall, 0.15 * tall, rgb(214, 228, 255), 1 - 0.28 * min(1, glare))
+				face:set(c - right * 0.5 * tall, c + right * 0.5 * tall, V(0, 0, 0), V(0, 0, 0), 0.03 * tall, 0.03 * tall, rgb(214, 228, 255), 1 - 0.2 * min(1, glare))
+				face2:set(c - right * 0.3 * tall, c + right * 0.3 * tall, V(0, 0, 0), V(0, 0, 0), 0.34 * tall, 0.34 * tall, rgb(214, 228, 255), 1 - 0.07 * min(1, glare))
 			else
 				face:off()
 				face2:off()
@@ -215,13 +229,14 @@ function Cast.new(X: any): any
 		local post = Lay.POSTS[name]
 		local g = { name = name, a = a, post = at, home = V(post[1], 0, post[2]), yaw = yawTo(at, faces), tall = Lay.TALL[name], lands = lands, i = #G + 1 }
 		table.insert(G, g)
+		Q.actors[name] = a
 		return g
 	end
 	local P0 = V(0, 0, 6)
-	local sen = guardian("sentinel", 17.5, V(-32, 0, -6), P0)
-	local jud = guardian("judicator", 17.85, V(33, 0, -24), P0)
-	local arc = guardian("architect", 18.15, V(46, 0, 12), P0)
-	local hol = guardian("hollow", 18.4, V(-40, 0, -34), P0)
+	local sen = guardian("sentinel", 17.5, V(-21, 0, -18), P0)
+	local jud = guardian("judicator", 17.85, V(25, 0, -26), P0)
+	local arc = guardian("architect", 18.15, V(56, 0, -58), P0)
+	local hol = guardian("hollow", 18.4, V(-52, 0, -52), P0)
 	Q.G = G
 	local back = 26.4 -- (from then on they are where they guard)
 	-- how each of them comes down: folded, a knee and a fist into the floor, and up again
@@ -274,8 +289,8 @@ function Cast.new(X: any): any
 			table.insert(list, q)
 		end
 		a:line(rebuild(a, list, stand))
-		sen.at = F.at({ { 17.5, sen.post }, { 19.08, sen.post }, { 19.14, sen.post + V(0.6, 0, 0.2), V(20, 0, 5) }, { 19.6, V(-11.4, 0, -1.6), V(36, 0, 6) }, { 19.84, V(-7.6, 0, -1.4), V(5, 0, 0) }, { 20.1, V(-7.2, 0, -1.4) }, { 20.55, V(-7.2, 0, -1.4) }, { 20.58, V(-6.6, 0, -1.6), V(44, 2, -9) }, { 20.85, V(6.4, 1.6, -4.6), V(40, 0, -8) }, { 21.1, V(14, 0, -6.4), V(22, 0, -4) }, { 21.5, V(17.6, 0, -7.2), V(0, 0, 0) }, { 30, V(17.6, 0, -7.2) } })
-		sen.turn = F.at({ { 17.5, sen.yaw }, { 19.0, sen.yaw }, { 19.2, -pi / 2 - 0.05 }, { 19.7, -pi / 2 - 0.12 }, { 20.5, -pi / 2 - 0.2 }, { 20.8, -pi / 2 + 0.5 }, { 21.2, -pi / 2 + 0.9 }, { 30, -pi / 2 + 0.9 } })
+		sen.at = F.at({ { 17.5, sen.post }, { 19.08, sen.post }, { 19.14, sen.post + V(0.4, 0, 0.5), V(10, 0, 14) }, { 19.6, V(-11.4, 0, -0.6), V(24, 0, 22) }, { 19.84, V(-8.8, 0, 1.0), V(4, 0, 2) }, { 20.1, V(-8.4, 0, 1.2) }, { 20.55, V(-8.4, 0, 1.2) }, { 20.58, V(-7.8, 0, 0.8), V(42, 2, -14) }, { 20.85, V(4.6, 1.5, -4.4), V(38, 0, -15) }, { 21.1, V(14, 0, -7.8), V(24, 0, -8) }, { 21.5, V(19.6, 0, -9.6), V(0, 0, 0) }, { 30, V(19.6, 0, -9.6) } })
+		sen.turn = F.at({ { 17.5, sen.yaw }, { 19.0, sen.yaw }, { 19.25, -pi / 2 - 0.75 }, { 19.7, -pi / 2 - 0.5 }, { 20.1, -pi / 2 - 0.42 }, { 20.5, -pi / 2 - 0.3 }, { 20.8, -pi / 2 + 0.4 }, { 21.2, -pi / 2 + 0.8 }, { 30, -pi / 2 + 0.8 } })
 	end
 	-- the second: into its own shadow, and out of the dark over his head
 	do
@@ -291,8 +306,8 @@ function Cast.new(X: any): any
 			table.insert(list, q)
 		end
 		a:line(rebuild(a, list, stand))
-		hol.at = F.at({ { 18.4, hol.post }, { 20.3, hol.post }, { 20.6, V(-37, 0, 9) }, { 20.74, V(-36, 0, 9), V(20, 10, -3) }, { 20.94, V(-29, 7.4, 8), V(42, 10, -5) }, { 21.25, V(-19.2, 0, 6.6), V(12, -52, -2) }, { 21.34, V(-18.9, 0, 6.5) }, { 30, V(-18.9, 0, 6.5) } })
-		hol.turn = F.at({ { 18.4, hol.yaw }, { 20.3, hol.yaw }, { 20.6, -pi / 2 + 0.1 }, { 30, -pi / 2 + 0.1 } })
+		hol.at = F.at({ { 18.4, hol.post }, { 20.3, hol.post }, { 20.6, V(-38, 0, 9) }, { 20.74, V(-37, 0, 9), V(20, 10, -3) }, { 20.94, V(-30.4, 7.4, 8.2), V(42, 10, -5) }, { 21.25, V(-20.8, 0, 7), V(12, -52, -2) }, { 21.34, V(-20.5, 0, 6.9) }, { 30, V(-20.5, 0, 6.9) } })
+		hol.turn = F.at({ { 18.4, hol.yaw }, { 20.3, hol.yaw }, { 20.6, -pi / 2 - 0.05 }, { 30, -pi / 2 - 0.05 } })
 	end
 	local function guard(g: any, t: number)
 		local a = g.a
@@ -340,11 +355,13 @@ function Cast.new(X: any): any
 			guard(g, t)
 		end
 	end
-	-- (where its two fingers close: worked out once, the Hunter's blade goes there)
-	X.P = V(0, 0, 0)
-	system(23.2)
-	Q.catch = Q.pinch
-	sys:off()
+	-- where its two fingers close: worked out once, before the first picture; the Hunter's blade goes there
+	function Q.ready()
+		X.P = V(0, 9, -9)
+		system(23.2)
+		Q.catch = Q.pinch
+		sys:off()
+	end
 	return Q
 end
 return Cast

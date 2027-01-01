@@ -92,9 +92,9 @@ function Signs.new(X: any): any
 
 	-- ═════ THE RINGS BEHIND IT ═════ and how wide they get
 	local R0 = { 0.34, 0.46, 0.585, 0.73 }
-	local GROWN = { 178, 232, 300, 384 }
+	local GROWN = { 34, 58, 190, 310 }
 	local ROLL = { 0.34, -0.22, 0.16, -0.12 }
-	local TILT = { { 0.9, 0.3 }, { -0.62, 0.5 }, { 1.25, -0.5 }, { 0.5, -0.9 } }
+	local TILT = { { 0.1, 0.06 }, { -0.14, 0.1 }, { 1.18, -0.4 }, { -0.9, 0.5 } }
 	local BOWS = { { 1, 1, 2, 1 }, { 3, 2, 3 }, { 1, 3, 1, 2 }, { 3, 3, 2, 3 } }
 	function X.ringTurn(i: number, t: number): number
 		-- (still as stone until it wakes, one after another; they jerk when it does something)
@@ -102,7 +102,7 @@ function Signs.new(X: any): any
 		local u = max(0, t - t0)
 		return i * 1.1 + ROLL[i] * 2.1 * (u - 0.4 * (1 - exp(-u * 2.5))) + 0.5 * (1 - exp(-max(0, t - X.THERE) * 3)) + 1.6 * E.io(F.span(25.1, 26.2, t))
 	end
-	local own = X.cast.sys.J.Ring1 ~= nil
+	local own = X.cast.sys.r.J.Ring1 ~= nil
 	local function rings(t: number)
 		if t < 8.9 then
 			return
@@ -119,7 +119,7 @@ function Signs.new(X: any): any
 			local big = GROWN[i]
 			local R = r + (big - r) * grow
 			local tl = TILT[i]
-			local mid = chest.Position:Lerp(V(0, 24 + 10 * i, 0), grow)
+			local mid = chest.Position:Lerp(if i < 3 then chest * V(0, 4 * i, 5 * i) else V(0, 20 + 12 * i, 0), grow)
 			local cf = CF(mid) * chest.Rotation * A(tl[1] * grow + 0.07 * sin(t * 0.6 + i), tl[2] * grow + 0.05 * sin(t * 0.5 + 2 * i), 0) * A(0, 0, X.ringTurn(i, t))
 			local list = BOWS[i]
 			local a = 0
@@ -135,17 +135,21 @@ function Signs.new(X: any): any
 				-- (broken: one piece of each ring hangs a little out of it)
 				local off = if k == 2 then 0.05 else 0.01 * hs(i, k)
 				local p = cf * A(0, 0, a) * CF(off * R, 0, 0.03 * R * hs(k, i)) * A(0, 0.06 * hs(i + k, 2), 0)
-				X.bow(b, p, V(R, R, R * (0.9 - 0.45 * grow)), F.mix(rgb(66, 69, 82), rgb(92, 96, 114), grow), lit)
+				X.bow(b, p, V(R, R, R * (0.9 - 0.45 * grow)), F.mix(rgb(150, 150, 176), rgb(186, 186, 214), grow), lit)
 				a += X.BOWS[b] / 2 + free * (0.7 + 0.6 * h(i, k)) / 2
 			end
 			-- grown, each is more than a ring: a frame of lines stands in it
 			if grow > 0.25 then
+				-- (thin ones, far away: never a bar across the picture)
 				local k = F.span(0.25, 0.9, grow)
-				six.add(cf * A(0, 0, -2 * X.ringTurn(i, t)), R * 0.93, rgb(190, 176, 255), 1 - 0.34 * k)
-				if i % 2 == 1 then
-					three.add(cf * A(0, 0, 1.5 * X.ringTurn(i, t)), R * 0.9, X.PALE, 1 - 0.3 * k)
-				else
-					marks.add(cf, R * 0.8, X.PALE, 1 - 0.34 * k)
+				local n = if i % 2 == 1 then 6 else 3
+				local w = 0.1 + R * 0.0022
+				for c = 0, 1 do
+					local turn = cf * A(0, 0, (if c == 0 then -2 else 1.4) * X.ringTurn(i, t))
+					for e = 1, n do
+						local a0, a1 = e / n * 2 * pi, (e + 1) / n * 2 * pi
+						stroke(turn * V(cos(a0) * R * 0.92, sin(a0) * R * 0.92, 0), turn * V(cos(a1) * R * 0.92, sin(a1) * R * 0.92, 0), w, rgb(150, 150, 206), 1 - 0.5 * k)
+					end
 				end
 			end
 		end
@@ -172,7 +176,7 @@ function Signs.new(X: any): any
 		end
 		u = t - X.FLICK
 		if u > 0 and u < 1.5 then
-			local from = V(1, 12.4, -12)
+			local from = X.cast.catch + V(0, 0, 2)
 			for i = 0, 5 do
 				local w = u - 0.035 * i
 				if w > 0 then
@@ -211,7 +215,7 @@ function Signs.new(X: any): any
 			return
 		end
 		local at, tall = X.cast.place(t)
-		local c = X.cast.sys
+		local c = X.cast.sys.r
 		local torso = c:at("Torso")
 		local home = torso * CF(-c.J.Torso.at * c.s)
 		for i, q in ARMOR do
