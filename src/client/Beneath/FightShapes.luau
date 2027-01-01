@@ -1,0 +1,413 @@
+--!optimize 2
+--[[
+	WHAT THE FIGHT WITH THE SYSTEM IS DRAWN WITH (docs/DUNGEON_BENEATH.md; client/Beneath/FightFx): broken stone, blades,
+	a hand, ring segments, thin lines. Each shape is made once on the player's own device (client/Beneath/Stone's tools,
+	SteppeWorld.make), and used over and over: nothing is made in the middle of a blow, nothing is uploaded.
+	Where no mesh can be made, a wedge of the same size stands in.
+
+		Shapes.build()                    makes them, a few at a time (call it in a thread of its own; once)
+		Shapes.take(name) -> p?           one of them, or nil when as many are out as this computer gets (Config.DRAW)
+		Shapes.put(p, cf, size, look?)    where, how big (a number: times its own size; a Vector3: studs), and its color
+		Shapes.give(p)                    back
+		Shapes.line() -> l?               a thin line of light: l.set(a, b), l.look(color, width, seen), l.off()
+		Shapes.out() -> n, lines          how many are out now
+		Shapes.stop()                     all of it away
+	names: shard1..3 rubble1..3 blade hand ringseg rib spike orb
+]]
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+local Shared = ReplicatedStorage:WaitForChild("LifeSim")
+local Config = require(Shared:WaitForChild("Beneath"):WaitForChild("Config")) :: any
+local Stone = require(script.Parent:WaitForChild("Stone")) :: any
+
+local Shapes: any = {}
+local V, V2, CF, ANG = Vector3.new, Vector2.new, CFrame.new, CFrame.Angles
+local rad, sin, cos, pi = math.rad, math.sin, math.cos, math.pi
+
+Shapes.PALE = Color3.fromRGB(232, 230, 244)
+Shapes.VIOLET = Color3.fromRGB(150, 104, 236)
+Shapes.DEEP = Color3.fromRGB(78, 50, 148)
+Shapes.STONE = Color3.fromRGB(128, 124, 150) -- (the shapes' own greys make it dark: Stone.LOOK.black)
+Shapes.BONE = Color3.fromRGB(226, 224, 238)
+Shapes.BLUE = Color3.fromRGB(104, 178, 255) -- (where it is safe: client/FloorMarks' own)
+
+-- ── the shapes ──
+local MAKE: { [string]: () -> any } = {}
+for k = 1, 3 do
+	MAKE["shard" .. k] = function()
+		return Stone.shard(k * 7 + 2)
+	end
+	MAKE["rubble" .. k] = function()
+		return Stone.rubble(k * 5 + 1)
+	end
+end
+-- an executioner's blade with nobody at it: point down at 0, 46 high. Its back is straight, its edge isn't
+function MAKE.blade()
+	local m = Stone.new()
+	-- (left edge, thick in the middle, right edge: from the point up)
+	local rows = {
+		{ 0, -0.1, 0.05, 0.1 }, { 11, -6.2, 1.1, 5.0 }, { 14, -6.5, 1.25, 4.6 }, { 30, -5.0, 1.2, 4.6 }, { 38, -4.4, 1.05, 4.6 }, { 46, -1.2, 0.5, 4.4 },
+	}
+	local inside = V(0, 24, 0)
+	for i = 1, #rows - 1 do
+		local a, b = rows[i], rows[i + 1]
+		for _, s in { -1, 1 } do
+			local la, lb = V(a[2], a[1], 0), V(b[2], b[1], 0)
+			local ra, rb = V(a[4], a[1], 0), V(b[4], b[1], 0)
+			local ma, mb = V(0.8 * a[4] / 5, a[1], a[3] * s), V(0.8 * b[4] / 5, b[1], b[3] * s)
+			Stone.face(m, { la, lb, mb, ma }, if s > 0 then 0.44 else 0.34, inside)
+			Stone.face(m, { ma, mb, rb, ra }, if s > 0 then 0.26 else 0.3, inside)
+		end
+	end
+	local t = rows[#rows]
+	Stone.face(m, { V(t[2], t[1], 0), V(0.7, t[1], t[3]), V(t[4], t[1], 0), V(0.7, t[1], -t[3]) }, 0.9, inside)
+	-- (its edge, ground pale: a strip on each side)
+	for i = 1, 4 do
+		local a, b = rows[i], rows[i + 1]
+		for _, s in { -1, 1 } do
+			local o = 0.16 * s
+			Stone.face(m, { V(a[2] - 0.02, a[1], o * 0.2), V(b[2] - 0.02, b[1], o * 0.2), V(b[2] + 0.9, b[1], o + b[3] * s * 0.22), V(a[2] + 0.9, a[1], o + a[3] * s * 0.22) }, 0.97, V(0, 24, 0))
+		end
+	end
+	-- the one line of light in it, down the middle
+	m.light = Stone.new()
+	for _, s in { -1, 1 } do
+		Stone.stroke(m.light, CF(1.0, 26, 1.26 * s) * ANG(rad(90) * s, 0, 0), { V2(0, -11), V2(0.25, -2), V2(-0.1, 3), V2(0.1, 10) }, 0.34, 1, 0.9, 0.05)
+	end
+	return m
+end
+-- an open hand, palm down, about 20 across: it is its hand, without it
+function MAKE.hand()
+	local m = Stone.new()
+	local function bone(a: Vector3, b: Vector3, w: number, t: number, shade: number)
+		local d = b - a
+		Stone.block(m, CFrame.lookAt((a + b) / 2, b) * ANG(rad(90), 0, 0), V(w, d.Magnitude + 0.5, t), math.min(w, t) * 0.24, shade)
+	end
+	-- (the palm in three plates)
+	for k = -1, 1 do
+		Stone.block(m, CF(k * 2.9, 1.6 - math.abs(k) * 0.25, 1.2) * ANG(0, rad(k * -5), rad(k * -7)), V(2.8, 2.5, 8.6 - math.abs(k) * 0.6), 0.5, 0.3 - math.abs(k) * 0.03)
+	end
+	Stone.block(m, CF(0, 2.3, 6.6), V(6.2, 2.4, 3.4), 0.6, 0.24)
+	for k = 1, 4 do
+		local x = (k - 2.5) * 2.45
+		local long = ({ 7.6, 8.8, 8.4, 6.4 })[k]
+		local out = (k - 2.5) * 0.16
+		local a = V(x, 1.7, -3.0)
+		local b = V(x + out * 3.4, 2.5, -3.0 - long * 0.46)
+		local c = V(x + out * 6.2, 1.5, -3.0 - long * 0.78)
+		local d = V(x + out * 7.4, 0.3, -3.0 - long)
+		bone(a, b, 2.1, 2.0, 0.3)
+		bone(b, c, 1.9, 1.8, 0.27)
+		bone(c, d, 1.65, 1.5, 0.33)
+	end
+	bone(V(-4.2, 1.6, 3.4), V(-7.2, 1.9, 0.4), 2.4, 2.2, 0.27)
+	bone(V(-7.2, 1.9, 0.4), V(-8.3, 0.5, -3.2), 2.0, 1.9, 0.32)
+	m.light = Stone.new()
+	Stone.stroke(m.light, CF(0, 2.95, 1.4), { V2(-0.3, 4.6), V2(0.4, 1.2), V2(-0.2, -1.6), V2(0.3, -4.0) }, 0.26, 1, 0.9, 0.04)
+	return m
+end
+-- a twelfth of one of its rings: outside at 46, inside at 20 (Attacks: sys_ring), lying flat, its middle line through 0
+function MAKE.ringseg()
+	local m = Stone.new()
+	local a = pi / 12 * 0.93
+	local r0, r1 = 23, 45
+	local poly = { V2(-sin(a) * r0, cos(a) * r0), V2(sin(a) * r0, cos(a) * r0), V2(sin(a) * r1, cos(a) * r1), V2(-sin(a) * r1, cos(a) * r1) }
+	-- (only its two bars and what holds them: you can see through it)
+	local function bar(x0: number, x1: number)
+		local p = { V2(-sin(a) * x0, cos(a) * x0), V2(sin(a) * x0, cos(a) * x0), V2(sin(a) * x1, cos(a) * x1), V2(-sin(a) * x1, cos(a) * x1) }
+		Stone.prism(m, p, 0, 2.2, { ch = 0.5, chb = 0.3, shade = 0.26 })
+	end
+	bar(r0, r0 + 4)
+	bar(r1 - 4.6, r1)
+	local _ = poly
+	for _, s in { -0.55, 0.5 } do
+		Stone.block(m, ANG(0, a * s, 0) * CF(0, 1.0, (r0 + r1) / 2), V(2.2, 1.5, r1 - r0 - 7), 0.35, 0.22)
+	end
+	m.light = Stone.new()
+	Stone.stroke(m.light, CF(0, 2.2, 0), { V2(-sin(a) * (r1 - 2.3) * 0.8, cos(a) * (r1 - 2.3)), V2(0, r1 - 2.5), V2(sin(a) * (r1 - 2.3) * 0.8, cos(a) * (r1 - 2.3)) }, 0.32, 1, 0.85, 0.05)
+	return m
+end
+-- a rib: out of the floor, and over. Its foot at 0, it bends toward -Z, 24 high
+function MAKE.rib()
+	local m = Stone.new()
+	local n = 6
+	local last = V(0, -1, 0)
+	for i = 1, n do
+		local k = i / n
+		local at = V(0, sin(k * 1.9) * 22, -(1 - cos(k * 1.9)) * 11)
+		local w = 2.7 * (1 - k * 0.8)
+		Stone.block(m, CFrame.lookAt((at + last) / 2, at) * ANG(rad(90), 0, 0), V(w, (at - last).Magnitude + 0.7, w * 0.8), w * 0.2, 0.34 - k * 0.1)
+		last = at
+	end
+	return m
+end
+-- what the floor throws up: a broken spike, 12 high
+function MAKE.spike()
+	local m = Stone.new()
+	Stone.prism(m, Stone.gon(6, 1.5, 0.3), -1, 8, { ch = 0, top = 0.62, shade = 0.28, openTop = true })
+	Stone.prism(m, Stone.gon(6, 0.93, 0.3), 8, 12, { ch = 0.25, top = 0.12, shade = 0.34, open = true })
+	local small = Stone.new()
+	Stone.prism(small, Stone.gon(5, 0.8), -1, 5, { ch = 0.2, top = 0.2, shade = 0.24 })
+	Stone.join(m, small, CF(1.3, 0, 0.7) * ANG(rad(10), 0, rad(-16)))
+	return m
+end
+-- the last sphere: eighty faces, no two alike. 1 from its middle to its side
+function MAKE.orb()
+	local m = Stone.new()
+	local g = (1 + math.sqrt(5)) / 2
+	local P = { V(-1, g, 0), V(1, g, 0), V(-1, -g, 0), V(1, -g, 0), V(0, -1, g), V(0, 1, g), V(0, -1, -g), V(0, 1, -g), V(g, 0, -1), V(g, 0, 1), V(-g, 0, -1), V(-g, 0, 1) }
+	local T = { { 1, 12, 6 }, { 1, 6, 2 }, { 1, 2, 8 }, { 1, 8, 11 }, { 1, 11, 12 }, { 2, 6, 10 }, { 6, 12, 5 }, { 12, 11, 3 }, { 11, 8, 7 }, { 8, 2, 9 }, { 4, 10, 5 }, { 4, 5, 3 }, { 4, 3, 7 }, { 4, 7, 9 }, { 4, 9, 10 }, { 5, 10, 6 }, { 3, 5, 12 }, { 7, 3, 11 }, { 9, 7, 8 }, { 10, 9, 2 } }
+	local n = 0
+	for _, t in T do
+		local a, b, c = P[t[1]].Unit, P[t[2]].Unit, P[t[3]].Unit
+		local ab, bc, ca = ((a + b) / 2).Unit, ((b + c) / 2).Unit, ((c + a) / 2).Unit
+		for _, f in { { a, ab, ca }, { ab, b, bc }, { ca, bc, c }, { ab, bc, ca } } do
+			n += 1
+			local s = Stone.h(n, 5)
+			Stone.face(m, { f[1] * 10, f[2] * 10, f[3] * 10 }, if s > 0.86 then 0.95 else 0.12 + s * 0.2, Vector3.zero)
+		end
+	end
+	return m
+end
+Shapes.MAKE = MAKE
+
+-- ── made, and kept ──
+local made: { [string]: any } = {}
+local sizes: { [string]: Vector3 } = {}
+local free: { [string]: { any } } = {}
+local all: { any } = {}
+local out, linesOut = 0, 0
+local folder: any = nil
+local function place(): any
+	if not folder or not folder.Parent then
+		folder = Instance.new("Folder")
+		folder.Name = "SystemFx"
+		folder.Parent = Workspace
+	end
+	return folder
+end
+Shapes.folder = place
+function Shapes.level(): any
+	local lvl = "medium"
+	pcall(function()
+		local G = require(script.Parent.Parent:WaitForChild("Graphics")) :: any
+		lvl = G.applied or lvl
+	end)
+	return Config.DRAW[lvl] or Config.DRAW.medium
+end
+
+local building = false
+function Shapes.build()
+	if building then
+		return
+	end
+	building = true
+	local World: any = nil
+	pcall(function()
+		World = require(script.Parent.Parent:WaitForChild("SteppeWorld"))
+	end)
+	for name, f in MAKE do
+		local ok, m = pcall(f)
+		if not ok then
+			warn("[FightShapes] " .. name .. ": " .. tostring(m))
+			continue
+		end
+		-- (its own size and middle, also for what stands in)
+		local lo, hi = m.v[1], m.v[1]
+		for _, p in m.v do
+			lo, hi = lo:Min(p), hi:Max(p)
+		end
+		local e: any = { size = hi - lo, mid = (hi + lo) / 2 }
+		sizes[name] = e.size
+		if World and World.make then
+			pcall(function()
+				e.part = World.make({ pos = m.v, col = m.c, tri = m.t }, Stone.LOOK.smooth)
+				if e.part and m.light then
+					e.glow = World.make({ pos = m.light.v, col = m.light.c, tri = m.light.t }, Stone.LOOK.light)
+				end
+			end)
+		end
+		made[name] = e
+	end
+	Shapes.ready = true
+end
+
+local AWAY = CF(0, -4000, 0)
+local function still(p: any)
+	p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
+	p.CFrame = AWAY
+end
+local function fresh(name: string): any
+	local e = made[name]
+	local p: any = { name = name, size = e and e.size or V(2, 7, 2), mid = e and e.mid or Vector3.zero }
+	if e and e.part then
+		p.part = e.part:Clone()
+		if e.glow then
+			p.glow = e.glow:Clone()
+			p.glowMid = e.glow:GetAttribute("Mid") or Vector3.zero
+			p.glowSize = e.glow.Size
+		end
+	else
+		p.part = Instance.new("WedgePart")
+		p.part.Material = Enum.Material.Slate
+		p.part.Size = p.size
+		p.plain = true
+	end
+	p.part.Name = "Sys_" .. name
+	still(p.part)
+	p.part.Parent = place()
+	if p.glow then
+		p.glow.Name = "Sys_line"
+		still(p.glow)
+		p.glow.Color = Shapes.PALE
+		p.glow.Parent = folder
+	end
+	table.insert(all, p)
+	return p
+end
+function Shapes.take(name: string): any?
+	if out >= Shapes.level().debris then
+		return nil
+	end
+	local list = free[name]
+	local p = list and table.remove(list)
+	if p and not p.part.Parent then
+		p = nil
+	end
+	p = p or fresh(name)
+	out += 1
+	p.out = true
+	p.seen = 0
+	return p
+end
+function Shapes.any(kind: string): any?
+	return Shapes.take(kind .. math.random(1, 3))
+end
+function Shapes.put(p: any, cf: CFrame, size: any?, look: any?)
+	local s: Vector3 = if typeof(size) == "Vector3" then size / p.size elseif size then V(size, size, size) else V(1, 1, 1)
+	if p.s ~= s then
+		p.s = s
+		p.part.Size = p.size * s
+		if p.glow then
+			p.glow.Size = p.glowSize * s
+		end
+	end
+	p.cf = cf
+	p.part.CFrame = cf * CF(p.mid * s)
+	if p.glow then
+		p.glow.CFrame = cf * CF(p.glowMid * s)
+	end
+	if look then
+		if look.color and p.color ~= look.color then
+			p.color = look.color
+			-- (a wedge that stands in has no greys of its own)
+			p.part.Color = if p.plain then look.color:Lerp(Color3.new(0, 0, 0), 0.6) else look.color
+		end
+		if look.light and p.glow then
+			p.glow.Color = look.light
+		end
+	end
+	local seen = look and look.seen or 0
+	if p.seen ~= seen then
+		p.seen = seen
+		p.part.Transparency = seen
+		if p.glow then
+			p.glow.Transparency = seen
+		end
+	end
+end
+function Shapes.give(p: any)
+	if not p.out then
+		return
+	end
+	p.out = nil
+	out -= 1
+	p.part.CFrame = AWAY
+	if p.glow then
+		p.glow.CFrame = AWAY
+	end
+	if p.seen ~= 0 then
+		p.part.Transparency = 0
+		if p.glow then
+			p.glow.Transparency = 0
+		end
+		p.seen = 0
+	end
+	free[p.name] = free[p.name] or {}
+	table.insert(free[p.name], p)
+end
+
+-- ── thin lines ── (a beam with no picture, which Roblox always draws)
+local ropes: { any } = {}
+Shapes.LINES = 150
+function Shapes.line(): any?
+	if linesOut >= Shapes.LINES * (0.4 + 0.6 * Shapes.level().bits) then
+		return nil
+	end
+	local l: any = table.remove(ropes)
+	if not l or not l.part.Parent then
+		local part = Instance.new("Part")
+		part.Name = "Sys_rope"
+		part.Size, part.Transparency = V(0.2, 0.2, 0.2), 1
+		still(part)
+		local a, b, beam = Instance.new("Attachment"), Instance.new("Attachment"), Instance.new("Beam")
+		a.Parent, b.Parent = part, part
+		beam.Attachment0, beam.Attachment1 = a, b
+		beam.FaceCamera, beam.Segments = true, 1
+		beam.LightInfluence, beam.LightEmission, beam.Brightness = 0, 0.4, 1.4
+		beam.Parent = part
+		part.Parent = place()
+		l = { part = part, a = a, b = b, beam = beam }
+		function l.set(p0: Vector3, p1: Vector3)
+			part.CFrame = CF(p0)
+			a.Position, b.Position = Vector3.zero, p1 - p0
+			beam.Enabled = true
+		end
+		function l.look(color: Color3, w: number, seen: number?, w1: number?)
+			beam.Color = ColorSequence.new(color)
+			beam.Width0, beam.Width1 = w, w1 or w
+			local t = math.clamp(seen or 0, 0, 1)
+			if l.t ~= t then
+				l.t = t
+				beam.Transparency = NumberSequence.new(t)
+			end
+		end
+		function l.dark(yes: boolean)
+			beam.LightEmission = if yes then 0 else 0.4
+		end
+		function l.off()
+			if l.on then
+				l.on = nil
+				linesOut -= 1
+				beam.Enabled = false
+				beam.LightEmission = 0.4
+				table.insert(ropes, l)
+			end
+		end
+	end
+	l.on = true
+	linesOut += 1
+	return l
+end
+function Shapes.out(): (number, number)
+	return out, linesOut
+end
+function Shapes.stop()
+	for _, p in all do
+		pcall(function()
+			p.part:Destroy()
+			if p.glow then
+				p.glow:Destroy()
+			end
+		end)
+		p.out = nil
+	end
+	all, free, ropes = {}, {}, {}
+	out, linesOut = 0, 0
+	if folder then
+		folder:Destroy()
+		folder = nil
+	end
+end
+
+return Shapes

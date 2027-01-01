@@ -26,6 +26,7 @@ Powers.TUNE = {
 	from = 0.78, to = 0.2,
 	gap = 0.55, -- (between two of its plain blows)
 	open = 3.1, -- (after a power: it stands there)
+	answer = 14, -- (between two answers to what somebody does too often)
 	plain = { 2, 3 }, -- (so many plain blows between two powers)
 	authority = { up = 21, upFor = 1.1, low = -34, high = 17, heights = { 17, 21, 19, 23 }, every = 3.1 },
 	nullify = { inside = 1.3, outside = 0.4 },
@@ -467,7 +468,7 @@ function Powers.new(F: any): any
 				F.cue("sysThreadCut", { left = C.left })
 				if C.left <= 0 then
 					P.pulling = nil
-					F.gen += 1 -- (what it still had on its way is off)
+					F.cancel() -- (what it still had on its way is off)
 					F.cue("sysCorrectEnd", { cut = true })
 					F.act(m, "stagger", 0)
 					F.open(m, t.open, 1.5)
@@ -696,7 +697,7 @@ function Powers.new(F: any): any
 		if now > (P.adaptAt or 0) then
 			id = P.adapt(here)
 			if id then
-				P.adaptAt = now + 9
+				P.adaptAt = now + T.answer
 			end
 		end
 		if not id then

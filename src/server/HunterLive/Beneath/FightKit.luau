@@ -4,7 +4,7 @@
 
 		local F = FightKit.new(X, B, inst, room, boss)
 		F.after(secs, fn)              later, if the fight still goes on and nothing swept it (F.sweep)
-		F.people() -> { p }            who stands in there: { player, at, i (the slab they are over), dashing }
+		F.people() -> { p }            who stands in there: { player, at, over (which slab they are over, whole or not), dashing }
 		F.mark(id, m, o)               one attack of Beneath/Attacks on the floor: o = { at, dir, r, long, wide, wind, struck, k,
 		                               cover + from (what is built stops it), tall, cancel(), test(p), done(hit) }
 		F.zone(id, m, wind, test, o)   the same for a shape the floor's marks don't know: test(p) -> bool, when it lands
@@ -17,6 +17,7 @@
 		F.smash(s, quiet)              it breaks
 		F.open(m, secs, mult)          it stands open
 		F.slab(near, o) -> i?          a slab that holds, near a place: o = { free, skip, far, least, most }
+		F.cancel()                     what is on its way is off (marks, and all that F.after was to do)
 		F.sweep()                      everything that runs is off and everything of its that stands is gone
 		F.stop()                       the same, for good
 ]]
@@ -60,7 +61,7 @@ function FightKit.new(X: any, B: any, inst: any, room: any, boss: any): any
 	local Attacks = B.Attacks
 	local A = Attacks.byId
 	local c = V3(room.layout.center.X, room.layout.floorY, room.layout.center.Z)
-	local F: any = { X = X, B = B, inst = inst, room = room, boss = boss, m = boss.m, c = c, tiles = inst.tiles, Lay = Lay, A = A, Attacks = Attacks, gen = 0, told = {}, bodies = {}, stones = {}, slots = {}, marks = 0, echo = {}, seen = {}, flat = FightKit.flat, toward = FightKit.toward }
+	local F: any = { X = X, B = B, inst = inst, room = room, boss = boss, m = boss.m, c = c, tiles = inst.tiles, Lay = Lay, A = A, Attacks = Attacks, gen = 0, told = {}, bodies = {}, stones = {}, slots = {}, live = {} :: { [string]: boolean }, marks = 0, echo = {}, seen = {}, flat = FightKit.flat, toward = FightKit.toward, off = FightKit.off, inside = FightKit.inside }
 	local flat, toward = FightKit.flat, FightKit.toward
 	local seed = (tonumber(inst.seed) or 0) * 7919 + math.floor(os.clock() * 1000) % 100003
 	local rng = Random.new(seed)
@@ -108,7 +109,6 @@ function FightKit.new(X: any, B: any, inst: any, room: any, boss: any): any
 	function F.people(): { any }
 		local out = X.playersAt(inst)
 		for _, p in out do
-			p.i = F.tiles and F.tiles.at(p.at) or nil
 			p.over = Lay.tileAt(p.at.X - c.X, p.at.Z - c.Z)
 		end
 		return out
@@ -408,12 +408,16 @@ function FightKit.new(X: any, B: any, inst: any, room: any, boss: any): any
 				table.remove(F.echo, 1)
 			end
 		end
-		local gen = F.gen
+		F.live[key] = true
 		task.delay(wind, function()
+			if not F.live[key] then
+				return -- (taken back: F.cancel)
+			end
+			F.live[key] = nil
 			if inst.teles then
 				inst.teles[key] = nil
 			end
-			if not F.on() or F.gen ~= gen or F.held() or X.hpOf(m) <= 0 or (o.cancel and o.cancel()) then
+			if not F.on() or F.held() or X.hpOf(m) <= 0 or (o.cancel and o.cancel()) then
 				X.H.fxTo(inst, "telegraphEnd", { id = key, hit = false })
 				return
 			end
@@ -713,9 +717,20 @@ function FightKit.new(X: any, B: any, inst: any, room: any, boss: any): any
 		end
 	end
 
-	function F.sweep()
+	-- whatever is on its way is off: its marks go out
+	function F.cancel()
 		F.gen += 1
 		F.slots = {}
+		for key in F.live do
+			if inst.teles then
+				inst.teles[key] = nil
+			end
+			X.H.fxTo(inst, "telegraphEnd", { id = key, hit = false })
+		end
+		F.live = {}
+	end
+	function F.sweep()
+		F.cancel()
 		F.fine = {}
 		F.echo = {}
 		for _, s in table.clone(F.stones) do

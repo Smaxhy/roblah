@@ -748,7 +748,7 @@ function Guardians.new(F: any, done: () -> ()): any
 	function DO.arc_press(q: any, p: any): number
 		local row = A.arc_press
 		local wind = F.wind("arc_press")
-		local i = p.i or p.over
+		local i = p.over
 		if not i then
 			return DO.arc_pillars(q, p, { p })
 		end

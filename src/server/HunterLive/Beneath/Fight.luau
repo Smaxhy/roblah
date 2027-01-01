@@ -16,7 +16,7 @@ local Fight = {}
 local V3 = Vector3.new
 
 Fight.TUNE = {
-	hp = 1, -- (times what its Gate gives it: Games/BitLeveling/BeneathGate)
+	hp = 1.5, -- (times what its Gate gives it: Games/BitLeveling/BeneathGate)
 	parts = { 0.78, 0.2 }, -- (Bosses_System's own two)
 	watch = 1.4, -- (so long till the guardians begin, once everybody is there)
 }

@@ -188,8 +188,8 @@ local LIST: { any } = {
 	},
 	-- ══ WHAT IT HAS LEARNED OF YOU ══
 	{
-		id = "adapt_near", who = "system", part = 2, name = "Countermeasure: Near", wind = 1.0, fast = 0.8, after = 1.0,
-		covers = { shape = "circle", r = 26 }, share = 2.0, most = 0.32,
+		id = "adapt_near", who = "system", part = 2, name = "Countermeasure: Near", wind = 1.2, fast = 0.95, after = 1.0,
+		covers = { shape = "circle", r = 25 }, share = 2.0, most = 0.32,
 		how = "You were always close. Step back for a moment.",
 		body = "its rings close round it like ribs, and burst open",
 	},

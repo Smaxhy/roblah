@@ -173,17 +173,25 @@ function Bot.new(t: any, w: any, inst: any, o: any): any
 	function b.dead(): boolean
 		return inst.players[w.p] ~= "in"
 	end
-	local function ground(p: any): number?
-		return tiles.ground(V.new(p.X, p.Y, p.Z))
-	end
-	local function warned(p: any, secs: number): boolean
-		local i = tiles.at(p)
-		if not i then
-			return true
+	-- (the slabs, looked at once a moment: which hold, how high, which crack)
+	local slab: { any } = {}
+	local function look_()
+		for i = 1, #Lay.TILES do
+			local s, y, holds = tiles.state(i)
+			slab[i] = { s = s, y = (y or 0), holds = holds }
 		end
-		local s = tiles.state(i)
-		local _ = secs
-		return s == "warn"
+	end
+	local function over(p: any): number?
+		return Lay.tileAt(p.X - c.X, p.Z - c.Z)
+	end
+	local function ground(p: any): number?
+		local i = over(p)
+		local s = i and slab[i]
+		return if s and s.holds and c.Y + s.y <= p.Y + 1 then c.Y + s.y else nil
+	end
+	local function warned(p: any): boolean
+		local i = over(p)
+		return not i or slab[i].s == "warn"
 	end
 	local CAND = {}
 	for a = 0, 15 do
@@ -195,13 +203,13 @@ function Bot.new(t: any, w: any, inst: any, o: any): any
 		local t0 = now()
 		local g = inst.boss.system
 		local best, bs = me, -math.huge
-		local airborne = b.air
+		local airborne = b.air and b.lift ~= nil
 		local function try(p: any)
 			local d = (V.new(p.X, 0, p.Z) - V.new(me.X, 0, me.Z)).Magnitude
-			local gy = ground(V.new(p.X, me.Y + (if airborne then 0 else 1), p.Z))
+			local gy = ground(V.new(p.X, if airborne then me.Y else me.Y - 1, p.Z))
 			local score = 0
 			if b.lift then
-				local i = tiles.at(V.new(p.X, 999, p.Z)) -- (the highest one there)
+				local i = over(p)
 				local up = i and table.find(b.lift.slabs, i) ~= nil
 				score += if up then 0 else -700
 				if airborne then
@@ -216,13 +224,13 @@ function Bot.new(t: any, w: any, inst: any, o: any): any
 				local n = math.ceil(d / 4)
 				for k = 1, n do
 					local q = me:Lerp(V.new(p.X, me.Y, p.Z), k / n)
-					gap = if tiles.at(V.new(q.X, me.Y + 1, q.Z)) then 0 else gap + 4
+					gap = if ground(q) then 0 else gap + 4
 					if gap > 16 then
 						return
 					end
 				end
 			end
-			if not b.lift and not airborne and warned(p, 1) then
+			if not b.lift and not airborne and warned(p) then
 				score -= 500
 			end
 			for _, m in b.marks do
@@ -339,6 +347,7 @@ function Bot.new(t: any, w: any, inst: any, o: any): any
 		local st = now()
 		local pg = if (model:GetAttribute("PullUntil") or 0) > st and (model:GetAttribute("PullFrom") or 0) <= st then model:GetAttribute("PullG") else -196
 		local feet = me.Y - 3
+		look_()
 		local gy = tiles.ground(V.new(me.X, feet + 1.5, me.Z))
 		if pg > 0 then
 			b.vy = math.clamp(math.max(b.vy, 15) + pg * dt, -60, 52)
@@ -377,6 +386,9 @@ function Bot.new(t: any, w: any, inst: any, o: any): any
 		w.p.Character:PivotTo(t.CFrame.lookAt(at, at + (if look.Magnitude > 0.1 then look.Unit else V.new(0, 0, -1))))
 		if y < c.Y - 8 and not b.falling then
 			b.falling = true
+			if o.says then
+				print(string.format("          fell at %.0f, %.0f: %s, %s, air %s", me.X - c.X, me.Z - c.Z, tostring(b.lift and "lifted"), tostring(tiles.state(over(me) or 0)), tostring(b.air)))
+			end
 			b.stats.fell += 1
 		elseif y > c.Y - 1 then
 			b.falling = nil

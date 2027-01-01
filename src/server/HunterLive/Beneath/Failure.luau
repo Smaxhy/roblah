@@ -251,8 +251,7 @@ function Failure.new(F: any, P: any): any
 	function S.cast(now: number)
 		local row, t = A.sphere, T.sphere
 		local wind = F.wind("sphere")
-		F.gen += 1 -- (whatever else was on its way is off)
-		F.slots = {}
+		F.cancel() -- (whatever else was on its way is off)
 		m.inertUntil, S.away, S.goes = nil, nil, nil
 		S.spheres += 1
 		-- over the middle, and the middle holds: nobody has to jump for it
@@ -372,9 +371,10 @@ function Failure.new(F: any, P: any): any
 		S.n += 1
 		local id = TURN[(S.n - 1) % #TURN + 1]
 		-- (what it learned of you, it still knows)
-		local learned = P.adapt(here)
+		local learned = if now > (P.adaptAt or 0) then P.adapt(here) else nil
 		if learned and S.n % 3 == 0 then
 			id = learned
+			P.adaptAt = now + 16
 		end
 		S.count[id] = (S.count[id] or 0) + 1
 		local took = if DO[id] then DO[id](here) else P.DO[id](here)

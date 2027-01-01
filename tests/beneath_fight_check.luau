@@ -32,6 +32,9 @@ Rig.run("beneath_fight_check", { seed = tonumber(args.seed) or 23, maxSeconds = 
 	S.HunterLive.upgrades.levelOf = function()
 		return 1000
 	end
+	local function W_line(inst: any): string
+		return tostring(D.classTrial.measure.line(inst))
+	end
 	local function begin(who: { any }): any
 		local others = {}
 		for k = 2, #who do
@@ -110,13 +113,40 @@ Rig.run("beneath_fight_check", { seed = tonumber(args.seed) or 23, maxSeconds = 
 		print(string.format("        its Health %.1f M, a blow of its body %d; a Hunter has %d, walks at %.0f", boss.maxHp / 1e6, boss.m.def.dmg, who[1].p.Character:FindFirstChildOfClass("Humanoid").MaxHealth, who[1].p.Character:FindFirstChildOfClass("Humanoid").WalkSpeed))
 		local bots = {}
 		for k, w in who do
-			table.insert(bots, Bot.new(t, w, inst, { dps = (o.dps or DPS), reach = if k == 2 then 45 else 11, reads = o.reads ~= false, speed = o.speed or 24, same = o.same }))
+			table.insert(bots, Bot.new(t, w, inst, { dps = (o.dps or DPS), reach = if k == 2 then 45 else 11, reads = o.reads ~= false, speed = o.speed or tonumber(args.speed) or 30, same = o.same, says = args.say ~= nil }))
 		end
 		local from, last = now(), now()
-		local r: any = { inst = inst, g = g, bots = bots, parts = { 0, 0, 0 }, powers = {}, marksAt = {} }
+		local r: any = { inst = inst, g = g, bots = bots, parts = { 0, 0, 0 }, hits = {} }
 		local heals = o.heals or 0
-		while now() - from < (o.most or 1200) and not inst.done do
+		local strike = g.F.strike
+		g.F.strike = function(id: string, m: any, player: any, k: any): number
+			local took = strike(id, m, player, k)
+			if took > 0 then
+				r.hits[id] = (r.hits[id] or 0) + 1
+				if args.say then
+					print(string.format("          %.1f s: %s struck for %d", now() - from, id, took))
+				end
+			end
+			return took
+		end
+		local cpu, told = os.clock(), 0
+		while now() - from < (tonumber(args.most) or o.most or 1200) and not inst.done do
 			t.wait(0.1)
+			if args.say and now() - from > told then
+				told += 20
+				local names = {}
+				for _, q in g.G.up() do
+					table.insert(names, string.format("%s %.0f%%", q.who, q.m.hum.Health / q.m.hum.MaxHealth * 100))
+				end
+				print(string.format("        %4.0f s (%.0f s of work): part %d, %.1f%%, %s; %s; %s", now() - from, os.clock() - cpu, g.part, boss.m.hum.Health / boss.maxHp * 100, table.concat(names, " "), W_line(inst), table.concat((function()
+					local out = {}
+					for _, b in bots do
+						local h = b.hum()
+						table.insert(out, string.format("%.0f%%", h and h.Health / h.MaxHealth * 100 or -1))
+					end
+					return out
+				end)(), " ")))
+			end
 			local dt = now() - last
 			last = now()
 			if not inst.rooms[4].holdUntil then
@@ -126,6 +156,9 @@ Rig.run("beneath_fight_check", { seed = tonumber(args.seed) or 23, maxSeconds = 
 				b.tick(dt)
 				-- (a potion, as a Hunter has them: a few in the whole fight)
 				local h = b.hum()
+				if h and h.Health <= 0 and inst.players[b.w.p] == "in" then
+					D.onDown(b.w.p)
+				end
 				if h and heals > 0 and h.Health > 0 and h.Health < h.MaxHealth * 0.4 and now() > (b.drank or 0) then
 					b.drank = now() + 12
 					heals -= 1
@@ -179,6 +212,12 @@ Rig.run("beneath_fight_check", { seed = tonumber(args.seed) or 23, maxSeconds = 
 		end
 		table.sort(list)
 		print("        " .. table.concat(list, ", "))
+		list = {}
+		for id, n in r.hits do
+			table.insert(list, id .. " " .. n)
+		end
+		table.sort(list)
+		print("        what struck them: " .. table.concat(list, ", "))
 	end
 	local function seen(r: any)
 		for _, id in { "authority", "nullify", "execution", "fracture", "replicate", "correct", "command" } do
@@ -211,5 +250,90 @@ Rig.run("beneath_fight_check", { seed = tonumber(args.seed) or 23, maxSeconds = 
 		t.wait(1)
 		check(left(r.inst) == nil, "  nothing is left over", left(r.inst))
 		out({ kai }, r.inst)
+	end
+	if want("leave") then
+		-- gone in the middle of it: nothing of it stays, not even for the next one who comes
+		local function on(part: number): any
+			local inst = begin({ kai })
+			local g = inst.boss.system
+			t.wait(1.5)
+			if part >= 2 then
+				g.fell = true
+				for _ = 1, 100 do
+					t.wait(0.1)
+					if g.began and not inst.rooms[4].holdUntil then
+						break
+					end
+				end
+				check(g.part == 2 and g.began == true, "  its second part")
+			end
+			if part == 3 then
+				for _, id in B.Words.POWERS and { "authority", "nullify", "execution", "fracture", "replicate", "correct", "command" } or {} do
+					g.P.seen[id] = true
+				end
+				g.P.seenAll, g.P.now = true, nil
+				inst.boss.m.hum.Health = inst.boss.maxHp * 0.199
+				for _ = 1, 100 do
+					t.wait(0.1)
+					if g.part == 3 and not inst.rooms[4].holdUntil then
+						break
+					end
+				end
+				check(g.part == 3, "  its third part")
+			end
+			return inst, g
+		end
+		local function gone(inst: any, what: string)
+			D.leave(kai.p)
+			t.wait(0.3)
+			local one = left(inst)
+			t.wait(4)
+			check(D.of(kai.p) == nil and one == nil and left(inst) == nil, "gone in the middle of " .. what .. ": nothing is left", one or left(inst))
+			local w = B.X.L.walking[kai.p]
+			check(not w or (w.hushUntil or 0) <= os.clock() + 0.5, "  and their skills are theirs")
+			local n = #t.h.pushes
+			t.wait(3)
+			local more = 0
+			for i = n + 1, #t.h.pushes do
+				local q = t.h.pushes[i].payload
+				more += if type(q) == "table" and (q.fx == "beneath" or q.own == "system") then 1 else 0
+			end
+			check(more == 0, "  and nothing of it goes on", more)
+		end
+		local function still(secs: number, inst: any)
+			for _ = 1, math.floor(secs / 0.1) do
+				t.wait(0.1)
+				local h = kai.p.Character and kai.p.Character:FindFirstChildOfClass("Humanoid")
+				if h then
+					h.Health = h.MaxHealth
+				end
+			end
+			local _ = inst
+		end
+		print("  -- gone in the middle")
+		do
+			local inst, g = on(1)
+			still(6, inst)
+			check(#g.G.up() == 2, "  two of them come first", #g.G.up())
+			gone(inst, "the guardians")
+		end
+		for _, id in { "authority", "nullify", "correct", "replicate", "command", "fracture" } do
+			local inst, g = on(2)
+			g.P.plainLeft, g.P.nextAt = 99, os.clock() + 99
+			g.P.cast(id, g.F.people())
+			still(3.2, inst)
+			gone(inst, id)
+		end
+		for _, what in { "fail_gather", "sphere" } do
+			local inst, g = on(3)
+			still(2.5, inst)
+			if what == "sphere" then
+				g.S.cast(os.clock())
+			else
+				g.S.DO[what](g.F.people())
+			end
+			still(2, inst)
+			gone(inst, what)
+		end
 	end
 end)
