@@ -2949,6 +2949,9 @@ last day of school). Which of the four comes is dealt by the life, and none a pl
   close by, a hall without a scratch, a boss that hits you five times at most, the whole Gate in time), a `pocket` (Carry: a tune, soup, a window), or no.
   `server/HunterLive/AfterSchool` plays the ask in any plain raid, beside the hall's own goal and the way's; the models are
   `Hunter/SchoolThings`. How it went is how the next card begins (`{asBack}`); two Gates without it and the story goes on all the same.
+  What can be spoiled is safe once the next hall is cleared (pick it up afterwards and nothing can happen to it), and a line says
+  "Something gold shines in this hall" as you come in. The picture of a boss is taken on screen: `client/SchoolCamera` (`fx = "schoolShot"`:
+  the corners of a finder, HOLD STILL, the flash, the photo). Films: `tools/ingame/play school_gate` with `STORY=band|paper|soup`, `N=1..3`.
   NEXT GOAL says what was asked. A new story is a table in `STORIES`, a note for every ask, and three cards. `life.asch`; mod menu "School tomorrow, a Gate
   tonight"; `tools/ingame/play school_gate` (STORY, N, ALL=1). Test: `tests/after_school_check` (`pure`: only words and rules).
 - **A rank letter turned down** comes back three Gates later (`hw_letter_later`, `gw.letterAt`), not after every Gate.

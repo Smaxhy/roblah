@@ -4,6 +4,7 @@
 	A Hunter for each weapon, side by side, each of the class that holds it.
 	PLAIN=1: where no mesh can be made (the fitted plain shapes)   LOW=1: a weak device   BACK=1: from behind
 	POSE=ready: weapons up   HOUR=20   FAR=16: how far off the lens is
+	THINGS=trumpet,pepper,...: things of Hunter/SchoolThings on the floor in front of them
 ]]
 local process = require("@lune/process")
 local fs = require("@lune/fs")
@@ -113,6 +114,15 @@ for k, id in ids do
 			pcall(a.guard, a, true)
 		end
 		table.insert(cast, a)
+	end
+end
+if process.env.THINGS then
+	local Things = env.hunter("SchoolThings")
+	local list = string.split(process.env.THINGS, ",")
+	for k, what in list do
+		local m = Things.build(what)
+		m:PivotTo(CF.lookAt(V(0, 0, 0), -out) + at + side * ((k - (#list + 1) / 2) * 6) + out * 3)
+		m.Parent = world
 	end
 end
 for _ = 1, 45 do

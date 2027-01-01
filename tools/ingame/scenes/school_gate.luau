@@ -1,44 +1,59 @@
--- Something for somebody at school, in an E-rank's Gate (Games/BitLeveling/AfterSchool, server/HunterLive/AfterSchool).
--- STORY=band|soup, N=1|2 which of the two first answers; ALL=1: all four things side by side, nobody else in the hall
+-- Something for somebody at school, in an E-rank's Gate (Games/BitLeveling/AfterSchool, server/HunterLive/AfterSchool), as a
+-- player has it: asked for before they walk in. STORY=band|soup|paper|dare, N=1|2 which of the two first answers.
+-- The first hall that has one is walked through: what is seen from the way, then up to it. A picture or a pepper: the boss's hall.
 local process = require("@lune/process")
 local env = process.env
-local story, n, all = env.STORY or "band", tonumber(env.N) or 1, env.ALL == "1"
-local one: any = nil
+local story, n = env.STORY or "band", tonumber(env.N) or 1
+local boss = story == "paper" or (story == "soup" and n == 2)
+local one: any, inst: any = nil, nil
+local function to(): any
+	return one and one.at
+end
 return {
-	seconds = if all then 8 else 22, seed = 21,
+	seconds = 24, seed = 21,
 	hunter = { first = "Remy", class = "fighter", preset = "start", age = 13 },
-	place = { gate = { rank = 1 }, room = 2, setup = function(K: any)
+	place = { gate = { rank = 1, layout = "linear" }, setup = function(K: any)
 		local sim, life = K.S.sim, K.life
 		local X, D = sim.pack.afterSchool, K.HL.dungeons
-		local inst = D.of(K.me)
+		inst = D.of(K.me)
 		life.asch = { s = story, step = 1, ans = { n }, res = {}, done = {}, ask = table.clone(X.STORIES[story].asks[1][n]) }
 		D.school.enters(inst, K.me)
-		D.school.wake(inst, inst.rooms[inst.at])
-		local w = inst.school and inst.school[K.me]
-		one = w and w.things[1]
-		assert(one, "nothing stands here")
-		if all then
-			local Things = K.h.require(K.h.sharedRoot.Hunter.SchoolThings)
-			local at = K.me.Character:GetPivot()
-			for _, m in table.clone(K.HL.npcs.monsters) do
-				pcall(K.HL.npcs.removeMonster, m)
+		for i = 1, #inst.rooms do
+			if i > 1 then
+				if boss then
+					K.h.admin({ op = "gateBoss" })
+				else
+					K.h.admin({ op = "gateNext" })
+				end
+				K.h.wait(1)
+			elseif inst.rooms[1].state ~= "wait" then
+				D.school.wake(inst, inst.rooms[1])
 			end
-			for i, what in { "trumpet", "triangle", "mushroom", "pepper" } do
-				local m = Things.build(what)
-				local p = at:PointToWorldSpace(K.h.roblox.Vector3.new((i - 2.5) * 6.5, 0, -9))
-				m:PivotTo(K.h.roblox.CFrame.new(p.X, one.at.Y, p.Z) * (at - at.Position))
-				m.Parent = inst.layout.model
+			local w = inst.school[K.me]
+			one = w.things[1]
+			if one or (boss and i > 1) then
+				break
 			end
 		end
+		print("  hall " .. inst.at .. " of " .. #inst.rooms .. ", " .. (if one then one.what .. " at " .. tostring(one.at) else "nothing here"))
+		if story == "paper" then
+			inst.boss.m.hum.MaxHealth *= 30
+			inst.boss.m.hum.Health = inst.boss.m.hum.MaxHealth
+		end
 	end },
-	camera = { zoom = if all then 9 else 14, pitch = -14 },
-	timeline = if all then { { t = 0, look = { pitch = -12, pace = 1 } } } else {
-		{ t = 0, look = { at = function() return one.at end, pitch = -12, pace = 3 } },
-		{ t = 2.5, move = { to = function() return one.at end, stop = 3 } },
-		{ t = 9, look = { at = "foes", pitch = -11, pace = 3 } },
-		{ t = 9.5, move = { to = "foe", stop = 5 } },
-		{ t = 11, blows = 3, every = 0.36 },
-		{ t = 13, blows = 3, every = 0.36 },
-		{ t = 15, blows = 3, every = 0.36 },
+	camera = { zoom = 14, pitch = -12 },
+	timeline = if story == "paper" then {
+		{ t = 0, look = { at = "boss", pitch = -11, pace = 3 } },
+		{ t = 1, move = { to = "boss", stop = 24 } },
+		{ t = 10, move = { to = "boss", stop = 9 } },
+	} else {
+		{ t = 0.5, move = { ahead = 1 }, long = 2.5 },
+		{ t = 5, look = { at = to, pitch = -12, pace = 3 } },
+		{ t = 6, move = { to = to, stop = 3 } },
+		{ t = 12, look = { at = "foes", pitch = -11, pace = 3 } },
+		{ t = 12.5, move = { to = "foe", stop = 5 } },
+		{ t = 14, blows = 3, every = 0.36 },
+		{ t = 16, blows = 3, every = 0.36 },
+		{ t = 18, blows = 3, every = 0.36 },
 	},
 }

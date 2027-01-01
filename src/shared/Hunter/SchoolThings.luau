@@ -61,8 +61,8 @@ local MAKE: { [string]: (Model) -> () } = {
 			part(m, "ball", V3(0.5, 0.36, 0.5), lean * at(0.1 + i * 0.52, 0.98, 0), pale, M.Metal)
 		end
 		-- (a heap of music under it)
-		for i = 0, 3 do
-			part(m, "ball", V3(2.6 - i * 0.3, 0.34, 1.9 - i * 0.2), at(0.3 + i * 0.12, 0.12 + i * 0.2, 0) * A(0, i * 0.5, rad(3)), if i % 2 == 0 then rgb(240, 236, 222) else rgb(222, 214, 196), M.Fabric)
+		for i = 0, 5 do
+			part(m, "ball", V3(2.6 - i * 0.2, 0.36, 1.9 - i * 0.14), at(0.3 + i * 0.08, 0.12 + i * 0.22, 0) * A(0, i * 0.5, rad(3)), if i % 2 == 0 then rgb(240, 236, 222) else rgb(222, 214, 196), M.Fabric)
 		end
 	end,
 	triangle = function(m)
@@ -94,19 +94,25 @@ local MAKE: { [string]: (Model) -> () } = {
 			end
 		end
 	end,
-	-- a small bush, three peppers standing up like candles
+	-- a small bush, three peppers on it, bent like horns, each with its green cap
 	pepper = function(m)
-		local leaf, dark, red, hot = rgb(74, 138, 78), rgb(48, 98, 62), rgb(230, 60, 46), rgb(255, 146, 84)
+		local leaf, dark, red, pale = rgb(74, 138, 78), rgb(48, 98, 62), rgb(222, 44, 36), rgb(255, 196, 170)
 		for i = 0, 5 do
 			local a = i * 1.05
-			part(m, "ball", V3(1.5, 0.8, 1), at(math.cos(a) * 0.75, 0.55 + (i % 2) * 0.35, math.sin(a) * 0.75) * A(0, -a, rad(24)), if i % 2 == 0 then leaf else dark, M.Grass)
+			part(m, "ball", V3(1.7, 0.36, 0.95), at(math.cos(a) * 0.95, 0.5 + (i % 2) * 0.4, math.sin(a) * 0.95) * A(0, -a, rad(28)), if i % 2 == 0 then leaf else dark, M.Grass)
 		end
-		for i, s in { { 0, 0, 1.2, 0 }, { 0.75, 0.3, 0.85, -18 }, { -0.7, -0.25, 0.9, 16 } } do
+		part(m, "rod", V3(0.26, 1.5, 0.26), at(0, 0.75, 0), dark)
+		for _, s in { { 0, 0, 1.3, 14, 0 }, { 0.8, 0.3, 0.95, -34, 0.3 }, { -0.75, 0.15, 1, 40, 2.9 } } do
 			local k = s[3]
-			local base = at(s[1], 1, s[2]) * A(0, i, rad(s[4]))
-			part(m, "ball", V3(0.7, 1.9, 0.7) * k, base * at(0, 1 * k, 0), red, M.Neon).Transparency = 0.1
-			part(m, "ball", V3(0.4, 0.8, 0.4) * k, base * at(0.05, 1.75 * k, 0), hot, M.Neon)
-			part(m, "ball", V3(0.5, 0.3, 0.5) * k, base * at(0, 0.16 * k, 0), dark)
+			local base = at(s[1], 1.25, s[2]) * A(0, s[5], 0) * A(0, 0, rad(s[4]))
+			part(m, "rod", V3(0.16, 0.7, 0.16) * k, base * at(0, 0.05 * k, 0), dark)
+			part(m, "ball", V3(0.78, 0.34, 0.78) * k, base * at(0, 0.42 * k, 0), leaf)
+			-- (six balls, each smaller and more to the side: a horn)
+			for j = 0, 5 do
+				local w = (0.8 - j * 0.12) * k
+				part(m, "ball", V3(w, (0.9 - j * 0.03) * k, w), base * at(0.03 * j * j * k, (0.7 + j * 0.27) * k, 0) * A(0, 0, rad(-9 * j)), red)
+			end
+			part(m, "ball", V3(0.12, 0.5, 0.12) * k, base * at(0.02 * k, 1.05 * k, -0.33 * k), pale, M.Neon)
 		end
 	end,
 }
@@ -116,13 +122,17 @@ function Things.build(what: string): Model
 	m.Name = "School_" .. what
 	local c = Things.COLOR[what]
 	local color = rgb(c[1], c[2], c[3])
+	-- (the floor under it: everything else is moved by this one)
+	local root = part(m, "ball", V3(0.2, 0.2, 0.2), CFrame.identity, color)
+	root.Name, root.Transparency = "Root", 1
+	m.PrimaryPart = root
 	MAKE[what](m)
 	local ring = part(m, "rod", V3(6.4, 0.08, 6.4), at(0, 0.05, 0), color, M.Neon)
 	ring.Name, ring.Transparency = "Ring", 0.72
 	local mark = part(m, "ball", V3(0.2, 0.2, 0.2), at(0, 3, 0), color)
 	mark.Name, mark.Transparency = "Mark", 1
 	local l = Instance.new("PointLight")
-	l.Color, l.Range, l.Brightness, l.Shadows = color, 20, 1.5, false
+	l.Color, l.Range, l.Brightness, l.Shadows = color, 20, 1.1, false
 	l:SetAttribute("DungeonLamp", true)
 	l:SetAttribute("KeepLamp", true)
 	l.Parent = mark
@@ -136,7 +146,6 @@ function Things.build(what: string): Model
 	t.TextColor3, t.TextStrokeTransparency = color:Lerp(Color3.new(1, 1, 1), 0.45), 0.4
 	t.Parent = g
 	g.Parent = mark
-	m.WorldPivot = CFrame.identity
 	return m
 end
 

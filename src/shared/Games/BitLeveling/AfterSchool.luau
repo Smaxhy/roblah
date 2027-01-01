@@ -126,8 +126,14 @@ A.STORIES = {
 	},
 } :: { [string]: any }
 
+-- met again, years later: what the first answer puts in your pocket for the next Gate
+A.LATER = {
+	as_later_band = { who = "Wim", pocket = "tune" },
+	as_later_soup = { who = "Mrs. Dot", pocket = "soup" },
+} :: { [string]: any }
+
 function A.install(pack: any): any
-	local api: any = { STORIES = A.STORIES, ORDER = A.ORDER }
+	local api: any = { STORIES = A.STORIES, ORDER = A.ORDER, LATER = A.LATER }
 	pack.afterSchool = api
 	local story = pack.lifeStory
 
@@ -289,6 +295,13 @@ function A.install(pack: any): any
 
 	-- ── an answer ──
 	function api.after(sim: any, life: any, event: any, choice: any, report: any)
+		local later = A.LATER[event.id]
+		if later then
+			if table.find(event.choices, choice) == 1 and pack.carry then
+				pack.carry.state(life).pocket = { k = later.pocket, who = later.who }
+			end
+			return
+		end
 		local id, n = string.match(tostring(event.id), "^as_(%l+)_(%d)$")
 		local st = state(life)
 		if not id or not st or st.s ~= id then

@@ -494,7 +494,9 @@ local function hud(t: number)
 			table.insert(bs, { x = math.floor(b.x * 10) / 10, y = math.floor(b.y * 10) / 10, w = math.floor(b.w * 10) / 10, h = math.floor(b.h * 10) / 10, kids = gs[1].children })
 		end
 	end
-	local s = serde.encode("json", { guis = guis, boards = bs }, false)
+	-- (Roblox shows its thumb stick and jump button only to somebody with a body)
+	local ch = me and me.Character
+	local s = serde.encode("json", { guis = guis, boards = bs, bodiless = if ch and ch:FindFirstChildOfClass("Humanoid") then nil else true }, false)
 	if s ~= huds[#huds] then
 		table.insert(huds, s)
 	end
