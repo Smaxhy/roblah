@@ -31,6 +31,8 @@ local Piles = Loader.require(films.Piles)
 local Bridge = films:FindFirstChild("Bridge")
 local Place, Plan = Loader.require(Bridge:FindFirstChild("Place")), Loader.require(Bridge:FindFirstChild("Plan"))
 local PK = require("./previewkit")
+local F = Loader.require(films.FilmMath)
+PK.Ramp = F.ramp
 local kit = PK.new({ Shapes = Shapes, V = V.new, CF = CF, tier = if low then "low" else "high", many = if low then 0.45 else 1 })
 local X: any = { low = low, n = if low then 0.42 else 1, pal = Plan.C }
 local flush
@@ -52,6 +54,15 @@ local LENS: { [string]: any } = {
 	side = { V.new(150, 6, 10), V.new(0, 20, -70), 72, 0.25 },
 	hand = { V.new(-6, 7, 6), V.new(12, 0, -34), 66, 0.25 },
 	low = { V.new(-3, 1.6, 7), V.new(6, 9, -60), 78, 0.25 },
+	claws = { V.new(-7, 5, 9), V.new(8, 0, -12), 74, 1.6 },
+	wide = { V.new(-22, 26, 22), V.new(14, 0, -18), 70, 2.35 },
+	pit = { V.new(-20, 20, -18), V.new(8, 0, -44), 70, 5.1 },
+	gone = { V.new(8, 9, -4), V.new(33, 2, -22), 72, 2.3 },
+	rail = { V.new(6, 6, 6), V.new(33, 2, -20), 70, 1.7 },
+	shot1 = { V.new(3.3, 1.3, 13), V.new(0, 20, -50), 76, 1.0 },
+	shot2 = { V.new(-1.9, 0.9, 18.4), V.new(2, 10.5, -30), 78, 1.6 },
+	shot3 = { V.new(-13, 1, -2), V.new(2, 3, -12), 80, 2.86 },
+	after = { V.new(-6, 2.6, -14), V.new(2, 6, -50), 74, 4.8 },
 	jump = { V.new(14, 40, 12), V.new(-10, 18, -70), 74, 3.5 },
 }
 local dir = args[1]

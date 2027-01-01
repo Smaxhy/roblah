@@ -61,7 +61,7 @@ return function(add: any, K: any): any
 		end
 	end
 	local function wheel(b: any, x: number, y: number, z: number, r: number, w: number, side: number, flat: boolean?)
-		local n = 11
+		local n = 9
 		local o = V(x, y, z)
 		local function at(k: number, rr: number, xx: number): Vector3
 			local a = k / n * 2 * pi

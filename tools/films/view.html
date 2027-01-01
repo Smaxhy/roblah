@@ -30,7 +30,7 @@ gl_FragColor=vec4(c,1.);
 const NOISE=`
 float hN(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float nN(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hN(i),hN(i+vec3(1,0,0)),f.x),mix(hN(i+vec3(0,1,0)),hN(i+vec3(1,1,0)),f.x),f.y),mix(mix(hN(i+vec3(0,0,1)),hN(i+vec3(1,0,1)),f.x),mix(hN(i+vec3(0,1,1)),hN(i+vec3(1,1,1)),f.x),f.y),f.z);}`;
-const MATS={SmoothPlastic:[.75,0,0],Sand:[1,0,.35],Sandstone:[1,0,.3],Slate:[.85,0,.5],Basalt:[.9,0,.55],Rock:[.95,0,.5],Concrete:[.9,0,.16],Grass:[1,0,.5],LeafyGrass:[1,0,.5],Glass:[.08,0,0],Ice:[.12,0,.2],Glacier:[.3,0,.25],Snow:[.9,0,.12],Wood:[.8,0,.35],Neon:[1,0,0],CrackedLava:[.9,0,.6],Fabric:[1,0,.1],ForceField:[1,0,0],Metal:[.35,.6,.1],Water:[.05,0,.1]};
+const MATS={SmoothPlastic:[.75,0,0],Asphalt:[.95,0,.34],Sand:[1,0,.35],Sandstone:[1,0,.3],Slate:[.85,0,.5],Basalt:[.9,0,.55],Rock:[.95,0,.5],Concrete:[.9,0,.16],Grass:[1,0,.5],LeafyGrass:[1,0,.5],Glass:[.08,0,0],Ice:[.12,0,.2],Glacier:[.3,0,.25],Snow:[.9,0,.12],Wood:[.8,0,.35],Neon:[1,0,0],CrackedLava:[.9,0,.6],Fabric:[1,0,.1],ForceField:[1,0,0],Metal:[.35,.6,.1],Water:[.05,0,.1]};
 // (half: of a pile some pieces may be solid and others half gone, as each part is in Roblox: it is drawn twice, 1 = the solid ones, 2 = the others)
 function material(mat,shine,half){const m=MATS[mat]||MATS.SmoothPlastic,neon=mat==='Neon';
  const M=neon?new THREE.MeshBasicMaterial({vertexColors:true,transparent:true}):new THREE.MeshStandardMaterial({vertexColors:true,transparent:true,roughness:Math.max(.05,m[0]-(shine||0)),metalness:m[1]});

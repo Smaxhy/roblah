@@ -5,10 +5,11 @@
 	shore with their floors and lit windows, the town behind them, and roofs and hills that are hardly more than haze. Each
 	depth is one shape in the bridge's own studs; the haze between is in its colors already (the air of the game adds to it).
 	The towers have nine ways to be built and none has its double. Where the sun stands the town is low and the river opens.
-		brCity1, brLit1    the near shore, and the windows where somebody left the light on
-		brCity2, brLit2    the town behind
-		brCity3            the last roofs, hills
-		brRiver, brGlint1..3 (the sun on the water, three lots that take turns)
+		brCity1    the near shore
+		brCity2    the town behind
+		brCity3    the last roofs, hills
+		brLit      the windows where somebody left the light on
+		brRiver, brGlint (the sun on the water: used three times over, each lot bright in its turn)
 	Directions are given as degrees from -Z (down the bridge) towards -X (the city's side): the sun stands at City.SUN.
 ]]
 local F = require(script.Parent.Parent:WaitForChild("FilmMath"))
@@ -341,10 +342,6 @@ return function(add: any, K: any): any
 		near()
 		return one
 	end)
-	add("brLit1", nil, function()
-		near()
-		return lit1
-	end)
 
 	-- ══ THE TOWN BEHIND ════════════════════════════════════════════════
 	local WAY = { "steps", "slab", "round", "needle", "slope", "stack", "old", "twin", "slab" }
@@ -365,17 +362,21 @@ return function(add: any, K: any): any
 			-- (the town rises and falls: two hills of towers, lanes between)
 			local rise = 0.42 + 0.58 * clamp(0.5 + 0.9 * F.noise(az * 0.045, 11, 4), 0, 1)
 			local tall = (110 + 330 * h(i, 21) ^ 1.6) * k * rise + 24
-			T.put({ way = WAY[1 + (i * 4 + floor(h(i, 22) * 3)) % #WAY], az = az, r = 1160 + 420 * h(i, 23), w = 62 + 44 * h(i, 24), d = 62 + 30 * h(i, 25), tall = tall, seed = i * 11 + 5, lit = 0.02, kind = if i % 3 == 0 then "fins" elseif i % 3 == 1 then "bands" else "none", floor = 2.6, room = 2.2, lift = 2 })
-			az += 2.1 + 2.3 * h(i, 26)
+			T.put({ way = WAY[1 + (i * 4 + floor(h(i, 22) * 3)) % #WAY], az = az, r = 1160 + 420 * h(i, 23), w = 62 + 44 * h(i, 24), d = 62 + 30 * h(i, 25), tall = tall, seed = i * 11 + 5, lit = 0.02, kind = if i % 4 == 0 then "fins" elseif i % 4 == 2 then "bands" else "none", floor = 3, room = 2.2, lift = 2 })
+			az += 2.5 + 2.5 * h(i, 26)
 		end
 	end
 	add("brCity2", nil, function()
 		mid()
 		return two
 	end)
-	add("brLit2", nil, function()
+	add("brLit", nil, function()
+		near()
 		mid()
-		return lit2
+		local m = new()
+		K.join(m, lit1)
+		K.join(m, lit2)
+		return m
 	end)
 	add("brCity3", nil, function()
 		local m = new()
@@ -429,7 +430,7 @@ return function(add: any, K: any): any
 			last = id
 		end
 		-- the run of the water: long thin marks across the line of sight, lighter and darker than what they lie on
-		for i = 1, 900 do
+		for i = 1, 640 do
 			local r = 120 + 1500 * h(i, 71) ^ 1.5
 			local az = h(i, 72) * 360
 			local p = at(az, r, WATER + 0.5 + 0.0012 * r)
@@ -442,11 +443,11 @@ return function(add: any, K: any): any
 		return m
 	end)
 	-- the sun on it: small bright scales in its road, closer together toward its middle
-	for lot = 1, 3 do
-		add("brGlint" .. lot, WARM, function()
+	do
+		add("brGlint", WARM, function()
 			local m = new()
-			for i = 1, 330 do
-				local s = i + lot * 1000
+			for i = 1, 270 do
+				local s = i + 1000
 				local r = 190 + 1750 * h(s, 81) ^ 1.35
 				local wide = 3.2 + 9.5 * exp(-r / 620)
 				local q = hs(s, 82)
