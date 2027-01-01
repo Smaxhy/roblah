@@ -23,7 +23,8 @@
 	        square  an emitter that throws plain squares (no texture)
 ]]
 local LIT, BOX, SLAB = 0.45, 0.32, 0.6 -- (smaller than this, in studs, is a spark or a chip)
-local FIRM = { Slate = true, Rock = true, Basalt = true, Granite = true, Concrete = true, Ice = true, Glacier = true, Metal = true, DiamondPlate = true, Wood = true, WoodPlanks = true, Limestone = true, Marble = true, Fabric = true, Sand = true, Grass = true, LeafyGrass = true, CrackedLava = true, Pebble = true, Cobblestone = true }
+local FIRM = { Slate = true, Rock = true, Basalt = true, Granite = true, Concrete = true, Ice = true, Glacier = true, Metal = true, DiamondPlate = true, Wood = true, WoodPlanks = true, Limestone = true, Marble = true, Fabric = true, Sand = true, Grass = true, LeafyGrass = true, CrackedLava = true, Pebble = true, Cobblestone = true,
+	Brick = true, Pavement = true, Asphalt = true, Ground = true, Mud = true, Sandstone = true, Snow = true, Salt = true, Plaster = true, CeramicTiles = true, ClayRoofTiles = true, RoofShingles = true, CorrodedMetal = true }
 local SKIP = { livePart = true, takePart = true, part = true, solid = true, fxPart = true, bar = true, newPart = true, tweenPart = true, made = true, take = true, asLight = true, seg = true }
 
 local BUILT = {

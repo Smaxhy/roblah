@@ -1177,16 +1177,18 @@ function FxPieces.plumes(P: any, at: Vector3, R: number, o: any?)
 		return
 	end
 	local life = max(1, o.life or 1.6)
+	-- (somebody else's stay behind your own blows: white and whole they outshone every cut of yours)
+	local mine = P.me == true
 	if s.built and not s.built("feather") then
 		-- (no feather picture here: blades of light, wide at the floor, bowed outward, a hair at the tip)
 		for ri, ring in (if R < 4 or P.low then { { 0.6, 7, 1 } } else { { 0.36, 7, 0.85 }, { 0.74, 11, 1.2 } }) do
 			if ring[1] >= (o.from or 0) - 0.3 then
-				local n = count(P, ring[2], 4)
+				local n = count(P, if mine then ring[2] else ring[2] * 0.7, 4)
 				for i = 1, n do
 					local d = round((i + (rnd() - 0.5) * 0.4) / n * 2 * pi + ri)
 					local h = clamp(1.5 + R * 0.26, 1.6, 4.6) * ring[3] * (0.75 + rnd() * 0.5)
 					local foot = onFloor(P, at, 0.05) + d * R * ring[1]
-					line(P, foot, foot + UP * h + d * h * 0.55, h * 0.3, 0.02, life * (0.6 + rnd() * 0.3), { t0 = (o.t0 or 0) + ring[1] * 0.16 + rnd() * 0.05, grow = true, linger = true, bend = -d * h * 0.28, color = if i % 3 == 0 then P.hot else P.hue, color1 = P.hot, bright = 2.6, tr = 0.15, soft = true })
+					line(P, foot, foot + UP * h + d * h * 0.55, h * 0.3, 0.02, life * (0.6 + rnd() * 0.3), { t0 = (o.t0 or 0) + ring[1] * 0.16 + rnd() * 0.05, grow = true, linger = true, bend = -d * h * 0.28, color = if i % 3 == 0 and mine then P.hot else P.hue, color1 = if mine then P.hot else P.hue, bright = if mine then 2.6 else 0.9, tr = if mine then 0.15 else 0.58, soft = true })
 				end
 			end
 		end
@@ -1194,14 +1196,14 @@ function FxPieces.plumes(P: any, at: Vector3, R: number, o: any?)
 	end
 	for ri, ring in (if R < 4 then { { 0.55, 7, 1 } } elseif P.low then { { 0.6, 7, 1 } } else { { 0.34, 7, 0.9 }, { 0.72, 13, 1.25 } }) do
 		if ring[1] >= (o.from or 0) - 0.3 then
-			local n = count(P, ring[2], 4)
+			local n = count(P, if mine then ring[2] else ring[2] * 0.7, 4)
 			FxPieces.made += n
 			for i = 1, n do
 				local d = round((i + (rnd() - 0.5) * 0.5) / n * 2 * pi + ri)
 				local h = clamp(1.5 + R * 0.26, 1.6, 4.6) * ring[3] * (0.75 + rnd() * 0.4)
 				local side = d:Dot(c.RightVector)
 				s.emit("feather", { own = P.me, at = onFloor(P, at, h * 0.42) + d * (R * ring[1] + h * 0.2), delay = (o.t0 or 0) + ring[1] * 0.16 + rnd() * 0.05, life = life * (0.85 + rnd() * 0.3), aspect = 0.5, size = { { 0, h * 0.2 }, { 0.08, h * 1.12 }, { 0.15, h }, { 1, h * 0.96 } },
-					vel = UP * 0.35, alpha = { { 0, 1 }, { 0.5, 0.95 }, { 1, 0 } }, color = WHITE:Lerp(P.hot, 0.35), color1 = P.hue, bright = lit(2.6), rot = side * 42 + (rnd() - 0.5) * 12, spin = side * 5 })
+					vel = UP * 0.35, alpha = if mine then { { 0, 1 }, { 0.5, 0.95 }, { 1, 0 } } else { { 0, 0.5 }, { 0.5, 0.42 }, { 1, 0 } }, color = if mine then WHITE:Lerp(P.hot, 0.35) else P.hue, color1 = P.hue, bright = if mine then lit(2.6) else 1, rot = side * 42 + (rnd() - 0.5) * 12, spin = side * 5 })
 			end
 		end
 	end

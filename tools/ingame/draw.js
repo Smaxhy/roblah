@@ -2,7 +2,9 @@
 // own renderer.
 //   node tools/ingame/draw.js DIR [--w 1280] [--h 720] [--from 0] [--to 99] [--only 12,40] [--step n] [--out DIR/pic]
 //        [--cams cams.json]  other cameras than the one it was played with: { picture: [x, y, z, 9 of the turn, lens] }
-//        [--blame 30,90 [--box 600,640,120,80]]  what covers most of those pictures, or of that part of them
+//        [--blame 30,90 [--box 600,640,120,80]]  what covers most of those pictures, or of that part of them (--flat 1: only particles, beams and trails)
+//        [--pick 46 --at 640,360;700,380]  what stands at those points of the picture
+//        [--who 46 --box 600,640,120,80]  which parts stand in that piece of the picture
 // (THREE_DIR: where three is, its node_modules/three)
 const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
@@ -33,7 +35,9 @@ const type = { '.js': 'text/javascript', '.html': 'text/html', '.json': 'applica
   if (o('only')) list = o('only').split(',').map(Number);
   if (o('keep')) list = list.filter(i => !fs.existsSync(path.join(out, String(i).padStart(4, '0') + '.jpg')));
   const t0 = Date.now(); let k = 0;
-  if (o('blame')) { for (const i of o('blame').split(',').map(Number)) console.log(i + '\n  ' + (await p.evaluate(({ i, box }) => window.blame(i, box), { i, box: o('box') && o('box').split(',').map(Number) })).join('\n  ')); list = []; } // (what covers the picture)
+  if (o('pick')) { for (const q of o('at').split(';')) console.log(q + '\n  ' + (await p.evaluate(({ i, at }) => window.pick(i, at), { i: +o('pick'), at: q.split(',').map(Number) })).join('\n  ')); list = []; } // (what stands at --at)
+  if (o('who')) { console.log((await p.evaluate(({ i, box }) => window.who(i, box), { i: +o('who'), box: o('box').split(',').map(Number) })).join('\n')); list = []; } // (which parts stand in --box)
+  if (o('blame')) { for (const i of o('blame').split(',').map(Number)) console.log(i + '\n  ' + (await p.evaluate(({ i, box, flat }) => window.blame(i, box, flat), { i, flat: !!o('flat'), box: o('box') && o('box').split(',').map(Number) })).join('\n  ')); list = []; } // (what covers the picture)
   for (const i of list) {
     const r = await p.evaluate(i => { const r = window.draw(i); r.jpg = window.shot(.95); return r; }, i);
     fs.writeFileSync(path.join(out, String(i).padStart(4, '0') + '.jpg'), Buffer.from(r.jpg, 'base64'));

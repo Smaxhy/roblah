@@ -251,13 +251,35 @@ window.draw = i => {
   bloom.strength = .12 + grade.bloom * 1.6; last.uniforms.g.value.set(grade.b, grade.c, grade.s, grade.blur); last.uniforms.tint.value.set(...grade.tint); comp.render();
   return { tris: R.info.render.triangles, calls: R.info.render.calls, parts: now.size, quads: fx.P.length };
 };
+// which parts stand in that piece of the picture (their middles): [x, y, w, h] in its pixels
+window.who = (i, box) => {
+  window.draw(i); const v = new THREE.Vector3(), W = R.domElement.width, H = R.domElement.height, out = [];
+  for (const p of piles.values()) if (p.mesh && p.mesh.visible && p.list) p.list.forEach((at, k) => {
+    v.set(p.im[k * 16 + 12], p.im[k * 16 + 13], p.im[k * 16 + 14]); const far = v.distanceTo(cam.position); v.project(cam);
+    const x = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * H; if (v.z < 1 && x > box[0] && y > box[1] && x < box[0] + box[2] && y < box[1] + box[3]) out.push([far, `${far.toFixed(0)} away  ${HI.get(PARTS[at]) ? "LIT UP " + HI.get(PARTS[at]) : ""} ${p.kind} shape ${p.shape} ${HEAD.mats[PARTS[at + 2]]}  ${[...PARTS.slice(at, at + 24)].map(q => +q.toFixed(2)).join(' ')}`]);
+  });
+  return out.sort((x, y) => x[0] - y[0]).slice(0, 400).map(x => x[1]);
+};
+// what a ray through that point of the picture meets, nearest first: [x, y] in its pixels
+window.pick = (i, at) => {
+  window.draw(i); const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(at[0] / R.domElement.width * 2 - 1, 1 - at[1] / R.domElement.height * 2), cam); ray.camera = cam;
+  const out = []; scene.traverse(m => { if (!m.isMesh || !m.visible) return; if (m.isInstancedMesh) m.boundingSphere = null; try { for (const h of ray.intersectObject(m, false)) { const p = [...piles.values()].find(q => q.mesh === m), k = h.instanceId; out.push([h.distance, `${h.distance.toFixed(1)} away  ` + (p ? `${p.kind} shape ${p.shape} ${HEAD.mats[PARTS[p.list[k] + 2]]}  ${[...PARTS.slice(p.list[k], p.list[k] + 24)].map(q => +q.toFixed(2)).join(' ')}  shown in ${[0, 1, 2].map(j => +p.aCol[k * 3 + j].toFixed(2))}` : 'no part: ' + (m.name || m.material.type || m.geometry.type))]); } } catch (e) {} });
+  // (and the particles, beams and trails that lie over it, by their corners)
+  const X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), v = new THREE.Vector3(); cam.matrixWorld.extractBasis(X, Y, Z); const W = R.domElement.width, H = R.domElement.height;
+  for (const q of fx.quads(X.toArray(), Y.toArray(), Z.toArray(), cam.position.toArray(), 1)) {
+    const c = [0, 1, 2, 3].map(k => { v.set(q.v[k * 3], q.v[k * 3 + 1], q.v[k * 3 + 2]).project(cam); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H]; }); let pos = 0, neg = 0;
+    for (let k = 0; k < 4; k++) { const a = c[k], b = c[(k + 1) % 4], z = (b[0] - a[0]) * (at[1] - a[1]) - (b[1] - a[1]) * (at[0] - a[0]); if (z > 0) pos++; if (z < 0) neg++; }
+    if (!(pos && neg) && q.c[3] > .03) out.push([q.d, `${q.d.toFixed(1)} away  sprite ${q.who}, seen ${q.c[3].toFixed(2)}  ${fx.defs[q.who] ? JSON.stringify(fx.defs[q.who]) : ''}`]);
+  }
+  return out.sort((x, y) => x[0] - y[0]).slice(0, 14).map(x => x[1]);
+};
 // what covers the picture: each kind of quad, and each see-through part, taken out once: how much changes
-window.blame = (i, box) => {
+window.blame = (i, box, flat) => {
   window.draw(i); const c2 = document.createElement('canvas'); c2.width = 160; c2.height = 90; const g = c2.getContext('2d', { willReadFrequently: true });
   const look = () => { comp.render(); g.drawImage(R.domElement, ...(box || []), 0, 0, 160, 90); return g.getImageData(0, 0, 160, 90).data.slice(); }, off = (a, b) => { let n = 0; for (let k = 0; k < a.length; k += 4) n += Math.abs(a[k] - b[k]) + Math.abs(a[k + 1] - b[k + 1]) + Math.abs(a[k + 2] - b[k + 2]); return n / a.length / 2.55 * 4 / 3; };
   const X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(); cam.matrixWorld.extractBasis(X, Y, Z); const a = cam.position.toArray(), all = fx.quads(X.toArray(), Y.toArray(), Z.toArray(), a, 1), full = look(), out = [];
   for (const w of new Set(all.map(q => q.who))) { layQuads(all.filter(q => q.who !== w)); out.push([off(full, look()), fx.defs[w] ? 'def ' + w + ' ' + JSON.stringify(fx.defs[w]) : w]); } layQuads(all);
-  for (const p of piles.values()) if (p.kind !== 'solid' && p.mesh && p.mesh.visible && p.list) p.list.forEach((at, k) => { const m = p.im.slice(k * 16, k * 16 + 16); p.im.fill(0, k * 16, k * 16 + 16); p.mesh.instanceMatrix.needsUpdate = true; if (Math.hypot(...m.slice(0, 3)) * Math.hypot(...m.slice(4, 7)) > 3 || Math.hypot(...m.slice(8, 11)) > 3) out.push([off(full, look()), 'part ' + PARTS[at] + ' ' + p.kind + ' shape ' + p.shape + ' ' + HEAD.mats[PARTS[at + 2]] + ' size ' + [...PARTS.slice(at + 16, at + 19)].map(x => x.toFixed(1)) + ' color ' + [...PARTS.slice(at + 19, at + 23)].map(x => x.toFixed(2)) + ' at ' + [...PARTS.slice(at + 4, at + 7)].map(x => x.toFixed(1))]); p.im.set(m, k * 16); p.mesh.instanceMatrix.needsUpdate = true; });
+  if (!flat) for (const p of piles.values()) if (p.kind !== 'solid' && p.mesh && p.mesh.visible && p.list) p.list.forEach((at, k) => { const m = p.im.slice(k * 16, k * 16 + 16); p.im.fill(0, k * 16, k * 16 + 16); p.mesh.instanceMatrix.needsUpdate = true; if (Math.hypot(...m.slice(0, 3)) * Math.hypot(...m.slice(4, 7)) > 3 || Math.hypot(...m.slice(8, 11)) > 3) out.push([off(full, look()), 'part ' + PARTS[at] + ' ' + p.kind + ' shape ' + p.shape + ' ' + HEAD.mats[PARTS[at + 2]] + ' size ' + [...PARTS.slice(at + 16, at + 19)].map(x => x.toFixed(1)) + ' color ' + [...PARTS.slice(at + 19, at + 23)].map(x => x.toFixed(2)) + ' at ' + [...PARTS.slice(at + 4, at + 7)].map(x => x.toFixed(1))]); p.im.set(m, k * 16); p.mesh.instanceMatrix.needsUpdate = true; });
   return out.sort((x, y) => y[0] - x[0]).slice(0, 6).map(x => x[0].toFixed(1) + '%  ' + x[1]);
 };
 window.shot = q => R.domElement.toDataURL('image/jpeg', q || .95).slice(23);

@@ -914,7 +914,11 @@ end
 -- can't be built (client/GemMesh) that is a coloured block. Stone, ice and steel may be solid; anything
 -- else is a body of strokes in the same place, moving, turning and growing with a part nobody sees.
 local FIRM: { [any]: boolean } = {}
-for _, name in { "Slate", "Rock", "Basalt", "Granite", "Concrete", "Ice", "Glacier", "Metal", "DiamondPlate", "Wood", "WoodPlanks", "Limestone", "Marble", "LeafyGrass" } do
+for _, name in { "Slate", "Rock", "Basalt", "Granite", "Concrete", "Ice", "Glacier", "Metal", "DiamondPlate", "Wood", "WoodPlanks", "Limestone", "Marble", "LeafyGrass",
+	-- (and every floor there is: a street or a hall broken open throws up its own stone. These were missing, and on
+	-- cobbles, asphalt or earth the pieces turned into white shards brighter than the blow that broke them)
+	"Cobblestone", "Brick", "Pavement", "Asphalt", "Ground", "Mud", "Grass", "Sand", "Sandstone", "Snow", "Pebble", "Salt", "CrackedLava",
+	"Plaster", "CeramicTiles", "ClayRoofTiles", "RoofShingles", "CorrodedMetal" } do
 	FIRM[name] = true
 end
 -- is this better drawn as light? props: a part's (Size, Material, Shape), gem: the shape it would have
@@ -945,7 +949,9 @@ function FxFigure.wide(size: Vector3, tr: number?, mat: any): boolean
 	if d[2] < FxFigure.WIDE or (tr or 0) >= 0.95 then
 		return false
 	end
-	return (tr or 0) > 0.05 or not FIRM[if mat then mat.Name else "Neon"] or (d[1] < d[2] * 0.35 and d[2] > 1.6)
+	-- (a stone stays a stone while it fades; ice is seen through)
+	local name = if mat then mat.Name else "Neon"
+	return ((tr or 0) > 0.05 and (not FIRM[name] or name == "Ice" or name == "Glacier")) or not FIRM[name] or (d[1] < d[2] * 0.35 and d[2] > 1.6)
 end
 -- a pale round sheet you see through, lying there (a dark one is a hole: that may be)
 function FxFigure.sheet(size: Vector3, tr: number?, c: Color3): boolean

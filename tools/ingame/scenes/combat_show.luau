@@ -56,7 +56,7 @@ if env.LIT then
 		local at, seen = K.body().Position, {}
 		for _, p in K.h.service("Workspace"):GetDescendants() do
 			pcall(function()
-				if p:IsA("BasePart") and p.Transparency < 0.9 and (p.Position - at).Magnitude < 11 and (p.Color.R + p.Color.G + p.Color.B > 2.3 or p.Material.Name == "Neon") then
+				if p:IsA("BasePart") and p.Transparency < 0.9 and (p.Position - at).Magnitude < 11 and (p.Color.R + p.Color.G + p.Color.B > 2.3 or p.Material.Name == "Neon" or p.Parent.Name == "CombatFxPool") then
 					local key = string.format("%s<%s %s %s", p.Name, p.Parent.Name, p.Material.Name, p.ClassName)
 					local e = seen[key] or { n = 0 }
 					e.n += 1
