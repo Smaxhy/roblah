@@ -85,6 +85,7 @@ function Leveler.install(L: any): any
 		table.insert(session.levNotes, { text = text, tone = tone })
 		session.levNoteAt = os.clock() + 1.1
 	end
+	Lv.note = note -- (the Authority's own lines go the same way: one notice, not two)
 	-- (the day's three and the week's: dealt when first asked for)
 	local function seedOf(player: any, session: any): number
 		local life = lifeOf(session)

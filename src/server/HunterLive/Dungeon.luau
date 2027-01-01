@@ -2280,7 +2280,7 @@ function Dungeon.install(L: any)
 		teleId += 1
 		local id = teleId
 		inst.teles = inst.teles or {}
-		inst.teles[id] = { shape = shape, at = at, opts = opts }
+		inst.teles[id] = { shape = shape, at = at, opts = opts, m = m }
 		local msg = { id = id, shape = shape, at = { at.X, at.Y, at.Z }, time = after, source = opts.source or "boss", radius = opts.radius, length = opts.length, width = opts.width, angle = opts.angle, inner = opts.inner, motion = opts.motion }
 		if opts.dir then
 			msg.dir = { opts.dir.X, opts.dir.Y, opts.dir.Z }
@@ -2288,7 +2288,8 @@ function Dungeon.install(L: any)
 		msg.own = opts.own -- (a boss that draws its marks its own way: client/MeasureLook)
 		fxTo(inst, "telegraph", msg)
 		task.delay(after, function()
-			if inst.done or not instances[inst.id] or (m and hpOf(m) <= 0) then
+			-- (hushed by an heir: what it was about to do doesn't come. HunterLive/AuthorityArts)
+			if inst.done or not instances[inst.id] or (m and (hpOf(m) <= 0 or (m.hushedUntil or 0) > os.clock())) then
 				if inst.teles then
 					inst.teles[id] = nil
 				end
@@ -2786,6 +2787,7 @@ function Dungeon.install(L: any)
 				table.insert(pool, "cover")
 			end
 		end
+		boss.pool = pool
 		local pick = nil
 		-- (a combo's next blow comes before anything else)
 		if boss.queue and #boss.queue > 0 then
@@ -2847,7 +2849,8 @@ function Dungeon.install(L: any)
 			D.killingString(inst, boss, target, now)
 			return
 		else
-			pick = D.rules.pick(inst, pick)
+			-- (told: an heir has read what comes next, and that is what comes)
+			pick = if boss.told and boss.told.beat == boss.beat then boss.told.pick else D.rules.pick(inst, pick)
 		end
 		boss.lastMove = pick
 		boss.moves = boss.moves or {}
