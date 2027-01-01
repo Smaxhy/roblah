@@ -118,7 +118,7 @@ function Power.install(L: any): any
 		local session = sessionOf(life)
 		local st = recordOf(session)
 		local own, health = Leveler.own(st and type(st.lev) == "table" and st.lev.over or 0)
-		if life.flags.heir == true then
+		if life.flags.sys_heir == true then
 			local a, b = Heir.share(session.profile.Data.authority, st and (Progression.levelOf(st.xp)) or 1)
 			own += a
 			health += b

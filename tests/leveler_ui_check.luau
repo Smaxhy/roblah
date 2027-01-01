@@ -123,6 +123,15 @@ Rig.run(h, function()
 		body.CanvasPosition = R.Vector2.new(0, y)
 		h.wait(0.2)
 	end
+	-- (what the page says, wherever it is scrolled to)
+	local function says(pattern: string): boolean
+		for _, d in gui:GetDescendants() do
+			if (d:IsA("TextLabel") or d:IsA("TextButton")) and string.find(d.Text, pattern) then
+				return true
+			end
+		end
+		return false
+	end
 	local told = {}
 	local function open(tab: string?, view: any?)
 		Panel.open(gui, { call = h.call, toast = function(text)
@@ -147,7 +156,7 @@ Rig.run(h, function()
 	lev.held, lev.walls = 3120, 4
 	open()
 	looks("at the wall")
-	check(h.findPattern("[Yy][Oo][Uu] [Ss][Tt][Aa][Nn][Dd] [Aa][Tt]") ~= nil, "it says so")
+	check(says("[Yy][Oo][Uu] [Ss][Tt][Aa][Nn][Dd] [Aa][Tt]"), "it says so")
 	shot("wall")
 	print("stats")
 	open("stats")
@@ -167,13 +176,118 @@ Rig.run(h, function()
 	if S.HunterLive.authority then
 		print("the Authority")
 		local A = S.HunterLive.authority
+		local Srv = h.require(h.serverRoot.HunterLive.Authority)
+		open("authority")
+		check(not says("SYSTEM NOW ANSWERS") and gui:FindFirstChild("LevelerPanel"):FindFirstChild("Hand", true) == nil, "nobody else has that page")
+		Srv.grant(me, session, "test")
+		st.xp = P.totalFor(140)
+		open("authority")
+		looks("the Authority before the first door")
+		check(says("SYSTEM NOW ANSWERS"), "THE SYSTEM's own hand is at the top")
+		shot("authority0")
+		st.xp = P.totalFor(812)
 		for _, n in { 1, 3, 5 } do
 			A.testStep(me, session, n)
+			local rec = Srv.record(session)
+			rec.use.read, rec.use.lift, rec.done.read2, rec.form.read = 61, 22, 10, if n > 1 then 2 else 1
 			open("authority")
 			looks("the Authority at step " .. n)
 			shot("authority" .. n)
 			down(600)
 			shot("authority" .. n .. "b")
+		end
+		-- a later life, before it says yes: what it would have back, and one button
+		life.flags.sys_heir, session.heirTest = nil, nil
+		st.xp = P.totalFor(150)
+		open("authority")
+		looks("the Authority in a later life")
+		shot("authority_later")
+		local take = gui:FindFirstChild("LevelerPanel"):FindFirstChild("Take", true)
+		life.flags.licensed = true
+		check(take ~= nil and h.press(take), "one button takes it up")
+		h.wait(1)
+		check(life.flags.sys_heir == true and life.flags.leveler == true, "this life walks it from now on")
+		check(says("comes back to this life at Hunter Level"), "what isn't back yet says when it is")
+		shot("authority_later2")
+		Panel.close()
+		h.wait(0.5)
+		-- ITS SLOT on the fight screen: the thumb's button is clear of every other; held, it goes on to the next
+		print("its slot")
+		session.heirTest = true
+		local CombatHud, Heir = h.ui("CombatHud"), h.require(h.clientRoot.Heir)
+		local screen = R.Vector2.new(dev.width, dev.height - (dev.inset or 0))
+		local field = h.wrap(R.Instance.new("Frame")) -- (a plain field behind it, for the picture)
+		field.Size, field.BackgroundColor3, field.Parent = R.UDim2.fromScale(1, 1), R.Color3.fromRGB(62, 66, 84), gui
+		local hud = CombatHud.new(gui, { screen = screen, input = if phone then "touch" else "keys", onAction = function(action, data)
+			if action == "heir" then
+				Heir.key(data.on)
+			end
+		end })
+		hud:setVisible(true)
+		hud:setIdentity({ rank = 7, class = "fighter", name = "Tester" })
+		hud:setVitals({ hp = 80, maxHp = 100, mana = 90, manaMax = 111, potions = 3 })
+		local slots = {}
+		for _, ab in h.require(h.sharedRoot.Hunter.Abilities).list do
+			if ab.class == "fighter" and ab.slot then
+				slots[ab.slot] = slots[ab.slot] or ab.id
+			end
+		end
+		hud:setBar({ slots = slots })
+		hud:wake()
+		local asked = {}
+		Heir.wire({ hud = function()
+			return hud
+		end, toast = print, call = function(name, payload)
+			table.insert(asked, payload)
+			return if payload.op == "use" then { ok = true, n = payload.n, cool = 14, cools = { [tostring(payload.n)] = 14 } } else { ok = true }
+		end })
+		Heir.on({ ev = "view", view = Srv.view(session) })
+		Heir.paint()
+		local b = hud.bar:FindFirstChild(if phone then "HeirButton" else "SlotHeir")
+		check(b ~= nil and b.Size.X.Offset >= 44, "an heir has one slot more", b and b.Size.X.Offset)
+		if b and phone then
+			local near = nil
+			local function mid(x: any): any
+				return R.Vector2.new(x.Position.X.Offset, x.Position.Y.Offset)
+			end
+			for _, o in { hud.touchLayer, hud.bar } do
+				for _, x in o:GetChildren() do
+					if x:IsA("TextButton") and x ~= b and x.Name ~= "Do_run" and (mid(x) - mid(b)).Magnitude < (x.Size.X.Offset + b.Size.X.Offset) / 2 then
+						near = x.Name
+					end
+				end
+			end
+			check(near == nil, "the thumb's button touches no other", near)
+		end
+		shot("slot")
+		hud:act("heir", { on = true })
+		hud:act("heir", { on = false })
+		h.wait(0.2)
+		check(#asked == 1 and asked[1].op == "use" and Heir.state.cools[asked[1].n] ~= nil, "a tap uses what the key means", #asked)
+		local was = Heir.current()
+		hud:act("heir", { on = true })
+		h.wait(0.5)
+		Heir.paint()
+		shot("slot_row")
+		if phone then
+			local row, lock = b:FindFirstChild("HeirRow"), hud.touchLayer:FindFirstChild("Do_lock")
+			local ends = screen.X + b.Position.X.Offset + row.Position.X.Offset + row.Size.X.Offset / 2
+			check(ends - row.Size.X.Offset >= 0 and ends <= screen.X + lock.Position.X.Offset - lock.Size.X.Offset / 2, "its row lies over no other button", ends)
+		end
+		check(Heir.current() ~= was and b.Parent and b:FindFirstChild("HeirRow") ~= nil, "held, it goes on to the next one, and all of them are shown")
+		hud:act("heir", { on = false })
+		h.wait(0.8)
+		check(#asked == 2 and asked[2].op == "pick" and asked[2].n == Heir.current(), "letting go uses nothing, and the server knows the new one", #asked)
+		Heir.on({ ev = "lent", n = 4 })
+		Heir.paint()
+		check(Heir.current() == 4, "a trial's own ability is on the key while it lasts")
+		Heir.on({ ev = "lent" })
+		Heir.on({ ev = "gone" })
+		check(hud.bar:FindFirstChild("HeirButton") == nil and hud.bar:FindFirstChild("SlotHeir") == nil, "a life that isn't an heir's has no such slot")
+		field:Destroy()
+		hud.root:Destroy()
+		if hud.touchLayer then
+			hud.touchLayer:Destroy()
 		end
 	end
 	print("the way in")
@@ -182,7 +296,7 @@ Rig.run(h, function()
 	check(not Panel.isOpen() and gui:FindFirstChild("LevelerPanel") == nil, "and it closes")
 	gui:Destroy()
 	-- (the goal strip of the life screen: what a Leveler does now, and a press on it opens the page)
-	st.xp = P.totalFor(50)
+	st.xp, session.profile.Data.hlProg.lev = P.totalFor(50), nil
 	S.HunterLive.leveler.day(me, session)
 	local goal = S.HunterLive.leveler.goal(session)
 	check(goal and string.find(goal.text, "Break the wall") ~= nil, "the goal strip's line: " .. tostring(goal and goal.text))
@@ -199,7 +313,7 @@ Rig.run(h, function()
 	strip:Destroy()
 	finished = true
 end, nil, 400)
-check(finished, "it all ran")
+check(finished, "it all ran", h.errors and h.errors[#h.errors])
 for _, s in saved do
 	fs.writeFile(s.path, s.data)
 end

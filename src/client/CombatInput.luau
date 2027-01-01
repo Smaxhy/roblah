@@ -77,7 +77,7 @@ local sprintHeld = false
 local SKILL_ID = { Q = "skillQ", E = "skillE", R = "skillR", T = "skillT", G = "skillG" }
 local PAD_SLOT = { ButtonX = "Q", ButtonY = "E", ButtonB = "R", ButtonR1 = "T", ButtonR2 = "G" }
 -- ...and what else a controller has no button left for
-local PAD_ACT = { ButtonA = "dodge", DPadUp = "form", DPadLeft = "mount", DPadDown = "strings", DPadRight = "life", ButtonL3 = "raise" }
+local PAD_ACT = { ButtonA = "dodge", DPadUp = "form", DPadLeft = "mount", DPadDown = "strings", DPadRight = "life", ButtonL3 = "raise", ButtonR3 = "heir" }
 
 -- which of three cards a key means (a Gate's powers: UI/PowerPick)
 local PICK = { One = 1, Two = 2, Three = 3, KeypadOne = 1, KeypadTwo = 2, KeypadThree = 3, DPadLeft = 1, DPadUp = 2, DPadRight = 3 }
@@ -186,8 +186,13 @@ for _, id in { "potion", "lock", "help", "menu", "map", "loadout", "bag", "progr
 	end
 end
 
+-- (an heir's: a tap uses it, held it goes on to the next. Its key coming up is told too)
+function KEY_ACTION.heir()
+	act("heir", { on = true })
+end
+
 -- what fights, and what opens a panel over the fight
-local FIGHT_KEYS = { dash = true, dodge = true, block = true, lock = true, potion = true, form = true, raise = true, skillQ = true, skillE = true, skillR = true, skillT = true, skillG = true }
+local FIGHT_KEYS = { dash = true, dodge = true, block = true, lock = true, potion = true, form = true, raise = true, heir = true, skillQ = true, skillE = true, skillR = true, skillT = true, skillG = true }
 local PANEL_KEYS = { strings = true, loadout = true, progress = true, bag = true, map = true, help = true }
 CombatInput.PANEL_KEYS = PANEL_KEYS
 local function mouseLocked(): boolean
@@ -230,7 +235,7 @@ local function began(input: any, processed: boolean?)
 	elseif padLayer and PAD_SLOT[name] then
 		act("skill", { slot = PAD_SLOT[name] })
 	elseif padLayer and PAD_ACT[name] then
-		act(PAD_ACT[name])
+		act(PAD_ACT[name], if PAD_ACT[name] == "heir" then { on = true } else nil)
 	elseif key == Enum.KeyCode.ButtonR1 then
 		act("attack")
 	elseif key == Enum.KeyCode.ButtonR2 then
@@ -304,6 +309,9 @@ local function ended(input: any)
 				act("skillUp", { slot = slot })
 			end
 		end
+	end
+	if key == Enum.KeyCode.ButtonR3 or Binds.isKey("heir", input) then
+		act("heir", { on = false })
 	end
 	if key == Enum.KeyCode.ButtonL3 or (sprintHeld and Binds.isKey("sprint", input)) then
 		sprintHeld = false

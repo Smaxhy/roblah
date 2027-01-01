@@ -25,6 +25,8 @@ Authority.FORMS = 3
 -- pale white and dark violet: an heir's own two colours
 Authority.PALE = { 236, 240, 255 }
 Authority.VIOLET = { 74, 46, 122 }
+-- THE SYSTEM's hand, when it writes to an heir (client/Beneath/Panel): the letters, the wrong ones, the two lines
+Authority.HAND = { text = { 240, 232, 255 }, wrong = { 214, 222, 255 }, line = { 150, 118, 255 } }
 
 -- cool: seconds; mp: a share of full MP. Each entry of `form` is one form of it, I to III
 Authority.ABILITIES = {
