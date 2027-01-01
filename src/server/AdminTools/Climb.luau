@@ -175,6 +175,14 @@ function Climb.new(env: any, presets: any): any
 			F.wake(who.session)
 			F.gauge(who.session, 100)
 		end
+		if a.arm == true then
+			-- (THE SYSTEM's weapon of their class: in the form the two are one, and it takes the color of what they cast)
+			local err, said = env.tools.ops.beneath(who, { to = "arm" })
+			if err then
+				return err
+			end
+			return nil, "You are the Arch Monarch. " .. tostring(said) .. " Press Z."
+		end
 		return nil, if a.to == "quest" then "The Arch Monarch's quest: six bosses of A-rank or more in your form. Your form is full." elseif a.to == "five" then "Five wings are lit. One more boss in your form."
 			elseif a.film then "You are the Arch Monarch. Press Z somewhere quiet: the film plays first." else "You are the Arch Monarch. Press Z."
 	end

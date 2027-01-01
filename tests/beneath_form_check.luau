@@ -237,6 +237,9 @@ Rig.run("beneath_form_check", { maxSeconds = 90000, hunters = { { "Kai", 981, 6,
 		end },
 		{ "arch", "the Arch Monarch's, for the first time", 4, function()
 			check(op({ op = "monarch", id = "edges", tier = 3 }) == nil, "  a Monarch")
+			check(op({ op = "arch", to = "done", arm = true }) == nil, "  awake, from the button that gives THE SYSTEM's weapon with it")
+			local worn = tostring(((session.profile.Data.life or {}).gear or {}).weapon)
+			check(string.find(worn, "last_rule", 1, true) ~= nil, "  and that weapon is in the hand", worn)
 			check(op({ op = "arch", to = "done", film = true }) == nil, "  awake")
 		end },
 	}

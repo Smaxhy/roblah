@@ -1587,7 +1587,7 @@ function Stage:over()
 	end
 	if self.lit then
 		self.dim = 1
-		self:lights(if self.leaves then 0 else 1)
+		self:lights(1) -- (the room's own: also when what came has gone. At 0 the hall stayed dark for the rest of the Gate)
 	end
 	for _, a in self.cast do
 		pcall(a.destroy, a)

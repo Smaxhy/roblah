@@ -178,7 +178,7 @@ function Actions.build(cat: any, env: any): any
 			{ "From the start", { to = "start" }, "The Z mode: its quest, from the start" }, { "The boss", { to = "boss" }, "The Z mode: only the boss is left" }, { "Awake", { to = "done" }, "The Z mode: awake" },
 		} })
 		add({ id = "newArch", g = "new", n = "The Arch Monarch", s = "The last form there is: six wings, two elements on every key. For the Leveler with a crown.", w = "arch monarch six wings ultimate form z leveler secret subclass film element", me = true, p = { op = "arch" }, shut = true, city = true, chips = {
-			{ "Awake", { to = "done" }, "The Arch Monarch: awake" }, { "With its film", { to = "done", film = true }, "The Arch Monarch: awake, and the film at the first Z" }, { "All six lit", { op = "archLit" }, "The Arch Monarch: all six elements lit" },
+			{ "Awake", { to = "done" }, "The Arch Monarch: awake" }, { "With a SYSTEM weapon", { to = "done", arm = true }, "The Arch Monarch: awake, with THE SYSTEM's weapon for my class" }, { "With its film", { to = "done", film = true }, "The Arch Monarch: awake, and the film at the first Z" }, { "All six lit", { op = "archLit" }, "The Arch Monarch: all six elements lit" },
 			{ "Its quest", { to = "quest" }, "The Arch Monarch: its quest, from the start" }, { "Five of six", { to = "five" }, "The Arch Monarch: one wing left" },
 		} })
 		add({ id = "newGotAway", g = "new", n = "The One That Got Away", s = "One monster of your own, from your first Gates to its den.", w = "rival nemesis monster comes back latchkey nib sunday mark trophy den early middle new", me = true, p = { op = "gotAway" }, shut = true, city = true, chips = {
