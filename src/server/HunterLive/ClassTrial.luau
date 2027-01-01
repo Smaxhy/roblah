@@ -46,7 +46,14 @@ local ASK = {
 	block = "Take its blow on your guard, then strike",
 	still = "Stand still for a second, then strike",
 	gift = "Heal somebody, you or them, then strike",
+	-- (an heir's own: Games/BitLeveling/HeirTrials, asked of HunterLive/AuthorityArts)
+	weak = "Strike its weak side: it is marked for you",
+	thrown = "Throw something at it, then strike",
+	hushed = "Hush it, then strike",
+	undone = "Go four seconds back, then strike",
+	ordered = "Give the Order, then strike",
 }
+local HEIR = { weak = true, thrown = true, hushed = true, undone = true, ordered = true }
 ClassTrial.ASK = ASK
 
 function ClassTrial.install(H: any): any
@@ -60,6 +67,10 @@ function ClassTrial.install(H: any): any
 	local Crown: any = nil -- (after the crown: the week's Gate and the rivals)
 	pcall(function()
 		Crown = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("CrownGates"))
+	end)
+	local Heirs: any = nil -- (the Authority's five: server/HunterLive/AuthorityArts)
+	pcall(function()
+		Heirs = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("HeirTrials"))
 	end)
 	local Arc: any = nil -- (the Monarchs against the Measure: its walked places, server/HunterLive/Measure)
 	pcall(function()
@@ -80,6 +91,11 @@ function ClassTrial.install(H: any): any
 	function CT.pick(class: string?, story: any, id: string?, sim: any?, life: any?): any
 		if Exams and Exams.letter(id) then
 			return Exams.pick(id, life, class, Exams.rivalName(sim, life))
+		end
+		if Heirs and id and Heirs.gates[id] then
+			local d = table.clone(Heirs.gates[id])
+			d.safe, d.rooms, d.class, d.once = true, d.stages, class or "fighter", true
+			return d
 		end
 		if Crown and (id == "crown_gate" or id == "crown_rival") then
 			local own = if id == "crown_gate" then Crown.weeks[select(2, Crown.week(os.time()))] else Crown.rivals[class or ""] or Crown.rivals.fighter
@@ -149,7 +165,9 @@ function ClassTrial.install(H: any): any
 	local function found(rule: string, m: any, player: any, w: any, now: number): boolean
 		local ch = player.Character
 		local path = tostring(ch and ch:GetAttribute("String") or "")
-		if rule == "answer" then
+		if HEIR[rule] then
+			return CT.heir ~= nil and CT.heir(rule, m, player) == true
+		elseif rule == "answer" then
 			return (w.counterStr or 0) > now or string.sub(path, 1, 1) == "C"
 		elseif rule == "string" then
 			return w.blowEnd ~= nil and #path >= 3
@@ -214,7 +232,7 @@ function ClassTrial.install(H: any): any
 					if player and w and found(r, m, player, w, now) then
 						opened = true
 						-- (a place is a place: it is open while it stands there, and shut when it doesn't)
-						m.trialOpen = now + (if r == "seal" then 0.1 else OPEN)
+						m.trialOpen = now + (if r == "seal" or HEIR[r] then 0.1 else OPEN)
 						-- (seen: the same mark an exposed foe carries, with nothing added to the blow)
 						if (m.exposedUntil or 0) < now then
 							m.exposeMult, m.exposedUntil = 1, now + OPEN

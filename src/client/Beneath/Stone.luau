@@ -261,6 +261,7 @@ local function jag(a: Vector2, b: Vector2, n: number, seed: number, wild: number
 	end
 	return out
 end
+Stone.glow, Stone.jag = glow, jag
 
 -- ═════ THE WRITING ═════ strokes on a six-sided lattice: a spine, a part of the rim, and a mark or two. i: any number
 local signs: { [number]: any } = {}

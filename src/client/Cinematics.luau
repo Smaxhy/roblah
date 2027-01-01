@@ -116,6 +116,7 @@ local KINDS = {
 	lastBlow = { prio = 10, fight = true, urgent = true },
 	gateEnter = { prio = 7, fight = true },
 	doorCloses = { prio = 7, fight = true },
+	beneathGate = { prio = 8, fight = true }, -- (the gate behind the wall: client/Beneath/GateScene)
 	gateFailed = { prio = 6, fight = true },
 	gateCleared = { prio = 6, fight = true },
 	duel = { prio = 6, fight = true },
@@ -282,7 +283,7 @@ end
 -- the same boss again, the second Gate you walk into, the tenth one you clear: shorter, or its
 -- words alone. (The kinds that are never the same twice, a rank or a class, are always whole.)
 local ONE_OF_A_KIND = { bossIntro = true, midBoss = true, worldBoss = true, crownRise = true }
-local ALWAYS_WHOLE = { bossPhase = true, lastBlow = true, rankUp = true, classUp = true, crowning = true, duel = true, monarchDuel = true }
+local ALWAYS_WHOLE = { beneathGate = true, bossPhase = true, lastBlow = true, rankUp = true, classUp = true, crowning = true, duel = true, monarchDuel = true }
 local met: { [string]: boolean } = {}
 local function metKey(d: any): string
 	local kind = tostring(d.kind)
@@ -2788,6 +2789,18 @@ local function acted(name: string, d: any, S: any, P: any, spec: any, from: stri
 end
 
 Cinematics.acted = acted
+
+-- WHAT COMES OUT OF THE WALL when a Gate has no way out any more (client/Beneath/GateScene moves it: here it is only looked at)
+Cinematics.MAX.beneathGate = 7.4
+DIRECT.beneathGate = function(d, S, P)
+	if Cinematics.mode() ~= "full" then
+		return
+	end
+	P.followsMe, P.ignore = false, S.ignore
+	require(script.Parent:WaitForChild("Beneath"):WaitForChild("GateScene")).film(P, MOVES, {
+		at = d.at, high = d.high, me = S.me, clearEye = clearEye, ignore = S.ignore,
+	})
+end
 
 -- THE DOOR CLOSES BEHIND YOU (a Double Dungeon: the party is down in the Hollow). `at` is the
 -- middle of the way back (the server's seal is already there), `look` the room's middle. A whip

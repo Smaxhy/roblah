@@ -3,7 +3,7 @@
 	server, for somebody who has nothing yet.
 	  ready    every star, move and piece of gear of their own class, Level 700
 	  down     the first stretch; doors: in front of them, and the film is whole again; boss: into the fight
-	  found    the next Gate that is won has the way down
+	  found    a Gate that is won already, and its way down
 	Run: lune run tests/beneath_menu_check
 ]]
 local Rig = require("./work_rig")
@@ -43,5 +43,8 @@ Rig.run("beneath_menu_check", { maxSeconds = 60000, hunters = { { "Kai", 961, 1,
 	D.leave(kai.p)
 	t.wait(3)
 	err = op("found")
-	check(err == nil and B.way.force == true, "FIND IT: behind the next boss", err)
+	inst = D.of(kai.p)
+	check(err == nil and inst ~= nil and inst.beneath ~= nil and not inst.portal and not B.way.force, "FIND IT: a Gate that is won, and no way out of it", err or (inst and tostring(inst.beneath) .. ", " .. tostring(inst.portal)))
+	t.wait(14)
+	check(inst and inst.beneath and inst.beneath.at == "stands" and inst.beneath.part ~= nil, "  and then the gate stands there", inst and inst.beneath and inst.beneath.at)
 end)

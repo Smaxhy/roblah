@@ -159,7 +159,7 @@ function Beneath.install(D: any, X: any): any
 		for _, q in inst.layout.plinths or {} do
 			if q.zone == zone and q.wakes == k then
 				local root = m.root or m.model.PrimaryPart
-				root.CFrame = CFrame.new(root.Position) * q.top.Rotation
+				root.CFrame = CFrame.new(q.top.X, root.Position.Y, q.top.Z) * q.top.Rotation
 			end
 		end
 	end

@@ -38,6 +38,7 @@ Words.SPHERE = { "FINAL DIRECTIVE: DELETE ALL", "It's making one last thing. Bre
 
 -- the way in
 Words.NO_EXIT = "The way out is gone."
+Words.GOAL = { "Find the way out", "Something is coming out of the wall", "Go down, or wait for the way out" }
 Words.GATE = "Something behind the wall is moving."
 Words.BACK = "The stone goes still, and the way out is there again. Like nothing happened."
 

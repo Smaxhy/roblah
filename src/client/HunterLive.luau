@@ -2123,7 +2123,7 @@ function HunterLive.start(opts: any?)
 			Notices.answer("Finish the duel first.", "warning")
 			return
 		elseif d.exitLocked then
-			Notices.answer("The way out is shut until the fight here is over.", "warning")
+			Notices.answer(if d.state == "won" then "There is no way out here any more." else "The way out is shut until the fight here is over.", "warning")
 			return
 		end
 		local w

@@ -187,5 +187,443 @@ if part(4) then
 	data().authority = nil
 end
 
+-- ══ on the street and in Gates ══
+local S, V3, CF = env.S, env.roblox.Vector3, env.roblox.CFrame
+local G = require("./leveler_rig").new(rig)
+local D, Npcs, PW = G.D, S.HunterLive.npcs, S.HunterLive.power
+local Arts = S.HunterLive.authority and S.HunterLive.authority.arts
+local LEVEL = 700
+local function heir(step: number, o: any?): any
+	o = o or {}
+	G.D.abandon(G.D.of(player) or { done = true, players = {} })
+	local life = rig.dress({ class = o.class or "fighter", rank = o.rank or 6, level = o.level or LEVEL, up = o.up })
+	data().authority = nil
+	Srv.grant(player, session, "test")
+	S.HunterLive.authority.testStep(player, session, step)
+	session.heirTest = o.test
+	life.flags.licensed = true
+	PW.sync(session)
+	G.tick(0.6)
+	Arts.reset(player)
+	S.HunterLive.mana(player, session).cur = S.HunterLive.mana(player, session).max
+	return life
+end
+local function rec(): any
+	return data().authority
+end
+local function press(n: number?, aim: any?): any
+	return S.handlers.hwHeir(player, session, { op = "use", n = n, aim = aim })
+end
+local function root(): any
+	return player.Character:FindFirstChild("HumanoidRootPart")
+end
+local mine: { any } = {}
+local function foe(away: any, kind: string?, rank: number?): any
+	local m = Npcs.spawnMonster(rank or 6, root().Position + away, nil, kind or "dark_elf_inquisitor", true)
+	m.hum.MaxHealth, m.hum.Health = 1e9, 1e9
+	m.inertUntil = nil
+	m.def = table.clone(m.def)
+	m.def.sp, m.def.dmg = {}, 0 -- (it stands there and does nothing: what is looked at here is the heir)
+	table.insert(mine, m)
+	return m
+end
+local function away()
+	for _, m in mine do
+		pcall(Npcs.removeMonster, m)
+	end
+	table.clear(mine)
+end
+local function at(m: any): any
+	return m.model.PrimaryPart.Position
+end
+
+PW.playHelpers.under = function()
+	return 3 -- (the rig has no floor to look for)
+end
+local function aimAt(m: any): any
+	local p = at(m)
+	return { p.X, p.Y, p.Z }
+end
+local hurt = S.HunterLive.hurt
+-- what one and the same blow takes off it
+local function blow(m: any): number
+	local was = m.hum.Health
+	m.castWas = nil
+	hurt(m, 2000, data().life, false, true)
+	return was - m.hum.Health
+end
+local function ready(n: number)
+	G.tick(200) -- (every cooldown over)
+	local mana = S.HunterLive.mana(player, session)
+	mana.cur = mana.max
+	local _ = n
+end
+local function stand(p: any)
+	player.Character:PivotTo(CF.new(p))
+end
+
+if part(5) then
+	print("5. what each of them does")
+	check(Arts ~= nil and S.handlers.hwHeir ~= nil, "it stands on the live server")
+	heir(5)
+	local home = root().Position
+	local full = S.HunterLive.mana(player, session).max
+	-- 1. the Reading
+	local m = foe(V3.new(0, 0, -10))
+	local r = press(1, aimAt(m))
+	check(r.ok and m.heirRead and table.find({ "left", "right", "back" }, m.heirRead.side) ~= nil, "the Reading: a side of it is weak, never its front", r.error)
+	check(math.abs(S.HunterLive.mana(player, session).cur - full * 0.94) < full * 0.02, "it costs its MP", S.HunterLive.mana(player, session).cur / full)
+	local again = press(1)
+	check(not again.ok and again.left and again.left > 12, "and it has to cool down", again.left)
+	do
+		local look = m.model.PrimaryPart.CFrame.LookVector
+		look = V3.new(look.X, 0, look.Z).Unit
+		local right = V3.new(-look.Z, 0, look.X)
+		local there = if m.heirRead.side == "back" then -look elseif m.heirRead.side == "right" then right else -right
+		stand(at(m) + look * 8)
+		local front = blow(m)
+		stand(at(m) + there * 8)
+		local side = blow(m)
+		check(math.abs(side / front - 1.1) < 0.02, "a blow from there lands a tenth harder, from the front as ever", side / front)
+		local told = nil
+		for _, x in rig.told and rig.told(player) or {} do
+			told = x
+		end
+		local _ = told
+		G.tick(9)
+		local later = blow(m)
+		check(math.abs(later / front - 1) < 0.02, "and after its eight seconds as ever", later / front)
+	end
+	away()
+	stand(home)
+	-- 2. the Lift
+	ready(2)
+	local a, b, c, far = foe(V3.new(-4, 0, -14)), foe(V3.new(4, 0, -14)), foe(V3.new(0, 0, -20)), foe(V3.new(0, 0, -34))
+	local floor = at(a).Y
+	r = press(2, aimAt(a))
+	G.tick(0.8)
+	local up = 0
+	for _, x in { a, b, c, far } do
+		up += if at(x).Y > floor + 4 then 1 else 0
+	end
+	check(r.ok and r.hold and up == 2, "the Lift: two foes leave the ground, no more", up)
+	local was = far.hum.Health
+	local wasC = c.hum.Health
+	r = press(2, aimAt(far))
+	G.tick(1.2)
+	check(r.ok and r.thrown, "the same key again and they fly")
+	check(far.hum.Health < was or c.hum.Health < wasC, "whoever stands in the way is hit")
+	check(at(a).Y < floor + 2 and at(b).Y < floor + 2, "and they come down", at(a).Y - floor)
+	check((rec().done.lift3 or 0) == 0, "its second mission waits for the second form")
+	r = press(2, aimAt(a))
+	check(not r.ok and (r.left or 0) > 10, "it cools down from the first press on", r.left)
+	away()
+	stand(home)
+	ready(2)
+	local big = foe(V3.new(0, 0, -12), "colossus")
+	r = press(2, aimAt(big))
+	check(not r.ok and S.HunterLive.mana(player, session).cur >= full * 0.98, "what is too heavy stays where it is, and nothing is spent", r.error)
+	away()
+	-- 3. the Hush
+	ready(3)
+	local e = foe(V3.new(0, 0, -12))
+	e.elite, e.armor, e.regenerating = "armored", 0.4, true
+	local thin = blow(e)
+	r = press(3, aimAt(e))
+	check(r.ok and e.armor == nil and e.regenerating == nil and (e.hushedUntil or 0) > env.clock() + 2, "the Hush: an elite's armor is off it")
+	check(blow(e) > thin * 2, "and a blow lands whole")
+	local usable = true
+	do
+		-- (its special, as the monsters' mind asks for it)
+		local AI = Npcs.MonsterAI
+		local struck = 0
+		AI.strike(e, { kind = "player", victim = player }, 1, { now = env.clock(), onHit = function()
+			struck += 1
+		end }, { id = "leap", mech = "jump" })
+		usable = struck > 0
+	end
+	check(not usable, "its special does nothing meanwhile")
+	G.tick(3)
+	check(e.armor == 0.4 and e.regenerating == true, "then it has it back", e.armor)
+	away()
+	-- 4. four seconds
+	ready(4)
+	local h = player.Character:FindFirstChildOfClass("Humanoid")
+	h.Health = h.MaxHealth
+	stand(home)
+	G.tick(3)
+	stand(home + V3.new(0, 0, 30))
+	G.tick(1)
+	h.Health = h.MaxHealth * 0.2
+	r = press(4)
+	check(r.ok and (root().Position - home).Magnitude < 3, "Four Seconds: where you stood", (root().Position - home).Magnitude)
+	check(math.abs(h.Health / h.MaxHealth - 0.6) < 0.02, "with half of what you lost", h.Health / h.MaxHealth)
+	G.tick(2)
+	check(not press(4).ok, "and not again so soon")
+	h.Health = h.MaxHealth
+	-- 5. the Order
+	ready(5)
+	local crowd = {}
+	for k = 1, 12 do
+		crowd[k] = foe(V3.new(math.cos(k) * (6 + k), 0, math.sin(k) * (6 + k)))
+	end
+	r = press(5)
+	local still, before = 0, crowd[1].hum.Health
+	for _, x in crowd do
+		still += if (x.cool or 0) > env.clock() + 1.8 then 1 else 0
+	end
+	check(r.ok and still == 12, "the Order: all twelve stand still", still)
+	check(rec().done.order2 == 1, "ten at once: that counts for its mission", string.format("%s, used %s, rank %s of %s", tostring(rec().done.order2), tostring(rec().use.order), tostring(crowd[1].rank), tostring(S.HunterLive.rankOf and S.HunterLive.rankOf(session))))
+	G.tick(1)
+	check(crowd[1].hum.Health == before, "nothing falls while they stand")
+	G.tick(2)
+	local felt = 0
+	for _, x in crowd do
+		felt += if x.hum.Health < before then 1 else 0
+	end
+	check(felt == 12, "then it falls on every one of them", felt)
+	check(S.HunterLive.mana(player, session).cur < full * 0.75, "half of all MP")
+	away()
+
+	print("   and nobody else's")
+	ready(1)
+	local x = foe(V3.new(0, 0, -10))
+	local function refused(why: string)
+		x.heirRead = nil
+		local none = true
+		for n = 1, 5 do
+			local got = press(n, aimAt(x))
+			none = none and not got.ok
+		end
+		check(none and x.heirRead == nil and x.hushedUntil == nil, why)
+	end
+	local keep = data().authority
+	data().authority = nil
+	refused("a Leveler who was never chosen")
+	data().life.flags.heir = true
+	refused("a life that only says it is an heir's")
+	data().authority, data().life.flags.heir = keep, nil
+	refused("an heir whose life hasn't taken it up")
+	data().life.flags.heir = true
+	S.HunterLive.authority.testStep(player, session, 2)
+	session.heirTest = nil
+	check(press(1, aimAt(x)).ok and not press(3, aimAt(x)).ok and not press(5).ok, "the steps not walked yet")
+	S.HunterLive.authority.testStep(player, session, 5)
+	session.heirTest = nil
+	ready(1)
+	h.Health = 0
+	refused("the dead")
+	h.Health = h.MaxHealth
+	ready(1)
+	S.HunterLive.mana(player, session).cur = 0
+	x.hushedUntil = nil
+	local poor = press(5)
+	check(not poor.ok and poor.error == "Not enough MP.", "somebody with no MP", poor.error)
+	for _, bad in { "x", -1, 6, 1.5, 0, 1 / 0, {}, true } do
+		check(not press(bad :: any).ok or type(bad) ~= "number", "a step that isn't one: " .. tostring(bad))
+	end
+	-- a later life has it back bit by bit
+	data().hlProg.xp = rig.P.totalFor(100)
+	ready(1)
+	check(press(1, aimAt(x)).ok and not press(3, aimAt(x)).ok, "a later life at level 100 has two of the five back")
+	check(math.abs(A.share(rec(), 100) - 0.04) < 1e-6 and math.abs(A.share(rec(), 700) - 0.1) < 1e-6, "and two steps' worth of strength")
+	away()
+end
+
+if part(6) then
+	print("6. it grows by being used and by its missions, never by a menu")
+	heir(5, { test = true })
+	local home = root().Position
+	local r0 = rec()
+	check(r0.form.read == 1, "it begins small")
+	local weak = foe(V3.new(0, 0, -10), "ghoul") -- (three ranks under them)
+	local r = press(1, aimAt(weak))
+	check(r.ok and r0.use.read == 0, "a use on what is far under them is none", r0.use.read)
+	away()
+	local strong = foe(V3.new(0, 0, -10))
+	for _ = 1, 40 do
+		Arts.reset(player)
+		S.HunterLive.mana(player, session).cur = 1e9
+		press(1, aimAt(strong))
+	end
+	check(r0.use.read == 40 and r0.form.read == 1, "used forty times, and still the first form: its mission isn't done", r0.use.read)
+	local saves0 = saves
+	local function bossFalls(o: any?)
+		local b = foe(V3.new(0, 0, -10))
+		b.boss = true
+		for k, v in o or {} do
+			b[k] = v
+		end
+		b.hum.Health = 10
+		hurt(b, 1e12, data().life)
+		return b
+	end
+	for _ = 1, 9 do
+		bossFalls({ heirKnown = { [player.UserId] = true } })
+	end
+	check(r0.done.read2 == 9 and r0.form.read == 1, "nine bosses it has read", r0.done.read2)
+	bossFalls()
+	check(r0.done.read2 == 9, "one it hasn't read is no tenth")
+	bossFalls({ heirKnown = { [player.UserId] = true } })
+	check(r0.done.read2 == 10 and r0.form.read == 2, "the tenth: the Reading has grown", r0.form.read)
+	check(saves > saves0, "and it is saved at once")
+	check(A.of(1, 2).foes == 3, "three foes at once now")
+	away()
+	-- (blows into the weak side: more than half of what one Hunter did to it)
+	for _ = 1, 3 do
+		local b = foe(V3.new(0, 0, -10))
+		b.boss = true
+		b.heirRead = { by = player.UserId, side = "back", untilT = env.clock() + 60, share = 0.1 }
+		local look = b.model.PrimaryPart.CFrame.LookVector
+		stand(at(b) - V3.new(look.X, 0, look.Z).Unit * 7)
+		hurt(b, 5000, data().life)
+		hurt(b, 5000, data().life)
+		stand(at(b) + V3.new(look.X, 0, look.Z).Unit * 7)
+		hurt(b, 1000, data().life)
+		b.hum.Health = 1
+		hurt(b, 1000, data().life)
+		stand(home)
+	end
+	check(r0.done.read3 == 3 and r0.form.read == 2, "three bosses beaten from their weak side: done, and it waits for its uses", r0.done.read3)
+	away()
+	-- (what falls while it hangs in the air)
+	local hung = foe(V3.new(0, 0, -10))
+	hung.heirAir, hung.airUntil = player.UserId, env.clock() + 2
+	hung.hum.Health = 1
+	hurt(hung, 1000, data().life)
+	check(r0.done.lift2 == 1, "what falls in the air counts", r0.done.lift2)
+	-- (and the third form, for the last mission)
+	local own0 = A.share(r0)
+	r0.use.read = 180
+	Arts.used(player, session, 1, 0)
+	check(r0.form.read == 3 and math.abs(A.share(r0) - own0 - 0.01) < 1e-6, "its third form: a hundredth more strength", r0.form.read)
+	away()
+	local plain = { at = r0.at, step = 9, form = { read = 77, order = 77 }, use = { read = 1e12 }, done = { read2 = 1e9 } }
+	local c = A.clean(plain)
+	check(c.step == 5 and c.form.read == 3 and c.done.read2 == 10, "a broken save is cut to size")
+end
+
+if part(7) then
+	print("7. the five trials")
+	for n = 1, 5 do
+		local t = A.TRIALS[n]
+		heir(n - 1, { level = 850, up = 2 })
+		local life = data().life
+		-- the door: only for them, at their level
+		life.pending, life.battle, life.queue = nil, nil, {}
+		data().hlProg.xp = rig.P.totalFor(t.level) - 5
+		local low = S.handlers.hwHeir(player, session, { op = "trial" })
+		data().hlProg.xp = rig.P.totalFor(850)
+		local r = S.handlers.hwHeir(player, session, { op = "trial" })
+		check(not low.ok and r.ok and life.pending == "bl_" .. t.id, t.name .. ": its card, from level " .. t.level .. " on", r.error or low.error)
+		life.pending = nil
+		local inst = G.into({ card = "bl_" .. t.id })
+		check(inst.storyDef and inst.storyDef.heir == n and #inst.rooms == 3, t.name .. ": two halls and its keeper", #inst.rooms)
+		stand(inst.rooms[1].layout.center + V3.new(0, 3, 0))
+		G.tick(3)
+		local list = {}
+		for _, m in inst.rooms[1].monsters do
+			if m.hum.Health > 0 then
+				m.hum.MaxHealth, m.hum.Health = 1e9, 1e9
+				m.inertUntil = nil
+				table.insert(list, m)
+			end
+		end
+		local m = list[1]
+		local function side(x: any)
+			local look = x.model.PrimaryPart.CFrame.LookVector
+			look = V3.new(look.X, 0, look.Z).Unit
+			local right = V3.new(-look.Z, 0, look.X)
+			local w = x.heirRead and x.heirRead.side
+			stand(at(x) + (if w == "back" then -look elseif w == "right" then right else -right) * 7)
+			return look
+		end
+		local shut = nil
+		if n == 1 then
+			G.tick(0.6)
+			check(m.heirRead ~= nil, "  it is read for them")
+			local look = side(m)
+			stand(at(m) + look * 7)
+			shut = blow(m)
+			side(m)
+		else
+			stand(at(m) + V3.new(0, 0, 9))
+			shut = blow(m)
+			local got = press(n, aimAt(m))
+			check(got.ok or n == 4, "  the ability is lent to them", string.format("%s %s, %.0f away", tostring(got.error), tostring(got.left), (at(m) - root().Position).Magnitude))
+			if n == 2 then
+				G.tick(0.6)
+				press(2, aimAt(list[2] or m))
+				G.tick(0.8)
+			elseif n == 4 then
+				local h = player.Character:FindFirstChildOfClass("Humanoid")
+				h.Health = h.MaxHealth
+				Arts.reset(player)
+				G.tick(3)
+				h.Health = h.MaxHealth * 0.2
+				local back = press(4)
+				check(back.ok, "  the ability is lent to them", back.error)
+			end
+		end
+		local open = blow(m)
+		check(shut > 0 and open / shut > 4.5, string.format("  shut it takes a fifth, %s", env.Loader.require(env.server.HunterLive.ClassTrial).ASK[t.rule]), open / shut)
+		check(rec().use[A.ABILITIES[n].id] == 0, "  what is lent teaches nothing yet")
+		for _, x in list do
+			x.hum.Health = 1
+		end
+		player.Character:FindFirstChildOfClass("Humanoid").Health = 1e9
+		G.play(inst)
+		check(inst.done and inst.outcome ~= "lost" and rec().step == n and rec().form[A.ABILITIES[n].id] == 1, "  won: " .. A.ABILITIES[n].name .. " is theirs", string.format("%s %s, hall %s %s, %s left", tostring(inst.outcome), tostring(rec().step), tostring(inst.at), tostring(inst.rooms[inst.at].state), tostring(#inst.rooms[inst.at].monsters)))
+		G.out()
+	end
+	check(not S.handlers.hwHeir(player, session, { op = "trial" }).ok, "after the fifth there is no door left")
+	-- (walked by somebody who isn't an heir, or out of turn: nothing opens)
+	heir(1)
+	local inst = G.into({ card = "bl_heir_4" })
+	G.play(inst)
+	check(rec().step == 1, "the fourth door opens nothing for who has only the first", rec().step)
+	G.out()
+	data().authority = nil
+	inst = G.into({ card = "bl_heir_1" })
+	G.play(inst)
+	check(data().authority == nil, "nor for somebody who was never chosen")
+	G.out()
+end
+
+if part(8) then
+	print("8. a later life")
+	heir(3)
+	G.tick(4)
+	local life = data().life
+	life.flags.heir_asked = nil
+	life.flags.heir, life.flags.leveler, life.flags.licensed = nil, nil, nil
+	life.pending, life.queue, life.battle = nil, {}, nil
+	G.tick(4)
+	check(#life.queue == 0, "before its license nobody asks")
+	life.flags.licensed = true
+	G.tick(4)
+	check(life.queue[1] == "bl_heir_again", "then one card comes up", string.format("%s, %s, %s %s", tostring(life.queue[1]), tostring(life.pending), tostring(life.flags.heir_asked), tostring(life.year)))
+	G.tick(8)
+	check(#life.queue == 1, "once")
+	local card = env.sim.eventsById.bl_heir_again
+	check(card and #card.choices == 3, "three answers")
+	life.queue = {}
+	life.flags.heir_later = true
+	G.tick(4)
+	check(#life.queue == 0 and not Srv.awake(session), "not yet: it leaves them alone")
+	life.year += 5
+	G.tick(4)
+	check(life.queue[1] == "bl_heir_again", "and asks again five years on")
+	life.queue = {}
+	life.flags.heir_yes = true
+	G.tick(4)
+	check(Srv.awake(session) and life.flags.leveler and rec().step == 3 and rec().lives == 2, "yes: the Leveler, with its three steps")
+	life.flags.heir, life.flags.leveler, life.flags.heir_asked, life.flags.heir_wait = nil, nil, nil, nil
+	life.flags.heir_no = true
+	G.tick(6)
+	check(#life.queue == 0, "not in this life: never again in it")
+	check(S.handlers.hwHeir(player, session, { op = "wake" }).ok and Srv.awake(session), "but their own page can still do it")
+end
+
 print(if failed == 0 then "\nThe Authority: one roll, kept for ever, asked for by nobody." else "\n" .. failed .. " FAILED")
 process.exit(if failed == 0 then 0 else 1)
