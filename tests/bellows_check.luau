@@ -681,7 +681,7 @@ local function many(name: string, pick: (number) -> { any }, hand: string, o: an
 	out.share = if out.time then out.can / out.time else nil
 	out.minutes = if out.won > 0 then out.minutes / out.won else 0
 	out.left = if out.won < fights then out.left / (fights - out.won) else 0
-	print(string.format("        %-44s won %2d of %d%s, %.1f falls%s", name, out.won, fights, if out.won > 0 then string.format(" in %.1f minutes (%.0f breaths)", out.minutes, out.breaths) else string.format(", over after %.1f", out.long), out.falls, if out.won < fights then string.format("; %d%% of him left when it goes wrong", out.left * 100) else ""))
+	print(string.format("        %-44s won %2d of %d%s, %.1f falls%s", name, out.won, fights, if out.won > 0 then string.format(" in %.2f minutes (%.0f breaths)", out.minutes, out.breaths) else string.format(", over after %.1f", out.long), out.falls, if out.won < fights then string.format("; %d%% of him left when it goes wrong", out.left * 100) else ""))
 	if out.share then
 		print(string.format("            hand to hand he can be hurt in %d%% of it; the longest wait %.1f s (%s)", out.share * 100, out.driest or 0, out.driestIn or "-"))
 		local list = {}

@@ -660,6 +660,16 @@ Rig.run("island_lava_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 				stood += if k and up > -1 and up < 5 then 1 else 0
 			end
 			check(stood == #t.who, "their stones are up there before they are: nobody falls past them", stood)
+			-- (everybody skips it: he begins at once, but never while the floor is still on its way up)
+			local roars, t0 = W.roars, vnow()
+			for _, w in t.who do
+				w.call("hwArcSeen", { film = "kettle:on" })
+				w.call("hwArcSeen", { film = "kettle:off" })
+			end
+			while W.roars == roars and vnow() - t0 < 9 do
+				t.wait(0.1)
+			end
+			check(W.roars == roars + 1 and vnow() - t0 > 1.4 and vnow() - t0 < 4, "skipped by all of them he begins as soon as the floor is there", vnow() - t0)
 		end
 		filmed(run)
 		heal()

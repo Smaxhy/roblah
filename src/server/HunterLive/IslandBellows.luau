@@ -568,6 +568,7 @@ function Bellows.install(c: any, A: any, h: any): any
 	W.eyes = {}
 	local function filmed(id: string): boolean
 		W.eyes = {}
+		W.solid = os.clock() + (if id == "climbs" then 3.6 else 1.6) -- (till then the floor and the lake are on their way: no sooner, whoever skips)
 		W.shown = A.film(id, { body = W.m.model, kicker = if ops.wild then "KETTLEHORN" else nil }) -- (a quiet day has no acts)
 		return W.shown
 	end
@@ -602,8 +603,9 @@ function Bellows.install(c: any, A: any, h: any): any
 		end
 		if done and #fighters() > 0 then
 			W.shown = false
-			run.hushUntil = math.min(run.hushUntil or 0, now + 0.2)
-			W.fight.openAt = math.min(W.fight.openAt or 0, now + 0.4)
+			run.hushUntil = math.min(run.hushUntil or 0, math.max(now + 0.2, W.solid))
+			W.fight.openAt = math.min(W.fight.openAt or 0, math.max(now + 0.4, W.solid + 0.2))
+			W.m.busyUntil = math.min(W.m.busyUntil or 0, W.fight.openAt)
 		elseif not any and not A.filming(now) and now >= (W.fight.openAt or 0) then
 			W.shown = false
 		end
@@ -624,13 +626,17 @@ function Bellows.install(c: any, A: any, h: any): any
 			return false
 		end
 		local what = W.now
+		-- (never over before it could be seen: a Monarch was through a part of his breath in half a second)
+		local function over(after: number)
+			W.til = math.min(W.til or math.huge, math.max(now + after, W.at + (T.least[what] or 0)))
+		end
 		if what == "in" then
-			W.til = math.min(W.til or math.huge, now + 0.65) -- (he reels: he is big, and it takes him a moment)
+			over(0.65) -- (he reels: he is big, and it takes him a moment)
 		elseif what == "out" and W.lean then
-			W.til = math.min(W.til or math.huge, now + 0.5)
+			over(0.5)
 			W.slips = true
 		elseif what == "rest" and not W.wantValves then
-			W.til = math.min(W.til or math.huge, now + 0.4)
+			over(0.4)
 		else
 			return false
 		end
