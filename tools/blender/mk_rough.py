@@ -40,7 +40,7 @@ def mesh(m, on=lambda r, p: True):
     return np.array(V), np.array(T), np.array(paint), np.array(tone), np.array(group), slots, gs
 
 
-def rough(m, most, on=lambda r, p: p in (0, 10)):
+def rough(m, most, on=lambda r, p: p in (0, 10, 11)):
     """a design as solids. Kept on disk, by its shape and by how they are fitted"""
     import hashlib
 

@@ -767,7 +767,7 @@ class Mon:
     def bounds(self, rank=9, phase=0):
         lo, hi = np.full(3, 1e9), np.full(3, -1e9)
         for _, g, r, p, _ in self.pieces:
-            if r <= rank and p in (0, phase or 10):
+            if r <= rank and p in ((0, phase) if phase else (0, 10, 11)):
                 a, b = g.bounds()
                 lo, hi = np.minimum(lo, a), np.maximum(hi, b)
         return lo, hi
