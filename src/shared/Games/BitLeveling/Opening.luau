@@ -622,7 +622,7 @@ function Opening.install(pack: any): any
 			local lev = type(extra) == "table" and extra.lev or nil
 			if type(lev) == "table" and (lev.wall or cleared % 2 == 0) then
 				local g = goal("leveler", lev.text, lev.why, lev.progress)
-				g.action = "leveler" -- (client/UI/NextGoal: their own window)
+				g.action = "openLeveler" -- (client/UI/NextGoal: their own window)
 				return g
 			end
 			if type(extra) == "table" then
