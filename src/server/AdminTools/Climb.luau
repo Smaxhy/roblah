@@ -210,7 +210,7 @@ function Climb.new(env: any, presets: any): any
 			F.wake(who.session)
 			F.gauge(who.session, 100)
 		end)
-		return nil, sub.monarch.title .. ". It ends when you leave."
+		return nil, sub.monarch.title .. ". It stays."
 	end
 
 	function ops.difficulty(who: any, a: any): (string?, string?)

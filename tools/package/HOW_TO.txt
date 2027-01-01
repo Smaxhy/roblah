@@ -18,9 +18,19 @@ STEP 2: SWITCH THE 3D MODELS ON (once for each place)
      Home > Game Settings > Security > turn on "Allow Mesh / Image APIs" > Save
   The place has to be published once before Game Settings opens (File > Publish to Roblox;
   it can stay private). Roblox only shows the switch to accounts of 13 and up that are ID-checked.
-  In the same window turn on "Enable Studio Access to API Services", so lives are saved.
+  In the same window turn on "Enable Studio Access to API Services", so lives are saved (see below).
   If the switch is off, you will read "MODELS AND EFFECTS ARE OFF" in the game, and everything
   is made of simpler shapes.
+
+SO THAT YOUR LIFE IS KEPT WHEN YOU PRESS STOP
+  Roblox only saves in a place that is published. A file you have just opened is not, so everything
+  in it is gone at Stop: your life, your Monarch, what the mod menu gave you. The game tells you:
+  "NOTHING IS BEING SAVED", and what to do. Each time you open a NEW game file:
+     1. File > Publish to Roblox As..., and pick THE SAME game as last time (not "new game":
+        a new game starts with empty saves).
+     2. Home > Game Settings > Security > "Enable Studio Access to API Services" ON, Save.
+        (This one stays on. You only do it once for each game.)
+     3. Press Play. Your lives from last time are there.
 
 STEP 3: IF YOU CAN'T TURN THE SWITCH ON
   1. In Studio: Plugins tab > Plugins Folder. Copy BitLevelingStudio.rbxmx (from the file that ends
@@ -176,7 +186,9 @@ HOW TO TEST IT, FROM START TO END (about 30 minutes)
                                       with holes, lucky coins and more
   5. Mod menu > Checks > "Walk me through" takes you to every part of the game, one after the
      other. Mark each one OK or Broken. "Copy report" then gives you a text to send.
-  "Put my life back" in the mod menu undoes everything a test did to your life.
+  Everything the mod menu gives you stays yours: a Monarch, a class, a preset, money, weapons. It is
+  saved within seconds, and it is there when you come back. Only the button "Put my life back" in the
+  mod menu undoes it: this life is again as it was before the menu first changed it in this visit.
 
 IF SOMETHING LOOKS WRONG
   Press F9 in the game, take a picture of the red lines and send it. Also tell me what you were

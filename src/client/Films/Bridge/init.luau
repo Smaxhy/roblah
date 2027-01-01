@@ -45,9 +45,9 @@ local PATH = F.at({
 	{ 1.95, V(-5.3, 1.95, 8.9) }, { 2.3, V(-5.1, 2.1, 8.7) }, { 2.5, V(-5.1, 1.75, 9.3), V(0, -1, 2) }, { 2.6, V(-5.0, 1.6, 9.45), V(0, 0, -4) },
 	-- (off, under its claws, along under its arm)
 	{ 2.7, V(-4.6, 1.75, 6.6), V(6, 1, -56) }, { 2.86, V(-3.7, 1.45, -3), V(4, 0, -60) }, { 3.0, V(-3.5, 1.75, -10.9), V(-2, 5, -52) }, { 3.1, V(-3.7, 2.6, -15.8), V(-3, 2, -46) }, { 3.33, V(-4.5, 2.15, -26), V(0, -3, -40) },
-	{ 3.4, V(-4.3, 2.7, -28.4), V(10, 46, -30) }, { K.hit, W + V(-3.2, -3.4, 4.6), V(12, 18, -20) },
+	{ 3.4, V(-4.3, 2.7, -28.4), V(9, 30, -26) }, { K.hit, W + V(-3.5, -10.5, 9), V(10, 14, -12) },
 	-- (the cut carries him past; its blow throws him back)
-	{ 4.06, V(3.1, 22.6, -43), V(6, 10, -6) }, { K.blast, V(3.3, 23.8, -42.2), V(-8, 2, 26) }, { 4.5, V(-0.5, 16.5, -34), V(-14, -44, 24) }, { K.land, V(-3.2, 2.3, -28.6), V(-6, -34, 20) },
+	{ 4.06, V(2.4, 15.2, -38), V(4, 9, -2) }, { K.blast, V(2.6, 16.1, -37.2), V(-8, 1, 22) }, { 4.5, V(-0.6, 11.6, -32), V(-12, -32, 16) }, { K.land, V(-3.2, 2.3, -28.6), V(-6, -34, 18) },
 	{ 4.8, V(-3.4, 1.55, -27.3), V(-3, 0, 19) }, { 4.96, V(-3.7, 1.75, -25), V(-1, 0, 8) }, { 5.08, V(-3.7, 1.55, -24.6), V(1, 0, -2) },
 	{ K.off, V(-3.5, 1.75, -25.2), V(7, 10, -44) }, { 5.28, V(-1.6, 6.4, -38.4), V(13, 30, -116) }, { K.dive, V(1.2, 11.6, -66), V(8, 12, -118) },
 	-- (behind it: as if the road went on)
@@ -56,11 +56,11 @@ local PATH = F.at({
 local SHIFT = Plan.BEYOND - V(1.2, 11.6, -66)
 -- his own front, in degrees: 0 looks down the road, more is to his left
 local YAW = F.at({
-	{ 0, 14 }, { 0.3, 5 }, { 0.56, -5 }, { 0.8, -9 }, { 1.1, -6 }, { 1.5, -16 }, { 2.0, -22 }, { 2.5, -25 }, { 2.7, -9 }, { 2.88, -6 }, { 3.08, 4 }, { 3.3, -14 }, { 3.42, -30 },
-	{ K.turn, -52 }, { 3.7, 30, 1120 }, { K.hit, 318, 1080 }, { K.blast, 575, 600 }, { 4.5, 690, 260 }, { K.land, 722, 30 }, { 5.06, 724 }, { K.off, 720 }, { 5.3, 713 }, { 7, 713 },
+	{ 0, 14 }, { 0.3, 5 }, { 0.56, -5 }, { 0.8, -9 }, { 1.1, -6 }, { 1.5, -14 }, { 1.9, -6 }, { 2.24, 6 }, { 2.5, 10 }, { 2.7, 0 }, { 2.88, -4 }, { 3.08, 4 }, { 3.3, -12 }, { 3.42, -28 },
+	{ K.turn, -50 }, { 3.7, 30, 1120 }, { K.hit, 316, 1060 }, { K.blast, 575, 600 }, { 4.5, 690, 260 }, { K.land, 722, 30 }, { 5.06, 724 }, { K.off, 720 }, { 5.3, 713 }, { 7, 713 },
 })
 -- how far the axis he turns about leans, and to which side: the blade comes from low behind him and goes up through the wrist
-local LEAN = F.at({ { 3.44, 0 }, { 3.72, 30 }, { K.hit, 34 }, { K.blast, 26 }, { 4.56, 0 } })
+local LEAN = F.at({ { 3.44, 0 }, { 3.72, 34 }, { K.hit, 42 }, { K.blast, 30 }, { 4.56, 0 } })
 local LEAN_TO = -118
 -- (and about his own length, in the tunnel)
 local ROLL = F.at({ { K.dive, 0 }, { 5.8, 70 }, { 6.06, 250 }, { 6.24, 352 }, { 6.5, 360 } })
@@ -74,7 +74,7 @@ local function like(base: any, more: any): any
 	return q
 end
 local HILT = { rx = -19, ty = -22, ll = 42, rl = -34, lo = 8, ro = 10, la = 40, ls = 34, ra = 172, rs = 12, hx = 20, hy = 20 } -- (low, his hand at the hilt)
-local COIL = { rx = -44, ty = -44, ll = 74, rl = -34, lo = 8, ro = 10, la = 62, lc = 24, ls = 8, ra = -36, rs = 34, wx = 54, hx = 34, hy = 34 }
+local COIL = { rx = -44, ty = -44, ll = 74, rl = -34, lo = 8, ro = 10, la = 62, lc = 24, ls = 8, ra = -36, rs = 34, wx = 54, hx = 30, hy = 50 }
 local SKID = { rx = -40, ty = -12, ll = 92, rl = -42, lo = 12, ro = 14, la = 78, ls = 12, ra = -22, rs = 62, wx = 52, hx = 38, hy = 6 }
 local DIVE = { rx = -76, ty = -14, ll = 12, rl = -16, lo = 5, ro = 6, la = 150, ls = 12, ra = -14, rs = 14, wx = 82, hx = 44 }
 local POSES = {
@@ -85,7 +85,7 @@ local POSES = {
 	{ 1.38, { rx = 10, ty = -14, ll = 54, rl = 26, lo = 10, ro = 12, la = 66, ls = 50, ra = 172, rs = 12, hx = 2, hy = 14 } }, { 1.55, { rx = -26, ty = -18, ll = 72, rl = -44, lo = 10, ro = 12, la = 54, ls = 40, ra = 172, rs = 12, hx = 20, hy = 16 } },
 	{ 1.69, { rx = -36, ty = -18, ll = 80, rl = -46, lo = 11, ro = 13, la = 70, ls = 16, ra = 174, rs = 12, hx = 34, hy = 14 } }, { 1.98, like(HILT, { rx = -27, ll = 62, rl = -44, hx = 34 }) }, { 2.24, like(HILT, { rx = -24, ll = 56, rl = -40, hx = 30 }) },
 	-- (drawn in one line: over the shoulder, down before him, and out behind, while he sinks)
-	{ K.draw, { rx = -18, ty = -36, ll = 58, rl = -40, lo = 8, ro = 10, la = 74, ls = 16, ra = 178, rs = 16, wx = 40, hx = 22, hy = 32 } }, { 2.49, { rx = -34, ty = 10, ll = 66, rl = -38, lo = 8, ro = 10, la = 34, ls = 40, ra = 84, rs = 26, wx = 26, hx = 28, hy = 2 } },
+	{ K.draw, { rx = -18, ty = -32, ll = 58, rl = -40, lo = 8, ro = 10, la = 74, ls = 16, ra = 178, rs = 16, wx = 40, hx = 20, hy = 44 } }, { 2.49, { rx = -34, ty = 10, ll = 66, rl = -38, lo = 8, ro = 10, la = 34, ls = 40, ra = 84, rs = 26, wx = 26, hx = 26, hy = 14 } },
 	{ 2.6, COIL }, { 2.69, { rx = -56, ty = -30, ll = -6, rl = -66, lo = 5, ro = 7, la = 24, ls = 30, ra = -50, rs = 28, wx = 64, hx = 48, hy = 20 } },
 	{ K.dodge, { rx = -66, rz = 10, ty = -46, ll = 96, rl = -34, lo = 6, ro = 12, la = 10, ls = 40, ra = -62, rs = 20, wx = 74, hx = 46, hy = 30 } },
 	{ 2.99, { rx = -42, ty = -26, ll = -26, rl = 70, lo = 4, ro = 4, la = 56, ls = 10, ra = -40, rs = 28, wx = 60, hx = 34, hy = 14 } }, { 3.1, { rx = -32, ty = -22, ll = 66, rl = -42, lo = 4, ro = 4, la = -24, ls = 14, ra = -28, rs = 30, wx = 56, hx = 32, hy = 10 } },
@@ -99,21 +99,21 @@ local POSES = {
 	{ 6.2, { rx = -30, ll = 66, rl = 48, lo = 6, ro = 6, la = 70, lc = 30, ra = 60, rc = 20, wx = 70, hx = -10 } }, { 6.34, { rx = 10, ll = 20, rl = -6, lo = 14, ro = 14, la = 60, ls = 80, ra = 60, rs = 84, wx = 70, hx = 30 } },
 }
 
--- ── the lens: { clock, place }, in the stage's studs until he sets off, then told from `follow` ──
-local EYE = { world = {
-	{ 0, V(15.5, 7.2, 31) }, { K.pass, V(5.6, 3.1, 21.5) }, { 0.36, V(4.4, 1.9, 14.2) }, { 0.6, V(4.5, 1.5, 11.6) }, { 1.0, V(3.3, 1.3, 13) }, { 1.3, V(0.6, 1.1, 15.4) }, { 1.6, V(-1.9, 0.9, 18.4) }, { 2.1, V(-4.6, 0.9, 19.4) }, { 2.4, V(-9.4, 1.1, 17.4) },
-}, near = {
-	{ 2.64, V(-9.6, -0.4, 4.6) }, { K.dodge, V(-9.4, -0.5, 1.6) }, { 3.06, V(-9.6, 0.2, -2.2) }, { 3.36, V(-10.4, -0.9, 0.6) }, { 3.6, V(-12.5, -7.5, 6) }, { K.hit, V(-13.5, -10.5, 9) }, { K.fast, V(-9, -11.5, 13) }, { K.blast, V(-8, -10.5, 15) },
-	{ 4.5, V(-5.5, -5, 15) }, { K.land, V(-3.6, -0.6, 13) }, { 4.94, V(-1.2, 0.7, 11.2) }, { K.off, V(0.4, 1.8, 10.4) }, { 5.34, V(1.4, 2.4, 10.6) }, { K.dive, V(1.2, 2.2, 9.4) }, { 5.8, V(-3.6, 1.6, 8.6) }, { 6.08, V(-3.2, -2.6, 8.4) }, { 6.3, V(0, -1, 7) }, { 7, V(0, 0, 9) },
-} }
-local LOOK = { world = {
-	{ 0, V(-7, 9, -40) }, { K.pass, V(-6, 9, -40) }, { 0.36, V(-2.5, 16, -50) }, { 0.6, V(-0.5, 21, -50) }, { 1.0, V(0.5, 21, -50) }, { 1.3, V(1, 14, -40) }, { 1.6, V(2, 10.5, -30) }, { 2.1, V(1, 11.5, -28) }, { 2.4, V(1, 8, -18) },
-}, near = {
-	{ 2.64, V(3, 2.4, -6) }, { K.dodge, V(3, 1.8, -5) }, { 3.06, V(3.4, 1.6, -2.6) }, { 3.36, V(3, 3.4, -5) }, { 3.6, V(2.2, 3, -5) }, { K.hit, V(1.6, 1.6, -4) }, { K.fast, V(1.4, 1.2, -5) }, { K.blast, V(1.2, 2, -6) },
-	{ 4.5, V(1.8, 7, -12) }, { K.land, V(2.4, 5, -13) }, { 4.94, V(2, 3.6, -14) }, { K.off, V(1.4, 3.4, -14) }, { 5.34, V(0.4, 2.2, -14) }, { K.dive, V(0.2, 0.6, -14) }, { 5.8, V(0.6, 0.4, -12) }, { 6.08, V(0.2, 0.6, -10) }, { 6.3, V(0, 0, -10) }, { 7, V(0, 0, -10) },
-} }
-local LENS = F.at({ { 0, 70 }, { 0.2, 74 }, { 0.5, 72 }, { 1.0, 76 }, { 1.36, 80 }, { 1.7, 78 }, { 2.3, 74 }, { 2.62, 72 }, { K.dodge, 80 }, { 3.2, 78 }, { 3.5, 72 }, { K.hit, 62 }, { K.fast, 60 }, { K.blast, 72 }, { 4.5, 76 }, { K.land, 74 }, { K.off, 74 }, { 5.36, 88 }, { K.dive, 92 }, { 5.9, 90 }, { 6.24, 74 }, { 7, 74 } })
-local TILT = F.at({ { 0, -5 }, { 0.3, -2 }, { 0.6, 1.5 }, { 1.2, 1 }, { 1.5, -3 }, { 2.3, -2 }, { K.dodge, 5 }, { 3.2, 2 }, { 3.6, -4 }, { K.hit, -9 }, { K.fast, -5 }, { 4.5, 3 }, { K.land, 2 }, { K.off, 0 }, { K.dive, -5 }, { 5.8, 14 }, { 6.1, -8 }, { 6.3, 0 } })
+-- ── the lens: { clock, its place, the way it looks }. Places are the stage's; between two of them it is carried along with him ──
+--   past the car at the height of its doors · low behind his hip, his hand at the hilt, the tear over him · down on the road, and the
+--   hand falls at us · round him to his face, while it stands over him · beside him, under the claws, along the road · behind him as he
+--   leaves the ground, and round to his other side: the cut, before the sunset · behind him, and after him
+local LINE: { any } = {
+	{ 0, V(4.5, 3.1, 31), V(-1.3, 1.2, -10) }, { K.pass, V(4.6, 2.8, 20.5), V(-1.6, 1.2, -10) }, { 0.36, V(4.3, 2.1, 11.6), V(-1.6, 2.8, -10) }, { 0.52, V(3.2, 1.7, 7.9), V(-1.4, 4.4, -10) }, { 0.72, V(2.5, 1.5, 7.6), V(-1.5, 4.9, -10) }, { 0.95, V(2.0, 1.2, 8.0), V(-1.5, 5, -10) },
+	{ 1.1, V(1.5, 0.9, 9), V(-1, 6.4, -10) }, { 1.24, V(1.1, 0.72, 10.4), V(-0.8, 7.2, -10) }, { K.slam, V(0.6, 0.68, 12), V(-0.9, 4.6, -10) }, { 1.54, V(-2.8, 0.66, 14.8), V(0.9, 3.5, -10) }, { K.eyes, V(-6.4, 0.68, 14.6), V(2.6, 4.2, -10) }, { 1.86, V(-8.5, 0.72, 13), V(4.2, 4.5, -9.5) },
+	{ 2.04, V(-10.0, 0.8, 10), V(7.4, 3.6, -6.6) }, { 2.2, V(-10.5, 0.92, 7.2), V(9.6, 3.0, -2.2) }, { 2.36, V(-10.7, 1.05, 5.4), V(10, 2.9, 0.4) }, { 2.5, V(-10.9, 1.05, 4.2), V(10, 2.6, 1.3) }, { 2.62, V(-11.1, 1.0, 3.4), V(10, 2.0, 1.6) },
+	{ 2.72, V(-11.3, 0.8, 0.9), V(10, 2.2, 1.2) }, { K.dodge, V(-11.2, 0.7, -4.0), V(10, 2.4, -0.4) }, { K.charge, V(-11.6, 1.0, -14.6), V(10, 1.9, -1.4) }, { 3.24, V(-12, 1.3, -23.6), V(10, 1.8, -2.4) }, { 3.4, V(-10.8, 1.4, -25.8), V(9, 3, -4.6) },
+	{ 3.55, V(-5, 2.1, -19.6), V(3.4, 6.4, -10) }, { 3.69, V(3.6, 3.8, -17), V(-1.6, 6.6, -10) }, { 3.81, V(11.2, 6, -20.5), V(-5, 5.6, -9) }, { K.hit, V(14, 8.4, -26.2), V(-7, 5, -7.9) }, { K.fast, V(16.8, 8.8, -29.8), V(-8.5, 4.8, -6.4) }, { K.blast, V(17.2, 8.7, -29.2), V(-8.4, 5, -6.8) },
+	{ 4.4, V(13.5, 6, -21.5), V(-5.4, 5, -9.2) }, { 4.58, V(5.6, 3.2, -16.8), V(-2.4, 4.0, -10) }, { K.land, V(1.2, 2.0, -15.4), V(-1.2, 2.5, -10) }, { 4.94, V(-2, 2.1, -13.4), V(0, 1.7, -10) }, { K.off, V(-2.6, 2.9, -14), V(0.3, 1.2, -10) }, { 5.34, V(-0.7, 7.4, -31), V(0.2, 0.5, -10) }, { K.dive, V(1.5, 13, -56.4), V(0, -0.4, -10) },
+	{ 5.8, V(-2, 13.6, -80.5), V(2.4, -1, -10) }, { 6.08, V(-1.6, 9, -95), V(2.3, 1.8, -10) }, { 6.3, V(1.4, 10.4, -106.5), V(0, 0.5, -10) }, { 7, V(1.4, 11.2, -133), V(0, 0, -10) },
+}
+local LENS = F.at({ { 0, 76 }, { 0.3, 78 }, { 0.55, 80 }, { 1.0, 80 }, { K.slam, 84 }, { 1.7, 84 }, { 2.05, 78 }, { 2.3, 70 }, { 2.55, 70 }, { K.dodge, 80 }, { 3.2, 72 }, { 3.5, 74 }, { K.hit, 66 }, { K.fast, 62 }, { K.blast, 70 }, { 4.5, 76 }, { K.land, 72 }, { K.off, 72 }, { 5.36, 88 }, { K.dive, 92 }, { 5.9, 90 }, { 6.24, 74 }, { 7, 74 } })
+local TILT = F.at({ { 0, -5 }, { 0.3, -2 }, { 0.6, 2 }, { 1.2, 1 }, { 1.5, -3 }, { 2.3, 3 }, { K.dodge, 6 }, { 3.2, 2 }, { 3.6, -6 }, { K.hit, 5 }, { K.fast, 3 }, { 4.5, 4 }, { K.land, 2 }, { K.off, 0 }, { K.dive, -5 }, { 5.8, 14 }, { 6.1, -8 }, { 6.3, 0 } })
 -- (when, how much, how long)
 local SHAKES = { { K.tear, 0.35, 0.1 }, { K.wave, 0.5, 0.12 }, { K.burst, 0.4, 0.1 }, { K.slam, 1.15, 0.13 }, { K.crush, 0.5, 0.12 }, { K.push, 0.3, 0.12 }, { K.launch, 0.35, 0.08 }, { K.dodge, 0.35, 0.1 }, { K.blast, 1.2, 0.14 }, { K.land, 0.5, 0.09 }, { K.off, 0.3, 0.08 } }
 
@@ -215,22 +215,15 @@ function Film.new(kit: any): any
 		end
 		return p / w
 	end
-	local function line(q: any): (number) -> any
-		local keys = {}
-		for _, k in q.world do
-			table.insert(keys, { k[1], k[2] - follow(k[1]) })
-		end
-		for _, k in q.near do
-			table.insert(keys, k)
-		end
-		return F.at(keys)
+	local eyes, looks = {}, {}
+	for i, k in LINE do
+		eyes[i], looks[i] = { k[1], k[2] - follow(k[1]) }, { k[1], k[3].Unit }
 	end
-	local eyeAt, lookAt = line(EYE), line(LOOK)
+	local eyeAt, lookAt = F.at(eyes), F.at(looks)
 	local function camera(T: number)
-		local p = follow(T)
-		local eye, look = p + eyeAt(T), p + lookAt(T)
+		local eye, way = follow(T) + eyeAt(T), lookAt(T)
 		if inside(T) then
-			eye, look = eye + SHIFT, look + SHIFT
+			eye += SHIFT
 		end
 		local s = 0
 		for _, k in SHAKES do
@@ -242,7 +235,7 @@ function Film.new(kit: any): any
 			eye = V(eye.X, 0.55, eye.Z)
 		end
 		local n = V(math.noise(T * 15, 1), math.noise(T * 15, 2), math.noise(T * 15, 3)) * s * 1.1 + V(math.noise(T * 1.7, 4), math.noise(T * 1.7, 5), math.noise(T * 1.7, 6)) * 0.3
-		local cf = CFrame.lookAt(eye + n, look + n * 0.3) * A(0, 0, rad(TILT(T)) + 0.03 * s * math.noise(T * 13, 9))
+		local cf = CFrame.lookAt(eye + n, eye + way * 20 + n * 0.3) * A(0, 0, rad(TILT(T)) + 0.03 * s * math.noise(T * 13, 9))
 		kit:cam(cf, LENS(T))
 		X.cam, X.eye = cf, cf.Position
 	end
@@ -265,7 +258,7 @@ function Film.new(kit: any): any
 		local beyond = inside(T)
 		state.sun = if beyond then V(-0.2, 0.5, -0.8).Unit else S.toward
 		-- (a breath of cold light with the tear, with the cut, with its blow; the skin of the tear as he goes through)
-		local flash = 0.1 * F.hit(T - K.tear, 0.07) + 0.06 * F.hit(T - K.burst, 0.06) + 0.16 * F.hit(T - K.hit, 0.07) + 0.3 * F.hit(T - K.blast, 0.05) + 0.34 * F.hit(math.abs(T - K.inside), 0.03)
+		local flash = 0.1 * F.hit(T - K.tear, 0.07) + 0.06 * F.hit(T - K.burst, 0.06) + 0.1 * F.hit(T - K.hit, 0.05) + 0.3 * F.hit(T - K.blast, 0.025) + 0.34 * F.hit(math.abs(T - K.inside), 0.03)
 		local white = if T < K.title + 0.06 then E.into(F.span(K.gather + 0.1, K.title - 0.01, T)) else 1 - E.io(F.span(K.title + 0.06, K.title + 0.2, T))
 		state.bright = min(1, flash + white)
 		state.clouds, state.stars, state.bloom = if beyond then 0 else 0.34, 0, 0.4

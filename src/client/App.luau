@@ -684,6 +684,12 @@ function App.start()
 			(require(script.Parent:WaitForChild("UI"):WaitForChild("MeshNotice")) :: any).start(playerGui)
 		end)
 	end
+	-- (Studio, and nothing is being saved: said on the screen, with what to do)
+	if type(hello.notSaved) == "string" then
+		pcall(function()
+			(require(script.Parent:WaitForChild("UI"):WaitForChild("SaveNotice")) :: any).show(playerGui, hello.notSaved)
+		end)
+	end
 	state.surnames = hello.surnames
 	hud.setWorld(state.world)
 

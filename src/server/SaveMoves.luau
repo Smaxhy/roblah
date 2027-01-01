@@ -7,6 +7,8 @@
 		S.letGo(player, stamp?) -> ok, why  saved, then the lock dropped and seen open
 		S.openSession(player, session)      the same save opened again, for somebody still here
 		S.moving[player] = { session, profile, open }    from the moment the save is let go
+		S.saveSoon(player)          what they have now is in the store within seconds (the mod menu asks for it
+		                            after every gift: nothing waits for the five minutes between two saves)
 ]]
 
 local Players = game:GetService("Players")
@@ -16,6 +18,9 @@ SaveMoves.KEY = "Player_"
 SaveMoves.SAVE_WAIT = 20 -- seconds a save has to land before a move is called off
 SaveMoves.DROP_WAIT = 25 -- and the last one, with the lock
 SaveMoves.OPEN_WAIT = 60 -- opening it again after a move that failed (then: please rejoin)
+SaveMoves.SOON = 1 -- a save that was asked for (S.saveSoon): what comes in this second goes with it
+SaveMoves.GAP = 7 -- and the next one not before (a DataStore takes the same save once in six seconds)
+SaveMoves.AGAIN = 60 -- one that didn't land is tried again after 10, 20, 40, and then this often
 
 function SaveMoves.install(S: any, o: any): (Player) -> any
 	local store, sessions, moving = o.store, S.sessions, S.moving
@@ -130,6 +135,42 @@ function SaveMoves.install(S: any, o: any): (Player) -> any
 			end
 		end)
 		return false, "lock"
+	end
+
+	-- A SAVE SOON. Many calls are one save; what changes while it is on its way goes with the next; one that
+	-- doesn't land is tried again until it does, or they are gone (and then the last save has it)
+	function S.saveSoon(player: Player)
+		local session = sessions[player]
+		if not session then
+			return
+		end
+		session.unsaved = (session.unsaved or 0) + 1
+		if session.saving then
+			return
+		end
+		session.saving = true
+		task.spawn(function()
+			local pause, missed = SaveMoves.SOON, 0
+			while true do
+				task.wait(pause)
+				local profile = session.profile
+				if sessions[player] ~= session or not profile:IsActive() then
+					break
+				end
+				local n = session.unsaved
+				local landed = lands(profile, 10, function()
+					profile:Save()
+				end, function()
+					return true
+				end)
+				if landed and session.unsaved == n then
+					break
+				end
+				missed = if landed then 0 else missed + 1
+				pause = if landed then SaveMoves.GAP else math.min(SaveMoves.AGAIN, 10 * 2 ^ (missed - 1))
+			end
+			session.saving = nil
+		end)
 	end
 
 	-- the same save opened again, for somebody who is still here. The session table is the same one

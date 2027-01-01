@@ -57,11 +57,13 @@ do
 end
 
 local done: any = setmetatable({}, { __mode = "k" })
-function Forms.shapes(Shapes: any, _coarse: boolean?)
-	if done[Shapes] then
+-- (coarse: for a weak computer, fewer and larger plates)
+function Forms.shapes(Shapes: any, coarse: boolean?)
+	if done[Shapes] == (coarse == true) then
 		return
 	end
-	done[Shapes] = true
+	done[Shapes] = coarse == true
+	local LARGE = if coarse then 2.3 else 1
 	local T = Shapes.tools
 	local new, vert, tri, quad, flat = T.new, T.vert, T.tri, T.quad, T.flat
 	local add = Shapes.add
@@ -146,11 +148,35 @@ function Forms.shapes(Shapes: any, _coarse: boolean?)
 		return best
 	end
 	-- plates like shingles over a limb, rows from v0 to v1
+	local shingles2: any
 	local function shingles(m: any, lit: any, S: Skin, o: any, cracks: any)
+		if o.belly then -- (the palm's side has broad ones, low, one or two across it)
+			local own = table.clone(o)
+			local turned = {}
+			for c, pts in cracks do
+				turned[c] = {}
+				for i, q in pts do
+					turned[c][i] = { v = q.v, a = q.a + pi, w = q.w }
+				end
+			end
+			own.belly, own.seed, own.wide, own.lift, own.step = nil, o.seed + 5, 2.2, 0.085, 0.5
+			own.size = function(v)
+				return o.size(v) * 0.72
+			end
+			own.arc = function()
+				return o.belly
+			end
+			shingles2(m, nil, function(v, a)
+				return S(v, a + pi)
+			end, own, turned)
+		end
+		shingles2(m, lit, S, o, cracks)
+	end
+	shingles2 = function(m: any, lit: any, S: Skin, o: any, cracks: any)
 		local v, row = o.v0, 0
 		while v < o.v1 do
 			row += 1
-			local L = o.size(v)
+			local L = o.size(v) * LARGE
 			-- (even steps round it, measured along its skin)
 			local arc = if o.arc then o.arc(v) else pi
 			local n = 20
@@ -180,10 +206,10 @@ function Forms.shapes(Shapes: any, _coarse: boolean?)
 				local l = L * (0.88 + 0.26 * h(id, 1)) * (0.62 + 0.38 * edge)
 				local w = gap * 1.27 * (0.92 + 0.16 * h(id, 2)) * (0.7 + 0.3 * edge)
 				local d = toCrack(o, cracks, v + 0.1 * l / o.long, a)
-				if d < w * 0.16 then
+				if d < w * 0.17 then
 					continue -- (none where its hide has burst)
 				end
-				local near = clamp((d - w * 0.16) / (w * 0.7), 0, 1)
+				local near = clamp((d - w * 0.17) / (w * 0.6), 0, 1)
 				local lift = l * (o.lift or 0.19) * (0.8 + 0.5 * h(id, 3)) * (1 + 0.5 * (1 - near)) -- (bent up along a crack)
 				local N = normal(S, v, a)
 				local r = max(0.6, (S(v, a + 0.05) - S(v, a - 0.05)).Magnitude / 0.1)
@@ -197,7 +223,7 @@ function Forms.shapes(Shapes: any, _coarse: boolean?)
 				local chip = if h(id, 6) < 0.2 then 0.5 else 0.62 -- (some have lost their tip)
 				local top = p(chip, 0.04 * hs(id, 7), lift * 0.95)
 				local keel = p(0, 0, lift * 1.15)
-				local tone = (0.74 + 0.34 * h(id, 8)) * (0.7 + 0.3 * near)
+				local tone = (0.74 + 0.34 * h(id, 8)) * (0.42 + 0.58 * near)
 				local cool = 0.98 + 0.1 * hs(id, 9)
 				local function c(k: number): Color3
 					k *= tone
@@ -233,13 +259,13 @@ function Forms.shapes(Shapes: any, _coarse: boolean?)
 				local l = max(1e-6, sqrt(dx * dx + dy * dy))
 				-- (across the line: turned by a right angle on the skin)
 				local av, aa = -dy / l / o.long, dx / l / r
-				local k = 0.45 + 0.55 * h(c * 17 + i, o.seed)
+				local k = 0.7 + 0.3 * h(c * 17 + i, o.seed)
 				local e = min(1, (i - 1) / 2, (#pts - i) / 2)
-				k *= 0.25 + 0.75 * max(0, e)
+				k *= 0.35 + 0.65 * max(0, e)
 				local now = {
-					vert(lit, S(p.v - av * p.w, p.a - aa * p.w) + N * 0.34, C3(0.1, 0.1, 0.1)),
-					vert(lit, S(p.v, p.a) + N * 0.12, C3(k, k, k)),
-					vert(lit, S(p.v + av * p.w, p.a + aa * p.w) + N * 0.34, C3(0.1, 0.1, 0.1)),
+					vert(lit, S(p.v - av * p.w, p.a - aa * p.w) + N * 0.2, C3(0.2, 0.15, 0.26)),
+					vert(lit, S(p.v, p.a) + N * (0.5 + 0.9 * p.w), C3(k, k, k)),
+					vert(lit, S(p.v + av * p.w, p.a + aa * p.w) + N * 0.2, C3(0.2, 0.15, 0.26)),
 				}
 				if last then
 					quad(lit, last[1], now[1], now[2], last[2])
@@ -253,10 +279,10 @@ function Forms.shapes(Shapes: any, _coarse: boolean?)
 		local body: any, light: any = nil, nil
 		local function build()
 			body, light = new(), new()
-			local cracks = burst(o, o.seed)
-			skin(body, S, o.rows, o.na or 14, function(v, a)
+			local cracks = if o.line then { o.line } else burst(o, o.seed)
+			skin(body, S, o.rows, if coarse then max(7, floor((o.na or 14) * 0.5)) else o.na or 14, function(v, a)
 				local d = toCrack(o, cracks, v, a)
-				local s = (if o.shade then o.shade(v, a) else 0.34) * (if d < 0.6 then 0.35 else 1)
+				local s = (if o.shade then o.shade(v, a) else 0.34) * (if d < 0.8 then 0.22 else 1)
 				return C3(s, s * 0.97, s * 1.04)
 			end)
 			shingles(body, light, S, o, cracks)
@@ -326,26 +352,30 @@ function Forms.shapes(Shapes: any, _coarse: boolean?)
 	end
 	do
 		local S, c0, c1 = bone(HAND.bones[1], 4.05, 3.5, 0.16)
-		both("bhPro", S, { seed = 3, long = HAND.bones[1], round = 3.7, rows = rows(c0, c1, 5), na = 14, v0 = -0.16, v1 = 1.02, size = small(3.9, -0.16, 1.1), wide = 0.9, arc = back, shade = belly, cracks = {
-			{ w = 0.3, at = { { 0.08, 0.62 }, { 0.36, 0.95 }, { 0.62, 0.6 }, { 0.92, 0.85 } } },
-			{ w = 0.24, at = { { 0.3, -1.2 }, { 0.6, -0.95 }, { 0.98, -1.3 } } },
+		both("bhPro", S, { seed = 3, long = HAND.bones[1], round = 3.7, rows = rows(c0, c1, 5), na = 14, v0 = -0.16, v1 = 1.02, size = small(3.9, -0.16, 1.1), wide = 0.9, arc = back, belly = 1, shade = belly, cracks = {
+			{ w = 0.5, at = { { 0.1, -0.35 }, { 0.34, 0.12 }, { 0.6, -0.16 }, { 0.98, 0.2 } } },
+			{ w = 0.36, at = { { 0.34, 0.12 }, { 0.52, 0.62 }, { 0.86, 0.9 } } },
+			{ w = 0.34, at = { { 0.3, -1.2 }, { 0.6, -0.95 }, { 0.98, -1.3 } } },
 		} })
 	end
 	do
 		local S, c0, c1 = bone(HAND.bones[2], 3.5, 3.05, 0.14)
-		both("bhMid", S, { seed = 11, long = HAND.bones[2], round = 3.2, rows = rows(c0, c1, 4), na = 14, v0 = -0.18, v1 = 1, size = small(3.3, -0.18, 1.1), wide = 0.9, arc = back, shade = belly, cracks = {
-			{ w = 0.26, at = { { 0.02, 0.9 }, { 0.45, 0.55 }, { 0.9, 0.8 } } },
-			{ w = 0.2, at = { { 0.2, -0.7 }, { 0.7, -1.05 } } },
+		both("bhMid", S, { seed = 11, long = HAND.bones[2], round = 3.2, rows = rows(c0, c1, 4), na = 14, v0 = -0.18, v1 = 1, size = small(3.3, -0.18, 1.1), wide = 0.9, arc = back, belly = 1, shade = belly, cracks = {
+			{ w = 0.44, at = { { 0, 0.16 }, { 0.36, -0.14 }, { 0.64, 0.2 }, { 1, 0 } } },
+			{ w = 0.32, at = { { 0.36, -0.14 }, { 0.6, -0.66 }, { 0.9, -0.8 } } },
+			{ w = 0.3, at = { { 0.1, 1.1 }, { 0.6, 0.9 } } },
 		} })
 	end
 	do
 		-- (the last one: its plates come together over the claw's root)
 		local S, c0, c1 = bone(HAND.bones[3], 3.05, 2.75, 0.2)
-		both("bhEnd", S, { seed = 23, long = HAND.bones[3], round = 2.8, rows = rows(c0, c1, 3), na = 12, v0 = -0.2, v1 = 1.02, size = small(3, -0.35, 1.9), wide = 0.86, lift = 0.24, arc = back, shade = belly })
+		both("bhEnd", S, { seed = 23, long = HAND.bones[3], round = 2.8, rows = rows(c0, c1, 3), na = 12, v0 = -0.2, v1 = 1.02, size = small(3, -0.35, 1.9), wide = 0.86, lift = 0.24, arc = back, belly = 1, shade = belly, cracks = {
+			{ w = 0.34, at = { { 0.02, 0.1 }, { 0.4, -0.15 }, { 0.85, 0.12 } } },
+		} })
 	end
 	do
 		local S, c0, c1 = bone(HAND.thumb.root, 6.4, 4.3, 0.2)
-		both("bhRoot", S, { seed = 31, long = HAND.thumb.root, round = 5.3, rows = rows(c0, c1, 5), na = 14, v0 = 0, v1 = 1.02, size = small(4.2, -0.4, 1.1), wide = 0.9, arc = back, shade = belly })
+		both("bhRoot", S, { seed = 31, long = HAND.thumb.root, round = 5.3, rows = rows(c0, c1, 5), na = 14, v0 = 0, v1 = 1.02, size = small(4.2, -0.4, 1.1), wide = 0.9, arc = back, belly = 1, shade = belly })
 	end
 
 	-- the claw: a horn bent toward the palm, edged below, ringed near its root, chipped and pale at the tip
@@ -356,7 +386,7 @@ function Forms.shapes(Shapes: any, _coarse: boolean?)
 		for i = 0, n do
 			local s = (i / n) ^ 0.9
 			local y, z, a = clawLine(s)
-			local r = CLAW.r * ((1 - s) ^ 0.72 * 0.97 + 0.03) * (1 + 0.07 * sin(i * 2.9) * (1 - s) ^ 2)
+			local r = CLAW.r * ((1 - s) ^ 0.72 * 0.97 + 0.03) * (1 + 0.11 * (if i % 2 == 0 then 1 else -0.6) * (1 - s) ^ 1.6)
 			local fy, fz, dy, dz = cos(a), -sin(a), sin(a), cos(a) -- (along it; toward its back)
 			local ring = {}
 			for k = 0, na - 1 do
@@ -366,7 +396,7 @@ function Forms.shapes(Shapes: any, _coarse: boolean?)
 				local d = if up < 0 then up * 1.12 else up * (0.9 + 0.12 * exp(-(w / 0.2) ^ 2))
 				local nick = if up < -0.6 and i > 3 and h(i * 7 + k, 3) < 0.35 then 0.2 * r else 0
 				local p = V(w * r, y + dy * (d * r + nick) + fy * 0, z + dz * (d * r + nick) + fz * 0)
-				local sh = 0.3 + 0.42 * s ^ 1.5 + (if k % 2 == 0 then 0.07 else -0.05) + 0.1 * max(0, up) + 0.06 * sin(i * 2.9) + (if s > 0.86 then 0.2 else 0) + (if up < -0.9 then 0.14 else 0)
+				local sh = 0.3 + 0.42 * s ^ 1.5 + (if k % 2 == 0 then 0.07 else -0.05) + 0.1 * max(0, up) + (if i % 2 == 0 then 0.1 else -0.08) * (1 - s) + (if s > 0.86 then 0.2 else 0) + (if up < -0.9 then 0.14 else 0)
 				ring[k + 1] = vert(m, p, C3(clamp(sh, 0, 1), clamp(sh * 0.97, 0, 1), clamp(sh * (1.05 - 0.1 * s), 0, 1)))
 			end
 			if last then
@@ -418,6 +448,7 @@ function Forms.shapes(Shapes: any, _coarse: boolean?)
 		size = function(v)
 			return 5.3 * (0.6 + 0.4 * sin(pi * clamp((v + 0.1) / 1.14, 0, 1)) ^ 0.7)
 		end,
+		belly = 1.2,
 		arc = function()
 			return 1.86
 		end,
@@ -426,11 +457,13 @@ function Forms.shapes(Shapes: any, _coarse: boolean?)
 			return 0.26 + k * (0.26 + 0.12 * math.noise(v * 9, a * 5, 3) - 0.16 * exp(-((math.noise(v * 3, a * 1.6, 8)) / 0.07) ^ 2)) -- (lines in the palm)
 		end,
 		cracks = {
-			{ w = 0.46, jag = 0.9, at = { { -0.06, 0.25 }, { 0.2, 0.05 }, { 0.42, 0.34 }, { 0.66, 0.2 }, { 0.88, 0.5 } } },
-			{ w = 0.34, jag = 0.8, at = { { 0.42, 0.34 }, { 0.55, 0.75 }, { 0.8, 1.02 } } },
-			{ w = 0.36, jag = 0.8, at = { { 0.3, -0.5 }, { 0.5, -0.32 }, { 0.72, -0.68 }, { 0.93, -0.5 } } },
-			{ w = 0.26, jag = 0.7, at = { { 0.5, -0.32 }, { 0.68, -0.08 }, { 0.86, -0.12 } } },
-			{ w = 0.34, jag = 0.9, at = { { 0.2, 2.9 }, { 0.45, 3.3 }, { 0.7, 3.05 } } },
+			{ w = 0.8, jag = 1.2, at = { { -0.08, 0.12 }, { 0.16, -0.04 }, { 0.36, 0.16 }, { 0.58, 0.04 }, { 0.78, 0.26 }, { 0.98, 0.22 } } },
+			{ w = 0.6, jag = 1, at = { { 0.36, 0.16 }, { 0.52, 0.5 }, { 0.72, 0.56 }, { 0.96, 0.86 } } },
+			{ w = 0.6, jag = 1, at = { { 0.16, -0.04 }, { 0.38, -0.34 }, { 0.58, -0.36 }, { 0.8, -0.62 }, { 0.97, -0.58 } } },
+			{ w = 0.5, jag = 0.9, at = { { 0.58, -0.36 }, { 0.74, -0.14 }, { 0.95, -0.2 } } },
+			{ w = 0.42, jag = 0.8, at = { { 0.38, -0.34 }, { 0.46, -0.85 }, { 0.7, -1.15 } } },
+			{ w = 0.42, jag = 0.8, at = { { 0.52, 0.5 }, { 0.46, 0.95 }, { 0.62, 1.3 } } },
+			{ w = 0.46, jag = 1, at = { { 0.2, 2.9 }, { 0.45, 3.3 }, { 0.7, 3.05 } } },
 		} })
 
 	-- ── the arm, in bands one after the other: two swellings on its back, sinews on the palm's side ──
@@ -451,20 +484,26 @@ function Forms.shapes(Shapes: any, _coarse: boolean?)
 	both("bhArm1", arm(1), { seed = 53, long = HAND.band, round = 12, rows = line(-0.06, 1.06, 4), na = 22, v0 = 0, v1 = 0.98, size = function()
 		return 5.8
 	end, wide = 0.92, step = 0.53, shade = armShade, cracks = {
-		{ w = 0.5, jag = 1, open = "both", at = { { -0.02, 0.35 }, { 0.3, 0.52 }, { 0.62, 0.22 }, { 1.02, 0.35 } } },
-		{ w = 0.34, jag = 0.9, at = { { 0.3, 0.52 }, { 0.55, 0.86 }, { 0.9, 1.1 } } },
-		{ w = 0.42, jag = 0.9, open = "both", at = { { -0.02, -1.5 }, { 0.4, -1.3 }, { 0.7, -1.62 }, { 1.02, -1.5 } } },
-		{ w = 0.36, jag = 0.9, at = { { 0.05, 2.4 }, { 0.5, 2.15 }, { 0.95, 2.45 } } },
-	} })
+			{ w = 0.85, jag = 1.3, open = "both", at = { { -0.02, 0.1 }, { 0.3, 0.32 }, { 0.62, -0.02 }, { 1.02, 0.1 } } },
+			{ w = 0.6, jag = 1, at = { { 0.3, 0.32 }, { 0.5, 0.75 }, { 0.9, 1.05 } } },
+			{ w = 0.7, jag = 1.1, open = "both", at = { { -0.02, -1.5 }, { 0.4, -1.3 }, { 0.7, -1.62 }, { 1.02, -1.5 } } },
+			{ w = 0.55, jag = 1, at = { { 0.05, 2.4 }, { 0.5, 2.15 }, { 0.95, 2.45 } } },
+		} })
 	both("bhArm2", arm(3), { seed = 67, long = HAND.band, round = 12, rows = line(-0.06, 1.06, 4), na = 22, v0 = 0, v1 = 0.98, size = function()
 		return 5.8
 	end, wide = 0.92, step = 0.53, shade = armShade, cracks = {
-		{ w = 0.44, jag = 1, open = "both", at = { { -0.02, 0.35 }, { 0.35, 0.1 }, { 0.7, 0.5 }, { 1.02, 0.35 } } },
-		{ w = 0.3, jag = 0.9, at = { { 0.35, 0.1 }, { 0.6, -0.3 }, { 0.85, -0.42 } } },
-		{ w = 0.42, jag = 0.9, open = "both", at = { { -0.02, -1.5 }, { 0.3, -1.72 }, { 0.65, -1.35 }, { 1.02, -1.5 } } },
-		{ w = 0.34, jag = 0.9, at = { { 0.2, -2.6 }, { 0.6, -2.85 }, { 0.9, -2.55 } } },
-	} })
+			{ w = 0.8, jag = 1.3, open = "both", at = { { -0.02, 0.1 }, { 0.35, -0.14 }, { 0.7, 0.24 }, { 1.02, 0.1 } } },
+			{ w = 0.55, jag = 1, at = { { 0.35, -0.14 }, { 0.6, -0.55 }, { 0.85, -0.7 } } },
+			{ w = 0.7, jag = 1.1, open = "both", at = { { -0.02, -1.5 }, { 0.3, -1.72 }, { 0.65, -1.35 }, { 1.02, -1.5 } } },
+			{ w = 0.55, jag = 1, at = { { 0.2, -2.6 }, { 0.6, -2.85 }, { 0.9, -2.55 } } },
+		} })
 	-- the wrist: small plates, it bends here
+	-- (the way of the blade round it: { along, round, half as wide as the cut })
+	local cutLine = {}
+	for i = 0, 12 do
+		local u = -1 + i / 6
+		cutLine[i + 1] = { v = 0.5 - 0.3 * u, a = pi + 0.5 + u * 1.45, w = 2.1 * (1 - u * u) ^ 0.7 }
+	end
 	local function wrist(v: number, a: number): Vector3
 		local k = domed(v, 0.3, 0.3)
 		local c = cos(a)
@@ -473,14 +512,18 @@ function Forms.shapes(Shapes: any, _coarse: boolean?)
 	both("bhWrist", wrist, { seed = 71, long = 12, round = 9, rows = { -0.29, -0.2, 0, 0.25, 0.5, 0.75, 1, 1.2, 1.29 }, na = 20, v0 = -0.16, v1 = 1.1, size = function()
 		return 3.6
 	end, wide = 1, step = 0.58, lift = 0.19, shade = armShade })
+	-- (and as it is once it is cut: no plates where the blade went through, those beside it bent up)
+	both("bhWristCut", wrist, { seed = 71, long = 12, round = 9, rows = { -0.29, -0.2, 0, 0.25, 0.5, 0.75, 1, 1.2, 1.29 }, na = 20, v0 = -0.16, v1 = 1.1, size = function()
+		return 3.6
+	end, wide = 1, step = 0.58, lift = 0.24, shade = armShade, line = cutLine })
 
 	-- the cut across it, on the palm's side: torn lips, and what it has inside
 	local function cut(u: number, x: number): Vector3 -- (u -1..1 along it, x -1..1 across)
-		local a = pi + u * 1.25
-		local p = wrist(0.5 + 0.2 * u, a)
+		local a = pi + 0.5 + u * 1.45
+		local p = wrist(0.5 - 0.3 * u, a)
 		local open = (1 - u * u) ^ 0.7
 		local n = V(p.X / 150, 0, p.Z / 90).Unit
-		return p + V(0, x * 2.5 * open * (1 + 0.3 * hs(floor(u * 9 + 20), 3)), 0) + n * 0.5
+		return p + V(0, x * 2.7 * open * (1 + 0.25 * hs(floor(u * 9 + 20), 3)), 0) + n * (0.45 + 0.75 * abs(x))
 	end
 	add("bhCut", function() -- (bright along its middle, dark to its lips)
 		local m = new()
@@ -490,11 +533,11 @@ function Forms.shapes(Shapes: any, _coarse: boolean?)
 			local ring = {}
 			for k, x in { -1, -0.45, 0, 0.45, 1 } do
 				local s = ({ 0.12, 0.34, 1, 0.34, 0.12 })[k] * (0.6 + 0.4 * h(i, k))
-				ring[k] = vert(m, cut(u, x) - V(0, 0, cos(pi + u * 1.25) * (1 - abs(x)) * 0.1), C3(s, s, s))
+				ring[k] = vert(m, cut(u, x) - V(0, 0, 0), C3(s, s, s))
 			end
 			if last then
 				for k = 1, 4 do
-					quad(m, last[k], last[k + 1], ring[k + 1], ring[k])
+					quad(m, last[k], ring[k], ring[k + 1], last[k + 1])
 				end
 			end
 			last = ring
@@ -511,7 +554,7 @@ function Forms.shapes(Shapes: any, _coarse: boolean?)
 				out = V(out.X / 150, 0, out.Z / 90).Unit
 				local a, b = cut(u0, side * 0.96), cut(min(1, u1), side * 0.96)
 				local up = V(0, side, 0)
-				local tall = (1.3 + 1.7 * h(i, side + 7)) * (1 - um * um * 0.7)
+				local tall = (1.6 + 2 * h(i, side + 7)) * (1 - um * um * 0.7)
 				local top = cut(um, side * 1.05) + out * tall + up * tall * 0.55
 				local base = cut(um, side * 1.25) + up * (1.4 + tall * 0.5) - out * 0.4
 				flat(m, { a, b, top }, { C3(0.5, 0.48, 0.56), C3(0.42, 0.4, 0.48), C3(1, 0.97, 1) })
@@ -524,13 +567,67 @@ function Forms.shapes(Shapes: any, _coarse: boolean?)
 	-- a plate that came off
 	add("bhPlate", function()
 		local m = new()
-		local out = { V(-0.26, -0.5, 0), V(0.26, -0.5, 0), V(0.47, 0.06, 0.02), V(0.1, 0.5, 0.1), V(-0.08, 0.46, 0.1), V(-0.47, 0.1, 0.02) }
-		local keel, under = V(0, -0.02, 0.2), V(0, 0, -0.02)
+		local out = { V(-0.2, -0.5, 0.02), V(0.16, -0.46, 0.02), V(0.4, -0.12, -0.03), V(0.3, 0.18, 0), V(0.02, 0.56, 0.12), V(-0.33, 0.12, 0), V(-0.41, -0.16, -0.03) }
+		local keel, low = { V(-0.02, -0.4, 0.07), V(0.01, 0.02, 0.17) }, V(0, -0.05, -0.05)
 		for i, p in out do
 			local q = out[i % #out + 1]
-			local s = 0.6 + 0.4 * ((p.Y + q.Y) / 2 + 0.5)
-			flat(m, { p, q, keel }, { s, s * 0.96, 0.72 })
-			flat(m, { q, p, under }, { 0.3, 0.3, 0.18 })
+			local s, e = 0.62 + 0.38 * clamp(p.Y + 0.5, 0, 1), 0.62 + 0.38 * clamp(q.Y + 0.5, 0, 1)
+			local a, b = if p.Y < -0.3 then keel[1] else keel[2], if q.Y < -0.3 then keel[1] else keel[2]
+			if a == b then
+				flat(m, { p, q, a }, { s, e, 0.7 })
+			else
+				flat(m, { p, q, b, a }, { s, e, 0.7, 0.55 })
+			end
+			flat(m, { q, p, low }, { 0.34, 0.34, 0.2 })
+		end
+		return m
+	end)
+
+	-- the road where a claw goes in and is drawn through it: from there (0) along +Y (1); lies flat, +Z is up
+	add("bhFurrow", function()
+		local m = new()
+		-- the furrow itself
+		for i = 0, 7 do
+			local a, b = i / 8, (i + 1) / 8
+			local w0, w1 = 1.5 * (1 - 0.3 * a) * (0.8 + 0.4 * h(i, 1)), 1.5 * (1 - 0.3 * b) * (0.8 + 0.4 * h(i + 1, 1))
+			flat(m, { V(-w0, a, 0.05), V(w0, a, 0.05), V(w1, b, 0.05), V(-w1, b, 0.05) }, 0.1)
+		end
+		-- cracks that run out from it
+		for i = 1, 13 do
+			local a = i / 13 * 2 * pi + 0.3 * hs(i, 2)
+			local y = if i % 2 == 0 then 0.06 else 0.75
+			local d = V(cos(a), 0, 0)
+			local long, w = 3.5 + 4.5 * h(i, 3), 0.28 + 0.2 * h(i, 4)
+			local from = V(d.X * 0.8, y, 0.06)
+			local knee = V(d.X * long * 0.55, y + sin(a) * 0.3 * 0.55 + 0.03 * hs(i, 5), 0.06)
+			local tip = V(d.X * long, y + sin(a) * 0.3, 0.06)
+			flat(m, { from - V(0, w * 0.1, 0), knee - V(0, w * 0.06, 0), knee + V(0, w * 0.06, 0), from + V(0, w * 0.1, 0) }, 0.12)
+			flat(m, { knee - V(0, w * 0.06, 0), tip, knee + V(0, w * 0.06, 0) }, 0.14)
+		end
+		-- lumps of it pressed up along both sides
+		for i = 0, 13 do
+			local s = if i % 2 == 0 then 1 else -1
+			local y = (i + 0.5) / 14 + 0.03 * hs(i, 6)
+			local w, l, up = 1.5 + 1.3 * h(i, 7), 0.085 + 0.05 * h(i, 8), 0.7 + 1.5 * h(i, 9)
+			local x = s * (1 + 0.5 * h(i, 10))
+			local a, b = V(x, y - l, up), V(x + s * 0.3, y + l * 0.8, up * 0.8)
+			local c, d = V(x + s * w, y + l * 0.9, 0), V(x + s * w, y - l * 0.8, 0)
+			local e, f = V(x - s * 0.4, y - l * 0.9, 0), V(x - s * 0.3, y + l * 0.7, 0)
+			local sh = 0.8 + 0.2 * h(i, 11)
+			local function face(p: { Vector3 }, k: number)
+				if s < 0 then
+					local o = {}
+					for j = #p, 1, -1 do
+						table.insert(o, p[j])
+					end
+					p = o
+				end
+				flat(m, p, k)
+			end
+			face({ a, d, c, b }, sh)
+			face({ e, a, b, f }, sh * 0.42)
+			face({ e, d, a }, sh * 0.6)
+			face({ f, b, c }, sh * 0.7)
 		end
 		return m
 	end)
@@ -561,7 +658,7 @@ function Forms.shapes(Shapes: any, _coarse: boolean?)
 			for k = 1, n do
 				local q = k % n + 1
 				if last then
-					quad(m, last[k], last[q], ring[q], ring[k])
+					quad(m, last[k], ring[k], ring[q], last[q])
 				else
 					tri(m, mid, ring[k], ring[q])
 				end

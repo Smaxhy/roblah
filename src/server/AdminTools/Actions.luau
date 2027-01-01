@@ -266,13 +266,13 @@ function Actions.build(cat: any, env: any): any
 		{ "10 " .. env.glow, { op = "glow", amount = 10 }, "Give 10 " .. env.glow },
 		{ "200 " .. env.premium, { op = "lunacy", amount = 200 }, "Give 200 " .. env.premium },
 	} })
-	add({ id = "restore", g = "me", n = "Put my life back", s = "Exactly as it was before your first test change.", w = "undo reset restore snapshot", me = true, p = { op = "restore" }, ask = "Everything since then is lost." })
+	add({ id = "restore", g = "me", n = "Put my life back", s = "As it was before this menu first changed it in this visit. Only this button undoes anything.", w = "undo reset restore snapshot", me = true, p = { op = "restore" }, ask = "Everything since then is lost." })
 	add({ id = "kill", g = "me", n = "End this life", s = "To see the end of a life.", w = "die death kill", me = true, p = { op = "kill" }, ask = "This ends the life for good.", danger = true, shut = true })
 
 	-- ── Build ──
 	if hunter then
 		if has("presets") then
-			add({ id = "presets", g = "build", sec = "Whole Hunters", n = "Ready-made Hunters", s = "Rank, stats, gear, moves, all at once. Off when you leave.", w = "preset build typical perfect beginner rich end game", list = "presets", each = "Test Hunter: %s", me = true, p = { op = "preset" }, k = { "class" } })
+			add({ id = "presets", g = "build", sec = "Whole Hunters", n = "Ready-made Hunters", s = "Rank, stats, gear, moves, all at once. It stays yours.", w = "preset build typical perfect beginner rich end game", list = "presets", each = "Test Hunter: %s", me = true, p = { op = "preset" }, k = { "class" } })
 			add({ id = "presetsClass", g = "build", sec = "Whole Hunters", n = "Every class, every upgrade", s = "Up to each Monarch.", w = "preset monarch upgrade s+ ss+ sss+", list = "presetsClass", each = "Test Hunter: %s", me = true, p = { op = "preset" } })
 			add({ id = "presetSave", g = "build", sec = "Whole Hunters", n = "Save this Hunter", s = "To put it on again later. Six fit.", w = "preset store keep", p = { op = "presetSave" }, inp = { "name", "Its name", true } })
 			add({ id = "presetLoad", g = "build", sec = "Whole Hunters", n = "My saved ones", w = "preset load", list = "mine", each = "My saved: %s", me = true, p = { op = "presetLoad" }, fresh = true })
