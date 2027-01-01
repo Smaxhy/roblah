@@ -763,19 +763,19 @@ def lufs(x):
     return -.691 + 10 * np.log10(p[k].mean())
 
 
-def voiced(x):
+def voiced(x, k=1.):
     """for a laptop or a phone too: less mud below, more bite above, and the deep strokes' overtones where small
     speakers can still play them"""
     size = x.shape[1]
     f = np.maximum(np.fft.rfftfreq(size, 1 / SR), 1)
     pts = [(20, -26), (30, -14), (45, -9), (80, -8), (130, -6), (220, -3), (400, 0), (1000, 2), (2200, 5), (5000, 8), (9000, 8), (16000, 6)]
-    g = 10 ** (np.interp(np.log(f), [np.log(p[0]) for p in pts], [p[1] for p in pts]) / 20)
+    g = 10 ** (np.interp(np.log(f), [np.log(p[0]) for p in pts], [p[1] * k for p in pts]) / 20)
     out = []
     for c in x:
         low = band(c, 28, 120)
         top = np.percentile(np.abs(low), 99.5) + 1e-6
         over = band(np.tanh(low / top * 2.2) ** 2 * np.sign(low), 130, 900, .6) * top * .5
-        out.append(np.fft.irfft(np.fft.rfft(c) * g, size) + over)
+        out.append(np.fft.irfft(np.fft.rfft(c) * g, size) + over * k)
     return np.array(out)
 
 
@@ -905,7 +905,8 @@ def main(folder, out):
         for cue, curve in cues(songs, n).items():
             m = (won(seconds, float(np.argmax(curve > 0)) / SR) if cue == "won" else music(seconds, plan, cue))[:, :n]
             song[:, :m.shape[1]] += (m + hall(m, 2.6)[:, :m.shape[1]] * .3) * curve[:m.shape[1]]
-    sfx, song = voiced(sfx), voiced(song)
+    # (a film keeps its depth and its quiet: "voice" < 1)
+    sfx, song = voiced(sfx, head.get("voice", 1.)), voiced(song, head.get("voice", 1.))
     # each at its own loudness; the music makes way for what is big
     a, b = lufs(sfx), lufs(song)
     print(f"effects {a:.1f} LUFS, music {b:.1f} LUFS, {len(made)} kinds of sound, {sum(count.values())} played")

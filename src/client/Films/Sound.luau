@@ -253,7 +253,9 @@ function Sound.ready(film: string)
 		table.insert(names, r[2])
 	end
 	for _, s in Score.AT[film] or {} do
-		table.insert(names, s[2])
+		if s[2] ~= "breath" then
+			table.insert(names, s[2])
+		end
 	end
 	if Movie then
 		pcall(Movie.ready, names)
@@ -292,7 +294,9 @@ function Sound.time(film: string, t: number)
 		due += 1
 		local Movie = near("MovieSfx")
 		-- (a film that starts in the middle doesn't make up for what came before)
-		if Movie and t - s[1] < 0.3 then
+		if Movie and s[2] == "breath" then
+			pcall(Movie.breath, s[3])
+		elseif Movie and t - s[1] < 0.3 then
 			pcall(Movie.play, s[2], { volume = s[3], pitch = s[4], side = s[5] ~= 0 and s[5] or nil })
 		end
 	end

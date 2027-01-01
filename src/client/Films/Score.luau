@@ -4,7 +4,8 @@
 		Score.OF[film][beat]      { sound or cue, level, pitch, later?, side? }   side: -1 left .. 1 right of the lens
 		Score.UNDER[film][beat]   lies under the film from that beat on, besides Sound.UNDER
 		Score.RISE[film][beat]    { seconds, sound, level }: ends on its last moment so many seconds after the beat
-		Score.AT[film]            { second, sound or cue, level, pitch, side }: by the film's own clock
+		Score.AT[film]            { second, sound or cue, level, pitch, side }: by the film's own clock. { second,
+		                          "breath", seconds }: nothing at all for so long
 	tools/films/sound.py reads this file too (the videos' stand-in track).
 ]]
 local Score = {}
@@ -150,8 +151,11 @@ Score.RISE = {
 	inherit = { comes = { 1.9, "film.stop.holy", 0.9 }, light = { 3.3, "film.stop.choir", 0.9 } },
 }
 -- what has a second of its own (measured on the films themselves): { second, sound or cue, level, pitch, side }
+-- (put in order below)
 Score.AT = {
 	system = {
+		-- (held breaths)
+		{ 2.4, "breath", 0.1, 1, 0 }, { 7.0, "breath", 0.1, 1, 0 }, { 8.55, "breath", 0.3, 1, 0 }, { 13.44, "breath", 0.16, 1, 0 }, { 15.84, "breath", 0.16, 1, 0 }, { 25.74, "breath", 0.16, 1, 0 }, { 28.18, "breath", 0.17, 1, 0 },
 		{ 0.12, "film.rock.slab", 0.55, 0.9, 0 }, { 0.62, "film.rock.slab", 0.55, 0.9, 0 }, { 0.88, "film.groan", 0.4, 1.0, -0.5 }, { 1.12, "film.rock.slab", 0.55, 0.9, 0 },
 		{ 1.18, "film.hit.metal", 0.55, 0.9, -0.5 }, { 1.26, "film.groan", 0.4, 1.04, 0.5 }, { 1.56, "film.hit.metal", 0.55, 0.93, 0.5 }, { 1.62, "film.rock.slab", 0.55, 0.9, 0 },
 		{ 1.64, "film.groan", 0.4, 1.08, -0.5 }, { 1.94, "film.hit.metal", 0.55, 0.96, -0.5 }, { 2.02, "film.groan", 0.4, 1.12, 0.5 }, { 2.12, "film.rock.slab", 0.55, 0.9, 0 },
@@ -175,6 +179,8 @@ Score.AT = {
 		{ 28.6, "film.sonic", 0.7, 1.06, 0.2 }, { 28.74, "film.break", 0.7, 1.09, -0.2 },
 	},
 	systemend = {
+		-- (held breaths)
+		{ 0.24, "breath", 0.1, 1, 0 }, { 2.62, "breath", 0.12, 1, 0 }, { 8.72, "breath", 0.23, 1, 0 },
 		{ 0.86, "film.hit.ring", 0.6, 1.1, 0.8 }, { 2.53, "film.rock.tumble", 0.8, 1, 0 }, { 2.76, "film.hit.ring", 0.5, 1.02, -0.7 }, { 2.84, "film.rock.hit", 0.6, 1, 0 },
 		{ 2.88, "film.hit.ring", 0.5, 1.06, 0.7 }, { 3.08, "film.hit.ring", 0.5, 1.1, -0.7 }, { 3.2, "film.hit.ring", 0.5, 1.14, 0.7 }, { 3.35, "film.hit.ring", 0.5, 1.18, -0.7 },
 		{ 3.49, "film.rock.hit", 0.85, 0.84, -0.8 }, { 3.58, "film.hit.ring", 0.5, 1.22, 0.7 }, { 3.64, "film.rock.hit", 0.85, 0.86, 1 }, { 3.92, "film.rock.hit", 0.85, 0.88, 0.8 },
@@ -183,6 +189,8 @@ Score.AT = {
 		{ 6.97, "film.rock.slide", 0.7, 1, 0 }, { 7.74, "film.rock.tumble", 0.5, 1.0, 0.8 }, { 7.87, "film.rock.tumble", 0.5, 1.05, 0 }, { 7.97, "film.rock.tumble", 0.5, 1.1, -0.8 },
 	},
 	inherit = {
+		-- (held breaths)
+		{ 2.46, "breath", 0.14, 1, 0 }, { 6.12, "breath", 0.18, 1, 0 }, { 11.98, "breath", 0.12, 1, 0 },
 		{ 2.62, "film.break", 0.8, 1, 0 }, { 3.89, "film.holy.glow", 0.5, 0.9, -0.5 }, { 4.03, "film.holy.glow", 0.5, 0.96, 0.5 }, { 4.17, "film.holy.glow", 0.5, 1.02, -0.5 },
 		{ 4.31, "film.holy.glow", 0.5, 1.08, 0.5 }, { 4.45, "film.holy.glow", 0.5, 1.14, -0.5 }, { 6.33, "film.rock.tumble", 0.7, 1, 0 }, { 7.1, "film.boom.deep", 0.9, 1, 0 },
 		{ 8.5, "film.break", 0.6, 1.1, 0 }, { 10.76, "film.rock.slab", 0.55, 0.9, -0.8 }, { 10.92, "film.hit.metal", 0.58, 0.925, 0.8 }, { 11.08, "film.rock.slab", 0.61, 0.95, 0 },
@@ -190,5 +198,12 @@ Score.AT = {
 		{ 11.88, "film.hit.metal", 0.76, 1.075, 0.8 }, { 12.04, "film.rock.slab", 0.79, 1.1, 0 }, { 12.2, "film.hit.metal", 0.82, 1.125, -0.8 }, { 12.36, "film.rock.slab", 0.85, 1.15, 0.8 },
 		{ 12.52, "film.slam", 1, 0.95, 0 },
 	},
+	sixwings = { { 3.98, "breath", 0.17, 1, 0 }, { 12.42, "breath", 0.18, 1, 0 }, { 14.04, "breath", 0.16, 1, 0 }, },
+	volcano = { { 4.84, "breath", 0.16, 1, 0 }, { 8.24, "breath", 0.26, 1, 0 }, { 12.3, "breath", 0.2, 1, 0 }, },
 }
+for _, list in Score.AT :: any do
+	table.sort(list, function(a: any, b: any)
+		return a[1] < b[1]
+	end)
+end
 return Score

@@ -2083,6 +2083,13 @@ local GAIT_FAMILY = { flyer = "flier", blob = "slime", golem = "golem", spider =
 C("gate.hum", { { "gate.hum" } })
 C("gate.open", { { "gate.open" }, { "gate.swoosh", 0.6, 1, 0.05 }, { "wind.big", 0.5, 0.85, 0.35 } })
 C("gate.surge", { { "gate.whomp" }, { "wind.big", 0.45, 0.8, 0.02 } })
+-- (asked for by scenes under these names)
+C("earth.slam", { { "earth.burst", 0.9, 0.85 }, { "ab.slam", 0.8, 0.9, 0.01 }, { "ab.debris", 0.5, 1, 0.12 } })
+C("steps.land", { { "step.hard", 1, 0.85 }, { "ab.slam", 0.3, 1.2, 0.01 } })
+C("wind.gust", { { "wind.burst", 0.8, 0.85 }, { "wind.big", 0.35, 1.05, 0.05 } })
+C("ab.zap", { { "volt.zap" }, { "volt.static", 0.4, 1, 0.05 } })
+C("beast.bite", { { "beast.attack", 0.9, 1.1 }, { "ab.crack", 0.35, 1.3, 0.08 } })
+C("giant.fist", { { "earth.burst", 1, 0.7 }, { "boss.crash", 0.9, 0.8, 0.02 }, { "earth.quake", 0.5, 0.9, 0.08 } })
 C("gate.break", { { "gate.quake" }, { "void.blast", 0.7, 0.9, 0.05 }, { "frost.shatter", 0.45, 0.62, 0.02 } })
 C("gate.close", { { "gate.suck" }, { "gate.down", 0.5, 1, 0.4 } })
 C("gate.red", { { "gate.alarm" }, { "void.boom", 0.6, 0.85, 0.05 } })
@@ -2576,6 +2583,23 @@ local function release(entry: any)
 	end
 end
 
+-- what is still ringing makes way: every sound played once on this bus that `is(name)` and is older than `age`
+-- seconds sinks to `to` of its level in `fade` seconds (0: and is let go)
+function WorldSfx.yield(bus: string, is: (string) -> boolean, age: number, to: number, fade: number)
+	local t = now()
+	for _, e in table.clone(active) do
+		if e.bus == bus and not e.loop and not e.gone and t - e.t >= age and is(e.name) and (e.sunk or 1) > to then
+			e.sunk = to
+			pcall(function()
+				service("TweenService"):Create(e.sound, TweenInfo.new(fade), { Volume = (e.baseVolume or 0) * to }):Play()
+			end)
+			if to <= 0.01 then
+				task.delay(fade + 0.05, release, e)
+			end
+		end
+	end
+end
+
 -- sounds whose holder went away (a Gate's model destroyed with its hum on it) let go of their place
 local function prune()
 	for i = #active, 1, -1 do
@@ -2608,11 +2632,14 @@ local function makeRoom(name: string, def: any, prio: number?, bus: string?): bo
 	end
 	local cap = bus and WorldSfx.BUSES[bus] and WorldSfx.BUSES[bus].max
 	if cap and (perBus[bus] or 0) >= cap then
-		for _, e in active do
-			if e.bus == bus and not e.loop then
-				release(e)
-				break
+		local old = nil
+		for _, e in active do -- (one that already sinks before one that is still heard)
+			if e.bus == bus and not e.loop and (old == nil or (e.sunk and not old.sunk)) then
+				old = e
 			end
+		end
+		if old then
+			release(old)
 		end
 	end
 	if #active < WorldSfx.MAX_VOICES then
@@ -2621,7 +2648,8 @@ local function makeRoom(name: string, def: any, prio: number?, bus: string?): bo
 	prio = prio or def.prio or 2
 	local victim = nil
 	for _, e in active do
-		if not e.loop and (e.prio or 2) <= prio and (victim == nil or (e.prio or 2) < (victim.prio or 2) or ((e.prio or 2) == (victim.prio or 2) and e.t < victim.t)) then
+		local mine, other = if e.sunk then 0 else e.prio or 2, if victim == nil then 9 elseif victim.sunk then 0 else victim.prio or 2
+		if not e.loop and mine <= prio and (mine < other or (mine == other and victim and e.t < victim.t)) then
 			victim = e
 		end
 	end

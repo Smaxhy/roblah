@@ -6,6 +6,7 @@
 
 		MovieSfx.play(name, o?)              a film sound or cue, everywhere at once. o: { at?, volume?, pitch?, delay?, side?, alive? }
 		MovieSfx.blow(mood, rank, o?)        the blow of a mood, as big as the rank (1-7) allows (o.kind: the scene's)
+		MovieSfx.breath(seconds)             nothing at all, for so long
 		MovieSfx.rocks(n, seconds, o?)       n blocks come down round you, left and right, over so many seconds
 		MovieSfx.with(name, at?, volume?, alive?, placed?)   a scene played an ordinary sound: what a film would
 		                                     lay under it (everywhere, or `placed`: where it happens)
@@ -82,6 +83,49 @@ function MovieSfx.moodOf(family: string?, kind: string?, d: any?): string
 	return (kind and OF_KIND[kind]) or (who and COMES_WITH[who]) or (family and OF_FAMILY[family]) or "wild"
 end
 
+-- ══ quiet, then the blow ══ A cinema's recordings ring for ten seconds: all of them at once are one grey wall. Each
+-- kind has one voice at a time; when the next of it speaks, what still rings of the last one sinks.
+-- { the start of its names, seconds it is left alone, what is left of it then, how fast }
+local KIND: { any } = {
+	{ "film.braam", 0.5, 0, 0.35 }, { "film.horn", 0.5, 0, 0.35 }, { "film.hits", 0.5, 0, 0.35 },
+	{ "film.boom", 0.35, 0.12, 0.4 }, { "film.slam", 0.35, 0.12, 0.4 }, { "film.hit", 0.3, 0.15, 0.4 }, { "film.sonic", 0.4, 0.1, 0.4 }, { "film.tear", 0.4, 0.1, 0.4 },
+	{ "film.holy", 0.9, 0.15, 0.7 }, { "film.rock", 0.9, 0.3, 0.6 }, { "film.quake", 0.9, 0.2, 0.6 }, { "film.groan", 0.6, 0.1, 0.5 },
+}
+local BRASS = { ["film.braam"] = true, ["film.horn"] = true, ["film.hits"] = true }
+local WEIGHT = { ["film.boom"] = true, ["film.slam"] = true, ["film.hit"] = true, ["film.sonic"] = true, ["film.tear"] = true }
+local function kindOf(name: string): any
+	for _, k in KIND do
+		if string.sub(name, 1, #k[1]) == k[1] then
+			return k
+		end
+	end
+	return nil
+end
+MovieSfx.kindOf = kindOf
+local function room(W: any, name: string)
+	local k = W.yield and kindOf(name)
+	if not k then
+		return
+	end
+	pcall(W.yield, "film", function(other: string)
+		local o = kindOf(other)
+		return o ~= nil and (o == k or BRASS[k[1]] and BRASS[o[1]] or WEIGHT[k[1]] and WEIGHT[o[1]]) == true
+	end, k[2], k[3], k[4])
+	-- (a great one: everything older sinks under it, whatever it is)
+	if BRASS[k[1]] then
+		pcall(W.yield, "film", function()
+			return true
+		end, 0.5, 0.25, 0.25)
+	end
+end
+-- a held breath: nothing at all, for so long
+function MovieSfx.breath(seconds: number)
+	local W = mod("WorldSfx")
+	if W then
+		pcall(W.breath, seconds)
+	end
+end
+
 -- ══ one sound ══
 local function lens(): CFrame?
 	local cf = nil
@@ -103,6 +147,10 @@ function MovieSfx.play(name: string, o: any?)
 			-- (left or right of where you look from, a little ahead)
 			local cf = lens()
 			at = cf and (cf * CFrame.new(o.side * MovieSfx.SIDE, 4, -MovieSfx.SIDE * 0.6)).Position or nil
+		end
+		local cue = W.CUES and W.CUES[name]
+		for _, l in cue or { { name } } do
+			room(W, l[1])
 		end
 		pcall(W.play, name, at, { volume = o.volume or 1, pitch = o.pitch or 1, prio = 3, bus = "film", near = at and 50 or nil, far = at and 900 or nil })
 	end
