@@ -835,6 +835,9 @@ function Dungeon.install(L: any)
 		elseif inst.state == "lost" then
 			objective = "The raid is lost."
 		end
+		if inst.beneath and D.beneath then
+			objective = D.beneath.way.goal(inst) -- (won, and there is no way out)
+		end
 		if inst.storyDef and not inst.done and inst.state ~= "cleared" then
 			objective = D.classTrial.objective(inst, room) or objective
 		end
@@ -856,7 +859,7 @@ function Dungeon.install(L: any)
 			rank = inst.rank,
 			mark = inst.mark, -- (S+, SS+ or SSS+: a Gate above S)
             kind=if inst.kind=="red" and os.clock()-(inst.startedAt or 0)<2.4 then "raid" else inst.kind,
-            exitLocked=not inst.done and (inst.kind=="red" or inst.kind=="double"),
+            exitLocked=(not inst.done and (inst.kind=="red" or inst.kind=="double")) or inst.beneath~=nil,
 			theme = inst.theme,
 			-- (the life's world: "crisis" is High-Danger, and the HUD says so)
 			mode = inst.mode,

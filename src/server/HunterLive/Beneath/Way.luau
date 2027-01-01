@@ -109,6 +109,11 @@ function Way.install(B: any): any
 		local high = math.clamp((l.height or l.H or 50) * 0.94, 30, 64)
 		return CFrame.lookAt(at, at - dir), high * 0.62, high
 	end
+	-- what the screen says to do while it is there
+	function W.goal(inst: any): string
+		local at = inst.beneath and inst.beneath.at
+		return if at == "stands" then B.Words.GOAL[3] elseif at == "comes" then B.Words.GOAL[2] else B.Words.GOAL[1]
+	end
 	local function gone(inst: any, words: string?)
 		local b = inst.beneath
 		inst.beneath = nil
@@ -251,6 +256,7 @@ function Way.install(B: any): any
 			local cf, wide, high = spot(inst)
 			b.cf = cf
 			line(inst, B.Words.NO_EXIT, "danger")
+			D.tell(inst)
 			B.cue(inst, "gate", { at = { cf:GetComponents() }, wide = wide, high = high, secs = T.scene })
 			for _, player in X.standing(inst) do
 				local w = L.walking[player]
@@ -272,6 +278,7 @@ function Way.install(B: any): any
 			end)
 			p.Parent = inst.layout.model or workspace
 			b.part = p
+			D.tell(inst)
 		elseif b.at == "stands" then
 			if b.goAt and now >= b.goAt then
 				go(inst)
