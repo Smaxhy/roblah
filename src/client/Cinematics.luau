@@ -2308,6 +2308,9 @@ function Cinematics.film(name: string, o: any?): boolean
 			onBeat = function(beat)
 				Sound.beat(name, beat)
 			end,
+			onTime = function(t)
+				Sound.time(name, t)
+			end,
 		})
 	end)
 	if conn then
@@ -2496,7 +2499,7 @@ end
 local function sound(name: string, at: any, opts: any?)
 	local W, Snd = mod("WorldSfx"), mod("SceneSfx")
 	if Snd then
-		pcall(Snd.heard)
+		pcall(Snd.heard, name, at, opts and opts.volume)
 	end
 	if W then
 		pcall(W.play, name, at, opts)
@@ -2721,7 +2724,7 @@ DIRECT.gateEnter = function(d, S, P)
 		end)
 	end
 	P:at(if quick then 0 else math.max(0, shut - 0.1), function()
-		sound("gate.enter", nil, { rank = rank })
+		sound("gate.enter", nil, { rank = rank, cast = true })
 	end)
 end
 

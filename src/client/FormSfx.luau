@@ -56,37 +56,37 @@ end
 -- draw { sound, pitch }: over the rush. loop { sound, level, pitch }: its tone. pulse { every how many
 -- seconds, level, pitch, sounds... }: now and then. blow, out { sound, level, pitch }
 local WHO: { [string]: any } = {
-	edges = { draw = { "ab.steel.windup", 1 }, loop = { "ab.beam.frost", 0.8, 0.8 }, pulse = { 4.2, 0.3, 0.8, "blade.swish" }, blow = { "bell.chime", 0.3, 1.5 }, out = { "ab.steel.windup", 0.45, 0.75 } },
+	edges = { draw = { "ab.steel.windup", 1 }, loop = { "ab.beam.frost", 0.8, 0.8 }, pulse = { 4.2, 0.3, 0.8, "blade.swish" }, blow = { "blade.hit", 0.3, 1.3 }, out = { "ab.steel.windup", 0.45, 0.75 } },
 	anvil = { draw = { "ab.fire.windup", 1 }, loop = { "ab.beam.fire", 0.8, 0.95 }, pulse = { 3.6, 0.3, 0.6, "metal.clang" }, blow = { "metal.clang", 0.34, 1.2 }, out = { "fire.sizzle", 0.8, 0.8 } },
 	wilds = { draw = { "ab.wind.windup", 0.8 }, loop = { "ab.beam.wind", 0.8, 0.7 }, pulse = { 4.8, 0.35, 0.8, "beast.growl" }, blow = { "air.pound", 0.32, 1.25 }, out = { "beast.growl", 0.5, 0.65 } },
-	codex = { draw = { "ab.arcane.windup", 1 }, loop = { "ab.beam.arcane", 0.9, 1 }, pulse = { 4.4, 0.3, 1.1, "arcane.shimmer" }, blow = { "magic.arcane.impact", 0.34, 1.2 }, out = { "heal.fall", 0.5, 0.8 } },
+	codex = { draw = { "ab.arcane.windup", 1 }, loop = { "ab.beam.arcane", 0.9, 1 }, pulse = { 4.4, 0.3, 1.1, "void.whisper" }, blow = { "magic.arcane.impact", 0.34, 1.2 }, out = { "heal.fall", 0.5, 0.8 } },
 	storm = { draw = { "ab.volt.windup", 1 }, loop = { "ab.beam.volt", 0.9, 1 }, pulse = { 2.8, 0.4, 1, "volt.static" }, blow = { "volt.crack", 0.34, 1.15 }, out = { "thunder", 0.3, 0.7 } },
 	furnace = { draw = { "ab.fire.windup", 0.85 }, loop = { "ab.beam.fire", 1, 0.72 }, pulse = { 3.4, 0.4, 0.8, "fire.sizzle" }, blow = { "magic.fire.impact", 0.34, 1.05 }, out = { "fire.sizzle", 0.8, 0.6 } },
 	veil = { draw = { "ab.void.windup", 1 }, loop = { "ab.beam.void", 0.8, 1.12 }, pulse = { 4.6, 0.4, 1, "void.whisper" }, blow = { "magic.void.impact", 0.32, 1.25 }, out = { "ghost.exhale", 0.55, 1 } },
 	venoms = { draw = { "ab.venom.windup", 1 }, loop = { "ab.ward.loop", 0.7, 0.68 }, pulse = { 2.6, 0.45, 0.9, "venom.bubble" }, blow = { "magic.venom.impact", 0.32, 1.1 }, out = { "reptile.hiss", 0.5, 0.7 } },
 	winter = { draw = { "ab.frost.windup", 1 }, loop = { "ab.beam.frost", 1, 1.05 }, pulse = { 3.6, 0.35, 1, "frost.crackle" }, blow = { "magic.frost.impact", 0.32, 1.15 }, out = { "frost.chill", 0.6, 0.9 } },
 	mountain = { draw = { "ab.earth.windup", 1 }, loop = { "ab.beam.earth", 0.9, 0.9 }, pulse = { 4.8, 0.3, 0.9, "golem.grind" }, blow = { "earth.crack", 0.34, 0.95 }, out = { "golem.crumble", 0.45, 0.9 } },
-	bastion = { draw = { "ab.holy.windup", 0.8 }, loop = { "ab.ward.loop", 1, 0.9 }, pulse = { 5, 0.25, 0.6, "bell.chime" }, blow = { "shield.hit", 0.34, 0.85 }, out = { "bell.ring", 0.4, 0.6 } },
+	bastion = { draw = { "ab.holy.windup", 0.8 }, loop = { "ab.ward.loop", 1, 0.9 }, pulse = { 5, 0.3, 1, "film.holy.toll" }, blow = { "shield.hit", 0.34, 0.85 }, out = { "bell.ring", 0.4, 0.6 } },
 	tide = { draw = { "ab.water.windup", 1 }, loop = { "ab.beam.water", 0.75, 0.62 }, pulse = { 3.2, 0.4, 0.85, "water.bubble" }, blow = { "magic.water.impact", 0.34, 1.05 }, out = { "water.flow", 0.5, 0.7 } },
-	horizon = { draw = { "ab.wind.windup", 1.15 }, loop = { "ab.beam.energy", 0.7, 1.2 }, pulse = { 4.8, 0.25, 1.4, "bell.chime" }, blow = { "holy.ding", 0.24, 1.6 }, out = { "heal.fall", 0.5, 1.1 } },
+	horizon = { draw = { "ab.wind.windup", 1.15 }, loop = { "ab.beam.energy", 0.7, 1.2 }, pulse = { 4.8, 0.35, 1.2, "wind.burst" }, blow = { "wind.burst", 0.28, 1.4 }, out = { "heal.fall", 0.5, 1.1 } },
 	sky = { draw = { "ab.wind.windup", 1 }, loop = { "ab.beam.wind", 1, 1.12 }, pulse = { 4.4, 0.3, 0.7, "flier.flap" }, blow = { "wind.burst", 0.28, 1.3 }, out = { "ab.whoosh.big", 0.45, 0.7 } },
 	host = { draw = { "ab.steel.windup", 0.7 }, loop = { "steps.march", 0.55, 0.85 }, pulse = { 2.8, 0.4, 0.9, "armor.rattle" }, blow = { "metal.clang", 0.3, 0.9 }, out = { "cine.gong", 0.45, 0.8 } },
 	bloom = { draw = { "ab.life.windup", 1 }, loop = { "ab.beam.wind", 0.5, 0.58 }, pulse = { 2.6, 0.4, 0.95, "plant.rustle", "plant.creak" }, blow = { "plant.snap", 0.3, 1.2 }, out = { "plant.creak", 0.5, 0.7 } },
-	dawn = { draw = { "ab.holy.windup", 1 }, loop = { "ab.beam.holy", 1, 1 }, pulse = { 4.6, 0.25, 0.9, "bell.chime" }, blow = { "magic.holy.impact", 0.32, 1.1 }, out = { "heal.fall", 0.6, 0.9 } },
-	choir = { draw = { "holy.rise", 1 }, loop = { "ab.beam.holy", 0.8, 1.25 }, pulse = { 5.2, 0.25, 1.2, "bell.ring" }, blow = { "bell.chime", 0.34, 1.25 }, out = { "bell.ring", 0.5, 0.8 } },
+	dawn = { draw = { "ab.holy.windup", 1 }, loop = { "ab.beam.holy", 1, 1 }, pulse = { 4.6, 0.4, 1, "film.holy.glow" }, blow = { "magic.holy.impact", 0.32, 1.1 }, out = { "heal.fall", 0.6, 0.9 } },
+	choir = { draw = { "holy.rise", 1 }, loop = { "ab.beam.holy", 0.8, 1.25 }, pulse = { 5.2, 0.45, 1, "film.holy.glow" }, blow = { "air.pound", 0.3, 1.2 }, out = { "bell.ring", 0.5, 0.8 } },
 	grave = { draw = { "ab.void.windup", 0.8 }, loop = { "ab.beam.void", 1, 0.8 }, pulse = { 4.2, 0.45, 0.85, "undead.whisper" }, blow = { "magic.void.impact", 0.32, 0.9 }, out = { "ghost.exhale", 0.6, 0.75 } },
 	-- (an S-rank with no crown yet: thinner, the same kind of thing)
 	fighter = { draw = { "ab.fire.windup", 1.15 }, loop = { "ab.beam.fire", 0.6, 1.15 }, pulse = { 4.8, 0.3, 1.1, "fire.sizzle" }, blow = { "metal.clang", 0.26, 1.35 }, out = { "fire.sizzle", 0.6, 1 } },
-	mage = { draw = { "ab.arcane.windup", 1.1 }, loop = { "ab.beam.arcane", 0.65, 1.15 }, pulse = { 5, 0.25, 1.3, "arcane.shimmer" }, blow = { "magic.arcane.impact", 0.28, 1.35 }, out = { "heal.fall", 0.45, 1 } },
+	mage = { draw = { "ab.arcane.windup", 1.1 }, loop = { "ab.beam.arcane", 0.65, 1.15 }, pulse = { 5, 0.25, 1.3, "void.whisper" }, blow = { "magic.arcane.impact", 0.28, 1.35 }, out = { "heal.fall", 0.45, 1 } },
 	assassin = { draw = { "ab.void.windup", 1.15 }, loop = { "ab.beam.void", 0.6, 1.3 }, pulse = { 5, 0.3, 1.2, "void.whisper" }, blow = { "magic.void.impact", 0.26, 1.4 }, out = { "ghost.exhale", 0.45, 1.15 } },
 	tanker = { draw = { "ab.earth.windup", 1.15 }, loop = { "ab.beam.earth", 0.65, 1.1 }, pulse = { 5.2, 0.25, 1.1, "golem.grind" }, blow = { "shield.hit", 0.3, 0.95 }, out = { "golem.crumble", 0.35, 1.05 } },
 	ranger = { draw = { "ab.wind.windup", 1.3 }, loop = { "ab.beam.wind", 0.65, 1.3 }, pulse = { 5, 0.3, 1, "plant.rustle" }, blow = { "wind.burst", 0.24, 1.5 }, out = { "ab.whoosh.big", 0.35, 0.9 } },
-	healer = { draw = { "ab.life.windup", 1.1 }, loop = { "ab.beam.holy", 0.65, 1.12 }, pulse = { 5.2, 0.22, 1.2, "bell.chime" }, blow = { "holy.ding", 0.22, 1.35 }, out = { "heal.fall", 0.5, 1.05 } },
+	healer = { draw = { "ab.life.windup", 1.1 }, loop = { "ab.beam.holy", 0.65, 1.12 }, pulse = { 5.2, 0.35, 1, "film.holy.glow" }, blow = { "air.pound", 0.24, 1.3 }, out = { "heal.fall", 0.5, 1.05 } },
 	-- (six wings: a glass tone, the wind they carry, and the six lands one after another)
 	arch = {
 		draw = { "holy.rise", 0.95 }, loop = { "ab.beam.holy", 0.85, 0.88 }, air = { "ab.beam.wind", 1, 0.85 },
 		pulse = { 2.7, 0.34, 1, "wind.burst", "water.bubble", "frost.crackle", "fire.sizzle", "plant.rustle", "golem.grind", turn = true },
-		blow = { "holy.ding", 0.24, 1.2 }, out = { "holy.choir", 0.5, 0.85 },
+		blow = { "air.pound", 0.32, 0.9 }, out = { "holy.choir", 0.5, 0.85 },
 	},
 }
 FormSfx.WHO = WHO
@@ -104,11 +104,19 @@ end
 local function play(name: string, at: any, volume: number, pitch: number?, who: any)
 	local W = mod("WorldSfx")
 	if W then
-		pcall(W.play, name, at, { volume = volume * share(who), pitch = pitch, prio = if who.own then 3 else 1 })
+		pcall(W.play, name, at, { volume = volume * share(who), pitch = pitch, prio = if who.own then 3 else 1, cast = true }) -- (never a chime)
 	end
 end
 local function later(s: number, name: string, at: any, volume: number, pitch: number?, who: any)
 	task.delay(s, play, name, at, volume, pitch, who)
+end
+
+-- (the strongest of yours also get what a film would give them: client/MovieSfx)
+local function cinema(part: string, who: any)
+	local M = mod("MovieSfx")
+	if M then
+		pcall(M.mode, part, who.tier or 0, who.look and who.look.rise)
+	end
 end
 
 -- ══ the draw ══
@@ -119,7 +127,7 @@ local function rush(name: string, root: BasePart, seconds: number, volume: numbe
 	if not W then
 		return
 	end
-	local ok, h = pcall(W.loop, name, root, { volume = volume * share(who), pitch = pitch, prio = if who.own then 3 else 1 })
+	local ok, h = pcall(W.loop, name, root, { volume = volume * share(who), pitch = pitch, prio = if who.own then 3 else 1, cast = true })
 	if not ok or not h then
 		return
 	end
@@ -162,6 +170,9 @@ function FormSfx.coming(_ch: Model, root: BasePart, who: any)
 	if M then
 		pcall(M.duck, 0.6, burst * 1.6)
 	end
+	if tier >= 3 then
+		rush("film.stop", root, burst, 0.8, 1, who)
+	end
 	if tier >= 3 and W and burst > 0.3 then
 		task.delay(burst - 0.11, function()
 			pcall(W.breath, 0.1)
@@ -196,6 +207,9 @@ function FormSfx.burst(_ch: Model, root: BasePart, who: any)
 		later(0.1, "holy.swell", at, 0.7, 0.92, who)
 	end
 	later(0.3, "ab.debris", at, 0.35, 1, who)
+	if who.own and tier >= 3 then
+		cinema("burst", who)
+	end
 	if who.own then
 		local M = mod("Music")
 		if M then
@@ -309,7 +323,7 @@ function FormSfx.on(ch: Model, root: BasePart, who: any)
 	local b: any = { who = who, row = row, root = root, loops = {}, speed = {}, at = FormSfx._now(), k = 0 }
 	b.next = b.at + row.pulse[1] * 0.6
 	for i, l in { row.loop, if who.own and not who.low then row.air else nil } do
-		local ok, h = pcall(W.loop, l[1], root, { volume = l[2] * share(who), pitch = l[3], fadeIn = 0.6, near = 9, far = if who.own then 160 else 90, prio = if who.own then 3 else 2, bus = "foley" })
+		local ok, h = pcall(W.loop, l[1], root, { volume = l[2] * share(who), pitch = l[3], cast = true, fadeIn = 0.6, near = 9, far = if who.own then 160 else 90, prio = if who.own then 3 else 2, bus = "foley" })
 		if ok and h then
 			table.insert(b.loops, h)
 			pcall(function()
@@ -376,6 +390,9 @@ function FormSfx.finish(ch: Model, root: BasePart, who: any, seconds: number)
 		end
 		later(0.05, "cine.impact", at, 0.6, 0.85, who)
 		later(0.3, "ab.debris", at, 0.5, 0.9, who)
+		if who.own and (who.tier or 0) >= 3 then
+			cinema("finish", who)
+		end
 	end)
 end
 
@@ -417,6 +434,9 @@ function FormSfx.ready(root: BasePart, who: any)
 			end
 		end
 		pcall(W.preload, names)
+		if (who.tier or 0) >= 3 then
+			cinema("ready", who)
+		end
 	end
 end
 -- a step of the quest: each one a note higher

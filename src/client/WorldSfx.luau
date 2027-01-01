@@ -48,6 +48,8 @@
 	                UI sets (2022-2024)
 	  PSE           ProSoundEffects (user 7462895450): Roblox's licensed sound-effects partner
 	                from the March 2022 audio update, free for every experience
+	  APM           APM Music (user 7462718749, "APMOfficial"), Roblox's licensed music partner: the
+	                trailer tools and choirs of client/FilmBank (cutscenes only)
 	  built in      files that ship inside the Roblox client today (content/sounds in
 	                rbxManifest.txt, client 0.748)
 	Each variant below is { id, "its name in the Creator Store" }; tools/sfx/verify_ids.py
@@ -66,6 +68,7 @@ WorldSfx.BUSES = {
 	foley = { name = "Foley", vol = 0.8, max = 10 },
 	amb = { name = "Ambience", vol = 0.55, max = 6 },
 	boss = { name = "Boss", vol = 1.1, max = 10 },
+	film = { name = "Film", vol = 1.7, max = 22 }, -- (client/FilmBank: cutscenes, in a big hall)
 }
 WorldSfx.MAX_BEDS = 9 -- ambience beds at once (client/AmbientSfx keeps to 4; a scene brings its own, client/SceneSfx)
 WorldSfx.REPEAT = 0.3 -- the same sound again within this many seconds plays a touch softer and off-pitch
@@ -1531,6 +1534,12 @@ WorldSfx.CUES = CUES
 local function C(name: string, layers: any)
 	CUES[name] = layers
 end
+-- (what cutscenes sound like: its own file)
+local CAST: any = {} -- (what a scene plays for a chime, a sparkle or a beep: its last table)
+pcall(function()
+	CAST = require(script.Parent:WaitForChild("FilmBank"))(S, C) or CAST
+end)
+WorldSfx.CAST = CAST
 
 -- ·· weapons: a category per family (Hunter/Weapons.FAMILIES); unknown families fall back by
 -- their swing style (fx), then their class, then a word in their name ··
@@ -2023,6 +2032,11 @@ WorldSfx.KIND_FAMILY = {
 	kk_slagling = "elemental", kk_tumbler = "demon", kk_slaghulk = "golem", kk_cindereel = "aquatic", kk_rivermaw = "aquatic",
 	kk_paneknight = "golem", kk_lamplighter = "undead", kk_hookhand = "undead", kk_thumper = "giant", kk_thrum = "giant",
 	kk_glazier = "giant", kk_bellows = "golem",
+	-- (the dungeon beneath: all of it stone that was never alive)
+	the_system = "golem", sys_architect = "golem", sys_judicator = "golem", sys_sentinel = "golem", sys_vigil = "golem",
+	-- (the Shattered Sky's, and the ones that got away)
+	burrowbud = "plant", millseed = "plant", sicklestem = "plant", nightpome = "flier", loadbearer = "golem",
+	ga_threecount = "orc", ga_thankyou = "goblinoid", ga_shears = "undead", ga_raincoat = "undead", ga_nobody = "undead", ga_nib = "goblinoid",
 }
 -- the bestiary's families (Hunter/Monsters: a kind's `family`), each to the voice it uses here
 WorldSfx.BESTIARY_FAMILY = {
@@ -2071,6 +2085,13 @@ local GAIT_FAMILY = { flyer = "flier", blob = "slime", golem = "golem", spider =
 C("gate.hum", { { "gate.hum" } })
 C("gate.open", { { "gate.open" }, { "gate.swoosh", 0.6, 1, 0.05 }, { "wind.big", 0.5, 0.85, 0.35 } })
 C("gate.surge", { { "gate.whomp" }, { "wind.big", 0.45, 0.8, 0.02 } })
+-- (asked for by scenes under these names)
+C("earth.slam", { { "earth.burst", 0.9, 0.85 }, { "ab.slam", 0.8, 0.9, 0.01 }, { "ab.debris", 0.5, 1, 0.12 } })
+C("steps.land", { { "step.hard", 1, 0.85 }, { "ab.slam", 0.3, 1.2, 0.01 } })
+C("wind.gust", { { "wind.burst", 0.8, 0.85 }, { "wind.big", 0.35, 1.05, 0.05 } })
+C("ab.zap", { { "volt.zap" }, { "volt.static", 0.4, 1, 0.05 } })
+C("beast.bite", { { "beast.attack", 0.9, 1.1 }, { "ab.crack", 0.35, 1.3, 0.08 } })
+C("giant.fist", { { "earth.burst", 1, 0.7 }, { "boss.crash", 0.9, 0.8, 0.02 }, { "earth.quake", 0.5, 0.9, 0.08 } })
 C("gate.break", { { "gate.quake" }, { "void.blast", 0.7, 0.9, 0.05 }, { "frost.shatter", 0.45, 0.62, 0.02 } })
 C("gate.close", { { "gate.suck" }, { "gate.down", 0.5, 1, 0.4 } })
 C("gate.red", { { "gate.alarm" }, { "void.boom", 0.6, 0.85, 0.05 } })
@@ -2389,6 +2410,19 @@ function WorldSfx.start()
 					comp.Attack = 0.01
 					comp.Release = 0.3
 					comp.Parent = child
+				elseif key == "film" then
+					-- (a cinema: a hall round it, brass and falling rock held together)
+					local hall = Instance.new("ReverbSoundEffect")
+					hall.DecayTime, hall.Density, hall.Diffusion = 3.4, 1, 0.9
+					hall.DryLevel, hall.WetLevel = 0, -13
+					hall.Priority = 2
+					hall.Parent = child
+					local comp = Instance.new("CompressorSoundEffect")
+					comp.Threshold, comp.Ratio = -14, 3
+					comp.Attack, comp.Release = 0.012, 0.25
+					comp.GainMakeup = 2
+					comp.Priority = 1
+					comp.Parent = child
 				end
 			end)
 			child.Parent = g
@@ -2407,6 +2441,10 @@ function WorldSfx.start()
 	if S and S.onVolume then
 		pcall(S.onVolume, applyLevel)
 	end
+	-- (and a little later what every cutscene is made of)
+	task.delay(20, function()
+		WorldSfx.preload({ "film.braam", "film.boom", "film.boom.deep", "film.hit", "film.slam", "film.stop", "film.rock.crash", "film.rock.hit", "film.rock.shower", "film.holy.burst" })
+	end)
 	-- load the sounds of a fight in the background, so the first swing isn't silent
 	WorldSfx.preload({ "blade.swish", "blade.hit", "heavy.whoosh", "heavy.hit", "fist.hit", "fist.whoosh", "spell.whoosh", "gate.open", "gate.hum", "city.siren", "fire.burst", "monster.growl" })
 end
@@ -2547,6 +2585,23 @@ local function release(entry: any)
 	end
 end
 
+-- what is still ringing makes way: every sound played once on this bus that `is(name)` and is older than `age`
+-- seconds sinks to `to` of its level in `fade` seconds (0: and is let go)
+function WorldSfx.yield(bus: string, is: (string) -> boolean, age: number, to: number, fade: number)
+	local t = now()
+	for _, e in table.clone(active) do
+		if e.bus == bus and not e.loop and not e.gone and t - e.t >= age and is(e.name) and (e.sunk or 1) > to then
+			e.sunk = to
+			pcall(function()
+				service("TweenService"):Create(e.sound, TweenInfo.new(fade), { Volume = (e.baseVolume or 0) * to }):Play()
+			end)
+			if to <= 0.01 then
+				task.delay(fade + 0.05, release, e)
+			end
+		end
+	end
+end
+
 -- sounds whose holder went away (a Gate's model destroyed with its hum on it) let go of their place
 local function prune()
 	for i = #active, 1, -1 do
@@ -2579,11 +2634,14 @@ local function makeRoom(name: string, def: any, prio: number?, bus: string?): bo
 	end
 	local cap = bus and WorldSfx.BUSES[bus] and WorldSfx.BUSES[bus].max
 	if cap and (perBus[bus] or 0) >= cap then
-		for _, e in active do
-			if e.bus == bus and not e.loop then
-				release(e)
-				break
+		local old = nil
+		for _, e in active do -- (one that already sinks before one that is still heard)
+			if e.bus == bus and not e.loop and (old == nil or (e.sunk and not old.sunk)) then
+				old = e
 			end
+		end
+		if old then
+			release(old)
 		end
 	end
 	if #active < WorldSfx.MAX_VOICES then
@@ -2592,7 +2650,8 @@ local function makeRoom(name: string, def: any, prio: number?, bus: string?): bo
 	prio = prio or def.prio or 2
 	local victim = nil
 	for _, e in active do
-		if not e.loop and (e.prio or 2) <= prio and (victim == nil or (e.prio or 2) < (victim.prio or 2) or ((e.prio or 2) == (victim.prio or 2) and e.t < victim.t)) then
+		local mine, other = if e.sunk then 0 else e.prio or 2, if victim == nil then 9 elseif victim.sunk then 0 else victim.prio or 2
+		if not e.loop and mine <= prio and (mine < other or (mine == other and victim and e.t < victim.t)) then
 			victim = e
 		end
 	end
@@ -2617,8 +2676,8 @@ local function pick(name: string, def: any): any
 end
 
 -- the bus a sound plays on: its own `bus`, else by its name (step.* Foley, amb.* Ambience,
--- boss.* Boss), else Combat
-local BUS_PREFIX = { step = "foley", amb = "amb", boss = "boss" }
+-- boss.* Boss, film.* Film), else Combat
+local BUS_PREFIX = { step = "foley", amb = "amb", boss = "boss", film = "film" }
 local function busOf(name: string, def: any): string
 	if def and def.bus and WorldSfx.BUSES[def.bus] then
 		return def.bus
@@ -2631,7 +2690,40 @@ WorldSfx.busOf = function(name: string): string
 end
 
 -- one sound, once (or looping); returns its entry
+-- ── a cutscene is on ──
+-- While it is (and for a sound with opts.cast: your own mode, a Gate's birth, a film) no chime, sparkle or beep
+-- is heard: what a film would play there instead is (CAST). `seconds`: at most so long; nothing: it is over.
+local filmed = -1
+local castAt: { [string]: number } = {}
+function WorldSfx.film(seconds: number?)
+	filmed = if seconds then now() + seconds else -1
+end
+function WorldSfx.filming(): boolean
+	return now() < filmed
+end
+local function castOf(name: string, opts: any): any
+	if now() < filmed or (opts and opts.cast) then
+		return CAST[name]
+	end
+	return nil
+end
 local function playSound(name: string, at: any, vol: number, pitch: number, loop: boolean?, opts: any?): any?
+	local to = if loop then nil else castOf(name, opts)
+	if to == false then
+		return nil
+	elseif to then
+		local t = now()
+		if t - (castAt[to[1]] or -99) < (to[4] or 0.9) then
+			return nil -- (six chimes in a row are one breath of voices)
+		end
+		if to[1] == "film.holy.glow" and t - math.max(lastAt["film.boom"] or -9, lastAt["film.slam"] or -9) < 0.2 then
+			return nil -- (under a blow nobody hears it)
+		end
+		castAt[to[1]] = t
+		name, vol, pitch = to[1], math.clamp(vol, 0.25, 1.4) ^ 0.7 * to[2], to[3] * math.clamp(1 + (pitch - 1) * 0.2, 0.9, 1.08)
+		opts = if opts then table.clone(opts) else {}
+		opts.bus, opts.prio = nil, 3
+	end
 	local def = SOUNDS[name]
 	if not def or not WorldSfx.enabled then
 		return nil
@@ -2701,6 +2793,16 @@ local function playSound(name: string, at: any, vol: number, pitch: number, loop
 			end)
 		end
 		s:Play()
+		if bus == "film" and not loop then
+			-- (not loaded yet: it comes in where it would be by then, never late)
+			pcall(function()
+				if s.IsLoaded == false then
+					s.Loaded:Once(function()
+						s.TimePosition = math.max(0, (now() - t) * s.PlaybackSpeed)
+					end)
+				end
+			end)
+		end
 	end)
 	if not ok then
 		WorldSfx.stats.failed += 1
@@ -2756,7 +2858,7 @@ local function playLayers(layers: any, at: any, opts: any, element: string?)
 				if string.sub(name, 1, 1) == "@" then
 					local sub = WorldSfx.magicCue(element or "arcane", string.sub(name, 2))
 					if sub then
-						playLayers(sub, at, { volume = volume * lv, pitch = pitch * lp, near = opts and opts.near, far = opts and opts.far })
+						playLayers(sub, at, { volume = volume * lv, pitch = pitch * lp, near = opts and opts.near, far = opts and opts.far, cast = opts and opts.cast })
 					end
 				else
 					playSound(name, at, volume * lv, pitch * lp, nil, opts)
@@ -3024,10 +3126,15 @@ end
 function WorldSfx.loop(name: string, at: any?, opts: any?): any?
 	local layers = CUES[name]
 	local soundName = if layers then layers[1][1] else name
+	local o = withSize(opts)
+	-- (in a scene a glassy tone is voices, or something low)
+	local under = if CAST.loop and (now() < filmed or o.cast) then CAST.loop[soundName] else nil
+	if under then
+		soundName, o.volume, o.pitch = under[1], (o.volume or 1) * under[2], under[3]
+	end
 	if not SOUNDS[soundName] then
 		return nil
 	end
-	local o = withSize(opts)
 	local entry = playSound(soundName, at, (o.volume or 1) * ((layers and layers[1][2]) or 1), o.pitch or 1, true, o)
 	if not entry then
 		return nil

@@ -297,6 +297,7 @@ for _, q in list do
 	end
 	for _, e in r.heard do
 		check(W.SOUNDS[e.name] or e.song or string.find(e.name, "^Ui") or not string.find(e.name, "%."), q[2] .. ": every sound is in the bank", e.name)
+		check(W.CAST[e.name] == nil, q[2] .. ": no chime, sparkle or beep in it", e.name)
 	end
 end
 for _, w in env.warnings do

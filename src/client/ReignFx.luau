@@ -205,7 +205,7 @@ local function leaf(make: (Vector3, CFrame, Color3, string) -> BasePart, s: Vect
 end
 local function sound(name: string, at: Vector3, volume: number, pitch: number?)
 	pcall(function()
-		(require(script.Parent:WaitForChild("WorldSfx")) :: any).play(name, at, { volume = volume, pitch = pitch })
+		(require(script.Parent:WaitForChild("WorldSfx")) :: any).play(name, at, { volume = volume, pitch = pitch, cast = true }) -- (a mode, an ultimate, a film: never a chime)
 	end)
 end
 

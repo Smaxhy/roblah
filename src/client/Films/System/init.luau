@@ -360,14 +360,12 @@ function Film.new(kit: any, o: any): any
 			return
 		end
 		for i = 1, X.SHEETS do
-			local z = ({ -88, -150, -222, -300, -380, -196, -60 })[i]
-			local wakes = t > 9.5
-			if wakes then
-				z = -262 - 34 * i
-			end
-			local p, wide = V((if i % 2 == 0 then 30 else -30) + 8 * sin(t * 0.15 + i), HIGH + (if wakes then 128 else 34) + 7 * i, z), 620 + 40 * i
+			-- (when it wakes they draw back from before the watchers to behind them: slowly, never from one picture to the next)
+			local w = E.io(F.span(9.1, 10.6, t))
+			local z = F.lerp(({ -88, -150, -222, -300, -380, -196, -60 })[i], -262 - 34 * i, w)
+			local p, wide = V((if i % 2 == 0 then 30 else -30) + 8 * sin(t * 0.15 + i), HIGH + F.lerp(34, 128, w) + 7 * i, z), 620 + 40 * i
 			local k = 0.095 * (0.45 * F.bump(2.6, 3.6, 7.94, 8.0, t) + 0.55 * F.bump(2.6, 3.6, 7.94, 8.0, t) * (1 - 0.1 * i) + 2.6 * F.bump(9.7, 11.0, 14, 15.2, t) + 0.16 * F.bump(7.95, 8.02, 9.5, 11, t))
-			X.sheet(i, p - V(wide / 2, 0, 0), p + V(wide / 2, 0, 0), (if wakes then 250 else 130) + 24 * i, rgb(120, 140, 184), k)
+			X.sheet(i, p - V(wide / 2, 0, 0), p + V(wide / 2, 0, 0), F.lerp(130, 250, w) + 24 * i, rgb(120, 140, 184), k)
 		end
 	end
 

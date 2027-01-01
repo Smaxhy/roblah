@@ -6,13 +6,17 @@ below, by what the name says ("fire.explode": fire and an explosion). Place and 
 left/right, loudness and how much of the hall is heard. Under it lies music made here too (our own notes).
 
 numpy only. 48 kHz, stereo, about -16 LUFS, never over -1 dB."""
+import glob
 import json
+import os
 import re
 import sys
 import wave
 import zlib
 
 import numpy as np
+
+import filmsynth
 
 SR = 48000
 RNG = np.random.default_rng(11)
@@ -224,7 +228,7 @@ def chimes(r, s=1.6, count=9, base=1174.7, up=True):
     return norm(mix(*[(bell_(r, base * scale[k], .9, .5), r.uniform(.4, 1) * (1 - .4 * i / len(ks)), i * s * .5 / len(ks)) for i, k in enumerate(ks)]))
 
 
-FORM = {"ah": [(730, 1, 90), (1090, .5, 110), (2440, .25, 160), (3300, .15, 220)], "oh": [(520, 1, 80), (880, .45, 100), (2400, .12, 160), (3200, .07, 220)], "ee": [(320, 1, 70), (2200, .4, 150), (2900, .3, 200), (3500, .12, 240)]}
+FORM = {"ah": [(730, 1, 90), (1090, .5, 110), (2440, .25, 160), (3300, .15, 220)], "oh": [(520, 1, 80), (880, .45, 100), (2400, .12, 160), (3200, .07, 220)], "oo": [(310, 1., 90), (760, .35, 120), (2300, .03, 300)], "ee": [(320, 1, 70), (2200, .4, 150), (2900, .3, 200), (3500, .12, 240)]}
 
 
 def voice(f0, s, vowel="ah", r=None, breath=.05, people=5):
@@ -348,6 +352,9 @@ def fold(x, s):
 def make(name, looped, r):
     """a sound for this name -> (samples, how loud its kind is, how much hall)"""
     n = name.lower().split(":")[-1] if ":" in name else name.lower()
+    cinema = filmsynth.film(n, looped, r, sys.modules[__name__])
+    if cinema:
+        return cinema
     p = re.split(r"[._ \-]", n)
     has = lambda *w: any(x in p for x in w)
     inn = lambda *w: any(x in n for x in w)
@@ -757,19 +764,19 @@ def lufs(x):
     return -.691 + 10 * np.log10(p[k].mean())
 
 
-def voiced(x):
+def voiced(x, k=1.):
     """for a laptop or a phone too: less mud below, more bite above, and the deep strokes' overtones where small
     speakers can still play them"""
     size = x.shape[1]
     f = np.maximum(np.fft.rfftfreq(size, 1 / SR), 1)
     pts = [(20, -26), (30, -14), (45, -9), (80, -8), (130, -6), (220, -3), (400, 0), (1000, 2), (2200, 5), (5000, 8), (9000, 8), (16000, 6)]
-    g = 10 ** (np.interp(np.log(f), [np.log(p[0]) for p in pts], [p[1] for p in pts]) / 20)
+    g = 10 ** (np.interp(np.log(f), [np.log(p[0]) for p in pts], [p[1] * k for p in pts]) / 20)
     out = []
     for c in x:
         low = band(c, 28, 120)
         top = np.percentile(np.abs(low), 99.5) + 1e-6
         over = band(np.tanh(low / top * 2.2) ** 2 * np.sign(low), 130, 900, .6) * top * .5
-        out.append(np.fft.irfft(np.fft.rfft(c) * g, size) + over)
+        out.append(np.fft.irfft(np.fft.rfft(c) * g, size) + over * k)
     return np.array(out)
 
 
@@ -789,13 +796,116 @@ def limit(x, top=.89):
     return x * g
 
 
-def main(folder, out):
+def kept(name, take, looped):
+    """made once: the slow ones are kept in SYNTH_KEEP (a folder), as long as what makes them stays the same"""
+    bank = os.environ.get("SYNTH_REAL") # (real recordings: tools/films/real.py)
+    if bank:
+        got = sorted(glob.glob(os.path.join(bank, glob.escape(name) + "__*.npz")))
+        if got:
+            q = np.load(got[take % len(got)])
+            return q["x"].astype(float), float(q["kind"]), float(q["room"])
+        FORMULA.add(name)
+
+    def new():
+        return make(name, looped, np.random.default_rng(zlib.crc32(f"{name}{take}".encode())))
+    folder = os.environ.get("SYNTH_KEEP")
+    if not folder:
+        return new()
+    code = "".join(open(m.__file__, encoding="utf-8").read() for m in (filmsynth,)) if name.lower().startswith("film.") else open(__file__, encoding="utf-8").read()
+    path = os.path.join(folder, f"{name}_{take}_{int(looped)}_{zlib.crc32(code.encode()):08x}.npz".replace("/", "_").replace(":", "_"))
+    if os.path.exists(path):
+        q = np.load(path)
+        return q["x"].astype(float), float(q["kind"]), float(q["room"])
+    x, kind, room = new()
+    np.savez(path, x=x.astype(np.float32), kind=kind, room=room)
+    return x, kind, room
+
+
+FORMULA = set() # (what no recording was found for)
+
+
+BLOWS = {"film." + k for k in "braam braam.dark braam.horn braam.magma boom boom.deep slam hit hit.metal hit.door hits.end orch drum.big sonic rock.crash rock.hit rock.break holy.shout holy.arrive holy.wrath holy.burst holy.bell quake".split()} | {
+    "earth.slam", "earth.burst", "ab.slam", "ab.boom.big", "ab.boom", "cine.boom", "cine.impact", "ab.nova", "boss.crash", "boss.metal", "golem.smash", "void.blast", "ab.ult.stinger", "ab.bassdrop", "fire.explode", "water.boom", "thunder", "bolt.hit"}
+
+
+def quick_limit(x, top=.89):
+    """limit(), a thousandth of a second at a time"""
+    w = 48
+    m = x.shape[1] // w + 1
+    p = np.pad(np.abs(x).max(0), (0, m * w - x.shape[1])).reshape(m, w).max(1)
+    p = np.maximum(np.maximum(p, np.append(p[1:], 0)), np.append(0, p[:-1]))
+    need = np.minimum(1, top / np.maximum(p, 1e-9))
+    g, v = np.empty(m), 1.
+    for i in range(m):
+        v = need[i] if need[i] < v else v + (need[i] - v) * .012
+        g[i] = v
+    return np.clip(x * np.interp(np.arange(x.shape[1]), np.arange(m) * w + w / 2, g), -top, top)
+
+
+def desk(rest, hard, song, blows, n):
+    """a cinema's: quiet, then the blow. What lies under and around steps back for it, and comes again"""
+    t = np.arange(0, n, 48) / SR
+    # the blows that fall together are one
+    hits = []
+    for at, big in sorted(blows):
+        if hits and at - hits[-1][0] < .16:
+            hits[-1][1] += big
+        else:
+            hits.append([at, big])
+    top = np.percentile([h[1] for h in hits], 90) if hits else 1
+    gain, last = np.zeros(len(t)), -9
+    lift = np.zeros(len(t))
+    for at, big in hits:
+        s = min(1., big / top)
+        if s < .25:
+            continue
+        down = 13 * s
+        after = np.where(t >= at, down * .8 * np.exp(-(t - at) / (.28 + .5 * s)), 0)
+        before = np.where((t < at) & (t > at - .3), down * np.clip((t - at + .3) / .12, 0, 1), 0) if at - last > .7 and s > .45 else 0
+        gain = np.maximum(gain, np.maximum(after, before))
+        # (the small ones a little lower than the big ones: not every stroke is THE stroke)
+        last = at if s > .45 else last
+    g = np.interp(np.arange(n), np.arange(len(t)) * 48, 10 ** (-gain / 20))
+    a, b = lufs(rest), lufs(song)
+    rest = rest * 10 ** ((-27.5 - a) / 20) * g
+    song = song * 10 ** ((-20 - b) / 20) * g ** .7 if b > -69 else song
+    # the blows: thick, and as loud as a blow is
+    w = n_of(.1)
+    c = np.concatenate([[0], np.cumsum((hard ** 2).mean(0))])
+    m = np.sqrt(np.percentile((c[w:] - c[:-w])[::480] / w, 99.3) + 1e-12)
+    hard = hard * (.34 / m)
+    hard = np.tanh(hard * .9) / .9
+    x = rest + song + hard
+    print(f"{len(hits)} blows; around them {lufs(rest):.1f} LUFS, music {lufs(song):.1f}, blows {lufs(hard):.1f}")
+    # (a little less below, where only a cinema plays it; more bite above)
+    f = np.maximum(np.fft.rfftfreq(x.shape[1], 1 / SR), 1)
+    db = np.interp(np.log(f), np.log([20, 35, 60, 110, 250, 1000, 2800, 7000, 14000]), [-14, -6, -3.5, -2, 0, 2, 5, 6, 3])
+    x = np.array([np.fft.irfft(np.fft.rfft(c) * 10 ** (db / 20), x.shape[1]) for c in x])
+    return quick_limit(x * 10 ** ((-15.5 - lufs(x)) / 20))
+
+
+def write(x, seconds, out):
+    f = n_of(.05)
+    x[:, :f] *= np.linspace(0, 1, f)
+    if seconds > 2:
+        f = n_of(.5)
+        x[:, -f:] *= np.linspace(1, 0, f)
+    print(f"all together {lufs(x):.1f} LUFS, peak {20 * np.log10(np.abs(x).max() + 1e-9):.1f} dB")
+    print("made by formula all the same:", ", ".join(sorted(FORMULA)) or "nothing")
+    with wave.open(out, "wb") as w:
+        w.setnchannels(2), w.setsampwidth(2), w.setframerate(SR)
+        w.writeframes((np.clip(x.T, -1, 1) * 32767).astype("<i2").tobytes())
+
+
+def main(folder, out, players=None):
     head = json.load(open(folder + "/head.json"))
+    head["players"] = players
     fps, seconds = head["fps"], head["seconds"]
     cams = [json.loads(l)["cam"] for l in open(folder + "/fx.jsonl")]
     n = n_of(seconds + 1)
     dry, wet = np.zeros((2, n)), np.zeros((2, n))
     made, count, songs = {}, {}, []
+    cinema, hard, blows = players is not None, np.zeros((2, n)), [] # (the blows on a track of their own)
     for s in head["sounds"] if isinstance(head["sounds"], list) else []:
         name = s["name"]
         if s.get("group") == "LifeSimMusic" or name.startswith("Track_"):
@@ -805,7 +915,7 @@ def main(folder, out):
         count[name] = count.get(name, 0) + 1
         key = (name, take, s["looped"])
         if key not in made:
-            x, kind, room = make(name, s["looped"], np.random.default_rng(zlib.crc32(f"{name}{take}".encode())))
+            x, kind, room = kept(name, take, s["looped"])
             made[key] = (norm(x), kind, room)
         x, kind, room = made[key]
         t0 = s["t"]
@@ -869,20 +979,34 @@ def main(folder, out):
             far = float(np.clip(r.mean() / 90, 0, 1))
             if far > .3:
                 x = band(x, 20, 15000 * (1 - far) + 1800, 1.)
-        dry[0, i0:i0 + k] += x * left
-        dry[1, i0:i0 + k] += x * right
+        if cinema and name in BLOWS:
+            big = np.abs(x * left).max() + np.abs(x * right).max()
+            blows.append((t0, big))
+            hard[0, i0:i0 + k] += x * left
+            hard[1, i0:i0 + k] += x * right
+        else:
+            dry[0, i0:i0 + k] += x * left
+            dry[1, i0:i0 + k] += x * right
         w = room * (.6 + far)
         wet[0, i0:i0 + k] += x * left * w
         wet[1, i0:i0 + k] += x * right * w
-    sfx = dry + hall(wet, head.get("hall", 2.2)) * .8
+    sfx = dry + hall(wet, head.get("hall", 2.2)) * (.5 if cinema else .8)
     plan = head.get("music")
     song = np.zeros_like(sfx)
     if plan is not False:
         plan = plan or {"parts": [{"t": 0, "level": 1}, {"t": seconds * .4, "level": 2}]}
         for cue, curve in cues(songs, n).items():
-            m = (won(seconds, float(np.argmax(curve > 0)) / SR) if cue == "won" else music(seconds, plan, cue))[:, :n]
+            if head.get("players"):
+                m = head["players"](seconds, plan)[:, :n] # (tools/films/orchestra.py)
+            else:
+                m = (won(seconds, float(np.argmax(curve > 0)) / SR) if cue == "won" else music(seconds, plan, cue))[:, :n]
             song[:, :m.shape[1]] += (m + hall(m, 2.6)[:, :m.shape[1]] * .3) * curve[:m.shape[1]]
-    sfx, song = voiced(sfx), voiced(song)
+    if cinema:
+        x = desk(sfx, hard, song, blows, n)[:, :n_of(seconds)]
+        write(x, seconds, out)
+        return
+    # (a film keeps its depth and its quiet: "voice" < 1)
+    sfx, song = voiced(sfx, head.get("voice", 1.)), voiced(song, head.get("voice", 1.))
     # each at its own loudness; the music makes way for what is big
     a, b = lufs(sfx), lufs(song)
     print(f"effects {a:.1f} LUFS, music {b:.1f} LUFS, {len(made)} kinds of sound, {sum(count.values())} played")
@@ -907,6 +1031,8 @@ def main(folder, out):
             break
         x = limit(x * 10 ** ((-16 - l) / 20))
     print(f"all together {lufs(x):.1f} LUFS, peak {20 * np.log10(np.abs(x).max() + 1e-9):.1f} dB")
+    if os.environ.get("SYNTH_REAL"):
+        print("made by formula all the same:", ", ".join(sorted(FORMULA)) or "nothing")
     if UNKNOWN:
         print("no recipe of their own:", ", ".join(sorted(UNKNOWN)))
     with wave.open(out, "wb") as w:

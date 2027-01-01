@@ -26,6 +26,8 @@ local FightKit = {}
 local V3 = Vector3.new
 
 FightKit.FINE = 0.1 -- (seconds between two looks at what moves)
+FightKit.EYES, FightKit.PACE = 0.5, 26
+FightKit.AGAIN = 1.6 -- (seconds after a blow in which the next one on the same Hunter goes half as deep)
 FightKit.PRESS = 2.2 -- (what you wear counts, but not to where nothing of its is felt: a blow is never less than this times
 -- its `most` of your Health before your armor is taken off it)
 FightKit.STONES = 26 -- (never more of them than this)
@@ -106,6 +108,27 @@ function FightKit.new(X: any, B: any, inst: any, room: any, boss: any): any
 	function F.wind(id: string): number
 		return Attacks.wind(id, F.part == 3)
 	end
+	-- for a round blow that comes down on or beside somebody: never shorter than whoever stands deepest in it needs to see
+	-- it and walk out (at a plain walk: FightKit.EYES seconds and FightKit.PACE studs a second)
+	-- (a cone: the farther away, the wider it is where you stand)
+	function F.windAt(id: string, at: Vector3, r: number?): number
+		local wind = F.wind(id)
+		local far = r or A[id].covers.r
+		if A[id].covers.shape == "cone" then
+			local half = math.sin(math.rad(A[id].covers.angle / 2))
+			for _, p in F.people() do
+				wind = math.max(wind, FightKit.EYES + (math.min(far, FightKit.flat(p.at, at)) * half + 1.6) / FightKit.PACE)
+			end
+			return wind
+		end
+		for _, p in F.people() do
+			local d = FightKit.flat(p.at, at)
+			if d < far then
+				wind = math.max(wind, FightKit.EYES + (far + 1.6 - d) / FightKit.PACE)
+			end
+		end
+		return wind
+	end
 
 	-- ── who is there ──
 	function F.people(): { any }
@@ -148,6 +171,26 @@ function FightKit.new(X: any, B: any, inst: any, room: any, boss: any): any
 	end
 	function F.cue(cue: string, data: any?)
 		B.cue(inst, cue, data)
+	end
+	-- A BREATH: it is a long fight, and nobody is meant to go through it on two potions. Everybody who stands gets some of
+	-- their Health back (a share of all of it), and a potion more where a part of it is over
+	function F.breath(share: number, potion: boolean?)
+		for _, p in F.people() do
+			pcall(function()
+				local ch = p.player.Character
+				local h = ch:FindFirstChildOfClass("Humanoid")
+				local w = X.L.walking[p.player]
+				if potion and w and (w.potions or 0) < 4 then
+					w.potions = (w.potions or 0) + 1
+					ch:SetAttribute("Potions", w.potions)
+				end
+				local got = math.min(h.MaxHealth - h.Health, h.MaxHealth * share)
+				if h.Health > 0 and got > 1 then
+					h.Health += got
+					X.H.fxTo(inst, "potion", { player = p.player.UserId, at = F.v(p.at), amount = math.floor(got) })
+				end
+			end)
+		end
 	end
 	function F.v(v: Vector3): { number }
 		return { v.X, v.Y, v.Z }
@@ -448,8 +491,14 @@ function FightKit.new(X: any, B: any, inst: any, room: any, boss: any): any
 		end)
 		return wind
 	end
+	F.lastBlow = {} :: { [Player]: number }
 	function F.strike(id: string, m: any, player: Player, k: number?): number
 		local row = A[id]
+		-- (never down by two blows on top of one another: right after one, the next goes half as deep)
+		local now = os.clock()
+		if now - (F.lastBlow[player] or -99) < FightKit.AGAIN then
+			k = (k or 1) * 0.5
+		end
 		m.bite = row.most * (k or 1)
 		local ch = player.Character
 		local hum = ch and ch:FindFirstChildOfClass("Humanoid")
@@ -459,6 +508,9 @@ function FightKit.new(X: any, B: any, inst: any, room: any, boss: any): any
 		if not ok then
 			warn("[Beneath] a blow failed: " .. tostring(took))
 			return 0
+		end
+		if took > 0 then
+			F.lastBlow[player] = now
 		end
 		return took
 	end
@@ -643,6 +695,25 @@ function FightKit.new(X: any, B: any, inst: any, room: any, boss: any): any
 			end
 		end
 		return out
+	end
+	-- has everybody something to get behind, no farther from them than they walk in time?
+	function F.canHide(from: Vector3, far: number): boolean
+		local all = F.hides()
+		for _, p in F.people() do
+			local yes = false
+			for _, h in all do
+				local at = V3(h.x, c.Y, h.z)
+				local spot = at + FightKit.toward(from, at) * (h.r + 3)
+				if FightKit.flat(p.at, spot) <= far and F.holds(spot) then
+					yes = true
+					break
+				end
+			end
+			if not yes then
+				return false
+			end
+		end
+		return true
 	end
 	function F.smash(s: any, quiet: boolean?)
 		if s.gone then
