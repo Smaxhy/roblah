@@ -21,7 +21,8 @@ Lay.REACH = Lay.ACROSS * (Lay.RINGS + 0.5) -- 140: from the middle to the edge
 
 Lay.START = { 0, 92 } -- where the Hunters stand when the fight begins (x, z), looking toward -Z
 Lay.SEAT = { 0, 52, -196 } -- where THE SYSTEM hangs while its guardians fight (x, up, z)
-Lay.STAND = { 0, -26 } -- where it comes down
+Lay.STAND = { 0, 30 } -- where the first film leaves it, before everybody (near enough to tower)
+Lay.DOWN = { 0, -26 } -- where it comes down once its guardians are gone
 Lay.POSTS = { sentinel = { -46, -30 }, judicator = { 60, -62 }, hollow = { 44, 18 }, architect = { -62, -74 } }
 
 -- the sizes of the five, from the floor to the top of the head (studs)

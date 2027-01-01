@@ -46,6 +46,8 @@ WHERE EVERY SCRIPT SITS
         Where everything stands, and the floor of 37 slabs.
     Shared > Beneath > Ways
         The three stretches on the way down: every step, stair and gap.
+    Shared > Beneath > Mood
+        The light of each stretch, and of the white space at the end.
     Shared > Beneath > Attacks
         Every attack: its warning, its time, its reach, its damage.
     Shared > Games > BitLeveling > BeneathGate
@@ -66,6 +68,18 @@ WHERE EVERY SCRIPT SITS
         The slabs of the floor: crack, fall, hang, come back.
     Server > HunterLive > Beneath > Fight
         The fight from its first second to its last.
+    Server > HunterLive > Beneath > FightKit
+        What every attack is made of: marks on the floor, blows, pushes, things of stone.
+    Server > HunterLive > Beneath > Guardians
+        Phase one: Sentinel, Judicator, Hollow, Architect.
+    Server > HunterLive > Beneath > Powers
+        Phase two: the seven powers of the Administrator.
+    Server > HunterLive > Beneath > Copies
+        The copies of Hunters who lost here, which it sends at you.
+    Server > HunterLive > Beneath > Failure
+        Phase three: it breaks apart, and the last sphere.
+    Server > HunterLive > Beneath > Adapt
+        What it learns from the attacks you repeat.
     Server > HunterLive > Beneath > Prize
         The weapon, the ring, the shards, the title, and the one roll for the inheritance.
     Server > HunterLive > Authority
@@ -78,10 +92,14 @@ WHERE EVERY SCRIPT SITS
         Starts and stops everything below when you go in and come out.
     Client > Beneath > Stone
         Shapes the black stone: pillars, doors, statues, chains.
+    Client > Beneath > Place
+        The cathedral and the arena as you see them, light and dust included.
     Client > Beneath > Gravity
         Falling slowly, or up.
     Client > Beneath > Anim
         How THE SYSTEM, the guardians and the small ones move.
+    Client > Beneath > FightShapes
+        The shapes those effects are made of.
     Client > Films > System  (and 5 more inside it)
         The opening film, 30 seconds.
     Client > UI > LevelerPanel

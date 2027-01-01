@@ -154,7 +154,7 @@ function Fight.install(X: any, _Kit: any, B: any): any
 		g.part, F.part = 2, 2
 		g.P = Powers.new(F)
 		F.tiles.mend()
-		local s = Lay.STAND
+		local s = Lay.DOWN
 		F.cue("sysThere", { from = F.v(F.b.at), to = F.v(F.place(s[1], s[2])), body = g.m.model })
 		F.put(F.b, F.place(s[1], s[2]), V3(0, 0, 1), true)
 		F.form(g.m, "combat")
