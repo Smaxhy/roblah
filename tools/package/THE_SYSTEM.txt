@@ -48,6 +48,9 @@ NUMBERS YOU MAY WANT TO CHANGE
   Debris and light:       Shared > Beneath > Config, DRAW (low, medium and high computers).
   The boss's Health:      Server > HunterLive > Beneath > Fight, TUNE.hp = 1.8. Bigger is a longer fight.
   Damage and warnings:    Shared > Beneath > Attacks.
+  How forgiving it is:    Server > HunterLive > Beneath > FightKit, PRESS = 2.2. Lower is easier. (EYES and PACE there
+                          are how long a player gets to walk out of a mark.) Fight, TUNE.breath is the Health
+                          everybody gets back after each part.
 
 WHERE EVERY SCRIPT SITS
   They are all in the file already: you don't have to paste anything. In Studio's Explorer they start at

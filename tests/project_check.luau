@@ -20,6 +20,24 @@ end
 table.sort(want)
 
 local failures = 0
+-- (tools/package.sh has tools/newgame.luau write the game's own file anew: its two templates name them too)
+do
+	local text, missing = fs.readFile("tools/newgame.luau"), {}
+	for _, name in want do
+		if name ~= "Games" then
+			local _, n = string.gsub(text, '"%$path": "%.%./src/shared/' .. name .. '[%."]', "")
+			if n < 2 then
+				table.insert(missing, name)
+			end
+		end
+	end
+	if #missing > 0 then
+		failures += 1
+		print("  FAIL  tools/newgame.luau's templates leave out: " .. table.concat(missing, ", "))
+	else
+		print("  ok    tools/newgame.luau's two templates carry them all")
+	end
+end
 for _, file in fs.readDir("games") do
 	if string.find(file, "%.project%.json$") then
 		local tree = serde.decode("json", fs.readFile("games/" .. file)).tree
