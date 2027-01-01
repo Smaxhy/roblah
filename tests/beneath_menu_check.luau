@@ -1,0 +1,47 @@
+--[[
+	THE MOD MENU'S WAY TO THE SYSTEM (AdminTools/Latest ops.beneath; the row "newBeneath"): every button, on the live
+	server, for somebody who has nothing yet.
+	  ready    every star, move and piece of gear of their own class, Level 700
+	  down     the first stretch; doors: in front of them, and the film is whole again; boss: into the fight
+	  found    the next Gate that is won has the way down
+	Run: lune run tests/beneath_menu_check
+]]
+local Rig = require("./work_rig")
+Rig.run("beneath_menu_check", { maxSeconds = 60000, hunters = { { "Kai", 961, 1, "ranger" } } }, function(t)
+	local check, S = t.check, t.S
+	local HL = S.HunterLive
+	local D = HL.dungeons
+	local B = D.beneath
+	local kai = t.who[1]
+	local P = t.h.require(t.h.sharedRoot.Hunter.Progression)
+	S.Config.admin = S.Config.admin or {}
+	S.Config.admin.users = S.Config.admin.users or {}
+	table.insert(S.Config.admin.users, kai.p.UserId)
+	t.walk(kai)
+	local function op(to: string, film: boolean?): (string?, string?)
+		t.wait(1.5)
+		local r = kai.call("admin", { op = "beneath", to = to, film = film })
+		return if r and r.ok then nil else tostring(r and r.error), r and (r.words or r.said)
+	end
+	local err = op("ready")
+	local st = S.sessions[kai.p].profile.Data.hlProg
+	check(err == nil, "READY", err)
+	check((P.levelOf(st.xp)) >= 700, "  Level 700", P.levelOf(st.xp))
+	local key = P.classKey("ranger")
+	check(st.up[key] == 2 and next(st.alloc[key] or {}) ~= nil, "  every star of their own class", st.up[key])
+	err = op("down")
+	local inst = D.of(kai.p)
+	check(err == nil and inst ~= nil and inst.story == B.Gate.ID and inst.at == 1, "GO DOWN: its first stretch", err, inst and inst.story, inst and inst.at)
+	kai.life.flags.bn_saw_system = true
+	err = op("doors", true)
+	inst = D.of(kai.p)
+	check(err == nil and inst ~= nil and inst.at >= 3, "THE DOORS", err, inst and inst.at)
+	check(kai.life.flags.bn_saw_system == nil, "  and the film is whole again")
+	err = op("boss")
+	inst = D.of(kai.p)
+	check(err == nil and inst ~= nil and inst.at == #inst.rooms, "THE FIGHT: in the last room", err, inst and inst.at)
+	D.leave(kai.p)
+	t.wait(3)
+	err = op("found")
+	check(err == nil and B.way.force == true, "FIND IT: behind the next boss", err)
+end)
