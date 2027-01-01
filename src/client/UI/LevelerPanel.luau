@@ -270,6 +270,14 @@ function Panel.paint(v: any?)
 	end
 end
 
+-- (this life has just become the Leveler's: the whole window)
+function Panel.again(tab: string)
+	local o = st and st.o
+	if o then
+		o.tab, o.view = tab, nil
+		Panel.open(st.gui, o)
+	end
+end
 function Panel.open(gui: Instance, o: any)
 	Panel.close()
 	st = { o = o, gui = gui, tab = o.tab or "today" }
@@ -284,7 +292,9 @@ function Panel.open(gui: Instance, o: any)
 		end })
 		st.w = w
 		local items = { { id = "today", text = "Today" }, { id = "stats", text = "Stats" } }
-		if view.heir then
+		if view.only then -- (not the Leveler in this life, and THE SYSTEM's heir all the same)
+			items, st.tab = { { id = "authority", text = "The Authority" } }, "authority"
+		elseif view.heir then
 			table.insert(items, { id = "authority", text = "The Authority" })
 		elseif st.tab == "authority" then
 			st.tab = "today"

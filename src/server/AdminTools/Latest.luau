@@ -24,6 +24,8 @@
 	         E-rank's Gate with something of theirs in it (Games/BitLeveling/AfterSchool, HunterLive/AfterSchool)
 	gotAway  the one that got away: its first coming, its signs, its strike, its card and its den (HunterLive/GotAway)
 	down     you go down, or whoever stands nearest does: the clock, the ring, and being helped up (HunterLive/Downed)
+	levelerWay  the Leveler's own rules: today's three, one of them done, a wall reached or broken (HunterLive/Leveler)
+	heir     THE SYSTEM's heir, on the account until "away": a step, a trial's Gate, a mission's, a roll (HunterLive/Authority)
 	The stories you play and the glowing cards are ordinary cards: `catalog` lists them, and the menu
 	starts them with the op every card is started with (event).
 ]]
@@ -757,6 +759,163 @@ function Latest.new(env: any): any
 			return nil, if to == "boss" then "THE SYSTEM." else "Walk up to the doors."
 		end
 		return nil, "No Record: the first stretch."
+	end
+
+	-- ── the Leveler's own rules, and THE SYSTEM's heir (Hunter/Leveler, Hunter/Authority; docs/LEVELER.md) ──
+	-- to: on, tasks, day, week, wallTo, wall, off. Their life is put back with "Put my life back", as after every test
+	L.tests.levelerWay = true
+	function ops.levelerWay(who: any, a: any): (string?, string?)
+		local Lv, life = S.HunterLive and S.HunterLive.leveler, who.data.life
+		if not (Lv and Lv.hand) then
+			return "The city isn't running."
+		elseif not env.classOf(life) then
+			return "Give them a class first."
+		end
+		local to, heir = tostring(a.to or "on"), S.HunterLive.authority
+		if to == "off" then
+			if heir and heir.Authority.awake(who.session) then
+				return "They are THE SYSTEM's heir. Take that away first."
+			end
+			life.flags.leveler = nil
+			env.tools.refresh(who.target, who.session, nil)
+			return nil, "A Hunter like any other."
+		end
+		local was = life.flags.leveler
+		life.flags.leveler, life.flags.licensed = true, true
+		if to == "on" and was then
+			to = "tasks"
+		end
+		local ok, said = true, nil :: string?
+		if to ~= "on" then
+			ok, said = Lv.hand(who.target, who.session, if to == "wallTo" then "to" else to)
+		else
+			Lv.day(who.target, who.session)
+		end
+		env.tools.refresh(who.target, who.session, nil)
+		if not ok then
+			return said
+		end
+		return nil, if to == "on" then "The Leveler. Their page is in the Hunter record." elseif to == "tasks" then "Three new tasks for today." elseif to == "wallTo" then "At the wall: " .. tostring(said) .. "." elseif to == "wall" then "The wall is down: " .. tostring(said) .. "." else tostring(said) .. ": done."
+	end
+
+	-- (put my life back: an heir made here is part of what the menu changed)
+	function L.restored(who: any)
+		local W = S.HunterLive and S.HunterLive.authority
+		if W and W.Authority.giveBack(who.session) then
+			W.arts.tell(who.target)
+		end
+	end
+	-- to: make, away, trial, mission, step (n = 1..5), roll (chance: this one press's own; none: the real one)
+	-- It stays on the account until "away", which gives back what was there before, a real one too
+	L.tests.heir = true
+	function ops.heir(who: any, a: any): (string?, string?)
+		local W = S.HunterLive and S.HunterLive.authority
+		local A = W and W.Authority
+		local life, session, player = who.data.life, who.session, who.target
+		if not A then
+			return "The city isn't running."
+		end
+		local to = tostring(a.to or "make")
+		local function shown(said: string): (string?, string?)
+			W.arts.tell(player)
+			env.tools.refresh(player, session, nil)
+			return nil, said
+		end
+		if to == "away" then
+			local D = S.HunterLive.dungeons
+			local inst = D and D.of(player)
+			if inst and inst.storyDef and inst.storyDef.heir then
+				pcall(D.abandon, inst)
+			end
+			if not A.giveBack(session) then
+				return "Nothing was given here."
+			end
+			return shown(if A.has(session) then "Back to what was there before: an heir all the same." else "Taken away. The account is as it was.")
+		elseif not env.classOf(life) then
+			return "Give them a class first."
+		end
+		if to == "roll" then
+			if A.has(session) then
+				return "They are the heir already. Take it away first."
+			end
+			local chance = math.clamp(tonumber(a.chance) or A.chance(), 0, 1)
+			A.borrow(session)
+			local won = A.rollWith(player, session, chance)
+			if not won then
+				A.giveBack(session)
+			end
+			return shown(string.format("One roll at %s%%: %s", string.format("%g", chance * 100), if won then "CHOSEN. It stays on the account." else "not this time."))
+		end
+		-- (whoever isn't one yet is made one; whose life hasn't taken it up, does)
+		A.borrow(session)
+		life.flags = life.flags or {}
+		life.flags.licensed = true
+		if not A.has(session) then
+			A.grant(player, session, "test")
+		elseif not A.awake(session) then
+			A.take(player, session, false)
+		end
+		session.heirTest = true
+		local Data = env.mod("Authority")
+		if to == "step" then
+			local n = math.clamp(math.floor(tonumber(a.n) or 1), 1, Data.STEPS)
+			W.testStep(player, session, n)
+			return shown(string.format("The first %s of the five: %s is on your key.", if n == 1 then "one" else tostring(n), Data.ABILITIES[n].name))
+		elseif to ~= "trial" and to ~= "mission" then
+			return shown("THE SYSTEM's heir. It stays on the account.")
+		end
+		-- into a Gate: strong enough for it first
+		local HL = live(who)
+		if not HL then
+			shown("")
+			return OUT
+		elseif life.run then
+			return "They're on an expedition."
+		end
+		local P = env.mod("Progression")
+		local function strong(level: number): string?
+			local err = nil
+			if P.levelOf((who.data.hlProg or {}).xp or 0) < math.min(level, 600) then
+				err = ops.beneath(who, { to = "ready" })
+			end
+			local st = who.data.hlProg
+			st.xp = math.max(st.xp or 0, P.totalFor(level))
+			return err
+		end
+		env.tools.gates.leaveOld(player)
+		if to == "trial" then
+			local n = math.min(Data.STEPS, A.record(session).step + 1)
+			local t = Data.TRIALS[n]
+			local err = strong(t.level + 20)
+			if err then
+				return err
+			end
+			env.clearBusy(life)
+			local report, no = sim:forceEvent(life, "bl_" .. t.id)
+			if not report then
+				return tostring(no or "The door stays shut.")
+			end
+			err = env.tools.gates.goIn(who)
+			return err, string.format("Door %d of 5: %s.", n, t.name)
+		end
+		local err = strong(700)
+		if err then
+			return err
+		end
+		local m = W.testMission(player, session)
+		-- (a hall full of them, a boss, or a Gate above S: where this one can be done)
+		local gate: any = { rank = 6, kind = "raid", goal = "clear", boss = m.what == "readBoss" or m.what == "weakSide" or m.what == "midWord" or m.what == "undone" or m.what == "lastOrder" }
+		if m.what == "lastOrder" or m.what == "backAbove" then
+			for _, t in (env.Content.hunterWorld.dungeons or {}).list or {} do
+				if t.plus == 1 then
+					gate.dungeon = t.id
+					break
+				end
+			end
+		end
+		err = env.tools.ops.gateIn(who, gate)
+		W.arts.tell(player)
+		return err, string.format("%s: %s Only the last time is left. Press again for the next mission.", m.name, m.say)
 	end
 
 	-- the Hollow Steppe, at the place picked (server/HunterLive/Steppe)

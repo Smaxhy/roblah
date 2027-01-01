@@ -278,6 +278,7 @@ function Progress.install(L: any): any
 		-- (the soft ceiling of the life's rank, and whether this is the Leveler, who has none)
 		out.ceiling = ceilingOf(session)
 		out.leveler = levelerOf(session) or nil
+		out.heir = (P.leveler and P.leveler.heir and P.leveler.heir(session)) or nil -- (the player's, whatever this life is)
 		out.points = Progression.points(st)
 		out.classKey = key
 		out.rank = rankOf(session)
