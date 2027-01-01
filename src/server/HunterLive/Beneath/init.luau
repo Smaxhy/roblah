@@ -165,6 +165,12 @@ function Beneath.install(D: any, X: any): any
 				end
 			end
 		end
+		-- (how many of the statues are these: the others are only stone, client/Beneath/Place)
+		if stage.way ~= "well" then
+			pcall(function()
+				inst.layout.model:SetAttribute("Stand" .. (if stage.way == "hall" then 1 else 3), #T.foes)
+			end)
+		end
 	end
 	local function wake(inst: any, m: any)
 		m.asleep = nil

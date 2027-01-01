@@ -122,6 +122,9 @@ Rig.run("beneath_frame_check", { maxSeconds = 60000, hunters = { { "Kai", 941, 6
 		end)
 		check(ok, "stretch " .. k .. " wakes", inst.rooms[k].state)
 		local foes = inst.rooms[k].trial and inst.rooms[k].trial.foes or {}
+		if k ~= 2 then
+			check(inst.layout.model:GetAttribute("Stand" .. k) == #foes, "and a player's computer knows how many statues are more than stone", tostring(inst.layout.model:GetAttribute("Stand" .. k)))
+		end
 		check(#foes > 0, "  something lives in it: " .. #foes)
 		if k == 1 then
 			local still = true
