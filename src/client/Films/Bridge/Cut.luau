@@ -326,9 +326,58 @@ function Cut.new(kit: any, X: any): any
 	for i = 1, if low then 4 else 7 do
 		air[i] = kit:beam({ emission = 0.5 })
 	end
+	-- (a ring of pressed air that goes out from a place, in `air`: its frame, how wide, how thick, how strong)
+	local function ring(o: CFrame, w: number, thick: number, c: Color3, strong: number)
+		local n = #air
+		for i, b in air do
+			local a0, a1 = (i - 1) / n * 2 * pi, i / n * 2 * pi
+			local d = w * (a1 - a0) / 3
+			b:set(o * V(sin(a0) * w, cos(a0) * w, 0), o * V(sin(a1) * w, cos(a1) * w, 0), o:VectorToWorldSpace(V(cos(a0), -sin(a0), 0)) * d, o:VectorToWorldSpace(V(cos(a1), -sin(a1), 0)) * d, thick, thick, c, 1 - strong * (0.6 + 0.4 * h(i, 111)))
+		end
+	end
+
+	-- ── the sky rips ── what is behind it bursts out along both its edges: splinters of light, lightning that forks off into
+	-- the air, and the blow that goes out from it
+	local RIFT = CF(Plan.GATE.at) * A(0, Plan.GATE.yaw, 0)
+	local function rim(u: number, side: number, t: number): (Vector3, Vector3)
+		local y = Plan.GATE.foot + u * Plan.GATE.high
+		local l, q = X.tear.edge(y, t)
+		return RIFT * V(if side < 0 then l else q, y - Plan.GATE.at.Y, 1), RIFT:VectorToWorldSpace(V(side, (u - 0.4) * 1.1, 0.5)).Unit
+	end
+	local function rip(t: number)
+		if t < K.tear or t > K.burst + 0.3 then
+			return
+		end
+		for i = 1, floor(46 * many) do
+			local born = K.tear + 0.02 + 0.5 * h(i, 121) ^ 1.4
+			local a = (t - born) / (0.16 + 0.2 * h(i, 122))
+			if a > 0 and a < 1 then
+				local p, out = rim(0.08 + 0.84 * h(i, 123), if i % 2 == 0 then 1 else -1, born)
+				local way = (out + hv(i + 500) * 0.45).Unit
+				local long = (5 + 9 * h(i, 124)) * (1 - 0.6 * a)
+				sliver.add(F.along(p + way * (2 + 34 * E.out(a) * (0.5 + 0.5 * h(i, 125))), way, V(0, 0, 1)), V(15, long * 1.5, 15) * (1 - 0.5 * a), F.mix(PALE, if i % 3 == 0 then DEEP else RIM, min(1, a * 2)), a * a)
+			end
+		end
+		local much = F.bump(K.tear, K.tear + 0.06, K.open, K.burst + 0.3, t)
+		for i = 1, if low then 3 else 7 do
+			local tick = floor(t * 22 + i * 0.4) + i * 41
+			if h(tick, 131) < 0.25 + 0.6 * much then
+				local p, out = rim(0.1 + 0.8 * h(tick, 132), if h(tick, 133) < 0.5 then 1 else -1, t)
+				local long = (14 + 24 * h(tick, 134)) * (0.4 + 0.6 * much)
+				local way = (out + hv(tick) * 0.5).Unit
+				bolt.add(F.along(p + way * long * 0.45, way, hv(tick + 3)) * A(0, h(tick, 135) * 6, 0), V(long * 2.1, long, long * 2.1), F.mix(RIM, PALE, h(tick, 136)), 0.1 + 0.5 * ((t * 22 + i * 0.4) % 1))
+			end
+		end
+	end
+
 	local function crescent(T: number)
 		local k = F.span(K.hit, 4.5, T)
 		if k <= 0 or k >= 1 then
+			local u = F.span(K.wave, K.wave + 0.3, T)
+			if u > 0 and u < 1 then -- (the blow of the tear, over the bridge and over us)
+				ring(RIFT * CF(0, -8, 4 + 30 * u), 16 + 96 * u ^ 0.8, 5 + 12 * u, F.mix(PALE, RIM, 0.3 + 0.7 * u), 0.4 * (1 - u) ^ 1.1)
+				return
+			end
 			for _, b in air do
 				b:off()
 			end
@@ -347,14 +396,13 @@ function Cut.new(kit: any, X: any): any
 		local n = #air
 		local far = r * 1.13
 		local at = bowAt(r, turn)
+		if burst > 0 then -- (the blow presses it out from the wrist, all round)
+			local w = 10 + 62 * burst ^ 0.75
+			ring(CF(WRIST) * FRAME * A(0.2, -0.3, 0), w, 2 + w * 0.12, F.mix(PALE, RIM, 0.3 + 0.7 * burst), 0.42 * (1 - burst) ^ 1.1)
+		end
 		for i, b in air do
-			if burst > 0 then -- (the blow presses it out from the wrist, all round)
-				local w = 10 + 62 * burst ^ 0.75
-				local o = CF(WRIST) * FRAME * A(0.2, -0.3, 0)
-				local a0, a1 = (i - 1) / n * 2 * pi, i / n * 2 * pi
-				local c = w * (a1 - a0) / 3
-				b:set(o * V(sin(a0) * w, cos(a0) * w, 0), o * V(sin(a1) * w, cos(a1) * w, 0), o:VectorToWorldSpace(V(cos(a0), -sin(a0), 0)) * c, o:VectorToWorldSpace(V(cos(a1), -sin(a1), 0)) * c, 2 + w * 0.12, 2 + w * 0.12, F.mix(PALE, RIM, 0.3 + 0.7 * burst), 1 - 0.42 * (1 - burst) ^ 1.1 * (0.6 + 0.4 * h(i, 111)))
-				continue
+			if burst > 0 then
+				break
 			end
 			local a0, a1 = rad(-88 + 176 * (i - 1) / n), rad(-88 + 176 * i / n)
 			local function point(a: number): (Vector3, Vector3, number)
@@ -560,6 +608,7 @@ function Cut.new(kit: any, X: any): any
 		if T < WAS then
 			WAS = T
 		end
+		rip(t)
 		trail(t, T)
 		fill(t, T)
 		crescent(T)
