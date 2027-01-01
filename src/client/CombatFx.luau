@@ -1273,7 +1273,7 @@ function CombatFx.streak(a: Vector3, b: Vector3, color: Color3, width: number?, 
 		return
 	end
 	local gen = r.gen
-	local w = math.min(width or 0.5, 0.95) -- (a line of light, never a band)
+	local w = math.min(width or 0.5, 0.95, (b - a).Magnitude / 6.2) -- (a line of light, never a band, nor a block where it is short)
 	local d = dur or 0.25
 	local dir = (b - a).Unit
 	r.part.CFrame = CFrame.new(a)
@@ -1337,6 +1337,11 @@ function CombatFx.bolt(a: Vector3, b: Vector3, o: any?)
 			end
 			r.atts[i].Position = r.part.CFrame:PointToObjectSpace(p)
 		end
+		-- (its white heart is bare light: a short piece of a thick bolt was a white block)
+		for i = 1, BOLT_POINTS - 1 do
+			local thin = math.min(w * 0.5, (r.atts[i].Position - r.atts[i + 1].Position).Magnitude / 6.4)
+			r.cores[i].Width0, r.cores[i].Width1 = thin, thin
+		end
 	end
 	r.part.CFrame = CFrame.new(a)
 	strike()
@@ -1352,7 +1357,7 @@ function CombatFx.bolt(a: Vector3, b: Vector3, o: any?)
 		g.Texture = lt or soft or ""
 		g.TextureMode = Enum.TextureMode.Stretch
 		g.Brightness, c.Brightness = 4, 8
-		g.Width0, g.Width1, c.Width0, c.Width1 = wide, wide, w * 0.5, w * 0.5
+		g.Width0, g.Width1 = wide, wide
 		g.Transparency, c.Transparency = ns(0.35), ns(0)
 	end
 	local restruck = false

@@ -716,6 +716,11 @@ function Builder:freeWall(room: any, side: string, s: number, reach: number?): b
 	end
 	return true
 end
+-- (posts in pairs, one at each side wall: a way in or on may open in the other one. side: -1 left, 1 right; z: from the
+-- near end; reach: half of how wide the post is, and a bit)
+function Builder:freePost(room: any, side: number, z: number, reach: number): boolean
+	return self:freeWall(room, if side < 0 then "left" else "right", z, reach)
+end
 -- a figure of stone on its plinth (nobody in particular)
 function Builder:statue(base: CFrame, h: number, color: Color3, mat: Enum.Material, inset: number?)
 	local at = base * CFrame.new(0, 0, -(inset or 4))
@@ -1125,7 +1130,9 @@ THEMES.mine = {
 		b:along(room, "left", 18, function(base)
 			local z = room.zNear - base.Position.Z
 			for side = -1, 1, 2 do
-				b:solid(V3(2.6, room.H, 2.6), room:cf(side * (room.W / 2 - 1.8), room.H / 2, z), wood, M.Wood, { name = "Timber", role = "timber_post" })
+				if b:freePost(room, side, z, 3) then
+					b:solid(V3(2.6, room.H, 2.6), room:cf(side * (room.W / 2 - 1.8), room.H / 2, z), wood, M.Wood, { name = "Timber", role = "timber_post" })
+				end
 				b:deco(V3(9, 2, 2), room:cf(side * (room.W / 2 - 5), room.H - 5, z) * CFrame.Angles(0, 0, side * 0.7), dark(wood, 0.15), M.Wood, { name = "Timber", role = "timber_beam" })
 			end
 			b:deco(V3(room.W, 2.6, 2.6), room:cf(0, room.H - 1.3, z), dark(wood, 0.1), M.Wood, { name = "Timber", role = "timber_beam" })
@@ -1369,7 +1376,9 @@ THEMES.crypt = {
 		b:along(room, "left", 19, function(base)
 			local z = room.zNear - base.Position.Z
 			for side = -1, 1, 2 do
-				b:solid(V3(4.5, room.H, 6), room:cf(side * (room.W / 2 - 2.25), room.H / 2, z), stone, M.Slate, { name = "Pier" })
+				if b:freePost(room, side, z, 4) then
+					b:solid(V3(4.5, room.H, 6), room:cf(side * (room.W / 2 - 2.25), room.H / 2, z), stone, M.Slate, { name = "Pier" })
+				end
 			end
 			b:deco(V3(room.W, 3, 3.4), room:cf(0, room.H - 1.5, z), dark(stone, 0.2), M.Slate, { name = "Rib" })
 		end)
@@ -1757,7 +1766,9 @@ THEMES.hive = {
 		b:along(room, "left", 24, function(base)
 			local z = room.zNear - base.Position.Z
 			for side = -1, 1, 2 do
-				b:solid(V3(4.4, room.H * 0.8, 5), room:cf(side * (room.W / 2 - 4), room.H * 0.38, z) * CFrame.Angles(0, 0, side * 0.2), resin, M.Wood, { name = "Rib" })
+				if b:freePost(room, side, z, 4) then
+					b:solid(V3(4.4, room.H * 0.8, 5), room:cf(side * (room.W / 2 - 4), room.H * 0.38, z) * CFrame.Angles(0, 0, side * 0.2), resin, M.Wood, { name = "Rib" })
+				end
 				b:deco(V3(room.W * 0.5, 4, 4.4), room:cf(side * room.W * 0.235, room.H - 5.5, z) * CFrame.Angles(0, 0, side * -0.24), dark(resin, 0.1), M.Wood, { name = "Rib", role = "resin_beam" })
 			end
 		end)

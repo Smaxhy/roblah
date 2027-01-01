@@ -237,8 +237,9 @@ local function draw(S: any, o: any)
 	l.a.CFrame, l.b.CFrame = along(p0, d0), along(p1, d1)
 	l.beam.CurveSize0, l.beam.CurveSize1 = bend, bend
 	if l.tex == "" and bend < max(w0, w1) * 0.6 then
-		-- (bare and nearly straight: a wide one would be a plank)
-		w0, w1 = min(w0, 0.95), min(w1, 0.95)
+		-- (bare and nearly straight: a wide one would be a plank, a short one a block)
+		local most = min(0.95, (p1 - p0).Magnitude / 6.4)
+		w0, w1 = min(w0, most), min(w1, most)
 	elseif l.tex == "" and min(w0, w1) > 0.95 then
 		-- (and a bent one is thin at one end)
 		if w0 < w1 then

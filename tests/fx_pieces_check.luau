@@ -150,6 +150,17 @@ do
 	end
 	check(not X.impactFrame(p, to, {}), "none with \"Screen shake and flashes\" off")
 	CombatFx.quality = q
+	-- (the last blow's film stands close to a body: its white shape was one blot over the whole picture)
+	h.advance(h.now() + 3)
+	local Cin = h.optional("Cinematics") :: any
+	local was = Cin.active
+	Cin.active = function()
+		return true
+	end
+	check(not X.impactFrame(p, to, {}), "none while a film has the camera")
+	Cin.active = was
+	check(X.impactFrame(p, to, {}), "and one again after it")
+	h.advance(h.now() + 1)
 	X.dim(p, 1, 0.3)
 	h.advance(h.now() + 0.15)
 	local low = PostFx.state().dim or 0

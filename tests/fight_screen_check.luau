@@ -232,6 +232,33 @@ local function body()
 			check(most >= 4 and worst < 0.2, string.format("from %d studs: up to %d at once, none on another", far, most), string.format("%d%% of one is covered (%s)", worst * 100, words))
 	end
 	World.clear()
+	do -- (a film takes the camera in the middle of a string, and gives it back)
+		local Cin = h.require(client.Cinematics)
+		local was, on = Cin.active, false
+		Cin.active = function(): boolean
+			return on
+		end
+		local function shown(): number
+			local k = 0
+			for _, a in root:GetChildren() do
+				local g = a:FindFirstChildOfClass("BillboardGui")
+				k += if g and g.Enabled then 1 else 0
+			end
+			return k
+		end
+		World.damage({ at = V3(0, 3, 0), amount = 90, mine = true })
+		World.step(1 / 30)
+		local before = shown()
+		on = true
+		World.damage({ at = V3(2, 3, 0), amount = 95, mine = true })
+		World.step(1 / 30)
+		local during = shown()
+		on = false
+		World.step(1 / 30)
+		check(before == 1 and during == 0 and shown() == 2, "no number of a blow hangs in a film", before .. " before, " .. during .. " in it, " .. shown() .. " after")
+		Cin.active = was
+		World.clear()
+	end
 
 	-- (a boss's move is written across the screen, right where your blows land)
 	do
@@ -834,10 +861,14 @@ local function body()
 			local was = hud.s.dungeon
 			local d = table.clone(was)
 			d.state, d.down, d.downLeft = "fight", true, 40
+			hud:hush()
+			hud:say({ who = "This Gate", line = "Fierce: Monsters hit harder, but go down faster.", tone = "info" })
 			hud:setDungeon(d)
 			hud:setLying({ left = 40, total = 40, hope = true })
-			hud:hush()
+			local tip = hud.spoken
 			hud:say({ who = "", line = "The roof is coming down where you stand. It isn't choosy about who it lands on.", tone = "danger" })
+			check(tip == nil and hud.spoken == nil and #(hud.saying or {}) == 0, "no tip about the fight is said to somebody who is down")
+			hud:say({ who = "Mina", line = "Stay with me. Don't you dare close your eyes on me now.", tone = "party" })
 			hud:step(0.1)
 			wait(0.05)
 			local plate, said = hud.downPlate, hud.spoken.frame
@@ -1002,6 +1033,34 @@ local function body()
 		check(W.st.folder == nil, "a moment to look round first")
 		go(1.6, { on = true, way = way })
 		check(W.st.folder ~= nil and W.st.board.Enabled and W.st.word.Text == "NEXT HALL  40 m", "then arrowheads at your feet and a mark at the place", W.st.word and W.st.word.Text)
+		-- (the mark steps aside at the edge of the picture and before the plates in its corners, on every screen)
+		do
+			local Slots = h.require(h.clientRoot.HudSlots)
+			local a, b = W.push(640, 300, 20, 1280, 720)
+			check(a == 0 and b == 0, "in the open it stands where the place is")
+			local bad = {}
+			for _, v in { { 1280, 720 }, { 1920, 1080 }, { 1024, 768 }, { 844, 390 }, { 390, 844 }, { 360, 640 } } do
+				local places = Slots.reserved(v[1], v[2], true, false)
+				for x = 1, v[1], 12 do
+					for y = 1, v[2] * 0.75, 12 do
+						local dx, dy = W.push(x, y, 20, v[1], v[2])
+						local nx, ny = x + dx, y + dy
+						for _, name in { "self", "tracker", "party" } do
+							local r = places[name]
+							if r and nx + 70 > r.x and nx - 70 < r.x + r.w and ny + 22 > r.y and ny - 22 < r.y + r.h then
+								table.insert(bad, string.format("%dx%d at %d %d: over %s", v[1], v[2], x, y, name))
+							end
+						end
+						if nx < 70 or nx > v[1] - 70 then
+							table.insert(bad, string.format("%dx%d at %d %d: cut off", v[1], v[2], x, y))
+						end
+					end
+				end
+			end
+			check(#bad == 0, "the way's mark never lies over a plate and is never cut off", #bad .. ": " .. tostring(bad[1]))
+			a, b = W.push(1300, 300, 20, 1280, 720)
+			check(a == 0 and b == 0 and W.push(12, 300, -3, 1280, 720) == 0, "out of the picture it is left alone")
+		end
 		me.CFrame = R.CFrame.new(0, 3, -28)
 		go(1, { on = true, way = way })
 		check(W.st.folder == nil, "nearly there: gone")

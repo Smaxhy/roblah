@@ -99,6 +99,17 @@ if WHAT == "live" then
 		if room.last then
 			local looked, told = false, 0
 			local hum = mina.p.Character:FindFirstChildOfClass("Humanoid")
+			-- (a hall made for a new move: that move's own line comes first, and nothing at the door)
+			local turn = room.turn
+			room.turn = { slot = "R", over = false }
+			room.last.next, room.last.till, room.last.n = t.h.now(), t.h.now() + 16, 0
+			for _ = 1, 12 do
+				hum.Health = hum.MaxHealth
+				t.wait(0.25)
+			end
+			t.check(room.last.n == 0, "while a new move is being tried the door keeps still", room.last.n)
+			room.turn, m0 = turn, t.mark()
+			room.last.till = nil
 			for _ = 1, 40 do
 				hum.Health = hum.MaxHealth
 				local n = room.last.n

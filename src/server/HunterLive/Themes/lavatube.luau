@@ -23,7 +23,9 @@ return function(K)
 			b:along(room, "left", 20, function(base)
 				local z = room.zNear - base.Position.Z
 				for side = -1, 1, 2 do
-					b:solid(V3(5, room.H * 0.6, 18 * (room.spread or 1)), room:cf(side * (room.W / 2 - 2.5), room.H * 0.3, z), GLASS:Lerp(CRUST, r(0, 0.4)), M.Glass, { name = "TubeWall", role = "rock_mass" })
+					if b:freePost(room, side, z, 10 * (room.spread or 1)) then
+						b:solid(V3(5, room.H * 0.6, 18 * (room.spread or 1)), room:cf(side * (room.W / 2 - 2.5), room.H * 0.3, z), GLASS:Lerp(CRUST, r(0, 0.4)), M.Glass, { name = "TubeWall", role = "rock_mass" })
+					end
 					b:deco(V3(room.W * 0.24, 5, 18 * (room.spread or 1)), room:cf(side * (room.W / 2 - room.W * 0.1), room.H - 3, z) * CFrame.Angles(0, 0, side * 0.35), dark(GLASS, 0.2), M.Basalt, { name = "TubeRoof", role = "rock_mass" })
 				end
 			end)

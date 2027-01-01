@@ -19,8 +19,9 @@ local BALL, CYL = Enum.PartType.Ball, Enum.PartType.Cylinder
 
 local Last = {}
 -- high: how far over the floor the chest hangs; fall: seconds it takes to come down.
+-- lesson: in a hall made for a new move (DungeonLesson) it waits for that move, this long at the most.
 -- first, every, least: when the first blow on the door comes, how long between two, and at the end; look: how long they look round
-Last.TUNE = { high = 13, fall = 0.42, first = 2.4, every = 6, least = 2.4, look = 1, fire = 0.24 }
+Last.TUNE = { high = 13, fall = 0.42, first = 2.4, every = 6, least = 2.4, lesson = 16, look = 1, fire = 0.24 }
 Last.LINE = "Something hits that door from the other side. They're scared of it too."
 Last.FIRE = rgb(255, 158, 72)
 Last.NOT = { rest = true, quiet = true, rules = true, vault = true, collapse = true, ride = true }
@@ -183,7 +184,7 @@ function Last.install(X: any): any
 			end
 		end
 		if H.isLast(inst, room) and room.layout.exitCF then
-			room.last = { next = now + T.first, n = 0, most = 0 }
+			room.last = { next = now + T.first, n = 0, most = 0, till = if room.turn and room.turn.slot then now + T.lesson else nil }
 		end
 	end
 	function H.step(inst: any, room: any, now: number)
@@ -191,6 +192,12 @@ function Last.install(X: any): any
 		if not z or now < z.next then
 			return
 		end
+		-- ("Walk up to it and press R." was gone after two seconds, for the door's own line, and those that sleep looked round)
+		if z.till and now < z.till and not room.turn.over then
+			z.next = now + 1.2
+			return
+		end
+		z.till = nil
 		local left = {}
 		for _, m in room.monsters or {} do
 			if X.hp(m) > 0 then

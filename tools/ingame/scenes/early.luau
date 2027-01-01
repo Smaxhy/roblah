@@ -269,7 +269,12 @@ local function bot(o: any): (any, number, number) -> ()
 			-- (stones come down the ramp: over to the nearest lane that is not red)
 			local show = inst.show
 			local run = show and show.id == "ramp" and show.since and show.w and (at - show.ramp.foot):Dot(show.w.up)
-			if run and run > -2 and run < show.w.len - 3 then
+			-- (on it: the hall it leads to lies beside it, a turn further)
+			local reach = 0
+			for _, x in run and show.w.x or {} do
+				reach = math.max(reach, math.abs(x) + 6)
+			end
+			if run and run > -2 and run < show.w.len - 3 and math.abs((at - show.ramp.foot):Dot(show.w.right)) < reach then
 				local w = show.w
 				local side = (at - show.ramp.foot):Dot(w.right)
 				local shut = {}
@@ -352,10 +357,10 @@ local function bot(o: any): (any, number, number) -> ()
 				end
 			end
 		end
-		-- (nobody fights and nothing changes for a quarter of a minute: the rest of the film would be the same picture)
+		-- (nobody fights and nothing changes for three quarters of a minute (a tower's ramp takes twenty seconds): the rest of the film would be the same picture)
 		if foe or room.state == "active" or not K.lastFoe then
 			K.lastFoe = t
-		elseif t > K.lastFoe + 22 then
+		elseif t > K.lastFoe + 45 then
 			log(K, string.format("gives up: stands at %s, wants to go to hall %d at %s", tostring(at), inst.at, tostring(room.layout.near or room.layout.center)))
 			K.enough = true
 		end
