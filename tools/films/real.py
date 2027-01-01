@@ -18,6 +18,7 @@ import numpy as np
 
 SR = 48000
 SRC = OUT = ""
+AGAIN = False
 FONT = "x/musescore-general-soundfont/usr/share/sounds/sf3/MuseScore_General_Full.sf3"
 SP = "x/sonic-pi-samples/usr/share/sonic-pi/samples/"
 
@@ -422,10 +423,6 @@ PLAIN = {
 
 
 def plain(name, take, looped, r):
-    if name in LIKE:
-        like, level = LIKE[name]
-        x, kind, room = film(like, take, r)
-        return x, kind * level, room
     if name == "wind.suck":
         return cut(swell(back(rec(r, GUST, .9)), 1.2), 2.4), .8, .4
     if name == "earth.rumble" and looped:
@@ -441,11 +438,74 @@ def plain(name, take, looped, r):
     return None
 
 
+# ── the last desk ────────────────────────────────────────────────────────
+BLOW = "boom boom.deep slam hit hit.metal hit.ring hit.door hits.end orch drum drum.big sonic braam braam.dark braam.magma braam.horn rock.crash rock.hit rock.break rock.crack rock.split rock.drop rock.slab holy.shout holy.burst holy.bell holy.toll".split()
+# (how much of it may lie under 110 Hz, where a laptop is silent; how much brighter; the longest it lasts)
+DESK = {"boom": (.5, 2, 5), "boom.deep": (.6, 1, 5), "boom.far": (.65, 0, 8), "slam": (.45, 4, 5), "hit": (.45, 4, 3), "hit.door": (.5, 3, 5), "hit.metal": (.35, 5, 7), "hit.ring": (.25, 2, 4), "drum": (.5, 6, 3), "drum.big": (.58, 5, 3), "perc": (.5, 6, 6),
+        "braam": (.34, 7, 5), "braam.dark": (.34, 6, 5), "braam.magma": (.36, 7, 5.5), "hits.end": (.4, 4, 5), "sonic": (.4, 4, 3), "tear": (.4, 5, 6), "fall": (.35, 4, 6), "groan": (.35, 4, 8), "quake": (.5, 5, 9), "horn": (.3, 3, 4)}
+
+
+def loud(x):
+    """as loud as its loudest 0.4 s are heard (dB; the deep counts less, 1.5 to 6 kHz more)"""
+    F = np.fft.rfft(x)
+    f = np.maximum(np.fft.rfftfreq(len(x), 1 / SR), 1)
+    y = np.fft.irfft(F * 10 ** (np.interp(np.log(f), np.log([20, 40, 80, 150, 400, 1500, 3000, 6000, 12000]), [-30, -18, -8, -3, 0, 1, 4, 3, -2]) / 20), len(x))
+    w = min(len(x), int(.4 * SR))
+    c = np.concatenate([[0], np.cumsum(y ** 2)])
+    return 10 * np.log10(((c[w:] - c[:-w]) / w).max() + 1e-12)
+
+
+def desk(x, k):
+    """k: which sound of the cinema it is (or None) -> the sound, and how far to turn it up for all to be equally loud"""
+    under, air, long = DESK.get(k, (.5 if k and k.startswith("rock.") else .45, 4 if k and k.startswith("rock.") else 2, 8))
+    if k in BLOW:
+        # (it is there at once: no run-up before a blow)
+        w = int(.01 * SR)
+        m = np.sqrt(np.convolve(band(x, 90) ** 2, np.ones(w) / w, "same"))
+        first = np.nonzero(m[:int(.6 * SR)] > .4 * m.max())[0]
+        if len(first):
+            x = x[max(0, first[0] - int(.012 * SR)):].copy()
+            x[:int(.004 * SR)] *= np.linspace(0, 1, int(.004 * SR))
+    if len(x) > long * SR and not (k or "").startswith("bed."):
+        x = x[:int(long * SR)].copy()
+        f = int(min(2., long * .4) * SR)
+        x[-f:] *= np.linspace(1, 0, f) ** 1.6
+    if k in BLOW and not k.startswith(("holy.", "braam", "orch", "hits")):
+        # (and it is over: what is left of it is the hall's)
+        t = np.arange(len(x)) / SR
+        keep, out = (.25, .55) if k.startswith("rock.") else (.18, .6)
+        x = x * np.where(t < keep, 1, np.exp(-(t - keep) / out))
+    low_ = band(x, 0, 110, .5)
+    rest = x - low_
+    # (what the deep does to a speaker that is too small for it: its overtones)
+    over = band(np.tanh(norm(low_) * 5), 120, 900, .5)
+    rest = rest + over * np.sqrt((rest ** 2).sum() / ((over ** 2).sum() + 1e-9)) * (.6 if under >= .4 else .25)
+    if air:
+        f = np.maximum(np.fft.rfftfreq(len(x), 1 / SR), 1)
+        rest = np.fft.irfft(np.fft.rfft(rest) * 10 ** (air * np.clip((np.log2(f) - np.log2(700)) / 2, 0, 1) / 20), len(x))
+    have = (low_ ** 2).sum() / ((low_ ** 2).sum() + (rest ** 2).sum() + 1e-12)
+    if have > under:
+        rest = rest * min(8., np.sqrt((low_ ** 2).sum() * (1 - under) / under / ((rest ** 2).sum() + 1e-12)))
+    x = norm(np.tanh(norm(low_ + rest) * 1.35))
+    return x, float(np.clip(10 ** ((-13 - loud(x)) / 20), .3, 3.2))
+
+
+def finish(name):
+    for p in glob.glob(os.path.join(OUT, "raw", glob.escape(name) + "__*.npz")):
+        q = np.load(p)
+        x, turn = desk(q["x"].astype(float), name[5:] if name.startswith("film.") else None)
+        mine = [(name, 1.)] + [(n, level) for n, (like, level) in LIKE.items() if "film." + like == name]
+        for n, level in mine:
+            np.savez(os.path.join(OUT, n + os.path.basename(p)[len(name):]), x=x.astype(np.float32), kind=float(q["kind"]) * turn * level, room=q["room"])
+
+
 FILM = ("braam braam.dark braam.horn braam.magma boom boom.deep boom.far slam hit hit.metal hit.ring hit.door hits.end orch perc drum drum.big sonic horn tear groan stop stop.metal stop.grit stop.holy stop.choir riser fall suck rock.crash rock.big rock.slide rock.hit rock.drop rock.crack "
         "rock.break rock.shower rock.chips rock.tomb rock.drag rock.slab rock.tumble quake rock.split holy.chorus holy.choir holy.shout holy.wrath holy.chant holy.arrive holy.burst holy.power holy.bell holy.toll holy.wail holy.glow bed.dread bed.machine bed.chorus bed.choir bed.dark bed.quake").split()
 
 
 def make(name):
+    if glob.glob(os.path.join(OUT, "raw", glob.escape(name) + "__*.npz")) and not AGAIN:
+        return finish(name)
     takes = 1 if ".bed." in name or name in ("wind.night", "water.flow") else 3 if name.startswith("film.") else 2
     for take in range(takes):
         r = np.random.default_rng(zlib.crc32(f"{name}{take}".encode()))
@@ -458,15 +518,17 @@ def make(name):
             return name + " is silent"
         x = norm(x)
         x = x - band(x, 0, 18) # (nothing below what anybody hears)
-        np.savez(os.path.join(OUT, f"{name}__{take}.npz"), x=norm(x).astype(np.float32), kind=kind, room=room)
+        np.savez(os.path.join(OUT, "raw", f"{name}__{take}.npz"), x=norm(x).astype(np.float32), kind=kind, room=room)
+    finish(name)
     return None
 
 
 if __name__ == "__main__":
     from concurrent.futures import ProcessPoolExecutor
     SRC, OUT = sys.argv[1:3]
-    os.makedirs(OUT, exist_ok=True)
-    names = sys.argv[3:] or ["film." + k for k in FILM] + list(LIKE) + list(PLAIN) + ["wind.suck"]
+    os.makedirs(OUT + "/raw", exist_ok=True)
+    AGAIN = len(sys.argv) > 3 # (named: made anew; else only what is missing)
+    names = sys.argv[3:] or ["film." + k for k in FILM] + list(PLAIN) + ["wind.suck"]
     with ProcessPoolExecutor(3) as pool:
-        bad = [b for b in pool.map(make, names) if b]
+        bad = [b for b in pool.map(finish if SRC == "-" else make, names) if b] # (SRC "-": only the last desk again)
     print(len(names), "sounds,", len(glob.glob(OUT + "/*.npz")), "takes", bad)

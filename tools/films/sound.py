@@ -203,7 +203,8 @@ def main(name, out):
             real.SRC = os.environ["SYNTH_SRC"]
             players = orchestra.score
         synth.main(d, out, players)
-    clear(out)
+    if not os.environ.get("SYNTH_REAL"): # (the real ones have had their own desk)
+        clear(out)
     holds = re.search(r"Sound.HOLD = \{(.*?)\n\}", read("Sound.luau"), re.S)
     row = holds and re.search(r"\b" + name.lower() + r" = \{(.*?)\}", holds[1])
     at = {b: t for t, b in beats}
