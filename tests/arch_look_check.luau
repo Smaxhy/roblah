@@ -1,6 +1,6 @@
 --[[
 	THE ARCH MONARCH ON THE SCREEN (client/ArchFx, client/FormFx, client/PlayFx, client/UI/FormSlot), offline:
-		lune run tests/arch_look_check [high|mid|low] [meshes|none]
+		lune run tests/arch_look_check [high|mid|low] [meshes|none|late]
 	  1. your gauge nears full: its pieces are made beforehand, and nothing of them is seen
 	  2. the form comes: its burst, the wings on your back, its name; six lights on the Z slot
 	  3. every move's beats, as the server says them: each is drawn at its place, no pool runs over, nothing
@@ -168,7 +168,7 @@ local MOVES: { any } = {
 	{ "dive", { { 0, "rise", { at = { 100, 3, 50 }, to = { 100, 0, 20 }, time = 1, radius = 11 } }, { 0.4, "mark", { at = { 100, 0, 22 }, radius = 11 } }, { 0.5, "mark", { at = { 100, 0, 20 }, radius = 11 } }, { 1, "dive", { at = { 100, 40, 50 }, to = { 100, 0, 20 }, time = 0.3, radius = 11 } }, { 1.3, "crash", { at = { 100, 0, 20 }, radius = 11, k = 3 } } }, 4 },
 	{ "lands", { { 0, "break", { at = { 100, 0, 50 }, radius = 24, time = 4, dir = { 0, 0, -1 }, turn = 0 } }, { 0.75, "strike", { at = { 110, 0, 50 }, radius = 9, k = 1, turn = 0, kind = "sand" } }, { 1.25, "strike", { at = { 105, 0, 58 }, radius = 9, k = 2, turn = 0, kind = "water" } }, { 1.75, "strike", { at = { 95, 0, 58 }, radius = 9, k = 3, turn = 0, kind = "ice" } }, { 2.25, "strike", { at = { 90, 0, 50 }, radius = 9, k = 4, turn = 0, kind = "fire" } }, { 2.75, "strike", { at = { 95, 0, 42 }, radius = 9, k = 5, turn = 0, kind = "leaf" } }, { 3.25, "strike", { at = { 105, 0, 42 }, radius = 9, k = 6, turn = 0, kind = "stone" } }, { 4, "beat", { at = { 100, 0, 50 }, radius = 24, dir = { 0, 0, -1 } } } }, 7 },
 }
-for _, meshes in if process.args[2] == "meshes" then { true } elseif process.args[2] == "none" then { false } else { true, false } do
+for _, meshes in if process.args[2] == "meshes" then { true } elseif process.args[2] == "none" then { false } elseif process.args[2] == "late" then {} else { true, false } do
 	print(if meshes then "== with meshes, " .. TIER else "== without any mesh")
 	local env = fresh(meshes)
 	local me = env.people[1]
@@ -384,15 +384,21 @@ for _, meshes in if process.args[2] == "meshes" then { true } elseif process.arg
 	end
 end
 -- 8
-if process.args[2] ~= "none" then
+if process.args[2] == nil or process.args[2] == "late" then
 	print("== slow, full, and gone wrong, " .. TIER)
+	-- (ten pictures a second: a slow computer, and half the work for this test)
+	local function wait(env: any, t: number)
+		for _ = 1, math.ceil(t * 10) do
+			env.step(1 / 10)
+		end
+	end
 	local function coming(env: any, me: any, most: number): (number?, any)
 		me:SetAttribute("UpForm", 4)
 		env.ArchFx.put(me, 1.2)
 		local t = 0
 		while t < most do
-			env.step(1 / 20)
-			t += 1 / 20
+			env.step(1 / 10)
+			t += 1 / 10
 			local w = env.ArchFx.of(me)
 			if w and w.ready and shown(w) > 20 then
 				return t, w

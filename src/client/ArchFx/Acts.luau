@@ -161,7 +161,7 @@ function Acts.new(X: any): any
 		local wall = 1 - F.span(T * 0.92, T + 0.4, a)
 		if wall > 0.01 then
 			local c = (q.at - out * 7):Lerp(q.to, clamp(a / T, 0, 1) ^ 1.3)
-			local cols, rows = if low then 8 else 17, if low then 5 else 7
+			local cols, rows = if low then 8 elseif X.n < 0.8 then 13 else 17, if low then 5 else 7
 			for i = 1, cols do
 				local u = (i - 0.5) / cols * 2 - 1
 				for j = 1, rows do

@@ -689,10 +689,15 @@ function Latest.new(env: any): any
 		if to == "ready" then
 			-- (whoever goes down there has every star, move and piece of gear of their class, and Level 700)
 			local class = env.classOf(life) or "fighter"
-			local Sub, P = env.mod("Subclasses"), env.mod("Progression")
-			local crown = nil
+			local Sub, P, Ladder = env.mod("Subclasses"), env.mod("Progression"), env.mod("Ladder")
+			local key = P.classKey(class)
+			local st: any = who.data.hlProg
+			local tier = st and st.up and tonumber(st.up[key]) or 0
+			local own = if st then Ladder.subclassOf(st, key, P, Sub) else nil
+			local crown = own and Sub.byId[own]
+			crown = if crown and crown.monarch then crown else nil
 			for _, s in Sub.list do
-				if P.classKey(s.class) == P.classKey(class) and s.monarch then
+				if P.classKey(s.class) == key and s.monarch then
 					crown = crown or s
 				end
 			end
@@ -702,13 +707,29 @@ function Latest.new(env: any): any
 			if life.run or D.of(who.target) then
 				return "Not while they're in a Gate."
 			end
-			local err, said = env.tools.ops.monarch(who, { id = crown.monarch.id, tier = 2 })
-			if err then
-				return err
+			-- (who wears a crown already keeps it, and how high it is, and the Arch Monarch's wings with it: until January 2027
+			-- everybody under Level 600 got the first crown of their class at SS+ here, and the wings were gone)
+			local said = ""
+			if tier >= 2 then
+				st.xp = math.max(st.xp or 0, P.totalFor(700))
+				(require(script.Parent:WaitForChild("Climb")) :: any).sky(st, key, crown, P)
+				said = "Your own crown stays."
+			else
+				local err, words = env.tools.ops.monarch(who, { id = crown.monarch.id, tier = 2 })
+				if err then
+					return err
+				end
+				said = tostring(words)
+				st = who.data.hlProg
+				st.xp = math.max(st.xp or 0, P.totalFor(700))
 			end
-			local st = who.data.hlProg
-			st.xp = math.max(st.xp or 0, P.totalFor(700))
-			return nil, "Ready: Level 700, everything of their class. " .. tostring(said)
+			-- (and the form on Z is awake and full: its quest is another evening's)
+			pcall(function()
+				local F = S.HunterLive.power.reigns.forms
+				F.wake(who.session)
+				F.gauge(who.session, 100)
+			end)
+			return nil, "Ready: Level 700, everything of their class. " .. said
 		end
 		-- (nobody is put down there with a Hunter who falls at the first blow)
 		local function strong()

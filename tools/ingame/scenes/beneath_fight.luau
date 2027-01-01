@@ -3,6 +3,7 @@
 --	                                  falls), cut (the corner stones / threads break), broken (the sphere is broken)
 --	PART=1|2|3   SECS=12   CLASS=fighter   ZOOM=24 PITCH=-12   AT="0,26" (where the Hunter stands)   MOVE=1 (keeps walking aside)
 --	LIVE=1       nothing is staged: it fights by itself
+--	ARCH=1       the Hunter is a Monarch with the Arch Monarch's form (MONARCH=furnace is whose crown)
 --	KEYS=1       the Hunter fights it: every move as soon as it is ready, blows in between (how much that is, a second)
 local process = require("@lune/process")
 local roblox = require("@lune/roblox")
@@ -29,7 +30,8 @@ if env.KEYS then
 end
 return {
 	seconds = tonumber(env.SECS) or 12, warm = 3, seed = tonumber(env.SEED) or 31, far = 900, farFx = 900,
-	hunter = { first = "Rowan", class = env.CLASS or "fighter", age = 27, rank = 6, admin = { { op = "beneath", to = "ready" } } },
+	hunter = { first = "Rowan", class = env.CLASS or "fighter", age = 27, rank = 6, monarch = if env.ARCH then env.MONARCH or "furnace" else env.MONARCH, tier = 3,
+		arch = if env.ARCH then true else nil, met = true, admin = { { op = "beneath", to = "ready" } } },
 	place = { setup = function(K)
 		local h = K.h
 		h.require(h.clientRoot.Cinematics).film = function() end -- (the film itself: client/Films, another scene)
