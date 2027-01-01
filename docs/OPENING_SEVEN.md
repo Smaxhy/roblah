@@ -49,6 +49,9 @@ run ALONE, so that whoever builds it can look at it: give your file a small scen
   Place may use half, Beast and Tear a third, the Director the rest. One shape at most 9,000 triangles.
 - Made ready under the loading screen in at most 5 seconds on a normal laptop. `film.at(t)` at most 4 ms a frame on "high" here.
 - It must look right with mesh building refused too (Kit's stand-ins): no grey boxes standing in the picture.
+  How: a pool says `only = true` (nothing stands in for this shape), `like = "plate" | "column" | "ball" | "Wedge"` (what
+  does), or `instead = "brRope"` (these plain pieces are only there where that shape could not be made). Look at it with
+  `PLAIN=1` before `tools/films/shoot`.
 - Nothing that has to be uploaded. No asset ids but the game's own sounds and Roblox's built-in textures, as in `Kit.TEX`.
 
 ## Done when
