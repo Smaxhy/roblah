@@ -137,7 +137,7 @@ local function kit(key: string, fn: () -> any, mat: Enum.Material?): any
 end
 -- WHAT STANDS TOO FAR OFF IS NOT THERE. A stretch's stone lies in cells along the way (and down it), and only those near your
 -- eye are in the world; its walls (and the doors: what you walk toward) always are. studs, on each level, for stretch 1 to 3
-Place.REACH = { low = { 170, 170, 150 }, medium = { 420, 250, 260 }, high = { 420, 320, 340 } }
+Place.REACH = { low = { 170, 170, 180 }, medium = { 420, 250, 260 }, high = { 420, 320, 340 } }
 local CELL = 60
 local function cellOf(G: any, into: any, p: Vector3): any
 	local cells, wall_ = G.cells[into], 0
@@ -695,10 +695,12 @@ build[3] = function(G: any, into: any)
 	-- the other hall, far above: its floor, its pillars coming down to us, its stairs, its watchers on their heads
 	ground(G, 2, at(0, Y.high, Y.long / 2) * flip, Y.wide, Y.long, { deep = 0, each = 18, lines = 0.3, light = 0.04 }, into)
 	local stair = kit("stair", function()
-		return Stone.stair(1, { wide = 20, n = 16, rise = 2.6, run = 3.6 })
+		-- (a weak device: as great, of fewer and greater steps)
+		local n = if G.level == "low" then 10 else 16
+		return Stone.stair(1, { wide = 20, n = n, rise = 41.6 / n, run = 57.6 / n })
 	end)
 	for _, q in { { -30, 300, 60, 0, 1.5 }, { 34, 300, 190, 1, 1.9 }, { -44, 300, 300, 0, 1.7 }, { 20, 300, 430, 1, 1.5 } } do
-		lay(G, stair, at(q[1], q[2], q[3]) * flip * A(0, q[4] * pi, 0), q[5], L.pillar, into)
+		lay(G, stair, at(q[1], q[2], q[3]) * flip * A(0, q[4] * pi, 0), q[5], L.pillar, always(G, into)) -- (seen from all over: they say where you are)
 	end
 	local hung = pillarOf(G, 2, 6, 120, nil)
 	local short = pillarOf(G, 5, 6, 150, { broken = true })
@@ -723,7 +725,7 @@ build[3] = function(G: any, into: any)
 	end
 	-- a stair on the left wall that nobody can have walked
 	for k = 0, 1 do
-		lay(G, stair, at(-Y.wide / 2 + 8, 60 + k * 90, 180 + k * 120) * A(0, 0, -pi / 2) * A(0, k * pi, 0), 1.6, L.pillar, into)
+		lay(G, stair, at(-Y.wide / 2 + 8, 60 + k * 90, 180 + k * 120) * A(0, 0, -pi / 2) * A(0, k * pi, 0), 1.6, L.pillar, always(G, into))
 	end
 	-- in front of the doors: an arch as high as they are, and light from nowhere on them
 	local great = kit("archdoors", function()
@@ -852,7 +854,8 @@ build[4] = function(G: any, into: any)
 	end)
 	local chains = { { 0.5, 210, 60, 11, 2.6, 0.5 }, { 2.5, 240, 100, 10, 3, -0.4 }, { 4.1, 200, -30, 12, 2.4, 0.3 }, { 5.3, 260, 30, 9, 3.4, -0.6 } }
 	for n, q in chains do
-		if n <= (if G.level == "low" then 2 else 4) then
+		-- (a weak device: those you look at while you fight, toward -Z)
+		if G.level ~= "low" or n > 2 then
 			-- (each hangs from high up and far out, and ends torn, not far from the plate)
 			local p = V(cos(q[1]) * q[2], q[3], sin(q[1]) * q[2])
 			local dir = V(cos(q[1] + q[6]), 0.5, sin(q[1] + q[6])).Unit
@@ -873,14 +876,14 @@ build[4] = function(G: any, into: any)
 	G.far = lay(G, away, c, nil, FAR, into)
 	G.shafts = {}
 	for k, q in { { 0.9, 300, 74, 0.9 }, { 2.9, 380, 110, 1 }, { 4.75, 330, 86, 0.8 }, { 5.7, 460, 130, 0.9 } } do
-		if k <= (if G.level == "low" then 2 else 4) then
+		if G.level ~= "low" or k > 2 then
 			local p = G.plan.plate + V(cos(q[1]) * q[2], 0, sin(q[1]) * q[2])
 			table.insert(G.shafts, shaft(G, p + V(60, 430, 20), p + V(-20, -330, 0), q[3], into, q[4]))
 		end
 	end
 	-- great figures nobody built: rings that stand in the dark
 	for k, q in { { 1.4, 330, 70, 70 }, { 3.4, 380, -20, 95 }, { 5.9, 430, 120, 120 } } do
-		if k <= (if G.level == "low" then 1 else 3) then
+		if G.level ~= "low" or k == 3 then
 			local one = kit("farring" .. k, function()
 				return Stone.ring(k + 3, { R = 40, wide = 7, thick = 5, arc = 3.2 + k * 0.7, from = k, teeth = k == 2, n = 22 })
 			end)
@@ -1796,8 +1799,8 @@ function Place.dress(model: any): boolean
 		-- the end: all of it goes up in small pale bits, from the plate itself and from the ruins far round it (stateStep)
 		G.rise = {}
 		for _, q in {
-			{ "Dissolving", V(Lay.REACH * 2 + 30, 5, Lay.REACH * 2 + 30), 0, 300, { 5, 15 }, { 0.16, 0.5, 0.1 } },
-			{ "DissolvingFar", V(1000, 260, 1000), 40, 110, { 6, 20 }, { 0.8, 2.3, 0.4 } },
+			{ "Dissolving", V(Lay.REACH * 2 + 30, 5, Lay.REACH * 2 + 30), 0, 300, { 5, 15 }, { 0.4, 1.3, 0.25 } },
+			{ "DissolvingFar", V(1000, 260, 1000), 40, 110, { 6, 20 }, { 2, 6, 1 } },
 		} do
 			local p = Instance.new("Part")
 			p.Name, p.Transparency, p.Size = q[1] :: string, 1, q[2] :: Vector3
