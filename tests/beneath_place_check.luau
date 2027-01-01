@@ -289,6 +289,69 @@ if not only or only == "plate" then
 end
 
 
+-- ═════ THE STONE ═════
+if not only or only == "stone" then
+	print("THE STONE")
+	local Stone = Loader.require(Loader.preload(Loader.node("src/client", "Client", nil)).Beneath.Stone)
+	local ask: { any } = {}
+	for v = 1, Stone.SLABS do
+		table.insert(ask, { "slab", v, nil, 900 })
+	end
+	for v = 1, 4 do
+		for _, q in { { "land", { w = 92, l = 60, deep = 24, lines = 1 }, 2400 }, { "stone", { r = 13 }, 700 }, { "pillar", { high = 190, r = 6 }, 1100 }, { "pillar", { high = 60, r = 4, broken = true }, 1100 }, { "arch", { span = 72 }, 500 }, { "wall", { w = 44, high = 64, niche = 15 }, 900 }, { "plinth", nil, 400 }, { "stair", nil, 500 }, { "link", nil, 400 }, { "link", { broken = true }, 400 }, { "ring", { R = 20, arc = 2.4 }, 900 }, { "gear", { R = 9, wide = 3, thick = 3, teeth = true, core = true }, 1000 }, { "bolt", nil, 300 }, { "rubble", nil, 80 }, { "shard", nil, 80 }, { "statue", nil, 1200 }, { "ruin", nil, 4200 }, { "sign", nil, 500 }, { "mark", nil, 40 }, { "rift", nil, 120 } } do
+			table.insert(ask, { q[1], v, q[2], q[3] })
+		end
+	end
+	for s = -1, 1, 2 do
+		table.insert(ask, { "leaf", s, nil, 3500 })
+	end
+	local bad, most = {}, {}
+	local function look(name: string, v: number, m: any, cap: number)
+		local function good(x: any): boolean
+			if #x.t % 3 ~= 0 or #x.v ~= #x.c then
+				return false
+			end
+			for _, i in x.t do
+				if not x.v[i] then
+					return false
+				end
+			end
+			for _, p in x.v do
+				if p ~= p or p.Magnitude > 1000 then
+					return false
+				end
+			end
+			return true
+		end
+		most[name] = math.max(most[name] or 0, #m.t / 3 + (if m.light then #m.light.t / 3 else 0))
+		if not good(m) or (m.light and not good(m.light)) or most[name] > cap or most[name] < 4 then
+			table.insert(bad, name .. " " .. v .. ": " .. most[name])
+		end
+	end
+	for _, q in ask do
+		look(q[1], q[2], Stone[q[1]](q[2], q[3]), q[4])
+	end
+	check("every shape is whole, and small enough", #bad == 0, table.concat(bad, ", "))
+	-- a slab is the slab you stand on: nothing of it stands over its floor, it covers it, and it goes down 15 to 35
+	local flat, deep, out = true, true, 0
+	for v = 1, Stone.SLABS do
+		local low, pieces = 0, Stone.slabPieces(v)
+		for _, p in Stone.slab(v).v do
+			flat = flat and p.Y < 0.12
+			low = math.min(low, p.Y)
+			if p.Y > -0.5 then
+				out = math.max(out, math.abs(p.X) - Lay.ACROSS / 2)
+			end
+		end
+		deep = deep and low < -15 and low > -37
+		check("slab " .. v .. " breaks into pieces", #pieces >= 6 and #pieces <= 10, #pieces)
+	end
+	check("their tops are flat, and no wider than what holds you", flat and out < 0.01, out)
+	check("broken rock under them, 15 to 35 studs", deep)
+	local a, b = Stone.slab(3), Stone.slab(3)
+	check("the same number is the same stone", #a.v == #b.v and a.v[50] == b.v[50])
+end
+
 -- ═════ THE WAY DOWN ═════
 local Ways = Loader.require(shared.Beneath.Ways)
 local Place = Loader.require(server.HunterLive.Beneath.Place)
