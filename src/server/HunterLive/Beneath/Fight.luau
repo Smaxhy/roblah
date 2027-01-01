@@ -19,6 +19,9 @@ Fight.TUNE = {
 	hp = 1.8, -- (times what its Gate gives it: Games/BitLeveling/BeneathGate)
 	party = 0.22, -- (and so much more for each Hunter after the first: two aren't done in half the time)
 	wear = { from = 560, over = 280, most = 1.3 }, -- (after so many seconds blows go deeper and deeper: nobody is at it all evening)
+	-- (how hard each of them strikes, a second of fighting: less than `of`, and their blows go deeper. Better gear makes it
+	-- quicker, not three times as quick: an ordinary Hunter is there for twelve minutes, a very well dressed one for nine)
+	even = { of = 75000, curve = 0.82, most = 2.4, over = 45 },
 	parts = { 0.78, 0.2 }, -- (Bosses_System's own two)
 	watch = 1.4, -- (so long till the guardians begin, once everybody is there)
 }
@@ -77,11 +80,11 @@ function Fight.install(X: any, _Kit: any, B: any): any
 			end
 			local player = life and F.whose(life)
 			if g.part >= 2 then
+				amount = F.takes(amount)
 				if g.P then
 					amount *= g.P.fieldTakes(player)
 				end
 				local id = x.byCast and x.byCast.id
-				amount *= F.wear()
 				local k = if player and id then g.M.takes(player, id) else 1
 				if k < 1 then
 					amount *= k
@@ -132,6 +135,30 @@ function Fight.install(X: any, _Kit: any, B: any): any
 		F.act(m, "idle", 0)
 		guard(g)
 		-- (how much deeper a blow goes by now)
+		function F.takes(amount: number): number
+			local now = os.clock()
+			local p = g.pace
+			if not p then
+				p = { sum = 0, secs = 0, last = now }
+				g.pace = p
+			end
+			local dt = now - p.last
+			p.last = now
+			if dt < 3 then
+				-- (only while they are at it: who waits doesn't get stronger by it)
+				local k = math.exp(-dt / T.even.over)
+				p.sum, p.secs = p.sum * k, p.secs * k + dt
+			end
+			p.sum += amount
+			local k = 1
+			if p.secs > 4 then
+				local rate = p.sum / p.secs / math.max(1, #F.people())
+				k = math.clamp((T.even.of / math.max(1, rate)) ^ T.even.curve, 1, T.even.most)
+				k = 1 + (k - 1) * math.min(1, (p.secs - 4) / 10)
+			end
+			g.takes = k
+			return amount * k * F.wear()
+		end
 		function F.wear(): number
 			local t = os.clock() - (g.from or os.clock()) - T.wear.from
 			if t <= 0 then

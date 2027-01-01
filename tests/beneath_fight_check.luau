@@ -216,7 +216,7 @@ Rig.run("beneath_fight_check", { seed = tonumber(args.seed) or 23, maxSeconds = 
 			local s = b.stats
 			print(string.format("        %s: struck %d times, lost %.1f bars in all, lowest %.0f%%, fell %d times; %s", who[k].name, s.struck, s.lost or 0, s.lowest * 100, s.fell, if b.dead() then "down" else "up"))
 		end
-		print(string.format("        %s after %.0f s (%.1f min): guardians %.0f s, administrator %.0f s, failure %.0f s; its Health %.1f%%; %d marks", if r.won then "won" else "not won (" .. tostring(inst.state) .. ")", r.took, r.took / 60, r.parts[1], r.parts[2], r.parts[3], boss.m.hum.Health / boss.maxHp * 100, g.F.marks))
+		print(string.format("        %s after %.0f s (%.1f min): guardians %.0f s, administrator %.0f s, failure %.0f s; its Health %.1f%%; %d marks; blows go %.2f times as deep", if r.won then "won" else "not won (" .. tostring(inst.state) .. ")", r.took, r.took / 60, r.parts[1], r.parts[2], r.parts[3], boss.m.hum.Health / boss.maxHp * 100, g.F.marks, g.takes or 1))
 		return r
 	end
 	local function counts(r: any)
