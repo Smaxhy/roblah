@@ -106,8 +106,9 @@ Sound.OF = {
 		fight = { { "blade.draw", 0.5, 0.9 } },
 	},
 	systemend = {
-		start = { { "ab.hit.heavy", 1, 0.7 }, { "glassbreak.wav", 0.7, 0.45 } },
-		pierce = { { "ab.boom.big", 1, 0.5 }, { "holy.swell", 0.8, 0.7 } },
+		start = { { "heavy.whoosh", 1, 0.6 }, { "armor.rattle", 0.5, 0.9 } },
+		-- (the blade goes in, and the white sky cracks from end to end)
+		pierce = { { "ab.hit.heavy", 1, 0.7 }, { "ab.boom.big", 1, 0.5 }, { "glassbreak.wav", 0.9, 0.42, 0.06 }, { "golem.crack", 0.8, 0.5, 0.3 } },
 		still = { { "void.reverse", 0.5, 0.5 } },
 		knee = { { "step.giant", 1, 0.5 }, { "golem.grind", 0.9, 0.4 } },
 		impact = { { "golem.smash", 1, 0.5 }, { "earth.quake", 0.9, 0.55 } },

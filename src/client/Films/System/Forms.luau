@@ -718,6 +718,36 @@ function Forms.shapes(Shapes: any)
 		slab(m, CF(), { { -0.5, -0.02 }, { -0.16, 0.13 }, { 0.5, 0.2 }, { 0.3, -0.02 }, { -0.1, -0.12 } }, 0.03, 0.02, 1)
 		return m
 	end)
+	-- HALF A PANE OF THE WHITE SKY: a triangle with a right corner, 1 by 1, seen from both sides. Two of them make any triangle
+	add("skyHalf", function()
+		local m = new()
+		flat(m, { V(0, 0, 0), V(1, 0, 0), V(0, 1, 0) }, 1)
+		flat(m, { V(0, 1, 0), V(1, 0, 0), V(0, 0, 0) }, 0.8)
+		return m
+	end)
+	-- a break in it, 1 long: dark, it forks, and along its edges there is violet
+	add("skyCrack", function()
+		local m = new()
+		local dark, edge = Color3.new(0.05, 0.04, 0.09), Color3.new(0.46, 0.32, 0.84)
+		local function run(pts: { any }, w: number)
+			for i = 1, #pts - 1 do
+				local a, b = V(pts[i][1], pts[i][2], 0), V(pts[i + 1][1], pts[i + 1][2], 0)
+				local d = (b - a).Unit
+				local x = V(-d.Y, d.X, 0)
+				local w0, w1 = w * (1 - (i - 1) / (#pts - 1)) + 0.0012, w * (1 - i / (#pts - 1)) + 0.0012
+				-- (side by side, not one over the other: so far off, two layers would flicker)
+				for _, q in { { -1, 1, dark }, { 1, 1.6, edge }, { -1.6, -1, edge } } do
+					flat(m, { a + x * w0 * q[1], b + x * w1 * q[1], b + x * w1 * q[2], a + x * w0 * q[2] }, q[3])
+					flat(m, { a + x * w0 * q[2], b + x * w1 * q[2], b + x * w1 * q[1], a + x * w0 * q[1] }, q[3])
+				end
+			end
+		end
+		run({ { -0.5, 0 }, { -0.37, 0.035 }, { -0.3, -0.01 }, { -0.12, 0.045 }, { -0.02, 0.012 }, { 0.13, 0.06 }, { 0.25, 0.02 }, { 0.5, 0.05 } }, 0.012)
+		run({ { -0.12, 0.045 }, { -0.03, 0.11 }, { 0.05, 0.12 }, { 0.16, 0.2 } }, 0.007)
+		run({ { 0.13, 0.06 }, { 0.2, -0.03 }, { 0.33, -0.07 }, { 0.38, -0.14 } }, 0.006)
+		run({ { -0.3, -0.01 }, { -0.25, -0.08 }, { -0.16, -0.1 } }, 0.005)
+		return m
+	end)
 	-- the inside of a great ball: whatever is beyond it isn't there
 	add("dome", function()
 		local m = T.ball(3)
