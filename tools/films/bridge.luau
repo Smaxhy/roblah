@@ -22,6 +22,8 @@ local args, low, when = {}, false, nil
 for _, a in process.args do
 	if a == "--low" then
 		low = true
+	elseif a == "--bare" then
+		process.env.PLAIN = "1" -- (as tools/films/previewkit has it)
 	elseif string.sub(a, 1, 4) == "--t=" then
 		when = tonumber(string.sub(a, 5))
 	elseif a ~= "--" then
@@ -201,14 +203,22 @@ if args[2] == "seen" then
 			end
 		end
 	end
+	local bare = process.env.PLAIN == "1"
 	for _, p in k2.pools do
+		if if bare then p.def.mesh and p.def.only else p.def.instead then
+			continue
+		end
 		local line, n = "", 0
 		for j = 1, p.top do
 			local d = near[p][j]
 			n += if d then 1 else 0
 			line ..= if d then string.format(" %.0f", d) else " -"
 		end
-		print(string.format("  %-12s %3d of %3d seen; nearest:%s", p.def.mesh or p.def.shape, n, p.top, string.sub(line, 1, 150)))
+		local name = p.def.mesh or p.def.shape
+		if bare then
+			name = (p.def.instead or name) .. " as " .. (p.def.like or p.def.shape or "ball")
+		end
+		print(string.format("  %-20s %3d of %3d seen; nearest:%s", name, n, p.top, string.sub(line, 1, 420)))
 	end
 	return
 end
@@ -216,29 +226,37 @@ if args[2] == "count" then
 	to(when or 0.2)
 	local shapes, tris, pieces = {}, 0, 0
 	local per = {}
+	local bare = process.env.PLAIN == "1"
 	for _, p in kit.pools do
 		local n = 0
-		for i = 1, p.top do
+		-- (what is not there: see client/Films/Kit, standIn)
+		local none = if bare then p.def.mesh and p.def.only else p.def.instead
+		for i = 1, if none then 0 else p.top do
 			if p.on[i] then
 				n += 1
 			end
 		end
 		pieces += n
 		local name = p.def.mesh or p.def.shape
-		local e = if p.def.mesh then #Shapes.get(p.def.mesh).t / 3 else 300
-		if p.def.mesh then
+		if bare and not none then
+			name = (p.def.instead or name) .. " as " .. (p.def.like or p.def.shape or "ball")
+		end
+		local e = if p.def.mesh and not bare then #Shapes.get(p.def.mesh).t / 3 elseif p.def.shape == "block" then 12 elseif p.def.shape == "Wedge" then 8 else 300
+		if p.def.mesh and not bare then
 			shapes[name] = e
 		end
 		tris += n * e
-		table.insert(per, { name, n, e, n * e })
+		if n > 0 then
+			table.insert(per, { name, n, e, n * e })
+		end
 	end
 	table.sort(per, function(x, y)
 		return x[4] > y[4]
 	end)
 	for _, q in per do
-		print(string.format("  %-12s %4d x %5d = %6d", q[1], q[2], q[3], q[4]))
+		print(string.format("  %-24s %4d x %5d = %6d", q[1], q[2], q[3], q[4]))
 	end
-	for _, l in kit.lives do
+	for _, l in if bare then {} else kit.lives do
 		shapes[l.name] = #l.shape.t / 3
 		tris += #l.shape.t / 3
 		print(string.format("  %-12s live %5d triangles %5d corners", l.name, #l.shape.t / 3, #l.shape.v))

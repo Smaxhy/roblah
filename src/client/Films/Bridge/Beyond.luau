@@ -14,6 +14,7 @@
 local F = require(script.Parent.Parent:WaitForChild("FilmMath"))
 local Plan = require(script.Parent:WaitForChild("Plan"))
 local Forms = require(script.Parent:WaitForChild("BeyondForms"))
+local Spare = require(script.Parent:WaitForChild("BeyondSpare"))
 local PlaceForms = require(script.Parent:WaitForChild("PlaceForms"))
 local V, CF, A, C3, rgb = Vector3.new, CFrame.new, CFrame.Angles, Color3.new, Color3.fromRGB
 local sin, cos, pi, max, min, clamp, rad, exp = math.sin, math.cos, math.pi, math.max, math.min, math.clamp, math.rad, math.exp
@@ -86,7 +87,8 @@ function Beyond.new(kit: any, X: any): any
 	local pile = X.pile
 	local Y: any = { flash = flash }
 	local function thing(name: string, n: number, mat: string, o: any?): any
-		local d: any = { mesh = name, n = n, mat = mat, fixed = true, cast = false }
+		-- (only: where it can't be made BeyondSpare stands there)
+		local d: any = { mesh = name, n = n, mat = mat, fixed = true, cast = false, only = true }
 		for a, b in o or {} do
 			d[a] = b
 		end
@@ -98,8 +100,13 @@ function Beyond.new(kit: any, X: any): any
 	local DARK = rgb(20, 14, 36)
 	local beasts = { beWhale = thing("beWhale", 1, "SmoothPlastic", { color = DARK }), beAntler = thing("beAntler", 1, "SmoothPlastic", { color = DARK }), beStrider = thing("beStrider", 1, "SmoothPlastic", { color = DARK }) }
 	local eyes = pile({ mesh = "beStreak", n = 3, mat = "Neon", color = rgb(236, 226, 255), cast = false, fixed = true })
-	local ruins = { thing("beShaft", if low then 5 else 11, "Limestone"), thing("beArch", if low then 2 else 5, "Limestone"), thing("rock1", if low then 10 else 26, "Slate", { color = rgb(168, 152, 190) }), thing("rock2", if low then 8 else 22, "Slate", { color = rgb(146, 132, 178) }), thing("brCarFar", 3, "SmoothPlastic"), thing("brLamp", 2, "SmoothPlastic", { color = rgb(255, 255, 255) }) }
-	local streak = pile({ mesh = "beStreak", n = 44, mat = "Neon", color = rgb(190, 200, 255), clear = 0.35, cast = false })
+	local ruins = { thing("beShaft", if low then 5 else 11, "Limestone"), thing("beArch", if low then 2 else 5, "Limestone"), thing("rock1", if low then 10 else 26, "Slate", { color = rgb(168, 152, 190), only = false, like = "CornerWedge" }), thing("rock2", if low then 8 else 22, "Slate", { color = rgb(146, 132, 178), only = false, like = "Wedge" }), thing("brCarFar", 3, "SmoothPlastic"), thing("brLamp", 2, "SmoothPlastic", { color = rgb(255, 255, 255) }) }
+	local streak = pile({ mesh = "beStreak", like = "plate", n = 44, mat = "Neon", color = rgb(190, 200, 255), clear = 0.35, cast = false })
+	local KIND = { "beShaft", "beArch", false, false, "brCarFar", "brLamp" } :: { any }
+	local spare = Spare.new(kit, {
+		beBones = if low then 1 else 2, beFrost = if low then 1 else 2, beHold = if low then 1 else 2, beBolt = 4, beWhale = 1, beAntler = 1, beStrider = 1,
+		beShaft = ruins[1].def.n, beArch = ruins[2].def.n, brCarFar = 3, brLamp = 2,
+	})
 	local back = { kit:beam({ emission = 0.8 }), kit:beam({ emission = 0.8 }) }
 	local lamp = kit:light()
 	local mist = kit:emitter({ tex = "smoke", at = along(190) * A(pi / 2, 0, 0), box = V(170, 30, 170), colors = { rgb(168, 156, 226), rgb(96, 82, 170) }, size = { { 0, 20 }, { 1, 46 } }, clear = { { 0, 1 }, { 0.3, 0.86 }, { 1, 1 } }, life = { 0.5, 0.8 }, speed = { 190, 300 }, spread = { 4, 4 }, spin = { -20, 20 }, rot = { 0, 360 }, emission = 0.25 })
@@ -120,7 +127,7 @@ function Beyond.new(kit: any, X: any): any
 			local size = if kind == 1 then 0.9 + 0.7 * h(id, 10) elseif kind == 2 then 0.9 + 0.5 * h(id, 10) elseif rock then 4 + 13 * h(id, 10) ^ 2 else 1
 			local half = if kind == 1 then 9 * size elseif kind == 2 then 14 * size elseif rock then size * 0.6 elseif kind == 5 then 8 else 15
 			FLY[id] = {
-				p = p, w = w, r = Beyond.FREE + half + (if rock then 62 else 26) * h(id, 2) ^ 1.2, d = 40 + 540 * ((i - 0.5 + 0.4 * hs(id, 3)) / p.def.n), fast = 0.9 + 0.5 * h(id, 4),
+				p = p, kind = KIND[kind], w = w, r = Beyond.FREE + half + (if rock then 62 else 26) * h(id, 2) ^ 1.2, d = 40 + 540 * ((i - 0.5 + 0.4 * hs(id, 3)) / p.def.n), fast = 0.9 + 0.5 * h(id, 4),
 				turn = A(h(id, 5) * 6, h(id, 6) * 6, h(id, 7) * 6), axis = F.hv(id + 3), spin = (0.8 + 2.2 * h(id, 8)) * (if h(id, 9) > 0.5 then 1 else -1), late = 0.35 * h(id, 11), size = size,
 				color = if kind == 5 then ({ rgb(214, 104, 74), rgb(132, 168, 204), rgb(222, 196, 156) })[i] else p.def.color or WHITE,
 			}
@@ -162,6 +169,7 @@ function Beyond.new(kit: any, X: any): any
 				mist.rate, motes.rate = 46, 90
 			elseif on then
 				on = false
+				spare.flush()
 				mist.rate, motes.rate = 0, 0
 				back[1]:off()
 				back[2]:off()
@@ -170,6 +178,7 @@ function Beyond.new(kit: any, X: any): any
 			return
 		end
 		on = true
+		local bare = spare.wanted()
 		local u0 = t - T.inside
 		local s, f = flow(t), flash(t)
 		-- it runs together: toward a place a little before him
@@ -190,6 +199,9 @@ function Beyond.new(kit: any, X: any): any
 					cf = CF((goal - cf.Position) * 0.25 * g * g) * cf
 				end
 				lands[q[1]].add(cf, V(squeeze, squeeze, 1), tone)
+				if bare and i < 7 then
+					spare.put(q[1], cf, V(squeeze, squeeze, 1), tone)
+				end
 			end
 		end
 		veil.add(CF(axis(-70)) * CFrame.lookAt(V(0, 0, 0), axis(900) - axis(-70)) * A(0, 0, 0.9 * u0 + g), V(330 * (1 - 0.3 * g), 330 * (1 - 0.3 * g), 1150), mix(rgb(206, 200, 232), WHITE, max(0.7 * f, g)))
@@ -209,7 +221,11 @@ function Beyond.new(kit: any, X: any): any
 				p = p:Lerp(goal, k)
 				size *= 1 - 0.85 * k
 			end
-			q.p.add(CF(p) * CFrame.fromAxisAngle(q.axis, q.spin * whirl) * q.turn, size, DIM[i]:Lerp(BRIGHT[i], pale))
+			local cf, c = CF(p) * CFrame.fromAxisAngle(q.axis, q.spin * whirl) * q.turn, DIM[i]:Lerp(BRIGHT[i], pale)
+			q.p.add(cf, size, c)
+			if bare and q.kind then
+				spare.put(q.kind, cf, size, c)
+			end
 		end
 		-- lines of light: they show how fast it goes
 		for _, q in LINES do
@@ -232,6 +248,9 @@ function Beyond.new(kit: any, X: any): any
 				local p = O + q[4]:Lerp(q[5], u)
 				local cf = CF(p) * q[7] * A(0.03 * sin(t * 9), 0, 0.03 * sin(t * 7))
 				beasts[q[1]].add(cf, q[6])
+				if bare then
+					spare.put(q[1], cf, q[6], DARK)
+				end
 				for _, e in q[8] do
 					eyes.add(cf * CF(e * q[6]), q[6] * 0.016)
 				end
@@ -255,7 +274,11 @@ function Beyond.new(kit: any, X: any): any
 				local L = d.Magnitude
 				local up = d.Unit
 				local side = up:Cross(V(0, 0, 1)).Unit
-				bolts.add(CFrame.fromMatrix((q.p + q.q) / 2, side, up, side:Cross(up)) * A(0, q.roll, 0), L, nil, (u / 0.085) ^ 2 * 0.9)
+				local cf = CFrame.fromMatrix((q.p + q.q) / 2, side, up, side:Cross(up)) * A(0, q.roll, 0)
+				bolts.add(cf, L, nil, (u / 0.085) ^ 2 * 0.9)
+				if bare then
+					spare.put("beBolt", cf, L, rgb(226, 230, 255))
+				end
 				if q.k > best then
 					best, where = q.k, (q.p + q.q) / 2
 				end
@@ -267,6 +290,7 @@ function Beyond.new(kit: any, X: any): any
 		else
 			lamp:off()
 		end
+		spare.flush()
 	end
 	return Y
 end

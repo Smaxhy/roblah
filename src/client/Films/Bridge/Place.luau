@@ -8,11 +8,13 @@
 		P.at(t, T)            every frame; draws nothing once the film is inside the tear
 		P.road(x, z, t)       how high the road lies there then (0, or lower where it has broken)
 		Place.light(t)        the sky, the sun and the air this place was made for (fields of kit:env)
-	The shapes: PlaceForms (the bridge), PlaceCars, PlaceCity. The numbers: Plan.
+	The shapes: PlaceForms (the bridge), PlaceCars, PlaceCity; what stands there where no mesh can be made: PlaceSpare. The
+	numbers: Plan.
 ]]
 local F = require(script.Parent.Parent:WaitForChild("FilmMath"))
 local Plan = require(script.Parent:WaitForChild("Plan"))
 local Forms = require(script.Parent:WaitForChild("PlaceForms"))
+local Spare = require(script.Parent:WaitForChild("PlaceSpare"))
 local V, CF, A, C3, rgb = Vector3.new, CFrame.new, CFrame.Angles, Color3.new, Color3.fromRGB
 local sin, cos, pi, max, min, abs, sqrt, floor, clamp, rad, exp = math.sin, math.cos, math.pi, math.max, math.min, math.abs, math.sqrt, math.floor, math.clamp, math.rad, math.exp
 local h, hs, mix, E, span = F.h, F.hs, F.mix, F.ease, F.span
@@ -83,7 +85,8 @@ function Place.new(kit: any, X: any): any
 		return p
 	end
 	local function still(name: string, n: number, mat: string, o: any?): any
-		local d: any = { mesh = name, n = n, mat = mat, color = Forms.BASE[name] or C3(1, 1, 1) }
+		-- (only: where it can't be made nothing is put in its place. PlaceSpare stands there then)
+		local d: any = { mesh = name, n = n, mat = mat, color = Forms.BASE[name] or C3(1, 1, 1), only = true }
 		for a, b in o or {} do
 			d[a] = b
 		end
@@ -97,11 +100,15 @@ function Place.new(kit: any, X: any): any
 		list = list or { { CF(), 1 } }
 		lay(still(name, #(list :: any), mat, o), list :: any)
 	end
+	local spare = Spare.new(own, function(name: string): string
+		return name
+	end)
+	spare.still(lay)
 	local a, b = TOWER.z[1], TOWER.z[2]
 	local flip = A(0, pi, 0)
 	local mid = CF(0, 0, a + b)
 	one("brTower", STEEL, nil, { { CF(0, 0, a), 1 }, { CF(0, 0, b), 1 } })
-	one("brPier", "Concrete", { cast = false }, { { CF(0, 0, a), 1 } })
+	one("brPier", "Concrete", { cast = false, only = false, like = "plate" }, { { CF(0, 0, a), 1 } })
 	local sides, ends = {}, {}
 	for s = -1, 1, 2 do
 		table.insert(sides, { CF(s * TOWER.x, 0, 0), 1 })
@@ -149,7 +156,7 @@ function Place.new(kit: any, X: any): any
 		one(name, "SmoothPlastic", { cast = false })
 	end
 	one("brLit", "Neon", { cast = false })
-	one("brRiver", "SmoothPlastic", { cast = false, shine = 0.2 })
+	one("brRiver", "SmoothPlastic", { cast = false, shine = 0.2, only = false, like = "plate" })
 	local B = Forms.BREAK
 	lay(own({ shape = "block", n = 1, mat = "Basalt", color = rgb(34, 28, 28), cast = false }), { { CF((B.x0 + B.x1) / 2, -3.3, (B.z0 + B.z1) / 2), V(B.x1 - B.x0 + 2, 0.5, B.z1 - B.z0 + 2) } }) -- (what one sees between the plates)
 
@@ -186,6 +193,9 @@ function Place.new(kit: any, X: any): any
 	-- ── lamps ── most of them burn already, until what comes out of the tear takes the current; one is struck by the hand
 	local LAMPS = { 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13 }
 	local lamp = still("brLamp", #LAMPS, STEEL)
+	local mast, shade = spare.spare("brLamp", "cyl", #LAMPS * 2, STEEL, { color = rgb(66, 58, 58), cast = true }), spare.spare("brLamp", "block", #LAMPS, STEEL, { color = rgb(78, 68, 66) })
+	local pole, poleS = Spare.rod(V(0, 0, 0), V(0, 24.4, 0), 0.9)
+	local arm, armS = Spare.rod(V(0, 24, 0), V(-8.4, 28.6, 0), 0.6)
 	local lit = {}
 	for _, i in LAMPS do
 		if h(i, 91) > 0.3 then
@@ -223,6 +233,11 @@ function Place.new(kit: any, X: any): any
 				cf *= CF(0, 0.4, 0) * A(0.22 * E.out(w * 2), 0, -1.86 * w * w - 0.06 * sin(max(0, t - T.rail - 0.8) * 24) * exp(-max(0, t - T.rail - 0.8) * 7) * (if w >= 1 then 1 else 0)) * CF(0, -0.4, 0)
 			end
 			lamp:set(n, cf, 1)
+			if not mast.none then
+				mast:set(n * 2 - 1, cf * pole, poleS)
+				mast:set(n * 2, cf * arm, armS)
+				shade:set(n, cf * CF(-9.9, 28.55, 0), V(4.8, 0.6, 1.5))
+			end
 			if own2 then
 				local k = if t < gone then 1 elseif t < gone + 0.25 then (if h(floor(t * 40), i) > 0.5 then 1 else 0) else 0
 				bulb:set(own2, cf * CF(-10, 27.95, 0), V(2.6, 0.45, 1), if k > 0 then WARM else OUT)
@@ -260,6 +275,12 @@ function Place.new(kit: any, X: any): any
 		far = { still("brCarFar", many.far, STEEL, { shine = 0.2, cast = false }) },
 	}
 	local door = still("brDoor", many.sedan + many.wagon, STEEL, PAINT)
+	local leaves = spare.spare("brDoor", "block", many.sedan + many.wagon, STEEL, PAINT)
+	local names = {}
+	for i, c in CARS do
+		names[i] = c[1]
+	end
+	local blocks = spare.cars(names)
 	local doors, nth = 0, {} :: { [string]: number }
 	local function carAt(q: any, t: number): (CFrame, any)
 		local c = q.c
@@ -342,10 +363,15 @@ function Place.new(kit: any, X: any): any
 			for k, p in body[c[1]] do
 				p:set(n, cf, s, if k == 2 then nil else c[5])
 			end
+			blocks(i, cf, s, c[5])
 			if hinge then
 				local u = t - first
 				local swing = if wide > 0 and u > 0 and u < 1.5 then 0.16 * sin(u * 13) * exp(-u * 3) else 0
-				door:set(leaf, cf * CF(if type(s) == "number" then hinge else hinge * s) * A(0, -max(0, wide + swing), 0), s, c[5])
+				local at = cf * CF(if type(s) == "number" then hinge else hinge * s) * A(0, -max(0, wide + swing), 0)
+				door:set(leaf, at, s, c[5])
+				if wide > 0 and not leaves.none then
+					leaves:set(leaf, at * CF(0.1, 2.1, 1.75), V(0.35, 2.3, 3.4), c[5])
+				end
 			end
 		end)
 	end
@@ -353,10 +379,40 @@ function Place.new(kit: any, X: any): any
 	-- ── the railing at the hand, and the hanger that stood there ──
 	local railing = still("brRail", #torn, STEEL)
 	local bow = still("brRailTorn", 1, STEEL)
-	local kerb = still("brKerbTorn", 1, "Concrete")
+	local kerb = still("brKerbTorn", 1, "Concrete", { only = false, like = "plate" })
 	local rope = still("brRope", 1, STEEL)
+	local cord = spare.spare("brRope", "cyl", 1, STEEL, { color = Forms.BASE.brRope })
+	-- (in blocks: the rails and posts of the two bays as they stand; then the same, drawn in like a bow)
+	local RAILC = Forms.BASE.brRope
+	local bars = spare.spare("brRail", "block", 9, STEEL, { color = RAILC, cast = true })
+	local STANDS, BENT = {}, {}
+	for _, y in { 4.25, 2.7, 1.15 } do
+		table.insert(STANDS, { V(0, y, -BAY), V(0, y, BAY), if y > 4 then 0.55 else 0.28 })
+	end
+	for i = 0, 3 do
+		table.insert(STANDS, { V(0, 0.4, BAY * (i * 0.5 - 0.75)), V(0, 4.3, BAY * (i * 0.5 - 0.75)), 0.6 })
+	end
+	for e = -1, 1, 2 do
+		for _, q in { { 4.25, 3.5, 1.8, 0.5 }, { 2, 1.5, 0.9, 0.3 } } do
+			local one1, two, three = V(0, q[1], e * BAY), V(-3.6, q[2], e * BAY * 0.47), V(-8, q[3], 0)
+			table.insert(BENT, { one1, two, q[4] })
+			table.insert(BENT, { two, three, q[4] })
+		end
+	end
+	table.insert(BENT, { V(-10.4, 0.5, 0.5), V(-7.6, 1.9, 0), 0.6 })
 	moves({ T.rail - 0.05, T.rail + 0.13, T.push, T.lift + 0.12 }, function(t: number)
 		local pull = t - (T.rail - 0.03)
+		if pull < 0 and not bars.none then
+			for i = 1, 9 do
+				local q = STANDS[i]
+				if q then
+					local cf, size2 = Spare.beam(q[1], q[2], q[3], q[3])
+					bars:set(i, CF(ROAD.rail, 0, Forms.TORN) * cf, size2)
+				else
+					bars:off(i)
+				end
+			end
+		end
 		for i, q in torn do
 			if pull < 0 then
 				railing:set(i, q[1], 1)
@@ -374,14 +430,25 @@ function Place.new(kit: any, X: any): any
 		kerb:set(1, home, 1)
 		-- (drawn in, then it comes off the posts and lies over the road)
 		local w = F.io(T.push, T.lift + 0.1, t)
-		bow:set(1, home * CF(-1.5 * w, -0.3 * w, 0.8 * w) * A(0, 0.05 * w, 0.42 * w), V(0.1 + 0.9 * k, 1 - 0.1 * w, 1))
+		local at, s = home * CF(-1.5 * w, -0.3 * w, 0.8 * w) * A(0, 0.05 * w, 0.42 * w), V(0.1 + 0.9 * k, 1 - 0.1 * w, 1)
+		bow:set(1, at, s)
+		if not bars.none then
+			for i, q in BENT do
+				local cf, size2 = Spare.beam(q[1] * s, q[2] * s, q[3], q[3])
+				bars:set(i, at * cf, size2)
+			end
+		end
 	end)
 	local top = Forms.cable(Forms.TORN)
 	moves({ T.rail, 99 }, function(t: number)
 		local u = t - (T.rail + 0.02)
 		local sway = if u > 0 then A(0.16 * sin(u * 6.1) * exp(-u * 0.8), 0, (0.62 * sin(u * 4.6 + 0.2) + 0.1 * sin(u * 19)) * exp(-u * 0.55)) else CF()
 		local L = (top + 2) * (if u > 0 then 0.9 else 1)
-		rope:set(1, CF(TOWER.x, top, Forms.TORN) * sway * CF(0, -L, 0), V(1, L, 1))
+		local at = CF(TOWER.x, top, Forms.TORN) * sway
+		rope:set(1, at * CF(0, -L, 0), V(1, L, 1))
+		if not cord.none then
+			cord:set(1, at * CF(0, -L / 2, 0) * A(0, 0, pi / 2), V(L, 0.6, 0.6))
+		end
 	end)
 
 	-- ── the plates of the road ── each goes down toward what struck it, is drawn along when the hand closes, heaves, stays
@@ -452,9 +519,10 @@ function Place.new(kit: any, X: any): any
 		local free = e.free
 		return mx * free, my * free, mz * free, lx * free, lz * free
 	end
-	local PL = {}
-	for i, q in Forms.PLATES.brPlates do
-		local e: any = { mid = q.mid, claws = {}, rough = hs(i, 6) }
+	-- what the blows do to a piece of it whose middle is there; and when (windows, for `moves`)
+	local function struckAt(mid0: Vector3, i: number): (any, { number })
+		local q = { mid = mid0 }
+		local e: any = { mid = mid0, claws = {}, rough = hs(i, 6) }
 		e.luck = { hs(e.rough * 99), hs(e.rough * 31), hs(e.rough * 17), hs(e.rough * 53), hs(e.rough * 71) }
 		-- (the plates at the edge keep to the road beside them)
 		local rim = min(q.mid.X - B.x0, B.x1 - q.mid.X, q.mid.Z - B.z0, B.z1 - q.mid.Z)
@@ -508,6 +576,11 @@ function Place.new(kit: any, X: any): any
 		if e.shove > 0 then
 			at(T.push, T.push + 0.13)
 		end
+		return e, when
+	end
+	local PL = {}
+	for i, q in Forms.PLATES.brPlates do
+		local e, when = struckAt(q.mid, i)
 		-- (its corners, told from its middle)
 		local hub = q.mid - shape.mid
 		local hx, hy, hz = hub.X, hub.Y, hub.Z
@@ -536,6 +609,17 @@ function Place.new(kit: any, X: any): any
 		end)
 		PL[i] = e
 	end
+	-- (and in blocks)
+	local flat, flats = spare.plates()
+	for i, q in flats do
+		local e, when = struckAt(q.mid, i)
+		moves(when, function(t: number)
+			if not flat.none then
+				local mx, my, mz, lx, lz = plateAt(e, t)
+				flat:set(i, CF(q.mid.X + mx, my - q.size.Y / 2, q.mid.Z + mz) * A(lx, 0, lz), q.size, q.tone)
+			end
+		end)
+	end
 	function P.road(x: number, z: number, t: number): number
 		if not Forms.road(x, z) then
 			return 0
@@ -554,7 +638,7 @@ function Place.new(kit: any, X: any): any
 	-- ── what flies: pieces of the road, iron of the railing ── their whole way is known from the start
 	local G = 78
 	local CHUNKS, IRONS = if low then 60 else 150, if low then 6 else 16
-	local chunk = still("brChunk", CHUNKS, "Concrete", { cast = not low })
+	local chunk = still("brChunk", CHUNKS, "Concrete", { cast = not low, only = false, like = "Wedge" })
 	local iron = own({ shape = "cyl", n = IRONS, mat = STEEL, color = C.steel })
 	local function flyAt(q: any, t: number): CFrame?
 		local u = t - q.t
@@ -703,7 +787,7 @@ function Place.new(kit: any, X: any): any
 			if on then
 				for _, q in fixed do
 					for i, x in q[2] do
-						q[1]:set(i, x[1], x[2])
+						q[1]:set(i, x[1], x[2], x[3])
 					end
 				end
 				stirred = true
