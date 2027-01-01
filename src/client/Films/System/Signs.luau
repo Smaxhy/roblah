@@ -142,13 +142,11 @@ function Signs.new(X: any): any
 			if grow > 0.25 then
 				-- (thin ones, far away: never a bar across the picture)
 				local k = F.span(0.25, 0.9, grow)
-				local n = if i % 2 == 1 then 6 else 3
-				local w = 0.1 + R * 0.0022
-				for c = 0, 1 do
-					local turn = cf * A(0, 0, (if c == 0 then -2 else 1.4) * X.ringTurn(i, t))
-					for e = 1, n do
-						local a0, a1 = e / n * 2 * pi, (e + 1) / n * 2 * pi
-						stroke(turn * V(cos(a0) * R * 0.92, sin(a0) * R * 0.92, 0), turn * V(cos(a1) * R * 0.92, sin(a1) * R * 0.92, 0), w, rgb(150, 150, 206), 1 - 0.5 * k)
+				if i < 3 then
+					local turn = cf * A(0, 0, -2 * X.ringTurn(i, t))
+					for e = 1, 6 do
+						local a0, a1 = e / 6 * 2 * pi, (e + 1) / 6 * 2 * pi
+						stroke(turn * V(cos(a0) * R * 0.9, sin(a0) * R * 0.9, 0), turn * V(cos(a1) * R * 0.9, sin(a1) * R * 0.9, 0), 0.16, rgb(170, 166, 220), 1 - 0.45 * k)
 					end
 				end
 			end
@@ -156,7 +154,6 @@ function Signs.new(X: any): any
 	end
 
 	-- ═════ WHERE REALITY SLIPS ═════ a moment before it is there; and the wave from one finger
-	local shell = pile({ shape = "ball", n = 8, mat = "Glass", color = rgb(206, 216, 246), clear = 0.8, cast = false, fixed = true })
 	local function slip(t: number)
 		local u = t - X.THERE
 		if u > -0.12 and u < 0.5 then
@@ -171,7 +168,6 @@ function Signs.new(X: any): any
 					stroke(turn * V(cos(a0) * R, sin(a0) * R, 0), turn * V(cos(a1) * R, sin(a1) * R, 0), 0.14, if i == 1 then rgb(160, 130, 255) else X.PALE, 1 - 0.8 * (1 - k))
 				end
 			end
-			shell.add(c, 10 + 62 * E.out3(k), nil, 0.72 + 0.28 * k)
 			-- the picture is torn in slices for a blink
 			for i = 1, 7 do
 				if u < 0.14 then
@@ -184,24 +180,38 @@ function Signs.new(X: any): any
 		u = t - X.FLICK
 		if u > 0 and u < 1.5 then
 			local from = X.cast.catch + V(0, 0, 2)
+			-- pressed air: thin rings, one after another, wider and wider, and a six-cornered frame that turns between them
 			for i = 0, 5 do
-				local w = u - 0.035 * i
+				local w = u - 0.04 * i
 				if w > 0 then
 					local z = 250 * (1 - exp(-w * 1.5))
 					local R = 3 + 92 * (1 - exp(-w * 2.1))
 					local k = clamp(1 - w / 1.35, 0, 1)
-					local cf = CF(from + V(0, z * 0.05, z)) * A(0, 0.03 * i, i * 0.35 + w * 1.5)
-					if i % 2 == 0 then
-						six.add(cf, R * (1 + 0.1 * i), if i == 2 then rgb(150, 120, 255) else X.PALE, 1 - 0.75 * k)
+					local cf = CF(from + V(0, z * 0.05 - 0.06 * R * (1 - k), z)) * A(0, 0.03 * i, i * 0.35 + w * 1.5)
+					if i % 3 == 1 then
+						for e = 0, 5 do
+							local a0, a1 = e * pi / 3, (e + 1) * pi / 3
+							stroke(cf * V(cos(a0) * R * 1.06, sin(a0) * R * 1.06, 0), cf * V(cos(a1) * R * 1.06, sin(a1) * R * 1.06, 0), 0.12 + R * 0.004, if i == 1 then rgb(160, 132, 255) else X.PALE, 1 - 0.75 * k)
+						end
+					else
+						X.ring(cf * A(pi / 2, 0, 0), R, 0.5 + 3.4 * w, rgb(214, 222, 248), 1 - k, 0.8)
 					end
-					X.ring(cf * A(pi / 2, 0, 0), R, 4 + 16 * w, rgb(214, 222, 248), 1 - k, 0.5)
 				end
 			end
-			for i = 0, 3 do
-				local w = u - 0.05 * i
-				if w > 0 and w < 0.9 then
-					local z = 210 * (1 - exp(-w * 1.9))
-					shell.add(CF(from + V(0, 0, z * 0.7)), V(6 + 150 * w, 6 + 120 * w, 4 + 90 * w), nil, 0.7 + 0.33 * w)
+			-- what it tears along: splinters of light and of stone, all one way
+			for i = 1, if low then 18 else 40 do
+				local w = u - 0.2 * h(i, 1)
+				if w > 0 and w < 0.8 then
+					local a, r = h(i, 2) * 2 * pi, (4 + 34 * h(i, 3)) * (1 - exp(-w * 4))
+					local z = 210 * (1 - exp(-w * (1.6 + h(i, 4))))
+					local p = from + V(sin(a) * r, cos(a) * r * 0.7 + z * 0.02, z)
+					if p.Y > 1 then
+						if i % 3 == 0 then
+							X.void.scrap(CF(p) * CFrame.fromAxisAngle(hv(i), w * 9 + i), 0.6 + 1.8 * h(i, 5) ^ 2, nil, E.into(w / 0.8))
+						else
+							stroke(p, p - V(sin(a) * 0.1, 0, 1) * (5 + 9 * h(i, 6)) * (1 - w), 0.09, X.PALE, 0.35 + 0.65 * w / 0.8)
+						end
+					end
 				end
 			end
 		end
@@ -273,17 +283,20 @@ function Signs.new(X: any): any
 			return
 		end
 		local at, tall = X.cast.place(t)
+		local now = t
+		t = X.still(t)
 		local n = if low then 22 else 54
 		local come, go = E.io(F.span(16.2, 17.6, t)), E.into(F.span(21.85, 22.0, t))
-		if t >= X.THERE then
-			come, go, n = E.out3(F.span(22.1, 22.6, t)), 0, floor(n * 0.6)
+		if now >= X.THERE then
+			come, go, n = E.out3(F.span(22.1, 22.6, t)), E.into(F.span(24.3, 25.1, now)), floor(n * 0.6)
 		end
 		for i = 1, n do
 			local a = i * 2.39996 + t * (0.5 + 0.7 * h(i, 2)) * (if i % 7 == 0 then -1 else 1)
 			local r = tall * (0.55 + 0.75 * h(i, 3)) + 90 * (1 - come)
 			local y = tall * (0.05 + 1.05 * h(i, 4)) + 3 * sin(t + i)
 			local p = at.Position + V(sin(a) * r, y + 0.2 * r * sin(a + i % 3), cos(a) * r)
-			X.void.scrap(CF(p) * CFrame.fromAxisAngle(hv(i), t * (0.4 + h(i, 5)) + i), (0.8 + 4.4 * h(i, 6) ^ 2.4) * (tall / 64) ^ 0.5, nil, 1 - come * (1 - go))
+			local size = (0.8 + 4.4 * h(i, 6) ^ 2.4) * (tall / 64) ^ 0.5
+			X.void.scrap(CF(X.aside(p, size * 1.5, 1)) * CFrame.fromAxisAngle(hv(i), t * (0.4 + h(i, 5)) + i), size, nil, 1 - come * (1 - go))
 		end
 	end
 

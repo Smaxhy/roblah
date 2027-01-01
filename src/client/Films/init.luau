@@ -17,8 +17,10 @@ local Players = game:GetService("Players")
 local FilmKit = require(script:WaitForChild("Kit"))
 
 local Films: any = { playing = nil, tier = nil :: string?, last = nil }
-local WHERE = { sixwings = "SixWings", volcano = "Volcano" }
+local WHERE = { sixwings = "SixWings", volcano = "Volcano", system = "System", systemend = "SystemEnd", inherit = "Inherit" }
 Films.NAMES = WHERE
+-- what is known of this Hunter, for a film that writes it down: a function -> { strength = 120, agility = ... }
+Films.facts = nil :: (() -> any)?
 local stopping = false
 
 function Films.has(name: string): boolean
@@ -41,6 +43,10 @@ function Films.play(name: string, o: any?): boolean
 		local tier = asked or FilmKit.guess()
 		while true do
 			kit = FilmKit.new({ tier = tier, character = o.character or (player and player.Character), origin = o.origin })
+			if Films.facts then
+				local ok, facts = pcall(Films.facts)
+				kit.facts = if ok then facts else nil
+			end
 			film = require(script:WaitForChild(WHERE[name])).new(kit)
 			if not kit:build(o.say) or stopping then
 				error("stopped", 0)
@@ -84,6 +90,7 @@ function Films.play(name: string, o: any?): boolean
 			slow = slow * 0.95 + dt * 0.05
 			if t >= over or stopping then
 				done = true
+				kit.finished = not stopping
 				return
 			end
 			local ok, err = pcall(function()

@@ -510,7 +510,7 @@ function Forms.shapes(Shapes: any)
 	-- wants to place it in; what glows in it is a shape of its own: NAME .. "Light")
 	local Stone = Forms.Stone or require(script.Parent.Parent.Parent:WaitForChild("Beneath"):WaitForChild("Stone"))
 	Forms.Stone = Stone
-	local function of(name: string, make: () -> any, scale: number?, move: Vector3?)
+	local function of(name: string, make: () -> any, scale: number?, move: Vector3?, dim: number?)
 		local kept: any = nil
 		local function part(light: boolean): any
 			local m = if kept then kept else make()
@@ -519,7 +519,16 @@ function Forms.shapes(Shapes: any)
 			local o = new()
 			for i, q in src.v do
 				o.v[i] = (q + (move or V(0, 0, 0))) * (scale or 1)
-				o.c[i] = src.c[i]
+				local c = src.c[i]
+				if dim and not light then
+					-- (what is cut into the gate is dark until it lights)
+					local most = math.max(c.R, c.G, c.B)
+					if most > dim then
+						local k = (dim + 0.12 * (most - dim)) / most
+						c = Color3.new(c.R * k, c.G * k, c.B * k)
+					end
+				end
+				o.c[i] = c
 			end
 			o.t = src.t
 			return o
@@ -569,7 +578,7 @@ function Forms.shapes(Shapes: any)
 	for s = -1, 1, 2 do
 		of(if s < 0 then "leafL" else "leafR", function()
 			return Stone.leaf(s)
-		end, K)
+		end, K, nil, 0.3)
 	end
 	for i, q in { { R = 19, wide = 5, thick = 4.4, teeth = true }, { R = 13.6, wide = 4.2, thick = 5 }, { R = 9, wide = 3.2, thick = 5.8, core = true }, { R = 4.6, wide = 1.7, thick = 3, teeth = true, core = true } } do
 		of("gear" .. i, function() -- (1 from its middle)

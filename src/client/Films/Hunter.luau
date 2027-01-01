@@ -31,8 +31,12 @@ function Hunter.new(kit: any, poses: { any }, o: any?): any
 		P[joint] = F.at(keys)
 	end
 	local gear = if kit.gear then kit:gear() else nil
-	local Q: any = { P = P, hold = gear and gear.hold or "one", long = gear and gear.tip or 3.4 }
-	local BACK = CF(0.82, 0.95, 0.66) * A(0, 0, rad(142)) * A(0, rad(4), 0)
+	local long, tail = if gear then gear.tip else 3.4, if gear then gear.tail else 0.6
+	local Q: any = { P = P, hold = gear and gear.hold or "one", long = long, armed = long > 0.5 }
+	-- across the back: its middle between the shoulders (a pole's too), a blade's hilt over the right one
+	local mid = math.max(0, (long - tail) / 2 - 1.25)
+	local BACK = CF(0.82, 0.95, 0.66) * A(0, 0, rad(142)) * A(0, rad(4), 0) * CF(0, -mid * (if gear and gear.hold == "pole" then 1 else 0.35), 0)
+	local BACKL = CF(-0.82, 0.95, 0.74) * A(0, 0, rad(-142)) * A(0, rad(4), 0)
 	function Q.at(root: CFrame, t: number, more: any?): any
 		more = more or {}
 		local function a(j: string): number
@@ -51,15 +55,23 @@ function Hunter.new(kit: any, poses: { any }, o: any?): any
 			return low * CF(s * 0.5, -1, 0) * A(0, 0, s * rad(a(q))) * A(rad(a(p)), 0, 0) * CF(0, -1, 0)
 		end
 		local L: any = { torso = torso, head = head, left = arm(-1, "la", "ls", "lc"), right = arm(1, "ra", "rs", "rc"), leftLeg = leg(-1, "ll", "lo"), rightLeg = leg(1, "rl", "ro") }
-		local inHand = L.right * CF(0, -1, 0) * A(0, rad(a("wz")), 0) * A(rad(-90 - a("wx")), 0, 0)
-		local back = torso * BACK
 		local k = if o.draw then F.ease.io(F.span(o.draw, o.draw + 0.09, t)) else 1
-		L.weapon = if k <= 0 then back elseif k >= 1 then inHand else back:Lerp(inHand, k)
+		local function hold(hand: CFrame, back: CFrame, s: number): CFrame
+			local inHand = hand * CF(0, -1, 0) * A(0, rad(s * a("wz")), 0) * A(rad(-90 - a("wx")), 0, 0)
+			return if k <= 0 then torso * back elseif k >= 1 then inHand else (torso * back):Lerp(inHand, k)
+		end
+		if Q.armed then
+			L.weapon = hold(L.right, BACK, 1)
+		end
+		if gear and gear.left then
+			L.weaponL = hold(L.left, BACKL, -1)
+		end
 		kit:body(L)
 		Q.limbs = L
 		Q.fist = (L.right * CF(0, -1, 0)).Position
-		Q.grip = L.weapon
-		Q.tip = L.weapon * V(0, Q.long, 0)
+		-- (with nothing to point, his fist is the end of him)
+		Q.grip = L.weapon or L.right * CF(0, -1, 0)
+		Q.tip = if L.weapon then L.weapon * V(0, long, 0) else L.right * V(0, -1.1, 0)
 		return L
 	end
 	return Q

@@ -15,7 +15,7 @@ local Hall = {}
 Hall.GATE = 26 -- (z of the doors)
 -- the watchers: { x, z, whose body, what it does, when its eyes light, how tall }
 Hall.POSTS = {
-	{ -43, 2, "vigil", "bar", 5.9, 92 }, { 52, -42, "sentinel", "drive", 5.4, 92 },
+	{ -43, -27, "vigil", "bar", 5.9, 92 }, { 52, -42, "sentinel", "drive", 5.4, 92 },
 	{ -62, -66, "hollow", "stand", 5.55, 92 }, { 70, -116, "judicator", "stand", 5.25, 92 },
 	{ -76, -132, "architect", "stand", 5.7, 92 }, { 196, -60, "vigil", "stand", 5.8, 92 },
 	{ -196, -60, "sentinel", "guard", 6.0, 92 }, { 200, -140, "hollow", "kneel", 6.1, 92 },
@@ -58,6 +58,7 @@ function Hall.new(X: any): any
 	function Q.leaf(s: number, t: number): CFrame
 		return O * CF(s * open(t) * OPEN * WIDE, 0.25 * F.hit(t - 2.5, 0.1), GZ)
 	end
+	local LIT = rgb(150, 190, 255)
 	-- its signs, from the floor up: each lights when the climb comes by
 	local SIGNS = {}
 	do
@@ -153,8 +154,8 @@ function Hall.new(X: any): any
 			local flash = F.hit(t - q.on, 0.22)
 			local base2 = if abs(q.s) == 1 then Q.leaf(q.s, t) else O * CF(0, 0, GZ)
 			local x = if q.s == -2 then -q.x else q.x
-			local k = on * (0.5 + 0.12 * sin(t * 1.7 + q.y * 0.3) + 0.75 * flash) * out * (if t > 11 then 0 else 1)
-			glyph[q.g].add(base2 * CF(x, q.y, q.z), V(q.size, q.size, q.size * 1.6), F.mix(rgb(20, 21, 28), if flash > 0.3 then X.WHITE else X.BLUE, k), 0)
+			local k = on * (0.86 + 0.1 * sin(t * 1.7 + q.y * 0.3)) * out * (if t > 11 then 0 else 1)
+			glyph[q.g].add(base2 * CF(x, q.y, q.z), V(q.size, q.size, q.size * 1.6), F.mix(rgb(20, 21, 28), F.mix(LIT, X.WHITE, min(1, flash * 1.4)), k), 0)
 		end
 	end
 

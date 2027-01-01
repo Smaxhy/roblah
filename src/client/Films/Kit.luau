@@ -567,7 +567,9 @@ local function bodyOf(k: any): any
 	end
 	for _, j in copy:GetDescendants() do
 		if j:IsA("JointInstance") and j.Part0 and j.Part1 then
-			link(j.Part0, j.Part1, j.C0 * j.C1:Inverse())
+			if (j :: any).Enabled ~= false then -- (a weapon hangs from two joints, hand and back: only one of them is on)
+				link(j.Part0, j.Part1, j.C0 * j.C1:Inverse())
+			end
 		elseif j:IsA("WeldConstraint") and j.Part0 and j.Part1 then
 			link(j.Part0, j.Part1, j.Part0.CFrame:ToObjectSpace(j.Part1.CFrame))
 		end
@@ -584,6 +586,41 @@ local function bodyOf(k: any): any
 			end
 		end
 		i += 1
+	end
+	-- a film that swings the weapon itself (Kit:gear): what hangs from each wrist is told from the grip, its line up (+Y), its
+	-- flat side to +X; what isn't pointed at anybody (a shield, a bow, a book, gauntlets) stays with its arm
+	local held: { [any]: CFrame } = {}
+	if k.armed then
+		for _, side in { "Right", "Left" } do
+			local wrist = copy:FindFirstChild("WeaponWrist" .. side, true)
+			if wrist then
+				local axis, flat = wrist:GetAttribute("GripAxis"), wrist:GetAttribute("GripFlat")
+				local aims = wrist:GetAttribute("GripAims") == true and axis ~= nil
+				local W = CF()
+				if aims then
+					local x = flat or V(1, 0, 0)
+					x -= axis * x:Dot(axis)
+					x = if x.Magnitude > 0.05 then x.Unit else (if abs(axis.Y) > 0.9 then V(1, 0, 0) else V(0, 1, 0)):Cross(axis).Unit
+					W = CFrame.fromMatrix(V(0, 0, 0), x, axis.Unit)
+				end
+				local g = if aims then (if side == "Right" then "weapon" else "weaponL") elseif side == "Right" then "right" else "left"
+				local home = if aims then W:Inverse() else CF(0, -1, 0)
+				held[wrist] = home
+				local open, n = { wrist }, 1
+				while open[n] do
+					for _, l in links[open[n]] or {} do
+						local q = l[1]
+						if held[q] == nil and not LIMB[q.Name] and q.Name ~= "HumanoidRootPart" then
+							held[q] = held[open[n]] * l[2]
+							groups[q] = g
+							table.insert(open, q)
+						end
+					end
+					n += 1
+				end
+				groups[wrist] = g
+			end
+		end
 	end
 	-- (an R15 body is taller or shorter: each group hangs from its own first joint, at R6's place)
 	local own: { [string]: Vector3 } = {}
@@ -613,7 +650,9 @@ local function bodyOf(k: any): any
 			if g == "head" and not r15 then
 				rest = REST.head
 			end
-			if at[p] then
+			if held[p] then
+				table.insert(parts, { p, g, held[p] })
+			elseif at[p] then
 				table.insert(parts, { p, g, CF(-rest) * at[p] })
 			else
 				p.Transparency = 1
@@ -671,6 +710,124 @@ local function standFigure(k: any): any
 end
 function Kit:body(list: any)
 	self.limbs = list
+end
+-- what the Hunter holds: { hold = how (Hunter/WeaponGrips), tip, tail = studs from the grip, left = a second one in the other
+-- hand }. Asked for before it is built, it also means: the film moves it by itself (limbs.weapon, limbs.weaponL)
+function Kit:gear(): any
+	self.armed = true
+	local who = self.character
+	local function wrist(side: string): any
+		return who and who:FindFirstChild("WeaponWrist" .. side, true)
+	end
+	local out: any = { hold = "fist", tip = 0, tail = 0, left = false }
+	pcall(function()
+		local grips: any = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("WeaponGrips"))
+		local family = who and who:GetAttribute("WeaponFamily")
+		if family and family ~= "" then
+			out.hold = grips.of(family).hold
+		end
+	end)
+	local r, l = wrist("Right"), wrist("Left")
+	if r and r:GetAttribute("GripAims") == true then
+		out.tip, out.tail = r:GetAttribute("GripTip") or 0, r:GetAttribute("GripTail") or 0
+	end
+	out.left = l ~= nil and l:GetAttribute("GripAims") == true
+	return out
+end
+-- what is written on the screen now: a list of blocks (client/Films/Lettering), or nothing. after: seconds its last words
+-- may still stand when the film is over and the game goes on under them
+function Kit:panel(list: any?, after: number?)
+	self.words, self.after = list, after
+end
+local function write(k: any)
+	local list = k.words
+	local ui = k.page
+	if list == nil or #list == 0 then
+		if ui and ui.gui.Enabled then
+			ui.gui.Enabled = false
+		end
+		return
+	end
+	local L: any = require(script.Parent:WaitForChild("Lettering"))
+	if ui == nil then
+		local who = game:GetService("Players").LocalPlayer
+		local home = who and who:FindFirstChildOfClass("PlayerGui")
+		if not home then
+			return
+		end
+		local gui = Instance.new("ScreenGui")
+		gui.Name, gui.IgnoreGuiInset, gui.ResetOnSpawn, gui.DisplayOrder, gui.ZIndexBehavior = "FilmWords", true, false, 88, Enum.ZIndexBehavior.Sibling
+		gui.Parent = home
+		ui = { gui = gui, texts = {}, rules = {}, strips = {}, font = Font.new("rbxasset://fonts/families/Jura.json", Enum.FontWeight.Bold) }
+		k.page = ui
+	end
+	ui.gui.Enabled = true
+	local size = ui.gui.AbsoluteSize
+	local nt, nr, ns = 0, 0, 0
+	local function frame(into: any, n: number, q: any, z: number): any
+		local f = into[n]
+		if not f then
+			f = Instance.new("Frame")
+			f.AnchorPoint, f.BorderSizePixel, f.ZIndex = Vector2.new(0.5, 0.5), 0, z
+			if z == 1 then
+				local g = Instance.new("UIGradient")
+				g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.24, 0), NumberSequenceKeypoint.new(0.76, 0), NumberSequenceKeypoint.new(1, 1) })
+				g.Parent = f
+			end
+			f.Parent = ui.gui
+			into[n] = f
+		end
+		f.Visible, f.BackgroundColor3, f.BackgroundTransparency = true, q.color, q.clear
+		f.Position, f.Size = UDim2.fromOffset(q.x, q.y), UDim2.fromOffset(q.w, q.h)
+		return f
+	end
+	for _, b in list do
+		local p = L.at(b, size.X, size.Y)
+		if p.strip then
+			ns += 1
+			frame(ui.strips, ns, p.strip, 1)
+		end
+		for _, q in p.rules do
+			nr += 1
+			frame(ui.rules, nr, q, 2)
+		end
+		for _, q in p.texts do
+			nt += 1
+			local l = ui.texts[nt]
+			if not l then
+				l = Instance.new("TextLabel")
+				l.BackgroundTransparency, l.FontFace, l.RichText, l.TextWrapped, l.ZIndex = 1, ui.font, true, false, 3
+				local e = Instance.new("UIStroke")
+				e.Thickness, e.Transparency = 1.5, 0.5
+				e.Parent = l
+				l.Parent = ui.gui
+				ui.texts[nt] = l
+			end
+			local left = q.side == "left"
+			l.AnchorPoint = Vector2.new(if left then 0 else 0.5, 0.5)
+			l.TextXAlignment = if left then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center
+			l.Position, l.Size = UDim2.fromOffset(q.x, q.y), UDim2.fromOffset(floor(size.X * 0.92), q.size + 8)
+			l.TextSize, l.TextColor3, l.Visible = q.size, q.color, true
+			l.UIStroke.Color = q.edge
+			if l.Text ~= q.text then
+				l.Text = q.text
+			end
+		end
+	end
+	for i, x in { { ui.texts, nt }, { ui.rules, nr }, { ui.strips, ns } } do
+		for n = x[2] + 1, #x[1] do
+			x[1][n].Visible = false
+		end
+	end
+end
+-- one of the game's great bodies (client/Films/Bodies); how it moves: client/Films/Actor
+function Kit:rig(id: string, o: any): any
+	local r = (require(script.Parent:WaitForChild("Bodies")) :: any).rig(self, id, o)
+	if r then
+		self.rigs = self.rigs or {}
+		table.insert(self.rigs, r)
+	end
+	return r
 end
 
 -- ═════ BUILDING IT ═════ a little a frame
@@ -1097,6 +1254,7 @@ function Kit:flush()
 		Workspace:BulkMoveTo(self.mp, self.mc, Enum.BulkMoveMode.FireCFrameChanged)
 	end
 	self:sky()
+	write(self)
 	local cam = Workspace.CurrentCamera
 	if cam and self.camera and self.taken then
 		cam.CameraType = Enum.CameraType.Scriptable
@@ -1105,6 +1263,31 @@ function Kit:flush()
 end
 
 function Kit:destroy()
+	if self.page then
+		local page, list, left = self.page, self.words, if self.finished then self.after or 0 else 0
+		if left > 0 and list and #list > 0 then
+			self.page = nil
+			task.spawn(function()
+				local k = { words = list, page = page }
+				local now = os.clock()
+				local till = now + left
+				while now < till and page.gui.Parent and #k.words > 0 do
+					local dt = task.wait()
+					now += dt
+					for _, b in k.words do
+						b.t += dt
+					end
+					if not pcall(write, k) then
+						break
+					end
+				end
+				page.gui:Destroy()
+			end)
+		else
+			page.gui:Destroy()
+			self.page = nil
+		end
+	end
 	if self.dead then
 		return
 	end

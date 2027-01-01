@@ -102,8 +102,8 @@ local POSES = {
 	{ 23.7, { rx = 0, la = 96, ls = 30, ra = 110, rs = 34, ll = 82, rl = 74, lo = 8, ro = 9, hx = -40, wx = 40 } }, { 23.9, { rx = 0, la = 84, ls = 58, ra = 70, rs = 62, ll = 58, rl = 36, lo = 14, ro = 12, hx = -18, wx = 50 } }, { 24.15, { la = 40, ls = 88, ra = 100, rs = 58, ll = 18, rl = 64, lo = 15, ro = 14, hx = 16, wx = 50 } },
 	{ 24.38, { la = 110, ls = 36, ra = 60, rs = 58, ll = 66, rl = 30, lo = 10, ro = 12, hx = -20, wx = 50 } }, { 24.58, { la = 46, ls = 72, ra = 112, rs = 44, ll = 24, rl = 58, lo = 13, ro = 10, hx = 10, wx = 60 } }, { 24.78, { la = 120, ls = 40, ra = 96, rs = 50, ll = 30, rl = 10, lo = 12, ro = 9, hx = 0, wx = 80 } },
 	{ 25.15, like(FLAT, { ls = 44, rs = 52 }) }, { 25.45, FLAT }, { 25.88, like(FLAT, { hx = 14 }) }, { 25.96, like(FLAT, { hx = -4, ls = 40, rs = 44 }) }, { 26.6, like(FLAT, { hx = 30 }) }, { 27.6, like(FLAT, { hx = 42, la = 128, ra = 136 }) },
-	{ 28.15, { la = 100, ls = 12, ra = 88, rs = 22, ll = 40, rl = 0, lo = 6, ro = 5, hx = 30, wx = 70 } }, { 28.6, { rx = -12, ty = 6, la = 58, ls = 12, ra = 22, rs = 30, ll = 92, rl = -14, lo = 6, ro = 6, hx = 24, wx = 44 } },
-	{ 29.1, { rx = -16, ty = -6, la = 26, ls = 16, ra = 14, rs = 24, ll = 40, rl = -22, lo = 5, ro = 6, hx = 16, wx = 30 } }, { 29.6, { rx = -3, la = 6, ls = 8, ra = 10, rs = 10, ll = 6, rl = -6, hx = 4, wx = 16 } }, { 30, {} },
+	{ 28.15, { la = 100, ls = 12, ra = 88, rs = 22, ll = 40, rl = 0, lo = 6, ro = 5, hx = 30, wx = 70 } }, { 28.6, { rx = -12, ty = 6, la = 58, ls = 12, ra = 22, rs = 34, ll = 92, rl = -14, lo = 6, ro = 6, hx = 24, wx = 66, wz = -34 } },
+	{ 29.1, { rx = -16, ty = -6, la = 26, ls = 16, ra = 14, rs = 30, ll = 40, rl = -22, lo = 5, ro = 6, hx = 16, wx = 56, wz = -40 } }, { 29.6, { rx = -3, la = 6, ls = 8, ra = 12, rs = 20, ll = 6, rl = -6, hx = 4, wx = 46, wz = -40 } }, { 30, { ra = 10, rs = 16, ls = 6, wx = 44, wz = -38 } },
 }
 
 -- ── the camera: shots. Each has a place, something it looks at, a lens, a lean; `near`: both told from the Hunter ──
@@ -114,8 +114,8 @@ local LAST = V(0, 3, 92)
 local SHOTS: { any } = {
 	{ from = 0, near = true, hall = true, -- the gate: behind him, along the floor, and up, up; through it with him
 		at = { { 0, V(9.5, 4.5, 33) }, { 1.2, V(5.4, 0.2, 21) }, { 2.5, V(2.2, -1.9, 12.4) }, { 3.3, V(1.2, 0.4, 12.6) }, { 4.6, V(-1.6, 2.6, 12.6) }, { 5.25, V(-2.6, 3.0, 13.6) } },
-		to = { { 0, V(0, 20, -20) }, { 1.1, V(0, 30, -22) }, { 2.5, V(0, 21, -14) }, { 3.2, V(0, 8, -14) }, { 4.6, V(0, 8, -24) }, { 5.25, V(0, 10, -24) } },
-		fov = { { 0, 62 }, { 2.5, 78 }, { 3.4, 70 }, { 5.25, 66 } } },
+		to = { { 0, V(0, 20, -20) }, { 1.1, V(0, 28, -22) }, { 2.5, V(0, 18, -14) }, { 3.2, V(0, 8, -14) }, { 4.6, V(0, 8, -24) }, { 5.25, V(0, 10, -24) } },
+		fov = { { 0, 64 }, { 1.1, 78 }, { 2.5, 82 }, { 3.4, 70 }, { 5.25, 66 } } },
 	{ from = 5.25, hall = true, -- from the doorway, low: how small he is, and what stands on both sides of him and turns its heads
 		at = { { 5.25, V(11, 2.4, 61) }, { 6.4, V(6, 2.1, 51) } },
 		to = { { 5.25, V(-4, 37, -50) }, { 6.4, V(-3, 39, -50) } },
@@ -143,12 +143,12 @@ local SHOTS: { any } = {
 		at = { { 17.42, V(4.5, 2.6, 27) }, { 18.5, V(3.4, 3.0, 26) }, { 19.0, V(1, 3.8, 29) }, { 19.4, V(-4, 4.4, 31) }, { 19.8, V(-5.5, 3.4, 27.5) }, { 20.2, V(-9.5, 3.2, 27) }, { 20.56, V(-11, 3.8, 24) }, { 20.9, V(-10.5, 4.6, 25.5) }, { 21.24, V(-12, 3.8, 25) }, { 21.6, V(-9, 4.4, 20.5) }, { 21.95, V(-5.4, 5.0, 23.5) }, { 22.06, V(-5.2, 5.2, 24.4) }, { 22.3, V(-5.2, 4.0, 23.4) }, { 22.5, V(-10, 7, 16), V(-34, 24, -52) }, { 22.78, V(-21, 14.5, 0.5), V(-8, 4, -14) }, { 22.92, V(-21, 15, -1.2) }, { 23.62, V(-14.6, 15.6, -3.4) },
 			-- (and along with him, all across the plate)
 			{ 23.72, V(-17, 16.4, 1), V(-60, 2, 80) }, { 23.95, V(-31, 15, 26), V(-30, -10, 124) }, { 24.2, V(-32, 10, 52), V(14, -14, 104) }, { 24.45, V(-24, 6, 76) }, { 24.85, V(-12, 3.6, 99) }, { 25.3, V(-6.5, 3.4, 106.5) } },
-		to = { { 17.42, V(0, 15, -20) }, { 18.5, V(-1, 14, -20) }, { 19.0, V(-7, 9, -6) }, { 19.4, V(-7, 7.6, 1) }, { 19.8, V(-5, 6.4, 3) }, { 20.2, V(-8.4, 6.2, 4) }, { 20.56, V(-7.6, 6.4, 3) }, { 20.9, V(-9, 6.6, 2) }, { 21.24, V(-14, 5.6, 6) }, { 21.6, V(-8, 6, 0) }, { 21.95, V(-1, 9, -12) }, { 22.08, V(0, 15, -20) }, { 22.35, V(0, 14.5, -18) }, { 22.55, V(-1, 15, -12) }, { 22.78, V(-1.4, 19.4, -11) }, { 23.62, V(-1.8, 20.6, -10.6) },
+		to = { { 17.42, V(0, 15, -20) }, { 18.5, V(-1, 14, -20) }, { 19.0, V(-7, 9, -6) }, { 19.4, V(-7, 7.6, 1) }, { 19.8, V(-5, 6.4, 3) }, { 20.2, V(-8.4, 6.2, 4) }, { 20.56, V(-7.6, 6.4, 3) }, { 20.9, V(-9, 6.6, 2) }, { 21.24, V(-14, 5.6, 6) }, { 21.6, V(-8, 6, 0) }, { 21.95, V(-1, 9, -12) }, { 22.08, V(0, 15, -20) }, { 22.35, V(0, 14.5, -18) }, { 22.55, V(-1, 15, -12) }, { 22.78, V(-1.4, 19.4, -11) }, { 23.62, V(-1.7, 21.4, -11.2) },
 			{ 23.72, V(-3, 17.4, -1), V(0, 0, 90) }, { 23.95, V(-2, 14, 30), V(0, -12, 110) }, { 24.2, V(0, 9, 51) }, { 24.45, V(0, 4, 69) }, { 24.85, V(0, 4, 80) }, { 25.3, V(0, 9, 40) } },
 		fov = { { 17.42, 70 }, { 18.5, 68 }, { 19.4, 62 }, { 20.56, 58 }, { 21.24, 56 }, { 21.95, 66 }, { 22.2, 70 }, { 22.78, 58 }, { 23.0, 52 }, { 23.62, 46 }, { 23.8, 66 }, { 24.2, 74 }, { 25.3, 62 } },
 		lean = { { 17.42, 0 }, { 19.5, 0 }, { 19.9, 0.05 }, { 20.3, -0.04 }, { 20.9, 0 }, { 23.7, 0 }, { 23.95, -0.09 }, { 24.5, 0 }, { 25.3, 0 } } },
 	{ from = 25.3, there = true, -- at its feet: the arms, the rings, the weight of everything
-		at = { { 25.3, V(-15, 2.4, 31) }, { 25.9, V(-11, 2.0, 29) }, { 26.72, V(-6.5, 2.6, 27) } },
+		at = { { 25.3, V(-13, 2.2, 27) }, { 25.9, V(-10.5, 2.0, 27) }, { 26.72, V(-6.5, 2.6, 27) } },
 		to = { { 25.3, V(0, 20, 0) }, { 25.9, V(0, 21, 0) }, { 26.72, V(0, 21.5, 0) } },
 		fov = { { 25.3, 76 }, { 25.88, 72 }, { 26.0, 78 }, { 26.72, 74 } } },
 	{ from = 26.72, -- the broken ones put themselves together again
@@ -180,7 +180,7 @@ local LOOK = {
 	dark = { ambient = rgb(120, 128, 164), ambientLow = rgb(64, 68, 92), ambientPower = 0.3, sun = V(0.1, 0.7, -0.7), sunColor = rgb(190, 206, 250), sunPower = 0.5, haze = rgb(20, 23, 36), fogNear = 40, fogFar = 460, exposure = 0.15 },
 	wake = { ambient = rgb(156, 164, 200), ambientLow = rgb(92, 94, 122), ambientPower = 1.6, sun = V(-0.3, 0.6, -0.74), sunColor = rgb(208, 218, 252), sunPower = 4.6, haze = rgb(62, 69, 98), fogNear = 60, fogFar = 800, exposure = 0.26 },
 	falls = { ambient = rgb(160, 166, 206), ambientLow = rgb(96, 94, 132), ambientPower = 1.7, sun = V(-0.3, 0.66, -0.66), sunColor = rgb(214, 224, 255), sunPower = 4.8, haze = rgb(44, 46, 74), fogNear = 90, fogFar = 1500, exposure = 0.28 },
-	below = { ambient = rgb(166, 170, 208), ambientLow = rgb(108, 100, 142), ambientPower = 1.7, sun = V(-0.45, 0.66, -0.5), sunColor = rgb(226, 230, 252), sunPower = 4.6, haze = rgb(48, 46, 78), fogNear = 110, fogFar = 1500, exposure = 0.28 },
+	below = { ambient = rgb(166, 170, 208), ambientLow = rgb(108, 100, 142), ambientPower = 1.7, sun = V(-0.45, 0.66, -0.5), sunColor = rgb(226, 230, 252), sunPower = 4.6, haze = rgb(42, 42, 64), fogNear = 110, fogFar = 1500, exposure = 0.28 },
 }
 local WHEN: { any } = { { 0, "gate" }, { 2.6, "gate" }, { 4.6, "hall" }, { 7.95, "hall" }, { 8.0, "dark" }, { 9.4, "dark" }, { 10.7, "wake" }, { 13.55, "wake" }, { 14.0, "falls" }, { 15.3, "falls" }, { 16.0, "below" }, { 30, "below" } }
 
@@ -190,6 +190,7 @@ function Film.new(kit: any, o: any): any
 	X.BREAK, X.LAND, X.BACK, X.DRIVE, X.KNEEL, X.EYES, X.THERE, X.FLICK, X.SLAM, X.ARMOR, X.SCAN = 13.6, 16.0, 11.42, 7.1, 12.95, 8.85, 22.0, 23.65, 25.9, 27.6, 11.45
 	X.PALE, X.WHITE, X.BLUE = rgb(206, 220, 250), rgb(242, 247, 255), rgb(150, 196, 255)
 	X.Lay = o and o.Lay or require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Beneath"):WaitForChild("Lay")) :: any
+	X.Words = o and o.Words or require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Beneath"):WaitForChild("Words")) :: any
 	Forms.shapes(kit.Shapes)
 	local pile, flush = Piles.new(kit, X)
 	X.pile = pile
@@ -224,6 +225,10 @@ function Film.new(kit: any, o: any): any
 	function X.sick(t: number): number
 		return E.io(F.span(12.0, 12.5, t))
 	end
+	-- the time of everything that only floats: at the catch it stands still with the rest of the world
+	function X.still(t: number): number
+		return if t < 22.8 then t elseif t < 23.66 then 22.8 + 0.02 * (t - 22.8) else t - 0.84
+	end
 	local REACH_ = X.Lay.REACH - 6
 	function X.onPlate(p: Vector3): boolean
 		return p.X * p.X + p.Z * p.Z < REACH_ * REACH_ and X.Lay.tileAt(p.X, p.Z) ~= nil
@@ -235,10 +240,10 @@ function Film.new(kit: any, o: any): any
 	X.cast = cast
 	-- lightning: when, from, to, how thick, how bright
 	local BOLTS = {
-		{ 16.6, V(-420, 320, -380), V(-300, -160, -420), 4, 0.35 }, { 17.2, V(380, 300, -420), V(520, -140, -300), 4, 0.3 },
-		{ 25.9, V(60, 420, -210), V(140, -60, -170), 4.5, 1 }, { 25.98, V(-90, 430, -180), V(-190, -90, -120), 4.5, 1 }, { 26.12, V(220, 380, 20), V(190, -120, -60), 4, 0.8 }, { 26.24, V(-240, 400, 40), V(-170, -100, -10), 4, 0.8 },
-		{ 26.44, V(20, 440, -320), V(-60, -80, -300), 5, 0.9 }, { 26.8, V(260, 400, -260), V(200, -100, -330), 4, 0.6 }, { 27.14, V(-230, 420, -300), V(-280, -90, -240), 4, 0.6 }, { 27.5, V(110, 420, -360), V(60, -120, -380), 5, 0.6 },
-		{ 28.5, V(-330, 420, -330), V(-260, -120, -380), 4, 0.35 }, { 29.2, V(360, 420, -300), V(300, -120, -380), 4, 0.35 },
+		{ 16.6, V(-420, 320, -380), V(-300, -160, -420), 2.2, 0.35 }, { 17.2, V(380, 300, -420), V(520, -140, -300), 2.2, 0.3 },
+		{ 25.9, V(60, 420, -210), V(140, -60, -170), 2.2, 1 }, { 25.98, V(-90, 430, -180), V(-190, -90, -120), 2.2, 1 }, { 26.12, V(220, 380, 20), V(190, -120, -60), 2, 0.8 }, { 26.24, V(-240, 400, 40), V(-170, -100, -10), 2, 0.8 },
+		{ 26.44, V(20, 440, -320), V(-60, -80, -300), 2.4, 0.9 }, { 26.8, V(260, 400, -260), V(200, -100, -330), 2, 0.6 }, { 27.14, V(-230, 420, -300), V(-280, -90, -240), 2, 0.6 }, { 27.5, V(110, 420, -360), V(60, -120, -380), 2.4, 0.6 },
+		{ 28.5, V(-330, 420, -330), V(-260, -120, -380), 2.2, 0.35 }, { 29.2, V(360, 420, -300), V(300, -120, -380), 2.2, 0.35 },
 	}
 	local PILLARS = {}
 	for i, q in { { -96, -150 }, { 98, -156 }, { -196, -60 }, { 200, -70 }, { -46, -214 }, { 52, -222 } } do
@@ -247,14 +252,14 @@ function Film.new(kit: any, o: any): any
 	local S = V(X.Lay.STAND[1], 0, X.Lay.STAND[2])
 	local void = Void.new(X, { from = 13.8, slam = X.SLAM, flick = X.FLICK, bolts = BOLTS, pillars = PILLARS })
 	X.void = void
-	void.hit(16.0, V(0, 0, 6), 9, { chips = 26 })
+	void.hit(16.0, V(0, 0, 6), 9, { chips = 26, dust = 0.45 })
 	for _, g in cast.G do
 		void.hit(g.lands, g.post, g.tall * 1.05, { chips = 24 })
 	end
 	void.hit(19.93, V(-3, 0, -9), 8, { chips = 14, arms = 5 })
-	void.hit(21.25, V(-16.2, 0, 7.4), 8, { chips = 18, arms = 6 })
-	void.hit(24.39, V(-1, 0, 63.5), 6, { chips = 14, arms = 5 })
-	void.hit(24.77, V(-0.7, 0, 82), 4.5, { chips = 9, arms = 4, quiet = true })
+	void.hit(21.25, V(-16.2, 0, 7.4), 8, { chips = 18, arms = 6, dust = 0.3 })
+	void.hit(24.39, V(-1, 0, 63.5), 6, { chips = 14, arms = 5, dust = 0.5 })
+	void.hit(24.77, V(-0.7, 0, 82), 4.5, { chips = 9, arms = 4, quiet = true, dust = 0.3 })
 	void.hit(X.SLAM, S, 24, { chips = 30, arms = 9 })
 	local signs = Signs.new(X)
 	cast.ready()
@@ -489,7 +494,8 @@ function Film.new(kit: any, o: any): any
 		kit:env(state)
 		-- (far off: pale along the edge of the world, black over and under it)
 		local void_ = F.span(13.6, 14, t)
-		dome.add(CF(X.eye), V(960, 960, 960), F.mix(state.haze, rgb(44, 42, 74), void_))
+		-- (while he falls, the pale edge of the world is under him)
+		dome.add(CF(X.eye) * A(1.25 * (if t < 16.02 then E.io(F.span(13.8, 14.8, t)) else 0), 0, 0), V(960, 960, 960), F.mix(state.haze, rgb(38, 38, 60), void_))
 		mists(t)
 		-- the lamp over him, which never goes out; a rim from behind, so that he stands off the stone
 		local P = X.P
@@ -510,9 +516,9 @@ function Film.new(kit: any, o: any): any
 			glare:set(P + V(0, 0.5, 0) + toCam * 3.4, rgb(196, 206, 255), 0.26 * F.bump(11.45, 11.8, 13.3, 13.65, t), 16)
 		elseif t > 20.5 and t < 24 then
 			local q = if t < 21.2 then HITS[1] elseif t < 22.5 then HITS[2] else HITS[3]
-			glare:set(q[2], X.WHITE, 4 * q[4] * F.hit(t - q[1], 0.09) + (if t > X.FLICK then 3 * F.hit(t - X.FLICK, 0.15) else 0), 40)
+			glare:set(q[2], X.WHITE, 1.5 * q[4] * F.hit(t - q[1], 0.09) + (if t > X.FLICK then 3 * F.hit(t - X.FLICK, 0.15) else 0), 40)
 		elseif t > 25.9 then
-			glare:set(V(0, 26, -14), rgb(206, 212, 255), 0.9 * E.io(F.span(25.9, 26.8, t)), 60)
+			glare:set(S + V(0, 40, -16), rgb(206, 212, 255), 0.9 * E.io(F.span(25.9, 26.8, t)), 60)
 		else
 			glare:off()
 		end
@@ -523,6 +529,33 @@ function Film.new(kit: any, o: any): any
 			lamp[1]:off()
 			lamp[2]:off()
 		end
+	end
+
+	-- ── what it writes ──
+	local W = X.Words
+	local STATS = { "strength", "agility", "intelligence", "vitality", "willpower", "luck" }
+	local facts = kit.facts or {}
+	local stats = {}
+	for i, k in STATS do
+		-- (his own numbers; where nobody told them, a number it makes up itself)
+		local v = tonumber(facts[k]) or floor(60 + 340 * h(i, 77))
+		stats[i] = { text = string.upper(k) .. "   " .. floor(v), from = 11.5 + 0.035 * i, kind = "stat" }
+	end
+	local found = { { text = W.FOUND[1], from = 12.2, kind = "line" }, { text = W.FOUND[2], from = 12.75, kind = "line" } }
+	local title = { { text = W.NAME, from = 28.35, kind = "head" }, { text = W.TITLE, from = 28.6, kind = "line" }, { text = table.concat(W.THREAT, " "), from = 29.0, kind = "line" } }
+	local function page(t: number)
+		local list = {}
+		if t > 11.5 and t < 12.5 then
+			table.insert(list, { lines = stats, t = t, leaves = 12.22, x = 0.07, y = 0.42, side = "left", plain = true, rot = 1.1 * F.span(11.98, 12.25, t) })
+		end
+		if t > 12.2 and t < 13.9 then
+			table.insert(list, { lines = found, t = t, leaves = 13.5, x = 0.73, y = 0.22 })
+		end
+		if t > 28.3 then
+			-- (beside it, never before it; it stands a moment longer, over the first step of the fight)
+			table.insert(list, { lines = title, t = t, leaves = 30.4, x = 0.235, y = 0.3, rot = 0.8 * F.hit(t - 29.62, 0.05) })
+		end
+		kit:panel(list, if t > 28.3 then 0.7 else nil)
 	end
 
 	local film: any = { length = Film.LENGTH, beats = Film.beats, X = X, END = Film.END }
@@ -536,6 +569,7 @@ function Film.new(kit: any, o: any): any
 		signs.at(t)
 		sparks(t)
 		light(t)
+		page(t)
 		X.was = t
 		flush()
 	end

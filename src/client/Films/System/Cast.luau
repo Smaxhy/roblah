@@ -66,8 +66,8 @@ function Cast.new(X: any): any
 		if q.way == "bar" then
 			-- the one whose halberd comes down across the way out
 			local up = with(stand, { look = 0.9, R = { 0.5, -0.1, 0.62 }, GR = { 104, 0, 0 }, Chest = { 4, -8, 0 }, Torso = { 2, -6, 0 } })
-			local down = with(stand, { look = 0.9, Body = { -6, -6, 0, 0, -2.2, 1.0 }, Torso = { -12, -14, 0 }, Chest = { -8, -10, 0 }, R = { 0.5, -0.62, 0.72 }, GR = { -23, 52, 0 }, L = { 0.1, -0.5, 0.7 }, FootR = { 0.9, 0, 3.4, 0, -16 }, FootL = { 0.6, 0, -2.2, 0, -10 } })
-			keys = { { 0, stand }, { e, stand }, { 6.15, with(stand, seen) }, { 6.5, up }, { 6.62, up }, { 6.86, down }, { 6.93, with(down, { GR = { -19, 52, 0 } }) }, { 7.05, down }, { K, down }, { K + 0.62, with(kneel, { GR = { -10, 50, 0 } }) } }
+			local down = with(stand, { look = 0.9, Body = { -6, -6, 0, 0, -2.2, 1.0 }, Torso = { -12, -14, 0 }, Chest = { -8, -10, 0 }, R = { 0.5, -0.62, 0.72 }, GR = { -12, 42, 0 }, L = { 0.1, -0.5, 0.7 }, FootR = { 0.9, 0, 3.4, 0, -16 }, FootL = { 0.6, 0, -2.2, 0, -10 } })
+			keys = { { 0, stand }, { e, stand }, { 6.15, with(stand, seen) }, { 6.5, up }, { 6.62, up }, { 6.86, with(down, { GR = { -15, 46, 0 } }) }, { 6.93, with(down, { GR = { -11, 41, 0 } }) }, { 7.05, down }, { K, down }, { K + 0.62, with(kneel, { GR = { -10, 50, 0 } }) } }
 		elseif q.way == "drive" then
 			-- the one that drives its blade into the floor
 			local held = a.pose("thrust_ground", 2, { look = 0, Body = { -2, 0, 0, 0, -0.6, 0 }, Torso = { -4, 0, 0 }, Chest = { -2, 0, 0 }, Head = { -8, 0, 0 }, R = { -0.4, -0.12, 0.66, 20 }, GR = { -86, 0, 0 }, deep = { 0.5 } })
@@ -92,9 +92,10 @@ function Cast.new(X: any): any
 		end
 		a:line(keys, { still = true })
 	end
+	local shaft = pile({ shape = "cyl", n = 4, mat = "Basalt", color = rgb(74, 76, 96), fixed = true })
 	local crumbs = pile({ mesh = "chip3", n = 90, mat = "Basalt", color = rgb(226, 222, 240), cast = false })
 	local function statue(q: any, t: number)
-		if q.way == "bar" and ((t > 7.98 and t < 11.72) or t > 12.9) then
+		if q.way == "bar" and ((t > 7.0 and t < 11.72) or t > 12.9) then
 			q.a:off() -- (the camera stands behind its blade now)
 			return
 		end
@@ -114,6 +115,19 @@ function Cast.new(X: any): any
 		-- (the one at the door lets the shaft run through its hand: it reaches right across)
 		local more = if q.way == "bar" then { Weapon = CF(q.out * 40 * E.io(F.span(6.5, 6.86, t)) * (1 - E.io(F.span(X.KNEEL, X.KNEEL + 0.5, t)))) } else nil
 		q.a:at(t, base, { look = O * (X.P - V(0, X.HIGH, 0) + V(0, 2, 0)), more = more })
+		if more then
+			-- (a shaft as long as the way is wide: what has run through the hand so far)
+			local tip, hand = q.a:point("Tip"), (r:at("HandR", q.n) * V(0, 0, 0))
+			local out = (tip - hand).Magnitude
+			local long = 40 * E.io(F.span(6.5, 6.86, t)) * (1 - E.io(F.span(X.KNEEL, X.KNEEL + 0.5, t)))
+			if long > 1 then
+				local a, b = hand - (tip - hand) / out * 6, hand:Lerp(tip, 0.74)
+				shaft.add(F.along((a + b) / 2, b - a, V(0, 0, 1)) * A(0, 0, pi / 2), V((b - a).Magnitude, 3.4, 3.4))
+				for i = 1, 3 do
+					shaft.add(F.along(hand:Lerp(tip, 0.06 + 0.2 * i), b - a, V(0, 0, 1)) * A(0, 0, pi / 2), V(1.6, 4.6, 4.6), rgb(120, 122, 146))
+				end
+			end
+		end
 		-- dust and crumbs off its shoulders when it moves for the first time in an age
 		for c = 1, 7 do
 			local id = q.i * 9 + c
@@ -174,7 +188,7 @@ function Cast.new(X: any): any
 	end
 	local function veins(t: number): number
 		local k = E.io(F.span(9.7, 10.9, t))
-		return clamp(k * (0.66 + 0.14 * sin(t * 2.3)) + 0.5 * F.hit(t - 13.5, 0.3) + 0.4 * F.hit(t - X.THERE, 0.25) + 0.6 * F.hit(t - X.SLAM, 0.5) + 0.3 * E.io(F.span(25, 26, t)), 0, 1)
+		return clamp(k * (0.66 + 0.14 * sin(t * 2.3)) + 0.5 * F.hit(t - 13.5, 0.3) + 0.4 * F.hit(t - X.THERE, 0.25) + 0.6 * F.hit(t - X.SLAM, 0.5) + 0.3 * E.io(F.span(25, 26, t)), 0, 1) * (1 - 0.5 * F.bump(27.3, 27.38, 28.06, 28.12, t))
 	end
 	local turns = {}
 	local function system(t: number)
@@ -244,9 +258,10 @@ function Cast.new(X: any): any
 		return { { t0 - 0.7, a.pose("land", 1, { Body = { 10, 0, 0, 0, 0, 0 } }) }, { t0 - 0.1, a.pose("land", 2, { Body = { 4, 0, 0, 0, 0, 0 } }) }, { t0, a.pose("land", 3) }, { t0 + 0.34, a.pose("land", 4) }, { t0 + 0.72, a.pose("land", 5) }, { t0 + 1.1, stand } }
 	end
 	local function rebuild(a: any, list: { any }, stand: any): { any }
-		-- (hurt or not: on a knee as weight comes back, then up, whole)
-		local knee = a.pose("kneel")
-		for _, q in { { 25.9, knee }, { 26.9, knee }, { 27.3, a.pose("rise", 2) }, { 27.62, a.pose("rise", 3) }, { 28.0, stand }, { 30, stand } } do
+		-- (broken down to a heap of stone when weight comes back; then every piece goes to where it was, from the ground up)
+		local heap = a.pose("fall", 2, { crumble = 1, look = 0 })
+		local knee = a.pose("fall", 2, { crumble = 0, look = 0 })
+		for _, q in { { 24.8, heap }, { 26.3, heap }, { 26.72, a.pose("fall", 2, { crumble = 0.8, look = 0 }) }, { 27.16, knee }, { 27.42, a.pose("rise", 3) }, { 28.0, stand }, { 30, stand } } do
 			table.insert(list, q)
 		end
 		return list
@@ -255,7 +270,7 @@ function Cast.new(X: any): any
 		local a = g.a
 		local stand = a.pose("idle", nil, { look = 1 })
 		local list = landing(a, g.lands, stand)
-		table.insert(list, { 25.6, stand })
+		table.insert(list, { 24.0, stand })
 		a:line(rebuild(a, list, stand))
 	end
 	-- the first one. It comes like a door that falls: runs, draws back, cuts flat through where he stands

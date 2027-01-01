@@ -18,7 +18,7 @@ Loader.globals = {
 	Vector3 = V, CFrame = CF, Color3 = roblox.Color3, Vector2 = roblox.Vector2, Enum = roblox.Enum, Instance = roblox.Instance, math = math, warn = print, typeof = roblox.typeof or typeof,
 	task = { wait = function() end, delay = function() end, spawn = function(f, ...) f(...) end }, debug = debug, os = os,
 }
-local args, low, eye, stone, points = {}, false, nil, false, false
+local args, low, eye, stone, points, who, page = {}, false, nil, false, false, 1, { 1280, 720 }
 for _, a in process.args do
 	if a == "--low" then
 		low = true
@@ -28,6 +28,11 @@ for _, a in process.args do
 		continue
 	elseif string.sub(a, 1, 6) == "--cam=" then
 		eye = string.split(string.sub(a, 7), ",")
+	elseif string.sub(a, 1, 6) == "--who=" then
+		who = tonumber(string.sub(a, 7)) :: number -- (which stand-in Hunter)
+	elseif string.sub(a, 1, 7) == "--page=" then
+		local w, h = string.match(a, "=(%d+)x(%d+)") -- (the screen its words are laid out for: --page=844x390)
+		page = { tonumber(w) :: number, tonumber(h) :: number }
 	elseif a == "--points" then
 		points = true -- (where the heads, hands and blades of a film's actors are: to put the next thing in the right place)
 	else
@@ -56,6 +61,9 @@ PK.Ramp = function(list, k)
 	return F.ramp(list, k)
 end
 local kit = PK.new({ Shapes = Shapes, V = V.new, CF = CF, tier = if low then "low" else "high", many = if low then 0.45 else 1 })
+kit.who = who
+kit.pageSize = page
+kit.Lettering = Loader.require(films.Lettering)
 local name, dir = args[1], args[2]
 pcall(fs.writeDir, dir)
 local DAY = { sun = V.new(0.4, 0.75, 0.5), sunColor = roblox.Color3.new(1, 0.96, 0.88), sunPower = 2.6, ambient = roblox.Color3.new(0.6, 0.68, 0.8), ambientPower = 0.75, top = roblox.Color3.new(0.2, 0.42, 0.8), horizon = roblox.Color3.new(0.74, 0.84, 0.93) }
@@ -168,6 +176,7 @@ for _, w in want do
 		for n, a in X.cast.actors or {} do
 			if a.root then
 				say(n .. " head", a:point("Eyes"))
+				say(n .. " hand", (a.r:at("HandR", a.i) * CF.new()).Position)
 				for _, q in { "Tip", "TipL", "Palm", "Pinch", "Heart" } do
 					if a.r.design.points and a.r.design.points[q] then
 						say(n .. " " .. q, a:point(q))
