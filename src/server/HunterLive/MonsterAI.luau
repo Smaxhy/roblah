@@ -320,6 +320,9 @@ end
 
 -- a blow (or a special's hit) on one victim, through the director's onHit, scaled
 local function strike(m: any, v: any, mult: number, ctx: any, sp: any?)
+	if sp and (m.hushedUntil or 0) > ctx.now then
+		return -- (an heir took its special away: HunterLive/AuthorityArts)
+	end
 	local base = m.def.dmg
 	local boost = (if m.empoweredUntil and m.empoweredUntil > ctx.now then 1.3 else 1) * (if m.enraged then 1.35 else 1)
 	m.def.dmg = base * mult * boost
@@ -1129,7 +1132,7 @@ end
 -- can it use this special now? (in range, something to heal, room for more...)
 local function usable(m: any, id: string, sp: any, dist: number, ctx: any): boolean
 	local mech = sp.mech
-	if mech == "passive" then
+	if mech == "passive" or (m.hushedUntil or 0) > ctx.now then
 		return false
 	elseif mech == "shot" or mech == "lob" or mech == "mark" or mech == "line" or mech == "dash" or mech == "jump" or mech == "burrow" or mech == "blink" or mech == "drain" then
 		if sp.flier and m.def.gait ~= "flyer" then

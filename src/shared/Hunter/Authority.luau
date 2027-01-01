@@ -15,7 +15,8 @@
 		Authority.form(rec, n) -> 0..3            the form of step n's ability (0: not opened)
 		Authority.of(n, form) -> numbers          what it does at that form
 		Authority.ready(rec, n) -> boolean, line  is the next form there? what is missing, in words
-		Authority.share(rec) -> own, health       what the path itself adds (Hunter/Scaling "own")
+		Authority.back(level) -> 0..5             a later life has the first so many of its steps back at this level
+		Authority.share(rec, level?) -> own, health    what the path itself adds (Hunter/Scaling "own")
 ]]
 local Authority = {}
 
@@ -33,7 +34,7 @@ Authority.ABILITIES = {
 		cool = { 14, 12, 10 }, mp = { 0.06, 0.06, 0.05 },
 		-- time: how long you see it; side: how much harder a blow into the weak side lands; foes: how many at once
 		form = { { time = 8, side = 0.10, foes = 1, reach = 60 }, { time = 11, side = 0.15, foes = 3, reach = 75 }, { time = 15, side = 0.20, foes = 8, reach = 90 } },
-		grows = { "One foe.", "Three foes, and for longer.", "Every foe near it, and a blow into the weak side breaks its guard sooner." },
+		grows = { "One foe.", "Three foes, and for longer.", "Every foe near it, and nearly twice as long as at first." },
 		uses = { 0, 40, 180 },
 	},
 	{
@@ -80,13 +81,24 @@ end
 
 -- THE TRIALS: step n opens when Gate n is won (Games/BitLeveling/HeirTrials has the Gates themselves)
 -- level: the Hunter Level this life needs to walk in, so that the path goes on for a long time
+-- rule: what opens the foes in there to a blow (server/HunterLive/ClassTrial asks AuthorityArts.rule)
 Authority.TRIALS = {
-	{ id = "heir_1", name = "What Comes Next", level = 1, line = "Something there tells you how it will strike. Believe it." },
-	{ id = "heir_2", name = "Nothing On the Floor", level = 150, line = "Hold up what wants to fall on you." },
-	{ id = "heir_3", name = "The Loud One", level = 350, line = "It wins by what it says. Make it stop." },
-	{ id = "heir_4", name = "The Same Hour Twice", level = 550, line = "You lose this one. Then you don't." },
-	{ id = "heir_5", name = "The Empty Seat", level = 800, line = "The last one who sat there wants to see who comes." },
+	{ id = "heir_1", rule = "weak", name = "What Comes Next", level = 130, line = "Something there tells you how it will strike. Believe it." },
+	{ id = "heir_2", rule = "thrown", name = "Nothing On the Floor", level = 230, line = "You can't scratch it. What it calls up can." },
+	{ id = "heir_3", rule = "hushed", name = "The Loud One", level = 350, line = "It wins by what it says. Make it stop." },
+	{ id = "heir_4", rule = "undone", name = "The Same Hour Twice", level = 550, line = "You lose this one. Then you don't." },
+	{ id = "heir_5", rule = "ordered", name = "The Empty Seat", level = 800, line = "The last one who sat there wants to see who comes." },
 }
+-- A LATER LIFE has what was opened, and not at once: an ability is back in its hands from this Hunter Level on (far
+-- under the level its trial asks for, so the life that opened it never notices)
+Authority.BACK = { 1, 60, 140, 220, 320 }
+function Authority.back(level: number): number
+	local n = 0
+	for i, l in Authority.BACK do
+		n = if level >= l then i else n
+	end
+	return n
+end
 
 -- THE MISSIONS, only an heir has them: two for each ability, the second and the third form wait for them
 -- need: how often. what: what the server counts (server/HunterLive/Authority `did`)
@@ -119,12 +131,12 @@ end
 -- little for each step opened and for each form reached. All of it: 20%
 Authority.STEP_SHARE = 0.02
 Authority.FORM_SHARE = 0.01
-function Authority.share(rec: any): (number, number)
+function Authority.share(rec: any, level: number?): (number, number)
 	if type(rec) ~= "table" then
 		return 0, 0
 	end
 	local own = 0
-	for n = 1, math.min(Authority.STEPS, tonumber(rec.step) or 0) do
+	for n = 1, math.min(Authority.STEPS, tonumber(rec.step) or 0, if level then Authority.back(level) else Authority.STEPS) do
 		own += Authority.STEP_SHARE + Authority.FORM_SHARE * (Authority.form(rec, n) - 1)
 	end
 	return own, own * 0.5
@@ -188,5 +200,33 @@ function Authority.ready(rec: any, n: number): (boolean, string?)
 	end
 	return false, table.concat(left, ". ")
 end
+
+-- WHAT A BOSS DOES NEXT, in a few words: what the Reading says (server/HunterLive/AuthorityArts reads it)
+Authority.TOLD = {
+	slam = { "A slam", "It lands where you stand. Step away." },
+	charge = { "A charge", "Straight at you. Go to the side." },
+	sweep = { "A sweep", "All in front of it. Get behind." },
+	cross = { "A cross", "Two lines through it. Stand between." },
+	ring = { "A wide ring", "Get in close." },
+	stones = { "Falling stones", "Watch the circles. Keep moving." },
+	summon = { "It calls others", "Save a wide move." },
+	chase = { "Slams that follow", "Three of them. Don't stop." },
+	light = { "It gets dark", "One lit circle. Get into it." },
+	spin = { "Three sweeps round", "Go round with them, or back off." },
+	nova = { "Rings going out", "Step into each gap as it passes." },
+	lattice = { "Lines both ways", "Stand in a gap. Then again." },
+	meteor = { "Something from above", "Big circles. Run early." },
+	cover = { "A blow across the room", "Only a pillar stops it." },
+	fault = { "The floor splits", "One line, then both sides. Go back to the middle." },
+	prism = { "Three beams", "Stand between two of them." },
+	eclipse = { "A ring, then its middle", "Stand still, then step out." },
+	talons = { "Two cuts across", "One after the other. Step between." },
+	overture = { "Its whole song", "Blow after blow. Keep your dodges." },
+	redial = { "It calls where you stood", "Leave the small circle, then back in." },
+	undertow = { "Two waves", "Stay in the middle, then to the side." },
+	own = { "What only it does", "Watch its body, not the floor." },
+	string = { "A long string", "Don't trade blows. Keep moving." },
+	blow = { "A plain blow", "Be somewhere else." },
+} :: { [string]: { string } }
 
 return Authority

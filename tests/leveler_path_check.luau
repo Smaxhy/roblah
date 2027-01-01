@@ -168,8 +168,15 @@ if part(2) then
 		by[why] = (by[why] or 0) + gain
 		return note0(who, gain, why, ...)
 	end
+	local grant0, hear = Prog.grant, nil :: any
+	Prog.grant = function(p: any, se: any, n: number, why: string, extra: any, ...: any)
+		if hear and why == "feat" and extra then
+			hear(extra.feats)
+		end
+		return grant0(p, se, n, why, extra, ...)
+	end
 	local function gate(lev: boolean, o: any): (number, any)
-		by = {}
+		by, hear = {}, o.feats
 		be("fighter", 4, 60, lev)
 		if lev then
 			st().lev = Lev.begin(60)
@@ -191,26 +198,42 @@ if part(2) then
 		local whole = ((by.kill or 0) + (by.boss or 0) + (by.gate or 0)) / (if lev then Lev.worth((o.rank or 4) - 4) else 1)
 		return got / math.max(1, whole), inst
 	end
-	local other = gate(false, {})
-	local careless = gate(true, { secs = 500, hall = function()
+	local function mean(n: number, lev: boolean, o: any): number
+		local sum = 0
+		for i = 1, n do
+			G.D.salt = 11 + 37 * i -- (the same Gates every time the check runs)
+			sum += (gate(lev, o))
+		end
+		return sum / n
+	end
+	-- careless: struck in every hall, far over the boss's time, one of its blows taken, a potion drunk
+	local most = 0
+	local careless = mean(3, true, { secs = 500, hall = function()
 		G.struck(1)
 	end, boss = function(m)
 		PW.traits.struck(player, data().life, m, 5) -- (one blow of the boss got through)
 		player.Character:FindFirstChildOfClass("Humanoid").Health *= 0.5
 		G.D.potion(player)
+	end, feats = function(list: any)
+		for _, f in list do
+			if f.id ~= "alone" and f.id ~= "dry" then
+				most += 1
+			end
+		end
 	end })
-	local well = gate(true, { secs = 20, hall = function(_, n)
+	local well = mean(3, true, { secs = 20, hall = function(_, n)
 		if n % 2 == 0 then
 			G.struck(1)
 		end
 	end })
-	local under = gate(true, { secs = 20, rank = 2, hall = function()
+	local under = mean(1, true, { secs = 20, rank = 2, hall = function()
 		G.struck(1)
 	end })
-	local above = gate(true, { secs = 20, rank = 5 })
+	local above = mean(1, true, { secs = 20, rank = 5 })
 	print(string.format("        of what a Gate pays another B-rank: a careless Leveler %.2f, one who played it well %.2f; in a D-rank Gate %.2f, in an A-rank one alone and unhurt %.2f", careless, well, under, above))
-	check(careless < 0.8, "a careless Leveler gets clearly less than another Hunter", careless)
-	local _ = other
+	-- (the same rank pays 0.6; alone is a fifth of it more, no potion a tenth, and nothing else is there to get)
+	check(careless < 0.6 * (1 + 0.2 + 0.1) + 0.02, "a careless Leveler gets clearly less than another Hunter: 0.8 of it at the very most", careless)
+	check(most == 0, "and no feat but having gone alone", most)
 	check(well > 0.85 and well < 1.3, "one who played it well about the same, or somewhat more", well)
 	check(under < careless * 0.35, "an easy Gate is hardly worth going to", under)
 	check(above > 2, "a harder one, played well, is worth more than two", above)
