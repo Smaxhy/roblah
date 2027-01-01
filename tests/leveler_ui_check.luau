@@ -197,7 +197,7 @@ Rig.run(h, function()
 			shot("authority" .. n .. "b")
 		end
 		-- a later life, before it says yes: what it would have back, and one button
-		life.flags.sys_heir, session.heirTest = nil, nil
+		life.flags.sys_heir, life.flags.leveler, session.heirTest = nil, nil, nil
 		st.xp = P.totalFor(150)
 		open("authority")
 		looks("the Authority in a later life")
@@ -272,6 +272,9 @@ Rig.run(h, function()
 		if phone then
 			local row, lock = b:FindFirstChild("HeirRow"), hud.touchLayer:FindFirstChild("Do_lock")
 			local ends = screen.X + b.Position.X.Offset + row.Position.X.Offset + row.Size.X.Offset / 2
+			if row.AnchorPoint.X == 1 then -- (a phone held sideways: to the left of the button, where nothing is)
+				ends = screen.X + b.Position.X.Offset - b.Size.X.Offset / 2 + row.Position.X.Offset
+			end
 			check(ends - row.Size.X.Offset >= 0 and ends <= screen.X + lock.Position.X.Offset - lock.Size.X.Offset / 2, "its row lies over no other button", ends)
 		end
 		check(Heir.current() ~= was and b.Parent and b:FindFirstChild("HeirRow") ~= nil, "held, it goes on to the next one, and all of them are shown")

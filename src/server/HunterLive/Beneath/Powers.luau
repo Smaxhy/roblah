@@ -26,7 +26,7 @@ Powers.TUNE = {
 	from = 0.78, to = 0.2,
 	gap = 0.55, -- (between two of its plain blows)
 	open = 3.1, -- (after a power: it stands there)
-	answer = 14, -- (between two answers to what somebody does too often)
+	answer = { adapt_near = 27, adapt_far = 16 }, -- (between two answers to what somebody does too often. A blade has to be near: that is not held against it all the time)
 	plain = { 2, 3 }, -- (so many plain blows between two powers)
 	authority = { up = 21, upFor = 1.1, low = -34, high = 17, heights = { 17, 21, 19, 23 }, every = 3.1 },
 	nullify = { inside = 1.3, outside = 0.4 },
@@ -697,7 +697,7 @@ function Powers.new(F: any): any
 		if now > (P.adaptAt or 0) then
 			id = P.adapt(here)
 			if id then
-				P.adaptAt = now + T.answer
+				P.adaptAt = now + T.answer[id]
 			end
 		end
 		if not id then

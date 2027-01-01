@@ -77,6 +77,15 @@ function Beneath.install(D: any, X: any): any
 
 	-- ── a film for everybody in there ──
 	local serial = 0
+	-- (what it reads off whoever comes in: their own numbers)
+	local READS = { "strength", "agility", "intelligence", "vitality", "willpower", "luck" }
+	local function numbers(life: any): any
+		local out = {}
+		for _, k in READS do
+			out[k] = math.floor(tonumber(life and life.stats and life.stats[k]) or 0)
+		end
+		return out
+	end
 	function B.film(inst: any, room: any, film: any)
 		serial += 1
 		local now = os.clock()
@@ -85,10 +94,23 @@ function Beneath.install(D: any, X: any): any
 			local life = X.lifeOf(player)
 			local flags = life and life.flags
 			local key = "bn_saw_" .. film.id
-			B.tell(player, "film", { name = film.id, n = serial, long = film.secs, again = film.again, from = if flags and flags[key] then film.again else nil })
+			B.tell(player, "film", { name = film.id, n = serial, long = film.secs, most = film.most, again = film.again, from = if flags and flags[key] then film.again else nil, stats = numbers(life) })
 			if flags then
 				flags[key] = true
 			end
+		end
+		-- (it is over, and everybody is back from the film: what was built for this comes apart in lights)
+		if film.id == B.Gate.gates[B.Gate.ID].filmEnd.id then
+			local mine = serial
+			task.spawn(function()
+				while inst.bnFilm and inst.bnFilm.n == mine and os.clock() < inst.bnFilm.untilT do
+					task.wait(0.25)
+				end
+				local model = inst.layout and inst.layout.model
+				if model and model.Parent then
+					model:SetAttribute("SysPlace", "over")
+				end
+			end)
 		end
 	end
 	-- (the fight goes on once everybody who stands in there has seen it, skipped it, or left)

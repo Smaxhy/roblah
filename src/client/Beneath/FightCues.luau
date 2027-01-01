@@ -223,22 +223,26 @@ return function(Fx: any)
 			end
 		end)
 	end
-	-- it pulls the slab up under you, and drops it: lines say how far it will go
+	-- two slabs beside yours go up, and both come down on it: lines from their corners to where
 	function CUE.sysPress(d)
 		local at = slabAt(d.slab)
-		local posts = lines(6)
-		run(d.secs, function(k, _, t)
-			local _, y = slabState(d.slab)
-			for i, l in posts do
-				local x, z = Lay.corner(i)
-				local p = at + V(x * 0.95, 0, z * 0.95)
-				l.set(p + UP * y, p + UP * (d.up or 14))
-				l.look(if k > 0.6 then RED else VIOLET, 0.26, 0.25 + 0.2 * sin(t * 12 + i))
-			end
-		end, function()
-			off(posts)
-		end)
-		sound("golem.grind", at, 0.9, 0.7)
+		for _, i in d.up or {} do
+			local from = slabAt(i)
+			local posts = lines(6)
+			run(d.secs, function(k, _, t)
+				local _, y = slabState(i)
+				for n, l in posts do
+					local x, z = Lay.corner(n)
+					local o = V(x * 0.9, 0, z * 0.9)
+					l.set(from + o + UP * (y - 4) * min(1, t / 0.6), at + o * 0.9 + UP * 0.4)
+					l.look(if k > 0.55 then RED else VIOLET, 0.2, 0.35 + 0.25 * sin(t * 12 + n))
+				end
+			end, function()
+				off(posts)
+			end)
+			burst(from, 4, { kind = "rubble", size = 0.9, speed = 8, up = 6, from = 15, secs = 1.2 })
+			sound("golem.grind", from, 0.9, 0.7)
+		end
 	end
 	-- stone that lifts round somebody who gathers strength
 	local function gather(m: any, secs: number, n: number, r: number, color: Color3)
@@ -441,14 +445,14 @@ return function(Fx: any)
 				local top = e.at + UP * (y + 0.5)
 				hex(e.hex, top, 0.92)
 				for _, l in e.hex do
-					l.look(BLUE, 0.5, if t < d.wind then 0.15 + 0.3 * (0.5 + 0.5 * sin(t * 9)) else 0.1)
+					l.look(BLUE, 0.36, if t < d.wind then 0.15 + 0.3 * (0.5 + 0.5 * sin(t * 9)) elseif t < d.wind + 2.5 then 0.15 else 0.5)
 				end
 				for n, l in e.up do
 					if t < d.wind + 1 then
 						local k = (t * 0.9 + e.i * 0.13 + n * 0.5) % 1
 						local o = out(n * 2.4 + e.i) * 7
 						l.set(top + o + UP * k * 16, top + o + UP * (k * 16 + 5))
-						l.look(BLUE, 0.34, k)
+						l.look(BLUE, 0.24, k)
 					else
 						l.beam.Enabled = false
 					end
@@ -491,28 +495,13 @@ return function(Fx: any)
 		drop("lift")
 		sound("gate.down", nil, 0.9, 0.8)
 	end
-	-- the whole floor is marked: one mark, and it is the floor
 	function CUE.sysPlate(d)
-		local FM = Fx.client("FloorMarks")
-		if not FM then
-			return
-		end
-		local ok, mk = pcall(FM.new, "circle", { at = centre() + UP * 0.16, radius = Lay.REACH - 8 }, Shapes.folder(), { color = RED, heavy = true })
-		if not ok then
-			return
-		end
-		local j = run(d.time, function(k)
-			mk.grow(k)
-		end)
-		keep("plate", function()
-			j.over = true
-			mk.land(false)
-			run(0.3, function(k)
-				mk.fade(k)
-			end, function()
-				mk.destroy()
+		local out_ = Fx.floorMark(d.time)
+		if out_ then
+			keep("plate", function()
+				out_(false)
 			end)
-		end)
+		end
 		sound("ab.charge.big", nil, 0.8, 0.7)
 	end
 	function CUE.sysPlateEnd(_d)

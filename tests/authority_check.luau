@@ -659,7 +659,11 @@ if part(8) then
 	life.flags.heir_no = true
 	G.tick(6)
 	check(#life.queue == 0, "not in this life: never again in it")
-	check(S.handlers.hwHeir(player, session, { op = "wake" }).ok and Srv.awake(session), "but their own page can still do it")
+	local page = S.handlers.hwLeveler(player, session)
+	check(page.ok and page.lev.only == true and page.lev.heir and page.lev.heir.awake == false, "but they still have the one page, and only that one")
+	check(S.handlers.hwHeir(player, session, { op = "wake" }).ok and Srv.awake(session), "and it can still do it")
+	page = S.handlers.hwLeveler(player, session)
+	check(page.ok and not page.lev.only and page.lev.tasks ~= nil, "from then on it is the Leveler's whole window")
 end
 
 print(if failed == 0 then "\nThe Authority: one roll, kept for ever, asked for by nobody." else "\n" .. failed .. " FAILED")

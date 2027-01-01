@@ -69,7 +69,7 @@ local function ability(body: Instance, e: any, n: number, Panel: any, repaint: (
 	local a, now = Data.ABILITIES[n], e.abilities[n]
 	local form = now.form
 	local gone = form > 0 and n > e.back -- (a later life: not back in its hands yet)
-	local picked = form > 0 and e.pick == n and not gone
+	local picked = e.awake and form > 0 and e.pick == n and not gone
 	local inside = Panel.card(body, "Ability_" .. a.id, 20 + n, nil, picked)
 	local top = new("Frame", { Name = "Top", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 34), LayoutOrder = 1, ZIndex = inside.ZIndex, Parent = inside })
 	local mark = Emblem.make(Signs.sign(n), 30, if form > 0 then LINE else C.sub, if form > 0 then TEXT else C.sub)
@@ -96,6 +96,8 @@ local function ability(body: Instance, e: any, n: number, Panel: any, repaint: (
 	end
 	if gone then
 		Panel.text(inside, "Back", string.format("It comes back to this life at Hunter Level %d.", Data.BACK[n]), 14, C.text, 7, F.uiBold)
+	elseif not e.awake then
+		Panel.text(inside, "Back", "It waits for this life.", 14, C.sub, 7)
 	elseif picked then
 		Panel.text(inside, "Key", string.format("This is the one on your key (%s).", Signs.key()), 13, TEXT, 7)
 	else
@@ -123,12 +125,13 @@ function Page.paint(body: any, v: any, Panel: any, st: any)
 		Panel.paint()
 	end
 	if not e.awake then
-		written(body, "SUCCESSOR FOUND.", "Another life of yours was chosen, and what was chosen is you. This life hasn't taken it up yet.")
+		written(body, "SUCCESSOR FOUND.", "THE SYSTEM chose you in an earlier life, and it still means you. This life hasn't taken it up yet.")
 		local inside = Panel.card(body, "Wake", 5, nil, true)
 		Panel.text(inside, "Say", "You keep every step you opened. Each ability is back in your hands at its own Hunter Level. This life plays by the Leveler's rules from then on.", 14, C.text, 1)
 		Kit.button({ text = "Take it up", name = "Take", style = "primary", order = 2, size = UDim2.new(1, 0, 0, 46), zIndex = inside.ZIndex + 1, onClick = function()
 			Panel.ask(nil, "hwHeir", { op = "wake" }, function(res)
 				repaint(res.heir)
+				Panel.again("authority")
 			end)
 		end }).Parent = inside
 	elseif e.step == 0 then
