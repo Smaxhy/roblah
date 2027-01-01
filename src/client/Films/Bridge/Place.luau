@@ -285,7 +285,8 @@ function Place.new(kit: any, X: any): any
 	local function snap(u: number, long: number): number
 		return if u <= 0 then 0 else E.out3(u / long)
 	end
-	local function plateAt(e: any, t: number): (Vector3, Vector3) -- (how far it is moved, how it leans: a turn about X and Z)
+	-- (how far it is moved, how it leans: a turn about X and Z. By the wave and the hand; and then by the blast)
+	local function pressed(e: any, t: number): (Vector3, Vector3)
 		local move, lean = V(0, 0, 0), V(0, 0, 0)
 		local r = e.rough
 		-- the wave goes through the road like through a cloth, and what was whole is in pieces
@@ -318,6 +319,20 @@ function Place.new(kit: any, X: any): any
 			move += V(0, 0.9 * e.shove, 1.1 * e.shove) * shove * e.free
 			lean += V(-0.18 - 0.1 * r, 0, 0.14 * hs(r * 53)) * e.shove * shove * e.free
 		end
+		return move, lean
+	end
+	local LAIN = T.push + 0.16 -- (from here on the hand does nothing more to it)
+	local function plateAt(e: any, t: number): (Vector3, Vector3)
+		local r = e.rough
+		local move: Vector3, lean: Vector3
+		if t < LAIN then
+			move, lean = pressed(e, t)
+		else
+			if not e.lain then
+				e.lain = { pressed(e, LAIN) }
+			end
+			move, lean = e.lain[1], e.lain[2]
+		end
 		local v = t - e.blast.at
 		if v > 0 then
 			local b2 = e.blast
@@ -329,7 +344,7 @@ function Place.new(kit: any, X: any): any
 		return move, lean
 	end
 	-- when they lie still: from, to (nothing to work out then)
-	local STILL = { { -1, T.wave - 0.02 }, { T.wave + 0.45, T.slam - 0.005 }, { 2.35, T.blast - 0.005 }, { T.blast + 0.5, 99 } }
+	local STILL = { { -1, T.wave - 0.02 }, { T.wave + 0.45, T.slam - 0.005 }, { 1.78, T.push - 0.005 }, { T.push + 0.16, T.blast - 0.005 }, { T.blast + 0.36, 99 } }
 	local laid: number? = nil
 	local corners = table.clone(shape.v)
 	local mid0 = shape.mid
@@ -348,6 +363,12 @@ function Place.new(kit: any, X: any): any
 		local v = shape.v
 		for _, e in PL do
 			local move, lean = plateAt(e, t)
+			-- (one the blow doesn't reach stays as it lies)
+			local d, w = e.move, e.lean
+			if d and (d - move).Magnitude < 0.002 and (w - lean).Magnitude < 0.0002 then
+				continue
+			end
+			e.move, e.lean = move, lean
 			local hub = e.mid - mid0
 			local cf = CF(hub + move) * A(lean.X, 0, lean.Z) * CF(-hub)
 			for i = e.first, e.last do

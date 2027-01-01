@@ -36,7 +36,7 @@ Plan.BEYOND = V(0, 900, 0) -- (the tunnel's mouth; it runs along -Z too)
 
 -- ── when ──
 Plan.T = {
-	pass = 0.2, -- the car goes by the lens
+	pass = 0.22, -- the car goes by the lens
 	crack = 0.3, tear = 0.42, open = 0.86, wave = 0.5, reach = 0.72, -- a hairline; it rips; it is a gate; its blow over the road; his hand at the hilt
 	burst = 1.02, slam = 1.36, crush = 1.5, rail = 1.62, eyes = 1.7, push = 1.95, -- the hand comes, strikes the road, closes, tears the railing; eyes behind it; it shoves
 	lift = 2.2, sweep = 2.42, draw = 2.38, launch = 2.62, dodge = 2.86, charge = 3.05, -- it lifts and sweeps; he draws, goes off, slips under its claws; the blade fills
