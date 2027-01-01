@@ -1789,8 +1789,8 @@ function Place.dress(model: any): boolean
 		-- the end: all of it goes up in small pale bits, from the plate itself and from the ruins far round it (stateStep)
 		G.rise = {}
 		for _, q in {
-			{ "Dissolving", V(Lay.REACH * 2 + 30, 5, Lay.REACH * 2 + 30), 0, 300, { 5, 15 }, { 0.16, 0.5, 0.1 } },
-			{ "DissolvingFar", V(1000, 260, 1000), 40, 110, { 6, 20 }, { 0.8, 2.3, 0.4 } },
+			{ "Dissolving", V(Lay.REACH * 2 + 30, 5, Lay.REACH * 2 + 30), 0, 300, { 5, 15 }, { 0.4, 1.3, 0.25 } },
+			{ "DissolvingFar", V(1000, 260, 1000), 40, 110, { 6, 20 }, { 2, 6, 1 } },
 		} do
 			local p = Instance.new("Part")
 			p.Name, p.Transparency, p.Size = q[1] :: string, 1, q[2] :: Vector3
