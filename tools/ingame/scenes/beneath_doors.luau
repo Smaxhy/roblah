@@ -34,7 +34,7 @@ return {
 			local F = K.h.require(K.h.clientRoot.Films)
 			local play = F.play
 			F.play = function(n, q)
-				q.from = tonumber(process.env.FROM) or 28.8
+				q.from = tonumber(process.env.FROM) or 29.75
 				return play(n, q)
 			end
 			local began = o.began

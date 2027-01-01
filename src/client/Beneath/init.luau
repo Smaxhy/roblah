@@ -3,7 +3,7 @@
 	{ fx = "beneath", cue = ... }, and goes to the part that knows it. What the server only shows (attributes on what is
 	tagged) each part reads by itself once it runs.
 
-		Beneath.start({ call })      once (client/HunterLive)
+		Beneath.start({ call, bright })      once (client/HunterLive)
 		Beneath.on(d)                one message
 		Beneath.curtain(k, secs)     the screen goes black (1) or clear (0)
 
@@ -135,6 +135,9 @@ function warm(on: boolean)
 	end
 	warmed = on
 	local Films = require(script.Parent:WaitForChild("Films")) :: any
+	if cfg.bright then
+		cfg.bright(false)
+	end
 	if not on then
 		Films.forget()
 		return
@@ -159,12 +162,18 @@ function Beneath.on(d: any)
 	if cue == "gate" or cue == "down" then
 		warm(true)
 	elseif cue == "sysFailure" then
+		if cfg.bright then
+			cfg.bright(true)
+		end
 		-- (the end of it may be a minute away)
 		task.spawn(function()
 			(require(script.Parent:WaitForChild("Films")) :: any).warm("systemend")
 		end)
 	end
 	if cue == "film" then
+		if d.name ~= "system" and cfg.bright then
+			cfg.bright(false)
+		end
 		film(d)
 	elseif cue == "doors" then
 		Beneath.curtain(1, 0.5, 20, "The doors are opening")

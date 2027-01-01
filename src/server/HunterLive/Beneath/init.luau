@@ -99,6 +99,19 @@ function Beneath.install(D: any, X: any): any
 				flags[key] = true
 			end
 		end
+		-- (it is over, and everybody is back from the film: what was built for this comes apart in lights)
+		if film.id == B.Gate.gates[B.Gate.ID].filmEnd.id then
+			local mine = serial
+			task.spawn(function()
+				while inst.bnFilm and inst.bnFilm.n == mine and os.clock() < inst.bnFilm.untilT do
+					task.wait(0.25)
+				end
+				local model = inst.layout and inst.layout.model
+				if model and model.Parent then
+					model:SetAttribute("SysPlace", "over")
+				end
+			end)
+		end
 	end
 	-- (the fight goes on once everybody who stands in there has seen it, skipped it, or left)
 	local function all(inst: any): boolean
