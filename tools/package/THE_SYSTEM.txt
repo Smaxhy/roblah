@@ -8,7 +8,7 @@ HOW TO START IT
   3. Press Play (F5). Make a Hunter, or go on with one you have.
   4. Press the ` key (under Esc) or the MOD button, page "New", row "THE SYSTEM, the dungeon beneath":
         Ready            Level 700 and everything of your class, until you leave. Press this first.
-        Find it          win any Gate after this. Behind its boss there is no way out, and then there is.
+        Find it          puts you in a Gate you just won. Stay in the boss room and wait about 15 seconds.
         Go down          straight to the first stretch of the dungeon below.
         The doors        in front of the great doors: the whole opening film, then the fight.
         The fight        the fight at once, without the film.
@@ -24,7 +24,7 @@ WHAT TO TEST, IN THIS ORDER
   2. Go down: can you reach the end of each of the three stretches? Fall once on purpose: you are put back.
   3. The doors: does the film run from start to end, and do you stand in the fight right after it?
   4. The fight: the four guardians, then the seven powers, then the end below 20% Health.
-  5. Use the same move ten times in a row: it learns it. Change moves and it stops working on you.
+  5. Use the same move ten times in a row: it learns it. Change moves and that wears off.
   6. Win, and look in your bag, at the Forge and in your titles. Lose once too: you can go again.
   7. With a friend: both go down together, both see the film, the fight waits for both.
 
@@ -100,6 +100,10 @@ WHERE EVERY SCRIPT SITS
         How THE SYSTEM, the guardians and the small ones move.
     Client > Beneath > FightShapes
         The shapes those effects are made of.
+    Client > Beneath > GateScene
+        The ancient gate coming out of the wall.
+    Client > Beneath > Panel
+        THE SYSTEM's own words on the screen.
     Client > Films > System  (and 5 more inside it)
         The opening film, 30 seconds.
     Client > UI > LevelerPanel
