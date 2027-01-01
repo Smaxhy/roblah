@@ -174,14 +174,14 @@ Score.RISE = {
 	volcano = { boil = { 0.8, "film.stop", 0.9 }, hush = { 1, "film.stop.grit", 1 } },
 	system = { dark = { 0.85, "film.stop.grit", 0.9 }, trial = { 0.85, "film.stop", 1 }, fall = { 0.95, "film.stop", 0.7 }, descend = { 1, "film.stop.metal", 0.8 }, arms = { 0.85, "film.stop.metal", 1 }, armor = { 1.15, "film.stop", 0.9 } },
 	systemend = { open = { 0.32, "film.stop.holy", 0.8 } },
-	bridge = { lift = { 1.78, "film.stop.grit", 0.9 }, off = { 1.16, "film.stop", 1 } }, -- (into the cut; into the name)
+	bridge = { lift = { 1.66, "film.stop.grit", 0.9 }, off = { 1.16, "film.stop", 1 } }, -- (into the cut; into the name)
 	inherit = { comes = { 1.9, "film.stop.holy", 0.9 }, light = { 3.3, "film.stop.choir", 0.9 } },
 }
 -- what has a second of its own (measured on the films themselves): { second, sound or cue, level, pitch, side }
 -- (put in order below)
 Score.AT = {
 	-- (held breaths: before it rips, before the hand lands, before the cut, before the name)
-	bridge = { { 0.36, "breath", 0.07, 1, 0 }, { 1.3, "breath", 0.07, 1, 0 }, { 3.82, "breath", 0.16, 1, 0 }, { 6.22, "breath", 0.08, 1, 0 } },
+	bridge = { { 0.36, "breath", 0.07, 1, 0 }, { 1.3, "breath", 0.07, 1, 0 }, { 3.79, "breath", 0.13, 1, 0 }, { 6.22, "breath", 0.08, 1, 0 } },
 	system = {
 		-- (held breaths)
 		{ 2.4, "breath", 0.1, 1, 0 }, { 7.0, "breath", 0.1, 1, 0 }, { 8.55, "breath", 0.3, 1, 0 }, { 13.44, "breath", 0.16, 1, 0 }, { 15.84, "breath", 0.16, 1, 0 }, { 25.74, "breath", 0.16, 1, 0 }, { 28.18, "breath", 0.17, 1, 0 },
