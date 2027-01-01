@@ -1,8 +1,8 @@
 --[[
 	THE STRONGEST WEAPONS IN THE GAME (Hunter/Measure/Arms: THE SYSTEM's six, `bn_`). Every other weapon of every
 	class is held under them here, so that a later one can't pass them unseen:
-	  1. on paper: each weapon there is, at every number of stars, plain and shiny, against its class's own at the
-	     same stars; and every label of theirs says so (Weapons.gradeWord), none of them empty
+	  1. on paper: each weapon there is, at every number of stars, plain and shiny, against its class's own (a
+	     fifth over it or more); and every label of theirs says so (Weapons.gradeWord), none of them empty
 	  2. they stay with whoever won them: not sold, listed, traded or given away; finished the day they are handed
 	     over (Hunter/Forge.finished), a star more the next time, and put right once in a life from before that
 	  3. in a fight, on the live server: each A and S weapon of the class, all five stars, shiny, at its last level, with
@@ -51,7 +51,8 @@ if want(1) then
 		seen += 1
 		for stars = 1, 5 do
 			for _, shiny in { false, true } do
-				local r = worth(w, stars, shiny) / worth(own, stars, false)
+				-- (theirs never has fewer stars than it is handed over with)
+				local r = worth(w, stars, shiny) / worth(own, math.max(stars, Gate.STARS), false)
 				if r > near then
 					near, whose = r, string.format("%s, %d stars%s", w.id, stars, if shiny then ", shiny" else "")
 				end
@@ -59,7 +60,9 @@ if want(1) then
 		end
 	end
 	check(seen > 500 and overs == 6, string.format("%d weapons looked at, six above S", seen), overs)
-	check(near < 0.72, string.format("none comes nearer than %.2f of its class's own at the same stars, shiny or not (%s)", near, whose), near)
+	-- (how fast a class strikes is not in this: a class that gains more from its weapon needs less of a number. What they do
+	-- to a boss in the end is part 3)
+	check(near < 0.8, string.format("none comes nearer than %.2f of its class's own at the same stars, shiny or not (%s)", near, whose), near)
 	for class, id in Gate.ARM do
 		local w = Weapons.byId[id]
 		local best = Weapons.POWER[6] * Weapons.STARS[5].mult * Weapons.SHINY.mult

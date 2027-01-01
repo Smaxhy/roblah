@@ -250,6 +250,7 @@ function LadderPanel.open(gui: Instance, opts: any?): any
 		end
 		if a.open then
 			para(body, "Your form (Z) has six wings now. Every key holds two elements and turns to the other when you use it. Each one you use lights its wing. With all six lit your ultimate becomes <b>Six Living Lands</b>.", -18, T.text)
+			para(body, Arch.MERGE.page, -17, T.text)
 		else
 			local lines = {}
 			for _, x in a.needs or {} do

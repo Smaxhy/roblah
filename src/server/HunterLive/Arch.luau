@@ -153,10 +153,14 @@ function Arch.install(P: any, H: any, L: any, T: any, F: any): any
 		if on.ch and on.ch.Parent then
 			on.ch:SetAttribute("ArchLit", nil)
 			on.ch:SetAttribute("ArchArm", nil)
+			on.ch:SetAttribute("ArchHue", nil)
 		end
 	end
 	local function light(player: any, session: any, on: any, kind: string)
-		on.hue = kind -- (the last element they used: the color of a merged weapon)
+		on.hue = kind -- (the last element they used: the color of a merged weapon, on everybody's screen)
+		if on.ch and on.ch.Parent then
+			on.ch:SetAttribute("ArchHue", kind)
+		end
 		if on.lit[kind] then
 			return
 		end
@@ -268,6 +272,7 @@ function Arch.install(P: any, H: any, L: any, T: any, F: any): any
 			end
 			if first and on.arm then
 				on.struckN = (on.struckN or 0) + 1
+				H.fx("reign", { ev = "form", how = "armHit", player = player.UserId, at = T.v3t(H.monsterPos(first) or at), kind = on.hue or kind, last = last or nil })
 				if on.struckN % Data.MERGE.giant.every == 0 then
 					giant(player, session, on, first)
 				end

@@ -712,7 +712,9 @@ local function title(ch: Model, tier: number, d: any, look: any)
 		local Notices = require(script.Parent:WaitForChild("Notices")) :: any
 		local word = Forms.TIERS[tier].word
 		if tier == 4 then
-			Notices.fight({ title = "ARCH MONARCH", sub = "Six elements, two on every key", color = Color3.fromRGB(255, 226, 150), hold = 2.2, rank = 2 })
+			-- (with THE SYSTEM's weapon in hand: the two are one)
+			local armed = ch:GetAttribute("ArchArm") ~= nil
+			Notices.fight({ title = "ARCH MONARCH", sub = if armed then "Your weapon and your wings are one" else "Six elements, two on every key", color = Color3.fromRGB(255, 226, 150), hold = 2.2, rank = 2 })
 			return
 		end
 		if tier >= 1 and d.id2 then
@@ -861,6 +863,9 @@ function ON.volley(d, ch, _root)
 end
 function ON.cut(d, ch, _root)
 	arch().cut(ch, d)
+end
+function ON.armHit(d, ch, _root)
+	arch().armHit(ch, d)
 end
 function ON.giant(d, ch, _root)
 	arch().giant(ch, d)
