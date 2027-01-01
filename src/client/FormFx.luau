@@ -614,6 +614,52 @@ function FormFx.out(): number
 	return n
 end
 
+-- is all of it on them? Looked at every few seconds while it lasts. Whatever took it (a coming that went wrong half way,
+-- a body that was out of the world for a moment, a film), it is put back: nobody fights in a form nobody sees
+FormFx.AGAIN = 2.5
+local looked: { [any]: number } = setmetatable({}, { __mode = "k" }) :: any
+local function whole(ch: Model, tier: number)
+	local s, b = scenes[ch], bodies[ch]
+	if s then
+		if clockNow() - s.at < s.burst + 1.5 then
+			return
+		end
+		scenes[ch] = nil
+	end
+	if b and (b.going or b.folder.Parent ~= ch or (b.suit and parts() and not Suit.of(ch))) then
+		strip(ch, b)
+		b = nil
+	end
+	if not b then
+		open(ch, math.min(tier, 3))
+	end
+	if tier == 4 then
+		local w = arch().of(ch)
+		if not w or not w.on then
+			arch().put(ch)
+		end
+	end
+end
+local function keep(ch: Model, tier: number)
+	local n = (looked[ch] or 0) + 1
+	looked[ch] = n
+	local function again()
+		task.delay(FormFx.AGAIN, function()
+			if looked[ch] ~= n or ch:GetAttribute("UpForm") ~= tier then
+				return
+			end
+			if ch.Parent then
+				local ok, err = pcall(whole, ch, tier)
+				if not ok then
+					warn("[FormFx] putting it back: " .. tostring(err))
+				end
+			end
+			again()
+		end)
+	end
+	again()
+end
+
 -- their UpForm attribute says so (client/Movement). A coming that is being played opens them itself
 function FormFx.see(ch: Model)
 	local tier = tonumber(ch:GetAttribute("UpForm"))
@@ -632,6 +678,7 @@ function FormFx.see(ch: Model)
 	if b and b.going then
 		strip(ch, b)
 	end
+	keep(ch, tier)
 	task.delay(0.12, function()
 		-- (the server's word about it comes beside the attribute, before or after)
 		if ch:GetAttribute("UpForm") == tier and not scenes[ch] then
@@ -1073,6 +1120,10 @@ function FormFx.on(d: any): boolean
 	local ok, err = pcall(f, d, ch, root)
 	if not ok then
 		warn("[FormFx] " .. tostring(d.how) .. ": " .. tostring(err))
+		if d.how == "go" then
+			scenes[ch] = nil -- (without its coming, then, but not without its look)
+			FormFx.see(ch)
+		end
 	end
 	return ok
 end
