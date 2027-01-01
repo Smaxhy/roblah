@@ -709,8 +709,13 @@ function Latest.new(env: any): any
 			return nil, "Ready: Level 700, everything of their class. " .. tostring(said)
 		end
 		if to == "found" then
+			-- (a Gate that is won already: its way out is gone, and then it comes. Nobody fights a boss to see a wall move)
 			B.way.force = true
-			return nil, "Win any Gate now. There will be no way out of it, and then there will."
+			local err = env.tools.ops.wayGate(who, { doors = true })
+			if err then
+				B.way.force = false
+			end
+			return err, "You have just won a Gate. Now look for the way out."
 		end
 		if life.run then
 			return "They're on an expedition."
