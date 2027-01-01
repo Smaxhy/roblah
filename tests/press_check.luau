@@ -291,8 +291,8 @@ local function differ(a: any, b: any, learn: boolean?): number
 end
 -- the windows, by their ScreenGui: what must be the same again once a screen has closed
 -- (ChestPop: what an action brought; GateCard: how a Gate fought by dice went. Both come after a year or an action;
--- EventCard, Scrim: a Gate gone into from the DO list plays on its card; OpeningCutsceneGui: the intro seen again)
-local HUDS = { ChestPop = true, GateCard = true, EventCard = true, Scrim = true, OpeningCutsceneGui = true, LifeSimBack = true, LifeSimFX = true, HunterShiftLock = true, HunterPostFx = true, Toasts = true, LifeSimToast = true, CrystalChip = true, JobTracker = true, UpgradePrompt = true, GuildWarHud = true, LiveEvents = true, FirstTips = true, MovementGui = true, HunterCombatHud = true, Alerts = true, CityCorner = true, Directions = true }
+-- EventCard, Scrim: a Gate gone into from the DO list plays on its card; OpeningSevenGui: the opening seen again)
+local HUDS = { ChestPop = true, GateCard = true, EventCard = true, Scrim = true, OpeningSevenGui = true, LifeSimBack = true, LifeSimFX = true, HunterShiftLock = true, HunterPostFx = true, Toasts = true, LifeSimToast = true, CrystalChip = true, JobTracker = true, UpgradePrompt = true, GuildWarHud = true, LiveEvents = true, FirstTips = true, MovementGui = true, HunterCombatHud = true, Alerts = true, CityCorner = true, Directions = true }
 local function frames(): string
 	local out = {}
 	for _, g in h.realPlayerGui:GetChildren() do
@@ -679,7 +679,7 @@ local ok0, err0 = pcall(Rig.run, h, function()
 		local function open(): any
 			-- (the page before may have started the intro again: it's watched to its end first)
 			for _ = 1, 120 do
-				if not h.realPlayerGui:FindFirstChild("OpeningCutsceneGui") then
+				if not h.realPlayerGui:FindFirstChild("OpeningSevenGui") then
 					break
 				end
 				h.wait(1)

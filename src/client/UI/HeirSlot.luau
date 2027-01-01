@@ -84,7 +84,7 @@ function HeirSlot.new(parent: Instance, o: any): any
 	}, { new("UICorner", { CornerRadius = UDim.new(1, 0) }) })
 	local stroke = new("UIStroke", { Color = TEXT, Thickness = 1.6, Transparency = 0.25, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = b })
 	local shade = new("Frame", { Name = "Shade", BackgroundColor3 = C.shade, BackgroundTransparency = 0.3, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), Visible = false, ZIndex = 6, Parent = b }, { new("UICorner", { CornerRadius = UDim.new(1, 0) }) })
-	local word = new("TextLabel", { Name = "Word", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), FontFace = F.title, TextSize = 18, TextColor3 = C.text, Text = "", ZIndex = 7, Parent = b }, { new("UIStroke", { Color = C.shade, Thickness = 1.5, Transparency = 0.3 }) })
+	local word = new("TextLabel", { Name = "Word", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), FontFace = F.title, TextSize = 17, TextColor3 = C.text, Text = "", ZIndex = 7, Parent = b }, { new("UIStroke", { Color = C.shade, Thickness = 1.5, Transparency = 0.3 }) })
 	local key: any = nil
 	if not o.touch then
 		key = new("TextLabel", { Name = "Key", BackgroundColor3 = C.shade, BackgroundTransparency = 0.12, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 0), Position = UDim2.new(0, -4, 0, -6), AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 18), FontFace = F.title, TextSize = 12, TextColor3 = C.text, Text = "", ZIndex = 8, Parent = b }, {
@@ -121,7 +121,7 @@ function HeirSlot:paint(v: any)
 	if text ~= was.text then
 		was.text = text
 		self.word.Text = text
-		self.word.TextSize = if #text > 3 then 11 else 18
+		self.word.TextSize = if #text > 3 then 12 else 17
 	end
 	-- (the dark goes down with the time that is left: a level, as in the form's slot)
 	local share = if v.word or left <= 0 then 0 else math.clamp(left / math.max(0.1, v.of or left), 0, 1)
@@ -166,7 +166,7 @@ function HeirSlot:row(list: { number }?, n: number?)
 		Name = "HeirRow", BackgroundTransparency = 1, ZIndex = 9, Parent = self.button,
 		AnchorPoint = if up then Vector2.new(0.5, 1) else Vector2.new(1, 0.5), Position = if up then UDim2.new(0.5, if self.o.from then self.o.from + wide / 2 else 0, 0, -(self.o.over or 12)) else UDim2.new(0, -12, 0.5, -11), Size = UDim2.fromOffset(wide, 68),
 	})
-	new("TextLabel", { Name = "Name", BackgroundTransparency = 1, Size = UDim2.new(1, 80, 0, 18), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), FontFace = F.title, TextSize = 15, TextColor3 = TEXT, Text = (Data.ABILITIES[n or list[1]] or Data.ABILITIES[1]).name, ZIndex = 10, Parent = f }, { new("UIStroke", { Color = C.shade, Thickness = 1.5, Transparency = 0.25 }) })
+	new("TextLabel", { Name = "Name", BackgroundTransparency = 1, Size = UDim2.new(1, 80, 0, 18), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), FontFace = F.title, TextSize = 14, TextColor3 = TEXT, Text = (Data.ABILITIES[n or list[1]] or Data.ABILITIES[1]).name, ZIndex = 10, Parent = f }, { new("UIStroke", { Color = C.shade, Thickness = 1.5, Transparency = 0.25 }) })
 	for i, k in list do
 		local b = new("TextButton", { Name = "Pick" .. k, AutoButtonColor = false, Text = "", BackgroundColor3 = if k == n then DEEP else C.panel, BackgroundTransparency = 0.06, BorderSizePixel = 0, Position = UDim2.fromOffset((i - 1) * 50, 22), Size = UDim2.fromOffset(46, 46), ZIndex = 10, Parent = f }, {
 			new("UICorner", { CornerRadius = UDim.new(1, 0) }), new("UIStroke", { Color = TEXT, Thickness = if k == n then 2.4 else 1, Transparency = if k == n then 0 else 0.6, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }),

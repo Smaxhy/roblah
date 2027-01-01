@@ -1,4 +1,4 @@
-"""A film's sound for its video: python3 tools/films/sound.py SixWings|Volcano|System|SystemEnd|Inherit OUT.wav
+"""A film's sound for its video: python3 tools/films/sound.py SixWings|Volcano|System|SystemEnd|Inherit|Bridge OUT.wav
 
 The beats are the film's own (client/Films/NAME: Film.beats), what sounds on each is what the game plays there
 (client/Films/Sound, and the cinema's: client/Films/Score, whose cues are spelled out in client/FilmBank). The recordings are Roblox's and can't be had here, so tools/ingame/synth makes a stand-in
@@ -23,6 +23,7 @@ SONG = {
     "System": {"bpm": 120, "hit": 25.6, "end": 30, "parts": [{"t": 0, "level": 0}, {"t": 8.5, "level": 1}, {"t": 13.5, "level": 2}, {"t": 15, "level": 1}, {"t": 19, "level": 2}, {"t": 22, "level": 0}, {"t": 25.6, "level": 3}]},
     "SystemEnd": {"bpm": 80, "hit": 7, "end": 9, "parts": [{"t": 0, "level": 0}, {"t": 7, "level": 1}, {"t": 8.5, "level": 0}]},
     "Inherit": {"bpm": 96, "hit": 6.3, "end": 13, "parts": [{"t": 0, "level": 0}, {"t": 2.6, "level": 1}, {"t": 6.3, "level": 2}, {"t": 12.1, "level": 3}]},
+    "Bridge": {"bpm": 144, "hit": 4.16, "end": 6.9, "parts": [{"t": 0, "level": 0}, {"t": 1.02, "level": 1}, {"t": 2.2, "level": 2}, {"t": 3.8, "level": 0}, {"t": 4.16, "level": 3}, {"t": 6.3, "level": 3}]},
 }
 # what lies under it all the way: name, from, to, how loud, how fast
 BED = {
@@ -31,6 +32,7 @@ BED = {
     "System": [("wind.night", 0, 14, .3, .7), ("earth.rumble", 8, 14, .35, .6), ("wind.big", 14, 16.2, .8, .9), ("wind.night", 16, 30, .4, .75), ("earth.rumble", 25, 30, .5, .7)],
     "SystemEnd": [("wind.night", 0, 10, .35, .7), ("earth.rumble", 2, 5, .6, .7)],
     "Inherit": [("wind.night", 0, 14, .3, .7), ("earth.rumble", 2.6, 6.3, .4, .6)],
+    "Bridge": [("wind.night", 0, 5.6, .4, .9), ("water.flow", 0, 2, .25, .8), ("earth.rumble", 1, 4, .6, .8), ("wind.big", 5.4, 6.5, .9, 1)],
 }
 
 
@@ -166,9 +168,13 @@ def hold(path, gaps):
 
 
 def main(name, out):
-    film = read(name + "/init.luau")
+    film = read(name + ("/Plan.luau" if name == "Bridge" else "/init.luau"))
     length = float(re.search(r"LENGTH\s*=\s*([\d.]+)", film)[1])
-    beats = [(float(t), b) for t, b in re.findall(r'\{ ([\d.]+), "(\w+)" \}', film[film.index("Film.beats"):film.index("\n}", film.index("Film.beats"))])]
+    if name == "Bridge": # (its beats are its plan's own times, by their names)
+        at = film[film.index("Plan.T = {"):]
+        beats = sorted((float(t), b) for b, t in re.findall(r"(\w+) = ([\d.]+)", at[:at.index("\n}")]))
+    else:
+        beats = [(float(t), b) for t, b in re.findall(r'\{ ([\d.]+), "(\w+)" \}', film[film.index("Film.beats"):film.index("\n}", film.index("Film.beats"))])]
     table = read("Sound.luau")
     table = table[table.index(name.lower() + " = {"):]
     table = table[:table.index("\n\t},")]
@@ -178,6 +184,8 @@ def main(name, out):
     sounds, said = [], {}
     cast, vol = casting()
     for t, b in beats:
+        if b not in of and name == "Bridge":
+            continue
         if b not in of:
             sys.exit(f"no sound for the beat {b}")
         for s, v, p, later in of[b]:

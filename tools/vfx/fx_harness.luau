@@ -508,6 +508,9 @@ function H.new(opts: any?)
 		if O.noImages then
 			error("EditableMesh not allowed")
 		end
+		if O.meshRoom and not O.meshRoom() then
+			return nil -- (no memory left for one: what Roblox gives then)
+		end
 		local n = 0
 		local function id()
 			n += 1
@@ -515,6 +518,9 @@ function H.new(opts: any?)
 		end
 		return { AddVertex = id, AddNormal = id, AddColor = id, AddTriangle = id, SetFaceNormals = function() end, SetFaceColors = function() end, SetPosition = function() end, Destroy = function() end }
 	end, CreateMeshPartAsync = function()
+		if O.meshWait then
+			O.meshWait()
+		end
 		return ProxyInstance.new("MeshPart")
 	end, CreateDataModelContentAsync = function(_, c)
 		return { Name = "Success", object = c }
