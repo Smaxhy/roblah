@@ -177,6 +177,7 @@ function Core.new(kit: any, o: any): any
 		return k
 	end
 	Wings.new(X)
+	kit.early = #kit.pools -- (the wings are there first: client/Films/Kit builds what the moves need behind them)
 	local body = V(0, 0, 0)
 	function X.bodyAt(): Vector3
 		return body
@@ -226,9 +227,10 @@ function Core.new(kit: any, o: any): any
 		want = if on then 1 else 0
 	end
 	local move: any, moveAt = nil, 0
-	function X.motion(name: string)
+	-- (from: so many seconds into it already)
+	function X.motion(name: string, from: number?)
 		if MOTION[name] and not (name == "flick" and move and move ~= MOTION.flick) then
-			move, moveAt = MOTION[name], X.t
+			move, moveAt = MOTION[name], X.t - (from or 0)
 		end
 	end
 	function X.pulse()
