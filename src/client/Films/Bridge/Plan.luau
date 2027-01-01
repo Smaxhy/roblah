@@ -20,8 +20,8 @@ Plan.SUN = { toward = V(-0.74, 0.13, -0.66).Unit, color = rgb(255, 196, 132) } -
 Plan.START = V(0, 3, 0) -- (the Hunter's root)
 Plan.CAR = V(9, 0, 15) -- (the one the lens sweeps past in the first moments)
 
--- the tear: it stands across the road, a little aslant, taller than the bridge's road is wide
-Plan.GATE = { at = V(2, 46, -66), high = 124, wide = 54, foot = -4, yaw = math.rad(-7) }
+-- the Gate: it stands across the road, a little aslant, taller than the bridge's road is wide; the road cuts off its foot
+Plan.GATE = { at = V(2, 46, -66), high = 118, wide = 82, foot = -14, yaw = math.rad(-7) }
 
 -- the hand that comes out of it (Beast): how large, and where it is when
 Plan.HAND = {

@@ -343,9 +343,9 @@ function Beast.new(kit: any, X: any): any
 
 	-- ═════ WHAT LOOKS OUT OF THE DARK ═════
 	-- { where, in the tear's own frame (from its middle; how deep behind it), how wide, when after T.eyes, leaning }
-	local EYES = {
-		{ V(-16, 1, -15), 29, 0, 0.12 }, { V(-18, 27, -19), 19, 0.05, -0.28 }, { V(-11, 45, -24), 20, 0.09, 0.16 }, { V(-22, -19, -17), 14, 0.03, 0.42 },
-		{ V(-27, 14, -22), 10, 0.12, 0.5 }, { V(-20, 41, -20), 9, 0.14, -0.5 }, { V(-10, -19, -14), 10, 0.17, -0.25 },
+	local EYES = { -- (all of them within the dark of the Gate's eye)
+		{ V(-15, 0, -15), 27, 0, 0.12 }, { V(-15, 25, -19), 18, 0.05, -0.28 }, { V(-4, 38, -24), 17, 0.09, 0.16 }, { V(-16, -20, -17), 13, 0.03, 0.42 },
+		{ V(-26, 13, -22), 10, 0.12, 0.5 }, { V(-15, 40, -20), 8, 0.14, -0.5 }, { V(-5, -23, -14), 9, 0.17, -0.25 },
 	}
 	local function eyes(t: number)
 		local again = F.bump(T.blast - 0.01, T.blast + 0.04, T.blast + 0.1, T.blast + 0.22, t) -- (once more, wide, when it is hurt)
