@@ -368,25 +368,31 @@ for _, meshes in if process.args[2] == "meshes" then { true } elseif process.arg
 			env.FormFx.see(p)
 		end
 		wait(env, 14)
-		local has = 0
+		-- (which of the three go without is a matter of who came into view first)
+		local has, with, without = 0, 2, 4
 		for id = 2, 4 do
 			local o = A.of(env.people[id])
-			has += if o and o.ready then 1 else 0
+			if o and o.ready then
+				has += 1
+				with = id
+			else
+				without = id
+			end
 		end
 		check(has == (if TIER == "low" then 1 else 2), "other people's: no more than " .. (if TIER == "low" then "one" else "two"), has)
 		local before = #env.workspace:GetDescendants()
 		local ok = true
 		for _, m in MOVES do
 			for _, b in m[2] do
-				ok = say(env, 4, b[2], table.clone(b[3])) and ok
+				ok = say(env, without, b[2], table.clone(b[3])) and ok
 				env.step(1 / 30)
 			end
 		end
 		check(ok and #env.errors == 0 and #env.warnings == 0, "and the next one's moves are drawn out of the game's plain pieces", word(env.errors) .. word(env.warnings))
 		check(#env.workspace:GetDescendants() > before, "(they are there)")
-		env.people[2]:Destroy()
+		env.people[with]:Destroy()
 		wait(env, 0.5)
-		check(A.of(env.people[2]) == nil, "somebody who leaves takes theirs along")
+		check(A.of(env.people[with]) == nil, "somebody who leaves takes theirs along")
 	end
 end
 -- 8
