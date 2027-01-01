@@ -235,7 +235,7 @@ local LIST: { any } = {
 		body = "the chest opens, its head goes back, it holds on to its own ribs",
 	},
 	{
-		id = "fail_hands", who = "system", part = 3, name = "Delete, Delete", wind = 0.85, fast = 0.85, after = 1.0,
+		id = "fail_hands", who = "system", part = 3, name = "Delete, Delete", wind = 0.95, fast = 0.95, after = 1.0,
 		covers = { shape = "circle", r = 10, times = 5 }, share = 1.6, most = 0.26,
 		how = "Five in a row, each where you are. Don't stop walking.",
 		body = "one hand after the other, each comes off at the wrist as it lands and is back for the next",

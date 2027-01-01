@@ -79,11 +79,12 @@ function Powers.new(F: any): any
 		for k = 0, times - 1 do
 			F.after(k * 0.75, function()
 				local all = F.people()
-				F.act(m, "sys_hand", wind, all[1] and all[1].at)
+				local secs = if all[1] then F.windAt("sys_hand", all[1].at) else wind
+				F.act(m, "sys_hand", secs, all[1] and all[1].at)
 				for i = 1, math.min(#all, 4) do
 					local p = all[(i + k - 1) % #all + 1]
 					local at = floor(p.at)
-					F.mark("sys_hand", m, { at = at })
+					F.mark("sys_hand", m, { at = at, wind = secs })
 					-- (it knows where you go: a second one, there)
 					local side = F.memory and F.memory.side(p.player)
 					if side and k % 2 == 0 then
@@ -105,11 +106,11 @@ function Powers.new(F: any): any
 	end
 	function DO.sys_flick(here: { any }): number
 		local row = A.sys_flick
-		local wind = F.wind("sys_flick")
+		local wind = F.windAt("sys_flick", F.b.at)
 		local p = F.pick(here)
 		F.turn(F.b, p.at)
 		F.act(m, "sys_flick", wind, p.at)
-		F.mark("sys_flick", m, { at = floor(F.b.at), dir = F.b.face, tall = 22 })
+		F.mark("sys_flick", m, { at = floor(F.b.at), dir = F.b.face, tall = 22, wind = wind })
 		return wind + row.after
 	end
 	function DO.sys_ring(_here: { any }): number
@@ -132,29 +133,39 @@ function Powers.new(F: any): any
 		end
 		-- (never nearer than that, and never so that the way out of it is over the edge: a place beside them is tried
 		-- before one where nobody could get away in time)
+		-- (and not on top of somebody else either)
 		local u = toward(p.at, F.b.at)
-		local to, second = nil, nil
+		local to, best = nil, 0
 		for _, turn in { 0, 30, -30, 60, -60, 90, -90, 120, -120, 150, -150, 180 } do
 			local a = math.rad(turn)
 			local d = V3(u.X * math.cos(a) - u.Z * math.sin(a), 0, u.X * math.sin(a) + u.Z * math.cos(a))
-			if F.holds(p.at + d * 15) then
-				second = second or p.at + d * 15
+			local at = p.at + d * 15
+			if F.holds(at) then
+				local good = 1
 				if F.holds(p.at - d * 6) and F.holds(p.at - d * 12) then
-					to = p.at + d * 15
-					break
+					good += 2
+				end
+				for _, q in here do
+					if q.player ~= p.player and flat(q.at, at) < 14 then
+						good -= 0.9
+					end
+				end
+				if good > best then
+					to, best = at, good
 				end
 			end
 		end
-		to = F.firm(to or second or p.at + u * 15)
+		to = F.firm(to or p.at + u * 15)
+		wind = F.windAt("sys_there", to)
 		P.there(to, toward(to, p.at))
 		F.act(m, "sys_there", wind, p.at)
-		F.mark("sys_there", m, { at = floor(to) })
+		F.mark("sys_there", m, { at = floor(to), wind = wind })
 		return wind + row.after
 	end
 	function DO.adapt_near(_here: { any }): number
-		local wind = F.wind("adapt_near")
+		local wind = F.windAt("adapt_near", F.b.at)
 		F.act(m, "adapt_near", wind)
-		F.mark("adapt_near", m, { at = floor(F.b.at) })
+		F.mark("adapt_near", m, { at = floor(F.b.at), wind = wind })
 		return wind + A.adapt_near.after
 	end
 	function DO.adapt_far(here: { any }): number

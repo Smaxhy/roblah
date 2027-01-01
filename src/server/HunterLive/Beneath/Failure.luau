@@ -236,9 +236,11 @@ function Failure.new(F: any, P: any): any
 		F.after(away + T.scatter.gone, function()
 			local to = floor(F.top(i))
 			F.put(F.b, to, toward(to, (F.nearest(to) or p).at), true)
+			wind = F.windAt("fail_gather", to)
+			m.inertUntil = os.clock() + wind
 			F.act(m, "fail_gather", wind, to)
 			F.cue("sysGather", { body = m.model, at = F.v(to), secs = wind })
-			F.mark("fail_gather", m, { at = to, done = function()
+			F.mark("fail_gather", m, { at = to, wind = wind, done = function()
 				S.away = nil
 				S.goes = nil
 				m.inertUntil = nil

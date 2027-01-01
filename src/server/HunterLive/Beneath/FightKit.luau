@@ -26,6 +26,7 @@ local FightKit = {}
 local V3 = Vector3.new
 
 FightKit.FINE = 0.1 -- (seconds between two looks at what moves)
+FightKit.EYES, FightKit.PACE = 0.5, 26
 FightKit.AGAIN = 1.6 -- (seconds after a blow in which the next one on the same Hunter goes half as deep)
 FightKit.PRESS = 2.2 -- (what you wear counts, but not to where nothing of its is felt: a blow is never less than this times
 -- its `most` of your Health before your armor is taken off it)
@@ -106,6 +107,27 @@ function FightKit.new(X: any, B: any, inst: any, room: any, boss: any): any
 	-- (in part 3 everything of its is quicker)
 	function F.wind(id: string): number
 		return Attacks.wind(id, F.part == 3)
+	end
+	-- for a round blow that comes down on or beside somebody: never shorter than whoever stands deepest in it needs to see
+	-- it and walk out (at a plain walk: FightKit.EYES seconds and FightKit.PACE studs a second)
+	-- (a cone: the farther away, the wider it is where you stand)
+	function F.windAt(id: string, at: Vector3, r: number?): number
+		local wind = F.wind(id)
+		local far = r or A[id].covers.r
+		if A[id].covers.shape == "cone" then
+			local half = math.sin(math.rad(A[id].covers.angle / 2))
+			for _, p in F.people() do
+				wind = math.max(wind, FightKit.EYES + (math.min(far, FightKit.flat(p.at, at)) * half + 1.6) / FightKit.PACE)
+			end
+			return wind
+		end
+		for _, p in F.people() do
+			local d = FightKit.flat(p.at, at)
+			if d < far then
+				wind = math.max(wind, FightKit.EYES + (far + 1.6 - d) / FightKit.PACE)
+			end
+		end
+		return wind
 	end
 
 	-- ── who is there ──
