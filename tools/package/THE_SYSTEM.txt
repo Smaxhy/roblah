@@ -131,7 +131,7 @@ WHERE EVERY SCRIPT SITS
         The ancient gate coming out of the wall.
     Client > Beneath > Panel
         THE SYSTEM's own words on the screen.
-    Client > Films > System  (and 7 more inside it)
+    Client > Films > System  (and 9 more inside it)
         The opening film, 47 seconds, with your first fight in it.
     Client > Films > SystemEnd  (and 2 more inside it)
         The ending film, 13.6 seconds: its fist, up its arm, over its head, into the core.
