@@ -173,7 +173,7 @@ local function screen(host: Instance): any
 	make("UIStroke", { Color = C.strokeHi, Transparency = 0.7, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, skip)
 	S.skip = skip
 	-- pieces of what broke, far off in the dark, turning slowly
-	local view = make("ViewportFrame", { Name = "Drift", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ImageTransparency = 1, ZIndex = 3, Ambient = Color3.fromRGB(70, 82, 120), LightColor = Color3.fromRGB(190, 212, 255), LightDirection = Vector3.new(0.5, -1, -0.4) })
+	local view = make("ViewportFrame", { Name = "Drift", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ImageTransparency = 1, ZIndex = 3, Ambient = Color3.fromRGB(70, 82, 120), LightColor = Color3.fromRGB(190, 212, 255), LightDirection = Vector3.new(0.5, -1, -0.4) }) -- art: the light on the shards
 	local lens = Instance.new("Camera")
 	lens.FieldOfView, lens.CFrame = 50, CFrame.new()
 	lens.Parent = view
@@ -188,7 +188,7 @@ local function screen(host: Instance): any
 		w.Anchored, w.CanCollide = true, false
 		w.Size = Vector3.new(rng:NextNumber(0.05, 0.12), rng:NextNumber(0.25, 1.1), rng:NextNumber(0.15, 0.5))
 		w.Material = if i % 4 == 0 then Enum.Material.Neon else Enum.Material.Slate
-		w.Color = if i % 4 == 0 then Color3.fromRGB(150, 172, 255) else Color3.fromRGB(74, 78, 104)
+		w.Color = if i % 4 == 0 then Color3.fromRGB(150, 172, 255) else Color3.fromRGB(74, 78, 104) -- art: shards of the bridge and of the tear
 		local turn = CFrame.Angles(rng:NextNumber(0, 6), rng:NextNumber(0, 6), rng:NextNumber(0, 6))
 		w.CFrame = CFrame.new(at) * turn
 		w.Parent = view
@@ -208,7 +208,7 @@ local function screen(host: Instance): any
 			return
 		end
 		skip.Visible = false
-		S.dark.BackgroundColor3 = if now then C.shade else Color3.fromRGB(226, 234, 255)
+		S.dark.BackgroundColor3 = if now then C.shade else Color3.fromRGB(226, 234, 255) -- art: the white of the tunnel, going out
 		S.dark.BackgroundTransparency = 0
 		if not now then
 			tween(S.dark, 0.16, { BackgroundColor3 = C.shade })

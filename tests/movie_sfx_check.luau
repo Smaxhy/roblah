@@ -21,7 +21,7 @@ local function check(ok: any, what: string, more: any?)
 	end
 end
 local V = roblox.Vector3
-local MODULE = { sixwings = "SixWings", volcano = "Volcano", system = "System", systemend = "SystemEnd", inherit = "Inherit" }
+local MODULE = { sixwings = "SixWings", volcano = "Volcano", system = "System", systemend = "SystemEnd", inherit = "Inherit", bridge = "Bridge" }
 local function fresh(): any
 	local env = require("./stage_env").new({ touch = false })
 	local W = env.load("WorldSfx")

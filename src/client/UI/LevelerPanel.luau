@@ -91,7 +91,7 @@ Panel.ask = ask
 local function head(body: Instance, v: any)
 	local inside = card(body, "Level", 1, nil, true)
 	local top = new("Frame", { Name = "Top", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 40), LayoutOrder = 1, ZIndex = inside.ZIndex, Parent = inside })
-	new("TextLabel", { Name = "Number", BackgroundTransparency = 1, Size = UDim2.new(0.55, 0, 1, 0), Text = "LEVEL " .. comma(v.level), TextSize = 32, FontFace = F.title, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = inside.ZIndex + 1, Parent = top })
+	new("TextLabel", { Name = "Number", BackgroundTransparency = 1, Size = UDim2.new(0.55, 0, 1, 0), Text = "LEVEL " .. comma(v.level), TextSize = 34, FontFace = F.title, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = inside.ZIndex + 1, Parent = top })
 	new("TextLabel", { Name = "Walls", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0.45, 0, 1, 0), Text = string.format("%d of %d walls down", v.walls, v.of), TextWrapped = true, TextSize = 14, FontFace = F.uiBold, TextColor3 = PALE, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = inside.ZIndex + 1, Parent = top })
 	local stands = v.wall and v.wall.here and v.level == v.wall.at and v.need > 0 and v.into >= v.need - 1
 	Kit.bar({ parent = inside, order = 2, height = 8, value = if v.need > 0 then math.clamp(v.into / v.need, 0, 1) else 1, color = if stands then PALE else C.accent, zIndex = inside.ZIndex + 1 })
@@ -120,7 +120,7 @@ local function head(body: Instance, v: any)
 		Kit.stroke(PALE, 1, if down then 0.1 elseif next_ then 0.15 else 0.6).Parent = mark
 		new("TextLabel", { Name = "At", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(x, 0, 0, 20), Size = UDim2.new(1 / #all, 0, 0, 16), Text = tostring(w.at), TextSize = 12, FontFace = F.uiBold, TextColor3 = if down then PALE elseif next_ then C.text else C.sub, ZIndex = inside.ZIndex + 2, Parent = line })
 	end
-	new("Frame", { Name = "Come", BackgroundColor3 = PALE, BorderSizePixel = 0, Position = UDim2.fromOffset(0, 9), Size = UDim2.new(if v.walls >= #all then 1 else at, 0, 0, 3), ZIndex = inside.ZIndex + 2, Parent = line }, { Kit.corner(2) })
+	new("Frame", { Name = "Come", BackgroundColor3 = PALE, BorderSizePixel = 0, Position = UDim2.fromOffset(0, 9), Size = UDim2.new(if v.walls >= #all then 1 else at, 0, 0, 3), ZIndex = inside.ZIndex + 2, Parent = line }, { Kit.corner(3) })
 end
 
 local function wall(body: Instance, v: any)
@@ -217,9 +217,9 @@ local function stats(body: Instance, v: any, narrow: boolean)
 	local PARTS = { { "life", C.accent, "your life" }, { "worn", C.accentHi, "gear" }, { "felt", PALE, "points" } }
 	for i, s in v.stats do
 		local row = new("Frame", { Name = "Stat_" .. s.id, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 46), LayoutOrder = i, ZIndex = inside.ZIndex, Parent = inside })
-		new("TextLabel", { Name = "Name", BackgroundTransparency = 1, Size = UDim2.new(0.6, 0, 0, 20), Text = s.name, TextSize = 15, FontFace = F.uiBold, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = inside.ZIndex + 1, Parent = row })
-		new("TextLabel", { Name = "Value", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0.4, 0, 0, 20), Text = comma(s.value), TextSize = 16, FontFace = F.uiBold, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = inside.ZIndex + 1, Parent = row })
-		local track = new("Frame", { Name = "Track", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Position = UDim2.fromOffset(0, 23), Size = UDim2.new(1, 0, 0, 5), ClipsDescendants = true, ZIndex = inside.ZIndex + 1, Parent = row }, { Kit.corner(2) })
+		new("TextLabel", { Name = "Name", BackgroundTransparency = 1, Size = UDim2.new(0.6, 0, 0, 20), Text = s.name, TextSize = 14, FontFace = F.uiBold, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = inside.ZIndex + 1, Parent = row })
+		new("TextLabel", { Name = "Value", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0.4, 0, 0, 20), Text = comma(s.value), TextSize = 17, FontFace = F.uiBold, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = inside.ZIndex + 1, Parent = row })
+		local track = new("Frame", { Name = "Track", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Position = UDim2.fromOffset(0, 23), Size = UDim2.new(1, 0, 0, 5), ClipsDescendants = true, ZIndex = inside.ZIndex + 1, Parent = row }, { Kit.corner(3) })
 		local x = 0
 		local words = {}
 		for _, p in PARTS do
