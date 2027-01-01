@@ -349,11 +349,11 @@ function Cut.new(kit: any, X: any): any
 		local at = bowAt(r, turn)
 		for i, b in air do
 			if burst > 0 then -- (the blow presses it out from the wrist, all round)
-				local w = 12 + 62 * E.out(burst)
+				local w = 10 + 62 * burst ^ 0.75
 				local o = CF(WRIST) * FRAME * A(0.2, -0.3, 0)
 				local a0, a1 = (i - 1) / n * 2 * pi, i / n * 2 * pi
 				local c = w * (a1 - a0) / 3
-				b:set(o * V(sin(a0) * w, cos(a0) * w, 0), o * V(sin(a1) * w, cos(a1) * w, 0), o:VectorToWorldSpace(V(cos(a0), -sin(a0), 0)) * c, o:VectorToWorldSpace(V(cos(a1), -sin(a1), 0)) * c, 5 + w * 0.3, 5 + w * 0.3, F.mix(PALE, RIM, burst), 1 - 0.17 * (1 - burst) ^ 1.5 * (0.5 + 0.5 * h(i, 111)))
+				b:set(o * V(sin(a0) * w, cos(a0) * w, 0), o * V(sin(a1) * w, cos(a1) * w, 0), o:VectorToWorldSpace(V(cos(a0), -sin(a0), 0)) * c, o:VectorToWorldSpace(V(cos(a1), -sin(a1), 0)) * c, 2 + w * 0.12, 2 + w * 0.12, F.mix(PALE, RIM, 0.3 + 0.7 * burst), 1 - 0.42 * (1 - burst) ^ 1.1 * (0.6 + 0.4 * h(i, 111)))
 				continue
 			end
 			local a0, a1 = rad(-88 + 176 * (i - 1) / n), rad(-88 + 176 * i / n)
