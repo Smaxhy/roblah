@@ -394,7 +394,8 @@ function Fx.cracks(at: Vector3, r: number, n: number, o_: any?)
 			for _, e in parts do
 				local u = clamp(t / 0.05 - (e.k - 1), 0, 1)
 				e.l.set(e.a, e.a:Lerp(e.b, u))
-				e.l.look(color, (0.55 - e.k * 0.1) * (1 - k * 0.6), clamp(k * 1.3 - 0.2, 0, 1), (0.45 - e.k * 0.1) * (1 - k * 0.6))
+				local w = (o.w or 1) * (1 - k * 0.6)
+				e.l.look(color, (0.55 - e.k * 0.1) * w, clamp(k * 1.3 - 0.2, 0, 1), (0.45 - e.k * 0.1) * w)
 			end
 		end, function()
 			for _, e in parts do
