@@ -58,10 +58,10 @@ local function lifeOf(session: any): any
 	local life = session and session.profile and session.profile.Data.life
 	return if type(life) == "table" then life else nil
 end
--- has the life they are living taken it up?
+-- has the life they are living taken it up? (life.flags.sys_heir. Not flags.heir: that is a life somebody's child goes on)
 function Authority.awake(session: any): boolean
 	local life = lifeOf(session)
-	return life ~= nil and type(life.flags) == "table" and life.flags.heir == true and Authority.has(session)
+	return life ~= nil and type(life.flags) == "table" and life.flags.sys_heir == true and Authority.has(session)
 end
 -- saved at once: it is not something to lose to a server that goes down a minute later
 function Authority.save(session: any)
@@ -81,10 +81,10 @@ function Authority.take(player: any, session: any, first: boolean?): boolean
 		return false
 	end
 	life.flags = if type(life.flags) == "table" then life.flags else {}
-	if life.flags.heir ~= true and not first then
+	if life.flags.sys_heir ~= true and not first then
 		rec.lives = math.min(1e6, rec.lives + 1)
 	end
-	life.flags.heir, life.flags.leveler, life.flags.heir_asked = true, true, true
+	life.flags.sys_heir, life.flags.leveler, life.flags.heir_asked = true, true, true
 	for _, fn in Authority.onTaken do
 		local ok, err = pcall(fn, player, session, first == true)
 		if not ok then
@@ -201,7 +201,9 @@ function Authority.install(L: any): any
 	end
 	local OPS: { [string]: (any, any, any) -> any } = {}
 	function OPS.use(player, session, payload)
-		return Arts.use(player, session, payload)
+		local res = Arts.use(player, session, payload)
+		res.cools = Arts.cools(player) -- (all five: Four Seconds may have moved the others on)
+		return res
 	end
 	function OPS.view(player, session)
 		return { ok = true, heir = Authority.view(session), cools = Arts.cools(player) }
@@ -260,7 +262,7 @@ function Authority.install(L: any): any
 		nextAsk = now + 3
 		for player, session in S.sessions do
 			local life = lifeOf(session)
-			if not life or life.alive == false or type(life.flags) ~= "table" or life.flags.heir or not Authority.has(session) then
+			if not life or life.alive == false or type(life.flags) ~= "table" or life.flags.sys_heir or not Authority.has(session) then
 				continue
 			end
 			local fl = life.flags

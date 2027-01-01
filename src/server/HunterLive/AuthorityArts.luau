@@ -161,7 +161,7 @@ function Arts.install(L: any, A: any): any
 		while rec and Data.ready(rec, n) do
 			rec.form[a.id] = Data.form(rec, n) + 1
 			local f = rec.form[a.id]
-			note(player, session, string.format("%s has grown. %s", a.name, a.grows[f]))
+			-- (THE SYSTEM writes it, in its own hand: client/Heir)
 			say(player, { ev = "grown", n = n, form = f, view = A.view(session) })
 			if PW.sync then
 				PW.sync(session)
@@ -963,7 +963,6 @@ function Arts.install(L: any, A: any): any
 		end
 		local a = Data.ABILITIES[n]
 		rec.step, rec.form[a.id], rec.pick = n, 1, n
-		note(player, session, string.format("%s is yours. %s", a.name, a.say))
 		say(player, { ev = "opened", n = n, view = A.view(session) })
 		if PW.sync then
 			PW.sync(session)
@@ -982,6 +981,11 @@ function Arts.install(L: any, A: any): any
 		for player in walking do
 			local session = S.sessions[player]
 			if not session or not A.awake(session) then
+				-- (another life, which hasn't taken it up: its key goes)
+				if state[player] and state[player].worn then
+					state[player] = nil
+					say(player, { ev = "gone" })
+				end
 				continue
 			end
 			local st = of(player)
@@ -1015,11 +1019,18 @@ function Arts.install(L: any, A: any): any
 					end
 				end
 			end
+			-- what the key means: in a trial the one it lends; and a later life gets one back as it rises
+			local lent = if n and not inst.done and inst.players[player] == "in" then n else nil
+			if st.lent ~= lent then
+				st.lent = lent
+				st.cools = {}
+				say(player, { ev = "lent", n = lent })
+			end
 			local ch = player.Character
-			if ch and st.worn ~= ch then
-				st.worn = ch
-				ch:SetAttribute("Heir", math.max(1, rec.step or 0)) -- (client/HeirFx: what others may see of it)
-				say(player, { ev = "view", view = A.view(session) })
+			local hands = math.min(rec.step or 0, if session.heirTest then Data.STEPS else Data.back(levelOf(session)))
+			if ch and (st.worn ~= ch or st.hands ~= hands) then
+				st.worn, st.hands = ch, hands
+				say(player, { ev = "view", view = A.view(session), cools = X.cools(player) })
 			end
 		end
 	end

@@ -693,6 +693,10 @@ function HunterLive.start(opts: any?)
 			-- (somebody's fallen gets up, or lies down again: client/Raised)
 			(require(script.Parent.Raised) :: any).fx(d)
 			return
+		elseif kind == "heir" then
+			-- (what an heir does, for everybody to see: client/HeirFx)
+			(require(script.Parent.HeirFx) :: any).fx(d)
+			return
 		elseif kind == "again" then
 			-- (a move that waits for its key again, or to be let go: CombatHud says so on its slot)
 			local h = HunterLive.hud
@@ -1169,6 +1173,10 @@ function HunterLive.start(opts: any?)
 		-- what has fallen near a Gravecaller, and who walks with them
 		if d.echo or d.echoGone or d.raised or d.risen ~= nil or d.risenDown then
 			step("raised", (require(script.Parent.Raised) :: any).on, d, HunterLive.hud)
+		end
+		-- an heir's own: what the Reading shows, a step opened, which of the five the key means
+		if type(d.heir) == "table" then
+			step("the Authority", (require(script.Parent.Heir) :: any).on, d.heir)
 		end
 		-- a move, a blow or a potion the server refused, and why
 		if d.walk==false or d.dungeon==false or d.surge then
@@ -2042,6 +2050,8 @@ function HunterLive.start(opts: any?)
 			end
 		elseif action == "raise" then
 			(require(script.Parent.Raised) :: any).raise() -- (a Gravecaller's key: what fell here gets up)
+		elseif action == "heir" then
+			(require(script.Parent.Heir) :: any).key(type(data) ~= "table" or data.on ~= false, aimPoint) -- (who THE SYSTEM chose)
 		elseif action == "mount" then
 			-- (the Mount key: on the best ride you own, or off it; Hunter/Rides)
 			local res = call("hwMount")
@@ -5241,6 +5251,9 @@ function HunterLive.start(opts: any?)
 	-- (a Gravecaller's: who walks with them; client/UI/Barrow)
 	local Raised = require(script.Parent:WaitForChild("Raised")) :: any
 	Raised.wire({ gui = gui, call = call, toast = toast, hud = function()
+		return HunterLive.hud
+	end })
+	;(require(script.Parent:WaitForChild("Heir")) :: any).wire({ call = call, toast = toast, hud = function()
 		return HunterLive.hud
 	end })
 	place("barrow", Raised.open, { showInMenu = Raised.mine, dot = Raised.waiting })
