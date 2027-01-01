@@ -38,6 +38,7 @@ local abs, max, min, clamp, floor, ceil, rad = math.abs, math.max, math.min, mat
 local Kit: any = {}
 Kit.__index = Kit
 Kit.HEIGHT = 3000 -- (over the map; a multiple of four: the ground is laid in cells of four studs)
+Kit.PATIENCE = 12 -- (seconds a film waits for the game's great bodies)
 Kit.BUDGET = 0.006 -- (seconds of a frame that building may take)
 Kit.WHY = nil :: string? -- why the last mesh couldn't be made
 
@@ -131,12 +132,17 @@ end
 -- what stands in for a shape when no mesh can be made: rounded, thin or tall, never a bare block
 local ROUND = { plate = false, column = false, trunk = false, limb = false }
 local function standIn(d: any): any
+	if d.shape == "Wedge" or d.shape == "CornerWedge" then
+		return Instance.new(if d.shape == "Wedge" then "WedgePart" else "CornerWedgePart")
+	end
 	local p = Instance.new("Part")
 	local name = d.mesh or d.shape
-	if d.shape == "cyl" or name == "trunk" or name == "limb" or name == "column" then
+	if d.shape == "Cylinder" or d.shape == "cyl" or d.shape == "Ball" then -- (a cylinder lies along X)
+		p.Shape = (Enum.PartType :: any)[if d.shape == "Ball" then "Ball" else "Cylinder"]
+	elseif name == "trunk" or name == "limb" or name == "column" then
 		local m = Instance.new("CylinderMesh")
 		m.Parent = p
-	elseif d.shape == "block" or ROUND[name] == false then
+	elseif d.shape == "block" or d.shape == "Block" or ROUND[name] == false then
 		-- (a plate of the floor, a line of light)
 	else
 		local m = Instance.new("SpecialMesh")
@@ -567,7 +573,9 @@ local function bodyOf(k: any): any
 	end
 	for _, j in copy:GetDescendants() do
 		if j:IsA("JointInstance") and j.Part0 and j.Part1 then
-			link(j.Part0, j.Part1, j.C0 * j.C1:Inverse())
+			if (j :: any).Enabled ~= false then -- (a weapon hangs from two joints, hand and back: only one of them is on)
+				link(j.Part0, j.Part1, j.C0 * j.C1:Inverse())
+			end
 		elseif j:IsA("WeldConstraint") and j.Part0 and j.Part1 then
 			link(j.Part0, j.Part1, j.Part0.CFrame:ToObjectSpace(j.Part1.CFrame))
 		end
@@ -584,6 +592,41 @@ local function bodyOf(k: any): any
 			end
 		end
 		i += 1
+	end
+	-- a film that swings the weapon itself (Kit:gear): what hangs from each wrist is told from the grip, its line up (+Y), its
+	-- flat side to +X; what isn't pointed at anybody (a shield, a bow, a book, gauntlets) stays with its arm
+	local held: { [any]: CFrame } = {}
+	if k.armed then
+		for _, side in { "Right", "Left" } do
+			local wrist = copy:FindFirstChild("WeaponWrist" .. side, true)
+			if wrist then
+				local axis, flat = wrist:GetAttribute("GripAxis"), wrist:GetAttribute("GripFlat")
+				local aims = wrist:GetAttribute("GripAims") == true and axis ~= nil
+				local W = CF()
+				if aims then
+					local x = flat or V(1, 0, 0)
+					x -= axis * x:Dot(axis)
+					x = if x.Magnitude > 0.05 then x.Unit else (if abs(axis.Y) > 0.9 then V(1, 0, 0) else V(0, 1, 0)):Cross(axis).Unit
+					W = CFrame.fromMatrix(V(0, 0, 0), x, axis.Unit)
+				end
+				local g = if aims then (if side == "Right" then "weapon" else "weaponL") elseif side == "Right" then "right" else "left"
+				local home = if aims then W:Inverse() else CF(0, -1, 0)
+				held[wrist] = home
+				local open, n = { wrist }, 1
+				while open[n] do
+					for _, l in links[open[n]] or {} do
+						local q = l[1]
+						if held[q] == nil and not LIMB[q.Name] and q.Name ~= "HumanoidRootPart" then
+							held[q] = held[open[n]] * l[2]
+							groups[q] = g
+							table.insert(open, q)
+						end
+					end
+					n += 1
+				end
+				groups[wrist] = g
+			end
+		end
 	end
 	-- (an R15 body is taller or shorter: each group hangs from its own first joint, at R6's place)
 	local own: { [string]: Vector3 } = {}
@@ -613,7 +656,9 @@ local function bodyOf(k: any): any
 			if g == "head" and not r15 then
 				rest = REST.head
 			end
-			if at[p] then
+			if held[p] then
+				table.insert(parts, { p, g, held[p] })
+			elseif at[p] then
 				table.insert(parts, { p, g, CF(-rest) * at[p] })
 			else
 				p.Transparency = 1
@@ -672,6 +717,126 @@ end
 function Kit:body(list: any)
 	self.limbs = list
 end
+-- what the Hunter holds: { hold = how (Hunter/WeaponGrips), tip, tail = studs from the grip, left = a second one in the other
+-- hand }. Asked for before it is built, it also means: the film moves it by itself (limbs.weapon, limbs.weaponL)
+function Kit:gear(): any
+	self.armed = true
+	local who = self.character
+	local function wrist(side: string): any
+		return who and who:FindFirstChild("WeaponWrist" .. side, true)
+	end
+	local out: any = { hold = "fist", tip = 0, tail = 0, left = false }
+	pcall(function()
+		local grips: any = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("WeaponGrips"))
+		local family = who and who:GetAttribute("WeaponFamily")
+		if family and family ~= "" then
+			out.hold = grips.of(family).hold
+		end
+	end)
+	local r, l = wrist("Right"), wrist("Left")
+	if r and r:GetAttribute("GripAims") == true then
+		out.tip, out.tail = r:GetAttribute("GripTip") or 0, r:GetAttribute("GripTail") or 0
+	end
+	out.left = l ~= nil and l:GetAttribute("GripAims") == true
+	return out
+end
+-- what is written on the screen now: a list of blocks (client/Films/Lettering), or nothing. after: seconds its last words
+-- may still stand when the film is over and the game goes on under them
+function Kit:panel(list: any?, after: number?)
+	self.words, self.after = list, after
+end
+local function write(k: any)
+	local list = k.words
+	local ui = k.page
+	if list == nil or #list == 0 then
+		if ui and ui.gui.Enabled then
+			ui.gui.Enabled = false
+		end
+		return
+	end
+	local L: any = require(script.Parent:WaitForChild("Lettering"))
+	if ui == nil then
+		local who = game:GetService("Players").LocalPlayer
+		local home = who and who:FindFirstChildOfClass("PlayerGui")
+		if not home then
+			return
+		end
+		local gui = Instance.new("ScreenGui")
+		gui.Name, gui.IgnoreGuiInset, gui.ResetOnSpawn, gui.DisplayOrder, gui.ZIndexBehavior = "FilmWords", true, false, 88, Enum.ZIndexBehavior.Sibling
+		gui.Parent = home
+		ui = { gui = gui, texts = {}, rules = {}, strips = {}, font = Font.new("rbxasset://fonts/families/Jura.json", Enum.FontWeight.Bold) }
+		k.page = ui
+	end
+	ui.gui.Enabled = true
+	local cam = Workspace.CurrentCamera
+	local size = if cam then cam.ViewportSize else Vector2.new(1280, 720)
+	local nt, nr, ns = 0, 0, 0
+	local function frame(into: any, n: number, q: any, z: number): any
+		local f = into[n]
+		if not f then
+			f = Instance.new("Frame")
+			f.AnchorPoint, f.BorderSizePixel, f.ZIndex = Vector2.new(0.5, 0.5), 0, z
+			if z == 1 then
+				local g = Instance.new("UIGradient")
+				g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.24, 0), NumberSequenceKeypoint.new(0.76, 0), NumberSequenceKeypoint.new(1, 1) })
+				g.Parent = f
+			end
+			f.Parent = ui.gui
+			into[n] = f
+		end
+		f.Visible, f.BackgroundColor3, f.BackgroundTransparency = true, q.color, q.clear
+		f.Position, f.Size = UDim2.fromOffset(q.x, q.y), UDim2.fromOffset(q.w, q.h)
+		return f
+	end
+	for _, b in list do
+		local p = L.at(b, size.X, size.Y)
+		if p.strip then
+			ns += 1
+			frame(ui.strips, ns, p.strip, 1)
+		end
+		for _, q in p.rules do
+			nr += 1
+			frame(ui.rules, nr, q, 2)
+		end
+		for _, q in p.texts do
+			nt += 1
+			local l = ui.texts[nt]
+			if not l then
+				l = Instance.new("TextLabel")
+				l.BackgroundTransparency, l.FontFace, l.RichText, l.TextWrapped, l.ZIndex = 1, ui.font, true, false, 3
+				local e = Instance.new("UIStroke")
+				e.Thickness, e.Transparency = 1.5, 0.5
+				e.Parent = l
+				l.Parent = ui.gui
+				ui.texts[nt] = l
+			end
+			local left = q.side == "left"
+			l.AnchorPoint = Vector2.new(if left then 0 else 0.5, 0.5)
+			l.TextXAlignment = if left then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center
+			l.Position, l.Size = UDim2.fromOffset(q.x, q.y), UDim2.fromOffset(floor(size.X * 0.92), q.size + 8)
+			l.TextSize, l.TextColor3, l.Visible = q.size, q.color, true
+			l.UIStroke.Color = q.edge
+			if l.Text ~= q.text then
+				l.Text = q.text
+			end
+		end
+	end
+	for i, x in { { ui.texts, nt }, { ui.rules, nr }, { ui.strips, ns } } do
+		for n = x[2] + 1, #x[1] do
+			x[1][n].Visible = false
+		end
+	end
+end
+-- one of the game's great bodies (client/Films/Bodies); how it moves: client/Films/Actor
+function Kit:rig(id: string, o: any): any
+	self.moulds = true
+	local r = (require(script.Parent:WaitForChild("Bodies")) :: any).rig(self, id, o)
+	if r then
+		self.rigs = self.rigs or {}
+		table.insert(self.rigs, r)
+	end
+	return r
+end
 
 -- ═════ BUILDING IT ═════ a little a frame
 function Kit:build(say: ((number) -> ())?): boolean
@@ -683,16 +848,56 @@ function Kit:build(say: ((number) -> ())?): boolean
 			began = os.clock()
 		end
 	end
+	self.folder.Parent = Workspace
+	-- the great bodies: the game makes their meshes itself (Hunter/MonsterKit); a body it can't make comes in plain shapes
+	if self.rigs then
+		local MK: any = nil
+		pcall(function()
+			MK = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("MonsterKit"))
+		end)
+		if MK then
+			for _, r in self.rigs do
+				MK.arm(r.id)
+			end
+		end
+		local till = os.clock() + Kit.PATIENCE
+		for _, r in self.rigs do
+			while MK and not MK.mould(r.id) and not MK.off() and os.clock() < till do
+				rest(true)
+				if self.stop then
+					return
+				end
+			end
+			local of: { [string]: any } = {}
+			for _, q in MK and MK.mould(r.id) or {} do
+				of[q.g.name] = q.part
+			end
+			local whole = true
+			for _, q in r.pools do
+				q.p.mould = of[q.group]
+				whole = whole and q.p.mould ~= nil
+			end
+			if not whole then
+				for _, q in r.pools do
+					q.p.none = true
+				end
+				r.solids()
+				self.report.why = self.report.why or ("no meshes of " .. r.id)
+			end
+			rest()
+		end
+	end
 	local names, seen, total = {}, {}, 0
 	for _, p in self.pools do
-		if p.def.mesh and not seen[p.def.mesh] then
+		if p.none or p.mould then
+			-- (a body's piece)
+		elseif p.def.mesh and not seen[p.def.mesh] then
 			seen[p.def.mesh] = true
 			table.insert(names, p.def.mesh)
 		end
 		total += p.def.n
 	end
 	-- the shapes, four at a time (what moves by itself first: it is the one that must have a mesh)
-	self.folder.Parent = Workspace
 	for _, m in self.lives do
 		makeLive(self, m)
 		rest()
@@ -710,6 +915,7 @@ function Kit:build(say: ((number) -> ())?): boolean
 			task.spawn(function()
 				local ok, part, em = pcall(meshPart, Shapes.get(name))
 				made[name] = if ok and part then part else false
+				Shapes.drop(name)
 				if ok and part and em then
 					self.kept = self.kept or {}
 				end
@@ -725,14 +931,17 @@ function Kit:build(say: ((number) -> ())?): boolean
 	while busy > 0 do
 		rest(true)
 	end
-	if self.stop then
+	if self.stop or self.only then
 		return
 	end
 	-- the pieces
 	local count = 0
 	for _, p in self.pools do
+		if p.none then
+			continue
+		end
 		local d = p.def
-		local from = d.mesh and made[d.mesh]
+		local from = p.mould or d.mesh and made[d.mesh]
 		self.report[if d.mesh and not from then "standIns" else "meshes"] += 1
 		local first = if from then from:Clone() else standIn(d)
 		plainPart(first)
@@ -907,7 +1116,7 @@ function Kit:lay(rest: any, say: any)
 end
 
 -- ═════ THE SKY ═════ taken over while the film runs, given back as it was
-local LIGHT = { "ClockTime", "GeographicLatitude", "Brightness", "Ambient", "OutdoorAmbient", "ExposureCompensation", "ColorShift_Top", "ColorShift_Bottom", "FogStart", "FogEnd", "GlobalShadows", "EnvironmentDiffuseScale", "EnvironmentSpecularScale" }
+local LIGHT = { "ClockTime", "GeographicLatitude", "Brightness", "Ambient", "OutdoorAmbient", "ExposureCompensation", "ColorShift_Top", "ColorShift_Bottom", "FogStart", "FogEnd", "FogColor", "GlobalShadows", "EnvironmentDiffuseScale", "EnvironmentSpecularScale" }
 function Kit:take()
 	if self.taken then
 		return
@@ -983,7 +1192,7 @@ function Kit:sky()
 	L.ExposureCompensation = clamp(s.exposure or 0, -3, 3)
 	local a = self.air
 	-- (in the day hardly anything; at dusk the haze carries the colors of the sky)
-	local dusk = clamp((s.hazeDensity - 0.0004) / 0.00022, 0, 1)
+	local dusk = clamp(((s.hazeDensity or 0.0004) - 0.0004) / 0.00022, 0, 1)
 	a.Density, a.Offset = 0.2 + 0.09 * dusk, 0.1 + 0.15 * dusk
 	a.Color, a.Decay = s.horizon, s.top
 	a.Haze, a.Glare = 0.8 + 1.6 * dusk, 0.35 * dusk
@@ -992,6 +1201,15 @@ function Kit:sky()
 	if own then
 		a.Density, a.Offset, a.Haze, a.Glare = own[1], own[2], own[3], own[4]
 		a.Color, a.Decay = s.haze or s.horizon, s.top
+		dusk = 0
+	end
+	-- (fog from so far to so far, { first, whole }: then there is no Atmosphere, whose haze can't be told where to begin)
+	local fog = s.fog
+	if fog then
+		if a.Parent then
+			a.Parent = nil
+		end
+		L.FogStart, L.FogEnd, L.FogColor = fog[1], fog[2], s.haze
 		dusk = 0
 	end
 	local g = self.grade
@@ -1088,6 +1306,7 @@ function Kit:flush()
 		Workspace:BulkMoveTo(self.mp, self.mc, Enum.BulkMoveMode.FireCFrameChanged)
 	end
 	self:sky()
+	write(self)
 	local cam = Workspace.CurrentCamera
 	if cam and self.camera and self.taken then
 		cam.CameraType = Enum.CameraType.Scriptable
@@ -1096,6 +1315,31 @@ function Kit:flush()
 end
 
 function Kit:destroy()
+	if self.page then
+		local page, list, left = self.page, self.words, if self.finished then self.after or 0 else 0
+		if left > 0 and list and #list > 0 then
+			self.page = nil
+			task.spawn(function()
+				local k = { words = list, page = page }
+				local now = os.clock()
+				local till = now + left
+				while now < till and page.gui.Parent and #k.words > 0 do
+					local dt = task.wait()
+					now += dt
+					for _, b in k.words do
+						b.t += dt
+					end
+					if not pcall(write, k) then
+						break
+					end
+				end
+				page.gui:Destroy()
+			end)
+		else
+			page.gui:Destroy()
+			self.page = nil
+		end
+	end
 	if self.dead then
 		return
 	end

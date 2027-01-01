@@ -150,6 +150,7 @@ CombatHud.TOUCH = {
 	potion = { tall = { 24, -233, 48 }, short = { -228, -14, 48 } },
 	lock = { tall = { -40, -239, 48 }, short = { -242, -66, 48 } },
 	raise = { -187, -126, 52 }, -- (a Gravecaller's, while something lies here to raise)
+	heir = { tall = { -182, -188, 52 }, short = { -246, -122, 50 } }, -- (whom THE SYSTEM chose: client/Heir makes it)
 }
 
 -- ── small builders ────────────────────────────────────────────────────────────
@@ -2115,6 +2116,7 @@ function CombatHud:buildTouch()
 		local p = if spec.tall then (if short then spec.short else spec.tall) else spec
 		return UDim2.new(1, mid.X + p[1] * k, 1, mid.Y + p[2] * k), math.min(p[3] * k,if short then 76 else 115)
 	end
+	self.spot = at
 	local ICONS = { Do_attack = "slot.weapon", Do_heavy = "temper.brute", Do_dodge = "act.run", Do_block = "act.shield", Do_potion = "act.heal", Do_lock = "tab.goals", Do_raise = "act.up", Do_run = "temper.quick" }
 	local function round(name: string, spec: any, color: Color3, word: string, textSize: number?): TextButton
 		local pos, size = at(spec)

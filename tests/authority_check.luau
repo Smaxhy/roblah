@@ -5,6 +5,10 @@
 	     200,000 rolls with the chance raised it comes out about right; whoever has it never rolls again
 	  3. safe: no handler, whatever it is sent, makes anybody an heir; nothing but that one file writes the record
 	  4. kept: a new life, a new Hunter record and a rejoin leave it where it was; the next life takes it up again
+	  5. the five abilities: what each does, what it costs, its cooldown, and that nobody else can use one
+	  6. growing: a use counts only on a foe worth it, a mission counts what the fight did, both together are the next form
+	  7. the five trials: who gets in, what opens the foes in there, and that winning opens exactly the next step
+	  8. a later life: it is asked once by a card, and gets its abilities back one Hunter Level at a time
 	Run: lune run tests/authority_check [part]
 ]]
 local fs, process = require("@lune/fs"), require("@lune/process")
@@ -83,9 +87,17 @@ if part(2) then
 		return true
 	end
 	saves = 0
+	local lines, heard = {}, Srv.heard
+	check(type(heard) == "function", "the live server has a line for it")
+	function Srv.heard(text)
+		table.insert(lines, text)
+		return heard(text)
+	end
 	check(Srv.roll(player, session, { id = 2 }) == true, "chosen")
+	check(#lines == 1 and not string.find(lines[1], player.Name, 1, true), "the whole server hears one line, and no name in it", lines[1])
+	Srv.heard = heard
 	check(Srv.has(session) and data().authority.step == 0 and data().authority.by == "system", "the record: chosen, and not one step walked")
-	check(data().life.flags.leveler == true and data().life.flags.heir == true and Srv.awake(session), "this life is the Leveler's from now on")
+	check(data().life.flags.leveler == true and data().life.flags.sys_heir == true and Srv.awake(session), "this life is the Leveler's from now on")
 	check(saves == 1, "saved at once", saves)
 	local v = Srv.view(session)
 	check(v and v.step == 0 and v.trial and v.trial.id == "heir_1" and v.own == 0, "what the screen is told: nothing yet but the first trial")
@@ -115,14 +127,14 @@ if part(2) then
 	end
 	check(none == 0, "a chance of nothing gives nothing")
 	Config.INHERIT.chance, Config.INHERIT.log = was, prints
-	data().authority, data().life.flags.heir, data().life.flags.leveler = nil, nil, nil
+	data().authority, data().life.flags.sys_heir, data().life.flags.leveler = nil, nil, nil
 end
 
 if part(3) then
 	print("3. nobody can ask for it")
 	local words = { "authority", "heir", "leveler", "grant", "roll", "inherit", "take", "system", "step", "beneath_1" }
 	local sent, threw = 0, 0
-	data().authority, data().life.flags.leveler, data().life.flags.heir = nil, nil, nil
+	data().authority, data().life.flags.leveler, data().life.flags.sys_heir = nil, nil, nil
 	for name, fn in env.S.handlers do
 		if not string.find(name, "^admin") and name ~= "hwAdminSpawn" then
 			for _, w in words do
@@ -138,7 +150,28 @@ if part(3) then
 	env.flush()
 	check(sent > 500, sent .. " odd payloads sent to every handler (" .. threw .. " of them threw)")
 	check(data().authority == nil and not Srv.has(session), "nobody became an heir")
-	check(not (data().life.flags.leveler or data().life.flags.heir), "nor the Leveler")
+	check(not (data().life.flags.leveler or data().life.flags.sys_heir), "nor the Leveler")
+	-- (an heir's own handler, with every op it has and some it doesn't, from somebody who isn't one; then from an heir
+	-- in a life that hasn't taken it up, and from one who stands at the first step)
+	local OPS = { "use", "pick", "trial", "wake", "view", "grant", "roll", "take", "step", "testStep", "open", "reset" }
+	local function all(): number
+		local yes = 0
+		for _, op in OPS do
+			for _, n in { 0, 1, 3, 5, 9, -1, 1.5, "5", 0 / 0 } :: { any } do
+				local ok, res = pcall(env.S.handlers.hwHeir, player, session, { op = op, n = n, step = n, chance = 1, by = "system", player = player })
+				yes += if ok and type(res) == "table" and res.ok == true and op ~= "view" then 1 else 0
+			end
+		end
+		return yes
+	end
+	check(all() == 0 and data().authority == nil and not data().life.flags.sys_heir, "the heirs' own handler answers nobody else")
+	Srv.grant(player, session, "test")
+	data().life.flags.sys_heir, data().life.flags.licensed = nil, nil
+	check(all() == 0 and data().authority.step == 0 and not Srv.awake(session), "in a life that hasn't taken it up it does nothing")
+	data().life.flags.sys_heir = true
+	all()
+	check(data().authority.step == 0 and next(data().authority.form) == nil and next(data().authority.done) == nil and data().authority.lives == 1, "and no heir can write themselves a step, a form or a mission")
+	data().authority, data().life.flags.sys_heir, data().life.flags.leveler = nil, nil, nil
 	-- who writes the record, and who can roll
 	local writes, rolls = {}, {}
 	local function walk(dir: string)
@@ -174,9 +207,13 @@ if part(4) then
 	data().authority.use.read = 44
 	-- (a new life: server/init startHunterRecord and a life with no flags)
 	data().hlProg = { xp = 0, titles = {} }
-	data().life.flags.heir, data().life.flags.leveler = nil, nil
+	data().life.flags.sys_heir, data().life.flags.leveler = nil, nil
 	check(Srv.has(session) and not Srv.awake(session), "a new life: still an heir, and it sleeps")
+	data().life.flags.heir = true -- (a life that goes on as the last one's child has this flag in every game here)
+	check(not Srv.awake(session), "the last life's own child doesn't have it by being born")
+	data().life.flags.heir = nil
 	check(Srv.take(player, session) and Srv.awake(session) and data().life.flags.leveler == true and data().authority.lives == 2, "this life takes it up: its second")
+	check(data().life.flags.heir == nil, "and nobody takes them for their last life's child")
 	check(Srv.view(session).step == 2 and Srv.view(session).abilities[1].form == 2 and Srv.view(session).abilities[1].use == 44, "where it was left")
 	-- (a rejoin: the save goes out as plain data and comes back as another table)
 	local serde = require("@lune/serde")
@@ -400,11 +437,11 @@ if part(5) then
 	local keep = data().authority
 	data().authority = nil
 	refused("a Leveler who was never chosen")
-	data().life.flags.heir = true
+	data().life.flags.sys_heir = true
 	refused("a life that only says it is an heir's")
-	data().authority, data().life.flags.heir = keep, nil
+	data().authority, data().life.flags.sys_heir = keep, nil
 	refused("an heir whose life hasn't taken it up")
-	data().life.flags.heir = true
+	data().life.flags.sys_heir = true
 	S.HunterLive.authority.testStep(player, session, 2)
 	session.heirTest = nil
 	check(press(1, aimAt(x)).ok and not press(3, aimAt(x)).ok and not press(5).ok, "the steps not walked yet")
@@ -596,7 +633,7 @@ if part(8) then
 	G.tick(4)
 	local life = data().life
 	life.flags.heir_asked = nil
-	life.flags.heir, life.flags.leveler, life.flags.licensed = nil, nil, nil
+	life.flags.sys_heir, life.flags.leveler, life.flags.licensed = nil, nil, nil
 	life.pending, life.queue, life.battle = nil, {}, nil
 	G.tick(4)
 	check(#life.queue == 0, "before its license nobody asks")
@@ -618,11 +655,15 @@ if part(8) then
 	life.flags.heir_yes = true
 	G.tick(4)
 	check(Srv.awake(session) and life.flags.leveler and rec().step == 3 and rec().lives == 2, "yes: the Leveler, with its three steps")
-	life.flags.heir, life.flags.leveler, life.flags.heir_asked, life.flags.heir_wait = nil, nil, nil, nil
+	life.flags.sys_heir, life.flags.leveler, life.flags.heir_asked, life.flags.heir_wait = nil, nil, nil, nil
 	life.flags.heir_no = true
 	G.tick(6)
 	check(#life.queue == 0, "not in this life: never again in it")
-	check(S.handlers.hwHeir(player, session, { op = "wake" }).ok and Srv.awake(session), "but their own page can still do it")
+	local page = S.handlers.hwLeveler(player, session)
+	check(page.ok and page.lev.only == true and page.lev.heir and page.lev.heir.awake == false, "but they still have the one page, and only that one")
+	check(S.handlers.hwHeir(player, session, { op = "wake" }).ok and Srv.awake(session), "and it can still do it")
+	page = S.handlers.hwLeveler(player, session)
+	check(page.ok and not page.lev.only and page.lev.tasks ~= nil, "from then on it is the Leveler's whole window")
 end
 
 print(if failed == 0 then "\nThe Authority: one roll, kept for ever, asked for by nobody." else "\n" .. failed .. " FAILED")

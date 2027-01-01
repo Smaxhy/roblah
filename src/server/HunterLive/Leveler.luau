@@ -109,7 +109,7 @@ function Leveler.install(L: any): any
 				end
 			end
 			lev.now = { day = day, gates = 0, alone = 0, potions = 0, fell = 0, tasks = {} }
-			lev.tasks = { day = day, list = Lev.deal(day * 7919 + seedOf(player, session), { class = classOf(life), rank = rankOf(session), was = lev.was }) }
+			lev.tasks = { day = day, list = Lev.deal(day * 7919 + seedOf(player, session) + (Lv.dealt or 0) * 101, { class = classOf(life), rank = rankOf(session), was = lev.was }) }
 		end
 		local week = math.floor((day + 3) / 7)
 		if not lev.week or lev.week.week ~= week then
@@ -215,6 +215,9 @@ function Leveler.install(L: any): any
 		end
 	end
 	local own: any = {}
+	function own.heir(session: any): boolean
+		return Authority.has(session)
+	end
 	Prog.leveler = own
 	own.of = Lv.of
 	-- what this is worth to a Leveler. foe: what fell; inst: the Gate that ended (Progress says)
@@ -312,6 +315,74 @@ function Leveler.install(L: any): any
 		end
 		return have
 	end
+	local function dayDone(player: any, session: any, lev: any, t: any)
+		t.have, t.done = t.need, true
+		local picked = lev.tasks.pick == t.id
+		t.picked = picked or nil
+		raise(lev, "task", Lev.MARKS.day)
+		local got = Prog.grant(player, session, Lev.pay(math.max(1, rankOf(session)), "day", picked), "task", { task = t.id })
+		note(player, session, string.format("%s: done. +%s XP", Lev.taskById[t.id].name, Lv.comma(got)), "good")
+	end
+	local function weekDone(player: any, session: any, lev: any, w: any)
+		local d = Lev.taskById[w.id]
+		w.have, w.done = d.need, true
+		raise(lev, "task", Lev.MARKS.week)
+		local got = Prog.grant(player, session, Lev.pay(math.max(1, rankOf(session)), "week"), "task", { task = w.id })
+		note(player, session, string.format("This week's, %s: done. +%s XP", d.name, Lv.comma(got)), "good")
+	end
+	-- (the mod menu's own hand: server/AdminTools/Latest `leveler`. what: "tasks", "day", "week", "to" a wall, "wall")
+	function Lv.hand(player: any, session: any, what: string): (boolean, string?)
+		local lev = Lv.of(session)
+		if not lev then
+			return false, "They aren't the Leveler."
+		elseif what == "tasks" then
+			-- (today again, with other tasks: as the day after would deal them)
+			local had = lev.tasks
+			lev.tasks = nil
+			if had then
+				lev.was = lev.was or { gates = 0, alone = 0, potions = 0, fell = 0 }
+				lev.was.tasks = {}
+				for _, t in had.list do
+					table.insert(lev.was.tasks, t.id)
+				end
+			end
+			Lv.dealt = (Lv.dealt or 0) + 1
+			local l = Lv.day(player, session)
+			return l ~= nil and l.tasks ~= nil, "They have no rank yet."
+		end
+		lev = Lv.day(player, session)
+		if what == "day" then
+			for _, t in (lev.tasks and lev.tasks.list) or {} do
+				if not t.done then
+					dayDone(player, session, lev, t)
+					return true, Lev.taskById[t.id].name
+				end
+			end
+			return false, "All three are done. Press Today's tasks for three new ones."
+		elseif what == "week" then
+			if lev.week and not lev.week.done then
+				weekDone(player, session, lev, lev.week)
+				return true, Lev.taskById[lev.week.id].name
+			end
+			return false, "This week's is done."
+		end
+		local wall = Lev.nextWall(lev, heirOf(session))
+		local st = Prog.stateOf(session)
+		if not wall then
+			-- (every one is down: from the first again)
+			lev.walls, lev.wall, st.xp = 0, {}, 0
+			wall = Lev.nextWall(lev, heirOf(session))
+		end
+		if levelOf(st) < wall.at then
+			st.xp = Progression.totalFor(wall.at)
+		end
+		if what == "wall" then
+			broken(player, session, lev, wall)
+		else
+			Prog.after(player, session)
+		end
+		return true, string.format("%s, at %d", wall.name, wall.at)
+	end
 	function Lv.did(player: any, session: any, on: string, f: any, n: number?)
 		local lev = Lv.day(player, session)
 		if not lev or not player then
@@ -323,12 +394,7 @@ function Leveler.install(L: any): any
 			if not t.done then
 				t.have = add(Lev.taskById[t.id], on, f, t.have, t.need, k)
 				if t.have >= t.need then
-					t.done = true
-					local picked = lev.tasks.pick == t.id
-					t.picked = picked or nil
-					raise(lev, "task", Lev.MARKS.day)
-					local got = Prog.grant(player, session, Lev.pay(rank, "day", picked), "task", { task = t.id })
-					note(player, session, string.format("%s: done. +%s XP", Lev.taskById[t.id].name, Lv.comma(got)), "good")
+					dayDone(player, session, lev, t)
 				end
 			end
 		end
@@ -338,10 +404,7 @@ function Leveler.install(L: any): any
 			local d = Lev.taskById[w.id]
 			w.have = add(d, on, f, w.have, d.need, k)
 			if w.have >= d.need then
-				w.done = true
-				raise(lev, "task", Lev.MARKS.week)
-				local got = Prog.grant(player, session, Lev.pay(rank, "week"), "task", { task = w.id })
-				note(player, session, string.format("This week's, %s: done. +%s XP", d.name, Lv.comma(got)), "good")
+				weekDone(player, session, lev, w)
 			end
 		end
 		-- the standing ones
@@ -732,6 +795,10 @@ function Leveler.install(L: any): any
 	end
 	function handlers.hwLeveler(player, session)
 		local v = Lv.view(session, player)
+		if not v and Authority.has(session) then
+			-- (a later life that hasn't taken it up: the one page that is the player's)
+			v = { only = true, heir = Authority.view(session) }
+		end
 		return if v then { ok = true, lev = v } else { ok = false, error = "Only the Leveler has this page." }
 	end
 	function handlers.hwLevelerPick(player, session, payload)

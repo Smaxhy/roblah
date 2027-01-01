@@ -58,10 +58,10 @@ local function lifeOf(session: any): any
 	local life = session and session.profile and session.profile.Data.life
 	return if type(life) == "table" then life else nil
 end
--- has the life they are living taken it up?
+-- has the life they are living taken it up? (life.flags.sys_heir. Not flags.heir: that is a life somebody's child goes on)
 function Authority.awake(session: any): boolean
 	local life = lifeOf(session)
-	return life ~= nil and type(life.flags) == "table" and life.flags.heir == true and Authority.has(session)
+	return life ~= nil and type(life.flags) == "table" and life.flags.sys_heir == true and Authority.has(session)
 end
 -- saved at once: it is not something to lose to a server that goes down a minute later
 function Authority.save(session: any)
@@ -81,10 +81,11 @@ function Authority.take(player: any, session: any, first: boolean?): boolean
 		return false
 	end
 	life.flags = if type(life.flags) == "table" then life.flags else {}
-	if life.flags.heir ~= true and not first then
+	if life.flags.sys_heir ~= true and not first then
 		rec.lives = math.min(1e6, rec.lives + 1)
 	end
-	life.flags.heir, life.flags.leveler, life.flags.heir_asked = true, true, true
+	life.flags.sys_lev = if life.flags.leveler then life.flags.sys_lev else true -- (the Leveler only because of this)
+	life.flags.sys_heir, life.flags.leveler, life.flags.heir_asked = true, true, true
 	for _, fn in Authority.onTaken do
 		local ok, err = pcall(fn, player, session, first == true)
 		if not ok then
@@ -144,6 +145,45 @@ function Authority.rollWith(player: any, session: any, chance: number): boolean
 	return rollOnce(player, session, {}, math.clamp(tonumber(chance) or 0, 0, 1), "test")
 end
 
+-- ── the mod menu's own hand (server/AdminTools/Latest `heir`) ──
+-- An heir made there stays on the account, as a real one does. What was there before is kept beside it until it is
+-- given back: nothing, or a record somebody really earned
+function Authority.borrow(session: any)
+	local data = session.profile.Data
+	if data.authorityWas == nil then
+		local rec = Authority.record(session)
+		data.authorityWas = { rec = if rec then Data.clean(rec) else false, awake = Authority.awake(session) }
+	end
+end
+function Authority.borrowed(data: any): boolean
+	return type(data) == "table" and type(data.authorityWas) == "table"
+end
+function Authority.giveBack(session: any): boolean
+	local data = session.profile.Data
+	local was = data.authorityWas
+	if type(was) ~= "table" then
+		return false
+	end
+	data.authority, data.authorityWas = Data.clean(was.rec), nil
+	local life = lifeOf(session)
+	local fl = life and life.flags
+	if type(fl) == "table" and not (data.authority and was.awake) then
+		for _, k in { "sys_heir", "heir_asked", "heir_yes", "heir_later", "heir_no", "heir_wait" } do
+			fl[k] = nil
+		end
+		if fl.sys_lev then
+			fl.leveler, fl.sys_lev = nil, nil
+			local st = data.hlProg
+			if type(st) == "table" then
+				st.lev = nil
+			end
+		end
+	end
+	session.heirTest, session.heirMission = nil, nil
+	Authority.save(session)
+	return true
+end
+
 -- ── what a screen is told ──
 function Authority.view(session: any): any?
 	local rec = Authority.record(session)
@@ -181,7 +221,7 @@ function Authority.install(L: any): any
 	local S, sim = L.S, L.sim
 	local Arts = (require(script.Parent:WaitForChild("AuthorityArts")) :: any).install(L, Authority)
 	local PW, D = S.HunterLive.power, L.dungeons
-	local W: any = { arts = Arts, kill = Arts.kill, gateEnd = Arts.gateEnd }
+	local W: any = { Authority = Authority, arts = Arts, kill = Arts.kill, gateEnd = Arts.gateEnd }
 	if PW then
 		PW.heir = Arts
 	end
@@ -201,7 +241,9 @@ function Authority.install(L: any): any
 	end
 	local OPS: { [string]: (any, any, any) -> any } = {}
 	function OPS.use(player, session, payload)
-		return Arts.use(player, session, payload)
+		local res = Arts.use(player, session, payload)
+		res.cools = Arts.cools(player) -- (all five: Four Seconds may have moved the others on)
+		return res
 	end
 	function OPS.view(player, session)
 		return { ok = true, heir = Authority.view(session), cools = Arts.cools(player) }
@@ -260,7 +302,7 @@ function Authority.install(L: any): any
 		nextAsk = now + 3
 		for player, session in S.sessions do
 			local life = lifeOf(session)
-			if not life or life.alive == false or type(life.flags) ~= "table" or life.flags.heir or not Authority.has(session) then
+			if not life or life.alive == false or type(life.flags) ~= "table" or life.flags.sys_heir or not Authority.has(session) then
 				continue
 			end
 			local fl = life.flags
@@ -298,6 +340,30 @@ function Authority.install(L: any): any
 			PW.sync(session)
 		end
 		Authority.save(session)
+	end
+	-- (the mod menu: the next mission, all but its last time done and everything before it behind them)
+	function W.testMission(player: any, session: any): any?
+		local rec = Authority.record(session)
+		if not rec then
+			return nil
+		end
+		local n = (tonumber(session.heirMission) or 0) % #Data.MISSIONS + 1
+		session.heirMission = n
+		local m = Data.MISSIONS[n]
+		local a = Data.byId[m.ability]
+		W.testStep(player, session, math.max(rec.step, a.n))
+		rec.pick = a.n
+		rec.form[a.id], rec.use[a.id] = m.form - 1, a.uses[m.form]
+		for _, o in Data.MISSIONS do
+			if o.ability == m.ability then
+				rec.done[o.id] = if o.form < m.form then o.need elseif o == m and m.need > 1 then m.need - 1 else nil
+			end
+		end
+		if PW and PW.sync then
+			PW.sync(session)
+		end
+		Authority.save(session)
+		return m
 	end
 	return W
 end

@@ -44,10 +44,19 @@ HOW TO TEST IT, FROM START TO END (about 30 minutes)
      MY LIFE brings you back to your life at any time.
   4. Press the ` key (under Esc) or the MOD button: the mod menu. Its page "New" starts the
      newest things with one press, so you don't have to wait for the right age or for luck:
-        THE SYSTEM, the dungeon       a dungeon on no map, under the world. Press "Ready" first: Level 700 and everything of
-        beneath                       your class, until you leave. "Find it": win any Gate after that, and there is no way out
-                                      behind its boss, and then there is. "Go down" starts at its first stretch, "The doors"
+        THE SYSTEM, the dungeon       a dungeon on no map, under the world. Every button makes your Hunter strong
+        beneath                       enough first (Level 700, all of your class, until you leave). "Find it" puts you in a Gate you just won: the way out is gone, and
+                                      after about 15 seconds something comes out of the wall. "Go down" starts at its first stretch, "The doors"
                                       in front of the doors, with the whole film, "The fight" at the fight itself
+        THE SYSTEM's heir             what one in ten thousand who beat it become. "Make me the heir" stays ON THE ACCOUNT, for
+                                      every later life, until you press "Take it away again": then it is as it was before.
+                                      "1 Reading" to "5 Order" open the abilities: tap 4 to use one (LT + R3 on a gamepad, the
+                                      round button on a phone), hold it for the next. "Open a trial" puts you into the next of
+                                      the five doors, "Open a mission" into a Gate where the next mission needs one last time.
+                                      Their page: K in the city, the last tab, then The Authority
+        The Leveler's own rules       three tasks a day, one a week, and walls where the level stops until one hard thing is
+                                      done. "Finish a task" and "Break a wall" do it for you. The page: K in the city, the
+                                      last tab
         The Number Over Your Head     the first act of the endgame story: its card, its halls, and the Weigher
         The Debt                      the second act: its card, the Ledger Halls that take your moves, and the Auditor
         Kings Without Worlds          the third act: a Monarch on your roof, a finished world, and the Plumb Line

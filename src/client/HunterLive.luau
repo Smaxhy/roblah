@@ -693,6 +693,10 @@ function HunterLive.start(opts: any?)
 			-- (somebody's fallen gets up, or lies down again: client/Raised)
 			(require(script.Parent.Raised) :: any).fx(d)
 			return
+		elseif kind == "heir" then
+			-- (what an heir does, for everybody to see: client/HeirFx)
+			(require(script.Parent.HeirFx) :: any).fx(d)
+			return
 		elseif kind == "again" then
 			-- (a move that waits for its key again, or to be let go: CombatHud says so on its slot)
 			local h = HunterLive.hud
@@ -1169,6 +1173,10 @@ function HunterLive.start(opts: any?)
 		-- what has fallen near a Gravecaller, and who walks with them
 		if d.echo or d.echoGone or d.raised or d.risen ~= nil or d.risenDown then
 			step("raised", (require(script.Parent.Raised) :: any).on, d, HunterLive.hud)
+		end
+		-- an heir's own: what the Reading shows, a step opened, which of the five the key means
+		if type(d.heir) == "table" then
+			step("the Authority", (require(script.Parent.Heir) :: any).on, d.heir)
 		end
 		-- a move, a blow or a potion the server refused, and why
 		if d.walk==false or d.dungeon==false or d.surge then
@@ -2042,6 +2050,8 @@ function HunterLive.start(opts: any?)
 			end
 		elseif action == "raise" then
 			(require(script.Parent.Raised) :: any).raise() -- (a Gravecaller's key: what fell here gets up)
+		elseif action == "heir" then
+			(require(script.Parent.Heir) :: any).key(type(data) ~= "table" or data.on ~= false, aimPoint) -- (who THE SYSTEM chose)
 		elseif action == "mount" then
 			-- (the Mount key: on the best ride you own, or off it; Hunter/Rides)
 			local res = call("hwMount")
@@ -2841,7 +2851,7 @@ function HunterLive.start(opts: any?)
             local shade=Color3.fromRGB(180,146,255)
             CombatFx.shockRing(p,shade,d.radius,{r0=d.inner or .7,dur=.21,width=.42,thick=.12})
             sound("gate.red",p,.58)
-        elseif d.dir then
+        elseif d.dir and d.length then
             local edge=p+v3(d.dir)*d.length
             local beam=d.motion=="prism"
             local tint=if beam then Color3.fromRGB(93,217,255) elseif d.motion=="talons" then Color3.fromRGB(253,115,122) else Color3.fromRGB(255,174,75)
@@ -5176,7 +5186,7 @@ function HunterLive.start(opts: any?)
 		end },
 		-- (the Leveler's own page: docs/LEVELER.md)
 		{ id = "leveler", title = "Leveler", name = "LevelerPanel", when = function()
-			return type(prog) == "table" and prog.leveler == true
+			return type(prog) == "table" and (prog.leveler == true or prog.heir == true)
 		end, open = function()
 			HunterLive.openLeveler()
 		end, close = function()
@@ -5241,6 +5251,9 @@ function HunterLive.start(opts: any?)
 	-- (a Gravecaller's: who walks with them; client/UI/Barrow)
 	local Raised = require(script.Parent:WaitForChild("Raised")) :: any
 	Raised.wire({ gui = gui, call = call, toast = toast, hud = function()
+		return HunterLive.hud
+	end })
+	;(require(script.Parent:WaitForChild("Heir")) :: any).wire({ call = call, toast = toast, hud = function()
 		return HunterLive.hud
 	end })
 	place("barrow", Raised.open, { showInMenu = Raised.mine, dot = Raised.waiting })

@@ -12,6 +12,7 @@
 ]]
 local roblox = require("@lune/roblox")
 local process = require("@lune/process")
+local fs = require("@lune/fs")
 local Loader = require("./loader")
 local only = process.args[1]
 local I, V3, CF = roblox.Instance, roblox.Vector3, roblox.CFrame
@@ -82,7 +83,8 @@ Loader.globals = {
 			table.insert(forces, f)
 		end
 		return f
-	end }, Vector3 = V3, Vector2 = roblox.Vector2, CFrame = CF, Color3 = roblox.Color3, Enum = roblox.Enum, warn = print,
+	end }, NumberRange = roblox.NumberRange, NumberSequence = roblox.NumberSequence, NumberSequenceKeypoint = roblox.NumberSequenceKeypoint, ColorSequence = roblox.ColorSequence, ColorSequenceKeypoint = roblox.ColorSequenceKeypoint,
+	Vector3 = V3, Vector2 = roblox.Vector2, CFrame = CF, Color3 = roblox.Color3, Enum = roblox.Enum, warn = print,
 	workspace = { GetServerTimeNow = function()
 		return clock
 	end },
@@ -289,6 +291,30 @@ if not only or only == "plate" then
 	T.stop()
 	pass(5)
 	check("stop: nothing of it is left, and nothing comes back", #root:GetChildren() == 0 and #T.solid() == 0)
+	do
+		-- (everybody has left, and the Gate is taken away while its slabs are still on their way)
+		local room = I.new("Model")
+		room.Parent = World
+		local D = Tiles.new(room, C, { bodies = function()
+			return {}
+		end })
+		D.drop(3, { back = 0.5 })
+		D.hang(5, 20, { secs = 1, stay = 1 })
+		D.warn(8, 0.4, { drop = { back = 1 } })
+		D.mend(3, 1)
+		pass(0.2)
+		room:Destroy()
+		local ok, err = pcall(function()
+			pass(6)
+			D.drop(9, { back = 1 })
+			D.hang(10, 5, {})
+			D.warn(11, 1)
+			D.mend()
+			pass(6)
+			D.stop()
+		end)
+		check("the Gate goes while its slabs are on their way: nothing is moved any more, no error", ok, err)
+	end
 end
 
 
@@ -722,6 +748,9 @@ if not only or only == "look" then
 	local View = Loader.require(client.Beneath.Place)
 	local veil: { [string]: boolean } = {}
 	View.still = true
+	View.clock = function()
+		return clock
+	end
 	View.make = function(m: any, mat: any): any
 		local lo, hi = m.v[1], m.v[1]
 		for _, p in m.v do
@@ -921,6 +950,58 @@ if not only or only == "look" then
 			far = math.max(far, out(i))
 		end
 		check("  and all of them lie where they belong again", far < 0.01 and G.broken == 0, far)
+		-- what it sounds like: never as loud as a blow of THE SYSTEM's, and not once for every slab
+		do
+			local said, loud = 0, {}
+			View.heard = function(name: string, volume: number?)
+				said += 1
+				loud[name] = math.max(loud[name] or 0, volume or 1)
+			end
+			clock += 1
+			for i = 1, 30 do
+				L.tiles.drop(i, { back = 1 })
+				G.busy[i] = true
+			end
+			frames(0.1)
+			local first = said
+			pass(1)
+			for i = 1, 30 do
+				G.busy[i] = true
+			end
+			frames(0.3)
+			pass(3)
+			for i = 1, 30 do
+				G.busy[i] = true
+			end
+			frames(1)
+			View.heard = nil
+			local sfx = fs.readFile("src/client/WorldSfx.luau")
+			local function base(name: string): number
+				return tonumber(string.match(sfx, 'S%("' .. string.gsub(name, "%.", "%%.") .. '", { vol = ([%d%.]+)')) or 1
+			end
+			-- (its own blows: what its looks say they hit with, from THE SYSTEM on)
+			local looks = fs.readFile("src/client/Beneath/FightLooks.luau")
+			local quiet, its, which = math.huge, 0, ""
+			for name, vol in string.gmatch(string.sub(looks, (string.find(looks, "══ THE SYSTEM ══", 1, true))), 'hit = { "([%a%.]+)", ([%d%.]+)') do
+				if string.sub(name, 1, 6) ~= "blade." and string.sub(name, 1, 4) ~= "bow." then -- (its copies' are not its own)
+					its += 1
+					if base(name) * tonumber(vol) < quiet then
+						quiet, which = base(name) * tonumber(vol), name
+					end
+				end
+			end
+			local mine, kinds = 0, 0
+			for name, vol in loud do
+				kinds += 1
+				mine = math.max(mine, base(name) * vol)
+			end
+			local src = fs.readFile("src/client/Beneath/Place.luau")
+			for name, vol in string.gmatch(src, 'sound%("([%a%.]+)".-{ volume = ([%d%.]+)') do
+				mine = math.max(mine, base(name) * tonumber(vol))
+			end
+			check("  thirty slabs at once are two sounds, not thirty", first >= 1 and first <= 2, first)
+			check("  none as loud as the quietest blow of THE SYSTEM's", kinds >= 2 and its > 8 and mine < quiet * 0.9 and not string.find(src, "{ vol = ", 1, true), string.format("%.3f against %.3f, %s; %d of its blows, %d kinds of mine", mine, quiet, which, its, kinds))
+		end
 		-- its states
 		L.model:SetAttribute("SysPlace", "white")
 		frames(4)
@@ -935,10 +1016,18 @@ if not only or only == "look" then
 		for _, q in G.things do
 			seen += if q.part.Transparency < 0.98 then 1 else 0
 		end
+		for _, q in G.hung do
+			seen += if q.part.Transparency < 0.98 then 1 else 0
+		end
+		local most = 0
+		for _, q in G.rise do
+			most += if q.e.Enabled then q.e.Rate * 5.5 else 0
+		end
+		check("  over: it goes up in bits, as many as this device can bear", most > ({ low = 500, medium = 1000, high = 1500 })[lv] and most < 2400, math.floor(most))
 		check("  over: it has all come apart, but for the floor under you", seen == 0 and G.white.shell.Transparency > 0.95 and G.slabs[1].part.Transparency == 0, seen)
 		L.model:SetAttribute("SysPlace", "dark")
 		frames(9)
-		check("  and the dark again, for the next try", G.w == 0 and G.v == 0 and G.things[1].part.Transparency < 0.05 and G.settled)
+		check("  and the dark again, for the next try", G.w == 0 and G.v == 0 and G.things[1].part.Transparency < 0.05 and G.hung[1].part.Transparency < 0.05 and not G.rise[1].e.Enabled and G.settled)
 		View.undress()
 		check("  all of it goes, and the server's blocks are as they were", #World:GetDescendants() == began, #World:GetDescendants() - began)
 		L.tiles.stop()
@@ -1012,6 +1101,22 @@ if not only or only == "sky" then
 			WL.step(0.1)
 		end
 		check("no sky in any light down there: " .. name, bare(), looks())
+	end
+	do
+		-- (the plate turns white in the middle of a fight, and back: a screen that goes dark then is a death)
+		local Own = Loader.require(shared.Beneath.Mood)
+		down("dark")
+		local least, hour = math.huge, 0
+		for _, name in { "white", "over", "dark", "white" } do
+			WL.stretch(name)
+			for _ = 1, 60 do
+				WL.step(1 / 30)
+				least = math.min(least, light.ExposureCompensation)
+			end
+			hour = math.max(hour, math.abs(light.ClockTime - Own.get(name).clock))
+		end
+		check("the plate turns white and dark again: never a dark moment in between", least > 0.3, string.format("least %.2f", least))
+		check("  its hour is there at once, and the places' own lists are as they were", hour < 0.01 and Own.get("dark").clock == 0 and Own.get("white").clock == 14, hour)
 	end
 	WL.leave()
 	WL.step(0.1)

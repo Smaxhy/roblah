@@ -1021,6 +1021,10 @@ function MonsterKit.expect(ids: { string })
 		MonsterKit.arm(MonsterKit.forBoss(id))
 	end
 end
+-- a kind's finished meshes, to copy (client/Films): { { part, g = its group } }, nil while there are none
+function MonsterKit.mould(id: string): { any }?
+	return ready[id]
+end
 -- how many of them would be seen whole now, of how many (all of them where no mesh can be made)
 function MonsterKit.ready(ids: { string }): (number, number)
 	local done, all = 0, 0

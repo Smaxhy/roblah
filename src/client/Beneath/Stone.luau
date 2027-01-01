@@ -144,11 +144,13 @@ local function ring(poly: { Vector2 }, y: number, k: number?, at: Vector2?): { V
 	end
 	return out
 end
-local function band(m: any, a: { Vector3 }, b: { Vector3 }, shade: any, inside: Vector3)
+local function band(m: any, a: { Vector3 }, b: { Vector3 }, shade: any, inside: Vector3, but: any?)
 	local n = #a
 	for i = 1, n do
-		local j = i % n + 1
-		face(m, { a[i], a[j], b[j], b[i] }, shade, inside)
+		if not (but and but[i]) then -- (but: those sides that stand against another stone)
+			local j = i % n + 1
+			face(m, { a[i], a[j], b[j], b[i] }, shade, inside)
+		end
 	end
 end
 local function middle(poly: { Vector2 }): Vector2
@@ -159,7 +161,7 @@ local function middle(poly: { Vector2 }): Vector2
 	return s / #poly
 end
 -- a standing body of any convex outline, from y0 to y1, its edges worn off
---	o: ch, chb (how much is worn off above, below), shade, edge, open (no bottom), openTop, top (its outline up there, times this)
+--	o: but ({ [side] = true }: not these), ever (nor their worn edges), ch, chb (how much is worn off above, below), shade, edge, open (no bottom), openTop, top (its outline up there, times this)
 local function prism(m: any, poly: { Vector2 }, y0: number, y1: number, o_: any?)
 	local o = o_ or {}
 	local ch, chb = o.ch or 0.35, o.chb or 0
@@ -169,21 +171,21 @@ local function prism(m: any, poly: { Vector2 }, y0: number, y1: number, o_: any?
 	local shade = o.shade or SIDE
 	local lowRing = ring(poly, y0 + chb)
 	local highRing = ring(poly, y1 - ch, up, mid)
-	band(m, lowRing, highRing, shade, inside)
+	band(m, lowRing, highRing, shade, inside, o.but)
 	local upper = {}
 	for i, p in highRing do
 		upper[i] = V2(p.X, p.Z)
 	end
 	if ch > 0 then
 		upper = inset(upper, ch)
-		band(m, highRing, ring(upper, y1), o.edge or EDGE, inside)
+		band(m, highRing, ring(upper, y1), o.edge or EDGE, inside, o.ever)
 	end
 	if not o.openTop then
 		face(m, ring(upper, y1), o.face or FACE, inside)
 	end
 	if chb > 0 then
 		local lower = inset(poly, chb)
-		band(m, lowRing, ring(lower, y0), o.edgeb or o.edge or EDGE, inside)
+		band(m, lowRing, ring(lower, y0), o.edgeb or o.edge or EDGE, inside, o.ever)
 		if not o.open then
 			face(m, ring(lower, y0), o.under or UNDER, inside)
 		end
@@ -207,9 +209,9 @@ local function rect(w: number, l: number, cut: number?): { Vector2 }
 	return { V2(-x + c, -z), V2(x - c, -z), V2(x, -z + c), V2(x, z - c), V2(x - c, z), V2(-x + c, z), V2(-x, z - c), V2(-x, -z + c) }
 end
 -- a block with worn edges, its middle at cf
-local function block(m: any, cf: CFrame, size: Vector3, ch: number?, shade: number?, edge: number?)
+local function block(m: any, cf: CFrame, size: Vector3, ch: number?, shade: number?, edge: number?, but: any?)
 	local b = new()
-	prism(b, rect(size.X, size.Z), -size.Y / 2, size.Y / 2, { ch = ch or 0.3, chb = ch or 0.3, shade = shade, edge = edge, face = shade and shade * 1.15, under = shade and shade * 0.7 })
+	prism(b, rect(size.X, size.Z), -size.Y / 2, size.Y / 2, { but = but, ever = but, ch = ch or 0.3, chb = ch or 0.3, shade = shade, edge = edge, face = shade and shade * 1.15, under = shade and shade * 0.7 })
 	join(m, b, cf)
 end
 Stone.prism, Stone.block, Stone.gon, Stone.rect, Stone.inset = prism, block, gon, rect, inset
@@ -752,7 +754,8 @@ function Stone.pillar(seed: number, o_: any?): any
 	if not o.broken then
 		for k, q in { { 1.12, 0.45 }, { 1.3, 0.5 }, { 1.56, 0.75 } } do
 			local t = r * q[2]
-			prism(m, gon(6, r * q[1] * 1.08, k * pi / 6 + seed), y, y + t, { ch = r * 0.05, chb = r * 0.1, shade = SIDE * (0.9 + k * 0.08) })
+			-- (below: it is only ever seen from below, and has nothing on top)
+			prism(m, gon(6, r * q[1] * 1.08, k * pi / 6 + seed), y, y + t, { ch = if o.below then 0 else r * 0.05, chb = r * 0.1, openTop = o.below, shade = SIDE * (0.9 + k * 0.08) })
 			y += t
 		end
 	end
@@ -780,8 +783,9 @@ function Stone.arch(seed: number, o_: any?): any
 				return V2(cos(a) * q, sin(a) * q * point)
 			end
 			local b = new()
-			prism(b, { p(a0, R), p(a0, R + out), p(a1, R + out), p(a1, R) }, -d / 2, d / 2, { ch = 0.5, chb = 0.5 })
-			if key or k % 3 == 0 then
+			prism(b, { p(a0, R), p(a0, R + out), p(a1, R + out), p(a1, R) }, -d / 2, d / 2, { ch = 0.5, chb = 0.5, but = if o.lean then { [1] = k > 1, [3] = k < n } else nil })
+			-- (lean: only its key is written on. They hang a hundred studs up in the dark)
+			if key or k % 3 == 0 and not o.lean then
 				local a = (a0 + a1) / 2
 				local c = p(a, R + out / 2)
 				write(b, CF(0, d / 2, 0), k + seed, c, out * 0.3, 0.3, false, 0.08)
@@ -845,6 +849,9 @@ function Stone.wall(seed: number, o: any): any
 			if nw > 0 and y < nh then
 				plate(x, min(x1, -nw), y, y + t, z)
 				plate(max(x, nw), x1, y, y + t, z)
+				if y + t > nh and x <= 0 and x1 > 0 then
+					plate(-nw, nw, nh, y + t, z) -- (over the niche it is whole again)
+				end
 			else
 				plate(x, x1, y, y + t, z)
 			end
@@ -856,12 +863,13 @@ function Stone.wall(seed: number, o: any): any
 		y += t
 	end
 	if nw > 0 then
-		-- the niche: a frame that stands out, and writing at its back
+		-- the niche: a frame that stands out (its back is in the wall), and writing at its back
+		local BACK = { true }
 		for s = -1, 1, 2 do
-			block(m, CF(s * (nw + 1), nh / 2, out * 0.5), V(2.6, nh, out + 1), 0.35, SIDE * 1.15)
+			block(m, CF(s * (nw + 1), nh / 2, out * 0.5), V(2.6, nh, out + 1), 0.35, SIDE * 1.15, nil, BACK)
 		end
 		for k, q in { { 3.4, 3 }, { 1.4, 2.4 }, { -0.8, 1.8 } } do
-			block(m, CF(0, nh + 1 + (k - 1) * 2.2, out * 0.5), V(nw * 2 + q[1] * 2, 2.1, out + q[2] - 1), 0.3, SIDE * (1 + k * 0.08))
+			block(m, CF(0, nh + 1 + (k - 1) * 2.2, out * 0.5), V(nw * 2 + q[1] * 2, 2.1, out + q[2] - 1), 0.3, SIDE * (1 + k * 0.08), nil, BACK)
 		end
 		face(m, { V(-nw, 0, 0.05), V(nw, 0, 0.05), V(nw, nh, 0.05), V(-nw, nh, 0.05) }, { CUT, CUT, UNDER, UNDER }, nil, V(0, 0, 1))
 		for k = 0, 4 do

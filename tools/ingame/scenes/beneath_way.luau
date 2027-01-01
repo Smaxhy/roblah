@@ -1,11 +1,11 @@
 -- THE DUNGEON BENEATH, as somebody sees it who walks down it: three seconds at each of ten places, all four stretches, at eye
--- height. CLASS=..., STOPS=hall,well,... (some of them only), DEVICE=phone as ever. OUT=leave: then out of it again. At every
+-- height. CLASS=..., STOPS=hall,well,... (some of them only), DEVICE=phone as ever. LEVEL=low|medium|high. OUT=leave: then out of it again. At every
 -- place it says which sky this player has
 local process = require("@lune/process")
 local V = require("@lune/roblox").Vector3
 local CF = require("@lune/roblox").CFrame
 local class = process.env.CLASS or "fighter"
-local EACH = 3
+local EACH = tonumber(process.env.EACH) or 3 -- (the end, "over", takes 7)
 -- { name, which step of the way (or a place from the plate), yaw, pitch, state of the plate }
 local STOPS: { any } = {
 	{ "hall", V.new(0, 0, -34), 0, -4 },
@@ -19,6 +19,8 @@ local STOPS: { any } = {
 	{ "above", "plate", 20, -48, "dark" },
 	{ "white", "plate", 12, 2, "white" },
 	{ "whiteabove", "plate", 20, -48, "white" },
+	{ "broken", "plate", 12, -14, "dark", true },
+	{ "over", "plate", 12, 2, "over" },
 }
 local only = process.env.STOPS
 if only then
@@ -39,6 +41,12 @@ return {
 	seconds = #STOPS * EACH + (if process.env.OUT then 6 else 0), warm = 1, seed = 91, far = 1100, farFx = 700, fps = 4,
 	hunter = { first = "Rowan", class = class, age = 27, rank = 6, form = "hunter_s" },
 	place = { setup = function(K)
+		if process.env.LEVEL then
+			-- (how good this player's device is: low, medium, high)
+			local Graphics = K.h.require(K.h.clientRoot.Graphics)
+			Graphics.set(process.env.LEVEL)
+			print("  graphics: " .. tostring(Graphics.applied))
+		end
 		local r = K.h.admin({ op = "beneath", to = "down" })
 		print("  down: " .. tostring(r and (r.error or r.note or r.ok)))
 		K.h.wait(3)
@@ -85,6 +93,29 @@ return {
 			local to = L.at + p + V.new(0, 3.2, 0)
 			if inst.safe then
 				inst.safe[K.me] = to
+			end
+			if s[6] and L.tiles then
+				-- (those before the Hunter: some crack, some are gone, some hang)
+				local T = L.tiles
+				local held = T.at(to)
+				local k = 0
+				for turn = -60, 60, 24 do
+					for _, far in { 46, 92 } do
+						local a = math.rad(turn + 12)
+						local i2 = T.at(to + V.new(-math.sin(a) * far, 0, -math.cos(a) * far))
+						if i2 and i2 ~= held and (T.state(i2)) == "on" then
+							k += 1
+							if k % 3 == 0 then
+								T.hang(i2, 26, { secs = 2, tilt = 14 })
+							elseif k % 3 == 1 then
+								T.drop(i2, {})
+							else
+								T.warn(i2, 5)
+							end
+						end
+					end
+				end
+				print("        slabs on the move: " .. k)
 			end
 			K.me.Character:PivotTo(CF.new(to) * CF.Angles(0, math.rad(s[3]), 0))
 			print(string.format("  %5.1f s  %s", t, s[1]))

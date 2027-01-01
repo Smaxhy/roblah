@@ -18,7 +18,8 @@ Loader.globals = {
 	Vector3 = V, CFrame = CF, Color3 = roblox.Color3, Vector2 = roblox.Vector2, Enum = roblox.Enum, Instance = roblox.Instance, math = math, warn = print, typeof = roblox.typeof or typeof,
 	task = { wait = function() end, delay = function() end, spawn = function(f, ...) f(...) end }, debug = debug, os = os,
 }
-local args, low, eye, stone = {}, false, nil, false
+local timed = false
+local args, low, eye, stone, points, who, page = {}, false, nil, false, false, 1, { 1280, 720 }
 for _, a in process.args do
 	if a == "--low" then
 		low = true
@@ -28,6 +29,15 @@ for _, a in process.args do
 		continue
 	elseif string.sub(a, 1, 6) == "--cam=" then
 		eye = string.split(string.sub(a, 7), ",")
+	elseif string.sub(a, 1, 6) == "--who=" then
+		who = tonumber(string.sub(a, 7)) :: number -- (which stand-in Hunter)
+	elseif string.sub(a, 1, 7) == "--page=" then
+		local w, h = string.match(a, "=(%d+)x(%d+)") -- (the screen its words are laid out for: --page=844x390)
+		page = { tonumber(w) :: number, tonumber(h) :: number }
+	elseif a == "--time" then
+		timed = true -- (what each of its modules costs, in thousandths of a second)
+	elseif a == "--points" then
+		points = true -- (where the heads, hands and blades of a film's actors are: to put the next thing in the right place)
 	else
 		table.insert(args, a)
 	end
@@ -49,10 +59,14 @@ local hunter = Loader.node("src/shared/Hunter", "Hunter", nil)
 PK.Bodies = Loader.require(films.Bodies)
 PK.Bodies.MonsterKit = Loader.require(hunter:FindFirstChild("MonsterKit"))
 PK.Bodies.MonsterSolids = Loader.require(hunter:FindFirstChild("MonsterSolids"))
+Loader.require(films.Actor).Anim = Loader.require(client:FindFirstChild("Beneath"):FindFirstChild("Anim"))
 PK.Ramp = function(list, k)
 	return F.ramp(list, k)
 end
 local kit = PK.new({ Shapes = Shapes, V = V.new, CF = CF, tier = if low then "low" else "high", many = if low then 0.45 else 1 })
+kit.who = who
+kit.pageSize = page
+kit.Lettering = Loader.require(films.Lettering)
 local name, dir = args[1], args[2]
 pcall(fs.writeDir, dir)
 local DAY = { sun = V.new(0.4, 0.75, 0.5), sunColor = roblox.Color3.new(1, 0.96, 0.88), sunPower = 2.6, ambient = roblox.Color3.new(0.6, 0.68, 0.8), ambientPower = 0.75, top = roblox.Color3.new(0.2, 0.42, 0.8), horizon = roblox.Color3.new(0.74, 0.84, 0.93) }
@@ -90,9 +104,20 @@ if name == "bodies" then
 	local across = math.min(8, #ids)
 	local C = roblox.Color3.fromRGB
 	for i, id in ids do
-		local r = kit:rig(id, { tall = 16, stone = if stone then { C(20, 22, 28), C(150, 154, 170) } else nil })
-		if r then
-			r:pose({}, CF.new(((i - 1) % across - (across - 1) / 2) * 15, -math.floor((i - 1) / across) * 21, 0) * CF.Angles(0, math.pi + 0.45, 0))
+		-- (the_system@raise_hand@1@calm: in a pose of client/Beneath/Anim, so far into it, in that form)
+		local w = string.split(id, "@")
+		local root = CF.new(((i - 1) % across - (across - 1) / 2) * 15, -math.floor((i - 1) / across) * 21, 0) * CF.Angles(0, math.pi + 0.45, 0)
+		local o = { tall = 16, stone = if stone then { C(20, 22, 28), C(150, 154, 170) } else nil }
+		if w[2] then
+			local a = Loader.require(films.Actor).new(kit, w[1], o)
+			a:line({ { 0, a.pose("idle") }, { 1, a.pose(w[2]) } })
+			a.r:form(w[4] or "calm")
+			a:at(tonumber(w[3]) or 1, root)
+		else
+			local r = kit:rig(id, o)
+			if r then
+				r:pose({}, root)
+			end
 		end
 	end
 	local down = math.ceil(#ids / across)
@@ -109,6 +134,19 @@ if string.sub(name, 1, 5) == "reel:" then
 else
 	local Film = Loader.require(films:FindFirstChild(name))
 	film = Film.new(kit, { seed = 1, at = CF.new(0, 0, 0) })
+end
+local spent: { [string]: number } = {}
+if timed then
+	for n, m in film.X do
+		if type(m) == "table" and type(rawget(m, "at")) == "function" then
+			local was = m.at
+			m.at = function(...)
+				local c = os.clock()
+				was(...)
+				spent[n] = (spent[n] or 0) + os.clock() - c
+			end
+		end
+	end
 end
 local want = {}
 local a, b, fps = string.match(args[3], "^([%d%.]+)%-([%d%.]+)/(%d+)$")
@@ -142,6 +180,27 @@ for _, w in want do
 		kit:step(d)
 	end
 	kit.now = t
+	if points then
+		local X = film.X
+		local function say(n: string, p: any)
+			print(string.format("  %5.2f %-22s %7.1f %7.1f %7.1f", w, n, p.X, p.Y, p.Z))
+		end
+		say("hunter", X.P)
+		if X.hunter then
+			say("hunter's tip", X.hunter.tip)
+		end
+		for n, a in X.cast.actors or {} do
+			if a.root then
+				say(n .. " head", a:point("Eyes"))
+				say(n .. " hand", (a.r:at("HandR", a.i) * CF.new()).Position)
+				for _, q in { "Tip", "TipL", "Palm", "Pinch", "Heart" } do
+					if a.r.design.points and a.r.design.points[q] then
+						say(n .. " " .. q, a:point(q))
+					end
+				end
+			end
+		end
+	end
 	if eye then
 		local E = {}
 		for i, x in eye do
@@ -152,6 +211,16 @@ for _, w in want do
 	if first then
 		kit:head(dir)
 		first = false
+	end
+	if timed then
+		table.clear(spent)
+		local c = os.clock()
+		film.at(w)
+		local line = string.format("  %5.2f all %.1f", w, (os.clock() - c) * 1000)
+		for n, x in spent do
+			line ..= string.format("  %s %.1f", n, x * 1000)
+		end
+		print(line)
 	end
 	local pieces, parts, beams = kit:shot(string.format("%s/t%05.2f", dir, w))
 	print(string.format("%5.2f  %5d pieces  %4d particles  %3d beams", w, pieces, parts, beams))

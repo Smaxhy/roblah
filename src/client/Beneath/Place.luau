@@ -53,7 +53,20 @@ local function level(): string
 	end)
 	return if ok and Config.DRAW[l] then l else "high"
 end
+-- (a whole ring of slabs may go at once: two of one sound are enough to say so, and never louder than a blow of THE SYSTEM's)
+local heard: { [string]: { number } } = {}
+Place.TWO = 0.15
+Place.clock = os.clock
 local function sound(name: string, at: any, o: any?)
+	local t = Place.clock()
+	local last = heard[name] or { -9, -9 }
+	if t - last[1] < Place.TWO then
+		return
+	end
+	heard[name] = { last[2], t }
+	if Place.heard then
+		Place.heard(name, o and o.volume) -- (checks)
+	end
 	pcall(function()
 		client("WorldSfx").play(name, at, o or {})
 	end)
@@ -264,8 +277,8 @@ local function ground(G: any, seed: number, cf: CFrame, w: number, l: number, o:
 	end
 end
 local function pillarOf(G: any, v: number, r: number, high: number, o: any?): any
-	return kit(string.format("pillar%d_%.1f_%.0f_%s", v, r, high, o and (o.broken and "b" or o.hang and "h") or ""), function()
-		return Stone.pillar(v, { high = high, r = r, broken = o and o.broken, hang = o and o.hang, bare = o and o.bare, lean = G.level == "low" })
+	return kit(string.format("pillar%d_%.1f_%.0f_%s", v, r, high, o and (o.broken and "b" or o.hang and "h" or o.below and "u") or ""), function()
+		return Stone.pillar(v, { high = high, r = r, below = o and o.below, broken = o and o.broken, hang = o and o.hang, bare = o and o.bare, lean = G.level == "low" })
 	end)
 end
 local function rubbleOf(k: number): any
@@ -279,11 +292,14 @@ local function rubbleOf(k: number): any
 		end)
 end
 -- what hangs in the air and doesn't move. where(k) -> a place, how big; or nil
-local function debris(G: any, n: number, into: any, where: (number) -> (Vector3?, number?))
+local function debris(G: any, n: number, into: any, where: (number) -> (Vector3?, number?), list: any?)
 	for k = 1, n do
 		local at, big = where(k)
 		if at then
-			lay(G, rubbleOf(k), G.cf * CF(at) * A(h(k, 1) * 6.28, h(k, 2) * 6.28, h(k, 3) * 6.28), V(1, 0.7 + 0.6 * h(k, 4), 1) * (big or 1), nil, into)
+			local part = lay(G, rubbleOf(k), G.cf * CF(at) * A(h(k, 1) * 6.28, h(k, 2) * 6.28, h(k, 3) * 6.28), V(1, 0.7 + 0.6 * h(k, 4), 1) * (big or 1), nil, into)
+			if list then
+				table.insert(list, { part = part, when = h(k, 82) * 0.7 })
+			end
 			if k % 8 == 0 then
 				rest()
 			end
@@ -308,17 +324,22 @@ local function shaft(G: any, top: Vector3, foot: Vector3, wide: number, into: an
 		local a, b = Instance.new("Attachment"), Instance.new("Attachment")
 		a.CFrame, b.CFrame = CF(top - foot), CF()
 		a.Parent, b.Parent = p, p
-		-- (one over the other, each narrower: its edges are soft without a picture)
-		local n = if G.level == "high" then 8 elseif G.level == "medium" then 5 else 3
+		-- (one over the other, each narrower and stronger: on black even a hundredth of light is an edge, so the widest carry
+		-- next to nothing and its edges are soft without a picture)
+		local n = if G.level == "high" then 9 elseif G.level == "medium" then 7 else 5
+		local all = 0
+		for k = 1, n do
+			all += k ^ 2.6
+		end
 		for k = 1, n do
 			local m = Instance.new("Beam")
 			m.Attachment0, m.Attachment1 = a, b
 			m.FaceCamera, m.Segments = true, 1
-			local w = wide * (1 - (k - 1) / n * 0.94)
+			local w = wide * 1.25 * (1 - (k - 1) / n) ^ 1.15
 			m.Width0, m.Width1 = w * 0.55, w
 			m.Color = ColorSequence.new(Color3.fromRGB(206, 208, 236))
 			m.LightEmission, m.LightInfluence = 0.9, 0
-			local c = 1 - 0.1 * (faint or 1) / n
+			local c = 1 - 0.085 * (faint or 1) * k ^ 2.6 / all
 			m.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, c), NumberSequenceKeypoint.new(0.7, c), NumberSequenceKeypoint.new(1, 1) })
 			m.ZOffset = k * 0.05
 			m.Parent = p
@@ -475,7 +496,7 @@ local function blocks(G: any, zone: number, into: any)
 				end
 				covered(G, n)
 			elseif look == "pillar" then
-				if lay(G, pillarOf(G, (b.n or 0) % 3 + 1, s.X / 2, s.Y), cf * CF(0, -s.Y / 2, 0) * A(0, (b.n or 0) * 1.3, 0), nil, L.pillar, into) then
+				if lay(G, pillarOf(G, (b.n or 0) % 3 + 1, s.X / 2, s.Y, { below = zone == 1 and G.level == "low" }), cf * CF(0, -s.Y / 2, 0) * A(0, (b.n or 0) * 1.3, 0), nil, L.pillar, into) then
 					covered(G, n)
 				end
 			elseif look == "plinth" then
@@ -867,11 +888,12 @@ build[4] = function(G: any, into: any)
 			table.insert(G.things, { part = part, light = light, k = 200 + k })
 		end
 	end
+	G.hung = {}
 	debris(G, floor(G.draw.debris * 0.8), into, function(k)
 		local a = h(k, 51) * 2 * pi
 		local r = Lay.REACH + 22 + h(k, 52) ^ 1.4 * 230
 		return G.plan.plate + V(cos(a) * r, hs(k, 53) * (30 + r * 0.25), sin(a) * r), if k % 7 == 0 then 6 + 8 * h(k, 54) else 0.8 + 3.4 * h(k, 54) ^ 2
-	end)
+	end, G.hung)
 	for k = 0, 5 do
 		local a = k / 6 * 2 * pi
 		lamp(G, 4, G.plan.plate + V(cos(a) * 84, 17, sin(a) * 84), { bright = 1.1, range = 60 })
@@ -1051,7 +1073,7 @@ local function slabStep(G: any, s: any, now: number): boolean
 		putAway(G, s)
 		whole(s, true)
 		if new then
-			sound("earth.crack", (cf * CF(0, 1, 0)).Position, { vol = 0.5 })
+			sound("earth.crack", (cf * CF(0, 1, 0)).Position, { volume = 0.4 })
 			s.nextDust = 0
 		end
 		local k = clamp(t / max(secs, 0.05), 0, 1)
@@ -1074,7 +1096,7 @@ local function slabStep(G: any, s: any, now: number): boolean
 	cracked(G, s, 0)
 	if state == "off" then
 		if new and t < 1 then
-			sound("golem.crumble", cf.Position, { vol = 0.6 })
+			sound("golem.crumble", cf.Position, { volume = 0.34 })
 			dust(G, (cf * CF(0, -3, 0)).Position, 16)
 		end
 		local set = if t < 2.4 then piecesOf(G, s) else s.pieces
@@ -1100,7 +1122,7 @@ local function slabStep(G: any, s: any, now: number): boolean
 			local set = piecesOf(G, s)
 			local u = (1 - ease(k)) * 1.5
 			if new then
-				sound("golem.crack", cf.Position, { vol = 0.5, pitch = 0.8 })
+				sound("golem.crack", cf.Position, { volume = 0.38, pitch = 0.8 })
 			end
 			if set then
 				whole(s, false)
@@ -1119,7 +1141,7 @@ local function slabStep(G: any, s: any, now: number): boolean
 		local k = clamp(t / d, 0, 1)
 		if k < 1 then
 			if new then
-				sound("golem.crack", cf.Position, { vol = 0.6 })
+				sound("golem.crack", cf.Position, { volume = 0.42 })
 				dust(G, (s.wasCf * CF(0, -4, 0)).Position, 10)
 			end
 			local set = piecesOf(G, s)
@@ -1319,6 +1341,14 @@ local function stateStep(G: any, now: number, dt: number)
 		end
 		if G.far then
 			gone(G.far, clamp(max(w, v * 1.6), 0, 1))
+		end
+		for _, q in G.hung or {} do
+			gone(q.part, clamp((v - q.when) / 0.3, 0, 1))
+		end
+		for _, q in G.rise or {} do
+			-- (slowly more, and while it is over it goes on)
+			q.e.Rate = q.most * v
+			q.e.Enabled = v > 0.02
 		end
 		for _, p in G.shafts or {} do
 			for _, b in p:GetChildren() do
@@ -1533,12 +1563,21 @@ local function rim(G: any, eye: Vector3)
 		for _, who in Players:GetPlayers() do
 			local r = who.Character and who.Character:FindFirstChild("HumanoidRootPart")
 			if r and (r.Position - eye).Magnitude < 120 then
-				table.insert(list, r.Position)
+				table.insert(list, { at = r.Position, far = if who == Players.LocalPlayer then -1 else (r.Position - eye).Magnitude })
 			end
 		end
+		-- (your own first, then the nearest: there are four of these lights)
+		table.sort(list, function(a, b)
+			return a.far < b.far
+		end)
 	end)
+	-- (in the white space there is light enough: a strong one would bleach their clothes)
+	local bright = 4 - 2.4 * (G.w or 0)
 	for i, q in G.rims do
-		local p = list[i]
+		local p = list[i] and list[i].at
+		if abs(q.light.Brightness - bright) > 0.05 then
+			q.light.Brightness = bright
+		end
 		if p then
 			local away = V(p.X - eye.X, 0, p.Z - eye.Z)
 			away = if away.Magnitude > 0.5 then away.Unit else V(0, 0, -1)
@@ -1721,7 +1760,7 @@ function Place.dress(model: any): boolean
 		lit("Rim", G.rims, { Shadows = false, Enabled = false, Range = 20, Brightness = 4, Color = Color3.fromRGB(226, 224, 255) })
 	end
 	-- dust: what falls up everywhere, what a slab throws, the small lights at the end
-	pcall(function()
+	local dusty, why = pcall(function()
 		local function emitter(into: any, props: any): any
 			local e = Instance.new("ParticleEmitter")
 			for k, v in props do
@@ -1744,6 +1783,21 @@ function Place.dress(model: any): boolean
 		emitter(air, { Texture = "rbxasset://textures/particles/sparkles_main.dds", Rate = 34 * G.draw.bits, Lifetime = NumberRange.new(6, 10), Speed = NumberRange.new(0.2, 0.9), SpreadAngle = V2(180, 180), Acceleration = V(0, 0.7, 0), Size = seq(0.05, 0.16, 0.05), Transparency = seq(1, 0.4, 0.55, 1), Color = ColorSequence.new(Color3.fromRGB(196, 200, 222)), LightEmission = 0.3, LightInfluence = 0.3 })
 		air.Parent = folder
 		G.air = air
+		-- the end: all of it goes up in small pale bits, from the plate itself and from the ruins far round it (stateStep)
+		G.rise = {}
+		for _, q in {
+			{ "Dissolving", V(Lay.REACH * 2 + 30, 5, Lay.REACH * 2 + 30), 0, 300, { 5, 15 }, { 0.16, 0.5, 0.1 } },
+			{ "DissolvingFar", V(1000, 260, 1000), 40, 110, { 6, 20 }, { 0.8, 2.3, 0.4 } },
+		} do
+			local p = Instance.new("Part")
+			p.Name, p.Transparency, p.Size = q[1] :: string, 1, q[2] :: Vector3
+			plain(p)
+			p.CFrame = G.cf * CF(G.plan.plate + V(0, q[3] :: number, 0))
+			local speed, size = q[5] :: any, q[6] :: any
+			local e = emitter(p, { Texture = "rbxasset://textures/particles/sparkles_main.dds", Enabled = false, Rate = 0, Lifetime = NumberRange.new(4, 7), Speed = NumberRange.new(speed[1], speed[2]), EmissionDirection = Enum.NormalId.Top, SpreadAngle = V2(16, 16), Drag = 0.15, Size = seq(size[1], size[2], size[3]), Transparency = seq(1, 0.1, 0.3, 1), Color = ColorSequence.new(Color3.fromRGB(238, 238, 255), Color3.fromRGB(160, 136, 228)), LightEmission = 0.7, LightInfluence = 0 })
+			p.Parent = folder
+			table.insert(G.rise, { e = e, most = (q[4] :: number) * G.draw.bits })
+		end
 		local function burst(name: string, props: any): any
 			local p = Instance.new("Part")
 			p.Name, p.Transparency, p.Size = name, 1, V(22, 4, 22)
@@ -1765,6 +1819,9 @@ function Place.dress(model: any): boolean
 		guide.Parent = folder
 		G.guide = guide
 	end)
+	if not dusty then
+		warn("[Beneath] its dust: " .. tostring(why))
+	end
 	folder.Parent = Workspace
 	local function void()
 		local one = kit("void", function()
@@ -1915,7 +1972,7 @@ function Place.on(d: any)
 		end
 	end
 	dust(G, at, 16)
-	sound("golem.crack", at, { vol = 0.5 })
+	sound("golem.crack", at, { volume = 0.42 })
 end
 
 local con: any = nil

@@ -2423,6 +2423,9 @@ function Cinematics.lifeChanged(old: any, new: any)
 	Cinematics.seeRank(r(new))
 end
 function Cinematics.tryPending(): boolean
+	if Cinematics.below then
+		pendingRank = nil
+	end
 	if not pendingRank then
 		return false
 	end
@@ -2440,6 +2443,14 @@ function Cinematics.tryPending(): boolean
 	pendingRank = nil
 	local ok = Cinematics.play({ kind = "rankUp", rank = p.rank, from = p.from })
 	return ok
+end
+-- a rank that went up is not shown down there: something far bigger is going on (Beneath)
+function Cinematics.setBelow(on: boolean)
+	Cinematics.below = on
+	pendingRank = if on then nil else pendingRank
+	if on and cur and cur.kind == "rankUp" then
+		Cinematics.abort()
+	end
 end
 function Cinematics.pendingRank(): any
 	return pendingRank

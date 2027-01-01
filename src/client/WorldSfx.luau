@@ -2268,7 +2268,7 @@ end
 -- the world holds its breath: everything all but gone for a moment, then back all at once, on the
 -- frame a great blow lands (client/AbilitySfx)
 function WorldSfx.breath(seconds: number)
-	local s = math.clamp(seconds, 0, 0.4)
+	local s = math.clamp(seconds, 0, 1) -- (a blow: 0.4; a film's stillness: longer)
 	if s <= 0 or not group then
 		return
 	end

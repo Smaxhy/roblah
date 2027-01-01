@@ -23,7 +23,7 @@ local max, min, clamp, floor = math.max, math.min, math.clamp, math.floor
 local rgb = Color3.fromRGB
 
 Panel.LETTER, Panel.WRONG, Panel.GOES = 0.028, 0.05, 0.25 -- seconds: each letter, how long it is a wrong one, all of it gone
-Panel.Y = 0.235 -- of the screen's height: the middle of its words
+Panel.Y = 0.265 -- of the screen's height: the middle of its words
 local PALE, VIOLET, LINE, DARK = rgb(232, 238, 255), "a884ff", rgb(206, 220, 250), rgb(8, 8, 16)
 local ODD = { "X", "7", "/", "\\", "|", "-", "+", "&lt;", "&gt;", "#" }
 
@@ -216,9 +216,15 @@ local function step()
 		local age = t - now.t0
 		local left = if now.leaving then t - now.leaving else nil
 		local out = if left then clamp(left / Panel.GOES, 0, 1) else 0
+		local look = now.look
 		ui.title.Text = Panel.spell(now.text, age, left, now.rot or (if S.broken then 0.07 else 0), now.seed)
+		if look then
+			ui.title.Text = string.gsub(ui.title.Text, VIOLET, look.wrong)
+		end
+		ui.title.TextColor3 = if look then look.text else PALE
 		local open = 1 - (1 - clamp(age / 0.18, 0, 1)) ^ 2
 		for k, r in ui.rules do
+			r.BackgroundColor3 = if look then look.line else LINE
 			r.Size = UDim2.fromOffset(floor(wide * open * (1 - out)), thick)
 			r.Position = UDim2.new(0.5, 0, 0, y + (if k == 1 then -1 else 1) * (floor(size * 0.5) + 10))
 		end
@@ -248,11 +254,12 @@ local function run()
 	end
 end
 
--- o: hint, hold, rot, first (it pushes whatever stands there aside)
+-- o: hint, hold, rot, first (it pushes whatever stands there aside), look { text, wrong "rrggbb", line } (an heir's own
+-- colors: client/Heir)
 function Panel.say(text: string, o_: any?)
 	local o = o_ or {}
 	local t = os.clock()
-	local one = { text = string.upper(text), hint = o.hint, asked = t, seed = floor(t * 7) % 97, rot = o.rot, hold = o.hold or (Panel.long(text) + (if o.hint then 3.6 else 1.9)) }
+	local one = { text = string.upper(text), hint = o.hint, asked = t, seed = floor(t * 7) % 97, rot = o.rot, look = o.look, hold = o.hold or (Panel.long(text) + (if o.hint then 3.6 else 1.9)) }
 	if o.first then
 		-- (a warning is worth more than what was said before it)
 		for i = #S.queue, 1, -1 do

@@ -23,7 +23,7 @@ return {
 		text = "It's the door to your own kitchen, and behind it there is a ruin. Your name is carved over the arch, in your own handwriting. You didn't write it. Somebody inside says, quite friendly: \"You're about to step in with your left foot.\" You look down. It's your left foot.",
 		art = "hall",
 		weight = 0,
-		when = { flags = { "heir" } },
+		when = { flags = { "sys_heir" } },
 		tags = { "gate" },
 		choices = {
 			{
@@ -48,7 +48,7 @@ return {
 		text = "A road outside the city has sunk by the height of a house, and nobody heard a thing. On the fence somebody has tied a note with your name: \"Bring nothing. You won't need what you carry.\" Your pen rolls off the table, and for a moment it forgets to fall.",
 		art = "hall",
 		weight = 0,
-		when = { flags = { "heir" } },
+		when = { flags = { "sys_heir" } },
 		tags = { "gate" },
 		choices = {
 			{
@@ -73,7 +73,7 @@ return {
 		text = "For three nights nobody near the old assembly hall has slept. It isn't loud. It's that somebody in there is always about to say something. The warden at the door has wool in his ears and holds up a sign: ONLY YOU.",
 		art = "hall",
 		weight = 0,
-		when = { flags = { "heir" } },
+		when = { flags = { "sys_heir" } },
 		tags = { "gate" },
 		choices = {
 			{
@@ -98,7 +98,7 @@ return {
 		text = "The cemetery calls. They're sorry to bother you, they're sure it's a mistake. There's a fresh grave, and the stone has your name on it. No date. Whoever dug it isn't one of theirs.",
 		art = "hall",
 		weight = 0,
-		when = { flags = { "heir" } },
+		when = { flags = { "sys_heir" } },
 		tags = { "gate" },
 		choices = {
 			{
@@ -123,7 +123,7 @@ return {
 		text = "You've been hearing the voice for so long that you only notice when it stops. In the silence there's a flight of stairs, in the middle of the street, going down to where THE SYSTEM was. At the bottom somebody is sitting very upright. \"Come down,\" they say. \"I've kept it warm.\"",
 		art = "hall",
 		weight = 0,
-		when = { flags = { "heir" } },
+		when = { flags = { "sys_heir" } },
 		tags = { "gate" },
 		choices = {
 			{

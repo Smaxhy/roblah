@@ -8,6 +8,7 @@
 			o.say        (0..1) while it is being built
 			o.from, o.to  only that stretch of it (seconds): moves use one
 			o.onDone     when it is over, whatever happened
+		Films.warm(name) makes its shapes beforehand (yields)       Films.forget() lets all kept shapes go
 		Films.stop()     ends the one that plays, everything given back
 		Films.playing    its name, or nil
 	The film's sums: client/Films/<name>; its hands: client/Films/Kit. Offline: tools/films/shoot.
@@ -17,8 +18,10 @@ local Players = game:GetService("Players")
 local FilmKit = require(script:WaitForChild("Kit"))
 
 local Films: any = { playing = nil, tier = nil :: string?, last = nil }
-local WHERE = { sixwings = "SixWings", volcano = "Volcano" }
+local WHERE = { sixwings = "SixWings", volcano = "Volcano", system = "System", systemend = "SystemEnd", inherit = "Inherit" }
 Films.NAMES = WHERE
+-- what is known of this Hunter, for a film that writes it down: a function -> { strength = 120, agility = ... }
+Films.facts = nil :: (() -> any)?
 local stopping = false
 
 function Films.has(name: string): boolean
@@ -26,6 +29,32 @@ function Films.has(name: string): boolean
 end
 function Films.stop()
 	stopping = Films.playing ~= nil
+end
+-- makes its shapes beforehand, a few thousandths of a second a frame, and keeps them: then it starts at once when it is played
+function Films.warm(name: string): boolean
+	if Films.playing or not Films.has(name) then
+		return false
+	end
+	local kit: any = nil
+	local ok, why = pcall(function()
+		kit = FilmKit.new({ tier = Films.tier or FilmKit.guess(), bare = true })
+		kit.only, kit.budget = "meshes", 0.002
+		require(script:WaitForChild(WHERE[name])).new(kit)
+		kit:build()
+	end)
+	if kit then
+		pcall(kit.destroy, kit)
+	end
+	if not ok then
+		warn("[Films] " .. name .. ", getting it ready: " .. tostring(why))
+	end
+	return ok
+end
+-- forgets the shapes that were kept (their memory)
+function Films.forget()
+	if not Films.playing then
+		FilmKit.forget()
+	end
 end
 function Films.play(name: string, o: any?): boolean
 	o = o or {}
@@ -41,6 +70,10 @@ function Films.play(name: string, o: any?): boolean
 		local tier = asked or FilmKit.guess()
 		while true do
 			kit = FilmKit.new({ tier = tier, character = o.character or (player and player.Character), origin = o.origin })
+			if Films.facts then
+				local ok, facts = pcall(Films.facts)
+				kit.facts = if ok then facts else nil
+			end
 			film = require(script:WaitForChild(WHERE[name])).new(kit)
 			if not kit:build(o.say) or stopping then
 				error("stopped", 0)
@@ -84,6 +117,7 @@ function Films.play(name: string, o: any?): boolean
 			slow = slow * 0.95 + dt * 0.05
 			if t >= over or stopping then
 				done = true
+				kit.finished = not stopping
 				return
 			end
 			local ok, err = pcall(function()

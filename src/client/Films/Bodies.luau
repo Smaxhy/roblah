@@ -124,7 +124,7 @@ function Bodies.rig(kit: any, id: string, o: any?): any
 		end
 	end
 	local s = if o.tall then o.tall / tall else 1
-	local r: any = { id = id, s = s, J = J, n = N, tall = tall * s, height = (hi - min(lo, 0)) * s, pieces = {}, now = {}, hurt = false, glow = 1, light = {}, clear = {}, tone = nil, design = d, boxes = boxes, own = tall }
+	local r: any = { id = id, pools = {}, s = s, J = J, n = N, tall = tall * s, height = (hi - min(lo, 0)) * s, pieces = {}, now = {}, look = "calm", glow = 1, light = {}, clear = {}, tone = nil, design = d, boxes = boxes, own = tall }
 	local stone = o.stone
 	for i, g in groups do
 		local name = "rig_" .. id .. (if stone then "_stone" .. tostring(o.key or "") else "") .. "_" .. i
@@ -146,8 +146,11 @@ function Bodies.rig(kit: any, id: string, o: any?): any
 		local what = if stone and g.what ~= 0 and d.joints[g.joint].name ~= "Head" then 0 else g.what
 		if what ~= g.what then
 			own = stone[1]:Lerp(stone[2], 0.5)
+		elseif stone and what == 0 and kit.moulds then
+			own = stone[1]:Lerp(stone[2], 0.8) -- (a copy of the game's own mesh keeps its colors: this one lies over them)
 		end
 		local p = kit:pool({ mesh = name, n = N, mat = if what == 1 then "Neon" elseif stone then (o.mat or "Slate") else (o.mat or "SmoothPlastic"), color = own, clear = if what == 2 then g.clear else 0, cast = g.what == 0 and g.nt > 200, fixed = true, rig = id })
+		table.insert(r.pools, { p = p, group = g.name })
 		table.insert(r.pieces, { p = p, joint = g.joint, what = what, phase = g.phase, color = own, clear = if what == 2 then g.clear else 0, rank = g.rank })
 	end
 	-- (when its meshes can't be made: client/Films/Kit calls this while it builds, and the fitted shapes come in their place)
@@ -193,7 +196,7 @@ function Bodies.rig(kit: any, id: string, o: any?): any
 	end
 
 	local function shows(phase: number): boolean
-		return phase == 0 or (phase >= 8) ~= r.hurt
+		return phase == 0 or MK.shows(phase, r.look or "calm")
 	end
 	-- another size from now on (floor to the top of the head)
 	function r:size(high: number)
@@ -257,7 +260,7 @@ function Bodies.rig(kit: any, id: string, o: any?): any
 		end
 	end
 	function r:form(name: string)
-		r.look, r.hurt = name, name == "combat" or name == "broken"
+		r.look = name -- (two at once while one turns into the other: "calm combat")
 	end
 	function r:fade(k: number, i: number?)
 		r.clear[i or 1] = k

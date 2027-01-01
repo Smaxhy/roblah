@@ -75,6 +75,9 @@ function Tools.install(env: any): any
 		end
 		snap.restore(who.target, who.data)
 		worn[who.target] = nil
+		if T.latest and T.latest.restored then
+			T.latest.restored(who)
+		end
 		if T.fight then
 			T.fight.off(who.target)
 		end

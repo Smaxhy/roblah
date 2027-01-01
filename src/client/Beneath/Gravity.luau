@@ -48,6 +48,7 @@ end
 
 -- ── what is about (the checks put their own in) ──
 local boxes: { any }, boxesAt = {}, -99
+local nowhere = false -- (no such place in the whole world, as of the last look: nothing to do)
 function Gravity.tagged(tag: string): { any }
 	local ok, list = pcall(function()
 		return Tags:GetTagged(tag)
@@ -66,6 +67,7 @@ local function lookBoxes(now: number)
 			table.insert(boxes, { cf = p.CFrame, x = s.X / 2, y = s.Y / 2, z = s.Z / 2, big = s.X * s.Y * s.Z, G = tonumber(p:GetAttribute("G")) or -Gravity.WORLD, max = tonumber(p:GetAttribute("Max")) or Gravity.MAX, push = p:GetAttribute("Push"), top = tonumber(p:GetAttribute("Top")) })
 		end
 	end
+	nowhere = #boxes == 0 and #Gravity.tagged("Beneath") == 0
 end
 local function boxAt(p: Vector3): any
 	local best = nil
@@ -213,11 +215,15 @@ function Gravity.g(): number
 	return st.g
 end
 function Gravity.step(dt: number, who: any?, now_: number?)
+	local now = now_ or Workspace:GetServerTimeNow()
+	lookBoxes(now)
+	if nowhere and not st.has and not st.after and not st.force and next(opened) == nil then
+		return
+	end
 	who = who or Players.LocalPlayer
 	local ch = who and who.Character
 	local hum = ch and ch:FindFirstChildOfClass("Humanoid")
 	local root = ch and ch:FindFirstChild("HumanoidRootPart")
-	local now = now_ or Workspace:GetServerTimeNow()
 	if not root or not hum or hum.Health <= 0 or root.Anchored then
 		letGo()
 		st.after = nil
@@ -226,7 +232,6 @@ function Gravity.step(dt: number, who: any?, now_: number?)
 		end
 		return
 	end
-	lookBoxes(now)
 	local p = root.CFrame.Position
 	local q = gateAt(p, now) or boxAt(p)
 	local stands = true
