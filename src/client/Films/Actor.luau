@@ -4,7 +4,7 @@
 	THE SYSTEM AND ITS GUARDIANS IN A FILM (client/Films): their bodies are Bodies.rig, how they stand and move is
 	client/Beneath/Anim: the film says it in the same words as the fight does, over its own seconds.
 
-		local a = Actor.new(kit, "the_system", { tall = 32, ... Bodies.rig's own })
+		local a = Actor.new(kit, "the_system", { tall = 32, ... Bodies.rig's own })     Actor.on(rig, design, i): one of many
 		a:line({ { 11.0, a.pose("idle") }, { 11.9, a.pose("raise_hand") }, { 13.5, a.pose("close_fist", 3, { ... }) } })
 		                         the whole film of it: poses at their seconds, one smooth line between them
 		a.pose(act, n?, more?)   the n-th pose of one of its acts (else the last one), and what is different here
@@ -44,10 +44,11 @@ end
 local count = 0
 function Actor.new(kit: any, design: string, o: any?): any
 	local r = kit:rig(design, o)
-	if not r then
-		return nil
-	end
-	local a: any = setmetatable({ r = r, design = design, kit = kit }, Actor)
+	return r and Actor.on(r, design, 1)
+end
+-- (one of the n bodies of a rig that stands there several times)
+function Actor.on(r: any, design: string, i: number): any
+	local a: any = setmetatable({ r = r, design = design, i = i }, Actor)
 	count += 1
 	a.key = "film" .. count
 	-- a pose of its own acts, whole: with what it does at rest in everything the act says nothing about
@@ -68,7 +69,7 @@ function Actor.new(kit: any, design: string, o: any?): any
 	end
 	return a
 end
-function Actor:line(keys: { any })
+function Actor:line(keys: { any }, o: any?)
 	local A = anim()
 	local t0, t1 = keys[1][1], keys[#keys][1]
 	local list = {}
@@ -77,7 +78,7 @@ function Actor:line(keys: { any })
 	end
 	self.from, self.long = t0, t1 - t0
 	A.ACTS[self.design] = A.ACTS[self.design] or {}
-	A.ACTS[self.design][self.key] = { id = self.key, keys = list, stay = true, total = t1 - t0, hit = t1 - t0, top = t1 - t0 }
+	A.ACTS[self.design][self.key] = { id = self.key, keys = list, stay = true, total = t1 - t0, hit = t1 - t0, top = t1 - t0, still = o and o.still }
 end
 function Actor:at(t: number, root: CFrame, o: any?)
 	local A, r = anim(), self.r
@@ -96,10 +97,10 @@ function Actor:at(t: number, root: CFrame, o: any?)
 		end
 	end
 	self.root = root
-	r:pose(pose, root)
+	r:pose(pose, root, self.i)
 end
 function Actor:off()
-	self.r:off()
+	self.r:off(self.i)
 end
 -- (a place its model has an Attachment for)
 function Actor:point(name: string): Vector3
@@ -114,8 +115,8 @@ function Actor:point(name: string): Vector3
 		self.where[name] = q
 	end
 	if not q then
-		return r:at("Head").Position
+		return r:at("Head", self.i).Position
 	end
-	return (r:at(q[1]) * CF(q[2] * r.s)).Position
+	return (r:at(q[1], self.i) * CF(q[2] * r.s)).Position
 end
 return Actor

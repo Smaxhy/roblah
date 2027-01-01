@@ -907,7 +907,7 @@ function Kit:lay(rest: any, say: any)
 end
 
 -- ═════ THE SKY ═════ taken over while the film runs, given back as it was
-local LIGHT = { "ClockTime", "GeographicLatitude", "Brightness", "Ambient", "OutdoorAmbient", "ExposureCompensation", "ColorShift_Top", "ColorShift_Bottom", "FogStart", "FogEnd", "GlobalShadows", "EnvironmentDiffuseScale", "EnvironmentSpecularScale" }
+local LIGHT = { "ClockTime", "GeographicLatitude", "Brightness", "Ambient", "OutdoorAmbient", "ExposureCompensation", "ColorShift_Top", "ColorShift_Bottom", "FogStart", "FogEnd", "FogColor", "GlobalShadows", "EnvironmentDiffuseScale", "EnvironmentSpecularScale" }
 function Kit:take()
 	if self.taken then
 		return
@@ -992,6 +992,15 @@ function Kit:sky()
 	if own then
 		a.Density, a.Offset, a.Haze, a.Glare = own[1], own[2], own[3], own[4]
 		a.Color, a.Decay = s.haze or s.horizon, s.top
+		dusk = 0
+	end
+	-- (fog from so far to so far, { first, whole }: then there is no Atmosphere, whose haze can't be told where to begin)
+	local fog = s.fog
+	if fog then
+		if a.Parent then
+			a.Parent = nil
+		end
+		L.FogStart, L.FogEnd, L.FogColor = fog[1], fog[2], s.haze
 		dusk = 0
 	end
 	local g = self.grade

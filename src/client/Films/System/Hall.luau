@@ -13,15 +13,14 @@ local E, h, hs, hv = F.ease, F.h, F.hs, F.hv
 
 local Hall = {}
 Hall.GATE = 26 -- (z of the doors)
--- the watchers: { x, z, kind (Cast.STATUES), how it stands, when its eyes light }
+-- the watchers: { x, z, whose body, what it does, when its eyes light, how tall }
 Hall.POSTS = {
-	{ -64, -2, 1, "halberd", 5.35 }, { 64, -2, 2, "spear", 5.5 },
-	{ 62, -62, 3, "blade", 5.75 }, { -62, -62, 4, "maul", 5.9 },
-	{ -62, -120, 5, "shield", 6.05 }, { 62, -120, 6, "kneel", 6.2 },
-	{ 62, -178, 1, "maul", 6.35 }, { -62, -178, 7, "blade", 6.45 },
-	{ -62, -236, 2, "kneel", 6.6 }, { 62, -236, 8, "halberd", 6.7 },
-	{ 62, -294, 4, "shield", 6.8 }, { -62, -294, 3, "spear", 6.9 },
-	{ -210, -90, 7, "halberd", 7.0 }, { 210, -150, 5, "blade", 7.05 }, { -210, -210, 6, "spear", 7.1 }, { 210, -30, 8, "maul", 7.15 },
+	{ -64, -4, "vigil", "bar", 5.9, 92 }, { 64, -14, "judicator", "stand", 5.4, 92 },
+	{ 62, -66, "sentinel", "drive", 5.55, 92 }, { -62, -62, "architect", "stand", 5.25, 92 },
+	{ -62, -124, "hollow", "kneel", 5.7, 92 }, { 62, -130, "vigil", "stand", 5.8, 92 },
+	{ -62, -186, "sentinel", "guard", 6.0, 92 }, { 62, -192, "judicator", "hands", 6.1, 92 },
+	{ -210, -96, "vigil", "stand", 6.3, 92 }, { 210, -160, "sentinel", "stand", 6.4, 92 }, { -210, -230, "judicator", "stand", 6.5, 92 }, { 210, -40, "architect", "lean", 6.6, 92 },
+	{ 210, -290, "hollow", "stand", 6.7, 92 }, { -210, -330, "architect", "stand", 6.8, 92 },
 }
 
 function Hall.new(X: any): any
