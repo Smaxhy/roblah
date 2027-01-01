@@ -26,6 +26,8 @@ local FightKit = {}
 local V3 = Vector3.new
 
 FightKit.FINE = 0.1 -- (seconds between two looks at what moves)
+FightKit.PRESS = 2.2 -- (what you wear counts, but not to where nothing of its is felt: a blow is never less than this times
+-- its `most` of your Health before your armor is taken off it)
 FightKit.STONES = 26 -- (never more of them than this)
 
 function FightKit.flat(a: Vector3, b: Vector3): number
@@ -449,7 +451,10 @@ function FightKit.new(X: any, B: any, inst: any, room: any, boss: any): any
 	function F.strike(id: string, m: any, player: Player, k: number?): number
 		local row = A[id]
 		m.bite = row.most * (k or 1)
-		local ok, took = pcall(X.L.strikePlayer, m, player, F.dmg() * row.share * (k or 1))
+		local ch = player.Character
+		local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+		local hard = math.max(F.dmg() * row.share, (hum and hum.MaxHealth or 0) * row.most * FightKit.PRESS)
+		local ok, took = pcall(X.L.strikePlayer, m, player, hard * (k or 1))
 		m.bite = nil
 		if not ok then
 			warn("[Beneath] a blow failed: " .. tostring(took))

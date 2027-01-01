@@ -163,6 +163,11 @@ function Fight.install(X: any, _Kit: any, B: any): any
 		for k, q in g.G.list do
 			q.m.inertUntil = nil
 			q.nextAt = now + T.watch + (k - 1) * 1.6
+			F.after(0.3 + (k - 1) * 2.4, function()
+				if not q.down then
+					F.cue("sysLand", { at = F.v(q.b.at), who = q.who, quiet = true }) -- (they stand there already: only who they are)
+				end
+			end)
 		end
 	end
 	local function administrator(g: any)

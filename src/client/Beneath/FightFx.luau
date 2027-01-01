@@ -716,11 +716,9 @@ function Fx.land(d: any)
 	end
 end
 
--- ═════ WORDS ═════ (its own interface, once there is one: client/Beneath/Panel; else the game's own line)
+-- ═════ WORDS ═════ are its own interface's (client/Beneath/Panel, which hears the same cues). Without it: the game's own line
 function Fx.write(title: string, sub: string?, secs: number?)
-	local P = Fx.panel and Fx.panel()
-	if P and P.write then
-		P.write({ title, sub }, secs)
+	if Fx.panel and Fx.panel() then
 		return
 	end
 	pcall(function()

@@ -3,6 +3,7 @@
 --	                                  falls), cut (the corner stones / threads break), broken (the sphere is broken)
 --	PART=1|2|3   SECS=12   CLASS=fighter   ZOOM=24 PITCH=-12   AT="0,26" (where the Hunter stands)   MOVE=1 (keeps walking aside)
 --	LIVE=1       nothing is staged: it fights by itself
+--	KEYS=1       the Hunter fights it: every move as soon as it is ready, blows in between (how much that is, a second)
 local process = require("@lune/process")
 local roblox = require("@lune/roblox")
 local V3, CF = roblox.Vector3.new, roblox.CFrame.new
@@ -15,6 +16,17 @@ local part = tonumber(env.PART) or 1
 local px, pz = string.match(env.AT or "0,26", "([%-%d%.]+),([%-%d%.]+)")
 local WHO = { sen = "sentinel", jud = "judicator", hol = "hollow", arc = "architect" }
 local S_: any = {}
+local hands: { any } = { { t = -2.5, look = { yaw = tonumber(env.YAW) or 0, pitch = tonumber(env.PITCH) or -12, pace = 9 } } }
+if env.KEYS then
+	table.insert(hands, { t = 0, lock = true })
+	table.insert(hands, { t = 0.8, cast = "Z", tries = 1 })
+	local keys = { "Q", "E", "R", "T", "G" }
+	for k = 0, (tonumber(env.SECS) or 12) // 2 do
+		table.insert(hands, { t = k * 2 + 0.1, move = { to = "boss", stop = 9 }, long = 0.8 })
+		table.insert(hands, { t = k * 2 + 0.6, cast = keys[k % #keys + 1] })
+		table.insert(hands, { t = k * 2 + 1.1, blows = 3, every = 0.3 })
+	end
+end
 return {
 	seconds = tonumber(env.SECS) or 12, warm = 3, seed = tonumber(env.SEED) or 31, far = 900, farFx = 900,
 	hunter = { first = "Rowan", class = env.CLASS or "fighter", age = 27, rank = 6, admin = { { op = "beneath", to = "ready" } } },
@@ -67,7 +79,7 @@ return {
 		print("  part " .. g.part .. " is staged")
 	end },
 	camera = { zoom = tonumber(env.ZOOM) or 24, pitch = tonumber(env.PITCH) or -12 },
-	timeline = { { t = -2.5, look = { yaw = tonumber(env.YAW) or 0, pitch = tonumber(env.PITCH) or -12, pace = 9 } } },
+	timeline = hands,
 	step = function(K, t, _dt)
 		local g = S_.g
 		if not g then
@@ -82,6 +94,19 @@ return {
 		if not S_.placed and t > -2.9 and root then
 			S_.placed = true
 			root.CFrame = CF(F.place(tonumber(px) or 0, tonumber(pz) or 26) + V3(0, 3, 0))
+		end
+		local sec = math.floor(t)
+		if env.KEYS and sec ~= S_.sec and sec % 5 == 0 then
+			S_.sec = sec
+			local hp = g.m.hum.Health
+			for _, q in g.G.list do
+				hp += if q.down then 0 else q.m.hum.Health
+			end
+			if S_.hp0 and sec > 0 then
+				print(string.format("  %d s: %.2f M off it, %.0f a second", sec, (S_.hp0 - hp) / 1e6, (S_.hp0 - hp) / (t - S_.t0)))
+			else
+				S_.hp0, S_.t0 = hp, t
+			end
 		end
 		if env.LIVE then
 			return

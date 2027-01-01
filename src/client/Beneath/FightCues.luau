@@ -148,7 +148,11 @@ return function(Fx: any)
 	-- ══ THE SENTINEL ══
 	function CUE.sysLand(d)
 		local at = v3(d.at)
-		dust(at, 4, 10)
+		dust(at, if d.quiet then 2.4 else 4, if d.quiet then 5 else 10)
+		if d.quiet then
+			sound("golem.grind", at, 0.8, 0.8)
+			return
+		end
 		cracks(at, 18, 8, { inner = 4 })
 		burst(at, 6, { size = 0.7, speed = 24, up = 24, from = 4 })
 		shake(at, 0.8, 120)

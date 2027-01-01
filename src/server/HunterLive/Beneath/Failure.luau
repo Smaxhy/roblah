@@ -284,7 +284,6 @@ function Failure.new(F: any, P: any): any
 		F.form(m, "broken")
 		F.cue("sysSphere", { safe = best, time = wind, at = F.v(F.c), body = m.model, r = Lay.REACH })
 		F.cue("sysPower", { id = "sphere", title = B.Words.SPHERE[1], line = B.Words.SPHERE[2] })
-		F.say(B.Words.SPHERE[2], "danger")
 		-- (its core is all it has: no armor, no rings, nothing in the way)
 		F.open(m, wind, 1.5)
 		for _, at in t.hands do
