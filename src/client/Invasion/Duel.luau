@@ -849,7 +849,7 @@ function Duel.film(P: any, S: any, d: any, api: any): boolean
 		pose("burst", 40)
 		kit.sound("secondForm", "cine.impact", nil, 1, 0.6)
 		kit.sound(nil, "boss.roar", nil, 1, 0.65)
-		kit.sound(nil, "glassbreak.wav", nil, 0.6, 0.7)
+		kit.sound(nil, "frost.shatter", nil, 0.6, 0.7)
 		if env.SkyTear then
 			env.SkyTear:glitch(0.5)
 		end

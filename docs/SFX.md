@@ -809,12 +809,10 @@ Generated from the bank and the Creator Store (name, creator and length in secon
 | `blade.swish` | 9119749931 | Sword Swishes 2 (SFX) | ProSoundEffects | 1 |
 | `blade.swish` | 9119750447 | Sword Swishes 9 (SFX) | ProSoundEffects | 1 |
 | `blade.swish` | 9126013644 | Swish Med High End Sharp Swords Fast Punches (SFX) | ProSoundEffects | 1 |
-| `blade.swish` | 12222216 | swordslash.wav | Roblox | 1 |
 | `heavy.whoosh` | 9120742729 | Whoosh Thick Quick Multiple Variations 1 (SFX) | ProSoundEffects | 1 |
 | `heavy.whoosh` | 9120742716 | Whoosh Thick Quick Multiple Variations 2 (SFX) | ProSoundEffects | 1 |
 | `heavy.whoosh` | 9120742710 | Whoosh Thick Quick Multiple Variations 3 (SFX) | ProSoundEffects | 1 |
 | `heavy.whoosh` | 9126229927 | Whoosh By Fast Airy Swooshing Whipping Thuds (SFX) | ProSoundEffects | 1 |
-| `thrust.swish` | 12222208 | swordlunge.wav | Roblox | 1 |
 | `thrust.swish` | 9119699577 | Swish High End Thin Sharp Thick 1 (SFX) | ProSoundEffects | 1 |
 | `thrust.swish` | 9119691969 | Swish Brass Rod Airy Sharp Sword 8 (SFX) | ProSoundEffects | 2 |
 | `blunt.whoosh` | 9120728815 | Whoosh Heavy Punches 1 (SFX) | ProSoundEffects | 1 |
@@ -831,7 +829,6 @@ Generated from the bank and the Creator Store (name, creator and length in secon
 | `crossbow.fire` | 9114001369 | Crossbow Fire 12 (SFX) | ProSoundEffects | 1 |
 | `crossbow.fire` | 9114002577 | Crossbow Fire 3 (SFX) | ProSoundEffects | 2 |
 | `crossbow.fire` | 9114001362 | Crossbow Fire 14 (SFX) | ProSoundEffects | 1 |
-| `thrown.whoosh` | 12222200 | swoosh.wav | Roblox | 0 |
 | `thrown.whoosh` | 9116904947 | Metal Tube Swishes Single And Multiple 16 (SFX) | ProSoundEffects | 0 |
 | `thrown.whoosh` | 9113166206 | Arrow Out Whooshing Pass By 1 (SFX) | ProSoundEffects | 3 |
 | `whip.crack` | 9113612888 | Buggy Whip Quick Swish Crack 11 (SFX) | ProSoundEffects | 1 |
@@ -862,7 +859,6 @@ Generated from the bank and the Creator Store (name, creator and length in secon
 | `blunt.hit` | 9125672726 | Metal Impact Sledge Hammer Hits On 5 Ft I- B (SFX) | ProSoundEffects | 2 |
 | `blunt.hit` | 9116675967 | Metal Impact Railroad Hammer 1 (SFX) | ProSoundEffects | 2 |
 | `blunt.hit` | 9117969687 | Punch Kit Beefy Hit 2 (SFX) | ProSoundEffects | 2 |
-| `blunt.hit` | 12221984 | collide.wav | Roblox | 1 |
 | `arrow.hit` | 9113162981 | Arrow In And Hit 6 (SFX) | ProSoundEffects | 2 |
 | `arrow.hit` | 9113161406 | Arrow In And Hit 13 (SFX) | ProSoundEffects | 3 |
 | `arrow.hit` | 9113161857 | Arrow In And Hit 19 (SFX) | ProSoundEffects | 3 |
@@ -900,7 +896,6 @@ Generated from the bank and the Creator Store (name, creator and length in secon
 | `frost.shatter` | 9114855626 | Ice Block Drop To Concrete Shatter 1 (SFX) | ProSoundEffects | 1 |
 | `frost.shatter` | 9114856749 | Ice Block Drop To Concrete Shatter 9 (SFX) | ProSoundEffects | 1 |
 | `frost.shatter` | 9114855643 | Ice Block Drop To Concrete Shatter 2 (SFX) | ProSoundEffects | 2 |
-| `frost.shatter` | 12222005 | glassbreak.wav | Roblox | 2 |
 | `frost.cracks` | 9114858761 | Ice Cracks 2 (SFX) | ProSoundEffects | 6 |
 | `volt.static` | 9114246318 | Electricity Static 1 (SFX) | ProSoundEffects | 3 |
 | `volt.zap` | 9114277757 | Electric Zaps 12 (SFX) | ProSoundEffects | 1 |
@@ -911,8 +906,6 @@ Generated from the bank and the Creator Store (name, creator and length in secon
 | `volt.burst` | 9113150065 | Arc Zaps Phasey Short Bursts Ringing Blast 1 (SFX) | ProSoundEffects | 2 |
 | `volt.arc` | 9114237705 | Electric Arcing 6 (SFX) | ProSoundEffects | 2 |
 | `volt.crack` | 9126067628 | Synth Lightning Crack Sharp Some Rolling Tai (SFX) | ProSoundEffects | 2 |
-| `thunder` | 12222030 | HalloweenThunder.wav | Roblox | 4 |
-| `thunder` | 12222019 | HalloweenLightning.wav | Roblox | 5 |
 | `thunder` | 9120016738 | Thunder Distant Boom Thud Rapid Hits 2 (SFX) | ProSoundEffects | 4 |
 | `thunder` | 9120016256 | Thunder Cracks Big Rumbling Blasts Booming 3 (SFX) | ProSoundEffects | 7 |
 | `wind.suck` | 9126236071 | Wind Suck Slow Backwards Swooshing Build Up  (SFX) | ProSoundEffects | 4 |
@@ -1100,7 +1093,6 @@ Generated from the bank and the Creator Store (name, creator and length in secon
 | `city.radio` | 9118027586 | Radio Static 9 (SFX) | ProSoundEffects | 1 |
 | `city.beep` | 9118777437 | Scanner Beeps 10 (SFX) | ProSoundEffects | 1 |
 | `city.beep` | 9117060349 | Nasa Transmission Beep 2 (SFX) | ProSoundEffects | 1 |
-| `city.beep` | 12221990 | electronicpingshort.wav | Roblox | 0 |
 | `city.brake` | 9126104015 | Tire Chirp Engine Car In Short Punchy Skids  (SFX) | ProSoundEffects | 3 |
 | `city.brake` | 9126103903 | Tire Chirp Engine Car In Short Punchy Skids  (SFX) | ProSoundEffects | 3 |
 | `city.door` | 9112968542 | 1973 Dodge Tradesman Van 6 (SFX) | ProSoundEffects | 2 |
@@ -1114,7 +1106,6 @@ Generated from the bank and the Creator Store (name, creator and length in secon
 | `cine.tunnel` | 15675021174 | Roblox_UI_Loop_Air_Whooshes | Roblox | 11 |
 | `cine.whiteout` | 9114364773 | Extended Reverse Suck 8 (SFX) | ProSoundEffects | 7 |
 | `cine.zoom` | 9113168250 | Arrow Pass Bys Zooming Past 10 (SFX) | ProSoundEffects | 3 |
-| `cine.meteor` | 12222095 | Rocket whoosh 01.wav | Roblox | 6 |
 | `cine.meteor` | 9114428748 | Fireball Burning Whoosh By 2 (SFX) | ProSoundEffects | 5 |
 | `cine.impact` | `rbxasset://sounds/impact_explosion_03.mp3` | impact_explosion_03.mp3 | built into the client | |
 | `cine.roar` | 9116302511 | Lion Roar Short Blast Attack Angry Sharp 4 (SFX) | ProSoundEffects | 2 |
