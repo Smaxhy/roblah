@@ -10,10 +10,21 @@ local process = require("@lune/process")
 local Rig = require("./work_rig")
 local Gates = require("./leveler_rig")
 local only = process.args[1]
+-- (each on a server of its own: tests/harness is made to stand up once in a process)
+if not only then
+	local bad = {}
+	for _, story in { "leveler", "heir" } do
+		if not process.exec("lune", { "run", "tests/leveler_evening_check", story }, { stdio = "inherit" }).ok then
+			table.insert(bad, story)
+		end
+	end
+	print(if #bad == 0 then "\nleveler_evening_check: both evenings went well" else "\nleveler_evening_check FAILED: " .. table.concat(bad, ", "))
+	process.exit(if #bad == 0 then 0 else 1)
+end
 local WHO = { leveler = { "Kai", 981, 3, "fighter" }, heir = { "Mina", 982, 6, "mage" } }
 
 local function evening(story: string, body: (any) -> ())
-	if only and only ~= story then
+	if only ~= story then
 		return
 	end
 	Rig.run("leveler_evening_check " .. story, { maxSeconds = 90000, hunters = { WHO[story] } }, function(t)

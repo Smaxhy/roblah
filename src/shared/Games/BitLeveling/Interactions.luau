@@ -1391,7 +1391,7 @@ local function betrayCard(r: number): any
 	local card = {
 		id = "pt_betray_" .. L,
 		title = "Gone, and the money with them",
-		text = "{relName} didn't come to the briefing. By noon the party's account was lighter by a sum you checked three times, and their phone was off. A " .. L .. "-rank Hunter who doesn't want to be found is very hard to find.",
+		text = "{relName} didn't come to the briefing. By noon the party's account was lighter by a sum you checked three times, and their phone was off. " .. (if L == "E" or L == "A" or L == "S" then "An " else "A ") .. L .. "-rank Hunter who doesn't want to be found is very hard to find.",
 		art = "night",
 		tags = { "people", "danger" },
 	}

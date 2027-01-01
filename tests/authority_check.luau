@@ -570,7 +570,9 @@ if part(7) then
 		local inst = G.into({ card = "bl_" .. t.id })
 		check(inst.storyDef and inst.storyDef.heir == n and inst.storyDef.safe == true and #inst.rooms == 3, t.name .. ": two halls and its keeper, and nobody dies in there", #inst.rooms)
 		stand(inst.rooms[1].layout.center + V3.new(0, 3, 0))
-		G.tick(3)
+		local _, secs = G.filled(inst.rooms[1])
+		check(secs <= 4, "  its first hall is full after the three seconds every Gate waits", secs)
+		G.tick(0.4)
 		local list = {}
 		for _, m in inst.rooms[1].monsters do
 			if m.hum.Health > 0 then
