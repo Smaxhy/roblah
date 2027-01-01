@@ -568,7 +568,7 @@ if part(7) then
 		life.pending = nil
 		local from = #env.serverLog.one
 		local inst = G.into({ card = "bl_" .. t.id })
-		check(inst.storyDef and inst.storyDef.heir == n and #inst.rooms == 3, t.name .. ": two halls and its keeper", #inst.rooms)
+		check(inst.storyDef and inst.storyDef.heir == n and inst.storyDef.safe == true and #inst.rooms == 3, t.name .. ": two halls and its keeper, and nobody dies in there", #inst.rooms)
 		stand(inst.rooms[1].layout.center + V3.new(0, 3, 0))
 		G.tick(3)
 		local list = {}

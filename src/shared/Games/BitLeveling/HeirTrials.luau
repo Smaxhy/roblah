@@ -126,7 +126,13 @@ local gates: { [string]: any } = {
 	},
 }
 for i = 1, 5 do
-	gates["heir_" .. i].heir = i
+	gates["heir_" .. i].heir, gates["heir_" .. i].safe = i, true -- (who falls in one is carried out alive)
+	-- (the rooms by name, as every written Gate has them)
+	local rooms = {}
+	for _, st in gates["heir_" .. i].stages do
+		table.insert(rooms, { name = st.name })
+	end
+	gates["heir_" .. i].rooms = rooms
 end
 
 return { gates = gates }
