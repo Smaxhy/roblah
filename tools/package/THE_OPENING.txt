@@ -45,10 +45,12 @@ WHERE EVERY SCRIPT SITS
     Films > Bridge          this film: the clock, your Hunter's movement, the camera, the light
     Films > Bridge > Plan        every time, place and color in it
     Films > Bridge > Place       the bridge, the cars, the river, the city, and what breaks
-    Films > Bridge > Tear        the sky that splits
+    Films > Bridge > Tear        the Gate: the crack in the sky that spins open
     Films > Bridge > Beast       the hand, and the eyes behind it
     Films > Bridge > Cut         the slash, its light, sparks and pieces
     Films > Bridge > Beyond      the tunnel on the other side
+    Films > Bridge > PlaceCars, PlaceCity, PlaceForms, BeyondForms    the shapes those two are built from
+    Films > Bridge > PlaceSpare, BeyondSpare    simpler shapes, only where Roblox refuses meshes
     Films > Kit, Shapes, Piles, Actor, Hunter, FilmMath    what all films share
     Films > Score, Sound    what you hear
     init.client             starts it: the part "THE OPENING"
