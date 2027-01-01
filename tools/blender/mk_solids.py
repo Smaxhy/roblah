@@ -153,7 +153,7 @@ def within(q, p):
 
 def flesh(m, n=6000):
     """points all over what shows of the real body: where, whose colour, on which joint"""
-    V, T, paint, _, group, slots, gs = MR.mesh(m, lambda r, p: r == 0 and p in (0, 10))
+    V, T, paint, _, group, slots, gs = MR.mesh(m, lambda r, p: r == 0 and p in (0, 10, 11))
     A, B, C = V[T[:, 0]], V[T[:, 1]], V[T[:, 2]]
     ar = np.linalg.norm(np.cross(B - A, C - A), axis=1) / 2
     r = np.random.default_rng(11)
@@ -550,14 +550,14 @@ def afar(L):
 
 
 def shown(e, L, rank_=9, phase=10):
-    return [q for q in L if e["groups"][q["group"]][1] <= rank_ and e["groups"][q["group"]][2] in (0, phase)]
+    return [q for q in L if e["groups"][q["group"]][1] <= rank_ and e["groups"][q["group"]][2] in (0, phase, phase + 1 if phase == 10 else phase)]
 
 
 def blocks(row, phase=10):
     """the server's own plain blocks (tools: MonsterKit.design as JSON)"""
     out = []
     for b in row["blocks"]:
-        if b["phase"] not in (0, phase) or not b["colour"]:
+        if b["phase"] not in (0, phase, phase + 1 if phase == 10 else phase) or not b["colour"]:
             continue
         c = b["cf"]
         out.append(dict(shape=b["shape"], c=np.array(c[:3]), R=np.array(c[3:12]).reshape(3, 3), z=np.array(b["size"]), rgb=b["colour"], tone=b["tone"], look="glow" if b["what"] == 1 else "", clear=0, twin=None, keep=False, group=0))

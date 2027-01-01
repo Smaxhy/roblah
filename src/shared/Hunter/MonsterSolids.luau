@@ -12,7 +12,7 @@
 		MonsterSolids.lay(model, d, way, o) -> { { part, phase, clear } }
 		    d     Hunter/MonsterKit's design (its joints; in a boss's own tint)
 		    way   "near": all of it   "weak": all of it, for a weak device   "far": what makes it out from afar
-		    o     { base = the design without its tint, hurt = is it badly hurt?, stone = a statue?,
+		    o     { base = the design without its tint, hurt = is it badly hurt? (or the name of its look), stone = a statue?,
 		            from, to = only these of the list (it is laid a few a frame), parent = false: held back,
 		            ink = function(colour, look, tone) -> colour, material, transparency: in other colours
 		            (client/CalledBodies) }
@@ -280,7 +280,7 @@ function MonsterSolids.lay(model: Model, d: any, way: string, o: any?): { any }
 		local phase = set.groups[mine[i].group + 1].phase
 		local clear = p.Transparency
 		p:SetAttribute("KitRole", "monster")
-		if phase ~= 0 and o.shows and not o.shows(phase, o.hurt == true) then
+		if phase ~= 0 and o.shows and not o.shows(phase, o.hurt or false) then
 			p.Transparency = 1
 		end
 		if o.parent ~= false then
@@ -294,5 +294,6 @@ end
 table.insert(MonsterSolids.PACKS, "SteppeSolids") -- (the Hollow Steppe's: tools/blender/mk_steppe.py)
 table.insert(MonsterSolids.PACKS, "GotAwaySolids") -- (the ones that got away: tools/blender/mk_gotaway.py)
 table.insert(MonsterSolids.PACKS, "SkySolids") -- (the Shattered Sky's: tools/blender/mk_sky.py)
+table.insert(MonsterSolids.PACKS, "SystemSolids") -- (what is beneath: tools/blender/mk_system.py)
 
 return MonsterSolids

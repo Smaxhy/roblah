@@ -1,7 +1,10 @@
 --[[
 	THE PLACE UNDER THE WORLD (server/HunterLive/Beneath/Tiles and Place, client/Beneath/Gravity; docs/DUNGEON_BENEATH.md).
-	  1. the plate: its slabs crack, give way, hang, come home; what holds, where; nobody is ever inside one, and there is
+	  1. plate: its slabs crack, give way, hang, come home; what holds, where; nobody is ever inside one, and there is
 	     always something to stand on; all of it gone after stop()
+	  2. place: what Dungeon.create asks for, a place for every foe, nothing near the plate, who falls is put back
+	  3. pull: the same at 20, 60 and 144 pictures a second; and a body walks from the way in to the doors, with a C-rank's
+	     legs and with an S-rank's, and is never put back
 		lune run tests/beneath_place_check [plate|place|pull]
 ]]
 local roblox = require("@lune/roblox")
@@ -61,8 +64,22 @@ local Collection = {
 	end,
 }
 local players: { any } = {}
+local forces: { any } = {}
 Loader.globals = {
-	Instance = I, Vector3 = V3, Vector2 = roblox.Vector2, CFrame = CF, Color3 = roblox.Color3, Enum = roblox.Enum, warn = print,
+	Instance = { new = function(cls: string): any
+		if cls ~= "VectorForce" and cls ~= "Attachment" then
+			return I.new(cls)
+		end
+		-- (forces are the walk's own, below)
+		local f: any = { cls = cls, Force = V3.zero }
+		f.Destroy = function()
+			f.gone = true
+		end
+		if cls == "VectorForce" then
+			table.insert(forces, f)
+		end
+		return f
+	end }, Vector3 = V3, Vector2 = roblox.Vector2, CFrame = CF, Color3 = roblox.Color3, Enum = roblox.Enum, warn = print,
 	workspace = { GetServerTimeNow = function()
 		return clock
 	end },
@@ -269,6 +286,415 @@ if not only or only == "plate" then
 	T.stop()
 	pass(5)
 	check("stop: nothing of it is left, and nothing comes back", #root:GetChildren() == 0 and #T.solid() == 0)
+end
+
+
+-- ═════ THE STONE ═════
+if not only or only == "stone" then
+	print("THE STONE")
+	local Stone = Loader.require(Loader.preload(Loader.node("src/client", "Client", nil)).Beneath.Stone)
+	local ask: { any } = {}
+	for v = 1, Stone.SLABS do
+		table.insert(ask, { "slab", v, nil, 900 })
+	end
+	for v = 1, 4 do
+		for _, q in { { "land", { w = 92, l = 60, deep = 24, lines = 1 }, 2400 }, { "stone", { r = 13 }, 700 }, { "pillar", { high = 190, r = 6 }, 1100 }, { "pillar", { high = 60, r = 4, broken = true }, 1100 }, { "arch", { span = 72 }, 500 }, { "wall", { w = 44, high = 64, niche = 15 }, 900 }, { "plinth", nil, 400 }, { "stair", nil, 500 }, { "link", nil, 400 }, { "link", { broken = true }, 400 }, { "ring", { R = 20, arc = 2.4 }, 900 }, { "gear", { R = 9, wide = 3, thick = 3, teeth = true, core = true }, 1000 }, { "bolt", nil, 300 }, { "rubble", nil, 80 }, { "shard", nil, 80 }, { "statue", nil, 1200 }, { "ruin", nil, 4200 }, { "sign", nil, 500 }, { "mark", nil, 40 }, { "rift", nil, 120 } } do
+			table.insert(ask, { q[1], v, q[2], q[3] })
+		end
+	end
+	for s = -1, 1, 2 do
+		table.insert(ask, { "leaf", s, nil, 3500 })
+	end
+	local bad, most = {}, {}
+	local function look(name: string, v: number, m: any, cap: number)
+		local function good(x: any): boolean
+			if #x.t % 3 ~= 0 or #x.v ~= #x.c then
+				return false
+			end
+			for _, i in x.t do
+				if not x.v[i] then
+					return false
+				end
+			end
+			for _, p in x.v do
+				if p ~= p or p.Magnitude > 1000 then
+					return false
+				end
+			end
+			return true
+		end
+		most[name] = math.max(most[name] or 0, #m.t / 3 + (if m.light then #m.light.t / 3 else 0))
+		if not good(m) or (m.light and not good(m.light)) or most[name] > cap or most[name] < 4 then
+			table.insert(bad, name .. " " .. v .. ": " .. most[name])
+		end
+	end
+	for _, q in ask do
+		look(q[1], q[2], Stone[q[1]](q[2], q[3]), q[4])
+	end
+	check("every shape is whole, and small enough", #bad == 0, table.concat(bad, ", "))
+	-- a slab is the slab you stand on: nothing of it stands over its floor, it covers it, and it goes down 15 to 35
+	local flat, deep, out = true, true, 0
+	for v = 1, Stone.SLABS do
+		local low, pieces = 0, Stone.slabPieces(v)
+		for _, p in Stone.slab(v).v do
+			flat = flat and p.Y < 0.12
+			low = math.min(low, p.Y)
+			if p.Y > -0.5 then
+				out = math.max(out, math.abs(p.X) - Lay.ACROSS / 2)
+			end
+		end
+		deep = deep and low < -15 and low > -37
+		check("slab " .. v .. " breaks into pieces", #pieces >= 6 and #pieces <= 10, #pieces)
+	end
+	check("their tops are flat, and no wider than what holds you", flat and out < 0.01, out)
+	check("broken rock under them, 15 to 35 studs", deep)
+	local a, b = Stone.slab(3), Stone.slab(3)
+	check("the same number is the same stone", #a.v == #b.v and a.v[50] == b.v[50])
+end
+
+-- ═════ THE WAY DOWN ═════
+local Ways = Loader.require(shared.Beneath.Ways)
+local Place = Loader.require(server.HunterLive.Beneath.Place)
+local Gate = Loader.require(shared.Games.BitLeveling.BeneathGate)
+local stages = Gate.gates.beneath_1.stages
+local function build(seed: number): (any, any)
+	local folder = I.new("Folder")
+	folder.Parent = World
+	return Place.layout({ origin = V3.new(6000, -1600, 6000), parent = folder, seed = seed, rank = 6, stages = stages }), folder
+end
+local function inside(r: any, p: any): boolean
+	local off = p - r.center
+	return math.abs(off.X) < r.size.X / 2 - 2 and math.abs(off.Z) < r.size.Y / 2 - 6 and off.Y > -6 and off.Y < r.height
+end
+if not only or only == "place" then
+	print("THE PLACE")
+	for seed = 1, 3 do
+		local L, folder = build(seed * 37)
+		local n = #L.model:GetDescendants()
+		check("seed " .. seed .. ": four rooms, all a Gate asks for", #L.rooms == 4 and L.kind == "beneath" and L.entry and L.exit and L.tiles and L.doorsBox and L.plate and L.groundAt and L.firmAt and L.backAt, n .. " things")
+		check("  few blocks", n < 420, n)
+		local fine = true
+		for i = 1, 3 do
+			fine = fine and inside(L.rooms[i], L.rooms[i].near + V3.new(0, 2, -8 * (if i == 1 then 1 else 0)))
+		end
+		check("  each way in lies well inside its own room", fine)
+		-- the foes' places: enough for a whole party, each on a plinth, or in the air of the Well
+		local ok, far = true, 999
+		for i = 1, 3 do
+			local s = L.rooms[i].spawns
+			ok = ok and #s >= stages[i].foes + 3
+			for a, p in s do
+				ok = ok and inside(L.rooms[i], p + V3.new(0, 3, 0))
+				if i ~= 2 then
+					local y = L.groundAt(p + V3.new(0, 3, 0))
+					ok = ok and y ~= nil and math.abs(y - p.Y) < 0.1
+				end
+				for b = 1, a - 1 do
+					far = math.min(far, (p - s[b]).Magnitude)
+				end
+			end
+		end
+		check("  a place for every foe a full party meets", ok and far > 20, far)
+		local still = 0
+		for _, q in L.plinths do
+			still += if q.wakes then 0 else 1
+		end
+		check("  and statues that never move, among them", still >= 4, still)
+		-- nothing near the plate
+		local near = math.huge
+		for _, p in L.model:GetDescendants() do
+			if p:IsA("BasePart") and not string.find(p.Parent.Name, "Slab") then
+				local c = p.CFrame.Position
+				local s = p.Size
+				near = math.min(near, math.sqrt((c.X - L.plate.X) ^ 2 + (c.Z - L.plate.Z) ^ 2) - math.sqrt(s.X ^ 2 + s.Y ^ 2 + s.Z ^ 2) / 2)
+			end
+		end
+		check("  nothing within 900 studs of the plate's edge", near - Lay.REACH > 900, near - Lay.REACH)
+		-- the net: over the edge of the plate, under a stone, before anybody ever stood
+		local out = L.plate + V3.new(0, -12, -170)
+		check("  over the plate's edge: back on a slab", L.groundAt(out) == nil and L.tiles.at(L.backAt(out, nil) + V3.new(0, 3, 0)) ~= nil)
+		local last = L.tiles.top(21)
+		L.tiles.drop(21)
+		local b = L.backAt(last - V3.new(0, 14, 0), last)
+		check("  the slab they stood on is gone: another one", (b - last).Magnitude > 20 and L.tiles.at(b + V3.new(0, 3, 0)) ~= nil)
+		check("  and one that is there is where they go back to", (L.backAt(out, L.tiles.top(5)) - L.tiles.top(5)).Magnitude < 0.1)
+		local well = L.at + V3.new(0, -300, -540)
+		check("  deep in the Well: it is over", L.groundAt(well) == nil and L.groundAt(L.backAt(well, nil) + V3.new(0, 3, 0)) ~= nil)
+		L.tiles.stop()
+		L.model:Destroy()
+		check("  and all of it goes", #folder:GetChildren() == 0)
+	end
+end
+
+-- ═════ THE PULL, AND WALKING ALL OF THE WAY WITH IT ═════
+if not only or only == "pull" then
+	print("THE PULL")
+	local cframes = CF
+	local L = build(5)
+	local P, O = L.ways, L.at
+	-- what a body can stand on and bump into, from the server's own blocks
+	local blocks: { any } = {}
+	for _, p in L.model:GetChildren() do
+		if p:IsA("BasePart") and p.CanCollide then
+			local s = p.Size
+			local round = tostring(p.Shape) == "Enum.PartType.Cylinder"
+			local c = p.CFrame.Position
+			table.insert(blocks, { c = c, round = round, x = (if round then s.Y else s.X) / 2, y = (if round then s.X else s.Y) / 2, z = s.Z / 2, name = p.Name })
+		end
+	end
+	local function over(b: any, p: any, more: number): boolean
+		if b.round then
+			return (p.X - b.c.X) ^ 2 + (p.Z - b.c.Z) ^ 2 < (b.x + more) ^ 2
+		end
+		return math.abs(p.X - b.c.X) < b.x + more and math.abs(p.Z - b.c.Z) < b.z + more
+	end
+	-- (only what is near: asked 240 times a second)
+	local near: { any }, nearAt = {}, nil :: any
+	local function about(p: any): { any }
+		if not nearAt or (nearAt - p).Magnitude > 20 then
+			nearAt, near = p, {}
+			for _, b in blocks do
+				if math.abs(b.c.X - p.X) < b.x + 30 and math.abs(b.c.Z - p.Z) < b.z + 30 and b.c.Y - b.y < p.Y + 40 and b.c.Y + b.y > p.Y - 60 then
+					table.insert(near, b)
+				end
+			end
+		end
+		return near
+	end
+	local function floorUnder(p: any, far: number): number?
+		local best = nil
+		for _, b in about(p) do
+			local top = b.c.Y + b.y
+			if over(b, p, 0.6) and top <= p.Y - 1.4 and p.Y - 3 - top < far and (not best or top > best) then
+				best = top
+			end
+		end
+		return best
+	end
+	local Air, Plastic = roblox.Enum.Material.Air, roblox.Enum.Material.Plastic
+	local Gravity = Loader.require(Loader.preload(Loader.node("src/client", "Client", nil)).Beneath.Gravity)
+	local gateModel: any = nil
+	local pulls: { any } = {}
+	for _, p in L.model:GetChildren() do
+		if p.Name == "Pull" then
+			table.insert(pulls, { Parent = true, IsDescendantOf = function()
+				return true
+			end, CFrame = p.CFrame, Size = p.Size, GetAttribute = function(_, k)
+				return p:GetAttribute(k)
+			end })
+		end
+	end
+	Gravity.tagged = function(tag: string): { any }
+		return if tag == "BeneathPull" then pulls elseif tag == "Beneath" and gateModel then { gateModel } else {}
+	end
+	-- a body: 14 heavy, moved 240 times a second, its client's code only once a frame
+	local function body(at: any, speed: number, jump: number): any
+		local root: any = { Name = "HumanoidRootPart", CFrame = CF.new(at), AssemblyLinearVelocity = V3.zero, AssemblyMass = 14, Anchored = false }
+		local hum: any = { Health = 100, MoveDirection = V3.zero, FloorMaterial = Air, ChangeState = function() end }
+		local ch: any = { FindFirstChild = function(_, n)
+			return if n == "HumanoidRootPart" then root else nil
+		end, FindFirstChildOfClass = function()
+			return hum
+		end, GetAttribute = function()
+			return nil
+		end }
+		local b: any = { root = root, hum = hum, who = { Character = ch }, speed = speed, jump = jump }
+		Gravity.under = function(_ch, p, far)
+			local y = floorUnder(p, far)
+			return if y then p.Y - 3 - y else nil
+		end
+		function b.physics(dt: number)
+			local n = math.max(1, math.floor(dt * 240 + 0.5))
+			local h = dt / n
+			for _ = 1, n do
+				local p, v = root.CFrame.Position, root.AssemblyLinearVelocity
+				local up = -196.2
+				for _, f in forces do
+					if not f.gone and f.Parent == root then
+						up += f.Force.Y / 14
+					end
+				end
+				local y = floorUnder(p, 0.3)
+				local stands = y ~= nil and p.Y - 3 - y < 0.25 and v.Y < 6
+				local goal = hum.MoveDirection * speed
+				local side = V3.new(v.X, 0, v.Z)
+				side = side + (goal - side) * (1 - math.exp(-h * (if stands then 14 elseif goal.Magnitude > 0 then 5 else 2)))
+				local vy = v.Y + up * h
+				if b.leap and stands then
+					vy, b.leap = jump, nil
+				end
+				local q = p + V3.new(side.X * h, 0, side.Z * h)
+				for _, w in about(q) do
+					local top, low = w.c.Y + w.y, w.c.Y - w.y
+					if over(w, q, 1) and p.Y - 3 < top - 1.6 and p.Y + 2 > low then
+						q = p
+						side = V3.zero
+						break
+					end
+				end
+				local ny = q.Y + (v.Y + vy) / 2 * h
+				local f = floorUnder(V3.new(q.X, p.Y, q.Z), 4)
+				if f and ny - 3 < f and vy <= 0 then
+					ny, vy = f + 3, 0
+					stands = true
+				end
+				hum.FloorMaterial = if stands and vy <= 0 then Plastic else Air
+				root.CFrame = CF.new(q.X, ny, q.Z)
+				root.AssemblyLinearVelocity = V3.new(side.X, vy, side.Z)
+			end
+		end
+		return b
+	end
+	local function clean()
+		Gravity.stop()
+		table.clear(forces)
+	end
+
+	-- the same jump, the same lift, the same fall at 20, 60 and 144 pictures a second
+	local seen: { [string]: { number } } = {}
+	local function note(what: string, n: number)
+		seen[what] = seen[what] or {}
+		table.insert(seen[what], n)
+	end
+	local well = O + V3.new(Ways.STONES[7][1], Ways.STONES[7][2] + 3, Ways.STONES[7][3])
+	for _, fps in { 20, 60, 144 } do
+		local dt = 1 / fps
+		clean()
+		local b = body(well, 20, 68)
+		for _ = 1, fps do
+			clock += dt
+			Gravity.step(dt, b.who, clock)
+			b.physics(dt)
+		end
+		b.leap = true
+		local high, t = 0, 0
+		repeat
+			clock += dt
+			t += dt
+			Gravity.step(dt, b.who, clock)
+			b.physics(dt)
+			high = math.max(high, b.root.CFrame.Position.Y - well.Y)
+		until b.hum.FloorMaterial ~= Air or t > 9
+		note("a jump in the Well: how high", high)
+		note("a jump in the Well: how long", t)
+		-- the Gate's own: up for 2 seconds and a half, and down again
+		clean()
+		b = body(L.plate + V3.new(3, 3, 3), 20, 68)
+		local plate = { x = 999, y = 3, z = 999, c = L.plate - V3.new(0, 3, 0), name = "Plate" }
+		table.insert(blocks, plate)
+		nearAt = nil
+		local from = clock + 0.5
+		gateModel = { GetAttribute = function(_, k)
+			return ({ PullG = 40, PullFrom = from, PullUntil = from + 2.5, Origin = O } :: any)[k]
+		end }
+		local top, last, hit = 0, 0, 0
+		t = 0
+		repeat
+			clock += dt
+			t += dt
+			Gravity.step(dt, b.who, clock)
+			last = b.root.AssemblyLinearVelocity.Y
+			b.physics(dt)
+			top = math.max(top, b.root.CFrame.Position.Y - L.plate.Y - 3)
+		until t > 2 and b.hum.FloorMaterial ~= Air or t > 12
+		hit = -last
+		note("falling up: how high", top)
+		note("falling up: how long until you stand", t)
+		note("and how hard you come down", hit)
+		gateModel = nil
+		for _ = 1, 20 do
+			clock += dt
+			Gravity.step(dt, b.who, clock)
+			b.physics(dt)
+		end
+		local left = 0
+		for _, f in forces do
+			left += if f.gone then 0 else 1
+		end
+		check("at " .. fps .. " a second: it has let go of you, nothing of it is left on you", left == 0 and math.abs(Gravity.g() + 196.2) < 0.01)
+		table.remove(blocks, #blocks)
+		nearAt = nil
+	end
+	for what, l in seen do
+		local lo, hi = math.min(table.unpack(l)), math.max(table.unpack(l))
+		check(what .. ": the same at 20, 60 and 144", (hi - lo) / math.max(hi, 1) < 0.06, string.format("%.1f %.1f %.1f", l[1], l[2], l[3]))
+	end
+	check("you come down softly", math.max(table.unpack(seen["and how hard you come down"])) < 52)
+
+	-- from the way in to the doors, on foot, with the weakest legs that may come and with the best
+	local Fall = { deep = 9 }
+	for _, who in { { "a C-rank's legs", 20, 68 }, { "an S-rank's, running", 42, 86 } } do
+		for _, fps in { 20, 60, 144 } do
+			clean()
+			local dt = 1 / fps
+			local b = body((CF.new(O) * P.entry).Position, who[2], who[3])
+			local safe, falls, t0, zoneAt = b.root.CFrame.Position - V3.new(0, 3, 0), 0, clock, { 0, 0, 0 }
+			local lost, fellAt = nil, ""
+			for k, s in P.steps do
+				local goal = O + s.at
+				local since = clock
+				local hop = 0
+				while true do
+					clock += dt
+					local p = b.root.CFrame.Position
+					local to = V3.new(goal.X - p.X, 0, goal.Z - p.Z)
+					local d = to.Magnitude
+					local stands = b.hum.FloorMaterial ~= Air
+					if if s.lift then d < 9 else stands and d < 9 and math.abs(p.Y - 3 - goal.Y) < 3 then
+						break
+					end
+					-- (they steer for the place, let go of the keys over it, and jump at an edge)
+					local dir = if d > 1.5 then to.Unit else V3.zero
+					local v = b.root.AssemblyLinearVelocity
+					if not stands then
+						local drift = V3.new(v.X, 0, v.Z).Magnitude
+						if d < drift * 0.22 + 2 then
+							dir = V3.zero
+						end
+					elseif d > 9 then
+						local ahead = floorUnder(p + dir * 2.4, 3)
+						if (not ahead or ahead < p.Y - 5) and Gravity.g() < 0 and not (s.zone == 3 and goal.Y > p.Y + 20) and not (s.zone == 3 and goal.Y < p.Y - 30) then
+							b.leap = true
+							hop += 1
+						elseif ahead and ahead > p.Y - 2.6 then
+							b.leap = true
+						end
+					end
+					b.hum.MoveDirection = dir
+					Gravity.step(dt, b.who, clock)
+					b.physics(dt)
+					-- the fall net, as it runs in the Gate
+					p = b.root.CFrame.Position
+					local y = L.groundAt(p)
+					if y and y <= p.Y + 1 then
+						if p.Y - y < 4 and b.hum.FloorMaterial ~= Air then
+							safe = V3.new(p.X, y, p.Z)
+						end
+					elseif p.Y < L.backAt(p, safe).Y - Fall.deep then
+						falls += 1
+						fellAt = string.format("fell on the way to step %d, %s, at %s", k, tostring(s.at), tostring(p - O))
+						b.root.CFrame = CF.new(L.backAt(p, safe) + V3.new(0, 3.5, 0))
+						b.root.AssemblyLinearVelocity = V3.zero
+					end
+					if clock - since > 25 then
+						lost = string.format("step %d (stretch %d) at %s, wanted %s", k, s.zone, tostring(p - O), tostring(s.at))
+						break
+					end
+				end
+				if lost then
+					break
+				end
+				zoneAt[s.zone] += clock - since
+			end
+			check(string.format("%s, %d a second: all the way to the doors, never put back", who[1], fps), not lost and falls == 0, lost or string.format("%.0f s: %.0f, %.0f, %.0f; %d falls %s", clock - t0, zoneAt[1], zoneAt[2], zoneAt[3], falls, fellAt))
+			if not lost then
+				local q = L.doorsBox.cf:PointToObjectSpace(b.root.CFrame.Position)
+				check("  and it stands before them", math.abs(q.X) < L.doorsBox.size.X / 2 and math.abs(q.Y) < L.doorsBox.size.Y / 2 and math.abs(q.Z) < L.doorsBox.size.Z / 2)
+			end
+		end
+	end
+	clean()
+	local _ = cframes
 end
 
 print(string.format("beneath_place_check: %d ok, %d failed", good, bad))

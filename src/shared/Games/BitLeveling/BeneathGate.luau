@@ -16,6 +16,15 @@ M.BOSS_TIPS = {
 	"It learns. Use the same move three times and it is ready for it. Change what you do.",
 	"Break the core before the sphere is done. Everybody on the core, nothing else counts.",
 }
+-- what it leaves (server/HunterLive/Beneath/Prize): a weapon for each class (Hunter/Measure/Arms, act 6), a star more on
+-- it every time; the ring it lost (Hunter/WearablesGate); shards of its core for the Forge (Hunter/Forge ADMIN)
+M.ARM = {
+	fighter = "bn_last_rule", tanker = "bn_shut_door", assassin = "bn_no_face", ranger = "bn_broken_orbit", mage = "bn_bare_core", healer = "bn_undo",
+}
+M.STARS, M.BEST = 4, 5
+M.RING = "wr_bn_ring"
+M.SHARDS = { first = 5, again = 2 }
+M.PRIZE = { title = "title_uncorrected", wins = "bn_wins" }
 -- (nobody's choice on a morning counts in there)
 function M.pick(_life: any): string?
 	return nil

@@ -119,6 +119,23 @@ local function carnival(): any
 	end
 	return Carnival
 end
+-- (THE SYSTEM, its guardians and the two small ones, the same way: client/Beneath/Anim)
+local Beneath: any = nil
+local function beneath(kind: any): any?
+	if kind ~= "the_system" and (type(kind) ~= "string" or string.sub(kind, 1, 4) ~= "sys_") then
+		return nil
+	end
+	if Beneath == nil then
+		local ok, mod = pcall(function()
+			return require(script.Parent:WaitForChild("Beneath"):WaitForChild("Anim"))
+		end)
+		Beneath = if ok then mod else false
+		if not ok then
+			warn("[MonsterAnim] beneath: " .. tostring(mod))
+		end
+	end
+	return if Beneath and Beneath.of(kind) then Beneath else nil
+end
 -- (what a kettlekin does that no gait does: client/LavaAnim, over whatever its gait makes)
 local Kettle: any = nil
 -- (and the beasts of the Shattered Sky, client/SkyAnim: by name)
@@ -380,13 +397,14 @@ function MonsterAnim.rig(model: Model): any?
 			break
 		end
 	end
-	local own = carnival()
 	local kind = model:GetAttribute("Kind")
-	local show = own and joints.Torso and own.of(kind) or nil
+	local own = beneath(kind) or carnival()
+	local show = own and (joints.Torso or joints.LidU) and own.of(kind) or nil
 	local real = if type(size) == "number" then size * scale else math.max(0.6, root.Size.Y / 2)
 	return {
 		show = show,
 		showOf = kind,
+		showBy = own, -- (whose: client/CarnivalAnim or client/Beneath/Anim)
 		showK = if show then real / show.s else nil,
 		lava = kettle(kind),
 		lavaK = if kettle(kind) then real / kettle(kind).s else nil,
@@ -1470,7 +1488,7 @@ local function animate(r: any, dt: number, t: number)
 	end
 	if r.show then
 		-- (client/CarnivalAnim has every joint of it: how it stands, walks, winds up, strikes, is hurt and falls)
-		local ok, own = pcall(Carnival.pose, r, r.show, { t = t, dt = dt, moving = moving, speed = speed, wind = wind, strike = strike, cast = castK, charge = chargeK, hurt = flinch(r, t) })
+		local ok, own = pcall(r.showBy.pose, r, r.show, { t = t, dt = dt, moving = moving, speed = speed, wind = wind, strike = strike, cast = castK, charge = chargeK, hurt = flinch(r, t) })
 		if ok then
 			pose = own
 		else
@@ -1498,7 +1516,7 @@ local function animate(r: any, dt: number, t: number)
 	end
 	-- (and how a pack behaves: never over a scene, a throw, or a chest that lies in wait)
 	if not (stJoints or stBody or flung or r.disguised or r.packOff) and r.aloftK < 0.02 and packs() then
-		local ok, err = pcall(Packs.pose, r, t, pose, if r.show then Carnival.layer else layer)
+		local ok, err = pcall(Packs.pose, r, t, pose, if r.show then r.showBy.layer else layer)
 		if not ok then
 			r.packOff = true
 			warn("[MonsterAnim] no pack moves on " .. tostring(r.model:GetAttribute("Kind")) .. ": " .. tostring(err))
@@ -1513,12 +1531,12 @@ local function animate(r: any, dt: number, t: number)
 				own = own:Lerp(IDENT, stStill)
 			end
 			local st = stJoints[name] or IDENT
-			own = own * (if name == "Jaw" and r.show then st:Inverse() else st) -- (the carnival's jaws open the other way)
+			own = own * (if name == "Jaw" and r.show and not r.show.own then st:Inverse() else st) -- (the carnival's jaws open the other way)
 		end
 		jt.Transform = own
 	end
 	-- (one a scene has tipped over isn't standing on its feet)
-	if r.soles[1] and not r.sunk and (r.deep or 0) == 0 and not r.high and not r.deathT and not flung and gait ~= "flyer" and not (stBody and stBody.YVector.Y < 0.5) and (r.aloftK or 0) < 0.02 then
+	if r.soles[1] and not r.sunk and not r.free and (r.deep or 0) == 0 and not r.high and not r.deathT and not flung and gait ~= "flyer" and not (stBody and stBody.YVector.Y < 0.5) and (r.aloftK or 0) < 0.02 then
 		plant(r)
 	end
 	if stBody then
@@ -1546,7 +1564,8 @@ local function animate(r: any, dt: number, t: number)
 	if r.deathT then
 		sendOff(r, t)
 		local sent = r.sentAt and t - r.sentAt
-		local e = ease((t - r.deathT) / 0.7)
+		local mine = r.show and r.show.own -- (client/Beneath/Anim: it kneels first, and comes apart; then it fades)
+		local e = ease((t - r.deathT) / (if mine then 3 else 0.7))
 		if sent then
 			e = ease(math.clamp((sent - OUT) / 0.36, 0, 1)) -- (it is seen all the way, then goes)
 			if sent > OUT * 0.95 and not r.sentDown and not r.sentPit then
@@ -1561,7 +1580,7 @@ local function animate(r: any, dt: number, t: number)
 		end
 		local side = if r.seed % 2 > 1 then 1 else -1
 		-- (its own way to go down: client/MonsterMoves; the whole of it turned as one)
-		local down = if sent then sentPose(r, sent) elseif r.show then Carnival.fall(r, r.showOf, e, r.hip + r.root.Size.Y / 2) elseif r.lava and r.lava.stands then IDENT elseif Mv then Mv.fall(r, e, r.hip + r.root.Size.Y / 2) else nil
+		local down = if sent then sentPose(r, sent) elseif r.show then r.showBy.fall(r, r.showOf, e, r.hip + r.root.Size.Y / 2) elseif r.lava and r.lava.stands then IDENT elseif Mv then Mv.fall(r, e, r.hip + r.root.Size.Y / 2) else nil
 		if down then
 			for _, jt in r.top do
 				jt.Transform = jt.C0:Inverse() * CFrame.new(0, -sink, 0) * down * jt.C0 * jt.Transform
@@ -1583,7 +1602,7 @@ local function animate(r: any, dt: number, t: number)
 			end
 			for _, d in r.fadeParts do
 				do
-					d.LocalTransparencyModifier = e * 0.85
+					d.LocalTransparencyModifier = (if mine then math.max(0, e * 3 - 2) else e) * 0.85
 				end
 			end
 		end
@@ -3030,16 +3049,17 @@ function MonsterAnim.start(folderName: string?)
 				end
 				if r then
 					local dist = (r.root.CFrame.Position - eye).Magnitude
+					local far = if r.showOf == "the_system" then 800 else FAR -- (it hangs 290 studs off, and watches)
 					if dist < 60 or r.veiled ~= nil and r.veiled > 0 then
 						local ok, why = pcall(MonsterAnim.veil, r, eye, head, dt, t)
 						if not ok then
 							failed(model, why)
 						end
 					end
-					if dist < NEAR or (dist<FAR and model:GetAttribute("Boss")) then
+					if dist < NEAR or (dist<far and model:GetAttribute("Boss")) then
 						move(model, r, dt + (r.skipped or 0), t)
 						r.skipped = 0
-					elseif dist < FAR then
+					elseif dist < far then
 						-- (further off: every other frame, with the time that passed)
 						r.skipped = (r.skipped or 0) + dt
 						if r.skipped>=1/30-.0001 then

@@ -684,6 +684,30 @@ function Latest.new(env: any): any
 			return OUT
 		end
 		local to, life = tostring(a.to or "down"), who.data.life
+		if to == "ready" then
+			-- (whoever goes down there has every star, move and piece of gear of their class, and Level 700)
+			local class = env.classOf(life) or "fighter"
+			local Sub, P = env.mod("Subclasses"), env.mod("Progression")
+			local crown = nil
+			for _, s in Sub.list do
+				if P.classKey(s.class) == P.classKey(class) and s.monarch then
+					crown = crown or s
+				end
+			end
+			if not crown then
+				return "Give them a class first."
+			end
+			if life.run or D.of(who.target) then
+				return "Not while they're in a Gate."
+			end
+			local err, said = env.tools.ops.monarch(who, { id = crown.monarch.id, tier = 2 })
+			if err then
+				return err
+			end
+			local st = who.data.hlProg
+			st.xp = math.max(st.xp or 0, P.totalFor(700))
+			return nil, "Ready: Level 700, everything of their class. " .. tostring(said)
+		end
 		if to == "found" then
 			B.way.force = true
 			return nil, "Win any Gate now. There will be no way out of it, and then there will."

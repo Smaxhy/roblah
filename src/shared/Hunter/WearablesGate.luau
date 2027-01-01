@@ -446,6 +446,9 @@ end
 for name, look in Carnival.LOOKS do
 	More.LOOKS[name] = look
 end
+-- (and what THE SYSTEM lost when it came apart: Games/BitLeveling/BeneathGate RING, server/HunterLive/Beneath/Prize)
+table.insert(More.PIECES, { "bn_ring", "A Ring It Lost", "back", 6, "legendary", "any", { "critDmg", "hp", "mp" }, "It hangs behind you and turns by itself. You didn't put it on. It just came along.", "beneath", "x_bn_ring" })
+More.LOOKS.x_bn_ring = { spot = "back", color = { 44, 44, 54 }, glow = { 226, 232, 255 }, paint = { stone = "#2b2b35", edge = "#4a4b59", metal = "#8a8f9e~m", glow = "#e2e8ff~g", violet = "#5a3b92" } }
 -- (and the Shattered Sky's: Hunter/SkyItems)
 local Sky = require(script.Parent:WaitForChild("SkyItems")) :: any
 for _, row in Sky.PIECES do

@@ -217,6 +217,7 @@ function Progress.install(L: any): any
 			f.crownbreaker = math.max(f.crownbreaker or 0, if flags.title_crownbreaker then 1 else 0)
 			f.uncounted = math.max(f.uncounted or 0, if flags.title_uncounted then 1 else 0)
 			f.nobodysNumber = math.max(f.nobodysNumber or 0, if flags.title_nobodys_number then 1 else 0)
+			f.uncorrected = math.max(f.uncorrected or 0, if flags.title_uncorrected then 1 else 0)
 			f.knownAbove = math.max(f.knownAbove or 0, if flags.title_known_above then 1 else 0)
 			f.firstUp = math.max(f.firstUp or 0, if flags.title_first_up then 1 else 0)
 			f.offTheLine = math.max(f.offTheLine or 0, if flags.title_off_the_line then 1 else 0)
