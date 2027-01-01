@@ -38,6 +38,10 @@ local Moods: any = nil
 pcall(function()
 	Moods = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("WorldMoods"))
 end)
+local Deep: any = nil -- (the dungeon beneath has its own)
+pcall(function()
+	Deep = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Beneath"):WaitForChild("Mood"))
+end)
 
 local PROPS = { "ClockTime", "Brightness", "Ambient", "OutdoorAmbient", "ExposureCompensation", "EnvironmentDiffuseScale", "EnvironmentSpecularScale", "FogStart", "FogEnd", "FogColor" }
 local AIR = { "Density", "Haze", "Glare", "Offset", "Color", "Decay" }
@@ -113,10 +117,51 @@ function WorldLight.begin()
 	WorldLight.step(1)
 end
 
+-- NO SKY AT ALL (a mood with noSky: under the world). No clouds, sun, moon or stars, and the next place that is not so has
+-- them back exactly as they were, whatever ended the last one: a way out, a death, a reset, an error
+local bare: any = nil
+local function noSky(on: boolean)
+	if on == (bare ~= nil) then
+		return
+	end
+	if on then
+		local b = {}
+		bare = b
+		pcall(function()
+			local c = Workspace.Terrain:FindFirstChildOfClass("Clouds")
+			if c then
+				b.clouds, b.cloudy = c, (c :: any).Enabled
+				;(c :: any).Enabled = false
+			end
+		end)
+		pcall(function()
+			local k = Lighting:FindFirstChildOfClass("Sky")
+			if k then
+				b.sky, b.bodies = k, (k :: any).CelestialBodiesShown
+				;(k :: any).CelestialBodiesShown = false
+			end
+		end)
+		return
+	end
+	local b = bare
+	bare = nil
+	pcall(function()
+		if b.clouds then
+			b.clouds.Enabled = b.cloudy
+		end
+	end)
+	pcall(function()
+		if b.sky then
+			b.sky.CelestialBodiesShown = b.bodies
+		end
+	end)
+end
+
 function WorldLight.finish()
 	if not saved then
 		return
 	end
+	noSky(false)
 	local s = saved
 	saved, now, dungeon, where, setHue, setSky = nil, nil, nil, "", nil, nil
 	pcall(function()
@@ -160,6 +205,12 @@ end
 function WorldLight.bossRoom(on: boolean)
 	if dungeon then
 		(dungeon :: any).boss = on
+	end
+end
+-- (a place with lights of its own along the way: which of them it is now. client/Beneath/Place)
+function WorldLight.stretch(name: string?)
+	if dungeon then
+		(dungeon :: any).light = name
 	end
 end
 function WorldLight.leave()
@@ -265,6 +316,8 @@ function place(): any
 			return Moods.coast()
 		elseif dungeon.theme == "redforest" then
 			return Moods.redForest(dungeon.light)
+		elseif dungeon.theme == "beneath" and Deep then
+			return Deep.get(dungeon.light)
 		end
 		local m = Moods.dungeon(dungeon.theme, dungeon.accent, dungeon.kind)
 		m = if dungeon.boss then Moods.bossRoom(m) else m
@@ -355,6 +408,7 @@ function WorldLight.step(dt: number)
 		return
 	end
 	local want = wanted()
+	noSky(want.noSky == true)
 	-- (from one place to another at once: a trip fades to black anyway; within a place, slowly)
 	local jump = now == nil or lastPlace ~= where and (string.find(where, "dungeon", 1, true) ~= nil or string.find(lastPlace, "dungeon", 1, true) ~= nil or where == "home" or where == "hall" or lastPlace == "home" or lastPlace == "hall")
 	lastPlace = where

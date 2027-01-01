@@ -122,6 +122,20 @@ Rig.run("beneath_frame_check", { maxSeconds = 60000, hunters = { { "Kai", 941, 6
 		end)
 		check(ok, "stretch " .. k .. " wakes", inst.rooms[k].state)
 		local foes = inst.rooms[k].trial and inst.rooms[k].trial.foes or {}
+		if k ~= 2 then
+			for n, m in foes do
+				local top = nil
+				for _, q in inst.layout.plinths or {} do
+					top = if q.zone == k and q.wakes == n then q.top else top
+				end
+				if m.asleep then
+					check(m.model:GetAttribute("SysAct") == "statue" and string.find(tostring(m.hum.HealthDisplayType), "AlwaysOff") ~= nil and string.find(tostring(m.hum.DisplayDistanceType), "None") ~= nil,
+						"a statue that will wake has no name and no bar, and stands like the others")
+					check(not top or (m.root or m.model.PrimaryPart).CFrame.LookVector:Dot(top.LookVector) > 0.99, "and looks where its plinth looks")
+				end
+			end
+			check(inst.layout.model:GetAttribute("Stand" .. k) == #foes, "and a player's computer knows how many statues are more than stone", tostring(inst.layout.model:GetAttribute("Stand" .. k)))
+		end
 		check(#foes > 0, "  something lives in it: " .. #foes)
 		if k == 1 then
 			local still = true
