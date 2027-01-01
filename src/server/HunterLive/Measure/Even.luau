@@ -12,9 +12,9 @@ local Even = {}
 
 Even.TUNE = {
 	from = 180000, -- (a second: a little over what the best-dressed Mage did in all of a fight without them)
-	curve = 0.8, -- (ten times as hard is over one and a half times as quick)
+	curve = 0.9, -- (ten times as hard is a quarter quicker)
 	over = 45, -- (seconds it goes by: a form that has just come is still felt)
-	sure = 4, -- (and not before it has seen them strike for so long)
+	sure = 10, -- (the first blows are taken over so many seconds: one big one isn't a pace yet)
 }
 
 function Even.share(rate: number): number
@@ -35,12 +35,7 @@ function Even.hold(m: any, people: () -> number, under: any)
 			sum, secs = sum * k, secs * k + dt
 		end
 		sum += amount
-		local k = 1
-		if secs > T.sure then
-			k = Even.share(sum / secs / math.max(1, people()))
-			k = 1 + (k - 1) * math.min(1, (secs - T.sure) / 6)
-		end
-		return base(x, amount * k, crit, life)
+		return base(x, amount * Even.share(sum / math.max(secs, T.sure) / math.max(1, people())), crit, life)
 	end
 end
 
