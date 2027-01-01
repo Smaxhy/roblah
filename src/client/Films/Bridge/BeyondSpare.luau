@@ -89,7 +89,7 @@ function MAKE.beHold(l: any)
 	local stone, dark, roof = rgb(216, 202, 218), rgb(138, 122, 160), rgb(146, 108, 190)
 	ground(l, 6, dark, rgb(168, 152, 182), 11)
 	part(l, "block", onWall(0, 0, 11), V(78, 20, 120), rgb(176, 160, 188))
-	for i, q in { { 0, 4, 20, 54, true }, { -24, -18, 15, 46, false }, { 24, -22, 14, 48, true }, { 22, 30, 16, 46, false }, { -26, 34, 13, 50, true }, { 4, -74, 15, 44, true } } do
+	for i, q in { { 0, 4, 20, 44, true }, { -24, -18, 15, 46, false }, { 24, -22, 14, 48, true }, { 22, 30, 16, 46, false }, { -26, 34, 13, 50, true }, { 4, -74, 15, 44, true } } do
 		local cf = onWall(q[1], q[2], 8) * A(0.04 * hs(i, 3), 0, 0.05 * hs(i, 5))
 		rod(l, cf * V(0, 0, 0), cf * V(0, q[4], 0), q[3], stone)
 		if q[5] then
@@ -140,8 +140,8 @@ function MAKE.beWhale(l: any)
 		rod(l, V(q[1], q[2], 0), V(q[3], q[4], 0), q[5])
 	end
 	for e = -1, 1, 2 do
-		beam(l, V(-0.04, 0, e * 0.06), V(0.1, 0.05, e * 0.5), 0.2, 0.022)
-		beam(l, V(0.46, 0.05, 0), V(0.62, 0.1, e * 0.18), 0.09, 0.016)
+		beam(l, V(-0.06, -0.03, e * 0.06), V(0.16, -0.1, e * 0.34), 0.11, 0.022)
+		beam(l, V(0.46, 0.05, 0), V(0.62, 0.1, e * 0.16), 0.06, 0.016)
 	end
 end
 function MAKE.beAntler(l: any)
