@@ -23,7 +23,7 @@ local Workspace = game:GetService("Workspace")
 local OpeningSeven = {}
 OpeningSeven.LENGTH = 7
 OpeningSeven.FILM = "bridge"
-OpeningSeven.NAME, OpeningSeven.MELT, OpeningSeven.OVER = 6.3, 6.78, 7 -- (client/Films/Bridge/Plan.T: title, melt, done)
+OpeningSeven.NAME, OpeningSeven.MELT, OpeningSeven.OVER = 6.3, 6.78, 6.97 -- (client/Films/Bridge/Plan.T: title, melt, done)
 OpeningSeven.UNDER = 6.46 -- (the film ends here, under the dark: the title's own camera and light are back before it lifts)
 OpeningSeven.FIGURE = 8 -- (seconds its Hunter may take to be dressed; then the plain figure stands in)
 OpeningSeven.STEPS = 10
@@ -179,14 +179,14 @@ local function screen(host: Instance): any
 	lens.Parent = view
 	view.CurrentCamera = lens
 	local rng = Random.new(7)
-	for i = 1, if small then 10 else 18 do
+	for i = 1, if small then 14 else 30 do
 		local side = if i % 2 == 0 then 1 else -1
 		local away = rng:NextNumber(14, 34)
 		-- (round the name, never over its letters)
 		local at = Vector3.new(side * away * rng:NextNumber(0.1, 0.8), (if i % 3 == 0 then -1 else 1) * away * rng:NextNumber(0.14, 0.4), -away)
 		local w = Instance.new("WedgePart")
 		w.Anchored, w.CanCollide = true, false
-		w.Size = Vector3.new(rng:NextNumber(0.05, 0.12), rng:NextNumber(0.25, 1.1), rng:NextNumber(0.15, 0.5))
+		w.Size = Vector3.new(rng:NextNumber(0.06, 0.16), rng:NextNumber(0.35, 1.7), rng:NextNumber(0.2, 0.75))
 		w.Material = if i % 4 == 0 then Enum.Material.Neon else Enum.Material.Slate
 		w.Color = if i % 4 == 0 then Color3.fromRGB(150, 172, 255) else Color3.fromRGB(74, 78, 104) -- art: shards of the bridge and of the tear
 		local turn = CFrame.Angles(rng:NextNumber(0, 6), rng:NextNumber(0, 6), rng:NextNumber(0, 6))
@@ -213,18 +213,22 @@ local function screen(host: Instance): any
 		if not now then
 			tween(S.dark, 0.16, { BackgroundColor3 = C.shade })
 		end
-		S.logo = Logo.build(gui, { size = Logo.sizeFor(vp), z = 10 })
+		-- (half as large again as in the menu: it is the last thing that happens. Its line is left to the menu: half a second
+		-- is enough for a name, not for a sentence)
+		S.logo = Logo.build(gui, { size = if now then Logo.sizeFor(vp) else math.floor(Logo.sizeFor(vp) * 1.45), line = if now then nil else false, z = 10 })
 		S.logo.frame.Position = UDim2.fromScale(0.5, 0.5)
 		if now then
 			S.logo.show()
 		else
-			S.logo.reveal(0)
+			S.logo.forge()
 		end
-		tween(view, 0.2, { ImageTransparency = 0.1 })
+		tween(view, 0.12, { ImageTransparency = 0 })
 	end
 	function S.drift(s: number)
 		for _, q in S.shards do
-			q.w.CFrame = CFrame.new(q.at + q.go * s) * q.turn * CFrame.Angles(q.spin * s, q.spin * 0.7 * s, 0)
+			-- (blown outward by the flash, then only drifting)
+			local far = s + 1.3 * (1 - math.exp(-7 * s))
+			q.w.CFrame = CFrame.new(q.at + q.go * far) * q.turn * CFrame.Angles(q.spin * far, q.spin * 0.7 * far, 0)
 		end
 	end
 	-- and it is gone: the menu stands behind it

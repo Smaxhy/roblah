@@ -77,6 +77,18 @@ local Rig = require("../tools/ui/rig")
 local ENTRY = fs.readFile("src/client/init.client.luau")
 local h = Rig.boot(case.device, { pack = "BitLeveling", liveCity = true })
 h.Harness.net.frame, h.Harness.net.work = case.frame or 0, case.work or 0
+-- (a game's own light, as a place file has it, and what the offline engine lacks: the opening film borrows the one and asks for the other)
+do
+	local C3 = h.roblox.Color3.new
+	local light = h.dm:GetService("Lighting")
+	for k, v in {
+		ClockTime = 14, GeographicLatitude = 41, Brightness = 2, ExposureCompensation = 0, EnvironmentDiffuseScale = 1, EnvironmentSpecularScale = 1, FogStart = 0, FogEnd = 9000, GlobalShadows = true,
+		Ambient = C3(0.5, 0.5, 0.5), OutdoorAmbient = C3(0.5, 0.5, 0.5), FogColor = C3(1, 1, 1), ColorShift_Top = C3(), ColorShift_Bottom = C3(),
+	} do
+		light[k] = v
+	end
+	h.roblox.implementMethod("ContentProvider", "PreloadAsync", function() end)
+end
 local V3 = h.roblox.Vector3
 local W, H = h.device.width, h.device.height
 

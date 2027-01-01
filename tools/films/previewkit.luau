@@ -32,7 +32,13 @@ function Kit:pool(d: any): any
 	local size = if d.mesh then self.Shapes.box(d.mesh).size else self.V(1, 1, 1)
 	local V = self.V
 	local base, baseT = d.color or Color3.new(1, 1, 1), d.clear or 0
+	-- (as in the game: a pool that isn't there, with meshes or without them, costs nothing)
+	local bare = process.env.PLAIN == "1"
+	p.none = d.instead ~= nil and not bare or d.only == true and d.mesh ~= nil and bare
 	function p:set(i: number, cf: any, s: any, c: any, t: any)
+		if p.none then
+			return
+		end
 		if i > d.n then
 			error("pool " .. tostring(d.mesh or d.shape) .. " holds " .. d.n .. ", asked for " .. i)
 		end

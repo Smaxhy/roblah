@@ -182,7 +182,7 @@ function Cut.new(kit: any, X: any): any
 	local torn = pile({ mesh = "cutTorn", only = true, n = 2, mat = "Neon", color = RIM, cast = false, fixed = true })
 	local sliver = pile({ mesh = "cutSliver", n = 84, mat = "Neon", color = PALE, cast = false })
 	local bolt = pile({ mesh = "cutBolt", only = true, n = 14, mat = "Neon", color = PALE, cast = false })
-	local scale = pile({ mesh = "cutScale", n = 26, mat = "Slate", color = C.scale })
+	local scale = pile({ mesh = "cutScale", like = "Wedge", n = 26, mat = "Slate", color = C.scale })
 	local crack = pile({ mesh = "cutCrack", only = true, n = 9, mat = "Slate", color = rgb(17, 15, 18), cast = false, fixed = true })
 	local slab = pile({ mesh = "cutSlab", like = "plate", n = if low then 56 else 76, mat = "Concrete", color = ROAD, fixed = true })
 
