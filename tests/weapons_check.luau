@@ -206,7 +206,7 @@ check(#fewElements == 0, "every element has at least eight weapons", table.conca
 local powerOk = true
 for _, w in Weapons.list do
 	-- (THE SYSTEM's six have a number of their own, above every grade's: tests/strongest_check)
-	if Weapons.power(w.id, 1, false) ~= (w.over or Weapons.POWER[w.grade]) or (w.over and w.over <= Weapons.POWER.S) then
+	if Weapons.power(w.id, 1, false) ~= (w.over or Weapons.POWER[w.grade]) or (w.over and w.over <= Weapons.POWER[6]) then
 		powerOk = false
 	end
 end
