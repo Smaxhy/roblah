@@ -1,5 +1,5 @@
 -- THE DUNGEON BENEATH, as somebody sees it who walks down it: three seconds at each of ten places, all four stretches, at eye
--- height. CLASS=..., STOPS=hall,well,... (some of them only), DEVICE=phone as ever. OUT=leave: then out of it again. At every
+-- height. CLASS=..., STOPS=hall,well,... (some of them only), DEVICE=phone as ever. LEVEL=low|medium|high. OUT=leave: then out of it again. At every
 -- place it says which sky this player has
 local process = require("@lune/process")
 local V = require("@lune/roblox").Vector3
@@ -41,6 +41,12 @@ return {
 	seconds = #STOPS * EACH + (if process.env.OUT then 6 else 0), warm = 1, seed = 91, far = 1100, farFx = 700, fps = 4,
 	hunter = { first = "Rowan", class = class, age = 27, rank = 6, form = "hunter_s" },
 	place = { setup = function(K)
+		if process.env.LEVEL then
+			-- (how good this player's device is: low, medium, high)
+			local Graphics = K.h.require(K.h.clientRoot.Graphics)
+			Graphics.set(process.env.LEVEL)
+			print("  graphics: " .. tostring(Graphics.applied))
+		end
 		local r = K.h.admin({ op = "beneath", to = "down" })
 		print("  down: " .. tostring(r and (r.error or r.note or r.ok)))
 		K.h.wait(3)
