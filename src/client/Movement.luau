@@ -581,7 +581,11 @@ function Movement.start(opts: any?)
 		if untilT and ch:GetAttribute("UpForm") then
 			local left = untilT - Workspace:GetServerTimeNow()
 			local rule = Forms.RULE[string.lower(tostring(ch:GetAttribute("Class") or ""))]
-			slot:paint({ on = true, line = rule and rule.line, left = left, share = left / (Forms.TIERS[tier] or Forms.TIERS[1]).time, key = key })
+			-- (THE SYSTEM's weapon, one with the six wings: what the two can do together)
+			local line = if ch:GetAttribute("ArchArm")
+				then (require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("ArchMonarch")) :: any).MERGE.line
+				else rule and rule.line
+			slot:paint({ on = true, line = line, left = left, share = left / (Forms.TIERS[tier] or Forms.TIERS[1]).time, key = key })
 			wasFull = false
 			return
 		end

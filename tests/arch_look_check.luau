@@ -86,7 +86,9 @@ local function fresh(meshes: boolean): any
 		end,
 	})
 	local Sfx = h.optional("WorldSfx")
-	env.has = Sfx.has
+	env.has = function(name: string): boolean
+		return Sfx.has(name) or Sfx.CUES[name] ~= nil -- (one sound, or several that sound as one)
+	end
 	Sfx.play = function(name)
 		env.sounds[name] = (env.sounds[name] or 0) + 1
 		return true

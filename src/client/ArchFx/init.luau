@@ -45,27 +45,40 @@ local SOUND: { [string]: { any } } = {
 	cone = { { "earth.quake", 0.8, 0.95 }, { "fire.explode", 1, 0.75, 0.35 } },
 	meteor = { { "fire.whoosh", 0.35, 1.15 }, { "fire.burst", 0.5, 1, 0.5 } },
 	tree = { { "earth.crack", 0.5, 1.2 }, { "holy.rise", 0.55, 0.95 } },
-	bloom = { { "holy.chime", 0.7, 1 }, { "wind.burst", 0.6, 1.2 } },
+	bloom = { { "film.small.holy", 0.45, 1.1 }, { "wind.burst", 0.6, 1.2 } },
 	rise = { { "wind.burst", 0.9, 0.9 }, { "ab.launch", 0.7, 0.9 } },
 	dive = { { "ab.whoosh.big", 1, 0.8 } },
 	crash = { { "ab.boom.big", 1, 0.72 }, { "earth.burst", 0.8, 0.85 } },
 	["break"] = { { "earth.quake", 1, 0.75 }, { "ab.charge.big", 0.7, 0.85 } },
 	beat = { { "ab.bassdrop", 0.9, 1 }, { "wind.big", 1, 0.7 }, { "ab.boom.big", 1, 0.62 } },
 	volley = { { "ab.whoosh", 0.5, 1.3 }, { "blade.swish", 0.4, 1.2 } },
-	six = { { "holy.chime", 0.8, 0.8 }, { "ab.ui.ready.chime", 0.8, 1 }, { "wind.suck", 0.5, 1.1 } },
+	six = { { "film.holy.chorus", 0.7, 1 }, { "film.hit.ring", 0.35, 0.8 }, { "wind.suck", 0.5, 1.1 } },
 	open = { { "wind.burst", 1, 0.75 }, { "holy.choir", 0.6, 1 } },
 	fold = { { "ab.whoosh", 0.5, 0.75 } },
 	dawn = { { "wind.suck", 0.8, 0.8 }, { "earth.rumble", 0.7, 0.9 }, { "holy.rise", 0.5, 0.8, 0.4 } },
 	born = { { "ab.bassdrop", 1, 0.9 }, { "ab.boom.big", 1, 0.66 }, { "earth.burst", 0.9, 0.8, 0.05 }, { "frost.shatter", 0.6, 0.8, 0.08 }, { "fire.explode", 0.6, 0.8, 0.1 }, { "holy.choir", 0.7, 0.9, 0.15 } },
 	bud = { { "wind.suck", 1, 0.9 }, { "ab.charge.big", 0.8, 0.9 } },
-	burst = { { "ab.bassdrop", 1, 1.05 }, { "ab.boom.big", 1, 0.7 }, { "holy.chime", 0.8, 0.8 } },
+	burst = { { "ab.bassdrop", 1, 1.05 }, { "ab.boom.big", 1, 0.7 }, { "film.holy.burst", 0.6, 1 } },
 	land = { { "ab.boom.big", 0.55, 1.05 }, { "earth.burst", 0.5, 1.1 } },
-	giant = { { "ab.boom.big", 0.6, 0.95 }, { "earth.burst", 0.55, 0.95 } },
+	giant = { { "film.boom", 0.42, 1.05 }, { "film.hit.metal", 0.3, 0.95 } },
+	-- (the comet and the six lands' last beat, when a giant one comes down with them)
+	crashArm = { { "film.big.steel", 0.85, 1 }, { "film.hit.ring", 0.5, 0.8, 0.03 }, { "earth.burst", 0.6, 0.85 } },
+	beatArm = { { "film.end", 0.95, 1 }, { "film.hit.metal", 0.7, 0.75 }, { "film.hit.ring", 0.5, 0.6, 0.04 }, { "wind.big", 0.8, 0.7, 0.1 } },
+	-- (THE SYSTEM's weapon and the wings become one, ArchFx/Arms: it comes apart; a breath of quiet; the blow; its color
+	-- changes; it takes hold. `armStill` ends on its own last moment: ArchFx.still)
+	armApart = { { "film.rock.crack", 0.7, 1 }, { "film.rock.chips", 0.5, 1, 0.12 } },
+	armStill = { { "film.stop.metal", 0.75 } },
+	armBorn = { { "film.big.holy", 0.9, 1 } },
+	armColor = { { "film.holy.chorus", 0.55, 1 } },
+	armHold = { { "film.hit.metal", 0.9, 1 }, { "film.hit.ring", 0.6, 1, 0.02 } },
+	armHit = { { "film.hit.metal", 0.16, 1.25 } },
+	armStone = { { "film.rock.slab", 0.5, 1 }, { "film.rock.chips", 0.4, 0.95, 0.15 } },
 	cut_sand = { { "wind.burst", 0.42, 1.25 } }, cut_water = { { "water.boom", 0.4, 1.35 } }, cut_ice = { { "frost.shatter", 0.42, 1.15 } },
-	cut_fire = { { "fire.whoosh", 0.55, 1.05 } }, cut_leaf = { { "wind.burst", 0.3, 1.6 }, { "holy.chime", 0.16, 1.7 } }, cut_stone = { { "earth.crack", 0.5, 1.05 } },
+	cut_fire = { { "fire.whoosh", 0.55, 1.05 } }, cut_leaf = { { "wind.burst", 0.34, 1.5 } }, cut_stone = { { "earth.crack", 0.5, 1.05 } },
 }
 local STRIKE = { sand = "storm", water = "wave", ice = "spears", fire = "cone", leaf = "bloom", stone = "keys" }
 ArchFx.SOUND = SOUND
+ArchFx.QUIET = 0.15 -- (seconds without a sound before the wings burst open)
 local function hear(name: string, at: Vector3, share: number?)
 	if name == "keys" then
 		-- (a run up the keys: the same stone, each a step higher)
@@ -84,6 +97,21 @@ local function hear(name: string, at: Vector3, share: number?)
 			G.sound(s[1], at, s[2] * (share or 1), s[3])
 		end
 	end
+end
+ArchFx.hear = hear
+function ArchFx.kitOf(): any
+	return G
+end
+-- (all of it runs in to one moment, and then nothing, and then the blow)
+function ArchFx.still(wait: number)
+	local s = SOUND.armStill[1]
+	pcall(function()
+		(require(script.Parent:WaitForChild("MovieSfx")) :: any).rise(s[1], wait - ArchFx.QUIET, s[2])
+	end)
+end
+-- (ArchFx/Arms: the weapon and the wings as one, if they hold one of the six)
+local function arms(): any
+	return require(script:WaitForChild("Arms")) :: any
 end
 -- (your own screen: how hard, and how far it leans in)
 local SHAKE = { storm = { 0.2, 0 }, keys = { 0.35, -1.5 }, fall = { 0.5, -2 }, spears = { 0.3, -1 }, shatter = { 0.4, -2 }, wave = { 0.35, -1 }, cone = { 0.5, -2.5 }, bloom = { 0.25, -1 },
@@ -402,6 +430,10 @@ function ArchFx.ready(ch: Model)
 	end
 end
 function ArchFx.put(ch: Model, wait: number?)
+	local one = ch:GetAttribute("ArchArm") ~= nil
+	if one then
+		arms().on(ch, wait)
+	end
 	local w = raise(ch)
 	if not w then
 		return
@@ -419,14 +451,20 @@ function ArchFx.put(ch: Model, wait: number?)
 		w.X.play("dawn", { at = floor, time = wait, R = 24, high = high })
 		w.X.play("come", { at = floor, time = wait, R = 26 })
 		w.X.motion("come")
-		hear("dawn", root.Position)
+		if not one then
+			hear("dawn", root.Position)
+		end
 		task.delay(wait, function()
 			if w.on and w.ready and not w.dead and root.Parent then
 				w.X.wear(true)
 				w.X.pulse()
 				settle(w, true)
-				hear("open", root.Position)
-				hear("born", root.Position)
+				if one then
+					hear("armBorn", root.Position)
+				else
+					hear("open", root.Position)
+					hear("born", root.Position)
+				end
 				shake(w.me, "born")
 			end
 		end)
@@ -436,6 +474,7 @@ function ArchFx.put(ch: Model, wait: number?)
 	end
 end
 function ArchFx.take(ch: Model)
+	arms().off(ch)
 	local w = wear[ch]
 	if w and w.on then
 		w.on, w.at = false, os.clock()
@@ -500,6 +539,18 @@ function ArchFx.bud(ch: Model, d: any)
 		end
 	end)
 end
+-- (it is whole in the hand again)
+function ArchFx.armHome(ch: Model, me: boolean)
+	local w = wear[ch]
+	if w and w.ready and w.X and w.on then
+		w.X.pulse()
+		w.X.motion("flick")
+	end
+	shake(me, "last")
+end
+function ArchFx.armHit(ch: Model, d: any)
+	arms().hit(ch, d)
+end
 -- a giant one comes down on whoever the fourth blow struck (ArchMonarch.MERGE: the weapon and the wings are one)
 function ArchFx.giant(ch: Model, d: any)
 	local w = wear[ch]
@@ -507,13 +558,14 @@ function ArchFx.giant(ch: Model, d: any)
 		return
 	end
 	local at = V(d.at[1], (w and w.floorY) or d.at[2] - 3, d.at[3])
+	arms().giant(ch, { at = at, time = tonumber(d.time) or 0.45 })
 	task.delay(tonumber(d.time) or 0.45, function()
 		if not ch.Parent then
 			return
 		end
 		hear("giant", at, if mine(ch) then 1 else 0.6)
 		shake(mine(ch), "land")
-		if w and w.ready and not w.dead then
+		if w and w.ready and w.X and not w.dead then
 			w.X.play("crash", { at = at - w.kit.O, R = tonumber(d.radius) or 13, k = 6 })
 		end
 	end)
@@ -554,6 +606,7 @@ function ArchFx.six(ch: Model)
 end
 
 -- ══ the moves' beats ══
+ArchFx.GIANT = { dive = 1.4, lands = 2.1 } -- (how big the one is that comes down with a move: 1 is the fourth blow's)
 local marks: { [string]: any } = {}
 -- (the body with it: client/FormFx.hold)
 local HOLD: { [string]: any } = { rise = { "lift" }, dive = { "dive" }, crash = { "slam", 0.55 }, ["break"] = { "lift" }, beat = { "burst", 0.6 }, wave = { "burst", 0.3 }, cone = { "slam", 0.3 }, keys = { "slam", 0.3 } }
@@ -624,7 +677,25 @@ function ArchFx.beat(d: any, I: any)
 	local ev = d.ev
 	local ch = I.model
 	local w = ch and wear[ch]
-	if ev == "strike" then
+	-- (THE SYSTEM's weapon is one with them: a giant one comes down with the comet, and on the last beat of the six lands)
+	local armed = ch and arms().of(ch) ~= nil
+	if armed then
+		local time = tonumber(d.time) or 1
+		local to = V(I.to.X, I.floor, I.to.Z)
+		if ev == "rise" then
+			arms().giant(ch, { at = to, time = time + 0.6, hang = time + 0.3, scale = ArchFx.GIANT.dive })
+		elseif ev == "dive" and not arms().aim(ch, to, time) then
+			arms().giant(ch, { at = to, time = time, scale = ArchFx.GIANT.dive })
+		elseif ev == "break" then
+			arms().giant(ch, { at = V(I.at.X, I.floor, I.at.Z), time = 1.35, hang = 1, late = math.max(0, time - 1.35), scale = ArchFx.GIANT.lands })
+			if I.me then
+				task.delay(math.max(0, time - 2.2), ArchFx.still, math.min(time, 2.2))
+			end
+		end
+	end
+	if armed and (ev == "crash" or ev == "beat") then
+		hear(ev .. "Arm", I.at)
+	elseif ev == "strike" then
 		hear(STRIKE[d.kind] or "keys", I.at, 0.9)
 	elseif ev ~= "mark" then
 		hear(ev, I.at)
