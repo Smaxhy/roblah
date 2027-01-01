@@ -1,0 +1,137 @@
+--[[
+	THE DUNGEON BENEATH ON THIS SCREEN (docs/DUNGEON_BENEATH.md). Everything the server says about it comes in here,
+	{ fx = "beneath", cue = ... }, and goes to the part that knows it. What the server only shows (attributes on what is
+	tagged) each part reads by itself once it runs.
+
+		Beneath.start({ call })      once (client/HunterLive)
+		Beneath.on(d)                one message
+		Beneath.curtain(k, secs)     the screen goes black (1) or clear (0)
+
+	cues: down / up        they go down to it (black) / they don't after all
+	      doors            the doors open: black, till the film begins
+	      film {name, n, from}   one of client/Films, for everybody at once; said back with its n when it is over here
+	      gate, still      the old gate comes out of the wall / is stone again       (GateScene)
+	      wake             a statue steps down                                       (Place)
+	      anything else    the fight's                                               (FightFx)
+]]
+local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
+
+local Beneath: any = {}
+local cfg: any = {}
+local PARTS = { "Place", "Gravity", "Anim", "FightFx", "GateScene", "Panel" }
+local parts: { [string]: any } = {}
+
+local function part(name: string): any
+	if parts[name] == nil then
+		local file = script:FindFirstChild(name)
+		local ok, made = false, nil
+		if file then
+			ok, made = pcall(require, file)
+			if not ok then
+				warn("[Beneath] " .. name .. ": " .. tostring(made))
+			end
+		end
+		parts[name] = if ok then made else false
+	end
+	return parts[name] or nil
+end
+Beneath.part = part
+
+-- ── black ──
+local black: any = nil
+local goal, speed, off = 0, 4, 0
+function Beneath.curtain(k: number, secs: number?, most: number?)
+	if not black then
+		local gui = Instance.new("ScreenGui")
+		gui.Name, gui.IgnoreGuiInset, gui.ResetOnSpawn, gui.DisplayOrder = "BeneathCurtain", true, false, 900
+		local f = Instance.new("Frame")
+		f.Name, f.Size, f.BorderSizePixel = "Black", UDim2.fromScale(1, 1), 0
+		f.BackgroundColor3, f.BackgroundTransparency = Color3.new(0, 0, 0), 1
+		f.Parent = gui
+		gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+		black = { gui = gui, frame = f, k = 0 }
+		RunService.Heartbeat:Connect(function(dt)
+			-- (never longer than it was meant to: nobody is left in the dark by a message that didn't come)
+			if goal > 0 and os.clock() > off then
+				goal, speed = 0, 2
+			end
+			if black.k ~= goal then
+				local step = math.min(dt, 0.1) * speed
+				black.k = if goal > black.k then math.min(goal, black.k + step) else math.max(goal, black.k - step)
+				black.frame.BackgroundTransparency = 1 - black.k
+				gui.Enabled = black.k > 0
+			end
+		end)
+	end
+	goal, speed = k, 1 / math.max(0.05, secs or 0.5)
+	off = os.clock() + (most or 6)
+end
+function Beneath.dark(): number
+	return if black then black.k else 0
+end
+
+-- ── a film for everybody ──
+local function film(d: any)
+	local Cinematics = require(script.Parent:WaitForChild("Cinematics")) :: any
+	task.spawn(function()
+		-- (something else still has the camera: it waits its turn)
+		local patience = os.clock() + 8
+		while Cinematics.active() and os.clock() < patience do
+			task.wait(0.1)
+		end
+		local ok, err = pcall(function()
+			Cinematics.film(d.name, {
+				from = if Cinematics.mode() == "short" then d.again else d.from,
+				long = d.long,
+				began = function()
+					Beneath.curtain(0, 0.45)
+				end,
+			})
+		end)
+		if not ok then
+			warn("[Beneath] the film: " .. tostring(err))
+		end
+		Beneath.curtain(0, 0.4)
+		if d.n and cfg.call then
+			cfg.call("hwBeneath", { n = d.n })
+		end
+	end)
+end
+
+function Beneath.on(d: any)
+	local cue = d.cue
+	if cue == "film" then
+		film(d)
+	elseif cue == "doors" then
+		Beneath.curtain(1, 0.5, 14)
+	elseif cue == "down" then
+		Beneath.curtain(1, 0.6, 5)
+	elseif cue == "up" then
+		Beneath.curtain(0, 0.4)
+	end
+	for _, name in PARTS do
+		local p = part(name)
+		if p and p.on then
+			local ok, err = pcall(p.on, d)
+			if not ok then
+				warn("[Beneath] " .. name .. ", " .. tostring(cue) .. ": " .. tostring(err))
+			end
+		end
+	end
+end
+
+function Beneath.start(o: any)
+	cfg = o or {}
+	for _, name in PARTS do
+		local p = part(name)
+		if p and p.start then
+			local ok, err = pcall(p.start, cfg)
+			if not ok then
+				warn("[Beneath] " .. name .. ": " .. tostring(err))
+			end
+		end
+	end
+end
+
+return Beneath

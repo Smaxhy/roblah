@@ -2260,7 +2260,8 @@ Cinematics.watch = function()
 end
 -- ONE OF THE FILMS (client/Films): a quarter of a minute round your own body, with the game's sounds.
 -- It waits for nothing and yields till it is over; any key (after a moment) ends it. false: it didn't play.
-function Cinematics.film(name: string): boolean
+-- o: from (the second it begins at), began (called as its first picture is there)
+function Cinematics.film(name: string, o: any?): boolean
 	if filming or cur or Cinematics.mode() == "off" or (cfg.walking and not cfg.walking()) then
 		return false
 	end
@@ -2280,13 +2281,17 @@ function Cinematics.film(name: string): boolean
 			end
 		end)
 		good = Films.play(name, {
+			from = o and o.from,
 			onDone = function()
 				Sound.close(name, skipped)
 			end,
 			hud = function()
 				local back = if cfg.hud then cfg.hud() else nil
 				t0 = clock()
-				Sound.open(name, 20)
+				Sound.open(name, if o and o.long then o.long else 20)
+				if o and o.began then
+					pcall(o.began)
+				end
 				if ensureUi() then
 					ui.gui.Enabled = true
 					Cinematics.sayHow(ui, nil, true)

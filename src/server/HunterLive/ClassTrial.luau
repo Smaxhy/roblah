@@ -459,7 +459,8 @@ function ClassTrial.install(H: any): any
 		CT.watch(inst, now)
 		if room.kind == "boss" then
 			stepKeeper(inst, room, now)
-			return left == 0
+			-- (one with a film for its end is over when the film is: server/HunterLive/Beneath)
+			return left == 0 and not (def.filmEnd and room.endUntil and now < room.endUntil)
 		end
 		local stage = def.stages[room.index]
 		local T = room.trial
