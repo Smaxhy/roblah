@@ -7,7 +7,7 @@
 	server. Never somebody who lies on the floor right now and would have to look at it. Nobody like that: you yourselves.
 	What is kept of them: their look, class and first name, as long as they are here. Nothing else, and nothing is saved.
 
-		Copies.fell(player, life, look)                somebody went down before it
+		Copies.fell(F, player)                         somebody went down before it
 		Copies.whose(F) -> { { first, class, look } }  who may come back, in this fight
 		local C = Copies.new(F)     C.call(n)   C.step(now)   C.up() -> number   C.clear()
 ]]
@@ -15,20 +15,8 @@ local Copies = {}
 local V3 = Vector3.new
 
 Copies.TUNE = { hp = 0.0105, speed = 17, lasts = 24, misses = 3, near = { cut = 10, bolt = 30, burst = 26 } }
-Copies.book = {} :: { any } -- { player, first, class, look, at }
+Copies.book = {} :: { any } -- { player, first, class, look }
 
-function Copies.fell(player: any, life: any, look: any)
-	for i = #Copies.book, 1, -1 do
-		local e = Copies.book[i]
-		if e.player == player or not e.player.Parent then
-			table.remove(Copies.book, i)
-		end
-	end
-	table.insert(Copies.book, { player = player, first = tostring(life and life.first or "A Hunter"), class = nil, life = nil, look = look, at = os.clock() })
-	if #Copies.book > 12 then
-		table.remove(Copies.book, 1)
-	end
-end
 local function page(F: any, player: any): any
 	local session = F.X.H.sessions[player]
 	local life = session and F.X.L.lifeOf(session)
@@ -38,6 +26,20 @@ local function page(F: any, player: any): any
 	local class = F.X.L.classOf and F.X.L.classOf(life) or "fighter"
 	local look = if type(life.r6) == "table" then life.r6 else session.profile.Data.r6
 	return { player = player, first = tostring(life.first or "A Hunter"), class = class, look = look }
+end
+function Copies.fell(F: any, player: any)
+	local e = page(F, player)
+	for i = #Copies.book, 1, -1 do
+		if Copies.book[i].player == player or not Copies.book[i].player.Parent then
+			table.remove(Copies.book, i)
+		end
+	end
+	if e then
+		table.insert(Copies.book, e)
+		if #Copies.book > 12 then
+			table.remove(Copies.book, 1)
+		end
+	end
 end
 Copies.page = page
 function Copies.whose(F: any): { any }

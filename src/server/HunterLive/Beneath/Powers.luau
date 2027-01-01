@@ -27,7 +27,7 @@ Powers.TUNE = {
 	gap = 0.55, -- (between two of its plain blows)
 	open = 3.1, -- (after a power: it stands there)
 	plain = { 2, 3 }, -- (so many plain blows between two powers)
-	authority = { up = 21, upFor = 1.45, low = -27, heights = { 17, 21, 19, 23 }, every = 3.1 },
+	authority = { up = 21, upFor = 1.1, low = -34, high = 17, heights = { 17, 21, 19, 23 }, every = 3.1 },
 	nullify = { inside = 1.3, outside = 0.4 },
 	fracture = { first = 6, more = 5, least = 15, back = 26, hang = 20 },
 	replicate = { 2, 2, 3, 4, 4, 5 },
@@ -179,9 +179,14 @@ function Powers.new(F: any): any
 				table.insert(up, i)
 			end
 		end
-		for _ = 1, 2 do
+		for k = 1, 2 do
 			for _, p in here do
 				take(p.at)
+			end
+			if k == 1 then
+				-- (two beside it: from there it can be reached)
+				take(F.b.at)
+				take(F.b.at)
 			end
 		end
 		while #up < math.min(12, 4 + #here) do
@@ -203,6 +208,8 @@ function Powers.new(F: any): any
 			F.act(m, "hold", 0)
 			B.pull(F.inst, t.up, t.upFor)
 			P.pulled = true
+			-- (it goes up with you: what hangs there is where you fight now)
+			F.leap(F.b, floor(F.b.at) + V3(0, t.high, 0), 1.3, 0)
 		end)
 		F.after(wind + t.upFor, function()
 			B.pull(F.inst, t.low, hang - t.upFor + 0.3)
@@ -233,6 +240,7 @@ function Powers.new(F: any): any
 			-- everything falls back at once
 			B.pull(F.inst, 0, 0)
 			P.pulled, P.safe, P.plateAt = nil, nil, nil
+			F.leap(F.b, floor(F.b.at), 0.5, 0)
 			for _, i in up do
 				F.tiles.mend(i)
 			end
