@@ -116,9 +116,12 @@ return {
 		elseif g.part == 3 then
 			g.S.nextAt = math.huge
 		end
-		for _, q in g.G.list do
-			if not (S_.turn == q) then
-				q.nextAt = math.huge
+		for k, q in g.G.list do
+			q.nextAt = math.huge
+			if S_.front and q ~= S_.front and not q.down and not q.b.leap and (q.b.at - F.c).Magnitude < 110 then
+				-- (the others stay out of the picture)
+				F.stand(q.b)
+				F.put(q.b, F.place(if k % 2 == 0 then 92 else -92, 84), nil, true)
 			end
 		end
 		for _, s in shots do

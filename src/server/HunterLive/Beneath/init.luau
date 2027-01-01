@@ -113,6 +113,17 @@ function Beneath.install(D: any, X: any): any
 			end)
 		end
 	end
+	-- THE BLOW THAT ENDS IT, before the ending film: everybody sees it land (client/Beneath/FightCues, sysLast). -> seconds
+	B.BLOW = 1.2
+	function B.lastBlow(inst: any, boss: any, by: Player?): number
+		pcall(function()
+			local model = boss.m.model
+			local mine = by and by.Character and by.Character.PrimaryPart
+			boss.system.F.act(boss.m, "stagger", 0)
+			B.cue(inst, "sysLast", { from = if mine then { mine.Position.X, mine.Position.Y, mine.Position.Z } else nil, body = model, secs = B.BLOW })
+		end)
+		return B.BLOW
+	end
 	-- (the fight goes on once everybody who stands in there has seen it, skipped it, or left)
 	local function all(inst: any): boolean
 		local f = inst.bnFilm

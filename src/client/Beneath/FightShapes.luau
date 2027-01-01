@@ -35,6 +35,7 @@ Shapes.BLUE = Color3.fromRGB(104, 178, 255) -- (where it is safe: client/FloorMa
 
 Shapes.INK = Color3.fromRGB(44, 30, 84)
 Shapes.white = false -- (the place has gone white: client/Beneath/Place, SysPlace)
+Shapes.floorY = 0
 function Shapes.ink(color: Color3): Color3
 	if not Shapes.white then
 		return color
@@ -494,14 +495,17 @@ function Shapes.line(): any?
 			part.CFrame = CF(p0)
 			a.Position, b.Position = Vector3.zero, p1 - p0
 			beam.Enabled = true
+			-- (the floor stays black in the white space, so what is low is before it)
+			l.high = (p0.Y + p1.Y) / 2 - Shapes.floorY > 12
 		end
 		function l.look(color: Color3, w: number, seen: number?, w1: number?)
-			-- (in its white space a pale line isn't there: it is drawn dark)
-			color = Shapes.ink(color)
+			-- (in its white space a pale line in the air isn't there: it is drawn dark)
+			local ink = l.high and Shapes.white
+			color = if ink then Shapes.ink(color) else color
 			if l.color ~= color then
 				l.color = color
 				beam.Color = ColorSequence.new(color)
-				beam.LightEmission = if Shapes.white or l.isDark then 0 else 0.4
+				beam.LightEmission = if ink or l.isDark then 0 else 0.4
 			end
 			beam.Width0, beam.Width1 = w, w1 or w
 			local t = math.clamp(seen or 0, 0, 1)

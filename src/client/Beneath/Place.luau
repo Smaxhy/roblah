@@ -1051,13 +1051,23 @@ local function glowOf(G: any, s: any, k: number) -- (0: as it always is; 1: abou
 end
 -- the cracks that run through all of it before it goes: seen from every side of the plate
 local function cracked(G: any, s: any, k: number)
-	if k > 0 and not s.web then
-		local one = kit("web" .. s.v, function()
-			return Stone.slabCracks(s.v)
+	s.webK = k
+	if k > 0 and not s.web and not s.weaving then
+		-- (its mesh is waited for the first time, and the plate goes on meanwhile: one of them makes it, and only if it is
+		-- still wanted by then)
+		s.weaving = true
+		task.spawn(function()
+			local one = kit("web" .. s.v, function()
+				return Stone.slabCracks(s.v)
+			end)
+			s.weaving = nil
+			if not one or st ~= G or (s.webK or 0) <= 0 then
+				return
+			end
+			local _, w = lay(G, one, s.cf * s.turn, nil, nil, G.zones[4].folder)
+			s.web = w
+			s.wmid = one.light and one.light:GetAttribute("Mid") or Vector3.zero
 		end)
-		local _, w = lay(G, one, s.cf * s.turn, nil, nil, G.zones[4].folder)
-		s.web = w
-		s.wmid = one and one.light and one.light:GetAttribute("Mid") or Vector3.zero
 	end
 	if s.web then
 		if k <= 0 then
@@ -1285,6 +1295,44 @@ end
 local function gone(part: any, k: number)
 	if part and abs(part.Transparency - k) > 0.015 then
 		part.Transparency = k
+	end
+end
+-- YOU ALWAYS SEE YOUR HUNTER: a slab between your eye and them (it hangs before the camera, or the camera is under the
+-- plate) goes thin on your own screen. Ten times a second, and only what changes
+Place.THIN = 0.78
+function Place.between(s: any, eye: Vector3, me: Vector3): boolean
+	local a, b = s.cf:PointToObjectSpace(eye), s.cf:PointToObjectSpace(me)
+	local top, low = 0.2, -Lay.THICK * 1.6
+	if (a.Y > top and b.Y > top) or (a.Y < low and b.Y < low) then
+		return false
+	end
+	local d = b - a
+	local t0, t1 = 0, 1
+	if abs(d.Y) > 0.01 then
+		local u, w = (top - a.Y) / d.Y, (low - a.Y) / d.Y
+		t0, t1 = max(t0, min(u, w)), min(t1, max(u, w))
+	end
+	for k = 0, 6 do
+		local p = a + d * (t0 + (t1 - t0) * k / 6)
+		if t1 >= t0 and p.X * p.X + p.Z * p.Z < (Lay.SIDE * 0.96) ^ 2 then
+			return true
+		end
+	end
+	return false
+end
+local function thinStep(G: any, eye: Vector3, me: Vector3?)
+	for _, s in G.slabs do
+		local want = if me and s.part and not s.pieces and Place.between(s, eye, me + V(0, 1.5, 0)) then Place.THIN else 0
+		local k = s.thin or 0
+		if k ~= want then
+			k = if want > k then min(want, k + 0.26) else max(want, k - 0.2)
+			s.thin = k
+			for _, p in { s.part or false, s.light or false } do
+				if p and veiled[p] ~= true then
+					Place.veil(p, k)
+				end
+			end
+		end
 	end
 end
 -- the state it is in, and how far along. Ten times a second while something changes, and then no more
@@ -1671,6 +1719,9 @@ function Place.step(dt: number, now: number, eye: Vector3, me: Vector3?, look: V
 	G.tenth += dt
 	if G.tenth >= 0.1 then
 		stateStep(G, now, G.tenth)
+		if G.slabsDrawn and G.zones[4] and G.zones[4].shown then
+			thinStep(G, eye, me)
+		end
 		G.tenth = 0
 		-- (the doors' wheels: slowly, and only while anybody can see them)
 	end

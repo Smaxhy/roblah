@@ -29,7 +29,7 @@ local Shapes = require(script.Parent:WaitForChild("FightShapes")) :: any
 
 local Fx: any = { LOOK = {}, CUE = {}, clock = 0 }
 local V, CF, ANG = Vector3.new, CFrame.new, CFrame.Angles
-local rad, sin, cos, pi, min, max, clamp, sqrt = math.rad, math.sin, math.cos, math.pi, math.min, math.max, math.clamp, math.sqrt
+local rad, sin, cos, pi, min, max, clamp, sqrt, abs = math.rad, math.sin, math.cos, math.pi, math.min, math.max, math.clamp, math.sqrt, math.abs
 local UP = V(0, 1, 0)
 local PALE, VIOLET, STONE, BONE = Shapes.PALE, Shapes.VIOLET, Shapes.STONE, Shapes.BONE
 
@@ -688,8 +688,11 @@ local function stepBridges()
 	end
 end
 
--- ── the copies ── (a thin pale edge, and they are never quite there)
+-- ── the copies ── (made of light, with a thin pale edge; they are never quite there, and each lacks a piece: it was
+-- copied from somebody who lost one fight, and that is all it knows of them)
 local copies: { [any]: any } = {}
+local LACKS = { "Left Arm", "Left Leg", "Right Leg", "Left Arm" }
+local VEIL = Color3.fromRGB(122, 104, 214)
 local function copyIn(m: any)
 	if copies[m] then
 		return
@@ -697,22 +700,79 @@ local function copyIn(m: any)
 	local hl = Instance.new("Highlight")
 	hl.Name = "SysCopyEdge"
 	hl.FillColor, hl.OutlineColor = Shapes.DEEP, PALE
-	hl.FillTransparency, hl.OutlineTransparency = 0.45, 0.15
+	hl.FillTransparency, hl.OutlineTransparency = 0.6, 0.15
 	hl.DepthMode = Enum.HighlightDepthMode.Occluded
 	hl.Parent = m
-	copies[m] = { hl = hl, seed = rnd(0, 9) }
+	local n = 0
+	for _ in copies do
+		n += 1
+	end
+	copies[m] = { hl = hl, seed = rnd(0, 9), lacks = LACKS[n % #LACKS + 1], done = {}, look = 0, scans = 0, bits = {} }
 end
+-- its colors, and what it lacks (what it wears comes a moment after it)
+local function copyLook(m: any, c: any)
+	local limb = m:FindFirstChild(c.lacks)
+	for _, p in m:GetDescendants() do
+		if c.done[p] then
+			continue
+		end
+		c.done[p] = true
+		pcall(function()
+			if p:IsA("BasePart") then
+				if p.Transparency >= 1 then
+					return
+				end
+				p.Color = p.Color:Lerp(VEIL, 0.62)
+				local off = false
+				if limb then
+					local q = limb.CFrame:PointToObjectSpace(p.CFrame.Position)
+					local h = limb.Size / 2
+					off = p == limb or (abs(q.X) < h.X + 0.25 and abs(q.Y) < h.Y + 0.25 and abs(q.Z) < h.Z + 0.35 and p.Size.Magnitude < 3.2)
+				end
+				p.LocalTransparencyModifier = if off then 1 else 0.22
+			elseif p:IsA("Shirt") or p:IsA("Pants") then
+				p.Color3 = VEIL
+			elseif p:IsA("Decal") then
+				p.Color3 = VEIL
+			end
+		end)
+	end
+	if limb and #c.bits == 0 then
+		for k = 1, 3 do
+			c.bits[k] = Shapes.own("shard" .. k)
+		end
+	end
+	c.limb = limb
+end
+local function copyOut(c: any)
+	for _, p in c.bits do
+		Shapes.give(p)
+	end
+	c.bits = {}
+end
+local BIT = { color = BONE, light = PALE }
 local function stepCopies()
 	local clock = Fx.clock
 	for m, c in copies do
 		if not m.Parent then
 			copies[m] = nil
+			copyOut(c)
 			continue
+		end
+		if c.scans < 6 and clock >= c.look then
+			c.look, c.scans = clock + 0.35, c.scans + 1
+			copyLook(m, c)
 		end
 		local bad = m:GetAttribute("SysAct") == "misses"
 		local f = sin(clock * 23 + c.seed) * sin(clock * 7.3 + c.seed)
-		c.hl.FillTransparency = if bad then (if f > 0 then 0.95 else 0.1) else 0.42 + 0.12 * f
+		c.hl.FillTransparency = if bad then (if f > 0 then 0.95 else 0.1) else 0.58 + 0.12 * f
 		c.hl.OutlineTransparency = if bad then 0.5 + 0.5 * f else 0.15
+		if c.limb and c.limb.Parent then
+			for k, p in c.bits do
+				-- (where the piece would be: small splinters that can't find their place)
+				Shapes.put(p, c.limb.CFrame * CF(0.25 * sin(clock * 2.1 + k * 2), 0.75 - k * 0.5 + 0.15 * sin(clock * 3 + k), 0.25 * sin(clock * 1.7 + k)) * ANG(clock * (1 + k * 0.3), clock * 1.3 + k, 0), 0.24 + 0.05 * k, BIT)
+			end
+		end
 	end
 end
 
@@ -857,7 +917,8 @@ local function stepHush(dt: number)
 		gray.Name = "SysHush"
 		gray.Parent = Lighting
 	end
-	gray.Saturation, gray.Contrast = -0.75 * k, 0.06 * k
+	-- (gray, but a red mark on the floor stays red)
+	gray.Saturation, gray.Contrast = -0.5 * k, 0.05 * k
 end
 
 -- ═════ ITS LOOP ═════
@@ -870,7 +931,7 @@ function Fx.step(dt: number)
 		for _, m in Tags:GetTagged("Beneath") do
 			white = white or m:GetAttribute("SysPlace") == "white"
 		end
-		Shapes.white = white
+		Shapes.white, Shapes.floorY = white, Fx.centre().Y
 	end
 	for _, j in table.clone(jobs) do
 		if not j.over then
@@ -944,6 +1005,11 @@ function Fx.stop()
 	end
 	table.clear(stones)
 	table.clear(bridges)
+	for _, c in copies do
+		copyOut(c)
+		c.hl:Destroy()
+	end
+	table.clear(copies)
 	for _, b in bodies do
 		unrim(b)
 	end
