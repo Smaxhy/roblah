@@ -733,6 +733,9 @@ local function ensureUi(): any
 		}, gui)
 		pcall(function()
 			skip.Activated:Connect(function()
+				if Cinematics.skipFilm() then
+					return
+				end
 				Cinematics.skip(true)
 			end)
 		end)
@@ -746,6 +749,7 @@ local function ensureUi(): any
 end
 -- (the screen goes once nothing's on it: the bars are in, the card is gone)
 local filming = false -- (one of client/Films: Cinematics.film)
+local filmSkip: (() -> ())? = nil -- (SKIP pressed while one of them plays)
 local owned: any = nil -- what was taken while cutscenes play (put back after the last)
 local cur: any = nil -- the cutscene playing
 local function maybeHide()
@@ -954,7 +958,7 @@ local function card(spec: any)
 		local veil = new("Frame", { Name = "Veil", Position = UDim2.fromOffset(-60, -26), Size = UDim2.new(1, 60, 1, 52), BackgroundColor3 = TC.shade or BLACK, BorderSizePixel = 0, ZIndex = 4 }, body)
 		new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.12, 0.15), NumberSequenceKeypoint.new(0.45, 0.35), NumberSequenceKeypoint.new(1, 1) }) }, veil)
 		table.insert(fades, { veil, "BackgroundTransparency", 0.3 })
-		local b = badge(92)
+		local b = if spec.plain then nil else badge(92)
 		if b then
 			(b :: any).AnchorPoint = Vector2.new(0, 0.5);
 			(b :: any).Position = UDim2.new(0, 0, 0.5, 0)
@@ -1469,7 +1473,7 @@ local function start(item: any): boolean
 		plan:fit(item.budget)
 	end
 	-- (never longer than its kind may be)
-	plan:fit(if plan.staging and kind == "worldBoss" then 7.2 else Cinematics.MAX[kind] or Cinematics.MAX.other)
+	plan:fit(if plan.staging and kind == "worldBoss" then 7.2 else plan.most or Cinematics.MAX[kind] or Cinematics.MAX.other)
 	table.sort(plan.cues, function(a, b)
 		return a.t < b.t
 	end)
@@ -2065,6 +2069,13 @@ function Cinematics.play(data: any): (boolean, string)
 	return false, "nothing"
 end
 
+-- (SKIP on a phone, where there is no Enter: one of client/Films ends by it too)
+function Cinematics.skipFilm(): boolean
+	if filming and filmSkip then
+		filmSkip()
+	end
+	return filming
+end
 -- skip the one playing (the next waiting, if any, goes on)
 function Cinematics.skip(byInput: boolean?): boolean
 	if not cur then
@@ -2259,26 +2270,95 @@ end
 Cinematics.watch = function()
 	watch()
 end
--- ONE OF THE FILMS (client/Films): a quarter of a minute round your own body, with the game's sounds.
--- It waits for nothing and yields till it is over; any key (after a moment) ends it. false: it didn't play.
--- o: from (the second it begins at), began (called as its first picture is there)
-function Cinematics.film(name: string, o: any?): boolean
-	if filming or cur or Cinematics.mode() == "off" or (cfg.walking and not cfg.walking()) then
-		return false
+
+-- ── the films (client/Films): a quarter of a minute or two round your own body, with the game's sounds ──
+-- EVERYTHING ELSE ON THE SCREEN STEPS ASIDE FOR IT, what comes up meanwhile too: cfg.hud only knows the fight's own two.
+-- The mod button, the notices, a friend's name, the chat lay over the films. -> puts it all back
+local OWN = { HunterCinematics = true, BeneathCurtain = true, FilmWords = true, ActorsWings = true }
+local CORE = { "Chat", "PlayerList" }
+local function clearScreen(): () -> ()
+	local home = Players.LocalPlayer and Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	local off: { [any]: boolean } = {}
+	local function look()
+		for _, x in if home then home:GetChildren() else {} do
+			if x:IsA("LayerCollector") and not OWN[x.Name] and (x :: any).Enabled then
+				off[x] = true
+				;(x :: any).Enabled = false
+			end
+		end
+	end
+	look()
+	local conn = RunService.Heartbeat:Connect(look)
+	local StarterGui, core = game:GetService("StarterGui"), {}
+	for _, name in CORE do
+		pcall(function()
+			local which = (Enum.CoreGuiType :: any)[name]
+			if StarterGui:GetCoreGuiEnabled(which) then
+				StarterGui:SetCoreGuiEnabled(which, false)
+				core[which] = true
+			end
+		end)
+	end
+	local prompts = pcall(function()
+		local P = game:GetService("ProximityPromptService")
+		assert(P.Enabled)
+		P.Enabled = false
+	end)
+	return function()
+		conn:Disconnect()
+		for x in off do
+			if x.Parent then
+				x.Enabled = true
+			end
+		end
+		for which in core do
+			pcall(StarterGui.SetCoreGuiEnabled, StarterGui, which, true)
+		end
+		if prompts then
+			pcall(function()
+				game:GetService("ProximityPromptService").Enabled = true
+			end)
+		end
+	end
+end
+-- ONE OF THEM. Yields till it is over; Enter, a pad's B or Start, or SKIP ends it after a moment.
+-- o: from and long (seconds), began (its first picture is there), over (fn(skipped), just before the game is seen again),
+-- first (whatever else is on is ended for it), stand (a CFrame: where the Hunter is afterwards).
+-- -> did it play (also if it was skipped)?, and why not, or that it was skipped
+function Cinematics.film(name: string, o: any?): (boolean, string?)
+	if filming then
+		return false, "another film is on"
+	elseif Cinematics.mode() == "off" then
+		return false, "off"
+	elseif cfg.walking and not cfg.walking() then
+		return false, "not walking"
+	end
+	if cur or owned then
+		if not (o and o.first) then
+			return false, "a cutscene is on"
+		end
+		Cinematics.abort()
 	end
 	filming = true
-	local good = false
+	local good, skipped = false, false
 	local conn: any = nil
-	pcall(function()
+	local last: any = nil
+	local fine, why = pcall(function()
 		local folder = script.Parent:WaitForChild("Films")
 		local Films, Sound = require(folder) :: any, require(folder:WaitForChild("Sound")) :: any
 		freeze()
-		local t0: number?, skipped = nil, false
-		conn = UserInputService.InputBegan:Connect(function(input, gp)
-			if t0 and clock() - t0 > 2 and isSkip(input, gp == true) and meant(input) then
+		local t0: number? = nil
+		local function skip()
+			if t0 and clock() - t0 > 2 and not skipped then
 				blockUntil = clock() + 0.3
 				skipped = true
 				Films.stop()
+			end
+		end
+		filmSkip = skip
+		conn = UserInputService.InputBegan:Connect(function(input, gp)
+			if isSkip(input, gp == true) and meant(input) then
+				skip()
 			end
 		end)
 		good = Films.play(name, {
@@ -2288,6 +2368,7 @@ function Cinematics.film(name: string, o: any?): boolean
 			end,
 			hud = function()
 				local back = if cfg.hud then cfg.hud() else nil
+				local screens = clearScreen()
 				t0 = clock()
 				Sound.open(name, if o and o.long then o.long else 20)
 				if o and o.began then
@@ -2303,7 +2384,16 @@ function Cinematics.film(name: string, o: any?): boolean
 						end
 					end)
 				end
-				return back
+				return function()
+					-- (before anything of the game is seen again)
+					if o and o.over then
+						pcall(o.over, skipped)
+					end
+					screens()
+					if back then
+						back()
+					end
+				end
 			end,
 			onBeat = function(beat)
 				Sound.beat(name, beat)
@@ -2311,10 +2401,40 @@ function Cinematics.film(name: string, o: any?): boolean
 			onTime = function(t)
 				Sound.time(name, t)
 			end,
+			onEnd = function(ending)
+				last = ending
+			end,
 		})
 	end)
+	filmSkip = nil
 	if conn then
 		conn:Disconnect()
+	end
+	-- THE GAME GOES ON WHERE THE FILM ENDS: the Hunter stands where it left them, and the camera eases from its last look to
+	-- the player's own. (A film without such an end: the curtain is down, client/Beneath)
+	local handed, no = pcall(function()
+		local c = Workspace.CurrentCamera
+		local ch, root, hum = me()
+		if not (c and ch and root and hum) or hum.Health <= 0 then
+			return
+		end
+		local stand = o and o.stand
+		local dist = math.clamp((c.CFrame.Position - root.CFrame.Position).Magnitude, 6, 40)
+		if stand and (root.CFrame.Position - stand.Position).Magnitude > 2 and (root.CFrame.Position - stand.Position).Magnitude < 400 then
+			ch:PivotTo(stand)
+			root.AssemblyLinearVelocity = Vector3.zero
+		end
+		if last and last.cam then
+			local from = root.CFrame * last.cam
+			local focus = root.CFrame.Position + UP * 1.5
+			c.CameraType, c.CameraSubject = Enum.CameraType.Custom, hum
+			c.CFrame = aim(focus - from.LookVector * dist, focus)
+			back = { from = from, fromFov = last.fov or c.FieldOfView, fov = c.FieldOfView, t = 0, d = 0.9 }
+			bind()
+		end
+	end)
+	if not handed then
+		warn("[Cinematics] after the film " .. name .. ": " .. tostring(no))
 	end
 	filming = false
 	unfreeze()
@@ -2322,7 +2442,10 @@ function Cinematics.film(name: string, o: any?): boolean
 		ui.skip.TextTransparency, ui.hint.TextTransparency = 1, 1
 		maybeHide()
 	end
-	return good
+	if not fine then
+		warn("[Cinematics] the film " .. name .. ": " .. tostring(why))
+	end
+	return good, if skipped then "skipped" elseif not good then tostring(why or "it couldn't be played") else nil
 end
 -- one that has the camera is playing (a card-only one leaves the camera and the controls alone)
 function Cinematics.active(): boolean
@@ -2814,6 +2937,8 @@ DIRECT.beneathGate = function(d, S, P)
 	require(script.Parent:WaitForChild("Beneath"):WaitForChild("GateScene")).film(P, MOVES, {
 		at = d.at, high = d.high, me = S.me, clearEye = clearEye, ignore = S.ignore,
 	})
+	-- (it comes while the last blows are still being struck: no blow ends it. And no camera flying home through your head)
+	P.calm, P.noBlend = true, true
 end
 
 -- THE DOOR CLOSES BEHIND YOU (a Double Dungeon: the party is down in the Hollow). `at` is the
@@ -2955,7 +3080,14 @@ local function bossBeat(d: any, S: any, P: any, spec: any, film: (any) -> any)
 	local at = v3(d.at)
 	local model = if d.body and d.body.Parent then d.body elseif at then modelNear(at, "Boss", 60) else nil
 	local B = bounds(model)
-	local max = math.min(Cinematics.MAX[d.kind], tonumber(d.hold) or 9)
+	-- (THE SYSTEM's is longer, and comes in the middle of your blows: no blow ends it)
+	local own = if d.kind == "bossPhase" then (shared_("BossEntrances") or { phaseSecs = {} }).phaseSecs[d.boss or ""] else nil
+	P.calm, P.most = own ~= nil, own
+	if own then
+		-- (and its words are in its own pale hand: no badge of a Gate, nothing red)
+		spec.style, spec.plain, spec.red, spec.color, spec.hold = "soft", true, false, Color3.fromRGB(206, 214, 255), 1.4
+	end
+	local max = math.min(own or Cinematics.MAX[d.kind], tonumber(d.hold) or 9)
 	if model and B and max >= 1.8 and not menuOpen() and Cinematics.mode() == "full" and not S.short and d.seen ~= true and S.root and S.alive and (B.center - S.me).Magnitude < 400 then
 		P.ignore = ignoreList({ S.folder, model })
 		P.subject = model

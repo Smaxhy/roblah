@@ -248,24 +248,37 @@ Rig.run("beneath_frame_check", { maxSeconds = 60000, hunters = { { "Kai", 941, 6
 			return pushed("film", n2, kai)
 		end)
 		local f2 = pushed("film", n2, mira)
-		check(f1 and f1.from == 24, "who has seen it sees its end", f1 and f1.from)
-		check(f2 and f2.from == nil, "who hasn't, all of it", f2 and f2.from)
+		check(f1 and f1.from == nil and f2 and f2.from == nil, "who has seen it sees all of it again, as who hasn't", f1 and f1.from)
+		check(f1 and f1.again == 24 and f1.long == 30, "  (and is told where its end begins, for who wants them short)", f1 and f1.again)
 		S.handlers.hwBeneath(kai.p, S.sessions[kai.p], { n = f1 and f1.n })
 		t.wait(2)
 		check(two.rooms[4].holdUntil ~= nil, "one of them is back: the fight waits for the other")
+		-- (the other's computer needs a minute to build it, and shows it in three quarters of one: they see its end)
+		local hold = two.rooms[4]
+		t.wait(54)
+		check(hold.holdUntil ~= nil, "  a minute of building")
+		S.handlers.hwBeneath(mira.p, S.sessions[mira.p], { n = f2 and f2.n, begun = true })
+		t.wait(44)
+		check(hold.holdUntil ~= nil and not two.bnFilm.seen[mira.p], "  and from its first picture on the whole length of it, on a slow computer too")
+		local boss = two.boss
+		check(boss.m.inertUntil > t.h.now() and (boss.nextPattern or 0) > t.h.now(), "    nothing can be hurt and nothing strikes meanwhile")
 		S.handlers.hwBeneath(mira.p, S.sessions[mira.p], { n = f2 and f2.n })
 		t.wait(1.5)
-		check(two.rooms[4].holdUntil == nil, "  and goes on when both are")
+		check(hold.holdUntil == nil, "  and goes on when both are")
 		local n3 = #t.h.pushes
 		two.boss.m.hum.Health = 0
 		local e = waitFor(6, function()
 			return pushed("film", n3, kai)
 		end)
+		-- (who began it and is never heard of again is waited for, but not for ever)
 		S.handlers.hwBeneath(kai.p, S.sessions[kai.p], { n = e and e.n })
-		S.handlers.hwBeneath(mira.p, S.sessions[mira.p], { n = e and e.n })
-		waitFor(6, function()
+		S.handlers.hwBeneath(mira.p, S.sessions[mira.p], { n = e and e.n, begun = true })
+		t.wait(12)
+		check(not two.done, "the ending waits for who is still watching it")
+		waitFor(30, function()
 			return two.done
 		end)
+		check(two.done, "  and not for ever")
 		t.wait(0.5)
 		local function heirs(w: any): boolean
 			for i = n3 + 1, #t.h.pushes do

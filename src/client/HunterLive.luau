@@ -3950,9 +3950,15 @@ function HunterLive.start(opts: any?)
 			local was = { combatGui.Enabled, gui.Enabled }
 			combatGui.Enabled = false
 			gui.Enabled = false
+			CombatWorld.away = true
+			CombatWorld.mark(nil)
 			return function()
 				combatGui.Enabled = was[1]
 				gui.Enabled = was[2]
+				CombatWorld.away = nil
+				if target then
+					CombatWorld.mark(target.model, target.locked)
+				end
 			end
 		end,
 		walking = function()

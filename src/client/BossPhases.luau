@@ -329,6 +329,11 @@ do
 	if edge then
 		(require(edge) :: any).phases(W, { film = film, hush = hush, heat = heat, burst = burst })
 	end
+	local beneath = (script.Parent :: any):FindFirstChild("Beneath") -- (and THE SYSTEM's)
+	local own = beneath and beneath:FindFirstChild("PhaseScenes")
+	if own then
+		(require(own) :: any).phases(W, {})
+	end
 end
 -- (a body without arms can't hold a blade)
 function BossPhases.film(C: any, way: string)

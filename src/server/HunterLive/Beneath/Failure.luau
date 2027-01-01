@@ -339,6 +339,8 @@ function Failure.new(F: any, P: any): any
 		F.cue("sysFailure", { body = m.model, at = F.v(F.b.at) })
 		-- (what hung or was gone is whole again, for the last time)
 		F.tiles.mend()
+		-- (its scene is on: it stands still from the end of that)
+		now = math.max(now, F.room.holdUntil or 0)
 		S.nextAt = now + T.still
 		S.nextSlab = now + T.still + 2
 		S.fixAt = now + 14

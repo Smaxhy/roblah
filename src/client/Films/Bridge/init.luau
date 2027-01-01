@@ -99,17 +99,30 @@ local POSES = {
 	{ 6.2, { rx = -30, ll = 66, rl = 48, lo = 6, ro = 6, la = 70, lc = 30, ra = 60, rc = 20, wx = 70, hx = -10 } }, { 6.34, { rx = 10, ll = 20, rl = -6, lo = 14, ro = 14, la = 60, ls = 80, ra = 60, rs = 84, wx = 70, hx = 30 } },
 }
 
+-- (with bare hands there is no hilt over his shoulder: the fist is drawn back at his hip instead, and comes forward)
+local function barehanded(poses: { any }): { any }
+	local out = {}
+	for i, p in poses do
+		local q = p[2]
+		if p[1] >= K.reach and p[1] <= K.draw and q.ra and q.ra > 60 then
+			q = like(q, { ra = if p[1] < 0.8 then 10 else -42, rs = 24, rc = 0 })
+		end
+		out[i] = { p[1], q }
+	end
+	return out
+end
+
 -- ── the lens: { clock, its place, the way it looks }. Places are the stage's; between two of them it is carried along with him ──
 --   past the car at the height of its doors · low behind his hip, his hand at the hilt, the tear over him · down on the road, and the
 --   hand falls at us · round him to his face, while it stands over him · beside him, under the claws, along the road · behind him as he
 --   leaves the ground, and round to his other side: the cut, before the sunset · behind him, and after him
 local LINE: { any } = {
-	{ 0, V(4.5, 3.1, 31), V(-1.3, 1.2, -10) }, { K.pass, V(4.6, 2.8, 20.5), V(-1.6, 1.2, -10) }, { 0.36, V(4.3, 2.1, 11.6), V(-1.6, 2.8, -10) }, { 0.52, V(3.2, 1.7, 7.9), V(-1.4, 4.4, -10) }, { 0.72, V(2.5, 1.5, 7.6), V(-1.5, 4.9, -10) }, { 0.95, V(2.0, 1.2, 8.0), V(-1.5, 5, -10) },
+	{ 0, V(4.4, 3.1, 31), V(-1.1, 1.2, -10) }, { K.pass, V(2.6, 2.8, 20.5), V(-0.8, 1.2, -10) }, { 0.36, V(2.3, 2.1, 11.8), V(-0.6, 2.8, -10) }, { 0.52, V(2.6, 1.7, 8.2), V(-1.1, 4.4, -10) }, { 0.72, V(2.5, 1.5, 7.6), V(-1.5, 4.9, -10) }, { 0.95, V(2.0, 1.2, 8.0), V(-1.5, 5, -10) },
 	{ 1.1, V(1.5, 0.9, 9), V(-1, 6.4, -10) }, { 1.24, V(1.1, 0.72, 10.4), V(-0.8, 7.2, -10) }, { K.slam, V(0.6, 0.68, 12), V(-0.9, 4.6, -10) }, { 1.54, V(-2.8, 0.66, 14.8), V(0.9, 3.5, -10) }, { K.eyes, V(-6.4, 0.68, 14.6), V(2.6, 4.2, -10) }, { 1.86, V(-8.5, 0.72, 13), V(4.2, 4.5, -9.5) },
 	{ 2.04, V(-10.0, 0.8, 10), V(7.4, 3.6, -6.6) }, { 2.2, V(-10.5, 0.92, 7.2), V(9.6, 3.0, -2.2) }, { 2.36, V(-10.7, 1.05, 5.4), V(10, 2.9, 0.4) }, { 2.5, V(-10.9, 1.05, 4.2), V(10, 2.6, 1.3) }, { 2.62, V(-11.1, 1.0, 3.4), V(10, 2.0, 1.6) },
-	{ 2.72, V(-11.3, 0.8, 0.9), V(10, 2.2, 1.2) }, { K.dodge, V(-11.2, 0.7, -4.0), V(10, 2.4, -0.4) }, { K.charge, V(-11.6, 1.0, -14.6), V(10, 1.9, -1.4) }, { 3.24, V(-12, 1.3, -23.6), V(10, 1.8, -2.4) }, { 3.4, V(-10.8, 1.4, -25.8), V(9, 3, -4.6) },
-	{ 3.55, V(-5, 2.1, -19.6), V(3.4, 6.4, -10) }, { 3.69, V(3.6, 3.8, -17), V(-1.6, 6.6, -10) }, { 3.81, V(11.2, 6, -20.5), V(-5, 5.6, -9) }, { K.hit, V(14, 8.4, -26.2), V(-7, 5, -7.9) }, { K.fast, V(16.8, 8.8, -29.8), V(-8.5, 4.8, -6.4) }, { K.blast, V(17.2, 8.7, -29.2), V(-8.4, 5, -6.8) },
-	{ 4.4, V(13.5, 6, -21.5), V(-5.4, 5, -9.2) }, { 4.58, V(5.6, 3.2, -16.8), V(-2.4, 4.0, -10) }, { K.land, V(1.2, 2.0, -15.4), V(-1.2, 2.5, -10) }, { 4.94, V(-2, 2.1, -13.4), V(0, 1.7, -10) }, { K.off, V(-2.6, 2.9, -14), V(0.3, 1.2, -10) }, { 5.34, V(-0.7, 7.4, -31), V(0.2, 0.5, -10) }, { K.dive, V(1.5, 13, -56.4), V(0, -0.4, -10) },
+	{ 2.72, V(-11.3, 0.8, 0.9), V(10, 2.2, 1.2) }, { K.dodge, V(-11.2, 0.7, -4.0), V(10, 2.4, -0.4) }, { K.charge, V(-11.6, 1.0, -14.6), V(10, 1.9, -1.4) }, { 3.24, V(-12, 1.3, -23.6), V(10, 1.8, -2.4) }, { 3.4, V(-11.4, 1.4, -23.6), V(9, 3, -5) },
+	{ 3.55, V(-5.6, 2.1, -17), V(3.2, 5.8, -10) }, { 3.69, V(3.6, 3.8, -17), V(-1.6, 6.6, -10) }, { 3.81, V(11.2, 6, -20.5), V(-5, 5.6, -9) }, { K.hit, V(14, 8.4, -26.2), V(-7, 5, -7.9) }, { K.fast, V(16.8, 8.8, -29.8), V(-8.5, 4.8, -6.4) }, { K.blast, V(17.2, 8.7, -29.2), V(-8.4, 5, -6.8) },
+	{ 4.4, V(13.5, 6, -21.5), V(-5.4, 5, -9.2) }, { 4.56, V(2.6, 3.8, -17.2), V(-1.6, 4.0, -10) }, { K.land, V(-4.8, 2.3, -15.8), V(0.4, 2.7, -10) }, { 4.94, V(-6.4, 2.0, -14), V(1.5, 2.1, -10) }, { K.off, V(-5.4, 2.7, -14.6), V(1.5, 1.6, -10) }, { 5.34, V(-1.6, 7.6, -31.5), V(0.5, 0.5, -10) }, { K.dive, V(1.5, 13, -56.4), V(0, -0.4, -10) },
 	{ 5.8, V(-2, 13.6, -80.5), V(2.4, -1, -10) }, { 6.08, V(-1.6, 9, -95), V(2.3, 1.8, -10) }, { 6.3, V(1.4, 10.4, -106.5), V(0, 0.5, -10) }, { 7, V(1.4, 11.2, -133), V(0, 0, -10) },
 }
 local LENS = F.at({ { 0, 76 }, { 0.3, 78 }, { 0.55, 80 }, { 1.0, 80 }, { K.slam, 84 }, { 1.7, 84 }, { 2.05, 78 }, { 2.3, 70 }, { 2.55, 70 }, { K.dodge, 80 }, { 3.2, 72 }, { 3.5, 74 }, { K.hit, 66 }, { K.fast, 62 }, { K.blast, 70 }, { 4.5, 76 }, { K.land, 72 }, { K.off, 72 }, { 5.36, 88 }, { K.dive, 92 }, { 5.9, 90 }, { 6.24, 74 }, { 7, 74 } })
@@ -175,16 +188,40 @@ function Film.new(kit: any): any
 		local r = ROLL(t)
 		return if r == 0 then CFrame.identity else A(0, 0, rad(r))
 	end
-	local hunter = Hunter.new(kit, POSES, { draw = K.draw })
-	X.hunter = hunter
-	-- (where his blade is at any moment, without drawing him: for everything it leaves behind)
 	local gear = if kit.gear then kit:gear() else nil
+	local bare = gear ~= nil and (gear.tip or 0) <= 0.5 -- (fists, an orb: nothing to reach for and nothing to point)
+	local poses = if bare then barehanded(POSES) else POSES
+	local hunter = Hunter.new(kit, poses, { draw = K.draw })
+	X.hunter = hunter
+	-- (where his blade is at any moment, without drawing him: for everything it leaves behind. Of a bare hand: as if one
+	-- stood out of his fist)
 	local ghost = Hunter.new({ gear = function()
 		return gear
-	end, body = function() end }, POSES, { draw = K.draw })
+	end, body = function() end }, poses, { draw = K.draw })
 	function X.blade(t: number): (Vector3, Vector3)
 		ghost.at(X.root(t), t)
-		return ghost.grip.Position, ghost.tip
+		local grip = ghost.grip
+		return grip.Position, if bare then grip * V(0, -2.6, 0) else ghost.tip
+	end
+	-- a weapon for two hands: the other one lies on it as well, wherever it can reach it
+	local second = if gear and not bare and not gear.left and (gear.hold == "two" or gear.hold == "pole") then (if gear.hold == "two" then -0.7 else 1.5) else nil
+	local function bothHands(L: any, t: number)
+		if second and t > K.draw + 0.09 then
+			local shoulder = L.torso * V(-1, 0.5, 0)
+			local to = L.weapon * V(0, second, 0) - shoulder
+			local k = E.io(F.span(3.1, 2.3, to.Magnitude))
+			if k > 0 then
+				local y = -to.Unit
+				local z = L.torso.ZVector
+				local x = y:Cross(z)
+				if x.Magnitude > 0.2 then
+					x = x.Unit
+					local arm = CFrame.fromMatrix(shoulder, x, y, x:Cross(y)) * CF(-0.5, -0.5, 0)
+					L.left = L.left:Lerp(arm, k)
+					kit:body(L)
+				end
+			end
+		end
 	end
 	local function inside(T: number): boolean
 		return T >= K.inside
@@ -201,7 +238,7 @@ function Film.new(kit: any): any
 		if inside(T) then
 			root += SHIFT
 		end
-		hunter.at(root, t, more)
+		bothHands(hunter.at(root, t, more), t)
 		X.P = root.Position
 	end
 
@@ -256,6 +293,7 @@ function Film.new(kit: any): any
 			state[name] = if typeof(x) == "Color3" then F.mix(x, y, k) else x + (y - x) * k
 		end
 		local beyond = inside(T)
+		state.aim = true -- (the sun stands exactly there: Kit looks for the hour and the latitude)
 		state.sun = if beyond then V(-0.2, 0.5, -0.8).Unit else S.toward
 		-- (a breath of cold light with the tear, with the cut, with its blow; the skin of the tear as he goes through)
 		local flash = 0.1 * F.hit(T - K.tear, 0.07) + 0.06 * F.hit(T - K.burst, 0.06) + 0.1 * F.hit(T - K.hit, 0.05) + 0.3 * F.hit(T - K.blast, 0.025) + 0.34 * F.hit(math.abs(T - K.inside), 0.03)

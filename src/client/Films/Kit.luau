@@ -1315,6 +1315,52 @@ end
 local function times(c: Color3, k: number): Color3
 	return C3(min(1, c.R * k), min(1, c.G * k), min(1, c.B * k))
 end
+-- THE SUN WHERE A FILM WANTS IT (env { sun = direction, aim = true }). Roblox only takes an hour and a latitude. The hour
+-- alone says how far east or west it stands; the latitude turns that round the east-west line, and how it is counted is
+-- asked of the engine itself (two latitudes tried, the third worked out from them). Kept for the next time.
+local aimed: { [string]: { number } } = {}
+local function aim(to: Vector3): (number, number)
+	to = to.Unit
+	local key = string.format("%.2f %.2f %.2f", to.X, to.Y, to.Z)
+	local kept = aimed[key]
+	if kept then
+		return kept[1], kept[2]
+	end
+	local L: any = Lighting
+	local hour = 12 - math.asin(clamp(to.X, -1, 1)) * 12 / math.pi
+	local want = math.deg(math.atan2(to.Z, to.Y))
+	local best, far = { hour, 23.5 - want }, 1e9
+	pcall(function()
+		local function try(h: number, lat: number): Vector3
+			L.ClockTime, L.GeographicLatitude = h, lat
+			local d = L:GetSunDirection()
+			local off = math.deg(math.acos(clamp(d:Dot(to), -1, 1)))
+			if off < far then
+				best, far = { h, lat }, off
+			end
+			return d
+		end
+		local function lean(d: Vector3): number
+			return math.deg(math.atan2(d.Z, d.Y))
+		end
+		local a, b = lean(try(hour, 0)), lean(try(hour, 10))
+		local each = ((b - a + 180) % 360 - 180) / 10
+		if abs(each) > 0.1 then
+			try(hour, ((want - a + 180) % 360 - 180) / each)
+		end
+		-- (should it be counted in some other way after all: all round, and the nearest of them)
+		if far > 8 then
+			for h = 6.5, 17.5, 0.5 do
+				for lat = -180, 180, 15 do
+					try(h, lat)
+				end
+			end
+		end
+	end)
+	aimed[key] = best
+	return best[1], best[2]
+end
+local SETTLES = { "Brightness", "Ambient", "OutdoorAmbient", "ColorShift_Top", "ExposureCompensation" }
 function Kit:sky()
 	local s = self.state
 	if not s or not self.taken then
@@ -1326,14 +1372,26 @@ function Kit:sky()
 			x.Enabled = false
 		end
 	end
-	L.ClockTime = s.clock or 14
+	local hour, latitude = s.clock or 14, s.latitude or 12
+	if s.aim then
+		hour, latitude = aim(s.sun)
+	end
 	-- (the sun's own path is due west; the latitude leans it to the side the film wants)
-	L.GeographicLatitude = s.latitude or 12
+	L.ClockTime, L.GeographicLatitude = hour, latitude
 	L.Brightness = (s.sunPower or 2.5) * 1.05
 	local low = times(s.ambient, 0.62 * (s.ambientPower or 1))
 	L.OutdoorAmbient, L.Ambient = low, low
 	L.ColorShift_Top = times(s.sunColor, 0.28)
 	L.ExposureCompensation = clamp(s.exposure or 0, -3, 3)
+	-- (its last second, when the game goes on from its last picture: its light becomes the place's own, Films.play)
+	local own = self.settle or 0
+	if own > 0 then
+		local was = self.taken.props
+		for _, p in SETTLES do
+			local a, b = L[p], was[p]
+			L[p] = if typeof(a) == "Color3" then a:Lerp(b, own) else a + (b - a) * own
+		end
+	end
 	local a = self.air
 	-- (in the day hardly anything; at dusk the haze carries the colors of the sky)
 	local dusk = clamp(((s.hazeDensity or 0.0004) - 0.0004) / 0.00022, 0, 1)

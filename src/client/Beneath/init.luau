@@ -9,7 +9,8 @@
 
 	cues: down / up        they go down to it (black) / they don't after all
 	      doors            the doors open: black, till the film begins
-	      film {name, n, from}   one of client/Films, for everybody at once; said back with its n when it is over here
+	      film {name, n, long, most, again, stand}   one of client/Films, for everybody at once; said back with its n when its
+	                       first picture is here, and when it is over
 	      gate, still      the old gate comes out of the wall / is stone again       (GateScene)
 	      wake             a statue steps down                                       (Place)
 	      anything else    the fight's                                               (FightFx)
@@ -78,6 +79,10 @@ function Beneath.curtain(k: number, secs: number?, most: number?, say: string?)
 	end
 	black.say = say or ""
 	goal, speed = k, 1 / math.max(0.05, secs or 0.5)
+	if secs == 0 then
+		-- (at once, in this very picture)
+		black.k, black.gui.Enabled, black.frame.BackgroundTransparency = k, k > 0, 1 - k
+	end
 	off = os.clock() + (most or 6)
 end
 function Beneath.dark(): number
@@ -85,47 +90,78 @@ function Beneath.dark(): number
 end
 
 -- ── a film for everybody ──
+-- Two clocks: d.most is how long its first picture may take on this computer, and from that picture on it may run to its
+-- end, which the server is told ({ begun = true }). Once it was one clock for both, and a slow computer was thrown out of
+-- the film in the middle of it.
+Beneath.ROOM = { 1.6, 4 } -- (from its first picture: so many times its length, and seconds. The server's B.ROOM is longer)
 local stats: any = nil
 local function film(d: any)
 	local Cinematics = require(script.Parent:WaitForChild("Cinematics")) :: any
-	local most = tonumber(d.most) or 40
-	local over = false
-	-- (black until its first picture, however long this computer needs for it)
-	Beneath.curtain(1, 0.35, most, if d.name == "system" then "The doors are opening" else "")
-	-- (the others wait no longer than this: whoever hasn't seen the end of it is in the fight now)
-	task.delay(most - 1, function()
-		if not over then
-			(require(script.Parent:WaitForChild("Films")) :: any).stop()
+	local Films = require(script.Parent:WaitForChild("Films")) :: any
+	local most = tonumber(d.most) or 60
+	local over, begun = false, false
+	local function tell(x: any)
+		if d.n and cfg.call then
+			x.n = d.n
+			task.spawn(cfg.call, "hwBeneath", x)
 		end
+	end
+	local function late(secs: number, why: () -> boolean)
+		task.delay(secs, function()
+			if not over and why() and Films.playing == d.name then
+				warn("[Beneath] the film " .. tostring(d.name) .. " took too long" .. (if begun then "" else " to build"))
+				Films.stop()
+			end
+		end)
+	end
+	-- (black until its first picture, however long this computer needs for it; and nobody walks about behind it)
+	Beneath.curtain(1, 0.35, most + 12, if d.name == "system" then "The doors are opening" else "")
+	late(most - 1, function()
+		return not begun
 	end)
 	task.spawn(function()
-		-- (something else still has the camera: it waits its turn)
-		local patience = os.clock() + 8
-		while Cinematics.active() and os.clock() < patience do
-			task.wait(0.1)
-		end
-		local ok, err = pcall(function()
-			local Films = require(script.Parent:WaitForChild("Films")) :: any
-			stats = d.stats or stats -- (the heir's own film comes without them)
-			Films.facts = function()
-				return stats
+		-- (whatever small thing is on is ended for it: once it was waited for, and then there was no film at all. Only another
+		-- film is seen to its end, and somebody on their way in is waited for)
+		local patience, ok, err, why = os.clock() + 8, false, nil, nil
+		repeat
+			local played: boolean
+			ok, err = pcall(function()
+				stats = d.stats or stats -- (the heir's own film comes without them)
+				Films.facts = function()
+					return stats
+				end
+				local at = d.stand
+				played, why = Cinematics.film(d.name, {
+					from = if Cinematics.mode() == "short" then d.again else nil,
+					long = d.long, first = true,
+					stand = if type(at) == "table" then CFrame.new(at[1], at[2], at[3], at[4], at[5], at[6], at[7], at[8], at[9], at[10], at[11], at[12]) else nil,
+					began = function()
+						begun = true
+						Beneath.curtain(0, 0.45)
+						tell({ begun = true })
+						late((tonumber(d.long) or 30) * Beneath.ROOM[1] + Beneath.ROOM[2], function()
+							return true
+						end)
+					end,
+					over = function(skipped: boolean)
+						-- (the first one ends in the very look the fight begins with. After the others the place is seen out of the dark)
+						if d.name ~= "system" or skipped then
+							Beneath.curtain(1, 0, 1)
+						end
+					end,
+				})
+			end)
+			local again = ok and not played and (why == "another film is on" or why == "not walking")
+			if again then
+				task.wait(0.1)
 			end
-			Cinematics.film(d.name, {
-				from = if Cinematics.mode() == "short" then d.again else d.from,
-				long = d.long,
-				began = function()
-					Beneath.curtain(0, 0.45)
-				end,
-			})
-		end)
-		if not ok then
-			warn("[Beneath] the film: " .. tostring(err))
+		until not again or (why == "not walking" and os.clock() > patience) or os.clock() > patience + most
+		if not ok or (why and why ~= "skipped" and why ~= "off") then
+			warn("[Beneath] the film " .. tostring(d.name) .. ": " .. tostring(err or why))
 		end
 		over = true
-		Beneath.curtain(0, 0.4)
-		if d.n and cfg.call then
-			cfg.call("hwBeneath", { n = d.n })
-		end
+		Beneath.curtain(0, 0.5)
+		tell({})
 	end)
 end
 
