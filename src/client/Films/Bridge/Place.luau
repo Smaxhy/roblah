@@ -145,10 +145,10 @@ function Place.new(kit: any, X: any): any
 	one("brRail", STEEL, nil, near)
 	one("brRailFar", STEEL, { cast = false }, long)
 	-- the city, the river
-	one("brCity1", "SmoothPlastic", { cast = false })
+	for _, name in { "brShore", "brShoreB", "brTown1", "brTown2", "brTown3", "brTown4" } do
+		one(name, "SmoothPlastic", { cast = false })
+	end
 	one("brLit", "Neon", { cast = false })
-	one("brCity2", "SmoothPlastic", { cast = false })
-	one("brCity3", "SmoothPlastic", { cast = false })
 	one("brRiver", "SmoothPlastic", { cast = false, shine = 0.2 })
 	local function lights(on: boolean)
 		for _, q in fixed do
@@ -260,6 +260,10 @@ function Place.new(kit: any, X: any): any
 		local B = Forms.BREAK
 		local rim = min(q.mid.X - B.x0, B.x1 - q.mid.X, q.mid.Z - B.z0, B.z1 - q.mid.Z)
 		e.free = clamp((rim - 1.5) / 5, 0.15, 1)
+		-- (on the left the lens goes along, a stud over the road: it stays flat there)
+		if q.mid.Z > -30 then
+			e.free *= clamp((q.mid.X + 13) / 8, 0.06, 1)
+		end
 		for k, c in CLAWS do
 			local d = q.mid - c[1]
 			local along = q.mid - c[1]:Lerp(c[2], clamp((q.mid - c[1]):Dot(c[2] - c[1]) / (c[2] - c[1]).Magnitude ^ 2, 0, 1))
@@ -375,6 +379,14 @@ function Place.new(kit: any, X: any): any
 		q.hop = clamp((G * q.a - v.Y) * 0.26, 0, 16)
 		q.b = 2 * q.hop / G
 		q.turn = A(0, h(i, 33) * 6, 0) * A(0.25 * hs(i, 34), 0, 0.25 * hs(i, 35))
+		-- (none of the large ones comes to rest where the lens goes, low over the road)
+		if into == FLY then
+			local x, z = p.X + v.X * (q.a + 0.06), p.Z + v.Z * (q.a + 0.06)
+			if x > -16 and x < 4 and z > (if x < -7 then -28 else 2) and z < 14 then
+				q.s = s * min(1, 0.5 / s.X)
+				q.foot = floorY + q.s.Y * 0.16
+			end
+		end
 		table.insert(into, q)
 	end
 	local function flyAt(q: any, t: number): CFrame?

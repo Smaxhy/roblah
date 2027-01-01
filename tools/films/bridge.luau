@@ -38,6 +38,10 @@ local X: any = { low = low, n = if low then 0.42 else 1, pal = Plan.C }
 local flush
 X.pile, flush = Piles.new(kit, X)
 local P = Place.new(kit, X)
+local Beyond = Loader.require(Bridge:FindFirstChild("Beyond"))
+local Y = Beyond.new(kit, X)
+-- (his way in there, as the Director has it: the lens is behind him)
+local way = F.at({ { 5.5, V.new(0, 0, 0) }, { 5.58, V.new(0.4, 0.5, -8) }, { 5.8, V.new(0.8, 0.4, -23) }, { 6.05, V.new(0.4, -0.2, -36.5) }, { 6.3, V.new(0.2, -0.4, -48) } })
 -- eye, what it looks at, field, when
 local LENS: { [string]: any } = {
 	hero = { V.new(17, 4.2, 27), V.new(-3, 5, -20), 70, 0.05 },
@@ -63,6 +67,7 @@ local LENS: { [string]: any } = {
 	shot2 = { V.new(-1.9, 0.9, 18.4), V.new(2, 10.5, -30), 78, 1.6 },
 	shot3 = { V.new(-13, 1, -2), V.new(2, 3, -12), 80, 2.86 },
 	after = { V.new(-6, 2.6, -14), V.new(2, 6, -50), 74, 4.8 },
+	in1 = { nil, nil, 92, 5.58 }, in2 = { nil, nil, 92, 5.67 }, in3 = { nil, nil, 91, 5.76 }, in4 = { nil, nil, 90, 5.85 }, in5 = { nil, nil, 88, 5.92 }, in6 = { nil, nil, 84, 6.03 }, in7 = { nil, nil, 78, 6.13 }, in8 = { nil, nil, 76, 6.2 },
 	jump = { V.new(14, 40, 12), V.new(-10, 18, -70), 74, 3.5 },
 }
 local dir = args[1]
@@ -73,15 +78,17 @@ local function to(want: number)
 		local d = math.min(1 / 60, want - t)
 		t += d
 		P.at(t, t)
+		Y.at(t, t, 0)
 		flush()
 		kit:step(d)
 	end
 	P.at(t, t)
+	Y.at(t, t, 0)
 	flush()
 	kit.now = t
 end
 if args[2] == "count" then
-	to(0.2)
+	to(when or 0.2)
 	local shapes, tris, pieces = {}, 0, 0
 	local per = {}
 	for _, p in kit.pools do
@@ -116,6 +123,12 @@ if args[2] == "count" then
 		n += 1
 		most = math.max(most, e)
 	end
+	for name in shapes do
+		local z = Shapes.get(name).size
+		if math.max(z.X, z.Y, z.Z) > 2048 then
+			print("  TOO LONG for Roblox (2048):", name, z)
+		end
+	end
 	print(string.format("%d shapes (the largest %d), %d triangles, %d pieces, %d emitters, %d beams", n, most, tris, pieces, #kit.emitters, #kit.beams))
 	return
 end
@@ -128,8 +141,18 @@ local first = true
 for _, n in names do
 	local l = LENS[n] or error("no lens " .. n)
 	to(when or l[4])
-	kit:env(Place.light(t))
-	kit:cam(CF.lookAt(l[1], l[2]), l[3])
+	if t > Plan.T.inside then
+		local p = Plan.BEYOND + way(t)
+		kit:env(Beyond.light(t))
+		kit:env({ focus = p })
+		kit:cam(CF.lookAt(p + V.new(-3, 1.8, 9), p + V.new(0.5, 0.5, -12)), l[3])
+		-- (a figure where he is)
+		local b = CF.new(p) * CF.Angles(-1.2, 0, 0)
+		kit:body({ torso = b, head = b * CF.new(0, 1.5, 0), left = b * CF.new(-1.5, 0.4, 0), right = b * CF.new(1.5, 0, 0), leftLeg = b * CF.new(-0.5, -2, 0), rightLeg = b * CF.new(0.5, -2, 0) })
+	else
+		kit:env(Place.light(t))
+		kit:cam(CF.lookAt(l[1], l[2]), l[3])
+	end
 	if first then
 		kit:head(dir)
 		first = false
