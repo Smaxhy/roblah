@@ -846,7 +846,7 @@ function Guardians.new(F: any, done: () -> ()): any
 			return F.pick(if q.last == "arc_press" then { "arc_wall", "arc_pillars" } else { "arc_press", "arc_wall" })
 		end,
 	}
-	G.next = NEXT
+	G.next, G.DO, G.land = NEXT, DO, land -- (checks and films choose for themselves)
 	local function keep(q: any, p: any, d: number, now: number)
 		-- where it wants to be while it waits
 		local b = q.b

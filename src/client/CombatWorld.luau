@@ -201,7 +201,7 @@ function CombatWorld.telegraph(d: any): any
 	local center, reach = extent(d)
 	local t = { id = id, folder = f, grow = grow, age = 0, time = math.max(0.05, tonumber(d.time) or 1), done = nil, color = color, mark = mark, source = source, center = center, reach = reach, heavy = heavy, hole = if d.shape == "ring" then mark.hole else nil }
 	-- embers rising off a heavy mark, and a light swelling under it
-	if heavy or source == "trap" then
+	if (heavy or source == "trap") and not d.calm then -- (calm: there can be nine at once)
 		pcall(function()
 			local holder = part({ Name = "Embers", Size = Vector3.new(reach * 1.6, 0.2, reach * 1.6), CFrame = CFrame.new(center + Vector3.new(0, 0.3, 0)), Transparency = 1 }, f)
 			local pe = Instance.new("ParticleEmitter")

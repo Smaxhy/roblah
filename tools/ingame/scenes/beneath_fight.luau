@@ -1,0 +1,155 @@
+-- THE FIGHT WITH THE SYSTEM, one thing after another in front of the lens (server/HunterLive/Beneath/Fight, client/Beneath/FightFx).
+--	SHOT="sen_cleave@1,sen_sweep@6"   what is done, and when: ids of shared/Beneath/Attacks, or: fell (the guardian in front
+--	                                  falls), cut (the corner stones / threads break), broken (the sphere is broken)
+--	PART=1|2|3   SECS=12   CLASS=fighter   ZOOM=24 PITCH=-12   AT="0,26" (where the Hunter stands)   MOVE=1 (keeps walking aside)
+--	LIVE=1       nothing is staged: it fights by itself
+local process = require("@lune/process")
+local roblox = require("@lune/roblox")
+local V3, CF = roblox.Vector3.new, roblox.CFrame.new
+local env = process.env
+local shots = {}
+for id, at in string.gmatch(env.SHOT or "sen_cleave@1", "([%w_]+)@([%d%.]+)") do
+	table.insert(shots, { id = id, at = tonumber(at) })
+end
+local part = tonumber(env.PART) or 1
+local px, pz = string.match(env.AT or "0,26", "([%-%d%.]+),([%-%d%.]+)")
+local WHO = { sen = "sentinel", jud = "judicator", hol = "hollow", arc = "architect" }
+local S_: any = {}
+return {
+	seconds = tonumber(env.SECS) or 12, warm = 3, seed = tonumber(env.SEED) or 31, far = 900, farFx = 900,
+	hunter = { first = "Rowan", class = env.CLASS or "fighter", age = 27, rank = 6, admin = { { op = "beneath", to = "ready" } } },
+	place = { setup = function(K)
+		local h = K.h
+		h.require(h.clientRoot.Cinematics).film = function() end -- (the film itself: client/Films, another scene)
+		K.life.flags.bn_saw_system = true
+		h.admin({ op = "beneath", to = "boss" })
+		local D = K.HL.dungeons
+		local inst = D.of(K.me)
+		for _ = 1, 300 do
+			h.wait(0.1)
+			if inst and inst.boss and inst.boss.system and inst.boss.system.seated then
+				break
+			end
+		end
+		local g = inst.boss.system
+		print("  it is there: part " .. g.part .. ", seated " .. tostring(g.seated))
+		S_.g, S_.inst = g, inst
+		if env.LIVE then
+			return
+		end
+		for _, q in g.G.list do
+			q.nextAt = math.huge
+		end
+		if part >= 2 then
+			g.fell = true
+			for _ = 1, 200 do
+				h.wait(0.1)
+				if g.began and not inst.rooms[4].holdUntil then
+					break
+				end
+			end
+			g.P.plainLeft, g.P.nextAt = 99, math.huge
+		end
+		if part == 3 then
+			for _, id in { "authority", "nullify", "execution", "fracture", "replicate", "correct", "command" } do
+				g.P.seen[id] = true
+			end
+			g.P.seenAll, g.P.now = true, nil
+			inst.boss.m.hum.Health = inst.boss.maxHp * 0.199
+			for _ = 1, 200 do
+				h.wait(0.1)
+				if g.part == 3 and not inst.rooms[4].holdUntil then
+					break
+				end
+			end
+			g.S.nextAt = math.huge
+		end
+		print("  part " .. g.part .. " is staged")
+	end },
+	camera = { zoom = tonumber(env.ZOOM) or 24, pitch = tonumber(env.PITCH) or -12 },
+	timeline = { { t = -2.5, look = { yaw = tonumber(env.YAW) or 0, pitch = tonumber(env.PITCH) or -12, pace = 9 } } },
+	step = function(K, t, _dt)
+		local g = S_.g
+		if not g then
+			return
+		end
+		local F = g.F
+		local ch = K.me.Character
+		local root, hum = ch and ch.PrimaryPart, ch and ch:FindFirstChildOfClass("Humanoid")
+		if hum and not env.MORTAL then
+			hum.Health = hum.MaxHealth
+		end
+		if not S_.placed and t > -2.9 and root then
+			S_.placed = true
+			root.CFrame = CF(F.place(tonumber(px) or 0, tonumber(pz) or 26) + V3(0, 3, 0))
+		end
+		if env.LIVE then
+			return
+		end
+		if g.part == 2 then
+			g.P.nextAt = math.huge
+		elseif g.part == 3 then
+			g.S.nextAt = math.huge
+		end
+		for _, q in g.G.list do
+			if not (S_.turn == q) then
+				q.nextAt = math.huge
+			end
+		end
+		for _, s in shots do
+			local who = WHO[string.sub(s.id, 1, 3)]
+			if who and not s.set and t > s.at - 1.2 then
+				-- (it is brought in front of the lens first)
+				s.set = true
+				local q = nil
+				for _, o in g.G.list do
+					q = if o.who == who then o else q
+				end
+				q = q or g.G.land(who)
+				q.nextAt = math.huge
+				F.stand(q.b)
+				local far = if who == "sentinel" then 24 elseif who == "hollow" then 26 else 40
+				F.put(q.b, F.place(tonumber(px) or 0, (tonumber(pz) or 26) - far), V3(0, 0, 1), true)
+				F.act(q.m, "idle", 0)
+				s.q = q
+			end
+			if not s.done and t > s.at then
+				s.done = true
+				local here = F.people()
+				local p = here[1]
+				if who then
+					print(string.format("  %.1f  %s: %.2f s", t, s.id, g.G.DO[s.id](s.q, p, here)))
+				elseif s.id == "fell" then
+					for _, q in g.G.list do
+						if not q.down and (q.b.at - p.at).Magnitude < 60 then
+							q.m.guard(q.m, 1e12, false, nil)
+							print("  falls: " .. q.who)
+							break
+						end
+					end
+				elseif s.id == "cut" then
+					for _, o in table.clone(F.stones) do
+						if o.look == "corner" or o.look == "thread" then
+							F.smash(o)
+						end
+					end
+				elseif s.id == "broken" then
+					-- (somebody's last blow)
+					local m = S_.inst.boss.m
+					m.hum.Health = 1
+					K.HL.combat.hit(K.me, m, 1e9)
+				elseif g.S and (g.S.DO[s.id] or s.id == "sphere") then
+					if s.id == "sphere" then
+						g.S.cast(os.clock())
+					else
+						g.S.DO[s.id](here)
+					end
+					print(string.format("  %.1f  %s", t, s.id))
+				elseif g.P then
+					print(string.format("  %.1f  %s: %.2f s", t, s.id, g.P.cast(s.id, here) or 0))
+				end
+			end
+		end
+	end,
+	music = false,
+}

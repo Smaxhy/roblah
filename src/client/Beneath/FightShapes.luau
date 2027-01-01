@@ -23,11 +23,12 @@ local Stone = require(script.Parent:WaitForChild("Stone")) :: any
 local Shapes: any = {}
 local V, V2, CF, ANG = Vector3.new, Vector2.new, CFrame.new, CFrame.Angles
 local rad, sin, cos, pi = math.rad, math.sin, math.cos, math.pi
+local UP = V(0, 1, 0)
 
 Shapes.PALE = Color3.fromRGB(232, 230, 244)
 Shapes.VIOLET = Color3.fromRGB(150, 104, 236)
 Shapes.DEEP = Color3.fromRGB(78, 50, 148)
-Shapes.STONE = Color3.fromRGB(128, 124, 150) -- (the shapes' own greys make it dark: Stone.LOOK.black)
+Shapes.STONE = Color3.fromRGB(178, 172, 206) -- (the shapes' own greys make it dark stone: Stone.LOOK.pillar)
 Shapes.BONE = Color3.fromRGB(226, 224, 238)
 Shapes.BLUE = Color3.fromRGB(104, 178, 255) -- (where it is safe: client/FloorMarks' own)
 
@@ -40,6 +41,16 @@ for k = 1, 3 do
 	MAKE["rubble" .. k] = function()
 		return Stone.rubble(k * 5 + 1)
 	end
+end
+-- a tapering piece of stone from a to b, wider than it is thick, its corners cut off. up: which way its flat back looks
+local function limb(m: any, a: Vector3, b: Vector3, w0: number, w1: number, thick: number, shade: number, up: Vector3?)
+	local q = Stone.new()
+	local long = (b - a).Magnitude
+	Stone.prism(q, Stone.rect(w0, w0 * thick, w0 * math.min(1, thick) * 0.3), 0, long + w1 * 0.2, { ch = w1 * 0.2, top = w1 / w0, shade = shade, face = shade * 1.2, edge = 0.6, under = shade * 0.7 })
+	local y = (b - a).Unit
+	local x = y:Cross(up or UP)
+	x = if x.Magnitude < 0.01 then V(1, 0, 0) else x.Unit
+	Stone.join(m, q, CFrame.fromMatrix(a, x, y, x:Cross(y)))
 end
 -- an executioner's blade with nobody at it: point down at 0, 46 high. Its back is straight, its edge isn't
 function MAKE.blade()
@@ -69,41 +80,56 @@ function MAKE.blade()
 			Stone.face(m, { V(a[2] - 0.02, a[1], o * 0.2), V(b[2] - 0.02, b[1], o * 0.2), V(b[2] + 0.9, b[1], o + b[3] * s * 0.22), V(a[2] + 0.9, a[1], o + a[3] * s * 0.22) }, 0.97, V(0, 24, 0))
 		end
 	end
-	-- the one line of light in it, down the middle
+	-- what holds it: nobody's hand, but half a ring of cut stone through its upper end
+	for k = -2, 2 do
+		local a = rad(90 + k * 34)
+		Stone.block(m, CF(0.6, 36, 0) * ANG(0, 0, a) * CF(9.2, 0, 0), V(1.9, 5.2, 2.6), 0.4, if k % 2 == 0 then 0.3 else 0.24)
+	end
+	for _, x in { -1, 1 } do
+		limb(m, V(0.6 + x * 3.6, 37, 0), V(0.6 + x * 9.6, 30.5, 0), 2.4, 1.0, 0.9, 0.3, V(0, 0, 1))
+	end
+	-- the lines of light in it: one down the middle, and a six-sided sign
 	m.light = Stone.new()
 	for _, s in { -1, 1 } do
-		Stone.stroke(m.light, CF(1.0, 26, 1.26 * s) * ANG(rad(90) * s, 0, 0), { V2(0, -11), V2(0.25, -2), V2(-0.1, 3), V2(0.1, 10) }, 0.34, 1, 0.9, 0.05)
+		local face = CF(0.9, 24, 1.3 * s) * ANG(rad(90) * s, 0, 0)
+		Stone.stroke(m.light, face, { V2(0, -10), V2(0.25, -2), V2(-0.1, 1), V2(0.1, 5.4) }, 0.34, 1, 0.9, 0.05)
+		local six = {}
+		for k = 0, 6 do
+			six[k + 1] = V2(cos(k * pi / 3) * 2, 7.6 * s * s + sin(k * pi / 3) * 2)
+		end
+		Stone.stroke(m.light, CF(0.9, 24, 1.3 * s) * ANG(rad(90) * s, 0, 0), six, 0.3, 1, 0.9, 0.05)
 	end
 	return m
 end
 -- an open hand, palm down, about 20 across: it is its hand, without it
 function MAKE.hand()
 	local m = Stone.new()
-	local function bone(a: Vector3, b: Vector3, w: number, t: number, shade: number)
-		local d = b - a
-		Stone.block(m, CFrame.lookAt((a + b) / 2, b) * ANG(rad(90), 0, 0), V(w, d.Magnitude + 0.5, t), math.min(w, t) * 0.24, shade)
-	end
-	-- (the palm in three plates)
-	for k = -1, 1 do
-		Stone.block(m, CF(k * 2.9, 1.6 - math.abs(k) * 0.25, 1.2) * ANG(0, rad(k * -5), rad(k * -7)), V(2.8, 2.5, 8.6 - math.abs(k) * 0.6), 0.5, 0.3 - math.abs(k) * 0.03)
-	end
-	Stone.block(m, CF(0, 2.3, 6.6), V(6.2, 2.4, 3.4), 0.6, 0.24)
+	-- (its back: four long plates that run out into the fingers, and the heel of it)
 	for k = 1, 4 do
-		local x = (k - 2.5) * 2.45
-		local long = ({ 7.6, 8.8, 8.4, 6.4 })[k]
-		local out = (k - 2.5) * 0.16
-		local a = V(x, 1.7, -3.0)
-		local b = V(x + out * 3.4, 2.5, -3.0 - long * 0.46)
-		local c = V(x + out * 6.2, 1.5, -3.0 - long * 0.78)
-		local d = V(x + out * 7.4, 0.3, -3.0 - long)
-		bone(a, b, 2.1, 2.0, 0.3)
-		bone(b, c, 1.9, 1.8, 0.27)
-		bone(c, d, 1.65, 1.5, 0.33)
+		local x = (k - 2.5) * 2.35
+		local drop = math.abs(k - 2.5) * 0.3
+		limb(m, V(x * 0.62, 2.3 - drop, 7.4), V(x, 2.0 - drop, -2.6), 2.1, 2.5, 0.95, 0.3 - k * 0.012)
+		local long = ({ 8.2, 9.6, 9.0, 6.8 })[k]
+		local o = (k - 2.5) * 0.19
+		local p1 = V(x + o * long * 0.1, 1.9 - drop, -2.9)
+		local p2 = V(x + o * long * 0.5, 2.7 - drop, -2.9 - long * 0.46)
+		local p3 = V(x + o * long * 0.8, 1.5 - drop, -2.9 - long * 0.78)
+		local p4 = V(x + o * long * 0.96, -0.4 - drop * 0.5, -2.9 - long * 0.98)
+		limb(m, p1, p2, 2.15, 1.85, 0.9, 0.31)
+		limb(m, p2, p3, 1.9, 1.55, 0.9, 0.27)
+		limb(m, p3, p4, 1.6, 0.5, 0.85, 0.36) -- (it ends in a point: these are not anybody's fingers)
 	end
-	bone(V(-4.2, 1.6, 3.4), V(-7.2, 1.9, 0.4), 2.4, 2.2, 0.27)
-	bone(V(-7.2, 1.9, 0.4), V(-8.3, 0.5, -3.2), 2.0, 1.9, 0.32)
+	limb(m, V(0, 2.0, 10.6), V(0, 2.2, 6.4), 4.4, 6.8, 0.5, 0.24)
+	limb(m, V(-2.6, 1.5, 5.6), V(-5.6, 1.7, 2.0), 3.0, 2.5, 0.85, 0.28)
+	limb(m, V(-5.6, 1.7, 2.0), V(-8.0, 1.9, -1.6), 2.4, 1.9, 0.9, 0.33)
+	limb(m, V(-8.0, 1.9, -1.6), V(-8.6, -0.1, -4.8), 1.9, 0.6, 0.85, 0.3)
+	-- (a cuff broken off behind it)
+	for k = -2, 2 do
+		limb(m, V(k * 1.1, 2.0 + (2 - math.abs(k)) * 0.35, 10.4), V(k * 1.25, 1.9 + (2 - math.abs(k)) * 0.3, 11.4 + Stone.h(k, 3) * 1.6), 1.9, 1.2, 0.9, 0.24)
+	end
 	m.light = Stone.new()
-	Stone.stroke(m.light, CF(0, 2.95, 1.4), { V2(-0.3, 4.6), V2(0.4, 1.2), V2(-0.2, -1.6), V2(0.3, -4.0) }, 0.26, 1, 0.9, 0.04)
+	Stone.stroke(m.light, CF(0, 3.25, 1.4), { V2(-0.3, 4.6), V2(0.4, 1.2), V2(-0.2, -1.6), V2(0.3, -4.0) }, 0.26, 1, 0.9, 0.04)
+	Stone.stroke(m.light, CF(0, 0.75, 1.2) * ANG(pi, 0, 0), { V2(-2.4, 2.6), V2(-0.6, 0.6), V2(0.4, -1.2), V2(2.6, -2.8) }, 0.3, 1, 0.9, 0.04)
 	return m
 end
 -- a twelfth of one of its rings: outside at 46, inside at 20 (Attacks: sys_ring), lying flat, its middle line through 0
@@ -136,7 +162,7 @@ function MAKE.rib()
 		local k = i / n
 		local at = V(0, sin(k * 1.9) * 22, -(1 - cos(k * 1.9)) * 11)
 		local w = 2.7 * (1 - k * 0.8)
-		Stone.block(m, CFrame.lookAt((at + last) / 2, at) * ANG(rad(90), 0, 0), V(w, (at - last).Magnitude + 0.7, w * 0.8), w * 0.2, 0.34 - k * 0.1)
+		limb(m, last, at, w * 1.12, w * 0.86, 0.75, 0.34 - k * 0.08, V(0, 0, 1))
 		last = at
 	end
 	return m
@@ -154,6 +180,7 @@ end
 -- the last sphere: eighty faces, no two alike. 1 from its middle to its side
 function MAKE.orb()
 	local m = Stone.new()
+	m.light = Stone.new()
 	local g = (1 + math.sqrt(5)) / 2
 	local P = { V(-1, g, 0), V(1, g, 0), V(-1, -g, 0), V(1, -g, 0), V(0, -1, g), V(0, 1, g), V(0, -1, -g), V(0, 1, -g), V(g, 0, -1), V(g, 0, 1), V(-g, 0, -1), V(-g, 0, 1) }
 	local T = { { 1, 12, 6 }, { 1, 6, 2 }, { 1, 2, 8 }, { 1, 8, 11 }, { 1, 11, 12 }, { 2, 6, 10 }, { 6, 12, 5 }, { 12, 11, 3 }, { 11, 8, 7 }, { 8, 2, 9 }, { 4, 10, 5 }, { 4, 5, 3 }, { 4, 3, 7 }, { 4, 7, 9 }, { 4, 9, 10 }, { 5, 10, 6 }, { 3, 5, 12 }, { 7, 3, 11 }, { 9, 7, 8 }, { 10, 9, 2 } }
@@ -164,7 +191,29 @@ function MAKE.orb()
 		for _, f in { { a, ab, ca }, { ab, b, bc }, { ca, bc, c }, { ab, bc, ca } } do
 			n += 1
 			local s = Stone.h(n, 5)
-			Stone.face(m, { f[1] * 10, f[2] * 10, f[3] * 10 }, if s > 0.86 then 0.95 else 0.12 + s * 0.2, Vector3.zero)
+			Stone.face(m, { f[1] * 10, f[2] * 10, f[3] * 10 }, if s > 0.86 then 0.8 else 0.1 + s * 0.26, Vector3.zero)
+			-- (its seams are open, and what is inside shines out of them)
+			for i = 1, 3 do
+				local p, q = f[i] * 10.06, f[i % 3 + 1] * 10.06
+				if p.X + p.Y * 1.7 + p.Z * 0.3 < q.X + q.Y * 1.7 + q.Z * 0.3 then
+					local mid = (p + q) / 2
+					local w = 0.1 + Stone.h(n * 3 + i, 8) * 0.24
+					local d = (q - p).Unit:Cross(mid.Unit) * w
+					local base = #m.light.v
+					for c, x in { p - d * 0.3, q - d * 0.3, mid * 1.012 + d } do
+						m.light.v[base + c], m.light.c[base + c] = x, Color3.new(1, 1, 1)
+					end
+					for c, x in { q + d * 0.3, p + d * 0.3, mid * 1.012 - d } do
+						m.light.v[base + 3 + c], m.light.c[base + 3 + c] = x, Color3.new(1, 1, 1)
+					end
+					for _, c in { 1, 2, 3, 4, 5, 6 } do
+						table.insert(m.light.t, base + c)
+					end
+					for _, c in { 1, 3, 2, 4, 6, 5 } do
+						table.insert(m.light.t, base + c)
+					end
+				end
+			end
 		end
 	end
 	return m

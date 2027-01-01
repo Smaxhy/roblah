@@ -2880,6 +2880,29 @@ function HunterLive.start(opts: any?)
 			end
 		end
 	end
+	do
+		-- (THE SYSTEM's fight draws its own: client/Beneath/FightFx)
+		local plain, ends = COMBAT_FX.telegraph, COMBAT_FX.telegraphEnd
+		local function fight(): any
+			return HunterLive.beneath and HunterLive.beneath.part and HunterLive.beneath.part("FightFx")
+		end
+		function COMBAT_FX.telegraph(d: any)
+			local F = if d.own == "system" then fight() else nil
+			if F then
+				F.mark(d)
+			else
+				plain(d)
+			end
+		end
+		function COMBAT_FX.telegraphEnd(d: any)
+			local F = if d.id ~= nil then fight() else nil
+			if F and F.mine(d.id) then
+				F.land(d)
+			else
+				ends(d)
+			end
+		end
+	end
 	-- (the Monarch beside you strikes: client/KingsLook)
 	function COMBAT_FX.kingBlow(d: any)
 		if HunterLive.measure.kings then
