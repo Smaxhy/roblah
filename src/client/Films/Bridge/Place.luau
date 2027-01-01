@@ -36,7 +36,7 @@ function Place.light(t: number): any
 end
 
 -- ══ WHAT WAS LEFT HERE ═════════════════════════════════════════════════
--- { kind, x, z, turned by, paint, its door open by; over = how far the blast rolls it }
+-- { kind, x, z, turned by, paint, its door open by; over = how far the blast rolls it, rare = not on a weak phone }
 local RUST, SAND, BLUE, BONE, GREEN, INK, WINE, TEAL = rgb(184, 84, 58), rgb(206, 176, 136), rgb(112, 146, 180), rgb(222, 212, 198), rgb(128, 146, 110), rgb(92, 96, 112), rgb(158, 72, 78), rgb(96, 150, 152)
 local CARS = {
 	-- (the one the lens goes past: its nose to us, its far door open)
@@ -45,10 +45,10 @@ local CARS = {
 	{ "van", -22, -15, -0.3, rgb(226, 216, 202) },
 	{ "sedan", 20.5, -12, 2.5, RUST, 0, crushed = T.slam + 0.03 },
 	{ "wagon", 23, 9, -0.16, GREEN, 0, over = pi / 2 },
-	{ "bus", 16, 64, 2.66, C3(1, 1, 1) },
+	{ "bus", 16, 64, 2.66, C3(1, 1, 1), rare = true },
 	{ "sedan", -21, -76, 0.5, WINE, 0.8, over = -pi },
-	{ "wagon", 13, -98, -0.9, TEAL, 0 },
-	{ "far", -8, -118, 0.3, BONE }, { "far", 21, -132, -0.15, INK }, { "far", -22, -150, 0.1, BLUE }, { "far", 7, -164, 2.1, SAND },
+	{ "wagon", 13, -98, -0.9, TEAL, 0, rare = true },
+	{ "far", -8, -118, 0.3, BONE }, { "far", 21, -132, -0.15, INK, rare = true }, { "far", -22, -150, 0.1, BLUE }, { "far", 7, -164, 2.1, SAND, rare = true },
 	{ "far", -12, -196, -0.3, RUST },
 }
 -- (nothing stands behind the lens: tools/films/bridge DIR seen says what it ever sees)
@@ -85,6 +85,7 @@ function Place.new(kit: any, X: any): any
 		return p
 	end
 	local function still(name: string, n: number, mat: string, o: any?): any
+		name = Forms.pick(name, low) -- (a weak phone's has fewer corners)
 		-- (only: where it can't be made nothing is put in its place. PlaceSpare stands there then)
 		local d: any = { mesh = name, n = n, mat = mat, color = Forms.BASE[name] or C3(1, 1, 1), only = true }
 		for a, b in o or {} do
@@ -101,7 +102,7 @@ function Place.new(kit: any, X: any): any
 		lay(still(name, #(list :: any), mat, o), list :: any)
 	end
 	local spare = Spare.new(own, function(name: string): string
-		return name
+		return Forms.pick(name, low)
 	end)
 	spare.still(lay)
 	local a, b = TOWER.z[1], TOWER.z[2]
@@ -120,8 +121,9 @@ function Place.new(kit: any, X: any): any
 	one("brHangL", STEEL, nil, { { CF(-TOWER.x, 0, 0), 1 } })
 	one("brHangR", STEEL, nil, { { CF(TOWER.x, 0, 0), 1 } })
 	local list = {}
-	for i = 0, 16 do
-		list[i + 1] = { CF(0, 0, ROAD.far + (i + 0.5) * BAY * 2), 1 }
+	local bays = if low then 4 else 2 -- (how long one piece is)
+	for i = 0, if low then 8 else 16 do
+		list[i + 1] = { CF(0, 0, ROAD.far + (i + 0.5) * BAY * bays), 1 }
 	end
 	one("brDeck", STEEL, { cast = false }, list)
 	one("brRoad", "Asphalt", { cast = false }) -- (at so low a sun it would only darken itself)
@@ -142,14 +144,27 @@ function Place.new(kit: any, X: any): any
 		for i = 0, if s < 0 then 7 else 10 do
 			local z = zA + BAY * (i + 0.5)
 			local cf = CF(s * ROAD.rail, 0, z) * side(s)
-			table.insert(if s == HAND.rail and abs(z - Forms.TORN) < BAY then torn else near, { cf, 1 })
+			if s == HAND.rail and abs(z - Forms.TORN) < BAY then
+				table.insert(torn, { cf, 1 })
+			elseif not low then
+				table.insert(near, { cf, 1 })
+			end
 		end
 		for q = zA - BAY * 2, ROAD.far, -BAY * 4 do
 			table.insert(long, { CF(s * ROAD.rail, 0, q) * side(s), 1 })
 		end
 	end
 	table.insert(long, { CF(ROAD.rail, 0, zB + BAY * 2), 1 })
-	one("brRail", STEEL, nil, near)
+	if low then -- (long pieces here too, with a gap at the hand)
+		for _, z in { zA + BAY * 2, zA + BAY * 6 } do
+			table.insert(long, { CF(-ROAD.rail, 0, z) * flip, 1 })
+		end
+		for _, z in { zA + BAY * 2, zA + BAY * 8, zA + BAY * 9 } do
+			table.insert(long, { CF(ROAD.rail, 0, z), 1 })
+		end
+	else
+		one("brRail", STEEL, nil, near)
+	end
 	one("brRailFar", STEEL, { cast = false }, long)
 	-- the city, the river
 	for _, name in Forms.City.PARTS do
@@ -191,7 +206,7 @@ function Place.new(kit: any, X: any): any
 	end
 
 	-- ── lamps ── most of them burn already, until what comes out of the tear takes the current; one is struck by the hand
-	local LAMPS = { 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13 }
+	local LAMPS = if low then { 2, 4, 5, 6, 7, 8, 9 } else { 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13 }
 	local lamp = still("brLamp", #LAMPS, STEEL)
 	local mast, shade = spare.spare("brLamp", "cyl", #LAMPS * 2, STEEL, { color = rgb(66, 58, 58), cast = true }), spare.spare("brLamp", "block", #LAMPS, STEEL, { color = rgb(78, 68, 66) })
 	local pole, poleS = Spare.rod(V(0, 0, 0), V(0, 24.4, 0), 0.9)
@@ -263,24 +278,34 @@ function Place.new(kit: any, X: any): any
 
 	-- ── the cars: every blow moves them, and they stay where it left them ──
 	local many: { [string]: number } = {}
+	local kinds: { string } = {}
+	local cars: { any } = {}
 	for _, c in CARS do
-		many[c[1]] = (many[c[1]] or 0) + 1
+		if not (low and c.rare) then
+			table.insert(cars, c)
+		end
+	end
+	for i, c in cars do
+		-- (on a weak phone only the one beside the lens is made in full)
+		local kind = if low and i > 1 and c[1] ~= "van" then "far" else c[1]
+		kinds[i] = kind
+		many[kind] = (many[kind] or 0) + 1
 	end
 	local PAINT, GLASS = { shine = 0.3 }, { shine = 0.25 }
-	local body: any = {
-		sedan = { still("brSedan", many.sedan, STEEL, PAINT), still("brSedanT", many.sedan, STEEL, GLASS) },
-		wagon = { still("brWagon", many.wagon, STEEL, PAINT), still("brWagonT", many.wagon, STEEL, GLASS) },
-		van = { still("brVan", many.van, STEEL, GLASS) },
-		bus = { still("brBus", many.bus, STEEL, GLASS) },
-		far = { still("brCarFar", many.far, STEEL, { shine = 0.2, cast = false }) },
+	local MADE: any = {
+		sedan = { { "brSedan", PAINT }, { "brSedanT", GLASS } }, wagon = { { "brWagon", PAINT }, { "brWagonT", GLASS } },
+		van = { { "brVan", GLASS } }, bus = { { "brBus", GLASS } }, far = { { "brCarFar", { shine = 0.2, cast = false } } },
 	}
-	local door = still("brDoor", many.sedan + many.wagon, STEEL, PAINT)
-	local leaves = spare.spare("brDoor", "block", many.sedan + many.wagon, STEEL, PAINT)
-	local names = {}
-	for i, c in CARS do
-		names[i] = c[1]
+	local body: any = {}
+	for kind, n in many do
+		body[kind] = {}
+		for k, q in MADE[kind] do
+			body[kind][k] = still(q[1], n, STEEL, q[2])
+		end
 	end
-	local blocks = spare.cars(names)
+	local open = many.sedan + (many.wagon or 0)
+	local door, leaves = still("brDoor", open, STEEL, PAINT), spare.spare("brDoor", "block", open, STEEL, PAINT)
+	local blocks = spare.cars(kinds)
 	local doors, nth = 0, {} :: { [string]: number }
 	local function carAt(q: any, t: number): (CFrame, any)
 		local c = q.c
@@ -327,7 +352,7 @@ function Place.new(kit: any, X: any): any
 		end
 		return CF(px, up - foot, pz) * A(rock, turn, 0) * A(0, 0, roll + rock * 0.6), s
 	end
-	for i, c in CARS do
+	for i, c in cars do
 		local luck = if i > 6 then i + 2 else i
 		local turn = hs(luck, 3)
 		local q: any = { c = c, size = SIZE[c[1]], crushed = c.crushed, kicks = {
@@ -350,17 +375,18 @@ function Place.new(kit: any, X: any): any
 				table.insert(when, x)
 			end
 		end
-		local n = (nth[c[1]] or 0) + 1
-		nth[c[1]] = n
+		local kind = kinds[i]
+		local n = (nth[kind] or 0) + 1
+		nth[kind] = n
 		local hinge: Vector3? = nil
-		if c[1] == "sedan" or c[1] == "wagon" then
+		if kind == "sedan" or kind == "wagon" then
 			doors += 1
 			hinge = Forms.Cars.HINGE
 		end
 		local leaf, wide, first = doors, c[6] or 0, q.kicks[1].t
 		moves(when, function(t: number)
 			local cf, s = carAt(q, t)
-			for k, p in body[c[1]] do
+			for k, p in body[kind] do
 				p:set(n, cf, s, if k == 2 then nil else c[5])
 			end
 			blocks(i, cf, s, c[5])
@@ -452,8 +478,9 @@ function Place.new(kit: any, X: any): any
 	end)
 
 	-- ── the plates of the road ── each goes down toward what struck it, is drawn along when the hand closes, heaves, stays
-	local shape = kit.Shapes.get("brPlates")
-	local plates = kit:live("brPlates", shape, { mat = "Asphalt", box = V(110, 70, 110) })
+	local PLATES = Forms.pick("brPlates", low)
+	local shape = kit.Shapes.get(PLATES)
+	local plates = kit:live(PLATES, shape, { mat = "Asphalt", box = V(110, 70, 110) })
 	local at0 = CF(shape.mid)
 	local corners = table.clone(shape.v)
 	local stirred = true -- (one of them has moved)
@@ -579,7 +606,7 @@ function Place.new(kit: any, X: any): any
 		return e, when
 	end
 	local PL = {}
-	for i, q in Forms.PLATES.brPlates do
+	for i, q in Forms.PLATES[PLATES] do
 		local e, when = struckAt(q.mid, i)
 		-- (its corners, told from its middle)
 		local hub = q.mid - shape.mid
@@ -637,7 +664,7 @@ function Place.new(kit: any, X: any): any
 
 	-- ── what flies: pieces of the road, iron of the railing ── their whole way is known from the start
 	local G = 78
-	local CHUNKS, IRONS = if low then 60 else 150, if low then 6 else 16
+	local CHUNKS, IRONS = if low then 50 else 150, if low then 5 else 16
 	local chunk = still("brChunk", CHUNKS, "Concrete", { cast = not low, only = false, like = "Wedge" })
 	local iron = own({ shape = "cyl", n = IRONS, mat = STEEL, color = C.steel })
 	local function flyAt(q: any, t: number): CFrame?

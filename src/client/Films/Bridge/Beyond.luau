@@ -100,7 +100,7 @@ function Beyond.new(kit: any, X: any): any
 	local DARK = rgb(20, 14, 36)
 	local beasts = { beWhale = thing("beWhale", 1, "SmoothPlastic", { color = DARK }), beAntler = thing("beAntler", 1, "SmoothPlastic", { color = DARK }), beStrider = thing("beStrider", 1, "SmoothPlastic", { color = DARK }) }
 	local eyes = pile({ mesh = "beStreak", n = 3, mat = "Neon", color = rgb(236, 226, 255), cast = false, fixed = true })
-	local ruins = { thing("beShaft", if low then 5 else 11, "Limestone"), thing("beArch", if low then 2 else 5, "Limestone"), thing("rock1", if low then 10 else 26, "Slate", { color = rgb(168, 152, 190), only = false, like = "CornerWedge" }), thing("rock2", if low then 8 else 22, "Slate", { color = rgb(146, 132, 178), only = false, like = "Wedge" }), thing("brCarFar", 3, "SmoothPlastic"), thing("brLamp", 2, "SmoothPlastic", { color = rgb(255, 255, 255) }) }
+	local ruins = { thing("beShaft", if low then 5 else 11, "Limestone"), thing("beArch", if low then 2 else 5, "Limestone"), thing("rock1", if low then 7 else 26, "Slate", { color = rgb(168, 152, 190), only = false, like = "CornerWedge" }), thing("rock2", if low then 5 else 22, "Slate", { color = rgb(146, 132, 178), only = false, like = "Wedge" }), thing("brCarFar", 3, "SmoothPlastic"), thing("brLamp", 2, "SmoothPlastic", { color = rgb(255, 255, 255) }) }
 	local streak = pile({ mesh = "beStreak", like = "plate", n = 44, mat = "Neon", color = rgb(190, 200, 255), clear = 0.35, cast = false })
 	local KIND = { "beShaft", "beArch", false, false, "brCarFar", "brLamp" } :: { any }
 	local spare = Spare.new(kit, {
