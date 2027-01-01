@@ -139,7 +139,8 @@ function Film.new(kit: any, o: any): any
 		return 1.6 * u, A(0.1 * hs(q.i, 1) * u, 0, 0.1 * hs(q.i, 2) * u), E.io(u / 0.5)
 	end
 	local function melt(p: Vector3, size: number, t: number, id: number): number
-		local t0 = 6.9 + 0.7 * h(id, 32)
+		-- (a chain goes link after link, from its upper end)
+		local t0 = 6.9 + 0.7 * (if size > 0 then h(id, 32) else id)
 		if size > 0 and t > t0 then
 			dust(2, p, V(1, 1, 1) * size * 1.3, t0, t, id)
 		end
