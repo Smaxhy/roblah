@@ -1201,7 +1201,7 @@ def every():
         if os.path.exists(os.path.join(here, "wk_each_%s.py" % k)):
             importlib.import_module("wk_each_%s" % k)
     was = set(wk_each.EACH)
-    for k in "ghijkln":
+    for k in "ghijklno":
         if os.path.exists(os.path.join(here, "wk_each_%s.py" % k)):
             importlib.import_module("wk_each_%s" % k)
     MORE.update(set(wk_each.EACH) - was)

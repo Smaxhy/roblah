@@ -112,7 +112,7 @@
 "lantern_on_a_chain": {
 "tris": 3176,
 "parts": 11,
-"boxes": 14
+"boxes": 15
 },
 "bell_jelly_lamp": {
 "tris": 2244,
@@ -558,5 +558,35 @@
 "tris": 2200,
 "parts": 10,
 "boxes": 13
+},
+"bn_last_rule": {
+"tris": 2376,
+"parts": 16,
+"boxes": 14
+},
+"bn_shut_door": {
+"tris": 5088,
+"parts": 13,
+"boxes": 14
+},
+"bn_no_face": {
+"tris": 1416,
+"parts": 8,
+"boxes": 14
+},
+"bn_broken_orbit": {
+"tris": 4844,
+"parts": 13,
+"boxes": 14
+},
+"bn_bare_core": {
+"tris": 4992,
+"parts": 9,
+"boxes": 14
+},
+"bn_undo": {
+"tris": 3703,
+"parts": 14,
+"boxes": 14
 }
 }

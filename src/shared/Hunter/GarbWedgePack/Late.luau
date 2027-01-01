@@ -25,4 +25,7 @@ return {
 	["s_rib_sh.second"] = 71,
 	["s_rib_sh.trim"] = 71,
 	["s_rib_sh.white"] = 71,
+	["x_bn_ring.glow"] = 71,
+	["x_bn_ring.metal"] = 71,
+	["x_bn_ring.stone"] = 71,
 }

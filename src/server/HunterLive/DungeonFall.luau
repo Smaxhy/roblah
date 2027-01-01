@@ -14,6 +14,7 @@
 		        fx(inst, kind, data), say(inst, player, line), tell(inst), stream(player, at) }
 	OPEN COUNTRY (RedForest) has no floors to list: it sets inst.groundAt(p) -> y? (the ground at p's own
 	level: a cave's floor from inside it; nil past the edge) and inst.firmAt(p) (a place to be put back on).
+	GROUND THAT GIVES WAY (Beneath) also sets inst.backAt(p, last?) -> where somebody who fell at p goes, instead of the last.
 	The floors are asked for by their boxes, not by a ray, so it is the same in the tests as in Studio.
 ]]
 local V3 = Vector3.new
@@ -129,8 +130,11 @@ function Fall.install(X: any): any
 		end)
 	end
 	-- where someone goes back to: their last firm ground, else the way in of the room they are at
-	local function backFor(inst: any, who: any): Vector3
+	local function backFor(inst: any, who: any, p: Vector3?): Vector3
 		local at = inst.safe and inst.safe[who]
+		if inst.backAt and (p or at) then
+			return inst.backAt(p or at, at)
+		end
 		if at then
 			return at
 		end
@@ -153,7 +157,7 @@ function Fall.install(X: any): any
 			end
 			return false
 		end
-		local back = backFor(inst, who)
+		local back = backFor(inst, who, p)
 		-- (in open country the last safe place may be far up or down the hill: the ground right here counts)
 		local here = (list :: any).open and (list :: any).open(p)
 		if p.Y > (here or back.Y) - Fall.DEEP then

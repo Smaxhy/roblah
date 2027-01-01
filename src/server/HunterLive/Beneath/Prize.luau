@@ -93,7 +93,7 @@ function Prize.install(L: any): any
 				if not ok then
 					warn("[Beneath] the roll: " .. tostring(heir))
 				elseif heir == true then
-					inst.closeAt = math.max(inst.closeAt or 0, os.clock() + Prize.FILM.secs + 40)
+					inst.openFor = Prize.FILM.secs
 					L.event:FireClient(player, { fx = "beneath", cue = "film", name = Prize.FILM.name, long = Prize.FILM.secs })
 				end
 				local report = sim.newReport and sim.newReport() or { entries = {} }
