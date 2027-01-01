@@ -24,7 +24,7 @@ local Snapshot = {}
 Snapshot.KEEP = {
 	"life", "hlProg", "lanterns", "fates", "records", "bests", "bestAge", "livesPlayed", "codex",
 	"stories", "recentStories", "recentEvents", "opening", "dailyGoals", "hlBar",
-	"authority", -- (an heir made by a test is one until they leave, and no longer)
+	-- (not the Authority: one that was really given is never rolled back. The menu's own heir: Authority.giveBack)
 }
 
 local function deep(v: any): any
