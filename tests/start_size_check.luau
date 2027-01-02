@@ -97,7 +97,11 @@ local function install(pack: string, broken: boolean?): any
 		end
 		return dm:GetService(s)
 	end }
-	local env: any = { game = game, Instance = Instance, _G = G, warn = function(why: string)
+	local env: any = { task = { spawn = function(co: any)
+		coroutine.resume(co)
+	end, delay = function()
+		return {}
+	end, cancel = function() end }, game = game, Instance = Instance, _G = G, warn = function(why: string)
 		warned += 1
 		print("        " .. why)
 	end }
@@ -114,7 +118,9 @@ local function install(pack: string, broken: boolean?): any
 				started = true
 			end }
 		end
-		return (luau.load(fs.readFile("src/server/" .. m.Name .. ".luau"), { debugName = m.Name, environment = with(m) } :: any) :: any)()
+		-- (the cut is off in the game for now, ServerKeep.ON: what it does is still checked here)
+		local source = string.gsub(fs.readFile("src/server/" .. m.Name .. ".luau"), "ServerKeep%.ON = false", "ServerKeep.ON = true")
+		return (luau.load(source, { debugName = m.Name, environment = with(m) } :: any) :: any)()
 	end
 	local ok, err = pcall(function()
 		(luau.load(fs.readFile("src/Install.server.luau"), { debugName = "Install", environment = with({ Parent = kit }) } :: any) :: any)()

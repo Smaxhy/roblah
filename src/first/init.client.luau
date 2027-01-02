@@ -34,7 +34,13 @@ end
 pcall(function()
 	(require(script:WaitForChild("Theme")) :: any).apply({ style = "hunter" })
 end)
-local LoadingScreen: any = require(script:WaitForChild("LoadingScreen"))
+-- (a place built without it goes on with Roblox's own loading screen)
+local screen = script:WaitForChild("LoadingScreen", 5)
+if not screen then
+	warn("[BitLeveling] the first screen has no LoadingScreen in this place file")
+	return
+end
+local LoadingScreen: any = require(screen)
 local ls = LoadingScreen.show(pg, {})
 pcall(function()
 	ReplicatedFirst:RemoveDefaultLoadingScreen()

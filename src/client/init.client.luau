@@ -11,6 +11,17 @@ task.spawn(function()
 end)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local shared = ReplicatedStorage:WaitForChild("LifeSim")
+-- (a server that is stuck on its way up, or broke: where, in this log too. src/Install.server writes it)
+pcall(function()
+	local function tell()
+		local words = ReplicatedStorage:GetAttribute("LifeSimStart")
+		if type(words) == "string" then
+			warn("[BitLeveling] the server's start: " .. words)
+		end
+	end
+	ReplicatedStorage:GetAttributeChangedSignal("LifeSimStart"):Connect(tell)
+	tell()
+end)
 -- EVERYTHING IS HERE BEFORE ANYTHING STARTS. This script can run while the rest is still arriving, and a
 -- screen that asks for a piece that isn't there yet breaks for good. The installer says how many
 -- pieces there are ("Pieces"); the first screen (src/first) is up meanwhile. When nothing new has

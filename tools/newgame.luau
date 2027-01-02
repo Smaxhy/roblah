@@ -125,7 +125,8 @@ local function projectFor(id: string): string
       "FirstScreen": {
         "$path": "../src/first",
         "Theme": { "$path": "../src/client/UI/Theme.luau" },
-        "Logo": { "$path": "../src/client/UI/Logo.luau" }
+        "Logo": { "$path": "../src/client/UI/Logo.luau" },
+        "LoadingScreen": { "$path": "../src/client/UI/LoadingScreen.luau" }
       }
     },
     "ReplicatedStorage": { "$className": "ReplicatedStorage" },

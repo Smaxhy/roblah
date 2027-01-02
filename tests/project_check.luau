@@ -58,6 +58,33 @@ for _, file in fs.readDir("games") do
 		end
 	end
 end
+-- what the first screen waits for (src/first) is in every place it is in (Jan 2: LoadingScreen was only on the tests' own
+-- list, and the owner's first screen waited for it forever)
+do
+	local first = fs.readFile("src/first/init.client.luau")
+	local lists = { ["default.project.json"] = fs.readFile("default.project.json"), ["tools/newgame.luau"] = fs.readFile("tools/newgame.luau") }
+	for _, file in fs.readDir("games") do
+		local text = fs.readFile("games/" .. file)
+		if string.find(text, '"FirstScreen"', 1, true) then
+			lists["games/" .. file] = text
+		end
+	end
+	for file, text in lists do
+		local part = string.match(text, '"FirstScreen":%s*(%b{})') or ""
+		local missing = {}
+		for name in string.gmatch(first, 'script:WaitForChild%("(%w+)"') do
+			if not string.find(part, '"' .. name .. '"', 1, true) then
+				table.insert(missing, name)
+			end
+		end
+		if #missing > 0 then
+			failures += 1
+			print(string.format("  FAIL  %s: the first screen waits for %s", file, table.concat(missing, ", ")))
+		else
+			print(string.format("  ok    %s: the first screen has all it waits for", file))
+		end
+	end
+end
 -- the live server holds at most 16 (Players.MaxPlayers can't be set from a script: the place
 -- file carries it, and the place's Game Settings > Places > Max Players must say the same)
 do

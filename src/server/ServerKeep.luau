@@ -17,6 +17,10 @@
 ]]
 local ServerKeep = {}
 ServerKeep.PACK = "BitLeveling"
+-- OFF since Jan 2: with the two trees the owner's server never answered the first request ("Finding your save",
+-- 24 s, then TRY AGAIN), and the same code without them did before. The reason isn't known: it takes the SERVER's log of
+-- such a start. Until then everybody is sent the whole tree. Don't turn it on without a try in a real Roblox server.
+ServerKeep.ON = false
 
 local function set(names: string): { [string]: boolean }
 	local out = {}
@@ -79,7 +83,7 @@ end
 
 function ServerKeep.split(shared: Instance): Instance
 	local config = (require :: any)(shared:FindFirstChild("Config"))
-	if config.pack ~= ServerKeep.PACK then
+	if not ServerKeep.ON or config.pack ~= ServerKeep.PACK then
 		return shared
 	end
 	local copy = shared:Clone()
