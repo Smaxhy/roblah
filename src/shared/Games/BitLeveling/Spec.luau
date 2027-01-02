@@ -931,7 +931,7 @@ local spec = {
 			name = "Extreme",
 			desc = "1 life, 2x loot, and the way to Monarch. Monsters hit far harder, and bosses answer how you move.",
 			lethality = 1.6, foeBase = 2, hazard = 1.6, hardness = 1.6, score = 2.4, color = { 230, 70, 70 },
-			lives = 1, loot = 2, world = "crisis", foe = { hp = 1.6, dmg = 1.5, bossHp = 1.7, bossDmg = 1.08, bossTilt = { 1.4, 1.12, 1.16, 1, 0.79, 0.84 }, pierce = 0.85, wounds = 0.55, cunning = true },
+			lives = 1, loot = 2, world = "crisis", foe = { hp = 1.6, dmg = 1.5, bossHp = 1.3, bossDmg = 1.5, bossTilt = { 1.4, 1.12, 1.16, 1, 0.79, 0.84 }, pierce = 0.85, wounds = 0.55, cunning = true },
 		},
 	},
 
@@ -1336,6 +1336,9 @@ local spec = {
 					sure = 4, -- (a rank under this goes up for sure)
 					raids = { 3, 9, 22, 30, 40 }, -- by the current rank, E .. A
 					stat = { 25, 60, 120, 280, 380 },
+					-- TWO RANKS AT ONCE, by the current rank (E, D, C): so many stars, and the best stat. A Gate
+					-- won over your rank gives `above` stars, a clear graded A or S gives `clean`. Once in a life
+					leap = { card = "aw_double_", stars = { 5, 10, 18 }, stat = { 45, 100, 220 }, above = 2, clean = 1 },
 					leveler = { chance = 0.5, raids = { 3, 6, 9, 13, 18 }, stat = { 40, 70, 110, 160, 230 } },
 				},
 				-- the Hunter classes the manhwa uses (Fighter, Mage, Assassin, Tanker, Ranger,

@@ -1621,6 +1621,44 @@ function HW.reassessNeed(sim: any, life: any, cfg: any?): any
 		door = door,
 	}
 end
+-- THE DOUBLE RANK-UP (awakening.reassess.leap; the owner: "give low levels a faster chance to double rank up"): a
+-- young Hunter's stars. A Gate won over your rank gives `above`, a run graded A or S gives `clean`, and with all of
+-- them the letter that comes is for TWO ranks up. Once in a life. Counted by the server as a Gate is won
+-- (server/HunterLive/ClearHaul), kept in life.gw.leap; what is over after an ordinary rank stays.
+-- HW.leapNeed(sim, life) -> { rank, stars, of, stat, statOf } or nil (not for this life, or not any more)
+function HW.leapNeed(sim: any, life: any, cfg: any?): any
+	cfg = cfg or HW.config(sim.pack)
+	local ra = cfg and cfg.awakening and cfg.awakening.reassess
+	local leap = ra and ra.leap
+	if not leap or life.flags.double_ranked or life.flags.leveler or life.age > (ra.maxAge or 55) then
+		return nil
+	end
+	local prank = HW.playerRank(sim, life)
+	local of = leap.stars[prank]
+	if prank < 1 or not of or prank + 2 > HW.rankCap(sim, life, cfg) or not sim.eventsById[leap.card .. HW.rankLetter(prank + 2)] then
+		return nil
+	end
+	local main = 0
+	for _, key in { "strength", "agility", "intelligence", "willpower", "vitality" } do
+		main = math.max(main, life.stats[key] or 0)
+	end
+	local had = HW.state(life).leap
+	return { rank = prank + 2, stars = math.min(of, math.max(0, math.floor(tonumber(had) or 0))), of = of, stat = main, statOf = leap.stat[prank], above = leap.above, clean = leap.clean }
+end
+-- a Gate won: what it gives toward it (read: the Gate's rank; grade: Hunter/ClearGrade's letter). Only for who
+-- fought it themselves: the caller knows who was carried. -> { got, stars, of, rank }, or nil
+function HW.leapGate(sim: any, life: any, read: number, grade: string?): any
+	local need = HW.leapNeed(sim, life)
+	if not need then
+		return nil
+	end
+	local prank = need.rank - 2
+	local got = (if read > prank then need.above else 0) + (if read >= prank and (grade == "S" or grade == "A") then need.clean else 0)
+	local stars = math.min(need.of, need.stars + got)
+	got = stars - need.stars
+	HW.state(life).leap = stars
+	return { got = got, stars = stars, of = need.of, rank = need.rank, stat = need.stat, statOf = need.statOf }
+end
 -- roll: a yearly roll already made, false: make one if it's needed, nil: only the sure ones
 function HW.reassess(sim: any, life: any, cfg: any?, roll: any?): string?
 	cfg = cfg or HW.config(sim.pack)
@@ -1641,6 +1679,18 @@ function HW.reassess(sim: any, life: any, cfg: any?, roll: any?): string?
 		local gw = HW.state(life)
 		gw.letterAt = gw.letterAt or ((gw.counts or {}).won or (gw.counts or {}).raids or 0) + 3
 	end
+	-- (two ranks at once, earned: that letter goes first, and at once, even after a no to the ordinary one. With only
+	-- the stat short the ordinary one comes as ever, and says what is missing)
+	local leap = HW.leapNeed(sim, life, cfg)
+	if leap and leap.stars >= leap.of and leap.stat >= leap.statOf and not (life.flags.hw_leap_later and ((HW.state(life).counts or {}).won or 0) < (HW.state(life).letterAt or 0)) then
+		HW.state(life).letterAt, life.flags.hw_letter_later, life.flags.hw_leap_later = nil, nil, nil
+		local card = cfg.awakening.reassess.leap.card .. HW.rankLetter(leap.rank)
+		life.flags.hw_reassess_waiting = true
+		life.flags["hw_on_" .. card] = true
+		HW.state(life).byEvent[card] = { tokens = { gRank = rankWord(leap.rank), gARank = article(rankWord(leap.rank)), gTrueRank = rankWord(leap.rank - 2), gCity = district(sim, life), gRaids = tostring((HW.state(life).counts or {}).won or 0) } }
+		table.insert(life.queue, 1, card)
+		return card
+	end
 	local need = HW.reassessNeed(sim, life, cfg)
 	if not need or need.raids < need.of or need.stat < need.statOf then
 		return nil
@@ -1657,7 +1707,10 @@ function HW.reassess(sim: any, life: any, cfg: any?, roll: any?): string?
 	end
 	life.flags.hw_reassess_waiting = true
 	life.flags["hw_on_" .. id] = true
-	HW.state(life).byEvent[id] = { tokens = { gRank = rankWord(up), gARank = article(rankWord(up)), gTrueRank = rankWord(prank), gCity = district(sim, life), gRaids = tostring(need.raids) } }
+	HW.state(life).byEvent[id] = { tokens = { gRank = rankWord(up), gARank = article(rankWord(up)), gTrueRank = rankWord(prank), gCity = district(sim, life), gRaids = tostring(need.raids),
+		-- (what turning it down could still bring)
+		gLeap = if leap and leap.stars >= leap.of then string.format(" (You have every star for a DOUBLE RANK-UP. Train your best stat to %d and it comes instead. Take this one, and your stars stay.)", leap.statOf)
+			elseif leap and leap.stars * 2 >= leap.of then string.format(" (You have %d of %d stars for a DOUBLE RANK-UP. Turn this down to go on for it, or take it: your stars stay.)", leap.stars, leap.of) else "" } }
 	table.insert(life.queue, 1, id)
 	return id
 end
@@ -1887,6 +1940,9 @@ function HW.onShow(sim: any, life: any, event: any)
 	local slot = gw and gw.byEvent[event.id]
 	if slot then
 		gw.tokens = slot.tokens
+		if gw.tokens and gw.tokens.gLeap == nil then
+			gw.tokens.gLeap = "" -- (a letter that lay there before there was such a thing as two ranks at once)
+		end
 	end
 	-- (pack.fallout) which of this life's deeds the card is about
 	if sim.pack.fallout then

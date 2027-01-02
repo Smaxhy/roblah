@@ -48,7 +48,7 @@ Matters.list = {
 	},
 	wonder = {}, -- (every rare card)
 	rank = {
-		"^aw_rankday_%u$", "^aw_wake_%u$", "^aw_reawaken_%u$", "^aw_reassess_%u$", "rd_s_recognised", "rd_limit_break",
+		"^aw_rankday_%u$", "^aw_wake_%u$", "^aw_reawaken_%u$", "^aw_reassess_%u$", "^aw_double_%u$", "rd_s_recognised", "rd_limit_break",
 		"^bl_trial_%d$",
 	},
 	crown = {

@@ -157,6 +157,32 @@ function HaulCard.new(parent: Instance, clear: any, o: any): any
 		end)
 	end
 
+	-- THE DOUBLE RANK-UP (Engine/HunterWorld.leapGate): a pip a star, the new ones lighting up, and what is left to do
+	local leap = clear.leap
+	if type(leap) == "table" and (tonumber(leap.of) or 0) > 0 and not (clear.few and (leap.got or 0) <= 0) then
+		local LET = { "E", "D", "C", "B", "A", "S" }
+		local full = leap.stars >= leap.of
+		local tint = Theme.rankColors[math.clamp(leap.rank, 1, 6)]
+		local box = new("Frame", { Name = "Leap", BackgroundColor3 = C.panelHi, BackgroundTransparency = 0.15, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 44), LayoutOrder = 3, ZIndex = z, Parent = root }, { Kit.corner(8), new("UIStroke", { Color = tint, Transparency = if full then 0.1 else 0.6, Thickness = 1 }) })
+		text({ Name = "What", Text = if full then "DOUBLE RANK-UP EARNED" else "DOUBLE RANK-UP", Position = UDim2.fromOffset(10, 5), Size = UDim2.new(0.6, -10, 0, 16), TextSize = 13, TextColor3 = if full then tint else C.text, ZIndex = z + 1, Parent = box })
+		text({ Name = "Got", Text = (if leap.got > 0 then string.format("+%d   ", leap.got) else "") .. string.format("%d of %d stars", leap.stars, leap.of), Position = UDim2.fromScale(0.5, 0) + UDim2.fromOffset(0, 5), Size = UDim2.new(0.5, -10, 0, 16), TextSize = 13, TextColor3 = T.gold, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = z + 1, Parent = box })
+		local track = new("Frame", { Name = "Pips", BackgroundTransparency = 1, Position = UDim2.fromOffset(10, 26), Size = UDim2.new(1, -20, 0, 10), ZIndex = z + 1, Parent = box })
+		for i = 1, leap.of do
+			local had = i <= leap.stars - leap.got
+			local pip = new("Frame", { Name = "Pip", BackgroundColor3 = if had then T.gold else C.sub, BackgroundTransparency = if had then 0 else 0.7, BorderSizePixel = 0, Position = UDim2.new((i - 1) / leap.of, if i > 1 then 2 else 0, 0, 0), Size = UDim2.new(1 / leap.of, if i > 1 then -2 else 0, 1, 0), ZIndex = z + 1, Parent = track }, { Kit.corner(3) })
+			if not had and i <= leap.stars then
+				beat(1.3 + (i - leap.stars + leap.got) * 0.16, 0.25, function(k)
+					pip.BackgroundColor3 = C.sub:Lerp(T.gold, k)
+					pip.BackgroundTransparency = 0.7 * (1 - k)
+				end, "tick")
+			end
+		end
+		if full then
+			text({ Name = "Next", Text = if (leap.stat or 0) < (leap.statOf or 0) then string.format("Train your best stat to %d, and you go straight to %s-rank.", leap.statOf, LET[leap.rank]) else string.format("A letter is waiting at home: straight to %s-rank.", LET[leap.rank]), Position = UDim2.fromOffset(10, 40), Size = UDim2.new(1, -20, 0, 18), TextSize = 12, FontFace = F.uiMedium, TextColor3 = C.text, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 1, Parent = box })
+			box.Size = UDim2.new(1, 0, 0, 62)
+		end
+	end
+
 	-- WHAT YOU FOUND, one after another: its picture, its name, its rank's colour
 	local list = haul.list
 	if type(list) ~= "table" then

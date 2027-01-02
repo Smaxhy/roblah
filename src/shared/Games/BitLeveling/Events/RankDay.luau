@@ -252,11 +252,58 @@ for i, L in RANKS do
 			id = "aw_reassess_" .. L,
 			title = if RankExams.defs[L] then L .. "-rank: the exam" else "Re-assessment: {gRank}",
 			text = if RankExams.defs[L]
-				then "A letter from the Association. {gRaids} Gates, and numbers {gTrueRank} can't explain: they want to measure you again. " .. WAY[L]
+				then "A letter from the Association. {gRaids} Gates, and numbers {gTrueRank} can't explain: they want to measure you again. " .. WAY[L] .. "{gLeap}"
 				else "A letter from the Association. Your Gate record ({gRaids} raids) and your numbers have grown past {gTrueRank}, and they want to measure you again. Back at the exam center, the same kind of orb. This time the light climbs higher than it did on Rank Day: {gRank}.",
 			weight = 0,
 			art = "hunter_plaza",
 			when = { flags = { "hw_on_aw_reassess_" .. L } },
+			tags = { "awakening", "rankday" },
+			choices = choices,
+		})
+	end
+end
+
+-- ── THE DOUBLE RANK-UP (Engine/HunterWorld.leapNeed): every star earned, and the letter is for two ranks at once.
+-- The exam of the rank it gives is open to them as well, where there is one ──
+local function double(choice: any): any
+	local c = table.clone(choice)
+	for _, key in { "result", "win" } do
+		if c[key] then
+			c[key] = table.clone(c[key])
+			c[key].setFlags = table.clone(c[key].setFlags or {})
+			table.insert(c[key].setFlags, "double_ranked")
+		end
+	end
+	return c
+end
+for i, L in RANKS do
+	if i >= 3 and i <= 5 then
+		local clear = { "hw_on_aw_double_" .. L, "hw_reassess_waiting" }
+		local choices = { {
+			label = "Take both ranks",
+			hint = "You skip a rank: " .. L .. " at once. It happens once in a life.",
+			result = { form = FORMS[i], strength = 2, agility = 2, willpower = 2, setFlags = { "reassessed", "double_ranked" }, clearFlags = clear, codex = { "lore_reassessment" }, log = "DOUBLE RANK-UP. {gTrueRank} on Monday, {gRank} on Tuesday. The clerk checked the card three times." },
+		} }
+		if RankExams.defs[L] then
+			local exam = double(RankExams.choice(L, FORMS[i]))
+			for _, key in { "win", "lose", "fled" } do
+				exam[key] = table.clone(exam[key])
+				exam[key].clearFlags = clear
+			end
+			table.insert(choices, exam)
+		end
+		table.insert(choices, {
+			label = "Turn it down for now",
+			hint = "You keep your old rank. They ask again after a few more Gates.",
+			result = { setFlags = { "hw_letter_later", "hw_leap_later" }, clearFlags = clear, willpower = 1, log = "Two ranks at once is a lot. You keep your old card, for now. They keep the letter." },
+		})
+		table.insert(cards, {
+			id = "aw_double_" .. L,
+			title = "DOUBLE RANK-UP: {gRank}",
+			text = "A letter with a red stamp: URGENT. You won Gates you had no business winning, and you won them clean. The Association doesn't want to measure you one rank up. They want to skip one. From {gTrueRank}, straight to {gRank}.",
+			weight = 0,
+			art = "hunter_plaza",
+			when = { flags = { "hw_on_aw_double_" .. L } },
 			tags = { "awakening", "rankday" },
 			choices = choices,
 		})
