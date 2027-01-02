@@ -298,12 +298,21 @@ local function inspect(place: any)
 			end
 			if pieces then
 				local _, size = WorldKit.frameOf(d)
-				for _, piece in pieces do
+				for i, piece in pieces do
 					local m = d:FindFirstChild(piece.mesh)
-					if not (m and m:IsA("MeshPart")) then
+					-- (a window behind a shop's name has no balcony or sill)
+					if d:GetAttribute("WorldBare") == true and string.sub(piece.mesh, -6) == "__trim" then
+						if m then
+							table.insert(missing, place.name .. ": " .. d.Name .. " " .. piece.mesh .. " over a shop's name")
+						end
+					elseif not (m and m:IsA("MeshPart")) then
 						table.insert(missing, place.name .. ": " .. d.Name .. " " .. piece.mesh)
 					else
-						local want = Vector3.new(size.X * piece.s.X, size.Y * piece.s.Y, size.Z * piece.s.Z)
+						-- (each piece is a hair larger than the one before it, so that no two faces lie in one plane)
+						local function grown(s: number): number
+							return s + math.min(0.05 * (i - 1), s * 0.05)
+						end
+						local want = Vector3.new(grown(size.X * piece.s.X), grown(size.Y * piece.s.Y), grown(size.Z * piece.s.Z))
 						if m.CanCollide or m.CanQuery or m.CanTouch or not m.Anchored or (m.Size - Vector3.new(math.max(0.01, want.X), math.max(0.01, want.Y), math.max(0.01, want.Z))).Magnitude > 1e-3 then
 							table.insert(meshBad, place.name .. ": " .. piece.mesh)
 						end
