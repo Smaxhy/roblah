@@ -583,6 +583,7 @@ local tries = require("@lune/process").args
 local ONLY = tries[1] == "story"
 -- (one crew alone, so that several can run side by side: lune run tests/island_hard_check crew monarch 1 2 4)
 if tries[1] == "crew" then
+	RUNS, RUNS12 = 20, 40 -- (a rough answer, soon)
 	for i = 3, #tries do
 		print("        " .. select(2, rate(tries[2], tonumber(tries[i]) :: number)))
 	end
