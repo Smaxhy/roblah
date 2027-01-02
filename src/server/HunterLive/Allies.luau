@@ -142,6 +142,14 @@ function Allies.install(L: any): any
 		end,
 	})
 	Allies.mind, Allies.Talk = mind, Talk
+	-- (for whoever else sends somebody over open ground: the rescued on an island)
+	Npcs.walk = function(r: any, to: Vector3, now: number): boolean
+		local root = r.model and r.model.PrimaryPart
+		if root then
+			mind.feel(r, root.Position, now)
+		end
+		return mind.walk(r, to, now)
+	end
 	-- the moves an ally's class draws at its rank (its own: Hunter/Abilities)
 	local MOVES: { [string]: { [number]: any } } = {}
 	local function movesFor(class: string, rank: number, sub: string?): any
@@ -818,7 +826,7 @@ function Allies.install(L: any): any
 			elseif class == "healer" and weak and weak.hum ~= r.hum and weakShare < 1 and (weak.root.Position - pos).Magnitude > 9 then
 				r.hum:MoveTo(weak.root.Position + flat(pos - weak.root.Position) * 6)
 			elseif r.follow then
-				r.hum:MoveTo(r.follow)
+				mind.walk(r, r.follow, now)
 			end
 			return
 		end

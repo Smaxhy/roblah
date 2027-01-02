@@ -513,9 +513,13 @@ local function stepLava(eye: Vector3, t: number)
 		end
 	end
 	for p, q in g.sheets do
-		if q.f and (p.CFrame.Position - eye).Magnitude < World.NEAR + p.Size.X / 2 then
+		if q.f then
+			-- (all of a field at once, near or far: a sheet left behind would stand over its neighbor like a step)
 			local up = R.offset(q.f, time, if q.f.own then drawn(q.f) else s) - q.f.rest
-			p.CFrame = q.cf + V(0, up, 0)
+			if q.up ~= up then
+				q.up = up
+				p.CFrame = q.cf + V(0, up, 0)
+			end
 			p.Color = q.color:Lerp(glow, 0.5)
 		end
 	end
