@@ -1,8 +1,8 @@
 --!nocheck
 --[[
 	THE LINEUP BY HAND (client/UI/Barrow): the real window, its buttons pressed as quick as fingers go, against a
-	server that takes a second for each answer and keeps the rules of Hunter/Graves (the real server behind the same
-	presses: tools/ingame/scenes/raised_lineup; its own side: tests/raised_keep_check).
+	server that takes a second for each answer and keeps the rules of Hunter/Graves (the real server, asked the same way:
+	tests/raised_keep_check).
 	  1. ADD six times in a row: each shows at once, all six arrive, each asked once, the page is never built anew
 	  2. full, and too many bosses: a plain sentence and who makes way; nobody is replaced without being named
 	  3. FILL; a double tap; LET GO; the page shut with presses still on their way
