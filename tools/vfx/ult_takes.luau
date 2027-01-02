@@ -77,7 +77,8 @@ return function(file: string)
 			if tonumber(d.radius) then
 				d.radius *= kr
 				-- (a leash's is how far it may be drawn out, and the first message's is the whole move's)
-				if d.fx == "play" and d.ev ~= "latch" then
+				-- (nor are how HIGH a juggle throws it up, or how big a hanging rock could yet grow: pressed early it falls smaller)
+				if d.fx == "play" and d.ev ~= "latch" and d.ev ~= "hang" and not (d.play == "juggle" and d.ev == "up") then
 					size = math.max(size, d.radius)
 				end
 			end

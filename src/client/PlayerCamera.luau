@@ -549,6 +549,9 @@ function PlayerCamera.post(dt: number)
 	st.over = approach(st.over, PlayerCamera.OVER.up * math.clamp((PlayerCamera.OVER.from - near) / (PlayerCamera.OVER.from - PlayerCamera.OVER.to), 0, 1), 7, dt)
 	-- (a fight shot as in a film: client/FightCam)
 	local show = if fightCam() then FightCam.step(dt) else nil
+	if not show then
+		st.shy = 1 -- (here, and not further down: one wall, once, and every ultimate after it was hardly turned at all)
+	end
 	if not show and not st.glide and not st.reach and st.shoulder < 0.01 and st.tilt < 1e-3 and st.pull < 0.01 and st.over < 0.01 and st.fight < 0.01 and lag.Magnitude < 0.01 and keep >= far then
 		return
 	end
@@ -557,20 +560,19 @@ function PlayerCamera.post(dt: number)
 	local at = if keep < far then base - base.LookVector * (keep - far) else base
 	local want = at * CFrame.new(st.shoulder, st.lift, st.pull) * CFrame.Angles(st.tilt - math.rad(B.tip) * math.max(0, st.fight - st.over), 0, 0)
 	want = want + lag + Vector3.yAxis * math.max(st.over, st.fight)
-	if st.glide then
-		want += st.glide
-	end
+	local slide = st.glide or Vector3.zero
 	local function wallAt(at_: CFrame): (number, number?)
 		local d = at_.Position - focus
 		return d.Magnitude, if d.Magnitude > 0.5 then cast(focus, d, ignoreList(), true) else nil
 	end
+	local ahead: number? = nil
 	if show then
 		-- (never nearer than your own shoulders, whatever it asks for)
 		local room = math.max(0, (want.Position - focus).Magnitude - 6.5)
 		local plain = want
 		local function shown(share: number): CFrame
 			local about = CFrame.new(focus) * CFrame.Angles(0, show.yaw * share, 0) * CFrame.new(-focus)
-			return about * plain * CFrame.new(0, 0, math.max(-room, show.pull)) * CFrame.Angles(0, 0, show.roll) + Vector3.new(0, -show.drop * math.clamp(room / 4, 0, 1), 0)
+			return about * plain * CFrame.new(0, 0, math.max(-room, show.pull)) * CFrame.Angles(0, 0, show.roll) + Vector3.new(0, -show.drop * math.clamp(room / 4, 0, 1), 0) + slide
 		end
 		want = shown(st.shy or 1)
 		-- (a wall where it wants to stand: it turns back toward your own view instead of being thrown at your back and
@@ -580,12 +582,20 @@ function PlayerCamera.post(dt: number)
 			st.shy = math.max(0, (st.shy or 1) - dt * 4)
 			want = shown(st.shy)
 		end
+		-- (and a little further round than it is: a wall it is about to meet draws it in before it gets there)
+		if math.abs(show.yaw) > 0.05 then
+			local _, h2 = wallAt(CFrame.new(focus) * CFrame.Angles(0, 0.16 * math.sign(show.yaw), 0) * CFrame.new(-focus) * want)
+			ahead = h2
+		end
 	else
-		st.shy = 1
+		want += slide
 	end
 	-- (in front of a wall at once, and away from it again at a walk: out as quickly as in, the camera jumped at every pillar)
 	local all, hit = wallAt(want)
 	local reach = if hit and hit < all then math.max(0.5, hit - 0.7) else all
+	if ahead and ahead - 0.7 < reach then
+		reach = math.min(reach, math.max(0.5, ahead - 0.7, (st.reach or all) - PlayerCamera.OUT * dt))
+	end
 	if st.reach and reach > st.reach then
 		reach = math.min(reach, st.reach + PlayerCamera.OUT * dt)
 	end

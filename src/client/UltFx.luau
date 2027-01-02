@@ -3272,6 +3272,26 @@ BEAT["form_reign.shut"] = function(I, d, R)
 		ends(I, d, R, true)
 	end
 end
+-- (blades thrown out and called home: how far they went is where they stand. Out, the place answers; home, it ends.
+-- They had no beat at all here, and an ultimate of them was four thin knives)
+for name, whole in { ["callback.throw"] = false, ["callback.call"] = true } :: { [string]: any } do
+	BEAT[name] = function(I, d, _R, W)
+		local far = 0
+		for _, t in d.targets or {} do
+			local p = Vector3.new(t[1], t[2], t[3])
+			if d.form == "ring" then
+				far = max(far, ((p - I.at) * Vector3.new(1, 0, 1)).Magnitude)
+			elseif whole then
+				road(I, p, I.at, W)
+			else
+				road(I, I.at, p, W)
+			end
+		end
+		if far > 1 then
+			ends(I, { radius = far }, far, whole)
+		end
+	end
+end
 local plainMark = BEAT["called.mark"]
 BEAT["called.mark"] = function(I, d, R, W, left)
 	if d.form == "lines" then
@@ -3405,10 +3425,18 @@ local CITY: { [string]: any } = {
 	peaks = {}, night = {}, shatter = {}, page = {}, flood = {}, burst = {}, flower = {}, down = {}, fall = {}, through = {}, ["break"] = {}, city = {}, last = {},
 	noon = { long = true }, winter = { long = true }, loose = { long = true }, open = { long = true, opens = true },
 }
+-- (THE RESTLESS GRAVE'S BROKE HERE. Its graves open first and it strikes three times after that; but "open" is also how
+-- the furnace's stands there burning, so the whole place went off a second and more before the first blow, and the three
+-- blows that did the damage, over the whole district, had nothing. By its own name: it waits, then it lands)
+local OWN: { [string]: string } = { ["reign_grave_crown.open"] = "waits", ["reign_grave_crown.strike"] = "full" }
+CITY.strike = {}
+local function crownHow(d: any): string?
+	return OWN[tostring(d.play) .. "." .. tostring(d.ev)] or CROWN[tostring(d.ev)]
+end
 local fell: { [any]: number } = {}
 local function overCity(d: any, I: any, R: number)
 	local at = feet(I, I.at)
-	if CROWN[tostring(d.ev)] == "waits" then
+	if crownHow(d) == "waits" then
 		if d.time then
 			cityWait(I, at, R, tonumber(d.time) or 1)
 		end
@@ -3428,7 +3456,7 @@ local function crown(d: any): any
 	if not string.find(tostring(d.play), "^reign_.*_crown$") or not d.radius then
 		return nil
 	end
-	local how = CROWN[tostring(d.ev)]
+	local how = crownHow(d)
 	if d.ev == "city" then
 		how = if d.left then "stand" else "full"
 	end

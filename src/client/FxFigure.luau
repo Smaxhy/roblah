@@ -997,8 +997,42 @@ end
 -- HOW MANY WERE LIT IN THE LAST HALF SECOND, and from which on they are drawn with fewer strokes, then with the fewest.
 -- (one or two of them are looked at; thirty at once are a swarm, and each was fourteen pieces made in the one frame
 -- the move went off: the hitch at the start of the great ones. tools/vfx/ult_cost counts it)
-FxFigure.SWARM = { over = 0.5, lighter = 8, least = 20 }
+-- (at once: so many are lit in the frame they are made in. The others wait their turn, `each` a frame: unseen till then,
+-- and thirty of them are all lit within three frames)
+FxFigure.SWARM = { over = 0.5, lighter = 8, least = 20, atOnce = 8, each = 9 }
 local swarm, swarmAt = 0, 0
+local RunService: any = game:GetService("RunService")
+local queue: { () -> () } = {}
+local turn: any = nil
+local atOnce, atOnceT = 0, -1
+local function nextOnes()
+	for _ = 1, FxFigure.SWARM.each do
+		local f = table.remove(queue, 1)
+		if not f then
+			break
+		end
+		pcall(f)
+	end
+	if #queue == 0 and turn then
+		turn:Disconnect()
+		turn = nil
+	end
+end
+local function inTurn(f: () -> ())
+	local now = os.clock()
+	if now - atOnceT > 0.008 then
+		atOnce, atOnceT = 0, now
+	end
+	atOnce += 1
+	if atOnce <= FxFigure.SWARM.atOnce and #queue == 0 then
+		f()
+		return
+	end
+	table.insert(queue, f)
+	if not turn then
+		turn = RunService.Heartbeat:Connect(nextOnes)
+	end
+end
 function FxFigure.dress(p: BasePart, how: string?, c: any, low: boolean): () -> ()
 	strip(p)
 	local clock = os.clock()
@@ -1089,6 +1123,11 @@ function FxFigure.dress(p: BasePart, how: string?, c: any, low: boolean): () -> 
 	end
 	local hue, hot, deep = c[1], c[2], c[3]:Lerp(BLACK, 0.3)
 	local WHITISH = WHITE:Lerp(hot, 0.4)
+	local over = false
+	local function light()
+	if over or not p.Parent then
+		return
+	end
 	if how == "cracks" then
 		-- (a rock stays a rock: lit cracks run over it from pole to pole)
 		for i = 1, if low then 2 else 4 do
@@ -1146,7 +1185,17 @@ function FxFigure.dress(p: BasePart, how: string?, c: any, low: boolean): () -> 
 			end
 		end
 	end
+	if clear < 0.95 and p.Transparency ~= clear then
+		thin = clamp((1 - p.Transparency) / (1 - clear), 0, 1)
+	end
+	if thin <= 0.03 then
+		for _, b in beams do
+			b.beam.Enabled = false
+		end
+	end
 	set()
+	end
+	inTurn(light)
 	thinner[p] = function(k: number)
 		veiled = 1 - clamp(k, 0, 1)
 		pcall(set)
@@ -1168,6 +1217,7 @@ function FxFigure.dress(p: BasePart, how: string?, c: any, low: boolean): () -> 
 		end)
 	end)
 	worn[p] = function()
+		over = true
 		thinner[p] = nil
 		pcall(function()
 			for _, c2 in conns do

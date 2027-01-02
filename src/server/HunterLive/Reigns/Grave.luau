@@ -340,6 +340,9 @@ return function(T: any): any
 		end, function(ok: boolean)
 			if ok and not over then
 				H.as(c.player, shut)
+			elseif not ok and not over then
+				over = true
+				c.say("sink", { at = at }) -- (beaten in the middle of it: nobody is left to shut them)
 			end
 		end)
 		c.again(ab.duration, "CLAP", shut, 0.6)

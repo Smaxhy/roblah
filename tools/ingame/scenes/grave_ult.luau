@@ -87,6 +87,12 @@ return {
 				table.insert(life, math.floor(f.m.hum.Health))
 			end
 			note(K, string.format("camera %s, view %d, foes' health %s, yours standing %d", tostring(cam.CameraType.Name), cam.FieldOfView, table.concat(life, " "), #K.HL.power.risen.list(K.me)))
+			local R = K.HL.power.risen
+			local mine = R.of(K.me)
+			if mine then
+				local _, rank, tier, crowned = R.able(K.me)
+				note(K, string.format("your dead: %d, hidden %s, rank %s tier %s crowned %s", #mine.list, tostring(mine.hidden), tostring(rank), tostring(tier), tostring(crowned)))
+			end
 			local root = ch and ch:FindFirstChild("HumanoidRootPart")
 			local hum = ch and ch:FindFirstChildOfClass("Humanoid")
 			note(K, string.format("effect parts %d, foes %d, anchored %s, walks at %s, errors %d", n, #K.foes(), tostring(root and root.Anchored), tostring(hum and math.floor(hum.WalkSpeed)), #K.h.errors))

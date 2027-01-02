@@ -622,6 +622,10 @@ end
 
 -- the world goes darker round a big blow, for you and those close by (k 0..1)
 function FxPieces.dim(P: any, k: number, seconds: number)
+	-- (somebody else's never darkens your picture: with a few of them round you it went dark and light all fight long)
+	if Watch.theirs then
+		return
+	end
 	if near(P, P.at) then
 		local ok, post = pcall(require, (script.Parent :: any).PostFx)
 		if ok and post then

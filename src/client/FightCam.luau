@@ -14,7 +14,7 @@
 	ONE MOVE AT A TIME, AND NEVER A JUMP. Whatever comes next starts from where the picture is standing now: a second
 	ultimate goes on from the first one's side, a finisher after it lets go of it. While an ultimate is shown, nothing
 	else moves the picture: client/CombatFx keeps its shakes small and its zooms out of it (FightCam.shot), and
-	PlayerCamera leaves the heading alone. Hit, down or dead, it lets go by itself (FightCam.release).
+	PlayerCamera leaves the heading alone. Down or dead, it lets go by itself (FightCam.release).
 
 	PlayerCamera.post asks step(dt) each frame and puts it on before it looks for walls, so it never goes through one.
 	Off with "Cinematic fights" (Settings > Controls), with Reduced motion and with effects off; the lean of a blow
@@ -35,6 +35,7 @@ local FightCam = {}
 
 FightCam.on = true
 FightCam.YAW_MOST = 12
+FightCam.ROUND = { most = 70, speed = 150 } -- (an ultimate's turn: degrees from where it stands, degrees a second)
 -- pull: studs nearer; drop: lower; roll, yaw: degrees (each to a side of its own); rise, hold, fall: seconds
 FightCam.BEATS = {
 	ender = { rank = 1, pull = 2.4, drop = 0.3, roll = 3, yaw = 0, rise = 0.05, hold = 0.1, fall = 0.34, bars = 0 },
@@ -183,6 +184,10 @@ function FightCam.ult(at: Vector3, dir: Vector3?, kind: string?, t: number?)
 	if room > 0 then
 		go *= math.clamp((room - 5) / 9, 0.25, 1)
 	end
+	-- (on top of another one: never further round than this from where it stands, and the further the longer it takes)
+	local was = math.rad(shown.yaw)
+	go = math.clamp(go, was - math.rad(FightCam.ROUND.most), was + math.rad(FightCam.ROUND.most))
+	def.rise = math.max(def.rise, math.deg(math.abs(go - was)) * 1.5 / FightCam.ROUND.speed)
 	st.side = if go >= 0 then 1 else -1
 	def.yaw = math.deg(math.abs(go))
 	st.beat = { def = def, side = st.side, from = table.clone(shown) }
