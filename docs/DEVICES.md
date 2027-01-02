@@ -10,10 +10,10 @@ Settings has Auto, Low, Medium and High (`src/client/Graphics.luau`; its table `
 | | High | Medium | Low |
 |---|---|---|---|
 | Triangles in view, at most | 800,000 | 350,000 | 150,000 |
-| World models laid near you (PC, phone) | 3,380, 1,300 | 1,560, 600 | 572, 220 |
-| Others drawn in full, then in the middle version | 13, then 22 | 5, then 10 | none, then 3 |
-| Monsters drawn in full | the 32 nearest | the 6 nearest | none, all in the far version |
-| World lamps burning | 90 nearest | 36 nearest | 16 nearest |
+| World models laid near you (PC, phone) | 2,340, 900 | 1,092, 420 | 572, 220 |
+| Others drawn in full, then in the middle version | 5, then 12 | 2, then 6 | none, then 2 |
+| Monsters drawn in full | the 12 nearest | the 4 nearest | none, all in the far version |
+| World lamps burning | 50 nearest | 26 nearest | 14 nearest |
 | Shadows | all | big things | none |
 | Soft light round the sun | yes | no | no |
 | Sparks and smoke | all | 70% | 40% |
@@ -27,7 +27,7 @@ What never changes, on any level: the marks on the floor before a blow, a monste
 
 ## Auto
 
-Auto starts from what the device is (a small touch screen starts Low, a tablet Medium, a PC Medium; Roblox's own graphics slider moves the guess). Then it watches the frame rate.
+Auto starts from what the device is (a small touch screen starts Low, a tablet Medium, a PC Medium; Auto goes to High only when Roblox's own graphics slider is at 8 or more). Then it watches the frame rate.
 
 - Down one step after 2.5 seconds under 45 frames a second (High) or 31 (Medium). Under 22 it goes straight to Low.
 - Up one step after 20 steady seconds at 48 or more (Low) or 56 or more (Medium). If that was too much, it waits longer before it tries again: one minute, then two, up to fifteen.

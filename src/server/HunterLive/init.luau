@@ -4232,8 +4232,8 @@ function HunterLive.install(S)
 						built = true
 						PW.focus(player, 1)
 					end
-					-- (mastery VIII: a combo paid off brings the move back a third sooner)
-					if paid.combo and not paid.encore and (ab.rank or 1) >= (if PW.perk(session, "encore") then 5 else Abilities.SkillKit.ENCORE_AT) then
+					-- (mastery VIII: a combo paid off brings the move back a third sooner; an ultimate always rests its whole time)
+					if slot ~= "G" and paid.combo and not paid.encore and (ab.rank or 1) >= (if PW.perk(session, "encore") then 5 else Abilities.SkillKit.ENCORE_AT) then
 						paid.encore = true
 						local left = math.max(0, (cool[slot] or 0) - now) * (1 - Abilities.SkillKit.ENCORE)
 						cool[slot] = now + left

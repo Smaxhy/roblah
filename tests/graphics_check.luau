@@ -142,7 +142,9 @@ do
 	check(first == "low" and most == "medium", "a small touch screen starts at Low and never goes past Medium")
 	check((G.guess({ touch = true, short = 820 })) == "medium", "a tablet starts at Medium")
 	local pc, pcMost = G.guess({ touch = false, keyboard = true, short = 1080 })
-	check(pc == "medium" and pcMost == "high", "a PC starts at Medium and may go up to High")
+	check(pc == "medium" and pcMost == "medium", "a PC starts at Medium, and Auto stays there: a laptop never climbs to High by itself")
+	local strong, strongMost = G.guess({ touch = false, keyboard = true, short = 1080, slider = 9 })
+	check(strong == "high" and strongMost == "high", "Roblox's own slider at the top: High")
 	check((G.guess({ keyboard = true, slider = 2 })) == "low" and (G.guess({ keyboard = true, slider = 9 })) == "high", "Roblox's own slider, if it was moved, is listened to")
 	-- plays `seconds` at a frame rate: when the level changed and to what
 	local function play(A, fps, seconds, ctx)
