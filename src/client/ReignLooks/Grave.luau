@@ -389,7 +389,7 @@ return function(G: any): any
 			local rings, wide = if P.low then 2 else 3, min(I.radius, 62) -- (what is drawn: it reaches further)
 			local parts, spots = {}, {}
 			for r = 1, rings do
-				local n = 5 + r * (if P.low then 2 else 4)
+				local n = 4 + r * (if P.low then 2 else 3)
 				for i = 1, n do
 					local g = I.ground(I.at + round(i / n * 2 * pi + r) * wide * (0.1 + 0.27 * r))
 					local z = 1.4 + (i * 7 % 5) * 0.3
@@ -402,7 +402,10 @@ return function(G: any): any
 				for i, s in spots do
 					local k = clamp((t - s.t0) / 0.2, 0, 1)
 					if k > 0 then
-						G.put(h.parts[i * 2 - 1], F(s.g + UP * (s.z * (k - 0.5))))
+						if not s.up then
+							s.up = k >= 1
+							G.put(h.parts[i * 2 - 1], F(s.g + UP * (s.z * (k - 0.5))))
+						end
 						G.put(h.parts[i * 2], if k >= 1 then F(s.g + UP * (s.z + 0.3 + 0.05 * sin(t * 10 + i))) else F(0, -500, 0))
 					end
 				end
@@ -418,21 +421,35 @@ return function(G: any): any
 			local k = d.k or 1
 			-- (a ring of great ribs, further out and higher each time)
 			local B = kit()
-			local n = if P.low then 6 else 8 + k * 2
+			local n = if P.low then 5 else 6 + k
 			local far = min(I.radius, 62) * (0.14 + 0.2 * k)
 			local parts, ribs = {}, {}
-			for i = 1, n do
-				local s = B.rib(2.4, 11 + k * 4 + (i * 5 % 3) * 1.5)
+			-- (they come up one after another round the ring, and each is built as it comes: all fourteen in the frame it
+			-- struck, three times over, were six hundred pieces made between two pictures, and the picture stood still)
+			local function another(t: number)
+				local i = #ribs + 1
+				local s = B.rib(2.4, 13 + k * 4.5 + (i * 5 % 3) * 1.5)
 				local w = round((i + k * 0.5) / n * 2 * pi)
-				ribs[i] = { s = s, foot = face(I.ground(I.at + w * far), -w), t0 = (i % 3) * 0.03 }
+				ribs[i] = { s = s, foot = face(I.ground(I.at + w * far), -w), t0 = t }
 				for _, p in s.parts do
 					table.insert(parts, p)
 				end
 			end
-			T.stand(d, "ribs" .. k, parts, 1.9 - k * 0.2, function(_h, _dt, t)
+			another(0)
+			another(0)
+			T.stand(d, "ribs" .. k, parts, 1.9 - k * 0.2, function(_h, dt, t)
+				for _ = 1, if dt > 0.025 then 2 else 1 do
+					if #ribs < n then
+						another(t)
+					end
+				end
 				local back = clamp((t - (1.3 - k * 0.2)) / 0.5, 0, 1)
 				for _, r in ribs do
-					r.s.set(r.foot * A(-0.3 * clamp(t * 4, 0, 1), 0, 0), grow(t - r.t0, 0.18) * (1 - back))
+					-- (up, it stands: it is only laid out again when it goes)
+					if back > 0 or not r.up then
+						r.up = t - r.t0 > 0.5 and t > 0.3
+						r.s.set(r.foot * A(-0.3 * clamp(t * 4, 0, 1), 0, 0), grow(t - r.t0, 0.18) * (1 - back))
+					end
 				end
 			end)
 			X.blow(P, I.at, 3 + k, { R = I.radius * (0.4 + 0.2 * k), spikes = "bone" })

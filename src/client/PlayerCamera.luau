@@ -69,6 +69,7 @@ PlayerCamera.FIGHT = { up = 2.1, small = 4, own = 7.5, more = 2.4, near = 20, ta
 -- (giant: as far for one as tall as a house, whose model says so with the attribute Giant: Old Bellows)
 PlayerCamera.BOSS = { least = 8, most = 9, giant = 20, edge = 0.72, from = -32, high = -50 }
 PlayerCamera.WALL = 5 -- a hidden block this wide and high is a house's or a wall's, not a lamp's
+PlayerCamera.OUT = 45 -- (studs a second: how fast it comes away from a wall again)
 PlayerCamera.CLEAR = 1.2 -- and this far off its face the camera stays, and off its pillars and ledges: they stand out from
 PlayerCamera.TRIM = 0.025 -- the block by this share of how deep it is (never more than 2 studs)
 PlayerCamera.MIN = 4.5 -- the nearest it comes while you walk (third person, always)
@@ -76,6 +77,7 @@ PlayerCamera.ROOM_MIN, PlayerCamera.ROOM_MAX = 12, 30 -- a dungeon room's limit,
 PlayerCamera.SHOULDER = 1.7
 PlayerCamera.SHOULDER_TOUCH = 1.0
 PlayerCamera.LAG_RATE, PlayerCamera.LAG_MAX = 15, 1.1 -- how fast the camera catches up, and the most it trails (studs)
+PlayerCamera.GLIDE = { from = 5, to = 60, rate = 8 } -- (studs in one frame: less is walking, more is another place)
 PlayerCamera.SPRINT_FOV = 7 -- degrees wider at a full sprint
 PlayerCamera.GALLOP_FOV = 8 -- and this much more at a beast's full gallop
 -- the feel of speed (Settings > Controls turns each off)
@@ -373,6 +375,7 @@ function PlayerCamera.post(dt: number)
 	if blocked or not root then
 		st.shoulder, st.lift, st.tilt, st.pull, st.over, st.fight = 0, 0, 0, 0, 0, 0
 		st.lagAt, st.fovAdd, st.keep = nil, 0, nil
+		st.reach, st.shy, st.glide, st.headWas = nil, 1, nil, nil
 		if fightCam() then
 			FightCam.clear()
 		end
@@ -416,6 +419,27 @@ function PlayerCamera.post(dt: number)
 		c.FieldOfView = fov
 		st.fovWrote = fov
 	end
+	-- (an ultimate being shown: nothing else turns the picture then, and a move that takes you through the air or puts
+	-- you down elsewhere carries the camera there instead of cutting to it. Down or dead: it is let go of)
+	local shot = fightCam() and FightCam.shot and FightCam.shot() or false
+	if shot then
+		local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+		if hum and hum.Health <= 0 then
+			FightCam.release()
+		end
+		local was = st.headWas
+		local gone = was and (was - head).Magnitude or 0
+		if was and gone > PlayerCamera.GLIDE.from and gone < PlayerCamera.GLIDE.to then
+			st.glide = (st.glide or Vector3.zero) + was - head
+		end
+	end
+	st.headWas = head
+	if st.glide then
+		st.glide *= math.exp(-dt * PlayerCamera.GLIDE.rate)
+		if st.glide.Magnitude < 0.05 then
+			st.glide = nil
+		end
+	end
 	-- (the camera a moment behind the Hunter: it eases after a start, a stop, a jump)
 	local lag = Vector3.zero
 	if PlayerCamera.fx.lag then
@@ -442,7 +466,7 @@ function PlayerCamera.post(dt: number)
 	end
 	st.keep = if keep < far then keep else nil
 	-- 1. the lock's assist: turns the heading (the player's own, kept), only while they don't
-	if troot and clock() - st.lastInput > 0.8 then
+	if troot and not shot and clock() - st.lastInput > 0.8 then
 		local cf = c.CFrame
 		local look = flat(cf.LookVector)
 		-- (the way from you to it, so it is kept ahead of you; right on top of you that way means nothing,
@@ -525,7 +549,10 @@ function PlayerCamera.post(dt: number)
 	st.over = approach(st.over, PlayerCamera.OVER.up * math.clamp((PlayerCamera.OVER.from - near) / (PlayerCamera.OVER.from - PlayerCamera.OVER.to), 0, 1), 7, dt)
 	-- (a fight shot as in a film: client/FightCam)
 	local show = if fightCam() then FightCam.step(dt) else nil
-	if not show and st.shoulder < 0.01 and st.tilt < 1e-3 and st.pull < 0.01 and st.over < 0.01 and st.fight < 0.01 and lag.Magnitude < 0.01 and keep >= far then
+	if not show then
+		st.shy = 1 -- (here, and not further down: one wall, once, and every ultimate after it was hardly turned at all)
+	end
+	if not show and not st.glide and not st.reach and st.shoulder < 0.01 and st.tilt < 1e-3 and st.pull < 0.01 and st.over < 0.01 and st.fight < 0.01 and lag.Magnitude < 0.01 and keep >= far then
 		return
 	end
 	-- 3. put on (and taken off before Roblox's next update), out of walls
@@ -533,19 +560,48 @@ function PlayerCamera.post(dt: number)
 	local at = if keep < far then base - base.LookVector * (keep - far) else base
 	local want = at * CFrame.new(st.shoulder, st.lift, st.pull) * CFrame.Angles(st.tilt - math.rad(B.tip) * math.max(0, st.fight - st.over), 0, 0)
 	want = want + lag + Vector3.yAxis * math.max(st.over, st.fight)
+	local slide = st.glide or Vector3.zero
+	local function wallAt(at_: CFrame): (number, number?)
+		local d = at_.Position - focus
+		return d.Magnitude, if d.Magnitude > 0.5 then cast(focus, d, ignoreList(), true) else nil
+	end
+	local ahead: number? = nil
 	if show then
 		-- (never nearer than your own shoulders, whatever it asks for)
 		local room = math.max(0, (want.Position - focus).Magnitude - 6.5)
-		local about = CFrame.new(focus) * CFrame.Angles(0, show.yaw, 0) * CFrame.new(-focus)
-		want = about * want * CFrame.new(0, 0, math.max(-room, show.pull)) * CFrame.Angles(0, 0, show.roll) + Vector3.new(0, -show.drop * math.clamp(room / 4, 0, 1), 0)
-	end
-    local d = want.Position - focus
-	if d.Magnitude > 0.5 then
-		local hit = cast(focus, d, ignoreList(), true)
-		if hit and hit < d.Magnitude then
-			local pos = focus + d.Unit * math.max(0.5, hit - 0.7)
-			want = want - want.Position + pos
+		local plain = want
+		local function shown(share: number): CFrame
+			local about = CFrame.new(focus) * CFrame.Angles(0, show.yaw * share, 0) * CFrame.new(-focus)
+			return about * plain * CFrame.new(0, 0, math.max(-room, show.pull)) * CFrame.Angles(0, 0, show.roll) + Vector3.new(0, -show.drop * math.clamp(room / 4, 0, 1), 0) + slide
 		end
+		want = shown(st.shy or 1)
+		-- (a wall where it wants to stand: it turns back toward your own view instead of being thrown at your back and
+		-- out again, and stays there for as long as this one lasts)
+		local far_, hit = wallAt(want)
+		if hit and hit < far_ * 0.8 and math.abs(show.yaw) > 0.05 then
+			st.shy = math.max(0, (st.shy or 1) - dt * 4)
+			want = shown(st.shy)
+		end
+		-- (and a little further round than it is: a wall it is about to meet draws it in before it gets there)
+		if math.abs(show.yaw) > 0.05 then
+			local _, h2 = wallAt(CFrame.new(focus) * CFrame.Angles(0, 0.16 * math.sign(show.yaw), 0) * CFrame.new(-focus) * want)
+			ahead = h2
+		end
+	else
+		want += slide
+	end
+	-- (in front of a wall at once, and away from it again at a walk: out as quickly as in, the camera jumped at every pillar)
+	local all, hit = wallAt(want)
+	local reach = if hit and hit < all then math.max(0.5, hit - 0.7) else all
+	if ahead and ahead - 0.7 < reach then
+		reach = math.min(reach, math.max(0.5, ahead - 0.7, (st.reach or all) - PlayerCamera.OUT * dt))
+	end
+	if st.reach and reach > st.reach then
+		reach = math.min(reach, st.reach + PlayerCamera.OUT * dt)
+	end
+	st.reach = if reach < all - 1e-3 then reach else nil
+	if st.reach then
+		want = want - want.Position + focus + (want.Position - focus).Unit * reach
 	end
 	c.CFrame = want
 	st.base, st.wrote = base, want
@@ -641,6 +697,7 @@ function PlayerCamera.setActive(on: boolean)
 		end
 		st.shoulder, st.lift, st.tilt, st.pull, st.over, st.fight = 0, 0, 0, 0, 0, 0
 		st.lagAt, st.fovAdd, st.keep = nil, 0, nil
+		st.reach, st.shy, st.glide, st.headWas = nil, 1, nil, nil
 		local SL = shiftLock()
 		if SL then
 			pcall(SL.release)
@@ -672,7 +729,7 @@ function PlayerCamera.kick(kind: string)
 	if not CombatFx then
 		return
 	end
-	local deg = ({ dodge = -6, roll = -5, dash = -7, airdash = -9, slide = -5, plunge = -8, land = 5 })[kind]
+	local deg = ({ dodge = -3, roll = -2.5, dash = -4, airdash = -5, slide = -5, plunge = -8, land = 5 })[kind]
 	if deg and (PlayerCamera.fx.fov or kind == "plunge" or kind == "land") then
 		CombatFx.safe("punch", deg)
 	end

@@ -83,7 +83,7 @@ PLAYS.overhead = {
 		weight = { ask = "hang stack", def = { range = 42, radius = 5, duration = 3 }, words = "A weight falls on one foe. Press again, and again: each is heavier, and the third flattens it." },
 		stone = { like = "projectile", ask = "hang cover", def = { range = 60, radius = 7, width = 4.5, duration = 3 }, words = "A great stone turns before you and stops what comes from there. Press to fire it where you aim." },
 		arrow = { ask = "hang blow", def = { range = 55, radius = 8, duration = 5 }, words = "It stays up in the sky. The next foe you hit calls it down; or press, and it falls where you aim. Later is harder." },
-		rock = { ask = "hang grow", def = { range = 60, radius = 13, duration = 3.8 }, words = "It hangs in the sky and grows for three seconds. Aim, and press to let it fall. The bigger, the harder." },
+		rock = { ask = "hang grow", def = { range = 60, radius = 13, duration = 3.1 }, words = "It hangs in the sky and grows for two seconds and a half. Aim, and press to let it fall. The bigger, the harder." },
 	},
 }
 -- ══ shut in ══

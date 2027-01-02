@@ -295,7 +295,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, _BODY: any, K:
 			local g, R, left = floorOf(I, I.at), I.radius, d.left or 6
 			-- (night falls over the field: small stars nobody set)
 			local parts = {}
-			local n = K.Q(26)
+			local n = K.Q(18)
 			for i = 1, n do
 				parts[i] = T.bar(FAR, FAR + UP, 0.16 + (i % 3) * 0.06, if i % 4 == 0 then P.accent else WHITE, left, NEON, 0)
 			end
@@ -372,6 +372,10 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, _BODY: any, K:
 			h = T.stand(d, "figure", parts, time + 0.9, function(s, _dt, t)
 				local e = out(min(1, t / (time * 0.7)))
 				local down = if s.gone then clamp((t - s.gone) / 0.12, 0, 1) else 0
+				if s.still and not s.gone then
+					return -- (drawn: it hangs there, and nothing of it is laid again till it falls)
+				end
+				s.still = e >= 0.999
 				local y = UP * (HIGH * (1 - down) + 0.25)
 				for i = 1, n do
 					local a, b = I.ground(list[i]) + y, I.ground(list[i % n + 1]) + y
@@ -401,7 +405,9 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, _BODY: any, K:
 			end
 			for i, at in corners do
 				X.line(P, at, at + UP * 18, 2, 0.2, 0.5, { grow = true, fold = true, color = P.hot, color1 = P.hue })
-				X.blow(P, at + UP, 3, { R = 6, t0 = i * 0.02 })
+				X.later(i * 0.035, function() -- (one after another round it, not all in one frame)
+					X.blow(P, at + UP, if #corners > 5 and i % 2 == 0 then 2 else 3, { R = 6 })
+				end)
 			end
 			X.blow(P, g + UP, 5, { R = max(8, R * 0.8) })
 			crown(I, g, R * 0.7, 8, K.Q(13))
@@ -643,7 +649,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, _BODY: any, K:
 	local function sunOf(I: any, r: number, life: number): ({ BasePart }, (Vector3, number, number) -> ())
 		local P = K.lookOf(I)
 		local parts = {}
-		local m, n = 9, 30
+		local m, n = 7, 13
 		-- (bands of fire that run down over its face as it rolls)
 		for i = 1, m do
 			parts[i] = T.bar(FAR, FAR + UP, 1, if i % 3 == 0 then WHITE:Lerp(P.hot, 0.5) else P.hot, life, NEON, 0)
@@ -672,9 +678,9 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, _BODY: any, K:
 				T.layBar(parts[i], (cf * F(sin(turn - half) * near, y, -cos(turn - half) * near * 1.02)).Position, (cf * F(sin(turn + half) * near, y, -cos(turn + half) * near * 1.02)).Position)
 			end
 			for i = 1, n do
-				local L = R * (0.42 + 0.16 * sin(roll * 4 + i * 1.9) + (i * 7 % 5) * 0.09)
+				local L = R * (0.58 + 0.16 * sin(roll * 4 + i * 1.9) + (i * 7 % 5) * 0.09)
 				local p = parts[m + i]
-				p.Size = V(0.8 + L * 0.24, L, 0.8)
+				p.Size = V(0.8 + L * 0.5, L, 0.8)
 				p.CFrame = cf * A(0, 0, i / n * 2 * pi + roll) * F(0, R * 0.94 + L * 0.36, 0.6)
 			end
 			heart.Size = V(1, 1, 1) * R * 1.96
@@ -1315,15 +1321,21 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, _BODY: any, K:
 				s.r += (s.goal - s.r) * min(1, dt * 14)
 				s.shake = max(0, s.shake - dt * 2)
 				local e = out(min(1, t / 0.3))
-				for i = 1, n do
+				-- (up, and nobody closing it: the ice stands still, and only its light goes round)
+				local still = e >= 0.999 and s.shake <= 0 and math.abs(s.goal - s.r) < 0.01
+				local stood_ = still and s.still
+				s.still = still
+				for i = 1, if stood_ then 0 else n do
 					local way = round(i / n * 2 * pi)
 					local o = if s.shake > 0 then round(i * 4 + t * 70) * 0.18 * s.shake else V(0, 0, 0)
 					parts[i].CFrame = stood(g + way * s.r + o - UP * (tall[i] * (1 - e) + 0.5), tall[i], way * -0.16, i)
 				end
 				put(g + UP * 3.2 * e, s.r - 0.6, t * 0.2)
 				putLow(g + UP * 0.2, s.r - 1, -t * 0.2)
-				for i, p in gems do
-					p.CFrame = F(g + round(i * 2 / n * 2 * pi) * (s.r - 1.6) + UP * 4.6 * e)
+				if not stood_ then
+					for i, p in gems do
+						p.CFrame = F(g + round(i * 2 / n * 2 * pi) * (s.r - 1.6) + UP * 4.6 * e)
+					end
 				end
 			end)
 			h.r, h.goal, h.shake = R, R, 0

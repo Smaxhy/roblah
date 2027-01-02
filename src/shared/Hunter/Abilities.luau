@@ -766,6 +766,9 @@ end
 -- (and how much sooner a caster's moves come back: they live by them)
 local COOL_PACE = { mage = 0.82, healer = 0.88 }
 local CAST_PACE = { assassin = 0.74, ranger = 0.8, fighter = 0.85, mage = 0.88, healer = 0.82, tanker = 0.92 }
+-- (the owner: "mage ults are also a bit laggy and slower". A mage's ultimate had the longest raise of the hands and then
+-- its own wait on top: the hands are quicker, and so are the waits: Hunter/ReignsMore, PlaysMagic3, PlaysMagic8)
+local ULT_CAST = 0.62
 -- HOW HARD EACH PATH'S OWN MOVES LAND, so no subclass is a worse choice than its neighbors (measured on the
 -- live server: tools/bench/subclasses; docs/BALANCE.md, "The classes, before and after"): { the subclass's, its Monarch's, those S+
 -- brings, those SS+ brings } (the last two: as the first where nothing is said). A Gravecaller's do less: their
@@ -868,6 +871,8 @@ local function finish(ab: any, i: number)
     if ab.cast>0 and ab.slot~="G" then
         local pace=CAST_PACE[ab.class] or .9
         ab.cast=r2(ab.cast*pace)
+    elseif ab.cast>0 and ab.class=="mage" then
+        ab.cast=r2(ab.cast*ULT_CAST)
     end
 	-- (dearer, on top: Abilities.COST_UP; one step a line, as above)
 	local cdUp = Abilities.COST_UP.cd[ab.slot] or 1.1

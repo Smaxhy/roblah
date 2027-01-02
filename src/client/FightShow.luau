@@ -25,6 +25,10 @@ local BLUE = Color3.fromRGB(96, 176, 255)
 local WHITE = Color3.new(1, 1, 1)
 FightShow.GHOSTS = { high = 5, mid = 4, low = 2 }
 FightShow.GHOST_GAP = 0.055
+-- (THE FLASH IN A DODGE, the owner: "C to dodge also has some weird flash to it". Each ghost was drawn bright, a little
+-- bigger than the body, in the very place the body still stood: for a moment the Hunter was a glowing box, five times
+-- over. Now a ghost is only shown once the body is this far from where it was taken, and it is a dim one)
+FightShow.GHOST_CLEAR = 2.6
 FightShow.COOL_AFTER, FightShow.COOLS = 2.6, 0.3 -- (seconds of quiet, and how much of it goes each second then)
 
 local mods: { [string]: any } = {}
@@ -83,6 +87,27 @@ end
 FightShow.colorOf = colorOf
 
 -- ── a dodge ──
+-- the shape of the body as it stands now, shown where it stood as soon as it is out of it
+local BLACK = Color3.new(0, 0, 0)
+local function behind(F: any, model: any, root: any, color: Color3, life: number)
+	if not root.Parent then
+		return
+	end
+	local at = root.Position
+	local pose = if F.poseOf then F.poseOf(model) else nil
+	local tries = 0
+	local function show()
+		tries += 1
+		if not root.Parent then
+			return
+		elseif (root.Position - at).Magnitude >= FightShow.GHOST_CLEAR then
+			F.afterimage(model, color, life, at, pose)
+		elseif tries < 8 then
+			F.later(0.03, show)
+		end
+	end
+	F.later(0.03, show)
+end
 function FightShow.dodge(model: any, dir: Vector3?, kind: string, from: Vector3?, mine: boolean?)
 	local F = mod("CombatFx")
 	local root = model and model:FindFirstChild("HumanoidRootPart")
@@ -101,9 +126,7 @@ function FightShow.dodge(model: any, dir: Vector3?, kind: string, from: Vector3?
 	-- (each where the body was, as it was; the first the darkest, and they go out one after another)
 	for i = 0, n - 1 do
 		local function ghost()
-			if root.Parent then
-				F.afterimage(model, color:Lerp(WHITE, 0.1 + 0.25 * i / n), 0.26 + 0.03 * i, root.Position)
-			end
+			behind(F, model, root, color:Lerp(BLACK, 0.45 - 0.2 * i / n), 0.2 + 0.03 * i)
 		end
 		if i == 0 then
 			try("ghost", ghost)
@@ -114,10 +137,6 @@ function FightShow.dodge(model: any, dir: Vector3?, kind: string, from: Vector3?
 	local P = mod("PlayerAnim")
 	local clip = P and P.dodgeClip and P.dodgeClip(model)
 	local long = if clip then clip.time else 0.34
-	local Wfx = mod("WeaponFx")
-	if Wfx and Wfx.glint and (clip == nil or not clip.still) then
-		try("glint", Wfx.glint, model, long * 0.8)
-	end
 	local function feet(): Vector3
 		local p = root.Position
 		return Vector3.new(p.X, p.Y - 2.8, p.Z)
@@ -132,8 +151,8 @@ function FightShow.dodge(model: any, dir: Vector3?, kind: string, from: Vector3?
 		if root.Parent then
 			local to = root.Position
 			if (to - start).Magnitude > 3 then
-				F.safe("streak", start + Vector3.new(0, 0.9, 0) + aside * 0.5, to + Vector3.new(0, 0.5, 0) + aside * 0.5, color, 0.34, 0.24)
-				F.safe("streak", start - Vector3.new(0, 1.1, 0) - aside * 0.6, to - Vector3.new(0, 1.3, 0) - aside * 0.6, color:Lerp(WHITE, 0.4), 0.2, 0.2)
+				F.safe("streak", start + Vector3.new(0, 0.9, 0) + aside * 0.5, to + Vector3.new(0, 0.5, 0) + aside * 0.5, color:Lerp(BLACK, 0.3), 0.2, 0.2)
+				F.safe("streak", start - Vector3.new(0, 1.1, 0) - aside * 0.6, to - Vector3.new(0, 1.3, 0) - aside * 0.6, color:Lerp(BLACK, 0.15), 0.12, 0.18)
 			end
 		end
 	end)
@@ -151,9 +170,6 @@ function FightShow.dodge(model: any, dir: Vector3?, kind: string, from: Vector3?
 			F.later(clip.lands * long, function()
 				if root.Parent then
 					F.safe("dust", feet(), 1.1, if mine then 6 else 3)
-					if mine and not q.low then
-						F.safe("groundRing", feet(), color, 3.4, { glow = false })
-					end
 				end
 			end)
 		end
@@ -195,8 +211,9 @@ function FightShow.perfect(at: Vector3)
 		end
 		for i = 0, (if q.low then 1 else 3) do
 			F.later(0.02 + i * 0.11, function()
-				if ch.Parent then
-					F.afterimage(ch, color:Lerp(WHITE, 0.35), 0.5, at)
+				local root = ch:FindFirstChild("HumanoidRootPart")
+				if ch.Parent and root then
+					behind(F, ch, root, color:Lerp(BLACK, 0.25), 0.4)
 				end
 			end)
 		end
@@ -215,7 +232,7 @@ function FightShow.perfect(at: Vector3)
 		end
 	end
 	-- (and you stand out of the dark)
-	F.safe("light", at + Vector3.new(0, 2, 0), BLUE:Lerp(WHITE, 0.45), 3, 5, 15, FightShow.HANG + 0.25)
+	F.safe("light", at + Vector3.new(0, 2, 0), BLUE, 1.3, 5, 13, FightShow.HANG + 0.25)
 	F.safe("groundRing", at - Vector3.new(0, 2.8, 0), BLUE, 8, { glow = false, dust = true })
 	local Cam = mod("FightCam")
 	if Cam then

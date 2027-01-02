@@ -3228,6 +3228,70 @@ local REIGNS: { [string]: any } = {
 local function reign(d: any): any
 	return if string.find(tostring(d.play), "^reign_") and not string.find(tostring(d.play), "_crown$") then REIGNS[tostring(d.ev)] else nil
 end
+-- (THE ONES THAT LANDED WITHOUT THE PLACE ANSWERING. The form's own ultimates, the king's fist, the wheel of arms and a
+-- few more were ultimates whose last blow said nothing here: it dealt its damage in a wide circle and only their own
+-- shape was seen in the middle of it. Each ends with its edge as far as it truly reached, and leaves its mark. They bring
+-- a great shape of their own, so the place gets half of what it gets elsewhere.)
+local OWN_SHARE = 0.5
+local function ends(I: any, d: any, R: number, whole: boolean)
+	if not tonumber(d.radius) then
+		return
+	end
+	lean = OWN_SHARE
+	local ok, err = pcall(function()
+		local at = feet(I, I.at)
+		if whole then
+			I.beaten = true
+			due(I, 0, R)
+			burst(I, at, R, { self = near(I, I.at) and I.def.center ~= "aim" })
+		else
+			full(I, at, R, nil)
+		end
+	end)
+	lean = 1
+	if not ok then
+		error(err, 0)
+	end
+end
+for name, whole in {
+	["giant.fall"] = true, ["finish.reap"] = true, ["finish.fall"] = true, ["relay.burst"] = true, ["seesaw.land"] = true, ["windup.let"] = true, ["windup.tight"] = true,
+	["giant.rise"] = 3, ["giant.fist"] = false, ["arsenal.strike"] = 4,
+	["form_class.close"] = true, ["form_class.rain"] = 5, ["form_class.giveback"] = true, ["form_class.crash"] = false, ["form_class.ninth"] = true, ["form_class.ring"] = 3,
+	["form_reign.land"] = false, ["form_reign.cutall"] = true, ["form_reign.crack"] = true, ["form_reign.strike"] = 3, ["form_reign.ride"] = false, ["form_reign.clap"] = true, ["form_reign.herd"] = false,
+	["form_reign.throw"] = true, ["form_reign.wall"] = false, ["form_reign.ram"] = true, ["form_reign.noonend"] = true, ["form_reign.bloomout"] = true, ["form_reign.storm"] = 4, ["form_reign.beat"] = false,
+	["form_reign.fruit"] = true, ["form_reign.fall"] = true, ["form_reign.break"] = true,
+} :: { [string]: any } do
+	-- (true: its last blow. A number: its last blow is that one. false: one of many, each as wide as it is)
+	BEAT[name] = function(I, d, R)
+		ends(I, d, R, whole == true or (type(whole) == "number" and ((tonumber(d.k) or 0) >= whole or d.form == "last")))
+	end
+end
+-- (the book shuts on all of it; the grave's hands only close then, and clap a moment later)
+BEAT["form_reign.shut"] = function(I, d, R)
+	if d.form == "codex" then
+		ends(I, d, R, true)
+	end
+end
+-- (blades thrown out and called home: how far they went is where they stand. Out, the place answers; home, it ends.
+-- They had no beat at all here, and an ultimate of them was four thin knives)
+for name, whole in { ["callback.throw"] = false, ["callback.call"] = true } :: { [string]: any } do
+	BEAT[name] = function(I, d, _R, W)
+		local far = 0
+		for _, t in d.targets or {} do
+			local p = Vector3.new(t[1], t[2], t[3])
+			if d.form == "ring" then
+				far = max(far, ((p - I.at) * Vector3.new(1, 0, 1)).Magnitude)
+			elseif whole then
+				road(I, p, I.at, W)
+			else
+				road(I, I.at, p, W)
+			end
+		end
+		if far > 1 then
+			ends(I, { radius = far }, far, whole)
+		end
+	end
+end
 local plainMark = BEAT["called.mark"]
 BEAT["called.mark"] = function(I, d, R, W, left)
 	if d.form == "lines" then
@@ -3361,10 +3425,18 @@ local CITY: { [string]: any } = {
 	peaks = {}, night = {}, shatter = {}, page = {}, flood = {}, burst = {}, flower = {}, down = {}, fall = {}, through = {}, ["break"] = {}, city = {}, last = {},
 	noon = { long = true }, winter = { long = true }, loose = { long = true }, open = { long = true, opens = true },
 }
+-- (THE RESTLESS GRAVE'S BROKE HERE. Its graves open first and it strikes three times after that; but "open" is also how
+-- the furnace's stands there burning, so the whole place went off a second and more before the first blow, and the three
+-- blows that did the damage, over the whole district, had nothing. By its own name: it waits, then it lands)
+local OWN: { [string]: string } = { ["reign_grave_crown.open"] = "waits", ["reign_grave_crown.strike"] = "full" }
+CITY.strike = {}
+local function crownHow(d: any): string?
+	return OWN[tostring(d.play) .. "." .. tostring(d.ev)] or CROWN[tostring(d.ev)]
+end
 local fell: { [any]: number } = {}
 local function overCity(d: any, I: any, R: number)
 	local at = feet(I, I.at)
-	if CROWN[tostring(d.ev)] == "waits" then
+	if crownHow(d) == "waits" then
 		if d.time then
 			cityWait(I, at, R, tonumber(d.time) or 1)
 		end
@@ -3384,7 +3456,7 @@ local function crown(d: any): any
 	if not string.find(tostring(d.play), "^reign_.*_crown$") or not d.radius then
 		return nil
 	end
-	local how = CROWN[tostring(d.ev)]
+	local how = crownHow(d)
 	if d.ev == "city" then
 		how = if d.left then "stand" else "full"
 	end

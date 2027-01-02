@@ -717,7 +717,7 @@ return function(K: any): any
 				up += 0.06 * sin(math.clamp(t / 0.55, 0, 1) * pi)
 				local shut = if w.shut then ease((t - w.shut) / w.time) else 0
 				shut *= shut
-				local gone = if w.shut then ease((t - w.shut - w.time - 0.45) / 0.5) else ease((t - time - 0.6) / 0.6)
+				local gone = if w.shut then ease((t - w.shut - w.time - 0.45) / 0.5) elseif w.sunk then ease((t - w.sunk) / 0.6) else ease((t - time - 0.6) / 0.6)
 				local grip = math.clamp(1 - (t - w.tear) * 2.6, 0, 1)
 				for i, s in set do
 					local k = if i == 1 then 1 else -1
@@ -760,6 +760,13 @@ return function(K: any): any
 			end
 			X.gather(look(I, Bone.JADE, Bone.BONE), I.at, d.time or 0.35, { R = I.radius })
 			G.sound("heavy.whoosh", I.at, 1, 0.6)
+		end,
+		-- (whoever held them up is beaten: they go back down)
+		sink = function(d)
+			local w = kept[key(d, "hands")]
+			if w and not w.shut then
+				w.sunk = w.t
+			end
 		end,
 		clap = function(d, I)
 			local P = look(I, Bone.JADE, Bone.BONE)

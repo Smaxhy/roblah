@@ -213,11 +213,16 @@ local function layBar(p: BasePart, a: Vector3, b: Vector3)
 	local len = math.max(0.1, (b - a).Magnitude)
 	local cf = CFrame.lookAt((a + b) / 2, b + V(0, 1e-4, 0))
 	if p.Name == "Tube" then -- (a cylinder lies along its own X)
-		p.Size = V(len, p.Size.Y, p.Size.Y)
+		if math.abs(p.Size.X - len) > len * 0.02 then
+			p.Size = V(len, p.Size.Y, p.Size.Y)
+		end
 		p.CFrame = cf * CFrame.Angles(0, math.pi / 2, 0)
 		return
 	end
-	p.Size = V(p.Size.X, p.Size.Y, len)
+	-- (a ring that only turns keeps its bars' length: each was laid out anew, light and all, sixty times a second)
+	if math.abs(p.Size.Z - len) > len * 0.02 then
+		p.Size = V(p.Size.X, p.Size.Y, len)
+	end
 	p.CFrame = cf
 end
 -- how far it reaches: a thin ring of short bars on the floor

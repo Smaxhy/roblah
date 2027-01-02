@@ -281,7 +281,7 @@ return function(T: any): any
 			st.n = st.rule.max[st.tier]
 			st.lastAt = os.clock()
 			for k = 1, 3 do
-				c.after((k - 1) * 0.5, function()
+				c.after((k - 1) * 0.4, function()
 					local here = c.root.Position
 					local list = H.monstersIn(here, ab.radius)
 					c.all(list, 0.35, here, k < 3)
@@ -340,6 +340,9 @@ return function(T: any): any
 		end, function(ok: boolean)
 			if ok and not over then
 				H.as(c.player, shut)
+			elseif not ok and not over then
+				over = true
+				c.say("sink", { at = at }) -- (beaten in the middle of it: nobody is left to shut them)
 			end
 		end)
 		c.again(ab.duration, "CLAP", shut, 0.6)

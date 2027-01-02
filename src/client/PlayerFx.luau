@@ -828,20 +828,8 @@ function PlayerFx.on(d: any)
 		if ch then
 			PlayerFx.charge(ch, elementColor(ch, d.element), tonumber(d.time))
 		end
-	elseif fx == "dodge" then
-		local ch = characterOf(d.player)
-		if ch then
-			local c = colorOf(ch, Color3.fromRGB(170, 210, 255))
-			PlayerFx.afterimage(ch, c, v3(d.dir))
-			-- (v-flash) and ghosts left along the roll itself, caught mid-turn
-			for i = 1, 2 do
-				run(i * 0.11, function() end, function()
-					if ch.Parent then
-						PlayerFx.afterimage(ch, c, nil, 1)
-					end
-				end)
-			end
-		end
+	-- (a dodge: client/FightShow draws it, for everyone, as it happens. Here the server's word of it, a moment later,
+	-- put five more bright copies on the body)
 	elseif fx == "hit" or (fx == "dmg" and d.kind == "player" and not d.saved) then
 		local ch = characterOf(d.player)
 		if ch then
