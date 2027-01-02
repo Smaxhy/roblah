@@ -244,7 +244,7 @@ Rig.run(h, function()
 					said[id] = true
 					local text = plate().Line.Text
 					local want = PRESS[id] and Keys.label(PRESS[id], kind)
-					if #text > 82 or (want and not string.find(text, "[" .. want .. "]", 1, true)) or (kind == "touch" and string.find(text, "[", 1, true)) then
+					if #text > 82 or string.find(text, "Press and", 1, true) or string.find(text, "Press,", 1, true) or (want and not string.find(text, "[" .. want .. "]", 1, true)) or (kind == "touch" and string.find(text, "[", 1, true)) then
 						table.insert(bad, id .. ": " .. text)
 					end
 					-- (they do as it says)

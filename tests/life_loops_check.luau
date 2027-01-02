@@ -401,7 +401,7 @@ do
 	-- is a choice, so a coin tossed for it proves nothing either way)
 	local wants, shared, alone = false, 0, 0
 	ctx.pick = function(_life: any, ev: any, opts: any): any
-		if wants and ev and (string.sub(ev.id, 1, 8) == "llh_meet" or ev.id == "llh_match") then
+		if wants and ev and (string.sub(ev.id, 1, 8) == "llh_meet" or string.sub(ev.id, 1, 9) == "llh_match") then
 			for _, c in opts do
 				if c.index == 1 then
 					return c

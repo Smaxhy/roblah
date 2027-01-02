@@ -140,7 +140,8 @@ FirstTips.LIST = {
 	end, when = function(f)
 		return f.city and not f.gate and f.newGear
 	end, text = function(key, touch)
-		return if touch then "You found gear. Open your BAG and put it on." else string.format("You found gear. Press%s and put it on.", key("bag"))
+		local k = key("bag")
+		return if touch then "You found gear. Open your BAG and put it on." elseif k ~= "" then string.format("You found gear. Press%s and put it on.", k) else string.format("You found gear. Press%s, then Bag and gear, and put it on.", key("menu"))
 	end },
 	{ id = "tipLevel", at = { "Corner_menu" }, when = function(f)
 		return f.city and not f.gate and (f.points or 0) > 0
@@ -156,7 +157,7 @@ FirstTips.LIST = {
 		return f.city and not f.gate and (f.moves or 0) >= 3 and (f.points or 0) == 0
 	end, text = function(key)
 		local k = key("loadout")
-		return if k ~= "" then string.format("You know more than one move. Press%s to pick which you use.", k) else "You know more than one move. MENU, Class and skills, Moves: pick."
+		return if k ~= "" then string.format("You know more than one move. Press%s to pick which you use.", k) else string.format("You know more than one move. MENU%s, Class and skills, Moves: pick.", key("menu"))
 	end },
 	-- (Hunter/Crowns: the choice of a class's three ways, and the class trial that opens after it)
 	{ id = "tipCrown", at = { "Corner_menu" }, when = function(f)
@@ -181,7 +182,7 @@ FirstTips.LIST = {
 		return f.city and not f.gate and f.been
 	end, text = function(key)
 		local k = key("help")
-		return if k ~= "" then string.format("Forgot a key? Press%s to see them all.", k) else "Forgot a button? MENU, then All keys."
+		return if k ~= "" then string.format("Forgot a key? Press%s to see them all.", k) else string.format("Forgot a button? MENU%s, then All keys.", key("menu"))
 	end },
 	{ id = "tipForge", at = { "Do" }, inWindow = "Forge", when = function(f)
 		return f.window == "Forge"

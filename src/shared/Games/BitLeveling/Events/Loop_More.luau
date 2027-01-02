@@ -82,6 +82,16 @@ return {
 		{ "'Then I'll stay where I am needed.'", "You said it proudly. Then you heard it. You've been teaching the new ones on Fridays since.", { act = "stepaside", work = 6 } },
 	}),
 
+	-- ── whose door (llh_match: one of three, by what this player has met: LifeHome) ──
+	K.card("llh_match_2", "home", { chain = true }, "home", "Water Coming In", "The ceiling has come down at {llWho}'s. Nobody's hurt. {llWho} is standing in your hall with a fern, a wet cat and one shoe. 'It's just till they fix the roof,' they say. It's a very old roof. Nobody has ever fixed it.", {
+		{ "'Put the fern by the window'", "The roof was mended in June. Nobody mentioned it. The fern has its own shelf now, and so has the cat.", { act = "movein", home = 12, means = -0.5 } },
+		{ "Help them find a place nearby", "It's nine doors down. You can see each other's lights. You carried the cat, and it has never forgiven you.", { act = "friends", willpower = 1, setFlags = { "ll_single" } } },
+	}),
+	K.card("llh_match_3", "home", { chain = true }, "train", "Six Hundred Miles", "{llWho} has been offered a job. It's a good one, and it's six hundred miles away. They've got until the train goes to say yes. You're both on the platform with one coffee. 'Say something,' says {llWho}. 'Anything. Say something about the coffee.'", {
+		{ "'Don't go. Or I'll come too.'", "You said it at the same time as the whistle, so they made you say it again. The job went to somebody called Keith. You've still got the cup.", { act = "movein", home = 12, means = -1 } },
+		{ "'It's the best coffee I've ever had. Go.'", "They waved till the bend. There's a letter every month, and there's always something wrong with the coffee there.", { act = "friends", willpower = 1, setFlags = { "ll_single" } } },
+	}),
+
 	-- ── somebody new ──
 	K.card("llh_meet4", "home", { age = { 22, 56 }, partner = false, notFlags = SINGLE, prio = 1 }, "home", "The Song Through The Wall", "Somebody has moved in next door, and they sing. They only know half of one song. They've been stuck on the same line for a week. You know the next line. It's two in the morning, and you're in the bath.", {
 		{ "Sing it", "It went very quiet. Then, through the tiles: 'THANK you.' There was a knock in the morning. They'd brought the towel you'd dropped out of the window.", { act = "meet", luck = 1 } },
