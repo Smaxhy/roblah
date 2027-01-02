@@ -10,6 +10,8 @@
 		why: "short" (no room, after every try), "refused" (this game or device isn't allowed; msg)
 		opts.wait    fn() yields a frame (task.wait)
 		opts.tries   how often it asks (TRIES)
+		opts.front   true: you, and what the opening shows. While one of these waits for room nobody else
+		             takes any (at the start everything asks at once, and the giant hand was left a plain shape)
 		opts.worked  true: it has worked here before, so an error is one to try again after
 
 		MeshTry.both(part) -> part    a model made here is drawn from both sides. Every maker of a MeshPart calls it:
@@ -19,33 +21,54 @@
 ]]
 local MeshTry = {}
 MeshTry.TRIES = 9 -- (about four seconds in all)
+MeshTry.FRONT_TRIES, MeshTry.YIELD = 60, 15 -- (one in front asks every few frames; the rest stands aside this many seconds at most)
+MeshTry.need = 0 -- (how many in front are waiting for room now)
 MeshTry.short = 0 -- (how often there was no room: the mod menu and the checks read it)
 
 function MeshTry.make(create: () -> any, opts: any?): (any, string?, string?)
 	local wait = opts and opts.wait or task.wait
-	local tries = opts and opts.tries or MeshTry.TRIES
+	local front = opts ~= nil and opts.front == true
+	local tries = if front then math.max(opts.tries or 0, MeshTry.FRONT_TRIES) else opts and opts.tries or MeshTry.TRIES
 	local why, msg = "short", nil
+	local waits = false
+	local function done(...: any): ...any
+		if waits then
+			waits = false
+			MeshTry.need -= 1
+		end
+		return ...
+	end
 	for i = 1, tries do
+		if not front and MeshTry.need > 0 then
+			local by = os.clock() + MeshTry.YIELD
+			while MeshTry.need > 0 and os.clock() < by do
+				wait()
+			end
+		end
 		local ok, made = pcall(create)
 		if ok and made ~= nil then
-			return made, nil, nil
+			return done(made, nil, nil)
 		end
 		if ok then
 			why, msg = "short", nil
 			MeshTry.short += 1
+			if front and not waits then
+				waits = true
+				MeshTry.need += 1
+			end
 		else
 			why, msg = "refused", tostring(made)
 			if not (opts and opts.worked) then
-				return nil, why, msg
+				return done(nil, why, msg)
 			end
 		end
 		if i < tries then
-			for _ = 1, math.min(6 * i, 45) do
+			for _ = 1, if front then 4 else math.min(6 * i, 45) do
 				wait()
 			end
 		end
 	end
-	return nil, why, msg
+	return done(nil, why, msg)
 end
 
 function MeshTry.both(part: any): any

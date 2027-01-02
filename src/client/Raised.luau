@@ -305,6 +305,7 @@ function Raised.on(d: any, hud: any)
 				local B = mod("Binds")
 				return B and B.label(id)
 			end
+			H.open = Raised.open
 			H.set(hud, d.risen)
 		end
 		if d.risen == false then

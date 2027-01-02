@@ -44,7 +44,8 @@ Risen.GROUP = "Raised"
 
 -- how they are led
 Risen.TUNE = {
-	sight = 58, -- they go for foes this near their Hunter
+	sight = 80, -- they go for foes this near their Hunter
+	wakes = 50, -- and for one that hasn't noticed anybody yet when it is this near
 	leash = 95, -- further off than this, they come up beside them again
 	storey = 13, -- (or that much higher or lower for a moment)
 	apart = 7, -- a foe that has one of them already seems this much further off
@@ -71,8 +72,8 @@ local function group(): boolean
 			local Steady = require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("Steady")) :: any
 			Steady.groups()
 			P:RegisterCollisionGroup(Risen.GROUP)
-			-- (among themselves they are solid, as monsters are: nobody can stand in anybody)
-			P:CollisionGroupSetCollidable(Risen.GROUP, Risen.GROUP, true)
+			-- (not solid to each other: a few that came up in one spot wedged and never moved again. Hunter/GraveRanks keeps them apart)
+			P:CollisionGroupSetCollidable(Risen.GROUP, Risen.GROUP, false)
 			P:CollisionGroupSetCollidable(Risen.GROUP, Steady.GROUP, false)
 			P:CollisionGroupSetCollidable(Risen.GROUP, Steady.SOLID, false)
 			P:CollisionGroupSetCollidable(Risen.GROUP, Steady.PEOPLE, false)
@@ -1157,7 +1158,10 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 				continue
 			end
 			if m.unaware == true and st.last ~= m then
-				continue
+				local p = H.monsterPos(m)
+				if not p or (p - root.Position).Magnitude > TUNE.wakes then
+					continue
+				end
 			end
 			table.insert(out, m)
 		end
@@ -1609,6 +1613,17 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 		end
 	end
 
+	-- (what breaks, once, in the players' log as well: client/init prints it)
+	local said: { [string]: boolean } = {}
+	local function trouble(words: string)
+		if not said[words] then
+			said[words] = true
+			warn("[Risen] " .. words)
+			pcall(function()
+				game:GetService("ReplicatedStorage"):SetAttribute("LifeSimTrouble", string.sub(words, 1, 600))
+			end)
+		end
+	end
 	local function stepOne(player: any, st: any, now: number)
 		local session, rank, tier, crowned = able(player)
 		local w = H.walking[player]
@@ -1706,26 +1721,26 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 		local up, slow = 0, 0
 		seats(st, root, now)
 		local taken: { [any]: number } = {}
-		for _, r in table.clone(st.list) do
+		local function one(r: any)
 			if r.till and r.till <= now then
 				if r.body then
 					lower(st, r, "crumble")
 				end
 				remove(st, r)
-				continue
+				return
 			end
 			if hide then
 				if r.body then
 					lower(st, r, "away")
 				end
-				continue
+				return
 			end
 			if r.tired then
-				continue
+				return
 			end
 			if r.fallen then
 				if r.fallen > now then
-					continue
+					return
 				end
 				r.fallen = nil
 				st.told = nil
@@ -1735,23 +1750,23 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 				if r.body then
 					lower(st, r, "sink")
 				end
-				continue
+				return
 			end
 			if not r.body then
 				-- (one after the other, out of the ground: no heap of them at once)
 				slow += 1
 				if slow > 3 then
-					continue
+					return
 				end
 				local p = seat(st, root, r)
 				rise(st, r, p, floorAt(p, root.Position.Y - 3), st.look, true)
-				continue
+				return
 			end
 			if r.moving then
 				if now >= r.moving.till then
 					surface(st, r, root)
 				end
-				continue
+				return
 			end
 			hasten(st, r, now)
 			local m = pick(st, r, foes, taken)
@@ -1760,7 +1775,7 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 				taken[m] = (taken[m] or 0) + 1
 			end
 			if astray(st, r, root, now) then
-				continue
+				return
 			end
 			local pos = m and H.monsterPos(m)
 			if m and pos then
@@ -1773,7 +1788,7 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 				if not ok then
 					if not r.warned then
 						r.warned = true
-						warn("[Risen] " .. tostring(r.e.k) .. ": " .. tostring(err))
+						trouble(tostring(r.e.k) .. ": " .. tostring(err))
 					end
 					r.hum:MoveTo(pos)
 				end
@@ -1789,6 +1804,12 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 				end
 			else
 				lead(st, r, root, now)
+			end
+		end
+		for _, r in table.clone(st.list) do
+			local ok, err = pcall(one, r)
+			if not ok then
+				trouble("one of the raised (" .. tostring(r.e.k) .. "): " .. tostring(err))
 			end
 		end
 		tell(st, rank, tier, crowned)
@@ -1832,9 +1853,8 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 				continue
 			end
 			local ok, err = pcall(stepOne, player, st, now)
-			if not ok and not st.warned then
-				st.warned = true
-				warn("[Risen] " .. tostring(err))
+			if not ok then
+				trouble("the raised: " .. tostring(err))
 			end
 		end
 	end

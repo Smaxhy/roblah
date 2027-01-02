@@ -362,16 +362,16 @@ if want(4) then
 	check(bodies == all, "in a Gate they stay up all the time", bodies .. "/" .. all)
 	w.dungeon = nil
 	tick(1)
-	-- a sleeper is left asleep till its Hunter begins
+	-- one that hasn't noticed anybody is theirs when it is near, and left alone when it is far
 	R.clear()
-	local s = foe(V3.new(0, 0, -24))
+	local s = foe(V3.new(0, 0, -76))
 	s.unaware = true
-	tick(3)
+	tick(0.6) -- (it walks about: a moment later it may be near)
 	local at = false
 	for _, r in army() do
 		at = at or r.target == s
 	end
-	check(not at, "nobody wakes a sleeping one for you")
+	check(not at, "nobody wakes one that is far off")
 	-- it falls: gone, its bones apart, its body kept for the next
 	local r2 = army()[1]
 	local n0 = #army()

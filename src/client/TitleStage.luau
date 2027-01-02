@@ -226,8 +226,30 @@ function TitleStage.start(o: any?): any
 		local mine = you
 		task.spawn(function()
 			local Ready = optional("FigureReady")
+			-- (nobody is seen half-dressed: the menu doesn't wait for it longer than six seconds, and until they are
+			-- whole there is nobody there, not somebody made of blocks)
+			local hidden, seen = true, nil :: any
+			local function veil(d: Instance)
+				if d:IsA("BasePart") then
+					d.LocalTransparencyModifier = if hidden then 1 else 0
+				end
+			end
 			if Ready then
-				pcall(Ready.wait, mine.model, 6)
+				for _, d in mine.model:GetDescendants() do
+					veil(d)
+				end
+				seen = mine.model.DescendantAdded:Connect(veil)
+				task.delay(6, function()
+					if you == mine then
+						whole = true
+					end
+				end)
+				pcall(Ready.wait, mine.model, 20)
+				hidden = false
+				seen:Disconnect()
+				for _, d in mine.model:GetDescendants() do
+					veil(d)
+				end
 			end
 			if you == mine then
 				whole = true

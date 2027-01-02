@@ -183,7 +183,7 @@ local fullAt = -math.huge -- (when there was last no room for one more, after ev
 C.FULL = 4 -- (seconds after that a mesh is asked for once, not five times: sixty pieces took half a minute to say no)
 local plainAll: () -> ()
 -- (every mesh goes through here: counts what works, and gives up when nothing does)
-local function make(fn: (any) -> ()): any
+local function make(fn: (any) -> (), front: boolean?): any
 	while making >= C.MESHES do
 		task.wait()
 	end
@@ -195,7 +195,7 @@ local function make(fn: (any) -> ()): any
 	local ok, part = pcall(function()
 		local em, no, msg = MeshTry.make(function()
 			return AssetService:CreateEditableMesh()
-		end, { worked = built > 0, tries = if os.clock() - fullAt < C.FULL then 1 else 5 })
+		end, { worked = built > 0, tries = if os.clock() - fullAt < C.FULL then 1 else 5, front = front == true })
 		if not em then
 			short = no == "short"
 			C.why = if short then "no room for editable meshes just now" else msg
@@ -269,7 +269,7 @@ local function template(mesh: string, tint: string?, base: Color3?, level: numbe
 			if s.mirror then return a, c, b end
 			return a, b, c
 		end)
-	end)
+	end, level == 1)
 	part = if ok then part else nil
 	if part then
 		part.Name = "GarbMesh"
