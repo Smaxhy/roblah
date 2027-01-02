@@ -408,7 +408,7 @@ for _, level in { "low", "medium", "high" } do
 				end
 			end
 			local b = BUDGET[level]
-			print(string.format("  %-62s in view %4dk triangles (people and monsters %3dk in %4d meshes), %5d parts (%4d laid), %4d groups, %3d lights, %4d particles; shadows %4dk; loaded %5d parts", where, worst.tris / 1000, worst.peopleTris / 1000, worst.unitMeshes, worst.parts, worst.laid, worst.groups, worst.lights, worst.live, worst.shadowTris / 1000, worst.loaded))
+			print(string.format("  %-62s in view %4dk triangles (people and monsters %3dk in %4d meshes: %2d monsters %3d, %2d people %3d), %5d parts (%4d laid), %4d groups, %3d lights, %4d particles; shadows %4dk; loaded %5d parts", where, worst.tris / 1000, worst.peopleTris / 1000, worst.unitMeshes, worst.beasts, worst.beastMeshes, worst.people - worst.beasts, worst.unitMeshes - worst.beastMeshes, worst.parts, worst.laid, worst.groups, worst.lights, worst.live, worst.shadowTris / 1000, worst.loaded))
 			if not TABLE then
 				check(worst.lights <= b.lights, string.format("%s, %s: %d lamps at most", level, kind, b.lights), worst.lights)
 				-- (where a level isn't there yet: the real number. It may only go down, until the budget is met

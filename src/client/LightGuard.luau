@@ -179,20 +179,33 @@ local function look(p: Instance)
 end
 
 -- the Neon about, added up; over the budget, the bloom budget is cut in proportion
-local function weigh()
-	local glow, n = 0, 0
-	local gone = {}
-	for p in neonParts do
+-- (some WEIGH_FRAME of them a frame: a city has thousands, and all at once was a hitch every two seconds)
+local WEIGH_FRAME = 120
+local pass: { BasePart }? = nil
+local passAt, glow, n = 0, 0, 0
+local function weigh(): boolean
+	if not pass then
+		local all = {}
+		for p in neonParts do
+			table.insert(all, p)
+		end
+		pass, passAt, glow, n = all, 0, 0, 0
+	end
+	local list = pass :: { BasePart }
+	for i = passAt + 1, math.min(#list, passAt + WEIGH_FRAME) do
+		local p = list[i]
 		if p.Parent == nil or p.Material ~= Enum.Material.Neon then
-			table.insert(gone, p)
+			neonParts[p] = nil
 		elseif NeonRule then
 			glow += NeonRule.area(p)
 			n += 1
 		end
 	end
-	for _, p in gone do
-		neonParts[p] = nil
+	passAt += WEIGH_FRAME
+	if passAt < #list then
+		return false
 	end
+	pass = nil
 	counts.glow, counts.neon = glow, n
 	local scale = if glow > GLOW_BUDGET then math.max(GLOW_FLOOR, GLOW_BUDGET / glow) else 1
 	if math.abs(scale - glowScale) > 0.02 then
@@ -203,6 +216,7 @@ local function weigh()
 			print(string.format("[BitLeveling] light: %d Neon parts glowing (%.0f sq studs): the bloom is held to %d%%", n, glow, math.floor(scale * 100)))
 		end
 	end
+	return true
 end
 
 function LightGuard.state(): any
@@ -227,7 +241,10 @@ function LightGuard.start()
 	-- (sun shadows: a place made with them off looks flat; the place file turns them on, this
 	-- covers one that doesn't)
 	pcall(function()
-		if not Lighting.GlobalShadows then
+		-- (not when the player's graphics level has them off: this turned them on again behind Low's back)
+		local G = require(script.Parent:WaitForChild("Graphics")) :: any
+		local P = G.PROFILE[G.applied]
+		if not Lighting.GlobalShadows and not (G.shadowsBase ~= nil and P and P.shadows == "none") then
 			Lighting.GlobalShadows = true
 		end
 	end)
@@ -248,11 +265,7 @@ function LightGuard.start()
 			push(d)
 		end
 	end
-	Workspace.DescendantAdded:Connect(function(d)
-		if d:IsA("BasePart") then
-			push(d)
-		end
-	end)
+	;(require(script.Parent:WaitForChild("Arrivals")) :: any).on({ "BasePart" }, push)
 	local lastWeigh = 0
 	RunService.Heartbeat:Connect(function()
 		local n = 0
@@ -270,8 +283,11 @@ function LightGuard.start()
 		end
 		local now = os.clock()
 		if now - lastWeigh > 2 then
-			lastWeigh = now
-			pcall(weigh)
+			local ok, done = pcall(weigh)
+			if not ok or done then
+				pass = nil
+				lastWeigh = now
+			end
 		end
 	end)
 end

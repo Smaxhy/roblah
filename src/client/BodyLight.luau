@@ -344,7 +344,7 @@ function BodyLight.start()
 	for _, d in Workspace:GetDescendants() do
 		add(d)
 	end
-	Workspace.DescendantAdded:Connect(add)
+	;(require(script.Parent:WaitForChild("Arrivals")) :: any).on({ "Highlight", "PointLight", "SpotLight", "SurfaceLight", "Humanoid" }, add)
 	local last, failed = 0, false
 	RunService.Heartbeat:Connect(function()
 		local now = os.clock()

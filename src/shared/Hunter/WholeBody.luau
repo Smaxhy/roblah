@@ -26,6 +26,17 @@ local function weldOf(p: any): any
 	return p:FindFirstChildWhichIsA("Weld") or p:FindFirstChildWhichIsA("WeldConstraint")
 end
 
+-- (what a piece is never changes: read once. Every look at everybody asked four things of each of some thirty pieces)
+local kinds: { [any]: any } = setmetatable({}, { __mode = "k" }) :: any
+local function kindOf(p: any): any
+	local k = kinds[p]
+	if k == nil then
+		k = if p:GetAttribute("GarbBody") then "body" elseif p:GetAttribute("Face") then "face" elseif p.Name == "HairShell" then "hair" else ""
+		kinds[p] = k
+	end
+	return k
+end
+
 function WholeBody.missing(fig: any): { [string]: boolean }
 	local model = fig.model
 	local out: { [string]: boolean } = {}
@@ -44,18 +55,19 @@ function WholeBody.missing(fig: any): { [string]: boolean }
 	local hair, face = on.Head == true, on.Head == true
 	local hairWanted, faces, faceLaid = false, 0, 0
 	for p in fig.parts do
-		if p.Parent == nil then
+		local kind = kindOf(p)
+		if kind == "" or p.Parent == nil then
 			continue
 		end
 		local m = fig.laid[p]
 		local laid = m ~= nil and m.Parent ~= nil
-		if p:GetAttribute("GarbBody") then
+		if kind == "body" then
 			local limb = if laid then GarbFar.limbOf(p) else nil
 			if limb then on[limb.Name] = true end
-		elseif p:GetAttribute("Face") then
+		elseif kind == "face" then
 			faces += 1
 			if laid then faceLaid += 1 end
-		elseif p.Name == "HairShell" then
+		elseif kind == "hair" then
 			hairWanted = true
 			hair = hair or laid
 		end

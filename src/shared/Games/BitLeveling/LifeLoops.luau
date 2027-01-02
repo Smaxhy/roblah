@@ -1045,6 +1045,19 @@ function LL.install(pack: any): any
 		end)
 		return list
 	end
+	-- (one of these in a life, whichever it was: when.one is the name they share)
+	local function told(life: any, m: any): boolean
+		local one = m.when.one
+		if one and life.history then
+			for other in life.history do
+				local o = K.META[other]
+				if o and o.when.one == one then
+					return true
+				end
+			end
+		end
+		return false
+	end
 	function api.matter(sim: any, life: any): string?
 		if life.age < 5 then
 			return nil
@@ -1082,7 +1095,7 @@ function LL.install(pack: any): any
 			local best, top, met = {}, -99, nil
 			for _, id in ids do
 				local m = K.META[id]
-				if m.loop == w.loop and not m.when.chain and not (life.history and life.history[id]) and api.fits(sim, life, id) then
+				if m.loop == w.loop and not m.when.chain and not (life.history and life.history[id]) and not told(life, m) and api.fits(sim, life, id) then
 					-- (a card that's about exactly this comes before one that's about anyone)
 					local x = m.when
 					local n = (x.prio or 0) + (if x.kid then 1 else 0) + (if x.job and not has(x.job, "any") then 1 else 0) + (if x.low or x.high or x.debt or x.broke or x.rich or x.heat then 2 else 0) + (if x.first then 2 else 0) + (if x.want or x.dream then 1 else 0)

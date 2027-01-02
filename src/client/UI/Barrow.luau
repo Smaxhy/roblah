@@ -2,10 +2,14 @@
 	THE BARROW: the monsters a Gravecaller keeps for good, and the lineup that comes when they call
 	(Hunter/Graves; the rules are the server's: HunterLive/Risen view and choose).
 		Barrow.open({ gui, call, toast, key? })      Barrow.close()      key("call" | "raise") -> "1"?
-	From the top: THE LINEUP (its places, a button that calls them or sends them back, the MP they ask);
-	WITH YOU NOW, those raised just now, each with KEEP; YOUR MONSTERS, each with its picture, its rank, what
-	it asks, and ADD or TAKE OUT and LET GO (which asks once more). Lineup full: pick who makes way.
-	Nobody kept yet: how it is done, in three steps.
+	From the top: THE LINEUP (its places; a button that calls them or sends them back, one that FILLs the free
+	places with the strongest, the MP they ask); WITH YOU NOW, those raised just now, each with KEEP; YOUR
+	MONSTERS, each with its picture, its rank, what it asks, and ADD or TAKE OUT and LET GO (which asks once
+	more). Lineup full: pick who makes way. Nobody kept yet: how it is done, in three steps.
+
+	EVERY PRESS COUNTS (the owner: "it doesnt let me add muliple"). The page used to wait for each answer and was
+	then built anew under your finger: a press meanwhile was lost. Now a press shows at once, goes into a line
+	(st.queue) that is sent one by one, and the page changes in place; it is built anew only when somebody comes or goes.
 ]]
 local Theme = require(script.Parent.Theme)
 local Kit = require(script.Parent.Kit)
@@ -18,7 +22,6 @@ local new = Kit.new
 local Barrow = {}
 Barrow.pics = 0 -- (how many models stand in it: the checks)
 local LETTER = { "E", "D", "C", "B", "A", "S" }
-local OPENS = { "S+", "SS+", "SSS+" }
 local st: any = {}
 
 local function stand(vp: ViewportFrame, r: any): boolean
@@ -35,28 +38,125 @@ local function stand(vp: ViewportFrame, r: any): boolean
 	return true
 end
 
-local function act(op: string, id: any, loading: any)
-	if st.busy then
+-- a picture's model, out of the way of the words
+local function pose(pic: any, r: any, z: number)
+	local mine = st
+	table.insert(st.poses, function()
+		if mine ~= st or not pic.Parent or pic:FindFirstChild("View") or (pic:GetAttribute("Who") ~= r.id and not r.raised) then
+			return
+		end
+		local vp = new("ViewportFrame", {
+			Name = "View", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = z + 1, Parent = pic,
+			Ambient = Color3.fromRGB(150, 178, 178), LightColor = Color3.fromRGB(214, 255, 240), LightDirection = Vector3.new(0.4, -0.8, 1), -- art: lantern light on the model
+		})
+		local ok, there = pcall(stand, vp, r)
+		if not (ok and there) then
+			vp:Destroy()
+			local m = (require(script.Parent:WaitForChild("Emblem") :: any) :: any).make("act.lantern", 46, Theme.tint.green)
+			m.Name, m.AnchorPoint, m.Position = "View", Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
+			m.Parent = pic
+			Kit.raise(m, z + 3)
+		end
+	end)
+	if st.posing then
 		return
 	end
-	st.busy = true
+	st.posing = true
+	task.spawn(function()
+		local n = 0
+		while mine.poses[1] do
+			pcall(table.remove(mine.poses, 1) :: any)
+			n += 1
+			if n % 2 == 0 then
+				task.wait()
+			end
+		end
+		mine.posing = false
+	end)
+end
+
+-- the lineup's rules are the server's own (Hunter/Graves), on what it said last
+local function rules(view: any): any
+	local k = { list = {}, line = table.clone(view.line) }
+	for _, r in view.list do
+		table.insert(k.list, { id = r.id, r = r.rank, g = r.great, e = r.elite, kills = r.kills })
+	end
+	return k
+end
+-- what the page shows: what the server said last, and on it the presses it hasn't answered yet
+local function project()
+	local v = table.clone(st.base)
+	local k = rules(v)
+	for _, q in st.queue do
+		if q.op == "in" then
+			Graves.put(k, q.id, v.places, q.out)
+		elseif q.op == "out" then
+			Graves.take(k, q.id, v.places)
+		elseif q.op == "fill" then
+			Graves.fill(k, v.places, v.rank or 6)
+		end
+	end
+	v.line = k.line
+	st.view = v
+end
+local function open_(mine: any): boolean
+	return st == mine and mine.w ~= nil and mine.w.frame.Parent ~= nil
+end
+local function look(mine: any)
+	local turn = mine.turn
+	local ok, res = pcall(mine.o.call, "hwRisen", {})
+	if ok and type(res) == "table" and res.graves and turn == mine.turn and open_(mine) then
+		mine.base = res.graves
+		project()
+		Barrow.refresh()
+	end
+end
+-- one press: shown at once, sent in its turn (also when the page is shut before its turn comes)
+local function act(op: string, id: any, loading: any, out: any)
+	local mine = st
+	mine.turn += 1
+	table.insert(mine.queue, { op = op, id = id, out = out, loading = loading })
 	if loading then
 		loading(true)
 	end
-	local ok, res = pcall(st.o.call, "hwRisen", { op = op, id = id, out = st.out })
-	st.out = nil
-	st.busy = false
-	if loading then
-		pcall(loading, false)
+	project()
+	Barrow.refresh()
+	if mine.sending then
+		return
 	end
-	res = if ok and type(res) == "table" then res else { ok = false, error = "No answer. Try again." }
-	if res.error and st.o.toast then
-		st.o.toast(res.error, C.bad)
-	end
-	if res.graves and st.w and st.w.frame.Parent then
-		st.view = res.graves
-		Barrow.paint()
-	end
+	mine.sending = true
+	task.spawn(function()
+		local lost = false
+		while mine.queue[1] do
+			local q = mine.queue[1]
+			local ok, res = pcall(mine.o.call, "hwRisen", { op = q.op, id = q.id, out = q.out })
+			table.remove(mine.queue, 1)
+			if q.loading then
+				pcall(q.loading, false)
+			end
+			res = if ok and type(res) == "table" then res else { ok = false, error = "No answer. Try again." }
+			if res.error and mine.o.toast then
+				mine.o.toast(res.error, if res.ok then nil else C.bad)
+			end
+			if res.graves then
+				mine.base = res.graves
+			else
+				lost = true
+			end
+			if open_(mine) then
+				project()
+				Barrow.refresh()
+			end
+		end
+		mine.sending = false
+		-- (they get up a moment after they are chosen: one more look, so that the page says who stands)
+		local turn = mine.turn
+		task.delay(if lost then 0.3 else 1.2, function()
+			if turn == mine.turn and open_(mine) then
+				look(mine)
+			end
+		end)
+	end)
 end
 
 local function touchH(): number
@@ -84,7 +184,9 @@ local function says(r: any): string
 	return if n > 0 then string.format("%s Beat %d.", what, n) else what
 end
 local function tagOf(r: any, inLine: boolean): (string, any)
-	if r.rests then
+	if r.waits then
+		return "RESTS FOR NOW", C.sub
+	elseif r.rests then
 		return "BACK IN " .. r.rests .. " S", C.sub
 	elseif r.tired then
 		return "NO MP", Theme.tint.gold
@@ -97,18 +199,11 @@ local function tagOf(r: any, inLine: boolean): (string, any)
 	return string.upper(grade), Theme.tint.gold
 end
 local function tag(pic: any, text: string, color: any, z: number)
-	if text ~= "" then
-		new("TextLabel", {
-			Name = "Tag", BackgroundColor3 = C.shade, BackgroundTransparency = 0.25, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8), Size = UDim2.fromOffset(0, 20), AutomaticSize = Enum.AutomaticSize.X,
-			Text = text, TextColor3 = color, FontFace = F.title, TextSize = Theme.type.small, ZIndex = z + 3, Parent = pic,
-		}, { Kit.corner(Theme.radius.tag), Kit.padding(0, 8, 0, 8) })
-	end
-end
-local function view3d(pic: any, z: number): any
-	return new("ViewportFrame", {
-		Name = "View", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = z + 1, Parent = pic,
-		Ambient = Color3.fromRGB(150, 178, 178), LightColor = Color3.fromRGB(214, 255, 240), LightDirection = Vector3.new(0.4, -0.8, 1), -- art: lantern light on the model
-	})
+	local t = pic:FindFirstChild("Tag") or new("TextLabel", {
+		Name = "Tag", BackgroundColor3 = C.shade, BackgroundTransparency = 0.25, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8), Size = UDim2.fromOffset(0, 20), AutomaticSize = Enum.AutomaticSize.X,
+		FontFace = F.title, TextSize = Theme.type.small, ZIndex = z + 3, Parent = pic,
+	}, { Kit.corner(Theme.radius.tag), Kit.padding(0, 8, 0, 8) })
+	t.Visible, t.Text, t.TextColor3 = text ~= "", text, color
 end
 local function mark(parent: any, size: number, color: any, z: number)
 	local m = (require(script.Parent:WaitForChild("Emblem") :: any) :: any).make("act.lantern", size, color)
@@ -124,39 +219,34 @@ local function find(id: any): any
 	end
 	return nil
 end
+-- could it go in (in the place of `out`)? -> ok, why not
+local function fits(id: any, out: any): (boolean, string?)
+	return Graves.put(rules(st.view), id, st.view.places, out)
+end
 local function add(id: any)
-	local view = st.view
-	local r = find(id)
-	local great = false
-	for _, x in view.line do
-		local o = find(x)
-		great = great or (o ~= nil and o.great ~= nil)
-	end
-	-- (full: who makes way? A great one takes the other great one's place by itself)
-	if #view.line >= view.places and not (r and r.great and great) then
-		st.adding = id
-		Barrow.paint()
-		if st.w.toTop then
-			st.w.toTop()
-		end
+	local ok, why = fits(id)
+	if ok then
+		act("in", id)
 		return
 	end
-	act("in", id)
+	-- (no place for it: why, and who makes way?)
+	st.adding, st.why = id, why
+	Barrow.refresh()
+	if st.w.body:IsA("ScrollingFrame") then
+		st.w.body.CanvasPosition = Vector2.zero
+	end
 end
 
 -- one of the kept ones, or one that walks with you for now
-local function card(parent: Instance, r: any, i: number, size: Vector2, z: number): any
+local function card(parent: Instance, r: any, i: number, size: Vector2, z: number)
 	local h = touchH()
 	local tall = size.Y - h - 12 - 66
 	local fresh = r.raised ~= nil
-	local inLine = not fresh and table.find(st.view.line, r.id) ~= nil
 	local f, pic, line = box(parent, (if fresh then "Now_" .. r.raised else "Raised_" .. tostring(r.id)), i, size, z, tall)
-	local vp = view3d(pic, z)
-	local text, color = tagOf(r, inLine)
-	tag(pic, text, color, z)
-	line.Color = if inLine then C.accent else C.stroke
 	words(f, tall, r.name, says(r), z)
 	local row = new("Frame", { Name = "Act", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, -10), Size = UDim2.new(1, -20, 0, h), ZIndex = z + 1, Parent = f })
+	pic:SetAttribute("Who", r.id)
+	pose(pic, r, z)
 	if fresh then
 		local full = #st.view.list >= st.view.slots
 		local loadK: any
@@ -165,21 +255,32 @@ local function card(parent: Instance, r: any, i: number, size: Vector2, z: numbe
 			act("keep", r.raised, loadK)
 		end })
 		k.Name = "Keep"
-		return { frame = f, view = vp, pic = pic, r = r }
+		local text, color = tagOf(r, false)
+		tag(pic, text, color, z)
+		return
 	end
-	local loadA: any, loadB: any
-	local a: any
-	a, _, loadA = Kit.button({ parent = row, size = UDim2.new(0.58, -4, 0, h), zIndex = z + 2, textSize = Theme.type.body, text = if inLine then "TAKE OUT" else "ADD", style = if inLine then "secondary" else "primary", onClick = function()
-		if inLine then
-			act("out", r.id, loadA)
-		else
-			add(r.id)
-		end
-	end })
-	a.Name = "Go"
+	-- (two buttons in one place: which of them is there follows the lineup. A second press right after the first
+	-- one, meant for nobody, doesn't take them out again)
+	local turned = 0
+	local function go(name: string, text: string, style: string, fn: () -> ()): any
+		local b = Kit.button({ parent = row, size = UDim2.new(0.58, -4, 0, h), zIndex = z + 2, textSize = Theme.type.body, text = text, style = style, onClick = function()
+			if os.clock() - turned >= 0.35 then
+				turned = os.clock()
+				fn()
+			end
+		end })
+		b.Name = name
+		return b
+	end
+	local in_ = go("Go", "ADD", "primary", function()
+		add(r.id)
+	end)
+	local out_ = go("Out", "TAKE OUT", "secondary", function()
+		act("out", r.id)
+	end)
 	-- (gone for good: it asks once more, on the same button)
 	local sure = 0
-	local b: any
+	local b: any, loadB: any
 	b, _, loadB = Kit.button({ parent = row, size = UDim2.new(0.42, -4, 0, h), position = UDim2.new(0.58, 4, 0, 0), zIndex = z + 2, textSize = Theme.type.body, text = "LET GO", style = "secondary", onClick = function()
 		if os.clock() - sure > 4 then
 			sure = os.clock()
@@ -196,43 +297,92 @@ local function card(parent: Instance, r: any, i: number, size: Vector2, z: numbe
 		act("free", r.id, loadB)
 	end })
 	b.Name = "Free"
-	return { frame = f, view = vp, pic = pic, r = r }
+	local id = r.id
+	local function update()
+		local now = find(id)
+		if not now then
+			return
+		end
+		local inLine = table.find(st.view.line, id) ~= nil
+		in_.Visible, out_.Visible = not inLine, inLine
+		line.Color = if inLine then C.accent else C.stroke
+		local t = f:FindFirstChild("Says")
+		if t then
+			t.Text = says(now)
+		end
+		local text, color = tagOf(now, inLine)
+		tag(pic, text, color, z)
+	end
+	update()
+	table.insert(st.parts, update)
 end
 
 -- one place of the lineup
-local function place(parent: Instance, i: number, size: Vector2, z: number): any
-	local view = st.view
-	local r = view.line[i] and find(view.line[i])
-	local open = i <= view.places
+local function place(parent: Instance, i: number, size: Vector2, z: number)
 	local tall = size.Y - 48
 	local f, pic, line = box(parent, "Place" .. i, i, size, z, tall)
-	local swap = st.adding ~= nil and r ~= nil
-	if not r then
-		f.BackgroundTransparency = 0.45
-		line.Transparency = 0.6
-		mark(pic, 30, C.faint or C.sub, z)
-	else
-		line.Color = if swap then Theme.tint.gold else C.accent
-	end
-	new("TextLabel", { Name = "Title", BackgroundTransparency = 1, Position = UDim2.fromOffset(8, tall + 4), Size = UDim2.new(1, -16, 0, 20), Text = if r then r.name elseif open then "Free" else "Shut", FontFace = F.title, TextSize = Theme.type.body, TextColor3 = if r then C.text else C.sub, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 1, Parent = f })
-	local text = if swap then "SWAP" elseif r then (tagOf(r, false)) elseif open then "ADD one below" else (if size.X < 120 then "At " else "Opens at ") .. (OPENS[i - Graves.LINE[0]] or "SSS+")
-	new("TextLabel", { Name = "Says", BackgroundTransparency = 1, Position = UDim2.fromOffset(8, tall + 23), Size = UDim2.new(1, -16, 0, 18), Text = if text == "" or (r and not swap and not (r.up or r.rests or r.tired)) then "Ready" else text, FontFace = if swap then F.title else F.uiMedium, TextSize = Theme.type.small, TextColor3 = if swap then Theme.tint.gold elseif r and r.up then C.good else C.sub, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 1, Parent = f })
-	if not r then
-		return nil
-	end
-	local vp = view3d(pic, z)
+	local title = new("TextLabel", { Name = "Title", BackgroundTransparency = 1, Position = UDim2.fromOffset(8, tall + 4), Size = UDim2.new(1, -16, 0, 20), FontFace = F.title, TextSize = Theme.type.body, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 1, Parent = f })
+	local sub = new("TextLabel", { Name = "Says", BackgroundTransparency = 1, Position = UDim2.fromOffset(8, tall + 23), Size = UDim2.new(1, -16, 0, 18), TextSize = Theme.type.small, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 1, Parent = f })
 	local hit = new("TextButton", { Name = "Hit", AutoButtonColor = false, BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = "", ZIndex = z + 5, Parent = f })
 	hit.Activated:Connect(function()
-		if st.adding then
-			local id = st.adding
-			st.adding = nil
-			st.out = r.id
-			act("in", id)
-		else
-			act("out", r.id)
+		local id = st.view.line[i]
+		if not id then
+			return
 		end
+		if not st.adding then
+			-- (the next one moves up under the finger: a double tap takes out one)
+			if os.clock() - (st.tookAt or 0) >= 0.35 then
+				st.tookAt = os.clock()
+				act("out", id)
+			end
+			return
+		end
+		local ok, why = fits(st.adding, id)
+		if not ok then
+			if st.o.toast then
+				st.o.toast(why, C.bad)
+			end
+			return
+		end
+		local new_ = st.adding
+		st.adding = nil
+		act("in", new_, nil, id)
 	end)
-	return { frame = f, view = vp, pic = pic, r = r }
+	local was: any = false
+	local function update()
+		local view = st.view
+		local id = view.line[i]
+		local r = id and find(id)
+		local open = i <= view.places
+		local swap = st.adding ~= nil and r ~= nil and (fits(st.adding, id))
+		if was ~= (r and r.id) then
+			was = r and r.id
+			for _, c in pic:GetChildren() do
+				if c:IsA("GuiObject") then
+					c:Destroy()
+				end
+			end
+			pic:SetAttribute("Who", was)
+			if r then
+				pose(pic, r, z)
+			else
+				mark(pic, 30, C.faint or C.sub, z)
+			end
+		end
+		hit.Visible = r ~= nil
+		f.BackgroundTransparency = if r then 0 else 0.45
+		line.Transparency = if r then 0.2 else 0.6
+		line.Color = if not r then C.stroke elseif swap then Theme.tint.gold else C.accent
+		title.Text = if r then r.name elseif open then "Free" else "Shut"
+		title.TextColor3 = if r then C.text else C.sub
+		-- (shut: the rank it opens at, Graves.LINE)
+		local text = if swap then "SWAP" elseif r then (if r.up or r.rests or r.tired or r.waits then (tagOf(r, false)) else "Ready") elseif open then "ADD one below" else (if size.X < 120 then "At " else "Opens at ") .. LETTER[Graves.opens(i)] .. "-rank"
+		sub.Text = text
+		sub.FontFace = if swap then F.title else F.uiMedium
+		sub.TextColor3 = if swap then Theme.tint.gold elseif r and r.up then C.good else C.sub
+	end
+	update()
+	table.insert(st.parts, update)
 end
 
 local function steps(parent: any, order: number, z: number)
@@ -250,6 +400,38 @@ local function steps(parent: any, order: number, z: number)
 	end
 end
 
+-- who is on the page: while that stays, it changes in place
+local function shape(view: any): string
+	local out = { tostring(view.slots), tostring(view.places) }
+	for _, r in view.list do
+		table.insert(out, tostring(r.id))
+	end
+	for _, r in view.now or {} do
+		table.insert(out, "now" .. tostring(r.raised))
+	end
+	return table.concat(out, ",")
+end
+function Barrow.refresh()
+	if not (st.w and st.view and st.w.frame.Parent) then
+		return
+	end
+	if st.adding and (not find(st.adding) or table.find(st.view.line, st.adding)) then
+		st.adding = nil
+	end
+	if st.shape ~= shape(st.view) then
+		local b = st.w.body
+		local at = if b:IsA("ScrollingFrame") then b.CanvasPosition else nil
+		Barrow.paint()
+		if at then
+			b.CanvasPosition = at
+		end
+		return
+	end
+	for _, f in st.parts do
+		f()
+	end
+end
+
 function Barrow.paint()
 	local w, view = st.w, st.view
 	if not (w and view) then
@@ -262,8 +444,7 @@ function Barrow.paint()
 	end
 	w.clear()
 	Barrow.pics = 0
-	local cards = {}
-	st.cards = cards
+	st.parts, st.poses, st.shape = {}, {}, shape(view)
 	local z = w.body.ZIndex + 1
 	local gap = 10
 	local order = 0
@@ -307,41 +488,79 @@ function Barrow.paint()
 	end
 
 	-- the lineup, and the button that calls it
-	Kit.section(w.body, "YOUR LINEUP", next_(), string.format("%d of %d", #view.line, view.places))
-	if st.adding then
-		local r = find(st.adding)
-		local bar = new("Frame", { Name = "Swap", BackgroundColor3 = C.panelHi, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 52), LayoutOrder = next_(), ZIndex = z, Parent = w.body }, { Kit.corner(8), Kit.stroke(Theme.tint.gold, 1, 0.3) })
-		new("TextLabel", { Name = "Words", BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 0), Size = UDim2.new(1, -124, 1, 0), FontFace = F.uiMedium, TextSize = Theme.type.body, TextColor3 = C.text, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, Text = string.format("Your lineup is full. Who makes way for %s?", tostring(r and r.name or "it")), ZIndex = z + 1, Parent = bar })
-		local c = Kit.button({ parent = bar, size = UDim2.fromOffset(96, 36), position = UDim2.new(1, -106, 0, 8), zIndex = z + 2, textSize = Theme.type.body, text = "CANCEL", style = "secondary", onClick = function()
-			st.adding = nil
-			Barrow.paint()
-		end })
-		c.Name = "Cancel"
-	end
-	grid("Lineup", view.mostPlaces or 6, if narrow then 100 else 134, if narrow then 128 else 150, function(g, i, size)
-		local c = place(g, i, size, z)
-		if c then
-			table.insert(cards, c)
+	local function count(): string
+		local v = st.view
+		local great = 0
+		for _, id in v.line do
+			local r = find(id)
+			great += if r and r.great then 1 else 0
 		end
+		local most = v.greats or Graves.greats(v.places)
+		return string.format(if narrow then "%d of %d. Bosses: %d of %d" else "%d of %d. Guardians and bosses: %d of %d", #v.line, v.places, great, most)
+	end
+	local head = Kit.section(w.body, "YOUR LINEUP", next_(), count())
+	local bar = new("Frame", { Name = "Swap", BackgroundColor3 = C.panelHi, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 64), LayoutOrder = next_(), ZIndex = z, Parent = w.body }, { Kit.corner(8), Kit.stroke(Theme.tint.gold, 1, 0.3) })
+	local who = new("TextLabel", { Name = "Words", BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 0), Size = UDim2.new(1, -124, 1, 0), FontFace = F.uiMedium, TextSize = if narrow then Theme.type.small else Theme.type.body, TextColor3 = C.text, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = z + 1, Parent = bar })
+	local c = Kit.button({ parent = bar, size = UDim2.fromOffset(96, 40), position = UDim2.new(1, -106, 0, 12), zIndex = z + 2, textSize = Theme.type.body, text = "CANCEL", style = "secondary", onClick = function()
+		st.adding = nil
+		Barrow.refresh()
+	end })
+	c.Name = "Cancel"
+	grid("Lineup", view.mostPlaces or Graves.MOST, if narrow then 100 else 134, if narrow then 128 else 150, function(g, i, size)
+		place(g, i, size, z)
 	end)
 	local h = touchH()
-	local bar = new("Frame", { Name = "Call", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, h), LayoutOrder = next_(), ZIndex = z, Parent = w.body })
+	local foot = new("Frame", { Name = "Call", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, if narrow then h + 38 else h), LayoutOrder = next_(), ZIndex = z, Parent = w.body })
 	local key = st.o.key and st.o.key("call")
-	local loadC: any
-	local call: any
-	call, _, loadC = Kit.button({ parent = bar, size = UDim2.fromOffset(if narrow then 148 else 190, h), zIndex = z + 2, textSize = Theme.type.body, text = (if view.out then "SEND BACK" else "CALL THEM") .. (if key then "   " .. key else ""), style = if view.out then "secondary" else "primary", onClick = function()
-		act(if st.view.out then "away" else "call", nil, loadC)
+	local wide = if narrow then 170 else 190
+	local function caller(name: string, text: string, style: string, op: string): any
+		local load: any
+		local b: any
+		b, _, load = Kit.button({ parent = foot, size = UDim2.fromOffset(wide, h), zIndex = z + 2, textSize = Theme.type.body, text = text .. (if key then "   " .. key else ""), style = style, onClick = function()
+			act(op, nil, load)
+		end })
+		b.Name = name
+		return b
+	end
+	local call, back = caller("CallThem", "CALL THEM", "primary", "call"), caller("SendBack", "SEND BACK", "secondary", "away")
+	-- (the strongest that fit into the free places, all at once)
+	local full = Kit.button({ parent = foot, size = UDim2.fromOffset(if narrow then 90 else 110, h), position = UDim2.fromOffset(wide + 10, 0), zIndex = z + 2, textSize = Theme.type.body, text = "FILL", style = "secondary", onClick = function()
+		local ok, why = Graves.fill(rules(st.view), st.view.places, st.view.rank or 6)
+		if ok == 0 then
+			if st.o.toast then
+				st.o.toast(why)
+			end
+			return
+		end
+		act("fill")
 	end })
-	call.Name = "CallThem"
-	new("TextLabel", {
-		Name = "Asks", BackgroundTransparency = 1, Position = UDim2.fromOffset(if narrow then 160 else 204, 0), Size = UDim2.new(1, -(if narrow then 160 else 204), 1, 0), FontFace = F.uiMedium, TextSize = if narrow then Theme.type.small else Theme.type.body, TextColor3 = C.sub, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left,
-		Text = if view.out then string.format("They take %s MP a second now. Out of a fight it is half.", tostring(view.mp)) else "They come in Gates and in the city. Nobody out: no MP.", ZIndex = z + 1, Parent = bar,
+	full.Name = "Fill"
+	local left = wide + 110 + 24
+	local asks = new("TextLabel", {
+		Name = "Asks", BackgroundTransparency = 1, Position = if narrow then UDim2.fromOffset(2, h + 4) else UDim2.fromOffset(left, 0), Size = if narrow then UDim2.new(1, -4, 0, 34) else UDim2.new(1, -left, 1, 0), FontFace = F.uiMedium, TextSize = if narrow then Theme.type.small else Theme.type.body, TextColor3 = C.sub, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left,
+		ZIndex = z + 1, Parent = foot,
 	})
+	local function update()
+		local v = st.view
+		local note = head:FindFirstChild("Note")
+		if note then
+			note.Text = count()
+		end
+		bar.Visible = st.adding ~= nil
+		if st.adding then
+			local r = find(st.adding)
+			who.Text = string.format("%s Who makes way for %s?", tostring(st.why or "Your lineup is full."), tostring(r and r.name or "it"))
+		end
+		call.Visible, back.Visible = not v.out, v.out == true
+		asks.Text = if v.out then string.format("They take %s MP a second now. Out of a fight it is half.", tostring(v.mp)) else "FILL puts your strongest in. Nobody out: no MP."
+	end
+	update()
+	table.insert(st.parts, update)
 
 	if #now > 0 then
 		Kit.section(w.body, "WITH YOU NOW", next_(), "Keep them, or they go when you leave")
 		grid("Now", #now, if narrow then 148 else 226, if narrow then 236 else 262, function(g, i, size)
-			table.insert(cards, card(g, now[i], i, size, z))
+			card(g, now[i], i, size, z)
 		end)
 	end
 	Kit.section(w.body, "YOUR MONSTERS", next_(), string.format("%d of %d", #list, view.slots))
@@ -349,24 +568,9 @@ function Barrow.paint()
 		Kit.note(w.body, "Keep one of those above, and it is yours for good.", next_())
 	else
 		grid("Graves", #list, if narrow then 148 else 226, if narrow then 236 else 262, function(g, i, size)
-			table.insert(cards, card(g, list[i], i, size, z))
+			card(g, list[i], i, size, z)
 		end)
 	end
-	-- (the models after the words: the window is up at once)
-	task.spawn(function()
-		for i, c in cards do
-			if st.cards ~= cards or not c.frame.Parent then
-				return
-			end
-			local ok, there = pcall(stand, c.view, c.r)
-			if not (ok and there) then
-				mark(c.pic, 46, Theme.tint.green, c.view.ZIndex)
-			end
-			if i % 2 == 0 then
-				task.wait()
-			end
-		end
-	end)
 end
 
 function Barrow.close()
@@ -379,7 +583,7 @@ function Barrow.open(o: any)
 	if st.w and st.w.frame.Parent then
 		return
 	end
-	st = { o = o }
+	st = { o = o, queue = {}, parts = {}, poses = {}, turn = 0 }
 	local mine = st
 	Kit.fetch({ parent = o.gui, name = "Barrow", title = "Your monsters", page = true, zIndex = 88 }, function(h: any)
 		local ok, res = pcall(o.call, "hwRisen", {})
@@ -398,7 +602,8 @@ function Barrow.open(o: any)
 				st = {}
 			end
 		end })
-		st.w, st.view = w, view
+		st.w, st.base = w, view
+		project()
 		Barrow.paint()
 		local was = Kit.sizeOf(w.body).X
 		Kit.resized(o.gui, function()

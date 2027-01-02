@@ -428,6 +428,27 @@ function App.start()
 		return if state.life then tostring(state.life.id) else "none"
 	end
 
+	-- A SCENE THAT BREAKS LEAVES NOTHING BEHIND. One that failed half way stayed on the screen for good, over
+	-- everything, and the life behind it waited for its end. -> did it play to its end, what it gave back
+	local function scene(layer: any, fn: any, ...: any): (boolean, any)
+		local had = {}
+		for _, c in layer:GetChildren() do
+			had[c] = true
+		end
+		state.cinema = true
+		local ok, res = pcall(fn, ...)
+		state.cinema = false
+		if not ok then
+			warn("[LifeSim] a scene: " .. tostring(res))
+			for _, c in layer:GetChildren() do
+				if not had[c] and c:IsA("GuiObject") then
+					pcall(c.Destroy, c)
+				end
+			end
+		end
+		return ok, res
+	end
+
 	local loading = Screens.loading(ctx, mainColumn)
 	loading.frame.Visible = true
 
@@ -1203,9 +1224,7 @@ function App.start()
 		local rdKey = tostring(life.pending.id) .. "|" .. tostring(life.age)
 		if rdKind and playedRankDay ~= rdKey and not state.cinema then
 			playedRankDay = rdKey
-			state.cinema = true
-			pcall(RankDay.play, ctx, cinemaGui, life.pending)
-			state.cinema = false
+			scene(cinemaGui, RankDay.play, ctx, cinemaGui, life.pending)
 			life = state.life
 			if closeEvent or not life or not life.pending then
 				return
@@ -1236,9 +1255,7 @@ function App.start()
 		state.lastArt = pending.art or (pending.scene and pending.scene.set) or state.lastArt
 		if pending.scene and pending.scene.key ~= playedScene and not state.cinema and Stage.enabled(ctx, "meet") then
 			playedScene = pending.scene.key
-			state.cinema = true
-			Stage.meet(ctx, cinemaGui, pending.scene)
-			state.cinema = false
+			scene(cinemaGui, Stage.meet, ctx, cinemaGui, pending.scene)
 			life = state.life
 			if closeEvent or not life or not life.pending then
 				return
@@ -1680,7 +1697,27 @@ function App.start()
 		end
 		local live = res.dungeon == true or inLiveCity()
 		if res.clash and not live then
-			playClash(res.clash)
+			-- (one that breaks takes its card with it, and the life goes on)
+			local okClash, errClash = pcall(playClash, res.clash)
+			if not okClash then
+				warn("[LifeSim] a fight's card: " .. tostring(errClash))
+				state.cinema = false
+				for _, c in clashColumn:GetChildren() do
+					if c:IsA("GuiObject") then
+						c:Destroy()
+					end
+				end
+				for _, c in cinemaGui:GetChildren() do
+					if c:IsA("GuiObject") and not battleView and not duelView then
+						c:Destroy()
+					end
+				end
+				for _, c in clashColumn.Parent:GetChildren() do
+					if c.Name == "Scrim" then
+						c:Destroy()
+					end
+				end
+			end
 		end
 		if res.codexNew then
 			loreFound(res.codexNew)
@@ -1716,19 +1753,13 @@ function App.start()
 		if res.entries and not res.skipCards and not live then
 			for _, e in res.entries do
 				if e.kind == "chapter" or e.kind == "intervallo" then
-					state.cinema = true
-					ChapterCard.play(ctx, cinemaGui, e)
-					state.cinema = false
+					scene(cinemaGui, ChapterCard.play, ctx, cinemaGui, e)
 				elseif e.kind == "cutscene" then
 					-- a turning point: the Light, the Library, the voice, E.G.O
-					state.cinema = true
-					Cutscene.play(ctx, cinemaGui, e)
-					state.cinema = false
+					scene(cinemaGui, Cutscene.play, ctx, cinemaGui, e)
 				elseif e.kind == "story" then
 					-- a new story takes hold of you
-					state.cinema = true
-					Cutscene.play(ctx, cinemaGui, { style = "story", kicker = "A new story", title = e.title, lines = { e.text }, color = Theme.tone(e.tone) })
-					state.cinema = false
+					scene(cinemaGui, Cutscene.play, ctx, cinemaGui, { style = "story", kicker = "A new story", title = e.title, lines = { e.text }, color = Theme.tone(e.tone) })
 				end
 			end
 		end
@@ -2034,9 +2065,7 @@ function App.start()
 			local word = if run.purpose
 				then string.upper(string.sub(run.purpose, 1, 1)) .. string.sub(run.purpose, 2)
 				else (KIND_BAND[run.kind] or KIND_BAND.mission).label
-			state.cinema = true
-			Stage.descent(ctx, cinemaGui, { title = run.name, kicker = word, set = Stage.descentSet(run) })
-			state.cinema = false
+			scene(cinemaGui, Stage.descent, ctx, cinemaGui, { title = run.name, kicker = word, set = Stage.descentSet(run) })
 			if closeEvent then
 				return
 			end
@@ -2843,10 +2872,8 @@ function App.start()
 			-- (v0.14) what you did, acted out for a moment (a fight gets its own intro instead)
 			local kind = Stage.vignetteFor(id)
 			if kind and not res.clash and not state.cinema and Stage.enabled(ctx, "full") then
-				state.cinema = true
 				local life = state.life
-				Stage.vignette(ctx, cinemaGui, kind, { time = if life and life.side and life.side.id == "nest" then "day" else "night" })
-				state.cinema = false
+				scene(cinemaGui, Stage.vignette, ctx, cinemaGui, kind, { time = if life and life.side and life.side.id == "nest" then "day" else "night" })
 			end
 			applyResponse(res)
 		end
@@ -2949,6 +2976,14 @@ function App.start()
 	-- a new life: the City rolls where you land (BirthReveal), Canto I, then the HUD
 	local function arrive(res)
 		closeAllSheets()
+		if res.goOn then
+			-- (the party goes on with the lives they have: no birth to show)
+			state.life = res.life
+			showScreen("hud")
+			hud:setLife(res.life)
+			applyResponse(res)
+			return
+		end
 		local rolled = state.info and state.info.creatorPicks == false
 		if rolled and res.life then
 			state.cinema = true
@@ -4921,6 +4956,18 @@ end
 		if hello.life and hello.life.battle and hello.life.battle.physical then
 			showScreen("hud")
 			task.defer(function() call("dungeonEnter", {}) end)
+		elseif player:GetAttribute("Arrived") == "lobby" then
+			-- (with your party: everyone waits in the lobby until the host starts)
+			actions.showTitleMenu(false)
+			task.spawn(function()
+				for _ = 1, 8 do
+					actions.openLobby()
+					if currentScreen == "lobby" then
+						break
+					end
+					task.wait(1)
+				end
+			end)
 		elseif player:GetAttribute("Arrived") and player:GetAttribute("Arrived") ~= "menu" and hello.life then
 			-- (from another server, with your friends or after them: straight back to where you were)
 			showScreen("hud")

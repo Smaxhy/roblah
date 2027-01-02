@@ -67,6 +67,7 @@ function methods.FindFirstChild(self, n) for _, c in rawget(self, "_k") do if c.
 function methods.FindFirstChildWhichIsA(self, n) for _, c in rawget(self, "_k") do if c:IsA(n) then return c end end return nil end
 function methods.IsDescendantOf(self, o) local a = self.Parent while a do if a == o then return true end a = a.Parent end return false end
 function methods.GetPropertyChangedSignal(self, p) local s = rawget(self, "_s") s[p] = s[p] or signal() return s[p] end
+function methods.GetAttributeChangedSignal(self, k) return methods.GetPropertyChangedSignal(self, "@" .. k) end
 function methods.Destroy(self)
 	for _, c in table.clone(rawget(self, "_k")) do c:Destroy() end
 	self.Parent = nil
@@ -244,7 +245,14 @@ local function run(name: string, may: (number, string) -> boolean, o: any?)
 					if p.Name == "GarbFar" then ways.far = true end
 					-- (a coat's or a haircut's own part shown as the block it is)
 					if p:GetAttribute("GarbMesh") or string.sub(p.Name, 1, 4) == "Hair" then block = true end
-					if p.Name == "GarbFar" or p.Name == "StandIn" then
+					if p.Name == "GarbNear" then
+						-- (woven: a limb's cloth with the body in it, the head's with its hair, the eyes by themselves)
+						ways.full = true
+						local l = on(p)
+						if p:GetAttribute("FacePart") == "eyes" then out.face = true
+						elseif p:GetAttribute("FacePart") == nil and l == "Head" then out.hair = true
+						elseif l and p.Material ~= roblox.Enum.Material.Neon then out[l] = true end
+					elseif p.Name == "GarbFar" or p.Name == "StandIn" then
 						local l = on(p)
 						if l then out[l] = true end
 						if l == "Head" then headFar = true end
@@ -444,7 +452,7 @@ do
 		if f > 400 and f < 1000 and f % 20 == 0 then
 			local m = people[1 + math.floor(d() * #people)]
 			for _, p in m:GetChildren() do
-				if p.Name == "GarbFar" and d() < 0.5 then
+				if (p.Name == "GarbFar" or p.Name == "GarbNear") and d() < 0.5 then
 					p:Destroy()
 				else
 					for _, k in p:GetChildren() do

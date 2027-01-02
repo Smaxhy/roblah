@@ -96,7 +96,7 @@ local function editable(): any
 	if Try then
 		-- (one that had no room in spite of waiting for it: the rest doesn't wait for theirs one after the other, or a
 		-- Hunter stood there half a minute without wings. Kit:heal asks for them again later)
-		local em, why, msg = Try.make(ask, { worked = worked, tries = if short then 1 else 4 })
+		local em, why, msg = Try.make(ask, { worked = worked, tries = if short then 1 else 4, front = not short })
 		short = em == nil
 		if em == nil then
 			Kit.refused = why == "refused"
@@ -1012,7 +1012,7 @@ function Kit:build(say: ((number) -> ())?): boolean
 		end)
 		if MK then
 			for _, r in self.rigs do
-				MK.arm(r.id)
+				MK.mould(r.id) -- (asks for them)
 			end
 		end
 		local till = os.clock() + Kit.PATIENCE

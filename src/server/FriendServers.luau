@@ -665,6 +665,9 @@ function FriendServers.install(S: any, opts: any?): any
 			task.delay(60, function()
 				if groups[F.own] == g and not here(g.leader) and here(uid) then
 					g.leader, g.name = uid, p.DisplayName
+					if S.Crews and S.Crews.partyLead then
+						pcall(S.Crews.partyLead, uid)
+					end
 					tellGroup(g)
 				end
 			end)
@@ -694,6 +697,16 @@ function FriendServers.install(S: any, opts: any?): any
 		end
 		if not on then
 			return nil
+		end
+		-- (a party waits in its lobby: the host picks everything, and all of them begin at once)
+		if F.own and not trip.back and S.Crews and S.Crews.party then
+			local g = groups[F.own]
+			local ok, lobby = pcall(S.Crews.party, g.leader, uid, g.name)
+			if ok and lobby then
+				return "lobby"
+			elseif not ok then
+				warn("[FriendServers] the party: " .. tostring(lobby))
+			end
 		end
 		-- (their guild is in its owner's save, and opens as they walk in: HunterLive/Residences)
 		local life = lifeOf(session)

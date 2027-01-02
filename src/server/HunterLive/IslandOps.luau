@@ -31,7 +31,7 @@
 			ops.goals               { { def, state = "open" | "busy" | "done", n, have, at } }
 ]]
 
-local Drops = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Drops")) :: any
+local Drops = require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("Drops")) :: any
 local Ops = {}
 
 local V = Vector3.new
@@ -44,7 +44,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 	local Monsters = Npcs.Monsters
 	local Score = require(script.Parent:WaitForChild("EncounterScore"))
 	local inside = require(script.Parent:WaitForChild("WorldBoss")).inside
-	local Scaling = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Scaling")) :: any
+	local Scaling = require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("Scaling")) :: any
 	local HARD = Scaling.ISLAND
 	local X: any = nil -- (IslandHard: packs, calls and what the lord asks)
 	local I = require(script.Parent:WaitForChild(def.module)) :: any
@@ -1380,7 +1380,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 	-- ── loot only an island gives ──
 	function ops.material(life: any, n: number)
 		local ok, Craft = pcall(function()
-			return require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("Crafting"))
+			return require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("Crafting"))
 		end)
 		if ok and Craft.PARTS[def.material] then
 			Craft.addPart(life, def.material, n)
@@ -1522,7 +1522,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 	function ops.arm(player: any, life: any, stars: number): string?
 		local Weapons = nil
 		pcall(function()
-			Weapons = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Weapons"))
+			Weapons = require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("Weapons"))
 		end)
 		if not Weapons then
 			return nil

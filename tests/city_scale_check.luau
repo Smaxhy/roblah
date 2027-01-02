@@ -696,9 +696,20 @@ local lensBefore = {}
 for i, s in Map.signals do
 	lensBefore[i] = s.green
 end
+-- (somebody stands in the middle of the city: where nobody is, they don't, and have by the time anybody comes)
+local nobody = players.GetPlayers
+do
+	local eye = I.new("Model")
+	local root = I.new("Part")
+	root.Name, root.CFrame, root.Parent = "HumanoidRootPart", roblox.CFrame.new(0, 3, 0), eye
+	players.GetPlayers = function()
+		return { { Character = eye } }
+	end
+end
 for _ = 1, 40 do
 	CityLife.step(0.25)
 end
+players.GetPlayers = nobody
 local turned = 0
 for i, s in Map.signals do
 	if s.green ~= lensBefore[i] then

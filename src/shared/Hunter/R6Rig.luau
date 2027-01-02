@@ -1668,6 +1668,9 @@ function R6Rig.build(rawLook: any, opts: any?): Model
         sculptedHair(ctx, look, style, c3(dye), kit)
     end
     model:SetAttribute("R6Look",true)
+	if opts.civilian and opts.npc then
+		model:SetAttribute("Townsfolk", true) -- (Hunter/GarbClient: a crowd is many, each of them lighter)
+	end
 	-- the Blender mesh kit over the gear and the weapon, if the place has it (Hunter/MeshLibrary)
 	MeshLibrary.dress(model)
 	return model

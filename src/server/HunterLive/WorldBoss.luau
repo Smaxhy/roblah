@@ -72,7 +72,7 @@ WorldBoss.MOVES = {
 }
 WorldBoss.PHASES = { 0.75, 0.5, 0.25 } -- the next phase starts below these shares of its Health
 
-local Entrances = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("BossEntrances")) :: any
+local Entrances = require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("BossEntrances")) :: any
 local function serverNow(): number
 	local ok, t = pcall(function()
 		return workspace:GetServerTimeNow()
@@ -147,7 +147,7 @@ function WorldBoss.kind(E: any, L: any): any
 	-- (each world boss in a look of its own over its kind: Hunter/BossLooks, "wb_" .. its id)
 	local BossLooks: any = nil
 	pcall(function()
-		BossLooks = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):FindFirstChild("BossLooks"))
+		BossLooks = require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Hunter"):FindFirstChild("BossLooks"))
 	end)
 	-- (each new phase brings a moment for the Hunters round it: server/HunterLive/BossGames)
 	local BossGames: any = L.BossGames

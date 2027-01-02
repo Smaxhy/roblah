@@ -1602,6 +1602,7 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 	end
 
 	local closed = false
+	local below: any = nil -- (MORE BELOW, and the page it goes down: a card taller than the screen)
 	local held = Layers.open(card, { kind = "card", scrim = scrim })
 	local function close()
 		if closed then
@@ -1609,6 +1610,9 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 		end
 		closed = true
 		held.drop()
+		if below then
+			below:Destroy()
+		end
 		-- (no longer the card on screen: a new one can be looked for while this one goes)
 		card.Name = "EventCardClosing"
 		Kit.tween(scrim, 0.2, { BackgroundTransparency = 1 })
@@ -1633,8 +1637,10 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 		end
 		committed = true
 		if played then
-			played.stop()
+			pcall(played.stop)
 		end
+		-- (only looks: nothing in here may keep the answer from going out)
+		pcall(function()
 		for _, b in allButtons do
 			-- (they're not choices any more: nothing should press them again)
 			if b.Name == "Choice" then
@@ -1653,6 +1659,7 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 			edge.Thickness = 2
 		end
 		Motion.pop(chosen, 1.03)
+		end)
 		onChoose(index, approachId, hands)
 		task.spawn(function()
 			local t0 = os.clock()
@@ -1804,6 +1811,8 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 			if again then
 				pending = again
 			end
+			-- (if what comes next can't be drawn, the card goes and is asked for again: it stayed, dead)
+			local drawn, err = pcall(function()
 			for _, b in allButtons do
 				b:Destroy()
 			end
@@ -1836,6 +1845,15 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 				if b.Name == "Choice" then
 					n += 1
 					Motion.slideIn(b, 0.12 + n * 0.05, 10)
+				end
+			end
+			end)
+			if not drawn then
+				warn("[EventCard] the next step: " .. tostring(err))
+				pcall(played.stop)
+				close()
+				if ctx.actions.showDecision then
+					task.defer(ctx.actions.showDecision, true)
 				end
 			end
 		end)
@@ -1904,6 +1922,7 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 	-- scrolls instead: it moves into a scrolling frame of its own, top clear of the Roblox bar,
 	-- at full size, and the frame goes when the card does)
 	local scrollBox: ScrollingFrame? = nil
+	local measureBox: (() -> ())? = nil
 	local over = if special then SpecialCard.ROOF else 0 -- (what stands on the card's top edge)
 	local AWAY = -6000
 	local function toScroll(host: GuiObject)
@@ -1914,16 +1933,51 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 			BorderSizePixel = 0,
 			Size = UDim2.fromScale(1, 1),
 			CanvasSize = UDim2.new(0, 0, 0, 0),
-			AutomaticCanvasSize = Enum.AutomaticSize.Y,
 			ScrollingDirection = Enum.ScrollingDirection.Y,
-			ScrollBarThickness = 3,
-			ScrollBarImageColor3 = C.strokeHi,
+			ScrollBarThickness = 5,
+			ScrollBarImageColor3 = C.accentHi,
 			ZIndex = card.ZIndex,
 			Parent = host,
 		}, {
-			new("UIPadding", { PaddingTop = UDim.new(0, inset), PaddingBottom = UDim.new(0, 28) }),
+			new("UIPadding", { PaddingTop = UDim.new(0, inset) }),
 		})
 		scrollBox = box
+		-- (how far it goes is measured off the card itself. Roblox's own AutomaticCanvasSize loses count
+		-- of a card that is being scaled as it opens: the page ended above the last buttons, and nobody
+		-- could go on)
+		local ends = 0 -- (where the page ends, in the screen's own pixels)
+		local more = Kit.button({
+			name = "MoreBelow", text = "MORE BELOW", style = "primary", size = UDim2.fromOffset(168, 44), position = UDim2.new(0.5, 0, 1, -10),
+			anchor = Vector2.new(0.5, 1), textSize = 14, zIndex = card.ZIndex + 20,
+			onClick = function()
+				Kit.tween(box, 0.25, { CanvasPosition = Vector2.new(0, math.max(0, ends - box.AbsoluteSize.Y)) })
+			end,
+		})
+		more.Visible = false
+		more.Parent = host
+		below = more
+		local function measure()
+			if closed or not box.Parent then
+				return
+			end
+			-- (a small screen draws everything smaller: k is how much. What is measured is in the screen's own
+			-- pixels, what is set is in the page's)
+			local k = math.max(0.01, Kit.zoomOf(host))
+			local tall = (card :: any).AbsoluteSize.Y / math.clamp(scale.Scale, 0.01, 1)
+			local page = inset + tall / k + 72 -- (the last button stands clear of the edge)
+			box.CanvasSize = UDim2.fromOffset(0, math.ceil(page))
+			ends = page * k
+			-- (the choices are under the edge: a button says so, and goes there)
+			local left = inset * k + tall - box.AbsoluteSize.Y - box.CanvasPosition.Y
+			more.Visible = not waiting and left > 24
+		end
+		for _, it in { { card, "AbsoluteSize" }, { box, "AbsoluteSize" }, { box, "CanvasPosition" }, { scale, "Scale" } } do
+			Kit.onChange(it[1], it[2], measure)
+		end
+		measureBox = measure
+		box.Destroying:Connect(function()
+			more:Destroy()
+		end)
 		card.AnchorPoint = Vector2.new(0.5, 0)
 		card.Position = UDim2.new(0.5, if waiting then AWAY else 0, 0, 0)
 		card.Parent = box
@@ -1987,6 +2041,9 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 		Kit.tween(scale, 0.26, { Scale = fit() }, Enum.EasingStyle.Back)
 		if scrollBox then
 			card.Position = UDim2.new(0.5, 0, 0, 0)
+			if measureBox then
+				measureBox()
+			end
 		else
 			place()
 		end
@@ -2002,16 +2059,42 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 		place()
 		local size = Kit.sizeOf(card)
 		local host = Kit.sizeOf(layer)
-		SpecialCard.enter(layer, card, special, {
+		-- (whatever happens to its light, the card comes up: it waited off the screen for good when the
+		-- light broke, and nothing could be pressed)
+		task.delay(2, function()
+			if waiting and card.Parent then
+				show()
+			end
+		end)
+		local lit, why = pcall(SpecialCard.enter, layer, card, special, {
 			key = tostring(pending.id) .. "|" .. tostring(life and life.age),
 			width = if size.X > 0 then size.X else host.X - 8,
 			height = if size.Y > 60 then math.min(size.Y, host.Y - 24) else host.Y * 0.6,
 			position = UDim2.new(0.5, 0, 0.55, 0),
 		}, show)
+		if not lit then
+			warn("[LifeSim] a card's light: " .. tostring(why))
+			if waiting then
+				show()
+			end
+		end
 	else
 		show()
 	end
 	local cardObject: any = card
+	-- (the window got smaller, or a phone was turned: the card fits again)
+	local stage: any = card.Parent
+	local turned = if scrollBox == nil and stage and stage:IsA("GuiObject") then stage:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		if settled and card.Parent and not scrollBox then
+			scale.Scale = fit()
+			place()
+		end
+	end) else nil
+	card.Destroying:Connect(function()
+		if turned then
+			turned:Disconnect()
+		end
+	end)
 	cardObject:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
 		if settled and card.Parent then
 			local want = fit()

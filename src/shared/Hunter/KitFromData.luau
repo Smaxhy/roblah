@@ -39,6 +39,7 @@
 
 local KitCodec = require(script.Parent:WaitForChild("KitCodec"))
 local MeshTry = require(script.Parent:WaitForChild("MeshTry"))
+local Purse = require(script.Parent:WaitForChild("FramePurse"))
 
 local KitFromData = {}
 
@@ -542,7 +543,8 @@ function KitFromData.build(kitName: string, opts: any?): (any, any)
 	local frameStart = clock()
 	-- (inside one mesh too: a big one takes several frames' share)
 	local function rest()
-		if clock() - frameStart > (if opts.budgetFn then opts.budgetFn() else budget) then
+		-- (what is built at the same time shares one frame: Hunter/FramePurse)
+		if clock() - frameStart > (if opts.clock then budget else Purse.share(opts.who or kitName, if opts.budgetFn then opts.budgetFn() else budget)) then
 			wait()
 			frameStart = clock()
 		end
@@ -1003,6 +1005,20 @@ function KitFromData.armsTrim(room: number, first: boolean?): boolean
 	end
 	return KitFromData.armsTris + room <= armsCap(first)
 end
+-- A weapon put together (Hunter/ArmJoin) waits in the same line, is counted in the same keep and let go the same way
+local joins: { [string]: any } = {} -- name -> its row, as KitCodec.arms() has them
+local function armRow(name: string): any
+	return joins[name] or KitCodec.arms()[name]
+end
+function KitFromData.armJoin(name: string, nv: number, nt: number, make: (any) -> any)
+	if not joins[name] then
+		joins[name] = { name, "", 0, 0, nv, nt, 2, make = make }
+	end
+	KitFromData.arm(name)
+end
+function KitFromData.joinFailed(name: string): boolean
+	return armsOff or (armsFails[name] or 0) >= 2 -- (then it is drawn in its pieces)
+end
 -- first: ahead of what's waiting (your own weapon, a menu's)
 function KitFromData.arm(name: string, first: boolean?)
 	if armsOff then
@@ -1021,7 +1037,7 @@ function KitFromData.arm(name: string, first: boolean?)
 		end
 		return
 	end
-	local row = KitCodec.arms()[name]
+	local row = armRow(name)
 	if not row then
 		return
 	end
@@ -1046,7 +1062,7 @@ function KitFromData.arm(name: string, first: boolean?)
 		while #armsQueue > 0 and not armsOff do
 			local batch, tris, mine = {}, 0, false
 			while #armsQueue > 0 and #batch < 8 do
-				local r = KitCodec.arms()[table.remove(armsQueue, 1) :: string]
+				local r = armRow(table.remove(armsQueue, 1) :: string)
 				-- (yours, then the others': a batch is one or the other, so yours never waits on theirs)
 				local own = armsFirst[r[1]] == true
 				if #batch > 0 and own ~= mine then
@@ -1072,12 +1088,12 @@ function KitFromData.arm(name: string, first: boolean?)
 			end
 			local ok, model, rep = pcall(KitFromData.build, "kit", {
 				-- (not stopped by the client's memory: what's kept is counted in triangles, ARMS_TRIS)
-				entries = batch, healthy = always, kept = armsKept, atOnce = 2, budget = KitFromData.ARMS_BUDGET, keepTris = math.huge,
+				who = "arms", entries = batch, healthy = always, kept = armsKept, atOnce = 2, budget = KitFromData.ARMS_BUDGET, keepTris = math.huge,
 				worked = KitFromData.armsMade > 0,
 			})
 			if ok and model then
 				for _, p in model:GetChildren() do
-					local r = KitCodec.arms()[p.Name]
+					local r = armRow(p.Name)
 					armsHeld[p.Name] = { tris = r and r[6] or 0, em = rep.meshOf[p.Name] }
 					KitFromData.armsTris += r and r[6] or 0
 					MeshLibrary.wornAt[p.Name] = os.clock()
@@ -1113,6 +1129,9 @@ function KitFromData.arm(name: string, first: boolean?)
 					task.wait(math.min(1 + (armsFails[batch[1][1]] or 0) * 2, 10))
 				end
 			end
+			if batch[1].make then
+				KitCodec.forget() -- (the pack's texts it was made from)
+			end
 			emit("kit", "arms")
 			task.wait()
 		end
@@ -1133,7 +1152,7 @@ end
 -- keep: a Gate's dozen kinds are little, and a monster without its model is the first thing anybody sees)
 KitFromData.EXTRA_TRIS = 260000
 function KitFromData.extra(entries: { any }): (any, any)
-	return KitFromData.build("kit", { entries = entries, healthy = always, kept = extraKept, atOnce = 2, keepTris = KitFromData.EXTRA_TRIS, worked = KitFromData.armsMade > 0 })
+	return KitFromData.build("kit", { who = "monsters", entries = entries, healthy = always, kept = extraKept, atOnce = 2, keepTris = KitFromData.EXTRA_TRIS, worked = KitFromData.armsMade > 0 })
 end
 
 KitFromData.WORDS = { kit = "character, clothes, monster and weapon", world = "city and dungeon" }
@@ -1188,7 +1207,7 @@ function refill(kitName: string, kit: any, first: any)
 			end
 		end
 		local ok, more, rep = pcall(KitFromData.build, kitName, {
-			entries = rows, healthy = healthy, kept = kept, atOnce = 2, budget = KitFromData.ARMS_BUDGET, worked = true,
+			who = "late " .. kitName, entries = rows, healthy = healthy, kept = kept, atOnce = 2, budget = KitFromData.ARMS_BUDGET, worked = true,
 		})
 		if not ok then
 			return
@@ -1383,7 +1402,9 @@ function KitFromData.start()
 	started = true
 	memBase = memNow()
 	if KitFromData.arms() then
-		require(script.Parent:WaitForChild("MeshLibrary")).arm = KitFromData.arm
+		local MeshLibrary = require(script.Parent:WaitForChild("MeshLibrary"))
+		MeshLibrary.arm = KitFromData.arm
+		MeshLibrary.armJoin, MeshLibrary.joinFailed = KitFromData.armJoin, KitFromData.joinFailed
 	end
 	pcall(function()
 		local UIS = game:GetService("UserInputService")

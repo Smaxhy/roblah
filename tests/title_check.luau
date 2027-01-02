@@ -133,7 +133,7 @@ do
 	local fitting = gui and gui:FindFirstChild("Fitting", true)
 	FR.count = count
 	check(not d1 and math.abs((f1 or 0) - 0.5) < 1e-6 and d2 == true and fitting ~= nil and fitting.ImageTransparency == 1, "your character's step: half its pieces is half the step, all of them is done, and nobody sees it being dressed")
-	-- (seven seconds at least, and never much over twenty)
+	-- (two seconds at least: never a flash; and never much over sixteen. The owner, Jan 2: no waits that only fill time)
 	do
 		local h2 = I.new("ScreenGui")
 		local l2 = LoadingScreen.show(h2, { narrow = false })
@@ -150,7 +150,7 @@ do
 		end } })
 		local long = env.now - t0
 		l2.destroy()
-		check(short >= 7 and short < 8 and long >= 19 and long < 21.5, string.format("the loading screen stays %.1f s with nothing to wait for, and %.1f s when it never ends", short, long))
+		check(short >= 2 and short < 3 and long >= 15 and long < 17.5, string.format("the loading screen stays %.1f s with nothing to wait for, and %.1f s when it never ends", short, long))
 	end
 	-- START NOW: once loading takes a while; it ends the wait
 	local pressed = false

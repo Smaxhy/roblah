@@ -243,6 +243,9 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 			table.remove(Sheets.stack, at)
 		end
 		if not panel.Parent or not scrim.Parent then
+			-- (one of the two is gone: the other goes too. A page whose dark went first stayed for good)
+			pcall(scrim.Destroy, scrim)
+			pcall(panel.Destroy, panel)
 			if onClosed then
 				onClosed() -- (its screen was cleared away under it)
 			end

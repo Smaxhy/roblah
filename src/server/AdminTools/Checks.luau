@@ -101,7 +101,7 @@ function Checks.new(env: any): any
 	end
 	local function pack(name: string): any
 		local ok, m = pcall(function()
-			local root = game:GetService("ReplicatedStorage"):FindFirstChild("LifeSim") :: any
+			local root = (_G.LifeSimTree or game:GetService("ReplicatedStorage"):FindFirstChild("LifeSim")) :: any
 			return require(root.Games.BitLeveling:FindFirstChild(name))
 		end)
 		return if ok then m else nil

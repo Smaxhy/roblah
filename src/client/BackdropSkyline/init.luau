@@ -715,24 +715,14 @@ local function syncGates(L: any, d: any)
 		local g = keep[slot]
 		if not g then
 			local sp = SKY_SLOTS[slot]
-			local G = if slot == 1 then gateModule() else nil
-			if G then
-				local cf = CFrame.lookAt(S.B:point(sp.x, sp.y, sp.z), S.B:point(sp.x * 0.3, sp.y * 0.2, 900))
-				local ok, obj = pcall(G.new, folder, cf, sp.r, { rank = 5, red = red, quality = if S.lite then "lite" else "full", thick = sp.r / 9 })
-				if ok and obj then
-					obj:open(2.2)
-					g = { kind = "vfx", slot = slot, red = red, obj = obj }
-				end
+			-- (all of them the skyline's own: client/GateVfx is a street's Gate, its curves go straight this far away)
+			local obj = S.B:skyGate(folder, sp.x, sp.y, sp.z, sp.r, red)
+			obj.speeds = {}
+			obj.angle = 0
+			for i, p in obj.parts do
+				obj.speeds[i] = if p.Name == "Rim" then 0.25 elseif p.Name == "Arm" then 1 else 0
 			end
-			if not g then
-				local obj = S.B:skyGate(folder, sp.x, sp.y, sp.z, sp.r, red)
-				obj.speeds = {}
-				obj.angle = 0
-				for i, p in obj.parts do
-					obj.speeds[i] = if p.Name == "Rim" then 0.25 elseif p.Name == "Arm" then 1 else 0
-				end
-				g = { kind = "imp", slot = slot, red = red, obj = obj }
-			end
+			g = { kind = "imp", slot = slot, red = red, obj = obj }
 		end
 		table.insert(S.gates, g)
 	end

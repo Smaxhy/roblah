@@ -1125,6 +1125,7 @@ World.Rig.run(h, function()
 	-- the timeline, and the pictures
 	local start = World.now() + warm
 	K.began = start
+	World.reportAfresh()
 	local line = table.clone(scene.timeline or {})
 	table.sort(line, function(a, b)
 		return a.t < b.t
@@ -1206,7 +1207,7 @@ if cap and not scene.tour then
 	end
 end
 if process.env.PROFILE then
-	World.report(25)
+	World.report(tonumber(process.env.PROFILE_ROWS) or 60)
 end
 for k, v in World.unknown do
 	if string.find(k, "no default", 1, true) then

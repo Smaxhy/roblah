@@ -178,7 +178,7 @@ function Worldwide.install(S: any, opts: any?): any
 	-- ── the guilds' season ──
 	local GW: any = opts.GuildWars
 	pcall(function()
-		GW = GW or require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("GuildWars"))
+		GW = GW or require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("GuildWars"))
 	end)
 	local own: { [string]: any } = {} -- [owner id] = this server's word on a guild, newest
 	local board: any = { rows = {}, at = -math.huge, season = 0 }

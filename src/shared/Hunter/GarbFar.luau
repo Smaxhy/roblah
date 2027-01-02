@@ -471,6 +471,199 @@ function GarbFar.join(look: Look, level: number, breathe: (() -> ())?): { [strin
 	return out
 end
 
+-- ── near: every piece there, woven together ───────────────────────────────────
+--[[ A figure in full was a hundred meshes and 22,000 triangles, most of them in stitches, hems and studs a
+	pixel wide. Near you it's woven instead: one mesh for each limb and way of shining (cloth, metal, glow), with
+	the eyes and the mouth apart (client/FaceMoves blinks them). Each piece comes with its own mesh while
+	the figure's triangles last, those that show the most for what they cost first; the rest with their middle
+	shape, its edges rounded, so nothing is left out that has a middle shape.
+		GarbFar.near(look, most) -> { { key, limb, kind, face, bits, fine } }, { [part] = true }, { [limb] = its body is in }
+		GarbFar.weave(lane, breathe?) -> { pos, nrm, col, tri, nt, mid, size }
+	What swings (a cape), and what one sees through, stays a piece of its own (Hunter/GarbClient). ]]
+GarbFar.NEAR = { hunter = 11000, town = 3700 }
+export type Lane = { key: string, limb: string, kind: string, face: string?, bits: { Bit }, fine: { boolean } }
+
+function GarbFar.apart(p: Instance): boolean
+	return p:GetAttribute("GarbSway") ~= nil or (p:GetAttribute("GarbClear") or 0) > 0
+end
+function GarbFar.near(look: Look, most: number): ({ Lane }, { [Instance]: boolean }, { [string]: boolean })
+	local bits, left = {}, most
+	local fine: { [Bit]: boolean } = {}
+	local wish, garments: { [string]: any } = {}, {}
+	for _, b in look.bits do
+		local mesh = b.part:GetAttribute("GarbMesh")
+		if type(mesh) ~= "string" or b.part:GetAttribute("GarbLeaving") then
+			continue
+		end
+		local row = rowOf and rowOf(mesh)
+		local full = if row then row[6] else 0
+		if GarbFar.apart(b.part) then
+			left -= full
+			continue
+		end
+		table.insert(bits, b)
+		local mid = GarbFar.count(b.shape, 1)
+		local s = b.size
+		local shows = s.X * s.Y + s.Z * s.Y + s.X * s.Z * 0.5
+		local arm = string.sub(b.shape, 1, 8) == "body_arm"
+		if b.part:GetAttribute("Face") or arm then
+			-- (the face is what's looked at; an arm's end is the hand)
+			fine[b] = true
+			left -= full
+		else
+			left -= mid
+			-- (the back of your own head is what you see all day)
+			local worth = shows * (if string.sub(b.shape, 1, 5) == "body_" then 0.3 elseif b.limb == "Head" then 3 else 1)
+			-- (a garment goes whole: a hem in its middle shape sinks into the cloth it's sewn on. And both sleeves alike)
+			local k = string.match(mesh, "^(.-)%.") or mesh
+			local w = garments[k]
+			if not w then
+				w = { n = k, more = 0, worth = 0, bits = {} }
+				garments[k] = w
+				table.insert(wish, w)
+			end
+			w.more += full - mid
+			w.worth += worth
+			table.insert(w.bits, b)
+		end
+	end
+	for _, w in wish do w.k = w.worth / math.max(1, w.more) end
+	table.sort(wish, function(a, b)
+		if a.k ~= b.k then return a.k > b.k end
+		return a.n < b.n
+	end)
+	for _, w in wish do
+		if w.more <= left then
+			left -= w.more
+			for _, b in w.bits do fine[b] = true end
+		end
+	end
+	local lanes: { Lane }, by, inside, body = {}, {}, {}, {}
+	for _, b in bits do
+		inside[b.part] = true
+		if string.sub(b.shape, 1, 5) == "body_" then
+			body[b.limb] = true
+		end
+		if not fine[b] and GarbFar.count(b.shape, 1) == 0 then
+			continue -- (a buckle, a row of studs)
+		end
+		local kind = if b.glow then "glow" elseif b.part.Reflectance > 0.01 then "metal" else "cloth"
+		local two = if b.part:GetAttribute("Face") == true then string.sub(b.shape, 1, 3) else ""
+		local face = if two == "fe_" then "eyes" elseif two == "fm_" then "mouth" else nil
+		local k = b.limb .. kind .. (face or "")
+		local lane = by[k]
+		if not lane then
+			lane = { key = k, limb = b.limb, kind = kind, face = face, bits = {}, fine = {} }
+			by[k] = lane
+			table.insert(lanes, lane)
+		end
+		table.insert(lane.bits, b)
+		table.insert(lane.fine, fine[b] == true)
+	end
+	for _, lane in lanes do
+		-- (the same lane on two people, or after one more thing was put on elsewhere: the same mesh)
+		local marks = {}
+		for i, b in lane.bits do
+			marks[i] = (if lane.fine[i] then "+" else "-") .. tostring(b.part:GetAttribute("GarbMesh"))
+			local x, _, _, r00, r01, r02, r10, r11, r12 = b.cf:GetComponents()
+			marks[i] ..= string.format("%.2f%.2f%.2f%.2f%.2f%.2f", r00, r01, r02, r10, r11, r12) .. (if x < 0 then "l" else "")
+		end
+		table.sort(marks)
+		lane.key = lane.key .. "|" .. table.concat(marks, ";") .. "|" .. GarbFar.key({ bits = lane.bits, limbs = look.limbs }, 0)
+	end
+	return lanes, inside, body
+end
+
+local PUFF = 1.03
+local ROUND = 0.5 -- (two faces that lean this much alike are one round surface)
+function GarbFar.weave(lane: Lane, breathe: (() -> ())?): any
+	local pos: { Vector3 }, nrm: { Vector3 }, col: { number }, tri: { number } = {}, {}, {}, {}
+	local lo, hi = V3(math.huge, math.huge, math.huge), V3(-math.huge, -math.huge, -math.huge)
+	local function paint(r: number, g: number, b: number): number
+		-- (steps of 4, so the mesh has few tints)
+		return math.clamp(r * 255 // 4 * 4, 0, 255) * 65536 + math.clamp(g * 255 // 4 * 4, 0, 255) * 256 + math.clamp(b * 255 // 4 * 4, 0, 255)
+	end
+	for i, b in lane.bits do
+		local base = #pos
+		local cf, size, c = b.cf, b.size, b.color
+		local turn = cf - cf.Position
+		local s = if lane.fine[i] then garb().shape(b.part:GetAttribute("GarbMesh"), breathe, b.tint, c) else nil
+		if s then
+			local own = b.tint ~= nil -- (two colours: they're in its paint)
+			for k = 1, s.nv do
+				local at = cf * (s.pos[k] * size)
+				pos[base + k], nrm[base + k] = at, turn * s.nrm[k]
+				lo, hi = lo:Min(at), hi:Max(at)
+				local p = s.col[k]
+				col[base + k] = if own then paint(p.R, p.G, p.B) else paint(p.R * c.R, p.G * c.G, p.B * c.B)
+				if breathe and k % 64 == 0 then breathe() end
+			end
+			for t = 0, s.nt - 1 do
+				local x, y, z = buffer.readu32(s.tri, t * 12), buffer.readu32(s.tri, t * 12 + 4), buffer.readu32(s.tri, t * 12 + 8)
+				if s.mirror then y, z = z, y end
+				local n = #tri
+				tri[n + 1], tri[n + 2], tri[n + 3] = base + x + 1, base + y + 1, base + z + 1
+			end
+			continue
+		end
+		-- its middle shape, as GarbFar.join lays it, then a normal for each corner: the mean of the faces round its
+		-- place that lean its way
+		-- (a hair's breadth out: it has fewer corners than what it lies on, and would sink into it)
+		if b.limb ~= "Head" and string.sub(b.shape, 1, 5) ~= "body_" then
+			b = table.clone(b)
+			local out = if string.find(b.shape, "_boot", 1, true) then 1.08 else PUFF -- (trousers go into them)
+			b.size *= V3(out, 1, out)
+		end
+		local one = GarbFar.join({ bits = { b }, limbs = {} }, 1, breathe)[b.limb]
+		local m: any = one and (one[1] or one[2])
+		if not m then
+			continue
+		end
+		lo, hi = lo:Min(m.lo), hi:Max(m.hi)
+		-- (its shade is painted at few corners, so a fold's dark ran halfway up a sleeve: half as dark)
+		local keep = if b.tint then 1 else 0.5
+		local function lift(v: number, own: number): number
+			return v / 255 * keep + own * (1 - keep)
+		end
+		local round: { [Vector3]: { number } } = {}
+		local face = table.create(m.nt)
+		local function spot(v: Vector3): Vector3
+			return V3(math.floor(v.X * 500 + 0.5), math.floor(v.Y * 500 + 0.5), math.floor(v.Z * 500 + 0.5))
+		end
+		local key = table.create(#m.pos)
+		for k, v in m.pos do key[k] = spot(v) end
+		for t = 1, m.nt do
+			local x, y, z = m.tri[t * 3 - 2], m.tri[t * 3 - 1], m.tri[t * 3]
+			face[t] = (m.pos[y] - m.pos[x]):Cross(m.pos[z] - m.pos[x])
+			for _, v in { x, y, z } do
+				local l = round[key[v]]
+				if l then table.insert(l, t) else round[key[v]] = { t } end
+			end
+		end
+		if breathe then breathe() end
+		for t = 1, m.nt do
+			local mine = face[t]
+			if mine.Magnitude < 1e-9 then
+				continue
+			end
+			mine = mine.Unit
+			for k = 0, 2 do
+				local v = m.tri[t * 3 - 2 + k]
+				local sum = Vector3.zero
+				for _, f in round[key[v]] do
+					local w = face[f]
+					if w.Magnitude > 1e-9 and w.Unit:Dot(mine) > ROUND then sum += w end
+				end
+				local n = #pos + 1
+				pos[n], nrm[n], col[n] = m.pos[v], if sum.Magnitude > 1e-9 then sum.Unit else mine, paint(lift(m.col[v] // 65536, c.R), lift(m.col[v] // 256 % 256, c.G), lift(m.col[v] % 256, c.B))
+				table.insert(tri, n)
+			end
+			if breathe and t % 32 == 0 then breathe() end
+		end
+	end
+	return { pos = pos, nrm = nrm, col = col, tri = tri, nt = #tri // 3, mid = (lo + hi) / 2, size = (hi - lo):Max(V3(0.01, 0.01, 0.01)) }
+end
+
 -- how many triangles a look is at a level (for the tests and tools)
 function GarbFar.triangles(look: Look, level: number): number
 	local n = 0

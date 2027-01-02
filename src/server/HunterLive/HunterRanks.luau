@@ -34,7 +34,7 @@ function HunterRanksServer.install(L: any): any
 	local S, sim = L.S, L.sim
 	local lifeOf, rankOf, classOf = L.lifeOf, L.rankOf, L.classOf
 	local Up, Prog = L.Up, L.Prog
-	local shared = ReplicatedStorage:WaitForChild("LifeSim")
+	local shared = (_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim"))
 	local hunter = shared:WaitForChild("Hunter")
 	local Rules = require(hunter:WaitForChild("HunterRanks")) :: any
 	local Ladder = require(hunter:WaitForChild("Ladder")) :: any

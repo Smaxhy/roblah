@@ -39,7 +39,7 @@ function Upgrades.install(L: any): any
 	local lifeOf, rankOf, classOf = L.lifeOf, L.rankOf, L.classOf
 	local Prog = L.Prog
 	local event = L.event
-	local hunter = ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter")
+	local hunter = (_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter")
 	local Ladder = require(hunter:WaitForChild("Ladder")) :: any
 	local Rides = require(hunter:WaitForChild("Rides")) :: any
 	local Sub = require(hunter:WaitForChild("Subclasses")) :: any

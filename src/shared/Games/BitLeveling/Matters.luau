@@ -37,7 +37,7 @@ Matters.list = {
 		"cn_rewrite",
 		"^llt_50_%l+%d?$", -- fifty
 		"ls_cost_hand", "ls_cost_pal", "ls_cost_quiet", "ls_cost_seat", "ls_cost_street", "ls_cost_two",
-		"fam_moving_out", "llw_retire", "sg_guild_08",
+		"fam_moving_out", "llw_retire", "^llw_retire_%l+$", "sg_guild_08",
 	},
 	family = {
 		"fam_new_sibling", "fam_parents_retire", "ws_fam_trapped", "ws_fam_sibling_wakes", "ws_fam_child_hunter",

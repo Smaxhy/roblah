@@ -27,7 +27,7 @@ function KingCall.install(L: any): any
 	local C = End.CALL
 	local Lords: any = nil
 	pcall(function()
-		Lords = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Invasion"):WaitForChild("Lords"))
+		Lords = require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("Invasion"):WaitForChild("Lords"))
 	end)
 	local came: { [any]: boolean } = setmetatable({}, { __mode = "k" }) :: any -- (a boss that has had one)
 	local K: any = { came = came }

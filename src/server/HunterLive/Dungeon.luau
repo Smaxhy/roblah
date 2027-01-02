@@ -69,7 +69,7 @@ local PACK = { 6, 7, 8, 10, 11, 13 }
 local PACK_STORY = { 6, 7, 8, 9, 10, 11 }
 local WAVES = { { 1, 0.5 }, { 1, 0.5 }, { 1, 0.5 }, { 1, 0.55 }, { 1, 0.55, 0.4 }, { 1, 0.6, 0.45 } }
 -- (the numbers are Hunter/Scaling's, with the rest of the damage model: docs/BALANCE.md)
-local Scaling = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Scaling")) :: any
+local Scaling = require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("Scaling")) :: any
 local CURVE_HP = Scaling.RAID_HP
 local CURVE_DMG = Scaling.RAID_DMG
 -- elites: the most a hall holds (one more in a Red Gate or a Double Dungeon), the chance of each,
@@ -138,7 +138,7 @@ local DOUBLE_HARD = { hp = 1.35, dmg = 1.2, bossHp = 1.3 }
 -- more and hit harder, the breath between rooms is shorter, and THE RED HOARD waits by the boss
 local RED = { hp = 1.25, dmg = 1.15, breath = 0.5, crystals = 2, reward = { name = "The Red Hoard", pay = 3.5, minStars = 3, shinyBoost = 6, rankUp = 1 }, rules = { "No way out until the boss falls.", "Less rest between rooms.", "Everything inside is stronger.", "The Red Hoard waits at the end: a rare weapon and more crystals." } }
 pcall(function()
-	local W = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("HunterWork"))
+	local W = require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("HunterWork"))
 	if type(W.RED) == "table" then
 		for k, v in W.RED do
 			RED[k] = v
@@ -154,7 +154,7 @@ local MID_SCALE = 1.55
 -- are inert and can't be hurt until it's over (the client's cutscene can be skipped; this can't)
 -- (a boss waits while it comes in: how each does and for how long is one table the client films from
 -- too. Met before by everyone here, 1.5 seconds. A party ends it early when most of them ask to)
-local Entrances = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("BossEntrances")) :: any
+local Entrances = require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("BossEntrances")) :: any
 -- ── HIGH-DANGER: a life in the High-Danger world (Engine/HunterWorld.modeOf: "crisis") walks the
 -- same Gate, worse. Its monsters (the boss and the mid-boss too) take DANGER.hp times as much
 -- putting down and hit DANGER.dmg harder, on top of the curve; a hall holds DANGER.elites more
@@ -390,9 +390,9 @@ function Dungeon.install(L: any)
 	-- (down, with the others fighting on: this long for a hand up, or the life ends)
 	local BLEED_OUT = 40
 	local Downed: any = require(script.Parent:WaitForChild("Downed"))
-	local Limp: any = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Limp"))
+	local Limp: any = require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("Limp"))
 	-- (being carried: Engine/Carry's rules)
-	local Carry = Engine.Carry or require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Engine"):WaitForChild("Carry"))
+	local Carry = Engine.Carry or require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Engine"):WaitForChild("Carry"))
 
 	local folder = Instance.new("Folder")
 	folder.Name = "Dungeons"
@@ -417,7 +417,7 @@ function Dungeon.install(L: any)
 	-- brought down. What they took goes back to the raid (a.hp, a.down) for Party.afterBattle.
 	local Looks: any = nil
 	pcall(function()
-		Looks = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Looks"))
+		Looks = require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("Looks"))
 	end)
 	local ALLY_HP = { 160, 260, 420, 700, 1100, 2000 }
 	local MAX_ALLIES = 4
@@ -449,7 +449,7 @@ function Dungeon.install(L: any)
 	-- party leaves. Not in a story's or a practice Gate.
 	local GPeople: any = nil
 	pcall(function()
-		GPeople = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("GuildPeople"))
+		GPeople = require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("GuildPeople"))
 	end)
 	function D.bringRecruits(inst: any, b: any): number
 		local life = inst.hostLife
@@ -611,7 +611,7 @@ function Dungeon.install(L: any)
 	local BossScenes: any = nil
 	do
 		local ok, m = pcall(function()
-			local games = ReplicatedStorage:WaitForChild("LifeSim"):FindFirstChild("Games")
+			local games = (_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):FindFirstChild("Games")
 			local pack = games and games:FindFirstChild(tostring(S.Content.id))
 			local mod = pack and pack:FindFirstChild("BossScenes")
 			return mod and require(mod)
@@ -716,7 +716,7 @@ function Dungeon.install(L: any)
 	-- [BossLooks hook] every boss and mid-boss wears its own look over its kind (Hunter/BossLooks)
 	local BossLooks: any = nil
 	pcall(function()
-		BossLooks = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):FindFirstChild("BossLooks"))
+		BossLooks = require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter"):FindFirstChild("BossLooks"))
 	end)
 	-- looks, lights, music: what fails is said once on this server, and the fight goes on without it
 	local dressSaid: { [string]: boolean } = {}
@@ -4424,7 +4424,7 @@ function Dungeon.install(L: any)
 		end
 		return ok and news or nil
 	end
-	local Drops = require(ReplicatedStorage:WaitForChild("LifeSim").Hunter.Drops) :: any
+	local Drops = require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")).Hunter.Drops) :: any
 	local ChestStand = require(script.Parent:WaitForChild("ChestStand")) :: any
 	local function spawnChest(inst: any, at: Vector3, floorY: number, big: boolean, rare: string?)
 		-- (how it looks and which way it stands: HunterLive/ChestStand; it opens on each player's own screen: client/ChestShow)
@@ -5405,6 +5405,13 @@ function Dungeon.install(L: any)
 			end
 		end
 		layout = layout or greybox(spec)
+		-- (it took some frames, and whoever it is for has gone meanwhile: nothing of it stays)
+		if D.slow.Breath.gave() and D.slow.gone(player, session, life, b) then
+			if layout.model then
+				layout.model:Destroy()
+			end
+			return nil
+		end
 		local inst = {
 			id = serial,
 			incident = 900000 + serial,
@@ -6019,6 +6026,46 @@ function Dungeon.install(L: any)
 		pcall(destroy, inst)
 	end
 
+	-- THE WAY IN, WHILE THE PLACE IS BUILT (server/HunterLive/Breath: over some frames, or everybody in the city
+	-- stood still for it). The Hunter stands at the Gate, nothing can touch them, their screen says so
+	-- (client/WorkBoards "gateWait"); a second press, and a friend who comes after, wait for the same one
+	D.slow = { Breath = require(script.Parent:WaitForChild("Breath")) :: any, building = {} :: { [string]: boolean }, held = setmetatable({}, { __mode = "k" }) :: any }
+	function D.slow.gone(player: Player, session: any, life: any, b: any): boolean
+		local now = byPlayer[player]
+		return player.Parent == nil or S.sessions[player] ~= session or L.lifeOf(session) ~= life or not life.alive or life.battle ~= b or (now ~= nil and not now.done)
+	end
+	function D.slow.hold(player: Player)
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local w = L.walking[player]
+		local hold = { root = root, walk = w, safe = w and w.invulnUntil }
+		D.slow.held[player] = hold
+		if root then
+			root.Anchored = true
+		end
+		if w then
+			hold.own = os.clock() + 45
+			w.invulnUntil = hold.own
+		end
+		L.event:FireClient(player, { gateWait = true })
+	end
+	function D.slow.letGo(player: Player)
+		local hold = D.slow.held[player]
+		if not hold then
+			return
+		end
+		D.slow.held[player] = nil
+		-- (inside they have a new body, and the way in keeps that one safe by itself)
+		if hold.root and player.Character and hold.root:IsDescendantOf(player.Character) and not byPlayer[player] then
+			hold.root.Anchored = false
+		end
+		if hold.walk and hold.walk.invulnUntil == hold.own then
+			hold.walk.invulnUntil = hold.safe
+		end
+		if player.Parent then
+			L.event:FireClient(player, { gateWait = false })
+		end
+	end
+
 	-- the life has gone into a Gate: its own dungeon, or the one of the friend it joined
 	function D.enter(player: Player, session: any): boolean
 		if not session.openingFinished then return false end
@@ -6029,6 +6076,18 @@ function Dungeon.install(L: any)
 		-- (no child walks into a Gate, whatever card or friend asks: everything of a Hunter's starts at 12)
 		if (tonumber(life.age) or 0) < 12 then
 			return false
+		end
+		-- (it is being built this moment: theirs, pressed twice, or the friend's they go in after)
+		local whose = if life.battle then tostring(life.id) else tostring(life.battleWith)
+		if D.slow.building[whose] then
+			local untilTime = os.clock() + 40
+			while D.slow.building[whose] and os.clock() < untilTime do
+				task.wait()
+			end
+			if D.slow.building[whose] or player.Parent == nil or S.sessions[player] ~= session or L.lifeOf(session) ~= life then
+				return false
+			end
+			return D.enter(player, session)
 		end
 		-- (they had a place in a Gate they lost the connection in, and take this one instead)
 		if life.gateSeat and D.seats then
@@ -6064,13 +6123,18 @@ function Dungeon.install(L: any)
 			if card then
 				L.event:FireClient(player, card)
 			end
-			old.players[player] = nil
-			byPlayer[player] = nil
-			if not D.anyoneIn(old) then
-				destroy(old)
+		end
+		-- (the floor of the old one stays under them until the new one is there)
+		local function outOfOld()
+			if old and byPlayer[player] == old then
+				old.players[player] = nil
+				byPlayer[player] = nil
+				if not D.anyoneIn(old) then
+					destroy(old)
+				end
 			end
 		end
-		local inst = seat or nil
+		local inst, fresh = seat or nil, false
 		if inst then
 			-- (their own seat)
 		elseif life.battle then
@@ -6079,7 +6143,28 @@ function Dungeon.install(L: any)
 					inst = i
 				end
 			end
-			inst = inst or create(player, session, life)
+			if not inst then
+				local b = life.battle
+				local before = b.physical
+				D.slow.building[whose] = true
+				b.physical = true -- (walked already: nobody fights it on a card while it is built)
+				local ok, made = pcall(D.slow.Breath.slowly, function()
+					D.slow.hold(player)
+				end, create, player, session, life)
+				if not ok or not made then
+					D.slow.building[whose] = nil
+					-- (the connection is gone: it is still a walked one, and they are put back in when they return)
+					if player.Parent ~= nil then
+						b.physical = before
+					end
+					D.slow.letGo(player)
+					if not ok then
+						error(made, 0)
+					end
+					return false
+				end
+				inst, fresh = made, true
+			end
 		elseif life.battleWith then
 			for _, i in instances do
 				if tostring(i.hostLife.id) == life.battleWith and not i.done then
@@ -6087,11 +6172,22 @@ function Dungeon.install(L: any)
 				end
 			end
 		end
+		outOfOld()
 		if not inst then
 			return false
 		end
 		wasWalking[player] = if was ~= nil then was else L.walking[player] ~= nil
-		place(player, session, inst)
+		local ok, err = pcall(place, player, session, inst)
+		if fresh then
+			D.slow.building[whose] = nil
+			D.slow.letGo(player)
+			if not ok and not D.anyoneIn(inst) then
+				destroy(inst) -- (nobody ever came in: an empty Gate isn't left standing)
+			end
+		end
+		if not ok then
+			error(err, 0)
+		end
 		return true
 	end
 
@@ -8977,7 +9073,7 @@ function Dungeon.install(L: any)
 			L = L, D = D, goals = DungeonGoals, turns = Dungeon.Turns, cash = cash,
 			scrolls = (function()
 				local names = {}
-				for id, d in (require(ReplicatedStorage:WaitForChild("LifeSim").Games.BitLeveling.Crafting) :: any).SCROLLS do
+				for id, d in (require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")).Games.BitLeveling.Crafting) :: any).SCROLLS do
 					names[id] = d.name
 				end
 				return names

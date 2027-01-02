@@ -20,10 +20,10 @@
 	Kept on the life: life.clears = { n (Gates), streak, best = { r1 = seconds }, first = { r1 = true } }.
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Grade = require((ReplicatedStorage :: any):WaitForChild("LifeSim").Hunter.ClearGrade)
-local Milestones = require((ReplicatedStorage :: any):WaitForChild("LifeSim").Hunter.Milestones)
-local Progression = require((ReplicatedStorage :: any):WaitForChild("LifeSim").Hunter.Progression)
-local Opened = require((ReplicatedStorage :: any):WaitForChild("LifeSim").Hunter.Opened) -- (what a bag has now over what it had)
+local Grade = require((_G.LifeSimTree or (ReplicatedStorage :: any):WaitForChild("LifeSim")).Hunter.ClearGrade)
+local Milestones = require((_G.LifeSimTree or (ReplicatedStorage :: any):WaitForChild("LifeSim")).Hunter.Milestones)
+local Progression = require((_G.LifeSimTree or (ReplicatedStorage :: any):WaitForChild("LifeSim")).Hunter.Progression)
+local Opened = require((_G.LifeSimTree or (ReplicatedStorage :: any):WaitForChild("LifeSim")).Hunter.Opened) -- (what a bag has now over what it had)
 
 return function(L: any)
 	local Haul = {}

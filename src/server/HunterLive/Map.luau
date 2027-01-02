@@ -350,12 +350,12 @@ local rng = Random.new(20261127)
 -- the world kit (Hunter/WorldKit): meshes over the parts by their WorldRole, when there's a kit
 local WorldKit: any = nil
 pcall(function()
-	WorldKit = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("WorldKit"))
+	WorldKit = require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("WorldKit"))
 end)
 -- Neon only for small accents (Hunter/NeonRule): a big bright surface is built plain instead
 local NeonRule: any = nil
 pcall(function()
-	NeonRule = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("NeonRule"))
+	NeonRule = require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("NeonRule"))
 end)
 -- a part's role for the world kit; `turn` (degrees about Y) turns the mesh to face the street
 local function role(p: BasePart, name: string, turn: number?): BasePart
@@ -1087,7 +1087,7 @@ function BUILD.apartments(m, center, c, tall: boolean?)
     -- (the corner shop, west in the court: a place players own like those on the lanes, with one block to
     -- walk round and one door for everybody. Each client draws whose it is: client/PlaceSets)
     if Map.home and (center+V(2,3.65,0)-Map.home).Magnitude<1 and not Map.lots.corner_shop then
-        local PlaceLook=require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("PlaceLook"))
+        local PlaceLook=require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("PlaceLook"))
         local w,d=PlaceLook.sizeOf("corner_shop")
         local at=CFrame.new(center+V(-31,.6,-2))*CFrame.Angles(0,math.pi/2,0)
         local lot=model("Lot_corner_shop",m)
@@ -1294,7 +1294,7 @@ function BUILD.guild(m, center, c)
 	-- the crest: the guild's own logo (the one its people and its page wear), high on the front and the back
 	local logo: any = nil
 	pcall(function()
-		local game_ = game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")
+		local game_ = (_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"))
 		local People = require(game_:WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("GuildPeople")) :: any
 		local Logo = require(game_:WaitForChild("Hunter"):WaitForChild("GuildLogo")) :: any
 		local own = People.byId[g.id] and People.logo(People.byId[g.id])
@@ -2335,6 +2335,9 @@ function Map.build(parent: Instance): Model
 					build(m, center, c)
 				end
 				furnish(m, center, c)
+				if Map.give then
+					Map.give() -- (shared/Pause: the server's start, in bites)
+				end
 				if kind ~= "hq" then
 					require(script.Parent.CityDetail).streets(m, center, c, BLOCK / 2, hash)
 				end
@@ -2568,7 +2571,6 @@ function Map.build(parent: Instance): Model
   for _,side in {-1,1} do
    panel("Seat",V(3,.28,1.3),1.6,side*3.1,1.8,Color3.fromRGB(147,98,68)).Material=Enum.Material.WoodPlanks
    for _,dx in {-1,1} do panel("Support",V(.22,1.6,1),.8,side*3.1+dx,1.8,dark) end
-   panel("Route marker",V(.22,.08,5),.05,side*2.7,-2,accent)
   end
 
   local host=panel("Stop",V(.5,.5,.5),3,0,0,accent)

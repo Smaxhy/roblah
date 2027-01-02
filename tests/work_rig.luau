@@ -33,7 +33,7 @@ function Rig.run(name: string, opts: any, body: (any) -> ())
 	t.h = h
 	local hl = h.Config.hunterLive
 	hl.civilians = opts.civilians or 0
-	hl.traffic = false
+	if not opts.traffic then hl.traffic = false end
 	hl.opening = false
 	-- (natural: the city keeps its own timetable: tests/city_pace_check)
 	if not opts.natural then

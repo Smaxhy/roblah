@@ -41,12 +41,12 @@ function MonsterKit.full(liteFrom: number, fullUnits: number): (number, number)
 	if liteFrom <= 0 then
 		return MonsterKit.LOW[1], MonsterKit.LOW[2]
 	end
-	return math.max(fullUnits * 2, 12), math.max(liteFrom, 90)
+	return math.max(fullUnits * 2, 6), math.max(liteFrom, 90) -- (the others wear the same body on fewer joints: MonsterKit.weave)
 end
 MonsterKit.SLICE = 0.003 -- seconds of unpacking a frame
 MonsterKit.NO_DATA = 61 -- seconds before a kind whose data didn't come is asked for again
 MonsterKit.RETRY = 20 -- seconds before a kind whose meshes couldn't be made is tried again
-MonsterKit.KEEP = 70 -- kinds whose finished meshes are kept for the next one (the oldest go first)
+MonsterKit.KEEP = 100 -- kinds whose finished meshes are kept for the next one (the oldest go first)
 
 local V3 = Vector3.new
 local readu8, readu16, readi16, readf32 = buffer.readu8, buffer.readu16, buffer.readi16, buffer.readf32
@@ -59,6 +59,7 @@ local function sibling(name: string): any
 	end)
 	return if ok then m else nil
 end
+local Purse: any = sibling("FramePurse") -- (what is built at once shares a frame)
 -- the packs: the game's own monsters, and what came later in files of its own (tools/blender/mk_carnival.py)
 MonsterKit.PACKS = { "MonsterPack", "CarnivalPack", "LavaPack" }
 local function packFolder(name: string?): any
@@ -450,6 +451,25 @@ local function phaseBlocks(model: Model)
 	end
 end
 
+local function minds(model: Model)
+	-- (pcall: the offline tests' models have no signals)
+	pcall(function()
+		for _, name in FORMS do
+			model:GetAttributeChangedSignal(name):Connect(function()
+				phaseBlocks(model)
+			end)
+		end
+	end)
+end
+-- (whoever scales it, Model:ScaleTo, scales its root: it stands on its feet at that size too)
+local function stands(model: Model, root: BasePart)
+	pcall(function()
+		root:GetPropertyChangedSignal("Size"):Connect(function()
+			MonsterKit.stand(model)
+		end)
+	end)
+end
+
 local function lay(model: Model, d: any, s: number, base: CFrame, root: BasePart, rank: number, bare: boolean?)
 	local parts: { [number]: BasePart } = {}
 	local changes = false
@@ -533,15 +553,23 @@ local function lay(model: Model, d: any, s: number, base: CFrame, root: BasePart
 	model:SetAttribute("MonsterDesign", d.id)
 	model:SetAttribute("BossDetail", true) -- (the old kit's extra pieces don't come on top of it)
 	if changes then
-		-- (pcall: the offline tests' models have no signals)
-		pcall(function()
-			for _, name in FORMS do
-				model:GetAttributeChangedSignal(name):Connect(function()
-					phaseBlocks(model)
-				end)
-			end
-		end)
+		minds(model)
 	end
+end
+
+-- a copy of a body (Hunter/Monsters.copy): what its first one listens to, it listens to as well
+function MonsterKit.awaken(model: Model)
+	local root = model.PrimaryPart
+	if not root or model:GetAttribute("MonsterDesign") == nil then
+		return
+	end
+	for _, p in model:GetChildren() do
+		if p:GetAttribute("MKPhase") then
+			minds(model)
+			break
+		end
+	end
+	stands(model, root)
 end
 
 -- a kind's root and body into an empty model, standing on cf. Returns the root and its HipHeight.
@@ -563,12 +591,7 @@ function MonsterKit.body(model: Model, id: string, s: number, cf: CFrame?, bare:
 	if rank then
 		model:SetAttribute("MonsterRank", rank)
 	end
-	-- (whoever scales it, Model:ScaleTo, scales its root: it stands on its feet at that size too)
-	pcall(function()
-		root:GetPropertyChangedSignal("Size"):Connect(function()
-			MonsterKit.stand(model)
-		end)
-	end)
+	stands(model, root)
 	return root, math.max(0.1, d.hip * s)
 end
 
@@ -763,6 +786,110 @@ function MonsterKit.groups(id: string): { any }
 	return out
 end
 
+-- ── woven: as few meshes as its movement allows ──────────────────────────────
+-- What a player's screen draws of a monster (each mesh is one more thing to draw, in a fight of thirty of them):
+--   "near"  a joint's painted pieces as one, and all that shines on it as one, each piece in its own colour. A big
+--           light that only smoulders (MonsterKit.calm) is paint, so it is in the painted one
+--   "far"   the same body, every corner of it, hung from fewer joints (MonsterKit.STAYS: what is so small or so
+--           slight a movement that it can't be made out from there stays as it stands), its lights on two at most
+-- The names of its joints, its phases and its ranks stay: what comes on in a second half does so here too
+MonsterKit.STAYS = { "^Shin", "^Fore", "^Hand", "^Foot", "^Jaw", "^Ant[RL]", "^Mand", "^Ear", "^Neck", "^Cape", "^Canopy", "^Lid$", "^Look%d", "^Pulse%d", "^Abdomen", "^Tail%d", "^Tent%d+b", "^Seg[2468]$" }
+MonsterKit.LIGHTS = 2 -- (so many of its joints keep what shines on them, far off; its eyes always do)
+local function hostsFar(d: any): { number }
+	local to = {}
+	for k, j in d.joints do
+		local at = k
+		for _ = 1, #d.joints do
+			local own, up = d.joints[at], d.joints[at].parent
+			if not (up and up > 0) then
+				break
+			end
+			local stays = false
+			for _, pat in MonsterKit.STAYS do
+				stays = stays or string.find(own.name, pat) ~= nil
+			end
+			if not stays then
+				break
+			end
+			at = up
+		end
+		to[k] = at
+	end
+	return to
+end
+function MonsterKit.weave(id: string, way: string): { any }
+	local d = MonsterKit.design(id)
+	d.woven = d.woven or {}
+	if d.woven[way] then
+		return d.woven[way]
+	end
+	local far = way == "far"
+	local to = if far then hostsFar(d) else nil
+	local plain = MonsterKit.groups(id)
+	local lit, dim = {}, {}
+	local function shines(g: any): (boolean, { number })
+		local c = d.colours[g.slot] or { 255, 255, 255 }
+		local calm = MonsterKit.calm(Color3.fromRGB(c[1], c[2], c[3]), g.size / math.max(1, #g.list) ^ 0.5, d.root.Y * 2.6, d.risen)
+		return calm == nil, if calm then { calm.R * 255, calm.G * 255, calm.B * 255 } else c
+	end
+	if to then
+		local big = {}
+		for _, g in plain do
+			if g.what == 1 and shines(g) then
+				local a, b, c = g.size.X, g.size.Y, g.size.Z
+				local host = to[g.joint]
+				lit[host] = (lit[host] or 0) + a * b + b * c + a * c + (if string.find(d.joints[g.joint].name, "^Head") then 1e6 else 0)
+			end
+		end
+		for host, a in lit do
+			table.insert(big, { host = host, a = a })
+		end
+		table.sort(big, function(x, y)
+			return if x.a ~= y.a then x.a > y.a else x.host < y.host
+		end)
+		for i, x in big do
+			dim[x.host] = i > MonsterKit.LIGHTS and x.a < 1e6
+		end
+	end
+	local by: { [string]: any } = {}
+	local out = {}
+	for _, g in plain do
+		local joint = if to then to[g.joint] else g.joint
+		local what, ink = g.what, nil :: { number }?
+		if what == 1 then
+			local yes, c = shines(g)
+			what, ink = if yes and not dim[joint] then 1 else 0, c
+		elseif what == 2 then
+			ink = d.colours[g.slot]
+		end
+		local key = table.concat({ way, joint, what, if what == 2 then g.clear else 0, g.rank, g.phase }, "_")
+		local w = by[key]
+		if not w then
+			w = { name = id .. "/" .. key, woven = way, joint = joint, what = what, slot = g.slot, clear = g.clear, rank = g.rank, phase = g.phase, list = {}, inks = {}, nv = 0, nt = 0, lo = g.at - g.size / 2, hi = g.at + g.size / 2 }
+			by[key] = w
+			table.insert(out, w)
+		end
+		for _, m in g.list do
+			table.insert(w.list, m)
+			w.inks[#w.list] = ink
+		end
+		w.nv += g.nv
+		w.nt += g.nt
+		w.lo, w.hi = w.lo:Min(g.at - g.size / 2), w.hi:Max(g.at + g.size / 2)
+	end
+	for _, w in out do
+		w.at, w.size = (w.lo + w.hi) / 2, w.hi - w.lo
+	end
+	d.woven[way] = out
+	return out
+end
+-- a kind's meshes are kept under its key and the way they are made: "goblin" near, "goblin@far", "goblin@apart" (as
+-- MonsterKit.groups says, each glow by itself: client/Films)
+local function wayOf(key: string): (string, string)
+	local id, way = string.match(key, "^(.-)@(%a+)$")
+	return id or key, way or "near"
+end
+
 -- one of those, as Hunter/KitCodec's meshes are, ready for Hunter/KitFromData.fill
 function MonsterKit.mesh(d: any, g: any): any
 	local nv, nt = 0, 0
@@ -813,8 +940,10 @@ function MonsterKit.mesh(d: any, g: any): any
 		end
 		-- its tones, of this kind's colours
 		local map = {}
+		local ink = g.inks and g.inks[i] -- (woven: what shone has its own colour in the paint)
+		local of = if ink then (math.floor(ink[1]) * 65536 + math.floor(ink[2]) * 256 + math.floor(ink[3]) + 1) * 65536 else 0
 		for k, p in s.pal do
-			local key = p[1] * 256 + p[2]
+			local key = of + p[1] * 256 + p[2]
 			local at = known[key]
 			if not at then
 				local r, gr, b
@@ -824,8 +953,23 @@ function MonsterKit.mesh(d: any, g: any): any
 				else
 					r, gr, b = shade(d.colours[p[1]] or { 200, 200, 200 }, p[2] / 126)
 				end
-				table.insert(colours, { math.floor(r * 255 + 0.5), math.floor(gr * 255 + 0.5), math.floor(b * 255 + 0.5) })
-				at = #colours
+				if ink then
+					r, gr, b = r * ink[1] / 255, gr * ink[2] / 255, b * ink[3] / 255
+				end
+				local c = { math.floor(r * 255 + 0.5), math.floor(gr * 255 + 0.5), math.floor(b * 255 + 0.5) }
+				if #colours < 256 then
+					table.insert(colours, c)
+					at = #colours
+				else
+					-- (a whole body has more tones than a mesh has room for: the nearest it has)
+					local off = math.huge
+					for n, o in colours do
+						local e = math.abs(o[1] - c[1]) + math.abs(o[2] - c[2]) + math.abs(o[3] - c[3])
+						if e < off then
+							at, off = n, e
+						end
+					end
+				end
 				known[key] = at
 			end
 			map[k] = at - 1
@@ -882,7 +1026,8 @@ local function letGo(): boolean
 	end
 	return false
 end
-local function build(id: string)
+local function build(key: string)
+	local id, way = wayOf(key)
 	local d = MonsterKit.design(id)
 	local first = d.meshes[1] and rows[d.meshes[1].mesh]
 	local P = first and away(first[6])
@@ -893,13 +1038,13 @@ local function build(id: string)
 		end
 	end
 	local From = sibling("KitFromData")
-	local gs = MonsterKit.groups(id)
+	local gs = if way == "apart" then MonsterKit.groups(id) else MonsterKit.weave(id, way)
 	-- (unpacked a piece at a time, a little a frame: a weak phone never stops for it)
 	local since = os.clock()
 	local function breathe()
 		local now = os.clock()
 		MonsterKit.stats.worst = math.max(MonsterKit.stats.worst, now - since)
-		if now - since > MonsterKit.SLICE then
+		if now - since > (if Purse then Purse.share("monster", MonsterKit.SLICE) else MonsterKit.SLICE) then
 			MonsterKit.stats.seconds += now - since
 			task.wait()
 			since = os.clock()
@@ -920,7 +1065,7 @@ local function build(id: string)
 	MonsterKit.stats.seconds += os.clock() - since
 	local model, rep = From.extra(entries)
 	if model and rep and (rep.keptTris or 0) > 0 then
-		held[id] = { tris = rep.keptTris, meshes = rep.meshes }
+		held[key] = { tris = rep.keptTris, meshes = rep.meshes }
 	end
 	if not model then
 		return nil, rep and rep.why, rep and (rep.refused or string.sub(tostring(rep.why), 1, 7) == "stopped")
@@ -929,21 +1074,21 @@ local function build(id: string)
 	for _, g in gs do
 		local p = model:FindFirstChild(g.name)
 		if p then
-			p.Name = "Mesh"
+			p.Name = if way == "far" then "FarMesh" else "Mesh"
 			p.Size = g.size
 			local slot = d.colours[g.slot]
-			if g.what ~= 0 and slot then
+			if g.what ~= 0 and slot and not g.woven then
 				p.Color = Color3.fromRGB(slot[1], slot[2], slot[3])
 			else
 				p.Color = Color3.new(1, 1, 1)
 			end
 			p.Material = if g.what == 1 then Enum.Material.Neon else Enum.Material.SmoothPlastic
-			local calm = if g.what == 1 then MonsterKit.calm(p.Color, g.size / math.max(1, #g.list) ^ 0.5, d.root.Y * 2.6, d.risen) else nil
+			local calm = if g.what == 1 and not g.woven then MonsterKit.calm(p.Color, g.size / math.max(1, #g.list) ^ 0.5, d.root.Y * 2.6, d.risen) else nil
 			if calm then
 				p.Color, p.Material = calm, Enum.Material.SmoothPlastic
 			end
 			p.Transparency = if g.what == 2 then g.clear else 0
-			p.CastShadow = g.what == 0 and g.nt > 220
+			p.CastShadow = g.what == 0 and g.nt > 220 and way ~= "far"
 			p.Anchored = false
 			p.Massless = true
 			p:SetAttribute("KitRole", "monster")
@@ -974,12 +1119,13 @@ local function again(id: string)
 end
 
 -- build a kind's meshes now (a Gate's, before its monsters come out: nothing pops in)
-function MonsterKit.arm(id: string?)
-	if off or not id or asked[id] or not MonsterKit.has(id) or not client() then
+function MonsterKit.arm(key: string?)
+	local id = key and wayOf(key)
+	if off or not key or not id or asked[key] or not MonsterKit.has(id) or not client() then
 		return
 	end
-	asked[id] = true
-	table.insert(queue, id)
+	asked[key] = true
+	table.insert(queue, key)
 	do
 		local okD, d = pcall(MonsterKit.design, id)
 		local first = okD and d and d.meshes[1] and rows[d.meshes[1].mesh]
@@ -1000,12 +1146,12 @@ function MonsterKit.arm(id: string?)
 	task.spawn(function()
 		task.wait()
 		while #queue > 0 and not off do
-			-- (the ones somebody is looking at first)
-			local at = 1
+			-- (the ones somebody is looking at first, and of those the ones close by)
+			local at, best = 1, 0
 			for i, q in queue do
-				if waiting[q] then
-					at = i
-					break
+				local n = if not waiting[q] then 0 elseif select(2, wayOf(q)) == "far" then 1 else 2
+				if n > best then
+					at, best = i, n
 				end
 			end
 			local one = table.remove(queue, at) :: string
@@ -1021,9 +1167,10 @@ function MonsterKit.arm(id: string?)
 				end
 				local w = waiting[one]
 				waiting[one] = nil
+				local to = if select(2, wayOf(one)) == "far" then MonsterKit.far else MonsterKit.dress
 				for model in w or {} do
 					if model.Parent then
-						pcall(MonsterKit.dress, model)
+						pcall(to, model)
 					end
 				end
 			elseif ok and final and next(held) and letGo() then
@@ -1057,6 +1204,13 @@ function MonsterKit.arm(id: string?)
 					warn("[BitLeveling] kit: " .. one .. " stays in plain shapes: " .. tostring(if ok then why else made))
 				end
 			end
+			if not ready[one] and select(2, wayOf(one)) == "far" then
+				for model in waiting[one] or {} do
+					if model.Parent then
+						pcall(MonsterKit.farShapes, model) -- (none for now: it wears its shapes)
+					end
+				end
+			end
 			task.wait()
 		end
 		busy = false
@@ -1070,8 +1224,10 @@ function MonsterKit.expect(ids: { string })
 	end
 end
 -- a kind's finished meshes, to copy (client/Films): { { part, g = its group } }, nil while there are none
+-- (asked for here: they are not the ones a monster wears)
 function MonsterKit.mould(id: string): { any }?
-	return ready[id]
+	MonsterKit.arm(id .. "@apart")
+	return ready[id .. "@apart"]
 end
 -- how many of them would be seen whole now, of how many (all of them where no mesh can be made)
 function MonsterKit.ready(ids: { string }): (number, number)
@@ -1089,11 +1245,13 @@ function MonsterKit.ready(ids: { string }): (number, number)
 end
 
 -- ── what a client shows of each ──────────────────────────────────────────────
--- worn[model] = { kind = "mesh" | "near" | "far", parts = { { part, phase, clear } } }
+-- worn[model] = { kind = "mesh" | "woven" (its far meshes) | "near" | "far" (shapes), parts = { { part, phase, clear } } }
 local worn: { [any]: any } = setmetatable({}, { __mode = "k" }) :: any
-function isWorn(id: string): boolean
+function isWorn(key: string): boolean
+	local id, way = wayOf(key)
+	local kind = if way == "far" then "woven" else "mesh"
 	for model, w in worn do
-		if w.kind == "mesh" and model.Parent and MonsterKit.keyOf(model) == id then
+		if w.kind == kind and model.Parent and MonsterKit.keyOf(model) == id then
 			return true
 		end
 	end
@@ -1214,8 +1372,9 @@ local function put(model: Model, kind: string?, parts: { any })
 		x.part.Parent = model
 	end
 	worn[model] = if kind then { kind = kind, parts = parts } else nil
-	model:SetAttribute("MonsterDressed", if kind == "mesh" then true else nil)
-	model:SetAttribute("MonsterShapes", if kind == "mesh" then nil else kind)
+	local mesh = kind == "mesh" or kind == "woven"
+	model:SetAttribute("MonsterDressed", if mesh then true else nil)
+	model:SetAttribute("MonsterShapes", if mesh then nil else kind)
 	if kind then
 		cover(model)
 	end
@@ -1434,13 +1593,17 @@ end
 -- was it near when it was met? (nil: it wasn't met)
 function MonsterKit.metNear(model: Model): boolean?
 	local w = worn[model] or line[model]
-	return if w and met[model] then (w.kind or w.level) ~= "far" else nil
+	local kind = w and (w.kind or w.level)
+	return if w and met[model] then kind ~= "far" and kind ~= "woven" else nil
 end
 
 reshape = function(model: Model)
 	local w, e = worn[model], line[model]
 	local level = if e then e.level elseif w then w.kind else "near"
 	drop(model)
+	if level == "woven" then
+		level = "far"
+	end
 	if level == "mesh" then
 		put(model, nil, {})
 		MonsterKit.dress(model)
@@ -1449,7 +1612,11 @@ reshape = function(model: Model)
 			w.kind = "old" -- (it keeps those until the new ones are made)
 			w.going = nil
 		end
-		lineUp(model, level)
+		if level == "far" then
+			MonsterKit.far(model)
+		else
+			lineUp(model, level)
+		end
 	else
 		MonsterKit.strip(model)
 	end
@@ -1514,46 +1681,23 @@ function MonsterKit.veil(model: Model)
 	end)
 end
 
--- close by: its meshes, or all of its shapes until they are made (and where none may be). -> meshes laid
-function MonsterKit.dress(model: Model): number
+local function forget(model: Model)
 	local id = MonsterKit.keyOf(model)
-	local w = worn[model]
-	if type(id) ~= "string" or w and w.kind == "mesh" or not w and model:GetAttribute("MonsterDressed") or not client() then
-		return 0
-	end
-	local fitted = shapesOf(model:GetAttribute("MonsterDesign")) ~= nil
-	if off then
-		if fitted then
-			lineUp(model, "near")
+	late[model] = nil
+	for _, key in if id then { id, id .. "@far" } else {} do
+		if waiting[key] then
+			waiting[key][model] = nil -- (its meshes are on their way: it no longer asks for them)
 		end
-		return 0
 	end
-	local d = MonsterKit.design(id)
-	if not d then
-		return if pack() then 0 else later(model)
-	end
-	local set = ready[id]
-	if not set then
-		waiting[id] = waiting[id] or setmetatable({}, { __mode = "k" }) :: any
-		waiting[id][model] = true
-		MonsterKit.arm(id)
-		if not ready[id] then
-			if fitted then
-				lineUp(model, "near")
-			elseif away() then
-				MonsterKit.veil(model)
-			end
-		end
-		return 0
-	end
-	if w and dead(model) then
-		return 0 -- (it falls as it is)
-	end
+end
+
+-- copies of a kind's finished meshes, each tied to its joint (none is in the world yet); nil: some of it isn't here
+local function fitOn(model: Model, d: any, set: { any }): { any }?
 	local hosts = {}
 	for _, x in d.joints do
 		local p = model:FindFirstChild(x.name)
 		if not p then
-			return later(model) -- (still streaming in)
+			return nil
 		end
 		table.insert(hosts, p)
 	end
@@ -1587,27 +1731,99 @@ function MonsterKit.dress(model: Model): number
 			table.insert(parts, { part = p, phase = g.phase, clear = clear })
 		end
 	end
+	return parts
+end
+
+-- close by: its meshes, or all of its shapes until they are made (and where none may be). -> meshes laid
+function MonsterKit.dress(model: Model): number
+	local id = MonsterKit.keyOf(model)
+	local w = worn[model]
+	if type(id) ~= "string" or w and w.kind == "mesh" or not w and model:GetAttribute("MonsterDressed") or not client() then
+		return 0
+	end
+	local fitted = shapesOf(model:GetAttribute("MonsterDesign")) ~= nil
+	if off then
+		if fitted then
+			lineUp(model, "near")
+		end
+		return 0
+	end
+	local d = MonsterKit.design(id)
+	if not d then
+		return if pack() then 0 else later(model)
+	end
+	local set = ready[id]
+	if not set then
+		waiting[id] = waiting[id] or setmetatable({}, { __mode = "k" }) :: any
+		waiting[id][model] = true
+		MonsterKit.arm(id)
+		if not ready[id] then
+			if w and w.kind == "woven" then
+				-- (it keeps its far meshes until these are made)
+			elseif fitted then
+				lineUp(model, "near")
+			elseif away() then
+				MonsterKit.veil(model)
+			end
+		end
+		return 0
+	end
+	if w and dead(model) then
+		return 0 -- (it falls as it is)
+	end
+	local parts = fitOn(model, d, set)
+	if not parts then
+		return later(model) -- (still streaming in)
+	end
 	drop(model)
+	forget(model)
 	put(model, "mesh", parts)
-	late[model] = nil
 	return #parts
 end
 
-local function forget(model: Model)
-	local id = MonsterKit.keyOf(model)
-	late[model] = nil
-	if id and waiting[id] then
-		waiting[id][model] = nil -- (its meshes are on their way: it no longer asks for them)
-	end
-end
-
--- far off: the fewest of its shapes that still make it out; its blocks only where it has none
-function MonsterKit.far(model: Model)
+-- far off: its body on fewer joints (MonsterKit.weave), and until that is made, or where none may be, the fewest of
+-- its shapes that still make it out; its blocks only where it has neither
+function MonsterKit.farShapes(model: Model)
 	if client() and shapesOf(model:GetAttribute("MonsterDesign")) then
-		forget(model)
 		lineUp(model, "far")
 	else
 		MonsterKit.strip(model)
+	end
+end
+function MonsterKit.far(model: Model)
+	local id = client() and shapesOf(model:GetAttribute("MonsterDesign")) and MonsterKit.keyOf(model)
+	forget(model)
+	local w = worn[model]
+	if w and w.kind == "woven" then
+		drop(model)
+		return
+	end
+	local d = id and not off and MonsterKit.design(id)
+	-- (where the engine can't let go of what it makes, one set of each kind is all there is room for)
+	if not id or not d or next(held) then
+		MonsterKit.farShapes(model)
+		return
+	end
+	local key = id .. "@far"
+	local set = ready[key]
+	if not set then
+		waiting[key] = waiting[key] or setmetatable({}, { __mode = "k" }) :: any
+		waiting[key][model] = true
+		MonsterKit.arm(key)
+		if not (w and w.kind == "mesh" and asked[key]) then
+			lineUp(model, "far") -- (one in its near meshes keeps those until these are made)
+		end
+		return
+	end
+	if w and dead(model) then
+		return -- (it falls as it is)
+	end
+	local parts = fitOn(model, d, set)
+	if parts then
+		drop(model)
+		put(model, "woven", parts)
+	else
+		lineUp(model, "far") -- (some of it is still on its way)
 	end
 end
 

@@ -155,6 +155,19 @@ function Layers.open(frame: any, o: any?): any
 	pcall(function()
 		frame.Destroying:Connect(function()
 			drop(e)
+			-- (the dark behind it goes too, whoever took the window down: left alone it lay over the
+			-- whole screen, and every press landed on it)
+			local s = e.scrim
+			if s then
+				task.delay(0.5, function()
+					for _, other in entries do
+						if other.scrim == s and not other.gone then
+							return
+						end
+					end
+					pcall(s.Destroy, s)
+				end)
+			end
 		end)
 	end)
 	if kind == "scene" then
@@ -261,6 +274,19 @@ local function shut(e: any)
 	end
 end
 
+-- ASKED TO CLOSE, AND STILL THERE: the window this thing is in is taken down for it (Kit.closeButton, on a
+-- second press that changed nothing) -> was there one
+function Layers.force(inst: any): boolean
+	for _, e in table.clone(entries) do
+		if not e.gone and not e.toggle and e.kind ~= "card" and e.kind ~= "scene" and (e.frame == inst or inst:IsDescendantOf(e.frame)) then
+			warn("[Layers] " .. tostring(e.name) .. " didn't close: taken down")
+			shut(e)
+			return true
+		end
+	end
+	return false
+end
+
 -- the ones hidden behind the top window go for good
 local function trim()
 	local top = Layers.top()
@@ -281,7 +307,17 @@ function Layers.back(): boolean
 	if not e or not e.close or e.kind == "card" or e.kind == "scene" then
 		return false
 	end
-	e.close()
+	local ok, err = pcall(e.close)
+	if not ok then
+		warn("[Layers] " .. tostring(e.name) .. ": " .. tostring(err))
+		if not e.toggle then
+			shut(e)
+		else
+			pcall(function()
+				e.frame.Visible = false
+			end)
+		end
+	end
 	return true
 end
 

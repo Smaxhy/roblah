@@ -18,7 +18,7 @@
 ]]
 
 local RS = game:GetService("ReplicatedStorage")
-local Hunter = RS:WaitForChild("LifeSim"):WaitForChild("Hunter")
+local Hunter = (_G.LifeSimTree or RS:WaitForChild("LifeSim")):WaitForChild("Hunter")
 local GuildLogo = require(Hunter:WaitForChild("GuildLogo")) :: any
 
 local GuildDoors = {}
@@ -55,7 +55,7 @@ end
 
 function GuildDoors.install(S: any, Map: any, world: Instance, enter: (any, any) -> string?): any
 	local ok, Guilds = pcall(function()
-		return require(RS:WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("Guilds")) :: any
+		return require((_G.LifeSimTree or RS:WaitForChild("LifeSim")):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("Guilds")) :: any
 	end)
 	if not ok then
 		return nil
@@ -227,7 +227,7 @@ function GuildDoors.people(plan: any, level: number, def: any, list: { any }, lo
 				root.Anchored = walk == nil
 			end
 			if walk then
-				local Steady = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Steady")) :: any
+				local Steady = require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("Steady")) :: any
 				Steady.states(rig:FindFirstChildOfClass("Humanoid"))
 				local box = Steady.body(rig)
 				if box then

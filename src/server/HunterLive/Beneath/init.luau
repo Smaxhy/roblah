@@ -23,7 +23,7 @@ local Beneath = {}
 local V3 = Vector3.new
 
 local function shared(): any
-	return game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")
+	return (_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"))
 end
 
 function Beneath.layout(spec: any): any

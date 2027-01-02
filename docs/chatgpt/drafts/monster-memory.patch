@@ -1,0 +1,92 @@
+diff --git a/src/client/KitDresser.luau b/src/client/KitDresser.luau
+--- a/src/client/KitDresser.luau
++++ b/src/client/KitDresser.luau
+@@ -837,7 +837,7 @@
+ 	end
+ 	safeMode = true
+ 	safeWhy = reason
+-	warn("[BitLeveling] dresser: SAFE MODE (" .. reason .. "): no more Blender meshes are laid; the city goes back to plain parts and stays walkable")
++	warn("[BitLeveling] dresser: SAFE MODE (" .. reason .. "): city meshes paused, monsters keep their models")
+ 	local list = {}
+ 	for _, rec in dressedW do
+ 		table.insert(list, rec)
+@@ -846,8 +846,14 @@
+ 		pcall(undressWorld, rec)
+ 	end
+ 	table.clear(candidates)
+-	table.clear(queued)
+-	table.clear(waiting)
++	-- A Gate can finish streaming in the same frame as the memory check.
++	-- Keep the models due now and those waiting for the camera to approach.
++	-- Losing either queue strands a monster in its distant shape until recovery.
++	for key, q in queued do
++		if q.kind ~= "model" or not q.unit.Parent then
++			queued[key] = nil
++		end
++	end
+ 	pcall(function()
+ 		if KitFromData and KitFromData.halt then
+ 			KitFromData.halt(reason)
+@@ -1583,9 +1589,8 @@
+ 						end
+ 					end
+ 				end
+-				if #pending > 512 then
+-					table.clear(pending)
+-				end
++				-- Keep draining in batches. The oldest parts of a large burst
++				-- may be the only copy of a newly arrived boss.
+ 				if next(queued) ~= nil and (MeshLibrary.ready() or MeshLibrary.solids) then
+ 					KitDresser.flush(KitDresser.BUDGET / 2)
+ 				end
+diff --git a/tests/monster_wear_check.luau b/tests/monster_wear_check.luau
+--- a/tests/monster_wear_check.luau
++++ b/tests/monster_wear_check.luau
+@@ -286,6 +286,47 @@
+ 	check(worn() == "far" and next(C.gone) == nil and next(C.blocks) == nil and #C.W.errors == 0, "in other colors far off: its far meshes in those " .. (C.W.errors[1] or ""))
+ end
+ 
++print("== a Gate arriving during memory pressure")
++do
++	local C = client({ takes = 0.1 })
++	local D = C.Dresser
++	local m = C.build("goblin", V3.new(0, 0, -20))
++	C.add(m)
++	C.run(2)
++	local _, _, original = C.look(m)
++	check(original > 0, "the close monster starts in its mesh")
++	C.camera.CFrame = CF.new(0, 4, 420)
++	C.run(2)
++	check(D.stats().waiting > 0, "the distant monster waits for the camera")
++	local other = C.build("grey_wolf", V3.new(0, 0, 398))
++	C.add(other)
++	D.want(other, "model")
++	local queued = D.pending()
++	local base = 1000
++	D.memory(base + D.MEM_GROWTH * 2, base)
++	check(D.isSafe() and queued > 0 and D.pending() == queued, "entering safe mode keeps a model already in the queue")
++	check(D.stats().waiting > 0, "entering safe mode keeps a monster that was out of view")
++	C.run(2)
++	C.camera.CFrame = CF.new(0, 4, 0)
++	C.run(2)
++	local _, _, back = C.look(m)
++	check(back == original and D.isSafe(), "it comes back in its mesh even before memory recovers")
++	-- An hour's worth of two-second memory samples, in six cycles. A frame
++	-- per sample exercises the queues without simulating an hour of physics.
++	local lost, states = 0, 0
++	for i = 1, 1800 do
++		local step = (i - 1) % 300
++		local factor = if step < 100 then 2 elseif step < 200 then 1.2 else 0.5
++		D.memory(base + D.MEM_GROWTH * factor, base)
++		C.frame()
++		local b, s, k = C.look(m)
++		if k == 0 or b > 0 or s > 0 then lost += 1 end
++		if D.isSafe() ~= (step < 200) then states += 1 end
++	end
++	check(lost == 0 and states == 0, string.format("1,800 memory samples, %d lost bodies, %d wrong mode changes", lost, states))
++	check(#C.W.errors == 0 and next(C.gone) == nil and next(C.blocks) == nil, "no errors, missing bodies or bare blocks")
++end
++
+ print("== a boss's second half")
+ do
+ 	local C = client({ refused = true })

@@ -107,10 +107,7 @@ function WeaponIdle.start()
 	for _, d in Workspace:GetDescendants() do
 		add(d)
 	end
-	Workspace.DescendantAdded:Connect(add)
-	Workspace.DescendantRemoving:Connect(function(d)
-		joints[d :: any] = nil
-	end)
+	;(require(script.Parent:WaitForChild("Arrivals")) :: any).on({ "Motor6D" }, add)
 	local Graphics: any = nil
 	pcall(function()
 		Graphics = require((script.Parent :: any):WaitForChild("Graphics", 5))
@@ -132,6 +129,10 @@ function WeaponIdle.start()
 		local range = if low then WeaponIdle.RANGE / 2 else WeaponIdle.RANGE
 		local n = 0
 		for j in joints do
+			if j.Parent == nil then
+				joints[j] = nil
+				continue
+			end
 			local p = j.Part0
 			if p and at and (p.Position - at).Magnitude < range then
 				WeaponIdle.step(j, t)

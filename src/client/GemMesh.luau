@@ -269,8 +269,12 @@ function GemMesh.template(name: string): MeshPart?
 	return if GemMesh.on then made[name] else nil
 end
 
+local worked = false
 local function build(assets: any, name: string): MeshPart?
-	local em = assets:CreateEditableMesh()
+	-- (no room for a moment is no reason to go without for the whole visit: Hunter/MeshTry asks again)
+	local em = (require((game:GetService("ReplicatedStorage") :: any):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("MeshTry")) :: any).make(function()
+		return assets:CreateEditableMesh()
+	end, { worked = worked })
 	if not em then
 		return nil
 	end
@@ -300,6 +304,7 @@ local function build(assets: any, name: string): MeshPart?
 	pcall(function()
 		(p :: any).DoubleSided = true -- (Hunter/MeshTry.both)
 	end)
+	worked = true
 	p.Name = "FxPart"
 	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
 	p.Material = Enum.Material.SmoothPlastic

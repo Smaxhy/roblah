@@ -8,7 +8,7 @@ local V3 = Vector3.new
 local STONE, DARK = Color3.fromRGB(58, 58, 66), Color3.fromRGB(34, 34, 40)
 
 function Plain.layout(spec: any): any
-	local Lay = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Beneath"):WaitForChild("Lay")) :: any
+	local Lay = require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Beneath"):WaitForChild("Lay")) :: any
 	local o = spec.origin
 	local model = Instance.new("Model")
 	model.Name = "Beneath"

@@ -38,7 +38,7 @@ function Sixth.install(c: any, A: any, h: any): any
 	local R, run, ops, L = c.R, c.run, c.ops, c.L
 	local Kit = c.Kit
 	local ashore = c.ashore
-	local Story = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("IslandStory")) :: any
+	local Story = require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("IslandStory")) :: any
 	W.T = T
 	local total = Story.along(T.way, math.huge)
 

@@ -110,10 +110,31 @@ return {
 		{ "The one they bring soup to", "Things get lost. Then somebody finds them, because somebody always goes and looks.", { work = 3, charisma = 2, remember = { k = "kind", what = "who you handed the job on to", where = "work" } } },
 		{ "Stay a while longer", "Neither of them said a thing. One of them left in the spring. You're not sure which one you'd have picked.", { home = -4, work = -4, money = 4 } },
 	}),
-	w("llw_retire", { age = { 62, 72 }, prio = 4 }, "The Clock On The Wall", "office", "They're having a whip-round. You can tell, because everybody stops talking when you come in. It'll be a clock. It's always a clock. You could go this summer. You don't have to.", {
+	w("llw_retire", { age = { 62, 72 }, prio = 4, one = "retire" }, "The Clock On The Wall", "office", "They're having a whip-round. You can tell, because everybody stops talking when you come in. It'll be a clock. It's always a clock. You could go this summer. You don't have to.", {
 		{ "Go, with the clock", "It runs four minutes fast. You've never put it right. You get to everything early now, and it's lovely.", { act = "quit", means = 3, home = 12, body = 8, page = "You went home for good, with a clock." } },
 		{ "Two days a week", "You do Tuesdays and Thursdays. The rest of the week you talk about Tuesdays and Thursdays.", { work = 4, home = 5 } },
 		{ "They'll have to carry you out", "'We might,' said {llBoss}. They bought you a better chair.", { work = 9, home = -6, body = -5 } },
+	}),
+	-- (and four more ways it comes to an end: one life sees one of them)
+	w("llw_retire_key", { age = { 62, 72 }, prio = 4, one = "retire" }, "The Spare Key", "office", "You're always first in. You've had the key since before they changed the door. Today somebody's in before you, and the lights are on, and they've made the coffee wrong. They look very pleased with themselves. They look about twelve.", {
+		{ "Hand over the key", "You showed them the trick with the lock. They wrote it on their hand. You walked home the long way, and nobody was waiting for you to open anything.", { act = "quit", means = 3, home = 12, body = 8, page = "You handed over the key, and the trick with the lock." } },
+		{ "Show them the coffee, and stay", "You took one day off a week, to see what happened. What happened was that the coffee got better.", { work = 4, home = 5 } },
+		{ "Come in even earlier", "It's five in the morning now, and there are two of you, both pretending that this is normal.", { work = 9, home = -6, body = -5 } },
+	}),
+	w("llw_retire_desk", { age = { 62, 72 }, prio = 4, one = "retire" }, "The Bottom Drawer", "office", "You were looking for a stamp. There's a whole life in the bottom drawer: a birthday card with nineteen names on it, one glove, a tooth in an envelope. You only know six of the names now. {llBoss} is standing in the door. 'You could go whenever you like, you know,' says {llBoss}.", {
+		{ "Ask for a box", "It all went into one box. You carried it out by the front door, and they stood up, one desk after the other, all the way down.", { act = "quit", means = 3, home = 12, body = 8, page = "Your whole working life went into one box. They stood up as you went." } },
+		{ "'Mornings only.'", "You're gone by lunch. {llMate} says that it's the best part of the day, and you've never been sure how it was meant.", { work = 4, home = 5 } },
+		{ "Close the drawer", "You found the stamp in the end. It was for a price that hasn't been right in thirty years. You got on with things.", { work = 9, home = -6, body = -5 } },
+	}),
+	w("llw_retire_speech", { age = { 62, 72 }, prio = 4, one = "retire" }, "A Few Words", "office", "You've been asked to say a few words for somebody who's leaving. You've written them. They're good. Then you see the cake. It has your name on it. {llMate} has gone white. 'Nobody TOLD you?' says {llMate}.", {
+		{ "Read it out anyway", "It was a lovely speech. You'd been very kind about them, whoever they were. You had to stop once, near the end. Then there was cake.", { act = "quit", means = 3, home = 12, body = 8, charisma = 1, page = "You read out your own goodbye. It was very kind about you." } },
+		{ "Cut the cake, and say not yet", "'Half a year,' you said. You had two slices. They did it all again in spring, with the same candles.", { work = 4, home = 5 } },
+		{ "Scrape the name off", "You ate your own name, with a spoon, looking {llBoss} in the eye. Nobody ever brought it up again.", { work = 9, home = -6, body = -5 } },
+	}),
+	w("llw_retire_bus", { age = { 62, 72 }, prio = 4, one = "retire" }, "The 7:14", "bus", "It's the same bus, the same seat, and the same man with the same hat. He's nodded at you for twenty-six years. Today he speaks. 'It's my last one,' he says. 'I'm done on Friday. You?' You open your mouth, and find that you don't know.", {
+		{ "'Friday,' you say", "You told work on Thursday. On Monday you met him at ten past ten, like kings, and took the bus the other way, to see where it went.", { act = "quit", means = 3, home = 12, body = 8, page = "You finished on a Friday, the same as the man with the hat." } },
+		{ "'I might go down to three days.'", "You did. On the other two you still wake up at six. You lie there and listen to the 7:14 go by without you.", { work = 4, home = 5 } },
+		{ "'Not me.'", "He gave you a nod. It was the same one. On Monday there was a girl in his seat, with headphones on. You nodded at her. It'll take a few years.", { work = 9, home = -6, body = -5 } },
 	}),
 
 	-- ── no work at the moment ──

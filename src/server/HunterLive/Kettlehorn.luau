@@ -21,9 +21,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Land = require(script.Parent:WaitForChild("IslandLand"))
 local Props = require(script.Parent:WaitForChild("IslandProps"))
 local Ground = require(script.Parent:WaitForChild("IslandGround"))
-local Rules = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("LavaRules")) :: any
+local Rules = require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("LavaRules")) :: any
 
-local Boilover = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Boilover")) :: any
+local Boilover = require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("Boilover")) :: any
 
 local V, C, A, M = Vector3.new, Color3.fromRGB, CFrame.Angles, Enum.Material
 local pi = math.pi

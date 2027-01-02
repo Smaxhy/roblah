@@ -12,7 +12,7 @@
 	ITS ENDS: "held" (the clock ran out), "hurt" (beaten back), "felled" (somebody of yours went down: kept alive).
 	WHOSE IT IS: one Hunter's of those inside (ga.host); the others fight it with them, and their lives keep nothing.
 ]]
-local LifeSim = game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")
+local LifeSim = (_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"))
 local GA = require(LifeSim:WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("GotAway")) :: any
 local MonsterKit = require(LifeSim:WaitForChild("Hunter"):WaitForChild("MonsterKit")) :: any
 

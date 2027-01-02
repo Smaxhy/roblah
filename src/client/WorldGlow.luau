@@ -530,14 +530,14 @@ function WorldGlow.start()
 	WorldGlow.started = true
 	-- (by its name first: nothing else is looked at for the thousands of parts that aren't one)
 	local function arrived(d: Instance)
-		if WorldGlow.kindOf(d) and d:IsA("BasePart") then
+		if WorldGlow.kindOf(d) and d.ClassName == "Part" then
 			if not WorldGlow.dress(d) and d.Name == "Door" then
 				-- (its mark can come a moment after it does)
 				task.delay(0.3, WorldGlow.dress, d)
 			end
 		end
 	end
-	Workspace.DescendantAdded:Connect(arrived)
+	;(require(script.Parent:WaitForChild("Arrivals")) :: any).on({ "Part" }, arrived)
 	task.spawn(function()
 		for i, d in Workspace:GetDescendants() do
 			if i % 600 == 0 then

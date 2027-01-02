@@ -3015,6 +3015,7 @@ function MonsterAnim.start(folderName: string?)
 		end
 		local cam = Workspace.CurrentCamera
 		local eye = cam and cam.CFrame.Position or Vector3.zero
+		local ahead = cam and cam.CFrame.LookVector or Vector3.zero
 		local t = os.clock()
 		local mine: any = Players.LocalPlayer
 		mine = mine and mine.Character and mine.Character:FindFirstChild("HumanoidRootPart")
@@ -3090,13 +3091,15 @@ function MonsterAnim.start(folderName: string?)
 							failed(model, why)
 						end
 					end
-					if dist < NEAR or (dist<far and model:GetAttribute("Boss")) then
+					-- (behind the camera: fifteen times a second is enough, its steps and its voice go on)
+					local unseen = dist > 16 + r.size * 8 and (r.root.CFrame.Position - eye):Dot(ahead) < -dist * 0.15
+					if not unseen and (dist < NEAR or (dist<far and model:GetAttribute("Boss"))) then
 						move(model, r, dt + (r.skipped or 0), t)
 						r.skipped = 0
 					elseif dist < far then
 						-- (further off: every other frame, with the time that passed)
 						r.skipped = (r.skipped or 0) + dt
-						if r.skipped>=1/30-.0001 then
+						if r.skipped>=(if unseen then 1/15 else 1/30)-.0001 then
 							move(model, r, math.min(0.14, r.skipped), t)
 							r.skipped = 0
 						end

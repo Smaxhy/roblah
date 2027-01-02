@@ -16,7 +16,7 @@
 local Arch = {}
 
 function Arch.install(P: any, H: any, L: any, T: any, F: any): any
-	local LifeSim = game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")
+	local LifeSim = (_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"))
 	local Data = require(LifeSim:WaitForChild("Hunter"):WaitForChild("ArchMonarch")) :: any
 	local Forms = F.Data
 	local PW = F.PW

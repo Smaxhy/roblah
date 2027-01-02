@@ -226,8 +226,30 @@ function TitleStage.start(o: any?): any
 		local mine = you
 		task.spawn(function()
 			local Ready = optional("FigureReady")
+			-- (nobody is seen half-dressed: the menu doesn't wait for it longer than six seconds, and until they are
+			-- whole there is nobody there, not somebody made of blocks)
+			local hidden, seen = true, nil :: any
+			local function veil(d: Instance)
+				if d:IsA("BasePart") then
+					d.LocalTransparencyModifier = if hidden then 1 else 0
+				end
+			end
 			if Ready then
-				pcall(Ready.wait, mine.model, 6)
+				for _, d in mine.model:GetDescendants() do
+					veil(d)
+				end
+				seen = mine.model.DescendantAdded:Connect(veil)
+				task.delay(6, function()
+					if you == mine then
+						whole = true
+					end
+				end)
+				pcall(Ready.wait, mine.model, 20)
+				hidden = false
+				seen:Disconnect()
+				for _, d in mine.model:GetDescendants() do
+					veil(d)
+				end
 			end
 			if you == mine then
 				whole = true
@@ -265,7 +287,7 @@ function TitleStage.start(o: any?): any
 	end
 	task.spawn(function()
 		pcall(Skyline.build)
-		local by = os.clock() + 20
+		local by = os.clock() + 40 -- (the opening may lie over it, and the city waits while that runs)
 		while not dead and not Skyline.isReady() and os.clock() < by do
 			task.wait()
 		end
@@ -318,14 +340,15 @@ function TitleStage.start(o: any?): any
 			end
 		end
 		local t = 0
-		Skyline.hold(function(dt: number)
+		local function shot(dt: number)
 			t += dt
 			zoom += (zoomTo - zoom) * (1 - math.exp(-dt * (if calm then 60 else 5)))
+			-- (a step that breaks costs that one movement, never the camera: without it the title lost its Hunter)
 			for _, a in others do
-				a:step(dt)
+				pcall(a.step, a, dt)
 			end
 			if you then
-				you:step(dt)
+				pcall(you.step, you, dt)
 			end
 			local cam = Workspace.CurrentCamera
 			if not cam then
@@ -351,7 +374,15 @@ function TitleStage.start(o: any?): any
 			cam.CameraType = Enum.CameraType.Scriptable
 			cam.CFrame = cf
 			cam.FieldOfView = fov
-		end)
+		end
+		Skyline.hold(shot)
+		-- (whoever took the camera meanwhile and only let go of it: it is the title's again)
+		while not dead do
+			task.wait(0.5)
+			if not dead and Skyline.held and not Skyline.held() then
+				Skyline.hold(shot)
+			end
+		end
 	end)
 	return handle
 end

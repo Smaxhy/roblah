@@ -83,7 +83,7 @@ local HunterLive = {}
 
 local DAY = 9 -- seconds of real time for a day of a Gate's life
 -- (the one damage model: Hunter/Scaling. Up here, not in install: install has no room for more locals)
-local Scaling = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Scaling")) :: any
+local Scaling = require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("Scaling")) :: any
 local RANK_HP = { [0] = 100, 160, 260, 420, 700, 1100, 2000 } -- (Hunter/Scaling.RANK_HP)
 local RANK_SPEED = { [0] = 16, 18, 19, 20, 22, 24, 28 }
 local RANK_DMG = { 14, 26, 50, 95, 170, 380 }
@@ -161,7 +161,7 @@ function HunterLive.install(S)
 	if liveCfg.enabled == false then
 		return
 	end
-	local Shared = ReplicatedStorage:WaitForChild("LifeSim")
+	local Shared = (_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim"))
 	-- walked Gates and the sparring hall sit at Y = -1600 (deeper with descents and platform
 	-- falls). Roblox removes unanchored parts, characters included, below the place's
 	-- FallenPartsDestroyHeight (-500 by default). The place file and the plugin's install set
@@ -335,7 +335,7 @@ function HunterLive.install(S)
 		end
 	end
 
-	local remotes = Shared:WaitForChild("Remotes")
+	local remotes = ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Remotes")
 	local event = Instance.new("RemoteEvent")
 	event.Name = "HunterLive"
 	event.Parent = remotes
@@ -344,7 +344,9 @@ function HunterLive.install(S)
 	local world = Instance.new("Folder")
 	world.Name = "BitLevelingLive"
 	world.Parent = Workspace
+	Map.give = (require(Shared.Pause) :: any).give
 	Map.build(world)
+	Map.give = nil
 	Npcs.init(world)
 	Npcs.spawnCivilians(liveCfg.civilians or 24, Map.waypoints)
 	pcall(function() require(script:WaitForChild("CityLife")).start(world, Map, liveCfg) end) -- (the city's clock, weather, lights and traffic)
@@ -3551,7 +3553,7 @@ function HunterLive.install(S)
 		;(require(script.Invasion.Gifts) :: any).install(H, PW.traits) -- (what the four Monarchs left in their weapons)
 		-- (what each Monarch alone can do, from the first class upgrade on)
 		PW.reigns = require(script.Reigns).install(PW, H, {
-			hurt = hurt, sessions = S.sessions, lifeOf = lifeOf,
+			hurt = hurt, sessions = S.sessions, lifeOf = lifeOf, rankOf = rankOf,
 			up = function(): any
 				return Up
 			end,
@@ -4232,8 +4234,8 @@ function HunterLive.install(S)
 						built = true
 						PW.focus(player, 1)
 					end
-					-- (mastery VIII: a combo paid off brings the move back a third sooner)
-					if paid.combo and not paid.encore and (ab.rank or 1) >= (if PW.perk(session, "encore") then 5 else Abilities.SkillKit.ENCORE_AT) then
+					-- (mastery VIII: a combo paid off brings the move back a third sooner; an ultimate always rests its whole time)
+					if slot ~= "G" and paid.combo and not paid.encore and (ab.rank or 1) >= (if PW.perk(session, "encore") then 5 else Abilities.SkillKit.ENCORE_AT) then
 						paid.encore = true
 						local left = math.max(0, (cool[slot] or 0) - now) * (1 - Abilities.SkillKit.ENCORE)
 						cool[slot] = now + left

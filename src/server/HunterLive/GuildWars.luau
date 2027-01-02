@@ -45,7 +45,7 @@ GuildWars.wars = {} :: { any }
 local GW: any = nil
 local Guilds: any = nil
 pcall(function()
-	local pack = ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling")
+	local pack = (_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Games"):WaitForChild("BitLeveling")
 	GW = require(pack:WaitForChild("GuildWars"))
 	Guilds = require(pack:WaitForChild("Guilds"))
 end)

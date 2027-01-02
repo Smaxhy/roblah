@@ -1,10 +1,10 @@
 --[[
 	WHO WALKS WITH A GRAVECALLER, IN ONE SMALL LINE (BitLeveling, client; client/Raised): RAISED, a mark for
-	each that can be up, the great one's name with its health, the MP they ask each second, and the key that
+	each that can be up, the first great one's name with its health (and how many more there are), the MP they ask each second, and the key that
 	calls them or sends them back (on touch a button of its own: CombatHud setHost). One line over the
 	Monarch's own widget (UI/ReignHud); on touch under your own bars.
 
-		RaisedHud.set(hud, v)    v: { n, max, near, great = { name, hp 0..1, back? }?, fresh?, mp?, up?, away?, tired?, kept? } or false
+		RaisedHud.set(hud, v)    v: { n, max, near, great = { name, hp 0..1, back?, more? }?, fresh?, mp?, up?, away?, tired?, kept? } or false
 ]]
 local Theme = require(script.Parent.Theme)
 local Kit = require(script.Parent.Kit)
@@ -59,16 +59,23 @@ local function build(hud: any, v: any)
 	if not touch then
 		at.key = new("TextLabel", { Name = "Key", BackgroundColor3 = C.shade, BackgroundTransparency = 0.1, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(18, 18), FontFace = F.title, TextSize = 12, TextColor3 = C.text, LayoutOrder = 6, Parent = frame }, { Kit.corner(Theme.radius.tag), Kit.padding(0, 5, 0, 5), Kit.stroke(JADE, 1, 0.3) })
 		at.what = word("What", "CALL", 7, C.sub)
+		-- (the owner: "where do i equip the monsters": the way into UI/Barrow, always there for a Gravecaller)
+		at.open = new("TextButton", { Name = "Lineup", BackgroundColor3 = C.accent, BackgroundTransparency = 0.1, BorderSizePixel = 0, AutoButtonColor = false, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(60, 20), FontFace = F.title, TextSize = 13, TextColor3 = C.text, Text = "LINEUP", LayoutOrder = 8, Parent = frame }, { Kit.corner(4), Kit.padding(0, 8, 0, 8) })
+		at.open.Activated:Connect(function()
+			if RaisedHud.open then
+				RaisedHud.open()
+			end
+		end)
 	end
 end
 
 function RaisedHud.set(hud: any, v: any)
-	-- (nothing raised and nothing to raise: no line)
+	-- (nothing raised and nothing to raise: on touch no line; else only the way to the lineup)
 	local some = v and (v.n > 0 or v.great ~= nil)
 	if hud and hud.setHost then
 		hud:setHost(if not some then nil elseif v.up then "back" else "call")
 	end
-	if not v or not hud or not hud.root or (not some and (v.near or 0) == 0) then
+	if not v or not hud or not hud.root or (hud.touch and not some and (v.near or 0) == 0) then
 		if frame then
 			frame:Destroy()
 			frame, at = nil, nil
@@ -89,6 +96,8 @@ function RaisedHud.set(hud: any, v: any)
 		at.key.Visible, at.what.Visible = some == true, some == true
 		at.key.Text = if hud.input == "pad" then "LT + L3" else (RaisedHud.key and RaisedHud.key("host") or "1")
 		at.what.Text = if v.up then "SEND BACK" else "CALL"
+		local k = if hud.input == "pad" then "" else (RaisedHud.key and RaisedHud.key("barrow") or "2")
+		at.open.Text = if k == "" then "LINEUP" else k .. "  LINEUP"
 	end
 	local g = v.great
 	local name = if g then tostring(g.name) else ""
@@ -100,6 +109,9 @@ function RaisedHud.set(hud: any, v: any)
 		name = string.match(name, "^%S+ %S+") or name
 	end
 	at.name.Text = if g and g.back then string.format(if hud.touch then "%s %d s" else "%s, back in %d", name, g.back) else name
+	if g and (g.more or 0) > 0 then
+		at.name.Text ..= " +" .. g.more
+	end
 	at.hold.Visible = g ~= nil and g.back == nil
 	if g then
 		at.bar.set(g.hp or 0, true)

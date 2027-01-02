@@ -40,7 +40,7 @@ function Lava.install(c: any, A: any, h: any): any
 	end
 	local L, R, run, ops, def, rng = c.L, c.R, c.run, c.ops, c.def, c.rng
 	local Kit, ashore = c.Kit, c.ashore
-	local Rules = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("LavaRules")) :: any
+	local Rules = require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("LavaRules")) :: any
 	local I = require(script.Parent:WaitForChild(def.module)) :: any
 	local root: any, origin = run.root, run.origin
 	local W: any = { rules = Rules, ice = {}, own = {}, moved = {}, plates = {}, falling = {}, burnt = {}, clouds = {}, flying = {}, jets = {}, said = {}, casks = {}, n = 0 }

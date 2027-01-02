@@ -44,7 +44,7 @@ function Acts.install(c: any): any
 	local Kit, E, tools = c.Kit, c.E, c.tools
 	local S, Npcs = L.S, L.Npcs
 	local near, ashore, alive = c.near, c.ashore, c.alive
-	local Story = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("IslandStory")) :: any
+	local Story = require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("IslandStory")) :: any
 	local T = Story.ARC[run.arc]
 	local A: any = { story = T, act = 0, who = {}, saved = {}, gone = {}, filmed = {}, chose = {}, count = {}, things = {}, folk = {}, crowd = {}, bonus = {} }
 	if not T then
@@ -66,7 +66,7 @@ function Acts.install(c: any): any
 		})
 	end
 	local Talk = require(script.Parent:WaitForChild("NpcTalk")) :: any
-	local Looks = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Looks")) :: any
+	local Looks = require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("Looks")) :: any
 
 	local function tell(p: any, d: any)
 		tools.tell(p, d)
@@ -423,7 +423,7 @@ function Acts.install(c: any): any
 		if not ride or (run.call and run.call < 20) then
 			return
 		end
-		local Boat = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("IslandBoat")) :: any
+		local Boat = require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("IslandBoat")) :: any
 		local B, model = builder("RideBoat")
 		local at = CFrame.new(ride.at[1], ride.at[2], ride.at[3])
 		boat = { hull = CFrame.new(run.origin) * at, model = model, votes = {}, asked = {}, n = 0, adrift = {}, fires = {}, came = {}, said = 0 }

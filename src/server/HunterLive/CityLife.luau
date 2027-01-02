@@ -196,14 +196,63 @@ function CityLife.green(node: any, axis: string, t: number?): boolean
 	return u >= phase and u < phase * 2 - 2
 end
 
+-- A CAR NOBODY SEES. A car that glides is moved every frame with all its welded parts, and told to every player each
+-- time. Further off than SEEN from everybody (from all of them, while you are in a Gate) it isn't moved: it keeps its
+-- road, its lights and its clock as ever, and where it would be is worked out when somebody comes near.
+CityLife.SEEN = 720 -- (further than a client holds the city, see StreamingTargetRadius in HunterLive)
+local function seen(at: Vector3): boolean
+	for _, p in S.eyes do
+		local x, z = p.X - at.X, p.Z - at.Z
+		if x * x + z * z < CityLife.SEEN * CityLife.SEEN and math.abs(p.Y - at.Y) < CityLife.SEEN then
+			return true
+		end
+	end
+	return false
+end
+local function whereIs(car: any): CFrame
+	local long = car.untilT - car.sinceT
+	return car.fromCF:Lerp(car.target, if long > 0 then math.clamp((CityLife.t - car.sinceT) / long, 0, 1) else 1)
+end
+local glide: (any, CFrame, number) -> ()
+-- (somebody came, or everybody went, in the middle of its way; the end of its way: it is there)
+local function look(car: any)
+	if not car.target then
+		return
+	end
+	if CityLife.t >= car.untilT then
+		if car.hid then
+			car.root.CFrame = car.target
+		end
+	elseif S.tween and car.hid ~= not (seen(car.root.CFrame.Position) or seen(whereIs(car).Position) or seen(car.target.Position)) then -- (where it was left standing, where it is, where it goes)
+		local at, left = whereIs(car), car.untilT - CityLife.t
+		if car.tween then
+			car.tween:Cancel()
+			car.tween = nil
+		end
+		if car.hid then
+			car.root.CFrame = at
+		end
+		local target, from, since, till = car.target, car.fromCF, car.sinceT, car.untilT
+		glide(car, target, left)
+		car.fromCF, car.sinceT, car.untilT = from, since, till
+	end
+end
 -- move a car's root (tweened where there is TweenService, else set)
-local function glide(car: any, to: CFrame, seconds: number)
+function glide(car: any, to: CFrame, seconds: number)
+	car.fromCF, car.sinceT = car.root.CFrame, CityLife.t
 	car.untilT = CityLife.t + seconds
 	car.target = to
+	car.tween = nil
+	car.hid = S.tween ~= nil and not seen(car.fromCF.Position) and not seen(to.Position)
+	if car.hid then
+		return
+	end
 	local ok = false
 	if S.tween then
 		ok = pcall(function()
-			S.tween:Create(car.root, TweenInfo.new(seconds, Enum.EasingStyle.Linear), { CFrame = to }):Play()
+			local t = S.tween:Create(car.root, TweenInfo.new(seconds, Enum.EasingStyle.Linear), { CFrame = to })
+			t:Play()
+			car.tween = t
 		end)
 	end
 	if not ok then
@@ -425,21 +474,17 @@ function CityLife.step(dt: number)
 		S.toldAt = CityLife.t
 		tell()
 	end
-	-- the signals turn
-	for _, entry in S.signalNodes do
-		for _, s in entry.signals do
-			S.map.setSignal(s, CityLife.green(entry.node, s.axis))
-		end
-	end
 	-- where the people are (cars wait for them on the crossings): the players, and the walkers
 	-- the server moves (CityLife.walkers, set by server/HunterLive: its civilians)
 	table.clear(S.people)
+	table.clear(S.eyes)
 	pcall(function()
 		for _, player in service("Players"):GetPlayers() do
 			local ch = player.Character
 			local root = ch and ch:FindFirstChild("HumanoidRootPart")
 			if root and root:IsA("BasePart") then
-				table.insert(S.people, root.Position)
+				table.insert(S.people, root.CFrame.Position)
+				table.insert(S.eyes, root.CFrame.Position)
 			end
 		end
 	end)
@@ -450,7 +495,17 @@ function CityLife.step(dt: number)
 			end
 		end)
 	end
+	-- the signals turn (eight writes each, told to everybody: only those somebody is near enough to see. The rest have
+	-- turned by the time anybody is)
+	for _, entry in S.signalNodes do
+		if S.tween == nil or seen(entry.node.pos) then
+			for _, s in entry.signals do
+				S.map.setSignal(s, CityLife.green(entry.node, s.axis))
+			end
+		end
+	end
 	for _, car in CityLife.cars do
+		pcall(look, car)
 		local ok, err = pcall(stepCar, car)
 		if not ok and not S.warned then
 			S.warned = true
@@ -458,6 +513,7 @@ function CityLife.step(dt: number)
 		end
 	end
 	for _, car in CityLife.highway do
+		pcall(look, car)
 		pcall(stepHighway, car)
 	end
 end
@@ -479,6 +535,7 @@ function CityLife.start(world: Instance, Map: any, liveCfg: any?, opts: any?): a
 		phase = tonumber(trafficCfg.signalSeconds) or 14,
 		occupied = {},
 		people = {},
+		eyes = {}, -- (where the players are)
 		signalNodes = {},
 		toldAt = -10,
 		night = nil,
@@ -549,7 +606,7 @@ function CityLife.start(world: Instance, Map: any, liveCfg: any?, opts: any?): a
 		end
 		-- the world kit dresses the cars too (they are the city's cars)
 		pcall(function()
-			local WorldKit = require(service("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("WorldKit"))
+			local WorldKit = require((_G.LifeSimTree or service("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("WorldKit"))
 			WorldKit.watch(folder)
 		end)
 	end

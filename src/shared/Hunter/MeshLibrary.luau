@@ -64,6 +64,7 @@ MeshLibrary.solids = nil :: any
 -- how much of a weapon to draw (client/KitDresser sets it as it dresses): "full" (yours, a menu's),
 -- "lite" (someone else's: a very fine piece's lighter mesh), "none" (far off: its plain blocks)
 MeshLibrary.armLevel = "full"
+MeshLibrary.joinArms = false -- (someone else's, out in the world: its weapon as one or two meshes, Hunter/ArmJoin)
 -- "lite": a monster dressed now wears its far version ("<role>_lite", tools/blender/pack_kit.py)
 MeshLibrary.bodyLevel = "full"
 MeshLibrary.missed = false -- (a dress asked for a weapon's mesh that isn't built yet)
@@ -898,10 +899,21 @@ function MeshLibrary.dress(model: Instance, gait: string?): number
 			p.Transparency = 1
 		end
 	end
+	-- (someone else's weapon: put together, or waiting for that with its blocks on)
+	local waits: { [string]: boolean } = {}
+	local joins = MeshLibrary.joinArms and MeshLibrary.armJoin and not solids and MeshLibrary.armLevel ~= "full"
+	if joins then
+		local laid, w, missed = (require(script.Parent:WaitForChild("ArmJoin")) :: any).lay(model, if MeshLibrary.armLevel == "none" then "box" else "lite", {
+			template = template, ask = MeshLibrary.armJoin, failed = MeshLibrary.joinFailed, wear = wear, hide = hide,
+		})
+		done += laid
+		waits = w
+		MeshLibrary.missed = MeshLibrary.missed or missed
+	end
 	local covered: { [string]: boolean } = {}
 	local dressedNames: { [string]: boolean } = {}
 	for _, p in model:GetDescendants() do
-		if p:IsA("BasePart") and p:GetAttribute("Dressed") and p.Parent and p.Parent:FindFirstChild(p.Name .. "Mesh") then
+		if p:IsA("BasePart") and p:GetAttribute("Dressed") and p.Parent and (p:GetAttribute("ArmJoined") or p.Parent:FindFirstChild(p.Name .. "Mesh")) then
 			dressedNames[p.Name] = true
 			local id = p:GetAttribute("MeshId")
 			if type(id) == "string" then
@@ -930,6 +942,9 @@ function MeshLibrary.dress(model: Instance, gait: string?): number
 		return not (short :: any)[hand]
 	end
 	for _, p in parts do
+		if p:GetAttribute("Dressed") or waits[p:GetAttribute("MeshId") or ""] then
+			continue
+		end
 		local cover = p:GetAttribute("MeshCover")
 		local by = p:GetAttribute("CoveredBy")
 		if (type(cover) == "string" and covered[cover] and whole(cover)) or (type(by) == "string" and dressedNames[by]) then
@@ -1052,6 +1067,24 @@ function MeshLibrary.dress(model: Instance, gait: string?): number
 			end
 			hide(p, m)
 			done += 1
+		end
+	end
+	if joins and MeshLibrary.armLevel == "lite" then
+		-- (come near: its far blocks, put together, go in the frame all of its meshes are there)
+		local far, bare = {}, false
+		for _, m in model:GetChildren() do
+			if m:GetAttribute("ArmJoin") == "box" then
+				table.insert(far, m)
+			elseif m:GetAttribute("KitWeapon") and not m:GetAttribute("Dressed") and not m:GetAttribute("MeshFine") then
+				bare = true
+			end
+		end
+		for _, m in if bare then {} else far do
+			local w = m:FindFirstChildOfClass("WeldConstraint")
+			if w and w.Part0 then
+				hide(w.Part0, nil)
+			end
+			m:Destroy()
 		end
 	end
 	-- what rides a kit-only part moves onto its mesh, at the

@@ -19,8 +19,8 @@ local TOP, CACHE = 10, 60
 
 function AfterCrown.install(L: any): any
 	local S, sim = L.S, L.sim
-	local Gates = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("CrownGates")) :: any
-	local City = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("CrownCity")) :: any
+	local Gates = require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("CrownGates")) :: any
+	local City = require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("CrownCity")) :: any
 	local A: any = {}
 	local memory: { [number]: { [string]: number } } = {}
 	local names: { [string]: string } = {}

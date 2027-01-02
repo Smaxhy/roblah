@@ -8,7 +8,8 @@
 
 		Graves.cap(rank, tier, crowned) -> n     how many ordinary ones stand at once
 		Graves.slots(tier) -> n                  how many can be kept for good, of any kind
-		Graves.places(tier) -> n                 how many of those fit in the lineup (one great one among them)
+		Graves.places(rank, crowned?) -> n       how many of those fit in the lineup: by rank, a Monarch has all six
+		Graves.greats(places) -> n               guardians and bosses among them, at most: half of it
 		Graves.chance(e, rank, tier, misses) -> p   will it get up? The stronger beside you, the less likely;
 		                                         each try that failed helps the next (misses)
 		Graves.drain(e, rank, calm?) -> share    of their Hunter's whole MP that one asks a second
@@ -16,7 +17,9 @@
 		Graves.share(e, rank) -> dps, hp         what of a Hunter's own strength it has (blows a second, Health)
 		Graves.grade(kills) -> 0..3              a kept one gets a little better with what it beats
 		Graves.clean(raw) -> { list, line, luck, away }   the kept ones as saved (Hunter/Progression.clean)
-		Graves.put(k, id, places, out?) -> ok, why   one into the lineup (`out`: in that one's place)
+		Graves.put(k, id, places, out?) -> ok, why   one into the lineup (`out`: in that one's place). Nobody is
+		                                         ever thrown out without being named
+		Graves.fill(k, places, rank) -> n, why   the strongest that fit into the free places
 		Graves.take(k, id) -> ok                 and out of it
 
 	One echo, one raised, one kept: { k = kind, r = rank, n = name, s = scale, l = its boss's look?, g = 1 | 2 for
@@ -28,9 +31,9 @@ Graves.SUB = "gravecaller"
 Graves.CAP = { 2, 3, 3, 4, 5, 6 } -- (by the Hunter's rank)
 Graves.MORE = { 1, 2, 4 } -- (by the class upgrade: S+, SS+, SSS+)
 Graves.CROWN = 2 -- (the Monarch of the Restless Grave: two more)
-Graves.GREAT = 1 -- guardians and bosses, at once
 Graves.SLOTS = { [0] = 12, 16, 20, 24 } -- kept for good (any monster you raised)
-Graves.LINE = { [0] = 3, 4, 5, 6 } -- of them in the lineup: those who come when you call
+Graves.LINE = { 3, 3, 4, 4, 5, 6 } -- of them in the lineup, by the Hunter's rank: those who come when you call
+Graves.MOST = 6 -- (and what a Monarch has, whatever their rank)
 Graves.WAIT = { 14, 26 } -- seconds an echo stands: an ordinary one's, a great one's
 Graves.NEAR = 75 -- a monster that falls this near leaves one
 Graves.REACH = 62 -- and from this near it can be raised
@@ -81,8 +84,20 @@ end
 function Graves.slots(tier: number?): number
 	return Graves.SLOTS[whole(tier, 0, 3, 0)]
 end
-function Graves.places(tier: number?): number
-	return Graves.LINE[whole(tier, 0, 3, 0)]
+function Graves.places(rank: number, crowned: boolean?): number
+	return if crowned then Graves.MOST else Graves.LINE[whole(rank, 1, 6, 1)]
+end
+function Graves.greats(places: number): number
+	return math.max(1, math.floor(places / 2))
+end
+-- the rank from which there is an `i`th place
+function Graves.opens(i: number): number
+	for r, n in Graves.LINE do
+		if n >= i then
+			return r
+		end
+	end
+	return 6
 end
 function Graves.chance(e: any, rank: number, tier: number?, misses: number?): number
 	local off = math.clamp((tonumber(e.r) or 1) - rank, -2, 5)
@@ -115,18 +130,18 @@ function Graves.share(e: any, rank: number): (number, number)
 	return Graves.DPS[g] * w, Graves.HP[g] * math.sqrt(w)
 end
 
--- the lineup: known ones only, each once, no more than fit, one great one among them
+-- the lineup: known ones only, each once, no more than fit, half of them great ones at most
 local function fit(list: { any }, line: any, places: number): { number }
 	local by: { [number]: any } = {}
 	for _, e in list do
 		by[e.id] = e
 	end
-	local out: { number }, great = {}, false
+	local out: { number }, great = {}, 0
 	for _, v in (if type(line) == "table" then line else {}) do
 		local id = tonumber(v)
 		local e = id and by[id]
-		if e and #out < places and not table.find(out, id :: number) and not (e.g and great) then
-			great = great or e.g ~= nil
+		if e and #out < places and not table.find(out, id :: number) and not (e.g and great >= Graves.greats(places)) then
+			great += if e.g then 1 else 0
 			table.insert(out, id :: number)
 		end
 	end
@@ -142,7 +157,14 @@ local function of(k: any, id: any): any
 	return nil
 end
 Graves.of = of
-function Graves.take(k: any, id: any): boolean
+-- (a lineup made at a higher rank waits as it was; the first change at this one leaves only who really comes)
+local function trim(k: any, places: number?)
+	if places then
+		k.line = fit(k.list, k.line, places)
+	end
+end
+function Graves.take(k: any, id: any, places: number?): boolean
+	trim(k, places)
 	local i = table.find(k.line, id)
 	if i then
 		table.remove(k.line, i)
@@ -150,6 +172,7 @@ function Graves.take(k: any, id: any): boolean
 	return i ~= nil
 end
 function Graves.put(k: any, id: any, places: number, out: any): (boolean, string?)
+	trim(k, places)
 	local e = of(k, id)
 	if not e then
 		return false, "That one isn't here any more."
@@ -160,16 +183,14 @@ function Graves.put(k: any, id: any, places: number, out: any): (boolean, string
 	if out ~= nil and not at then
 		return false, "That place is empty by now."
 	end
-	-- (one great one at a time: a second takes the first one's place)
 	if e.g then
+		local n, most = 0, Graves.greats(places)
 		for i, o in k.line do
 			local other = of(k, o)
-			if other and other.g and i ~= at then
-				if at then
-					return false, "Only one guardian or boss fits in."
-				end
-				at = i
-			end
+			n += if other and other.g and i ~= at then 1 else 0
+		end
+		if n >= most then
+			return false, if most == 1 then "Only 1 guardian or boss fits in your lineup." else string.format("Only %d guardians or bosses fit in your lineup.", most)
 		end
 	end
 	if at then
@@ -180,6 +201,28 @@ function Graves.put(k: any, id: any, places: number, out: any): (boolean, string
 		table.insert(k.line, id)
 	end
 	return true, nil
+end
+function Graves.fill(k: any, places: number, rank: number): (number, string?)
+	trim(k, places)
+	if #k.line >= places then
+		return 0, "Your lineup is full."
+	end
+	local free: { { any } } = {}
+	for _, e in k.list do
+		if not table.find(k.line, e.id) then
+			table.insert(free, { e.id, (Graves.share(e, rank)) })
+		end
+	end
+	table.sort(free, function(a, b)
+		return if a[2] == b[2] then a[1] < b[1] else a[2] > b[2]
+	end)
+	local n, why = 0, if #k.list == 0 then "You keep nobody yet." else "Everybody you keep is in your lineup."
+	for _, f in free do
+		local ok, no = Graves.put(k, f[1], places)
+		n += if ok then 1 else 0
+		why = no or why
+	end
+	return n, if n == 0 then why else nil
 end
 
 -- the kept ones, as saved: known kinds only (`known`, else any short word), sane numbers, no more than fit.
@@ -209,7 +252,7 @@ function Graves.clean(raw: any, known: ((string) -> boolean)?): any
 			kills = whole(e.kills, 0, 99999, 0),
 		})
 	end
-	out.line = fit(out.list, if type(raw.line) == "table" then raw.line else { raw.walk }, Graves.LINE[3])
+	out.line = fit(out.list, if type(raw.line) == "table" then raw.line else { raw.walk }, Graves.MOST)
 	local luck = if type(raw.luck) == "table" then raw.luck else {}
 	out.luck = { whole(luck[1], 0, Graves.LUCKY, 0), whole(luck[2], 0, Graves.LUCKY, 0) }
 	out.away = (raw.away == true) or nil

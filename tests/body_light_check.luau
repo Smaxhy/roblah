@@ -102,6 +102,8 @@ local function make(class: string, props: any, parent: any?): any
 		__index = function(_, k)
 			if k == "AncestryChanged" then
 				return o.AncestryChanged
+			elseif k == "ClassName" then
+				return class
 			elseif k == "_kids" then
 				return o.kids
 			end

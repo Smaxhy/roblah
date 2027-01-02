@@ -91,6 +91,12 @@ function Crews.install(S)
 		return lives, ids
 	end
 
+	-- the host goes on with the lives they have, and this one is living theirs
+	local function keeps(crew, id: number): boolean
+		local life = crew.lobby and crew.lobby.lives == "keep" and lifeOf(id)
+		return life and life.alive == true or false
+	end
+
 	local function view(crew, forUserId: number)
 		if not crew then
 			return nil
@@ -174,23 +180,28 @@ function Crews.install(S)
 				out.run = Expedition.view(sim, lives, crew.run)
 			end
 		end
-		-- starting lives together: who has made their character (and what it looks like)
+		-- starting lives together: who has made their character (and what it looks like). When the
+		-- host goes on with the lives they have, whoever is living one is ready as they are
 		if crew.together then
 			local ready, made, all = {}, {}, true
+			local function set(id: number): boolean
+				return crew.together.picks[id] ~= nil or keeps(crew, id)
+			end
 			for _, id in crew.members do
-				ready[tostring(id)] = crew.together.picks[id] ~= nil
-				if crew.together.picks[id] == nil then
+				ready[tostring(id)] = set(id)
+				if not set(id) then
 					all = false
 				elseif crew.together.shown and crew.together.shown[id] then
 					made[tostring(id)] = crew.together.shown[id]
 				end
 			end
-			out.together = { ready = ready, made = made, everyone = all, youReady = crew.together.picks[forUserId] ~= nil }
+			out.together = { ready = ready, made = made, everyone = all and crew.waitHost == nil, youReady = set(forUserId) }
 		end
 		-- the lobby: what the host has decided (a missing key means "the City decides")
 		if crew.lobby then
 			local l = crew.lobby
-			out.lobby = { open = true, era = l.era, district = l.district, side = l.side, difficulty = l.difficulty, mode = l.mode }
+			out.lobby = { open = true, era = l.era, district = l.district, side = l.side, difficulty = l.difficulty, mode = l.mode, lives = l.lives }
+			out.waitHost = crew.waitHost
 		end
 		return out
 	end
@@ -752,6 +763,51 @@ function Crews.install(S)
 		return res
 	end
 
+	-- THE PARTY of a server of your own (server/FriendServers): whoever arrives waits in the lobby, and
+	-- nobody begins before the host starts everyone. The host leads from the first moment, also while
+	-- still on the way (crew.waitHost = their name): until then nobody can change or start anything.
+	-- true: to the lobby; false: the party has already begun
+	local partyId = nil
+	function Crews.party(leader: number, uid: number, name: string?): boolean
+		local crew = partyId and crews[partyId]
+		if not crew then
+			leave(uid)
+			crew = create(uid)
+			crew.syncAge = false
+			crew.leader = leader
+			crew.lobby = newLobby(nil)
+			crew.together = { picks = {}, shown = {} }
+			partyId = crew.id
+			if uid ~= leader then
+				crew.waitHost = name or "The host"
+			end
+		elseif crewOf[uid] ~= crew.id then
+			if #crew.members >= MAX_CREW then
+				return false
+			end
+			leave(uid)
+			table.insert(crew.members, uid)
+			crewOf[uid] = crew.id
+		end
+		if uid == leader and crew.lobby then
+			crew.leader = uid
+			crew.waitHost = nil
+			local session = S.sessionOf(uid)
+			crew.lobby.difficulty = newLobby(session and session.profile.Data).difficulty
+		end
+		pushCrew(crew)
+		return crew.lobby ~= nil
+	end
+	-- the host never came: this one leads
+	function Crews.partyLead(uid: number)
+		local crew = partyId and crews[partyId]
+		if crew and crew.waitHost and crewOf[uid] == crew.id then
+			crew.leader = uid
+			crew.waitHost = nil
+			pushCrew(crew, { toast = (if playerOf(uid) then playerOf(uid).DisplayName else "Someone") .. " is the host now." })
+		end
+	end
+
 	local LOBBY_ANY = { any = true, [""] = true }
 	function handlers.lobbySet(player, session, payload)
 		local crew = Crews.crewOf(player.UserId)
@@ -814,6 +870,8 @@ function Crews.install(S)
 			if mode.era then
 				lobby.era = mode.era -- (a mode with its own age brings it along)
 			end
+		elseif key == "lives" then
+			lobby.lives = if value == "keep" then "keep" else nil
 		elseif key == "syncAge" then
 			crew.syncAge = value == true
 			crew.ageReady = nil
@@ -868,6 +926,14 @@ function Crews.install(S)
 			if not (p and session) then
 				return { ok = false, error = "Someone left the server." }
 			end
+			if keeps(crew, id) then
+				-- (they go on with the life they have)
+				if p.Character then
+					return { ok = false, error = p.DisplayName .. " is still in the city." }
+				end
+				table.insert(members, { player = p, session = session, keep = true })
+				continue
+			end
 			if not pick then
 				return { ok = false, error = p.DisplayName .. " hasn't made their character yet." }
 			end
@@ -885,7 +951,7 @@ function Crews.install(S)
 		-- one (an older client) the captain's own character does.
 		local Content = S.Content
 		local lobby = crew.lobby
-		local captainPick = picks[crew.leader]
+		local captainPick = picks[crew.leader] or {}
 		local wantDistrict = if lobby then lobby.district else captainPick.district
 		local district = if type(wantDistrict) == "string" and table.find(Content.districts.order, wantDistrict) then wantDistrict else Content.districts.order[math.random(1, #Content.districts.order)]
 		-- the way everyone begins (each of them must have it unlocked)
@@ -895,7 +961,7 @@ function Crews.install(S)
 			mode = S.Progress.modeDef(wantMode)
 			if mode then
 				for _, m in members do
-					if not S.Progress.modeUnlocked(m.session.profile.Data, mode) then
+					if not m.keep and not S.Progress.modeUnlocked(m.session.profile.Data, mode) then
 						return { ok = false, error = m.player.DisplayName .. " hasn't unlocked " .. mode.name .. " yet." }
 					end
 				end
@@ -919,7 +985,7 @@ function Crews.install(S)
 		crew.lobby = nil -- the lobby's work is done
 		local results = {}
 		for _, m in members do
-			local res = S.startLife(m.player, m.session, m.pick, shared)
+			local res = if m.keep then { ok = true, goOn = true } else S.startLife(m.player, m.session, m.pick, shared)
 			results[m.player] = res
 		end
 		-- everyone is linked with everyone: their lives cross from day one
@@ -939,7 +1005,7 @@ function Crews.install(S)
 				res.life = if life then sim:view(life) else res.life
 				res.crew = view(crew, m.player.UserId)
 				res.together = true
-				res.toast = "You start out together in " .. dname .. "."
+				res.toast = if m.keep then "Your party goes on together." else "You start out together in " .. dname .. "."
 			end
 			if m.player ~= player then
 				S.pushTo(m.player, res)

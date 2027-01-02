@@ -81,12 +81,16 @@ Rig.run(h, function()
 	if inc then
 		-- (the few steps to it, at a run)
 		h.wait(math.max(0, gap - 14) / 24)
+		-- (a Gate that has just opened gets its door at the city's next look at it: within a second)
 		local door = nil
-		for _, d in h.dm:GetService("Workspace"):GetDescendants() do
-			if (d.Name == "EnterGate" or d.Name == "EnterGateDoor") and d:IsA("ProximityPrompt") and d.Parent and (d.Parent.CFrame.Position - inc.pos).Magnitude < 30 then
-				door = door or d
+		pcall(h.waitFor, function()
+			for _, d in h.dm:GetService("Workspace"):GetDescendants() do
+				if (d.Name == "EnterGate" or d.Name == "EnterGateDoor") and d:IsA("ProximityPrompt") and d.Parent and (d.Parent.CFrame.Position - inc.pos).Magnitude < 30 then
+					door = door or d
+				end
 			end
-		end
+			return door ~= nil
+		end, 1.5, "no door")
 		check(door, "its door asks to be opened", inc.id)
 		root.CFrame = root.CFrame - root.CFrame.Position + inc.pos + h.roblox.Vector3.new(10, 3, 0)
 		presses += 1

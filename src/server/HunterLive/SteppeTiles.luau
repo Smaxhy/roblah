@@ -14,7 +14,7 @@
 	these blocks (client/SteppeWorld) goes by their names: SteppeGround, SteppeRock, SteppeWild.
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local HunterShared = ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter")
+local HunterShared = (_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter")
 local Land = require(HunterShared:WaitForChild("SteppeLand")) :: any
 local Kit = require(script.Parent:WaitForChild("IslandLand")) :: any
 

@@ -73,6 +73,12 @@ function FellScreen.show(parent: Instance, d: any?): ScreenGui
 	local gui = new("ScreenGui", { Name = "HunterFell", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 80, ZIndexBehavior = Enum.ZIndexBehavior.Sibling })
 	gui:SetAttribute("Kind", if ko then "knockout" else "death")
 	current = gui
+	-- (it always goes, also when something in it breaks while it is drawn)
+	task.delay(hold + 1, function()
+		if gui.Parent then
+			gui:Destroy()
+		end
+	end)
 	Layers.clear() -- (nothing else over it, and nothing left behind it)
 	-- (the game's own night blue, with the color of what happened coming up from below)
 	local tone = if ko then C.accent else C.crimson

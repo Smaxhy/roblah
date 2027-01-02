@@ -43,7 +43,7 @@ function Drum.install(c: any, A: any, h: any): any
 	local Kit = c.Kit
 	local ashore, near = c.ashore, c.near
 	local Island = require(script.Parent:WaitForChild(def.module)) :: any
-	local Attacks = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("CarnivalAttacks")) :: any
+	local Attacks = require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("CarnivalAttacks")) :: any
 	local W: any = { state = "in", bars = 0, good = 0, bad = 0, votes = {}, boards = {}, drums = {}, landed = 0 }
 	W.T = T
 	local seat = nil

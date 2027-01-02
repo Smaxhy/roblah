@@ -163,7 +163,7 @@ function Events.install(L: any): any
 	-- (the keeper of a break wears a look of its own over its kind: Hunter/BossLooks)
 	local BossLooks: any = nil
 	pcall(function()
-		BossLooks = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):FindFirstChild("BossLooks"))
+		BossLooks = require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Hunter"):FindFirstChild("BossLooks"))
 	end)
 	local liveCfg = (S.Config and S.Config.hunterLive) or {}
 	local cfg = merged(Events.DEFAULTS, liveCfg.events)

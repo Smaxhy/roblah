@@ -1,0 +1,220 @@
+diff --git a/src/client/FightShow.luau b/src/client/FightShow.luau
+--- a/src/client/FightShow.luau
++++ b/src/client/FightShow.luau
+@@ -21,7 +21,8 @@
+ ]]
+ local FightShow = {}
+ 
+-local BLUE = Color3.fromRGB(96, 176, 255)
++local Signals = require(script.Parent:WaitForChild("FxSignals"))
++local BLUE = Signals.safe
+ local WHITE = Color3.new(1, 1, 1)
+ FightShow.GHOSTS = { high = 5, mid = 4, low = 2 }
+ FightShow.GHOST_GAP = 0.055
+@@ -290,7 +291,7 @@
+ function FightShow.counter(at: Vector3)
+ 	local cam = workspace.CurrentCamera
+ 	local line = if cam then cam.CFrame.RightVector + cam.CFrame.UpVector * 0.55 else Vector3.xAxis
+-	FightShow.landed({ at = at, line = line, dir = if cam then cam.CFrame.LookVector else nil, color = Color3.fromRGB(255, 205, 110), force = 2.2, counter = true, heavy = true })
++	FightShow.landed({ at = at, line = line, dir = if cam then cam.CFrame.LookVector else nil, color = Signals.counter, force = 2.2, counter = true, heavy = true })
+ end
+ 
+ -- ── the last of a pack ──
+diff --git a/src/client/FloorMarks.luau b/src/client/FloorMarks.luau
+--- a/src/client/FloorMarks.luau
++++ b/src/client/FloorMarks.luau
+@@ -23,8 +23,8 @@
+ local FloorMarks = {}
+ local V, F = Vector3.new, CFrame.new
+ local WHITE, BLACK = Color3.new(1, 1, 1), Color3.new(0, 0, 0)
+-local SAFE = Color3.fromRGB(96, 176, 255) -- art: where a ring doesn't land
+-local EMBER = Color3.fromRGB(255, 196, 96) -- art: a warm warning just before it lands
++local Signals = require(script.Parent:WaitForChild("FxSignals"))
++local SAFE, EMBER = Signals.safe, Signals.warning
+ local pi, sin, cos, tan, max, min, clamp, ceil, rad = math.pi, math.sin, math.cos, math.tan, math.max, math.min, math.clamp, math.ceil, math.rad
+ 
+ local function piece(props: any, parent: Instance): any
+diff --git a/src/client/FxSignals.luau b/src/client/FxSignals.luau
+new file mode 100644
+--- /dev/null
++++ b/src/client/FxSignals.luau
+@@ -0,0 +1,7 @@
++-- World effects share a safe blue for floor rings and a successful dodge.
++-- A warning and a counter have separate warm tones.
++return table.freeze({
++	safe = Color3.fromRGB(96, 176, 255),
++	warning = Color3.fromRGB(255, 196, 96),
++	counter = Color3.fromRGB(255, 205, 110),
++})
+diff --git a/src/client/GateSiren.luau b/src/client/GateSiren.luau
+new file mode 100644
+--- /dev/null
++++ b/src/client/GateSiren.luau
+@@ -0,0 +1,28 @@
++-- A live Gate uses either a WorldSfx handle or a plain looping Sound.
++-- Only the handle accepts a fade. Never read a handle method on a Sound.
++local GateSiren = {}
++
++function GateSiren.stop(g: any, fade: number?)
++	local sound = g.siren
++	if not sound then
++		return
++	end
++	g.siren = nil
++	if type(sound) == "table" and sound.stop then
++		sound:stop(fade)
++	else
++		sound:Destroy()
++	end
++end
++
++function GateSiren.play(g: any, sound: any)
++	GateSiren.stop(g)
++	g.siren = sound
++	task.delay(11, function()
++		if g.siren == sound then
++			GateSiren.stop(g, 2)
++		end
++	end)
++end
++
++return GateSiren
+diff --git a/src/client/HunterLive.luau b/src/client/HunterLive.luau
+--- a/src/client/HunterLive.luau
++++ b/src/client/HunterLive.luau
+@@ -318,7 +318,7 @@
+ 
+ 	-- (it wails while the cars arrive, then they stand there with their lights: a siren that never ends is an
+ 	-- alarm you can't get away from. Again only when the Gate's trouble gets worse)
+-	local SIREN = 11
++	local GateSiren = require(script.Parent:WaitForChild("GateSiren"))
+ 	local function siren(g: any, on: boolean, why: string?)
+ 		if on and not g.siren then
+ 			if g.wailed == (why or "on") then
+@@ -333,22 +333,9 @@
+ 				s = make("Sound", { SoundId = PING, Looped = true, Volume = 0.25, RollOffMaxDistance = 260, RollOffMinDistance = 20 }, g.core)
+ 				s:Play()
+ 			end
+-			g.siren = s
+-			task.delay(SIREN, function()
+-				if g.siren == s then
+-					g.siren = nil
+-					pcall(function()
+-						if s.stop then
+-							s:stop(2)
+-						else
+-							s:Destroy()
+-						end
+-					end)
+-				end
+-			end)
+-		elseif not on and g.siren then
+-			g.siren:Destroy()
+-			g.siren = nil
++			GateSiren.play(g, s)
++		elseif not on then
++			GateSiren.stop(g)
+ 		end
+ 	end
+ 
+diff --git a/src/client/UI/Ahead.luau b/src/client/UI/Ahead.luau
+--- a/src/client/UI/Ahead.luau
++++ b/src/client/UI/Ahead.luau
+@@ -92,7 +92,7 @@
+ 		if i > 1 then
+ 			new("Frame", { Name = "Cut", BackgroundColor3 = C.strokeHi, BackgroundTransparency = 0.4, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0, 0.5), Size = UDim2.new(0, 1, 1, -16), Parent = cell })
+ 		end
+-		new("TextLabel", { Name = "When", BackgroundTransparency = 1, Position = UDim2.fromOffset(36, 5), Size = UDim2.new(1, -42, 0, 15), Text = string.upper(when(a.left)), FontFace = F.display, TextSize = 11, TextColor3 = if soon then C.accentHi else C.sub, TextXAlignment = Enum.TextXAlignment.Left, Parent = cell })
++		new("TextLabel", { Name = "When", BackgroundTransparency = 1, Position = UDim2.fromOffset(36, 5), Size = UDim2.new(1, -42, 0, 15), Text = string.upper(when(a.left)), FontFace = F.display, TextSize = Theme.type.small, TextColor3 = if soon then C.accentHi else C.sub, TextXAlignment = Enum.TextXAlignment.Left, Parent = cell })
+ 		new("TextLabel", { Name = "Words", BackgroundTransparency = 1, Position = UDim2.fromOffset(36, 20), Size = UDim2.new(1, -42, 0, 18), Text = tostring(a.text), FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Parent = cell })
+ 	end
+ 	if #all > n then
+diff --git a/src/client/UI/AllKeys.luau b/src/client/UI/AllKeys.luau
+--- a/src/client/UI/AllKeys.luau
++++ b/src/client/UI/AllKeys.luau
+@@ -123,7 +123,7 @@
+ 		Kit.list(4, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center),
+ 	})
+ 	local function cap(text: string, order: number)
+-		new("TextLabel", { Name = "Key", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 28), LayoutOrder = order, Text = text, FontFace = F.display, TextSize = if #text > 8 then 11 else 13, TextColor3 = C.text, ZIndex = z + 1, Parent = at }, { Kit.corner(6), Kit.padding(0, 9, 0, 9), Kit.stroke(C.accentHi, 1, 0.45) })
++		new("TextLabel", { Name = "Key", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 28), LayoutOrder = order, Text = text, FontFace = F.display, TextSize = if #text > 8 then Theme.type.small else Theme.type.label, TextColor3 = C.text, ZIndex = z + 1, Parent = at }, { Kit.corner(Theme.radius.tag), Kit.padding(0, 9, 0, 9), Kit.stroke(C.accentHi, 1, 0.45) })
+ 	end
+ 	local id = e[1]
+ 	if kind == "touch" then
+@@ -198,7 +198,7 @@
+ 					row:Destroy()
+ 					continue
+ 				end
+-				new("TextLabel", { Name = "What", BackgroundTransparency = 1, Position = UDim2.new(0, 116, 0, if e[3] then 6 else 0), Size = UDim2.new(1, -124, if e[3] then 0 else 1, if e[3] then 20 else 0), Text = e[2], FontFace = F.displayMed, TextSize = 15, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = z + 1, Parent = row })
++				new("TextLabel", { Name = "What", BackgroundTransparency = 1, Position = UDim2.new(0, 116, 0, if e[3] then 6 else 0), Size = UDim2.new(1, -124, if e[3] then 0 else 1, if e[3] then 20 else 0), Text = e[2], FontFace = F.displayMed, TextSize = Theme.type.body, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = z + 1, Parent = row })
+ 				if e[3] then
+ 					new("TextLabel", { Name = "Why", BackgroundTransparency = 1, Position = UDim2.fromOffset(116, 25), Size = UDim2.new(1, -124, 0, 18), Text = e[3], FontFace = F.ui, TextSize = 13, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 1, Parent = row })
+ 				end
+diff --git a/tests/first_five_check.luau b/tests/first_five_check.luau
+--- a/tests/first_five_check.luau
++++ b/tests/first_five_check.luau
+@@ -77,8 +77,12 @@
+ 	check(#doors() == 1 and doors()[1] == first[1], "the city update leaves the original prompt in place")
+ 	if first[1] then
+ 		t.put(w.p, gate.pos + t.Vector3.new(10, 3, 0))
++		local before = w.p.Character:FindFirstChildOfClass("Humanoid")
++		local share = before.Health / before.MaxHealth
+ 		t.h.wrap(first[1]).Triggered:Fire(w.p)
+ 		t.wait(1)
++		local after = w.p.Character:FindFirstChildOfClass("Humanoid")
++		check(share > 0 and after.Health / after.MaxHealth >= share - 0.01, "entering a Gate keeps the Hunter's health", after.Health / after.MaxHealth)
+ 		local inst = live.dungeons.of(w.p)
+ 		check(inst and inst.maiden and inst.goal.id == "pup" and #inst.rooms == 3, "the short first Gate actually opens")
+ 		check(w.p.Character:GetAttribute("NewHunter") == 1, "the simplified HUD agrees with the dungeon")
+diff --git a/tests/gate_siren_check.luau b/tests/gate_siren_check.luau
+new file mode 100644
+--- /dev/null
++++ b/tests/gate_siren_check.luau
+@@ -0,0 +1,47 @@
++-- Gate cleanup must handle the WorldSfx wrapper and a real Sound differently.
++local Loader = require("./loader")
++local roblox = require("@lune/roblox")
++local queue = {}
++Loader.globals = {
++	task = { delay = function(seconds, fn)
++		assert(seconds == 11)
++		table.insert(queue, fn)
++	end },
++}
++local client = Loader.preload(Loader.node("src/client", "Client", nil))
++local Siren = Loader.require(client.GateSiren)
++local gate = {}
++local parent = roblox.Instance.new("Folder")
++local function loop()
++	local sound = roblox.Instance.new("Sound")
++	sound.Looped, sound.Parent = true, parent
++	return sound
++end
++Siren.play(gate, loop())
++queue[1]()
++assert(not gate.siren and #parent:GetChildren() == 0, "timeout must release the fallback loop")
++Siren.play(gate, loop())
++Siren.stop(gate)
++Siren.stop(gate)
++assert(not gate.siren and #parent:GetChildren() == 0, "leaving early must release the fallback loop exactly once")
++local calls = 0
++local handle = { stop = function(_, fade)
++	calls += 1
++	assert(fade == 2, "the live loop should fade after 11 seconds")
++end }
++Siren.play(gate, handle)
++queue[2]()
++assert(gate.siren == handle and calls == 0, "the old timer cannot stop a later alarm")
++queue[3]()
++Siren.stop(gate)
++assert(calls == 1 and not gate.siren, "a live alarm fades once")
++local closed = false
++Siren.play(gate, { stop = function(_, fade)
++	assert(fade == nil)
++	closed = true
++end })
++Siren.stop(gate)
++queue[4]()
++assert(closed and not gate.siren, "closing the Gate stops its handle immediately")
++parent:Destroy()
++print("gate_siren_check: all ok")

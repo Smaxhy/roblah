@@ -27,7 +27,7 @@ local UPRIGHT = CFrame.Angles(0, 0, math.pi / 2)
 local lane = 0
 
 function Place.layout(spec: any): any
-	local Shared = ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Beneath")
+	local Shared = (_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Beneath")
 	local Ways = require(Shared:WaitForChild("Ways")) :: any
 	local Lay = require(Shared:WaitForChild("Lay")) :: any
 	local Tiles = require(script.Parent:WaitForChild("Tiles")) :: any

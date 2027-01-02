@@ -22,7 +22,7 @@ function Play.install(X: any): any
 	local L, S, Land, Rules, Kit, E = X.L, X.S, X.land, X.rules, X.Kit, X.E
 	local Npcs = L.Npcs
 	local Talk = require(script.Parent:WaitForChild("NpcTalk")) :: any
-	local Rides = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Rides")) :: any
+	local Rides = require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("Rides")) :: any
 	local BLUE = Color3.fromRGB(96, 170, 255)
 	local P: any = { goal = {}, jobs = {}, since = {}, folk = {}, nests = {}, said = {}, items = {}, asked = {}, called = {}, thanks = {}, on10 = {} }
 
@@ -332,7 +332,7 @@ function Play.install(X: any): any
 	-- ── the people stand there while their island does ──
 	local Looks = nil :: any
 	pcall(function()
-		Looks = require(ReplicatedStorage.LifeSim.Hunter.Looks)
+		Looks = require((_G.LifeSimTree or ReplicatedStorage.LifeSim).Hunter.Looks)
 	end)
 	local function stand(f: any)
 		if P.folk[f.name] then

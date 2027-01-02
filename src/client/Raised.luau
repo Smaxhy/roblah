@@ -292,7 +292,7 @@ function Raised.on(d: any, hud: any)
 		hud:setNote("Out of MP. " .. tostring(d.risenTired.name) .. " goes back until you have more.", 4, GOLD)
 	end
 	if type(d.raised) == "table" and hud and hud.setNote then
-		hud:setNote(if d.raised.kept then tostring(d.raised.great) .. " is yours for good." else tostring(d.raised.great) .. " walks with you.", 5, GOLD)
+		hud:setNote((if d.raised.kept then tostring(d.raised.great) .. " is yours for good." else tostring(d.raised.great) .. " walks with you.") .. (if d.raised.rests then " " .. tostring(d.raised.rests) .. " makes room for now." else ""), 5, GOLD)
 	end
 	if type(d.risenDown) == "table" and hud and hud.setNote then
 		hud:setNote(string.format("%s has fallen. Back in %d seconds.", tostring(d.risenDown.name), tonumber(d.risenDown.back) or 45), 4, JADE)
@@ -305,6 +305,7 @@ function Raised.on(d: any, hud: any)
 				local B = mod("Binds")
 				return B and B.label(id)
 			end
+			H.open = Raised.open
 			H.set(hud, d.risen)
 		end
 		if d.risen == false then

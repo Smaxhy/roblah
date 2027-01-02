@@ -10,7 +10,7 @@
 	Coordinates are the land's own (Hunter/SteppeLand).
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Hunter = ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter")
+local Hunter = (_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter")
 local Land = require(Hunter:WaitForChild("SteppeLand")) :: any
 local Rules = require(Hunter:WaitForChild("SteppeRules")) :: any
 local Kit = require(script.Parent:WaitForChild("IslandLand")) :: any

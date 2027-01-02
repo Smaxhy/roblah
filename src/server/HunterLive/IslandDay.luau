@@ -311,7 +311,7 @@ function Day.install(L: any, tools: any, R: any, help: any): any
 		-- (somebody of the island's own story, by their name there: as they look in it)
 		local cast = {}
 		pcall(function()
-			local life = game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")
+			local life = (_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"))
 			cast = ((require(life:WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("IslandStory")) :: any).ARC[v.arc] or {}).cast or {}
 		end)
 		for k, f in v.day.folk do
@@ -320,7 +320,7 @@ function Day.install(L: any, tools: any, R: any, help: any): any
 			local look = nil
 			if own then
 				pcall(function()
-					look = (require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Looks")) :: any).forPerson("isle:" .. v.arc .. ":" .. f[4], own.look, { civilian = true, overrides = own.look })
+					look = (require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("Looks")) :: any).forPerson("isle:" .. v.arc .. ":" .. f[4], own.look, { civilian = true, overrides = own.look })
 				end)
 			end
 			local ok, r = pcall(Npcs.responder, "civilian", at, v.at(f[2][1], f[2][2] + (if k == 1 then 30 else 12), 3), look)

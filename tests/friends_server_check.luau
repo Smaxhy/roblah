@@ -696,6 +696,20 @@ check(crew ~= nil and #crew == 3, "one crew at once, Mina leads it", crew and #c
 check(sessionOf(MINA).profile.Data.trip == nil, "the note about the way is used up")
 check(own.F.groups[gid] and own.F.groups[gid].leader == MINA, "the group lives on in its own server")
 
+do
+	-- (the party: the real Crews.party is played in tests/party_lobby_check)
+	local asked = {}
+	own.S.Crews.party = function(leader, uid)
+		table.insert(asked, { leader, uid })
+		return true
+	end
+	local j = whereIs(JUN)
+	local s = sessionOf(JUN)
+	s.profile.Data.trip = { to = own.F.own, t = BASE + math.floor(now), leader = MINA, name = "Mina" }
+	check(own.F.arrived(j.p, s) == "lobby" and #asked == 1 and asked[1][1] == MINA and asked[1][2] == JUN, "whoever arrives waits in the host's lobby, not in their life")
+	own.S.Crews.party = nil
+end
+
 print("3. the save can't be written")
 local C = newServer()
 for uid, name in { [BO] = "Bo", [21] = "Rin" } do

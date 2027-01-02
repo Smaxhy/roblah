@@ -11,7 +11,7 @@
 	undrawn far off by client/Graphics. Called to a Gate or a war, they leave the street for it.
 ]]
 
-local Guilds = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("Guilds")) :: any
+local Guilds = require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("Guilds")) :: any
 local Folk = require(script.Parent:WaitForChild("GuildFolk")) :: any
 
 local GuildStreet = {}

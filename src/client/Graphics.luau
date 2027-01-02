@@ -18,8 +18,9 @@
 	  people in full   13, 22   5,10,16  nobody, 3, 6              (Hunter/Garb.most: so many others in full, so many
 	                                                               at mid range, so many far, the rest plain; on Low
 	                                                               you are at mid range too)
-	  sun rays         yes      no       no                         (client/WorldLight.RICH)
-	  shadows          all      big      none                       (Lighting.GlobalShadows; small parts' CastShadow)
+	  sun rays         yes      yes      no                         (client/WorldLight.RICH)
+	  shadows          all      big and  none                       (Lighting.GlobalShadows; small parts' CastShadow)
+	                            people
 	  particles        all      0.7      0.4 of each emitter's Rate (the world's, as it streams in)
 	  lights           all      all      no shadows, 0.7 range; small ones off
 	  crowd and cars   all      3 in 4   1 in 2, past 80 studs      (hidden for this client only)
@@ -51,12 +52,12 @@ local Graphics = {}
 Graphics.LEVELS = { "auto", "low", "medium", "high" }
 Graphics.NAMES = { auto = "Auto", low = "Low", medium = "Medium", high = "High" }
 Graphics.PROFILE = {
-	high = { moves = 2, fx = 1, fxLights = true, rigid = 8, chains = 8, shake = 1, fov = 7, kit = 1.6, monsters = { 170, 32, false }, lamps = { 90, 260, 0 }, people = { 13, 22 }, figures = 60, shadows = "all", particles = 1, lightRange = 1, lightShadows = true, crowd = 1 },
-	medium = { moves = 1, fx = 0.7, fxLights = true, rigid = 4, chains = 4, shake = 1, fov = 7, kit = 0.6, monsters = { 60, 6, false }, lamps = { 36, 190, 0.04 }, people = { 5, 10, 16 }, figures = 40, shadows = "big", particles = 0.7, lightRange = 1, lightShadows = true, crowd = 0.75 },
-	low = { moves = 0, fx = 0.45, fxLights = false, rigid = 0, chains = 2, shake = 0, fov = 0, kit = 0.22, monsters = { 0, 0, true }, lamps = { 16, 120, 0.09 }, people = { 0, 3, 6 }, figures = 22, shadows = "none", particles = 0.4, lightRange = 0.7, lightShadows = false, crowd = 0.4 },
+	high = { moves = 2, fx = 1, fxLights = true, rigid = 8, chains = 8, shake = 1, fov = 7, kit = 0.9, monsters = { 90, 12, false }, lamps = { 50, 220, 0.02 }, people = { 5, 12, 24 }, figures = 45, shadows = "all", particles = 1, lightRange = 1, lightShadows = true, crowd = 1 },
+	medium = { moves = 1, fx = 0.7, fxLights = true, rigid = 4, chains = 4, shake = 1, fov = 7, kit = 0.42, monsters = { 40, 4, false }, lamps = { 26, 170, 0.05 }, people = { 2, 6, 14 }, figures = 30, shadows = "big", particles = 0.7, lightRange = 1, lightShadows = true, crowd = 0.75 },
+	low = { moves = 0, fx = 0.45, fxLights = false, rigid = 0, chains = 2, shake = 0, fov = 0, kit = 0.22, monsters = { 0, 0, true }, lamps = { 14, 110, 0.09 }, people = { 0, 2, 5 }, figures = 22, shadows = "none", particles = 0.4, lightRange = 0.7, lightShadows = false, crowd = 0.4 },
 }
 -- a part with no side longer than this casts no shadow on Medium
-Graphics.SMALL = 3
+Graphics.SMALL = 8
 -- the crowd and the cars are only thinned past this many studs from the camera
 Graphics.CROWD_NEAR = 80
 -- the frame times (seconds) that pick Low and Medium when a level is picked outright
@@ -130,8 +131,42 @@ local base: { [Instance]: any } = setmetatable({}, { __mode = "k" }) :: any
 local queue: { Instance } = {}
 local started = false
 
+-- somebody who stands on the ground keeps the shadow of their body and limbs on Medium: without it they float
+Graphics.BODY_SMALL = 1.7
+local function standing(d: Instance): boolean
+	local m = d:FindFirstAncestorOfClass("Model")
+	for _ = 1, 3 do
+		if not m then
+			return false
+		elseif m:FindFirstChildOfClass("Humanoid") then
+			return true
+		end
+		m = m:FindFirstAncestorOfClass("Model")
+	end
+	return false
+end
+local function fitPart(d: any, P: any)
+	local b = base[d]
+	if b == nil then
+		b = d.CastShadow
+		base[d] = b
+	end
+	local cast = b
+	if b and P.shadows == "none" then
+		cast = false
+	elseif b and P.shadows ~= "all" then
+		local s = d.Size
+		local long = math.max(s.X, s.Y, s.Z)
+		cast = long > Graphics.SMALL or (long > Graphics.BODY_SMALL and standing(d))
+	end
+	if d.CastShadow ~= cast then -- (most are right already: nothing is drawn again for those)
+		d.CastShadow = cast
+	end
+end
 local function fit(d: Instance, P: any)
-	if d:IsA("ParticleEmitter") then
+	if d:IsA("BasePart") then -- (most of them: asked first)
+		fitPart(d, P)
+	elseif d:IsA("ParticleEmitter") then
 		local b = base[d]
 		if b == nil then
 			b = d.Rate
@@ -157,26 +192,12 @@ local function fit(d: Instance, P: any)
 			b.put = nil
 			d.Enabled = true
 		end
-	elseif d:IsA("BasePart") then
-		local b = base[d]
-		if b == nil then
-			b = d.CastShadow
-			base[d] = b
-		end
-		if P.shadows == "all" or not b then
-			d.CastShadow = b
-		elseif P.shadows == "none" then
-			d.CastShadow = false
-		else
-			local s = d.Size
-			d.CastShadow = math.max(s.X, s.Y, s.Z) > Graphics.SMALL
-		end
 	end
 end
 Graphics.fit = fit
 
 local function wanted(d: Instance): boolean
-	return d:IsA("ParticleEmitter") or d:IsA("PointLight") or d:IsA("SpotLight") or d:IsA("SurfaceLight") or d:IsA("BasePart")
+	return d:IsA("BasePart") or d:IsA("ParticleEmitter") or d:IsA("PointLight") or d:IsA("SpotLight") or d:IsA("SurfaceLight")
 end
 
 local function requeue()
@@ -314,7 +335,7 @@ local function apply(level: string)
 	end
 	local WorldLight = sibling("WorldLight")
 	if WorldLight then
-		WorldLight.LIFT, WorldLight.RICH = P.lamps[3], P.lamps[3] == 0
+		WorldLight.LIFT, WorldLight.RICH = P.lamps[3], P.shadows ~= "none"
 	end
 	pcall(function()
 		-- (how far off a figure's buckles and thin trims are still drawn: Hunter/Garb)
@@ -347,15 +368,15 @@ local ORDER: { [string]: number } = { low = 1, medium = 2, high = 3 }
 -- side, slider = Roblox's own graphics slider (0 automatic, 1 to 10) }
 function Graphics.guess(d: any): (string, string)
 	local slider = tonumber(d.slider) or 0
-	local first, most = "medium", "high"
+	-- (High only for who turned Roblox's own slider up, or picks it: Auto climbed to it on a laptop and the game stuttered)
+	local first, most = "medium", "medium"
 	if d.touch and not d.keyboard then
-		most = "medium"
 		first = if (tonumber(d.short) or 400) < 700 then "low" else "medium"
 	end
 	if slider >= 1 and slider <= 3 then
 		first = "low"
-	elseif slider >= 8 and most == "high" then
-		first = "high"
+	elseif slider >= 8 and not (d.touch and not d.keyboard) then
+		first, most = "high", "high"
 	end
 	return first, most
 end
@@ -472,8 +493,8 @@ function Graphics.start()
 	end
 	started = true
 	requeue()
-	Workspace.DescendantAdded:Connect(function(d)
-		if wanted(d) and Graphics.applied ~= "high" then
+	;(sibling("Arrivals") :: any).on({ "BasePart", "ParticleEmitter", "PointLight", "SpotLight", "SurfaceLight" }, function(d)
+		if Graphics.applied ~= "high" then
 			table.insert(queue, d)
 		end
 	end)

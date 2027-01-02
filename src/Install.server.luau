@@ -3,7 +3,7 @@
 
 	Put the whole LifeSimKit folder inside ServerScriptService and press Play.
 	On start this script:
-	  1. moves Shared -> ReplicatedStorage.LifeSim (engine, content, config)
+	  1. puts what players need of Shared into ReplicatedStorage.LifeSim (Server/ServerKeep)
 	  2. gives every player a copy of the Client script (UI)
 	  3. starts the Server module (saves + game logic)
 ]]
@@ -48,12 +48,21 @@ if shared then
 	if not okParts then
 		warn("[LifeSim] the models' data goes to everybody at once: " .. tostring(whyParts))
 	end
+	-- (and what only the server reads: the cards, the rules of a life. The server keeps the whole tree
+	-- in ServerStorage and reads that one; players get the rest. If that fails, all of it is sent)
+	local public = shared
+	local okKeep, whyKeep = pcall(function()
+		public = (require(kit:WaitForChild("Server"):WaitForChild("ServerKeep")) :: any).split(shared)
+	end)
+	if not okKeep then
+		warn("[LifeSim] the server's own modules go to everybody too: " .. tostring(whyKeep))
+	end
 	-- (how many pieces there are to wait for: a player's game starts once they're all there)
-	shared:SetAttribute("Pieces", #shared:GetDescendants())
-	shared.Parent = ReplicatedStorage
+	public:SetAttribute("Pieces", #public:GetDescendants())
+	public.Parent = ReplicatedStorage
 end
 
-local Config = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Config"))
+local Config = require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Config"))
 
 if Config.disableCharacters then
 	Players.CharacterAutoLoads = false
@@ -88,4 +97,35 @@ for _, player in Players:GetPlayers() do
 	task.spawn(giveClient, player)
 end
 
-require(kit:WaitForChild("Server")).start()
+-- THE START IS WATCHED. A server that stops on its way up answers nobody ("Finding your save"), and only its own log said
+-- so. Where it stands, or what broke, goes to every player's log as well (F9): client/init prints it.
+local function say(words: string)
+	warn("[LifeSim] server start: " .. words)
+	ReplicatedStorage:SetAttribute("LifeSimStart", string.sub(words, 1, 900))
+end
+local began, up = os.clock(), false
+local looks: { any } = {}
+local starting = coroutine.create(function()
+	local ok, why = xpcall(function()
+		(require(kit:WaitForChild("Server")) :: any).start()
+	end, function(e)
+		return tostring(e) .. "\n" .. debug.traceback()
+	end)
+	up = true
+	for _, t in looks do
+		pcall(task.cancel, t)
+	end
+	if not ok then
+		say("BROKE after " .. math.floor(os.clock() - began) .. " s: " .. tostring(why))
+	elseif os.clock() - began > 10 then
+		say("done, it took " .. math.floor(os.clock() - began) .. " s")
+	end
+end)
+for _, seconds in { 12, 30, 60 } do
+	looks[#looks + 1] = task.delay(seconds, function()
+		if not up then
+			say("still not done after " .. seconds .. " s, it stands at:\n" .. debug.traceback(starting))
+		end
+	end)
+end
+task.spawn(starting)

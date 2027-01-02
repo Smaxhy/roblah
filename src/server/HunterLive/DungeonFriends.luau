@@ -47,7 +47,7 @@ Friends.LOOKS = {
 }
 local function person(m: Instance, at: CFrame, who: any, seat: number, lean: number)
 	local ok, err = pcall(function()
-		local Hunter = (game:GetService("ReplicatedStorage"):WaitForChild("LifeSim") :: any):WaitForChild("Hunter")
+		local Hunter = ((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")) :: any):WaitForChild("Hunter")
 		local Looks = require(Hunter:WaitForChild("Looks")) :: any
 		local R6Rig = require(Hunter:WaitForChild("R6Rig")) :: any
 		local GarbFar = require(Hunter:WaitForChild("GarbFar")) :: any

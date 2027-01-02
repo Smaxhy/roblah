@@ -135,6 +135,8 @@ local function seat(ctx, parent: Instance, order: number, m, crew, opts)
 	local what
 	if made and made.first then
 		what = "as " .. Format.color(Format.escape(made.first), C.text)
+	elseif opts.keep and m.character and m.character.alive then
+		what = "Plays " .. Format.escape(m.character.first or "")
 	elseif ready then
 		what = "Character made"
 	elseif m.character and m.character.alive then
@@ -465,7 +467,12 @@ function Lobby.show(ctx, parent: Instance, opts)
 			hostName = m.name or hostName
 		end
 	end
-	local seatOpts = { userId = userId, host = host, refresh = opts.refresh }
+	local onWay = crew ~= nil and crew.waitHost ~= nil
+	if onWay then
+		hostName = tostring(crew.waitHost)
+	end
+	local keep = lobby.lives == "keep"
+	local seatOpts = { keep = keep, userId = userId, host = host, refresh = opts.refresh }
 	if crew then
 		heading(colA, "Who's in", nextA(), string.format("%d of %d", #members, crew.max or 4))
 		for _, m in members do
@@ -548,6 +555,20 @@ function Lobby.show(ctx, parent: Instance, opts)
 			end
 		end
 		if host then
+			-- WHO YOU PLAY
+			heading(panel, "Who you play", nextO())
+			picker(ctx, panel, nextO(), {
+				key = "lives",
+				options = {
+					{ id = nil, title = "New characters", sub = "All born in the same year" },
+					{ id = "keep", title = "The lives you have", sub = "Everyone goes on with theirs" },
+				},
+				current = lobby.lives,
+				perRow = 2,
+				onPick = set("lives"),
+			})
+		end
+		if host and not keep then
 			-- WHEN
 			if info.eras and #info.eras > 1 then
 				heading(panel, "When", nextO())
@@ -653,6 +674,8 @@ function Lobby.show(ctx, parent: Instance, opts)
 				end
 				picker(ctx, panel, nextO(), { key = "mode", options = list, current = lobby.mode, perRow = 2, onPick = set("mode") })
 			end
+		end
+		if host then
 			-- AGING
 			heading(panel, "Years", nextO())
 			picker(ctx, panel, nextO(), {
@@ -677,6 +700,10 @@ function Lobby.show(ctx, parent: Instance, opts)
 				{ "How you begin", modeName(info, lobby.mode), "misc.star" },
 				{ "Years", if crew.syncAge ~= false then "You age up together" else "Each on their own", "misc.clock" },
 			}
+			if keep then
+				rows = { rows[6] }
+			end
+			table.insert(rows, 1, { "Who you play", if keep then "The lives you have" else "New characters", "tab.you" })
 			for _, r in rows do
 				local row = new("Frame", { Name = "Setting", BackgroundColor3 = ROW_BG, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 46), LayoutOrder = nextO(), ZIndex = 3, Parent = panel }, { Kit.corner(5), Kit.depth(nil :: any, true) })
 				local icon = Emblem.make(r[3], 18, C.accentHi)
@@ -720,12 +747,12 @@ function Lobby.show(ctx, parent: Instance, opts)
 	local third = if wide then 0.3 else 0.5
 	local make = Kit.button({
 		name = "MakeTogether",
-		text = if youReady then "Change my character" else "Make my character",
+		text = if keep and opts.hasLife then "You play your life" elseif youReady then "Change my character" else "Make my character",
 		style = if youReady then "secondary" else "primary",
 		size = UDim2.new(third, -6, 1, 0),
 		textSize = if wide then 17 else 14,
 		zIndex = 6,
-		enabled = crew ~= nil,
+		enabled = crew ~= nil and not (keep and opts.hasLife),
 		onClick = function()
 			ctx.actions.makeTogetherCharacter()
 		end,
@@ -733,7 +760,11 @@ function Lobby.show(ctx, parent: Instance, opts)
 	make.Parent = foot
 	local status = string.format("%d of %d ready", readyCount, math.max(1, #members))
 	if opts.hasLife then
-		status ..= "\n" .. Format.color("Starting ends the life you're living.", C.crimsonHi)
+		if Theme.isHunter() then
+			status ..= if keep then "" else "\n" .. Format.color("Your life now stays in MY LIVES.", C.faint)
+		else
+			status ..= "\n" .. Format.color("Starting ends the life you're living.", C.crimsonHi)
+		end
 	end
 	if wide then
 		Kit.text({
@@ -775,7 +806,7 @@ function Lobby.show(ctx, parent: Instance, opts)
 			AnchorPoint = Vector2.new(1, 0),
 			Position = UDim2.new(1, 0, 0, 0),
 			Size = UDim2.new(third, -6, 1, 0),
-			Text = if everyone then "WAITING FOR " .. string.upper(Format.escape(hostName)) .. " TO START" else (if wide then "THE HOST STARTS WHEN ALL ARE READY" else string.upper(status)),
+			Text = if onWay then string.upper(Format.escape(hostName)) .. " IS ON THE WAY" elseif everyone then "WAITING FOR " .. string.upper(Format.escape(hostName)) .. " TO START" else (if wide then "THE HOST STARTS WHEN ALL ARE READY" else string.upper(status)),
 			RichText = true,
 			TextWrapped = true,
 			FontFace = F.displayMed,
@@ -798,7 +829,7 @@ function Lobby.show(ctx, parent: Instance, opts)
 			Kit.list(8, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Right),
 		})
 	end
-	if crew and #members > 1 then
+	if crew and (#members > 1 or onWay) then
 		Kit.button({
 			name = "LeaveLobby",
 			text = "Leave",
@@ -812,6 +843,8 @@ function Lobby.show(ctx, parent: Instance, opts)
 			end,
 		}).Parent = outs
 	end
+	-- (a guest leaves or waits: the menu's own PLAY would take them in without the others)
+	if host or #members <= 1 and not onWay then
 	Kit.button({
 		name = "Back",
 		text = "‹ Menu",
@@ -824,6 +857,7 @@ function Lobby.show(ctx, parent: Instance, opts)
 			ctx.actions.showMenu()
 		end,
 	}).Parent = outs
+	end
 
 	if opts.animate then
 		local sc = new("UIScale", { Scale = 0.96, Parent = body })

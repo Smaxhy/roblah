@@ -109,7 +109,7 @@ function Admin.install(S)
 		end
 		if modCache[name] == nil then
 			local ok, m = pcall(function()
-				return require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild(name))
+				return require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild(name))
 			end)
 			modCache[name] = if ok then m else false
 		end
@@ -535,7 +535,7 @@ function Admin.install(S)
                 local chest=city.dungeons.spawnChest(d,pos,pos.Y-3,a.id~="chest",if a.id=="hollow" then "hollow" else nil)
                 return nil,"Chest ready. Use the prompt to open it."
             elseif a.id=="supplies" then
-                local mat=require(game.ReplicatedStorage.LifeSim.Hunter.Forge).mats(life)
+                local mat=require((_G.LifeSimTree or game.ReplicatedStorage.LifeSim).Hunter.Forge).mats(life)
                 mat.frames=(mat.frames or 0)+20 mat.lenses=(mat.lenses or 0)+20 mat.crystals+=100
                 return nil,"Workshop stocked."
             elseif a.id=="case" or a.id=="prism" or a.id=="gold" then

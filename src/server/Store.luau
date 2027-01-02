@@ -212,6 +212,7 @@ function Store.install(S)
 		end
 		return nil
 	end
+	Store.notFor = notFor
 
 	-- the catalog as the client shows it
 	local function catalog(player: Player?, session)

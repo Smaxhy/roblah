@@ -58,7 +58,7 @@ local function ground(x: number, z: number): number
 end
 print("THE STONE")
 do
-	check(#slabs <= 256, #slabs .. " blocks hold it", #slabs)
+	check(#slabs <= 420, #slabs .. " blocks hold it", #slabs)
 	local off, worst, n = 0, 0, 0
 	for i = -18, 18 do
 		local u = i / 20

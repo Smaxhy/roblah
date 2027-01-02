@@ -106,6 +106,7 @@ local function projectFor(id: string): string
           "Engine": { "$path": "../src/shared/Engine" },
           "Hunter": { "$path": "../src/shared/Hunter" },
           "Base": { "$path": "../src/shared/Base" },
+          "Pause": { "$path": "../src/shared/Pause.luau" },
           "Beneath": { "$path": "../src/shared/Beneath" },
           "Games": {
             "$className": "Folder",
@@ -125,7 +126,8 @@ local function projectFor(id: string): string
       "FirstScreen": {
         "$path": "../src/first",
         "Theme": { "$path": "../src/client/UI/Theme.luau" },
-        "Logo": { "$path": "../src/client/UI/Logo.luau" }
+        "Logo": { "$path": "../src/client/UI/Logo.luau" },
+        "LoadingScreen": { "$path": "../src/client/UI/LoadingScreen.luau" }
       }
     },
     "ReplicatedStorage": { "$className": "ReplicatedStorage" },
@@ -147,7 +149,7 @@ local function projectFor(id: string): string
       "$properties": {
         "StreamingEnabled": true,
         "StreamingMinRadius": 160,
-        "StreamingTargetRadius": 512,
+        "StreamingTargetRadius": 384,
         "StreamingIntegrityMode": "MinimumRadiusPause",
         "StreamOutBehavior": "Opportunistic",
         "FallenPartsDestroyHeight": -5000
@@ -176,6 +178,7 @@ local function kitFor(id: string): string
       "Engine": { "$path": "../src/shared/Engine" },
           "Hunter": { "$path": "../src/shared/Hunter" },
       "Base": { "$path": "../src/shared/Base" },
+      "Pause": { "$path": "../src/shared/Pause.luau" },
       "Beneath": { "$path": "../src/shared/Beneath" },
       "Games": {
         "$className": "Folder",

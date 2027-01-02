@@ -1,5 +1,6 @@
 {
   "name": "Emberhold",
+  "globIgnorePaths": [ "../src/client/Backdrop.luau" ],
   "tree": {
     "$className": "DataModel",
     "ServerScriptService": {
@@ -12,6 +13,7 @@
           "Engine": { "$path": "../src/shared/Engine" },
           "Hunter": { "$path": "../src/shared/Hunter" },
           "Base": { "$path": "../src/shared/Base" },
+          "Pause": { "$path": "../src/shared/Pause.luau" },
           "Beneath": { "$path": "../src/shared/Beneath" },
           "Games": {
             "$className": "Folder",
@@ -25,23 +27,36 @@
         "Client": { "$path": "../src/client" }
       }
     },
-    "Players": { "$className": "Players", "$properties": { "CharacterAutoLoads": false } },
+    "Players": { "$className": "Players", "$properties": { "CharacterAutoLoads": false, "MaxPlayers": 16 } },
     "ReplicatedFirst": {
       "$className": "ReplicatedFirst",
       "FirstScreen": {
         "$path": "../src/first",
         "Theme": { "$path": "../src/client/UI/Theme.luau" },
-        "Logo": { "$path": "../src/client/UI/Logo.luau" }
+        "Logo": { "$path": "../src/client/UI/Logo.luau" },
+        "LoadingScreen": { "$path": "../src/client/UI/LoadingScreen.luau" }
       }
     },
     "ReplicatedStorage": { "$className": "ReplicatedStorage" },
-    "Lighting": { "$className": "Lighting" },
+    "Lighting": {
+      "$className": "Lighting",
+      "$properties": {
+        "Technology": "ShadowMap",
+        "GlobalShadows": true,
+        "ShadowSoftness": 0.25,
+        "EnvironmentDiffuseScale": 1,
+        "EnvironmentSpecularScale": 1,
+        "Brightness": 2.4,
+        "Ambient": [0.27, 0.27, 0.31],
+        "OutdoorAmbient": [0.5, 0.5, 0.55]
+      }
+    },
     "Workspace": {
       "$className": "Workspace",
       "$properties": {
         "StreamingEnabled": true,
         "StreamingMinRadius": 160,
-        "StreamingTargetRadius": 512,
+        "StreamingTargetRadius": 384,
         "StreamingIntegrityMode": "MinimumRadiusPause",
         "StreamOutBehavior": "Opportunistic",
         "FallenPartsDestroyHeight": -5000

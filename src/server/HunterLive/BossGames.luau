@@ -45,7 +45,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local FightTurns: any = nil
 pcall(function()
-	FightTurns = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Engine"):WaitForChild("FightTurns"))
+	FightTurns = require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Engine"):WaitForChild("FightTurns"))
 end)
 
 local BossGames = {}

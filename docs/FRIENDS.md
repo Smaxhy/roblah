@@ -43,6 +43,15 @@ and your money.
 5. **Your life is safe.** Leave the game, wait a minute, and join again.
    *One life, with the right age and money. Nothing is gone and nothing is there twice.*
 
+## The party lobby
+
+- Whoever arrives in a server of your own waits in the LOBBY. Nobody goes into a life or the city alone.
+- Only the host picks: new characters or the lives you have, when, where, how hard, how you begin.
+- The others press MAKE MY CHARACTER and wait. The host presses START when everyone is READY; all begin at once.
+- The host is still on the way: the others see it and can already make their character. Not there after a minute: somebody who is there becomes the host.
+- A friend who comes after START goes straight in, as before.
+- Test: `LIFESIM_PACK=BitLeveling lune run tests/party_lobby_check`
+
 ## Together in the city and in a Gate
 
 This part works on every server. In Studio you can try it with two test players (the **Test** tab, a local server

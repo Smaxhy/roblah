@@ -19,7 +19,7 @@ local Forms = {}
 
 function Forms.install(PW: any, H: any, L: any, T: any, R: any): any
 	local P = H.plays or PW.plays
-	local hunter = game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter")
+	local hunter = (_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Hunter")
 	local Data = require(hunter:WaitForChild("Forms")) :: any
 	local Abilities = require(hunter:WaitForChild("Abilities")) :: any
 	local F: any = { Data = Data }
@@ -199,6 +199,10 @@ function Forms.install(PW: any, H: any, L: any, T: any, R: any): any
 		if cool and on.ult then
 			-- (what they came in with is as ready as it would have been)
 			for slot in on.moves do
+				-- (an ultimate cast in the mode rests its whole time: two in a row by letting the mode end isn't one)
+				if slot == "G" and (cool.G or 0) > now then
+					on.cool.G = math.max(on.cool.G or 0, cool.G)
+				end
 				cool[slot] = on.cool[slot] or 0
 			end
 		end

@@ -68,7 +68,7 @@ function WorldTravel.install(L: any): any
 	do
 		local Countries = nil
 		pcall(function()
-			Countries = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("Countries"))
+			Countries = require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("Countries"))
 		end)
 		for _, c in W.cities(sim.pack.districts, Countries) do
 			if not T.byId[c.id] then
@@ -602,7 +602,8 @@ function WorldTravel.install(L: any): any
 			if typeof(stop.pos) == "Vector3" and n < 24 then
 				n += 1
 				Kit.board(L.world, {
-					name = "TravelDesk", at = stop.pos + Vector3.new(5, 1.5, 0), size = Vector3.new(4, 3, 0.4), text = "TRAVEL DESK\n" .. tostring(name), color = Color3.fromRGB(120, 210, 255),
+					name = "TravelDesk", at = stop.pos + Vector3.new(9, 1.2, 1.5), legs = 3.6, size = Vector3.new(4.6, 3, 0.4), -- (beside the shelter: its post stands at 5, its roof ends at 6)
+					 text = "TRAVEL DESK\n" .. tostring(name), color = Color3.fromRGB(120, 210, 255),
 					action = "Travel desk", object = "Cities · countries · friends", reach = 12,
 					onUse = function(player: any)
 						pcall(function()

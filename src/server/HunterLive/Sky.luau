@@ -26,7 +26,7 @@ Sky.EVERY = 0.1
 local V = Vector3.new
 
 function Sky.install(L: any, tools: any): any
-	local Hunter = ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter")
+	local Hunter = (_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter")
 	local Land = require(Hunter:WaitForChild("SkyLand")) :: any
 	local Rules = require(Hunter:WaitForChild("SkyRules")) :: any
 	local Rides = require(Hunter:WaitForChild("Rides")) :: any

@@ -91,7 +91,7 @@ end
 
 function Early.install(X: any): any
 	local T = Early.TUNE
-	local WayShapes = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("WayShapes")) :: any
+	local WayShapes = require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("WayShapes")) :: any
 	local E: any = { Early = Early }
 
 	local function moodOf(inst: any, key: string): any

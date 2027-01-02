@@ -26,10 +26,10 @@ return function(T: any): any
 		end
 	end
 	local function post(at: Vector3, look: Vector3, i: number): Vector3
-		-- (two ranks behind you, three and four abreast)
+		-- (in ranks behind you, four abreast, each with room for a bear)
 		local side = V(-look.Z, 0, look.X)
 		local row = (i - 1) // 4
-		return at - look * (5 + row * 4) + side * (((i - 1) % 4) - 1.5) * 4
+		return at - look * (6 + row * 6.5) + side * (((i - 1) % 4) - 1.5) * 5.5
 	end
 	local function call(st: any, at: Vector3, now: number, force: boolean?): any
 		if #st.men >= st.rule.max[st.tier] or (now < st.emptyUntil and not force) then
@@ -121,7 +121,12 @@ return function(T: any): any
 			return
 		end
 		st.tickT = now + 0.5
-		local look = H.flat(root.CFrame.LookVector)
+		-- (the ranks turn only when you have really turned or gone on: they swung round with every look)
+		local now_ = H.flat(root.CFrame.LookVector)
+		if not st.look or st.look:Dot(now_) < 0.5 or not st.stood or (st.stood - root.Position).Magnitude > 6 then
+			st.look, st.stood = now_, root.Position
+		end
+		local look, home = st.look, st.stood
 		local list = H.monstersIn(root.Position, SEES)
 		local moved, struck = {}, {}
 		for i, g in st.men do
@@ -130,9 +135,15 @@ return function(T: any): any
 				m = nil
 			end
 			local mp = m and H.monsterPos(m)
-			local to = mp or post(root.Position, look, i)
-			local d = V(to.X - g.pos.X, 0, to.Z - g.pos.Z)
 			local stop = if mp then REACH - 2 + (m.def.size or 1) else 0.5
+			local to = post(home, look, i)
+			if mp then
+				-- (each has a place of its own round it: they all ran to one spot and stood in each other)
+				local a = i * 2.4
+				to = mp + V(math.cos(a), 0, math.sin(a)) * stop
+				stop = 0.5
+			end
+			local d = V(to.X - g.pos.X, 0, to.Z - g.pos.Z)
 			if (g.pos - root.Position).Magnitude > 90 then
 				g.pos = post(root.Position, look, i)
 				table.insert(moved, { g.id, math.floor(g.pos.X * 10) / 10, math.floor(g.pos.Z * 10) / 10 })

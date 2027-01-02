@@ -1351,8 +1351,16 @@ function States.barrow(h, how: string)
 		{ id = 6, kind = "ashen_lycan", was = "Ashen Lycan", name = "Ashen Lycan", rank = 4, kills = 11, grade = 0, mp = 0.8 },
 		{ id = 7, kind = "treant", was = "Treant", name = "Treant", rank = 5, kills = 2, grade = 0, mp = 0.9 },
 	}
-	local view: any = { list = list, line = { 1, 4, 5, 3 }, places = 4, mostPlaces = 6, slots = 16, most = 24, n = 4, cap = 6, out = true, mp = 4.1, now = {} }
-	if how == "now" then
+	local view: any = { list = list, line = { 1, 4, 5, 3 }, places = 4, mostPlaces = 6, greats = 2, rank = 4, slots = 16, most = 24, n = 4, cap = 6, out = true, mp = 4.1, now = {} }
+	if how == "six" or how == "great" then
+		-- (S-rank: six of them, three great ones; an eighth, a boss too, waits)
+		list[6].great, list[6].name, list[6].up = 1, "The Gray Howl", true
+		for _, i in { 2, 4, 5 } do
+			list[i].up = true
+		end
+		table.insert(list, { id = 8, kind = "hollow_king", was = "Hollow King", name = "Old Marrow", rank = 6, great = 2, kills = 0, grade = 0, mp = 3.1 })
+		view.line, view.places, view.greats, view.rank, view.mp = { 2, 1, 6, 4, 5, 3 }, 6, 3, 6, 6.9
+	elseif how == "now" then
 		view.line, view.out, view.mp = { 1, 4 }, false, 0
 		view.now = { { raised = 91, kind = "lizardman", was = "Lizardman", name = "Lizardman", rank = 4, kills = 0, up = true, mp = 0.8 }, { raised = 92, kind = "gargoyle", was = "Gargoyle", name = "Gargoyle", rank = 5, kills = 0, up = true, elite = true, mp = 1.1 } }
 	elseif how == "empty" then
@@ -1370,7 +1378,12 @@ function States.barrow(h, how: string)
 		h.assert(h.has("How"), "the empty page says nothing")
 		return
 	end
-	h.assert(h.has("Raised_1") and h.has("Place6") and h.has("CallThem"), "the lineup or the monsters aren't there")
+	h.assert(h.has("Raised_1") and h.has("Place6") and (h.has("CallThem") or h.has("SendBack")) and h.has("Fill"), "the lineup or the monsters aren't there")
+	if how == "great" then
+		h.press(h.find("Raised_8"):FindFirstChild("Go", true))
+		h.wait(0.3)
+		h.assert(h.findText("Only 3 guardians or bosses fit") ~= nil, "nobody says why a fourth boss doesn't fit")
+	end
 	if how == "swap" then
 		h.press(h.find("Raised_6"):FindFirstChild("Go", true))
 		h.wait(0.3)
@@ -2791,7 +2804,7 @@ local STATES = {
 			W.use(h.require(h.sharedRoot.Hunter.Reign))
 			W.taught = { grave = true }
 			W.set(hud, { id = "grave", tier = 1, n = 4, max = 6 })
-			h.ui("RaisedHud").set(hud, { n = 4, max = 6, near = 3, great = { name = "Sir Orren of the Third Hall", hp = 0.65 }, mp = 6.4, up = true, kept = 7 })
+			h.ui("RaisedHud").set(hud, { n = 4, max = 6, near = 3, great = { name = "Sir Orren of the Third Hall", hp = 0.65, more = 2 }, mp = 6.4, up = true, kept = 7 })
 			hud:setRaise(3)
 			stepHud(hud, 20)
 			h.assert(h.findText("RAISED") ~= nil, "the line of the raised isn't there")
@@ -2997,6 +3010,24 @@ local STATES = {
 		after = States.barrowOff,
 		run = function(h)
 			States.barrow(h, "full")
+		end,
+	},
+	{
+		name = "barrow-six",
+		note = "An S-rank's six places, all full, three great ones among them.",
+		pack = "BitLeveling",
+		after = States.barrowOff,
+		run = function(h)
+			States.barrow(h, "six")
+		end,
+	},
+	{
+		name = "barrow-great",
+		note = "A fourth boss is to go in: why it doesn't fit, and who can make way for it.",
+		pack = "BitLeveling",
+		after = States.barrowOff,
+		run = function(h)
+			States.barrow(h, "great")
 		end,
 	},
 	{
@@ -3388,6 +3419,20 @@ local STATES = {
 				items = { { id = "x", name = "Spiked Pads of the Last Bell", text = "Four pieces of it lend you its own three moves.", color = { 222, 168, 72 } }, { id = "y", name = "Stormcutter \226\152\133\226\152\133\226\152\133", text = "First pick, #2.", color = { 180, 110, 255 } } },
 			} })
 			h.wait(9)
+		end,
+	},
+	{
+		name = "gate-wait",
+		pack = "BitLeveling",
+		note = "Stepping through a Gate (its halls are being built)",
+		run = function(h)
+			local WB = h.require(h.clientRoot.WorkBoards)
+			WB.on({ gateWait = true }, function() end)
+			h.wait(1.1)
+		end,
+		after = function(h)
+			h.require(h.clientRoot.WorkBoards).on({ gateWait = false }, function() end)
+			h.wait(0.8)
 		end,
 	},
 	{
@@ -7903,6 +7948,28 @@ local STATES = {
 			h.actions.openLobby()
 			h.wait(1)
 			h.assert(h.has("Lobby") or h.findText("TOGETHER") ~= nil or h.findText("LOBBY") ~= nil, "the lobby didn't open")
+		end,
+	},
+	{
+		name = "lobby-guest",
+		note = "The party as a guest sees it: the host's choices, a character of your own, and waiting.",
+		pack = "BitLeveling",
+		run = function(h)
+			local ctx = h.ctx
+			h.closeSheets()
+			h.actions.openLobby()
+			h.wait(1)
+			local crew = ctx.state.crew
+			local me = crew.members[1]
+			me.leader = false
+			crew.captain = false
+			crew.max = 8
+			crew.members = { { userId = 5001, name = "Mina", leader = true }, me, { userId = 5002, name = "Jun" } }
+			crew.together = { ready = { ["5001"] = true, [tostring(me.userId)] = true, ["5002"] = false }, made = {}, everyone = false, youReady = true }
+			crew.lobby = { open = true, difficulty = crew.lobby.difficulty, mode = crew.lobby.mode, district = "tokyo" }
+			ctx.lobbyRefresh()
+			h.wait(1)
+			h.assert(h.has("Waiting") and not h.has("StartTogether"), "a guest can only wait")
 		end,
 	},
 	{
