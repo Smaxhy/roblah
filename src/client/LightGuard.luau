@@ -227,7 +227,10 @@ function LightGuard.start()
 	-- (sun shadows: a place made with them off looks flat; the place file turns them on, this
 	-- covers one that doesn't)
 	pcall(function()
-		if not Lighting.GlobalShadows then
+		-- (not when the player's graphics level has them off: this turned them on again behind Low's back)
+		local G = require(script.Parent:WaitForChild("Graphics")) :: any
+		local P = G.PROFILE[G.applied]
+		if not Lighting.GlobalShadows and not (G.shadowsBase ~= nil and P and P.shadows == "none") then
 			Lighting.GlobalShadows = true
 		end
 	end)

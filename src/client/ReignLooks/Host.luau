@@ -1,6 +1,7 @@
 --[[
-	THE HOST, DRAWN (Hunter/ReignsMore: beastcaller). A company of guards in olive and bone: a body, a
-	helm, a tall shield and a spear each, a banner on a veteran's back. They march, they don't glow.
+	THE HOST, DRAWN (Hunter/ReignsMore: beastcaller). Armored guards, wolves and bears in olive and bone, each
+	one of the monsters' own models on its own legs (client/CalledBodies), a banner on a veteran's back. They
+	march, they don't glow. (They were a ball on a tube with a round board; that stays only for a place with no models.)
 ]]
 local V = Vector3.new
 local OLIVE = Color3.fromRGB(112, 118, 70)
@@ -30,9 +31,48 @@ return function(G: any): any
 		end
 		return out
 	end
+	local PAL = { core = OLIVE, glow = BONE, dark = Color3.fromRGB(52, 50, 36) }
+	local function called(d: any, at: Vector3, n: number, dir: Vector3?, life: number, from: Vector3?): any
+		local ok, body = pcall(function()
+			local few = G.few(d)
+			return (require(script.Parent.Parent:WaitForChild("CalledBodies")) :: any).new("company", {
+				at = at, dir = dir, pal = PAL, life = life, n = n, pack = if few then 8 else 5, mine = not few, from = from,
+			})
+		end)
+		return if ok then body else nil
+	end
 	function world.guard(d)
 		local at = G.K.v3(d.at)
 		local y = d.floor or at.Y - 3
+		local root = G.root(d)
+		local body = called(d, V(at.X, y, at.Z), d.k or d.n, root and root.CFrame.LookVector, 600, nil)
+		if body then
+			local h = G.stand(d, d.n, {}, 600, function(x)
+				x.pos = body.at
+				if x.want ~= x.told then
+					x.told = x.want
+					body:go(x.want)
+				end
+				if x.at and x.faced ~= x.at then
+					x.faced = x.at
+					body:face(x.at - body.at)
+				end
+				if x.struck then
+					x.struck = nil
+					body:strike(x.at)
+				end
+				-- (a veteran's banner stands on its back)
+				for i, p in x.parts do
+					G.put(p, body.root.CFrame * CFrame.new(0, -body.base.Y, 0) * CFrame.new(0, body.high - 5.2, 0.4) * x.more[i])
+				end
+			end)
+			h.body = body
+			h.pos, h.want, h.more = body.at, body.at, {}
+			h.told = h.want
+			X.dust(G.lookAt(d, h.pos, "earth"), h.pos, 3)
+			G.sound("armor.rattle", at, 0.4, 1)
+			return
+		end
 		-- (your own whole; other people's plainer, and past the third only a body and a helm)
 		local rows = guard(G.few(d), G.few(d) and (d.k or 1) > 3)
 		local parts = {}
@@ -141,6 +181,22 @@ return function(G: any): any
 	end
 	-- `n` guards for one moment, running from a to b
 	local function runners(d: any, I: any, T: any, key: string, list: { { Vector3 } }, time: number)
+		local real = {}
+		for w, way in list do
+			local b = called(d, way[1], w, way[2] - way[1], time + 0.15, nil)
+			if not b then
+				break
+			end
+			b:go(way[2])
+			b.T = time
+			table.insert(real, b)
+		end
+		if #real == #list then
+			return
+		end
+		for _, b in real do
+			b:destroy()
+		end
 		local parts, rows, who = {}, {}, {}
 		for w = 1, #list do
 			for _, r in guard(true) do

@@ -90,6 +90,7 @@ CalledBodies.FORMS = { hunt = "wolf", guard = "knight", blast = "wolf" } :: { [s
 -- (a host that is of several kinds: who the nth of it is)
 CalledBodies.MIXED = {
 	host = { "knight", "wolf", "knight", "bear" },
+	company = { "iron", "wolf", "iron", "bear", "wolf" }, -- (the Marching Host's own: client/ReignLooks/Host)
 	court = { "stag", "bear", "wolf", "hawk" },
 } :: { [string]: { string } }
 -- (in a host the great ones stand no taller than this: they walk in rows. Four beasts have more room)

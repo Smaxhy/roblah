@@ -50,6 +50,9 @@ local function gone(key: string, fade: number?)
 	if not h then
 		return
 	end
+	if h.body then -- (a real body: it goes its own way, client/CalledBodies)
+		pcall(h.body.drop, h.body, math.max(0.1, fade or 0.3))
+	end
 	live[key] = nil
 	local at = table.find(order, key)
 	if at then

@@ -56,7 +56,7 @@ Graphics.PROFILE = {
 	low = { moves = 0, fx = 0.45, fxLights = false, rigid = 0, chains = 2, shake = 0, fov = 0, kit = 0.22, monsters = { 0, 0, true }, lamps = { 14, 110, 0.09 }, people = { 0, 2, 5 }, figures = 22, shadows = "none", particles = 0.4, lightRange = 0.7, lightShadows = false, crowd = 0.4 },
 }
 -- a part with no side longer than this casts no shadow on Medium
-Graphics.SMALL = 3
+Graphics.SMALL = 8
 -- the crowd and the cars are only thinned past this many studs from the camera
 Graphics.CROWD_NEAR = 80
 -- the frame times (seconds) that pick Low and Medium when a level is picked outright
