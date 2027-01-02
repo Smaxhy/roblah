@@ -228,7 +228,7 @@ tale("edges", {
 		},
 	},
 	door = {
-		title = "The Armory at the End", art = "gate", go = "Go in and take command",
+		title = "The Armory at the End", art = "gate_street", go = "Go in and take command",
 		text = "All the swords in the city point the same way this morning: north, at a Gate nobody else can see. Behind it is every blade that was ever thrown away, and they've chosen somebody to lead them. They didn't choose you. Yet.",
 		win = "They laid themselves down in front of you, row after row, and the sound went on for an hour. Only the blunt one stayed standing. It came home with you.",
 		lose = "They let you go at the door. Not one of them had used its edge.",
@@ -280,8 +280,8 @@ tale("wilds", {
 		text = "The zoo rings at six. Every animal is sitting at the front of its cage, looking at the same wall, and not one of them will eat. Behind that wall is the street. You live on that street. The old lion has been crying since you moved in.",
 		play = { kind = "first", most = 2, line = "They all want you. There's time for two.", at = {
 			{ mark = "act.paw", line = "The wolves. They've started to howl your name, or something very like it." },
-			{ mark = "act.moon", line = "The old lion. Twenty-two years old, and he can't stand up today." },
-			{ mark = "act.door", line = "The small ones. They're shaking, all ninety of them, in one corner." },
+			{ mark = "act.star", line = "The old lion. Twenty-two years old, and he can't stand up today." },
+			{ mark = "act.house", line = "The small ones. They're shaking, all ninety of them, in one corner." },
 		} },
 		choices = {
 			{ "The wolves", "You howled back. You didn't know that you could do that. They let you into the middle of the pile, and for a minute nothing in the world was your job.", { sanity = 2 }, second = "They'd howled themselves hoarse. You sat with your back against the bars, and they slept.", missed = "The wolves howled till dark. In the end they sounded less like wolves and more like a question." },
@@ -444,7 +444,7 @@ tale("venoms", {
 	stat = "vitality",
 	relic = { name = "The Sweetest Drop", desc = "One drop of poison so old that it has turned into medicine. You wouldn't want two.", effect = { stats = { vitality = 8, agility = 6, intelligence = 4 }, fight = { base = 1 } } },
 	first = {
-		title = "Ward Seven", art = "hospital", good = 1,
+		title = "Ward Seven", art = "clinic", good = 1,
 		text = "Eleven people in Ward Seven drank from the wrong well, and nothing helps. The doctor has stopped pretending. You can taste what's in them from the door. You could draw it out. All of it. You'd have to do it slowly, in one go, and it would have to go somewhere.",
 		play = hands("trace", "vitality", "carry", "Draw it out in one line. Don't break it.", nil, "river"),
 		choices = {
@@ -477,8 +477,8 @@ tale("winter", {
 		text = "It's the hottest day there has ever been. You step out of your door, and a boy on the curb looks up at you. \"Are you the winter one?\" He has a sled. He has never seen snow. He has got the sled anyway, in case. Three streets want you today. You've got cold enough for two.",
 		play = { kind = "first", most = 2, line = "You've got cold enough for two of them.", at = {
 			{ mark = "act.hospital", line = "The old people's home. The fans have stopped." },
-			{ mark = "act.cup", line = "The market. All the fish is about to go." },
-			{ mark = "act.home", line = "One boy, one sled, one very small hill." },
+			{ mark = "act.stall", line = "The market. All the fish is about to go." },
+			{ mark = "act.leaf", line = "One boy, one sled, one very small hill." },
 		} },
 		choices = {
 			{ "The old people's home", "You frosted every window from the outside. An old lady drew a cat on hers, and then the whole second floor was drawing cats.", { charisma = 2 }, second = "They'd all moved down to the cellar. You made it snow there, just a little. Somebody started singing.", missed = "A neighbor brought ice to the old people's home, in a wheelbarrow. They managed." },
@@ -487,7 +487,7 @@ tale("winter", {
 		},
 	},
 	door = {
-		title = "The House Where It Is Always January", art = "gate", go = "Knock the ice off the door",
+		title = "The House Where It Is Always January", art = "home", go = "Knock the ice off the door",
 		text = "There's a house on the hill with icicles on it, in spring. Inside is a Gate, and a table laid for a party in some other year, with frost on the cake. Somebody stopped the clock in there because they didn't want the day to end. It's spreading down the hill.",
 		win = "The clock went on. The cake was surprisingly good. When you opened the door the spring came in past you, like a dog that had been shut out.",
 		lose = "You thawed out on the porch. It took until four.",
@@ -508,7 +508,7 @@ tale("mountain", {
 	stat = "vitality",
 	relic = { name = "The Pebble", desc = "The smallest piece of the biggest mountain. It can't be moved by anybody who isn't you.", effect = { stats = { vitality = 13, strength = 5 }, toughness = 0.96 } },
 	first = {
-		title = "The Mountain Has a Question", art = "gate_site", good = 2,
+		title = "The Mountain Has a Question", art = "outskirts", good = 2,
 		text = "The mountain behind the city has moved. Only by a meter, but the surveyors are upset. You walk up there and sit down on it, because that's how you talk to a mountain. It takes until evening to say one word. The word is \"HEAVY.\"",
 		play = { kind = "talk", who = { name = "The Mountain", eyes = { 214, 190, 140 } }, start = "a", nodes = {
 			a = { say = "HEAVY. ...CITY. ...HEAVY.", mood = "tired", replies = {
@@ -669,7 +669,7 @@ tale("host", {
 	stat = "charisma",
 	relic = { name = "The Smallest Flag", desc = "A paper flag on a toothpick, off somebody's cake. Armies have followed worse.", effect = { stats = { charisma = 9, strength = 5, willpower = 5 }, fight = { base = 1 } } },
 	first = {
-		title = "Your Army Has Complaints", art = "guild_office", good = 2,
+		title = "Your Army Has Complaints", art = "hunter_training", good = 2,
 		text = "Your knights have sent somebody to talk to you. It's the smallest one, with a list. They love you, it says. It says so at the top. But there are eleven points. Number one is that nobody has ever asked them what they'd like to do on a Sunday.",
 		play = { kind = "talk", who = { name = "Pip, of the Host", eyes = { 255, 214, 120 } }, start = "a", nodes = {
 			a = { say = "I was told to be firm, so I'm being firm. Point one. Sundays. ...Please don't be angry. I drew the short straw.", mood = "shy", replies = {
@@ -693,7 +693,7 @@ tale("host", {
 		},
 	},
 	door = {
-		title = "The Other Army", art = "gate", go = "Lead from the front",
+		title = "The Other Army", art = "gate_street", go = "Lead from the front",
 		text = "There's an army camped in a Gate outside the city, and it isn't yours. It's been waiting for its king to come back for so long that it has forgotten his face. They've heard that you treat yours well. Half of them want to fight you. Half of them want to ask about the Sundays.",
 		win = "They put down their shields in a line that went over the hill. Pip walked along it and shook every hand. Somebody had made a cake. It had a flag in it.",
 		lose = "They carried you back to your own side with full honors. They said that it had been lovely to have somebody to fight for again.",
@@ -714,7 +714,7 @@ tale("bloom", {
 	stat = "vitality",
 	relic = { name = "The Last Seed", desc = "You could plant it. It says that it isn't ready. You believe it.", effect = { stats = { vitality = 11, intelligence = 4, charisma = 3 }, toughness = 0.97 } },
 	first = {
-		title = "The Tree in Flat 9", art = "apartment", good = 2,
+		title = "The Tree in Flat 9", art = "home", good = 2,
 		text = "A tree has grown in Flat 9. It came up through the floor the night that you walked past, and now there's an old man sitting in his armchair in the branches, with his tea. The builders want it out by Friday. \"It's got a nest in it,\" says the old man. \"I can't very well ask THEM to move.\"",
 		play = { kind = "clock", seconds = 13, late = 3, line = "The man with the saw has found where to plug it in." },
 		choices = {
@@ -743,11 +743,11 @@ tale("dawn", {
 	stat = "charisma",
 	relic = { name = "The Extra Hour", desc = "An hour of morning that nobody used. It's yours. It feels like a Saturday.", effect = { stats = { vitality = 7, charisma = 6, willpower = 5 }, toughness = 0.97 } },
 	first = {
-		title = "Four in the Morning", art = "hospital", good = 3,
+		title = "Four in the Morning", art = "clinic", good = 3,
 		text = "It's four in the morning in the big hospital, the hour when it's always the darkest. You do your round with the light, as you do. Three people are awake. Each of them pretends not to be. You've got until the day shift comes, and that's time for two.",
 		play = { kind = "first", most = 2, line = "There's light enough for two before morning.", at = {
 			{ mark = "act.book", line = "A student. She has an exam at nine, and a broken leg." },
-			{ mark = "act.door", line = "A man by the exit, with his coat on. He's been there since midnight." },
+			{ mark = "act.house", line = "A man by the exit, with his coat on. He's been there since midnight." },
 			{ mark = "act.hospital", line = "The night nurse. She's asleep on her feet, and she's crying a bit." },
 		} },
 		choices = {

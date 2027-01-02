@@ -215,10 +215,10 @@ do
 	raise()
 	tick(0.5)
 	local miss = told("raiseMiss")
-	check(miss and miss.n == 1 and #st.echoes == 0 and rec().graves and rec().graves.luck[1] == 1, "it fails: you're told once, and it's remembered", miss and miss.n)
+	check(miss and miss.n == 1 and #st.echoes == 0 and rec().graves and rec().graves.luck[1] == 1, "it fails: you're told once, and it's remembered", string.format("%s, %d lights, luck %s", tostring(miss and miss.n), #st.echoes, serde.encode("json", rec().graves or {})))
 	fall(1, "orc", { rank = 6 })
 	local now = U.chance(player, st.echoes[1])
-	check(now > Graves.chance(st.echoes[1].e, 6, 0, 0), "the next sign says more", now)
+	check(now > Graves.chance(st.echoes[1].e, 6, 0, 0), "the next sign says more", now .. " " .. serde.encode("json", st.echoes[1].e))
 	U.roll = function()
 		return 0
 	end
@@ -317,7 +317,7 @@ print("6. one that comes along")
 do
 	R.be("gravecaller", 0, 6)
 	rec().graves = nil
-	local life = session.life or (R.S.lifeOf and R.S.lifeOf(session)) or session.profile.Data.life
+	local life = R.rig.life
 	life.flags.mo_grave_joined = true
 	tick(1)
 	local v = ask({}).graves

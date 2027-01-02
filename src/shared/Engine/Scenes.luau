@@ -562,7 +562,7 @@ local KEYS = {
 	first = { kind = 1, soft = 1, most = 1, line = 1, at = 1 },
 }
 local REPLY_KEYS = { to = 1, ends = 1, warm = 1, note = 1, requires = 1 }
-Scenes.SKINS = { door = 1, rope = 1, child = 1, pipe = 1, letter = 1, carry = 1, seam = 1, water = 1, badge = 1, drum = 1 }
+Scenes.SKINS = { door = 1, rope = 1, child = 1, pipe = 1, letter = 1, carry = 1, seam = 1, water = 1, badge = 1, drum = 1, warm = 1, light = 1 }
 function Scenes.check(where: string, e: any, it: any)
 	local play = e.play
 	local at = where .. ".play"
