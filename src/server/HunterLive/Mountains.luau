@@ -567,7 +567,7 @@ function Mountains.city(root: Instance, Map: any): Model
 			n.put("TunnelRock", V(40, top + 24, 100), cf * CFrame.new(sgn * (wide / 2 + 20), top / 2 - 2, 0), pick(ROCK, 2 + sgn), M.Rock, true, { shadow = true, role = "cliff_face" })
 			n.put("Portal", V(3, 24, 6), cf * CFrame.new(sgn * (wide / 2 - 0.5), XW.y + 11, 49), C(178, 176, 170), M.Concrete, true)
 		end
-		n.put("TunnelRock", V(wide + 80, 34, 100), cf * CFrame.new(0, XW.y + 22 + 17, 0), ROCK[4], M.Rock, true, { shadow = true, role = "cliff_face" })
+		n.put("TunnelRock", V(wide + 80.6, 34, 101), cf * CFrame.new(0, XW.y + 22 + 17, 0), ROCK[4], M.Rock, true, { shadow = true, role = "cliff_face" })
 		n.put("CliffTop", V(wide + 82, 4, 102), cf * CFrame.new(0, XW.y + 57, 0), GRASS[2], M.Grass, true)
 		n.put("Portal", V(wide + 5, 5, 6), cf * CFrame.new(0, XW.y + 22.5, 49), C(178, 176, 170), M.Concrete, true)
 		n.put("TunnelDark", V(wide, 24, 2), cf * CFrame.new(0, XW.y + 10, 14), C(20, 22, 28), M.SmoothPlastic, true)

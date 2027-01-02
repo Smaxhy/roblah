@@ -132,7 +132,7 @@ function ROOFS.flat(b, fine, k, w, d, y)
 	end
 	fine("RoofBox", w * 0.26, y + 1.4, -d * 0.24, 5, 2.8, 4, STEEL, M.Metal)
 	fine("RoofBox", -w * 0.28, y + 1, -d * 0.3, 3.4, 2, 3.4, IRON, M.Metal)
-	return y + 1.4
+	return y + 0.05 -- (what stands up there stands on the roof, behind its rim)
 end
 function ROOFS.gable(b, fine, k, w, d, y)
 	local rise = 5.4
@@ -231,7 +231,9 @@ function MARK.cafe(b, fine, t, top, _h, out)
 		b("Table", s * 8.4, 2.6, FRONT + 3.6, 0.3, 3, 3, WOOD, M.Wood, UP, "rod")
 		b("TableLeg", s * 8.4, 1.3, FRONT + 3.6, 0.4, 2.6, 0.4, IRON, M.Metal)
 		fine("Stool", s * 8.4 - 2.4, 1.6, FRONT + 3.6, 1.4, 0.4, 1.4, WOOD_LO, M.Wood)
+		fine("StoolLeg", s * 8.4 - 2.4, 0.7, FRONT + 3.6, 0.5, 1.4, 0.5, WOOD_LO, M.Wood)
 		fine("Stool", s * 8.4 + 2.4, 1.6, FRONT + 3.6, 1.4, 0.4, 1.4, WOOD_LO, M.Wood)
+		fine("StoolLeg", s * 8.4 + 2.4, 0.7, FRONT + 3.6, 0.5, 1.4, 0.5, WOOD_LO, M.Wood)
 	end
 end
 function MARK.gear_shop(b, fine, t, top, h)
@@ -265,6 +267,7 @@ function MARK.workshop(b, fine, t, top, h, out, parent, at)
 	fine("Barrel", -9.4, 1.7, FRONT + 1.7, 3.4, 2.6, 2.6, WOOD, M.WoodPlanks, UP, "rod")
 	if t >= 3 and parent then
 		-- (the Standing Fire: only a Grand Foundry has one)
+		b("FirePad", 0, h + 3.1, 5, 5, 6.2, 5, C(92, 60, 50), M.Brick)
 		local fire = ForgePlace.beacon(parent, at * CFrame.new(0, h + 6.1, 5), { far = out.lite })
 		for _, c in fire.coals or {} do
 			table.insert(out.glow, c)
@@ -436,7 +439,7 @@ function MARK.academy(b, fine, t, top, h, out)
 		b("Column", x, h / 2, FRONT + 2, h, 1.8, 1.8, PEARL, M.Marble, UP, "rod")
 		fine("ColumnFoot", x, 0.5, FRONT + 2, 2.4, 1, 2.4, PEARL, M.Marble)
 	end
-	b("Porch", 0, h + 0.4, FRONT + 1.4, W + 2, 1.6, 4, PEARL, M.Marble)
+	b("Porch", 0, h + 0.46, FRONT + 1.4, W + 2, 1.6, 4, PEARL, M.Marble)
 	b("Step", 0, 0.3, FRONT + 4, 12, 0.6, 3, STONE, M.Marble)
 	b("Belfry", 0, top + 3, -4, 7, 7, 7, C(214, 202, 176), M.Limestone)
 	b("BelfryRoof", 0, top + 7, -4, 8.4, 1.2, 8.4, C(64, 98, 132), M.Slate)
@@ -453,7 +456,7 @@ function MARK.guild_tower(b, fine, t, top, h, out, parent, at, crest)
 		table.insert(out.glow, b("BrazierFire", s * 6.4, 4.8, FRONT + 2.6, 1.1, 1.8, 1.1, C(255, 150, 60), M.Neon, CFrame.Angles(0, rad(45), 0)))
 	end
 	b("Crest", 0, GROUND + 5, FRONT + 0.8, 5, 5, 0.6, BRASS, M.Metal, CFrame.Angles(0, 0, rad(45)))
-	b("CrestHeart", 0, GROUND + 5, FRONT + 1.2, 3.6, 3.6, 0.4, crest, M.SmoothPlastic, CFrame.Angles(0, 0, rad(45)))
+	b("CrestHeart", 0, GROUND + 6, FRONT + 1.2, 3.6, 3.6, 0.4, crest, M.SmoothPlastic, CFrame.Angles(0, 0, rad(45)))
 end
 function MARK.holdings(b, fine, t, top, h, out)
 	for i = 1, 3 do
@@ -671,7 +674,7 @@ function FAR_MARK.academy(b, k, t, top, h)
 	for _, x in { -12, -4.6, 4.6, 12 } do
 		b("Column", x, h / 2, FRONT + 2, 1.9, h, 1.9, PEARL)
 	end
-	b("Porch", 0, h + 0.4, FRONT + 1.4, W + 2, 1.6, 4, PEARL)
+	b("Porch", 0, h + 0.46, FRONT + 1.4, W + 2, 1.6, 4, PEARL)
 	b("Belfry", 0, top + 2, -4, 7, 8, 7, k.wall)
 	b("BelfryRoof", 0, top + 6.6, -4, 8.4, 1.4, 8.4, k.accent)
 end
@@ -680,7 +683,7 @@ function FAR_MARK.guild_tower(b, k, t, top, h, crest)
 		b("Banner", s * 10, h * 0.6, FRONT + 0.8, 4.4, math.min(24, h * 0.55), 0.3, crest)
 	end
 	b("Crest", 0, GROUND + 5, FRONT + 0.8, 5, 5, 0.6, BRASS, nil, CFrame.Angles(0, 0, rad(45)))
-	b("CrestHeart", 0, GROUND + 5, FRONT + 1.2, 3.6, 3.6, 0.4, crest, nil, CFrame.Angles(0, 0, rad(45)))
+	b("CrestHeart", 0, GROUND + 6, FRONT + 1.2, 3.6, 3.6, 0.4, crest, nil, CFrame.Angles(0, 0, rad(45)))
 end
 function FAR_MARK.holdings(b, k, t, top, h)
 	for i = 1, 3 do
@@ -729,9 +732,9 @@ local function cornerShop(b, fine, k, t: number, h: number, o: any, out: any)
 	b("Body", 0, (h + 10) / 2, -0.3, w - 0.6, h - 10, d - 0.6, k.wall:Lerp(PEARL, 0.5), M.Concrete)
 	b("Shopfront", 0, 4.3, f + 0.1, w - 1.6, 7.4, 0.3, WARM:Lerp(GLASS, 0.35), if far then nil else M.Glass)
 	-- the name, lit, over three stripes
-	local sign = b("Sign", 0, 9.9, f + 0.7, w + 0.4, 1.9, 1.2, INK)
+	local sign = b("Sign", 0, 10.9, f + 0.7, w + 0.4, 1.9, 1.2, INK)
 	for i, tone in { k.accent, k.trim, C(74, 128, 124) } do
-		b("SignStripe", 0, 8.9 - i * 0.26, f + 0.75, w + 0.4, 0.26, 1.3, tone)
+		b("SignStripe", 0, 9.9 - i * 0.26, f + 0.75, w + 0.4, 0.26, 1.3, tone)
 	end
 	-- the sign out over the step: you see it from both ends of the court
 	b("BladeSign", w / 2 - 1, 13.6, f + 1.7, 0.5, 3.6, 2.6, k.accent)
@@ -747,10 +750,9 @@ local function cornerShop(b, fine, k, t: number, h: number, o: any, out: any)
 	table.insert(out.glow, sign)
 	words(sign, Enum.NormalId.Back, name, PEARL, 150)
 	local blade = b("BladeLight", w / 2 - 1, 13.6, f + 1.7, 0.56, 3, 2, k.trim)
-	for _, face in { Enum.NormalId.Left, Enum.NormalId.Right } do
-		words(blade, face, "24H", C(188, 74, 52), 110)
-	end
-	b("BladeArm", w / 2 - 1, 15, f + 0.8, 0.3, 0.3, 2, IRON, M.Metal)
+	-- (toward the court: on its other side a wall stands a few studs off)
+	words(blade, Enum.NormalId.Left, "24H", C(188, 74, 52), 110)
+	b("BladeArm", w / 2 - 1, 15, f + 0.5, 0.3, 0.3, 2.6, IRON, M.Metal)
 	-- behind the glass: shelves with goods in runs of colour, and the light over them
 	for row = 0, 2 do
 		for s = -1, 1, 2 do
@@ -811,7 +813,7 @@ local function cornerShop(b, fine, k, t: number, h: number, o: any, out: any)
 			end
 		end
 	end
-	fine("AirCon", w / 2 - 1.6, h - 2, f + 0.3, 1.9, 1.5, 1.2, STEEL, M.Metal)
+	fine("AirCon", -w / 2 + 1.6, h - 2, f + 0.3, 1.9, 1.5, 1.2, STEEL, M.Metal)
 	-- the roof: a water tank and a line of pots; then a garden; then a market's own lights
 	b("TankFoot", -w / 2 + 3.2, h + 0.9, -f + 4, 3, 0.6, 3, IRON, M.Metal)
 	for i = 0, 3 do
@@ -826,7 +828,9 @@ local function cornerShop(b, fine, k, t: number, h: number, o: any, out: any)
 			end
 		end
 		b("RoofTable", 2.6, h + 2, -2, 4, 0.3, 2.4, WOOD, M.Wood)
+		b("RoofTableFoot", 2.6, h + 1.2, -2, 0.5, 1.6, 0.5, WOOD_LO, M.Wood)
 		fine("RoofBench", 2.6, h + 1.5, 0.2, 4, 0.3, 1, WOOD_LO, M.Wood)
+		fine("RoofBenchFoot", 2.6, h + 0.9, 0.2, 3, 1, 0.5, WOOD_LO, M.Wood)
 	end
 	if t >= 3 then
 		b("LampLine", 0, h + 5, f - 1, w, 0.12, 0.12, IRON, M.Metal)
@@ -836,12 +840,12 @@ local function cornerShop(b, fine, k, t: number, h: number, o: any, out: any)
 		for _, s in { -1, 1 } do
 			b("LampPost", s * (w / 2 - 0.4), h + 2.8, f - 1, 0.3, 4.6, 0.3, IRON, M.Metal)
 		end
-		b("GiltLine", 0, 11.1, f + 0.8, w + 0.5, 0.25, 1.3, BRASS, M.Metal)
+		b("GiltLine", 0, 12, f + 0.8, w + 0.5, 0.25, 1.3, BRASS, M.Metal)
 	end
 	if o.sale then
 		-- (still the old owner's: the card in his window)
-		local card = b("ForSale", 4.5, 4.6, f + 0.62, 3.6, 4.2, 0.12, PEARL)
-		b("ForSaleFrame", 4.5, 4.6, f + 0.55, 3.9, 4.5, 0.12, WOOD_LO, M.Wood)
+		local card = b("ForSale", -4.5, 4.6, f + 0.62, 3.6, 4.2, 0.12, PEARL)
+		b("ForSaleFrame", -4.5, 4.6, f + 0.55, 3.9, 4.5, 0.12, WOOD_LO, M.Wood)
 		words(card, Enum.NormalId.Back, o.sale, INK, 80)
 	else
 		b("PlateCrest", -2.7, 6.9, f + 0.62, 0.8, 0.8, 0.14, o.crest or k.accent, nil, CFrame.Angles(0, 0, rad(45)))
@@ -926,10 +930,10 @@ function PlaceLook.outside(parent: Instance?, at: CFrame, id: string, tier: numb
 	b("Plinth", 0, 0.7, 0, W + 0.6, 1.4, D + 0.6, k.trim:Lerp(INK, 0.4), M.Slate)
 	b("StreetFloor", 0, GROUND / 2, 0, W, GROUND, D, k.wall, k.mat)
 	b("Body", 0, (h + GROUND) / 2, 0, W - 1, h - GROUND, D - 1, if k.mat == M.Glass then k.wall else k.wall:Lerp(PEARL, 0.06), k.mat)
-	b("Belt", 0, GROUND, 0, W + 0.8, 0.8, D + 0.8, k.trim)
+	b("Belt", 0, GROUND, 0, W - 0.1, 0.8, D + 0.8, k.trim)
 	for _, s in { -1, 1 } do
-		b("Corner", s * (W / 2 - 0.4), h / 2, FRONT - 0.4, 1.8, h, 1.8, k.trim)
-		fine("Corner", s * (W / 2 - 0.4), h / 2, -FRONT + 0.4, 1.8, h, 1.8, k.trim)
+		b("Corner", s * (W / 2 - 0.95), h / 2, FRONT - 0.4, 1.8, h, 1.8, k.trim)
+		fine("Corner", s * (W / 2 - 0.95), h / 2, -FRONT + 0.4, 1.8, h, 1.8, k.trim)
 	end
 	-- the door: always in the middle, always the same size
 	b("DoorFrame", 0, 4.8, FRONT + 0.2, 8.4, 9.6, 0.8, k.trim)
@@ -963,7 +967,7 @@ function PlaceLook.outside(parent: Instance?, at: CFrame, id: string, tier: numb
 			end
 		end
 		-- a lamp each side of the door
-		fine("LampArm", s * 4.9, 7.6, FRONT + 0.9, 0.3, 0.3, 1.2, IRON, M.Metal)
+		b("LampArm", s * 4.9, 7.6, FRONT + 0.7, 0.3, 0.3, 1.6, IRON, M.Metal)
 		table.insert(out.glow, b("DoorLamp", s * 4.9, 6.9, FRONT + 1.4, 0.8, 1.2, 0.8, WARM, M.Neon))
 	end
 	-- the sign
@@ -976,8 +980,10 @@ function PlaceLook.outside(parent: Instance?, at: CFrame, id: string, tier: numb
 	elseif id == "home_estate" then
 		sy, sz, sw = GROUND + 1.2, FRONT + 5.1, 13
 	end
-	local sign = b("Sign", 0, sy, sz, sw, 2.6, 0.7, k.accent:Lerp(INK, 0.55))
-	b("SignRim", 0, sy - 1.4, sz + 0.1, sw + 0.6, 0.35, 0.9, k.trim)
+	-- (over the wall it is as deep as what stands on that wall: pipes, fins and a crest used to cross the name)
+	local onWall = sz < FRONT + 1
+	local sign = b("Sign", 0, sy, sz, sw, 2.6, if onWall then 1.9 else 0.7, k.accent:Lerp(INK, 0.55))
+	b("SignRim", 0, sy - 1.4, sz + 0.1, sw + 0.6, 0.35, if onWall then 2.1 else 0.9, k.trim)
 	words(sign, Enum.NormalId.Back, tostring(o.name or ""), PEARL, 170)
 	-- the floors above
 	local y = GROUND + 6.6
@@ -1020,8 +1026,9 @@ function PlaceLook.outside(parent: Instance?, at: CFrame, id: string, tier: numb
 		end
 	end
 	-- the owner's plate by the door
-	local plate = b("Plate", 6.2, 4.4, FRONT + 0.95, 2.6, 1.5, 0.2, BRASS, M.Metal)
-	b("PlateCrest", 6.2, 6, FRONT + 0.95, 0.9, 0.9, 0.2, crest, M.SmoothPlastic, CFrame.Angles(0, 0, rad(45)))
+	-- (on the lintel: beside the door it hung in the air before the window, behind whatever stands on the step)
+	local plate = b("Plate", 0, 9.14, FRONT + 0.68, 5.4, 0.86, 0.2, BRASS, M.Metal)
+	b("PlateCrest", -3.4, 9.14, FRONT + 0.68, 0.56, 0.56, 0.2, crest, M.SmoothPlastic, CFrame.Angles(0, 0, rad(45)))
 	if o.owner then
 		words(plate, Enum.NormalId.Back, tostring(o.owner), INK, 40)
 	end
@@ -1058,7 +1065,7 @@ function PlaceLook.fence(parent: Instance?, at: CFrame, opts: any?): Model
 		local sign = b("ForSale", 0, 7.4, FRONT + 0.5, 17, 6.6, 0.4, PEARL)
 		b("ForSaleFrame", 0, 7.4, FRONT + 0.35, 17.8, 7.4, 0.4, WOOD_LO, M.Wood)
 		words(sign, Enum.NormalId.Back, tostring(o.text or "FOR SALE"), INK, 120)
-		fine("Lamp", 0, 11.8, FRONT + 1.4, 3, 0.4, 1, IRON, M.Metal)
+		fine("Lamp", 0, 11.8, FRONT + 0.9, 3, 0.4, 2, IRON, M.Metal)
 		for _, s in { -1, 1 } do
 			fine("Pile", s * 10.6, 0.9, FRONT + 2, 4.4, 1.8, 2, WOOD, M.WoodPlanks)
 		end

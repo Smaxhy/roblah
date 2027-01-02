@@ -92,7 +92,7 @@ function City.rail(parent,origin,style,accent)
 	for s=-1,1,2 do
 		for i=0,3 do
 			local x,z=s*26,-156-i*10
-			local post=b("Column",x,cap/2,z,2,cap,2,trim)
+			local post=b("Column",x,cap/2-.1,z,2,cap-.2,2,trim)
 			post.CanCollide,post.CanQuery=true,true
 			b("Foot",x,1,z,3,2,3,ivory,M.Marble)
 			b("Capital",x,cap-1,z,4,2,4,accent)
@@ -118,7 +118,9 @@ function City.rail(parent,origin,style,accent)
 			for k=-1,1 do b("Produce",x,4,z+6.6*k,3,1.6,5.6,if k%2==0 then accent else brass,M.Fabric) end
 		end
 	end
-	local fascia=b("Destination",0,cap,-155,48,4,.7,trim)
+	-- (before the first vault, hung from the columns: inside it its name was half covered)
+	local fascia=b("Destination",0,cap,-150.6,48,4,.7,trim)
+	for s=-1,1,2 do b("Destination arm",s*23.9,cap-1,-153,.6,.6,4.4,trim) end
 	local face=Instance.new("SurfaceGui")
 	face.Face=Enum.NormalId.Back
 	face.CanvasSize=Vector2.new(960,80)
@@ -132,7 +134,7 @@ function City.rail(parent,origin,style,accent)
 	label.TextSize=52
 	label.Size=UDim2.fromScale(1,1)
 	label.Parent=face
-	local lamp=b("Cove light",0,cap-1.95,-155.8,26,.22,1,accent,M.Neon)
+	local lamp=b("Cove light",0,cap-2.1,-150.9,26,.22,1,accent,M.Neon)
 	local light=Instance.new("PointLight")
 	light.Range,light.Brightness,light.Color,light.Parent=32,1.3,accent,lamp
 	for i=1,5 do
@@ -179,7 +181,7 @@ function City.rail(parent,origin,style,accent)
 			local w=76-j*9
 			b("Crown",0,46+j*26,-239,w,28,w,ivory,M.Limestone)
 			for k=-1,1 do
-				b("Rib",k*w*.29,46+j*26,-239+w*.5,3,28,1,brass,M.Metal)
+				b("Rib",k*w*.29,46+j*26,-239+w*.5,3,27.6,1,brass,M.Metal)
 			end
 		end
 		b("Needle",0,246,-239,2,75,2,accent,M.Metal)
@@ -271,7 +273,7 @@ function City.quarter(parent,origin,style,accent)
         b("Compass",s*120+3*math.sin(a),10.66,z+3*math.cos(a),1.9,.09,.25,accent,M.Neon,A(0,a,0))
     end
     local deck=if style=="port" then wood elseif style=="dune" then ivory else slate
-    solid("Promenade",x,.37,0,26,.48,342,deck,if style=="port" then M.WoodPlanks else M.Pavement)
+    solid("Promenade",x,.37,0,26,.48,341.6,deck,if style=="port" then M.WoodPlanks else M.Pavement)
     for _,k in {-1,1} do
         b("Inlay",x+k*10,.625,0,.27,.03,339,accent,M.Metal)
     end
@@ -334,7 +336,7 @@ function City.quarter(parent,origin,style,accent)
             for j=-1,1 do
                 local y=h+10*math.cos(i+j)
                 solid("Basalt coast",out,y/2,z+j*12,23,y,13,slate,M.Basalt,A(0,j*.2,0))
-                b("Glacier",out,y,z+j*12,23,2,13,ivory,M.Snow,A(0,j*.2,0))
+                b("Glacier",out,y,z+j*12,23.4,2,13.4,ivory,M.Snow,A(0,j*.2,0))
             end
         else
             for _,t in {inner,out} do
