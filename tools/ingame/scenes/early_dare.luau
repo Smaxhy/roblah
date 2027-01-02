@@ -15,7 +15,7 @@ return {
 	hunter = { first = "Remy", class = "fighter", preset = "start", age = 14 },
 	place = { setup = function(K)
 		local V3 = K.h.roblox.Vector3
-		local Early = K.HL.dungeons.Early
+		local Early = K.HL.dungeons.early.Early
 		Early.forceDare = process.env.DARE or "giant"
 		K.h.admin({ op = "gateIn", rank = tonumber(process.env.RANK) or 1, goal = "clear", dungeon = process.env.PLACE })
 		K.h.wait(1)
@@ -37,7 +37,7 @@ return {
 		if i.dare then
 			local L = i.rooms[i.at].layout
 			local d = (L.center - i.dare.at) * V3.new(1, 0, 1)
-			stand(K, i.dare.at + d.Unit * 20 + V3.new(0, 3, 0), i.dare.at)
+			stand(K, i.dare.at + d.Unit * 17 + V3.new(-d.Unit.Z, 0, d.Unit.X) * 9 + V3.new(0, 3, 0), i.dare.at + V3.new(-d.Unit.Z, 0, d.Unit.X) * 9)
 		end
 	end },
 	camera = { zoom = 15, pitch = -12 },

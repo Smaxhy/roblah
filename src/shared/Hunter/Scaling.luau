@@ -466,7 +466,7 @@ Scaling.BESIDE = {
 }
 function Scaling.beside(unit: number, rank: number, ally: number, class: string?): number
 	local B, d = Scaling.BESIDE, math.floor(ally) - math.floor(rank)
-	return unit * Scaling.ALLY * B.help[math.clamp(math.floor(rank), 1, 6)] * ((B.class :: any)[class or ""] or 1) * (if d > 0 then B.over else B.under ^ -d)
+	return unit * Scaling.EDGE.blow * Scaling.ALLY * B.help[math.clamp(math.floor(rank), 1, 6)] * ((B.class :: any)[class or ""] or 1) * (if d > 0 then B.over else B.under ^ -d)
 end
 function Scaling.allyDamage(): { number }
 	local out = {}
