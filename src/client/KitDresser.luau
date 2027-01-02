@@ -1392,6 +1392,10 @@ function KitDresser.tellReady(player: any, list: string, event: any?)
 	end
 	local ids = string.split(list, ",")
 	local said, from = -1, os.clock()
+	pcall(function()
+		-- (behind the loading screen: they are made as fast as they can be)
+		(require(game:GetService("ReplicatedStorage").LifeSim.Hunter.FramePurse) :: any).hurry(8)
+	end)
 	while player:GetAttribute("GateKinds") == list and os.clock() - from < KitDresser.TELL_FOR do
 		local have = {}
 		for _, id in ids do
