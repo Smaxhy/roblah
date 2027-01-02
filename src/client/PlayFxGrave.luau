@@ -724,6 +724,22 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			end
 		end,
 		rise = getsUp,
+		-- (your hand, and a ring on the ground: they come up by themselves, client/MonsterAnim)
+		call = function(_d, I)
+			X.ring(K.lookOf(I), I.ground(I.at), 6)
+		end,
+		-- (it goes under, or comes up again beside you: earth, no light)
+		dust = function(_d, I)
+			X.dust(K.lookOf(I), I.ground(I.at), math.max(1.5, I.radius * 0.7), { n = 2 })
+		end,
+		-- (it would not get up: its light sinks back)
+		slip = function(_d, I)
+			for i, at in I.targets do
+				if i <= 6 then
+					shape(K.lookOf(I), at + UP * 1.4, 5, 0.5)
+				end
+			end
+		end,
 		sink = function(d, I)
 			local P = K.lookOf(I)
 			shape(P, I.at + UP * 2.6, if d.form == "great" then 12 else 6, 0.45)
@@ -746,7 +762,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 			shape(P, I.to + UP * 0.6, 5, 0.4, 0.2)
 		end,
 	}
-	BODY.risen = { raise = self_(3.4, 1.15) }
+	BODY.risen = { raise = self_(3.4, 1.15), call = self_(3, 1.1) }
 	BODY.wake = { open = self_(4, 1.2), rush = hand(1.3) }
 	BEAT["wake.up"] = function(I, _d, R)
 		I.beaten = true

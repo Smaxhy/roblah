@@ -1,9 +1,10 @@
 --[[
 	WHO WALKS WITH A GRAVECALLER, IN ONE SMALL LINE (BitLeveling, client; client/Raised): RAISED, a mark for
-	each that can be up, and the great one's name with its health. One line over the Monarch's own widget
-	(UI/ReignHud); on touch under your own bars. Nothing of it asks to be pressed.
+	each that can be up, the great one's name with its health, the MP they ask each second, and the key that
+	calls them or sends them back (on touch a button of its own: CombatHud setHost). One line over the
+	Monarch's own widget (UI/ReignHud); on touch under your own bars.
 
-		RaisedHud.set(hud, v)    v: { n, max, near, great = { name, hp 0..1, back? }?, fresh? } or false
+		RaisedHud.set(hud, v)    v: { n, max, near, great = { name, hp 0..1, back? }?, fresh?, mp?, up?, away?, tired?, kept? } or false
 ]]
 local Theme = require(script.Parent.Theme)
 local Kit = require(script.Parent.Kit)
@@ -40,8 +41,7 @@ local function build(hud: any, v: any)
 	local function word(name: string, text: string, order: number, tint: Color3): TextLabel
 		return new("TextLabel", { Name = name, BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 18), FontFace = F.title, TextSize = 13, TextColor3 = tint, TextStrokeTransparency = 0.55, Text = text, LayoutOrder = order, Parent = frame })
 	end
-	word("Label", "RAISED", 1, C.sub)
-	at = { hud = hud, max = v.max, pips = {} }
+	at = { hud = hud, max = v.max, pips = {}, label = word("Label", "RAISED", 1, C.sub) }
 	local row = new("Frame", { Name = "Pips", BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 14), LayoutOrder = 2, Parent = frame }, { Kit.list(3, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center) })
 	for i = 1, v.max do
 		at.pips[i] = new("Frame", { Name = "Pip" .. i, BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Size = UDim2.fromOffset(7, 14), LayoutOrder = i, Parent = row }, { Kit.stroke(C.stroke, 1) })
@@ -50,11 +50,20 @@ local function build(hud: any, v: any)
 	at.name.TextTruncate = Enum.TextTruncate.AtEnd
 	at.hold = new("Frame", { Name = "Hold", BackgroundTransparency = 1, Size = UDim2.fromOffset(if touch then 44 else 74, 7), LayoutOrder = 4, Parent = frame })
 	at.bar = Kit.bar({ parent = at.hold, height = 7, color = Theme.tint.gold, value = 1 })
+	at.mp = word("Asks", "", 5, C.accentHi)
+	if not touch then
+		at.key = new("TextLabel", { Name = "Key", BackgroundColor3 = C.shade, BackgroundTransparency = 0.1, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(18, 18), FontFace = F.title, TextSize = 12, TextColor3 = C.text, LayoutOrder = 6, Parent = frame }, { Kit.corner(Theme.radius.tag), Kit.padding(0, 5, 0, 5), Kit.stroke(JADE, 1, 0.3) })
+		at.what = word("What", "CALL", 7, C.sub)
+	end
 end
 
 function RaisedHud.set(hud: any, v: any)
 	-- (nothing raised and nothing to raise: no line)
-	if not v or not hud or not hud.root or (v.n == 0 and (v.near or 0) == 0 and not v.great) then
+	local some = v and (v.n > 0 or v.great ~= nil)
+	if hud and hud.setHost then
+		hud:setHost(if not some then nil elseif v.up then "back" else "call")
+	end
+	if not v or not hud or not hud.root or (not some and (v.near or 0) == 0) then
 		if frame then
 			frame:Destroy()
 			frame, at = nil, nil
@@ -65,7 +74,16 @@ function RaisedHud.set(hud: any, v: any)
 		build(hud, v)
 	end
 	for i, p in at.pips do
-		p.BackgroundColor3 = if i <= v.n then JADE else C.panelLo
+		-- (bright: up. Dim: under the ground, sent back or out of MP)
+		p.BackgroundColor3 = if i <= v.n then (if v.up and i <= v.n - (v.tired or 0) then JADE else JADE:Lerp(C.panelLo, 0.6)) else C.panelLo
+	end
+	at.label.Text = if some and not v.up and v.away then "RESTING" elseif v.tired then "LOW MP" else "RAISED"
+	at.mp.Visible = (v.mp or 0) > 0
+	at.mp.Text = string.format("-%s MP/S", if (v.mp or 0) >= 10 then tostring(math.floor(v.mp + 0.5)) else tostring(v.mp or 0))
+	if at.key then
+		at.key.Visible, at.what.Visible = some == true, some == true
+		at.key.Text = if hud.input == "pad" then "LT + L3" else (RaisedHud.key and RaisedHud.key("host") or "1")
+		at.what.Text = if v.up then "SEND BACK" else "CALL"
 	end
 	local g = v.great
 	local name = if g then tostring(g.name) else ""

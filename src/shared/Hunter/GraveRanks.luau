@@ -11,8 +11,9 @@
 		    a place round a foe for one of them: r studs off or a little further, as near to `at` as there is room
 		GraveRanks.free(at, wide, taken, ok?) -> Vector3
 		    the nearest place to `at` with room for one that wide
-		GraveRanks.apart(here, goal, wide, others) -> Vector3
-		    the same way, but round whoever stands in it
+		GraveRanks.apart(here, goal, wide, others, calm?) -> Vector3, inside
+		    the same way, but round whoever stands in it, and out of whoever it stands in (inside: 0..1).
+		    calm: they all go the same way, nobody has to go round anybody
 	taken, others = { { p = Vector3, w = half width } }
 ]]
 local GraveRanks = {}
@@ -31,6 +32,10 @@ local function clear(x: number, z: number, w: number, taken: { any }, gap: numbe
 		end
 	end
 	return true
+end
+
+function GraveRanks.clear(at: Vector3, wide: number, taken: { any }): boolean
+	return clear(at.X, at.Z, wide, taken, 0)
 end
 
 -- angles from straight behind (0) to beside (90) and a little before (115), the best ones first
@@ -132,30 +137,38 @@ function GraveRanks.free(at: Vector3, wide: number, taken: { any }, ok: ((Vector
 	return loose or at
 end
 
-function GraveRanks.apart(here: Vector3, goal: Vector3, wide: number, others: { any }): Vector3
+function GraveRanks.apart(here: Vector3, goal: Vector3, wide: number, others: { any }, calm: boolean?): (Vector3, number)
 	local on = V(goal.X - here.X, 0, goal.Z - here.Z)
 	local far = on.Magnitude
-	local push = Vector3.zero
+	local dir = if far > 0.05 then on / far else Vector3.zero
+	local push, turn, inside = Vector3.zero, Vector3.zero, 0
 	for _, o in others do
 		local off = V(here.X - o.p.X, 0, here.Z - o.p.Z)
-		local need = o.w + wide + GAP
+		local need = o.w + wide + GAP * 0.5
 		local d = off.Magnitude
 		if d < need then
-			-- (the smaller one makes way; two on one spot part sideways)
+			-- (one in the other: straight apart, the smaller one by more; two on one spot part sideways)
 			local way = if d > 0.05 then off / d else V(math.cos(wide * 7), 0, math.sin(wide * 7))
-			push += way * (need - d) * (0.6 + 1.2 * o.w / (o.w + wide))
-			if far > 1 and off:Dot(on) < 0 then
-				-- (it stands right in the way: round it)
-				local side = V(-on.Z, 0, on.X) / far
-				push += side * (if side:Dot(way) >= 0 then 1 else -1) * (need - d)
+			push += way * (need - d) * (0.7 + 1.3 * o.w / (o.w + wide))
+			inside = math.max(inside, 1 - d / need)
+		end
+		-- (one on the way, a few steps ahead: round it, on the side that is nearer)
+		local ahead = -off:Dot(dir)
+		if not calm and far > 1 and ahead > 0 and ahead < math.min(far, need + 7) then
+			local aside = off + dir * ahead
+			local miss = aside.Magnitude
+			if miss < need then
+				local side = if miss > 0.05 then aside / miss else V(-dir.Z, 0, dir.X)
+				turn += side * (need - miss) * (1 - 0.6 * ahead / (need + 7))
 			end
 		end
 	end
-	if push.Magnitude < 0.05 then
-		return goal
+	if inside == 0 and turn.Magnitude < 0.05 then
+		return goal, 0
 	end
-	local step = if far > 0.05 then on / far * math.min(far, 5) else Vector3.zero
-	local to = step + (if push.Magnitude > 7 then push.Unit * 7 else push)
-	return V(here.X + to.X, goal.Y, here.Z + to.Z)
+	-- (well inside another: out of it first, and on after that)
+	local step = dir * math.min(far, 6) * math.max(0, 1 - inside * 2.5) + turn
+	local to = step + (if push.Magnitude > 8 then push.Unit * 8 else push)
+	return V(here.X + to.X, goal.Y, here.Z + to.Z), inside
 end
 return GraveRanks

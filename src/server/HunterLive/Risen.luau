@@ -71,7 +71,8 @@ local function group(): boolean
 			local Steady = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Steady")) :: any
 			Steady.groups()
 			P:RegisterCollisionGroup(Risen.GROUP)
-			P:CollisionGroupSetCollidable(Risen.GROUP, Risen.GROUP, false)
+			-- (among themselves they are solid, as monsters are: nobody can stand in anybody)
+			P:CollisionGroupSetCollidable(Risen.GROUP, Risen.GROUP, true)
 			P:CollisionGroupSetCollidable(Risen.GROUP, Steady.GROUP, false)
 			P:CollisionGroupSetCollidable(Risen.GROUP, Steady.SOLID, false)
 			P:CollisionGroupSetCollidable(Risen.GROUP, Steady.PEOPLE, false)
@@ -83,6 +84,10 @@ end
 function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 	local Hunter = game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter")
 	local Graves = require(Hunter:WaitForChild("Graves")) :: any
+	local Joins: { any } = {}
+	pcall(function()
+		Joins = (require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("MonarchTales")) :: any).JOINS
+	end)
 	local Ranks = require(Hunter:WaitForChild("GraveRanks")) :: any
 	local Monsters = require(Hunter:WaitForChild("Monsters")) :: any
 	local Abilities = require(Hunter:WaitForChild("Abilities")) :: any
@@ -138,6 +143,29 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 		local rec = record(session)
 		if not rec then
 			return nil
+		end
+		-- (one that asked to come along, in a card of this life: Games/BitLeveling/MonarchTales, JOINS)
+		local life = L.lifeOf and L.lifeOf(session)
+		for _, j in (if life and type(life.flags) == "table" then Joins else {}) do
+			if life.flags[j.flag] and not life.flags[j.flag .. "_here"] then
+				local k = rec.graves or Graves.clean(nil)
+				local there, used, new = false, {}, 1
+				for _, e in k.list do
+					there = there or (e.k == j.kind and e.n == j.name)
+					used[e.id] = true
+				end
+				while used[new] do
+					new += 1
+				end
+				if there or #k.list < Graves.slots(L.up().tierOf(session)) then
+					if not there then
+						table.insert(k.list, { id = new, k = j.kind, r = j.rank, n = j.name, s = 1, e = j.elite, kills = 0 })
+						Graves.put(k, new, Graves.places(L.up().tierOf(session)))
+					end
+					rec.graves = k
+					life.flags[j.flag .. "_here"] = true
+				end
+			end
 		end
 		if not rec.graves and make then
 			rec.graves = Graves.clean(nil)
@@ -240,7 +268,7 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 		end
 		dye(model)
 		return { key = key, model = model, hum = hum, speed = hum.WalkSpeed, size = (Monsters.DEFS[e.k].size or 1) * s,
-			wide = math.clamp(U.half(e.k, e.l) * (Monsters.DEFS[e.k].size or 1) * s * 0.9, 1.1, Graves.WIDE) }
+			wide = math.clamp(U.half(e.k, e.l) * (Monsters.DEFS[e.k].size or 1) * s * 0.8, 1.1, Graves.WIDE) }
 	end
 	local function store(b: any)
 		b.model.Parent = nil
@@ -297,18 +325,19 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 		end)
 		return from + way * math.clamp(free - 2, 0, d)
 	end
-	-- who stands where now: theirs (and where each is going), their Hunter, and every other Hunter near
-	local function others(st: any, but: any): { any }
+	-- who takes up room: theirs, their Hunter, and every other Hunter near.
+	-- how: "now" where each stands, "goal" where each is going, nil both
+	local function others(st: any, but: any, how: string?): { any }
 		local out = {}
 		for _, r in st.list do
 			if r ~= but and r.body then
 				local p = r.model.PrimaryPart
-				if p and not r.moving then
-					table.insert(out, { p = p.Position, w = r.wide })
-				end
 				if r.moving then
 					table.insert(out, { p = r.moving.at, w = r.wide })
-				elseif r.place then
+				elseif p and (how ~= "goal" or not r.place) then
+					table.insert(out, { p = p.Position, w = r.wide })
+				end
+				if r.place and how ~= "now" and not r.moving then
 					table.insert(out, { p = r.place, w = r.wide })
 				end
 			end
@@ -1146,17 +1175,30 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 			if here and st and m.body then
 				local d = flat(pos - here).Magnitude
 				local foe = m.target and H.monsterPos(m.target)
-				local near = others(st, m)
+				local near = others(st, m, "now")
 				if foe and d > 0.6 and (m.busyUntil or 0) <= clock.now then
-					-- (round the foe, as far off as it strikes from. The places of the rest are taken)
+					-- (round the foe, as far off as it strikes from. The places of the rest are taken, and a place
+					-- once found is theirs while the foe is in reach of it: nobody runs round it without a reason)
 					local off = flat(pos - foe).Magnitude
+					local melee = off < m.def.reach
 					local body_ = math.min(6, ((m.target.def and m.target.def.size) or 1) * 1.2)
-					local R = math.max(if off < m.def.reach then m.baseReach * 0.8 else off, body_ + m.wide * 0.5)
+					local R = math.max(if melee then m.baseReach * 0.8 else off, body_ + m.wide * 0.5)
 					if off < 60 then
-						local p, far = Ranks.ring(foe, R, if m.place and flat(m.place - foe).Magnitude < R + 12 then m.place else here, m.wide, near, if off < m.def.reach then m.baseReach + 9 else nil)
-						pos = V(p.X, pos.Y, p.Z)
-						-- (in the second row: its arm is that much longer)
-						m.def.reach = if off < m.def.reach then math.max(m.baseReach, far + 1.5) else m.baseReach
+						local claims = others(st, m, "goal")
+						local was = if m.placeBy == m.target then m.place else nil
+						local to = if was then flat(was - foe).Magnitude else 0
+						local gap = flat(here - foe).Magnitude
+						if melee and gap < R + 1 and gap > math.min(R - 2, body_ + 0.5) and Ranks.clear(here, m.wide, claims) then
+							pos, m.def.reach = here, m.baseReach -- (it stands well)
+						elseif was and to > body_ and to < (m.placeR or R) + 1.2 and Ranks.clear(was, m.wide, claims) then
+							pos = V(was.X, pos.Y, was.Z)
+						else
+							local p, far = Ranks.ring(foe, R, here, m.wide, claims, if melee then m.baseReach + 9 else nil)
+							pos, m.placeR = V(p.X, pos.Y, p.Z), far
+							-- (in the second row: its arm is that much longer)
+							m.def.reach = if melee then math.max(m.baseReach, far + 1.5) else m.baseReach
+						end
+						m.placeBy = m.target
 						d = flat(pos - here).Magnitude
 					end
 					m.place = pos
@@ -1165,7 +1207,11 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 					if d <= 0.9 then
 						pos = here
 					end
-					pos = Ranks.apart(here, pos, m.wide, near)
+					local inside
+					pos, inside = Ranks.apart(here, pos, m.wide, near, foe == nil)
+					if inside == 0 and foe and d < 14 then
+						m.hum.WalkSpeed = math.min(m.hum.WalkSpeed, math.max(10, d * 4)) -- (to its place, not past it)
+					end
 				end
 			end
 			m.hum:MoveTo(if m.footing then Npcs.footing.keep(m, pos) else pos)
@@ -1283,7 +1329,7 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 		local wides, who, key = {}, {}, { tostring(st.space.left), tostring(st.space.right) }
 		for _, r in st.list do
 			if not r.till and not r.fallen and not r.tired and (r.body or not st.hidden) then
-				r.wide = r.wide or math.clamp(U.half(r.e.k, r.e.l) * (Monsters.DEFS[r.e.k].size or 1) * scaleOf(r.e) * 0.9, 1.1, Graves.WIDE)
+				r.wide = r.wide or math.clamp(U.half(r.e.k, r.e.l) * (Monsters.DEFS[r.e.k].size or 1) * scaleOf(r.e) * 0.8, 1.1, Graves.WIDE)
 				table.insert(wides, r.wide)
 				table.insert(who, r)
 				table.insert(key, r.id)
@@ -1340,7 +1386,7 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 		r.def.reach = r.baseReach
 		-- (nobody stands in anybody: whoever does goes on till there is room)
 		local crowded = false
-		for _, o in others(st, r) do
+		for _, o in others(st, r, "now") do
 			crowded = crowded or flat(o.p - here).Magnitude < (o.w + r.wide) * 0.92
 		end
 		if gap > (if r.walks then 1.2 else 4.5) or crowded then
@@ -1375,6 +1421,15 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 		end
 		-- (is it getting anywhere?)
 		local to = if goal then flat((goal :: Vector3) - here).Magnitude - r.def.reach - 4 elseif r.walks then flat(seat(st, root, r) - here).Magnitude - 9 else 0
+		if to > 0 and goal then
+			-- (held up by its own in a crowd round the foe: that is waiting its turn)
+			for _, o in others(st, r, "now") do
+				if flat(o.p - here).Magnitude < (o.w + r.wide) * 1.05 then
+					to = 0
+					break
+				end
+			end
+		end
 		if to > 0 and (r.busyUntil or 0) < now then
 			if r.lastPos and flat(here - r.lastPos).Magnitude > 1.4 or not r.lastPos then
 				r.lastPos, r.stuckAt = here, now

@@ -63,7 +63,7 @@ CityMenu.PLACES = {
 	work = { group = "city", title = "Hunter work", sub = "Jobs and the Big Hunt", icon = "tab.work" },
 	whatson = { group = "city", title = "Stories, battles", sub = "People to meet, wars", icon = "tab.story" },
 	ride = { group = "city", title = "Mounts", sub = "Buy one, ride one", icon = "act.bike", key = "mount" },
-	barrow = { group = "city", title = "The Barrow", sub = "Who walks with you", icon = "act.lantern" },
+	barrow = { group = "city", title = "Your monsters", sub = "Keep them, pick who comes", icon = "act.lantern", key = "barrow", fight = 3.2 },
 	news = { group = "city", title = "News", sub = "What you missed", icon = "misc.bell" },
 	settings = { group = "city", title = "Settings", sub = "Sound, screen, keys", icon = "act.cog", fight = 5 },
 	title = { group = "city", title = "Main menu", sub = "Back to the title", icon = "tab.menu" },

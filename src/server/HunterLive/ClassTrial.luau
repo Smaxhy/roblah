@@ -68,6 +68,10 @@ function ClassTrial.install(H: any): any
 	pcall(function()
 		Crown = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("CrownGates"))
 	end)
+	local Own: any = nil -- (each Monarch's own Gate: Games/BitLeveling/MonarchTales)
+	pcall(function()
+		Own = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("MonarchTales"))
+	end)
 	local Heirs: any = nil -- (the Authority's five: server/HunterLive/AuthorityArts)
 	pcall(function()
 		Heirs = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("HeirTrials"))
@@ -101,6 +105,11 @@ function ClassTrial.install(H: any): any
 			local own = if id == "crown_gate" then Crown.weeks[select(2, Crown.week(os.time()))] else Crown.rivals[class or ""] or Crown.rivals.fighter
 			local d = table.clone(own)
 			d.safe, d.rooms, d.class, d.once = true, d.stages, class or "fighter", true
+			return d
+		end
+		if Own and id and Own.gates[id] then
+			local d = table.clone(Own.gates[id])
+			d.class, d.once = class or "fighter", true
 			return d
 		end
 		if Arc and id and Arc.gates[id] then

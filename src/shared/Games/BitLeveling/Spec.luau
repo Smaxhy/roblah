@@ -1050,6 +1050,10 @@ local spec = {
 			for id, d in (require(script.Parent:WaitForChild("CrownGates")) :: any).gates do
 				all[id] = all[id] or d
 			end
+			-- (each Monarch's own: MonarchTales.luau)
+			for id, d in (require(script.Parent:WaitForChild("MonarchTales")) :: any).gates do
+				all[id] = all[id] or d
+			end
 			-- (only for an heir of the Authority: HeirTrials.luau)
 			for id, d in (require(script.Parent:WaitForChild("HeirTrials")) :: any).gates do
 				all[id] = all[id] or d

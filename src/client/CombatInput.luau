@@ -180,7 +180,7 @@ function KEY_ACTION.block()
 	act("block", { on = true })
 end
 -- (fly, the awakened form and the class upgrade listen for their own keys: client/Movement)
-for _, id in { "potion", "lock", "help", "menu", "map", "loadout", "bag", "progress", "shiftlock", "mount", "strings", "life", "raise" } do
+for _, id in { "potion", "lock", "help", "menu", "map", "loadout", "bag", "progress", "shiftlock", "mount", "strings", "life", "raise", "host", "barrow" } do
 	KEY_ACTION[id] = function()
 		act(id, if id == "life" then { key = true } else nil)
 	end
@@ -192,8 +192,8 @@ function KEY_ACTION.heir()
 end
 
 -- what fights, and what opens a panel over the fight
-local FIGHT_KEYS = { dash = true, dodge = true, block = true, lock = true, potion = true, form = true, raise = true, heir = true, skillQ = true, skillE = true, skillR = true, skillT = true, skillG = true }
-local PANEL_KEYS = { strings = true, loadout = true, progress = true, bag = true, map = true, help = true }
+local FIGHT_KEYS = { dash = true, dodge = true, block = true, lock = true, potion = true, form = true, raise = true, host = true, heir = true, skillQ = true, skillE = true, skillR = true, skillT = true, skillG = true }
+local PANEL_KEYS = { strings = true, barrow = true, loadout = true, progress = true, bag = true, map = true, help = true }
 CombatInput.PANEL_KEYS = PANEL_KEYS
 local function mouseLocked(): boolean
 	local ok, yes = pcall(function()

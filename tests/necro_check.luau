@@ -206,7 +206,7 @@ if want(3) then
 	check(same, "the very monster that fell")
 	check(dyed, "in the color of the grave, and it says whose it is")
 	check(shown, "among the city's bodies, but none of its foes")
-	check(group, "and it bumps into no Hunter and none of its own")
+	check(group, "and it is never in a Hunter's way")
 	local said = 0
 	for i = from, #env.serverLog.all do
 		local e = env.serverLog.all[i]

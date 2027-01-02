@@ -4,8 +4,10 @@
 	enough, one sign says the key. Press it and all of them in reach get up at once.
 
 		Raised.wire({ gui, call, toast, hud })     once (client/HunterLive)
-		Raised.on(d, hud)     echo, echoGone, raised, risen, risenDown: what the server tells its owner
-		Raised.fx(d)          { what = "raise" | "rise" | "sink" | "crumble" | "feed", at, r, to, great, by }: everybody's
+		Raised.on(d, hud)     echo, echoGone, echoOdds, raised, raiseMiss, risen, risenDown, risenTired: what the
+		                      server tells its owner
+		Raised.toggle()       the other key ("host"): the lineup comes, or goes back into the ground
+		Raised.fx(d)          { what = "raise" | "call" | "rise" | "sink" | "dust" | "slip" | "crumble" | "feed", at, r, to, great, by }: everybody's
 		Raised.raise()        the key (Hunter/Controls "raise"), LT + L3, or the thumb's button
 		Raised.open()         the window: who walks with you (UI/Barrow)
 		Raised.mine()         are they a Gravecaller?     Raised.waiting(): does the window want an answer?
@@ -132,7 +134,7 @@ local function shapes(list: { any })
 end
 
 -- ── the sign over the nearest ──
-local sign: any, signWords: any, signKey: any = nil, nil, nil
+local sign: any, signWords: any, signKey: any, signOdds: any = nil, nil, nil, nil
 local function signOf(): any
 	if sign and sign.Parent then
 		return sign
@@ -142,15 +144,17 @@ local function signOf(): any
 		return nil
 	end
 	local C = Theme.colors
-	sign = Kit.new("BillboardGui", { Name = "RaiseSign", AlwaysOnTop = true, LightInfluence = 0, ResetOnSpawn = false, Size = UDim2.fromOffset(190, 44), Enabled = false, Parent = env.gui })
-	local row = Kit.new("Frame", { Name = "Row", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Parent = sign }, { Kit.list(7, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center) })
+	sign = Kit.new("BillboardGui", { Name = "RaiseSign", AlwaysOnTop = true, LightInfluence = 0, ResetOnSpawn = false, Size = UDim2.fromOffset(220, 60), Enabled = false, Parent = env.gui })
+	local row = Kit.new("Frame", { Name = "Row", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 36), Parent = sign }, { Kit.list(7, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center) })
 	signKey = Kit.new("TextLabel", {
 		Name = "Key", BackgroundColor3 = C.shade, BackgroundTransparency = 0.1, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(26, 26), FontFace = Theme.fonts.title, TextSize = Theme.type.body, TextColor3 = C.text, LayoutOrder = 1, Parent = row,
 	}, { Kit.corner(Theme.radius.tag), Kit.padding(0, 8, 0, 8), Kit.stroke(JADE, 1.6, 0.1) })
 	signWords = Kit.new("TextLabel", { Name = "Words", BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 26), FontFace = Theme.fonts.title, TextSize = Theme.type.head, TextColor3 = C.text, TextStrokeTransparency = 0.35, LayoutOrder = 2, Parent = row })
+	-- (how likely it is, before you try)
+	signOdds = Kit.new("TextLabel", { Name = "Odds", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 36), Size = UDim2.new(1, 0, 0, 18), FontFace = Theme.fonts.uiMedium, TextSize = Theme.type.body, TextColor3 = C.text, TextStrokeTransparency = 0.35, Parent = sign })
 	return sign
 end
-local function say(e: any?, n: number)
+local function say(e: any?, n: number, lo: number?, hi: number?)
 	local s = signOf()
 	if not s then
 		return
@@ -167,6 +171,10 @@ local function say(e: any?, n: number)
 	signKey.Visible = kind ~= "touch"
 	signKey.Text = if kind == "pad" then "LT + L3" else (Binds and Binds.label("raise") or "Y")
 	signWords.Text = if e.great then "RAISE " .. string.upper(tostring(e.name or "IT")) elseif n > 1 then "RAISE " .. n else "RAISE"
+	local a, b = math.floor((lo or 1) * 100 + 0.5), math.floor((hi or 1) * 100 + 0.5)
+	signOdds.Visible = a < 100
+	signOdds.Text = if a == b then string.format("%d%% chance", a) else string.format("%d%% to %d%% chance each", a, b)
+	signOdds.TextColor3 = if a < 40 then mod("UI/Theme").colors.bad elseif a < 70 then GOLD else mod("UI/Theme").colors.text
 	signWords.TextColor3 = if e.great then GOLD else mod("UI/Theme").colors.text
 end
 
@@ -186,6 +194,7 @@ local function step()
 	local ch = Players.LocalPlayer.Character
 	local root = ch and ch:FindFirstChild("HumanoidRootPart") :: any
 	local list, near = {}, 0
+	local lo, hi = 1, 0
 	for _, e in Raised.echoes do
 		if now >= e.till then
 			away(e)
@@ -194,6 +203,7 @@ local function step()
 			table.insert(list, e)
 			if e.far <= Graves.REACH then
 				near += 1
+				lo, hi = math.min(lo, e.chance or 1), math.max(hi, e.chance or 1)
 			end
 			-- (its last seconds: it pales, so you see that it goes)
 			local left = e.till - now
@@ -209,7 +219,7 @@ local function step()
 	end)
 	shapes(list)
 	local first = list[1]
-	say(if first and first.far <= Graves.REACH and not (ch and ch:GetAttribute("Down")) then first else nil, near)
+	say(if first and first.far <= Graves.REACH and not (ch and ch:GetAttribute("Down")) then first else nil, near, lo, hi)
 	local hud = hudOf()
 	if hud and hud.setRaise and hud.raising ~= near then
 		hud:setRaise(near)
@@ -231,7 +241,7 @@ end
 function Raised.on(d: any, hud: any)
 	if type(d.echo) == "table" then
 		local x = d.echo
-		local e = { id = x.id, at = v3(x.at), great = x.great, name = x.name, kind = x.kind, look = x.look, size = tonumber(x.size) or 1, left = tonumber(x.left) or 14, till = os.clock() + (tonumber(x.left) or 14), far = 0 }
+		local e = { id = x.id, at = v3(x.at), great = x.great, name = x.name, kind = x.kind, look = x.look, size = tonumber(x.size) or 1, left = tonumber(x.left) or 14, till = os.clock() + (tonumber(x.left) or 14), far = 0, chance = tonumber(x.chance) or 1 }
 		if Raised.echoes[e.id] then
 			away(Raised.echoes[e.id])
 		end
@@ -257,6 +267,30 @@ function Raised.on(d: any, hud: any)
 			end
 		end
 	end
+	if type(d.echoOdds) == "table" then
+		for _, o in d.echoOdds do
+			local e = Raised.echoes[o[1]]
+			if e then
+				e.chance = tonumber(o[2]) or e.chance
+			end
+		end
+	end
+	if type(d.raiseMiss) == "table" then
+		-- (one line for all of them: what failed, and what comes of it)
+		local m = d.raiseMiss
+		for _, s in m.slips or {} do
+			local e = Raised.echoes[s[2]]
+			if e and s[3] then
+				e.till = math.max(e.till, os.clock() + 8) -- (it is still there: once more)
+			end
+		end
+		if hud and hud.setNote then
+			hud:setNote(if (m.left or 0) > 0 then tostring(m.name) .. " would not get up. Try once more." elseif m.n == 1 then tostring(m.name or "It") .. " would not get up. The next try is more likely." else m.n .. " would not get up. The next try is more likely.", 4, GOLD)
+		end
+	end
+	if type(d.risenTired) == "table" and hud and hud.setNote then
+		hud:setNote("Out of MP. " .. tostring(d.risenTired.name) .. " goes back until you have more.", 4, GOLD)
+	end
 	if type(d.raised) == "table" and hud and hud.setNote then
 		hud:setNote(if d.raised.kept then tostring(d.raised.great) .. " is yours for good." else tostring(d.raised.great) .. " walks with you.", 5, GOLD)
 	end
@@ -267,6 +301,10 @@ function Raised.on(d: any, hud: any)
 		Raised.state = d.risen or nil
 		local H = mod("UI/RaisedHud")
 		if H then
+			H.key = H.key or function(id: string): string?
+				local B = mod("Binds")
+				return B and B.label(id)
+			end
 			H.set(hud, d.risen)
 		end
 		if d.risen == false then
@@ -284,6 +322,9 @@ Raised.SOUNDS = {
 	["rise!"] = { { "earth.quake", 0.8 }, { "earth.crack", 0.7, 0.8, 0.1 }, { "ghost.exhale", 0.8, 0.65, 0.25 } },
 	sink = { { "earth.scrape", 0.3, 1.1 } },
 	crumble = { { "ab.debris", 0.5, 0.9 }, { "armor.rattle", 0.4, 0.8 } },
+	slip = { { "ghost.exhale", 0.5, 0.75 } },
+	call = { { "void.whisper", 0.55, 1 } },
+	dust = { { "earth.scrape", 0.16, 1.2 } },
 	["crumble!"] = { { "earth.quake", 0.7 }, { "ab.debris", 0.7, 0.75, 0.1 } },
 	feed = { { "ghost.exhale", 0.4, 1.3 } },
 } :: { [string]: { any } }
@@ -320,22 +361,47 @@ function Raised.fx(d: any)
 end
 
 local asking = false
+local raisedAt = -10
 function Raised.raise()
-	-- (only where something lies in reach: the key does nothing else)
+	-- (only where something lies in reach. On a pad, which has no button left, the same one calls the lineup then)
 	local any = false
 	for _, e in Raised.echoes do
 		any = any or (e.far or 0) <= Graves.REACH
 	end
-	if asking or not env.call or not any then
+	if not any then
+		local Input = mod("CombatInput")
+		if Input and Input.kind and Input.kind() == "pad" and os.clock() - raisedAt > 2 then
+			Raised.toggle()
+		end
+		return
+	end
+	if asking or not env.call then
 		return
 	end
 	asking = true
+	raisedAt = os.clock()
 	task.delay(3, function()
 		asking = false -- (never locked by an answer that didn't come)
 	end)
 	task.spawn(function()
 		pcall(env.call, "hwRaise")
 		asking = false
+	end)
+end
+local toggling = 0
+function Raised.toggle()
+	if not env.call or not Raised.mine() or os.clock() - toggling < 0.8 then
+		return
+	end
+	toggling = os.clock()
+	task.spawn(function()
+		local ok, res = pcall(env.call, "hwRisen", { op = "toggle" })
+		if ok and type(res) == "table" and res.error and env.toast then
+			env.toast(res.error)
+			if res.empty then
+				Raised.open()
+			end
+		end
 	end)
 end
 function Raised.mine(): boolean
@@ -347,7 +413,16 @@ end
 function Raised.open()
 	local B = mod("UI/Barrow")
 	if B then
-		B.open({ gui = env.gui, call = env.call, toast = env.toast })
+		local Input, Binds = mod("CombatInput"), mod("Binds")
+		B.open({ gui = env.gui, call = env.call, toast = env.toast, key = function(what: string): string?
+			local kind = if Input and Input.kind then Input.kind() else "keys"
+			if kind == "touch" then
+				return nil
+			elseif kind == "pad" then
+				return "LT + L3"
+			end
+			return Binds and Binds.label(if what == "call" then "host" else "raise")
+		end })
 	end
 end
 function Raised.wire(o: any)

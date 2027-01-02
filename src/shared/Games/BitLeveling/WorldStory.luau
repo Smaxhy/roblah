@@ -123,6 +123,10 @@ WS.RELICS = {
 	ws_far_medal = { name = "The Far Medal", desc = "A medal from a country you helped, on a ribbon in their colors. People abroad stand up when they see it.", effect = { stats = { charisma = 6, luck = 3 } } },
 	ws_heirloom = { name = "The Family Heirloom", desc = "Something of theirs that came to you. You keep it close.", effect = { stats = { willpower = 4, luck = 2 } } },
 }
+-- (and what each Monarch's own Gate gives: MonarchTales.luau)
+for id, r in (require(script.Parent:WaitForChild("MonarchTales")) :: any).relics do
+	WS.RELICS[id] = r
+end
 
 -- the abroad wins (house renown, once each)
 local FAR_REP = 6
