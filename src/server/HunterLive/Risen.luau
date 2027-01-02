@@ -86,7 +86,7 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 	local Graves = require(Hunter:WaitForChild("Graves")) :: any
 	local Joins: { any } = {}
 	pcall(function()
-		Joins = (require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("MonarchTales")) :: any).JOINS
+		Joins = (require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("MonarchTales")) :: any).JOINS
 	end)
 	local Ranks = require(Hunter:WaitForChild("GraveRanks")) :: any
 	local Monsters = require(Hunter:WaitForChild("Monsters")) :: any
