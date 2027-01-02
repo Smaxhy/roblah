@@ -1074,7 +1074,7 @@ THEMES.cavern = {
 		end)
 		-- the roof comes down at its edges, and drips stone
 		for side = -1, 1, 2 do
-			b:deco(V3(room.W * 0.36, 9, room.D * 0.9), room:cf(side * room.W * 0.36, room.H - 2.5, room.D / 2) * CFrame.Angles(0, 0, side * 0.16), deep, M.Slate, { name = "RoofRock" })
+			b:deco(V3(room.W * 0.36, 9, room.D * 0.9), room:cf(side * room.W * 0.33, room.H - 4.5 - room.W * 0.18 * math.sin(0.11), room.D / 2) * CFrame.Angles(0, 0, side * 0.11), deep, M.Slate, { name = "RoofRock" })
 		end
 		for _ = 1, 8 do
 			local len = r(6, 13)
