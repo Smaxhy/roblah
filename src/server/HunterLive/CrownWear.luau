@@ -15,7 +15,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 return function(L: any, U: any): any
 	local W: any = {}
-	local hunter = ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter")
+	local hunter = (_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter")
 	local Looks = require(hunter:WaitForChild("Looks")) :: any
 	local S = L.S
 

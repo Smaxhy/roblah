@@ -23,7 +23,7 @@
 local Homes = {}
 
 local V = Vector3.new
-local Hunter: any = game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter")
+local Hunter: any = (_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Hunter")
 local ForgePlace: any = require(Hunter:WaitForChild("ForgePlace"))
 local PlaceInside: any = require(Hunter:WaitForChild("PlaceInside"))
 local HomeLook: any = require(Hunter:WaitForChild("HomeLook"))

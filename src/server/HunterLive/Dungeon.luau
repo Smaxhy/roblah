@@ -69,7 +69,7 @@ local PACK = { 6, 7, 8, 10, 11, 13 }
 local PACK_STORY = { 6, 7, 8, 9, 10, 11 }
 local WAVES = { { 1, 0.5 }, { 1, 0.5 }, { 1, 0.5 }, { 1, 0.55 }, { 1, 0.55, 0.4 }, { 1, 0.6, 0.45 } }
 -- (the numbers are Hunter/Scaling's, with the rest of the damage model: docs/BALANCE.md)
-local Scaling = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Scaling")) :: any
+local Scaling = require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("Scaling")) :: any
 local CURVE_HP = Scaling.RAID_HP
 local CURVE_DMG = Scaling.RAID_DMG
 -- elites: the most a hall holds (one more in a Red Gate or a Double Dungeon), the chance of each,
@@ -138,7 +138,7 @@ local DOUBLE_HARD = { hp = 1.35, dmg = 1.2, bossHp = 1.3 }
 -- more and hit harder, the breath between rooms is shorter, and THE RED HOARD waits by the boss
 local RED = { hp = 1.25, dmg = 1.15, breath = 0.5, crystals = 2, reward = { name = "The Red Hoard", pay = 3.5, minStars = 3, shinyBoost = 6, rankUp = 1 }, rules = { "No way out until the boss falls.", "Less rest between rooms.", "Everything inside is stronger.", "The Red Hoard waits at the end: a rare weapon and more crystals." } }
 pcall(function()
-	local W = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("HunterWork"))
+	local W = require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("HunterWork"))
 	if type(W.RED) == "table" then
 		for k, v in W.RED do
 			RED[k] = v
@@ -154,7 +154,7 @@ local MID_SCALE = 1.55
 -- are inert and can't be hurt until it's over (the client's cutscene can be skipped; this can't)
 -- (a boss waits while it comes in: how each does and for how long is one table the client films from
 -- too. Met before by everyone here, 1.5 seconds. A party ends it early when most of them ask to)
-local Entrances = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("BossEntrances")) :: any
+local Entrances = require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("BossEntrances")) :: any
 -- ── HIGH-DANGER: a life in the High-Danger world (Engine/HunterWorld.modeOf: "crisis") walks the
 -- same Gate, worse. Its monsters (the boss and the mid-boss too) take DANGER.hp times as much
 -- putting down and hit DANGER.dmg harder, on top of the curve; a hall holds DANGER.elites more
@@ -390,9 +390,9 @@ function Dungeon.install(L: any)
 	-- (down, with the others fighting on: this long for a hand up, or the life ends)
 	local BLEED_OUT = 40
 	local Downed: any = require(script.Parent:WaitForChild("Downed"))
-	local Limp: any = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Limp"))
+	local Limp: any = require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("Limp"))
 	-- (being carried: Engine/Carry's rules)
-	local Carry = Engine.Carry or require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Engine"):WaitForChild("Carry"))
+	local Carry = Engine.Carry or require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Engine"):WaitForChild("Carry"))
 
 	local folder = Instance.new("Folder")
 	folder.Name = "Dungeons"
@@ -417,7 +417,7 @@ function Dungeon.install(L: any)
 	-- brought down. What they took goes back to the raid (a.hp, a.down) for Party.afterBattle.
 	local Looks: any = nil
 	pcall(function()
-		Looks = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Looks"))
+		Looks = require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("Looks"))
 	end)
 	local ALLY_HP = { 160, 260, 420, 700, 1100, 2000 }
 	local MAX_ALLIES = 4
@@ -449,7 +449,7 @@ function Dungeon.install(L: any)
 	-- party leaves. Not in a story's or a practice Gate.
 	local GPeople: any = nil
 	pcall(function()
-		GPeople = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("GuildPeople"))
+		GPeople = require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("GuildPeople"))
 	end)
 	function D.bringRecruits(inst: any, b: any): number
 		local life = inst.hostLife
@@ -611,7 +611,7 @@ function Dungeon.install(L: any)
 	local BossScenes: any = nil
 	do
 		local ok, m = pcall(function()
-			local games = ReplicatedStorage:WaitForChild("LifeSim"):FindFirstChild("Games")
+			local games = (_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):FindFirstChild("Games")
 			local pack = games and games:FindFirstChild(tostring(S.Content.id))
 			local mod = pack and pack:FindFirstChild("BossScenes")
 			return mod and require(mod)
@@ -716,7 +716,7 @@ function Dungeon.install(L: any)
 	-- [BossLooks hook] every boss and mid-boss wears its own look over its kind (Hunter/BossLooks)
 	local BossLooks: any = nil
 	pcall(function()
-		BossLooks = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):FindFirstChild("BossLooks"))
+		BossLooks = require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter"):FindFirstChild("BossLooks"))
 	end)
 	-- looks, lights, music: what fails is said once on this server, and the fight goes on without it
 	local dressSaid: { [string]: boolean } = {}
@@ -4424,7 +4424,7 @@ function Dungeon.install(L: any)
 		end
 		return ok and news or nil
 	end
-	local Drops = require(ReplicatedStorage:WaitForChild("LifeSim").Hunter.Drops) :: any
+	local Drops = require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")).Hunter.Drops) :: any
 	local ChestStand = require(script.Parent:WaitForChild("ChestStand")) :: any
 	local function spawnChest(inst: any, at: Vector3, floorY: number, big: boolean, rare: string?)
 		-- (how it looks and which way it stands: HunterLive/ChestStand; it opens on each player's own screen: client/ChestShow)
@@ -8977,7 +8977,7 @@ function Dungeon.install(L: any)
 			L = L, D = D, goals = DungeonGoals, turns = Dungeon.Turns, cash = cash,
 			scrolls = (function()
 				local names = {}
-				for id, d in (require(ReplicatedStorage:WaitForChild("LifeSim").Games.BitLeveling.Crafting) :: any).SCROLLS do
+				for id, d in (require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")).Games.BitLeveling.Crafting) :: any).SCROLLS do
 					names[id] = d.name
 				end
 				return names

@@ -791,7 +791,7 @@ function StreetLife.install(L: any): any
 		local Guilds = S.HunterLive.guildList
 		if Guilds == nil then
 			local okG, mod = pcall(function()
-				return require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("Guilds")) :: any
+				return require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("Guilds")) :: any
 			end)
 			Guilds = okG and mod or false
 			S.HunterLive.guildList = Guilds

@@ -18,7 +18,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 local Players = game:GetService("Players")
 
-local Looks = require((ReplicatedStorage :: any):WaitForChild("LifeSim").Hunter.ChestLooks) :: any
+local Looks = require((_G.LifeSimTree or (ReplicatedStorage :: any):WaitForChild("LifeSim")).Hunter.ChestLooks) :: any
 
 local Stand = {}
 local count = 0

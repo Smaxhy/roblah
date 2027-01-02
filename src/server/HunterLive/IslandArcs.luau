@@ -42,12 +42,12 @@ IslandArcs.SITE = { saltwind = Vector3.new(-4800, 0, 2560), jeju = Vector3.new(-
 function IslandArcs.install(L: any, tools: any): any
 	local Kit, E, A = tools.Kit, tools.E, tools.A
 	local S, Map = L.S, L.Map
-	local Data = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("IslandArcs"))
+	local Data = require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("IslandArcs"))
 	local Land = require(script.Parent:WaitForChild("IslandLand"))
-	local HARD = (require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Scaling")) :: any).ISLAND
+	local HARD = (require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("Scaling")) :: any).ISLAND
 	local Moods: any = nil
 	pcall(function()
-		Moods = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("WorldMoods"))
+		Moods = require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("WorldMoods"))
 	end)
 	local liveCfg = (S.Config and S.Config.hunterLive) or {}
 	local arcCfg = (type(liveCfg.arcs) == "table" and liveCfg.arcs) or {}
@@ -483,7 +483,7 @@ function IslandArcs.install(L: any, tools: any): any
 				-- (client/IslandSkin shapes the ground on each device: how many of its groups to wait for, and
 				-- what grows out in the wild, for whoever is still too far off to have been sent it)
 				pcall(function()
-					local Skin = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("LandSkin")) :: any
+					local Skin = require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("LandSkin")) :: any
 					local ground, count = nil, 0
 					for _, m in run.always do
 						ground = if m.Name == "Land" then m else ground

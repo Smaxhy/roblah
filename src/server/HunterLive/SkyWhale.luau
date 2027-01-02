@@ -19,7 +19,7 @@ local V = Vector3.new
 
 function Whale.install(X: any): any
 	local Land, Kit, S = X.land, X.Kit, X.S
-	local Hunter = ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter")
+	local Hunter = (_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter")
 	local Path = require(Hunter:WaitForChild("SkyPath")) :: any
 	local W: any = { on = {}, posts = {}, early = 0, boarded = {}, landed = {}, path = Path }
 	local folder = ReplicatedStorage:FindFirstChild("BitLevelingCity")

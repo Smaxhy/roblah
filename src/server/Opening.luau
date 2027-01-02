@@ -31,7 +31,7 @@ function Opening.install(S: any)
 	-- the Hunter record's modules (another job's; read only, never waited on for long)
 	local Progression, Ladder, Sub = nil, nil, nil
 	pcall(function()
-		local shared = ReplicatedStorage:WaitForChild("LifeSim", 10)
+		local shared = (_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim", 10))
 		local hunter = shared and shared:FindFirstChild("Hunter")
 		if hunter then
 			Progression = require(hunter:WaitForChild("Progression", 5) :: any)

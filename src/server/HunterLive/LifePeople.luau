@@ -353,7 +353,7 @@ function LifePeople.install(L: any): any
 				look = m.look
 				return
 			end
-			local Shared = game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")
+			local Shared = (_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"))
 			local Looks = require(Shared.Hunter.Looks) :: any
 			if want.who then
 				-- (the same clothes as on their card: Engine/Scenes.dressed, client/UI/RigView)
@@ -384,7 +384,7 @@ function LifePeople.install(L: any): any
 		if years and years < 12 then
 			-- (a small child is as small as the one you were: Hunter/ChildBody)
 			pcall(function()
-				local ChildBody = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim").Hunter.ChildBody) :: any
+				local ChildBody = require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")).Hunter.ChildBody) :: any
 				r.model:ScaleTo(ChildBody.sizeOf(years))
 				ChildBody.head(r.model, ChildBody.headOf(years))
 				Npcs.plant(r, look, at.Y)

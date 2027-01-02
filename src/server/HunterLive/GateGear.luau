@@ -17,7 +17,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GateGear = {}
 
 function GateGear.install(H: any, X: any): any
-	local Hunter = ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter")
+	local Hunter = (_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter")
 	local Wear = require(Hunter:WaitForChild("Wearables")) :: any
 	local ACTS = (require(Hunter:WaitForChild("WearablesGate")) :: any).ACTS
 	local More = require(script.Parent:WaitForChild("GateGearMore")) :: any

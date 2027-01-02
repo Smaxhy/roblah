@@ -21,7 +21,7 @@
 	To the player: { levNote = { text, title?, tone }, lev = view }, a second after a task was done, never more often.
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Hunter = ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter")
+local Hunter = (_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter")
 local Lev = require(Hunter:WaitForChild("Leveler")) :: any
 local Progression = require(Hunter:WaitForChild("Progression")) :: any
 local Attributes = require(Hunter:WaitForChild("Attributes")) :: any

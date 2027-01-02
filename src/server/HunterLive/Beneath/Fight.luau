@@ -32,7 +32,7 @@ function Fight.install(X: any, _Kit: any, B: any): any
 	local W: any = {}
 	local T = Fight.TUNE
 	local here = script.Parent
-	B.Attacks = B.Attacks or require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Beneath"):WaitForChild("Attacks"))
+	B.Attacks = B.Attacks or require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Beneath"):WaitForChild("Attacks"))
 	local FightKit = require(here:WaitForChild("FightKit")) :: any
 	local Guardians = require(here:WaitForChild("Guardians")) :: any
 	local Powers = require(here:WaitForChild("Powers")) :: any

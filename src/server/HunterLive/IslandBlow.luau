@@ -30,7 +30,7 @@ function Blow.install(c: any, A: any, h: any): any
 	end
 	local R, run, ops = c.R, c.run, c.ops
 	local Kit, ashore = c.Kit, c.ashore
-	local Story = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("IslandStory")) :: any
+	local Story = require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("IslandStory")) :: any
 	local W: any = { state = "in", keepers = {}, rocks = 0, hit = 0, riders = 0 }
 	W.T = T
 	local total = Story.along(T.way, math.huge)

@@ -145,7 +145,7 @@ function Server.start()
 	end
 	started = true
 
-	local Shared = ReplicatedStorage:WaitForChild("LifeSim")
+	local Shared = (_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim"))
 	local Engine = require(Shared:WaitForChild("Engine"))
 	local Content = require(Shared:WaitForChild("Pack"))
 	Leaderboards.setCurrency(Content.meta.currency)
@@ -326,11 +326,13 @@ function Server.start()
 		end
 	end
 
-	local remotes = Shared:FindFirstChild("Remotes")
+	-- (what players can reach: server/ServerKeep keeps the rest of Shared to the server)
+	local public = ReplicatedStorage:WaitForChild("LifeSim")
+	local remotes = public:FindFirstChild("Remotes")
 	if not remotes then
 		remotes = Instance.new("Folder")
 		remotes.Name = "Remotes"
-		remotes.Parent = Shared
+		remotes.Parent = public
 	end
 	local request = Instance.new("RemoteFunction")
 	request.Name = "Request"

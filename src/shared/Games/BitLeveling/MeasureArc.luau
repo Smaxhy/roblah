@@ -251,7 +251,7 @@ function M.install(pack: any)
 			year(sim, life, report)
 		end
 		pcall(function()
-			local HW = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Engine"):WaitForChild("HunterWorld")) :: any
+			local HW = require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Engine"):WaitForChild("HunterWorld")) :: any
 			M.year(life, HW.playerRank(sim, life) or 0)
 		end)
 	end

@@ -34,7 +34,7 @@ function Wild.new(L: any, tools: any, R: any, D: any, help: any, v: any): any
 	local S = L.S
 	local cfg = v.day.wild
 	local Data = R.data
-	local Shared = ReplicatedStorage:WaitForChild("LifeSim")
+	local Shared = (_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim"))
 	local Scaling = require(Shared:WaitForChild("Hunter"):WaitForChild("Scaling")) :: any
 	local Rules = require(Shared:WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("LavaRules")) :: any
 	local Ops = require(script.Parent:WaitForChild("IslandOps")) :: any

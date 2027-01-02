@@ -33,7 +33,7 @@ local function flat(a: Vector3, b: Vector3): number
 end
 local function games(name: string): any
 	local ok, m = pcall(function()
-		return require(RS:WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild(name)) :: any
+		return require((_G.LifeSimTree or RS:WaitForChild("LifeSim")):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild(name)) :: any
 	end)
 	return if ok then m else nil
 end

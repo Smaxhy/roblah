@@ -64,10 +64,10 @@ function Progress.install(L: any): any
 	local walking = L.walking
 	local lifeOf, rankOf, classOf, barOf = L.lifeOf, L.rankOf, L.classOf, L.barOf
 	local Npcs = L.Npcs
-	local Milestones = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Milestones")) :: any
+	local Milestones = require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("Milestones")) :: any
 	local body: (player: Player, session: any, fresh: boolean) -> ()
-	local Scaling = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Scaling")) :: any
-	local Progression = L.Progression or require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Progression"))
+	local Scaling = require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("Scaling")) :: any
+	local Progression = L.Progression or require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("Progression"))
 	local XP = Progression.XP
 	local M = Progression.MASTERY
 	local P = {}
@@ -457,7 +457,7 @@ function Progress.install(L: any): any
 	-- Dungeon's GOING IN TOGETHER): your share of the XP, no more than the day's carried XP
 	-- (Carry.DAY_XP, by your own rank: profile.Data.hlCarry), and never a Hunter Level from it.
 	-- A bounty's pay isn't the Gate's, so it's as ever. ──
-	local Carry = S.Engine and S.Engine.Carry or require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Engine"):WaitForChild("Carry"))
+	local Carry = S.Engine and S.Engine.Carry or require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Engine"):WaitForChild("Carry"))
 	local function dungeons(): any
 		return (S.HunterLive and S.HunterLive.dungeons) or L.dungeons
 	end

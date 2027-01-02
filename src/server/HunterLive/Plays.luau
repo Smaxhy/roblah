@@ -82,7 +82,7 @@ function Plays.install(H: any): any
 	-- on a boss left its Hunter inside the boss). The blow itself still falls on `dest`
 	local FoeBody: any = nil
 	function P.land(c: any, dest: Vector3, dir: Vector3): Vector3
-		FoeBody = FoeBody or require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("FoeBody"))
+		FoeBody = FoeBody or require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("FoeBody"))
 		local big = {}
 		for _, m in H.monstersIn(dest, 3) do
 			if not small(m) and m.model and m.model.PrimaryPart then
@@ -109,7 +109,7 @@ function Plays.install(H: any): any
 	-- Fighter stood a street away from whoever they had just hit (tests/carry_check; the crowns' own step does the same)
 	P.PAST = 8
 	function P.through(from: Vector3, dir: Vector3, far: number, width: number?): number
-		FoeBody = FoeBody or require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("FoeBody"))
+		FoeBody = FoeBody or require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("FoeBody"))
 		local last: number? = nil
 		for _, m in H.along(from, dir, far, math.max(width or 0, 6)) do
 			local mp = H.monsterPos(m)

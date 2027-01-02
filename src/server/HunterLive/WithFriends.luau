@@ -36,7 +36,7 @@
 
 local Players = game:GetService("Players")
 
-local Grade = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("ClearGrade")) :: any
+local Grade = require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("ClearGrade")) :: any
 
 local WithFriends = {}
 

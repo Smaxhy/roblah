@@ -105,7 +105,7 @@ function Crown.install(X: any, Kit: any): any
 		local bar = life and X.L.barOf and X.L.barOf(session, life, X.L.classOf and X.L.classOf(life)) or {}
 		local out = { name = "Your Ultimate", kind = "aoe" }
 		pcall(function()
-			local Abilities = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Abilities")) :: any
+			local Abilities = require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("Abilities")) :: any
 			local ab = bar.G and Abilities.byId[bar.G]
 			if ab then
 				out = { name = ab.name or out.name, kind = tostring(ab.kind) }

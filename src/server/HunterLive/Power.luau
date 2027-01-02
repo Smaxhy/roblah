@@ -35,7 +35,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Power = {}
 
 function Power.install(L: any): any
-	local hunter = ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter")
+	local hunter = (_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter")
 	local Scaling = require(hunter:WaitForChild("Scaling")) :: any
 	local Attributes = require(hunter:WaitForChild("Attributes")) :: any
 	local Progression = require(hunter:WaitForChild("Progression")) :: any

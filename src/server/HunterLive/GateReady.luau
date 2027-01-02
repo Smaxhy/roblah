@@ -70,7 +70,7 @@ function GateReady.kindsOf(inst: any, room: any): { string }
 		add(room.bossId)
 		if scenes == nil then
 			local ok, S = pcall(function()
-				return require((ReplicatedStorage:WaitForChild("LifeSim") :: any).Games.BitLeveling.BossScenes)
+				return require(((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")) :: any).Games.BitLeveling.BossScenes)
 			end)
 			scenes = if ok then S else false
 		end

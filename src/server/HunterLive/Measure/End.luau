@@ -170,7 +170,7 @@ function End.install(X: any, Kit: any): any
 	function W.ability(id: string): any
 		if Abilities == nil then
 			local ok, made = pcall(function()
-				return require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Abilities"))
+				return require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("Abilities"))
 			end)
 			Abilities = if ok then made else false
 		end

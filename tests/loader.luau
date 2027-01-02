@@ -191,6 +191,25 @@ function Loader.preload(node)
 	return node
 end
 
+-- What a player's client is sent of src/shared: server/ServerKeep's own cut of it, as a second tree (the
+-- server reads the whole one, _G.LifeSimTree, as in a running game). A client that opens something only
+-- the server has fails here as it would there. What is made in either as it runs is in both (Remotes).
+function Loader.forPlayers(whole)
+	local theirs = Loader.node("src/shared", "LifeSim", nil)
+	local made = {}
+	rawset(whole, "_dyn", rawget(whole, "_dyn") or made)
+	rawset(theirs, "_dyn", rawget(whole, "_dyn"))
+	local old = Node.Destroy
+	Node.Destroy = function(node)
+		local among = childrenOf(node.Parent)
+		table.remove(among, table.find(among, node))
+	end
+	Loader.require(Loader.node("src/server/ServerKeep.luau", "ServerKeep", nil)).prune(theirs)
+	Node.Destroy = old
+	Loader.globals._G = setmetatable({ LifeSimTree = whole }, { __index = _G })
+	return theirs
+end
+
 -- MODELS=asked: the models' data isn't beside its index, as in a running game: Hunter/PackParts asks
 -- for it, and this answers as server/ModelParts does. MODELS=lost: nothing ever comes.
 Loader.asked = require("@lune/process").env.MODELS

@@ -18,7 +18,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Out = {}
 function Out.install(S: any)
-	local Shared = (ReplicatedStorage :: any):WaitForChild("LifeSim")
+	local Shared = (_G.LifeSimTree or (ReplicatedStorage :: any):WaitForChild("LifeSim"))
 	local Opened = require(Shared.Hunter.Opened) :: any
 	pcall(function()
 		local Craft = require(Shared.Games.BitLeveling.Crafting) :: any

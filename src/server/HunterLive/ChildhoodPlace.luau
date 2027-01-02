@@ -554,7 +554,7 @@ function Place.make(spec: any, key: any): any
 	model:SetAttribute("Childhood", k)
 	model.Parent = workspace
 	pcall(function()
-		local WorldKit = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("WorldKit")) :: any
+		local WorldKit = require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("WorldKit")) :: any
 		WorldKit.watch(model)
 	end)
 	return place

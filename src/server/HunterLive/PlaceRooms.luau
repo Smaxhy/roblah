@@ -34,7 +34,7 @@ local RunService = game:GetService("RunService")
 
 local Homes = require(script.Parent:WaitForChild("Homes")) :: any
 local Landing = require(script.Parent:WaitForChild("Landing")) :: any
-local Hunter = ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter")
+local Hunter = (_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter")
 local PlaceLook = require(Hunter:WaitForChild("PlaceLook")) :: any
 local PlaceInside = require(Hunter:WaitForChild("PlaceInside")) :: any
 local HomeLook = require(Hunter:WaitForChild("HomeLook")) :: any

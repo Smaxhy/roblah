@@ -19,7 +19,7 @@ local Forms = {}
 
 function Forms.install(PW: any, H: any, L: any, T: any, R: any): any
 	local P = H.plays or PW.plays
-	local hunter = game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter")
+	local hunter = (_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Hunter")
 	local Data = require(hunter:WaitForChild("Forms")) :: any
 	local Abilities = require(hunter:WaitForChild("Abilities")) :: any
 	local F: any = { Data = Data }

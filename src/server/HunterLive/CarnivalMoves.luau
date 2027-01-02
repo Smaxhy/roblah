@@ -14,7 +14,7 @@
 	over its circle by then. Told to every client as fx "monster": cv_tele, cv_lock, cv_hit, cv_off, cv_pull.
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Attacks = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("CarnivalAttacks")) :: any
+local Attacks = require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("CarnivalAttacks")) :: any
 
 local Moves = {}
 local M: any = nil -- MonsterAI
@@ -432,11 +432,11 @@ function Moves.install(MonsterAI: any, tools: any)
 		learn(id, a)
 	end
 	-- (the kettlekin fight by the same rules: Hunter/LavaAttacks)
-	for id, a in (require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("LavaAttacks")) :: any).LIST do
+	for id, a in (require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("LavaAttacks")) :: any).LIST do
 		learn(id, a)
 	end
 	-- (and the beasts of the Shattered Sky: Hunter/SkyAttacks)
-	for id, a in (require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("SkyAttacks")) :: any).LIST do
+	for id, a in (require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("SkyAttacks")) :: any).LIST do
 		learn(id, a)
 	end
 	T.START.show = function(m: any, sp: any, tgt: any, ctx: any)

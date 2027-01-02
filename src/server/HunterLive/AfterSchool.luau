@@ -14,7 +14,7 @@
 		X.tick(inst, now)        X.over(inst)
 	Only its own Hunter can take a thing, and sees to it alone: a friend in the same Gate loses nothing by it.
 ]]
-local Hunter = game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter")
+local Hunter = (_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Hunter")
 local Things = require(Hunter:WaitForChild("SchoolThings")) :: any
 
 local V3 = Vector3.new

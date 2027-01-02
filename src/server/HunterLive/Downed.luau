@@ -32,7 +32,7 @@
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
-local Limp: any = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Limp"))
+local Limp: any = require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("Limp"))
 
 local Downed = {}
 Downed.THROW = { 1.6, 6 } -- studs, by how much of their Health the blow took

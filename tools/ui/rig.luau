@@ -201,7 +201,7 @@ local function loadHarness()
 	)
 	patch(
 		'sharedRoot = Loader.preload(Loader.node("src/shared", "LifeSim", nil))',
-		'sharedRoot = Loader.preload(Loader.node("src/shared", "LifeSim", nil)) __rig.shared = sharedRoot'
+		'sharedRoot = Loader.preload(Loader.node("src/shared", "LifeSim", nil)) __rig.shared = Loader.forPlayers(sharedRoot)'
 	)
 	patch(
 		"function Methods.WaitForChild(p, name, limit)\n",

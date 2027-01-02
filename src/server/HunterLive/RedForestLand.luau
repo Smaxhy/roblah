@@ -591,7 +591,7 @@ function F.cameras(shot: any, _sign: any): (any, any, any)
 		return V(x, land.floor(x, z) + up, z)
 	end
 	-- (its sky is drawn by each screen: client/RedForestView)
-	require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("RedSky")).build(root, V(0, 10, 0))
+	require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("RedSky")).build(root, V(0, 10, 0))
 	print(string.format("  red forest: %d parts, %d real lights, ground %.2f million studs squared, %d trees to break", B.count, B.lights, land.area / 1e6, F.snaps))
 	return root, nil, {
 		shot("in", at(0, 664, 7), at(0, 480, 20)), shot("glade", at(40, 610, 9), at(-20, 480, 14)), shot("lake", at(90, 330, 12), at(300, 100, 6)), shot("ravine", at(-190, 160, 8), at(-330, 210, 30)),

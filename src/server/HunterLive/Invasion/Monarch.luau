@@ -272,7 +272,7 @@ function Monarch.install(I: any): any
 	local inside, extents = WorldBoss.inside, WorldBoss.extents
 	local BossLooks: any = nil
 	pcall(function()
-		BossLooks = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):FindFirstChild("BossLooks") :: any)
+		BossLooks = require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter"):FindFirstChild("BossLooks") :: any)
 	end)
 	local RANK_DMG = L.RANK_DMG or { 14, 26, 50, 95, 170, 380 }
 	local M: any = {}

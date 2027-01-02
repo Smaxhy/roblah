@@ -68,7 +68,7 @@ function WorldTravel.install(L: any): any
 	do
 		local Countries = nil
 		pcall(function()
-			Countries = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("Countries"))
+			Countries = require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("Countries"))
 		end)
 		for _, c in W.cities(sim.pack.districts, Countries) do
 			if not T.byId[c.id] then

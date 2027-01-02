@@ -42,7 +42,7 @@ NpcHunters.all = {} :: { any }
 
 local NpcHunter: any = nil
 pcall(function()
-	NpcHunter = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("NpcHunter"))
+	NpcHunter = require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("NpcHunter"))
 end)
 NpcHunters.NpcHunter = NpcHunter
 
@@ -93,7 +93,7 @@ local function register(profile: any): ({ string }, string?)
 		if S[basic] == nil then
 			local c = { 220, 220, 230 }
 			pcall(function()
-				local A = require(ReplicatedStorage.LifeSim.Hunter.Abilities)
+				local A = require((_G.LifeSimTree or ReplicatedStorage.LifeSim).Hunter.Abilities)
 				local e = A.ELEMENTS[el]
 				if e then
 					c = { e.core[1], e.core[2], e.core[3] }

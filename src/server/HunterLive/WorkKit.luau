@@ -24,7 +24,7 @@ local Kit = {}
 local Work: any = nil
 function Kit.data(): any
 	if not Work then
-		Work = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("HunterWork"))
+		Work = require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("HunterWork"))
 	end
 	return Work
 end
@@ -410,7 +410,7 @@ end
 -- m.open: { rank, n, ease (Health and blows), untilAt }
 Kit.GATHER = 40
 function Kit.fit(L: any, m: any, o: any): any
-	local Scaling = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Scaling")) :: any
+	local Scaling = require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("Scaling")) :: any
 	local rank = math.clamp(math.floor(o.rank or m.rank or 1), 1, 6)
 	local most = Scaling.typicalUnit(rank)
 	local HW = L.HW or (L.S and L.S.Engine and L.S.Engine.HunterWorld)

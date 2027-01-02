@@ -1235,7 +1235,7 @@ function Turns.install(X: any): any
 	end
 	local function asleepSign(model: Model): Model?
 		local ok, sign = pcall(function()
-			local shapes = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("WayShapes")) :: any
+			local shapes = require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("WayShapes")) :: any
 			local cf, size = model:GetBoundingBox()
 			local s = shapes.build("quiet", Color3.fromRGB(150, 206, 172), 1.3)
 			s:PivotTo(CFrame.new(cf.Position + V3(0, size.Y / 2 + 3, 0)) * cf.Rotation)

@@ -27,7 +27,7 @@ KeepPower.CALM = 6 -- seconds of nothing going on before they are asked
 KeepPower.AGAIN = 2.5 -- the next one owed, after a pick
 
 function KeepPower.install(S: any): any
-	local Hunter = ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter")
+	local Hunter = (_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter")
 	local P = require(Hunter:WaitForChild("GatePowers")) :: any
 	local Progression = require(Hunter:WaitForChild("Progression")) :: any
 	local K: any = { P = P, rng = S.rng or Random.new() }
