@@ -32,8 +32,8 @@ BodyLight.FILL = { pale = 0.3, mid = 0.5 } -- (the most of a body a fill covers:
 BodyLight.OUTLINE = 0.3 -- (a bright outline is at least this see-through)
 BodyLight.UNDER = 0.55 -- (the outline of a Highlight that isn't the newest)
 BodyLight.WHITE = 0.86 -- (the brightest channel of a fill)
-BodyLight.GLOW = 1.6
-BodyLight.FLASH = 2.6
+BodyLight.GLOW = 1.3
+BodyLight.FLASH = 2.2
 BodyLight.NEAR = 110 -- studs from the camera: who is looked at
 BodyLight.POINTS = 14 -- bodies, the nearest first
 BodyLight.LIGHTS = 90

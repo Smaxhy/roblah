@@ -248,7 +248,7 @@ end
 for _ = 1, 30 do
 	BL.step()
 end
-check(glow[1].Brightness > 1.2, string.format("alone again it has its light back (%.2f)", glow[1].Brightness))
+check(glow[1].Brightness > 1, string.format("alone again it has its light back (%.2f)", glow[1].Brightness))
 
 print("5. what is asked for")
 local white = {}
