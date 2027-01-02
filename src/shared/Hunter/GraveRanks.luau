@@ -167,12 +167,57 @@ function GraveRanks.apart(here: Vector3, goal: Vector3, wide: number, others: { 
 			end
 		end
 	end
-	if inside == 0 and turn.Magnitude < 0.05 then
+	if inside == 0 and turn.Magnitude < 0.05 and (calm or far < 0.05) then
 		return goal, 0
 	end
 	-- (well inside another: out of it first, and on after that)
 	local step = dir * math.min(far, 6) * math.max(0, 1 - inside * 2.5) + turn
 	local to = step + (if push.Magnitude > 8 then push.Unit * 8 else push)
+	-- (never a step that ends in somebody: what of it goes at them stops short of them, the rest slides by. Twice,
+	-- for two who stand side by side)
+	if not calm then
+		local want, met = to, nil :: any
+		local function short(step: Vector3): Vector3
+			for _ = 1, 2 do
+				for _, o in others do
+					if me and o.of == me then
+						continue
+					end
+					local dx, dz, need = o.p.X - here.X, o.p.Z - here.Z, o.w + wide + GAP * 0.25
+					local near = need + 8
+					if dx > near or dx < -near or dz > near or dz < -near then
+						continue
+					end
+					local d = math.sqrt(dx * dx + dz * dz)
+					if d > 0.05 then
+						-- (only who would really be met: its width against the line of the step)
+						local at = (step.X * dx + step.Z * dz) / d
+						local free = math.max(0, d - need) * 0.7
+						if at > free and math.abs(step.X * dz - step.Z * dx) / d < need then
+							local less = (at - free) / d
+							step = V(step.X - dx * less, 0, step.Z - dz * less)
+							met = met or o
+						end
+					end
+				end
+			end
+			return step
+		end
+		to = short(want)
+		-- (right behind somebody: round them, on the side the goal is on, or else on the other)
+		if met and inside == 0 and want.Magnitude > 3 and to.Magnitude < 1.5 then
+			local dx, dz = met.p.X - here.X, met.p.Z - here.Z
+			local d = math.max(0.05, math.sqrt(dx * dx + dz * dz))
+			local side = if want.Z * dx - want.X * dz >= 0 then 1 else -1
+			for _, way in { side, -side } do
+				local try = short(V(-dz / d * 4 * way, 0, dx / d * 4 * way))
+				if try.Magnitude > 2 then
+					to = try
+					break
+				end
+			end
+		end
+	end
 	return V(here.X + to.X, goal.Y, here.Z + to.Z), inside
 end
 return GraveRanks

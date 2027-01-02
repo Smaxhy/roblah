@@ -1196,7 +1196,7 @@ function HunterLive.start(opts: any?)
 			step("reign", (require(script.Parent.UI.ReignHud) :: any).set, HunterLive.hud, d.reign)
 		end
 		-- what has fallen near a Gravecaller, and who walks with them
-		if d.echo or d.echoGone or d.echoOdds or d.raised or d.raiseMiss or d.risen ~= nil or d.risenDown or d.risenTired then
+		if d.echo or d.echoGone or d.echoOdds or d.raised or d.raiseMiss or type(d.risen) == "table" or d.risen == false or d.risenDown or d.risenTired then
 			step("raised", (require(script.Parent.Raised) :: any).on, d, HunterLive.hud)
 		end
 		-- an heir's own: what the Reading shows, a step opened, which of the five the key means

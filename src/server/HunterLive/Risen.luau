@@ -1200,7 +1200,7 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 		end,
 		-- (every step of theirs goes through here: to a place that is nobody else's, and round whoever is on the way)
 		move = function(m: any, pos: Vector3)
-			local here = posOf(m)
+			local here = spotOf(m)
 			local st = states[m.owner]
 			if here and st and m.body then
 				local d = flat(pos - here).Magnitude
@@ -1242,6 +1242,11 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 					if inside == 0 and foe and d < 14 then
 						m.hum.WalkSpeed = math.min(m.hum.WalkSpeed, math.max(10, d * 4)) -- (to its place, not past it)
 					end
+				elseif foe and d > 1 then
+					-- (a dive, a leap or a charge: it comes down beside its own, never on one of them. Two that leap
+					-- in the same moment know of each other's spot)
+					pos = Ranks.free(pos, m.wide, others(st, m, "goal"))
+					m.place = pos
 				end
 			end
 			m.hum:MoveTo(if m.footing then Npcs.footing.keep(m, pos) else pos)
@@ -1409,15 +1414,18 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 		return r.via or at
 	end
 	local function lead(st: any, r: any, root: any, now: number)
-		local here = posOf(r) :: Vector3
+		local here = spotOf(r) :: Vector3
 		local at = seat(st, root, r)
 		local gap = flat(at - here).Magnitude
 		r.target, r.place = nil, nil
 		r.def.reach = r.baseReach
 		-- (nobody stands in anybody: whoever does goes on till there is room)
 		local crowded = false
-		for _, o in others(st, r, "now") do
-			crowded = crowded or flat(o.p - here).Magnitude < (o.w + r.wide) * 0.92
+		for _, o in crowd(st) do
+			if o.of ~= r and flat(o.p - here).Magnitude < (o.w + r.wide) * 0.92 then
+				crowded = true
+				break
+			end
 		end
 		if gap > (if r.walks then 1.2 else 4.5) or crowded then
 			r.walks = gap > 1.2
@@ -1438,7 +1446,7 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 	-- far too far off, a floor off, or stuck for good: into the ground where it is, and up beside them. Nothing is
 	-- thrown about and nothing shines: it sinks, and a moment later it comes up (the second half: surface)
 	local function astray(st: any, r: any, root: any, now: number): boolean
-		local here = posOf(r) :: Vector3
+		local here = spotOf(r) :: Vector3
 		local off = here - root.Position
 		local goal = r.target and H.monsterPos(r.target)
 		local far = flat(off).Magnitude
@@ -1451,11 +1459,13 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 		end
 		-- (is it getting anywhere?)
 		local to = if goal then flat((goal :: Vector3) - here).Magnitude - r.def.reach - 4 elseif r.walks then flat(seat(st, root, r) - here).Magnitude - 9 else 0
+		local patience = TUNE.stuck
 		if to > 0 and goal then
-			-- (held up by its own in a crowd round the foe: that is waiting its turn)
-			for _, o in others(st, r, "now") do
-				if flat(o.p - here).Magnitude < (o.w + r.wide) * 1.05 then
-					to = 0
+			-- (one of its own between it and the foe: it waits its turn a while longer before it counts as stuck)
+			local mine = flat((goal :: Vector3) - here).Magnitude
+			for _, o in crowd(st) do
+				if o.of ~= r and flat(o.p - here).Magnitude < o.w + r.wide + 4 and flat((goal :: Vector3) - o.p).Magnitude < mine then
+					patience = TUNE.stuck * 1.45
 					break
 				end
 			end
@@ -1463,7 +1473,7 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 		if to > 0 and (r.busyUntil or 0) < now then
 			if r.lastPos and flat(here - r.lastPos).Magnitude > 1.4 or not r.lastPos then
 				r.lastPos, r.stuckAt = here, now
-			elseif now - (r.stuckAt or now) > TUNE.stuck then
+			elseif now - (r.stuckAt or now) > patience then
 				lost = true
 				U.count.stuck += 1
 			end
@@ -1757,7 +1767,7 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 				r.walks = nil
 				-- (the hall's pillars and ledges are its own foe's to know)
 				r.obstacles, r.ledge = m.obstacles, m.ledge
-				local reachTo = (pos - (posOf(r) :: Vector3)).Magnitude - math.max(0, (m.def and m.def.size or 1) - 1) * 1.6
+				local reachTo = (pos - (spotOf(r) :: Vector3)).Magnitude - math.max(0, (m.def and m.def.size or 1) - 1) * 1.6
 				r.hum.WalkSpeed = math.max(r.body.speed * 1.15, if reachTo > TUNE.chargeFrom then TUNE.charge else 17) * (if (st.hasteTill or 0) > now then 1.2 else 1)
 				local ok, err = pcall(MonsterAI.step, r, m, "monster", pos, math.max(0.5, reachTo), ctx)
 				if not ok then
@@ -1766,6 +1776,16 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 						warn("[Risen] " .. tostring(r.e.k) .. ": " .. tostring(err))
 					end
 					r.hum:MoveTo(pos)
+				end
+				-- (busy with a blow, and one of its own came to stand in it: a step aside while it strikes)
+				if (r.busyUntil or 0) > now and not r.model:GetAttribute("Airborne") then
+					local here = spotOf(r) :: Vector3
+					for _, o in crowd(st) do
+						if o.of ~= r and flat(o.p - here).Magnitude < (o.w + r.wide) * 0.8 then
+							r.hum:MoveTo((Ranks.apart(here, here, r.wide, crowd(st), true, r)))
+							break
+						end
+					end
 				end
 			else
 				lead(st, r, root, now)
