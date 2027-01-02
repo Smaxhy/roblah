@@ -81,18 +81,18 @@ Over a tenth, those ten also reached the weapon's next step or met what it asks 
 |---|---|---|
 | The biggest hit of a perfect A-rank build | under 100,000 | 99,000, whatever is stacked; 95,000 in an ordinary fight |
 | A perfect S-rank Monarch | well past it | 400,000 |
-| Trash at an even rank | 3 to 6 blows | 2.8 to 4.7 (a Healer 5.3) |
-| An elite | 10 to 20 blows | 10.0 to 18.8 |
-| A boss of your rank, alone, a normal player: Easy | 45 to 75 seconds, won 95% | 41 to 78 seconds, won 100% |
-| Medium | 60 to 100 seconds, 85% | 68 to 105 seconds, 98 to 100%; an E boss up to 118 |
-| Hard | 80 to 130 seconds, 70% | 85 to 133 seconds, 80 to 98% by rank; an E boss up to 144 |
-| Extreme | ordinary play about 5%, very good hands half | 5 to 8%, 43 to 62% |
+| Trash at an even rank | 3 to 6 blows, a tenth less since 2 January 2027 | 2.6 to 4.7 (a Healer 5.3) |
+| An elite | 9 to 20 blows | 9.1 to 17.1 |
+| A boss of your rank, alone, a normal player: Easy | 30 to 50 seconds, won 95% | 28 to 49 seconds, won 100% |
+| Medium | 40 to 70 seconds, 85% | 41 to 65 seconds, 100% |
+| Hard | 55 to 90 seconds, 70% or more | 57 to 85 seconds, 99 to 100% |
+| Extreme | ordinary play a third at most, very good hands two thirds | 25 to 41%, 57 to 74%, in about two minutes |
 | A perfect build, Medium | felt | 13 to 22 seconds |
 | One rank over, alone, on Hard, in good hands | a struggle | won 52% (all classes, `tests/scaling_check`) |
 | Two ranks over | lost | won 0% |
 | A rank over the Gate, alone | won | 100%, in 48 seconds at the longest |
 | Two typical Hunters, one rank over, on Hard | won | 95% |
-| Three together on Extreme, one a Healer | a real chance | won 57% |
+| Three together on Extreme, one a Healer | a real chance | won 70% |
 | A new Hunter's first three Gates | almost always | the worst class and Gate 98% |
 | Heavy blows woven in | worth it with every weapon | +13% (axes) to +19% (odachi) damage a second |
 | A boss out in the world, five Hunters of its rank | 5 to 8 minutes, a quarter less below Extreme | 5.0 to 5.3 minutes |
@@ -144,7 +144,9 @@ A boss on Easy, Medium and Hard is set for a **normal player**, alone: middling 
 | Its own arm while a mark falls | down | down | down | swings |
 | Phases, E to S | 2 to 3 | 4 | 4 | 3 to 6 |
 
-**A change of phase** is a moment on Easy, Medium and Hard (`Scaling.PHASE`): no blow takes a Gate's own boss past the next one. While its scene runs, and a second and a half after it, nothing reaches it at all, and it shows: a pale light round its body, its bar dimmed. Then it stands open for 3 seconds. So a very strong build still sees every phase and is paid for the wait, and nothing is taken from its weapon for it.
+**2 January 2027, shorter and softer** (the owner: "bosses take SUPER long", "a little too strong"). About 30% less Health on Easy, Medium and Hard, 24% on Extreme; fewer changes; from 25, 35, 45 or 90 seconds on it tires (`Scaling.TIRE`), for everybody alike. Every boss takes 13% less off you (`BOSS_BITE`), the last ones 7%. To keep the two hardest what they are, Hard's marks come a fifth sooner and Extreme's killing string every 19 seconds (it was 28): more to dodge, nothing heavier. Marked blows an ordinary Hunter of the rank stands up after with no potion, in its first phase and raging, E to S: Easy 18 to 28 and 9 to 15, Medium 12 to 20 and 6 to 9, Hard 12 to 14 and 6 to 7 (about a quarter more than before); the most one takes of a full bar 11%, 18%, 22%, and on Extreme a killing string 57% (65%).
+
+**A change of phase** is a moment on Easy, Medium and Hard (`Scaling.PHASE`): no blow takes a Gate's own boss past the next one. While its scene runs, and 0.6 seconds after it, nothing reaches it at all, and it shows: a pale light round its body, its bar dimmed. Then it stands open for 3 seconds. So a very strong build still sees every phase and is paid for the wait, and nothing is taken from its weapon for it.
 
 From a full bar nobody falls in under four seconds, except on Extreme. **Extreme** has fixed numbers of its own: 2.7 times Medium's base Health and 1.6 times its blows, before what `BossCunning` adds. It is meant for good hands or great gear.
 
