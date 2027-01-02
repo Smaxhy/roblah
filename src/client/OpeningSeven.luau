@@ -26,6 +26,7 @@ OpeningSeven.FILM = "bridge"
 OpeningSeven.NAME, OpeningSeven.MELT, OpeningSeven.OVER = 6.3, 6.78, 6.97 -- (client/Films/Bridge/Plan.T: title, melt, done)
 OpeningSeven.UNDER = 6.46 -- (the film ends here, under the dark: the title's own camera and light are back before it lifts)
 OpeningSeven.FIGURE = 8 -- (seconds its Hunter may take to be dressed; then the plain figure stands in)
+OpeningSeven.STALL = 2.5
 OpeningSeven.STEPS = 10
 
 local function sibling(name: string): any
@@ -84,6 +85,7 @@ function OpeningSeven.prepare(who: any?): any
 				shaped = true
 			end)
 			local by = os.clock() + OpeningSeven.FIGURE
+			local most, since = -1, os.clock()
 			while actor and os.clock() < by and not prep.gone do
 				local fine = actor:whole()
 				local d, t = 0, 0
@@ -95,7 +97,11 @@ function OpeningSeven.prepare(who: any?): any
 					end
 				end
 				prep.part = 0.1 + 0.3 * (if t > 0 then d / t else 1)
-				if fine and d >= t then
+				if d > most then
+					most, since = d, os.clock()
+				end
+				-- (nothing new for a while: nothing more comes, and waiting on only looks broken)
+				if (fine and d >= t) or os.clock() - since > OpeningSeven.STALL then
 					break
 				end
 				task.wait(0.1)
@@ -252,11 +258,13 @@ local function screen(host: Instance): any
 end
 
 -- every other screen of the game waits out of sight while the film runs, those that come up meanwhile too
+local HIDDEN = "HidByOpening"
 local function others(host: Instance, mine: Instance): () -> ()
 	local off: { [any]: boolean } = {}
 	local function hide(x: Instance)
 		if x:IsA("ScreenGui") and x ~= mine and x.Enabled and x.Name ~= "ActorsWings" then
 			off[x] = true
+			x:SetAttribute(HIDDEN, true) -- (OpeningSeven.clear finds it again, whatever became of this function)
 			x.Enabled = false
 		end
 	end
@@ -267,7 +275,8 @@ local function others(host: Instance, mine: Instance): () -> ()
 	return function()
 		conn:Disconnect()
 		for x in off do
-			if x.Parent then
+			if x.Parent and x:GetAttribute(HIDDEN) then
+				x:SetAttribute(HIDDEN, nil)
 				x.Enabled = true
 			end
 		end
@@ -276,7 +285,7 @@ end
 
 -- ── playing it ──
 local KEYS = { Space = true, Escape = true, Return = true, ButtonA = true, ButtonB = true, ButtonStart = true }
-function OpeningSeven.play(o: any?): boolean
+local function play(o: any?): boolean
 	o = o or {}
 	local player = Players.LocalPlayer
 	local host = player and player:WaitForChild("PlayerGui", 10)
@@ -419,12 +428,50 @@ function OpeningSeven.play(o: any?): boolean
 		end)
 	end
 	local left = if began then math.clamp(OpeningSeven.OVER - (os.clock() - began), 0.1, 0.3) else 0.22
-	S.melt(left)
+	pcall(S.melt, left)
 	task.delay(left + 0.03, function()
 		S.gui:Destroy()
 	end)
 	if good then
 		task.wait(left)
+	end
+	return good
+end
+-- HOWEVER IT ENDED: every screen it hid is on again, and nothing of it is over them or takes a press
+function OpeningSeven.clear()
+	local Films = sibling("Films")
+	if Films and Films.playing == OpeningSeven.FILM and Films.abandon then
+		Films.abandon()
+	end
+	local Skyline = sibling("BackdropSkyline")
+	if Skyline and Skyline.film then
+		pcall(Skyline.film, false)
+	end
+	pcall(function()
+		game:GetService("ContextActionService"):UnbindAction("LifeSimOpening")
+	end)
+	local host = Players.LocalPlayer and Players.LocalPlayer:FindFirstChild("PlayerGui")
+	for _, x in if host then host:GetChildren() else {} do
+		if x.Name == "OpeningSevenGui" then
+			x:Destroy()
+		elseif x:IsA("ScreenGui") and x:GetAttribute(HIDDEN) then
+			x:SetAttribute(HIDDEN, nil)
+			x.Enabled = true
+		end
+	end
+end
+function OpeningSeven.play(o: any?): boolean
+	local ok, good = pcall(play, o)
+	if not ok then
+		warn("[BitLeveling] the opening broke: " .. tostring(good))
+		if o and o.prep then
+			pcall(o.prep.destroy)
+		end
+		if o and o.reveal then
+			pcall(o.reveal)
+		end
+		OpeningSeven.clear()
+		return false
 	end
 	return good
 end

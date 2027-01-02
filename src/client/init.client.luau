@@ -85,8 +85,24 @@ if bitLeveling then
 		(require(script:WaitForChild("UI"):WaitForChild("Theme", 5) :: any) :: any).apply({ style = "hunter" })
 	end)
 	pcall(function()
-		Loading = require(script:WaitForChild("UI"):WaitForChild("LoadingScreen", 5) :: any)
-		loadingScreen = Loading.show(nil, {}) -- (the opening brings its own music)
+		-- (the one that has been up since the first moment, src/first: taken over as it stands, its bar goes on)
+		pcall(function()
+			local mod = game:GetService("ReplicatedFirst"):FindFirstChild("LoadingScreen", true)
+			local there = mod and (require(mod :: any) :: any) or nil
+			if there and there.current and not there.current.finished and there.current.gui.Parent then
+				Loading, loadingScreen = there, there.current
+			end
+		end)
+		if not loadingScreen then
+			Loading = require(script:WaitForChild("UI"):WaitForChild("LoadingScreen", 5) :: any)
+			local now = Loading.current
+			loadingScreen = if now and not now.finished and now.gui.Parent then now else Loading.show(nil, {}) -- (the opening brings its own music)
+		end
+		loadingScreen.taken = true
+		loadingScreen.step(Loading.WORDS)
+		pcall(function()
+			Loading.Ready = require(script:WaitForChild("FigureReady", 5) :: any)
+		end)
 	end)
 end
 -- (the title is up, or the app's own screen has moved on from its first words)
@@ -175,8 +191,8 @@ if live or (okCfg and type(Config) == "table" and Config.pack == "BitLeveling") 
 		end
 	end)
 end
--- (the loading screen, 7 seconds at least and 20 at most: the game, your save, the screens, and
--- the figures you're about to see, whole. START NOW cuts it short after a while)
+-- (the loading screen waits only for what comes next: your save and the film, or with no film your save, the city and your
+-- figure. Everything else goes on behind it. START NOW cuts it short after a few seconds)
 local me = game:GetService("Players").LocalPlayer
 local openingPrep: any = nil
 if loadingScreen then
@@ -268,22 +284,31 @@ if loadingScreen then
 			end
 		end
 		local figure = Loading.figureStep(loadingScreen, fitting)
+		-- (is the film next? Then it dresses your Hunter itself, and the title's place has its seven seconds)
+		local function filmNext(): boolean
+			return openingNext and me:GetAttribute("IntroPref") ~= "off"
+		end
 		local ok, err = pcall(Loading.run, loadingScreen, {
-			{ text = "Opening the Gate", weight = 1, max = 10, done = function()
-				return game:IsLoaded()
-			end },
-			{ text = "Finding your save", weight = 1, max = 12, done = function()
+			{ weight = 1, max = 12, done = function()
 				return not Boot or Boot.hello ~= nil
 			end },
-			{ text = "Building the city", weight = 2, max = 8, done = function()
-				pcall(figure.done) -- (your character is begun beside it, not after it)
-				if warmed then
-					pcall(scene)
+			{ weight = 6, max = 14, done = function()
+				if filmNext() then
+					return scene()
 				end
-				return warmed
+				return true
 			end },
-			figure,
-			{ text = "Setting the scene", weight = 4, max = 14, done = scene },
+			-- (the city behind the title: a moment's wait if the film is next, so it has an easy start)
+			{ weight = 1, max = 2, done = function()
+				return warmed or not filmNext()
+			end },
+			{ weight = 3, max = 10, done = function(): (boolean, number?)
+				if filmNext() then
+					return true
+				end
+				local done, part = figure.done()
+				return done and warmed, part
+			end },
 		})
 		pcall(function()
 			kfd.BUDGET, kfd.ARMS_BUDGET = pace[1], pace[3]
@@ -399,17 +424,35 @@ if playOpening then
 			called = true
 			warn("[BitLeveling] the opening didn't end by itself: the menu goes on without it")
 			task.wait(1)
-			pcall(function()
-				local left = me.PlayerGui:FindFirstChild("OpeningSevenGui")
-				if left then
-					left:Destroy()
-				end
-			end)
 		end
+		-- (however it ended: every screen it hid is on, and nothing of it lies over them)
+		pcall(function()
+			local seven = require(script:FindFirstChild("OpeningSeven") :: any) :: any
+			if called then
+				seven.clear()
+			else
+				task.delay(0.6, seven.clear) -- (its dark is still going: a third of a second)
+			end
+		end)
 		revealed = true
 		filming = false
 		if openingPrep then
 			pcall(openingPrep.destroy)
+		end
+	end)
+end
+-- (and from then on somebody looks: two seconds with no screen of the game up, and the menu is brought back)
+if live then
+	task.spawn(function()
+		local by = os.clock() + 90
+		while (filming or not menuMade or (loadingScreen and loadingScreen.gui.Parent)) and os.clock() < by do
+			task.wait(0.25)
+		end
+		local ok, err = pcall(function()
+			(require(script:WaitForChild("MenuGuard", 5) :: any) :: any).start()
+		end)
+		if not ok then
+			warn("[BitLeveling] the menu's guard: " .. tostring(err))
 		end
 	end)
 end

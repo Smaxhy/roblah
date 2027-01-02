@@ -1,8 +1,8 @@
 --[[
 	THE FIRST SCREEN, AND A GAME THAT STARTS WHOLE (src/first, init.client's wait for every piece).
 
-	  1. the first screen is up at once, says how much has arrived, and is gone once the game's own
-	     loading screen is up
+	  1. the loading screen is up at once, says how much has arrived, and the game takes the same one over:
+	     one screen, one bar that never goes back, one line of words
 	  2. the game doesn't start while pieces are still arriving, and starts the moment they're in
 	  3. pieces that never come don't hold it for good
 
@@ -59,24 +59,49 @@ local function driver()
 	client:SetAttribute("Pieces", 20)
 
 	run(FIRST, "first screen", client.UI)
-	h.wait(0.2)
-	check(h.has("BitLevelingFirst"), "the first screen is up at once")
+	h.wait(0.8)
+	check(h.has("BitLevelingLoading"), "the loading screen itself is up at once")
+	local LS = h.ui("LoadingScreen")
+	local one = LS.current
 	check(string.find(text("Percent"), "^%d+%%$") ~= nil and text("Percent") ~= "100%", "it says how much has arrived", text("Percent"))
-	check(string.find(text("Step"), "Downloading") ~= nil, "and what it's doing", text("Step"))
+	check(text("Step") == LS.WORDS, "and one plain line", text("Step"))
 
 	run(ENTRY, "the game", client)
 	h.wait(2)
-	check(not h.has("BitLevelingLoading"), "nothing starts while pieces are missing")
+	check(not one.taken, "nothing starts while pieces are missing")
 	for _ = 1, 39 do
 		piece()
 	end
 	h.wait(1)
-	check(not h.has("BitLevelingLoading"), "not with one missing either")
+	check(not one.taken, "not with one missing either")
 	piece()
-	h.wait(0.4)
-	check(h.has("BitLevelingLoading"), "all of them in: the loading screen is up")
-	h.wait(1.6)
-	check(not h.has("BitLevelingFirst"), "and the first screen is gone")
+	local function bar(): number
+		return tonumber(string.match(text("Percent"), "%d+")) or -1
+	end
+	local was, back, screens, words = bar(), nil, 1, {}
+	for _ = 1, 200 do
+		h.wait(0.1)
+		if not h.has("BitLevelingLoading") then
+			break
+		end
+		if bar() < was then
+			back = was .. " to " .. bar()
+		end
+		was = bar()
+		words[text("Step")] = true
+		local n = 0
+		for _, d in h.realPlayerGui:GetChildren() do
+			n += if d.Name == "BitLevelingLoading" then 1 else 0
+		end
+		screens = math.max(screens, n)
+	end
+	local lines = 0
+	for _ in words do
+		lines += 1
+	end
+	check(one.taken and screens == 1, "all of them in: the game takes that same screen over, there is never a second", screens)
+	check(back == nil and was >= 90, "its bar only goes forward, from the first moment to the end", back or was)
+	check(lines == 1, "and it says the same one line all the time", lines)
 
 	-- pieces that never come
 	for _, d in h.realPlayerGui:GetChildren() do

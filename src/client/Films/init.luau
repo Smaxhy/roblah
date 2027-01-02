@@ -15,7 +15,7 @@
 			o.quick      the size by what is known of this computer, nothing measured (under a loading screen all is slow)
 			o.stop       () -> boolean: nobody wants it any more
 		Films.warm(name) makes its shapes beforehand (yields)       Films.forget() lets all kept shapes go
-		Films.stop()     ends the one that plays, everything given back
+		Films.stop()     ends the one that plays, everything given back       Films.abandon() the same for one that hangs
 		Films.playing    its name, or nil
 	The film's sums: client/Films/<name>; its hands: client/Films/Kit. Offline: tools/films/shoot.
 ]]
@@ -145,6 +145,8 @@ function Films.play(name: string, o: any?): boolean
 	end
 	Films.playing, stopping = name, false
 	local kit, film, show = nil, nil, nil
+	local mine = {}
+	Films.now = mine
 	local step: any = nil
 	local good, why = pcall(function()
 		local tier: string
@@ -160,7 +162,9 @@ function Films.play(name: string, o: any?): boolean
 		if o.hud then
 			local ok, back = pcall(o.hud)
 			show = if ok and type(back) == "function" then back else nil
+			mine.show = show
 		end
+		mine.kit = kit
 		kit:take()
 		local t = o.from or 0
 		local over = math.min(o.to or film.length, film.length)
@@ -180,7 +184,8 @@ function Films.play(name: string, o: any?): boolean
 		film.at(t)
 		kit:flush()
 		RunService:BindToRenderStep("LifeSimFilm", Enum.RenderPriority.Last.Value, function(dt)
-			if done then
+			if done or mine.gone then
+				done = true
 				return
 			end
 			-- (a hitch stops the clock for its length: no moment is ever skipped. But a computer that is slow all the time
@@ -215,11 +220,16 @@ function Films.play(name: string, o: any?): boolean
 				beat += 1
 			end
 			if o.onTime then
-				o.onTime(t)
+				-- (what goes over the film may break: the film itself ends when it should)
+				local fine, whyNot = pcall(o.onTime, t)
+				if not fine and not mine.said then
+					mine.said = true
+					warn("[Films] " .. name .. ", over the picture: " .. tostring(whyNot))
+				end
 			end
 		end)
 		step = true
-		while not done do
+		while not done and not mine.gone do
 			RunService.Heartbeat:Wait()
 		end
 		Films.last = { name = name, tier = tier, t = t, frame = slow, report = kit.report }
@@ -230,6 +240,9 @@ function Films.play(name: string, o: any?): boolean
 			error(failed, 0)
 		end
 	end)
+	if mine.gone then
+		return false
+	end
 	if step then
 		RunService:UnbindFromRenderStep("LifeSimFilm")
 	end
@@ -250,5 +263,21 @@ function Films.play(name: string, o: any?): boolean
 		pcall(o.onDone, good)
 	end
 	return good
+end
+-- one that hangs is given up on: its step, its place, its camera and the screens it hid, now
+function Films.abandon()
+	local m = Films.now
+	if not Films.playing or not m then
+		return
+	end
+	m.gone = true
+	pcall(RunService.UnbindFromRenderStep, RunService, "LifeSimFilm")
+	if m.kit then
+		pcall(m.kit.destroy, m.kit)
+	end
+	if m.show then
+		pcall(m.show)
+	end
+	Films.playing = nil
 end
 return Films

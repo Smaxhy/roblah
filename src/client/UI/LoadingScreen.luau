@@ -1,6 +1,7 @@
 --[[
-	THE LOADING SCREEN (BitLeveling): the first thing a player sees, while the game loads and the
-	Blender meshes are built (Hunter/KitFromData), before the opening.
+	THE LOADING SCREEN (BitLeveling): the first thing a player sees, and the only one before the opening.
+	src/first puts it up (this same file, a copy of it in ReplicatedFirst) while the game downloads; the game
+	takes that very screen over (LoadingScreen.current) and its bar goes on from there.
 
 	A dark street drawn from frames (no images, nothing to download; no painted houses): one Gate
 	on it turning slowly, a Hunter standing in front of it, a few motes of mana. Under it
@@ -16,7 +17,7 @@
 		ls.set(fraction, step?)      the bar (eased) and what's loading
 		LoadingScreen.run(ls, steps)  yields: each step { text, weight?, max?, done = fn() ->
 		                              (finished, fraction?) } until it's done, START NOW, or its max.
-		                              Never under MIN seconds in all, never over MAX
+		                              Never under MIN seconds in all (the download counts), never over MAX
 		LoadingScreen.figureStep(ls, make)   the step that waits for your character to be whole
 		ls.finish(ready?, max?)      the bar full; once ready() (or max s) it fades to black and goes
 		LoadingScreen.curtain(parent, ready, max)   black until ready() (after the opening, while
@@ -44,9 +45,11 @@ LoadingScreen.TIPS = {
 	"Death isn't the end: the next life starts with what you earned.",
 	"Bring friends: start a life together, or raid as a party.",
 }
-LoadingScreen.MIN = 7 -- seconds on screen at least: what's shown next is being built meanwhile
-LoadingScreen.MAX = 20 -- and at most, whatever isn't ready
-LoadingScreen.OFFER = 7 -- START NOW shows after this many seconds of waiting
+LoadingScreen.MIN = 2 -- seconds on screen at least: never a flash
+LoadingScreen.MAX = 16 -- and at most, whatever isn't ready
+LoadingScreen.WORDS = "Loading" -- the one line of it, from the first moment to the last
+LoadingScreen.DOWNLOAD = 0.7 -- how much of the bar is the download (src/first); what the game does with it is the rest
+LoadingScreen.OFFER = 3 -- START NOW shows after this many seconds of waiting
 
 -- (docs/GUI.md) the screen's own colours, and the few the night street is painted in
 local Theme = require(script.Parent:WaitForChild("Theme"))
@@ -216,8 +219,8 @@ function LoadingScreen.show(parent: Instance?, opts: any?): any
 	local fill = make("Frame", { Name = "Fill", Size = UDim2.fromScale(0, 1), BackgroundColor3 = C.fill, BorderSizePixel = 0, ZIndex = 11 }, bar)
 	round(fill, 3)
 	make("UIGradient", { Color = ColorSequence.new(C.fill, C.pale) }, fill)
-	local step = make("TextLabel", { Name = "Step", Position = UDim2.new(0, 0, 1, 10), Size = UDim2.new(1, -60, 0, 18), BackgroundTransparency = 1, Text = "Getting ready", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.sub, FontFace = F.uiMedium, TextSize = 14, ZIndex = 10 }, bar)
-	local pct = make("TextLabel", { Name = "Percent", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 1, 10), Size = UDim2.new(0, 56, 0, 18), BackgroundTransparency = 1, Text = "0%", TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = C.text, FontFace = F.uiBold, TextSize = 14, ZIndex = 10 }, bar)
+	local step = make("TextLabel", { Name = "Step", Position = UDim2.new(0, 0, 1, 10), Size = UDim2.new(1, -60, 0, 18), BackgroundTransparency = 1, Text = LoadingScreen.WORDS, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.sub, FontFace = F.uiMedium, TextSize = 14, ZIndex = 10 }, bar)
+	local pct = make("TextLabel", { Name = "Percent", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 1, 10), Size = UDim2.new(0, 56, 0, 18), BackgroundTransparency = 1, Text = "0%", TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = C.text, FontFace = F.uiMedium, TextSize = 14, ZIndex = 10 }, bar)
 
 	-- a tip, low down, changing every few seconds
 	local tipBox = make("Frame", { Name = "Tip", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, if narrow then -104 else -36), Size = if narrow then UDim2.new(1, -48, 0, 0) else UDim2.new(0, 620, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = C.panel, BackgroundTransparency = 0.25, BorderSizePixel = 0, ZIndex = 10 }, root)
@@ -345,7 +348,7 @@ function LoadingScreen.show(parent: Instance?, opts: any?): any
 		end
 		h.finished = true
 		startNow.Visible = false
-		h.set(1, "Nearly there")
+		h.set(0.98)
 		task.spawn(function()
 			local t0 = os.clock()
 			while ready and os.clock() - t0 < (max or 12) do
@@ -355,6 +358,8 @@ function LoadingScreen.show(parent: Instance?, opts: any?): any
 				end
 				task.wait(0.05)
 			end
+			h.shown = math.max(h.shown, 0.98)
+			h.set(1)
 			-- (an early track nobody took up: the opening didn't play)
 			local m = h.music
 			if m and m.Parent and m:GetAttribute("Early") then
@@ -381,10 +386,14 @@ function LoadingScreen.run(h: any, steps: { any }, opts: any?)
 	total = math.max(total, 1)
 	local began = os.clock()
 	local before = 0
+	-- (the bar goes on from where the download left it: it never starts again)
+	local base = math.clamp(tonumber(h.target) or 0, 0, 0.95)
+	local up = if h.began then math.max(0, began - h.began) else 0
 	local min, max = opts.min or LoadingScreen.MIN, opts.max or LoadingScreen.MAX
 	-- (the bar never waits at the end: with everything done early it fills over what's left of MIN)
 	local function show(real: number, text: string?)
-		pcall(h.set, if min > 0 then math.min(real, (os.clock() - began) / min) else real, text)
+		local k = if min > 0 then math.min(real, (os.clock() - began + up) / min) else real
+		pcall(h.set, base + (1 - base) * k, text)
 	end
 	for _, s in steps do
 		local w = s.weight or 1
@@ -395,7 +404,9 @@ function LoadingScreen.run(h: any, steps: { any }, opts: any?)
 			if not ok or fin or os.clock() - t0 > (s.max or 10) or os.clock() - began > max then
 				break
 			end
-			show((before + w * math.clamp(tonumber(part) or 0, 0, 0.98)) / total)
+			-- (one that can't say how far it is still moves, slower and slower)
+			local creep = 0.9 * (1 - math.exp(-(os.clock() - t0) / 5))
+			show((before + w * math.clamp(math.max(tonumber(part) or 0, creep), 0, 0.98)) / total)
 			if os.clock() - began > (opts.offer or LoadingScreen.OFFER) then
 				pcall(h.offerStart, function() end)
 			end
@@ -404,7 +415,7 @@ function LoadingScreen.run(h: any, steps: { any }, opts: any?)
 		before += w
 		show(before / total)
 	end
-	while not h.started and os.clock() - began < min do
+	while not h.started and os.clock() - began + up < min do
 		show(1)
 		task.wait(0.05)
 	end
@@ -416,8 +427,12 @@ end
 -- `make(world)` puts them into a place of its own (it may yield)
 function LoadingScreen.figureStep(h: any, make: (Instance) -> (), text: string?, max: number?): any
 	local room: any, builtAt = nil, math.huge
-	local Ready: any = nil
+	local Ready: any = LoadingScreen.Ready -- (given by the game: this file may run out of ReplicatedFirst)
+	local most, since = -1, os.clock()
 	pcall(function()
+		if Ready then
+			return
+		end
 		Ready = require((script.Parent :: any).Parent:FindFirstChild("FigureReady"))
 	end)
 	return {
@@ -451,7 +466,11 @@ function LoadingScreen.figureStep(h: any, make: (Instance) -> (), text: string?,
 					end
 				end
 			end
-			return os.clock() - builtAt > 0.3 and d >= t, if t > 0 then d / t else 0
+			if d > most or t == 0 then
+				most, since = d, os.clock()
+			end
+			-- (nothing new for a while: the next screen shows the plain figure until the rest is there)
+			return os.clock() - builtAt > 0.3 and (d >= t or os.clock() - since > 2.5), if t > 0 then d / t else 0
 		end,
 	}
 end
