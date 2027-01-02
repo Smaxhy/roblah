@@ -108,7 +108,7 @@ return {
 		choices = {
 			{ label = "Buy the little house nobody wants", hint = "Opens in ten years: money. More, if you're lucky.", requires = { min = { money = 25 } }, result = { money = -25, setFlags = { "bdi_g_house" }, log = "It's got one room and a lemon tree. The agent drove off very fast, in case you changed your mind." } },
 			{ label = "Put a bar of steel in the deep forge", hint = "Opens in ten years: a weapon, four stars or better.", requires = { form = HUNTERS }, result = { setFlags = { "bdi_g_blade" }, log = "They lowered it on a chain. You couldn't see the bottom. 'See you in ten years,' said the smith, and she meant it." } },
-			{ label = "Make a bet with your doctor", hint = "Opens in ten years: Health and Strength.", result = { setFlags = { "bdi_g_heart" }, log = "'Ten years younger?' she said. 'In ten years?' She wrote it down, with both your names, and stuck it on the wall." } },
+			{ label = "Make your doctor a promise", hint = "Opens in ten years: Health and Strength.", result = { setFlags = { "bdi_g_heart" }, log = "'Ten years younger?' she said. 'In ten years?' She wrote it down, with both your names, and stuck it on the wall." } },
 			{ label = "Start the ten-year sauce", hint = "Opens in ten years: Health and Charisma.", result = { setFlags = { "bdi_g_recipe" }, log = "It's one onion, one bone, and every Sunday for ten years. It smells of boots. It's supposed to, at first." } },
 		},
 	},

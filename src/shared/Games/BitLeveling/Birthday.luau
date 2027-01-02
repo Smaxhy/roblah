@@ -30,7 +30,7 @@ B.CARDS = {
 -- what an age opens. ids: the DO activities it is about (tests/birthday_check holds the two together). hunter: only for
 -- who has the license; free: only who has none or may still change their mind
 B.OPENS = {
-	{ age = 8, text = "Train on your own", ids = { "bl_train" } },
+	{ age = 8, text = "Train on your own", ids = { "train", "drills" } },
 	{ age = 10, text = "Whole days out: arcade, pool, mountain", ids = {} },
 	{ age = 12, text = "Rank Day", ids = {} },
 	{ age = 14, text = "The Hunter gym and Mana drills", hunter = true, ids = { "bl_hunter_gym", "bl_mana_control" } },
@@ -132,6 +132,14 @@ function B.install(pack: any)
 		if life.age >= B.GROW_AGES[1] and life.age <= B.GROW_AGES[2] then
 			local first = life.loops and life.loops.first
 			local stat = B.GROWS[if type(first) == "table" then first.key else first] or B.GROWS.work
+			-- (good at that already: the year goes to whatever you are worst at)
+			if (life.stats[stat] or 100) >= 60 then
+				for _, k in { "strength", "agility", "vitality", "intelligence", "charisma", "willpower", "luck" } do
+					if (life.stats[k] or 100) < (life.stats[stat] or 100) then
+						stat = k
+					end
+				end
+			end
 			if (life.stats[stat] or 100) < 60 then
 				life.stats[stat] += 1
 				b.grew = { age = life.age, stat = stat }

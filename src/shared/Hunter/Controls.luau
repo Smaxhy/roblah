@@ -47,7 +47,7 @@ Controls.ACTIONS = {
 	{ id = "bag", name = "Bag and gear", key = "B", group = "Menus" },
 	{ id = "loadout", name = "Skills menu", key = "K", group = "Menus" },
 	{ id = "progress", name = "Hunter record", key = "J", group = "Menus" },
-	{ id = "help", name = "Help", key = "F1", group = "Menus" },
+	{ id = "help", name = "Help: all keys", key = "F1", group = "Menus", hint = "Every key on one page. Beside somebody in trouble it helps them." },
 	{ id = "upgrade", name = "Class upgrade", key = "U", group = "Menus" },
 	-- (the owner: "make it easier to equip bikes etc like a keybind H": Hunter/Rides)
 	{ id = "mount", name = "Mount / ride", key = "H", group = "Moving", hint = "Get on your best ride (a bike, a car), or off it again." },

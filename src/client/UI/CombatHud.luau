@@ -349,6 +349,7 @@ function CombatHud.new(gui: Instance, opts: any?): any
 	self.wokeAt = 0
 	self.quiet = false
 	self.uses = {}
+	self.did = {} -- (each control, how often it was used: client/UI/FirstTips)
 	self:layout(o.screen, o.input)
 	return self
 end

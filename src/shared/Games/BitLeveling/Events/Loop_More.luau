@@ -42,14 +42,14 @@ return {
 		{ "'Ask me for something nearer.'", "They did, in the end, and it was smaller. You walked to it every day, and home for lunch.", { act = "stepaside", home = 8 } },
 	}),
 	rev("llw_rev_11", {}, "The Man At The Counter", "market", "He's been shouting for an hour, and he's got a point. Nobody can get near him. {llBoss} looks along the row. 'Whoever sorts that out,' says {llBoss}, 'can be {llNext}. I mean it. I'll sign it now.'", {
-		{ "Bring him a chair", "He sat down before he'd noticed. It's hard to shout sitting down. It was about his wife's ring. You found it in the drain.", { act = "review", odds = 0.2, charisma = 2 }, { min = { charisma = 40 } } },
+		{ "Bring him a chair", "He sat down before he'd noticed. It's hard to shout sitting down. It was about his mother's ring. You found it in the drain.", { act = "review", odds = 0.2, charisma = 2 }, { min = { charisma = 40 } } },
 		{ "Shout back", "You both got very loud, and then you both got the giggles. He sends a card at New Year.", { act = "review", odds = -0.02, willpower = 1, name = 3 } },
 		{ "Do what he's asking for", "It wasn't allowed. It was right. It took nine minutes. They wrote a new rule, and it's got your name on it, in small letters.", { act = "review", odds = 0.08, work = -3, luck = 1 } },
 	}),
-	rev("llw_rev_12", { rank = { 1, 6 } }, "Hands Up", "office", "This time {llBoss} isn't choosing. You all are. {llNext}: a show of hands, in the canteen, at noon. {llMate} has brought doughnuts. You've had since eight this morning to think of something.", {
+	rev("llw_rev_12", { rank = { 1, 6 } }, "Hands Up", "office", "This time {llBoss} isn't choosing. You all are. {llNext}: a show of hands, in the canteen, at noon. {llMate} has brought donuts. You've had since eight this morning to think of something.", {
 		{ "Ask everyone what's wrong, and write it down", "You'd got four pages by noon. You read them out. You never did get to the bit about yourself.", { act = "review", odds = 0.2, intelligence = 1 } },
-		{ "Bring better doughnuts", "It got out of hand. There was a cake in the shape of the building. People voted with their mouths full.", { act = "review", odds = 0.06, means = -0.3, luck = 1 } },
-		{ "Put your own hand up for {llMate}", "So did everybody, then. {llMate} sat there with jam on their chin. 'I only brought doughnuts,' they said.", { act = "stepaside", charisma = 2, work = 5 } },
+		{ "Bring better donuts", "It got out of hand. There was a cake in the shape of the building. People voted with their mouths full.", { act = "review", odds = 0.06, means = -0.3, luck = 1 } },
+		{ "Put your own hand up for {llMate}", "So did everybody, then. {llMate} sat there with jam on their chin. 'I only brought donuts,' they said.", { act = "stepaside", charisma = 2, work = 5 } },
 	}),
 	rev("llw_rev_13", { rank = { 3, 9 } }, "What You Found In The Safe", "office", "You were only looking for the stamp. It's a letter to {llBoss}, nine years old. {llBoss} once did something, and somebody else paid for it. {llNext} gets decided on Friday. {llBoss} has just come in, and has seen the safe.", {
 		{ "Put it back, and say you've read it", "{llBoss} sat down. Then {llBoss} picked up the phone, and rang somebody they should have rung nine years ago. It took all of Friday.", { act = "review", odds = 0.1, willpower = 2, remember = { k = "kind", what = "who you gave nine years back to", where = "work" } } },

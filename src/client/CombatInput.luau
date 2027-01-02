@@ -182,7 +182,7 @@ end
 -- (fly, the awakened form and the class upgrade listen for their own keys: client/Movement)
 for _, id in { "potion", "lock", "help", "menu", "map", "loadout", "bag", "progress", "shiftlock", "mount", "strings", "life", "raise" } do
 	KEY_ACTION[id] = function()
-		act(id, if id == "life" then { key = true } else nil)
+		act(id, if id == "life" or id == "help" then { key = true } else nil)
 	end
 end
 

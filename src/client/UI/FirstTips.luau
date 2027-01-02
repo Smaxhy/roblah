@@ -7,7 +7,8 @@
 			                                  said: a line is being spoken, taken: another lesson has the hall
 			find = (name) -> GuiObject?       the thing on the screen with that name
 			seenAt = (GuiObject) -> boolean   it is still on the screen
-			key = (action) -> string?         the player's own key for it (nil: a touch screen)
+			key = (action) -> string?         the player's own key, or the controller's button (nil: a touch screen)
+			kind = () -> "keys"|"pad"|"touch" what is in their hands (none: keys, or touch when `key` knows none)
 			seen = { [key] = true }           the account's flags
 			save = (key) -> ()                a line was seen
 			on = () -> boolean                Settings
@@ -15,6 +16,11 @@
 		FirstTips.step()                      (its own loop calls it; tests call it by hand)
 
 	ONE VOICE AT A TIME: a tip waits while a line is spoken, and steps aside while one is (its time stands still).
+
+	EACH KEY AT THE MOMENT IT IS FIRST USEFUL: B when a weapon came into the bag, J with a point to spend, K once you have
+	moves to pick from, Q when a skill stands ready, C and F when something is about to hit you, X when you are hurt, TAB
+	for a boss, F1 for all of them. `known`: your hands know it already, so it is never said. The fight's lines stand
+	FirstTips.CALM apart: one thing, then room to try it.
 
 	A line goes when what it asks for is done, by its X, or after a while. The skill tree's own hint
 	(ProgressionPanel) is the one for a first point inside the tree.
@@ -32,6 +38,7 @@ local FirstTips = {}
 FirstTips.HOLD = 22 -- seconds on the screen at most
 FirstTips.LEAST = 3 -- shown this long, it counts as seen
 FirstTips.GAP = 6 -- between two of them
+FirstTips.CALM = 20 -- between two lines of a fight (`fight = true`)
 FirstTips.AFTER = 5 -- a step that waits for its moment (red on the floor) is up this long after it, to be read
 
 -- when: now's facts say it is the moment. done: what it asked for has happened.
@@ -71,13 +78,13 @@ FirstTips.LIST = {
 	end, steps = {
 		{ at = "Do_attack", done = function(f)
 			return (f.uses.attack or 0) >= 2
-		end, text = function(_, touch)
-			return if touch then "Press ATTACK to hit it." else "Left click to hit it."
+		end, text = function(_, touch, pad)
+			return if touch then "Press ATTACK to hit it." elseif pad then "Press [RB] to hit it." else "Left click to hit it."
 		end },
 		{ at = "Do_heavy", done = function(f)
 			return (f.uses.heavy or 0) >= 1
-		end, text = function(_, touch)
-			return if touch then "Now HEAVY: slower, and it hits much harder." else "Now right click: slower, and it hits much harder."
+		end, text = function(_, touch, pad)
+			return if touch then "Now HEAVY: slower, and it hits much harder." elseif pad then "Now [RT]: slower, and it hits much harder." else "Now right click: slower, and it hits much harder."
 		end },
 		-- (said when there is one to see: it stood there over a floor with nothing red on it)
 		{ at = "Do_dodge", when = function(f)
@@ -90,12 +97,66 @@ FirstTips.LIST = {
 	}, text = function()
 		return "That's it. Now mix them!"
 	end },
+	-- (the rest of a fight's keys, each when it would have helped: never two in one breath)
+	{ id = "tipSkill", fight = true, at = { "SlotQ", "SkillBar" }, known = function(f)
+		return (f.did.skill or 0) >= 1
+	end, when = function(f)
+		return f.gate and f.fight and f.skill
+	end, text = function(key, touch)
+		return if touch then "A skill is ready. Press the round button to use it. It costs MP." else string.format("A skill is ready. Press%s. It costs MP, and comes back.", key("skillQ"))
+	end },
+	{ id = "tipRoll", fight = true, keysOnly = true, at = { "Do_dodge", "SkillBar" }, known = function(f)
+		return (f.did.dodge or 0) >= 1
+	end, when = function(f)
+		return f.gate and f.fight and f.red
+	end, stays = function(f)
+		return f.gate and f.fight
+	end, text = function(key)
+		return string.format("Press%s to roll. Nothing can hit you while you roll.", key("dodge"))
+	end },
+	{ id = "tipBlock", fight = true, at = { "Do_block", "SkillBar" }, known = function(f)
+		return (f.did.block or 0) >= 1
+	end, when = function(f)
+		return f.gate and f.fight and (f.hp or 1) < 0.85
+	end, text = function(key, touch)
+		return if touch then "Hold BLOCK when it swings. You take far less." else string.format("Hold%s when it swings. You take far less.", key("block"))
+	end },
+	{ id = "tipPotion", fight = true, at = { "Do_potion", "SkillBar" }, known = function(f)
+		return (f.did.potion or 0) >= 1
+	end, when = function(f)
+		return f.gate and f.fight and (f.hp or 1) < 0.5 and (f.potions or 0) > 0
+	end, text = function(key, touch)
+		return if touch then "You're hurt. Press POTION to get Health back." else string.format("You're hurt. Press%s to drink a potion.", key("potion"))
+	end },
+	{ id = "tipLock", fight = true, at = { "Do_lock", "SkillBar" }, known = function(f)
+		return (f.did.lock or 0) >= 1
+	end, when = function(f)
+		return f.gate and f.fight and f.boss
+	end, text = function(key, touch)
+		return if touch then "A boss. LOCK keeps the camera on it." else string.format("A boss. Press%s to keep the camera on it.", key("lock"))
+	end },
+	{ id = "tipGear", at = { "Corner_bag" }, known = function(f)
+		return f.window == "Gear" or (f.did.bag or 0) >= 1
+	end, when = function(f)
+		return f.city and not f.gate and f.newGear
+	end, text = function(key, touch)
+		return if touch then "You found gear. Open your BAG and put it on." else string.format("You found gear. Press%s and put it on.", key("bag"))
+	end },
 	{ id = "tipLevel", at = { "Corner_menu" }, when = function(f)
 		return f.city and not f.gate and (f.points or 0) > 0
 	end, done = function(f)
 		return f.window == "ProgressionPanel" or f.window == "LadderPanel"
 	end, text = function(key)
-		return string.format("You have a skill point. MENU, then Class and skills%s, to spend it.", key("progress"))
+		local k = key("progress")
+		return if k ~= "" then string.format("You have a skill point. Press%s to spend it.", k) else "You have a skill point. MENU, then Class and skills, to spend it."
+	end },
+	{ id = "tipMoves", at = { "Corner_menu" }, known = function(f)
+		return f.window == "Loadout" or (f.did.loadout or 0) >= 1
+	end, when = function(f)
+		return f.city and not f.gate and (f.moves or 0) >= 3 and (f.points or 0) == 0
+	end, text = function(key)
+		local k = key("loadout")
+		return if k ~= "" then string.format("You know more than one move. Press%s to pick which you use.", k) else "You know more than one move. MENU, Class and skills, Moves: pick."
 	end },
 	-- (Hunter/Crowns: the choice of a class's three ways, and the class trial that opens after it)
 	{ id = "tipCrown", at = { "Corner_menu" }, when = function(f)
@@ -103,14 +164,24 @@ FirstTips.LIST = {
 	end, done = function(f)
 		return f.window == "ProgressionPanel" or f.window == "LadderPanel"
 	end, text = function(key)
-		return string.format("Choose your subclass and its Monarch: MENU, then Class and skills%s.", key("progress"))
+		local k = key("progress")
+		return if k ~= "" then string.format("You can choose your subclass and its Monarch now. Press%s.", k) else "Choose your subclass and its Monarch: MENU, then Class and skills."
 	end },
 	{ id = "tipTrial", at = { "UpgradePrompt" }, when = function(f)
 		return f.city and not f.gate and f.trial
 	end, done = function(f)
 		return f.window == "LadderPanel" or f.gate
-	end, text = function()
-		return "Your class trial is open. Press here to see it and your class's Monarchs."
+	end, text = function(key)
+		return string.format("Your class trial is open. Press here%s to see it and its Monarchs.", if key("upgrade") ~= "" then ", or" .. key("upgrade") .. "," else "")
+	end },
+	-- (last of all, when nothing else needs saying: where every key is)
+	{ id = "tipKeys", keysOnly = true, at = { "Corner_menu" }, known = function(f)
+		return f.window == "AllKeys"
+	end, when = function(f)
+		return f.city and not f.gate and f.been
+	end, text = function(key)
+		local k = key("help")
+		return if k ~= "" then string.format("Forgot a key? Press%s to see them all.", k) else "Forgot a button? MENU, then All keys."
 	end },
 	{ id = "tipForge", at = { "Do" }, inWindow = "Forge", when = function(f)
 		return f.window == "Forge"
@@ -124,7 +195,7 @@ FirstTips.LIST = {
 local env: any = nil
 local gui: any = nil
 local shown: any = nil
-local freeAt = 0
+local freeAt, calmAt = 0, 0
 FirstTips.current = nil :: string?
 
 local function layer(): any
@@ -142,6 +213,7 @@ local function away(save: boolean?)
 		return
 	end
 	freeAt = os.clock() + FirstTips.GAP
+	calmAt = os.clock() + FirstTips.CALM
 	if save then
 		env.seen[s.tip.id] = true
 		task.spawn(pcall, env.save, s.tip.id)
@@ -167,7 +239,8 @@ local function put(tip: any, target: any, facts: any)
 		local k = env.key and env.key(action)
 		return if k and k ~= "" then " [" .. k .. "]" else ""
 	end
-	local touch = env.key == nil or env.key("life") == nil
+	local pad = env.kind ~= nil and env.kind() == "pad"
+	local touch = not pad and (env.key == nil or env.key("life") == nil)
 	-- (steps: what is already done is not asked)
 	local n = tip.steps and 1 or nil
 	while n and n < #tip.steps and tip.steps[n].done(facts) do
@@ -175,9 +248,9 @@ local function put(tip: any, target: any, facts: any)
 	end
 	local function words(i: number?): string
 		if i and tip.steps[i] then
-			return string.format("%d/%d  %s", i, #tip.steps, tip.steps[i].text(key, touch))
+			return string.format("%d/%d  %s", i, #tip.steps, tip.steps[i].text(key, touch, pad))
 		end
-		return tip.text(key, touch)
+		return tip.text(key, touch, pad)
 	end
 	local ring = new("Frame", { Name = "Ring", BackgroundTransparency = 1, ZIndex = 2, Parent = g }, { Kit.corner(10), Kit.stroke(C.accentHi, 2, 0) })
 	-- (as tall as its words: one line where the screen is wide, two on a phone)
@@ -267,6 +340,7 @@ function FirstTips.step()
 	end
 	local f = env.facts()
 	f.uses = f.uses or {}
+	f.did = f.did or {}
 	local s = shown
 	if s then
 		-- (somebody speaks: it is out of the way until they are done)
@@ -335,9 +409,9 @@ function FirstTips.step()
 			end
 			return
 		end
-		if s.tip.done and s.tip.done(f, s.was) then
+		if (s.tip.done and s.tip.done(f, s.was)) or (s.tip.known and s.tip.known(f)) then
 			away(true)
-		elseif not fits or not s.tip.when(f) or not s.target.Parent or not env.seenAt(s.target) then
+		elseif not fits or not (s.tip.stays or s.tip.when)(f) or not s.target.Parent or not env.seenAt(s.target) then
 			away(up >= FirstTips.LEAST) -- (something else has the screen: seen, or later again)
 		elseif up > FirstTips.HOLD then
 			away(true)
@@ -346,10 +420,21 @@ function FirstTips.step()
 		end
 		return
 	end
+	-- (done by hand before anybody said it: it is never said)
+	for _, tip in FirstTips.LIST do
+		if tip.known and not env.seen[tip.id] and tip.known(f) then
+			env.seen[tip.id] = true
+			task.spawn(pcall, env.save, tip.id)
+		end
+	end
 	if f.busy or f.said or f.taken or os.clock() < freeAt then
 		return
 	end
+	local touch = env.key == nil or env.key("life") == nil
 	for _, tip in FirstTips.LIST do
+		if (tip.keysOnly and touch) or (tip.fight and (os.clock() < calmAt or not env.seen.tipFight)) then
+			continue
+		end
 		if not env.seen[tip.id] and (f.window == nil or f.window == tip.inWindow) and tip.when(f) then
 			for _, name in tip.at do
 				local t = env.find(name)
