@@ -7,7 +7,7 @@
 	  3. ENTER CITY: standing where you stood, not at home; how long it takes
 	  4. a new life starts at home; so does one that left from inside a home
 	  5. in a fight one line says why not; inside a Gate it offers EXIT GATE
-	  6. the menu has ten entries, and no "Leave the city"
+	  6. the menu has twelve entries, and no "Leave the city"
 	  7. your front door has it too
 	  8. in your car and after a taxi: the same spot; in a scene it waits for the end, then goes; down
 	     on the ground it says so; every one of them ends with a player who can walk
@@ -240,7 +240,7 @@ Rig.run(h, function()
 			n += 1
 		end
 	end
-	check(n == 10, "ten entries", n)
+	check(n == 12, "twelve entries (every key, and the kept monsters, came with January 2)", n)
 	check(not says("Leave the city"), "and Leave the city isn't one of them")
 	for _, id in { "skills", "friends", "map", "whatson" } do
 		if not h.has("CityMenu") then
@@ -366,7 +366,7 @@ Rig.run(h, function()
 		city("first")
 	end
 	h.call("hwGuildHome", { op = "return" })
-	-- with a window open: every one the ten entries can open
+	-- with a window open: every one the entries can open
 	local ids = {}
 	for _, x in { "party", "map", "bag", "skills", "gear", "journal", "friends", "whatson", "guild", "association", "settings", "controls" } do
 		table.insert(ids, x)
