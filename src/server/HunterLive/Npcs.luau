@@ -234,6 +234,7 @@ function Npcs.steady(model: any)
 	pcall(function()
 		local Steady = require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("Steady")) :: any
 		Steady.states(model:FindFirstChildOfClass("Humanoid"))
+		Steady.plain(model:FindFirstChildOfClass("Humanoid"))
 		local box = Steady.body(model)
 		if box then
 			box:SetAttribute("BaseT", 1) -- (never seen, also after they fade and come back)
@@ -1409,12 +1410,15 @@ function Npcs.spawnMonster(rank: number, at: Vector3, incidentId: number, kind: 
 	end
 	kind = if kind and Monsters.DEFS[kind] then kind else list[rng:NextInteger(1, #list)]
 	local def = Monsters.DEFS[kind :: string]
-	local model, hum = Monsters.build(kind :: string)
+	local model, hum = Monsters.copy(kind :: string)
 	place(model, at, def.size)
 	streamWhole(model)
 	model:SetAttribute("Incident", incidentId)
 	model.Parent = folder
 	Npcs.keep(model.PrimaryPart)
+	pcall(function()
+		(require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("Steady")) :: any).plain(hum)
+	end)
 	-- (its own copy of the numbers: a special scales its blow through def.dmg for a moment)
 	local m = { model = model, hum = hum, rank = def.rank, kind = kind, def = table.clone(def), incident = incidentId, cool = 0, target = nil, home = at }
 	MonsterAI.prepare(m, os.clock())

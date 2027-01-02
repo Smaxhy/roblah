@@ -10,6 +10,7 @@
 
 		Steady.body(model)   server, once, when a player's body is made
 		Steady.states(hum)   whoever moves it: the player's own computer; the server for its own
+		Steady.plain(hum)    the server, for those it walks itself: fewer states to look at every step
 		Steady.push(root)    where to push a body from so that it isn't turned: its centre of mass
 		Steady.groups()      the two collision groups: the posed body's (it bumps into nothing) and SOLID,
 		                     the box that stands on the ground (what a Gravecaller raised passes through
@@ -72,6 +73,16 @@ end
 
 function Steady.states(hum: any)
 	for _, name in Steady.OFF do
+		pcall(function()
+			hum:SetStateEnabled((Enum.HumanoidStateType :: any)[name], false)
+		end)
+	end
+end
+
+-- (and what nobody here ever does, asked of every body every step all the same: for those the server walks)
+Steady.NEVER = { "Swimming", "Seated", "Flying" }
+function Steady.plain(hum: any)
+	for _, name in Steady.NEVER do
 		pcall(function()
 			hum:SetStateEnabled((Enum.HumanoidStateType :: any)[name], false)
 		end)

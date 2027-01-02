@@ -223,7 +223,7 @@ local function look(car: any)
 		if car.hid then
 			car.root.CFrame = car.target
 		end
-	elseif S.tween and car.hid ~= not (seen(whereIs(car).Position) or seen(car.target.Position)) then
+	elseif S.tween and car.hid ~= not (seen(car.root.CFrame.Position) or seen(whereIs(car).Position) or seen(car.target.Position)) then -- (where it was left standing, where it is, where it goes)
 		local at, left = whereIs(car), car.untilT - CityLife.t
 		if car.tween then
 			car.tween:Cancel()
@@ -474,12 +474,6 @@ function CityLife.step(dt: number)
 		S.toldAt = CityLife.t
 		tell()
 	end
-	-- the signals turn
-	for _, entry in S.signalNodes do
-		for _, s in entry.signals do
-			S.map.setSignal(s, CityLife.green(entry.node, s.axis))
-		end
-	end
 	-- where the people are (cars wait for them on the crossings): the players, and the walkers
 	-- the server moves (CityLife.walkers, set by server/HunterLive: its civilians)
 	table.clear(S.people)
@@ -500,6 +494,15 @@ function CityLife.step(dt: number)
 				table.insert(S.people, at)
 			end
 		end)
+	end
+	-- the signals turn (eight writes each, told to everybody: only those somebody is near enough to see. The rest have
+	-- turned by the time anybody is)
+	for _, entry in S.signalNodes do
+		if S.tween == nil or seen(entry.node.pos) then
+			for _, s in entry.signals do
+				S.map.setSignal(s, CityLife.green(entry.node, s.axis))
+			end
+		end
 	end
 	for _, car in CityLife.cars do
 		pcall(look, car)

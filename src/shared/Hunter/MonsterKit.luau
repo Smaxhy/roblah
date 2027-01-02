@@ -450,6 +450,25 @@ local function phaseBlocks(model: Model)
 	end
 end
 
+local function minds(model: Model)
+	-- (pcall: the offline tests' models have no signals)
+	pcall(function()
+		for _, name in FORMS do
+			model:GetAttributeChangedSignal(name):Connect(function()
+				phaseBlocks(model)
+			end)
+		end
+	end)
+end
+-- (whoever scales it, Model:ScaleTo, scales its root: it stands on its feet at that size too)
+local function stands(model: Model, root: BasePart)
+	pcall(function()
+		root:GetPropertyChangedSignal("Size"):Connect(function()
+			MonsterKit.stand(model)
+		end)
+	end)
+end
+
 local function lay(model: Model, d: any, s: number, base: CFrame, root: BasePart, rank: number, bare: boolean?)
 	local parts: { [number]: BasePart } = {}
 	local changes = false
@@ -533,15 +552,23 @@ local function lay(model: Model, d: any, s: number, base: CFrame, root: BasePart
 	model:SetAttribute("MonsterDesign", d.id)
 	model:SetAttribute("BossDetail", true) -- (the old kit's extra pieces don't come on top of it)
 	if changes then
-		-- (pcall: the offline tests' models have no signals)
-		pcall(function()
-			for _, name in FORMS do
-				model:GetAttributeChangedSignal(name):Connect(function()
-					phaseBlocks(model)
-				end)
-			end
-		end)
+		minds(model)
 	end
+end
+
+-- a copy of a body (Hunter/Monsters.copy): what its first one listens to, it listens to as well
+function MonsterKit.awaken(model: Model)
+	local root = model.PrimaryPart
+	if not root or model:GetAttribute("MonsterDesign") == nil then
+		return
+	end
+	for _, p in model:GetChildren() do
+		if p:GetAttribute("MKPhase") then
+			minds(model)
+			break
+		end
+	end
+	stands(model, root)
 end
 
 -- a kind's root and body into an empty model, standing on cf. Returns the root and its HipHeight.
@@ -563,12 +590,7 @@ function MonsterKit.body(model: Model, id: string, s: number, cf: CFrame?, bare:
 	if rank then
 		model:SetAttribute("MonsterRank", rank)
 	end
-	-- (whoever scales it, Model:ScaleTo, scales its root: it stands on its feet at that size too)
-	pcall(function()
-		root:GetPropertyChangedSignal("Size"):Connect(function()
-			MonsterKit.stand(model)
-		end)
-	end)
+	stands(model, root)
 	return root, math.max(0.1, d.hip * s)
 end
 
