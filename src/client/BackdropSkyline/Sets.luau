@@ -784,7 +784,7 @@ local function sgate(B: any, f: Instance, ctx: any): any
 	local set: any = { gates = {} }
 	if ctx.GateVfx then
 		local cf = CFrame.lookAt(B:point(0, 330, -60), B:point(-80, 300, 900))
-		local ok, gate = pcall(ctx.GateVfx.new, f, cf, 230, { rank = 6, quality = if B.lite then "lite" else "full", thick = 16 })
+		local ok, gate = pcall(ctx.GateVfx.new, f, cf, 230, { rank = 6, quality = if B.lite then "lite" else "full", thick = 16, split = 4 })
 		if ok and gate then
 			gate:open(2.4)
 			table.insert(set.gates, gate)

@@ -102,19 +102,20 @@ function TitleArt.build(parent: Instance, o: any): any
 		return d
 	end
 	disc(1, P.deep, 0.08, 1)
-	-- (brighter and brighter to the middle: the light is behind it)
+	-- (the water is lit toward the eye, and the eye itself is dark: a white spot there read as a lamp)
 	local STEPS = 16
 	for i = 1, STEPS do
 		local k = i / STEPS
-		disc(0.99 - k * 0.86, P.arm:Lerp(P.pale, k * k), 0.9 - 0.04 * k, 1)
+		disc(0.99 - k * 0.68, P.arm:Lerp(P.pale, k * k * 0.35), 0.92 - 0.02 * k, 1)
 	end
-	local heart = disc(0.12, Color3.new(1, 1, 1), 0.25, 3)
+	local heart = disc(0.28, P.deep:Lerp(Color3.new(0, 0, 0), 0.82), 0, 3)
+	make("UIStroke", { Color = P.pale, Thickness = math.max(1.5, gr * 0.012), Transparency = 0.15 }, heart)
 	-- (rings of light, each lit on one side and turning: the pull to the middle)
 	local rings = {}
 	local RINGS = 9
 	for i = 1, RINGS do
 		local u = (i - 1) / (RINGS - 1)
-		local s = 0.97 - u * 0.76
+		local s = 0.97 - u * 0.62
 		local ring = make("Frame", { Name = "Ring", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(s, s), BackgroundTransparency = 1, ZIndex = 2 }, gate)
 		round(ring)
 		local line = make("UIStroke", { Color = P.arm:Lerp(P.pale, 0.25 + u * 0.75), Thickness = math.max(1.5, gr * (0.03 - u * 0.018)), Transparency = 0.08 }, ring)
@@ -339,7 +340,7 @@ function TitleArt.build(parent: Instance, o: any): any
 			r.g.Rotation = (r.at + t * r.speed) % 360
 		end
 		local beat = math.sin(t * 1.1) * 0.5 + 0.5
-		heart.Size = UDim2.fromScale(0.12 + beat * 0.018, 0.12 + beat * 0.018)
+		heart.Size = UDim2.fromScale(0.27 + beat * 0.018, 0.27 + beat * 0.018)
 		for _, m in motes do
 			local k = (m.at + t * m.speed) % 1
 			m.f.Position = UDim2.fromOffset(px(gx + m.x * gr * (1 - k * 0.35) + math.sin(t * 0.7 + m.phase) * 7), px(ground - k * H * (if tall then 0.34 else 0.62)))

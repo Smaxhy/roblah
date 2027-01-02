@@ -619,6 +619,16 @@ local function dumpScene(env: any, take: string, mod: any): (any, any)
 					reflectance = r3(d.Reflectance),
 				})
 			end
+		elseif d:IsA("Beam") and (d.Texture == nil or tostring(d.Texture) == "") and d.Attachment0 and d.Attachment1 then
+			-- (a beam as one straight stroke, a thin plate facing the camera: what Roblox draws of one far away)
+			counts.beams = (counts.beams or 0) + 1
+			local p0, p1 = attWorld(d.Attachment0).Position, attWorld(d.Attachment1).Position
+			local wide, long = (d.Width0 + d.Width1) / 2, (p1 - p0).Magnitude
+			if long > 0.01 and wide > 0.01 then
+				local x = (p1 - p0).Unit
+				local z = x:Cross((env.camera.CFrame.Position - p0):Cross(x)).Unit
+				table.insert(parts, { name = "Beam", class = "Part", shape = "Block", size = { long * 1.03, wide, 0.02 }, cframe = cf12(roblox.CFrame.fromMatrix((p0 + p1) / 2, x, z:Cross(x), z)), color = colorSeq(d.Color)[1][1] and c3(d.Color.Keypoints[1].Value) or { 1, 1, 1 }, material = "Neon", transparency = r3(d.Transparency.Keypoints[1].Value), reflectance = 0 })
+			end
 		elseif d:IsA("Light") then
 			counts.lights += 1
 			local host = d.Parent
