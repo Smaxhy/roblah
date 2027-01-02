@@ -503,6 +503,9 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 			return nil
 		end
 		st = { player = player, list = {}, echoes = {}, look = V(0, 0, -1), nextT = 0, foeAt = 0, kills = 0, trail = {}, asks = 0 }
+		-- (where they stand from the start: whoever is raised first in a Gate doesn't go down again at once)
+		local w = H.walking[player]
+		st.room = w and w.dungeon
 		states[player] = st
 		return st
 	end
