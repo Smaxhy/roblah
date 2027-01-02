@@ -46,6 +46,7 @@ function LandSkin.hides(name: string): boolean
 	return k ~= nil and k ~= "s"
 end
 local LOOK = { p = "LeafyGrass", l = "LeafyGrass", t = "Wood", b = "Basalt", g = "Grass", r = "Slate", h = "Fabric", w = "SmoothPlastic", f = "SmoothPlastic", o = "SmoothPlastic", c = "Basalt" }
+LandSkin.FIRM = 1.7 -- (studs between a big rock's shape and its block, no more)
 LandSkin.HIGH = 72 -- (above this the far skin runs over the ledges)
 
 local V, C3 = Vector3.new, Color3.new
@@ -77,7 +78,15 @@ end
 local function one(x: number): string
 	return string.char(FIRST + math.clamp(floor(x + 0.5), 0, BASE - 1))
 end
-LandSkin.EACH = 17 -- (signs a thing)
+LandSkin.EACH = 19 -- (signs a thing)
+-- the turn that lays straight up along this direction, the short way: what leans or lies is that after its yaw
+local function leaning(up: Vector3): CFrame
+	local axis = V(up.Z, 0, -up.X)
+	if axis.Magnitude < 1e-3 then
+		return CFrame.identity
+	end
+	return CFrame.fromAxisAngle(axis.Unit, math.acos(math.clamp(up.Y, -1, 1)))
+end
 function LandSkin.pack(root: any, origin: Vector3): string
 	local out = {}
 	for _, p in root:GetDescendants() do
@@ -87,20 +96,24 @@ function LandSkin.pack(root: any, origin: Vector3): string
 			local cf, size = p.CFrame, p.Size
 			local up, right = cf.UpVector, cf.RightVector
 			-- (a round trunk lies along its own X)
-			if kind == "t" and abs(right.Y) > 0.7 then
-				size, right = V(size.Y, size.X, size.Z), up
+			if kind == "t" and size.X > size.Y * 1.5 then
+				size, right, up = V(size.Y, size.X, size.Z), up, right
 			end
-			local yaw = math.atan2(-right.Z, right.X) % (2 * math.pi)
 			if kind == "s" and abs(up.Y) < 0.99 then
 				-- (a corner's, laid on its side: the square it stands on)
 				local w = size.X / 2
 				local a, b, c = abs(cf.RightVector.X) * w + abs(up.X) * size.Y / 2 + abs(cf.LookVector.X) * size.Z / 2, abs(right.Y) * w + abs(up.Y) * size.Y / 2 + abs(cf.LookVector.Y) * size.Z / 2, abs(cf.RightVector.Z) * w + abs(up.Z) * size.Y / 2 + abs(cf.LookVector.Z) * size.Z / 2
-				size, right = V(a, b, c) * 2, V(1, 0, 0)
+				size, right, up = V(a, b, c) * 2, V(1, 0, 0), V(0, 1, 0)
 			end
+			if up.Y < 0 then
+				up, right = -up, -right
+			end
+			right = leaning(up):VectorToObjectSpace(right)
+			local yaw = math.atan2(-right.Z, right.X) % (2 * math.pi)
 			local wears = p:GetAttribute("WorldRole") ~= nil
 			local c = p.Color
 			table.insert(out, (if wears then kind:upper() else kind) .. two((at.X + 2000) * 2) .. two((at.Y + 60) * 10) .. two((at.Z + 2000) * 2)
-				.. two(size.X * 20) .. two(size.Y * 20) .. two(size.Z * 20) .. one(yaw / (2 * math.pi) * BASE) .. one(c.R * 89) .. one(c.G * 89) .. one(c.B * 89))
+				.. two(size.X * 20) .. two(size.Y * 20) .. two(size.Z * 20) .. one(floor(yaw / (2 * math.pi) * BASE + 0.5) % BASE) .. one(math.acos(math.clamp(up.Y, -1, 1)) / (math.pi / 2) * 89) .. one(floor(math.atan2(up.Z, up.X) / (2 * math.pi) * BASE + 0.5) % BASE) .. one(c.R * 89) .. one(c.G * 89) .. one(c.B * 89))
 		end
 	end
 	return table.concat(out)
@@ -117,10 +130,13 @@ function LandSkin.unpack(text: string): { any }
 			return byte(text, n + i) - FIRST
 		end
 		local k = text:sub(n, n)
+		local yaw = sign(13) / BASE * 2 * math.pi
+		local tip, way = sign(14) / 89 * math.pi / 2, sign(15) / BASE * 2 * math.pi
+		local lean = if tip == 0 then nil else leaning(V(math.cos(way) * sin(tip), math.cos(tip), sin(way) * sin(tip)))
 		table.insert(out, {
 			kind = k:lower(), worn = k ~= k:lower(),
 			at = V(get(1) / 2 - 2000, get(3) / 10 - 60, get(5) / 2 - 2000), size = V(get(7), get(9), get(11)) / 20,
-			yaw = sign(13) / BASE * 2 * math.pi, color = C3(sign(14) / 89, sign(15) / 89, sign(16) / 89),
+			yaw = yaw, turn = if lean then lean * CFrame.Angles(0, yaw, 0) else CFrame.Angles(0, yaw, 0), color = C3(sign(16) / 89, sign(17) / 89, sign(18) / 89),
 		})
 	end
 	return out
@@ -690,8 +706,16 @@ function LandSkin.tile(land: any, ti: number, tj: number, fine: boolean, rest: (
 	end
 	-- a rock, a clump of leaves, a cap of turf: a block with its corners broken off. taper: how much of its width
 	-- its top keeps; flat: its top stays level (turf)
-	local function lump(b: any, cf: CFrame, s: Vector3, color: Color3, seed: number, soft: number, taper: number, flat: boolean?)
+	-- (firm: this many studs at most between it and the block it stands for, which is what stops a Hunter: a big rock
+	-- with a tenth of its width broken off would be a wall nobody sees)
+	local function lump(b: any, cf: CFrame, s: Vector3, color: Color3, seed: number, soft: number, taper: number, flat: boolean?, firm: number?)
 		local ids = {}
+		local rx, rz = 0.2, 0.2
+		if firm then
+			local w = max(s.X, s.Z)
+			taper, soft = max(taper, 1 - firm * 0.5 / w), min(soft, firm * 0.55 / w)
+			rx, rz = min(0.2, firm * 0.7 / s.X), min(0.2, firm * 0.7 / s.Z)
+		end
 		for a = -1, 1 do
 			for u = -1, 1 do
 				for w = -1, 1 do
@@ -701,7 +725,7 @@ function LandSkin.tile(land: any, ti: number, tj: number, fine: boolean, rest: (
 						local k = if far3 == 3 then 1 - soft else if far3 == 2 then 1 - soft * 0.25 else 1.05
 						local jx, jy, jz = hash(a + 5, u + 7, seed + w), hash(u + 3, w + 9, seed + a), hash(w + 2, a + 8, seed + u)
 						local t = if u > 0 then taper elseif u < 0 then 1 else (1 + taper) / 2 + 0.06
-						local v = V(a * s.X * (k + (jx - 0.5) * 0.2) * t, u * s.Y * (if flat then 1 else k + (jy - 0.5) * 0.16), w * s.Z * (k + (jz - 0.5) * 0.2) * t)
+						local v = V(a * s.X * (k + (jx - 0.5) * rx) * t, u * s.Y * (if flat then 1 elseif firm then 1 + math.clamp((k + (jy - 0.5) * 0.16 - 1) * s.Y, -0.9, 0.9) / s.Y else k + (jy - 0.5) * 0.16), w * s.Z * (k + (jz - 0.5) * rz) * t)
 						ids[(a + 1) * 9 + (u + 1) * 3 + w + 2] = add(b, cf:PointToWorldSpace(v), color:Lerp(BLACK, if u < 0 then 0.24 else 0):Lerp(WHITE, jx * 0.14 + (if u > 0 then 0.05 else 0)))
 					end
 				end
@@ -737,7 +761,7 @@ function LandSkin.tile(land: any, ti: number, tj: number, fine: boolean, rest: (
 		end
 	end
 	-- a standing shape of n sides: rings from the foot up { height, width } round a middle, closed on top
-	local function turned(b: any, cf: CFrame, n: number, rings: { { number } }, color: Color3, seed: number, ragged: number, tilt: number)
+	local function turned(b: any, cf: CFrame, n: number, rings: { { number } }, color: Color3, seed: number, ragged: number, tilt: number, squash: number?)
 		local last
 		for r, g in rings do
 			local ring = {}
@@ -749,7 +773,7 @@ function LandSkin.tile(land: any, ti: number, tj: number, fine: boolean, rest: (
 					local a = (q + (r % 2) * 0.5 * (if ragged > 0 then 1 else 0)) / n * 2 * math.pi
 					local w = g[2] * (1 - ragged * (if q % 2 == 0 then 0.5 + hash(q, seed, r) * 0.6 else hash(q, seed, r) * 0.25))
 					local y = g[1] + (if top then math.cos(a + seed) * g[2] * tilt else 0) - (if ragged > 0 and q % 2 == 1 then g[2] * 0.12 else 0)
-					ring[q] = add(b, cf:PointToWorldSpace(V(math.cos(a) * w, y, math.sin(a) * w)), color:Lerp(BLACK, if r == 1 then 0.26 else 0.04):Lerp(WHITE, hash(q, seed) * 0.12))
+					ring[q] = add(b, cf:PointToWorldSpace(V(math.cos(a) * w, y, math.sin(a) * w * (squash or 1))), color:Lerp(BLACK, if r == 1 then 0.26 else 0.04):Lerp(WHITE, hash(q, seed) * 0.12))
 				end
 			end
 			if last then
@@ -787,7 +811,7 @@ function LandSkin.tile(land: any, ti: number, tj: number, fine: boolean, rest: (
 				end
 			end
 		end
-		lump(buf(g.mat), g.cf, g.size / 2, g.color, floor(g.cf.X * 3 + g.cf.Z * 7 + n), 0.2, if capped then 1 else 0.62, g.turf)
+		lump(buf(g.mat), g.cf, g.size / 2, g.color, floor(g.cf.X * 3 + g.cf.Z * 7 + n), 0.2, if capped then 1 else 0.62, g.turf, if fine then LandSkin.FIRM else nil)
 	end
 	-- what grows and stands out in the wild
 	local tall = LandSkin.high(land, ti, tj)
@@ -800,7 +824,7 @@ function LandSkin.tile(land: any, ti: number, tj: number, fine: boolean, rest: (
 			rest()
 		end
 		local b = buf(LOOK[g.kind] or "Slate")
-		local cf = CFrame.new(g.at) * CFrame.Angles(0, g.yaw, 0)
+		local cf = CFrame.new(g.at) * (g.turn or CFrame.Angles(0, g.yaw, 0))
 		local h: Vector3 = g.size / 2
 		local seed = floor(g.at.X * 3 + g.at.Z * 7)
 		if g.kind == "p" then
@@ -811,14 +835,18 @@ function LandSkin.tile(land: any, ti: number, tj: number, fine: boolean, rest: (
 		elseif g.kind == "t" then
 			turned(b, cf, if fine then 6 else 4, { { -h.Y, h.X * 1.5 }, { -h.Y * 0.6, h.X * 1.02 }, { h.Y, h.X * 0.7 } }, g.color, seed, 0, 0)
 		elseif g.kind == "b" then
-			-- (one block of basalt is a bundle of six-sided columns, each broken off at its own height)
-			local wide = h.X * 0.56
-			for k = 0, (if fine then 3 else 1) do
-				local a = k * math.pi / 2 + 0.6
-				local r = if fine then h.X * 0.62 else h.X * 0.5
-				local tall = h.Y * (1 - 0.42 * hash(k, seed, 4))
-				local foot = V(math.cos(a) * r, 0, math.sin(a) * r)
-				turned(b, cf * CFrame.new(foot), 6, { { -h.Y, if fine then wide else wide * 1.3 }, { tall, if fine then wide else wide * 1.3 } }, g.color:Lerp(BLACK, hash(k, seed, 8) * 0.16), seed + k, 0, 0.14)
+			-- (one block of basalt is a bundle of six-sided columns that fill it out to its corners, each broken off a
+			-- little lower than the next: what you climb and lean on is what you see)
+			local w0 = min(h.X, h.Z)
+			local nx, nz = math.clamp(floor(h.X / w0 * 2 + 0.5), 2, 8), math.clamp(floor(h.Z / w0 * 2 + 0.5), 2, 8)
+			if not fine and nx * nz == 4 then
+				nx, nz = 1, 2
+			end
+			local wx, wz = h.X / nx, h.Z / nz
+			for k = 0, nx * nz - 1 do
+				local foot = V((k % nx * 2 + 1 - nx) * wx, 0, (floor(k / nx) * 2 + 1 - nz) * wz)
+				local top = h.Y - min(h.Y * 0.5, 1.3) * hash(k, seed, 4)
+				turned(b, cf * CFrame.new(foot), 6, { { -h.Y, wx * 1.22 }, { top, wx * 1.22 } }, g.color:Lerp(BLACK, hash(k, seed, 8) * 0.16), seed + k, 0, 0.5 / max(wx, 1), wz / wx)
 			end
 		elseif g.kind == "w" then
 			-- (foam round a rock in the sea: a torn ring)
@@ -906,7 +934,7 @@ function LandSkin.tile(land: any, ti: number, tj: number, fine: boolean, rest: (
 			lump(b, cf, V(h.X * 0.9, h.Y * 1.5, h.Z * 0.9), g.color, seed, 0.16, 0.9)
 		else
 			local tall = h.Y > h.X * 1.3
-			lump(b, cf, h, g.color, seed, if tall then 0.18 else 0.26, if tall then 0.84 else 0.76)
+			lump(b, cf, h, g.color, seed, if tall then 0.18 else 0.26, if tall then 0.84 else 0.76, nil, LandSkin.FIRM)
 		end
 	end
 	for mat, b in out do

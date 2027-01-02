@@ -293,7 +293,8 @@ function LavaSkin.tree(n: number): any
 	local lean = V(hash(n, 80) - 0.5, 0, hash(n, 81) - 0.5) * 0.1
 	local spine = { p }
 	for k = 1, 4 do
-		local q = p + V(0, 0.2, 0) + lean + V(hash(n, k, 82) - 0.5, 0, hash(n, k, 83) - 0.5) * 0.07
+		-- (straight as far up as a Hunter reaches: the server's trunk is)
+		local q = p + V(0, 0.2, 0) + (if k == 1 then V(0, 0, 0) else lean + V(hash(n, k, 82) - 0.5, 0, hash(n, k, 83) - 0.5) * 0.07)
 		limb(b, p, q, r, r * 0.78, n * 10 + k, k <= 2)
 		p, r = q, r * 0.78
 		table.insert(spine, p)
