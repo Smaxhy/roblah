@@ -374,7 +374,7 @@ run = function(m: any)
 end
 
 function Moments.play(layer: Instance, o: any): any
-	-- (the middle of the screen is for four things: client/Notices.MIDDLE. Anything else that
+	-- (the middle of the screen is for five things: client/Notices.MIDDLE. Anything else that
 	-- names itself is a small card in the one queue)
 	if o.kind and not Notices.middle(o.kind) then
 		Notices.send({ title = o.title, text = o.sub or o.kicker or "", tone = "good", color = o.color, icon = "misc.star", level = "important", sound = o.sound, key = "moment|" .. tostring(o.kind) .. "|" .. tostring(o.title) })

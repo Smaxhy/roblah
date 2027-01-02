@@ -5212,6 +5212,12 @@ function HunterLive.start(opts: any?)
 		HunterLive.goLife()
 	end)
 	-- the long game: the Hunter Level, the constellation, mastery, titles (client/UI/ProgressionPanel)
+    -- (the guilds, and how to make your own: UI/GuildSheet, UI/GuildFound)
+    place("guild", function()
+        local G=require(script.Parent.UI.GuildUi) :: any
+        G.house=HunterLive.openHome
+        if G.openGuild then G.openGuild() end
+    end)
     place("moves", function() HunterLive.openLoadout() end)
     place("strings", function() (require(script.Parent.UI.StringsHud) :: any).toggle(player.Character and player.Character:GetAttribute("WeaponFamily")) end)
 	-- CLASS AND SKILLS: your class and what comes next, the skill tree, your moves: three pages under

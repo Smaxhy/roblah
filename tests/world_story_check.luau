@@ -678,7 +678,12 @@ do
 	mum.alive = false
 	nextYear(fl)
 	local due = tick(fl)
-	check(table.find(due, "ws_fam_mourn") or table.find(due, "ws_fam_mourn_hunter"), "a death in the family is felt the next year (its own card)", list(due))
+	-- (any of its words: which one comes is another every life, WorldStory)
+	local felt = false
+	for _, id in due do
+		felt = felt or string.sub(id, 1, 12) == "ws_fam_mourn"
+	end
+	check(felt, "a death in the family is felt the next year (its own card)", list(due))
 	-- (the whole card, as it's read: {lost} is what you called her, {lostWho} is her name with it)
 	local said = sim:render(fl, sim.eventsById.ws_fam_mourn.text)
 	check(fl.ws.lost == mum.id and string.find(said, "since your mom " .. mum.first .. " died", 1, true) ~= nil and sim:render(fl, "{lost}") == "Mom", "and it says who", said)

@@ -159,11 +159,11 @@ function LS.install(pack: any): any
 	-- (a story an earlier life of yours had: a new one comes first while there is one, and of the old
 	-- ones the one that's longest ago)
 	local function stale(life: any, id: string): number
-		if not (life.stale and life.stale[id]) then
-			return 1
-		end
 		local ago = pack.variety and pack.variety.metIn and pack.variety.metIn(life, id)
-		return 0.02 * math.min(ago or 4, 4)
+		if not ago then
+			return if life.stale and life.stale[id] then 0.08 else 1
+		end
+		return 0.002 * math.min(ago, 7) ^ 3
 	end
 
 	-- ── the cast ──
@@ -257,10 +257,10 @@ function LS.install(pack: any): any
 		end
 		-- (four of these can be a new life's, and each is about a quarter of them: tests/life_story_check asks
 		-- that few lives share a family, a rival and a cost)
-		offer("band", parent, if o == "wealthy" then 1 else 1.6)
-		offer("shop", parent, if o == "shop" then 4 elseif o == "ordinary" then 1 else 0)
-		offer("nights", parent, if o == "single" then 4 elseif o == "ordinary" then 1 else 0)
-		offer("two", sib, if o == "doctor" or o == "military" then 4 else 2.6)
+		offer("band", parent, if o == "wealthy" then 1 elseif o == "road" then 4 else 1.6)
+		offer("shop", parent, if o == "shop" then 4 elseif o == "ordinary" or o == "harbor" or o == "porter" then 1 else 0)
+		offer("nights", parent, if o == "single" or o == "father" then 4 elseif o == "ordinary" or o == "harbor" then 1 else 0)
+		offer("two", sib, if o == "doctor" or o == "military" or o == "crowd" then 4 else 2.6)
 		offer("gran", gran, if o == "grandparents" then 6 else 0.8)
 		offer("money", parent or relOfKind(life, { "grandparent" }), if o == "wealthy" then 6 else 0)
 		if #list == 0 and life.age == 0 then
@@ -506,7 +506,7 @@ function LS.install(pack: any): any
 	end
 	api.crewOf = crewOf
 
-	-- one of the ways a scene can happen (<id>, <id>_2, <id>_3), leaning away from recent lives'
+	-- one of the ways a scene can happen (<id>, <id>_2, <id>_3: Events/Life_Chapters, Life_More), leaning away from recent lives'
 	local function oneOf(life: any, id: string): string?
 		local ids, ws = {}, {}
 		for _, x in { id, id .. "_2", id .. "_3" } do
@@ -581,7 +581,7 @@ function LS.install(pack: any): any
 			end
 			for _, id in { "lsr_end_ally", "lsr_end_even", "lsr_end_enemy" } do
 				if fits(life, id) then
-					return id
+					return oneOf(life, id)
 				end
 			end
 			return nil
@@ -627,7 +627,7 @@ function LS.install(pack: any): any
 			return if (needs == nil or alive(sim, life, needs)) and fits(life, id) then id else nil
 		elseif k == "forecast" then
 			local id = if path == "q" then "ls_forecast_q" else "ls_forecast"
-			return if fits(life, id) then id else nil
+			return oneOf(life, id)
 		elseif k == "night" then
 			local pk = if f.ls_pk_whistle then "whistle" elseif f.ls_pk_empty then "empty" else "photo"
 			local id = if path == "h" then "ls_night_" .. tostring(letterOf(life)) .. "_" .. pk elseif path == "q" then "ls_night_q_" .. pk else "ls_night_civ_" .. pk
@@ -652,15 +652,15 @@ function LS.install(pack: any): any
 		elseif k == "morning" then
 			for _, id in { "ls_morning_many", "ls_morning_few", "ls_morning_none" } do
 				if fits(life, id) then
-					return id
+					return oneOf(life, id)
 				end
 			end
 			return nil
 		elseif k == "box" then
 			f.ls_has_pal = if alive(sim, life, "pal") then true else nil
-			return if fits(life, "ls_box") then "ls_box" else nil
+			return oneOf(life, "ls_box")
 		elseif k == "last" then
-			return if fits(life, "ls_last") then "ls_last" else nil
+			return oneOf(life, "ls_last")
 		end
 		return nil
 	end
@@ -896,9 +896,28 @@ function LS.install(pack: any): any
 		return false
 	end
 	local ECHO = {
-		saved = { "mem_saved_1", "mem_saved_3", "mem_saved_2" }, left = { "mem_left_1", "mem_left_2" }, debt = { "mem_debt_1", "mem_debt_2" },
-		passed = { "mem_passed_1" }, kind = { "mem_kind_1", "mem_kind_2" }, grudge = { "mem_grudge_1" }, lost = { "mem_lost_1" },
+		saved = { "mem_saved_1", "mem_saved_3", "mem_saved_2", "mem_saved_4" }, left = { "mem_left_1", "mem_left_2" }, debt = { "mem_debt_1", "mem_debt_2" },
+		passed = { "mem_passed_1", "mem_passed_2" }, kind = { "mem_kind_1", "mem_kind_2", "mem_kind_3", "mem_kind_4", "mem_kind_5" },
+		grudge = { "mem_grudge_1", "mem_grudge_2" }, lost = { "mem_lost_1", "mem_lost_2", "mem_lost_3" },
+		savedKid = { "mem_saved_kid", "mem_saved_kid_2" }, kindKid = { "mem_kind_kid", "mem_kind_kid_2" },
 	}
+	-- (which way somebody comes back: one this player never had, or the one from longest ago. What an earlier life had just
+	-- before this one doesn't come at all: there are others to remember)
+	local function back(life: any, ways: { string }): string?
+		local ids = {}
+		for _, id in ways do
+			if fits(life, id) then
+				table.insert(ids, id)
+			end
+		end
+		if #ids > 0 and pack.variety and pack.variety.least then
+			ids = pack.variety.least(life, ids)
+			if (pack.variety.metIn(life, ids[1]) or 9) <= 1 then
+				return nil
+			end
+		end
+		return if #ids > 0 then ids[Rng.int(life.ls, 1, #ids)] else nil
+	end
 	local function echo(sim: any, life: any): boolean
 		local ls = life.ls
 		local m = Memory.state(life)
@@ -914,17 +933,12 @@ function LS.install(pack: any): any
 				id = nil -- (someone you see every week doesn't stop you in a market)
 			elseif x.k == "grudge" and rel and not rel.alive then
 				id = nil
-			elseif x.kid and ago >= 8 and fits(life, "mem_saved_kid") then
-				id = "mem_saved_kid"
-			elseif x.kid and x.k == "kind" and ago >= 1 and ago <= 6 and fits(life, "mem_kind_kid") then
-				id = "mem_kind_kid"
+			elseif x.kid and ago >= 8 then
+				id = back(life, ECHO.savedKid)
+			elseif x.kid and x.k == "kind" and ago >= 1 and ago <= 6 then
+				id = back(life, ECHO.kindKid)
 			elseif not x.kid and ago >= 2 then
-				for _, cid in ECHO[x.k] or {} do
-					if fits(life, cid) then
-						id = cid
-						break
-					end
-				end
+				id = back(life, ECHO[x.k] or {})
 			end
 			if id then
 				m.now = x.n
@@ -1030,7 +1044,7 @@ function LS.install(pack: any): any
 
 	-- ── the director: what a year holds ──
 	local BIG = { "ws_isle_", "ws_crown_" }
-	local MUST = { "ga_", "cv_", "sy_", "ws_isle_", "ws_crown_", "cn_", "aw_", "rd_", "ls_", "lsk_", "lsr_", "ms_", "mk_", "ws_fam_", "fyl_", "fyb_", "ot_", "sp_", "station_", "llw_rev_", "lls_results", "llt_", "sg_mon_", "mr_rakan_", "mr_sillad_", "mr_querehsha_", "mr_legia_", "mr_tarnak_", "tl_", "ch_echo_", "tide_" } -- (the last six but one: a crown and its reign, eighteen years of it. It waited behind the small stories and never ended. tl_: a story you play, dealt for these very years: Tales. ch_echo_: what you did as a child, back again: Childhood. tide_: the boat in your lunchbox at three: with one place a year for all that was due, the next part of it came when you were thirteen. ga_: the one that got away has somebody of yours: it waits for no small story, GotAwayCards)
+	local MUST = { "bd_", "ga_", "cv_", "sy_", "ws_isle_", "ws_crown_", "cn_", "aw_", "rd_", "ls_", "lsk_", "lsr_", "ms_", "mk_", "ws_fam_", "fyl_", "fyb_", "ot_", "sp_", "station_", "llw_rev_", "lls_results", "llt_", "sg_mon_", "mr_rakan_", "mr_sillad_", "mr_querehsha_", "mr_legia_", "mr_tarnak_", "tl_", "ch_echo_", "tide_" } -- (the last six but one: a crown and its reign, eighteen years of it. It waited behind the small stories and never ended. tl_: a story you play, dealt for these very years: Tales. ch_echo_: what you did as a child, back again: Childhood. tide_: the boat in your lunchbox at three: with one place a year for all that was due, the next part of it came when you were thirteen. ga_: the one that got away has somebody of yours: it waits for no small story, GotAwayCards)
 	-- (of those, the ones that lose nothing by waiting a year, when it's already a full one)
 	local PATIENT = { "ot_", "sp_", "lsr_", "lsk_", "ls_", "ms_", "tl_", "ch_echo_", "tide_" }
 	-- (and the story that began over your cot: its second part is about Rank Day, so it's told that year)

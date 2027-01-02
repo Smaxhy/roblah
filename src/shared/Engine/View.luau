@@ -635,6 +635,8 @@ function View.view(self: any, life: any): any
 		-- (pack.lifeLoops) home, work, money, body: the life's bars and what comes first
 		v.loops = if pack.lifeLoops then pack.lifeLoops.view(self, life) else nil
 		v.nextGoal = pack.opening.nextGoal(self, life, nil)
+		-- (pack.birthday) what the next years hold, and what this one brought (Games/BitLeveling/Birthday.luau)
+		v.birthday = if pack.birthday then pack.birthday.view(self, life) else nil
 	end
 	-- (BitLeveling) the Association's standing and what the life owns, for the profile
 	if pack.estate then

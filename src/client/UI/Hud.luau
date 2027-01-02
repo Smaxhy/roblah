@@ -23,6 +23,7 @@ local HunterUi = require(script.Parent.HunterUi)
 local LifeStrip = require(script.Parent.LifeStrip)
 -- (the opening) NEXT GOAL: one clear thing to do now, and why (UI/NextGoal.luau)
 local NextGoalUi = require(script.Parent.NextGoal)
+local AheadUi = require(script.Parent:WaitForChild("Ahead")) :: any
 -- (the Hunter style) a phone's file card: the name, the age, the class (and a row of chips when
 -- there are any)
 local HEAD_H = 84
@@ -502,6 +503,7 @@ function Hud.build(ctx, parent)
 
 	self:buildStoryStrip(ctx, root)
 	NextGoalUi.build(self, ctx, root)
+	AheadUi.build(self, root) -- (what the next years hold, by the button that brings them)
 
 	-- ── companions: linked friends you're living alongside ──
 	local companions = Kit.panel({
@@ -2128,9 +2130,12 @@ function Hud:refreshButtons()
 		mood = if canAct then "idle" else "busy"
 	elseif life then
 		local nextStep=self:previewText(false)
-        if Theme.isHunter() and life.age and life.age<12 then
-            nextStep=if life.age==11 then "NEXT: YOUR LICENSE" elseif (life.actionsLeft or 0)>0 then "LICENSE AT 12" else "LICENSE IN "..(12-life.age).." YEARS"
-        end
+		-- (what this very press brings, when there is something: a tin that opens, a door, a story's next part)
+		local w = self.ageButton.AbsoluteSize.X
+		local brings = AheadUi.next(life)
+		if brings and w > 0 and #brings * 7.6 + 24 <= w then
+			nextStep = brings
+		end
         self.ageLabel.Text = two("+1 YEAR", nextStep)
 		mood = if canAct then "idle" else "busy"
 	else
@@ -2408,6 +2413,7 @@ function Hud:setLife(life)
 	end
 	-- NEXT GOAL: one clear thing to do now (a life that's over has none here)
 	NextGoalUi.set(self, if life.alive then life.nextGoal else nil)
+	AheadUi.set(self, life)
 
 	self.actionsBadge.Text = tostring(life.actionsLeft)
 	self.actionsBadge.Visible = life.actionsLeft > 0
@@ -2702,7 +2708,11 @@ function Hud:layout()
 	-- under the log: the stats (unless they're in the left panel), this year's counters and
 	-- the action bar
 	local lift = if Theme.flags.graphite then (self.lift or self.tabsH) - 10 else 0
-	self.logPanel.Size = UDim2.new(1, 0, 1, -top - lift - (if self.full then 118 else self.statsH + 122))
+	local ahead = if self.aheadStrip and self.aheadStrip.Visible then AheadUi.H + 6 else 0
+	self.logPanel.Size = UDim2.new(1, 0, 1, -top - lift - ahead - (if self.full then 118 else self.statsH + 122))
+	if ahead > 0 then
+		self.aheadStrip.Position = UDim2.new(0, 0, 1, -lift - (if self.full then 112 else self.statsH + 120))
+	end
 	if self.statsPanel and not self.full then
 		self.statsPanel.Position = UDim2.new(0, 0, 1, -114 - lift)
 	end
@@ -3217,8 +3227,26 @@ function Hud:yearPassed(previous: any, life: any)
 		Motion.haptic("land")
 	end)
 	-- (a run of years celebrates the birthdays it passes, each in its turn)
+	-- (what was put away for today: its own small card, and then nothing else says the birthday)
+	local opened = life.birthday and life.birthday.opened
+	if opened then
+		local gains = {}
+		for _, g in opened.gains or {} do
+			local def = self.info.stats.defs[g.k]
+			table.insert(gains, { text = if g.k == "money" then "+" .. Format.moneyShort(g.n) elseif g.k == "loot" then "A new weapon" else string.format("+%d %s", g.n, if def then def.name else Theme.word(g.k, g.k)), color = if def and def.color then Theme.rgb(def.color) else C.money })
+		end
+		self:playMoment({
+			kind = "gift", hold = 7, kicker = "You put this away", title = opened.title, sub = opened.text, color = C.money or warm, sound = "unlock", gains = gains,
+			badge = function(px)
+				return Emblem.make("act.gift", px, C.money or warm, C.text)
+			end,
+		})
+	end
 	for a = (previous.age or 0) + 1, life.age or 0 do
 		local title, sub = milestone(a)
+		if opened and a == life.age then
+			title = nil
+		end
 		if title then
 			self:celebrate(title, sub, C.money or warm, "unlock")
 		end

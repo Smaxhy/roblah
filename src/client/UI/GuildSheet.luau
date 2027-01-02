@@ -3,7 +3,7 @@
 	Games/BitLeveling/Guilds.luau's; server/HunterLive/GateAccess answers (gdView, gdApply,
 	gdLeave).
 
-		GuildSheet.open(gui, call, { tab? = "mine" | "directory", apply, toast, openAlerts,
+		GuildSheet.open(gui, call, { tab? = "mine" | "directory" | "own", apply, toast, openAlerts,
 		                             openAuction, crest })
 		GuildSheet.close()
 
@@ -28,6 +28,7 @@ local Kit = require(script.Parent:WaitForChild("Kit"))
 local HunterUi = require(script.Parent:WaitForChild("HunterUi"))
 local GuildUi = require(script.Parent:WaitForChild("GuildUi"))
 local GuildPage = require(script.Parent:WaitForChild("GuildPage"))
+local GuildFound = require(script.Parent:WaitForChild("GuildFound"))
 local Motion = require(script.Parent:WaitForChild("Motion"))
 local Format = require(script.Parent:WaitForChild("Format"))
 local C, F = Theme.colors, Theme.fonts
@@ -271,6 +272,31 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		end)
 	end
 
+	-- YOUR OWN: what founding one asks for, how far you are, and the button (UI/GuildFound)
+	local function showOwn()
+		clear()
+		if not view then
+			return
+		end
+		GuildFound.draw(body, 1, view.own, {
+			call = call, apply = apply, toast = opts.toast, gui = gui, close = GuildSheet.close, inCity = opts.route ~= nil, goCity = opts.goCity, house = opts.house,
+			done = function()
+				GuildSheet.open(gui, call, opts)
+			end,
+		})
+	end
+	-- (the way there, at the top of the pages of everybody else's)
+	local function ownRow(order: number)
+		if view and view.own and not view.own.on then
+			local row = Kit.row({ parent = body, order = order, height = 56, icon = "act.flag", title = "Make your own guild", sub = GuildFound.line(view.own), open = true, selected = GuildFound.ready(view.own), onClick = function()
+				m.setTab("own")
+				current = showOwn
+				showOwn()
+			end })
+			row.Name = "OwnRow"
+		end
+	end
+
 	local function chip(parent: Instance, name: string, text: string, on: boolean, color: Color3, order: number, onClick: () -> ())
 		local b = new("TextButton", {
 			Name = name,
@@ -377,6 +403,7 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 				ready += 1
 			end
 		end
+		ownRow(0)
 		note(if view.guild then "Yours is marked. Tap a crest to see its people." elseif ready > 0 then "Tap a crest to see the guild, and to apply." else "Tap a crest to see what a guild asks of you.", 1)
 		-- ONE ROW: the ones that would take you, everyone, and the rest behind FILTERS
 		local picked = (if filter.tier ~= "all" then 1 else 0) + (if filter.where ~= "all" then 1 else 0)
@@ -634,7 +661,14 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		current, touched = showDirectory, true
 		draw()
 	end)
-	if opts.tab == "directory" then
+	m.tab("own", "YOUR OWN", function()
+		current, touched = showOwn, true
+		draw()
+	end)
+	if opts.tab == "own" then
+		current = showOwn
+		m.setTab("own")
+	elseif opts.tab == "directory" then
 		current = showDirectory
 		m.setTab("directory")
 	else

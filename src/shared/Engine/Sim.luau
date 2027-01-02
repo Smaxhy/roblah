@@ -5863,7 +5863,7 @@ function Sim:ageUp(life: any, examOnly: boolean?)
 	local still = {}
 	for _, s in life.scheduled do
 		if s.age <= life.age then
-			table.insert(life.queue, s.event)
+			table.insert(life.queue, if self.pack.variety and self.pack.variety.road then self.pack.variety.road(life, s.event) else s.event)
 		else
 			table.insert(still, s)
 		end
@@ -5872,10 +5872,10 @@ function Sim:ageUp(life: any, examOnly: boolean?)
 
 	-- milestones (`always = true`): turning points in the world's history that everyone
 	-- living through them sees, whatever the random roll does (gate them with `once`).
-	-- `rests = true` with it: a small one, left out of the lives right after one that had it
+	-- `rests = true` with it: a small one, left out of the lives right after one that had it (rests = 1: of the next one)
 	local variety = self.pack.variety
 	for _, e in self.pack.events do
-		if e.always and not (e.rests and life.stale and life.stale[e.id]) and not Util.contains(life.queue, e.id) and self:eligible(life, e) then
+		if e.always and not (e.rests and (if variety and variety.rests then variety.rests(life, e) else life.stale ~= nil and life.stale[e.id] == true)) and not Util.contains(life.queue, e.id) and self:eligible(life, e) then
 			local gate = e.when and e.when.chance
 			-- (it may be told another way this time: pack.variety.retell)
 			local id = if variety and variety.retell then variety.retell(self, life, e.id, true) else e.id
@@ -5919,6 +5919,13 @@ function Sim:ageUp(life: any, examOnly: boolean?)
 	self:rollDread(life)
 	Focus.order(self, life)
 	-- (pack.lifeStory) what the year may hold, the life's own story first (Games/BitLeveling/LifeStory)
+	-- (pack.birthday) what was put away for today opens, and a card asks for the next (Games/BitLeveling/Birthday)
+	if pack.birthday then
+		pack.birthday.year(self, life, report)
+	end
+	if pack.variety and pack.variety.lived then
+		pack.variety.lived(self, life, report)
+	end
 	if pack.lifeStory and pack.lifeStory.direct then
 		pack.lifeStory.direct(self, life)
 	end
