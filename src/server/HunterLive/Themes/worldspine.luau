@@ -52,7 +52,7 @@ return function(K)
 				if i % 2 == 0 then
 					-- a rib out of the ground, curling in over the road
 					for k = 0, 2 do
-						b:deco(V3(4.4 - k * 0.9, 17, 4.4 - k * 0.9), base * CFrame.new(0, 8 + k * 13, -3 - k * k * 4) * CFrame.Angles(-0.2 - k * 0.42, 0, 0), BONE:Lerp(OLD, k * 0.3), M.Limestone, { name = "GreatRib", role = "tusk", shadow = true })
+						b:deco(V3(4.4 - k * 0.9, 21, 4.4 - k * 0.9), base * CFrame.new(0, 8 + k * 13, -3 - k * k * 4) * CFrame.Angles(-0.2 - k * 0.42, 0, 0), BONE:Lerp(OLD, k * 0.3), M.Limestone, { name = "GreatRib", role = "tusk", shadow = true })
 					end
 				else
 					vertebra(b, base * CFrame.new(0, 0, -6) * CFrame.Angles(0, r(-0.5, 0.5), 0), r(7, 10), true)

@@ -223,6 +223,38 @@ function Solids.part(s: Solid, size: Vector3): BasePart
 	return p
 end
 
+-- a solid stretched more one way than another. Its longest side goes where the stretch takes it, and it stays as thick as
+-- it is across that. (Each side used to grow by itself: a strand that leaned a little in a rope pulled out to a hundred and
+-- seventy studs came out as a sheet a hundred and fifty wide, from wall to wall)
+local function stretched(size: Vector3, cf: CFrame, k: Vector3): (Vector3, CFrame)
+	local ax = { cf.XVector, cf.YVector, cf.ZVector }
+	local v = { ax[1] * size.X * k, ax[2] * size.Y * k, ax[3] * size.Z * k }
+	local at = CFrame.new(cf.Position * k)
+	local a = if v[1].Magnitude >= v[2].Magnitude and v[1].Magnitude >= v[3].Magnitude then 1 elseif v[2].Magnitude >= v[3].Magnitude then 2 else 3
+	local b, c = a % 3 + 1, (a + 1) % 3 + 1
+	if v[c].Magnitude > v[b].Magnitude then
+		b, c = c, b
+	end
+	local long = v[a].Magnitude
+	if long < 1e-4 then
+		return size, at * cf.Rotation
+	end
+	local u = v[a] / long
+	local side = v[b] - u * v[b]:Dot(u)
+	local wide = side.Magnitude
+	if wide < 1e-4 then
+		return V3(size.X * (ax[1] * k).Magnitude, size.Y * (ax[2] * k).Magnitude, size.Z * (ax[3] * k).Magnitude), at * cf.Rotation
+	end
+	local w = side / wide
+	local n = u:Cross(w)
+	if n:Dot(ax[c]) < 0 then
+		n = -n
+	end
+	local out, len = {}, {}
+	out[a], out[b], out[c] = u, w, n
+	len[a], len[b], len[c] = long, wide, math.abs(v[c]:Dot(n))
+	return V3(len[1], len[2], len[3]), at * CFrame.fromMatrix(Vector3.zero, out[1], out[2], out[3])
+end
 function Solids.build(list: { Solid }, opts: any): ({ BasePart }, Instance?)
 	local o = opts or {}
 	local parent = o.parent
@@ -246,9 +278,7 @@ function Solids.build(list: { Solid }, opts: any): ({ BasePart }, Instance?)
 				cf, size = CFrame.new(cf.Position * k) * cf.Rotation, size * k
 			end
 		else
-			-- (stretched: each side grows by what its own way does)
-			size = V3(size.X * (cf.XVector * k).Magnitude, size.Y * (cf.YVector * k).Magnitude, size.Z * (cf.ZVector * k).Magnitude)
-			cf = CFrame.new(cf.Position * k) * cf.Rotation
+			size, cf = stretched(size, cf, k)
 		end
 		local p = Solids.part(s, size)
 		p.Name = o.name or "Solid"
