@@ -120,6 +120,7 @@ end
 -- (fine: seen from up close, filling the screen, as in the opening: three times the strokes in its
 -- arms, so they bend like water, and an eye that is a way down (GateVfx:well). For the one Gate a film
 -- is about, never for a city's)
+-- (split: each bend of light in that many straight strokes, for a Gate seen from hundreds of studs)
 -- (thick: how much thicker the rim, the arms and the horizon are drawn than at a street Gate's
 -- size; a Gate hundreds of studs across in the backdrop's sky, client/BackdropSkyline, needs it)
 local Watch = require(script.Parent:WaitForChild("FxWatch")) :: any
@@ -173,7 +174,29 @@ function GateVfx.new(parent: Instance, center: CFrame, radius: number, opts: any
 	end
 	-- one bend of light in the Gate's plane, from p0 (setting off along t0) to p1 (arriving along t1),
 	-- `reach` its handles. role: whose colour it takes; u0, u1: how far down its arm it begins and ends
-	local function line(w: any, role: string, p0: Vector3, t0: Vector3, p1: Vector3, t1: Vector3, reach: number, w0: number, w1: number, alpha: any, u0: number?, u1: number?, soft: boolean?)
+	local split = math.max(1, tonumber(opts.split) or 1)
+	local line: any
+	function line(w: any, role: string, p0: Vector3, t0: Vector3, p1: Vector3, t1: Vector3, reach: number, w0: number, w1: number, alpha: any, u0: number?, u1: number?, soft: boolean?)
+		-- (split: far away Roblox draws a bend as one straight stroke, and the Gate was a pentagon: there
+		-- each bend is several short ones, laid along the same curve)
+		local n = if soft or reach <= 0 then 1 else split
+		if n > 1 then
+			local c0, c1 = p0 + t0.Unit * reach, p1 - t1.Unit * reach
+			local function on(u: number): (Vector3, Vector3)
+				local v = 1 - u
+				return p0 * (v * v * v) + c0 * (3 * v * v * u) + c1 * (3 * v * u * u) + p1 * (u * u * u), (c0 - p0) * (3 * v * v) + (c1 - c0) * (6 * v * u) + (p1 - c1) * (3 * u * u)
+			end
+			local from, to = u0 or 0, u1 or 0
+			for i = 0, n - 1 do
+				local k0, k1 = i / n, (i + 1) / n
+				local q0, d0 = on(k0)
+				local q1, d1 = on(k1)
+				split = 1
+				line(w, role, q0, d0, q1, d1, d0.Magnitude / n / 3, w0 + (w1 - w0) * k0, w0 + (w1 - w0) * k1, alpha, from + (to - from) * k0, from + (to - from) * k1)
+				split = n
+			end
+			return
+		end
 		local a, b, beam = Instance.new("Attachment"), Instance.new("Attachment"), Instance.new("Beam")
 		beam.Name = role
 		beam.Attachment0, beam.Attachment1 = a, b
