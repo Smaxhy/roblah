@@ -82,7 +82,7 @@ function Social.rankings(ctx, layer: Instance, startBoard: string?)
 		end
 		Kit.text({ Text = Format.escape(board.desc or ""), FontFace = F.serif, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 0, ZIndex = 2, Parent = body })
 		if #board.entries == 0 then
-			Kit.empty(body, "The best lives go here. Live one to the end and yours is on it.", 1, nil, "lives")
+			Kit.empty(body, if board.id == "tower" then "Clear a floor to be the first climber here." else "The best lives go here. Live one to the end and yours is on it.", 1, nil, "lives")
 		end
 		for i, e in board.entries do
 			local rankColor = if e.rank == 1 then GOLD elseif e.rank == 2 then SILVER elseif e.rank == 3 then BRONZE else C.faint
@@ -177,6 +177,7 @@ function Social.rankings(ctx, layer: Instance, startBoard: string?)
 		{ id = "fights", name = "Fights" },
 	}
 	if Theme.isHunter() then
+		table.insert(boards, { id = "tower", name = "Tower" })
 		table.remove(boards, 7) -- (Fixer grades: the City pack's, not a Hunter's)
 	end
 	local at: string? = nil
@@ -804,6 +805,31 @@ function Social.crew(ctx, layer: Instance)
 			})
 		end
 		local crew = state.crew
+		local tower = hunter and state.tower
+		if tower then
+			Sheets.sectionTitle(content, "Endless Tower  ·  Best " .. tower.best, nextOrder())
+			Sheets.row(content, nextOrder(), {
+				title = "Two minutes per floor",
+				desc = "A twist every 5 floors. A boss every 10. Fall or exit safely and keep your best floor.",
+				meta = if tower.tested then "A modded life stays off the board" elseif crew and #crew.members > 1 then "Teammates ready for 60s · " .. tower.count .. " of " .. (#crew.members - 1) else "Start on floor 1",
+			})
+			local function climb(name, words, op)
+				Kit.button({ name = name, text = words, style = "secondary", size = UDim2.new(1, 0, 0, 44),
+					order = nextOrder(), zIndex = 2, onClick = function()
+						ctx.actions.crewCall("towerClimb", { op = op }, function(res)
+							if res.started then sheet.close() else refresh(res) end
+						end)
+					end }).Parent = content
+			end
+			climb("TowerSolo", "Climb solo", "solo")
+			if crew and #crew.members > 1 then
+				if crew.captain then
+					climb("TowerTeam", "Start team climb", "team")
+				else
+					climb("TowerReady", if tower.ready then "Cancel Tower ready" else "Ready for the Tower", "ready")
+				end
+			end
+		end
 		if not crew then
 			Kit.button({ text = "Start a " .. crewW, style = "primary", size = UDim2.new(1, 0, 0, 44), order = nextOrder(), zIndex = 2, onClick = function()
 				ctx.actions.crewCall("crewCreate", nil, refresh)

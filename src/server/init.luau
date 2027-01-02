@@ -2045,6 +2045,7 @@ startHunterRecord(data)
 	local S = {
 		ageUpNow = ageUpNow,
 		Crews = Crews,
+		Leaderboards = Leaderboards,
 		sim = sim,
 		Content = Content,
 		Config = Config,

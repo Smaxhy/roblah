@@ -31,6 +31,7 @@ Leaderboards.BOARDS = {
 	{ id = "records", name = "Records", unit = "records", desc = "The most Records earned across all lives." },
 	{ id = "fixers", name = "Fixers", unit = "", desc = "The best Fixer grade reached in any life. Ties go to whoever won more fights.", format = "grade" },
 	{ id = "fights", name = "Fights won", unit = "fights", desc = "The most fights won in a single life." },
+	{ id = "tower", name = "Endless Tower", unit = "floors", desc = "Highest floor cleared alone or with a team." },
 }
 
 -- how a board's number reads: the Fixers board packs grade * 1000 + fights won

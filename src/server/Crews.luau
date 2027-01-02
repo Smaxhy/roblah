@@ -345,7 +345,20 @@ function Crews.install(S)
 				table.insert(pending, { userId = fromId, name = p.DisplayName })
 			end
 		end
-		return { ok = true, crew = view(mine, player.UserId), players = others, invites = pending }
+		local D = S.HunterLive and S.HunterLive.dungeons
+		return { ok = true, crew = view(mine, player.UserId), players = others, invites = pending,
+			tower = D and D.tower and D.tower.view(player) }
+	end
+
+	function handlers.towerClimb(player, session, payload)
+		local D = S.HunterLive and S.HunterLive.dungeons
+		if not D or not D.tower then return { ok = false, error = "The Tower is closed." } end
+		local res = D.tower.request(player, session, payload)
+		if res == true then
+			pushCrew(Crews.crewOf(player.UserId))
+			return stateResponse(player)
+		end
+		return res
 	end
 
 	function handlers.crewState(player, _session)

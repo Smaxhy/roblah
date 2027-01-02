@@ -754,7 +754,7 @@ function CombatHud:paintVitals()
 end
 
 -- ── the tracker: the Gate you're in, or the city round you [3] ──────────────────
-local KIND_WORD = { raid = "RAID", ["break"] = "DUNGEON BREAK", red = "RED GATE", double = "DOUBLE DUNGEON", duel = "DUEL" }
+local KIND_WORD = { tower = "TOWER", raid = "RAID", ["break"] = "DUNGEON BREAK", red = "RED GATE", double = "DOUBLE DUNGEON", duel = "DUEL" }
 local ROOM_WORD = { halls = "HALLS", ["break"] = "BREAK", boss = "BOSS ROOM" }
 
 function CombatHud:buildTracker()
@@ -1021,6 +1021,8 @@ function CombatHud:setDungeon(d: any, silent: boolean?)
 	if state ~= was then
 		if state == "enter" then
 			self:moment({ title = d.title or (rankWord .. "GATE"), sub = rankWord .. (KIND_WORD[d.kind or "raid"] or "RAID") .. (if d.danger then "  ·  HIGH-DANGER" else "") .. (if d.objective then "  ·  " .. self:keyed(d.objective) else ""), color = if d.kind == "red" or d.danger then K.danger else C.accentHi, hold = 2.4 })
+		elseif state == "cleared" and d.tower then
+			self:moment({ title = "FLOOR " .. d.tower.floor .. " CLEARED", sub = "Stay to climb. Pull out to go home.", color = K.heal, hold = 2.4 })
 		elseif state == "cleared" then
 			local room = d.room
 			self:moment({ title = "ROOM CLEARED", sub = if room and room.count and room.index and room.index < room.count then string.format("%d of %d. The way on is open.", room.index, room.count) else "The way on is open.", color = K.heal, hold = 1.8 })
@@ -1134,6 +1136,9 @@ function CombatHud:paintTracker()
 			end
 			-- (a phone has room for the count; the boss room's pip is the red one)
 			self.roomLabel.Text = if self.wide then string.format("%s %d / %d", ROOM_WORD[room.kind or "halls"] or string.upper(tostring(room.name or "ROOM")), room.index or 1, room.count or 1) else string.format("%d / %d", room.index or 1, room.count or 1)
+			if d.tower and room.wave then
+				self.roomLabel.Text = string.format("WAVE %d / %d", room.wave, room.waves)
+			end
 			if counts then
 				local left = math.max(0, tonumber(room.left) or 0)
 				self.leftLabel.Text = if left == 0 then "CLEAR" else string.format("%d LEFT", left)
@@ -1222,6 +1227,11 @@ function CombatHud:paintTracker()
 			if room and not c and not forkText then
 				self.trackKind.Text = if d.state == "won" then string.format("%s-RANK · CLEARED", RANKS[rank]) else string.format("%s-RANK · BOSS · %d/%d", RANKS[rank], room.index or 1, room.count or 1)
 			end
+		end
+		if d.tower and thin then
+			self.trackKind.Text = string.format("FLOOR %d  ·  %ds", d.tower.floor, d.tower.left)
+			self.objective.Text = d.tower.rule or ""
+			self.objective.Visible = d.tower.rule ~= nil
 		end
 		local armed = self.leaveArmed and self.clock - self.leaveArmed < 3
 		-- (cleared: the button is the way home, green, one press)

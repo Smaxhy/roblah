@@ -318,6 +318,16 @@ function Gates.new(env: any): any
 			pcall(D.abandon, old)
 		end
 	end
+	function ops.towerFloor(who: any, a: any): (string?, string?)
+		local D = dungeons()
+		if not D or not D.tower then return "The Tower is closed." end
+		local old = D.of(who.target)
+		if old and old.tower and old.tower.drill then D.leave(who.target) end
+		if not D.tower.drill(who.target, a.floor) then
+			return "Finish your activity and bring a licensed Hunter."
+		end
+		return nil, "Tower practice. This climb stays off the board."
+	end
 	function ops.gateIn(who: any, a: any): (string?, string?)
 		if not S.HunterLive then
 			return "The city isn't running."

@@ -53,6 +53,7 @@ local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Dungeon = {}
+local Tower = require(script.Parent:WaitForChild("Tower"))
 
 local POTIONS = 2
 local EXIT_AFTER = 45 -- seconds a cleared dungeon stays open for looting
@@ -655,7 +656,7 @@ function Dungeon.install(L: any)
 	-- a practice Gate or a class trial's: whoever falls in one is pulled out alive
 	local function safeGate(inst: any): boolean
 		local def = storyOf(inst)
-		return def ~= nil and def.safe == true
+		return inst.tower ~= nil or (def ~= nil and def.safe == true)
 	end
 	local function sayLines(inst: any, lines: any)
 		if type(lines) ~= "table" or #lines == 0 then
@@ -857,6 +858,9 @@ function Dungeon.install(L: any)
 		if inst.ga or inst.gaRun then
 			objective = D.gotAway.line(inst) or objective
 		end
+		if inst.tower then
+			objective = Tower.objective(inst, room, os.clock(), objective)
+		end
 		local w = player and L.walking[player]
 		local out = {
 			id = inst.id,
@@ -865,7 +869,11 @@ function Dungeon.install(L: any)
 			safe = safeGate(inst) or nil,
 			rank = inst.rank,
 			mark = inst.mark, -- (S+, SS+ or SSS+: a Gate above S)
-            kind=if inst.kind=="red" and os.clock()-(inst.startedAt or 0)<2.4 then "raid" else inst.kind,
+            kind=if inst.tower then "tower" elseif inst.kind=="red" and os.clock()-(inst.startedAt or 0)<2.4 then "raid" else inst.kind,
+			tower = if inst.tower then {
+				floor = inst.tower.floor, rule = inst.tower.rule, drill = inst.tower.drill,
+				left = Tower.seconds(room, os.clock()),
+			} else nil,
             exitLocked=(not inst.done and (inst.kind=="red" or inst.kind=="double")) or inst.beneath~=nil,
 			theme = inst.theme,
 			-- (the life's world: "crisis" is High-Danger, and the HUD says so)
@@ -910,6 +918,7 @@ function Dungeon.install(L: any)
 		if G.view then
 			G.view(inst, player, out)
 		end
+		if inst.tower then return out end
 		if inst.forest and D.red then
 			D.red.view(inst, player, out)
 		else
@@ -1088,6 +1097,7 @@ function Dungeon.install(L: any)
 	-- what this Gate's difficulty makes of a boss (Scaling.EASE): nothing on Extreme, and a class trial,
 	-- a drill and a life's first Gate keep numbers of their own
 	function D.easeOf(inst: any): any
+		if inst.tower then return Scaling.EASE.normal end
 		if (inst.storyDef and not inst.storyDef.trial.exam) or inst.maiden or inst.practice or inst.kind == "practice" or (type(inst.story) == "string" and string.sub(inst.story, 1, 9) == "practice_") then
 			return nil
 		end
@@ -1111,6 +1121,7 @@ function Dungeon.install(L: any)
 	-- the life's raid follows its Hunter: the card stage the room stands for (a hall, or the boss
 	-- room), so what it records at the end (whose cause, whose name) is where they were
 	local function syncStage(inst: any, room: any)
+		if inst.tower then return end
 		local b = inst.hostLife and inst.hostLife.battle
 		local i = room.card
 		if b and type(b.stages) == "table" and i and b.stages[i] then
@@ -1261,6 +1272,9 @@ function Dungeon.install(L: any)
 			m.tactics = TACTICS[inst.rank]
 			m.def.aggro = (m.def.aggro or 90) * m.tactics.aggro
 		end
+		if inst.tower then
+			Tower.tune(inst, m, D.crewOf(inst, room))
+		end
 		m.ease = D.easeOf(inst) -- (Scaling.EASE: how much one blow may take)
 		if inst.danger or inst.twists or inst.foe then
 			local hp = m.hum.MaxHealth * dangerHp(inst)
@@ -1399,6 +1413,7 @@ function Dungeon.install(L: any)
 	local function startWave(inst: any, room: any, w: number, count: number, spots: { Vector3 }?)
 		local spawns = room.layout.spawns or {}
 		if #spawns == 0 then
+			if inst.tower then room.failedWave = true end
 			return
 		end
 		local order = {}
@@ -1446,19 +1461,20 @@ function Dungeon.install(L: any)
         end
 		local high = room.layout.highSpawns or {}
 		local h = 0
-		for i = 1, math.min(count, #order) do
-			local at = order[i]
+		for i = 1, (if inst.tower then count else math.min(count, #order)) do
+			local at = order[1 + (i - 1) % #order]
 			local d = kinds[i] and Monsters.DEFS[kinds[i]]
 			if w == 1 and d and SUPPORT_BEH[d.beh] and h < #high then
 				h += 1
 				at = high[h]
 			end
-			spawnInto(inst, room, at, kinds[i], { wave = w })
+			local spawned = spawnInto(inst, room, at, kinds[i], { wave = w })
+			if inst.tower and not spawned then room.failedWave = true end
 		end
 		room.wave = w
 		room.waveSize = count
 		if w == 1 then
-			pickElites(inst, room)
+			if not inst.tower then pickElites(inst, room) end
 		else
 			local c = room.layout.center
 			fxTo(inst, "wave", { room = room.index, wave = w, waves = #room.waves, at = v3t(c) })
@@ -2025,6 +2041,11 @@ function Dungeon.install(L: any)
 		room.wokeAt = os.clock()
 		room.monsters = {}
 		room.total = 0
+		if inst.tower then
+			room.waves = Tower.waves(inst, players)
+			startWave(inst, room, 1, room.waves[1])
+			return
+		end
 		if inst.storyDef and D.classTrial.fill(inst, room, players) then
 			setTraps(inst, room)
 			return
@@ -4869,6 +4890,10 @@ function Dungeon.install(L: any)
 
 	-- the end: what the raid gives or costs lands on every life in it (Engine/Battle.finish)
 	local function finish(inst: any, outcome: string)
+		if inst.tower then
+			D.tower.close(inst, "The climb ended.")
+			return
+		end
 		if inst.done then
 			return
 		end
@@ -5083,7 +5108,7 @@ function Dungeon.install(L: any)
 	-- counted before they are moved, and said once they stand outside. how: only where the Gate's own
 	-- state doesn't say it (carried out while the others fight on)
 	local function gotCard(inst: any, player: Player, how: string?): any
-		if not inst or not L.haul then
+		if not inst or inst.tower or not L.haul then
 			return nil
 		end
 		local life = lifeOfPlayer(player)
@@ -5240,20 +5265,21 @@ function Dungeon.install(L: any)
 	end
 
 	-- a new dungeon for a life's raid
-	local function create(player: Player, session: any, life: any): any?
-		local b = life.battle
+	local function create(player: Player, session: any, life: any, tower: any?): any?
+		local b = tower or life.battle
 		if not b then
 			return nil
 		end
 		serial += 1
+		local id = serial -- the builder can yield before this Gate is registered
 		local stages = {}
 		for _, st in b.stages or { { boss = b.boss, kind = (Battle.def(sim, b.boss) or {}).kind or "boss", name = b.name } } do
 			table.insert(stages, { kind = st.kind or "boss", boss = st.boss, name = st.name })
 		end
 		local last = stages[#stages]
 		local lastDef = Battle.def(sim, last.boss)
-		local rank = rankOfDef(lastDef)
-		local kind = if last.kind == "break" then "break" else "raid"
+		local rank = if tower then tower.rank else rankOfDef(lastDef)
+		local kind = if tower then "practice" elseif last.kind == "break" then "break" else "raid"
 		local event = b.eventId and sim.eventsById[b.eventId]
 		local record=event and HW.state(life).byEvent[event.id]
         local hidden=record and record.inc and record.inc.kind
@@ -5265,11 +5291,11 @@ function Dungeon.install(L: any)
 		end
 		-- (far from the city and from each other: a long S-rank Gate runs 4,500 studs and more
 		-- down -Z, and its widest rooms and sky take 600 across)
-		local origin = Vector3.new(6000 + (serial % 8) * 900, -1600, 6000 + math.floor(serial / 8) % 4 * 5600)
+		local origin = if tower then Tower.origin(tower.slot) else Vector3.new(6000 + (id % 8) * 900, -1600, 6000 + math.floor(id / 8) % 4 * 5600)
 		-- (the seed: the life, the Gate, the turn, and this run's own salt, so walking the same
 		-- place again isn't the same walk; D.salt pins it, for the checks)
 		local salt = if D.salt ~= nil then D.salt else (os.time() % 9973) * 13 + math.random(0, 999)
-		local spec = { rank = rank, seed = (tonumber(life.id) or 0) * 31 + serial * 7 + (b.turn or 0) + salt, origin = origin, parent = folder, stages = stages, red = kind == "red" }
+		local spec = { rank = rank, seed = (tonumber(life.id) or 0) * 31 + id * 7 + (b.turn or 0) + salt, origin = origin, parent = folder, stages = stages, red = kind == "red" }
 		local story = b.story and storyDefs[b.story]
 		-- (a class with trials of its own walks those: Games/BitLeveling/ClassTrials)
 		local ownTrial = if story and story.trial then D.classTrial.pick(L.classOf and L.classOf(life), story, b.story, sim, life) else nil
@@ -5304,14 +5330,14 @@ function Dungeon.install(L: any)
 			-- (a Gate above S: its own places, Scaling.PLUS)
 			plus = if story == nil and rank == 6 and kind == "raid" then tonumber((slot and slot.inc and slot.inc.plus) or b.plus) else nil
 		end
-		local raid = story == nil and kind ~= "break"
+		local raid = not tower and story == nil and kind ~= "break"
 		-- THE WORLD the host's life lives in: High-Danger ("crisis") makes a raid or a break worse
 		-- (DANGER); a story or practice Gate is as written
 		local mode = "normal"
 		pcall(function()
 			mode = HW.modeOf(sim, life) or "normal"
 		end)
-		local danger = mode == "crisis" and story == nil
+		local danger = not tower and mode == "crisis" and story == nil
 		if Builder then
 			pcall(function()
 				spec.theme = (story and type(Builder.themes) == "table" and (table.find(Builder.themes, story.theme) or (Builder.storyThemes or {})[story.theme]) and story.theme) or Builder.themeFor({ boss = if last.kind == "boss" then last.boss else nil, kind = kind, rank = rank, dungeon = typeId })
@@ -5348,7 +5374,7 @@ function Dungeon.install(L: any)
 		local maiden = raid and not (b.practice or D.forceGoal or D.forceLayout) and Dungeon.First.is(HW, life, rank, kind)
 		-- (the way on they picked: only for the Gate it was picked for, and only once: NextGate, DungeonWays)
 		local picked, wayPlan = session and session.wayOn, nil :: any
-		if session then
+		if session and not tower then
 			session.wayOn = nil
 		end
 		picked = if picked and D.ways and raid and kind == "raid" and not maiden and not b.practice and not plus and (picked.key == nil or picked.key == (record and record.key)) then picked else nil
@@ -5364,7 +5390,7 @@ function Dungeon.install(L: any)
 				spec.stages = stages
 			end
 		end
-		spec.layout = D.forceLayout -- (the mod menu's pick, or nil)
+		spec.layout = if tower then "linear" else D.forceLayout -- (the mod menu's pick, or nil)
 		local layout = nil
 		-- A RED GATE is one open forest, not rooms (a story's own Gates stay as written)
 		if Red and kind == "red" and raid then
@@ -5406,20 +5432,22 @@ function Dungeon.install(L: any)
 		end
 		layout = layout or greybox(spec)
 		-- (it took some frames, and whoever it is for has gone meanwhile: nothing of it stays)
-		if D.slow.Breath.gave() and D.slow.gone(player, session, life, b) then
+		if not tower and D.slow.Breath.gave() and D.slow.gone(player, session, life, b) then
 			if layout.model then
 				layout.model:Destroy()
 			end
 			return nil
 		end
 		local inst = {
-			id = serial,
-			incident = 900000 + serial,
+			id = id,
+			incident = 900000 + id,
 			host = player,
 			hostLife = life,
 			-- (the fight this Gate was made for: when the life's fight is replaced, by the mod menu
 			-- or anything else, this Gate is stale and closes without paying out, see D.step)
-			battle = b,
+			battle = if tower then nil else b,
+			tower = tower,
+			practice = if tower then true else nil,
 			rank = rank,
 			kind = kind,
 			plus = plus,
@@ -5442,7 +5470,7 @@ function Dungeon.install(L: any)
 			way = picked or nil,
 			mode = mode,
 			danger = danger or nil,
-			foe = (sim:difficultyDef(life) or {}).foe, -- (its monsters' Health and blows; G.harden raises it)
+			foe = if tower then nil else (sim:difficultyDef(life) or {}).foe, -- (its monsters' Health and blows; G.harden raises it)
 			level = sim:difficultyDef(life),
 			layout = layout,
 			rooms = {},
@@ -5647,7 +5675,7 @@ function Dungeon.install(L: any)
 		-- drill are their own)
 		inst.powers = L.powers ~= nil and Dungeon.First.has(inst, "powers") and raid and kind ~= "red" and not (b.practice or inst.practice) and not (story and story.trial)
 		-- (the codex's page on the place: opened by walking into one, LoreExtra lx_dg_<place>)
-		if spec.theme and sim.unlockCodex then
+		if not tower and spec.theme and sim.unlockCodex then
 			pcall(sim.unlockCodex, sim, life, { "lx_dg_" .. tostring(spec.theme) })
 		end
 		if ownTrial then
@@ -5766,9 +5794,12 @@ function Dungeon.install(L: any)
 		end
 		return out
 	end
-	local function place(player: Player, session: any, inst: any)
+	local function place(player: Player, session: any, inst: any, previous: any?)
 		local life = L.lifeOf(session)
 		pcall(function() player:RequestStreamAroundAsync(inst.layout.entry.Position, 3) end) -- (streaming: the dungeon is there before you are)
+		if inst.tower and (byPlayer[player] ~= previous or not player.Parent or S.sessions[player] ~= session or life ~= L.lifeOf(session) or not life.alive or life.battle or life.battleWith or life.pending or inst.done) then
+			return
+		end
 		local ch = L.spawnCharacter(player, session, if inst.forest then inst.forest.entryOf(player) else inst.layout.entry)
 		if not ch then error("Could not place Hunter in Gate") end
 		D.fall.hold(player, ch) -- (still for a moment: the floor under them is on its way to their screen)
@@ -5776,7 +5807,7 @@ function Dungeon.install(L: any)
   if w then
    w.potionReady=0
    w.savedOnce=false
-   w.potions = potionsOf(inst) + packOfPotions(player)
+   w.potions = if inst.tower and inst.tower.dry then 0 else potionsOf(inst) + packOfPotions(player)
    if inst.raid and life and life.flags.raidBrew then
        w.potions+=1
        life.flags.raidBrew=nil
@@ -5791,7 +5822,7 @@ function Dungeon.install(L: any)
 			-- a Gate is begun whole. (The life's own Health is what the last Gate left of it: nothing in the city gives it
 			-- back, so the next one was begun with half a bar.) Whoever comes back into the same Gate has what they had
 			inst.begun = inst.begun or {}
-			if life and not inst.begun[player] then
+			if life and not inst.tower and not inst.begun[player] then
 				inst.begun[player] = true
 				life.stats[sim.vital] = math.max(life.stats[sim.vital] or 0, sim:maxHealthOf(life))
 			end
@@ -5799,7 +5830,7 @@ function Dungeon.install(L: any)
 			local h = ch:FindFirstChildOfClass("Humanoid")
 			if h and life then
 				local ratio = math.clamp((life.stats[sim.vital] or 0) / math.max(1, sim:maxHealthOf(life)), 0.01, 1)
-				h.Health = h.MaxHealth * ratio
+				h.Health = if inst.tower then h.MaxHealth else h.MaxHealth * ratio
 			end
 		end
 		inst.lifeRefs = inst.lifeRefs or {}
@@ -5830,6 +5861,10 @@ function Dungeon.install(L: any)
                     L.event:FireClient(player,{redGate={title="RED GATE",rules=RED.rules,hoard=RED.reward.name}})
                 end)
             end
+		end
+		if inst.tower then
+			tell(inst)
+			return
 		end
 		-- (High-Danger: said once, on the way in)
 		if inst.danger then
@@ -6003,6 +6038,10 @@ function Dungeon.install(L: any)
 	-- close a stale Gate: everyone in it is put back outside, nobody is paid, nothing is lost. (Somebody
 	-- else is still up in there: it's theirs from now on, and only the one whose fight it was goes out)
 	function D.abandon(inst: any)
+		if inst.tower then
+			D.tower.close(inst, "The climb ended.")
+			return
+		end
 		if not inst.done and inst.host and D.stale(inst) and G.pass and G.pass.stale(inst) then
 			return
 		end
@@ -6194,6 +6233,10 @@ function Dungeon.install(L: any)
 	-- pulling out: the way you came in
 	function D.leave(player: Player)
 		local inst = byPlayer[player]
+		if inst and inst.tower then
+			D.tower.out(inst, player, false)
+			return
+		end
 		if not inst then
 			return
 		end
@@ -6249,6 +6292,10 @@ function Dungeon.install(L: any)
 	end
 	function D.forget(player: Player)
 		local inst = byPlayer[player]
+		if inst and inst.tower then
+			D.tower.out(inst, player, true)
+			return
+		end
 		if inst then
 			G.unmark(inst, player)
 			inst.players[player] = nil
@@ -6270,6 +6317,10 @@ function Dungeon.install(L: any)
 	-- their character fell in there
 	function D.onDown(player: Player): boolean
 		local inst = byPlayer[player]
+		if inst and inst.tower then
+			D.tower.out(inst, player, false)
+			return true
+		end
 		if not inst then
 			return false
 		end
@@ -6543,6 +6594,11 @@ function Dungeon.install(L: any)
 
 	function D.left(player: Player)
 		local inst = byPlayer[player]
+		D.tower.forget(player)
+		if inst and inst.tower then
+			D.tower.out(inst, player, true)
+			return
+		end
 		if inst and inst.done then
 			D.takeHoard(player)
 		end
@@ -7178,7 +7234,7 @@ function Dungeon.install(L: any)
                     -- (the one with the crown, put down while most of its pack still stood: it leaves its crystal for
                     -- certain, a good one. server/HunterLive/PackMind)
                     local led = m.lead and Npcs.MonsterAI.ask(m.formation, "fellFirst", m) == true
-                    if L.dropCrystal and not m.summoned and (led or math.random()<chance) then
+                    if not inst.tower and L.dropCrystal and not m.summoned and (led or math.random()<chance) then
                         L.dropCrystal(p,m.rank,room.layout.floorY,inst.id,if m.boss then "boss" elseif m.mid then "mid" elseif m.elite or led then "elite" else nil)
                     end
                     for player in if led then inst.lifeRefs or {} else {} do
@@ -7223,7 +7279,7 @@ function Dungeon.install(L: any)
             D.double.quiet(inst,room)
             tell(inst)
         end
-        if (not room.layout.grove or left==0) and not room.holdUntil and not room.dropping and (room.wave or 1) < #waves and waveLeft <= math.floor((room.waveSize or 0) / 2) then
+        if (not inst.tower or Tower.waveDue(room, now)) and (not room.layout.grove or left==0) and not room.holdUntil and not room.dropping and (room.wave or 1) < #waves and waveLeft <= math.floor((room.waveSize or 0) / 2) then
 			startWave(inst, room, (room.wave or 1) + 1, waves[(room.wave or 1) + 1])
 			left = 0
 			for _, m in room.monsters do
@@ -8620,6 +8676,10 @@ function Dungeon.install(L: any)
 
 	-- a room is done: what it leaves, the way on, a breath
 	local function roomDone(inst: any, room: any, now: number)
+		if inst.tower then
+			D.tower.clear(inst, room, now)
+			return
+		end
 		room.state = "cleared"
 		if room.task and D.goals then
 			D.goals.cleared(inst, room)
@@ -9153,6 +9213,9 @@ function Dungeon.install(L: any)
 	end
 	local function stepGates(now: number, list: { any })
 		for _, inst in list do
+			if inst.tower and D.tower.step(inst, now) then
+				continue
+			end
 			-- (the life's fight was replaced under this Gate: everyone walks out, nothing is paid,
 			-- and the new fight is left alone; Battle.finish here would end the wrong fight)
 			if D.stale(inst) then
@@ -9357,7 +9420,15 @@ function Dungeon.install(L: any)
 		end
 		for id, inst in table.clone(instances) do
 			if instances[id] == inst then
-				part(stepGates, now, { inst })
+				if inst.tower then
+					local ok, err = pcall(stepGates, now, { inst })
+					if not ok then
+						oops = oops or err
+						D.tower.close(inst, "The floor could not stay open.")
+					end
+				else
+					part(stepGates, now, { inst })
+				end
 			end
 		end
 		local why = oops
@@ -9403,6 +9474,10 @@ function Dungeon.install(L: any)
 		end,
 	})
 	D.instances = instances
+	D.tower = Tower.install({
+		L = L, S = S, D = D, types = Builder and Builder.Types, byPlayer = byPlayer, wasWalking = wasWalking,
+		create = create, place = place, putOutside = putOutside, destroy = destroy, tell = tell, standing = standing,
+	})
 	G.pass = require(script.Parent:WaitForChild("GatePass")).install({
 		L = L, D = D, S = S, sim = sim, byPlayer = byPlayer, lifeOfPlayer = lifeOfPlayer, standing = standing, alliesUp = alliesUp,
 		nameOf = nameOf, tell = tell, unmark = G.unmark, putOutside = putOutside,
