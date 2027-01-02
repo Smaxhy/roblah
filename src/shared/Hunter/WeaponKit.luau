@@ -360,7 +360,7 @@ function WeaponKit.build(ctx: any, w: any, d: any)
 		end
 		-- the plain blocks under them
 		local rune: BasePart? = nil
-		for _, b in d.boxes do
+		for n, b in d.boxes do
 			if b.arm ~= tag then
 				continue
 			end
@@ -379,6 +379,7 @@ function WeaponKit.build(ctx: any, w: any, d: any)
 			local p = ctx.piece(pivot or limb, if mat == Enum.Material.Neon then "BlockCore" else "Block", b.size, offset, colourOf(ctx, b.colour), mat)
 			p:SetAttribute("MeshCover", lead)
 			p:SetAttribute("KitBlock", true)
+			p:SetAttribute("KitBox", d.id .. ":" .. tag .. ":" .. n) -- (Hunter/ArmJoin: far off they are one)
 			if not pivot and mat ~= Enum.Material.Neon and b.at[2] > 0.6 and (rune == nil or p.Size.Y > rune.Size.Y) then
 				rune = p
 			end

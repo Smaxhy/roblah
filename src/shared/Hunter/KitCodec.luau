@@ -746,7 +746,7 @@ end
 
 function KitCodec.load(entry: any, rest: (() -> ())?): Mesh
 	if entry.make then
-		return entry.make() -- (a monster's: Hunter/MonsterKit puts it together itself)
+		return entry.make(rest) -- (a monster's: Hunter/MonsterKit puts it together itself)
 	end
 	local text = KitCodec.text(entry)
 	if type(text) ~= "string" then
