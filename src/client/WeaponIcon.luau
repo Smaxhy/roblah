@@ -118,6 +118,11 @@ function WeaponIcon.paint(gearId: string, px: number, rest: (() -> ())?): buffer
 	local groups: { any } = {}
 	local byArm: { [string]: any } = {}
 	local rows = m.KitCodec.arms()
+	local need = {}
+	for _, piece in d.meshes do
+		table.insert(need, rows[piece.lite or piece.mesh])
+	end
+	m.KitCodec.wantArms(need, "YOU")
 	for _, piece in d.meshes do
 		local row = rows[piece.lite or piece.mesh]
 		if not row then
@@ -352,8 +357,9 @@ local function trim()
 		end)
 	end
 end
-local function fail(key: string)
-	kept[key] = { failed = true, used = os.clock() }
+-- (lost: its data didn't come, so it's asked for again when somebody shows it 15 s on)
+local function fail(key: string, lost: boolean?)
+	kept[key] = { failed = true, used = os.clock(), lost = lost }
 	for label, want in labels do
 		if want == key then
 			put(label, kept[key])
@@ -395,7 +401,7 @@ local function run()
 				warn("[BitLeveling] a weapon's picture (" .. job.key .. "): " .. tostring(pixels))
 			end
 			if not ok or not pixels then
-				fail(job.key)
+				fail(job.key, not ok and string.find(tostring(pixels), "no packed data", 1, true) ~= nil)
 				continue
 			end
 			local made, image = pcall(function()
@@ -438,6 +444,9 @@ function WeaponIcon.set(label: ImageLabel, gearId: string)
 	end
 	labels[label] = key
 	local k = kept[key]
+	if k and k.lost and os.clock() - k.used > 15 then
+		kept[key], k = nil, nil
+	end
 	if k then
 		put(label, k)
 		return

@@ -724,9 +724,38 @@ function KitCodec.entries(kitName: string): { any }
 	return (idx and idx[kitName]) or {}
 end
 
+-- in a running game the server keeps the weapons' packed text (Hunter/PackParts): it's asked for, and
+-- KitCodec.text waits for it. Ask for what will be needed ahead: many go in one request
+local packParts: any = nil
+local function parts(): any
+	if packParts == nil then
+		packParts = false
+		pcall(function()
+			local P = require(script.Parent:FindFirstChild("PackParts")) :: any
+			local w = weapons()
+			packParts = if w and P.away(w) then P else false
+		end)
+	end
+	return packParts or nil
+end
+function KitCodec.wantArms(rows: { any }, level: string)
+	local P = parts()
+	if P then
+		local want = table.create(#rows)
+		for i, r in rows do
+			want[i] = { r[2], r[1], r[3] }
+		end
+		P.want("WeaponPack", want, P[level])
+	end
+end
+
 local modules: { [string]: any } = {}
 function KitCodec.text(entry: any): string?
 	local name, modName = entry[1], entry[2]
+	local P = armRows and armRows[name] == entry and parts()
+	if P then
+		return P.text("WeaponPack", modName, name, entry[3], P.NEAR)
+	end
 	local data = modules[modName]
 	if data == nil then
 		data = false

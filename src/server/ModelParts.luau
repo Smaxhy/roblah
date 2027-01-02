@@ -1,12 +1,12 @@
 --[[
 	THE MODELS' DATA, KEPT HERE AND HANDED OVER WHEN ASKED (the server's side of Hunter/PackParts).
 	Everything in ReplicatedStorage is sent to a player before the game starts for them. The packed
-	bodies, clothes, weapons, monsters and pictures are some 27 MB, so most of it doesn't go there: on start,
-	before Shared is put into ReplicatedStorage, the data modules of the largest three are moved into
-	ServerStorage (LifeSimModels): the clothes in full, the monsters, the effects' pictures. What goes
+	bodies, clothes, weapons, monsters and pictures are some 36 MB, so most of it doesn't go there: on start,
+	before Shared is put into ReplicatedStorage, the data modules of the largest are moved into
+	ServerStorage (LifeSimModels): the clothes in full, the weapons, the monsters, the effects' pictures. What goes
 	with the game: every index and design (so "is there a model for this" is answered on both sides
-	without the data), the people's simpler shapes (who isn't here in full yet is seen in those), the
-	weapons, and the bodies' and the city's kit.
+	without the data), the people's simpler shapes (who isn't here in full yet is seen in those), and
+	the bodies' and the city's kit. (What only the server reads at all: server/ServerKeep.)
 
 		ModelParts.start(shared)       -- src/Install.server, before Shared goes into ReplicatedStorage
 		ModelParts.answer(player, rows) -> { text | true | false } | "later" | nil
@@ -22,7 +22,7 @@
 ]]
 local ModelParts = {}
 ModelParts.PACKS = { "GarbPack", "MonsterPack", "CarnivalPack", "LavaPack", "FxTexturePack" }
-ModelParts.ROWS = 64
+ModelParts.ROWS = 128
 ModelParts.MOST = 256_000 -- bytes in one answer (the first row always goes)
 ModelParts.BURST, ModelParts.RATE = 60, 8 -- requests: at once, and then a second
 ModelParts.VISIT = 80_000_000 -- bytes a player may have in one visit (about three times all there is)
@@ -131,6 +131,7 @@ function ModelParts.start(shared: Instance)
 	end)
 end
 
+table.insert(ModelParts.PACKS, "WeaponPack") -- (fetched while the menu is up: Hunter/KitFromData.start)
 table.insert(ModelParts.PACKS, "SteppePack")
 table.insert(ModelParts.PACKS, "GotAwayPack")
 table.insert(ModelParts.PACKS, "SkyPack")

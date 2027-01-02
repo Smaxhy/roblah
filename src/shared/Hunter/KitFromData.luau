@@ -1013,6 +1013,7 @@ function KitFromData.arm(name: string, first: boolean?)
 	end
 	if armsAsked[name] then
 		if first and not armsHeld[name] then
+			KitCodec.wantArms({ KitCodec.arms()[name] }, "YOU")
 			local at = table.find(armsQueue, name)
 			if at and at > 8 then
 				table.remove(armsQueue, at)
@@ -1026,6 +1027,7 @@ function KitFromData.arm(name: string, first: boolean?)
 		return
 	end
 	armsAsked[name] = true
+	KitCodec.wantArms({ row }, if first then "YOU" else "NEAR")
 	if first then
 		table.insert(armsQueue, 1, name)
 	else
@@ -1384,6 +1386,12 @@ function KitFromData.start()
 	memBase = memNow()
 	if KitFromData.arms() then
 		require(script.Parent:WaitForChild("MeshLibrary")).arm = KitFromData.arm
+		-- (every weapon's data comes now, behind whatever is needed at once: 5 MB nobody waits for)
+		local all = {}
+		for _, row in KitCodec.arms() do
+			table.insert(all, row)
+		end
+		KitCodec.wantArms(all, "SPARE")
 	end
 	pcall(function()
 		local UIS = game:GetService("UserInputService")

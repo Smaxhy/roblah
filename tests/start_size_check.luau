@@ -16,7 +16,7 @@ local luau = require("@lune/luau")
 local roblox = require("@lune/roblox")
 local Loader = require("./loader")
 
-local CEILING = 99_000_000 -- bytes of source in ReplicatedStorage and the client together
+local CEILING = 34_500_000 -- bytes of source in ReplicatedStorage and the client together
 
 local failures = 0
 local function check(ok: any, what: string, more: any?)

@@ -177,7 +177,8 @@ for _, name in PACKS do
 		end
 	end
 end
-check(table.find(stay, "Far01") and table.find(stay, "Designs01") and table.find(stay, "Index") and table.find(stay, "Weapons01") and table.find(stay, "Kit01"), "people's simpler shapes, the designs, the weapons and the kit go with the game")
+check(table.find(stay, "Far01") and table.find(stay, "Designs01") and table.find(stay, "Index") and table.find(stay, "Kit01"), "people's simpler shapes, the designs and the kit go with the game")
+check(not table.find(stay, "Weapons01") and table.find(stay, "WeaponsGrave01") == nil and table.find(stay, "Designs"), "the weapons' designs go with the game, their meshes come while the menu is up")
 
 print("2. the server's answers")
 local G = Loader.require(sharedNode.Hunter.GarbPack).pieces
@@ -194,7 +195,7 @@ local A = { Name = "A" }
 local out = ModelParts.answer(A, { rows[1], { "GarbPack", rows[1][2], "no_such" }, { "Config", "x", "y" }, { "GarbPack", "init", "pieces" }, { 1, 2, 3 }, "x" })
 check(type(out) == "table" and type(out[1]) == "string" and #out[1] >= want[1], "a real name: its text")
 check(out[2] == false and out[3] == false and out[4] == false and out[5] == false and out[6] == false, "anything else: no such part")
-check(ModelParts.answer(A, nil) == nil and ModelParts.answer(A, {}) == nil and ModelParts.answer(A, table.create(65, rows[1])) == nil, "not a request: nothing")
+check(ModelParts.answer(A, nil) == nil and ModelParts.answer(A, {}) == nil and ModelParts.answer(A, table.create(ModelParts.ROWS + 1, rows[1])) == nil, "not a request: nothing")
 local later = false
 for _ = 1, 80 do
 	later = later or ModelParts.answer(A, { rows[1] }) == "later"

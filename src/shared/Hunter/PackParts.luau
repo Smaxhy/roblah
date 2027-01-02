@@ -8,7 +8,9 @@
 	WHAT IS SEEN UNTIL IT COMES: a person is in their simpler shape (Hunter/GarbFar, which goes with
 	the game); a Gate's monsters and its boss are asked for while you walk to its door, and one met
 	before its model is here is a shadow in a dark mist (MonsterKit.veil); an effect has Roblox's own
-	soft pictures. Weapons go with the game: nobody's hand is ever empty.
+	soft pictures. Weapons (Hunter/KitCodec) are fetched all of them while the menu is up
+	(Hunter/KitFromData.start), so by the time anybody holds one it's here; one that's seen sooner goes
+	first, and its own blocks show for that moment, as they do while its mesh is built.
 
 		PackParts.away(pack)                      the server keeps this pack's data (false in the
 		                                          tests and in Studio's edit mode: it's beside the index)
@@ -23,6 +25,7 @@
 		YOU     your own body, clothes and hair, and whoever is in a picture on the screen
 		NEAR    monsters, effects
 		LATER   the street's people in full
+		SPARE   what nobody asked for yet: every weapon, from the first moment on, while the line is free
 
 	EACH PART IS ASKED FOR ONCE AND KEPT. A request that fails is tried twice more; then the part is
 	`settled` without its text, whoever wanted it stays as it was seen, and it may be asked for
@@ -31,7 +34,7 @@
 	happens in the game isn't held up behind a model.
 ]]
 local PackParts = {}
-PackParts.YOU, PackParts.NEAR, PackParts.LATER = 1, 2, 3
+PackParts.YOU, PackParts.NEAR, PackParts.LATER, PackParts.SPARE = 1, 2, 3, 4
 PackParts.REMOTE = "ModelParts" -- (the RemoteFunction beside this module: server/ModelParts makes it)
 PackParts.TRIES = 3
 PackParts.PAUSE = { 1, 4 } -- seconds before the second and the third try
@@ -39,14 +42,14 @@ PackParts.TIMEOUT = 10 -- seconds a request may take
 PackParts.AGAIN = 60 -- seconds before what couldn't come may be asked for again
 PackParts.AGAIN_YOU = 15 -- (your own body and clothes)
 PackParts.FLIGHTS = 2 -- requests on their way at once
-PackParts.ROWS = 64 -- parts in one request (server/ModelParts takes no more)
+PackParts.ROWS = 128 -- parts in one request (server/ModelParts takes no more)
 PackParts.LEAST, PackParts.START, PackParts.MOST = 16_000, 64_000, 200_000 -- bytes asked for at once
 PackParts.stats = { asked = 0, got = 0, bytes = 0, failed = 0, gone = 0, seconds = 0, target = PackParts.START }
 
 type Part = { pack: string, mod: string, key: string, size: number, level: number, state: string, tries: number, text: string?, at: number, none: boolean? }
 local parts: { [string]: Part } = {} -- state: "queued", "sent", "here", "gone"
 local queues: { { list: { Part }, at: number } } = {}
-for level = 1, 3 do
+for level = 1, 4 do
 	queues[level] = { list = {}, at = 1 }
 end
 local flights = 0
@@ -87,7 +90,7 @@ end
 local function take(): { Part }?
 	local batch: { Part } = {}
 	local bytes = 0
-	for level = 1, 3 do
+	for level = 1, 4 do
 		local q = queues[level]
 		while q.at <= #q.list do
 			local p = q.list[q.at]
