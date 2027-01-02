@@ -1562,8 +1562,12 @@ function R6Rig.build(rawLook: any, opts: any?): Model
 	Face.draw(ctx, faceLook, Looks)
 	-- the clothes, the armour, what's on the head, the face and the back: modelled pieces, each
 	-- riding one limb (Hunter/Outfit chooses them, Hunter/Garb builds them)
-	Outfit.dress(ctx, Looks)
-	Outfit.gloves(ctx)
+	-- (opts.headOnly: a small picture of a haircut or a pair of eyes, UI/LookPics, throws all below the
+	-- neck away again: it's never made)
+	if not opts.headOnly then
+		Outfit.dress(ctx, Looks)
+		Outfit.gloves(ctx)
+	end
 	if not opts.civilian then
 		Outfit.armor(ctx, Looks)
 		if opts.weapon ~= false then
@@ -1594,7 +1598,9 @@ function R6Rig.build(rawLook: any, opts: any?): Model
 	if not banded and not (opts.civilian and hwDef and hwDef.combat) then
 		Outfit.headwear(ctx)
 	end
-	Outfit.back(ctx)
+	if not opts.headOnly then
+		Outfit.back(ctx)
+	end
 	ctx.worn = worn
 	accessoriesOn(ctx)
 	ctx.hairCol = c3(Looks.color("HAIR_DYES", look.hairDye) or (Looks.find("HAIR", look.hair) or {}).natural or { 30, 24, 20 })
@@ -1640,7 +1646,14 @@ end
 function R6Rig.redress(model: Model, look: any, opts: any?): (number, number)
 	local o = table.clone(opts or {})
 	o.weapon, o.name = false, model.Name
-	local new = R6Rig.build(look, o)
+	return R6Rig.change(model, R6Rig.build(look, o))
+end
+
+--[[ the same from a figure that is built already (`new`: it's used up), also for one that only stands in a picture
+	(client/FigureReady.change: the creator's next haircut is one new piece on the one standing there, not
+	a hundred). dressed: () -> is what went on drawn by now? Then what comes off goes that moment
+	(looked at every frame, 3 seconds at most), not after a fixed wait. ]]
+function R6Rig.change(model: Model, new: Model, dressed: ((on: { BasePart }) -> boolean)?): (number, number)
 	local LIMBS = { "Torso", "Head", "Left Arm", "Right Arm", "Left Leg", "Right Leg" }
 	local function limbOf(p: Instance): BasePart?
 		local w = p:FindFirstChild("Fit")
@@ -1648,9 +1661,15 @@ function R6Rig.redress(model: Model, look: any, opts: any?): (number, number)
 	end
 	-- (the same piece in the same place on the same limb: it stays, in its new colour)
 	local function keyOf(p: BasePart, limb: BasePart): string
-		local at, s = limb.CFrame:ToObjectSpace(p.CFrame).Position, p.Size
-		return string.format("%s|%s|%s|%s|%.1f,%.1f,%.1f|%.1f,%.1f,%.1f|%.2f", p.Name, limb.Name, tostring(p:GetAttribute("GarbMesh")), p.Material.Name, at.X + 40, at.Y + 40, at.Z + 40, s.X, s.Y, s.Z, p.Reflectance)
-			.. tostring(p:GetAttribute("GarbTint")) .. tostring(p:GetAttribute("GarbClear"))
+		return string.format("%s|%s|%s|%s|%.2f", p.Name, limb.Name, tostring(p:GetAttribute("GarbMesh")), p.Material.Name, p.Reflectance)
+			.. tostring(p:GetAttribute("GarbClear"))
+			-- (a second colour is painted into the mesh, over the first: another first is another piece)
+			.. (if p:GetAttribute("GarbTint") then tostring(p:GetAttribute("GarbTint")) .. p.Color:ToHex() else "")
+	end
+	-- (a circlet moves out by a finger's breadth on thicker hair: that's another place)
+	local function sameSpot(a: BasePart, la: BasePart, b: BasePart, lb: BasePart): boolean
+		local x, y = la.CFrame:ToObjectSpace(a.CFrame), lb.CFrame:ToObjectSpace(b.CFrame)
+		return (x.Position - y.Position).Magnitude < 0.02 and (a.Size - b.Size).Magnitude < 0.02 and x.LookVector:Dot(y.LookVector) > 0.999 and x.UpVector:Dot(y.UpVector) > 0.999
 	end
 	local had: { [string]: { BasePart } } = {}
 	local off = {}
@@ -1666,7 +1685,7 @@ function R6Rig.redress(model: Model, look: any, opts: any?): (number, number)
 			end
 		end
 	end
-	local on = 0
+	local on, fresh = 0, {}
 	for _, p in new:GetChildren() do
 		if not (p:IsA("BasePart") and p:GetAttribute("GarbMesh")) then
 			continue
@@ -1676,8 +1695,14 @@ function R6Rig.redress(model: Model, look: any, opts: any?): (number, number)
 		if not from or not limb then
 			continue
 		end
-		local same = had[keyOf(p, from)]
-		local old = same and table.remove(same)
+		local same, old = had[keyOf(p, from)], nil :: BasePart?
+		for i, q in same or {} do
+			if sameSpot(q, limb, p, from) then
+				old = q
+				table.remove(same, i)
+				break
+			end
+		end
 		if old then
 			off[old] = nil
 			if old.Color ~= p.Color then
@@ -1692,6 +1717,7 @@ function R6Rig.redress(model: Model, look: any, opts: any?): (number, number)
 			w.Name, w.Part0, w.Part1, w.Parent = "Fit", limb, p, p
 			p.Parent = model
 			on += 1
+			table.insert(fresh, p)
 		end
 	end
 	-- (what the limbs show with no mesh, and what the outfit says of itself)
@@ -1746,12 +1772,21 @@ function R6Rig.redress(model: Model, look: any, opts: any?): (number, number)
 		gone += 1
 		p:SetAttribute("GarbLeaving", true)
 	end
-	if gone > 0 then
-		task.delay(0.45, function()
-			for p in off do
-				p:Destroy()
+	local function away()
+		for p in off do
+			p:Destroy()
+		end
+	end
+	if gone > 0 and dressed then
+		task.spawn(function()
+			local by = os.clock() + 3
+			while model.Parent and os.clock() < by and not dressed(fresh) do
+				task.wait()
 			end
+			away()
 		end)
+	elseif gone > 0 then
+		task.delay(0.45, away)
 	end
 	new:Destroy()
 	return on, gone

@@ -50,6 +50,7 @@ C.failed = false -- (this client can't: the plain parts show)
 C.why = nil :: string?
 C.BUDGET = 0.0025 -- seconds of work a frame
 C.HURRY = 0.005 -- the same while you, or someone in a picture on the screen, aren't fully dressed
+C.RUSH = 0.009 -- and for a moment after you changed something on the figure on a menu's stage (C.rush)
 C.AT_ONCE = 3 -- figures being worked on at once
 C.FIRST = 2 -- and, before anybody's finer ones, how many get their first simple clothes at once
 C.STILL = 0.05 -- (seconds without a new piece: somebody who just joined arrives piece by piece)
@@ -330,6 +331,31 @@ local function templateFor(p: Instance, small: boolean?, level: number?): any
 	return template(p:GetAttribute("GarbMesh"), p:GetAttribute("GarbTint"), (p :: any).Color, level)
 end
 C.template = template
+--[[ what this figure wears is made before anybody sees it (the creator's first figure, while you are still at
+	the title): in the same slices, after everybody who stands there. `model` is used up ]]
+function C.warm(model: Instance)
+	if C.failed then
+		model:Destroy()
+		return
+	end
+	local parts, keys = {}, {}
+	for _, p in model:GetChildren() do
+		if p:IsA("BasePart") and p:GetAttribute("GarbMesh") then
+			table.insert(parts, p)
+			table.insert(keys, p:GetAttribute("GarbMesh"))
+		end
+	end
+	pcall(Garb.want, keys, 3)
+	task.spawn(function()
+		for _, p in parts do
+			breathe()
+			if C.failed then break end
+			pcall(templateFor, p, false, 3)
+			task.wait()
+		end
+		model:Destroy()
+	end)
+end
 
 C.swaying = {}
 local function dressUp(m: BasePart)
@@ -900,6 +926,25 @@ local function work(fig: any)
 end
 C.work = work
 
+-- SOMEBODY WAITS FOR THIS ONE: the figure on a menu's stage (client/FigureReady), just put up or changed.
+-- Its pieces get most of the frame for a moment, and a list's small pictures stand back until it's done
+local rushed: Instance? = nil
+local rushBy = 0
+function C.rush(model: Instance)
+	rushed, rushBy = model, os.clock() + 1.5
+end
+function C.rushing(): boolean
+	if not rushed then
+		return false
+	end
+	local fig = figs[rushed]
+	if os.clock() > rushBy or C.failed or fig and not fig.busy and not fig.dirty and fig.shown == fig.want then
+		rushed = nil
+		return false
+	end
+	return true
+end
+
 local owner: { [Instance]: any } = {}
 function C.adopt(p: Instance)
 	if not p:IsA("BasePart") or not p.Parent then
@@ -994,7 +1039,7 @@ function C.look(eye: Vector3?, zoom: number?)
 			end
 			continue
 		end
-		fig.goneAt = nil
+		fig.goneAt, fig.seen = nil, true
 		if fig.again and os.clock() >= fig.again and not fig.busy then
 			fig.again = nil
 			if fig.shown == 0 then fig.dirty = true end
@@ -1050,7 +1095,7 @@ function C.assign()
 			if busy >= C.AT_ONCE then
 				return
 			end
-			if fig.casual and small >= 2 then continue end
+			if fig.casual and (small >= 2 or rushed) then continue end
 			if pass == (if fig.casual then 3 elseif fig.always then 1 elseif fig.shown == nil then 2 else 3) and not fig.busy and (fig.tries or 0) < 3 and (fig.dirty or fig.want ~= fig.shown) and next(fig.parts) and not (fig.hold and not fig.dirty and os.clock() < fig.hold) then
 				busy += 1
 				if fig.casual then small += 1 end
@@ -1064,9 +1109,11 @@ end
 local lookAt = 0
 function C.step(now: number?)
 	local t = now or os.clock()
-	frameEnd = os.clock() + (if C.hurry then C.HURRY else C.BUDGET)
+	local rush = C.rushing()
+	frameEnd = os.clock() + (if rush then C.RUSH elseif C.hurry then C.HURRY else C.BUDGET)
 	resume()
-	if t >= lookAt then
+	local stage = if rush then figs[rushed :: Instance] else nil
+	if t >= lookAt or stage and not stage.seen then
 		lookAt = t + 0.2
 		local camera = workspace.CurrentCamera
 		-- (a long lens brings far people close: 70 degrees is the game's own)

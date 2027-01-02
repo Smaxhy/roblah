@@ -152,6 +152,21 @@ local function SHOULDERS(name: string): boolean
 	return string.sub(name, 1, 5) == "a_sh_" or string.find(name, "_pauldron", 1, true) ~= nil or string.find(name, "_spaulder", 1, true) ~= nil
 		or string.find(name, "_shoulder", 1, true) ~= nil or name == "j_bastion"
 end
+-- WHAT LIES UNDER ANOTHER PIECE ENDS A LITTLE LOWER. These were modelled to the very height of what goes over
+-- them (the skin and a shirt's shoulders, a bell sleeve and the sleeve in it): two faces at one height flicker
+-- in each other, as dark triangles on top of the sleeves and skin on the shoulders. In studs, off the top;
+-- tools/avatar/body_fit.py skins finds them, tests/layers_on_body_check keeps them out.
+Garb.LOWER = { body_torso = 0.018, w_sleeve_under = 0.016 } :: { [string]: number }
+-- and what goes over another piece stands a little further out, all round: a piece, or one slot of it
+Garb.OVER = {
+	w_mail = 0.012, w_mantle = 0.014, w_mantle_arm = 0.008, w_belt = 0.012, w_robe_long = 0.01, w_tails_knee = 0.01, w_tails_ankle = 0.01,
+	a_shadow = 0.008, a_carrier = 0.008, ["w_jeogori.second"] = 0.01, ["w_collar_sailor.trim"] = 0.006, ["w_stole.trim"] = 0.008,
+	["w_shirt.trim"] = 0.006, ["w_turnup.trim"] = 0.006, ["a_tasset_plate.trim"] = 0.006, ["tor_tasset.gold"] = 0.006,
+	g_bear_sleeve = 0.01, a_bracer_rune = 0.008, a_claws = 0.006, a_gauntlet = 0.006, w_sash = 0.008, b_pack = 0.01, a_belt_ornate = 0.01, g_golem_leg = 0.01,
+	j_belt = 0.01, j_pouch = 0.014, j_knives = 0.01, j_ring = 0.008, a_tasset_lamellar = 0.006, w_cape_rune = 0.01, ["w_cuff.trim"] = 0.004,
+	["s_mon_choir.metal"] = 0.006, ["s_mon_choir.trim"] = 0.012, ["s_mon_bastion.trim"] = 0.006, ["h_headphones.dark"] = 0.006, ["a_greave_plate.second"] = 0.006,
+	["tor_cuirass.gold"] = 0.005, ["s_wall_back.armor"] = 0.006, ["s_dawn_back.glow"] = 0.006, ["a_sh_layered.trim"] = 0.005,
+} :: { [string]: number }
 function Garb.put(ctx: any, limb: BasePart, name: string, paints: any, o: any?): { BasePart }
 	local d = index()[name]
 	local out: { BasePart } = {}
@@ -238,6 +253,14 @@ function Garb.put(ctx: any, limb: BasePart, name: string, paints: any, o: any?):
 		local at = if fem and e[13] then 12 else 6
 		local mid = V(e[at + 1], e[at + 2], e[at + 3])
 		local size = V(e[at + 4], e[at + 5], e[at + 6])
+		local low = Garb.LOWER[name]
+		if low and mid.Y + size.Y / 2 > 0.9 then
+			mid, size = V(mid.X, mid.Y - low / 2, mid.Z), V(size.X, size.Y - low, size.Z)
+		end
+		local over = (Garb.OVER[name] or 0) + (Garb.OVER[name .. "." .. slot] or 0)
+		if over > 0 then
+			size += V(over, over, over) * 2
+		end
 		local c = (mid * extra + shift) * scale + move
 		local p = Instance.new("Part")
 		p.Name = "Garb_" .. name .. "_" .. slot
@@ -281,6 +304,16 @@ function Garb.put(ctx: any, limb: BasePart, name: string, paints: any, o: any?):
 			Garb.client.adopt(p) -- (built on this client: no need to wait for the tag's signal)
 		end
 		table.insert(out, p)
+	end
+	-- (a mantle worn over a coat that has the same one: two at one place flicker in each other. The last
+	-- put on is the one that's seen)
+	if (not o.shift or o.shift.Magnitude < 0.002) and not o.scale and not o.turn then
+		ctx.placed = ctx.placed or {}
+		local k = limb.Name .. name .. (if o.flip then "~" else "")
+		for _, p in ctx.placed[k] or {} do
+			p:Destroy()
+		end
+		ctx.placed[k] = out
 	end
 	return out
 end
