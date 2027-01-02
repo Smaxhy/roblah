@@ -31,12 +31,17 @@ Leaderboards.BOARDS = {
 	{ id = "records", name = "Records", unit = "records", desc = "The most Records earned across all lives." },
 	{ id = "fixers", name = "Fixers", unit = "", desc = "The best Fixer grade reached in any life. Ties go to whoever won more fights.", format = "grade" },
 	{ id = "fights", name = "Fights won", unit = "fights", desc = "The most fights won in a single life." },
+	{ id = "weeklyGate", name = "Weekly Gate", unit = "", desc = "Fastest solo clears. Changes Monday at midnight UTC.", weekly = true, fastest = true },
 	{ id = "tower", name = "Endless Tower", unit = "floors", desc = "Highest floor cleared alone or with a team." },
 }
 
 -- how a board's number reads: the Fixers board packs grade * 1000 + fights won
 local GRADE_NAMES = { "Grade 9", "Grade 8", "Grade 7", "Grade 6", "Grade 5", "Grade 4", "Grade 3", "Grade 2", "Grade 1", "Color" }
+function Leaderboards.clock(hundredths: number): string
+	return string.format("%d:%02d.%02d", hundredths // 6000, (hundredths // 100) % 60, hundredths % 100)
+end
 local function display(board, value: number): string?
+	if board.fastest then return Leaderboards.clock(value) end
 	if board.format == "grade" then
 		return GRADE_NAMES[math.clamp(math.floor(value / 1000), 1, #GRADE_NAMES)]
 	end
@@ -51,7 +56,7 @@ Leaderboards.weekNumber = weekNumber
 
 local function storeName(board): string
 	if board.weekly then
-		return "LifeSim_LB_" .. board.id .. "_" .. weekNumber()
+		return "LifeSim_LB_" .. board.id .. "_" .. Leaderboards.weekNumber()
 	end
 	return "LifeSim_LB_" .. board.id
 end
@@ -61,9 +66,9 @@ local memoryCards = {} -- [storeName .. userId] = card
 local cache = {} -- [boardId] = { at, entries, week }
 local refreshing = {}
 
-local function ordered(board)
+local function ordered(name)
 	local ok, store = pcall(function()
-		return DataStoreService:GetOrderedDataStore(storeName(board))
+		return DataStoreService:GetOrderedDataStore(name)
 	end)
 	return if ok then store else nil
 end
@@ -107,20 +112,24 @@ function Leaderboards.submit(boardId: string, userId: number, value: number, car
 	local name = storeName(board)
 	local key = tostring(userId)
 	memory[name] = memory[name] or {}
-	if (memory[name][key] or -1) < value then
+	local function better(old)
+		if type(old) ~= "number" then return true end
+		return if board.fastest then value < old else value > old
+	end
+	if better(memory[name][key]) then
 		memory[name][key] = value
 		memoryCards[name .. key] = card
 	end
 	cache[boardId] = nil
 	Outbox.send(name .. "_" .. key, function()
-		local store = ordered(board)
+		local store = ordered(name)
 		if not store then
 			return -- (no DataStores here: this server's memory is the board)
 		end
 		-- (never over a better one: another server may have been first)
 		local mine = false
 		store:UpdateAsync(key, function(old)
-			mine = not (type(old) == "number" and old > value)
+			mine = better(old) or old == value
 			return if mine then value else nil
 		end)
 		local cards = cardStore()
@@ -135,12 +144,13 @@ local function refresh(board)
 		return
 	end
 	refreshing[board.id] = true
+	local week = Leaderboards.weekNumber()
 	local name = storeName(board)
 	local entries = nil
-	local store = ordered(board)
+	local store = ordered(name)
 	if store then
 		local ok, page = pcall(function()
-			return store:GetSortedAsync(false, TOP):GetCurrentPage()
+			return store:GetSortedAsync(board.fastest == true, TOP):GetCurrentPage()
 		end)
 		if ok and type(page) == "table" then
 			entries = {}
@@ -164,13 +174,13 @@ local function refresh(board)
 			table.insert(entries, { userId = tonumber(key), value = value, card = memoryCards[name .. key] })
 		end
 		table.sort(entries, function(a, b)
-			return a.value > b.value
+			return if board.fastest then a.value < b.value else a.value > b.value
 		end)
 		while #entries > TOP do
 			table.remove(entries)
 		end
 	end
-	cache[board.id] = { at = os.clock(), entries = entries, week = weekNumber() }
+	cache[board.id] = { at = os.clock(), entries = entries, week = week }
 	refreshing[board.id] = nil
 end
 
@@ -179,7 +189,7 @@ end
 function Leaderboards.view(boardId: string, viewerId: number?)
 	local board = Leaderboards.board(boardId) or Leaderboards.BOARDS[1]
 	local c = cache[board.id]
-	if not c or c.week ~= weekNumber() then
+	if not c or c.week ~= Leaderboards.weekNumber() then
 		refresh(board)
 		c = cache[board.id]
 	elseif os.clock() - c.at > CACHE_SECONDS then

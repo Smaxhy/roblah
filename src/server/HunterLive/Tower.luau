@@ -1,11 +1,12 @@
 -- Each floor is one ordinary dungeon room. The run is server-only and holds
 -- no saved battle, so a reconnect cannot leave a life waiting on a missing room.
+local Weekly = require(script.Parent:WaitForChild("WeeklyGate"))
 local Tower = {}
 local LIMIT, REST, INTERVAL = 120, 6, 15
 local RULES = { "Double packs", "Fast feet", "No potions" }
 
-function Tower.plan(types, floor, drill)
-	local rank = math.min(6, math.ceil(floor / 5))
+function Tower.plan(types, floor, drill, week)
+	local rank = if week then 2 else math.min(6, math.ceil(floor / 5))
 	local choices = {}
 	local places = types.candidates({ rank = rank })
 	for _, place in places do
@@ -14,8 +15,8 @@ function Tower.plan(types, floor, drill)
 			table.insert(choices, { place.id, keeper })
 		end
 	end
-	local choice = choices[1 + (floor - 1) % #choices]
-	local boss = floor % 10 == 0
+	local choice = choices[1 + ((week and week.index or floor) - 1) % #choices]
+	local boss = week ~= nil or floor % 10 == 0
 	local rule = floor % 5 == 0 and RULES[1 + (floor / 5 - 1) % #RULES] or nil
 	local title = (if drill then "Practice" else "Tower") .. " · Floor " .. floor
 	return {
@@ -33,6 +34,7 @@ end
 
 function Tower.waves(inst, players)
 	local t = inst.tower
+	if t.weekly then return { if t.weekly.pack then 4 else 2 } end
 	local count = (if t.bossFloor then 1 else 2) + math.min(3, players - 1)
 	local n = if t.rule == RULES[1] then 2 * count else count
 	return { n, n, n, n, n }
@@ -40,6 +42,7 @@ end
 
 function Tower.tune(inst, m, players)
 	local t = inst.tower
+	if t.weekly then return Weekly.tune(t.weekly, m) end
 	local step = (t.floor - 1) % 5
 	local beyond = math.max(0, t.floor - 30)
 	-- The ordinary dungeon handles boss party scaling. Add fewer bodies than
@@ -62,11 +65,15 @@ function Tower.waveDue(room, now)
 end
 
 function Tower.seconds(room, now)
-	return if room.wokeAt then math.max(0, math.ceil(room.wokeAt + LIMIT - now)) else LIMIT
+	return if room.wokeAt then math.max(0, math.ceil(room.wokeAt + (room.limit or LIMIT) - now)) else room.limit or LIMIT
 end
 
 function Tower.objective(inst, room, now, original)
 	local t = inst.tower
+	if t.weekly then
+		if t.moveAt then return t.result end
+		return Tower.seconds(room, now) .. "s · " .. t.rule
+	end
 	if t.moveAt then
 		return "Floor cleared! Next floor in " .. math.max(0, math.ceil(t.moveAt - now)) .. "s"
 	end
@@ -111,7 +118,7 @@ function Tower.install(e)
 				if crewOf(q) == crew and consent(q, crew) then n += 1 end
 			end
 		end
-		return { best = best(session.profile.Data), tested = L.lifeOf(session).tested == true, ready = crew and consent(p, crew) or false, count = n }
+		return { weekly = Weekly.view(S.Leaderboards, session.profile.Data), best = best(session.profile.Data), tested = L.lifeOf(session).tested == true, ready = crew and consent(p, crew) or false, count = n }
 	end
 
 	local function free(p, inst)
@@ -151,7 +158,7 @@ function Tower.install(e)
 		e.destroy(inst)
 	end
 
-	local function enter(group, floor, drill, old)
+	local function enter(group, floor, drill, old, week)
 		local host = group[1]
 		if not host then return false end
 		local ticket, refs = {}, {}
@@ -171,7 +178,8 @@ function Tower.install(e)
 		while occupied[slot] do slot += 1 end
 		building[slot] = true
 		local ok, err = pcall(function()
-			local plan = Tower.plan(e.types, floor, drill)
+			local plan = Tower.plan(e.types, floor, drill, week)
+			if week then Weekly.plan(plan, week) end
 			plan.loading, plan.slot = true, slot
 			for _, life in refs do
 				if life.tested then plan.unranked = true end
@@ -203,6 +211,10 @@ function Tower.install(e)
 		return ok and inst and not inst.done
 	end
 
+	function T.weekly(p, practice)
+		if not T.view(p) then return false end
+		return enter({ p }, 1, practice, nil, Weekly.of(S.Leaderboards.weekNumber()))
+	end
 	function T.drill(p, floor)
 		return enter({ p }, math.clamp(math.floor(tonumber(floor) or 1), 1, 100), true, nil)
 	end
@@ -214,7 +226,10 @@ function Tower.install(e)
 		local function no(why) return { ok = false, error = why } end
 		if not T.view(p) then return no("Finish your activity and bring a Hunter license.") end
 		local crew, group = crewOf(p), { p }
-		if op == "ready" then
+		if op == "weekly" then
+			if not T.weekly(p, false) then return no("The Weekly Gate could not open.") end
+			return { ok = true, started = true, crew = S.Crews.viewFor(p.UserId) }
+		elseif op == "ready" then
 			if not crew or crew.leader == p.UserId then return no("Join a team first.") end
 			if consent(p, crew) then
 				ready[p] = nil
@@ -253,7 +268,7 @@ function Tower.install(e)
 		local t = inst.tower
 		if t.moveAt or inst.done then return end
 		if not room.waves or room.state ~= "active" or not room.wokeAt or now < room.wokeAt + (#room.waves - 1) * INTERVAL
-			or now >= room.wokeAt + LIMIT or (room.wave or 0) ~= #room.waves or (t.bossFloor and not inst.boss) or room.failedWave then
+			or now >= room.wokeAt + (room.limit or LIMIT) or (room.wave or 0) ~= #room.waves or (t.bossFloor and not inst.boss) or room.failedWave then
 			T.close(inst, "The floor could not open.")
 			return
 		end
@@ -265,7 +280,12 @@ function Tower.install(e)
 		for _, p in e.standing(inst) do
 			local session = S.sessions[p]
 			local life = session and L.lifeOf(session)
-			if not life or life ~= inst.lifeRefs[p] or t.drill or t.unranked or life.tested then continue end
+			if not life or life ~= inst.lifeRefs[p] then continue end
+			if t.weekly then
+				t.result = Weekly.finish(S, p, life, t, now - room.wokeAt)
+				continue
+			end
+			if t.drill or t.unranked or life.tested then continue end
 			local data = session.profile.Data
 			if t.floor > best(data) then
 				data.bests = data.bests or {}
@@ -291,6 +311,10 @@ function Tower.install(e)
 		end
 		if inst.done then return true end
 		if t.moveAt and now >= t.moveAt then
+			if t.weekly then
+				T.close(inst, t.result or "Weekly Gate cleared.")
+				return true
+			end
 			t.loading, t.loadAt = true, now
 			task.spawn(function()
 				if not enter(e.standing(inst), t.floor + 1, t.drill, inst) then T.close(inst, "The climb ended.") end
@@ -298,8 +322,8 @@ function Tower.install(e)
 			return true
 		end
 		if not t.moveAt and room.wokeAt then
-			if now >= room.wokeAt + LIMIT then
-				T.close(inst, "Time ran out on floor " .. t.floor .. ".")
+			if now >= room.wokeAt + (room.limit or LIMIT) then
+				T.close(inst, if t.weekly then "Time ran out." else "Time ran out on floor " .. t.floor .. ".")
 				return true
 			elseif room.failedWave or (t.bossFloor and not inst.boss) then
 				T.close(inst, "The floor could not open.")

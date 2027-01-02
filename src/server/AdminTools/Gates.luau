@@ -318,6 +318,13 @@ function Gates.new(env: any): any
 			pcall(D.abandon, old)
 		end
 	end
+	function ops.weeklyGate(who: any): (string?, string?)
+		local D = dungeons()
+		if not D or not D.tower or not D.tower.weekly(who.target, true) then
+			return "Finish your activity and bring a licensed Hunter."
+		end
+		return nil, "Weekly Gate practice. No prizes or scores."
+	end
 	function ops.towerFloor(who: any, a: any): (string?, string?)
 		local D = dungeons()
 		if not D or not D.tower then return "The Tower is closed." end

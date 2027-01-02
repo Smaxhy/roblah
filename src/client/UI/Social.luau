@@ -82,7 +82,7 @@ function Social.rankings(ctx, layer: Instance, startBoard: string?)
 		end
 		Kit.text({ Text = Format.escape(board.desc or ""), FontFace = F.serif, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 0, ZIndex = 2, Parent = body })
 		if #board.entries == 0 then
-			Kit.empty(body, if board.id == "tower" then "Clear a floor to be the first climber here." else "The best lives go here. Live one to the end and yours is on it.", 1, nil, "lives")
+			Kit.empty(body, if board.id == "weeklyGate" then "Be the first to clear this week’s Gate." elseif board.id == "tower" then "Clear a floor to be the first climber here." else "The best lives go here. Live one to the end and yours is on it.", 1, nil, "lives")
 		end
 		for i, e in board.entries do
 			local rankColor = if e.rank == 1 then GOLD elseif e.rank == 2 then SILVER elseif e.rank == 3 then BRONZE else C.faint
@@ -178,6 +178,7 @@ function Social.rankings(ctx, layer: Instance, startBoard: string?)
 	}
 	if Theme.isHunter() then
 		table.insert(boards, { id = "tower", name = "Tower" })
+		table.insert(boards, { id = "weeklyGate", name = "Weekly Gate" })
 		table.remove(boards, 7) -- (Fixer grades: the City pack's, not a Hunter's)
 	end
 	local at: string? = nil
@@ -828,6 +829,15 @@ function Social.crew(ctx, layer: Instance)
 				else
 					climb("TowerReady", if tower.ready then "Cancel Tower ready" else "Ready for the Tower", "ready")
 				end
+			end
+			local gate = tower.weekly
+			if gate then
+				Sheets.sectionTitle(content, "Weekly Gate  ·  Rank D", nextOrder())
+				Sheets.row(content, nextOrder(), {
+					title = gate.name, desc = gate.rules,
+					meta = if tower.tested then "Practice only" elseif gate.best then "Best " .. gate.best else "First clear +3 crystals · Resets Monday UTC",
+				})
+				climb("WeeklyGate", "Race the clock solo", "weekly")
 			end
 		end
 		if not crew then

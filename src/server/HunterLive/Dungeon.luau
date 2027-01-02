@@ -869,9 +869,9 @@ function Dungeon.install(L: any)
 			safe = safeGate(inst) or nil,
 			rank = inst.rank,
 			mark = inst.mark, -- (S+, SS+ or SSS+: a Gate above S)
-            kind=if inst.tower then "tower" elseif inst.kind=="red" and os.clock()-(inst.startedAt or 0)<2.4 then "raid" else inst.kind,
+            kind=if inst.tower and inst.tower.weekly then "weekly" elseif inst.tower then "tower" elseif inst.kind=="red" and os.clock()-(inst.startedAt or 0)<2.4 then "raid" else inst.kind,
 			tower = if inst.tower then {
-				floor = inst.tower.floor, rule = inst.tower.rule, drill = inst.tower.drill,
+				floor = inst.tower.floor, rule = inst.tower.rule, drill = inst.tower.drill, weekly = inst.tower.weekly ~= nil,
 				left = Tower.seconds(room, os.clock()),
 			} else nil,
             exitLocked=(not inst.done and (inst.kind=="red" or inst.kind=="double")) or inst.beneath~=nil,
@@ -1329,8 +1329,9 @@ function Dungeon.install(L: any)
 			return out
 		end
 		if not inst.raid then
-			local first = if #kinds > 0 then kinds[((inst.id + room.index * 3) % #kinds) + 1] else nil
-			local second = if #kinds > 1 then kinds[((inst.id + room.index * 3 + 1) % #kinds) + 1] else nil
+			local seed = inst.tower and inst.tower.seed or inst.id
+			local first = if #kinds > 0 then kinds[((seed + room.index * 3) % #kinds) + 1] else nil
+			local second = if #kinds > 1 then kinds[((seed + room.index * 3 + 1) % #kinds) + 1] else nil
 			for i = 1, n do
 				out[i] = if second and i % 4 == 0 then second else first
 			end
@@ -2042,6 +2043,7 @@ function Dungeon.install(L: any)
 		room.monsters = {}
 		room.total = 0
 		if inst.tower then
+			room.limit = inst.tower.limit
 			room.waves = Tower.waves(inst, players)
 			startWave(inst, room, 1, room.waves[1])
 			return
@@ -5296,6 +5298,7 @@ function Dungeon.install(L: any)
 		-- place again isn't the same walk; D.salt pins it, for the checks)
 		local salt = if D.salt ~= nil then D.salt else (os.time() % 9973) * 13 + math.random(0, 999)
 		local spec = { rank = rank, seed = (tonumber(life.id) or 0) * 31 + id * 7 + (b.turn or 0) + salt, origin = origin, parent = folder, stages = stages, red = kind == "red" }
+		if tower and tower.seed then spec.seed = tower.seed end
 		local story = b.story and storyDefs[b.story]
 		-- (a class with trials of its own walks those: Games/BitLeveling/ClassTrials)
 		local ownTrial = if story and story.trial then D.classTrial.pick(L.classOf and L.classOf(life), story, b.story, sim, life) else nil

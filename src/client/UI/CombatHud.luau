@@ -754,7 +754,7 @@ function CombatHud:paintVitals()
 end
 
 -- ── the tracker: the Gate you're in, or the city round you [3] ──────────────────
-local KIND_WORD = { tower = "TOWER", raid = "RAID", ["break"] = "DUNGEON BREAK", red = "RED GATE", double = "DOUBLE DUNGEON", duel = "DUEL" }
+local KIND_WORD = { weekly = "WEEKLY GATE", tower = "TOWER", raid = "RAID", ["break"] = "DUNGEON BREAK", red = "RED GATE", double = "DOUBLE DUNGEON", duel = "DUEL" }
 local ROOM_WORD = { halls = "HALLS", ["break"] = "BREAK", boss = "BOSS ROOM" }
 
 function CombatHud:buildTracker()
@@ -1021,6 +1021,8 @@ function CombatHud:setDungeon(d: any, silent: boolean?)
 	if state ~= was then
 		if state == "enter" then
 			self:moment({ title = d.title or (rankWord .. "GATE"), sub = rankWord .. (KIND_WORD[d.kind or "raid"] or "RAID") .. (if d.danger then "  ·  HIGH-DANGER" else "") .. (if d.objective then "  ·  " .. self:keyed(d.objective) else ""), color = if d.kind == "red" or d.danger then K.danger else C.accentHi, hold = 2.4 })
+		elseif state == "cleared" and d.kind == "weekly" then
+			self:moment({ title = "WEEKLY GATE CLEARED", sub = d.objective, color = K.heal, hold = 3 })
 		elseif state == "cleared" and d.tower then
 			self:moment({ title = "FLOOR " .. d.tower.floor .. " CLEARED", sub = "Stay to climb. Pull out to go home.", color = K.heal, hold = 2.4 })
 		elseif state == "cleared" then
@@ -1229,7 +1231,7 @@ function CombatHud:paintTracker()
 			end
 		end
 		if d.tower and thin then
-			self.trackKind.Text = string.format("FLOOR %d  ·  %ds", d.tower.floor, d.tower.left)
+			self.trackKind.Text = if d.tower.weekly then "WEEKLY · " .. d.tower.left .. "s" else string.format("FLOOR %d  ·  %ds", d.tower.floor, d.tower.left)
 			self.objective.Text = d.tower.rule or ""
 			self.objective.Visible = d.tower.rule ~= nil
 		end
