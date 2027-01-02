@@ -2,6 +2,11 @@
 	HOW A BOSS COMES IN (client/BossStagings on client/BossSet, played by client/Cinematics; which boss
 	comes in which way and how long the fight waits: shared BossEntrances).
 		lune run tests/boss_scenes_check [quick] [staging...] [phase] [last] [numbers]
+		lune run tests/boss_scenes_check motion [1/4] [boss...]   HOW EVERY BOSS MOVES in its own way in, each of its
+		                                                      changes and its fall: caught walking, winding up and
+		                                                      in the middle of a marked blow as each begins, no joint
+		                                                      jumps, none stands frozen, nothing it is given to do
+		                                                      misses its body, and it is back in its own pose at the end
 		lune run tests/boss_scenes_check plain [low] [1/3]    no scene shows a plain block, ball or board, and each
 		                                                      shows something (tests/block_census.luau): the ways in,
 		                                                      the changes, the last blows
@@ -30,7 +35,7 @@ local only = {}
 -- (quick: each one once from end to end; the skips and the falls only for the ones named)
 -- (light: only how much lighter each is on Low)
 local quick, light = false, false
-local plain, part, of = false, 1, 1
+local plain, motion, part, of = false, false, 1, 1
 for _, a in process.args do
 	if a == "quick" then
 		quick = true
@@ -38,6 +43,8 @@ for _, a in process.args do
 		light = true
 	elseif a == "plain" then
 		plain = true
+	elseif a == "motion" then
+		motion = true
 	elseif string.match(a, "^%d+/%d+$") then
 		local x, y = string.match(a, "^(%d+)/(%d+)$")
 		part, of = tonumber(x) :: number, tonumber(y) :: number
@@ -444,6 +451,254 @@ if plain then
 		check(false, string.format("%-7s %-16s %s %s %s x%d, %.1f s   %s   [%s]", r.kind, r.name, r.size, r.material, r.color, r.n, r.seconds, r.who, table.concat(r.at, ", ")))
 	end
 	print(string.format("%d scenes looked at, %d kinds of plain block", ran, #rows))
+	process.exit(if failures > 0 then 1 else 0)
+end
+
+-- HOW EVERY BOSS MOVES in its scenes (the owner: "boss cutscene also bugs sometimes animation wise")
+if motion then
+	local MA = env.load("MonsterAnim")
+	local Last = env.load("LastBlow")
+	local BODY = { "^Body", "^Torso", "^Abdomen", "^Neck", "^Head", "^Jaw", "^Arm", "^Fore", "^Leg", "^Shin", "^Wing", "^Tail" }
+	-- what is meant, scene by scene: one that is stone, ash or wood for a while and stands like it (or dies on its
+	-- feet); one that changes place where you can't see it (the light is out, the snow is thick or the shot cuts); and
+	-- one that comes down from high up
+	local MADE_STILL = { statue = true, count = true, ember = true, root = true, stand = true }
+	local UNSEEN: { [string]: { number } } = { bow = { 2.51 }, snowdrift = { 1.73, 2.73 } }
+	local FALLS = { ceiling = true, plumb = true }
+	local thrown: any = nil
+	local was0 = MA.animate
+	local function angle(a, b)
+		local _, x = (a:Inverse() * b):ToAxisAngle()
+		x = math.deg(math.abs(x)) % 360
+		return math.min(x, 360 - x)
+	end
+	local function film(bossId, name, over, fallen)
+		force = nil
+		setUp(bossId)
+		if not boss.rig then
+			check(false, bossId .. ": no body to move")
+			return
+		end
+		if fallen then
+			boss.model:SetAttribute("FilmedEnd", true)
+		end
+		thrown = nil
+		boss.MA = { animate = function(...)
+			local ok, why = pcall(was0, ...)
+			if not ok then
+				thrown = why
+			end
+		end }
+		local rig = boss.rig
+		local own = {}
+		for n, j in rig.joints do
+			for _, w in BODY do
+				if string.find(n, w) then
+					own[n] = j
+				end
+			end
+		end
+		local DT = 1 / 60
+		-- it is in the middle of something: walking at you, its arm drawn back, a marked blow on its way
+		local at = boss.ground
+		for i = 1, 40 do
+			boss:place(at * CF.new(0, 0, -i * 0.2))
+			if i == 22 then
+				boss.model:SetAttribute("BlowTime", 0.45)
+				boss.model:SetAttribute("Charging", "blow")
+				boss.model:SetAttribute("BossMotion", "talons")
+				boss.model:SetAttribute("BossWind", 1)
+				boss.model:SetAttribute("BossImpact", env.now + 0.7)
+			end
+			step(DT)
+		end
+		local d = data(over)
+		if not (Cine.play(d) and Cine.current() and not Cine.current().screenOnly) then
+			check(false, name .. " (" .. bossId .. "): it doesn't play", env.warnings[#env.warnings])
+			return
+		end
+		local last, t, bad, shut, longest, frozenAt = {}, 0, {}, 0, 0, 0
+		for n, j in own do
+			last[n] = j.Transform
+		end
+		local body0, ends, asked, met = nil, nil, {}, 0
+		local snap, snapAt, snapWho = 0, 0, ""
+		local skin = {}
+		for _, q in boss.model:GetDescendants() do
+			if q:IsA("BasePart") and q.Transparency < 0.95 then
+				table.insert(skin, q)
+			end
+		end
+		local under, underWho = 0, ""
+		local hop, hopAt = 0, 0
+		local which = string.match(name, ", ([%w_]+)$") or ""
+		local function dark(now: number): boolean
+			for _, at2 in UNSEEN[which] or {} do
+				if math.abs(now - at2) < 0.04 then
+					return true
+				end
+			end
+			return false
+		end
+		local function look1()
+			local joints, body = Dance.staged(boss.model)
+			local seen = false
+			for _, q in skin do
+				local ok, v = pcall(function()
+					return q.LocalTransparencyModifier
+				end)
+				if q.Transparency < 0.95 and (not ok or (v or 0) < 0.9) then
+					seen = true
+					break
+				end
+			end
+			local most = 0
+			for n, j in own do
+				local k = angle(last[n], j.Transform)
+				last[n] = j.Transform
+				most = math.max(most, k)
+				if process.env.TRACE and k > 50 then
+					print(string.format("          %.3f %s %.0f deg; still %.2f casting %s joint %s leaving %s", t, n, k, (Dance.staged(boss.model) and select(3, Dance.staged(boss.model)) or -1), tostring(boss.model:GetAttribute("Casting")), tostring(joints and joints[n] ~= nil), tostring(Dance.leaving(boss.model))))
+				end
+				if seen and k > snap and t > 0.03 and not dark(t) then -- (its first frame is a cut)
+					snap, snapAt, snapWho = k, t, n
+				end
+			end
+			if body and body0 and seen then
+				local far = (body.Position - body0.Position).Magnitude / scene.tall
+				if far > hop and not dark(t) then
+					hop, hopAt = far, t
+				end
+			end
+			body0 = body or CF.new()
+			if seen and most < 0.02 and not (body and body.Position.Y < -scene.tall * 0.9) then -- (not one still under the floor)
+				shut += DT
+				if shut > longest then
+					longest, frozenAt = shut, t
+				end
+			else
+				shut = 0
+			end
+			for n, cf in joints or {} do
+				if angle(CF.new(), cf) > 4 then
+					asked[n] = true
+				end
+			end
+			-- (what it was doing as the scene began goes on under it: its arms are the scene's and the blow's at once)
+			if joints and t > 0.45 and t < 1.6 and not (boss.model:GetAttribute("Casting") == "roar") then
+				for n, j in own do
+					local k = angle(joints[n] or CF.new(), j.Transform)
+					if k > under then
+						under, underWho = k, n
+					end
+				end
+			end
+			return joints, body
+		end
+		while Cine.showing() and t < 9 do
+			step(DT)
+			t += DT
+			local j, b = look1()
+			if Cine.showing() and not Dance.leaving(boss.model) then
+				ends = { j, b }
+			end
+		end
+		for _ = 1, 30 do
+			step(DT)
+			t += DT
+			if not fallen then
+				look1()
+			end
+		end
+		local said, hit = 0, 0
+		for n in asked do
+			said += 1
+			if rig.joints[n] then
+				hit += 1
+			end
+		end
+		if thrown then
+			table.insert(bad, "its body stopped: " .. tostring(thrown))
+		end
+		if snap > 62 then
+			table.insert(bad, string.format("%s jumps %.0f degrees at %.2f s", snapWho, snap, snapAt))
+		end
+		if hop > (if FALLS[which] then 0.45 else 0.3) then
+			table.insert(bad, string.format("it is somewhere else at %.2f s (%.2f of its height)", hopAt, hop))
+		end
+		if longest > 0.6 and not MADE_STILL[which] then
+			table.insert(bad, string.format("it stands frozen for %.1f s, to %.2f s", longest, frozenAt))
+		end
+		if said > 0 and hit == 0 then
+			table.insert(bad, "nothing of its body answers")
+		end
+		if ends and not fallen then
+			for n, cf in ends[1] or {} do
+				if angle(CF.new(), cf) > 12 and rig.joints[n] then
+					table.insert(bad, string.format("%s still %.0f degrees off as it ends", n, angle(CF.new(), cf)))
+					break
+				end
+			end
+			if ends[2] and (ends[2].Position.Magnitude > scene.tall * 0.05 or angle(CF.new(), ends[2]) > 5) then
+				table.insert(bad, "it isn't back where it stands as it ends")
+			end
+		end
+		if process.env.NUMBERS then
+			print(string.format("        fastest %s %.0f at %.2f, hop %.2f, still %.1f, under %s %.0f, %d of %d joints", snapWho, snap, snapAt, hop, longest, underWho, under, hit, said))
+		end
+		check(#bad == 0, string.format("%s (%s)", name, bossId), table.concat(bad, "; "))
+	end
+	local ids = {}
+	for bossId in Scenes.bosses do
+		table.insert(ids, bossId)
+	end
+	table.sort(ids)
+	local named = {}
+	for a in only do
+		if Scenes.bosses[a] then
+			named[a] = true
+		end
+	end
+	local ran = 0
+	if process.env.JOINTS then
+		local by = {}
+		for _, bossId in ids do
+			setUp(bossId)
+			local l = {}
+			for n in boss.rig and boss.rig.joints or {} do
+				if not string.find(n, "^Look") and not string.find(n, "^Spin") and not string.find(n, "^Tail") and not string.find(n, "^Whirl") and not string.find(n, "^Sway") and not string.find(n, "^Hair") then
+					table.insert(l, n)
+				end
+			end
+			table.sort(l)
+			local k = boss.rig and boss.rig.gait .. ": " .. table.concat(l, " ") or "none"
+			by[k] = (by[k] or "") .. " " .. bossId
+		end
+		for k, v in by do
+			print("J " .. k .. "  =" .. v)
+		end
+		process.exit(0)
+	end
+	for i, bossId in ids do
+		if (next(named) and not named[bossId]) or i % of ~= part - 1 then
+			continue
+		end
+		local s = Scenes.bosses[bossId]
+		ran += 1
+		force = nil
+		film(bossId, "comes in, " .. tostring(Ent.pick(bossId, s.kind, s.theme)), {})
+		local done = {}
+		for ph = 2, 4 do
+			local way = Ent.phaseWay(s.kind, ph, 4)
+			if not done[way] then
+				done[way] = true
+				film(bossId, "changes, " .. way, { kind = "bossPhase", way = way, phase = ph, of = 4, hold = Ent.phaseSecs[bossId] or Ent.PHASE, line = "It changes." })
+			end
+		end
+		me = me
+		film(bossId, "falls, " .. tostring(Last.fallOf(s.kind)), { kind = "lastBlow", who = "Tester", class = "fighter", killer = player.UserId, hold = Ent.FALL }, true)
+	end
+	print(string.format("%d bosses, %d scenes wrong", ran, failures))
 	process.exit(if failures > 0 then 1 else 0)
 end
 

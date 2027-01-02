@@ -935,6 +935,16 @@ local function animate(r: any, dt: number, t: number)
 	r.speed = (r.speed or 0) + (math.min(inst, 60) - (r.speed or 0)) * (1-math.exp(-dt*9))
 	local speed = r.speed
 	local moving = math.clamp(speed / (5 + math.sqrt(s)*1.65), 0, 1)
+	-- A FILMED SCENE HAS IT (client/BossSet): whatever it was in the middle of (a step, a blow drawn back, a cast, a
+	-- marked blow on its way) comes to rest as the scene takes its joints, and may go on once it lets go. It went on
+	-- underneath: its arms were the scene's and the blow's at once, and its legs walked on the spot
+	local filming = false
+	if r.model:GetAttribute("Boss") or r.model:GetAttribute("Staged") then
+		filming = not require(script.Parent.BossDance).leaving(r.model)
+	end
+	r.calm = math.clamp((r.calm or 0) + (if filming then dt / 0.16 else -dt / 0.3), 0, 1)
+	local free = 1 - r.calm
+	moving *= free
 	local heavy = gait == "stomp" or gait == "golem"
 	local cadence = math.clamp(speed*math.pi/((if heavy then 4.3 else 3.35)*math.sqrt(math.max(.5,s))),0,14)
 	if r.charge and r.charge ~= "" and r.charge ~= "blow" then
@@ -964,10 +974,12 @@ local function animate(r: any, dt: number, t: number)
 	elseif a >= 0 and a < 1 then
 		wind, strike = blow(a)
 	end
+	wind *= free
+	strike *= free
 	local casting = r.cast ~= nil and r.cast ~= ""
 	local charging = r.charge ~= nil and r.charge ~= "" and not drawing
-	local castK = if casting then ease((t - r.castT) / 0.35) else 0
-	local chargeK = if charging then ease((t - r.chargeT) / 0.3) else 0
+	local castK = if casting then ease((t - r.castT) / 0.35) * (if r.cast == "roar" then 1 else free) else 0
+	local chargeK = if charging then ease((t - r.chargeT) / 0.3) * free else 0
 	if r.lava and Kettle.acts(r) then
 		castK, chargeK = 0, 0
 	end
@@ -1386,13 +1398,13 @@ local function animate(r: any, dt: number, t: number)
     if r.model:GetAttribute("Boss") then
         require(script.Parent.BossDance).motion(r.model,pose,layer,Workspace:GetServerTimeNow())
         local impact=r.model:GetAttribute("BossImpact")
-        if impact and r.model:GetAttribute("BossMotion")~="overture" then
+        if impact and free>.01 and r.model:GetAttribute("BossMotion")~="overture" then
             local age=Workspace:GetServerTimeNow()-impact
             local duration=math.max(.1,r.model:GetAttribute("BossWind") or 1)
             if age>=-duration and age<.68 then
                 local move=r.model:GetAttribute("BossMotion")
-                local load=math.sin(math.clamp((age+duration)/(duration*.84),0,1)*math.pi*.5)*(1-math.clamp((age+.16)/.19,0,1))
-                local hit=math.sin(math.clamp((age+.16)/.84,0,1)^.48*math.pi)
+                local load=math.sin(math.clamp((age+duration)/(duration*.84),0,1)*math.pi*.5)*(1-math.clamp((age+.16)/.19,0,1))*free
+                local hit=math.sin(math.clamp((age+.16)/.84,0,1)^.48*math.pi)*free
                 local twist=move=="talons" or move=="sweep" or move=="spin"
                 local cast=move=="prism" or move=="light" or move=="eclipse" or move=="summon"
                 local torque=if twist then -.78*load+1.04*hit else .13*load-.19*hit
