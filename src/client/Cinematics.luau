@@ -1594,7 +1594,10 @@ local function handBack(was: any, fast: boolean)
 	end
 	local fov = (o and o.fov) or 70
 	c.FieldOfView = fov
-	if ct == Enum.CameraType.Custom and not (was and was.plan.noBlend) then
+	-- (a film that ended far off, or behind a hill: the way home led straight through the mountain. Then it is a cut)
+	local way = c.CFrame.Position - fromCF.Position
+	local through = way.Magnitude > 160 or way.Magnitude > 2 and (cast(fromCF.Position, way, ignoreList()) or cast(c.CFrame.Position, -way, ignoreList())) ~= nil
+	if ct == Enum.CameraType.Custom and not (was and was.plan.noBlend) and not through then
 		back = { from = fromCF, fromFov = fromFov, fov = fov, t = 0, d = if fast then 0.32 else 0.7 }
 	else
 		back = nil

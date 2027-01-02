@@ -641,6 +641,11 @@ function Actors:step(dt: number)
 			k = k * k * (3 - 2 * k)
 		end
 		local p = path.from:Lerp(path.to, k)
+		-- (where the ground isn't flat they walk on it, not along the line between two places: a.floor says how high it is)
+		if self.floor then
+			local y = self.floor(p, self.ground.Position.Y)
+			p = V(p.X, if y then self.ground.Position.Y + (y - self.ground.Position.Y) * (1 - math.exp(-dt * 14)) else self.ground.Position.Y, p.Z)
+		end
 		self.ground = CFrame.new(p) * (path.turn or self.ground.Rotation)
 		self:_put()
 		if self.person and not path.keep then

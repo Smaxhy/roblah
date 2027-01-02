@@ -6,6 +6,12 @@
 	Deepwrights, kept what sleeps under it asleep with one slow drum: the Long Beat. Their last drummer burned at his
 	drum and still plays, and faster. All that is left of the Long Beat on dry land is a lullaby: tap, tap-tap, tap.
 
+	Who woke it: Korvane, the Waker (client/Films/Waker), a huge man of black stone with pale light in his cracks and three
+	broken rings behind his head. He comes from THE SYSTEM, and nobody here knows more about that than the one word on
+	Doctor Crewe's reader. He wakes old things to see who can put them back to sleep, and stops the wave one step from
+	you because he wants somebody left to climb up. He is seen three times: in the film, from the boat, and once more on the
+	rim when it is over (the pier). Nobody fights him here.
+
 	  1 IT RISES       the relief boat on warm fog, and nothing ahead of her; then the mountain (film)
 	  2 THE LONG BEAT  eight tasks on ground that breathes. The sea draws back from the drowned town (film): Thrum
 	  3 THE ERUPTION   the south face is blown open (film); two old things hold the new way up, and rocks come down it
@@ -30,7 +36,7 @@ local K = {
 	ride = {
 		boat = "LONG PATIENCE", hull = { 178, 58, 52 }, trim = { 240, 226, 196 }, at = { 0, -5, 1290 }, deck = 11.2, seconds = 84, film = 26, least = 52, after = "landing", -- (after: the light once the mountain is there)
 		-- (who sees the island being born: what they are told when they stand on the rock)
-		stood = { "THE BOILOVER", "You closed one hand, and that wave stopped. Walk under it. The beach is behind it." },
+		stood = { "THE BOILOVER", "He woke the mountain, and he stopped its wave one step from you. Walk under it. The beach is behind it." },
 		berths = { { -2.5, 1 }, { 2.5, 1 }, { -4, -3 }, { 4.4, -3 }, { -2.5, -7.5 }, { 2.5, -7.5 }, { -3, 4.4 }, { 3.6, 3.6 }, { 0, -11 }, { -3, -13.5 }, { 2.4, -13.5 }, { 4.4, -9.5 }, { 0, 1.5 }, { -5, -6.5 }, { 5, -6 }, { 0, -14.5 } },
 		people = {
 			{ "holloway", { 4.4, 8.4 }, { 0, -20 } },
@@ -52,6 +58,8 @@ local K = {
 			{ 21.5, "crewe", "Something down there just answered her. The same beat. Twice as fast." },
 			{ 26.6, "crewe", "That's a mountain. That wasn't... That's a mountain. I need a bigger piece of paper." },
 			{ 32, "holloway", "It's throwing rocks at my boat! Put them out! Mind the ice!" },
+			{ 43.5, "pell", "Did you see him? Tall as a mast, black as wet stone. He put his arm in the sea, and he pulled." },
+			{ 49.5, "crewe", "I pointed my reader at him. It said one word, SYSTEM, and it switched itself off." },
 			{ 55.5, "sabine", "Don't sail over it! There's a town down there. The lamps are lit. Somebody is drumming." },
 			{ 63, "crewe", "It breathes. When it breathes in, get up high. The lava comes up after it." },
 			{ 70, "holloway", "Right. The beach is on fire and the other beach is made of glass. Pick one." },
@@ -99,7 +107,7 @@ local K = {
 	places = {
 		crewe = { at = { 14, 604 }, look = { 0, 640 }, say = { "My station's on that rock in the Skillet. Quick feet. The crust doesn't wait.", "Any order you like. But when it breathes in, stop what you're doing and climb." } },
 		pell = { at = { -16, 606 }, look = { 0, 640 }, say = { "Five stones. Where the lava ends, not where it begins. I'd carry them, but my knees say no.", "If you've got frost in you, put it on the lava. It turns to rock. That's all a road is, really." } },
-		juno = { at = { -9, 580 }, look = { 0, 620 }, say = { "Listen. Someone's playing it wrong. It's the same song, but he's scared.", "Tap. Tap-tap. ...Tap. See? You've got it. Now you can't forget it, either." } },
+		juno = { at = { -9, 580 }, look = { 0, 620 }, say = { "Listen. Someone's playing it wrong. It's the same song, but he's scared. I'd be scared too. That big man woke everybody up.", "Tap. Tap-tap. ...Tap. See? You've got it. Now you can't forget it, either." } },
 		sabine = { at = { 21, 598 }, look = { 0, 640 }, say = { "The sea's still over the town. It won't be. It's pulling back a hand's width every minute.", "When it's dry down there I'm going in. Somebody has to see who's playing." }, },
 		holloway = { at = { 6, 744, y = 5 }, look = { 0, 690 }, say = { "Engine's warm. Everything's warm. Bring me the crew of the Dorothy, and Hank, and yourselves.", "I counted thirty-one people out this morning. I can count them back in." } },
 	},
@@ -225,7 +233,7 @@ local K = {
 			holloway = { { 6, 744 }, "Thirty-one out. I've counted twice. ...Somebody say something funny, please.", "I'd give my best anchor for a glass of something with ice in it." },
 			juno = { { -3, 746 }, "He's asleep. You can tell: he's stopped being a person and he's a hill. I left him one spoon.", "I had to hum it. It isn't as loud. But he's old. I think he hears the small things best." },
 			pell = { { -7, 742 }, "Good morning, I said to it. And it was one. First time in three hundred years.", "I'll come by on Sundays and say good morning. It's nearer now. I can walk up." },
-			crewe = { { 10, 740 }, "It's in the book now. Born Tuesday, asleep by supper. They'll never print it.", "No numbers. My whole life I wanted to see this, and I haven't got one number. I'll have to tell it as a story." },
+			crewe = { { 10, 740 }, "Born Tuesday, asleep by supper. And that huge man stood on the rim when it went quiet. He nodded, and he was gone. They'll never print it.", "No numbers. My whole life I wanted to see this, and I haven't got one number. I'll have to tell it as a story." },
 			sabine = { { 2, 748 }, "I put the lamps out, down there. One by one. It seemed polite.", "I'd like to say I wasn't scared. Hank would've laughed at that. I'd have liked him to laugh." },
 			hank = { { 13, 745 }, "She flies! Look at her! ...Don't look at her too closely. Bits come off." },
 			marn = { { -11, 747 }, "The Dorothy's up there on the cape. A boat, on a hill. We're going to put a café in her." },
@@ -234,7 +242,7 @@ local K = {
 
 	films = {
 		-- (client/Films, "volcano": 15.5 and what it takes to build; it ends when everybody has seen it)
-		crossing = { seconds = 19, long = true, kicker = "ACT ONE", title = "KETTLEHORN", sub = "The mountain that came up this morning" },
+		crossing = { seconds = 19, long = true, kicker = "ACT ONE", title = "KETTLEHORN", sub = "Somebody woke it this morning" },
 		drum = { seconds = 8, kicker = "ACT TWO", title = "LOWHARBOR", sub = "The sea draws back" },
 		eruption = { seconds = 8, kicker = "ACT THREE", title = "THE ERUPTION", sub = "The new way up" },
 		wakes = { seconds = 8, kicker = "ACT FOUR", title = "OLD BELLOWS", sub = "What the mountain breathes with" },
