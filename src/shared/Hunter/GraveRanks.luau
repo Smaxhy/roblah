@@ -11,10 +11,10 @@
 		    a place round a foe for one of them: r studs off or a little further, as near to `at` as there is room
 		GraveRanks.free(at, wide, taken, ok?) -> Vector3
 		    the nearest place to `at` with room for one that wide
-		GraveRanks.apart(here, goal, wide, others, calm?) -> Vector3, inside
+		GraveRanks.apart(here, goal, wide, others, calm?, me?) -> Vector3, inside
 		    the same way, but round whoever stands in it, and out of whoever it stands in (inside: 0..1).
 		    calm: they all go the same way, nobody has to go round anybody
-	taken, others = { { p = Vector3, w = half width } }
+	taken, others = { { p = Vector3, w = half width, of? } }     me: whose own entry (`of`) is passed over
 ]]
 local GraveRanks = {}
 GraveRanks.GAP = 0.8 -- between two of them
@@ -137,14 +137,18 @@ function GraveRanks.free(at: Vector3, wide: number, taken: { any }, ok: ((Vector
 	return loose or at
 end
 
-function GraveRanks.apart(here: Vector3, goal: Vector3, wide: number, others: { any }, calm: boolean?): (Vector3, number)
+function GraveRanks.apart(here: Vector3, goal: Vector3, wide: number, others: { any }, calm: boolean?, me: any?): (Vector3, number)
 	local on = V(goal.X - here.X, 0, goal.Z - here.Z)
 	local far = on.Magnitude
 	local dir = if far > 0.05 then on / far else Vector3.zero
 	local push, turn, inside = Vector3.zero, Vector3.zero, 0
 	for _, o in others do
-		local off = V(here.X - o.p.X, 0, here.Z - o.p.Z)
-		local need = o.w + wide + GAP * 0.5
+		local dx, dz, need = here.X - o.p.X, here.Z - o.p.Z, o.w + wide + GAP * 0.5
+		local near = need + 8
+		if (me and o.of == me) or dx > near or dx < -near or dz > near or dz < -near then
+			continue -- (itself; or too far off to be in anybody's way)
+		end
+		local off = V(dx, 0, dz)
 		local d = off.Magnitude
 		if d < need then
 			-- (one in the other: straight apart, the smaller one by more; two on one spot part sideways)

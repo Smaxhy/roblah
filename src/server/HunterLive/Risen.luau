@@ -342,9 +342,9 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 			if r ~= but and r.body then
 				local p = not r.moving and (how ~= "goal" or not r.place) and spotOf(r)
 				if r.moving then
-					table.insert(out, { p = r.moving.at, w = r.wide })
+					table.insert(out, { p = r.moving.at, w = r.wide, of = r })
 				elseif p then
-					table.insert(out, { p = p, w = r.wide })
+					table.insert(out, { p = p, w = r.wide, of = r })
 				end
 				if r.place and how ~= "now" and not r.moving then
 					table.insert(out, { p = r.place, w = r.wide })
@@ -364,6 +364,14 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 			table.insert(out, h)
 		end
 		return out
+	end
+	-- (everybody's place as it is now, one list a look for the whole army: whoever asks passes over itself)
+	local function crowd(st: any): { any }
+		if st.crowdAt ~= clock.now then
+			local out = others(st, nil, "now")
+			st.crowdAt, st.crowd = clock.now, out
+		end
+		return st.crowd
 	end
 	-- the nearest place to `want` that is nobody's, on this side of the walls
 	local function roomAt(st: any, r: any, want: Vector3): Vector3
@@ -392,6 +400,9 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 		local p = V(at.X, y, at.Z)
 		local face = look and flat(look)
 		r.spotAt = nil
+		if states[r.owner] then
+			states[r.owner].crowdAt = nil
+		end
 		r.model:PivotTo(if face and face.Magnitude > 0.05 then CFrame.lookAt(p, p + face.Unit) else CFrame.new(p))
 		pcall(function()
 			root.AssemblyLinearVelocity = Vector3.zero
@@ -1194,7 +1205,7 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 			if here and st and m.body then
 				local d = flat(pos - here).Magnitude
 				local foe = m.target and H.monsterPos(m.target)
-				local near = others(st, m, "now")
+				local near = crowd(st)
 				if foe and d > 0.6 and (m.busyUntil or 0) <= clock.now then
 					-- (round the foe, as far off as it strikes from. The places of the rest are taken, and a place
 					-- once found is theirs while the foe is in reach of it: nobody runs round it without a reason)
@@ -1227,7 +1238,7 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 						pos = here
 					end
 					local inside
-					pos, inside = Ranks.apart(here, pos, m.wide, near, foe == nil)
+					pos, inside = Ranks.apart(here, pos, m.wide, near, foe == nil, m)
 					if inside == 0 and foe and d < 14 then
 						m.hum.WalkSpeed = math.min(m.hum.WalkSpeed, math.max(10, d * 4)) -- (to its place, not past it)
 					end
