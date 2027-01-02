@@ -574,13 +574,13 @@ Scaling.ISLAND = {
 	dance = { 0.5, 0.6 }, gather = 2, split = 0.6, frenzy = { time = 14, dmg = 1.3, pace = 0.7 }, toll = { 0.06, 0.05 }, returns = 1,
 }
 -- who is really there: ISLAND is a full crew's (`floor` of them or more), `alone` is one Hunter's, and between the two it
--- goes slowly at first (squared: evenly, four and seven Hunters had it harder than two or twelve). (It was eight Hunters' island whoever came: alone, everything had eleven times its Health and a blow on the
+-- goes slowly at first (cubed: evenly, four and seven Hunters had it harder than two or twelve). (It was eight Hunters' island whoever came: alone, everything had eleven times its Health and a blow on the
 -- lord counted for a quarter, so that even an SSS+ did nothing to them.) n: how many Hunters there are
 Scaling.ISLAND.alone = { pack = 2.2, bite = 1.7, warden = 0.75, hp = 1.6, dmg = 1.15, gather = 0.9, split = 0.85, mark = 0.6 }
 Scaling.ISLAND.mark = 1 -- (times `dance`, what its great blows take)
 function Scaling.islandCrew(n: number): any
 	local I = Scaling.ISLAND
-	local k = math.clamp((n - 1) / (I.floor - 1), 0, 1) ^ 2
+	local k = math.clamp((n - 1) / (I.floor - 1), 0, 1) ^ 3
 	local out: any = { n = math.clamp(n, 1, I.floor) }
 	for what, one in I.alone do
 		out[what] = one + (I[what] - one) * k

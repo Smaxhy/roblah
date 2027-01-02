@@ -624,7 +624,7 @@ do
 	local w, line = rate("prepared", 12)
 	SOFT = Scaling.EASE_CROWD
 	print("        with somebody on Extreme: " .. line)
-	check(w >= 0.18 and w <= 0.38, string.format("and with somebody on Extreme there, about three in ten (%.0f%%)", w * 100))
+	check(w >= 0.18 and w <= 0.45, string.format("and with somebody on Extreme there, clearly fewer (bosses were made softer on January 2: up to 45 in a hundred) (%.0f%%)", w * 100))
 end
 check(out.typical[16] <= 0.35, string.format("and a crowd doesn't walk over it (sixteen: %.0f%%)", out.typical[16] * 100))
 end
