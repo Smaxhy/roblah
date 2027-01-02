@@ -1005,6 +1005,20 @@ function KitFromData.armsTrim(room: number, first: boolean?): boolean
 	end
 	return KitFromData.armsTris + room <= armsCap(first)
 end
+-- A weapon put together (Hunter/ArmJoin) waits in the same line, is counted in the same keep and let go the same way
+local joins: { [string]: any } = {} -- name -> its row, as KitCodec.arms() has them
+local function armRow(name: string): any
+	return joins[name] or KitCodec.arms()[name]
+end
+function KitFromData.armJoin(name: string, nv: number, nt: number, make: (any) -> any)
+	if not joins[name] then
+		joins[name] = { name, "", 0, 0, nv, nt, 2, make = make }
+	end
+	KitFromData.arm(name)
+end
+function KitFromData.joinFailed(name: string): boolean
+	return armsOff or (armsFails[name] or 0) >= 2 -- (then it is drawn in its pieces)
+end
 -- first: ahead of what's waiting (your own weapon, a menu's)
 function KitFromData.arm(name: string, first: boolean?)
 	if armsOff then
@@ -1023,7 +1037,7 @@ function KitFromData.arm(name: string, first: boolean?)
 		end
 		return
 	end
-	local row = KitCodec.arms()[name]
+	local row = armRow(name)
 	if not row then
 		return
 	end
@@ -1048,7 +1062,7 @@ function KitFromData.arm(name: string, first: boolean?)
 		while #armsQueue > 0 and not armsOff do
 			local batch, tris, mine = {}, 0, false
 			while #armsQueue > 0 and #batch < 8 do
-				local r = KitCodec.arms()[table.remove(armsQueue, 1) :: string]
+				local r = armRow(table.remove(armsQueue, 1) :: string)
 				-- (yours, then the others': a batch is one or the other, so yours never waits on theirs)
 				local own = armsFirst[r[1]] == true
 				if #batch > 0 and own ~= mine then
@@ -1079,7 +1093,7 @@ function KitFromData.arm(name: string, first: boolean?)
 			})
 			if ok and model then
 				for _, p in model:GetChildren() do
-					local r = KitCodec.arms()[p.Name]
+					local r = armRow(p.Name)
 					armsHeld[p.Name] = { tris = r and r[6] or 0, em = rep.meshOf[p.Name] }
 					KitFromData.armsTris += r and r[6] or 0
 					MeshLibrary.wornAt[p.Name] = os.clock()
@@ -1114,6 +1128,9 @@ function KitFromData.arm(name: string, first: boolean?)
 				if again == #batch then
 					task.wait(math.min(1 + (armsFails[batch[1][1]] or 0) * 2, 10))
 				end
+			end
+			if batch[1].make then
+				KitCodec.forget() -- (the pack's texts it was made from)
 			end
 			emit("kit", "arms")
 			task.wait()
@@ -1385,7 +1402,9 @@ function KitFromData.start()
 	started = true
 	memBase = memNow()
 	if KitFromData.arms() then
-		require(script.Parent:WaitForChild("MeshLibrary")).arm = KitFromData.arm
+		local MeshLibrary = require(script.Parent:WaitForChild("MeshLibrary"))
+		MeshLibrary.arm = KitFromData.arm
+		MeshLibrary.armJoin, MeshLibrary.joinFailed = KitFromData.armJoin, KitFromData.joinFailed
 	end
 	pcall(function()
 		local UIS = game:GetService("UserInputService")

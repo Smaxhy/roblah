@@ -175,6 +175,7 @@ function Rig.new()
 	GarbFar.use(Garb.row, Garb.bend)
 	local MonsterKit = r.load(shared.Hunter.MonsterKit)
 	local MonsterSolids = r.load(shared.Hunter.MonsterSolids)
+	local ArmJoin = r.load(shared.Hunter.ArmJoin)
 	local PLAIN = { Block = "Block", Wedge = "Wedge", CornerWedge = "Corner", Cylinder = "Cylinder", Ball = "Ball" }
 	-- a person, a monster, a boss, a weapon: what it draws near, further off, and as plain parts
 	function r.unit(model: any, o: any?): any
@@ -261,6 +262,18 @@ function Rig.new()
 		-- (step: which version it wears: 0 full, 1 the middle one, 2 the far one. A monster has two)
 		u.beast = gait ~= nil and model:GetAttribute("R6Look") == nil
 		local joined: any = {}
+		-- (someone else's weapon is put together, near and far: Hunter/ArmJoin)
+		for _, way in { "lite", "box" } do
+			for _, h in if u.me then {} else ArmJoin.sets(model, way) do
+				if #h.parts == h.all then
+					u.armed = u.armed or {}
+					u.armed[way] = true
+					for _, lane in h.lanes do
+						table.insert(u.rows, { armJoin = way, n = ArmJoin.tris(lane), key = lane.key })
+					end
+				end
+			end
+		end
 		function u.cost(d: number, L: any, step: number?): (number, number, { string })
 			local tris, n, keys = 0, 0, {}
 			local lite = u.beast and (step or (if u.boss then L.liteBoss else d > (if u.design then select(2, MonsterKit.full(L.liteFrom, L.fullUnits)) else L.liteFrom)) and 1 or 0) ~= 0
@@ -275,6 +288,10 @@ function Rig.new()
 				local t = 0
 				if e.garb then
 					garb += e.near
+					t = 0
+				elseif e.armJoin then
+					t = if not L.refused and (d <= armR) == (e.armJoin == "lite") then e.n else 0
+				elseif e.arm and not L.refused and u.armed and u.armed.lite or e.block and not L.refused and u.armed and u.armed.box then
 					t = 0
 				elseif e.arm then
 					t = if u.me then e.near elseif d <= armR then e.lite else 0

@@ -214,8 +214,13 @@ local function put(m: any, prop: string, v: any)
 		m[prop] = v
 	end
 end
+local comeApart: (BasePart) -> () = nil :: any -- (below)
 local function sync(rec: any, prop: string)
 	local p, m = rec.part, rec.mesh
+	if (prop == "Color" or prop == "Material" or prop == "Reflectance") and p:GetAttribute("ArmJoined") then
+		comeApart(p)
+		return
+	end
 	if prop == "LocalTransparencyModifier" then
 		if p.LocalTransparencyModifier ~= 1 then
 			-- (the camera fading the character: the mesh fades, the part stays unseen)
@@ -233,6 +238,11 @@ local function sync(rec: any, prop: string)
 		put(m, prop, meshAlpha(rec, p.Transparency))
 	elseif prop == "Color" or prop == "Material" or prop == "Reflectance" then
 		put(m, prop, p[prop])
+	elseif prop == "Size" and p:GetAttribute("ArmJoined") then
+		if rec.was then
+			m.Size = m.Size * (p.Size.Magnitude / math.max(rec.was.Magnitude, 1e-4)) -- (the whole of it grows)
+		end
+		rec.was = p.Size
 	elseif prop == "Size" then
 		if m:GetAttribute("Solids") then
 			return -- (each solid has its own)
@@ -257,7 +267,7 @@ local function track(p: BasePart, m: BasePart?)
 	if old then
 		drop(old)
 	end
-	local rec = { part = p, mesh = m, base = p.Transparency, conns = {} }
+	local rec = { part = p, mesh = m, base = p.Transparency, conns = {}, was = p.Size }
 	records[keyOf(p)] = rec
 	if dressingUnit then
 		table.insert(dressingUnit.recs, rec)
@@ -633,6 +643,18 @@ local function undressArms(u: any)
 	u.recs = keep
 	u.arms = "none"
 end
+-- one piece of a weapon that was put together (Hunter/ArmJoin) is given another color: it is drawn in its pieces from
+-- here on, each in its own
+comeApart = function(p: BasePart)
+	local unit = KitDresser.unitOf(p)
+	local u = unit and units[keyOf(unit)]
+	if not (unit and u) or unit:GetAttribute("ArmsApart") then
+		return
+	end
+	unit:SetAttribute("ArmsApart", true)
+	undressArms(u)
+	KitDresser.want(unit, "model")
+end
 -- ── a monster's level: its full meshes, or its far version ──
 local function bodyLevel(unit: Instance, mode: string): string
 	if mode ~= "live" or not limited() or not isMonster(unit) then
@@ -960,6 +982,7 @@ function KitDresser.dress(unit: Instance, kind: string?, mode: string?): number
 		dressingUnit = u
 	end
 	MeshLibrary.armLevel = armLevel(unit, mode :: string, u)
+	MeshLibrary.joinArms = mode == "live" and not unit:GetAttribute("SmallPicture")
 	MeshLibrary.missed = false
 	MeshLibrary.armFirst = mode == "scene"
 	-- (one that wears some of its meshes already keeps to that level)
@@ -988,6 +1011,7 @@ function KitDresser.dress(unit: Instance, kind: string?, mode: string?): number
 	dressingUnit = nil
 	MeshLibrary.conceal = before
 	MeshLibrary.armLevel = "full"
+	MeshLibrary.joinArms = false
 	MeshLibrary.armFirst = false
 	MeshLibrary.bodyLevel = "full"
 	lacking[keyOf(unit)] = if MeshLibrary.missed then { unit = unit, kind = kind } else nil
@@ -1265,6 +1289,7 @@ function tickUnits(focus: Vector3)
 			if level ~= u.arms then
 				if level == "none" then
 					undressArms(u)
+					queued[u.key] = { unit = u.unit, kind = "model" } -- (its blocks, as one: Hunter/ArmJoin)
 				else
 					u.arms = level
 					queued[u.key] = { unit = u.unit, kind = "model" }

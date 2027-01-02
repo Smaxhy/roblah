@@ -376,6 +376,178 @@ do
 	rig:Destroy()
 end
 
+print("4b. put together (Hunter/ArmJoin)")
+do
+	local ArmJoin = Loader.require(shared.Hunter.ArmJoin)
+	-- every weapon, near and far: the same corners at the same places, in the same colors, in fewer meshes
+	local V3 = Vector3.new
+	local off, pieces, lanes, many, left = {}, 0, 0, {}, {}
+	for _, w in Weapons.list do
+		local rig = carrier(w.id)
+		local d = WeaponKit.of(w)
+		for _, way in { "lite", "box" } do
+			local sets = ArmJoin.sets(rig, way)
+			if ArmJoin.may(d.id) and #sets == 0 then
+				table.insert(left, w.id .. " " .. way)
+			end
+			for _, h in sets do
+				if #h.parts ~= h.all then
+					table.insert(left, w.id .. " " .. way .. " " .. h.hand)
+				end
+				lanes += #h.lanes
+				pieces += #h.parts
+				if #h.lanes > 12 then
+					table.insert(many, w.id .. " " .. #h.lanes)
+				end
+				for _, lane in h.lanes do
+					local lead = lane.lead
+					local k = lead.p.Size.Magnitude / lead.row.size.Magnitude
+					local cf = lead.p.CFrame * CFrame.new((lane.at - V3(lead.row.at[1], lead.row.at[2], lead.row.at[3])) * k)
+					local m = ArmJoin.make(lane)
+					local v, t, worst, shade = 0, 0, 0, 0
+					local corner = function(mesh, i, size)
+						return V3(buffer.readu16(mesh.buf, mesh.offX + i * 2) / 65535 - 0.5, buffer.readu16(mesh.buf, mesh.offY + i * 2) / 65535 - 0.5, buffer.readu16(mesh.buf, mesh.offZ + i * 2) / 65535 - 0.5) * size
+					end
+					for _, e in lane.list do
+						if not e.role then
+							-- (a block: its eight corners)
+							for i = 0, 7 do
+								local own = e.p.CFrame * V3((i % 2 - 0.5) * e.p.Size.X, (i // 2 % 2 - 0.5) * e.p.Size.Y, (i // 4 - 0.5) * e.p.Size.Z)
+								worst = math.max(worst, (own - cf * corner(m, v + i, lane.size * k)).Magnitude)
+							end
+							v, t = v + 8, t + 12
+							continue
+						end
+						local o = KitCodec.load(rows[e.role])
+						for i = 0, o.nv - 1, 7 do
+							worst = math.max(worst, (e.p.CFrame * corner(o, i, e.p.Size) - cf * corner(m, v + i, lane.size * k)).Magnitude)
+						end
+						for i = 0, o.nt - 1, 5 do
+							local a = o.colours[buffer.readu8(o.which, i) + 1]
+							local b = m.colours[buffer.readu8(m.which, t + i) + 1]
+							shade = math.max(shade, math.abs(a[1] * e.p.Color.R - b[1]), math.abs(a[2] * e.p.Color.G - b[2]), math.abs(a[3] * e.p.Color.B - b[3]))
+						end
+						v, t = v + o.nv, t + o.nt
+					end
+					if worst > 0.01 or shade > 6 or v ~= m.nv or t ~= m.nt or m.nt ~= ArmJoin.tris(lane) then
+						table.insert(off, string.format("%s %s: %.3f studs, %d shades, %d of %d corners", w.id, way, worst, shade, v, m.nv))
+					end
+				end
+			end
+		end
+		rig:Destroy()
+	end
+	check(#off == 0, "every corner and every color is where its piece has it, near and far", off)
+	check(#left == 0, "every weapon that stays whole in use is put together", left)
+	check(#many == 0 and lanes < pieces * 0.35, string.format("%d pieces and blocks are %d meshes", pieces, lanes), many)
+	KitCodec.forget()
+
+	-- on a client: others', near, far and back
+	MeshLibrary.armJoin, MeshLibrary.joinFailed = KitFromData.armJoin, KitFromData.joinFailed
+	local tags = 0
+	local focus = V3(0, 4, 0)
+	KitDresser.use({ MeshLibrary = MeshLibrary, WorldKit = { ready = function() return false end }, KitFromData = KitFromData, Workspace = boxes, keyOf = function(i)
+		if not i:GetAttribute("TestKey") then
+			tags += 1
+			i:SetAttribute("TestKey", "j" .. tags)
+		end
+		return i:GetAttribute("TestKey")
+	end, focus = function() return focus end })
+	local function see(rig)
+		local n = { lite = 0, box = 0, pieces = 0, blocks = 0 }
+		for _, p in rig:GetChildren() do
+			local way = p:GetAttribute("ArmJoin")
+			if way then
+				n[way] += 1
+			elseif p:IsA("MeshPart") and string.match(tostring(p:GetAttribute("KitRole")), "^w%d+$") then
+				n.pieces += 1
+			elseif p:GetAttribute("KitBlock") and p.Transparency < 1 and not p:GetAttribute("KitHidden") then
+				n.blocks += 1
+			end
+		end
+		return n
+	end
+	local function pass(rig)
+		KitDresser.tick(os.clock())
+		KitDresser.flush()
+		KitDresser.want(rig, "model")
+		KitDresser.flush()
+	end
+	local function says(n)
+		return string.format("%d near, %d far, %d pieces, %d blocks", n.lite, n.box, n.pieces, n.blocks)
+	end
+	local rig = carrier("iron_vow")
+	local twin = carrier("iron_vow")
+	KitDresser.want(rig, "model")
+	KitDresser.flush()
+	pass(rig)
+	local n = see(rig)
+	check(n.lite >= 1 and n.lite <= 4 and n.box + n.pieces + n.blocks == 0, "near: put together, and nothing else of it shows (" .. says(n) .. ")")
+	local built = made
+	pass(twin)
+	local a, b = {}, {}
+	for _, p in rig:GetChildren() do if p:GetAttribute("ArmJoin") then a[p:GetAttribute("KitRole")] = true end end
+	for _, p in twin:GetChildren() do if p:GetAttribute("ArmJoin") then b[p:GetAttribute("KitRole")] = true end end
+	local same = next(b) ~= nil and made == built
+	for k in b do same = same and a[k] end
+	check(same, "another who carries the same one wears the same meshes: none is built again")
+	focus = V3(KitDresser.ARM_RADIUS * 1.4, 4, 0)
+	pass(rig)
+	pass(rig)
+	n = see(rig)
+	check(n.box >= 1 and n.box <= 4 and n.lite + n.pieces + n.blocks == 0, "far: its blocks as one (" .. says(n) .. ")")
+	focus = V3(20, 4, 0)
+	pass(rig)
+	n = see(rig)
+	check(n.lite >= 1 and n.box + n.pieces + n.blocks == 0, "near again (" .. says(n) .. ")")
+	local marks = 0
+	for _, x in rig:GetDescendants() do
+		marks += if x:IsA("Attachment") and (x.Name == "Tip" or x.Name == "Grip" or x.Name == "EdgeTip") and x.Parent:GetAttribute("KitPiece") then 1 else 0
+	end
+	check(marks >= 3, "its marks are on its own sockets, where trails and light look for them")
+	-- one piece given another color: it comes apart, each piece in its own
+	for _, p in rig:GetChildren() do
+		if p:GetAttribute("KitPiece") then
+			p.Color = roblox.Color3.new(1, 0, 0)
+			KitDresser.changed(p, "Color")
+			break
+		end
+	end
+	KitDresser.flush()
+	pass(rig)
+	n = see(rig)
+	check(n.pieces >= 3 and n.lite + n.box + n.blocks == 0, "recolored while it is worn: in its pieces (" .. says(n) .. ")")
+	-- what the engine won't make: its pieces
+	local put = KitFromData.build
+	KitFromData.build = function(k, o)
+		local list = {}
+		for _, e in o.entries do
+			if not e.make then table.insert(list, e) end
+		end
+		if #list == 0 then
+			return nil, { why = "no room", meshOf = {} }
+		end
+		o.entries = list
+		return put(k, o)
+	end
+	local poor = carrier(Weapons.list[20].id)
+	KitDresser.want(poor, "model")
+	KitDresser.flush()
+	local first = see(poor)
+	pass(poor)
+	pass(poor)
+	n = see(poor)
+	check(first.blocks + first.pieces > 0 and n.pieces >= 3 and n.lite + n.box + n.blocks == 0, "one that can't be put together is drawn in its pieces (" .. says(n) .. ")")
+	KitFromData.build = put
+	local own = carrier(Weapons.list[30].id)
+	MeshLibrary.dress(own)
+	MeshLibrary.dress(own)
+	n = see(own)
+	check(n.pieces >= 3 and n.lite + n.box == 0, "your own, a menu's and a film's keep their pieces (" .. says(n) .. ")")
+	MeshLibrary.armJoin = nil
+	for _, r in { rig, twin, poor, own } do r:Destroy() end
+end
+
 print("5. letting go")
 do
 	KitFromData.ARMS_TRIS = 30000
