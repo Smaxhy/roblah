@@ -7,14 +7,20 @@
 	fighting, its own attacks. They stay for the whole Gate and come along through the city.
 
 		Graves.cap(rank, tier, crowned) -> n     how many ordinary ones stand at once
-		Graves.slots(tier) -> n                  how many great ones (guardians, bosses) can be kept for good
+		Graves.slots(tier) -> n                  how many can be kept for good, of any kind
+		Graves.places(tier) -> n                 how many of those fit in the lineup (one great one among them)
+		Graves.chance(e, rank, tier, misses) -> p   will it get up? The stronger beside you, the less likely;
+		                                         each try that failed helps the next (misses)
+		Graves.drain(e, rank, calm?) -> share    of their Hunter's whole MP that one asks a second
 		Graves.worth(e, rank) -> x               how strong one is beside an ordinary one of your own rank
 		Graves.share(e, rank) -> dps, hp         what of a Hunter's own strength it has (blows a second, Health)
 		Graves.grade(kills) -> 0..3              a kept one gets a little better with what it beats
-		Graves.clean(raw) -> { list, walk }      the kept ones as saved (Hunter/Progression.clean)
+		Graves.clean(raw) -> { list, line, luck, away }   the kept ones as saved (Hunter/Progression.clean)
+		Graves.put(k, id, places, out?) -> ok, why   one into the lineup (`out`: in that one's place)
+		Graves.take(k, id) -> ok                 and out of it
 
 	One echo, one raised, one kept: { k = kind, r = rank, n = name, s = scale, l = its boss's look?, g = 1 | 2 for
-	a guardian or a boss, e = an elite?, kills? , id? }.
+	a guardian or a boss, e = an elite?, kills? , id? }. Where each of them stands: Hunter/GraveRanks.
 ]]
 local Graves = {}
 
@@ -23,7 +29,8 @@ Graves.CAP = { 2, 3, 3, 4, 5, 6 } -- (by the Hunter's rank)
 Graves.MORE = { 1, 2, 4 } -- (by the class upgrade: S+, SS+, SSS+)
 Graves.CROWN = 2 -- (the Monarch of the Restless Grave: two more)
 Graves.GREAT = 1 -- guardians and bosses, at once
-Graves.SLOTS = { [0] = 3, 4, 5, 6 } -- kept for good
+Graves.SLOTS = { [0] = 12, 16, 20, 24 } -- kept for good (any monster you raised)
+Graves.LINE = { [0] = 3, 4, 5, 6 } -- of them in the lineup: those who come when you call
 Graves.WAIT = { 14, 26 } -- seconds an echo stands: an ordinary one's, a great one's
 Graves.NEAR = 75 -- a monster that falls this near leaves one
 Graves.REACH = 62 -- and from this near it can be raised
@@ -31,7 +38,10 @@ Graves.ECHOES = 12 -- at once
 Graves.REST = 45 -- a great one that fell is back on its feet after this
 Graves.BODIES = 48 -- bodies on a whole server, everybody's together (each Gravecaller gets a fair part)
 Graves.LEAST = 4 -- (and never fewer than this)
-Graves.TALL = 3.4 -- size x scale: a boss that filled its hall comes along no taller than this
+Graves.REST_ONE = 25 -- (an ordinary one that is kept: sooner)
+Graves.TALL = 2.6 -- size x scale: a boss that filled its hall comes along no taller than this
+Graves.TALL_ONE = 1.9 -- (an ordinary one)
+Graves.WIDE = 6 -- and none takes more room than this to each side (studs)
 -- one of them beside its Hunter: blows a second and Health, as parts of theirs
 Graves.DPS = { 0.68, 1.8, 2.25 } -- an ordinary one, a guardian, a boss (parts of a Hunter's own blow, each second)
 -- (their swings are wide: this many more foes round the one struck, each for this part of it)
@@ -44,6 +54,18 @@ Graves.BESIDE = 14
 Graves.KILLS = { 20, 80, 250 }
 Graves.GRADES = { "", "Seasoned", "Proven", "Unforgotten" }
 Graves.BETTER = 0.06 -- (a grade)
+-- will it get up? By how many ranks it stands over its Hunter, less for what it was; a failed try helps the next
+Graves.CHANCE = { [-2] = 1, [-1] = 0.96, [0] = 0.88, [1] = 0.68, [2] = 0.48, [3] = 0.32, [4] = 0.2, [5] = 0.12 }
+Graves.HARD = { elite = 0.1, guardian = 0.22, boss = 0.38 }
+Graves.SKILL = { [0] = 0, 0.03, 0.06, 0.12 } -- (a class upgrade)
+Graves.LUCK = { 0.12, 0.1 } -- a failed try: the next one's so much likelier (ordinary ones; great ones)
+Graves.LUCKY = 5 -- (so many failed tries count)
+Graves.TRIES = { 1, 2 } -- how often one echo can be tried
+-- what they ask of their Hunter's MP, each second, as a part of the whole bar (1.4% comes back by itself)
+Graves.ASKS = { 0.0011, 0.0022, 0.003 } -- an ordinary one, a guardian, a boss
+Graves.CALM = 0.5 -- (out of a fight)
+Graves.DRY = 0.02 -- with less MP than this part of it the weakest goes back into the ground
+Graves.WET = 0.35 -- and with this much they come back, one by one
 -- nameless ones, called up by a move when there is nobody to raise (Hunter/PlaysGrave)
 Graves.NAMELESS = { "skeleton", "skeleton", "skeleton_pikeman", "barrow_wight", "grave_knight", "grave_knight" }
 Graves.COLOR = { 62, 222, 176 }
@@ -58,6 +80,20 @@ function Graves.cap(rank: number, tier: number?, crowned: boolean?): number
 end
 function Graves.slots(tier: number?): number
 	return Graves.SLOTS[whole(tier, 0, 3, 0)]
+end
+function Graves.places(tier: number?): number
+	return Graves.LINE[whole(tier, 0, 3, 0)]
+end
+function Graves.chance(e: any, rank: number, tier: number?, misses: number?): number
+	local off = math.clamp((tonumber(e.r) or 1) - rank, -2, 5)
+	local g = tonumber(e.g)
+	local hard = (if g then (if g >= 2 then Graves.HARD.boss else Graves.HARD.guardian) else 0) + (if e.e then Graves.HARD.elite else 0)
+	local luck = math.clamp(tonumber(misses) or 0, 0, Graves.LUCKY) * Graves.LUCK[if g then 2 else 1]
+	local p = Graves.CHANCE[off] - hard + (Graves.SKILL[whole(tier, 0, 3, 0)] or 0)
+	return math.floor(math.clamp(math.max(0.08, p) + luck, 0.08, 1) * 100 + 0.5) / 100
+end
+function Graves.drain(e: any, rank: number, calm: boolean?): number
+	return Graves.ASKS[(tonumber(e.g) or 0) + 1] * Graves.worth(e, rank) * (if calm then Graves.CALM else 1)
 end
 function Graves.grade(kills: any): number
 	local n = 0
@@ -79,9 +115,77 @@ function Graves.share(e: any, rank: number): (number, number)
 	return Graves.DPS[g] * w, Graves.HP[g] * math.sqrt(w)
 end
 
--- the kept ones, as saved: known kinds only (`known`, else any short word), sane numbers, no more than fit
+-- the lineup: known ones only, each once, no more than fit, one great one among them
+local function fit(list: { any }, line: any, places: number): { number }
+	local by: { [number]: any } = {}
+	for _, e in list do
+		by[e.id] = e
+	end
+	local out: { number }, great = {}, false
+	for _, v in (if type(line) == "table" then line else {}) do
+		local id = tonumber(v)
+		local e = id and by[id]
+		if e and #out < places and not table.find(out, id :: number) and not (e.g and great) then
+			great = great or e.g ~= nil
+			table.insert(out, id :: number)
+		end
+	end
+	return out
+end
+Graves.fit = fit
+local function of(k: any, id: any): any
+	for _, e in k.list do
+		if e.id == id then
+			return e
+		end
+	end
+	return nil
+end
+Graves.of = of
+function Graves.take(k: any, id: any): boolean
+	local i = table.find(k.line, id)
+	if i then
+		table.remove(k.line, i)
+	end
+	return i ~= nil
+end
+function Graves.put(k: any, id: any, places: number, out: any): (boolean, string?)
+	local e = of(k, id)
+	if not e then
+		return false, "That one isn't here any more."
+	elseif table.find(k.line, id) then
+		return false, "It is in your lineup already."
+	end
+	local at = if out ~= nil then table.find(k.line, out) else nil
+	if out ~= nil and not at then
+		return false, "That place is empty by now."
+	end
+	-- (one great one at a time: a second takes the first one's place)
+	if e.g then
+		for i, o in k.line do
+			local other = of(k, o)
+			if other and other.g and i ~= at then
+				if at then
+					return false, "Only one guardian or boss fits in."
+				end
+				at = i
+			end
+		end
+	end
+	if at then
+		k.line[at] = id
+	elseif #k.line >= places then
+		return false, "Your lineup is full."
+	else
+		table.insert(k.line, id)
+	end
+	return true, nil
+end
+
+-- the kept ones, as saved: known kinds only (`known`, else any short word), sane numbers, no more than fit.
+-- (`walk`: the one that walked along, in saves from before there was a lineup)
 function Graves.clean(raw: any, known: ((string) -> boolean)?): any
-	local out: any = { list = {}, walk = nil }
+	local out: any = { list = {}, line = {}, luck = { 0, 0 } }
 	if type(raw) ~= "table" then
 		return out
 	end
@@ -98,17 +202,22 @@ function Graves.clean(raw: any, known: ((string) -> boolean)?): any
 		local scale = tonumber(e.s)
 		local name = if type(e.n) == "string" then string.sub((string.gsub(e.n, "%c", "")), 1, 40) else ""
 		table.insert(out.list, {
-			id = id, k = e.k, r = whole(e.r, 1, 6, 1), g = whole(e.g, 1, 2, 1), n = if #name > 0 then name else "Nameless",
+			id = id, k = e.k, r = whole(e.r, 1, 6, 1), g = if e.g ~= nil then whole(e.g, 1, 2, 1) else nil, n = if #name > 0 then name else "Nameless",
 			s = if scale and scale == scale then math.clamp(math.floor(scale * 100 + 0.5) / 100, 0.4, 6) else 1,
 			l = if type(e.l) == "string" and #e.l <= 48 and string.match(e.l, "^[%w_]+$") then e.l else nil,
+			e = (e.e == true) or nil,
 			kills = whole(e.kills, 0, 99999, 0),
 		})
 	end
-	local walk = tonumber(raw.walk)
-	if walk and ids[walk] then
-		out.walk = walk
-	end
+	out.line = fit(out.list, if type(raw.line) == "table" then raw.line else { raw.walk }, Graves.LINE[3])
+	local luck = if type(raw.luck) == "table" then raw.luck else {}
+	out.luck = { whole(luck[1], 0, Graves.LUCKY, 0), whole(luck[2], 0, Graves.LUCKY, 0) }
+	out.away = (raw.away == true) or nil
 	return out
+end
+-- (nothing in it worth a place in the save?)
+function Graves.bare(k: any): boolean
+	return #k.list == 0 and k.luck[1] == 0 and k.luck[2] == 0 and not k.away
 end
 
 return Graves

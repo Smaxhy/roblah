@@ -682,7 +682,10 @@ function Upgrades.install(L: any): any
 			local v = Rn.view(player)
 			return { ok = v ~= nil, graves = v, error = if v then nil else "Only a Gravecaller can do that." }
 		end
-		return Rn.choose(player, payload.op, payload.id)
+		if payload.op == "toggle" then
+			return Rn.toggle(player)
+		end
+		return Rn.choose(player, payload.op, payload.id, payload.out)
 	end
 
 	-- the constellation's own handlers (server/HunterLive/Progress), with the ladder after each:

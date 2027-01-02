@@ -1190,7 +1190,7 @@ function HunterLive.start(opts: any?)
 			step("reign", (require(script.Parent.UI.ReignHud) :: any).set, HunterLive.hud, d.reign)
 		end
 		-- what has fallen near a Gravecaller, and who walks with them
-		if d.echo or d.echoGone or d.raised or d.risen ~= nil or d.risenDown then
+		if d.echo or d.echoGone or d.echoOdds or d.raised or d.raiseMiss or d.risen ~= nil or d.risenDown or d.risenTired then
 			step("raised", (require(script.Parent.Raised) :: any).on, d, HunterLive.hud)
 		end
 		-- an heir's own: what the Reading shows, a step opened, which of the five the key means
@@ -2102,6 +2102,12 @@ function HunterLive.start(opts: any?)
 			end
 		elseif action == "raise" then
 			(require(script.Parent.Raised) :: any).raise() -- (a Gravecaller's key: what fell here gets up)
+		elseif action == "host" then
+			(require(script.Parent.Raised) :: any).toggle() -- (and this one calls the lineup, or sends it back)
+		elseif action == "barrow" then
+			if (require(script.Parent.Raised) :: any).mine() then
+				(require(script.Parent.Raised) :: any).open()
+			end
 		elseif action == "heir" then
 			(require(script.Parent.Heir) :: any).key(type(data) ~= "table" or data.on ~= false, aimPoint) -- (who THE SYSTEM chose)
 		elseif action == "mount" then

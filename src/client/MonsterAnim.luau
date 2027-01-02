@@ -702,6 +702,22 @@ local function readState(r: any, t: number)
 		end
 	end
 	r.burrowed = m:GetAttribute("Burrowed") == true
+	-- (one a Gravecaller raised: it comes up out of the ground where it is set, server/HunterLive/Risen)
+	local risenAt = m:GetAttribute("RisenAt")
+	if risenAt ~= r.risenAt then
+		r.risenAt = risenAt
+		if risenAt then
+			local ok, Raised = pcall(function()
+				return require((script.Parent :: any).Raised) :: any
+			end)
+			if ok and Raised.mark then
+				pcall(Raised.mark, m)
+			end
+		end
+		if risenAt and workspace:GetServerTimeNow() - risenAt < 1.5 then
+			r.burrowK = 1
+		end
+	end
 	r.airborne = m:GetAttribute("Airborne") == true
 	-- (so many studs deep in the floor: a pit, a weight on it, on its knees. Not r.sunk: that is the carnival's word
 	-- for one that hides, yes or no, and a 0 there kept every other monster's feet from being set on the floor)
@@ -1566,9 +1582,9 @@ local function animate(r: any, dt: number, t: number)
 	-- ── underground, falling, glowing ──
 	local sink = 0
 	if r.burrowed then
-		r.burrowK = math.min(1, (r.burrowK or 0) + dt * 3)
+		r.burrowK = math.min(1, (r.burrowK or 0) + dt * (if r.risenAt then 2.2 else 3))
 	else
-		r.burrowK = math.max(0, (r.burrowK or 0) - dt * 3)
+		r.burrowK = math.max(0, (r.burrowK or 0) - dt * (if r.risenAt then 1.5 else 3))
 	end
 	sink = r.burrowK * (r.hip + r.root.Size.Y + 0.6 * s) -- (over its head)
 	if (r.deep or 0) ~= 0 or r.deepNow then

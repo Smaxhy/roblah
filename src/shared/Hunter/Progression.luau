@@ -1127,7 +1127,7 @@ function Progression.clean(raw: any): any
 	end
 	-- (the great ones a Gravecaller keeps: Hunter/Graves, server/HunterLive/Risen)
 	local kept = Progression.Graves.clean(raw.graves)
-	s.graves = if #kept.list > 0 then kept else nil
+	s.graves = if Progression.Graves.bare(kept) then nil else kept
 	-- (a Leveler's own: walls, tasks, what they overcame: Hunter/Leveler, server/HunterLive/Leveler)
 	s.lev = Progression.Leveler.clean(raw.lev)
 	return s

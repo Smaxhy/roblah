@@ -150,6 +150,7 @@ CombatHud.TOUCH = {
 	potion = { tall = { 24, -233, 48 }, short = { -228, -14, 48 } },
 	lock = { tall = { -40, -239, 48 }, short = { -242, -66, 48 } },
 	raise = { -187, -126, 52 }, -- (a Gravecaller's, while something lies here to raise)
+	host = { tall = { -104, -227, 48 }, short = { -300, -92, 46 } }, -- (a Gravecaller's: their lineup comes, or goes back)
 	heir = { tall = { -182, -188, 52 }, short = { -246, -122, 50 } }, -- (whom THE SYSTEM chose: client/Heir makes it)
 }
 
@@ -2131,7 +2132,7 @@ function CombatHud:buildTouch()
 		return UDim2.new(1, mid.X + p[1] * k, 1, mid.Y + p[2] * k), math.min(p[3] * k,if short then 76 else 115)
 	end
 	self.spot = at
-	local ICONS = { Do_attack = "slot.weapon", Do_heavy = "temper.brute", Do_dodge = "act.run", Do_block = "act.shield", Do_potion = "act.heal", Do_lock = "tab.goals", Do_raise = "act.up", Do_run = "temper.quick" }
+	local ICONS = { Do_attack = "slot.weapon", Do_heavy = "temper.brute", Do_dodge = "act.run", Do_block = "act.shield", Do_potion = "act.heal", Do_lock = "tab.goals", Do_raise = "act.up", Do_host = "act.lantern", Do_run = "temper.quick" }
 	local function round(name: string, spec: any, color: Color3, word: string, textSize: number?): TextButton
 		local pos, size = at(spec)
 		local b = new("TextButton", { Name = name, AutoButtonColor = false, AnchorPoint = Vector2.new(0.5, 0.5), Position = pos, Size = UDim2.fromOffset(size, size), BackgroundColor3 = C.panel, BackgroundTransparency = 0.18, BorderSizePixel = 0, Text = word, FontFace = F.title, TextSize = textSize or 12, TextColor3 = C.text, Parent = layer }, {
@@ -2205,6 +2206,12 @@ function CombatHud:buildTouch()
 	end)
 	self.raiseButton = raise
 	self:setRaise(self.raising or 0)
+	local host = round("Do_host", CombatHud.TOUCH.host, K.guard, "CALL", 11)
+	host.Activated:Connect(function()
+		self:act("host")
+	end)
+	self.hostButton = host
+	self:setHost(self.hosting)
 	-- the moves, in an arc over them
 	local bar = new("Frame", { Name = "SkillBar", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Parent = layer })
 	self.slotUi = {}
@@ -2223,6 +2230,16 @@ function CombatHud:setRaise(n: number)
 	if b and b.Parent then
 		b.Visible = n > 0
 		b.Text = if n > 1 then "RAISE " .. n else "RAISE"
+	end
+end
+
+-- their lineup: "call" it, or send it "back"; nil: nobody in it (client/UI/RaisedHud)
+function CombatHud:setHost(what: string?)
+	self.hosting = what
+	local b = self.hostButton
+	if b and b.Parent then
+		b.Visible = what ~= nil
+		b.Text = if what == "back" then "BACK" else "CALL"
 	end
 end
 

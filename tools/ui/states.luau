@@ -1338,25 +1338,44 @@ function States.stable(h, tab: string)
 	h.assert(h.has("Mount_" .. (if tab == "rides" then "gw_ride_bike" else "wolf")), "the mounts aren't there")
 end
 -- THE BARROW (client/UI/Barrow): a Gravecaller's kept ones
-function States.barrow(h, full: boolean)
+function States.barrow(h, how: string)
 	States.progressOff(h)
 	h.closeSheets()
 	local layer = overlay(h)
 	local list = {
-		{ id = 1, kind = "grave_knight", name = "Sir Orren of the Third Hall", rank = 4, great = 1, kills = 31, grade = 2, walks = true },
-		{ id = 2, kind = "stone_giant", name = "Old Cairn", rank = 5, great = 2, kills = 92, grade = 3 },
-		{ id = 3, kind = "ant_royal_guard", name = "The Queen's Left Hand", rank = 5, great = 1, kills = 4, grade = 1, rests = 31 },
-		{ id = 4, kind = "high_orc", name = "Karug the Loud", rank = 4, great = 1, kills = 0, grade = 1 },
+		{ id = 1, kind = "grave_knight", was = "Grave Knight", name = "Sir Orren of the Third Hall", rank = 4, great = 1, kills = 31, grade = 1, up = true, mp = 1.5 },
+		{ id = 2, kind = "stone_giant", was = "Stone Giant", name = "Old Cairn", rank = 5, great = 2, kills = 92, grade = 2, mp = 2.1 },
+		{ id = 3, kind = "ant_royal_guard", was = "Royal Guard Ant", name = "Royal Guard Ant", rank = 5, kills = 4, grade = 0, rests = 12, mp = 0.8 },
+		{ id = 4, kind = "high_orc", was = "High Orc", name = "High Orc", rank = 4, elite = true, kills = 0, grade = 0, up = true, mp = 1 },
+		{ id = 5, kind = "harpy", was = "Harpy", name = "Harpy", rank = 3, kills = 260, grade = 3, up = true, mp = 0.7 },
+		{ id = 6, kind = "ashen_lycan", was = "Ashen Lycan", name = "Ashen Lycan", rank = 4, kills = 11, grade = 0, mp = 0.8 },
+		{ id = 7, kind = "treant", was = "Treant", name = "Treant", rank = 5, kills = 2, grade = 0, mp = 0.9 },
 	}
-	local view: any = { list = if full then list else { list[1], list[2] }, slots = 4, most = 6, n = 3, cap = 6, fresh = if full then { kind = "treant", name = "Grandfather Bark", rank = 5, great = 2 } else nil }
+	local view: any = { list = list, line = { 1, 4, 5, 3 }, places = 4, mostPlaces = 6, slots = 16, most = 24, n = 4, cap = 6, out = true, mp = 4.1, now = {} }
+	if how == "now" then
+		view.line, view.out, view.mp = { 1, 4 }, false, 0
+		view.now = { { raised = 91, kind = "lizardman", was = "Lizardman", name = "Lizardman", rank = 4, kills = 0, up = true, mp = 0.8 }, { raised = 92, kind = "gargoyle", was = "Gargoyle", name = "Gargoyle", rank = 5, kills = 0, up = true, elite = true, mp = 1.1 } }
+	elseif how == "empty" then
+		view.list, view.line, view.out, view.mp = {}, {}, false, 0
+	end
 	h.vtask.spawn(function()
-		h.ui("Barrow").open({ gui = layer, toast = function() end, call = function()
+		h.ui("Barrow").open({ gui = layer, toast = function() end, key = function(what)
+			return if h.device.touch then nil elseif what == "call" then "1" else "Y"
+		end, call = function()
 			return { ok = true, graves = view }
 		end })
 	end)
 	h.wait(1.2)
-	h.assert(h.has("Raised_1"), "nobody is in the barrow")
-	h.assert(h.has("Empty5"), "the shut places aren't there")
+	if how == "empty" then
+		h.assert(h.has("How"), "the empty page says nothing")
+		return
+	end
+	h.assert(h.has("Raised_1") and h.has("Place6") and h.has("CallThem"), "the lineup or the monsters aren't there")
+	if how == "swap" then
+		h.press(h.find("Raised_6"):FindFirstChild("Go", true))
+		h.wait(0.3)
+		h.assert(h.has("Swap"), "nobody asks who makes way")
+	end
 end
 function States.barrowOff(h)
 	pcall(function()
@@ -2772,7 +2791,7 @@ local STATES = {
 			W.use(h.require(h.sharedRoot.Hunter.Reign))
 			W.taught = { grave = true }
 			W.set(hud, { id = "grave", tier = 1, n = 4, max = 6 })
-			h.ui("RaisedHud").set(hud, { n = 4, max = 6, near = 3, great = { name = "Sir Orren of the Third Hall", hp = 0.65 } })
+			h.ui("RaisedHud").set(hud, { n = 4, max = 6, near = 3, great = { name = "Sir Orren of the Third Hall", hp = 0.65 }, mp = 6.4, up = true, kept = 7 })
 			hud:setRaise(3)
 			stepHud(hud, 20)
 			h.assert(h.findText("RAISED") ~= nil, "the line of the raised isn't there")
@@ -2973,20 +2992,38 @@ local STATES = {
 	},
 	{
 		name = "barrow",
-		note = "The great ones a Gravecaller keeps (client/UI/Barrow): two of five places taken, one walks along.",
+		note = "A Gravecaller's monsters (client/UI/Barrow): the lineup out, seven of sixteen kept.",
 		pack = "BitLeveling",
 		after = States.barrowOff,
 		run = function(h)
-			States.barrow(h, false)
+			States.barrow(h, "full")
 		end,
 	},
 	{
-		name = "barrow-full",
-		note = "The same with every place taken and a new one that wants one.",
+		name = "barrow-now",
+		note = "The same with two raised just now that can be kept, and the lineup at home.",
 		pack = "BitLeveling",
 		after = States.barrowOff,
 		run = function(h)
-			States.barrow(h, true)
+			States.barrow(h, "now")
+		end,
+	},
+	{
+		name = "barrow-swap",
+		note = "The lineup is full and another is to go in: who makes way?",
+		pack = "BitLeveling",
+		after = States.barrowOff,
+		run = function(h)
+			States.barrow(h, "swap")
+		end,
+	},
+	{
+		name = "barrow-empty",
+		note = "Nobody kept yet: how it is done.",
+		pack = "BitLeveling",
+		after = States.barrowOff,
+		run = function(h)
+			States.barrow(h, "empty")
 		end,
 	},
 	{
