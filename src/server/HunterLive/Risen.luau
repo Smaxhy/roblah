@@ -23,7 +23,9 @@
 	Will it get up? Graves.chance says how likely, the server rolls. A try that failed is counted and helps
 	the next one of its sort; an ordinary echo can be tried once, a great one twice.
 	The LINEUP (Hunter/Graves: put, take): the kept ones who come when they are called, here and in the
-	streets. A great one raised just now stands in the great one's place till you leave the Gate.
+	streets. Several great ones may walk (Graves.greats: half the places). One raised just now that isn't in the
+	lineup comes along till you leave the Gate (st.guests); only when they would be too many the weakest of the
+	chosen ones rests for it, and you are told.
 	Each has a place of its own (Hunter/GraveRanks): following, in a fight round the foe, and where it gets up.
 
 	A raised one is a monster's record with no place in Npcs.monsters: its body and its attacks are the
@@ -129,12 +131,18 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 		if sub ~= Graves.SUB then
 			return nil, 0, 0, false
 		end
-		local ch = player.Character
-		local rank = math.clamp(tonumber(ch and ch:GetAttribute("Rank")) or 1, 1, 6)
+		-- (the life itself, not the mark on the body: that one comes a moment after a rank from the mod menu)
+		local rank = math.clamp(tonumber(L.rankOf(session)) or 1, 1, 6)
 		local tier = up.tierOf(session)
 		return session, rank, tier, tier >= 3
 	end
 	U.able = able
+	-- how many come along: by rank, and a Monarch has all six (Graves.LINE)
+	local function placesOf(session: any): number
+		local rank = L.rankOf(session)
+		return Graves.places(rank, L.up().tierOf(session) >= 3)
+	end
+	U.places = placesOf
 	local function record(session: any): any
 		local P = L.prog and L.prog()
 		return if P and P.stateOf then P.stateOf(session) else nil
@@ -161,7 +169,7 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 				if there or #k.list < Graves.slots(L.up().tierOf(session)) then
 					if not there then
 						table.insert(k.list, { id = new, k = j.kind, r = j.rank, n = j.name, s = 1, e = j.elite, kills = 0 })
-						Graves.put(k, new, Graves.places(L.up().tierOf(session)))
+						Graves.put(k, new, placesOf(session))
 					end
 					rec.graves = k
 					life.flags[j.flag .. "_here"] = true
@@ -514,7 +522,7 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 		if not session then
 			return nil
 		end
-		st = { player = player, list = {}, echoes = {}, look = V(0, 0, -1), nextT = 0, foeAt = 0, kills = 0, trail = {}, asks = 0 }
+		st = { player = player, list = {}, echoes = {}, guests = {}, look = V(0, 0, -1), nextT = 0, foeAt = 0, kills = 0, trail = {}, asks = 0 }
 		-- (where they stand from the start: whoever is raised first in a Gate doesn't go down again at once)
 		local w = H.walking[player]
 		st.room = w and w.dungeon
@@ -524,16 +532,30 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 	function U.of(player: any): any
 		return states[player]
 	end
-	function U.standing(st: any): (number, any)
-		local n, great = 0, nil
+	-- -> the ordinary ones, the first of the great ones (one raised just now, else the strongest that is up), how many great ones
+	function U.standing(st: any): (number, any, number)
+		local n, great, best, many = 0, nil, -1, 0
 		for _, r in st.list do
 			if r.e.g then
-				great = if great and st.guest ~= r.e then great else r -- (a guest stands in the kept one's place)
+				many += 1
+				local w = Graves.worth(r.e, st.rank or 1) + r.e.g * 10 + (if r.body then 100 else 0) + (table.find(st.guests, r.e) or 0) * 1000
+				if w > best then
+					great, best = r, w
+				end
 			elseif not r.till then
 				n += 1
 			end
 		end
-		return n, great
+		return n, great, many
+	end
+	-- those with you that no place was free for: they go when you leave
+	function U.fresh(st: any): boolean
+		for _, e in st.guests do
+			if not e.id then
+				return true
+			end
+		end
+		return false
 	end
 	-- how many bodies each may have now
 	local function room(): number
@@ -730,13 +752,62 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 	end
 
 	-- the kept ones who come along now: the lineup, as it is saved
-	local function lineup(session: any, tier: number): { any }
+	local function lineup(session: any): { any }
 		local k = kept(session)
 		local out = {}
-		for _, id in if k then Graves.fit(k.list, k.line, Graves.places(tier)) else {} do
+		for _, id in if k then Graves.fit(k.list, k.line, placesOf(session)) else {} do
 			table.insert(out, Graves.of(k, id))
 		end
 		return out
+	end
+	-- the great ones who walk now: those raised just now (the newest first), then the chosen ones, the strongest
+	-- first, no more than fit. The others of the lineup rest meanwhile
+	local function greatsOf(session: any, st: any, line: { any }, rank: number): { [any]: boolean }
+		local out: { [any]: boolean } = {}
+		local left = Graves.greats(placesOf(session))
+		for i = #st.guests, 1, -1 do
+			if left > 0 then
+				left -= 1
+				out[st.guests[i]] = true
+			else
+				table.remove(st.guests, i)
+			end
+		end
+		local chosen = {}
+		for _, e in line do
+			if e.g and not out[e] then
+				table.insert(chosen, e)
+			end
+		end
+		local function w(e: any): number
+			return e.g * 10 + Graves.worth(e, rank)
+		end
+		table.sort(chosen, function(a, b)
+			return if w(a) == w(b) then a.id < b.id else w(a) > w(b)
+		end)
+		for i = 1, math.min(left, #chosen) do
+			out[chosen[i]] = true
+		end
+		return out
+	end
+	-- (whom they chose comes: of those raised on the way, the ones they keep anyway make room, the first one first)
+	local function makeRoom(session: any, st: any)
+		local n = #st.guests - Graves.greats(placesOf(session))
+		for _, e in lineup(session) do
+			n += if e.g and not table.find(st.guests, e) then 1 else 0
+		end
+		for i = 1, #st.guests do
+			local e = st.guests[i]
+			if n > 0 and e and e.id then
+				st.guests[i] = false
+				n -= 1
+			end
+		end
+		for i = #st.guests, 1, -1 do
+			if not st.guests[i] then
+				table.remove(st.guests, i)
+			end
+		end
 	end
 	local function changed(session: any)
 		local P2 = L.prog and L.prog()
@@ -761,13 +832,7 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 		end
 		e.id, e.kills = id, e.kills or 0
 		table.insert(k.list, e)
-		local great = false
-		for _, o in lineup(session, tier) do
-			great = great or o.g ~= nil
-		end
-		if not (e.g and great) then
-			Graves.put(k, id, Graves.places(tier))
-		end
+		Graves.put(k, id, placesOf(session)) -- (nobody makes way for it: then it only waits in the window)
 		changed(session)
 		return true
 	end
@@ -803,7 +868,7 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 			return if x == y then a.id < b.id else x > y
 		end)
 		local cap = math.min(Graves.cap(rank, tier, crowned), room())
-		local n, great = U.standing(st)
+		local n = U.standing(st)
 		local raised, fed, ids = 0, 0, {}
 		if #list > 0 then
 			wake(player, session)
@@ -845,12 +910,6 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 				if not old and not tried(x) then
 					continue
 				end
-				if great then
-					if great.e.id and great.e ~= old then
-						lower(st, great, "away") -- (the kept one makes room for now: it rests)
-					end
-					remove(st, great)
-				end
 				-- (the same boss again: the one you know gets up, with what it has learned)
 				local e = x.e
 				if old then
@@ -859,10 +918,32 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 				else
 					keep(session, e)
 				end
-				st.guest, st.fresh = e, if e.id then nil else e -- (no room: it walks with you, and the window says so)
-				great = add(st, e, x.at, x.at.Y)
+				for _, r in table.clone(st.list) do
+					if r.e == e then
+						remove(st, r) -- (it gets up here, not where it stood)
+					end
+				end
+				local line = lineup(session)
+				local g = table.find(st.guests, e)
+				if g then
+					table.remove(st.guests, g)
+				end
+				if not table.find(line, e) then
+					table.insert(st.guests, e) -- (no place for it: it walks with you for now, and the window says so)
+				end
+				-- (too many great ones with it: the weakest of the chosen ones rests for now)
+				local on = greatsOf(session, st, line, rank)
+				local rests = nil
+				for _, r in table.clone(st.list) do
+					if r.e.g and not r.till and not on[r.e] then
+						rests = rests or r.e.n
+						lower(st, r, "away")
+						remove(st, r)
+					end
+				end
+				add(st, e, x.at, x.at.Y)
 				raised += 1
-				H.tell(player, { raised = { great = e.n, kept = e.id ~= nil } })
+				H.tell(player, { raised = { great = e.n, kept = e.id ~= nil, rests = rests } })
 			else
 				if n >= cap then
 					-- (the weakest makes way for a better one; else it mends whoever needs it most)
@@ -1581,11 +1662,11 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 	end
 
 	local function tell(st: any, rank: number, tier: number, crowned: boolean)
-		local n, great = U.standing(st)
+		local n, great, many = U.standing(st)
 		local g = nil
 		if great then
 			local down = great.fallen and math.max(0, math.ceil(great.fallen - clock.now)) or nil
-			g = { name = great.e.n, hp = if great.body then math.floor(great.hum.Health / great.hum.MaxHealth * 20 + 0.5) / 20 else 0, back = down }
+			g = { name = great.e.n, hp = if great.body then math.floor(great.hum.Health / great.hum.MaxHealth * 20 + 0.5) / 20 else 0, back = down, more = if many > 1 then many - 1 else nil }
 		end
 		local echoes = 0
 		local _, _, root = body(st.player)
@@ -1602,11 +1683,11 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 			tired += if r.tired then 1 else 0
 		end
 		local v = {
-			n = n, max = math.min(Graves.cap(rank, tier, crowned), room()), near = echoes, great = g, fresh = st.fresh ~= nil or nil,
+			n = n, max = math.min(Graves.cap(rank, tier, crowned), room()), near = echoes, great = g, fresh = U.fresh(st) or nil,
 			kept = if k then #k.list else 0, away = (k and k.away) or nil, tired = if tired > 0 then tired else nil,
 			up = #U.list(st.player) > 0 or nil, mp = if mana then math.floor(mana.max * st.asks * 10 + 0.5) / 10 else 0,
 		}
-		local said = string.format("%d/%d/%d/%s/%s/%s/%s/%d/%s/%s/%s/%.1f", v.n, v.max, v.near, tostring(g and g.name), tostring(g and g.hp), tostring(g and g.back), tostring(v.fresh), v.kept, tostring(v.away), tostring(v.tired), tostring(v.up), v.mp)
+		local said = string.format("%d/%d/%d/%d/%s/%s/%s/%s/%d/%s/%s/%s/%.1f", v.n, v.max, many, v.near, tostring(g and g.name), tostring(g and g.hp), tostring(g and g.back), tostring(v.fresh), v.kept, tostring(v.away), tostring(v.tired), tostring(v.up), v.mp)
 		if said ~= st.told then
 			st.told = said
 			H.tell(st.player, { risen = v })
@@ -1651,9 +1732,11 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 				end
 				r.dungeon = st.room
 			end
-			-- (a great one raised on the way stands in for the one you chose only till here)
-			if st.guest and not (st.fresh and w.dungeon) then
-				st.guest, st.fresh = nil, nil
+			-- (a great one raised on the way comes along only till here; one you couldn't keep as long as you are in a Gate)
+			for i = #st.guests, 1, -1 do
+				if st.guests[i].id or not w.dungeon then
+					table.remove(st.guests, i)
+				end
 			end
 			st.trail = {}
 			st.foeAt = now
@@ -1674,16 +1757,17 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 				table.remove(st.trail, 1)
 			end
 		end
-		local line = lineup(session, tier)
+		local line = lineup(session)
 		if #st.list == 0 and #line == 0 then
 			st.asks = 0
 			tell(st, rank, tier, crowned)
 			return
 		end
-		-- the kept ones they chose come along, and a great one raised just now in the great one's place
+		-- the kept ones they chose come along, and the great ones raised just now
+		local on = greatsOf(session, st, line, rank)
 		local have: { [any]: any } = {}
 		for _, r in table.clone(st.list) do
-			if r.e.id and r.e ~= st.guest and not table.find(line, r.e) or (r.e.g and st.guest == nil and not r.e.id) or (r.e.g and st.guest and r.e ~= st.guest) then
+			if (if r.e.g then not r.till and not on[r.e] else r.e.id and not table.find(line, r.e)) then
 				lower(st, r, "sink")
 				remove(st, r)
 			else
@@ -1691,7 +1775,7 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 			end
 		end
 		for _, e in line do
-			if not have[e] and not (e.g and st.guest) then
+			if not have[e] and (not e.g or on[e]) then
 				serial += 1
 				strength(st)
 				local _, hp = Graves.share(e, rank)
@@ -1746,7 +1830,7 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 				st.told = nil
 			end
 			up += 1
-			if up > most and not r.e.g then
+			if up > most and not r.e.id then -- (whoever is in the lineup comes, however full the server is)
 				if r.body then
 					lower(st, r, "sink")
 				end
@@ -1919,8 +2003,7 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 		end
 		st.toggleAt = clock.now + 0.8
 		local k = kept(session, true)
-		local tier = L.up().tierOf(session)
-		if #st.list == 0 and #lineup(session, tier) == 0 then
+		if #st.list == 0 and #lineup(session) == 0 then
 			return { ok = false, empty = true, error = if k and #k.list > 0 then "Your lineup is empty. Put somebody in it." else "You have nobody yet. Beat a monster and raise it." }
 		end
 		local up = #U.list(player) > 0
@@ -1971,6 +2054,8 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 			}
 		end
 		local list, now_ = {}, {}
+		local line = lineup(session)
+		local on = if st then greatsOf(session, st, line, rank) else nil
 		for _, e in k.list do
 			local r = nil
 			for _, x in if st then st.list else {} do
@@ -1978,7 +2063,9 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 					r = x
 				end
 			end
-			table.insert(list, card(e, r))
+			local c = card(e, r)
+			c.waits = (e.g and on and not on[e] and table.find(line, e) and true) or nil -- (one raised just now walks in its place)
+			table.insert(list, c)
 		end
 		-- (those who walk with you for now: each can be kept)
 		for _, r in if st then st.list else {} do
@@ -1989,14 +2076,15 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 			end
 		end
 		local n = if st then (U.standing(st)) else 0
+		local places = placesOf(session)
 		return {
-			list = list, line = Graves.fit(k.list, k.line, Graves.places(tier)), places = Graves.places(tier), mostPlaces = Graves.places(3),
+			list = list, line = Graves.fit(k.list, k.line, places), places = places, mostPlaces = Graves.MOST, greats = Graves.greats(places), rank = rank,
 			slots = Graves.slots(tier), most = Graves.slots(3), n = n, cap = math.min(Graves.cap(rank, tier, crowned), room()),
 			now = now_, away = k.away, out = #U.list(player) > 0, mp = math.floor(bar * (if st then st.asks else 0) * 10 + 0.5) / 10,
 		}
 	end
 	function U.choose(player: any, op: any, id: any, out: any?): any
-		local session, _, tier = able(player)
+		local session, rank = able(player)
 		local k = session and kept(session, true)
 		if not session or not k then
 			return { ok = false, error = "Only a Gravecaller can do that." }
@@ -2005,23 +2093,37 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 		local e = Graves.of(k, id)
 		local gone = { ok = false, error = "That one isn't here any more.", graves = U.view(player) }
 		if op == "in" and e then
-			local ok, why = Graves.put(k, id, Graves.places(tier), out)
+			local ok, why = Graves.put(k, id, placesOf(session), out)
 			if not ok then
 				return { ok = false, error = why, graves = U.view(player) }
 			end
-			if e.g then
-				st.guest = nil -- (whom they chose comes, not who stood in)
+			local g = table.find(st.guests, e)
+			if g then
+				table.remove(st.guests, g)
 			end
+			makeRoom(session, st)
+		elseif op == "fill" then
+			local n, why = Graves.fill(k, placesOf(session), rank)
+			if n == 0 then
+				return { ok = false, error = why, graves = U.view(player) }
+			end
+			for i = #st.guests, 1, -1 do
+				if table.find(lineup(session), st.guests[i]) then
+					table.remove(st.guests, i)
+				end
+			end
+			makeRoom(session, st)
 		elseif op == "out" and e then
-			if not Graves.take(k, id) then
+			if not Graves.take(k, id, placesOf(session)) then
 				return gone
 			end
 		elseif op == "free" and e then
 			-- (gone for good)
 			Graves.take(k, id)
 			table.remove(k.list, table.find(k.list, e) :: number)
-			if st.guest == e then
-				st.guest = nil
+			local g = table.find(st.guests, e)
+			if g then
+				table.remove(st.guests, g)
 			end
 			for _, r in table.clone(st.list) do
 				if r.e == e then
@@ -2042,8 +2144,9 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 			if not keep(session, r.e) then
 				return { ok = false, error = "Every place is taken. Let one go first.", graves = U.view(player) }
 			end
-			if st.fresh == r.e then
-				st.fresh = nil
+			local g = table.find(st.guests, r.e)
+			if g and table.find(lineup(session), r.e) then
+				table.remove(st.guests, g)
 			end
 		elseif op == "call" or op == "away" then
 			local res = U.toggle(player, op)
