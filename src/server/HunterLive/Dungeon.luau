@@ -1937,9 +1937,10 @@ function Dungeon.install(L: any)
 				local hl = Instance.new("Highlight")
 				hl.Name = "Enchanted"
 				hl.FillColor = Color3.fromRGB(190, 120, 255)
-				hl.FillTransparency = 0.75
-				hl.OutlineColor = Color3.fromRGB(235, 200, 255)
-				hl.OutlineTransparency = 0
+				hl.FillTransparency = 0.85
+				hl.OutlineColor = Color3.fromRGB(190, 130, 250)
+				hl.OutlineTransparency = 0.3
+				hl.DepthMode = Enum.HighlightDepthMode.Occluded
 				hl.Parent = m.model
 			end)
 		end
@@ -3392,6 +3393,7 @@ function Dungeon.install(L: any)
 			elseif af == "swift" then
 				m.swift = true
 				m.hum.WalkSpeed *= 1.35
+				m.baseSpeed = m.baseSpeed and m.baseSpeed * 1.35
 				m.def.speed = (m.def.speed or m.hum.WalkSpeed) * 1.35
 			elseif af == "vampiric" then
 				m.vampiric = 0.06
@@ -3401,7 +3403,7 @@ function Dungeon.install(L: any)
 			elseif af == "berserk" then
 				m.berserk = true
 				m.berserkCd = m.def.cd or 1.1
-				m.berserkSpeed = m.hum.WalkSpeed
+				m.berserkSpeed = math.max(m.hum.WalkSpeed, m.baseSpeed or 0) -- (never the pace of one that was held just then)
 				m.berserkSet = m.hum.WalkSpeed
 			elseif af == "summoner" then
 				m.summoner = true
@@ -6803,7 +6805,11 @@ function Dungeon.install(L: any)
 		local m = boss and boss.m
 		local e = BossGames.effects(g, res)
 		if g.speedWas and m and hpOf(m) > 0 then
-			m.hum.WalkSpeed = g.speedWas
+			-- (its own pace, not what it had as the blades met: turned a moment before, that was none, and it stood there for good)
+			m.hum.WalkSpeed = if g.speedWas > 0 then g.speedWas else m.baseSpeed or m.def.speed
+			if m.holds then
+				(require(script.Parent.MonsterAI) :: any).pace(m, now)
+			end
 		end
 		if m and hpOf(m) > 0 then
 			local hum = m.hum
@@ -7190,6 +7196,7 @@ function Dungeon.install(L: any)
 					boss.title = "ENRAGED · " .. tostring(boss.title or "")
 					m.def.dmg *= if m.ease then m.ease.rage else ENRAGE.dmg
 					m.hum.WalkSpeed *= ENRAGE.speed
+					m.baseSpeed = m.baseSpeed and m.baseSpeed * ENRAGE.speed -- (and it stays that fast after a slow)
 					m.model:SetAttribute("Enraged", true)
 					fxTo(inst, "bossPhase", { phase = boss.phase, name = boss.name, line = "Its blows come faster and hit harder.", enraged = true })
 					boss.nextPattern = math.min(boss.nextPattern, now + 0.8)
@@ -7208,6 +7215,7 @@ function Dungeon.install(L: any)
 					m.def.dmg *= Scaling.BOSS.phases ^ (1 / math.max(1, (boss.phases or 2) - 1))
 					m.enraged = true
 					m.hum.WalkSpeed *= 1.12
+					m.baseSpeed = m.baseSpeed and m.baseSpeed * 1.12
 					-- (a walked raid's end boss: ADDS pour in, and its next blow is its SIGNATURE)
 					if inst.raid and not boss.mid and not boss.own then
 						local okT, why = pcall(D.arenaTurn, inst, room, boss)
@@ -9030,18 +9038,26 @@ function Dungeon.install(L: any)
 			warn("[Dungeon] the ground: " .. tostring(err))
 		end
 	end
-	function D.step(now: number)
-		if Red then
-			Red.watch(now)
+	-- (each part by itself, and each Gate: what goes wrong in one used to stop the bosses and the halls of all the others,
+	-- four times a second. It is still said: D.step)
+	local oops: any = nil
+	local function part(fn: (...any) -> ...any, ...: any): any
+		local ok, out = pcall(fn, ...)
+		if not ok then
+			oops = oops or out
+			return nil
 		end
-		for _, inst in instances do
+		return out
+	end
+	local function stepGates(now: number, list: { any })
+		for _, inst in list do
 			-- (the life's fight was replaced under this Gate: everyone walks out, nothing is paid,
 			-- and the new fight is left alone; Battle.finish here would end the wrong fight)
 			if D.stale(inst) then
 				D.abandon(inst)
 				continue
 			end
-			if not inst.done and stepAllies(inst) then
+			if not inst.done and part(stepAllies, inst) then
 				tell(inst)
 			end
 			-- (whatever came into their bag since, from anything in here: one small line each)
@@ -9057,7 +9073,7 @@ function Dungeon.install(L: any)
 			end
 			if inst.done then
 				if inst.freeUntil then
-					D.classTrial.stepFree(inst, now)
+					part(D.classTrial.stepFree, inst, now)
 				end
 				if inst.beneath then
 					D.beneath.way.step(inst, now)
@@ -9089,14 +9105,14 @@ function Dungeon.install(L: any)
 				continue
 			end
 			if inst.goal and D.goals then
-				D.goals.tick(inst, now, dt)
+				part(D.goals.tick, inst, now, dt)
 			end
 			pcall(D.gotAway.tick, inst, now)
 			if inst.show then
-				D.show.tick(inst, now, dt)
+				part(D.show.tick, inst, now, dt)
 			end
 			if inst.lesson then
-				D.turns.lesson.step(inst, now)
+				part(D.turns.lesson.step, inst, now)
 			end
 			if inst.dare and D.early then
 				local ok, err = pcall(D.early.rest, inst, now, dt)
@@ -9231,6 +9247,21 @@ function Dungeon.install(L: any)
 					roomDone(inst, room, now)
 				end
 			end
+		end
+	end
+	function D.step(now: number)
+		if Red then
+			part(Red.watch, now)
+		end
+		for id, inst in table.clone(instances) do
+			if instances[id] == inst then
+				part(stepGates, now, { inst })
+			end
+		end
+		local why = oops
+		oops = nil
+		if why then
+			error(why, 0)
 		end
 	end
 

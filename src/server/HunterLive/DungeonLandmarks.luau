@@ -509,11 +509,11 @@ function Landmarks.key(b: any, room: any, S: any)
 	local z = room.D - math.max(6, set.deep * 0.5)
 	local y = math.min(room.H - 5, 46)
 	local high = room:at(0, y, z)
-	spot(b, high, at + V3(0, 0, 6), color, 86, 7 * k0)
+	spot(b, high, at + V3(0, 0, 6), color, 86, 5.5 * k0)
 	for s = -1, 1, 2 do
-		spot(b, room:at(s * math.min(set.x + 4, room.W / 2 - 14), y * 0.8, z), room:at(s * 12, 0, room.D * 0.62), color, 62, 4 * k0)
+		spot(b, room:at(s * math.min(set.x + 4, room.W / 2 - 14), y * 0.8, z), room:at(s * 12, 0, room.D * 0.62), color, 62, 3 * k0)
 	end
-	spot(b, room:at(0, 3, math.max(room.D * 0.7 + 6, room.D - set.deep - 26)), room:at(0, math.min(set.top, room.H) * 0.55, room.D), color, 100, 5 * k0)
+	spot(b, room:at(0, 3, math.max(room.D * 0.7 + 6, room.D - set.deep - 26)), room:at(0, math.min(set.top, room.H) * 0.55, room.D), color, 100, 2.8 * k0) -- (the boss walks right over this one)
 	-- the shafts: from behind the boss over its shoulders, and down through the crown
 	local host = b:deco(V3(1, 1, 1), CFrame.new(high), WHITE, M.SmoothPlastic, { transparency = 1, name = "Rays", role = false })
 	for s = -1, 1 do

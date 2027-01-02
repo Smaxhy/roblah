@@ -494,7 +494,8 @@ function Lesson.install(K: any): any
 		m.lastHp = m.hum.Health
 		local hl = Instance.new("Highlight")
 		hl.Name = "TurnGlow"
-		hl.FillColor, hl.FillTransparency, hl.OutlineColor = rgb(150, 150, 158), 0.12, BLUE
+		hl.FillColor, hl.FillTransparency, hl.OutlineColor = rgb(150, 150, 158), 0.5, BLUE
+		hl.DepthMode = Enum.HighlightDepthMode.Occluded
 		hl.Parent = m.model
 		m.model:SetAttribute("EliteName", "Practice stone")
 		K.label(m.model.PrimaryPart, "TRY IT ON ME", BLUE, tall / 2 + 2.5)

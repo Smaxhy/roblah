@@ -2526,12 +2526,7 @@ function HunterLive.install(S)
 					m.busyUntil = math.max(m.busyUntil or 0, now + 1.6)
 					m.cool = math.max(m.cool or 0, now + 1.6)
 					m.exposedUntil, m.exposeMult = now + 2.2, math.max(m.exposeMult or 1, 1.5)
-					m.hum.WalkSpeed = 0
-					task.delay(1.6, function()
-						if m.hum.Parent and m.hum.Health > 0 and now + 1.6 >= (m.slowUntil or 0) then
-							m.hum.WalkSpeed = m.baseSpeed or m.def.speed
-						end
-					end)
+					MonsterAI.hold(m, 0, 1.6, now)
 					fx("parry", { player = victim.UserId, at = { hp.X, hp.Y, hp.Z } })
 					if PW.traits and vlife0 then
 						PW.traits.parried(victim, vlife0)
@@ -3140,12 +3135,7 @@ function HunterLive.install(S)
 	local function slowMonster(m: any, factor: number, seconds: number)
 		local now = os.clock()
 		m.slowUntil = math.max(m.slowUntil or 0, now + seconds)
-		m.hum.WalkSpeed = math.min(m.hum.WalkSpeed, m.def.speed * factor)
-		task.delay(seconds, function()
-			if m.hum.Parent and os.clock() >= (m.slowUntil or 0) - 0.05 then
-				m.hum.WalkSpeed = m.baseSpeed or m.def.speed -- (an angered one is as fast as it was)
-			end
-		end)
+		MonsterAI.hold(m, factor, seconds, now)
 	end
 	-- (what it was drawing back is over, and is seen to be: the arm comes down now, not when it would
 	-- have landed)

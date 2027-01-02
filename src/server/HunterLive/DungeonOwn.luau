@@ -897,7 +897,8 @@ function Own.install(K: any): any
 				if not m.boss and not m.mid then
 					local hl = Instance.new("Highlight")
 					hl.Name = "Still"
-					hl.FillColor, hl.FillTransparency = turn.own.a, 0.45
+					hl.FillColor, hl.FillTransparency = turn.own.a, 0.65
+					hl.DepthMode = Enum.HighlightDepthMode.Occluded
 					hl.OutlineColor = turn.own.a
 					hl.Parent = m.model
 				end

@@ -709,7 +709,7 @@ function WorldBoss.kind(E: any, L: any): any
 		local e = BossGames.effects(g, res)
 		local hum = ev.hum
 		if g.speedWas and hum then
-			hum.WalkSpeed = g.speedWas
+			hum.WalkSpeed = if g.speedWas > 0 then g.speedWas else ev.proxy.def.speed
 		end
 		if e.shieldOff or g.kind == "runes" then
 			ev.proxy.gameShield = nil

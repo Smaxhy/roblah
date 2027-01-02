@@ -1599,6 +1599,149 @@ local aiCtx: any = {
 }
 Npcs.aiCtx = aiCtx
 
+-- one monster's turn
+local Watch = require(script.Parent:WaitForChild("MonsterWatch")) :: any
+Npcs.watch = Watch
+local watchTools: any = {
+	keep = function(root: any)
+		pcall(function()
+			root:SetNetworkOwner(nil)
+		end)
+	end,
+	pace = MonsterAI.pace,
+	fx = fireFx,
+	-- (nothing between there and whoever it is after, and a floor to stand on)
+	clear = function(at: Vector3, to: Vector3): boolean
+		local ok, free = pcall(function()
+			return Nav.visible(at + Vector3.new(0, 1, 0), to) and not Nav.visible(at, at - Vector3.new(0, 14, 0))
+		end)
+		return not ok or free
+	end,
+}
+local function turn(m: any, now: number, onHit: (any, string, any) -> (), focusCount: { [any]: number })
+	local root = m.model.PrimaryPart
+	-- (nothing of the pack's stays on one that has fallen; one that gets up again can fall again)
+	if m.unaware ~= nil then
+		local down = m.hum.Health <= 0
+		if down and not m.unminded then
+			pcall(MonsterAI.unmind, m)
+		end
+		m.unminded = down
+	end
+	-- (what was called up goes when it's dead, when its time is up, or when its Gate is done;
+	-- `endless`: a class trial's foes, who have no master and stay till they're put down)
+	if m.summoned and not m.endless then
+		local orphan = true
+		for _, o in Npcs.monsters do
+			if o.incident == m.incident and not o.summoned and o.hum.Health > 0 then
+				orphan = false
+				break
+			end
+		end
+		if m.hum.Health <= 0 or now > (m.expires or math.huge) or orphan then
+			if not m.goneAt then
+				m.goneAt = now + 1.2
+				if m.hum.Health > 0 then
+					m.hum.Health = 0
+				end
+				local p = root and root.CFrame.Position
+				if p then
+					fireFx({ fx = "kill", at = { p.X, p.Y, p.Z }, rank = m.rank })
+				end
+			elseif now >= m.goneAt then
+				Npcs.removeMonster(m)
+			end
+			return
+		end
+	end
+	if not root or m.hum.Health <= 0 then
+		return
+	end
+	-- (a decoy has it: it goes for that, and strikes at nothing. server/HunterLive/Plays)
+	if (m.lureUntil or 0) > now and m.lureAt then
+		m.hum:MoveTo(m.lureAt)
+		return
+	end
+	-- (a hall's pack sleeps, eats and keeps watch till one of them notices somebody: PackMind)
+	if m.formation and MonsterAI.unaware(m, now, aiCtx) then
+		m.target = nil
+		return
+	end
+	-- the nearest living thing it can sense: a player character, a Hunter, a civilian (or
+	-- whoever provoked it, for a few seconds)
+	local best, bd, bk = nil, m.def.aggro or 90, nil
+	if m.formation and m.formation.awake and not m.formation.plain and not m.formation.street then
+		bd = math.max(bd, 260) -- (a hall that has been woken comes, all of it: nobody stands about at the far end)
+	end
+	local pv = Npcs.provoked and Npcs.provoked[m]
+	local forced = pv and pv.untilT > now and pv.player and pv.player.Character and pv.player.Character:FindFirstChild("HumanoidRootPart")
+	-- (an NPC Tanker's taunt: server/HunterLive/Allies)
+	local pr = pv and pv.untilT > now and pv.responder
+	local prRoot = pr and not pr.knocked and pr.model and pr.model.Parent and pr.hum.Health > 0 and pr.model.PrimaryPart
+	if forced then
+		best, bd, bk = pv.player, ((pv.player.Character.HumanoidRootPart :: BasePart).CFrame.Position - root.CFrame.Position).Magnitude, "player"
+	elseif prRoot then
+		best, bd, bk = pr, (prRoot.CFrame.Position - root.CFrame.Position).Magnitude, "responder"
+	else
+		-- (a Hunter carried through a Gate over their rank counts as further off than they are:
+		-- Npcs.CARRIED_AGGRO, Engine/Carry.AGGRO; server/HunterLive/Dungeon's GOING IN TOGETHER)
+		local bs = if m.formation then math.huge else bd
+		for _, v in Npcs.targetsNear(root.CFrame.Position, bd) do
+			-- (a hostile NPC Hunter goes only after those it was sent against)
+			if m.only and not m.only(v.kind, v.victim) then
+				continue
+			end
+			local d = (v.pos - root.CFrame.Position).Magnitude
+			local s = d
+			if v.kind == "player" then
+				local ch = v.victim.Character
+				if ch and ch:GetAttribute("Carried") then
+					s = d * Npcs.CARRIED_AGGRO
+                end
+            end
+            if m.formation and not m.boss then
+                if m.occluded==v.victim then s+=32 end
+                -- (a hall's spread over all of you; in the street whoever is nearest, as ever: nobody is
+                -- left standing there for somebody who only runs away)
+                if not m.formation.street then s+=math.min(38,(focusCount[v.victim] or 0)*9) end
+                if m.target==v.victim then s-=7 end
+                if m.npcHunter and v.kind=="responder" and v.victim.class=="healer" then
+                    s-=if m.model:GetAttribute("Class")=="assassin" then 18 else 3
+                end
+			end
+			if s < bs then
+				best, bd, bs, bk = v.victim, d, s, v.kind
+			end
+		end
+	end
+	if m.formation or m.only then m.target=best end
+    if best and m.formation then focusCount[best]=(focusCount[best] or 0)+1 end
+    local bodyOf = if best then rootOf(bk, best) else nil
+	local pos = if bodyOf then bodyOf.CFrame.Position else nil
+	if best and not pos then
+		best, bk, bd = nil, nil, math.huge -- (it went in just this moment)
+		m.target = nil
+	end
+	local ok, err = pcall(MonsterAI.step, m, best, bk, pos, bd, aiCtx)
+	if not ok then
+		-- (if its own way of fighting fails, it still chases and strikes)
+		if not m.warned then
+			m.warned = true
+			warn("[Npcs] " .. tostring(m.kind) .. ": " .. tostring(err))
+		end
+		if best and pos then
+			m.hum:MoveTo(pos)
+			if bd < m.def.reach and now > m.cool then
+				m.cool = now + 1.1
+				onHit(m, bk :: string, best)
+			end
+		else
+			m.hum:MoveTo(m.home)
+		end
+	end
+	Watch.look(m, if best then pos else nil, bd, now, watchTools)
+end
+
 -- hits: a callback the director gives, (attacker, victimKind, victim) -> ()
 function Npcs.stepMonsters(onHit: (any, string, any) -> ())
 	local now = os.clock()
@@ -1609,120 +1752,12 @@ function Npcs.stepMonsters(onHit: (any, string, any) -> ())
 	pcall(Footing.slip, Npcs.monsters)
     local focusCount={}
 	for _, m in table.clone(Npcs.monsters) do
-		local root = m.model.PrimaryPart
-		-- (nothing of the pack's stays on one that has fallen; one that gets up again can fall again)
-		if m.unaware ~= nil then
-			local down = m.hum.Health <= 0
-			if down and not m.unminded then
-				pcall(MonsterAI.unmind, m)
-			end
-			m.unminded = down
-		end
-		-- (what was called up goes when it's dead, when its time is up, or when its Gate is done;
-		-- `endless`: a class trial's foes, who have no master and stay till they're put down)
-		if m.summoned and not m.endless then
-			local orphan = true
-			for _, o in Npcs.monsters do
-				if o.incident == m.incident and not o.summoned and o.hum.Health > 0 then
-					orphan = false
-					break
-				end
-			end
-			if m.hum.Health <= 0 or now > (m.expires or math.huge) or orphan then
-				if not m.goneAt then
-					m.goneAt = now + 1.2
-					if m.hum.Health > 0 then
-						m.hum.Health = 0
-					end
-					local p = root and root.CFrame.Position
-					if p then
-						fireFx({ fx = "kill", at = { p.X, p.Y, p.Z }, rank = m.rank })
-					end
-				elseif now >= m.goneAt then
-					Npcs.removeMonster(m)
-				end
-				continue
-			end
-		end
-		if not root or m.hum.Health <= 0 then
-			continue
-		end
-		-- (a decoy has it: it goes for that, and strikes at nothing. server/HunterLive/Plays)
-		if (m.lureUntil or 0) > now and m.lureAt then
-			m.hum:MoveTo(m.lureAt)
-			continue
-		end
-		-- (a hall's pack sleeps, eats and keeps watch till one of them notices somebody: PackMind)
-		if m.formation and MonsterAI.unaware(m, now, aiCtx) then
-			m.target = nil
-			continue
-		end
-		-- the nearest living thing it can sense: a player character, a Hunter, a civilian (or
-		-- whoever provoked it, for a few seconds)
-		local best, bd, bk = nil, m.def.aggro or 90, nil
-		if m.formation and m.formation.awake and not m.formation.plain and not m.formation.street then
-			bd = math.max(bd, 260) -- (a hall that has been woken comes, all of it: nobody stands about at the far end)
-		end
-		local pv = Npcs.provoked and Npcs.provoked[m]
-		local forced = pv and pv.untilT > now and pv.player and pv.player.Character and pv.player.Character:FindFirstChild("HumanoidRootPart")
-		-- (an NPC Tanker's taunt: server/HunterLive/Allies)
-		local pr = pv and pv.untilT > now and pv.responder
-		local prRoot = pr and not pr.knocked and pr.model and pr.model.Parent and pr.hum.Health > 0 and pr.model.PrimaryPart
-		if forced then
-			best, bd, bk = pv.player, ((pv.player.Character.HumanoidRootPart :: BasePart).CFrame.Position - root.CFrame.Position).Magnitude, "player"
-		elseif prRoot then
-			best, bd, bk = pr, (prRoot.CFrame.Position - root.CFrame.Position).Magnitude, "responder"
-		else
-			-- (a Hunter carried through a Gate over their rank counts as further off than they are:
-			-- Npcs.CARRIED_AGGRO, Engine/Carry.AGGRO; server/HunterLive/Dungeon's GOING IN TOGETHER)
-			local bs = if m.formation then math.huge else bd
-			for _, v in Npcs.targetsNear(root.CFrame.Position, bd) do
-				-- (a hostile NPC Hunter goes only after those it was sent against)
-				if m.only and not m.only(v.kind, v.victim) then
-					continue
-				end
-				local d = (v.pos - root.CFrame.Position).Magnitude
-				local s = d
-				if v.kind == "player" then
-					local ch = v.victim.Character
-					if ch and ch:GetAttribute("Carried") then
-						s = d * Npcs.CARRIED_AGGRO
-                    end
-                end
-                if m.formation and not m.boss then
-                    if m.occluded==v.victim then s+=32 end
-                    -- (a hall's spread over all of you; in the street whoever is nearest, as ever: nobody is
-                    -- left standing there for somebody who only runs away)
-                    if not m.formation.street then s+=math.min(38,(focusCount[v.victim] or 0)*9) end
-                    if m.target==v.victim then s-=7 end
-                    if m.npcHunter and v.kind=="responder" and v.victim.class=="healer" then
-                        s-=if m.model:GetAttribute("Class")=="assassin" then 18 else 3
-                    end
-				end
-				if s < bs then
-					best, bd, bs, bk = v.victim, d, s, v.kind
-				end
-			end
-		end
-		if m.formation or m.only then m.target=best end
-        if best and m.formation then focusCount[best]=(focusCount[best] or 0)+1 end
-        local pos = if best then (rootOf(bk, best) :: BasePart).CFrame.Position else nil
-		local ok, err = pcall(MonsterAI.step, m, best, bk, pos, bd, aiCtx)
-		if not ok then
-			-- (if its own way of fighting fails, it still chases and strikes)
-			if not m.warned then
-				m.warned = true
-				warn("[Npcs] " .. tostring(m.kind) .. ": " .. tostring(err))
-			end
-			if best and pos then
-				m.hum:MoveTo(pos)
-				if bd < m.def.reach and now > m.cool then
-					m.cool = now + 1.1
-					onHit(m, bk :: string, best)
-				end
-			else
-				m.hum:MoveTo(m.home)
-			end
+		-- (each by itself: one that couldn't take its turn used to end everybody's, and all who came after it in the list
+		-- stood still, beat after beat)
+		local ok, err = pcall(turn, m, now, onHit, focusCount)
+		if not ok and not m.warnedTurn then
+			m.warnedTurn = true
+			warn("[Npcs] " .. tostring(m.kind) .. " lost its turn: " .. tostring(err))
 		end
 	end
 end

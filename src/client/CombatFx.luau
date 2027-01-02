@@ -2220,13 +2220,13 @@ function CombatFx.dissolve(model: Instance?, color: Color3?, pos: Vector3?)
 			local h = Instance.new("Highlight")
 			h.FillColor = c
 			h.OutlineColor = WHITE:Lerp(c, 0.4)
-			h.FillTransparency = 0.35
-			h.OutlineTransparency = 0.1
+			h.FillTransparency = 0.55
+			h.OutlineTransparency = 0.35
 			h.DepthMode = Enum.HighlightDepthMode.Occluded
 			h.Parent = model
 			animate(0.9, function(t)
-				h.FillTransparency = 0.35 + 0.65 * t
-				h.OutlineTransparency = 0.1 + 0.9 * t
+				h.FillTransparency = 0.55 + 0.45 * t
+				h.OutlineTransparency = 0.35 + 0.65 * t
 			end, function()
 				h:Destroy()
 			end)
@@ -3606,10 +3606,10 @@ function CombatFx.bossGuard(model: Instance, time: number)
 	local h = Instance.new("Highlight")
 	h.Name = "CombatFxGuard"
 	h.FillColor = Color3.fromRGB(196, 220, 255)
-	h.OutlineColor = WHITE
+	h.OutlineColor = Color3.fromRGB(196, 220, 255)
 	h.DepthMode = Enum.HighlightDepthMode.Occluded
-	h.FillTransparency = 0.45
-	h.OutlineTransparency = 0
+	h.FillTransparency = 0.8 -- (it stands there for seconds: a boss painted over white was a paper cut-out)
+	h.OutlineTransparency = 0.3
 	h.Parent = model
 	Debris:AddItem(h, time)
 end
@@ -3628,15 +3628,15 @@ function CombatFx.bossOpen(pos: Vector3, time: number?, model: Instance?)
 			local h = Instance.new("Highlight")
 			h.Name = "CombatFxOpen"
 			h.FillColor = gold
-			h.OutlineColor = WHITE
+			h.OutlineColor = gold
 			h.DepthMode = Enum.HighlightDepthMode.Occluded
-			h.FillTransparency = 0.6
-			h.OutlineTransparency = 0
+			h.FillTransparency = 0.8
+			h.OutlineTransparency = 0.3
 			h.Parent = model
 			animate(t, function(a)
 				local pulse = 0.5 + 0.5 * math.sin(a * t * 14)
-				h.FillTransparency = 0.55 + 0.35 * pulse
-				h.OutlineTransparency = a * 0.8
+				h.FillTransparency = 0.74 + 0.22 * pulse
+				h.OutlineTransparency = 0.3 + a * 0.6
 			end, function()
 				h:Destroy()
 			end)
@@ -4777,7 +4777,7 @@ function CombatFx.cinematic(pos: Vector3, color: Color3, o: any?)
 	end
 end
 
--- ── a model struck: a white flash over it (a Highlight, a few at once) ──────────────────────
+-- ── a model struck: a pale flash over it, its own shape and colors still in it (a Highlight, a few at once) ──────────────────────
 local flashing = 0
 -- (thin: how much of the body still shows through it, 0 to 1)
 function CombatFx.flashModel(model: Instance?, color: Color3?, dur: number?, thin: number?): boolean
@@ -4785,29 +4785,27 @@ function CombatFx.flashModel(model: Instance?, color: Color3?, dur: number?, thi
 		return false
 	end
 	local ok = pcall(function()
-		local old = model:FindFirstChild("FxHitFlash")
-		if old then
-			old:Destroy()
-			flashing -= 1
+		-- (struck again before the last flash is gone: that one goes on. Fresh ones one after another kept
+		-- whoever was hit fast enough white for as long as it lived)
+		if model:FindFirstChild("FxHitFlash") then
+			return
 		end
 		local h = Instance.new("Highlight")
 		h.Name = "FxHitFlash"
 		h.FillColor = color or WHITE
-		h.OutlineColor = WHITE
-		local seen = thin or 0.05
+		h.OutlineColor = (color or WHITE):Lerp(WHITE, 0.4)
+		local seen = math.max(thin or 0.66, 0.5)
 		h.FillTransparency = seen
-		h.OutlineTransparency = 0
+		h.OutlineTransparency = 0.3
 		h.DepthMode = Enum.HighlightDepthMode.Occluded
 		h.Parent = model
 		flashing += 1
 		local d = dur or 0.14
 		animate(d, function(k)
 			h.FillTransparency = seen + (1 - seen) * k * k
-			h.OutlineTransparency = k
+			h.OutlineTransparency = 0.3 + 0.7 * k
 		end, function()
-			if h.Parent then
-				h:Destroy()
-			end
+			h:Destroy()
 			flashing = math.max(0, flashing - 1)
 		end)
 		Debris:AddItem(h, d + 0.5)
