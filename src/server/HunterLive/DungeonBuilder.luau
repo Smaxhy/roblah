@@ -170,6 +170,14 @@ local Drops: any = require(script.Parent:WaitForChild("DungeonDrops") :: ModuleS
 DungeonBuilder.Drops = Drops
 local Ride: any = require(script.Parent:WaitForChild("DungeonRide") :: ModuleScript)
 local cutting: any = nil -- [style] = true (the place being built, when its halls are cut into spaces)
+-- (a big place is built over many frames: server/HunterLive/Breath)
+local Breath = require(script.Parent:WaitForChild("Breath")) :: any
+DungeonBuilder.Breath = Breath
+Breath.keep(function()
+	return cutting
+end, function(v)
+	cutting = v
+end)
 
 local RANK_LIGHT ={ rgb(170, 180, 205), rgb(96, 214, 136), rgb(92, 164, 255), rgb(172, 116, 255), rgb(255, 152, 64), rgb(255, 84, 72) }
 local RED_LIGHT = rgb(255, 52, 58)
@@ -305,6 +313,7 @@ local function make(self: any, class: string, size: Vector3, cf: CFrame, color: 
 	end
 	p.Parent = (o and o.parent) or self.into
 	self.count += 1
+	Breath.give()
 	return p
 end
 
@@ -5856,6 +5865,7 @@ function DungeonBuilder.build(spec: any): any
 			Ride.fit(room, st)
 			ownStyle(room)
 			planTerrain(room, rand)
+			Breath.give()
 			rooms[i] = room
 			units[i] = room
 			zNear -= D + T
@@ -6137,10 +6147,12 @@ function DungeonBuilder.build(spec: any): any
 		for _, room in units do
 			ownStyle(room)
 			planTerrain(room, rand)
+			Breath.give()
 		end
 		for _, room in extras do
 			ownStyle(room)
 			planTerrain(room, rand)
+			Breath.give()
 		end
 	end
 	if arenaRoom then
@@ -6674,6 +6686,7 @@ function DungeonBuilder.build(spec: any): any
 		end
 		local carry = 0
 		for _, det in detailed do
+			Breath.give()
 			local allow = math.max(0, math.floor(spare * det.budget / math.max(1, total)) + carry)
 			local cap = math.min(math.floor(det.budget * share), det.own + allow)
 			b.into = det.holder
@@ -6778,7 +6791,24 @@ function DungeonBuilder.build(spec: any): any
 			return list
 		end)(),
 	}
-	if spec.parent then
+	if spec.parent and Breath.gave() then
+		-- (it goes out to everybody's screen hall by hall, the first one first: in one piece that was a freeze of its own)
+		local halls = model:GetChildren()
+		for _, h in halls do
+			h.Parent = nil
+		end
+		local ok, err = pcall(function()
+			model.Parent = spec.parent
+			for _, h in halls do
+				h.Parent = model
+				Breath.give(true)
+			end
+		end)
+		if not ok then
+			model:Destroy()
+			error(err, 0)
+		end
+	elseif spec.parent then
 		model.Parent = spec.parent
 	end
 	-- the world kit over it, now or whenever it arrives (no kit: nothing changes)

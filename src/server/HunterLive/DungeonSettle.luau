@@ -10,6 +10,7 @@
 	What belongs in the air, by its name, is left alone (AIRY). tests/dungeon_float_check measures it, with sums of its own.
 ]]
 local Settle = {}
+local give = (require(script.Parent:WaitForChild("Breath")) :: any).give -- (nothing here is done in one frame)
 
 Settle.EPS = 0.5 -- studs: closer than this is touching, to the eye
 Settle.NEAR = 3.8 -- it goes this far
@@ -103,6 +104,7 @@ Settle.boxOf = boxOf
 function Settle.free(model: Instance): ({ { any } }, { any }, (any) -> boolean, (any, number) -> { any })
 	local B: { any }, up: { number } = {}, {}
 	for _, d in model:GetDescendants() do
+		give()
 		if d:IsA("BasePart") and d.Transparency < 0.95 then
 			local b = boxOf(d)
 			b.i = #B + 1
@@ -138,6 +140,7 @@ function Settle.free(model: Instance): ({ { any } }, { any }, (any) -> boolean, 
 		end
 	end
 	for _, b in B do
+		give()
 		if math.max(b.ex, b.ez) > 40 then
 			table.insert(big, b)
 			continue
@@ -158,6 +161,7 @@ function Settle.free(model: Instance): ({ { any } }, { any }, (any) -> boolean, 
 		end
 	end
 	for _, a in big do
+		give()
 		for _, b in B do
 			if a ~= b then
 				join(a, b)
@@ -222,6 +226,7 @@ function Settle.planes(model: Instance): number
 	local BLOCK = Enum.PartType.Block
 	local LIP = Settle.LIP
 	for _, d in model:GetDescendants() do
+		give()
 		if not (d:IsA("Part") and d.Shape == BLOCK and d.Transparency < 0.5) then
 			continue
 		end
@@ -307,6 +312,7 @@ Settle.LAY = 0.045
 function Settle.layers(model: Instance): number
 	local flats: { any } = {}
 	for _, d in model:GetDescendants() do
+		give()
 		if d:IsA("Part") and not d.CanCollide and d.Transparency < 0.9 then
 			local b = boxOf(d)
 			if b.ey < 0.4 and max(b.ex, b.ez) > 0.8 then
@@ -324,6 +330,7 @@ function Settle.layers(model: Instance): number
 	local grid: { [number]: { any } } = {}
 	local raised = 0
 	for _, b in flats do
+		give()
 		local top, seen = b.top, {}
 		local x0, x1, z0, z1 = floor((b.X - b.ex) / CELL), floor((b.X + b.ex) / CELL), floor((b.Z - b.ez) / CELL), floor((b.Z + b.ez) / CELL)
 		for x = x0, x1 do
@@ -370,6 +377,7 @@ function Settle.storeys(rooms: { any }): number
 			end
 			local most = o.floorY - 2.2
 			for _, d in r.holder:GetDescendants() do
+				give()
 				if not d:IsA("BasePart") or SHELL[d.Name] or string.sub(d.Name, 1, 5) == "Hatch" or d:GetAttribute("Floor") or d:GetAttribute("Roof") or d:GetAttribute("Door") then
 					continue
 				end
@@ -397,6 +405,7 @@ function Settle.run(model: Instance): (number, { moved: number, hung: number, go
 	local more = 0
 	local groups, _, stands, near = Settle.free(model)
 	for _, g in groups do
+		give()
 		if Settle.airy(g) then
 			continue
 		end
