@@ -1673,7 +1673,7 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 		local arena = L.arena()
 		local hide = if k and k.away then "away"
 			elseif arena and arena.of and arena.of(player) then "duel"
-			elseif ch:GetAttribute("AtHome") or player:GetAttribute("PlaceInside") or ch:GetAttribute("Riding") then "home"
+			elseif not w.dungeon and (ch:GetAttribute("AtHome") or player:GetAttribute("PlaceInside")) or ch:GetAttribute("Riding") then "home" -- (a mark of home still on you in a Gate never keeps them in the ground there)
 			elseif not w.dungeon and not st.called and #foes == 0 and now - st.foeAt > TUNE.idle then "streets"
 			elseif (st.arrive or 0) > now then "door"
 			else nil
