@@ -111,7 +111,24 @@ return function(L: any)
 			bonus.together = math.max(1, math.floor(base * Grade.TOGETHER.share * share + 0.5))
 			more += bonus.together
 		end
+		-- (THE DOUBLE RANK-UP: what this Gate gives toward it. Only for who fought it: nobody carried, nobody who let
+		-- the others do it, and no Gate somebody well over its rank walked through for them)
+		local leap = nil
+		local HW = L.S.Engine and L.S.Engine.HunterWorld
+		if HW and HW.leapGate and L.S.sim and not carried and not inst.story and not inst.storyDef then
+			local n, all, strong = 0, 0, false
+			for p, r in inst.recs or {} do
+				n += 1
+				all += tonumber(r.dealt) or 0
+				strong = strong or (p ~= player and (tonumber(r.rank) or 0) > rank)
+			end
+			if not strong and (tonumber(rec.dealt) or 0) >= all / math.max(1, n) * 0.4 then
+				local okL, got = pcall(HW.leapGate, L.S.sim, life, rank, if (tonumber(rec.downs) or 0) > 0 then nil else letter, inst.dareWon == true)
+				leap = if okL then got else nil
+			end
+		end
 		inst.clears[player] = {
+			leap = leap,
 			few = c.n <= 2 or nil,
 			grade = letter, parts = parts, par = par, seconds = seconds, streak = c.streak,
 			record = (not carried and best ~= nil and seconds < best) or nil, bonus = bonus, first = first or nil,

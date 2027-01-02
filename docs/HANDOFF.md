@@ -3049,3 +3049,21 @@ The owner: "Change the combat make it more cinematic and flashier make it look r
 - Look at it: `lune run tools/ingame/play combat_show OUT` with `PART=string|perfect|left|right|back|through|skill|ult CLASS=... RANK=1..6` (`HELD=1.3`: hold the key; `ULTS=1`: what an ultimate asks for); `TRACE=1` prints which way you
   face against every foe near you. All dodges on one sheet: `lune run tools/avatar/dodge_sheet.luau -- all OUT.json`.
 - Tests: `fight_show_check`, `blow_steer_check`, `anim_check`.
+
+## 41. Shorter bosses, a first hour with more in it, two ranks at once (2 January)
+The owner: "bosses take SUPER long", "the bosses are also a little too strong", "make the huntere a tinyy bit stronger", "a littl boring now early game", "give
+low levels a faster chance to double rank up".
+
+| What | Where |
+|---|---|
+| Bosses: less Health, fewer changes of phase, and a long fight tires it (by the clock alone, the same for everybody) | `Scaling.EASE`, `PHASE`, `TIRE` |
+| What every boss takes off you, in one place: 13% less, 7% less at the end of the game | `Scaling.BOSS_BITE`, asked once, in `strikePlayer` (`m.boss`, `m.mid`, `m.worldBoss`; `m.top` is the Measure's). Anything of a boss that doesn't go through there asks `Scaling.bossBite(m)` itself |
+| Old Bellows on a quiet day: Health and blows by how many stand there | `Scaling.BELLOWS` (`hp`, `each`, `blow`) |
+| Every Hunter: blows 10% harder, 8% more Health | `Scaling.EDGE`, on in `Power.luau` after the model's own ladder |
+| E and D Gates: six moods, never the same one twice running; **the dare** (E to C): a ring of light by the way out of a won hall. Step in and the next fight is the dare (a clock, half your Health at the end, a giant, all at once): a chest and a star. Walk past and nothing happens | `HunterLive/DungeonEarly.luau`; `Early.forceMood`, `Early.forceDare` for tests and films |
+| **Two ranks at once**, once in a life, E, D and C: stars for a Gate over your rank (2), a clear graded A or S (1), a dare won (1) | `HW.leapGate`, `HW.leapNeed`, `HW.reassess`; numbers `leap` in `Spec`; `life.gw.leap`, flag `double_ranked`. Nothing for being carried, for a story Gate or for under 40% of a fair share |
+| A cast that ends without a blow comes down; it was dropped in one frame (every roar in a change of phase) | `castWas` in `client/MonsterAnim.luau` |
+
+- Look at it: `DARE=giant lune run tools/ingame/play early_dare OUT`.
+- Tests: `early_gates_check`, `double_rank_check`, `scaling_check` (it prints how many mistakes a Hunter survives), `boss_scenes_check motion` (every boss, every frame of its scenes),
+  `play_pace_check plain DIFFICULTY weak 1 2 3` (seconds for an ordinary player in poor gear).

@@ -91,8 +91,32 @@ function Opening.rankUp(sim: any, life: any): any
 	-- (what you did once, and the people who measure you: Ways' "exam" door)
 	local d = need.door
 	local known = if d and type(d.why) == "string" then string.format(" They ask you for %s: %s.", if d.open then "less" else "more", d.why) else ""
+	-- THE DOUBLE RANK-UP (Engine/HunterWorld.leapNeed): how, before they have a single star; in front of the ordinary
+	-- letter while it can still come first; and alone once only the stat is missing
+	local leap = if HW.leapNeed then HW.leapNeed(sim, life) else nil
+	local how = nil
+	if leap then
+		local to, over = LETTERS[leap.rank], LETTERS[leap.rank - 1]
+		how = string.format("Win a %s-rank Gate: %d stars. A clear of grade A or S with no fall: %d. A dare won: %d.", over, leap.above, leap.clean, leap.dare)
+		if leap.stars >= leap.of and leap.stat < leap.statOf then
+			return {
+				rank = need.rank, left = 0, short = leap.statOf - leap.stat, leap = leap,
+				text = string.format("DOUBLE RANK-UP: train your best stat to %d", leap.statOf),
+				why = string.format("You have all %d stars. It's %d now. Then you go straight to %s-rank.", leap.of, leap.stat, to),
+				progress = math.clamp(0.8 + 0.2 * leap.stat / leap.statOf, 0, 1), reward = to .. "-rank",
+			}
+		elseif leap.stars > 0 and math.ceil((leap.of - leap.stars) / (leap.above + leap.clean + leap.dare)) <= math.max(1, left) then
+			return {
+				rank = need.rank, left = math.max(1, left), short = short, leap = leap,
+				text = string.format("DOUBLE RANK-UP: %d of %d stars", leap.stars, leap.of),
+				why = how .. string.format(" All %d: straight to %s-rank.", leap.of, to),
+				progress = math.clamp(leap.stars / leap.of, 0, 1), reward = to .. "-rank",
+			}
+		end
+		known ..= string.format(" Skip a rank with %d stars: %s", leap.of, how)
+	end
 	return {
-		rank = need.rank, left = left, short = short,
+		rank = need.rank, left = left, short = short, leap = leap,
 		text = if left > 0 then string.format("Become %s-rank: clear %s", L, plural(left, "more Gate", "more Gates")) else string.format("Become %s-rank: train your best stat to %d", L, need.statOf),
 		why = (if left > 0 and short > 0 then string.format("%d of %d Gates won. Train your best stat to %d too: it's %d now.", need.raids, need.of, need.statOf, need.stat)
 			elseif left > 0 then string.format("%d of %d Gates won. Then the Association measures you again.", need.raids, need.of)

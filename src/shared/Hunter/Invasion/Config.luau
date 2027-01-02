@@ -82,7 +82,7 @@ Config.monarch = {
 	-- (a Hunter two ranks and more below it takes this much of that; the greatest attack may take this much more
 	-- in one blow than anything else in the game may)
 	gentle = 0.75,
-	great = 0.2,
+	great = 0.1, -- (it was 0.2: with an S-rank's blow that left nobody a second mistake)
 	-- seconds between two attacks: first form, second form; in the second, this often there is no pause at all
 	pace = { 1.5, 0.85 },
 	chain = 0.4,

@@ -1573,6 +1573,10 @@ local aiCtx: any = {
 	end,
 	fx = fireFx,
 	move = function(m: any, pos: Vector3)
+		-- (a scene has it, HunterLive/Dungeon hold: it stays where it is filmed, whatever it had begun)
+		if (m.filmUntil or 0) > os.clock() and m.model.PrimaryPart then
+			pos = m.model.PrimaryPart.CFrame.Position
+		end
 		m.hum:MoveTo(if m.footing then Footing.keep(m, pos) else pos)
 	end,
 	-- (round the pillars of a hall: for those who only stroll about in it)

@@ -8,6 +8,11 @@
 		                                           mended it, and all it did, ten seconds at a time
 		                                           (a gate run prints that too)
 		lune run tests/play_pace_check mash 3      the same, by somebody who only presses the one button
+		lune run tests/play_pace_check plain normal weak 1 2 3   the boss, by an ordinary player: six blows in ten land, they
+		                                           step out of every second mark, forget their moves, and need a moment after a
+		                                           scene. normal: the difficulty; weak: last rank's plain sword and half the
+		                                           training (typical: what a Gate is made for; PACE_CLASS=mage another class). How long, and how much of that
+		                                           the boss couldn't be hurt at all
 		lune run tests/play_pace_check tour 2 1 6  a D-rank Hunter's first to sixth Gate as the city opens them: every hall,
 		                                           what it was, and its longest time without a blow, and why
 		lune run tests/play_pace_check layouts 1 13  one Gate of every layout: never stuck, every chest pays and shows it, and
@@ -141,8 +146,9 @@ local function goIn(rank: number, class: string): any
 	if OPEN then
 		return OPEN(rank, class)
 	end
-	local life = rig.dress({ class = class, rank = rank, kind = "typical" })
+	local life = rig.dress({ class = class, rank = rank, kind = if what == "plain" then process.args[3] or "weak" else "typical" })
 	life.year, life.flags.awakened = 8, true
+	life.difficulty = if what == "plain" then process.args[2] or "normal" else life.difficulty
 	HW.state(life).mode = "normal"
 	local counts = HW.state(life).counts or {}
 	HW.state(life).counts = counts
@@ -197,7 +203,15 @@ local function struckBy(): string
 	end
 	return "other"
 end
-local BOSS_ONLY = what == "boss" or what == "mash"
+local PLAIN = what == "plain" and { level = process.args[2] or "normal", kind = process.args[3] or "weak" } or nil
+local BOSS_ONLY = what == "boss" or what == "mash" or PLAIN ~= nil
+-- (an ordinary player's hands: the same numbers as tests/scaling_check's NORMAL)
+local HANDS = { lands = 0.6, steps = 0.5, away = 1.2, late = 0.15, cast = 3, wakes = 0.6 }
+local dice = 4242
+local function roll(): number
+	dice = (dice * 48271) % 2147483647
+	return dice / 2147483647
+end
 local MASH = what == "mash" -- (the same, by somebody who only ever presses the one button)
 local function run(rank: number, class: string): any
 	local inst = goIn(rank, class)
@@ -216,7 +230,8 @@ local function run(rank: number, class: string): any
 	local SLOTS = { "Q", "E", "R", "G" }
 	local dt = 0.1
 	local spent = 0
-	local boss: any = { hits = 0, most = 0, mended = 0, menders = 0, did = {}, quiet = 0, by = {}, casts = {}, swings = 0 }
+	local stepUntil, shutUntil = 0, 0
+	local boss: any = { shut = 0, apart = 0, hits = 0, most = 0, mended = 0, menders = 0, did = {}, quiet = 0, by = {}, casts = {}, swings = 0 }
 	local used = S.HunterLive.progress.used
 	S.HunterLive.progress.used = function(who: any, ses: any, ab: any)
 		if boss.from then
@@ -269,8 +284,15 @@ local function run(rank: number, class: string): any
 				boss.beat = inst.boss.beat
 				noted("move " .. tostring(inst.boss.lastMove))
 			end
+			if hp > 0 and (m.inertUntil or 0) > env.now() then
+				boss.shut += dt
+				shutUntil = env.now() + HANDS.wakes
+			end
 			for i = seen + 1, #env.serverLog.one do
 				local d = env.serverLog.one[i].data
+				if PLAIN and type(d) == "table" and d.fx == "telegraph" and roll() < HANDS.steps then
+					stepUntil = math.max(stepUntil, env.now() + HANDS.away)
+				end
 				local word = type(d) == "table" and (d.fx or (d.cine and "cine") or (type(d.dungeon) == "table" and nil))
 				if word and word ~= "dmg" and word ~= "swing" and word ~= "kill" then
 					noted(tostring(word) .. (if d.what then ":" .. tostring(d.what) else ""))
@@ -348,6 +370,7 @@ local function run(rank: number, class: string): any
 			if gap > reach then
 				goal = fp
 				out.walk += dt
+				boss.apart += if boss.from and room.kind == "boss" then dt else 0
 			else
 				out.fight += dt
 				local d = flat(fp - at)
@@ -358,7 +381,9 @@ local function run(rank: number, class: string): any
 					inst.handAt = now + 0.4
 					foe.hum.Health = math.max(0, D.hpOf(foe) - foe.hum.MaxHealth * (if foe.boss then 0.04 else 0.4))
 				end
-				if now >= swingAt then
+				if PLAIN and boss.from and now >= swingAt and (now < stepUntil or now < shutUntil) then
+					swingAt = now + 0.1 -- (out of a mark, or only just told that it can be hurt again)
+				elseif now >= swingAt then
 					if not firstBlow then
 						firstBlow = now
 						out.first = now - t0
@@ -375,16 +400,18 @@ local function run(rank: number, class: string): any
 					if now >= castAt then
 						send(player, "skill", { slot = SLOTS[pick], aim = aim })
 						pick = pick % #SLOTS + 1
-						castAt = now + 1.5
+						castAt = now + (if PLAIN then HANDS.cast else 1.5)
 					end
 					-- (light, light, light, heavy: scaling_check's skilled hands, more or less)
 					local family, haste = ch:GetAttribute("WeaponFamily"), ch:GetAttribute("AttackHaste") or 1
 					beat = beat % 4 + 1
 					local heavy = beat == 4 and not MASH
-					send(player, if heavy then "heavy" else "attack", { aim = aim })
+					if not PLAIN or roll() < HANDS.lands then
+						send(player, if heavy then "heavy" else "attack", { aim = aim })
+					end
 					out.blows += 1
 					boss.swings += if boss.from and room.kind == "boss" then 1 else 0
-					swingAt = now + (if heavy then Feel.heavy(family, ch:GetAttribute("WeaponBase"), haste) else Feel.blow(family, ch:GetAttribute("Combo") or 1, haste)).wait + 0.06
+					swingAt = now + (if heavy then Feel.heavy(family, ch:GetAttribute("WeaponBase"), haste) else Feel.blow(family, ch:GetAttribute("Combo") or 1, haste)).wait + (if PLAIN then HANDS.late else 0.06)
 				end
 			end
 		elseif room.state == "active" and room.holdUntil then
@@ -899,7 +926,7 @@ if what == "tour" then
 	end
 	for k = from, to do
 		D.salt = 400 + k * 37
-		local ok, o = pcall(run, rank, CLASS[rank])
+		local ok, o = pcall(run, rank, process.env.PACE_CLASS or CLASS[rank])
 		if not ok then
 			check(false, "the walk ran: " .. tostring(o))
 			continue
@@ -932,7 +959,7 @@ if what == "tour" then
 end
 if what == "gate" or BOSS_ONLY then
 	local ranks = {}
-	for i = 2, #process.args do
+	for i = if PLAIN then 4 else 2, #process.args do
 		table.insert(ranks, tonumber(process.args[i]))
 	end
 	if #ranks == 0 then
@@ -940,7 +967,7 @@ if what == "gate" or BOSS_ONLY then
 	end
 	print("rank class     rooms total  fight walk wait | first blow | cleared to the next blow (worst) | kills, presses a kill")
 	for _, rank in ranks do
-		local ok, o = pcall(run, rank, CLASS[rank])
+		local ok, o = pcall(run, rank, process.env.PACE_CLASS or CLASS[rank])
 		if not ok then
 			check(false, "the walk ran: " .. tostring(o))
 			continue
@@ -997,6 +1024,10 @@ if what == "gate" or BOSS_ONLY then
 		-- (docs/BALANCE.md says minutes; this bot casts badly, never dodges and never falls. A boss that
 		-- falls in seconds was never made a boss)
 		if o.boss.from then
+			print(string.format("      HOW LONG, %s, %s-rank %s on %s: %.0f s from its first hurt to its fall; it couldn't be hurt for %.0f of them, out of reach %.0f", if PLAIN then PLAIN.kind else "typical", LETTER[rank], o.class, if PLAIN then PLAIN.level else "normal", o.boss.till - o.boss.from, o.boss.shut, o.boss.apart))
+			if PLAIN then
+				continue
+			end
 			check(o.boss.quiet <= 30, string.format("%s: something new from the boss at least every 30 seconds (%d at most)", LETTER[rank], o.boss.quiet))
 			check(o.boss.till - o.boss.from <= 360, LETTER[rank] .. ": and not a siege, even for this bot")
 			-- (45 seconds; the same bot in the same Gate is off by three either way, by what crits and what walks off)

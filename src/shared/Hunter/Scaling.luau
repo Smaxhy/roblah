@@ -401,6 +401,10 @@ end
 -- ── HEALTH ──
 Scaling.RANK_HP = { [0] = 100, 160, 260, 420, 700, 1100, 2000 }
 Scaling.VIT_HEALTH = 0.25 -- (x the curve of the usual Vitality)
+-- A HUNTER'S EDGE ("make the hunter a tiny bit stronger"): every blow and every move of a player's Hunter, and their
+-- Health, times this (server/HunterLive/Power). On top of everything, and nothing that lives in a Gate is measured
+-- by it: TYPICAL below is who a Gate is made for, without it
+Scaling.EDGE = { blow = 1.1, health = 1.08 }
 Scaling.VIT_MORE = 1.1 -- (and of a point more: ten are 9% of all of it at E, 4.8% at S)
 -- more: the sum of the shares that add to it (stars, Vigor, worn, the class upgrade)
 function Scaling.health(rank: number, vitality: number?, more: number?, class: string?): number
@@ -594,8 +598,14 @@ end
 -- isn't. bellows: Old Bellows woken by whoever beat the drum. floor: his Health is set for at least so many typical
 -- S-ranks; hp: times that (Scaling.OPEN's time); adds: his sparks
 Scaling.KETTLE = { hp = { 1.1, 1.3, 1.6, 2, 2.6, 3.6 }, bite = { 0.9, 1, 1.15, 1.3, 1.5, 1.9 } }
--- each: what every Hunter after the first adds to it (four of them are quicker than one)
-Scaling.BELLOWS = { floor = 1, hp = 2.36, each = 0.51, adds = { hp = 1.6, bite = 1.3 }, pay = { first = { xp = 0.9, money = 7, glass = 4, stars = 3 }, again = { xp = 0.3, money = 2.2, glass = 1, stars = 2 } } }
+-- each: what every Hunter after the first adds to it (four of them are quicker than one). blow: how much of a blow of
+-- his there is for one Hunter on his stones, for two, three, four and more (the owner: "base them on the amount of players")
+Scaling.BELLOWS = { floor = 1, hp = 1.5, each = 0.7, blow = { 0.75, 0.85, 0.93, 1 }, adds = { hp = 1.6, bite = 1.3 }, pay = { first = { xp = 0.9, money = 7, glass = 4, stars = 3 }, again = { xp = 0.3, money = 2.2, glass = 1, stars = 2 } } }
+
+function Scaling.bellowsBlow(n: number): number
+	local list = Scaling.BELLOWS.blow
+	return list[math.clamp(math.floor(n), 1, #list)]
+end
 
 -- THE RED GATE'S FOREST (server/HunterLive/RedForest; tests/red_hard_check plays it out). The Gate is
 -- already a rank worse inside than it read (HunterLive/Hunts); one that read as what it is, an S-rank,
@@ -684,6 +694,17 @@ end
 -- the most of a Hunter's full Health one monster's blow may take, by the Gate's rank: a mistake
 -- hurts more the higher the Gate, and nobody at full Health falls to one blow
 Scaling.ONE_BLOW = { 0.28, 0.34, 0.4, 0.46, 0.52, 0.58 }
+-- WHAT A BOSS DOES TO YOU, of what its own numbers say (the owner: "the bosses are also a little too strong"):
+-- every blow, mark and string of every boss, and the most one of them takes, in the one place they all
+-- pass (server/HunterLive: strikePlayer). top: the ones at the end of the game (the Measure's, THE SYSTEM,
+-- an invasion's Monarch), which give up less
+Scaling.BOSS_BITE = { any = 0.87, top = 0.93 }
+function Scaling.bossBite(m: any?): number
+	if not m or m.player or m.rival or not (m.boss or m.mid or m.worldBoss or m.raidBoss) then
+		return 1
+	end
+	return (if m.top or m.monarch then Scaling.BOSS_BITE.top else Scaling.BOSS_BITE.any) * (tonumber(m.crewBite) or 1)
+end
 -- (ease: the Gate's difficulty, below: it may hold one blow to less)
 function Scaling.oneBlow(gateRank: number?, ease: any?): number
 	return math.min(Scaling.ONE_BLOW[math.clamp(math.floor(gateRank or 1), 1, 6)], ease and ease.bite or 1)
@@ -692,8 +713,9 @@ end
 -- A GATE'S BOSS ON EASY, MEDIUM AND HARD (the owner, after playing: "the boss overall is very strong").
 -- The numbers above are Extreme's own; everybody else's boss is this much of it. Set for a normal
 -- player, alone, in middling gear, who lands 60% of what they swing and gets out of half of what is
--- marked: at their own rank 45 to 75 seconds on Easy, 60 to 100 on Medium, 80 to 130 on Hard, and still
--- standing 95, 85 and 70 times in a hundred (tests/scaling_check normal).
+-- marked: at their own rank 30 to 50 seconds on Easy, 40 to 70 on Medium, 55 to 90 on Hard, and still
+-- standing 95, 85 and 70 times in a hundred (tests/scaling_check normal). (It was half as long again, and a
+-- Hunter behind in gear stood at one for four minutes: "bosses take SUPER long". See TIRE too)
 --   hp, dmg   of Extreme's base, by the Gate's rank; mid: the same for a mid-boss
 --   pace      how long it waits between its marks, times this; warn: how long a mark gives you
 --   open      seconds it stands still and open after a big one (Extreme's: 2, and it keeps swinging)
@@ -703,23 +725,38 @@ end
 -- One thing at a time, too: while a mark is falling its own arm stays down.
 Scaling.EASE = {
 	easy = {
-		hp = { 0.31, 0.46, 0.42, 0.345, 0.35, 0.47 }, dmg = { 1, 1, 1, 1, 1, 1 }, mid = 0.6, pace = 1.2, warn = 1.2, open = 3.5,
-		phases = { 2, 2, 2, 2, 3, 3 }, adds = 0.6, rage = 1.2, bite = 0.35,
+		hp = { 0.22, 0.33, 0.28, 0.245, 0.245, 0.33 }, dmg = { 1, 1, 1, 1, 1, 1 }, mid = 0.5, pace = 1.2, warn = 1.2, open = 3.5,
+		phases = { 2, 2, 2, 2, 2, 3 }, adds = 0.6, rage = 1.2, bite = 0.35,
 	},
 	normal = {
-		hp = { 0.385, 0.5, 0.43, 0.38, 0.405, 0.525 }, dmg = { 1.1, 1.05, 1, 1.1, 1.1, 1.1 }, mid = 0.6, pace = 1, warn = 1.1, open = 3,
-		phases = { 4, 4, 4, 4, 4, 4 }, adds = 0.8, rage = 1.3, bite = 0.45,
+		hp = { 0.28, 0.37, 0.3, 0.285, 0.29, 0.38 }, dmg = { 1.1, 1.05, 1, 1.1, 1.1, 1.1 }, mid = 0.5, pace = 1, warn = 1.1, open = 3,
+		phases = { 2, 3, 3, 3, 3, 4 }, adds = 0.8, rage = 1.3, bite = 0.45,
 	},
 	crisis = {
-		hp = { 0.345, 0.45, 0.385, 0.33, 0.335, 0.44 }, dmg = { 1.15, 0.84, 0.81, 1.02, 0.98, 0.98 }, mid = 0.7, pace = 1, warn = 1.05, open = 3,
-		phases = { 4, 4, 4, 4, 4, 4 }, adds = 0.8, rage = 1.3, bite = 0.6,
+		hp = { 0.27, 0.35, 0.29, 0.265, 0.26, 0.34 }, dmg = { 1.15, 0.84, 0.81, 1.02, 0.98, 0.98 }, mid = 0.6, pace = 1, warn = 1.05, open = 3,
+		phases = { 3, 3, 4, 4, 4, 4 }, adds = 0.8, rage = 1.3, bite = 0.6,
 	},
 }
 -- A CHANGE OF PHASE is a moment, not a number (Easy, Medium and Hard, a Gate's own boss): no blow, however
 -- hard, takes it past the next one. While its scene runs, and `after` seconds more, nothing reaches it at
 -- all, and it shows (a light round its body, its bar dimmed); then it stands open for `open` seconds: who
 -- waited is paid for it.
-Scaling.PHASE = { after = 1.5, open = 3 }
+Scaling.PHASE = { after = 0.6, open = 3 }
+-- IT TIRES: a long fight ends. From `from` seconds after its first hurt everything done to a Gate's own boss
+-- counts for more, up to `most` times as much `over` seconds later. The clock alone decides, for everybody the same:
+-- never how strong who stands there is. A quick kill never sees it; who is behind in gear, or misses a lot, is no
+-- longer at it for four minutes. Its bar says so. (Extreme's tires late, and less.) Not a mid-boss's, not a RAID
+-- BOSS's, nor one that runs its own fight
+Scaling.TIRE = {
+	easy = { from = 25, over = 40, most = 2.5 }, normal = { from = 35, over = 45, most = 2.8 },
+	crisis = { from = 45, over = 50, most = 2.8 }, extreme = { from = 90, over = 90, most = 2.5 },
+}
+for id, ease in Scaling.EASE do
+	ease.tire = Scaling.TIRE[id]
+end
+function Scaling.tired(tire: any?, secs: number): number
+	return if tire then 1 + (tire.most - 1) * math.clamp((secs - tire.from) / tire.over, 0, 1) else 1
+end
 -- (a raid boss, an island's lord, a boss out in the world: a crowd's, so only this much of it. As it
 -- was where somebody on Extreme is fighting it)
 Scaling.EASE_CROWD = 0.75

@@ -250,6 +250,16 @@ end
 local function alive(m: any): boolean
 	return m.model ~= nil and m.model.Parent ~= nil and m.hum.Health > 0
 end
+-- (a scene has it, HunterLive/Dungeon hold: what it was about to leap, charge or dig into doesn't begin)
+local function filmed(m: any, sp: any): boolean
+	if (m.filmUntil or 0) <= os.clock() then
+		return false
+	end
+	pcall(function()
+		m.model:SetAttribute(sp.tele, nil)
+	end)
+	return true
+end
 local function schedule(at: number, fn: () -> ())
 	table.insert(MonsterAI.pending, { at = at, fn = fn })
 end
@@ -668,6 +678,9 @@ START.dash = function(m, sp, tgt, ctx)
 		if not alive(m) then
 			return
 		end
+		if filmed(m, sp) then
+			return
+		end
 		m.hum.WalkSpeed = speed
 		ctx.move(m, to)
 		local hit: { [any]: boolean } = {}
@@ -710,6 +723,9 @@ START.jump = function(m, sp, tgt, ctx)
 	m.busyUntil = ctx.now + sp.windup + sp.air + 0.2
 	schedule(ctx.now + sp.windup, function()
 		if not alive(m) then
+			return
+		end
+		if filmed(m, sp) then
 			return
 		end
 		m.model:SetAttribute("Airborne", true)
@@ -764,6 +780,9 @@ START.burrow = function(m, sp, tgt, ctx)
 	m.busyUntil = ctx.now + sp.windup + sp.under + 0.3
 	schedule(ctx.now + sp.windup, function()
 		if not alive(m) then
+			return
+		end
+		if filmed(m, sp) then
 			return
 		end
 		m.model:SetAttribute("Burrowed", true)
