@@ -2431,6 +2431,9 @@ The owner: "improve the modes right now z modes look bery mediocre".
   A kit that is given up while it is still being made (its Hunter goes through a Gate) stops there (`Kit.stop`).
 - **To look at it:** `lune run tools/ingame/play arch_city DIR` (also `arch_hall`, `arch_isle`, `arch_room`), then
   `tools/ingame/sheet.sh DIR 20,36,60 OUT.jpg 3 640`. Its rules: `tests/arch_check`; its looks: `tests/arch_look_check`.
+- **Who raises Kettlehorn** is never the player: it is Korvane, the Waker, a huge man out of THE SYSTEM (`Films/Waker`: one list of blocks, as meshes
+  in the films, as the plain blocks where no mesh can be made, and as Parts for `KettlehornFilm`'s short crossing). `Films/Volcano/Man` moves him;
+  the player's own body stands on the rock behind him and only watches, and the film still ends with them standing where the server puts them.
 - **`client/Films`** plays a film made only by code: `Films.play("sixwings" | "volcano", opts)`. A film is a
   function of the second (`Films/SixWings`, `Films/Volcano`) that asks a kit for shapes, so any moment can be drawn
   alone. The kit in the game is `Films/Kit.luau` (every shape is made once as a mesh and copied; what can't be made

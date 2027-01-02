@@ -202,6 +202,21 @@ function IslandArcs.install(L: any, tools: any): any
 		if player.Character ~= ch or not L.walking[player] then
 			return false
 		end
+		-- (on the ground that is there, not on a number somebody wrote down: never in it, never over it)
+		pcall(function()
+			local p = RaycastParams.new()
+			p.FilterType = Enum.RaycastFilterType.Exclude
+			p.RespectCanCollide = true
+			local bodies = {}
+			for _, q in game:GetService("Players"):GetPlayers() do
+				table.insert(bodies, q.Character)
+			end
+			p.FilterDescendantsInstances = bodies
+			local hit = workspace:Raycast(at + Vector3.new(0, 7, 0), Vector3.new(0, -18, 0), p)
+			if hit and hit.Normal.Y > 0.6 then
+				at = Vector3.new(at.X, hit.Position.Y + 3.1, at.Z)
+			end
+		end)
 		ch:PivotTo(if look and (look - at).Magnitude > 1 then CFrame.lookAt(at, Vector3.new(look.X, at.Y, look.Z)) else CFrame.new(at))
 		pcall(function()
 			root.AssemblyLinearVelocity = Vector3.zero

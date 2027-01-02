@@ -4916,7 +4916,7 @@ function HunterLive.start(opts: any?)
         {"Peak","The rim","All the way round the mountain and up. The old watch left something there."}
     } elseif res.city=="Kettlehorn" then {
         {"Black Sand","The black sand","The camp above the pier. The doctor and the squads are here."},
-        {"The Boilover","The Boilover","West of the pier. A wave of lava you stopped with one hand. Walk under it."},
+        {"The Boilover","The Boilover","West of the pier. A wave of lava, turned to stone. Walk under it."},
         {"The Skillet","The Skillet","A crust over the lava. The second step breaks it, so keep moving."},
         {"The Organ","The Organ","Stone columns, tall and short. When the mountain breathes in, get on a tall one."},
         {"The Glasswood","The Glasswood","A forest that burned to glass. The ash hides what walks in it."},

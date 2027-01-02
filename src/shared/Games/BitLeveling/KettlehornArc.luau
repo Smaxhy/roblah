@@ -83,14 +83,14 @@ K.DAY = {
 	word = "Kettlehorn, asleep. Day boats sail. Weak kettlekin on the beach, strong ones at the rim, and a drum in the crater.",
 	races = {},
 	-- the first time somebody comes: the great film, and then the rock it ends on
-	film = { id = "birth", kicker = "KETTLEHORN", title = "THE BOILOVER", sub = "You put up one hand, and it stopped. It is still standing there." },
+	film = { id = "birth", kicker = "KETTLEHORN", title = "THE BOILOVER", sub = "A man of black stone woke the mountain, and stopped its wave one step from you." },
 	hello = "Kettlehorn, on a quiet day. The higher you climb, the stronger they get. The drum at the top wakes Old Bellows.",
 	-- the first visit of a life (server/HunterLive/IslandFirst): what am I here for, one thing at once, something to bring home
 	first = {
 		call = "New to you. Any rank may go: a volcano, a short job, and a weapon to take home.",
-		from = "Captain Holloway", hello = "You stopped that wave. Now help us hold the beach. It's quick, and Doctor Crewe has a weapon for you at the end of it.",
+		from = "Captain Holloway", hello = "You stood under that wave and you're still here. Now help us hold the beach. It's quick, and Doctor Crewe has a weapon for you at the end of it.",
 		steps = {
-			{ name = "Under the wave", say = "Walk under the wave you stopped. The light shows the way through.", line = "Under the wave", at = { -383, 640 }, r = 26 },
+			{ name = "Under the wave", say = "Walk under the wave he turned to stone. The light shows the way through.", line = "Under the wave", at = { -383, 640 }, r = 26 },
 			{ name = "One pack", say = "Put out one pack of kettlekin. The light shows one you can take.", line = "Put out one pack", pack = true },
 			{ name = "Black glass", say = "Break off some black glass beside the lava.", line = "Break black glass", vein = true },
 			{ name = "Doctor Crewe", say = "Show it to Doctor Crewe by the pier.", line = "To Doctor Crewe", folk = "Doctor Crewe", talk = "Still warm, and a red thread in it. Keep that one. And take this from the crate. First pick is yours." },
@@ -104,7 +104,7 @@ K.DAY = {
 	filled = "Your stamp book is full. The drum is in the crater.",
 	stamps = {
 		["Black Sand"] = "This beach is younger than your shoes.",
-		["The Boilover"] = "A wave of lava as high as a house block. You closed one hand, and it stayed where it was.",
+		["The Boilover"] = "A wave of lava as high as a house block. The man who woke the mountain closed one hand, and it stayed where it was.",
 		["The Skillet"] = "Crust over lava, thin as a biscuit. The trick is to be somewhere else when it breaks.",
 		["The Organ"] = "Black pillars, every one with six sides. When the wind is right they hum one note.",
 		["The Whistles"] = "The mountain's own kettles. They whistle first. Then they throw you.",
@@ -116,7 +116,7 @@ K.DAY = {
 	folk = {
 		{ "Doctor Crewe", { 26, 602 }, "Black glass grows by the lava now. Bring me none of it. Keep it, and make something.", "crewe" },
 		{ "Captain Holloway", { 12, 688 }, "The beach is a walk. The road is a workout. The rim is a funeral. Mind how far up you go.", "holloway" },
-		{ "Old Pell", { -34, 640 }, "That wave there? You stopped that. I saw it. Nobody at the harbor believes me.", "pell" },
+		{ "Old Pell", { -34, 640 }, "Korvane, the old song calls him. He wakes things, to see who can put them back to sleep. I saw him. Nobody at the harbor believes me.", "pell" },
 		{ "Juno", { -30, 634 }, "There's a drum at the top. If you play it nicely he sleeps. If you play it badly... don't play it badly.", "juno" },
 	},
 	wild = {
