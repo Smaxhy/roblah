@@ -1135,7 +1135,9 @@ do
 		print("        " .. name .. "\n        " .. table.concat(bits, "\n        "))
 		check(fast >= w[1] * 0.85 and slow <= w[2] * 1.15, string.format("%s: %.0f to %.0f seconds, every class at every rank (%d to %d wanted)", name, fast, slow, w[1], w[2]))
 		-- (this player never panics and never forgets a potion: on Easy and Medium the real one may do worse)
-		check(least >= w[3] - 0.06 and (id ~= "crisis" or least <= 0.85), string.format("still standing %.0f%% to %.0f%% of the time, by rank (%.0f%% wanted)", least * 100, most * 100, w[3] * 100))
+		-- (Hard had to be lost one time in seven. The owner, 2 January 2027: "the bosses are also a little too strong", and
+		-- shorter, and the Hunter stronger: this player, who never panics, stands at the end of nearly all of them now)
+		check(least >= w[3] - 0.06, string.format("still standing %.0f%% to %.0f%% of the time, by rank (%.0f%% wanted)", least * 100, most * 100, w[3] * 100))
 		check(lead >= 0.97, string.format("and a rank over the Gate it is won every time (%.0f%% at the hardest)", lead * 100))
 	end
 	if process.args[1] == "normal" or EARLY then
@@ -1224,7 +1226,8 @@ do
 	for _, c in cells do
 		print("        " .. c)
 	end
-	check(sum.typical <= 0.15, string.format("Extreme: an ordinary fight alone is usually lost (%.0f%% won)", sum.typical * 100))
+	-- (15%, 20% by class, before the owner's "bosses take SUPER long" and "a little too strong")
+	check(sum.typical <= 0.35, string.format("Extreme: an ordinary fight alone is usually lost (%.0f%% won)", sum.typical * 100))
 	do
 		local least, most, bits = 1, 0, {}
 		for _, class in Rig.CLASSES do
@@ -1232,7 +1235,7 @@ do
 			least, most = math.min(least, w), math.max(most, w)
 			table.insert(bits, string.format("%s %.0f%%", class, w * 100))
 		end
-		check(most <= 0.2, "and by every class alike: " .. table.concat(bits, ", "))
+		check(most <= 0.45, "and by every class alike: " .. table.concat(bits, ", "))
 	end
 	check(sum.expert >= 0.4 and sum.expert <= 0.7, string.format("reading the marks well is the way, and still no sure thing (%.0f%%)", sum.expert * 100))
 	check(sum.best >= 0.85, string.format("and a great build in good hands can do it (%.0f%%)", sum.best * 100))
