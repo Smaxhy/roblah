@@ -351,7 +351,7 @@ function Island.build(B: any, sign: any)
 	B.group("Shore")
 	Ground.shore(B, land, { sand = { sand = C(206, 178, 126), grass = C(206, 178, 126), salt = C(224, 216, 210), glass = C(168, 190, 176), ruin = C(196, 178, 136), slope = C(136, 126, 112), hive = C(196, 158, 104), chalk = C(222, 212, 190) }, KINDS = KINDS })
 	B.group("Banks")
-	Ground.banks(B, land, { most = 13, corners = 40, KINDS = KINDS })
+	Ground.banks(B, land, { most = 13, corners = 40, ends = false, KINDS = KINDS })
 	local ctx = { land = land, sign = sign, KINDS = KINDS, inside = inside, lagoon = lagoon, paths = paths }
 	Regions.build(B, ctx)
 	Nest.build(B, ctx, rooms)

@@ -214,6 +214,9 @@ function Ground.banks(B: any, land: any, o: any)
 					local tip = foot + across * (e - 0.5) * n * c
 					local dir = across * (e * 2 - 1)
 					local w = math.min(deep, c * 0.42)
+					if o.ends == false or not B.close(tip, 22) then
+						continue -- (far from every way nobody sees how it ends)
+					end
 					local beyond = hi < y - 2
 					if beyond then
 						local m = tip + dir * (w / 2) + out * (deep / 2)
