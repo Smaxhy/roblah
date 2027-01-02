@@ -227,20 +227,20 @@ local function indoors(ch: Instance): any
 	end
 	return RoomCamera or nil
 end
-local function roomRay(list: { Instance }): (Vector3, Vector3) -> (number?, Vector3?)
-	return function(from: Vector3, dir: Vector3): (number?, Vector3?)
+local function roomRay(list: { Instance }): (Vector3, Vector3) -> (number?, Vector3?, any?)
+	return function(from: Vector3, dir: Vector3): (number?, Vector3?, any?)
 		for _ = 1, 6 do
 			local ok, hit = pcall(PlayerCamera.ray, from, dir, list)
 			if not (ok and hit) then
-				return nil, nil
+				return nil
 			end
 			local part = hit.Instance
 			if part.Transparency < 0.98 and bodyOf(part) == nil then
-				return (hit.Position - from).Magnitude, hit.Normal
+				return (hit.Position - from).Magnitude, hit.Normal, part
 			end
 			table.insert(list, part)
 		end
-		return nil, nil
+		return nil
 	end
 end
 local function ignoreList(): { Instance }

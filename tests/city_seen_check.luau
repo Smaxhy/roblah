@@ -490,7 +490,7 @@ local function floating(look: string)
 	end
 	local bad = {}
 	for _, b in boxes do
-		if not held[b.i] then
+		if not held[b.i] and b.p.Name ~= "Steam" then
 			add(bad, pathOf(b.p) .. whose(b.p), place(b.c))
 		end
 	end

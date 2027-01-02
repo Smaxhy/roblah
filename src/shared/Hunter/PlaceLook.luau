@@ -311,8 +311,9 @@ function MARK.studio(b, fine, t, top, h, out)
 		b("Mast", s * 1.4, top + mast / 2, -6, 0.6, mast, 0.6, C(206, 92, 104), M.Metal, CFrame.Angles(0, 0, rad(s * 3)))
 	end
 	for i = 1, 2 + t do
-		b("MastRung", 0, top + i * mast / (3 + t), -6, 2.6, 0.4, 0.4, PEARL, M.Metal)
+		b("MastRung", 0, top + i * mast / (3 + t), -6, 2.8 + 0.105 * (mast / 2 - i * mast / (3 + t)), 0.4, 0.4, PEARL, M.Metal)
 	end
+	b("MastRung", 0, top + mast, -6, 2.8 - 0.05 * mast, 0.4, 0.7, PEARL, M.Metal)
 	table.insert(out.glow, b("MastLight", 0, top + mast + 0.6, -6, 0.9, 0.9, 0.9, C(255, 96, 88), M.Neon))
 	for i = 1, math.min(2, t) do
 		local x = if i == 1 then 8 else -8

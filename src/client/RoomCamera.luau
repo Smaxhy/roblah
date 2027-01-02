@@ -4,7 +4,7 @@
 	city's underside. In a room every frame ends here:
 
 		RoomCamera.fit(focus, pos, ray, look) -> pos     where the camera may stand, looking at `focus` (your head) from `pos`
-			ray(from, dir) -> how far, the face's normal: the first thing that stops a body, a window's pane with it
+			ray(from, dir) -> how far, the face's normal, the part: the first thing that stops a body, a window's pane with it
 
 	  - the line from your head to the camera goes through nothing, and ends CLEAR of what it meets, measured square off
 	    its face (the picture's corners stand that far before the eye)
@@ -13,12 +13,12 @@
 ]]
 local RoomCamera = {}
 RoomCamera.CLEAR = 1.15 -- the picture's corners: half a stud ahead, and as far aside as a wide screen shows
-RoomCamera.DROP = 90 -- a floor is no deeper under you than this
+RoomCamera.DROP = 18 -- the floor under the camera is no deeper below your head than this (past a parapet it is)
 
 local V = Vector3.new
 local WAYS = { V(1, 0, 0), V(-1, 0, 0), V(0, 0, 1), V(0, 0, -1), V(0, -1, 0), V(0, 1, 0), V(0.707, 0, 0.707), V(-0.707, 0, 0.707), V(0.707, 0, -0.707), V(-0.707, 0, -0.707) }
 
-type Ray = (from: Vector3, dir: Vector3) -> (number?, Vector3?)
+type Ray = (from: Vector3, dir: Vector3) -> (number?, Vector3?, any?)
 
 -- off everything nearer than CLEAR
 local function off(p: Vector3, ray: Ray, clear: number): Vector3
@@ -79,6 +79,12 @@ local function cut(p: Vector3, look: CFrame?, ray: Ray): boolean
 	return false
 end
 
+-- the room's own floor is under it (what the windows show, RoomShell.view, has floors too: it is not in the room there)
+local function indoors(p: Vector3, focus: Vector3, ray: Ray): boolean
+	local far, _, part = ray(p, V(0, -math.max(6, p.Y - focus.Y + RoomCamera.DROP), 0))
+	return far ~= nil and not (part ~= nil and string.sub(part.Name, 1, 4) == "View")
+end
+
 function RoomCamera.fit(focus: Vector3, pos: Vector3, ray: Ray, look: CFrame?): Vector3
 	local clear = RoomCamera.CLEAR
 	-- (your head itself may be against a wall: the line starts clear of it)
@@ -95,12 +101,12 @@ function RoomCamera.fit(focus: Vector3, pos: Vector3, ray: Ray, look: CFrame?): 
 				at = from + d.Unit * math.max(0, hit - clear)
 			end
 		end
-		if ray(at, V(0, -RoomCamera.DROP, 0)) and not cut(at, look, ray) then
+		if indoors(at, focus, ray) and not ray(focus, at - focus) and not cut(at, look, ray) then
 			return at
 		end
 		want = from + (at - from) * 0.7
 	end
-	return from
+	return if ray(focus, from - focus) then focus else from
 end
 
 return RoomCamera

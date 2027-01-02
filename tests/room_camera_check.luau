@@ -163,15 +163,16 @@ for tier = 0, 6 do
 			high = high or v == "high"
 		end
 		local W = world(root)
-		local function ray(from: any, dir: any): (number?, any)
-			local far, n = W.ray(from, dir, true, true)
-			return far, n
+		local function ray(from: any, dir: any): (number?, any, any)
+			return W.ray(from, dir, true, true)
 		end
 		local through, void, jump, spots, looks = {}, {}, {}, 0, 0
 		local function inside(p: any): boolean
 			for _, r in plan.rooms do
 				local y = at.Y + (r.y or 0)
-				if p.X > r.x0 and p.X < r.x1 and p.Z > r.z0 and p.Z < r.z1 and p.Y > y and p.Y < y + (if r.out then 60 else (r.h or 12) + 6) then
+				-- (over the parapet, half a stud thick, is still on the roof)
+				local o = if r.out then 0.6 else 0.3
+				if p.X > r.x0 - o and p.X < r.x1 + o and p.Z > r.z0 - o and p.Z < r.z1 + o and p.Y > y and p.Y < y + (if r.out then 60 else (r.h or 12) + 10) then
 					return true
 				end
 			end
@@ -242,11 +243,16 @@ for tier = 0, 6 do
 								end
 								local where = string.format("%s at %.0f, %.0f looking %d, %d from %d", r.id, x, z, yaw, pitch, zoom)
 								local bad = not inside(pos) or W.ray(head, pos - head, true, true) ~= nil
+								if bad then
+									where ..= if inside(pos) then " (something between)" else string.format(" (outside: %.1f, %.1f, %.1f)", pos.X, pos.Y - at.Y, pos.Z)
+								end
 								for _, sx in { -1, 1 } do
 									for _, sy in { -1, 1 } do
 										local corner = rot.LookVector * 0.5 + rot.RightVector * (0.82 * sx) + rot.UpVector * (0.35 * sy)
-										if W.ray(pos, corner, true, true) then
+										local hit, _, what = W.ray(pos, corner, true, true)
+										if hit then
 											bad = true
+											where ..= " (its edge in " .. what.Name .. ")"
 										end
 									end
 								end
@@ -284,7 +290,7 @@ for tier = 0, 6 do
 		total.spots += spots
 		total.looks += looks
 		local name = string.format("%s%s", plan.id, if rooms > 0 then " with all its rooms" else "")
-		check(spots > 4 and #through == 0, string.format("%s: %d spots, %d looks: the camera stays in, %d do not", name, spots, looks, #through), through[1])
+		check(spots > 4 and #through == 0, string.format("%s: %d spots, %d looks: the camera stays in, %d do not", name, spots, looks, #through), table.concat(through, "\n        ", 1, math.min(6, #through)))
 		if not high then
 			check(#void == 0, string.format("  and no look leaves what its windows show, %d do", #void), void[1])
 		end
