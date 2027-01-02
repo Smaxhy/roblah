@@ -720,10 +720,11 @@ function Props.trail(B: any, land: any, o: any)
 						break
 					end
 				end
-				local sway = (h - 0.5) * p.w * (if wide then 0.5 else 0.22)
+				-- (one trodden line that wanders: each piece goes on where the last one ends)
+				local sway = math.noise((i * 9 + k) * 0.37, pi2 * 7.3) * p.w * (if wide then 0.5 else 0.3)
 				local base = p.look or C(150, 126, 92)
 				B.put("Track", on(t, sway) + nrm * (0.01 + (k % 2) * 0.06), -- (no two level where they overlap)
-					 V(p.w * (if wide then 0.2 else 0.36) * (0.8 + h * 0.4), 0.2, len / n * 1.1), base:Lerp(C(74, 58, 44), 0.09 + h * 0.05), p.mat or M.Ground, false, lay * A(0, (hash(i, k, 5) - 0.5) * 0.12, 0))
+					 V(p.w * (if wide then 0.2 else 0.36) * (0.94 + h * 0.12), 0.2, len / n * 1.04), base:Lerp(C(74, 58, 44), 0.1 + h * 0.02), p.mat or M.Ground, false, lay)
 				if crossed then
 					continue
 				end
@@ -744,7 +745,8 @@ function Props.trail(B: any, land: any, o: any)
 						if hash(i, k * s, 19) < 0.5 then
 							o.grow(on(t - (hs - 0.5) * 0.7 / n, lat - s * 3.4), hash(i, k * s, 23), x, z) -- (at the foot of a wall)
 						end
-						B.put("Pebble", on(t + (hs - 0.5) * 0.5 / n, lat - s * 1.6) + up3 * r * 0.24, V(r * 1.5, r, r * 1.2), o.stone:Lerp(BLACK, hs * 0.2), M.Slate, false, A(0.2, hs * 9, 0.1))
+						r *= if o.rocks then 0.66 else 1
+						B.put(if o.rocks then "Boulder" else "Pebble", on(t + (hs - 0.5) * 0.5 / n, lat - s * 1.6) + up3 * r * 0.24, V(r * 1.5, r, r * 1.2), o.stone:Lerp(BLACK, hs * 0.2), M.Slate, false, A(0.2, hs * 9, 0.1))
 					end
 					if level and hash(i * s, k, 13) < 0.66 then
 						local far = s * (p.w / 2 + 4 + hash(k, i * s, 3) * 9)
@@ -763,7 +765,7 @@ function Props.trail(B: any, land: any, o: any)
 				end
 				if h < (if wide then 0.8 else 0.26) then
 					local r = 0.8 + h * 1.7
-					B.put("Pebble", on(t, -sway * 1.5 + (h - 0.3) * p.w * 0.4) + up3 * r * 0.2, V(r * 1.5, r, r * 1.3), o.stone:Lerp(WHITE, h * 0.2), M.Slate, false, A(0.1, h * 20, 0.2))
+					B.put(if o.rocks then "Boulder" else "Pebble", on(t, -sway * 1.5 + (h - 0.3) * p.w * 0.4) + up3 * r * 0.2, V(r * 1.5, r, r * 1.3), o.stone:Lerp(WHITE, h * 0.2), M.Slate, false, A(0.1, h * 20, 0.2))
 				end
 			end
 		end

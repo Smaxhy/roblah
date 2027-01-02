@@ -79,7 +79,7 @@ function Model.load(which: string, o: any?): any
 			if Lay and Lay.HIDES[name] then
 				table.insert(laid, { name = name, cf = p.CFrame, size = p.Size, plate = p:GetAttribute("Plate"), tree = p:GetAttribute("Tree") })
 			end
-			local shape = if p:IsA("WedgePart") then "Wedge" elseif p:IsA("Part") then p.Shape.Name else "Block"
+			local shape = if p:IsA("CornerWedgePart") then "CornerWedge" elseif p:IsA("WedgePart") then "Wedge" elseif p:IsA("Part") then p.Shape.Name else "Block"
 			table.insert(W.parts, {
 				name = name, cf = p.CFrame, size = p.Size, shape = shape, solid = p.CanCollide, worn = worn,
 				seen = not hidden and (p.Transparency < 0.97 or worn), part = p, field = p:GetAttribute("Field"), color = p.Color, mat = p.Material.Name, clear = p.Transparency,
@@ -127,7 +127,7 @@ local function prep(p: any): any
 	local hx, hy, hz = s.X / 2, s.Y / 2, s.Z / 2
 	local ex, ey, ez = abs(r.X) * hx + abs(u.X) * hy + abs(b.X) * hz, abs(r.Y) * hx + abs(u.Y) * hy + abs(b.Y) * hz, abs(r.Z) * hx + abs(u.Z) * hy + abs(b.Z) * hz
 	return { who = p, px = a.X, py = a.Y, pz = a.Z, rx = r.X, ry = r.Y, rz = r.Z, ux = u.X, uy = u.Y, uz = u.Z, bx = b.X, by = b.Y, bz = b.Z, hx = hx, hy = hy, hz = hz,
-		shape = if p.shape == "Wedge" then 1 elseif p.shape == "Cylinder" then 2 elseif p.shape == "Ball" then 3 else 0,
+		shape = if p.shape == "Wedge" then 1 elseif p.shape == "Cylinder" then 2 elseif p.shape == "Ball" then 3 elseif p.shape == "CornerWedge" then 4 else 0,
 		x0 = a.X - ex, x1 = a.X + ex, y0 = a.Y - ey, y1 = a.Y + ey, z0 = a.Z - ez, z1 = a.Z + ez }
 end
 Model.prep = prep
@@ -191,6 +191,25 @@ local function through(q: any, ox: number, oy: number, oz: number, dx: number, d
 			t1 = min(t1, -f0 / fd)
 		else
 			t0 = max(t0, -f0 / fd)
+		end
+		if t0 > t1 then
+			return nil, nil
+		end
+	end
+	if q.shape == 4 then
+		-- (a corner wedge: high over +X -Z: y/hy <= x/hx and y/hy <= -z/hz)
+		for n = 0, 1 do
+			local f0 = ly / hy + (if n == 0 then -lx / hx else lz / hz)
+			local fd = my / hy + (if n == 0 then -mx / hx else mz / hz)
+			if abs(fd) < 1e-9 then
+				if f0 > 0 then
+					return nil, nil
+				end
+			elseif fd > 0 then
+				t1 = min(t1, -f0 / fd)
+			else
+				t0 = max(t0, -f0 / fd)
+			end
 		end
 		if t0 > t1 then
 			return nil, nil
@@ -485,6 +504,54 @@ function Model.faults(W: any, reached: { any }, every: number?): { any }
 					end
 					if not ok then
 						add("wall", who.name, x + d[1] * t, y + up, z + d[2] * t, near)
+					end
+				end
+			end
+		end
+	end
+	return out
+end
+-- the sides of the lava that can be seen: every 2 studs round each sheet, where nothing as high as its surface stands
+-- just outside. at: where the sheets' tops are for that swell (-1, 0, 1)
+function Model.edges(W: any, swell: number): { any }
+	local out = {}
+	local R = W.rules
+	local sheets, falls = {}, {}
+	for _, p in W.parts do
+		if p.name == "LavaFall" then
+			table.insert(falls, p)
+		end
+		if p.name == "LavaSheet" then
+			local f = R.BY[p.field]
+			table.insert(sheets, { p = p, f = f, top = p.part:GetAttribute("Rest") + R.offset(f, 0, if f.own then f.idle else swell) - f.rest })
+		end
+	end
+	for _, s in sheets do
+		local cf, h = s.p.part.CFrame, s.p.size / 2
+		for side = 0, 3 do
+			local a, b = if side < 2 then h.X else h.Z, if side < 2 then h.Z else h.X
+			for k = 0, floor(a) do
+				local u = -a + (k + 0.5) * 2 * a / (floor(a) + 1)
+				local v = (b + 0.4) * (if side % 2 == 0 then 1 else -1)
+				local p = cf * V3.new(if side < 2 then u else v, 0, if side < 2 then v else u)
+				local hid = false
+				for _, o in sheets do
+					local q = o.p.part.CFrame:PointToObjectSpace(V3.new(p.X, cf.Y, p.Z))
+					hid = hid or o ~= s and abs(q.X) <= o.p.size.X / 2 and abs(q.Z) <= o.p.size.Z / 2 and o.top > s.top - 1.2
+				end
+				-- (or the curtain of a fall hangs over it)
+				for _, o in falls do
+					local q = o.cf:PointToObjectSpace(V3.new(p.X, o.cf.Y, p.Z))
+					hid = hid or abs(q.X) < o.size.X / 2 + 1 and abs(q.Z) < 6 and o.cf.Y + o.size.Y / 2 > s.top - 4.5
+				end
+				if not hid then
+					local top = -99
+					for _, e in W.solids(p.X, p.Z) do
+						top = max(top, e[2])
+					end
+					-- (lava that lies under its bed isn't there to be seen)
+					if top < s.top - 0.05 then
+						table.insert(out, { kind = "edge", who = s.f.id, x = p.X, y = s.top, z = p.Z, by = s.top - top })
 					end
 				end
 			end
