@@ -539,6 +539,12 @@ return {
 	-- expires = a Unix time (os.time()) after which the code stops working; leave it out to keep it.
 	codes = {
 		WELCOME = { grants = { "lunacy:60", "light:5" }, note = "Welcome, Hunter. A little to start with." },
+		-- (Jan 2: the codes in the game's description. A talent spin costs 30 Crystals.)
+		NEWLIFE = { grants = { "rolls:5" }, note = "Five spins for a family name." },
+		DIEAGAIN = { grants = { "rolls:3", "lunacy:90" }, note = "Three name spins, and Crystals for three talent spins." },
+		OLDBLOOD = { grants = { "premiumRolls:1" }, note = "One spin that lands a Rare name or better." },
+		BORNSTRONG = { grants = { "gift:lesson", "gift:camp" }, note = "+3 to your best stat and more Health, for this life." },
+		GATECORE = { grants = { "gift:core", "gift:crate" }, note = "A Gate Core of your rank and 40 crystals for the Forge." },
 	},
 
 	store = {

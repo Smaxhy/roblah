@@ -10,7 +10,7 @@
 	A code matches without caring about case or spaces. Each player can redeem a code once
 	(profile Data.codes[CODE] = os.time()). A player gets six wrong tries a minute.
 	Grants use the store's keys (server/Store.luau): "lunacy:N", "light:N", "rolls:N",
-	"premiumRolls:N", "boost:heal", "boost:ahn:N", "<cosmetic category>:<id>".
+	"premiumRolls:N", "gift:core" (the pack's own, Store.GIFTS), "boost:heal", "boost:ahn:N", "<cosmetic category>:<id>".
 ]]
 
 local DataStoreService = game:GetService("DataStoreService")
@@ -24,7 +24,7 @@ local TRIES = 6
 
 -- the kinds of thing a code may give (checked when an admin makes one)
 local KINDS = {
-	lunacy = true, light = true, rolls = true, premiumRolls = true, boost = true,
+	lunacy = true, light = true, rolls = true, premiumRolls = true, boost = true, gift = true,
 	outfit = true, hair = true, hairColor = true, eyes = true, accessory = true, frame = true, skin = true, mark = true, weapon = true, body = true,
 }
 
@@ -154,6 +154,15 @@ function Codes.install(S)
 			local n = tonumber(rest)
 			if kind and names[kind] and n then
 				table.insert(out, { name = names[kind], n = n })
+			elseif kind == "gift" then
+				-- (a gift of the pack's own goes by its name in the store)
+				local name = "A gift for this life"
+				for _, item in (S.Content.store and S.Content.store.items) or {} do
+					if item.grants and #item.grants == 1 and item.grants[1] == key then
+						name = item.name
+					end
+				end
+				table.insert(out, { name = name, n = 1 })
 			elseif kind == "boost" then
 				table.insert(out, { name = "A boost for this life", n = 1 })
 			elseif kind and rest then
@@ -188,6 +197,17 @@ function Codes.install(S)
 		data.codes = data.codes or {}
 		if data.codes[key] then
 			return { ok = false, error = "You've already used that code." }
+		end
+		-- (a gift this life can't use yet: the code stays good, and says when to come back)
+		for _, g in def.grants or {} do
+			if string.match(g, "^gift:") then
+				local why = if not (data.life and data.life.alive) then "This one is for a life. Start one first."
+					elseif S.Store and S.Store.notFor then S.Store.notFor(data, def)
+					else nil
+				if why then
+					return { ok = false, error = why .. " Your code still works then." }
+				end
+			end
 		end
 		data.codes[key] = os.time()
 		local report = grant(data, def)

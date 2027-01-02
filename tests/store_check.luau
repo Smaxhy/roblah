@@ -66,6 +66,41 @@ local function run()
 		end
 	end
 	local by = ask()
+	-- (codes) the ones in the game's description, each typed for real
+	do
+		local function code(c: string)
+			return S.handlers.redeemCode(me, session, { code = c })
+		end
+		local r0, p0, c0 = data.rolls or 0, data.premiumRolls or 0, data.lunacy
+		local r = code("gatecore")
+		check(not r.ok and not (data.codes or {}).GATECORE, "GATECORE waits until you're a Hunter, and isn't used up", r.error)
+		check(code(" newlife ").ok and data.rolls == r0 + 5, "NEWLIFE gives 5 name spins", data.rolls)
+		check(not code("NEWLIFE").ok and data.rolls == r0 + 5, "once only")
+		check(code("DIEAGAIN").ok and data.rolls == r0 + 8 and data.lunacy == c0 + 90, "DIEAGAIN gives 3 name spins and 3 talent spins' Crystals")
+		check(code("OLDBLOOD").ok and data.premiumRolls == p0 + 1, "OLDBLOOD gives a Rare-or-better spin")
+		local most = 0
+		for _, k in { "strength", "agility", "intelligence" } do
+			most = math.max(most, life.stats[k] or 0)
+		end
+		local b = code("BORNSTRONG")
+		local now = 0
+		for _, k in { "strength", "agility", "intelligence" } do
+			now = math.max(now, life.stats[k] or 0)
+		end
+		check(b.ok and now == most + 3, "BORNSTRONG: +3 to the best stat", tostring(most) .. " to " .. tostring(now))
+		local form = life.form
+		for f, def in pack.forms do
+			if type(def) == "table" and def.hunterRank == 1 then
+				life.form = f
+			end
+		end
+		local had = life.mats and life.mats.crystals
+		local g = code("GATECORE")
+		check(g.ok and data.codes.GATECORE, "GATECORE works for a Hunter", g.error)
+		print("        crystals for the Forge: " .. tostring(had) .. " to " .. tostring(life.mats and life.mats.crystals))
+		life.form = form
+		data.lunacy = 1000
+	end
 	local shelves = {}
 	for _, item in by do
 		shelves[item.tier] = true
