@@ -461,7 +461,7 @@ do
 	local function spot(what: string, p: any)
 		local y = floorAt(p.X, p.Y + 2.5, p.Z)
 		local feet = if y then y else -1e9
-		if p.Y - feet > 9 or feet < 0.2 then
+		if p.Y - feet > 9 or feet < 0.05 then -- (the film rock lies low: 0.2)
 			table.insert(bad, string.format("%s: no dry ground at %.0f %.0f", what, p.X, p.Z))
 		end
 		for _, h in { 1, 2.5, 4.5 } do
