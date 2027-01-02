@@ -925,7 +925,7 @@ local function driver()
 		FR.count = count
 		print("        the kit: " .. tostring(KFD.state("kit")) .. ", " .. table.concat({ KFD.progress("kit") }, " "))
 		print("        " .. table.concat(steps, ", "))
-		check(first and t ~= nil and t >= 7 and t <= 24, string.format("the loading screen is up from the first frame, 7 s at least, and the menu after the opening (%.1f s in all, 3 of them the opening)", t or -1), t)
+		check(first and t ~= nil and t >= 2 and t <= 18, string.format("the loading screen is up from the first frame, 2 s at least, and the menu after it (%.1f s)", t or -1), t)
 		OC.play = function()
 			error("broken on purpose")
 		end
@@ -976,6 +976,120 @@ local function driver()
 		Hud.build = b
 		check(t5 ~= nil, "TRY AGAIN brings the menu", t5)
 		OC.play = keep
+		-- THE OWNER'S PICTURE (Jan 2): the city alone, no title, no PLAY. Whatever breaks the opening, the menu is there
+		local Films = h.require(h.clientRoot.Films)
+		local Guard = h.require(h.clientRoot.MenuGuard)
+		local Logo = h.ui("Logo")
+		local function off(): string?
+			for _, n in { "LifeSimMain", "LifeSimSide", "LifeSimQuickBar", "LifeSimModal" } do
+				local g = h.realPlayerGui:FindFirstChild(n)
+				if not g or not g.Enabled then
+					return n
+				end
+			end
+			return nil
+		end
+		Guard.count = 0
+		-- a film of our own in its place: as long, with a fault at a moment of it
+		local make, play = Films.make, Films.play
+		local quiet = nil
+		for i, c in {
+			{ "the film hangs with every screen hidden", function(o)
+				Films.playing, Films.now = "bridge", { show = o.hud() }
+				while true do
+					h.vtask.wait(1000)
+				end
+			end },
+			{ "the film breaks with every screen hidden", function(o)
+				o.hud()
+				error("broken on purpose")
+			end },
+			{ "the film's name breaks at its end", function(o)
+				local back = o.hud()
+				local b = Logo.build
+				Logo.build = function()
+					Logo.build = b
+					error("broken on purpose")
+				end
+				pcall(o.onTime, 6.4)
+				back()
+				return true
+			end },
+			{ "SKIP, and its name breaks", function(o)
+				local back = o.hud()
+				local b = Logo.build
+				Logo.build = function()
+					Logo.build = b
+					error("broken on purpose")
+				end
+				back()
+				return false
+			end },
+		} do
+			Films.make = function()
+				return { name = "bridge", drop = function() end }
+			end
+			Films.play = function(_, o)
+				return c[2](o)
+			end
+			local _, tb = boot(c[1], nil, 90)
+			h.wait(2)
+			Films.make, Films.play = make, play
+			-- (the last two stand-ins leave a dark screen for six seconds, which the guard is right to end)
+			quiet = if i == 2 then Guard.count else quiet
+			check(tb ~= nil and off() == nil and left(OPENING) == nil and only({ "LifeSimMain", "LifeSimQuickBar" }) == nil, c[1] .. ": the menu is there, on and free to press (guard " .. Guard.count .. ")", string.format("%s s, off: %s, left: %s", tostring(tb), tostring(off()), tostring(left(OPENING))))
+		end
+		check(Guard.running and quiet == 0 and Guard.seen() ~= nil, "the menu's guard runs, and has nothing to do where the opening clears up itself", quiet)
+		bind()
+		-- each way the screen can go empty
+		for _, c in {
+			{ "the app's screen switched off", function()
+				h.realPlayerGui.LifeSimMain.Enabled = false
+			end },
+			{ "the title lost", function()
+				h.find("BitLevelingTitle"):Destroy()
+			end },
+			{ "the menu's frame hidden", function()
+				h.find("BitLevelingTitle").Parent.Visible = false
+			end },
+			{ "every screen of the app gone", function()
+				for _, n in App.LAYERS do
+					local g = h.realPlayerGui:FindFirstChild(n)
+					if g then
+						g:Destroy()
+					end
+				end
+			end },
+		} do
+			c[2]()
+			local tg = until_(function()
+				return menuUp() and Guard.seen() ~= nil
+			end, 25)
+			check(tg ~= nil, c[1] .. string.format(": the menu is back after %.1f s", tg or -1))
+			h.wait(3)
+		end
+		-- and every button of the title leads somewhere
+		bind()
+		local n0, names = Guard.count, {}
+		for _, d in h.find("BitLevelingTitle"):GetDescendants() do
+			if d:IsA("GuiButton") and h.visible(d) then
+				names[d.Name] = true
+			end
+		end
+		for name in names do
+			if name == "Tile_CITY" then
+				continue -- (the walked city isn't started here)
+			end
+			if not menuUp() then
+				App.ctx.actions.showMenu()
+				h.wait(1)
+			end
+			h.press(name)
+			h.wait(3)
+			check(Guard.seen() ~= nil and Guard.count == n0, name .. ": something is on the screen after it", Guard.seen())
+			App.ctx.actions.showMenu()
+			h.wait(0.5)
+		end
 	end
 	end)
 end
