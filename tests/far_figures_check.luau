@@ -101,6 +101,7 @@ end
 -- what one figure costs at each step: { tris = { [0] full, mid, far }, meshes = the same }, no weapon
 local function cost(rig: any): any
 	local full, draws, clear = 0, 0, 0
+	local near, nears = 0, 0 -- (as it's drawn near you: woven, Hunter/GarbFar.near)
 	for _, p in rig:GetDescendants() do
 		if not p:IsA("BasePart") then continue end
 		local g = p:GetAttribute("GarbMesh")
@@ -108,13 +109,23 @@ local function cost(rig: any): any
 			full += Garb.row(string.match(g, "^([^~]+)"))[6]
 			draws += 1
 			if p:GetAttribute("GarbClear") then clear += 1 end
+			if GarbFar.apart(p) then
+				near += Garb.row(string.match(g, "^([^~]+)"))[6]
+				nears += 1
+			end
 		elseif p.Name == "FaceBit" or p.Name == "Head" then
 			full += 200 -- (about what the engine draws a ball with)
 			draws += 1
+			near += 200
+			nears += 1
 		end
 	end
 	local look = GarbFar.read(rig)
-	local r = { rig = rig, full = full, draws = draws, clear = clear, tris = { [0] = full }, meshes = { [0] = draws } }
+	for _, lane in GarbFar.near(look, if rig:GetAttribute("Townsfolk") then GarbFar.NEAR.town else GarbFar.NEAR.hunter) do
+		near += GarbFar.weave(lane).nt
+		nears += 1
+	end
+	local r = { rig = rig, full = full, draws = draws, clear = clear, tris = { [0] = near }, meshes = { [0] = nears } }
 	for level = 1, 3 do
 		local n, m = 200, 1
 		for _, g in GarbFar.join(look, level) do
@@ -148,7 +159,7 @@ end
 -- (each alone: tests and docs that want one person's price read these lines)
 do
 	local function say(name: string, r: any)
-		print(string.format("        %-34s full %6d triangles %3d meshes | mid %5d / %2d | far %5d / %2d | plain %4d / %d | see-through %d", name, r.tris[0], r.meshes[0], r.tris[1], r.meshes[1], r.tris[2], r.meshes[2], r.tris[3], r.meshes[3], r.clear))
+		print(string.format("        %-34s (its pieces %d in %d) near %6d triangles %3d meshes | mid %5d / %2d | far %5d / %2d | plain %4d / %d | see-through %d", name, r.full, r.draws, r.tris[0], r.meshes[0], r.tris[1], r.meshes[1], r.tris[2], r.meshes[2], r.tris[3], r.meshes[3], r.clear))
 	end
 	local function middle(from: number, to: number): any
 		local list = {}
@@ -187,10 +198,19 @@ end
 local GarbClientSort: any
 do
 	local worst1, worst2, sum = 0, 0, { [0] = 0, 0, 0, 0 }
+	-- what one person costs at most, near you (docs/DEVICES.md)
+	local most = { hunter = { 0, 0 }, town = { 0, 0 } }
+	for _, r in rigs do
+		local m = if r.player then most.hunter else most.town
+		m[1], m[2] = math.max(m[1], r.tris[0]), math.max(m[2], r.meshes[0])
+	end
+	check(most.hunter[1] <= 12000 and most.hunter[2] <= 45, string.format("a Hunter near you: %d triangles in %d meshes at most", most.hunter[1], most.hunter[2]))
+	check(most.town[1] <= 4700 and most.town[2] <= 20, string.format("a townsperson near you: %d triangles in %d meshes at most", most.town[1], most.town[2]))
 	for _, r in rigs do
 		worst1 = math.max(worst1, r.tris[1] / r.full)
 		worst2 = math.max(worst2, r.tris[2] / r.full)
-		for l = 0, 3 do sum[l] += r.tris[l] end
+		sum[0] += r.full
+		for l = 1, 3 do sum[l] += r.tris[l] end
 	end
 	check(sum[1] / sum[0] < 0.30 and worst1 < 0.40, string.format("mid range is %.0f%% of full (the worst figure %.0f%%): %d triangles a figure, not %d", sum[1] / sum[0] * 100, worst1 * 100, sum[1] / #rigs, sum[0] / #rigs))
 	check(sum[2] / sum[0] < 0.11 and worst2 < 0.16, string.format("far is %.0f%% (the worst %.0f%%): %d triangles a figure", sum[2] / sum[0] * 100, worst2 * 100, sum[2] / #rigs))
@@ -217,12 +237,19 @@ local BASE = { Part = true, WedgePart = true, MeshPart = true }
 local methods: any = {}
 function methods.IsA(self, c) local k = rawget(self, "_c") return c == k or c == "Instance" or (c == "BasePart" and BASE[k] == true) end
 function methods.GetAttribute(self, k) return rawget(self, "_a")[k] end
-function methods.SetAttribute(self, k, v) rawget(self, "_a")[k] = v end
+function methods.SetAttribute(self, k, v)
+	local a = rawget(self, "_a")
+	if a[k] == v then return end
+	a[k] = v
+	local s = rawget(self, "_s")["@" .. k]
+	if s then s.fire() end
+end
 function methods.GetChildren(self) return table.clone(rawget(self, "_k")) end
 function methods.FindFirstChild(self, n) for _, c in rawget(self, "_k") do if c.Name == n then return c end end return nil end
 function methods.FindFirstChildWhichIsA(self, n) for _, c in rawget(self, "_k") do if c:IsA(n) then return c end end return nil end
 function methods.IsDescendantOf(self, o) local a = self.Parent while a do if a == o then return true end a = a.Parent end return false end
 function methods.GetPropertyChangedSignal(self, p) local s = rawget(self, "_s") s[p] = s[p] or signal() return s[p] end
+function methods.GetAttributeChangedSignal(self, k) return methods.GetPropertyChangedSignal(self, "@" .. k) end
 function methods.Destroy(self)
 	for _, c in table.clone(rawget(self, "_k")) do c:Destroy() end
 	self.Parent = nil
@@ -450,6 +477,7 @@ local function shown(m: any): (number, number)
 	local a, b = 0, 0
 	for _, p in m:GetChildren() do
 		if p.Name == "GarbFar" and p.LocalTransparencyModifier < 1 then b += 1 end
+		if p.Name == "GarbNear" and p.LocalTransparencyModifier < 1 then a += 1 end
 		for _, k in rawget(p, "_k") do
 			if k.Name == "GarbMesh" and k.LocalTransparencyModifier < 1 then a += 1 end
 		end
@@ -512,7 +540,7 @@ do
 	end
 	for _, m in people do
 		for _, p in m:GetChildren() do
-			if p.Name == "GarbFar" then weigh(p) end
+			if p.Name == "GarbFar" or p.Name == "GarbNear" then weigh(p) end
 			for _, k in rawget(p, "_k") do
 				if k.Name == "GarbMesh" then weigh(k) end
 			end

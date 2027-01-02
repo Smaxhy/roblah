@@ -2,7 +2,7 @@
 	EVERY TRIANGLE SOMEBODY WEARS, in the world: real rigs (Hunter/R6Rig) with the meshes the game itself
 	unpacks (Hunter/Garb, GarbFar, GarbWedges), for tools/avatar/body_fit.py to draw and to measure.
 		lune run tools/avatar/body_tris -- <looks.json> <out>      -> out.json, out.bin
-	looks.json: { { label, look, opts?, crown?, set?, far = 1|2?, box = parts? } ... }  (as garb_scene's)
+	looks.json: { { label, look, opts?, crown?, set?, far = 1|2?, near = triangles?, box = parts? } ... }  (as garb_scene's)
 	out.json: a cell each: { label, parts = { { n, limb, garb, c, glow, t, at, nt, cf, s } } }; at: its first
 	triangle in out.bin. A triangle there: three places, three normals, three shades (27 floats).
 ]]
@@ -117,6 +117,7 @@ local cells = {}
 for _, e in serde.decode("json", fs.readFile(args[1])) do
 	local look = table.clone(Looks.DEFAULT)
 	if e.preset then look = Looks.applyPreset(look, e.preset) end
+	if e.person then look = Looks.forPerson(e.person, nil, { civilian = true, crowd = true, mixed = true }) end
 	if e.set then look = Looks.wearSet(look, Looks.gearSet(e.set[1], e.set[2], e.set[3])) end
 	for k, v in e.look or {} do look[k] = v end
 	local opts = e.opts or {}
@@ -160,7 +161,27 @@ for _, e in serde.decode("json", fs.readFile(args[1])) do
 	for _, p in rig:GetDescendants() do
 		if p:IsA("BasePart") and p:GetAttribute("GarbBody") then covered[GarbFar.limbOf(p).Name] = true end
 	end
-	if e.far then
+	local apart = nil
+	if e.near then -- (woven, as near you: near = triangles)
+		e.far = 1
+		local read = GarbFar.read(rig)
+		local lanes = GarbFar.near(read, if type(e.near) == "number" then e.near else GarbFar.NEAR.hunter)
+		apart = true
+		for _, lane in lanes do
+			local m = GarbFar.weave(lane)
+			local cf = read.limbs[lane.limb].CFrame
+			local at = triangles(m.nt, function(t)
+				local p, n, c = {}, {}, {}
+				for k = 1, 3 do
+					local i = m.tri[t * 3 - 3 + k]
+					local h = m.col[i]
+					p[k], n[k], c[k] = cf * m.pos[i], (cf - cf.Position) * m.nrm[i], roblox.Color3.fromRGB(h // 65536, h // 256 % 256, h % 256)
+				end
+				return p, n, c
+			end)
+			table.insert(parts, { n = "Near" .. lane.limb, limb = lane.limb, c = { 1, 1, 1 }, glow = lane.kind == "glow", t = 0, at = at, nt = m.nt, cf = list(cf), s = { 1, 1, 1 } })
+		end
+	elseif e.far then
 		local read = GarbFar.read(rig)
 		for limb, g in GarbFar.join(read, e.far) do
 			for lane, m in g do
@@ -193,7 +214,7 @@ for _, e in serde.decode("json", fs.readFile(args[1])) do
 		local limb = limbOf(p)
 		local ln = if own and table.find(GarbFar.LIMBS, p.Name) then p.Name elseif limb then limb.Name else nil
 		if type(g) == "string" then
-			if e.far or e.box then continue end
+			if (e.far or e.box) and not (apart and GarbFar.apart(p)) then continue end
 			local tint = p:GetAttribute("GarbTint")
 			local key = g .. (tint or "") .. (if tint then p.Color:ToHex() else "")
 			local s = shapes[key]

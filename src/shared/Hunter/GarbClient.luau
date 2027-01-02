@@ -2,7 +2,9 @@
 	GARB, ON THE CLIENT: builds the modelled clothes over the parts the server tagged (Hunter/Garb),
 	and draws each figure with no more than it needs.
 
-	THREE STEPS. Near: every piece its own mesh, each with its material. Mid range and far: one mesh
+	THREE STEPS. Near: woven by limb from every piece's own mesh (GarbFar.near: about 20 meshes and 11,000
+	triangles; it was a hundred and 22,000), only what swings or is seen through by itself. In a menu's picture,
+	and where weaving fails, every piece is its own mesh, each with its material. Mid range and far: one mesh
 	a limb, joined from simpler shapes in the figure's own colours (Hunter/GarbFar). Which step a
 	figure gets is by its distance (Garb.near, set by client/Graphics) and by how many are nearer:
 	a crowd of forty has the closest few in full and the rest simple, so a full street costs about
@@ -494,6 +496,107 @@ local function joinedFor(look: any, level: number): any
 	return if j.parts then j else nil
 end
 
+-- ── near: woven, a mesh for each limb and way of shining (GarbFar.near) ───────
+local woven: { [string]: any } = {} -- (a lane's key -> { part (nil: being made, false: it failed), users, at })
+local KIND = { cloth = { Enum.Material.SmoothPlastic, 0 }, metal = { Enum.Material.SmoothPlastic, 0.08 }, glow = { GLOW, 0 } } :: { [string]: any }
+C.KEEP_WOVEN = 160 -- (meshes kept that nobody wears just now: an armor taken off and put on again)
+local function unweave(near: any)
+	for _, j in near.lanes do
+		j.users -= 1
+		j.at = os.clock()
+	end
+end
+local function laneFor(lane: any, level: number): any
+	local j = woven[lane.key]
+	if not j then
+		j = { users = 0, at = os.clock(), part = nil }
+		woven[lane.key] = j
+		local ok, part = pcall(make, function(em)
+			local m = GarbFar.weave(lane, breathe)
+			local mid = m.mid
+			for i, v in m.pos do
+				m.pos[i] = v - mid
+				if i % 256 == 0 then breathe() end
+			end
+			j.mid, j.size = mid, m.size
+			fill(em, #m.pos, m.nt, m.pos, m.nrm, function(i)
+				local c = m.col[i]
+				return c, Color3.fromRGB(c // 65536, c // 256 % 256, c % 256)
+			end, function(t)
+				return m.tri[t * 3 - 2], m.tri[t * 3 - 1], m.tri[t * 3]
+			end)
+		end, level == 1)
+		if not ok or not part then
+			woven[lane.key] = nil
+			j.part = false
+			return nil
+		end
+		local look = KIND[lane.kind]
+		part.Size, part.Color = j.size, Color3.new(1, 1, 1)
+		part.Material, part.Reflectance = look[1], look[2]
+		-- (one shadow a limb: the metal and the glow lie on the cloth)
+		part.CastShadow = lane.kind == "cloth" and lane.face == nil
+		part.Name = "GarbNear"
+		part:SetAttribute("FacePart", lane.face)
+		dressUp(part)
+		j.part = part
+		local idle = {}
+		for k, x in woven do
+			if x.users <= 0 and x ~= j and x.part then table.insert(idle, { k, x.at }) end
+		end
+		if #idle > C.KEEP_WOVEN then
+			table.sort(idle, function(a, b) return a[2] < b[2] end)
+			for i = 1, #idle - C.KEEP_WOVEN do
+				woven[idle[i][1]].part:Destroy()
+				woven[idle[i][1]] = nil
+			end
+		end
+	end
+	while j.part == nil do
+		task.wait() -- (someone dressed alike is having it made)
+	end
+	return j.part and j or nil
+end
+-- -> what's ready to be put on, or nil and whether it's only late (its data is on the way)
+local function weave(fig: any, level: number): (any, boolean?)
+	local look = GarbFar.read(fig.model)
+	local lanes, inside, body = GarbFar.near(look, if fig.model:GetAttribute("Townsfolk") then GarbFar.NEAR.town else GarbFar.NEAR.hunter)
+	if #lanes == 0 then
+		return nil
+	end
+	breathe()
+	local keys = {}
+	for _, lane in lanes do
+		if woven[lane.key] then continue end
+		for i, b in lane.bits do
+			if lane.fine[i] then table.insert(keys, b.part:GetAttribute("GarbMesh")) end
+		end
+	end
+	pcall(Garb.want, keys, level)
+	for _, key in keys do
+		local ok, here = pcall(Garb.fetch, key, level)
+		if not ok or not here then
+			return nil, true
+		end
+	end
+	local near = { lanes = {}, inside = inside, body = body, limbs = {}, faces = {} }
+	for _, lane in lanes do
+		local j = laneFor(lane, level)
+		if not j then
+			unweave(near)
+			return nil
+		end
+		j.users += 1
+		table.insert(near.lanes, j)
+		table.insert(near.limbs, lane.limb)
+	end
+	return near
+end
+-- is this one woven near, or in its pieces (a picture in a menu; where a woven mesh couldn't be made)?
+local function weaves(fig: any): boolean
+	return fig.live == true and not (fig.pieces and os.clock() < fig.pieces)
+end
+
 -- ── figures ───────────────────────────────────────────────────────────────────
 local figs: { [Instance]: any } = {}
 C.figs = figs
@@ -522,7 +625,8 @@ local function hideLimbs(fig: any)
 	local on: { [string]: boolean } = {}
 	for _, m in fig.far or {} do
 		local w = m.Parent and m.Material ~= GLOW and m:FindFirstChildWhichIsA("Weld")
-		if w and w.Part0 then on[w.Part0.Name] = true end
+		-- (woven: only a limb whose own body is in it)
+		if w and w.Part0 and (not fig.near or fig.near.body[w.Part0.Name]) then on[w.Part0.Name] = true end
 	end
 	for p, m in fig.laid do
 		if m.Parent and p:GetAttribute("GarbBody") then
@@ -619,6 +723,13 @@ local function dropFar(fig: any)
 	for _, m in fig.far or {} do m:Destroy() end
 	if fig.box then fig.box:Destroy() end
 	fig.far, fig.box, fig.boxed = nil, nil, nil
+	if fig.near then
+		for p in fig.near.inside do
+			if p.Parent and not fig.laid[p] then p:SetAttribute("GarbDressed", nil) end
+		end
+		unweave(fig.near)
+		fig.near = nil
+	end
 	if fig.worn then
 		fig.worn.users -= 1
 		fig.worn.at = os.clock()
@@ -708,10 +819,13 @@ end
 	spent    no room for more meshes just now, and it would show (a limb, the hair, the face, a sleeve
 	         or a plate, or more than one piece in twelve. A buckle alone keeps nobody in the simple shape)
 	again    when the first of it is tried once more ]]
-local function lacks(fig: any): (boolean, boolean, number?)
+local function skips(p: BasePart, near: any): boolean
+	return near ~= nil and (near.inside[p] or p:GetAttribute("GarbLeaving") == true or (p:GetAttribute("GarbClear") or 0) >= 0.99)
+end
+local function lacks(fig: any, near: any): (boolean, boolean, number?)
 	local all, gone, shows, late, again = 0, 0, false, false, nil :: number?
 	for p in fig.parts do
-		if not p.Parent then continue end
+		if not p.Parent or skips(p, near) then continue end
 		all += 1
 		local key = keyOf(p)
 		local t = templates[key]
@@ -736,12 +850,34 @@ local function lacks(fig: any): (boolean, boolean, number?)
 end
 
 local function showFull(fig: any): boolean
+	local near: any = nil
+	if weaves(fig) then
+		local late
+		near, late = weave(fig, if fig.always then 1 else 3)
+		if not alive(fig) or fig.want ~= 0 then
+			if near then unweave(near) end
+			return false
+		end
+		if not near then
+			if late and fig.far then
+				fig.hold = os.clock() + (if fig.always then C.NO_DATA_YOU else C.NO_DATA)
+				return false
+			end
+			fig.pieces = os.clock() + 60 -- (its pieces one by one; woven again when it's next looked at after that)
+		end
+	end
+	local ok, done = pcall(C.putOn, fig, near)
+	if near and fig.near ~= near then unweave(near) end
+	if not ok then error(done, 0) end
+	return done
+end
+function C.putOn(fig: any, near: any): boolean
 	local covered = fig.far ~= nil
 	local list = {}
 	for p in fig.parts do
 		if p.Parent == nil then
 			fig.parts[p] = nil
-		elseif not fig.laid[p] or fig.laid[p].Parent ~= p then
+		elseif not skips(p, near) and (not fig.laid[p] or fig.laid[p].Parent ~= p) then
 			table.insert(list, p)
 		end
 	end
@@ -786,10 +922,10 @@ local function showFull(fig: any): boolean
 				return false
 			end
 		end
-		local late, spent, again = lacks(fig)
+		local late, spent, again = lacks(fig, near)
 		if (late or spent) and fig.far then
 			-- (what was laid under it goes, so Hunter/WholeBody doesn't take an unseen piece for one that's there)
-			dropFull(fig)
+			if not fig.near then dropFull(fig) end
 			fig.spent = not late
 			for _, m in fig.far do
 				if m.Parent == nil then
@@ -827,8 +963,35 @@ local function showFull(fig: any): boolean
 	end
 	-- (what couldn't be made is tried again: the figure is looked at once more then. While a body
 	-- mesh is missing, its limb is seen)
-	fig.again = select(3, lacks(fig))
+	fig.again = select(3, lacks(fig, near))
+	local new = {}
+	for i, j in if near then near.lanes else {} do
+		local limb = fig.model:FindFirstChild(near.limbs[i])
+		if limb then
+			local m = j.part:Clone()
+			m.CFrame = limb.CFrame * CFrame.new(j.mid)
+			m.Transparency = fig.fade
+			local w = Instance.new("Weld")
+			w.Part0, w.Part1, w.C0 = limb, m, CFrame.new(j.mid)
+			w.Parent = m
+			table.insert(new, m)
+		end
+	end
+	-- (all in one go: the old shape off, the new one on)
 	dropFar(fig)
+	if near then
+		for _, m in new do m.Parent = fig.model end
+		fig.far, fig.near = new, near
+		for p in near.inside do
+			local m = fig.laid[p]
+			if m then
+				fig.laid[p] = nil
+				m:Destroy()
+			end
+			p:SetAttribute("GarbDressed", true)
+			p.Transparency = 1
+		end
+	end
 	hideLimbs(fig)
 	for _, m in fig.laid do
 		if m.LocalTransparencyModifier == 1 then m.LocalTransparencyModifier = 0 end
@@ -841,6 +1004,9 @@ end
 -- a newcomer whose clothes aren't made yet: the far shape first, it takes a moment
 local function fresh(fig: any, most: number?): boolean
 	local missing = 0
+	if weaves(fig) then
+		return fig.near == nil
+	end
 	for p in fig.parts do
 		if not templates[keyOf(p)] then missing += (if p.Name == "HairShell" then 8 else 1) end
 	end
@@ -965,6 +1131,10 @@ function C.adopt(p: Instance)
 	conn(fig, p:GetPropertyChangedSignal("Color"), function()
 		local m = fig.laid[p]
 		if m and not p:GetAttribute("GarbTint") then m.Color = p.Color end
+		if fig.far and not m then fig.dirty = true end
+	end)
+	-- (a form's suit puts some of it out of sight, client/FormSuit: woven again without it)
+	conn(fig, p:GetAttributeChangedSignal("GarbClear"), function()
 		if fig.far then fig.dirty = true end
 	end)
 end
