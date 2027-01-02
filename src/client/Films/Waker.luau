@@ -13,7 +13,7 @@
 		w.off()
 		local m = Waker.model(parent)            the same as plain Parts, for client/KettlehornFilm: m.set(t, limbs, o)
 		Waker.stand(base, size?, pose?) -> limbs    a body that stands at base (the floor under it, looking along -Z);
-		                                         pose: degrees as in the film's POSES { rx, la, ra, ls, rs, ll, rl, lo, ro, hx, hy, up }
+		                                         pose: degrees as in the film's POSES { rx, la, ra, ls, rs, ll, rl, lo, ro, hx, hy }
 ]]
 local V, CF, C3, A = Vector3.new, CFrame.new, Color3.new, CFrame.Angles
 local sin, cos, rad, pi, max, min, abs = math.sin, math.cos, math.rad, math.pi, math.max, math.min, math.abs
@@ -222,13 +222,21 @@ function Waker.shapes(S: any)
 end
 
 -- ═════ HOW HE STANDS ═════
-local STILL = { rx = 0, la = 2, ra = 4, ls = 7, rs = 7, ll = 2, rl = -2, lo = 5, ro = 5, hx = 0, hy = 0, up = 0 }
+local STILL = { rx = 0, la = 2, ra = 4, ls = 7, rs = 7, ll = 2, rl = -2, lo = 5, ro = 5, hx = 0, hy = 0 }
+-- how high the hips are over the floor when the foot that reaches lowest stands on it (all in degrees)
+function Waker.hips(rx: number, ll: number, rl: number, lo: number, ro: number): number
+	local function drop(l: number, out: number): number
+		local w = rad(l + rx)
+		return 2 * cos(w) * cos(rad(out)) + 0.46 * abs(sin(w))
+	end
+	return cos(rad(rx)) + max(drop(ll, lo), drop(rl, ro))
+end
 function Waker.stand(base: CFrame, size: number?, pose: any?): any
 	local S = size or Waker.SIZE
 	local function q(name: string): number
 		return pose and pose[name] or (STILL :: any)[name]
 	end
-	local torso = CF(0, 3 + q("up"), 0) * A(rad(q("rx")), 0, 0)
+	local torso = CF(0, Waker.hips(q("rx"), q("ll"), q("rl"), q("lo"), q("ro")), 0) * A(rad(q("rx")), 0, 0)
 	local function arm(k: number, a: string, b: string): CFrame
 		return torso * CF(k, 0.5, 0) * A(0, 0, k * rad(q(b))) * A(rad(q(a)), 0, 0) * CF(k * 0.5, -0.5, 0)
 	end

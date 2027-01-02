@@ -41,7 +41,7 @@ function Sea.new(X: any)
 	end
 
 	-- ═════ THE ROCK ═════
-	local perch = kit:pool({ mesh = "perch", n = 1, mat = "Basalt", fixed = true, shine = 0.25 })
+	local perch = kit:pool({ mesh = "perch", like = "column", n = 1, mat = "Basalt", fixed = true, shine = 0.25 })
 	local near = kit:pool({ mesh = "pebble", n = 9, mat = "Basalt", color = rgb(66, 70, 78), fixed = true })
 	local ROCK = CF(0.3, 0.68, 1.6)
 	local stones = {}

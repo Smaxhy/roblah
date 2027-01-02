@@ -1588,7 +1588,8 @@ local function handBack(was: any, fast: boolean)
 		if was and was.camStart then
 			dist = math.clamp((was.camStart.Position - focus).Magnitude, 6, 40)
 		end
-		c.CFrame = aim(focus - dir * dist + UP * dist * 0.32, focus)
+		-- (never set down inside the hill behind you)
+		c.CFrame = aim(clearEye(focus, focus - dir * dist + UP * dist * 0.32, ignoreList()), focus)
 	elseif o and o.cframe then
 		c.CFrame = o.cframe
 	end

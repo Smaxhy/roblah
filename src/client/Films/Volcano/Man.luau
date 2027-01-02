@@ -60,15 +60,7 @@ for name, still in STAND do
 	end
 	joint[name] = F.at(keys)
 end
--- how high the hips are over the floor when the foot that reaches lowest stands on it (all in degrees)
-function Man.hips(rx: number, ll: number, rl: number, lo: number, ro: number): number
-	local function drop(l: number, out: number): number
-		local w = rad(l + rx)
-		return 2 * cos(w) * cos(rad(out)) + 0.46 * abs(sin(w))
-	end
-	return cos(rad(rx)) + max(drop(ll, lo), drop(rl, ro))
-end
-
+Man.hips = Waker.hips
 function Man.new(X: any)
 	local kit = X.kit
 	local S = Waker.SIZE

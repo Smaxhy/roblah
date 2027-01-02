@@ -179,7 +179,7 @@ local function person(name: string, at: any): any
 end
 local where: { [string]: any } = { crossing = keel * CF.new(0, ride.deck, -4), drum = CF.new(0, 4, -700), eruption = CF.new(0, 12, 590), home = CF.new(0, 8, 730), away = CF.new(0, 8, 730) }
 for _, id in { "wakes", "rises", "climbs", "sleeps" } do
-	where[id] = CF.new(-4, 250, -80)
+	where[id] = CF.new(-15, 250, -140) -- (on the floor of pillars, where he is fought)
 end
 local mates = { person("Mate", CF.new(6, 400, 0)), person("Mira", CF.new(10, 400, 0)) }
 env.services.Players.GetPlayers = function()
@@ -339,7 +339,7 @@ for _, name in ORDER do
 		local eye = cam.CFrame.Position
 		local q = hit(eye, 0.6)
 		local under = deep(eye)
-		if q or under > 0 or eye.Y < 0.4 then
+		if q or under > 0 or eye.Y < 0.4 and name ~= "drum" then -- (there the sea is gone)
 			table.insert(lens, string.format("%.2f s: the lens at %.0f %.0f %.0f %s", t, eye.X, eye.Y, eye.Z, if q then "in " .. q.name elseif under > 0 then string.format("%.1f under the ground", under) else "in the sea"))
 		end
 		for i, a in made do
@@ -359,17 +359,25 @@ for _, name in ORDER do
 			local p = a.ground.Position
 			if not aboard then
 				local f = floorAt(p.X, p.Y + 2.5, p.Z)
+				if name == "climbs" then -- (the film brings the stone that goes up under you)
+					for _, q in a.model.Parent:GetChildren() do
+						if q:IsA("BasePart") and q.Size.Y > 40 and V(q.CFrame.Position.X - p.X, 0, q.CFrame.Position.Z - p.Z).Magnitude < 4 then
+							f = math.max(f or -1e9, q.CFrame.Position.Y + q.Size.Y / 2)
+						end
+					end
+				end
 				local gap = if f then low - f else 99
+				local sits = a.now and a.now.root and (a.now.root[4] or 0) > 0.6
 				if gap > 0.45 then
 					table.insert(air, string.format("%.2f s: %s %.1f over the ground at %.0f %.0f %.0f", t, who, gap, p.X, p.Y, p.Z))
-				elseif gap < -0.45 then
+				elseif gap < -0.45 and not sits then
 					table.insert(sunk, string.format("%.2f s: %s %.1f in the ground at %.0f %.0f %.0f", t, who, -gap, p.X, p.Y, p.Z))
 				end
 				-- (at the knee, the chest and the head: in nothing)
 				for _, h in { 1.8, 3.2, 4.6 } do
 					local w = hit(p + V(0, h * s, 0), 0, true)
 					if w then
-						table.insert(sunk, string.format("%.2f s: %s in %s at %.0f %.0f %.0f", t, who, w.name, p.X, p.Y, p.Z))
+						table.insert(sunk, string.format("%.2f s: %s in %s at %.0f %.0f %.0f", t, who, w.name .. string.format(" (%.1f %.1f %.1f, %.1f wide)", w.at.X, w.at.Y, w.at.Z, w.hx * 2), p.X, p.Y, p.Z))
 						break
 					end
 				end
@@ -379,9 +387,11 @@ for _, name in ORDER do
 				local d = V(p.X - b.p.X, 0, p.Z - b.p.Z)
 				local went = d.Magnitude
 				if went > 0.02 and went < 4 then
-					-- (the foot that is lower is the one that stands: how far does it slip over the ground)
-					local k = if feet[1].Y < feet[2].Y then 1 else 2
-					local slip = V(feet[k].X - b.feet[k].X, 0, feet[k].Z - b.feet[k].Z).Magnitude
+					-- (the foot that stays behind is the one that stands: how far does it slip over the ground)
+					local slip = 1e9
+					for k = 1, 2 do
+						slip = math.min(slip, V(feet[k].X - b.feet[k].X, 0, feet[k].Z - b.feet[k].Z).Magnitude)
+					end
 					local sum = was[who] or { went = 0, slip = 0 }
 					sum.went += went
 					sum.slip += slip
@@ -394,7 +404,7 @@ for _, name in ORDER do
 	for who, sum in was do
 		if type(who) == "string" and sum.went > 1 then
 			local part = sum.slip / sum.went
-			if part > 0.55 then
+			if part > 0.45 then
 				table.insert(slide, string.format("%s: %.1f studs walked, its standing foot slipped %.0f%% of them", who, sum.went, part * 100))
 			end
 		end

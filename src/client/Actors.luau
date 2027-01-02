@@ -650,8 +650,9 @@ function Actors:step(dt: number)
 		self:_put()
 		if self.person and not path.keep then
 			-- (the feet keep up with the ground: a stride's length is the body's)
-			local amp = if path.run then 1.6 else 1
-			goal = stride(path.len * k / ((if path.run then 1.5 else 1.15) * self.scale), amp, path.over)
+			-- (as long a step as such short legs can take, and as many of them as the way needs: with fewer they skated over it)
+			local amp = if path.run then 1.75 else 1.2
+			goal = stride(path.len * k / ((if path.run then 1.3 else 0.88) * self.scale), amp, path.over)
 			rate = 16
 		end
 		if path.t >= path.d then
