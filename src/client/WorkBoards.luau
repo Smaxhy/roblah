@@ -582,13 +582,13 @@ local function gateWait(on: boolean)
 	if on then
 		if not (w and w.cover.Parent) then
 			w = {}
-			w.cover = make("Frame", { Name = "GateWait", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(5, 7, 16), BackgroundTransparency = 1, ZIndex = 40 }, ensure())
-			w.line = make("TextLabel", { Name = "Words", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0.72, -10), Size = UDim2.new(1, -40, 0, 30), BackgroundTransparency = 1, Text = "STEPPING THROUGH THE GATE", TextColor3 = C.text, TextTransparency = 1, TextSize = 20, FontFace = F.display, ZIndex = 41 }, w.cover)
-			w.glow = make("Frame", { Name = "Glow", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.72), Size = UDim2.fromOffset(60, 2), BackgroundColor3 = Color3.fromRGB(110, 170, 255), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 41 }, w.cover)
+			w.cover = make("Frame", { Name = "GateWait", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Theme.tint.shade, BackgroundTransparency = 1, ZIndex = 40 }, ensure())
+			w.line = make("TextLabel", { Name = "Words", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0.72, -10), Size = UDim2.new(1, -40, 0, 30), BackgroundTransparency = 1, Text = "STEPPING THROUGH THE GATE", TextColor3 = C.text, TextTransparency = 1, TextSize = Theme.type.head, FontFace = F.display, ZIndex = 41 }, w.cover)
+			w.glow = make("Frame", { Name = "Glow", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.72), Size = UDim2.fromOffset(60, 2), BackgroundColor3 = Theme.tint.blue, BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 41 }, w.cover)
 			-- (the Gate itself: rings of light that turn against each other round a dark heart)
 			w.rings = {}
 			for i, ring in { { 230, 5, 7, 0 }, { 176, 3, -5, 130 }, { 128, 2, 3.4, 250 } } do
-				local f = make("Frame", { Name = "Ring" .. i, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.36), Size = UDim2.fromOffset(ring[1], ring[1]), BackgroundColor3 = Color3.fromRGB(16, 34, 84), BackgroundTransparency = 1, ZIndex = 41 }, w.cover)
+				local f = make("Frame", { Name = "Ring" .. i, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.36), Size = UDim2.fromOffset(ring[1], ring[1]), BackgroundColor3 = Theme.tint.panelHi, BackgroundTransparency = 1, ZIndex = 41 }, w.cover)
 				make("UICorner", { CornerRadius = UDim.new(1, 0) }, f)
 				local s = make("UIStroke", { Thickness = ring[2], Color = Color3.new(1, 1, 1), Transparency = 1 }, f)
 				local g = make("UIGradient", {

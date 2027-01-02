@@ -123,7 +123,7 @@ local function caps(row: any, e: any, kind: string, z: number): boolean
 		Kit.list(4, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center),
 	})
 	local function cap(text: string, order: number)
-		new("TextLabel", { Name = "Key", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 28), LayoutOrder = order, Text = text, FontFace = F.display, TextSize = if #text > 8 then 11 else 13, TextColor3 = C.text, ZIndex = z + 1, Parent = at }, { Kit.corner(6), Kit.padding(0, 9, 0, 9), Kit.stroke(C.accentHi, 1, 0.45) })
+		new("TextLabel", { Name = "Key", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(0, 28), LayoutOrder = order, Text = text, FontFace = F.display, TextSize = if #text > 8 then Theme.type.small else Theme.type.label, TextColor3 = C.text, ZIndex = z + 1, Parent = at }, { Kit.corner(Theme.radius.tag), Kit.padding(0, 9, 0, 9), Kit.stroke(C.accentHi, 1, 0.45) })
 	end
 	local id = e[1]
 	if kind == "touch" then
@@ -198,7 +198,7 @@ function AllKeys.open(gui: Instance, o: any?)
 					row:Destroy()
 					continue
 				end
-				new("TextLabel", { Name = "What", BackgroundTransparency = 1, Position = UDim2.new(0, 116, 0, if e[3] then 6 else 0), Size = UDim2.new(1, -124, if e[3] then 0 else 1, if e[3] then 20 else 0), Text = e[2], FontFace = F.displayMed, TextSize = 15, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = z + 1, Parent = row })
+				new("TextLabel", { Name = "What", BackgroundTransparency = 1, Position = UDim2.new(0, 116, 0, if e[3] then 6 else 0), Size = UDim2.new(1, -124, if e[3] then 0 else 1, if e[3] then 20 else 0), Text = e[2], FontFace = F.displayMed, TextSize = Theme.type.body, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = z + 1, Parent = row })
 				if e[3] then
 					new("TextLabel", { Name = "Why", BackgroundTransparency = 1, Position = UDim2.fromOffset(116, 25), Size = UDim2.new(1, -124, 0, 18), Text = e[3], FontFace = F.ui, TextSize = 13, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 1, Parent = row })
 				end

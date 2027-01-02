@@ -60,7 +60,7 @@ local function build(hud: any, v: any)
 		at.key = new("TextLabel", { Name = "Key", BackgroundColor3 = C.shade, BackgroundTransparency = 0.1, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(18, 18), FontFace = F.title, TextSize = 12, TextColor3 = C.text, LayoutOrder = 6, Parent = frame }, { Kit.corner(Theme.radius.tag), Kit.padding(0, 5, 0, 5), Kit.stroke(JADE, 1, 0.3) })
 		at.what = word("What", "CALL", 7, C.sub)
 		-- (the owner: "where do i equip the monsters": the way into UI/Barrow, always there for a Gravecaller)
-		at.open = new("TextButton", { Name = "Lineup", BackgroundColor3 = C.accent, BackgroundTransparency = 0.1, BorderSizePixel = 0, AutoButtonColor = false, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(60, 20), FontFace = F.title, TextSize = 13, TextColor3 = C.text, Text = "LINEUP", LayoutOrder = 8, Parent = frame }, { Kit.corner(4), Kit.padding(0, 8, 0, 8) })
+		at.open = new("TextButton", { Name = "Lineup", BackgroundColor3 = C.accent, BackgroundTransparency = 0.1, BorderSizePixel = 0, AutoButtonColor = false, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(60, 20), FontFace = F.title, TextSize = 13, TextColor3 = C.text, Text = "LINEUP", LayoutOrder = 8, Parent = frame }, { Kit.corner(Theme.radius.tag), Kit.padding(0, 8, 0, 8) })
 		at.open.Activated:Connect(function()
 			if RaisedHud.open then
 				RaisedHud.open()

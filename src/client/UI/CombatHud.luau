@@ -2927,7 +2927,7 @@ function CombatHud:summary(d: any)
 	box.BackgroundColor3 = C.panel
 	box.BorderSizePixel = 0
 	box.TextColor3 = C.text
-	box.TextSize = 18
+	box.TextSize = Theme.type.head
 	box.TextWrapped = true
 	box.ZIndex = 20
 	box.Text = tostring(e[1]) .. "\n\nWhat you found is in your bag.\n\nCONTINUE"

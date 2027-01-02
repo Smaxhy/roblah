@@ -200,6 +200,7 @@ local function enter(model: Instance)
 end
 
 local art: any
+local floorOf = { at = -1, y = nil :: number?, params = nil :: any, model = nil :: any, eye = nil :: Vector3? }
 local function leave()
 	if art then art.clear() end
     if active then
@@ -276,7 +277,6 @@ end
 
 -- the motes and the mist go with the camera (the floor under it is looked for five times a second, and neither is
 -- moved for less than a hand's width: they are clouds seventy studs wide)
-local floorOf = { at = -1, y = nil :: number?, params = nil :: any, model = nil :: any, eye = nil :: Vector3? }
 local function hold()
 	local cam = Workspace.CurrentCamera
 	if not cam then

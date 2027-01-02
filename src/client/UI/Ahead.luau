@@ -92,7 +92,7 @@ function Ahead.set(hud: any, life: any)
 		if i > 1 then
 			new("Frame", { Name = "Cut", BackgroundColor3 = C.strokeHi, BackgroundTransparency = 0.4, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0, 0.5), Size = UDim2.new(0, 1, 1, -16), Parent = cell })
 		end
-		new("TextLabel", { Name = "When", BackgroundTransparency = 1, Position = UDim2.fromOffset(36, 5), Size = UDim2.new(1, -42, 0, 15), Text = string.upper(when(a.left)), FontFace = F.display, TextSize = 11, TextColor3 = if soon then C.accentHi else C.sub, TextXAlignment = Enum.TextXAlignment.Left, Parent = cell })
+		new("TextLabel", { Name = "When", BackgroundTransparency = 1, Position = UDim2.fromOffset(36, 5), Size = UDim2.new(1, -42, 0, 15), Text = string.upper(when(a.left)), FontFace = F.display, TextSize = Theme.type.small, TextColor3 = if soon then C.accentHi else C.sub, TextXAlignment = Enum.TextXAlignment.Left, Parent = cell })
 		new("TextLabel", { Name = "Words", BackgroundTransparency = 1, Position = UDim2.fromOffset(36, 20), Size = UDim2.new(1, -42, 0, 18), Text = tostring(a.text), FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Parent = cell })
 	end
 	if #all > n then

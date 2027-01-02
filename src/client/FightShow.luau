@@ -21,7 +21,8 @@
 ]]
 local FightShow = {}
 
-local BLUE = Color3.fromRGB(96, 176, 255)
+local Theme = require(script.Parent:WaitForChild("UI"):WaitForChild("Theme"))
+local BLUE = Theme.tint.blue
 local WHITE = Color3.new(1, 1, 1)
 FightShow.GHOSTS = { high = 5, mid = 4, low = 2 }
 FightShow.GHOST_GAP = 0.055
@@ -290,7 +291,7 @@ end
 function FightShow.counter(at: Vector3)
 	local cam = workspace.CurrentCamera
 	local line = if cam then cam.CFrame.RightVector + cam.CFrame.UpVector * 0.55 else Vector3.xAxis
-	FightShow.landed({ at = at, line = line, dir = if cam then cam.CFrame.LookVector else nil, color = Color3.fromRGB(255, 205, 110), force = 2.2, counter = true, heavy = true })
+	FightShow.landed({ at = at, line = line, dir = if cam then cam.CFrame.LookVector else nil, color = Theme.tint.gold, force = 2.2, counter = true, heavy = true })
 end
 
 -- ── the last of a pack ──
