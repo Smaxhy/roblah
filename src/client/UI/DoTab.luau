@@ -971,6 +971,10 @@ function DoTab.fill(ctx, content: Instance, life, run: (any) -> (), close: () ->
 	end
 	-- (v0.13) PLACES YOU KNOW: ways in you've found out in the City (a hatch, a lift, a
 	-- letter). Nothing is listed until it's found; a found place can be gone back to.
+	-- (a Hunter's Gates are out in the city and on the map: no list of them here)
+	if Theme.isHunter() then
+		return
+	end
 	local exps = {}
 	for _, ex in life.expeditions or {} do
 		if ex.found ~= false then
@@ -981,7 +985,7 @@ function DoTab.fill(ctx, content: Instance, life, run: (any) -> (), close: () ->
 		heading(content, "Places you know", 1900, C.strange)
 	end
 	if #exps == 0 and #(life.expeditions or {}) > 0 then
-		Kit.text({ Text = if Theme.isHunter() then "Nowhere yet. When you find a way in, it's listed here." else "Nowhere yet. Ways in turn up out in the City: a hatch behind a boiler, a lift with one button too many, a letter with an address. When you find one, it's listed here.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.faint, LayoutOrder = 1901, ZIndex = 2, Parent = content })
+		Kit.text({ Text = "Nowhere yet. Ways in turn up out in the City: a hatch behind a boiler, a lift with one button too many, a letter with an address. When you find one, it's listed here.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.faint, LayoutOrder = 1901, ZIndex = 2, Parent = content })
 	end
 	if #exps > 0 then
 		local g = grid(content, 1902, cols)
