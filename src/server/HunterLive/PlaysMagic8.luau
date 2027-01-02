@@ -266,8 +266,8 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 			for _, p in ring do
 				table.insert(corners, { p.X, p.Y, p.Z })
 			end
-			c.say("figure", { at = mid, radius = far, time = 0.5, targets = corners })
-			c.after(0.5, function()
+			c.say("figure", { at = mid, radius = far, time = 0.32, targets = corners })
+			c.after(0.32, function()
 				local hit = {}
 				for _, m in H.monstersIn(mid, far + 6) do
 					local mp = H.monsterPos(m)

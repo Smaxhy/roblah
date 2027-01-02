@@ -736,7 +736,7 @@ local function readState(r: any, t: number)
 				pcall(MonsterAnim.onHurt, m, r, (r.hp - hp) / math.max(1, hum.MaxHealth))
 			end
 			-- (v-fx) struck: a white flash over it (a few at once: Roblox draws only so many Highlights)
-			if (not r.flash or not r.flash.Parent) and flashing < 8 then
+			if (not r.flash or not r.flash.Parent) and flashing < 8 and not m:FindFirstChild("FxHitFlash") then
 				flashing += 1
 				task.delay(0.17, function()
 					flashing -= 1
@@ -746,14 +746,14 @@ local function readState(r: any, t: number)
 					h.Name = "HitFlash"
 					h.FillColor = Color3.new(1, 1, 1)
 					h.OutlineColor = Color3.new(1, 1, 1)
-					h.FillTransparency = 0.25
-					h.OutlineTransparency = 0.3
+					h.FillTransparency = 0.7
+					h.OutlineTransparency = 0.4
 					h.DepthMode = Enum.HighlightDepthMode.Occluded
 					h.Parent = m
 					r.flash = h
 					task.delay(0.09, function()
 						pcall(function()
-							h.FillTransparency, h.OutlineTransparency = 0.7, 0.7
+							h.FillTransparency, h.OutlineTransparency = 0.86, 0.7
 						end)
 					end)
 					task.delay(0.16, function()
@@ -951,6 +951,16 @@ local function animate(r: any, dt: number, t: number)
 	r.speed = (r.speed or 0) + (math.min(inst, 60) - (r.speed or 0)) * (1-math.exp(-dt*9))
 	local speed = r.speed
 	local moving = math.clamp(speed / (5 + math.sqrt(s)*1.65), 0, 1)
+	-- A FILMED SCENE HAS IT (client/BossSet): whatever it was in the middle of (a step, a blow drawn back, a cast, a
+	-- marked blow on its way) comes to rest as the scene takes its joints, and may go on once it lets go. It went on
+	-- underneath: its arms were the scene's and the blow's at once, and its legs walked on the spot
+	local filming = false
+	if r.model:GetAttribute("Boss") or r.model:GetAttribute("Staged") then
+		filming = not require(script.Parent.BossDance).leaving(r.model)
+	end
+	r.calm = math.clamp((r.calm or 0) + (if filming then dt / 0.16 else -dt / 0.3), 0, 1)
+	local free = 1 - r.calm
+	moving *= free
 	local heavy = gait == "stomp" or gait == "golem"
 	local cadence = math.clamp(speed*math.pi/((if heavy then 4.3 else 3.35)*math.sqrt(math.max(.5,s))),0,14)
 	if r.charge and r.charge ~= "" and r.charge ~= "blow" then
@@ -980,10 +990,18 @@ local function animate(r: any, dt: number, t: number)
 	elseif a >= 0 and a < 1 then
 		wind, strike = blow(a)
 	end
+	wind *= free
+	strike *= free
 	local casting = r.cast ~= nil and r.cast ~= ""
 	local charging = r.charge ~= nil and r.charge ~= "" and not drawing
-	local castK = if casting then ease((t - r.castT) / 0.35) else 0
-	local chargeK = if charging then ease((t - r.chargeT) / 0.3) else 0
+	local castK = if casting then ease((t - r.castT) / 0.35) * (if r.cast == "roar" then 1 else free) else 0
+	-- (what ends without a blow to let it go comes down, it isn't dropped: a roar's arms were up in one frame and at
+	-- its sides in the next, in the middle of its own change of phase)
+	if not casting and castK < (r.castWas or 0) and t - (r.looseT or -99) > 0.1 and strike <= 0 then
+		castK = math.max(castK, r.castWas - dt / 0.3)
+	end
+	r.castWas = castK
+	local chargeK = if charging then ease((t - r.chargeT) / 0.3) * free else 0
 	if r.lava and Kettle.acts(r) then
 		castK, chargeK = 0, 0
 	end
@@ -1402,13 +1420,13 @@ local function animate(r: any, dt: number, t: number)
     if r.model:GetAttribute("Boss") then
         require(script.Parent.BossDance).motion(r.model,pose,layer,Workspace:GetServerTimeNow())
         local impact=r.model:GetAttribute("BossImpact")
-        if impact and r.model:GetAttribute("BossMotion")~="overture" then
+        if impact and free>.01 and r.model:GetAttribute("BossMotion")~="overture" then
             local age=Workspace:GetServerTimeNow()-impact
             local duration=math.max(.1,r.model:GetAttribute("BossWind") or 1)
             if age>=-duration and age<.68 then
                 local move=r.model:GetAttribute("BossMotion")
-                local load=math.sin(math.clamp((age+duration)/(duration*.84),0,1)*math.pi*.5)*(1-math.clamp((age+.16)/.19,0,1))
-                local hit=math.sin(math.clamp((age+.16)/.84,0,1)^.48*math.pi)
+                local load=math.sin(math.clamp((age+duration)/(duration*.84),0,1)*math.pi*.5)*(1-math.clamp((age+.16)/.19,0,1))*free
+                local hit=math.sin(math.clamp((age+.16)/.84,0,1)^.48*math.pi)*free
                 local twist=move=="talons" or move=="sweep" or move=="spin"
                 local cast=move=="prism" or move=="light" or move=="eclipse" or move=="summon"
                 local torque=if twist then -.78*load+1.04*hit else .13*load-.19*hit
@@ -1665,8 +1683,14 @@ local function animate(r: any, dt: number, t: number)
 	end
 	local light = r.light
 	if light then
-		local want = if r.deathT then 0 elseif casting or charging then 4 elseif r.hot then 3 else 1.4
-		light.Brightness += (want - light.Brightness) * math.min(1, dt * 6)
+		local want = if r.deathT then 0 elseif casting or charging then 2 elseif r.hot then 1.5 else 0.9
+		-- (counted by itself: client/BodyLight may hold what is shown of it lower, where many stand together)
+		local was = r.lit or light.Brightness
+		r.lit = was + (want - was) * math.min(1, dt * 6)
+		if r.litSet == nil or math.abs(r.lit - r.litSet) > 0.01 then
+			r.litSet = r.lit
+			light.Brightness = r.lit
+		end
 		if r.hot and not r.hotColor then
 			r.baseColor = light.Color
 			light.Color = Color3.fromRGB(255, 90, 50)

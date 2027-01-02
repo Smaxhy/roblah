@@ -5,7 +5,8 @@ Id `kettlehorn`. How it is built and where everything lives: `docs/HANDOFF.md`, 
 
 **The story.** Fishermen have called a warm patch of open sea *the Kettle* for three hundred years. Under it lay
 Lowharbor, a stone town built round the heat by the Deepwrights, who kept what sleeps down there asleep with one
-slow drum: the Long Beat. The last drummer burned at his drum, and he still plays. Faster. The mountain comes up.
+slow drum: the Long Beat. The last drummer burned at his drum, and he still plays. Faster. Then Korvane, the Waker, a
+huge man out of THE SYSTEM, pulls the mountain up (`client/Films/Waker`): he wakes old things to see who can put them to sleep.
 
 **The land** (`server/HunterLive/Kettlehorn`, as big as Jeju, the rim 330 high)
 
@@ -40,7 +41,7 @@ the last drummer** (strikes on the beat you hear) and **Old Bellows** (tower tal
 breathes out and the lava rises).
 
 **The acts**
-1. *It rises.* A relief boat on warm fog; the mountain is born (hook: `Films.play("volcano")`). Beach or shelf?
+1. *It rises.* A relief boat on warm fog; the mountain is born (`Films.play("volcano")`: Korvane does it, you watch). Beach or shelf?
 2. *The breath.* Eight tasks in any order, seven people with names. After two, the sea draws back from Lowharbor: Thrum.
    Break his drum (no more bombs) or take it along (Old Bellows' ribs stay open longer).
 3. *The eruption.* The stair falls, new ways open; the two guardians stand on them.

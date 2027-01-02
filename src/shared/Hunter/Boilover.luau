@@ -253,7 +253,7 @@ local function aside(p: Vector3): Vector3
 	end
 	local best, d = p, math.huge
 	for i = 0, 24 do
-		local q = arch(i / 24 * pi, p.Z, 0.9)
+		local q = arch(i / 24 * pi, p.Z, 1.9)
 		local e = (q - p).Magnitude
 		if e < d then
 			best, d = q, e
@@ -293,7 +293,7 @@ function Wave.shapes(low: boolean?): { any }
 		end
 	end
 	-- plates of crust that rode up its face, sunk in for good; drops that never fell
-	local n = if low then 34 else 74
+	local n = if low then 34 else 66
 	for i = 1, n do
 		local ui = 2 + floor(h(i, 1) * (NU - 4))
 		local j = math.clamp(floor((0.1 + 0.86 * h(i, 2)) * NV), 1, NV - 1)
@@ -362,6 +362,7 @@ function Wave.shapes(low: boolean?): { any }
 		end
 		return best
 	end
+	local wall: { [number]: any } = {} -- (its own corners, for what lies on it)
 	for j = -1, along + 1 do
 		local z = D.from + 2 + (D.to - D.from - 4) * math.clamp(j / along, 0, 1)
 		local rim = j == -1 or j == along + 1
@@ -371,6 +372,10 @@ function Wave.shapes(low: boolean?): { any }
 			local deep = 1 - abs(j / along * 2 - 1)
 			local at = if rim then p + V(0, 0, if j < 0 then -4.5 else 4.5) else p + V(0.5 * hs(i, j), 0.4 * hs(i, j + 40), 0)
 			local l = if rim then 0 else lit(a, p)
+			if not rim then
+				wall[j] = wall[j] or {}
+				wall[j][i] = at
+			end
 			local cold = STONE:Lerp(PALE, 0.42 + 0.2 * h(i, j + 77)):Lerp(WET, 0.06 + 0.12 * deep + 0.12 * h(i, j + 3))
 			add(door, at, cold:Lerp(WARM, math.clamp(0.1 + l * 0.9, 0, 0.86)):Lerp(HOT, 0.6 * max(0, l - 0.72)))
 		end
@@ -394,6 +399,19 @@ function Wave.shapes(low: boolean?): { any }
 			tri(b, x, z, y)
 		end
 	end
+	-- a place on the wall as it is drawn, facets and all, a hand's breadth out of it: a crack lies on the rock everywhere
+	local Z0, LONG = D.from + 2, D.to - D.from - 4
+	local function onWall(a: number, z: number): Vector3
+		local x, y = math.clamp(a / pi, 0, 0.9999) * around, math.clamp((z - Z0) / LONG, 0, 0.9999) * along
+		local i, j = floor(x), floor(y)
+		local u, v = x - i, y - j
+		-- (the two three-corners of that piece: a, b, c and a, c, d)
+		local p00, p10, p11, p01 = wall[j][i], wall[j][i + 1], wall[j + 1][i + 1], wall[j + 1][i]
+		local p = if u > v then p00 + (p10 - p00) * u + (p11 - p10) * v else p00 + (p11 - p01) * u + (p01 - p00) * v
+		local n = if u > v then (p10 - p00):Cross(p11 - p00) else (p11 - p00):Cross(p01 - p00)
+		n = n.Unit
+		return p + n * (if n:Dot(V(D.x, p.Y - 6, p.Z) - p) > 0 then 0.1 else -0.1)
+	end
 	-- a crack along the wall: from z0 to z1, at an angle that `at` says, as wide as `wide` says
 	local function crack(z0: number, z1: number, n: number, at: (number, number) -> number, wide: (number) -> number)
 		local last = nil
@@ -401,10 +419,8 @@ function Wave.shapes(low: boolean?): { any }
 			local u = q / n
 			local z = z0 + (z1 - z0) * u
 			local a = at(z, u)
-			local p = arch(a, z, -0.35)
-			local w = wide(u)
-			local side = (arch(a + 0.05, z, -0.35) - arch(a - 0.05, z, -0.35)).Unit * w
-			local x, y = add(ember, p - side, glow), add(ember, p + side, glow)
+			local turn = wide(u) / (arch(a + 0.5, z, 0) - arch(a - 0.5, z, 0)).Magnitude
+			local x, y = add(ember, onWall(a - turn, z), glow), add(ember, onWall(a + turn, z), glow)
 			if last then
 				inward(ember, last[1], last[2], y)
 				inward(ember, last[1], y, x)
@@ -413,7 +429,7 @@ function Wave.shapes(low: boolean?): { any }
 		end
 	end
 	for k = 1, 2 do
-		crack(FROM, TO, if low then 10 else 24, function(z)
+		crack(FROM, TO, if low then 16 else 48, function(z)
 			return seamAt(k, z)
 		end, function(u)
 			return (0.12 + 0.26 * abs(noise(u * 9, k * 3.3, 2)) * 2) * min(1, 7 * u + 0.1, 7 * (1 - u) + 0.1)
@@ -425,30 +441,11 @@ function Wave.shapes(low: boolean?): { any }
 		local z0 = FROM + (TO - FROM) * (k - 0.5) / (if low then 2 else 6)
 		local long, up = (4 + 5 * h(k, 53)) * (if h(k, 54) > 0.5 then 1 else -1), (0.1 + 0.13 * h(k, 55)) * (if h(k, 56) > 0.45 then 1 else -1) * pi
 		local a0 = seamAt(of, z0)
-		crack(z0, z0 + long, if low then 3 else 4, function(_, u)
+		crack(z0, z0 + long, if low then 3 else 7, function(_, u)
 			return a0 + up * u ^ 0.8 + 0.09 * noise(k * 3.1, u * 5, 1)
 		end, function(u)
 			return 0.2 * (1 - u) + 0.03
 		end)
-	end
-	-- glass overhead: where the lava went cold at once it is black and clear, and it holds the light of the cracks
-	local glass = new()
-	for k = 1, if low then 3 else 7 do
-		local z = FROM + (TO - FROM) * (k - 0.35) / (if low then 3 else 7)
-		local a = (0.36 + 0.24 * h(k, 61)) * pi
-		local up = arch(a, z, -0.5)
-		local out = (V(D.x, up.Y - 9, z) - up).Unit
-		local across = (arch(a + 0.05, z, -0.5) - arch(a - 0.05, z, -0.5)).Unit
-		local size = 2 + 2.4 * h(k, 62)
-		local tip = add(glass, up + out * (1.1 + 1.6 * h(k, 63)) + V(0, 0, hs(k, 64)), Color3.fromRGB(150, 168, 190)) -- art: the edge of black glass
-		local ringed = {}
-		for q = 1, 5 do
-			local w = q / 5 * 2 * pi + k
-			ringed[q] = add(glass, up - out * 0.5 + across * cos(w) * size + V(0, 0, sin(w) * size * 1.5), if q % 2 == 0 then Color3.fromRGB(38, 40, 54) else Color3.fromRGB(196, 118, 78)) -- art: black glass, and the glow in it
-		end
-		for q = 1, 5 do
-			inward(glass, ringed[q], tip, ringed[q % 5 + 1])
-		end
 	end
 	-- its toes, rough and rounded, one over the other
 	local toes = new()
@@ -504,7 +501,7 @@ function Wave.shapes(low: boolean?): { any }
 	end
 	return {
 		{ name = "BoiloverSkin", mat = "Basalt", b = skin, shine = 0.06 }, { name = "BoiloverPlates", mat = "Slate", b = plates },
-		{ name = "BoiloverDoor", mat = "Basalt", b = door }, { name = "BoiloverEmber", mat = "Neon", b = ember, color = glow }, { name = "BoiloverGlass", mat = "Glass", b = glass, shine = 0.22 },
+		{ name = "BoiloverDoor", mat = "Basalt", b = door }, { name = "BoiloverEmber", mat = "Neon", b = ember, color = glow },
 		{ name = "BoiloverRock", mat = "Basalt", b = perch, shine = 0.04 }, { name = "BoiloverToes", mat = "Basalt", b = toes, shine = 0.05 },
 	}
 end

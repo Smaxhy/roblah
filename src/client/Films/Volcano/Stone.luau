@@ -1,7 +1,7 @@
 --!native
 --!optimize 2
 --[[
-	THE END (film "volcano"): the fist closes, the cold runs outwards from the Hunter, a ring of wind blows the
+	THE END (film "volcano"): the fist closes, the cold runs outwards from him, a ring of wind blows the
 	sky clean; a thread of smoke, and the last sparks sinking like snow.
 		Stone.new(X)     adds X.stone(t)
 ]]
@@ -33,7 +33,7 @@ function Stone.new(X: any)
 			local s = (a - 0.05 - 0.07 * i) / (0.95 - 0.08 * i)
 			if s > 0 and s < 1 then
 				local r = 2 + (990 - 190 * i) * s ^ 1.5
-				X.hoop.add(CF(0, 1.4 + 1.5 * i, 0), V(r, 6 + r * 0.12, r), rgb(238, 248, 255), 1 - (0.13 - 0.02 * i) * (1 - s) ^ 1.2)
+				X.hoop.add(CF(X.HE.X, 1.4 + 1.5 * i, X.HE.Z), V(r, 6 + r * 0.12, r), rgb(238, 248, 255), 1 - (0.13 - 0.02 * i) * (1 - s) ^ 1.2)
 			end
 		end
 		-- a low wall of spray runs with it
@@ -94,7 +94,7 @@ function Stone.new(X: any)
 		-- the fist: a short, white spark in the hand
 		local a = t - X.FIST
 		if a > 0 and a < 0.4 and X.palm then
-			lamp:set(X.palm, rgb(214, 232, 255), 5 * exp(-a / 0.09), 22)
+			lamp:set(X.palm, rgb(214, 232, 255), 6 * exp(-a / 0.09), 44)
 		else
 			lamp:off()
 		end

@@ -60,23 +60,24 @@ CityMenu.PLACES = {
 	skills = { group = "city", title = "Class and skills", sub = "Your class, skill tree and moves", icon = "tab.ranks", key = "progress" },
 	map = { group = "city", title = "Map", sub = "Places, taxi, home", icon = "act.map", key = "map", corner = 7 },
 	friends = { group = "city", title = "Friends", sub = "Party, trade, invites", icon = "tab.friends" },
+	guild = { group = "city", title = "Guild", sub = "Join or make one", icon = "act.flag" },
 	work = { group = "city", title = "Hunter work", sub = "Jobs and the Big Hunt", icon = "tab.work" },
 	whatson = { group = "city", title = "Stories, battles", sub = "People to meet, wars", icon = "tab.story" },
 	ride = { group = "city", title = "Mounts", sub = "Buy one, ride one", icon = "act.bike", key = "mount" },
 	barrow = { group = "city", title = "Your monsters", sub = "Keep them, pick who comes", icon = "act.lantern", key = "barrow", fight = 3.2 },
 	news = { group = "city", title = "News", sub = "What you missed", icon = "misc.bell" },
 	settings = { group = "city", title = "Settings", sub = "Sound, screen, keys", icon = "act.cog", fight = 5 },
+	keys = { group = "city", title = "All keys", sub = "What to press for what", icon = "act.gamepad", key = "help", fight = 4, short = "Keys" },
 	title = { group = "city", title = "Main menu", sub = "Back to the title", icon = "tab.menu" },
 	-- (in the fight menu alone)
 	moves = { group = "none", title = "Moves", icon = "misc.fight", key = "loadout", fight = 3 },
 	strings = { group = "none", title = "Weapon strings", icon = "act.shield", key = "strings", fight = 3.5, short = "Strings" },
-	controls = { group = "none", title = "Keys and camera", icon = "act.gamepad", fight = 4, short = "Keys" },
 	potion = { group = "none", title = "Potion", icon = "act.heal", key = "potion", fight = 1, stay = true },
 	more = { group = "none", title = "City menu", icon = "tab.menu", fight = 8 },
 	pullout = { group = "none", title = "Pull out of the Gate", icon = "misc.cross", danger = true, fight = 9, fightWide = true, stay = true },
 }
 
-CityMenu.ORDER = { "life", "menu", "bag", "skills", "map", "friends", "work", "whatson", "ride", "barrow", "news", "settings", "title", "moves", "strings", "controls", "potion", "more", "pullout" }
+CityMenu.ORDER = { "life", "menu", "bag", "skills", "map", "friends", "guild", "work", "whatson", "ride", "barrow", "news", "settings", "keys", "title", "moves", "strings", "potion", "more", "pullout" }
 
 local function touchOnly(): boolean
 	local ok, v = pcall(function()

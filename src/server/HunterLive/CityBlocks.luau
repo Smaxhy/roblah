@@ -59,7 +59,7 @@ function B.station(parent,center,c,building,deco,sign)
     local b=draw(parent,center,deco)
     local jade=C(38,148,128)
     for s=-1,1,2 do
-        local hall=building(parent,center+V(s*28,0,21),34,44,if s>0 then 44 else 27,{look="brick",front="n"})
+        local hall=building(parent,center+V(s*28,0,21),34,44,if s>0 then 44 else 27,{look="brick",front="n",sign=false})
         local wall=draw(hall,center,deco)
         wall("Ticket window",s*28,6,-1.4,29,8,.56,ink,M.Glass)
         wall("Station fascia",s*28,11,-2,34,1.1,2,jade)
@@ -122,7 +122,7 @@ function B.residential(parent,center,c,tall,building,part,deco,tree,bench,height
         for level=16,h-4,24 do
             local bx=x-side*w*.21
             local width=math.min(w*.46,23)
-            wall("Loggia",bx,level,facade+sign, width,.55,3.4,pearl,M.Concrete)
+            wall("Loggia",bx,level,facade+sign, width-.12,.55,3.4,pearl,M.Concrete)
             wall("Balustrade",bx,level+1.3,facade+sign*2.55,width,2.2,.32,accent,M.Glass).Transparency=.26
         end
     end
@@ -263,9 +263,12 @@ function B.lots(parent,center,c,deco,signText,give)
     end
     -- the lane's name at both ends
     for s=-1,1,2 do
-        b("Lane post",9.5,5,s*45,.4,9,.4,ink)
-        local plate=b("Lane name",9.5,9,s*45,8,1.6,.3,ink)
-        signText(plate,if s>0 then Enum.NormalId.Back else Enum.NormalId.Front,street or "",pearl,ink,Vector2.new(400,80))
+        -- (the post ends under the plate: its words are free, on both faces)
+        b("Lane post",7.2,4.42,s*45,.4,7.64,.4,ink)
+        local plate=b("Lane name",7.2,9,s*45,7.6,1.6,.3,ink)
+        for _,face in {Enum.NormalId.Back,Enum.NormalId.Front} do
+            signText(plate,face,street or "",pearl,ink,Vector2.new(400,80))
+        end
     end
 end
 return B

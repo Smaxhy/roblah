@@ -1588,13 +1588,17 @@ local function handBack(was: any, fast: boolean)
 		if was and was.camStart then
 			dist = math.clamp((was.camStart.Position - focus).Magnitude, 6, 40)
 		end
-		c.CFrame = aim(focus - dir * dist + UP * dist * 0.32, focus)
+		-- (never set down inside the hill behind you)
+		c.CFrame = aim(clearEye(focus, focus - dir * dist + UP * dist * 0.32, ignoreList()), focus)
 	elseif o and o.cframe then
 		c.CFrame = o.cframe
 	end
 	local fov = (o and o.fov) or 70
 	c.FieldOfView = fov
-	if ct == Enum.CameraType.Custom and not (was and was.plan.noBlend) then
+	-- (a film that ended far off, or behind a hill: the way home led straight through the mountain. Then it is a cut)
+	local way = c.CFrame.Position - fromCF.Position
+	local through = way.Magnitude > 160 or way.Magnitude > 2 and (cast(fromCF.Position, way, ignoreList()) or cast(c.CFrame.Position, -way, ignoreList())) ~= nil
+	if ct == Enum.CameraType.Custom and not (was and was.plan.noBlend) and not through then
 		back = { from = fromCF, fromFov = fromFov, fov = fov, t = 0, d = if fast then 0.32 else 0.7 }
 	else
 		back = nil
@@ -3600,7 +3604,8 @@ DIRECT.rankUp = function(d, S, P)
 	local from = flat(S.cam.Position - S.me) or -S.facing
 	local a0 = math.atan2(from.Z, from.X)
 	local was = tonumber(d.from) or 0
-	local kicker = if was <= 0 then "AWAKENED" elseif d.reawaken or was >= 1 then "RE-AWAKENING" else "RANK UP"
+	local twice = was >= 1 and rank - was >= 2 -- (two ranks at once: Engine/HunterWorld.leapNeed)
+	local kicker = if was <= 0 then "AWAKENED" elseif twice then "DOUBLE RANK-UP" elseif d.reawaken or was >= 1 then "RE-AWAKENING" else "RANK UP"
 	P.ignore = S.ignore
 	P:shot(1.3, MOVES.orbit(feet, a0, a0 + 1.1, 11, 10, 0.9, 1.9, feet + UP * 2, feet + UP * 3), { ease = "inOut", fov = { 62, 56 }, dof = { radius = 3, far = 0.45 } })
 	-- (up to your face, and you drift to the left third: the badge forms on the right)
@@ -3631,8 +3636,21 @@ DIRECT.rankUp = function(d, S, P)
 		flash(WHITE, 0.34, 0.3)
 		call("CombatFx", "impactFrame", "black")
 		call("CombatFx", "shake", 0.55)
-		card({ style = "badge", right = true, rank = rank, color = color, kicker = kicker, title = LETTERS[rank] .. "-RANK HUNTER", sub = if was <= 0 then "The world just got bigger." elseif d.reawaken or was >= 1 then "A second awakening. Almost unheard of." else "Stronger than you were.", hold = 1.7 })
+		card({ style = "badge", right = true, rank = rank, color = color, kicker = kicker, title = LETTERS[rank] .. "-RANK HUNTER", sub = if was <= 0 then "The world just got bigger." elseif twice then "From " .. LETTERS[was] .. ", over " .. LETTERS[was + 1] .. ". They had to check twice." elseif d.reawaken or was >= 1 then "A second awakening. Almost unheard of." else "Stronger than you were.", hold = 1.7 })
 	end)
+	if twice then
+		-- (the rank it went past goes by first, and the second one lands on top of it)
+		P:at(0.55, function()
+			flash(rankColor(was + 1), 0.22, 0.25)
+			call("CombatFx", "groundRing", feet + UP * 0.15, rankColor(was + 1), 5, { dust = true })
+			call("CombatFx", "shake", 0.3)
+			call("UiSounds", "play", "level")
+		end)
+		P:at(1.32, function()
+			call("CombatFx", "groundRing", feet + UP * 0.15, color, 13, { dust = true })
+			call("CombatFx", "emitAt", "motes", CFrame.new(feet + UP * 0.5), 30, color, 1.8)
+		end)
+	end
 	P.grade = function(t: number)
 		local k = math.clamp(t / 0.6, 0, 1)
 		return { sat = 0.08 * k, con = 0.12, bri = 0.03 * k, tint = WHITE:Lerp(color:Lerp(WHITE, 0.75), k) }

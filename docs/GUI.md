@@ -367,7 +367,7 @@ draws a banner, a toast or a pop-up of its own (`tests/notices_check` looks for 
   pick off the floor; nothing is said in both. (`tests/chest_popup_check` opens each kind.)
 - The city's life (a Gate somewhere, a surge, the news) is never on the screen: it is on the News page
   (city menu, or MORE in a life), and a small dot says there is something new.
-- The middle of the screen is for four things: death, a rank-up, a class upgrade, a Gate cleared.
+- The middle of the screen is for five things: death, a rank-up, a class upgrade, a Gate cleared, and what you put away years ago and waited for (nine birthdays of a life).
 - Another player's invitation is a card with Answer and Not now; the question opens when you answer.
 - Settings, Notices: All, Important (the default), Quiet (only danger and answers to your presses).
 

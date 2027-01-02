@@ -14,6 +14,8 @@ leveler different tasks, different experience overall stats etc".
 1. **Found.** A Gate above S (or an S one, rarely) is cleared by an S-rank Hunter of Hunter Level 600 or more. The light of
    the way out doesn't come. Behind the fallen boss the wall breaks open and an ancient gate comes out of it. Nobody is ever
    told that this can happen. Nobody goes down for 75 seconds: the way out is there again. Numbers: `Config.FIND`.
+   **Or by the hidden quest** (the owner, January 2027): from A rank on, in an A-rank Gate or above, THE SYSTEM's letters are
+   suddenly there in the middle of it: bring this Gate's boss down. Then the way is there for certain. Numbers: `Config.QUEST`.
 2. **Down.** A second dungeon that is on no map: three stretches, each stranger than the last. It ends at colossal doors.
 3. **The opening film**, 47 seconds: the cathedral, the watchers, THE SYSTEM, the fall, the plate beneath, and the first fight (seventeen shots, one guardian after another, then THE SYSTEM itself: `client/Films/System/Clash`).
    It ends where the fight begins, behind your own shoulder.

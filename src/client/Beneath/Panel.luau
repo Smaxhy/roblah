@@ -6,6 +6,7 @@
 
 		sysPower { title, line? }     one of its powers            sysLearned { line }    it has seen a move too often
 		sysLand { who }               a guardian is down           sysFailure             from here on its letters go wrong
+		quest { say }                 the hidden quest, in the middle of any Gate (say: whose words, "QUEST" or "QUEST_BOSS")
 		sysHush { on }                your skills are shut off: said small over your keys for as long as that lasts
 
 		Panel.spell(text, t, left, rot, seed) -> rich text     the letters at second t; left: seconds it has been going;
@@ -298,6 +299,10 @@ function Panel.on(d: any)
 	local cue = d.cue
 	if cue == "sysPower" and type(d.title) == "string" then
 		Panel.say(d.title, { hint = d.line, first = true })
+	elseif cue == "quest" and Words[d.say] then
+		-- (the hidden quest, in the middle of an ordinary Gate)
+		local w = Words[d.say]
+		Panel.say(w[1], { hint = w[2], first = true, hold = Panel.long(w[1]) + 5 })
 	elseif cue == "sysLearned" and type(d.line) == "string" then
 		Panel.say(d.line, {})
 	elseif cue == "sysLand" and d.who and Words.GUARDIANS[d.who] then

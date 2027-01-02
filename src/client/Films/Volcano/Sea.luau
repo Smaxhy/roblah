@@ -41,7 +41,7 @@ function Sea.new(X: any)
 	end
 
 	-- ═════ THE ROCK ═════
-	local perch = kit:pool({ mesh = "perch", n = 1, mat = "Basalt", fixed = true, shine = 0.25 })
+	local perch = kit:pool({ mesh = "perch", like = "column", n = 1, mat = "Basalt", fixed = true, shine = 0.25 })
 	local near = kit:pool({ mesh = "pebble", n = 9, mat = "Basalt", color = rgb(66, 70, 78), fixed = true })
 	local ROCK = CF(0.3, 0.68, 1.6)
 	local stones = {}
@@ -419,8 +419,9 @@ function Sea.new(X: any)
 		if k <= 0 then
 			return 1, 0
 		end
-		local w = 11 + 0.34 * max(0, z + 6)
-		local d = abs(x) / w
+		-- (wide enough for him too: the sea parts on him, and the Hunter stands in his lee)
+		local w = 18 + 0.34 * max(0, z + 6)
+		local d = abs(x - 5.5) / w
 		return 1 - k * exp(-(d ^ 4)), k * exp(-((d - 1.45) / 0.42) ^ 2)
 	end
 	local function ring(t: number)
@@ -471,7 +472,7 @@ function Sea.new(X: any)
 				end
 				local v = 22 + 30 * h(i, 12)
 				local z = -9 + 60 * (late + a * 0.7) * 1.4
-				local p = V(side * (10 + 0.3 * max(0, z) + 13 * a + 4 * h(i, 13)), v * a - 34 * a * a + 1, z)
+				local p = V(5.5 + side * (17 + 0.3 * max(0, z) + 13 * a + 4 * h(i, 13)), v * a - 34 * a * a + 1, z)
 				if p.Y > -1 then
 					local s = (2.6 + 7 * E.out(a / 0.6)) * (0.6 + 0.6 * h(i, 14))
 					puff.add(CF(p) * CFrame.Angles(a * 4 + i, i, a * 3), V(s * 1.2, s, s), WHITE, clamp(0.12 + (a / 0.75) ^ 2 * 0.88, 0, 1))

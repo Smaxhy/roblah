@@ -844,6 +844,24 @@ local function client(): boolean
 	return ok and yes == true
 end
 
+-- what a kind's meshes keep of the small memory for editable ones (only where the engine can't let go of them: KitFromData)
+local held: { [string]: any } = {}
+local isWorn: (string) -> boolean
+-- a finished kind let go: the one made longest ago that nobody here wears
+local function letGo(): boolean
+	for i, old in order do
+		if not (held[old] and isWorn(old)) then
+			table.remove(order, i)
+			ready[old], asked[old] = nil, nil
+			if held[old] then
+				(sibling("KitFromData") :: any).letGo(held[old])
+				held[old] = nil
+			end
+			return true
+		end
+	end
+	return false
+end
 local function build(id: string)
 	local d = MonsterKit.design(id)
 	local first = d.meshes[1] and rows[d.meshes[1].mesh]
@@ -881,6 +899,9 @@ local function build(id: string)
 	end
 	MonsterKit.stats.seconds += os.clock() - since
 	local model, rep = From.extra(entries)
+	if model and rep and (rep.keptTris or 0) > 0 then
+		held[id] = { tris = rep.keptTris, meshes = rep.meshes }
+	end
 	if not model then
 		return nil, rep and rep.why, rep and (rep.refused or string.sub(tostring(rep.why), 1, 7) == "stopped")
 	end
@@ -972,8 +993,7 @@ function MonsterKit.arm(id: string?)
 				ready[one] = made
 				table.insert(order, one)
 				if #order > MonsterKit.KEEP then
-					local old = table.remove(order, 1) :: string
-					ready[old], asked[old] = nil, nil
+					letGo()
 				end
 				local w = waiting[one]
 				waiting[one] = nil
@@ -982,6 +1002,8 @@ function MonsterKit.arm(id: string?)
 						pcall(MonsterKit.dress, model)
 					end
 				end
+			elseif ok and final and next(held) and letGo() then
+				table.insert(queue, 1, one) -- (there was no room: one nobody sees any more makes some)
 			elseif ok and not final and (tries[one] or 0) < 3 then
 				-- (a mesh the engine wouldn't make this time: again, after the others)
 				tries[one] = (tries[one] or 0) + 1
@@ -1045,6 +1067,14 @@ end
 -- ── what a client shows of each ──────────────────────────────────────────────
 -- worn[model] = { kind = "mesh" | "near" | "far", parts = { { part, phase, clear } } }
 local worn: { [any]: any } = setmetatable({}, { __mode = "k" }) :: any
+function isWorn(id: string): boolean
+	for model, w in worn do
+		if w.kind == "mesh" and model.Parent and MonsterKit.keyOf(model) == id then
+			return true
+		end
+	end
+	return false
+end
 -- what can't be dressed yet (the pack, or some of its own parts, still coming down) is tried again,
 -- twice a second, for as long as it is there and wanted
 local late: { [any]: number } = setmetatable({}, { __mode = "k" }) :: any

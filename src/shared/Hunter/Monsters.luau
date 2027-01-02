@@ -3557,7 +3557,7 @@ function Monsters.build(kind: string, body: string?): (Model, Humanoid)
 	local glow = Instance.new("PointLight")
 	glow.Color = d.eye
 	glow.Range = 8 * s
-	glow.Brightness = 1.4
+	glow.Brightness = 0.9 -- (client/MonsterAnim: more while it casts. A pack of them stands close)
 	glow.Parent = root
 	local hum = Instance.new("Humanoid")
 	hum.RigType = Enum.HumanoidRigType.R6

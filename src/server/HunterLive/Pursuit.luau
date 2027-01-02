@@ -8,6 +8,7 @@ params.FilterType=Enum.RaycastFilterType.Exclude
 params.IgnoreWater=true
 params.RespectCanCollide=true
 local running,credits=0,0
+Nav.SEEK=7 -- seconds out of sight before they come looking
 function Nav.begin(folder)
     local skip={folder}
     for _,p in Players:GetPlayers() do
@@ -49,7 +50,7 @@ local function request(m,state,from,goal,now)
     end)
 end
 -- The last clear sighting is the destination while a Hunter hides. A search ends
--- after four seconds. An unseen target must reappear before pursuit resumes.
+-- after four seconds: they look about their hall, and after Nav.SEEK they come where you are.
 function Nav.pursue(m,target,from,to,now)
     if Nav.visible(from,to) then
         m.lastSeen={target=target,at=to,time=now}
@@ -65,6 +66,18 @@ function Nav.pursue(m,target,from,to,now)
     local report=m.formation and m.formation.sight and m.formation.sight[target]
     if report and now-report.time<1.5 and (not seen or seen.target~=target or report.time>seen.time+1) then
         seen=report m.lastSeen=seen
+    end
+    -- (gone from sight for long: they know this hall, and come and look where you are. Whoever never saw you at all, the
+    -- last ones of a pack behind a corner, used to stand at its middle till you came to them)
+    if not seen or seen.target~=target then
+        if m.unseenOf~=target then m.unseenOf=target m.unseenAt=now end
+    else
+        m.unseenOf=nil
+    end
+    local since=if m.unseenOf==target then m.unseenAt else seen and seen.time
+    if since and now-since>Nav.SEEK and m.leash and within(m,to) then
+        seen={target=target,at=to,time=now}
+        m.lastSeen=seen m.unseenOf=nil
     end
     if m.pursuit and (m.pursuit.target~=target or (seen and (m.pursuit.aim-seen.at).Magnitude>9)) then m.pursuit=nil end
     if not seen or seen.target~=target or now-seen.time>4 then

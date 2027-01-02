@@ -157,6 +157,10 @@ function V.startLife(ctx: any, data: any, seed: number, opts: any?): (any, any)
 			table.remove(data.recentStories, 1)
 		end
 	end
+	-- (they've lived before: server/init)
+	if (pack :: any).childhood and data.livesPlayed > 0 then
+		(pack :: any).childhood.again(life)
+	end
 	data.livesPlayed += 1
 	return life, report
 end

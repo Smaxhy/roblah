@@ -247,6 +247,15 @@ function AssociationUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: 
 			end, "primary", name = "Slips" } }) else nil,
 		} }
 		deals(list, { cols = if wide then 3 else 1 })
+		-- (the form for a guild of your own is asked for at this desk: UI/GuildFound says what it takes)
+		local G = require(script.Parent:WaitForChild("GuildUi")) :: any
+		if view.licensed and G.openGuild then
+			section("A guild of your own")
+			Kit.row({ parent = body, order = nextOrder(), height = 56, icon = "act.flag", title = "Make your own guild", sub = "What it costs, what it takes, and how far you are", open = true, onClick = function()
+				AssociationUI.close()
+				G.openGuild("own")
+			end }).Name = "OwnGuild"
+		end
 	end
 
 	local function exchange()

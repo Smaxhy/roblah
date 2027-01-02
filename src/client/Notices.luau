@@ -39,8 +39,8 @@
 	no clock and no fight sends it away: it's there until you press OK. One at a time; it waits for a
 	scene, a window or a Gate to be over, comes back if its screen goes, and while it's up the cards wait.
 
-	THE MIDDLE of the screen belongs to four things: death, a rank-up, a class upgrade, a Gate
-	cleared (Notices.MIDDLE; UI/Moments asks).
+	THE MIDDLE of the screen belongs to five things: death, a rank-up, a class upgrade, a Gate cleared,
+	and what you put away years ago and waited for (Games/BitLeveling/Birthday: nine times in a life) (Notices.MIDDLE; UI/Moments asks).
 
 	No Roblox instance is touched here: Notices.draw(notice, done) -> { set(notice), close() }
 	(UI/Alerts), Notices.line(m) (the fight's line), Notices.note(text, tone) (the fight's small
@@ -52,7 +52,7 @@ local Notices = {}
 
 Notices.MODES = { "all", "important", "quiet" }
 Notices.mode = "important"
-Notices.MIDDLE = { death = true, rank = true, class = true, subclass = true, gate = true }
+Notices.MIDDLE = { death = true, rank = true, class = true, subclass = true, gate = true, gift = true }
 Notices.GAP = 1.2 -- seconds of nothing between two cards
 Notices.SOON = 0.3 -- (and before a card a person waits behind)
 Notices.ASIDE = 1 -- how long a card has been up before it steps aside for one of those

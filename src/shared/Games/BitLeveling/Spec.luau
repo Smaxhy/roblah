@@ -708,6 +708,13 @@ local spec = {
 		{ id = "doctor", name = "Doctors' Child", desc = "Two parents at the hospital, and a house full of medical books.", birth = "You were born at the hospital where both your parents work, in {zone}.", money = 9, side = "central", stats = { intelligence = 4 }, family = { mother = true, father = true, siblings = { 0, 1 } }, glowCost = 1 },
 		{ id = "wealthy", name = "Old Money", desc = "A family company, a driver, and a grandfather who decides everything. (Original: not any canon family.)", birth = "You were born into money in {zone}. The family company sent flowers.", money = 40, side = "central", stats = { charisma = 2, intelligence = 2 }, family = { mother = true, father = true, siblings = { 0, 2 } }, glowCost = 3 },
 		{ id = "grandparents", name = "Raised by Grandparents", desc = "Your parents are gone; your grandmother raises you on a pension and stubbornness.", birth = "You were raised by your grandmother in {zone}.", money = 1, side = "outer", stats = { willpower = 3, charisma = 1 }, flags = { "origin_gran" }, family = { siblings = { 0, 1 } }, glowCost = 1 },
+		-- (the owner: every life felt like the last one. Three families were all that a life could be born into without
+		-- paying: now there are eight, and none of the last three lives' comes again)
+		{ id = "harbor", name = "Harbor Family", desc = "Your dad is at sea for weeks. When the boat is in, the whole street eats.", birth = "You were born in {zone} while your father's boat was still two days out.", money = 3, side = "outer", stats = { vitality = 6, luck = 1 }, family = { mother = true, father = true, siblings = { 1, 2 } }, glowCost = 0 },
+		{ id = "crowd", name = "The Loud House", desc = "Too many kids, one bathroom, and never a quiet minute.", birth = "You were born into a very full house in {zone}. Somebody small was already sitting on you.", money = 2, stats = { agility = 2, charisma = 2 }, family = { mother = true, father = true, siblings = { 3, 4 } }, glowCost = 0 },
+		{ id = "father", name = "Just You and Dad", desc = "Your dad drives nights and learned to braid hair from a library book.", birth = "You were born in {zone}. Your dad drove home at walking speed.", money = 2, side = "outer", stats = { strength = 1, willpower = 2 }, family = { father = true, siblings = { 0, 1 } }, glowCost = 0 },
+		{ id = "road", name = "Traveling Players", desc = "Your parents have a van, a stage that folds, and a new town every month.", birth = "You were born in the back of a van, parked in {zone}. There was applause.", money = 2, stats = { charisma = 3, agility = 1 }, family = { mother = true, father = true, siblings = { 0, 1 } }, glowCost = 0 },
+		{ id = "porter", name = "Porters' Kid", desc = "Your mom carries loads for other people's teams. You know every stair in the city.", birth = "You were born in {zone}, a week early. Your mother had carried a piano that morning.", money = 2, side = "outer", stats = { strength = 2, vitality = 4 }, family = { mother = true, father = true, siblings = { 0, 2 } }, glowCost = 0 },
 	},
 
 	-- what a life is: unawakened, or a Hunter of a rank. The rank you measure at is the rank
@@ -931,7 +938,7 @@ local spec = {
 			name = "Extreme",
 			desc = "1 life, 2x loot, and the way to Monarch. Monsters hit far harder, and bosses answer how you move.",
 			lethality = 1.6, foeBase = 2, hazard = 1.6, hardness = 1.6, score = 2.4, color = { 230, 70, 70 },
-			lives = 1, loot = 2, world = "crisis", foe = { hp = 1.6, dmg = 1.5, bossHp = 1.7, bossDmg = 1.08, bossTilt = { 1.4, 1.12, 1.16, 1, 0.79, 0.84 }, pierce = 0.85, wounds = 0.55, cunning = true },
+			lives = 1, loot = 2, world = "crisis", foe = { hp = 1.6, dmg = 1.5, bossHp = 1.3, bossDmg = 1.2, bossTilt = { 1.4, 1.12, 1.16, 1, 0.79, 0.84 }, pierce = 0.85, wounds = 0.55, cunning = true },
 		},
 	},
 
@@ -1340,6 +1347,9 @@ local spec = {
 					sure = 4, -- (a rank under this goes up for sure)
 					raids = { 3, 9, 22, 30, 40 }, -- by the current rank, E .. A
 					stat = { 25, 60, 120, 280, 380 },
+					-- TWO RANKS AT ONCE, by the current rank (E, D, C): so many stars, and the best stat. A Gate
+					-- won over your rank gives `above` stars, a clear graded A or S gives `clean`, a dare won `dare`. Once in a life
+					leap = { card = "aw_double_", stars = { 6, 12, 20 }, stat = { 45, 100, 220 }, above = 2, clean = 1, dare = 1 },
 					leveler = { chance = 0.5, raids = { 3, 6, 9, 13, 18 }, stat = { 40, 70, 110, 160, 230 } },
 				},
 				-- the Hunter classes the manhwa uses (Fighter, Mage, Assassin, Tanker, Ranger,

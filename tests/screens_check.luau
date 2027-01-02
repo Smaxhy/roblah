@@ -440,7 +440,8 @@ local ok0, err0 = pcall(Rig.run, h, function()
 			{ "news", menu("news") },
 			{ "settings", menu("settings") },
 			{ "strings", menu("strings") },
-			{ "keys", menu("controls") },
+			{ "keys", menu("keys") },
+			{ "guilds", menu("guild") },
 			{ "home and guild", function()
 				HL.openHome()
 			end },

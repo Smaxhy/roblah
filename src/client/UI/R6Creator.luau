@@ -338,6 +338,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	local rankButtons: { [number]: TextButton } = {}
 	local toggles: { [string]: TextButton } = {}
 	local previewRank: number? = nil -- (the rank chips on the stage: nil is your own)
+	local posedAs = false -- (how the figure on the stage stands)
 	local posing = false -- (STANCE: the weapon's fighting stance, client/PlayerAnim)
 	local stageRebuild: () -> () = function() end
 	local function paintStage()
@@ -488,11 +489,16 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 					d.Anchored = true
 				end
 			end
-			-- (what stood there stays until this one is whole: client/FigureReady)
-			FigureReady.present(worldModel, m)
-			rig = m
+			-- (the same stance: only the pieces that differ change hands, on the figure standing there.
+			-- Else what stood there stays until this one is whole: client/FigureReady)
+			local stands = if rig and posedAs == posing then FigureReady.change(worldModel, m) else nil
+			if not stands then
+				posedAs = posing
+				FigureReady.present(worldModel, m)
+				rig = m
+			end
 			-- (the weapon's fighting stance, held: the joints turned the way client/PlayerAnim turns them)
-			if posing and Anim and Anim.STANCES then
+			if not stands and posing and Anim and Anim.STANCES then
 				pcall(function()
 					local kind = Anim.kindOf(m:GetAttribute("WeaponFamily"))
 					local c0 = Anim.toC0((function()
@@ -517,7 +523,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 			auraRing.Color = auraColor
 			auraRing.Transparency = if auraRank > 0 then 0.75 - auraRank * 0.08 else 1
 			pcall(function()
-				local hum = m:FindFirstChildOfClass("Humanoid")
+				local hum = not stands and m:FindFirstChildOfClass("Humanoid")
 				local animator = hum and hum:FindFirstChildOfClass("Animator")
 				if animator and R6Rig.ANIMS then
 					local anim = Instance.new("Animation")

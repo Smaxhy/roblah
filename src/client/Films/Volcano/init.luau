@@ -2,9 +2,10 @@
 --!optimize 2
 --[[
 	A VOLCANO IS BORN OUT OF THE SEA (client/Films; the owner's text: docs/films/VOLCANO.txt). 15.5 seconds, one
-	shot: a Hunter on a rock in a calm sea lays a palm on the water, pulls a mountain up out of it, lets it
-	erupt, and turns the wave of lava that comes for them to stone with one closed fist.
-	This file: the clock of it all, the body, the camera, the sky. Beside it: Mount (the mountain's form and
+	shot: a huge man of black stone comes out of a line of light (Man: Korvane, out of THE SYSTEM), lays a palm on a calm
+	sea, pulls a mountain up out of it, lets it erupt, turns the wave of lava to stone with one closed fist, and is gone.
+	The Hunter stands on their rock behind him and sees it: they only ever watch, and the film ends with them there alone.
+	This file: the clock of it all, the Hunter, the camera, the sky. Beside it: Man, Mount (the mountain's form and
 	the film's own shapes), Sea (water, cracks under it, the burst, the ring wave, steam), Fire (lava, ash,
 	lightning, burning rocks, the wave), Stone (the freeze and the end).
 	Everything is a function of the time (FilmMath); client/Films/Kit puts it on the screen.
@@ -15,6 +16,7 @@
 local F = require(script.Parent:WaitForChild("FilmMath"))
 local Piles = require(script.Parent:WaitForChild("Piles"))
 local Mount = require(script:WaitForChild("Mount"))
+local Man = require(script:WaitForChild("Man"))
 local Sea = require(script:WaitForChild("Sea"))
 local Fire = require(script:WaitForChild("Fire"))
 local Stone = require(script:WaitForChild("Stone"))
@@ -25,50 +27,38 @@ local E, h, hs = F.ease, F.h, F.hs
 
 local Film = { LENGTH = 15.5 }
 Film.beats = {
-	{ 1.25, "kneel" }, { 2.0, "touch" }, { 3.0, "crack" }, { 4.2, "boil" }, { 5.0, "burst" }, { 6.9, "ring" }, { 7.5, "hush" }, { 7.9, "breath" }, { 8.5, "erupt" },
-	{ 9.6, "rock" }, { 10.1, "rock" }, { 10.5, "rock" }, { 10.9, "rock" }, { 11.5, "fall" }, { 12.5, "fist" }, { 12.7, "stone" }, { 13.0, "wind" }, { 14.0, "calm" },
+	{ 0.05, "come" }, { 1.25, "kneel" }, { 2.0, "touch" }, { 3.0, "crack" }, { 4.2, "boil" }, { 5.0, "burst" }, { 6.9, "ring" }, { 7.5, "hush" }, { 7.9, "breath" }, { 8.5, "erupt" },
+	{ 9.6, "rock" }, { 10.1, "rock" }, { 10.5, "rock" }, { 10.9, "rock" }, { 11.5, "fall" }, { 12.5, "fist" }, { 12.7, "stone" }, { 13.0, "wind" }, { 14.0, "calm" }, { 14.0, "gone" },
 	{ 9.0, "bolt" }, { 9.5, "bolt" }, { 9.86, "bolt" }, { 10.42, "bolt" }, { 10.8, "bolt" }, { 11.2, "bolt" }, { 11.68, "bolt" }, { 12.1, "bolt" }, -- (Fire: BOLTS)
 }
 
--- ── the body: poses in degrees, one smooth line per joint through all of them ──
+-- ── the Hunter: poses in degrees, one smooth line per joint through all of them ──
 -- rx whole body back(+)/forward(-) · la ra arms forward · ls rs arms out · ll rl legs forward · lo ro legs out · hx head up · hy head round
 local UP = 3.7 -- (the hips over the sea, standing)
-local rise = F.at({ { 0, UP }, { 1.18, UP }, { 1.36, UP - 0.12 }, { 1.72, 1.78 }, { 1.95, 1.22 }, { 2.12, 1.2 }, { 2.5, 1.56 }, { 3.2, 2.0 }, { 4.2, 2.75 }, { 4.8, 2.95 }, { 5.02, UP + 0.12 }, { 5.35, UP - 0.12 }, { 6.6, UP - 0.1 }, { 6.9, UP - 0.42 }, { 7.35, UP }, { 7.9, UP - 0.34 }, { 8.38, UP - 0.5 }, { 8.54, UP + 0.1 }, { 9.0, UP - 0.08 }, { 11.3, UP }, { 11.9, UP - 0.16 }, { 12.48, UP - 0.2 }, { 12.6, UP - 0.32 }, { 13.4, UP }, { 15.5, UP } })
 local STAND = { rx = 0, la = 2, ra = 4, ls = 5, rs = 5, ll = 1, rl = -2, lo = 4, ro = 4, hx = 0, hy = 0 }
 local POSES = {
-	{ 0, {} }, { 1.15, {} },
-	{ 1.34, { rx = 3, la = -6, ra = -10, ls = 9, rs = 9, ll = 6, rl = -6, hx = -6 } },
-	-- down on the right knee, the hand goes to the water
-	{ 1.7, { rx = -26, la = 22, ra = 22, ls = 12, rs = 6, ll = 84, rl = -34, hx = -4 } },
-	{ 1.98, { rx = -50, la = -4, ra = 52, ls = 22, rs = 3, ll = 108, rl = -30, lo = 6, hx = 14 } },
-	{ 2.14, { rx = -52, la = -8, ra = 54, ls = 22, rs = 3, ll = 110, rl = -28, lo = 6, hx = 16 } },
-	-- it comes up with them, as heavy as it is: both arms low, then slowly up
-	{ 2.55, { rx = -38, la = 28, ra = 34, ls = 14, rs = 14, ll = 88, rl = -26, lo = 7, ro = 7, hx = 26 } },
-	{ 3.2, { rx = -25, la = 40, ra = 42, ls = 22, rs = 22, ll = 62, rl = -26, lo = 10, ro = 10, hx = 22 } },
-	{ 4.2, { rx = -7, la = 66, ra = 68, ls = 27, rs = 27, ll = 28, rl = -22, lo = 15, ro = 15, hx = 18 } },
-	{ 4.82, { rx = 1, la = 88, ra = 90, ls = 30, rs = 30, ll = 18, rl = -20, lo = 17, ro = 17, hx = 20 } },
-	{ 5.02, { rx = 12, la = 164, ra = 166, ls = 22, rs = 22, ll = 4, rl = -14, lo = 13, ro = 13, hx = 26 } },
-	{ 5.4, { rx = 9, la = 150, ra = 152, ls = 30, rs = 30, ll = 14, rl = -16, lo = 14, ro = 14, hx = 26 } },
-	{ 6.4, { rx = 7, la = 138, ra = 142, ls = 34, rs = 34, ll = 12, rl = -14, lo = 13, ro = 13, hx = 24 } },
+	-- he is suddenly there: they start back, and look up at him
+	{ 0, { rx = 5, la = 22, ra = 26, ls = 18, rs = 20, ll = 8, rl = -16, hx = 14, hy = -14 } }, { 0.3, { rx = 8, la = 34, ra = 40, ls = 22, rs = 24, ll = 10, rl = -22, hx = 20, hy = -16 } },
+	{ 0.9, { rx = 3, la = 14, ra = 18, ls = 12, rs = 13, ll = 7, rl = -12, hx = 20, hy = -14 } }, { 1.6, { la = 6, ra = 9, ls = 8, rs = 8, ll = 4, rl = -7, hx = 12, hy = -14 } },
+	{ 2.02, { rx = -2, la = 8, ra = 12, ls = 10, rs = 10, ll = 6, rl = -8, hx = 2, hy = -12 } },
+	{ 2.3, { rx = 4, la = 20, ra = 24, ls = 22, rs = 22, ll = 10, rl = -14, hx = -12, hy = -6 } }, -- (light under the rock)
+	{ 3.4, { rx = 2, la = 14, ra = 16, ls = 20, rs = 20, ll = 10, rl = -12, hx = 6 } }, { 4.7, { rx = -6, la = 26, ra = 30, ls = 26, rs = 26, ll = 20, rl = -16, lo = 9, ro = 9, hx = 12 } },
+	{ 5.08, { rx = 10, la = 66, ra = 74, ls = 30, rs = 30, ll = 6, rl = -22, lo = 9, ro = 9, hx = 20 } }, { 5.6, { rx = 6, la = 40, ra = 52, ls = 26, rs = 28, ll = 8, rl = -16, lo = 9, ro = 9, hx = 24 } },
+	{ 6.4, { rx = 2, la = 40, ra = 40, ls = 18, rs = 26, ll = 12, rl = -14, lo = 9, ro = 9, hx = 18 } },
 	-- the wave goes by: braced, one arm before the face
 	{ 6.86, { rx = -13, la = 96, ra = 52, ls = -16, rs = 34, ll = 40, rl = -28, lo = 9, ro = 9, hx = -6, hy = 8 } },
 	{ 7.12, { rx = -10, la = 90, ra = 40, ls = -12, rs = 32, ll = 36, rl = -26, lo = 9, ro = 9, hx = -2, hy = 6 } },
-	{ 7.45, { rx = 1, la = 12, ra = 12, ls = 16, rs = 16, ll = 8, rl = -8, lo = 10, ro = 10, hx = 16 } },
-	-- both fists to the hips
-	{ 7.95, { rx = -6, la = -22, ra = -22, ls = 20, rs = 20, ll = 20, rl = -6, lo = 21, ro = 21, hx = 18 } },
-	{ 8.36, { rx = -15, la = -42, ra = -42, ls = 24, rs = 24, ll = 34, rl = 6, lo = 22, ro = 22, hx = 24 } },
-	{ 8.53, { rx = 17, la = 174, ra = 174, ls = 15, rs = 15, ll = -8, rl = -14, lo = 14, ro = 14, hx = 34 } },
-	{ 8.75, { rx = 12, la = 166, ra = 166, ls = 21, rs = 21, ll = 4, rl = -14, lo = 14, ro = 14, hx = 30 } },
-	{ 9.6, { rx = 10, la = 150, ra = 154, ls = 32, rs = 32, ll = 9, rl = -13, lo = 13, ro = 13, hx = 28, hy = 5 } },
-	{ 10.7, { rx = 8, la = 126, ra = 132, ls = 46, rs = 44, ll = 9, rl = -11, lo = 13, ro = 13, hx = 24, hy = -8 } },
-	{ 11.4, { rx = 3, la = 40, ra = 58, ls = 40, rs = 34, ll = 9, rl = -9, lo = 12, ro = 12, hx = 16, hy = -2 } },
-	-- one open hand, and it closes
-	{ 11.95, { rx = -4, la = -10, ra = 96, ls = 22, rs = 6, ll = 24, rl = -20, lo = 10, ro = 10, hx = 16 } },
-	{ 12.4, { rx = -7, la = -20, ra = 106, ls = 24, rs = 3, ll = 28, rl = -22, lo = 10, ro = 10, hx = 18 } },
-	{ 12.52, { rx = -12, la = -28, ra = 84, ls = 28, rs = -8, ll = 34, rl = -24, lo = 11, ro = 11, hx = 14 } },
-	{ 12.72, { rx = -9, la = -24, ra = 91, ls = 26, rs = -4, ll = 31, rl = -23, lo = 11, ro = 11, hx = 15 } },
-	{ 13.45, { rx = -5, la = -14, ra = 86, ls = 20, rs = 0, ll = 24, rl = -18, lo = 9, ro = 9, hx = 14 } },
-	{ 14.2, { rx = 1, la = 2, ra = 20, ls = 9, rs = 7, ll = 6, rl = -6, lo = 6, ro = 6, hx = 16 } },
+	{ 7.5, { rx = 1, la = 14, ra = 12, ls = 14, rs = 14, ll = 8, rl = -8, lo = 7, ro = 7, hx = 20 } }, { 8.3, { rx = 2, la = 8, ra = 8, ls = 9, rs = 9, ll = 5, rl = -7, lo = 6, ro = 6, hx = 24, hy = -6 } },
+	-- it goes up: thrown back, an arm over the eyes
+	{ 8.58, { rx = 14, la = 104, ra = 60, ls = 2, rs = 40, ll = 2, rl = -32, lo = 9, ro = 9, hx = 18 } }, { 9.1, { rx = 4, la = 112, ra = 30, ls = -8, rs = 28, ll = 14, rl = -20, lo = 9, ro = 9, hx = 20 } },
+	{ 10.6, { rx = 3, la = 96, ra = 22, ls = -4, rs = 24, ll = 12, rl = -17, lo = 9, ro = 9, hx = 22, hy = -5 } },
+	-- the lava comes over: down on one knee, both arms up
+	{ 11.5, { rx = 4, la = 40, ra = 30, ls = 18, rs = 22, ll = 12, rl = -18, lo = 9, ro = 9, hx = 24 } },
+	{ 11.95, { rx = -10, la = 88, ra = 84, ls = -4, rs = -2, ll = 62, rl = -44, lo = 8, ro = 8, hx = 16 } }, { 12.45, { rx = -16, la = 112, ra = 108, ls = -10, rs = -8, ll = 74, rl = -46, lo = 8, ro = 8, hx = 4 } },
+	{ 12.66, { rx = -18, la = 116, ra = 112, ls = -12, rs = -10, ll = 76, rl = -44, lo = 8, ro = 8, hx = -4 } },
+	-- and it doesn't: they get up
+	{ 13.05, { rx = -10, la = 70, ra = 64, ls = 6, rs = 8, ll = 62, rl = -38, lo = 8, ro = 8, hx = 16, hy = -10 } }, { 13.7, { rx = -2, la = 20, ra = 22, ls = 10, rs = 10, ll = 20, rl = -18, lo = 6, ro = 6, hx = 18, hy = -14 } },
+	{ 14.2, { rx = 1, la = 6, ra = 10, ls = 8, rs = 8, ll = 5, rl = -6, lo = 6, ro = 6, hx = 16, hy = -4 } },
 	{ 14.9, { rx = 2, la = 3, ra = 6, ls = 6, rs = 6, ll = 2, rl = -3, lo = 5, ro = 5, hx = 17 } }, { 15.5, { rx = 2, la = 3, ra = 6, ls = 6, rs = 6, ll = 2, rl = -3, lo = 5, ro = 5, hx = 17 } },
 }
 local joint = {}
@@ -79,21 +69,18 @@ for name, still in STAND do
 	end
 	joint[name] = F.at(keys)
 end
--- how hard they shake under the weight
-local strain = F.at({ { 0, 0 }, { 2.1, 0 }, { 2.7, 0.5 }, { 4.2, 1.3 }, { 4.9, 2.1 }, { 5.06, 0 }, { 7.6, 0 }, { 8.34, 1.3 }, { 8.5, 0 }, { 11.7, 0 }, { 12.4, 1.2 }, { 12.52, 0 }, { 15.5, 0 } })
-
 -- ── the camera: where it is and what it looks at ──
 local eyeAt = F.at({
-	{ 0, V(3.4, 5.9, 15.2) }, { 1.2, V(3.0, 5.0, 12.6) }, { 1.95, V(5.0, 3.7, 9.2) }, { 2.2, V(5.0, 4.4, 10.4) }, { 2.7, V(2.6, 22, 24) }, { 3.4, V(-3, 46, 54) }, { 4.3, V(-8, 60, 84) }, { 4.95, V(-9, 46, 78) },
-	{ 5.4, V(-8, 34, 66) }, { 6.2, V(-4, 17, 42) }, { 6.7, V(-3, 11, 26) }, { 7.1, V(-1, 9, 23) }, { 7.7, V(3.4, 5.4, 15.5) }, { 8.4, V(4.0, 3.5, 11.4) }, { 8.6, V(3.8, 3.6, 13.6) }, { 9.15, V(-3, 11, 46) }, { 9.9, V(-12, 19, 78) },
-	{ 10.8, V(-17, 21, 84) }, { 11.45, V(-10, 15, 58) }, { 12.1, V(2.6, 6.2, 20) }, { 12.5, V(4.6, 5.0, 16.4) }, { 13.0, V(5.2, 5.6, 18.4) }, { 13.4, V(7, 9, 24) }, { 14.1, V(20, 36, 78) }, { 14.75, V(36, 62, 138) }, { 15.05, V(39, 67, 150) }, { 15.5, V(39.7, 68.2, 152.6) },
+	{ 0, V(0.6, 4.6, 16.4) }, { 0.75, V(1.4, 4.3, 15.4) }, { 1.3, V(9, 4.4, 15.6) }, { 1.95, V(19, 4.8, 12.6) }, { 2.2, V(19, 5.6, 13.4) }, { 2.75, V(6, 21, 27) }, { 3.4, V(-3, 46, 54) }, { 4.3, V(-8, 60, 84) }, { 4.95, V(-9, 46, 78) },
+	{ 5.4, V(-8, 34, 66) }, { 6.2, V(-4, 17, 42) }, { 6.7, V(-3, 11, 26) }, { 7.1, V(-1, 9, 23) }, { 7.7, V(-0.5, 5.4, 15.5) }, { 8.4, V(-2.6, 3.5, 11.8) }, { 8.6, V(-2.4, 3.6, 13.8) }, { 9.15, V(-3, 11, 46) }, { 9.9, V(-12, 19, 78) },
+	{ 10.8, V(-17, 21, 84) }, { 11.45, V(-10, 15, 58) }, { 12.1, V(-0.5, 6.2, 20) }, { 12.5, V(0.4, 5.0, 16.4) }, { 13.0, V(1.2, 5.4, 18) }, { 13.5, V(2.4, 4.8, 17.4) }, { 13.95, V(3.4, 6.4, 20) }, { 14.5, V(20, 35, 76) }, { 14.95, V(36, 61.5, 137) }, { 15.2, V(39.2, 67.3, 150.6) }, { 15.5, V(39.7, 68.2, 152.6) },
 })
 local lookAt = F.at({
-	{ 0, V(0, 4.9, -14) }, { 1.2, V(0, 3.7, -12) }, { 1.95, V(0.4, 1.4, -4) }, { 2.2, V(0.2, 0.9, -7) }, { 2.7, V(0, 0, -36) }, { 3.4, V(0, 4, -110) }, { 4.3, V(0, 28, -190) }, { 4.95, V(0, 47, -240) },
+	{ 0, V(6.4, 9.6, -14) }, { 0.75, V(6.6, 10.2, -14) }, { 1.3, V(7.4, 9, -14) }, { 1.95, V(8, 5.6, -15) }, { 2.2, V(8, 5, -16) }, { 2.75, V(0, 0, -36) }, { 3.4, V(0, 4, -110) }, { 4.3, V(0, 28, -190) }, { 4.95, V(0, 47, -240) },
 	{ 5.4, V(0, 56, -220) }, { 6.2, V(0, 62, -180) }, { 6.7, V(0, 62, -170) }, { 7.1, V(0, 56, -160) }, { 7.7, V(0, 38, -90) }, { 8.4, V(-1, 30, -60) }, { 8.6, V(-1, 48, -60) }, { 9.15, V(0, 88, -100) }, { 9.9, V(0, 108, -130) },
-	{ 10.8, V(0, 98, -130) }, { 11.45, V(0, 60, -130) }, { 12.1, V(0, 26, -60) }, { 12.5, V(0, 21, -34) }, { 13.0, V(0, 22, -36) }, { 13.4, V(0, 28, -56) }, { 14.1, V(-4, 74, -200) }, { 14.75, V(-6, 106, -300) }, { 15.05, V(-6, 112, -320) }, { 15.5, V(-6, 112.8, -322) },
+	{ 10.8, V(0, 98, -130) }, { 11.45, V(0, 60, -130) }, { 12.1, V(0, 26, -60) }, { 12.5, V(0, 21, -34) }, { 13.0, V(0, 22, -36) }, { 13.5, V(6.6, 13, -22) }, { 13.95, V(5, 17, -30) }, { 14.5, V(-3.6, 74, -190) }, { 14.95, V(-6, 106, -300) }, { 15.2, V(-6, 112, -320) }, { 15.5, V(-6, 112.8, -322) },
 })
-local lens = F.at({ { 0, 58 }, { 1.95, 54 }, { 2.3, 60 }, { 3.4, 68 }, { 4.9, 66 }, { 5.12, 74 }, { 6.4, 74 }, { 7.6, 68 }, { 8.4, 70 }, { 8.6, 88 }, { 9.2, 84 }, { 10.8, 82 }, { 11.5, 78 }, { 12.5, 78 }, { 13.2, 74 }, { 14.6, 72 }, { 15.5, 71.5 } })
+local lens = F.at({ { 0, 66 }, { 1.95, 62 }, { 2.3, 60 }, { 3.4, 68 }, { 4.9, 66 }, { 5.12, 74 }, { 6.4, 74 }, { 7.6, 68 }, { 8.4, 70 }, { 8.6, 88 }, { 9.2, 84 }, { 10.8, 82 }, { 11.5, 78 }, { 12.5, 78 }, { 13.2, 74 }, { 14.6, 72 }, { 15.5, 71.5 } })
 local SHAKES = { { 2.02, 0.12, 0.2 }, { 5.0, 2.4, 0.5 }, { 5.5, 0.8, 0.9 }, { 6.88, 0.8, 0.3 }, { 8.5, 3.1, 0.42 }, { 8.62, 0.9, 1.4 }, { 11.5, 1.2, 0.6 }, { 12.5, 1.5, 0.16 } }
 local rumble = F.at({ { 0, 0 }, { 2.2, 0 }, { 3.6, 0.12 }, { 4.9, 0.42 }, { 5.6, 0.5 }, { 7.2, 0.18 }, { 7.5, 0 }, { 8.1, 0.05 }, { 8.49, 0.16 }, { 9, 0.42 }, { 11.4, 0.36 }, { 12.45, 0.62 }, { 12.52, 0 }, { 15.5, 0 } })
 
@@ -123,40 +110,35 @@ function Film.new(kit: any): any
 	function X.sunk(t: number): number
 		return -(Mount.H + 28) * (1 - X.grown(t))
 	end
-	-- when the cold reaches a place: from the Hunter outwards, and last into the crater
+	-- when the cold reaches a place: from him outwards, and last into the crater
 	function X.cold(p: Vector3): number
-		local d = p.Magnitude
+		local d = (p - X.HE).Magnitude
 		return X.FIST + 0.02 + 0.4 * (d / 560) ^ 0.75 + 0.14 * clamp(p.Y / 470, 0, 1)
 	end
 
-	-- ── the body ──
+	-- ── the Hunter ──
 	local function body(t: number)
-		local s = strain(t)
-		local shake = V(noise(t * 17, 1), noise(t * 19, 2), noise(t * 16, 3)) * s * 0.09
-		local wind = F.bump(5.05, 5.4, 6.7, 7.4, t) + F.bump(8.52, 8.7, 11.4, 12.4, t) + 0.8 * F.bump(12.5, 12.6, 12.9, 13.5, t)
-		local breath = sin(t * 2.1) * 1.3 * (1 - 0.6 * min(1, s))
+		local wind = X.gust or 0
+		local breath = sin(t * 2.1) * 1.3
 		local gust = wind * (1.6 * sin(t * 9.3) + 1.2 * sin(t * 14.1 + 1))
-		-- (they stand at the front of the rock, and lean a little further out to reach the water)
-		local reach = F.bump(1.3, 1.9, 2.2, 3.2, t)
-		local jolt = -0.16 * F.hit(t - 12.5, 0.07) * (if t < 13 then 1 else 0)
-		local root = CF(V(0, rise(t), -0.5 * reach - jolt) + shake) * CFrame.Angles(0, rad(3 * F.bump(11.6, 12, 13.2, 14, t)), 0) * CFrame.Angles(rad(joint.rx(t) + gust * 0.35 + noise(t * 13, 7) * s * 1.6), 0, rad(noise(t * 11, 8) * s * 1.4))
+		local rx, ll, rl, lo, ro = joint.rx(t) + gust * 0.35, joint.ll(t), joint.rl(t), joint.lo(t), joint.ro(t)
+		-- (their feet are on the rock whatever they do; at the end they stand as the game has them stand)
+		local up = F.lerp(0.7 + Man.hips(rx, ll, rl, lo, ro), UP, F.io(14.2, 14.9, t))
+		local torso = CF(0, up, 0) * CFrame.Angles(rad(rx), 0, 0)
 		-- (the hips give way first: everything above follows a moment later)
-		local function a(name: string, lag: number, amp: number): number
-			return joint[name](max(0, t - lag)) + noise(t * 15, #name + string.byte(name) * 0.37) * s * amp
+		local function a(name: string, lag: number): number
+			return joint[name](max(0, t - lag))
 		end
-		local torso = root
-		local head = torso * CF(0, 1, 0) * CFrame.Angles(rad(a("hx", 0.03, 2) + breath * 0.4), rad(a("hy", 0.02, 2)), 0) * CF(0, 0.5, 0)
+		local head = torso * CF(0, 1, 0) * CFrame.Angles(rad(a("hx", 0.03) + breath * 0.4), rad(a("hy", 0.02)), 0) * CF(0, 0.5, 0)
 		local function arm(k: number, p: string, q: string): CFrame
-			return torso * CF(k, 0.5, 0) * CFrame.Angles(0, 0, k * rad(a(q, 0.025, 4) + breath * 0.5 + gust * 0.6)) * CFrame.Angles(rad(a(p, 0.025, 4) + gust * 0.8 * k), 0, 0) * CF(k * 0.5, -0.5, 0)
+			return torso * CF(k, 0.5, 0) * CFrame.Angles(0, 0, k * rad(a(q, 0.025) + breath * 0.5 + gust * 0.6)) * CFrame.Angles(rad(a(p, 0.025) + gust * 0.8 * k), 0, 0) * CF(k * 0.5, -0.5, 0)
 		end
-		local function leg(k: number, p: string, q: string): CFrame
-			return torso * CF(k * 0.5, -1, 0) * CFrame.Angles(0, 0, k * rad(a(q, 0, 1))) * CFrame.Angles(rad(a(p, 0.02, 1.5)), 0, 0) * CF(0, -1, 0)
+		local function leg(k: number, l: number, o: number): CFrame
+			return torso * CF(k * 0.5, -1, 0) * CFrame.Angles(0, 0, k * rad(o)) * CFrame.Angles(rad(l), 0, 0) * CF(0, -1, 0)
 		end
-		local right = arm(1, "ra", "rs")
-		kit:body({ torso = torso, head = head, left = arm(-1, "la", "ls"), right = right, leftLeg = leg(-1, "ll", "lo"), rightLeg = leg(1, "rl", "ro") })
-		X.root, X.palm = root, right * V(0, -1.05, 0)
+		kit:body({ torso = torso, head = head, left = arm(-1, "la", "ls"), right = arm(1, "ra", "rs"), leftLeg = leg(-1, ll, lo), rightLeg = leg(1, rl, ro) })
+		X.root = torso
 	end
-	X.PALM = V(1.4, -0.1, -2.5) -- (where it meets the water)
 
 	-- ── the camera ──
 	local function camera(t: number)
@@ -225,6 +207,7 @@ function Film.new(kit: any): any
 		X.storm, X.ember, X.amber, X.flash, X.breath = d, e, a, flash, breath
 	end
 
+	Man.new(X)
 	Sea.new(X)
 	Fire.new(X)
 	Stone.new(X)
@@ -239,8 +222,9 @@ function Film.new(kit: any): any
 		tide = if t < last then t else tide + (t - last) * (1 - 0.94 * F.bump(2.0, 2.06, 2.3, 2.7, t))
 		last, X.tide = t, tide
 		sky(t)
-		body(t)
 		camera(t)
+		X.man(t)
+		body(t)
 		X.fire(t)
 		X.sea(t)
 		X.stone(t)

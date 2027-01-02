@@ -342,7 +342,7 @@ function Power.install(L: any): any
 		local m = more or {}
 		return Scaling.unit({
 			rank = math.max(1, m.rank or sh.rank),
-			hands = ClassWays.hands(sh.class, kind, sh.rank),
+			hands = ClassWays.hands(sh.class, kind, sh.rank) * Scaling.EDGE.blow,
 			stat = if kind == "skill" then sh.moveStat else sh.blowStat,
 			gear = (1 + sh.gear) * (life and PW.wings[life] or 1) - 1,
 			training = training(life, sh, kind) + (m.training or 0),
@@ -380,7 +380,7 @@ function Power.install(L: any): any
 		-- (quick hands and telling blows count as strength too; a typical Hunter's are taken off)
 		local cs = L.combat(life)
 		local sure = (1 + cs.crit * (cs.critMult - 1)) / 1.13 * (0.95 / math.max(0.5, cs.haste))
-		return (a + b) / 2 * math.max(1, sure) / Scaling.typicalUnit(rank)
+		return (a + b) / 2 * math.max(1, sure) / Scaling.EDGE.blow / Scaling.typicalUnit(rank)
 	end
 
 	function PW.health(session: any, as: any?): number
@@ -402,7 +402,7 @@ function Power.install(L: any): any
 		end
 		more += select(2, PW.ownOf(life))
 		more += (if PW.perk(session, "body") then 0.05 else 0) + (if PW.perk(session, "body2") then 0.05 else 0)
-		return Scaling.health(sh.rank, sh.stats.vitality, more, sh.class)
+		return math.floor(Scaling.health(sh.rank, sh.stats.vitality, more, sh.class) * Scaling.EDGE.health + 0.5)
 	end
 	-- factors: a list of "this much gets through" factors (0.85: 15% less); each becomes points
 	function PW.taken(life: any, factors: { number }): number
@@ -432,11 +432,11 @@ function Power.install(L: any): any
 	end
 	local function blowOf(session: any, life: any, sh: any): number
 		local attack, _, rise = standing(session, life)
-		return Scaling.unit({ rank = math.max(1, sh.rank), hands = ClassWays.hands(sh.class, "attack", sh.rank), stat = sh.blowStat, gear = sh.gear, training = training(life, sh, "attack") + attack, rise = rise, own = sh.own })
+		return Scaling.unit({ rank = math.max(1, sh.rank), hands = ClassWays.hands(sh.class, "attack", sh.rank) * Scaling.EDGE.blow, stat = sh.blowStat, gear = sh.gear, training = training(life, sh, "attack") + attack, rise = rise, own = sh.own })
 	end
 	local function moveOf(session: any, life: any, sh: any): number
 		local _, skill, rise = standing(session, life)
-		return Scaling.unit({ rank = math.max(1, sh.rank), hands = ClassWays.hands(sh.class, "skill", sh.rank), stat = sh.moveStat, gear = sh.gear, training = training(life, sh, "skill") + skill, rise = rise, own = sh.own })
+		return Scaling.unit({ rank = math.max(1, sh.rank), hands = ClassWays.hands(sh.class, "skill", sh.rank) * Scaling.EDGE.blow, stat = sh.moveStat, gear = sh.gear, training = training(life, sh, "skill") + skill, rise = rise, own = sh.own })
 	end
 	-- what a weapon would do in this Hunter's hands: { name?, letters, needs, why, blow, now, change }
 	function PW.compare(life: any, gearId: any): any

@@ -112,7 +112,9 @@ local census = require("./block_census")(h, function(d)
 	return not (string.sub(n, 1, 3) == "Ult")
 end)
 local shaken, dimmed = {}, 0
-local shakeAt, shake, dim = Fx.shakeAt, Fx.shake, Pieces.dim
+local shakeAt, shake = Fx.shakeAt, Fx.shake
+local Post = h.optional("PostFx")
+local dim = Post.dim
 local mine, eyes = true, V(0, 0, 0)
 local fromUlt = 0
 Fx.shakeAt = function(pos, k, r)
@@ -127,8 +129,9 @@ Fx.shake = function(k)
 	end
 	return shake(k)
 end
-Pieces.dim = function(...)
-	if not mine and string.find(debug.traceback(), "UltFx", 1, true) then
+-- (at the picture itself, whoever asked for it: only what client/UltFx asked was counted here)
+Post.dim = function(...)
+	if not mine then
 		dimmed += 1
 	end
 	return dim(...)
@@ -177,7 +180,7 @@ end
 table.sort(list, function(a, b)
 	return a.id < b.id
 end)
-local bad: { [string]: { string } } = { call = {}, land = {}, left = {}, short = {}, block = {}, many = {}, way = {}, stays = {}, error = {}, far = {}, long = {}, alike = {} }
+local bad: { [string]: { string } } = { call = {}, land = {}, left = {}, short = {}, block = {}, many = {}, way = {}, stays = {}, error = {}, far = {}, long = {}, alike = {}, early = {} }
 local function fault(kind: string, id: string, what: string?)
 	table.insert(bad[kind], id .. (if what then " " .. what else ""))
 end
@@ -333,6 +336,18 @@ local function play(ab: any, whose: number)
 	if city and (#told.city == 0 or #told.after == 0) then
 		fault("land", id, "over the city: " .. #told.city .. " seen landing, " .. #told.after .. " left")
 	end
+	-- (a crown that gathers first, and says for how long, goes off when it strikes and not before)
+	for _, b in beats do
+		if b.d.ev and string.find(tostring(b.d.play), "_crown$") and tonumber(b.d.time) and tonumber(b.d.radius) then
+			for _, m in told.land do
+				if m.t < t0 + cast + b.t + b.d.time - 0.3 then
+					fault("early", id, string.format("%.1f s before its blow", t0 + cast + b.t + b.d.time - m.t))
+					break
+				end
+			end
+			break
+		end
+	end
 	if peak > U_MOST then
 		fault("many", id, tostring(peak))
 	end
@@ -443,7 +458,7 @@ if say then
 end
 local failed = 0
 local NAMES = {
-	{ "error", "none of them fails" }, { "call", "each is called" }, { "land", "each lands" }, { "left", "each leaves something" }, { "short", "each is drawn as far as it reaches (85%)" },
+	{ "error", "none of them fails" }, { "call", "each is called" }, { "land", "each lands" }, { "early", "no crown goes off before its blow" }, { "left", "each leaves something" }, { "short", "each is drawn as far as it reaches (85%)" },
 	{ "block", "none shows a plain block, a lit block or a bare ribbon" }, { "many", "none passes " .. U_MOST .. " pieces (the most: " .. most .. ")" }, { "way", "nothing solid stands between you and yourself" },
 	{ "far", "another's shakes nobody past 60 studs and dims nothing" }, { "stays", "nothing is left when it's over" },
 }

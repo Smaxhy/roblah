@@ -191,7 +191,10 @@ The story of the third island is one sentence long: somebody very old can't slee
 - **Before you.** Fishermen have called a warm patch of open sea the Kettle for three hundred years. Under it lies Lowharbor.
   The Deepwrights built it over something that breathes, and kept it asleep with one slow drum: tap, tap-tap, and the
   last beat left for the mountain itself. The last drummer lost the song in the middle. He still plays. Faster.
-- **You** put up one hand, and the wave stopped. It still stands on the beach: the Boilover.
+- **Korvane, the Waker**, woke it: a huge man of black stone, pale light in his cracks, three broken rings behind his head. He pulled the
+  mountain up out of the sea, let it boil over, and closed one hand, and the wave stopped one step from **you**. It still stands on the
+  beach: the Boilover. Doctor Crewe's reader says one word about him, SYSTEM. The old song says he wakes things to see who can put them
+  back to sleep. When it is quiet again he stands on the rim, nods once, and is gone. Nobody explains more than that here (`docs/DUNGEON_BENEATH.md`).
 - **The people**: Captain Holloway, whose jokes get worse as things do; Doctor Crewe, who waited all her life for this and gets no
   numbers; Old Pell, who says good morning to the mountain; Juno, eleven, with two spoons; Sabine Okoro, who was down there when it rose;
   Hank Dorsey and a helicopter that bits come off; Marn, whose boat ended up on a hill.

@@ -222,7 +222,16 @@ function NextGate.install(X: any): any
 
 	-- the last line on the light: a move this Gate opens; while every level gives something new, the next one's
 	-- gift; then the streak
-	function Next.pull(player: any): string?
+	function Next.stars(life: any, inc: any): string?
+		local HW = S.Engine and S.Engine.HunterWorld
+		local need = HW and HW.leapNeed and life and HW.leapNeed(X.sim, life)
+		local read = inc and tonumber(inc.readRank)
+		if not need or not read or read < need.rank - 2 then
+			return nil
+		end
+		return if read > need.rank - 2 then string.format("OVER YOUR RANK: %d STARS FOR A DOUBLE RANK-UP (%d OF %d)", need.above, need.stars, need.of) else string.format("GRADE A: %d STAR FOR A DOUBLE RANK-UP (%d OF %d)", need.clean, need.stars, need.of)
+	end
+	function Next.pull(player: any, inc: any?): string?
 		local session = S.sessions[player]
 		local Prog = S.HunterLive and S.HunterLive.progress
 		local slot = session and Prog and Prog.slotDue and Prog.slotDue(session)
@@ -233,7 +242,8 @@ function NextGate.install(X: any): any
 		if up and up.level <= T.levels then
 			return string.format("LEVEL %d: %s", up.level, string.upper(string.match(up.text, "^[^:.]+") or up.text))
 		end
-		return Next.streak(lifeOf(player))
+		-- (two ranks at once: how many stars this one brings, Engine/HunterWorld.leapNeed)
+		return Next.stars(lifeOf(player), inc) or Next.streak(lifeOf(player))
 	end
 
 	local function nameOf(p: any): string
@@ -289,7 +299,7 @@ function NextGate.install(X: any): any
 		table.sort(yes)
 		table.sort(others)
 		local lead, gone = leadOf(inst, player), ahead(inst)
-		local okP, pull = pcall(Next.pull, player)
+		local okP, pull = pcall(Next.pull, player, inc)
 		return {
 			pull = if okP then pull else nil, -- (what one more brings: the next level's gift, or the streak's pay)
 			rank = LETTERS[math.clamp(inc.readRank or 1, 1, 6)], word = X.danger(inc),
@@ -432,6 +442,12 @@ function NextGate.install(X: any): any
 		if life.flags.hw_reassess_waiting then
 			if session.letterSaid ~= life then
 				session.letterSaid = life
+				for _, L in { "C", "B", "A" } do
+					if life.flags["hw_on_aw_double_" .. L] then
+						S.pushTo(player, { notice = { key = "rankroad", level = "important", tone = "good", title = "DOUBLE RANK-UP", text = string.format("The letter is at home: straight to %s-rank. Press MY LIFE.", L) } })
+						return
+					end
+				end
 				S.pushTo(player, { notice = { key = "rankroad", level = "important", tone = "good", title = "A LETTER FOR YOU", text = "The Association wants to measure you again: a higher rank. It's at home. Press MY LIFE." } })
 			end
 			return

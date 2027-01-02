@@ -34,6 +34,8 @@ A short map of what exists now. The sections below go deeper. What the owner ask
 | Auction with the city | NPCs sell and bid (section 26) | `server/HunterLive/` (section 26 names the files) | `auction_check` |
 | Rank and class | nothing of a Hunter before 12; you wake up as the class you picked (section 27) | `Engine/HunterWorld.luau`, `client/UI/QuickStart.luau` | `before_twelve_check` |
 | Gear on the body | what you put on shows at once, in the city and in a Gate; EQUIP wherever you get something | `server/HunterLive/init.luau` (`refreshGear`), `client/UI/PutOn.luau` | `gear_on_body_check`, `put_on_check` |
+| City signs and shop fronts | every sign's words free and whole, nothing in the air, no two faces in one plane, no board without words; shapes of the packed street meshes taken piece by piece (`tools/blender/box_props.luau` writes `Hunter/PropShapes.luau`) | `Map.luau` (`shopFascia`), `CityDetail.streets`, `SolidKit`, `WorldKit` | `city_seen_check [list] plain\|near\|mid\|far`, pictures: `tools/ingame/city_shots` |
+| The camera in a home | nothing between your head and it, glass too; the windows' view is a closed box | `client/RoomCamera.luau`, `PlayerCamera.post`, `RoomShell.view` | `room_camera_check [home]` |
 | Drawn without meshes | where a place may not build meshes, people, monsters, weapons and the city stand in Roblox's own shapes, fitted to the real ones | `Hunter/SolidKit.luau`, `GarbWedges.luau`, `MonsterKit.luau`, `client/FxShipped.luau` | `solid_kit_check`, `garb_wedges_check`, `monster_solids_check`, `plain_fx_check` |
 | Friends | a server of their own, one party, the next Gate by one press, three Gates in an evening (`docs/FRIENDS.md`) | `server/HunterLive/WithFriends.luau`, `NextGate.luau`, `Together.luau` | `two_friends_check`, `with_friends_check` |
 | Music | one style, never silent in a Gate, a mood for each kind of moment (`docs/MUSIC.md`) | `Hunter/Score.luau`, `client/Music.luau`, `MusicWatch.luau` | `music_check` |
@@ -2431,6 +2433,9 @@ The owner: "improve the modes right now z modes look bery mediocre".
   A kit that is given up while it is still being made (its Hunter goes through a Gate) stops there (`Kit.stop`).
 - **To look at it:** `lune run tools/ingame/play arch_city DIR` (also `arch_hall`, `arch_isle`, `arch_room`), then
   `tools/ingame/sheet.sh DIR 20,36,60 OUT.jpg 3 640`. Its rules: `tests/arch_check`; its looks: `tests/arch_look_check`.
+- **Who raises Kettlehorn** is never the player: it is Korvane, the Waker, a huge man out of THE SYSTEM (`Films/Waker`: one list of blocks, as meshes
+  in the films, as the plain blocks where no mesh can be made, and as Parts for `KettlehornFilm`'s short crossing). `Films/Volcano/Man` moves him;
+  the player's own body stands on the rock behind him and only watches, and the film still ends with them standing where the server puts them.
 - **`client/Films`** plays a film made only by code: `Films.play("sixwings" | "volcano", opts)`. A film is a
   function of the second (`Films/SixWings`, `Films/Volcano`) that asks a kit for shapes, so any moment can be drawn
   alone. The kit in the game is `Films/Kit.luau` (every shape is made once as a mesh and copied; what can't be made
@@ -3067,3 +3072,21 @@ The owner: "Change the combat make it more cinematic and flashier make it look r
 - Look at it: `lune run tools/ingame/play combat_show OUT` with `PART=string|perfect|left|right|back|through|skill|ult CLASS=... RANK=1..6` (`HELD=1.3`: hold the key; `ULTS=1`: what an ultimate asks for); `TRACE=1` prints which way you
   face against every foe near you. All dodges on one sheet: `lune run tools/avatar/dodge_sheet.luau -- all OUT.json`.
 - Tests: `fight_show_check`, `blow_steer_check`, `anim_check`.
+
+## 41. Shorter bosses, a first hour with more in it, two ranks at once (2 January)
+The owner: "bosses take SUPER long", "the bosses are also a little too strong", "make the huntere a tinyy bit stronger", "a littl boring now early game", "give
+low levels a faster chance to double rank up".
+
+| What | Where |
+|---|---|
+| Bosses: less Health, fewer changes of phase, and a long fight tires it (by the clock alone, the same for everybody) | `Scaling.EASE`, `PHASE`, `TIRE` |
+| What every boss takes off you, in one place: 13% less, 7% less at the end of the game | `Scaling.BOSS_BITE`, asked once, in `strikePlayer` (`m.boss`, `m.mid`, `m.worldBoss`; `m.top` is the Measure's). Anything of a boss that doesn't go through there asks `Scaling.bossBite(m)` itself |
+| Old Bellows on a quiet day: Health and blows by how many stand there | `Scaling.BELLOWS` (`hp`, `each`, `blow`) |
+| Every Hunter: blows 10% harder, 8% more Health | `Scaling.EDGE`, on in `Power.luau` after the model's own ladder |
+| E and D Gates: six moods, never the same one twice running; **the dare** (E to C): a ring of light by the way out of a won hall. Step in and the next fight is the dare (a clock, half your Health at the end, a giant, all at once): a chest and a star. Walk past and nothing happens | `HunterLive/DungeonEarly.luau`; `Early.forceMood`, `Early.forceDare` for tests and films |
+| **Two ranks at once**, once in a life, E, D and C: stars for a Gate over your rank (2), a clear graded A or S (1), a dare won (1) | `HW.leapGate`, `HW.leapNeed`, `HW.reassess`; numbers `leap` in `Spec`; `life.gw.leap`, flag `double_ranked`. Nothing for being carried, for a story Gate or for under 40% of a fair share |
+| A cast that ends without a blow comes down; it was dropped in one frame (every roar in a change of phase) | `castWas` in `client/MonsterAnim.luau` |
+
+- Look at it: `DARE=giant lune run tools/ingame/play early_dare OUT`.
+- Tests: `early_gates_check`, `double_rank_check`, `scaling_check` (it prints how many mistakes a Hunter survives), `boss_scenes_check motion` (every boss, every frame of its scenes),
+  `play_pace_check plain DIFFICULTY weak 1 2 3` (seconds for an ordinary player in poor gear).

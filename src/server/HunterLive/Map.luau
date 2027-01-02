@@ -396,6 +396,9 @@ local function part(props: any, parent: Instance?): BasePart
 	for k, v in props do
 		(p :: any)[k] = v
 	end
+	if props.Position and not props.CFrame then
+		p.CFrame = CFrame.new(props.Position)
+	end
 	if NeonRule and p.Material == Enum.Material.Neon then
 		NeonRule.fit(p)
 	end
@@ -422,7 +425,7 @@ local function persistent(m: Model)
 	end)
 end
 -- THE CITY FROM FAR OFF: one plain block just inside each building's walls, always there. Near by it
--- can't be seen (the real walls are round it); past the streaming radius it is the building.
+-- can't be seen (the real walls are round it: it lies and turns as they do); past the streaming radius it is the building.
 local groundModel: Model? = nil
 local function farCity(root: Instance)
 	local m = model("FarCity", root)
@@ -430,7 +433,7 @@ local function farCity(root: Instance)
 	for _, b in Map.buildings do
 		local mass = b.model:FindFirstChild("Mass")
 		if mass and mass:IsA("BasePart") then
-			b.far = deco({ Name = "FarBuilding", Size = mass.Size - V(1.4, 1, 1.4), Position = b.center + V(0, b.h / 2 - 0.1, 0), Color = mass.Color:Lerp(Color3.fromRGB(150, 164, 184), 0.12), Material = Enum.Material.SmoothPlastic }, m)
+			b.far = deco({ Name = "FarBuilding", Size = mass.Size - V(1.4, 1, if b.model:GetAttribute("Place") then 5 else 1.4) - (if b.model:GetAttribute("Place") then V(2.6, 0, 0) else V(0, 0, 0)), CFrame = mass.CFrame * CFrame.new(0, -0.7, 0), Color = mass.Color:Lerp(Color3.fromRGB(150, 164, 184), 0.12), Material = Enum.Material.SmoothPlastic }, m)
 		end
 	end
 end
@@ -550,6 +553,17 @@ local FACE_NORMAL = { n = Enum.NormalId.Front, s = Enum.NormalId.Back, e = Enum.
 local CityDetail = require(script.Parent.CityDetail)
 local WINDOWS = { office = "windows_office", apartment = "windows_apartment", brick = "windows_brick", shops = "windows_apartment", warehouse = "windows_brick" }
 local PIER_CAP = 1
+-- A SHOP'S NAME over its awning: a thin board clear of the wall's own stone, on a box that reaches the wall. (Board
+-- and box in one was so deep that the kit's steel rim and lamps, cut for a thin board, came out as a shelf over the words.)
+-- `at` is the wall's face at the pavement, in the middle of the shop
+local function shopFascia(name: string, at: Vector3, front: string, wide: number, text: string, tone: Color3, parent: Instance): BasePart
+	local F = FACES[front]
+	local ns = front == "n" or front == "s"
+	deco({ Name = "SignBox", Size = if ns then V(wide - 0.8, 1.4, 0.85) else V(0.85, 1.4, wide - 0.8), Position = at + F.dir * 0.4 + V(0, 10.85, 0), Color = tone:Lerp(Color3.new(0, 0, 0), 0.35) }, parent)
+	local fascia = deco({ Name = name, Size = if ns then V(wide, 1.9, 0.5) else V(0.5, 1.9, wide), Position = at + F.dir * 1.05 + V(0, 10.85, 0), Color = tone }, parent)
+	signText(fascia, FACE_NORMAL[front], text, Color3.fromRGB(250, 243, 222), tone, Vector2.new(math.floor(72 * wide / 1.9), 72))
+	return fascia
+end
 local function building(parent: Instance, center: Vector3, w: number, d: number, h: number, opts: any?): (Model, BasePart)
 	local o = opts or {}
 	local m = model(uid(o.name or "Building"), parent)
@@ -573,6 +587,8 @@ local function building(parent: Instance, center: Vector3, w: number, d: number,
 	mass:SetAttribute("WorldHost", true)
 	local hide = o.hide or {}
 	local front = o.front or "n"
+	-- (does it wear a shop's name over its door?)
+	local named = look == "shops" or (look == "brick" and not o.name and o.sign ~= false)
 	-- window bands on every face that isn't an alley (the street floor of a shop, a walk-up or an
 	-- apartment block is its shopfront; each band's mesh is turned to look out of its face)
 	local storey = o.floor or 9
@@ -597,9 +613,19 @@ local function building(parent: Instance, center: Vector3, w: number, d: number,
 			if not hide[fk] then
 				local F = FACES[fk]
 				local ns = fk == "n" or fk == "s"
-				local size = if ns then V(w - .65, tall, 0.2) else V(0.2, tall, d - .65)
-				local out = F.dir * (if ns then d / 2 else w / 2)
-				role(deco({ Name = "Band", Size = size, Position = center + out + V(0, y, 0), Color = col, Material = mat }, m), kind, F.turn)
+				-- (a brick house has pale stones up its corners, a tenth of its width each: its windows stand between them)
+				local long = (if ns then w else d) * (if look == "brick" and f > 1 then 0.785 else 1) - .78
+				local size = if ns then V(long, tall, 0.2) else V(0.2, tall, long)
+				local out = F.dir * ((if ns then d / 2 else w / 2) + 0.035)
+				local band = role(deco({ Name = "Band", Size = size, Position = center + out + V(0, y + 0.03, 0), Color = col, Material = mat }, m), kind, F.turn)
+				-- (these walls have pillars at each third or sixth of their width: six windows, or twelve, stand between them)
+				if kind == "windows_apartment" and (look == "apartment" or look == "shops") and long > 18 then
+					band:SetAttribute("WorldBays", if long > 66 then 12 else 6)
+				end
+				-- (no balconies or deep sills over a shop's name: they hung before it)
+				if f == 2 and fk == (o.front or "n") and (o.fascia or o.shopfront ~= false and named) then
+					band:SetAttribute("WorldBare", true)
+				end
 			end
 		end
 	end
@@ -626,7 +652,7 @@ local function building(parent: Instance, center: Vector3, w: number, d: number,
 			local F = FACES[fk]
 			local ns = fk == "n" or fk == "s"
 			local tall = math.min(h * 0.45, 26)
-			local at = center + F.dir * ((if ns then d / 2 else w / 2) + 1.3) + (if ns then V(w / 2 - 3, h * 0.55, 0) else V(0, h * 0.55, d / 2 - 3))
+			local at = center + F.dir * ((if ns then d / 2 else w / 2) + 1.36) + (if ns then V(w / 2 - 3, h * 0.55, 0) else V(0, h * 0.55, d / 2 - 3))
 			local sign = role(deco({ Name = "Sign", Size = if ns then V(2.6, tall, 0.6) else V(0.6, tall, 2.6), Position = at, Color = c, Material = Enum.Material.Neon }, m), "sign_blade", F.turn)
 			sign:SetAttribute("NeonOK", true)
 			covered(deco({ Name = "SignArm", Size = if ns then V(0.4, 0.4, 1.2) else V(1.2, 0.4, 0.4), Position = at + V(0, tall * 0.36, 0) - F.dir * 0.75, Color = DARK, Material = METAL }, m))
@@ -646,13 +672,12 @@ local function building(parent: Instance, center: Vector3, w: number, d: number,
 	if o.shopfront ~= false then
 		local aw = math.min(faceLen - 4, 18)
 		role(deco({ Name = "Awning", Size = if nsFront then V(aw, 0.4, 4) else V(4, 0.4, aw), Position = center + F.dir * (depth + 2) + V(0, 8, 0), Color = o.awning or NEON[rng:NextInteger(1, #NEON)], Material = Enum.Material.Fabric }, m), "awning", F.turn)
-		role(deco({ Name = "Door", Size = if nsFront then V(5, 7.5, 0.3) else V(0.3, 7.5, 5), Position = center + F.dir * (depth + 0.42) + V(0, 4.4, 0), Color = Color3.fromRGB(60, 80, 96), Material = Enum.Material.Glass, Transparency = 0.3 }, m), "door_shop", F.turn)
+		role(deco({ Name = "Door", Size = if nsFront then V(5, 7.5, 0.3) else V(0.3, 7.5, 5), Position = center + F.dir * (depth + 0.47) + V(0, 4.4, 0), Color = Color3.fromRGB(60, 80, 96), Material = Enum.Material.Glass, Transparency = 0.3 }, m), "door_shop", F.turn)
 		-- (its name on a fascia over the awning: one clear line, its own)
-		if look == "shops" or (look == "brick" and not o.name and o.sign ~= false) then
+		if named then
 			local ci, cj = Map.cellAt(center)
 			local tone = Color3.fromRGB(28, 38, 52):Lerp(accent, 0.22)
-			local fascia = deco({ Name = "ShopSign", Size = if nsFront then V(math.min(aw + 4, faceLen - 3), 2.2, 1.7) else V(1.7, 2.2, math.min(aw + 4, faceLen - 3)), Position = center + F.dir * (depth + 0.35) + V(0, 11.1, 0), Color = tone }, m)
-			signText(fascia, FACE_NORMAL[front], CityDetail.shopName(district and district.id, ci, cj, #Map.shops), Color3.fromRGB(250, 243, 222), tone, Vector2.new(640, 66))
+			shopFascia("ShopSign", center + F.dir * depth, front, math.min(aw + 4, faceLen - 3), CityDetail.shopName(district and district.id, ci, cj, #Map.shops), tone, m)
 		end
 		table.insert(Map.shelters, center + F.dir * (depth + 3) + V(0, 0.7, 0))
 		table.insert(Map.shops, { door = center + F.dir * (depth + 0.1) + V(0, 0.6, 0), dir = F.dir, ns = nsFront, model = m })
@@ -667,7 +692,7 @@ local function building(parent: Instance, center: Vector3, w: number, d: number,
 	-- (a glass tower is a curtain wall: no corners or piers of its own)
 	for _, sx in if glass then {} else { -1, 1 } do
 		for _, sz in if front == "n" then { -1 } elseif front == "s" then { 1 } else { -1, 1 } do
-			covered(deco({ Name = "Corner", Size = V(1.4, h - 1.2, 1.4), Position = center + V(sx * w / 2, h / 2, sz * d / 2), Color = trim, Material = trimMat }, m))
+			covered(deco({ Name = "Corner", Size = V(1.4 + #Map.buildings % 3 * 0.07, h - 1.2, 1.4 + #Map.buildings % 3 * 0.07), Position = center + V(sx * w / 2, h / 2, sz * d / 2), Color = trim, Material = trimMat }, m))
 		end
 	end
 	for _, fk in FACE_ORDER do
@@ -918,7 +943,7 @@ local function container(at: Vector3, yaw: number, level: number, parent: Instan
 		if stacked and not frame then
 			break
 		end
-		covered(deco({ Name = "ContainerRib", Size = V(if frame then 8.3 else 8.2, if frame then 8.5 else 7.7, r[2]), CFrame = cf * CFrame.new(0, 0, r[1]), Color = paint:Lerp(Color3.new(0, 0, 0), 1 - r[3]), Material = METAL }, parent))
+		covered(deco({ Name = "ContainerRib", Size = V(if frame then 8.3 else 8.2, if frame then 8.56 else 7.7, r[2]), CFrame = cf * CFrame.new(0, 0, r[1]), Color = paint:Lerp(Color3.new(0, 0, 0), 1 - r[3]), Material = METAL }, parent))
 	end
 end
 
@@ -971,7 +996,7 @@ function BUILD.shops(m, center, c)
             local h=heights(24,48)
             local p=center+V(28*sx,0,26*sz)
             local shop=building(m,p,34,38,h,{look="shops",front=if sz<0 then "n" else "s"})
-            deco({Name="Showroom",Size=V(.3,8,32),Position=center+V(sx*10.6,5,sz*26),Color=ink,Material=Enum.Material.Glass},shop)
+            deco({Name="Showroom",Size=V(.3,8,32),Position=center+V(sx*10.5,5,sz*26),Color=ink,Material=Enum.Material.Glass},shop)
             deco({Name="Folded awning",Size=V(6,.45,34),CFrame=CFrame.new(center+V(sx*8,10,sz*26))*CFrame.Angles(0,0,sx*.18),Color=tint,Material=Enum.Material.Fabric},shop)
             deco({Name="Shop light",Size=V(.24,.32,33),Position=center+V(sx*5,9.45,sz*26),Color=Color3.fromRGB(255,217,142),Material=Enum.Material.Neon},shop)
             for k=-1,1 do
@@ -1043,9 +1068,11 @@ function BUILD.apartments(m, center, c, tall: boolean?)
                 end
             end
         end
-        for j=-7,7 do street("Skylight rib",j*2,10.45,0,.38,.35,13,wood,Enum.Material.Wood) end
+        for j=-6,6 do street("Skylight rib",j*2,11.75,0,.38,.35,13,wood,Enum.Material.Wood) end
+        -- (the ribs lie on two beams over the arcades, above the corner shop's name)
+        for _,s in {-1,1} do street("Skylight beam",0,11.05,s*6.4,26,1.1,.4,wood,Enum.Material.Wood) end
         for j=-2,2 do
-            street("Pendant",j*4,9.35,0,.12,2,.12,slate)
+            street("Pendant",j*4,10,0,.12,3.3,.12,slate)
             street("Opal",j*4,7.8,0,1.35,1.35,1.35,warm,Enum.Material.Neon).Shape=Enum.PartType.Ball
         end
         local door=street("Concierge",1,1.4,-4,5,2.8,1.6,jade)
@@ -1106,13 +1133,8 @@ function BUILD.lowrise(m, center, c)
 		local h = heights(20, 36)
 		local face = if south then 1 else -1
 		local tone = ({Color3.fromRGB(57,139,145),Color3.fromRGB(184,87,58),Color3.fromRGB(96,101,167),Color3.fromRGB(204,147,72)})[(b+c.i+c.j)%4+1]
-		local front = at + V(0,0,face*18.15)
-		for _,x in {-15,15} do
-			deco({Name="CornerBrick",Position=front+V(x,(h+9.4)/2,0),Size=V(2,h-9.4,.65),Color=tone,Material=Enum.Material.Brick},m)
-		end
-		local fascia=deco({Name="ShopFront",Position=front+V(0,12.4,face*.26),Size=V(25,2.4,.84),Color=tone},m)
-		signText(fascia,if south then Enum.NormalId.Back else Enum.NormalId.Front,CityDetail.shopName(c.district.id, c.i, c.j, b),Color3.fromRGB(248,242,217),tone,Vector2.new(640,76))
-		building(m, at, w, w, h, { look = if (b + c.i) % 2 == 0 then "brick" else "apartment", front = if south then "s" else "n", sign = false, awning = tone })
+		shopFascia("ShopFront", at + V(0, 0, face * 18), if south then "s" else "n", 24, CityDetail.shopName(c.district.id, c.i, c.j, b), tone, m)
+		building(m, at, w, w, h, { look = if (b + c.i) % 2 == 0 then "brick" else "apartment", front = if south then "s" else "n", sign = false, fascia = true, awning = tone })
 	end
 	-- the lanes
 	local lane = Color3.fromRGB(122, 120, 116)
@@ -1224,7 +1246,6 @@ function BUILD.hq(m, center, c)
 	local face = at.Z - d / 2
 	local plate = role(deco({ Name = "AssocSign", Size = V(48, 7, 0.4), Position = V(at.X, 16, face - 2.1), Color = Color3.fromRGB(240, 244, 255), Material = Enum.Material.SmoothPlastic }, b), "sign_frame")
 	signText(plate, Enum.NormalId.Front, "HUNTER ASSOCIATION", Color3.fromRGB(28, 70, 160), Color3.fromRGB(240, 244, 255))
-	signText(plate, Enum.NormalId.Back, "HUNTER ASSOCIATION", Color3.fromRGB(28, 70, 160), Color3.fromRGB(240, 244, 255))
 	-- (a board stands clear of the windows' frames, on a backing that reaches the wall)
 	deco({ Name = "SignBack", Size = V(44, 5, 2), Position = V(at.X, 16, face - 0.98), Color = DARK, Material = METAL }, b)
 	-- the crown: the Association's blue, lit
@@ -1396,7 +1417,7 @@ function GROUP_BUILD.plaza(m, g)
 	end
 	-- broad bands of darker stone from the fountain to the square's four sides
 	for _, w in { { V(g.w - 40, 0.08, 9), V(0, 0, 0) }, { V(9, 0.08, g.d - 20), V(0, 0, 0) } } do
-		deco({ Name = "PlazaBand", Size = w[1], Position = c + V(0, 0.71, 0) + w[2], Color = Color3.fromRGB(132, 128, 122), Material = Enum.Material.Slate }, m)
+		deco({ Name = "PlazaBand", Size = w[1], Position = c + V(0, 0.67, 0) + w[2], Color = Color3.fromRGB(132, 128, 122), Material = Enum.Material.Slate }, m)
 	end
 	for k, d in { 78, 58 } do
 		deco({ Name = "PlazaRing", Shape = Enum.PartType.Cylinder, Size = V(0.1, d, d), CFrame = CFrame.new(c + V(0, 0.71 + k * 0.03, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = if k == 1 then Color3.fromRGB(132, 128, 122) else Color3.fromRGB(204, 196, 182), Material = Enum.Material.Slate }, m)
@@ -1558,7 +1579,7 @@ function GROUP_BUILD.works(m, g)
 	local steel = Color3.fromRGB(150, 110, 70)
 	for _, x in { -30, -10, 10, 30 } do
 		for _, z in { -30, -10, 10, 30 } do
-			part({ Name = "Column", Size = V(2, 120, 2), Position = frame + V(x, 60.6, z), Color = steel, Material = METAL }, m)
+			part({ Name = "Column", Size = V(2, 119.8, 2), Position = frame + V(x, 60.5, z), Color = steel, Material = METAL }, m)
 		end
 	end
 	for f = 1, 6 do
@@ -1572,7 +1593,8 @@ function GROUP_BUILD.works(m, g)
 	for k = -3, 3 do
 		role(deco({ Name = "Barrier", Size = V(10, 3, 0.5), Position = Map.blockCenter(g.i0, g.j0) + V(k * 11, 2, -BLOCK / 2 + 4), Color = if k % 2 == 0 then Color3.fromRGB(240, 140, 30) else Color3.fromRGB(240, 240, 240) }, m), "barrier_panel")
 	end
-	local plate = role(deco({ Name = "Hoarding", Size = V(40, 6, 0.4), Position = Map.blockCenter(g.i0, g.j0) + V(30, 6, -BLOCK / 2 + 4), Color = Color3.fromRGB(240, 156, 60) }, m), "sign_frame")
+	local plate = role(deco({ Name = "Hoarding", Size = V(40, 6, 0.4), Position = Map.blockCenter(g.i0, g.j0) + V(30, 6, -BLOCK / 2 + 3.85), Color = Color3.fromRGB(240, 156, 60) }, m), "sign_frame")
+	plate.Position += V(0, 0, 0.65)
 	signText(plate, Enum.NormalId.Front, "NEW TOWN: BUILDING TOMORROW", Color3.fromRGB(30, 30, 34), Color3.fromRGB(240, 156, 60))
 	addSite("works_pit", "construction", Map.blockCenter(g.i0, g.j1) + V(0, 1.2, 0), "the New Town building site")
 	addSite("works_frame", "construction", frame + V(0, 0.6, -46), "the tower frame in New Town")
@@ -1708,7 +1730,7 @@ local function bridge(root: Model, k: number, grand: boolean)
 	for side = -1, 1, 2 do
 		part({ Name = "BridgeWalk", Size = V(6, 3.1, len), Position = V(x + side * (ROAD / 2 + 3), -0.95, zMid), Color = CONCRETE, Material = Enum.Material.Concrete }, m)
 		part({ Name = "Parapet", Size = V(0.8, 3.4, len), Position = V(x + side * (ROAD / 2 + 6.4), 2.3, zMid), Color = Color3.fromRGB(196, 196, 190), Material = Enum.Material.Concrete }, m)
-		deco({ Name = "Fascia", Size = V(1, 2, len), Position = V(x + side * (ROAD / 2 + 6.4), -1.6, zMid), Color = if grand then Color3.fromRGB(200, 70, 60) else Color3.fromRGB(120, 124, 132), Material = METAL }, m)
+		deco({ Name = "Fascia", Size = V(1, 2, len - 0.2), Position = V(x + side * (ROAD / 2 + 6.4), -1.6, zMid), Color = if grand then Color3.fromRGB(200, 70, 60) else Color3.fromRGB(120, 124, 132), Material = METAL }, m)
 	end
 	for side=-1,1,2 do
         local px=x+side*(ROAD/2+6.7)
@@ -2051,7 +2073,7 @@ local function railCity(name,origin,accent,tagline,style)
     for _,side in {-1,1} do
         for i=-3,3 do
             if i==0 then continue end
-            local x,z=side*(if side==1 and i>0 then 22 else 24),i*49
+            local x,z=side*(if side==1 and i>0 then 22 else 24),(if math.abs(i)==1 then i*44 else i*49) -- (between the shop signs)
             box("TreeTrunk",x,4,z,1.2,8,1.2,rgb(87,65,56),mat.Wood)
             local crown=box("Crown",x,10,z,9,10,9,if style=="rail" then rgb(220,154,168) elseif style=="brick" then rgb(196,127,61) else rgb(58,126,97),mat.Grass)
             crown.Shape=Enum.PartType.Ball crown.CastShadow=true
@@ -2097,7 +2119,8 @@ local function railCity(name,origin,accent,tagline,style)
                 local z=-12-j*21
                 box("Arcade",side*15,7,z,2,14,2,cream,mat.Sandstone,true)
                 box("Brass foot",side*15,1,z,2.4,2,2.4,accent,mat.Metal)
-                box("Sun sail",side*7.5,15,z,15.4,.28,17,if j%2==0 then cream else accent,mat.Fabric).CFrame*=CFrame.Angles(0,0,-side*.19)
+                -- (none before the board with the square's name)
+                if j<6 then box("Sun sail",side*7.5,15,z,15.4,.28,17,if j%2==0 then cream else accent,mat.Fabric).CFrame*=CFrame.Angles(0,0,-side*.19) end
             end
             for i=1,6 do
                 local w=26-i*3
@@ -2366,7 +2389,7 @@ function Map.build(parent: Instance): Model
 						role(deco({ Name = "Tray", Size = V(2.7, 0.9, 3), Position = V(x - 3.6 + t * 2.9, 4.45, zz - side * 0.7), Color = ware[t % #ware + 1], Material = Enum.Material.SmoothPlastic }, st), "stall_tray")
 					end
 					deco({ Name = "Cloth", Size = V(10.2, 2.2, 0.2), Position = V(x, 2.7, zz - side * 2.6), Color = stalls[(n + 2) % #stalls + 1]:Lerp(Color3.fromRGB(240, 232, 214), 0.35), Material = Enum.Material.Fabric }, st)
-					deco({ Name = "StallLamp", Size = V(0.9, 1.3, 0.9), Position = V(x - 3.6, 7.85, zz - side * 2.4), Color = Color3.fromRGB(255, 196, 120), Material = Enum.Material.Neon }, st)
+					deco({ Name = "StallLamp", Size = V(0.9, 1.3, 0.9), Position = V(x - 4.95, 7.4, zz - side * 2.4), Color = Color3.fromRGB(255, 196, 120), Material = Enum.Material.Neon }, st)
 					for _, px in { -5.6, 5.6 } do
 						for _, pz in { -2.7, 2.7 } do
 							covered(deco({ Name = "StallPole", Size = V(0.4, 7.9, 0.4), Position = V(x + px, 4.55, zz + pz), Color = Color3.fromRGB(106, 76, 50), Material = Enum.Material.Wood }, st))
@@ -2508,7 +2531,7 @@ function Map.build(parent: Instance): Model
     local x=j*1.65
     local red=Color3.fromRGB(193,55,42)
     panel("Awning",V(1.64,.35,5.6),10.6,x,0,if j%2==0 then red else Color3.fromRGB(242,200,140)).Material=Enum.Material.Fabric
-    panel("Lantern",V(.72,1.1,.72),9.35,x,-2.5,if j%2==0 then red else Color3.fromRGB(250,176,81)).Material=Enum.Material.Neon
+    panel("Lantern",V(.72,1.1,.72),10.05,x,-2.9,if j%2==0 then red else Color3.fromRGB(250,176,81)).Material=Enum.Material.Neon
    end
   elseif name=="Park" then
    for j=-4,4 do

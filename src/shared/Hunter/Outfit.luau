@@ -28,6 +28,7 @@ function Outfit.dress(ctx: any, Looks: any)
 	local gloved = look.gloves == "gauntlets" or look.gloves == "rune_gauntlets" or look.gloves == "claws" or look.gloves == "shade_claws" or look.gloves == "bracers" or look.gloves == "tor_bracers"
 	local color = Looks.color("PALETTE", look.topColor)
 	local top = GarbSets.top(topDef, {
+		worn = ctx.wornArmor ~= nil,
 		armoured = ctx.wornArmor ~= nil or ctx.armoured or (set.chest ~= nil and set.chest ~= "breast") or set.vest == true,
 		noHood = hwDef ~= nil and hwDef.hidesHair == true and not ctx.civilian,
 		bracers = set.bracers ~= nil or gloved, belt = set.belt ~= nil, color = color,

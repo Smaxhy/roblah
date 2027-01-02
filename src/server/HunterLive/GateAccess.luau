@@ -110,6 +110,24 @@ function GateAccess.install(S: any): any
 		local W = S.HunterLive and S.HunterLive.guildWars
 		return W and W.challenge
 	end
+	-- what a guild of this life's own asks for, and how far you are (Events/Saga_Guild: sg_guild_found)
+	local OWN_AGE, OWN_FEE = 20, 50
+	local function ownGuild(life: any): any
+		local f = life.flags
+		local job = life.career and life.career.id
+		local theirs = job == "guild_hunter" or job == "elite_guild" or (life.gd ~= nil and life.gd.guild ~= nil)
+		local money = math.max(0, math.floor(life.money or 0))
+		return {
+			on = f.sgg_on == true or f.sgg_own == true, fell = f.fate_guild_fell == true, fee = OWN_FEE,
+			busy = life.pending ~= nil,
+			needs = {
+				{ id = "licence", ok = f.licensed == true, text = "A Hunter license", why = "You need a Hunter license first." },
+				{ id = "age", ok = life.age >= OWN_AGE, text = "Age " .. OWN_AGE, have = life.age, of = OWN_AGE, why = string.format("You can found a guild at %d. %d more %s.", OWN_AGE, OWN_AGE - life.age, if OWN_AGE - life.age == 1 then "year" else "years") },
+				{ id = "free", ok = not theirs and not f.world_rewritten, text = "Not in another guild", why = if f.world_rewritten then "There are no Gates in this world now, and no guilds." else "Leave your guild first. Then the form is yours." },
+				{ id = "fee", ok = money >= OWN_FEE, soft = true, text = string.format("%d million won, or an investor pays", OWN_FEE), have = math.min(money, OWN_FEE), of = OWN_FEE },
+			},
+		}
+	end
 	local function view(player: Player?, life: any): any
 		if wars() then
 			wars().tidy(life)
@@ -125,6 +143,7 @@ function GateAccess.install(S: any): any
 			table.insert(live, lv)
 		end
 		v.live = { lots = live, running = GA.livePlace ~= nil }
+		v.own = ownGuild(life)
 		return v
 	end
 	GA.view = view
@@ -154,6 +173,29 @@ function GateAccess.install(S: any): any
 			return bad
 		end
 		return { ok = true, guilds = view(player, life) }
+	end
+
+	-- FOUNDING ONE from the guild page (UI/GuildFound): the Association's form, the same card DO > Found a guild puts on
+	-- the table, and no action of the year spent on asking for it. It costs on the card, and the card asks again
+	function handlers.gdFound(player, session)
+		local life, bad = needLife(session)
+		if not life then
+			return bad
+		end
+		local own = ownGuild(life)
+		if own.on then
+			return { ok = false, error = "You have a guild already." }
+		end
+		for _, n in own.needs do
+			if not n.ok and not n.soft then
+				return { ok = false, error = n.why }
+			end
+		end
+		local report, err = sim:forceEvent(life, "sg_guild_found")
+		if not report then
+			return { ok = false, error = err }
+		end
+		return respond(player, session, report)
 	end
 
 	function handlers.gdApply(player, session, payload)

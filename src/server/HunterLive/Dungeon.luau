@@ -209,7 +209,11 @@ local TWISTS = {
 	{ id = "champions", name = "Champions", line = "More elites, and every crystal is likelier.", elites = 1, drops = 1.3 },
 }
 Dungeon.TWISTS = TWISTS
+Dungeon.Early = require(script.Parent:WaitForChild("DungeonEarly")) :: any -- (a young Hunter's Gates: moods and the dare)
 local function twistsFor(seed: number, rank: number): { any }
+	if rank <= Dungeon.Early.TUNE.upTo then
+		return { Dungeon.Early.mood(seed) } -- (E and D: one you can see)
+	end
 	local n = #TWISTS
 	local a = (math.floor(seed) * 7 + 3) % n + 1
 	local out = { TWISTS[a] }
@@ -774,7 +778,7 @@ function Dungeon.install(L: any)
 		end
 		local boss = nil
 		if inst.boss then
-			boss = { name = inst.boss.name, title = inst.boss.title, hp = math.max(0, math.floor(hpOf(inst.boss.m))), maxHp = inst.boss.maxHp or 1, phase = inst.boss.phase, phases = inst.boss.phases, mid = inst.boss.mid or nil }
+			boss = { name = inst.boss.name, title = inst.boss.title, hp = math.max(0, math.floor(hpOf(inst.boss.m))), maxHp = inst.boss.maxHp or 1, phase = inst.boss.phase, phases = inst.boss.phases, mid = inst.boss.mid or nil, tired = inst.boss.tired }
             if not inst.game then
                 boss.pressure,boss.guardState=require(script.Parent.GuardBreak).read(inst.boss,os.clock())
             end
@@ -834,6 +838,9 @@ function Dungeon.install(L: any)
 			objective = if player and D.hoardsLeft(inst, player) > 0 then "Open the boss's chest" else "Step into the EXIT light"
 		elseif inst.state == "lost" then
 			objective = "The raid is lost."
+		end
+		if inst.dare and D.early and (inst.state == "fight" or inst.state == "boss") and inst.at == inst.dare.to then
+			objective = D.early.line(inst) or objective
 		end
 		if inst.beneath and D.beneath then
 			objective = D.beneath.way.goal(inst) -- (won, and there is no way out)
@@ -1134,6 +1141,10 @@ function Dungeon.install(L: any)
 		if m.gameShield then
 			return amount * 0.2, true
 		end
+		-- (a long fight: it tires, and takes more. Scaling.TIRE, set by the room's step)
+		if m.tired then
+			amount *= m.tired
+		end
 		-- (no blow takes a boss past its next phase: Scaling.PHASE)
 		if m.phaseAt then
 			amount = math.min(amount, math.max(1, hpOf(m) - m.phaseAt + 0.5))
@@ -1271,6 +1282,9 @@ function Dungeon.install(L: any)
 			m.def.dmg *= RED.dmg
 		end
 		m.lastHp = m.hum.Health
+		if inst.twists and D.early then
+			D.early.born(inst, m)
+		end
 		-- (a mana surge in the room: everything in it is driven on by it)
 		if room.surge then
 			m.empoweredUntil = os.clock() + 9999
@@ -1468,9 +1482,25 @@ function Dungeon.install(L: any)
 			m.inertUntil = untilT
 			m.busyUntil = math.max(m.busyUntil or 0, untilT)
 			m.cool = math.max(m.cool or 0, untilT + 0.4)
+			m.filmUntil = untilT
 			pcall(function()
 				if not (m.model and m.model.Parent) then
 					return -- (its body is gone already)
+				end
+				-- (it stops where it is: one that was on its way to somebody slid on through its own scene, a blow it had
+				-- drawn back came in the middle of it, and its marked one lay under every pose it was given)
+				local r = m.model.PrimaryPart
+				if r and m.hum.Health > 0 and not r.Anchored then
+					m.hum:MoveTo(r.CFrame.Position)
+					local v = r.AssemblyLinearVelocity
+					r.AssemblyLinearVelocity = Vector3.new(0, math.min(v.Y, 0), 0)
+				end
+				m.interruptAt = os.clock()
+				if m.model:GetAttribute("Charging") == "blow" then
+					m.model:SetAttribute("Charging", nil)
+				end
+				if m.model:GetAttribute("BossMotion") ~= "overture" then
+					m.model:SetAttribute("BossImpact", nil)
 				end
 				local ff = Instance.new("ForceField")
 				ff.Name = "Intro"
@@ -1482,6 +1512,9 @@ function Dungeon.install(L: any)
 		if inst.boss then
 			inst.boss.nextPattern = untilT + (if midFight then 1.2 else 2)
 			inst.boss.startedAt = if midFight and inst.boss.startedAt then inst.boss.startedAt + secs else untilT
+			if inst.boss.hurtAt then
+				inst.boss.hurtAt += secs
+			end
 		end
 		-- (and nothing at all can hurt a Hunter whose camera is on it)
 		for _, player in standing(inst) do
@@ -1503,6 +1536,7 @@ function Dungeon.install(L: any)
 		local more, was = untilT - math.max(it.untilT, os.clock() - 1), it.untilT
 		for _, m in it.room.monsters or {} do
 			m.inertUntil = math.max(m.inertUntil or 0, untilT)
+			m.filmUntil = math.max(m.filmUntil or 0, untilT)
 			m.busyUntil = math.max(m.busyUntil or 0, untilT)
 			m.cool = math.max(m.cool or 0, untilT + 0.4)
 		end
@@ -1622,6 +1656,7 @@ function Dungeon.install(L: any)
 		local free = now + 0.45
 		for _, m in it.room.monsters or {} do
 			m.inertUntil = free
+			m.filmUntil = free
 			if (m.busyUntil or 0) <= it.untilT then
 				m.busyUntil = free
 			end
@@ -1631,6 +1666,9 @@ function Dungeon.install(L: any)
 		if inst.boss then
 			if it.midFight then
 				inst.boss.startedAt = (inst.boss.startedAt or free) - math.max(0, it.untilT - free)
+				if inst.boss.hurtAt then
+					inst.boss.hurtAt -= math.max(0, it.untilT - free)
+				end
 				inst.boss.nextPattern = free + 1.2
 			else
 				inst.boss.nextPattern = free + 2
@@ -1659,6 +1697,7 @@ function Dungeon.install(L: any)
 		room.holdUntil = nil
 		for _, m in room.monsters or {} do
 			m.inertUntil = nil
+			m.filmUntil = nil
 			pcall(function()
 				local ff = m.model:FindFirstChild("Intro")
 				if ff then
@@ -1898,9 +1937,10 @@ function Dungeon.install(L: any)
 				local hl = Instance.new("Highlight")
 				hl.Name = "Enchanted"
 				hl.FillColor = Color3.fromRGB(190, 120, 255)
-				hl.FillTransparency = 0.75
-				hl.OutlineColor = Color3.fromRGB(235, 200, 255)
-				hl.OutlineTransparency = 0
+				hl.FillTransparency = 0.85
+				hl.OutlineColor = Color3.fromRGB(190, 130, 250)
+				hl.OutlineTransparency = 0.3
+				hl.DepthMode = Enum.HighlightDepthMode.Occluded
 				hl.Parent = m.model
 			end)
 		end
@@ -1916,6 +1956,7 @@ function Dungeon.install(L: any)
 		if D.classTrial.measure and D.classTrial.measure.owns(inst.boss) then
 			-- (it runs itself: no rage of everybody's, no weak point, no warning of either)
 			inst.boss.enraged, inst.boss.warned, inst.newsEvery = true, true, math.huge
+			m.top = true -- (Scaling.BOSS_BITE)
 			local okO, whyO = pcall(D.classTrial.measure.boss, inst, room, inst.boss)
 			if not okO then
 				warn("[Dungeon] a boss of the Measure: " .. tostring(whyO))
@@ -2054,6 +2095,9 @@ function Dungeon.install(L: any)
 		if inst.way and D.ways then
 			D.ways.few(inst, room)
 		end
+		if inst.dare and D.early then
+			D.early.waves(inst, room)
+		end
 		if room.fewer and room.waves and room.waves[1] then
 			room.waves[1] = math.max(2, math.floor(room.waves[1] * room.fewer + 0.5)) -- (DungeonSecrets: the drawing)
 		end
@@ -2078,6 +2122,12 @@ function Dungeon.install(L: any)
 		end
 		if room.turn and D.turns then
 			D.turns.wake(inst, room, os.clock())
+		end
+		if D.early and inst.raid then
+			local okE, errE = pcall(D.early.wake, inst, room)
+			if not okE then
+				warn("[Dungeon] the dare, in a hall: " .. tostring(errE))
+			end
 		end
 		if D.coins then
 			pcall(D.coins.wake, inst, room)
@@ -2128,6 +2178,9 @@ function Dungeon.install(L: any)
 				D.classTrial.boss(inst)
 			end
 			inst.state = "boss"
+			if D.beneath then
+				pcall(D.beneath.way.boss, inst)
+			end
 			for _, player in if L.rush then standing(inst) else {} do
 				pcall(L.rush, player, Dungeon.TUNING.RUSH, math.max(0, (room.holdUntil or 0) - os.clock()) + Dungeon.TUNING.CHARGE)
 			end
@@ -3343,6 +3396,7 @@ function Dungeon.install(L: any)
 			elseif af == "swift" then
 				m.swift = true
 				m.hum.WalkSpeed *= 1.35
+				m.baseSpeed = m.baseSpeed and m.baseSpeed * 1.35
 				m.def.speed = (m.def.speed or m.hum.WalkSpeed) * 1.35
 			elseif af == "vampiric" then
 				m.vampiric = 0.06
@@ -3352,7 +3406,7 @@ function Dungeon.install(L: any)
 			elseif af == "berserk" then
 				m.berserk = true
 				m.berserkCd = m.def.cd or 1.1
-				m.berserkSpeed = m.hum.WalkSpeed
+				m.berserkSpeed = math.max(m.hum.WalkSpeed, m.baseSpeed or 0) -- (never the pace of one that was held just then)
 				m.berserkSet = m.hum.WalkSpeed
 			elseif af == "summoner" then
 				m.summoner = true
@@ -3360,7 +3414,7 @@ function Dungeon.install(L: any)
 			end
 		end
 		pcall(function()
-			m.model:ScaleTo(1.25)
+			m.model:ScaleTo(1.25 * (m.sizeBy or 1))
 		end)
 		m.baseHip = m.hum.HipHeight
 		require(script.Parent.Footing).fit(m)
@@ -5135,6 +5189,11 @@ function Dungeon.install(L: any)
 		if D.coins then
 			pcall(D.coins.stop, inst)
 		end
+		if inst.dare and inst.dare.model then
+			pcall(function()
+				inst.dare.model:Destroy()
+			end)
+		end
 		for _, c in inst.chests or {} do
 			pcall(function()
 				c.model:Destroy()
@@ -5717,7 +5776,7 @@ function Dungeon.install(L: any)
    end
 			w.dungeon = inst.id
 			w.invulnUntil = os.clock() + 8
-			inst.entryReadyAt = inst.entryReadyAt or (os.clock() + Dungeon.TUNING.ENTRY_WAIT)
+			inst.entryReadyAt = inst.entryReadyAt or (os.clock() + (if inst.raid and inst.rank <= Dungeon.Early.TUNE.upTo and not inst.fresh then Dungeon.Early.TUNE.wait else Dungeon.TUNING.ENTRY_WAIT))
 		end
 		if ch then
 			ch:SetAttribute("Dungeon", inst.id)
@@ -6749,7 +6808,11 @@ function Dungeon.install(L: any)
 		local m = boss and boss.m
 		local e = BossGames.effects(g, res)
 		if g.speedWas and m and hpOf(m) > 0 then
-			m.hum.WalkSpeed = g.speedWas
+			-- (its own pace, not what it had as the blades met: turned a moment before, that was none, and it stood there for good)
+			m.hum.WalkSpeed = if g.speedWas > 0 then g.speedWas else m.baseSpeed or m.def.speed
+			if m.holds then
+				(require(script.Parent.MonsterAI) :: any).pace(m, now)
+			end
 		end
 		if m and hpOf(m) > 0 then
 			local hum = m.hum
@@ -6981,6 +7044,9 @@ function Dungeon.install(L: any)
 			if room.turn and D.turns then
 				D.turns.step(inst, room, now, dt)
 			end
+			if D.early and inst.raid then
+				D.early.step(inst, room, now)
+			end
 			if room.last and D.last then
 				D.last.step(inst, room, now)
 			end
@@ -7094,6 +7160,21 @@ function Dungeon.install(L: any)
 						m.phaseAt = cut * (boss.maxHp or 1)
 					end
 				end
+				-- (IT TIRES: Scaling.TIRE, from its first hurt)
+				if inst.raid and not boss.mid and not boss.own and not boss.raidBoss then
+					local tire = if m.ease then m.ease.tire elseif D.cunningOf(inst) then Scaling.TIRE.extreme else nil
+					if tire and (boss.hurtAt or ratio < 1) then
+						boss.hurtAt = boss.hurtAt or now
+						local k = Scaling.tired(tire, now - boss.hurtAt)
+						m.tired = if k > 1 then k else nil
+						-- (said in tenths: its bar is told again no more often than that)
+						local said = math.floor((k - 1) * 10) * 10
+						if said ~= (boss.tired or 0) then
+							boss.tired = said
+							tell(inst)
+						end
+					end
+				end
 				-- (a RAID BOSS: how much a blow bites depends on how many are fighting it)
 				if boss.raidBoss then
 					local n = #standing(inst) + 0.5 * alliesUp(inst)
@@ -7118,17 +7199,26 @@ function Dungeon.install(L: any)
 					boss.title = "ENRAGED · " .. tostring(boss.title or "")
 					m.def.dmg *= if m.ease then m.ease.rage else ENRAGE.dmg
 					m.hum.WalkSpeed *= ENRAGE.speed
+					m.baseSpeed = m.baseSpeed and m.baseSpeed * ENRAGE.speed -- (and it stays that fast after a slow)
 					m.model:SetAttribute("Enraged", true)
 					fxTo(inst, "bossPhase", { phase = boss.phase, name = boss.name, line = "Its blows come faster and hit harder.", enraged = true })
 					boss.nextPattern = math.min(boss.nextPattern, now + 0.8)
 				end
+				-- (in the middle of a leap, or under the floor: it comes down first, two seconds at the most. Its scene
+				-- was filmed round a boss in the air, and it dropped out of the picture)
+				if want > boss.phase and (m.model:GetAttribute("Airborne") or m.model:GetAttribute("Burrowed")) then
+					boss.landBy = boss.landBy or now + 2
+					want = if now < boss.landBy then boss.phase else want
+				end
 				if want > boss.phase then
+					boss.landBy = nil
 					boss.phase = want
 					boss.killAt = 0
 					-- (its blows grow with its phases: by Scaling.BOSS.phases in all, however many it has)
 					m.def.dmg *= Scaling.BOSS.phases ^ (1 / math.max(1, (boss.phases or 2) - 1))
 					m.enraged = true
 					m.hum.WalkSpeed *= 1.12
+					m.baseSpeed = m.baseSpeed and m.baseSpeed * 1.12
 					-- (a walked raid's end boss: ADDS pour in, and its next blow is its SIGNATURE)
 					if inst.raid and not boss.mid and not boss.own then
 						local okT, why = pcall(D.arenaTurn, inst, room, boss)
@@ -8451,6 +8541,15 @@ function Dungeon.install(L: any)
 		if D.friends then
 			pcall(D.friends.cleared, inst, room)
 		end
+		local paid = false -- (a dare won)
+		if D.early and inst.raid then
+			local okE, p = pcall(D.early.cleared, inst, room, now)
+			if okE then
+				paid = p
+			else
+				warn("[Dungeon] the dare: " .. tostring(p))
+			end
+		end
 		local at = room.layout.center
 		local floorY = room.layout.floorY
 		if inst.powers then
@@ -8463,6 +8562,9 @@ function Dungeon.install(L: any)
 			end
 		end
 		fxTo(inst, "roomClear", { room = room.index, at = v3t(at) })
+		if D.beneath then
+			pcall(D.beneath.way.cleared, inst, room) -- (a hidden quest may come: HunterLive/Beneath/Way)
+		end
 		local st = storyOf(inst)
 		if st and st.beats and st.beats.cleared then
 			sayLines(inst, st.beats.cleared[room.index])
@@ -8551,7 +8653,9 @@ function Dungeon.install(L: any)
 			-- sometimes a hall leaves a chest (about as many in a long Gate as in a short one); mostly it has been
 			-- hanging over the hall all along (room.prized: server/HunterLive/DungeonLast)
 			if room.prized == nil and ((inst.id * 11 + room.index * 17) % 100) < (inst.chestOdds or 40) then
-				pcall(spawnChest, inst, at + Vector3.new(0, 0, 6), floorY, false)
+				pcall(spawnChest, inst, at + Vector3.new(0, 0, if paid then -6 else 6), floorY, false)
+			elseif not paid and inst.raid and inst.rank <= Dungeon.Early.TUNE.upTo and not room.prized then
+				rewardCrystals(inst, at, 1, floorY) -- (at E and D no won hall leaves nothing)
 			end
 		end
 		freeCaptive(inst, room)
@@ -8604,7 +8708,11 @@ function Dungeon.install(L: any)
 		groupDone(inst, room)
 		if L.rush then
 			for _, player in standing(inst) do
-				pcall(L.rush, player, Dungeon.TUNING.RUSH, Dungeon.TUNING.RUSH_FOR)
+				if inst.raid and inst.rank <= Dungeon.Early.TUNE.upTo then
+					pcall(L.rush, player, Dungeon.Early.TUNE.rush, Dungeon.Early.TUNE.rushFor) -- (quicker yet, and longer: E and D)
+				else
+					pcall(L.rush, player, Dungeon.TUNING.RUSH, Dungeon.TUNING.RUSH_FOR)
+				end
 			end
 		end
 		-- AN ARENA: the next round on the same floor, after a moment's quiet
@@ -8882,6 +8990,18 @@ function Dungeon.install(L: any)
 			end,
 		}, { __index = hands }))
 		D.coins = Dungeon.Coins.install(hands)
+		D.early = Dungeon.Early.install(setmetatable({
+			L = L, D = D,
+			easeId = function(inst: any): string?
+				local ease = D.easeOf(inst)
+				for id, e in Scaling.EASE do
+					if e == ease then
+						return id
+					end
+				end
+				return nil
+			end,
+		}, { __index = hands }))
 		D.show = Dungeon.Show.install(setmetatable({
 			outdoors = function(inst: any, room: any?): boolean
 				return Builder ~= nil and Builder.describe((room and room.layout.place) or inst.theme).outdoors == true
@@ -8924,18 +9044,26 @@ function Dungeon.install(L: any)
 			warn("[Dungeon] the ground: " .. tostring(err))
 		end
 	end
-	function D.step(now: number)
-		if Red then
-			Red.watch(now)
+	-- (each part by itself, and each Gate: what goes wrong in one used to stop the bosses and the halls of all the others,
+	-- four times a second. It is still said: D.step)
+	local oops: any = nil
+	local function part(fn: (...any) -> ...any, ...: any): any
+		local ok, out = pcall(fn, ...)
+		if not ok then
+			oops = oops or out
+			return nil
 		end
-		for _, inst in instances do
+		return out
+	end
+	local function stepGates(now: number, list: { any })
+		for _, inst in list do
 			-- (the life's fight was replaced under this Gate: everyone walks out, nothing is paid,
 			-- and the new fight is left alone; Battle.finish here would end the wrong fight)
 			if D.stale(inst) then
 				D.abandon(inst)
 				continue
 			end
-			if not inst.done and stepAllies(inst) then
+			if not inst.done and part(stepAllies, inst) then
 				tell(inst)
 			end
 			-- (whatever came into their bag since, from anything in here: one small line each)
@@ -8951,7 +9079,7 @@ function Dungeon.install(L: any)
 			end
 			if inst.done then
 				if inst.freeUntil then
-					D.classTrial.stepFree(inst, now)
+					part(D.classTrial.stepFree, inst, now)
 				end
 				if inst.beneath then
 					D.beneath.way.step(inst, now)
@@ -8983,14 +9111,21 @@ function Dungeon.install(L: any)
 				continue
 			end
 			if inst.goal and D.goals then
-				D.goals.tick(inst, now, dt)
+				part(D.goals.tick, inst, now, dt)
 			end
 			pcall(D.gotAway.tick, inst, now)
 			if inst.show then
-				D.show.tick(inst, now, dt)
+				part(D.show.tick, inst, now, dt)
 			end
 			if inst.lesson then
-				D.turns.lesson.step(inst, now)
+				part(D.turns.lesson.step, inst, now)
+			end
+			if inst.dare and D.early then
+				local ok, err = pcall(D.early.rest, inst, now, dt)
+				if not ok then
+					warn("[Dungeon] the dare's ring: " .. tostring(err))
+					inst.dare = nil
+				end
 			end
 			if inst.secret then
 				local ok, err = pcall(D.secrets.step, inst, now, dt)
@@ -9118,6 +9253,21 @@ function Dungeon.install(L: any)
 					roomDone(inst, room, now)
 				end
 			end
+		end
+	end
+	function D.step(now: number)
+		if Red then
+			part(Red.watch, now)
+		end
+		for id, inst in table.clone(instances) do
+			if instances[id] == inst then
+				part(stepGates, now, { inst })
+			end
+		end
+		local why = oops
+		oops = nil
+		if why then
+			error(why, 0)
 		end
 	end
 

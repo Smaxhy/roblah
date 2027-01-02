@@ -387,19 +387,36 @@ function Acts.install(c: any): any
 		end
 		return n
 	end
-	local function boards()
-		for _, o in boat.boards do
-			local n = count(o.def.id)
-			Kit.boardText(o.post, if n > 0 then (string.gsub(o.def.board, "\n", string.format("  •  %d\n", n), 1)) else o.def.board)
+	-- where to land: a card with the two places on it, for everybody aboard, once each (client/WorkBoards)
+	local function ask(p: any, left: number)
+		if boat.asked[p] or boat.votes[p] then
+			return
 		end
+		boat.asked[p] = true
+		local of = {}
+		for k, o in ipairs(ride.choice) do
+			of[k] = { id = o.id, name = o.name, line = (string.gsub(o.board, "^.-\n", "")) }
+		end
+		tell(p, { arcPick = { title = ride.choice.ask, of = of, left = left } })
 	end
 	function A.vote(player: any, id: string): boolean
 		if not A.riding() or boat.votes[player] == id then
 			return false
 		end
 		boat.votes[player] = id
-		boards()
 		return true
+	end
+	-- (the same from a screen: only one of the two places, and only from somebody who is here)
+	function A.pick(player: any, id: string): boolean
+		if not A.riding() or not table.find(ashore(), player) then
+			return false
+		end
+		for _, o in ipairs(ride.choice) do
+			if o.id == id then
+				return A.vote(player, id) or boat.votes[player] == id
+			end
+		end
+		return false
 	end
 	function A.open()
 		-- (a run that is called ashore within seconds, by hand or in a test, has no ride)
@@ -409,7 +426,7 @@ function Acts.install(c: any): any
 		local Boat = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("IslandBoat")) :: any
 		local B, model = builder("RideBoat")
 		local at = CFrame.new(ride.at[1], ride.at[2], ride.at[3])
-		boat = { hull = CFrame.new(run.origin) * at, model = model, votes = {}, boards = {}, n = 0, adrift = {}, fires = {}, came = {}, said = 0 }
+		boat = { hull = CFrame.new(run.origin) * at, model = model, votes = {}, asked = {}, n = 0, adrift = {}, fires = {}, came = {}, said = 0 }
 		Boat.build(B, at, { hull = if ride.hull then rgb(ride.hull) else Color3.fromRGB(58, 104, 150), trim = if ride.trim then rgb(ride.trim) else Color3.fromRGB(240, 238, 230), name = ride.boat, sign = L.Map.signText, deck = ride.deck })
 		-- (what a relief boat carries: stores lashed down by the rail, a lamp, a radio on the wheelhouse's wall)
 		local wood = Color3.fromRGB(170, 132, 88)
@@ -438,22 +455,7 @@ function Acts.install(c: any): any
 		set.PrimaryPart = box
 		set.Parent = model
 		A.set = set
-		-- the two boards at the bow: the island stands between them
-		for k, o in ride.choice do
-			if type(k) ~= "number" then
-				continue
-			end
-			local side = if o.at[1] < 0 then -1 else 1
-			local post = Kit.board(model, {
-				name = "LandBoard", at = CFrame.new(deck(o.at[1], o.at[2], 3.4)) * CFrame.Angles(0, math.pi - side * 0.3, 0), size = V(5.6, 3.4, 0.4), fixed = true, text = o.board, color = rgb(o.color),
-				action = o.verb, object = ride.choice.ask, hold = 0.35, reach = 9,
-				onUse = function(player)
-					A.vote(player, o.id)
-				end,
-			})
-			part(model, "BoardLeg", V(0.4, 2.4, 0.4), CFrame.new(deck(o.at[1], o.at[2], 0.9)), wood, Enum.Material.Wood)
-			table.insert(boat.boards, { def = o, post = post })
-		end
+		-- (where to land is asked on the screen, once she is under way: A.ask. There are no boards on deck any more)
 		-- who sails with you
 		for _, q in ride.people do
 			local w = stand(q[1], deck(q[2][1], q[2][2]), deck(q[3][1], q[3][2]))
@@ -758,6 +760,13 @@ function Acts.install(c: any): any
 			end
 		end
 		local t = now - boat.t
+		if t >= 2 then
+			for _, p in here do
+				if not (boat.fresh and boat.fresh[p]) then
+					ask(p, math.max(5, ride.seconds - t))
+				end
+			end
+		end
 		stepWater(t)
 		stepFires(t)
 		stepLater(t)
@@ -835,6 +844,9 @@ function Acts.install(c: any): any
 		end
 		local o, said = choice()
 		boat.landed = true
+		for _, p in ashore() do
+			tell(p, { arcPick = false })
+		end
 		A.judge()
 		A.landed, A.landedAt = o.id, now
 		A.chose.landing = o.id
@@ -1260,7 +1272,7 @@ function Acts.install(c: any): any
 				v.marks, v.markNames = marks, names
 				v.objective = string.format("People in the water! Throw them a ring from the rail (%d of %d).", A.count.water or 0, #D)
 			elseif not A.filmed.crossing and not boat.votes[player] then
-				v.objective = "The crossing. Talk to the people on deck, and choose at the bow where to land."
+				v.objective = "The crossing. Choose where to land. Talk to the people on deck."
 			elseif boat.votes[player] then
 				local said = {}
 				for k, o in ride.choice do
@@ -1270,7 +1282,7 @@ function Acts.install(c: any): any
 				end
 				v.objective = string.format("%s. You land in %d s.", table.concat(said, ", "), math.max(1, math.ceil(ride.seconds - t)))
 			else
-				v.objective = string.format("%s Choose at one of the two boards at the bow. %d s left.", ride.choice.short, math.max(1, math.ceil(ride.seconds - t)))
+				v.objective = string.format("%s Choose where to land. %d s left.", ride.choice.short, math.max(1, math.ceil(ride.seconds - t)))
 			end
 			return true
 		elseif ops.stage == 1 and waiting() > 0 then

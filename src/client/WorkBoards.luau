@@ -170,7 +170,7 @@ local function showCard(title: string, lines: { string }, color: Color3, seconds
 				end
 			end })
 		end
-		button("No", tostring(buttons.no or "NOT NOW"), "ghost", 1, buttons.onNo)
+		button("No", tostring(buttons.no or "NOT NOW"), if buttons.even then "primary" else "ghost", 1, buttons.onNo) -- (even: two real choices, not an offer and a no)
 		if buttons.yes then
 			button("Yes", tostring(buttons.yes), "primary", 2, buttons.onYes)
 		end
@@ -651,6 +651,25 @@ function WorkBoards.on(d: any, call: any)
 				end
 			end,
 		})
+	end
+	-- (on the way to an island: where to land. Two places, two buttons)
+	if type(d.arcPick) == "table" and type(d.arcPick.of) == "table" and #d.arcPick.of >= 2 then
+		local a = d.arcPick
+		local function pick(o: any)
+			return function()
+				local res = act("hwArcPick", { id = o.id }, "arc")
+				if type(res) == "table" and res.ok == false and res.error then
+					say(tostring(res.error), "warning")
+				end
+			end
+		end
+		local one, two = a.of[1], a.of[2]
+		showCard(tostring(a.title), { string.format("%s: %s", tostring(one.name), tostring(one.line)), string.format("%s: %s", tostring(two.name), tostring(two.line)) }, C.text, math.max(5, tonumber(a.left) or 30), {
+			even = true, no = tostring(one.name), yes = tostring(two.name), onNo = pick(one), onYes = pick(two),
+		})
+		st.picking = st.cardSerial
+	elseif d.arcPick == false and st.picking ~= nil and st.picking == st.cardSerial then
+		st.card.Visible, st.answered = false, st.cardSerial -- (she has landed)
 	end
 	if type(d.arcEnd) == "table" then
 		local e = d.arcEnd

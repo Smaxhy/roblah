@@ -944,7 +944,7 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 		local function rock()
 			local at = M.aimed(c, c.aim, ab.range)
 			local t0, over, k = os.clock(), false, 0
-			local full = 3
+			local full = 2.5
 			c.msg.steer = ab.duration + 0.2
 			c.say("hang", { at = at, dir = c.look, radius = ab.radius, left = ab.duration + 0.3, time = full })
 			local function fall()
@@ -955,8 +955,8 @@ return function(R: { [string]: (any, any, string) -> () }, T: any, M: any)
 				c.stopWaiting()
 				local u = math.clamp((os.clock() - t0) / full, 0.1, 1)
 				local r = ab.radius * (0.6 + 0.4 * u)
-				c.say("fall", { at = at, radius = r, time = 0.5, k = u })
-				c.after(0.5, function()
+				c.say("fall", { at = at, radius = r, time = 0.34, k = u })
+				c.after(0.34, function()
 					local list = H.monstersIn(at, r)
 					for _, m in list do
 						local mp = H.monsterPos(m)

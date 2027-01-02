@@ -994,8 +994,54 @@ function FxFigure.veil(p: BasePart, k: number)
 		f(k)
 	end
 end
+-- HOW MANY WERE LIT IN THE LAST HALF SECOND, and from which on they are drawn with fewer strokes, then with the fewest.
+-- (one or two of them are looked at; thirty at once are a swarm, and each was fourteen pieces made in the one frame
+-- the move went off: the hitch at the start of the great ones. tools/vfx/ult_cost counts it)
+-- (at once: so many are lit in the frame they are made in. The others wait their turn, `each` a frame: unseen till then,
+-- and thirty of them are all lit within three frames)
+FxFigure.SWARM = { over = 0.5, lighter = 8, least = 20, atOnce = 8, each = 9 }
+local swarm, swarmAt = 0, 0
+local RunService: any = game:GetService("RunService")
+local queue: { () -> () } = {}
+local turn: any = nil
+local atOnce, atOnceT = 0, -1
+local function nextOnes()
+	for _ = 1, FxFigure.SWARM.each do
+		local f = table.remove(queue, 1)
+		if not f then
+			break
+		end
+		pcall(f)
+	end
+	if #queue == 0 and turn then
+		turn:Disconnect()
+		turn = nil
+	end
+end
+local function inTurn(f: () -> ())
+	local now = os.clock()
+	if now - atOnceT > 0.008 then
+		atOnce, atOnceT = 0, now
+	end
+	atOnce += 1
+	if atOnce <= FxFigure.SWARM.atOnce and #queue == 0 then
+		f()
+		return
+	end
+	table.insert(queue, f)
+	if not turn then
+		turn = RunService.Heartbeat:Connect(nextOnes)
+	end
+end
 function FxFigure.dress(p: BasePart, how: string?, c: any, low: boolean): () -> ()
 	strip(p)
+	local clock = os.clock()
+	if clock - swarmAt > FxFigure.SWARM.over then
+		swarm, swarmAt = 0, clock
+	end
+	swarm += 1
+	low = low or swarm > FxFigure.SWARM.lighter
+	local least = swarm > FxFigure.SWARM.least
 	local clear, conns = p.Transparency, {}
 	local thin, veiled = 1, 1
 	if how ~= "cracks" and how ~= "pool" then
@@ -1005,8 +1051,14 @@ function FxFigure.dress(p: BasePart, how: string?, c: any, low: boolean): () -> 
 		p:SetAttribute("OfLight", true)
 	end
 	local beams: { any } = {}
+	local was, wasWide = Vector3.zero, -1
 	local function set()
 		local s = p.Size
+		-- (a hair's breadth isn't seen: it isn't laid out again for it)
+		if wasWide == thin * veiled and (s - was).Magnitude < was.Magnitude * 0.03 then
+			return
+		end
+		was, wasWide = s, thin * veiled
 		local axis, across, L, W = V(0, 1, 0), V(1, 0, 0), s.Y, max(s.X, s.Z)
 		if not how then
 			if s.X > s.Y and s.X >= s.Z then
@@ -1071,6 +1123,11 @@ function FxFigure.dress(p: BasePart, how: string?, c: any, low: boolean): () -> 
 	end
 	local hue, hot, deep = c[1], c[2], c[3]:Lerp(BLACK, 0.3)
 	local WHITISH = WHITE:Lerp(hot, 0.4)
+	local over = false
+	local function light()
+	if over or not p.Parent then
+		return
+	end
 	if how == "cracks" then
 		-- (a rock stays a rock: lit cracks run over it from pole to pole)
 		for i = 1, if low then 2 else 4 do
@@ -1091,7 +1148,7 @@ function FxFigure.dress(p: BasePart, how: string?, c: any, low: boolean): () -> 
 		local function other(x: Vector3, y: Vector3): Vector3
 			return x:Cross(y)
 		end
-		for i, j in if low then { -1, 1 } else { -1, 1, -1, 1 } do
+		for i, j in if least then { 1 } elseif low then { -1, 1 } else { -1, 1, -1, 1 } do
 			local s = if i > 2 then other else nil
 			if not low then
 				add(deep, deep, 1, 0.35, { w = 0.7, bow = 0.34 * j, tip = 1, even = true, side = s })
@@ -1104,7 +1161,7 @@ function FxFigure.dress(p: BasePart, how: string?, c: any, low: boolean): () -> 
 		local d = { s.X, s.Y, s.Z }
 		table.sort(d)
 		-- (one as broad as it is long is a few side by side)
-		local n = if how == "leaf" then 1 else clamp(floor(d[2] / 1.7 + 0.5), 1, if low then 2 else 3)
+		local n = if how == "leaf" or least then 1 else clamp(floor(d[2] / 1.7 + 0.5), 1, if low then 2 else 3)
 		for i = 1, n do
 			local x = if n == 1 then 0 else (i - (n + 1) / 2) / n
 			local bow = if n == 1 then 0.14 else x * 0.5
@@ -1113,19 +1170,32 @@ function FxFigure.dress(p: BasePart, how: string?, c: any, low: boolean): () -> 
 					add(deep, deep, 1, 0.3, { w = 1.3, bow = 0.3, tip = 0.1, root = true })
 				end
 				add(hue, hue, 2, 0.06, { w = 0.95, bow = 0.28, tip = 0.05, root = true })
+				if least then
+					continue
+				end
 				add(hot, WHITISH, 3, 0.1, { x = 0.3, w = 0.11, bow = 0.3, tip = 0.2, root = true, z = 0.1, close = 0.1 })
 			else
-				for _, j in { -1, 1 } do
+				for _, j in if least then { 1 } else { -1, 1 } do
 					if not low then
 						add(deep, deep, 1, 0.35, { x = x, w = 1.3 / n, bow = bow * 0.3, f = -0.12 * j, t = 0.54 * j, root = true })
 					end
-					add(hue, hue, 2, 0.06, { x = x, w = 0.95 / n, bow = bow * 0.3, f = -0.1 * j, t = 0.5 * j, root = true })
+					add(hue, hue, 2, 0.06, { x = x, w = 0.95 / n, bow = bow * 0.3, f = if least then -0.5 else -0.1 * j, t = 0.5 * j, root = true })
 				end
 				add(hot, WHITISH, 5, 0, { x = x, w = 0.26 / n, bow = bow, tip = 0.9, even = true, f = -0.4, t = 0.4, z = 0.1 })
 			end
 		end
 	end
+	if clear < 0.95 and p.Transparency ~= clear then
+		thin = clamp((1 - p.Transparency) / (1 - clear), 0, 1)
+	end
+	if thin <= 0.03 then
+		for _, b in beams do
+			b.beam.Enabled = false
+		end
+	end
 	set()
+	end
+	inTurn(light)
 	thinner[p] = function(k: number)
 		veiled = 1 - clamp(k, 0, 1)
 		pcall(set)
@@ -1147,6 +1217,7 @@ function FxFigure.dress(p: BasePart, how: string?, c: any, low: boolean): () -> 
 		end)
 	end)
 	worn[p] = function()
+		over = true
 		thinner[p] = nil
 		pcall(function()
 			for _, c2 in conns do

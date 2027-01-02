@@ -34,7 +34,7 @@ local CHOICE_KEYS = { label = 1, hint = 1, say = 1, requires = 1, result = 1, cl
 	-- place you get to after another one, and one you never get to; played: not there when it's read
 	found = 1, second = 1, missed = 1, played = 1 }
 -- (BitLeveling) the tokens a Gate incident card fills (Engine/HunterWorld.luau: HW.tokens)
-local GATE_TOKENS = { gRank = 1, gARank = 1, gTrueRank = 1, gPlace = 1, gCity = 1, gCountry = 1, gAssoc = 1, gGuild = 1, gMonster = 1, gEnv = 1, gDead = 1, gScene = 1, gCrowd = 1, gTime = 1, gWarn = 1, gClass = 1, gInside = 1, gDungeon = 1, gBuild = 1, gArch = 1, gHeadline = 1, gNation = 1, gRaids = 1 }
+local GATE_TOKENS = { gRank = 1, gARank = 1, gTrueRank = 1, gPlace = 1, gCity = 1, gCountry = 1, gAssoc = 1, gGuild = 1, gMonster = 1, gEnv = 1, gDead = 1, gScene = 1, gCrowd = 1, gTime = 1, gWarn = 1, gClass = 1, gInside = 1, gDungeon = 1, gBuild = 1, gArch = 1, gHeadline = 1, gNation = 1, gRaids = 1, gLeap = 1 }
 local ACTIVITY_KEYS = {
 	id = 1, name = 1, desc = 1, minAge = 1, maxAge = 1, cost = 1, cooldown = 1, when = 1, result = 1, clash = 1, win = 1, lose = 1,
 	category = 1, move = 1, daily = 1, icon = 1, family = 1, schools = 1, shop = 1, market = 1, turfFoe = 1, caseId = 1,

@@ -303,6 +303,9 @@ function C.chapter(spec: any): { any }
 			w = { flags = { "hc_at_" .. n .. "_" .. cs.key } }
 		end
 		local e = card(n, cs, w)
+		if n == 1 and cs.key == "open" then
+			e.rests = 1 -- (the Kestrel Guild's story isn't the next life's too: that one is told something else)
+		end
 		if cs.key ~= "open" then
 			-- (a follow-up: only ever triggered by the card before it, never drawn)
 			e.always = nil

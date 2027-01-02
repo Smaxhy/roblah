@@ -411,8 +411,12 @@ KIND.den = {
 			local z = c.D * (0.3 + k * 0.42)
 			for s = -1, 1, 2 do
 				local x = c.W / 2
-				c.part("Rib", V3(3.2, c.H * 0.5, 3.6), s * (x - 4), c.H * 0.3, z, A(0, 0, s * 0.12), rgb(206, 194, 166), M.Limestone, { shadow = true })
-				c.part("Rib", V3(2.8, x * 0.5, 3.2), s * (x * 0.76), c.H * 0.74, z, A(0, 0, s * 0.95), rgb(196, 184, 158), M.Limestone, { shadow = true })
+				local P = { { x - 2.4, 0 }, { x - 5, c.H * 0.56 }, { x * 0.6, c.H * 0.84 }, { 1.4, c.H - 2.4 } } -- (joint to joint)
+				for q = 1, 3 do
+					local x0, y0, x1, y1 = P[q][1], P[q][2], P[q + 1][1], P[q + 1][2]
+					local long = math.sqrt((x1 - x0) ^ 2 + (y1 - y0) ^ 2)
+					c.part("Rib", V3(3.7 - q * 0.5, long + 2.4, 4 - q * 0.4), s * (x0 + x1) / 2, (y0 + y1) / 2, z, A(0, 0, s * math.atan2(x0 - x1, y1 - y0)), rgb(210 - q * 5, 198 - q * 5, 170 - q * 5), M.Limestone, { shadow = q < 3 })
+				end
 			end
 		end
 		c.part("Spine", V3(4, 3.6, c.D * 0.6), 0, c.H - 2.4, c.D * 0.5, nil, rgb(186, 174, 148), M.Limestone)

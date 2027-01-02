@@ -74,6 +74,7 @@ local HunterLive = {
 	onBar = nil :: ((any) -> ())?,
 	onCombat = nil :: ((any) -> ())?,
 	openLoadout = nil :: (() -> ())?,
+	newGear = false, -- (a weapon or armor came into the bag and nobody has looked yet: UI/FirstTips)
 	openGear = nil :: (() -> ())?, -- (set by App: the life's Gear page, on a layer the walk keeps)
 	openProgress = nil :: (() -> ())?,
 	onProg = nil :: ((any) -> ())?,
@@ -233,6 +234,11 @@ function HunterLive.start(opts: any?)
 			return menuData.fight and menuData.fight()
 		end,
 		keyOf = function(action: string): string?
+			-- (a controller's button while that is what they hold: UI/AllKeys)
+			local K = require(script.Parent.UI:WaitForChild("AllKeys")) :: any
+			if K.kind() == "pad" then
+				return K.label(action, "pad")
+			end
 			local B = require(script.Parent:WaitForChild("Binds")) :: any
 			return if B.keyName(action) == "" then nil else B.label(action)
 		end,
@@ -1977,6 +1983,7 @@ function HunterLive.start(opts: any?)
 			menu.acted()
 		end
 		-- (a key used three times needs no hint over the moves; the help key brings them all back)
+		hud.did[action] = (hud.did[action] or 0) + 1 -- (what your hands know by now: UI/FirstTips)
 		if action == "help" then
 			hud:teach()
 		elseif not (type(data) == "table" and data.on == false) then
@@ -2119,7 +2126,21 @@ function HunterLive.start(opts: any?)
 				toast(res.toast or res.error, if res.ok then C.good else C.sub)
 			end
 		elseif action == "help" then
+			-- (the key closes the page it opened)
+			local Page = require(script.Parent.UI:WaitForChild("AllKeys")) :: any
+			if Page.isOpen() then
+				Page.close()
+				return
+			end
 			local res = call("hwHelp")
+			-- (its key, and nobody here needs you: every key on one page, but never over a fight)
+			if type(data) == "table" and data.key and res and not res.ok and HunterLive.openKeys then
+				local room = type(dungeon) == "table" and dungeon.room
+				if not Notices.fighting() and not (type(room) == "table" and (tonumber(room.left) or 0) > 0) then
+					HunterLive.openKeys()
+				end
+				return
+			end
             if res and not res.ok and HunterLive.nearestGate then HunterLive.nearestGate() return end
 			if res and (res.toast or res.error) then
 				toast(res.toast or res.error, if res.ok then C.good else C.sub)
@@ -3126,7 +3147,7 @@ function HunterLive.start(opts: any?)
 					CombatFx.safe(Show.counter, v3(d.at))
 				end
             end
-			CombatFx.safe("emitAt", "ring", CFrame.new(v3(d.at) + Vector3.new(0, 1, 0)), 1, C.accentHi, 0.8) -- (vfx)
+			-- (no ring of light on the body for it: a blow you dodged was a flash in your face)
 		end
 	end
 	function COMBAT_FX.block(d: any)
@@ -3584,6 +3605,11 @@ function HunterLive.start(opts: any?)
 	end
 	-- something came into your bag: { money, crystals, potions, list, total }
 	function COMBAT_FX.got(d: any)
+		for _, it in (type(d) == "table" and type(d.list) == "table" and d.list) or {} do
+			if type(it) == "table" and it.kind == "item" then
+				HunterLive.newGear = true
+			end
+		end
 		hud:got(d)
 	end
 	-- you're outside: WHAT YOU GOT, however you left (client/UI/GateCard)
@@ -3963,6 +3989,18 @@ function HunterLive.start(opts: any?)
 			gate = inside,
 			near = nearest ~= nil,
 			fight = inside and type(room) == "table" and (tonumber(room.left) or 0) > 0,
+			-- (what the keys of a fight are first useful for)
+			hp = (function()
+				local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+				return if hum and hum.MaxHealth > 0 then hum.Health / hum.MaxHealth else 1
+			end)(),
+			potions = if type(dungeon) == "table" and dungeon.potions ~= nil then dungeon.potions else tonumber(ch and ch:GetAttribute("Potions")) or 0,
+			boss = type(dungeon) == "table" and dungeon.boss ~= nil and dungeon.state ~= "won",
+			skill = barState.slots ~= nil and barState.slots.Q ~= nil,
+			moves = #(barState.unlocked or {}),
+			newGear = HunterLive.newGear == true,
+			been = inside == false and next(hud.did) ~= nil and type(prog) == "table" and (tonumber(prog.level) or 0) >= 2, -- (back from a fight at least once)
+			did = hud.did, -- (every key pressed since you came in)
 			uses = hud.uses, -- (which keys your hands already know)
 			red = inside and ch ~= nil and ch:FindFirstChild("HumanoidRootPart") ~= nil and CombatWorld.markNear(ch.HumanoidRootPart.Position),
 			points = type(prog) == "table" and tonumber(prog.available) or 0,
@@ -4614,6 +4652,7 @@ function HunterLive.start(opts: any?)
 		end,
 		onInput = function()
 			relayout()
+			menu.repaint() -- (the keys on the corner's buttons: a keyboard's or a controller's)
 		end,
 		promptOpen = function()
 			return promptOnE()
@@ -4877,7 +4916,7 @@ function HunterLive.start(opts: any?)
         {"Peak","The rim","All the way round the mountain and up. The old watch left something there."}
     } elseif res.city=="Kettlehorn" then {
         {"Black Sand","The black sand","The camp above the pier. The doctor and the squads are here."},
-        {"The Boilover","The Boilover","West of the pier. A wave of lava you stopped with one hand. Walk under it."},
+        {"The Boilover","The Boilover","West of the pier. A wave of lava, turned to stone. Walk under it."},
         {"The Skillet","The Skillet","A crust over the lava. The second step breaks it, so keep moving."},
         {"The Organ","The Organ","Stone columns, tall and short. When the mountain breathes in, get on a tall one."},
         {"The Glasswood","The Glasswood","A forest that burned to glass. The ash hides what walks in it."},
@@ -5098,6 +5137,7 @@ function HunterLive.start(opts: any?)
 
     -- (the B key and the dock's INVENTORY open the same bag)
     HunterLive.openBag = function()
+        HunterLive.newGear = false
         if HunterLive.openGear then HunterLive.openGear() else require(script.Parent.UI.CityBag).toggle(gui,call) end
     end
 	-- THE TAXI (server: hwTravel): the city's stops, and home once you have one. A tap takes you
@@ -5182,7 +5222,7 @@ function HunterLive.start(opts: any?)
 	-- (Hunter work: missions, the Big Hunt, travel and friends, crystals: client/WorkBoards)
 	-- MAIN MENU: out of the city, back to the title (App sets HunterLive.toMainMenu)
 	-- the keys and the camera, from the walk too (UI/Settings' Controls sheet)
-	place("controls", function()
+	local function changeKeys()
 		if gui:FindFirstChild("ControlsLayer") then
 			return
 		end
@@ -5205,7 +5245,12 @@ function HunterLive.start(opts: any?)
 			layer:Destroy()
 			warn("[BitLeveling] the controls sheet failed: " .. tostring(err))
 		end
-	end)
+	end
+	-- (every key on one page, UI/AllKeys: F1, this menu and the fight's)
+	HunterLive.openKeys = function()
+		(require(script.Parent.UI:WaitForChild("AllKeys")) :: any).toggle(gui, { change = changeKeys })
+	end
+	place("keys", HunterLive.openKeys)
 	place("title", function()
 		closeTaxi()
 		if HunterLive.toMainMenu then
@@ -5218,6 +5263,12 @@ function HunterLive.start(opts: any?)
 		HunterLive.goLife()
 	end)
 	-- the long game: the Hunter Level, the constellation, mastery, titles (client/UI/ProgressionPanel)
+    -- (the guilds, and how to make your own: UI/GuildSheet, UI/GuildFound)
+    place("guild", function()
+        local G=require(script.Parent.UI.GuildUi) :: any
+        G.house=HunterLive.openHome
+        if G.openGuild then G.openGuild() end
+    end)
     place("moves", function() HunterLive.openLoadout() end)
     place("strings", function() (require(script.Parent.UI.StringsHud) :: any).toggle(player.Character and player.Character:GetAttribute("WeaponFamily")) end)
 	-- CLASS AND SKILLS: your class and what comes next, the skill tree, your moves: three pages under
@@ -5229,7 +5280,7 @@ function HunterLive.start(opts: any?)
 		end })
 	end
 	local classPages = PageTabs.new(gui, { name = "ClassPages", tabs = {
-		{ id = "class", title = "Class", name = "LadderPanel", open = function()
+		{ id = "class", title = "Class", name = "LadderPanel", key = "upgrade", open = function()
 			local open = (require(script.Parent:WaitForChild("Movement")) :: any).openPanel
 			if open then
 				open(gui)
@@ -5239,8 +5290,8 @@ function HunterLive.start(opts: any?)
 		end, close = function()
 			(require(script.Parent.UI:WaitForChild("LadderPanel")) :: any).close()
 		end },
-		{ id = "tree", title = "Skill tree", name = "ProgressionPanel", open = openProgress, close = ProgressionPanel.close },
-		{ id = "moves", title = "Moves", name = "Loadout", open = function()
+		{ id = "tree", title = "Skill tree", name = "ProgressionPanel", key = "progress", open = openProgress, close = ProgressionPanel.close },
+		{ id = "moves", title = "Moves", name = "Loadout", key = "loadout", open = function()
 			HunterLive.openLoadout()
 		end, close = function()
 			panel.Visible = false

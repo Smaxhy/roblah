@@ -4013,6 +4013,27 @@ local STATES = {
 		end,
 	},
 	{
+		name = "year-gift",
+		note = "THE YEAR TURNS and something you put away opens (Birthday.luau, UI/Hud yearPassed): what it was, what it brings.",
+		pack = "BitLeveling",
+		after = function(h)
+			h.require(h.clientRoot.Notices).clear()
+		end,
+		run = function(h)
+			h.closeSheets()
+			h.clearPending()
+			local C = h.ui("Theme").colors
+			h.ctx.moment({
+				kind = "gift", hold = 7, kicker = "You put this away", title = "The Coin Jar", sub = "You broke it open on the kitchen floor. There was a button in it, and a note from your mother that said: dentist.", color = C.money, sound = "unlock",
+				gains = { { text = "+4 million won", color = C.money }, { text = "+6 Luck", color = C.good } },
+				badge = function(px)
+					return h.ui("Emblem").make("act.gift", px, C.money, C.text)
+				end,
+			})
+			h.wait(1.6)
+		end,
+	},
+	{
 		name = "moment-hit",
 		note = "The second: the line crosses, the ring leaves.",
 		pack = "BitLeveling",
@@ -6659,6 +6680,38 @@ local STATES = {
 		end,
 	},
 	{
+		name = "guild-own",
+		note = "YOUR OWN GUILD (UI/GuildFound): a tab of the guild page. What founding one asks for, how far you are, and the button.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.ui("GuildUi").close()
+			h.ui("GuildUi").openGuild("own")
+			h.wait(0.8)
+			h.assert(h.has("GetForm") or h.has("OwnOn"), "the founding page didn't open")
+		end,
+	},
+	{
+		name = "all-keys",
+		note = "ALL KEYS (UI/AllKeys: F1, the city menu, How to play, Settings): what to press for what, for the input in your hands.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.ui("GuildUi").close()
+			h.ui("AllKeys").open(overlay(h), { change = function() end })
+			h.wait(0.6)
+			h.assert(h.has("Keys_fight"), "no keys")
+		end,
+	},
+	{
+		name = "all-keys-pad",
+		note = "ALL KEYS, the controller's tab.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.ui("AllKeys").open(overlay(h), { kind = "pad" })
+			h.wait(0.6)
+			h.assert(h.has("Keys_fight"), "no keys")
+		end,
+	},
+	{
 		name = "guild-war",
 		note = "GUILD WAR (Home / Guild / Guild war): a live war on Morning Star, its score, the three points, GO TO THE BATTLE and the leader's peace terms.",
 		pack = "BitLeveling",
@@ -6820,6 +6873,31 @@ local STATES = {
 				hire = { cost = 12, ok = true },
 			} })
 			h.assert(h.findText("Take it") ~= nil and h.findText("Hire a Hunter") ~= nil, "no jobs on the board")
+		end,
+	},
+	{
+		name = "island-pick",
+		note = "On the way to an island: the card that asks where to land (server/HunterLive/IslandActs).",
+		pack = "BitLeveling",
+		run = function(h)
+			States.still(h)
+			local WB = h.require(h.clientRoot.WorkBoards)
+			overlay(h)
+			WB.on({ arcPick = { title = "Where do we land?", left = 30, of = {
+				{ id = "beach", name = "THE BLACK SAND", line = "People wait there. So does everything that burns." },
+				{ id = "glass", name = "THE GLASS SHORE", line = "Quiet. Somebody waves there, all alone." },
+			} } }, function()
+				return { ok = true }
+			end)
+			h.wait(0.8)
+			h.assert(h.findText("THE GLASS SHORE") ~= nil, "no card that asks where to land")
+			WB.on({ arcPick = false })
+			h.wait(0.3)
+			h.assert(not WB.cardUp(), "the card stays after the landing")
+			WB.on({ arcPick = { title = "Where do we land?", left = 30, of = { { id = "beach", name = "THE BLACK SAND", line = "People wait there. So does everything that burns." }, { id = "glass", name = "THE GLASS SHORE", line = "Quiet. Somebody waves there, all alone." } } } }, function()
+				return { ok = true }
+			end)
+			h.wait(0.8)
 		end,
 	},
 	{

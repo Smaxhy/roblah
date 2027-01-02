@@ -559,7 +559,20 @@ function WS.install(pack: any): any
 			if not rel.alive and not ws.mourned[tostring(rel.id)] and y > (ws.mournUntil or -99) then
 				ws.mourned[tostring(rel.id)] = true
 				ws.mournN = (ws.mournN or 0) + 1
-				local id = if (rel.rank or 0) > 0 then "ws_fam_mourn_hunter" elseif ws.mournN % 3 == 1 then "ws_fam_mourn" else "ws_fam_mourn_" .. (if ws.mournN % 3 == 2 then 2 else 3)
+				-- (every loss has words of its own: none of this life's again, and those of the lives before last)
+				local words = {}
+				for _, w in { "ws_fam_mourn", "ws_fam_mourn_2", "ws_fam_mourn_3", "ws_fam_mourn_4", "ws_fam_mourn_5", "ws_fam_mourn_6" } do
+					if not (life.history and life.history[w]) then
+						table.insert(words, w)
+					end
+				end
+				if #words == 0 then
+					words = { "ws_fam_mourn", "ws_fam_mourn_2", "ws_fam_mourn_3" }
+				end
+				if pack.variety and pack.variety.least then
+					words = pack.variety.least(life, words)
+				end
+				local id = if (rel.rank or 0) > 0 then "ws_fam_mourn_hunter" else words[Rng.int(ws, 1, #words)]
 				if life.age >= 6 and fits(life, id) then
 					ws.lost = rel.id
 					ws.mournUntil = y + 1
@@ -664,6 +677,8 @@ function WS.install(pack: any): any
                 if allowed and fits(life,id) then table.insert(pool,id) end
             end
             if #pool>0 then
+                -- (one no life of yours had, or the one from longest ago)
+                if pack.variety and pack.variety.least then pool=pack.variety.least(life,pool) end
                 local id=pool[Rng.int(ws,1,#pool)]
                 if id=="ws_case_empty" then
                     local member=family[Rng.int(ws,1,#family)]

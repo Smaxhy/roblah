@@ -38,6 +38,8 @@ Sound.OF = {
 		land = { { "ab.hit.light", 0.4, 0.9 }, { "wind.big", 0.5, 1 } },
 	},
 	volcano = {
+		come = { { "void.suck", 0.5, 1.1 }, { "ab.nova", 0.6, 0.7, 0.2 } },
+		gone = { { "void.suck", 0.6, 0.9 } },
 		kneel = { { "water.flow", 0.3, 1 } },
 		touch = { { "ab.bassdrop", 0.5, 0.8 }, { "fire.sizzle", 0.6, 1 } },
 		crack = { { "earth.crack", 0.9, 0.75 }, { "earth.rumble", 0.8, 0.9 } },

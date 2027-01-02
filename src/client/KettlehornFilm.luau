@@ -122,6 +122,33 @@ local function burst(K: any, C: Vector3, t0: number, tall: number, wide: number,
 		end)
 	end
 end
+-- EVERYBODY STANDS ON WHAT IS THERE (the land has terraces and steps, and a row of people set down on one flat plane stood in
+-- it to the knees, or over it): whoever is in the picture is put on the ground under them, and walks on it
+local function grounded(K: any, S: any, api: any)
+	local function floor(p: Vector3, y: number): number?
+		local from = V(p.X, y + 3.2, p.Z)
+		local ok, deep = pcall(api.probe, from, -UP, 16, S.ignore)
+		return if ok and deep < 15.9 and deep > 0.05 then from.Y - deep else nil
+	end
+	local function put(a: any): any
+		if a then
+			local p = a.ground.Position
+			local y = floor(p, p.Y)
+			if y then
+				a:place(a.ground + UP * (y - p.Y))
+			end
+			a.floor = floor
+		end
+		return a
+	end
+	K.stand = put
+	for _, name in { "double", "cast_" } do
+		local make = K[name]
+		K[name] = function(...)
+			return put(make(...))
+		end
+	end
+end
 -- bodies of the people here who will be in the picture: you, and whoever stands with you
 local function crew(K: any, S: any, others: { any }, ground: CFrame, spots: { any }, pose: string, face: string): (any, { any })
 	local me = K.double(S.char, ground)
@@ -274,6 +301,31 @@ function Film.crossing(P: any, S: any, d: any, api: any): boolean
 	for i = 1, 5 do
 		splash(K, MID + V((i - 3) * 46, 0, 20 * hash(i, 757)), BLAST - 0.5 + 0.09 * i, 3.4)
 	end
+	-- WHO DOES IT (client/Films/Waker): a huge man of black stone on the sea ahead of her. He has his arm in it to the
+	-- shoulder, and then he lifts
+	local okW, Waker = pcall(function()
+		return require(script.Parent:WaitForChild("Films"):WaitForChild("Waker")) :: any
+	end)
+	if okW then
+		local man = Waker.model(function(size: Vector3, cf: CFrame, color: Color3, mat: any): any
+			return K.part(size, cf, color, mat)
+		end, K.low)
+		local p = on(20, 0, -92)
+		local base = F(p.X, WATER + 1.2, p.Z) * H.Rotation * A(0, rad(14), 0)
+		local KNEEL = { rx = -66, la = -2, ra = 94, ls = 26, rs = 3, ll = 126, rl = 6, lo = 6, ro = 6, hx = 24, hy = 0 }
+		local PULL = { rx = -14, la = 62, ra = 64, ls = 28, rs = 28, ll = 46, rl = -26, lo = 14, ro = 14, hx = 18, hy = 0 }
+		local HIGH = { rx = 12, la = 156, ra = 158, ls = 28, rs = 28, ll = 4, rl = -18, lo = 13, ro = 13, hx = 24, hy = 0 }
+		K.every(function(t: number)
+			local a, b = smooth(clamp01((t - 2.7) / 1.5)), smooth(clamp01((t - 4.25) / 0.3))
+			local pose = {}
+			for k, v in KNEEL do
+				pose[k] = lerp(lerp(v, PULL[k], a), HIGH[k], b)
+			end
+			-- (and then he isn't there any more)
+			local gone = smooth(clamp01((t - 5.9) / 0.5))
+			man.set(t, Waker.stand(if gone >= 1 then F(0, -900, 0) else base * F(0, 15 * gone, 0), 6 * (1 - 0.9 * gone), pose), { wind = 0.5 + 0.6 * b, halo = 1 + 0.5 * b + gone, floor = if gone >= 1 then nil else WATER + 1.2 })
+		end)
+	end
 	-- THE MOUNTAIN: the white tears, and it stands there with the sea still running off it
 	local TOP = origin + V(0, 372, -170)
 	burst(K, TOP, BLAST + 0.5, 330, 130)
@@ -378,12 +430,14 @@ function Film.drum(P: any, S: any, d: any, api: any): boolean
 		return origin + V(x, y, z)
 	end
 	local seat = T.drum.seat
-	local FLAT = origin.Y - 8
+	grounded(K, S, api)
+	-- (the floor of the drum hall: the street before it comes down to it over a stair)
+	local FLAT = origin.Y - 5
 	do
-		local ok, deep = pcall(api.probe, on(0, 30, -690), -UP, 60)
-		FLAT = if ok and deep < 59 then origin.Y + 30 - deep else FLAT
+		local ok, deep = pcall(api.probe, on(0, 20, -745), -UP, 60, S.ignore)
+		FLAT = if ok and deep < 59 then origin.Y + 20 - deep else FLAT
 	end
-	local STREET = V(origin.X, FLAT, origin.Z - 668)
+	local STREET = V(origin.X, FLAT, origin.Z - 733)
 	K.look(STREET, FLAT)
 	local others = X.hideReal(K, S, on(0, 0, -740), 130)
 	local CUT1, CUT2 = 2.7, 4.7
@@ -453,7 +507,7 @@ function Film.drum(P: any, S: any, d: any, api: any): boolean
 	for i, a in all do
 		P:at(CUT1 + 0.02 * i, function()
 			local from = a.ground.Position
-			a:walk(from + V(0, 0, -13), 1.9)
+			a:walk(from + V(0, 0, -11), 1.9)
 		end)
 	end
 	-- the four copper drums: he strikes, they answer, each a beat after the other
@@ -489,7 +543,7 @@ function Film.drum(P: any, S: any, d: any, api: any): boolean
 	mood(K, "drum", 18.6)
 
 	-- 1. from over the water: under it there are lamps, in rows, and then there is no water over them
-	P:shot(CUT1, api.MOVES.dolly(on(126, 74, -560), on(54, 34, -606), on(0, 0, -720), on(-4, -2, -748)), { ease = "inOut", fov = { 60, 54 }, roll = { 4, -1 }, collide = false })
+	P:shot(CUT1, api.MOVES.dolly(on(112, 64, -668), on(56, 34, -676), on(0, 0, -736), on(-4, -2, -758)), { ease = "inOut", fov = { 60, 54 }, roll = { 4, -1 }, collide = false })
 	P:at(0.1, function()
 		api.sound("water.flow", on(0, 0, -700), { volume = 1, range = 500, pitch = 0.7 })
 		api.sound("earth.rumble", on(0, 0, -700), { volume = 0.6, range = 500, pitch = 0.6 })
@@ -499,7 +553,7 @@ function Film.drum(P: any, S: any, d: any, api: any): boolean
 		api.sound("cine.gong", nil, { volume = 0.5, pitch = 0.6 })
 	end)
 	-- 2. down in the street, behind you: wet stone, faces over the doors, and somebody plays
-	P:shot(CUT2 - CUT1, api.MOVES.dolly((ground * F(2.8, 2.6, 13)).Position, (ground * F(1.6, 3.6, 4)).Position, HIS + UP * 9, HIS + UP * 11), { ease = "inOut", fov = { 56, 48 }, roll = { -2, 1 }, collide = false })
+	P:shot(CUT2 - CUT1, api.MOVES.dolly((ground * F(3, 3.4, 10.5)).Position, (ground * F(1.6, 4, 3)).Position, HIS + UP * 9, HIS + UP * 11), { ease = "inOut", fov = { 56, 48 }, roll = { -2, 1 }, collide = false })
 	for i = 0, 3 do
 		P:at(CUT1 + 0.1 + i * BEAT * 0.9, function()
 			api.sound("earth.quake", HIS, { volume = 0.35, range = 500, pitch = 1.3 })
@@ -536,10 +590,11 @@ function Film.eruption(P: any, S: any, d: any, api: any): boolean
 	end
 	local BEACH = on(-6, 7, 596)
 	do
-		local ok, deep = pcall(api.probe, BEACH + UP * 40, -UP, 60)
+		local ok, deep = pcall(api.probe, BEACH + UP * 40, -UP, 60, S.ignore)
 		BEACH = if ok and deep < 59 then BEACH + UP * (40 - deep) else BEACH
 	end
 	K.look(BEACH, BEACH.Y)
+	grounded(K, S, api)
 	local others = X.hideReal(K, S, BEACH, 90)
 	local WAY = T.blow.way
 	local total = (Story.along(WAY, math.huge))
@@ -711,6 +766,7 @@ local function crater(P: any, S: any, d: any, api: any): any
 	end
 	local seat, hall = origin + SEAT, origin + HALL
 	K.look(hall, origin.Y + FLOOR)
+	grounded(K, S, api)
 	local others = X.hideReal(K, S, origin + V(0, FLOOR, -160), 150, if typeof(d.body) == "Instance" then { d.body } else nil)
 	local him = kin(K, S, "kk_bellows")
 	if not him then
@@ -988,6 +1044,12 @@ function Film.climbs(P: any, S: any, d: any, api: any): boolean
 	if not me then
 		return false
 	end
+	-- (the stone that goes up under you: the real one may still lie where it lay when the film starts)
+	local column_ = {}
+	for i = 1, 3 do
+		column_[i] = K.part(V(15, 52, 8.66), F(0, -900, 0), BASALT, M.Basalt)
+	end
+	me.floor = nil
 	local heap = {}
 	for i = 1, 21 do
 		local s = 26 + 9 * hash(i, 931)
@@ -1004,6 +1066,9 @@ function Film.climbs(P: any, S: any, d: any, api: any): boolean
 		C.down = 0
 		C.lean = -0.22 * sin(clamp01((t - 0.3) / 3) * pi) + 0.05
 		me:place(under(t))
+		for i, q in column_ do
+			q.CFrame = F(under(t).Position - UP * (26.02 + 0.01 * i)) * A(0, i * pi / 3, 0)
+		end
 		C.glow(C.ground.Position + UP * 36 + C.ground.LookVector * 20, 70, 0.2 + 0.06 * sin(t * 5), 0)
 		-- (what he stands on: the lake comes up under him, crust and all)
 		for i, q in heap do
@@ -1228,10 +1293,11 @@ function Film.home(P: any, S: any, d: any, api: any): boolean
 	end
 	local DECK, WATER, ROW = 5, origin.Y - 0.5, 744
 	do
-		local ok, deep = pcall(api.probe, on(0, 30, ROW), -UP, 40)
+		local ok, deep = pcall(api.probe, on(0, 30, ROW), -UP, 40, S.ignore)
 		DECK = if ok and deep < 39 then 30 - deep else DECK
 	end
 	local CUT1, CUT2, CUT3 = 2.2, 4.5, 6
+	grounded(K, S, api)
 	K.look(on(0, DECK, ROW), origin.Y + DECK)
 	local others = X.hideReal(K, S, on(0, DECK, 730), 90)
 	local here = told(d)
@@ -1242,6 +1308,8 @@ function Film.home(P: any, S: any, d: any, api: any): boolean
 		end
 		local at = on(x, DECK, z)
 		a:place(CFrame.lookAt(at, V(at.X, at.Y, at.Z + 60)) * A(0, rad(turn or 0), 0))
+		K.stand(a)
+		at = a.ground.Position
 		a:snap(pose)
 		a:mood(face or "smile")
 		table.insert(stands, { a = a, at = at })
@@ -1260,7 +1328,7 @@ function Film.home(P: any, S: any, d: any, api: any): boolean
 	if not (first and me) then
 		return false
 	end
-	one("pell", -6.4, ROW - 1, "ease", "smile", -10)
+	one("pell", -6.6, ROW + 1.3, "ease", "smile", -10)
 	local cap = one("holloway", 7.4, ROW - 0.4, "proud", "smile", 12)
 	one("crewe", 0.6, ROW - 1.4, "wonder", "joy", 2)
 	one("sabine", 10.4, ROW - 1.2, "relax", "calm", 14)

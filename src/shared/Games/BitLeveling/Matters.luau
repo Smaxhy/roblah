@@ -35,20 +35,20 @@ Matters.list = {
 		"hc_01_raid", "hc_01_raid_k", -- the first Gate
 		"sp_courage_test_h",
 		"cn_rewrite",
-		"^llt_50_%l+$", -- fifty
+		"^llt_50_%l+%d?$", -- fifty
 		"ls_cost_hand", "ls_cost_pal", "ls_cost_quiet", "ls_cost_seat", "ls_cost_street", "ls_cost_two",
 		"fam_moving_out", "llw_retire", "sg_guild_08",
 	},
 	family = {
 		"fam_new_sibling", "fam_parents_retire", "ws_fam_trapped", "ws_fam_sibling_wakes", "ws_fam_child_hunter",
-		"ws_fam_reunion", "^lsk_%l+_3%l$", "llh_match", "sg_leg_01", "sg_leg_03", "sg_leg_06",
+		"ws_fam_reunion", "^lsk_%l+_3%l$", "^llh_match", "sg_leg_01", "sg_leg_03", "sg_leg_06",
 	},
 	loss = {
 		"^ws_fam_mourn", "ws_fam_will", "lsk_gone", "ls_cost_mentor", "bn_lost", "pt_memorial", "llh_heir",
 	},
 	wonder = {}, -- (every rare card)
 	rank = {
-		"^aw_rankday_%u$", "^aw_wake_%u$", "^aw_reawaken_%u$", "^aw_reassess_%u$", "rd_s_recognised", "rd_limit_break",
+		"^aw_rankday_%u$", "^aw_wake_%u$", "^aw_reawaken_%u$", "^aw_reassess_%u$", "^aw_double_%u$", "rd_s_recognised", "rd_limit_break",
 		"^bl_trial_%d$",
 	},
 	crown = {

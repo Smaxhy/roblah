@@ -17,7 +17,7 @@
 	  2. what a typical and a best-in-slot Hunter do: a blow, a move, an ultimate, at every rank
 	     and upgrade. A perfect A-rank stays far under 100,000 with everything stacked; S and each
 	     upgrade are clearly over A
-	  3. blows to kill at an even rank: trash 3 to 6, an elite 12 to 20
+	  3. blows to kill at an even rank: trash 3 to 6 (a tenth less since Scaling.EDGE), an elite 12 to 20
 	  4. a lone Hunter against a boss of their rank: 2.5 to 5 minutes, and usually won; one rank
 	     over: a struggle; two over: usually lost
 	  5. damage taken: no blow fells a prepared Hunter from full Health; higher Gates hurt more
@@ -430,9 +430,10 @@ do
 			blo = math.min(blo, bg.trash / (b.blow * (1 + b.critChance * (b.critMult - 1))))
 		end
 	end
-	check(lo >= 2.8 and hi <= 6.4, string.format("trash: %.1f to %.1f blows (a Healer's lighter hand %.1f at most)", lo, hi, mend))
+	-- (both a tenth under what they were: the owner wanted the Hunter a little stronger, Scaling.EDGE)
+	check(lo >= 2.8 / Scaling.EDGE.blow and hi <= 6.4, string.format("trash: %.1f to %.1f blows (a Healer's lighter hand %.1f at most)", lo, hi, mend))
 	check(mend <= 9, "and a Healer can still put things down alone")
-	check(elo >= 9.95 and ehi <= 21.5, -- (10.0 as it is printed: a new weapon in the lists moves it by a hundredth)
+	check(elo >= 9.95 / Scaling.EDGE.blow and ehi <= 21.5, -- (10.0 as it is printed: a new weapon in the lists moves it by a hundredth)
 		 string.format("an elite: %.1f to %.1f blows (fewer with moves)", elo, ehi))
 	check(blo <= lo / 3, string.format("and a perfect build feels it: %.1f blows, no monster made stronger for them", blo))
 end
@@ -578,12 +579,12 @@ local function fight(who: { any }, gate: number, seed: number, o: any): (boolean
 		hp *= cun.hp
 		ed *= cun.plain[gate]
 	end
-	local most, dmg = hp, g.bossDmg * ed * (o.bite or 1) * (if o.tilt then o.tilt[gate] else 1)
+	local most, dmg = hp, g.bossDmg * Scaling.BOSS_BITE.any * ed * (o.bite or 1) * (if o.tilt then o.tilt[gate] else 1)
 	if o.open then
 		-- (one out in the world: its kind's own numbers times what its event asks, no Gate's curve)
 		local soft = o.open.ease or 1
 		hp = Scaling.openBoss(gate, o.open.n, o.open.part, o.open.floor) * soft
-		most, dmg = hp, gates[gate].dmg * 1.3 * o.open.dmg * soft
+		most, dmg = hp, gates[gate].dmg * 1.3 * o.open.dmg * soft * Scaling.BOSS_BITE.any
 	end
 	local ease = o.ease
 	if ease then -- (Easy, Medium and Hard: Scaling.EASE)
@@ -592,7 +593,7 @@ local function fight(who: { any }, gate: number, seed: number, o: any): (boolean
 	end
 	local phases = if ease then ease.phases[gate] else TUNE.BOSS_PHASES[gate]
 	local phase, enraged = 1, false
-	local cap = Scaling.oneBlow(gate, ease)
+	local cap = Scaling.oneBlow(gate, ease) * Scaling.BOSS_BITE.any
 	local quiet = -1 -- (a scene: nobody does anything)
 	local up: { any } = {}
 	for _, m in who do
@@ -614,6 +615,7 @@ local function fight(who: { any }, gate: number, seed: number, o: any): (boolean
 	local function deal(_u: any, n: number, what: string)
 		n *= together
 		n *= if t < openUntil then OPEN else 1
+		n *= if o.open or o.noTire then 1 else Scaling.tired(if ease then ease.tire elseif cun then Scaling.TIRE.extreme else nil, t)
 		if asks and phase == 2 and t >= openUntil and R() >= hands.finds then
 			n *= TOP.OWN
 		end
@@ -956,7 +958,7 @@ local function fight(who: { any }, gate: number, seed: number, o: any): (boolean
 				nextMark, nextSwing = t + 9.5, t + 9
 				openUntil = math.max(openUntil, t + 3)
 			end
-			local most1 = if killing then cun.cap else cap
+			local most1 = if killing then cun.cap * Scaling.BOSS_BITE.any else cap
 			-- (a Tanker meets it with their guard up, as often as anything else)
 			local met = killing and not hands.mash and R() < 0.45
 			local blow1 = dmg * 1.35 * (if killing then cun.share else 1)
@@ -1108,7 +1110,7 @@ local function fights(m: any, gate: number, hands: any?, id: string?): (number, 
 	return many({ m }, gate, onDifficulty(id or "crisis", gate, { hands = hands }))
 end
 do
-	local WANT = { easy = { 45, 75, 0.95 }, normal = { 60, 100, 0.85 }, crisis = { 80, 130, 0.7 } }
+	local WANT = { easy = { 30, 50, 0.95 }, normal = { 40, 70, 0.85 }, crisis = { 55, 90, 0.7 } } -- (the owner: "bosses take SUPER long". It was 45-75, 60-100, 80-130)
 	print("A NORMAL PLAYER, alone, against a boss of their rank (seconds, won)")
 	for _, id in { "easy", "normal", "crisis" } do
 		local w = WANT[id]
@@ -1141,6 +1143,45 @@ do
 	end
 end
 
+-- HOW MANY MISTAKES (the owner: "the bosses are also a little too strong"): marked blows of a boss an ordinary Hunter
+-- of its rank stands up after, from full Health and with no potion; in its first phase, and raging in its last. And
+-- what one of them takes at the most. (before: what it was, with the blows as they were and no Scaling.EDGE)
+do
+	print("MISTAKES SURVIVED against a boss of their rank (first phase / raging), and the most one takes")
+	local soft = Scaling.BOSS_BITE.any
+	local function count(id: string, r: number, bite: number, edge: number, foeDmg: number?): (number, number, number)
+		local o = onDifficulty(id, r)
+		local foe = (Rig.pack or env.pack).difficulties[id].foe or {}
+		local cun = id == "extreme" and foe.cunning
+		local blow = gateFor(r).bossDmg * (foe.dmg or 1) * (foeDmg or foe.bossDmg or 1) * (if id == "crisis" then DANGER.dmg[r] else 1)
+			* (if o.ease then o.ease.dmg[r] else 1) * (if cun then WISE.plain[r] * foe.bossTilt[r] else 1) * bite * 1.35
+		local rage = Scaling.BOSS.phases * (if o.ease then o.ease.rage else TUNE.ENRAGE.dmg)
+		local cap = Scaling.oneBlow(r, o.ease) * bite
+		local first, last, most = 0, 0, if cun then WISE.cap * bite else 0
+		for _, class in Rig.CLASSES do
+			local m = rows[class][r].typical
+			local through = m.taken + (1 - m.taken) * (foe.pierce or 0)
+			local a1, a2 = math.min(cap, blow * through / (m.health / edge)), math.min(cap, blow * rage * through / (m.health / edge))
+			first += (math.ceil(1 / a1 - 1e-6) - 1) / 6
+			last += (math.ceil(1 / a2 - 1e-6) - 1) / 6
+			most = math.max(most, a2)
+		end
+		return first, last, most
+	end
+	for _, id in { "easy", "normal", "crisis", "extreme" } do
+		local bits, fewest, top = {}, 99, 0
+		for r = 1, LAST do
+			local a, b, c = count(id, r, soft, 1)
+			local x, y, z = count(id, r, 1, Scaling.EDGE.health, if id == "extreme" then 1.08 else nil)
+			fewest, top = math.min(fewest, b), math.max(top, c)
+			table.insert(bits, string.format("%s %.1f/%.1f, %.0f%% (before %.1f/%.1f, %.0f%%)", Rig.LETTER[r], a, b, c * 100, x, y, z * 100))
+		end
+		print("        " .. id .. "\n          " .. table.concat(bits, "\n          "))
+		check(top <= (if id == "extreme" then 0.6 else 0.52), string.format("%s: no one blow takes more than %.0f%% of a full bar", id, top * 100))
+		check(fewest >= 1, string.format("and even at the end of it one mistake is never the last (%.1f)", fewest))
+	end
+end
+
 -- ON EXTREME (the owner: "actually has to be pretty hard"): bosses with far more Health
 -- that hit far harder. lune run tests/scaling_check extreme prints only this
 do
@@ -1160,13 +1201,16 @@ do
 	local cells, by, sum = {}, {}, { typical = 0, expert = 0, best = 0, over = 0, two = 0 }
 	for r = 1, 6 do
 		local c = { typical = 0, expert = 0, best = 0, over = 0, two = 0 }
+		local long = 0 -- (seconds of the fight, in good hands)
 		for _, class in Rig.CLASSES do
 			local m = rows[class][r].typical
 			local k = 1 / #Rig.CLASSES
 			local w = (many({ m }, r, ex()))
 			by[class] = (by[class] or 0) + w / 6
 			c.typical += w * k
-			c.expert += many({ m }, r, ex({ hands = EXPERT })) * k
+			local w2, secs = many({ m }, r, ex({ hands = EXPERT }))
+			c.expert += w2 * k
+			long += secs * k
 			c.best += many({ rows[class][r].up or rows[class][r].best }, r, ex({ hands = EXPERT })) * k
 			c.over += (if r < 6 then many({ rows[class][r + 1].typical }, r, ex()) else 0) * k
 			c.two += many({ m, rows.healer[r].typical }, r, ex()) * k
@@ -1174,7 +1218,7 @@ do
 		for key, v in c do
 			sum[key] += v / (if key == "over" then 5 else 6)
 		end
-		table.insert(cells, string.format("%s typical %.0f%% expert %.0f%% best+expert %.0f%% two %.0f%% a rank over %.0f%%", Rig.LETTER[r], c.typical * 100, c.expert * 100, c.best * 100, c.two * 100, c.over * 100))
+		table.insert(cells, string.format("%s typical %.0f%% expert %.0f%% best+expert %.0f%% two %.0f%% a rank over %.0f%%  (%.0f s)", Rig.LETTER[r], c.typical * 100, c.expert * 100, c.best * 100, c.two * 100, c.over * 100, long))
 	end
 	print("EXTREME, a boss at your own rank")
 	for _, c in cells do

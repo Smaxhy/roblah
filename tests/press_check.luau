@@ -564,7 +564,8 @@ local ok0, err0 = pcall(Rig.run, h, function()
 			{ "bag", menu("bag"), key = "bag" },
 			{ "moves", menu("moves"), key = "loadout" },
 			{ "strings", menu("strings") },
-			{ "keys", menu("controls") },
+			{ "keys", menu("keys") },
+			{ "guilds", menu("guild") },
 			{ "settings", menu("settings") },
 		}
 	end

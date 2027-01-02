@@ -2032,9 +2032,31 @@ end
 
 -- where a dodge went from: an afterimage of the body, a streak, dust at the feet
 local GHOST_NAMES = { "Head", "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg", "UpperTorso", "LowerTorso" }
-function CombatFx.afterimage(model: Instance?, color: Color3, life: number?, fallbackAt: Vector3?)
+-- how a body stands at this moment: what afterimage draws later, when it is no longer there (a dodge)
+function CombatFx.poseOf(model: Instance?): { any }
+	local out = {}
+	for _, name in GHOST_NAMES do
+		local p = model and model:FindFirstChild(name)
+		if p and p:IsA("BasePart") and p.Transparency < 0.9 then
+			table.insert(out, { p.CFrame, p.Size })
+		end
+	end
+	return out
+end
+function CombatFx.afterimage(model: Instance?, color: Color3, life: number?, fallbackAt: Vector3?, pose: { any }?)
 	local l = (life or 0.35) * (if hiTier() then 1.7 else 1) -- (v-boost) the PC tier's linger longer
 	local made = 0
+	if pose then
+		-- (narrower than the limb was, and dim from the start: a shape left behind, not a light going on)
+		if share(fallbackAt) > 0 then
+			for _, e in pose do
+				livePart(nil, { Size = e[2] * 0.8, Color = color, CFrame = e[1], Transparency = 0.55 }, life or 0.3, function(p, t)
+					p.Transparency = 0.55 + 0.45 * t
+				end)
+			end
+		end
+		return
+	end
 	if model and share(fallbackAt) > 0 then
 		for _, name in GHOST_NAMES do
 			local src = model:FindFirstChild(name)
@@ -2220,13 +2242,13 @@ function CombatFx.dissolve(model: Instance?, color: Color3?, pos: Vector3?)
 			local h = Instance.new("Highlight")
 			h.FillColor = c
 			h.OutlineColor = WHITE:Lerp(c, 0.4)
-			h.FillTransparency = 0.35
-			h.OutlineTransparency = 0.1
+			h.FillTransparency = 0.55
+			h.OutlineTransparency = 0.35
 			h.DepthMode = Enum.HighlightDepthMode.Occluded
 			h.Parent = model
 			animate(0.9, function(t)
-				h.FillTransparency = 0.35 + 0.65 * t
-				h.OutlineTransparency = 0.1 + 0.9 * t
+				h.FillTransparency = 0.55 + 0.45 * t
+				h.OutlineTransparency = 0.35 + 0.65 * t
 			end, function()
 				h:Destroy()
 			end)
@@ -2421,7 +2443,7 @@ function CombatFx.floorAt(at: Vector3, less: number?): number
 	end)
 	return if ok and type(down) == "number" then at.Y + 1 - down else at.Y - (less or 2.6)
 end
-local cam = { trauma = 0, punch = 0, px = 0, py = 0, vx = 0, vy = 0, cf = nil :: CFrame?, from = nil :: CFrame?, wrote = nil :: CFrame?, fov = 0, fovWrote = nil :: number?, bound = false, seed = math.random() * 100 }
+local cam = { trauma = 0, punch = 0, punchShown = 0, px = 0, py = 0, vx = 0, vy = 0, cf = nil :: CFrame?, from = nil :: CFrame?, wrote = nil :: CFrame?, fov = 0, fovWrote = nil :: number?, bound = false, seed = math.random() * 100 }
 local function worldStageUp(): boolean
 	local World3D = ui("World3D")
 	return World3D ~= nil and World3D.current and World3D.current() ~= nil
@@ -2432,14 +2454,14 @@ function CombatFx._camStep(dt: number)
 		return
 	end
 	if worldStageUp() then
-		cam.trauma, cam.punch = 0, 0
+		cam.trauma, cam.punch, cam.punchShown = 0, 0, 0
 		cam.px, cam.py, cam.vx, cam.vy = 0, 0, 0, 0
 		return
 	end
 	local q = quality()
 	if not q.effects or q.reduced then
 		-- (and Reduced motion turned on mid-shake stops it there)
-		cam.trauma, cam.punch = 0, 0
+		cam.trauma, cam.punch, cam.punchShown = 0, 0, 0
 		cam.px, cam.py, cam.vx, cam.vy = 0, 0, 0, 0
 	end
 	-- the knock (CombatFx.nudge): a spring, out along the blow and back past the middle once
@@ -2460,6 +2482,11 @@ function CombatFx._camStep(dt: number)
 	if math.abs(cam.punch) < 0.02 then
 		cam.punch = 0
 	end
+	-- (there in three frames, not in one: a picture that is suddenly wider or nearer reads as a flash)
+	cam.punchShown += (cam.punch - cam.punchShown) * (1 - math.exp(-dt * 45))
+	if cam.punch == 0 and math.abs(cam.punchShown) < 0.02 then
+		cam.punchShown = 0
+	end
 	local tr = math.min(1.2, cam.trauma)
 	local s = tr * tr
 	if s > 1e-4 or knock then
@@ -2472,8 +2499,8 @@ function CombatFx._camStep(dt: number)
 		c.CFrame = new
 		cam.cf, cam.from, cam.wrote = off, was, new
 	end
-	if cam.punch ~= 0 then
-		local fov = math.clamp(c.FieldOfView - cam.punch, 20, 110)
+	if cam.punchShown ~= 0 then
+		local fov = math.clamp(c.FieldOfView - cam.punchShown, 20, 110)
 		cam.fov = c.FieldOfView - fov
 		c.FieldOfView = fov
 		cam.fovWrote = fov
@@ -2527,6 +2554,13 @@ local function stacked(was: number, more: number): number
 	return math.max(was, more) + math.min(was, more) * 0.32
 end
 CombatFx.stacked = stacked
+-- (while client/FightCam shows an ultimate the picture is its: a big blow is still felt, but ten of them never add up
+-- to a picture that jumps, and nothing zooms)
+CombatFx.SHOT = { shake = 0.5, punch = 1.5, nudge = 0.35 }
+local function inShot(): boolean
+	local C = sibling("FightCam")
+	return C ~= nil and C.shot ~= nil and C.shot() == true
+end
 function CombatFx.shake(amount: number)
 	local q = quality()
 	if not q.effects or q.reduced or worldStageUp() then
@@ -2537,7 +2571,7 @@ function CombatFx.shake(amount: number)
 		return
 	end
 	bindCamera()
-	cam.trauma = math.min(1.3, stacked(math.max(cam.trauma, 0), amount * k))
+	cam.trauma = math.min(if inShot() then math.max(cam.trauma, CombatFx.SHOT.shake) else 1.3, stacked(math.max(cam.trauma, 0), amount * k))
 end
 function CombatFx.shakeAt(pos: Vector3, amount: number, radius: number)
 	local ok, hrp = pcall(function()
@@ -2567,7 +2601,7 @@ function CombatFx.nudge(dir: Vector3?, deg: number)
 	-- (a blow going straight away from you dips the view instead)
 	local z = d:Dot(c.CFrame.LookVector)
 	y -= math.max(0, z) * 0.8
-	local v = math.clamp(deg, 0, 3) * k * 26 / 0.55
+	local v = math.clamp(deg, 0, 3) * k * 26 / 0.55 * (if inShot() then CombatFx.SHOT.nudge else 1)
 	cam.vx = math.clamp(cam.vx + x * v, -150, 150)
 	cam.vy = math.clamp(cam.vy + y * v, -150, 150)
 end
@@ -2578,6 +2612,9 @@ function CombatFx.punch(deg: number)
 		return
 	end
 	bindCamera()
+	if inShot() then
+		deg = math.clamp(deg, -CombatFx.SHOT.punch, CombatFx.SHOT.punch)
+	end
 	cam.punch = math.clamp(if cam.punch * deg > 0 then (if deg > 0 then 1 else -1) * stacked(math.abs(cam.punch), math.abs(deg)) else cam.punch + deg, -12, 12)
 end
 
@@ -3606,10 +3643,10 @@ function CombatFx.bossGuard(model: Instance, time: number)
 	local h = Instance.new("Highlight")
 	h.Name = "CombatFxGuard"
 	h.FillColor = Color3.fromRGB(196, 220, 255)
-	h.OutlineColor = WHITE
+	h.OutlineColor = Color3.fromRGB(196, 220, 255)
 	h.DepthMode = Enum.HighlightDepthMode.Occluded
-	h.FillTransparency = 0.45
-	h.OutlineTransparency = 0
+	h.FillTransparency = 0.8 -- (it stands there for seconds: a boss painted over white was a paper cut-out)
+	h.OutlineTransparency = 0.3
 	h.Parent = model
 	Debris:AddItem(h, time)
 end
@@ -3628,15 +3665,15 @@ function CombatFx.bossOpen(pos: Vector3, time: number?, model: Instance?)
 			local h = Instance.new("Highlight")
 			h.Name = "CombatFxOpen"
 			h.FillColor = gold
-			h.OutlineColor = WHITE
+			h.OutlineColor = gold
 			h.DepthMode = Enum.HighlightDepthMode.Occluded
-			h.FillTransparency = 0.6
-			h.OutlineTransparency = 0
+			h.FillTransparency = 0.8
+			h.OutlineTransparency = 0.3
 			h.Parent = model
 			animate(t, function(a)
 				local pulse = 0.5 + 0.5 * math.sin(a * t * 14)
-				h.FillTransparency = 0.55 + 0.35 * pulse
-				h.OutlineTransparency = a * 0.8
+				h.FillTransparency = 0.74 + 0.22 * pulse
+				h.OutlineTransparency = 0.3 + a * 0.6
 			end, function()
 				h:Destroy()
 			end)
@@ -4777,7 +4814,7 @@ function CombatFx.cinematic(pos: Vector3, color: Color3, o: any?)
 	end
 end
 
--- ── a model struck: a white flash over it (a Highlight, a few at once) ──────────────────────
+-- ── a model struck: a pale flash over it, its own shape and colors still in it (a Highlight, a few at once) ──────────────────────
 local flashing = 0
 -- (thin: how much of the body still shows through it, 0 to 1)
 function CombatFx.flashModel(model: Instance?, color: Color3?, dur: number?, thin: number?): boolean
@@ -4785,29 +4822,27 @@ function CombatFx.flashModel(model: Instance?, color: Color3?, dur: number?, thi
 		return false
 	end
 	local ok = pcall(function()
-		local old = model:FindFirstChild("FxHitFlash")
-		if old then
-			old:Destroy()
-			flashing -= 1
+		-- (struck again before the last flash is gone: that one goes on. Fresh ones one after another kept
+		-- whoever was hit fast enough white for as long as it lived)
+		if model:FindFirstChild("FxHitFlash") then
+			return
 		end
 		local h = Instance.new("Highlight")
 		h.Name = "FxHitFlash"
 		h.FillColor = color or WHITE
-		h.OutlineColor = WHITE
-		local seen = thin or 0.05
+		h.OutlineColor = (color or WHITE):Lerp(WHITE, 0.4)
+		local seen = math.max(thin or 0.66, 0.5)
 		h.FillTransparency = seen
-		h.OutlineTransparency = 0
+		h.OutlineTransparency = 0.3
 		h.DepthMode = Enum.HighlightDepthMode.Occluded
 		h.Parent = model
 		flashing += 1
 		local d = dur or 0.14
 		animate(d, function(k)
 			h.FillTransparency = seen + (1 - seen) * k * k
-			h.OutlineTransparency = k
+			h.OutlineTransparency = 0.3 + 0.7 * k
 		end, function()
-			if h.Parent then
-				h:Destroy()
-			end
+			h:Destroy()
 			flashing = math.max(0, flashing - 1)
 		end)
 		Debris:AddItem(h, d + 0.5)
@@ -5153,7 +5188,7 @@ function CombatFx.cleanup()
 			flashGui.frame.BackgroundTransparency = 1
 		end)
 	end
-	cam.trauma, cam.punch = 0, 0
+	cam.trauma, cam.punch, cam.punchShown = 0, 0, 0
 	-- every pooled part back now (a clock still running for one finds it handed back, and lets be)
 	local out = {}
 	for p in lent do

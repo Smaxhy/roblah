@@ -42,11 +42,13 @@
 	    most UNITS at once, and undressed again past UNIT_RADIUS x FAR
 	  - someone else's weapon wears its meshes within ARM_RADIUS (the finest pieces a lighter
 	    mesh), and its plain blocks past that; your own and the menus' always the whole model
-	  - SAFE MODE: a dressing error too many, or the client's memory growing past MEM_GROWTH MB
-	    (or over MEM_HARD MB), stops the world's dressing, takes the city's meshes off and halts
-	    the kit build (KitFromData.halt): the plain parts stay, and the city is always walkable.
-	    The characters already built (tiers 1-2 come first) still dress the menus' viewports and
-	    your own character (KitDresser.stillDressed): one character everywhere
+	  - MEMORY: past MEM_GROWTH MB more than at the start (or over MEM_HARD MB) the city wears fewer
+	    meshes (THRIFT). Past SAFE_AT times that, or after too many dressing errors, SAFE MODE: the
+	    city's meshes come off and the kits' build halts (KitFromData.halt). The plain parts stay and the
+	    city is always walkable. Whoever lives keeps their model in both: people, monsters, bosses and
+	    what a summoner raised are a few hundred meshes, the city is thousands. (Until January 2027 safe
+	    mode was for everybody but yourself and for good: an hour into a visit every monster in every
+	    Gate was its plain shapes.) Once there is room again, both end by themselves
 	Scenes the client builds itself (the menu's city, the opening, cutscenes, viewports) are
 	dressed whole, as before. Each stage logs one "[BitLeveling] dresser:" line.
 		KitDresser.tick()              -- the near/far pass (start runs it four times a second)
@@ -84,8 +86,10 @@ KitDresser.LITE_BOSS = false
 KitDresser.CAP = 2600 -- world meshes laid at once
 KitDresser.SOLIDS = 1.4 -- (so many times that, where they are plain shapes: a block costs less than a mesh)
 KitDresser.UNITS = 70 -- units (not bosses) dressed at once
-KitDresser.MEM_GROWTH = 1500 -- MB the client may grow by while dressing before safe mode
-KitDresser.MEM_HARD = 6500 -- MB over which dressing stops whatever the growth
+KitDresser.MEM_GROWTH = 2600 -- MB the client may grow by before the city wears fewer meshes
+KitDresser.MEM_HARD = 8000 -- MB over which it does whatever the growth (Studio's own memory counts in it)
+KitDresser.SAFE_AT = 1.6 -- times those: safe mode
+KitDresser.THRIFT = 0.4 -- of CAP, while memory is short
 KitDresser.ERRORS = 8 -- dressing errors before safe mode
 KitDresser.CELL = 64 -- the grid the live city's parts are filed in
 -- (a phone: a smaller radius and cap; start sets these)
@@ -169,6 +173,7 @@ local unitCount = 0
 local waiting: { [any]: any } = {} -- unit key -> { unit, kind }
 local dressingUnit: any = nil -- (the unit being dressed: track files its records under it)
 local safeMode = false
+local thrift = false -- (memory is short: the city wears THRIFT of its meshes)
 local safeWhy: string? = nil
 local errors = 0
 
@@ -489,7 +494,7 @@ local function undressWorld(rec: any)
 end
 
 local function cap(): number
-	return KitDresser.CAP * (if WorldKit.solids and WorldKit.solids() then KitDresser.SOLIDS else 1)
+	return KitDresser.CAP * (if thrift then KitDresser.THRIFT else 1) * (if WorldKit.solids and WorldKit.solids() then KitDresser.SOLIDS else 1)
 end
 local function dressWorld(rec: any): number
 	local p = rec.part
@@ -763,7 +768,7 @@ local function relevelAll(focus: Vector3)
 		end)
 		local most, reach = MonsterKit.full(KitDresser.LITE_FROM, KitDresser.FULL_UNITS)
 		for i, e in own do
-			local want = if i <= most and e.d < reach and not safeMode then "full" else "lite"
+			local want = if i <= most and e.d < reach then "full" else "lite"
 			if e.u.body ~= want then
 				relevel(e.u, want)
 			end
@@ -828,22 +833,47 @@ function KitDresser.safe(reason: string)
 	end)
 end
 
+-- memory is short, or there is room again
+function KitDresser.spare(on: boolean, why: string?)
+	if thrift ~= on then
+		thrift = on
+		gridDirty = true
+		log(if on then "memory is short (" .. tostring(why) .. "): the city wears fewer meshes; people and monsters keep theirs" else "there is memory again: the city wears all of its meshes")
+	end
+end
+-- (safe mode for want of memory, and there is room again)
+function KitDresser.unsafe()
+	if safeMode and errors < KitDresser.ERRORS then
+		safeMode, safeWhy = false, nil
+		kitVersion += 1
+		gridDirty = true
+		pcall(function()
+			KitFromData.halt(nil)
+		end)
+		KitDresser.again()
+	end
+end
+-- (every two seconds) what the client's memory means for the city
+function KitDresser.memory(now: number, base: number)
+	local part = math.max((now - base) / KitDresser.MEM_GROWTH, now / KitDresser.MEM_HARD)
+	if part > KitDresser.SAFE_AT then
+		KitDresser.safe(string.format("the client's memory grew %d MB since the start, to %d MB", now - base, now))
+	elseif part > 1 then
+		KitDresser.spare(true, string.format("%d MB", now))
+	elseif part < 0.85 then
+		KitDresser.unsafe()
+		KitDresser.spare(false)
+	end
+end
+
 function KitDresser.isSafe(): (boolean, string?)
 	return safeMode, safeWhy
 end
 
 -- ── dressing a unit ─────────────────────────────────────────────────────────
--- what safe mode still dresses: a character in a menu's viewport or a scene the client built,
--- and your own character (a few dozen meshes: the city's thousands are what safe mode is for)
-local function stillDressed(unit: Instance, kind: string, mode: string): boolean
-	if kind ~= "model" then
-		return false
-	end
-	if mode == "scene" then
-		return true
-	end
-	local plr = game:GetService("Players").LocalPlayer
-	return plr ~= nil and plr.Character == unit
+-- what safe mode still dresses: everybody who lives, whoever it is (the city's thousands are what it is for)
+local function stillDressed(_unit: Instance, kind: string, _mode: string): boolean
+	return kind == "model"
 end
 KitDresser.stillDressed = stillDressed
 
@@ -1053,15 +1083,17 @@ function KitDresser.again(only: string?)
 	end
 end
 
+local tickWorld: (Vector3, number) -> ()
+local tickUnits: (Vector3) -> ()
 -- ── near and far (four times a second) ──────────────────────────────────────
 -- what's dressed and far goes; what's near and not dressed yet is lined up, nearest first; the
 -- units that waited and have come near are queued; and those far away are undressed
 function KitDresser.tick(now: number?)
-	if safeMode or not limited() then
+	if not limited() then
 		return
 	end
 	now = now or os.clock()
-	if errors >= KitDresser.ERRORS then
+	if errors >= KitDresser.ERRORS and not safeMode then
 		KitDresser.safe(errors .. " dressing errors")
 		return
 	end
@@ -1069,6 +1101,13 @@ function KitDresser.tick(now: number?)
 	if not focus then
 		return
 	end
+	if not safeMode then
+		tickWorld(focus, now)
+	end
+	tickUnits(focus)
+end
+-- the live city
+function tickWorld(focus: Vector3, now: number)
 	local R = KitDresser.RADIUS
 	local far = R * KitDresser.FAR
 	-- (what moves, refiled)
@@ -1202,7 +1241,9 @@ function KitDresser.tick(now: number?)
 			undressWorld(rec)
 		end
 	end
-	-- units: far ones off; those that waited and are near now, queued
+end
+-- units: far ones off; those that waited and are near now, queued
+function tickUnits(focus: Vector3)
 	local offU = {}
 	for _, u in units do
 		local unit = u.unit
@@ -1303,7 +1344,7 @@ function KitDresser.reset()
 	table.clear(queued)
 	worldLaid, unitCount, candAt, errors = 0, 0, 1, 0
 	lastFocus, lastGather, gridDirty = nil, -math.huge, true
-	safeMode, safeWhy = false, nil
+	safeMode, safeWhy, thrift = false, nil, false
 end
 
 -- a live part's property changed (its own Changed event calls this; the tests call it by hand)
@@ -1489,8 +1530,7 @@ function KitDresser.start(opts: any?)
         average+=.06*(math.min(dt,.1)-average)
         local budget=KitDresser.BUDGET*math.clamp(.023/average,.48,1)
 		if safeMode then
-			-- (nothing more is dressed in the world; the characters in the menus' viewports and your
-			-- own still are, so the creator and the life screens keep the Blender look)
+			-- (nothing more is laid on the city; whoever lives still gets their model)
 			pcall(function()
 				local n = 0
 				while #pending > 0 and n < 64 do
@@ -1569,14 +1609,10 @@ function KitDresser.start(opts: any?)
 			if beat % 4 == 0 then
 				pcall(KitDresser.sweep)
 			end
-			if beat % 8 == 0 and not safeMode then
+			if beat % 8 == 0 then
 				local now = mem()
 				if now and base then
-					if now - base > KitDresser.MEM_GROWTH then
-						KitDresser.safe(string.format("the client's memory grew %d MB since the start, to %d MB", now - base, now))
-					elseif now > KitDresser.MEM_HARD then
-						KitDresser.safe(string.format("the client's memory is %d MB", now))
-					end
+					KitDresser.memory(now, base)
 				end
 			end
 			-- (a line now and then while the city is being dressed: what it holds)

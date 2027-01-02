@@ -1099,6 +1099,14 @@ function App.start()
 			end
 		end
 		currentScreen = name
+		if name == "menu" and quickScreen.warm then
+			-- (whoever the creator will open with has their clothes made by then)
+			task.delay(2.5, function()
+				if currentScreen == "menu" then
+					pcall(quickScreen.warm)
+				end
+			end)
+		end
 		-- the side panels belong to the life screen (and the death screen's look back)
 		part("side panels", function()
 			side:setVisible(name == "hud" or name == "death")
@@ -3957,13 +3965,14 @@ function App.start()
 				call("setFlag", { key = id, value = true })
 			end,
 			key = function(action: string): string?
-				if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
-					return nil
-				end
+				-- (a controller's own buttons, when that is what they hold: UI/AllKeys)
 				local ok, k = pcall(function()
-					return (require(script.Parent:WaitForChild("Binds")) :: any).label(action)
+					return (require(UI:WaitForChild("AllKeys")) :: any).label(action)
 				end)
-				return if ok and k ~= "?" then k else nil
+				return if ok then k else nil
+			end,
+			kind = function(): string
+				return (require(UI:WaitForChild("AllKeys")) :: any).kind()
 			end,
 			find = function(name: string): any
 				if name == "AgeUp" then

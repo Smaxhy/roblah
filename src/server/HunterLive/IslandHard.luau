@@ -26,7 +26,8 @@ local V = Vector3.new
 function Hard.install(c: any): any
 	local L, R, run, ops, def, rng = c.L, c.R, c.run, c.ops, c.def, c.rng
 	local Kit, near, ashore, alive, say, note = c.Kit, c.near, c.ashore, c.alive, c.say, c.note
-	local N = c.Scaling.ISLAND
+	local Scaling = c.Scaling
+	local N = Scaling.ISLAND
 	local X: any = { lost = 0, call = nil, nextCall = nil, parts = {} }
 
 	local function badge(m: any, name: string, color: Color3)
@@ -62,7 +63,7 @@ function Hard.install(c: any): any
 			if w and w ~= m then
 				local a, b = standing(w), standing(m)
 				if a and b and Kit.flat(a, b) < 48 then
-					amount *= N.warden
+					amount *= Scaling.islandCrew(#ops.players()).warden
 				end
 			end
 			return amount, soaked
@@ -251,7 +252,7 @@ function Hard.install(c: any): any
 		end
 	end
 	function X.share(fight: any): number
-		return N.dance[if fight.m.hum.Health <= fight.m.hum.MaxHealth * 0.45 then 2 else 1] * (if X.wild(fight) then N.frenzy.dmg else 1)
+		return Scaling.islandCrew(#ops.players()).mark * N.dance[if fight.m.hum.Health <= fight.m.hum.MaxHealth * 0.45 then 2 else 1] * (if X.wild(fight) then N.frenzy.dmg else 1)
 	end
 	-- (a split was lost: it is wild for a while)
 	function X.wild(fight: any): boolean
@@ -296,7 +297,8 @@ function Hard.install(c: any): any
 			end)
 		end
 		s.held = held
-		if held == 3 then
+		-- (three at once is for three: who is alone, or two, holds as many as they are)
+		if held >= math.min(3, math.max(1, #near(fight.hall, 200))) then
 			s.have += dt
 		end
 		local won = s.have >= s.need
@@ -325,7 +327,7 @@ function Hard.install(c: any): any
 		end
 	end
 	function X.take(fight: any): number
-		return if fight and fight.split and not fight.mine then N.split else 1
+		return if fight and fight.split and not fight.mine then Scaling.islandCrew(#ops.players()).split else 1
 	end
 
 	-- MARKS: carry it away, or share it
@@ -391,7 +393,7 @@ function Hard.install(c: any): any
 			end
 		else
 			for _, p in inIt do
-				struck(fight, p, share * N.gather / #inIt)
+				struck(fight, p, share * Scaling.islandCrew(#ops.players()).gather / #inIt)
 			end
 		end
 	end

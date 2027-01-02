@@ -591,7 +591,13 @@ end
 -- ── the body ────────────────────────────────────────────────────────────────────────────
 -- (keys in time: each goes from the one before it to its own by t1)
 local function key(list: { any }, t0: number, t1: number, v: any, ease: string?)
-	table.insert(list, { t0 = t0, t1 = math.max(t0 + 1e-3, t1), v = v, ease = ease or "smooth" })
+	-- (in the order they happen, not the order they were written in: a scene that set its end first had its last
+	-- pose left on it as it ended)
+	local at = #list + 1
+	while at > 1 and list[at - 1].t0 > t0 do
+		at -= 1
+	end
+	table.insert(list, at, { t0 = t0, t1 = math.max(t0 + 1e-3, t1), v = v, ease = ease or "smooth" })
 end
 function Stage:move(t0: number, t1: number, cf: CFrame, ease: string?)
 	key(self.moves, t0, t1, cf, ease)
@@ -619,18 +625,74 @@ end
 local function value(list: { any }, t: number, blend: (any, any, number) -> any, zero: any, ease: any): any
 	local v = zero
 	for _, k in list do
-		if t >= k.t1 then
-			v = k.v
-		elseif t >= k.t0 then
-			return blend(v, k.v, ease(k.ease, (t - k.t0) / (k.t1 - k.t0)))
-		else
+		if t < k.t0 then
 			break
 		end
+		-- (one that begins before the last is over takes it from wherever it is by then: it used to wait for it, and
+		-- was half way through itself the moment it came: an arm half round in one frame)
+		v = if t >= k.t1 then k.v else blend(v, k.v, ease(k.ease, (t - k.t0) / (k.t1 - k.t0)))
 	end
 	return v
 end
 local function mix(a: CFrame, b: CFrame, k: number): CFrame
 	return a:Lerp(b, k)
+end
+-- EVERY BODY ANSWERS. The poses are written for a body with a torso and two arms (or a beast's Body); a spider, a
+-- worm, a hive or a thing of tentacles had none of those joints, and stood there through its own roar. What it is
+-- asked to do goes to what it has: fore legs for arms, its first segments for a torso, its mandibles for a jaw.
+local function part(cf: CFrame?, k: number): CFrame?
+	return cf and IDENT:Lerp(cf, k)
+end
+function Stage:fits(joints: { [string]: CFrame }): { [string]: CFrame }
+	local has = self.has
+	if not has or (self.hasN or 0) < 1 then
+		has = {}
+		self.hasN = 0
+		for _, j in self.model:GetDescendants() do
+			if j:IsA("Motor6D") and string.sub(j.Name, -5) == "Joint" then
+				has[string.sub(j.Name, 1, -6)] = true
+				self.hasN += 1
+			end
+		end
+		self.has = has
+	end
+	if (has.Torso or next(joints) == nil) and (has.ArmR or has.Orb1) and (has.Jaw or not has.MandL) then
+		return joints
+	end
+	local out = table.clone(joints)
+	local function give(name: string, cf: CFrame?)
+		if cf and has[name] and not out[name] then
+			out[name] = cf
+		end
+	end
+	if not has.Torso then
+		give("Body", part(joints.Torso, 0.5))
+	end
+	if not has.Torso and not has.Body then
+		local b = joints.Body or joints.Torso
+		for i = 1, 3 do
+			give("Seg" .. i, part(b, 0.3))
+		end
+	end
+	if not has.Head and has.Body and joints.Head then
+		out.Body = (out.Body or IDENT) * part(joints.Head, 0.35)
+	end
+	if not has.ArmR then
+		for _, s in { "R", "L" } do
+			local arm = joints["Arm" .. s]
+			give("Leg" .. s .. "1", part(arm, 0.32))
+			give("Wing" .. s, part(arm, 0.25))
+		end
+		for i = 1, 8 do
+			give("Tent" .. i, part(if i % 2 == 0 then joints.ArmL else joints.ArmR, 0.35))
+		end
+	end
+	if not has.Jaw and has.MandL and joints.Jaw then
+		local open = math.clamp(select(1, joints.Jaw:ToOrientation()), -0.8, 0.8)
+		give("MandL", A(0, 0, -math.abs(open) * 0.7))
+		give("MandR", A(0, 0, math.abs(open) * 0.7))
+	end
+	return out
 end
 local function mixAll(a: any, b: any, k: number): any
 	local out = {}
@@ -648,6 +710,7 @@ end
 -- a small thing of the room's own (a crate, a bedroll, a candle) right in front of the lens isn't drawn
 -- while it is there: at that distance it would be all there is to see
 local NEAR = 3.2
+BossSet.REST = 0.18 -- (seconds its own idling takes to come to rest, and to start again twice that)
 function Stage:clearRoom()
 	local cam = Workspace.CurrentCamera
 	if not cam then
@@ -745,19 +808,22 @@ function Stage:tick(t: number, dt: number)
 	local still = 0
 	for _, s in self.stills do
 		if t >= s[1] and t < s[2] then
-			still = 1
+			-- (it comes to rest over a moment: switched off in one frame, whatever its arms were doing jumped
+			-- half way round. One that is still from a scene's first frame is so from the cut)
+			still = math.max(still, if s[1] <= 0.05 then 1 else math.min(1, (t - s[1]) / BossSet.REST))
 		elseif t >= s[2] and t < s[2] + 0.35 then
 			still = math.max(still, 1 - (t - s[2]) / 0.35)
 		end
 	end
 	st.still = still
-	if self.alive01 then
-		-- (its own idling is off while its name is up; it breathes)
+	if (self.alive01 or still > 0) and not self.stoned and not self.hidden then
+		-- (its own idling is off while it is still and while its name is up; it breathes)
 		local b = math.sin(t * 4.2) * 1.6
 		st.joints = table.clone(st.joints)
 		st.joints.Torso = (st.joints.Torso or IDENT) * rx(b)
 		st.joints.Head = (st.joints.Head or IDENT) * rx(-b * 0.7)
 	end
+	st.joints = self:fits(st.joints)
 	self.said = false
 	self:late(dt)
 	if self.each then

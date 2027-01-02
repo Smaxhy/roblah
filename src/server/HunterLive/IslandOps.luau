@@ -139,9 +139,9 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 			L.tuneMob(m, r)
 		end
 		m.def.aggro = math.max(m.def.aggro or 90, 80)
-		m.hum.MaxHealth = math.floor(m.hum.MaxHealth * (g.hp or HARD.pack))
+		m.hum.MaxHealth = math.floor(m.hum.MaxHealth * (g.hp or Scaling.islandCrew(#ashore()).pack))
 		m.hum.Health = m.hum.MaxHealth
-		m.def.dmg *= g.bite or HARD.bite -- (hp, bite: a pack of a quiet day, IslandWild)
+		m.def.dmg *= g.bite or Scaling.islandCrew(#ashore()).bite -- (hp, bite: a pack of a quiet day, IslandWild)
 		if ops.acts then
 			ops.acts.kin.arm(m) -- (a shell that shuts, a wick that burns down: LavaKinWays, on Kettlehorn)
 		end
@@ -773,6 +773,28 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 	end
 
 	-- ── NPC Hunter teams ──
+	local solid = OverlapParams.new()
+	solid.RespectCanCollide = true
+	-- (each on the ground where they are to stand, and not inside a tent or a rock: the next place round it then)
+	local function stand(pos: Vector3, i: number): Vector3
+		local o = run.origin
+		local y0 = pos.Y
+		for try = 0, 5 do
+			local a = i * 2.1 + try * 1.1
+			local p = pos + V((i - 2) * 6, 0, (i % 2) * 5) + (if try == 0 then V(0, 0, 0) else V(math.cos(a), 0, math.sin(a)) * (4 + try * 1.6))
+			local y = run.land.floor(p.X - o.X, p.Z - o.Z) + o.Y
+			if math.abs(y - y0) < 9 then
+				local at = V(p.X, y, p.Z)
+				local ok, free = pcall(function()
+					return #workspace:GetPartBoundsInBox(CFrame.new(at + V(0, 4, 0)), V(4, 4.5, 4), solid) == 0
+				end)
+				if not ok or free then
+					return at
+				end
+			end
+		end
+		return pos
+	end
 	local function squad(name: string, pos: Vector3, n: number?): any
 		local sq = { name = name, members = {}, at = pos }
 		if Npcs.hunters and Npcs.hunters.squad then
@@ -780,7 +802,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 			if ok and type(list) == "table" then
 				sq.members = list
 				for i, r in list do
-					r.follow = pos + V((i - 2) * 6, 0, (i % 2) * 5)
+					r.follow = stand(pos, i)
 				end
 			end
 		end
@@ -790,7 +812,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 	local function send(sq: any, pos: Vector3)
 		sq.at = pos
 		for i, r in sq.members do
-			r.follow = pos + V((i - 2) * 6, 0, (i % 2) * 5)
+			r.follow = stand(pos, i)
 		end
 	end
 	local function dismiss(sq: any)
@@ -1107,6 +1129,8 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 	function ops.lord(B: any, from: Vector3, hall: Vector3, g: any, o: any): (any, number)
 		local people = if ops.crew then #ops.crew() else #ashore()
 		local helpers = o.helpers or 0
+		local met = people + helpers
+		local C = Scaling.islandCrew(met) -- (as hard as those who are there can take, not as a full crew could)
 		-- (as strong as the strongest here needs, not only the middle of the crowd)
 		local top = 1
 		for _, p in if ops.crew then ops.crew() else ashore() do
@@ -1114,10 +1138,10 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 		end
 		local rank = math.clamp(math.max(ev.rank, top), 1, 6)
 		local q = Kit.boss(L, E, ev, B.kind, from, {
-			rank = rank, incident = ev.ownInc, hp = B.hp * (1 + B.perHunter * math.max(0, people - 1)) * ops.effect("hp", 1), dmg = B.dmg * ops.effect("dmg", 1) * HARD.dmg * (1 + HARD.toll[2] * X.lost), scale = B.scale or 1,
+			rank = rank, incident = ev.ownInc, hp = B.hp * (1 + B.perHunter * math.max(0, people - 1)) * ops.effect("hp", 1), dmg = B.dmg * ops.effect("dmg", 1) * C.dmg * (1 + HARD.toll[2] * X.lost), scale = B.scale or 1,
 			name = B.name, title = o.title or "ISLAND BOSS · bring a team",
 			take = function(mm: any, life: any): number
-				return (if ops.wild then 1 else Scaling.islandTake(#near(hall, 220) + helpers)) * (if o.take then o.take(mm, life) else 1)
+				return (if ops.wild then 1 else Scaling.islandTake(#near(hall, 220) + helpers, met)) * (if o.take then o.take(mm, life) else 1)
 			end,
 		})
 		if not q then
@@ -1130,7 +1154,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 		-- (its Health: a crowd's fight, by how many of them start it. Hunter/Scaling.OPEN)
 		-- (on a quiet day, by who dared: Hunter/Scaling.BELLOWS)
 		local lone = if ops.wild then Scaling.BELLOWS else nil
-		Kit.fit(L, q, { rank = rank, near = near(hall, if lone then 130 else 260), floor = if lone then lone.floor else HARD.floor, times = if lone then lone.hp else ops.effect("hp", 1) * HARD.hp * (o.times or 1) * (1 + HARD.toll[1] * X.lost), extra = function()
+		Kit.fit(L, q, { rank = rank, near = near(hall, if lone then 130 else 260), floor = if lone then lone.floor else C.n, times = if lone then lone.hp else ops.effect("hp", 1) * C.hp * (o.times or 1) * (1 + HARD.toll[1] * X.lost), extra = function()
 			return helpers - (if lone then (1 - lone.each) * math.max(0, #near(hall, 130) - 1) else 0)
 		end })
 		q.home = from
@@ -2257,7 +2281,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 		-- the boat home
 		local b = I.spots.boat
 		run.boat = Kit.board(run.root, {
-			name = "ReliefBoat", at = run.origin + V(b[1], 8.6, b[2]), size = V(5, 3, 0.4), fixed = true, text = "RELIEF BOAT\nback to the city", color = Color3.fromRGB(129, 233, 225),
+			name = "ReliefBoat", at = run.origin + V(b[1], 8.6, b[2]), size = V(5, 3, 0.4), fixed = true, legs = 6, text = "RELIEF BOAT\nback to the city", color = Color3.fromRGB(129, 233, 225),
 			action = "Sail back", object = "Relief boat", hold = 0.6,
 			onUse = function(player)
 				R.home(player)

@@ -512,12 +512,12 @@ function PlayerFx.awaken(model: Model, color: Color3?): boolean
 			p.Transparency = k
 		end)
 	end
-	local h = highlight(model, { FillColor = WHITE, FillTransparency = 0.1, OutlineColor = c, OutlineTransparency = 0 })
+	local h = highlight(model, { FillColor = c:Lerp(WHITE, 0.4), FillTransparency = 0.6, OutlineColor = c, OutlineTransparency = 0.3 })
 	if h then
 		run(2.0, function(k)
-			h.FillColor = WHITE:Lerp(c, k)
-			h.FillTransparency = 0.1 + 0.9 * k
-			h.OutlineTransparency = k
+			h.FillColor = c:Lerp(WHITE, 0.4 * (1 - k))
+			h.FillTransparency = 0.6 + 0.4 * k
+			h.OutlineTransparency = 0.3 + 0.7 * k
 		end, function()
 			unhighlight(h)
 		end)
@@ -828,20 +828,8 @@ function PlayerFx.on(d: any)
 		if ch then
 			PlayerFx.charge(ch, elementColor(ch, d.element), tonumber(d.time))
 		end
-	elseif fx == "dodge" then
-		local ch = characterOf(d.player)
-		if ch then
-			local c = colorOf(ch, Color3.fromRGB(170, 210, 255))
-			PlayerFx.afterimage(ch, c, v3(d.dir))
-			-- (v-flash) and ghosts left along the roll itself, caught mid-turn
-			for i = 1, 2 do
-				run(i * 0.11, function() end, function()
-					if ch.Parent then
-						PlayerFx.afterimage(ch, c, nil, 1)
-					end
-				end)
-			end
-		end
+	-- (a dodge: client/FightShow draws it, for everyone, as it happens. Here the server's word of it, a moment later,
+	-- put five more bright copies on the body)
 	elseif fx == "hit" or (fx == "dmg" and d.kind == "player" and not d.saved) then
 		local ch = characterOf(d.player)
 		if ch then

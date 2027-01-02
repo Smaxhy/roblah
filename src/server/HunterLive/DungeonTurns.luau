@@ -335,7 +335,8 @@ function Turns.install(X: any): any
 		if glow then
 			local hl = Instance.new("Highlight")
 			hl.Name = "TurnGlow"
-			hl.FillColor, hl.FillTransparency = color, 0.6
+			hl.FillColor, hl.FillTransparency = color, 0.8
+			hl.DepthMode = Enum.HighlightDepthMode.Occluded
 			hl.OutlineColor = color
 			hl.Parent = m.model
 		end
@@ -658,7 +659,8 @@ function Turns.install(X: any): any
 					m.lureAt, m.lureUntil = posOf(m), now + T.statue.wake
 					local hl = Instance.new("Highlight")
 					hl.Name = "TurnGlow"
-					hl.FillColor, hl.FillTransparency, hl.OutlineColor = rgb(150, 150, 158), 0.15, rgb(230, 230, 240)
+					hl.FillColor, hl.FillTransparency, hl.OutlineColor = rgb(150, 150, 158), 0.5, rgb(190, 190, 200)
+					hl.DepthMode = Enum.HighlightDepthMode.Occluded
 					hl.Parent = m.model
 					table.insert(turn.list, { m = m, at = now + T.statue.wake + #turn.list * 0.4 })
 				end

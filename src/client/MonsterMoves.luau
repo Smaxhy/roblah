@@ -604,7 +604,7 @@ local function aim(r: any, fist: Vector3, long: number): Vector3
 	local me = PLAYERS and PLAYERS.LocalPlayer
 	local body = me and me.Character and me.Character.PrimaryPart
 	if body then
-		local at = root.CFrame:PointToObjectSpace(body.Position)
+		local at = root.CFrame:PointToObjectSpace(body.CFrame.Position)
 		local flat = math.sqrt(at.X * at.X + at.Z * at.Z)
 		if at.Z < 0 and math.abs(at.X) < -at.Z and flat < 1.5 * (long + math.abs(fist.Z)) + 4 and flat > 0.3 * long then
 			return at

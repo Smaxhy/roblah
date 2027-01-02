@@ -641,12 +641,18 @@ function Actors:step(dt: number)
 			k = k * k * (3 - 2 * k)
 		end
 		local p = path.from:Lerp(path.to, k)
+		-- (where the ground isn't flat they walk on it, not along the line between two places: a.floor says how high it is)
+		if self.floor then
+			local y = self.floor(p, self.ground.Position.Y)
+			p = V(p.X, if y then self.ground.Position.Y + (y - self.ground.Position.Y) * (1 - math.exp(-dt * 14)) else self.ground.Position.Y, p.Z)
+		end
 		self.ground = CFrame.new(p) * (path.turn or self.ground.Rotation)
 		self:_put()
 		if self.person and not path.keep then
 			-- (the feet keep up with the ground: a stride's length is the body's)
-			local amp = if path.run then 1.6 else 1
-			goal = stride(path.len * k / ((if path.run then 1.5 else 1.15) * self.scale), amp, path.over)
+			-- (as long a step as such short legs can take, and as many of them as the way needs: with fewer they skated over it)
+			local amp = if path.run then 1.75 else 1.2
+			goal = stride(path.len * k / ((if path.run then 1.3 else 0.88) * self.scale), amp, path.over)
 			rate = 16
 		end
 		if path.t >= path.d then

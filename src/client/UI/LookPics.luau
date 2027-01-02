@@ -85,6 +85,7 @@ local function hunter(): any
 		pcall(function()
 			local h = (ReplicatedStorage:FindFirstChild("LifeSim") :: any).Hunter
 			mods = { Looks = require(h:WaitForChild("Looks")), R6Rig = require(h:WaitForChild("R6Rig")), Garb = require(h:WaitForChild("Garb")) }
+			mods.GarbClient = require(h:WaitForChild("GarbClient"))
 		end)
 	end
 	return mods
@@ -116,7 +117,7 @@ function LookPics.figure(field: string, id: any, look: any): Model?
 	if o and o.onHair then
 		l.hair = o.onHair
 	end
-	local ok, model = pcall(M.R6Rig.build, l, { name = "Picture", npc = true, weapon = false, accessories = {} })
+	local ok, model = pcall(M.R6Rig.build, l, { name = "Picture", npc = true, weapon = false, accessories = {}, headOnly = #shot.keep == 1 and shot.keep[1] == "Head" })
 	if not ok or not model then
 		return nil
 	end
@@ -299,7 +300,10 @@ function LookPics.step(): boolean
 		end
 		table.clear(spare)
 	end
-	if coming < LookPics.AT_ONCE then
+	-- (the figure on the stage first: each of these costs a frame, and it waits for its new piece)
+	local G = hunter() and mods.GarbClient
+	local stage = G ~= nil and G.rushing ~= nil and G.rushing()
+	if coming < LookPics.AT_ONCE and not stage then
 		for _, e in slots do
 			if not e.pic and not e.failed and LookPics.onScreen(e.slot, 40) then
 				-- (one that errors is given up like one that can't be drawn: it's never tried again and
@@ -329,7 +333,7 @@ function LookPics.step(): boolean
 			end
 		end
 	end
-	return built or coming > 0
+	return built or coming > 0 or stage
 end
 
 local function run()

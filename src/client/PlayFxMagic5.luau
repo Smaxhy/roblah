@@ -21,6 +21,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 	-- a ring that stands in the air, across a way: n bars. put(cf, r, spin): its middle, and the way it faces
 	local function hoopOf(n: number, w: number, color: Color3, life: number, tr: number?): ({ BasePart }, (CFrame, number, number?) -> ())
 		local parts = {}
+		n = M.fewer(n)
 		for i = 1, n do
 			parts[i] = T.bar(V(0, -60, 0), V(0, -60, 1), w, color, life, NEON, tr or 0.1)
 		end

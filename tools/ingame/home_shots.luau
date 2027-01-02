@@ -6,7 +6,7 @@
 		lune run tools/ingame/home_shots OUTDIR [home,...] [shot,...|all] [hour,...] [high|medium|low] [clear|rain|fog]
 		THREE_DIR=... node tools/ingame/draw.js OUTDIR          OUTDIR/pic/0000.jpg...
 	home: its number (Hunter/HomePlans: 5 is the penthouse), or guild:tower:2, place:guild_tower:3 (kind and level).
-	SHOTS below has where each picture is taken from.
+	A shot eye:x:y:z:tx:ty:tz is any other place to look from. SHOTS below has where each picture is taken from.
 ]]
 local roblox = require("@lune/roblox")
 local fs = require("@lune/fs")
@@ -108,7 +108,18 @@ if city and process.args[7] == "count" then
 end
 
 local list = {}
+-- (eye:x:y:z:tx:ty:tz: from there, looking there: tests/room_camera_check one ... gives them)
 for _, h in hours do
+	for _, w in string.split(only, ",") do
+		local q = string.split(w, ":")
+		if q[1] == "eye" then
+			local n = {}
+			for i = 2, 7 do
+				n[i - 1] = tonumber(q[i]) or 0
+			end
+			table.insert(list, { "eye", V3.new(n[1], n[2], n[3]), V3.new(n[4], n[5], n[6]), 70, tonumber(h) })
+		end
+	end
 	for _, s in SHOTS[tier] or SHOTS[5] do
 		if only == "all" or string.find("," .. only .. ",", "," .. s[1] .. ",", 1, true) then
 			table.insert(list, { s[1], s[2], s[3], s[4], tonumber(h) })

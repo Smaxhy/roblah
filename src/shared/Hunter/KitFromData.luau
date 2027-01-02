@@ -886,7 +886,7 @@ end
 
 -- stop building (client/KitDresser's safe mode): what's built stays, the rest stay parts
 local halted: string? = nil
-function KitFromData.halt(reason: string)
+function KitFromData.halt(reason: string?) -- (nil: there is room again)
 	halted = reason
 end
 
@@ -920,6 +920,7 @@ local function healthy(): (boolean, string?)
 	return true, nil
 end
 
+local extraKept = { tris = 0 } -- (the monsters')
 local kept = { tris = 0 } -- (both kits' triangles kept alive in EditableMeshes)
 local shares = { kit = 1, world = 0.5 } -- (each build's share of the budget a frame)
 
@@ -1119,9 +1120,20 @@ function KitFromData.arm(name: string, first: boolean?)
 	end)
 end
 
--- (Hunter/MonsterKit's meshes, a kind at a time: under the same memory watch and frame budget)
+-- (a kind nobody wears any more: its editable meshes' memory, where they had to be kept)
+function KitFromData.letGo(held: any)
+	extraKept.tris -= held.tris
+	for _, em in held.meshes do
+		pcall(function()
+			em:Destroy()
+		end)
+	end
+end
+-- (Hunter/MonsterKit's meshes, a kind at a time. Not stopped by the client's memory or by what the clothes and the city
+-- keep: a Gate's dozen kinds are little, and a monster without its model is the first thing anybody sees)
+KitFromData.EXTRA_TRIS = 260000
 function KitFromData.extra(entries: { any }): (any, any)
-	return KitFromData.build("kit", { entries = entries, healthy = healthy, kept = kept, atOnce = 2 })
+	return KitFromData.build("kit", { entries = entries, healthy = always, kept = extraKept, atOnce = 2, keepTris = KitFromData.EXTRA_TRIS, worked = KitFromData.armsMade > 0 })
 end
 
 KitFromData.WORDS = { kit = "character, clothes, monster and weapon", world = "city and dungeon" }

@@ -1163,6 +1163,11 @@ local CAST_MEET = {
 		{ roster = "npc_sg_ara_seo", role = "one of the three founding members of your guild", kind = "friend", choice = { 1, 2 }, bond = { 40, 50 }, age = { 23, 29 } },
 		{ roster = "npc_sg_junho_bae", role = "one of the three founding members of your guild", kind = "friend", choice = { 1, 2 }, bond = { 40, 50 }, age = { 27, 34 } },
 	},
+	sg_guild_found = {
+		{ roster = "npc_sg_taeho_yoon", role = "one of the three founding members of your guild", kind = "friend", choice = { 1, 2 }, bond = { 46, 56 }, age = { 22, 30 } },
+		{ roster = "npc_sg_ara_seo", role = "one of the three founding members of your guild", kind = "friend", choice = { 1, 2 }, bond = { 40, 50 }, age = { 23, 29 } },
+		{ roster = "npc_sg_junho_bae", role = "one of the three founding members of your guild", kind = "friend", choice = { 1, 2 }, bond = { 40, 50 }, age = { 27, 34 } },
+	},
 	sg_guild_03 = {
 		{ roster = "npc_sg_haneul_ryu", role = "the B-rank rookie who signed with your guild", kind = "friend", choice = 1, won = true, bond = { 40, 50 }, age = { 19, 22 } },
 		{ roster = "npc_sg_haneul_ryu", role = "the B-rank rookie who signed with your guild", kind = "friend", choice = 2, bond = { 32, 42 }, age = { 19, 22 } },

@@ -298,7 +298,7 @@ function GarbSets.top(d: any, o: any): { any }
 	elseif c == "sailor" then add("w_collar_sailor", { main = "trim", trim = "white", second = "#c8323c" })
 	elseif c == true and not d.open and not d.shirtBody then add("w_shirtfront", { main = "top*1.06", trim = METAL }) end
 	if d.hood and not o.noHood then add("w_hood", { main = "top*0.95", trim = "trim" }) end
-	if d.mantle then
+	if d.mantle and not o.worn then -- (the armour put on at the Gear page lay under it, unseen)
 		add("w_mantle", { main = if d.mantle == "plate" then "armor" else "top*0.9", trim = "trim" })
 		add("w_mantle_arm", { main = if d.mantle == "plate" then "armor" else "top*0.9", trim = "trim" })
 	end

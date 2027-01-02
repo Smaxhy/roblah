@@ -276,7 +276,9 @@ Rig.run("island_acts_check", { hunters = { { "Hana", 501, 6, "fighter" }, { "Jun
 	end
 	ops, ev, X = run.ops, run.ev, run.ops.acts
 	local began = vnow()
-	check(X.vote(hana.p, "cape"), "she chooses at once")
+	check(#t.named("LandBoard") == 0, "no boards on deck")
+	check(not hana.call("hwArcPick", { id = "moon" }).ok, "nowhere else can be picked")
+	check(hana.call("hwArcPick", { id = "cape" }).ok and X.boat().votes[hana.p] == "cape", "she chooses at once, on the card")
 	local mine = 0
 	for _ = 1, 60 do
 		if ring(hana) then

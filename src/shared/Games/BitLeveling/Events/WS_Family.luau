@@ -155,6 +155,36 @@ local events={
 		},
 	},
 	{
+		id = "ws_fam_mourn_4", title = "The Last Jar", weight = 0, once = false, tags = { "people", "family" }, art = "home",
+		text = "There's one jar left that {lost} made. You've all been very careful not to mention it. It's been a year. Tonight there's nothing else in the cupboard, and somebody has put it in the middle of the table.",
+		when = { minAge = 6 },
+		choices = {
+			{ label = "Open it", result = { sanity = 5, charisma = 1, log = "It was far too salty. It had always been far too salty. Nobody left any." } },
+			{ label = "Work out how it was made", result = { intelligence = 3, sanity = 2, log = "It took nine tries and every pan. The ninth one was wrong in the right way. You've got a shelf of it now." } },
+			{ label = "Put it back", result = { willpower = 2, log = "It's still there. Some jars aren't food. Everyone has toast, and nobody minds." } },
+		},
+	},
+	{
+		id = "ws_fam_mourn_5", title = "Messages (1)", weight = 0, once = false, tags = { "people", "family" }, art = "night",
+		text = "You've had the phone a year, and there's still a 1 next to {lost}. You never listened to it. It's eleven seconds long. You've worked out when it must have been. It'd have been that afternoon.",
+		when = { minAge = 6 },
+		choices = {
+			{ label = "Listen", result = { sanity = 6, willpower = 1, log = "'It's me. Nothing. We're out of milk.' You played it again. It's the best thing anyone's ever said to you." } },
+			{ label = "Keep the 1", result = { willpower = 2, sanity = 1, log = "As long as it's there, they haven't finished talking. You bought the milk, though. You had a feeling." } },
+			{ label = "Play it to everyone", result = { charisma = 2, sanity = 4, log = "You put the phone on the table. Eleven seconds. Then your whole family said 'milk', all at once, and that was that." } },
+		},
+	},
+	{
+		id = "ws_fam_mourn_6", title = "The Seat In The Third Row", weight = 0, once = false, tags = { "people", "family" }, art = "hall",
+		text = "{lost} had paid for two seats at the theater, for the whole year, and never told anyone who the other one was for. You found the tickets in a coat. It's tonight. It's been exactly a year.",
+		when = { minAge = 6 },
+		choices = {
+			{ label = "Go, and keep the seat empty", result = { willpower = 2, sanity = 3, log = "You put your coat on it. At the break, an usher brought two ice creams without being asked. 'Regulars,' she said." } },
+			{ label = "Take somebody who's never been", result = { charisma = 3, sanity = 3, log = "They held your sleeve for the whole second half. You could see why two seats. It's no good on your own." } },
+			{ label = "Find out who it was for", result = { intelligence = 2, sanity = 2, log = "There was a very old man on the steps with flowers. He'd come to tell {lost} that he was sorry. You let him tell you." } },
+		},
+	},
+	{
 		id = "ws_fam_mourn_hunter", title = "What They Carried", weight = 0, once = false, tags = { "people", "family" }, art = "hunter_office",
 		text = "A year after {lost} died, the Association sends a box. Your {lostKind} was a Hunter. Inside: their license, their gloves, worn soft, and the weapon they carried into every Gate.",
 		when = { minAge = 10 },

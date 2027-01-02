@@ -208,11 +208,11 @@ local function setGrey(on: boolean, t: number)
 		local few = low()
 		g.murk = {}
 		local Pieces, S = client("FxPieces"), client("WorldSfx")
-		for i = 1, if few then 4 else 10 do
+		for i = 1, if few then 2 else 5 do
 			local p = piece(V(18, 8, 18), ASH, nil, 1)
 			p.Name = "Murk"
 			pcall(function()
-				Pieces.fog({ low = few }, p, ASH, 10, { thick = 0.5, rate = 8 })
+				Pieces.fog({ low = few }, p, ASH, 10, { thick = 0.2, rate = 4 })
 			end)
 			table.insert(g.murk, p)
 		end
@@ -220,7 +220,7 @@ local function setGrey(on: boolean, t: number)
 		p.Name = "Flakes"
 		local e = Instance.new("ParticleEmitter")
 		e.Name, e.Texture = "Ash", "rbxasset://textures/particles/smoke_main.dds"
-		e.Rate, e.Lifetime, e.Speed = if few then 50 else 150, NumberRange.new(4, 6), NumberRange.new(4, 8)
+		e.Rate, e.Lifetime, e.Speed = if few then 30 else 80, NumberRange.new(4, 6), NumberRange.new(4, 8)
 		e.EmissionDirection, e.SpreadAngle = Enum.NormalId.Bottom, Vector2.new(24, 24)
 		e.Size, e.Rotation, e.RotSpeed = NumberSequence.new(0.26, 0.16), NumberRange.new(0, 360), NumberRange.new(-90, 90)
 		e.Color, e.Transparency = ColorSequence.new(rgb(206, 200, 196)), NumberSequence.new(0.15) -- art: flakes of ash

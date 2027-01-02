@@ -21,6 +21,11 @@
 		                                            plain body) until it's whole, opts.max seconds at
 		                                            most (3), then they change places in one frame. A
 		                                            newer one takes over from one still on its way
+		FigureReady.change(world, model) -> Model?  the same for somebody who stands there already, in the next
+		                                            haircut or another coat: only what differs changes
+		                                            hands, on the figure standing there (-> that figure;
+		                                            `model` is used up). nil: it differs in more than
+		                                            what it wears (its size, its weapon): present() it
 		FigureReady.refused(what) -> boolean        this device can't make them ("arms": weapons, "garb":
 		                                            clothes): nothing more will come
 		FigureReady.whole(item) -> boolean          an item on its own (a weapon, a boot, an armour):
@@ -240,6 +245,10 @@ function FigureReady.present(world: Instance, model: Model, opts: any?)
 	end
 	local home = model:GetPivot()
 	at.next = model
+	local Garb = hunter("GarbClient")
+	if Garb and Garb.rush then
+		Garb.rush(model)
+	end
 	model:PivotTo(home + AWAY)
 	model.Parent = world
 	task.spawn(function()
@@ -261,6 +270,51 @@ function FigureReady.present(world: Instance, model: Model, opts: any?)
 			pcall(o.onShown)
 		end
 	end)
+end
+
+-- what of a figure no change of clothes touches, in a line: its weapon, its plain parts
+local function restOf(model: Instance): string
+	local out = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and d:GetAttribute("GarbMesh") == nil and d:GetAttribute("GarbLaid") == nil and d:GetAttribute("KitRole") == nil and not d:FindFirstAncestor("GarbWedges") then
+			local s = d.Size
+			-- (a limb's colour goes with the clothes: R6Rig.change)
+			local limb = d.Parent == model and table.find(FigureReady.LIMBS, d.Name) ~= nil
+			table.insert(out, string.format("%s %.2f %.2f %.2f %s %s", d.Name, s.X, s.Y, s.Z, tostring(d:GetAttribute("MeshId")), if limb then "" else (d :: BasePart).Color:ToHex()))
+		end
+	end
+	table.sort(out)
+	return table.concat(out, "\n")
+end
+function FigureReady.change(world: Instance, model: Model): Model?
+	local at = places[world]
+	local stands = at and not at.next and at.shown
+	local Rig, Garb = hunter("R6Rig"), hunter("GarbClient")
+	if not (stands and stands.Parent == world and stands:GetAttribute("R6Look") and Rig and Rig.change and Garb) or Garb.failed == true then
+		return nil
+	end
+	local ok, same = pcall(function()
+		return stands:GetAttribute("WeaponBase") == model:GetAttribute("WeaponBase") and restOf(stands) == restOf(model)
+	end)
+	if not (ok and same) then
+		return nil
+	end
+	if Garb.rush then
+		Garb.rush(stands)
+	end
+	Rig.change(stands, model, function(on: { BasePart }): boolean
+		local fig = Garb.figs and Garb.figs[stands]
+		if not fig or fig.box then
+			return true -- (it stands there in Roblox's own parts: those are made again, whole)
+		end
+		for _, p in on do
+			if p.Parent == stands and not p:GetAttribute("GarbDressed") then
+				return false
+			end
+		end
+		return true
+	end)
+	return stands
 end
 
 function FigureReady.late(model: Model, max: number, there: (() -> ())?)

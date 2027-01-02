@@ -88,7 +88,7 @@ local function door(b, fine, out, x: number, z: number, tone: Color3, trim: Colo
 	b("Doorstep", x, 0.3, z + 1.5, 8.4, 0.6, 2.8, STONE, M.Concrete)
 	fine("DoorHandle", x + 2.1, 4, z + 0.9, 0.3, 1.2, 0.3, BRASS, M.Metal)
 	for _, s in { -1, 1 } do
-		fine("LampArm", x + s * 4.4, 7.4, z + 0.7, 0.3, 0.3, 1, IRON, M.Metal)
+		b("LampArm", x + s * 4.4, 7.4, z - 0.1, 0.3, 0.3, 2.6, IRON, M.Metal)
 		table.insert(out.glow, b("DoorLamp", x + s * 4.4, 6.7, z + 1.1, 0.8, 1.2, 0.8, WARM, M.Neon))
 	end
 end
@@ -166,9 +166,37 @@ function MAKE.home_rooftop(b, fine, out, lv, o)
 		end
 	end
 	-- the iron stair up the side, floor by floor
+	-- (a landing on the wall at each floor, the flight up to it ending at its edge, rails all the way)
+	local foot = V(0, 0, 6.5)
 	for k = 0, 2 do
-		b("StairRun", 13.2, 5.6 + k * 10, 2 - (k % 2) * 6, 1.6, 0.5, 13, IRON, M.Metal, CFrame.Angles(if k % 2 == 0 then rad(38) else rad(-38), 0, 0))
-		b("StairDeck", 13.3, 10.4 + k * 10, if k % 2 == 0 then -5 else 4, 1.8, 0.4, 5, IRON, M.Metal)
+		local s = if k % 2 == 0 then -1 else 1 -- (which way this flight climbs)
+		local y = 10.4 * (k + 1)
+		local edge = -2 + s * 4.5
+		local mid = edge + s * 2.5
+		local top = V(0, y, edge)
+		local run = top - foot
+		local slope = math.atan2(run.Y, math.abs(run.Z))
+		local at, turn = (foot + top) / 2, CFrame.Angles(-s * slope, 0, 0)
+		b("StairRun", 13.25, at.Y - 0.15, at.Z, 1.4, 0.3, run.Magnitude + 0.3, IRON, M.Metal, turn)
+		b("StairRail", 13.95, at.Y + 2.6, at.Z, 0.14, 0.2, run.Magnitude, IRON, M.Metal, turn)
+		for n = 1, 7 do
+			local on = foot + run * (n / 8)
+			fine("StairTread", 13.25, on.Y + 0.05, on.Z, 1.5, 0.14, 0.8, IRON, M.Metal)
+			if n % 2 == 1 then
+				fine("StairPost", 13.95, on.Y + 1.25, on.Z, 0.14, 2.7, 0.14, IRON, M.Metal)
+			end
+		end
+		b("StairDeck", 13.3, y - 0.15, mid, 1.6, 0.3, 5, IRON, M.Metal)
+		b("StairRail", 13.95, y + 2.7, mid, 0.14, 0.2, 5, IRON, M.Metal)
+		b("StairRail", 13.25, y + 2.7, mid + s * 2.43, 1.5, 0.2, 0.14, IRON, M.Metal)
+		for _, e in { -2.43, 2.43 } do
+			b("StairPost", 13.95, y + 1.35, mid + e, 0.14, 2.7, 0.14, IRON, M.Metal)
+			fine("StairBracket", 13.05, y - 0.85, mid + e * 0.85, 1.9, 0.2, 0.2, IRON, M.Metal, CFrame.Angles(0, 0, rad(40)))
+		end
+		if k < 2 then
+			fine("StairDoor", 12.55, y + 3.2, mid, 0.2, 6.2, 2.8, C(64, 74, 78), M.Metal)
+		end
+		foot = V(0, y, edge)
 	end
 	-- the room on the roof
 	local home = o.rent ~= true
@@ -189,11 +217,12 @@ function MAKE.home_rooftop(b, fine, out, lv, o)
 		b("Planter", -4, 32.2, 9.6, 12, 1.4, 1.8, WOOD, M.WoodPlanks)
 		b("PlanterGreen", -4, 33.5, 9.6, 11.4, 1.6, 1.6, LEAF, M.Grass)
 		for k = 0, 4 do
-			table.insert(out.glow, fine("FairyLight", -9 + k * 4, 40.6 - math.abs(k - 2) * 0.5, 3.6, 0.5, 0.5, 0.5, WARM, M.Neon) or b("FairyLight", -9 + k * 4, 40.6 - math.abs(k - 2) * 0.5, 3.6, 0.5, 0.5, 0.5, WARM, M.Neon))
+			-- (along the eaves of the room)
+			table.insert(out.glow, b("FairyLight", -9 + k * 3, 39.4, 2.5, 0.5, 0.5, 0.5, WARM, M.Neon))
 		end
 	end
 	rooms(b, fine, out, lv, { -8.4, 22.6, 12.5 }, { -9, 34, -11 }, { 8.4, 26.2, 12.6 }, trim)
-	return 11, 13.2, 14
+	return 10.4, 13.2, 14
 end
 
 -- a slim pale tower by the station: a grid of small windows and one double-height studio with a balcony
@@ -231,9 +260,9 @@ end
 function MAKE.home_apartment(b, fine, out, lv, o)
 	local wall, trim, accent = C(228, 218, 198), C(120, 98, 82), C(94, 152, 132)
 	b("Body", 0, 28, -2, 27, 56, 22, wall, M.Concrete)
-	b("Foot", 0, 5.4, -1.6, 27.6, 10.8, 22.8, trim, M.Brick)
+	b("Foot", 0, 5.4, -1.8, 27.6, 10.8, 23.2, trim, M.Brick)
 	b("Stairwell", 0, 31, 9.6, 6.4, 58, 2, accent:Lerp(PEARL, 0.25), M.Concrete)
-	for y = 16, 52, 6.4 do
+	for y = 16, 48.1, 6.4 do
 		fine("StairWindow", 0, y, 10.7, 3, 3, 0.2, GLASS, M.Glass)
 	end
 	for f = 0, 6 do
@@ -259,12 +288,12 @@ function MAKE.home_apartment(b, fine, out, lv, o)
 	end
 	b("RoofRim", 0, 56.6, -2, 28, 1.4, 23, trim)
 	b("RoofRoom", 0, 59, -2, 9, 4, 10, wall, M.Concrete)
-	local plate = b("BlockNumber", 13.62, 48, -2, 0.1, 7, 12, wall:Lerp(PEARL, 0.3))
+	local plate = b("BlockNumber", 0, 54.4, 10.7, 5.8, 4.6, 0.3, wall:Lerp(PEARL, 0.3))
 	if not out.lite then
-		words(plate, Enum.NormalId.Right, "103", accent:Lerp(INK, 0.3), 260)
+		words(plate, Enum.NormalId.Back, "103", accent:Lerp(INK, 0.3), 260)
 	end
 	rooms(b, fine, out, lv, { -8.4, 46.8, 9 }, { 8, 57, -6 }, { 8.4, 53.2, 9.2 }, trim)
-	return 12.4, 16.4, 12
+	return 10.5, 16.2, 12
 end
 
 -- a family house on the hill: a gable, a garage with a terrace on it, a front wall and a tree
@@ -296,7 +325,7 @@ function MAKE.home_townhouse(b, fine, out, lv, o)
 	b("TerraceRim", 13, 11.4, -3, 15.8, 0.8, 22.8, trim, M.Wood)
 	b("TerraceRail", 13, 13.2, 7.8, 15, 2.8, 0.4, wall)
 	fine("TerraceGreen", 13, 14.8, 7.4, 13, 1.2, 1.4, LEAF, M.Grass)
-	b("Drive", 13, 0.08, 12, 12, 0.16, 7, C(178, 172, 160), M.Concrete)
+	b("Drive", 13, 0.11, 12, 12, 0.22, 7, C(178, 172, 160), M.Concrete)
 	-- the front garden
 	for _, q in { { -19.4, 3 }, { 1.4, 7 } } do
 		b("FrontWall", q[1], 1.6, 13.6, q[2], 3.2, 1, STONE, M.Brick)
@@ -305,6 +334,7 @@ function MAKE.home_townhouse(b, fine, out, lv, o)
 	tree(b, fine, -17.6, 0, 11.4, 1.25)
 	b("Post", -1.8, 3, 13.8, 0.9, 6, 0.9, trim, M.Wood)
 	table.insert(out.glow, b("PostLamp", -1.8, 6.5, 13.8, 1.1, 1.2, 1.1, WARM, M.Neon))
+	fine("PostBoxFoot", -12.4, 0.95, 13.8, 0.3, 1.9, 0.3, IRON, M.Metal)
 	fine("PostBox", -12.4, 2.6, 13.8, 1.4, 1.6, 1.2, C(188, 66, 56), M.Metal)
 	b("Chimney", 2, 28, -8, 2.4, 8, 2.4, C(150, 92, 74), M.Brick)
 	rooms(b, fine, out, lv, { -16, 16.6, 8.2 }, { 17, 11, -9 }, { -7, 25.4, 8.9 }, trim)
@@ -348,7 +378,7 @@ function MAKE.home_penthouse(b, fine, out, lv, o)
 	b("Crown", 0, 124, -8, 10, 9, 8, INK, M.Metal)
 	b("CrownLight", 0, 128.8, -8, 10.4, 0.5, 8.4, trim, M.Neon)
 	rooms(b, fine, out, lv, { -8, 108, 4.4 }, { 11, 119.4, -10 }, { 8, 114.4, 4.6 }, trim)
-	return 12.9, 17.7, 16
+	return 11.35, 17.7, 16
 end
 
 -- walls, a gate, a forecourt with a fountain, a long house with two wings and a garage
@@ -358,7 +388,7 @@ function MAKE.home_estate(b, fine, out, lv, o)
 	b("House", 0, 11, -7, 36, 22, 14, wall, M.Limestone)
 	gable(b, 0, 22, -7, 36, 15, 7, roof, wall)
 	for _, s in { -1, 1 } do
-		b("Wing", s * 24, 9, -8, 13, 18, 12, wall:Lerp(trim, 0.06), M.Limestone)
+		b("Wing", s * 24, 9, -7.9, 13, 18, 11.8, wall:Lerp(trim, 0.06), M.Limestone)
 		gable(b, s * 24, 18, -8, 13, 13, 6, roof, wall)
 		window(b, fine, out, s * 24, 6, -2, 6, 6, trim, s > 0)
 		window(b, fine, out, s * 24, 14.2, -2, 5, 4, trim, false)
@@ -417,7 +447,7 @@ function MAKE.home_estate(b, fine, out, lv, o)
 end
 
 -- where the name hangs, for those without a wall over the door: a board on a post
-local BOARD = { home_townhouse = { -13, 14.6 }, home_estate = { 9.4, 15.4 } }
+local BOARD = { home_townhouse = { 2.7, 14.6 }, home_estate = { 9.4, 15.4 } }
 
 local FAR: { [string]: any } = {}
 function FAR.home_rooftop(b)
@@ -441,7 +471,7 @@ function FAR.home_officetel(b)
 end
 function FAR.home_apartment(b)
 	b("Body", 0, 28, -2, 27, 56, 22, C(228, 218, 198))
-	b("Foot", 0, 5.4, -1.6, 27.6, 10.8, 22.8, C(120, 98, 82))
+	b("Foot", 0, 5.4, -1.8, 27.6, 10.8, 23.2, C(120, 98, 82))
 	b("Stairwell", 0, 31, 9.6, 6.4, 58, 2, C(128, 172, 156))
 	for f = 0, 6 do
 		b("Balconies", 0, 12.6 + f * 6.4, 10.6, 26, 2.8, 3.4, C(240, 234, 222))
@@ -521,7 +551,7 @@ function HomeLook.outside(parent: Instance?, at: CFrame, id: string, level: numb
 	end
 	words(sign, Enum.NormalId.Back, name, PEARL, 150)
 	-- whose it is: a plate by the door with their colour, or what it costs
-	local px = if board then board[1] else z.door + 6.6
+	local px = if board then board[1] else z.door + 7.7
 	local pz = if board then board[2] + 0.1 else 14.6
 	if o.sale then
 		b("SalePost", z.door - 8, 2.6, 15.2, 0.4, 5.2, 0.4, WOOD_LO, M.Wood)
@@ -530,9 +560,9 @@ function HomeLook.outside(parent: Instance?, at: CFrame, id: string, level: numb
 		if not board then
 			b("PlatePost", px, 1.9, pz - 0.2, 0.4, 3.8, 0.4, IRON, M.Metal)
 		end
-		local plate = b("Plate", px, if board then 3.2 else 4.2, pz + 0.1, 3.4, 1.3, 0.3, BRASS, M.Metal)
+		local plate = b("Plate", px, if board then 3.2 else 4.2, pz + 0.1, 3, 1.3, 0.3, BRASS, M.Metal)
 		words(plate, Enum.NormalId.Back, tostring(o.owner), INK, 60)
-		b("PlateCrest", px, if board then 6.9 else 5.7, pz + 0.1, 1, 1, 0.3, o.crest or BRASS, nil, CFrame.Angles(0, 0, rad(45)))
+		b("PlateCrest", px, if board then 6.5 else 5.5, pz + 0.1, 1, 1, 0.3, o.crest or BRASS, nil, CFrame.Angles(0, 0, rad(45)))
 	end
 	-- how it is done up inside shows at the door: flowers, then lamps, then their banners
 	local finish = tonumber(o.finish) or 0

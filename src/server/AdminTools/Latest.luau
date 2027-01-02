@@ -675,7 +675,7 @@ function Latest.new(env: any): any
 		return nil, if climb then "The stair: floor " .. floor .. (if to == "raid" then ", again." else ".") elseif to == "raid" then "The raid: the same halls, and more in them." elseif last then "The last step, and the door." elseif kings then "A finished world: three halls, and the Plumb Line." elseif debt then "The Ledger Halls: three of them, and the Auditor." else "The exam center, folded: three halls, and the Weigher."
 	end
 
-	-- THE SYSTEM (server/HunterLive/Beneath): `to` "arm": its weapon for their class, in the hand; "found": the next Gate they win has the way down behind its boss;
+	-- THE SYSTEM (server/HunterLive/Beneath): `to` "arm": its weapon for their class, in the hand; "quest": its hidden quest, in this Gate or the next; "found": the next Gate they win has the way down behind its boss;
 	-- "down": its first stretch; "doors": in front of the doors; "boss": the film, and the fight
 	L.tests.beneath = true
 	function ops.beneath(who: any, a: any): (string?, string?)
@@ -757,6 +757,14 @@ function Latest.new(env: any): any
 			id = id or env.mod("Forge").finished(base, Gate.STARS, false)
 			sim:giveGear(life, id, {}, true)
 			return nil, tostring(Content.gear[id] and Content.gear[id].name or base) .. " is in your hand."
+		end
+		if to == "quest" then
+			local inst = D.of(who.target)
+			if inst then
+				return if B.way.give(inst) then nil else "Not in this Gate. Try an ordinary one.", "The hidden quest is here."
+			end
+			B.way.forceQuest = true
+			return nil, "It comes in your next Gate, after the first room."
 		end
 		if to == "found" then
 			strong()
