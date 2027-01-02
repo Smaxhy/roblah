@@ -87,6 +87,19 @@ function Wave.point(u: number, s: number): Vector3
 	return V(c.x + 5 * noise(s * 6, u * 7, 3), y, z)
 end
 
+-- the way through, as a line of arches: a little rough, dark where the sun never comes
+local function arch(a: number, z: number, more: number): Vector3
+	local D = Wave.DOOR
+	local w = (D.half + 0.6 + more) * (1 + 0.1 * noise(a * 2, z * 0.09, 4))
+	local rise = (D.high + 3 + more + 9 * math.clamp((D.from - z) / (D.from - D.to), 0, 1)) * (1 + 0.07 * noise(a * 3, z * 0.12, 8))
+	return V(D.x + cos(a) * w, -7 + (rise + 7) * max(0, sin(a)) ^ 0.55, z)
+end
+-- how high it is over a place of the way
+function Wave.ceiling(x: number, z: number): number
+	local D = Wave.DOOR
+	return arch(math.acos(math.clamp((x - D.x) / (D.half + 0.6), -1, 1)), z, 0).Y
+end
+
 -- ── what holds you up ──
 local slabs: { any }? = nil
 Wave.BLOCKS = 256
@@ -157,7 +170,7 @@ function Wave.slabs(rest: (() -> ())?): { any }
 	end
 	-- whichever fits worst becomes two, the way that fits better, until there are as many as it may have. (its face
 	-- counts for less: nobody stands on that)
-	while #pieces < Wave.BLOCKS - 2 do
+	while #pieces < Wave.BLOCKS - 10 do
 		if rest then
 			rest()
 		end
@@ -184,11 +197,62 @@ function Wave.slabs(rest: (() -> ())?): { any }
 		take(a2)
 	end
 	for _, q in pieces do
-		table.insert(out, { size = q.size, cf = q.cf })
+		-- (over the way through: no corner of it hangs down into the way, where the rock you see is far over your head. It
+		-- is laid thinner then, and a little smaller, until it is clear)
+		local size, cf = q.size, q.cf
+		if q[2] > D.x - D.half - 1 and q[1] < D.x + D.half + 1 then
+			local own = Wave.frame:ToObjectSpace(cf)
+			for try = 0, 7 do
+				local hangs = false
+				for i = -4, 4 do
+					for k = -4, 4 do
+						local p = own * V(size.X / 2 * i / 4, -size.Y / 2, size.Z / 2 * k / 4)
+						if abs(p.X - D.x) < D.half and p.Z < D.from + 4 and p.Z > D.to - 20 then
+							local roof = Wave.ceiling(p.X, p.Z)
+							hangs = hangs or p.Y < roof - 2
+						end
+					end
+				end
+				if not hangs then
+					break
+				end
+				local thin = max(1.6, size.Y - 1.2)
+				own *= CF(0, (size.Y - thin) / 2, 0)
+				size = if try < 4 then V(size.X, thin, size.Z) else V(size.X * 0.97, thin, size.Z * 0.97)
+			end
+			cf = Wave.frame * own
+		end
+		table.insert(out, { size = size, cf = cf })
 	end
 	local long = D.from - D.to
 	for side = -1, 1, 2 do
-		table.insert(out, { size = V(6, 40, long * 0.62), cf = Wave.frame * CF(D.x + side * (D.half + 3), 6, D.from - 6 - long * 0.31) })
+		-- (all the way through, each piece as high as the stone over it: it ended halfway, and behind the lantern you could
+		-- walk through the wall into the hollow of the wave)
+		local x = D.x + side * (D.half + 3)
+		for k = 0, 3 do
+			local z = D.from - 6 - (k + 0.5) * (long + 2) / 4
+			local top = -99
+			for q = 4, 60 do
+				local p = Wave.point(x / Wave.WIDE, q / 120)
+				if abs(p.Z - z) < 3 then
+					top = max(top, p.Y)
+				end
+			end
+			top = min(26, top - 1)
+			if top > 3 then
+				table.insert(out, { size = V(6, top + 14, (long + 2) / 4 + 0.1), cf = Wave.frame * CF(x, (top - 14) / 2, z) })
+			end
+		end
+	end
+	-- (and its hollow is shut at both ends, a little inside the stone)
+	for side = -1, 1, 2 do
+		local x = side * (Wave.WIDE - 33)
+		local lo, hi, top = math.huge, -math.huge, 0
+		for k = 1, 11 do
+			local p = Wave.point(x / Wave.WIDE, k / PARTS)
+			lo, hi, top = min(lo, p.Z), max(hi, p.Z), max(top, p.Y)
+		end
+		table.insert(out, { size = V(6, top + 6, hi - lo - 12), cf = Wave.frame * CF(x, (top - 8) / 2 - 1, (lo + hi) / 2 + 2) })
 	end
 	slabs = out
 	return out
@@ -231,19 +295,12 @@ local function tri(b: any, x: number, y: number, z: number)
 	table.insert(b.tri, y)
 	table.insert(b.tri, z)
 end
--- the way through, as a line of arches: a little rough, dark where the sun never comes
-local function arch(a: number, z: number, more: number): Vector3
-	local D = Wave.DOOR
-	local w = (D.half + 0.6 + more) * (1 + 0.1 * noise(a * 2, z * 0.09, 4))
-	local rise = (D.high + 3 + more + 9 * math.clamp((D.from - z) / (D.from - D.to), 0, 1)) * (1 + 0.07 * noise(a * 3, z * 0.12, 8))
-	return V(D.x + cos(a) * w, -7 + (rise + 7) * max(0, sin(a)) ^ 0.55, z)
-end
 function Wave.inDoor(p: Vector3): boolean
 	local D = Wave.DOOR
 	if abs(p.X - D.x) > D.half or p.Z > D.from + 6 or p.Z < D.to - 26 then
 		return false
 	end
-	return p.Y < arch(math.acos(math.clamp((p.X - D.x) / (D.half + 0.6), -1, 1)), p.Z, 0).Y - 0.5
+	return p.Y < Wave.ceiling(p.X, p.Z) - 0.5
 end
 -- (a corner of the skin that would hang in the way through is moved to its wall)
 local function aside(p: Vector3): Vector3

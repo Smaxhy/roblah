@@ -398,19 +398,23 @@ function Model.reach(W: any, from: { { number } }): { any }
 		end
 		return c
 	end
-	local out, at = {}, 1
-	local function go(i: number, j: number, y: number, up: number)
+	local out, at = {}, 1 -- (each remembers in [7] where it was come to from)
+	local function go(i: number, j: number, y: number, up: number, di: number, dj: number)
 		local c = col(i, j)
 		for n, f in c.f do
-			if f[1] - y <= up and f[1] > -1.6 and not c.seen[n] then
+			-- (and nothing between here and there: a wall is thinner than a step)
+			-- (and down only as far as the first floor there)
+			local over = c.f[n + 1]
+			if f[1] - y <= up and f[1] > -1.6 and not c.seen[n] and not (over and over[1] <= y + 5)
+				and (di == 0 and dj == 0 or not W.ray(true, (i - di) * D + 0.13, max(y, f[1]) + 1.7, (j - dj) * D + 0.17, di, 0, dj, 1 * D)) then
 				-- (the highest he can stand on that isn't over his head)
 				c.seen[n] = true
-				out[#out + 1] = { i * D + 0.13, f[1], j * D + 0.17, f[2], i, j }
+				out[#out + 1] = { i * D + 0.13, f[1], j * D + 0.17, f[2], i, j, at - 1 }
 			end
 		end
 	end
 	for _, p in from do
-		go(floor(p[1] / D), floor(p[2] / D), p[3] or 1e3, 0)
+		go(floor(p[1] / D), floor(p[2] / D), p[3] or 1e3, 0, 0, 0)
 	end
 	while at <= #out do
 		local q = out[at]
@@ -418,7 +422,7 @@ function Model.reach(W: any, from: { { number } }): { any }
 		for di = -1, 1 do
 			for dj = -1, 1 do
 				if di ~= 0 or dj ~= 0 then
-					go(q[5] + di, q[6] + dj, q[2], Model.JUMP)
+					go(q[5] + di, q[6] + dj, q[2], Model.JUMP, di, dj)
 				end
 			end
 		end
@@ -500,6 +504,16 @@ function Model.faults(W: any, reached: { any }, every: number?): { any }
 						if s[1] > t - 3 and s[1] < t + L.wall then
 							ok = true
 							break
+						end
+					end
+					-- (a slope: what you touch lies just over or just under what is drawn)
+					if not ok then
+						local hx, hz = x + d[1] * (t + 0.05), z + d[2] * (t + 0.05)
+						for _, s in W.seen(hx, hz) do
+							if abs(s[1] - y - up) < L.wall then
+								ok = true
+								break
+							end
 						end
 					end
 					if not ok then

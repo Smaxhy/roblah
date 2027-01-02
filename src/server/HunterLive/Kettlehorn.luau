@@ -193,7 +193,7 @@ local paths = {
 	{ id = "strand", w = 26, look = SLAB, mat = M.Slate, nodes = { { 0, 5, 668 }, { 0, 10, 590 }, { 0, 18, 500 } } },
 	-- the new way up: lava that ran out of the crack in the south face, gone cold (nobody gets to it until the plug is blown out)
 	{ id = "stair", w = 22, look = FLOW, mat = M.Basalt, bank = BLACKROCK, nodes = { { 0, 18, 500 }, { 60, 34, 404 }, { -66, 50, 330 }, { 80, 76, 258 }, { -84, 110, 186 }, { 84, 152, 124 }, { -56, 196, 66 }, { 22, 234, 14 }, { 0, 252, -34 }, { 0, SHORE, -54 }, { 0, SHORE, -74 } } },
-	{ id = "east", w = 20, look = TROD, nodes = { { 0, 18, 500 }, { 180, 18, 510 }, { 330, 26, 480 }, { 452, 26, 440 }, { 590, 26, 420 }, { 724, 26, 376 }, { 806, 34, 230 }, { 858, 42, 70 }, { 838, 50, -90 }, { 772, 58, -214 }, { 640, 58, -430 }, { 540, 42, -520 }, { 400, 26, -596 }, { 240, 18, -630 }, { 96, 18, -632 } } },
+	{ id = "east", w = 20, look = TROD, nodes = { { 0, 18, 500 }, { 180, 18, 510 }, { 330, 26, 480 }, { 452, 26, 440 }, { 590, 26, 420 }, { 724, 26, 376 }, { 806, 34, 230 }, { 858, 42, 70 }, { 838, 50, -90 }, { 772, 58, -214 }, { 862, 58, -268 }, { 862, 58, -356 }, { 780, 58, -436 }, { 640, 58, -430 }, { 540, 42, -520 }, { 400, 26, -596 }, { 240, 18, -630 }, { 96, 18, -632 } } },
 	{ id = "head", w = 16, look = TROD, nodes = { { 858, 42, 70 }, { 960, 50, 74 }, { 1060, 58, 70 } } },
 	{ id = "loft", w = 14, look = SLAB, mat = M.Basalt, plain = true, nodes = { { 590, 26, 420 }, { 618, 34, 468 }, { 660, 42, 494 } } },
 	{ id = "terrace", w = 16, look = C(216, 204, 190), mat = M.Limestone, plain = true, nodes = { { 772, 58, -214 }, { 806, 66, -290 }, { 752, 82, -352 }, { 690, 98, -340 }, { 640, 106, -290 } } },
@@ -252,7 +252,7 @@ Island.spots = {
 	station = { -300, 330 },
 	gauges = { { -120, 420 }, { -470, 440 }, { 424, 396 }, { 620, -440 }, { -604, -330 } }, -- listening stones, by the edge of the lava
 	valves = { { 836, -250 }, { 712, -312 }, { 640, -268 } },
-	people = { { 664, 500 }, { 1070, 66 }, { -1090, 80 } },
+	people = { { 661, 495 }, { 1070, 66 }, { -1090, 80 } },
 	pilot = { -838, 238 },
 	nests = { { -650, 380 }, { -1036, -206 } },
 	packs = { { 770, 300 }, { -480, -500 }, { 320, -616 }, { -740, 90 } },
@@ -545,7 +545,7 @@ function Island.build(B: any, sign: any)
 	for k, q in Boilover.slabs(land.breathe) do
 		local at = q.cf.Position
 		if at.Y + q.size.Y / 2 > (if land.isLand(at.X, at.Z) then land.floor(at.X, at.Z) - 3 else -4) then
-			B.put("HeldStone", at, q.size, C(64, 64, 74):Lerp(C(46, 46, 54), hash(k, 7)), M.Basalt, true, q.cf.Rotation)
+			B.put("HeldStone", at, q.size, C(64, 64, 74):Lerp(C(46, 46, 54), hash(k, 7)), M.Basalt, true, q.cf.Rotation, if q.wedge then { wedge = true } else nil)
 		end
 	end
 	for k, q in Boilover.toes() do
