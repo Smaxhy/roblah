@@ -321,7 +321,8 @@ local function pick(entry: any, p: BasePart, size: Vector3): string?
 	end
 	-- by the part's width along an axis: the variant whose count of bays is nearest
 	local along = if entry.by == "z" then size.Z elseif entry.by == "y" then size.Y else size.X
-	local want = along / (tonumber(entry.bay) or 1)
+	-- (WorldBays: as many as the wall has room for between its pillars)
+	local want = tonumber(p:GetAttribute("WorldBays")) or along / (tonumber(entry.bay) or 1)
 	local best, gap = nil, math.huge
 	for _, opt in list do
 		local d = math.abs(opt[1] - want)

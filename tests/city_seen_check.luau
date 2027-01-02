@@ -1,6 +1,6 @@
 --[[
 	WHAT YOU SEE OF THE CITY, EVERY SIGN AND EVERY WALL OF IT (BitLeveling):
-		lune run tests/city_seen_check [list] [plain|near|mid|far]
+		lune run tests/city_seen_check [list] [plain|near|mid|far|all]      (plain, 15 s, when none is named)
 	The whole city is built once, with the places on their lots, then looked at four ways: as plain parts, and with
 	Hunter/SolidKit's shapes as they are near you, farther off and far.
 	  1. nothing stands in front of a sign's words: straight on, from both sides and from the street below
@@ -498,7 +498,7 @@ local function floating(look: string)
 end
 
 -- ── stand-ins and blank boards ──
-local function blanks()
+local function blanks(look: string)
 	local bad = {}
 	for _, b in boxes do
 		local n = b.p.Name
@@ -540,7 +540,8 @@ local function blanks()
 					end
 				end
 			end
-			if not words then
+			-- (from far off the boards of the lots carry no words)
+			if not words and look ~= "far" then
 				add(bad, n .. " is a blank board", place(b.c))
 			end
 		end
@@ -561,7 +562,7 @@ local function undress()
 	end
 end
 for _, look in { { "plain", "full", false }, { "near", "full", true }, { "mid", "lite", false }, { "far", "far", true } } do
-	if only and only ~= look[1] then
+	if (only or "plain") ~= "all" and (only or "plain") ~= look[1] then
 		continue
 	end
 	local name = look[1]
@@ -581,7 +582,7 @@ for _, look in { { "plain", "full", false }, { "near", "full", true }, { "mid", 
 	check(count(bad) == 0, name .. ": every shop's name can be read from across the street", tell(bad))
 	flicker(name)
 	floating(name)
-	blanks()
+	blanks(name)
 	for _, m in mine do
 		m:Destroy()
 	end
