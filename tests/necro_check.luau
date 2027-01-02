@@ -6,7 +6,8 @@
 	  2. an echo: who leaves one, for whom, and for how long
 	  3. raising: that very monster, all of them at once, never more than fit
 	  4. the army: it strikes, holds, takes blows, follows, is never lost, is in nobody's way
-	  5. the great ones: kept for good, one at a time, back on their feet after a rest
+	  5. the great ones: kept for good, one at a time, back on their feet after a rest (the lineup and the
+	     chance: tests/raised_keep_check)
 	  6. the Vigil: candles, and nobody stays down
 	  7. every move of theirs with an army and without one
 	  8. what it costs a server that is full
@@ -20,6 +21,9 @@ local Graves = Loader.require(shared.Hunter.Graves)
 local Monsters = Loader.require(shared.Hunter.Monsters)
 local P = Loader.require(shared.Hunter.Progression)
 local U = PW.risen
+U.roll = function() -- (whether one gets up at all is rolled: tests/raised_keep_check. Here they all do)
+	return 0
+end
 local os = { clock = env.now } -- (the server's own clock)
 local tick, foe, kill = R.tick, R.foe, R.kill
 local failed = 0
@@ -108,26 +112,26 @@ if want(1) then
 	} }
 	local c = Graves.clean(dirty)
 	local again = Graves.clean(c)
-	check(#c.list == Graves.SLOTS[3] and c.walk == 2 and c.list[1].n == "The Hollow King" and c.list[1].kills == 31 and c.list[2].id ~= 2 and c.list[2].r == 6 and #c.list[2].n <= 40 and c.list[2].s == 1,
+	check(#c.list == 7 and c.line[1] == 2 and #c.line == 1 and c.list[1].n == "The Hollow King" and c.list[1].kills == 31 and c.list[2].id ~= 2 and c.list[2].r == 6 and #c.list[2].n <= 40 and c.list[2].s == 1,
 		"a save with rubbish in it comes back clean", #c.list)
 	local function flat(v)
 		local out = {}
 		for _, e in v.list do
-			table.insert(out, table.concat({ e.id, e.k, e.r, e.g, e.n, e.s, tostring(e.l), e.kills }, "|"))
+			table.insert(out, table.concat({ e.id, e.k, e.r, tostring(e.g), e.n, e.s, tostring(e.l), e.kills }, "|"))
 		end
-		return table.concat(out, "\n") .. tostring(v.walk)
+		return table.concat(out, "\n") .. table.concat(v.line, ",")
 	end
 	check(flat(c) == flat(again), "and cleaned twice it is the same")
 	local st = P.newState()
 	st.graves = dirty
 	local s = P.clean(st)
-	check(s.graves and #s.graves.list == Graves.SLOTS[3] and P.clean(P.newState()).graves == nil and P.clean({ graves = 7 }).graves == nil, "it is saved with the Hunter's record, and cleaned with it")
-	check(#Graves.clean({ list = {}, walk = 3 }).list == 0 and Graves.clean({ list = {}, walk = 3 }).walk == nil, "nobody can walk with you who isn't kept")
+	check(s.graves and #s.graves.list == 7 and P.clean(P.newState()).graves == nil and P.clean({ graves = 7 }).graves == nil, "it is saved with the Hunter's record, and cleaned with it")
+	check(#Graves.clean({ list = {}, walk = 3 }).list == 0 and #Graves.clean({ list = {}, walk = 3 }).line == 0, "nobody can walk with you who isn't kept")
 	-- a save is plain data: nothing in it a data store would choke on
 	local plain = true
 	for _, e in s.graves.list do
 		for k, v in e do
-			plain = plain and type(k) == "string" and (type(v) == "string" or type(v) == "number")
+			plain = plain and type(k) == "string" and (type(v) == "string" or type(v) == "number" or type(v) == "boolean")
 		end
 	end
 	check(plain, "and it is plain data")
@@ -398,7 +402,7 @@ if want(5) then
 	local _, great = U.standing(st)
 	check(great and great.e.n == "Old Marrow" and great.model:GetAttribute("Great") == "Old Marrow" and not great.model:GetAttribute("Boss"), "it stands up with its own name, and nobody takes it for the boss")
 	local rec2 = session.profile.Data.hlProg
-	check(rec2.graves and #rec2.graves.list == 1 and rec2.graves.walk == rec2.graves.list[1].id, "and it is kept at once")
+	check(rec2.graves and #rec2.graves.list == 1 and rec2.graves.line[1] == rec2.graves.list[1].id, "and it is kept at once")
 	check(great.size <= Graves.TALL + 0.01, "no taller than a street can take", great.size)
 	-- another: one of the two walks
 	fall(1, "lich", { mid = true, name = "The Clerk" })
@@ -412,8 +416,11 @@ if want(5) then
 	check(n == 1 and g2.e.n == "The Clerk" and #rec2.graves.list == 2, "one great one at a time, both kept", n)
 	-- (the window)
 	local v = R.S.handlers.hwRisen(player, session, {})
-	check(v.ok and #v.graves.list == 2 and v.graves.slots == 3 and v.graves.list[2].walks and v.graves.list[1].name == "Old Marrow", "the window shows both")
-	local c = R.S.handlers.hwRisen(player, session, { op = "walk", id = rec2.graves.list[1].id })
+	check(v.ok and #v.graves.list == 2 and v.graves.slots == Graves.SLOTS[0] and v.graves.list[2].up and v.graves.line[1] == v.graves.list[1].id and v.graves.list[1].name == "Old Marrow", "the window shows both")
+	local c = R.S.handlers.hwRisen(player, session, { op = "in", id = rec2.graves.list[1].id })
+	-- (it is the chosen one already; the one you raised just now only stands in for it till you leave, or till you say who)
+	R.S.handlers.hwRisen(player, session, { op = "out", id = rec2.graves.list[1].id })
+	c = R.S.handlers.hwRisen(player, session, { op = "in", id = rec2.graves.list[1].id })
 	tick(1)
 	local _, g3 = U.standing(st)
 	check(c.ok and g3.e.n == "Old Marrow", "and the other one comes along when you say so", g3 and g3.e.n)
@@ -427,38 +434,41 @@ if want(5) then
 	local _, g4 = U.standing(st)
 	check(g4 and g4.body ~= nil and g4.hum.Health > g4.hum.MaxHealth * 0.5, "and stands up again by itself")
 	R.clear()
-	-- the third fits, the fourth asks who makes way
-	fall(1, "grave_knight", { mid = true, name = "Third" })
-	raise()
+	-- every place taken: it walks with you all the same, and stays for good once one has made way
+	local many = rec2.graves.list
+	for id = 3, Graves.SLOTS[0] do
+		table.insert(many, { id = id, k = "orc", r = 4, n = "Orc " .. id, s = 1, kills = 0 })
+	end
 	fall(1, "bone_drake", { boss = true, name = "Fourth" })
 	raise()
 	tick(0.5)
 	local _, g5 = U.standing(st)
-	check(#rec2.graves.list == 3 and st.fresh and g5.e.n == "Fourth", "no room: it walks with you all the same, and the window asks", #rec2.graves.list)
-	local sw = R.S.handlers.hwRisen(player, session, { op = "swap", id = rec2.graves.list[2].id })
+	local v2 = R.S.handlers.hwRisen(player, session, {})
+	check(#many == Graves.SLOTS[0] and st.fresh and g5.e.n == "Fourth" and v2.graves.now[1].name == "Fourth", "no room: it walks with you all the same, and the window says so", #many)
+	local no = R.S.handlers.hwRisen(player, session, { op = "keep", id = v2.graves.now[1].raised })
+	local go_ = R.S.handlers.hwRisen(player, session, { op = "free", id = 3 })
+	local sw = R.S.handlers.hwRisen(player, session, { op = "keep", id = v2.graves.now[1].raised })
 	tick(1)
-	local names = {}
-	for _, e in rec2.graves.list do
-		table.insert(names, e.n)
-	end
 	local _, g6 = U.standing(st)
-	check(sw.ok and table.concat(names, ",") == "Old Marrow,Fourth,Third" and g6.e.n == "Fourth" and not st.fresh, "it takes the place of the one you let go", table.concat(names, ","))
-	for _, op in { { op = "walk", id = 88 }, { op = "free" }, { op = "swap", id = 1 }, { op = {}, id = {} }, "x" } do
+	check(not no.ok and go_.ok and sw.ok and #many == Graves.SLOTS[0] and many[#many].n == "Fourth" and g6.e.n == "Fourth" and not st.fresh, "let one go, and it stays for good", many[#many].n)
+	for _, op in { { op = "in", id = 88 }, { op = "free" }, { op = "keep", id = 1 }, { op = {}, id = {} }, "x" } do
 		local r = R.S.handlers.hwRisen(player, session, op)
 		check(r.ok == false and type(r.error) == "string", "a wrong ask changes nothing")
 	end
-	local fr = R.S.handlers.hwRisen(player, session, { op = "rest" })
+	local fr = R.S.handlers.hwRisen(player, session, { op = "out", id = rec2.graves.list[1].id })
+	st.guest = nil
 	tick(1)
 	local _, g7 = U.standing(st)
-	check(fr.ok and g7 == nil and #rec2.graves.list == 3, "nobody comes along when you say so")
+	check(fr.ok and g7 == nil and #many == Graves.SLOTS[0], "nobody comes along when you say so")
 	-- the same one again is the one you know
 	rec2.graves.list[1].kills = 90
 	fall(1, "hollow_king", { boss = true, name = "Old Marrow" })
 	raise()
 	tick(0.5)
 	local _, g8 = U.standing(st)
-	check(#rec2.graves.list == 3 and g8.e == rec2.graves.list[1] and g8.e.kills == 90, "met again, it is the one you know")
-	-- saved and loaded: the same three, the same one walking
+	check(#rec2.graves.list == Graves.SLOTS[0] and g8.e == rec2.graves.list[1] and g8.e.kills == 90, "met again, it is the one you know")
+	-- saved and loaded: the same ones, the same one walking
+	R.S.handlers.hwRisen(player, session, { op = "in", id = rec2.graves.list[1].id })
 	local json = require("@lune/serde")
 	local saved = json.decode("json", json.encode("json", rec2.graves))
 	R.be("gravecaller", 0, 6)
@@ -469,7 +479,7 @@ if want(5) then
 	foe(V3.new(0, 0, -20))
 	tick(1.5)
 	local _, g9 = U.standing(U.of(player))
-	check(#session.profile.Data.hlProg.graves.list == 3 and g9 and g9.e.n == "Old Marrow" and g9.body ~= nil, "saved and loaded, it stands behind you again", g9 and g9.e.n)
+	check(#session.profile.Data.hlProg.graves.list == Graves.SLOTS[0] and g9 and g9.e.n == "Old Marrow" and g9.body ~= nil, "saved and loaded, it stands behind you again", g9 and g9.e.n)
 	-- it gets better with what it beats
 	local e9 = g9.e
 	local dps0 = Graves.share(e9, 6)

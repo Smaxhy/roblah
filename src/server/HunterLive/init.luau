@@ -846,13 +846,17 @@ function HunterLive.install(S)
 		if type(surge) == "number" and surge > 1 then
 			regen *= surge
 		end
+		-- (a Gravecaller's raised live on it: server/HunterLive/Risen)
+		if PW.risen then
+			regen -= max * PW.risen.drain(player)
+		end
 		local m = manas[player]
 		local now = os.clock()
 		if not m then
 			m = { cur = max, max = max, regen = regen, t = now }
 			manas[player] = m
 		end
-		m.cur = math.min(max, m.cur + (now - m.t) * m.regen)
+		m.cur = math.clamp(m.cur + (now - m.t) * m.regen, math.min(0, m.cur), max)
 		if S.testing and S.testing.mana(player) then
 			m.cur = max -- (the mod menu: server/AdminTools/Fight)
 		end
@@ -7639,7 +7643,7 @@ function HunterLive.install(S)
 				local rested = if not w.dungeon and sim.pack.family then sim.pack.family.rest(lifeOf(session)) else 0
 				local pool = rested > 0 and manas[player]
 				if pool then
-					pool.cur = math.min(pool.max, pool.cur + pool.regen * rested)
+					pool.cur = math.min(pool.max, pool.cur + math.max(0, pool.regen) * rested)
 				end
 				-- (out in the city and out of the fight a while: Health comes back slowly, so
 				-- backing off is a real way out. Not in a Gate or the sparring hall.)

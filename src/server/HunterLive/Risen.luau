@@ -1,7 +1,7 @@
 --[[
 	WHAT YOU BEAT GETS UP AND FIGHTS FOR YOU, ON THE SERVER (BitLeveling, ORIGINAL). Hunter/Graves has the
 	rules and the numbers; this is the Gravecaller's army: the echoes the fallen leave, the raising, how
-	the raised fight, follow and fall, and the great ones that are kept for good.
+	the raised fight, follow and fall, and the ones that are kept for good.
 
 		local U = Risen.install(PW, H, L, T, R)    (server/HunterLive/Reigns calls it; it is PW.risen)
 		U.fell(m)                                  a monster fell: who is near and can raise it?
@@ -15,12 +15,23 @@
 		U.struck(r, amount, by)                    a blow on one of them
 		U.inside(dungeon, great?) -> { r }         those in a Gate, for its boss and its marked ground
 		U.near(pos, radius) -> { victim }          for the monsters: whom they can strike there
+		U.view(player), U.choose(player, op, id)   the window: who is kept, who comes along
+		U.toggle(player) -> "called" | "away"      the key: everybody up, or everybody into the ground
+		U.drain(player) -> MP a second             what those standing ask of their Hunter (HunterLive init manaOf)
+		U.roll() -> 0..1                           the die for a raise (the tests put their own in)
+
+	Will it get up? Graves.chance says how likely, the server rolls. A try that failed is counted and helps
+	the next one of its sort; an ordinary echo can be tried once, a great one twice.
+	The LINEUP (Hunter/Graves: put, take): the kept ones who come when they are called, here and in the
+	streets. A great one raised just now stands in the great one's place till you leave the Gate.
+	Each has a place of its own (Hunter/GraveRanks): following, in a fight round the foe, and where it gets up.
 
 	A raised one is a monster's record with no place in Npcs.monsters: its body and its attacks are the
 	kind's own (Hunter/Monsters, MonsterAI.step), only `targets` and `onHit` are ours, so whatever a
 	monster can do to you, it does to them. It is never in anybody's way (its own collision group),
-	nobody can target it, and it is never lost: too far off, in another room or stuck, it goes into the
-	ground and comes up beside its Hunter. In the streets they are only there while there is a fight.
+	nobody can target it, and it is never lost: it runs after its Hunter along the way they went; far too
+	far off or stuck for good, it sinks into the ground and comes up beside them (never a jump you see). In
+	the streets they are there while there is a fight, or for as long as they were called.
 
 	Cost: one look at the foes a second quarter a Hunter, one MonsterAI.step a body; Graves.BODIES
 	bodies on a whole server at most; a body that falls is kept for the next of its kind.
@@ -34,7 +45,7 @@ Risen.GROUP = "Raised"
 -- how they are led
 Risen.TUNE = {
 	sight = 58, -- they go for foes this near their Hunter
-	leash = 78, -- further off than this, they come up beside them again
+	leash = 95, -- further off than this, they come up beside them again
 	storey = 13, -- (or that much higher or lower for a moment)
 	apart = 7, -- a foe that has one of them already seems this much further off
 	hold = 3, -- a foe one of them strikes stays with it this long
@@ -42,8 +53,12 @@ Risen.TUNE = {
 	idle = 9, -- in the streets they go down again this long after the last foe
 	again = 3, -- the Vigil: up again after this
 	pool = 10, -- bodies kept for later
-	stuck = 2.6,
-	lead = 26, -- how fast they run after you
+	stuck = 3.6,
+	again_ = 7, -- seconds before the same one is fetched once more (not if it is lost altogether)
+	lost = 150,
+	under = 0.5, -- seconds it takes to sink (client/MonsterAnim: "Burrowed")
+	lead = 36, -- how fast they run after you
+	note = 20, -- seconds between two words about empty MP
 	charge = 30, -- and at a foe further off than `chargeFrom`
 	chargeFrom = 14,
 }
@@ -68,6 +83,7 @@ end
 function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 	local Hunter = game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter")
 	local Graves = require(Hunter:WaitForChild("Graves")) :: any
+	local Ranks = require(Hunter:WaitForChild("GraveRanks")) :: any
 	local Monsters = require(Hunter:WaitForChild("Monsters")) :: any
 	local Abilities = require(Hunter:WaitForChild("Abilities")) :: any
 	local Npcs = require(script.Parent:WaitForChild("Npcs")) :: any
@@ -80,8 +96,10 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 	local U: any = { Graves = Graves, count = { built = 0, reused = 0, moved = 0, stuck = 0 } }
 	local states: { [any]: any } = {}
 	local pool: { any } = {}
+	local leaving: { any } = {} -- (bodies on their way down)
 	local serial = 0
 	local bodies = 0
+	U.roll = math.random
 	local clock = { now = os.clock() }
 	local v3t = T.v3t
 	local flat = function(v: Vector3): Vector3
@@ -122,7 +140,7 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 			return nil
 		end
 		if not rec.graves and make then
-			rec.graves = { list = {}, walk = nil }
+			rec.graves = Graves.clean(nil)
 		end
 		return rec.graves
 	end
@@ -164,9 +182,35 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 			end
 		end
 	end
+	-- how far its body reaches from its middle, at size 1 (Hunter/MonsterKit: its own model)
+	local halves: { [string]: number } = {}
+	function U.half(kind: string, look: string?): number
+		local key = kind .. "|" .. tostring(look)
+		if not halves[key] then
+			local h = 2
+			pcall(function()
+				local own = look and MonsterKit.forBoss(look)
+				local d = MonsterKit.design(if own and MonsterKit.has(own) then own else kind)
+				local x, z = 0, 0
+				for _, m in d.meshes do
+					if m.phase ~= 2 then
+						x = math.max(x, math.abs(m.at.X) + m.size.X / 2)
+						z = math.max(z, math.abs(m.at.Z) + m.size.Z / 2)
+					end
+				end
+				h = math.max(1, x, z * 0.85)
+			end)
+			halves[key] = h
+		end
+		return halves[key]
+	end
 	local function scaleOf(e: any): number
 		local def = Monsters.DEFS[e.k]
-		return math.min(tonumber(e.s) or 1, math.max(0.6, Graves.TALL / math.max(0.4, def and def.size or 1)))
+		local size = math.max(0.4, def and def.size or 1)
+		local most = (if e.g then Graves.TALL else Graves.TALL_ONE) / size
+		-- (a broad one, or one with wings: never wider than a hall's half)
+		local half = U.half(e.k, e.l)
+		return math.min(tonumber(e.s) or 1, math.max(0.25, math.min(most, Graves.WIDE / math.max(0.5, half * size))))
 	end
 	local function build(e: any): any
 		local key = e.k .. "|" .. tostring(e.l) .. "|" .. string.format("%.2f", scaleOf(e))
@@ -195,26 +239,12 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 			pcall(BossLooks.apply, model, e.l, { rank = e.r, mid = e.g == 1 })
 		end
 		dye(model)
-		return { key = key, model = model, hum = hum, speed = hum.WalkSpeed, size = (Monsters.DEFS[e.k].size or 1) * s }
+		return { key = key, model = model, hum = hum, speed = hum.WalkSpeed, size = (Monsters.DEFS[e.k].size or 1) * s,
+			wide = math.clamp(U.half(e.k, e.l) * (Monsters.DEFS[e.k].size or 1) * s * 0.9, 1.1, Graves.WIDE) }
 	end
-	local function park(r: any)
-		-- (its body goes back for the next of its kind; its record may live on)
-		local b = r.body
-		if not b then
-			return
-		end
-		r.body, r.shown = nil, false
-		bodies -= 1
-		if r.footing then
-			r.footing.part:Destroy()
-			r.footing = nil
-			local root = b.model.PrimaryPart
-			if root then
-				root.CanCollide = true
-			end
-		end
+	local function store(b: any)
 		b.model.Parent = nil
-		for _, a in { "RisenBy", "RisenAt", "Great", "Charging", "Warded", "Enraged", "Empowered", "Disguised", "BlowTime" } do
+		for _, a in { "Burrowed", "RisenBy", "RisenAt", "Great", "Charging", "Warded", "Enraged", "Empowered", "Disguised", "BlowTime" } do
 			b.model:SetAttribute(a, nil)
 		end
 		for _, d in b.model:GetChildren() do
@@ -225,6 +255,32 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 		table.insert(pool, b)
 		if #pool > TUNE.pool then
 			table.remove(pool, 1).model:Destroy()
+		end
+	end
+	local function park(r: any, slow: boolean?)
+		-- (its body goes back for the next of its kind; its record may live on. slow: once it is under the ground)
+		local b = r.body
+		if not b then
+			return
+		end
+		r.body, r.shown, r.moving, r.place = nil, false, nil, nil
+		bodies -= 1
+		if r.footing then
+			r.footing.part:Destroy()
+			r.footing = nil
+			local root = b.model.PrimaryPart
+			if root then
+				root.CanCollide = true
+			end
+		end
+		if slow then
+			b.model:SetAttribute("Burrowed", true)
+			pcall(function()
+				b.hum:MoveTo(b.model.PrimaryPart.Position)
+			end)
+			table.insert(leaving, { b = b, t = clock.now + TUNE.under + 0.15 })
+		else
+			store(b)
 		end
 	end
 	-- the ground under a place near them (theirs, if nothing is found)
@@ -240,6 +296,51 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 			free = H.clearDistance(from, way, d + 2)
 		end)
 		return from + way * math.clamp(free - 2, 0, d)
+	end
+	-- who stands where now: theirs (and where each is going), their Hunter, and every other Hunter near
+	local function others(st: any, but: any): { any }
+		local out = {}
+		for _, r in st.list do
+			if r ~= but and r.body then
+				local p = r.model.PrimaryPart
+				if p and not r.moving then
+					table.insert(out, { p = p.Position, w = r.wide })
+				end
+				if r.moving then
+					table.insert(out, { p = r.moving.at, w = r.wide })
+				elseif r.place then
+					table.insert(out, { p = r.place, w = r.wide })
+				end
+			end
+		end
+		for player in H.walking do
+			local _, _, root = body(player)
+			if root then
+				table.insert(out, { p = root.Position, w = Ranks.OWN - Ranks.GAP })
+			end
+		end
+		return out
+	end
+	-- the nearest place to `want` that is nobody's, on this side of the walls
+	local function roomAt(st: any, r: any, want: Vector3): Vector3
+		local _, _, root = body(st.player)
+		local from = if root then root.Position else want
+		local looks = 0
+		return Ranks.free(want, r.wide, others(st, r), function(p: Vector3): boolean
+			looks += 1
+			if looks > 14 then
+				return true
+			end
+			local way = flat(p - from)
+			if way.Magnitude < 1 then
+				return true
+			end
+			local free = way.Magnitude
+			pcall(function()
+				free = H.clearDistance(from, way.Unit, way.Magnitude + math.min(2, r.wide))
+			end)
+			return free >= way.Magnitude - 0.5
+		end)
 	end
 	local function set(r: any, at: Vector3, floor: number, look: Vector3?)
 		local root = r.model.PrimaryPart
@@ -261,7 +362,7 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 			local b = build(r.e)
 			bodies += 1
 			r.body, r.model, r.hum = b, b.model, b.hum
-			r.size = b.size
+			r.size, r.wide = b.size, b.wide
 			local def = table.clone(Monsters.DEFS[r.e.k])
 			local sp = {}
 			for _, id in def.sp or {} do
@@ -281,7 +382,7 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 			def.sp, def.late, def.family = sp, nil, "raised"
 			def.aggro = 400
 			def.reach = math.max(def.reach, r.size * 2.6 + 2.5)
-			r.def, r.baseCd = def, def.cd
+			r.def, r.baseCd, r.baseReach = def, def.cd, def.reach
 			local hp = r.hp or 1
 			r.hum.MaxHealth, r.hum.Health = r.maxHp, math.clamp(r.maxHp * hp, 1, r.maxHp)
 			MonsterAI.prepare(r, clock.now)
@@ -294,6 +395,9 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 		r.shown = true
 		r.busyUntil = clock.now + 0.7
 		r.stuckAt, r.lastPos, r.storeyAt, r.target = nil, nil, nil, nil
+		r.moving, r.place, r.via = nil, nil, nil
+		r.model:SetAttribute("Burrowed", nil) -- (RisenAt: it comes up out of the ground there, client/MonsterAnim)
+		at = roomAt(st, r, at)
 		r.model:SetAttribute("RisenBy", st.player.UserId)
 		r.model:SetAttribute("RisenAt", workspace:GetServerTimeNow())
 		if r.e.g then
@@ -320,9 +424,11 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 		if p then
 			local floor = p.Y - (r.hum.HipHeight or 2) - r.model.PrimaryPart.Size.Y / 2
 			r.hp = r.hum.Health / math.max(1, r.hum.MaxHealth)
-			say(st.player, how or "sink", { at = v3t(V(p.X, floor, p.Z)), r = 2 + r.size * 1.6, great = r.e.g })
+			if how ~= "away" then
+				say(st.player, how or "sink", { at = v3t(V(p.X, floor, p.Z)), r = 2 + r.size * 1.6, great = r.e.g })
+			end
 		end
-		park(r)
+		park(r, how == nil or how == "sink" or how == "away")
 	end
 	-- mechanics a raised one doesn't have (it calls nobody, splits into nobody, plays no show)
 	U.NOT = { passive = true, summon = true, show = true }
@@ -334,7 +440,7 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 			return
 		end
 		for _, r in st.list do
-			park(r)
+			park(r, true)
 		end
 		states[player] = nil
 		if player.Parent then
@@ -351,7 +457,7 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 		if not session then
 			return nil
 		end
-		st = { player = player, list = {}, echoes = {}, look = V(0, 0, -1), nextT = 0, foeAt = 0, kills = 0 }
+		st = { player = player, list = {}, echoes = {}, look = V(0, 0, -1), nextT = 0, foeAt = 0, kills = 0, trail = {}, asks = 0 }
 		states[player] = st
 		return st
 	end
@@ -362,7 +468,7 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 		local n, great = 0, nil
 		for _, r in st.list do
 			if r.e.g then
-				great = r
+				great = if great and st.guest ~= r.e then great else r -- (a guest stands in the kept one's place)
 			elseif not r.till then
 				n += 1
 			end
@@ -502,7 +608,8 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 				k = m.kind, r = math.clamp(math.max(m.def.rank or 1, (m.veteran or m.rank or 1) - 1), 1, 6), n = nameOf(m), s = scale, g = g,
 				l = m.model:GetAttribute("BossLook"), e = (m.elite ~= nil and m.elite ~= false) or nil,
 			}
-			table.insert(st.echoes, { id = serial, at = V(p.X, floor, p.Z), e = e, till = clock.now + wait, room = w.dungeon })
+			local echo = { id = serial, at = V(p.X, floor, p.Z), e = e, till = clock.now + wait, room = w.dungeon, tries = Graves.TRIES[if g then 2 else 1] }
+			table.insert(st.echoes, echo)
 			if #st.echoes > Graves.ECHOES then
 				-- (the oldest ordinary one makes room)
 				for i, x in st.echoes do
@@ -513,8 +620,35 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 				end
 			end
 			st.foeAt = clock.now
-			H.tell(player, { echo = { id = serial, at = v3t(V(p.X, floor, p.Z)), left = wait, great = g, size = (m.def.size or 1) * scale, name = if g then e.n else nil, kind = e.k, look = e.l } })
+			H.tell(player, { echo = { id = serial, at = v3t(V(p.X, floor, p.Z)), left = wait, great = g, size = (m.def.size or 1) * scale, name = if g then e.n else nil, kind = e.k, look = e.l, chance = U.chance(player, echo) } })
 			st.told = nil
+		end
+	end
+	local function known(session: any, e: any): any
+		local k = e.g and kept(session)
+		for _, old in if k then k.list else {} do
+			if old.k == e.k and old.l == e.l and old.n == e.n then
+				return old
+			end
+		end
+		return nil
+	end
+	-- how likely it gets up (one you keep already knows you: it always does)
+	function U.chance(player: any, x: any): number
+		local session, rank, tier = able(player)
+		if not session or x.sure or known(session, x.e) then
+			return 1
+		end
+		local k = kept(session)
+		return Graves.chance(x.e, rank, tier, if k then k.luck[if x.e.g then 2 else 1] else 0)
+	end
+	local function odds(player: any, st: any)
+		local out = {}
+		for _, x in st.echoes do
+			table.insert(out, { x.id, U.chance(player, x) })
+		end
+		if #out > 0 then
+			H.tell(player, { echoOdds = out })
 		end
 	end
 
@@ -528,30 +662,33 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 		end
 		serial += 1
 		local e = { k = kind, r = rank, n = "Old " .. tostring(def.name or "one"), s = 1.3, e = true }
-		table.insert(st.echoes, { id = serial, at = at, e = e, till = clock.now + 60, room = w and w.dungeon })
+		table.insert(st.echoes, { id = serial, at = at, e = e, till = clock.now + 60, room = w and w.dungeon, sure = true, tries = 1 })
 		st.foeAt = clock.now
-		H.tell(player, { echo = { id = serial, at = v3t(at), left = 60, size = (def.size or 1) * 1.3, name = e.n, kind = kind } })
+		H.tell(player, { echo = { id = serial, at = v3t(at), left = 60, size = (def.size or 1) * 1.3, name = e.n, kind = kind, chance = 1 } })
 		st.told = nil
 		return true
 	end
 
-	-- the great one that walks with you now, from the kept ones
-	local function companion(session: any): any
+	-- the kept ones who come along now: the lineup, as it is saved
+	local function lineup(session: any, tier: number): { any }
 		local k = kept(session)
-		if k and k.walk then
-			for _, e in k.list do
-				if e.id == k.walk then
-					return e
-				end
-			end
+		local out = {}
+		for _, id in if k then Graves.fit(k.list, k.line, Graves.places(tier)) else {} do
+			table.insert(out, Graves.of(k, id))
 		end
-		return nil
+		return out
 	end
-	-- a great one is kept at once while there is room for it
+	local function changed(session: any)
+		local P2 = L.prog and L.prog()
+		if P2 and P2.changed then
+			pcall(P2.changed, session)
+		end
+	end
+	-- kept for good, while there is room; into the lineup too, if a place for it is free there
 	local function keep(session: any, e: any): boolean
 		local k = kept(session, true)
-		local up = L.up()
-		if not k or #k.list >= Graves.slots(up.tierOf(session)) then
+		local tier = L.up().tierOf(session)
+		if not k or #k.list >= Graves.slots(tier) then
 			return false
 		end
 		local id = 1
@@ -564,10 +701,26 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 		end
 		e.id, e.kills = id, e.kills or 0
 		table.insert(k.list, e)
-		k.walk = id
+		local great = false
+		for _, o in lineup(session, tier) do
+			great = great or o.g ~= nil
+		end
+		if not (e.g and great) then
+			Graves.put(k, id, Graves.places(tier))
+		end
+		changed(session)
 		return true
 	end
+	U.keep = keep
 
+	-- sent back, or only here for a fight: they are all to come now
+	local function wake(player: any, session: any)
+		local k = kept(session)
+		if k then
+			k.away = nil
+		end
+		local _ = player
+	end
 	function U.raise(player: any, o: any?): number
 		local st = stateOf(player)
 		local session, rank, tier, crowned = able(player)
@@ -592,30 +745,61 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 		local cap = math.min(Graves.cap(rank, tier, crowned), room())
 		local n, great = U.standing(st)
 		local raised, fed, ids = 0, 0, {}
+		if #list > 0 then
+			wake(player, session)
+		end
+		-- (the roll. It failed: the next one of its sort is a little likelier, and a great one can be tried once more)
+		local got: { [any]: boolean } = {}
+		local slips = {}
+		local miss = { n = 0, left = 0 } :: any
+		local function tried(x: any): boolean
+			local i = if x.e.g then 2 else 1
+			local k = kept(session, true)
+			if U.roll() < U.chance(player, x) then
+				got[x] = true
+				if not x.sure and k then
+					k.luck[i] = 0
+				end
+				return true
+			end
+			if k then
+				k.luck[i] = math.min(Graves.LUCKY, k.luck[i] + 1)
+			end
+			x.tries -= 1
+			miss.n += 1
+			miss.name = if x.e.g then x.e.n else miss.name
+			if x.tries > 0 then
+				x.till = math.max(x.till, clock.now + 8)
+				table.insert(st.echoes, x)
+				miss.left += 1
+				table.insert(slips, { v3t(x.at), x.id, true })
+			else
+				table.insert(ids, x.id)
+				table.insert(slips, { v3t(x.at), x.id })
+			end
+			return false
+		end
 		for _, x in list do
 			if x.e.g then
+				local old = known(session, x.e)
+				if not old and not tried(x) then
+					continue
+				end
 				if great then
-					if great.fallen and great.e.id then
-						great.fallen = nil
+					if great.e.id and great.e ~= old then
+						lower(st, great, "away") -- (the kept one makes room for now: it rests)
 					end
 					remove(st, great)
 				end
-				local e = x.e
 				-- (the same boss again: the one you know gets up, with what it has learned)
-				local known = nil
-				local k = kept(session)
-				for _, old in if k then k.list else {} do
-					if old.k == e.k and old.l == e.l and old.n == e.n then
-						known = old
-					end
+				local e = x.e
+				if old then
+					old.r, old.s = math.max(old.r, e.r), e.s
+					e = old
+				else
+					keep(session, e)
 				end
-				if known then
-					known.r, known.s = math.max(known.r, e.r), e.s
-					e = known;
-					(k :: any).walk = known.id
-				elseif not keep(session, e) then
-					st.fresh = e -- (no room: it walks with you, and the window asks who makes way)
-				end
+				st.guest, st.fresh = e, if e.id then nil else e -- (no room: it walks with you, and the window says so)
 				great = add(st, e, x.at, x.at.Y)
 				raised += 1
 				H.tell(player, { raised = { great = e.n, kept = e.id ~= nil } })
@@ -624,7 +808,7 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 					-- (the weakest makes way for a better one; else it mends whoever needs it most)
 					local worst, ww = nil, math.huge
 					for _, r in st.list do
-						if not r.e.g and not r.till then
+						if not r.e.g and not r.till and not r.e.id then
 							local s = Graves.worth(r.e, rank)
 							if s < ww then
 								worst, ww = r, s
@@ -632,6 +816,9 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 						end
 					end
 					if worst and Graves.worth(x.e, rank) > ww + 0.12 then
+						if not tried(x) then
+							continue
+						end
 						lower(st, worst, "crumble")
 						remove(st, worst)
 						n -= 1
@@ -654,6 +841,9 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 						continue
 					end
 				end
+				if n < cap and not got[x] and not tried(x) then
+					continue
+				end
 				add(st, x.e, x.at, x.at.Y)
 				n += 1
 				raised += 1
@@ -663,11 +853,26 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 		if #ids > 0 then
 			H.tell(player, { echoGone = ids, count = raised })
 		end
+		if miss.n > 0 then
+			miss.slips = slips
+			H.tell(player, { raiseMiss = miss })
+			say(player, "slip", { at = slips[1][1], spots = (function()
+				local out = {}
+				for i = 1, math.min(#slips, 6) do
+					out[i] = slips[i][1]
+				end
+				return out
+			end)() })
+		end
+		if raised + miss.n > 0 then
+			changed(session)
+			odds(player, st)
+		end
 		if raised > 0 then
 			-- (one move for all of them: the client draws it from their hand to each of the places)
 			local spots = {}
-			for i, x in list do
-				if i <= 10 then
+			for _, x in list do
+				if #spots < 10 and (got[x] or x.e.g) then
 					table.insert(spots, v3t(x.at))
 				end
 			end
@@ -735,9 +940,9 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 			local p = spot(V(at.X, base + 3, at.Z), way, math.max(radius * 0.6, r.size * 2))
 			local was = posOf(r)
 			if was then
-				say(player, "sink", { at = v3t(was - V(0, (r.hum.HipHeight or 2) + r.model.PrimaryPart.Size.Y / 2, 0)), r = 2 + r.size * 1.6, small = true })
+				say(player, "dust", { at = v3t(was - V(0, (r.hum.HipHeight or 2) + r.model.PrimaryPart.Size.Y / 2, 0)), r = 2 + r.size * 1.6, small = true })
 			end
-			rise(st, r, p, floorAt(p, base), at - p)
+			rise(st, r, p, floorAt(p, base), at - p, true)
 			r.busyUntil = clock.now + 0.35
 		end
 		U.count.moved += #out
@@ -769,6 +974,8 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 		local st = states[r.owner]
 		local _, _, root = body(r.owner)
 		if st and r.body and root then
+			r.place = nil
+			at = Ranks.free(at, r.wide, others(st, r))
 			set(r, at, floorAt(at, root.Position.Y - 3))
 			r.lastPos, r.stuckAt = nil, nil
 		end
@@ -832,9 +1039,12 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 			remove(st, r)
 		elseif reign and reign.id == "grave" and reign.again and reign.again() then
 			r.fallen, r.hp = clock.now + TUNE.again, 0.6
-		elseif r.e.g then
-			r.fallen, r.hp = clock.now + Graves.REST, 1
-			H.tell(r.owner, { risenDown = { name = r.e.n, back = Graves.REST } })
+		elseif r.e.id or r.e.g then
+			local rest = if r.e.g then Graves.REST else Graves.REST_ONE
+			r.fallen, r.hp = clock.now + rest, 1
+			if r.e.g then
+				H.tell(r.owner, { risenDown = { name = r.e.n, back = rest } })
+			end
 		else
 			remove(st, r)
 		end
@@ -929,7 +1139,35 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 			d.risen, d.c = true, Graves.COLOR
 			Npcs.fireFx(d)
 		end,
+		-- (every step of theirs goes through here: to a place that is nobody else's, and round whoever is on the way)
 		move = function(m: any, pos: Vector3)
+			local here = posOf(m)
+			local st = states[m.owner]
+			if here and st and m.body then
+				local d = flat(pos - here).Magnitude
+				local foe = m.target and H.monsterPos(m.target)
+				local near = others(st, m)
+				if foe and d > 0.6 and (m.busyUntil or 0) <= clock.now then
+					-- (round the foe, as far off as it strikes from. The places of the rest are taken)
+					local off = flat(pos - foe).Magnitude
+					local body_ = math.min(6, ((m.target.def and m.target.def.size) or 1) * 1.2)
+					local R = math.max(if off < m.def.reach then m.baseReach * 0.8 else off, body_ + m.wide * 0.5)
+					if off < 60 then
+						local p, far = Ranks.ring(foe, R, if m.place and flat(m.place - foe).Magnitude < R + 12 then m.place else here, m.wide, near, if off < m.def.reach then m.baseReach + 9 else nil)
+						pos = V(p.X, pos.Y, p.Z)
+						-- (in the second row: its arm is that much longer)
+						m.def.reach = if off < m.def.reach then math.max(m.baseReach, far + 1.5) else m.baseReach
+						d = flat(pos - here).Magnitude
+					end
+					m.place = pos
+				end
+				if (m.busyUntil or 0) <= clock.now then
+					if d <= 0.9 then
+						pos = here
+					end
+					pos = Ranks.apart(here, pos, m.wide, near)
+				end
+			end
 			m.hum:MoveTo(if m.footing then Npcs.footing.keep(m, pos) else pos)
 		end,
 		steer = function(_m: any, _from: Vector3, goal: Vector3): Vector3
@@ -1026,49 +1264,118 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 		return best
 	end
 
-	-- where the i-th of them walks: rows of three behind their Hunter, the great one last
-	local function seat(st: any, root: any, r: any, i: number): Vector3
+	-- where each of them walks: a place for everybody, by how broad they are (Hunter/GraveRanks). Worked out
+	-- again when somebody comes or goes, and when the hall gets narrower or wider
+	local function seats(st: any, root: any, now: number)
 		local look = st.look
 		local side = V(-look.Z, 0, look.X)
-		if r.e.g then
-			local size = r.size or 2 -- (no body yet: it is about to get one)
-			return root.Position - look * (9 + size * 2) + side * (5 + size)
+		if now >= (st.roomAt or 0) then
+			st.roomAt = now + 1
+			local function free(way: Vector3, most: number): number
+				local n = most
+				pcall(function()
+					n = H.clearDistance(root.Position, way, most)
+				end)
+				return if n >= most - 0.5 then 99 else math.floor(n / 2) * 2 + 1.5
+			end
+			st.space = { right = free(side, 30), left = free(-side, 30) }
 		end
-		local row, col = math.floor((i - 1) / 3), (i - 1) % 3 - 1
-		return root.Position - look * (6.5 + row * 5.5) + side * col * 5.5
+		local wides, who, key = {}, {}, { tostring(st.space.left), tostring(st.space.right) }
+		for _, r in st.list do
+			if not r.till and not r.fallen and not r.tired and (r.body or not st.hidden) then
+				r.wide = r.wide or math.clamp(U.half(r.e.k, r.e.l) * (Monsters.DEFS[r.e.k].size or 1) * scaleOf(r.e) * 0.9, 1.1, Graves.WIDE)
+				table.insert(wides, r.wide)
+				table.insert(who, r)
+				table.insert(key, r.id)
+			end
+		end
+		local k = table.concat(key, ",")
+		if k ~= st.seatKey then
+			st.seatKey = k
+			for i, p in Ranks.field(wides, st.space) do
+				who[i].seat = p
+			end
+		end
 	end
-	local function lead(st: any, r: any, i: number, root: any, now: number)
+	local function seat(st: any, root: any, r: any): Vector3
+		local look = st.look
+		local side = V(-look.Z, 0, look.X)
+		local p = r.seat or { 0, 7 + (r.wide or 2) }
+		return root.Position + side * p[1] - look * p[2]
+	end
+	-- a wall between: the way their Hunter went, from the last spot of it they can see
+	local function along(st: any, r: any, here: Vector3, at: Vector3, now: number): Vector3
+		if now < (r.viaAt or 0) then
+			return r.via or at
+		end
+		r.viaAt = now + 0.7
+		local function open(p: Vector3): boolean
+			local way = flat(p - here)
+			if way.Magnitude < 3 then
+				return true
+			end
+			local n = way.Magnitude
+			pcall(function()
+				n = H.clearDistance(here, way.Unit, way.Magnitude)
+			end)
+			return n >= way.Magnitude - 3
+		end
+		r.via = nil
+		if not open(at) then
+			for i = #st.trail, math.max(1, #st.trail - 11), -2 do
+				local p = st.trail[i]
+				if flat(p - here).Magnitude > 3 and open(p) then
+					r.via = V(p.X, at.Y, p.Z)
+					break
+				end
+			end
+		end
+		return r.via or at
+	end
+	local function lead(st: any, r: any, root: any, now: number)
 		local here = posOf(r) :: Vector3
-		local at = seat(st, root, r, i)
+		local at = seat(st, root, r)
 		local gap = flat(at - here).Magnitude
-		r.target = nil
-		if gap > (if r.walks then 2.5 else 7) then
-			r.walks = true
+		r.target, r.place = nil, nil
+		r.def.reach = r.baseReach
+		-- (nobody stands in anybody: whoever does goes on till there is room)
+		local crowded = false
+		for _, o in others(st, r) do
+			crowded = crowded or flat(o.p - here).Magnitude < (o.w + r.wide) * 0.92
+		end
+		if gap > (if r.walks then 1.2 else 4.5) or crowded then
+			r.walks = gap > 1.2
 			r.hum.WalkSpeed = math.clamp(gap * 1.6, math.max(10, r.body.speed), TUNE.lead)
-			ctx.move(r, at)
-		elseif r.walks then
+			ctx.move(r, if gap > 10 then along(st, r, here, at, now) else at)
+		elseif r.walks ~= nil then
 			r.walks = nil
-			ctx.move(r, here)
+			r.hum:MoveTo(here)
 		end
 		-- (nothing to do: they mend a little)
 		if now - (r.lastHurt or 0) > 4 then
 			r.hum.Health = math.min(r.hum.MaxHealth, r.hum.Health + r.hum.MaxHealth * 0.06 * STEP)
 		end
 	end
-	-- too far, a floor off, or it has been running against something: into the ground, and up beside them
-	local function astray(st: any, r: any, i: number, root: any, now: number): boolean
+	local function soleOf(r: any, p: Vector3): Vector3
+		return V(p.X, p.Y - (r.hum.HipHeight or 2) - r.model.PrimaryPart.Size.Y / 2, p.Z)
+	end
+	-- far too far off, a floor off, or stuck for good: into the ground where it is, and up beside them. Nothing is
+	-- thrown about and nothing shines: it sinks, and a moment later it comes up (the second half: surface)
+	local function astray(st: any, r: any, root: any, now: number): boolean
 		local here = posOf(r) :: Vector3
 		local off = here - root.Position
 		local goal = r.target and H.monsterPos(r.target)
-		local lost = flat(off).Magnitude > TUNE.leash or here.Y < root.Position.Y - 45
+		local far = flat(off).Magnitude
+		local lost = far > TUNE.leash or here.Y < root.Position.Y - 45
 		if math.abs(off.Y) > TUNE.storey + r.size * 3 then
 			r.storeyAt = r.storeyAt or now
-			lost = lost or now - r.storeyAt > 1.6
+			lost = lost or now - r.storeyAt > 2.5
 		else
 			r.storeyAt = nil
 		end
-		local wants = (goal ~= nil and flat((goal :: Vector3) - here).Magnitude > r.def.reach + 6) or r.walks
-		if wants and (r.busyUntil or 0) < now then
+		-- (is it getting anywhere?)
+		local to = if goal then flat((goal :: Vector3) - here).Magnitude - r.def.reach - 4 elseif r.walks then flat(seat(st, root, r) - here).Magnitude - 9 else 0
+		if to > 0 and (r.busyUntil or 0) < now then
 			if r.lastPos and flat(here - r.lastPos).Magnitude > 1.4 or not r.lastPos then
 				r.lastPos, r.stuckAt = here, now
 			elseif now - (r.stuckAt or now) > TUNE.stuck then
@@ -1078,22 +1385,100 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 		else
 			r.lastPos = nil
 		end
-		if not lost then
+		if not lost or (far < TUNE.lost and now - (r.fetched or -99) < TUNE.again_) then
 			return false
 		end
+		r.fetched = now
 		U.count.moved += 1
 		local floor = root.Position.Y - 3
 		local at
 		if goal and math.abs((goal :: Vector3).Y - root.Position.Y) < 20 and flat((goal :: Vector3) - root.Position).Magnitude < TUNE.sight then
 			at = spot(goal :: Vector3, (flat(root.Position - (goal :: Vector3)) + V(0.01, 0, 0)).Unit, r.def.reach * 0.8 + r.size)
 		else
-			local s = seat(st, root, r, i)
-			local way = flat(s - root.Position)
-			at = spot(root.Position, way.Unit, math.min(way.Magnitude, 12))
+			at = seat(st, root, r)
 		end
-		say(st.player, "sink", { at = v3t(V(here.X, here.Y - (r.hum.HipHeight or 2) - r.model.PrimaryPart.Size.Y / 2, here.Z)), r = 2 + r.size * 1.6, small = true })
-		rise(st, r, at, floorAt(at, floor), st.look)
+		say(st.player, "dust", { at = v3t(soleOf(r, here)), r = r.wide, small = true })
+		r.hum:MoveTo(here)
+		r.model:SetAttribute("Burrowed", true)
+		r.shown, r.target, r.place = false, nil, nil
+		r.moving = { at = roomAt(st, r, at), floor = floor, till = now + TUNE.under }
+		r.busyUntil = now + 1.4
 		return true
+	end
+	local function surface(st: any, r: any, root: any)
+		local at = r.moving.at
+		-- (they went on meanwhile: beside them where they are now)
+		if flat(at - root.Position).Magnitude > 40 then
+			at = seat(st, root, r)
+		end
+		rise(st, r, at, floorAt(at, root.Position.Y - 3), st.look, true)
+		local p = posOf(r)
+		if p then
+			say(st.player, "dust", { at = v3t(soleOf(r, p)), r = r.wide, small = true })
+		end
+	end
+
+	-- what they ask of their Hunter's MP each second (a part of the whole bar; server/HunterLive init: manaOf)
+	local function asks(st: any, rank: number, now: number): number
+		local calm = now - st.foeAt > 5
+		local n = 0
+		for _, r in st.list do
+			if r.body and not r.till then
+				n += Graves.drain(r.e, rank, calm)
+			end
+		end
+		return n
+	end
+	function U.drain(player: any): number
+		local st = states[player]
+		return if st then st.asks else 0
+	end
+	-- empty: the weakest goes back first, one at a time; once there is MP again they come back the same way
+	local function pay(st: any, rank: number, now: number)
+		st.asks = asks(st, rank, now)
+		local mana = H.mana and H.mana(st.player)
+		if not mana or mana.max <= 0 then
+			return
+		end
+		if mana.cur < mana.max * Graves.DRY then
+			st.dryAt = st.dryAt or now
+			if now - st.dryAt >= 1.5 then
+				local worst, ww, n = nil, math.huge, 0
+				for _, r in st.list do
+					if r.body and not r.till and not r.moving then
+						local w = Graves.worth(r.e, rank) + (r.e.g or 0) * 10
+						n += 1
+						if w < ww then
+							worst, ww = r, w
+						end
+					end
+				end
+				if worst then
+					st.dryAt = now + 1 -- (the next one a good while later)
+					worst.tired = true
+					lower(st, worst, "away")
+					st.told = nil
+					if now - (st.saidDry or -99) > TUNE.note then
+						st.saidDry = now
+						H.tell(st.player, { risenTired = { name = worst.e.n, last = n == 1 } })
+					end
+				end
+			end
+		else
+			st.dryAt = nil
+			if mana.cur >= mana.max * Graves.WET and now >= (st.backAt or 0) then
+				local best, bw = nil, -1
+				for _, r in st.list do
+					local w = if r.tired then Graves.worth(r.e, rank) + (r.e.g or 0) * 10 else -1
+					if w > bw then
+						best, bw = r, w
+					end
+				end
+				if best then
+					best.tired, st.backAt, st.told = nil, now + 2, nil
+				end
+			end
+		end
 	end
 
 	local function tell(st: any, rank: number, tier: number, crowned: boolean)
@@ -1110,8 +1495,19 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 				echoes += 1
 			end
 		end
-		local v = { n = n, max = math.min(Graves.cap(rank, tier, crowned), room()), near = echoes, great = g, fresh = st.fresh ~= nil or nil }
-		local said = string.format("%d/%d/%d/%s/%s/%s/%s", v.n, v.max, v.near, tostring(g and g.name), tostring(g and g.hp), tostring(g and g.back), tostring(v.fresh))
+		local session = L.sessions[st.player]
+		local k = session and kept(session)
+		local mana = H.mana and H.mana(st.player)
+		local tired = 0
+		for _, r in st.list do
+			tired += if r.tired then 1 else 0
+		end
+		local v = {
+			n = n, max = math.min(Graves.cap(rank, tier, crowned), room()), near = echoes, great = g, fresh = st.fresh ~= nil or nil,
+			kept = if k then #k.list else 0, away = (k and k.away) or nil, tired = if tired > 0 then tired else nil,
+			up = #U.list(st.player) > 0 or nil, mp = if mana then math.floor(mana.max * st.asks * 10 + 0.5) / 10 else 0,
+		}
+		local said = string.format("%d/%d/%d/%s/%s/%s/%s/%d/%s/%s/%s/%.1f", v.n, v.max, v.near, tostring(g and g.name), tostring(g and g.hp), tostring(g and g.back), tostring(v.fresh), v.kept, tostring(v.away), tostring(v.tired), tostring(v.up), v.mp)
 		if said ~= st.told then
 			st.told = said
 			H.tell(st.player, { risen = v })
@@ -1138,13 +1534,18 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 		if w.dungeon ~= st.room then
 			-- (through the door: they go into the ground here and come up on the other side)
 			st.room = w.dungeon
-			for _, r in st.list do
+			for _, r in table.clone(st.list) do
 				if r.body then
 					r.hp = r.hum.Health / math.max(1, r.hum.MaxHealth)
 					park(r)
 				end
 				r.dungeon = st.room
 			end
+			-- (a great one raised on the way stands in for the one you chose only till here)
+			if st.guest and not (st.fresh and w.dungeon) then
+				st.guest, st.fresh = nil, nil
+			end
+			st.trail = {}
 			st.foeAt = now
 			st.arrive = now + 0.8
 		end
@@ -1156,43 +1557,59 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 			st.was = root.Position
 		end
 		st.was = st.was or root.Position
-		if #st.list == 0 and companion(session) == nil then
+		local last = st.trail[#st.trail]
+		if not last or flat(root.Position - last).Magnitude > 7 then
+			table.insert(st.trail, root.Position)
+			if #st.trail > 24 then
+				table.remove(st.trail, 1)
+			end
+		end
+		local line = lineup(session, tier)
+		if #st.list == 0 and #line == 0 then
+			st.asks = 0
 			tell(st, rank, tier, crowned)
 			return
 		end
-		-- the kept one they chose walks with them
-		local want = companion(session)
-		local _, great = U.standing(st)
-		if want and (not great or (great.e ~= want and great.e.id ~= nil)) then
-			if great then
-				remove(st, great)
+		-- the kept ones they chose come along, and a great one raised just now in the great one's place
+		local have: { [any]: any } = {}
+		for _, r in table.clone(st.list) do
+			if r.e.id and r.e ~= st.guest and not table.find(line, r.e) or (r.e.g and st.guest == nil and not r.e.id) or (r.e.g and st.guest and r.e ~= st.guest) then
+				lower(st, r, "sink")
+				remove(st, r)
+			else
+				have[r.e] = r
 			end
-			serial += 1
-			strength(st)
-			local _, hp = Graves.share(want, rank)
-			great = {
-				risen = true, id = serial, owner = player, e = want, class = "tanker", kind = want.k, rank = want.r, takes = Graves.TAKES,
-				maxHp = math.floor((st.health or 100) * hp), hp = 1, cool = 0, born = now, dungeon = st.room, fallen = 0,
-			}
-			table.insert(st.list, great)
-		elseif not want and great and great.e.id then
-			lower(st, great, "sink")
-			remove(st, great)
 		end
+		for _, e in line do
+			if not have[e] and not (e.g and st.guest) then
+				serial += 1
+				strength(st)
+				local _, hp = Graves.share(e, rank)
+				table.insert(st.list, {
+					risen = true, id = serial, owner = player, e = e, class = "tanker", kind = e.k, rank = e.r, takes = Graves.TAKES,
+					maxHp = math.floor((st.health or 100) * hp), hp = 1, cool = 0, born = now, dungeon = st.room,
+				})
+				st.told = nil
+			end
+		end
+		pay(st, rank, now)
+		local k = kept(session)
 		local foes = foesOf(st, root)
 		st.foes = foes
 		if #foes > 0 then
 			st.foeAt = now
 		end
 		local arena = L.arena()
-		local hide = if arena and arena.of and arena.of(player) then "duel"
+		local hide = if k and k.away then "away"
+			elseif arena and arena.of and arena.of(player) then "duel"
 			elseif ch:GetAttribute("AtHome") or player:GetAttribute("PlaceInside") or ch:GetAttribute("Riding") then "home"
-			elseif not w.dungeon and #foes == 0 and now - st.foeAt > TUNE.idle then "streets"
+			elseif not w.dungeon and not st.called and #foes == 0 and now - st.foeAt > TUNE.idle then "streets"
 			elseif (st.arrive or 0) > now then "door"
 			else nil
 		st.hidden = hide
 		local most = room() + 1
-		local i, up = 0, 0
+		local up, slow = 0, 0
+		seats(st, root, now)
 		local taken: { [any]: number } = {}
 		for _, r in table.clone(st.list) do
 			if r.till and r.till <= now then
@@ -1204,8 +1621,11 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 			end
 			if hide then
 				if r.body then
-					lower(st, r, "sink")
+					lower(st, r, "away")
 				end
+				continue
+			end
+			if r.tired then
 				continue
 			end
 			if r.fallen then
@@ -1215,9 +1635,6 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 				r.fallen = nil
 				st.told = nil
 			end
-			if not r.e.g then
-				i += 1
-			end
 			up += 1
 			if up > most and not r.e.g then
 				if r.body then
@@ -1226,10 +1643,19 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 				continue
 			end
 			if not r.body then
-				local at = seat(st, root, r, i)
-				local way = flat(at - root.Position)
-				local p = spot(root.Position, way.Unit, math.min(way.Magnitude, 14))
-				rise(st, r, p, floorAt(p, root.Position.Y - 3), st.look)
+				-- (one after the other, out of the ground: no heap of them at once)
+				slow += 1
+				if slow > 3 then
+					continue
+				end
+				local p = seat(st, root, r)
+				rise(st, r, p, floorAt(p, root.Position.Y - 3), st.look, true)
+				continue
+			end
+			if r.moving then
+				if now >= r.moving.till then
+					surface(st, r, root)
+				end
 				continue
 			end
 			hasten(st, r, now)
@@ -1238,7 +1664,7 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 			if m then
 				taken[m] = (taken[m] or 0) + 1
 			end
-			if astray(st, r, i, root, now) then
+			if astray(st, r, root, now) then
 				continue
 			end
 			local pos = m and H.monsterPos(m)
@@ -1257,7 +1683,7 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 					r.hum:MoveTo(pos)
 				end
 			else
-				lead(st, r, i, root, now)
+				lead(st, r, root, now)
 			end
 		end
 		tell(st, rank, tier, crowned)
@@ -1280,6 +1706,11 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 						warn("[Risen] " .. tostring(err))
 					end
 				end
+			end
+		end
+		for i = #leaving, 1, -1 do
+			if leaving[i].t <= now then
+				store(table.remove(leaving, i).b)
 			end
 		end
 		if next(states) == nil then
@@ -1351,77 +1782,152 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 	end
 	Npcs.risen = U
 
-	-- ── the window (client/UI/Barrow): who comes along ──
+	-- ── the key: all of them up (in the streets as well), or all of them into the ground ──
+	function U.toggle(player: any, to: any?): any
+		local session = able(player)
+		local st = session and stateOf(player)
+		if not session or not st then
+			return { ok = false, error = "Only a Gravecaller can do that." }
+		end
+		if clock.now < (st.toggleAt or 0) then
+			return { ok = false }
+		end
+		st.toggleAt = clock.now + 0.8
+		local k = kept(session, true)
+		local tier = L.up().tierOf(session)
+		if #st.list == 0 and #lineup(session, tier) == 0 then
+			return { ok = false, empty = true, error = if k and #k.list > 0 then "Your lineup is empty. Put somebody in it." else "You have nobody yet. Beat a monster and raise it." }
+		end
+		local up = #U.list(player) > 0
+		local call = if to == "call" then true elseif to == "away" then false else not up
+		local why = nil
+		if call then
+			if k then
+				k.away = nil
+			end
+			st.called = true
+			if st.hidden == "duel" or st.hidden == "home" then
+				why = "They wait outside. They come once you are on your own feet out there."
+			end
+			for _, r in st.list do
+				r.tired = nil
+			end
+			local _, _, root = body(player)
+			if root and not why then
+				say(player, "call", { at = v3t(root.Position) })
+			end
+		else
+			if k then
+				k.away = true
+			end
+			st.called = nil
+		end
+		st.told = nil
+		changed(session)
+		return { ok = true, on = call, error = why }
+	end
+
+	-- ── the window (client/UI/Barrow): who is kept, who comes along ──
 	function U.view(player: any): any
 		local session, rank, tier, crowned = able(player)
 		if not session then
 			return nil
 		end
-		local k = kept(session) or { list = {} }
+		local k = kept(session) or Graves.clean(nil)
 		local st = states[player]
-		local list = {}
-		for _, e in k.list do
+		local mana = H.mana and H.mana(player)
+		local bar = if mana then mana.max else 0
+		local function card(e: any, r: any): any
 			local def = Monsters.DEFS[e.k]
+			return {
+				id = e.id, kind = e.k, look = e.l, name = e.n, was = def and def.name or "", rank = e.r, great = e.g, elite = e.e, kills = e.kills or 0, grade = Graves.grade(e.kills),
+				rests = r and r.fallen and math.max(1, math.ceil(r.fallen - clock.now)) or nil, up = (r and r.body ~= nil) or nil, tired = (r and r.tired) or nil,
+				mp = math.floor(bar * Graves.drain(e, rank) * 10 + 0.5) / 10, scale = scaleOf(e),
+			}
+		end
+		local list, now_ = {}, {}
+		for _, e in k.list do
 			local r = nil
 			for _, x in if st then st.list else {} do
 				if x.e == e then
 					r = x
 				end
 			end
-			table.insert(list, {
-				id = e.id, kind = e.k, look = e.l, name = e.n, was = def and def.name or "", rank = e.r, great = e.g, kills = e.kills or 0, grade = Graves.grade(e.kills),
-				walks = k.walk == e.id, rests = r and r.fallen and math.max(0, math.ceil(r.fallen - clock.now)) or nil, scale = scaleOf(e),
-			})
+			table.insert(list, card(e, r))
+		end
+		-- (those who walk with you for now: each can be kept)
+		for _, r in if st then st.list else {} do
+			if not r.e.id and not r.till then
+				local c = card(r.e, r)
+				c.raised = r.id
+				table.insert(now_, c)
+			end
 		end
 		local n = if st then (U.standing(st)) else 0
-		local fresh = st and st.fresh
 		return {
-			list = list, slots = Graves.slots(tier), most = Graves.slots(3), n = n, cap = math.min(Graves.cap(rank, tier, crowned), room()),
-			fresh = fresh and { kind = fresh.k, look = fresh.l, name = fresh.n, rank = fresh.r, great = fresh.g, scale = scaleOf(fresh) } or nil,
+			list = list, line = Graves.fit(k.list, k.line, Graves.places(tier)), places = Graves.places(tier), mostPlaces = Graves.places(3),
+			slots = Graves.slots(tier), most = Graves.slots(3), n = n, cap = math.min(Graves.cap(rank, tier, crowned), room()),
+			now = now_, away = k.away, out = #U.list(player) > 0, mp = math.floor(bar * (if st then st.asks else 0) * 10 + 0.5) / 10,
 		}
 	end
-	function U.choose(player: any, op: any, id: any): any
-		local session = able(player)
+	function U.choose(player: any, op: any, id: any, out: any?): any
+		local session, _, tier = able(player)
 		local k = session and kept(session, true)
 		if not session or not k then
 			return { ok = false, error = "Only a Gravecaller can do that." }
 		end
 		local st = stateOf(player)
-		local at = nil
-		for i, e in k.list do
-			if e.id == id then
-				at = i
+		local e = Graves.of(k, id)
+		local gone = { ok = false, error = "That one isn't here any more.", graves = U.view(player) }
+		if op == "in" and e then
+			local ok, why = Graves.put(k, id, Graves.places(tier), out)
+			if not ok then
+				return { ok = false, error = why, graves = U.view(player) }
 			end
-		end
-		if op == "walk" and at then
-			k.walk = id
-			st.fresh = nil
-			local _, great = U.standing(st)
-			if great and great.e.id == nil then
-				lower(st, great, "sink")
-				remove(st, great)
+			if e.g then
+				st.guest = nil -- (whom they chose comes, not who stood in)
 			end
-		elseif op == "rest" then
-			k.walk = nil
-		elseif op == "free" and at then
-			table.remove(k.list, at)
-			if k.walk == id then
-				k.walk = nil
+		elseif op == "out" and e then
+			if not Graves.take(k, id) then
+				return gone
 			end
-		elseif op == "swap" and at and st.fresh then
-			-- (the new one takes that one's place)
-			local e = st.fresh
-			e.id, e.kills = id, 0
-			k.list[at] = e
-			k.walk = id
-			st.fresh = nil
+		elseif op == "free" and e then
+			-- (gone for good)
+			Graves.take(k, id)
+			table.remove(k.list, table.find(k.list, e) :: number)
+			if st.guest == e then
+				st.guest = nil
+			end
+			for _, r in table.clone(st.list) do
+				if r.e == e then
+					lower(st, r, "sink")
+					remove(st, r)
+				end
+			end
+		elseif op == "keep" then
+			local r = nil
+			for _, x in st.list do
+				if x.id == id and not x.e.id and not x.till then
+					r = x
+				end
+			end
+			if not r then
+				return gone
+			end
+			if not keep(session, r.e) then
+				return { ok = false, error = "Every place is taken. Let one go first.", graves = U.view(player) }
+			end
+			if st.fresh == r.e then
+				st.fresh = nil
+			end
+		elseif op == "call" or op == "away" then
+			local res = U.toggle(player, op)
+			res.graves = U.view(player)
+			return res
 		else
-			return { ok = false, error = "That one isn't here any more." }
+			return gone
 		end
-		local P2 = L.prog and L.prog()
-		if P2 and P2.changed then
-			pcall(P2.changed, session)
-		end
+		changed(session)
 		st.told = nil
 		return { ok = true, graves = U.view(player) }
 	end
