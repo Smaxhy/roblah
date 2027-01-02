@@ -5,8 +5,8 @@
 	  2. everybody in the picture stands: no sole in the air, none in the ground, no body through a wall or a stone
 	  3. whoever walks steps: the foot that is down stays where it is, and nobody glides in a standing pose
 	  4. when it is over, or skipped, the camera's way back to you doesn't lead through the mountain
-	  5. the real you was never moved, and the great film's own stage (client/Films) is nowhere near the island
-	  6. where the server puts people before and after: open air over dry ground, for every one of sixteen
+	  5. the real you was never moved (the great film's own stage stands 3,000 studs over all of it: client/Films/Kit)
+	  6. where the server sets people down: open air over dry ground, for every one of sixteen
 		lune run tests/kettle_films_ground_check [film] [--list]      --list: everything found, not just the worst
 	Exit code 1 on any failure.
 ]]
@@ -454,6 +454,31 @@ for _, name in ORDER do
 	end
 	check(#worst == 0, "and when it is skipped", worst[1] and (#worst .. " frames, " .. worst[1]))
 	say(worst)
+end
+-- where the server sets people down (IslandArcs: place; it looks for the ground there itself, these are the places it starts from)
+do
+	local bad = {}
+	local function spot(what: string, p: any)
+		local y = floorAt(p.X, p.Y + 2.5, p.Z)
+		local feet = if y then y else -1e9
+		if p.Y - feet > 9 or feet < 0.2 then
+			table.insert(bad, string.format("%s: no dry ground at %.0f %.0f", what, p.X, p.Z))
+		end
+		for _, h in { 1, 2.5, 4.5 } do
+			local q = hit(V(p.X, feet + h, p.Z), 0.3, true)
+			if q and h > 1 then
+				table.insert(bad, string.format("%s: in %s at %.0f %.0f", what, q.name, p.X, p.Z))
+			end
+		end
+	end
+	local L = Island.land()
+	for id = 1, 16 do
+		spot("the pier, number " .. id, V(Island.spots.land[1] + (id % 5 - 2) * 3, 8.4, Island.spots.land[2] + (id % 3) * 3))
+	end
+	local c = Island.spots.camp
+	spot("the camp", V(c[1], L.floor(c[1], c[2]) + 4, c[2]))
+	spot("the rock of the great film", Boilover.rock.Position)
+	check(#bad == 0, "whoever the server sets down stands on open, dry ground", bad[1])
 end
 print(if fails == 0 then "kettle_films_ground_check: all ok" else "kettle_films_ground_check: " .. fails .. " FAILED")
 process.exit(if fails == 0 then 0 else 1)
