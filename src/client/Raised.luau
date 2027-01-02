@@ -297,7 +297,7 @@ function Raised.on(d: any, hud: any)
 	if type(d.risenDown) == "table" and hud and hud.setNote then
 		hud:setNote(string.format("%s has fallen. Back in %d seconds.", tostring(d.risenDown.name), tonumber(d.risenDown.back) or 45), 4, JADE)
 	end
-	if d.risen ~= nil then
+	if type(d.risen) == "table" or d.risen == false then -- (a plain `true` is the mark on a blow of theirs)
 		Raised.state = d.risen or nil
 		local H = mod("UI/RaisedHud")
 		if H then
