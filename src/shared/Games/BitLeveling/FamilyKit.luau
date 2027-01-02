@@ -61,6 +61,7 @@ for id in string.gmatch([[
 	fyb_licence fyb_blink fyb_plates fyb_gate fyb_shoes fyb_mat fyb_rank fyb_paper fyb_home fyb_crown
 	fyb_lunches fyb_polish fyb_bowl fy_broom fy_pigeons fy_washing fy_shop_sign fy_cold_flat fy_tin fy_sea fy_claw
 	fyl_sign_tuesday fyl_sign_names fyl_sign_stairs fyl_sign_cup fyl_last_game fyl_last_word
+	fyl_sign_belt fyl_sign_bench fyl_sign_button fyl_last_coatpeg fyl_last_garden fyl_last_recipe fyl_last_score
 	fy_elbows fy_good_shelf fy_jar_lid fy_fourth_cup fy_ladle fy_stopwatch fy_told_wrong fy_attic
 ]], "%S+") do
 	K.HERE[id] = true

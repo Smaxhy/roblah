@@ -104,10 +104,16 @@ computer).
 
 ### A4. Lives still repeat
 
-About 130 of 941 cards come up in three or more of eight lives in a row (one in eight). Most are Gate and raid cards, school,
-guild steps and the family's last cards. To do: many new cards of exactly those kinds, each with a real choice and result,
-short text. Measure with `lune run tools/eight_lives`. Then `life_story_check`, `variety_check`, `story_check`, `lore_check`.
-**Done when** it is fewer than one in fifteen.
+On January 2 14 cards were added: a second first sign for each of five illnesses, five goodbyes, and four more ways to
+retire. In the same two test players, cards seen in three or more of eight lives went from 212 to 129 (part of that is chance:
+the lives came out differently too). About one card in thirteen still repeats. What is left is mostly Gate and raid cards
+(`Events/Incidents.luau`: always the same title and the same three choices), the guild story (`Saga_Guild`), school and its
+graduation (`Act_School`), and birthdays.
+
+To do: for each of those moments at least three versions, each with a real choice and result, short text. A moment that may
+happen only once in a life gets `one = "name"` in its rules (see `llw_retire` in `Events/Loop_Work.luau`). Measure with
+`lune run tools/eight_lives`. Then `life_story_check`, `life_loops_check`, `variety_check`, `story_check`, `lore_check`.
+**Done when** it is fewer than one in twenty.
 
 ### A5. Kettlehorn's map
 
