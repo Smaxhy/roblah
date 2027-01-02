@@ -80,7 +80,7 @@ local K = {
 		},
 		choice = {
 			ask = "Where do we land?", short = "Sand or glass?",
-			aboard = "You're aboard the Long Patience. Talk to the others, then choose at the bow where to land.",
+			aboard = "You're aboard the Long Patience. Choose where to land, and talk to the others.",
 			{ id = "beach", name = "THE BLACK SAND", board = "THE BLACK SAND\nPeople wait there. So does everything that burns.", at = { -6.5, -18.5 }, color = { 255, 150, 78 }, verb = "Land on the sand",
 				said = { "holloway", "The sand. In we go. If your shoes smoke, lift your feet." }, line = "People wait on the pier. The mountain has seen the boat too." },
 			{ id = "glass", name = "THE GLASS SHORE", board = "THE GLASS SHORE\nQuiet. Somebody waves there, all alone.", at = { 6.5, -18.5 }, color = { 129, 214, 232 }, verb = "Land on the glass",

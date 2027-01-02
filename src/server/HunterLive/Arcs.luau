@@ -751,6 +751,15 @@ function Arcs.install(L: any): any
 		end
 		return A.board(player, arc)
 	end
+	-- (aboard: where to land, from the card on the screen)
+	function S.handlers.hwArcPick(player: any, _session: any, payload: any)
+		local id = type(payload) == "table" and payload.id
+		local ops = isles and isles.run and isles.run.ops
+		if type(id) ~= "string" or not (ops and ops.acts and ops.acts.pick and ops.acts.pick(player, id)) then
+			return { ok = false, error = "The boat is landing already." }
+		end
+		return { ok = true }
+	end
 	-- (an island's long film is over on this player's screen: server/HunterLive/IslandActs)
 	function S.handlers.hwArcSeen(player: any, _session: any, payload: any)
 		local film = type(payload) == "table" and payload.film

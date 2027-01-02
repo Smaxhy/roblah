@@ -40,7 +40,7 @@ Story.ARC = {
 		-- ── ACT ONE ── the relief boat, the Tern
 		ride = {
 			boat = "TERN", at = { 60, -5, 1560 }, deck = 11.2, seconds = 80, film = 49, least = 47,
-			-- (where the Hunters come aboard: amidships, everyone facing the bow and the two boards)
+			-- (where the Hunters come aboard: amidships, everyone facing the bow)
 			berths = { { -2.5, 1 }, { 2.5, 1 }, { -5, -3 }, { 5, -3 }, { -2.5, -7.5 }, { 2.5, -7.5 }, { -3.6, 4.4 }, { 3.6, 3.6 }, { 0, -11 }, { -4, -13.5 }, { 4, -13.5 }, { 5.2, -10.5 }, { 0, 1.5 }, { -6.5, -6.5 }, { 5.6, -7 }, { 0, -14.5 } },
 			-- (who, where on deck, where they look)
 			people = {
@@ -80,7 +80,7 @@ Story.ARC = {
 			-- THE FIRST CHOICE
 			choice = {
 				ask = "Where do we land?", short = "Pier or cape?",
-				aboard = "You're aboard the Tern. Talk to the others, then choose at the bow where to land.",
+				aboard = "You're aboard the Tern. Choose where to land, and talk to the others.",
 				{ id = "pier", name = "THE PIER", board = "THE PIER\nFour people wait there. So does the swarm.", at = { -6.5, -18.5 }, color = { 255, 196, 104 }, verb = "Land at the pier",
 					said = { "ros", "The pier, then. Hold on to something." }, line = "People are waiting here. The swarm saw the boat too." },
 				{ id = "cape", name = "THE CAPE", board = "THE CAPE\nQuiet, and far. Tilda's grandpa is there.", at = { 6.5, -18.5 }, color = { 129, 233, 225 }, verb = "Land at the cape",
@@ -318,7 +318,7 @@ Story.ARC = {
 			},
 			choice = {
 				ask = "Where do we land?", short = "Quay or cave?",
-				aboard = "You're aboard the Mandarin. Talk to the others, then choose at the bow where to land.",
+				aboard = "You're aboard the Mandarin. Choose where to land, and talk to the others.",
 				{ id = "quay", name = "THE QUAY", board = "THE QUAY\nPeople wait at the end of it. So does the swarm.", at = { -6.5, -18.5 }, color = { 255, 166, 84 }, verb = "Land at the quay",
 					said = { "baek", "The quay. Right through the middle. Heads down!" }, line = "People wait at the end of the quay. The swarm saw the boat too." },
 				{ id = "cave", name = "THE CAVE", board = "THE CAVE\nQuiet, and a heart lies in it. The village burns on.", at = { 6.5, -18.5 }, color = { 104, 206, 214 }, verb = "Land at the cave",

@@ -557,7 +557,7 @@ end
 -- AN ISLAND'S ARC, one every six hours or so: for a full crew of S-ranks with real builds, and most crews
 -- lose it. Written for a prepared crew (forged S weapons, a class upgrade: about three times a typical
 -- S-rank), and the same whoever sails: typical ones almost never take it. On top of OPEN: hp and dmg times the lord's; floor: its Health is never set for fewer;
--- take: how much of a blow lands on it with n Hunters near (fewer than `floor` barely scratch it);
+-- (all of that for a full crew: Scaling.islandCrew has it for fewer);
 -- pack and elite: Health of what holds the island over an ordinary one of the rank, bite: its blows;
 -- warden: what gets through to a pack while its warden stands; dance: a mark's share of full Health,
 -- and once it is wild; gather: a blow split between everyone standing in it; frenzy: what a failed
@@ -569,9 +569,24 @@ Scaling.ISLAND = {
 	pack = 11.5, elite = 1.2, bite = 4.55, warden = 0.4,
 	dance = { 0.5, 0.6 }, gather = 2, split = 0.6, frenzy = { time = 14, dmg = 1.3, pace = 0.7 }, toll = { 0.06, 0.05 }, returns = 1,
 }
-function Scaling.islandTake(n: number): number
+-- who is really there: ISLAND is a full crew's (`floor` of them or more), `alone` is one Hunter's, and between the two it
+-- goes evenly. (It was eight Hunters' island whoever came: alone, everything had eleven times its Health and a blow on the
+-- lord counted for a quarter, so that even an SSS+ did nothing to them.) n: how many Hunters there are
+Scaling.ISLAND.alone = { pack = 2.2, bite = 1.7, warden = 0.75, hp = 1.6, dmg = 1.15, gather = 0.9, split = 0.85, mark = 0.6 }
+Scaling.ISLAND.mark = 1 -- (times `dance`, what its great blows take)
+function Scaling.islandCrew(n: number): any
 	local I = Scaling.ISLAND
-	return math.min(1, 0.2 + 0.8 * (math.max(0, n) / I.floor) ^ 1.5)
+	local k = math.clamp((n - 1) / (I.floor - 1), 0, 1)
+	local out: any = { n = math.clamp(n, 1, I.floor) }
+	for what, one in I.alone do
+		out[what] = one + (I[what] - one) * k
+	end
+	return out
+end
+-- how much of a blow lands on a lord that was set for `met` Hunters, with n there now (more came: it is as if it had been
+-- set for them; fewer: it stays what it was)
+function Scaling.islandTake(n: number, met: number?): number
+	return Scaling.islandCrew(met or n).hp / Scaling.islandCrew(math.max(n, met or n)).hp
 end
 
 -- KETTLEHORN ON A QUIET DAY (server/HunterLive/IslandWild; tests/island_wild_check, tests/bellows_check). wild: what walks

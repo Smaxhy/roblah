@@ -6786,6 +6786,31 @@ local STATES = {
 		end,
 	},
 	{
+		name = "island-pick",
+		note = "On the way to an island: the card that asks where to land (server/HunterLive/IslandActs).",
+		pack = "BitLeveling",
+		run = function(h)
+			States.still(h)
+			local WB = h.require(h.clientRoot.WorkBoards)
+			overlay(h)
+			WB.on({ arcPick = { title = "Where do we land?", left = 30, of = {
+				{ id = "beach", name = "THE BLACK SAND", line = "People wait there. So does everything that burns." },
+				{ id = "glass", name = "THE GLASS SHORE", line = "Quiet. Somebody waves there, all alone." },
+			} } }, function()
+				return { ok = true }
+			end)
+			h.wait(0.8)
+			h.assert(h.findText("THE GLASS SHORE") ~= nil, "no card that asks where to land")
+			WB.on({ arcPick = false })
+			h.wait(0.3)
+			h.assert(not WB.cardUp(), "the card stays after the landing")
+			WB.on({ arcPick = { title = "Where do we land?", left = 30, of = { { id = "beach", name = "THE BLACK SAND", line = "People wait there. So does everything that burns." }, { id = "glass", name = "THE GLASS SHORE", line = "Quiet. Somebody waves there, all alone." } } } }, function()
+				return { ok = true }
+			end)
+			h.wait(0.8)
+		end,
+	},
+	{
 		name = "work-hunt",
 		note = "HUNTER WORK, the Big Hunt while people sign up: when it starts, who comes, its Gates, the ranking.",
 		pack = "BitLeveling",

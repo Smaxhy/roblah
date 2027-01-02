@@ -195,6 +195,17 @@ function Kit.board(parent: Instance, spec: any): (BasePart, ProximityPrompt)
 		sub.Parent = back
 	end
 	setWords(post, spec.text)
+	-- (legs: on two posts down into what it stands on, not hung in the air)
+	if spec.legs then
+		for _, s in { -1, 1 } do
+			local leg = Instance.new("Part")
+			leg.Name, leg.Anchored, leg.CanCollide = "BoardLeg", true, false
+			leg.Size = Vector3.new(0.4, spec.legs + post.Size.Y, 0.4)
+			leg.CFrame = cf * CFrame.new(s * (post.Size.X / 2 + 0.2), -spec.legs / 2, 0)
+			leg.Color, leg.Material = Color3.fromRGB(104, 78, 54), Enum.Material.Wood
+			leg.Parent = post
+		end
+	end
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "BoardPrompt"
 	prompt.ActionText = spec.action or "Read"

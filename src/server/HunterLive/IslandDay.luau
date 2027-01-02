@@ -288,7 +288,7 @@ function Day.install(L: any, tools: any, R: any, help: any): any
 		-- the boat home
 		local s = help.spots(v.arc).boat
 		Kit.board(v.root, {
-			name = "DayBoat", at = v.origin + V(s[1], 8.6, s[2]), size = V(5, 3, 0.4), fixed = true, text = "DAY BOAT\nback to the city", color = Color3.fromRGB(150, 206, 255),
+			name = "DayBoat", at = v.origin + V(s[1], 8.6, s[2]), size = V(5, 3, 0.4), fixed = true, legs = 6, text = "DAY BOAT\nback to the city", color = Color3.fromRGB(150, 206, 255),
 			action = "Sail back", object = "Day boat", hold = 0.6,
 			onUse = function(player)
 				R.home(player, "The day boat brings you back to the city.")

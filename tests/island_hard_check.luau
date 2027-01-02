@@ -7,7 +7,8 @@
 	with her dances, marks, splits and call for help, and a fall a Hunter comes back from.
 	  a full crew of typical S-ranks    wins 10 to 20%
 	  a full crew of prepared S-ranks   about 40%
-	  fewer than eight                  almost never
+	  fewer than eight                  it is set for as many as there are (Scaling.islandCrew): an SSS+ takes it alone,
+	                                    a good S-rank needs somebody with them
 	What a hand does (dodges, holds a hive) is a model, like tests/scaling_check's; how a real crew
 	plays, only a real crew can show.
 ]]
@@ -21,6 +22,7 @@ local Data = L.require(shared.Games.BitLeveling.IslandArcs)
 local Monsters = L.require(shared.Hunter.Monsters)
 local PW = env.S.HunterLive.power
 local N = Scaling.ISLAND
+local C: any = N -- (the same for as many as there are: Scaling.islandCrew)
 local LORD = Data.ARC
 
 -- an ordinary S-rank monster out in the open
@@ -45,6 +47,7 @@ local HANDS = {
 	typical = { weave = 1.1, swing = 0.62, mark = 0.2, melee = 0.05, trash = 0.13, move = 0.8, hold = 0.45, gather = 0.7 },
 	prepared = { weave = 1.12, swing = 0.66, mark = 0.16, melee = 0.04, trash = 0.1, move = 0.85, hold = 0.65, gather = 0.8 },
 }
+HANDS.monarch = HANDS.prepared
 local SELF = { fighter = 1.05, mage = 1.1, assassin = 1.1, tanker = 1.5, ranger = 1.05, healer = 1.2 }
 local NEAR = { fighter = 1, assassin = 1, tanker = 1, mage = 0.5, ranger = 0.4, healer = 0.6 }
 local TEAM = { "fighter", "healer", "mage", "ranger", "tanker", "assassin" }
@@ -53,6 +56,8 @@ local function measure(class: string, kind: string): any
 	if kind == "prepared" then
 		-- (a forged S weapon, a class upgrade, most points spent, half again a typical level)
 		rig.dress({ class = class, rank = 6, kind = "typical", up = 1, level = 600, stats = 0.6, weapon = rig.Weapons.gearId(rig.weapon(Rig.FAMILY[class], 6), 4, false, { { id = "keen", lv = 3 }, { id = "infuse", param = "fire", lv = 3 }, { id = "precision", lv = 2 } }) })
+	elseif kind == "monarch" then
+		rig.dress({ class = class, rank = 6, kind = "best", up = 3 }) -- (an SSS+)
 	else
 		rig.dress({ class = class, rank = 6, kind = "typical", up = 0 })
 	end
@@ -69,14 +74,22 @@ local function measure(class: string, kind: string): any
 	return m
 end
 local SHOW = function(k: string, m: any) print(string.format("        %s %s: blow %d, Health %d, taken %.2f, lead %.2f, chance %.2f x%.1f, moves %d %d %d %d", k, m.class, m.blow, m.health, m.taken, m.lead, m.critChance, m.critMult, m.Q, m.E, m.R, m.G)) end
-local kinds: any = { typical = {}, prepared = {} }
+local kinds: any = { typical = {}, prepared = {}, monarch = {} }
+local ASK = require("@lune/process").args
+local most = 0 -- (`crew`: only who is asked for is dressed and measured)
+for i = 3, if ASK[1] == "crew" then #ASK else 0 do
+	most = math.max(most, tonumber(ASK[i]) or 0)
+end
 for kind, list in kinds do
-	for _, class in TEAM do
+	for i, class in TEAM do
+		if if most > 0 then kind ~= ASK[2] or i > most else kind == "monarch" then
+			continue
+		end
 		list[class] = measure(class, kind)
 		SHOW(kind, list[class])
 	end
 end
-do
+if most == 0 then
 	local a, b, h = 0, 0, 0
 	for _, class in TEAM do
 		a += kinds.prepared[class].blow / kinds.typical[class].blow / 6
@@ -120,6 +133,7 @@ local function operation(kind: string, count: number, arc: string, seed: number,
 		return s / 2147483647
 	end
 	local def = LORD[arc]
+	C = Scaling.islandCrew(count)
 	-- (crews differ: how well this one plays together tonight)
 	local form = 0.45 + 1.1 * R()
 	local hands = table.clone(HANDS[kind])
@@ -195,7 +209,7 @@ local function operation(kind: string, count: number, arc: string, seed: number,
 	-- n monsters (and an elite) against a team; true if it's cleared
 	local gust = nil -- (the wind out of the mountain: nobody hits in it; whoever held on to the wall opens up after it)
 	local function pack(team: any, n: number, elite: boolean): boolean
-		local each = mob.hp * N.pack
+		local each = mob.hp * C.pack
 		local warden = if n >= 5 then each * 1.6 else 0
 		local pool = each * n
 		local big = if elite then each * N.elite * (3.4 + 0.8 * (#up(team) - 1)) else 0
@@ -216,7 +230,7 @@ local function operation(kind: string, count: number, arc: string, seed: number,
 			if warden > 0 then
 				local w = math.min(warden, hit * 0.7)
 				warden -= w
-				pool -= (hit - w) * N.warden
+				pool -= (hit - w) * C.warden
 			elseif pool > 0 then
 				pool -= hit
 			else
@@ -237,7 +251,7 @@ local function operation(kind: string, count: number, arc: string, seed: number,
 					if R() < 0.5 / mob.cd * (if gust then 1 - gust.cling / gust.every else 1) then
 						local u = here[1 + math.floor(R() * #here)]
 						if u and not u.out and R() < hands.trash * NEAR[u.class] * 1.6 then
-							hurt(u, mob.dmg * N.bite * u.m.taken)
+							hurt(u, mob.dmg * C.bite * u.m.taken)
 						end
 					end
 				end
@@ -408,9 +422,9 @@ local function operation(kind: string, count: number, arc: string, seed: number,
 	local toll = log.lost
 	local dmgUp = 1 + N.toll[2] * toll
 	local f, phase, fight = 1, 1, t
-	local swing = mob.dmg * 1.3 * def.boss.dmg * Scaling.OPEN.dmg * N.dmg * SOFT * dmgUp
+	local swing = mob.dmg * 1.3 * def.boss.dmg * Scaling.OPEN.dmg * C.dmg * SOFT * dmgUp
 	local nextDance, nextMark, nextSwing, marks = t + 9, t + 16, t + 3, 0
-	local adds, addHp = 0, mob.hp * N.pack
+	local adds, addHp = 0, mob.hp * C.pack
 	local split, exposed, frenzy = nil, 0, 0
 	local openBy = 1.35
 	local blind, times = 0, { t }
@@ -423,8 +437,8 @@ local function operation(kind: string, count: number, arc: string, seed: number,
 			return false, log
 		end
 		local n = #here
-		local most = Scaling.openBoss(6, n, nil, N.floor) * N.hp * (def.boss.times or 1) * SOFT * (1 + N.toll[1] * toll) * (1 - eff)
-		local take = Scaling.islandTake(n)
+		local most = Scaling.openBoss(6, n, nil, math.clamp(#crew, 1, N.floor)) * C.hp * (def.boss.times or 1) * SOFT * (1 + N.toll[1] * toll) * (1 - eff)
+		local take = Scaling.islandTake(n, #crew)
 		local hit = 0
 		for _, u in here do
 			hit += (u.plain + u.moves) * 0.1
@@ -435,15 +449,15 @@ local function operation(kind: string, count: number, arc: string, seed: number,
 			if R() < 0.1 * math.ceil(adds) / mob.cd and n > 0 then
 				local u = here[1 + math.floor(R() * n)]
 				if R() < hands.trash * NEAR[u.class] * 1.6 then
-					hurt(u, mob.dmg * N.bite * u.m.taken)
+					hurt(u, mob.dmg * C.bite * u.m.taken)
 				end
 			end
 		end
 		if split then
-			hit *= N.split * math.max(0, 1 - 3 * math.max(1, n // 6) / math.max(1, n))
+			hit *= C.split * math.max(0.25, 1 - 3 * math.max(1, n // 6) / math.max(1, n))
 			if t >= split then
 				split = nil
-				if n >= 3 and R() < hands.hold * math.min(1, n / 7) then
+				if R() < hands.hold * math.min(1, n / math.min(7, #crew)) then
 					exposed, openBy = t + 6, 1.35
 				else
 					frenzy = t + N.frenzy.time -- (wild: its blows, its marks and how soon the next comes)
@@ -480,7 +494,7 @@ local function operation(kind: string, count: number, arc: string, seed: number,
 		f -= hit * take * (if t < exposed then openBy else 1) / most
 		local wild = f < 0.45
 		local furious = t < frenzy
-		local share = N.dance[if wild then 2 else 1] * dmgUp * (if furious then N.frenzy.dmg else 1)
+		local share = C.mark * N.dance[if wild then 2 else 1] * dmgUp * (if furious then N.frenzy.dmg else 1)
 		if t >= nextDance then
 			nextDance = t + (if wild then 5.5 else 7.5) * (if furious then N.frenzy.pace else 1)
 			for _, u in here do
@@ -500,7 +514,7 @@ local function operation(kind: string, count: number, arc: string, seed: number,
 					end
 				end
 				for _, u in if #inIt == 0 then here else inIt do
-					hurt(u, u.full * share * (if #inIt == 0 then 1 else N.gather / #inIt) * math.min(1, u.m.taken * 1.6) / SELF[u.class])
+					hurt(u, u.full * share * (if #inIt == 0 then 1 else C.gather / #inIt) * math.min(1, u.m.taken * 1.6) / SELF[u.class])
 				end
 			elseif n > 0 then
 				local who = 1 + math.floor(R() * n)
@@ -567,6 +581,13 @@ end
 -- (only the story's part: lune run tests/island_hard_check story [saltwind | jeju])
 local tries = require("@lune/process").args
 local ONLY = tries[1] == "story"
+-- (one crew alone, so that several can run side by side: lune run tests/island_hard_check crew monarch 1 2 4)
+if tries[1] == "crew" then
+	for i = 3, #tries do
+		print("        " .. select(2, rate(tries[2], tonumber(tries[i]) :: number)))
+	end
+	return
+end
 if #tries > 0 and not ONLY then
 	for _, set in tries do
 		for k, v in string.gmatch(set, "([%w_]+)=([%d%.]+)") do
@@ -587,7 +608,7 @@ print("whole operations, " .. RUNS * #Data.ORDER .. " each (" .. RUNS12 * #Data.
 local out: any = { typical = {}, prepared = {} }
 if not ONLY then
 for _, kind in { "typical", "prepared" } do
-	for _, n in { 4, 6, 7, 8, 10, 12, 16 } do
+	for _, n in { 1, 2, 4, 6, 7, 8, 10, 12, 16 } do
 		local w, line = rate(kind, n)
 		out[kind][n] = w
 		print("        " .. line)
@@ -595,8 +616,8 @@ for _, kind in { "typical", "prepared" } do
 end
 check(out.typical[12] <= 0.08, string.format("a full crew of typical S-ranks almost never takes an island (%.0f%% won)", out.typical[12] * 100))
 check(out.prepared[12] >= 0.32 and out.prepared[12] <= 0.48, string.format("a prepared one about two times in five (%.0f%%)", out.prepared[12] * 100))
-check(out.typical[7] <= 0.01 and out.prepared[7] <= 0.06, string.format("seven almost never (%.0f%%, prepared %.0f%%)", out.typical[7] * 100, out.prepared[7] * 100))
-check(out.typical[4] == 0 and out.prepared[4] == 0, "four never")
+check(out.prepared[1] <= 0.15 and out.typical[1] <= 0.02, string.format("one S-rank alone hardly ever (%.0f%%, prepared %.0f%%)", out.typical[1] * 100, out.prepared[1] * 100))
+check(out.prepared[4] >= 0.3 and out.prepared[7] >= 0.3, string.format("but four or seven good ones have a real chance (%.0f%%, %.0f%%)", out.prepared[4] * 100, out.prepared[7] * 100))
 do
 	SOFT = 1
 	local w, line = rate("prepared", 12)
