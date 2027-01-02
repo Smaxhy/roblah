@@ -182,7 +182,7 @@ all.tempest_weaver = {
 			coil = { like = "ward", timing = "lasts", ask = "near", def = { duration = 8, radius = 9 }, words = "Lightning coils round you. Each blow you land leaves a charge, and whoever strikes you takes one home." },
 		},
 	},
-	crownPlay = crown("When the sky breaks", "sky", { delay = 1.6, stun = 1.5 }, "Every foe in the district is given a charge. The sky goes black, then white, and lightning runs from each to the next, there and back."),
+	crownPlay = crown("When the sky breaks", "sky", { delay = 1.1, stun = 1.5 }, "Every foe in the district is given a charge. The sky goes black, then white, and lightning runs from each to the next, there and back."),
 }
 
 -- ══ TANKER, earth: standing stones ═══════════════════════════════════════════
@@ -395,7 +395,7 @@ all.gravecaller = {
 			shroud = { like = "ward", timing = "lasts", ask = "read", def = { duration = 8, radius = 12 }, words = "Blows meant for you land on those you raised, and hurt them half as much. With nobody raised, your candles take them." },
 		},
 	},
-	crownPlay = crown("The field stands up", "field", { delay = 1.6, stun = 2 }, "Hands come up all over the district and hold every foe. Then everything that ever fell here stands up and strikes, three times. When it is done all your candles burn, and your army is whole."),
+	crownPlay = crown("The field stands up", "field", { delay = 1.1, stun = 2 }, "Hands come up all over the district and hold every foe. Then everything that ever fell here stands up and strikes, three times. When it is done all your candles burn, and your army is whole."),
 }
 
 -- ══ FIGHTER, iron: the heat ══════════════════════════════════════════════════
@@ -465,7 +465,7 @@ all.arcanist = {
 			margin = { like = "dome", timing = "lasts", ask = "place", def = { duration = 8, radius = 11 }, words = "Four stars round you. Inside them blows land softer, and nothing can blot them out." },
 		},
 	},
-	crownPlay = crown("The last page", "page", { delay = 2, stun = 1.5 }, "Six stars rise at the edges of the district, and lines run from each to the next. When the last line is drawn, everything inside is written out."),
+	crownPlay = crown("The last page", "page", { delay = 1.4, stun = 1.5 }, "Six stars rise at the edges of the district, and lines run from each to the next. When the last line is drawn, everything inside is written out."),
 }
 
 -- ══ ASSASSIN, venom: the mix ═════════════════════════════════════════════════

@@ -34,6 +34,7 @@ local GENERIC = {
 }
 
 local WRITES = { n = 0 }
+H.writes = WRITES -- (properties set so far: tools/vfx/ult_cost)
 H.steps = {} :: any
 function H.new(opts: any?)
 	local O = opts or {}

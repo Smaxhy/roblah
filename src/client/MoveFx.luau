@@ -74,14 +74,19 @@ local function speedLines(kind: string, power: number)
 		linesGui.Parent = pg
 	end
 	local TweenService = game:GetService("TweenService")
-	local n = math.floor(10 + 8 * power)
+	-- (they were all there in one frame, white, round the whole screen: that was a flash. They come in and go again, few
+	-- and faint, and a roll has none)
+	if kind == "roll" or kind == "dodge" then
+		return
+	end
+	local n = math.floor(6 + 5 * power)
 	for i = 1, n do
 		local a = (i / n) * math.pi * 2 + math.random() * 0.3
 		local line = Instance.new("Frame")
 		line.Name = "SpeedLine"
 		line.AnchorPoint = Vector2.new(0.5, 0.5)
-		line.BackgroundColor3 = Color3.new(1, 1, 1)
-		line.BackgroundTransparency = 0.45
+		line.BackgroundColor3 = PALE
+		line.BackgroundTransparency = 1
 		line.BorderSizePixel = 0
 		line.Active = false
 		local r = 0.47 + math.random() * 0.08
@@ -89,8 +94,8 @@ local function speedLines(kind: string, power: number)
 		line.Size = UDim2.new(0.16 + math.random() * 0.1, 0, 0, 2)
 		line.Rotation = math.deg(a)
 		line.Parent = linesGui
+		TweenService:Create(line, TweenInfo.new(0.09, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 0, true), { BackgroundTransparency = 0.74 }):Play()
 		local tw = TweenService:Create(line, TweenInfo.new(0.22 + math.random() * 0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-			BackgroundTransparency = 1,
 			Position = UDim2.fromScale(0.5 + math.cos(a) * (r + 0.1), 0.5 + math.sin(a) * (r + 0.1)),
 		})
 		tw.Completed:Connect(function()
@@ -129,7 +134,7 @@ MoveFx.hooks = {
 		local CombatFx = sibling("CombatFx")
 		local hrp = rootOf(model)
 		if CombatFx and CombatFx.shockRing and hrp then
-			CombatFx.safe("shockRing", from or hrp.Position, Color3.new(1, 1, 1), 7, { dur = 0.3, width = 0.4 })
+			CombatFx.safe("shockRing", from or hrp.Position, PALE, 6, { dur = 0.26, width = 0.22 })
 		end
 	end,
 	slideDust = function(model: any, dir: Vector3?, from: Vector3?)

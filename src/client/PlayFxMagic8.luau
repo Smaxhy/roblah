@@ -295,7 +295,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, _BODY: any, K:
 			local g, R, left = floorOf(I, I.at), I.radius, d.left or 6
 			-- (night falls over the field: small stars nobody set)
 			local parts = {}
-			local n = K.Q(26)
+			local n = K.Q(18)
 			for i = 1, n do
 				parts[i] = T.bar(FAR, FAR + UP, 0.16 + (i % 3) * 0.06, if i % 4 == 0 then P.accent else WHITE, left, NEON, 0)
 			end
@@ -643,7 +643,7 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, _BODY: any, K:
 	local function sunOf(I: any, r: number, life: number): ({ BasePart }, (Vector3, number, number) -> ())
 		local P = K.lookOf(I)
 		local parts = {}
-		local m, n = 9, 30
+		local m, n = 7, 13
 		-- (bands of fire that run down over its face as it rolls)
 		for i = 1, m do
 			parts[i] = T.bar(FAR, FAR + UP, 1, if i % 3 == 0 then WHITE:Lerp(P.hot, 0.5) else P.hot, life, NEON, 0)
@@ -672,9 +672,9 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, _BODY: any, K:
 				T.layBar(parts[i], (cf * F(sin(turn - half) * near, y, -cos(turn - half) * near * 1.02)).Position, (cf * F(sin(turn + half) * near, y, -cos(turn + half) * near * 1.02)).Position)
 			end
 			for i = 1, n do
-				local L = R * (0.42 + 0.16 * sin(roll * 4 + i * 1.9) + (i * 7 % 5) * 0.09)
+				local L = R * (0.58 + 0.16 * sin(roll * 4 + i * 1.9) + (i * 7 % 5) * 0.09)
 				local p = parts[m + i]
-				p.Size = V(0.8 + L * 0.24, L, 0.8)
+				p.Size = V(0.8 + L * 0.5, L, 0.8)
 				p.CFrame = cf * A(0, 0, i / n * 2 * pi + roll) * F(0, R * 0.94 + L * 0.36, 0.6)
 			end
 			heart.Size = V(1, 1, 1) * R * 1.96

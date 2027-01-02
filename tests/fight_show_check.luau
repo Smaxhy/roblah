@@ -271,9 +271,13 @@ end, slow = counted("slow") }, WeaponFx = { glint = counted("glint") }, PostFx =
 end }, MonsterAnim = { tracked = { [{}] = { root = root } }, hold = function()
 	holds += 1
 end } })
-local function settle()
+-- (going: the body moves on with every one of them)
+local function settle(going: boolean?)
 	local i = 1
 	while i <= #waiting do
+		if going then
+			root.Position += V(1.5, 0, 0)
+		end
 		waiting[i]()
 		i += 1
 	end
@@ -289,14 +293,18 @@ for _, t in { { "high", false, 5 }, { "mid", false, 4 }, { "low", true, 2 } } do
 	fresh()
 	Show._cool()
 	tier, q.low = t[1], t[2]
+	-- (the owner: "C to dodge also has some weird flash to it": no ghost on the body itself, no light along the weapon)
+	root.Position = V(-8, 3, 0)
 	Show.dodge(me, V(1, 0, 0), "roll", V(-8, 3, 0), true)
-	settle()
-	check(did.afterimage == t[3] and (did.streak or 0) == 2 and did.glint == 1, string.format("a dodge leaves %d ghosts on a %s computer", t[3], t[1]), did.afterimage)
+	check(not did.afterimage, "nothing is drawn over the body at the press")
+	settle(true)
+	check(did.afterimage == t[3] and (did.streak or 0) == 2 and not did.glint, string.format("a dodge leaves %d ghosts on a %s computer", t[3], t[1]), did.afterimage)
 end
 fresh()
 tier, q.low = "high", false
+root.Position = V(-8, 3, 0)
 Show.dodge(me, V(1, 0, 0), "roll", V(-8, 3, 0), false)
-settle()
+settle(true)
 check(did.afterimage == 2 and Cam.step(1 / 60) == nil, "somebody else's leaves two, and your picture alone")
 fresh()
 Show._cool()

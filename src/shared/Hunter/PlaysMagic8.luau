@@ -43,7 +43,7 @@ PLAYS.twinsuns = {
 	name = "Two suns", like = "meteor", dmg = 1.05, timing = "again", ask = "press as they meet",
 	def = {},
 	forms = {
-		meet = { def = { range = 42, radius = 8.5, width = 4.5, duration = 2.2 }, words = "Two suns roll in from both sides and push everyone together between them. Press just as they meet: they burst far harder." },
+		meet = { def = { range = 42, radius = 8.5, width = 4.5, duration = 1.6 }, words = "Two suns roll in from both sides and push everyone together between them. Press just as they meet: they burst far harder." },
 	},
 }
 -- ══ pump ══

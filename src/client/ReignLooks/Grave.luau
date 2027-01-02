@@ -421,15 +421,25 @@ return function(G: any): any
 			local n = if P.low then 6 else 8 + k * 2
 			local far = min(I.radius, 62) * (0.14 + 0.2 * k)
 			local parts, ribs = {}, {}
-			for i = 1, n do
+			-- (they come up one after another round the ring, and each is built as it comes: all fourteen in the frame it
+			-- struck, three times over, were six hundred pieces made between two pictures, and the picture stood still)
+			local function another(t: number)
+				local i = #ribs + 1
 				local s = B.rib(2.4, 11 + k * 4 + (i * 5 % 3) * 1.5)
 				local w = round((i + k * 0.5) / n * 2 * pi)
-				ribs[i] = { s = s, foot = face(I.ground(I.at + w * far), -w), t0 = (i % 3) * 0.03 }
+				ribs[i] = { s = s, foot = face(I.ground(I.at + w * far), -w), t0 = t }
 				for _, p in s.parts do
 					table.insert(parts, p)
 				end
 			end
-			T.stand(d, "ribs" .. k, parts, 1.9 - k * 0.2, function(_h, _dt, t)
+			another(0)
+			another(0)
+			T.stand(d, "ribs" .. k, parts, 1.9 - k * 0.2, function(_h, dt, t)
+				for _ = 1, if dt > 0.025 then 2 else 1 do
+					if #ribs < n then
+						another(t)
+					end
+				end
 				local back = clamp((t - (1.3 - k * 0.2)) / 0.5, 0, 1)
 				for _, r in ribs do
 					r.s.set(r.foot * A(-0.3 * clamp(t * 4, 0, 1), 0, 0), grow(t - r.t0, 0.18) * (1 - back))

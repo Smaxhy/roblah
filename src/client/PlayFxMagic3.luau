@@ -30,9 +30,15 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 		return T.solid({ Name = "Slab", Gem = kind or "slabA", Size = size, CFrame = cf, Color = X.floorColor(I.at):Lerp(BLACK, 0.18 + rnd() * 0.25), Material = Enum.Material.Slate }, life)
 	end
 	M.stone = stone
+	-- (a dozen and a half strokes are as round as thirty, and each is five pieces: long rings are drawn with fewer)
+	local function fewer(n: number): number
+		return if n <= 10 then n else math.ceil(10 + (n - 10) * 0.45)
+	end
+	M.fewer = fewer
 	-- a ring that lies on the floor and can grow or shrink: n bars, laid out again as often as you like
 	local function rim(n: number, w: number, color: Color3, life: number, tr: number?): ({ BasePart }, (Vector3, number, number?) -> ())
 		local parts = {}
+		n = fewer(n)
 		for i = 1, n do
 			parts[i] = T.bar(V(0, -60, 0), V(0, -60, 1), w, color, life, NEON, tr or 0.1)
 		end
@@ -1214,21 +1220,21 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 		local g, r, k = floorOf(I, I.at), I.radius, d.k or 1
 		T.drop(d.n, "rock", 0.02)
 		T.land(I, I.at, r, 0.8 + k * 0.6)
-		teeth(I, g, r * 0.5, 9, 4.4 * (0.6 + 0.4 * k), 0.75, 1.9)
-		teeth(I, g, r * 0.88, 13, 2.6, 0.95, 1.6, 0.06)
+		teeth(I, g, r * 0.5, 7, 4.8 * (0.6 + 0.4 * k), 0.75, 1.9)
+		teeth(I, g, r * 0.88, 9, 3, 0.95, 1.6, 0.06)
 		K.debrisAt(I, g, 10)
-		for i = 1, K.Q(14) do
+		for i = 1, K.Q(10) do
 			local way = round(i * 2.4)
-			local s = 1.1 + rnd() * 1.9
+			local s = 1.3 + rnd() * 2.1
 			local p = stone(I, V(s, s * 1.2, s * 0.8), F(g + UP * 2) * A(i, i, i), 1, if i % 3 == 0 then "boulder" else "slabA")
 			K.tween(p, 0.34, { CFrame = F(g + way * r * (0.5 + rnd() * 0.4) + UP * (5 + rnd() * 6)) * A(i * 3, i, 0) }, Enum.EasingStyle.Quad)
 			K.tween(p, 0.4, { CFrame = F(g + way * r * (0.95 + rnd() * 0.4) - UP * 1.6) * A(i * 4, i, 0) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0.34)
 		end
 		X.mark(P, g, r * 0.8, 3.4, { embers = true })
 		-- (and it burns there for a while: tongues of fire that come up and go)
-		for i = 1, K.Q(18) do
-			local at = g + round(i * 2.4) * r * 0.62 * math.sqrt((i - 0.5) / 18)
-			local tall = 2.2 + rnd() * 2.8
+		for i = 1, K.Q(11) do
+			local at = g + round(i * 2.4) * r * 0.62 * math.sqrt((i - 0.5) / 11)
+			local tall = 3 + rnd() * 3.4
 			local p = tongue(I, V(tall * 0.42, tall, tall * 0.3), stood(at - UP * tall, tall, round(i) * 0.22), 2.2)
 			local t0 = 0.25 + (i % 6) * 0.22
 			K.tween(p, 0.22, { CFrame = stood(at, tall, round(i) * 0.22) }, Enum.EasingStyle.Back, nil, t0)

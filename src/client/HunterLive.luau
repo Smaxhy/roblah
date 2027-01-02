@@ -3120,7 +3120,7 @@ function HunterLive.start(opts: any?)
 					CombatFx.safe(Show.counter, v3(d.at))
 				end
             end
-			CombatFx.safe("emitAt", "ring", CFrame.new(v3(d.at) + Vector3.new(0, 1, 0)), 1, C.accentHi, 0.8) -- (vfx)
+			-- (no ring of light on the body for it: a blow you dodged was a flash in your face)
 		end
 	end
 	function COMBAT_FX.block(d: any)

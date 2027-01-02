@@ -281,7 +281,7 @@ return function(T: any): any
 			st.n = st.rule.max[st.tier]
 			st.lastAt = os.clock()
 			for k = 1, 3 do
-				c.after((k - 1) * 0.5, function()
+				c.after((k - 1) * 0.4, function()
 					local here = c.root.Position
 					local list = H.monstersIn(here, ab.radius)
 					c.all(list, 0.35, here, k < 3)
