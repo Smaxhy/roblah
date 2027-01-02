@@ -31,10 +31,7 @@ if edge ~= "none" and edge ~= "form" or env.ARMY then
 end
 table.insert(tl, { t = at - 0.05, look = {} })
 -- (MOVE: another one. The testers' menu casts it, whatever this Hunter's bar holds: server/AdminTools/Fight)
-table.insert(tl, { t = at, call = function(K)
-	local id = env.MOVE or if edge == "form" then "form_grave" else "mo_grave_field_stands_up"
-	note(K, "casts " .. id .. ": " .. tostring(K.h.admin({ op = "tryMove", id = id })))
-end })
+table.insert(tl, { t = at, admin = { op = "tryMove", id = env.MOVE or if edge == "form" then "form_grave" else "mo_grave_field_stands_up" } })
 if edge == "dead" then
 	table.insert(tl, { t = at + 0.6, call = function(K)
 		for _, f in K.foes() do
