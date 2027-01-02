@@ -240,7 +240,7 @@ Rig.run(h, function()
 			n += 1
 		end
 	end
-	check(n == 12, "twelve entries (every key, and the kept monsters, came with January 2)", n)
+	check(n == 12, "twelve entries (Guild and Keys came on January 2)", n)
 	check(not says("Leave the city"), "and Leave the city isn't one of them")
 	for _, id in { "skills", "friends", "map", "whatson" } do
 		if not h.has("CityMenu") then
