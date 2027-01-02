@@ -123,8 +123,8 @@ Still open:
    `island_hard_check` has no result on the newest version.
 
 In Studio: walk the whole island once on foot and once on a mount, with people beside you, and watch the lava rise and fall.
-Files: `src/shared/Games/BitLeveling/Kettlehorn.luau`, `src/client/LavaWorld.luau`, `LandSkin.luau`, `LavaSkin.luau`,
-`src/server/HunterLive/Island*.luau`. Read `docs/LAVA_ARC.md` and `docs/HANDOFF.md` section 17.
+Files: `src/server/HunterLive/Kettlehorn.luau` and `Island*.luau`, `src/client/LavaWorld.luau`,
+`src/shared/Hunter/LandSkin.luau`, `LavaSkin.luau`, `Boilover.luau`. Read `docs/LAVA_ARC.md` and `docs/HANDOFF.md` section 17.
 
 ### A6. The camera in one boss scene
 
