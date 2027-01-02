@@ -234,6 +234,7 @@ function Npcs.steady(model: any)
 	pcall(function()
 		local Steady = require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("Steady")) :: any
 		Steady.states(model:FindFirstChildOfClass("Humanoid"))
+		Steady.plain(model:FindFirstChildOfClass("Humanoid"))
 		local box = Steady.body(model)
 		if box then
 			box:SetAttribute("BaseT", 1) -- (never seen, also after they fade and come back)
@@ -482,6 +483,7 @@ function Npcs.regard(c: any, at: Vector3, aside: Vector3?, seconds: number, film
 	if not root or c.state ~= "walk" or c.hum.Health <= 0 then
 		return
 	end
+	Npcs.wake(c)
 	-- (who sits or stands at something stays there, and turns their head)
 	if c.plan and Npcs.life then
 		Npcs.life.gaze(c, at, seconds, nil)
@@ -643,6 +645,7 @@ function Npcs.react(pos: Vector3, radius: number, shelters: { Vector3 }, waypoin
 		local root = c.model.PrimaryPart
 		if root and c.hum.Health > 0 and (root.Position - pos).Magnitude < radius and c.state == "walk" then
 			local d = (root.Position - pos).Magnitude
+			Npcs.wake(c)
 			local first = life ~= nil and d < Npcs.RUN_FROM and c.temper == "film"
 			c.thenAs, c.ranTill = nil, nil
 			if life then
@@ -830,6 +833,40 @@ local function awake(at: Vector3, people: { Vector3 }): boolean
 	return false
 end
 
+-- ASLEEP: nobody is near enough to see them. A Humanoid that only stands there is still moved, balanced and felt
+-- for the floor by the server every step, and most of the city's people are far from everybody (all of them, while
+-- you are in a Gate). So one nobody is near is held still, with no steps and no animation of its own, and is
+-- let go again within a quarter of a second of somebody coming, or of anything happening to them.
+local function rest(c: any, root: any)
+	if c.slept or c.held or root.Anchored then
+		return
+	end
+	c.slept = true
+	for _, t in trackCache[c.model] or {} do
+		pcall(function()
+			t:Stop(0)
+		end)
+	end
+	root.Anchored = true
+	pcall(function()
+		c.hum.EvaluateStateMachine = false
+	end)
+end
+function Npcs.wake(c: any)
+	if not c.slept then
+		return
+	end
+	c.slept = nil
+	c.goTo = nil -- (whatever way they were told before: told again)
+	pcall(function()
+		c.hum.EvaluateStateMachine = true
+	end)
+	local root = c.model.PrimaryPart
+	if root then
+		root.Anchored = false -- (and it stays the server's: Npcs.keep)
+	end
+end
+
 -- whatever it was is over: they put the phone away and walk on
 local Downed_: any = nil
 local function downed(): any
@@ -885,6 +922,9 @@ function Npcs.stepCivilians(waypoints: { Vector3 })
 			life.hands(c, nil)
 			c.aside = nil
 		end
+		if c.slept and (c.state ~= "walk" or awake(root.Position, people)) then
+			Npcs.wake(c)
+		end
 		if c.state == "down" then
 			-- knocked down in a break: carried off by paramedics (they come back later)
 			if now > c.until_ - 2 and not c.faded then
@@ -936,6 +976,7 @@ function Npcs.stepCivilians(waypoints: { Vector3 })
                     animate(c.model,"idle")
 					c.hum:MoveTo(root.Position)
 				end
+				rest(c, root)
 				continue
 			end
 			if c.resting then animate(c.model,"walk") end
@@ -1100,6 +1141,7 @@ function Npcs.knockDown(c: any)
 	if c.state == "down" or downed().rising(c.model) then
 		return
 	end
+	Npcs.wake(c)
 	c.state = "down"
 	c.hum.PlatformStand = true
 	c.until_ = os.clock() + Npcs.CIVIL_FOR
@@ -1368,12 +1410,15 @@ function Npcs.spawnMonster(rank: number, at: Vector3, incidentId: number, kind: 
 	end
 	kind = if kind and Monsters.DEFS[kind] then kind else list[rng:NextInteger(1, #list)]
 	local def = Monsters.DEFS[kind :: string]
-	local model, hum = Monsters.build(kind :: string)
+	local model, hum = Monsters.copy(kind :: string)
 	place(model, at, def.size)
 	streamWhole(model)
 	model:SetAttribute("Incident", incidentId)
 	model.Parent = folder
 	Npcs.keep(model.PrimaryPart)
+	pcall(function()
+		(require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("Steady")) :: any).plain(hum)
+	end)
 	-- (its own copy of the numbers: a special scales its blow through def.dmg for a moment)
 	local m = { model = model, hum = hum, rank = def.rank, kind = kind, def = table.clone(def), incident = incidentId, cool = 0, target = nil, home = at }
 	MonsterAI.prepare(m, os.clock())

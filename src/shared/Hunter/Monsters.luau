@@ -3503,6 +3503,17 @@ local function features(ctx: Ctx)
 	end
 end
 
+-- (stood up as a boss: the boss's extra detail, once the server marks it and has scaled it)
+local function bossy(model: Model)
+	pcall(function()
+		model:GetAttributeChangedSignal("Boss"):Connect(function()
+			if model:GetAttribute("Boss") then
+				Monsters.bossDetail(model)
+			end
+		end)
+	end)
+end
+
 -- `body`: a world boss's own body (Hunter/Colossi: "rimeheart", "deepcoil"...): the kind gives
 -- its numbers, the body its look and rig
 function Monsters.build(kind: string, body: string?): (Model, Humanoid)
@@ -3583,14 +3594,39 @@ function Monsters.build(kind: string, body: string?): (Model, Humanoid)
 	model:SetAttribute("Size", s)
 	-- smooth Blender meshes over the parts, if the place has the kit (Hunter/MeshLibrary)
 	MeshLibrary.dress(model, d.gait)
-	-- (stood up as a boss: the boss's extra detail, once the server marks it and has scaled it)
-	pcall(function()
-		model:GetAttributeChangedSignal("Boss"):Connect(function()
-			if model:GetAttribute("Boss") then
-				Monsters.bossDetail(model)
+	bossy(model)
+	return model, hum
+end
+
+-- ONE MORE OF ITS KIND (the server's, Npcs.spawnMonster). A hall that wakes stands up ten or twenty at once, and
+-- making each from nothing, part by part, held the whole server up for that moment. The first of a kind is kept
+-- aside, never in the world, and the others are copies of it.
+local firsts: { [string]: any } = {}
+local firstOrder: { string } = {}
+Monsters.FIRSTS = 30 -- (kinds kept: more than any Gate and street hold at once)
+function Monsters.copy(kind: string): (Model, Humanoid)
+	local dressed = MeshLibrary.ready() -- (one made before the meshes were there is no pattern for those after)
+	local first = firsts[kind]
+	if not first or first.dressed ~= dressed then
+		if not first then
+			table.insert(firstOrder, kind)
+			if #firstOrder > Monsters.FIRSTS then
+				local old = table.remove(firstOrder, 1) :: string
+				firsts[old].model:Destroy()
+				firsts[old] = nil
 			end
-		end)
-	end)
+		else
+			first.model:Destroy()
+		end
+		first = { model = (Monsters.build(kind)), dressed = dressed }
+		firsts[kind] = first
+	end
+	local model = first.model:Clone() :: Model
+	local hum = model:FindFirstChildOfClass("Humanoid") :: Humanoid
+	-- (what a copy doesn't bring along: the states that are switched off, and what listens)
+	;(require(script.Parent:WaitForChild("Steady")) :: any).states(hum)
+	MonsterKit.awaken(model)
+	bossy(model)
 	return model, hum
 end
 
