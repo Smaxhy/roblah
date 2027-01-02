@@ -288,8 +288,11 @@ function Wayfinding.build(folder: Instance, Map: any, signText: any): any
 			local far = math.max(10, math.floor(e.left / 10 + 0.5) * 10)
 			local name = string.upper(e.place.id)
 			local pale = C(244, 246, 250)
-			signText(blade, Enum.NormalId.Back, string.format("%s  %dm  →", name, far), pale, C(24, 34, 48), Vector2.new(520, 96))
-			signText(blade, Enum.NormalId.Front, string.format("←  %s  %dm", name, far), pale, C(24, 34, 48), Vector2.new(520, 96))
+			for face, text in { [Enum.NormalId.Back] = string.format("%s  %dm  →", name, far), [Enum.NormalId.Front] = string.format("←  %s  %dm", name, far) } do
+				local label = signText(blade, face, text, pale, C(24, 34, 48), Vector2.new(520, 96))
+				-- (between the colour band at one end and the tip at the other)
+				label.Position, label.Size = UDim2.fromScale(0.125, 0.09), UDim2.fromScale(0.75, 0.82)
+			end
 		end
 	end
 	return out

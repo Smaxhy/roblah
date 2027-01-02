@@ -372,14 +372,21 @@ function WorldKit.coversOf(p: BasePart): boolean
 end
 
 -- ── dressing ────────────────────────────────────────────────────────────────
-local function lay(p: BasePart, template: any, piece: any, frame: CFrame, size: Vector3): number
+-- (each piece over the one before it is a hair larger, or their faces lie in one plane and flicker)
+local function sizeOf(piece: any, size: Vector3, layer: number): Vector3
+	local function one(s: number): number
+		return math.max(0.01, s + math.min(0.05 * (layer - 1), s * 0.05))
+	end
+	return Vector3.new(one(size.X * piece[6]), one(size.Y * piece[7]), one(size.Z * piece[8]))
+end
+local function lay(p: BasePart, template: any, piece: any, frame: CFrame, size: Vector3, layer: number): number
 	local look = WorldKit.LOOKS[piece[2]] or WorldKit.LOOKS.self
 	local color, material, transparency = look(p)
 	if typeof(template) ~= "Instance" then -- (a plan of plain shapes: Hunter/SolidKit)
 		return solidKit.layProp(template, {
 			name = piece[1], parent = p, weldTo = if p.Anchored then nil else p, color = color, material = material, transparency = transparency,
 			frame = frame * CFrame.new(size.X * piece[3], size.Y * piece[4], size.Z * piece[5]),
-			size = Vector3.new(math.max(0.01, size.X * piece[6]), math.max(0.01, size.Y * piece[7]), math.max(0.01, size.Z * piece[8])),
+			size = sizeOf(piece, size, layer),
 			reflect = if material == M.Glass then 0.12 else 0,
 			shadow = p.CastShadow and material ~= M.Neon and material ~= M.Glass and transparency < 0.3,
 		})
@@ -395,7 +402,7 @@ local function lay(p: BasePart, template: any, piece: any, frame: CFrame, size: 
 	m.CanTouch = false
 	m.CanQuery = false
 	m.Massless = true
-	m.Size = Vector3.new(math.max(0.01, size.X * piece[6]), math.max(0.01, size.Y * piece[7]), math.max(0.01, size.Z * piece[8]))
+	m.Size = sizeOf(piece, size, layer)
 	m.CFrame = frame * CFrame.new(size.X * piece[3], size.Y * piece[4], size.Z * piece[5])
 	m.Color = color
 	m.Material = material
@@ -436,7 +443,11 @@ local function dressPart(p: BasePart, kit: { [string]: MeshPart }, hide: ((BaseP
 	end
 	local laid = 0
 	local main = false
+	local bare = p:GetAttribute("WorldBare") == true -- (windows behind a shop's name: without their balcony or sill)
 	for i, piece in entry.p do
+		if bare and string.sub(piece[1], -6) == "__trim" then
+			continue
+		end
 		local have = p:FindFirstChild(piece[1])
 		if have and (have:IsA("MeshPart") or have:GetAttribute("WorldPiece")) then
 			main = main or i == 1
@@ -444,7 +455,7 @@ local function dressPart(p: BasePart, kit: { [string]: MeshPart }, hide: ((BaseP
 		end
 		local t = kit[piece[1]]
 		if t then
-			laid += lay(p, t, piece, frame, size)
+			laid += lay(p, t, piece, frame, size, i)
 			main = main or i == 1
 		end
 	end

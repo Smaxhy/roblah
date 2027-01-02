@@ -136,8 +136,13 @@ function T.read(p: any): any
 	if r > 0.86 and r < 1.01 then
 		out.shape = "Block"
 		return out
-	elseif r > 0.7 and r < 0.82 then
-		-- (a rod: round about one of its axes)
+	elseif r > 0.5 and r < 0.86 then
+		-- (a rod: round about one of its axes; a thin one may be six-sided or narrow a little)
+		local thin = { best.s[1], best.s[2], best.s[3] }
+		table.sort(thin)
+		if (r <= 0.7 or r >= 0.82) and thin[3] < thin[2] * 4 then
+			return nil
+		end
 		for k = 1, 3 do
 			local a, b = best.s[k % 3 + 1], best.s[(k + 1) % 3 + 1]
 			if math.abs(a - b) < 0.06 * math.max(a, b) and #sides >= 4 then
@@ -541,7 +546,7 @@ T.leaf = { foliage = true }
 if not LIST then
 	local names = {}
 	for n, m in T.meshes do
-		if m.known > 0.95 or T.leaf[n] then
+		if m.known > 0.985 or T.leaf[n] then
 			table.insert(names, n)
 		end
 	end

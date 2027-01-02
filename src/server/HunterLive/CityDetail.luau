@@ -274,18 +274,64 @@ function CityDetail.streets(m: Instance, center: Vector3, c: any, edge: number, 
 	end
 	local b = kit(m, center)
 	local leaf = if id == "market" then { C(214, 132, 72), C(226, 160, 84) } elseif id == "guild" then { C(86, 142, 92), C(110, 160, 100) } elseif id == "hillside" or id == "southbank" then { C(228, 168, 186), C(92, 146, 86) } else { C(84, 146, 84), C(104, 164, 92) }
-	-- (each tree serves the street in front of it: a block plants its north and its west kerbs)
-	local at = {}
-	table.insert(at, { -34, -(edge - 1.2) })
-	table.insert(at, { 10, -(edge - 1.2) })
-	table.insert(at, { -(edge - 1.2), 16 })
-	for k, p in at do
+	-- what a tree must not stand before or in: the block's signs and doors, and whatever stands at the kerb
+	local signs: { any }, things: { BasePart } = {}, {}
+	for _, p in m:GetDescendants() do
+		if p:IsA("BasePart") then
+			if p:FindFirstChildOfClass("SurfaceGui") or p.Name == "Door" then
+				table.insert(signs, { p = p, door = p.Name == "Door" })
+			elseif p.CFrame.Position.Y < 14 and math.max(p.Size.X, p.Size.Z) < 20 then
+				table.insert(things, p)
+			end
+		end
+	end
+	-- (how far a place along the kerb is from all that, less than nothing: taken. `along` the kerb, `kerb` its line)
+	local planted = {}
+	local function free(north: boolean, along: number, kerb: number, s: number): boolean
+		local at = V(center.X + (if north then along else kerb), 0, center.Z + (if north then kerb else along))
+		for _, e in signs do
+			local d = e.p.CFrame.Position - at
+			local half = (if north then e.p.Size.X else e.p.Size.Z) / 2
+			local a, off = if north then d.X else d.Z, if north then d.Z else d.X
+			if off > 0 and off < 26 and math.abs(a) < half + (if e.door then 1 else 3.9 * s + off * 0.12) and half > 1 then
+				return false
+			end
+		end
+		for _, p in things do
+			local d = p.CFrame.Position - at
+			local crown = p.CFrame.Position.Y > 8
+			if math.abs(d.X) < p.Size.X / 2 + (if crown then 3 else 1.3) and math.abs(d.Z) < p.Size.Z / 2 + (if crown then 3 else 1.3) and p.CFrame.Position.Y + p.Size.Y / 2 > 1 then
+				return false
+			end
+		end
+		for _, q in planted do
+			if (q - at).Magnitude < 15 then
+				return false
+			end
+		end
+		return true
+	end
+	-- (each tree serves the street in front of it: a block plants its north and its west kerbs, at the free place nearest to its own)
+	for k, p in { { true, -34 }, { true, 10 }, { false, 16 } } :: { any } do
 		if hash(c.i * 3 + k, c.j, 21) > 0.82 then
 			continue
 		end
 		local s = 0.9 + hash(c.i, c.j * 3 + k, 22) * 0.4
+		local north, kerb = p[1], -(edge - 1.2)
+		local along: number? = nil
+		for step = 0, 34 do
+			local x = p[2] + (if step % 2 == 0 then 1 else -1) * math.ceil(step / 2) * 2
+			if math.abs(x) < edge - 8 and free(north, x, kerb, s) then
+				along = x
+				break
+			end
+		end
+		if not along then
+			continue
+		end
 		local tint = leaf[(c.i + c.j + k) % #leaf + 1]
-		local x, z = p[1], p[2]
+		local x, z = if north then along else kerb, if north then kerb else along
+		table.insert(planted, V(center.X + x, 0, center.Z + z))
 		b("StreetTrunk", x, 0.6 + 5 * s, z, 0.9 * s, 10 * s, 0.9 * s, C(98, 74, 54), M.Wood)
 		-- (the world kit draws the crown as a clump of soft blocks)
 		local crown = b("StreetCrown", x, 0.6 + 12.6 * s, z, 7.4 * s, 7.4 * s, 7.4 * s, tint, M.LeafyGrass, A(0.12, k * 0.7, 0.1))

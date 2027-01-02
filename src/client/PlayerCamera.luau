@@ -23,6 +23,8 @@
 	                   distance, and looks through what this device hides: a house's plain block under
 	                   its shaped model. Zoomed in beside a house the camera stood inside its wall. Such a
 	                   wall is found here: hiddenWall)
+	  in a room        at home, in a guild house, in a shop: no wall, pane, floor or ceiling is looked through, and
+	                   the camera stays in the room (client/RoomCamera)
 	  kicks            the field of view widens on a dodge, a dash and a plunge, and punches in as
 	                   the plunge lands (client/CombatFx.punch: it follows "Screen shake and flashes")
 	  shift lock       the game's own (client/ShiftLock, on a key the player picks): the camera
@@ -210,6 +212,37 @@ local function hiddenWall(from: Vector3, dir: Vector3, list: { Instance }): numb
 	return nil
 end
 PlayerCamera.hiddenWall = hiddenWall
+-- INSIDE a home, a guild house or a shop (client/RoomCamera): everything that stops a body is a wall there, a window's
+-- pane with it; only bodies and what nobody sees are not
+local RoomCamera: any = nil
+local function indoors(ch: Instance): any
+	if not ch:GetAttribute("AtHome") then
+		return nil
+	end
+	if RoomCamera == nil then
+		local ok, m = pcall(function()
+			return require(script.Parent:FindFirstChild("RoomCamera") :: any)
+		end)
+		RoomCamera = if ok and m then m else false
+	end
+	return RoomCamera or nil
+end
+local function roomRay(list: { Instance }): (Vector3, Vector3) -> (number?, Vector3?)
+	return function(from: Vector3, dir: Vector3): (number?, Vector3?)
+		for _ = 1, 6 do
+			local ok, hit = pcall(PlayerCamera.ray, from, dir, list)
+			if not (ok and hit) then
+				return nil, nil
+			end
+			local part = hit.Instance
+			if part.Transparency < 0.98 and bodyOf(part) == nil then
+				return (hit.Position - from).Magnitude, hit.Normal
+			end
+			table.insert(list, part)
+		end
+		return nil, nil
+	end
+end
 local function ignoreList(): { Instance }
 	local list = {}
 	pcall(function()
@@ -525,7 +558,8 @@ function PlayerCamera.post(dt: number)
 	st.over = approach(st.over, PlayerCamera.OVER.up * math.clamp((PlayerCamera.OVER.from - near) / (PlayerCamera.OVER.from - PlayerCamera.OVER.to), 0, 1), 7, dt)
 	-- (a fight shot as in a film: client/FightCam)
 	local show = if fightCam() then FightCam.step(dt) else nil
-	if not show and st.shoulder < 0.01 and st.tilt < 1e-3 and st.pull < 0.01 and st.over < 0.01 and st.fight < 0.01 and lag.Magnitude < 0.01 and keep >= far then
+	local inRoom = indoors(ch :: Instance)
+	if not show and st.shoulder < 0.01 and st.tilt < 1e-3 and st.pull < 0.01 and st.over < 0.01 and st.fight < 0.01 and lag.Magnitude < 0.01 and keep >= far and not inRoom then
 		return
 	end
 	-- 3. put on (and taken off before Roblox's next update), out of walls
@@ -540,7 +574,9 @@ function PlayerCamera.post(dt: number)
 		want = about * want * CFrame.new(0, 0, math.max(-room, show.pull)) * CFrame.Angles(0, 0, show.roll) + Vector3.new(0, -show.drop * math.clamp(room / 4, 0, 1), 0)
 	end
     local d = want.Position - focus
-	if d.Magnitude > 0.5 then
+	if inRoom then
+		want = want - want.Position + inRoom.fit(focus, want.Position, roomRay(ignoreList()), want)
+	elseif d.Magnitude > 0.5 then
 		local hit = cast(focus, d, ignoreList(), true)
 		if hit and hit < d.Magnitude then
 			local pos = focus + d.Unit * math.max(0.5, hit - 0.7)
