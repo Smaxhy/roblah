@@ -67,8 +67,8 @@ through this list in the game. If you can't open Studio, give me the list to che
 | Mage ultimates slow, Restless Grave, C flash, camera in ultimates | fixed | every ultimate once |
 | Clothes, accessories, slow creator | fixed, small things open (A7) | creator, gear page |
 | House view, signs, buildings, shops | fixed, small things open (A7) | home, every street |
-| Summoner: saved monsters, lineup, failing, MP drain, looks, spacing | fixed, spacing open (A3) | Necromancer, Gravecaller |
-| Events of its own for each Monarch | in | as a Monarch |
+| Summoner: saved monsters, lineup, failing, MP drain, looks, spacing | fixed, small things open (A3) | Necromancer, Gravecaller |
+| Events of its own for each Monarch | in, for 19 Monarchs | as a Monarch |
 | Keys explained, own guild easy to find, reason to age up | in | F1, guild page > YOUR OWN, the +1 YEAR button |
 | Every life's story nearly the same | better, still repeats (A4) | several lives in a row |
 | Kettlehorn: volcano raised by a man from THE SYSTEM, films, map | fixed, see A5 | mod menu > New |
@@ -87,13 +87,20 @@ only thins out the city and ends by itself. Play for an hour. If models still go
 begin with `[BitLeveling] dresser:` or `[BitLeveling] kit:`; they say why.
 Tests: `kit_runtime_check`, `monster_wear_check`, `monster_solids_check`, `dungeon_float_check`.
 
-### A3. Raised monsters stand in each other
+### A3. The summoner's monsters
 
-In open ground, when all of them attack one monster, about 8 to 10% of their bodies still overlap (the worst pair by a third).
-The limit in `raised_room_check` is 8%, so it sometimes passes and sometimes fails. Each should have a place of its own round
-the target. Files: `src/server/HunterLive/Risen.luau`, `src/client/Raised.luau`, `src/shared/Hunter/GraveRanks.luau`. If there
-is a branch `claude/wip-summon-open`, it holds the last unfinished try. Tests: `raised_room_check`, `raised_keep_check`,
-`necro_check` (its one time limit of 6 ms fails on a busy computer).
+Fixed: each has a place of its own; when all of them attack one monster, 0 to 2% still overlap (it was 10%). No flash when they
+follow you from far away. Saving them, the lineup, failing and the MP drain are in. Still open:
+
+1. `raised_room_check` fails now and then (1 of 3 runs) at "nobody was fetched through the ground for it": in a big fight a
+   blocked one counts as stuck after about 5 seconds. Look at `astray` in `src/server/HunterLive/Risen.luau` and `Ranks.apart`
+   in `src/shared/Hunter/GraveRanks.luau`. Letting blocked ones strike from the second row fixed that, but broke "stuck
+   against something" in `necro_check`.
+2. Is the MP drain fair, and the chance that raising fails? Nobody has measured it: `lune run tools/bench/subclasses`.
+3. Look at a called lineup fighting in a Gate, in Studio. No picture of it was ever made.
+
+Tests: `raised_room_check`, `raised_keep_check`, `monarch_tales_check`, and `necro_check` (its time limit of 6 ms fails on a busy
+computer).
 
 ### A4. Lives still repeat
 
