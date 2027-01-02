@@ -119,6 +119,9 @@ local function clear(frame: Instance)
 	end
 end
 
+local TILES_AT_ONCE, TILES_A_FRAME = 64, 24 -- (the creator's long lists: the first page, then the rest)
+local AFTER_R6 = 10000 -- (the place in the list of what comes after them)
+
 -- a tile that pops in a moment after it's made (a little stagger looks alive)
 local function popIn(inst: GuiObject, index: number)
 	local scale = new("UIScale", { Scale = 0.82, Parent = inst })
@@ -258,6 +261,8 @@ function QuickStart.new(ctx, parent: Instance)
 	local wide = false
 	local fillOptions -- forward
 	local showFigureLater -- forward
+	local fillRows -- forward
+	local fillTurn = 0 -- (a list still being laid out stops when another is asked for)
 	local paintBorn -- forward: the footer and the step bar say what's left
 	local openStep -- forward
 	local stepScroll = false -- (the step bar scrolls sideways: too narrow for every step)
@@ -328,6 +333,8 @@ function QuickStart.new(ctx, parent: Instance)
 		end
 	end
 	-- (the R6 look) a basic outfit on a fresh face: RANDOM, and a player with no look yet
+	local dealtAhead: any = nil -- (the face dealt while you were at the title: its clothes are made already)
+	local warmed = false
 	local function dealR6(): any
 		local m = RigView.modules()
 		local Looks = m.Looks
@@ -364,7 +371,8 @@ function QuickStart.new(ctx, parent: Instance)
 		if type(have) ~= "table" and saved and type(saved.look) == "table" then
 			have = saved.look
 		end
-		r6look = if type(have) == "table" then Looks.clean(have) else dealR6()
+		r6look = if type(have) == "table" then Looks.clean(have) else dealtAhead or dealR6()
+		dealtAhead = nil
 		-- (the look the server keeps for you: the one you walk in now)
 		if not r6Asked and ctx.actions.r6Get then
 			r6Asked = true
@@ -885,7 +893,35 @@ function QuickStart.new(ctx, parent: Instance)
 
 	-- ── (the R6 look) the CHARACTER creator's lists, a piece at a time ──────────
 	-- Picking repaints the row in place (the list stays where you scrolled it).
+	-- (the Look step is three hundred tiles, each several pieces: all in one frame it stood still for a good
+	-- part of a second. What's on the screen is there at once, the rest follows a few dozen a frame)
 	local function fillR6(def): number
+		local mine = fillTurn
+		local laid = 0
+		local broke: any = nil
+		local later = false
+		task.spawn(function()
+			local ok, err = pcall(fillRows, def, function(): boolean
+				laid += 1
+				if laid >= TILES_AT_ONCE and (laid - TILES_AT_ONCE) % TILES_A_FRAME == 0 then
+					later = true
+					task.wait()
+				end
+				return mine == fillTurn and frame.Visible
+			end)
+			if not ok then
+				broke = err
+				if later then
+					warn("[BitLeveling] the creator's list stopped short: " .. tostring(err))
+				end
+			end
+		end)
+		if broke then
+			error(broke, 0)
+		end
+		return AFTER_R6
+	end
+	function fillRows(def, tile: () -> boolean)
 		local Looks = RigView.modules().Looks
 		local order = 0
 		local rows: { () -> () } = {} -- (every row's marks: a ready face changes several)
@@ -1043,6 +1079,9 @@ function QuickStart.new(ctx, parent: Instance)
 				local g = grid(order, UDim2.fromOffset(44, 44))
 				for i, o in list do
 					addTo(g, i, o)
+					if not tile() then
+						return
+					end
 				end
 			else
 				-- (the tops by kind; the haircuts the kit sculpted first)
@@ -1081,12 +1120,14 @@ function QuickStart.new(ctx, parent: Instance)
 					local g = grid(order, cell)
 					for i, o in grp.items do
 						addTo(g, i, o)
+						if not tile() then
+							return
+						end
 					end
 				end
 			end
 			paint()
 		end
-		return order
 	end
 
 	-- (BitLeveling) the class picked on the Class step; false: a pick taken back; nil: that step wasn't opened,
@@ -1477,6 +1518,7 @@ function QuickStart.new(ctx, parent: Instance)
 		end
 	end
 	function fillOptions()
+		fillTurn += 1
 		LookPics.hold() -- (the pictures that are still right go back into the new list)
 		clear(options)
 		talentCard = nil
@@ -1821,6 +1863,23 @@ function QuickStart.new(ctx, parent: Instance)
 		end
 		buildFooter()
 		fillOptions()
+		-- (the first haircuts of the Look step are fetched while you pick a place)
+		if RigView.on() then
+			pcall(function()
+				local m = RigView.modules()
+				local Garb = require(m.folder:WaitForChild("Garb") :: any)
+				local keys = {}
+				for _, o in m.Looks.HAIR do
+					local d = #keys < 16 and o.group == "Sculpted" and o.kit and Garb.info(o.kit)
+					for _, e in d or {} do
+						if type(e) == "table" then
+							table.insert(keys, o.kit .. "." .. e[1])
+						end
+					end
+				end
+				Garb.want(keys, 3)
+			end)
+		end
 		-- a small entrance: the stage rises, the chooser fades in
 		stage.Position = stage.Position + UDim2.fromOffset(0, 16)
 		Kit.tween(stage, 0.35, { Position = stage.Position - UDim2.fromOffset(0, 16) }, Enum.EasingStyle.Quart)
@@ -1828,6 +1887,25 @@ function QuickStart.new(ctx, parent: Instance)
 
 	return {
 		frame = frame,
+		-- (at the title, nobody living: whoever the creator will open with has their clothes made by then.
+		-- client/App)
+		warm = function()
+			if warmed or frame.Visible or ctx.state.life ~= nil or not RigView.on() then
+				return
+			end
+			warmed = true
+			local m = RigView.modules()
+			local saved = ctx.state.r6Saved
+			local have = saved and saved.look
+			if type(have) ~= "table" then
+				dealtAhead = dealR6()
+				have = dealtAhead
+			end
+			local copy = RigView.model({ r6 = m.Looks.clean(have), age = 24, rank = 0, form = "human" })
+			if copy then
+				require(m.folder:WaitForChild("GarbClient") :: any).warm(copy)
+			end
+		end,
 		refresh = function(id: string?)
 			modeId = id
 			-- (back to the menu and in again: what you had made is still there. A life born, or

@@ -286,9 +286,13 @@ function AvatarView:setRig(appearance)
 			end
 		end
 	end
-	-- (the one that stood there stays until this one is whole: client/FigureReady)
-	FigureReady.present(self.model, copy)
-	self.rig = copy
+	-- (only what differs changes hands: a pick in the creator is one new piece, not a hundred. Somebody
+	-- else altogether: the one that stood there stays until this one is whole. client/FigureReady)
+	local stands = self.rig and FigureReady.change(self.model, copy)
+	if not stands then
+		FigureReady.present(self.model, copy)
+		self.rig = copy
+	end
 	self.info = info
 	self:aim()
 end

@@ -35,6 +35,7 @@ local MeshLibrary = require(script.Parent:WaitForChild("MeshLibrary"))
 local Face = require(script.Parent:WaitForChild("Face"))
 local Outfit = require(script.Parent:WaitForChild("Outfit"))
 local Garb = require(script.Parent:WaitForChild("Garb"))
+local GarbFit: any = require(script.Parent:WaitForChild("GarbFit"))
 local GarbSets = require(script.Parent:WaitForChild("GarbSets"))
 
 local R6Rig = {}
@@ -1115,6 +1116,23 @@ end
 -- of the face, in pairs. Wardrobe pieces (gloves, masks, capes, wings) are put on the look before
 -- it's dressed (R6Rig.build) and drawn with it.
 local Accessories = Looks.Accessories
+-- where an accessory's pieces sit on what's under them (Hunter/GarbFit), worked out once a limb. (an armband
+-- under a plate has its place there already: Garb.under)
+local function fitOf(ctx: any, pieces: { string }, spot: string): (limb: string, placed: boolean?) -> (Vector3?, Vector3?)
+	local known: { [string]: { any } } = {}
+	return function(limb: string, placed: boolean?)
+		if placed or limb == "Head" then
+			return nil, nil
+		end
+		local k = known[limb]
+		if not k then
+			local ok, shift, scale = pcall(GarbFit.fit, ctx, limb, pieces, spot)
+			k = if ok then { shift, scale } else {}
+			known[limb] = k
+		end
+		return k[1], k[2]
+	end
+end
 local function accessoryOn(ctx: any, a: any, n: number)
 	if a.wear then
 		return -- (a piece of the look: drawn with it)
@@ -1132,8 +1150,10 @@ local function accessoryOn(ctx: any, a: any, n: number)
 		local chest = a.spot == "neck" or a.spot == "chest"
 		local out = if chest then math.min(0, (ctx.chestZ or -0.62) + 0.60) else 0
 		local wide = if a.spot == "head" and not a.cap then Outfit.bandWide(ctx) else 1
+		local bald = a.spot == "head" and a.cap ~= nil and (Looks.find("HAIR", ctx.look.hair) or {}).id == 0 -- (a hat made for hair under it)
 		-- (a chest rig is strapped out over a suit of armour, as Hunter/BodyGear's own are)
 		local far = if a.spot == "rig" then math.max(0.62, -(ctx.chestZ or -0.62) + 0.02) / 0.62 else 1
+		local fitted = fitOf(ctx, a.pieces, a.spot)
 		for _, name in a.pieces do
 			local d = Garb.info(name)
 			if not d then
@@ -1146,8 +1166,13 @@ local function accessoryOn(ctx: any, a: any, n: number)
 				end
 				local down, big = nil, nil
 				if a.spot == "band" then down, big = Garb.under(ctx, parts[limb], name) end
+				local fs, fk = fitted(limb, down ~= nil)
+				if fs or fk then
+					Garb.put(ctx, parts[limb], name, paints, { shift = fs or down, scale = fk })
+					continue
+				end
 				Garb.put(ctx, parts[limb], name, paints, { shift = if chest then Vector3.new(0, 0, out) else down, fit = if d.limb == "head" then "stiff" else nil,
-					scale = if wide > 1 then Vector3.new(wide, 1, wide) elseif far > 1 then Vector3.new(1.03, 1, far) else big })
+					scale = if bald then Vector3.new(0.9, 0.92, 0.9) elseif wide > 1 then Vector3.new(wide, 1, wide) elseif far > 1 then Vector3.new(1.03, 1, far) else big })
 			end
 		end
 		return
@@ -1165,17 +1190,20 @@ local function accessoryOn(ctx: any, a: any, n: number)
 		}
 		local far = math.max(0.62, -(ctx.chestZ or -0.62) + 0.02) / 0.62
 		local both = a.spot == "pads" or a.kind == "thigh_plate" or a.kind == "thigh_wrap"
+		local fitted = fitOf(ctx, pieces, a.spot)
 		for _, name in pieces do
 			local d = Garb.info(name)
 			if not d then continue end
 			if d.limb == "torso" then
-				Garb.put(ctx, parts.Torso, name, paints, { scale = if a.spot == "rig" and far > 1 then Vector3.new(1.03, 1, far) else nil })
+				local fs, fk = fitted("Torso")
+				Garb.put(ctx, parts.Torso, name, paints, { shift = fs, scale = if fk then fk elseif a.spot == "rig" and far > 1 then Vector3.new(1.03, 1, far) else nil })
 			else
 				local limb = if d.limb == "arm" then " Arm" else " Leg"
 				for _, s in if both then { "Left", "Right" } elseif d.limb == "arm" then { "Left" } else { "Right" } do
 					local down, big = nil, nil
 					if a.spot == "band" then down, big = Garb.under(ctx, parts[s .. limb], name) end
-					Garb.put(ctx, parts[s .. limb], name, paints, { shift = down, scale = big })
+					local fs, fk = fitted(s .. limb, down ~= nil)
+					Garb.put(ctx, parts[s .. limb], name, paints, { shift = fs or down, scale = fk or big })
 				end
 			end
 		end
@@ -1195,6 +1223,7 @@ local function accessoryOn(ctx: any, a: any, n: number)
 			paints.main, paints.gold = { color = ctx.armorCol, reflect = 0.08 }, { color = ctx.trim, reflect = 0.08 }
 		end
 		local out = if (a.spot == "neck" or a.spot == "chest") and a.kind ~= "torc" and a.kind ~= "choker" then math.min(0, (ctx.chestZ or -0.62) + 0.60) else 0
+		local fitted = fitOf(ctx, pieces, if a.kind == "torc" or a.kind == "choker" then "collar" else a.spot)
 		for _, name in pieces do
 			local d = Garb.info(name)
 			if not d then continue end
@@ -1204,8 +1233,14 @@ local function accessoryOn(ctx: any, a: any, n: number)
 				local pair = if d.limb == "leg" then { "Left Leg", "Right Leg" } else { "Left Arm", "Right Arm" }
 				for _, l in pair do Garb.put(ctx, parts[l], name, paints) end
 			elseif where then
-				Garb.put(ctx, parts[where], name, paints, { shift = Vector3.new(0, 0, out), fit = if d.limb == "head" then "stiff" else nil,
-					scale = if a.spot == "head" and a.kind ~= "halo" and a.kind ~= "hairpin" then Vector3.new(Outfit.bandWide(ctx), 1, Outfit.bandWide(ctx)) else nil })
+				local fs, fk = fitted(where)
+				if a.kind == "halo" and ctx.hairTop then
+					-- (a hand over the hair, however high that stands: over a crop it hung in the sky)
+					local e = d[1]
+					fs = Vector3.new(0, math.max(0.62, ctx.hairTop) + 0.14 - (e[8] - e[11] / 2), 0)
+				end
+				Garb.put(ctx, parts[where], name, paints, { shift = fs or Vector3.new(0, 0, out), fit = if d.limb == "head" then "stiff" else nil,
+					scale = if fk then fk elseif a.spot == "head" and a.kind ~= "halo" and a.kind ~= "hairpin" then Vector3.new(Outfit.bandWide(ctx), 1, Outfit.bandWide(ctx)) else nil })
 			end
 		end
 		return
@@ -1562,8 +1597,12 @@ function R6Rig.build(rawLook: any, opts: any?): Model
 	Face.draw(ctx, faceLook, Looks)
 	-- the clothes, the armour, what's on the head, the face and the back: modelled pieces, each
 	-- riding one limb (Hunter/Outfit chooses them, Hunter/Garb builds them)
-	Outfit.dress(ctx, Looks)
-	Outfit.gloves(ctx)
+	-- (opts.headOnly: a small picture of a haircut or a pair of eyes, UI/LookPics, throws all below the
+	-- neck away again: it's never made)
+	if not opts.headOnly then
+		Outfit.dress(ctx, Looks)
+		Outfit.gloves(ctx)
+	end
 	if not opts.civilian then
 		Outfit.armor(ctx, Looks)
 		if opts.weapon ~= false then
@@ -1594,7 +1633,9 @@ function R6Rig.build(rawLook: any, opts: any?): Model
 	if not banded and not (opts.civilian and hwDef and hwDef.combat) then
 		Outfit.headwear(ctx)
 	end
-	Outfit.back(ctx)
+	if not opts.headOnly then
+		Outfit.back(ctx)
+	end
 	ctx.worn = worn
 	accessoriesOn(ctx)
 	ctx.hairCol = c3(Looks.color("HAIR_DYES", look.hairDye) or (Looks.find("HAIR", look.hair) or {}).natural or { 30, 24, 20 })
@@ -1640,7 +1681,14 @@ end
 function R6Rig.redress(model: Model, look: any, opts: any?): (number, number)
 	local o = table.clone(opts or {})
 	o.weapon, o.name = false, model.Name
-	local new = R6Rig.build(look, o)
+	return R6Rig.change(model, R6Rig.build(look, o))
+end
+
+--[[ the same from a figure that is built already (`new`: it's used up), also for one that only stands in a picture
+	(client/FigureReady.change: the creator's next haircut is one new piece on the one standing there, not
+	a hundred). dressed: () -> is what went on drawn by now? Then what comes off goes that moment
+	(looked at every frame, 3 seconds at most), not after a fixed wait. ]]
+function R6Rig.change(model: Model, new: Model, dressed: ((on: { BasePart }) -> boolean)?): (number, number)
 	local LIMBS = { "Torso", "Head", "Left Arm", "Right Arm", "Left Leg", "Right Leg" }
 	local function limbOf(p: Instance): BasePart?
 		local w = p:FindFirstChild("Fit")
@@ -1648,9 +1696,15 @@ function R6Rig.redress(model: Model, look: any, opts: any?): (number, number)
 	end
 	-- (the same piece in the same place on the same limb: it stays, in its new colour)
 	local function keyOf(p: BasePart, limb: BasePart): string
-		local at, s = limb.CFrame:ToObjectSpace(p.CFrame).Position, p.Size
-		return string.format("%s|%s|%s|%s|%.1f,%.1f,%.1f|%.1f,%.1f,%.1f|%.2f", p.Name, limb.Name, tostring(p:GetAttribute("GarbMesh")), p.Material.Name, at.X + 40, at.Y + 40, at.Z + 40, s.X, s.Y, s.Z, p.Reflectance)
-			.. tostring(p:GetAttribute("GarbTint")) .. tostring(p:GetAttribute("GarbClear"))
+		return string.format("%s|%s|%s|%s|%.2f", p.Name, limb.Name, tostring(p:GetAttribute("GarbMesh")), p.Material.Name, p.Reflectance)
+			.. tostring(p:GetAttribute("GarbClear"))
+			-- (a second colour is painted into the mesh, over the first: another first is another piece)
+			.. (if p:GetAttribute("GarbTint") then tostring(p:GetAttribute("GarbTint")) .. p.Color:ToHex() else "")
+	end
+	-- (a circlet moves out by a finger's breadth on thicker hair: that's another place)
+	local function sameSpot(a: BasePart, la: BasePart, b: BasePart, lb: BasePart): boolean
+		local x, y = la.CFrame:ToObjectSpace(a.CFrame), lb.CFrame:ToObjectSpace(b.CFrame)
+		return (x.Position - y.Position).Magnitude < 0.02 and (a.Size - b.Size).Magnitude < 0.02 and x.LookVector:Dot(y.LookVector) > 0.999 and x.UpVector:Dot(y.UpVector) > 0.999
 	end
 	local had: { [string]: { BasePart } } = {}
 	local off = {}
@@ -1666,7 +1720,7 @@ function R6Rig.redress(model: Model, look: any, opts: any?): (number, number)
 			end
 		end
 	end
-	local on = 0
+	local on, fresh = 0, {}
 	for _, p in new:GetChildren() do
 		if not (p:IsA("BasePart") and p:GetAttribute("GarbMesh")) then
 			continue
@@ -1676,8 +1730,14 @@ function R6Rig.redress(model: Model, look: any, opts: any?): (number, number)
 		if not from or not limb then
 			continue
 		end
-		local same = had[keyOf(p, from)]
-		local old = same and table.remove(same)
+		local same, old = had[keyOf(p, from)], nil :: BasePart?
+		for i, q in same or {} do
+			if sameSpot(q, limb, p, from) then
+				old = q
+				table.remove(same, i)
+				break
+			end
+		end
 		if old then
 			off[old] = nil
 			if old.Color ~= p.Color then
@@ -1692,6 +1752,7 @@ function R6Rig.redress(model: Model, look: any, opts: any?): (number, number)
 			w.Name, w.Part0, w.Part1, w.Parent = "Fit", limb, p, p
 			p.Parent = model
 			on += 1
+			table.insert(fresh, p)
 		end
 	end
 	-- (what the limbs show with no mesh, and what the outfit says of itself)
@@ -1746,12 +1807,21 @@ function R6Rig.redress(model: Model, look: any, opts: any?): (number, number)
 		gone += 1
 		p:SetAttribute("GarbLeaving", true)
 	end
-	if gone > 0 then
-		task.delay(0.45, function()
-			for p in off do
-				p:Destroy()
+	local function away()
+		for p in off do
+			p:Destroy()
+		end
+	end
+	if gone > 0 and dressed then
+		task.spawn(function()
+			local by = os.clock() + 3
+			while model.Parent and os.clock() < by and not dressed(fresh) do
+				task.wait()
 			end
+			away()
 		end)
+	elseif gone > 0 then
+		task.delay(0.45, away)
 	end
 	new:Destroy()
 	return on, gone
