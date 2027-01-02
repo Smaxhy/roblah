@@ -36,6 +36,9 @@ Words.LEARNED = "PATTERN RECOGNIZED: %s. COUNTERMEASURE ACTIVE."
 Words.FAILURE = { "INTEGRITY: 20%", "SYSTEM FAILURE", "CANNOT... CORRECT..." }
 Words.SPHERE = { "FINAL DIRECTIVE: DELETE ALL", "It's making one last thing. Break the core before it lets go!" }
 
+-- the hidden quest: what is written in the middle of a Gate, and again as its boss comes
+Words.QUEST = { "HIDDEN QUEST RECEIVED", "Bring down this Gate's boss. Then look behind it." }
+Words.QUEST_BOSS = { "HIDDEN QUEST: THE LAST STEP", "Bring it down, and the way opens." }
 -- the way in
 Words.NO_EXIT = "The way out is gone."
 Words.GOAL = { "Find the way out", "Something is coming out of the wall", "Go down, or wait for the way out" }

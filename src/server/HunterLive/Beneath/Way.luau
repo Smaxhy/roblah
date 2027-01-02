@@ -6,11 +6,17 @@
 	Nobody is ever told that this can happen, and nobody is held: press at it and go down; or don't, and after
 	FIND.back seconds the stone goes still and the way out is there again. LEAVE in the menu works all the time.
 
+	Or THE HIDDEN QUEST (Config.QUEST): from A rank on, in the middle of a Gate, its letters are suddenly there. That
+	Gate's boss down, and the way is there for certain.
+
+		W.cleared(inst, room)        one of its rooms is clear: the first one may bring the quest
+		W.give(inst)                 the quest, now         W.boss(inst)   its boss has come: said once more
+		W.forceQuest = true          the next Gate has it (the mod menu)
 		W.found(inst) -> boolean     a Gate was won: is it this one? (true: Dungeon makes no way out, W does)
 		W.step(inst, now)            while it stands there
 		W.force = true               the next Gate that is won has it (the mod menu)
 		W.enter(player, mates?) -> err?     straight down, from wherever they are
-	On a life (HunterWorld.state): beneath = { n = such Gates since it was last found, found, won }.
+	On a life (HunterWorld.state): beneath = { n = such Gates since it was last found, q = Gates since the quest last came, found, won }.
 ]]
 local Way = {}
 local V3 = Vector3.new
@@ -22,10 +28,10 @@ Way.TUNE = {
 }
 
 function Way.install(B: any): any
-	local W: any = { force = false }
+	local W: any = { force = false, forceQuest = false }
 	local D, X = B.D, B.X
 	local L, S, sim = X.L, X.S, X.sim
-	local T, FIND = Way.TUNE, B.Config.FIND
+	local T, FIND, QUEST = Way.TUNE, B.Config.FIND, B.Config.QUEST
 	local Battle = X.Battle
 
 	local function levelOf(session: any): number
@@ -51,17 +57,70 @@ function Way.install(B: any): any
 		X.fxTo(inst, "story", { who = "", line = words, tone = tone })
 	end
 
-	function W.found(inst: any): boolean
-		if not (B.Config.LIVE and B.Gate.LIVE) or not inst.raid or inst.kind ~= "raid" or inst.story or inst.maiden or inst.practice or inst.battle.practice then
+	-- an ordinary Gate, with a last room to put a door into
+	local function plain(inst: any): boolean
+		local last = inst.rooms[#inst.rooms]
+		return B.Config.LIVE and B.Gate.LIVE and inst.raid and inst.kind == "raid" and not (inst.story or inst.maiden or inst.practice or inst.battle.practice)
+			and last ~= nil and last.layout ~= nil
+	end
+	-- ── the hidden quest ──
+	function W.mayQuest(player: Player): boolean
+		local life = X.lifeOf(player)
+		return S.sessions[player] ~= nil and life ~= nil and life.alive ~= false and life.flags ~= nil and life.flags.licensed == true
+			and (X.HW.playerRank(sim, life) or 0) >= QUEST.rank
+	end
+	function W.give(inst: any): boolean
+		if inst.done or inst.closed or inst.sysQuest or not plain(inst) then
 			return false
 		end
-		local last = inst.rooms[#inst.rooms]
-		if not last or not last.layout or inst.rank < FIND.rank and not W.force then
+		inst.sysQuest = true
+		for _, player in X.standing(inst) do
+			if W.mayQuest(player) then
+				bookOf(X.lifeOf(player)).q = 0
+			end
+		end
+		B.cue(inst, "quest", { say = "QUEST" })
+		return true
+	end
+	function W.cleared(inst: any, _room: any)
+		-- (one throw for each Gate and party, at its first room)
+		if inst.sysAsked or not plain(inst) then
+			return
+		end
+		inst.sysAsked = true
+		local yes = W.forceQuest == true
+		W.forceQuest = false
+		if not yes and (inst.rank or 0) >= QUEST.gate then
+			for _, player in X.standing(inst) do
+				if W.mayQuest(player) then
+					local book = bookOf(X.lifeOf(player))
+					book.q = (tonumber(book.q) or 0) + 1
+					local chance = if (tonumber(book.won) or 0) > 0 then QUEST.again else QUEST.chance
+					yes = yes or book.q >= QUEST.sure or X.random() < chance
+				end
+			end
+		end
+		if yes then
+			inst.sysDue = true
+			task.delay(QUEST.after[1] + X.random() * (QUEST.after[2] - QUEST.after[1]), W.give, inst)
+		end
+	end
+	function W.boss(inst: any)
+		if inst.sysAsked and not inst.sysQuest and inst.sysDue then
+			W.give(inst)
+		elseif inst.sysQuest then
+			B.cue(inst, "quest", { say = "QUEST_BOSS" })
+		end
+	end
+
+	function W.found(inst: any): boolean
+		local sure = W.force or inst.sysQuest == true
+		if not plain(inst) or inst.rank < FIND.rank and not sure then
 			return false
 		end
 		local who = {}
 		for _, player in X.standing(inst) do
-			if W.may(player) or W.force then
+			if sure or W.may(player) then
 				table.insert(who, player)
 			end
 		end
@@ -69,7 +128,7 @@ function Way.install(B: any): any
 			return false
 		end
 		-- (the book of whoever has looked longest: one throw for the whole party)
-		local yes = W.force == true
+		local yes = sure
 		for _, player in who do
 			local book = bookOf(X.lifeOf(player))
 			book.n = (tonumber(book.n) or 0) + 1

@@ -91,6 +91,53 @@ Rig.run("beneath_frame_check", { maxSeconds = 60000, hunters = { { "Kai", 941, 6
 		local red = fake(2)
 		red.kind = "red"
 		check(not B.way.found(red), "nor a Red Gate")
+		-- the hidden quest: from A rank, in the middle of a Gate
+		local rankOf, Q = X.HW.playerRank, B.Config.QUEST
+		local mine, cues = 5, {}
+		X.HW.playerRank = function()
+			return mine
+		end
+		local cue = B.cue
+		B.cue = function(_i: any, c: string, d: any)
+			table.insert(cues, c .. " " .. tostring(d and d.say))
+		end
+		local function gate(rank: number): any
+			local g = fake(nil)
+			g.rank = rank
+			return g
+		end
+		local life = kai.life
+		life.flags = life.flags or {}
+		local licensed = life.flags.licensed
+		life.flags.licensed = true
+		level, book.q = 1, 0
+		local came = 0
+		for i = 1, Q.sure do
+			local g = gate(5)
+			B.way.cleared(g, g.rooms[1])
+			if g.sysDue then
+				came = i
+				B.way.boss(g)
+				check(g.sysQuest and cues[#cues] == "quest QUEST", "an A-rank Hunter gets the hidden quest, before the boss at the latest", cues[#cues])
+				B.way.boss(g)
+				check(cues[#cues] == "quest QUEST_BOSS", "and is told once more")
+				check(B.way.found(g) and g.beneath ~= nil, "that boss down, the way is there for certain, at A rank and any level")
+				break
+			end
+		end
+		check(came == Q.sure, "by the fourteenth such Gate for certain", came)
+		X.random = function()
+			return 0
+		end
+		mine = 4
+		local b = gate(5)
+		B.way.cleared(b, b.rooms[1])
+		check(not b.sysDue, "a B-rank Hunter never gets it")
+		mine = 5
+		local low = gate(3)
+		B.way.cleared(low, low.rooms[1])
+		check(not low.sysDue, "nor does it come in a C-rank Gate")
+		B.cue, X.HW.playerRank, life.flags.licensed, level = cue, rankOf, licensed, 1000
 		X.random, X.standing = random, standing
 		book.n = 0
 	end

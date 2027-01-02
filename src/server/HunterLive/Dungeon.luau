@@ -2178,6 +2178,9 @@ function Dungeon.install(L: any)
 				D.classTrial.boss(inst)
 			end
 			inst.state = "boss"
+			if D.beneath then
+				pcall(D.beneath.way.boss, inst)
+			end
 			for _, player in if L.rush then standing(inst) else {} do
 				pcall(L.rush, player, Dungeon.TUNING.RUSH, math.max(0, (room.holdUntil or 0) - os.clock()) + Dungeon.TUNING.CHARGE)
 			end
@@ -8559,6 +8562,9 @@ function Dungeon.install(L: any)
 			end
 		end
 		fxTo(inst, "roomClear", { room = room.index, at = v3t(at) })
+		if D.beneath then
+			pcall(D.beneath.way.cleared, inst, room) -- (a hidden quest may come: HunterLive/Beneath/Way)
+		end
 		local st = storyOf(inst)
 		if st and st.beats and st.beats.cleared then
 			sayLines(inst, st.beats.cleared[room.index])

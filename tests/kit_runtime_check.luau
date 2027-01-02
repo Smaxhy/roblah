@@ -1732,6 +1732,16 @@ do
 			end
 		end
 		check(collide > 0, "the ground still collides in safe mode: the city is walkable")
+		check(KitDresser.stillDressed(city, "model", "live") and not KitDresser.stillDressed(city, "world", "live"), "safe mode is for the city: monsters, people and bosses keep their models")
+		local G = KitDresser.MEM_GROWTH
+		KitDresser.memory(1000 + G * 1.2, 1000)
+		check(KitDresser.isSafe(), "it stays while memory is short")
+		KitDresser.memory(1000 + G * 0.5, 1000)
+		check(not KitDresser.isSafe() and halted == nil, "and ends by itself once there is room")
+		KitDresser.memory(1000 + G * 1.2, 1000)
+		check(not KitDresser.isSafe(), "a little too much memory only thins the city")
+		KitDresser.memory(1000 + G * 2, 1000)
+		check(KitDresser.isSafe(), "far too much is safe mode")
 		KitDresser.use({ KitFromData = dataSource })
 		city:Destroy()
 	end

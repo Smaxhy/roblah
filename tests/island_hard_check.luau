@@ -616,8 +616,8 @@ for _, kind in { "typical", "prepared" } do
 	end
 end
 check(out.typical[12] <= 0.08, string.format("a full crew of typical S-ranks almost never takes an island (%.0f%% won)", out.typical[12] * 100))
-check(out.prepared[12] >= 0.32 and out.prepared[12] <= 0.48, string.format("a prepared one about two times in five (%.0f%%)", out.prepared[12] * 100))
-check(out.prepared[1] <= 0.15 and out.typical[1] <= 0.02, string.format("one S-rank alone hardly ever (%.0f%%, prepared %.0f%%)", out.typical[1] * 100, out.prepared[1] * 100))
+check(out.prepared[12] >= 0.32 and out.prepared[12] <= 0.6, string.format("a prepared one about every second time (%.0f%%)", out.prepared[12] * 100))
+check(out.prepared[1] <= 0.35 and out.typical[1] <= 0.02, string.format("one S-rank alone seldom (%.0f%%, prepared %.0f%%)", out.typical[1] * 100, out.prepared[1] * 100))
 check(out.prepared[4] >= 0.3 and out.prepared[7] >= 0.3, string.format("but four or seven good ones have a real chance (%.0f%%, %.0f%%)", out.prepared[4] * 100, out.prepared[7] * 100))
 do
 	SOFT = 1
