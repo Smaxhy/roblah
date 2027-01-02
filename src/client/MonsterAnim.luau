@@ -720,7 +720,7 @@ local function readState(r: any, t: number)
 				pcall(MonsterAnim.onHurt, m, r, (r.hp - hp) / math.max(1, hum.MaxHealth))
 			end
 			-- (v-fx) struck: a white flash over it (a few at once: Roblox draws only so many Highlights)
-			if (not r.flash or not r.flash.Parent) and flashing < 8 then
+			if (not r.flash or not r.flash.Parent) and flashing < 8 and not m:FindFirstChild("FxHitFlash") then
 				flashing += 1
 				task.delay(0.17, function()
 					flashing -= 1
@@ -730,14 +730,14 @@ local function readState(r: any, t: number)
 					h.Name = "HitFlash"
 					h.FillColor = Color3.new(1, 1, 1)
 					h.OutlineColor = Color3.new(1, 1, 1)
-					h.FillTransparency = 0.25
-					h.OutlineTransparency = 0.3
+					h.FillTransparency = 0.7
+					h.OutlineTransparency = 0.4
 					h.DepthMode = Enum.HighlightDepthMode.Occluded
 					h.Parent = m
 					r.flash = h
 					task.delay(0.09, function()
 						pcall(function()
-							h.FillTransparency, h.OutlineTransparency = 0.7, 0.7
+							h.FillTransparency, h.OutlineTransparency = 0.86, 0.7
 						end)
 					end)
 					task.delay(0.16, function()
@@ -1649,8 +1649,14 @@ local function animate(r: any, dt: number, t: number)
 	end
 	local light = r.light
 	if light then
-		local want = if r.deathT then 0 elseif casting or charging then 4 elseif r.hot then 3 else 1.4
-		light.Brightness += (want - light.Brightness) * math.min(1, dt * 6)
+		local want = if r.deathT then 0 elseif casting or charging then 2 elseif r.hot then 1.5 else 0.9
+		-- (counted by itself: client/BodyLight may hold what is shown of it lower, where many stand together)
+		local was = r.lit or light.Brightness
+		r.lit = was + (want - was) * math.min(1, dt * 6)
+		if r.litSet == nil or math.abs(r.lit - r.litSet) > 0.01 then
+			r.litSet = r.lit
+			light.Brightness = r.lit
+		end
 		if r.hot and not r.hotColor then
 			r.baseColor = light.Color
 			light.Color = Color3.fromRGB(255, 90, 50)

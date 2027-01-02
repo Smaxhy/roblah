@@ -217,6 +217,13 @@ function LightGuard.start()
 		return
 	end
 	started = true
+	-- (and no body drowns in the light of what is done to it: client/BodyLight)
+	local okB, whyB = pcall(function()
+		(require(script.Parent:WaitForChild("BodyLight")) :: any).start()
+	end)
+	if not okB then
+		warn("[BitLeveling] light: client/BodyLight didn't start: " .. tostring(whyB))
+	end
 	-- (sun shadows: a place made with them off looks flat; the place file turns them on, this
 	-- covers one that doesn't)
 	pcall(function()

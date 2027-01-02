@@ -1898,9 +1898,10 @@ function Dungeon.install(L: any)
 				local hl = Instance.new("Highlight")
 				hl.Name = "Enchanted"
 				hl.FillColor = Color3.fromRGB(190, 120, 255)
-				hl.FillTransparency = 0.75
-				hl.OutlineColor = Color3.fromRGB(235, 200, 255)
-				hl.OutlineTransparency = 0
+				hl.FillTransparency = 0.85
+				hl.OutlineColor = Color3.fromRGB(190, 130, 250)
+				hl.OutlineTransparency = 0.3
+				hl.DepthMode = Enum.HighlightDepthMode.Occluded
 				hl.Parent = m.model
 			end)
 		end
