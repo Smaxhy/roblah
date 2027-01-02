@@ -77,7 +77,7 @@ it is on the game's branch and passes its own tests, but still has to be seen in
 - In: no dark patches or skin on top of the sleeves, accessories sit on what you wear, the creator answers faster.
 - Still open: the loose braid that stands off the head; a choker, gloves and a few earrings are hidden by big clothes; a
   small skin-colored spot on top of the hair.
-- Two tests fail at a count and have to be looked into: `look_flow_check` (1,212 of 1,269 pieces have a way to get them)
+- Two tests fail at a count and have to be looked into: `lune run tools/ui/look_flow` (1,212 of 1,269 pieces have a way to get them)
   and `look_pics_check`.
 - Not finished: `one_body_check`, `hair_fit_check`, `body_gear_check`, `player_look_check`, `people_look_check`,
   `far_figures_check`, `avatar_check`, `first_screen_check`.
