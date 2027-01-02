@@ -2335,6 +2335,9 @@ function Map.build(parent: Instance): Model
 					build(m, center, c)
 				end
 				furnish(m, center, c)
+				if Map.give then
+					Map.give() -- (shared/Pause: the server's start, in bites)
+				end
 				if kind ~= "hq" then
 					require(script.Parent.CityDetail).streets(m, center, c, BLOCK / 2, hash)
 				end

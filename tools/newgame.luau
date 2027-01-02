@@ -106,6 +106,7 @@ local function projectFor(id: string): string
           "Engine": { "$path": "../src/shared/Engine" },
           "Hunter": { "$path": "../src/shared/Hunter" },
           "Base": { "$path": "../src/shared/Base" },
+          "Pause": { "$path": "../src/shared/Pause.luau" },
           "Beneath": { "$path": "../src/shared/Beneath" },
           "Games": {
             "$className": "Folder",
@@ -177,6 +178,7 @@ local function kitFor(id: string): string
       "Engine": { "$path": "../src/shared/Engine" },
           "Hunter": { "$path": "../src/shared/Hunter" },
       "Base": { "$path": "../src/shared/Base" },
+      "Pause": { "$path": "../src/shared/Pause.luau" },
       "Beneath": { "$path": "../src/shared/Beneath" },
       "Games": {
         "$className": "Folder",

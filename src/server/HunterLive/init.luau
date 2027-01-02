@@ -344,7 +344,9 @@ function HunterLive.install(S)
 	local world = Instance.new("Folder")
 	world.Name = "BitLevelingLive"
 	world.Parent = Workspace
+	Map.give = (require(Shared.Pause) :: any).give
 	Map.build(world)
+	Map.give = nil
 	Npcs.init(world)
 	Npcs.spawnCivilians(liveCfg.civilians or 24, Map.waypoints)
 	pcall(function() require(script:WaitForChild("CityLife")).start(world, Map, liveCfg) end) -- (the city's clock, weather, lights and traffic)

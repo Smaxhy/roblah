@@ -146,13 +146,18 @@ function Server.start()
 	started = true
 
 	local Shared = (_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim"))
+	local Pause = require(Shared:WaitForChild("Pause")) -- (the start in bites: Roblox kills ten seconds in one go)
+	Pause.start()
 	local Engine = require(Shared:WaitForChild("Engine"))
+	Pause.give()
 	local Content = require(Shared:WaitForChild("Pack"))
 	Leaderboards.setCurrency(Content.meta.currency)
 	local Config = require(Shared:WaitForChild("Config"))
 
 	-- Validate the content pack so authoring mistakes show up in Output right away.
+	Pause.give()
 	local issues = Engine.Validate.run(Content)
+	Pause.give()
 	for _, e in issues.errors do
 		warn("[LifeSim] content error: " .. e)
 	end
@@ -164,6 +169,7 @@ function Server.start()
 	print(string.format("[LifeSim] %s loaded: %d events, %d errors, %d warnings", Content.meta.title, #Content.events, #issues.errors, #issues.warnings))
 
 	local sim = Engine.new(Content)
+	Pause.give()
 	sim.playStrict = true -- (Engine/Scenes: a card that's played is played, step by step)
 	local Avatar = Engine.Avatar
 
@@ -2096,6 +2102,7 @@ startHunterRecord(data)
 	Health.side = "server"
 	S.Health = Health
 	local function install(name: string, fn: () -> ())
+		Pause.give()
 		local ok, err = Health.run(name, fn)
 		if not ok then
 			warn("[BitLeveling] " .. name .. " failed to start: " .. tostring(err))
@@ -2327,6 +2334,7 @@ end
 		end
 	end)
 
+	Pause.on = false
 	local admitted = {}
     Players.PlayerRemoving:Connect(function(p) admitted[p]=nil end)
     local function onPlayerAdded(player: Player)

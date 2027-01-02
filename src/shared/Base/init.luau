@@ -29,6 +29,7 @@ local Activities = require(script:WaitForChild("Activities"))
 local BaseEvents = require(script:WaitForChild("Events"))
 local Cosmetics = require(script:WaitForChild("Cosmetics"))
 local Util = require(script.Parent:WaitForChild("Engine"):WaitForChild("Util"))
+local Pause = require(script.Parent:WaitForChild("Pause"))
 
 local Base = {}
 Base.Stats = Stats
@@ -455,6 +456,7 @@ function Base.build(spec: any, folder: Instance?): any
 		end)
 		for _, m in modules do
 			if m:IsA("ModuleScript") then
+				Pause.give()
 				for _, e in require(m :: any) do
 					e.source = e.source or m.Name
 					table.insert(events, e)
@@ -496,6 +498,7 @@ function Base.build(spec: any, folder: Instance?): any
 	end
 	for _, e in events do
 		if type(e) == "table" and e.art == nil then
+			Pause.give()
 			e.art = Base.artFor(e, placeWords, gameWords)
 		end
 	end

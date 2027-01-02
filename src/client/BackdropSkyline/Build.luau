@@ -445,6 +445,9 @@ function Build:mountains(f: Instance)
 end
 
 -- ── buildings ───────────────────────────────────────────────────────────────
+-- how much wider than its building a ring of windows is (half of it a side). From seven hundred studs off a
+-- quarter stud can't be told from the wall behind it, and the wall cut slivers out of every lit floor
+local OUT = 2
 -- THE WINDOWS. No picture, no mesh: nothing to load. A floor is a dark ring of glass round the whole
 -- building; a lit room is a box that goes right through it, so it is seen on both faces; and the piers,
 -- thin boxes through the building as well, stand before them all and cut every band into windows. One
@@ -475,7 +478,7 @@ function Build:floors(f: Instance, base: CFrame, w: number, d: number, h: number
 	for _ = 1, bands do
 		local y = floor()
 		if y then
-			self:window(self:part(f, V(w + 0.6, high, d + 0.6), base * CFrame.new(0, y, 0), spandrel, M.SmoothPlastic, { Name = "Floor" }), nil, 1)
+			self:window(self:part(f, V(w + OUT, high, d + OUT), base * CFrame.new(0, y, 0), spandrel, M.SmoothPlastic, { Name = "Floor" }), nil, 1)
 		end
 	end
 	-- the rooms: one to three windows wide, each in a light of its own
@@ -491,16 +494,16 @@ function Build:floors(f: Instance, base: CFrame, w: number, d: number, h: number
 		local first = rng:NextInteger(0, m - k)
 		local cell = (if front then w else d) / m
 		local off = (first + k / 2) * cell - (if front then w else d) / 2
-		local p = self:part(f, if front then V(k * cell, high, d + 0.5) else V(w + 0.5, high, k * cell), base * CFrame.new(if front then off else 0, y, if front then 0 else off), spandrel, M.SmoothPlastic, { Name = "Room" })
+		local p = self:part(f, if front then V(k * cell, high, d + OUT) else V(w + OUT, high, k * cell), base * CFrame.new(if front then off else 0, y, if front then 0 else off), spandrel, M.SmoothPlastic, { Name = "Room" })
 		self:window(p, LIT[rng:NextInteger(1, #LIT)]:Lerp(rgb(92, 66, 48), rng:NextNumber(0, 0.5)), o.chance or 0.72)
 	end
 	if fine then
 		local pier = o.pier or spandrel
 		for i = 1, cols - 1 do
-			self:part(f, V(if self.lite then 2.2 else 1.5, h - 1, d + 1.3), base * CFrame.new((i / cols - 0.5) * w, (h - 1) / 2, 0), pier, M.SmoothPlastic, { Name = "Pier" })
+			self:part(f, V(if self.lite then 2.2 else 1.5, h - 1, d + OUT * 1.9), base * CFrame.new((i / cols - 0.5) * w, (h - 1) / 2, 0), pier, M.SmoothPlastic, { Name = "Pier" })
 		end
 		for i = 1, deep - 1 do
-			self:part(f, V(w + 1.3, h - 1, if self.lite then 2.2 else 1.5), base * CFrame.new(0, (h - 1) / 2, (i / deep - 0.5) * d), pier, M.SmoothPlastic, { Name = "Pier" })
+			self:part(f, V(w + OUT * 1.9, h - 1, if self.lite then 2.2 else 1.5), base * CFrame.new(0, (h - 1) / 2, (i / deep - 0.5) * d), pier, M.SmoothPlastic, { Name = "Pier" })
 		end
 	end
 end
@@ -519,7 +522,7 @@ function Build:tower(f: Instance, x: number, z: number, w: number, d: number, h:
 	local led = o.led or LED[rng:NextInteger(1, #LED)]
 	local peakY = h
 	if top == "flat" then
-		self:part(f, V(w + 1, 3, d + 1), base * CFrame.new(0, h + 1.5, 0), frame, M.Metal, { Name = "Parapet" })
+		self:part(f, V(w + OUT * 2, 3, d + OUT * 2), base * CFrame.new(0, h + 1.5, 0), frame, M.Metal, { Name = "Parapet" })
 		if not self.lite then
 			self:part(f, V(w * 0.4, 8, d * 0.4), base * CFrame.new(w * 0.15, h + 6, -d * 0.1), rgb(120, 124, 130), M.Metal, { Name = "Plant" })
 		end
@@ -528,11 +531,11 @@ function Build:tower(f: Instance, x: number, z: number, w: number, d: number, h:
 		local h1, h2 = h * 0.07, h * 0.05
 		self:part(f, V(w * 0.76, h1, d * 0.76), base * CFrame.new(0, h + h1 / 2, 0), glass, M.Glass, { Name = "Step", Reflectance = 0.22 })
 		self:part(f, V(w * 0.5, h2, d * 0.5), base * CFrame.new(0, h + h1 + h2 / 2, 0), glass, M.Glass, { Name = "Step", Reflectance = 0.22 })
-		self:glow(self:part(f, V(w * 0.76 + 0.5, 1.6, d * 0.76 + 0.5), base * CFrame.new(0, h + h1 - 1, 0), frame, M.Metal, { Name = "Crown" }), led)
+		self:glow(self:part(f, V(w * 0.76 + OUT, 1.6, d * 0.76 + OUT), base * CFrame.new(0, h + h1 - 1, 0), frame, M.Metal, { Name = "Crown" }), led)
 		peakY = h + h1 + h2
 	elseif top == "slant" then
 		self:wedge(f, V(w, h * 0.14, d), base * CFrame.new(0, h + h * 0.07, 0) * CFrame.Angles(0, if rng:NextNumber() < 0.5 then 0 else math.pi, 0), glass, M.Glass, { Name = "Slant", Reflectance = 0.22 })
-		self:glow(self:part(f, V(w + 0.5, 1.4, d + 0.5), base * CFrame.new(0, h + 0.7, 0), frame, M.Metal, { Name = "Crown" }), led)
+		self:glow(self:part(f, V(w + OUT, 1.4, d + OUT), base * CFrame.new(0, h + 0.7, 0), frame, M.Metal, { Name = "Crown" }), led)
 		peakY = h + h * 0.14
 	elseif top == "spire" then
 		self:part(f, V(w * 0.6, 6, d * 0.6), base * CFrame.new(0, h + 3, 0), frame, M.Metal, { Name = "Cap" })
@@ -540,8 +543,8 @@ function Build:tower(f: Instance, x: number, z: number, w: number, d: number, h:
 		peakY = h + 6 + h * 0.22
 	else
 		-- an LED ring a little under the roof
-		self:glow(self:part(f, V(w + 0.6, 3.2, d + 0.6), base * CFrame.new(0, h - 6, 0), frame, M.Metal, { Name = "Crown" }), led)
-		self:part(f, V(w + 0.8, 2, d + 0.8), base * CFrame.new(0, h + 1, 0), frame, M.Metal, { Name = "Parapet" })
+		self:glow(self:part(f, V(w + OUT * 2.3, 3.2, d + OUT * 2.3), base * CFrame.new(0, h - 6, 0), frame, M.Metal, { Name = "Crown" }), led)
+		self:part(f, V(w + OUT * 2, 2, d + OUT * 2), base * CFrame.new(0, h + 1, 0), frame, M.Metal, { Name = "Parapet" })
 		peakY = h + 2
 	end
 	-- the red light on top (after dark)
@@ -571,7 +574,7 @@ function Build:midrise(f: Instance, x: number, z: number, w: number, d: number, 
 	self:part(f, V(w, h, d), base * CFrame.new(0, h / 2, 0), wall, M.Concrete, { Name = "Block" })
 	local n = math.clamp(math.floor(h / 16), 2, if self.lite then 4 else 6)
 	self:floors(f, base, w, d, h, n, { spandrel = wall:Lerp(rgb(30, 36, 46), 0.72), pier = wall:Lerp(rgb(0, 0, 0), 0.1), fine = o.fine })
-	self:part(f, V(w + 0.8, 1.6, d + 0.8), base * CFrame.new(0, h + 0.4, 0), wall:Lerp(rgb(0, 0, 0), 0.25), M.Concrete, { Name = "Parapet" })
+	self:part(f, V(w + OUT * 2, 1.6, d + OUT * 2), base * CFrame.new(0, h + 0.4, 0), wall:Lerp(rgb(0, 0, 0), 0.25), M.Concrete, { Name = "Parapet" })
 	local roll = rng:NextNumber()
 	if roll < 0.22 and not self.lite then
 		-- a rooftop sign: a board on two legs, lit after dark (Seoul's skyline is full of them)
@@ -597,10 +600,10 @@ function Build:lowrise(f: Instance, x: number, z: number, w: number, d: number, 
 	local wall = WALLS[rng:NextInteger(1, #WALLS)]
 	self:part(f, V(w, h, d), base * CFrame.new(0, h / 2, 0), wall, M.Concrete, { Name = "Low" })
 	if rng:NextNumber() < 0.65 then
-		local p = self:part(f, V(w + 0.3, 2.6, d + 0.3), base * CFrame.new(0, 3, 0), wall:Lerp(rgb(30, 34, 40), 0.6), M.SmoothPlastic, { Name = "Shops" })
+		local p = self:part(f, V(w + OUT, 2.6, d + OUT), base * CFrame.new(0, 3, 0), wall:Lerp(rgb(30, 34, 40), 0.6), M.SmoothPlastic, { Name = "Shops" })
 		-- (near the south bank's roofs, where the camera stands: its one floor of homes over them)
 		if h > 12 and z > 0 and z < 900 and math.abs(x) < 1250 then
-			self:window(self:part(f, V(w * rng:NextNumber(0.4, 0.8), 3.4, d + 0.5), base * CFrame.new(rng:NextNumber(-0.08, 0.08) * w, h - 5, 0), wall:Lerp(rgb(30, 36, 46), 0.72), M.SmoothPlastic, { Name = "Room" }), nil, 0.8)
+			self:window(self:part(f, V(w * rng:NextNumber(0.4, 0.8), 3.4, d + OUT), base * CFrame.new(rng:NextNumber(-0.08, 0.08) * w, h - 5, 0), wall:Lerp(rgb(30, 36, 46), 0.72), M.SmoothPlastic, { Name = "Room" }), nil, 0.8)
 		end
 		self:window(p, if rng:NextNumber() < 0.3 then SIGNS[rng:NextInteger(1, #SIGNS)] else LIT[1], 0.9)
 	end
@@ -622,16 +625,16 @@ function Build:slab(f: Instance, x: number, z: number, w: number, h: number, num
 		-- (a lite city: one piece a row, as wide as the homes that are in)
 		local long = if self.lite then rng:NextNumber(0.35, 0.94) else 0.47
 		for s = if self.lite then 1 else -1, 1, 2 do
-			local p = self:part(f, V(w * long, 2.6, 0.6), base * CFrame.new(if self.lite then rng:NextNumber(-0.5, 0.5) * (0.94 - long) * w else s * w * 0.245, y, d / 2 + 0.3), rgb(70, 78, 90), M.SmoothPlastic, { Name = "Balcony" })
+			local p = self:part(f, V(w * long, 2.6, 0.6), base * CFrame.new(if self.lite then rng:NextNumber(-0.5, 0.5) * (0.94 - long) * w else s * w * 0.245, y, d / 2 + OUT * 0.6), rgb(70, 78, 90), M.SmoothPlastic, { Name = "Balcony" })
 			self:window(p, LIT[rng:NextInteger(1, 3)])
 		end
 	end
 	-- the roof: the lift's housing and the estate's colour stripe
 	self:part(f, V(w * 0.18, 7, d * 0.6), base * CFrame.new(-w * 0.2, h + 3.5, 0), wall:Lerp(rgb(0, 0, 0), 0.15), M.SmoothPlastic, { Name = "Housing" })
-	self:part(f, V(w + 0.4, 3, d + 0.4), base * CFrame.new(0, h - 2, 0), trim, M.SmoothPlastic, { Name = "Trim" })
+	self:part(f, V(w + OUT * 2.3, 3, d + OUT * 2.3), base * CFrame.new(0, h - 2, 0), trim, M.SmoothPlastic, { Name = "Trim" })
 	-- its number, big on the end wall
 	if o.label then
-		local plate = self:part(f, V(0.3, 12, 12), base * CFrame.new(w / 2 + 0.2, h - 14, 0), wall, M.SmoothPlastic, { Name = "Number", Transparency = 0.99 })
+		local plate = self:part(f, V(0.3, 12, 12), base * CFrame.new(w / 2 + OUT * 1.2, h - 14, 0), wall, M.SmoothPlastic, { Name = "Number", Transparency = 0.99 })
 		self:text(plate, Enum.NormalId.Right, tostring(number), trim, nil, Vector2.new(200, 200))
 	end
 	return mass
@@ -773,14 +776,14 @@ function Build:association(f: Instance)
 	local steel = rgb(176, 184, 196)
 	-- the podium and the shaft
 	self:part(folder, V(a.w * 2.1, 26, a.d * 2.2), base * CFrame.new(0, 13, 0), rgb(196, 200, 206), M.Concrete, { Name = "Podium" })
-	self:window(self:part(folder, V(a.w * 2.1 + 0.4, 3, a.d * 2.2 + 0.4), base * CFrame.new(0, 10, 0), rgb(54, 64, 78), M.SmoothPlastic, { Name = "Floor" }), rgb(220, 236, 255), 0.2)
+	self:window(self:part(folder, V(a.w * 2.1 + OUT, 3, a.d * 2.2 + OUT), base * CFrame.new(0, 10, 0), rgb(54, 64, 78), M.SmoothPlastic, { Name = "Floor" }), rgb(220, 236, 255), 0.2)
 	local shaft = self:part(folder, V(a.w, a.h, a.d), base * CFrame.new(0, a.h / 2, 0), glass, M.Glass, { Name = "Shaft", Reflectance = 0.26 })
 	shaft:SetAttribute("Top", a.h + 120)
 	self:floors(folder, base, a.w, a.d, a.h, if self.lite then 11 else 16, { spandrel = rgb(20, 28, 46), pier = rgb(52, 70, 100) })
 	-- the mullions on its face (a curtain wall's grid)
 	if not self.lite then
 		for k = -2, 2 do
-			self:part(folder, V(0.9, a.h - 30, 0.9), base * CFrame.new(k * a.w / 6, a.h / 2 + 15, a.d / 2 + 0.3), steel, M.Metal, { Name = "Mullion" })
+			self:part(folder, V(0.9, a.h - 30, 0.9), base * CFrame.new(k * a.w / 6, a.h / 2 + 15, a.d / 2 + OUT), steel, M.Metal, { Name = "Mullion" })
 		end
 	end
 	-- the corners: blue light all the way up (after dark), steel by day
@@ -793,7 +796,7 @@ function Build:association(f: Instance)
 	-- the crown: two setbacks, a lit band, a cage with the crystal, a mast
 	local y = a.h
 	self:part(folder, V(a.w * 0.8, 34, a.d * 0.8), base * CFrame.new(0, y + 17, 0), glass, M.Glass, { Name = "Setback", Reflectance = 0.26 })
-	local band = self:part(folder, V(a.w * 0.8 + 0.6, 4, a.d * 0.8 + 0.6), base * CFrame.new(0, y + 30, 0), steel, M.Metal, { Name = "CrownBand" })
+	local band = self:part(folder, V(a.w * 0.8 + OUT, 4, a.d * 0.8 + OUT), base * CFrame.new(0, y + 30, 0), steel, M.Metal, { Name = "CrownBand" })
 	table.insert(self.reg.assoc, { p = band, on = blue, off = steel, offMat = M.Metal })
 	self:part(folder, V(a.w * 0.56, 26, a.d * 0.56), base * CFrame.new(0, y + 47, 0), glass, M.Glass, { Name = "Setback", Reflectance = 0.26 })
 	-- the cage's four posts and the crystal turning in it (BackdropSkyline turns it)
@@ -810,7 +813,7 @@ function Build:association(f: Instance)
 	self:blinker(self:part(folder, V(3, 3, 3), base * CFrame.new(0, y + 152, 0), AVIATION, M.Neon, { Name = "Aviation" }))
 	-- the crest high on the river face: a ring (a Gate) round a four-pointed star, on navy
 	local cy = a.h - 60
-	local face = base * CFrame.new(0, cy, a.d / 2 + 0.6)
+	local face = base * CFrame.new(0, cy, a.d / 2 + OUT)
 	local navy = rgb(16, 26, 54)
 	local plate = self:part(folder, V(34, 34, 0.8), face, navy, M.SmoothPlastic, { Name = "CrestPlate" })
 	table.insert(self.reg.assoc, { p = plate, on = navy, off = navy, offMat = M.SmoothPlastic, crest = true })
@@ -822,7 +825,7 @@ function Build:association(f: Instance)
 		table.insert(self.reg.assoc, { p = star, on = rgb(230, 244, 255), off = rgb(236, 240, 248), offMat = M.SmoothPlastic, crest = true })
 	end
 	-- its name over the podium's river face
-	local sign = self:part(folder, V(64, 6, 0.6), base * CFrame.new(0, 21, a.d * 1.1 + 0.4), rgb(240, 244, 255), M.SmoothPlastic, { Name = "AssocSign" })
+	local sign = self:part(folder, V(64, 6, 0.6), base * CFrame.new(0, 21, a.d * 1.1 + OUT), rgb(240, 244, 255), M.SmoothPlastic, { Name = "AssocSign" })
 	self:text(sign, Enum.NormalId.Back, "HUNTER ASSOCIATION", rgb(28, 70, 160), rgb(240, 244, 255), Vector2.new(640, 60))
 	table.insert(self.reg.assoc, { p = sign, on = rgb(240, 244, 255), off = rgb(240, 244, 255), offMat = M.SmoothPlastic, crest = true })
 	-- searchlights from the roof, up at the sky (after dark)
@@ -864,19 +867,19 @@ function Build:guilds(f: Instance)
 			crown(self:part(gm, V(w * 0.62, w * 0.62, w * 0.62), base * CFrame.new(0, h + w * 0.3, 0) * CFrame.Angles(math.rad(45), 0, math.rad(45)), steel, M.Metal, { Name = "Crown" }))
 		elseif g.crest == "banner" then
 			crown(self:part(gm, V(3, 70, d * 0.5), base * CFrame.new(w * 0.32, h + 35, 0), steel, M.Metal, { Name = "Crown" }))
-			crown(self:part(gm, V(w + 0.6, 3, d + 0.6), base * CFrame.new(0, h - 4, 0), steel, M.Metal, { Name = "Crown" }))
+			crown(self:part(gm, V(w + OUT * 2.3, 3, d + OUT * 2.3), base * CFrame.new(0, h - 4, 0), steel, M.Metal, { Name = "Crown" }))
 		else
 			-- round and hex: a drum on top with a lit ring
 			self:column(gm, w * 0.8, 16, base * CFrame.new(0, h + 8, 0), glass, M.Glass, { Name = "Drum" })
 			crown(self:column(gm, w * 0.84, 3, base * CFrame.new(0, h + 15, 0), steel, M.Metal, { Name = "Crown" }))
 		end
-		crown(self:part(gm, V(w + 0.8, 4, d + 0.8), base * CFrame.new(0, h - 14, 0), steel, M.Metal, { Name = "Crown" }))
+		crown(self:part(gm, V(w + OUT * 2.3, 4, d + OUT * 2.3), base * CFrame.new(0, h - 14, 0), steel, M.Metal, { Name = "Crown" }))
 		-- the light down its river face
 		if not self.lite then
-			crown(self:part(gm, V(1.6, h * 0.7, 0.6), base * CFrame.new(-w * 0.36, h * 0.48, d / 2 + 0.3), steel, M.Metal, { Name = "Stripe" }))
+			crown(self:part(gm, V(1.6, h * 0.7, 0.6), base * CFrame.new(-w * 0.36, h * 0.48, d / 2 + OUT * 1.1), steel, M.Metal, { Name = "Stripe" }))
 		end
 		-- the crest: the guild's letter on a dark plate (as on the live city's towers)
-		local plate = self:part(gm, V(w * 0.46, w * 0.46, 0.6), base * CFrame.new(0, h - w * 0.55, d / 2 + 0.5), rgb(12, 14, 20), M.SmoothPlastic, { Name = "Crest" })
+		local plate = self:part(gm, V(w * 0.46, w * 0.46, 0.6), base * CFrame.new(0, h - w * 0.55, d / 2 + OUT * 1.3), rgb(12, 14, 20), M.SmoothPlastic, { Name = "Crest" })
 		local label = self:text(plate, Enum.NormalId.Back, g.initial, color, nil, Vector2.new(200, 200))
 		table.insert(self.reg.crowns, { label = label, guild = g.id, founded = g.founded, on = color, off = rgb(120, 126, 134) })
 		self:blinker(self:part(gm, V(2.6, 2.6, 2.6), base * CFrame.new(0, h + 46, 0), AVIATION, M.Neon, { Name = "Aviation" }))

@@ -197,7 +197,10 @@ local function blanks(): { string }
 end
 
 local function driver()
+	local Pause = h.require(h.sharedRoot.Pause) -- (the start gives way every few steps, as on a slow computer)
+	Pause.force = 3
 	h.require(h.serverRoot).start()
+	check(Pause.taken > 20 and not Pause.on, "the server's start gives way again and again, and is whole at the end", tostring(Pause.taken))
 	hook()
 	App, Boot = h.require(h.clientRoot.App), h.require(h.clientRoot.Boot)
 	h.App = App
