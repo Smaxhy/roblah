@@ -198,20 +198,40 @@ local function rgbOf(h: string): { number }
 	return { n // 65536, n // 256 % 256, n % 256 }
 end
 -- ── ONE THAT GOT UP AGAIN ── (server/HunterLive/Risen: its MonsterTint is "risen")
--- Whatever it was, it is dark as wet slate now, with a trace of its own color left; its bones, horns and
--- teeth stay pale; and what looked or shone has the light of a grave lantern in it (Hunter/Graves.COLOR).
+-- Whatever it was, it is dark as wet slate now, with enough of its own color left to know it by: its belt, its rust and its
+-- gold are still told apart. Its bones, horns and teeth stay pale; and what looked or shone has the light of a grave
+-- lantern in it (Hunter/Graves.COLOR): its eyes and its cracks. Whatever shone over a big piece of it only smoulders
+-- (EMBER, no light of its own): a head or two blades of pure light were a blob you couldn't make a body out of.
 local LIT = { eye = true, eyes = true, glow = true, flame = true, flame2 = true, rune = true, shine = true, lamp = true, moon = true, sun = true, gem_ = true, ruby = true, bolt = true }
 local PALE = { bone = true, claw = true, horn = true, horn2 = true, beak = true, hoof = true, mask = true, pearl = true, white = true }
 MonsterKit.GRAVE = { 62, 222, 176 }
--- (the eyes shine; a whole flame, crystal or rune in that light was a lamp in everybody's face, a dozen at a time)
-MonsterKit.EMBER = { 30, 118, 96 }
+MonsterKit.EMBER = { 44, 132, 108 }
+-- what of it shows more than this from its broad side (square studs; of a tall one, this share of its height squared) smoulders
+MonsterKit.SPARK = { 0.12, 0.0016 }
+function MonsterKit.smoulders(size: Vector3, tall: number?): boolean
+	local a, b, c = size.X, size.Y, size.Z
+	return math.max(a * b, b * c, a * c) > math.max(MonsterKit.SPARK[1], MonsterKit.SPARK[2] * (tall or 1) ^ 2)
+end
+-- what a big shining piece wears instead of light: a risen one's the ember; anybody's that is as good as white its own
+-- colour a shade deeper (a pure white head with bloom on it was a hole in the picture). nil: let it shine
+function MonsterKit.calm(c: Color3, size: Vector3, tall: number?, risen: boolean?): Color3?
+	if not MonsterKit.smoulders(size, tall) then
+		return nil
+	elseif risen then
+		local e = MonsterKit.EMBER
+		return Color3.fromRGB(e[1], e[2], e[3])
+	elseif math.min(c.R, c.G, c.B) > 0.6 then
+		return Color3.new(c.R * 0.93, c.G * 0.95, c.B * 0.98)
+	end
+	return nil
+end
 function MonsterKit.risen(c: { number }, name: string?): { number }
 	if name and LIT[name] then
-		return if name == "eye" or name == "eyes" then MonsterKit.GRAVE else MonsterKit.EMBER
+		return MonsterKit.GRAVE -- (small ones shine; `calm` lets the big ones smoulder)
 	end
 	local l = math.clamp((c[1] * 0.3 + c[2] * 0.55 + c[3] * 0.15) / 255, 0, 1)
-	local to = if name and PALE[name] then { 104 + 118 * l, 108 + 106 * l, 96 + 90 * l } else { 24 + 60 * l, 36 + 88 * l, 40 + 84 * l }
-	local own = if name and PALE[name] then 0.2 else 0.12
+	local to = if name and PALE[name] then { 104 + 118 * l, 108 + 106 * l, 96 + 90 * l } else { 14 + 84 * l, 24 + 112 * l, 28 + 106 * l }
+	local own = if name and PALE[name] then 0.2 else 0.32
 	local out = {}
 	for k = 1, 3 do
 		out[k] = math.floor(to[k] * (1 - own) + c[k] * own + 0.5)
@@ -918,6 +938,10 @@ local function build(id: string)
 				p.Color = Color3.new(1, 1, 1)
 			end
 			p.Material = if g.what == 1 then Enum.Material.Neon else Enum.Material.SmoothPlastic
+			local calm = if g.what == 1 then MonsterKit.calm(p.Color, g.size / math.max(1, #g.list) ^ 0.5, d.root.Y * 2.6, d.risen) else nil
+			if calm then
+				p.Color, p.Material = calm, Enum.Material.SmoothPlastic
+			end
 			p.Transparency = if g.what == 2 then g.clear else 0
 			p.CastShadow = g.what == 0 and g.nt > 220
 			p.Anchored = false
@@ -1252,7 +1276,7 @@ local function more(model: Model, e: any, room: number, now: number): number
 	local shown = worn[model]
 	local hold = shown ~= nil and not shown.going
 	local to = math.min(#list, e.n + room)
-	local parts = Shapes.lay(model, d, way, { base = base, from = e.n + 1, to = to, hurt = hurtNow(model), shows = shows, stone = model:GetAttribute("Watcher") == true, parent = not hold })
+	local parts = Shapes.lay(model, d, way, { base = base, calm = MonsterKit.calm, from = e.n + 1, to = to, hurt = hurtNow(model), shows = shows, stone = model:GetAttribute("Watcher") == true, parent = not hold })
 	local did = to - e.n
 	e.n = to
 	if hold then

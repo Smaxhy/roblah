@@ -272,6 +272,10 @@ function MonsterSolids.lay(model: Model, d: any, way: string, o: any?): { any }
 			if o.ink then
 				return o.ink(c, look, q.tone)
 			end
+			local calm = look == "glow" and o.calm and o.calm(c, q.size, d.root.Y * 2.6, d.risen)
+			if calm then
+				return calm, Enum.Material.SmoothPlastic, 0
+			end
 			return if q.tone == 1 then c else Solids.shade(c.R, c.G, c.B, q.tone), if look == "glow" then Enum.Material.Neon else Enum.Material.SmoothPlastic, if look == "clear" then 0.45 else 0
 		end,
 	})
@@ -280,6 +284,9 @@ function MonsterSolids.lay(model: Model, d: any, way: string, o: any?): { any }
 		local phase = set.groups[mine[i].group + 1].phase
 		local clear = p.Transparency
 		p:SetAttribute("KitRole", "monster")
+		if set.looks[mine[i].paint + 1] == "glow" and p.Material ~= Enum.Material.Neon then
+			p:SetAttribute("Calm", true) -- (it shone: MonsterKit.calm)
+		end
 		if phase ~= 0 and o.shows and not o.shows(phase, o.hurt or false) then
 			p.Transparency = 1
 		end

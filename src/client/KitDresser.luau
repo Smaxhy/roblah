@@ -506,7 +506,7 @@ local function dressWorld(rec: any): number
 	local solids = WorldKit.solids and WorldKit.solids()
 	local focus = solids and limited() and focusAt()
 	if focus then
-		rec.fine = solids.detail((rec.at - focus).Magnitude)
+		rec.fine = solids.detail((rec.at - focus).Magnitude, rec.part.Size)
 		solids.most = rec.fine
 	end
 	local ok, n, hid = pcall(WorldKit.dressOne, p, worldHide)
@@ -1205,7 +1205,7 @@ function tickWorld(focus: Vector3, now: number)
 		local list = {}
 		for _, rec in dressedW do
 			local d = (rec.at - focus).Magnitude
-			if rec.fine and (solids.detail(d * 1.15) > rec.fine or solids.detail(d * 0.8) < rec.fine) then
+			if rec.fine and (solids.detail(d * 1.15, rec.part.Size) > rec.fine or solids.detail(d * 0.8, rec.part.Size) < rec.fine) then
 				rec.d = d
 				table.insert(list, rec)
 			end
