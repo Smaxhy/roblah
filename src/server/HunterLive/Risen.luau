@@ -327,26 +327,41 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 	end
 	-- who takes up room: theirs, their Hunter, and every other Hunter near.
 	-- how: "now" where each stands, "goal" where each is going, nil both
+	-- (where everybody is, read once a look: asked for each of them about each of them, it was most of what a look cost)
+	local hunters: any = { at = -1, list = {} }
+	local function spotOf(r: any): Vector3?
+		if r.spotAt ~= clock.now then
+			local p = r.model.PrimaryPart
+			r.spotAt, r.spot = clock.now, p and p.Position
+		end
+		return r.spot
+	end
 	local function others(st: any, but: any, how: string?): { any }
 		local out = {}
 		for _, r in st.list do
 			if r ~= but and r.body then
-				local p = r.model.PrimaryPart
+				local p = not r.moving and (how ~= "goal" or not r.place) and spotOf(r)
 				if r.moving then
 					table.insert(out, { p = r.moving.at, w = r.wide })
-				elseif p and (how ~= "goal" or not r.place) then
-					table.insert(out, { p = p.Position, w = r.wide })
+				elseif p then
+					table.insert(out, { p = p, w = r.wide })
 				end
 				if r.place and how ~= "now" and not r.moving then
 					table.insert(out, { p = r.place, w = r.wide })
 				end
 			end
 		end
-		for player in H.walking do
-			local _, _, root = body(player)
-			if root then
-				table.insert(out, { p = root.Position, w = Ranks.OWN - Ranks.GAP })
+		if hunters.at ~= clock.now then
+			hunters = { at = clock.now, list = {} }
+			for player in H.walking do
+				local _, _, root = body(player)
+				if root then
+					table.insert(hunters.list, { p = root.Position, w = Ranks.OWN - Ranks.GAP })
+				end
 			end
+		end
+		for _, h in hunters.list do
+			table.insert(out, h)
 		end
 		return out
 	end
@@ -376,6 +391,7 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 		local y = floor + (r.hum.HipHeight or 2) + root.Size.Y / 2 + 0.05
 		local p = V(at.X, y, at.Z)
 		local face = look and flat(look)
+		r.spotAt = nil
 		r.model:PivotTo(if face and face.Magnitude > 0.05 then CFrame.lookAt(p, p + face.Unit) else CFrame.new(p))
 		pcall(function()
 			root.AssemblyLinearVelocity = Vector3.zero

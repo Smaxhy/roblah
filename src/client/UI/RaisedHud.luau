@@ -50,7 +50,12 @@ local function build(hud: any, v: any)
 	at.name.TextTruncate = Enum.TextTruncate.AtEnd
 	at.hold = new("Frame", { Name = "Hold", BackgroundTransparency = 1, Size = UDim2.fromOffset(if touch then 44 else 74, 7), LayoutOrder = 4, Parent = frame })
 	at.bar = Kit.bar({ parent = at.hold, height = 7, color = Theme.tint.gold, value = 1 })
-	at.mp = word("Asks", "", 5, C.accentHi)
+	-- (on a phone right after the squares: the name may be cut, the number may not)
+	at.mp = word("Asks", "", if touch then 2 else 5, C.accentHi)
+	if touch then
+		row.LayoutOrder = 1
+		at.label.LayoutOrder = 0
+	end
 	if not touch then
 		at.key = new("TextLabel", { Name = "Key", BackgroundColor3 = C.shade, BackgroundTransparency = 0.1, AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.fromOffset(18, 18), FontFace = F.title, TextSize = 12, TextColor3 = C.text, LayoutOrder = 6, Parent = frame }, { Kit.corner(Theme.radius.tag), Kit.padding(0, 5, 0, 5), Kit.stroke(JADE, 1, 0.3) })
 		at.what = word("What", "CALL", 7, C.sub)
@@ -91,7 +96,10 @@ function RaisedHud.set(hud: any, v: any)
 	if #name > 18 then
 		name = string.match(name, "^[^,]+") or name
 	end
-	at.name.Text = if g and g.back then string.format("%s, back in %d", name, g.back) else name
+	if hud.touch and #name > 11 then
+		name = string.match(name, "^%S+ %S+") or name
+	end
+	at.name.Text = if g and g.back then string.format(if hud.touch then "%s %d s" else "%s, back in %d", name, g.back) else name
 	at.hold.Visible = g ~= nil and g.back == nil
 	if g then
 		at.bar.set(g.hp or 0, true)

@@ -2791,7 +2791,7 @@ local STATES = {
 			W.use(h.require(h.sharedRoot.Hunter.Reign))
 			W.taught = { grave = true }
 			W.set(hud, { id = "grave", tier = 1, n = 4, max = 6 })
-			h.ui("RaisedHud").set(hud, { n = 4, max = 6, near = 3, great = { name = "Sir Orren of the Third Hall", hp = 0.65 }, mp = 6.4, up = true, tired = 1, kept = 7 })
+			h.ui("RaisedHud").set(hud, { n = 4, max = 6, near = 3, great = { name = "Sir Orren of the Third Hall", hp = 0.65 }, mp = 6.4, up = true, kept = 7 })
 			hud:setRaise(3)
 			stepHud(hud, 20)
 			h.assert(h.findText("RAISED") ~= nil, "the line of the raised isn't there")

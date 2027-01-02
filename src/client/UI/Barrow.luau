@@ -79,7 +79,7 @@ local function words(f: Instance, tall: number, title: string, sub: string, z: n
 end
 
 local function says(r: any): string
-	local what = string.format("%s-rank %s. %s MP a second.", LETTER[r.rank or 1] or "E", if r.great then (if r.great >= 2 then "boss" else "guardian") elseif r.elite then "elite" else tostring(r.was or "monster"), tostring(r.mp or 0))
+	local what = string.format("%s-rank %s. %s MP a second.", LETTER[r.rank or 1] or "E", if r.great then (if r.great >= 2 then "boss" else "guardian") elseif r.elite then "elite" elseif r.was and r.was ~= "" and r.was ~= r.name then r.was else "monster", tostring(r.mp or 0))
 	local n = r.kills or 0
 	return if n > 0 then string.format("%s Beat %d.", what, n) else what
 end
@@ -161,7 +161,7 @@ local function card(parent: Instance, r: any, i: number, size: Vector2, z: numbe
 		local full = #st.view.list >= st.view.slots
 		local loadK: any
 		local k: any
-		k, _, loadK = Kit.button({ parent = row, size = UDim2.new(1, 0, 0, h), zIndex = z + 2, textSize = Theme.type.body, text = if full then "NO PLACE LEFT" else "KEEP FOR GOOD", style = if full then "secondary" else "primary", onClick = function()
+		k, _, loadK = Kit.button({ parent = row, size = UDim2.new(1, 0, 0, h), zIndex = z + 2, textSize = Theme.type.body, text = if full then (if size.X < 190 then "FULL" else "NO PLACE LEFT") else (if size.X < 190 then "KEEP" else "KEEP FOR GOOD"), style = if full then "secondary" else "primary", onClick = function()
 			act("keep", r.raised, loadK)
 		end })
 		k.Name = "Keep"
@@ -183,7 +183,7 @@ local function card(parent: Instance, r: any, i: number, size: Vector2, z: numbe
 	b, _, loadB = Kit.button({ parent = row, size = UDim2.new(0.42, -4, 0, h), position = UDim2.new(0.58, 4, 0, 0), zIndex = z + 2, textSize = Theme.type.body, text = "LET GO", style = "secondary", onClick = function()
 		if os.clock() - sure > 4 then
 			sure = os.clock()
-			b.Text = "FOR EVER?"
+			b.Text = "SURE?"
 			b.TextColor3 = C.bad
 			task.delay(4, function()
 				if b.Parent and os.clock() - sure >= 3.9 then
@@ -215,7 +215,7 @@ local function place(parent: Instance, i: number, size: Vector2, z: number): any
 		line.Color = if swap then Theme.tint.gold else C.accent
 	end
 	new("TextLabel", { Name = "Title", BackgroundTransparency = 1, Position = UDim2.fromOffset(8, tall + 4), Size = UDim2.new(1, -16, 0, 20), Text = if r then r.name elseif open then "Free" else "Shut", FontFace = F.title, TextSize = Theme.type.body, TextColor3 = if r then C.text else C.sub, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 1, Parent = f })
-	local text = if swap then "SWAP" elseif r then (tagOf(r, false)) elseif open then "ADD one below" else "Opens at " .. (OPENS[i - Graves.LINE[0]] or "SSS+")
+	local text = if swap then "SWAP" elseif r then (tagOf(r, false)) elseif open then "ADD one below" else (if size.X < 120 then "At " else "Opens at ") .. (OPENS[i - Graves.LINE[0]] or "SSS+")
 	new("TextLabel", { Name = "Says", BackgroundTransparency = 1, Position = UDim2.fromOffset(8, tall + 23), Size = UDim2.new(1, -16, 0, 18), Text = if text == "" or (r and not swap and not (r.up or r.rests or r.tired)) then "Ready" else text, FontFace = if swap then F.title else F.uiMedium, TextSize = Theme.type.small, TextColor3 = if swap then Theme.tint.gold elseif r and r.up then C.good else C.sub, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = z + 1, Parent = f })
 	if not r then
 		return nil
@@ -244,7 +244,7 @@ local function steps(parent: any, order: number, z: number)
 	for i, t in {
 		"Beat a monster. It leaves a green light where it fell.",
 		if key then "Go to the light and press " .. key .. ". The stronger it is, the more often it fails." else "Go to the light and press RAISE. The stronger it is, the more often it fails.",
-		"Open this page while it walks with you, and press KEEP FOR GOOD.",
+		"Open this page while it walks with you, and press KEEP.",
 	} do
 		new("TextLabel", { Name = "Step" .. i, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 2 + i, Text = i .. ".  " .. t, FontFace = F.uiMedium, TextSize = Theme.type.body, TextColor3 = C.sub, TextWrapped = true, ZIndex = z + 1, Parent = f })
 	end
@@ -258,7 +258,7 @@ function Barrow.paint()
 	local list, now = view.list or {}, view.now or {}
 	if w.sub then
 		w.sub.Visible = true
-		w.sub.Text = string.format("%d of %d kept. They fight for you, and live on your MP.", #list, view.slots)
+		w.sub.Text = string.format(if Kit.sizeOf(w.body).X < 560 then "%d of %d kept. They live on your MP." else "%d of %d kept. They fight for you, and live on your MP.", #list, view.slots)
 	end
 	w.clear()
 	Barrow.pics = 0
@@ -340,7 +340,7 @@ function Barrow.paint()
 
 	if #now > 0 then
 		Kit.section(w.body, "WITH YOU NOW", next_(), "Keep them, or they go when you leave")
-		grid("Now", #now, 226, 262, function(g, i, size)
+		grid("Now", #now, if narrow then 148 else 226, if narrow then 236 else 262, function(g, i, size)
 			table.insert(cards, card(g, now[i], i, size, z))
 		end)
 	end
@@ -348,7 +348,7 @@ function Barrow.paint()
 	if #list == 0 then
 		Kit.note(w.body, "Keep one of those above, and it is yours for good.", next_())
 	else
-		grid("Graves", #list, 226, 262, function(g, i, size)
+		grid("Graves", #list, if narrow then 148 else 226, if narrow then 236 else 262, function(g, i, size)
 			table.insert(cards, card(g, list[i], i, size, z))
 		end)
 	end
@@ -381,7 +381,7 @@ function Barrow.open(o: any)
 	end
 	st = { o = o }
 	local mine = st
-	Kit.fetch({ parent = o.gui, name = "Barrow", title = "The Barrow", page = true, zIndex = 88 }, function(h: any)
+	Kit.fetch({ parent = o.gui, name = "Barrow", title = "Your monsters", page = true, zIndex = 88 }, function(h: any)
 		local ok, res = pcall(o.call, "hwRisen", {})
 		if ok and type(res) == "table" and res.ok and res.graves then
 			return res.graves
@@ -393,7 +393,7 @@ function Barrow.open(o: any)
 			return
 		end
 		local w: any
-		w = Kit.window({ parent = o.gui, name = "Barrow", title = "The Barrow", sub = "They fight for you, and live on your MP.", page = true, zIndex = 88, onClose = function()
+		w = Kit.window({ parent = o.gui, name = "Barrow", title = "Your monsters", sub = "They fight for you, and live on your MP.", page = true, zIndex = 88, onClose = function()
 			if st == mine then
 				st = {}
 			end

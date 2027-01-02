@@ -706,6 +706,14 @@ local function readState(r: any, t: number)
 	local risenAt = m:GetAttribute("RisenAt")
 	if risenAt ~= r.risenAt then
 		r.risenAt = risenAt
+		if risenAt then
+			local ok, Raised = pcall(function()
+				return require((script.Parent :: any).Raised) :: any
+			end)
+			if ok and Raised.mark then
+				pcall(Raised.mark, m)
+			end
+		end
 		if risenAt and workspace:GetServerTimeNow() - risenAt < 1.5 then
 			r.burrowK = 1
 		end

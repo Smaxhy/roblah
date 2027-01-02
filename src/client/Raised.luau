@@ -315,6 +315,30 @@ function Raised.on(d: any, hud: any)
 	end
 end
 
+-- a small lantern over each of YOURS, for your eyes alone: in a crowd you know whom not to hit. Gone while it
+-- is under the ground
+function Raised.mark(m: any)
+	local me = Players.LocalPlayer
+	if not me or m:GetAttribute("RisenBy") ~= me.UserId or m:FindFirstChild("RaisedMark") then
+		return
+	end
+	local Kit, Emblem = mod("UI/Kit"), mod("UI/Emblem")
+	if not (Kit and Emblem) then
+		return
+	end
+	local great = m:GetAttribute("Great") ~= nil
+	local size = if great then 20 else 14
+	local g = Kit.new("BillboardGui", { Name = "RaisedMark", Adornee = m, Size = UDim2.fromOffset(size, size), ExtentsOffsetWorldSpace = V(0, 1.1, 0), MaxDistance = 75, LightInfluence = 0, AlwaysOnTop = false, Parent = m })
+	local icon = Emblem.make("act.lantern", size, if great then GOLD else JADE)
+	icon.AnchorPoint, icon.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
+	icon.Parent = g
+	local function look()
+		g.Enabled = m:GetAttribute("Burrowed") ~= true
+	end
+	look()
+	m:GetAttributeChangedSignal("Burrowed"):Connect(look)
+end
+
 -- everybody's: drawn as a beat of its own (client/PlayFxGrave ON.risen)
 Raised.SOUNDS = {
 	raise = { { "void.whisper", 0.7, 1.1 }, { "ghost.exhale", 0.7, 0.9 } },

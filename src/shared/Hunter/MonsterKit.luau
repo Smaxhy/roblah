@@ -203,9 +203,11 @@ end
 local LIT = { eye = true, eyes = true, glow = true, flame = true, flame2 = true, rune = true, shine = true, lamp = true, moon = true, sun = true, gem_ = true, ruby = true, bolt = true }
 local PALE = { bone = true, claw = true, horn = true, horn2 = true, beak = true, hoof = true, mask = true, pearl = true, white = true }
 MonsterKit.GRAVE = { 62, 222, 176 }
+-- (the eyes shine; a whole flame, crystal or rune in that light was a lamp in everybody's face, a dozen at a time)
+MonsterKit.EMBER = { 30, 118, 96 }
 function MonsterKit.risen(c: { number }, name: string?): { number }
 	if name and LIT[name] then
-		return MonsterKit.GRAVE
+		return if name == "eye" or name == "eyes" then MonsterKit.GRAVE else MonsterKit.EMBER
 	end
 	local l = math.clamp((c[1] * 0.3 + c[2] * 0.55 + c[3] * 0.15) / 255, 0, 1)
 	local to = if name and PALE[name] then { 104 + 118 * l, 108 + 106 * l, 96 + 90 * l } else { 24 + 60 * l, 36 + 88 * l, 40 + 84 * l }

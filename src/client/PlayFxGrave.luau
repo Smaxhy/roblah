@@ -694,9 +694,12 @@ return function(ON: { [string]: { [string]: (any, any) -> () } }, BODY: any, K: 
 				q.k = if t > over then 1 - clamp((t - over) / 0.3, 0, 1) else 1
 			end)
 		end
-		shape(P, g + UP * 2.6, if great then 26 else 9, if great then 0.9 else 0.5)
+		-- (a dozen of them get up at once: for an ordinary one it is the earth that moves, and next to no light)
+		if great then
+			shape(P, g + UP * 2.6, 26, 0.9)
+			X.ring(P, g, I.radius * 1.2)
+		end
 		X.dust(P, g, I.radius, { n = if great then 8 else 3 })
-		X.ring(P, g, I.radius * 1.2)
 		if great then
 			X.blow(P, I.at + UP * 2, 5, { R = I.radius * 1.6, spikes = "bone" })
 			splinters(I.at + UP, UP, K.Q(9), I.radius * 1.4, 1.6)

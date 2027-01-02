@@ -2763,14 +2763,25 @@ line from any work, no black-and-purple soldiers. Theirs is bone, jade light (62
 - **The army.** Each is that very monster: its body, its way of fighting, its own attacks (`Monsters`,
   `MonsterAI.step`), darkened, with lit eyes. They go for what you strike, spread over the rest, hold what they
   strike (3 s; a boss only by a great one, now and then), run at foes further off, take 30% of a blow meant for you while one is within 14
-  studs, and swing at up to two more foes (a great one four). They pass through you, each other and your friends (a
-  collision group of their own), follow through doors, come up beside you when they are left behind, and go into the
-  ground in the streets when there is no fight. At home, on a ride and in a duel they are not there.
+  studs, and swing at up to two more foes (a great one four). They pass through you and your friends (a collision
+  group of their own) but are solid to each other. **Each has a place of its own** (`Hunter/GraveRanks`): a formation
+  behind you by size, a column in a narrow hall, a ring round a foe; `apart` keeps them off each other on the way.
+  They walk after you; only one that is far off and can't walk there sinks where it stands and comes up at its place,
+  with a little dust and nothing else (`RisenAt`, `Burrowed`: `client/MonsterAnim`). In the streets they go into the
+  ground when there is no fight, unless you called them. At home, on a ride and in a duel they are not there.
 - **How many**: `Graves.CAP` by rank (2 to 6), +1, +2, +4 with S+, SS+, SSS+, +2 with the crown; 48 on a server.
-- **Great ones** (guardians, bosses): one beside you at a time. A raised one is **kept for good** in the BARROW
-  (3 to 6 places; the city menu, Gravecallers only): its name, what it was, how many have fallen to it (20, 80 and 250
-  make it Seasoned, Proven, Unforgotten: 6% better each). It falls: back in 45 s. No room: the new one walks with
-  you and each card says GIVE PLACE. Saved in the life's `hlProg.graves`, cleaned by `Graves.clean`.
+- **It can fail** (`Graves.chance`): by its rank against yours, less for an elite, a guardian, a boss (never under
+  8%); the sign at the light says the chance before you press. The server rolls (`U.roll`). A failed try makes the next
+  one likelier (kept in the save: `graves.luck`) till one works; a great one can be tried twice.
+- **They live on your MP** (`Graves.drain`): each asks a small part of the bar a second, by strength, half of it out of
+  a fight; the HUD says how much. Less than what comes back by itself, so you recover slower and never just run dry.
+  At empty the weakest goes back first, one at a time, and they come back by themselves at 35%.
+- **Kept for good**: KEEP in the window (`UI/Barrow`, key **2**, the city menu and the fight menu) makes any raised
+  monster yours (12 to 24 by tier; a great one is kept at once while there is a place). **The lineup** (3 to 6) is who
+  comes: key **1**, LT + left stick with no light in reach, or CALL on a phone calls it or sends it back, in Gates and in
+  the city. One great one at a time. Let go asks twice. How many have fallen to it makes it better (20, 80, 250: 6%
+  each). A great one that falls is back in 45 s, an ordinary one in 25. Saved in `hlProg.graves` (`list`, `line`,
+  `luck`, `away`; the old `walk` is read as a lineup of one), cleaned by `Graves.clean`, survives a new life.
 - **Never raised**: rivals, NPC Hunters, whatever was summoned, watchers, colossi, the endgame's own.
 - **Moves**: `Abilities_Subclass`, plays `Hunter/PlaysGrave` (rules) and `server/HunterLive/PlaysGrave`; drawn by
   `client/PlayFxGrave` with `client/BoneKit` (ribs, hands, lanterns). With nobody to raise they call up nameless ones.
@@ -2786,10 +2797,17 @@ screen, the ladder and the class page lay out by `CrownCards.count`. Tests compa
 **The late garment book**: `tools/blender/garb/p_late.py`, packed alone (`make.py --late`: `GarbPack/Late*`, then
 `tools/avatar/garb_wedges.py late` and `missing`), so one new outfit doesn't touch the 60 old pages.
 
-Tests: `necro_check` (rules, echoes, raising, the army, the great ones, the Vigil, every move, cost), on
+**What only one Monarch gets** (`Games/BitLeveling/MonarchTales`, cards `Events/Monarch_Own`): each of the nineteen
+crowns has a story no other crown is dealt: a card you play, and a year later a Gate of its own (`mo_<crown>`, walked,
+run by `ClassTrial`) with a relic, or a quiet way for whoever found the good end. The Gravecaller has two more; in one a
+knight may ask to come along, and it is then one of the kept (`MonarchTales.JOINS`).
+
+Tests: `raised_keep_check` (saving, the lineup, the chance, the MP, calling), `raised_room_check` (the places, standing,
+walking, fighting, a narrow hall, fetched), `monarch_tales_check`,
+`necro_check` (rules, echoes, raising, the army, the great ones, the Vigil, every move, cost), on
 `tests/sub_rig` (a Hunter of any subclass on the live server, and bodies that walk). Pictures:
 `tools/vfx/raised_sheet` (echoes and the raised), `tools/vfx/grave_takes FILE [all] [crown]` then
-`tools/vfx/play_sheet`, states `barrow-full`, `combat-raised`, `progress-choose-four`. Numbers:
+`tools/vfx/play_sheet`, states `barrow`, `barrow-now`, `barrow-swap`, `barrow-empty`, `combat-raised`, `progress-choose-four`. Numbers:
 `tools/bench/subclasses` (docs/BALANCE.md, "Each path").
 
 ## 35. Each class does what it promises (29 December)
