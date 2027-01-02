@@ -48,7 +48,7 @@ do
 	local sg = post:FindFirstChildOfClass("SurfaceGui")
 	local face = sg and sg:FindFirstChild("Face")
 	local words, sub = face and face:FindFirstChild("Words"), face and face:FindFirstChild("Sub")
-	check(words ~= nil and words.Text == "BIG HUNT · B-RANK" and not string.find(words.Text, "\n") and words.TextWrapped == false and words.TextScaled, "the title is one line and never stacks", words and words.Text)
+	check(words ~= nil and words.Text == "BIG\u{00A0}HUNT\u{00A0}·\u{00A0}B-RANK" and words.TextWrapped and words.TextScaled, "the title is one line and never stacks", words and words.Text)
 	check(sub ~= nil and sub.Text == "SIGN UP: 40s  ·  at the plaza" and sub.Visible, "what follows is a smaller line under it", sub and sub.Text)
 	local c, b = words.TextColor3, face.BackgroundColor3
 	local function lum(x: any): number
@@ -58,7 +58,7 @@ do
 	check(sg.CanvasSize.X == post.Size.X * 50 and sg.CanvasSize.Y == post.Size.Y * 50, "as sharp on a small sign as on a big board (50 pixels a stud)")
 	check(#post:GetChildren() >= 3 and prompt.ActionText == "Big Hunt board" and prompt.ObjectText == "The Association", "both faces, and a prompt that says what it is")
 	Kit.boardText(post, "BIG HUNT")
-	check(words.Text == "BIG HUNT" and sub.Visible == false and words.Size.Y.Scale == 1, "a board with one line gives it the whole face")
+	check(words.Text == "BIG\u{00A0}HUNT" and sub.Visible == false and words.Size.Y.Scale == 1, "a board with one line gives it the whole face")
 end
 
 print("2. no two signs in each other")

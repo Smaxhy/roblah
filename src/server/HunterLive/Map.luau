@@ -2571,7 +2571,6 @@ function Map.build(parent: Instance): Model
   for _,side in {-1,1} do
    panel("Seat",V(3,.28,1.3),1.6,side*3.1,1.8,Color3.fromRGB(147,98,68)).Material=Enum.Material.WoodPlanks
    for _,dx in {-1,1} do panel("Support",V(.22,1.6,1),.8,side*3.1+dx,1.8,dark) end
-   panel("Route marker",V(.22,.08,5),.05,side*2.7,-2,accent)
   end
 
   local host=panel("Stop",V(.5,.5,.5),3,0,0,accent)

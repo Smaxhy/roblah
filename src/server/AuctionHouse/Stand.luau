@@ -27,8 +27,12 @@ end
 local function sign(part: BasePart, face: Enum.NormalId, top: string, bottom: string)
 	local g = Instance.new("SurfaceGui")
 	g.Face = face
-	g.CanvasSize = Vector2.new(400, 300)
+	g.CanvasSize = Vector2.new(456, 276) -- (the board's own shape)
 	g.LightInfluence = 0.2
+	-- (clear of the two posts, which stand before its ends)
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft, pad.PaddingRight, pad.PaddingTop, pad.PaddingBottom = UDim.new(0.12, 0), UDim.new(0.12, 0), UDim.new(0.07, 0), UDim.new(0.07, 0)
+	pad.Parent = g
 	local t = Instance.new("TextLabel")
 	t.Size = UDim2.fromScale(1, 0.56)
 	t.BackgroundTransparency = 1
@@ -93,7 +97,7 @@ function Stand.build(onUse: (Player) -> ())
 		piece(m, { Name = "Post", Size = Vector3.new(0.6, 10, 0.6), Position = Vector3.new(x, ground + 5, z + dz), Color = wood, Material = Enum.Material.Wood })
 	end
 	local board = piece(m, { Name = "Board", Size = Vector3.new(0.5, 4.6, 7.6), Position = Vector3.new(x, ground + 7.4, z), Color = Color3.fromRGB(26, 30, 48), Material = Enum.Material.SmoothPlastic })
-	board:SetAttribute("WorldRole", "sign_frame")
+	-- (a plain board: the kit's sign frame is wide the other way, and came out as a grey wall 20 studs long)
 	sign(board, Enum.NormalId.Left, "AUCTION HOUSE", "EVERY SERVER")
 	sign(board, Enum.NormalId.Right, "AUCTION HOUSE", "EVERY SERVER")
 	local trim = piece(m, { Name = "Trim", Size = Vector3.new(0.7, 0.4, 8), Position = Vector3.new(x, ground + 9.9, z), Color = Color3.fromRGB(214, 170, 80), Material = Enum.Material.Metal })

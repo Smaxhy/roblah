@@ -117,7 +117,8 @@ local function setWords(post: any, text: string?)
 	for _, d in post:GetDescendants() do
 		if d:IsA("TextLabel") then
 			if d.Name == "Words" then
-				d.Text = title
+				-- (one line: the spaces in it don't break, so a title never stacks)
+				d.Text = (string.gsub(title, " ", "\u{00A0}"))
 				d.Size = if sub == "" then UDim2.fromScale(1, 1) else UDim2.fromScale(1, 0.56)
 			elseif d.Name == "Sub" then
 				d.Text = sub
@@ -176,7 +177,7 @@ function Kit.board(parent: Instance, spec: any): (BasePart, ProximityPrompt)
 		t.Size = UDim2.fromScale(1, 0.56)
 		t.Font = Enum.Font.GothamBlack
 		t.TextScaled = true
-		t.TextWrapped = false -- (one line: a title never stacks)
+		t.TextWrapped = true -- (Roblox only scales words that may wrap: without it a title came out tiny)
 		t.TextColor3 = accent
 		t.Parent = back
 		local line = Instance.new("UIStroke")
