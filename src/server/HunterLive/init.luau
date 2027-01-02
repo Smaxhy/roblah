@@ -3551,7 +3551,7 @@ function HunterLive.install(S)
 		;(require(script.Invasion.Gifts) :: any).install(H, PW.traits) -- (what the four Monarchs left in their weapons)
 		-- (what each Monarch alone can do, from the first class upgrade on)
 		PW.reigns = require(script.Reigns).install(PW, H, {
-			hurt = hurt, sessions = S.sessions, lifeOf = lifeOf,
+			hurt = hurt, sessions = S.sessions, lifeOf = lifeOf, rankOf = rankOf,
 			up = function(): any
 				return Up
 			end,

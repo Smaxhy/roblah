@@ -6,7 +6,7 @@
 	  2. an echo: who leaves one, for whom, and for how long
 	  3. raising: that very monster, all of them at once, never more than fit
 	  4. the army: it strikes, holds, takes blows, follows, is never lost, is in nobody's way
-	  5. the great ones: kept for good, one at a time, back on their feet after a rest (the lineup and the
+	  5. the great ones: kept for good, three at a time, back on their feet after a rest (the lineup and the
 	     chance: tests/raised_keep_check)
 	  6. the Vigil: candles, and nobody stays down
 	  7. every move of theirs with an army and without one
@@ -404,26 +404,21 @@ if want(5) then
 	local rec2 = session.profile.Data.hlProg
 	check(rec2.graves and #rec2.graves.list == 1 and rec2.graves.line[1] == rec2.graves.list[1].id, "and it is kept at once")
 	check(great.size <= Graves.TALL + 0.01, "no taller than a street can take", great.size)
-	-- another: one of the two walks
+	-- another: both walk (they used to throw each other out)
 	fall(1, "lich", { mid = true, name = "The Clerk" })
 	raise()
 	tick(1)
-	local n = 0
-	for _, r in army() do
-		n += if r.e.g then 1 else 0
-	end
-	local _, g2 = U.standing(st)
-	check(n == 1 and g2.e.n == "The Clerk" and #rec2.graves.list == 2, "one great one at a time, both kept", n)
+	local _, g2, n = U.standing(st)
+	check(n == 2 and #rec2.graves.list == 2 and #rec2.graves.line == 2, "a second great one stands beside the first, both kept", n)
+	local hud = told("risen")
+	check(g2 and hud and hud.great and hud.great.more == 1, "the line on screen names one and says how many more", hud and hud.great and hud.great.more)
 	-- (the window)
 	local v = R.S.handlers.hwRisen(player, session, {})
-	check(v.ok and #v.graves.list == 2 and v.graves.slots == Graves.SLOTS[0] and v.graves.list[2].up and v.graves.line[1] == v.graves.list[1].id and v.graves.list[1].name == "Old Marrow", "the window shows both")
-	local c = R.S.handlers.hwRisen(player, session, { op = "in", id = rec2.graves.list[1].id })
-	-- (it is the chosen one already; the one you raised just now only stands in for it till you leave, or till you say who)
-	R.S.handlers.hwRisen(player, session, { op = "out", id = rec2.graves.list[1].id })
-	c = R.S.handlers.hwRisen(player, session, { op = "in", id = rec2.graves.list[1].id })
+	check(v.ok and #v.graves.list == 2 and v.graves.slots == Graves.SLOTS[0] and v.graves.list[2].up and v.graves.line[1] == v.graves.list[1].id and v.graves.list[1].name == "Old Marrow" and v.graves.places == 6 and v.graves.greats == 3, "the window shows both, and six places without any upgrade")
+	local c = R.S.handlers.hwRisen(player, session, { op = "out", id = rec2.graves.list[2].id })
 	tick(1)
-	local _, g3 = U.standing(st)
-	check(c.ok and g3.e.n == "Old Marrow", "and the other one comes along when you say so", g3 and g3.e.n)
+	local _, g3, n3 = U.standing(st)
+	check(c.ok and n3 == 1 and g3.e.n == "Old Marrow", "taken out: the other one stays", g3 and g3.e.n)
 	-- it falls: it rests, and is back
 	g3.hum.Health = 50
 	U.struck(g3, 1e6)
@@ -444,19 +439,22 @@ if want(5) then
 	tick(0.5)
 	local _, g5 = U.standing(st)
 	local v2 = R.S.handlers.hwRisen(player, session, {})
-	check(#many == Graves.SLOTS[0] and st.fresh and g5.e.n == "Fourth" and v2.graves.now[1].name == "Fourth", "no room: it walks with you all the same, and the window says so", #many)
+	check(#many == Graves.SLOTS[0] and U.fresh(st) and g5.e.n == "Fourth" and v2.graves.now[1].name == "Fourth", "no room: it walks with you all the same, and the window says so", #many)
 	local no = R.S.handlers.hwRisen(player, session, { op = "keep", id = v2.graves.now[1].raised })
 	local go_ = R.S.handlers.hwRisen(player, session, { op = "free", id = 3 })
 	local sw = R.S.handlers.hwRisen(player, session, { op = "keep", id = v2.graves.now[1].raised })
 	tick(1)
-	local _, g6 = U.standing(st)
-	check(not no.ok and go_.ok and sw.ok and #many == Graves.SLOTS[0] and many[#many].n == "Fourth" and g6.e.n == "Fourth" and not st.fresh, "let one go, and it stays for good", many[#many].n)
+	local g6 = false
+	for _, r in army() do
+		g6 = g6 or (r.e.n == "Fourth" and r.body ~= nil)
+	end
+	check(not no.ok and go_.ok and sw.ok and #many == Graves.SLOTS[0] and many[#many].n == "Fourth" and g6 and not U.fresh(st), "let one go, and it stays for good", many[#many].n)
 	for _, op in { { op = "in", id = 88 }, { op = "free" }, { op = "keep", id = 1 }, { op = {}, id = {} }, "x" } do
 		local r = R.S.handlers.hwRisen(player, session, op)
 		check(r.ok == false and type(r.error) == "string", "a wrong ask changes nothing")
 	end
 	local fr = R.S.handlers.hwRisen(player, session, { op = "out", id = rec2.graves.list[1].id })
-	st.guest = nil
+	R.S.handlers.hwRisen(player, session, { op = "out", id = many[#many].id })
 	tick(1)
 	local _, g7 = U.standing(st)
 	check(fr.ok and g7 == nil and #many == Graves.SLOTS[0], "nobody comes along when you say so")
@@ -480,6 +478,65 @@ if want(5) then
 	tick(1.5)
 	local _, g9 = U.standing(U.of(player))
 	check(#session.profile.Data.hlProg.graves.list == Graves.SLOTS[0] and g9 and g9.e.n == "Old Marrow" and g9.body ~= nil, "saved and loaded, it stands behind you again", g9 and g9.e.n)
+	-- SIX CALLED, SIX COME: three of them great ones
+	R.clear()
+	local six = {}
+	for i, k in { "orc", "grave_knight", "goblin", "hollow_king", "lich", "bone_drake" } do
+		table.insert(six, { id = i, k = k, r = 6, n = "Six " .. i, s = 1.4, g = if i > 3 then (if i == 5 then 1 else 2) else nil, kills = 0 })
+	end
+	R.be("gravecaller", 3, 6)
+	session.profile.Data.hlProg.graves = Graves.clean({ list = six, line = { 1, 2, 3, 4, 5, 6 } })
+	PW.playHelpers.walking[player].dungeon = 4242
+	tick(4)
+	local function up6()
+		local k, great = 0, 0
+		for _, r in army() do
+			k += if r.body then 1 else 0
+			great += if r.body and r.e.g then 1 else 0
+		end
+		return k, great
+	end
+	local k6, great6 = up6()
+	check(k6 == 6 and great6 == 3, "six in the lineup: all six stand, three of them great ones", k6 .. ", " .. great6)
+	local from, m6 = #env.serverLog.all + 1, foe(V3.new(0, 0, -24), { kind = "orc" })
+	m6.dungeon = 4242
+	local hits = {}
+	for _, r in army() do
+		hits[r] = r.model:GetAttribute("Attacking") or 0
+	end
+	tick(14)
+	local struck, lazy = 0, ""
+	for r, was in hits do
+		local n = r.model and (r.model:GetAttribute("Attacking") or 0) - was or 0
+		struck += if n > 0 then 1 else 0
+		lazy ..= if n > 0 then "" else string.format(" %s (%.0f studs off, %s)", r.kind, r.model and (U.posOf(r) - m6.model.PrimaryPart.Position).Magnitude or -1, tostring(r.moving ~= nil))
+	end
+	check(struck == 6 and dealt(from) > 0, "and every one of them fights", struck .. lazy)
+	-- a fourth raised just now: three great ones stay the most; the weakest chosen one rests, and you are told
+	m6.hum.Health = 0
+	R.clear()
+	local b4 = foe(V3.new(0, 0, -12), { kind = "stone_giant", hp = 1000, boss = true })
+	b4.dungeon = 4242
+	b4.model:SetAttribute("BossName", "Old Cairn")
+	kill(b4)
+	tick(0.3)
+	raise()
+	local said = told("raised")
+	tick(1.5)
+	k6, great6 = up6()
+	local v6 = R.S.handlers.hwRisen(player, session, {}).graves
+	local rests = nil
+	for _, x in v6.list do
+		rests = if x.waits then x.name else rests
+	end
+	check(great6 == 3 and k6 == 6 and said and said.great == "Old Cairn" and said.rests == rests and rests ~= nil and #v6.line == 6, "a fourth great one: the weakest rests for it, and it is said", tostring(rests))
+	PW.playHelpers.walking[player].dungeon = nil
+	tick(1)
+	PW.playHelpers.walking[player].dungeon = 4243
+	tick(4)
+	k6, great6 = up6()
+	check(k6 == 6 and not U.list(player)[1].e.waits and #U.of(player).guests == 0, "and out of that Gate the chosen six are back", k6)
+	PW.playHelpers.walking[player].dungeon = nil
 	-- it gets better with what it beats
 	local e9 = g9.e
 	local dps0 = Graves.share(e9, 6)

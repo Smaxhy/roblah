@@ -1,10 +1,10 @@
 --[[
 	WHO WALKS WITH A GRAVECALLER, IN ONE SMALL LINE (BitLeveling, client; client/Raised): RAISED, a mark for
-	each that can be up, the great one's name with its health, the MP they ask each second, and the key that
+	each that can be up, the first great one's name with its health (and how many more there are), the MP they ask each second, and the key that
 	calls them or sends them back (on touch a button of its own: CombatHud setHost). One line over the
 	Monarch's own widget (UI/ReignHud); on touch under your own bars.
 
-		RaisedHud.set(hud, v)    v: { n, max, near, great = { name, hp 0..1, back? }?, fresh?, mp?, up?, away?, tired?, kept? } or false
+		RaisedHud.set(hud, v)    v: { n, max, near, great = { name, hp 0..1, back?, more? }?, fresh?, mp?, up?, away?, tired?, kept? } or false
 ]]
 local Theme = require(script.Parent.Theme)
 local Kit = require(script.Parent.Kit)
@@ -109,6 +109,9 @@ function RaisedHud.set(hud: any, v: any)
 		name = string.match(name, "^%S+ %S+") or name
 	end
 	at.name.Text = if g and g.back then string.format(if hud.touch then "%s %d s" else "%s, back in %d", name, g.back) else name
+	if g and (g.more or 0) > 0 then
+		at.name.Text ..= " +" .. g.more
+	end
 	at.hold.Visible = g ~= nil and g.back == nil
 	if g then
 		at.bar.set(g.hp or 0, true)
