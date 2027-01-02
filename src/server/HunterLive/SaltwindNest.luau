@@ -479,7 +479,8 @@ function Nest.build(B: any, ctx: any, rooms: any)
 		local x, z = around(r, a)
 		local clear = true
 		for _, p in land.paths do
-			if not p.cave and Land.onPath(p, x, z) < p.w / 2 + 30 then
+			-- (the old watch's store opens on the flank: a crag stood in its door)
+			if (not p.cave or p.id == "watch") and Land.onPath(p, x, z) < p.w / 2 + (if p.cave then 42 else 30) then
 				clear = false
 			end
 		end

@@ -21,6 +21,7 @@ end
 local W = Model.load(which, { late = late })
 Model.index(W)
 local S = W.island.spots
+local JUMP = 7.5 -- the lowest rank's jump clears this much (as in island_ground_check)
 
 -- 1.
 local from = { { S.land[1], S.land[2] }, { S.camp[1], S.camp[2] } }
@@ -73,9 +74,10 @@ do
 		end
 	end
 	for _, p in W.land.paths do
-		if p.id == "stair" and not late then
-			continue -- (shut by a rockfall until the eruption)
+		if p.id == "stair" and not late or p.id == "back" then
+			continue -- (shut: by a rockfall until the eruption, and by the Hive's face until it comes down)
 		end
+		-- (the middle first; a rock may stand there when there is room to go by on the way itself)
 		local was = nil
 		for i = 1, #p.nodes - 1 do
 			local a, b = p.nodes[i], p.nodes[i + 1]
@@ -83,21 +85,34 @@ do
 			local len = math.sqrt(dx * dx + dz * dz)
 			for k = 0, math.floor(len / 2) do
 				local u = math.min(1, k * 2 / len)
-				local x, z = a[1] + dx * u, a[3] + dz * u
-				local y = floorNear(x, z, was or a[2])
+				local before = was or a[2]
+				local kind, low = nil, nil
 				steps += 1
-				if not y or y < (was or a[2]) - 9 then
-					gaps += 1
-					bad("a gap", p.id, x, y or 0, z)
-				elseif was and y - was > 6.5 then
-					high += 1
-					bad("a wall", p.id, x, y, z)
+				for side = 0, math.max(0, (p.w or 12) / 2 - 2) + (if p.cave then 8 else 0), 2 do
+					for sign = -1, 1, 2 do
+						local x, z = a[1] + dx * u - dz / len * side * sign, a[3] + dz * u + dx / len * side * sign
+						local y = floorNear(x, z, before)
+						local what = if not y or y < before - 9 then "a gap"
+							elseif was and y - was > JUMP then "a wall"
+							elseif W.ray(true, x, y + 3, z, dx / len, 0, dz / len, 2.5) and W.ray(true, x, y + 6.5, z, dx / len, 0, dz / len, 2.5) then "something in the way"
+							else nil
+						if not what then
+							kind, low = nil, y
+							break
+						end
+						kind = kind or what
+					end
+					if low then
+						break
+					end
 				end
-				if y and W.ray(true, x, y + 3, z, dx / len, 0, dz / len, 2.5) and W.ray(true, x, y + 6.5, z, dx / len, 0, dz / len, 2.5) then
-					shut += 1
-					bad("something in the way", p.id, x, y, z)
+				if not low then
+					gaps += if kind == "a gap" then 1 else 0
+					high += if kind == "a wall" then 1 else 0
+					shut += if kind == "something in the way" then 1 else 0
+					bad(kind :: string, p.id, a[1] + dx * u, before, a[3] + dz * u)
 				end
-				was = y or was
+				was = low or a[2] + (b[2] - a[2]) * u -- (and go on from where the way should be)
 			end
 		end
 	end
