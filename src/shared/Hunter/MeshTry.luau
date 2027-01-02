@@ -23,12 +23,20 @@ local MeshTry = {}
 MeshTry.TRIES = 9 -- (about four seconds in all)
 MeshTry.FRONT_TRIES, MeshTry.YIELD = 60, 15 -- (one in front asks every few frames; the rest stands aside this many seconds at most)
 MeshTry.need = 0 -- (how many in front are waiting for room now)
+-- a small phone really has no more room: after this many in a row got nothing at all, the next ones ask only FEW times
+-- for DRY seconds (each waited four seconds, one after the other, and the opening was never ready). One that gets
+-- through ends it.
+MeshTry.ROW, MeshTry.DRY, MeshTry.FEW = 2, 10, 3
+local row, dryUntil = 0, 0
 MeshTry.short = 0 -- (how often there was no room: the mod menu and the checks read it)
 
 function MeshTry.make(create: () -> any, opts: any?): (any, string?, string?)
 	local wait = opts and opts.wait or task.wait
 	local front = opts ~= nil and opts.front == true
 	local tries = if front then math.max(opts.tries or 0, MeshTry.FRONT_TRIES) else opts and opts.tries or MeshTry.TRIES
+	if os.clock() < dryUntil then
+		tries = math.min(tries, if front then 1 else MeshTry.FEW) -- (an opening has a hundred shapes: once each)
+	end
 	local why, msg = "short", nil
 	local waits = false
 	local function done(...: any): ...any
@@ -47,6 +55,7 @@ function MeshTry.make(create: () -> any, opts: any?): (any, string?, string?)
 		end
 		local ok, made = pcall(create)
 		if ok and made ~= nil then
+			row, dryUntil = 0, 0
 			return done(made, nil, nil)
 		end
 		if ok then
@@ -66,6 +75,12 @@ function MeshTry.make(create: () -> any, opts: any?): (any, string?, string?)
 			for _ = 1, if front then 4 else math.min(6 * i, 45) do
 				wait()
 			end
+		end
+	end
+	if why == "short" then
+		row += 1
+		if row >= MeshTry.ROW then
+			dryUntil = os.clock() + MeshTry.DRY
 		end
 	end
 	return done(nil, why, msg)
