@@ -174,6 +174,37 @@ function SolidKit.put(m: BasePart, what: string, v: any)
 end
 
 -- ── the city and the dungeons ──
+-- (a mesh made of boxes and rods is there as it is, piece by piece, for each of NEAR's distances: Hunter/PropShapes;
+-- the rest, what is round or broken, as the few shapes fitted to it: Hunter/PropSolids)
+local exact: any = nil
+local function digits(t: string, at: number): number
+	local function one(i: number): number
+		local b = string.byte(t, i)
+		return if b > 92 then b - 36 else b - 35
+	end
+	return (one(at) * 91 + one(at + 1)) / 4140
+end
+local function shapesOf(t: string, size: Vector3): { any }
+	local out, i, long = {}, 1, math.max(size.X, size.Y, size.Z)
+	while i < #t do
+		local k = string.sub(t, i, i)
+		local at = Vector3.new((digits(t, i + 1) - 1) * size.X, (digits(t, i + 3) - 1) * size.Y, (digits(t, i + 5) - 1) * size.Z)
+		local s = Vector3.new(digits(t, i + 7), digits(t, i + 9), digits(t, i + 11))
+		local cf = CFrame.new(at)
+		if k == "B" then
+			s *= size
+			i += 13
+		else
+			s *= long
+			local x = Vector3.new(digits(t, i + 13) - 1, digits(t, i + 15) - 1, digits(t, i + 17) - 1).Unit
+			local y = Vector3.new(digits(t, i + 19) - 1, digits(t, i + 21) - 1, digits(t, i + 23) - 1)
+			cf = CFrame.fromMatrix(at, x, (y - x * x:Dot(y)).Unit)
+			i += 25
+		end
+		table.insert(out, { shape = if k == "c" then "Cylinder" elseif k == "o" then "Ball" else "Block", size = s, cframe = cf, paint = 0, group = 0, tone = 1, clear = 0, look = "", keep = false })
+	end
+	return out
+end
 local props: any = nil
 local kept: { [string]: any } = {}
 function SolidKit.prop(name: string): any?
@@ -182,7 +213,20 @@ function SolidKit.prop(name: string): any?
 		return have or nil
 	end
 	props = props or require(script.Parent:WaitForChild("PropSolids"))
+	if exact == nil then
+		local home = script.Parent:FindFirstChild("PropShapes")
+		exact = if home then (require :: any)(home) else {}
+	end
 	local row = props[name]
+	local mine = row and exact[name]
+	if mine then
+		local size = Vector3.new(row[4], row[5], row[6])
+		local near = shapesOf(mine[1], size)
+		local mid = if mine[2] == 0 then near else shapesOf(mine[2], size)
+		local far = if mine[3] == 0 then mid else shapesOf(mine[3], size)
+		kept[name] = { list = near, size = size, exact = { near, mid, far } }
+		return kept[name]
+	end
 	local list = row and solids().of(props, name)
 	local out: any = false
 	if list and #list > 0 then
@@ -205,7 +249,7 @@ function SolidKit.layProp(prop: any, o: any): number
 	local fit = prop.size
 	local k = Vector3.new(o.size.X / fit.X, o.size.Y / fit.Y, o.size.Z / fit.Z)
 	local lit = o.material == Enum.Material.Neon
-	local list = if #prop.list > SolidKit.most then solids().take(prop.list, SolidKit.most) else prop.list
+	local list = if prop.exact then prop.exact[if SolidKit.most >= SolidKit.NEAR[1][2] then 1 elseif SolidKit.most >= SolidKit.NEAR[2][2] then 2 else 3] elseif #prop.list > SolidKit.most then solids().take(prop.list, SolidKit.most) else prop.list
 	local parts = solids().build(list, {
 		weldTo = o.weldTo, at = if o.weldTo then o.weldTo.CFrame:ToObjectSpace(o.frame) else o.frame, anchored = o.weldTo == nil, scale = k, name = o.name,
 		colour = function(s: any): (Color3, Enum.Material, number)
