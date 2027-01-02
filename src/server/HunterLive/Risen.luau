@@ -160,7 +160,7 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 					d.Color = Color3.fromRGB(t[1], t[2], t[3])
 				end
 			elseif d:IsA("PointLight") then
-				d.Color, d.Brightness = GLOW, 1
+				d.Color, d.Brightness, d.Range = GLOW, 0.4, math.min(d.Range, 7) -- (ten of them stand in one spot)
 			end
 		end
 	end

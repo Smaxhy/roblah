@@ -294,7 +294,7 @@ for _, id in MonsterKit.ids() do
 					end
 				end
 			end
-			if p.Material.Name ~= "Neon" then
+			if p.Material.Name ~= "Neon" and not p:GetAttribute("Calm") then -- (what shines, or would, isn't paint: nor is it above)
 				local a = p.Size.X * p.Size.Y + p.Size.Y * p.Size.Z + p.Size.X * p.Size.Z
 				for q, v in { p.Color.R, p.Color.G, p.Color.B } do
 					got[q] += v * a
