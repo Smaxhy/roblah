@@ -1012,7 +1012,7 @@ function Kit:build(say: ((number) -> ())?): boolean
 		end)
 		if MK then
 			for _, r in self.rigs do
-				MK.arm(r.id)
+				MK.mould(r.id) -- (asks for them)
 			end
 		end
 		local till = os.clock() + Kit.PATIENCE

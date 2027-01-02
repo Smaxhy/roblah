@@ -11,7 +11,8 @@
 	     the frame its shapes go
 	  4. where no mesh may be built it stays in its shapes, and nothing asks again and again
 	  5. no frame lays more than its share, whoever comes
-	  6. walked away from it wears few shapes, walked up to all of them again
+	  6. walked away from it wears few shapes, walked up to all of them again; where meshes may be built, its body
+     on fewer joints and then its near one, and never its shapes in between
 	  7. what a boss puts on or takes off in its second half goes on and off its shapes too
 	  8. one that dies falls as it is; one given another body or other colours wears those
 	  9. one that comes in pieces is whole once all of it is there
@@ -203,7 +204,7 @@ for _, o in {
 } do
 	local C = client(o)
 	crowd(C)
-	C.run(if o.takes == 1.5 then 16 else 6)
+	C.run(if o.takes == 1.5 then 40 else 6)
 	print("== " .. o.name)
 	check(next(C.blocks) == nil, "none of its plain blocks is ever seen" .. (if next(C.blocks) then ": " .. names(C.blocks) .. " frames" else ""))
 	check(C.slowest > 0 and C.slowest < 0.4, string.format("each is somebody %.2f s after it came into view at the latest", C.slowest))
@@ -211,11 +212,17 @@ for _, o in {
 	check(next(C.both) == nil, "nor in two at once" .. (if next(C.both) then ": " .. names(C.both) else ""))
 	local most = if o.weak then C.Kit.SHAPES // 2 else C.Kit.SHAPES
 	check(C.laidMost <= most, string.format("no frame lays more than %d shapes (%d at most)", most, C.laidMost))
-	local inShapes, inMesh, few = 0, 0, 0
+	local inShapes, inMesh, few, woven, pieces = 0, 0, 0, 0, 0
 	for _, x in C.list do
 		local _, s, k = C.look(x.m)
 		inShapes += if s > 0 then 1 else 0
-		inMesh += if k > 0 then 1 else 0
+		-- (far off: the same body on fewer joints, Hunter/MonsterKit.weave)
+		if k > 0 and x.m:FindFirstChild("FarMesh") then
+			woven += 1
+			pieces += k
+		elseif k > 0 then
+			inMesh += 1
+		end
 		few += if s > 0 and s < 12 then 1 else 0
 	end
 	if o.refused then
@@ -228,9 +235,9 @@ for _, o in {
 		local _, _, k2 = C.look(C.list[1].m)
 		check(s1 > 20 and k2 > 0, "that kind stays in its shapes, the others wear their meshes")
 	elseif not o.weak then
-		check(inMesh >= 9, string.format("the nearest wear their meshes (%d), the others their shapes (%d)", inMesh, inShapes))
+		check(inMesh >= 9 and inShapes == 0 and inMesh + woven == #KINDS, string.format("the nearest wear their meshes (%d), the others the same on fewer joints (%d), none its shapes (%d)", inMesh, woven, inShapes))
 	else
-		check(inMesh >= 3 and inMesh <= 5 and inShapes == #KINDS - inMesh, string.format("the nearest few wear their meshes (%d), the others their shapes (%d)", inMesh, inShapes))
+		check(inMesh >= 3 and inMesh <= 5 and woven == #KINDS - inMesh and pieces <= woven * 9, string.format("the nearest few wear their meshes (%d), the others the same on fewer joints (%d, of %d pieces in all)", inMesh, woven, pieces))
 	end
 	for _, e in C.W.errors do check(false, e) end
 end
@@ -251,6 +258,32 @@ do
 	check(near >= 40 and far >= 9 and far < near and back == near and next(C.blocks) == nil and next(C.gone) == nil, string.format("a goblin of %d shapes is %d from afar, %d again close by, and at no moment nothing or a block", near, far, back))
 	-- it dies as its meshes would have come
 	check(#C.W.errors == 0, "without an error " .. (C.W.errors[1] or ""))
+end
+
+do
+	local C = client({ takes = 0.2 })
+	C.add(C.build("goblin", V3.new(0, 0, -20)))
+	local m = C.list[1].m
+	local seen = {}
+	local function worn(): string
+		return if m:FindFirstChild("FarMesh") then "far" elseif m:FindFirstChild("Mesh") then "near" else "shapes"
+	end
+	local function go(z: number, seconds: number)
+		C.camera.CFrame = CF.new(0, 4, z)
+		for _ = 1, seconds * 60 do
+			C.frame()
+			local w = worn()
+			if seen[#seen] ~= w then table.insert(seen, w) end
+		end
+	end
+	go(0, 2)
+	go(160, 2)
+	go(0, 2)
+	go(160, 2)
+	check(table.concat(seen, " ") == "shapes near far near far" and next(C.blocks) == nil and next(C.gone) == nil and next(C.both) == nil, "with meshes: " .. table.concat(seen, ", then ") .. "; never nothing, a block, or two at once")
+	m:SetAttribute("MonsterTint", "608246>a02020")
+	C.run(2)
+	check(worn() == "far" and next(C.gone) == nil and next(C.blocks) == nil and #C.W.errors == 0, "in other colors far off: its far meshes in those " .. (C.W.errors[1] or ""))
 end
 
 print("== a boss's second half")
