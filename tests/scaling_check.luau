@@ -17,7 +17,7 @@
 	  2. what a typical and a best-in-slot Hunter do: a blow, a move, an ultimate, at every rank
 	     and upgrade. A perfect A-rank stays far under 100,000 with everything stacked; S and each
 	     upgrade are clearly over A
-	  3. blows to kill at an even rank: trash 3 to 6, an elite 12 to 20
+	  3. blows to kill at an even rank: trash 3 to 6 (a tenth less since Scaling.EDGE), an elite 12 to 20
 	  4. a lone Hunter against a boss of their rank: 2.5 to 5 minutes, and usually won; one rank
 	     over: a struggle; two over: usually lost
 	  5. damage taken: no blow fells a prepared Hunter from full Health; higher Gates hurt more
@@ -430,9 +430,10 @@ do
 			blo = math.min(blo, bg.trash / (b.blow * (1 + b.critChance * (b.critMult - 1))))
 		end
 	end
-	check(lo >= 2.8 and hi <= 6.4, string.format("trash: %.1f to %.1f blows (a Healer's lighter hand %.1f at most)", lo, hi, mend))
+	-- (both a tenth under what they were: the owner wanted the Hunter a little stronger, Scaling.EDGE)
+	check(lo >= 2.8 / Scaling.EDGE.blow and hi <= 6.4, string.format("trash: %.1f to %.1f blows (a Healer's lighter hand %.1f at most)", lo, hi, mend))
 	check(mend <= 9, "and a Healer can still put things down alone")
-	check(elo >= 9.95 and ehi <= 21.5, -- (10.0 as it is printed: a new weapon in the lists moves it by a hundredth)
+	check(elo >= 9.95 / Scaling.EDGE.blow and ehi <= 21.5, -- (10.0 as it is printed: a new weapon in the lists moves it by a hundredth)
 		 string.format("an elite: %.1f to %.1f blows (fewer with moves)", elo, ehi))
 	check(blo <= lo / 3, string.format("and a perfect build feels it: %.1f blows, no monster made stronger for them", blo))
 end
