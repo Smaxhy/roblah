@@ -287,6 +287,48 @@ do
 	PW.playHelpers.walking[player].dungeon = nil
 end
 
+-- SIX OF THE LINEUP, three of them great ones, called with the key: each in a place of its own, and all of them fight
+do
+	R.be("gravecaller", 0, 6)
+	local list = {}
+	for i, w in { { "orc" }, { "grave_knight" }, { "lizardman" }, { "stone_giant", 2 }, { "hollow_king", 2 }, { "lich", 1 } } do
+		table.insert(list, { id = i, k = w[1], r = 6, g = w[2], n = "Six " .. i, s = if w[2] then 1.5 else 1, kills = 0 })
+	end
+	session.profile.Data.hlProg.graves = Graves.clean({ list = list, line = { 1, 2, 3, 4, 5, 6 }, away = true })
+	PW.playHelpers.walking[player].dungeon = 4242
+	tick(1)
+	check(#U.list(player) == 0, "six in the lineup, sent back: nobody is up")
+	U.toggle(player, "call")
+	tick(4)
+	check(#U.list(player) == 6, "six in the lineup: one call, and all six come", #U.list(player))
+	local bad, low, own = watch(4)
+	check(bad == 0 and low > 0.85 and own > 1.5, "six in the lineup: standing, none in another and none in you", string.format("worst %.2f, %.1f studs free", low, own))
+	local at, steps, way = R.root.Position, 0, V3.new(0, 0, -1)
+	bad, low = watch(10, function()
+		steps += 1
+		way = if steps == 25 then V3.new(1, 0, 0) else way
+		at += way * 3.6
+		player.Character:PivotTo(R.CF.new(at))
+	end)
+	check(bad < 0.08, "six in the lineup: walking, and round a corner", string.format("%.0f%%, worst %.2f", bad * 100, low))
+	tick(2)
+	local m = foe(R.root.Position - R.HOME + V3.new(0, 0, -26))
+	m.dungeon = 4242
+	tick(2.5)
+	local hits = {}
+	for _, r in army() do
+		hits[r] = r.model:GetAttribute("Attacking") or 0
+	end
+	bad, low = watch(12)
+	local on = 0
+	for r, was in hits do
+		on += if r.model and (r.model:GetAttribute("Attacking") or 0) > was then 1 else 0
+	end
+	check(bad < 0.08 and on == 6, "six in the lineup: all on one foe, each gets its blows in", string.format("%d of 6, %.0f%%, worst %.2f", on, bad * 100, low))
+	R.clear()
+	PW.playHelpers.walking[player].dungeon = nil
+end
+
 print("3. called, and fetched")
 do
 	R.be("gravecaller", 3, 6)
