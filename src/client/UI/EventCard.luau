@@ -1637,8 +1637,10 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 		end
 		committed = true
 		if played then
-			played.stop()
+			pcall(played.stop)
 		end
+		-- (only looks: nothing in here may keep the answer from going out)
+		pcall(function()
 		for _, b in allButtons do
 			-- (they're not choices any more: nothing should press them again)
 			if b.Name == "Choice" then
@@ -1657,6 +1659,7 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 			edge.Thickness = 2
 		end
 		Motion.pop(chosen, 1.03)
+		end)
 		onChoose(index, approachId, hands)
 		task.spawn(function()
 			local t0 = os.clock()
@@ -1808,6 +1811,8 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 			if again then
 				pending = again
 			end
+			-- (if what comes next can't be drawn, the card goes and is asked for again: it stayed, dead)
+			local drawn, err = pcall(function()
 			for _, b in allButtons do
 				b:Destroy()
 			end
@@ -1840,6 +1845,15 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 				if b.Name == "Choice" then
 					n += 1
 					Motion.slideIn(b, 0.12 + n * 0.05, 10)
+				end
+			end
+			end)
+			if not drawn then
+				warn("[EventCard] the next step: " .. tostring(err))
+				pcall(played.stop)
+				close()
+				if ctx.actions.showDecision then
+					task.defer(ctx.actions.showDecision, true)
 				end
 			end
 		end)

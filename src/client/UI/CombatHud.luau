@@ -2905,7 +2905,43 @@ function CombatHud:hadTime(id: any): boolean
 	local seen = self.seen
 	return seen ~= nil and id ~= nil and seen.id == id and (seen.pressed == true or os.clock() - seen.at >= CombatHud.READ)
 end
+-- (what a Gate gave. One that breaks while it is drawn used to stay up half made, with buttons that did
+-- nothing: now it goes, and the same in plain words comes, with a button that always works)
 function CombatHud:summary(d: any)
+	local ok, err = pcall(self.drawSummary, self, d)
+	if ok then
+		return
+	end
+	warn("[CombatHud] the results: " .. tostring(err))
+	if self.summaryFrame then
+		pcall(self.summaryFrame.Destroy, self.summaryFrame)
+		self.summaryFrame = nil
+	end
+	local e = END[d.state] or END.won
+	local box = Instance.new("TextButton")
+	box.Name = "Summary"
+	box.AutoButtonColor = false
+	box.AnchorPoint = Vector2.new(0.5, 0.5)
+	box.Position = UDim2.fromScale(0.5, 0.45)
+	box.Size = UDim2.fromOffset(300, 130)
+	box.BackgroundColor3 = C.panel
+	box.BorderSizePixel = 0
+	box.TextColor3 = C.text
+	box.TextSize = 18
+	box.TextWrapped = true
+	box.ZIndex = 20
+	box.Text = tostring(e[1]) .. "\n\nWhat you found is in your bag.\n\nCONTINUE"
+	box.Parent = self.root
+	self.summaryFrame, self.summaryPage = box, nil
+	local function done()
+		local inside = d.kind ~= "duel" and d.state == "won" and self.s.dungeon ~= nil and self.s.dungeon.id == d.id
+		self:closeSummary()
+		self:act(if inside then "leave" else "continue")
+	end
+	box.Activated:Connect(done)
+	pcall(Layers.open, box, { kind = "results", close = done })
+end
+function CombatHud:drawSummary(d: any)
 	self.s.summary = d
 	self:hush()
 	if not self.seen or self.seen.id ~= d.id then
@@ -2947,6 +2983,7 @@ function CombatHud:summary(d: any)
 		ZIndex = 20,
 		Parent = self.root,
 	}, color, 0.06)
+	self.summaryFrame = whole -- (from its first moment: whatever goes wrong after this, it can be taken down)
 	new("UISizeConstraint", { MaxSize = Vector2.new(w, most), Parent = whole })
 	-- (the head every window has: the place's own picture, the word over it. The fight is over, so it may
 	-- cost a little; what follows is listed on a page of its own under it)
@@ -3036,8 +3073,10 @@ function CombatHud:summary(d: any)
 	local go = Kit.button({ name = "Continue", style = if nx then "secondary" else "primary", cut = 10, text = if inside then "Leave the Gate" elseif two then "Stay in the city" else "Continue", textSize = if two then 14 else 17, size = UDim2.fromScale(1, 1), zIndex = 21, parent = foot })
 	-- (read, and closed by hand: with nothing more since, the card outside has nothing to add)
 	local function read()
-		local now = self.s.dungeon
-		GateCard.read(d.id, haulOf(self.s.summary or d) or (now and now.id == d.id and haulOf(now)))
+		pcall(function()
+			local now = self.s.dungeon
+			GateCard.read(d.id, haulOf(self.s.summary or d) or (now and now.id == d.id and haulOf(now)))
+		end)
 		self:closeSummary()
 	end
 	-- (STAY after a yes to the next one: they aren't taken along)

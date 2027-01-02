@@ -3358,9 +3358,32 @@ end
 -- the X of every window and sheet: drawn with two bars on a small dark plate (over a window's
 -- picture the bare lines were lost among its shelves and lamps), 40 px to press, 44 for a thumb
 function Kit.closeButton(parent: Instance, onClick: () -> (), z: number?): TextButton
+	-- (THE X ALWAYS CLOSES: one that breaks takes its window down all the same; so does a second press, when
+	-- the first one left everything as it was)
+	local b: any = nil
+	local before = 0
+	local function pressed()
+		local ok, err = pcall(onClick)
+		if not ok then
+			warn("[Kit] an X: " .. tostring(err))
+			Layers.force(b)
+			return
+		end
+		task.delay(0.5, function()
+			if not b.Parent or not b.Parent.Parent then
+				return
+			end
+			if before > 0 and os.clock() - before < 6 then
+				before = 0
+				Layers.force(b)
+			else
+				before = os.clock()
+			end
+		end)
+	end
 	local side = Kit.thumb()
 	local more = (side - 40) / 2
-	local b = Kit.button({ name = "Close", text = "", style = "ghost", size = UDim2.fromOffset(side, side), position = UDim2.new(1, more - 10, 0, 10 - more), anchor = Vector2.new(1, 0), zIndex = z or 3, sound = "back", onClick = onClick, parent = parent })
+	b = Kit.button({ name = "Close", text = "", style = "ghost", size = UDim2.fromOffset(side, side), position = UDim2.new(1, more - 10, 0, 10 - more), anchor = Vector2.new(1, 0), zIndex = z or 3, sound = "back", onClick = pressed, parent = parent })
 	b.BackgroundTransparency = 1
 	local st = b:FindFirstChildOfClass("UIStroke")
 	if st then
