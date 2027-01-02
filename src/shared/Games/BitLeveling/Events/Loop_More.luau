@@ -87,7 +87,7 @@ return {
 		{ "'Put the fern by the window'", "The roof was mended in June. Nobody mentioned it. The fern has its own shelf now, and so has the cat.", { act = "movein", home = 12, means = -0.5 } },
 		{ "Help them find a place nearby", "It's nine doors down. You can see each other's lights. You carried the cat, and it has never forgiven you.", { act = "friends", willpower = 1, setFlags = { "ll_single" } } },
 	}),
-	K.card("llh_match_3", "home", { chain = true }, "station", "Six Hundred Miles", "{llWho} has been offered a job. It's a good one, and it's six hundred miles away. They've got until the train goes to say yes. You're both on the platform with one coffee. 'Say something,' says {llWho}. 'Anything. Say something about the coffee.'", {
+	K.card("llh_match_3", "home", { chain = true }, "train", "Six Hundred Miles", "{llWho} has been offered a job. It's a good one, and it's six hundred miles away. They've got until the train goes to say yes. You're both on the platform with one coffee. 'Say something,' says {llWho}. 'Anything. Say something about the coffee.'", {
 		{ "'Don't go. Or I'll come too.'", "You said it at the same time as the whistle, so they made you say it again. The job went to somebody called Keith. You've still got the cup.", { act = "movein", home = 12, means = -1 } },
 		{ "'It's the best coffee I've ever had. Go.'", "They waved till the bend. There's a letter every month, and there's always something wrong with the coffee there.", { act = "friends", willpower = 1, setFlags = { "ll_single" } } },
 	}),
