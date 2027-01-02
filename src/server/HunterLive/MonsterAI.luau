@@ -319,6 +319,36 @@ function MonsterAI.prepare(m: any, now: number)
 end
 
 -- a blow (or a special's hit) on one victim, through the director's onHit, scaled
+-- ITS PACE. Everything that slows a monster or stops it goes through here. Each has its own end, and what is left when one
+-- ends decides: a blow that made it reel for a tenth of a second used to leave it at a standstill for as long as a
+-- frost that only slowed it (and for good where the frost was laid again and again). server/HunterLive/init.luau
+function MonsterAI.pace(m: any, now: number)
+	local least, left = math.huge, nil
+	for f, untilT in m.holds or {} do
+		if untilT <= now + 0.05 then
+			m.holds[f] = nil
+		else
+			least, left = math.min(least, f), true
+		end
+	end
+	if left then
+		m.hum.WalkSpeed = (m.def.speed or m.baseSpeed or 16) * least
+	elseif m.holds then
+		m.holds = nil
+		m.hum.WalkSpeed = m.baseSpeed or m.def.speed -- (an angered one is as fast as it was)
+	end
+end
+function MonsterAI.hold(m: any, factor: number, seconds: number, now: number)
+	m.holds = m.holds or {}
+	m.holds[factor] = math.max(m.holds[factor] or 0, now + seconds)
+	m.hum.WalkSpeed = math.min(m.hum.WalkSpeed, (m.def.speed or 16) * factor)
+	task.delay(seconds, function()
+		if m.hum.Parent and m.hum.Health > 0 then
+			MonsterAI.pace(m, os.clock())
+		end
+	end)
+end
+
 local function strike(m: any, v: any, mult: number, ctx: any, sp: any?)
 	if sp and (m.hushedUntil or 0) > ctx.now then
 		return -- (an heir took its special away: HunterLive/AuthorityArts)
@@ -1544,8 +1574,8 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
         m.occluded=if blocked then target else nil
         if blocked then
             m.lane=nil
-            -- (in the street, out of sight: it looks about where it came out, it doesn't stand there)
-            local to=waypoint or (pack and pack.street and MonsterAI.ask(pack,"prowl",m,now,ctx)) or ctx.navigation.rally(m,root.CFrame.Position,now)
+            -- (out of sight: it looks about where it came from, it doesn't stand there. In a hall just as in the street)
+            local to=waypoint or (pack and MonsterAI.ask(pack,"prowl",m,now,ctx)) or ctx.navigation.rally(m,root.CFrame.Position,now)
             local round=unheld(m,root.CFrame.Position,to,now)
             if round or routed then ctx.move(m,round or to)
             else go(to) end
@@ -1800,6 +1830,14 @@ function MonsterAI.update(monsters: { any }, ctx: any)
 		end
 		if m.model.Parent and m.cds then
 			if m.hum.Health > 0 then
+				if m.holds then
+					for _, untilT in m.holds do
+						if untilT <= now then
+							MonsterAI.pace(m, now)
+							break
+						end
+					end
+				end
 				passives(m, ctx, dt)
 			end
 			if m.empoweredUntil and m.empoweredUntil <= now then
