@@ -613,7 +613,9 @@ local function building(parent: Instance, center: Vector3, w: number, d: number,
 			if not hide[fk] then
 				local F = FACES[fk]
 				local ns = fk == "n" or fk == "s"
-				local size = if ns then V(w - .78, tall, 0.2) else V(0.2, tall, d - .78)
+				-- (a brick house has pale stones up its corners, a tenth of its width each: its windows stand between them)
+				local long = (if ns then w else d) * (if look == "brick" and f > 1 then 0.785 else 1) - .78
+				local size = if ns then V(long, tall, 0.2) else V(0.2, tall, long)
 				local out = F.dir * ((if ns then d / 2 else w / 2) + 0.035)
 				local band = role(deco({ Name = "Band", Size = size, Position = center + out + V(0, y + 0.03, 0), Color = col, Material = mat }, m), kind, F.turn)
 				-- (no balconies or deep sills over a shop's name: they hung before it)
