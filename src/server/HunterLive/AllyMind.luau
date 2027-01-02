@@ -396,6 +396,51 @@ function Mind.install(C: any): any
 		return to
 	end
 
+	-- TO A PLACE OUT IN THE OPEN (an island's ground, a street): round what stands in the way, over a ledge with a jump,
+	-- and still once they are there. (it was straight at it, every turn: they ran against a rock for as long as the place
+	-- lay behind it, and trod on the spot when they had arrived.) -> are they there
+	function M.walk(r: any, to: Vector3, now: number): boolean
+		local root = rootOf(r)
+		if not root then
+			return true
+		end
+		local pos = root.Position
+		local far = flat(to - pos).Magnitude
+		if far < (if r.there then 5 else 2.6) then
+			if not r.there then
+				r.there, r.goal, r.held, r.walkAt = true, nil, 0, nil
+				r.hum:MoveTo(pos)
+			end
+			return true
+		end
+		r.there = nil
+		-- (no nearer for a while: first a leap onto what is in front of them; and where nobody looks, they are simply there)
+		if not r.walkAt or not r.walkTo or flat(r.walkTo - to).Magnitude > 4 or far < r.walkFar - 2 then
+			r.walkAt, r.walkTo, r.walkFar, r.leapAt = now, to, far, nil
+		end
+		local late = now - r.walkAt
+		if late > 1.6 and now > (r.leapAt or 0) and not see(pos, pos + unit(to - pos) * 4) then
+			r.leapAt = now + 2.2
+			local up = math.sqrt(2 * workspace.Gravity * 9)
+			root.AssemblyLinearVelocity = unit(to - pos) * 15 + V3(0, up, 0)
+			return false
+		elseif late > 12 then
+			local seen = false
+			for _, p in game:GetService("Players"):GetPlayers() do
+				local c = p.Character and p.Character.PrimaryPart
+				seen = seen or c ~= nil and (c.Position - pos).Magnitude < 90
+			end
+			local hit = workspace:Raycast(to + V3(0, 6, 0), V3(0, -30, 0), under)
+			if not seen and hit then
+				r.walkAt = nil
+				r.model:PivotTo(CFrame.new(hit.Position + V3(0, 3.1, 0)) * r.model:GetPivot().Rotation)
+				return true
+			end
+		end
+		M.go(r, round(r, pos, to, now), nil, now)
+		return false
+	end
+
 	-- ── keeping up ──
 	local function placeFor(st: any, r: any): any
 		if r.place then

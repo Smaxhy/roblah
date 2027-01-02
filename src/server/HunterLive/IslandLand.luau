@@ -23,7 +23,7 @@
 		Land.builder(root, origin, pace?) -> B
 			B.group(name) ; B.put(name, pos, size, color, mat, solid?, rot?, o?) ; B.count
 			(pace: called after every part and every row of looking; it rests when its slice is used up)
-			o = { shape, clear, shine, shadow, wedge,
+			o = { shape, clear, shine, shadow, wedge, corner,
 			      role, turn    the world kit's mesh for this part (Hunter/WorldKit), and the degrees it is turned
 			      cover         only there for the parts-built look: gone once the mesh around it is on
 			      ghost         never seen itself: only its mesh is
@@ -177,7 +177,7 @@ function Land.builder(root: Instance, origin: Vector3, pace: (() -> ())?): any
 		if B.land and FEET[name] and not (o and o.loose) then
 			pos, size = plant(B.land, pos, size, rot or CFrame.identity)
 		end
-		local p: any = Instance.new(if o and o.wedge then "WedgePart" else "Part")
+		local p: any = Instance.new(if o and o.corner then "CornerWedgePart" elseif o and o.wedge then "WedgePart" else "Part")
 		p.Name = name
 		p.Anchored = true
 		p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth

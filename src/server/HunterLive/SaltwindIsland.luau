@@ -111,7 +111,8 @@ local function raise(x: number, z: number, d: number): number
 	-- the downs, with the gorge through them
 	local downs = Land.blob(x, z, -392, 170, 130, 300)
 	if downs > 0 then
-		h = math.max(h, 34 + math.min(9, downs * 0.3))
+		-- (level with the rope bridge where it is tied: its head lay under a bank eight studs high)
+		h = math.max(h, 34 + if x > -380 and math.abs(z - 374) < 44 then 0 else math.min(9, downs * 0.3))
 	end
 	local swell = Land.blob(x, z, 60, 110, 330, 230)
 	if swell > 0 then
@@ -297,12 +298,12 @@ Island.spots = {
 	land = { 60, 836 }, -- where a boat puts you down
 	boat = { 69, 868 }, -- the boat home
 	camp = { 60, 560 },
-	campSpawns = { { -90, 690 }, { 210, 620 }, { 50, 420 }, { -110, 480 }, { 206, 402 } },
+	campSpawns = { { -96, 650 }, { 210, 620 }, { 50, 420 }, { -110, 480 }, { 206, 402 } },
 	eggs = { { -930, 60 }, { -860, 40 }, { -790, 90 }, { -980, 190 }, { -900, 250 }, { -810, 220 } },
 	broods = { { 832, -66 }, { -306, -150 }, { -560, -580 } },
 	relay = { -1072, -200 },
 	wreck = { -632, 886 },
-	people = { { -58, 474 }, { 640, 170 }, { 1132, 712 }, { 850, -470 } },
+	people = { { -58, 474 }, { 648, 182 }, { 1132, 712 }, { 850, -470 } },
 	chests = { { 1074, 706 }, { -470, 160 }, { WATCH[2][1] - 8, WATCH[2][3] }, { last[1], last[3], y = last[2] }, { 906, -486 } },
 	packs = { { 420, 300 }, { -700, 260 }, { 560, -800 }, { 560, 520 } },
 	gate = { 138, -150 },
@@ -351,7 +352,7 @@ function Island.build(B: any, sign: any)
 	B.group("Shore")
 	Ground.shore(B, land, { sand = { sand = C(206, 178, 126), grass = C(206, 178, 126), salt = C(224, 216, 210), glass = C(168, 190, 176), ruin = C(196, 178, 136), slope = C(136, 126, 112), hive = C(196, 158, 104), chalk = C(222, 212, 190) }, KINDS = KINDS })
 	B.group("Banks")
-	Ground.banks(B, land, { most = 13, corners = 40, KINDS = KINDS })
+	Ground.banks(B, land, { most = 13, corners = 40, ends = false, KINDS = KINDS })
 	local ctx = { land = land, sign = sign, KINDS = KINDS, inside = inside, lagoon = lagoon, paths = paths }
 	Regions.build(B, ctx)
 	Nest.build(B, ctx, rooms)

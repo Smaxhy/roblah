@@ -466,7 +466,7 @@ Scaling.BESIDE = {
 }
 function Scaling.beside(unit: number, rank: number, ally: number, class: string?): number
 	local B, d = Scaling.BESIDE, math.floor(ally) - math.floor(rank)
-	return unit * Scaling.ALLY * B.help[math.clamp(math.floor(rank), 1, 6)] * ((B.class :: any)[class or ""] or 1) * (if d > 0 then B.over else B.under ^ -d)
+	return unit * Scaling.EDGE.blow * Scaling.ALLY * B.help[math.clamp(math.floor(rank), 1, 6)] * ((B.class :: any)[class or ""] or 1) * (if d > 0 then B.over else B.under ^ -d)
 end
 function Scaling.allyDamage(): { number }
 	local out = {}
@@ -574,13 +574,13 @@ Scaling.ISLAND = {
 	dance = { 0.5, 0.6 }, gather = 2, split = 0.6, frenzy = { time = 14, dmg = 1.3, pace = 0.7 }, toll = { 0.06, 0.05 }, returns = 1,
 }
 -- who is really there: ISLAND is a full crew's (`floor` of them or more), `alone` is one Hunter's, and between the two it
--- goes slowly at first (squared: evenly, four and seven Hunters had it harder than two or twelve). (It was eight Hunters' island whoever came: alone, everything had eleven times its Health and a blow on the
+-- goes slowly at first (cubed: evenly, four and seven Hunters had it harder than two or twelve). (It was eight Hunters' island whoever came: alone, everything had eleven times its Health and a blow on the
 -- lord counted for a quarter, so that even an SSS+ did nothing to them.) n: how many Hunters there are
 Scaling.ISLAND.alone = { pack = 2.2, bite = 1.7, warden = 0.75, hp = 1.6, dmg = 1.15, gather = 0.9, split = 0.85, mark = 0.6 }
 Scaling.ISLAND.mark = 1 -- (times `dance`, what its great blows take)
 function Scaling.islandCrew(n: number): any
 	local I = Scaling.ISLAND
-	local k = math.clamp((n - 1) / (I.floor - 1), 0, 1) ^ 2
+	local k = math.clamp((n - 1) / (I.floor - 1), 0, 1) ^ 3
 	local out: any = { n = math.clamp(n, 1, I.floor) }
 	for what, one in I.alone do
 		out[what] = one + (I[what] - one) * k
@@ -599,8 +599,9 @@ end
 -- S-ranks; hp: times that (Scaling.OPEN's time); adds: his sparks
 Scaling.KETTLE = { hp = { 1.1, 1.3, 1.6, 2, 2.6, 3.6 }, bite = { 0.9, 1, 1.15, 1.3, 1.5, 1.9 } }
 -- each: what every Hunter after the first adds to it (four of them are quicker than one). blow: how much of a blow of
--- his there is for one Hunter on his stones, for two, three, four and more (the owner: "base them on the amount of players")
-Scaling.BELLOWS = { floor = 1, hp = 1.5, each = 0.7, blow = { 0.75, 0.85, 0.93, 1 }, adds = { hp = 1.6, bite = 1.3 }, pay = { first = { xp = 0.9, money = 7, glass = 4, stars = 3 }, again = { xp = 0.3, money = 2.2, glass = 1, stars = 2 } } }
+-- his there is for one Hunter on his stones, for two, three, four and more; drive: how much more than elsewhere
+-- one part of his breath can cost him (with less Health he was driven off before a melee Hunter had got to him) (the owner: "base them on the amount of players")
+Scaling.BELLOWS = { floor = 1, hp = 1.5, each = 0.7, blow = { 0.75, 0.85, 0.93, 1 }, drive = 1.35, adds = { hp = 1.6, bite = 1.3 }, pay = { first = { xp = 0.9, money = 7, glass = 4, stars = 3 }, again = { xp = 0.3, money = 2.2, glass = 1, stars = 2 } } }
 
 function Scaling.bellowsBlow(n: number): number
 	local list = Scaling.BELLOWS.blow
@@ -733,7 +734,7 @@ Scaling.EASE = {
 		phases = { 2, 3, 3, 3, 3, 4 }, adds = 0.8, rage = 1.3, bite = 0.45,
 	},
 	crisis = {
-		hp = { 0.27, 0.35, 0.29, 0.265, 0.26, 0.34 }, dmg = { 1.15, 0.84, 0.81, 1.02, 0.98, 0.98 }, mid = 0.6, pace = 1, warn = 1.05, open = 3,
+		hp = { 0.27, 0.35, 0.29, 0.265, 0.26, 0.34 }, dmg = { 1.15, 0.84, 0.81, 1.02, 0.98, 0.98 }, mid = 0.6, pace = 0.8, warn = 1.05, open = 3,
 		phases = { 3, 3, 4, 4, 4, 4 }, adds = 0.8, rage = 1.3, bite = 0.6,
 	},
 }

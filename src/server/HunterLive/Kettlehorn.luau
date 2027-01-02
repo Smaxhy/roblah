@@ -54,6 +54,17 @@ end
 local FLOOR, SHORE = Rules.HEX.floor, Rules.HEX.shore -- (the pillars you fight on, and the shore of the lake)
 local SKILLET, ORGAN, POUR = Rules.BY.skillet, Rules.BY.organ, Rules.BY.pour
 
+-- (which of its four steps the Long Pour is on at a place: it goes down in falls, each straight across it)
+local function pourStep(x: number, _: number): number
+	local pts = POUR.shape[3]
+	for i = 1, #pts - 1 do
+		if pts[i][3] ~= pts[i + 1][3] and x > (pts[i][1] + pts[i + 1][1]) / 2 then
+			return pts[i][3]
+		end
+	end
+	return pts[#pts][3]
+end
+
 -- ── the shape ─────────────────────────────────────────────────────────────────
 local function inside(x: number, z: number): number
 	local d = Land.blob(x, z, 0, -40, 1196, 806)
@@ -65,7 +76,14 @@ local function inside(x: number, z: number): number
 	d = math.min(d, -Land.blob(x, z, -720, -800, 280, 170, -0.2)) -- the northwest bay
 	d = math.min(d, -Land.blob(x, z, 1160, -430, 190, 130)) -- the east bay
 	d = math.min(d, -Land.blob(x, z, -780, 760, 220, 130, -0.2)) -- the southwest bay
-	return d + Land.roll(x, z, 84, 5) * 17 + Land.roll(x, z, 31, 2) * 9
+	d += Land.roll(x, z, 84, 5) * 17 + Land.roll(x, z, 31, 2) * 9
+	-- (the bay stops short of the Organ: its floor has a bank all round)
+	d = math.max(d, Rules.within(ORGAN, x, z) + 34)
+	-- (the Long Pour built itself two arms out into the sea, and runs down between them)
+	if x < -1000 and x > -1204 then
+		d = math.max(d, Rules.within(POUR, math.max(x, -1186), z) + 40)
+	end
+	return d
 end
 -- (the town's basin: its bed is under the sea)
 local function deep(x: number, z: number): number
@@ -116,12 +134,12 @@ local function raise(x: number, z: number, d: number): number
 		end
 	end
 	local w = Rules.within(POUR, x, z)
-	if w > -44 then
-		local at = Rules.level(POUR, 0, x, z) - POUR.rest
-		if w > 0 then
+	if w > -66 then -- (two cells of bank: a single one is levelled again)
+		local at = pourStep(x, z)
+		if w > -8 then -- (never narrower than two cells: a lone one is filled in again)
 			return math.max(2, at - 8)
 		end
-		h = if math.abs(x + 653) < 34 then at else math.clamp(h, at, at + 8) -- (low under the bridge)
+		h = pourStep(x + 28, z) + 8 -- (a bank that stands over it even when it is high, and over the step above it)
 	end
 	return h
 end
@@ -175,7 +193,7 @@ local paths = {
 	{ id = "strand", w = 26, look = SLAB, mat = M.Slate, nodes = { { 0, 5, 668 }, { 0, 10, 590 }, { 0, 18, 500 } } },
 	-- the new way up: lava that ran out of the crack in the south face, gone cold (nobody gets to it until the plug is blown out)
 	{ id = "stair", w = 22, look = FLOW, mat = M.Basalt, bank = BLACKROCK, nodes = { { 0, 18, 500 }, { 60, 34, 404 }, { -66, 50, 330 }, { 80, 76, 258 }, { -84, 110, 186 }, { 84, 152, 124 }, { -56, 196, 66 }, { 22, 234, 14 }, { 0, 252, -34 }, { 0, SHORE, -54 }, { 0, SHORE, -74 } } },
-	{ id = "east", w = 20, look = TROD, nodes = { { 0, 18, 500 }, { 180, 18, 510 }, { 330, 26, 480 }, { 452, 26, 440 }, { 590, 26, 420 }, { 724, 26, 376 }, { 806, 34, 230 }, { 858, 42, 70 }, { 838, 50, -90 }, { 772, 58, -214 }, { 640, 58, -430 }, { 540, 42, -520 }, { 400, 26, -596 }, { 240, 18, -630 }, { 96, 18, -632 } } },
+	{ id = "east", w = 20, look = TROD, nodes = { { 0, 18, 500 }, { 180, 18, 510 }, { 330, 26, 480 }, { 452, 26, 440 }, { 590, 26, 420 }, { 724, 26, 376 }, { 806, 34, 230 }, { 858, 42, 70 }, { 838, 50, -90 }, { 772, 58, -214 }, { 862, 58, -268 }, { 862, 58, -356 }, { 780, 58, -436 }, { 640, 58, -430 }, { 540, 42, -520 }, { 400, 26, -596 }, { 240, 18, -630 }, { 96, 18, -632 } } },
 	{ id = "head", w = 16, look = TROD, nodes = { { 858, 42, 70 }, { 960, 50, 74 }, { 1060, 58, 70 } } },
 	{ id = "loft", w = 14, look = SLAB, mat = M.Basalt, plain = true, nodes = { { 590, 26, 420 }, { 618, 34, 468 }, { 660, 42, 494 } } },
 	{ id = "terrace", w = 16, look = C(216, 204, 190), mat = M.Limestone, plain = true, nodes = { { 772, 58, -214 }, { 806, 66, -290 }, { 752, 82, -352 }, { 690, 98, -340 }, { 640, 106, -290 } } },
@@ -184,7 +202,7 @@ local paths = {
 	{ id = "west", w = 20, look = TROD, nodes = { { -656, 58, -196 }, { -724, 42, -90 }, { -756, 34, 40 }, { -770, 34, 160 }, { -704, 26, 290 }, { -584, 26, 414 }, { -430, 26, 486 }, { -230, 26, 506 }, { 0, 18, 500 } } },
 	{ id = "cape", w = 16, look = TROD, nodes = { { -756, 34, 40 }, { -880, 34, 20 }, { -1000, 34, 50 }, { -1090, 34, 70 } } },
 	{ id = "shore", w = 16, look = TROD, nodes = { { -880, 34, 20 }, { -960, 26, -110 }, { -1030, 10, -214 } } },
-	{ id = "dyke", w = 12, look = C(92, 72, 68), mat = M.Basalt, plain = true, nodes = { { -330, 26, 494 }, { -322, 18, 440 }, { -306, 20, 386 }, { -300, 26, 344 } } },
+	{ id = "dyke", w = 12, look = C(92, 72, 68), mat = M.Basalt, plain = true, nodes = { { -330, 26, 494 }, { -324, 24, 446 }, { -318, 18, 418 }, { -306, 20, 386 }, { -300, 26, 344 } } },
 	-- up from the water, under the wave, to the road by the Skillet
 	{ id = "held", w = 17, look = FLOW, mat = M.Basalt, plain = true, nodes = { { -403, 2, 742 }, { -396, 2, 722 }, { -387, 10, 668 }, { -380, 18, 624 }, { -352, 20, 556 }, { -330, 26, 494 } } },
 	{ id = "quay", w = 18, look = OLD, mat = M.Cobblestone, plain = true, bank = C(82, 98, 100), nodes = { { 0, 18, -632 }, { 0, 12, -664 }, { 0, 2, -696 }, { 0, -6, -728 }, { 0, -6, -768 } } },
@@ -234,7 +252,7 @@ Island.spots = {
 	station = { -300, 330 },
 	gauges = { { -120, 420 }, { -470, 440 }, { 424, 396 }, { 620, -440 }, { -604, -330 } }, -- listening stones, by the edge of the lava
 	valves = { { 836, -250 }, { 712, -312 }, { 640, -268 } },
-	people = { { 664, 500 }, { 1070, 66 }, { -1090, 80 } },
+	people = { { 661, 495 }, { 1070, 66 }, { -1090, 80 } },
 	pilot = { -838, 238 },
 	nests = { { -650, 380 }, { -1036, -206 } },
 	packs = { { 770, 300 }, { -480, -500 }, { 320, -616 }, { -740, 90 } },
@@ -366,16 +384,54 @@ function Island.build(B: any, sign: any)
 		p:SetAttribute("Rest", y)
 		return p
 	end
-	for _, f in { SKILLET, ORGAN } do
-		-- (rows across the ellipse, so that no edge of it shows a corner of the sheet)
-		local s = f.shape
-		local n = 7
-		for k = 1, n do
-			local v = (k - 0.5) / n * 2 - 1
-			local w = s[4] * math.sqrt(1 - math.max(0, math.abs(v) - 1 / n) ^ 2) * 2 + 12
-			local c, q = math.cos(s[6]), math.sin(s[6])
-			sheet(f, s[2] - q * v * s[5], s[3] + c * v * s[5], w + 10, s[5] * 2 / n + 0.6, f.rest, -s[6])
+	-- (the sheets lie in the beds of the land itself, cell by cell, and reach a little into the rock round them: the bank
+	-- stands over the lava at its highest, and no edge of a sheet is ever seen)
+	local c = land.cell
+	local function beds(f: any, i0: number, i1: number, j0: number, j1: number, bed: (number, number) -> number?): { [number]: { [number]: number } }
+		local rows, all = {}, {}
+		for j = j0, j1 do
+			all[j] = {}
+			local i = i0
+			while i <= i1 do
+				local y = bed((i + 0.5) * c, (j + 0.5) * c)
+				if y then
+					local from = i
+					all[j][i] = y
+					while i < i1 and bed((i + 1.5) * c, (j + 0.5) * c) == y do
+						i += 1
+						all[j][i] = y
+					end
+					-- (a row just like the one before it makes that one longer)
+					local joined = false
+					for _, r in rows do
+						if r.a == from and r.b == i and r.y == y and r.j1 == j - 1 then
+							r.j1, joined = j, true
+						end
+					end
+					if not joined then
+						table.insert(rows, { a = from, b = i, j0 = j, j1 = j, y = y })
+					end
+				end
+				i += 1
+			end
 		end
+		for _, r in rows do
+			-- (not out over a fall: there the next sheet down begins)
+			local w0, w1 = 3, 3
+			for j = r.j0, r.j1 do
+				local l, q = all[j][r.a - 1], all[j][r.b + 1]
+				w0, w1 = if l and l ~= r.y or not land.isLand((r.a - 0.5) * c, (j + 0.5) * c) then 0 else w0, if q and q ~= r.y then 0 else w1
+			end
+			sheet(f, (r.a + r.b + 1) / 2 * c + (w1 - w0) / 2, (r.j0 + r.j1 + 1) / 2 * c, (r.b - r.a + 1) * c + w0 + w1, (r.j1 - r.j0 + 1) * c + 6, r.y)
+		end
+		return all
+	end
+	for _, f in { SKILLET, ORGAN } do
+		local s = f.shape
+		local r = math.max(s[4], s[5]) + c
+		beds(f, math.floor((s[2] - r) / c), math.floor((s[2] + r) / c), math.floor((s[3] - r) / c), math.floor((s[3] + r) / c), function(x: number, z: number): number?
+			return if Rules.within(f, x, z) > -24 and land.isLand(x, z) and land.ledge(x, z) < f.high then f.rest else nil
+		end)
 	end
 	do
 		-- (the lake in the crater: a sheet for each row, as wide as the crater is there)
@@ -386,23 +442,45 @@ function Island.build(B: any, sign: any)
 		end
 	end
 	do
-		local pts = POUR.shape[3]
-		for i = 1, #pts - 1 do
-			local a, b = pts[i], pts[i + 1]
-			local dx, dz = b[1] - a[1], b[2] - a[2]
-			local len = math.sqrt(dx * dx + dz * dz)
-			local turn = math.atan2(dx, dz)
-			if math.abs(a[3] - b[3]) < 1 then
-				sheet(POUR, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, POUR.shape[2] * 2 + 6, len + 4, a[3] + POUR.rest, turn)
-			else
-				-- (a fall: the lip bends over, the face hangs)
-				local mid = V((a[1] + b[1]) / 2, (a[3] + b[3]) / 2 + POUR.rest, (a[2] + b[2]) / 2)
-				B.put("LavaFall", mid, V(POUR.shape[2] * 2 + 2, a[3] - b[3] + 2, 5), LAVA, M.CrackedLava, false, A(0, turn, 0) * A(-0.14, 0, 0))
-				for s2 = -1, 1, 2 do
-					local side = V(math.cos(turn), 0, -math.sin(turn)) * s2 * (POUR.shape[2] + 6)
-					B.put("Basalt", mid + side - V(0, 6, 0), V(13, a[3] - b[3] + 18, 13), BLACKROCK, M.Basalt, true, A(0.05, turn + s2 * 0.4, 0), { shadow = true })
+		local function bed(x: number, z: number): number?
+			if Rules.within(POUR, x, z) <= -8 or x < -1204 or not land.isLand(x, z) then
+				return nil
+			end
+			local at = pourStep(x, z)
+			return if land.ledge(x, z) < at + 2.6 then at + POUR.rest else nil
+		end
+		local rows = beds(POUR, math.floor(-1232 / c), math.floor(-400 / c), math.floor(-400 / c), math.floor(-180 / c), bed)
+		-- its falls: wherever a cell of it lies next to a lower one, a curtain over the edge between them
+		local runs = {}
+		for j, row in rows do
+			for i, y in row do
+				local low = row[i - 1]
+				if low and low < y - 1 then
+					table.insert(runs, { i = i, j = j, n = 1, y = y, low = low })
+				elseif not low then
+					-- (its mouth, into the sea; or over a low place in its bank)
+					local x, z = (i - 0.5) * c, (j + 0.5) * c
+					local g = if land.isLand(x, z) then land.ledge(x, z) else -7
+					if g < y - 1 then
+						table.insert(runs, { i = i, j = j, n = 1, y = y, low = g })
+					end
 				end
 			end
+		end
+		table.sort(runs, function(p, q)
+			return if p.i ~= q.i then p.i > q.i else p.j < q.j
+		end)
+		for n = #runs, 2, -1 do
+			local p, q = runs[n - 1], runs[n]
+			if p.i == q.i and p.y == q.y and p.low == q.low and p.j + p.n == q.j then
+				p.n += q.n
+				table.remove(runs, n)
+			end
+		end
+		for _, r in runs do
+			-- (a fall: the lip bends over, the face hangs, clear of the rock's own columns)
+			local tall = r.y - r.low
+			B.put("LavaFall", V(r.i * c - 5.8, (r.y + r.low) / 2 + 1.5, (r.j + r.n / 2) * c), V(r.n * c, tall + 5, 5), LAVA, M.CrackedLava, false, A(0, pi / 2, 0) * A(0.06, 0, 0))
 		end
 		-- its spring: out of a gash in the mountain
 		B.put("LavaFall", V(-420, 104, -212), V(40, 70, 5), LAVA, M.CrackedLava, false, A(0, -pi / 2 + 0.1, 0) * A(-0.2, 0, 0))
@@ -467,7 +545,7 @@ function Island.build(B: any, sign: any)
 	for k, q in Boilover.slabs(land.breathe) do
 		local at = q.cf.Position
 		if at.Y + q.size.Y / 2 > (if land.isLand(at.X, at.Z) then land.floor(at.X, at.Z) - 3 else -4) then
-			B.put("HeldStone", at, q.size, C(64, 64, 74):Lerp(C(46, 46, 54), hash(k, 7)), M.Basalt, true, q.cf.Rotation)
+			B.put("HeldStone", at, q.size, C(64, 64, 74):Lerp(C(46, 46, 54), hash(k, 7)), M.Basalt, true, q.cf.Rotation, if q.wedge then { wedge = true } else nil)
 		end
 	end
 	for k, q in Boilover.toes() do
@@ -484,7 +562,7 @@ function Island.build(B: any, sign: any)
 		local at = Boilover.frame * V(Boilover.DOOR.x + 6.4, 0, -86)
 		Props.lantern(B, on(at.X, at.Z), C(255, 214, 140), 30)
 	end
-	Props.sign(B, on(-364, 606), 2.9, "THE BOILOVER  ↓\nit stopped here", sign)
+	Props.sign(B, on(-350, 606), 2.9, "THE BOILOVER  ↓\nit stopped here", sign)
 	B.group("Landing")
 	Props.pier(B, V(0, 5, 660), V(0, 5, 800), 22)
 	Props.boat(B, V(24, -1, 762), 0, C(206, 92, 52))
@@ -709,10 +787,9 @@ function Island.build(B: any, sign: any)
 	-- ── along the ways ──
 	B.group("Wayside")
 	Props.trail(B, land, {
-		step = 27, stone = C(74, 70, 78), skip = { strand = true, dyke = true, quay = true, loft = true, terrace = true },
-		turf = function(x: number, z: number): Color3
-			local K = KINDS[land.kindAt(x, z) or "ash"]
-			return K.top:Lerp(K.alt, 0.3 + hash(x, z, 9) * 0.5)
+		step = 27, stone = C(74, 70, 78), rocks = true, skip = { held = true, strand = true, dyke = true, quay = true, loft = true, terrace = true },
+		turf = function()
+			return nil -- (no grass on this rock: strips of it would only be loose slabs)
 		end,
 		grow = function(at: Vector3, h: number, x: number, z: number)
 			local kind = land.kindAt(x, z)
@@ -731,7 +808,9 @@ function Island.build(B: any, sign: any)
 		end,
 	})
 	B.group("Banks")
-	Ground.banks(B, land, { most = 8, corners = 26, KINDS = KINDS })
+	Ground.banks(B, land, { most = 8, corners = 26, KINDS = KINDS, keep = function(x: number, z: number): boolean
+		return Boilover.covers(x, z, 0) -- (under the wave there is only its own rock)
+	end })
 
 	-- ── the coast ──
 	B.group("Coast")

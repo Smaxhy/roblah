@@ -312,8 +312,15 @@ function Grey.install(c: any, A: any, h: any): any
 					A.back("boram")
 				elseif Kit.flat(at, run.camp) < T.wide then
 					f.r.hum.WalkSpeed = 15
-					f.r.hum:MoveTo(run.camp + V(rng:NextNumber(-12, 12), 0, rng:NextNumber(-12, 12)))
-					task.wait(6)
+					local to = run.camp + V(rng:NextNumber(-12, 12), 0, rng:NextNumber(-12, 12))
+					for _ = 1, 24 do
+						if Npcs.walk then
+							Npcs.walk(f.r, to, os.clock())
+						else
+							f.r.hum:MoveTo(to)
+						end
+						task.wait(0.25)
+					end
 					Npcs.removeResponder(f.r)
 				else
 					f.r.model:SetAttribute("Doing", "sit")

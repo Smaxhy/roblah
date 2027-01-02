@@ -133,6 +133,7 @@ function Ground.banks(B: any, land: any, o: any)
 	end
 	local ends: { [string]: number } = {}
 	local corners: { any } = {}
+	local capped: { [string]: boolean } = {} -- (the outer corners that are filled in)
 	local covered: { [string]: boolean } = {} -- (the cell edges a bank lies against, by the edge's middle)
 	for q, d in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
 		local dx, dz = d[1], d[2]
@@ -148,6 +149,9 @@ function Ground.banks(B: any, land: any, o: any)
 				return nil
 			end
 			local foot = V((a + 0.5 + dx * 0.5) * c, 0, (b + 0.5 + dz * 0.5) * c)
+			if o.keep and o.keep(foot.X, foot.Z) then
+				return nil
+			end
 			local cut = false
 			for _, p in land.paths do
 				cut = cut or not p.cave and Land.onPath(p, foot.X, foot.Z) - p.w / 2 < c * 0.5 + 1
@@ -189,10 +193,56 @@ function Ground.banks(B: any, land: any, o: any)
 				local h = hash(k, i, q + 14)
 				local K = o.KINDS[kind or "grass"] or o.KINDS.grass
 				local deep = math.min(tall * (1.05 + h * 0.4), 13)
-				B.put("Bank", foot + out * (deep / 2 - 0.5) + V(0, y + 0.08 - (tall + 0.1) / 2, 0), V(n * c + 0.4, tall + 0.1, deep), K.top:Lerp(K.alt, 0.3 + h * 0.3):Lerp(BLACK, 0.05), K.mat, true, rot, { wedge = true })
+				-- ITS ENDS ARE NEVER CUT OFF: where it stops with nothing beside it, it slopes down sideways too. Round an
+				-- outer corner that piece lies beyond its end, between it and the bank round the corner; where a way passes,
+				-- it takes the last few studs of the bank itself
+				local across = V(math.abs(dz), 0, math.abs(dx))
+				local right = rot.RightVector
+				local cutAt = { [0] = 0, [1] = 0 }
+				local look = K.top:Lerp(K.alt, 0.3 + h * 0.3):Lerp(BLACK, 0.05)
+				local mid_ = y + 0.08 - (tall + 0.1) / 2
+				for e = 0, 1 do
+					local to = if e == 0 then k - 1 else k + n
+					if to < -along or to >= along or step(i, to) then
+						continue
+					end
+					local hi = high(if dx ~= 0 then i else to, if dx ~= 0 then to else i) or -99
+					local lo = high(if dx ~= 0 then i + dx else to, if dx ~= 0 then to else i + dz) or -99
+					if lo > y - 2 then
+						continue -- (it runs into higher ground)
+					end
+					local tip = foot + across * (e - 0.5) * n * c
+					local dir = across * (e * 2 - 1)
+					local w = math.min(deep, c * 0.42)
+					if o.ends == false or not B.close(tip, 22) then
+						continue -- (far from every way nobody sees how it ends)
+					end
+					local beyond = hi < y - 2
+					if beyond then
+						local m = tip + dir * (w / 2) + out * (deep / 2)
+						for _, p in land.paths do
+							beyond = beyond and (p.cave or Land.onPath(p, m.X, m.Z) > p.w / 2 + deep * 0.7)
+						end
+						beyond = beyond and lo > -90 and hi > -90 and lo > y - tall - 1
+					end
+					if beyond then
+						local key = tip.X .. " " .. tip.Z
+						if capped[key] then
+							continue
+						end
+						capped[key] = true
+					else
+						cutAt[e] = w
+					end
+					-- (the block stands in its corner with its high edge against the bank and the cliff)
+					local plus = dir:Dot(right) > 0
+					B.put("Bank", tip + dir * (if beyond then w / 2 - 0.2 else -w / 2) + out * (deep / 2 - 0.5) + V(0, mid_, 0), if plus then V(w, tall + 0.1, deep) else V(deep, tall + 0.1, w), look, K.mat, true, rot * A(0, if plus then pi else -pi / 2, 0), { corner = true })
+				end
+				local less = cutAt[0] + cutAt[1]
+				B.put("Bank", foot + across * ((cutAt[0] - cutAt[1]) / 2) + out * (deep / 2 - 0.5) + V(0, mid_, 0), V(n * c + 0.4 - less, tall + 0.1, deep), look, K.mat, true, rot, { wedge = true })
 				for e = 0, n - 1 do
-					local p = foot + V(math.abs(dz), 0, math.abs(dx)) * (e + 0.5 - n / 2) * c
-					covered[p.X .. " " .. p.Z] = true
+					local p = foot + across * (e + 0.5 - n / 2) * c
+					covered[p.X .. " " .. p.Z] = not (e == 0 and cutAt[0] > 0 or e == n - 1 and cutAt[1] > 0)
 				end
 				-- (its ends: remembered, for the corners)
 				for e = 0, 1 do

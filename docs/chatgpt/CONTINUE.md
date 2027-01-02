@@ -1,4 +1,4 @@
-# BitLeveling: everything that still needs doing (January 2, 2027)
+# BitLeveling: everything that still needs doing (January 2, 2027, whole handover)
 
 For ChatGPT (or anybody who goes on with the game). Copy all of it, or let it read this file in the repository.
 
@@ -10,6 +10,10 @@ the dungeons behind them. Life cards like a life sim, a 3D city to walk, real-ti
 ## 0. Start here
 
 - **Repository:** `Smaxhy/roblah`. **Branch with the game:** `claude/ecstatic-davinci-cwtaud` (not `main`).
+- **You do everything from here on.** Claude has stopped. Nobody else changes the code.
+- **If you already have a branch** (`codex/first-20-minutes`): first merge the newest
+  `claude/ecstatic-davinci-cwtaud` into it. Keys, tips, birthdays, the first Gates and rank-ups changed there on January 2.
+  Keep both sides, then run `life_story_check`, `first_tips_check`, `early_gates_check`, `start_safe_check pc` and `phone`.
 - **Work on a branch of your own**, made from that one, named `codex/<what you do>`. Don't push to the game's branch and
   don't rewrite anybody's history. One task, one branch, small commits.
 - **Read first:** `docs/HANDOFF.md` sections 0 to 5 (what exists, how to build, where things are), then only the section or
@@ -46,97 +50,132 @@ python3 tests/safety_scan.py src/shared/Games/BitLeveling     (must be 0 hits)
 
 ---
 
-## A. The bug list from my play test (January 2)
+## A. My play test of January 2: what is fixed, and what is still open
 
-**Claude is finishing these right now.** Take one only if I tell you so, or you will both change the same files. "In" means
-it is on the game's branch and passes its own tests, but still has to be seen in Studio.
+"Fixed" means: in the code and through its own tests. **Nobody has seen any of it in Studio.** So A1 is the first job: go
+through this list in the game. If you can't open Studio, give me the list to check, with exactly where to go.
 
-### A1. Monsters' models in dungeons (most important)
+| What I reported | State | Where to look |
+|---|---|---|
+| Monsters in dungeons had no models | fixed; play for an hour, see A2 | any Gate |
+| Monsters too bright, freezing, plain shapes while loading | fixed | any Gate |
+| Floating, flickering, misplaced pieces in dungeons | fixed | at least five kinds of Gate, also "roots" and "cavern" |
+| Health halved on entering, alarm that never stops after a Gate | fixed | any Gate |
+| Bosses too long and too strong, Hunter too weak | fixed; maybe too easy on Hard now | one boss of every rank |
+| Boss scenes' animation | fixed, one camera fault open (A6) | boss arrivals and last blows |
+| Early Gates boring, faster double rank-up | fixed | E and D Gates |
+| Mage ultimates slow, Restless Grave, C flash, camera in ultimates | fixed | every ultimate once |
+| Clothes, accessories, slow creator | fixed, small things open (A7) | creator, gear page |
+| House view, signs, buildings, shops | fixed, small things open (A7) | home, every street |
+| Summoner: saved monsters, lineup, failing, MP drain, looks, spacing | fixed, spacing open (A3) | Necromancer, Gravecaller |
+| Events of its own for each Monarch | in | as a Monarch |
+| Keys explained, own guild easy to find, reason to age up | in | F1, guild page > YOUR OWN, the +1 YEAR button |
+| Every life's story nearly the same | better, still repeats (A4) | several lives in a row |
+| Kettlehorn: volcano raised by a man from THE SYSTEM, films, map | fixed, see A5 | mod menu > New |
+| No damage on Kettlehorn, bosses by number of players | fixed | island alone and with friends |
+| Signs on the boats, fog on Jeju, PLACES YOU KNOW | done | island start, DO page |
+| THE SYSTEM as a hidden quest from A rank | in | mod menu, THE SYSTEM's row > Quest |
 
-- **What I saw:** every monster, boss and raised monster was plain pale shapes instead of its model.
-- **Most likely cause, fixed:** after the game had used 1.5 GB more memory, `src/client/KitDresser.luau` took away every
-  monster's model until you left. It now only thins out the city and ends by itself. Also changed:
-  `src/shared/Hunter/KitFromData.luau`, `src/shared/Hunter/MonsterKit.luau`.
-- **To do:** play for an hour in Studio and check that monsters keep their models. If not, read the output window for lines
-  that begin with `[BitLeveling] dresser:` or `[BitLeveling] kit:`. They say why.
-- **Still open:**
-  - monsters are washed out or nearly white in some Gates (too much light, too many highlights);
-  - the plain shapes shown while a model loads must look right too, with no piece missing or in the air;
-  - monsters a summoner raised look bad: big glowing parts, hard to recognize.
-- **Tests:** `kit_runtime_check`, `monster_wear_check`, `monster_solids_check`, `monster_models_check`.
+### A1. See all of it in Studio
 
-### A2. Dungeons
+Go down the table. For each line: works, or a picture and what is wrong. Fix what is wrong before anything in part B.
 
-- In: monsters no longer freeze; less light beside bosses.
-- Still open: walls, doors and props that float, stand in each other, flicker or come up through the floor. Go through at
-  least five kinds of dungeon. Files: `src/server/HunterLive/DungeonBuilder.luau`, `DungeonLandmarks.luau`,
-  `DungeonScenes.luau`, `Themes/`.
+### A2. Monsters' models over a long time
 
-### A3. Clothes and the character creator
+The likely cause was `src/client/KitDresser.luau`: after 1.5 GB more memory it took every model away until you left. It now
+only thins out the city and ends by itself. Play for an hour. If models still go, read the output window for lines that
+begin with `[BitLeveling] dresser:` or `[BitLeveling] kit:`; they say why.
+Tests: `kit_runtime_check`, `monster_wear_check`, `monster_solids_check`, `dungeon_float_check`.
 
-- In: no dark patches or skin on top of the sleeves, accessories sit on what you wear, the creator answers faster.
-- Still open: the loose braid that stands off the head; a choker, gloves and a few earrings are hidden by big clothes; a
-  small skin-colored spot on top of the hair.
-- Two tests fail at a count and have to be looked into: `lune run tools/ui/look_flow` (1,212 of 1,269 pieces have a way to get them)
-  and `look_pics_check`.
-- Not finished: `one_body_check`, `hair_fit_check`, `body_gear_check`, `player_look_check`, `people_look_check`,
-  `far_figures_check`, `avatar_check`, `first_screen_check`.
+### A3. Raised monsters stand in each other
 
-### A4. The house and the city
+In open ground, when all of them attack one monster, about 8 to 10% of their bodies still overlap (the worst pair by a third).
+The limit in `raised_room_check` is 8%, so it sometimes passes and sometimes fails. Each should have a place of its own round
+the target. Files: `src/server/HunterLive/Risen.luau`, `src/client/Raised.luau`, `src/shared/Hunter/GraveRanks.luau`. If there
+is a branch `claude/wip-summon-open`, it holds the last unfinished try. Tests: `raised_room_check`, `raised_keep_check`,
+`necro_check` (its one time limit of 6 ms fails on a busy computer).
 
-- In: you no longer look outside or under the map at home; signs, shop fronts and houses put right.
-- Still open: the last corners where the home camera sees through a wall (`room_camera_check`; a fix is made and will be
-  merged), and a walk through every street in Studio for signs inside walls, black beams and empty walls.
+### A4. Lives still repeat
 
-### A5. Fights
+About 130 of 941 cards come up in three or more of eight lives in a row (one in eight). Most are Gate and raid cards, school,
+guild steps and the family's last cards. To do: many new cards of exactly those kinds, each with a real choice and result,
+short text. Measure with `lune run tools/eight_lives`. Then `life_story_check`, `variety_check`, `story_check`, `lore_check`.
+**Done when** it is fewer than one in fifteen.
 
-- In: bosses fall sooner and hit less, a Hunter hits a little harder, boss scenes don't snap, early Gates have moods and a
-  dare, a young Hunter can go up two ranks at once.
-- Still open: play one boss of every rank and time it. Nobody should need more than a few minutes in ordinary gear.
-- **Tests:** `boss_scenes_check`, `dungeon_scale_check`, `scaling_check`.
+### A5. Kettlehorn's map
 
-### A6. Moves and ultimates
+Fixed: the lava lies in basins and no longer moves like a slab, leaning rocks no longer have an upright invisible block, the
+way under the great wave is clear, and people go round obstacles. `lune run tests/island_faults_check kettlehorn late tell`
+lists every place that is left (also `jeju`, `saltwind`). It passes, but it allows unseen walls at up to 6% of the places.
 
-- In: Mage ultimates are lighter and start sooner, Restless Grave strikes, C dodges without a flash, the camera doesn't
-  jump in an ultimate.
-- Still open: try every ultimate once in Studio and list what stutters, shows nothing or comes late.
-- **Tests:** `ult_fx_check`, `ult_camera_check`, `plain_fx_check` (slow).
+Still open:
 
-### A7. The Summoner Monarch
+1. **The stone wave** (about x -160 to -560, z 560 to 780): hidden `HeldStone` blocks don't match the drawn rock, mostly on
+   its steep front and at the ends by the sea. This is most of what is left: 3,024 unseen-wall places and 579 places where you
+   stand on nothing, of 57,289 looked at on the island.
+2. Boulders, basalt, trunks, crags and the crater's rim rocks (`RimTooth`) are off at some edges. You stand up to 2.8 studs
+   above the edges of the Skillet's crust plates.
+3. `StairSeal` (58, 34, 406), `RimSeal` and `HarborSeal`: do these closed ways look closed, or like invisible walls?
+4. Nothing new warns you before the lava rises; there is only the gauge.
+5. **Saltwind:** the first rope bridge's planks start sunk in the grass (about -336 to -362, 375); a hall column stands in the
+   lake cave's way (188, -668), with room to go round; look at the old watch store's door.
+6. `bellows_check` failed one line on its last run: a Monarch wins in 2.1 minutes, the test wants at least 2.2. Run it again.
+   `island_hard_check` has no result on the newest version.
 
-- In: a window for monsters you keep for good, a lineup, a chance that raising fails (higher for strong ones), MP drain
-  while they are out, a place of their own for each, and a story and a Gate for every Monarch.
-- Still open: how the raised ones look (A1), and the knight who should join you (fixed, will be merged).
-- Files: `src/server/HunterLive/Risen.luau`, `src/client/RaisedLook.luau`, `src/shared/Hunter/GraveRanks.luau`.
+In Studio: walk the whole island once on foot and once on a mount, with people beside you, and watch the lava rise and fall.
+Files: `src/server/HunterLive/Kettlehorn.luau` and `Island*.luau`, `src/client/LavaWorld.luau`,
+`src/shared/Hunter/LandSkin.luau`, `LavaSkin.luau`, `Boilover.luau`. Read `docs/LAVA_ARC.md` and `docs/HANDOFF.md` section 17.
 
-### A8. The life part
+### A6. The camera in one boss scene
 
-- In: a page with every key (F1), each key taught when you first need it, a second way to your own guild, more different
-  openings, birthdays that bring something, and the last seven lives are remembered so they don't repeat.
-- Still open: `life_story_check` fails at "a year has room for three": with the new birthday cards, a year sometimes shows
-  too many cards. Either the birthday card takes the place of another one, or that rule has to be written anew on purpose.
-- Then: play five lives in a row and write down every card you saw twice.
+In `tb_orchard_e`'s last blow the camera is inside the boss's head for about 10 pictures of 89 when a rock stands at one
+spot. Cause: in `src/client/LastBlow.luau` (about line 1120 to 1180) the swing shot calls `clearEye`, which pulls the camera in
+toward the boss. Keep a least distance, or swing to the other side. Replay: `lune run tests/boss_scenes_check lens tb_orchard_e fighter`.
 
-### A9. Kettlehorn, the lava island
+### A7. Small things left
 
-- In: a huge man from THE SYSTEM (Korvane) raises the volcano, cutscenes no longer leave you inside the mountain, rocks
-  have no invisible walls, a strong Hunter does real damage alone, and bosses go by how many players are there.
-- Still open: the lava that moves up and down like a slab, pieces that float, the way under the great wave, and people who
-  walk badly there. Also look for the same faults on Saltwind and Jeju.
-- Read: `docs/LAVA_ARC.md`, `docs/HANDOFF.md` section 17. Files: `src/shared/Games/BitLeveling/LavaRules.luau`,
-  `src/server/HunterLive/Island*.luau`. Tests: `island_hard_check`, `island_wild_check`, `bellows_check`.
+- A loose braid stands off the head; a choker, gloves and a few earrings are hidden by big clothes; a small skin-colored
+  spot on top of the hair.
+- 4 of about 490 signs in the city are partly covered; a small flicker at shop edges; tree crowns look blocky.
+- Rocks and crystals are blocky when Roblox refuses to build meshes ("Allow Mesh / Image APIs" off).
+- Extreme difficulty is still very long in weak gear. Hard may be too easy now: judge it by playing.
+- The short version of Kettlehorn's crossing was never looked at in a picture.
+- New tips over a live fight, and the key names on the Class, Skill tree and Moves tabs, were never looked at either.
+
+### A8. Tests that did not run to the end on the newest version
+
+Run each once, four at a time at most, and fix real faults: `island_hard_check`, `birthday_check`, `variety_check`, `bellows_check`,
+`screens_check`, `press_check`, `main_story_check`, `lore_check`, `chapters_check`, `ui_size_check`, `hover_check`,
+`dungeon_types_check`, `one_body_check`, `hair_fit_check`, `body_gear_check`, `people_look_check`, `far_figures_check`,
+`avatar_check`, `first_screen_check`, and every `ult_fx_check base 1/6` to `6/6`.
+
+`dungeon_build_check` takes over 20 minutes and reports things standing in the open floor of some halls (`ArenaSeal`,
+`BossRing`, `FloorMark`, for example in "bamboo"). Find out whether these are only flat marks on the floor, which the test
+should then allow by name, or whether you really bump into them.
 
 ---
 
-## B. Bigger tasks nobody is working on (best for you to start)
+## B. Bigger tasks, in this order
 
-They are in the order I would do them.
+Parts of B2 to B8 were begun before. What was saved then is on GitHub and **not** in the game:
+
+| Task | Branch with unfinished work |
+|---|---|
+| B2 childhood | `claude/wip-s-childhood-open` |
+| B3 One That Got Away | `claude/wip-s-gotaway-open` |
+| B4 fights on the screen | `claude/wip-s-fights-open` |
+| B5 screens | `claude/wip-s-windows-open` |
+| B6 Old Bellows | `claude/wip-s-lava-open` |
+| B8 necromancy | `claude/wip-s-necro-open` |
+| B12 tests | `claude/wip-s-sweep-open` |
+
+They are older than the game. Look with `git log` and `git show` at the last commit, take the idea or the piece you need by
+hand, and never merge one whole.
 
 ### B1. The first 20 minutes
 
-Play it as somebody who knows nothing. Write down every moment that is boring, unclear or has too much text, then fix it.
-In the first 5 minutes there must be a fight or something to do, and at every moment one clear next step. Read
-`docs/EARLY_MID.md`. **Done when** a new player gets through the first five Gates without asking anything.
+You did this one. What is left: merge the newest game branch into it (section 0), explain the three tests that fail, push
+it, and check in Studio that the first five Gates explain themselves.
 
 ### B2. A childhood you play
 
@@ -204,8 +243,8 @@ Run all tests in `tests/` once, four at a time at most, and look at every failur
 
 | Test | What is wrong |
 |---|---|
-| `boss_scenes_check` | 7 lines (may be fixed by A5) |
-| `ult_fx_check base 1/6` | 4 lines (may be fixed by A6) |
+| `boss_scenes_check` | only the camera lines of A6 should be left |
+| `ult_fx_check base 1/6` | 4 lines on an older version: run it again |
 | `scene_sound_check` | 1 line |
 | `form_check` | 2 balance points |
 | `buffs_check` | 6 lines |

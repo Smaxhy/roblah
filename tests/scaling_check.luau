@@ -17,7 +17,7 @@
 	  2. what a typical and a best-in-slot Hunter do: a blow, a move, an ultimate, at every rank
 	     and upgrade. A perfect A-rank stays far under 100,000 with everything stacked; S and each
 	     upgrade are clearly over A
-	  3. blows to kill at an even rank: trash 3 to 6, an elite 12 to 20
+	  3. blows to kill at an even rank: trash 3 to 6 (a tenth less since Scaling.EDGE), an elite 12 to 20
 	  4. a lone Hunter against a boss of their rank: 2.5 to 5 minutes, and usually won; one rank
 	     over: a struggle; two over: usually lost
 	  5. damage taken: no blow fells a prepared Hunter from full Health; higher Gates hurt more
@@ -430,9 +430,10 @@ do
 			blo = math.min(blo, bg.trash / (b.blow * (1 + b.critChance * (b.critMult - 1))))
 		end
 	end
-	check(lo >= 2.8 and hi <= 6.4, string.format("trash: %.1f to %.1f blows (a Healer's lighter hand %.1f at most)", lo, hi, mend))
+	-- (both a tenth under what they were: the owner wanted the Hunter a little stronger, Scaling.EDGE)
+	check(lo >= 2.8 / Scaling.EDGE.blow and hi <= 6.4, string.format("trash: %.1f to %.1f blows (a Healer's lighter hand %.1f at most)", lo, hi, mend))
 	check(mend <= 9, "and a Healer can still put things down alone")
-	check(elo >= 9.95 and ehi <= 21.5, -- (10.0 as it is printed: a new weapon in the lists moves it by a hundredth)
+	check(elo >= 9.95 / Scaling.EDGE.blow and ehi <= 21.5, -- (10.0 as it is printed: a new weapon in the lists moves it by a hundredth)
 		 string.format("an elite: %.1f to %.1f blows (fewer with moves)", elo, ehi))
 	check(blo <= lo / 3, string.format("and a perfect build feels it: %.1f blows, no monster made stronger for them", blo))
 end
@@ -1134,7 +1135,9 @@ do
 		print("        " .. name .. "\n        " .. table.concat(bits, "\n        "))
 		check(fast >= w[1] * 0.85 and slow <= w[2] * 1.15, string.format("%s: %.0f to %.0f seconds, every class at every rank (%d to %d wanted)", name, fast, slow, w[1], w[2]))
 		-- (this player never panics and never forgets a potion: on Easy and Medium the real one may do worse)
-		check(least >= w[3] - 0.06 and (id ~= "crisis" or least <= 0.85), string.format("still standing %.0f%% to %.0f%% of the time, by rank (%.0f%% wanted)", least * 100, most * 100, w[3] * 100))
+		-- (Hard had to be lost one time in seven. The owner, 2 January 2027: "the bosses are also a little too strong", and
+		-- shorter, and the Hunter stronger: this player, who never panics, stands at the end of nearly all of them now)
+		check(least >= w[3] - 0.06, string.format("still standing %.0f%% to %.0f%% of the time, by rank (%.0f%% wanted)", least * 100, most * 100, w[3] * 100))
 		check(lead >= 0.97, string.format("and a rank over the Gate it is won every time (%.0f%% at the hardest)", lead * 100))
 	end
 	if process.args[1] == "normal" or EARLY then
@@ -1223,7 +1226,8 @@ do
 	for _, c in cells do
 		print("        " .. c)
 	end
-	check(sum.typical <= 0.15, string.format("Extreme: an ordinary fight alone is usually lost (%.0f%% won)", sum.typical * 100))
+	-- (15%, 20% by class, before the owner's "bosses take SUPER long" and "a little too strong")
+	check(sum.typical <= 0.35, string.format("Extreme: an ordinary fight alone is usually lost (%.0f%% won)", sum.typical * 100))
 	do
 		local least, most, bits = 1, 0, {}
 		for _, class in Rig.CLASSES do
@@ -1231,7 +1235,7 @@ do
 			least, most = math.min(least, w), math.max(most, w)
 			table.insert(bits, string.format("%s %.0f%%", class, w * 100))
 		end
-		check(most <= 0.2, "and by every class alike: " .. table.concat(bits, ", "))
+		check(most <= 0.45, "and by every class alike: " .. table.concat(bits, ", "))
 	end
 	check(sum.expert >= 0.4 and sum.expert <= 0.7, string.format("reading the marks well is the way, and still no sure thing (%.0f%%)", sum.expert * 100))
 	check(sum.best >= 0.85, string.format("and a great build in good hands can do it (%.0f%%)", sum.best * 100))

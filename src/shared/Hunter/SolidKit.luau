@@ -20,14 +20,14 @@
 		SolidKit.detail(d)            how many a city or dungeon mesh `d` studs from the camera may have (NEAR)
 
 	HOW MANY. Your own weapon and a menu's wear them all (up to 40), someone else's near you 16, and past
-	KitDresser.ARM_RADIUS its plain blocks; the world's 16 a mesh near you and fewer farther off, the nearest
+	KitDresser.ARM_RADIUS its plain blocks; the world's 20 a mesh near you and fewer farther off, the nearest
 	first, under the dresser's own cap (KitDresser.CAP counts every solid).
 ]]
 local SolidKit = {}
 
 SolidKit.ARM = { full = 40, lite = 16 }
-SolidKit.PROP = 16
-SolidKit.NEAR = { { 60, 16 }, { 130, 8 }, { math.huge, 4 } } -- { nearer than, so many }
+SolidKit.PROP = 20 -- (all there are: an arch of 19 shapes that got 16 stood on one leg)
+SolidKit.NEAR = { { 60, 20 }, { 130, 10 }, { math.huge, 5 } } -- { nearer than, so many }: of a thing a Hunter's height or two
 SolidKit.most = SolidKit.PROP -- (for what is laid next: the dresser sets it, a scene gets them all)
 SolidKit.on = false
 
@@ -236,7 +236,12 @@ function SolidKit.prop(name: string): any?
 	return out or nil
 end
 
-function SolidKit.detail(d: number): number
+-- (`size`: what is greater is as plain to see from farther off. A gate or an arch lost its legs at sixty studs, and was
+-- another thing when you came near)
+function SolidKit.detail(d: number, size: Vector3?): number
+	if size then
+		d *= math.clamp(11 / math.max(size.X, size.Y, size.Z), 0.25, 1)
+	end
 	for _, e in SolidKit.NEAR do
 		if d < e[1] then
 			return e[2]

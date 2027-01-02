@@ -938,7 +938,7 @@ local spec = {
 			name = "Extreme",
 			desc = "1 life, 2x loot, and the way to Monarch. Monsters hit far harder, and bosses answer how you move.",
 			lethality = 1.6, foeBase = 2, hazard = 1.6, hardness = 1.6, score = 2.4, color = { 230, 70, 70 },
-			lives = 1, loot = 2, world = "crisis", foe = { hp = 1.6, dmg = 1.5, bossHp = 1.3, bossDmg = 1.2, bossTilt = { 1.4, 1.12, 1.16, 1, 0.79, 0.84 }, pierce = 0.85, wounds = 0.55, cunning = true },
+			lives = 1, loot = 2, world = "crisis", foe = { hp = 1.6, dmg = 1.5, bossHp = 1.3, bossDmg = 1.25, bossTilt = { 1.4, 1.12, 1.16, 1, 0.79, 0.84 }, pierce = 0.85, wounds = 0.55, cunning = true },
 		},
 	},
 

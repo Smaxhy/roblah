@@ -300,7 +300,8 @@ function RoomShell.build(b: any, plan: any, look: any): any
 end
 
 -- ── what the windows show ───────────────────────────────────────────────────
-local SKY, HAZE = C(142, 182, 222), C(214, 222, 226)
+-- (the sky gives its own light: lit by the room's lamps it was a grey wall)
+local SKY, HAZE = C(128, 166, 204), C(214, 222, 226)
 local HOUSES = { C(196, 156, 124), C(168, 178, 172), C(206, 192, 164), C(140, 104, 88), C(150, 164, 186) }
 function RoomShell.bounds(plan: any): (number, number, number, number)
 	local x0, z0, x1, z1 = math.huge, math.huge, -math.huge, -math.huge
@@ -444,8 +445,10 @@ function RoomShell.view(pen: any, model: Instance, base: CFrame, plan: any)
 		local b = pen(model, base * s[1])
 		VIEW[kind](b, w)
 		local low = if kind == "street" or kind == "garden" or kind == "sea" or kind == "field" then -2 else -56
-		local sky = b("ViewSky", 0, (low + top) / 2 + 6, -far, w + 8, top - low + 12, 0.5, SKY)
-		sky:SetAttribute("Sky", true)
+		-- (the sky behind it all is the box below; a side beside a high one has its own)
+		if high ~= "" then
+			b("ViewSky", 0, (low + top) / 2 + 6, -far, w + 8, top - low + 12, 0.5, SKY, M.Neon):SetAttribute("Sky", true)
+		end
 		lowest = math.min(lowest, low)
 		b("ViewHaze", 0, low + (if low < -2 then 44 else 8), -far + 0.4, w + 8, if low < -2 then 26 else 20, 0.2, HAZE).Transparency = 0.55
 	end
@@ -461,10 +464,10 @@ function RoomShell.view(pen: any, model: Instance, base: CFrame, plan: any)
 		local roof = top + 40
 		local w, d, h = x1 - x0 + out * 2, z1 - z0 + out * 2, roof - floor
 		b("ViewFloor", mx, floor - 0.5, mz, w, 1, d, if lowest < -2 then C(118, 122, 124) else C(122, 148, 116), if lowest < -2 then M.Concrete else M.Grass)
-		b("ViewLid", mx, roof + 0.5, mz, w, 1, d, SKY:Lerp(C(96, 142, 200), 0.5)):SetAttribute("Sky", true)
+		b("ViewLid", mx, roof + 0.5, mz, w, 1, d, SKY:Lerp(C(96, 142, 200), 0.5), M.Neon):SetAttribute("Sky", true)
 		for _, s in { -1, 1 } do
-			b("ViewSky", mx + s * w / 2, (floor + roof) / 2, mz, 1, h, d, SKY):SetAttribute("Sky", true)
-			b("ViewSky", mx, (floor + roof) / 2, mz + s * d / 2, w, h, 1, SKY):SetAttribute("Sky", true)
+			b("ViewSky", mx + s * w / 2, (floor + roof) / 2, mz, 1, h, d, SKY, M.Neon):SetAttribute("Sky", true)
+			b("ViewSky", mx, (floor + roof) / 2, mz + s * d / 2, w, h, 1, SKY, M.Neon):SetAttribute("Sky", true)
 		end
 	end
 end

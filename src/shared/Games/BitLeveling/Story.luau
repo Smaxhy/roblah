@@ -307,6 +307,19 @@ function Story.install(pack: any): any
 					end
 				end
 				if #open > 0 and (lastChance or Rng.chance(s, 0.4)) then
+					-- (of those that fit, only what this player has gone longest without: Variety's long record)
+					if pack.variety and pack.variety.least then
+						local heads, of = {}, {}
+						for _, id in open do
+							table.insert(heads, Arc.arcs[id].opener)
+							of[Arc.arcs[id].opener] = id
+						end
+						open, weights = {}, {}
+						for _, head in pack.variety.least(life, heads) do
+							table.insert(open, of[head])
+							table.insert(weights, 1)
+						end
+					end
 					-- (an arc this player's last lives were dealt waits while a fresh one fits)
 					local fresh = 0
 					for _, w in weights do

@@ -325,7 +325,7 @@ function MAKE.home_townhouse(b, fine, out, lv, o)
 	b("TerraceRim", 13, 11.4, -3, 15.8, 0.8, 22.8, trim, M.Wood)
 	b("TerraceRail", 13, 13.2, 7.8, 15, 2.8, 0.4, wall)
 	fine("TerraceGreen", 13, 14.8, 7.4, 13, 1.2, 1.4, LEAF, M.Grass)
-	b("Drive", 13, 0.08, 12, 12, 0.16, 7, C(178, 172, 160), M.Concrete)
+	b("Drive", 13, 0.11, 12, 12, 0.22, 7, C(178, 172, 160), M.Concrete)
 	-- the front garden
 	for _, q in { { -19.4, 3 }, { 1.4, 7 } } do
 		b("FrontWall", q[1], 1.6, 13.6, q[2], 3.2, 1, STONE, M.Brick)

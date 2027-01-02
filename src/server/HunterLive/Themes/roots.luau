@@ -46,8 +46,10 @@ return function(K)
 			-- roots arching across the roof from wall to wall
 			b:along(room, "left", 34, function(base)
 				local z = room.zNear - base.Position.Z
-				b:deco(V3(room.W * 0.6, 5, 5), room:cf(-room.W * 0.22, room.H - 6, z) * CFrame.Angles(0, 0, 0.25), ROOT, M.Wood, { name = "RoofRoot", role = "root_coil" })
-				b:deco(V3(room.W * 0.6, 5, 5), room:cf(room.W * 0.22, room.H - 6, z + 6) * CFrame.Angles(0, 0, -0.25), dark(ROOT, 0.1), M.Wood, { name = "RoofRoot", role = "root_coil" })
+				-- (the upper end stops at the roof: it came up through the floor of the hall above)
+				local y = room.H - 3 - room.W * 0.3 * math.sin(0.17)
+				b:deco(V3(room.W * 0.6, 5, 5), room:cf(-room.W * 0.22, y, z) * CFrame.Angles(0, 0, 0.17), ROOT, M.Wood, { name = "RoofRoot", role = "root_coil" })
+				b:deco(V3(room.W * 0.6, 5, 5), room:cf(room.W * 0.22, y, z + 6) * CFrame.Angles(0, 0, -0.17), dark(ROOT, 0.1), M.Wood, { name = "RoofRoot", role = "root_coil" })
 			end)
 			-- the floor: dark earth, sap seeping in runnels, small roots breaking through (flat)
 			for _ = 1, 4 do

@@ -211,7 +211,7 @@ local n = 0
 local force = nil
 -- (the one that got away: client/GotAwayScenes' films, on their own monster, as big as it is at that meeting)
 local Away = Loader.require(env.shared.Games.BitLeveling.GotAwayWho)
-local AWAY = { ga_e = 1, ga_take = 1, ga_d = 2, ga_c = 3, ga_b = 4, ga_end = 4 }
+local AWAY = { ga_e = 1, ga_watch = 2, ga_take = 1, ga_d = 2, ga_ahead = 3, ga_c = 3, ga_b = 4, ga_end = 4 }
 local function setUp(bossId)
 	clear()
 	id, scene = bossId, Scenes.bosses[bossId]
@@ -1678,7 +1678,8 @@ if not next(only) or only.rest then
 	check(k >= 12, k .. " ways in are used", k)
 	for bossId, s in Scenes.bosses do
 		if (s.rank == 6 and not string.find(bossId, "^tb_") and not string.find(bossId, "^ws_")) then
-			check(Ent.own[bossId] ~= nil and used[Ent.own[bossId]] == 1, bossId .. " (S) comes in as nobody else does", Ent.own[bossId])
+			-- (THE SYSTEM comes in a film of its own: client/Films/System, tests/beneath_film_check)
+			check(bossId == "the_system" or Ent.own[bossId] ~= nil and used[Ent.own[bossId]] == 1, bossId .. " (S) comes in as nobody else does", Ent.own[bossId])
 		end
 	end
 end

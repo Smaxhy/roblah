@@ -19,10 +19,21 @@ return {
 		end
 		risen.toggle(K.me, "away")
 	end },
-	monsters = { only = true, { id = "grave_knight", rank = 4, at = { { -6, 46 }, { 1, 48 }, { 7, 46 } }, tough = 3, hard = 0.5 } },
+	monsters = { only = true, { id = "grave_knight", rank = 4, at = { { -6, 40 }, { 1, 42 }, { 7, 40 } }, tough = 3, hard = 0.1 } },
 	camera = { zoom = 20, pitch = -18 },
 	timeline = {
-		{ t = 0.3, press = "One" },
+		-- (where they are, and if they are not here, why)
+		{ t = 3, call = function(K)
+			local risen = K.h.S.HunterLive.power.risen
+			local st, n = risen.of(K.me), 0
+			for _, r in st.list do
+				n += if r.body then 1 else 0
+			end
+			local ch = K.me.Character
+			print(string.format("  THE ARMY: %d of %d stand; kept back by: %s (home %s, inside %s, riding %s)", n, #st.list, tostring(st.hidden), tostring(ch:GetAttribute("AtHome")), tostring(K.me:GetAttribute("PlaceInside")), tostring(ch:GetAttribute("Riding"))))
+		end },
+		{ t = -1.2, press = "One" }, -- (the power they are asked for on the way in)
+		{ t = 0.5, press = "One" },
 		{ t = 3.4, look = { at = function(K)
 			local cf = K.body().CFrame
 			return (cf * K.h.roblox.CFrame.new(0, 0, 20)).Position

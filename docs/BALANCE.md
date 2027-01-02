@@ -81,18 +81,18 @@ Over a tenth, those ten also reached the weapon's next step or met what it asks 
 |---|---|---|
 | The biggest hit of a perfect A-rank build | under 100,000 | 99,000, whatever is stacked; 95,000 in an ordinary fight |
 | A perfect S-rank Monarch | well past it | 400,000 |
-| Trash at an even rank | 3 to 6 blows | 2.8 to 4.7 (a Healer 5.3) |
-| An elite | 10 to 20 blows | 10.0 to 18.8 |
-| A boss of your rank, alone, a normal player: Easy | 45 to 75 seconds, won 95% | 41 to 78 seconds, won 100% |
-| Medium | 60 to 100 seconds, 85% | 68 to 105 seconds, 98 to 100%; an E boss up to 118 |
-| Hard | 80 to 130 seconds, 70% | 85 to 133 seconds, 80 to 98% by rank; an E boss up to 144 |
-| Extreme | ordinary play about 5%, very good hands half | 5 to 8%, 43 to 62% |
+| Trash at an even rank | 3 to 6 blows, a tenth less since 2 January 2027 | 2.6 to 4.7 (a Healer 5.3) |
+| An elite | 9 to 20 blows | 9.1 to 17.1 |
+| A boss of your rank, alone, a normal player: Easy | 30 to 50 seconds, won 95% | 28 to 49 seconds, won 100% |
+| Medium | 40 to 70 seconds, 85% | 41 to 65 seconds, 100% |
+| Hard | 55 to 90 seconds, 70% or more | 57 to 85 seconds, 99 to 100% |
+| Extreme | ordinary play a third at most, very good hands two thirds | 25 to 41%, 57 to 74%, in about two minutes |
 | A perfect build, Medium | felt | 13 to 22 seconds |
 | One rank over, alone, on Hard, in good hands | a struggle | won 52% (all classes, `tests/scaling_check`) |
 | Two ranks over | lost | won 0% |
 | A rank over the Gate, alone | won | 100%, in 48 seconds at the longest |
 | Two typical Hunters, one rank over, on Hard | won | 95% |
-| Three together on Extreme, one a Healer | a real chance | won 57% |
+| Three together on Extreme, one a Healer | a real chance | won 70% |
 | A new Hunter's first three Gates | almost always | the worst class and Gate 98% |
 | Heavy blows woven in | worth it with every weapon | +13% (axes) to +19% (odachi) damage a second |
 | A boss out in the world, five Hunters of its rank | 5 to 8 minutes, a quarter less below Extreme | 5.0 to 5.3 minutes |
@@ -144,7 +144,9 @@ A boss on Easy, Medium and Hard is set for a **normal player**, alone: middling 
 | Its own arm while a mark falls | down | down | down | swings |
 | Phases, E to S | 2 to 3 | 4 | 4 | 3 to 6 |
 
-**A change of phase** is a moment on Easy, Medium and Hard (`Scaling.PHASE`): no blow takes a Gate's own boss past the next one. While its scene runs, and a second and a half after it, nothing reaches it at all, and it shows: a pale light round its body, its bar dimmed. Then it stands open for 3 seconds. So a very strong build still sees every phase and is paid for the wait, and nothing is taken from its weapon for it.
+**2 January 2027, shorter and softer** (the owner: "bosses take SUPER long", "a little too strong"). About 30% less Health on Easy, Medium and Hard, 24% on Extreme; fewer changes; from 25, 35, 45 or 90 seconds on it tires (`Scaling.TIRE`), for everybody alike. Every boss takes 13% less off you (`BOSS_BITE`), the last ones 7%. To keep the two hardest what they are, Hard's marks come a fifth sooner and Extreme's killing string every 19 seconds (it was 28): more to dodge, nothing heavier. Marked blows an ordinary Hunter of the rank stands up after with no potion, in its first phase and raging, E to S: Easy 18 to 28 and 9 to 15, Medium 12 to 20 and 6 to 9, Hard 12 to 14 and 6 to 7 (about a quarter more than before); the most one takes of a full bar 11%, 18%, 22%, and on Extreme a killing string 57% (65%).
+
+**A change of phase** is a moment on Easy, Medium and Hard (`Scaling.PHASE`): no blow takes a Gate's own boss past the next one. While its scene runs, and 0.6 seconds after it, nothing reaches it at all, and it shows: a pale light round its body, its bar dimmed. Then it stands open for 3 seconds. So a very strong build still sees every phase and is paid for the wait, and nothing is taken from its weapon for it.
 
 From a full bar nobody falls in under four seconds, except on Extreme. **Extreme** has fixed numbers of its own: 2.7 times Medium's base Health and 1.6 times its blows, before what `BossCunning` adds. It is meant for good hands or great gear.
 
@@ -237,18 +239,16 @@ A world boss, the lord of an island, an invasion's generals and the voice behind
 
 **Old Bellows on a quiet day** (Kettlehorn; `Scaling.BELLOWS`, `IslandBellows`, `tests/bellows_check`: the real fight, played by hands that see a mark after 0.4 seconds and miss some) is the one lord anybody can wake alone, so he is the hardest. What one breath can cost him has an end (about 12% of his Health, each part of it its own): nobody is through in less than nine or ten, a Monarch neither. Since 31 December 2026 he is half as long and never dull: a melee Hunter can really hurt him in 60% of the fight and never waits six seconds for it. One whole blow takes 65% of your Health, so two in a row are the end, one never is. Out of eight fights each:
 
-| Who | Won | Minutes | Falls |
+Since 2 January 2027 he goes by who stands there (the owner: "base them on the amount of players"): alone he has two thirds of the Health he had and his blows half to two thirds of what they took (`BELLOWS.blow` times `BOSS_BITE`); four find about four fifths of the Health.
+
+| Who | Won | Minutes (before) | Falls (before) |
 |---|---|---|---|
-| a good S-rank alone, forged S weapon | 7 (20 of 24) | 3.8 | 0.2 |
-| four such S-ranks | 8 | 3.0 | 1.2 |
-| the first, on Extreme | 3 | 4.3 | 0.6 |
-| a Monarch in their form (on Extreme) | 8 (8) | 2.2 (2.5) | 0 (0) |
-| four good A-ranks who go with his breath | 8 | 3.0 | 0 |
-| eight good S-ranks who play so-so | 8 | 3.2 | 6.9 |
-| a typical S-rank alone; a good B-rank; a good C-rank | 0 | (37%, 45%, 89% of him left) | 1, 1, 0.6 |
-| four typical A-ranks | 4 | 12.1 (15% of him left when it goes wrong) | 5.5 |
-| a good S-rank who misses one mark in five | 0 | down after 1.6 | 1 |
-| whoever stands still | 0 | down after 0.3 | 1 |
+| a good S-rank alone, forged S weapon | 18 of 18 | 2.6 (3.8) | 0 (0.2) |
+| four such S-ranks | 6 of 6 | 2.2 (3.0) | 0.5 (1.2) |
+| a Monarch in their form | 6 of 6 | 1.7 (2.2) | 0 |
+| four good A-ranks who go with his breath | 6 of 6 | 2.1 (3.0) | 0 |
+| a typical S-rank alone | 1 of 6 | 6.9 (never) | 0.8 |
+| a good S-rank who misses one mark in five; whoever stands still | 0 | | 1 |
 
 Whoever he puts out while friends still stand is let back in once, after 22 seconds, with 60% of their Health (`KettlehornStory` bellows.back). Without that, eight lost every time.
 

@@ -29,7 +29,7 @@ C.REPLY = { after = 0.22, warn = 0.76, radius = 9, every = 4.5, share = 1.1 }
 
 -- at each new phase and then this often; when each mark is laid, and its warning; what it is worth
 -- of the boss's blow, and the most of anybody's Health it can take
-C.KILL = { every = 28, at = { 0, 0.9, 1.8, 2.8, 3.7, 4.6 }, warn = { 1, 0.95, 0.95, 1.05, 0.95, 0.95 }, share = 14, cap = 0.65, open = 3 }
+C.KILL = { every = 19, at = { 0, 0.9, 1.8, 2.8, 3.7, 4.6 }, warn = { 1, 0.95, 0.95, 1.05, 0.95, 0.95 }, share = 14, cap = 0.65, open = 3 }
 
 -- such a boss kills by its string, so it needs less Health, and its plain blows (by Gate rank) are less
 -- than Spec's `foe` alone would make them: about what they are on Medium, and many more of them

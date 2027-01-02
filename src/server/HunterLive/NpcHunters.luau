@@ -289,6 +289,13 @@ function NpcHunters.squad(rank: number, n: number, at: Vector3, opts: any?): { a
 	for k = 1, n do
 		local a = k / math.max(1, n) * math.pi * 2
 		local spot = at + Vector3.new(math.cos(a) * 8, 0, math.sin(a) * 8)
+		-- (on the ground that is there: on a slope some of them began inside it, and some fell)
+		pcall(function()
+			local hit = workspace:Raycast(spot + Vector3.new(0, 7, 0), Vector3.new(0, -26, 0))
+			if hit then
+				spot = Vector3.new(spot.X, hit.Position.Y + 3, spot.Z)
+			end
+		end)
 		local o = opts
 		if team and team[k] then
 			o = table.clone(opts)

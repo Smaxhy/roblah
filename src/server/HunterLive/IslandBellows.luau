@@ -268,7 +268,7 @@ function Bellows.install(c: any, A: any, h: any): any
 		told("BreathT0", clockNow())
 		told("BreathFor", long(what))
 		local m, P = W.m, spec()
-		W.left, W.spent, W.reels = T.most[what], nil, nil
+		W.left, W.spent, W.reels = T.most[what] * (if ops.wild then Scaling.BELLOWS.drive else 1), nil, nil
 		W.raised = what == "hold" or what == "out"
 		if what ~= "out" then
 			leanOff()
