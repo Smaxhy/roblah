@@ -18,8 +18,9 @@
 	  people in full   13, 22   5,10,16  nobody, 3, 6              (Hunter/Garb.most: so many others in full, so many
 	                                                               at mid range, so many far, the rest plain; on Low
 	                                                               you are at mid range too)
-	  sun rays         yes      no       no                         (client/WorldLight.RICH)
-	  shadows          all      big      none                       (Lighting.GlobalShadows; small parts' CastShadow)
+	  sun rays         yes      yes      no                         (client/WorldLight.RICH)
+	  shadows          all      big and  none                       (Lighting.GlobalShadows; small parts' CastShadow)
+	                            people
 	  particles        all      0.7      0.4 of each emitter's Rate (the world's, as it streams in)
 	  lights           all      all      no shadows, 0.7 range; small ones off
 	  crowd and cars   all      3 in 4   1 in 2, past 80 studs      (hidden for this client only)
@@ -130,6 +131,20 @@ local base: { [Instance]: any } = setmetatable({}, { __mode = "k" }) :: any
 local queue: { Instance } = {}
 local started = false
 
+-- somebody who stands on the ground keeps the shadow of their body and limbs on Medium: without it they float
+Graphics.BODY_SMALL = 1.7
+local function standing(d: Instance): boolean
+	local m = d:FindFirstAncestorOfClass("Model")
+	for _ = 1, 3 do
+		if not m then
+			return false
+		elseif m:FindFirstChildOfClass("Humanoid") then
+			return true
+		end
+		m = m:FindFirstAncestorOfClass("Model")
+	end
+	return false
+end
 local function fitPart(d: any, P: any)
 	local b = base[d]
 	if b == nil then
@@ -141,7 +156,8 @@ local function fitPart(d: any, P: any)
 		cast = false
 	elseif b and P.shadows ~= "all" then
 		local s = d.Size
-		cast = math.max(s.X, s.Y, s.Z) > Graphics.SMALL
+		local long = math.max(s.X, s.Y, s.Z)
+		cast = long > Graphics.SMALL or (long > Graphics.BODY_SMALL and standing(d))
 	end
 	if d.CastShadow ~= cast then -- (most are right already: nothing is drawn again for those)
 		d.CastShadow = cast
@@ -319,7 +335,7 @@ local function apply(level: string)
 	end
 	local WorldLight = sibling("WorldLight")
 	if WorldLight then
-		WorldLight.LIFT, WorldLight.RICH = P.lamps[3], P.lamps[3] == 0
+		WorldLight.LIFT, WorldLight.RICH = P.lamps[3], P.shadows ~= "none"
 	end
 	pcall(function()
 		-- (how far off a figure's buckles and thin trims are still drawn: Hunter/Garb)
