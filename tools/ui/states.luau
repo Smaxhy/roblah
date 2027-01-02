@@ -7951,6 +7951,28 @@ local STATES = {
 		end,
 	},
 	{
+		name = "lobby-guest",
+		note = "The party as a guest sees it: the host's choices, a character of your own, and waiting.",
+		pack = "BitLeveling",
+		run = function(h)
+			local ctx = h.ctx
+			h.closeSheets()
+			h.actions.openLobby()
+			h.wait(1)
+			local crew = ctx.state.crew
+			local me = crew.members[1]
+			me.leader = false
+			crew.captain = false
+			crew.max = 8
+			crew.members = { { userId = 5001, name = "Mina", leader = true }, me, { userId = 5002, name = "Jun" } }
+			crew.together = { ready = { ["5001"] = true, [tostring(me.userId)] = true, ["5002"] = false }, made = {}, everyone = false, youReady = true }
+			crew.lobby = { open = true, difficulty = crew.lobby.difficulty, mode = crew.lobby.mode, district = "tokyo" }
+			ctx.lobbyRefresh()
+			h.wait(1)
+			h.assert(h.has("Waiting") and not h.has("StartTogether"), "a guest can only wait")
+		end,
+	},
+	{
 		name = "lobby-city",
 		note = "The lobby with a country picked: only its own cities under it.",
 		pack = "BitLeveling",

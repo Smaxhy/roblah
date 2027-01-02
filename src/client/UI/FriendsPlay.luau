@@ -260,7 +260,7 @@ function FriendsPlay.open(gui: Instance, call: any, opts: any): any
 		end
 		-- (the lobby: everyone born in the same year. From the title menu)
 		if opts.together and (s.own or #(s.players or {}) > 0) then
-			line("NewLives", "Start new lives together", "All of you born in the same year", function()
+			line("NewLives", "Party lobby", "The host picks everything. All start together", function()
 				w.close()
 				opts.together()
 			end)

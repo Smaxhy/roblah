@@ -2949,6 +2949,14 @@ function App.start()
 	-- a new life: the City rolls where you land (BirthReveal), Canto I, then the HUD
 	local function arrive(res)
 		closeAllSheets()
+		if res.goOn then
+			-- (the party goes on with the lives they have: no birth to show)
+			state.life = res.life
+			showScreen("hud")
+			hud:setLife(res.life)
+			applyResponse(res)
+			return
+		end
 		local rolled = state.info and state.info.creatorPicks == false
 		if rolled and res.life then
 			state.cinema = true
@@ -4918,6 +4926,18 @@ end
 		if hello.life and hello.life.battle and hello.life.battle.physical then
 			showScreen("hud")
 			task.defer(function() call("dungeonEnter", {}) end)
+		elseif player:GetAttribute("Arrived") == "lobby" then
+			-- (with your party: everyone waits in the lobby until the host starts)
+			actions.showTitleMenu(false)
+			task.spawn(function()
+				for _ = 1, 8 do
+					actions.openLobby()
+					if currentScreen == "lobby" then
+						break
+					end
+					task.wait(1)
+				end
+			end)
 		elseif player:GetAttribute("Arrived") and player:GetAttribute("Arrived") ~= "menu" and hello.life then
 			-- (from another server, with your friends or after them: straight back to where you were)
 			showScreen("hud")
