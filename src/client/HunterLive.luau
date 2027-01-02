@@ -184,9 +184,7 @@ function HunterLive.start(opts: any?)
 		end
 	end
 	game:GetService("ProximityPromptService").PromptShown:Connect(hideOwnPrompt)
-	Workspace.DescendantAdded:Connect(function(obj)
-		if obj.Name == "DuelPrompt" then hideOwnPrompt(obj) end
-	end)
+	;(require(script.Parent:WaitForChild("Arrivals")) :: any).on({ "ProximityPrompt" }, hideOwnPrompt)
 	for _,who in Players:GetPlayers() do
    if who.Character then
     local obj=who.Character:FindFirstChild("DuelPrompt",true)
@@ -3799,9 +3797,11 @@ function HunterLive.start(opts: any?)
 			for _, inst in Workspace:GetDescendants() do
 				add(inst)
 			end
-			Workspace.DescendantAdded:Connect(add)
+			;(require(script.Parent:WaitForChild("Arrivals")) :: any).on({ "Model" }, add)
 			Workspace.DescendantRemoving:Connect(function(inst)
-				monsters[inst] = nil
+				if monsters[inst] then
+					monsters[inst] = nil
+				end
 			end)
 		end)
 	end

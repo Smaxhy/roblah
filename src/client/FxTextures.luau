@@ -34,6 +34,10 @@
 	    state is "unavailable" with Roblox's message, and every effect keeps today's Neon look.
 ]]
 
+local Purse: any = { share = function(_, want) return want end } -- (Hunter/FramePurse: what is built at once shares a frame)
+pcall(function()
+	Purse = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("FramePurse"))
+end)
 local FxTextures = {}
 
 -- bytes of RGBA a tier may build (the PC builds the whole pack, about 10 MB)
@@ -154,7 +158,7 @@ function FxTextures.start(opts: any?)
 		local slice = FxTextures.SLICE[tier] or FxTextures.SLICE.base
 		local t0 = os.clock()
 		local function pause()
-			if os.clock() - t0 > slice then
+			if os.clock() - t0 > Purse.share("pictures", slice) then
 				task.wait()
 				t0 = os.clock()
 			end

@@ -103,9 +103,7 @@ function FxShipped.refused(gone: { [string]: boolean })
 	if not watching then
 		watching = true
 		pcall(function()
-			Workspace.DescendantAdded:Connect(function(d: Instance)
-				pcall(dressed, d)
-			end)
+			(require(script.Parent:WaitForChild("Arrivals")) :: any).on({ "ParticleEmitter", "Beam", "Trail" }, dressed)
 		end)
 	end
 end

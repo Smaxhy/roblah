@@ -1392,6 +1392,10 @@ function KitDresser.tellReady(player: any, list: string, event: any?)
 	end
 	local ids = string.split(list, ",")
 	local said, from = -1, os.clock()
+	pcall(function()
+		-- (behind the loading screen: they are made as fast as they can be)
+		(require(game:GetService("ReplicatedStorage").LifeSim.Hunter.FramePurse) :: any).hurry(8)
+	end)
 	while player:GetAttribute("GateKinds") == list and os.clock() - from < KitDresser.TELL_FOR do
 		local have = {}
 		for _, id in ids do
@@ -1524,11 +1528,16 @@ function KitDresser.start(opts: any?)
 		player:GetAttributeChangedSignal("GateKinds"):Connect(expect)
 		expect()
 	end)
+	local Purse: any = nil -- (what is built at once shares a frame: Hunter/FramePurse)
+	pcall(function()
+		Purse = require(hunter:FindFirstChild("FramePurse"))
+	end)
 	local hb
     local average=.0167
     hb = game:GetService("RunService").Heartbeat:Connect(function(dt)
         average+=.06*(math.min(dt,.1)-average)
         local budget=KitDresser.BUDGET*math.clamp(.023/average,.48,1)
+        if Purse and (#pending>0 or next(queued)~=nil) then budget=Purse.share("dresser",budget) end
 		if safeMode then
 			-- (nothing more is laid on the city; whoever lives still gets their model)
 			pcall(function()

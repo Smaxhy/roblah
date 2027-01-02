@@ -211,6 +211,7 @@ local function leave()
 	end
 	table.clear(made)
 	air, mist = nil, nil
+	floorOf.model, floorOf.params, floorOf.eye = nil, nil, nil
 	if WorldLight then
 		WorldLight.leave()
 	end
@@ -273,23 +274,37 @@ local function dungeonNow(): Instance?
 	return best
 end
 
--- the motes and the mist go with the camera
+-- the motes and the mist go with the camera (the floor under it is looked for five times a second, and neither is
+-- moved for less than a hand's width: they are clouds seventy studs wide)
+local floorOf = { at = -1, y = nil :: number?, params = nil :: any, model = nil :: any, eye = nil :: Vector3? }
 local function hold()
 	local cam = Workspace.CurrentCamera
 	if not cam then
 		return
 	end
 	local eye = cam.CFrame.Position
+	local now = os.clock()
+	local looks = floorOf.model ~= active or now - floorOf.at > 0.2 or now < floorOf.at
+	if floorOf.eye and not looks and (floorOf.eye - eye).Magnitude < 0.4 then
+		return
+	end
+	floorOf.eye = eye
 	if air then
 		air.CFrame = CFrame.new(eye + Vector3.new(0, 4, 0))
 	end
 	if mist then
 		-- (on the floor under the camera)
-		local params = RaycastParams.new()
-		params.FilterType = Enum.RaycastFilterType.Include
-		params.FilterDescendantsInstances = { active :: Instance }
-		local hit = Workspace:Raycast(eye, Vector3.new(0, -80, 0), params)
-		local y = if hit then hit.Position.Y + 1.2 else eye.Y - 8
+		if floorOf.model ~= active then
+			local params = RaycastParams.new()
+			params.FilterType = Enum.RaycastFilterType.Include
+			params.FilterDescendantsInstances = { active :: Instance }
+			floorOf.model, floorOf.params = active, params
+		end
+		if looks then
+			local hit = Workspace:Raycast(eye, Vector3.new(0, -80, 0), floorOf.params)
+			floorOf.at, floorOf.y = now, if hit then hit.Position.Y + 1.2 else nil
+		end
+		local y = floorOf.y or eye.Y - 8
 		mist.CFrame = CFrame.new(eye.X, y, eye.Z) * CFrame.Angles(math.rad(-90), 0, 0)
 	end
 end
