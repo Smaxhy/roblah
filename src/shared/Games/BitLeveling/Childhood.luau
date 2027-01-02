@@ -1,6 +1,8 @@
 --[[
-	A CHILDHOOD YOU PLAY (BitLeveling, ORIGINAL GAME CONTENT; docs/EARLY_MID.md part 1): pack.childhood. Three moments
-	before twelve are walked, not read: a game in your street at five, the siren at eight, a race at eleven.
+	A CHILDHOOD YOU PLAY (BitLeveling, ORIGINAL GAME CONTENT; docs/EARLY_MID.md part 1): pack.childhood. Moments before
+	twelve that are walked, not read: a game in your street, the siren, a race. A player's first life has all three, at
+	five, eight and eleven. Every later life has its own: one or two of them, at ages of its own (api.ageFor), or the
+	same frame stands round every life.
 
 	A MOMENT IS A CARD (Events/Childhood_Cards) with a place behind it (ChildhoodPlays). The card waits like any
 	other (life.pending) and its choices are the endings. Played, the server watches where the child has been and
@@ -100,10 +102,39 @@ function C.install(pack: any): any
 		end
 		return best
 	end
+	-- the age this life has that moment at; nil: this childhood goes without it
+	function api.ageFor(life: any, moment: string): number?
+		if not state(life).again then
+			return C.AGES[moment]
+		end
+		local h = hash(tostring(life.id) .. ":childhood")
+		local out = h % 3 + 1 -- (the one it goes without)
+		if C.ORDER[out] == moment or (h // 3 % 3 == 0 and C.ORDER[(out + h // 9 % 2) % 3 + 1] == moment) then
+			return nil
+		end
+		local turn = hash(tostring(life.id) .. ":age:" .. moment)
+		return if moment == "street" then 4 + turn % 3 elseif moment == "siren" then 7 + turn % 3 else 10 + turn % 2
+	end
+	-- how many cards this year asks for, on top of what must be told: none beside a moment that is walked
+	function api.budget(life: any): number?
+		local n = C.BUDGET[life.age]
+		if not n or not state(life).again then
+			return n
+		end
+		for _, moment in C.ORDER do
+			if api.ageFor(life, moment) == life.age then
+				return 0
+			end
+		end
+		return math.max(1, n)
+	end
 	-- is this the year of that moment? The siren needs Gates: somebody born before them waits for the first
 	-- year that has any, up to ten; born earlier still, their childhood had none
 	local function due(life: any, moment: string): boolean
-		local age = C.AGES[moment]
+		local age = api.ageFor(life, moment)
+		if not age then
+			return false
+		end
 		if moment == "siren" then
 			return life.age >= age and life.age <= age + 2 and (life.year or 0) >= 0
 		end
@@ -356,7 +387,7 @@ function C.install(pack: any): any
 	-- (3 years of waiting is LifeStory's word for "now")
 	local function first(life: any)
 		local ls = life.ls
-		local young = (C.BUDGET[life.age] or 0) > 0
+		local young = (api.budget(life) or 0) > 0
 		local wants = if young then { "^ls_promise_%d$", "^lsk_%a+_1$" } elseif life.age >= 13 and life.age <= 21 then { "^tl_%a+_1$" } else {}
 		if not ls then
 			return
@@ -443,7 +474,7 @@ function C.install(pack: any): any
 		local budget = story.budget
 		story.budget = function(life: any): number
 			local n = budget(life)
-			local own = C.BUDGET[life.age]
+			local own = api.budget(life)
 			if not own then
 				return n
 			end

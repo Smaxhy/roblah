@@ -44,6 +44,7 @@ local Conditions = require(Engine:WaitForChild("Conditions"))
 local WS = {}
 
 WS.ISLE_CHANCE = 0.25 -- how many lives Saltwind's own arc comes to
+WS.CROWN_CHANCE = 0.45 -- and the war of the Old Crowns: never to a life after one that had it, or every life ends in the same war
 WS.LETTERS = { "e", "d", "c", "b", "a", "s" }
 WS.TOKENS = { missingPerson=1, firstSignal=1, lastBell=1, shelterClue=1, network=1, inviter = 1, inviterWho = 1, lost = 1, lostWho = 1, lostKind = 1, isleYear = 1 }
 
@@ -213,7 +214,7 @@ function WS.install(pack: any): any
                 local start=y+math.max(if ws.crown and not life.flags.ws_crown_end then 1 else 0,16-life.age)
                 if not ws.isle and ws.isleY then ws.isleY=math.min(ws.isleY,start+2) end
                 local invasion=math.max(y+2,start+5)
-                if not ws.crown then ws.crownY=math.min(ws.crownY or invasion,invasion+1) end
+                if not ws.crown and ws.crownY then ws.crownY=math.min(ws.crownY,invasion+1) end
                 ws.signalCalendar=true
             end
             return
@@ -248,7 +249,7 @@ function WS.install(pack: any): any
 		if ws.isleY and ws.crownY and math.abs(ws.isleY - ws.crownY) < 5 then
 			ws.crownY = ws.isleY + 5 + Rng.int(ws, 0, 1)
 		end
-		if (stale.ws_crown_omen_h or stale.ws_crown_omen_c) and Rng.chance(ws, 0.5) then
+		if stale.ws_crown_omen_h or stale.ws_crown_omen_c or ws.isleY or not Rng.chance(ws, WS.CROWN_CHANCE) then
 			ws.crownY = nil
 		end
 		-- (never in the war year)

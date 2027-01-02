@@ -33,9 +33,8 @@
 	               step. Scenes off: its title card alone.
 	  (anything else) a generic shot: fly to `at`, a title card from title and sub.
 	And three this client plays on its own:
-	  rankUp       the life's Hunter rank went up (or it awakened, or re-awakened): you climb to
-	               your rank's stone and it wakes under your hand (client/RiseScene; where there is
-	               no body to copy, light rises round you where you stand). Cinematics.seeRank hears
+	  rankUp       the life's Hunter rank went up: light rises round you where you stand. Never for the
+	               first rank: Rank Day's orb (UI/RankDay) has shown that one. Cinematics.seeRank hears
 	               every rank the client learns (client/App's life, the character's Rank); it
 	               plays the next time your character stands in the city, away from any fight.
 	  classUp      your class went up a step (client/Movement, the server's "classUp"): the crowning's
@@ -2528,7 +2527,8 @@ function Cinematics.seeRank(rank: any, opts: any?)
 		return
 	end
 	if r > (rankSeen :: number) then
-		pendingRank = { rank = r, from = rankSeen }
+		-- (the first rank of a life: the orb has just shown it. Nothing plays again in the city)
+		pendingRank = if (rankSeen :: number) > 0 then { rank = r, from = rankSeen } else nil
 		rankSeen = r
 		Cinematics.tryPending()
 	elseif r < (rankSeen :: number) then
@@ -3596,13 +3596,6 @@ end
 DIRECT.rankUp = function(d, S, P)
 	local rank = rankOf(d.rank)
 	local color = rankColor(rank)
-	do
-		local from = tonumber(d.from) or 0
-		local words = if from <= 0 then "The world just got bigger." elseif d.reawaken or from >= 1 then "A second awakening. Almost unheard of." else "Stronger than you were."
-		if risen("rank", { rank = rank, from = from, kicker = if from <= 0 then "AWAKENED" elseif d.reawaken or from >= 1 then "RE-AWAKENING" else "RANK UP", words = words }, S, P) then
-			return
-		end
-	end
 	local feet = Vector3.new(S.me.X, groundY(S.me, S.ignore), S.me.Z)
 	local from = flat(S.cam.Position - S.me) or -S.facing
 	local a0 = math.atan2(from.Z, from.X)

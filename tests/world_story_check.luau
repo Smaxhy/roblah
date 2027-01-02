@@ -243,7 +243,7 @@ do
 	end
 	info(string.format("of 300 lives: %d dealt Saltwind Island, %d the Old Crowns", isle, crown))
 	-- (islands are for one special event: Saltwind is rare, and LifeStory hangs chapter 5 on the Crowns)
-	check(isle >= 40 and isle <= 110 and crown >= 200, "Saltwind comes to about one life in four, the Old Crowns to most")
+	check(isle >= 40 and isle <= 110 and crown >= 70 and crown <= 170, "Saltwind comes to about one life in four, the Old Crowns to about one in three")
 	check(#badYear == 0, "never before Gate Year 3, never in the war year, never two arcs at once", list(badYear))
 
 	-- a C-rank Hunter through the island, stage by stage

@@ -1,6 +1,6 @@
 --[[
 	THE LOGO (BitLeveling): the name, the same everywhere it shows (the end of the opening, the
-	title screen, the loading screen's curtain): silver letters, the first I a Gate standing open.
+	title screen, the loading screen's curtain): eleven silver letters (a slit of light for the I read as "BILEVELING"), a Gate's light behind the first I.
 
 		local logo = Logo.build(parent, { size = 96, line = "Live a life. Become the Hunter."?, align = "center" | "left", z? })
 		logo.frame, logo.word (the letters' row), logo.line
@@ -19,6 +19,7 @@ Logo.LINE = "Live a life. Become the Hunter."
 Logo.AIR = 0.067 -- how far in from its frame the B begins, in letter heights
 
 -- the letters' height on a screen, in its real pixels: the opening's end and the title share it
+Logo.I, Logo.LIT = 0.145, 0.62 -- (how far back from the T the I's middle is, in letter heights; how clear the light behind it is)
 function Logo.sizeFor(vp: Vector2): number
 	return math.floor(math.clamp(if vp.X < vp.Y * 1.1 then vp.X * 0.155 else math.min(vp.X * 0.068, vp.Y * 0.15), 30, 140))
 end
@@ -50,11 +51,11 @@ function Logo.build(parent: Instance, o: any?): any
 		make("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, C.text), ColorSequenceKeypoint.new(0.55, C.text), ColorSequenceKeypoint.new(1, C.strokeHi) }) }, l)
 		return l
 	end
-	local a = letters("B", 1)
-	-- the Gate: a slit of light where the I stands
-	local slot = make("Frame", { Name = "Slot", BackgroundTransparency = 1, Size = UDim2.new(0, h * 0.24, 1, 0), LayoutOrder = 2, ZIndex = z }, row)
+	local a = letters("BI", 1)
+	-- the Gate: a light standing behind the I (never in its place: every letter of the name is a letter)
+	local slot = make("Frame", { Name = "Slot", BackgroundTransparency = 1, Size = UDim2.new(0, 0, 1, 0), LayoutOrder = 2, ZIndex = z }, row)
 	local GATE = Color3.fromRGB(120, 190, 255) -- art: the Gate's own blue
-	local gate = make("Frame", { Name = "Gate", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.new(0, h * 0.105, 0, h * 0.72), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = z + 1 }, slot)
+	local gate = make("Frame", { Name = "Gate", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, -h * Logo.I, 0.52, 0), Size = UDim2.new(0, h * 0.2, 0, h * 0.86), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = Logo.LIT, BorderSizePixel = 0, ZIndex = z - 1 }, slot)
 	make("UICorner", { CornerRadius = UDim.new(0.5, 0) }, gate)
 	make("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, GATE), ColorSequenceKeypoint.new(0.5, Color3.new(1, 1, 1)), ColorSequenceKeypoint.new(1, GATE) }) }, gate)
 	local rim = make("UIStroke", { Color = GATE, Thickness = math.max(1, h * 0.022), Transparency = 0.45, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, gate)
@@ -77,8 +78,8 @@ function Logo.build(parent: Instance, o: any?): any
 		frame.Size = UDim2.fromOffset(h * 6, h * 1.4)
 		row.Size = UDim2.new(1, 0, 0, h)
 		a.TextSize, b.TextSize = h, h
-		slot.Size = UDim2.new(0, h * 0.24, 1, 0)
-		gate.Size = UDim2.new(0, h * 0.105, 0, h * 0.72)
+		gate.Position = UDim2.new(0, -h * Logo.I, 0.52, 0)
+		gate.Size = UDim2.new(0, h * 0.2, 0, h * 0.86)
 		rim.Thickness = math.max(1, h * 0.022)
 		line.Position = UDim2.new(0, math.max(0, h * inset - 1), 0, h * 1.02)
 		line.Size = UDim2.new(1, 0, 0, math.max(18, h * 0.26))
@@ -86,7 +87,7 @@ function Logo.build(parent: Instance, o: any?): any
 	end
 	function self.show()
 		a.TextTransparency, b.TextTransparency, line.TextTransparency = 0, 0, 0
-		gate.BackgroundTransparency, rim.Transparency = 0, 0.45
+		gate.BackgroundTransparency, rim.Transparency = Logo.LIT, 0.45
 	end
 	function self.reveal(wait: number?)
 		local d = wait or 0

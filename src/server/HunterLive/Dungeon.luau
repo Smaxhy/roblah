@@ -5722,6 +5722,13 @@ function Dungeon.install(L: any)
 		if ch then
 			ch:SetAttribute("Dungeon", inst.id)
 			ch:SetAttribute("Potions",if w then w.potions else potionsOf(inst))
+			-- a Gate is begun whole. (The life's own Health is what the last Gate left of it: nothing in the city gives it
+			-- back, so the next one was begun with half a bar.) Whoever comes back into the same Gate has what they had
+			inst.begun = inst.begun or {}
+			if life and not inst.begun[player] then
+				inst.begun[player] = true
+				life.stats[sim.vital] = math.max(life.stats[sim.vital] or 0, sim:maxHealthOf(life))
+			end
 			-- the life's own Health, as a share of the body it has here
 			local h = ch:FindFirstChildOfClass("Humanoid")
 			if h and life then

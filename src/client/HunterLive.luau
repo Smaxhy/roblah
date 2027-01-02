@@ -312,8 +312,15 @@ function HunterLive.start(opts: any?)
 	local gates: { [number]: any } = {}
 	local incidents: { any } = {}
 
-	local function siren(g: any, on: boolean)
+	-- (it wails while the cars arrive, then they stand there with their lights: a siren that never ends is an
+	-- alarm you can't get away from. Again only when the Gate's trouble gets worse)
+	local SIREN = 11
+	local function siren(g: any, on: boolean, why: string?)
 		if on and not g.siren then
+			if g.wailed == (why or "on") then
+				return
+			end
+			g.wailed = why or "on"
 			-- (sounds) a real siren's wail, looped on the Gate (client/WorldSfx); its handle takes the
 			-- PlaybackSpeed wobble below as a gentle doppler, and :Destroy() stops it
 			local okW, W = pcall(require, script.Parent:FindFirstChild("WorldSfx"))
@@ -323,6 +330,18 @@ function HunterLive.start(opts: any?)
 				s:Play()
 			end
 			g.siren = s
+			task.delay(SIREN, function()
+				if g.siren == s then
+					g.siren = nil
+					pcall(function()
+						if s.stop then
+							s:stop(2)
+						else
+							s:Destroy()
+						end
+					end)
+				end
+			end)
 		elseif not on and g.siren then
 			g.siren:Destroy()
 			g.siren = nil
@@ -504,7 +523,7 @@ function HunterLive.start(opts: any?)
 				end)
 			end
 			piece("siren", function()
-				siren(g, snap.stage == "discovered" or snap.stage == "response" or snap.stage == "escalated")
+				siren(g, snap.stage == "discovered" or snap.stage == "response" or snap.stage == "escalated", if snap.stage == "escalated" then "worse" else "on")
 			end)
 		end
 		for id, g in gates do
