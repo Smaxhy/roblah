@@ -461,7 +461,8 @@ do
 			end
 			local soft = 0
 			for _, id in y.cards do
-				if not (starts(id, "cn_") or starts(id, "ws_") or starts(id, "ot_") or starts(id, "aw_") or starts(id, "rd_") or starts(id, "sp_") or starts(id, "ls") or starts(id, "station_")) then
+				-- (bd_: a birthday you put something away on comes on top: nine in a whole life, Birthday.luau)
+				if not (starts(id, "bd_") or starts(id, "cn_") or starts(id, "ws_") or starts(id, "ot_") or starts(id, "aw_") or starts(id, "rd_") or starts(id, "sp_") or starts(id, "ls") or starts(id, "station_")) then
 					soft += 1
 				end
 			end

@@ -1091,6 +1091,11 @@ function LL.install(pack: any): any
 						met = met or id
 						continue
 					end
+					-- (a question that has to be asked is asked another way: what was never met before what was, whoever it is
+					-- about, and of those the one from longest ago)
+					if ago and w.loop ~= "home" then
+						n -= 30 - math.min(ago, 8)
+					end
 					if n > top then
 						best, top = { id }, n
 					elseif n == top then
@@ -1126,7 +1131,8 @@ function LL.install(pack: any): any
 				end
 			end
 		end
-		return if life.age >= 18 then again else nil
+		-- (one they had in the life before this is left out: the year has other things in it)
+		return if life.age >= 18 and again and (variety.metIn(life, again) or 9) > 1 then again else nil
 	end
 
 	-- ── words ──
@@ -1316,6 +1322,25 @@ function LL.install(pack: any): any
 	LL.TURNS = {
 		{ "llt_beds", "Four thousand beds. No name on any of them." },
 		{ "llt_last_door", "There's a ball in the glass case now, next to the blade." },
+		-- (Events/Loop_More)
+		{ "llt_plaque", "There's a plaque with four names on it, and the word 'sorry'. People touch it." },
+		{ "llt_slide", "There's a library with a slide in it. The line for the slide went round the block." },
+		{ "llt_train", "Seven cousins came by train, all in one carriage, singing." },
+		{ "llt_cat", "The cat runs a clinic. She was very dignified about it all." },
+		{ "llt_class", "Eleven people came, and each of them had brought a pencil." },
+		{ "llt_greek", "It's in Greek, on the stone. You'd have to have gone to the class." },
+		{ "llt_noodles", "The big table at the noodle place was left empty, that Thursday." },
+		{ "llt_stood", "Every spring, somebody still shows the new ones where to stand." },
+		{ "llt_loud", "There was a trombone. It was played badly, on purpose." },
+		{ "llt_zip", "'It had a zip,' said the doctor, who'd come to say goodbye to it." },
+		{ "llt_beans", "The beans won again that year. Nobody else had dared." },
+		{ "llt_gloves", "A grown woman came, in gloves that were at last exactly her size." },
+		{ "llt_noface", "There's still a question mark on the cereal box." },
+		{ "llt_swim", "Everybody who swims at the cold beach went in, all at once." },
+		{ "llt_called", "There's sand in the old phone. Nobody will throw it out." },
+		{ "llt_friday", "Nobody ever found out what was on that Friday." },
+		{ "llt_sooner", "'I'd have started sooner,' it says. It was asked for." },
+		{ "llt_cross", "There was half a crossword in the wallet. It was all answers." },
 		{ "llt_book", "There's a book. It's got a coffee ring on the front." },
 		{ "llt_council", "Every school in the city has a shelter. The council still flinches." },
 		{ "llt_voice", "There's a grown man who can still tell you which way was warm." },

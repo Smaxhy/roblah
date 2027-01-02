@@ -6,6 +6,8 @@
 
 	Chain: sg_guild_01 (opener) > 02 > 03 > 04 > 05 > 06 > 07 (or 07x, the collapse) > 08.
 	Follow-ups are weight 0 and reached only by `schedule`; each one re-checks its `when`.
+	The other road (a later life's guild isn't the last one's): b2 > b3 > b4 > b5 > b6 > 08 (or 07x).
+	Variety.road says which one a guild takes, when its first year is over.
 	Fates: fate_guild_master, fate_guild_fell.
 ]]
 
@@ -86,6 +88,98 @@ return {
 			{ label = "Not yet", result = { log = "You fold the form and keep it. The desk will be there." } },
 		},
 	},
+	-- ══ THE OTHER ROAD: small Gates, a landlord, and a street that needs somebody ══
+	beat({
+		id = "sg_guild_b2",
+		title = "The First Call",
+		text = "The phone rings for the first time. It's not a raid. It's the noodle shop downstairs: there's something in the cellar, about so big, and it's eaten the onions. The Association would take a week. Your three members already have their coats on.",
+		tags = { "danger" },
+		when = { flags = { "sgg_on" }, form = HUNTERS },
+		choices = {
+			{
+				label = "Go down first",
+				clash = { stat = "strength", foe = "What's in the cellar", enemy = "gate_d", coins = 3, base = 12, coinPower = 5, fight = true, fixed = true },
+				win = { strength = 2, charisma = 1, money = { 4, 10 }, setFlags = { "sgg_rep", "sgg_street" }, schedule = { event = "sg_guild_b3", inYears = 1 }, log = "It was bigger than 'about so big'. They paid you in noodles, for life, and told everyone on the street." },
+				lose = { vitality = { -36, -16 }, setFlags = { "sgg_shaky", "sgg_street" }, schedule = { event = "sg_guild_b3", inYears = 1 }, cause = "Killed in a cellar, on their guild's first call", log = "It got out through the kitchen. You got it in the end, in the road, in front of everybody." },
+			},
+			{
+				label = "Charge them properly",
+				hint = "A guild is a business.",
+				result = { money = { 12, 20 }, intelligence = 1, schedule = { event = "sg_guild_b3", inYears = 1 }, log = "You sent a bill with a stamp on it. They paid. They cross the road now when they see you." },
+			},
+			{
+				label = "Lure it out with onions",
+				clash = { stat = "intelligence", foe = "Something that likes onions", coins = 2, base = 9, coinPower = 4, fixed = true },
+				win = { intelligence = 2, luck = 1, setFlags = { "sgg_rep", "sgg_street" }, schedule = { event = "sg_guild_b3", inYears = 1 }, log = "It followed you all the way back into the Gate. You shut it with one onion to spare." },
+				lose = { vitality = { -20, -8 }, setFlags = { "sgg_street" }, schedule = { event = "sg_guild_b3", inYears = 1 }, log = "It liked onions. It liked you more. You still can't eat soup without looking behind you." },
+			},
+		},
+	}),
+	beat({
+		id = "sg_guild_b3",
+		title = "Nobody Else Would Have Him",
+		text = "The only one who came to your open day is sixty-one. He carried other people's bags through Gates for forty years, and last month the orb gave him a rank, by mistake or by kindness. Every guild in the city has said no. He's ironed his shirt.",
+		when = { flags = { "sgg_on" } },
+		choices = {
+			{ label = "Put him on the strike team", hint = "He knows every way out of a Gate.", result = { luck = 2, charisma = 1, setFlags = { "sgg_old_hand" }, schedule = { event = "sg_guild_b4", inYears = 1 }, log = "He can't lift much. He hasn't once led anyone the wrong way. He knew which walls were hollow by the sound of his own boots." } },
+			{ label = "Ask him to teach the others", result = { intelligence = 2, setFlags = { "sgg_old_hand", "sgg_star" }, schedule = { event = "sg_guild_b4", inYears = 1 }, log = "He started with how to pack a bag. They laughed. By the third week nobody was laughing, and nobody was getting hurt." } },
+			{ label = "Say no, kindly", result = { sanity = -3, schedule = { event = "sg_guild_b4", inYears = 1 }, log = "He thanked you for your time. He left his number, in case you ever needed a bag carried." } },
+		},
+	}),
+	beat({
+		id = "sg_guild_b4",
+		title = "Thirty Days",
+		text = "A letter from the landlord. The whole building's been sold: you, the phone shop, and the noodles. Thirty days. In your place there'll be a parking garage with a waterfall. The noodle lady reads it twice and asks if the waterfall would be hot.",
+		when = { flags = { "sgg_on" } },
+		choices = {
+			{
+				label = "Buy the building",
+				hint = "60 {currency}. All three floors, and the damp.",
+				requires = { min = { money = 60 } },
+				result = { money = -60, charisma = 2, setFlags = { "sgg_house" }, schedule = { event = "sg_guild_b5", inYears = 1 }, log = "You own a building. It leaks on two floors and sings on the third. Everybody's rent is the same as it was." },
+			},
+			{
+				label = "Get the whole street to sign",
+				clash = { stat = "charisma", foe = "A parking garage", coins = 2, base = 9, coinPower = 4 },
+				win = { charisma = 3, setFlags = { "sgg_house", "sgg_street" }, schedule = { event = "sg_guild_b5", inYears = 1 }, log = "Eleven hundred names, and one paw. The council looked at it, and then out of the window, where all eleven hundred were." },
+				lose = { sanity = -3, money = -10, schedule = { event = "sg_guild_b5", inYears = 1 }, log = "It went to a vote, and lost by two. You carried the noodle lady's pots to the new place yourselves." },
+			},
+			{ label = "Move out to the edge of the city", result = { money = -5, willpower = 1, setFlags = { "sgg_edge" }, schedule = { event = "sg_guild_b5", inYears = 1 }, log = "It used to be a bus garage. You can park a bus in the meeting room. There's more sky than you know what to do with, and the Gates out there had nobody at all." } },
+		},
+	}),
+	beat({
+		id = "sg_guild_b5",
+		title = "A Very Good Offer",
+		text = "A woman in a white coat puts a folder on your desk. Her guild has two hundred Hunters, its own hospital, and a canteen with a pianist. They want all of you. Every name's in there already, with a number next to it. Yours has the most zeros.",
+		when = { flags = { "sgg_on" } },
+		choices = {
+			{ label = "Show everyone the folder", result = { charisma = 2, sanity = 2, setFlags = { "sgg_told" }, schedule = { event = "sg_guild_b6", inYears = 1 }, log = "You put it on the table and went out for an hour. When you came back it was under the short leg of the desk. Two had gone. The rest had made soup." } },
+			{ label = "Ask for something else instead", hint = "Beds in that hospital.", result = { intelligence = 2, setFlags = { "sgg_beds" }, schedule = { event = "sg_guild_b6", inYears = 1 }, log = "'We're not for sale,' you said. 'But we do get hurt.' She laughed. Then she crossed out all the zeros and wrote 'six beds, always'." } },
+			{ label = "Sell", hint = "60 {currency}, and the sign comes down.", result = { money = 60, sanity = -4, setFlags = { "fate_guild_fell" }, clearFlags = { "sgg_on" }, log = "The pianist's very good. Your old members sit at four different tables. Somebody kept the sign. Nobody will say who." } },
+		},
+	}),
+	beat({
+		id = "sg_guild_b6",
+		title = "The Night Nobody Came",
+		text = "It opens at the end of your own street, in the rain, on a holiday. Every big guild's line is ringing out. The Association says forty minutes. You count: there are seven of you. Then the noodle lady comes out with a ladle, and behind her there's everybody.",
+		tags = { "danger" },
+		when = { flags = { "sgg_on" }, form = HUNTERS },
+		choices = {
+			{
+				label = "Seven at the front. Go.",
+				clash = { stat = "strength", foe = "A Gate on your own street", enemy = "gate_b", coins = 3, base = 15, coinPower = 6, fight = true, fixed = true },
+				win = { strength = 4, charisma = 3, money = { 20, 60 }, setFlags = { "sgg_top" }, schedule = { event = "sg_guild_08", inYears = 1 }, log = "Forty minutes later the Association came round the corner at a run, and stopped. You were all eating noodles on the curb. Nobody had told them it was finished." },
+				lose = { vitality = { -90, -40 }, sanity = -6, setFlags = { "sgg_falling" }, schedule = { event = "sg_guild_07x", inYears = 1 }, cause = "Killed holding the end of their own street", log = "You held it for thirty-one minutes. The corner shop isn't there now, and nor are some of the people who stood with you." },
+			},
+			{
+				label = "Use the street: every door, every pot",
+				clash = { stat = "intelligence", foe = "A Gate on your own street", coins = 3, base = 11, coinPower = 5, fixed = true },
+				win = { intelligence = 3, charisma = 3, setFlags = { "sgg_top" }, schedule = { event = "sg_guild_08", inYears = 1 }, log = "They came out of the Gate into fishing nets, hot broth, and two hundred people who knew every alley. Your guild's the only one in the city with a ladle on its badge." },
+				lose = { vitality = { -60, -30 }, sanity = -8, setFlags = { "sgg_falling" }, schedule = { event = "sg_guild_07x", inYears = 1 }, cause = "Killed holding the end of their own street", log = "You should never have let them stand there. None of them has ever said so." },
+			},
+			{ label = "Get everybody out, and let the street go", result = { willpower = 2, sanity = -3, schedule = { event = "sg_guild_08", inYears = 1 }, log = "Nobody was hurt. Not one. It took two years to build it back, and everyone who lives there built a bit, and it's a little crooked, and it's yours." } },
+		},
+	}),
 	beat({
 		id = "sg_guild_02",
 		title = "The First Gate",

@@ -35,7 +35,7 @@ Matters.list = {
 		"hc_01_raid", "hc_01_raid_k", -- the first Gate
 		"sp_courage_test_h",
 		"cn_rewrite",
-		"^llt_50_%l+$", -- fifty
+		"^llt_50_%l+%d?$", -- fifty
 		"ls_cost_hand", "ls_cost_pal", "ls_cost_quiet", "ls_cost_seat", "ls_cost_street", "ls_cost_two",
 		"fam_moving_out", "llw_retire", "sg_guild_08",
 	},

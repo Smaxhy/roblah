@@ -4013,6 +4013,23 @@ local STATES = {
 		end,
 	},
 	{
+		name = "year-gift",
+		note = "THE YEAR TURNS and something you put away opens (Birthday.luau, UI/Hud yearPassed): what it was, what it brings.",
+		pack = "BitLeveling",
+		after = function(h)
+			h.require(h.clientRoot.Notices).clear()
+		end,
+		run = function(h)
+			h.closeSheets()
+			h.clearPending()
+			local life = table.clone(h.state.life)
+			life.birthday = table.clone(life.birthday or {})
+			life.birthday.opened = { title = "The Coin Jar", text = "You broke it open on the kitchen floor. There was a button in it, and a note from your mother that said: dentist.", gains = { { k = "money", n = 4 }, { k = "luck", n = 6 } } }
+			h.hud:yearPassed(h.state.life, life)
+			h.wait(1.6)
+		end,
+	},
+	{
 		name = "moment-hit",
 		note = "The second: the line crosses, the ring leaves.",
 		pack = "BitLeveling",
@@ -6656,6 +6673,38 @@ local STATES = {
 			h.actions.openGuild()
 			h.wait(0.8)
 			h.assert(h.has("GuildSheet"), "the guild sheet didn't open")
+		end,
+	},
+	{
+		name = "guild-own",
+		note = "YOUR OWN GUILD (UI/GuildFound): a tab of the guild page. What founding one asks for, how far you are, and the button.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.ui("GuildUi").close()
+			h.ui("GuildUi").openGuild("own")
+			h.wait(0.8)
+			h.assert(h.has("GetForm") or h.has("OwnOn"), "the founding page didn't open")
+		end,
+	},
+	{
+		name = "all-keys",
+		note = "ALL KEYS (UI/AllKeys: F1, the city menu, How to play, Settings): what to press for what, for the input in your hands.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.ui("GuildUi").close()
+			h.ui("AllKeys").open(overlay(h), { change = function() end })
+			h.wait(0.6)
+			h.assert(h.has("Keys_fight"), "no keys")
+		end,
+	},
+	{
+		name = "all-keys-pad",
+		note = "ALL KEYS, the controller's tab.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.ui("AllKeys").open(overlay(h), { kind = "pad" })
+			h.wait(0.6)
+			h.assert(h.has("Keys_fight"), "no keys")
 		end,
 	},
 	{

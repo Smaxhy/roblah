@@ -470,7 +470,9 @@ function Ways.install(pack: any): any
 		for _, e in OWN do
 			if not (life.history and life.history[e.id]) and Conditions.check(e.when, life, pack, { noChance = true }) then
 				table.insert(ids, e.id)
-				table.insert(ws, if life.stale and life.stale[e.id] then 0.1 else 1)
+				-- (one of the last three lives' isn't asked again: nobody asks, this time)
+				local ago = pack.variety and pack.variety.metIn and pack.variety.metIn(life, e.id)
+				table.insert(ws, if ago and ago <= 3 then 0 elseif ago then 0.2 else 1)
 			end
 		end
 		local id = ids[Rng.weighted(st, ws) or 0]

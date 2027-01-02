@@ -37,6 +37,9 @@
 	first), up to 24 roster people, and a few short ids (beginning, inciting, first notebook,
 	twists, goals, intros, roles, era, year, city, family); and one 8192-bit filter of every card ever met (1366
 	letters). Under 4 KB in all, however many lives are played.
+	THE LONG RECORD (data.legacy.told): the cards a life is DEALT rather than drawn (its chapters, its turning points,
+	its reviews at work, who comes back, the cases, the yard), for the last LONG lives: up to 110 short codes each.
+	Every list that deals them asks api.metIn and api.least, so the next lives are told something else.
 ]]
 
 local D = require(script.Parent:WaitForChild("VarietyData"))
@@ -45,6 +48,7 @@ local Root = script.Parent.Parent.Parent
 local Engine = Root:WaitForChild("Engine")
 local Rng = require(Engine:WaitForChild("Rng"))
 local HW = require(Engine:WaitForChild("HunterWorld"))
+local Conditions = require(Engine:WaitForChild("Conditions"))
 local Party = require(Engine:WaitForChild("Party"))
 
 local Variety = {}
@@ -59,10 +63,17 @@ local TOKEN_DEFAULT = {
 -- card is in this life for each of the last lives that met it
 local KEEP = 3
 local CARD_CAP = 200
+local LONG = 7 -- (lives the long record goes back)
+local LONG_CAP = 110
 local NPC_CAP = 24
 local CARD_SEEN = { 0.06, 0.14, 0.3 }
 local NPC_SEEN = { 0.15, 0.35, 0.6 }
 local DEAL_SEEN = { 0.01, 0.05, 0.2 } -- a beginning, a twist, a goal: how much rarer again
+-- what is dealt, by how its id begins (and a chapter's opening: hc_01_open)
+local DEALT_LONG = { "ls_", "lsk_", "lsr_", "lc_", "mem_", "llw_", "llt_", "llh_", "lls_", "wy_", "ws_", "sp_", "mk_", "tq_year_", "cn_", "fyl_", "vb_", "vi_", "tl_", "ch_", "aw_" }
+-- ALREADY LIVED: a card the last lives had, that has little to choose, goes by as one line of the year (api.lived). n: for how
+-- many lives. It goes by with its first answer that needs no throw and that this life may give
+local LIVED = { cn_rewrite = 6, tq_year_1 = 2, tq_year_3 = 3, tq_year_6 = 3, tq_year_10 = 3, tq_year_15 = 3, tq_year_20 = 3 }
 local RETELL_SEEN = { 0.01, 0.03, 0.08 } -- a telling of an activity scene met 1, 2, 3 lives ago
 local NEVER_SEEN = 1.6
 -- the Gate Years each age is born in (wider than the calendar's own jitter). Nobody is born so
@@ -123,6 +134,11 @@ local function codeOf(id: string): string
 		codes[id] = c
 	end
 	return c
+end
+
+-- a card and its twin on the kept world line ("<id>_k") are one card to whoever reads it
+local function plain(id: string): string
+	return (string.gsub(id, "_k$", ""))
 end
 
 -- a number in [0, 1) for a key, the same every time
@@ -336,9 +352,15 @@ function Variety.install(pack: any): any
 		if c then
 			return c
 		end
-		c = { cards = {}, npcs = {}, ever = nil }
+		c = { cards = {}, npcs = {}, long = {}, ever = nil }
 		local s = life.vary and life.vary.seen
 		if type(s) == "table" then
+			for i, str in s.l or {} do
+				for k = 1, #str - 2, 3 do
+					local code = string.sub(str, k, k + 2)
+					c.long[code] = c.long[code] or i
+				end
+			end
 			for i, str in s.c or {} do
 				for k = 1, #str - 2, 3 do
 					local code = string.sub(str, k, k + 2)
@@ -443,6 +465,7 @@ function Variety.install(pack: any): any
 	function api.lifeOpts(data: any, opts: any)
 		local rec = recordOf(data)
 		opts.novelty = rec
+		opts.told = type(data.legacy.told) == "table" and data.legacy.told or nil
 		-- the life's own random stream from a well-mixed seed (MINSTD seeds that follow each
 		-- other give lives that start alike: the same city, the same first rolls)
 		if type(opts.seed) == "number" then
@@ -471,16 +494,19 @@ function Variety.install(pack: any): any
 				opts.district = ids[i]
 			end
 		end
-		-- a rolled family: not the same one as the last life, when there's another to roll
-		if opts.rollOrigin and type(opts.allowedOrigins) == "table" and #opts.allowedOrigins > 1 and type(last) == "table" and type(last.o) == "string" then
-			local keep = {}
-			for _, id in opts.allowedOrigins do
-				if id ~= last.o then
-					table.insert(keep, id)
+		-- a rolled family: none of the last three lives', while there are two others to roll
+		if opts.rollOrigin and type(opts.allowedOrigins) == "table" then
+			for back = 1, KEEP do
+				local L = rec.lives and rec.lives[back]
+				local keep = {}
+				for _, id in opts.allowedOrigins do
+					if type(L) ~= "table" or id ~= L.o then
+						table.insert(keep, id)
+					end
 				end
-			end
-			if #keep > 0 then
-				opts.allowedOrigins = keep
+				if #keep >= (if back == 1 then 1 else 2) then
+					opts.allowedOrigins = keep
+				end
 			end
 		end
 		local eraId = opts.birthEra
@@ -531,6 +557,7 @@ function Variety.install(pack: any): any
 				v.seen.n[i] = if type(L.n) == "string" then L.n else ""
 			end
 		end
+		v.seen.l = if type(opts.told) == "table" then table.clone(opts.told) else {}
 		seenCache[life] = nil
 		local born = life.bornYear or life.year or 0
 		local function avoid(field: string, value: string): number
@@ -918,12 +945,68 @@ function Variety.install(pack: any): any
 
 	-- how many lives ago this player last met a card (1: the life before this one), or nil
 	function api.metIn(life: any, id: string): number?
-		return seenOf(life).cards[codeOf(id)]
+		local seen = seenOf(life)
+		return seen.cards[codeOf(id)] or seen.long[codeOf(plain(id))]
+	end
+	-- of these ids, the ones this player has gone longest without (never met: before all of them)
+	function api.least(life: any, ids: { string }): { string }
+		local best, top = {}, -1
+		for _, id in ids do
+			local ago = api.metIn(life, id) or 99
+			if ago > top then
+				best, top = { id }, ago
+			elseif ago == top then
+				table.insert(best, id)
+			end
+		end
+		return best
+	end
+	-- (Sim: a card that comes by itself and `rests`. A number: for that many lives after one that had it)
+	function api.rests(life: any, e: any): boolean
+		if type(e.rests) ~= "number" then
+			return life.stale ~= nil and life.stale[e.id] == true
+		end
+		local ago = api.metIn(life, e.id)
+		return ago ~= nil and ago <= e.rests
+	end
+	-- the year's cards, before they are dealt out (LifeStory.direct): what was lived already goes by as one line
+	function api.lived(sim: any, life: any, report: any)
+		for i = #life.queue, 1, -1 do
+			local id = life.queue[i]
+			local base = type(id) == "string" and (string.gsub(plain(id), "_r%d$", "")) or ""
+			local n = LIVED[base]
+			local e = n and sim.eventsById[id]
+			local ago = e and api.metIn(life, base)
+			if ago and ago <= n then
+				for _, c in e.choices or {} do
+					if c.result and (c.requires == nil or Conditions.check(c.requires, life, pack) == true) then
+						table.remove(life.queue, i)
+						life.history[id] = life.age
+						sim:resolveOption(life, { result = c.result }, report, nil, nil)
+						break
+					end
+				end
+			end
+		end
 	end
 
 	-- an activity scene with other tellings (Effects: result.trigger): the one this player met
 	-- least lately, and not the one this life just saw
 	-- (always: a card that comes by itself every life. It is told the same way until it has come)
+	-- THE OTHER ROAD: a follow-up that opens a whole chain, and the chain that may come in its place (Sim, when it falls
+	-- due). Whichever this player has gone longest without
+	local ROADS = { sg_guild_02 = { "sg_guild_02", "sg_guild_b2" } }
+	function api.road(life: any, id: string): string
+		local ways = ROADS[id]
+		if not ways then
+			return id
+		end
+		local least = api.least(life, ways)
+		if #least == 1 then
+			return least[1]
+		end
+		return least[djb(tostring(life.id) .. "|road|" .. id) % #least + 1]
+	end
 	function api.retell(sim: any, life: any, id: string, always: boolean?): string
 		local list = index().tellings[id]
 		if not list then
@@ -1125,6 +1208,34 @@ function Variety.install(pack: any): any
 			bloomAdd(ever, m.id)
 		end
 		rec.ever = bloomEncode(ever)
+		-- (the long record)
+		local long, had = {}, {}
+		local function keep(id: string)
+			local code = codeOf(plain((string.gsub(id, "_r%d$", ""))))
+			if not had[code] and #long < LONG_CAP then
+				had[code] = true
+				table.insert(long, code)
+			end
+		end
+		for id in life.history or {} do
+			if id == "hc_01_open" or id == "hc_01_open_k" then
+				keep(id)
+			else
+				for _, p in DEALT_LONG do
+					if string.sub(id, 1, #p) == p then
+						keep(id)
+						break
+					end
+				end
+			end
+		end
+		local told = if type(data.legacy.told) == "table" then data.legacy.told else {}
+		data.legacy.told = told
+		table.sort(long)
+		table.insert(told, 1, table.concat(long))
+		while #told > LONG do
+			table.remove(told)
+		end
 		local npcs = {}
 		for _, rel in life.relations or {} do
 			if type(rel.roster) == "string" and #npcs < NPC_CAP then

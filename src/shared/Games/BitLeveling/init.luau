@@ -52,6 +52,9 @@ require(script:WaitForChild("LifeLoops")).install(pack)
 -- (how you do it, and what it opens) kind or hard, bold or careful, straight or crooked; and the
 -- doors a choice opens and shuts, with the reason kept (Ways.luau, WaysData.luau, Events/Ways_*.luau)
 require(script:WaitForChild("Ways")).install(pack)
+-- (a year worth pressing for) what you put away for a later birthday, what the next years hold, and a little growth of
+-- your own every year (Birthday.luau, Events/Birthdays.luau)
+require(script:WaitForChild("Birthday")).install(pack)
 -- (your people in the street) who of this life stands in the walked city, and what they say
 -- (LifeStreet.luau; server/HunterLive/LifePeople)
 require(script:WaitForChild("LifeStreet")).install(pack)

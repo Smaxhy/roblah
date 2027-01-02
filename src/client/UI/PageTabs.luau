@@ -10,6 +10,7 @@
 			tabs = { { id, title, name = "LadderPanel", open = fn, close = fn }, ... },
 			    name: the window's name in `gui` (a modal, a Kit.window or a frame that hides)
 			    match?: (Instance) -> boolean     only this one of that name
+			    key?: the action whose key opens it: shown after its name, "MOVES  K"
 			    when?: () -> boolean              it has a tab only while this is true
 		})
 		set.open(id?)     that page, or the one that was open last
@@ -28,6 +29,17 @@ local new = Kit.new
 local PageTabs = {}
 PageTabs.H = if Kit.thumb() >= 44 then 50 else 40 -- (a thumb needs 44 of it)
 PageTabs.Z = 125
+
+-- (its own key, beside its name: that is how K and J are learned. None on a touch screen, and none where it is tight)
+local function hint(tab: any): string
+	if not tab.key then
+		return ""
+	end
+	local ok, k = pcall(function()
+		return (require(script.Parent:WaitForChild("AllKeys")) :: any).label(tab.key)
+	end)
+	return if ok and k and #k <= 3 then "  [" .. k .. "]" else ""
+end
 
 function PageTabs.new(gui: Instance, o: any): any
 	local set: any = { last = o.tabs[1].id }
@@ -137,7 +149,7 @@ function PageTabs.new(gui: Instance, o: any): any
 			local items = {}
 			for _, tab in o.tabs do
 				if not tab.when or tab.when() then
-					table.insert(items, { tab.id, tab.title })
+					table.insert(items, { tab.id, tab.title .. hint(tab) })
 				end
 			end
 			Kit.segments({ parent = strip, items = items, at = at, zIndex = PageTabs.Z + 1, size = UDim2.fromScale(1, 1), onPick = function(id: string)
