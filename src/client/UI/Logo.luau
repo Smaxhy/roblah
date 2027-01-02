@@ -1,6 +1,7 @@
 --[[
 	THE LOGO (BitLeveling): the name, the same everywhere it shows (the end of the opening, the
-	title screen, the loading screen's curtain): eleven silver letters (a slit of light for the I read as "BILEVELING"), a Gate's light behind the first I.
+	title screen, the loading screen's curtain): eleven silver letters (a slit of light for the I read as "BILEVELING"), a Gate's light that opens
+	behind the first I when the name arrives, and is gone again: standing there it read as a broken letter.
 
 		local logo = Logo.build(parent, { size = 96, line = "Live a life. Become the Hunter."?, align = "center" | "left", z? })
 		logo.frame, logo.word (the letters' row), logo.line
@@ -19,7 +20,7 @@ Logo.LINE = "Live a life. Become the Hunter."
 Logo.AIR = 0.067 -- how far in from its frame the B begins, in letter heights
 
 -- the letters' height on a screen, in its real pixels: the opening's end and the title share it
-Logo.I, Logo.LIT = 0.145, 0.62 -- (how far back from the T the I's middle is, in letter heights; how clear the light behind it is)
+Logo.I, Logo.LIT = 0.145, 1 -- (how far back from the T the I's middle is, in letter heights; how clear the light behind it is)
 function Logo.sizeFor(vp: Vector2): number
 	return math.floor(math.clamp(if vp.X < vp.Y * 1.1 then vp.X * 0.155 else math.min(vp.X * 0.068, vp.Y * 0.15), 30, 140))
 end
@@ -58,7 +59,7 @@ function Logo.build(parent: Instance, o: any?): any
 	local gate = make("Frame", { Name = "Gate", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, -h * Logo.I, 0.52, 0), Size = UDim2.new(0, h * 0.2, 0, h * 0.86), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = Logo.LIT, BorderSizePixel = 0, ZIndex = z - 1 }, slot)
 	make("UICorner", { CornerRadius = UDim.new(0.5, 0) }, gate)
 	make("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, GATE), ColorSequenceKeypoint.new(0.5, Color3.new(1, 1, 1)), ColorSequenceKeypoint.new(1, GATE) }) }, gate)
-	local rim = make("UIStroke", { Color = GATE, Thickness = math.max(1, h * 0.022), Transparency = 0.45, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, gate)
+	local rim = make("UIStroke", { Color = GATE, Thickness = math.max(1, h * 0.022), Transparency = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, gate)
 	local b = letters("TLEVELING", 3)
 	-- (on the left, the line starts under the B's own edge: a letter has a little air before it)
 	local inset = if left then Logo.AIR else 0
@@ -87,7 +88,7 @@ function Logo.build(parent: Instance, o: any?): any
 	end
 	function self.show()
 		a.TextTransparency, b.TextTransparency, line.TextTransparency = 0, 0, 0
-		gate.BackgroundTransparency, rim.Transparency = Logo.LIT, 0.45
+		gate.BackgroundTransparency, rim.Transparency = Logo.LIT, 1
 	end
 	function self.reveal(wait: number?)
 		local d = wait or 0
@@ -96,7 +97,9 @@ function Logo.build(parent: Instance, o: any?): any
 		gate.Size = UDim2.new(0, 2, 0, 0)
 		rim.Transparency = 0
 		tween(gate, 0.4, { Size = UDim2.new(0, full.X.Offset, 0, full.Y.Offset) }, d)
-		tween(rim, 0.9, { Transparency = 0.45 }, d + 0.3)
+		gate.BackgroundTransparency = 0.5
+		tween(rim, 0.6, { Transparency = 1 }, d + 0.4)
+		tween(gate, 0.6, { BackgroundTransparency = 1 }, d + 0.4)
 		tween(a, 0.5, { TextTransparency = 0 }, d + 0.22)
 		tween(b, 0.7, { TextTransparency = 0 }, d + 0.22)
 		tween(line, 0.7, { TextTransparency = 0 }, d + 0.7)
@@ -120,8 +123,9 @@ function Logo.build(parent: Instance, o: any?): any
 		local full = gate.Size
 		gate.Size = UDim2.new(0, full.X.Offset * 2.2, 0, full.Y.Offset * 1.5)
 		rim.Transparency = 0
-		tween(gate, 0.4, { Size = full })
-		tween(rim, 0.5, { Transparency = 0.45 }, 0.1)
+		gate.BackgroundTransparency = 0.5
+		tween(gate, 0.4, { Size = full, BackgroundTransparency = 1 })
+		tween(rim, 0.4, { Transparency = 1 }, 0.05)
 		-- (a thread of light through all of it, drawn out to nothing)
 		local thread = make("Frame", { Name = "Gate", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, h * 0.52), Size = UDim2.fromOffset(h * 4, math.max(2, h * 0.05)), BackgroundColor3 = WHITE, BorderSizePixel = 0, ZIndex = z - 1 }, frame)
 		make("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.1), NumberSequenceKeypoint.new(1, 1) }) }, thread)
