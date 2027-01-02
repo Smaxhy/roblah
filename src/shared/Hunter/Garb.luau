@@ -157,12 +157,12 @@ end
 -- them (the skin and a shirt's shoulders, a bell sleeve and the sleeve in it): two faces at one height flicker
 -- in each other, as dark triangles on top of the sleeves and skin on the shoulders. In studs, off the top;
 -- tools/avatar/body_fit.py skins finds them, tests/worn_on_body_check keeps them out.
-Garb.LOWER = { body_torso = 0.03, w_sleeve_under = 0.016 } :: { [string]: number }
+Garb.LOWER = { body_torso = 0.03, w_sleeve_under = 0.05, ["w_jeogori.second"] = 0.02 } :: { [string]: number }
 -- and what goes over another piece stands a little further out, all round: a piece, or one slot of it
 Garb.OVER = {
 	w_mail = 0.012, w_mantle = 0.03, w_mantle_arm = 0.02, w_belt = 0.02, w_robe_long = 0.01, w_tails_knee = 0.01, w_tails_ankle = 0.01,
 	w_tabi = 0.008, low_boot = 0.01, w_hightop = 0.006, w_boot = 0.006, sable_boot = 0.006, vesper_flap = 0.02, sable_side = 0.02,
-	a_shadow = 0.008, a_carrier = 0.008, ["w_jeogori.second"] = 0.01, ["w_collar_sailor.trim"] = 0.006, ["w_stole.trim"] = 0.008,
+	a_shadow = 0.008, a_carrier = 0.008, ["w_collar_sailor.trim"] = 0.006, ["w_stole.trim"] = 0.008,
 	["w_shirt.trim"] = 0.006, ["w_turnup.trim"] = 0.006, ["a_tasset_plate.trim"] = 0.006, ["tor_tasset.gold"] = 0.006,
 	g_bear_sleeve = 0.01, a_bracer_rune = 0.008, a_claws = 0.006, a_gauntlet = 0.006, w_sash = 0.008, b_pack = 0.01, a_belt_ornate = 0.01, g_golem_leg = 0.01,
 	j_belt = 0.01, j_pouch = 0.014, j_knives = 0.01, j_ring = 0.008, a_tasset_lamellar = 0.006, w_cape_rune = 0.01, ["w_cuff.trim"] = 0.004,
@@ -267,7 +267,7 @@ function Garb.put(ctx: any, limb: BasePart, name: string, paints: any, o: any?):
 		local at = if fem and e[13] then 12 else 6
 		local mid = V(e[at + 1], e[at + 2], e[at + 3])
 		local size = V(e[at + 4], e[at + 5], e[at + 6])
-		local low = Garb.LOWER[name]
+		local low = Garb.LOWER[name] or Garb.LOWER[name .. "." .. slot]
 		if low and mid.Y + size.Y / 2 > 0.9 then
 			mid, size = V(mid.X, mid.Y - low / 2, mid.Z), V(size.X, size.Y - low, size.Z)
 		end
