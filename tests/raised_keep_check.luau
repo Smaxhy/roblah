@@ -2,7 +2,7 @@
 --[[
 	WHO A GRAVECALLER KEEPS (Hunter/Graves, server/HunterLive/Risen, Hunter/Progression), on the live server:
 	  1. saved and loaded: an old save with one that walked along, a new one there and back, junk, too many
-	  2. the lineup: in, out, one for another, full, one great one at most, never somebody who isn't kept
+	  2. the lineup: in, out, one for another, full, half of them great ones at most, FILL, its places by rank, never somebody who isn't kept
 	  3. the chance: less for stronger ones, least for bosses, what is shown is what is rolled, a failed try
 	     helps the next and a good one uses that up, a great one can be tried twice
 	  4. the MP: by number and strength, half out of a fight, empty: the weakest first and one at a time, and
@@ -92,7 +92,7 @@ do
 		table.insert(line, i)
 	end
 	local big = Graves.clean({ list = many, line = line })
-	check(#big.list == Graves.SLOTS[3] and #big.line == Graves.LINE[3], "never more than fit", #big.list .. ", " .. #big.line)
+	check(#big.list == Graves.SLOTS[3] and #big.line == Graves.MOST, "never more than fit", #big.list .. ", " .. #big.line)
 	local junk = true
 	for _, x in { 5, "x", {}, { list = "x", line = 4, luck = "no" }, { list = { 1, "a", {}, { k = 4 }, { k = "../x" }, { k = "orc", id = "q", r = 1e9, s = 0 / 0, n = 5, kills = -4 } }, line = { 99, "a", {} }, luck = { 1e9, -3 } } } do
 		local ok, c = pcall(Graves.clean, x)
@@ -134,12 +134,68 @@ do
 	local ok, why = Graves.put(k, 3, 3)
 	check(not ok and why == "Your lineup is full.", "full: nobody is thrown out without being asked", why)
 	check(Graves.put(k, 3, 3, 1) and table.find(k.line, 3) and not table.find(k.line, 1) and #k.line == 3, "one for another: in the same place")
-	check(Graves.put(k, 6, 3) and not table.find(k.line, 5) and #k.line == 3, "a second great one takes the first one's place")
-	check(not Graves.put(k, 5, 3, 3) and table.find(k.line, 6) and table.find(k.line, 3), "and never stands beside it")
-	check(not Graves.put(k, 6, 3) and not Graves.put(k, 77, 3) and not Graves.put(k, 4, 3, 77) and #k.line == 3, "twice, nobody, for nobody: nothing changes")
+	ok, why = Graves.put(k, 6, 3)
+	check(not ok and why == "Only 1 guardian or boss fits in your lineup." and table.find(k.line, 5) and #k.line == 3, "three places: a second great one is told why not, and the first one stays", why)
+	check(not Graves.put(k, 6, 3, 3) and table.find(k.line, 3), "nor in an ordinary one's place")
+	check(Graves.put(k, 6, 3, 5) and table.find(k.line, 6) and not table.find(k.line, 5), "in the first one's place: when you say so")
+	check(#k.line == 3 and not Graves.put(k, 6, 3) and not Graves.put(k, 77, 3) and not Graves.put(k, 4, 3, 77) and #k.line == 3, "twice, nobody, for nobody: nothing changes")
 	check(Graves.take(k, 3) and not Graves.take(k, 3) and #k.line == 2, "out, once")
+	-- the places: by rank, whatever upgrade was bought; a Monarch has all six
+	local by = {}
+	for rank = 1, 6 do
+		table.insert(by, Graves.places(rank))
+		check(Graves.opens(Graves.places(rank)) <= rank, "rank " .. rank .. " really has the places the window names")
+	end
+	check(table.concat(by, ",") == "3,3,4,4,5,6" and Graves.places(2, true) == 6 and Graves.greats(6) == 3, "3, 4, 5 and from S-rank 6; a Monarch 6", table.concat(by, ","))
+	for _, c in { { 6, 0, 6 }, { 6, 1, 6 }, { 6, 3, 6 }, { 5, 0, 5 }, { 5, 2, 5 }, { 4, 0, 4 }, { 2, 0, 3 } } do
+		R.be("gravecaller", c[2], c[1])
+		local v = ask({}).graves
+		check(v.places == c[3] and v.greats == math.max(1, c[3] // 2), string.format("on the server: rank %d, upgrade %d", c[1], c[2]), v.places .. " places, " .. v.greats .. " great ones")
+	end
+	-- a Monarch by the mod menu (the path, whatever was charted), and a rank from it that the body doesn't say yet
+	R.be("gravecaller", 3, 6)
+	player.Character:SetAttribute("Rank", 1)
+	check(ask({}).graves.places == 6, "a rank just given counts at once, not when the body says it")
+	player.Character:SetAttribute("Rank", 6)
+	R.be("emberwright", 3, 6)
+	R.rig.life.flags.crownPath = "gravecaller"
+	local mo = ask({})
+	check(mo.ok and mo.graves.places == 6, "a Monarch who only took this path has six", mo.graves and mo.graves.places)
+	R.rig.life.flags.crownPath = nil
+	-- six presses, as the window sends them; then FILL
+	R.be("gravecaller", 0, 6)
+	local list = {}
+	for i = 1, 9 do
+		table.insert(list, one(i, if i == 9 then 2 else 6, { g = if i >= 4 and i <= 7 then (if i == 4 then 1 else 2) else nil }))
+	end
+	rec().graves = Graves.clean({ list = list })
+	local all = true
+	for i = 1, 6 do
+		all = ask({ op = "in", id = i }).ok and all
+	end
+	check(all and #rec().graves.line == 6, "one after another: all six go in", table.concat(rec().graves.line, ","))
+	local no7 = ask({ op = "in", id = 7 })
+	check(not no7.ok and no7.error == "Only 3 guardians or bosses fit in your lineup." and #no7.graves.line == 6, "a fourth great one: why not", no7.error)
+	local nf = ask({ op = "fill" })
+	check(not nf.ok and nf.error == "Your lineup is full.", "FILL, full: why not", nf.error)
+	ask({ op = "out", id = 1 })
+	ask({ op = "out", id = 4 })
+	local fl = ask({ op = "fill" })
+	check(fl.ok and table.concat(fl.graves.line, ",") == "2,3,5,6,7,1", "FILL: the strongest that fit, nobody thrown out", table.concat(fl.graves.line, ","))
+	tick(1)
+	foe(V3.new(0, 0, -25))
+	tick(3)
+	check(standing() == 6, "and all six stand", standing())
+	-- saved with six, and a life at a lower rank: it loads, three come, and nobody is lost
+	local six = there(rec())
+	R.be("gravecaller", 0, 2)
+	session.profile.Data.hlProg = P.clean(six)
+	local low = ask({}).graves
+	check(#low.list == 9 and low.places == 3 and #low.line <= 3 and #rec().graves.line == 6, "a new life at D-rank: three places, and the six wait for the rank", table.concat(low.line, ","))
+	R.clear()
+	R.be("gravecaller", 0, 2)
 	-- the server
-	rec().graves = Graves.clean({ list = { one(1, 4), one(2, 4), one(3, 4), one(4, 4) }, line = { 1, 2, 3 } })
+	rec().graves = Graves.clean({ list = { one(1, 2), one(2, 2), one(3, 2), one(4, 2) }, line = { 1, 2, 3 } })
 	tick(1)
 	foe(V3.new(0, 0, -25))
 	tick(3)
