@@ -126,8 +126,17 @@ window.setup = async () => {
   const T = Tiles.make(HEAD.mats), A = new THREE.DataArrayTexture(T.data, T.size, T.size, T.count); A.format = THREE.RGBAFormat; A.wrapS = A.wrapT = THREE.RepeatWrapping; A.minFilter = THREE.LinearMipmapLinearFilter; A.magFilter = THREE.LinearFilter; A.generateMipmaps = true; A.anisotropy = 4; A.needsUpdate = true; G.uTiles.value = A;
   MATS = HEAD.mats.map(m => T.of[m]); KIND = HEAD.mats.map(m => m === 'Neon' ? 'neon' : m === 'ForceField' ? 'field' : m === 'Glass' || m === 'Ice' ? 'glass' : m === 'Water' ? 'water' : 'solid');
   const all = new Set(); for (const l of LINES) if (l.includes('"defs"')) for (const [, d] of JSON.parse(l).defs || []) all.add(d.tex || ''); for (const a of all) texOf[a] = await picture(a);
+  for (const e of HEAD.signs || []) signs(e);
   return HEAD.frames.length;
 };
+// the words on a part's face (tools/ingame/city_shots: { cf, w, h, px, py, labels })
+function signs(e) {
+  const c = document.createElement('canvas'); c.width = e.px; c.height = e.py; const g = c.getContext('2d'), css = q => `rgb(${q.map(v => Math.round(v * 255))})`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (const l of e.labels) { const x = l.x * e.px, y = l.y * e.py, w = l.w * e.px, h = l.h * e.py; if (l.bg) { g.fillStyle = css(l.bg); g.fillRect(x, y, w, h); } if (!l.text) continue;
+    const rows = l.text.split('\n'); let z = l.size || h / rows.length * .86; g.font = `900 ${z}px Montserrat, Arial`; const wide = Math.max(...rows.map(r => g.measureText(r).width * 1.1)); if (!l.size && wide > w) { z *= w / wide; g.font = `900 ${z}px Montserrat, Arial`; } g.fillStyle = css(l.color); rows.forEach((r, i) => g.fillText(r, x + w / 2, y + h / 2 + (i - (rows.length - 1) / 2) * z * 1.15)); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const m = new THREE.Mesh(new THREE.PlaneGeometry(e.w, e.h), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false })); m.matrixAutoUpdate = false; const q = e.cf;
+  m.matrix.set(q[3], q[4], q[5], q[0], q[6], q[7], q[8], q[1], q[9], q[10], q[11], q[2], 0, 0, 0, 1); m.renderOrder = 5; scene.add(m);
+}
 // a mesh whose corners move: where they are now, and which way each leans
 function stir(p, l) {
   const pos = p.geo.attributes.position.array, nor = p.geo.attributes.normal.array, f = l.flat, V = LIVES, o = l.at / 4, N = new Float32Array(l.n * 3);
