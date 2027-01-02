@@ -614,6 +614,7 @@ local function fight(who: { any }, gate: number, seed: number, o: any): (boolean
 	local function deal(_u: any, n: number, what: string)
 		n *= together
 		n *= if t < openUntil then OPEN else 1
+		n *= if o.open or o.noTire then 1 else Scaling.tired(if ease then ease.tire elseif cun then Scaling.TIRE.extreme else nil, t)
 		if asks and phase == 2 and t >= openUntil and R() >= hands.finds then
 			n *= TOP.OWN
 		end
@@ -1108,7 +1109,7 @@ local function fights(m: any, gate: number, hands: any?, id: string?): (number, 
 	return many({ m }, gate, onDifficulty(id or "crisis", gate, { hands = hands }))
 end
 do
-	local WANT = { easy = { 45, 75, 0.95 }, normal = { 60, 100, 0.85 }, crisis = { 80, 130, 0.7 } }
+	local WANT = { easy = { 30, 50, 0.95 }, normal = { 40, 70, 0.85 }, crisis = { 55, 90, 0.7 } } -- (the owner: "bosses take SUPER long". It was 45-75, 60-100, 80-130)
 	print("A NORMAL PLAYER, alone, against a boss of their rank (seconds, won)")
 	for _, id in { "easy", "normal", "crisis" } do
 		local w = WANT[id]
@@ -1160,13 +1161,16 @@ do
 	local cells, by, sum = {}, {}, { typical = 0, expert = 0, best = 0, over = 0, two = 0 }
 	for r = 1, 6 do
 		local c = { typical = 0, expert = 0, best = 0, over = 0, two = 0 }
+		local long = 0 -- (seconds of the fight, in good hands)
 		for _, class in Rig.CLASSES do
 			local m = rows[class][r].typical
 			local k = 1 / #Rig.CLASSES
 			local w = (many({ m }, r, ex()))
 			by[class] = (by[class] or 0) + w / 6
 			c.typical += w * k
-			c.expert += many({ m }, r, ex({ hands = EXPERT })) * k
+			local w2, secs = many({ m }, r, ex({ hands = EXPERT }))
+			c.expert += w2 * k
+			long += secs * k
 			c.best += many({ rows[class][r].up or rows[class][r].best }, r, ex({ hands = EXPERT })) * k
 			c.over += (if r < 6 then many({ rows[class][r + 1].typical }, r, ex()) else 0) * k
 			c.two += many({ m, rows.healer[r].typical }, r, ex()) * k
@@ -1174,7 +1178,7 @@ do
 		for key, v in c do
 			sum[key] += v / (if key == "over" then 5 else 6)
 		end
-		table.insert(cells, string.format("%s typical %.0f%% expert %.0f%% best+expert %.0f%% two %.0f%% a rank over %.0f%%", Rig.LETTER[r], c.typical * 100, c.expert * 100, c.best * 100, c.two * 100, c.over * 100))
+		table.insert(cells, string.format("%s typical %.0f%% expert %.0f%% best+expert %.0f%% two %.0f%% a rank over %.0f%%  (%.0f s)", Rig.LETTER[r], c.typical * 100, c.expert * 100, c.best * 100, c.two * 100, c.over * 100, long))
 	end
 	print("EXTREME, a boss at your own rank")
 	for _, c in cells do

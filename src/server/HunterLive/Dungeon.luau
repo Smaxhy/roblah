@@ -774,7 +774,7 @@ function Dungeon.install(L: any)
 		end
 		local boss = nil
 		if inst.boss then
-			boss = { name = inst.boss.name, title = inst.boss.title, hp = math.max(0, math.floor(hpOf(inst.boss.m))), maxHp = inst.boss.maxHp or 1, phase = inst.boss.phase, phases = inst.boss.phases, mid = inst.boss.mid or nil }
+			boss = { name = inst.boss.name, title = inst.boss.title, hp = math.max(0, math.floor(hpOf(inst.boss.m))), maxHp = inst.boss.maxHp or 1, phase = inst.boss.phase, phases = inst.boss.phases, mid = inst.boss.mid or nil, tired = inst.boss.tired }
             if not inst.game then
                 boss.pressure,boss.guardState=require(script.Parent.GuardBreak).read(inst.boss,os.clock())
             end
@@ -1134,6 +1134,10 @@ function Dungeon.install(L: any)
 		if m.gameShield then
 			return amount * 0.2, true
 		end
+		-- (a long fight: it tires, and takes more. Scaling.TIRE, set by the room's step)
+		if m.tired then
+			amount *= m.tired
+		end
 		-- (no blow takes a boss past its next phase: Scaling.PHASE)
 		if m.phaseAt then
 			amount = math.min(amount, math.max(1, hpOf(m) - m.phaseAt + 0.5))
@@ -1468,9 +1472,25 @@ function Dungeon.install(L: any)
 			m.inertUntil = untilT
 			m.busyUntil = math.max(m.busyUntil or 0, untilT)
 			m.cool = math.max(m.cool or 0, untilT + 0.4)
+			m.filmUntil = untilT
 			pcall(function()
 				if not (m.model and m.model.Parent) then
 					return -- (its body is gone already)
+				end
+				-- (it stops where it is: one that was on its way to somebody slid on through its own scene, a blow it had
+				-- drawn back came in the middle of it, and its marked one lay under every pose it was given)
+				local r = m.model.PrimaryPart
+				if r and m.hum.Health > 0 and not r.Anchored then
+					m.hum:MoveTo(r.CFrame.Position)
+					local v = r.AssemblyLinearVelocity
+					r.AssemblyLinearVelocity = Vector3.new(0, math.min(v.Y, 0), 0)
+				end
+				m.interruptAt = os.clock()
+				if m.model:GetAttribute("Charging") == "blow" then
+					m.model:SetAttribute("Charging", nil)
+				end
+				if m.model:GetAttribute("BossMotion") ~= "overture" then
+					m.model:SetAttribute("BossImpact", nil)
 				end
 				local ff = Instance.new("ForceField")
 				ff.Name = "Intro"
@@ -1482,6 +1502,9 @@ function Dungeon.install(L: any)
 		if inst.boss then
 			inst.boss.nextPattern = untilT + (if midFight then 1.2 else 2)
 			inst.boss.startedAt = if midFight and inst.boss.startedAt then inst.boss.startedAt + secs else untilT
+			if inst.boss.hurtAt then
+				inst.boss.hurtAt += secs
+			end
 		end
 		-- (and nothing at all can hurt a Hunter whose camera is on it)
 		for _, player in standing(inst) do
@@ -1503,6 +1526,7 @@ function Dungeon.install(L: any)
 		local more, was = untilT - math.max(it.untilT, os.clock() - 1), it.untilT
 		for _, m in it.room.monsters or {} do
 			m.inertUntil = math.max(m.inertUntil or 0, untilT)
+			m.filmUntil = math.max(m.filmUntil or 0, untilT)
 			m.busyUntil = math.max(m.busyUntil or 0, untilT)
 			m.cool = math.max(m.cool or 0, untilT + 0.4)
 		end
@@ -1622,6 +1646,7 @@ function Dungeon.install(L: any)
 		local free = now + 0.45
 		for _, m in it.room.monsters or {} do
 			m.inertUntil = free
+			m.filmUntil = free
 			if (m.busyUntil or 0) <= it.untilT then
 				m.busyUntil = free
 			end
@@ -1631,6 +1656,9 @@ function Dungeon.install(L: any)
 		if inst.boss then
 			if it.midFight then
 				inst.boss.startedAt = (inst.boss.startedAt or free) - math.max(0, it.untilT - free)
+				if inst.boss.hurtAt then
+					inst.boss.hurtAt -= math.max(0, it.untilT - free)
+				end
 				inst.boss.nextPattern = free + 1.2
 			else
 				inst.boss.nextPattern = free + 2
@@ -1659,6 +1687,7 @@ function Dungeon.install(L: any)
 		room.holdUntil = nil
 		for _, m in room.monsters or {} do
 			m.inertUntil = nil
+			m.filmUntil = nil
 			pcall(function()
 				local ff = m.model:FindFirstChild("Intro")
 				if ff then
@@ -7094,6 +7123,21 @@ function Dungeon.install(L: any)
 						m.phaseAt = cut * (boss.maxHp or 1)
 					end
 				end
+				-- (IT TIRES: Scaling.TIRE, from its first hurt)
+				if inst.raid and not boss.mid and not boss.own and not boss.raidBoss then
+					local tire = if m.ease then m.ease.tire elseif D.cunningOf(inst) then Scaling.TIRE.extreme else nil
+					if tire and (boss.hurtAt or ratio < 1) then
+						boss.hurtAt = boss.hurtAt or now
+						local k = Scaling.tired(tire, now - boss.hurtAt)
+						m.tired = if k > 1 then k else nil
+						-- (said in tenths: its bar is told again no more often than that)
+						local said = math.floor((k - 1) * 10) * 10
+						if said ~= (boss.tired or 0) then
+							boss.tired = said
+							tell(inst)
+						end
+					end
+				end
 				-- (a RAID BOSS: how much a blow bites depends on how many are fighting it)
 				if boss.raidBoss then
 					local n = #standing(inst) + 0.5 * alliesUp(inst)
@@ -7122,7 +7166,14 @@ function Dungeon.install(L: any)
 					fxTo(inst, "bossPhase", { phase = boss.phase, name = boss.name, line = "Its blows come faster and hit harder.", enraged = true })
 					boss.nextPattern = math.min(boss.nextPattern, now + 0.8)
 				end
+				-- (in the middle of a leap, or under the floor: it comes down first, two seconds at the most. Its scene
+				-- was filmed round a boss in the air, and it dropped out of the picture)
+				if want > boss.phase and (m.model:GetAttribute("Airborne") or m.model:GetAttribute("Burrowed")) then
+					boss.landBy = boss.landBy or now + 2
+					want = if now < boss.landBy then boss.phase else want
+				end
 				if want > boss.phase then
+					boss.landBy = nil
 					boss.phase = want
 					boss.killAt = 0
 					-- (its blows grow with its phases: by Scaling.BOSS.phases in all, however many it has)
