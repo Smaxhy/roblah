@@ -247,8 +247,10 @@ local POOL: { [string]: { string } } = {
 	southbank = { "home", "shop", "food" }, newtown = { "home", "shop" }, harbor = { "home", "hunter" },
 }
 local used: { [string]: number } = {}
+local around: { [string]: { Vector3 } } = {} -- (the blocks a name is used in)
 function CityDetail.resetNames()
 	table.clear(used)
+	table.clear(around)
 end
 function CityDetail.shopName(district: string?, i: number, j: number, k: number): string
 	local pools = POOL[district or ""] or POOL.downtown
@@ -257,11 +259,19 @@ function CityDetail.shopName(district: string?, i: number, j: number, k: number)
 	local best, bestN = list[1], math.huge
 	for n = 0, #list - 1 do
 		local name = list[(i * 5 + j * 3 + k + n) % #list + 1]
-		if (used[name] or 0) < bestN then
-			best, bestN = name, used[name] or 0
+		local n2 = used[name] or 0
+		for _, q in around[name] or {} do
+			if math.abs(q.X - i) <= 1 and math.abs(q.Z - j) <= 1 then
+				n2 += 100
+			end
+		end
+		if n2 < bestN then
+			best, bestN = name, n2
 		end
 	end
-	used[best] = bestN + 1
+	used[best] = (used[best] or 0) + 1
+	around[best] = around[best] or {}
+	table.insert(around[best], Vector3.new(i, 0, j))
 	return best
 end
 

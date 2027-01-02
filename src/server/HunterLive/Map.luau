@@ -433,7 +433,7 @@ local function farCity(root: Instance)
 	for _, b in Map.buildings do
 		local mass = b.model:FindFirstChild("Mass")
 		if mass and mass:IsA("BasePart") then
-			b.far = deco({ Name = "FarBuilding", Size = mass.Size - V(1.4, 1, if b.model:GetAttribute("Place") then 4 else 1.4) - (if b.model:GetAttribute("Place") then V(1.8, 0, 0) else V(0, 0, 0)), CFrame = mass.CFrame * CFrame.new(0, -0.7, 0), Color = mass.Color:Lerp(Color3.fromRGB(150, 164, 184), 0.12), Material = Enum.Material.SmoothPlastic }, m)
+			b.far = deco({ Name = "FarBuilding", Size = mass.Size - V(1.4, 1, if b.model:GetAttribute("Place") then 5 else 1.4) - (if b.model:GetAttribute("Place") then V(2.6, 0, 0) else V(0, 0, 0)), CFrame = mass.CFrame * CFrame.new(0, -0.7, 0), Color = mass.Color:Lerp(Color3.fromRGB(150, 164, 184), 0.12), Material = Enum.Material.SmoothPlastic }, m)
 		end
 	end
 end
@@ -613,9 +613,15 @@ local function building(parent: Instance, center: Vector3, w: number, d: number,
 			if not hide[fk] then
 				local F = FACES[fk]
 				local ns = fk == "n" or fk == "s"
-				local size = if ns then V(w - .78, tall, 0.2) else V(0.2, tall, d - .78)
-				local out = F.dir * (if ns then d / 2 else w / 2)
-				local band = role(deco({ Name = "Band", Size = size, Position = center + out + V(0, y, 0), Color = col, Material = mat }, m), kind, F.turn)
+				-- (a brick house has pale stones up its corners, a tenth of its width each: its windows stand between them)
+				local long = (if ns then w else d) * (if look == "brick" and f > 1 then 0.785 else 1) - .78
+				local size = if ns then V(long, tall, 0.2) else V(0.2, tall, long)
+				local out = F.dir * ((if ns then d / 2 else w / 2) + 0.035)
+				local band = role(deco({ Name = "Band", Size = size, Position = center + out + V(0, y + 0.03, 0), Color = col, Material = mat }, m), kind, F.turn)
+				-- (these walls have pillars at each third or sixth of their width: six windows, or twelve, stand between them)
+				if kind == "windows_apartment" and (look == "apartment" or look == "shops") and long > 18 then
+					band:SetAttribute("WorldBays", if long > 66 then 12 else 6)
+				end
 				-- (no balconies or deep sills over a shop's name: they hung before it)
 				if f == 2 and fk == (o.front or "n") and (o.fascia or o.shopfront ~= false and named) then
 					band:SetAttribute("WorldBare", true)
@@ -1411,7 +1417,7 @@ function GROUP_BUILD.plaza(m, g)
 	end
 	-- broad bands of darker stone from the fountain to the square's four sides
 	for _, w in { { V(g.w - 40, 0.08, 9), V(0, 0, 0) }, { V(9, 0.08, g.d - 20), V(0, 0, 0) } } do
-		deco({ Name = "PlazaBand", Size = w[1], Position = c + V(0, 0.68, 0) + w[2], Color = Color3.fromRGB(132, 128, 122), Material = Enum.Material.Slate }, m)
+		deco({ Name = "PlazaBand", Size = w[1], Position = c + V(0, 0.67, 0) + w[2], Color = Color3.fromRGB(132, 128, 122), Material = Enum.Material.Slate }, m)
 	end
 	for k, d in { 78, 58 } do
 		deco({ Name = "PlazaRing", Shape = Enum.PartType.Cylinder, Size = V(0.1, d, d), CFrame = CFrame.new(c + V(0, 0.71 + k * 0.03, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = if k == 1 then Color3.fromRGB(132, 128, 122) else Color3.fromRGB(204, 196, 182), Material = Enum.Material.Slate }, m)
@@ -1587,7 +1593,7 @@ function GROUP_BUILD.works(m, g)
 	for k = -3, 3 do
 		role(deco({ Name = "Barrier", Size = V(10, 3, 0.5), Position = Map.blockCenter(g.i0, g.j0) + V(k * 11, 2, -BLOCK / 2 + 4), Color = if k % 2 == 0 then Color3.fromRGB(240, 140, 30) else Color3.fromRGB(240, 240, 240) }, m), "barrier_panel")
 	end
-	local plate = role(deco({ Name = "Hoarding", Size = V(40, 6, 0.4), Position = Map.blockCenter(g.i0, g.j0) + V(30, 6, -BLOCK / 2 + 4), Color = Color3.fromRGB(240, 156, 60) }, m), "sign_frame")
+	local plate = role(deco({ Name = "Hoarding", Size = V(40, 6, 0.4), Position = Map.blockCenter(g.i0, g.j0) + V(30, 6, -BLOCK / 2 + 3.85), Color = Color3.fromRGB(240, 156, 60) }, m), "sign_frame")
 	plate.Position += V(0, 0, 0.65)
 	signText(plate, Enum.NormalId.Front, "NEW TOWN: BUILDING TOMORROW", Color3.fromRGB(30, 30, 34), Color3.fromRGB(240, 156, 60))
 	addSite("works_pit", "construction", Map.blockCenter(g.i0, g.j1) + V(0, 1.2, 0), "the New Town building site")
