@@ -3985,10 +3985,14 @@ local STATES = {
 		run = function(h)
 			h.closeSheets()
 			h.clearPending()
-			local life = table.clone(h.state.life)
-			life.birthday = table.clone(life.birthday or {})
-			life.birthday.opened = { title = "The Coin Jar", text = "You broke it open on the kitchen floor. There was a button in it, and a note from your mother that said: dentist.", gains = { { k = "money", n = 4 }, { k = "luck", n = 6 } } }
-			h.hud:yearPassed(h.state.life, life)
+			local C = h.ui("Theme").colors
+			h.ctx.moment({
+				kind = "gift", hold = 7, kicker = "You put this away", title = "The Coin Jar", sub = "You broke it open on the kitchen floor. There was a button in it, and a note from your mother that said: dentist.", color = C.money, sound = "unlock",
+				gains = { { text = "+4 million won", color = C.money }, { text = "+6 Luck", color = C.good } },
+				badge = function(px)
+					return h.ui("Emblem").make("act.gift", px, C.money, C.text)
+				end,
+			})
 			h.wait(1.6)
 		end,
 	},

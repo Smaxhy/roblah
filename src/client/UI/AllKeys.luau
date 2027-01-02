@@ -36,7 +36,7 @@ AllKeys.GROUPS = {
 		{ "attack", "Hit", "Press again for the next blow.", "ATTACK" },
 		{ "heavy", "Heavy hit", "Slower, and much harder.", "HEAVY" },
 		{ "dash", "Dash", "Out of the red marks.", "DASH" },
-		{ "dodge", "Roll", "Nothing can hit you for a moment.", nil },
+		{ "dodge", "Roll", "Nothing hits you mid-roll.", nil },
 		{ "block", "Block", "Hold it. Let go to hit.", "BLOCK" },
 		{ "potion", "Potion", "Some Health back, at once.", "POTION" },
 		{ "lock", "Lock on", "The camera stays on one foe.", "LOCK" },
@@ -65,6 +65,7 @@ AllKeys.GROUPS = {
 		{ "shiftlock", "Shift lock", "You face where you look.", nil },
 	} },
 }
+local MENU = { bag = true, loadout = true, upgrade = true, map = true, help = true }
 local FIXED = { attack = "LEFT CLICK", heavy = "RIGHT CLICK", walk = "W A S D", jump = "SPACE" }
 
 local function binds(): any
@@ -155,6 +156,9 @@ local function caps(row: any, e: any, kind: string, z: number): boolean
 		cap("AS SHOWN", 1)
 	else
 		local w = AllKeys.label(id, kind)
+		if not w and kind == "pad" and MENU[id] then
+			w = "MENU" -- (no button of its own on a controller: it is in the menu)
+		end
 		if not w then
 			return false
 		end
