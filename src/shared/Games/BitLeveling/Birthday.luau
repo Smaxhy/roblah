@@ -19,7 +19,8 @@ local Rng = require(Engine:WaitForChild("Rng"))
 local B = {}
 -- the birthdays, and which shelf of cards each one draws from
 B.M = { 7, 14, 18, 25, 30, 40, 50, 60, 70, 80 }
-B.SHELF = { [7] = "kid", [14] = "teen", [18] = "young", [25] = "young", [30] = "grown", [40] = "grown", [50] = "old", [60] = "old", [70] = "old" }
+-- (one puts something away, the next one opens it: with a card on every one of them each shelf was read twice a life)
+B.SHELF = { [7] = "kid", [14] = "teen", [18] = "young", [30] = "grown", [50] = "old", [70] = "old" }
 B.CARDS = {
 	kid = { "bd_kid_1", "bd_kid_2", "bd_kid_3" },
 	teen = { "bd_teen_1", "bd_teen_2", "bd_teen_3" },
@@ -58,10 +59,6 @@ function B.install(pack: any)
 	local Gifts = require(script.Parent:WaitForChild("Events"):WaitForChild("Birthdays_Kit")).GIFTS
 	local api: any = { B = B, GIFTS = Gifts }
 	pack.birthday = api
-	local isM: { [number]: number } = {}
-	for i, m in B.M do
-		isM[m] = B.M[i + 1] or 0
-	end
 	local function nextM(age: number): number?
 		for _, m in B.M do
 			if m > age then
@@ -146,7 +143,7 @@ function B.install(pack: any)
 			end
 		end
 		-- something for later
-		if isM[life.age] and isM[life.age] > 0 and not life.skimming then
+		if B.SHELF[life.age] and not life.skimming then
 			local list = {}
 			for _, id in B.CARDS[B.SHELF[life.age]] do
 				local e = sim.eventsById[id]
@@ -187,8 +184,12 @@ function B.install(pack: any)
 				add(nextM(age) or age + 5, Gifts[key].wait, "gift")
 			end
 		end
-		if #out == 0 and nextM(age) then
-			add(nextM(age) :: number, if age < 7 then "A tin of your own, to put something in" else "Something to put away for later", "gift")
+		local shelf = nil
+		for _, m in B.M do
+			shelf = shelf or (m > age and B.SHELF[m] and m or nil)
+		end
+		if #out == 0 and shelf then
+			add(shelf, if age < 7 then "A tin of your own, to put something in" else "Something to put away for later", "gift")
 		end
 		local opened = 0
 		for _, o in B.OPENS do

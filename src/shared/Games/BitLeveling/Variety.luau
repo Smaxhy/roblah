@@ -70,7 +70,7 @@ local CARD_SEEN = { 0.06, 0.14, 0.3 }
 local NPC_SEEN = { 0.15, 0.35, 0.6 }
 local DEAL_SEEN = { 0.01, 0.05, 0.2 } -- a beginning, a twist, a goal: how much rarer again
 -- what is dealt, by how its id begins (and a chapter's opening: hc_01_open)
-local DEALT_LONG = { "ls_", "lsk_", "lsr_", "lc_", "mem_", "llw_", "llt_", "llh_", "lls_", "wy_", "ws_", "sp_", "mk_", "tq_year_", "cn_", "fyl_", "vb_", "vi_", "tl_", "ch_", "aw_" }
+local DEALT_LONG = { "ls_", "lsk_", "lsr_", "lc_", "mem_", "llw_", "llt_", "llh_", "lls_", "wy_", "ws_", "sp_", "mk_", "tq_year_", "cn_", "fyl_", "vb_", "vi_", "tl_", "ch_", "aw_", "bd_" }
 -- ALREADY LIVED: a card the last lives had, that has little to choose, goes by as one line of the year (api.lived). n: for how
 -- many lives. It goes by with its first answer that needs no throw and that this life may give
 local LIVED = { cn_rewrite = 6, tq_year_1 = 2, tq_year_3 = 3, tq_year_6 = 3, tq_year_10 = 3, tq_year_15 = 3, tq_year_20 = 3 }

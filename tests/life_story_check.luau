@@ -467,7 +467,7 @@ do
 				end
 			end
 			if soft > 3 then
-				table.insert(crowd, string.format("%s%d at %d: %d", t.kind, i, y.age, #y.cards))
+				table.insert(crowd, string.format("%s%d at %d: %d (%s)", t.kind, i, y.age, #y.cards, table.concat(y.cards, " ")))
 			end
 		end
 		for a = 1, #at - 2 do

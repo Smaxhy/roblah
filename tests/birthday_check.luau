@@ -117,7 +117,7 @@ do
 	check(#quiet == 0, string.format("%d years, and every one had something ahead before the press", years), table.concat(quiet, " "))
 	check(#early == 0, "nothing ahead is already here", early[1])
 	check(#hunterKid == 0, "no Hunter in the years ahead before twelve", hunterKid[1])
-	check(put >= 24, string.format("%d things put away in six lives", put))
+	check(put >= 16, string.format("%d things put away in six lives", put))
 	check(opened >= put * 0.6, string.format("%d of them opened (the rest were still shut when the life ended)", opened))
 	check(grew >= 30, string.format("%d grown years added something of their own", grew))
 end
