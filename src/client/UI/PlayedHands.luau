@@ -31,6 +31,8 @@ local PlayedHands = {}
 PlayedHands.SKINS = {
 	door = { mark = "act.house", good = "It held.", fair = "Only just.", poor = "It gave way." },
 	rope = { mark = "act.flag", good = "You held on.", fair = "Only just.", poor = "It slipped." },
+	warm = { mark = "act.stall", good = "Golden.", fair = "A bit crisp.", poor = "Charcoal." },
+	light = { mark = "act.lantern", good = "Every word.", fair = "Most of it.", poor = "Just blinking." },
 	pipe = { mark = "misc.lock", good = "Not a drop.", fair = "A few drops.", poor = "Indoor rain." },
 	water = { mark = "act.mic", good = "You held it.", fair = "It wobbled.", poor = "It cracked." },
 	child = { mark = "act.music", good = "Slow and easy.", fair = "Nearly.", poor = "Too fast." },
