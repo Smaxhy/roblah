@@ -2580,6 +2580,8 @@ function HunterLive.install(S)
 		else
 			amount *= open
 		end
+		local soft = Scaling.bossBite(m) -- (a boss of any kind, by whatever it strikes with)
+		amount *= soft
 		-- (group) a carried Hunter in a Gate over their rank: no one blow takes more than a share
 		if D and D.shieldCarried then
 			amount = D.shieldCarried(victim, amount, h.MaxHealth)
@@ -2590,7 +2592,7 @@ function HunterLive.install(S)
             if amount > 0 then w.lastMonsterHit = now end
             -- (nobody at full Health falls to one; a guard up takes its share off a killing string's bite too)
             local bite = m.bite and m.bite * (if blocked then (if tanker then 0.35 else 0.5) else 1) * math.max(0.5, guardOf(victim))
-            amount = math.min(amount, math.ceil(h.MaxHealth * (bite or Scaling.oneBlow(m.rank, m.ease))))
+            amount = math.min(amount, math.ceil(h.MaxHealth * soft * (bite or Scaling.oneBlow(m.rank, m.ease))))
             if h.Health >= h.MaxHealth * 0.97 then w.fullAt = now end
         end
 		-- (a floor turned over: what hits you there comes off its bar, server/HunterLive/Measure/Rules)

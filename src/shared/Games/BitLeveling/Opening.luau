@@ -97,7 +97,7 @@ function Opening.rankUp(sim: any, life: any): any
 	local how = nil
 	if leap then
 		local to, over = LETTERS[leap.rank], LETTERS[leap.rank - 1]
-		how = string.format("Win a %s-rank Gate: %d stars. Clear one with grade A or S and never fall: %d.", over, leap.above, leap.clean)
+		how = string.format("Win a %s-rank Gate: %d stars. A clear of grade A or S with no fall: %d. A dare won: %d.", over, leap.above, leap.clean, leap.dare)
 		if leap.stars >= leap.of and leap.stat < leap.statOf then
 			return {
 				rank = need.rank, left = 0, short = leap.statOf - leap.stat, leap = leap,
@@ -105,7 +105,7 @@ function Opening.rankUp(sim: any, life: any): any
 				why = string.format("You have all %d stars. It's %d now. Then you go straight to %s-rank.", leap.of, leap.stat, to),
 				progress = math.clamp(0.8 + 0.2 * leap.stat / leap.statOf, 0, 1), reward = to .. "-rank",
 			}
-		elseif leap.stars > 0 and math.ceil((leap.of - leap.stars) / (leap.above + leap.clean)) <= math.max(1, left) then
+		elseif leap.stars > 0 and math.ceil((leap.of - leap.stars) / (leap.above + leap.clean + leap.dare)) <= math.max(1, left) then
 			return {
 				rank = need.rank, left = math.max(1, left), short = short, leap = leap,
 				text = string.format("DOUBLE RANK-UP: %d of %d stars", leap.stars, leap.of),

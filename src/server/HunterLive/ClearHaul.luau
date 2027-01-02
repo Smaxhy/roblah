@@ -123,7 +123,7 @@ return function(L: any)
 				strong = strong or (p ~= player and (tonumber(r.rank) or 0) > rank)
 			end
 			if not strong and (tonumber(rec.dealt) or 0) >= all / math.max(1, n) * 0.4 then
-				local okL, got = pcall(HW.leapGate, L.S.sim, life, rank, if (tonumber(rec.downs) or 0) > 0 then nil else letter)
+				local okL, got = pcall(HW.leapGate, L.S.sim, life, rank, if (tonumber(rec.downs) or 0) > 0 then nil else letter, inst.dareWon == true)
 				leap = if okL then got else nil
 			end
 		end

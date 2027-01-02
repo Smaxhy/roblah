@@ -462,7 +462,7 @@ if motion then
 	-- what is meant, scene by scene: one that is stone, ash or wood for a while and stands like it (or dies on its
 	-- feet); one that changes place where you can't see it (the light is out, the snow is thick or the shot cuts); and
 	-- one that comes down from high up
-	local MADE_STILL = { statue = true, count = true, ember = true, root = true, stand = true }
+	local MADE_STILL = { statue = true, count = true, ember = true, root = true, stand = true, runes = true }
 	local UNSEEN: { [string]: { number } } = { bow = { 2.51 }, snowdrift = { 1.73, 2.73 } }
 	local FALLS = { ceiling = true, plumb = true }
 	local thrown: any = nil

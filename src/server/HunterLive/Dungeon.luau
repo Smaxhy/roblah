@@ -209,7 +209,11 @@ local TWISTS = {
 	{ id = "champions", name = "Champions", line = "More elites, and every crystal is likelier.", elites = 1, drops = 1.3 },
 }
 Dungeon.TWISTS = TWISTS
+Dungeon.Early = require(script.Parent:WaitForChild("DungeonEarly")) :: any -- (a young Hunter's Gates: moods and the dare)
 local function twistsFor(seed: number, rank: number): { any }
+	if rank <= Dungeon.Early.TUNE.upTo then
+		return { Dungeon.Early.mood(seed) } -- (E and D: one you can see)
+	end
 	local n = #TWISTS
 	local a = (math.floor(seed) * 7 + 3) % n + 1
 	local out = { TWISTS[a] }
@@ -835,6 +839,9 @@ function Dungeon.install(L: any)
 		elseif inst.state == "lost" then
 			objective = "The raid is lost."
 		end
+		if inst.dare and D.early and (inst.state == "fight" or inst.state == "boss") and inst.at == inst.dare.to then
+			objective = D.early.line(inst) or objective
+		end
 		if inst.beneath and D.beneath then
 			objective = D.beneath.way.goal(inst) -- (won, and there is no way out)
 		end
@@ -1275,6 +1282,9 @@ function Dungeon.install(L: any)
 			m.def.dmg *= RED.dmg
 		end
 		m.lastHp = m.hum.Health
+		if inst.twists and D.early then
+			D.early.born(inst, m)
+		end
 		-- (a mana surge in the room: everything in it is driven on by it)
 		if room.surge then
 			m.empoweredUntil = os.clock() + 9999
@@ -1945,6 +1955,7 @@ function Dungeon.install(L: any)
 		if D.classTrial.measure and D.classTrial.measure.owns(inst.boss) then
 			-- (it runs itself: no rage of everybody's, no weak point, no warning of either)
 			inst.boss.enraged, inst.boss.warned, inst.newsEvery = true, true, math.huge
+			m.top = true -- (Scaling.BOSS_BITE)
 			local okO, whyO = pcall(D.classTrial.measure.boss, inst, room, inst.boss)
 			if not okO then
 				warn("[Dungeon] a boss of the Measure: " .. tostring(whyO))
@@ -2083,6 +2094,9 @@ function Dungeon.install(L: any)
 		if inst.way and D.ways then
 			D.ways.few(inst, room)
 		end
+		if inst.dare and D.early then
+			D.early.waves(inst, room)
+		end
 		if room.fewer and room.waves and room.waves[1] then
 			room.waves[1] = math.max(2, math.floor(room.waves[1] * room.fewer + 0.5)) -- (DungeonSecrets: the drawing)
 		end
@@ -2107,6 +2121,12 @@ function Dungeon.install(L: any)
 		end
 		if room.turn and D.turns then
 			D.turns.wake(inst, room, os.clock())
+		end
+		if D.early and inst.raid then
+			local okE, errE = pcall(D.early.wake, inst, room)
+			if not okE then
+				warn("[Dungeon] the dare, in a hall: " .. tostring(errE))
+			end
 		end
 		if D.coins then
 			pcall(D.coins.wake, inst, room)
@@ -3389,7 +3409,7 @@ function Dungeon.install(L: any)
 			end
 		end
 		pcall(function()
-			m.model:ScaleTo(1.25)
+			m.model:ScaleTo(1.25 * (m.sizeBy or 1))
 		end)
 		m.baseHip = m.hum.HipHeight
 		require(script.Parent.Footing).fit(m)
@@ -5164,6 +5184,11 @@ function Dungeon.install(L: any)
 		if D.coins then
 			pcall(D.coins.stop, inst)
 		end
+		if inst.dare and inst.dare.model then
+			pcall(function()
+				inst.dare.model:Destroy()
+			end)
+		end
 		for _, c in inst.chests or {} do
 			pcall(function()
 				c.model:Destroy()
@@ -5746,7 +5771,7 @@ function Dungeon.install(L: any)
    end
 			w.dungeon = inst.id
 			w.invulnUntil = os.clock() + 8
-			inst.entryReadyAt = inst.entryReadyAt or (os.clock() + Dungeon.TUNING.ENTRY_WAIT)
+			inst.entryReadyAt = inst.entryReadyAt or (os.clock() + (if inst.raid and inst.rank <= Dungeon.Early.TUNE.upTo and not inst.fresh then Dungeon.Early.TUNE.wait else Dungeon.TUNING.ENTRY_WAIT))
 		end
 		if ch then
 			ch:SetAttribute("Dungeon", inst.id)
@@ -7009,6 +7034,9 @@ function Dungeon.install(L: any)
 			end
 			if room.turn and D.turns then
 				D.turns.step(inst, room, now, dt)
+			end
+			if D.early and inst.raid then
+				D.early.step(inst, room, now)
 			end
 			if room.last and D.last then
 				D.last.step(inst, room, now)
@@ -8502,6 +8530,15 @@ function Dungeon.install(L: any)
 		if D.friends then
 			pcall(D.friends.cleared, inst, room)
 		end
+		local paid = false -- (a dare won)
+		if D.early and inst.raid then
+			local okE, p = pcall(D.early.cleared, inst, room, now)
+			if okE then
+				paid = p
+			else
+				warn("[Dungeon] the dare: " .. tostring(p))
+			end
+		end
 		local at = room.layout.center
 		local floorY = room.layout.floorY
 		if inst.powers then
@@ -8602,7 +8639,9 @@ function Dungeon.install(L: any)
 			-- sometimes a hall leaves a chest (about as many in a long Gate as in a short one); mostly it has been
 			-- hanging over the hall all along (room.prized: server/HunterLive/DungeonLast)
 			if room.prized == nil and ((inst.id * 11 + room.index * 17) % 100) < (inst.chestOdds or 40) then
-				pcall(spawnChest, inst, at + Vector3.new(0, 0, 6), floorY, false)
+				pcall(spawnChest, inst, at + Vector3.new(0, 0, if paid then -6 else 6), floorY, false)
+			elseif not paid and inst.raid and inst.rank <= Dungeon.Early.TUNE.upTo and not room.prized then
+				rewardCrystals(inst, at, 1, floorY) -- (at E and D no won hall leaves nothing)
 			end
 		end
 		freeCaptive(inst, room)
@@ -8655,7 +8694,11 @@ function Dungeon.install(L: any)
 		groupDone(inst, room)
 		if L.rush then
 			for _, player in standing(inst) do
-				pcall(L.rush, player, Dungeon.TUNING.RUSH, Dungeon.TUNING.RUSH_FOR)
+				if inst.raid and inst.rank <= Dungeon.Early.TUNE.upTo then
+					pcall(L.rush, player, Dungeon.Early.TUNE.rush, Dungeon.Early.TUNE.rushFor) -- (quicker yet, and longer: E and D)
+				else
+					pcall(L.rush, player, Dungeon.TUNING.RUSH, Dungeon.TUNING.RUSH_FOR)
+				end
 			end
 		end
 		-- AN ARENA: the next round on the same floor, after a moment's quiet
@@ -8933,6 +8976,18 @@ function Dungeon.install(L: any)
 			end,
 		}, { __index = hands }))
 		D.coins = Dungeon.Coins.install(hands)
+		D.early = Dungeon.Early.install(setmetatable({
+			L = L, D = D,
+			easeId = function(inst: any): string?
+				local ease = D.easeOf(inst)
+				for id, e in Scaling.EASE do
+					if e == ease then
+						return id
+					end
+				end
+				return nil
+			end,
+		}, { __index = hands }))
 		D.show = Dungeon.Show.install(setmetatable({
 			outdoors = function(inst: any, room: any?): boolean
 				return Builder ~= nil and Builder.describe((room and room.layout.place) or inst.theme).outdoors == true
@@ -9042,6 +9097,13 @@ function Dungeon.install(L: any)
 			end
 			if inst.lesson then
 				D.turns.lesson.step(inst, now)
+			end
+			if inst.dare and D.early then
+				local ok, err = pcall(D.early.rest, inst, now, dt)
+				if not ok then
+					warn("[Dungeon] the dare's ring: " .. tostring(err))
+					inst.dare = nil
+				end
 			end
 			if inst.secret then
 				local ok, err = pcall(D.secrets.step, inst, now, dt)

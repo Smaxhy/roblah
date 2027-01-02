@@ -1622,7 +1622,8 @@ function HW.reassessNeed(sim: any, life: any, cfg: any?): any
 	}
 end
 -- THE DOUBLE RANK-UP (awakening.reassess.leap; the owner: "give low levels a faster chance to double rank up"): a
--- young Hunter's stars. A Gate won over your rank gives `above`, a run graded A or S gives `clean`, and with all of
+-- young Hunter's stars. A Gate won over your rank gives `above`, a run graded A or S gives `clean`, a dare won in it
+-- gives `dare` (server/HunterLive/DungeonEarly), and with all of
 -- them the letter that comes is for TWO ranks up. Once in a life. Counted by the server as a Gate is won
 -- (server/HunterLive/ClearHaul), kept in life.gw.leap; what is over after an ordinary rank stays.
 -- HW.leapNeed(sim, life) -> { rank, stars, of, stat, statOf } or nil (not for this life, or not any more)
@@ -1643,17 +1644,17 @@ function HW.leapNeed(sim: any, life: any, cfg: any?): any
 		main = math.max(main, life.stats[key] or 0)
 	end
 	local had = HW.state(life).leap
-	return { rank = prank + 2, stars = math.min(of, math.max(0, math.floor(tonumber(had) or 0))), of = of, stat = main, statOf = leap.stat[prank], above = leap.above, clean = leap.clean }
+	return { rank = prank + 2, stars = math.min(of, math.max(0, math.floor(tonumber(had) or 0))), of = of, stat = main, statOf = leap.stat[prank], above = leap.above, clean = leap.clean, dare = leap.dare or 0 }
 end
 -- a Gate won: what it gives toward it (read: the Gate's rank; grade: Hunter/ClearGrade's letter). Only for who
 -- fought it themselves: the caller knows who was carried. -> { got, stars, of, rank }, or nil
-function HW.leapGate(sim: any, life: any, read: number, grade: string?): any
+function HW.leapGate(sim: any, life: any, read: number, grade: string?, dared: boolean?): any
 	local need = HW.leapNeed(sim, life)
 	if not need then
 		return nil
 	end
 	local prank = need.rank - 2
-	local got = (if read > prank then need.above else 0) + (if read >= prank and (grade == "S" or grade == "A") then need.clean else 0)
+	local got = (if read > prank then need.above else 0) + (if read >= prank and (grade == "S" or grade == "A") then need.clean else 0) + (if read >= prank and dared then need.dare else 0)
 	local stars = math.min(need.of, need.stars + got)
 	got = stars - need.stars
 	HW.state(life).leap = stars

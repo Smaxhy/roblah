@@ -210,7 +210,7 @@ local function fight(team: { any }, hand: any, seed: number, o: any?): any
 		local ma: any = {}
 		local prime = { CFrame = CF.new(0, 0, 0) }
 		m = {
-			hum = { MaxHealth = 1, Health = 1 }, def = {}, open = { ease = if o.extreme then 1 else EASE },
+			boss = true, hum = { MaxHealth = 1, Health = 1 }, def = {}, open = { ease = if o.extreme then 1 else EASE },
 			model = { PrimaryPart = prime, SetAttribute = function(_, k, v)
 				ma[k] = v
 			end, GetAttribute = function(_, k)
@@ -260,7 +260,7 @@ local function fight(team: { any }, hand: any, seed: number, o: any?): any
 		end,
 		share = function(_, share: number)
 			return function(v: any, mult: number)
-				lose(v.victim, share * mult / 1.7, v.by)
+				lose(v.victim, share * mult / 1.7 * Scaling.bossBite(m), v.by)
 			end
 		end,
 		seat = function(_, at, look)

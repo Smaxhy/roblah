@@ -583,8 +583,14 @@ end
 -- isn't. bellows: Old Bellows woken by whoever beat the drum. floor: his Health is set for at least so many typical
 -- S-ranks; hp: times that (Scaling.OPEN's time); adds: his sparks
 Scaling.KETTLE = { hp = { 1.1, 1.3, 1.6, 2, 2.6, 3.6 }, bite = { 0.9, 1, 1.15, 1.3, 1.5, 1.9 } }
--- each: what every Hunter after the first adds to it (four of them are quicker than one)
-Scaling.BELLOWS = { floor = 1, hp = 2.36, each = 0.51, adds = { hp = 1.6, bite = 1.3 }, pay = { first = { xp = 0.9, money = 7, glass = 4, stars = 3 }, again = { xp = 0.3, money = 2.2, glass = 1, stars = 2 } } }
+-- each: what every Hunter after the first adds to it (four of them are quicker than one). blow: how much of a blow of
+-- his there is for one Hunter on his stones, for two, three, four and more (the owner: "base them on the amount of players")
+Scaling.BELLOWS = { floor = 1, hp = 1.5, each = 0.7, blow = { 0.75, 0.85, 0.93, 1 }, adds = { hp = 1.6, bite = 1.3 }, pay = { first = { xp = 0.9, money = 7, glass = 4, stars = 3 }, again = { xp = 0.3, money = 2.2, glass = 1, stars = 2 } } }
+
+function Scaling.bellowsBlow(n: number): number
+	local list = Scaling.BELLOWS.blow
+	return list[math.clamp(math.floor(n), 1, #list)]
+end
 
 -- THE RED GATE'S FOREST (server/HunterLive/RedForest; tests/red_hard_check plays it out). The Gate is
 -- already a rank worse inside than it read (HunterLive/Hunts); one that read as what it is, an S-rank,
@@ -673,6 +679,17 @@ end
 -- the most of a Hunter's full Health one monster's blow may take, by the Gate's rank: a mistake
 -- hurts more the higher the Gate, and nobody at full Health falls to one blow
 Scaling.ONE_BLOW = { 0.28, 0.34, 0.4, 0.46, 0.52, 0.58 }
+-- WHAT A BOSS DOES TO YOU, of what its own numbers say (the owner: "the bosses are also a little too strong"):
+-- every blow, mark and string of every boss, and the most one of them takes, in the one place they all
+-- pass (server/HunterLive: strikePlayer). top: the ones at the end of the game (the Measure's, THE SYSTEM,
+-- an invasion's Monarch), which give up less
+Scaling.BOSS_BITE = { any = 0.87, top = 0.93 }
+function Scaling.bossBite(m: any?): number
+	if not m or m.player or m.rival or not (m.boss or m.mid or m.worldBoss or m.raidBoss) then
+		return 1
+	end
+	return (if m.top or m.monarch then Scaling.BOSS_BITE.top else Scaling.BOSS_BITE.any) * (tonumber(m.crewBite) or 1)
+end
 -- (ease: the Gate's difficulty, below: it may hold one blow to less)
 function Scaling.oneBlow(gateRank: number?, ease: any?): number
 	return math.min(Scaling.ONE_BLOW[math.clamp(math.floor(gateRank or 1), 1, 6)], ease and ease.bite or 1)

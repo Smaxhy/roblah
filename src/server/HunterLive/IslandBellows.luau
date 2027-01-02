@@ -52,6 +52,7 @@ function Bellows.install(c: any, A: any, h: any): any
 	local Kit, ashore = c.Kit, c.ashore
 	local Rules = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("LavaRules")) :: any
 	local KettleFloor = require(script.Parent:WaitForChild("KettleFloor")) :: any
+	local Scaling = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Scaling")) :: any
 	local Blows = (require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("LavaAttacks")) :: any).LIST
 	-- (how high the stones jump as each of his blows goes through them: client/LavaWorld)
 	local SHOCK = { kv_fist = 1.5, kv_left = 1.5, kv_fists = 1.5, kv_brand = 1.5, kv_lean = 2.2, kv_seam = 2, kv_boil = 2.4, kv_weight = 4.2 }
@@ -528,7 +529,7 @@ function Bellows.install(c: any, A: any, h: any): any
 		local whole = T.share * math.min(q.need, #all)
 		-- (never the end of somebody who was whole: with nobody in it, it is half a Health for each)
 		for _, p in if #inIt == 0 then all else inIt do
-			local cut = if #inIt == 0 then T.share else math.min(0.7, whole / #inIt)
+			local cut = (if #inIt == 0 then T.share else math.min(0.7, whole / #inIt)) * Scaling.bossBite(W.m)
 			A.lava.hurt(p, cut, { fx = "isle", burn = { up = 40 } })
 		end
 	end
@@ -905,6 +906,9 @@ function Bellows.install(c: any, A: any, h: any): any
 		local dt = math.clamp(now - (last or now), 0, 1)
 		last = now
 		local m = W.m
+		if c.ops and c.ops.wild then
+			m.crewBite = Scaling.bellowsBlow(#fighters()) -- (on a quiet day: by who stands there with him now)
+		end
 		if watching(now) or now < (fight.openAt or 0) or A.filming(now) then
 			W.til = W.til and W.til + dt
 			W.markAt = (W.markAt or now) + dt

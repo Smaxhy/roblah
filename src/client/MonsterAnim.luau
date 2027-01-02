@@ -979,6 +979,12 @@ local function animate(r: any, dt: number, t: number)
 	local casting = r.cast ~= nil and r.cast ~= ""
 	local charging = r.charge ~= nil and r.charge ~= "" and not drawing
 	local castK = if casting then ease((t - r.castT) / 0.35) * (if r.cast == "roar" then 1 else free) else 0
+	-- (what ends without a blow to let it go comes down, it isn't dropped: a roar's arms were up in one frame and at
+	-- its sides in the next, in the middle of its own change of phase)
+	if not casting and castK < (r.castWas or 0) and t - (r.looseT or -99) > 0.1 and strike <= 0 then
+		castK = math.max(castK, r.castWas - dt / 0.3)
+	end
+	r.castWas = castK
 	local chargeK = if charging then ease((t - r.chargeT) / 0.3) * free else 0
 	if r.lava and Kettle.acts(r) then
 		castK, chargeK = 0, 0
