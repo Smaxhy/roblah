@@ -584,8 +584,9 @@ end
 -- S-ranks; hp: times that (Scaling.OPEN's time); adds: his sparks
 Scaling.KETTLE = { hp = { 1.1, 1.3, 1.6, 2, 2.6, 3.6 }, bite = { 0.9, 1, 1.15, 1.3, 1.5, 1.9 } }
 -- each: what every Hunter after the first adds to it (four of them are quicker than one). blow: how much of a blow of
--- his there is for one Hunter on his stones, for two, three, four and more (the owner: "base them on the amount of players")
-Scaling.BELLOWS = { floor = 1, hp = 1.5, each = 0.7, blow = { 0.75, 0.85, 0.93, 1 }, adds = { hp = 1.6, bite = 1.3 }, pay = { first = { xp = 0.9, money = 7, glass = 4, stars = 3 }, again = { xp = 0.3, money = 2.2, glass = 1, stars = 2 } } }
+-- his there is for one Hunter on his stones, for two, three, four and more; drive: how much more than elsewhere
+-- one part of his breath can cost him (with less Health he was driven off before a melee Hunter had got to him) (the owner: "base them on the amount of players")
+Scaling.BELLOWS = { floor = 1, hp = 1.5, each = 0.7, blow = { 0.75, 0.85, 0.93, 1 }, drive = 1.35, adds = { hp = 1.6, bite = 1.3 }, pay = { first = { xp = 0.9, money = 7, glass = 4, stars = 3 }, again = { xp = 0.3, money = 2.2, glass = 1, stars = 2 } } }
 
 function Scaling.bellowsBlow(n: number): number
 	local list = Scaling.BELLOWS.blow

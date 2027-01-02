@@ -237,18 +237,16 @@ A world boss, the lord of an island, an invasion's generals and the voice behind
 
 **Old Bellows on a quiet day** (Kettlehorn; `Scaling.BELLOWS`, `IslandBellows`, `tests/bellows_check`: the real fight, played by hands that see a mark after 0.4 seconds and miss some) is the one lord anybody can wake alone, so he is the hardest. What one breath can cost him has an end (about 12% of his Health, each part of it its own): nobody is through in less than nine or ten, a Monarch neither. Since 31 December 2026 he is half as long and never dull: a melee Hunter can really hurt him in 60% of the fight and never waits six seconds for it. One whole blow takes 65% of your Health, so two in a row are the end, one never is. Out of eight fights each:
 
-| Who | Won | Minutes | Falls |
+Since 2 January 2027 he goes by who stands there (the owner: "base them on the amount of players"): alone he has two thirds of the Health he had and his blows half to two thirds of what they took (`BELLOWS.blow` times `BOSS_BITE`); four find about four fifths of the Health.
+
+| Who | Won | Minutes (before) | Falls (before) |
 |---|---|---|---|
-| a good S-rank alone, forged S weapon | 7 (20 of 24) | 3.8 | 0.2 |
-| four such S-ranks | 8 | 3.0 | 1.2 |
-| the first, on Extreme | 3 | 4.3 | 0.6 |
-| a Monarch in their form (on Extreme) | 8 (8) | 2.2 (2.5) | 0 (0) |
-| four good A-ranks who go with his breath | 8 | 3.0 | 0 |
-| eight good S-ranks who play so-so | 8 | 3.2 | 6.9 |
-| a typical S-rank alone; a good B-rank; a good C-rank | 0 | (37%, 45%, 89% of him left) | 1, 1, 0.6 |
-| four typical A-ranks | 4 | 12.1 (15% of him left when it goes wrong) | 5.5 |
-| a good S-rank who misses one mark in five | 0 | down after 1.6 | 1 |
-| whoever stands still | 0 | down after 0.3 | 1 |
+| a good S-rank alone, forged S weapon | 18 of 18 | 2.6 (3.8) | 0 (0.2) |
+| four such S-ranks | 6 of 6 | 2.2 (3.0) | 0.5 (1.2) |
+| a Monarch in their form | 6 of 6 | 1.7 (2.2) | 0 |
+| four good A-ranks who go with his breath | 6 of 6 | 2.1 (3.0) | 0 |
+| a typical S-rank alone | 1 of 6 | 6.9 (never) | 0.8 |
+| a good S-rank who misses one mark in five; whoever stands still | 0 | | 1 |
 
 Whoever he puts out while friends still stand is let back in once, after 22 seconds, with 60% of their Health (`KettlehornStory` bellows.back). Without that, eight lost every time.
 
