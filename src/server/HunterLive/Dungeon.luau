@@ -5968,7 +5968,7 @@ function Dungeon.install(L: any)
 			local session = S.sessions[player]
 			local life = session and session.profile and session.profile.Data and session.profile.Data.life
 			if life then
-				Dungeon.First.mark(HW, life, if L.rankOf then L.rankOf(session) else inst.rank, player.Character)
+				Dungeon.First.mark(HW, life, if inst.maiden then inst.rank elseif L.rankOf then L.rankOf(session) else inst.rank, player.Character)
 			end
 		end
 		tell(inst)

@@ -130,7 +130,7 @@ function Mod.install(L: any): any
 		end
 		if not life.flags.craft_crystal then
 			life.flags.craft_crystal = true
-			toast(player, string.format("You kept a whole %s-grade %s crystal too. Crystals craft parts, gear and scrolls on the Forge's CRAFT tab.", LETTERS[r], Crafting.KIND[kind].name))
+			toast(player, string.format("Kept a %s-grade %s crystal. Use it in Forge > Craft.", LETTERS[r], Crafting.KIND[kind].name))
 		end
 	end
 	function M.gateEnd(inst: any, outcome: string)

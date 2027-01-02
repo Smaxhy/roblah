@@ -15,8 +15,8 @@
 	The one that isn't taken closes, if it was opened for this. With one Gate only: one light, plain, as ever.
 
 		local Next = NextGate.install(X)     from GateAccess.live, once the city stands
-			X = { S, G, sim, Map, incidents, walking, lifeOf, access(life, inc) -> acc, danger(inc) -> string, enter(player, inc, mode?) }
-		Next.find(player, from?, post?, but?) -> the Gate, or nil     (post: open one when there is none; but: never this one)
+			X = { S, G, sim, Map, incidents, walking, lifeOf, prepare(inc, starter?), access(life, inc) -> acc, danger(inc) -> string, enter(player, inc, mode?) }
+		Next.find(player, from?, post?, but?, fromGoal?) -> the Gate, or nil     (post: open one when there is none; but: never this one)
 		Next.ways(player, inst, first) -> { { inc, way, id, color, posted }, ... } or nil     the two ways on
 		Next.mouth(inc, from?)  -> CFrame     a few steps from it, facing it
 		Next.go(player, inc?, join?, which?) -> (ok, why?) out of the cleared Gate and into the next (which: 1 or 2)
@@ -27,7 +27,7 @@
 		Next.rode[player]       the Gate it took them to last
 		Next.card(player, inc)  that Gate's card, as if they had walked up to it
 		Next.road(player)       out of a cleared Gate: how far the next rank is
-		Next.here(player)       -> what is in front of them, once they are put down by one
+		Next.here(player, destination?)       -> what is in front of them, once they are put down by one
 		Next.pull(player)       -> "LEVEL 5: YOUR POWER SLOT (R) OPENS", or the streak's pay
 		Next.streak(life)       -> "3 IN A ROW: +10% CRYSTALS", what the next one pays on top
 		Next.word(inc)          -> "D-RANK  ·  Low danger"
@@ -80,7 +80,7 @@ function NextGate.install(X: any): any
 		local ok, acc = pcall(X.access, life, inc)
 		return ok and type(acc) == "table" and acc.ok == true and acc.route ~= "emergency"
 	end
-	function Next.find(player: any, from: Vector3?, post: boolean?, but: any?): any
+	function Next.find(player: any, from: Vector3?, post: boolean?, but: any?, fromGoal: boolean?): any
 		local life = lifeOf(player)
 		if not life or not life.alive then
 			return nil
@@ -90,12 +90,23 @@ function NextGate.install(X: any): any
 			return nil
 		end
 		local at = from or Map.home or Map.spawns[1]
-		-- (never cleared one: an E and nothing else, theirs is the short first Gate)
+		-- Only the life screen guides a new player to the short E-rank Gate. The
+		-- taxi, party choices and doors after a win still use the Hunter's real rank.
+		local starter = fromGoal and S.Content.opening and S.Content.opening.guideStep(life) == 1
+		if starter then
+			rank = 1
+		end
 		local best, score = nil, math.huge
 		local session = S.sessions[player]
 		local done = session and session.gatesDone or {}
 		local kinds = S.Engine.HunterWorld.kindsOf(life)
 		for _, inc in X.incidents do
+			if fromGoal then
+				X.prepare(inc)
+				if starter and (inc.rank ~= 1 or inc.owner or inc.inside) then
+					continue
+				end
+			end
 			-- (never one they've already cleared, or already answered)
 			if inc ~= but and Next.fits(life, inc, rank) and not done[inc.key or ""] and not (inc.responded and inc.responded[player.UserId]) then
 				-- (a place they haven't been to lately is worth a walk)
@@ -116,7 +127,12 @@ function NextGate.install(X: any): any
 		if not site then
 			return nil
 		end
-		return S.HunterLive.spawn({ site = site, rank = if but then math.min(rank, pacer.cfg.posted.top) else math.min(rank, Pacing.postedRank(pacer, rank)), kind = "gate", posted = true, new = life })
+		local postedRank = if but then math.min(rank, pacer.cfg.posted.top) else math.min(rank, Pacing.postedRank(pacer, rank))
+		local inc = S.HunterLive.spawn({ site = site, rank = postedRank, kind = "gate", posted = true, new = life })
+		if inc and fromGoal then
+			X.prepare(inc, starter)
+		end
+		return inc
 	end
 	-- what this Hunter could do with now (Hunter/WaysOn.NEED: those ways come more often)
 	local function needs(player: any, life: any, rank: number, inst: any): any
@@ -236,7 +252,7 @@ function NextGate.install(X: any): any
 		local Prog = S.HunterLive and S.HunterLive.progress
 		local slot = session and Prog and Prog.slotDue and Prog.slotDue(session)
 		if slot then
-			return string.format("YOUR %s MOVE OPENS IN HERE", string.upper(Prog.slotName(slot)))
+			return string.format("UNLOCK %s IN THIS GATE", string.upper(Prog.slotName(slot)))
 		end
 		local up = session and Prog and Miles.next((Progression.levelOf(Prog.xpOf(session))))
 		if up and up.level <= T.levels then
@@ -300,7 +316,9 @@ function NextGate.install(X: any): any
 		table.sort(others)
 		local lead, gone = leadOf(inst, player), ahead(inst)
 		local okP, pull = pcall(Next.pull, player, inc)
+		local life = lifeOf(player)
 		return {
+			guideStep = life and S.Content.opening and S.Content.opening.guideStep(life),
 			pull = if okP then pull else nil, -- (what one more brings: the next level's gift, or the streak's pay)
 			rank = LETTERS[math.clamp(inc.readRank or 1, 1, 6)], word = X.danger(inc),
 			lead = if lead ~= player then nameOf(lead) else nil, me = onward[player] or nil,
@@ -460,12 +478,12 @@ function NextGate.install(X: any): any
 	end
 
 	-- (put down by one: what it is, and how to go in)
-	function Next.here(player: any): string
+	function Next.here(player: any, destination: any?): string
 		local ch = player.Character
 		local root = ch and ch.PrimaryPart
-		local inc = root and Next.find(player, root.Position)
+		local inc = root and (destination or Next.find(player, root.Position))
 		if inc and flat(inc.pos, root.Position) <= T.far + 5 then
-			return string.format("%s. Walk up to the Gate and go in.", Next.word(inc))
+			return string.format("%s. Walk up and hold the entry button.", Next.word(inc))
 		end
 		return "No Gate is open for you right now. One will be soon."
 	end

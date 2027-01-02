@@ -50,15 +50,15 @@ FirstTips.LIST = {
 	end, text = function()
 		return "Press +1 YEAR to live a year. Then choose what you do."
 	end },
-	{ id = "tipLicence", at = { "WalkCity" }, when = function(f)
+	{ id = "tipLicence", at = { "NextGoal", "WalkCity" }, when = function(f)
 		return f.life and not f.city and f.life.licensed
 	end, done = function(f)
 		return f.city
-	end, text = function()
-		return "You're a Hunter now. ENTER CITY to walk the streets and find Gates."
+	end, text = function(_, _, _, target)
+		return if target == "NextGoal" then "Tap NEXT GOAL to go straight to a Gate." else "Tap here to enter the city."
 	end },
 	{ id = "tipCity", at = { "Corner_life", "Corner_map" }, when = function(f)
-		return f.city and not f.gate
+		return f.city and not f.gate and not f.near
 	end, done = function(f)
 		return f.window == "CityMap"
 	end, text = function(key)
@@ -69,7 +69,7 @@ FirstTips.LIST = {
 	end, done = function(f)
 		return f.gate
 	end, text = function()
-		return "A Gate is close. Walk up to its light and go in. Check its rank first."
+		return "Check the rank. Walk up to the light and hold 'Enter the Gate'."
 	end },
 	-- (the first fight: three things to do with your hands, one at a time, each ticked off by doing it. One line that said
 	-- all three lay over the very keys it spoke of, and nobody read it with a monster coming)
@@ -251,7 +251,7 @@ local function put(tip: any, target: any, facts: any)
 		if i and tip.steps[i] then
 			return string.format("%d/%d  %s", i, #tip.steps, tip.steps[i].text(key, touch, pad))
 		end
-		return tip.text(key, touch, pad)
+		return tip.text(key, touch, pad, target.Name)
 	end
 	local ring = new("Frame", { Name = "Ring", BackgroundTransparency = 1, ZIndex = 2, Parent = g }, { Kit.corner(10), Kit.stroke(C.accentHi, 2, 0) })
 	-- (as tall as its words: one line where the screen is wide, two on a phone)

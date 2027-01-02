@@ -3865,7 +3865,7 @@ function App.start()
 				return if strip and strip.Visible then strip else hud.header
 			end,
 			title = "Your next goal",
-			text = "This line always says what to do next, and why. Tap it for today's goals.",
+			text = "This line shows your next step. Tap it to get started.",
 		},
 		{ target = function() return hud.ageButton end, title = "Live a year", text = "Press +1 YEAR to live a year. Things happen, and some ask you to choose." },
 		{
@@ -3977,6 +3977,9 @@ function App.start()
 			find = function(name: string): any
 				if name == "AgeUp" then
 					return if hud.ageButton and onScreen(hud.ageButton) then hud.ageButton else nil
+				elseif name == "NextGoal" then
+					local goal = state.life and state.life.nextGoal
+					return if goal and goal.action == "nextGate" and hud.goalStrip and onScreen(hud.goalStrip) then hud.goalStrip else nil
 				elseif name == "WalkCity" then
 					return if hud.walkButton and onScreen(hud.walkButton) then hud.walkButton else nil
 				end

@@ -14,7 +14,7 @@ return {
 		id = "tl_lights_1", art = "home", takesSlot = true,
 		when = { minAge = 5, maxAge = 10 },
 		title = "The Night the Lights Went",
-		text = "Every light in the building goes out at once. The grown-ups have all gone down to the cellar to shout at the fuse box. 'Ten minutes,' they said. 'Don't touch anything.' You're {age}. It's very dark.",
+		text = "The lights go out. The adults rush downstairs to yell at the fuse box. 'Don't touch anything!'",
 		play = {
 			kind = "look", most = 2, dark = true, line = "Ten minutes. You could look at two things. Quietly.",
 			spots = {

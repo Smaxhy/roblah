@@ -14,7 +14,7 @@ return {
 		id = "tl_bus_1", art = "night_bus", takesSlot = true,
 		when = { minAge = 5, maxAge = 10 },
 		title = "Where the Buses Sleep",
-		text = "You only shut your eyes for a minute. Now the number 14 is dark, and it isn't moving. There are forty other buses outside, all asleep in rows. There's nobody on this one but you.",
+		text = "You wake up alone on the dark number 14. Outside, forty buses sleep in rows.",
 		play = {
 			kind = "look", most = 2, dark = true, line = "Look round. The big torch outside is coming this way.",
 			spots = {
@@ -34,7 +34,7 @@ return {
 	T.card({
 		id = "tl_bus_2", art = "night_bus",
 		title = "Not In Service",
-		text = "It's Mrs. Cha, who drives the 14. She's in her slippers. She's been driving since five this morning, and she'd just got her shoes off. She sits down across from you, with the torch between you like a small fire.",
+		text = "Mrs. Cha, your bus driver, is still in her slippers. She sits across from you, a flashlight between you.",
 		play = {
 			kind = "talk", who = CHA, start = { { "tl_bus_word", "word" }, "a" },
 			nodes = {

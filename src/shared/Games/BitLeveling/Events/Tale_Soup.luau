@@ -15,7 +15,7 @@ return {
 		id = "tl_soup_1", art = "home", takesSlot = true,
 		when = { minAge = 7, maxAge = 11 },
 		title = "General Soup",
-		text = "The class tortoise is staying at your house for the weekend. His name's General Soup, and he's older than your teacher. It's Sunday, just before bed. You go to say good night to him. The tank's empty.",
+		text = "You're watching General Soup, the class tortoise, for the weekend. It's bedtime. His tank is empty.",
 		play = {
 			kind = "look", most = 2, line = "He can't have gone far. He's a tortoise.",
 			spots = {
@@ -58,7 +58,7 @@ return {
 	T.card({
 		id = "tl_soup_4", art = "school",
 		title = "Miss Oh Knows Her Tortoise",
-		text = "After school, Miss Oh asks you to stay behind and help with the pencils. There's nothing wrong with the pencils. She sits down beside the tank, and looks into it for a while.",
+		text = "Miss Oh asks you to stay after school to sort pencils. They're already sorted. She stares into the tank.",
 		play = {
 			kind = "talk", who = T.who("Miss Oh", "Class teacher", 41, OH, { top = "cardigan", topColor = "mint" }), start = { { "tl_soup_stone", "stone" }, "kept" },
 			nodes = {

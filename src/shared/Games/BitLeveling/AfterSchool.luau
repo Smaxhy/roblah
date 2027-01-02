@@ -278,7 +278,7 @@ function A.install(pack: any): any
 			return "Take a picture of a boss"
 		end,
 		clean = function(ask: any): string
-			return if ask.boss then "A boss that hits you five times at most" elseif ask.halls == 2 then "Two halls without a scratch" else "One hall without a scratch"
+			return if ask.boss then string.format("Take at most %d boss hits", ask.boss) elseif ask.halls == 2 then "Dodge all hits in 2 halls" else "Dodge all hits in 1 hall"
 		end,
 		quick = function(_ask: any): string
 			return "Be quick in your next Gate"

@@ -3198,6 +3198,8 @@ function CombatHud:paintNext()
 			n.cards:say(string.format("Two ways on. %s come%s with you.", names(yes), if #yes == 1 then "s" else ""), K.heal)
 		elseif #others > 0 then
 			n.cards:say(string.format("Two ways on. %s can follow you.", names(others)))
+		elseif x.guideStep then
+			n.cards:say(string.format("Gate %d of 5. Pick a door to go in.", x.guideStep))
 		else
 			n.cards:say("Two ways on. Pick one, and you go straight in.")
 		end

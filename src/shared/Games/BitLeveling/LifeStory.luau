@@ -1922,10 +1922,14 @@ function LS.install(pack: any): any
 			if g.id == "gate" and (life.age <= (life.ls.lic or 0) + 2 or (life.age < 20 and (life.age <= R + 2 or life.age % 4 == 0))) then
 				return g
 			end
-			if g.id == "rank" and R - (life.age or 0) <= 1 then
+			-- A chapter errand must not replace the next walk or the first five
+			-- Gate shortcuts. Returning players keep the usual chapter goals.
+			if g.guideStep or (g.id == "rank" and (R - (life.age or 0) <= 1 or not (life.kid and life.kid.again))) then
 				return g
 			end
-			if g.id == "licence" and not life.flags.rd_licence_offered then
+			-- Leave the free license in reach on Rank Day. A civilian who ages
+			-- on gets their story back.
+			if g.id == "licence" and (not life.flags.rd_licence_offered or (life.age == R and not (life.kid and life.kid.again))) then
 				return g
 			end
 			if g.id == "points" and type(extra) == "table" and (extra.free or 0) >= 3 then

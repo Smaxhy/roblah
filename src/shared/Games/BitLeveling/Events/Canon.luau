@@ -30,7 +30,7 @@ return {
 	card({
 		id = "cn_first_gates",
 		title = "The Day the Sky Opened",
-		text = "It was on every channel at once. Over a city on the other side of the world, then over another, then on a street you know: a tear in the air, blue at the edges, perfectly still. Nobody knows what it is. The government says stay indoors. Your phone won't stop buzzing.",
+		text = "A blue tear hangs in the sky. It's on every channel. Then one opens on your street. 'Stay inside,' says the news. Your phone buzzes.",
 		art = "street",
 		tags = { "gate", "strange" },
 		choices = {

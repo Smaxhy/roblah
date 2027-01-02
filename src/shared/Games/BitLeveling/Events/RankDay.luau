@@ -30,10 +30,10 @@ local FORMS = { "hunter_e", "hunter_d", "hunter_c", "hunter_b", "hunter_a", "hun
 
 local ODDS = "Rank Day odds: E 27%, D 26%, C 24.5%, B 21%, A 1%, S 0.5%. One child in 250, the orb can't read at all."
 
-local OPENING = "Rank Day. Every twelve-year-old in {gCity} lines up at the Association's exam center. You put your hand on the orb, a ball of glass as big as a car tire."
+local OPENING = "In {gCity}, you put your hand on the glass orb."
 
 local REVEAL = {
-	E = "A faint glow, low in the glass. 'E-rank,' says the tester, kindly. {gClass}. Most of the hall got the same. Most Hunters ever have.",
+	E = "A faint glow. 'E-rank. {gClass}.' The kid beside you grins. 'Me too.'",
 	D = "Light climbs a little way up the glass and holds. 'D-rank. {gClass}.' A few kids behind you clap.",
 	C = "The orb glows a steady blue, halfway up. The tester looks up for the first time today. 'C-rank. {gClass}. A good number.'",
 	B = "Light floods the glass. A supervisor hurries over. 'B-rank. {gClass}.' Phones come out all down the line.",

@@ -173,9 +173,17 @@ function Opening.gatesCleared(life: any): number
 			n += x
 		end
 	end
-	if n == 0 and life.gw and life.gw.history then
-		for _, h in life.gw.history do
-			-- (whoever ran, looked on or kept the street moving hasn't cleared anything)
+	-- Back-to-back raids can finish before the next Journal update. Include
+	-- only entries after its watermark. An old life without a Journal still
+	-- uses the history alone. Reading the goal must never change either.
+	local gw = life.gw
+	local folded = jr and jr.hn
+	if gw and gw.history and (n == 0 or (folded and (gw.hn or 0) > folded)) then
+		local legacy = n == 0
+		for _, h in gw.history do
+			if not legacy and (not h.hn or h.hn <= folded) then
+				continue
+			end
 			local went = h.role == nil or h.role == "raided" or h.role == "fought" or h.role == "held" or h.role == "entered" or (h.role == "helped" and h.kind == "raid")
 			if h.won and went and (h.kind == "raid" or h.kind == "red" or h.kind == "double" or h.kind == "break" or h.kind == "city" or h.kind == "incident") then
 				n += 1
@@ -217,15 +225,15 @@ function Opening.install(pack: any): any
 		-- the day the Gates opened, from this life's side of it
 		local born = life.bornYear or 0
 		if born <= -2 then
-			w.opDay = string.format("The sky is still just the sky. The first Gate will open in %d years.", -born)
+			w.opDay = string.format("The first Gate opens in %d years.", -born)
 		elseif born == -1 then
-			w.opDay = "The first Gate will open next year. Nobody knows it yet."
+			w.opDay = "The first Gate opens next year."
 		elseif born == 0 then
 			w.opDay = "You're born the year the first Gate opened."
 		elseif born == 1 then
 			w.opDay = "The first Gate opened the year before you were born."
 		else
-			w.opDay = string.format("The first Gate opened %d years ago. Now they open every week.", born)
+			w.opDay = string.format("The first Gate opened %d years ago.", born)
 		end
 		local tie = nil
 		for _, t in D.TIES do
@@ -553,6 +561,21 @@ function Opening.install(pack: any): any
 		return v
 	end
 
+	-- The life screen and the doors after a win use the same count. Let the
+	-- chapter take over if a player ages on without hunting for several years.
+	function api.guideStep(life: any, cleared: number?): number?
+		if not life.ls or (life.kid and life.kid.again) or not life.flags.licensed then
+			return nil
+		end
+		local history = life.gw and life.gw.history
+		local last = history and history[#history]
+		if life.ls.lic and life.age > life.ls.lic + 2 and not (last and last.year == life.year and last.won) then
+			return nil
+		end
+		local done = cleared or Opening.gatesCleared(life)
+		return if done < 5 then done + 1 else nil
+	end
+
 	-- ── THE NEXT GOAL: one clear thing, and why ──
 	-- extra (the server's, from the account's Hunter record): { level, free, missing, total, why }
 	function api.nextGoal(sim: any, life: any, extra: any?): any
@@ -571,8 +594,8 @@ function Opening.install(pack: any): any
 			end
 			return nil
 		end
-		local function goal(id: string, text: string, why: string, progress: number?): any
-			return { id = id, text = text, why = why, progress = if progress then math.clamp(progress, 0, 1) else nil, reward = reward(id) }
+		local function goal(id: string, text: string, why: string, progress: number?, action: string?): any
+			return { id = id, text = text, why = why, action = action, progress = if progress then math.clamp(progress, 0, 1) else nil, reward = reward(id) }
 		end
 		local function rankup(up: any): any
 			return {
@@ -583,51 +606,76 @@ function Opening.install(pack: any): any
 		local R = Opening.rankDayAge(life)
 		local opening = op.thread and Opening.cardId(op.thread, 0)
 		if opening and not f.ot_open and (life.pending == opening or table.find(life.queue, opening)) then
-			return goal("open", "Read your family's story", "Pick an answer on the card. Your first reward is waiting.")
+			return goal("open", "Read your family's story", "Choose an answer for your first reward.", nil, if life.pending then "ageUp" else nil)
 		end
 		if age == 0 then
-			return goal("year", "Tap +1 YEAR to grow up", string.format("Every year brings new cards. In %s, the orb will read you on Rank Day.", plural(R, "year", "years")))
+			return goal("year", "Tap +1 YEAR to grow up", string.format("Choose your story. The orb reads you at %d.", R), nil, "ageUp")
 		end
-		if goals["do"] == nil and not met(life, "do") and age >= 6 and age < R then
-			return goal("do", "Try one thing in DO", "DO is how you train and learn. Better stats help you on Rank Day.")
+		-- An optional activity shouldn't hide the next walk for the rest of childhood.
+		if age == 6 and goals["do"] == nil and not met(life, "do") then
+			return goal("do", "Try one thing in DO", "Tap here to pick an activity, or press +1 YEAR.", nil, "openActivities")
 		end
 		local gates = not f.world_rewritten
-		if gates and not (f.rank_day or f.aw_done or f.licensed) then -- (a licence says they were read)
-			local left = math.max(1, R - age)
-			return goal("rank", string.format("Grow up to %d for Rank Day", R), string.format("%s, the orb will read you and give you a rank, E to S.", if left == 1 then "Next year" else "In " .. plural(left, "year", "years")), age / R)
+		if gates and not (f.rank_day or f.aw_done or f.licensed) then
+			local why = string.format("At %d, the orb gives you a rank.", R)
+			local kid = pack.childhood
+			if kid and not (life.kid and life.kid.again) then
+				local ages = kid.AGES
+				if age < ages.street then
+					why = string.format("At %d, play outside with a new friend.", ages.street)
+				elseif age < ages.siren and (life.year or 0) + ages.siren - age >= 0 then
+					why = string.format("At %d, find shelter when the siren sounds.", ages.siren)
+				elseif age < ages.race then
+					why = string.format("At %d, race your rival.", ages.race)
+				end
+			end
+			return goal("rank", string.format("Tap +1 YEAR to turn %d", age + 1), why, age / R, "ageUp")
 		end
 		if gates and not f.licensed and not (f.rd_licence_offered and age >= 20) then
 			local form = sim.pack.forms and sim.pack.forms[life.form or ""]
 			if ((form and form.hunterRank) or 0) < 1 then
-				return goal("licence", "Answer your Rank Day card", "Your rank is on it, and your Hunter license comes with it.")
+				return goal("licence", "Answer your Rank Day card", "Read your rank and choose whether to get a license.", nil, if life.pending then "ageUp" else nil)
 			end
-			local g = goal("licence", "Get my Hunter license", "Tap here. No exam, no fee. It opens the city, Gates, guilds and pay.")
+			local g = goal("licence", "Get my Hunter license", "Tap here for a free license to enter Gates.")
 			g.action = "getLicence" -- (client/UI/NextGoal: the strip itself is the button)
 			return g
 		end
 		if gates and f.licensed then
 			-- (the Association's letter first: a new rank is waiting on the table)
 			if f.hw_reassess_waiting then
-				return goal("letter", "Open the Association's letter", "They want to measure you again. A higher rank opens new Gates and new moves.")
+				return goal("letter", "Read your rank letter", "Answer the card to try for a higher rank.", nil, if life.pending then "ageUp" else nil)
 			end
 			local cleared = Opening.gatesCleared(life)
+			-- The first life has a short route. Count wins, never attempts or the
+			-- account's levels. Slot names come from the server, including late unlocks.
+			local guided = api.guideStep(life, cleared)
+			local function gateGoal(id: string, title: string, hint: string): any
+				local why = if guided then string.format("%d of 5 Gates cleared. %s", cleared, hint) else hint
+				local g = goal(id, title, why, if guided then cleared / 5 else nil, "nextGate")
+				g.guideStep = guided
+				return g
+			end
 			if cleared == 0 then
-				local g = goal("gate", "Clear your first Gate", "Tap here to go to one. Step out of red marks, clear the hall, then beat the boss.")
-				g.action = "nextGate" -- (straight to a Gate you can go into: App, server hwWalk)
-				return g
+				return gateGoal("gate", "Clear your first Gate", "Tap here, then walk up to the Gate.")
 			end
-			-- (a move the very next Gate opens: Hunter/Abilities.slotGate, server/Opening extraOf)
 			if type(extra) == "table" and type(extra.slot) == "string" then
-				local g = goal("slot", string.format("Open your %s move", extra.slot), "Your next Gate opens it, with something to try it on. Tap here to go to one.")
-				g.action, g.reward = "nextGate", extra.slot .. " move"
+				local g = gateGoal("slot", "Unlock " .. extra.slot, "Tap to go. Try it on the stone foe.")
+				g.reward = extra.slot
 				return g
 			end
-			-- (somebody at school wants something out of it: AfterSchool)
 			local want = sim.pack.afterSchool and sim.pack.afterSchool.goal(life)
 			if want then
-				local g = goal("school", want.text, want.why)
-				g.action = "nextGate"
-				return g
+				return gateGoal("school", want.text, if guided then "Tap to start your school task." else want.why)
+			end
+			-- Keep explicit invitations, trials and the Leveler's wall. Free skill
+			-- points and routine jobs can wait until the player knows the route.
+			local road = pack.roads and pack.roads.goal(sim, life)
+			if guided and not road and not (extra and extra.lev and extra.lev.wall)
+				and not (f.up_ready_1 or f.up_ready_2 or f.up_ready_3) then
+				local hint = if cleared == 2 then "Tap to go. Use your class skills."
+					elseif cleared == 4 then "Tap to go. Beat the boss."
+					else "Tap to go. Step out of red marks."
+				return gateGoal("firstFive", string.format("Clear Gate %d", guided), hint)
 			end
 			for tier = 3, 1, -1 do
 				if f["up_ready_" .. tier] then
@@ -656,7 +704,6 @@ function Opening.install(pack: any): any
 				end
 			end
 			-- (a land somebody told them about: first in line right after, then every other Gate: RoadOut)
-			local road = pack.roads and pack.roads.goal(sim, life)
 			if road and (cleared - ((life.rd and tonumber(life.rd.at)) or 0) <= 1 or cleared % 2 == 0) then
 				local g = goal(road.id, road.text, road.why)
 				g.action, g.reward = road.action, road.reward

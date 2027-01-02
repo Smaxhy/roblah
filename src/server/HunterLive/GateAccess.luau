@@ -1449,6 +1449,29 @@ function GateAccess.live(GA: any, L: any)
 		end
 	end
 
+	-- A shortcut can drop a player here before the next one-second city update.
+	-- Give the Gate its owner and both prompts together, exactly once.
+	local function prepare(inc: any, starter: boolean?)
+		if seen[inc.id] then
+			return
+		end
+		inc.key = liveKey(inc)
+		local odds = if inc.posted then 0 else G.AUCTION_P[math.clamp(inc.readRank or 1, 1, 6)]
+		if starter then
+			-- A new tutorial Gate belongs to the public roster. Never take an existing guild's Gate.
+			inc.theme = G.themeOf(inc)
+			G.setOwner(inc, nil)
+		elseif odds > 0 and not inc.broke and not inc.unseen and inc.at and inc.at.raid and math.random() < odds then
+			G.setOwner(inc, nil)
+			inc.auction = true
+		else
+			local okT, d = pcall(Map.districtAt, inc.pos)
+			G.claimLive(rng, inc, cityIds, if okT and d then d.id else nil)
+		end
+		makeBanner(inc)
+		seen[inc.id] = true
+	end
+
 	-- (two or three of each guild near its own door, while somebody is about)
 	local street = (require(script.Parent:WaitForChild("GuildStreet")) :: any).new({ S = S, Npcs = Npcs, Map = Map, walking = L.walking })
 	GA.street = street
@@ -1463,21 +1486,7 @@ function GateAccess.live(GA: any, L: any)
 			end
 		end
 		for _, inc in L.incidents do
-			if not seen[inc.id] then
-				seen[inc.id] = true
-				inc.key = liveKey(inc)
-				-- the big and the odd ones go to auction (when there's a raid to wait for); the rest
-				-- are a city guild's, or the roster's
-				local odds = if inc.posted then 0 else G.AUCTION_P[math.clamp(inc.readRank or 1, 1, 6)] -- (one opened for whoever is near is never sold)
-				if odds > 0 and not inc.broke and not inc.unseen and inc.at and inc.at.raid and math.random() < odds then
-					G.setOwner(inc, nil)
-					inc.auction = true
-				else
-                    local okT,d=pcall(Map.districtAt,inc.pos)
-                    G.claimLive(rng,inc,cityIds,if okT and d then d.id else nil)
-				end
-				makeBanner(inc)
-			end
+			prepare(inc)
 			if inc.assoc and not alerted[inc.id] then
 				alerted[inc.id] = true
 				if inc.auction and not lotFor(inc) then
@@ -1618,7 +1627,7 @@ function GateAccess.live(GA: any, L: any)
 	do
 		local ok, res = pcall(function()
 			return require(script.Parent:WaitForChild("NextGate")).install({
-				S = S, sim = sim, Map = Map, incidents = L.incidents, walking = L.walking, lifeOf = GA.lifeOf,
+				S = S, sim = sim, Map = Map, incidents = L.incidents, walking = L.walking, lifeOf = GA.lifeOf, prepare = prepare,
 				access = function(life: any, inc: any): any
 					return G.access(sim, life, lifeInc(life, inc))
 				end,

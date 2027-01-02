@@ -318,7 +318,7 @@ W.CRYSTALS = {
 		"Forge crystals make weapons stronger at any Forge (city or home).",
 		"A dark box next to one is a weapon cache: hold to open it.",
 	},
-	first = "You picked up a mana crystal. It was sold for you, and you kept a Forge crystal. Use Forge crystals at the Forge.",
+	first = "Mana crystal sold. Use Forge crystals at the Forge.",
 }
 
 -- ── THE OLD CROWNS' INVASION ─────────────────────────────────────────────────

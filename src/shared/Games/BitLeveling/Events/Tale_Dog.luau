@@ -14,7 +14,7 @@ return {
 		id = "tl_dog_1", art = "underpass", takesSlot = true,
 		when = { minAge = 5, maxAge = 10 },
 		title = "The Door Under the Stairs",
-		text = "Everybody in the building knows there's a monster behind the door under the stairs. Somebody had to go and look, and you drew the short straw. You open the door. Two yellow eyes open as well. You shut it. Now it's pushing.",
+		text = "You peek under the stairs. Two yellow eyes blink. You slam the door. Something pushes back.",
 		play = { kind = "hands", how = "hold", stat = "strength", level = 1, seconds = 8, skin = "door", line = "Keep it shut! It's stronger than you are.", button = "Hold", ends = { good = 1, fair = 2, poor = 3 } },
 		choices = {
 			{ label = "You held it shut", result = { strength = 1, willpower = 1, log = "You held it until the pushing stopped. Then there was a new noise, through the keyhole. It was a sigh. Monsters don't sigh, you thought. You opened the door.", trigger = "tl_dog_2" } },
@@ -25,7 +25,7 @@ return {
 	T.card({
 		id = "tl_dog_2", art = "hall",
 		title = "The First Rule on the Board",
-		text = "It's a dog. It's the biggest dog you've ever seen, and the most frightened. It's got a bit of rope round its neck, and it's sitting on your foot. At the top of the stairs is Mr. Gu, who looks after the building. He's got his broom.",
+		text = "A huge, shaking dog sits on your foot. Mr. Gu stands on the stairs, broom in hand.",
 		play = {
 			kind = "talk", who = GU, start = "a",
 			nodes = {

@@ -38,12 +38,18 @@ First.LINES = {
 	"Red on the floor is where it will hit. Step off, then hit back.",
 }
 
+-- HunterWorld counts attempts as raids, including retreats. The lessons
+-- advance on wins. Older saves have only the raid counter.
+local function wins(counts: any): number
+	return if type(counts) == "table" then tonumber(counts.won) or tonumber(counts.raids) or 0 else 0
+end
+
 function First.is(HW: any, life: any, rank: number, kind: string): boolean
 	if rank ~= 1 or kind ~= "raid" then
 		return false
 	end
 	local counts = HW.state(life).counts
-	return type(counts) == "table" and (tonumber(counts.raids) or 0) == 0
+	return type(counts) == "table" and wins(counts) == 0
 end
 -- (the Gate each is new in; the second also opens R, the third has no new move)
 -- (rage: its last quarter came four seconds after the stumble, a third big word in ten seconds, and only made it harder)
@@ -53,7 +59,7 @@ function First.no(HW: any, life: any, rank: number): number?
 	if not life or rank ~= 1 then
 		return nil
 	end
-	local n = 1 + (if type(counts) == "table" then tonumber(counts.raids) or 0 else 0)
+	local n = 1 + wins(counts)
 	return if n < 3 then n else nil
 end
 -- (what is only there to be found, coins and somebody at rest in a won hall, waits until the fights are known: in the
@@ -61,7 +67,7 @@ end
 First.LATER = { coins = 4, friend = 4 }
 function First.nth(HW: any, life: any, rank: number): number?
 	local counts = life and rank == 1 and HW.state(life).counts
-	local n = 1 + (if type(counts) == "table" then tonumber(counts.raids) or 0 else 0)
+	local n = 1 + wins(counts)
 	return if life and rank == 1 and n < 4 then n else nil
 end
 function First.has(inst: any, idea: string): boolean
@@ -119,7 +125,7 @@ First.THEN = {
 	{ turn = "gilded", mood = "hurt" }, -- (one that bleeds crystals; somebody got here first)
 }
 function First.after(inst: any, counts: any): string?
-	local plan = inst.rank == 1 and type(counts) == "table" and First.THEN[tonumber(counts.raids) or 0]
+	local plan = inst.rank == 1 and type(counts) == "table" and First.THEN[wins(counts)]
 	if not plan then
 		return nil
 	end
@@ -152,6 +158,6 @@ end
 First.RIDE = 5
 function First.ride(HW: any, life: any, rank: number): boolean?
 	local counts = life and rank <= 3 and HW.state(life).counts
-	return if type(counts) == "table" and (tonumber(counts.raids) or 0) + 1 == First.RIDE then true else nil
+	return if type(counts) == "table" and wins(counts) + 1 == First.RIDE then true else nil
 end
 return First

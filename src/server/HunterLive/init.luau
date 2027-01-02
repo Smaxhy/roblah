@@ -6650,6 +6650,7 @@ function HunterLive.install(S)
 			local closed=S.Engine.HunterWorld.cityClosed(sim,life)
 			if closed then return {ok=false,error=closed} end
             if life.pending or life.battle or life.battleWith or life.run or life.duel then return {ok=false,error="Finish the current activity first."} end
+            local destination
             if not (walking[player] and player.Character and player.Character.Parent) then
                 if session.enteringCity then return {ok=false,error="Arriving home…"} end
                 session.enteringCity=true
@@ -6659,8 +6660,14 @@ function HunterLive.install(S)
                 session.backAt=if spot and spot.life==life then spot.at else nil
                 -- (NEXT GOAL's Gate, one press from your life: put down in front of it, HunterLive/NextGate)
                 local N=payload.to=="gate" and S.HunterLive.gates and S.HunterLive.gates.next
-                local gate=N and N.find(player,session.backAt and session.backAt.Position,true)
-                if gate then session.backAt=N.mouth(gate) end
+                if N then
+                    destination=N.find(player,session.backAt and session.backAt.Position,true,nil,true)
+                    if not destination then
+                        session.citySpot,session.backAt,session.enteringCity=spot,nil,nil
+                        return {ok=false,error="No Gate is open. Try NEXT GOAL again in a moment."}
+                    end
+                    session.backAt=N.mouth(destination)
+                end
                 local ok,ch=pcall(spawnCharacter,player,session)
                 local back=session.backAt~=nil
                 session.enteringCity,session.backAt=nil,nil
@@ -6674,7 +6681,7 @@ function HunterLive.install(S)
             event:FireClient(player, { walk = true })
             if payload.to=="gate" then
                 local N=S.HunterLive.gates and S.HunterLive.gates.next
-                return {ok=true,walking=true,toast=if N then N.here(player) else nil}
+                return {ok=true,walking=true,toast=if N then N.here(player,destination) else nil}
             end
             -- (NEXT GOAL is a job for the Association: its board comes up as they stand there)
             if payload.to=="jobs" then
