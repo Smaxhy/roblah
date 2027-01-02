@@ -6,19 +6,18 @@
 		Ahead.set(hud, life)
 		Ahead.next(life) -> string?     what the very next year brings, for the button's own second line
 
-	A narrow screen shows the nearest one and a count; a wide one shows the nearest three. A tap reads all of them.
+	A narrow screen shows the nearest one and a count; a wide one shows the nearest two, each under its when. A tap reads all of them.
 ]]
 local Theme = require(script.Parent:WaitForChild("Theme"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Emblem = require(script.Parent:WaitForChild("Emblem"))
 local Motion = require(script.Parent:WaitForChild("Motion"))
 local Tip = require(script.Parent:WaitForChild("Tip")) :: any
-local Format = require(script.Parent:WaitForChild("Format"))
 local C, F = Theme.colors, Theme.fonts
 local new = Kit.new
 
 local Ahead = {}
-Ahead.H = 36
+Ahead.H = 44
 local SIGN = { gift = "act.gift", open = "act.key", story = "act.book", family = "thread.people" }
 
 local function list(life: any): { any }
@@ -61,7 +60,7 @@ function Ahead.set(hud: any, life: any)
 		hud:layout()
 	end
 	local width = strip.AbsoluteSize.X
-	local n = if width > 0 and width < 560 then 1 else math.min(3, #all)
+	local n = if width > 0 and width < 560 then 1 else math.min(2, #all)
 	local key = tostring(n)
 	for _, a in all do
 		key ..= "|" .. tostring(a.left) .. tostring(a.text)
@@ -84,7 +83,7 @@ function Ahead.set(hud: any, life: any)
 	end
 	for i = 1, math.min(n, #all) do
 		local a = all[i]
-		local cell = new("Frame", { Name = "Coming" .. i, BackgroundTransparency = 1, Position = UDim2.new((i - 1) / n, 0, 0, 0), Size = UDim2.new(1 / n, if n == 1 and #all > 1 then -44 else 0, 1, 0), Parent = strip })
+		local cell = new("Frame", { Name = "Coming" .. i, BackgroundTransparency = 1, Position = UDim2.new((i - 1) / n, 0, 0, 0), Size = UDim2.new(1 / n, if i == n and #all > n then -40 else 0, 1, 0), Parent = strip })
 		local soon = a.left <= 1
 		local id = if Emblem.has(SIGN[a.kind]) then SIGN[a.kind] else "act.star"
 		local sign = Emblem.make(id, 18, if soon then C.accentHi else C.sub, C.text)
@@ -93,14 +92,11 @@ function Ahead.set(hud: any, life: any)
 		if i > 1 then
 			new("Frame", { Name = "Cut", BackgroundColor3 = C.strokeHi, BackgroundTransparency = 0.4, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0, 0.5), Size = UDim2.new(0, 1, 1, -16), Parent = cell })
 		end
-		new("TextLabel", {
-			Name = "Words", BackgroundTransparency = 1, Position = UDim2.fromOffset(36, 0), Size = UDim2.new(1, -42, 1, 0), RichText = true,
-			Text = Format.color(when(a.left), if soon then C.accentHi else C.sub) .. "  " .. Format.escape(tostring(a.text)),
-			FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Parent = cell,
-		})
+		new("TextLabel", { Name = "When", BackgroundTransparency = 1, Position = UDim2.fromOffset(36, 5), Size = UDim2.new(1, -42, 0, 15), Text = string.upper(when(a.left)), FontFace = F.display, TextSize = 11, TextColor3 = if soon then C.accentHi else C.sub, TextXAlignment = Enum.TextXAlignment.Left, Parent = cell })
+		new("TextLabel", { Name = "Words", BackgroundTransparency = 1, Position = UDim2.fromOffset(36, 20), Size = UDim2.new(1, -42, 0, 18), Text = tostring(a.text), FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Parent = cell })
 	end
-	if n == 1 and #all > 1 then
-		new("TextLabel", { Name = "More", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 0), Size = UDim2.new(0, 32, 1, 0), Text = "+" .. (#all - 1), FontFace = F.display, TextSize = 13, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Right, Parent = strip })
+	if #all > n then
+		new("TextLabel", { Name = "More", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 0), Size = UDim2.new(0, 32, 1, 0), Text = "+" .. (#all - n), FontFace = F.display, TextSize = 13, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Right, Parent = strip })
 	end
 	if fresh and not Motion.reduced() then
 		strip.BackgroundColor3 = C.panelHi

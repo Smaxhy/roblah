@@ -183,8 +183,142 @@ Rig.run(h, function()
 	h.actions.openHowTo()
 	h.wait(0.6)
 	check(h.has("Card6") and h.has("FullGuide"), "it opens, with the way to the full guide")
+
+	print("each key, the first time it is useful")
+	h.closeSheets()
+	h.wait(0.5)
+	local Keys = h.ui("AllKeys")
+	local PRESS = { tipSkill = "skillQ", tipRoll = "dodge", tipBlock = "block", tipPotion = "potion", tipLock = "lock", tipGear = "bag", tipLevel = "progress", tipMoves = "loadout", tipKeys = "help" }
+	local FIGHT = { life = { age = 20, licensed = true }, city = true, gate = true, fight = true, red = true, skill = true, hp = 0.3, potions = 2, boss = true }
+	local CITY = { life = { age = 20, licensed = true }, city = true, gate = false, newGear = true, points = 1, moves = 5, been = true }
+	local function with(base: any, more: any): any
+		local f = table.clone(base)
+		for k, v in more do
+			f[k] = v
+		end
+		return f
+	end
+	local calm, gap = Tips.CALM, Tips.GAP
+	for _, kind in { "keys", "pad", "touch" } do
+		local saved, said = {}, {}
+		local now: any = with(FIGHT, { did = {} })
+		Tips.stop()
+		Tips.CALM, Tips.GAP = 1, 0.5
+		Tips.start({
+			seen = { tipYear = true, tipLicence = true, tipCity = true, tipGate = true, tipFight = true },
+			facts = function()
+				return table.clone(now)
+			end,
+			find = function()
+				return h.find("FullGuide") or h.find("Shade") or h.gui:FindFirstChildWhichIsA("Frame", true)
+			end,
+			seenAt = function()
+				return true
+			end,
+			on = function()
+				return true
+			end,
+			key = function(action: string)
+				return Keys.label(action, kind)
+			end,
+			kind = function()
+				return kind
+			end,
+			save = function(id: string)
+				saved[id] = true
+			end,
+		})
+		local DID = { tipSkill = "skill", tipRoll = "dodge", tipBlock = "block", tipPotion = "potion", tipLock = "lock", tipGear = "bag", tipMoves = "loadout" }
+		local bad, twice = {}, {}
+		for _, base in { FIGHT, CITY } do
+			now = with(base, { did = now.did })
+			local quiet = 0
+			while quiet < 24 do
+				h.wait(0.25)
+				local id = Tips.current
+				if id then
+					quiet = 0
+					if said[id] then
+						table.insert(twice, id)
+					end
+					said[id] = true
+					local text = plate().Line.Text
+					local want = PRESS[id] and Keys.label(PRESS[id], kind)
+					if #text > 82 or (want and not string.find(text, "[" .. want .. "]", 1, true)) or (kind == "touch" and string.find(text, "[", 1, true)) then
+						table.insert(bad, id .. ": " .. text)
+					end
+					-- (they do as it says)
+					local did = table.clone(now.did)
+					if DID[id] then
+						did[DID[id]] = 1
+					end
+					now = with(now, { did = did, points = if id == "tipLevel" then 0 else now.points })
+					if id == "tipLevel" then
+						now.window = "ProgressionPanel"
+					elseif id == "tipKeys" then
+						now.window = "AllKeys"
+					end
+					h.wait(0.6)
+					now.window = nil
+					if Tips.current == id then
+						table.insert(bad, id .. " stays when it was done")
+					end
+				else
+					quiet += 1
+				end
+			end
+		end
+		local missing = {}
+		for id in PRESS do
+			if not said[id] and not (kind == "touch" and (id == "tipRoll" or id == "tipKeys")) then
+				table.insert(missing, id)
+			elseif said[id] and not saved[id] then
+				table.insert(missing, id .. " not saved")
+			end
+		end
+		check(#missing == 0, kind .. ": every one of them is said", table.concat(missing, ", "))
+		check(#bad == 0, "  with the button in their hands, and gone when it is pressed", table.concat(bad, " | "))
+		check(#twice == 0, "  and none comes back", table.concat(twice, ", "))
+	end
+	-- (pressed before anybody said it: it is never said)
+	Tips.stop()
+	local shut = {}
+	Tips.start({ seen = { tipYear = true, tipLicence = true, tipCity = true, tipGate = true, tipFight = true }, facts = function()
+		return with(FIGHT, { red = false, hp = 1, boss = false, did = { skill = 1 } })
+	end, find = function()
+		return h.gui:FindFirstChildWhichIsA("Frame", true)
+	end, seenAt = function()
+		return true
+	end, on = function()
+		return true
+	end, key = function()
+		return "Q"
+	end, save = function(id: string)
+		shut[id] = true
+	end })
+	h.wait(3)
+	check(Tips.current == nil and shut.tipSkill == true, "what your hands know already is never taught", Tips.current)
+	Tips.stop()
+	Tips.CALM, Tips.GAP = calm, gap
+
+	print("all the keys, on one page")
+	for _, kind in { "keys", "pad", "touch" } do
+		Keys.open(h.gui:FindFirstChildWhichIsA("ScreenGui"), { kind = kind })
+		h.wait(0.5)
+		local n = 0
+		for _, g in Keys.GROUPS do
+			for _, e in g.rows do
+				if h.has("Row_" .. e[1]) then
+					n += 1
+				end
+			end
+		end
+		check(n >= 20, kind .. ": " .. n .. " rows")
+		Keys.close()
+		h.wait(0.2)
+	end
 	finished = true
-end, nil, 1500)
+end, nil, 2400)
 if not finished then
 	check(false, "the check ran to the end")
 end

@@ -234,6 +234,11 @@ function HunterLive.start(opts: any?)
 			return menuData.fight and menuData.fight()
 		end,
 		keyOf = function(action: string): string?
+			-- (a controller's button while that is what they hold: UI/AllKeys)
+			local K = require(script.Parent.UI:WaitForChild("AllKeys")) :: any
+			if K.kind() == "pad" then
+				return K.label(action, "pad")
+			end
 			local B = require(script.Parent:WaitForChild("Binds")) :: any
 			return if B.keyName(action) == "" then nil else B.label(action)
 		end,
@@ -4641,6 +4646,7 @@ function HunterLive.start(opts: any?)
 		end,
 		onInput = function()
 			relayout()
+			menu.repaint() -- (the keys on the corner's buttons: a keyboard's or a controller's)
 		end,
 		promptOpen = function()
 			return promptOnE()

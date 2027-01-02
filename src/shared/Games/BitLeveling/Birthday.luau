@@ -31,13 +31,13 @@ B.CARDS = {
 -- who has the license; free: only who has none or may still change their mind
 B.OPENS = {
 	{ age = 8, text = "Train on your own", ids = { "train", "drills" } },
-	{ age = 10, text = "Whole days out: arcade, pool, mountain", ids = {} },
+	{ age = 10, text = "Whole days out: arcade, pool", ids = {} },
 	{ age = 12, text = "Rank Day", ids = {} },
 	{ age = 14, text = "The Hunter gym and Mana drills", hunter = true, ids = { "bl_hunter_gym", "bl_mana_control" } },
 	{ age = 14, text = "Your own comic, your own stream", plain = true, ids = {} },
 	{ age = 15, text = "Your first paid job", ids = {} },
 	{ age = 16, text = "The raid roster: Gates that pay", hunter = true, ids = { "bl_roster" } },
-	{ age = 16, text = "Gigs, night markets and weekend trips", plain = true, ids = {} },
+	{ age = 16, text = "Gigs, night markets, weekend trips", plain = true, ids = {} },
 	{ age = 17, text = "Guilds may take you on", hunter = true, ids = { "bl_guild_raid" } },
 	{ age = 17, text = "University", plain = true, ids = {} },
 	{ age = 18, text = "Gates a rank above yours", hunter = true, ids = { "bl_roster_up" } },

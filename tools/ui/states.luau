@@ -3976,6 +3976,23 @@ local STATES = {
 		end,
 	},
 	{
+		name = "year-gift",
+		note = "THE YEAR TURNS and something you put away opens (Birthday.luau, UI/Hud yearPassed): what it was, what it brings.",
+		pack = "BitLeveling",
+		after = function(h)
+			h.require(h.clientRoot.Notices).clear()
+		end,
+		run = function(h)
+			h.closeSheets()
+			h.clearPending()
+			local life = table.clone(h.state.life)
+			life.birthday = table.clone(life.birthday or {})
+			life.birthday.opened = { title = "The Coin Jar", text = "You broke it open on the kitchen floor. There was a button in it, and a note from your mother that said: dentist.", gains = { { k = "money", n = 4 }, { k = "luck", n = 6 } } }
+			h.hud:yearPassed(h.state.life, life)
+			h.wait(1.6)
+		end,
+	},
+	{
 		name = "moment-hit",
 		note = "The second: the line crosses, the ring leaves.",
 		pack = "BitLeveling",

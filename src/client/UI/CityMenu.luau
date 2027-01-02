@@ -60,7 +60,7 @@ CityMenu.PLACES = {
 	skills = { group = "city", title = "Class and skills", sub = "Your class, skill tree and moves", icon = "tab.ranks", key = "progress" },
 	map = { group = "city", title = "Map", sub = "Places, taxi, home", icon = "act.map", key = "map", corner = 7 },
 	friends = { group = "city", title = "Friends", sub = "Party, trade, invites", icon = "tab.friends" },
-	guild = { group = "city", title = "Guild", sub = "Join one, or make your own", icon = "act.flag" },
+	guild = { group = "city", title = "Guild", sub = "Join or make one", icon = "act.flag" },
 	work = { group = "city", title = "Hunter work", sub = "Jobs and the Big Hunt", icon = "tab.work" },
 	whatson = { group = "city", title = "Stories, battles", sub = "People to meet, wars", icon = "tab.story" },
 	ride = { group = "city", title = "Mounts", sub = "Buy one, ride one", icon = "act.bike", key = "mount" },

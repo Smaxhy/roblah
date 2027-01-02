@@ -1266,6 +1266,14 @@ function LS.install(pack: any): any
 				table.insert(out, id)
 			end
 		end
+		-- (a birthday you put something away on, Birthday.luau: on top of what the year holds. It took a place, and a
+		-- third of the small stories of the world were never told: tests/lore_check)
+		for _, id in must do
+			if starts(id, "bd_") and not big then
+				limit += 1
+				break
+			end
+		end
 		local wait: { [string]: number } = {}
 		local function later(id: string)
 			local n = (deals[id] or 0) + 1
