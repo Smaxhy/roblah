@@ -184,16 +184,17 @@ do
 	check(Graves.chance({ r = 6, g = 2 }, 6, 0, 1) > Graves.chance({ r = 6, g = 2 }, 6, 0, 0) and Graves.chance(same, 4, 0, 99) <= 1, "a failed try helps the next")
 	check(Graves.chance({ r = 6, g = 2 }, 6, 3) > Graves.chance({ r = 6, g = 2 }, 6, 0), "and so does a class upgrade")
 	-- shown = rolled
-	R.be("gravecaller", 0, 6)
+	R.be("gravecaller", 0, 3)
 	rec().graves = nil
 	tick(1)
-	local sides = {}
+	local sides, said = {}, 0
 	for _, by in { -0.005, 0.005 } do
 		rec().graves = nil
-		fall(1, "orc", { rank = 6 })
+		fall(1, "orc", { rank = 3 })
 		local st = U.of(player)
 		local x = st.echoes[#st.echoes]
 		local shown = U.chance(player, x)
+		said = shown
 		U.roll = function()
 			return shown + by
 		end
@@ -202,23 +203,23 @@ do
 		tick(0.5)
 		table.insert(sides, #st.list - before)
 		ask({ op = "away" })
-		R.be("gravecaller", 0, 6)
+		R.be("gravecaller", 0, 3)
 		tick(1)
 	end
-	check(sides[1] == 1 and sides[2] == 0, "what the sign says is what is rolled", sides[1] .. ", " .. sides[2])
+	check(sides[1] == 1 and sides[2] == 0 and said < 1, "what the sign says is what is rolled", string.format("%d, %d at %.2f", sides[1], sides[2], said))
 	rec().graves = nil
 	U.roll = function()
 		return 0.999
 	end
-	fall(1, "orc", { rank = 6 })
+	fall(1, "orc", { rank = 3 })
 	local st = U.of(player)
 	raise()
 	tick(0.5)
 	local miss = told("raiseMiss")
 	check(miss and miss.n == 1 and #st.echoes == 0 and rec().graves and rec().graves.luck[1] == 1, "it fails: you're told once, and it's remembered", string.format("%s, %d lights, luck %s", tostring(miss and miss.n), #st.echoes, serde.encode("json", rec().graves or {})))
-	fall(1, "orc", { rank = 6 })
+	fall(1, "orc", { rank = 3 })
 	local now = U.chance(player, st.echoes[1])
-	check(now > Graves.chance(st.echoes[1].e, 6, 0, 0), "the next sign says more", now .. " " .. serde.encode("json", st.echoes[1].e))
+	check(now > Graves.chance(st.echoes[1].e, 3, 0, 0), "the next sign says more", now .. " " .. serde.encode("json", st.echoes[1].e))
 	U.roll = function()
 		return 0
 	end
