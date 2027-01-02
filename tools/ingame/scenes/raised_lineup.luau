@@ -1,7 +1,7 @@
 --[[
 	THE LINEUP BY HAND, on the real client and the real server: key 2, ADD six times as quick as fingers go, out,
 	FILL, shut, and the six stand. It prints CHECK lines.
-		RIG_REAL=1 lune run tools/ingame/play raised_lineup OUTDIR
+		RIG_REAL=1 NOPIC=1 lune run tools/ingame/play raised_lineup OUTDIR
 ]]
 local WHO = { { "orc", 4 }, { "high_orc", 4 }, { "lizardman", 4 }, { "grave_knight", 5 }, { "gargoyle", 5, g = 1, n = "The Clerk" }, { "stone_giant", 5, g = 2, n = "Old Cairn", s = 1.4 }, { "hollow_king", 6, g = 2, n = "Old Marrow", s = 1.4 }, { "lich", 6, g = 2, n = "The Fourth", s = 1.2 } }
 local function kept(K)
@@ -15,7 +15,7 @@ local function button(K, id, name)
 	return c and c:FindFirstChild(name, true)
 end
 return {
-	seconds = 13, seed = 31, warm = 1.5,
+	seconds = 10.5, seed = 31, warm = 1.5,
 	hunter = { first = "Kit", class = "mage", sub = "gravecaller", tier = 0, preset = "typicalS", age = 24 },
 	place = { gate = { rank = 4, dungeon = "citadel", layout = "linear" }, room = 2, setup = function(K)
 		local k = kept(K)
@@ -26,8 +26,12 @@ return {
 	monsters = { only = true, { id = "orc", rank = 4, at = { { 0, 60 } }, tough = 9, hard = 0 } },
 	camera = { zoom = 20, pitch = -18 },
 	timeline = {
+		{ t = -1.2, press = "One" }, -- (the power they are asked for on the way in: till then 1 to 3 pick one)
 		{ t = 0.5, press = "Two" },
 		{ t = 2, call = function(K)
+			local risen = K.h.S.HunterLive.power.risen
+			local _, rank, tier = risen.able(K.me)
+			print("  rank", rank, "upgrade", tier, "places", risen.places(K.session), "client knows:", K.h.require(K.h.clientRoot.Raised).mine())
 			check(K.h.has("Raised_1"), "key 2 opens the window", #kept(K).list .. " kept")
 			for id = 1, 6 do
 				K.h.press(button(K, id, "Go"))
@@ -42,7 +46,7 @@ return {
 		{ t = 4, call = function(K)
 			check(table.concat(kept(K).line, ",") == "1,2,3,4,5,6" and K.h.has("Raised_1"), "the server has all six, the window is still open", table.concat(kept(K).line, ","))
 			K.h.press(button(K, 7, "Go"))
-			check(K.h.findText("Who makes way") ~= nil and #kept(K).line == 6, "a seventh: it asks who makes way", K.h.find("Words") and K.h.find("Words").Text)
+			check(K.h.findText("Who makes way") ~= nil and #kept(K).line == 6, "a seventh: it asks who makes way", K.h.findText("Who makes way") and K.h.findText("Who makes way").Text)
 			K.h.press("Cancel")
 			K.h.press(button(K, 1, "Out"))
 			K.h.press(button(K, 2, "Out"))

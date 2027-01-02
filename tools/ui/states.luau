@@ -1354,7 +1354,7 @@ function States.barrow(h, how: string)
 	local view: any = { list = list, line = { 1, 4, 5, 3 }, places = 4, mostPlaces = 6, greats = 2, rank = 4, slots = 16, most = 24, n = 4, cap = 6, out = true, mp = 4.1, now = {} }
 	if how == "six" or how == "great" then
 		-- (S-rank: six of them, three great ones; an eighth, a boss too, waits)
-		list[6].great, list[6].name, list[6].up = 1, "The Grey Howl", true
+		list[6].great, list[6].name, list[6].up = 1, "The Gray Howl", true
 		for _, i in { 2, 4, 5 } do
 			list[i].up = true
 		end

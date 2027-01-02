@@ -1683,7 +1683,7 @@ function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
 			tired += if r.tired then 1 else 0
 		end
 		local v = {
-			n = n, max = math.min(Graves.cap(rank, tier, crowned), room()), near = echoes, great = g, fresh = U.fresh(st) or nil,
+			n = n, max = math.max(n, math.min(Graves.cap(rank, tier, crowned), room())), near = echoes, great = g, fresh = U.fresh(st) or nil,
 			kept = if k then #k.list else 0, away = (k and k.away) or nil, tired = if tired > 0 then tired else nil,
 			up = #U.list(st.player) > 0 or nil, mp = if mana then math.floor(mana.max * st.asks * 10 + 0.5) / 10 else 0,
 		}

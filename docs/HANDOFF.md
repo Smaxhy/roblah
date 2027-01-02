@@ -2782,9 +2782,12 @@ line from any work, no black-and-purple soldiers. Theirs is bone, jade light (62
   a fight; the HUD says how much. Less than what comes back by itself, so you recover slower and never just run dry.
   At empty the weakest goes back first, one at a time, and they come back by themselves at 35%.
 - **Kept for good**: KEEP in the window (`UI/Barrow`, key **2**, the city menu and the fight menu) makes any raised
-  monster yours (12 to 24 by tier; a great one is kept at once while there is a place). **The lineup** (3 to 6) is who
-  comes: key **1**, LT + left stick with no light in reach, or CALL on a phone calls it or sends it back, in Gates and in
-  the city. One great one at a time. Let go asks twice. How many have fallen to it makes it better (20, 80, 250: 6%
+  monster yours (12 to 24 by tier; a great one is kept at once while there is a place). **The lineup** is who comes: 3 places
+  at E and D, 4 at C and B, 5 at A, 6 from S-rank, and 6 for any Monarch of it (`Graves.LINE`, no upgrade to buy): key **1**, LT + left stick with no light in reach, or CALL on a phone calls it or sends it back, in Gates and in
+  the city. Half of the places at most hold a guardian or a boss
+  (`Graves.greats`). A great one raised with no place free walks along till you leave (`st.guests`); if that is one too
+  many, the weakest chosen one rests meanwhile. In the window each ADD shows at once and is sent in its turn, and FILL
+  puts the strongest into the free places. Let go asks twice. How many have fallen to it makes it better (20, 80, 250: 6%
   each). A great one that falls is back in 45 s, an ordinary one in 25. Saved in `hlProg.graves` (`list`, `line`,
   `luck`, `away`; the old `walk` is read as a lineup of one), cleaned by `Graves.clean`, survives a new life.
 - **Never raised**: rivals, NPC Hunters, whatever was summoned, watchers, colossi, the endgame's own.
