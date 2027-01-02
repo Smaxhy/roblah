@@ -104,11 +104,27 @@ short text. Measure with `lune run tools/eight_lives`. Then `life_story_check`, 
 
 ### A5. Kettlehorn's map
 
-The lava that rose like a slab, the way under the great wave, the way east, the invisible walls and the places where you are
-put down were all worked on, also on Saltwind and Jeju. To do: walk the whole island once, on foot and on a mount, and look
-for pieces that float, people who walk badly, and places where you get stuck. Files: `src/shared/Games/BitLeveling/LavaRules.luau`,
-`src/client/LavaWorld.luau`, `src/server/HunterLive/Island*.luau`. Tests: `island_wild_check`, `island_hard_check`,
-`bellows_check`. Read `docs/LAVA_ARC.md` and `docs/HANDOFF.md` section 17.
+Fixed: the lava lies in basins and no longer moves like a slab, leaning rocks no longer have an upright invisible block, the
+way under the great wave is clear, and people go round obstacles. `lune run tests/island_faults_check kettlehorn late tell`
+lists every place that is left (also `jeju`, `saltwind`). It passes, but it allows unseen walls at up to 6% of the places.
+
+Still open:
+
+1. **The stone wave** (about x -160 to -560, z 560 to 780): hidden `HeldStone` blocks don't match the drawn rock, mostly on
+   its steep front and at the ends by the sea. This is most of what is left: 3,024 unseen-wall places and 579 places where you
+   stand on nothing, of 57,289 looked at on the island.
+2. Boulders, basalt, trunks, crags and the crater's rim rocks (`RimTooth`) are off at some edges. You stand up to 2.8 studs
+   above the edges of the Skillet's crust plates.
+3. `StairSeal` (58, 34, 406), `RimSeal` and `HarborSeal`: do these closed ways look closed, or like invisible walls?
+4. Nothing new warns you before the lava rises; there is only the gauge.
+5. **Saltwind:** the first rope bridge's planks start sunk in the grass (about -336 to -362, 375); a hall column stands in the
+   lake cave's way (188, -668), with room to go round; look at the old watch store's door.
+6. `bellows_check` failed one line on its last run: a Monarch wins in 2.1 minutes, the test wants at least 2.2. Run it again.
+   `island_hard_check` has no result on the newest version.
+
+In Studio: walk the whole island once on foot and once on a mount, with people beside you, and watch the lava rise and fall.
+Files: `src/shared/Games/BitLeveling/Kettlehorn.luau`, `src/client/LavaWorld.luau`, `LandSkin.luau`, `LavaSkin.luau`,
+`src/server/HunterLive/Island*.luau`. Read `docs/LAVA_ARC.md` and `docs/HANDOFF.md` section 17.
 
 ### A6. The camera in one boss scene
 
