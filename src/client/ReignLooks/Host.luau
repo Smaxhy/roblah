@@ -36,17 +36,33 @@ return function(G: any): any
 		local ok, body = pcall(function()
 			local few = G.few(d)
 			return (require(script.Parent.Parent:WaitForChild("CalledBodies")) :: any).new("company", {
-				at = at, dir = dir, pal = PAL, life = life, n = n, pack = if few then 8 else 5, mine = not few, from = from,
+				at = at, dir = dir, pal = PAL, life = life, n = n, pack = if few then 8 else 5, mine = not few, from = from, way = if few then "least" else nil,
 			})
 		end)
 		return if ok then body else nil
 	end
+	local OTHERS = 8 -- other people's guards on your screen at once, all of them together
+	local theirs: { any } = {}
 	function world.guard(d)
 		local at = G.K.v3(d.at)
 		local y = d.floor or at.Y - 3
+		-- (of somebody else's ten you see the first four: a street of Monarchs must not cost everybody their frames)
+		if G.few(d) then
+			for i = #theirs, 1, -1 do
+				if theirs[i].gone or theirs[i].leaving then
+					table.remove(theirs, i)
+				end
+			end
+			if (d.k or 1) > 4 or #theirs >= OTHERS then
+				return
+			end
+		end
 		local root = G.root(d)
 		local body = called(d, V(at.X, y, at.Z), d.k or d.n, root and root.CFrame.LookVector, 600, nil)
 		if body then
+			if G.few(d) then
+				table.insert(theirs, body)
+			end
 			local h = G.stand(d, d.n, {}, 600, function(x)
 				x.pos = body.at
 				if x.want ~= x.told then
