@@ -68,15 +68,53 @@ more("	real:AddTag(tag)\n	if tagAdded[tag]", "	real:AddTag(tag)\n	__rig.tag(real
 more('	Humanoid = { "Died", "HealthChanged", "Running", "StateChanged" },', '	Humanoid = { "Died", "HealthChanged", "Running", "StateChanged", "MoveToFinished", "Jumping", "FreeFalling", "Seated", "Climbing", "Touched" },\n	Animator = { "AnimationPlayed" },')
 more("local meta = {}\nmeta.__index = function(p, key)", "__rig.methods(Methods, { keyOf = keyOf, realOf = realOf, proxyOf = proxyOf, signalsOf = signalsOf, Signal = Signal, marshal = marshal, wrap = function(r) return wrap(r) end, now = function() return now end, task = task, device = function() return device end, player = function() return localPlayer end, errors = errors, camera = function() return workspaceCamera end })\nlocal meta = {}\nmeta.__index = function(p, key)")
 
--- where the time goes (PROFILE=1: World.report())
-local prof: { [string]: number } = {}
+-- where the time goes (PROFILE=1: World.report()): a line for each loop, for one step of the clock: milliseconds here,
+-- what it asks of the engine (reads and calls; writes; writes of what was there already), the most of those in one go, and the name of most.
+-- The milliseconds are the harness's own, far more than in Roblox: the counts are what to go by.
+local prof: { [string]: any } = {}
+local onto: any = nil
+local profSteps, comparing = 0, false
 G.timed = function(_, key: string, f: any, ...: any)
+	local e = prof[key]
+	if not e then
+		e = { 0, 0, 0, 0, {}, 0 }
+		prof[key] = e
+	end
+	local was = onto
+	onto = e
 	local t = os.clock()
+	local before = e[2] + e[3]
 	local a = table.pack(f(...))
-	prof[key] = (prof[key] or 0) + os.clock() - t
+	e[1] += os.clock() - t
+	e[6] = math.max(e[6], e[2] + e[3] - before)
+	onto = was
 	return table.unpack(a, 1, a.n)
 end
 if process.env.PROFILE then
+	G.op = function(key: string)
+		if onto and not comparing then
+			onto[2] += 1
+			onto[5][key] = (onto[5][key] or 0) + 1
+		end
+	end
+	G.opSet = function(p: any, key: string, value: any)
+		if onto and not comparing then
+			onto[3] += 1
+			comparing = true
+			local ok, same = pcall(function()
+				return p[key] == value
+			end)
+			comparing = false
+			if ok and same then
+				onto[4] += 1
+				key = "same " .. key
+			end
+			onto[5]["=" .. key] = (onto[5]["=" .. key] or 0) + 1
+		end
+	end
+	more("meta.__index = function(p, key)\n", "meta.__index = function(p, key)\n	__rig.op(key)\n")
+	more("meta.__newindex = function(p, key, value)\n", "meta.__newindex = function(p, key, value)\n	__rig.opSet(p, key, value)\n")
+	more("			local ok, err = pcall(fn, FRAME)\n", "			local ok, err = pcall(__rig.timed, nil, 'bound ' .. debug.info(fn, 's') .. ':' .. debug.info(fn, 'l'), fn, FRAME)\n")
 	more("			local co = coroutine.create(conn.fn)\n			resume(co, ...)", "			local co = coroutine.create(conn.fn)\n			__rig.timed(co, 'signal ' .. debug.info(conn.fn, 's') .. ':' .. debug.info(conn.fn, 'l'), resume, co, ...)")
 	more("		for _, item in q do\n			resume(item.co", "		for _, item in q do\n			__rig.timed(nil, 'deferred', resume, item.co")
 	more("		if s.isWait then\n			resume(s.co, now - s.start)", "		if s.isWait then\n			__rig.timed(nil, 'wait ' .. (string.match(debug.traceback(s.co), 'src[^\\n]*') or '?'), resume, s.co, now - s.start)")
@@ -87,12 +125,29 @@ function World.report(n: number?)
 		table.insert(list, { k, v })
 	end
 	table.sort(list, function(a, b)
-		return a[2] > b[2]
+		return a[2][2] + a[2][3] > b[2][2] + b[2][3]
 	end)
+	local steps = math.max(1, profSteps)
+	print(string.format("PROFILE, for one of %d steps\n      ms   reads  writes    same  (most at once)", steps))
 	for i = 1, math.min(n or 25, #list) do
-		print(string.format("%8.3f  %s", list[i][2], list[i][1]))
+		local e, most = list[i][2], {}
+		for k, c in e[5] do
+			table.insert(most, { k, c })
+		end
+		table.sort(most, function(a, b)
+			return a[2] > b[2]
+		end)
+		local words = {}
+		for j = 1, math.min(7, #most) do
+			words[j] = string.format("%s %.1f", most[j][1], most[j][2] / steps)
+		end
+		print(string.format("%8.3f %7.1f %7.1f %7.1f %8d  %s  (%s)", e[1] / steps * 1000, e[2] / steps, e[3] / steps, e[4] / steps, e[6], list[i][1], table.concat(words, ", ")))
 	end
+	World.reportAfresh()
+end
+function World.reportAfresh()
 	table.clear(prof)
+	profSteps = 0
 end
 
 G.inOrder = function(rs: any)
@@ -1483,6 +1538,7 @@ end
 
 World.onPicture = nil :: any
 G.picture = function(dt: number)
+	profSteps += 1
 	if World.live then
 		World.land()
 		settle()

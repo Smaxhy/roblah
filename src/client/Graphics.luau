@@ -130,8 +130,27 @@ local base: { [Instance]: any } = setmetatable({}, { __mode = "k" }) :: any
 local queue: { Instance } = {}
 local started = false
 
+local function fitPart(d: any, P: any)
+	local b = base[d]
+	if b == nil then
+		b = d.CastShadow
+		base[d] = b
+	end
+	local cast = b
+	if b and P.shadows == "none" then
+		cast = false
+	elseif b and P.shadows ~= "all" then
+		local s = d.Size
+		cast = math.max(s.X, s.Y, s.Z) > Graphics.SMALL
+	end
+	if d.CastShadow ~= cast then -- (most are right already: nothing is drawn again for those)
+		d.CastShadow = cast
+	end
+end
 local function fit(d: Instance, P: any)
-	if d:IsA("ParticleEmitter") then
+	if d:IsA("BasePart") then -- (most of them: asked first)
+		fitPart(d, P)
+	elseif d:IsA("ParticleEmitter") then
 		local b = base[d]
 		if b == nil then
 			b = d.Rate
@@ -157,26 +176,12 @@ local function fit(d: Instance, P: any)
 			b.put = nil
 			d.Enabled = true
 		end
-	elseif d:IsA("BasePart") then
-		local b = base[d]
-		if b == nil then
-			b = d.CastShadow
-			base[d] = b
-		end
-		if P.shadows == "all" or not b then
-			d.CastShadow = b
-		elseif P.shadows == "none" then
-			d.CastShadow = false
-		else
-			local s = d.Size
-			d.CastShadow = math.max(s.X, s.Y, s.Z) > Graphics.SMALL
-		end
 	end
 end
 Graphics.fit = fit
 
 local function wanted(d: Instance): boolean
-	return d:IsA("ParticleEmitter") or d:IsA("PointLight") or d:IsA("SpotLight") or d:IsA("SurfaceLight") or d:IsA("BasePart")
+	return d:IsA("BasePart") or d:IsA("ParticleEmitter") or d:IsA("PointLight") or d:IsA("SpotLight") or d:IsA("SurfaceLight")
 end
 
 local function requeue()
@@ -472,8 +477,8 @@ function Graphics.start()
 	end
 	started = true
 	requeue()
-	Workspace.DescendantAdded:Connect(function(d)
-		if wanted(d) and Graphics.applied ~= "high" then
+	;(sibling("Arrivals") :: any).on({ "BasePart", "ParticleEmitter", "PointLight", "SpotLight", "SurfaceLight" }, function(d)
+		if Graphics.applied ~= "high" then
 			table.insert(queue, d)
 		end
 	end)

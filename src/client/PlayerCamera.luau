@@ -259,6 +259,27 @@ local function ignoreList(): { Instance }
 	end
 	return list
 end
+-- (what a ray had to pass is passed at once for the next 0.4 s: behind a hall's small things it was cast six times over,
+-- in every frame and for each thing that asked)
+local passed: { [string]: any } = {}
+local function past(kind: string, fn: ({ Instance }) -> any): any
+	local m = passed[kind]
+	local now = clock()
+	if not m or now - m.at > 0.4 or now < m.at or #m.list > 40 then
+		m = { at = now, list = {} }
+		passed[kind] = m
+	end
+	local list = ignoreList()
+	for _, x in m.list do
+		table.insert(list, x)
+	end
+	local n = #list
+	local got = fn(list)
+	for i = n + 1, #list do
+		table.insert(m.list, list[i])
+	end
+	return got
+end
 -- a model's height and middle (cached a moment: a boss doesn't change size every frame)
 local sizes = setmetatable({}, { __mode = "k" })
 local function heightOf(model: Instance): (number, Vector3?)
@@ -321,8 +342,12 @@ local function stepZoom(dt: number, head: Vector3, actual: number)
 	if (st.room ~= nil) ~= inside or clock() - st.probeAt > 0.25 then
 		st.probeAt = clock()
 		if inside then
-			local around, up = measure(head)
-			st.room = { around = around, up = up }
+			-- (the hall is as big as it was for as long as you stand there: looked at again after a few steps, or a second)
+			local was = st.room
+			if not (was and was.from and (was.from - head).Magnitude < 3 and clock() - was.at < 1) then
+				local around, up = measure(head)
+				st.room = { around = around, up = up, from = head, at = clock() }
+			end
 		else
 			st.room = nil
 		end
@@ -492,7 +517,9 @@ function PlayerCamera.post(dt: number)
 	-- (a house's wall behind you: in at once, out again at a walk, as with any other wall)
 	local out = c.CFrame.Position - focus
 	local far = out.Magnitude
-	local free = if far > 0.6 then hiddenWall(focus, out * ((far + PlayerCamera.CLEAR + 2) / far), ignoreList()) else nil
+	local free = if far > 0.6 then past("house", function(list)
+		return hiddenWall(focus, out * ((far + PlayerCamera.CLEAR + 2) / far), list)
+	end) else nil
 	local keep = math.min(far, free or far)
 	if st.keep and keep > st.keep then
 		keep = math.min(keep, st.keep + 45 * dt)
@@ -597,7 +624,9 @@ function PlayerCamera.post(dt: number)
 	local slide = st.glide or Vector3.zero
 	local function wallAt(at_: CFrame): (number, number?)
 		local d = at_.Position - focus
-		return d.Magnitude, if d.Magnitude > 0.5 then cast(focus, d, ignoreList(), true) else nil
+		return d.Magnitude, if d.Magnitude > 0.5 then past("wall", function(list)
+			return cast(focus, d, list, true)
+		end) else nil
 	end
 	local ahead: number? = nil
 	if show then

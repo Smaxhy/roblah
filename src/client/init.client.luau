@@ -246,6 +246,11 @@ if loadingScreen then
 		pcall(function()
 			garb = require(hunter:FindFirstChild("GarbClient") :: any)
 		end)
+		local purse: any = nil
+		pcall(function()
+			purse = require(hunter:FindFirstChild("FramePurse") :: any)
+			purse.rush = 4
+		end)
 		local pace = { kfd and kfd.BUDGET, garb and garb.HURRY, kfd and kfd.ARMS_BUDGET }
 		pcall(function()
 			kfd.BUDGET, kfd.ARMS_BUDGET = kfd.BUDGET * 3, kfd.ARMS_BUDGET * 3
@@ -328,6 +333,9 @@ if loadingScreen then
 		end)
 		pcall(function()
 			garb.HURRY = pace[2]
+		end)
+		pcall(function()
+			purse.rush = 1
 		end)
 		if not ok then
 			error(err, 0)

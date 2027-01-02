@@ -39,6 +39,7 @@
 
 local KitCodec = require(script.Parent:WaitForChild("KitCodec"))
 local MeshTry = require(script.Parent:WaitForChild("MeshTry"))
+local Purse = require(script.Parent:WaitForChild("FramePurse"))
 
 local KitFromData = {}
 
@@ -542,7 +543,8 @@ function KitFromData.build(kitName: string, opts: any?): (any, any)
 	local frameStart = clock()
 	-- (inside one mesh too: a big one takes several frames' share)
 	local function rest()
-		if clock() - frameStart > (if opts.budgetFn then opts.budgetFn() else budget) then
+		-- (what is built at the same time shares one frame: Hunter/FramePurse)
+		if clock() - frameStart > (if opts.clock then budget else Purse.share(opts.who or kitName, if opts.budgetFn then opts.budgetFn() else budget)) then
 			wait()
 			frameStart = clock()
 		end
@@ -1072,7 +1074,7 @@ function KitFromData.arm(name: string, first: boolean?)
 			end
 			local ok, model, rep = pcall(KitFromData.build, "kit", {
 				-- (not stopped by the client's memory: what's kept is counted in triangles, ARMS_TRIS)
-				entries = batch, healthy = always, kept = armsKept, atOnce = 2, budget = KitFromData.ARMS_BUDGET, keepTris = math.huge,
+				who = "arms", entries = batch, healthy = always, kept = armsKept, atOnce = 2, budget = KitFromData.ARMS_BUDGET, keepTris = math.huge,
 				worked = KitFromData.armsMade > 0,
 			})
 			if ok and model then
@@ -1133,7 +1135,7 @@ end
 -- keep: a Gate's dozen kinds are little, and a monster without its model is the first thing anybody sees)
 KitFromData.EXTRA_TRIS = 260000
 function KitFromData.extra(entries: { any }): (any, any)
-	return KitFromData.build("kit", { entries = entries, healthy = always, kept = extraKept, atOnce = 2, keepTris = KitFromData.EXTRA_TRIS, worked = KitFromData.armsMade > 0 })
+	return KitFromData.build("kit", { who = "monsters", entries = entries, healthy = always, kept = extraKept, atOnce = 2, keepTris = KitFromData.EXTRA_TRIS, worked = KitFromData.armsMade > 0 })
 end
 
 KitFromData.WORDS = { kit = "character, clothes, monster and weapon", world = "city and dungeon" }
@@ -1188,7 +1190,7 @@ function refill(kitName: string, kit: any, first: any)
 			end
 		end
 		local ok, more, rep = pcall(KitFromData.build, kitName, {
-			entries = rows, healthy = healthy, kept = kept, atOnce = 2, budget = KitFromData.ARMS_BUDGET, worked = true,
+			who = "late " .. kitName, entries = rows, healthy = healthy, kept = kept, atOnce = 2, budget = KitFromData.ARMS_BUDGET, worked = true,
 		})
 		if not ok then
 			return
