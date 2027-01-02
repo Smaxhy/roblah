@@ -41,7 +41,7 @@ Matters.list = {
 	},
 	family = {
 		"fam_new_sibling", "fam_parents_retire", "ws_fam_trapped", "ws_fam_sibling_wakes", "ws_fam_child_hunter",
-		"ws_fam_reunion", "^lsk_%l+_3%l$", "llh_match", "sg_leg_01", "sg_leg_03", "sg_leg_06",
+		"ws_fam_reunion", "^lsk_%l+_3%l$", "^llh_match", "sg_leg_01", "sg_leg_03", "sg_leg_06",
 	},
 	loss = {
 		"^ws_fam_mourn", "ws_fam_will", "lsk_gone", "ls_cost_mentor", "bn_lost", "pt_memorial", "llh_heir",

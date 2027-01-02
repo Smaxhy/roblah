@@ -86,7 +86,12 @@ function LH.install(pack: any, api: any)
 		if r and (r.age or 0) >= 21 then
 			life.loops.match = r.id
 			life.flags.ll_match = true
-			table.insert(life.scheduled, { event = "llh_match", age = life.age + 2 })
+			-- (how it is asked: the one this player hasn't met for longest)
+			local ways = { "llh_match", "llh_match_2", "llh_match_3" }
+			if sim.pack.variety and sim.pack.variety.least then
+				ways = sim.pack.variety.least(life, ways)
+			end
+			table.insert(life.scheduled, { event = ways[1 + (life.age + #tostring(life.first or "")) % #ways], age = life.age + 2 })
 		end
 	end
 	local function match(sim: any, life: any): any
