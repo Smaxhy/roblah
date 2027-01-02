@@ -43,7 +43,6 @@ function MonsterKit.full(liteFrom: number, fullUnits: number): (number, number)
 	end
 	return math.max(fullUnits * 2, 12), math.max(liteFrom, 90)
 end
-local Purse: any = require(script.Parent:WaitForChild("FramePurse")) -- (what is built at once shares a frame)
 MonsterKit.SLICE = 0.003 -- seconds of unpacking a frame
 MonsterKit.NO_DATA = 61 -- seconds before a kind whose data didn't come is asked for again
 MonsterKit.RETRY = 20 -- seconds before a kind whose meshes couldn't be made is tried again
@@ -60,6 +59,7 @@ local function sibling(name: string): any
 	end)
 	return if ok then m else nil
 end
+local Purse: any = sibling("FramePurse") -- (what is built at once shares a frame)
 -- the packs: the game's own monsters, and what came later in files of its own (tools/blender/mk_carnival.py)
 MonsterKit.PACKS = { "MonsterPack", "CarnivalPack", "LavaPack" }
 local function packFolder(name: string?): any
@@ -900,7 +900,7 @@ local function build(id: string)
 	local function breathe()
 		local now = os.clock()
 		MonsterKit.stats.worst = math.max(MonsterKit.stats.worst, now - since)
-		if now - since > Purse.share("monster", MonsterKit.SLICE) then
+		if now - since > (if Purse then Purse.share("monster", MonsterKit.SLICE) else MonsterKit.SLICE) then
 			MonsterKit.stats.seconds += now - since
 			task.wait()
 			since = os.clock()

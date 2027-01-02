@@ -125,14 +125,19 @@ local function flat(v: Vector3?): Vector3?
 	return if f.Magnitude > 1e-3 then f.Unit else nil
 end
 -- (tests lay their own world here)
+-- (some thirty a frame inside a home, all with the same list: what they pass is said once)
+local lastList: any, lastN, lastParams: any = nil, 0, nil
 function PlayerCamera.ray(from: Vector3, dir: Vector3, ignore: { Instance }): any?
-	local p = RaycastParams.new()
-	p.FilterType = Enum.RaycastFilterType.Exclude
-	p.FilterDescendantsInstances = ignore
-	pcall(function()
-		p.RespectCanCollide = true
-	end)
-	return Workspace:Raycast(from, dir, p)
+	if ignore ~= lastList or #ignore ~= lastN then
+		local p = RaycastParams.new()
+		p.FilterType = Enum.RaycastFilterType.Exclude
+		p.FilterDescendantsInstances = ignore
+		pcall(function()
+			p.RespectCanCollide = true
+		end)
+		lastList, lastN, lastParams = ignore, #ignore, p
+	end
+	return Workspace:Raycast(from, dir, lastParams)
 end
 -- WHAT STOPS THE CAMERA: walls. Never a body: a boss's own box is see-through and as wide as a room, and beside it the
 -- camera jumped to the back of your head. Nor (seen) what is see-through itself, as with Roblox's own camera.
@@ -656,7 +661,13 @@ function PlayerCamera.post(dt: number)
 	if inRoom then
 		-- (at home: it stays inside the room, client/RoomCamera)
 		st.reach = nil
-		want = want - want.Position + inRoom.fit(focus, want.Position, roomRay(ignoreList()), want)
+		-- (you stand still and look the same way: the same place as a moment ago, and not thirty rays for it)
+		local m = st.roomAt
+		if not (m and clock() - m.t < 0.25 and clock() >= m.t and (m.focus - focus).Magnitude < 0.01 and (m.want.Position - want.Position).Magnitude < 0.02 and m.want.LookVector:Dot(want.LookVector) > 0.99999) then
+			m = { t = clock(), focus = focus, want = want, at = inRoom.fit(focus, want.Position, roomRay(ignoreList()), want) }
+			st.roomAt = m
+		end
+		want = want - want.Position + m.at
 	else
 		-- (in front of a wall at once, and away from it again at a walk: out as quickly as in, the camera jumped at every pillar)
 		local all, hit = wallAt(want)
