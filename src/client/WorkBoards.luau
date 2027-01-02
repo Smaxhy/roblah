@@ -583,8 +583,21 @@ local function gateWait(on: boolean)
 		if not (w and w.cover.Parent) then
 			w = {}
 			w.cover = make("Frame", { Name = "GateWait", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(5, 7, 16), BackgroundTransparency = 1, ZIndex = 40 }, ensure())
-			w.line = make("TextLabel", { Name = "Words", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0.5, -10), Size = UDim2.new(1, -40, 0, 30), BackgroundTransparency = 1, Text = "STEPPING THROUGH THE GATE", TextColor3 = C.text, TextTransparency = 1, TextSize = 20, FontFace = F.display, ZIndex = 41 }, w.cover)
-			w.glow = make("Frame", { Name = "Glow", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(60, 2), BackgroundColor3 = Color3.fromRGB(110, 170, 255), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 41 }, w.cover)
+			w.line = make("TextLabel", { Name = "Words", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0.72, -10), Size = UDim2.new(1, -40, 0, 30), BackgroundTransparency = 1, Text = "STEPPING THROUGH THE GATE", TextColor3 = C.text, TextTransparency = 1, TextSize = 20, FontFace = F.display, ZIndex = 41 }, w.cover)
+			w.glow = make("Frame", { Name = "Glow", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.72), Size = UDim2.fromOffset(60, 2), BackgroundColor3 = Color3.fromRGB(110, 170, 255), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 41 }, w.cover)
+			-- (the Gate itself: rings of light that turn against each other round a dark heart)
+			w.rings = {}
+			for i, ring in { { 230, 5, 7, 0 }, { 176, 3, -5, 130 }, { 128, 2, 3.4, 250 } } do
+				local f = make("Frame", { Name = "Ring" .. i, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.36), Size = UDim2.fromOffset(ring[1], ring[1]), BackgroundColor3 = Color3.fromRGB(16, 34, 84), BackgroundTransparency = 1, ZIndex = 41 }, w.cover)
+				make("UICorner", { CornerRadius = UDim.new(1, 0) }, f)
+				local s = make("UIStroke", { Thickness = ring[2], Color = Color3.new(1, 1, 1), Transparency = 1 }, f)
+				local g = make("UIGradient", {
+					Color = ColorSequence.new(Color3.fromRGB(205, 232, 255), Color3.fromRGB(52, 112, 255)),
+					Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.45, 0.35), NumberSequenceKeypoint.new(0.8, 1), NumberSequenceKeypoint.new(1, 1) }),
+					Rotation = ring[4],
+				}, s)
+				w.rings[i] = { f = f, s = s, g = g, turn = ring[3], from = ring[4], size = ring[1] }
+			end
 			st.wait = w
 		end
 		w.cover.Visible = true
@@ -593,6 +606,13 @@ local function gateWait(on: boolean)
 		w.glow.BackgroundTransparency = 0.1
 		w.glow.Size = UDim2.fromOffset(60, 2)
 		to(w.glow, 0.9, { Size = UDim2.fromOffset(240, 2) }, true)
+		for i, o in w.rings do
+			o.f.Size = UDim2.fromOffset(o.size, o.size)
+			o.g.Rotation = o.from
+			to(o.s, 0.35, { Transparency = 0 })
+			to(o.f, 0.35, { BackgroundTransparency = 0.82 - i * 0.06 })
+			Tween:Create(o.g, TweenInfo.new(math.abs(o.turn), Enum.EasingStyle.Linear, Enum.EasingDirection.Out, -1), { Rotation = o.from + (if o.turn > 0 then 360 else -360) }):Play()
+		end
 		task.delay(45, function()
 			if st.waitTurn == turn then
 				gateWait(false)
@@ -602,6 +622,11 @@ local function gateWait(on: boolean)
 		to(w.cover, 0.5, { BackgroundTransparency = 1 })
 		to(w.line, 0.25, { TextTransparency = 1 })
 		to(w.glow, 0.25, { BackgroundTransparency = 1, Size = UDim2.fromOffset(240, 2) })
+		for _, o in w.rings do -- (it opens over you as you come through)
+			to(o.f, 0.45, { Size = UDim2.fromOffset(o.size * 3.2, o.size * 3.2), BackgroundTransparency = 1 })
+			to(o.s, 0.45, { Transparency = 1 })
+			to(o.g, 0.5, { Rotation = o.g.Rotation })
+		end
 		task.delay(0.5, function()
 			if st.waitTurn == turn then
 				w.cover.Visible = false

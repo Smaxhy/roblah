@@ -3422,6 +3422,20 @@ local STATES = {
 		end,
 	},
 	{
+		name = "gate-wait",
+		pack = "BitLeveling",
+		note = "Stepping through a Gate (its halls are being built)",
+		run = function(h)
+			local WB = h.require(h.clientRoot.WorkBoards)
+			WB.on({ gateWait = true }, function() end)
+			h.wait(1.1)
+		end,
+		after = function(h)
+			h.require(h.clientRoot.WorkBoards).on({ gateWait = false }, function() end)
+			h.wait(0.8)
+		end,
+	},
+	{
 		name = "combat-chips",
 		note = "Every small piece of the walking HUD at once, each in its own slot (client/HudSlots): UPGRADE and CRYSTALS in one row under the target's bar, the guild war's score under them, the job tracker on the left, one city event card (+1 more) on the right; two alerts and the rest waiting.",
 		pack = "BitLeveling",
