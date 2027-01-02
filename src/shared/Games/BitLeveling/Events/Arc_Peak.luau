@@ -6,6 +6,7 @@
 		THE FLAT NEXT DOOR      Mrs Ra, who fed you a thousand dinners          any world         arc_return_*
 		THE PIGEONS             the under-elevens nobody wanted: 19-0           any world         arc_bench_*
 		THE KID ON THE WALL     Rin, twelve, who asks 'why' about everything    any world         arc_pupil_*
+		THE BOAT IN THE YARD    half a boat, forty miles from the sea       any world         arc_boat_*
 		EVERYONE WHO'S LEFT     one hall, forty chairs, the people of a life    any world         arc_reunion_*
 	The last one calls back to the arcs the life had before it. Everyone in these is an original,
 	made for this game. Built with Events/Arc_Kit.luau.
@@ -300,6 +301,51 @@ add(A.arc({
 			choices = {
 				{ "'Somebody's neighbor. Best job I had.'", { sanity = 7, ending = "pupil", log = "Rin nodded for a while. 'Why?' said Rin, and grinned, and didn't wait for an answer. Rin rings on Sundays." } },
 				{ "'Ask me when you're back.'", { sanity = 5, charisma = 1, ending = "wall", log = "Rin came back at New Year, and asked. By then there was a new kid on the wall. Rin sat down next to them." } },
+			} },
+	},
+}))
+
+-- ── THE BOAT IN THE YARD ────────────────────────────────────────────────────
+add(A.arc({
+	id = "boat", name = "The Boat in the Yard", act = 5, era = "any", open = { 56, 70 },
+	tokens = {
+		boatName = { { "@sorry", "the SORRY" }, { "@maybe", "the MAYBE" }, "the boat" },
+		boatCrew = { { "@alone", "Nobody has helped you with any of it, and it shows in the left side" }, { "@street", "Half the street has hammered a nail into it, and some of them hit it" }, "It's nearly a boat" },
+	},
+	endings = {
+		sailed = { "{first} built a boat in a yard forty miles from the sea, and sailed it. Once. It was enough." },
+		moored = { "There's a boat in the school yard with {first}'s name under the seat. It's been to the moon, mostly." },
+	},
+	beats = {
+		{ key = "1", title = "The Boat in the Yard", art = "street",
+			text = "There's half a boat for sale. It's the front half. The man wants nothing for it, and he'll even bring it round. You live forty miles from the sea. You've never been on a boat.",
+			choices = {
+				{ "Say yes before you can think", { luck = 1, sanity = 2, setFlags = { "@sorry" }, next = { "2", 1 }, log = "It wouldn't go through the gate, so they took the gate off. You painted a name on it that night, for the neighbors: SORRY." } },
+				{ "Measure the yard first", { intelligence = 1, setFlags = { "@maybe" }, next = { "2", 1 }, log = "It fits, if you never want to open the back door again. You thought about that for a week. You called it MAYBE." } },
+			} },
+		{ key = "2", title = "The Other Half", art = "workshop",
+			text = "You've read three books. They all start: 'First, take your boat.' It needs a back, a floor, and a great many things you can't pronounce. It's raining into it. It holds the rain very well.",
+			choices = {
+				{ "Learn it alone, plank by plank", { willpower = 2, setFlags = { "@alone" }, next = { "3", 1 }, log = "You made one plank eleven times. The twelfth one fitted. You went and sat in the boat in the dark, and didn't tell anybody." } },
+				{ "Put a sign up: HELP. TEA GIVEN.", { charisma = 2, setFlags = { "@street" }, next = { "3", 1 }, log = "A baker, two sisters and a man who was only lost. None of them knew anything about boats either. It took four pots of tea." } },
+			} },
+		{ key = "3", title = "What It's For", art = "street",
+			text = "{boatCrew}. A woman stops at the fence. She looks at {boatName} for a long time. 'My brother had one of those,' she says. 'In the yard. Thirty years. He never put it in the water. He always said: next summer.'",
+			choices = {
+				{ "Write a date on the side", { willpower = 1, sanity = 1, setFlags = { "@date" }, next = { "4", 1 }, log = "The first of June. In big letters, in the paint that doesn't come off. You've felt sick ever since. It's lovely." } },
+				{ "Ask her what his was called", { charisma = 1, sanity = 2, setFlags = { "@his" }, next = { "4", 1 }, log = "'HURRY UP,' she said. 'I painted it on myself.' She came back the next day with his good hammer." } },
+			} },
+		{ key = "4", title = "Forty Miles", art = "street",
+			text = "It's done. It's a boat. It's also a foot wider than the road, and the sea's where it always was. The police have been very nice about it. 'You could take it apart again,' says one of them.",
+			choices = {
+				{ "Move it at night, with everybody", { strength = 1, charisma = 1, setFlags = { "@night" }, next = { "5", 1 }, log = "Forty miles at walking speed, with a lamp at each corner. People came out in their slippers. Some of them walked along for a bit." } },
+				{ "Ask the river", { luck = 1, intelligence = 1, setFlags = { "@river" }, next = { "5", 1 }, log = "The stream behind the bins joins a river. The river goes to the sea. Nobody had ever asked it. You got stuck under nine bridges." } },
+			} },
+		{ key = "5", title = "The Water", art = "hunter_riverside",
+			text = "The first of June. {boatName} is on the sand. Everybody's come, and somebody's brought a flag. The water's gray, and a lot bigger than it looked in the books. You can see your own hands shaking.",
+			choices = {
+				{ "Push off", { sanity = 7, willpower = 1, ending = "sailed", log = "It floated. It went round in a circle, and then it went round in a better one. You were out for nineteen minutes. You shouted the whole time." } },
+				{ "Let the children have it", { sanity = 6, charisma = 2, ending = "moored", log = "Eleven of them climbed in, there on the sand, and were pirates until it got dark. You never did put it in the water. It didn't seem to mind." } },
 			} },
 	},
 }))
