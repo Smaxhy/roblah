@@ -187,18 +187,21 @@ function Rig.new()
 				sockets[p:GetAttribute("MeshId")] = true
 			end
 		end
-		-- (a monster with a model of its own: its meshes near, Roblox's own shapes further off; where a place
+		-- (a monster with a model of its own: its meshes near, on fewer joints further off; where a place
 		-- builds no meshes, L.refused, its shapes near by too: Hunter/MonsterSolids. The server's blocks only
 		-- where there are no shapes)
 		local design = model:GetAttribute("MonsterDesign")
 		local fitted = design and MonsterSolids.has(design)
 		if design then
-			for _, g in MonsterKit.groups(design) do
-				if g.phase == 0 or g.phase == 10 then
-					table.insert(u.rows, { near = g.nt, lite = 0, far = 0, key = g.name, mesh = true })
+			local rank = model:GetAttribute("MonsterRank") or 9
+			for _, way in { "near", "far" } do
+				for _, g in MonsterKit.weave(design, way) do
+					if g.rank <= rank and (g.phase == 0 or g.phase == 10) then
+						local far = way == "far"
+						table.insert(u.rows, { near = if far then 0 else g.nt, lite = if far then g.nt else 0, far = if far then g.nt else 0, key = g.name, mesh = true })
+					end
 				end
 			end
-			local rank = model:GetAttribute("MonsterRank") or 9
 			for _, way in if fitted then { "near", "weak", "far" } else {} do
 				local list, set = MonsterSolids.list(design, way)
 				for _, s in list :: any do
@@ -206,7 +209,7 @@ function Rig.new()
 					if g.rank <= rank and (g.phase == 0 or g.phase == 10) then
 						local n = Rig.SHAPE[PLAIN[s.shape]]
 						local far = way == "far"
-						table.insert(u.rows, { near = 0, lite = if far then n else 0, far = if far then n else 0, way = way, n = n, key = PLAIN[s.shape] .. "SmoothPlastic" })
+						table.insert(u.rows, { near = 0, lite = if far then n else 0, far = if far then n else 0, way = way, solid = true, n = n, key = PLAIN[s.shape] .. "SmoothPlastic" })
 					end
 				end
 			end
@@ -279,6 +282,8 @@ function Rig.new()
 					t = if u.me or d <= armR then 0 else e.far
 				elseif e.mesh and L.refused then
 					t = 0
+				elseif e.solid and e.way == "far" and not L.refused then
+					t = 0 -- (its woven body is there instead: Hunter/MonsterKit.weave)
 				elseif e.way and e.way ~= "far" then
 					t = if L.refused and dressed and not lite and e.way == (if L.liteFrom <= 0 then "weak" else "near") then e.n else 0
 				elseif (step or 0) > 0 and not u.beast then
@@ -335,7 +340,7 @@ function Rig.new()
 
 	-- what's in view: cam = { from, to, fov?, streaming = studs (nil: all of it) }, units = { { unit, at } }
 	function r.view(pile: any, units: { any }, cam: any, L: any): any
-		local got = { tris = 0, parts = 0, meshes = 0, shadowTris = 0, lights = 0, clear = 0, loaded = 0, people = 0, peopleTris = 0, unitMeshes = 0, live = 0 }
+		local got = { tris = 0, parts = 0, meshes = 0, shadowTris = 0, lights = 0, clear = 0, loaded = 0, people = 0, peopleTris = 0, unitMeshes = 0, beasts = 0, beastMeshes = 0, live = 0 }
 		local keys: { [string]: boolean } = {}
 		local eye, look = cam.from, (cam.to - cam.from).Unit
 		local tall = math.tan(math.rad(cam.fov or 70) / 2)
@@ -463,6 +468,10 @@ function Rig.new()
 				got.peopleTris += t
 				got.people += 1
 				got.unitMeshes += n
+				if u.u.beast then
+					got.beasts += 1
+					got.beastMeshes += n
+				end
 				for _, k in ks do
 					keys[k] = true
 				end

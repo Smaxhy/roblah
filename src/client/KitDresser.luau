@@ -981,6 +981,9 @@ function KitDresser.dress(unit: Instance, kind: string?, mode: string?): number
 			Monsters.bossDetail(unit)
 		end
 		done = MeshLibrary.dress(unit)
+		if u and u.body == "lite" and MonsterKit and MonsterKit.far and unit:GetAttribute("MonsterDesign") ~= nil then
+			MonsterKit.far(unit) -- (met as one far off: its far meshes, as soon as they are made)
+		end
 	end)
 	dressingUnit = nil
 	MeshLibrary.conceal = before
