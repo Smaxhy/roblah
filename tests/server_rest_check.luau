@@ -69,7 +69,8 @@ Rig.run("server_rest_check", { maxSeconds = 3000, civilians = 40, traffic = true
 	for _, x in City.cars do
 		local p = x.root.CFrame.Position
 		local at = t.rootPos(mina.p)
-		if x.hid and V3(p.X - at.X, 0, p.Z - at.Z).Magnitude < 300 then bad += 1 end
+		-- (one at a red light stands where it should: only those on their way)
+		if x.hid and (City.t < x.untilT - 0.3 or (p - x.target.Position).Magnitude > 1) and V3(p.X - at.X, 0, p.Z - at.Z).Magnitude < 300 then bad += 1 end
 	end
 	check(hid < n and bad == 0, "the cars near you drive", string.format("%d of %d still, %d of them close", hid, n, bad))
 	-- (one asleep far away is struck all the same)

@@ -483,8 +483,8 @@ function CityLife.step(dt: number)
 			local ch = player.Character
 			local root = ch and ch:FindFirstChild("HumanoidRootPart")
 			if root and root:IsA("BasePart") then
-				table.insert(S.people, root.Position)
-				table.insert(S.eyes, root.Position)
+				table.insert(S.people, root.CFrame.Position)
+				table.insert(S.eyes, root.CFrame.Position)
 			end
 		end
 	end)
