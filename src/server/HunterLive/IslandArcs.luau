@@ -209,12 +209,20 @@ function IslandArcs.install(L: any, tools: any): any
 			p.RespectCanCollide = true
 			local bodies = {}
 			for _, q in game:GetService("Players"):GetPlayers() do
-				table.insert(bodies, q.Character)
+				if q.Character then
+					table.insert(bodies, q.Character)
+				end
 			end
 			p.FilterDescendantsInstances = bodies
-			local hit = workspace:Raycast(at + Vector3.new(0, 7, 0), Vector3.new(0, -18, 0), p)
-			if hit and hit.Normal.Y > 0.6 then
-				at = Vector3.new(at.X, hit.Position.Y + 3.1, at.Z)
+			local o = OverlapParams.new()
+			o.FilterType, o.FilterDescendantsInstances, o.RespectCanCollide = Enum.RaycastFilterType.Exclude, bodies, true
+			for _, up in { 2.5, 8, 16 } do
+				local hit = workspace:Raycast(at + Vector3.new(0, up, 0), Vector3.new(0, -up - 11, 0), p)
+				local free = hit and hit.Position + Vector3.new(0, 3.1, 0)
+				if free and hit.Normal.Y > 0.5 and #workspace:GetPartBoundsInBox(CFrame.new(free + Vector3.new(0, 0.3, 0)), Vector3.new(2, 4.6, 2), o) == 0 then
+					at = free
+					break
+				end
 			end
 		end)
 		ch:PivotTo(if look and (look - at).Magnitude > 1 then CFrame.lookAt(at, Vector3.new(look.X, at.Y, look.Z)) else CFrame.new(at))
