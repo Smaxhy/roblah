@@ -773,6 +773,28 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 	end
 
 	-- ── NPC Hunter teams ──
+	local solid = OverlapParams.new()
+	solid.RespectCanCollide = true
+	-- (each on the ground where they are to stand, and not inside a tent or a rock: the next place round it then)
+	local function stand(pos: Vector3, i: number): Vector3
+		local o = run.origin
+		local y0 = pos.Y
+		for try = 0, 5 do
+			local a = i * 2.1 + try * 1.1
+			local p = pos + V((i - 2) * 6, 0, (i % 2) * 5) + (if try == 0 then V(0, 0, 0) else V(math.cos(a), 0, math.sin(a)) * (4 + try * 1.6))
+			local y = run.land.floor(p.X - o.X, p.Z - o.Z) + o.Y
+			if math.abs(y - y0) < 9 then
+				local at = V(p.X, y, p.Z)
+				local ok, free = pcall(function()
+					return #workspace:GetPartBoundsInBox(CFrame.new(at + V(0, 4, 0)), V(4, 4.5, 4), solid) == 0
+				end)
+				if not ok or free then
+					return at
+				end
+			end
+		end
+		return pos
+	end
 	local function squad(name: string, pos: Vector3, n: number?): any
 		local sq = { name = name, members = {}, at = pos }
 		if Npcs.hunters and Npcs.hunters.squad then
@@ -780,7 +802,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 			if ok and type(list) == "table" then
 				sq.members = list
 				for i, r in list do
-					r.follow = pos + V((i - 2) * 6, 0, (i % 2) * 5)
+					r.follow = stand(pos, i)
 				end
 			end
 		end
@@ -790,7 +812,7 @@ function Ops.new(L: any, tools: any, R: any, run: any): any
 	local function send(sq: any, pos: Vector3)
 		sq.at = pos
 		for i, r in sq.members do
-			r.follow = pos + V((i - 2) * 6, 0, (i % 2) * 5)
+			r.follow = stand(pos, i)
 		end
 	end
 	local function dismiss(sq: any)
