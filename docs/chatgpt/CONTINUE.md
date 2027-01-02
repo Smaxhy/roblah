@@ -117,9 +117,10 @@ lists every place that is left (also `jeju`, `saltwind`). It passes, but it allo
 
 Still open:
 
-1. **The stone wave** (about x -160 to -560, z 560 to 780): hidden `HeldStone` blocks don't match the drawn rock, mostly on
-   its steep front and at the ends by the sea. This is most of what is left: 3,024 unseen-wall places and 579 places where you
-   stand on nothing, of 57,289 looked at on the island.
+1. **The stone wave** (about x -160 to -560, z 560 to 780): hidden `HeldStone` blocks don't all match the drawn rock. On
+   January 2 it got 420 blocks instead of 256 and tighter ones on its steep front (`Boilover.slabs`), which took away about a
+   fifth of the unseen walls (1,896 places left). Look first at its ends by the sea. More blocks alone won't solve it: try
+   pairs of wedges that follow each four-corner exactly. Tests: `boilover_check` (no hole), `island_faults_check`.
 2. Boulders, basalt, trunks, crags and the crater's rim rocks (`RimTooth`) are off at some edges. You stand up to 2.8 studs
    above the edges of the Skillet's crust plates.
 3. `StairSeal` (58, 34, 406), `RimSeal` and `HarborSeal`: do these closed ways look closed, or like invisible walls?

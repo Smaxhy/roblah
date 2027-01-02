@@ -102,7 +102,7 @@ end
 
 -- ── what holds you up ──
 local slabs: { any }? = nil
-Wave.BLOCKS = 256
+Wave.BLOCKS = 420
 -- (rest: called between the steps of the fitting, for whoever builds it a slice at a time)
 function Wave.slabs(rest: (() -> ())?): { any }
 	if slabs then
@@ -139,8 +139,19 @@ function Wave.slabs(rest: (() -> ())?): { any }
 		for _, q in { a, b, c, d } do
 			wide, long = max(wide, abs((q - mid):Dot(ax))), max(long, abs((q - mid):Dot(az)))
 		end
+		-- (not all the way to its farthest corner: on the steep front that stood out as a wall nobody sees. Its neighbor
+		-- lies under what is left open)
+		local meanW, meanL = 0, 0
+		for _, q in { a, b, c, d } do
+			meanW += abs((q - mid):Dot(ax)) / 4
+			meanL += abs((q - mid):Dot(az)) / 4
+		end
+		local front = s0 >= 6.2
+		local snug = if front then 0.75 else 0
+		wide += (meanW - wide) * snug
+		long += (meanL - long) * snug
 		local cf = CFrame.fromMatrix(mid - n * (thick / 2), ax, n)
-		return { x0, x1, s0, s1, thick, off = (hi - lo) / 2, wide = across.Magnitude, long = along.Magnitude, size = V(wide * 2 + 1.2, thick, long * 2 + 1.4), cf = Wave.frame * cf }
+		return { x0, x1, s0, s1, thick, off = (hi - lo) / 2, wide = across.Magnitude, long = along.Magnitude, size = V(wide * 2 + (if front then 0.8 else 1.2), thick, long * 2 + (if front then 0.9 else 1.4)), cf = Wave.frame * cf }
 	end
 	local pieces: { any } = {}
 	local function take(q: any)
@@ -176,7 +187,7 @@ function Wave.slabs(rest: (() -> ())?): { any }
 		end
 		local worst, at = 0, nil
 		for i, q in pieces do
-			local off = q.off * (if q[3] >= 6.2 then 0.16 else 1)
+			local off = q.off * (if q[3] >= 6.2 then 0.6 else 1)
 			if off > worst and max(q.wide, q.long) > 6 then
 				worst, at = off, i
 			end
