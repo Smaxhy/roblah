@@ -164,6 +164,7 @@ local Spaces: any = require(script.Parent:WaitForChild("DungeonSpaces") :: Modul
 local Shift: any = require(script.Parent:WaitForChild("DungeonShift") :: ModuleScript)
 local Stands: any = require(script.Parent:WaitForChild("DungeonStands") :: ModuleScript)
 DungeonBuilder.Last = require(script.Parent:WaitForChild("DungeonLast") :: ModuleScript) :: any
+DungeonBuilder.Settle = require(script.Parent:WaitForChild("DungeonSettle") :: ModuleScript) :: any
 DungeonBuilder.Forks = require(script.Parent:WaitForChild("DungeonForks") :: ModuleScript) :: any
 local Drops: any = require(script.Parent:WaitForChild("DungeonDrops") :: ModuleScript) :: any -- (a floor that ends in places)
 DungeonBuilder.Drops = Drops
@@ -2967,7 +2968,7 @@ local function buildTerrain(b: any, room: any)
 	local S = room.S
 	local W, D, H = room.W, room.D, room.H
 	local stone, mat = trimOf(S)
-	for _,rib in plan.ribs or {} do
+	for _,rib in (if S.sky then {} else plan.ribs or {}) do -- (a vault where there is a roof: under a sky it was three slabs in the air)
         local side=math.sign(rib.x)
         local span=math.abs(rib.x)
         local rise=math.min(H*.29,15)
@@ -4712,10 +4713,12 @@ local function floorDetail(b: any, room: any, S: any, cap: number, used: () -> n
 		end
 	elseif ceil == "ribs" then
 		local n = fit(math.max(2, math.floor(D / 40)), 2, 0.3)
+		-- (they meet under the roof and come down to the walls: in a wide hall their upper halves went through it)
+		local fall = math.clamp(W * 0.077, 1, math.max(1, (top - 18) / 2))
 		if n >= 1 then
 			for k = 1, n do
 				for side = -1, 1, 2 do
-					b:deco(V3(W * 0.56, 2, 2), room:cf(side * W * 0.24, top - 4, (k - 0.5) / n * D) * CFrame.Angles(0, 0, side * -0.28), cc, cm, { name = "Rib", role = false })
+					b:deco(V3(W * 0.56, 2, 2), room:cf(side * W * 0.24, top - 1.6 - fall, (k - 0.5) / n * D) * CFrame.Angles(0, 0, side * -math.asin(fall / (W * 0.28))), cc, cm, { name = "Rib", role = false })
 				end
 			end
 		end
@@ -6716,6 +6719,27 @@ function DungeonBuilder.build(spec: any): any
 					warn("[DungeonLandmarks.stage] " .. tostring(spots))
 				end
 			end
+		end
+	end
+
+	-- (and nothing of it hangs in the air: server/HunterLive/DungeonSettle)
+	do
+		local ok, more = pcall(function()
+			local all, seen = {}, {}
+			for _, e in layoutRooms do
+				while e and e.holder and not seen[e.holder] do
+					seen[e.holder] = true
+					table.insert(all, e)
+					e = e.alt
+				end
+			end
+			local less = DungeonBuilder.Settle.storeys(all)
+			return DungeonBuilder.Settle.run(model) - less
+		end)
+		if ok then
+			b.count += more
+		else
+			warn("[DungeonSettle] " .. tostring(more))
 		end
 	end
 

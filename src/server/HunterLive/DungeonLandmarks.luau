@@ -212,9 +212,14 @@ function HALL.ribs(b, room, S, r)
 	for k = 0, 2 do
 		local z = room.D * (0.46 + k * 0.15)
 		for s = -1, 1, 2 do
-			b:deco(V3(3.4, h * 0.66, 4), room:cf(s * (reach - 3.4), h * 0.33, z) * A(0, 0, s * 0.1), bone, M.Limestone, { name = "Rib", shadow = true, role = false })
-			b:deco(V3(3, reach * 0.52, 3.4), room:cf(s * (reach * 0.76), h * 0.8, z) * A(0, 0, s * 0.98), dark(bone, 0.05), M.Limestone, { name = "Rib", shadow = true, role = false })
-			b:deco(V3(2.2, reach * 0.4, 2.6), room:cf(s * (reach * 0.36), h * 0.985, z) * A(0, 0, s * 1.42), dark(bone, 0.1), M.Limestone, { name = "Rib", role = false })
+			-- (joint to joint, whatever the hall's width and height: written as angles, in a wide hall they were three loose slabs)
+			local P = { { reach - 2.4, 0 }, { reach - 5, h * 0.6 }, { reach * 0.62, h * 0.9 }, { 1.4, h + 0.6 } }
+			for q = 1, 3 do
+				local x0, y0, x1, y1 = P[q][1], P[q][2], P[q + 1][1], P[q + 1][2]
+				local long = math.sqrt((x1 - x0) ^ 2 + (y1 - y0) ^ 2)
+				local w = 3.9 - q * 0.5
+				b:deco(V3(w, long + w * 0.7, w + 0.6), room:cf(s * (x0 + x1) / 2, (y0 + y1) / 2, z) * A(0, 0, s * math.atan2(x0 - x1, y1 - y0)), dark(bone, (q - 1) * 0.05), M.Limestone, { name = "Rib", shadow = q < 3, role = false })
+			end
 		end
 	end
 	b:deco(V3(4.4, 4.4, room.D * 0.48), room:cf(0, h + 1, room.D * 0.61), dark(bone, 0.14), M.Limestone, { name = "Spine", shadow = true, role = false })
@@ -304,26 +309,32 @@ function HALL.hull(b, room, S, r)
 	b:light(b:deco(V3(1, 1, 1), room:cf(0, y - 9, z), WHITE, M.SmoothPlastic, { transparency = 1, name = "HullLight" }), pale(S.light, 0.2), 58, 1.8)
 end
 
--- a ring of standing stones, broken, hanging in the air over the walls
+-- the gates of a ring of standing stones, older than the hall: two great uprights and the stone that lies across them, each
+-- side of the way, and the greatest over the way itself (they were ten slabs with nothing under them)
 function HALL.stones(b, room, S, r)
 	local stone, mat = pale(select(1, trim(S)), 0.24), M.Slate
-	local R = math.min(room.W, room.D) * 0.36
-	local y = math.min(room.H + 6, 42)
-	local mid = room:at(0, y, room.D * 0.64)
-	for k = 1, 10 do
-		if k == 4 or k == 8 then
-			continue
-		end
-		local a = k / 10 * math.pi * 2
-		local drop = math.sin(k * 2.3) * 3
-		b:deco(V3(R * 0.5, 7, 6), CFrame.new(mid + V3(math.cos(a) * R, drop, math.sin(a) * R)) * A(0, -a + math.pi / 2, 0) * A(r(-0.1, 0.1), 0, r(-0.12, 0.12)), dark(stone, (k % 3) * 0.06), mat, { name = "RingStone", shadow = true, role = false })
-		if k % 3 == 0 then
-			b:deco(V3(R * 0.3, 0.7, 0.4), CFrame.new(mid + V3(math.cos(a) * (R - 3.3), drop, math.sin(a) * (R - 3.3))) * A(0, -a + math.pi / 2, 0), S.light, M.Neon, { name = "Rune", role = false })
-		end
+	local mid = room:at(0, math.min(room.H + 6, 42), room.D * 0.64)
+	local out = room.W / 2 - 4 -- (inside its own walls: behind them may lie another hall)
+	local n = 0
+	local function slab(size: Vector3, cf: CFrame, name: string)
+		n += 1
+		b:deco(size, cf, dark(stone, (n % 3) * 0.06), mat, { name = name, shadow = true, role = false })
 	end
 	for s = -1, 1, 2 do
-		b:deco(V3(9, room.H + 14, 7), room:cf(s * (room.W / 2 + 2), (room.H + 14) / 2, room.D * 0.52) * A(0, 0, s * -0.04), stone, mat, { name = "Megalith", shadow = true, role = false })
+		local h = math.min(room.H * 0.8, 30)
+		for k, f in { 0.28, 0.78 } do
+			local z = room.D * f
+			for q = -1, 1, 2 do
+				slab(V3(6, h, 5.4), room:cf(s * out, h / 2, z + q * 9) * A(0, r(-0.1, 0.1), q * 0.02), "Megalith")
+			end
+			slab(V3(7, 5.4, 27), room:cf(s * out, h + 2.4, z) * A(r(-0.03, 0.03), r(-0.05, 0.05), 0), "RingStone")
+			b:deco(V3(0.5, 0.9, 12), room:cf(s * (out - 3.5), h + 2.4, z), S.light, M.Neon, { name = "Rune", role = false })
+			local _ = k
+		end
+		slab(V3(8, room.H + 14, 7), room:cf(s * out, (room.H + 14) / 2, room.D * 0.52) * A(0, 0, s * -0.02), "Megalith")
 	end
+	slab(V3(room.W + 2, 7, 7.6), room:cf(0, room.H + 16.6, room.D * 0.52) * A(0, 0, 0.012), "RingStone")
+	b:deco(V3(room.W * 0.3, 1, 0.5), room:cf(0, room.H + 16.6, room.D * 0.52 - 3.9), S.light, M.Neon, { name = "Rune", role = false })
 	b:light(b:deco(V3(1, 1, 1), CFrame.new(mid - V3(0, 8, 0)), WHITE, M.SmoothPlastic, { transparency = 1, name = "RingLight" }), second(S.light), 58, 1.6)
 end
 
