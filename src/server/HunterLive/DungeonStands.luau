@@ -14,6 +14,7 @@
 		Stands.build(b, room, mark)     -> parts used (never more than Stands.PARTS)
 ]]
 local Stands = {}
+local give = (require(script.Parent:WaitForChild("Breath")) :: any).give -- (a long search goes on in the next frame)
 
 local V3, rgb, M, A, F = Vector3.new, Color3.fromRGB, Enum.Material, CFrame.Angles, CFrame.new
 local CYL, BALL = Enum.PartType.Cylinder, Enum.PartType.Ball
@@ -415,6 +416,7 @@ function Stands.build(b: any, room: any, mark: any): number
 
 	-- (clear of what stands there already, of every way in or out, and of who holds the room)
 	local function clear(x: number, z: number, hx: number, hz: number, gap: number): boolean
+		give()
 		local lane = if boss then 24 else LANE
 		if math.abs(x) - hx < lane - 0.01 or math.abs(x) + hx > W / 2 - BAND - 1 or z - hz < (if room.index == 1 then 58 else 30) or z + hz > D - (if boss then 52 else 28) then
 			return false

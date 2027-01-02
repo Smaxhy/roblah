@@ -5405,6 +5405,13 @@ function Dungeon.install(L: any)
 			end
 		end
 		layout = layout or greybox(spec)
+		-- (it took some frames, and whoever it is for has gone meanwhile: nothing of it stays)
+		if D.slow.Breath.gave() and D.slow.gone(player, session, life, b) then
+			if layout.model then
+				layout.model:Destroy()
+			end
+			return nil
+		end
 		local inst = {
 			id = serial,
 			incident = 900000 + serial,
@@ -6019,6 +6026,46 @@ function Dungeon.install(L: any)
 		pcall(destroy, inst)
 	end
 
+	-- THE WAY IN, WHILE THE PLACE IS BUILT (server/HunterLive/Breath: over some frames, or everybody in the city
+	-- stood still for it). The Hunter stands at the Gate, nothing can touch them, their screen says so
+	-- (client/WorkBoards "gateWait"); a second press, and a friend who comes after, wait for the same one
+	D.slow = { Breath = require(script.Parent:WaitForChild("Breath")) :: any, building = {} :: { [string]: boolean }, held = setmetatable({}, { __mode = "k" }) :: any }
+	function D.slow.gone(player: Player, session: any, life: any, b: any): boolean
+		local now = byPlayer[player]
+		return player.Parent == nil or S.sessions[player] ~= session or L.lifeOf(session) ~= life or not life.alive or life.battle ~= b or (now ~= nil and not now.done)
+	end
+	function D.slow.hold(player: Player)
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local w = L.walking[player]
+		local hold = { root = root, walk = w, safe = w and w.invulnUntil }
+		D.slow.held[player] = hold
+		if root then
+			root.Anchored = true
+		end
+		if w then
+			hold.own = os.clock() + 45
+			w.invulnUntil = hold.own
+		end
+		L.event:FireClient(player, { gateWait = true })
+	end
+	function D.slow.letGo(player: Player)
+		local hold = D.slow.held[player]
+		if not hold then
+			return
+		end
+		D.slow.held[player] = nil
+		-- (inside they have a new body, and the way in keeps that one safe by itself)
+		if hold.root and player.Character and hold.root:IsDescendantOf(player.Character) and not byPlayer[player] then
+			hold.root.Anchored = false
+		end
+		if hold.walk and hold.walk.invulnUntil == hold.own then
+			hold.walk.invulnUntil = hold.safe
+		end
+		if player.Parent then
+			L.event:FireClient(player, { gateWait = false })
+		end
+	end
+
 	-- the life has gone into a Gate: its own dungeon, or the one of the friend it joined
 	function D.enter(player: Player, session: any): boolean
 		if not session.openingFinished then return false end
@@ -6029,6 +6076,18 @@ function Dungeon.install(L: any)
 		-- (no child walks into a Gate, whatever card or friend asks: everything of a Hunter's starts at 12)
 		if (tonumber(life.age) or 0) < 12 then
 			return false
+		end
+		-- (it is being built this moment: theirs, pressed twice, or the friend's they go in after)
+		local whose = if life.battle then tostring(life.id) else tostring(life.battleWith)
+		if D.slow.building[whose] then
+			local untilTime = os.clock() + 40
+			while D.slow.building[whose] and os.clock() < untilTime do
+				task.wait()
+			end
+			if D.slow.building[whose] or player.Parent == nil or S.sessions[player] ~= session or L.lifeOf(session) ~= life then
+				return false
+			end
+			return D.enter(player, session)
 		end
 		-- (they had a place in a Gate they lost the connection in, and take this one instead)
 		if life.gateSeat and D.seats then
@@ -6064,13 +6123,18 @@ function Dungeon.install(L: any)
 			if card then
 				L.event:FireClient(player, card)
 			end
-			old.players[player] = nil
-			byPlayer[player] = nil
-			if not D.anyoneIn(old) then
-				destroy(old)
+		end
+		-- (the floor of the old one stays under them until the new one is there)
+		local function outOfOld()
+			if old and byPlayer[player] == old then
+				old.players[player] = nil
+				byPlayer[player] = nil
+				if not D.anyoneIn(old) then
+					destroy(old)
+				end
 			end
 		end
-		local inst = seat or nil
+		local inst, fresh = seat or nil, false
 		if inst then
 			-- (their own seat)
 		elseif life.battle then
@@ -6079,7 +6143,28 @@ function Dungeon.install(L: any)
 					inst = i
 				end
 			end
-			inst = inst or create(player, session, life)
+			if not inst then
+				local b = life.battle
+				local before = b.physical
+				D.slow.building[whose] = true
+				b.physical = true -- (walked already: nobody fights it on a card while it is built)
+				local ok, made = pcall(D.slow.Breath.slowly, function()
+					D.slow.hold(player)
+				end, create, player, session, life)
+				if not ok or not made then
+					D.slow.building[whose] = nil
+					-- (the connection is gone: it is still a walked one, and they are put back in when they return)
+					if player.Parent ~= nil then
+						b.physical = before
+					end
+					D.slow.letGo(player)
+					if not ok then
+						error(made, 0)
+					end
+					return false
+				end
+				inst, fresh = made, true
+			end
 		elseif life.battleWith then
 			for _, i in instances do
 				if tostring(i.hostLife.id) == life.battleWith and not i.done then
@@ -6087,11 +6172,22 @@ function Dungeon.install(L: any)
 				end
 			end
 		end
+		outOfOld()
 		if not inst then
 			return false
 		end
 		wasWalking[player] = if was ~= nil then was else L.walking[player] ~= nil
-		place(player, session, inst)
+		local ok, err = pcall(place, player, session, inst)
+		if fresh then
+			D.slow.building[whose] = nil
+			D.slow.letGo(player)
+			if not ok and not D.anyoneIn(inst) then
+				destroy(inst) -- (nobody ever came in: an empty Gate isn't left standing)
+			end
+		end
+		if not ok then
+			error(err, 0)
+		end
 		return true
 	end
 

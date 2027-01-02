@@ -24,6 +24,7 @@
 ]]
 
 local Landmarks = {}
+local give = (require(script.Parent:WaitForChild("Breath")) :: any).give -- (a long search goes on in the next frame)
 
 local V3, rgb, M, A = Vector3.new, Color3.fromRGB, Enum.Material, CFrame.Angles
 local CYL, BALL = Enum.PartType.Cylinder, Enum.PartType.Ball
@@ -1127,6 +1128,7 @@ function Landmarks.stage(b: any, room: any, S: any, holder: Instance): { [string
 	end
 	-- (a small crumb or a chain is no wall: only what is a stud thick or more hides a boss)
 	local function free(at: Vector3, gap: number): boolean
+		give()
 		for _, o in solid do
 			local l = o.cf:PointToObjectSpace(at)
 			if math.abs(l.X) < o.half.X + gap and math.abs(l.Y) < o.half.Y + gap and math.abs(l.Z) < o.half.Z + gap then
@@ -1136,6 +1138,7 @@ function Landmarks.stage(b: any, room: any, S: any, holder: Instance): { [string
 		return true
 	end
 	local function open(from: Vector3, to: Vector3, gap: number): boolean
+		give()
 		for _, o in solid do
 			local a, z = o.cf:PointToObjectSpace(from), o.cf:PointToObjectSpace(to)
 			local d = z - a

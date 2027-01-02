@@ -9,6 +9,7 @@
 		{ bigHuntEnd = { outcome, ranking, loot? } }
 		{ worldTravel = view, open? }   the travel desk (server/HunterLive/WorldTravel)
 		{ redGate = { title, rules, hoard } }     the rules of a Red Gate, on the way in
+		{ gateWait = true | false }     the Gate is opening for you (its halls take a moment to stand), then you're in
 		{ arcCall = { title, line, how } }, { arcEnd = { title, outcome, ranking, loot? } }
 		{ cityMark = { text, district, wrecks, won } }
 
@@ -568,6 +569,47 @@ local function rankingLines(rows: any): { string }
 	return out
 end
 
+-- THE WAY THROUGH A GATE: dark, one line, a light that breathes, till the other side is there (server/HunterLive/
+-- Dungeon's D.slow). It goes by itself should the word that it's over never come
+local function gateWait(on: boolean)
+	st.waitTurn = (st.waitTurn or 0) + 1
+	local turn = st.waitTurn
+	local Tween = game:GetService("TweenService")
+	local function to(o: any, time: number, goal: any, again: boolean?)
+		Tween:Create(o, if again then TweenInfo.new(time, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true) else TweenInfo.new(time), goal):Play()
+	end
+	local w = st.wait
+	if on then
+		if not (w and w.cover.Parent) then
+			w = {}
+			w.cover = make("Frame", { Name = "GateWait", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(5, 7, 16), BackgroundTransparency = 1, ZIndex = 40 }, ensure())
+			w.line = make("TextLabel", { Name = "Words", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0.5, -10), Size = UDim2.new(1, -40, 0, 30), BackgroundTransparency = 1, Text = "STEPPING THROUGH THE GATE", TextColor3 = C.text, TextTransparency = 1, TextSize = 20, FontFace = F.display, ZIndex = 41 }, w.cover)
+			w.glow = make("Frame", { Name = "Glow", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(60, 2), BackgroundColor3 = Color3.fromRGB(110, 170, 255), BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 41 }, w.cover)
+			st.wait = w
+		end
+		w.cover.Visible = true
+		to(w.cover, 0.35, { BackgroundTransparency = 0.06 })
+		to(w.line, 0.35, { TextTransparency = 0 })
+		w.glow.BackgroundTransparency = 0.1
+		w.glow.Size = UDim2.fromOffset(60, 2)
+		to(w.glow, 0.9, { Size = UDim2.fromOffset(240, 2) }, true)
+		task.delay(45, function()
+			if st.waitTurn == turn then
+				gateWait(false)
+			end
+		end)
+	elseif w and w.cover.Parent then
+		to(w.cover, 0.5, { BackgroundTransparency = 1 })
+		to(w.line, 0.25, { TextTransparency = 1 })
+		to(w.glow, 0.25, { BackgroundTransparency = 1, Size = UDim2.fromOffset(240, 2) })
+		task.delay(0.5, function()
+			if st.waitTurn == turn then
+				w.cover.Visible = false
+			end
+		end)
+	end
+end
+
 function WorkBoards.on(d: any, call: any)
 	if type(d) ~= "table" then
 		return
@@ -608,6 +650,9 @@ function WorkBoards.on(d: any, call: any)
 	end
 	if d.worldTravel ~= nil then
 		came("TRAVEL", d.worldTravel, d.open)
+	end
+	if d.gateWait ~= nil then
+		gateWait(d.gateWait == true)
 	end
 	if type(d.redGate) == "table" then
 		local lines = {}
