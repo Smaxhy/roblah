@@ -1279,7 +1279,7 @@ function LS.install(pack: any): any
 			local n = (deals[id] or 0) + 1
 			local e = byId[id]
 			-- (a small thing that has waited four years has had its moment)
-			if n > 4 and any(id, FLAVOUR) then
+			if n > 4 and (any(id, FLAVOUR) or starts(id, "tq_year_")) then -- (an anniversary told five years late isn't one)
 				return
 			end
 			if n > (if starts(id, "fy_") then LS.LET_GO.family else LS.LET_GO.other) and not any(id, MUST) and not going(id) and id ~= "bn_lost" then
@@ -1297,6 +1297,12 @@ function LS.install(pack: any): any
 				end
 			end
 			table.insert(life.scheduled, { event = id, age = life.age + 1 })
+		end
+		-- (four that come by their own right in one year: the family's big day is next year's)
+		for i = #out, 1, -1 do
+			if #out > 3 and starts(out[i], "fyb_") then
+				later(table.remove(out, i) :: string)
+			end
 		end
 		for _, id in gone do
 			later(id)
@@ -1534,7 +1540,7 @@ function LS.install(pack: any): any
 		end
 		-- the life's own card comes last: where a story left room for it, or when it has waited a year
 		for i, id in loops do
-			if i == 1 and not big and (own or #out < limit or ((deals[id] or 0) >= 1 and #out < 3)) then
+			if i == 1 and not big and (own or #out < limit or ((deals[id] or 0) >= 1 and #out < (if life.age <= 12 then 2 else 3))) then
 				table.insert(out, id)
 			else
 				later(id)
