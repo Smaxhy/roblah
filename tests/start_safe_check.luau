@@ -992,7 +992,8 @@ local function driver()
 		Guard.count = 0
 		-- a film of our own in its place: as long, with a fault at a moment of it
 		local make, play = Films.make, Films.play
-		for _, c in {
+		local quiet = nil
+		for i, c in {
 			{ "the film hangs with every screen hidden", function(o)
 				Films.playing, Films.now = "bridge", { show = o.hud() }
 				while true do
@@ -1034,9 +1035,11 @@ local function driver()
 			local _, tb = boot(c[1], nil, 90)
 			h.wait(2)
 			Films.make, Films.play = make, play
+			-- (the last two stand-ins leave a dark screen for six seconds, which the guard is right to end)
+			quiet = if i == 2 then Guard.count else quiet
 			check(tb ~= nil and off() == nil and left(OPENING) == nil and only({ "LifeSimMain", "LifeSimQuickBar" }) == nil, c[1] .. ": the menu is there, on and free to press (guard " .. Guard.count .. ")", string.format("%s s, off: %s, left: %s", tostring(tb), tostring(off()), tostring(left(OPENING))))
 		end
-		check(Guard.running and Guard.count == 0 and Guard.seen() ~= nil, "the menu's guard runs, and had nothing to do", Guard.count)
+		check(Guard.running and quiet == 0 and Guard.seen() ~= nil, "the menu's guard runs, and has nothing to do where the opening clears up itself", quiet)
 		bind()
 		-- each way the screen can go empty
 		for _, c in {

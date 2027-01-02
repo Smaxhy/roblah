@@ -32,7 +32,7 @@ a plain body with six limbs (`client/FigureReady`), never a gap. An *item's pict
 | Screen | Where | Asks | Waiting, late, never, "no" | Nothing yet | Model or picture missing |
 |---|---|---|---|---|---|
 | First black screen | `src/first` | nothing | up before anything of the game is there; the loading screen takes over; it lifts by itself after a while if nothing comes | - | words and lines only |
-| Loading screen | `UI/LoadingScreen` | `hello` (`client/Boot`) | says the step it is at, 7 s at least, 20 s at most; START NOW after 7 s; goes on with what is there | - | the logo is drawn |
+| Loading screen | `UI/LoadingScreen` | `hello` (`client/Boot`) | up from the first moment (`src/first`), one bar for download and start, 2 s at least, 16 s at most; START NOW after 3 s; goes on with what is there | - | the logo is drawn |
 | The film | `OpeningCutscene`, `OpeningSet`, `OpeningFilm`, `OpeningFight`, `OpeningMorning`, `Actors` | nothing | starts when its set and its people are there (waits on the loading screen, then 1.5 s more at most); not there: the short film, which needs only you, or straight to the title; SKIP is over in a second | your first time: 35 s; later 8 s, or off in Settings | a person comes on only with six limbs and dressed |
 | The logo on the dark | `OpeningCutscene` | nothing | after the film or SKIP until the title is up, 15 s at most | - | drawn |
 | "Something didn't load." | `init.client` | nothing | the menu broke twice: why, and TRY AGAIN, which starts it again | - | words only |
