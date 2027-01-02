@@ -31,6 +31,7 @@
 
 local KitCodec = require(script.Parent:WaitForChild("KitCodec"))
 local GarbSets = require(script.Parent:WaitForChild("GarbSets"))
+local GarbFit = require(script.Parent:WaitForChild("GarbFit"))
 
 local function service(name: string): any
 	local ok, s = pcall(function() return game:GetService(name) end)
@@ -144,7 +145,7 @@ local function weld(limb: BasePart, p: BasePart)
 end
 
 -- (what goes round the hair closes in on a shaved head)
-local SNUG = { h_circlet = true, h_ornate = true, h_leaves = true, h_tiara = true, h_foxmask = true, h_headband = true }
+local SNUG: { [string]: number } = { h_circlet = 0.825, h_ornate = 0.83, h_leaves = 0.805, h_tiara = 0.795, h_foxmask = 0.805, h_headband = 0.92 } -- (how wide each is inside)
 --[[ o: shift (Vector3, in the limb's space), scale (number or Vector3), body (its mesh takes the
 	square limb's place), flip (a torso or head piece mirrored), name, skip = { slot = true } ]]
 -- an outfit's own pauldrons: off, when shoulder pads are worn over it (Hunter/BodyGear)
@@ -155,17 +156,18 @@ end
 -- WHAT LIES UNDER ANOTHER PIECE ENDS A LITTLE LOWER. These were modelled to the very height of what goes over
 -- them (the skin and a shirt's shoulders, a bell sleeve and the sleeve in it): two faces at one height flicker
 -- in each other, as dark triangles on top of the sleeves and skin on the shoulders. In studs, off the top;
--- tools/avatar/body_fit.py skins finds them, tests/layers_on_body_check keeps them out.
-Garb.LOWER = { body_torso = 0.018, w_sleeve_under = 0.016 } :: { [string]: number }
+-- tools/avatar/body_fit.py skins finds them, tests/worn_on_body_check keeps them out.
+Garb.LOWER = { body_torso = 0.03, w_sleeve_under = 0.016 } :: { [string]: number }
 -- and what goes over another piece stands a little further out, all round: a piece, or one slot of it
 Garb.OVER = {
-	w_mail = 0.012, w_mantle = 0.014, w_mantle_arm = 0.008, w_belt = 0.012, w_robe_long = 0.01, w_tails_knee = 0.01, w_tails_ankle = 0.01,
+	w_mail = 0.012, w_mantle = 0.03, w_mantle_arm = 0.02, w_belt = 0.02, w_robe_long = 0.01, w_tails_knee = 0.01, w_tails_ankle = 0.01,
+	w_tabi = 0.008, low_boot = 0.01, w_hightop = 0.006, w_boot = 0.006, sable_boot = 0.006, vesper_flap = 0.02, sable_side = 0.02,
 	a_shadow = 0.008, a_carrier = 0.008, ["w_jeogori.second"] = 0.01, ["w_collar_sailor.trim"] = 0.006, ["w_stole.trim"] = 0.008,
 	["w_shirt.trim"] = 0.006, ["w_turnup.trim"] = 0.006, ["a_tasset_plate.trim"] = 0.006, ["tor_tasset.gold"] = 0.006,
 	g_bear_sleeve = 0.01, a_bracer_rune = 0.008, a_claws = 0.006, a_gauntlet = 0.006, w_sash = 0.008, b_pack = 0.01, a_belt_ornate = 0.01, g_golem_leg = 0.01,
 	j_belt = 0.01, j_pouch = 0.014, j_knives = 0.01, j_ring = 0.008, a_tasset_lamellar = 0.006, w_cape_rune = 0.01, ["w_cuff.trim"] = 0.004,
-	["s_mon_choir.metal"] = 0.006, ["s_mon_choir.trim"] = 0.012, ["s_mon_bastion.trim"] = 0.006, ["h_headphones.dark"] = 0.006, ["a_greave_plate.second"] = 0.006,
-	["tor_cuirass.gold"] = 0.005, ["s_wall_back.armor"] = 0.006, ["s_dawn_back.glow"] = 0.006, ["a_sh_layered.trim"] = 0.005,
+	["s_mon_choir.metal"] = 0.006, ["s_mon_choir.trim"] = 0.018, ["s_mon_bastion.trim"] = 0.006, ["h_headphones.dark"] = 0.006, ["a_greave_plate.second"] = 0.006,
+	["tor_cuirass.gold"] = 0.005, ["s_wall_back.armor"] = 0.012, ["s_dawn_back.glow"] = 0.006, ["a_sh_layered.trim"] = 0.005,
 } :: { [string]: number }
 function Garb.put(ctx: any, limb: BasePart, name: string, paints: any, o: any?): { BasePart }
 	local d = index()[name]
@@ -216,12 +218,21 @@ function Garb.put(ctx: any, limb: BasePart, name: string, paints: any, o: any?):
 			elseif string.sub(name, 1, 6) == "h_ear_" then ctx.jawOut or ctx.earOut
 			else ctx.earOut
 		extra = V(extra.X * (out + (if name == "h_comm" or name == "w_earpiece" then 0.09 elseif name == "h_ear_feather" then 0.14 elseif (ctx.jawOut or 0) > ctx.earOut + 0.05 then 0.12 else 0.07)) / outer, extra.Y, extra.Z)
+		if not fore and (ctx.jawOut or 0) < 0.66 and (ctx.shaved or string.sub(name, 1, 6) == "h_ear_") then
+			-- (no lock falls there: on the head itself, which is round, back where an ear would be)
+			local pin = name == "h_hairpin"
+			extra = V(extra.X * (if pin then 0.86 else (math.max(0.62, ctx.earOut) + 0.075) / outer), extra.Y, extra.Z)
+			o = table.clone(o)
+			o.shift = (o.shift or Vector3.zero) + V(0, 0, if pin then 0.12 else 0.3)
+		end
 		if fore then o = table.clone(o); o.shift = (o.shift or Vector3.zero) + V(0, 0, -0.42) end
 	end
 	if name == "h_ribbon" and ctx.earOut and ctx.earOut < 0.75 then
 		extra *= 0.84 -- (in onto a short cut)
 	elseif ctx.shaved and SNUG[name] then
-		extra = V(extra.X * 0.88, extra.Y, extra.Z * 0.88)
+		-- (drawn in to the cropped sides and the brow: made for a full head of hair, it stood a tenth off them)
+		local inner = SNUG[name]
+		extra = V(math.clamp((ctx.earOut + (if ctx.brow then 0.03 else -0.01)) / inner, 0.7, 1), extra.Y, math.clamp((math.max(ctx.brow or 0.58, ctx.hairBack or 0.58) + 0.03) / inner, 0.7, 1.1))
 	elseif name == "h_headband" and ctx.brow and ctx.brow < 0.72 and ctx.earOut < 0.72 then
 		extra = V(extra.X * 0.94, extra.Y, extra.Z * 0.94) -- (tied close over rows and other flat cuts)
 	end
@@ -232,6 +243,9 @@ function Garb.put(ctx: any, limb: BasePart, name: string, paints: any, o: any?):
 	if name == "h_ribbon" and ctx.hairBack then
 		-- (its knot on the hair at the back, however far out that is)
 		shift += V(0, 0, math.clamp(ctx.hairBack - 0.02 - 0.8 * extra.Z, -0.3, 0.4))
+	end
+	if d.limb ~= "head" then
+		GarbFit.note(ctx, limb.Name, name, fem, extra, shift) -- (what's worn over it later sits on it)
 	end
 	for _, e in d do
 		if type(e) ~= "table" then

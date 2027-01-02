@@ -125,7 +125,7 @@ for _, p in { { "topColor", "crimson", 0 }, { "bottomColor", "olive", 0 }, { "sk
 		table.insert(counts, string.format("%s %s: %d on, %d off", p[1], tostring(p[2]), on, off))
 	end
 end
-check(#counts == 0, "a colour changes no piece, a haircut or a face only its own", counts)
+check(#counts == 0, "a color changes no piece, a haircut or a face only its own", counts)
 
 do
 	local m = R6Rig.build(base, opts())
