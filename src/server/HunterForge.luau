@@ -41,11 +41,11 @@ function HunterForge.install(S)
 		return
 	end
 	local okModels, WeaponModels = pcall(function()
-		local shared = game:GetService("ReplicatedStorage"):FindFirstChild("LifeSim")
+		local shared = (_G.LifeSimTree or game:GetService("ReplicatedStorage"):FindFirstChild("LifeSim"))
 		local hunter = shared and shared:FindFirstChild("Hunter")
 		return require((hunter :: any):FindFirstChild("WeaponModels"))
 	end)
-	local ForgePlace = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("ForgePlace") :: ModuleScript) :: any
+	local ForgePlace = require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("ForgePlace") :: ModuleScript) :: any
 
 	local function lifeOf(session: any): any
 		local life = session and session.profile.Data.life

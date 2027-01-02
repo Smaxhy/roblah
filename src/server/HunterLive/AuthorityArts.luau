@@ -17,7 +17,7 @@
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Hunter = ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter")
+local Hunter = (_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter")
 local Data = require(Hunter:WaitForChild("Authority")) :: any
 local Progression = require(Hunter:WaitForChild("Progression")) :: any
 

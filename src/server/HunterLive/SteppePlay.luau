@@ -547,7 +547,7 @@ function Play.install(X: any): any
 	for k, def in Rules.PACKS do
 		local rank = 1
 		pcall(function()
-			local Monsters = require(ReplicatedStorage.LifeSim.Hunter.Monsters) :: any
+			local Monsters = require((_G.LifeSimTree or ReplicatedStorage.LifeSim).Hunter.Monsters) :: any
 			rank = Monsters.DEFS[def.lead or def.kinds[1]].rank
 		end)
 		P.packs[k] = { def = def, rank = rank, state = "calm", calm = 0, list = {}, k = k }

@@ -13,7 +13,7 @@ Prize.FILM = { name = "inherit", secs = 26 } -- (client/Films/Inherit; the Gate 
 
 function Prize.install(L: any): any
 	local S, sim = L.S, L.sim
-	local shared = ReplicatedStorage:WaitForChild("LifeSim")
+	local shared = (_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim"))
 	local Gate = require(shared:WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("BeneathGate")) :: any
 	local Weapons = require(shared:WaitForChild("Hunter"):WaitForChild("Weapons")) :: any
 	local Forge = require(shared:WaitForChild("Hunter"):WaitForChild("Forge")) :: any

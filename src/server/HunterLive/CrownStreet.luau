@@ -15,7 +15,7 @@ local CrownStreet = { NEAR = 24, LINE_EVERY = 16, LOOK_EVERY = 45, AT_ONCE = 4, 
 
 function CrownStreet.install(L: any): any
 	local S, Npcs, walking = L.S, L.Npcs, L.walking
-	local City = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("CrownCity")) :: any
+	local City = require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("CrownCity")) :: any
 	local X: any = { said = 0 }
 	local rng = Random.new()
 	local seen: { [any]: number } = setmetatable({}, { __mode = "k" }) :: any -- [civilian] = when they may look again

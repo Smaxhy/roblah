@@ -739,7 +739,7 @@ function Latest.new(env: any): any
 		end
 		if to == "arm" then
 			-- (the weapon of their class as it is handed over down there, finished, and straight into the hand)
-			local Gate = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("BeneathGate")) :: any
+			local Gate = require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("BeneathGate")) :: any
 			local base = Gate.ARM[env.classOf(life) or ""]
 			if not base then
 				return "Give them a class first."

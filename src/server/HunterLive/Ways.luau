@@ -20,7 +20,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Ways = {}
 
 function Ways.install(H: any, X: any): any
-	local C = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("ClassWays")) :: any
+	local C = require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("ClassWays")) :: any
 	local BossMind = require(script.Parent:WaitForChild("BossMind")) :: any
 	local W: any = {}
 	local states: any = setmetatable({}, { __mode = "k" })

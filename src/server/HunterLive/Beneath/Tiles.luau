@@ -28,7 +28,7 @@
 	change), N (how often it changed), D (seconds the change takes), A (Vector3: lean, side, 0; degrees).
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Lay = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Beneath"):WaitForChild("Lay")) :: any
+local Lay = require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Beneath"):WaitForChild("Lay")) :: any
 
 local Tiles = {}
 Tiles.TAG = "BeneathSlab"

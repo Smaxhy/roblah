@@ -17,7 +17,7 @@
 	starting over (server/init startHunterRecord) don't touch it, and nothing that comes from a client is written there.
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local LifeSim = ReplicatedStorage:WaitForChild("LifeSim")
+local LifeSim = (_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim"))
 local Data = require(LifeSim:WaitForChild("Hunter"):WaitForChild("Authority")) :: any
 local Config = require(LifeSim:WaitForChild("Beneath"):WaitForChild("Config")) :: any
 local Progression = require(LifeSim:WaitForChild("Hunter"):WaitForChild("Progression")) :: any

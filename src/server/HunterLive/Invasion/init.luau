@@ -91,7 +91,7 @@ end
 Invasion.Bag = Bag
 
 function Invasion.install(L: any): any
-	local shared = ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Invasion")
+	local shared = (_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("Invasion")
 	local Config = require(shared:WaitForChild("Config")) :: any
 	local Lords = require(shared:WaitForChild("Lords")) :: any
 	local Hooks = require(shared:WaitForChild("Hooks")) :: any

@@ -49,7 +49,7 @@ local LOOK = {
 
 function Kings.install(X: any): any
 	local G: any = { walking = X.L.walking }
-	local shared = ReplicatedStorage:WaitForChild("LifeSim")
+	local shared = (_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim"))
 	local function lib(path: { string }): any
 		local ok, m = pcall(function()
 			local at: any = shared

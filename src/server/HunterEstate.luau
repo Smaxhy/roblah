@@ -39,7 +39,7 @@
 ]]
 
 local Players = game:GetService("Players")
-local HomeTouches: any = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("HomeTouches"))
+local HomeTouches: any = require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("HomeTouches"))
 
 local HunterEstate = {}
 

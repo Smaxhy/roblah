@@ -1,7 +1,7 @@
 -- One score per encounter. Server and camera use the same timing and palette.
 local Art={}
 -- Encounter ID, choreography and in-game skill name.
-local book=require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("BossBook"))
+local book=require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("BossBook"))
 Art.book=book
 local named={
  goblin_chief=21,bat_matriarch=48,kobold_tunnel_boss=32,brood_mother=54,hob_captain=71,

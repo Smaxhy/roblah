@@ -26,7 +26,7 @@
 		W.doors(inst, ring, list, go)                     the doors in the cleared hall. list: { { id, name, line, pay, word, rank } }
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local LifeSim = ReplicatedStorage:WaitForChild("LifeSim") :: any
+local LifeSim = (_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")) :: any
 local Hunter = LifeSim:WaitForChild("Hunter")
 local WaysOn = require(Hunter:WaitForChild("WaysOn")) :: any
 local WayShapes = require(Hunter:WaitForChild("WayShapes")) :: any

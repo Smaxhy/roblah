@@ -62,7 +62,7 @@ LOOK.funfair, LOOK.nightschool, LOOK.wreck = { "timber", "beams", { "stores", "b
 LOOK.carnival, LOOK.lastshow = { "timber", "beams", { "stores", "stores" } }, { "timber", "beams", { "stores", "stores" } }
 LOOK.opera, LOOK.observatory, LOOK.hourglass = { "stone", "slab", { "statue", "study" } }, { "stone", "slab", { "study", "gears" } }, { "stone", "slab", { "column", "blocks" } }
 LOOK.kingsroad, LOOK.choir, LOOK.dyingstar = { "stone", "slab", { "tomb", "statue" } }, { "stone", "slab", { "statue", "column" } }, { "basalt", "none", { "column", "blocks" } }
-require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("PlaceKin")).fill(LOOK)
+require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("PlaceKin")).fill(LOOK)
 Spaces.LOOK = LOOK
 
 -- (what happens in some halls leaves room for walls; a run, a trap corridor, a hoard don't)

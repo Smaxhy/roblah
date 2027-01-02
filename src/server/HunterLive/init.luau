@@ -83,7 +83,7 @@ local HunterLive = {}
 
 local DAY = 9 -- seconds of real time for a day of a Gate's life
 -- (the one damage model: Hunter/Scaling. Up here, not in install: install has no room for more locals)
-local Scaling = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Scaling")) :: any
+local Scaling = require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("Scaling")) :: any
 local RANK_HP = { [0] = 100, 160, 260, 420, 700, 1100, 2000 } -- (Hunter/Scaling.RANK_HP)
 local RANK_SPEED = { [0] = 16, 18, 19, 20, 22, 24, 28 }
 local RANK_DMG = { 14, 26, 50, 95, 170, 380 }
@@ -161,7 +161,7 @@ function HunterLive.install(S)
 	if liveCfg.enabled == false then
 		return
 	end
-	local Shared = ReplicatedStorage:WaitForChild("LifeSim")
+	local Shared = (_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim"))
 	-- walked Gates and the sparring hall sit at Y = -1600 (deeper with descents and platform
 	-- falls). Roblox removes unanchored parts, characters included, below the place's
 	-- FallenPartsDestroyHeight (-500 by default). The place file and the plugin's install set
@@ -335,7 +335,7 @@ function HunterLive.install(S)
 		end
 	end
 
-	local remotes = Shared:WaitForChild("Remotes")
+	local remotes = ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Remotes")
 	local event = Instance.new("RemoteEvent")
 	event.Name = "HunterLive"
 	event.Parent = remotes

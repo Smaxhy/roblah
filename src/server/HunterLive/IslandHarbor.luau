@@ -342,7 +342,7 @@ function IslandHarbor.install(L: any, tools: any, R: any): any
 		-- (a story was played there: the ones you know by name stand on the deck, each with a word for you)
 		if folk and #folk > 0 then
 			H.home = {}
-			local Looks = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Looks")) :: any
+			local Looks = require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("Looks")) :: any
 			local Talk = require(script.Parent:WaitForChild("NpcTalk")) :: any
 			for k, one in folk do
 				local at, to = world(-16 + k * 4.6, 3, 27 + (k % 2) * 4.5), world(-16 + k * 4.6, 3, 0)

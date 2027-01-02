@@ -157,7 +157,7 @@ function Moves.install(L: any): any
 	local lands: { [string]: number } = {} -- [move] = what it deals in all against what one foe takes of it
 	local FoeBody: any = nil
 	pcall(function()
-		FoeBody = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("FoeBody"))
+		FoeBody = require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("FoeBody"))
 	end)
 
 	local function flat(v: Vector3): Vector3

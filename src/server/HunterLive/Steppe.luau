@@ -29,7 +29,7 @@ Steppe.SAFE_EVERY = 0.4 -- seconds between two looks for the last good ground un
 local V = Vector3.new
 
 function Steppe.install(L: any, tools: any): any
-	local Hunter = ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter")
+	local Hunter = (_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter")
 	local Land = require(Hunter:WaitForChild("SteppeLand")) :: any
 	local Rules = require(Hunter:WaitForChild("SteppeRules")) :: any
 	local Rides = require(Hunter:WaitForChild("Rides")) :: any

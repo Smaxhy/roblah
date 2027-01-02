@@ -443,7 +443,7 @@ function GateAccess.live(GA: any, L: any)
 	end
 	local GuildLogo: any = nil
 	pcall(function()
-		GuildLogo = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("GuildLogo"))
+		GuildLogo = require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("GuildLogo"))
 	end)
 	local Npcs = L.Npcs
 	GA.livePlace = true
@@ -1130,7 +1130,7 @@ function GateAccess.live(GA: any, L: any)
 			return true
 		end
 		-- (the first Gate of a life takes one press: who comes along is asked from the second on)
-		local Opening = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("Opening")) :: any
+		local Opening = require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("Opening")) :: any
 		return Opening.gatesCleared(life) > 0 and People.bringable(life, prankIn(life)).max > 0
 	end
 	enterLive = function(player, inc, pressed)
@@ -1139,7 +1139,7 @@ function GateAccess.live(GA: any, L: any)
 	-- THE GATE'S CARD (client/HunterLive's "Enter the Gate"): the Gate, who holds it, the fee and
 	-- what you keep, and who of your guild comes along
 	GA.UNDER = 0.7
-	local Shared = game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter")
+	local Shared = (_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Hunter")
 	local Scaling, Stats = require(Shared:WaitForChild("Scaling")) :: any, require(Shared:WaitForChild("Attributes")) :: any
 	local function gateCard(life: any, inc: any): (any, any)
 		local acc = G.access(sim, life, lifeInc(life, inc))

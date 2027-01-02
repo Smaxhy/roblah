@@ -3,7 +3,7 @@
 
 	Put the whole LifeSimKit folder inside ServerScriptService and press Play.
 	On start this script:
-	  1. moves Shared -> ReplicatedStorage.LifeSim (engine, content, config)
+	  1. puts what players need of Shared into ReplicatedStorage.LifeSim (Server/ServerKeep)
 	  2. gives every player a copy of the Client script (UI)
 	  3. starts the Server module (saves + game logic)
 ]]
@@ -48,12 +48,21 @@ if shared then
 	if not okParts then
 		warn("[LifeSim] the models' data goes to everybody at once: " .. tostring(whyParts))
 	end
+	-- (and what only the server reads: the cards, the rules of a life. The server keeps the whole tree
+	-- in ServerStorage and reads that one; players get the rest. If that fails, all of it is sent)
+	local public = shared
+	local okKeep, whyKeep = pcall(function()
+		public = (require(kit:WaitForChild("Server"):WaitForChild("ServerKeep")) :: any).split(shared)
+	end)
+	if not okKeep then
+		warn("[LifeSim] the server's own modules go to everybody too: " .. tostring(whyKeep))
+	end
 	-- (how many pieces there are to wait for: a player's game starts once they're all there)
-	shared:SetAttribute("Pieces", #shared:GetDescendants())
-	shared.Parent = ReplicatedStorage
+	public:SetAttribute("Pieces", #public:GetDescendants())
+	public.Parent = ReplicatedStorage
 end
 
-local Config = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Config"))
+local Config = require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Config"))
 
 if Config.disableCharacters then
 	Players.CharacterAutoLoads = false

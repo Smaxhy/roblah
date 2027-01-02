@@ -15,7 +15,7 @@ local Prize = {}
 
 function Prize.install(L: any): any
 	local S, sim = L.S, L.sim
-	local shared = ReplicatedStorage:WaitForChild("LifeSim")
+	local shared = (_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim"))
 	local Arc = require(shared:WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("MeasureArc")) :: any
 	local Weapons = require(shared:WaitForChild("Hunter"):WaitForChild("Weapons")) :: any
 	local P: any = { Arc = Arc }

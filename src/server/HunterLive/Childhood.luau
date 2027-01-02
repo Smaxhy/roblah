@@ -21,7 +21,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Place = require(script.Parent:WaitForChild("ChildhoodPlace")) :: any
-local Hunter = ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter")
+local Hunter = (_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter")
 local ChildBody = require(Hunter:WaitForChild("ChildBody")) :: any
 
 local Childhood = {}

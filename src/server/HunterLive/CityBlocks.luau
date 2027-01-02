@@ -212,7 +212,7 @@ end
 -- The server puts down what a body bumps into and a door; what each player sees is drawn by their own
 -- client (client/PlaceSets). give(id, at, mass, door, w, d, h) tells the map about each one.
 function B.lots(parent,center,c,deco,signText,give)
-    local LifeSim=game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")
+    local LifeSim=(_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"))
     local PlaceLook=require(LifeSim:WaitForChild("Hunter"):WaitForChild("PlaceLook"))
     local HomeLook=require(LifeSim:WaitForChild("Hunter"):WaitForChild("HomeLook"))
     local Property=require(LifeSim:WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("Property"))

@@ -51,7 +51,7 @@ function NextGate.install(X: any): any
 	local Next: any = {}
 	local Pacing = require(script.Parent:WaitForChild("Pacing")) :: any
 	local pacer = Pacing.new()
-	local Hunter = game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter")
+	local Hunter = (_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Hunter")
 	local Grade = require(Hunter:WaitForChild("ClearGrade")) :: any
 	local Progression = require(Hunter:WaitForChild("Progression")) :: any
 	local Miles = require(Hunter:WaitForChild("Milestones")) :: any

@@ -12,7 +12,7 @@ local CarnivalLoot = {}
 
 function CarnivalLoot.install(WL: any): any
 	local S, sim = WL.S, WL.sim
-	local Hunter = ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter")
+	local Hunter = (_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter")
 	local Items = (require(Hunter:WaitForChild("SkyItems")) :: any).beside(require(Hunter:WaitForChild("CarnivalItems"))) -- (the Shattered Sky's too)
 	local Weapons = require(Hunter:WaitForChild("Weapons")) :: any
 	local rng = Random.new()

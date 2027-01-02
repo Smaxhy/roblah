@@ -30,7 +30,7 @@
 			B.words(player, name) -> name | nil, down        a saved name, asked again
 ]]
 
-local GuildLogo = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("GuildLogo")) :: any
+local GuildLogo = require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("GuildLogo")) :: any
 
 local GuildBook = {}
 GuildBook.MIN, GuildBook.MAX = 3, 20

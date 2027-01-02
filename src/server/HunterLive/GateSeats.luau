@@ -121,7 +121,7 @@ function GateSeats.install(H: any): any
 	local X: any = { ticketOf = ticketOf }
 	local T = GateSeats.TUNE
 	local L, D, S, sim, byPlayer = H.L, H.D, H.S, H.sim, H.byPlayer
-	local XP = (require((ReplicatedStorage :: any):WaitForChild("LifeSim").Hunter.Progression) :: any).XP
+	local XP = (require((_G.LifeSimTree or (ReplicatedStorage :: any):WaitForChild("LifeSim")).Hunter.Progression) :: any).XP
 	local job = ""
 	pcall(function()
 		job = tostring(game.JobId)

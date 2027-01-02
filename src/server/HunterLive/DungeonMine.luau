@@ -119,7 +119,7 @@ end
 
 function Mine.install(K: any): any
 	local Downed = require(script.Parent:WaitForChild("Downed")) :: any
-	local Limp = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Limp")) :: any
+	local Limp = require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("Limp")) :: any
 	local X = K.X
 	local H: any = {}
 	local G: any = {}

@@ -31,8 +31,8 @@ local FILES = { edges = "Edges", bloom = "Bloom", winter = "Winter", furnace = "
 
 function Reigns.install(PW: any, H: any, L: any): any
 	local P = H.plays or PW.plays
-	local Reign = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Reign")) :: any
-	local Abilities = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Abilities")) :: any
+	local Reign = require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("Reign")) :: any
+	local Abilities = require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("Abilities")) :: any
 	local R: any = { Reign = Reign }
 	local states: { [any]: any } = {}
 	local kinds: { [string]: any } = {}

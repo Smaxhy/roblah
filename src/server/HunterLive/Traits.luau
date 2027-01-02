@@ -26,7 +26,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Traits = {}
 
 function Traits.install(H: any): any
-	local WeaponTraits = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("WeaponTraits")) :: any
+	local WeaponTraits = require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("WeaponTraits")) :: any
 	local X: any = {}
 	local states: any = setmetatable({}, { __mode = "k" })
 	local banners: any = setmetatable({}, { __mode = "k" })

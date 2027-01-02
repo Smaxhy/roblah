@@ -25,7 +25,7 @@
 
 local RS = game:GetService("ReplicatedStorage")
 local CollectionService = game:GetService("CollectionService")
-local LifeSim = RS:WaitForChild("LifeSim")
+local LifeSim = (_G.LifeSimTree or RS:WaitForChild("LifeSim"))
 local Hunter = LifeSim:WaitForChild("Hunter")
 local GuildLogo = require(Hunter:WaitForChild("GuildLogo")) :: any
 local People = require(LifeSim:WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("GuildPeople")) :: any

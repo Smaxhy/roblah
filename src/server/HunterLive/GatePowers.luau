@@ -33,7 +33,7 @@ GatePowers.TUNE = {
 }
 
 function GatePowers.install(H: any, X: any, S: any): any
-	local P = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("GatePowers")) :: any
+	local P = require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("GatePowers")) :: any
 	local T = GatePowers.TUNE
 	local G: any = { P = P }
 	local V = Vector3.new

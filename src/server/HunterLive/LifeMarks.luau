@@ -18,7 +18,7 @@ function LifeMarks.install(L: any): any
 	-- where you come into the plaza)
 	local End: any = nil
 	pcall(function()
-		End = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("MeasureEnd"))
+		End = require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("MeasureEnd"))
 	end)
 	local function wallOf(life: any): any?
 		local w, c = End and End.wall(life), Map.marks.plaza

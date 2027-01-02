@@ -141,7 +141,7 @@ DungeonBuilder.LAYOUT_SHAPES = { "ride", "gauntlet", "cell", "islands", "wing", 
 -- the pack's own table of bosses (their rooms, how tall they stand); a pack without one still builds
 local BossScenes: any = nil
 pcall(function()
-	local shared = game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")
+	local shared = (_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"))
 	BossScenes = require(shared:WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("BossScenes"))
 end)
 
@@ -149,13 +149,13 @@ end)
 -- sky stays Neon but dimmed
 local NeonRule: any = nil
 pcall(function()
-	NeonRule = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("NeonRule"))
+	NeonRule = require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("NeonRule"))
 end)
 
 -- the world kit (Hunter/WorldKit): Blender meshes over the parts, now or when the kit arrives
 local WorldKit: any = nil
 pcall(function()
-	WorldKit = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("WorldKit"))
+	WorldKit = require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("WorldKit"))
 end)
 
 local Landmarks: any = require(script.Parent:WaitForChild("DungeonLandmarks") :: ModuleScript)
@@ -3551,7 +3551,7 @@ DungeonBuilder.K = K
 -- (the catalogue of places: names, lore, ranks, who lives there: Games/BitLeveling/DungeonTypes)
 local Types: any = nil
 pcall(function()
-	Types = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("DungeonTypes"))
+	Types = require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("DungeonTypes"))
 end)
 DungeonBuilder.Types = Types
 
@@ -4917,7 +4917,7 @@ function DungeonBuilder.monstersFor(theme: string, rank: number?): { string }
 	local out = {}
 	local Monsters: any = nil
 	pcall(function()
-		Monsters = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Monsters"))
+		Monsters = require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("Monsters"))
 	end)
 	if not (Monsters and Monsters.DEFS and BossScenes and BossScenes.familyTheme) then
 		return out

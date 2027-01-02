@@ -110,7 +110,7 @@ function Allies.install(L: any): any
 	local Ladder: any, Sub: any, Moveset: any, NpcHunter: any, BossMind: any, MonsterAI: any = nil, nil, nil, nil, nil, nil
 	local Scaling: any = nil
 	pcall(function()
-		local hunter = game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter")
+		local hunter = (_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Hunter")
 		Scaling = require(hunter:WaitForChild("Scaling"))
 		Ladder = require(hunter:WaitForChild("Ladder"))
 		Sub = require(hunter:WaitForChild("Subclasses"))
@@ -128,7 +128,7 @@ function Allies.install(L: any): any
 	local talk: any = nil
 	local WeaponModels: any = nil
 	pcall(function()
-		WeaponModels = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("WeaponModels"))
+		WeaponModels = require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("WeaponModels"))
 	end)
 	local mind: any = Mind.install({
 		Npcs = Npcs, D = D, provoked = provoked, sheathe = WeaponModels and WeaponModels.sheathe,

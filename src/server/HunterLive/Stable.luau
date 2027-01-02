@@ -8,7 +8,7 @@
 	row:  { id, kind = "beast"|"ride", name, line, speed, leap, great, price, cost, mine, free, why, on, afford }
 	What is paid, what counts as room and what a ride does are the same rules the keys V and H go by.
 ]]
-local Money = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Engine"):WaitForChild("Money"))
+local Money = require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Engine"):WaitForChild("Money"))
 
 return function(e: any): any
 	local Rides, S, sim, Up = e.Rides, e.S, e.sim, e.Up

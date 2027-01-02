@@ -549,7 +549,7 @@ function CityLife.start(world: Instance, Map: any, liveCfg: any?, opts: any?): a
 		end
 		-- the world kit dresses the cars too (they are the city's cars)
 		pcall(function()
-			local WorldKit = require(service("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("WorldKit"))
+			local WorldKit = require((_G.LifeSimTree or service("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("WorldKit"))
 			WorldKit.watch(folder)
 		end)
 	end

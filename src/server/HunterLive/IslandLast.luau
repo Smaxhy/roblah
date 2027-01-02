@@ -40,7 +40,7 @@ function Last.install(c: any, A: any, h: any): any
 	local R, run, ops, def = c.R, c.run, c.ops, c.def
 	local Kit = c.Kit
 	local L = c.L
-	local Hunter = game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter")
+	local Hunter = (_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Hunter")
 	local Rides, Progression = require(Hunter:WaitForChild("Rides")) :: any, require(Hunter:WaitForChild("Progression")) :: any
 	local ashore = c.ashore
 	local Npcs = c.L.Npcs

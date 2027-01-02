@@ -17,10 +17,10 @@
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local pack = ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling")
+local pack = (_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Games"):WaitForChild("BitLeveling")
 local GW = require(pack:WaitForChild("GuildWars")) :: any
 local Guilds = require(pack:WaitForChild("Guilds")) :: any
-local Money = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Engine"):WaitForChild("Money")) :: any
+local Money = require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Engine"):WaitForChild("Money")) :: any
 
 local GuildChallenge = {}
 GuildChallenge.FIRST = 300 -- seconds in the city before a server's first one

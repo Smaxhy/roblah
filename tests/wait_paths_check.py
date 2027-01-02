@@ -16,7 +16,7 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src")
 MADE = {"Remotes", "ModelParts"}
 ROBLOX = {"LifeSim", "PlayerGui", "PlayerScripts", "PlayerModule", "Humanoid", "HumanoidRootPart", "Animator", "Head", "Torso", "Client", "Server", "Shared"}
 WAIT = re.compile(r'WaitForChild\("([^"]+)"\s*(,)?')
-PATH = re.compile(r'WaitForChild\("LifeSim"[^)]*\)((?:\s*:WaitForChild\("\w+"[^)]*\)|\.\w+(?![\w(]))*)')
+PATH = re.compile(r'WaitForChild\("LifeSim"[^)]*\)\)?((?:\s*:WaitForChild\("\w+"[^)]*\)|\.\w+(?![\w(]))*)')
 STEP = re.compile(r'WaitForChild\("(\w+)"|\.(\w+)')
 # (a line of notes isn't code)
 NOTE = re.compile(r"^\s*--.*$", re.M)

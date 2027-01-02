@@ -32,7 +32,7 @@ Ledger.LINES = { every = 6.2, step = 0.42, warn = 1.35, gap = 19, apart = 20, mo
 function Ledger.install(X: any): any
 	local G: any = {}
 	local okA, Abilities = pcall(function()
-		return require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Abilities")) :: any
+		return require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("Abilities")) :: any
 	end)
 	Abilities = if okA then Abilities else nil
 

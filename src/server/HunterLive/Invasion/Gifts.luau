@@ -21,7 +21,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Gifts = {}
 
 function Gifts.install(H: any, X: any): any
-	local Hunter = ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter")
+	local Hunter = (_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter")
 	local Regalia = require(Hunter:WaitForChild("Invasion"):WaitForChild("Regalia")) :: any
 	local LID = Regalia.LID
 	local G: any = {}

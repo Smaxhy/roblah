@@ -151,7 +151,7 @@ end
 Npcs.temper = temper
 
 function Npcs.init(parent: Instance)
-	local shared = ReplicatedStorage:WaitForChild("LifeSim")
+	local shared = (_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim"))
 	local hunter = shared:WaitForChild("Hunter")
 	R6Rig = require(hunter:WaitForChild("R6Rig"))
 	Looks = require(hunter:WaitForChild("Looks"))
@@ -232,7 +232,7 @@ function Npcs.keep(root: any)
 end
 function Npcs.steady(model: any)
 	pcall(function()
-		local Steady = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Steady")) :: any
+		local Steady = require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("Steady")) :: any
 		Steady.states(model:FindFirstChildOfClass("Humanoid"))
 		local box = Steady.body(model)
 		if box then
@@ -453,7 +453,7 @@ local function phone(model: Model)
 	-- (held at the bottom of the arm, as a Roblox tool is: R6 has no hands; the kit draws it)
 	if ph then
 		pcall(function()
-			local hunter = ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter")
+			local hunter = (_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter")
 			require(hunter:WaitForChild("MeshLibrary")).dress(model)
 		end)
 	end
@@ -1149,7 +1149,7 @@ local arms: { [string]: { any } } = {}
 local function armFor(class: string?): any
 	local key = class or "any"
 	if arms[key] == nil then
-		local Weapons = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Weapons")) :: any
+		local Weapons = require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("Weapons")) :: any
 		local list = {}
 		for _, w in Weapons.list do
 			if not w.unique and (class == nil or w.class == class) then

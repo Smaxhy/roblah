@@ -150,7 +150,7 @@ local function has(role: string): boolean
 	if not made then
 		local list: { [string]: boolean } = {}
 		pcall(function()
-			local kit: any = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("WorldKit"))
+			local kit: any = require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("WorldKit"))
 			for _, r in kit.ROLES do
 				list[r] = true
 			end

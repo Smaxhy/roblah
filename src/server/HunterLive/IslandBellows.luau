@@ -50,10 +50,10 @@ function Bellows.install(c: any, A: any, h: any): any
 	end
 	local L, run, ops, def, rng = c.L, c.run, c.ops, c.def, c.rng
 	local Kit, ashore = c.Kit, c.ashore
-	local Rules = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("LavaRules")) :: any
+	local Rules = require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("LavaRules")) :: any
 	local KettleFloor = require(script.Parent:WaitForChild("KettleFloor")) :: any
-	local Scaling = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Scaling")) :: any
-	local Blows = (require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("LavaAttacks")) :: any).LIST
+	local Scaling = require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("Scaling")) :: any
+	local Blows = (require((_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("LavaAttacks")) :: any).LIST
 	-- (how high the stones jump as each of his blows goes through them: client/LavaWorld)
 	local SHOCK = { kv_fist = 1.5, kv_left = 1.5, kv_fists = 1.5, kv_brand = 1.5, kv_lean = 2.2, kv_seam = 2, kv_boil = 2.4, kv_weight = 4.2 }
 	local H, LAKE = Rules.HEX, Rules.BY.kettle

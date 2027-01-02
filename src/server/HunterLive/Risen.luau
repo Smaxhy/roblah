@@ -68,7 +68,7 @@ local function group(): boolean
 	if made == nil then
 		made = pcall(function()
 			local P = game:GetService("PhysicsService")
-			local Steady = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Steady")) :: any
+			local Steady = require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("Steady")) :: any
 			Steady.groups()
 			P:RegisterCollisionGroup(Risen.GROUP)
 			-- (among themselves they are solid, as monsters are: nobody can stand in anybody)
@@ -82,11 +82,11 @@ local function group(): boolean
 end
 
 function Risen.install(PW: any, H: any, L: any, T: any, R: any): any
-	local Hunter = game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter")
+	local Hunter = (_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Hunter")
 	local Graves = require(Hunter:WaitForChild("Graves")) :: any
 	local Joins: { any } = {}
 	pcall(function()
-		Joins = (require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("MonarchTales")) :: any).JOINS
+		Joins = (require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("MonarchTales")) :: any).JOINS
 	end)
 	local Ranks = require(Hunter:WaitForChild("GraveRanks")) :: any
 	local Monsters = require(Hunter:WaitForChild("Monsters")) :: any

@@ -382,6 +382,7 @@ do
 	local server = inst("ModuleScript", "Server")
 	server.Parent = kit
 	inst("ModuleScript", "ModelParts").Parent = server
+	inst("ModuleScript", "ServerKeep").Parent = server
 	inst("LocalScript", "Client").Parent = kit
 	local gui = inst("PlayerGui", "PlayerGui")
 	local joined = inst("Player", "Joined") -- (there before the server's first script ran)
@@ -413,6 +414,10 @@ do
 		require = function(m: any)
 			if m.Name == "ModelParts" then
 				return ModelParts
+			elseif m.Name == "ServerKeep" then -- (its own test: tests/start_size_check)
+				return { split = function(all: any)
+					return all
+				end }
 			elseif m.Name == "Config" then
 				return {}
 			end

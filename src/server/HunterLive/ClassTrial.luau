@@ -61,24 +61,24 @@ function ClassTrial.install(H: any): any
 	local L = H.L
 	local all: any = nil
 	pcall(function()
-		all = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("ClassTrials"))
+		all = require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("ClassTrials"))
 	end)
 	CT.all = all
 	local Crown: any = nil -- (after the crown: the week's Gate and the rivals)
 	pcall(function()
-		Crown = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("CrownGates"))
+		Crown = require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("CrownGates"))
 	end)
 	local Own: any = nil -- (each Monarch's own Gate: Games/BitLeveling/MonarchTales)
 	pcall(function()
-		Own = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("MonarchTales"))
+		Own = require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("MonarchTales"))
 	end)
 	local Heirs: any = nil -- (the Authority's five: server/HunterLive/AuthorityArts)
 	pcall(function()
-		Heirs = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("HeirTrials"))
+		Heirs = require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("HeirTrials"))
 	end)
 	local Arc: any = nil -- (the Monarchs against the Measure: its walked places, server/HunterLive/Measure)
 	pcall(function()
-		Arc = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("MeasureArc"))
+		Arc = require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("MeasureArc"))
 	end)
 	local measure: any = nil
 	local halls: any -- (below: server/HunterLive/TrialHalls)
@@ -90,7 +90,7 @@ function ClassTrial.install(H: any): any
 	end
 	local Exams: any = nil -- (the rank exams: Games/BitLeveling/RankExams)
 	pcall(function()
-		Exams = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("RankExams"))
+		Exams = require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("RankExams"))
 	end)
 	function CT.pick(class: string?, story: any, id: string?, sim: any?, life: any?): any
 		if Exams and Exams.letter(id) then

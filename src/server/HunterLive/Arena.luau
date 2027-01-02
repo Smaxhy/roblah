@@ -42,7 +42,7 @@ local Workspace = game:GetService("Workspace")
 -- the world kit (Hunter/WorldKit): Blender meshes over the hall's parts, when the place has them
 local WorldKit: any = nil
 pcall(function()
-	WorldKit = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("WorldKit"))
+	WorldKit = require((_G.LifeSimTree or game:GetService("ReplicatedStorage"):WaitForChild("LifeSim")):WaitForChild("Hunter"):WaitForChild("WorldKit"))
 end)
 
 local Arena = {}

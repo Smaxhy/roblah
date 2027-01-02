@@ -10,7 +10,7 @@
 		Ground.isle(root, I) Ground.road(root, R)   one of each (tools and checks)
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Hunter = ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter")
+local Hunter = (_G.LifeSimTree or ReplicatedStorage:WaitForChild("LifeSim")):WaitForChild("Hunter")
 local Land = require(Hunter:WaitForChild("SkyLand")) :: any
 local Look = require(Hunter:WaitForChild("SkyLook")) :: any
 
