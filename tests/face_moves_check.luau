@@ -105,6 +105,28 @@ do
 	eyes, mouth, over = seen(fig)
 	check(eyes and mouth and next(over) == nil, "further off it has its own face, and nothing extra")
 end
+-- (near you the eyes are one mesh and the mouth another, woven by Hunter/GarbClient: they shut and open the same)
+do
+	local w = figure({ eyeShape = "bright", mouth = "smile" })
+	for p, m in w.laid do m:Destroy() end
+	w.laid, w.near, w.far = {}, {}, {}
+	for _, k in { "eyes", "mouth" } do
+		local m = I.new("Part")
+		m:SetAttribute("FacePart", k)
+		table.insert(w.far, m)
+	end
+	local h = w.model:FindFirstChildOfClass("Humanoid")
+	FaceMoves.step(now)
+	h.Health = 0
+	for _ = 1, 3 do now += 0.2; FaceMoves.step(now) end
+	check(w.far[1].Transparency == 1 and w.far[2].Transparency == 0, "woven eyes shut too, and its mouth stays")
+	h.Health = 100
+	for _ = 1, 3 do now += 0.2; FaceMoves.step(now) end
+	local open = false
+	for _ = 1, 30 do now += 0.02; FaceMoves.step(now); open = open or w.far[1].Transparency == 0 end
+	check(open, "and open again")
+	Client.figs[w.model] = nil
+end
 local calm = figure({ eyeShape = "happy" })
 local n = 0
 for _ = 1, 60 * 20 do

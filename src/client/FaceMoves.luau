@@ -102,6 +102,14 @@ local function put(f: any, fig: any, eyes: string?, mouth: { string }?): boolean
 			m.Transparency = if off then 1 else fig.fade
 		end
 	end
+	-- (woven into one mesh for the eyes and one for the mouth: Hunter/GarbClient, near)
+	for _, m in if fig.near then fig.far or {} else {} do
+		local k = m:GetAttribute("FacePart")
+		if k then
+			local off = (k == "eyes" and e ~= nil) or (k == "mouth" and ms ~= nil)
+			m.Transparency = if off then 1 else fig.fade
+		end
+	end
 	if e then e.Transparency = fig.fade end
 	for _, m in ms or {} do m.Transparency = fig.fade end
 	return (eyes == nil or e ~= nil or f.extra[eyes] == false) and (mouth == nil or ms ~= nil)

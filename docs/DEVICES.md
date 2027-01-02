@@ -21,7 +21,7 @@ Settings has Auto, Low, Medium and High (`src/client/Graphics.luau`; its table `
 
 You always see yourself in full.
 
-One place is a little over its budget today: a full island arc on Low on a PC, 16 players and 20 monsters in view, 151,400 triangles. The test holds it to that number, which may only go down; the player's own figure (27,500 triangles) is the next thing to get lighter. Streets, rooms, bosses and a phone everywhere are under 150,000. A corner of Market Street has more houses in view than the street that was measured first: 160,000 on Low on a PC with 16 players and its usual crowd, 147,000 on a phone. The same corner in chaos (wreckage, barriers, smoke, a guild's patrol, hardly anybody else out) draws no more than that: 160,000 and 142,000, and 345,000 on Medium.
+One place is a little over its budget today: a full island arc on Low on a PC, 16 players and 20 monsters in view, 151,400 triangles. The test holds it to that number, which may only go down; the player's own figure is about 12,000 triangles now. Streets, rooms, bosses and a phone everywhere are under 150,000. A corner of Market Street has more houses in view than the street that was measured first: 160,000 on Low on a PC with 16 players and its usual crowd, 147,000 on a phone. The same corner in chaos (wreckage, barriers, smoke, a guild's patrol, hardly anybody else out) draws no more than that: 160,000 and 142,000, and 345,000 on Medium.
 
 What never changes, on any level: the marks on the floor before a blow, a monster's wind-up, a boss's outline and weak spot, loot, names and Health of your party, and the weapon in a hand. A boss's own light and the light of a way out always burn. Where lamps go out on Medium and Low, the shade is lifted to make up for it.
 
@@ -46,7 +46,7 @@ Anything that moves or counts uses time, never frames. `tests/frame_rate_check` 
 3. put what a player must read (eyes, weak spot, the arm that winds up) in its own part with its own colour, not in a mesh's detail;
 4. run `world.py`, then `pack_kit.py`, then `tests/device_budget_check`.
 
-**An outfit.** Its middle and far versions come from `Hunter/GarbFar` (`tests/far_figures_check`).
+**An outfit.** Its near, middle and far versions all come from `Hunter/GarbFar` (`tests/far_figures_check`). Near you a person is woven: one mesh for each limb and way of shining, about 25 to 35 meshes and 12,000 triangles with the weapon for a Hunter, about 10 and 3,700 for a townsperson (`GarbFar.NEAR` holds the two budgets). The pieces that show the most for what they cost keep their full mesh; the rest come in their middle shape. A cape stays a piece of its own, because it swings. Only a menu's picture has every piece by itself.
 
 **A weapon.** Full in your own hand, its light mesh (`MeshLite`) in someone else's, plain blocks far off.
 

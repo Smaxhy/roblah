@@ -172,6 +172,7 @@ function Rig.new()
 
 	-- (a person's middle and far versions are joined meshes: counted as Hunter/GarbFar makes them)
 	local GarbFar = r.load(shared.Hunter.GarbFar)
+	GarbFar.use(Garb.row, Garb.bend)
 	local MonsterKit = r.load(shared.Hunter.MonsterKit)
 	local MonsterSolids = r.load(shared.Hunter.MonsterSolids)
 	local PLAIN = { Block = "Block", Wedge = "Wedge", CornerWedge = "Corner", Cylinder = "Cylinder", Ball = "Ball" }
@@ -228,7 +229,7 @@ function Rig.new()
 				local info = name and Garb.info(name)
 				for _, m in info or {} do
 					if type(m) == "table" and m[1] == slot then
-						table.insert(u.rows, { near = m[6], key = garb, garb = true })
+						table.insert(u.rows, { near = m[6], key = garb, garb = true, apart = GarbFar.apart(p) })
 						u.dressed = true
 						break
 					end
@@ -270,12 +271,8 @@ function Rig.new()
 			for _, e in u.rows do
 				local t = 0
 				if e.garb then
-					if (step or 0) > 0 then
-						garb += e.near
-						t = 0
-					else
-						t = e.near
-					end
+					garb += e.near
+					t = 0
 				elseif e.arm then
 					t = if u.me then e.near elseif d <= armR then e.lite else 0
 				elseif e.block then
@@ -298,10 +295,26 @@ function Rig.new()
 				end
 			end
 			if garb > 0 then
-				local V = joined[step :: any]
+				local at = step or 0
+				local V = joined[at]
 				if not V then
 					V = { 200, 1 } -- (the head stays the engine's own ball)
-					for _, g in GarbFar.join(GarbFar.read(model), step :: any) do
+					if at == 0 then
+						-- (near: woven, and what swings or is seen through by itself: Hunter/GarbClient)
+						V = { 0, 0 }
+						local lanes = GarbFar.near(GarbFar.read(model), if model:GetAttribute("Townsfolk") then GarbFar.NEAR.town else GarbFar.NEAR.hunter)
+						for _, lane in lanes do
+							V[1] += GarbFar.weave(lane).nt
+							V[2] += 1
+						end
+						for _, e in u.rows do
+							if e.garb and e.apart then
+								V[1] += e.near
+								V[2] += 1
+							end
+						end
+					end
+					for _, g in if at == 0 then {} else GarbFar.join(GarbFar.read(model), at) do
 						for lane = 1, 2 do
 							if g[lane] then
 								V[1] += g[lane].nt
@@ -309,7 +322,7 @@ function Rig.new()
 							end
 						end
 					end
-					joined[step :: any] = V
+					joined[at] = V
 				end
 				tris += V[1]
 				n += V[2]
